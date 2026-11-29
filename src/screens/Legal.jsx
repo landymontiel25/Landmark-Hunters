@@ -22,7 +22,7 @@ const PRIVACY = [
     blocks: [
       {
         label: 'Account info.',
-        text: "Your email address, display name and username. If you sign in with Google or Apple, we get the name and email that service shares with us. If you use Sign in with Apple and choose Hide My Email, we only see the relay address Apple gives us. Firebase Authentication (Google) handles your password, and we never see it.",
+        text: "Your email address, display name and username. If you sign in with Google on our website, we get the name and email Google shares with us. Firebase Authentication (Google) handles your password, and we never see it.",
       },
       { label: 'Profile picture.', text: 'If you add one, we store it with your account.' },
       {
@@ -90,7 +90,7 @@ const PRIVACY = [
           label: 'OpenStreetMap Nominatim, Esri and CARTO:',
           text: 'address lookups and map tiles. They receive the address text or map area and your IP address.',
         },
-        { label: 'Apple:', text: 'App Attest, push delivery and Sign in with Apple.' },
+        { label: 'Apple:', text: 'App Attest and push delivery.' },
       ],
       'Place facts come from OpenStreetMap contributors (Open Database License), Wikidata (CC0) and the sources cited on each place. Photos credited to an author come from Wikimedia Commons. Photos marked "via Google Maps" load from Google each time, and we don\'t store them.',
       "We may disclose data when the law requires it, or to protect people's safety.",

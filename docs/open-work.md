@@ -33,8 +33,11 @@ Still open:
   history (commit 35bac0db).
 - Mac: archive, run Xcode's Generate Privacy Report, `nscurl
   --ats-diagnostics` on landmarkhunters.com, and the bundle secret grep.
-- Sign in with Apple (Guideline 4.8): required because Google sign-in is
-  offered. Separate PR.
+- Sign in with Apple: not needed for 1.0. The iOS app hides Google sign-in
+  (`GOOGLE_SIGN_IN_AVAILABLE` in SignInForm.jsx), so iPhone sign-in is email
+  and password only and Guideline 4.8 doesn't apply (owner, 2026-11-29: ship
+  email only). Adding Google on iOS later means adding Sign in with Apple in
+  the same release.
 - Owner: App Privacy answers, Paid Apps Agreement, tax, banking, Small
   Business Program, demo accounts, screenshots.
 
