@@ -45,6 +45,9 @@
     "api/feed.js": {
       "maxDuration": 30,
       "includeFiles": "public/places/**"
+    },
+    "api/mission-answer.js": {
+      "includeFiles": "public/places/**"
     }
   },
   "crons": [

@@ -21,6 +21,8 @@ vi.mock('../lib/useCheckIn', () => ({
   useCheckIn: () => ({ user: stable.user, firebaseEnabled: true, claimedMap: claimed, checkingIn: null, checkIn: stable.checkIn.checkIn }),
 }));
 vi.mock('../lib/AdminModeContext', () => ({ useAdminMode: () => stable.admin }));
+// South Beach has a mission since 2026-11-29; this file tests the rating section.
+vi.mock('../components/MissionPanel', () => ({ default: () => null }));
 // Stable references: the page keys effects off these, so a fresh function on
 // every render would loop forever.
 const stable = vi.hoisted(() => {
