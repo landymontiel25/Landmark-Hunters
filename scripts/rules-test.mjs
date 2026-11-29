@@ -287,6 +287,14 @@ await t('exploit: a phone paying its own check-in (the old first payout) is refu
   await assertSucceeds(getDoc(doc(db, 'checkin_payouts/erin')));
   await assertFails(getDoc(doc(as('bob'), 'checkin_payouts/erin')));
 });
+await t('per-place payouts (2026-11-29): server-only, the owner reads their own', async () => {
+  await assertFails(setDoc(doc(as('erin'), 'checkin_place_payouts/erin_a'), { userId: 'erin', landmarkId: 'a', paidVisits: 1, lastPaidDay: '2026-11-29' }));
+  await seed((sdb) => setDoc(doc(sdb, 'checkin_place_payouts/erin_a'), { userId: 'erin', landmarkId: 'a', paidVisits: 1, lastPaidDay: '2026-11-29', points: 100 }));
+  await assertFails(updateDoc(doc(as('erin'), 'checkin_place_payouts/erin_a'), { paidVisits: 0 }));
+  await assertFails(deleteDoc(doc(as('erin'), 'checkin_place_payouts/erin_a')));
+  await assertSucceeds(getDoc(doc(as('erin'), 'checkin_place_payouts/erin_a')));
+  await assertFails(getDoc(doc(as('bob'), 'checkin_place_payouts/erin_a')));
+});
 await t('payout marker: only alongside a new paying check-in of your own', async () => {
   await assertFails(setDoc(doc(as('fay'), 'checkin_payouts/fay'), { checkinId: 'fay_q', createdAt: serverTimestamp() }));
   await seed((db) => setDoc(doc(db, 'checkins/fay_old'), ck({ userId: 'fay', landmarkId: 'old', points: 100 })));

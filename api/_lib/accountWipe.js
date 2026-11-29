@@ -23,6 +23,7 @@ const BY_FIELD = [
   ['planning_events', 'userId'],
   ['recommendation_log', 'userId'],
   ['mission_answers', 'userId'],
+  ['checkin_place_payouts', 'userId'],
   ['mission_photos', 'userId'],
   ['photo_bonuses', 'userId'],
   ['community_photo_bonuses', 'userId'],

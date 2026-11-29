@@ -1,9 +1,9 @@
 import { useState } from 'react';
 
 // A shareable "wrapped"-style summary of one city's trip so far: how many
-// of the planned stops got visited, and which. No points figure: only an
-// account's first check-in ever pays (leaderboard.js), so "visits x 100"
-// overstated it, and the real number is almost always 0.
+// of the planned stops got visited, and which. No points figure: what a
+// visit pays depends on the visit number and the day (checkinPayout.js), so
+// "visits x 100" would overstate it.
 export default function TripRecapCard({ regionName, visitedLandmarks, onClose }) {
   const [shareMsg, setShareMsg] = useState(null);
 

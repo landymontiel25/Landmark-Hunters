@@ -35,9 +35,10 @@ describe('taperedPoints', () => {
     expect(taperedPoints(100, 1)).toBe(100);
   });
 
-  it('pays nothing from the 2nd visit on', () => {
-    expect(taperedPoints(100, 2)).toBe(0);
-    expect(taperedPoints(100, 5)).toBe(0);
+  it('pays 20 on the 2nd paid visit, 10 on the 3rd, then nothing (owner, 2026-11-29)', () => {
+    expect(taperedPoints(100, 2)).toBe(20);
+    expect(taperedPoints(100, 3)).toBe(10);
+    expect(taperedPoints(100, 4)).toBe(0);
     expect(taperedPoints(100, 50)).toBe(0);
   });
 });
