@@ -83,9 +83,12 @@ describe.runIf(packs.length)('shipped place chunks', () => {
       // Google Places refs look like places/<id>; a researched fact's source
       // page (factSources) or the place's own website may have /places/ in
       // its path.
-      const { factSources, website, ...rest } = l;
-      expect(JSON.stringify(rest)).not.toMatch(/googleapis|googleusercontent|places\//);
-      expect(JSON.stringify({ factSources, website })).not.toMatch(/googleapis|googleusercontent/);
+      // A trivia mission's source is one of those fact source pages.
+      const { factSources, website, mission, ...rest } = l;
+      const { source, ...missionRest } = mission || {};
+      expect(JSON.stringify({ ...rest, missionRest })).not.toMatch(/googleapis|googleusercontent|places\//);
+      expect(JSON.stringify({ factSources, website, source })).not.toMatch(/googleapis|googleusercontent/);
+      if (source) expect(Object.values(factSources || {})).toContain(source);
       // A researched fact names the page it came from.
       for (const [fact, url] of Object.entries(l.factSources || {})) {
         expect(l.facts).toContain(fact);

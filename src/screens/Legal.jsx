@@ -35,7 +35,7 @@ const PRIVACY = [
       },
       {
         label: 'Photos.',
-        text: "The camera and your photo library open only when you tap to add a photo. We store the photos you attach to check-ins, reviews or landmarks you submit. We don't read the rest of your library.",
+        text: "The camera and your photo library open only when you tap to add a photo. We store the photos you attach to check-ins, reviews or landmarks you submit. A photo you take with the camera in the app also saves to your iPhone's photo library. We don't read the rest of your library.",
       },
       {
         label: 'Content you create.',

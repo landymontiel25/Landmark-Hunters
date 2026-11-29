@@ -17,7 +17,7 @@ import {
   Timestamp,
 } from 'firebase/firestore';
 import { sharedRead, invalidating } from './sharedRead';
-import { POINTS_PER_CHECKIN, HOME_RADIUS_METERS } from './checkinPoints';
+import { POINTS_PER_CHECKIN, HOME_RADIUS_METERS, pointsForPaidVisit } from './checkinPoints';
 import { periodKeysAt } from './periods';
 import { isRealCheckin, oneVisitPerDay, visitDayOf } from './realCheckin';
 import { updateDoc as _updateDoc } from 'firebase/firestore';
@@ -46,14 +46,13 @@ export const CHECKIN_RADIUS_METERS = CHECKIN_RULE_METERS; // see maprConstants.j
 // from the home it keeps (api/_lib/checkinPayout.js).
 export { HOME_RADIUS_METERS, HOME_RADIUS_EXCLUSION_ENABLED } from './checkinPoints';
 
-// Points only pay on a user's very first check-in, ever. Check-ins are for
-// Mapr (every one keeps logging in full, see claimCheckIn); claimCheckIn
-// zeroes the payout once the account has any real check-in anywhere. This
-// per-place helper is the second guard: a repeat visit to the same place
-// never pays either. firestore.rules still allows the old taper (20 on
-// visits 2-5) so older app builds keep working.
+// What a verified visit to one place is worth by its paid-visit number
+// (owner, 2026-11-29): 100, then 20, then 10, then 0. The server decides
+// and pays (api/_lib/checkinPayout.js), with one paid visit per place per
+// day; this is the same ladder for the app's own text.
 export function taperedPoints(basePoints, visitNumber) {
-  return visitNumber <= 1 ? basePoints : 0;
+  if (visitNumber <= 1) return basePoints;
+  return pointsForPaidVisit(visitNumber - 1);
 }
 
 // "Why do you love this place" fires on the 3rd visit, then every 10th

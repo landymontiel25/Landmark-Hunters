@@ -35,7 +35,7 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Landmark Hunters lets you choose photos from your library to add to a check-in, a review, or a landmark you submit.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Landmark Hunters can save your check-in photos to your library.</string>
+	<string>Landmark Hunters saves the photos you take in the app to your photo library.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

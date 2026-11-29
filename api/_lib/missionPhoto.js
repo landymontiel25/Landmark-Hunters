@@ -6,6 +6,7 @@ import { canonicalRegionId, getLandmark, getRegion } from '../../src/data/region
 import { isVerifiedCheckin } from '../../src/lib/realCheckin.js';
 import { MISSION_POINTS } from './missionAnswer.js';
 import { takeDailyQuota } from './usageQuota.js';
+import { ensureServerPlacePacks } from './placePacks.js';
 
 // Photo missions (owner, 2026-11-22). Until now the phone only checked where
 // and when a mission photo was taken, so any photo passed (a picture of the
@@ -30,6 +31,7 @@ export function missionPhotoPrecheck({ mission, checkins, photoURL, previous, ui
 
 export async function checkMissionPhoto(db, uid, regionId, landmarkId, photoURL, dayId, { check = photoMatchesMission, guard = guardPhoto, quota = takeDailyQuota } = {}) {
   const region = canonicalRegionId(regionId);
+  if (!getLandmark(region, landmarkId)) await ensureServerPlacePacks().catch(() => {});
   const lm = getLandmark(region, landmarkId);
   const mission = lm?.mission;
   const visits = await db.collection('checkins').where('userId', '==', uid).where('landmarkId', '==', landmarkId).get();

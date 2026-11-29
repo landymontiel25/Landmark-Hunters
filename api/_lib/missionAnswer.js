@@ -8,6 +8,7 @@ import { cleanUserName, leaderboardPointWrites } from './leaderboardPoints.js';
 import { withCors } from './cors.js';
 import { userDayKey } from './streakClock.js';
 import { TRIVIA_ANSWERS } from './triviaAnswers.js';
+import { ensureServerPlacePacks } from './placePacks.js';
 import { canonicalRegionId, getLandmark } from '../../src/data/regions.js';
 import { isVerifiedCheckin } from '../../src/lib/realCheckin.js';
 
@@ -37,6 +38,9 @@ const validId = (id) => typeof id === 'string' && /^[A-Za-z0-9_.-]{1,100}$/.test
 
 export async function answerMission(db, uid, regionId, landmarkId, answer, dayId) {
   const region = canonicalRegionId(regionId);
+  // Imported places (Miami's packs, 2026-11-29) are known only once the
+  // place packs are loaded.
+  if (!getLandmark(region, landmarkId)) await ensureServerPlacePacks().catch(() => {});
   const mission = getLandmark(region, landmarkId)?.mission;
   if (mission?.type !== 'trivia') return { awarded: 0, reason: 'no-trivia' };
   const visits = await db.collection('checkins').where('userId', '==', uid).where('landmarkId', '==', landmarkId).get();

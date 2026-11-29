@@ -1,4 +1,8 @@
-export const MIAMI_LANDMARKS = [
+import { MIAMI_MISSIONS } from './missions.miami.js';
+
+// `mission` (owner, 2026-11-29): every Miami place has one, from
+// src/data/missions.miami.js (scripts/apply-miami-missions.mjs).
+export const MIAMI_LANDMARKS_BASE = [
   {
     id: 'south-beach',
     popularity: 10,
@@ -2747,3 +2751,5 @@ export const MIAMI_LANDMARKS = [
     typicalMinutes: 75
   },
 ];
+
+export const MIAMI_LANDMARKS = MIAMI_LANDMARKS_BASE.map((l) => (MIAMI_MISSIONS[l.id] ? { ...l, mission: MIAMI_MISSIONS[l.id] } : l));

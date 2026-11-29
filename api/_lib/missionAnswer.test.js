@@ -34,8 +34,14 @@ describe('missionAnswerDecision', () => {
     expect(missionAnswerDecision({ right, mission, answer: -1, checkins: visited, previous: null })).not.toHaveProperty('answer');
   });
 
-  it('the app\'s own data carries no answers (anti-farming item 6)', () => {
-    for (const id of Object.keys(TRIVIA_ANSWERS)) expect(getLandmark('abacos', id).mission.answer).toBeUndefined();
+  it('the app\'s own data carries no answers (anti-farming item 6), Abacos and Miami', async () => {
+    const { ensureServerPlacePacks } = await import('./placePacks.js');
+    await ensureServerPlacePacks();
+    for (const id of Object.keys(TRIVIA_ANSWERS)) {
+      const lm = getLandmark('abacos', id) || getLandmark('miami', id);
+      expect(lm?.mission?.type, id).toBe('trivia');
+      expect(lm.mission.answer).toBeUndefined();
+    }
   });
 
   it('needs a real check-in there', () => {

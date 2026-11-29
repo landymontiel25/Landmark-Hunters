@@ -3,43 +3,297 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
-## App Store submission prep (2026-11-29; live Dec 15, submit by Dec 8)
+## App Store launch (live Tue Dec 15, 2026; submit for review by Dec 8)
 
-Done in this PR (code only, nothing checked on a device yet):
-- **While Using location only.** `ALWAYS_LOCATION_ON = false`
-  (`src/lib/featureFlags.js`, on the Planner launch list) hides the Always
-  onboarding step and the Settings Background Location card and stops the
-  watcher. `@capacitor-community/background-geolocation` is uninstalled and
-  out of `CapApp-SPM/Package.swift`; `Info.plist` lost
-  `NSLocationAlwaysAndWhenInUseUsageDescription` and the `location`
-  background mode. Bringing it back needs all three re-added.
-- New purpose strings for location, camera and photo library.
-  `NSPhotoLibraryAddUsageDescription` stays (the Camera plugin wants it)
-  though nothing calls `saveToGallery: true`.
-- **Privacy Policy and Terms** rewritten in `src/screens/Legal.jsx`
-  (effective Dec 8, 2026; Florida law, Miami-Dade courts). Keep in step
-  with App Store Connect's App Privacy answers and the manifest below.
-- **`ios/App/App/PrivacyInfo.xcprivacy`** added to the App target: no
-  tracking, 10 collected data types, UserDefaults (CA92.1). No plugin's
-  native code uses another required-reason API.
-- **Sign-out** now clears `homeAddress.<uid>`, `lh-last-fix` and this
-  account's cached profile (`clearSensitiveLocalStorage`).
-- **iPhone only for 1.0** (`TARGETED_DEVICE_FAMILY = 1`), so no iPad
-  screenshots are needed.
+Times are Eastern. PR #895 (merged 2026-11-29) made location While Using
+only, added the privacy manifest, rewrote the Privacy Policy and Terms,
+cleared sensitive data on sign-out and made 1.0 iPhone only. The PR after it
+(2026-11-29) did the rest of the code below. iPhone sign-in is email and
+password only (`GOOGLE_SIGN_IN_AVAILABLE` hides Google in the app), so Sign
+in with Apple isn't required (owner, 2026-11-29: ship email only). If Google
+ever comes to the iPhone app, Sign in with Apple ships in the same release.
 
-Still open:
-- **Owner, urgent:** delete service-account key `8bc84a2c…` in Google Cloud
-  (IAM, Service Accounts, firebase-adminsdk-fbsvc, Keys). It's in public git
-  history (commit 35bac0db).
-- Mac: archive, run Xcode's Generate Privacy Report, `nscurl
-  --ats-diagnostics` on landmarkhunters.com, and the bundle secret grep.
-- Sign in with Apple: not needed for 1.0. The iOS app hides Google sign-in
-  (`GOOGLE_SIGN_IN_AVAILABLE` in SignInForm.jsx), so iPhone sign-in is email
-  and password only and Guideline 4.8 doesn't apply (owner, 2026-11-29: ship
-  email only). Adding Google on iOS later means adding Sign in with Apple in
-  the same release.
-- Owner: App Privacy answers, Paid Apps Agreement, tax, banking, Small
-  Business Program, demo accounts, screenshots.
+### Done in code (2026-11-29)
+
+- **Camera photos save to Photos.** Both `Camera.getPhoto` calls
+  (`src/lib/imageUtils.js` pickPhoto: check-in, rating and landmark photos;
+  `src/lib/missionPhoto.js`: the mission camera) set `saveToGallery: true`.
+  The plugin skips the save for a photo picked from the library.
+  `NSPhotoLibraryAddUsageDescription` stays and now reads "Landmark Hunters
+  saves the photos you take in the app to your photo library."
+- **A mission for every Miami place.** 1,023 places (142 hand-picked, 881
+  imported): 745 trivia, 278 photo. Source of truth
+  `scripts/missions/miami.json` (answers and the fact each comes from), applied
+  by `node scripts/apply-miami-missions.mjs && node scripts/rehash-packs.mjs`.
+  The app gets the mission without the answer or fact
+  (`src/data/missions.miami.js`, the Miami pack files); answers live in
+  `api/_lib/triviaAnswers.miami.js`. Every trivia answer comes from a fact in
+  that place's own data (imported places: a fact with a source URL, kept as
+  the mission's `source`). `api/_lib/missionAnswer.js` and `missionPhoto.js`
+  now load the place packs, and `vercel.json` ships them with
+  `api/mission-answer.js`, so imported places' missions can be answered.
+  Known tradeoff: the fact behind a trivia question is also in that page's
+  Quick facts, same as the Abacos missions.
+- **Check-in points per place.** 1st verified visit to a place 100, 2nd 20,
+  3rd 10, 4th on 0 (130 a place at most); one paid visit per place per day;
+  near-home still pays 0. Ledger `checkin_place_payouts/{uid}_{landmarkId}`
+  (`api/_lib/checkinPayout.js`, rules, account wipe). An account paid under
+  the old once-ever rule (`checkin_payouts/{uid}`, or a check-in carrying
+  points) has that place counted as paid once: its next visit there pays 20.
+  **Deploy `firestore.rules`** (the deploy workflow does it on merge) so
+  people can read their own ledger.
+- **Tracking prompt (ATT) isn't needed.** Evidence (2026-11-29 code check):
+  no analytics, ads or attribution SDK in `package.json` (no Firebase
+  Analytics, RevenueCat, AdMob, AppsFlyer, Adjust, Branch, Mixpanel,
+  Amplitude, Segment, PostHog, Sentry, Meta or TikTok SDK); `firebase/analytics`
+  is never imported (only app, app-check, auth, firestore, storage); the built
+  bundle has no googletagmanager, google-analytics, app-measurement,
+  AdServices or advertisingIdentifier; `GoogleService-Info.plist` has
+  `IS_ANALYTICS_ENABLED` and `IS_ADS_ENABLED` false; no `AdSupport`,
+  `AppTrackingTransparency` or IDFA in `ios/`. Nothing is shared with data
+  brokers or ad networks. So: no `NSUserTrackingUsageDescription`, and App
+  Privacy answers "No" to tracking. Re-check if an ad, attribution or
+  analytics SDK is ever added.
+- **Complete file protection at rest.** `App.entitlements` sets
+  `com.apple.developer.default-data-protection` = `NSFileProtectionComplete`.
+  The nightly workflow drops it (with a warning) until the LH profile has it;
+  see "Data Protection on the App ID" below.
+- **ATS:** `Info.plist` has no `NSAppTransportSecurity` key, so iOS allows
+  HTTPS only, with no exceptions.
+- **iOS 27 SDK:** `.github/workflows/nightly-testflight.yml` runs on
+  `xcode-27` with `XCODE_APP: /Applications/Xcode_27.2.app`, fails unless the
+  SDK is 27.x, and checks the archive's `DTSDKName` starts with `iphoneos27`.
+
+### Owner or Orlando, in this order
+
+**1. Delete the leaked service-account key (today).** Key id
+`8bc84a2c9db7cbcc6462df2e608f69bf389592be`, account
+`firebase-adminsdk-fbsvc@landmark-hunters-284ab.iam.gserviceaccount.com`. The
+repo is public, and the key is readable in 5 commits from 2026-10-06:
+35bac0db (`admin-dashboard/firebase-key.json`), af4ec683, fc0649b0, b4fd6024
+(a base64 copy in `admin-dashboard/lib/firebaseAdmin.js`) and c43b0cd9 (which
+removed both). The current code has neither.
+1. Go to https://console.cloud.google.com/iam-admin/serviceaccounts?project=landmark-hunters-284ab
+2. Click `firebase-adminsdk-fbsvc@landmark-hunters-284ab.iam.gserviceaccount.com`.
+3. Open the **Keys** tab. Find key ID `8bc84a2c9db7cbcc6462df2e608f69bf389592be`.
+4. Before deleting it, check it isn't the key Vercel uses: in Vercel, open the
+   main project, Settings, Environment Variables, `FIREBASE_SERVICE_ACCOUNT`, and
+   look at its `private_key_id`. Do the same for the admin dashboard's Vercel
+   project and `FIRESTORE_ADMIN_KEY`.
+5. If either uses `8bc84a2c…`: click **Add key, Create new key, JSON** first,
+   paste the whole new JSON into that Vercel variable (Production), redeploy,
+   and check the app and dashboard still load data.
+6. Delete key `8bc84a2c…` (the trash icon, then confirm). Deleting it is what
+   revokes it: the copy in git history stops working.
+7. Check https://console.cloud.google.com/logs (Logs Explorer, filter
+   `protoPayload.authenticationInfo.serviceAccountKeyName:"8bc84a2c"`) for use
+   you don't recognize.
+
+**2. Data Protection on the App ID** (makes complete file protection ship).
+1. https://developer.apple.com/account/resources/identifiers/list, open
+   `com.landmarkhunters.app`.
+2. Tick **Data Protection**, choose **Complete Protection**, Save (confirm the
+   warning that profiles must be regenerated).
+3. Profiles, open **LH** (App Store), Edit, Save (or Generate), Download.
+4. On the Mac: `base64 -i ~/Downloads/LH.mobileprovision | pbcopy`, then
+   GitHub, repo Settings, Secrets and variables, Actions, `IOS_APPSTORE_PROFILE`,
+   Update, paste.
+5. Next nightly run's log shows "LH profile includes
+   com.apple.developer.default-data-protection" and "Exported app includes
+   complete file protection".
+
+**3. App Privacy answers** (App Store Connect, the app, App Privacy, Get
+Started). "Do you or your third-party partners collect data from this app?"
+**Yes**. Tick these types, and nothing else:
+
+```
+Contact Info > Name
+Contact Info > Email Address
+Contact Info > Physical Address
+Location > Precise Location
+User Content > Photos or Videos
+User Content > Other User Content
+Identifiers > User ID
+Identifiers > Device ID
+Usage Data > Product Interaction
+Other Data > Other Data Types
+```
+
+For each type: "Is it linked to the user's identity?" **Yes**. "Used for
+tracking?" **No**. Purposes:
+
+```
+Name                 App Functionality
+Email Address        App Functionality
+Physical Address     App Functionality                      (optional home address)
+Precise Location     App Functionality, Product Personalization
+Photos or Videos     App Functionality                      (check-in, review, landmark, mission, profile photos)
+Other User Content   App Functionality, Product Personalization (ratings, reviews, tips, comments, submissions, trips, Mapr chats, taste answers)
+User ID              App Functionality                      (Firebase uid)
+Device ID            App Functionality                      (push token)
+Product Interaction  App Functionality, Product Personalization, Analytics
+Other Data Types     Analytics                              ("how did you hear about us")
+```
+
+Not collected: Health and Fitness, Financial Info, Contacts, Sensitive Info,
+Browsing History, Search History, Purchases, Audio, Gameplay Content,
+Diagnostics (no crash SDK), Coarse Location (Precise covers it). SDKs this
+covers: Firebase (Auth, Firestore, Storage, Messaging, App Check), Capacitor
+(Camera, Geolocation, In-App Review), Google Maps Platform, Anthropic,
+Vercel. None track. Publish. Matches `ios/App/App/PrivacyInfo.xcprivacy` and
+`src/screens/Legal.jsx`.
+
+**4. Agreements, tax, banking, Small Business Program** (Account Holder:
+Orlando).
+1. https://appstoreconnect.apple.com, **Business**. Free Apps Agreement:
+   **Active**. Paid Apps Agreement: click **View and Agree to Terms**, accept.
+2. Paid Apps, **Bank Accounts**, Add: account holder name exactly as Orlando's
+   legal name (an individual account), routing number, account number, account
+   type. Status goes Processing, then Active (a few days).
+3. Paid Apps, **Tax Forms**: complete the **U.S. Form W-9** (name, SSN or EIN,
+   address). Submit.
+4. Paid Apps, **Contacts**: fill in Senior Management, Finance, Technical and
+   Legal (Orlando can be all four).
+5. Wait until Paid Apps Agreement, bank and tax all say **Active**.
+6. https://developer.apple.com/app-store/small-business-program/, **Enroll**.
+   Sign in as Orlando, list any associated developer accounts (none if there
+   are none), confirm proceeds were under $1 million last calendar year,
+   submit. Keep the confirmation email: it says when the 15 percent rate starts.
+7. The app is free with no in-app purchases, so nothing pays a commission yet.
+   The program matters once something is sold.
+8. Also: App Information (category Travel, Privacy Policy URL
+   `https://landmarkhunters.com/#/legal`, age rating questionnaire, Content
+   Rights); Pricing and Availability (Free, countries); on the 1.0 version
+   choose **Manually release this version**.
+
+**5. Demo account for App Review.** Email and password only.
+- Email: `supportlandmarkhunters+appreview@gmail.com` (lands in the support
+  inbox). A strong password used nowhere else.
+- Verify the email (click the link) before submitting.
+- Not an admin (no Test tab). Firebase Authentication must not have
+  multi-factor on for it, so no code ever blocks the reviewer.
+- Seed it on a phone: finish onboarding; rate 10 or more places (Mapr's
+  picks need 10) in **Silicon Valley** and Miami (reviewers are usually in
+  Cupertino); one verified check-in with a camera photo; answer one mission;
+  one saved trip; one Mapr chat; one friend (a second test account).
+- It must be able to: sign in with no code or prompt; see picks on the Map;
+  check in from anywhere (the radius is off); open a mission after the
+  check-in; chat with Mapr; plan a trip; delete an account (give them a
+  **second** demo account for that, `supportlandmarkhunters+appreview2@gmail.com`,
+  so the main one survives).
+- App Review Information: sign-in required, both emails and passwords, your
+  name, phone and email, and these notes:
+  "Landmark Hunters is a location game and trip planner. Sign in with the
+  first account. The Map tab shows places picked for you near your location;
+  if you're not near one, open the Landmarks tab, pick a city and rate places.
+  Check in at any place to open its mission (a trivia question or a photo).
+  Mapr, the in-app AI assistant, is on the Mapr tab. The app uses location
+  only while you're using it. To delete an account, use the second demo
+  account: Settings, Delete Account. To report a tip, tap Report under it; to
+  block someone, tap Block. Questions: supportlandmarkhunters@gmail.com."
+- Check it still signs in the day you submit.
+
+**6. Account deletion test on TestFlight** (Guideline 5.1.1(v)).
+1. Sign up a throwaway account (email and password). Note its email.
+2. With it: add a profile photo; check in with a camera photo; rate and review
+   a place with a photo; start a Mapr chat and save a Mapr project; send a
+   friend request to your main account and accept it there.
+3. Firebase console, Authentication: copy its **User UID**.
+4. On the phone: Profile, Settings, **Delete Account**, enter the password,
+   confirm. You land signed out.
+5. Sign in again with that email: it must fail (no account).
+6. Firebase console, Firestore, check each is gone (filter by the UID):
+   `users/{uid}`; `mapr_chats` where `ownerUid` = uid; `mapr_projects` it
+   owned; `friend_edges` where `owner` or `friend` = uid (also gone from your
+   main account's friends list); `friend_requests` from or to it; `reviews`
+   by it; `checkin_place_payouts` with `userId` = uid.
+7. Its check-ins stay (for the leaderboard) but have no `userName`,
+   `photoURL`, `photoURLs`, `distanceMeters` or `gpsAccuracyMeters`.
+8. Firebase console, Storage: `avatars/{uid}.jpg` is gone, and under
+   `checkin_photos/`, `review_photos/` and `landmark_photos/` the place folder
+   it used has no `{uid}.jpg` or `{uid}_….jpg` left.
+9. Authentication: the user is gone.
+
+**7. Screenshots** (iPhone only, 6.9-inch: 1320 x 2868 portrait, or 1290 x
+2796). From the new TestFlight build on an iPhone 16/17 Pro Max (or the
+iPhone 17 Pro Max simulator), light mode, signed in to the seeded demo
+account, real data, no notification banners. In this order:
+1. Map tab with "Picked for you right now" open: three picks near you.
+2. A landmark page: photo, Quick facts and the **Mission** card.
+3. A trivia mission after a check-in: the question and four answers.
+4. A check-in with a camera photo, and its points (+100).
+5. Mapr chat answering "plan me a day in Miami".
+6. The trip planner or an itinerary with stops on the map.
+7. Landmarks tab, Popular Landmarks in Miami.
+8. Profile with streaks and leaderboard.
+Up to 10 allowed, 3 is the minimum. App Store Connect, the 1.0 version,
+Previews and Screenshots, iPhone 6.9" Display. No iPad slot is needed.
+
+**8. Privacy report on the next build** (paste into Terminal Claude Code on
+the Mac):
+
+```
+In ~/dev/landmark-hunters: git pull origin main, npm ci, npm run ios:sync.
+Then archive without uploading: xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath ~/Desktop/LH-privacy.xcarchive -allowProvisioningUpdates DEVELOPMENT_TEAM=BXX99G4L3M
+Confirm ~/Desktop/LH-privacy.xcarchive/Products/Applications/App.app/PrivacyInfo.xcprivacy exists, and list every PrivacyInfo.xcprivacy inside the .app (find ... -name PrivacyInfo.xcprivacy), naming the framework or bundle each belongs to. Then open the archive (open ~/Desktop/LH-privacy.xcarchive) and tell me to do the next step myself. Don't change any files.
+```
+Then in Xcode's Organizer (it opens with the archive): right-click the
+archive, **Generate Privacy Report**, save the PDF. It should list the app's
+manifest (10 data types, no tracking, UserDefaults CA92.1) and one for
+Capacitor and each Firebase/Google package. After the next TestFlight
+upload, check the email: no ITMS-91053, ITMS-91061 or ITMS-90683.
+
+**9. Bundle secret audit on the Mac** (needs your `.env`; paste into
+Terminal Claude Code):
+
+```
+In ~/dev/landmark-hunters, don't change any files. Run npm ci and npm run ios:sync with my normal .env. Then:
+1) grep -rEo 'sk-ant-[A-Za-z0-9_-]{10}|AIza[0-9A-Za-z_-]{35}|BEGIN [A-Z ]*PRIVATE KEY|"private_key"|hooks\.slack\.com/services|CRON_SECRET|ADMIN_JOBS_SECRET|FIREBASE_SERVICE_ACCOUNT|TRIPADVISOR|GOOGLE_PLACES_API_KEY|GOOGLE_ROUTES_API_KEY' ios/App/App/public dist | sort | uniq -c
+2) For each AIza key found, print only its first 8 characters and say which .env variable has that value.
+3) List the variable names in .env that start with VITE_ and confirm each is one of: VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID, VITE_FIREBASE_STORAGE_BUCKET, VITE_FIREBASE_MESSAGING_SENDER_ID, VITE_FIREBASE_APP_ID, VITE_API_BASE_URL, VITE_GOOGLE_MAP_TILES_KEY, VITE_RECAPTCHA_ENTERPRISE_SITE_KEY.
+4) git status --ignored: list any .env, .p8, .p12, .mobileprovision or *key*.json in the working tree.
+Report a table. Never print a full secret.
+```
+Expected: only the Firebase web key, the map tiles key and the reCAPTCHA
+site key (all public by design). In Google Cloud, APIs and Services,
+Credentials: restrict the iOS key (from `GoogleService-Info.plist`) to iOS
+apps with bundle `com.landmarkhunters.app`, and the map tiles key to the Map
+Tiles API with a daily quota.
+
+**10. ATS check on the Mac** (Terminal):
+
+```
+nscurl --ats-diagnostics --verbose https://landmarkhunters.com | grep -E "Default ATS Secure Connection|Result"
+nscurl --ats-diagnostics https://firebasestorage.googleapis.com | grep -E "Default ATS Secure Connection|Result"
+```
+Pass = the first block, "Default ATS Secure Connection", says
+`ATS Default Connection` and `Result : PASS`. If `VITE_API_BASE_URL` in
+`.env` is another host, run it for that host too.
+
+**11. Confirm Xcode 27.2 is still the newest** (paste into Terminal Claude
+Code on the Mac):
+
+```
+Don't change app source, Info.plist, the Xcode project or packages. In ~/dev/landmark-hunters, read .github/workflows/nightly-testflight.yml (runs-on: xcode-27, XCODE_APP=/Applications/Xcode_27.2.app). Find the newest stable (not beta or RC) Xcode 27.x installed on GitHub's xcode-27 runner image: check the actions/runner-images README for that image, or run the workflow once with workflow_dispatch and read the "Select Xcode" step log. If a newer stable 27.x than 27.2 exists, change only XCODE_APP and the step name, open a PR, merge it after CI passes, run the workflow with workflow_dispatch and report the Xcode version, iOS SDK, DTSDKName and the new TestFlight build number. If 27.2 is newest, change nothing and say so.
+```
+
+**12. Live site check (phone).** Open https://landmarkhunters.com/#/legal in
+Safari, signed out. It must say "effective December 8, 2026", the Law section
+must name **Miami-Dade County, Florida**, and the Photos paragraph must say a
+photo taken with the app's camera also saves to the photo library. If not,
+check the Vercel dashboard for the latest Production deploy of `main`.
+
+**13. On the phone after tonight's TestFlight build** (nightly 11:59 PM ET):
+- Location prompt offers no "Always". Settings has no Background Location.
+- Take a check-in photo with the camera: it shows up in the Photos app too
+  (first time, allow "Add Photos Only"). Pick one from the library: no
+  duplicate appears.
+- Check in at a Miami place (the radius is off, so anywhere works), open its
+  Mission: trivia shows four answers, the right one pays +10 once; a photo
+  mission opens the camera only (never the library).
+- Points: the first verified check-in at a new place pays +100; a second
+  check-in there the same day pays 0; the next day it pays +20, then +10, then
+  0.
 
 ## "I'll take another picture" on the public-picture offer (2026-11-28, NOT verified live)
 

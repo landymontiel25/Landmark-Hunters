@@ -221,10 +221,17 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
       allow update, delete: if false;
     }
-    // The one check-in payout an account ever gets, written only by the
-    // server when it pays a verified visit (api/_lib/checkinPayout.js).
+    // The old once-ever check-in payout (until 2026-11-29). Kept: the place it
+    // paid counts as paid once under the per-place rule below.
     match /checkin_payouts/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+    // Per-place check-in payouts (owner, 2026-11-29): {uid}_{landmarkId},
+    // paid visits there (100, 20, 10, then 0) and the day of the last one.
+    // Written only by the server (api/_lib/checkinPayout.js).
+    match /checkin_place_payouts/{id} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
       allow write: if false;
     }
     // Photo bonus ledgers (api/_lib/photoBonus.js): one doc per place paid,

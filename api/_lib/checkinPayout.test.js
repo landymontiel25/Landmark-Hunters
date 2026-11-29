@@ -5,58 +5,127 @@ vi.mock('./leaderboardPoints.js', () => ({
   cleanUserName: (n) => n || 'Explorer',
   leaderboardPointWrites: (db, uid, name, pts) => [[{ path: `leaderboard_entries/weekly_${uid}` }, { points: { __inc: pts } }]],
 }));
-const { checkinPayoutDecision, payVerifiedCheckin } = await import('./checkinPayout.js');
+const { checkinPayoutDecision, payVerifiedCheckin, paidUnderOldRule } = await import('./checkinPayout.js');
+const { pointsForPaidVisit, MAX_POINTS_PER_PLACE } = await import('../../src/lib/checkinPoints.js');
 
 const visit = { userId: 'u', userName: 'Alex', landmarkId: 'x', visited: true, ratingOnly: false, points: 0 };
+const verifiedAt = (landmarkId = 'x') => ({ ...visit, landmarkId, presence: { verified: true } });
+
+const inc = (prev, v) => (v && typeof v === 'object' && '__inc' in v ? (Number(prev) || 0) + v.__inc : v);
+const merge = (prev = {}, data) => Object.fromEntries([...Object.entries(prev), ...Object.entries(data).map(([k, v]) => [k, inc(prev[k], v)])]);
 
 function fakeDb(initial = {}) {
   const docs = new Map(Object.entries(initial));
   const ref = (path) => ({ path, id: path.split('/')[1], get: async () => ({ exists: docs.has(path), data: () => docs.get(path) }) });
+  const query = (name, filters) => ({
+    where: (f, _o, v) => query(name, [...filters, [f, v]]),
+    select: () => query(name, filters),
+    get: async () => ({
+      docs: [...docs.entries()]
+        .filter(([p, d]) => p.startsWith(`${name}/`) && p.split('/').length === 2 && filters.every(([f, v]) => d[f] === v))
+        .map(([p, d]) => ({ id: p.split('/')[1], data: () => d })),
+    }),
+  });
   return {
     docs,
-    collection: (name) => ({
-      doc: (id) => ref(`${name}/${id}`),
-      where: (_f, _o, uid) => ({
-        select: () => ({ get: async () => ({ docs: [...docs.entries()].filter(([p, d]) => p.startsWith(`${name}/`) && d.userId === uid).map(([p, d]) => ({ id: p.split('/')[1], data: () => d })) }) }),
-      }),
-    }),
+    collection: (name) => ({ doc: (id) => ref(`${name}/${id}`), where: (f, o, v) => query(name, [[f, v]]) }),
     runTransaction: async (fn) =>
       fn({
         get: (r) => r.get(),
-        create: (r, data) => {
-          if (docs.has(r.path)) throw new Error('exists');
-          docs.set(r.path, data);
-        },
         update: (r, data) => docs.set(r.path, { ...docs.get(r.path), ...data }),
-        set: (r, data) => docs.set(r.path, { ...(docs.get(r.path) || {}), ...data }),
+        set: (r, data) => docs.set(r.path, merge(docs.get(r.path), data)),
       }),
   };
 }
 
-describe('check-in points, paid by the server', () => {
-  it('pays only a verified, real visit, once', () => {
-    expect(checkinPayoutDecision({ checkin: visit, verified: false, paid: false, paidBefore: false })).toMatchObject({ awarded: 0, reason: 'not-verified' });
-    expect(checkinPayoutDecision({ checkin: { ...visit, ratingOnly: true, visited: false }, verified: true, paid: false, paidBefore: false }).reason).toBe('not-a-visit');
-    expect(checkinPayoutDecision({ checkin: visit, verified: true, paid: true, paidBefore: false }).reason).toBe('already');
-    expect(checkinPayoutDecision({ checkin: visit, verified: true, paid: false, paidBefore: true }).reason).toBe('already');
-    expect(checkinPayoutDecision({ checkin: visit, verified: true, paid: false, paidBefore: false })).toEqual({ awarded: 100 });
+// A verified check-in at `landmarkId`, saved and paid on `day`.
+async function checkIn(db, id, day, landmarkId = 'x') {
+  db.docs.set(`checkins/${id}`, verifiedAt(landmarkId));
+  return payVerifiedCheckin(db, 'u', id, day);
+}
+
+describe('check-in points ladder (owner, 2026-11-29)', () => {
+  it('pays 100, then 20, then 10, then 0 for one place: 130 at most', () => {
+    expect([0, 1, 2, 3, 4, 10].map(pointsForPaidVisit)).toEqual([100, 20, 10, 0, 0, 0]);
+    expect(MAX_POINTS_PER_PLACE).toBe(130);
   });
 
-  it('a verified first check-in: 100 on the check-in, the payout marker and the boards; never twice', async () => {
-    const db = fakeDb({ 'checkins/u_x': { ...visit, presence: { verified: true } } });
-    expect(await payVerifiedCheckin(db, 'u', 'u_x', '2026-10-23')).toEqual({ awarded: 100 });
+  it('the pure decision: verified real visits only, near home pays nothing, one paid visit a day, the 4th pays 0', () => {
+    const base = { checkin: visit, verified: true, day: '2026-11-29' };
+    expect(checkinPayoutDecision({ ...base, verified: false })).toMatchObject({ awarded: 0, reason: 'not-verified' });
+    expect(checkinPayoutDecision({ ...base, checkin: { ...visit, ratingOnly: true, visited: false } }).reason).toBe('not-a-visit');
+    expect(checkinPayoutDecision({ ...base, nearHome: true }).reason).toBe('near-home');
+    expect(checkinPayoutDecision(base)).toEqual({ awarded: 100, visit: 1 });
+    expect(checkinPayoutDecision({ ...base, paidVisits: 1, lastPaidDay: '2026-11-28' })).toEqual({ awarded: 20, visit: 2 });
+    expect(checkinPayoutDecision({ ...base, paidVisits: 2, lastPaidDay: '2026-11-28' })).toEqual({ awarded: 10, visit: 3 });
+    expect(checkinPayoutDecision({ ...base, paidVisits: 3, lastPaidDay: '2026-11-28' })).toMatchObject({ awarded: 0, reason: 'max-visits' });
+    expect(checkinPayoutDecision({ ...base, paidVisits: 1, lastPaidDay: '2026-11-29' })).toMatchObject({ awarded: 0, reason: 'already-today' });
+  });
+});
+
+describe('payVerifiedCheckin: per place, per day', () => {
+  it('pays 100, 20, 10, 0 on four days at one place, and writes the check-in, the ledger and the boards', async () => {
+    const db = fakeDb();
+    expect(await checkIn(db, 'u_x', '2026-11-26')).toEqual({ awarded: 100, visit: 1 });
     expect(db.docs.get('checkins/u_x').points).toBe(100);
-    expect(db.docs.get('checkin_payouts/u')).toMatchObject({ checkinId: 'u_x', points: 100 });
-    expect(db.docs.get('leaderboard_entries/weekly_u').points).toEqual({ __inc: 100 });
-    db.docs.set('checkins/u_y', { ...visit, landmarkId: 'y', presence: { verified: true } });
-    expect((await payVerifiedCheckin(db, 'u', 'u_y', '2026-10-23')).awarded).toBe(0);
+    expect(db.docs.get('leaderboard_entries/weekly_u').points).toBe(100);
+    expect((await checkIn(db, 'u_x_2', '2026-11-27')).awarded).toBe(20);
+    expect(db.docs.get('leaderboard_entries/weekly_u').points).toBe(120);
+    expect((await checkIn(db, 'u_x_3', '2026-11-28')).awarded).toBe(10);
+    const fourth = await checkIn(db, 'u_x_4', '2026-11-29');
+    expect(fourth).toMatchObject({ awarded: 0, reason: 'max-visits' });
+    // The 4th check-in still saved; it just paid nothing.
+    expect(db.docs.get('checkins/u_x_4')).toMatchObject({ landmarkId: 'x', points: 0 });
+    expect(db.docs.get('checkin_place_payouts/u_x')).toMatchObject({ userId: 'u', landmarkId: 'x', paidVisits: 3, lastPaidDay: '2026-11-28', points: 130 });
   });
 
-  it('an unverified check-in pays nothing, and an account paid under the old rule is not paid again', async () => {
+  it('only one paid visit per place per day: three check-ins in an hour pay 100, then 0, then 0', async () => {
+    const db = fakeDb();
+    expect((await checkIn(db, 'u_x', '2026-11-29')).awarded).toBe(100);
+    expect(await checkIn(db, 'u_x_2', '2026-11-29')).toMatchObject({ awarded: 0, reason: 'already-today' });
+    expect(await checkIn(db, 'u_x_3', '2026-11-29')).toMatchObject({ awarded: 0, reason: 'already-today' });
+    // The next day, the 2nd paid visit pays 20.
+    expect((await checkIn(db, 'u_x_4', '2026-11-30')).awarded).toBe(20);
+    expect(db.docs.get('checkin_place_payouts/u_x').points).toBe(120);
+  });
+
+  it('each place has its own ladder, and the same day is fine at different places', async () => {
+    const db = fakeDb();
+    expect((await checkIn(db, 'u_x', '2026-11-29', 'x')).awarded).toBe(100);
+    expect((await checkIn(db, 'u_y', '2026-11-29', 'y')).awarded).toBe(100);
+    expect((await checkIn(db, 'u_y_2', '2026-11-30', 'y')).awarded).toBe(20);
+  });
+
+  it('an unverified check-in pays nothing and leaves the ladder alone', async () => {
     const db = fakeDb({ 'checkins/u_x': { ...visit, presence: { verified: false, reason: 'too-far' } } });
-    expect((await payVerifiedCheckin(db, 'u', 'u_x', '2026-10-23')).awarded).toBe(0);
-    const old = fakeDb({ 'checkins/u_old': { ...visit, points: 100 }, 'checkins/u_x': { ...visit, presence: { verified: true } } });
-    expect((await payVerifiedCheckin(old, 'u', 'u_x', '2026-10-23')).reason).toBe('already');
+    expect((await payVerifiedCheckin(db, 'u', 'u_x', '2026-11-29')).awarded).toBe(0);
+    expect(db.docs.has('checkin_place_payouts/u_x')).toBe(false);
+    expect((await checkIn(db, 'u_x_2', '2026-11-29')).awarded).toBe(100);
+  });
+
+  it('a check-in already paid (a retried request) never pays twice', async () => {
+    const db = fakeDb();
+    expect((await checkIn(db, 'u_x', '2026-11-29')).awarded).toBe(100);
+    expect(await payVerifiedCheckin(db, 'u', 'u_x', '2026-11-30')).toMatchObject({ awarded: 0, reason: 'already' });
+  });
+});
+
+describe('accounts paid under the old once-ever rule', () => {
+  it('the place of the old paid check-in counts as paid once (next visit 20); every other place starts at 100', async () => {
+    const db = fakeDb({
+      'checkin_payouts/u': { checkinId: 'u_x', points: 100 },
+      'checkins/u_x': { ...verifiedAt('x'), points: 100 },
+    });
+    expect(await checkIn(db, 'u_x_2', '2026-11-29', 'x')).toEqual({ awarded: 20, visit: 2 });
+    expect(db.docs.get('checkin_place_payouts/u_x')).toMatchObject({ paidVisits: 2, carriedFromOldRule: 1 });
+    expect((await checkIn(db, 'u_y', '2026-11-29', 'y')).awarded).toBe(100);
+  });
+
+  it('a check-in that carries points from the older client rule counts the same way', async () => {
+    const db = fakeDb({ 'checkins/u_x': { ...visit, points: 100 } });
+    expect((await checkIn(db, 'u_x_2', '2026-11-29', 'x')).awarded).toBe(20);
+    expect(paidUnderOldRule({ legacyCheckinId: null, others: [{ id: 'a', points: 0 }] })).toBe(false);
+    expect(paidUnderOldRule({ legacyCheckinId: 'a', others: [{ id: 'a', points: 0 }] })).toBe(true);
   });
 });
 
@@ -67,6 +136,14 @@ describe('no check-in points near home (anti-farming item 6)', () => {
     expect(isNearHome(home, { lat: 25.7617 + 500 / 111195, lng: -80.1918 })).toBe(true);
     expect(isNearHome(home, { lat: 25.7617 + 2000 / 111195, lng: -80.1918 })).toBe(false);
     expect(isNearHome(null, { lat: 1, lng: 1 })).toBe(false);
-    expect(checkinPayoutDecision({ checkin: visit, verified: true, paid: false, paidBefore: false, nearHome: true }).reason).toBe('near-home');
+    expect(checkinPayoutDecision({ checkin: visit, verified: true, nearHome: true }).reason).toBe('near-home');
+  });
+
+  it('near home pays nothing and does not use up a paid visit', async () => {
+    const home = { lat: 25.7617, lng: -80.1918 };
+    const db = fakeDb({ 'users/u': { homeCoords: home } });
+    db.docs.set('checkins/u_x', verifiedAt('x'));
+    expect((await payVerifiedCheckin(db, 'u', 'u_x', '2026-11-29', home)).reason).toBe('near-home');
+    expect(db.docs.has('checkin_place_payouts/u_x')).toBe(false);
   });
 });
