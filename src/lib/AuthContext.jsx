@@ -18,7 +18,7 @@ import {
   getAdditionalUserInfo,
 } from 'firebase/auth';
 import { auth, firebaseEnabled } from './firebase';
-import { deleteAccountData, clearLocalAccountStorage } from './accountDeletion';
+import { deleteAccountData, clearLocalAccountStorage, clearSensitiveLocalStorage } from './accountDeletion';
 import { recordReferralIfPending } from './referrals';
 import { touchLastActive } from './friends';
 import { recordOpenDay } from './openDays';
@@ -144,8 +144,10 @@ export function AuthProvider({ children }) {
   const signOutUser = async () => {
     // Drop this device's push token from the account first (needs the live
     // session), so the next person on a shared phone isn't sent this one's pushes.
-    await cleanUpPushOnSignOut(auth.currentUser?.uid);
-    return signOut(auth);
+    const uid = auth.currentUser?.uid;
+    await cleanUpPushOnSignOut(uid);
+    await signOut(auth);
+    clearSensitiveLocalStorage(uid);
   };
 
   // Requires a password because Firebase rejects deleteUser on a session

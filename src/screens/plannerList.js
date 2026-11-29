@@ -6,6 +6,15 @@
 // off.
 export const TURNED_OFF = [
   {
+    name: 'Always location (Background Location)',
+    hides: 'The "Always Know Where You Are" onboarding step and the Settings "Background Location" card. The app never asks for Always and never reads location with the app closed; the background watcher never starts.',
+    keeps: 'While Using location (map, picks, check-ins, routes) works as before. The JS code stays, but the native plugin (@capacitor-community/background-geolocation), the Always purpose string and the location background mode are out of the iOS build, so turning it back on needs those added back too.',
+    since: '2026-11-29',
+    pr: PR_NUMBER,
+    file: 'src/lib/featureFlags.js',
+    check: 'ALWAYS_LOCATION_ON = false',
+  },
+  {
     name: 'Check-in radius (everyone)',
     hides: 'The rule that you have to be at a place to check in. Anyone can check in from anywhere, and the check-in is verified and pays like a visit; offline check-ins count wherever they were made; mission photos skip the "taken here" check.',
     keeps: 'The photo checks still judge what a photo shows, check-in points still pay once per account, and the radius code stays: switching it back on restores the 30 m rule and each place\'s own area.',

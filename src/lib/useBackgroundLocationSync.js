@@ -4,6 +4,7 @@ import { useFriends } from './FriendsContext';
 import { startBackgroundLocation, stopBackgroundLocation } from './backgroundLocation';
 import { saveLastKnownLocation } from './friends';
 import { cacheLastFix } from './GeoContext';
+import { ALWAYS_LOCATION_ON } from './featureFlags';
 
 // Firestore write per fix would be excessive at a 150m distanceFilter over a
 // whole day of walking around a city -- this caps it to once every 5 min,
@@ -19,7 +20,7 @@ export function useBackgroundLocationSync() {
   const { user } = useAuth();
   const { myProfile } = useFriends();
   const lastWriteRef = useRef(0);
-  const enabled = !!myProfile?.backgroundLocationEnabled;
+  const enabled = ALWAYS_LOCATION_ON && !!myProfile?.backgroundLocationEnabled;
 
   useEffect(() => {
     if (!user || !enabled) {

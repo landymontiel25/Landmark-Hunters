@@ -18,6 +18,7 @@ import {
   savePushToken,
 } from '../lib/friends';
 import { requestAlwaysPermission } from '../lib/backgroundLocation';
+import { ALWAYS_LOCATION_ON } from '../lib/featureFlags';
 import { requestPushPermission, getPushToken } from '../lib/pushNotifications';
 import { authHeaders } from '../lib/apiAuth';
 import { useAdminMode } from '../lib/AdminModeContext';
@@ -527,7 +528,7 @@ export default function Settings() {
         </div>
       )}
 
-      {firebaseEnabled && user && (
+      {ALWAYS_LOCATION_ON && firebaseEnabled && user && (
         <div className="card section">
           <h3 style={{ marginTop: 0 }}>{'\u{1F30D}'} Background Location</h3>
           <p className="screen-subtitle" style={{ marginTop: 0 }}>

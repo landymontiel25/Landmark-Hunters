@@ -5,3 +5,10 @@
 // and the Discoverer badges on Profile stay hidden. Badges are still earned
 // and saved in the background, so turning this back on shows everything.
 export const SHOW_BADGES = false;
+
+// "Always" location (owner, 2026-11-29: "Location stays While Using only" for
+// the App Store launch). Off hides the "Always Know Where You Are" onboarding
+// step and the Settings "Background Location" card, and stops the background
+// watcher. The native plugin and the Always purpose string are out of the iOS
+// build, so turning this back on also needs them added back (docs/open-work.md).
+export const ALWAYS_LOCATION_ON = false;
