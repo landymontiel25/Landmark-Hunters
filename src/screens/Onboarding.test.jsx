@@ -240,10 +240,13 @@ describe('Onboarding: "Always" location step', () => {
     expect(el.textContent).not.toContain('LOCATION STEP');
   });
 
-  it('is still offered in the iOS app', async () => {
+  // ALWAYS_LOCATION_ON is off for the App Store launch (While Using only),
+  // so the iOS app skips the step too.
+  it('is skipped in the iOS app while ALWAYS_LOCATION_ON is off', async () => {
     const el = await renderFlow({ profile, isNew: true, native: true });
     await click(button(el, 'RATE DONE'));
-    expect(el.textContent).toContain('LOCATION STEP');
+    expect(el.textContent).not.toContain('LOCATION STEP');
+    expect(el.textContent).toContain('How did you hear');
   });
 });
 
@@ -262,13 +265,13 @@ describe('Onboarding: optional first check-in', () => {
     expect(el.textContent).toContain("You're set for now");
   });
 
-  it('goes between the ratings and the "Always" location step in the iOS app', async () => {
+  it('goes straight to "How did you hear" after it in the iOS app (no Always step)', async () => {
     const el = await renderFlow({ profile, isNew: true, checkinCount: 0, native: true });
     await click(button(el, 'RATE DONE'));
     expect(el.textContent).toContain('CHECKIN STEP');
-    expect(el.textContent).not.toContain('LOCATION STEP');
     await click(button(el, 'Skip for now'));
-    expect(el.textContent).toContain('LOCATION STEP');
+    expect(el.textContent).not.toContain('LOCATION STEP');
+    expect(el.textContent).toContain('How did you hear');
   });
 
   it('is skipped by an account that already has a check-in', async () => {

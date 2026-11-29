@@ -3,6 +3,44 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## App Store submission prep (2026-11-29; live Dec 15, submit by Dec 8)
+
+Done in this PR (code only, nothing checked on a device yet):
+- **While Using location only.** `ALWAYS_LOCATION_ON = false`
+  (`src/lib/featureFlags.js`, on the Planner launch list) hides the Always
+  onboarding step and the Settings Background Location card and stops the
+  watcher. `@capacitor-community/background-geolocation` is uninstalled and
+  out of `CapApp-SPM/Package.swift`; `Info.plist` lost
+  `NSLocationAlwaysAndWhenInUseUsageDescription` and the `location`
+  background mode. Bringing it back needs all three re-added.
+- New purpose strings for location, camera and photo library.
+  `NSPhotoLibraryAddUsageDescription` stays (the Camera plugin wants it)
+  though nothing calls `saveToGallery: true`.
+- **Privacy Policy and Terms** rewritten in `src/screens/Legal.jsx`
+  (effective Dec 8, 2026; Florida law, Miami-Dade courts). Keep in step
+  with App Store Connect's App Privacy answers and the manifest below.
+- **`ios/App/App/PrivacyInfo.xcprivacy`** added to the App target: no
+  tracking, 10 collected data types, UserDefaults (CA92.1). No plugin's
+  native code uses another required-reason API.
+- **Sign-out** now clears `homeAddress.<uid>`, `lh-last-fix` and this
+  account's cached profile (`clearSensitiveLocalStorage`).
+- **iPhone only for 1.0** (`TARGETED_DEVICE_FAMILY = 1`), so no iPad
+  screenshots are needed.
+
+Still open:
+- **Owner, urgent:** delete service-account key `8bc84a2c…` in Google Cloud
+  (IAM, Service Accounts, firebase-adminsdk-fbsvc, Keys). It's in public git
+  history (commit 35bac0db).
+- Mac: archive, run Xcode's Generate Privacy Report, `nscurl
+  --ats-diagnostics` on landmarkhunters.com, and the bundle secret grep.
+- Sign in with Apple: not needed for 1.0. The iOS app hides Google sign-in
+  (`GOOGLE_SIGN_IN_AVAILABLE` in SignInForm.jsx), so iPhone sign-in is email
+  and password only and Guideline 4.8 doesn't apply (owner, 2026-11-29: ship
+  email only). Adding Google on iOS later means adding Sign in with Apple in
+  the same release.
+- Owner: App Privacy answers, Paid Apps Agreement, tax, banking, Small
+  Business Program, demo accounts, screenshots.
+
 ## "I'll take another picture" on the public-picture offer (2026-11-28, NOT verified live)
 
 - PhotoOfferCard: "No thanks" now offers "Take another picture instead?"

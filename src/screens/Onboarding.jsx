@@ -30,6 +30,7 @@ import LocationAlwaysStep from '../components/LocationAlwaysStep';
 import ErrorNotice from '../components/ErrorNotice';
 import { HEARD_FROM, saveHeardFrom } from '../lib/heardFrom';
 import { SkeletonList } from '../components/Skeleton';
+import { ALWAYS_LOCATION_ON } from '../lib/featureFlags';
 
 // The real onboarding flow, run right after sign-up (Profile shows it once
 // the email is verified) and, for accounts from before it existed or before
@@ -68,7 +69,7 @@ function buildSteps({ isNew, verified, withCards, needsCheckIn }) {
     // "Always" location is an iOS-app permission (backgroundLocation.js has no
     // web fallback); in a browser the button could only ever fail with an error
     // about iOS Settings, a dead end right before the finish.
-    ...(isNew && Capacitor.isNativePlatform() ? ['location'] : []),
+    ...(isNew && ALWAYS_LOCATION_ON && Capacitor.isNativePlatform() ? ['location'] : []),
     // "How did you hear about us?": last, after sign-up, one tap or Skip.
     ...(isNew ? [HEARD_STEP] : []),
     'done',

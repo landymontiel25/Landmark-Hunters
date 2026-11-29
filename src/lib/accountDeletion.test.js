@@ -93,7 +93,7 @@ vi.mock('./maprChats', () => ({ deleteProject: vi.fn() }));
 vi.mock('./tipsApi', () => ({ deleteAllMyTips: vi.fn(async () => { if (tipsMock.fail > 0) { tipsMock.fail--; throw Object.assign(new Error('x'), { status: 500 }); } return { ok: true }; }) }));
 vi.mock('./followsApi', () => ({ deleteAllMyFollows: vi.fn(async () => ({ ok: true })) }));
 
-import { deleteAccountData, clearLocalAccountStorage } from './accountDeletion';
+import { deleteAccountData, clearLocalAccountStorage, clearSensitiveLocalStorage } from './accountDeletion';
 
 beforeEach(() => {
   updates.length = 0;
@@ -224,6 +224,33 @@ describe('clearLocalAccountStorage', () => {
     localStorage.setItem('landmarkhunters.profile.v1', JSON.stringify({ uid: 'u2' }));
     clearLocalAccountStorage('u1');
     expect(localStorage.getItem('landmarkhunters.profile.v1')).not.toBeNull();
+  });
+});
+
+describe('clearSensitiveLocalStorage (sign-out)', () => {
+  it('removes the home-address draft, the last GPS fix and this account\'s cached profile', () => {
+    localStorage.clear();
+    localStorage.setItem('landmarkhunters.profile.v1', JSON.stringify({ uid: 'u1' }));
+    localStorage.setItem('homeAddress.u1', '1 Main');
+    localStorage.setItem('lh-last-fix', JSON.stringify({ lat: 1, lng: 2, t: Date.now() }));
+    localStorage.setItem('lh-pick-feedback-pending:u1', '[1]');
+    localStorage.setItem('homeAddress.u2', 'keep');
+    localStorage.setItem('lh-theme', 'dark');
+    clearSensitiveLocalStorage('u1');
+    expect(localStorage.getItem('landmarkhunters.profile.v1')).toBeNull();
+    expect(localStorage.getItem('homeAddress.u1')).toBeNull();
+    expect(localStorage.getItem('lh-last-fix')).toBeNull();
+    // Still waiting to sync, or not this account's, or not sensitive: kept.
+    expect(localStorage.getItem('lh-pick-feedback-pending:u1')).toBe('[1]');
+    expect(localStorage.getItem('homeAddress.u2')).toBe('keep');
+    expect(localStorage.getItem('lh-theme')).toBe('dark');
+  });
+
+  it('does nothing without a uid', () => {
+    localStorage.clear();
+    localStorage.setItem('lh-last-fix', 'x');
+    clearSensitiveLocalStorage(null);
+    expect(localStorage.getItem('lh-last-fix')).toBe('x');
   });
 });
 

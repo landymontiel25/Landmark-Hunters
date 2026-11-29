@@ -1,8 +1,313 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { goBack } from '../lib/goBack';
 
-const EFFECTIVE_DATE = 'September 12, 2026';
+const EFFECTIVE_DATE = 'December 8, 2026';
 const CONTACT_EMAIL = 'supportlandmarkhunters@gmail.com';
+
+// The Privacy Policy and Terms of Service (owner, 2026-11-29, for the App
+// Store launch). Keep them in step with the App Privacy answers in App Store
+// Connect and ios/App/App/PrivacyInfo.xcprivacy: Apple compares all three.
+//
+// Each section is a heading plus blocks: a string is a paragraph, { label,
+// text } is a paragraph with a bold lead-in, and an array is a bullet list.
+// Any mention of CONTACT_EMAIL becomes a mailto link.
+const PRIVACY = [
+  {
+    blocks: [
+      `Orlando Montiel ("we," "us") runs Landmark Hunters, a location game and trip planner. This policy covers the iPhone app and landmarkhunters.com. If you have questions, email ${CONTACT_EMAIL}.`,
+    ],
+  },
+  {
+    h: 'What we collect',
+    blocks: [
+      {
+        label: 'Account info.',
+        text: "Your email address, display name and username. If you sign in with Google on our website, we get the name and email Google shares with us. Firebase Authentication (Google) handles your password, and we never see it.",
+      },
+      { label: 'Profile picture.', text: 'If you add one, we store it with your account.' },
+      {
+        label: 'Location.',
+        text: "With your permission, the app reads your device's precise location only while you're using it. We use it to show landmarks and picks near you, plan routes and trips, give directions, and confirm you're close to a landmark when you check in. A check-in stores the landmark, the time, how far you were from it and how accurate your GPS was. The app never reads your location in the background. You can turn location off anytime in iOS Settings, and you can still browse and plan trips without it.",
+      },
+      {
+        label: 'Home address.',
+        text: 'If you add a home address for trip planning, we keep it in a private part of your account that only you can read.',
+      },
+      {
+        label: 'Photos.',
+        text: "The camera and your photo library open only when you tap to add a photo. We store the photos you attach to check-ins, reviews or landmarks you submit. We don't read the rest of your library.",
+      },
+      {
+        label: 'Content you create.',
+        text: "Ratings, reviews, tips, comments, landmark submissions, trips and itineraries, group trips, friends and follows, your answers to Mapr's taste questions, and your Mapr chats and projects.",
+      },
+      {
+        label: 'Activity in the app.',
+        text: 'Check-ins, points, streaks, badges, and the picks you open, save, skip or rate. Mapr uses this to learn what you like. We also look at activity in aggregate to understand how the app is used. If you tell us how you heard about the app, we keep that answer.',
+      },
+      {
+        label: 'Device info.',
+        text: "If you turn on notifications, we store your device's push token so we can send them. Apple's App Attest and Firebase App Check confirm that requests come from the real app. That check doesn't identify you. Like any web service, our servers and providers receive your IP address when the app connects to them.",
+      },
+    ],
+  },
+  {
+    h: "What we don't do",
+    blocks: [
+      "We don't sell your data. We don't show ads. We don't track you across other companies' apps or websites, and we don't share your data with data brokers or ad networks.",
+    ],
+  },
+  {
+    h: 'How Mapr, our AI assistant, uses your data',
+    blocks: [
+      "Mapr recommends places on the Map tab, in chat, in the trip planner and in the landmark list. It learns from your ratings, taste answers, check-ins and the picks you act on. To answer a chat or plan a trip, we send your message to Anthropic's API, along with the context Mapr needs: your taste profile, your ratings, and the places near you or in the city you're planning. Mapr also compares your ratings with other people's to find places that people with similar taste liked (\"Found by people like you\"). Nobody sees who those people are, and they don't see you. Mapr can be wrong, so check hours, access and safety yourself.",
+    ],
+  },
+  {
+    h: 'Who sees your content',
+    blocks: [
+      [
+        'Tips you share after a verified visit are public to signed-in users. They show your username and the month of your visit, never the day, time or your location.',
+        'Your friends and followers can see your profile and activity, unless you make your profile private (Profile, Privacy).',
+        'Check-ins count toward the leaderboard.',
+        'Your email, home address and push tokens stay private to you.',
+      ],
+    ],
+  },
+  {
+    h: 'Service providers',
+    blocks: [
+      'We use a few providers to run the app, and each one gets only the data its job needs:',
+      [
+        { label: 'Google Firebase:', text: 'sign-in, database, photo storage, push notifications and App Check.' },
+        {
+          label: 'Google Maps Platform:',
+          text: 'address search, place details and photos, directions and map tiles. It receives your search text and the map area or route you ask for.',
+        },
+        { label: 'Anthropic:', text: "Mapr's AI replies and trip plans." },
+        { label: 'Vercel:', text: 'hosts the website and our server functions.' },
+        {
+          label: 'OpenStreetMap Nominatim, Esri and CARTO:',
+          text: 'address lookups and map tiles. They receive the address text or map area and your IP address.',
+        },
+        { label: 'Apple:', text: 'App Attest and push delivery.' },
+      ],
+      'Place facts come from OpenStreetMap contributors (Open Database License), Wikidata (CC0) and the sources cited on each place. Photos credited to an author come from Wikimedia Commons. Photos marked "via Google Maps" load from Google each time, and we don\'t store them.',
+      "We may disclose data when the law requires it, or to protect people's safety.",
+    ],
+  },
+  {
+    h: 'Reporting and blocking',
+    blocks: [
+      "Under any tip, tap Report and pick a reason. Once two different people report a tip, it's hidden until we review it, and we never tell anyone who reported. Tap Block to hide that person's tips and reviews from you, and yours from them.",
+    ],
+  },
+  {
+    h: 'Deleting your account',
+    blocks: [
+      'You can delete your account in the app at Settings, Delete Account. That deletes:',
+      [
+        'your profile, profile picture, ratings, reviews, tips and photos',
+        'your friends and follows, streaks, trips, Mapr chats and projects',
+        'your home address, push tokens and the landmarks you submitted',
+      ],
+      "To keep scores fair, your check-ins stay on the leaderboard, but we strip your name, photos and location details from them. A tip that was reported or removed stays hidden until we review it, and then we delete it. A nightly job removes anything the deletion couldn't reach right away. You can also email us to ask for deletion.",
+    ],
+  },
+  {
+    h: 'Keeping data',
+    blocks: [
+      'We keep your data while your account is open and delete it as described above when you close it. Our providers keep server logs for their own limited periods.',
+    ],
+  },
+  {
+    h: 'Security',
+    blocks: [
+      'All traffic between the app and our servers uses HTTPS. Database rules let only you read your private data. No system is perfectly secure, so use a strong password and tell us right away if you think someone got into your account.',
+    ],
+  },
+  {
+    h: 'Your choices and rights',
+    blocks: [
+      [
+        'You can turn off location, camera, photos or notifications anytime in iOS Settings.',
+        "You can make your profile private and edit or delete what you've posted.",
+        "Email us to ask for a copy of your data or to fix it. Depending on where you live, you may have more rights under local law, and we'll honor them.",
+      ],
+    ],
+  },
+  {
+    h: 'Children',
+    blocks: [
+      "Landmark Hunters isn't for children under 13, and we don't knowingly collect their data. If you think a child under 13 has an account, email us and we'll delete it.",
+    ],
+  },
+  {
+    h: 'Changes',
+    blocks: ["If we make a meaningful change to this policy, we'll update the effective date and tell you in the app."],
+  },
+  { h: 'Contact', blocks: [CONTACT_EMAIL] },
+];
+
+const TERMS = [
+  {
+    blocks: [
+      'These terms are an agreement between you and Orlando Montiel ("we," "us"), who runs Landmark Hunters. By creating an account or using the app, you agree to them and to our Privacy Policy.',
+    ],
+  },
+  {
+    h: 'Who can use it',
+    blocks: [
+      "You must be at least 13. If you're under the age of majority where you live, a parent or guardian must agree to these terms for you.",
+    ],
+  },
+  {
+    h: 'Your account',
+    blocks: [
+      "Give accurate info and keep your login secure. You're responsible for activity on your account. One person per account.",
+    ],
+  },
+  {
+    h: 'Your content',
+    blocks: [
+      "You own the photos, reviews, tips, ratings and submissions you post. You give us a worldwide, non-exclusive, royalty-free license to host, show, adapt for display and share that content inside Landmark Hunters for as long as it's on the service. Only post content you have the right to share.",
+    ],
+  },
+  {
+    h: "What you can't post or do",
+    blocks: [
+      [
+        "Content that's illegal, hateful, harassing, threatening, sexual, violent or invasive of someone's privacy.",
+        "Photos of other people that you don't have the right to share.",
+        'Spam, ads, or tips and reviews that someone paid for or that you wrote about your own business.',
+        'Fake check-ins, faked locations, multiple accounts used to farm points, or abuse of referrals.',
+        'Scraping the app, breaking it, getting around its limits or security, or reverse engineering it.',
+        'Using Mapr to produce harmful or illegal content.',
+      ],
+      "We don't tolerate objectionable content or abusive users. We may remove content and suspend or close accounts that break these terms, with or without notice. Report content with the Report button, block people with the Block button, or email us. We review reports and act on valid ones.",
+    ],
+  },
+  {
+    h: 'Stay safe out there',
+    blocks: [
+      "Landmark Hunters sends you to real places. Obey the law and posted rules, respect private property, and don't trespass. Pay attention to where you are, and don't use the app while driving. You're responsible for your own safety on every trip.",
+    ],
+  },
+  {
+    h: 'Mapr and place info',
+    blocks: [
+      "Mapr is an AI assistant, and it can be wrong. Place facts, distances, routes and directions can be out of date or incorrect. Check hours, access, prices and safety with the place itself before you go. Mapr's suggestions aren't professional travel, legal or safety advice.",
+    ],
+  },
+  {
+    h: 'Points and badges',
+    blocks: [
+      "Points, streaks, badges and leaderboard ranks are for fun. They have no cash value, you can't sell or transfer them, and we may adjust them to fix errors or cheating. Check-ins rely on your device's GPS, which isn't always exact.",
+    ],
+  },
+  {
+    h: 'Third-party services and links',
+    blocks: [
+      "The app uses and links to services we don't run, such as Google Maps, Apple Maps and websites for places. Their own terms apply, and we aren't responsible for them.",
+    ],
+  },
+  {
+    h: 'Our app',
+    blocks: [
+      'We own the Landmark Hunters name, logo, design and software. We give you a personal, non-transferable license to use the app as these terms allow. Place data comes from OpenStreetMap contributors, Wikidata, Wikimedia Commons and the sources cited in the app, under their own licenses.',
+    ],
+  },
+  {
+    h: 'Changes and ending',
+    blocks: [
+      'We may change or stop features at any time. You can stop using the app and delete your account anytime in Settings. We may suspend or end your access if you break these terms. The sections on content license, disclaimers, liability and disputes survive after your account ends.',
+    ],
+  },
+  {
+    h: 'Disclaimers',
+    blocks: [
+      'The app is provided "as is" and "as available," without warranties of any kind, to the extent the law allows. We don\'t promise it\'ll be error-free, uninterrupted or accurate.',
+    ],
+  },
+  {
+    h: 'Limit of liability',
+    blocks: [
+      "To the extent the law allows, we aren't liable for indirect, incidental, special or consequential damages, or for injury, loss or damage that comes from visiting places the app shows you. Our total liability is limited to $50 or what you paid us in the past 12 months, whichever is more.",
+    ],
+  },
+  {
+    h: 'Indemnity',
+    blocks: [
+      "If your content or your breaking these terms leads to a claim against us, you'll cover our reasonable costs from that claim.",
+    ],
+  },
+  {
+    h: 'Law',
+    blocks: [
+      'These terms follow the laws of the State of Florida, USA. Disputes go to the state or federal courts in Miami-Dade County, Florida, unless your local law gives you the right to sue where you live.',
+    ],
+  },
+  {
+    h: 'Apple',
+    blocks: [
+      "These terms are between you and us, not Apple. Apple isn't responsible for the app or its content, and it has no duty to provide maintenance or support. If the app fails a warranty that applies to it, you can tell Apple, and Apple may refund the purchase price, if any. Beyond that, Apple has no warranty obligation. Apple isn't responsible for product claims, legal compliance claims, consumer protection claims or intellectual property claims about the app. You confirm you aren't in a country under a U.S. embargo and aren't on a U.S. government list of prohibited or restricted parties. Apple and its subsidiaries are third-party beneficiaries of these terms and may enforce them against you.",
+    ],
+  },
+  {
+    h: 'Changes to these terms',
+    blocks: [
+      "If we make a meaningful change, we'll update the effective date and tell you in the app. If you keep using the app after that, you accept the new terms.",
+    ],
+  },
+  { h: 'Contact', blocks: [CONTACT_EMAIL] },
+];
+
+// Turns each mention of the contact email into a mailto link.
+function withEmailLinks(text) {
+  const parts = text.split(CONTACT_EMAIL);
+  return parts.flatMap((part, i) =>
+    i === 0
+      ? [part]
+      : [
+          <a key={i} href={`mailto:${CONTACT_EMAIL}`} style={{ color: 'var(--color-brass)' }}>
+            {CONTACT_EMAIL}
+          </a>,
+          part,
+        ]
+  );
+}
+
+function Inline({ item }) {
+  if (typeof item === 'string') return withEmailLinks(item);
+  return (
+    <>
+      <strong>{item.label}</strong> {withEmailLinks(item.text)}
+    </>
+  );
+}
+
+function Section({ h, blocks }) {
+  return (
+    <>
+      {h && <h3>{h}</h3>}
+      {blocks.map((block, i) =>
+        Array.isArray(block) ? (
+          <ul key={i}>
+            {block.map((item, j) => (
+              <li key={j}>
+                <Inline item={item} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p key={i}>
+            <Inline item={block} />
+          </p>
+        )
+      )}
+    </>
+  );
+}
 
 // Reachable with no sign-in required -- App Store Connect needs a public
 // URL for this before a build can even be submitted for review, and a
@@ -18,152 +323,20 @@ export default function Legal() {
       </button>
 
       <h1 className="screen-title">Privacy Policy & Terms of Service</h1>
-      <p className="screen-subtitle">Landmark Hunters — effective {EFFECTIVE_DATE}</p>
+      <p className="screen-subtitle">Landmark Hunters, effective {EFFECTIVE_DATE}</p>
 
       <div className="card section">
         <h2 style={{ marginTop: 0 }}>Privacy Policy</h2>
-
-        <h3>What we collect</h3>
-        <p>
-          <strong>Account info:</strong> the email address and display name you sign up with.
-          <br />
-          <strong>Location:</strong> your device's GPS location, used to center the map, calculate an itinerary, and
-          verify you're physically within range of a landmark when you check in. Location is only read while you're
-          using the app.
-          <br />
-          <strong>Photos:</strong> any photo you choose to attach to a check-in, a review, or a landmark you submit.
-          <br />
-          <strong>Content you create:</strong> reviews, star ratings, comments, landmark submissions, and your list of
-          friends.
-          <br />
-          <strong>Usage data:</strong> basic app activity (check-ins, points, which screens you use) needed to run
-          the leaderboard and your stats.
-        </p>
-
-        <h3>How we use it</h3>
-        <p>
-          To run the core features: planning a trip, verifying check-ins, showing the leaderboard, letting friends
-          find and follow each other, and (if you use it) answering questions through the in-app AI assistant. We
-          don't sell your data, and we don't use it for advertising.
-        </p>
-
-        <h3>Who we share it with</h3>
-        <p>
-          We use a small number of service providers to run the app, each only for that purpose:
-          <br />
-          <strong>Firebase (Google):</strong> sign-in, database, and photo storage.
-          <br />
-          <strong>Anthropic:</strong> powers the in-app AI assistant and trip-planning features — questions you ask
-          it are sent to Anthropic's API to generate a response.
-          <br />
-          <strong>Vercel:</strong> hosts the app and its backend functions.
-          <br />
-          If you book a landmark's tickets through the app, that booking is completed with our booking partner
-          (GetYourGuide, Viator, or Tiqets), subject to their own privacy policy.
-        </p>
-
-        <h3>Place data and photos</h3>
-        <p>
-          Many places come from{' '}
-          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
-            © OpenStreetMap contributors
-          </a>{' '}
-          (Open Database License), with some facts from Wikidata (CC0). Photos credited to an author and license come
-          from Wikimedia Commons; photos marked "via Google Maps" load from Google each time and are never stored.
-        </p>
-
-        <h3>Tips</h3>
-        <p>
-          A tip you share after a verified visit is public: anyone signed in can see it with your username and the
-          month of your visit (never the day, time or your location). Tips with flagged words wait for review before
-          anyone else sees them. Deleting your account deletes your tips, except one a moderator removed or that was
-          reported and is waiting for review, which stays hidden until it is reviewed.
-        </p>
-
-        <h3>Reporting a tip or a person</h3>
-        <p>
-          Under any tip on a landmark page, tap <strong>Report</strong> and pick a reason. Two reports from different
-          people hide the tip from everyone until we review it, and we never tell anyone who reported. Tap{' '}
-          <strong>Block</strong> to hide that person's tips and reviews from you, and yours from them. You can also email{' '}
-          <a href={`mailto:${CONTACT_EMAIL}`} style={{ color: 'var(--color-brass)' }}>
-            {CONTACT_EMAIL}
-          </a>{' '}
-          about any tip.
-        </p>
-
-        <h3>Your choices</h3>
-        <p>
-          You can make your profile private (Profile → Privacy), block or report another user's content (on any
-          review), or delete your account entirely (Settings → Delete Account) — which removes your profile, reviews,
-          photos, friend connections, streaks, saved Mapr chats and trips, and the landmarks you submitted. Check-ins stay on the leaderboard for scoring integrity but are stripped of your
-          name and photo once your account is deleted.
-        </p>
-
-        <h3>Children's privacy</h3>
-        <p>Landmark Hunters isn't directed at children under 13, and we don't knowingly collect data from them.</p>
-
-        <h3>Changes</h3>
-        <p>
-          If this policy changes in a meaningful way, we'll update the effective date above. Continuing to use the
-          app after a change means you accept the update.
-        </p>
-
-        <h3>Contact</h3>
-        <p>
-          Questions about this policy or your data:{' '}
-          <a href={`mailto:${CONTACT_EMAIL}`} style={{ color: 'var(--color-brass)' }}>
-            {CONTACT_EMAIL}
-          </a>
-          .
-        </p>
+        {PRIVACY.map((s, i) => (
+          <Section key={i} {...s} />
+        ))}
       </div>
 
       <div className="card section">
         <h2 style={{ marginTop: 0 }}>Terms of Service</h2>
-
-        <h3>Using Landmark Hunters</h3>
-        <p>
-          By creating an account or using the app, you agree to these terms. You're responsible for what you post —
-          reviews, photos, landmark submissions — and for keeping your login secure.
-        </p>
-
-        <h3>Acceptable use</h3>
-        <p>
-          Don't post content that's abusive, illegal, or that you don't have the right to share, and don't post tips
-          that are ads or written for pay. We may remove content or suspend an account that violates this, and you can
-          report or block another user's content (reviews and tips) directly in the app.
-        </p>
-
-        <h3>Location & check-ins</h3>
-        <p>
-          Check-in verification relies on your device's GPS, which isn't always exact. Points and leaderboard
-          standing are for fun and bragging rights — they don't represent a certified record of where you've been.
-        </p>
-
-        <h3>Bookings</h3>
-        <p>
-          "Book Now" links hand off to a third-party booking partner. Landmark Hunters isn't the merchant of record
-          for those bookings and isn't responsible for the partner's pricing, availability, or service.
-        </p>
-
-        <h3>No warranty</h3>
-        <p>
-          The app is provided "as is." We don't guarantee it will be error-free, uninterrupted, or perfectly
-          accurate (landmark facts, hours, and distances included), and we're not liable for decisions made based on
-          it.
-        </p>
-
-        <h3>Changes to the service</h3>
-        <p>We may add, change, or remove features at any time, including this page's terms themselves.</p>
-
-        <h3>Contact</h3>
-        <p>
-          Questions about these terms:{' '}
-          <a href={`mailto:${CONTACT_EMAIL}`} style={{ color: 'var(--color-brass)' }}>
-            {CONTACT_EMAIL}
-          </a>
-          .
-        </p>
+        {TERMS.map((s, i) => (
+          <Section key={i} {...s} />
+        ))}
       </div>
     </div>
   );

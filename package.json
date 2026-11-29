@@ -18,7 +18,6 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.122.0",
-    "@capacitor-community/background-geolocation": "^1.2.26",
     "@capacitor-community/in-app-review": "^8.0.0",
     "@capacitor-firebase/app-check": "^8.5.2",
     "@capacitor-firebase/messaging": "^8.5.2",

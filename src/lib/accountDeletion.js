@@ -345,3 +345,26 @@ export function clearLocalAccountStorage(uid) {
     /* blocked storage -- nothing to clean */
   }
 }
+
+// Sign-out leftovers (owner, 2026-11-29, App Store data-at-rest check): the
+// home-address draft, the last GPS fix and this account's cached profile.
+// Everything else stays: preferences, and anything still waiting to sync
+// (the offline check-in outbox, pending pick feedback) sends on next sign-in.
+// Storage can be blocked, so never throws.
+export const SIGN_OUT_KEYS = (uid) => [`homeAddress.${uid}`, 'lh-last-fix'];
+export function clearSensitiveLocalStorage(uid) {
+  if (!uid) return;
+  try {
+    const ls = globalThis.localStorage;
+    if (!ls) return;
+    SIGN_OUT_KEYS(uid).forEach((k) => ls.removeItem(k));
+    try {
+      const cached = JSON.parse(ls.getItem(PROFILE_CACHE_KEY) || 'null');
+      if (cached && cached.uid === uid) ls.removeItem(PROFILE_CACHE_KEY);
+    } catch {
+      /* unreadable cache -- leave it */
+    }
+  } catch {
+    /* blocked storage -- nothing to clean */
+  }
+}
