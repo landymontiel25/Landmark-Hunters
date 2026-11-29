@@ -84,19 +84,32 @@ jobs:
         working-directory: ios/App
         run: xcrun agvtool new-version -all "$(date +%Y%m%d%H%M)"
 
-      - name: Check the App Store profile for Push
+      - name: Match the entitlements to the App Store profile
         run: |
-          # The app carries the Push Notifications entitlement (App.entitlements),
-          # but the pinned "LH" profile must include Push to export it (the API
-          # key can't cloud-sign, so there's no automatic fallback). Until the
-          # owner regenerates "LH" with Push and updates IOS_APPSTORE_PROFILE,
-          # build without the entitlement so TestFlight keeps shipping.
-          if security cms -D -i ~/Library/MobileDevice/Provisioning\ Profiles/LH.mobileprovision 2>/dev/null | grep -q aps-environment; then
-            echo "LH profile includes Push"; echo "PUSH_ENTITLEMENT=App/App.entitlements" >> $GITHUB_ENV
-          else
-            echo "::warning::The LH profile has no Push entitlement, so this build has no push notifications. Regenerate LH with Push and update IOS_APPSTORE_PROFILE."
-            echo "PUSH_ENTITLEMENT=" >> $GITHUB_ENV
-          fi
+          # App.entitlements carries Push (aps-environment) and, since
+          # 2026-11-29, complete file protection at rest
+          # (com.apple.developer.default-data-protection). The pinned "LH"
+          # profile must include each one to export it (the API key can't
+          # cloud-sign, so there's no automatic fallback). Any entitlement the
+          # profile lacks is dropped from this build, with a warning, so
+          # TestFlight keeps shipping until the owner regenerates "LH" and
+          # updates IOS_APPSTORE_PROFILE.
+          PROFILE_XML="$RUNNER_TEMP/LH.plist"
+          security cms -D -i ~/Library/MobileDevice/Provisioning\ Profiles/LH.mobileprovision > "$PROFILE_XML"
+          ENT="$RUNNER_TEMP/App.entitlements"
+          cp ios/App/App/App.entitlements "$ENT"
+          for KEY in aps-environment com.apple.developer.default-data-protection; do
+            if /usr/libexec/PlistBuddy -c "Print :Entitlements:$KEY" "$PROFILE_XML" >/dev/null 2>&1; then
+              echo "LH profile includes $KEY"
+            else
+              echo "::warning::The LH profile has no $KEY, so this build leaves it out. Turn it on for com.landmarkhunters.app, regenerate LH and update IOS_APPSTORE_PROFILE."
+              /usr/libexec/PlistBuddy -c "Delete :$KEY" "$ENT" || true
+            fi
+          done
+          echo "Entitlements for this build:"; cat "$ENT"
+          echo "APP_ENTITLEMENTS=$ENT" >> $GITHUB_ENV
+          if /usr/libexec/PlistBuddy -c "Print :aps-environment" "$ENT" >/dev/null 2>&1; then echo "PUSH_ENTITLEMENT=1" >> $GITHUB_ENV; else echo "PUSH_ENTITLEMENT=" >> $GITHUB_ENV; fi
+          if /usr/libexec/PlistBuddy -c "Print :com.apple.developer.default-data-protection" "$ENT" >/dev/null 2>&1; then echo "DATA_PROTECTION=1" >> $GITHUB_ENV; else echo "DATA_PROTECTION=" >> $GITHUB_ENV; fi
 
       - name: Archive
         run: |
@@ -110,7 +123,7 @@ jobs:
             -authenticationKeyIssuerID ${{ secrets.ASC_ISSUER_ID }} \
             -allowProvisioningUpdates \
             DEVELOPMENT_TEAM=BXX99G4L3M \
-            CODE_SIGN_ENTITLEMENTS="$PUSH_ENTITLEMENT"
+            CODE_SIGN_ENTITLEMENTS="$APP_ENTITLEMENTS"
 
       - name: Confirm the archive was built with the iOS 27 SDK
         run: |
@@ -147,10 +160,15 @@ jobs:
             -authenticationKeyID ${{ secrets.ASC_KEY_ID }} \
             -authenticationKeyIssuerID ${{ secrets.ASC_ISSUER_ID }} \
             -allowProvisioningUpdates
+          unzip -q -o "$RUNNER_TEMP"/export/*.ipa -d "$RUNNER_TEMP/ipa"
+          SIGNED=$(codesign -d --entitlements - --xml "$RUNNER_TEMP"/ipa/Payload/*.app 2>/dev/null)
           if [ -n "$PUSH_ENTITLEMENT" ]; then
-            unzip -q -o "$RUNNER_TEMP"/export/*.ipa -d "$RUNNER_TEMP/ipa"
-            codesign -d --entitlements - --xml "$RUNNER_TEMP"/ipa/Payload/*.app 2>/dev/null | grep -q aps-environment || { echo "::error::The exported app has no Push entitlement"; exit 1; }
+            echo "$SIGNED" | grep -q aps-environment || { echo "::error::The exported app has no Push entitlement"; exit 1; }
             echo "Exported app includes the Push entitlement"
+          fi
+          if [ -n "$DATA_PROTECTION" ]; then
+            echo "$SIGNED" | grep -q NSFileProtectionComplete || { echo "::error::The exported app has no complete file protection entitlement"; exit 1; }
+            echo "Exported app includes complete file protection"
           fi
 
       - name: Find the .ipa
