@@ -66,7 +66,9 @@ export async function takeMissionPhoto() {
       resultType: CameraResultType.Uri,
       source: CameraSource.Camera,
       direction: CameraDirection.Rear,
-      saveToGallery: false,
+      // A copy also goes to the iPhone's Photos (owner, 2026-11-29). Needs
+      // NSPhotoLibraryAddUsageDescription in Info.plist.
+      saveToGallery: true,
       webUseInput: true,
     });
   } catch (e) {

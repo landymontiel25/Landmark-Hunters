@@ -19,6 +19,10 @@ export async function pickPhoto() {
       quality: 85,
       resultType: CameraResultType.Uri,
       source: CameraSource.Prompt,
+      // A photo taken with the camera also saves to the iPhone's Photos
+      // (owner, 2026-11-29). The plugin skips the save for a photo picked
+      // from the library, so nothing gets duplicated there.
+      saveToGallery: true,
       webUseInput: true,
     });
   } catch (e) {
