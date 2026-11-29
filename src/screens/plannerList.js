@@ -10,7 +10,7 @@ export const TURNED_OFF = [
     hides: 'The "Always Know Where You Are" onboarding step and the Settings "Background Location" card. The app never asks for Always and never reads location with the app closed; the background watcher never starts.',
     keeps: 'While Using location (map, picks, check-ins, routes) works as before. The JS code stays, but the native plugin (@capacitor-community/background-geolocation), the Always purpose string and the location background mode are out of the iOS build, so turning it back on needs those added back too.',
     since: '2026-11-29',
-    pr: PR_NUMBER,
+    pr: 895,
     file: 'src/lib/featureFlags.js',
     check: 'ALWAYS_LOCATION_ON = false',
   },
