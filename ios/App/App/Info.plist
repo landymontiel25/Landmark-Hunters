@@ -26,6 +26,8 @@
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Landmark Hunters uses your location while you're using the app to show landmarks and picks near you and to confirm you're at a landmark when you check in.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Landmark Hunters uses your location while you're using the app to show landmarks and picks near you and to confirm you're at a landmark when you check in.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>
