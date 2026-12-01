@@ -6,6 +6,7 @@ import { ARANJUEZ_LANDMARKS } from './landmarks.aranjuez.js';
 import { MILAN_LANDMARKS } from './landmarks.milan.js';
 import { LAKE_COMO_LANDMARKS } from './landmarks.lakecomo.js';
 import { ABACOS_LANDMARKS } from './landmarks.abacos.js';
+import { PARK_CITY_LANDMARKS } from './landmarks.parkcity.js';
 import { PHILLY_LANDMARKS } from './landmarks.philly.js';
 import { VILLANOVA_LANDMARKS } from './landmarks.villanova.js';
 import { FRANKFURT_LANDMARKS } from './landmarks.frankfurt.js';
@@ -155,6 +156,18 @@ export const REGIONS = [
     center: { lat: 26.65, lng: -77.2 },
     viewbox: { minLat: 26.35, minLng: -77.55, maxLat: 26.95, maxLng: -76.9 },
     landmarks: ABACOS_LANDMARKS,
+  },
+  {
+    id: 'park-city',
+    name: 'Park City',
+    tagline: 'Ski resorts, a silver-mining Main Street & winter nights out',
+    city: 'Park City',
+    state: 'Utah',
+    country: 'USA',
+    searchNames: ['Park City', 'Deer Valley', 'Canyons Village', 'Kimball Junction', 'Jordanelle', 'Guardsman Pass'],
+    center: { lat: 40.67, lng: -111.5 },
+    viewbox: { minLat: 40.58, minLng: -111.62, maxLat: 40.78, maxLng: -111.38 },
+    landmarks: PARK_CITY_LANDMARKS,
   },
   {
     id: 'philly',

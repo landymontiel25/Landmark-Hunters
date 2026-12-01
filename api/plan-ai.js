@@ -18,6 +18,7 @@ import { asksDistanceOrTime, asksHours, bestOrder, placeHours, routeBetween, rou
 import { guardReply } from './_lib/factGuard.js';
 import { onWater, serverBoatRoute } from './_lib/waterGrids.js';
 import { formatDistance } from '../src/lib/formatDistance.js';
+import { isClosedForSeason } from '../src/lib/closedPlace.js';
 
 const TRAVEL_MODE_IDS = ['walk', 'car', 'bus', 'bike', 'boat', 'plane'];
 import { noDashes, noCiteTags } from './_lib/maprVoice.js';
@@ -593,8 +594,9 @@ async function handler(req, res) {
     // parks would multiply its size); MATCHING PLACES below lists the ones a
     // message names.
     await ensureServerPlacePacks();
-    // A place closed for good is never suggested.
-    const curated = ALL_LANDMARKS.filter((l) => l.source !== 'osm' && !l.permanentlyClosed);
+    // A place closed for good, or closed for the season right now (Guardsman
+    // Pass in winter), is never suggested.
+    const curated = ALL_LANDMARKS.filter((l) => l.source !== 'osm' && !l.permanentlyClosed && !isClosedForSeason(l));
     // No city picked: only the cities this message is about go in the
     // catalog (speed, owner 2026-11-24: the whole catalog was ~52,000
     // tokens on every reply). Cities named in recent messages, cities of

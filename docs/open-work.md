@@ -295,6 +295,46 @@ check the Vercel dashboard for the latest Production deploy of `main`.
   check-in there the same day pays 0; the next day it pays +20, then +10, then
   0.
 
+## Park City, Utah: 34 places (2026-12-01, NOT verified live)
+
+The owner's 34 Park City places for the Christmas-week visit
+(`src/data/landmarks.parkcity.js`, `src/data/parkcity.test.js`), wired as a
+city like the Abacos (picker, onboarding, America/Denver, map circle).
+
+- **Coordinates.** The owner's, checked against OpenStreetMap (Nominatim) on
+  2026-12-01. Three were far off and use OSM's point instead (owner's call):
+  Snow Park Lodge (1.7 km off, OSM way 224293845), Park City Museum (170 m,
+  way 227960352), McPolin Farm (610 m, McPolin Barn way 707072442).
+  Guardsman Pass is OSM's pass summit (node 3087386549). Not matched to a
+  named OSM point, kept as the owner gave them: Historic Main Street (a
+  district; pin mid-Main, 450 m check-in radius), Jordanelle Hailstone (no
+  Hailstone point in OSM; 400 m radius), Round Valley at Quinn's Junction (no
+  trailhead point; 300 m radius), The Viking Yurt (resort-base meeting point,
+  matches the 1345 Lowell Ave address). Deer Valley East Village matches the
+  Jordanelle Express Gondola station (16 m); Handle and Red Banjo match by
+  street address only.
+- **Categories.** The owner's six groups stay on each place
+  (`parkCityGroup`) and map to the app's categories: Ski -> Sports, Main
+  Street and Museum -> Art & Culture, Eating -> Food, Viewpoint -> Parks &
+  Nature, Winter -> Attractions. Nothing new in the filter bar.
+- **Ski flags.** `ski: true` on the six ski areas only (Utah Olympic Park is
+  `ski: false`), `tags` ['ski'] on each and ['ski', 'tubing'] on Woodward,
+  `skiAccess` on High West, Glitretind, Royal Street Cafe ('ski-in-ski-out')
+  and Lookout Cabin ('lift-only'). Data only for now: no screen shows them
+  yet.
+- **Seasonal.** New `seasonalClosure` { fromMonth, toMonth } and
+  `isClosedForSeason` (`src/lib/closedPlace.js`). Guardsman Pass is closed
+  November through May: rankPlaces (trip planner, For Me order, feed,
+  alerts, Mapr chat ranking), the Map sheet (`isClosedNow`) and Mapr chat's
+  catalog (`api/plan-ai.js`) skip it; the For Me list keeps it, last. The
+  Swaner EcoCenter closure (Dec 24 to Jan 1) is a sourced fact on the place,
+  not a filter: the trails may still be open.
+- **Left out, needs checking first:** spas, snowshoe rental shops, White Pine
+  Nordic Center. No photos or missions yet.
+- **Weak sources to replace when there is time:** McPolin Farm
+  (bestofparkcity.com voting page), Guardsman Pass (a sky-forecast site;
+  UDOT would be better), Bogan Boarding House (neywo.com).
+
 ## "I'll take another picture" on the public-picture offer (2026-11-28, NOT verified live)
 
 - PhotoOfferCard: "No thanks" now offers "Take another picture instead?"
