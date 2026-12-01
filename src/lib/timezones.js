@@ -17,6 +17,7 @@ const REGION_TIMEZONES = {
   milan: 'Europe/Rome',
   'lake-como': 'Europe/Rome',
   abacos: 'America/Nassau',
+  'park-city': 'America/Denver',
   philly: 'America/New_York',
   villanova: 'America/New_York',
   frankfurt: 'Europe/Berlin',

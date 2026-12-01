@@ -20,6 +20,7 @@ import { useRatings } from '../lib/RatingsContext';
 import { useFriends } from '../lib/FriendsContext';
 import { loadMaprModels } from '../lib/maprRank/modelStore.js';
 import { rankPlaces } from '../lib/maprRank/surfaces.js';
+import { isClosedForSeason } from '../lib/closedPlace';
 import { kindBoost, tasteKindAffinity } from '../lib/placeKinds.js';
 import { regionsWithin } from '../lib/nearbyPicks';
 import { effectiveTagScores } from '../lib/tagScores';
@@ -658,7 +659,9 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
           models: maprModels,
           scoreOf: (p) => score.get(p._src) || 0,
         }).ranked;
-        return ranked.map((p) => p._src);
+        // Closed for the season (Guardsman Pass in winter): never ranked as a
+        // pick, but still listed, last.
+        return [...ranked.map((p) => p._src), ...byPopular.filter((l) => isClosedForSeason(l))];
       }
       // Places that fit your taste first, then neutral ones, then categories
       // you've rated down -- closest first within each group. Without a

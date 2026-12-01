@@ -10,6 +10,7 @@ import { scorePicks, planExploration } from './maprRank/rank.js';
 import { assignSlots } from './maprRank/exploration.js';
 import { mallsLast } from './maprRank/mallsLast.js';
 import { FEATURES } from './maprRank/config.js';
+import { isClosedForSeason } from './closedPlace.js';
 
 // "Picked for you right now": nearby picks ranked on-device from the saved
 // tag scores (tagScores.js usualPicks / discoveryPicks), filtered to what is
@@ -177,6 +178,7 @@ function parseRange(text) {
 export function isClosedNow(l, date = new Date()) {
   if (!l) return false;
   if (l.closed === true || l.permanentlyClosed === true || l.temporarilyClosed === true) return true;
+  if (isClosedForSeason(l, date)) return true;
   const hours = typeof l.hours === 'string' ? l.hours.trim() : '';
   if (!hours) return false;
   const lower = hours.toLowerCase();

@@ -6,6 +6,7 @@ import { haversineKm } from './distanceDecay.js';
 import { scorePicks, planExploration } from './rank.js';
 import { assignSlots } from './exploration.js';
 import { mallsLast } from './mallsLast.js';
+import { isClosedForSeason } from '../closedPlace.js';
 
 // One entry point for every Mapr surface that ranks places (CLAUDE.md: a
 // Mapr change goes to all of them). The Map sheet's main picks go through
@@ -45,8 +46,9 @@ export function tasteScorer({ profile = null, myReviews = {}, now = Date.now(), 
 //   rng             random source for exploration slots
 export function rankPlaces({ places = [], uid = null, profile = null, myReviews = {}, origin = null, models = null, visitedIds = null, now = Date.now(), features = FEATURES, scoreOf = null, count = null, explore = null, rng = Math.random }) {
   const fit = scoreOf || tasteScorer({ profile, myReviews, now });
-  // A place closed for good is never a pick, on any surface.
-  const candidates = places.filter((l) => l?.permanentlyClosed !== true).map((l) => {
+  // A place closed for good, or closed for the season right now (Guardsman
+  // Pass in winter), is never a pick, on any surface.
+  const candidates = places.filter((l) => l?.permanentlyClosed !== true && !isClosedForSeason(l, now)).map((l) => {
     const km = origin && Number.isFinite(l.lat) && Number.isFinite(l.lng) ? haversineKm(origin.lat, origin.lng, l.lat, l.lng) : null;
     return { ...l, region: l.regionId || l.region, regionId: l.regionId || l.region, tagScore: fit(l), distanceMeters: km == null ? (l.distanceMeters ?? null) : km * 1000 };
   });
