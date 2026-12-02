@@ -1,0 +1,80 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+// Security pass item 1 (2026-12-02): admin tools are checked on the server,
+// never only in the browser.
+
+let caller = null;
+let docs = {};
+const pushes = [];
+vi.mock('./_lib/verifyAuth.js', () => ({ verifyIdToken: async () => caller }));
+vi.mock('./_lib/rateLimit.js', () => ({ isRateLimited: () => false }));
+vi.mock('./_lib/push.js', () => ({ sendPushToUser: async (uid) => (pushes.push(uid), { sent: 1 }) }));
+vi.mock('firebase-admin/firestore', () => ({ FieldValue: { serverTimestamp: () => 'ts' } }));
+vi.mock('./_lib/firebaseAdmin.js', () => ({
+  adminDb: () => ({
+    collection: (c) => ({
+      doc: (id) => ({ get: async () => ({ exists: `${c}/${id}` in docs, data: () => docs[`${c}/${id}`] }) }),
+      add: async () => ({}),
+    }),
+  }),
+}));
+const { default: testPush } = await import('./admin-test-push.js');
+
+const call = async (handler) => {
+  const res = { status: vi.fn(() => res), json: vi.fn(() => res), setHeader: vi.fn(), end: vi.fn() };
+  await handler({ method: 'POST', headers: {}, body: {} }, res);
+  return { code: res.status.mock.calls[0]?.[0], body: res.json.mock.calls[0]?.[0] };
+};
+const ADMIN = { uid: 'adm', email: 'landymontiel25@gmail.com', emailVerified: true };
+
+describe('admin test push (the admin panel)', () => {
+  beforeEach(() => {
+    caller = null;
+    docs = {};
+    pushes.length = 0;
+  });
+
+  it('refuses no sign-in, a normal account, and an unverified admin email', async () => {
+    expect((await call(testPush)).code).toBe(401);
+    for (const who of [{ uid: 'hal', email: 'hal@example.com', emailVerified: true }, { ...ADMIN, uid: 'fake', emailVerified: false }]) {
+      caller = who;
+      docs[`admin_settings/${who.uid}`] = { adminMode: true, checkinAnywhere: true };
+      expect((await call(testPush)).code).toBe(403);
+    }
+    expect(pushes).toEqual([]);
+  });
+
+  it('refuses the admin with Admin Mode off (the master switch), sends with it on', async () => {
+    caller = ADMIN;
+    expect((await call(testPush)).code).toBe(403);
+    docs['admin_settings/adm'] = { adminMode: false };
+    expect((await call(testPush)).code).toBe(403);
+    docs['admin_settings/adm'] = { adminMode: true };
+    expect(await call(testPush)).toMatchObject({ code: 200, body: { ok: true, sent: 1 } });
+    expect(pushes).toEqual(['adm']);
+  });
+});
+
+// Every route in api/ checks who is calling on the server: a signed-in
+// Firebase token (directly or through the AI / Google-billed guards, which
+// also apply App Check and rate limits) or a server-only secret. A thin
+// entry point that loads its logic from api/_lib is checked through to that
+// file. A new route without one of these fails here.
+const AUTH = /verifyIdToken|guardAiRequest|guardBilledRequest|secretOk\(|process\.env\.CRON_SECRET/;
+describe('every API route authenticates on the server', () => {
+  const routes = readdirSync(new URL('.', import.meta.url)).filter((f) => f.endsWith('.js') && !f.includes('.test.'));
+  it.each(routes)('%s', (file) => {
+    let src = readFileSync(new URL(file, import.meta.url), 'utf8');
+    const lib = src.match(/import\('\.\/_lib\/([\w.]+\.js)'\)/);
+    if (lib) src += readFileSync(new URL(`./_lib/${lib[1]}`, import.meta.url), 'utf8');
+    expect(src).toMatch(AUTH);
+  });
+
+  it('admin-only routes check the verified admin email or the admin secret, never the browser alone', () => {
+    const src = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
+    expect(src('admin-test-push.js')).toMatch(/account\.emailVerified \|\| !isAdmin\(account\.email\)/);
+    expect(src('admin-jobs.js')).toMatch(/secretOk\(req\.headers\?\.authorization, secret\)/);
+    expect(src('verify-checkin.js')).toMatch(/account\.emailVerified && isAdmin\(account\.email\)/);
+  });
+});

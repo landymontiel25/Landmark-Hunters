@@ -30,7 +30,7 @@ const tree = () => (
     <Probe />
   </AdminModeProvider>
 );
-const ADMIN = { uid: 'me', email: 'landymontiel25@gmail.com' };
+const ADMIN = { uid: 'me', email: 'landymontiel25@gmail.com', emailVerified: true };
 
 describe('AdminModeProvider: one Admin Mode, saved to the account', () => {
   beforeEach(() => {
@@ -58,5 +58,14 @@ describe('AdminModeProvider: one Admin Mode, saved to the account', () => {
     expect(seen.adminMode).toBe(false);
     expect(seen.canUseAdminMode).toBe(false);
     expect(checksInAnywhere({ email: 'someone@example.com' })).toBe(false);
+  });
+
+  it('never for the admin email until it is verified (same as the server)', async () => {
+    store.settings = { adminMode: true, checkinAnywhere: true };
+    auth.value = { user: { ...ADMIN, emailVerified: false }, loading: false };
+    const root = createRoot(document.createElement('div'));
+    await act(async () => root.render(tree()));
+    expect(seen.canUseAdminMode).toBe(false);
+    expect(seen.adminMode).toBe(false);
   });
 });

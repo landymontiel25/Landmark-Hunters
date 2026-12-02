@@ -295,6 +295,28 @@ check the Vercel dashboard for the latest Production deploy of `main`.
   check-in there the same day pays 0; the next day it pays +20, then +10, then
   0.
 
+## Security pass 1: admin pages locked on the server (2026-12-02, NOT verified live)
+
+Checked every route in api/ (39) and every admin tool. Each route checks the
+caller on the server (Firebase ID token, the AI or Google-billed guards, or
+a server-only secret); `api/adminAccess.test.js` fails if a new route has
+none. Admin-only: `admin-jobs` (ADMIN_JOBS_SECRET, constant-time),
+`admin-test-push` and the radius bypass in `verify-checkin` (verified admin
+email + admin_settings read on the server).
+
+Fixed: the Admin Mode master switch was only checked in the app for the
+edit tools. firestore.rules now also needs `adminModeOn()` for pin moves
+(landmark_overrides), built-in edits (landmark_edits), check-in date edits
+(checkins.createdAt) and custom landmark edits/deletes by the admin. Tested
+in scripts/rules-test.mjs. The app's admin panel also needs a verified
+email now, like the server.
+
+Left as is (by design): mission photos' "taken here" GPS check runs only in
+the app; the server pays only after a verified check-in, the player's own
+photo and the AI check. With the check-in radius off for everyone
+(CHECKIN_RADIUS_ON = false, owner 2026-12-02: keep it off for now), the
+location is not enforced anywhere.
+
 ## Park City, Utah: 34 places (2026-12-01, NOT verified live)
 
 The owner's 34 Park City places for the Christmas-week visit

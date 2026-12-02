@@ -136,8 +136,10 @@ describe('a user-added landmark waiting for approval (anti-farming item 6)', () 
     docs = { 'checkins/me_bell': checkin(), 'admin_settings/me': { adminMode: true, checkinAnywhere: true } };
     expect((await call({ checkinId: 'me_bell' })).body).toMatchObject({ verified: true });
     // Anyone else from far away is still too far; an unverified email gets nothing extra.
+    // Even with switches "on" in their own admin_settings doc (forged, or left
+    // from a test): the server checks the verified admin email first.
     for (const who of [{ uid: 'me', email: 'someone@example.com', emailVerified: true }, { uid: 'me', email: 'landymontiel25@gmail.com', emailVerified: false }]) {
-      docs = { 'checkins/me_bell': checkin() };
+      docs = { 'checkins/me_bell': checkin(), 'admin_settings/me': { adminMode: true, checkinAnywhere: true } };
       caller = who;
       expect((await call({ checkinId: 'me_bell', fix: far })).body).toMatchObject({ verified: false, reason: 'too-far' });
     }
