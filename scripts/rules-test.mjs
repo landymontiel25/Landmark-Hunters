@@ -1538,6 +1538,71 @@ await reset();
   });
 }
 
+// Security pass item 1 (2026-12-02): the admin panel's edit tools need the
+// verified admin email AND Admin Mode on (admin_settings/{uid}.adminMode),
+// checked here, not just in the app. A normal account, an unverified admin
+// email, and the admin with Admin Mode off are all refused.
+console.log('admin edit tools: verified admin + Admin Mode on, server side');
+{
+  await reset();
+  const ADMIN_UID = 'adminUid';
+  const admin = env.authenticatedContext(ADMIN_UID, { email: ADMIN_EMAIL, email_verified: true }).firestore();
+  const unverified = env.authenticatedContext('fake', { email: ADMIN_EMAIL, email_verified: false }).firestore();
+  const modeOff = () => seed((db) => setDoc(doc(db, `admin_settings/${ADMIN_UID}`), { adminMode: false, checkinAnywhere: true }));
+  const modeOn = () => seed((db) => setDoc(doc(db, `admin_settings/${ADMIN_UID}`), { adminMode: true, checkinAnywhere: true }));
+  const pin = (db, by) => setDoc(doc(db, 'landmark_overrides/park-city__town-lift-plaza'), { region: 'park-city', id: 'town-lift-plaza', name: 'Town Lift Plaza', lat: 40.6479, lng: -111.4986, updatedAt: serverTimestamp(), updatedBy: by });
+  const edit = (db) => setDoc(doc(db, 'landmark_edits/park-city__town-lift-plaza'), { name: 'Town Lift' });
+  const redate = (db) => updateDoc(doc(db, 'checkins/ann_lm1'), { createdAt: new Date(1795000000000) });
+  const approve = (db) => updateDoc(doc(db, 'custom_landmarks/p1'), { status: 'approved' });
+  await seed(async (db) => {
+    await setDoc(doc(db, 'checkins/ann_lm1'), { userId: 'ann', landmarkId: 'lm1', createdAt: new Date(1790000000000) });
+    await setDoc(doc(db, 'custom_landmarks/p1'), { id: 'p1', name: 'Pending pin', status: 'pending', createdBy: 'sam', createdAt: new Date(1790000000000) });
+    await setDoc(doc(db, 'custom_landmarks/p2'), { id: 'p2', name: 'Another pin', status: 'pending', createdBy: 'sam', createdAt: new Date(1790000000000) });
+  });
+
+  await t('a normal account cannot move pins, edit landmarks, redate check-ins, approve or delete pins', async () => {
+    await assertFails(pin(as('hal'), 'hal'));
+    await assertFails(edit(as('hal')));
+    await assertFails(redate(as('hal')));
+    await assertFails(approve(as('hal')));
+    await assertFails(deleteDoc(doc(as('hal'), 'custom_landmarks/p2')));
+  });
+  await t('an unverified account using the admin email cannot either', async () => {
+    await assertFails(pin(unverified, 'fake'));
+    await assertFails(edit(unverified));
+    await assertFails(redate(unverified));
+    await assertFails(approve(unverified));
+  });
+  await t('the admin with Admin Mode off (or never set) is refused by the server', async () => {
+    for (const setMode of [async () => {}, modeOff]) {
+      await setMode();
+      await assertFails(pin(admin, ADMIN_UID));
+      await assertFails(edit(admin));
+      await assertFails(redate(admin));
+      await assertFails(approve(admin));
+      await assertFails(deleteDoc(doc(admin, 'custom_landmarks/p2')));
+    }
+  });
+  await t('the admin with Admin Mode on can use every edit tool', async () => {
+    await modeOn();
+    await assertSucceeds(pin(admin, ADMIN_UID));
+    await assertSucceeds(deleteDoc(doc(admin, 'landmark_overrides/park-city__town-lift-plaza')));
+    await assertSucceeds(edit(admin));
+    await assertSucceeds(redate(admin));
+    await assertSucceeds(approve(admin));
+    await assertSucceeds(deleteDoc(doc(admin, 'custom_landmarks/p2')));
+  });
+  await t('a pin\'s creator can still delete their own pin without any admin switch', async () => {
+    await seed((db) => setDoc(doc(db, 'custom_landmarks/p3'), { id: 'p3', name: 'Mine', status: 'pending', createdBy: 'sam', createdAt: new Date(1790000000000) }));
+    await assertSucceeds(deleteDoc(doc(as('sam'), 'custom_landmarks/p3')));
+  });
+  await t('nobody but the verified admin can turn on Admin Mode or the radius bypass', async () => {
+    await assertFails(setDoc(doc(as('hal'), 'admin_settings/hal'), { adminMode: true, checkinAnywhere: true, updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(unverified, 'admin_settings/fake'), { adminMode: true, checkinAnywhere: true, updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(as('hal'), `admin_settings/${ADMIN_UID}`), { adminMode: true, checkinAnywhere: true, updatedAt: serverTimestamp() }));
+  });
+}
+
 await env.cleanup();
 console.log(failed ? `\n${failed} FAILED` : '\nall passed');
 process.exit(failed ? 1 : 0);

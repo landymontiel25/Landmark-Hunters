@@ -199,7 +199,7 @@ service cloud.firestore {
             // `presence` is server-written: the owner may only remove it
             // (account deletion), never set or change it.
             && locationOnlyRemoved('presence'))
-          || (isAdmin()
+          || (isAdmin() && adminModeOn()
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['createdAt']))
         );
       allow delete: if false;
@@ -1141,7 +1141,7 @@ service cloud.firestore {
     // hold a position, stamped with who moved it.
     match /landmark_overrides/{id} {
       allow read: if true;
-      allow create, update: if request.auth != null && isAdmin()
+      allow create, update: if request.auth != null && isAdmin() && adminModeOn()
         && id == request.resource.data.region + '__' + request.resource.data.id
         && request.resource.data.keys().hasOnly(['region', 'id', 'name', 'lat', 'lng', 'updatedAt', 'updatedBy'])
         && request.resource.data.lat is number && request.resource.data.lat >= -90 && request.resource.data.lat <= 90
@@ -1149,7 +1149,7 @@ service cloud.firestore {
         && request.resource.data.updatedBy == request.auth.uid
         && request.resource.data.get('name', '') is string
         && request.resource.data.get('name', '').size() <= 200;
-      allow delete: if isAdmin();
+      allow delete: if isAdmin() && adminModeOn();
     }
     // Admin Mode's live corrections to a built-in (static catalog)
     // landmark -- name/category/summary/facts/free/typicalMinutes/images,
@@ -1157,7 +1157,8 @@ service cloud.firestore {
     // Admin-only, same as landmark_overrides just above.
     match /landmark_edits/{id} {
       allow read: if true;
-      allow write: if request.auth != null && isAdmin();
+      // Admin Mode on, on the server too: the panel's master switch.
+      allow write: if request.auth != null && isAdmin() && adminModeOn();
     }
     // The one public picture of a place that has none of its own: the first
     // user who says yes to "can we use your photo?" (src/lib/communityPhotos.js).
@@ -1232,7 +1233,7 @@ service cloud.firestore {
       // reportedBy-append as reviews above.
       allow update: if request.auth != null
         && (
-          isAdmin()
+          (isAdmin() && adminModeOn())
           || (
             resource.data.createdBy != request.auth.uid
             && !(resource.data.get('reportedBy', []).hasAny([request.auth.uid]))
@@ -1243,7 +1244,7 @@ service cloud.firestore {
       // Only the original submitter or an admin can delete a submission --
       // any other signed-in account could wipe any landmark before this.
       allow delete: if request.auth != null
-        && (resource.data.createdBy == request.auth.uid || isAdmin());
+        && (resource.data.createdBy == request.auth.uid || (isAdmin() && adminModeOn()));
     }
 
     // Profile's "Request a Feature" -- anyone signed in can submit one
@@ -1577,7 +1578,10 @@ service cloud.firestore {
     // Bumped by the same write that sends one (notifications.js); nobody
     // can reset it early or skip it.
     // The admin panel's master switch (admin_settings/{uid}.adminMode): off,
-    // the admin is a normal user and nothing in the panel works.
+    // the admin is a normal user and nothing in the panel works. Enforced
+    // here, not just in the app: the announcement banner, pin moves
+    // (landmark_overrides), built-in edits (landmark_edits), check-in date
+    // edits (checkins) and custom landmark edits/deletes all need it.
     function adminModeOn() {
       let path = /databases/$(database)/documents/admin_settings/$(request.auth.uid);
       return exists(path) && get(path).data.get('adminMode', false) == true;

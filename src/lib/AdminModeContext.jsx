@@ -16,7 +16,8 @@ const AdminModeContext = createContext(null);
 // and every write it unlocks is still checked by firestore.rules.
 export function AdminModeProvider({ children }) {
   const { user } = useAuth();
-  const canUseAdminMode = isAdmin(user?.email);
+  // Verified email only, like the server and firestore.rules' isAdmin().
+  const canUseAdminMode = isAdmin(user?.email) && user?.emailVerified === true;
   const adminUid = canUseAdminMode ? user?.uid : null;
   const [settings, setSettings] = useState(DEFAULT_ADMIN_SETTINGS);
 
