@@ -5,7 +5,8 @@ import { ensurePlacePacks, usePlacePacksVersion } from '../lib/placePacks';
 import { MaprBubble } from './MaprTutorial';
 import TripBuiltAroundYou from './TripBuiltAroundYou';
 import { PITCH_SCREENS } from './onboardingPitchScreens';
-import { RouteMap } from '../screens/ExplainerImagesLab';
+import { RouteMap } from './RouteMap';
+import { loadOnboardingRoutes } from '../lib/onboardingRoutes';
 import { CITIES, buildDay, cityName } from '../screens/officialOnboardingSteps';
 import { cityPlaces } from '../screens/officialOnboardingHometown';
 import './OnboardingPitch.css';
@@ -18,6 +19,12 @@ import './OnboardingPitch.css';
 // an "I already have an account" link on the first screen.
 export default function OnboardingPitch({ onDone, onHaveAccount = null }) {
   const [i, setI] = useState(0);
+  // Screen 3's road routes (lib/onboardingRoutes.js, their own chunk) start
+  // loading now, so they're usually in before the map shows: no swap from
+  // the bent line. Offline, the map keeps the bent line.
+  useEffect(() => {
+    loadOnboardingRoutes().catch(() => {});
+  }, []);
   const screen = PITCH_SCREENS[i];
   const last = i === PITCH_SCREENS.length - 1;
   return (

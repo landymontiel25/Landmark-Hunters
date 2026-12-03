@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
 import { useGeo } from '../lib/GeoContext';
 import { useUnits, formatDistance } from '../lib/UnitsContext';
@@ -6,7 +6,8 @@ import { radiusFor } from '../lib/checkinRules';
 import { MaprBubble, MaprSays } from '../components/MaprTutorial';
 import ConfettiBurst from '../components/ConfettiBurst';
 import { LabSignUp, TutorialTabs } from './SignupTutorialLab';
-import { Prepared, RouteMap } from './ExplainerImagesLab';
+import { Prepared } from './ExplainerImagesLab';
+import { RouteMap } from '../components/RouteMap';
 import LabSummary from './TutorialSummary';
 import { pitchFor } from './officialOnboardingPitches';
 import { requestAppReview } from '../lib/appReview';
@@ -42,6 +43,9 @@ import {
   tasteLabel,
 } from './officialOnboardingSteps';
 import { HomeAsk } from './HometownTransition';
+// Each leg's stored walking route (owner, 2026-12-03), loaded in its own
+// chunk: routeMeters reads its meters (straight lines until it arrives).
+import { loadOnboardingRoutes, useOnboardingRoutes } from '../lib/onboardingRoutes';
 
 // Test tab "Official Onboarding" (owner, 2026-11-11): the Planner-first
 // flow in 9 steps and three acts. Act 1 intro (problem + solution, city,
@@ -392,6 +396,7 @@ function ReviewAsk({ set, note }) {
 
 function Commit({ data, set, note, onNext }) {
   const { units } = useUnits();
+  const routes = useOnboardingRoutes() || {};
   const answers = data.traveler || {};
   const total = TRAVELER_QUESTIONS.length;
   // Back on this step: open on the first question, answers kept.
@@ -424,7 +429,7 @@ function Commit({ data, set, note, onNext }) {
               ))}
             </ol>
             <span className="oo-day-meta">
-              {day.length} stops · {formatDistance(routeMeters(day), units)}
+              {day.length} stops · {formatDistance(routeMeters(day, routes), units)}
             </span>
           </div>
         )}
@@ -551,6 +556,7 @@ function SignUp({ data, set, note, onDone }) {
 // no sessionStorage.
 function RouteScene({ city, data, units, onSave, onNext }) {
   const [page, setPage] = useState(0);
+  const routes = useOnboardingRoutes() || {};
   const { stops, itinerary } = data;
   if (stops.length < 2) {
     return (
@@ -560,7 +566,7 @@ function RouteScene({ city, data, units, onSave, onNext }) {
       </div>
     );
   }
-  const meters = routeMeters(stops);
+  const meters = routeMeters(stops, routes);
   const distance = formatDistance(meters, units);
   const credits = stops.map((st) => st.introPhoto?.credit).filter(Boolean);
   return (
@@ -654,6 +660,11 @@ export default function OfficialOnboardingLab() {
   };
 
   const id = done ? 'done' : OO_STEPS[step].id;
+  // Act 1's map and the first Mapr pick's: their road routes start loading
+  // as the step opens, so the map usually draws roads on first view.
+  useEffect(() => {
+    if (id === 'intro' || id === 'route') loadOnboardingRoutes().catch(() => {});
+  }, [id]);
   const city = cityById(data.city);
   const deckCity = city || CITIES[0];
 

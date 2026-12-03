@@ -1685,6 +1685,25 @@ button.back-sticky,
   font-size: 0.6rem;
   color: var(--text-secondary);
 }
+/* "Routes © OpenStreetMap contributors" in the map's bottom-right corner
+   when a leg follows a stored road route (owner, 2026-12-03). It sits on the
+   satellite photo, so white on a dark backing in both themes, above every
+   Leaflet pane, and never takes a tap. */
+.intro-map-osm {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  z-index: 1000;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+}
 .intro-stop + .intro-stop {
   border-top: 1px solid var(--border-subtle);
 }

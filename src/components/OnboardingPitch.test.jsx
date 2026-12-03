@@ -60,6 +60,22 @@ describe('OnboardingPitch', () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
+  it("starts loading screen 3's road routes on screen 1, before the map shows", async () => {
+    vi.resetModules();
+    const load = vi.fn(() => Promise.resolve({}));
+    vi.doMock('../lib/onboardingRoutes', async (orig) => ({ ...(await orig()), loadOnboardingRoutes: load }));
+    const { default: Pitch } = await import('./OnboardingPitch');
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    await act(async () => {
+      createRoot(container).render(<Pitch onDone={() => {}} />);
+    });
+    expect(say(container)).toBe(PITCH_SCREENS[0].say);
+    expect(container.querySelector('.intro-map')).toBeNull();
+    expect(load).toHaveBeenCalledTimes(1);
+    vi.doUnmock('../lib/onboardingRoutes');
+  });
+
   it('has no lab wrappers: no phone frame and no "Screen i of N" counter', async () => {
     const el = await render({ onDone: () => {} });
     expect(el.querySelector('.tut-phone')).toBeNull();
