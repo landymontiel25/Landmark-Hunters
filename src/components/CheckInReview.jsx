@@ -37,6 +37,11 @@ import { OFFLINE_HINT, OFFLINE_SAVED_MESSAGE } from '../lib/offlineCheckins';
 // flow. A campus-only spot skips rating entirely: one tap confirms the
 // check-in, since there's nothing useful Mapr could learn from ranking a
 // dorm on Food/Service.
+// A guest's check-in (iPhone app, before sign-up) is verified but its points
+// are held until the account is created (api/verify-checkin.js answers
+// held: true), so the panel says that instead of "+N pts".
+const heldPointsMessage = (n) => `Your ${n} points are waiting — they're added when you create your account.`;
+
 export default function CheckInReview() {
   const { justCheckedIn, checkInOptions, celebration, commitCheckIn, clearJustCheckedIn, claimedMap, presenceResult } = useCheckIn();
   const requireComment = !!checkInOptions?.requireComment;
@@ -384,6 +389,11 @@ export default function CheckInReview() {
                   ? `${'\u{2B50}'} Rated!`
                   : `${'\u{1F3AF}'} Checked in!${celebration?.points > 0 ? ` +${celebration.points} pts` : ''}`}
             </h3>
+            {!ratingOnly && celebration?.heldPoints > 0 && (
+              <p className="screen-subtitle" role="status" style={{ marginTop: 8, marginBottom: 0 }}>
+                {heldPointsMessage(celebration.heldPoints)}
+              </p>
+            )}
             {!ratingOnly && celebration?.message && <div className="celebration-banner">{celebration.message}</div>}
             {!ratingOnly && presenceResult && presenceResult.landmarkId === justCheckedIn.id && (
               <p className={`presence-line ${presenceResult.verified ? 'presence-verified' : ''}`} style={{ marginTop: 8, marginBottom: 0 }}>

@@ -211,6 +211,9 @@ export function CheckInProvider({ children }) {
       // (api/verify-checkin.js): the check-in waits for its answer (at most
       // VERIFY_TIMEOUT_MS) so the points shown are the points paid.
       let paid = 0;
+      // A guest's verified visit pays nothing yet: the server holds its
+      // points until sign-up (held: true, awarded: 0).
+      let held = false;
       if (!ratingOnly && result.claimed && result.checkinId) {
         // A verified result belongs to one check-in: a new one clears it, and
         // only the newest check-in's answer may land.
@@ -224,6 +227,7 @@ export function CheckInProvider({ children }) {
           setPresenceResult({ checkinId, landmarkId: landmark.id, ...v });
           setCheckinTick((t) => t + 1);
           paid = Number(v.awarded) || 0;
+          held = v.held === true;
         }
       }
       // Celebrate off what the server paid, never the base point value.
@@ -233,7 +237,8 @@ export function CheckInProvider({ children }) {
         // Paid nothing (6th+ repeat visit, or a duplicate claim): record that
         // explicitly so the success panel doesn't fall back to showing the
         // landmark's base value as if it had been earned.
-        setCelebration({ points: 0, rank: null, message: null });
+        // A held guest check-in says what's waiting (heldPoints) instead.
+        setCelebration({ points: 0, rank: null, message: null, ...(held ? { heldPoints: points } : {}) });
       }
       // Only a brand-new claim has a visitNumber worth checking -- a repeat
       // tap on an already-claimed check-in (result.alreadyClaimed) never

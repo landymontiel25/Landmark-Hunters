@@ -33,11 +33,8 @@
   --tbay-water: #14262d;
   --tbay-sand: #2b271f;
 }
-/* The card is white in light mode and black in dark mode around this
-   drawing (the old raster needed white in both). */
-[data-theme='dark'] .tut-phone.oo-intro-card.oo-intro-vector {
-  background: #000000;
-}
+/* The card around this drawing is white in light mode and black in dark
+   mode (OnboardingPitch.css, .onb-pitch-vector). */
 
 .tbay-title {
   margin: 0;

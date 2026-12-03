@@ -2813,23 +2813,9 @@ img {
   color: var(--text-secondary);
 }
 
-/* Official Onboarding intro (owner, 2026-11-14): the three cards hold the
-   owner's infographic, the confused traveler photo and the real map with a
-   real route, edge to edge in a white squircle card. */
-.tut-phone.oo-intro-card {
-  display: block;
-  min-height: 0;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid #ebebeb;
-  border-radius: 28px;
-  background: #ffffff;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-}
-[data-theme='dark'] .tut-phone.oo-intro-card {
-  border-color: #242424;
-  box-shadow: none;
-}
+/* Official Onboarding intro (owner, 2026-11-14): the photo and the real map
+   with a real route, edge to edge in the pitch's white squircle card
+   (components/OnboardingPitch.css). */
 .oo-intro-img {
   display: block;
   width: 100%;

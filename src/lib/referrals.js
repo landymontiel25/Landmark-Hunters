@@ -1,6 +1,7 @@
 import { doc, setDoc, serverTimestamp, getDocs, collection, query, where } from 'firebase/firestore';
 import { db } from './firebase';
 import { findUserByUsername } from './friends';
+import { isFirstRunActive, noteReferralSentToOnboarding } from './firstLaunch';
 // The claim's helpers are imported on demand: this file is reachable from
 // AuthContext (eager, app-wide) via recordReferralIfPending.
 
@@ -30,14 +31,21 @@ export function capturePendingReferralFromUrl() {
  * Call once at app boot, after capturePendingReferralFromUrl. An invite link
  * (?ref=name) that opens on the home route sends the visitor to Profile,
  * where a signed-out visitor sees the sign-up form (?signup=1). A link that
- * already names a screen in the # part is left alone.
+ * already names a screen in the # part is left alone. On the iPhone app's
+ * first run it opens onboarding instead, which starts as a guest with no
+ * sign-up page (lib/firstLaunch.js); the referral is already captured above.
  */
 export function routeReferralLinkToSignup() {
   try {
     const ref = new URLSearchParams(window.location.search).get('ref');
     const hash = window.location.hash;
     if (!ref || (hash && hash !== '#' && hash !== '#/')) return;
-    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#/profile?signup=1`);
+    let target = '#/profile?signup=1';
+    if (isFirstRunActive()) {
+      target = '#/onboarding';
+      noteReferralSentToOnboarding();
+    }
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${target}`);
   } catch {
     /* URL unavailable -- they just land on the home screen */
   }

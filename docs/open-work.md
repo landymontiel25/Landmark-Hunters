@@ -94,7 +94,27 @@ Owner decisions (2026-12-03):
   (the public averages), since onboarding ratings need it; throwaway
   anonymous accounts could skew them.
 
+Guest onboarding wired (2026-12-03, branch `onboarding-guest-start`, NOT
+verified live): a fresh iPhone install opens `/onboarding` as a guest
+(`FirstRunGate`), and `src/screens/Onboarding.jsx` runs the guest steps:
+pitch (`OnboardingPitch`) -> first check-in (skippable) -> rate -> location
+(native, `ALWAYS_LOCATION_ON`) -> how heard -> sign-up LAST (SignInForm in
+sign-up mode, `buildSteps({ guest: true })`) -> done. No email gate there;
+done shows "Check your inbox to verify your email", marks the first run over
+(`markFirstRunDone`), ends the flow and runs the Welcome bonus only once the
+account is linked. "I already have an account" (pitch screen 1) marks the
+first run over and opens Profile, which now shows a guest the sign-in form.
+A used email/Google shows "You're signed in to your existing account" and
+writes nothing to it. A held check-in shows "Your 100 points are waiting"
+instead of "+100" (`heldPoints` on the check-in celebration). The web flow
+from Profile is unchanged. Live testing needs a FRESH install from
+TestFlight (the first run is a per-device flag; a reinstall resets it) and
+the Anonymous provider turned on (below).
+
 Still to do:
+- Not verified live: the guest onboarding above, on a fresh TestFlight
+  install (light and dark mode screenshots of the sign-up step, the
+  switched-account notice and the held-points line).
 - Account wipe gaps found in review, for every account (pre-existing, not
   fixed here): `wipeAccountData` leaves `photo_bonus_checks/{uid}_{place}`
   docs, and `group_trips/{trip}/live_locations/{uid}` on trips the account

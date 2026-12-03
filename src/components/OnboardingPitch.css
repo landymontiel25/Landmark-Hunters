@@ -1,0 +1,71 @@
+/* The onboarding pitch (OnboardingPitch.jsx): Mapr's line, the picture edge
+   to edge in a white squircle card, page dots and Next. The photo and map
+   inside use .oo-intro-img and .oo-intro-map (styles/ux-3.css). */
+.onb-pitch {
+  max-width: 420px;
+  margin: 0 auto;
+}
+.onb-pitch-card {
+  overflow: hidden;
+  margin-bottom: 16px;
+  border: 1px solid #ebebeb;
+  border-radius: 28px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  animation: onb-pitch-in 0.25s ease-out;
+}
+[data-theme='dark'] .onb-pitch-card {
+  border-color: #242424;
+  box-shadow: none;
+}
+/* Around the vector drawing the card is black in dark mode (the photo and
+   the map keep white). */
+[data-theme='dark'] .onb-pitch-card.onb-pitch-vector {
+  background: #000000;
+}
+@keyframes onb-pitch-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .onb-pitch-card {
+    animation: none;
+  }
+}
+
+/* iOS-style page dots: the current page solid, the others faint. */
+.onb-pitch-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+.onb-pitch-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  color: var(--text-primary, #0a0a0a);
+  opacity: 0.25;
+}
+.onb-pitch-dot.on {
+  opacity: 1;
+}
+
+/* "I already have an account": a quiet text link under Next. */
+.onb-pitch-account {
+  display: block;
+  min-height: 44px;
+  margin: 8px auto 0;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--text-primary, #0a0a0a);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  cursor: pointer;
+}

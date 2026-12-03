@@ -164,7 +164,16 @@ export function AuthProvider({ children }) {
     return { user: cred.user, switchedToExisting: false };
   };
 
-  const signInEmail = (email, password) => signInWithEmailAndPassword(auth, email, password);
+  // Signing in from a guest (the sign-up step's "Sign In" toggle, or
+  // Profile's form) replaces it with that account; like the sign-up switch
+  // above, the guest's progress isn't carried over, so this device's data
+  // for it (held-points marker, cached state) is dropped.
+  const signInEmail = async (email, password) => {
+    const guest = auth.currentUser?.isAnonymous ? auth.currentUser : null;
+    const cred = await signInWithEmailAndPassword(auth, email, password);
+    if (guest && cred?.user?.uid !== guest.uid) clearLocalAccountStorage(guest.uid);
+    return cred;
+  };
 
   // The native app has no Google sign-in (SignInForm hides it: the iOS web
   // view can't open the popup), so a guest only links with the popup here.

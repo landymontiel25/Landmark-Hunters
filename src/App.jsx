@@ -2,7 +2,7 @@ import OfflineSyncCelebration from './components/OfflineSyncCelebration';
 import MissionResultSync from './components/MissionResultSync';
 import OutboxSync from './components/OutboxSync';
 import { lazy, Suspense, useEffect } from 'react';
-import { HashRouter, Routes, Route, Navigate, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
+import { HashRouter, Routes, Route, Navigate, useLocation, useNavigationType } from 'react-router-dom';
 import { AuthProvider } from './lib/AuthContext';
 import { MaprChatProvider } from './lib/MaprChatContext';
 import { CheckInProvider } from './lib/CheckInContext';
@@ -19,7 +19,6 @@ import { PairStreakProvider } from './lib/PairStreakContext';
 import { AdminModeProvider } from './lib/AdminModeContext';
 import { LandmarkEditsProvider } from './lib/LandmarkEditsContext';
 import Header from './components/Header';
-import { useFeedCity } from './lib/useFeedGate';
 import BottomNav, { BottomNavFallback } from './components/BottomNav';
 import ErrorBoundary from './components/ErrorBoundary';
 import OfflineBanner from './components/OfflineBanner';
@@ -33,6 +32,8 @@ import HabitPlacePrompt from './components/HabitPlacePrompt';
 import CelebrationOverlay from './components/CelebrationOverlay';
 import AdminModeBadge from './components/AdminModeBadge';
 import HometownTransitionGate from './components/HometownTransitionGate';
+import FirstRunGate from './components/FirstRunGate';
+import FeedHome from './components/FeedHome';
 import { ScreenSkeleton } from './components/Skeleton';
 import { ToastProvider } from './lib/ToastContext';
 import { useBackgroundLocationSync } from './lib/useBackgroundLocationSync';
@@ -257,28 +258,6 @@ function AppleRouteSync() {
   return null;
 }
 
-// The Feed opens first (Phase 6) only in a city past the density gate:
-// once per session, opening the app on the Map takes you to the Feed.
-// Everywhere else the Map stays home.
-function FeedHome() {
-  const city = useFeedCity();
-  const location = useLocation();
-  const navigate = useNavigate();
-  useEffect(() => {
-    if (city === undefined) return; // still loading
-    try {
-      // Decided once per session, as soon as the gate is known: a later
-      // tap on the Map tab always opens the Map.
-      if (sessionStorage.getItem('lh-feed-home')) return;
-      sessionStorage.setItem('lh-feed-home', '1');
-    } catch {
-      return;
-    }
-    if (city && location.pathname === '/') navigate('/feed', { replace: true });
-  }, [city, location.pathname, navigate]);
-  return null;
-}
-
 export default function App() {
   useEffect(() => prefetchScreens(), []);
   useEffect(() => installModalA11y(), []);
@@ -312,6 +291,7 @@ export default function App() {
           {/* Each always-on piece gets its own boundary: without one, a crash
               in any of them (they sit outside the per-screen boundary) takes
               down the whole app to a blank white page. */}
+          <Soft><FirstRunGate /></Soft>
           <Soft><FeedHome /></Soft>
           <Soft><OfflineBanner /></Soft>
           <Soft><AnnouncementBanner /></Soft>

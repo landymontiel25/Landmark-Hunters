@@ -5,11 +5,10 @@ import { useAuth } from '../lib/AuthContext';
 import { authErrorMessage } from '../lib/authErrors';
 import { withTimeout } from '../lib/withTimeout';
 import { readPersisted, writePersisted } from '../lib/usePersistentState';
-
 // The email last used to sign in on this device, so coming back only means
 // typing a password (or letting the password manager fill it). Never the
 // password itself -- that's the browser's/OS's job.
-const LAST_EMAIL_KEY = 'auth.lastEmail';
+import { LAST_EMAIL_KEY } from '../lib/lastSignInEmail';
 
 // Google sign-in uses a popup, which the iOS web view can't open.
 const GOOGLE_SIGN_IN_AVAILABLE = !Capacitor.isNativePlatform();

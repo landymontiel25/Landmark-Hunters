@@ -1,0 +1,91 @@
+import { useEffect, useMemo, useState } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { ensurePlacePacks, usePlacePacksVersion } from '../lib/placePacks';
+import { MaprBubble } from './MaprTutorial';
+import TripBuiltAroundYou from './TripBuiltAroundYou';
+import { PITCH_SCREENS } from './onboardingPitchScreens';
+import { RouteMap } from '../screens/ExplainerImagesLab';
+import { CITIES, buildDay, cityName } from '../screens/officialOnboardingSteps';
+import { cityPlaces } from '../screens/officialOnboardingHometown';
+import './OnboardingPitch.css';
+
+// The onboarding pitch (problem + solution): three screens, one at a time,
+// each with Mapr's line, a picture and Next. The real onboarding opens with
+// it, and the Test tab's Official Onboarding Act 1 shows the same component.
+// It works for a guest: nothing is saved, and the map only reads the place
+// packs. onDone runs after the last screen. onHaveAccount, when given, adds
+// an "I already have an account" link on the first screen.
+export default function OnboardingPitch({ onDone, onHaveAccount = null }) {
+  const [i, setI] = useState(0);
+  const screen = PITCH_SCREENS[i];
+  const last = i === PITCH_SCREENS.length - 1;
+  return (
+    <div className="onb-pitch">
+      <MaprBubble>{screen.say}</MaprBubble>
+      <div key={i} className={`onb-pitch-card ${screen.vector ? 'onb-pitch-vector' : ''}`}>
+        <PitchVisual screen={screen} />
+      </div>
+      <PageDots at={i} count={PITCH_SCREENS.length} />
+      <button type="button" className="btn btn-primary btn-block fr-tap" onClick={() => (last ? onDone?.() : setI(i + 1))}>
+        {screen.button} {'\u{2192}'}
+      </button>
+      {i === 0 && onHaveAccount && (
+        <button type="button" className="onb-pitch-account" onClick={onHaveAccount}>
+          I already have an account
+        </button>
+      )}
+    </div>
+  );
+}
+
+// One screen's picture: the vector scene, the photo, or the real map.
+export function PitchVisual({ screen }) {
+  if (screen.vector) return <TripBuiltAroundYou label={screen.alt} />;
+  if (screen.image) return <img className={`oo-intro-img ${screen.photo ? 'photo' : ''}`} src={screen.image} alt={screen.alt} />;
+  if (screen.map) return <IntroMap />;
+  return null;
+}
+
+// iOS-style page dots: where you are in the three screens, read out as
+// "Page 1 of 3".
+function PageDots({ at, count }) {
+  return (
+    <div className="onb-pitch-dots" role="img" aria-label={`Page ${at + 1} of ${count}`}>
+      {Array.from({ length: count }, (_, k) => (
+        <span key={k} className={`onb-pitch-dot ${k === at ? 'on' : ''}`} />
+      ))}
+    </div>
+  );
+}
+
+// Screen 3: the real map (satellite, the city's places as pins) with a real
+// 3-stop Mapr day drawn as a blue route, the map's own blue (owner,
+// 2026-11-14: was gold). Miami until a city is picked.
+export function IntroMap() {
+  const packs = usePlacePacksVersion();
+  useEffect(() => {
+    ensurePlacePacks();
+  }, []);
+  const city = CITIES[0];
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const stops = useMemo(() => buildDay(city, ['history-culture', 'food', 'parks-nature'], []), [packs]);
+  const others = useMemo(() => {
+    if (stops.length < 2) return [];
+    const box = L.latLngBounds(stops.map((st) => [st.lat, st.lng])).pad(0.6);
+    const ids = new Set(stops.map((st) => st.id));
+    return cityPlaces(city).filter((l) => !ids.has(l.id) && box.contains([l.lat, l.lng])).slice(0, 120);
+  }, [stops]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (stops.length < 2) return null;
+  // One you-are-here dot (owner, 2026-12-03), at a fixed sample point just
+  // before stop 1, on the far side from stop 2, so the day starts where you
+  // stand. Nothing here asks for location, and your real spot is rarely in
+  // the sample city.
+  const [a, b] = stops;
+  const you = [a.lat + (a.lat - b.lat) * 0.35, a.lng + (a.lng - b.lng) * 0.35];
+  return (
+    <div className="oo-intro-map" role="img" aria-label={`A real Mapr day in ${cityName(city)}: ${stops.map((st) => st.name).join(', then ')}`}>
+      <RouteMap stops={stops} others={others} color="#0a84ff" className="intro-map oo-intro-map-inner" untangle you={you} onOpen={() => {}} />
+    </div>
+  );
+}

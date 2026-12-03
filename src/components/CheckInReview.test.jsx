@@ -188,3 +188,37 @@ describe('CheckInReview after a verified visit', () => {
     tipHere.has = false;
   });
 });
+
+describe('CheckInReview for a guest whose points are held until sign-up', () => {
+  const mount = async () => {
+    checkInState.justCheckedIn = { id: 'lm1', name: 'Test Cafe', region: 'r', categories: ['food'] };
+    checkInState.checkInOptions = { ratingOnly: false, requireComment: false };
+    checkInState.claimedMap = { lm1: true };
+    checkInState.presenceResult = null;
+    checkInState.commitCheckIn = async () => ({ claimed: true, checkinId: 'me_lm1' });
+    ratingsState.myReviews = { lm1: { ratingTier: 'highly-recommend', comment: '', highlights: [] } };
+    const c = document.createElement('div');
+    document.body.appendChild(c);
+    await act(async () => createRoot(c).render(<CheckInReview />));
+    await act(async () => [...c.querySelectorAll('button')].find((b) => b.textContent === 'Post').click());
+    await act(async () => {});
+    return c;
+  };
+
+  it('says the points are waiting instead of "+100"', async () => {
+    checkInState.celebration = { points: 0, rank: null, message: null, heldPoints: 100 };
+    const c = await mount();
+    expect(c.textContent).toContain('Checked in!');
+    expect(c.textContent).toContain("Your 100 points are waiting — they're added when you create your account.");
+    expect(c.textContent).not.toContain('+100');
+    checkInState.celebration = null;
+  });
+
+  it('shows "+N pts" and no waiting line for a paid check-in', async () => {
+    checkInState.celebration = { points: 100, rank: null, message: null };
+    const c = await mount();
+    expect(c.textContent).toContain('+100 pts');
+    expect(c.textContent).not.toContain('points are waiting');
+    checkInState.celebration = null;
+  });
+});
