@@ -8,11 +8,12 @@ import { CHECKIN_MAX_ACCURACY_METERS } from '../lib/maprConstants';
 import LandmarkThumb from './LandmarkThumb';
 import CheckInButton from './CheckInButton';
 
-// Onboarding's optional first check-in, shown after the 10 ratings. Only
+// Onboarding's optional first check-in, shown before the 10 ratings. Only
 // places the user is really at are offered (inside the place's own radius,
 // with a usable GPS fix); with none nearby, no location or a weak signal it
 // shows a friendly message and just the skip button. Skip is always there, so
-// the step is never a dead end.
+// the step is never a dead end. A check-in here opens the usual check-in
+// screen, whose rating counts toward the rate step's 10.
 export default function OnboardingCheckinStep({ onDone }) {
   const { user, firebaseEnabled, claimedMap, checkingIn, checkIn } = useCheckIn();
   const { coords, loading: geoLoading } = useGeo();
