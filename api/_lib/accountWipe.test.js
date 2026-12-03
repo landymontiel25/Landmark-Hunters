@@ -1,5 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import { storagePath, sweepDeletedAccounts } from './accountWipe.js';
+import { fakeDb as memDb, fakeFieldValue, fakeFieldPath } from './fakeDb.testutil.js';
+
+vi.mock('firebase-admin/firestore', () => ({ FieldValue: fakeFieldValue, FieldPath: fakeFieldPath }));
+const { storagePath, sweepDeletedAccounts, wipeAccountData } = await import('./accountWipe.js');
 import { signInAgeMs, RECENT_SIGN_IN_MS } from '../account.js';
 
 const snap = (docs) => ({ docs });
@@ -47,5 +50,43 @@ describe('account wipe (App Store rule 5.1.1(v), owner 2026-11-23)', () => {
     expect(signInAgeMs(tok(now / 1000 - 60), now)).toBe(60_000);
     expect(signInAgeMs(tok(now / 1000 - 3600), now)).toBeGreaterThan(RECENT_SIGN_IN_MS);
     expect(signInAgeMs({ headers: {} }, now)).toBe(Infinity);
+  });
+});
+
+describe('check-ins in the wipe: scrubbed for a real account, deleted for a guest (owner, 2026-12-03)', () => {
+  const seed = (uid) =>
+    memDb({
+      [`checkins/${uid}_a`]: { userId: uid, userName: 'Ann', landmarkId: 'a', points: 100, photoURLs: ['x'], presence: { verified: true } },
+      [`checkins/${uid}_a/proof/main`]: { uid, lat: 1, lng: 2 },
+      [`checkins/${uid}_b`]: { userId: uid, userName: 'Ann', landmarkId: 'b', points: 0, payoutHeld: true, payoutHeldDay: '2026-11-3' },
+      [`checkins/${uid}_b/proof/main`]: { uid, lat: 1, lng: 2 },
+      'checkins/other_a': { userId: 'other', userName: 'Bo', landmarkId: 'a', points: 100 },
+      'checkins/other_a/proof/main': { uid: 'other', lat: 3, lng: 4 },
+      [`users/${uid}`]: { uid },
+    });
+  const opts = { tips: async () => [200, { tips: 0 }], follows: async () => {} };
+
+  it("a guest's check-ins and their proof docs are deleted; nobody else's are touched", async () => {
+    const db = seed('g');
+    const out = await wipeAccountData(db, 'g', { ...opts, deleteCheckins: true });
+    expect(out.errors).toEqual([]);
+    expect(out.removed.checkins_deleted).toBe(2);
+    expect(out.removed.checkins_scrubbed).toBeUndefined();
+    for (const p of ['checkins/g_a', 'checkins/g_a/proof/main', 'checkins/g_b', 'checkins/g_b/proof/main', 'users/g']) expect(db.docs[p]).toBeUndefined();
+    expect(db.docs['checkins/other_a']).toMatchObject({ userName: 'Bo', points: 100 });
+    expect(db.docs['checkins/other_a/proof/main']).toBeDefined();
+  });
+
+  it("a real account's check-ins are still scrubbed, never deleted (proof docs go)", async () => {
+    const db = seed('r');
+    const out = await wipeAccountData(db, 'r', opts);
+    expect(out.errors).toEqual([]);
+    expect(out.removed.checkins_scrubbed).toBe(2);
+    expect(out.removed.checkins_deleted).toBeUndefined();
+    expect(db.docs['checkins/r_a']).toMatchObject({ userName: 'Deleted User', points: 100, photoURLs: [], photoURL: null });
+    expect(db.docs['checkins/r_a'].presence).toBeUndefined();
+    expect(db.docs['checkins/r_a/proof/main']).toBeUndefined();
+    expect(db.docs['checkins/r_b']).toMatchObject({ userName: 'Deleted User', payoutHeld: true });
+    expect(db.docs['checkins/other_a/proof/main']).toBeDefined();
   });
 });

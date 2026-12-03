@@ -156,7 +156,11 @@ export function subscribeUserProfile(uid, onProfile, onError) {
 }
 
 // Claim a unique username. `usernames/{name}` doubles as the uniqueness lock.
+export const GUEST_USERNAME_MESSAGE = 'Create your account first, then pick a username.';
 export async function claimUsername(user, rawName) {
+  // A guest (anonymous, before sign-up) can't hold a username: the rules
+  // refuse it (firestore.rules usernames, isGuest), so say why up front.
+  if (user?.isAnonymous) throw userError(GUEST_USERNAME_MESSAGE);
   // The app shows handles as "@name", so a typed leading @ is dropped
   // (findUserByUsername does the same).
   const username = (rawName || '').trim().toLowerCase().replace(/^@/, '');
@@ -183,7 +187,9 @@ export async function claimUsername(user, rawName) {
       },
       { merge: true }
     );
-    tx.set(privateRef(user.uid), { email: (user.email || '').toLowerCase(), updatedAt: serverTimestamp() }, { merge: true });
+    // An account without an email writes nothing here: firestore.rules only
+    // accepts the sign-in email.
+    if (user.email) tx.set(privateRef(user.uid), { email: user.email.toLowerCase(), updatedAt: serverTimestamp() }, { merge: true });
     if (oldName && oldName !== username) tx.delete(doc(db, 'usernames', oldName));
   });
   return username;
@@ -213,9 +219,11 @@ export async function upsertUserProfile(user) {
     },
     { merge: true }
   );
+  // A guest (anonymous) account has no email yet (see claimUsername).
+  if (!user.email) return;
   await setDoc(
     privateRef(user.uid),
-    { email: (user.email || '').toLowerCase(), updatedAt: serverTimestamp() },
+    { email: user.email.toLowerCase(), updatedAt: serverTimestamp() },
     { merge: true }
   );
 }

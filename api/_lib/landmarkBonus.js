@@ -1,4 +1,4 @@
-import { verifyIdToken } from './verifyAuth.js';
+import { verifyIdToken, refuseGuest } from './verifyAuth.js';
 import { pointsAppCheckGate } from './appCheck.js';
 import { isRateLimited } from './rateLimit.js';
 import { adminDb } from './firebaseAdmin.js';
@@ -61,6 +61,7 @@ async function handler(req, res) {
     res.status(401).json({ error: 'Sign in first.' });
     return;
   }
+  if (refuseGuest(account, res)) return;
   if (isRateLimited(req, 'landmark-bonus', { limit: 30, windowMs: 10 * 60 * 1000, id: account.uid })) {
     res.status(429).json({ error: 'Too many requests -- wait a bit and try again.' });
     return;

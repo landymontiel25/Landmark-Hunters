@@ -74,8 +74,14 @@ async function hasNoTipData(uid) {
  * referral doc, per-day streak entries (delete: false), and Mapr projects
  * the account merely joined.
  */
-export async function deleteAccountData(uid, { serverWipe = wipeAccountOnServer } = {}) {
-  if (!db) return;
+//
+// Reports what happened: { serverWiped: true, authDeleted } when the server
+// wipe finished (authDeleted: the server also deleted a guest's sign-in),
+// else { serverWiped: false } after the app's own best-effort wipe. With
+// requireServer (a guest: the app's own wipe can't delete check-ins or the
+// sign-in), a failed server wipe throws instead, so the caller can retry.
+export async function deleteAccountData(uid, { serverWipe = wipeAccountOnServer, requireServer = false } = {}) {
+  if (!db) return { serverWiped: false };
 
   // The server wipe first (api/account.js, owner 2026-11-23, App Store rule
   // 5.1.1(v)): it removes everything this account owns, Mapr chats and
@@ -83,9 +89,10 @@ export async function deleteAccountData(uid, { serverWipe = wipeAccountOnServer 
   // what a client may, and the nightly job (sweepDeletedAccounts) removes
   // the rest once the account is gone.
   try {
-    await serverWipe();
-    return;
-  } catch {
+    const out = await serverWipe();
+    return { serverWiped: true, authDeleted: out?.authDeleted === true };
+  } catch (err) {
+    if (requireServer) throw err;
     /* fall back to the app's own wipe */
   }
 
@@ -317,6 +324,7 @@ export async function deleteAccountData(uid, { serverWipe = wipeAccountOnServer 
   } catch {
     /* best-effort */
   }
+  return { serverWiped: false };
 }
 
 // Device-side leftovers of a deleted account: the cached profile (only when

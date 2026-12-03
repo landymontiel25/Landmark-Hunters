@@ -18,7 +18,9 @@ export function useWelcomeBonus(enabled) {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!enabled || !user || myProfile?.onboardingCompleted || hasCompletedOnboardingLocally(user.uid)) return;
+    // A guest gets it once the account is linked (firestore.rules refuse it
+    // before): linking hands AuthContext a new user object, so this re-runs.
+    if (!enabled || !user || user.isAnonymous || myProfile?.onboardingCompleted || hasCompletedOnboardingLocally(user.uid)) return;
     setSaveError(null);
     completeOnboarding(user.uid, myUsername || user.displayName || 'Explorer')
       .then(async () => {

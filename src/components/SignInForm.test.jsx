@@ -12,9 +12,9 @@ afterEach(() => {
   vi.resetModules();
 });
 
-async function renderForm(signInEmail) {
+async function renderForm(signInEmail, { signUpEmail = vi.fn(), props = {} } = {}) {
   vi.doMock('../lib/AuthContext', () => ({
-    useAuth: () => ({ signInEmail, signUpEmail: vi.fn(), signInWithGoogle: vi.fn(), resetPassword: vi.fn() }),
+    useAuth: () => ({ signInEmail, signUpEmail, signInWithGoogle: vi.fn(), resetPassword: vi.fn() }),
   }));
   const { default: SignInForm } = await import('./SignInForm.jsx');
   container = document.createElement('div');
@@ -22,7 +22,7 @@ async function renderForm(signInEmail) {
   await act(async () => {
     createRoot(container).render(
       <MemoryRouter>
-        <SignInForm />
+        <SignInForm {...props} />
       </MemoryRouter>
     );
   });
@@ -43,5 +43,46 @@ describe('SignInForm mode switch', () => {
     await act(async () => buttonWith('Create an Account').click());
     expect(container.querySelector('h1').textContent).toContain('Create Account');
     expect(container.textContent).not.toContain("doesn't match");
+  });
+});
+
+// React-controlled inputs need the native setter plus an input event.
+const type = (el, value) => {
+  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set.call(el, value);
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+};
+
+describe('SignInForm sign-up result (signUpEmail returns { user, switchedToExisting })', () => {
+  const submitSignup = async () => {
+    await act(async () => {
+      type(container.querySelector('#name'), 'Ann');
+      type(container.querySelector('#email'), 'a@b.co');
+      type(container.querySelector('#password'), 'pw123456');
+      container.querySelector('input[name="age-confirmed"]').click();
+    });
+    await act(async () => {
+      container.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+  };
+
+  it('a new (or linked) account starts onboarding', async () => {
+    const onSignedUp = vi.fn();
+    const onSwitchedToExisting = vi.fn();
+    const signUpEmail = vi.fn(async () => ({ user: { uid: 'G' }, switchedToExisting: false }));
+    await renderForm(vi.fn(), { signUpEmail, props: { initialMode: 'signup', onSignedUp, onSwitchedToExisting } });
+    await submitSignup();
+    expect(signUpEmail).toHaveBeenCalledWith('a@b.co', 'pw123456', 'Ann');
+    expect(onSignedUp).toHaveBeenCalledTimes(1);
+    expect(onSwitchedToExisting).not.toHaveBeenCalled();
+  });
+
+  it('an email that already has an account reports the switch instead', async () => {
+    const onSignedUp = vi.fn();
+    const onSwitchedToExisting = vi.fn();
+    const signUpEmail = vi.fn(async () => ({ user: { uid: 'E' }, switchedToExisting: true }));
+    await renderForm(vi.fn(), { signUpEmail, props: { initialMode: 'signup', onSignedUp, onSwitchedToExisting } });
+    await submitSignup();
+    expect(onSwitchedToExisting).toHaveBeenCalledTimes(1);
+    expect(onSignedUp).not.toHaveBeenCalled();
   });
 });

@@ -260,13 +260,13 @@ describe('deleteAccountData tips step', () => {
     tipsMock.hasTips = true;
     await expect(deleteAccountData('u1')).rejects.toThrow(/Couldn't delete your tips/);
     tipsMock.fail = 1;
-    await expect(deleteAccountData('u1')).resolves.toBeUndefined();
+    await expect(deleteAccountData('u1')).resolves.toEqual({ serverWiped: false });
     tipsMock.hasTips = false;
   }, 10000);
   it('with the server down, an account that provably has no tips or marks still goes', async () => {
     tipsMock.fail = 2;
     tipsMock.hasTips = false;
-    await expect(deleteAccountData('u1')).resolves.toBeUndefined();
+    await expect(deleteAccountData('u1')).resolves.toEqual({ serverWiped: false });
     tipsMock.fail = 0;
   }, 10000);
 });
@@ -278,5 +278,26 @@ describe('deleteAccountData: the server wipe first (owner, 2026-11-23)', () => {
     await deleteAccountData('u1', { serverWipe });
     expect(serverWipe).toHaveBeenCalledOnce();
     expect(deletedPaths).toEqual([]);
+  });
+});
+
+describe('deleteAccountData reports the server wipe (guests, owner 2026-12-03)', () => {
+  it('a finished server wipe returns at once, with whether it deleted the sign-in', async () => {
+    const serverWipe = vi.fn(async () => ({ ok: true, failed: 0, authDeleted: true }));
+    expect(await deleteAccountData('u1', { serverWipe })).toEqual({ serverWiped: true, authDeleted: true });
+    expect(updates).toEqual([]);
+    expect(await deleteAccountData('u1', { serverWipe: async () => ({ ok: true, failed: 0 }) })).toEqual({ serverWiped: true, authDeleted: false });
+  });
+
+  it('with requireServer (a guest), a failed server wipe throws and the app does no partial wipe', async () => {
+    const err = Object.assign(new Error('down'), { userMessage: "Couldn't delete all your data. Try again." });
+    await expect(deleteAccountData('u1', { requireServer: true, serverWipe: async () => { throw err; } })).rejects.toBe(err);
+    expect(updates).toEqual([]);
+    expect(deletedPaths).toEqual([]);
+  });
+
+  it('without it (a real account), a failed server wipe still falls back to the app wipe and says so', async () => {
+    expect(await deleteAccountData('u1')).toEqual({ serverWiped: false });
+    expect(updates.length).toBeGreaterThan(0);
   });
 });

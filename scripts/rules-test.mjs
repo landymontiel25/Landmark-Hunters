@@ -1624,6 +1624,83 @@ console.log('admin edit tools: verified admin + Admin Mode on, server side');
   });
 }
 
+console.log('guest (anonymous) accounts: private until linked');
+await reset();
+{
+  // The iPhone app's guest: signed in anonymously, no email, until sign-up
+  // links it (same uid, a new token that no longer says 'anonymous').
+  const guest = (uid) => env.authenticatedContext(uid, { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+  const linked = (uid) => env.authenticatedContext(uid, { email: `${uid}@x.com`, email_verified: true, firebase: { sign_in_provider: 'password' } }).firestore();
+  await seed(async (db) => {
+    await setDoc(doc(db, 'users/gia'), { uid: 'gia', bonusPoints: 0 });
+    await setDoc(doc(db, 'users/ivy'), { uid: 'ivy', username: 'ivy', public: true });
+    await setDoc(doc(db, 'reviews/ivy_lm'), { userId: 'ivy', landmarkId: 'lm', stars: 5, ratingTier: 'highly-recommend', comment: 'c', hidden: false, reportedBy: [], visibility: 'public' });
+    await setDoc(doc(db, 'custom_landmarks/p9'), { id: 'p9', name: 'Mural', status: 'approved', createdBy: 'ivy', createdAt: new Date(1790000000000) });
+  });
+  const welcome = (db) => {
+    const b = writeBatch(db);
+    b.set(doc(db, 'users/gia'), { onboardingCompleted: true, bonusPoints: increment(10) }, { merge: true });
+    b.set(doc(db, 'onboarding_payouts/gia'), { createdAt: serverTimestamp() });
+    b.set(doc(db, 'leaderboard_entries/weekly_2026-W49_gia'), { userId: 'gia', userName: 'g', period: 'weekly', periodKey: '2026-W49', points: increment(10), updatedAt: serverTimestamp() }, { merge: true });
+    return b.commit();
+  };
+  await t('a guest still saves its own check-in (at 0 points)', () =>
+    assertSucceeds(setDoc(doc(guest('gia'), 'checkins/gia_lm'), ck({ userId: 'gia' }))));
+  await t('a guest cannot claim a username; the same account once linked can', async () => {
+    await assertFails(setDoc(doc(guest('gia'), 'usernames/gia_g'), { uid: 'gia' }));
+    await assertSucceeds(setDoc(doc(linked('gia'), 'usernames/gia_g'), { uid: 'gia' }));
+  });
+  await t('a guest gets no welcome bonus (no marker, no board rise); the same account once linked does', async () => {
+    await assertFails(welcome(guest('gia')));
+    await assertFails(setDoc(doc(guest('gia'), 'onboarding_payouts/gia'), { createdAt: serverTimestamp() }));
+    await assertSucceeds(welcome(linked('gia')));
+  });
+  await t('a guest writes no leaderboard row, not even at 0 points', async () => {
+    const row = { userId: 'gwen', userName: 'g', period: 'weekly', periodKey: '2026-W49', points: 0, updatedAt: serverTimestamp() };
+    await assertFails(setDoc(doc(guest('gwen'), 'leaderboard_entries/weekly_2026-W49_gwen'), row));
+    await assertSucceeds(setDoc(doc(linked('gwen'), 'leaderboard_entries/weekly_2026-W49_gwen'), row));
+    await assertFails(updateDoc(doc(guest('gwen'), 'leaderboard_entries/weekly_2026-W49_gwen'), { userName: 'x' }));
+  });
+  await t('a guest sends no friend request and accepts none', async () => {
+    const req = (from) => ({ from, fromName: from, to: 'ivy', toName: 'ivy', status: 'pending', createdAt: serverTimestamp() });
+    await assertFails(setDoc(doc(guest('gil'), 'friend_requests/gil_ivy'), req('gil')));
+    await assertSucceeds(setDoc(doc(linked('gil'), 'friend_requests/gil_ivy'), req('gil')));
+    await seed((db) => setDoc(doc(db, 'friend_requests/ivy_gus'), { from: 'ivy', to: 'gus', status: 'pending' }));
+    await assertFails(setDoc(doc(guest('gus'), 'friend_edges/gus_ivy'), { owner: 'gus', friend: 'ivy', createdAt: serverTimestamp() }));
+    await assertSucceeds(setDoc(doc(linked('gus'), 'friend_edges/gus_ivy'), { owner: 'gus', friend: 'ivy', createdAt: serverTimestamp() }));
+  });
+  await t("a guest's profile and ratings stay private", async () => {
+    await assertFails(setDoc(doc(guest('gia'), 'users/gia'), { public: true }, { merge: true }));
+    await assertSucceeds(setDoc(doc(guest('gia'), 'users/gia'), { public: false }, { merge: true }));
+    const r = { userId: 'gia', landmarkId: 'lm', stars: 5, ratingTier: 'highly-recommend', comment: '', hidden: false };
+    await assertFails(setDoc(doc(guest('gia'), 'reviews/gia_lm'), { ...r, visibility: 'public' }));
+    await assertSucceeds(setDoc(doc(guest('gia'), 'reviews/gia_lm'), { ...r, visibility: 'private' }));
+    await assertFails(updateDoc(doc(guest('gia'), 'reviews/gia_lm'), { visibility: 'public' }));
+    await assertSucceeds(updateDoc(doc(linked('gia'), 'reviews/gia_lm'), { visibility: 'public' }));
+  });
+  await t('a guest cannot reply to, or report, a review or a place', async () => {
+    await assertFails(setDoc(doc(guest('gil'), 'reviews/ivy_lm/replies/g1'), { uid: 'gil', text: 'hi', createdAt: serverTimestamp() }));
+    await assertSucceeds(setDoc(doc(linked('gil'), 'reviews/ivy_lm/replies/g1'), { uid: 'gil', text: 'hi', createdAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(guest('gus'), 'reviews/ivy_lm'), { reportedBy: ['gus'] }));
+    await assertSucceeds(updateDoc(doc(linked('gus'), 'reviews/ivy_lm'), { reportedBy: ['gus'] }));
+    await assertFails(updateDoc(doc(guest('gus'), 'custom_landmarks/p9'), { reportedBy: ['gus'] }));
+    await assertSucceeds(updateDoc(doc(linked('gus'), 'custom_landmarks/p9'), { reportedBy: ['gus'] }));
+  });
+  await t('a guest with a verified email (set without linking) still cannot add a place or a public picture', async () => {
+    const verifiedGuest = env.authenticatedContext('gem', { email: 'gem@x.com', email_verified: true, firebase: { sign_in_provider: 'anonymous' } }).firestore();
+    await assertFails(setDoc(doc(verifiedGuest, 'custom_landmarks/gp1'), { region: 'r', id: 'gp1', name: 'Mine', lat: 1, lng: 2, status: 'pending', createdBy: 'gem', createdAt: serverTimestamp() }));
+    await assertSucceeds(setDoc(doc(linked('gem'), 'custom_landmarks/gp1'), { region: 'r', id: 'gp1', name: 'Mine', lat: 1, lng: 2, status: 'pending', createdBy: 'gem', createdAt: serverTimestamp() }));
+    const url = 'https://firebasestorage.googleapis.com/v0/b/demo/o/checkin_photos%2Flm%2Fgem_1.jpg?alt=media';
+    await assertFails(setDoc(doc(verifiedGuest, 'community_photos/r__lm'), { region: 'r', id: 'lm', url, photoUid: 'gem', createdAt: serverTimestamp() }));
+    await assertSucceeds(setDoc(doc(linked('gem'), 'community_photos/r__lm'), { region: 'r', id: 'lm', url, photoUid: 'gem', createdAt: serverTimestamp() }));
+  });
+  await t('a check-in carries no held-payout flags from a phone (server only)', async () => {
+    await assertFails(setDoc(doc(guest('gwen'), 'checkins/gwen_lm'), ck({ userId: 'gwen', payoutHeld: false })));
+    await seed((db) => setDoc(doc(db, 'checkins/gwen_lm2'), { ...ck({ userId: 'gwen', landmarkId: 'lm2' }), createdAt: 1, presence: { verified: true }, payoutHeld: true }));
+    await assertFails(updateDoc(doc(linked('gwen'), 'checkins/gwen_lm2'), { payoutHeld: false }));
+  });
+}
+
 await env.cleanup();
 console.log(failed ? `\n${failed} FAILED` : '\nall passed');
 process.exit(failed ? 1 : 0);

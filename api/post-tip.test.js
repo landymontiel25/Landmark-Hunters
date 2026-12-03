@@ -8,7 +8,7 @@ const NOW = Date.now();
 const DAY = 24 * 60 * 60 * 1000;
 const deleted = [];
 
-vi.mock('./_lib/verifyAuth.js', () => ({ verifyIdToken: async () => caller }));
+vi.mock('./_lib/verifyAuth.js', async (orig) => ({ ...(await orig()), verifyIdToken: async () => caller }));
 vi.mock('./_lib/rateLimit.js', () => ({ isRateLimited: () => false }));
 vi.mock('./_lib/firebaseAdmin.js', () => ({
   adminDb: () => db,

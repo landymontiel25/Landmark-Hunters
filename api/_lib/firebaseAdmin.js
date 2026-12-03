@@ -74,6 +74,21 @@ export async function adminAuth() {
       const { users } = await this.getUsers([{ uid }]);
       return users[0] || null;
     },
+    // Deletes one sign-in (a guest deleting itself, api/account.js). An
+    // account that is already gone counts as deleted.
+    async deleteUser(uid) {
+      const { access_token: token } = await app.options.credential.getAccessToken();
+      const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${projectId}/accounts:delete`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ localId: uid }),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (r.ok) return true;
+      const body = await r.json().catch(() => ({}));
+      if (String(body?.error?.message || '').includes('USER_NOT_FOUND')) return true;
+      throw new Error(`Auth delete failed (${r.status}).`);
+    },
   };
 }
 

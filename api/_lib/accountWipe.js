@@ -14,6 +14,8 @@ import { deleteMine as deleteMyTips } from '../post-tip.js';
 // Kept on purpose: check-ins, scrubbed of name, photos and location (they
 // hold leaderboard history for everyone else), referral_phones and
 // photo_hashes (anti-fraud, hashes only), and chats other people own.
+// A guest's check-ins (deleteCheckins, api/account.js; owner 2026-12-03)
+// are deleted instead: a guest was never on a leaderboard.
 
 const CHUNK = 400;
 const BY_ID = ['mapr_neighbors', 'mapr_user_models', 'admin_settings', 'alert_log', 'checkin_payouts', 'follow_log', 'notify_gates', 'onboarding_payouts', 'presence_state', 'referral_stats', 'reputation', 'reputation_scores', 'tip_post_log', 'referrals', 'entitlements', 'mapr_taste'];
@@ -57,7 +59,7 @@ async function deleteRefs(db, refs) {
 const docsWhere = async (db, col, field, op, value) => (await db.collection(col).where(field, op, value).get()).docs;
 
 /** Removes everything `uid` owns. Returns counts per step and any errors. */
-export async function wipeAccountData(db, uid, { bucket = null, tips = deleteMyTips, follows = deleteMyFollows } = {}) {
+export async function wipeAccountData(db, uid, { bucket = null, tips = deleteMyTips, follows = deleteMyFollows, deleteCheckins = false } = {}) {
   if (!uid || typeof uid !== 'string') throw new Error('uid required');
   const out = { removed: {}, errors: [] };
   const step = async (name, fn) => {
@@ -111,9 +113,21 @@ export async function wipeAccountData(db, uid, { bucket = null, tips = deleteMyT
     return reviews.length;
   });
 
+  // A guest's check-ins: deleted with their proof docs (see above).
+  if (deleteCheckins) {
+    await step('checkins_deleted', async () => {
+      const checkins = await docsWhere(db, 'checkins', 'userId', '==', uid);
+      for (const d of checkins) {
+        const x = d.data();
+        photoUrls.push(...(x.photoURL ? [x.photoURL] : []), ...(Array.isArray(x.photoURLs) ? x.photoURLs : []));
+        await db.recursiveDelete(d.ref);
+      }
+      return checkins.length;
+    });
+  }
   // Check-ins: scrubbed, never deleted (see above). The proof doc holds the
   // raw GPS fix, so it goes.
-  await step('checkins_scrubbed', async () => {
+  else await step('checkins_scrubbed', async () => {
     const checkins = await docsWhere(db, 'checkins', 'userId', '==', uid);
     for (const d of checkins) {
       const x = d.data();
