@@ -608,6 +608,55 @@ check the Vercel dashboard for the latest Production deploy of `main`.
   check-in there the same day pays 0; the next day it pays +20, then +10, then
   0.
 
+## Security pass 4: database rules tightened (2026-12-03, NOT verified live)
+
+What changed in `firestore.rules`:
+- **User-added landmarks.** `createdAt` must be server time on create. A
+  backdated date passed as "grandfathered" and went public without approval.
+- **Dual streaks.** A new streak may carry only the fields `startStreak()`
+  writes, with no recovery month used. Before, a phone could add
+  `recoveryOpenUntil` / `recoveryPriorCount: 1000000` and have the server
+  restore a made-up streak.
+- **Ratings aggregate.** Deleting a starred review, or changing its stars,
+  now needs `landmark_ratings` to move with it in the same write (count -1
+  and sum -stars on delete, floored at 0 like the app; sum +new-old on an
+  edit). Before, rate 5, delete the review alone, rate 5 again piled 5s onto
+  a place. Deleting a review with no stars, or when the aggregate is missing
+  or at count 0, still works alone (the app skips the aggregate then).
+  Comment, love note, report and photo edits are unaffected.
+- **Leaderboard entries.** The id must be exactly
+  `{period}_{periodKey}_{uid}` and period one of weekly, monthly, yearly.
+  Before, an id like `weekly_1_{uid}` could claim this week's key and show
+  as a second entry.
+- **Public profile.** homeAddress, homeCoords, lastKnownLocation,
+  notificationPrefs and pushTokens can only be removed from `users/{uid}`
+  (pushTokens may also lose single tokens). Accounts that still carry them
+  can save their other fields.
+- **Photo URLs.** Avatar and community photo URLs must be in this project's
+  bucket (`landmark-hunters-284ab.firebasestorage.app`), not any bucket with
+  a matching path. No sign the old appspot bucket was ever used, so it isn't
+  allowed.
+
+Tests: a "security pass 4" block in `scripts/rules-test.mjs` (CI's rules
+job; not run locally). The re-rating test now writes the aggregate with the
+review, and the photo fixtures use the real bucket.
+
+Left for the owner (each needs an app change or a trade-off):
+- **insideHomeRadius on check-ins** tells friends (or everyone, on public
+  check-ins) whether a check-in was near the user's home. Fixing it needs an
+  app change, and refusing it in the rules would break check-ins from
+  current builds.
+- **Trip and Mapr project invites.** Anyone can add any user by username and
+  then send them invite notices (spam or phishing text, up to 30 an hour per
+  account). Friends-only would break adding by username; a fixed template
+  message is an option.
+- **Blocked but still friends.** A blocked user who is still a friend can
+  fetch photos through the friend path in `storage.rules` (a block check
+  would go past Storage's 2-lookup limit). Blocking from LandmarkDetail or
+  Tips doesn't unfriend; only FriendProfile does.
+- **Account wipe.** `api/_lib/accountWipe.js` deletes reviews without
+  adjusting `landmark_ratings`, so those places' averages drift.
+
 ## Security pass 5: input checks (2026-12-03, NOT verified live)
 
 What changed:

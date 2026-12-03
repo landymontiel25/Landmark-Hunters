@@ -347,6 +347,13 @@ service cloud.firestore {
         && !isGuest()
         && request.resource.data.userId == request.auth.uid
         && entryId.matches('(weekly|monthly|yearly)_[0-9W-]+_' + request.auth.uid)
+        // The id must name the entry's own period and periodKey. Before, an
+        // entry with id weekly_1_{uid} could claim this week's periodKey and
+        // show up on the board as a second entry (security pass 4). Update
+        // can't touch period or periodKey (affectedKeys below).
+        && request.resource.data.period in ['weekly', 'monthly', 'yearly']
+        && request.resource.data.periodKey is string
+        && entryId == request.resource.data.period + '_' + request.resource.data.periodKey + '_' + request.auth.uid
         && request.resource.data.keys().hasOnly(['userId', 'userName', 'period', 'periodKey', 'points', 'updatedAt', 'lastCheckinId'])
         && request.resource.data.points is number
         && request.resource.data.points >= 0
@@ -377,6 +384,19 @@ service cloud.firestore {
     function SERVER_PROFILE_FIELDS() {
       return ['followerCount', 'followingCount', 'reputation', 'founding', 'levels', 'serverBadges', 'tipCount'];
     }
+    // A field in this write's changes that is absent afterwards was removed.
+    function onlyRemoved(changed, d, k) {
+      return !changed.hasAny([k]) || !(k in d);
+    }
+    // pushTokens kept but smaller: tokens dropped, none added or edited.
+    function pushTokensOnlyShrink(d) {
+      return resource != null
+        && resource.data.get('pushTokens', null) is map
+        && d.pushTokens is map
+        && d.pushTokens.diff(resource.data.pushTokens).addedKeys().size() == 0
+        && d.pushTokens.diff(resource.data.pushTokens).changedKeys().size() == 0
+        && d.pushTokens.diff(resource.data.pushTokens).removedKeys().size() > 0;
+    }
     function profileFieldsOk() {
       let d = request.resource.data;
       let changed = resource == null ? d.keys() : d.diff(resource.data).affectedKeys();
@@ -385,6 +405,17 @@ service cloud.firestore {
         // levels and the founding badge are written only by the server, so a
         // phone can't give itself a million followers or a level.
         && !changed.hasAny(SERVER_PROFILE_FIELDS())
+        // Private fields (home, location, alert switches, push tokens) live
+        // in users/{uid}/private/main. On this public doc they can only be
+        // removed (migratePrivateProfile), or a push token dropped one at a
+        // time (removePushToken); never added or changed (security pass 4).
+        // A legacy doc that still has them can save other fields: untouched
+        // fields aren't in `changed`.
+        && onlyRemoved(changed, d, 'homeAddress')
+        && onlyRemoved(changed, d, 'homeCoords')
+        && onlyRemoved(changed, d, 'lastKnownLocation')
+        && onlyRemoved(changed, d, 'notificationPrefs')
+        && (!changed.hasAny(['pushTokens']) || !('pushTokens' in d) || pushTokensOnlyShrink(d))
         && (!changed.hasAny(['uid']) || d.uid == request.auth.uid)
         // (email may also be REMOVED from this doc: it now lives in the
         // private doc below, and the client deletes the legacy copy.)
@@ -397,10 +428,12 @@ service cloud.firestore {
         && (!changed.hasAny(['createdAt'])
             || ((resource == null || !('createdAt' in resource.data)) && d.createdAt == request.time))
         // A profile picture can only point at the owner's own file in this
-        // project's Storage (avatars/{uid}.jpg), never an outside URL.
+        // project's Storage (avatars/{uid}.jpg), never an outside URL. The
+        // bucket is this project's own (GoogleService-Info.plist), not any
+        // bucket with a matching path (security pass 4).
         && (!changed.hasAny(['avatarURL']) || !('avatarURL' in d)
             || (d.avatarURL is string && d.avatarURL.size() < 600
-                && d.avatarURL.matches('https://firebasestorage[.]googleapis[.]com/v0/b/[^/]+/o/avatars%2F' + request.auth.uid + '[.]jpg[?].*')))
+                && d.avatarURL.matches('https://firebasestorage[.]googleapis[.]com/v0/b/landmark-hunters-284ab[.]firebasestorage[.]app/o/avatars%2F' + request.auth.uid + '[.]jpg[?].*')))
         // Once onboarding is done it stays done, or its +10 could be re-earned.
         && (resource == null || resource.data.get('onboardingCompleted', false) != true
             || d.get('onboardingCompleted', false) == true)
@@ -931,7 +964,8 @@ service cloud.firestore {
             // A tier is required to edit, except the privacy-copy sync
             // (syncMyReviewVisibility) on an old tier-less review.
             && (reviewTierOk(request.resource.data)
-                || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visibility', 'hidden', 'updatedAt'])))
+                || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visibility', 'hidden', 'updatedAt']))
+            && reviewStarsAggOk())
           || (
             reviewId.split('_')[0] != request.auth.uid
             // Guests can't hide reviews (two reports hide one).
@@ -943,7 +977,8 @@ service cloud.firestore {
             && reviewHiddenOk(request.resource.data)
           )
         );
-      allow delete: if request.auth != null && reviewId.split('_')[0] == request.auth.uid;
+      allow delete: if request.auth != null && reviewId.split('_')[0] == request.auth.uid
+        && reviewDeleteAggOk();
     }
     match /reviews/{reviewId}/replies/{replyId} {
       // Same visibility as the review itself -- a reply thread on a
@@ -1046,7 +1081,15 @@ service cloud.firestore {
         && request.resource.data.best == 0
         && request.resource.data.lastCompletedDay == null
         && request.resource.data.freezesLeft == 2
-        && request.resource.data.frozenDays.size() == 0;
+        && request.resource.data.frozenDays.size() == 0
+        // Exactly the fields startStreak() writes (pairStreaks.js), and no
+        // recovery month used yet. Before, a create could also carry the
+        // server-only recovery fields (recoveryOpenUntil,
+        // recoveryPriorCount: 1000000) and have the server restore a
+        // made-up streak (security pass 4).
+        && request.resource.data.keys().hasOnly(['mode', 'memberIds', 'memberNames', 'count', 'best', 'lastCompletedDay',
+             'freezesLeft', 'freezeMonth', 'frozenDays', 'recoveryUsedMonth', 'createdAt'])
+        && request.resource.data.get('recoveryUsedMonth', null) == null;
       // count/best/lastCompletedDay/freezesLeft/freezeMonth/frozenDays/
       // recoveryOpenUntil/recoveryPriorCount/recoveryUsedMonth stay fully
       // server-authority (any write touching them is denied) -- cityId is
@@ -1188,6 +1231,47 @@ service cloud.firestore {
              request.resource.data.sum - (resource == null ? 0 : resource.data.get('sum', 0)));
       allow delete: if false;
     }
+    // The other direction (security pass 4): a review's stars can't change
+    // or go away without landmark_ratings moving with them in the same
+    // transaction. Before, deleting or re-rating a review on its own left
+    // its old stars counted forever, so one account could pile 5s onto a
+    // place (rate 5, delete alone, rate 5 again). Mirrors submitReview and
+    // deleteMyReview in reviews.js, which read the aggregate the same way
+    // (missing sum/count = 0). Worst path: 4 lookups (exists, get,
+    // existsAfter, getAfter), all on the one aggregate doc.
+    function reviewStarsAggOk() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['stars'])
+        || aggFollowsEdit(request.resource.data.landmarkId, resource.data.get('stars', 0), request.resource.data.get('stars', 0));
+    }
+    // An edit: sum moves by (new - old) and count stays; a review that had
+    // no stars (an old comment-only doc, never counted) adds 1 and the new stars.
+    function aggFollowsEdit(landmarkId, before, after) {
+      let agg = /databases/$(database)/documents/landmark_ratings/$(landmarkId);
+      let counted = before is number && before > 0;
+      let oldSum = exists(agg) ? get(agg).data.get('sum', 0) : 0;
+      let oldCount = exists(agg) ? get(agg).data.get('count', 0) : 0;
+      return existsAfter(agg)
+        && getAfter(agg).data.get('sum', 0) == oldSum + after - (counted ? before : 0)
+        && getAfter(agg).data.get('count', 0) == oldCount + (counted ? 0 : 1);
+    }
+    // A delete: a review with stars takes 1 off the count and its stars off
+    // the sum (floored at 0, as the client clamps a drifted sum). Allowed
+    // alone when it has no stars, or the aggregate is missing or already at
+    // count 0: deleteMyReview leaves the aggregate alone then.
+    function reviewDeleteAggOk() {
+      return !(resource.data.get('stars', 0) is number && resource.data.get('stars', 0) > 0)
+        || !(resource.data.get('landmarkId', null) is string)
+        || aggFollowsDelete(resource.data.landmarkId, resource.data.stars);
+    }
+    function aggFollowsDelete(landmarkId, stars) {
+      let agg = /databases/$(database)/documents/landmark_ratings/$(landmarkId);
+      return !exists(agg)
+        || get(agg).data.get('count', 0) < 1
+        || (existsAfter(agg)
+            && getAfter(agg).data.get('count', 0) == get(agg).data.get('count', 0) - 1
+            && getAfter(agg).data.get('sum', 0)
+                 == (get(agg).data.get('sum', 0) - stars >= 0 ? get(agg).data.get('sum', 0) - stars : 0));
+    }
     function ratingDeltaOk(landmarkId, countDelta, sumDelta) {
       let review = /databases/$(database)/documents/reviews/$(request.auth.uid + '_' + landmarkId);
       let before = exists(review) ? get(review).data.get('stars', 0) : 0;
@@ -1226,7 +1310,8 @@ service cloud.firestore {
     // Readable by anyone like the landmark data itself. Create-only, so it is
     // never replaced (a user who says no creates nothing and the next
     // submitter is asked); only the photo's owner or the admin can take it
-    // down. The URL must be the caller's own check-in or rating photo.
+    // down. The URL must be the caller's own check-in or rating photo, in
+    // this project's own bucket (security pass 4).
     match /community_photos/{id} {
       allow read: if true;
       // Not a guest: an anonymous account can verify an email without
@@ -1242,7 +1327,7 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.url is string
         && request.resource.data.url.size() <= 1500
-        && request.resource.data.url.matches('https://firebasestorage[.]googleapis[.]com/v0/b/[^/]+/o/(checkin|review)_photos%2F[^/?]+%2F' + request.auth.uid + '_[0-9]+[.]jpg.*');
+        && request.resource.data.url.matches('https://firebasestorage[.]googleapis[.]com/v0/b/landmark-hunters-284ab[.]firebasestorage[.]app/o/(checkin|review)_photos%2F[^/?]+%2F' + request.auth.uid + '_[0-9]+[.]jpg.*');
       allow update: if false;
       allow delete: if request.auth != null && (resource.data.photoUid == request.auth.uid || isAdmin());
     }
@@ -1282,6 +1367,10 @@ service cloud.firestore {
         && !isGuest()
         && request.resource.data.status == 'pending'
         && request.resource.data.createdBy == request.auth.uid
+        // Server time only (customLandmarks.js writes serverTimestamp()). A
+        // backdated createdAt counted as grandfathered (landmarkListed) and
+        // went public without approval (security pass 4).
+        && request.resource.data.createdAt == request.time
         && id == request.resource.data.id
         && request.resource.data.keys().hasOnly(['region', 'id', 'name', 'lat', 'lng', 'categories', 'images',
              'summary', 'facts', 'free', 'typicalMinutes', 'hours', 'topic', 'status', 'createdBy', 'createdAt'])
