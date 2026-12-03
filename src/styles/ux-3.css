@@ -2424,9 +2424,107 @@ img {
 .oo-gap {
   height: 14px;
 }
-/* Arrive prepared in Official Onboarding: a taller photo, showing its lower part so the sea and the ground both stay in view. */
+/* Arrive prepared in Official Onboarding: a taller photo, showing its lower part so the sea and the ground both stay in view.
+   Sized to the screen (owner, 2026-12-03) so the page fits an iPhone without scrolling; 230px at most. */
 .oo-intro .intro-prepared-photo {
-  height: 230px;
+  height: clamp(112px, 16vh, 230px);
+  height: clamp(112px, 16dvh, 230px);
+}
+/* Step 5, the first Mapr day, in two pages that each fit an iPhone
+   (390x844, down to 320x568) with no scrolling and no inner scroll areas. */
+.oo-day-title {
+  display: block;
+  font-weight: 600;
+}
+.oo-day-list {
+  margin: 6px 0;
+  padding-left: 1.4em;
+}
+.oo-day-list li + li {
+  margin-top: 2px;
+}
+.oo-day-meta {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.oo-day-map .intro-map {
+  height: clamp(160px, 36vh, 400px);
+  height: clamp(160px, 36dvh, 400px);
+  margin-bottom: 14px;
+}
+.oo-day-map + .intro-map-credit {
+  margin: -8px 0 10px;
+}
+/* "Saved to itinerary ✓": its line is held open from the start, so the
+   page doesn't grow when it fills in. */
+.oo-save-status {
+  min-height: 18px;
+  margin: 0 0 6px;
+  font-size: 0.82rem;
+  line-height: 18px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--text-primary);
+}
+.oo-summary-list {
+  margin: -4px 0 8px;
+  padding-left: 1.4em;
+}
+/* Short phones (down to 320x568): a smaller map, a tighter bubble and
+   card, and no row hints, so each page fits above the tab bar. */
+@media (max-height: 700px) {
+  .oo-page .tut-count {
+    margin-bottom: 2px;
+    font-size: 0.78rem;
+  }
+  .oo-page .mapr-bubble {
+    margin-bottom: 8px;
+  }
+  .oo-page .mapr-bubble-text {
+    padding: 6px 10px;
+    font-size: 0.82rem;
+    line-height: 1.3;
+  }
+  .oo-day-map .intro-map {
+    height: 26vh;
+    height: 26dvh;
+  }
+  .oo-page .oo-intro {
+    margin-bottom: 8px;
+  }
+  .oo-page .oo-intro .intro-prepared-photo {
+    height: 72px;
+  }
+  .oo-page .intro-panel {
+    padding: 8px 12px;
+  }
+  .oo-page .intro-panel-head {
+    margin-bottom: 0;
+  }
+  /* The place's name is already in Mapr's line just above. */
+  .oo-page .intro-panel-sub {
+    display: none;
+  }
+  .oo-page .intro-row-sub {
+    display: none;
+  }
+  .oo-page .intro-row {
+    padding: 3px 0;
+    min-height: 44px;
+  }
+}
+/* Very short (iPhone SE 1st gen and below): the card goes without its
+   photo and its "Before you go" heading (Mapr's line above already says
+   "Arrive prepared at ..."), so page 2 fits between the floating header
+   and the tab bar. */
+@media (max-height: 650px) {
+  .oo-page .oo-intro .intro-prepared-photo,
+  .oo-page .oo-intro .intro-photo-link,
+  .oo-page .intro-panel-head {
+    display: none;
+  }
 }
 .oo-intro .intro-prepared-photo img {
   object-position: center 80%;
