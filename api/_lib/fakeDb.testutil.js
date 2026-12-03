@@ -1,8 +1,9 @@
 // An in-memory stand-in for the firebase-admin Firestore API, for endpoint
 // tests (not a route: api/loadRoutes.test.js only imports api/*.js). Covers
 // what the tip, follow and nightly code uses: doc get/set/update/delete,
-// where/limit queries, collection groups, batches and transactions, and the
-// FieldValue sentinels from fakeFieldValue below.
+// where/limit queries, collection groups, batches and transactions,
+// recursiveDelete / listDocuments, and the FieldValue sentinels from
+// fakeFieldValue below.
 //
 //   const db = fakeDb();           db.docs is { 'tips/a_b': {...} }
 //   vi.mock('firebase-admin/firestore', () => ({ FieldValue: fakeFieldValue, FieldPath: fakeFieldPath }));
@@ -169,7 +170,11 @@ export function fakeDb(initial = {}) {
     return q;
   }
   function collection(name) {
-    return { ...query(name), doc: (id) => ref(`${name}/${id ?? `auto${Math.random().toString(36).slice(2, 10)}`}`), add: async (data) => {
+    const listDocuments = async () =>
+      Object.keys(docs)
+        .filter((p) => p.startsWith(`${name}/`) && p.split('/').length === name.split('/').length + 1)
+        .map(ref);
+    return { ...query(name), listDocuments, doc: (id) => ref(`${name}/${id ?? `auto${Math.random().toString(36).slice(2, 10)}`}`), add: async (data) => {
       const id = `auto${Object.keys(docs).length}_${Math.random().toString(36).slice(2, 8)}`;
       setDoc(`${name}/${id}`, data);
       return ref(`${name}/${id}`);
@@ -195,6 +200,15 @@ export function fakeDb(initial = {}) {
     // Like the Admin SDK, a trailing options object ({ fieldMask }) is not a ref.
     getAll: async (...refs) => Promise.all(refs.filter((r) => typeof r?.get === 'function').map((r) => r.get())),
     batch,
+    // A doc and everything under it.
+    recursiveDelete: async (r) => {
+      for (const p of Object.keys(docs)) {
+        if (p === r.path || p.startsWith(`${r.path}/`)) {
+          writes.push(['delete', p]);
+          delete docs[p];
+        }
+      }
+    },
     runTransaction: async (fn) => {
       const b = batch();
       const tx = {

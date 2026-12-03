@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   onAuthStateChanged,
   createUserWithEmailAndPassword,
@@ -16,6 +16,10 @@ import {
   GoogleAuthProvider,
   signInWithPopup,
   getAdditionalUserInfo,
+  signInAnonymously,
+  linkWithCredential,
+  linkWithPopup,
+  signInWithCredential,
 } from 'firebase/auth';
 import { auth, firebaseEnabled } from './firebase';
 import { deleteAccountData, clearLocalAccountStorage, clearSensitiveLocalStorage } from './accountDeletion';
@@ -24,12 +28,18 @@ import { touchLastActive } from './friends';
 import { recordOpenDay } from './openDays';
 import { markNewSignup } from './onboardingSave';
 import { cleanUpPushOnSignOut } from './pushSignOut';
+import { releaseGuestPayouts, markGuestPayoutsPending, guestPayoutsPending, hasHeldCheckins } from './guestPayouts';
 
 const AuthContext = createContext(null);
+
+// Linking a guest to a credential another account already owns: the person
+// already has an account, so they're signed into that one instead.
+const ALREADY_IN_USE = ['auth/credential-already-in-use', 'auth/email-already-in-use'];
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const releaseAskedRef = useRef(new Set());
 
   useEffect(() => {
     if (!firebaseEnabled) {
@@ -45,6 +55,17 @@ export function AuthProvider({ children }) {
       if (u) touchLastActive(u.uid).catch(() => {});
       // One tiny "opened the app today" record per day (openDays.js).
       if (u) recordOpenDay(u.uid).catch(() => {});
+      // A linked guest whose held check-in points didn't release at sign-up
+      // (offline, say): once per app start, ask the server again when this
+      // device's marker says so, or the account's own check-ins still show
+      // one held (one-doc query; guestPayouts.js).
+      if (u && !u.isAnonymous && !releaseAskedRef.current.has(u.uid)) {
+        const uid = u.uid;
+        releaseAskedRef.current.add(uid);
+        (guestPayoutsPending(uid) ? Promise.resolve(true) : hasHeldCheckins(uid))
+          .then((held) => (held ? releaseGuestPayouts({ uid }) : null))
+          .catch(() => {});
+      }
     });
     return unsub;
   }, []);
@@ -60,14 +81,71 @@ export function AuthProvider({ children }) {
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [user?.uid]);
 
+  // Guest accounts (iPhone app): the app signs in anonymously on first
+  // launch so the guest's check-in, ratings and onboarding progress have a
+  // uid to live on, and sign-up at the end of onboarding LINKS that account
+  // to the real credential, so the uid (and everything on it) carries over.
+  // Idempotent: never replaces a signed-in or restored account, and two
+  // quick calls share one sign-in. The account counts as a sign-up from
+  // here (markNewSignup), not at link time -- createdAt can only be written
+  // once (firestore.rules).
+  const guestStartRef = useRef(null);
+  const startGuest = () => {
+    if (!firebaseEnabled) return Promise.resolve(null);
+    if (guestStartRef.current) return guestStartRef.current;
+    guestStartRef.current = (async () => {
+      // A persisted session restores asynchronously; signing in anonymously
+      // before it lands would sign a real account out.
+      await auth.authStateReady?.();
+      if (auth.currentUser) return auth.currentUser;
+      const cred = await signInAnonymously(auth);
+      markNewSignup(cred.user.uid).catch(() => {});
+      markGuestPayoutsPending(cred.user.uid);
+      return cred.user;
+    })().finally(() => {
+      guestStartRef.current = null;
+    });
+    return guestStartRef.current;
+  };
+
   const signUpEmail = async (email, password, rawDisplayName) => {
     // firestore.rules caps userName (copied from displayName onto check-ins
     // and leaderboard rows) at 200 chars; longer would fail every check-in.
     const displayName = (rawDisplayName || '').trim().slice(0, 200);
-    const cred = await createUserWithEmailAndPassword(auth, email, password);
-    // First thing after the account exists, so the profile is already marked
-    // as a sign-up by the time anything reads it (see onboardingStatus).
-    markNewSignup(cred.user.uid).catch(() => {});
+    const guest = auth.currentUser?.isAnonymous ? auth.currentUser : null;
+    let cred;
+    if (guest) {
+      try {
+        cred = await linkWithCredential(guest, EmailAuthProvider.credential(email, password));
+      } catch (err) {
+        if (!ALREADY_IN_USE.includes(err?.code)) throw err;
+        // They already have an account: sign into it. The guest's progress
+        // stays on the guest account (not merged). A wrong password here
+        // reports the original "already exists" error.
+        let existing;
+        try {
+          existing = await signInWithEmailAndPassword(auth, email, password);
+        } catch {
+          throw err;
+        }
+        // The guest's progress isn't carried over: drop what this device
+        // kept for it (its held-points marker, cached state).
+        clearLocalAccountStorage(guest.uid);
+        return { user: existing.user, switchedToExisting: true };
+      }
+      // linkWithCredential doesn't fire onAuthStateChanged (same uid), so
+      // this is what flips isGuest off and hands contexts the email.
+      setUser({ ...cred.user });
+      // The guest's held check-in points pay now that it's a real account
+      // (api/release-guest-payouts.js). Fire-and-forget, never blocks sign-up.
+      releaseGuestPayouts().catch(() => {});
+    } else {
+      cred = await createUserWithEmailAndPassword(auth, email, password);
+      // First thing after the account exists, so the profile is already marked
+      // as a sign-up by the time anything reads it (see onboardingStatus).
+      // A linked guest was marked at startGuest.
+      markNewSignup(cred.user.uid).catch(() => {});
+    }
     // A failed display-name save must not abort the rest: the account
     // already exists and is signed in, so verification + referral still run.
     if (displayName) {
@@ -82,16 +160,40 @@ export function AuthProvider({ children }) {
     // verification email didn't send. resendVerification lets them retry.
     sendEmailVerification(cred.user).catch(() => {});
     recordReferralIfPending(cred.user).catch(() => {});
-    return cred.user;
+    // Same shape on every path: { user, switchedToExisting }.
+    return { user: cred.user, switchedToExisting: false };
   };
 
   const signInEmail = (email, password) => signInWithEmailAndPassword(auth, email, password);
 
+  // The native app has no Google sign-in (SignInForm hides it: the iOS web
+  // view can't open the popup), so a guest only links with the popup here.
   const signInWithGoogle = async () => {
     const provider = new GoogleAuthProvider();
     provider.addScope('profile');
     provider.addScope('email');
+    const guest = auth.currentUser?.isAnonymous ? auth.currentUser : null;
     try {
+      if (guest) {
+        let result;
+        try {
+          result = await linkWithPopup(guest, provider);
+        } catch (err) {
+          const existingCred = ALREADY_IN_USE.includes(err?.code) ? GoogleAuthProvider.credentialFromError(err) : null;
+          if (!existingCred) throw err;
+          // Their Google account is already an account here: sign into it.
+          // The guest's progress is not merged.
+          const existing = await signInWithCredential(auth, existingCred);
+          clearLocalAccountStorage(guest.uid);
+          return { user: existing.user, isNewUser: false, switchedToExisting: true };
+        }
+        setUser({ ...result.user });
+        releaseGuestPayouts().catch(() => {});
+        // A new account as far as onboarding goes; markNewSignup already ran
+        // at startGuest.
+        recordReferralIfPending(result.user).catch(() => {});
+        return { user: result.user, isNewUser: true };
+      }
       const result = await signInWithPopup(auth, provider);
       const isNewUser = !!getAdditionalUserInfo(result)?.isNewUser;
       if (isNewUser) markNewSignup(result.user.uid).catch(() => {});
@@ -158,8 +260,31 @@ export function AuthProvider({ children }) {
   // reject the cleanup writes.
   // Accounts with no password provider (Google-only) reauthenticate with
   // the Google popup instead, so `password` is only needed when one exists.
+  // A guest (anonymous, owner 2026-12-03) has nothing to reauthenticate
+  // with, so it deletes straight away; api/account.js lets a guest's wipe
+  // through without a recent sign-in, deletes its check-ins and, once all
+  // its data is gone, its sign-in too (authDeleted). The app's own partial
+  // wipe can't do that, so a failed server wipe throws for a guest (the
+  // dialog shows it and they can try again) instead of signing out.
   const deleteAccount = async (password) => {
     const current = auth.currentUser;
+    if (current.isAnonymous) {
+      await current.getIdToken(true);
+      const out = await deleteAccountData(current.uid, { requireServer: true });
+      if (out?.authDeleted) await signOut(auth);
+      else {
+        // The server kept the sign-in (it looked again and found it linked,
+        // or couldn't look). Check here too (reload() updates `current` in
+        // place, like current.reload()): only a sign-in that is still a
+        // guest is deleted; a linked one is just signed out -- its data is
+        // already wiped.
+        await reload(current);
+        if (current.isAnonymous) await deleteUser(current);
+        else await signOut(auth);
+      }
+      clearLocalAccountStorage(current.uid);
+      return;
+    }
     const hasPassword = (current.providerData || []).some((p) => p.providerId === 'password');
     if (hasPassword) {
       const cred = EmailAuthProvider.credential(current.email, password);
@@ -185,7 +310,10 @@ export function AuthProvider({ children }) {
     <AuthContext.Provider
       value={{
         user,
+        // Signed in anonymously (iPhone app, before sign-up): see startGuest.
+        isGuest: !!user?.isAnonymous,
         loading,
+        startGuest,
         firebaseEnabled,
         signUpEmail,
         signInEmail,

@@ -1,4 +1,4 @@
-import { verifyIdToken } from './_lib/verifyAuth.js';
+import { verifyIdToken, refuseGuest } from './_lib/verifyAuth.js';
 import { pointsAppCheckGate } from './_lib/appCheck.js';
 import { isRateLimited } from './_lib/rateLimit.js';
 import { adminDb } from './_lib/firebaseAdmin.js';
@@ -72,6 +72,7 @@ async function handler(req, res) {
     res.status(401).json({ error: 'Sign in first.' });
     return;
   }
+  if (refuseGuest(account, res)) return;
   if (isRateLimited(req, 'close-streak-day', { limit: 30, windowMs: 10 * 60 * 1000, id: account.uid })) {
     res.status(429).json({ error: 'Too many requests -- wait a bit and try again.' });
     return;

@@ -25,6 +25,12 @@ import { CHECKIN_RADIUS_ON } from '../src/lib/maprConstants.js';
 // a verified visit, at a place the server itself loaded from the catalog
 // (an unknown place id can't be verified: 'no-place'), pays the account's
 // one-time check-in points. An unverified check-in pays nothing, anywhere.
+//
+// A guest (anonymous account, iPhone app before sign-up; owner, 2026-12-03)
+// is verified the same way, but its points are held: the check-in gets
+// `payoutHeld: true` and the day it was verified, and pays only once the
+// account is linked (api/release-guest-payouts.js), so a guest is never on
+// a leaderboard.
 
 export const VERIFY_RATE_LIMIT = { limit: 30, windowMs: 60 * 60 * 1000 };
 
@@ -109,8 +115,13 @@ async function handler(req, res) {
       ? { verified: true, placeType: result.placeType, verifiedAt: FieldValue.serverTimestamp(), version: 2, ...(result.adminAnywhere ? { adminAnywhere: true } : {}), ...(result.radiusOff ? { radiusOff: true } : {}) }
       : { verified: false, reason: result.reason, placeType: result.placeType, checkedAt: FieldValue.serverTimestamp(), version: 2 };
 
+    // A guest's verified visit is held for sign-up (see the top). Its day is
+    // the one it would have paid on, so the release applies the same rules.
+    const held = result.verified && account.isAnonymous === true;
+    const heldDay = held ? await userDayKey(db, account.uid) : null;
+
     const batch = db.batch();
-    batch.update(checkinRef, { presence });
+    batch.update(checkinRef, { presence, ...(held ? { payoutHeld: true, payoutHeldDay: heldDay } : {}) });
     batch.set(checkinRef.collection('proof').doc('main'), {
       uid: account.uid,
       lat: real ? fix.lat : null,
@@ -132,7 +143,7 @@ async function handler(req, res) {
     // Paid only now, after the verified presence is saved. The board day is
     // the caller's own day, checked; anything else falls back to today.
     let awarded = 0;
-    if (result.verified) {
+    if (result.verified && !held) {
       // The boards' day is the server's (the user's pinned streak zone).
       const day = await userDayKey(db, account.uid);
       const paid = await payVerifiedCheckin(db, account.uid, checkinId, day, place).catch((e) => {
@@ -142,7 +153,7 @@ async function handler(req, res) {
       awarded = paid.awarded || 0;
     }
 
-    res.status(200).json({ ok: true, verified: result.verified, reason: result.reason, awarded });
+    res.status(200).json({ ok: true, verified: result.verified, reason: result.reason, awarded, ...(held ? { held: true } : {}) });
   } catch (err) {
     console.error('verify-checkin failed', err);
     res.status(500).json({ error: 'Could not verify this check-in.' });

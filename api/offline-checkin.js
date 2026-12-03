@@ -1,4 +1,4 @@
-import { verifyIdToken } from './_lib/verifyAuth.js';
+import { verifyIdToken, refuseGuest } from './_lib/verifyAuth.js';
 import { pointsAppCheckGate } from './_lib/appCheck.js';
 import { isRateLimited } from './_lib/rateLimit.js';
 import { adminDb } from './_lib/firebaseAdmin.js';
@@ -206,6 +206,8 @@ async function handler(req, res) {
   if (!(await pointsAppCheckGate(req, res, 'offline-checkin'))) return;
   const account = await verifyIdToken(req);
   if (!account) return send(res, 401, { error: 'Sign in first.' });
+  // Pro-only offline sync: a guest is refused outright, not held.
+  if (refuseGuest(account, res)) return;
   if (isRateLimited(req, 'offline-checkin', { ...OFFLINE_RATE_LIMIT, id: account.uid })) return send(res, 429, { error: 'Too many requests. It will try again later.', retry: true });
   const body = (req.body && typeof req.body === 'object' ? req.body : null) || {};
   if (!validClientId(body.clientId) || typeof body.landmarkId !== 'string' || !body.landmarkId || body.landmarkId.length > 300 || !validFix(body.fix) || !Number.isFinite(body.capturedAtMs)) {

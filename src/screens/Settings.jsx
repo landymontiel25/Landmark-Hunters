@@ -69,7 +69,7 @@ function DraftRestoredNote({ onDiscard }) {
 export default function Settings() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, firebaseEnabled, signOutUser, resendVerification, refreshUser, changePassword, deleteAccount } = useAuth();
+  const { user, isGuest, firebaseEnabled, signOutUser, resendVerification, refreshUser, changePassword, deleteAccount } = useAuth();
   const { myProfile, reload: reloadFriends } = useFriends();
   const { theme, toggleTheme } = useTheme();
   const { units, mode, setMode, autoCountry } = useUnits();
@@ -753,12 +753,21 @@ export default function Settings() {
           <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && closeDelete()}>
             <div className="modal-card" onClick={(e) => e.stopPropagation()}>
               <h3 style={{ marginTop: 0 }}>Delete Account</h3>
-              <p className="screen-subtitle">
-                This permanently deletes your account and cannot be undone. We will erase your profile and username,
-                reviews and photos, friends, requests and blocks, streaks, Mapr chats and projects, group trips you own,
-                landmarks you submitted, notifications and saved preferences. Your check-ins stay on the leaderboard for
-                scoring integrity, but your name and photos are removed from them.
-              </p>
+              {isGuest ? (
+                // A guest (before sign-up): no password or Google account to
+                // confirm with, and nothing of it was ever public.
+                <p className="screen-subtitle">
+                  This permanently deletes everything saved so far: your check-ins, ratings, photos, saved places and
+                  Mapr chats. It cannot be undone.
+                </p>
+              ) : (
+                <p className="screen-subtitle">
+                  This permanently deletes your account and cannot be undone. We will erase your profile and username,
+                  reviews and photos, friends, requests and blocks, streaks, Mapr chats and projects, group trips you own,
+                  landmarks you submitted, notifications and saved preferences. Your check-ins stay on the leaderboard for
+                  scoring integrity, but your name and photos are removed from them.
+                </p>
+              )}
               <form onSubmit={handleDeleteAccount}>
                 <div className="field">
                   <label htmlFor="delete-confirm">Type DELETE to confirm</label>
@@ -773,7 +782,7 @@ export default function Settings() {
                     autoCapitalize="characters"
                   />
                 </div>
-                {hasPasswordLogin ? (
+                {isGuest ? null : hasPasswordLogin ? (
                   <div className="field">
                     <label htmlFor="delete-password">Password</label>
                     <input

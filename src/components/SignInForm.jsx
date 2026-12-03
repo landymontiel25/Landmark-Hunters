@@ -14,7 +14,10 @@ const LAST_EMAIL_KEY = 'auth.lastEmail';
 // Google sign-in uses a popup, which the iOS web view can't open.
 const GOOGLE_SIGN_IN_AVAILABLE = !Capacitor.isNativePlatform();
 
-export default function SignInForm({ onSignedUp, initialMode = 'signin' }) {
+// onSwitchedToExisting: a guest signing up with an email or Google account
+// that already has an account here was signed into that account instead, so
+// their guest progress wasn't carried over (see AuthContext).
+export default function SignInForm({ onSignedUp, onSwitchedToExisting, initialMode = 'signin' }) {
   const { signUpEmail, signInEmail, signInWithGoogle, resetPassword } = useAuth();
   const [mode, setMode] = useState(initialMode);
   const [name, setName] = useState('');
@@ -46,9 +49,11 @@ export default function SignInForm({ onSignedUp, initialMode = 'signin' }) {
     const normalizedEmail = email.trim().toLowerCase();
     try {
       if (mode === 'signup') {
-        await withTimeout(signUpEmail(normalizedEmail, password, name.trim()));
+        const result = await withTimeout(signUpEmail(normalizedEmail, password, name.trim()));
         writePersisted(LAST_EMAIL_KEY, normalizedEmail);
-        onSignedUp?.();
+        // signUpEmail answers { user, switchedToExisting } on every path.
+        if (result.switchedToExisting) onSwitchedToExisting?.();
+        else onSignedUp?.();
       } else {
         await withTimeout(signInEmail(normalizedEmail, password));
         writePersisted(LAST_EMAIL_KEY, normalizedEmail);
@@ -87,8 +92,9 @@ export default function SignInForm({ onSignedUp, initialMode = 'signin' }) {
     try {
       // Only a brand-new Google account starts onboarding; signing back in
       // to an existing one just signs in.
-      const { isNewUser } = await signInWithGoogle();
-      if (isNewUser) onSignedUp?.();
+      const { isNewUser, switchedToExisting } = await signInWithGoogle();
+      if (switchedToExisting) onSwitchedToExisting?.();
+      else if (isNewUser) onSignedUp?.();
     } catch (err) {
       setError(authErrorMessage(err));
     } finally {

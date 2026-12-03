@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { verifyIdToken } from './_lib/verifyAuth.js';
+import { verifyIdToken, refuseGuest } from './_lib/verifyAuth.js';
 import { isRateLimited } from './_lib/rateLimit.js';
 import { adminDb } from './_lib/firebaseAdmin.js';
 import { FieldValue } from 'firebase-admin/firestore';
@@ -328,6 +328,8 @@ async function handler(req, res) {
   const body = (req.body && typeof req.body === 'object' ? req.body : null) || {};
   const action = body.action || 'post';
   if (!['post', 'edit', 'delete', 'delete-mine', 'discard-photo'].includes(action)) return send(res, 400, { error: 'Unknown action.' });
+  // A tip is public: never from a guest (refuseGuest). Deleting stays open.
+  if ((action === 'post' || action === 'edit') && refuseGuest(account, res)) return undefined;
   // Account deletion has a generous limit of its own (it runs once or twice
   // per account) and no email gate.
   if ((action === 'post' || action === 'edit') && !account.emailVerified) {

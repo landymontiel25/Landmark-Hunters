@@ -17,8 +17,14 @@ const photosOf = (d) => [...(Array.isArray(d?.photoURLs) ? d.photoURLs : []), ..
 // Pure: every (user, place) with a photo on a verified check-in, or on a
 // rating of a place the user had a verified visit to, minus places already paid, in a
 // stable order.
+//
+// A guest's held check-in (payoutHeld, owner 2026-12-03) doesn't count: a
+// guest earns nothing until linked, and a verified guest check-in is always
+// held, so this also keeps out every still-anonymous owner, and their
+// ratings' photos with them (no verified visit). One released without pay
+// (payoutReleaseReason, e.g. its place no longer loads) doesn't count either.
 export function backfillCandidates({ checkins, reviews, paidIds }) {
-  const real = (c) => isVerifiedCheckin(c);
+  const real = (c) => isVerifiedCheckin(c) && c.payoutHeld !== true && !c.payoutReleaseReason;
   const visited = new Set(checkins.filter(real).map((c) => `${c.userId}_${c.landmarkId}`));
   const keys = new Map();
   const add = (userId, landmarkId) => {
@@ -33,7 +39,7 @@ export function backfillCandidates({ checkins, reviews, paidIds }) {
 
 export async function runPhotoBonusBackfill(db, { limit = BACKFILL_PLACES_PER_RUN, award = awardPhotoBonus } = {}) {
   const [checkinSnap, reviewSnap, paidSnap, checkSnap] = await Promise.all([
-    db.collection('checkins').select('userId', 'landmarkId', 'photoURLs', 'photoURL', 'ratingOnly', 'visited', 'presence').get(),
+    db.collection('checkins').select('userId', 'landmarkId', 'photoURLs', 'photoURL', 'ratingOnly', 'visited', 'presence', 'payoutHeld', 'payoutReleaseReason').get(),
     db.collection('reviews').select('userId', 'landmarkId', 'photoURLs', 'photoURL').get(),
     db.collection('photo_bonuses').select().get(),
     db.collection('photo_bonus_checks').get(),
