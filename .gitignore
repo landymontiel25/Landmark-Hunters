@@ -13,6 +13,19 @@ dist
 .env
 .env.local
 .env.*.local
+# Every other .env file too (.env.production, .env.development, ...);
+# only the empty templates are tracked. Security pass 2, 2026-12-02.
+.env.*
+!.env.example
+# Private keys and service-account files never go in git (a service-account
+# key was committed on 2026-10-06; it is revoked, but it stays in history).
+*.p8
+*.p12
+*.pem
+*.key
+firebase-key*.json
+*service-account*.json
+*serviceAccount*.json
 # Service-account / private keys
 *-key.json
 firebase-key.json

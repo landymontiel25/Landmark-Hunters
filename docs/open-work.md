@@ -295,6 +295,28 @@ check the Vercel dashboard for the latest Production deploy of `main`.
   check-in there the same day pays 0; the next day it pays +20, then +10, then
   0.
 
+## Security pass 2: secrets scan (2026-12-02; scan only, no history rewrite, no key rotated)
+
+Scanned the current tree and the full git history (every branch) for API
+keys, private keys, tokens, passwords and .env files.
+- A Firebase service-account private key (admin-dashboard/firebase-key.json,
+  key id 8bc84a2c…, firebase-adminsdk account) was committed 2026-10-06
+  (35bac0d) and removed the same day (c43b0cd). It is still in history.
+  Google's public key list for the account (checked 2026-12-02) no longer
+  has it: the key is revoked and useless. Rewriting history is optional; the
+  owner decides.
+- ios/App/App/GoogleService-Info.plist holds the Firebase iOS API key. Firebase
+  API keys identify the project and are public by design (the web one ships
+  in every page). Owner check: in Google Cloud Console > Credentials, the iOS
+  key should be limited to the app's bundle id and the browser key to the
+  app's domains, each to the APIs it needs.
+- No other key, token or password in any commit; no .env file was ever
+  committed (only the empty .env.example templates). No secrets inline in
+  the GitHub workflows (they use repo secrets).
+- Fixed: .gitignore now also covers .env.production / .env.development and
+  any .env.* (templates excepted), *.p8, *.p12, *.pem, *.key and
+  service-account JSON files.
+
 ## "How did you hear about us?": new answers, and in the Test tab (2026-12-02, NOT verified live)
 
 New answers, in the owner's order: T.V., Airline, Airport, Hotel, Instagram,
