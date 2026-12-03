@@ -38,6 +38,24 @@ the browser in light/dark mode yet -- screenshot both before calling it done.
 - Design-language conflicts the owner asked for: green on these answers
   (the doc says no green in new screens) and an exclamation mark in
   Mapr's closing line (the doc says none).
+## Official Onboarding Act 2, step 5: two pages, a numbered list, Save to itinerary (2026-12-03)
+
+Test tab simulation only (`RouteScene` in `src/screens/OfficialOnboardingLab.jsx`).
+Step 5 ("First Mapr pick") is split into two pages, one at a time, moved on
+with Next, so nothing scrolls on an iPhone: page 1 is Mapr's line with the
+day as a real numbered list (a "Your Miami day" heading, one stop per item,
+then "3 stops · 0.4 mi"; it replaces the one-sentence `dayLine`, now gone)
+and the route map with its photo credit line; page 2 is "Arrive prepared",
+the Prepared card and one button. Map and photo heights follow the screen
+height, and short screens (700 px tall and under) tighten the bubble, map
+and card, and drop the card's photo and heading below 650 px, so both pages
+fit 390x844 and 320x568 between the floating header and the tab bar. "Save
+this day" is now "Save to itinerary": it keeps the day's stops (ids, names,
+order, distance) as `itinerary` in the simulation's own memory
+and never writes to Firestore, localStorage or sessionStorage (owner
+decision, 2026-12-03). A "Saved to itinerary ✓" status line fills in above
+the button, which turns into Next; the final summary lists the saved stops.
+Checked on a local dev server only, NOT verified live.
 ## Official Onboarding Act 1 Scene 1: vector "A trip built around you" (2026-12-03, NOT verified live)
 
 The first intro card of the Test tab's Official Onboarding no longer shows

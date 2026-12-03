@@ -329,11 +329,6 @@ export function routeMeters(stops) {
   return total;
 }
 
-// "Your Miami day: 1. Wynwood Walls → 2. Joe's → 3. The Kampong."
-export function dayLine(city, stops) {
-  return `Your ${cityName(city)} day: ${stops.map((s, i) => `${i + 1}. ${s.name}`).join(' → ')}`;
-}
-
 // The stop on the route closest to where they are, with its distance.
 export function nearestStop(stops, coords) {
   if (!stops.length) return null;

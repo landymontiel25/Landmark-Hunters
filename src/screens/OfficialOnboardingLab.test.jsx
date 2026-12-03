@@ -164,10 +164,16 @@ describe('Official Onboarding (Test tab)', () => {
     });
     await click(button(el, 'Save & build my day'));
 
-    expect(bubbles(el)).toMatch(/Your Miami day: 1\. .+ → 2\. .+ → 3\. .+\. 3 stops · /);
+    // Step 5 in two pages (owner, 2026-12-03): the numbered day and the map,
+    // then Arrive prepared and Save to itinerary.
+    expect(el.querySelector('.oo-day-title').textContent).toBe('Your Miami day');
+    expect(el.querySelectorAll('.oo-day-list li')).toHaveLength(3);
+    expect(el.querySelector('.oo-day-meta').textContent).toMatch(/^3 stops · /);
     expect(el.querySelector('.intro-map')).toBeTruthy();
+    await click(next());
     expect(el.textContent).toContain('How long it takes');
-    await click(button(el, 'Save this day'));
+    await click(button(el, 'Save to itinerary'));
+    await click(next());
 
     // Location primer asks for Always, then iOS: While Using, then the upgrade.
     expect(bubbles(el)).toContain('Allow location Always');
@@ -235,7 +241,14 @@ describe('Official Onboarding (Test tab)', () => {
     expect(el.querySelector('.oo-shaped').textContent).toContain('Foodie: I lean your stops toward Food.');
     expect(el.querySelector('.oo-shaped').textContent).toContain('Follow what locals do: I pick lesser-known places over the busy ones.');
     expect(el.querySelector('.oo-shaped').textContent).toContain('Slow and relaxed: 2 stops, close together.');
-    expect(el.querySelector('.oo-shaped-day').textContent).toMatch(/^Your Miami day: 1\. .+ → 2\. [^→]+\. 2 stops · /);
+    // The re-planned day is a numbered list like step 5's, not a sentence with arrows.
+    const shaped = el.querySelector('.oo-shaped-day');
+    expect(shaped.querySelector('.oo-day-title').textContent).toBe('Your Miami day');
+    const shapedStops = [...shaped.querySelectorAll('ol.oo-day-list li')].map((li) => li.textContent);
+    expect(shapedStops).toHaveLength(2);
+    shapedStops.forEach((name) => expect(name.trim()).not.toBe(''));
+    expect(shaped.querySelector('.oo-day-meta').textContent).toMatch(/^2 stops · /);
+    expect(shaped.textContent).not.toContain('→');
     await click(next());
 
     expect(bubbles(el)).toContain('Save your 100 points + your day. It takes 20 seconds.');
@@ -298,6 +311,8 @@ describe('Official Onboarding (Test tab)', () => {
     expect(el.textContent).not.toContain('See you tomorrow');
     expect(el.textContent).toContain('Traveler: Foodie (I lean your stops toward Food.) · Follow what locals do (I pick lesser-known places over the busy ones.) · Slow and relaxed (2 stops, close together.)');
     expect(el.textContent).toContain("Mapr's settings: 2 stops · up to 1600 m between two · leaning toward Food · local (in memory, not saved)");
+    expect(el.textContent).toContain('Saved to itinerary: 3 stops');
+    expect(el.querySelectorAll('.oo-summary-list li')).toHaveLength(3);
     // The Hometown Transition's picks are never reached in this flow anymore.
     expect(el.textContent).toContain('Picks: not saved');
     expect(el.textContent).toContain('What happened');
@@ -378,7 +393,9 @@ describe('Official Onboarding (Test tab)', () => {
     await click(button(el, 'See as much as possible'));
     await click(next());
     expect(bubbles(el)).toBe("Got it. I'll plan 4 stops a day within 8000 m of each other, lean toward Parks & Nature, and make every stop a different kind of place.");
-    expect(el.querySelector('.oo-shaped-day').textContent).toMatch(/ 4 stops · /);
+    expect(el.querySelectorAll('.oo-shaped-day ol.oo-day-list li')).toHaveLength(4);
+    expect(el.querySelector('.oo-shaped-day .oo-day-meta').textContent).toMatch(/^4 stops · /);
+    expect(el.querySelector('.oo-shaped-day').textContent).not.toContain('→');
     expect(el.textContent).not.toContain('Question');
     // Back to question 3 to change the pace: Mapr's line follows.
     await click(el.querySelector('.oo-back'));
@@ -387,7 +404,9 @@ describe('Official Onboarding (Test tab)', () => {
     await click(button(el, 'Slow and relaxed'));
     await click(next());
     expect(bubbles(el)).toBe("Got it. I'll plan 2 stops a day within 1600 m of each other, lean toward Parks & Nature, and make every stop a different kind of place.");
-    expect(el.querySelector('.oo-shaped-day').textContent).toMatch(/ 2 stops · /);
+    expect(el.querySelectorAll('.oo-shaped-day ol.oo-day-list li')).toHaveLength(2);
+    expect(el.querySelector('.oo-shaped-day .oo-day-meta').textContent).toMatch(/^2 stops · /);
+    expect(el.querySelector('.oo-shaped-day').textContent).not.toContain('→');
   });
 
   it('Back between the questions keeps the answers; the next question still waits for an answer', async () => {
@@ -552,6 +571,119 @@ describe('Official Onboarding pieces', () => {
       expect(text, id).not.toContain('\u2014');
     }
     expect(pitchFor({ id: 'nope', facts: ['A fact.'] })).toBe('A fact.');
+  });
+});
+
+// Step 5, the first Mapr day (owner, 2026-12-03): a real numbered list, two
+// pages that each fit an iPhone, and "Save to itinerary" that keeps the day
+// in the simulation's memory only.
+describe('Official Onboarding: the first Mapr day (Act 2, step 5)', () => {
+  const firestoreWrites = vi.fn();
+
+  async function atRoute() {
+    vi.doMock('firebase/firestore', async (orig) => {
+      const real = await orig();
+      const spy = (name) => (...a) => (firestoreWrites(name, ...a), Promise.resolve());
+      return { ...real, setDoc: spy('setDoc'), addDoc: spy('addDoc'), updateDoc: spy('updateDoc'), writeBatch: () => ({ set: spy('batch.set'), update: spy('batch.update'), commit: async () => {} }) };
+    });
+    const el = await render();
+    await click([...el.querySelectorAll('.lab-step')].find((b) => b.textContent === '5. First Mapr pick'));
+    return el;
+  }
+  const next = (el) => [...el.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Next \u{2192}');
+  // No element in the scene scrolls on its own (no inner scroll areas).
+  const scrolls = (root) =>
+    [root, ...root.querySelectorAll('*')].filter((n) => {
+      const cs = getComputedStyle(n);
+      return [cs.overflow, cs.overflowX, cs.overflowY, n.style.overflow, n.style.overflowY].some((v) => v === 'scroll' || v === 'auto');
+    });
+  afterEach(() => {
+    firestoreWrites.mockClear();
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it('shows the day as a heading, a real numbered list with no arrows, and a meta line', async () => {
+    const el = await atRoute();
+    const list = el.querySelector('.mapr-bubble ol.oo-day-list');
+    expect(list).toBeTruthy();
+    expect(list.querySelectorAll('li')).toHaveLength(3);
+    expect(el.querySelector('.oo-day-title').textContent).toBe('Your Miami day');
+    expect(el.querySelector('.oo-day-meta').textContent).toMatch(/^3 stops · \d+ m$/);
+    const bubble = list.closest('.mapr-bubble').textContent;
+    expect(bubble).not.toContain('\u{2192}');
+    expect(bubble).not.toMatch(/: 1\./);
+  });
+
+  it('splits the scene into two pages with Next, and nothing in it scrolls', async () => {
+    const el = await atRoute();
+    const scene = el.querySelector('.oo-page');
+    expect(el.textContent).toContain('Page 1 of 2');
+    expect(el.querySelector('.intro-map')).toBeTruthy();
+    expect(el.textContent).not.toContain('Arrive prepared');
+    expect(button(el, 'Save to itinerary')).toBeFalsy();
+    expect(scrolls(scene)).toEqual([]);
+    await click(next(el));
+    expect(el.textContent).toContain('Page 2 of 2');
+    expect(el.querySelector('.oo-day-list')).toBeNull();
+    expect(el.querySelector('.intro-map')).toBeNull();
+    expect(bubbles(el)).toContain('Arrive prepared at');
+    expect(el.querySelector('.intro-prepared')).toBeTruthy();
+    expect(scrolls(el.querySelector('.oo-page'))).toEqual([]);
+    // The CSS for these pages adds no scroll areas either.
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync('src/styles/ux-3.css', 'utf8');
+    const rules = css.match(/[^{}]*\.oo-(?:page|day-[a-z]+|intro|summary-list)[^{}]*\{[^}]*\}/g) || [];
+    expect(rules.length).toBeGreaterThan(0);
+    for (const r of rules) expect(r, r).not.toMatch(/overflow[^:]*:\s*(auto|scroll)/);
+  });
+
+  it('"Save to itinerary" keeps the day in the simulation only (no Firestore, localStorage or sessionStorage), shows it saved, and lists it in the summary', async () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    const el = await atRoute();
+    const names = [...el.querySelectorAll('.oo-day-list li')].map((li) => li.textContent);
+    await click(next(el));
+    expect(button(el, 'Save this day')).toBeFalsy();
+    const save = button(el, 'Save to itinerary');
+    expect(save.textContent).toBe('Save to itinerary');
+    expect(save.disabled).toBe(false);
+    // The saved line is in the page from the start, so screen readers hear it.
+    const status = el.querySelector('.oo-save-status');
+    expect(status.getAttribute('role')).toBe('status');
+    expect(status.getAttribute('aria-live')).toBe('polite');
+    expect(status.textContent).toBe('');
+    expect(next(el)).toBeFalsy();
+    await click(save);
+    // One button: Save turns into Next, with the saved line above it.
+    expect(el.querySelector('.oo-save-status')).toBe(status);
+    expect(status.textContent).toBe('Saved to itinerary \u{2713}');
+    expect(button(el, 'Save to itinerary')).toBeFalsy();
+    expect(el.querySelectorAll('.oo-page button.btn-primary')).toHaveLength(1);
+    await click(next(el));
+    expect(bubbles(el)).toContain('Allow location Always');
+    // On to the summary: the saved itinerary is there, stop by stop, in order.
+    await click([...el.querySelectorAll('.lab-step')].find((b) => b.textContent === '10. How did you hear'));
+    await click(button(el, 'Skip'));
+    expect(el.textContent).toContain('Tutorial finished');
+    expect(el.textContent).toMatch(/Saved to itinerary: 3 stops · \d+ m \(test only, not stored\)/);
+    expect([...el.querySelectorAll('.oo-summary-list li')].map((li) => li.textContent)).toEqual(names);
+    // The control bar's log says it was a test save, not an account save.
+    expect(el.textContent).toMatch(/Saved to itinerary: 3 stops, \d+ m \(test only, not stored\)/);
+    expect(el.textContent).not.toMatch(/Saved the day \(pretend\)/);
+    expect(firestoreWrites).not.toHaveBeenCalled();
+    // Nothing persists: no localStorage, no sessionStorage.
+    expect(setItem.mock.contexts.filter((c) => c === localStorage)).toEqual([]);
+    expect(setItem.mock.contexts.filter((c) => c === sessionStorage)).toEqual([]);
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it('without a save, the summary says the day was not saved', async () => {
+    const el = await atRoute();
+    await click([...el.querySelectorAll('.lab-step')].find((b) => b.textContent === '10. How did you hear'));
+    await click(button(el, 'Skip'));
+    expect(el.textContent).toContain('(not saved to itinerary)');
+    expect(el.querySelector('.oo-summary-list')).toBeNull();
   });
 });
 
