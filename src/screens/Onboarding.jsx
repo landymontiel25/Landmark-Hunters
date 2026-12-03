@@ -28,7 +28,7 @@ import OnboardingRateStep from '../components/OnboardingRateStep';
 import OnboardingCheckinStep from '../components/OnboardingCheckinStep';
 import LocationAlwaysStep from '../components/LocationAlwaysStep';
 import ErrorNotice from '../components/ErrorNotice';
-import { HEARD_FROM, saveHeardFrom } from '../lib/heardFrom';
+import { HEARD_FROM, HEARD_FROM_OTHER_MAX, saveHeardFrom } from '../lib/heardFrom';
 import { SkeletonList } from '../components/Skeleton';
 import { ALWAYS_LOCATION_ON } from '../lib/featureFlags';
 
@@ -373,24 +373,58 @@ function VerifyEmail({ email, resend, refresh }) {
 }
 
 // "How did you hear about Landmark Hunters?" One tap saves it and moves on;
-// Skip just moves on. The save never holds up the finish: it runs in the
-// background and a failed one is dropped.
+// Other opens a short text box first (owner, 2026-12-02); Skip, always
+// there, saves nothing and moves on. The save never holds up the finish: it
+// runs in the background and a failed one is dropped.
 function HeardFromStep({ uid, onDone }) {
-  const pick = (id) => {
-    saveHeardFrom(uid, id).catch(() => {});
+  const [otherOpen, setOtherOpen] = useState(false);
+  const [otherText, setOtherText] = useState('');
+  const finish = (saving) => {
+    saving.catch(() => {});
     onDone();
   };
+  const pick = (id) => (id === 'other' ? setOtherOpen(true) : finish(saveHeardFrom(uid, id)));
   return (
     <div className="lab-center nav-clear heard-from">
       <h1 className="screen-title">How did you hear about Landmark Hunters?</h1>
       <p className="screen-subtitle">One tap. It's optional.</p>
       <div className="chip-grid heard-from-options" role="group" aria-label="How did you hear about Landmark Hunters?">
-        {HEARD_FROM.map((o) => (
-          <button key={o.id} type="button" className="chip heard-from-option" onClick={() => pick(o.id)}>
-            <span>{o.label}</span>
-          </button>
-        ))}
+        {HEARD_FROM.map((o) => {
+          const on = o.id === 'other' && otherOpen;
+          return (
+            <button key={o.id} type="button" className={`chip heard-from-option${on ? ' selected' : ''}`} aria-pressed={on} onClick={() => pick(o.id)}>
+              <span>{o.label}</span>
+            </button>
+          );
+        })}
       </div>
+      {otherOpen && (
+        <form
+          className="heard-from-other"
+          style={{ marginTop: 16 }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            finish(saveHeardFrom(uid, 'other', otherText));
+          }}
+        >
+          <input
+            className="rating-comment heard-from-other-input"
+            type="text"
+            name="heard-from-other"
+            autoComplete="off"
+            autoCapitalize="sentences"
+            aria-label="Where did you hear about us?"
+            placeholder="Where did you hear about us?"
+            maxLength={HEARD_FROM_OTHER_MAX}
+            value={otherText}
+            onChange={(e) => setOtherText(e.target.value)}
+            autoFocus
+          />
+          <button type="submit" className="btn btn-primary btn-block" style={{ marginTop: 12 }}>
+            Save
+          </button>
+        </form>
+      )}
       <button type="button" className="btn btn-ghost btn-block" style={{ marginTop: 14 }} onClick={onDone}>
         Skip
       </button>
