@@ -32,6 +32,9 @@
     "api/verify-checkin.js": {
       "includeFiles": "public/places/**"
     },
+    "api/release-guest-payouts.js": {
+      "includeFiles": "public/places/**"
+    },
     "api/landmark-ratings.js": {
       "includeFiles": "src/data/ratingSourceIds.json"
     },

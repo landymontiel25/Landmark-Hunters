@@ -12,6 +12,17 @@ service cloud.firestore {
         && request.auth.token.email in ['landymontiel25@gmail.com'];
     }
 
+    // A guest: the iPhone app's anonymous account before sign-up links it
+    // (AuthContext startGuest; owner, 2026-12-03). The token keeps saying
+    // 'anonymous' until the link mints a new one. A guest checks in, rates
+    // and saves its own things, but is never public: no leaderboard rows, no
+    // friend requests, no public profile or reviews, no replies or reports,
+    // no username, and no welcome bonus until it is a real account.
+    function isGuest() {
+      return request.auth != null
+        && request.auth.token.get('firebase', {}).get('sign_in_provider', '') == 'anonymous';
+    }
+
     // A friend request from `fromUid` to `toUid` is waiting. Its id is
     // always "{from}_{to}" (see friend_requests below).
     function pendingRequest(fromUid, toUid) {
@@ -58,6 +69,11 @@ service cloud.firestore {
     // The author's own copy of their profile privacy, for list queries.
     function reviewVisibilityOk(data) {
       return data.get('visibility', 'private') in ['public', 'private'];
+    }
+    // A guest's ratings stay private (isGuest; its profile can't be public
+    // either, so the app writes 'private' for it anyway).
+    function guestReviewPrivate(data) {
+      return !isGuest() || data.get('visibility', 'private') != 'public';
     }
 
     // Every review carries one of the three tiers (I loved it / Ok / I
@@ -216,7 +232,9 @@ service cloud.firestore {
     }
     match /onboarding_payouts/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
+      // Not as a guest: the +10 waits until the account is linked.
       allow create: if request.auth != null && request.auth.uid == uid
+        && !isGuest()
         && request.resource.data.keys().hasOnly(['createdAt'])
         && request.resource.data.createdAt == request.time;
       allow update, delete: if false;
@@ -315,7 +333,9 @@ service cloud.firestore {
     // only, and points only ever go up, by at most one payout per write.
     match /leaderboard_entries/{entryId} {
       allow read: if true;
+      // A guest is never on a board (owner, 2026-12-03).
       allow create: if request.auth != null
+        && !isGuest()
         && request.resource.data.userId == request.auth.uid
         && entryId.matches('(weekly|monthly|yearly)_[0-9W-]+_' + request.auth.uid)
         && request.resource.data.keys().hasOnly(['userId', 'userName', 'period', 'periodKey', 'points', 'updatedAt', 'lastCheckinId'])
@@ -326,6 +346,7 @@ service cloud.firestore {
         && request.resource.data.get('userName', '') is string
         && request.resource.data.get('userName', '').size() <= 200;
       allow update: if request.auth != null
+        && !isGuest()
         && resource.data.userId == request.auth.uid
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['userName', 'points', 'updatedAt', 'lastCheckinId'])
@@ -373,7 +394,9 @@ service cloud.firestore {
                 && d.avatarURL.matches('https://firebasestorage[.]googleapis[.]com/v0/b/[^/]+/o/avatars%2F' + request.auth.uid + '[.]jpg[?].*')))
         // Once onboarding is done it stays done, or its +10 could be re-earned.
         && (resource == null || resource.data.get('onboardingCompleted', false) != true
-            || d.get('onboardingCompleted', false) == true);
+            || d.get('onboardingCompleted', false) == true)
+        // A guest's profile can't be made public (isGuest).
+        && (!isGuest() || d.get('public', false) != true);
     }
     // bonusPoints only ever rises, and only alongside the event that earns it
     // (so it can't be bumped by hand): the one-time onboarding bonus (+10,
@@ -693,7 +716,9 @@ service cloud.firestore {
     }
     match /usernames/{name} {
       allow read: if request.auth != null;
+      // Not by a guest (isGuest): no names reserved by throwaway accounts.
       allow create: if request.auth != null
+        && !isGuest()
         && request.resource.data.uid == request.auth.uid
         && name.matches('[a-z0-9_]{3,20}')
         && request.resource.data.keys().hasOnly(['uid']);
@@ -711,7 +736,9 @@ service cloud.firestore {
       allow read, delete: if request.auth != null
         && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
       // Id pinned to "{from}_{to}" so friend_edges below can trust it.
+      // Not from a guest (isGuest).
       allow create: if request.auth != null && request.resource.data.from == request.auth.uid
+        && !isGuest()
         && id == request.resource.data.from + '_' + request.resource.data.to
         && request.resource.data.to != request.auth.uid
         // Field allowlist (anti-farming item 9, 2026-11-23).
@@ -783,7 +810,9 @@ service cloud.firestore {
       // the pair of edges (acceptRequest in friends.js). Before, any account
       // could write friend_edges/{self}_{anyone} on its own and instantly read
       // that person's friends-only reviews and photos.
+      // Nor by a guest accepting one (isGuest).
       allow create: if request.auth != null
+        && !isGuest()
         && id == request.resource.data.owner + '_' + request.resource.data.friend
         && request.resource.data.keys().hasOnly(['owner', 'friend', 'friendName', 'createdAt'])
         && (request.resource.data.get('friendName', null) == null
@@ -863,6 +892,7 @@ service cloud.firestore {
         && request.resource.data.get('comment', '').size() <= 500
         && reviewHiddenOk(request.resource.data)
         && reviewVisibilityOk(request.resource.data)
+        && guestReviewPrivate(request.resource.data)
         && reviewTierOk(request.resource.data)
         && pickMarkOk(request.resource.data)
         && reratingFieldsOk(request.resource.data);
@@ -881,6 +911,7 @@ service cloud.firestore {
             && request.resource.data.get('comment', '').size() <= 500
             && reviewHiddenOk(request.resource.data)
             && reviewVisibilityOk(request.resource.data)
+            && guestReviewPrivate(request.resource.data)
             && pickMarkOk(request.resource.data)
             && reratingFieldsOk(request.resource.data)
             // The first rating's time never changes once saved.
@@ -891,6 +922,8 @@ service cloud.firestore {
                 || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visibility', 'hidden', 'updatedAt'])))
           || (
             reviewId.split('_')[0] != request.auth.uid
+            // Guests can't hide reviews (two reports hide one).
+            && !isGuest()
             && reviewVisible(reviewId)
             && !(resource.data.get('reportedBy', []).hasAny([request.auth.uid]))
             && request.resource.data.reportedBy == resource.data.get('reportedBy', []).concat([request.auth.uid])
@@ -905,7 +938,9 @@ service cloud.firestore {
       // friends-only or private review shouldn't be more exposed than the
       // review it's attached to.
       allow read: if reviewVisible(reviewId);
+      // Not from a guest (isGuest).
       allow create: if request.auth != null
+        && !isGuest()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'userName', 'text', 'createdAt'])
         && reviewVisible(reviewId)
@@ -1181,8 +1216,11 @@ service cloud.firestore {
     // down. The URL must be the caller's own check-in or rating photo.
     match /community_photos/{id} {
       allow read: if true;
+      // Not a guest: an anonymous account can verify an email without
+      // linking (isGuest).
       allow create: if request.auth != null
         && request.auth.token.email_verified == true
+        && !isGuest()
         && request.resource.data.keys().hasOnly(['region', 'id', 'url', 'photoUid', 'createdAt'])
         && request.resource.data.region is string
         && request.resource.data.id is string
@@ -1225,8 +1263,10 @@ service cloud.firestore {
       // Matches the server-side gate in api/verify-landmark.js (verified
       // email), which the app calls first -- without this, writing to the
       // database directly skipped it. Shape and sizes are pinned too.
+      // Not a guest, even one with a verified email (see community_photos).
       allow create: if request.auth != null
         && request.auth.token.email_verified == true
+        && !isGuest()
         && request.resource.data.status == 'pending'
         && request.resource.data.createdBy == request.auth.uid
         && id == request.resource.data.id
@@ -1249,6 +1289,8 @@ service cloud.firestore {
           (isAdmin() && adminModeOn())
           || (
             resource.data.createdBy != request.auth.uid
+            // Guests can't hide places either (see reviews).
+            && !isGuest()
             && !(resource.data.get('reportedBy', []).hasAny([request.auth.uid]))
             && request.resource.data.reportedBy == resource.data.get('reportedBy', []).concat([request.auth.uid])
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reportedBy'])

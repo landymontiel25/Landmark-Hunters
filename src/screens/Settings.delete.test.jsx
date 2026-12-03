@@ -20,17 +20,21 @@ async function renderSettings({
   emailVerified = true,
   refreshUser = async () => {},
   signOutUser = vi.fn(),
+  isGuest = false,
 } = {}) {
-  const user = {
-    uid: 'u1',
-    email: 'a@b.co',
-    emailVerified,
-    providerData: providers.map((providerId) => ({ providerId })),
-  };
+  const user = isGuest
+    ? { uid: 'g1', email: null, emailVerified: false, isAnonymous: true, providerData: [] }
+    : {
+        uid: 'u1',
+        email: 'a@b.co',
+        emailVerified,
+        providerData: providers.map((providerId) => ({ providerId })),
+      };
   vi.doMock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false }, registerPlugin: () => ({}) }));
   vi.doMock('../lib/AuthContext', () => ({
     useAuth: () => ({
       user,
+      isGuest,
       firebaseEnabled: true,
       signOutUser,
       resendVerification: vi.fn(),
@@ -134,6 +138,35 @@ describe('Settings > Delete Account', () => {
     await type(document.getElementById('delete-confirm'), 'DELETE');
     await act(async () => byText('Delete My Account').click());
     expect(deleteAccount).toHaveBeenCalledWith(undefined);
+  });
+});
+
+describe('Settings > Delete Account for a guest', () => {
+  it('asks for no password and never mentions Google: DELETE alone deletes', async () => {
+    const { deleteAccount } = await renderSettings({ isGuest: true });
+    await openModal();
+    expect(document.getElementById('delete-password')).toBeNull();
+    expect(document.body.textContent).not.toMatch(/Google/);
+    expect(document.body.textContent).not.toMatch(/leaderboard/);
+    expect(document.body.textContent).toMatch(/deletes everything saved so far/);
+    expect(byText('Delete My Account').disabled).toBe(true);
+    await type(document.getElementById('delete-confirm'), 'DELETE');
+    await act(async () => byText('Delete My Account').click());
+    expect(deleteAccount).toHaveBeenCalledWith(undefined);
+    expect(document.body.textContent).toContain('start screen');
+  });
+
+  it('a failed guest delete stays on the dialog with the message, ready to try again', async () => {
+    const deleteAccount = vi.fn(async () => {
+      throw Object.assign(new Error("Couldn't delete all your data. Try again."), { userMessage: "Couldn't delete all your data. Try again." });
+    });
+    await renderSettings({ isGuest: true, deleteAccount });
+    await openModal();
+    await type(document.getElementById('delete-confirm'), 'DELETE');
+    await act(async () => byText('Delete My Account').click());
+    expect(document.querySelector('[role="alert"]').textContent).toMatch(/Try again/);
+    expect(document.body.textContent).not.toContain('start screen');
+    expect(byText('Delete My Account').disabled).toBe(false);
   });
 });
 

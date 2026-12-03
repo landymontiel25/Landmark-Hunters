@@ -3,6 +3,73 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Guest accounts: sign up last on the iPhone app (2026-12-03, NOT verified live)
+
+Firebase anonymous "guest" accounts so the iPhone app's real onboarding can
+put sign-up last; sign-up LINKS the guest (same uid), so everything done as a
+guest carries over (`startGuest`, `isGuest` and the link paths in
+`src/lib/AuthContext.jsx`). Branch `onboarding-guest-accounts`.
+
+Owner decisions (2026-12-03):
+- A guest's check-in is verified as usual but earns points only after the
+  account is linked. `api/verify-checkin.js` marks it `payoutHeld: true` with
+  the day it was verified (`payoutHeldDay`); `api/release-guest-payouts.js`
+  pays each held check-in once, by the normal rules, on that verified day
+  (so a guest who links a week later adds to that earlier week's board).
+  The app calls it right after linking, and again on later launches while
+  `src/lib/guestPayouts.js`'s per-device marker says something may still be
+  held.
+- Guests never appear on leaderboards until linked. Every other endpoint
+  that pays points or publishes refuses a guest with 403 `{ code: 'guest' }`
+  (`refuseGuest` in `api/_lib/verifyAuth.js`): offline-checkin, photo-bonus,
+  community-photo-bonus, landmark-bonus, mission-answer (and photo
+  missions), close-streak-day, close-solo-streak-day, referral-claim,
+  post-tip (post/edit; delete stays open).
+- firestore.rules (`isGuest()`): no leaderboard writes, no welcome-bonus
+  marker (`onboarding_payouts`), no username, no friend requests or
+  accepting one, no public profile or public reviews, no replies, no
+  reporting reviews or places. A guest still checks in, rates (privately)
+  and saves its own things. The Welcome bonus (`useWelcomeBonus`) must only
+  run once the account is linked, or its batch is refused.
+- Security review follow-ups (2026-12-03): the per-place ledger's
+  `lastPaidDay` only moves forward (a late release of an older held day
+  can't open a second paid visit on a newer day); a held check-in whose
+  place no longer loads is released at 0; "guest" on the server means no
+  linked provider or password on the account record (an anonymous account
+  can set and verify an email without linking), and the rules also refuse
+  guests on `custom_landmarks` / `community_photos` creates, which only
+  checked a verified email; the photo-bonus backfill skips held check-ins.
+- Guest delete (owner-approved 2026-12-03): a guest deletes without the
+  10-minute recent-sign-in rule (it has nothing to sign in with again);
+  email, Google and phone accounts keep that rule unchanged. The server
+  wipe (`api/account.js`) deletes a guest's check-ins and their proof docs
+  outright (`wipeAccountData(..., { deleteCheckins: true })`; a real
+  account's are still scrubbed), and once every step succeeded deletes the
+  guest's Firebase Auth sign-in with the Admin REST API
+  (`adminAuth().deleteUser`) and answers `authDeleted: true`; the app then
+  just signs out. A wipe with any error keeps the sign-in and returns the
+  error; the app throws it for a guest (no partial client wipe, no sign-out)
+  so the Delete dialog shows it and they can try again. Settings' Delete
+  dialog has its own guest copy (no password, no Google).
+- Signing up with an email/Google that already has an account signs into it;
+  the guest's progress and held points stay on the abandoned guest account
+  and this device's local data for it is cleared. The notice for that is
+  the Onboarding screen's job (`onSwitchedToExisting` on SignInForm).
+- Left open on purpose: guest ratings still count in `landmark_ratings`
+  (the public averages), since onboarding ratings need it; throwaway
+  anonymous accounts could skew them.
+
+Still to do:
+- Account wipe gaps found in review, for every account (pre-existing, not
+  fixed here): `wipeAccountData` leaves `photo_bonus_checks/{uid}_{place}`
+  docs, and `group_trips/{trip}/live_locations/{uid}` on trips the account
+  only joined (it leaves those trips without removing its live location).
+- The owner must turn on the Anonymous sign-in provider in the Firebase
+  console (Authentication -> Sign-in method). Until then `startGuest` fails.
+- The rules emulator tests (`npm run test:rules`, guest section in
+  `scripts/rules-test.mjs`) were NOT run locally (no Java on the Mac); CI's
+  `rules` job runs them.
+- Not verified live on a phone.
 ## Official Onboarding Act 2, step 5: two pages, a numbered list, Save to itinerary (2026-12-03)
 
 Test tab simulation only (`RouteScene` in `src/screens/OfficialOnboardingLab.jsx`).

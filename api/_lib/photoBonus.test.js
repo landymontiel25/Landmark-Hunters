@@ -192,6 +192,20 @@ describe('the one-time back-pay', () => {
     ]);
   });
 
+  it("leaves out a guest's held check-in, its rating's photos, and one released without pay (owner, 2026-12-03)", () => {
+    const out = backfillCandidates({
+      checkins: [
+        { userId: 'g', landmarkId: 'p1', photoURLs: ['x'], presence: { verified: true }, payoutHeld: true },
+        { userId: 'g', landmarkId: 'p2', presence: { verified: true }, payoutHeld: true },
+        { userId: 'h', landmarkId: 'p1', photoURLs: ['x'], presence: { verified: true }, payoutHeld: false },
+        { userId: 'k', landmarkId: 'p3', photoURLs: ['x'], presence: { verified: true }, payoutHeld: false, payoutReleaseReason: 'no-place' },
+      ],
+      reviews: [{ userId: 'g', landmarkId: 'p2', photoURLs: ['r'] }],
+      paidIds: new Set(),
+    });
+    expect(out).toEqual([{ userId: 'h', landmarkId: 'p1' }]);
+  });
+
   it('pays a batch with no daily limit and no board points, and says how many are left', async () => {
     const snap = (rows) => ({ docs: rows.map(([id, data]) => ({ id, data: () => data })) });
     const sets = {

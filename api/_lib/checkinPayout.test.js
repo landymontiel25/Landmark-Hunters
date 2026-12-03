@@ -5,7 +5,7 @@ vi.mock('./leaderboardPoints.js', () => ({
   cleanUserName: (n) => n || 'Explorer',
   leaderboardPointWrites: (db, uid, name, pts) => [[{ path: `leaderboard_entries/weekly_${uid}` }, { points: { __inc: pts } }]],
 }));
-const { checkinPayoutDecision, payVerifiedCheckin, paidUnderOldRule } = await import('./checkinPayout.js');
+const { checkinPayoutDecision, payVerifiedCheckin, paidUnderOldRule, laterDay } = await import('./checkinPayout.js');
 const { pointsForPaidVisit, MAX_POINTS_PER_PLACE } = await import('../../src/lib/checkinPoints.js');
 
 const visit = { userId: 'u', userName: 'Alex', landmarkId: 'x', visited: true, ratingOnly: false, points: 0 };
@@ -145,5 +145,32 @@ describe('no check-in points near home (anti-farming item 6)', () => {
     db.docs.set('checkins/u_x', verifiedAt('x'));
     expect((await payVerifiedCheckin(db, 'u', 'u_x', '2026-11-29', home)).reason).toBe('near-home');
     expect(db.docs.has('checkin_place_payouts/u_x')).toBe(false);
+  });
+});
+
+describe("a guest's held visit released late (owner, 2026-12-03)", () => {
+  // Day keys are 'y-m-d' with a 0-based, unpadded month: '2026-11-3' sorts
+  // after '2026-11-12' as a string, so this pair also checks the compare.
+  const DAY1 = '2026-11-3';
+  const DAY2 = '2026-11-12';
+
+  it('never moves the ledger day back, so the newer day pays only one visit', async () => {
+    const db = fakeDb();
+    db.docs.set('checkins/u_x', { ...verifiedAt('x'), payoutHeld: true, payoutHeldDay: DAY1 });
+    // Linked, a live visit on day 2 pays first...
+    expect((await checkIn(db, 'u_x_2', DAY2)).awarded).toBe(100);
+    // ...then the held day-1 visit is released: the 2nd paid visit, 20.
+    expect((await payVerifiedCheckin(db, 'u', 'u_x', DAY1, null, { releaseHeld: true })).awarded).toBe(20);
+    expect(db.docs.get('checkin_place_payouts/u_x')).toMatchObject({ paidVisits: 2, lastPaidDay: DAY2 });
+    // Another live visit on day 2 pays nothing: day 2 already paid one.
+    expect(await checkIn(db, 'u_x_3', DAY2)).toMatchObject({ awarded: 0, reason: 'already-today' });
+  });
+
+  it('laterDay compares day keys as dates, not strings', () => {
+    expect(laterDay('2026-11-3', '2026-11-12')).toBe('2026-11-12');
+    expect(laterDay('2026-11-12', '2026-11-3')).toBe('2026-11-12');
+    expect(laterDay('2026-0-31', '2025-11-31')).toBe('2026-0-31');
+    expect(laterDay(null, '2026-11-3')).toBe('2026-11-3');
+    expect(laterDay('2026-11-3', 'junk')).toBe('2026-11-3');
   });
 });

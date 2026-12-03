@@ -24,4 +24,19 @@ describe('adminAuth', () => {
     expect(JSON.parse(init.body)).toEqual({ localId: ['u1'] });
     expect(init.signal).toBeInstanceOf(AbortSignal);
   });
+
+  it('deletes one sign-in over REST; an account already gone counts as deleted; anything else throws', async () => {
+    const { adminAuth } = await import('./firebaseAdmin.js');
+    const ok = vi.fn(async () => ({ ok: true, json: async () => ({}) }));
+    vi.stubGlobal('fetch', ok);
+    expect(await (await adminAuth()).deleteUser('g1')).toBe(true);
+    const [url, init] = ok.mock.calls[0];
+    expect(url).toContain('/projects/p1/accounts:delete');
+    expect(init.headers.Authorization).toBe('Bearer tok');
+    expect(JSON.parse(init.body)).toEqual({ localId: 'g1' });
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 400, json: async () => ({ error: { message: 'USER_NOT_FOUND' } }) })));
+    expect(await (await adminAuth()).deleteUser('g1')).toBe(true);
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 500, json: async () => ({}) })));
+    await expect((await adminAuth()).deleteUser('g1')).rejects.toThrow('Auth delete failed (500).');
+  });
 });

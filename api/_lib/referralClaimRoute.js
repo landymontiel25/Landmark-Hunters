@@ -1,4 +1,4 @@
-import { verifyIdToken } from './verifyAuth.js';
+import { verifyIdToken, refuseGuest } from './verifyAuth.js';
 import { pointsAppCheckGate } from './appCheck.js';
 import { isRateLimited } from './rateLimit.js';
 import { adminDb, adminAuth } from './firebaseAdmin.js';
@@ -22,6 +22,7 @@ async function handler(req, res) {
     res.status(401).json({ error: 'Sign in first.' });
     return;
   }
+  if (refuseGuest(account, res)) return;
   if (isRateLimited(req, 'referral-claim', { limit: 20, windowMs: 10 * 60 * 1000, id: account.uid })) {
     res.status(429).json({ error: 'Too many requests -- wait a bit and try again.' });
     return;

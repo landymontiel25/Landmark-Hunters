@@ -55,6 +55,23 @@ export function isNearHome(home, place) {
 
 export const placePayoutId = (uid, landmarkId) => `${uid}_${landmarkId}`;
 
+// Pure: the later of two "y-m-d" day keys (month 0-based, not zero-padded,
+// so they can't be compared as strings: '2026-11-3' > '2026-11-12'). A key
+// that doesn't parse loses to one that does. The ledger's lastPaidDay only
+// ever moves forward: a guest's held visit released late (an older day)
+// must not move it back, or the newer day could pay a second visit.
+const dayOrder = (k) => {
+  const m = typeof k === 'string' && /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(k);
+  return m ? Number(m[1]) * 10000 + Number(m[2]) * 100 + Number(m[3]) : null;
+};
+export function laterDay(a, b) {
+  const x = dayOrder(a);
+  const y = dayOrder(b);
+  if (x == null) return y == null ? b ?? a ?? null : b;
+  if (y == null) return a;
+  return y > x ? b : a;
+}
+
 // Pure: was this place paid under the old once-ever rule? legacyCheckinId:
 // checkin_payouts/{uid}'s check-in; others: this account's other check-ins
 // at this place ({ id, points }).
@@ -62,8 +79,16 @@ export function paidUnderOldRule({ legacyCheckinId, others }) {
   return others.some((c) => c.id === legacyCheckinId || Number(c.points) > 0);
 }
 
+// Guest accounts (owner, 2026-12-03): a guest's verified check-in is held,
+// not paid (`payoutHeld: true` and the day it was verified,
+// `payoutHeldDay`, written by api/verify-checkin.js), and pays here once the
+// account is linked (api/release-guest-payouts.js) with releaseHeld: true.
+// The release clears `payoutHeld` in the same transaction that pays, so a
+// held check-in is paid exactly once; without releaseHeld a held check-in
+// pays nothing. Both fields are server-only (firestore.rules).
+
 // place: the landmark as the server loaded it (its lat/lng).
-export async function payVerifiedCheckin(db, uid, checkinId, dayId, place = null) {
+export async function payVerifiedCheckin(db, uid, checkinId, dayId, place = null, { releaseHeld = false } = {}) {
   const nearHome = isNearHome(await homeOf(db, uid), place);
   const checkinRef = db.collection('checkins').doc(checkinId);
   const first = await checkinRef.get();
@@ -88,8 +113,16 @@ export async function payVerifiedCheckin(db, uid, checkinId, dayId, place = null
     const [c, l] = await Promise.all([t.get(checkinRef), t.get(ledgerRef)]);
     const checkin = c.exists ? c.data() : null;
     const ledger = l.exists ? l.data() : null;
+    const held = checkin?.payoutHeld === true;
+    if (releaseHeld && !held) return { awarded: 0, reason: 'not-held' };
+    if (!releaseHeld && held) return { awarded: 0, reason: 'held' };
+    // Released whatever it pays (0 near home, say): never looked at again.
+    const release = releaseHeld ? { payoutHeld: false, payoutReleasedAt: FieldValue.serverTimestamp() } : null;
     // A check-in already paid (a retried request) never pays twice.
-    if (checkin && Number(checkin.points) > 0) return { awarded: 0, reason: 'already' };
+    if (checkin && Number(checkin.points) > 0) {
+      if (release) t.update(checkinRef, release);
+      return { awarded: 0, reason: 'already' };
+    }
     const paidVisits = ledger ? Number(ledger.paidVisits) || 0 : carried;
     const decision = checkinPayoutDecision({
       checkin,
@@ -99,14 +132,17 @@ export async function payVerifiedCheckin(db, uid, checkinId, dayId, place = null
       lastPaidDay: ledger?.lastPaidDay || null,
       day: dayId,
     });
-    if (!decision.awarded) return decision;
+    if (!decision.awarded) {
+      if (release) t.update(checkinRef, release);
+      return decision;
+    }
     t.set(
       ledgerRef,
       {
         userId: uid,
         landmarkId,
         paidVisits: decision.visit,
-        lastPaidDay: dayId,
+        lastPaidDay: laterDay(ledger?.lastPaidDay || null, dayId),
         lastCheckinId: checkinId,
         points: FieldValue.increment(decision.awarded),
         ...(ledger ? {} : { carriedFromOldRule: carried, createdAt: FieldValue.serverTimestamp() }),
@@ -114,8 +150,21 @@ export async function payVerifiedCheckin(db, uid, checkinId, dayId, place = null
       },
       { merge: true }
     );
-    t.update(checkinRef, { points: decision.awarded });
+    t.update(checkinRef, { points: decision.awarded, ...(release || {}) });
     for (const [ref, data] of leaderboardPointWrites(db, uid, cleanUserName(checkin.userName), decision.awarded, dayId)) t.set(ref, data, { merge: true });
     return decision;
+  });
+}
+
+// A held check-in released without pay (its place no longer loads, so the
+// near-home rule can't be checked): cleared once, in a transaction, so a
+// release never pays it later either.
+export async function releaseHeldUnpaid(db, checkinId, reason) {
+  const checkinRef = db.collection('checkins').doc(checkinId);
+  return db.runTransaction(async (t) => {
+    const c = await t.get(checkinRef);
+    if (!c.exists || c.data()?.payoutHeld !== true) return { awarded: 0, reason: 'not-held' };
+    t.update(checkinRef, { payoutHeld: false, payoutReleasedAt: FieldValue.serverTimestamp(), payoutReleaseReason: reason });
+    return { awarded: 0, reason };
   });
 }

@@ -11,6 +11,7 @@ export async function wipeAccountOnServer({ fetchImpl = fetch } = {}) {
     body: JSON.stringify({ action: 'wipe' }),
   });
   const out = await r.json().catch(() => ({}));
-  if (!r.ok || !out.ok) throw Object.assign(new Error(out.error || 'wipe failed'), { status: r.status });
+  // The server's own error text is written for people (the dialog shows it).
+  if (!r.ok || !out.ok) throw Object.assign(new Error(out.error || 'wipe failed'), { status: r.status, ...(out.error ? { userMessage: out.error } : {}) });
   return out;
 }
