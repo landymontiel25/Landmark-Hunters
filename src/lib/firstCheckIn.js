@@ -3,7 +3,7 @@ import { getUserCheckedInLandmarkIds } from './leaderboard';
 import { ONBOARDING_FIRST_CHECKIN } from './maprConstants';
 import { measureCheckin, isNearEnough } from './checkinRules';
 
-// The optional first check-in after the 10 onboarding ratings. Switch it off
+// The optional first check-in before the 10 onboarding ratings. Switch it off
 // with ONBOARDING_FIRST_CHECKIN in maprConstants.js; delete this file,
 // src/components/OnboardingCheckinStep.jsx and the 'checkin' lines in
 // src/screens/Onboarding.jsx to remove it for good. Nothing else reads it.

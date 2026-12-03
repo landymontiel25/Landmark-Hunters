@@ -21,6 +21,17 @@ and never writes to Firestore, localStorage or sessionStorage (owner
 decision, 2026-12-03). A "Saved to itinerary ✓" status line fills in above
 the button, which turns into Next; the final summary lists the saved stops.
 Checked on a local dev server only, NOT verified live.
+## Real onboarding: first check-in now comes before rating (2026-12-03)
+
+The real onboarding (`src/screens/Onboarding.jsx`, not the Test tab) now runs
+verify -> (cards) -> first check-in -> rate 10 -> location (iOS, off) -> "How
+did you hear" -> done. The check-in step keeps its old conditions (new account,
+no real check-in yet, only at a place you're at, `ONBOARDING_FIRST_CHECKIN`).
+Checking in there opens the usual check-in screen (`CheckInReview`), whose
+rating counts toward the 10, so the rate step never asks about that place
+again. A check-in count read that hangs past the slow-load wait drops the step
+and goes on to rating. Done in code and unit tests; NOT verified live (no
+device or browser run of a fresh sign-up yet).
 ## Official Onboarding Act 1 Scene 3: gray place pins, one "you are here" dot (2026-12-03, NOT verified live)
 
 Test tab only (a simulation, nothing saved). Intro screen 3's map
