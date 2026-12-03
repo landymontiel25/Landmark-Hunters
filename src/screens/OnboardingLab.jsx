@@ -11,6 +11,7 @@ import ItineraryTutorialLab from './ItineraryTutorialLab';
 import UltimateTutorialLab from './UltimateTutorialLab';
 import GameTutorialLab from './GameTutorialLab';
 import OfficialOnboardingLab from './OfficialOnboardingLab';
+import HometownTransitionLab from './HometownTransitionLab';
 import UILab from './UILab';
 import PlannerLab from './PlannerLab';
 import NewUILab from './NewUILab';
@@ -32,6 +33,9 @@ const TESTS = [
   { id: 'ultimate', label: 'Planner tutorial' },
   { id: 'game', label: 'Game tutorial' },
   { id: 'official', label: 'Official Onboarding' },
+  // The Hometown Transition, on its own since it moved out of Official
+  // Onboarding (owner, 2026-12-02; HometownTransitionLab.jsx).
+  { id: 'hometown', label: 'Hometown Transition' },
   { id: 'newui', label: 'New UI' },
   { id: 'itinerary', label: 'Itinerary tutorial' },
   { id: 'taste', label: 'Taste Profile' },
@@ -156,6 +160,15 @@ export default function OnboardingLab() {
       <div>
         {testTabs}
         <UltimateTutorialLab />
+      </div>
+    );
+  }
+
+  if (test === 'hometown') {
+    return (
+      <div>
+        {testTabs}
+        <HometownTransitionLab />
       </div>
     );
   }

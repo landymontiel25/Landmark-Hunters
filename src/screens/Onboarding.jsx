@@ -61,7 +61,7 @@ const CHECKIN_STEP = 'checkin';
 const CARD_STEPS = ['prompt', 'howto', 'cards', 'notes'];
 const HEARD_STEP = 'heard';
 
-function buildSteps({ isNew, verified, withCards, needsCheckIn }) {
+export function buildSteps({ isNew, verified, withCards, needsCheckIn }) {
   return [
     ...(isNew && !verified ? ['verify'] : []),
     ...(withCards ? CARD_STEPS : []),

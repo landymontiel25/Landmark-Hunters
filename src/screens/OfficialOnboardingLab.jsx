@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { MapContainer, TileLayer, CircleMarker, Marker } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useGeo } from '../lib/GeoContext';
@@ -41,22 +40,8 @@ import {
   summaryLines,
   tasteLabel,
 } from './officialOnboardingSteps';
-import {
-  hometownNotification,
-  hometownSay,
-  QUIET_RULE,
-  SAMPLE_VISITED,
-  cityPlaces,
-  dailyLoop,
-  homeAnchor,
-  hometownPicks,
-  HOMETOWN_TITLE,
-  kindIcon,
-  pickReason,
-  saveLists,
-  shockStat,
-  visitedSample,
-} from './officialOnboardingHometown';
+import { cityPlaces } from './officialOnboardingHometown';
+import { HomeAsk } from './HometownTransition';
 
 // Test tab "Official Onboarding" (owner, 2026-11-11): the Planner-first
 // flow in 9 steps and three acts. Act 1 intro (problem + solution, city,
@@ -525,206 +510,6 @@ function SignUp({ data, set, note, onDone }) {
   );
 }
 
-const HOME_STILL = { dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, zoomControl: false };
-const pickIcon = (n) => L.divIcon({ className: 'oo-home-pick', html: `<span>${n}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] });
-// A plain gray map, so the grey pins carry it; the same Esri tile server as the route map.
-const tilesFor = () =>
-  `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'light' ? 'Light' : 'Dark'}_Gray_Base/MapServer/tile/{z}/{y}/{x}`;
-
-// Step 10, Hometown Transition (owner, 2026-11-14): the home city's map,
-// grey pins for every place not visited yet, the count in their own
-// numbers, 3 picks near them from the same taste and category picks, and
-// the daily companion loop. Nothing is saved.
-// Act 3 (owner, 2026-11-14): onboarding only asks where home is, so Mapr
-// knows it for later. No pitch here.
-function HomeAsk({ data, set, note, onNext }) {
-  const all = [...CITIES, ...OTHER_CITIES];
-  return (
-    <div className="tut nav-clear">
-      <MaprSays lines={SAY.home} />
-      <div className="oo-options" role="radiogroup" aria-label="Your hometown">
-        {CITIES.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            role="radio"
-            aria-checked={data.home === c.id}
-            className={`fr-chip oo-option ${data.home === c.id ? 'on' : ''}`}
-            onClick={() => {
-              set({ home: c.id, homeSaved: null, homePicks: [] });
-              note(`Hometown: ${c.label} (saved to the profile in a real run)`);
-            }}
-          >
-            {c.label}
-          </button>
-        ))}
-      </div>
-      <label className="oo-home-city">
-        Somewhere else
-        <select
-          className="oo-select"
-          value={CITIES.some((c) => c.id === data.home) ? '' : data.home}
-          onChange={(e) => {
-            if (!e.target.value) return;
-            set({ home: e.target.value, homeSaved: null, homePicks: [] });
-            note(`Hometown: ${cityById(e.target.value).label} (saved to the profile in a real run)`);
-          }}
-        >
-          <option value="">Pick a city</option>
-          {all
-            .filter((c) => !CITIES.includes(c))
-            .map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.label}
-              </option>
-            ))}
-        </select>
-      </label>
-      <NextButton disabled={!data.home} onClick={onNext}>
-        Finish
-      </NextButton>
-    </div>
-  );
-}
-
-// Act 4, after the trip (owner, 2026-11-14): once they are back home, Mapr
-// sends ONE notification. Tapping it opens the Hometown Transition screen.
-function BackHome({ data, note, onOpen }) {
-  const packs = usePlacePacksVersion();
-  useEffect(() => {
-    ensurePlacePacks();
-  }, []);
-  const city = cityById(data.home) || CITIES[0];
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const places = useMemo(() => cityPlaces(city), [city, packs]);
-  const visited = Math.min(SAMPLE_VISITED, visitedSample(places).length);
-  return (
-    <div className="tut nav-clear">
-      <p className="tut-small oo-later">Later, after a trip. Once you're back in {cityName(city)}, I'll send you this one notification, and only once.</p>
-      <div className="oo-lock">
-        <p className="oo-lock-time">9:41</p>
-        <button
-          type="button"
-          className="oo-notif"
-          onClick={() => {
-            note('Opened the back-home notification');
-            onOpen();
-          }}
-        >
-          <span className="oo-notif-icon" aria-hidden="true">
-            <img src="/logo.png" alt="" />
-          </span>
-          <span className="oo-notif-body">
-            <span className="oo-notif-head">
-              <strong>Landmark Hunters</strong>
-              <span>now</span>
-            </span>
-            <span className="oo-notif-text">{hometownNotification(city, visited, places.length)}</span>
-          </span>
-        </button>
-      </div>
-      <p className="tut-small oo-later">Tap the notification to open it.</p>
-    </div>
-  );
-}
-
-function Hometown({ data, set, coords, note, onDone }) {
-  const { units } = useUnits();
-  const packs = usePlacePacksVersion();
-  useEffect(() => {
-    ensurePlacePacks();
-  }, []);
-  const city = cityById(data.home) || CITIES[0];
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const places = useMemo(() => cityPlaces(city), [city, packs]);
-  const visited = useMemo(() => visitedSample(places), [places]);
-  const anchor = homeAnchor(places, visited, coords);
-  const picks = useMemo(() => hometownPicks(places, visited, catsOf(data), anchor), [places, visited, data.cats, data.chips, anchor?.lat, anchor?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
-  const seen = new Set(visited.map((l) => l.id));
-  const pickIds = new Set(picks.map((p) => p.place.id));
-  const bounds = places.length ? L.latLngBounds(places.map((l) => [l.lat, l.lng])) : null;
-  const loop = dailyLoop(picks[0]?.place, CHECKIN_POINTS);
-  const save = (list) => {
-    set({ homeSaved: list.label, homePicks: picks.map((p) => p.place.name) });
-    note(`Saved ${picks.map((p) => p.place.name).join(', ')} to "${list.label}" (pretend)`);
-  };
-
-  return (
-    <div className="tut nav-clear oo-home">
-      <h2 className="oo-section-title">Official Onboarding: Hometown Transition</h2>
-
-      <Phone className="oo-home-phone">
-        {bounds && (
-          <MapContainer key={`${city.id}-${places.length}`} className="oo-home-map" bounds={bounds} boundsOptions={{ padding: [18, 18] }} zoomSnap={0.1} attributionControl={false} {...HOME_STILL}>
-            <TileLayer url={tilesFor()} maxZoom={16} />
-            {/* Grey first, so the gold "been there" dots sit on top. */}
-            {[...places.filter((l) => !pickIds.has(l.id) && !seen.has(l.id)), ...visited]
-              .map((l) => (
-                <CircleMarker
-                  key={l.id}
-                  center={[l.lat, l.lng]}
-                  radius={seen.has(l.id) ? 5 : 3}
-                  pathOptions={seen.has(l.id) ? { color: '#ffffff', weight: 1.5, fillColor: '#c9971a', fillOpacity: 1 } : { stroke: false, fillColor: '#9a9a9a', fillOpacity: 0.75 }}
-                />
-              ))}
-            {picks.map((p, i) => (
-              <Marker key={p.place.id} position={[p.place.lat, p.place.lng]} icon={pickIcon(i + 1)} title={p.place.name} />
-            ))}
-          </MapContainer>
-        )}
-        <p className="oo-home-legend">
-          <span className="oo-dot grey" /> Not yet <span className="oo-dot gold" /> Been there
-        </p>
-      </Phone>
-
-      <p className="oo-home-stat" role="status">
-        You've been to {shockStat(city, Math.min(SAMPLE_VISITED, visited.length), places.length)}.
-      </p>
-      <p className="tut-small oo-home-sample">"Been to" is a sample in Test: the {SAMPLE_VISITED} best known places. A real run counts your own check-ins.</p>
-
-      <MaprSays lines={hometownSay(city, Math.min(SAMPLE_VISITED, visited.length), places.length)} />
-
-      <h3 className="oo-home-h3">{HOMETOWN_TITLE}</h3>
-      <div className="oo-home-picks" role="list" aria-label={HOMETOWN_TITLE}>
-        {picks.map((p, i) => (
-          <div key={p.place.id} className="oo-home-pick-row" role="listitem">
-            <span className="oo-home-num">{i + 1}</span>
-            <span className="oo-home-text">
-              <strong>{p.place.name}</strong>
-              <span>
-                {kindIcon(p.kind)} {pickReason(p.kind, catsOf(data))}
-                {p.meters != null && ` · ${formatDistance(p.meters, units)}${anchor?.here ? ' from you' : ''}`}
-              </span>
-            </span>
-          </div>
-        ))}
-      </div>
-
-      <div className="oo-home-save" role="group" aria-label="Save the 3 picks">
-        {saveLists(city).map((list) => (
-          <button key={list.id} type="button" className={`fr-chip oo-option ${data.homeSaved === list.label ? 'on' : ''}`} aria-pressed={data.homeSaved === list.label} onClick={() => save(list)}>
-            {data.homeSaved === list.label ? `\u{2713} Saved to ${list.label}` : `Save to ${list.label}`}
-          </button>
-        ))}
-      </div>
-
-      <h3 className="oo-home-h3">Every day, I come with you</h3>
-      <ol className="oo-loop">
-        {loop.map((s) => (
-          <li key={s.id}>
-            <span className="oo-loop-when">{s.when}</span>
-            <span className="oo-loop-what">{s.what}</span>
-            <span className="oo-loop-note">{s.sample}</span>
-          </li>
-        ))}
-      </ol>
-      <p className="oo-proof">{QUIET_RULE}</p>
-
-      <NextButton onClick={onDone}>Show me my city</NextButton>
-    </div>
-  );
-}
-
 export default function OfficialOnboardingLab() {
   const { coords } = useGeo();
   const { units } = useUnits();
@@ -871,9 +656,7 @@ export default function OfficialOnboardingLab() {
       {id === 'checkin' && <CheckIn data={data} set={set} coords={coords} pretend={pretend} note={note} onNext={(why) => go('commit', why)} />}
       {id === 'commit' && <Commit data={data} set={set} note={note} onNext={(why) => go('signup', why)} />}
       {id === 'signup' && <SignUp data={data} set={set} note={note} onDone={() => go('home', 'Finished sign-up')} />}
-      {id === 'home' && <HomeAsk data={data} set={set} note={note} onNext={() => go('notify', `Hometown: ${cityById(data.home)?.label}`)} />}
-      {id === 'notify' && <BackHome data={data} note={note} onOpen={() => go('hometown', 'Tapped the back-home notification')} />}
-      {id === 'hometown' && <Hometown data={data} set={set} coords={coords} note={note} onDone={() => go('heard', 'Show me my city')} />}
+      {id === 'home' && <HomeAsk data={data} set={set} note={note} onNext={() => go('heard', `Hometown: ${cityById(data.home)?.label}`)} />}
       {id === 'heard' && (
         // The real step's screen; a tap, Save or Skip only moves the test on.
         <HeardFromQuestion
