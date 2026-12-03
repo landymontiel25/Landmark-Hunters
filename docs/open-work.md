@@ -3,6 +3,18 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Real onboarding: first check-in now comes before rating (2026-12-03)
+
+The real onboarding (`src/screens/Onboarding.jsx`, not the Test tab) now runs
+verify -> (cards) -> first check-in -> rate 10 -> location (iOS, off) -> "How
+did you hear" -> done. The check-in step keeps its old conditions (new account,
+no real check-in yet, only at a place you're at, `ONBOARDING_FIRST_CHECKIN`).
+Checking in there opens the usual check-in screen (`CheckInReview`), whose
+rating counts toward the 10, so the rate step never asks about that place
+again. A check-in count read that hangs past the slow-load wait drops the step
+and goes on to rating. Done in code and unit tests; NOT verified live (no
+device or browser run of a fresh sign-up yet).
+
 ## Hometown Transition: out of onboarding, into the real app (2026-12-02)
 
 The Hometown Transition is no longer a step of Official Onboarding (that

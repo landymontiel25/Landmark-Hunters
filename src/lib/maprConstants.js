@@ -209,9 +209,10 @@ export const CHECKIN_MAX_ACCURACY_METERS = 50;
 export const CHECKIN_VERIFICATIONS = ['unverified', 'verified'];
 
 // --- Onboarding first check-in (src/components/OnboardingCheckinStep.jsx) --
-// After the 10 onboarding ratings, new accounts with no check-in yet are
+// Before the 10 onboarding ratings, new accounts with no check-in yet are
 // offered ONE skippable first check-in, only at a place they are actually
-// near. Set to false to remove the step; nothing else depends on it.
+// near (the check-in's own rating counts toward the 10). Set to false to
+// remove the step; nothing else depends on it.
 export const ONBOARDING_FIRST_CHECKIN = true;
 
 // --- Saving a pick tap (src/lib/pickFeedback.js, docs/pick-buttons.md) -----

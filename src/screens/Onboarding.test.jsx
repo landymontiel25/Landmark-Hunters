@@ -18,7 +18,7 @@ afterEach(() => {
 const saved = { results: vi.fn(async () => {}), progress: vi.fn(async () => {}), end: vi.fn(async () => {}), tasteIntro: vi.fn(async () => {}), markRead: vi.fn(async () => {}), heardFrom: vi.fn(async () => {}) };
 
 // user: { emailVerified }, profile: users/{uid} doc
-async function renderFlow({ user = { uid: 'u', email: 'a@b.co', emailVerified: true }, profile = {}, isNew, native = false, checkinCount = null, firstCheckin = true } = {}) {
+async function renderFlow({ user = { uid: 'u', email: 'a@b.co', emailVerified: true }, profile = {}, isNew, native = false, checkinCount = null, checkinLoading = false, firstCheckin = true } = {}) {
   vi.doMock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => native } }));
   vi.doMock('../lib/AuthContext', () => ({
     useAuth: () => ({ user, firebaseEnabled: true, resendVerification: vi.fn(), refreshUser: async () => {} }),
@@ -49,13 +49,14 @@ async function renderFlow({ user = { uid: 'u', email: 'a@b.co', emailVerified: t
   vi.doMock('../lib/maprConstants', async () => ({ ...(await vi.importActual('../lib/maprConstants')), ONBOARDING_FIRST_CHECKIN: firstCheckin }));
   vi.doMock('../lib/firstCheckIn', async () => ({
     ...(await vi.importActual('../lib/firstCheckIn')),
-    useCheckinCount: () => ({ count: checkinCount, loading: false }),
+    useCheckinCount: () => ({ count: checkinCount, loading: checkinLoading }),
   }));
   vi.doMock('../components/OnboardingCheckinStep', () => ({
     default: ({ onDone }) => (
       <div>
         <p>CHECKIN STEP</p>
-        <button onClick={onDone}>Skip for now</button>
+        <button onClick={() => onDone()}>CHECKED IN CONTINUE</button>
+        <button onClick={() => onDone()}>Skip for now</button>
       </div>
     ),
   }));
@@ -253,29 +254,54 @@ describe('Onboarding: "Always" location step', () => {
 describe('Onboarding: optional first check-in', () => {
   const profile = { onboardingSource: 'signup' };
 
-  it('comes after the ratings, for a new account with no check-in, and can be skipped', async () => {
+  it('comes before the ratings, for a new account with no check-in, and can be skipped', async () => {
     const el = await renderFlow({ profile, isNew: true, checkinCount: 0 });
-    // Not before the 10 ratings.
-    expect(el.textContent).toContain('RATE STEP');
-    expect(el.textContent).not.toContain('CHECKIN STEP');
-    await click(button(el, 'RATE DONE'));
+    // First, before the 10 ratings.
     expect(el.textContent).toContain('CHECKIN STEP');
+    expect(el.textContent).not.toContain('RATE STEP');
     await click(button(el, 'Skip for now'));
+    // Skipped: rating proceeds as usual.
+    expect(el.textContent).toContain('RATE STEP');
+    await click(button(el, 'RATE DONE'));
     await click(button(el, 'Skip'));
     expect(el.textContent).toContain("You're set for now");
   });
 
-  it('goes straight to "How did you hear" after it in the iOS app (no Always step)', async () => {
+  it('after a check-in, Continue goes on to the rate step', async () => {
+    const el = await renderFlow({ profile, isNew: true, checkinCount: 0 });
+    await click(button(el, 'CHECKED IN CONTINUE'));
+    expect(el.textContent).toContain('RATE STEP');
+    expect(saved.progress.mock.calls.at(-1)[1].step).toBe('rate');
+  });
+
+  it('waits on the check-in count without flashing the step, and a read that hangs moves on to rating', async () => {
+    vi.useFakeTimers();
+    try {
+      const el = await renderFlow({ profile, isNew: true, checkinCount: null, checkinLoading: true });
+      expect(el.textContent).not.toContain('CHECKIN STEP');
+      expect(el.textContent).not.toContain('RATE STEP');
+      await act(async () => vi.advanceTimersByTime(10000));
+      expect(el.textContent).not.toContain('CHECKIN STEP');
+      expect(el.textContent).toContain('RATE STEP');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('goes rate then "How did you hear" after it in the iOS app (no Always step)', async () => {
     const el = await renderFlow({ profile, isNew: true, checkinCount: 0, native: true });
-    await click(button(el, 'RATE DONE'));
     expect(el.textContent).toContain('CHECKIN STEP');
     await click(button(el, 'Skip for now'));
+    expect(el.textContent).toContain('RATE STEP');
+    await click(button(el, 'RATE DONE'));
     expect(el.textContent).not.toContain('LOCATION STEP');
     expect(el.textContent).toContain('How did you hear');
   });
 
   it('is skipped by an account that already has a check-in', async () => {
     const el = await renderFlow({ profile, isNew: true, checkinCount: 3 });
+    expect(el.textContent).not.toContain('CHECKIN STEP');
+    expect(el.textContent).toContain('RATE STEP');
     await click(button(el, 'RATE DONE'));
     expect(el.textContent).not.toContain('CHECKIN STEP');
     await click(button(el, 'Skip'));
@@ -284,18 +310,19 @@ describe('Onboarding: optional first check-in', () => {
 
   it('is skipped when the check-in count could not be read (unknown is not zero)', async () => {
     const el = await renderFlow({ profile, isNew: true, checkinCount: null });
-    await click(button(el, 'RATE DONE'));
     expect(el.textContent).not.toContain('CHECKIN STEP');
+    expect(el.textContent).toContain('RATE STEP');
   });
 
   it('is gone entirely when ONBOARDING_FIRST_CHECKIN is off', async () => {
     const el = await renderFlow({ profile, isNew: true, checkinCount: 0, firstCheckin: false });
-    await click(button(el, 'RATE DONE'));
     expect(el.textContent).not.toContain('CHECKIN STEP');
+    expect(el.textContent).toContain('RATE STEP');
   });
 
   it('is never shown to an existing (not new) account', async () => {
     const el = await renderFlow({ profile: { onboardingCompleted: true, onboardingProgress: { version: ONBOARDING_VERSION, step: 'rate' } }, isNew: false, checkinCount: 0 });
+    expect(el.textContent).not.toContain('CHECKIN STEP');
     await click(button(el, 'RATE DONE'));
     expect(el.textContent).not.toContain('CHECKIN STEP');
   });
@@ -307,6 +334,17 @@ describe('Onboarding: optional first check-in', () => {
       checkinCount: 0,
     });
     expect(el.textContent).toContain('CHECKIN STEP');
+  });
+
+  it('a new account that finishes the cards checks in before rating', async () => {
+    const el = await renderFlow({
+      profile: { onboardingSource: 'signup', onboardingProgress: { version: ONBOARDING_VERSION, step: 'notes' } },
+      isNew: true,
+      checkinCount: 0,
+    });
+    await click(button(el, 'Skip for now'));
+    expect(el.textContent).toContain('CHECKIN STEP');
+    expect(el.textContent).not.toContain('RATE STEP');
   });
 });
 
@@ -404,5 +442,23 @@ describe('Onboarding: buildSteps', () => {
     expect(steps.at(-1)).toBe('done');
     expect(steps.at(-2)).toBe('heard');
     expect(steps.some((s) => s.includes('home'))).toBe(false);
+  });
+
+  it('puts the first check-in before rating for a new account that needs one', async () => {
+    const { buildSteps } = await import('./Onboarding.jsx');
+    expect(buildSteps({ isNew: true, verified: false, withCards: false, needsCheckIn: true })).toEqual(['verify', 'checkin', 'rate', 'heard', 'done']);
+    expect(buildSteps({ isNew: true, verified: true, withCards: false, needsCheckIn: true })).toEqual(['checkin', 'rate', 'heard', 'done']);
+    expect(buildSteps({ isNew: true, verified: true, withCards: true, needsCheckIn: true })).toEqual([
+      'prompt', 'howto', 'cards', 'notes', 'checkin', 'rate', 'heard', 'done',
+    ]);
+  });
+
+  it('leaves the check-in out when it does not apply', async () => {
+    const { buildSteps } = await import('./Onboarding.jsx');
+    expect(buildSteps({ isNew: true, verified: true, withCards: false, needsCheckIn: false })).toEqual(['rate', 'heard', 'done']);
+    // An account coming back for the cards never gets it, even with no check-in.
+    expect(buildSteps({ isNew: false, verified: true, withCards: true, needsCheckIn: true })).toEqual([
+      'prompt', 'howto', 'cards', 'notes', 'rate', 'done',
+    ]);
   });
 });
