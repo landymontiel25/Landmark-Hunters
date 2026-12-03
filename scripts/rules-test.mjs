@@ -16,9 +16,10 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, query, where,
-  writeBatch, increment, serverTimestamp, deleteField, addDoc, arrayUnion, arrayRemove,
+  writeBatch, increment, serverTimestamp, deleteField, addDoc, arrayUnion, arrayRemove, Timestamp,
 } from 'firebase/firestore';
 import { ref, getBytes, listAll, uploadBytes, deleteObject } from 'firebase/storage';
+import { periodKeysAt } from '../src/lib/periods.js';
 
 const ADMIN_EMAIL = 'landymontiel25@gmail.com';
 const env = await initializeTestEnvironment({
@@ -622,6 +623,14 @@ console.log('pick marks on pick_feedback and reviews');
 const pf = (o = {}) => ({ userId: 'ann', landmarkId: 'pm1', verdict: 'yes', at: Date.now(), ...o });
 const mark = { pickSetId: 'ann-1-x', pickSurface: 'mapr-tab', pickShownAt: Date.now() };
 const rv = (o = {}) => ({ userId: 'ann', landmarkId: 'pm1', stars: 5, ratingTier: 'highly-recommend', comment: '', hidden: false, visibility: 'private', ...o });
+// A new or re-rated review moves landmark_ratings in the same write
+// (security pass 4), as submitReview's transaction does.
+const withAgg = (db, id, review, sum, count) => {
+  const b = writeBatch(db);
+  b.set(doc(db, `landmark_ratings/${id}`), { landmarkId: id, sum, count, avg: count ? sum / count : 0, updatedAt: serverTimestamp() }, { merge: true });
+  b.set(doc(db, `reviews/ann_${id}`), review);
+  return b.commit();
+};
 await t('pick_feedback: with and without pick marks both write; surface may be null', async () => {
   await assertSucceeds(setDoc(doc(as('ann'), 'pick_feedback/ann_pm1'), pf()));
   await assertSucceeds(setDoc(doc(as('ann'), 'pick_feedback/ann_pm1'), pf(mark)));
@@ -644,12 +653,12 @@ await t('pick_feedback: marks do not loosen reads (still owner-only)', async () 
 });
 await t('reviews: pick marks accepted on create and edit; bad ones refused', async () => {
   const db = as('ann');
-  await assertSucceeds(setDoc(doc(db, 'reviews/ann_pm1'), rv(mark)));
+  await assertSucceeds(withAgg(db, 'pm1', rv(mark), 5, 1));
   await assertSucceeds(setDoc(doc(db, 'reviews/ann_pm1'), rv({ ...mark, comment: 'edit' })));
-  await assertSucceeds(setDoc(doc(db, 'reviews/ann_pm2'), rv({ landmarkId: 'pm2' })));
-  await assertFails(setDoc(doc(db, 'reviews/ann_pm3'), rv({ landmarkId: 'pm3', ...mark, pickSurface: 'other' })));
-  await assertFails(setDoc(doc(db, 'reviews/ann_pm3'), rv({ landmarkId: 'pm3', ...mark, pickShownAt: 'x' })));
-  await assertFails(setDoc(doc(db, 'reviews/ann_pm3'), rv({ landmarkId: 'pm3', ...mark, pickSetId: 'x'.repeat(201) })));
+  await assertSucceeds(withAgg(db, 'pm2', rv({ landmarkId: 'pm2' }), 5, 1));
+  await assertFails(withAgg(db, 'pm3', rv({ landmarkId: 'pm3', ...mark, pickSurface: 'other' }), 5, 1));
+  await assertFails(withAgg(db, 'pm3', rv({ landmarkId: 'pm3', ...mark, pickShownAt: 'x' }), 5, 1));
+  await assertFails(withAgg(db, 'pm3', rv({ landmarkId: 'pm3', ...mark, pickSetId: 'x'.repeat(201) }), 5, 1));
   await assertFails(updateDoc(doc(db, 'reviews/ann_pm1'), { pickSurface: 'nope' }));
 });
 await t('reviews: tier rule still applies with marks (no tier, still refused)', async () => {
@@ -742,20 +751,20 @@ console.log('re-rating fields on reviews (ratedAt, priorTier, priorRatedAt, disa
 const dis = (o = {}) => ({ reason: 'food', comment: 'cold fries', at: Date.now(), source: 'asked', ...o });
 await t('reviews: re-rating fields accepted on create and on a re-rating edit', async () => {
   const db = as('ann');
-  await assertSucceeds(setDoc(doc(db, 'reviews/ann_rr1'), rv({ landmarkId: 'rr1', ratedAt: 1000 })));
-  await assertSucceeds(setDoc(doc(db, 'reviews/ann_rr1'), rv({ landmarkId: 'rr1', ratedAt: 1000, ratingTier: 'probably-skip', stars: 1, priorTier: 'highly-recommend', priorRatedAt: 1000, disagreement: dis() })));
-  await assertSucceeds(setDoc(doc(db, 'reviews/ann_rr1'), rv({ landmarkId: 'rr1', ratedAt: 1000, priorTier: 'probably-skip', priorRatedAt: 2000, disagreement: null })));
+  await assertSucceeds(withAgg(db, 'rr1', rv({ landmarkId: 'rr1', ratedAt: 1000 }), 5, 1));
+  await assertSucceeds(withAgg(db, 'rr1', rv({ landmarkId: 'rr1', ratedAt: 1000, ratingTier: 'probably-skip', stars: 1, priorTier: 'highly-recommend', priorRatedAt: 1000, disagreement: dis() }), 1, 1));
+  await assertSucceeds(withAgg(db, 'rr1', rv({ landmarkId: 'rr1', ratedAt: 1000, priorTier: 'probably-skip', priorRatedAt: 2000, disagreement: null }), 5, 1));
 });
 await t('reviews: every allowed disagreement reason is accepted', async () => {
   const db = as('ann');
   for (const reason of ['food', 'service', 'price', 'noise-crowd', 'changed-mind', 'one-off', 'wrong-type', 'other', 'skip']) {
-    await assertSucceeds(setDoc(doc(db, 'reviews/ann_rr2'), rv({ landmarkId: 'rr2', ratedAt: 1, disagreement: dis({ reason }) })));
+    await assertSucceeds(withAgg(db, 'rr2', rv({ landmarkId: 'rr2', ratedAt: 1, disagreement: dis({ reason }) }), 5, 1));
   }
-  await assertSucceeds(setDoc(doc(db, 'reviews/ann_rr2'), rv({ landmarkId: 'rr2', ratedAt: 1, disagreement: { reason: 'skip', comment: '', at: 5 } })));
+  await assertSucceeds(withAgg(db, 'rr2', rv({ landmarkId: 'rr2', ratedAt: 1, disagreement: { reason: 'skip', comment: '', at: 5 } }), 5, 1));
 });
 await t('reviews: bad re-rating fields are refused (reason, comment length, types, extra keys)', async () => {
   const db = as('ann');
-  const bad = (o) => assertFails(setDoc(doc(db, 'reviews/ann_rr3'), rv({ landmarkId: 'rr3', ...o })));
+  const bad = (o) => assertFails(withAgg(db, 'rr3', rv({ landmarkId: 'rr3', ...o }), 5, 1));
   await bad({ disagreement: dis({ reason: 'because' }) });
   await bad({ disagreement: dis({ comment: 'x'.repeat(501) }) });
   await bad({ disagreement: dis({ comment: 5 }) });
@@ -765,7 +774,7 @@ await t('reviews: bad re-rating fields are refused (reason, comment length, type
   await bad({ ratedAt: 'yesterday' });
   await bad({ priorTier: 'meh' });
   await bad({ priorRatedAt: 'x' });
-  await assertSucceeds(setDoc(doc(db, 'reviews/ann_rr3'), rv({ landmarkId: 'rr3', disagreement: dis({ comment: 'x'.repeat(500) }) })));
+  await assertSucceeds(withAgg(db, 'rr3', rv({ landmarkId: 'rr3', disagreement: dis({ comment: 'x'.repeat(500) }) }), 5, 1));
 });
 await t('reviews: ratedAt can be added once to an old review, then never changed', async () => {
   const db = as('ann');
@@ -939,7 +948,7 @@ await t('nobody else can read or write your report log, not even signed out', as
 console.log('community_photos: one public photo per place, create-once, own photo only');
 await reset();
 const cpUrl = (uid, folder = 'checkin_photos') =>
-  `https://firebasestorage.googleapis.com/v0/b/demo-lh.appspot.com/o/${folder}%2Fpl-1%2F${uid}_1700000000001.jpg?alt=media&token=abc`;
+  `https://firebasestorage.googleapis.com/v0/b/landmark-hunters-284ab.firebasestorage.app/o/${folder}%2Fpl-1%2F${uid}_1700000000001.jpg?alt=media&token=abc`;
 const cpDoc = (uid, over = {}) => ({ region: 'miami', id: 'pl-1', url: cpUrl(uid), photoUid: uid, createdAt: serverTimestamp(), ...over });
 await t('anyone, even signed out, can read a place\'s community photo', async () => {
   await seed((db) => setDoc(doc(db, 'community_photos/miami__seeded'), { region: 'miami', id: 'seeded', url: cpUrl('zed'), photoUid: 'zed', createdAt: new Date() }));
@@ -1013,8 +1022,8 @@ await t('storage: a profile picture is only its owner\'s avatars/{uid}.jpg (owne
   await assertSucceeds(deleteObject(ref(stor('ann'), 'avatars/ann.jpg')));
 });
 await t('users/{uid}.avatarURL only points at the owner\'s own Storage file', async () => {
-  const own = 'https://firebasestorage.googleapis.com/v0/b/demo-lh.appspot.com/o/avatars%2Fann.jpg?alt=media&token=x';
-  const other = 'https://firebasestorage.googleapis.com/v0/b/demo-lh.appspot.com/o/avatars%2Fbob.jpg?alt=media&token=x';
+  const own = 'https://firebasestorage.googleapis.com/v0/b/landmark-hunters-284ab.firebasestorage.app/o/avatars%2Fann.jpg?alt=media&token=x';
+  const other = 'https://firebasestorage.googleapis.com/v0/b/landmark-hunters-284ab.firebasestorage.app/o/avatars%2Fbob.jpg?alt=media&token=x';
   await assertSucceeds(setDoc(doc(as('ann'), 'users/ann'), { avatarURL: own }, { merge: true }));
   await assertFails(setDoc(doc(as('ann'), 'users/ann'), { avatarURL: other }, { merge: true }));
   await assertFails(setDoc(doc(as('ann'), 'users/ann'), { avatarURL: 'https://evil.example/pixel.gif' }, { merge: true }));
@@ -1673,8 +1682,16 @@ await reset();
     await assertFails(setDoc(doc(guest('gia'), 'users/gia'), { public: true }, { merge: true }));
     await assertSucceeds(setDoc(doc(guest('gia'), 'users/gia'), { public: false }, { merge: true }));
     const r = { userId: 'gia', landmarkId: 'lm', stars: 5, ratingTier: 'highly-recommend', comment: '', hidden: false };
-    await assertFails(setDoc(doc(guest('gia'), 'reviews/gia_lm'), { ...r, visibility: 'public' }));
-    await assertSucceeds(setDoc(doc(guest('gia'), 'reviews/gia_lm'), { ...r, visibility: 'private' }));
+    // A starred review is saved with its landmark_ratings aggregate in one
+    // write (security pass 4), as submitReview does; only visibility differs.
+    const rate = (db, review) => {
+      const b = writeBatch(db);
+      b.set(doc(db, 'landmark_ratings/lm'), { landmarkId: 'lm', sum: 5, count: 1, avg: 5, updatedAt: serverTimestamp() }, { merge: true });
+      b.set(doc(db, 'reviews/gia_lm'), review);
+      return b.commit();
+    };
+    await assertFails(rate(guest('gia'), { ...r, visibility: 'public' }));
+    await assertSucceeds(rate(guest('gia'), { ...r, visibility: 'private' }));
     await assertFails(updateDoc(doc(guest('gia'), 'reviews/gia_lm'), { visibility: 'public' }));
     await assertSucceeds(updateDoc(doc(linked('gia'), 'reviews/gia_lm'), { visibility: 'public' }));
   });
@@ -1690,7 +1707,7 @@ await reset();
     const verifiedGuest = env.authenticatedContext('gem', { email: 'gem@x.com', email_verified: true, firebase: { sign_in_provider: 'anonymous' } }).firestore();
     await assertFails(setDoc(doc(verifiedGuest, 'custom_landmarks/gp1'), { region: 'r', id: 'gp1', name: 'Mine', lat: 1, lng: 2, status: 'pending', createdBy: 'gem', createdAt: serverTimestamp() }));
     await assertSucceeds(setDoc(doc(linked('gem'), 'custom_landmarks/gp1'), { region: 'r', id: 'gp1', name: 'Mine', lat: 1, lng: 2, status: 'pending', createdBy: 'gem', createdAt: serverTimestamp() }));
-    const url = 'https://firebasestorage.googleapis.com/v0/b/demo/o/checkin_photos%2Flm%2Fgem_1.jpg?alt=media';
+    const url = 'https://firebasestorage.googleapis.com/v0/b/landmark-hunters-284ab.firebasestorage.app/o/checkin_photos%2Flm%2Fgem_1.jpg?alt=media';
     await assertFails(setDoc(doc(verifiedGuest, 'community_photos/r__lm'), { region: 'r', id: 'lm', url, photoUid: 'gem', createdAt: serverTimestamp() }));
     await assertSucceeds(setDoc(doc(linked('gem'), 'community_photos/r__lm'), { region: 'r', id: 'lm', url, photoUid: 'gem', createdAt: serverTimestamp() }));
   });
@@ -1722,14 +1739,14 @@ console.log('plain text: no markup in text other people see');
   const trip = (o = {}) => ({ ownerUid: 'own', name: 'New', regionId: 'miami', landmarkIds: [], memberUids: ['own'], memberNames: { own: 'Own' }, ...o });
 
   await t('reviews: comment with markup refused on create', async () => {
-    await assertFails(setDoc(doc(as('ann'), 'reviews/ann_pt1'), rv({ comment: SCRIPT })));
-    await assertFails(setDoc(doc(as('ann'), 'reviews/ann_pt1'), rv({ comment: IMG })));
+    await assertFails(withAgg(as('ann'), 'pt1', rv({ comment: SCRIPT }), 5, 1));
+    await assertFails(withAgg(as('ann'), 'pt1', rv({ comment: IMG }), 5, 1));
   });
   await t('reviews: plain comment with "<3" and "a < b" accepted on create', async () => {
     // Each case gets its own landmark, so both are real creates (not an
     // overwrite of the first).
-    await assertSucceeds(setDoc(doc(as('ann'), 'reviews/ann_pt1'), rv({ comment: FINE[0] })));
-    await assertSucceeds(setDoc(doc(as('ann'), 'reviews/ann_pt2'), rv({ landmarkId: 'pt2', comment: FINE[1] })));
+    await assertSucceeds(withAgg(as('ann'), 'pt1', rv({ comment: FINE[0] }), 5, 1));
+    await assertSucceeds(withAgg(as('ann'), 'pt2', rv({ landmarkId: 'pt2', comment: FINE[1] }), 5, 1));
   });
   await t('reviews: comment with markup refused on edit; plain edit accepted', async () => {
     await assertFails(setDoc(doc(as('ann'), 'reviews/ann_pt1'), rv({ comment: SCRIPT })));
@@ -1813,6 +1830,188 @@ console.log('plain text: no markup in text other people see');
     await assertFails(updateDoc(doc(as('own'), 'group_trips/g2'), { name: SCRIPT }));
     await assertFails(updateDoc(doc(as('own'), 'group_trips/g2'), { name: '<i>new</i>' }));
     await assertSucceeds(updateDoc(doc(as('own'), 'group_trips/g2'), { name: 'Plain again' }));
+  });
+}
+
+// Security pass item 4 (2026-12-03): database rules tightened. Each fix has
+// the attack it closes (refused) and the app's own write (still allowed),
+// built from the fields the app sends.
+console.log('security pass 4: database rules tightened');
+{
+  await reset();
+  const BUCKET = 'landmark-hunters-284ab.firebasestorage.app';
+  await seed(async (db) => {
+    await setDoc(doc(db, 'friend_edges/sa_sb'), { owner: 'sa', friend: 'sb' });
+    await setDoc(doc(db, 'friend_edges/sb_sa'), { owner: 'sb', friend: 'sa' });
+    await setDoc(doc(db, 'users/lb'), { uid: 'lb', username: 'lb', bonusPoints: 0, onboardingCompleted: false });
+    await setDoc(doc(db, 'users/pn'), { uid: 'pn', username: 'pn', displayName: 'Pn' });
+    await setDoc(doc(db, 'users/leg'), { uid: 'leg', username: 'leg', displayName: 'Leg', homeAddress: '1 Main', homeCoords: { lat: 1, lng: 2 },
+      pushTokens: { t1: { platform: 'ios' }, t2: { platform: 'android' } } });
+    await setDoc(doc(db, 'reviews/rex_old'), { userId: 'rex', landmarkId: 'old', comment: 'legacy', hidden: false, visibility: 'private' });
+    await setDoc(doc(db, 'landmark_ratings/old'), { landmarkId: 'old', sum: 9, count: 2, avg: 4.5 });
+  });
+
+  // 1. custom_landmarks: createdAt is server time (createCustomLandmark in customLandmarks.js).
+  const pin = (o = {}) => ({ region: 'miami', id: 'custom-1', name: 'Corner cafe', lat: 25.77, lng: -80.19, categories: ['food'], images: [],
+    summary: 'A cafe', facts: [], free: true, typicalMinutes: 15, status: 'pending', createdBy: 'sam', createdAt: serverTimestamp(), ...o });
+  await t('exploit: a pending pin backdated to 2020 (or createdAt 0) to pass as grandfathered is refused', async () => {
+    await assertFails(setDoc(doc(as('sam'), 'custom_landmarks/custom-1'), pin({ createdAt: Timestamp.fromDate(new Date('2020-01-01T00:00:00Z')) })));
+    await assertFails(setDoc(doc(as('sam'), 'custom_landmarks/custom-1'), pin({ createdAt: 0 })));
+  });
+  await t('custom_landmarks: the app\'s submission (server time, with hours and topic) still saves', () =>
+    assertSucceeds(setDoc(doc(as('sam'), 'custom_landmarks/custom-1'), pin({ hours: '9-5', topic: 'Cuban cafe' }))));
+
+  // 2. streaks: create carries only startStreak()'s fields (pairStreaks.js).
+  const duo = (o = {}) => ({ mode: 'dual', memberIds: ['sa', 'sb'], memberNames: { sa: 'Sa', sb: 'Sb' }, count: 0, best: 0, lastCompletedDay: null,
+    freezesLeft: 2, freezeMonth: '2026-12', frozenDays: [], recoveryUsedMonth: null, createdAt: serverTimestamp(), ...o });
+  await t('exploit: a new streak carrying recoveryOpenUntil / recoveryPriorCount 1000000 (or a used recovery month) is refused', async () => {
+    await assertFails(setDoc(doc(as('sa'), 'streaks/sa_sb'), duo({ recoveryOpenUntil: Date.now() + 86400000, recoveryPriorCount: 1000000 })));
+    await assertFails(setDoc(doc(as('sa'), 'streaks/sa_sb'), duo({ recoveryPriorCount: 1000000 })));
+    await assertFails(setDoc(doc(as('sa'), 'streaks/sa_sb'), duo({ recoveryUsedMonth: '2026-12' })));
+  });
+  await t('streaks: the app\'s startStreak write still creates the pair', () => assertSucceeds(setDoc(doc(as('sa'), 'streaks/sa_sb'), duo())));
+
+  // 3. reviews move landmark_ratings with them (submitReview / deleteMyReview
+  // in reviews.js: one transaction, review + aggregate).
+  const review = (id, tier, o = {}) => ({
+    userId: 'rex', userName: 'Rex', landmarkId: id, landmarkName: 'Place', region: 'miami',
+    stars: tier === 'highly-recommend' ? 5 : tier === 'worth-trying' ? 3 : 1, ratingTier: tier,
+    highlights: [], lovedOrder: [], dislikedOrder: [], visitFrequency: null, wouldReturn: null, ratedAt: 1000, fromOnboarding: false,
+    comment: '', categories: ['food'], visibility: 'private', hidden: false, updatedAt: serverTimestamp(), ...o,
+  });
+  const agg = (id, sum, count, withId = true) => ({ ...(withId ? { landmarkId: id } : {}), sum, count, avg: count ? sum / count : 0, updatedAt: serverTimestamp() });
+  // submitReview: aggregate and review, both merged, in one write.
+  const rate = (id, tier, sum, count, o = {}) => {
+    const db = as('rex');
+    const b = writeBatch(db);
+    b.set(doc(db, `landmark_ratings/${id}`), agg(id, sum, count), { merge: true });
+    b.set(doc(db, `reviews/rex_${id}`), review(id, tier, o), { merge: true });
+    return b.commit();
+  };
+  // deleteMyReview: aggregate rolled back (no landmarkId in that write), review deleted.
+  const unrate = (id, sum, count) => {
+    const db = as('rex');
+    const b = writeBatch(db);
+    b.set(doc(db, `landmark_ratings/${id}`), agg(id, sum, count, false), { merge: true });
+    b.delete(doc(db, `reviews/rex_${id}`));
+    return b.commit();
+  };
+  await t('reviews: a new 5-star rating with its aggregate (+1 / +5) saves', () => assertSucceeds(rate('r5', 'highly-recommend', 5, 1)));
+  await t('exploit: deleting a 5-star review alone (its 5 stays counted) is refused', () =>
+    assertFails(deleteDoc(doc(as('rex'), 'reviews/rex_r5'))));
+  await t('reviews: deleting it together with the aggregate (-1 / -5) is allowed', () => assertSucceeds(unrate('r5', 0, 0)));
+  await t('exploit: re-rating 1 star to 5 stars without moving the aggregate is refused', async () => {
+    await assertSucceeds(rate('r1', 'probably-skip', 1, 1));
+    await assertFails(updateDoc(doc(as('rex'), 'reviews/rex_r1'), { stars: 5, ratingTier: 'highly-recommend', updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(as('rex'), 'reviews/rex_r1'), review('r1', 'highly-recommend'), { merge: true }));
+  });
+  await t('reviews: re-rating 1 star to 5 stars with the aggregate sum +4 (count unchanged) is allowed', () =>
+    assertSucceeds(rate('r1', 'highly-recommend', 5, 1, { priorTier: 'probably-skip', priorRatedAt: 1000 })));
+  await t('reviews: a comment-only edit (saveMyComment) needs no aggregate write', () =>
+    assertSucceeds(setDoc(doc(as('rex'), 'reviews/rex_r1'), { userId: 'rex', userName: 'Rex', landmarkId: 'r1', landmarkName: 'Place', region: 'miami',
+      comment: 'Great coffee', visibility: 'private', hidden: false, updatedAt: serverTimestamp() }, { merge: true })));
+  await t('reviews: rating an old comment-only review counts it (+1 / +stars)', async () => {
+    await assertFails(rate('old', 'worth-trying', 12, 2));
+    await assertSucceeds(rate('old', 'worth-trying', 12, 3));
+  });
+  await t('reviews: deleting a review with no stars, alone, is allowed', async () => {
+    await seed((db) => setDoc(doc(db, 'reviews/rex_nostar'), { userId: 'rex', landmarkId: 'nostar', comment: 'hi', hidden: false, visibility: 'private' }));
+    await assertSucceeds(deleteDoc(doc(as('rex'), 'reviews/rex_nostar')));
+  });
+  await t('reviews: a starred review deletes alone when the aggregate is missing or at count 0 (deleteMyReview skips it then)', async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, 'reviews/rex_noagg'), review('noagg', 'highly-recommend', { updatedAt: 1 }));
+      await setDoc(doc(db, 'reviews/rex_zero'), review('zero', 'highly-recommend', { updatedAt: 1 }));
+      await setDoc(doc(db, 'landmark_ratings/zero'), { landmarkId: 'zero', sum: 0, count: 0, avg: 0 });
+    });
+    await assertSucceeds(deleteDoc(doc(as('rex'), 'reviews/rex_noagg')));
+    await assertSucceeds(deleteDoc(doc(as('rex'), 'reviews/rex_zero')));
+  });
+  await t('reviews: a drifted sum is floored at 0 on delete, as deleteMyReview clamps it', async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, 'reviews/rex_drift'), review('drift', 'highly-recommend', { updatedAt: 1 }));
+      await setDoc(doc(db, 'landmark_ratings/drift'), { landmarkId: 'drift', sum: 3, count: 2, avg: 1.5 });
+    });
+    await assertFails(unrate('drift', 3, 1));
+    await assertSucceeds(unrate('drift', 0, 1));
+  });
+  // A new starred review counts itself (+1 / +stars) in the same write, or a
+  // lone create (never counted) could be deleted with -1 / -stars and drain
+  // other people's ratings, or re-rated 1 to 5 to push the average past 5.
+  await seed((db) => setDoc(doc(db, 'landmark_ratings/vic'), { landmarkId: 'vic', sum: 10, count: 2, avg: 5 }));
+  await t('exploit: a starred review created alone (then deleted with -1 / -5 to drain the place) is refused', async () => {
+    await assertFails(setDoc(doc(as('rex'), 'reviews/rex_vic'), review('vic', 'highly-recommend')));
+    await assertFails(setDoc(doc(as('rex'), 'reviews/rex_vic'), review('vic', 'probably-skip')));
+    await assertFails(unrate('vic', 5, 1));
+    await seed(async (db) => {
+      const a = (await getDoc(doc(db, 'landmark_ratings/vic'))).data();
+      if (a.sum !== 10 || a.count !== 2) throw new Error('aggregate moved');
+    });
+  });
+  await t('reviews: the app\'s new rating with its aggregate (+1 / +stars) saves', async () => {
+    await assertFails(rate('vic', 'highly-recommend', 15, 2));
+    await assertSucceeds(rate('vic', 'highly-recommend', 15, 3));
+  });
+  await t('reviews: a comment-only create without an aggregate write is still refused by the tier rule', () =>
+    assertFails(setDoc(doc(as('rex'), 'reviews/rex_cmt'), { userId: 'rex', userName: 'Rex', landmarkId: 'cmt', landmarkName: 'Place', region: 'miami',
+      comment: 'Great coffee', visibility: 'private', hidden: false, updatedAt: serverTimestamp() })));
+
+  // 4. leaderboard_entries: the id names the entry's own period and key
+  // (addLeaderboardPointsToBatch in leaderboard.js, here with the onboarding +10).
+  const keys = periodKeysAt(Date.now(), 0);
+  const lbEntry = (period, o = {}) => ({ userId: 'lb', userName: 'Lb', period, periodKey: keys[period], points: increment(0), updatedAt: serverTimestamp(), ...o });
+  await t('exploit: entry id weekly_1_lb claiming this week\'s periodKey (a second entry on the board) is refused', async () => {
+    await assertFails(setDoc(doc(as('lb'), 'leaderboard_entries/weekly_1_lb'), lbEntry('weekly'), { merge: true }));
+    await assertFails(setDoc(doc(as('lb'), `leaderboard_entries/monthly_${keys.weekly}_lb`), lbEntry('weekly'), { merge: true }));
+    await assertFails(setDoc(doc(as('lb'), `leaderboard_entries/weekly_${keys.weekly}_lb`), lbEntry('weekly', { period: 'daily' }), { merge: true }));
+  });
+  await t('leaderboard_entries: the app\'s onboarding bonus batch (all three periods) still saves', async () => {
+    const db = as('lb');
+    const b = writeBatch(db);
+    b.set(doc(db, 'users/lb'), { onboardingCompleted: true, bonusPoints: increment(10) }, { merge: true });
+    b.set(doc(db, 'onboarding_payouts/lb'), { createdAt: serverTimestamp() });
+    for (const period of ['weekly', 'monthly', 'yearly']) {
+      b.set(doc(db, `leaderboard_entries/${period}_${keys[period]}_lb`), lbEntry(period, { points: increment(10) }), { merge: true });
+    }
+    await assertSucceeds(b.commit());
+  });
+
+  // 5. users/{uid}: private fields can only leave the public profile.
+  await t('exploit: adding homeAddress (or homeCoords, lastKnownLocation, notificationPrefs) to a public profile is refused', async () => {
+    await assertFails(setDoc(doc(as('pn'), 'users/pn'), { homeAddress: '2 Elm' }, { merge: true }));
+    await assertFails(setDoc(doc(as('pn'), 'users/pn'), { homeCoords: { lat: 1, lng: 2 } }, { merge: true }));
+    await assertFails(setDoc(doc(as('pn'), 'users/pn'), { lastKnownLocation: { lat: 1, lng: 2, at: 1 } }, { merge: true }));
+    await assertFails(setDoc(doc(as('pn'), 'users/pn'), { notificationPrefs: { tipWent: true } }, { merge: true }));
+    await assertFails(setDoc(doc(as('new'), 'users/new'), { uid: 'new', homeAddress: '3 Oak' }));
+    await assertFails(updateDoc(doc(as('leg'), 'users/leg'), { homeAddress: '9 Elsewhere' }));
+  });
+  await t('exploit: adding or changing a push token on the public profile is refused', async () => {
+    await assertFails(setDoc(doc(as('pn'), 'users/pn'), { pushTokens: { tx: { platform: 'ios' } } }, { merge: true }));
+    await assertFails(updateDoc(doc(as('leg'), 'users/leg'), { 'pushTokens.t3': { platform: 'ios' } }));
+    await assertFails(updateDoc(doc(as('leg'), 'users/leg'), { 'pushTokens.t1': { platform: 'web' } }));
+  });
+  await t('users: a legacy profile that still has homeAddress can save other fields', () =>
+    assertSucceeds(setDoc(doc(as('leg'), 'users/leg'), { habitTrackingEnabled: true, displayName: 'Leggy', updatedAt: serverTimestamp() }, { merge: true })));
+  await t('users: removePushToken drops one pushTokens.<token> from a legacy profile', () =>
+    assertSucceeds(updateDoc(doc(as('leg'), 'users/leg'), { 'pushTokens.t1': deleteField() })));
+  await t('users: migratePrivateProfile removes homeAddress and the rest', async () => {
+    await assertSucceeds(updateDoc(doc(as('leg'), 'users/leg'), { homeAddress: deleteField() }));
+    await assertSucceeds(updateDoc(doc(as('leg'), 'users/leg'), { homeCoords: deleteField(), pushTokens: deleteField() }));
+  });
+
+  // 6. Photo URLs must be in this project's own bucket.
+  const avatar = (bucket) => `https://firebasestorage.googleapis.com/v0/b/${bucket}/o/avatars%2Fpn.jpg?alt=media&token=x`;
+  const shared = (bucket) => `https://firebasestorage.googleapis.com/v0/b/${bucket}/o/checkin_photos%2Fpl-9%2Fpn_1700000000001.jpg?alt=media&token=x`;
+  const cp = (url) => ({ region: 'miami', id: 'pl-9', url, photoUid: 'pn', createdAt: serverTimestamp() });
+  await t('exploit: an avatar or community photo URL on another bucket is refused', async () => {
+    for (const bucket of ['evil-bucket.appspot.com', 'attacker.firebasestorage.app', `${BUCKET}.evil.com`]) {
+      await assertFails(updateDoc(doc(as('pn'), 'users/pn'), { avatarURL: avatar(bucket) }));
+      await assertFails(setDoc(doc(as('pn'), 'community_photos/miami__pl-9'), cp(shared(bucket))));
+    }
+  });
+  await t('avatar and community photo URLs on the project bucket are allowed', async () => {
+    await assertSucceeds(updateDoc(doc(as('pn'), 'users/pn'), { avatarURL: avatar(BUCKET) }));
+    await assertSucceeds(setDoc(doc(as('pn'), 'community_photos/miami__pl-9'), cp(shared(BUCKET))));
   });
 }
 
