@@ -8,7 +8,7 @@ import { radiusFor } from '../lib/checkinRules';
 import { MaprBubble, MaprSays } from '../components/MaprTutorial';
 import ConfettiBurst from '../components/ConfettiBurst';
 import { LabSignUp, TutorialTabs } from './SignupTutorialLab';
-import { Plan, Prepared, RouteMap } from './ExplainerImagesLab';
+import { Prepared, RouteMap } from './ExplainerImagesLab';
 import LabSummary from './TutorialSummary';
 import { pitchFor } from './officialOnboardingPitches';
 import { requestAppReview } from '../lib/appReview';
@@ -34,7 +34,6 @@ import {
   cityById,
   cityName,
   cityScopeKey,
-  dayLine,
   nearestStop,
   reflectLine,
   routeMeters,
@@ -66,7 +65,7 @@ const empty = () => ({
   notes: '',
   places: [],
   stops: [],
-  savedDay: false,
+  itinerary: null, // step 5's "Save to itinerary": { city, stops: [{ id, name, order }], meters, distance }, in memory only
   location: null, // 'prompt' | 'upgrade' | 'always' | 'allowed' (While Using) | 'not-now'
   checkedIn: false,
   review: null, // 'rated' | 'skipped'
@@ -518,6 +517,88 @@ function SignUp({ data, set, note, onDone }) {
   );
 }
 
+// Step 5, the first Mapr day (owner, 2026-12-03): two pages, one at a
+// time, so nothing scrolls on an iPhone. Page 1 is Mapr's numbered list and
+// the route map; page 2 is "Arrive prepared" and Save to itinerary. Saving
+// keeps the day in this test's memory only: no Firestore, no localStorage,
+// no sessionStorage.
+function RouteScene({ city, data, units, onSave, onNext }) {
+  const [page, setPage] = useState(0);
+  const { stops, itinerary } = data;
+  if (stops.length < 2) {
+    return (
+      <div className="tut nav-clear">
+        <MaprBubble>I couldn't build a day here yet. Pick a city with more places.</MaprBubble>
+        <NextButton onClick={onNext} />
+      </div>
+    );
+  }
+  const meters = routeMeters(stops);
+  const distance = formatDistance(meters, units);
+  const credits = stops.map((st) => st.introPhoto?.credit).filter(Boolean);
+  return (
+    <div className="tut nav-clear oo-page">
+      <p className="tut-count">
+        Page {page + 1} of 2
+      </p>
+      {page === 0 ? (
+        <>
+          <MaprBubble>
+            <span className="oo-day-title">Your {cityName(city)} day</span>
+            <ol className="oo-day-list">
+              {stops.map((s) => (
+                <li key={s.id}>{s.name}</li>
+              ))}
+            </ol>
+            <span className="oo-day-meta">
+              {stops.length} stops · {distance}
+            </span>
+          </MaprBubble>
+          <div className="oo-day-map">
+            <RouteMap stops={stops} untangle onOpen={() => {}} />
+          </div>
+          {/* The pins' photo credits, as their license requires (same line as Plan's). */}
+          {credits.length > 0 && <p className="intro-map-credit">Photos: {credits.join(' · ')} (Wikimedia Commons)</p>}
+          <NextButton onClick={() => setPage(1)} />
+        </>
+      ) : (
+        <>
+          <MaprBubble>
+            Arrive prepared at {stops[0].name}. {pitchFor(stops[0])}
+          </MaprBubble>
+          <div className="oo-intro">
+            <Prepared places={[stops[0]]} />
+          </div>
+          {/* One button: Save, then Next. The saved line is always in the
+              page (empty until saved) so screen readers hear it, and the page
+              is no taller after saving. */}
+          <p className="oo-save-status" role="status" aria-live="polite">
+            {itinerary ? `Saved to itinerary ${'\u{2713}'}` : ''}
+          </p>
+          {itinerary ? (
+            <NextButton onClick={onNext} />
+          ) : (
+            <button
+              type="button"
+              className="btn btn-primary btn-block fr-tap"
+              onClick={() =>
+                onSave({
+                  city: city.id,
+                  stops: stops.map((s, i) => ({ id: s.id, name: s.name, order: i + 1 })),
+                  meters,
+                  distance,
+                })
+              }
+            >
+              Save to itinerary
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function OfficialOnboardingLab() {
   const { coords } = useGeo();
   const { units } = useUnits();
@@ -596,7 +677,7 @@ export default function OfficialOnboardingLab() {
             value={data.city}
             onPick={(c) => {
               // A new city means a new list of categories and a new day.
-              set({ city: c, stops: [] });
+              set({ city: c, stops: [], itinerary: null });
               note(`Picked ${cityById(c).label}: Map, Landmarks, Mapr and Itinerary open on ${cityScopeKey(cityById(c))} (pretend)`);
             }}
           />
@@ -609,7 +690,7 @@ export default function OfficialOnboardingLab() {
           city={city || deckCity}
           initial={catsOf(data)}
           onNext={(cats) => {
-            set({ cats, stops: [] });
+            set({ cats, stops: [], itinerary: null });
             go('reflect', cats.length ? `Picked ${cats.length} categories: ${cats.map(tasteLabel).join(', ')} (+${CATEGORY_DELTA} each)` : 'Picked no categories');
           }}
         />
@@ -634,32 +715,16 @@ export default function OfficialOnboardingLab() {
         </div>
       )}
       {id === 'route' && (
-        <div className="nav-clear">
-          {data.stops.length >= 2 ? (
-            <>
-              <MaprBubble>
-                {dayLine(city || deckCity, data.stops)}. {data.stops.length} stops · {formatDistance(routeMeters(data.stops), units)}
-              </MaprBubble>
-              <div className="oo-intro">
-                <Plan places={data.stops} keepOrder untangle title={`Your ${cityName(city || deckCity)} day`} />
-              </div>
-              <MaprBubble>Arrive prepared at {data.stops[0].name}. {pitchFor(data.stops[0])}</MaprBubble>
-              <div className="oo-intro">
-                <Prepared places={[data.stops[0]]} />
-              </div>
-            </>
-          ) : (
-            <MaprBubble>I couldn't build a day here yet. Pick a city with more places.</MaprBubble>
-          )}
-          <NextButton
-            onClick={() => {
-              set({ savedDay: true });
-              go('checkin', 'Saved the day (pretend)');
-            }}
-          >
-            Save this day
-          </NextButton>
-        </div>
+        <RouteScene
+          city={city || deckCity}
+          data={data}
+          units={units}
+          onSave={(itinerary) => {
+            set({ itinerary });
+            note(`Saved to itinerary: ${itinerary.stops.length} stops, ${itinerary.distance} (test only, not stored)`);
+          }}
+          onNext={() => go('checkin', data.itinerary ? 'Day saved to itinerary' : 'Day not saved')}
+        />
       )}
       {id === 'checkin' && <CheckIn data={data} set={set} coords={coords} pretend={pretend} note={note} onNext={(why) => go('commit', why)} />}
       {id === 'commit' && <Commit data={data} set={set} note={note} onNext={(why) => go('signup', why)} />}
@@ -686,9 +751,22 @@ export default function OfficialOnboardingLab() {
             <p>
               <strong>City:</strong> {city ? `${city.label} (${cityScopeKey(city)} on Map, Landmarks, Mapr and Itinerary)` : 'None'}
             </p>
-            <p>
-              <strong>Mapr's day:</strong> {data.stops.length ? `${data.stops.map((s) => s.name).join(' → ')}${data.savedDay ? ' (saved)' : ''}` : 'None'}
-            </p>
+            {data.itinerary ? (
+              <>
+                <p>
+                  <strong>Saved to itinerary:</strong> {data.itinerary.stops.length} stops · {data.itinerary.distance} (test only, not stored)
+                </p>
+                <ol className="oo-summary-list" aria-label="Saved itinerary">
+                  {data.itinerary.stops.map((s) => (
+                    <li key={s.id}>{s.name}</li>
+                  ))}
+                </ol>
+              </>
+            ) : (
+              <p>
+                <strong>Mapr's day:</strong> {data.stops.length ? `${data.stops.map((s) => s.name).join(', ')} (not saved to itinerary)` : 'None'}
+              </p>
+            )}
             <p>
               <strong>Location:</strong> {data.location === 'always' ? 'Always' : data.location === 'allowed' ? 'While Using the App' : data.location === 'not-now' ? 'not now' : 'None'}
               {' · '}
