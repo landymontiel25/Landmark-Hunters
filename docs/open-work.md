@@ -936,6 +936,48 @@ Owner actions:
   `https://tile.googleapis.com`; Wikimedia images
   (`https://upload.wikimedia.org`); Google Fonts
   (`https://fonts.googleapis.com`, `https://fonts.gstatic.com`).
+## Security pass 8: dependency updates (2026-12-03, NOT verified live)
+
+`npm audit fix` (never `--force`, no major bump) in each project. Only
+lockfiles changed, plus admin-dashboard's `next` range raised to `^16.4.5`
+so a fresh install can't pick a vulnerable 16.x.
+
+| Project | Before | After |
+|---|---|---|
+| root | 10 (2 critical, 1 high, 7 moderate) | 7 (1 high, 6 moderate) |
+| admin-dashboard | 1 moderate | 0 |
+| mapr-synthetic-trainer | 13 (2 critical, 2 high, 9 moderate) | 7 moderate |
+
+Updated:
+- root: websocket-driver 0.7.5 → 0.8.3 (and websocket-extensions 0.1.4 →
+  0.3.0), cross-spawn 7.0.6 → 7.1.2, tar 7.5.22 → 7.5.24, fast-xml-parser
+  5.11.2 → 5.12.1 (fast-xml-builder 1.3.1 → 1.3.2), glob 13.0.6 → 13.0.7,
+  is-unsafe 2.0.2 → 2.0.3, xml-naming 0.3.0 → 0.3.1.
+- admin-dashboard: next 16.4.3 → 16.5.0 (with @next/env and @next/swc-*),
+  sharp 0.35.5 → 0.35.6, @swc/helpers 0.5.23 → 0.5.24, semver 7.8.5 →
+  7.8.6, tslib 2.8.1 → 2.9.1. No eslint-config-next in this project.
+- mapr-synthetic-trainer: ws 8.22.0 → 8.23.1, body-parser 2.3.0 → 2.4.0,
+  qs 6.16.0 → 6.17.1, websocket-driver 0.7.5 → 0.8.3, cross-spawn 7.0.6 →
+  7.1.2, fast-xml-parser 5.11.2 → 5.12.1, strnum 2.4.2 → 2.5.1, is-unsafe,
+  xml-naming, websocket-extensions, fast-xml-builder (patch bumps).
+
+Left, all because the fix needs a major bump that the parent package does
+not allow yet (npm says "fix available" but `npm audit fix` can't apply it):
+- tar (high, root, dev only via @capacitor/cli): every 7.x is affected
+  (fixed in 8.0.2); the newest @capacitor/cli still requires `tar ^7.5.3`.
+  Only the build machine runs it, on archives the CLI picks itself.
+- glob / minimatch / rimraf → gaxios / gcp-metadata / google-gax (moderate,
+  root and trainer): firebase-admin → @google-cloud/firestore-api →
+  google-gax 5.0.8 requires rimraf ^5 → glob 10 → minimatch 9; no fixed 9.x
+  or 10.x exists. root's @capacitor/cli also pulls glob 13 / minimatch 10.
+- uuid (moderate, trainer): @google-cloud/storage → gaxios 6 requires uuid
+  ^9; fixed only in 11.1.1.
+Recheck when firebase-admin or @capacitor/cli ship updates.
+
+Checks after the update: root vitest (453 files, 3252 tests), lint, build
+and `npx cap --version` (8.6.0) pass; admin-dashboard vitest (48 tests),
+typecheck and build pass; trainer tests (16), `node --check` on every
+entry file and a ws/express import smoke test pass.
 
 ## Security pass 2: secrets scan (2026-12-02; scan only, no history rewrite, no key rotated)
 
