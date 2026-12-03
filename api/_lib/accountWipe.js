@@ -151,6 +151,9 @@ export async function wipeAccountData(db, uid, { bucket = null, tips = deleteMyT
     for (const d of streaks) await db.recursiveDelete(d.ref);
     return streaks.length;
   });
+  // Their once-per-day payout ledger (streakPayouts.js), kept through resets
+  // and leaves, goes with them: a deleted account's uid never streaks again.
+  await step('streak_day_payouts', async () => deleteRefs(db, (await docsWhere(db, 'streak_day_payouts', 'memberIds', 'array-contains', uid)).map((d) => d.ref)));
   await step('group_trips', async () => {
     const trips = await docsWhere(db, 'group_trips', 'memberUids', 'array-contains', uid);
     for (const d of trips) {

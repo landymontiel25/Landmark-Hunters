@@ -17,7 +17,9 @@ const FREEZES_PER_MONTH = 2;
 // they want it back to a real, honest 0 rather than a number neither of
 // them actually earned. Resets everything BUT the pairing itself
 // (memberIds/memberNames/cityId/mode/createdAt untouched) -- either member
-// can call it for their own pair.
+// can call it for their own pair. Days already paid stay paid: the
+// streak_day_payouts ledger (_lib/streakPayouts.js) is not touched, so
+// closing today again after a reset pays nothing.
 async function handler(req, res) {
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' });

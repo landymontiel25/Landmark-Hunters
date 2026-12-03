@@ -10,6 +10,7 @@ import { userDayKey } from './streakClock.js';
 import { takeDailyQuota } from './usageQuota.js';
 import { withCors } from './cors.js';
 import { placeInfo, expectedPhoto } from './photoBonus.js';
+import { loadPlace } from './loadPlace.js';
 import { isVerifiedCheckin } from '../../src/lib/realCheckin.js';
 
 // "I'll take another picture" (owner, 2026-11-28): a place with no public
@@ -22,7 +23,7 @@ import { isVerifiedCheckin } from '../../src/lib/realCheckin.js';
 // check (photoCheck.js) must say it shows the place. Once per place.
 export const COMMUNITY_PHOTO_POINTS = 10;
 
-export async function awardCommunityPhotoBonus(db, uid, { regionId, landmarkId, photoUrl }, { dayId = null, boards = true, check = photoShowsPlace, guard = guardPhoto, quota = takeDailyQuota } = {}) {
+export async function awardCommunityPhotoBonus(db, uid, { regionId, landmarkId, photoUrl }, { dayId = null, boards = true, check = photoShowsPlace, guard = guardPhoto, quota = takeDailyQuota, load = loadPlace } = {}) {
   const paidRef = db.collection('community_photo_bonuses').doc(`${uid}_${landmarkId}`);
   if ((await paidRef.get()).exists) return { awarded: 0, reason: 'already' };
   if (!isOwnPlacePhoto(photoUrl, uid, landmarkId)) return { awarded: 0, reason: 'bad-photo' };
@@ -41,7 +42,8 @@ export async function awardCommunityPhotoBonus(db, uid, { regionId, landmarkId, 
   const q = await quota('ai-photo', { uid });
   if (!q.ok) return { awarded: 0, reason: 'check-limit' };
 
-  const place = placeInfo(landmarkId, verified);
+  // The server's own name for the place, never the check-in's (photoBonus.js placeInfo).
+  const place = placeInfo(landmarkId, verified, await load(db, verified.region || regionId, landmarkId).catch(() => null));
   const v = await check({ url: photoUrl, place });
   if (v.failed || v.reason === 'check failed') return { awarded: 0, reason: 'check-failed' };
   if (!v.ok) return { awarded: 0, reason: 'photo-not-of-place', expected: expectedPhoto(place), why: v.reason || null };
