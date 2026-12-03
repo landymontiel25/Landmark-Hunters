@@ -90,6 +90,15 @@ await t('"How did you hear about us?": a known answer, and Other\'s own words on
   await assertFails(setDoc(me, { heardFrom: 'other', heardFromAt: at, heardFromOther: '' }, { merge: true }));
   await assertFails(setDoc(doc(as('bob'), 'users/alice/private/main'), { heardFrom: 'tv', heardFromAt: at }, { merge: true }));
 });
+await t('"How did you hear": Facebook is an answer; the retired news-blog cannot be set, but an old one does not block other saves', async () => {
+  // A fresh account (alice's doc already holds Other's text from above).
+  const me = doc(as('dana'), 'users/dana/private/main');
+  const at = 1795000000000;
+  await assertSucceeds(setDoc(me, { heardFrom: 'facebook', heardFromAt: at }, { merge: true }));
+  await assertFails(setDoc(me, { heardFrom: 'news-blog', heardFromAt: at }, { merge: true }));
+  await seed((db) => setDoc(doc(db, 'users/carol/private/main'), { heardFrom: 'news-blog', heardFromAt: at }));
+  await assertSucceeds(setDoc(doc(as('carol'), 'users/carol/private/main'), { pushTokens: { t: { platform: 'ios' } } }, { merge: true }));
+});
 await t('migration: owner can delete the legacy private fields (incl. email) off the public doc', () =>
   assertSucceeds(updateDoc(doc(as('alice'), 'users/alice'), { email: deleteField(), homeAddress: deleteField(), homeCoords: deleteField(), pushTokens: deleteField(), displayName: 'alice' })));
 await t('a public-doc email must still be the real one', () => assertFails(updateDoc(doc(as('bob'), 'users/bob'), { email: 'evil@x.com' })));

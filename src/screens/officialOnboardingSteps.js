@@ -24,6 +24,9 @@ export const OO_STEPS = [
   { id: 'home', label: 'Hometown', act: 3 },
   { id: 'notify', label: 'Back-home notification', act: 4 },
   { id: 'hometown', label: 'Hometown Transition', act: 4 },
+  // The real onboarding's last question, before "You're all set" (owner,
+  // 2026-12-02). Same screen as the real step; here it saves nothing.
+  { id: 'heard', label: 'How did you hear', act: 4 },
 ];
 
 export const CHECKIN_POINTS = 100;

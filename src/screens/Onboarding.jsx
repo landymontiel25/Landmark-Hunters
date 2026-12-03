@@ -28,7 +28,8 @@ import OnboardingRateStep from '../components/OnboardingRateStep';
 import OnboardingCheckinStep from '../components/OnboardingCheckinStep';
 import LocationAlwaysStep from '../components/LocationAlwaysStep';
 import ErrorNotice from '../components/ErrorNotice';
-import { HEARD_FROM, HEARD_FROM_OTHER_MAX, saveHeardFrom } from '../lib/heardFrom';
+import { saveHeardFrom } from '../lib/heardFrom';
+import HeardFromQuestion from '../components/HeardFromQuestion';
 import { SkeletonList } from '../components/Skeleton';
 import { ALWAYS_LOCATION_ON } from '../lib/featureFlags';
 
@@ -375,61 +376,14 @@ function VerifyEmail({ email, resend, refresh }) {
 // "How did you hear about Landmark Hunters?" One tap saves it and moves on;
 // Other opens a short text box first (owner, 2026-12-02); Skip, always
 // there, saves nothing and moves on. The save never holds up the finish: it
-// runs in the background and a failed one is dropped.
+// runs in the background and a failed one is dropped. The screen itself is
+// shared with the Test tab's simulation (components/HeardFromQuestion.jsx).
 function HeardFromStep({ uid, onDone }) {
-  const [otherOpen, setOtherOpen] = useState(false);
-  const [otherText, setOtherText] = useState('');
-  const finish = (saving) => {
-    saving.catch(() => {});
+  const answer = (id, text) => {
+    (id === 'other' ? saveHeardFrom(uid, id, text) : saveHeardFrom(uid, id)).catch(() => {});
     onDone();
   };
-  const pick = (id) => (id === 'other' ? setOtherOpen(true) : finish(saveHeardFrom(uid, id)));
-  return (
-    <div className="lab-center nav-clear heard-from">
-      <h1 className="screen-title">How did you hear about Landmark Hunters?</h1>
-      <p className="screen-subtitle">One tap. It's optional.</p>
-      <div className="chip-grid heard-from-options" role="group" aria-label="How did you hear about Landmark Hunters?">
-        {HEARD_FROM.map((o) => {
-          const on = o.id === 'other' && otherOpen;
-          return (
-            <button key={o.id} type="button" className={`chip heard-from-option${on ? ' selected' : ''}`} aria-pressed={on} onClick={() => pick(o.id)}>
-              <span>{o.label}</span>
-            </button>
-          );
-        })}
-      </div>
-      {otherOpen && (
-        <form
-          className="heard-from-other"
-          style={{ marginTop: 16 }}
-          onSubmit={(e) => {
-            e.preventDefault();
-            finish(saveHeardFrom(uid, 'other', otherText));
-          }}
-        >
-          <input
-            className="rating-comment heard-from-other-input"
-            type="text"
-            name="heard-from-other"
-            autoComplete="off"
-            autoCapitalize="sentences"
-            aria-label="Where did you hear about us?"
-            placeholder="Where did you hear about us?"
-            maxLength={HEARD_FROM_OTHER_MAX}
-            value={otherText}
-            onChange={(e) => setOtherText(e.target.value)}
-            autoFocus
-          />
-          <button type="submit" className="btn btn-primary btn-block" style={{ marginTop: 12 }}>
-            Save
-          </button>
-        </form>
-      )}
-      <button type="button" className="btn btn-ghost btn-block" style={{ marginTop: 14 }} onClick={onDone}>
-        Skip
-      </button>
-    </div>
-  );
+  return <HeardFromQuestion onAnswer={answer} onSkip={onDone} />;
 }
 
 // The old "Tell Mapr what you love" step and the test tab's "Anything else?"
