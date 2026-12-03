@@ -14,6 +14,18 @@ rating counts toward the 10, so the rate step never asks about that place
 again. A check-in count read that hangs past the slow-load wait drops the step
 and goes on to rating. Done in code and unit tests; NOT verified live (no
 device or browser run of a fresh sign-up yet).
+## Official Onboarding Act 1 Scene 3: gray place pins, one "you are here" dot (2026-12-03, NOT verified live)
+
+Test tab only (a simulation, nothing saved). Intro screen 3's map
+(`IntroMap` in `OfficialOnboardingLab.jsx`, drawn by `RouteMap` in
+`ExplainerImagesLab.jsx`) showed the city's other places as blue
+white-ringed dots that read as iOS location dots. They are now small gray
+dots with a thin dark edge that can't be tapped, and the map shows exactly
+one iOS-style "you are here" dot (blue, white ring, still halo, class
+`oo-you-are-here`) at a fixed sample point just before stop 1. No location
+permission is asked for. Done in code and checked on a local dev server in
+light and dark mode with screenshots; NOT checked on the deployed site or
+TestFlight.
 
 ## Hometown Transition: out of onboarding, into the real app (2026-12-02)
 
