@@ -202,18 +202,63 @@ describe('Official Onboarding (Test tab)', () => {
     expect(bubbles(el)).not.toMatch(/picked nothing|I guessed|your your/);
     // Mapr speaks in the first person with contractions (owner, 2026-11-14).
     expect(bubbles(el)).not.toMatch(/Mapr built|This is not|It is built/);
-    // A traveler question, not a commitment one (owner, 2026-11-14): all
-    // four for now, the owner keeps one.
+    // Traveler questions, not a commitment one (owner, 2026-11-14), one per
+    // page (owner, 2026-12-03): the next only shows once this one is answered.
     expect(el.textContent).not.toMatch(/committed/i);
-    for (const ask of ['What kind of traveler are you?', 'How do you like to spend a day in a new city?', "What's your ideal pace?", 'When are you traveling?']) expect(bubbles(el)).toContain(ask);
-    for (const option of ['Explorer', 'Foodie', 'Chill', 'Adventurer', 'Wander and see what happens', 'Plan every stop', 'Follow what locals do', 'Slow and relaxed', 'See as much as possible', 'This weekend', 'Next month', 'Just dreaming for now']) expect(button(el, option)).toBeTruthy();
-    expect([...el.querySelectorAll('button')].filter((b) => b.textContent === 'A bit of both')).toHaveLength(2);
+    expect(el.textContent).toContain('Question 1 of 3');
+    expect(el.querySelectorAll('.oo-question')).toHaveLength(1);
+    expect(bubbles(el)).toContain('What kind of traveler are you?');
+    expect(bubbles(el)).not.toContain('How do you like to spend a day in a new city?');
+    for (const option of ['Explorer', 'Foodie', 'Chill', 'Adventurer']) expect(button(el, option)).toBeTruthy();
+    expect(button(el, 'Plan every stop')).toBeFalsy();
+    expect(next().disabled).toBe(true);
     await click(button(el, 'Foodie'));
     expect(button(el, 'Foodie').getAttribute('aria-checked')).toBe('true');
-    expect(el.textContent).toContain('128 people built a day like this today.');
+    // The pressed answer turns green with a checkmark (owner, 2026-12-03).
+    expect(button(el, 'Foodie').classList.contains('oo-answer')).toBe(true);
+    expect(button(el, 'Foodie').querySelector('.oo-answer-check').textContent).toBe('\u{2713}');
+    expect(button(el, 'Chill').querySelector('.oo-answer-check')).toBeNull();
+    // No sample number anymore (owner, 2026-12-03).
+    expect(el.textContent).not.toMatch(/people built a day like this|sample number/);
+    await click(next());
+    expect(el.textContent).toContain('Question 2 of 3');
+    expect(el.querySelectorAll('.oo-question')).toHaveLength(1);
+    expect(bubbles(el)).toContain('How do you like to spend a day in a new city?');
+    expect(bubbles(el)).not.toContain('What kind of traveler are you?');
+    expect(bubbles(el)).not.toContain("What's your ideal pace?");
+    expect(next().disabled).toBe(true);
+    await click(button(el, 'Follow what locals do'));
+    await click(next());
+    expect(el.textContent).toContain('Question 3 of 3');
+    expect(bubbles(el)).toContain("What's your ideal pace?");
+    for (const option of ['Slow and relaxed', 'See as much as possible', 'A bit of both']) expect(button(el, option)).toBeTruthy();
+    await click(button(el, 'Slow and relaxed'));
+    await click(next());
+    // "When are you traveling?" is gone (owner, 2026-12-03).
+    expect(el.textContent).not.toMatch(/When are you traveling|This weekend|Just dreaming/);
+    // The answers shape Mapr's day: its line and the re-planned day.
+    expect(bubbles(el)).toBe("Got it. I'll plan 2 stops a day within 1600 m of each other, lean toward Food, and pick lesser-known places over the busy ones.");
+    expect(el.querySelector('.oo-shaped').textContent).toContain('Foodie: I lean your stops toward Food.');
+    expect(el.querySelector('.oo-shaped').textContent).toContain('Follow what locals do: I pick lesser-known places over the busy ones.');
+    expect(el.querySelector('.oo-shaped').textContent).toContain('Slow and relaxed: 2 stops, close together.');
+    // The re-planned day is a numbered list like step 5's, not a sentence with arrows.
+    const shaped = el.querySelector('.oo-shaped-day');
+    expect(shaped.querySelector('.oo-day-title').textContent).toBe('Your Miami day');
+    const shapedStops = [...shaped.querySelectorAll('ol.oo-day-list li')].map((li) => li.textContent);
+    expect(shapedStops).toHaveLength(2);
+    shapedStops.forEach((name) => expect(name.trim()).not.toBe(''));
+    expect(shaped.querySelector('.oo-day-meta').textContent).toMatch(/^2 stops · /);
+    expect(shaped.textContent).not.toContain('→');
     await click(next());
 
     expect(bubbles(el)).toContain('Save your 100 points + your day. It takes 20 seconds.');
+    // Every time, in bold, not caps (owner, 2026-12-03).
+    expect(bubbles(el)).toContain("Every time you're at a place, tap it on the map and choose an option: check in, rate, or save. Every time. That's how I learn what you like.");
+    expect([...el.querySelectorAll('strong.oo-every')].map((b) => b.textContent)).toEqual(['Every time', 'Every time']);
+    expect(el.textContent).not.toContain('EVERY TIME');
+    // The hometown note at sign-up, in the owner's words; the notification
+    // itself never shows here.
+    expect(el.querySelector('.oo-rider').textContent).toContain("When you go back to your hometown, you'll get a back-home notification.");
     const buttons = [...el.querySelectorAll('button')].map((b) => b.textContent);
     expect(buttons.findIndex((t) => t.includes('Sign up with Google'))).toBeLessThan(buttons.findIndex((t) => t.includes('Create Account')));
     await click(button(el, 'Sign up with Google'));
@@ -226,7 +271,9 @@ describe('Official Onboarding (Test tab)', () => {
     for (let i = 0; i < 4; i++) await click(button(el, 'Next tab') || button(el, 'Finish'));
     expect(bubbles(el)).toContain("Your points, streaks and check-ins live here.");
     await click(button(el, 'Finish'));
-    expect(bubbles(el)).toContain("See you tomorrow, traveler. I'll have 3 new places near you.");
+    // The closing line, exactly (owner, 2026-12-03).
+    expect(bubbles(el)).toBe('Start your journey now!');
+    expect(bubbles(el)).not.toContain('See you tomorrow');
     expect(el.querySelector('.oo-hook-photo img').getAttribute('src')).toBe('/onboarding/onboarding-see-you-tomorrow.jpg');
     await click(button(el, 'Finish'));
 
@@ -236,7 +283,12 @@ describe('Official Onboarding (Test tab)', () => {
     // of this flow.
     expect(bubbles(el)).toContain("Where's home?");
     expect(el.textContent).not.toContain('already convinced');
+    // Required: nothing picked yet, Finish off until a city is picked.
+    expect(el.querySelector('[aria-label="Your hometown"] [aria-checked="true"]')).toBeNull();
+    expect(button(el, 'Finish').disabled).toBe(true);
+    expect(button(el, 'Skip')).toBeFalsy();
     await click(button(el, 'Miami'));
+    expect(button(el, 'Finish').disabled).toBe(false);
     await click(button(el, 'Finish'));
 
     // Step 10: the real onboarding's last question, right before the finish.
@@ -255,6 +307,10 @@ describe('Official Onboarding (Test tab)', () => {
     expect(el.textContent).toContain('What Mapr reads');
     expect(el.textContent).toContain('"No chains please"');
     expect(el.textContent).toContain('Location: Always');
+    expect(bubbles(el)).toBe("You're all set. Start your journey now!");
+    expect(el.textContent).not.toContain('See you tomorrow');
+    expect(el.textContent).toContain('Traveler: Foodie (I lean your stops toward Food.) · Follow what locals do (I pick lesser-known places over the busy ones.) · Slow and relaxed (2 stops, close together.)');
+    expect(el.textContent).toContain("Mapr's settings: 2 stops · up to 1600 m between two · leaning toward Food · local (in memory, not saved)");
     expect(el.textContent).toContain('Saved to itinerary: 3 stops');
     expect(el.querySelectorAll('.oo-summary-list li')).toHaveLength(3);
     // The Hometown Transition's picks are never reached in this flow anymore.
@@ -326,20 +382,115 @@ describe('Official Onboarding (Test tab)', () => {
     expect(bubbles(el)).toContain('What kind of traveler are you?');
   });
 
+  it('changing an answer changes what Mapr says and builds (owner, 2026-12-03)', async () => {
+    const el = await render();
+    await click([...el.querySelectorAll('.lab-step')].find((b) => b.textContent === '7. Summary'));
+    const next = () => [...el.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Next \u{2192}');
+    await click(button(el, 'Chill'));
+    await click(next());
+    await click(button(el, 'Wander and see what happens'));
+    await click(next());
+    await click(button(el, 'See as much as possible'));
+    await click(next());
+    expect(bubbles(el)).toBe("Got it. I'll plan 4 stops a day within 8000 m of each other, lean toward Parks & Nature, and make every stop a different kind of place.");
+    expect(el.querySelectorAll('.oo-shaped-day ol.oo-day-list li')).toHaveLength(4);
+    expect(el.querySelector('.oo-shaped-day .oo-day-meta').textContent).toMatch(/^4 stops · /);
+    expect(el.querySelector('.oo-shaped-day').textContent).not.toContain('→');
+    expect(el.textContent).not.toContain('Question');
+    // Back to question 3 to change the pace: Mapr's line follows.
+    await click(el.querySelector('.oo-back'));
+    expect(el.textContent).toContain('Question 3 of 3');
+    expect(button(el, 'See as much as possible').getAttribute('aria-checked')).toBe('true');
+    await click(button(el, 'Slow and relaxed'));
+    await click(next());
+    expect(bubbles(el)).toBe("Got it. I'll plan 2 stops a day within 1600 m of each other, lean toward Parks & Nature, and make every stop a different kind of place.");
+    expect(el.querySelectorAll('.oo-shaped-day ol.oo-day-list li')).toHaveLength(2);
+    expect(el.querySelector('.oo-shaped-day .oo-day-meta').textContent).toMatch(/^2 stops · /);
+    expect(el.querySelector('.oo-shaped-day').textContent).not.toContain('→');
+  });
+
+  it('Back between the questions keeps the answers; the next question still waits for an answer', async () => {
+    const el = await render();
+    const step = (label) => [...el.querySelectorAll('.lab-step')].find((b) => b.textContent === label);
+    await click(step('7. Summary'));
+    const next = () => [...el.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Next \u{2192}');
+    // No Back on question 1.
+    expect(el.querySelector('.oo-back')).toBeNull();
+    await click(button(el, 'Explorer'));
+    await click(next());
+    expect(el.textContent).toContain('Question 2 of 3');
+    expect(next().disabled).toBe(true);
+    await click(el.querySelector('.oo-back'));
+    expect(el.textContent).toContain('Question 1 of 3');
+    expect(button(el, 'Explorer').getAttribute('aria-checked')).toBe('true');
+    await click(button(el, 'Foodie'));
+    expect(button(el, 'Explorer').getAttribute('aria-checked')).toBe('false');
+    await click(next());
+    await click(button(el, 'Plan every stop'));
+    await click(next());
+    await click(button(el, 'A bit of both'));
+    await click(next());
+    expect(bubbles(el)).toContain('lean toward Food');
+    // Leaving and coming back to the Summary reopens the questions, answers kept.
+    await click(step('8. Sign up'));
+    await click(step('7. Summary'));
+    expect(el.textContent).toContain('Question 1 of 3');
+    expect(button(el, 'Foodie').getAttribute('aria-checked')).toBe('true');
+    expect(next().disabled).toBe(false);
+  });
+
+  it('the hometown stays required: no Skip, Finish off until a city is picked', async () => {
+    const { HomeAsk } = await import('./HometownTransition');
+    const onNext = vi.fn();
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    await act(async () => createRoot(container).render(<HomeAsk data={{ home: null }} set={() => {}} note={() => {}} onNext={onNext} />));
+    expect(button(container, 'Skip')).toBeFalsy();
+    expect(button(container, 'Finish').disabled).toBe(true);
+    // The simulation starts with no hometown: the step opens with none picked.
+    const el = await render();
+    await click([...el.querySelectorAll('.lab-step')].find((b) => b.textContent === '9. Hometown'));
+    expect(el.querySelector('[aria-label="Your hometown"] [aria-checked="true"]')).toBeNull();
+    expect(button(el, 'Skip')).toBeFalsy();
+    expect(button(el, 'Finish').disabled).toBe(true);
+    await click(button(el, 'Lake Como'));
+    expect(button(el, 'Finish').disabled).toBe(false);
+  });
+
   // The Hometown Transition moved out to its own Test-tab subtab (owner,
   // 2026-12-02; HometownTransitionLab.jsx, built from HometownTransition.jsx).
-  // Nothing in this simulation shows or mentions it anymore.
-  it('never shows or mentions the Hometown Transition, the back-home notification, or their copy', async () => {
+  // Nothing in this simulation shows it. The one exception is the owner's
+  // sign-up note (2026-12-03) that a back-home notification comes later: a
+  // sentence, never the notification or the screen.
+  it('never shows the Hometown Transition or the back-home notification; only the sign-up note mentions it', async () => {
+    const { SAY } = await import('./officialOnboardingSteps');
+    const RIDER = "When you go back to your hometown, you'll get a back-home notification.";
+    expect(SAY.homeRider).toBe(RIDER);
     const el = await render();
-    for (const step of [...el.querySelectorAll('.lab-step')]) {
+    const steps = [...el.querySelectorAll('.lab-step')];
+    for (const step of steps) {
       await click(step);
       expect(el.textContent).not.toContain('Hometown Transition');
-      expect(el.textContent).not.toMatch(/back[- ]home/i);
+      // The transition's own screens (BackHome, Hometown) never render.
+      expect(el.querySelector('.oo-home-phone, .oo-home-map, .oo-home-picks, .oo-home-save')).toBeNull();
+      // "back home" only ever appears inside the sign-up note.
+      const rider = el.querySelector('.oo-rider');
+      const rest = el.textContent.replace(rider?.textContent || '', '');
+      expect(rest).not.toMatch(/back[- ]home/i);
+      if (rider) expect(rider.textContent).toContain(RIDER);
     }
+    await click(steps.find((b) => b.textContent === '8. Sign up'));
+    expect(el.querySelector('.oo-rider')).toBeTruthy();
     const { readFileSync } = await import('node:fs');
+    const lab = readFileSync('src/screens/OfficialOnboardingLab.jsx', 'utf8');
+    // Only the hometown question comes from HometownTransition.jsx.
+    expect(lab).toMatch(/import \{ HomeAsk \} from '\.\/HometownTransition';/);
+    expect(lab).not.toMatch(/\bBackHome\b|<Hometown\b/);
     for (const f of ['src/screens/OfficialOnboardingLab.jsx', 'src/screens/officialOnboardingSteps.js']) {
       const src = readFileSync(f, 'utf8');
-      expect(src, f).not.toMatch(/Hometown Transition|back[- ]home|hometownSay|hometownNotification/i);
+      expect(src, f).not.toMatch(/Hometown Transition|hometownSay|hometownNotification/i);
+      // The note's sentence is the only "back-home" in the source.
+      expect(src.replace(RIDER, ''), f).not.toMatch(/back[- ]home/i);
     }
   });
 });
@@ -370,6 +521,40 @@ describe('Official Onboarding pieces', () => {
       const text = summaryLines({ city: miami, chips, stops: day }).join(' ');
       expect(text).not.toMatch(/picked nothing|I guessed|your your|\u2014/);
     }
+  });
+
+  it('every traveler answer sets one of Mapr\'s day settings, and "When are you traveling?" is gone (owner, 2026-12-03)', async () => {
+    const { TRAVELER_QUESTIONS, MAPR_DEFAULTS, maprPrefs, maprFollowUp, SAY } = await import('./officialOnboardingSteps');
+    expect(TRAVELER_QUESTIONS.map((q) => q.id)).toEqual(['kind', 'day', 'pace']);
+    expect(TRAVELER_QUESTIONS.some((q) => /when are you traveling/i.test(q.ask))).toBe(false);
+    for (const q of TRAVELER_QUESTIONS)
+      for (const o of q.options) {
+        expect(Object.keys(o.set).length, o.label).toBeGreaterThan(0);
+        expect(Object.keys(o.set).every((k) => k in MAPR_DEFAULTS), o.label).toBe(true);
+        expect(o.shapes, o.label).toBeTruthy();
+      }
+    expect(maprPrefs({})).toEqual(MAPR_DEFAULTS);
+    expect(maprPrefs({ kind: 'Foodie', day: 'Plan every stop', pace: 'Slow and relaxed' })).toEqual({ lean: 'food', mix: 'popular', stops: 2, maxHop: 1600 });
+    expect(maprFollowUp({ kind: 'Explorer' })).toBe("Got it. I'll plan 3 stops a day and lean toward Art & Culture.");
+    expect(maprFollowUp({ kind: 'Foodie', day: 'A bit of both', pace: 'A bit of both' })).toBe("Got it. I'll plan 3 stops a day within 3200 m of each other, lean toward Food, and mix well-known places with a lesser-known one.");
+    expect(SAY.hook).toEqual(['Start your journey now!']);
+    expect(SAY.done).toEqual(["You're all set. Start your journey now!"]);
+  });
+
+  it('re-plans the day from the settings: stop count, lean, walking distance and order', async () => {
+    const { planDay, routeMeters } = await import('./officialOnboardingSteps');
+    expect(planDay(miami, [], { stops: 2 })).toHaveLength(2);
+    expect(planDay(miami, [], { stops: 4, maxHop: 8000 })).toHaveLength(4);
+    const food = planDay(miami, [], { lean: 'food', stops: 3, maxHop: 3200 });
+    expect(food[0].categories).toContain('food');
+    expect(new Set(food.map((s) => s.id)).size).toBe(3);
+    const close = planDay(miami, ['food'], { stops: 3, maxHop: 1600 });
+    const far = planDay(miami, ['food'], { stops: 3, maxHop: 50000, mix: 'variety' });
+    expect(routeMeters(close)).toBeLessThanOrEqual(2 * 1600);
+    expect(new Set(far.map((s) => s.categories?.[0])).size).toBe(3);
+    const pop = (d) => d[0].popularity || 0;
+    expect(pop(planDay(miami, ['food'], { mix: 'popular' }))).toBeGreaterThan(pop(planDay(miami, ['food'], { mix: 'local' })));
+    expect(planDay(null, [], {})).toEqual([]);
   });
 
   it("says the reflection in the owner's words and turns picks into love-it answers", () => {
