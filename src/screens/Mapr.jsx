@@ -56,6 +56,7 @@ import { writePersisted } from '../lib/usePersistentState';
 import { useToast } from '../lib/ToastContext';
 import { API_BASE } from '../lib/apiBase';
 import { tasteContextFor, normalizeRequestFor } from '../lib/requestFor';
+import { safeHref } from '../lib/safeHref';
 
 // "You haven't told Mapr what you like yet" nudge -- shown once (per
 // device/account) until either dismissed outright or satisfied by actually
@@ -104,7 +105,7 @@ function placeLink(stop, key) {
   }
   if (/^https?:\/\//.test(stop.url || '')) {
     return (
-      <a key={key} href={stop.url} target="_blank" rel="noopener noreferrer" className="chat-place-link">
+      <a key={key} href={safeHref(stop.url)} target="_blank" rel="noopener noreferrer" className="chat-place-link">
         {stop.name}
       </a>
     );
@@ -1239,7 +1240,7 @@ export default function Mapr() {
                           </DirectionsButton>
                           {/* Where a searched place was found, like a web answer's source. */}
                           {stop.external && /^https?:\/\//.test(stop.url || '') && (
-                            <a href={stop.url} target="_blank" rel="noopener noreferrer" className="chatlab-stop-link-btn chatlab-stop-source">
+                            <a href={safeHref(stop.url)} target="_blank" rel="noopener noreferrer" className="chatlab-stop-link-btn chatlab-stop-source">
                               Source
                             </a>
                           )}

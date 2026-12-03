@@ -23,6 +23,15 @@ service cloud.firestore {
         && request.auth.token.get('firebase', {}).get('sign_in_provider', '') == 'anonymous';
     }
 
+    // Text other people see (reviews, replies, user-added landmarks, feature
+    // requests, group trip names) is plain text: no HTML-like tag (a "<" right before
+    // a letter, "/", "!" or "?"). "I <3 it" and "a < b" still pass. Security
+    // pass item 5, 2026-12-02; the app shows text as text, this keeps markup
+    // out of the data too.
+    function plainText(s) {
+      return !s.matches('[\\s\\S]*<[a-zA-Z/!?][\\s\\S]*');
+    }
+
     // A friend request from `fromUid` to `toUid` is waiting. Its id is
     // always "{from}_{to}" (see friend_requests below).
     function pendingRequest(fromUid, toUid) {
@@ -889,7 +898,7 @@ service cloud.firestore {
         && request.resource.data.userId == request.auth.uid
         && reviewPhotosOk(request.resource.data)
         && !request.resource.data.keys().hasAny(['reportedBy'])
-        && request.resource.data.get('comment', '').size() <= 500
+        && request.resource.data.get('comment', '').size() <= 500 && plainText(request.resource.data.get('comment', ''))
         && reviewHiddenOk(request.resource.data)
         && reviewVisibilityOk(request.resource.data)
         && guestReviewPrivate(request.resource.data)
@@ -908,7 +917,7 @@ service cloud.firestore {
             && request.resource.data.userId == request.auth.uid
             && reviewPhotosOk(request.resource.data)
             && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['reportedBy', 'userId'])
-            && request.resource.data.get('comment', '').size() <= 500
+            && request.resource.data.get('comment', '').size() <= 500 && plainText(request.resource.data.get('comment', ''))
             && reviewHiddenOk(request.resource.data)
             && reviewVisibilityOk(request.resource.data)
             && guestReviewPrivate(request.resource.data)
@@ -947,7 +956,8 @@ service cloud.firestore {
         && (!('userName' in request.resource.data) || (request.resource.data.userName is string && request.resource.data.userName.size() <= 60))
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 500;
+        && request.resource.data.text.size() <= 500
+        && plainText(request.resource.data.text);
       // The reply's own author, the review's author (moderating their own
       // thread), or an admin can remove a reply. No editing in v1.
       allow update: if false;
@@ -1274,8 +1284,8 @@ service cloud.firestore {
              'summary', 'facts', 'free', 'typicalMinutes', 'hours', 'topic', 'status', 'createdBy', 'createdAt'])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 120
-        && request.resource.data.get('summary', '').size() <= 2000
+        && request.resource.data.name.size() <= 120 && plainText(request.resource.data.name)
+        && request.resource.data.get('summary', '').size() <= 2000 && plainText(request.resource.data.get('summary', ''))
         && request.resource.data.get('images', []).size() <= 10
         && request.resource.data.get('facts', []).size() <= 20
         && request.resource.data.get('categories', []).size() <= 10
@@ -1314,8 +1324,8 @@ service cloud.firestore {
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.status == 'pending'
         && request.resource.data.keys().hasOnly(['userId', 'userName', 'title', 'description', 'reason', 'status', 'createdAt'])
-        && request.resource.data.title is string && request.resource.data.title.size() <= 80
-        && request.resource.data.get('description', '') is string && request.resource.data.get('description', '').size() <= 1000
+        && request.resource.data.title is string && request.resource.data.title.size() <= 80 && plainText(request.resource.data.title)
+        && request.resource.data.get('description', '') is string && request.resource.data.get('description', '').size() <= 1000 && plainText(request.resource.data.get('description', ''))
         && request.resource.data.get('reason', '') is string && request.resource.data.get('reason', '').size() <= 1000
         && request.resource.data.get('userName', '') is string && request.resource.data.get('userName', '').size() <= 80;
       allow update: if request.auth != null && isAdmin();
@@ -1373,7 +1383,7 @@ service cloud.firestore {
     }
     function groupTripFieldsOk() {
       let d = request.resource.data;
-      return d.name is string && d.name.size() > 0 && d.name.size() <= 80
+      return d.name is string && d.name.size() > 0 && d.name.size() <= 80 && plainText(d.name)
         && d.memberUids.size() <= 25
         && d.get('places', []).size() <= 60;
     }

@@ -73,6 +73,7 @@ import MissionPanel from '../components/MissionPanel';
 import { isRealCheckin } from '../lib/realCheckin';
 import { clearPersisted } from '../lib/usePersistentState';
 import { useDisagreementAsk } from '../lib/useDisagreementAsk';
+import { safeHref } from '../lib/safeHref';
 
 const CATEGORY_LABEL = Object.fromEntries(INTERESTS.map((i) => [i.id, i.label]));
 
@@ -1084,7 +1085,7 @@ function LandmarkDetailBody() {
             {landmark.closedSource && (
               <>
                 {' '}
-                <a href={landmark.closedSource} target="_blank" rel="noopener noreferrer">
+                <a href={safeHref(landmark.closedSource)} target="_blank" rel="noopener noreferrer">
                   Source
                 </a>
               </>
@@ -1124,7 +1125,7 @@ function LandmarkDetailBody() {
               {landmark.factSources?.[f] && (
                 <>
                   {' '}
-                  <a className="fact-source" href={landmark.factSources[f]} target="_blank" rel="noreferrer">
+                  <a className="fact-source" href={safeHref(landmark.factSources[f])} target="_blank" rel="noreferrer">
                     {sourceHost(landmark.factSources[f])}
                   </a>
                 </>
@@ -1173,7 +1174,7 @@ function LandmarkDetailBody() {
           {landmark.osmUrl && (
             <>
               {' · '}
-              <a href={landmark.osmUrl} target="_blank" rel="noreferrer">
+              <a href={safeHref(landmark.osmUrl)} target="_blank" rel="noreferrer">
                 View on OpenStreetMap
               </a>
             </>

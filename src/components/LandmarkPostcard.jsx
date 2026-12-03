@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { usePlacePhoto } from '../lib/usePlacePhoto';
 import PlacePhotoCredit from './PlacePhotoCredit';
 import { IMAGE_CREDITS } from '../data/imageCredits';
+import { safeHref } from '../lib/safeHref';
 
 // swipeable: renders a horizontal scroll-snap gallery with dot indicators
 // when the landmark has more than one photo. Non-swipeable contexts (list
@@ -142,7 +143,7 @@ export function CommonsCredit({ credit }) {
     <span className="place-photo-credit place-photo-credit-caption">
       Photo:{' '}
       {credit.pageUrl ? (
-        <a href={credit.pageUrl} target="_blank" rel="noopener noreferrer" onClick={stop}>
+        <a href={safeHref(credit.pageUrl)} target="_blank" rel="noopener noreferrer" onClick={stop}>
           {credit.author || 'Wikimedia Commons'}
         </a>
       ) : (
@@ -152,7 +153,7 @@ export function CommonsCredit({ credit }) {
         <>
           {', '}
           {credit.licenseUrl ? (
-            <a href={credit.licenseUrl} target="_blank" rel="noopener noreferrer" onClick={stop}>
+            <a href={safeHref(credit.licenseUrl)} target="_blank" rel="noopener noreferrer" onClick={stop}>
               {credit.license}
             </a>
           ) : (

@@ -52,6 +52,7 @@ import EditableTitle from '../components/EditableTitle';
 import { ScreenSkeleton, Skeleton, SkeletonCard, SkeletonList } from '../components/Skeleton';
 import { fmtVisitMinutes, placeSummary } from '../lib/itineraryCard';
 import { MaprLine, ProgressRing, TripPhotos } from '../components/NewUI';
+import { safeHref } from '../lib/safeHref';
 
 const ROUTE_BLUE = '#2b7fff';
 // Turn-by-turn's actual route, once directions are up -- distinct from the
@@ -1098,7 +1099,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           <ItineraryMap
             origin={routeOrigin}
             stops={displayRoute}
-            onDetails={(s) => (s.external ? s.url && window.open(s.url, '_blank', 'noopener') : navigate(`/landmarks/${region.id}/${s.id}`))}
+            onDetails={(s) => (s.external ? safeHref(s.url) && window.open(safeHref(s.url), '_blank', 'noopener') : navigate(`/landmarks/${region.id}/${s.id}`))}
             onInApp={startNav}
             navPoints={nav?.data?.points}
             navStopId={nav?.stop.id}

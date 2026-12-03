@@ -10,6 +10,7 @@ import { costLine, descriptionLine, fallbackWhy, timeLine } from '../lib/stopCar
 import { loadWhyGo, whyKey } from '../lib/whyGoApi';
 import { missionOf } from '../lib/missions';
 import { StarIcon, TargetIcon } from './HeadingIcons';
+import { safeHref } from '../lib/safeHref';
 
 // One stop on an itinerary (owner, 2026-11-14, 2026-11-15). In this order:
 // a big photo; the name with its Google rating beside it (or "New" when
@@ -142,7 +143,7 @@ export default function StopCard({ stop, visited, photo, onOpen, onDirectionsInA
               )}
               {stop.external
                 ? stop.url && (
-                    <a className="it-stop-source" href={stop.url} target="_blank" rel="noreferrer">
+                    <a className="it-stop-source" href={safeHref(stop.url)} target="_blank" rel="noreferrer">
                       Source {'↗'}
                     </a>
                   )

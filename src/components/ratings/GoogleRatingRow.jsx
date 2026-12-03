@@ -1,5 +1,6 @@
 import { formatReviews } from '../../lib/ratingSources';
 import GoogleAttribution from './GoogleAttribution';
+import { safeHref } from '../../lib/safeHref';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -25,7 +26,7 @@ export default function GoogleRatingRow({ data }) {
           <ul className="ratings-snippets">
             {data.snippets.map((s, i) => (
               <li key={i} className="ratings-snippet">
-                <a className="ratings-author" href={s.authorUrl || s.url} target="_blank" rel="noopener noreferrer">
+                <a className="ratings-author" href={safeHref(s.authorUrl || s.url)} target="_blank" rel="noopener noreferrer">
                   {s.authorPhotoUrl && <img src={s.authorPhotoUrl} alt="" className="ratings-avatar" referrerPolicy="no-referrer" />}
                   <span>{s.author}</span>
                 </a>
@@ -38,7 +39,7 @@ export default function GoogleRatingRow({ data }) {
                   </span>
                 )}
                 {s.translated && <span className="ratings-when"> Translated by Google.</span>}
-                <a className="ratings-review-link" href={s.url} target="_blank" rel="noopener noreferrer">
+                <a className="ratings-review-link" href={safeHref(s.url)} target="_blank" rel="noopener noreferrer">
                   Read on Google Maps
                 </a>
               </li>
@@ -52,7 +53,7 @@ export default function GoogleRatingRow({ data }) {
           </p>
         </>
       )}
-      <a className="ratings-see-all" href={data.url} target="_blank" rel="noopener noreferrer">
+      <a className="ratings-see-all" href={safeHref(data.url)} target="_blank" rel="noopener noreferrer">
         See reviews
       </a>
     </div>

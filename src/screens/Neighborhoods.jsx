@@ -16,6 +16,7 @@ import {
   visibleNeighborhoods,
 } from '../lib/neighborhoods';
 import './Neighborhoods.css';
+import { safeHref } from '../lib/safeHref';
 
 // The Landmarks tab's Neighborhoods subtab (owner, 2026-11-06). Browse
 // Miami's neighborhoods by Popular / Nearby / All areas, narrow them with a
@@ -144,7 +145,7 @@ export function NeighborhoodDetail({ n, onBack }) {
       {n.photoCredit && (
         <p className="nb-credit">
           Photo:{' '}
-          <a href={n.photoCredit.source} target="_blank" rel="noreferrer">
+          <a href={safeHref(n.photoCredit.source)} target="_blank" rel="noreferrer">
             {n.photoCredit.author}
           </a>
           , {n.photoCredit.license}, via Wikimedia Commons
