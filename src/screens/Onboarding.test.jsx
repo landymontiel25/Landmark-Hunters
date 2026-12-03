@@ -312,7 +312,7 @@ describe('Onboarding: optional first check-in', () => {
 
 describe('Onboarding: "How did you hear about Landmark Hunters?"', () => {
   const profile = { onboardingSource: 'signup' };
-  const OPTIONS = ['T.V.', 'Airline', 'Hotel', 'Airport', 'Tour guide', 'Instagram', 'TikTok', 'Friend or family', 'Google search', 'App Store', 'YouTube', 'News article or blog', 'Other'];
+  const OPTIONS = ['T.V.', 'Airline', 'Airport', 'Hotel', 'Instagram', 'TikTok', 'Facebook', 'YouTube', 'Tour guide', 'Friend or family', 'Google search', 'App Store', 'Other'];
 
   it('comes last, after the other steps, with every answer in order and a Skip', async () => {
     const el = await renderFlow({ profile, isNew: true, checkinCount: 3 });
@@ -329,6 +329,15 @@ describe('Onboarding: "How did you hear about Landmark Hunters?"', () => {
     await click(button(el, 'RATE DONE'));
     await click(button(el, 'Instagram'));
     expect(saved.heardFrom).toHaveBeenCalledWith('u', 'instagram');
+    expect(el.textContent).toContain("You're set for now");
+  });
+
+  it('saves Facebook with its own answer id, and News article or blog is gone', async () => {
+    const el = await renderFlow({ profile, isNew: true, checkinCount: 3 });
+    await click(button(el, 'RATE DONE'));
+    expect(el.textContent).not.toContain('News article');
+    await click(button(el, 'Facebook'));
+    expect(saved.heardFrom).toHaveBeenCalledWith('u', 'facebook');
     expect(el.textContent).toContain("You're set for now");
   });
 

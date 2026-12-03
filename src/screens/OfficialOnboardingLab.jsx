@@ -13,6 +13,8 @@ import { Plan, Prepared, RouteMap } from './ExplainerImagesLab';
 import LabSummary from './TutorialSummary';
 import { pitchFor } from './officialOnboardingPitches';
 import { requestAppReview } from '../lib/appReview';
+import HeardFromQuestion from '../components/HeardFromQuestion';
+import { HEARD_FROM, cleanHeardFromOther } from '../lib/heardFromOptions';
 import {
   CHECKIN_POINTS,
   CITIES,
@@ -86,6 +88,7 @@ const empty = () => ({
   home: 'miami', // step 10's home city (Test: picked here, a real run knows it)
   homePicks: [],
   homeSaved: null, // the list the 3 hometown picks were saved to
+  heardFrom: null, // { id, other } from "How did you hear", or 'skipped' (never saved)
 });
 
 // The categories in play: step 4's picks, else step 3's.
@@ -870,7 +873,21 @@ export default function OfficialOnboardingLab() {
       {id === 'signup' && <SignUp data={data} set={set} note={note} onDone={() => go('home', 'Finished sign-up')} />}
       {id === 'home' && <HomeAsk data={data} set={set} note={note} onNext={() => go('notify', `Hometown: ${cityById(data.home)?.label}`)} />}
       {id === 'notify' && <BackHome data={data} note={note} onOpen={() => go('hometown', 'Tapped the back-home notification')} />}
-      {id === 'hometown' && <Hometown data={data} set={set} coords={coords} note={note} onDone={() => go('done', 'Show me my city')} />}
+      {id === 'hometown' && <Hometown data={data} set={set} coords={coords} note={note} onDone={() => go('heard', 'Show me my city')} />}
+      {id === 'heard' && (
+        // The real step's screen; a tap, Save or Skip only moves the test on.
+        <HeardFromQuestion
+          onAnswer={(answer, text) => {
+            const other = answer === 'other' ? cleanHeardFromOther(text) : '';
+            set({ heardFrom: { id: answer, other } });
+            go('done', `Heard about us: ${HEARD_FROM.find((o) => o.id === answer)?.label}${other ? ` (${other})` : ''} (not saved)`);
+          }}
+          onSkip={() => {
+            set({ heardFrom: 'skipped' });
+            go('done', 'Skipped "How did you hear"');
+          }}
+        />
+      )}
       {id === 'done' && (
         <>
           <MaprSays lines={SAY.done} />
@@ -894,6 +911,14 @@ export default function OfficialOnboardingLab() {
               <strong>Hometown:</strong> {cityById(data.home)?.label || 'None'}
               {' · '}
               <strong>Picks:</strong> {data.homePicks.length ? `${data.homePicks.join(', ')} (saved to ${data.homeSaved})` : 'not saved'}
+            </p>
+            <p>
+              <strong>Heard about us:</strong>{' '}
+              {data.heardFrom === 'skipped'
+                ? 'skipped'
+                : data.heardFrom
+                  ? `${HEARD_FROM.find((o) => o.id === data.heardFrom.id)?.label}${data.heardFrom.other ? ` (${data.heardFrom.other})` : ''} (not saved, test only)`
+                  : 'None'}
             </p>
           </LabSummary>
         </>

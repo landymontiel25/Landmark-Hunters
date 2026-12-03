@@ -59,6 +59,7 @@ describe('Official Onboarding (Test tab)', () => {
       '9. Hometown',
       '10. Back-home notification',
       '11. Hometown Transition',
+      '12. How did you hear',
     ]);
     expect(el.textContent).toContain('Nothing here is saved');
     for (const b of ['Restart', 'Back', 'Next step']) expect(button(el, b)).toBeTruthy();
@@ -206,7 +207,13 @@ describe('Official Onboarding (Test tab)', () => {
     expect(button(el, 'Saved to Tomorrow in Miami')).toBeTruthy();
     await click(button(el, 'Show me my city'));
 
+    // The real onboarding's last question, right before the finish.
+    expect(el.textContent).toContain('How did you hear about Landmark Hunters?');
+    expect(el.textContent).not.toContain('Tutorial finished');
+    await click(button(el, 'Facebook'));
+
     expect(el.textContent).toContain('Tutorial finished');
+    expect(el.textContent).toContain('Heard about us: Facebook (not saved, test only)');
     // No em dash anywhere in Official Onboarding (owner, 2026-11-14).
     expect(el.textContent).not.toContain('\u2014');
     expect(el.textContent).toContain('Signed up with: Google');
@@ -353,5 +360,95 @@ describe('Official Onboarding pieces', () => {
       expect(text, id).not.toContain('\u2014');
     }
     expect(pitchFor({ id: 'nope', facts: ['A fact.'] })).toBe('A fact.');
+  });
+});
+
+// "How did you hear about Landmark Hunters?" in the simulation (owner,
+// 2026-12-02): the real step's screen and answers, and it saves nothing.
+describe('Official Onboarding: "How did you hear" (Test tab)', () => {
+  const ORDER = ['T.V.', 'Airline', 'Airport', 'Hotel', 'Instagram', 'TikTok', 'Facebook', 'YouTube', 'Tour guide', 'Friend or family', 'Google search', 'App Store', 'Other'];
+  const firestoreWrites = vi.fn();
+  const realSave = vi.fn();
+
+  // Jump straight to the step, with Firestore and the real save watched.
+  async function atHeard() {
+    vi.doMock('firebase/firestore', async (orig) => {
+      const real = await orig();
+      const spy = (name) => (...a) => (firestoreWrites(name, ...a), Promise.resolve());
+      return { ...real, setDoc: spy('setDoc'), addDoc: spy('addDoc'), updateDoc: spy('updateDoc'), writeBatch: () => ({ set: spy('batch.set'), update: spy('batch.update'), commit: async () => {} }) };
+    });
+    vi.doMock('../lib/heardFrom', () => ({ saveHeardFrom: realSave }));
+    const el = await render();
+    await click([...el.querySelectorAll('.lab-step')].find((b) => b.textContent === '12. How did you hear'));
+    return el;
+  }
+  afterEach(() => {
+    firestoreWrites.mockClear();
+    realSave.mockClear();
+  });
+
+  it('is the last step, with the same answers in the same order as the real step, and a Skip', async () => {
+    const el = await atHeard();
+    const { HEARD_FROM } = await import('../lib/heardFromOptions');
+    expect(el.textContent).toContain('How did you hear about Landmark Hunters?');
+    const shown = [...el.querySelectorAll('.heard-from-option')].map((b) => b.textContent);
+    expect(shown).toEqual(ORDER);
+    expect(shown).toEqual(HEARD_FROM.map((o) => o.label));
+    expect(el.textContent).not.toContain('News article');
+    expect(button(el, 'Skip')).toBeTruthy();
+    const { OO_STEPS } = await import('./officialOnboardingSteps');
+    expect(OO_STEPS.at(-1).id).toBe('heard');
+  });
+
+  it('one tap advances to the finish and writes nothing', async () => {
+    const el = await atHeard();
+    await click(button(el, 'Instagram'));
+    expect(el.textContent).toContain('Tutorial finished');
+    expect(el.textContent).toContain('Heard about us: Instagram (not saved, test only)');
+    expect(firestoreWrites).not.toHaveBeenCalled();
+    expect(realSave).not.toHaveBeenCalled();
+  });
+
+  it('Other opens a 100-character box with Save; Skip stays; Save advances and writes nothing', async () => {
+    const el = await atHeard();
+    await click(button(el, 'Other'));
+    expect(el.textContent).not.toContain('Tutorial finished');
+    expect(button(el, 'Skip')).toBeTruthy();
+    const input = el.querySelector('.heard-from-other-input');
+    expect(input.maxLength).toBe(100);
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'A ski instructor');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await click(button(el, 'Save'));
+    expect(el.textContent).toContain('Tutorial finished');
+    expect(el.textContent).toContain('Heard about us: Other (A ski instructor) (not saved, test only)');
+    expect(firestoreWrites).not.toHaveBeenCalled();
+    expect(realSave).not.toHaveBeenCalled();
+  });
+
+  it('Skip advances, with or without the Other box open, and writes nothing', async () => {
+    let el = await atHeard();
+    await click(button(el, 'Skip'));
+    expect(el.textContent).toContain('Tutorial finished');
+    expect(el.textContent).toContain('Heard about us: skipped');
+    container.remove();
+    vi.resetModules();
+    el = await atHeard();
+    await click(button(el, 'Other'));
+    await click(button(el, 'Skip'));
+    expect(el.textContent).toContain('Tutorial finished');
+    expect(firestoreWrites).not.toHaveBeenCalled();
+    expect(realSave).not.toHaveBeenCalled();
+  });
+
+  it('never imports the saving code: the screen and the answers are Firestore-free', async () => {
+    const { readFileSync } = await import('node:fs');
+    for (const f of ['src/components/HeardFromQuestion.jsx', 'src/lib/heardFromOptions.js']) {
+      const src = readFileSync(f, 'utf8');
+      expect(src, f).not.toMatch(/firebase|saveHeardFrom|setDoc/);
+    }
+    const lab = readFileSync('src/screens/OfficialOnboardingLab.jsx', 'utf8');
+    expect(lab).not.toMatch(/saveHeardFrom|from '\.\.\/lib\/heardFrom'/);
   });
 });

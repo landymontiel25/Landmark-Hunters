@@ -295,6 +295,19 @@ check the Vercel dashboard for the latest Production deploy of `main`.
   check-in there the same day pays 0; the next day it pays +20, then +10, then
   0.
 
+## "How did you hear about us?": new answers, and in the Test tab (2026-12-02, NOT verified live)
+
+New answers, in the owner's order: T.V., Airline, Airport, Hotel, Instagram,
+TikTok, Facebook (id `facebook`, new), YouTube, Tour guide, Friend or family,
+Google search, App Store, Other. News article or blog is gone. One list,
+`src/lib/heardFromOptions.js` (no Firestore in it), and one screen,
+`src/components/HeardFromQuestion.jsx`, used by both the real onboarding
+step (which saves) and the Test tab's Official Onboarding, where it is now
+step 12, "How did you hear", right before the finish (saves nothing; the
+finish summary shows the answer as "not saved, test only"). firestore.rules
+takes the new ids; an account that already saved `news-blog` keeps it and
+its other private writes still work, but nobody can set it anew.
+
 ## "How did you hear about us?": Other text box (2026-12-02, NOT verified live)
 
 The step itself shipped 2026-11-18 (`HeardFromStep` in `src/screens/Onboarding.jsx`,

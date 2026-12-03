@@ -16,7 +16,16 @@ describe('"How did you hear about Landmark Hunters?" answers', () => {
   });
 
   it("lists the owner's 13 answers in order", () => {
-    expect(HEARD_FROM.map((o) => o.label)).toEqual(['T.V.', 'Airline', 'Hotel', 'Airport', 'Tour guide', 'Instagram', 'TikTok', 'Friend or family', 'Google search', 'App Store', 'YouTube', 'News article or blog', 'Other']);
+    expect(HEARD_FROM.map((o) => o.label)).toEqual(['T.V.', 'Airline', 'Airport', 'Hotel', 'Instagram', 'TikTok', 'Facebook', 'YouTube', 'Tour guide', 'Friend or family', 'Google search', 'App Store', 'Other']);
+  });
+
+  it('has Facebook (id facebook) and no News article or blog anywhere', async () => {
+    expect(HEARD_FROM.find((o) => o.label === 'Facebook')?.id).toBe('facebook');
+    expect(JSON.stringify(HEARD_FROM)).not.toMatch(/news|blog/i);
+    await saveHeardFrom('u1', 'facebook');
+    expect(writes[0].data).toMatchObject({ heardFrom: 'facebook' });
+    await saveHeardFrom('u1', 'news-blog');
+    expect(writes).toHaveLength(1);
   });
 
   it("saves a tap to the account's private doc, merged, never the public profile", async () => {
