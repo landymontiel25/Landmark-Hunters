@@ -19,6 +19,7 @@ import {
 import { db } from './firebase';
 import { settleWrite } from './offlineWrite';
 import { syncMyReviewVisibility } from './reviews';
+import { HOMETOWN_SHOWN_FIELD } from './hometownTrigger';
 
 const PENDING_WRITES_WAIT_MS = 8000;
 const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
@@ -396,6 +397,16 @@ export async function saveHomeLocation(uid, { address, lat, lng }) {
 export async function touchLastActive(uid) {
   if (!db || !uid) return;
   await setDoc(doc(db, 'users', uid), { lastActiveAt: serverTimestamp() }, { merge: true });
+}
+
+// Marks the Hometown Transition as shown for good, the moment its real-app
+// trigger fires (see HometownTransitionGate.jsx) -- same users/{uid} doc
+// getUserProfile/subscribeUserProfile already read, so it gates the next
+// launch too, alongside the localStorage key (hometownTrigger.js's
+// hometownSeenKey) a caller sets on the same device right away.
+export async function markHometownShown(uid) {
+  if (!db || !uid) return;
+  await settleWrite(setDoc(doc(db, 'users', uid), { [HOMETOWN_SHOWN_FIELD]: serverTimestamp() }, { merge: true }));
 }
 
 export async function findUserByEmail(email) {

@@ -3,6 +3,46 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Hometown Transition: out of onboarding, into the real app (2026-12-02)
+
+The Hometown Transition is no longer a step of Official Onboarding (that
+flow's step 9 now only asks "Where is home?" -- `HomeAsk` in
+`HometownTransition.jsx`). The screen itself (map, picks, daily loop) moved
+into its own module, shared by two things: the Test tab's own "Hometown
+Transition" subtab (`HometownTransitionLab.jsx`, a simulation, nothing
+saved -- see its own now-superseded write-up below), and the real app
+(`src/components/HometownTransitionGate.jsx`, always mounted in `App.jsx`
+next to the other overlays). In the real app it shows full-screen, at most
+once per account, the first time either rule fires:
+
+- **Left the trip area**: an itinerary (`byRegion`) with at least one
+  check-in (`claimedMap`) counts as a trip area; "left" means the device's
+  location lands outside that region's map box by more than 25 km
+  (`isOutsideArea` in `src/lib/hometownTrigger.js`), not just past the city
+  line.
+- **Itinerary used**: that itinerary's `itineraryPhase`
+  (`src/lib/itineraryStatus.js`) reads `'past'` -- every catalog stop
+  checked in, or moved to Past by hand.
+
+Once per account: `users/{uid}.hometownTransitionShownAt` (set the moment it
+fires, via `markHometownShown` in `src/lib/friends.js`) plus a localStorage
+key on the triggering device, set at the same instant so a slow write can't
+race a second trigger. Checked on app open, whenever the app comes back to
+the foreground (`visibilitychange`), and on every location update: never
+without at least a location fix (coords or the last known one), even though
+the itinerary-used rule alone can fire with none. The "Save to &lt;list&gt;"
+buttons on the screen still save nothing -- pretend, same as in the Test tab
+preview -- not built.
+
+Which city shows as "home" (`pickHomeRegion` in `src/lib/hometownTrigger.js`):
+the saved home location's city (`myProfile.homeCoords`, Settings -> Home) when
+there is one, else the supported city you're in, if none of your itineraries
+is there. If neither resolves to a supported city -- no saved home, and
+standing in (or nowhere near) a city you have an itinerary for -- the trigger
+does NOT show and is NOT marked shown; it re-checks on the next app open,
+foreground, or location update instead of ever naming a trip city as home.
+Users whose real home isn't a supported city don't see this yet.
+
 ## App Store launch (live Tue Dec 15, 2026; submit for review by Dec 8)
 
 Times are Eastern. PR #895 (merged 2026-11-29) made location While Using
@@ -1109,6 +1149,11 @@ Profile rows and "Plan" in the sheet go nowhere real (nothing is saved).
 
 ## Official Onboarding: hometown ask + back-home notification (2026-11-14)
 
+Superseded 2026-12-02: the Hometown Transition screen itself moved out of
+Official Onboarding into its own Test subtab and, for real, its own
+real-app trigger -- see the dated section at the top of this file. The
+"Where is home?" ask below is unchanged.
+
 Owner: onboarding no longer pitches the hometown. Step 10 only asks "Where
 is home?" (Test: saved in the run's data; a real run saves it to the
 profile). Act 4, after the trip: ONE notification, built by
@@ -1125,6 +1170,11 @@ live (avatars/{uid}.jpg, users/{uid}.avatarURL); friends' pictures are not
 shown in lists yet (no list shows avatars today).
 
 ## Official Onboarding step 10: Hometown Transition (2026-11-14)
+
+Superseded 2026-12-02: this screen is no longer part of Official
+Onboarding, or even only a Test-tab preview -- it has its own Test subtab
+and its own real-app trigger now (see the dated section at the top of this
+file). The screen's own behavior described below is otherwise unchanged.
 
 Test tab only (`officialOnboardingHometown.js`, `Hometown` in
 `OfficialOnboardingLab.jsx`). After sign-up: home city map (grey = not been,

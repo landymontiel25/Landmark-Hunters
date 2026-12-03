@@ -1,0 +1,46 @@
+/* HometownTransitionGate (owner, 2026-12-02): the existing Hometown
+   Transition screen (HometownTransition.jsx's <Hometown>), shown full
+   screen over the real app the first time its trigger fires. No new
+   visual design here -- reuses the app's own fixed/inset/z-index overlay
+   convention (.modal-backdrop in theme.css), its safe-area tokens and its
+   page-in fade (both theme.css), just swapped from a dimmed, centered
+   card to a full-screen page in the page's own background. */
+
+.hometown-gate-overlay {
+  background: rgb(var(--color-bg-rgb));
+  display: block;
+  align-items: initial;
+  justify-content: initial;
+  padding: var(--safe-top) 0 var(--safe-bottom);
+  overflow-y: auto;
+  animation: page-in 0.22s var(--ease);
+}
+
+.hometown-gate-dialog {
+  position: relative;
+  min-height: 100%;
+}
+
+.hometown-gate-close {
+  position: fixed;
+  top: calc(var(--safe-top) + 12px);
+  right: 14px;
+  z-index: 1;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-card);
+  color: var(--text-primary);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.hometown-gate-close:active {
+  background: var(--bg-card-hover);
+}

@@ -7,8 +7,10 @@ import MaprTabIcon from '../components/MaprTabIcon';
 import { distanceMeters } from '../lib/geo';
 import { SWIPE_DELTAS } from '../lib/onboardingCards';
 
-// The owner's steps in order, three acts, then the Hometown
-// Transition (owner, 2026-11-14; officialOnboardingHometown.js).
+// The owner's steps in order, three acts (owner, 2026-11-11). The screens
+// after sign-up that used to pitch Mapr's return home moved out to their
+// own Test-tab subtab (owner, 2026-12-02; HometownTransitionLab.jsx, built
+// from HometownTransition.jsx) and are no longer part of this simulation.
 export const OO_STEPS = [
   { id: 'intro', label: 'Problem + solution', act: 1 },
   { id: 'city', label: 'City', act: 1 },
@@ -19,14 +21,12 @@ export const OO_STEPS = [
   { id: 'checkin', label: 'First check-in', act: 2 },
   { id: 'commit', label: 'Summary', act: 3 },
   { id: 'signup', label: 'Sign up', act: 3 },
-  // Owner, 2026-11-14: onboarding only asks where home is. The hometown
-  // pitch waits for the trip to end: one notification, then the screen.
+  // Owner, 2026-11-14: onboarding only asks where home is, so Mapr knows
+  // it for later. No pitch here.
   { id: 'home', label: 'Hometown', act: 3 },
-  { id: 'notify', label: 'Back-home notification', act: 4 },
-  { id: 'hometown', label: 'Hometown Transition', act: 4 },
   // The real onboarding's last question, before "You're all set" (owner,
   // 2026-12-02). Same screen as the real step; here it saves nothing.
-  { id: 'heard', label: 'How did you hear', act: 4 },
+  { id: 'heard', label: 'How did you hear', act: 3 },
 ];
 
 export const CHECKIN_POINTS = 100;

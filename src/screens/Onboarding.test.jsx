@@ -394,3 +394,15 @@ describe('Onboarding: "How did you hear about Landmark Hunters?"', () => {
     expect(el.textContent).not.toContain('How did you hear');
   });
 });
+
+// No Hometown Transition step here: the real flow never asked about a
+// return home, and the step pitching it never shipped (owner, 2026-12-02).
+describe('Onboarding: buildSteps', () => {
+  it('for a new account, the step right before "done" is "heard", and no step id mentions a hometown', async () => {
+    const { buildSteps } = await import('./Onboarding.jsx');
+    const steps = buildSteps({ isNew: true, verified: true, withCards: false, needsCheckIn: false });
+    expect(steps.at(-1)).toBe('done');
+    expect(steps.at(-2)).toBe('heard');
+    expect(steps.some((s) => s.includes('home'))).toBe(false);
+  });
+});

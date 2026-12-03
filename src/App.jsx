@@ -32,6 +32,7 @@ import GlobalTasteSync from './lib/useGlobalTaste';
 import HabitPlacePrompt from './components/HabitPlacePrompt';
 import CelebrationOverlay from './components/CelebrationOverlay';
 import AdminModeBadge from './components/AdminModeBadge';
+import HometownTransitionGate from './components/HometownTransitionGate';
 import { ScreenSkeleton } from './components/Skeleton';
 import { ToastProvider } from './lib/ToastContext';
 import { useBackgroundLocationSync } from './lib/useBackgroundLocationSync';
@@ -329,6 +330,7 @@ export default function App() {
           <Soft><MissionResultSync /></Soft>
           <Soft><OfflineSyncCelebration /></Soft>
           <Soft><AdminModeBadge /></Soft>
+          <Soft><HometownTransitionGate /></Soft>
           </HashRouter>
           </MaprChatProvider>
           </UnitsProvider>

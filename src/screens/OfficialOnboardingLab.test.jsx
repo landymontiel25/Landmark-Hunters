@@ -45,7 +45,7 @@ const bubbles = (el) => [...el.querySelectorAll('.mapr-bubble')].map((b) => b.te
 const wait = (ms) => act(() => new Promise((r) => setTimeout(r, ms)));
 
 describe('Official Onboarding (Test tab)', () => {
-  it("lists the owner's 8 steps in order, then the Hometown Transition, with the shared controls", async () => {
+  it("lists the owner's 10 steps in order, with the shared controls (the Hometown Transition moved to its own Test-tab subtab, owner 2026-12-02)", async () => {
     const el = await render();
     expect([...el.querySelectorAll('.lab-step')].map((b) => b.textContent)).toEqual([
       '1. Problem + solution',
@@ -57,9 +57,7 @@ describe('Official Onboarding (Test tab)', () => {
       '7. Summary',
       '8. Sign up',
       '9. Hometown',
-      '10. Back-home notification',
-      '11. Hometown Transition',
-      '12. How did you hear',
+      '10. How did you hear',
     ]);
     expect(el.textContent).toContain('Nothing here is saved');
     for (const b of ['Restart', 'Back', 'Next step']) expect(button(el, b)).toBeTruthy();
@@ -176,38 +174,16 @@ describe('Official Onboarding (Test tab)', () => {
     expect(el.querySelector('.oo-hook-photo img').getAttribute('src')).toBe('/onboarding/onboarding-see-you-tomorrow.jpg');
     await click(button(el, 'Finish'));
 
-    // Step 10: onboarding only asks where home is (owner, 2026-11-14). No pitch.
+    // Step 9: onboarding only asks where home is (owner, 2026-11-14). No
+    // pitch. The Hometown Transition moved to its own Test-tab subtab
+    // (owner, 2026-12-02; HometownTransitionLab.jsx) and is no longer part
+    // of this flow.
     expect(bubbles(el)).toContain("Where's home?");
     expect(el.textContent).not.toContain('already convinced');
     await click(button(el, 'Miami'));
     await click(button(el, 'Finish'));
 
-    // Step 11, after the trip: one notification with their real numbers.
-    const notif = el.querySelector('.oo-notif');
-    expect(notif.textContent).toMatch(/You're back home in Miami\. You've only been to 12 of [\d,]+ places here, and I already know what you like\. Want me to pick 3 near you for tomorrow\?/);
-    await click(notif);
-
-    // Step 12: the Hometown Transition screen it opens.
-    expect(el.textContent).toContain('Official Onboarding: Hometown Transition');
-    expect(el.querySelector('.oo-home-map')).toBeTruthy();
-    expect(el.querySelector('.oo-home-stat').textContent).toMatch(/^You've been to 12 of [\d,]+ places in Miami\.$/);
-    expect(bubbles(el)).toMatch(/You already trust me with your trips \(and I know what you like from those trips\)\. You live in Miami and you've only been to 12 of [\d,]+ places here\. At home it's less about landmarks, so here's somewhere to eat, somewhere to drink, and one more from what you picked\./);
-    expect(el.querySelector('.oo-home-h3').textContent).toBe('3 amazing places for tomorrow');
-    expect(bubbles(el)).not.toMatch(/guess/i);
-    const picks = [...el.querySelectorAll('.oo-home-pick-row')];
-    expect(picks).toHaveLength(3);
-    // A restaurant and a bar first (owner, 2026-11-14), then one of their kinds.
-    expect(picks[0].textContent).toContain('A place to eat near you');
-    expect(picks[1].textContent).toContain('A bar near you');
-    expect(picks[2].textContent).toMatch(/Because you picked (parks & nature|art & culture)/);
-    expect(el.textContent).toContain('Your streak is at 3 days, don\'t break it. I found a spot for tomorrow.');
-    expect(el.textContent).not.toContain('\u2014');
-    expect(el.textContent).toContain("I only message you when I've got a real pick.");
-    await click(button(el, 'Save to Tomorrow in Miami'));
-    expect(button(el, 'Saved to Tomorrow in Miami')).toBeTruthy();
-    await click(button(el, 'Show me my city'));
-
-    // The real onboarding's last question, right before the finish.
+    // Step 10: the real onboarding's last question, right before the finish.
     expect(el.textContent).toContain('How did you hear about Landmark Hunters?');
     expect(el.textContent).not.toContain('Tutorial finished');
     await click(button(el, 'Facebook'));
@@ -223,7 +199,8 @@ describe('Official Onboarding (Test tab)', () => {
     expect(el.textContent).toContain('What Mapr reads');
     expect(el.textContent).toContain('"No chains please"');
     expect(el.textContent).toContain('Location: Always');
-    expect(el.textContent).toMatch(/Picks: .+, .+, .+ \(saved to Tomorrow in Miami\)/);
+    // The Hometown Transition's picks are never reached in this flow anymore.
+    expect(el.textContent).toContain('Picks: not saved');
     expect(el.textContent).toContain('What happened');
   });
 
@@ -290,31 +267,22 @@ describe('Official Onboarding (Test tab)', () => {
     await click(button(el, 'Skip for now'));
     expect(bubbles(el)).toContain('What kind of traveler are you?');
   });
-});
 
-describe('Hometown Transition pieces', () => {
-  it('picks a restaurant, a bar, then one of their kinds, all unvisited (owner, 2026-11-14)', async () => {
-    const { cityPlaces, visitedSample, hometownPicks, shockStat, homeAnchor, isBar } = await import('./officialOnboardingHometown');
-    const miami = cityById('miami');
-    const places = cityPlaces(miami);
-    const visited = visitedSample(places);
-    expect(visited).toHaveLength(12);
-    const picks = hometownPicks(places, visited, ['food', 'parks-nature'], homeAnchor(places, visited, null));
-    expect(picks).toHaveLength(3);
-    expect(picks.map((p) => p.kind)).toEqual(['food', 'bar', 'parks-nature']);
-    expect(picks[0].place.categories).toContain('food');
-    // A real restaurant, never a chain like Starbucks.
-    const { isRestaurant, chainNames } = await import('./officialOnboardingHometown');
-    expect(isRestaurant(picks[0].place)).toBe(true);
-    expect(isRestaurant({ categories: ['food'], topic: 'café' })).toBe(false);
-    expect(chainNames([{ name: 'Starbucks' }, { name: 'Starbucks' }, { name: 'Starbucks' }, { name: "Joe's" }]).has('Starbucks')).toBe(true);
-    const chains = chainNames(places);
-    expect(picks.some((p) => chains.has(p.place.name))).toBe(false);
-    expect(isBar(picks[1].place)).toBe(true);
-    expect(picks[2].place.categories).toContain('parks-nature');
-    const seen = new Set(visited.map((l) => l.id));
-    expect(picks.some((p) => seen.has(p.place.id))).toBe(false);
-    expect(shockStat(miami, 12, 1059)).toBe('12 of 1,059 places in Miami');
+  // The Hometown Transition moved out to its own Test-tab subtab (owner,
+  // 2026-12-02; HometownTransitionLab.jsx, built from HometownTransition.jsx).
+  // Nothing in this simulation shows or mentions it anymore.
+  it('never shows or mentions the Hometown Transition, the back-home notification, or their copy', async () => {
+    const el = await render();
+    for (const step of [...el.querySelectorAll('.lab-step')]) {
+      await click(step);
+      expect(el.textContent).not.toContain('Hometown Transition');
+      expect(el.textContent).not.toMatch(/back[- ]home/i);
+    }
+    const { readFileSync } = await import('node:fs');
+    for (const f of ['src/screens/OfficialOnboardingLab.jsx', 'src/screens/officialOnboardingSteps.js']) {
+      const src = readFileSync(f, 'utf8');
+      expect(src, f).not.toMatch(/Hometown Transition|back[- ]home|hometownSay|hometownNotification/i);
+    }
   });
 });
 
@@ -379,7 +347,7 @@ describe('Official Onboarding: "How did you hear" (Test tab)', () => {
     });
     vi.doMock('../lib/heardFrom', () => ({ saveHeardFrom: realSave }));
     const el = await render();
-    await click([...el.querySelectorAll('.lab-step')].find((b) => b.textContent === '12. How did you hear'));
+    await click([...el.querySelectorAll('.lab-step')].find((b) => b.textContent === '10. How did you hear'));
     return el;
   }
   afterEach(() => {
