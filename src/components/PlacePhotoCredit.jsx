@@ -1,3 +1,4 @@
+import { safeHref } from '../lib/safeHref';
 // "Photo: <author> via Google Maps" credit that Google Maps Platform requires
 // wherever a Places photo is shown. The author name links to their Google
 // Maps profile. `compact` (tiny thumbnails) shows just a small (c) badge whose
@@ -12,7 +13,8 @@ function openAuthor(e, uri) {
   // open the profile ourselves (a link nested in a button isn't reliably followed).
   e.stopPropagation();
   e.preventDefault();
-  if (uri) window.open(uri, '_blank', 'noopener,noreferrer');
+  const href = safeHref(uri);
+  if (href) window.open(href, '_blank', 'noopener,noreferrer');
 }
 
 export default function PlacePhotoCredit({ photo, compact = false, className = '' }) {
@@ -27,7 +29,7 @@ export default function PlacePhotoCredit({ photo, compact = false, className = '
     return (
       <a
         className={`place-photo-credit place-photo-credit-compact ${className}`}
-        href={first?.uri || undefined}
+        href={safeHref(first?.uri)}
         target="_blank"
         rel="noopener noreferrer"
         title={text}
@@ -46,7 +48,7 @@ export default function PlacePhotoCredit({ photo, compact = false, className = '
         <span key={`${a.name}-${i}`}>
           {i > 0 && ', '}
           {a.uri ? (
-            <a href={a.uri} target="_blank" rel="noopener noreferrer" onClick={(e) => openAuthor(e, a.uri)}>
+            <a href={safeHref(a.uri)} target="_blank" rel="noopener noreferrer" onClick={(e) => openAuthor(e, a.uri)}>
               {a.name}
             </a>
           ) : (

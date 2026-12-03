@@ -23,6 +23,7 @@ import { canonicalLandmarkId, canonicalRegionId } from '../src/data/regions.js';
 import { cleanTipText, tipCheckinProblem, tipIdFor, tipInputProblem, TIP_RATE_LIMIT } from '../src/lib/tips.js';
 import { filterTipText } from '../src/lib/tipFilter.js';
 import { followTipAlerts } from './_lib/alerts.js';
+import { isPlainText } from './_lib/userText.js';
 
 // Tips (docs/discovery-network-plan.md, Phase 1). The only way a tip is
 // created or deleted: the rules forbid any client write to tips/.
@@ -54,6 +55,7 @@ async function postTip(db, account, body) {
   if (typeof checkinId !== 'string' || !isFirestoreId(checkinId) || typeof text !== 'string' || text.length > 2000) {
     return [400, { error: 'checkinId and text are required.' }];
   }
+  if (!isPlainText(text)) return [400, { error: 'Tips are plain text: no HTML tags.', code: 'markup' }];
   const nowMs = Date.now();
   const [checkinSnap, userSnap] = await Promise.all([db.collection('checkins').doc(checkinId).get(), db.collection('users').doc(account.uid).get()]);
   const checkin = checkinSnap.exists ? { ...checkinSnap.data(), createdAtMs: toMs(checkinSnap.data().createdAt) } : null;

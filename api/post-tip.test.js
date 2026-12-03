@@ -56,6 +56,12 @@ describe('api/post-tip: posting', () => {
     expect(typeof t.gen).toBe('string');
     expect(db.docs['tip_photo_claims/tip_photos__me__p1.jpg']).toMatchObject({ uid: 'me', tipId: 'me_bell' });
   });
+  it('refuses a tip with HTML tags and saves nothing; "<3" is fine', async () => {
+    expect(await post({ text: 'Nice <script>alert(1)</script>' })).toMatchObject({ code: 400, body: { code: 'markup' } });
+    expect(await post({ text: '<img src=x onerror=alert(1)>' })).toMatchObject({ code: 400, body: { code: 'markup' } });
+    expect(db.docs['tips/me_bell']).toBeUndefined();
+    expect((await post({ text: 'I <3 the views here.' })).code).toBe(200);
+  });
   it('files a tip under the place\'s current id when the check-in has an old one', async () => {
     db.docs['checkins/me_old-bell'] = checkin({ landmarkId: 'old-bell' });
     expect((await post({ checkinId: 'me_old-bell' })).body.tipId).toBe('me_bell');

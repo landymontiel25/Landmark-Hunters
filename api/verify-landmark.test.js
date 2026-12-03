@@ -39,3 +39,15 @@ describe('verify-landmark coordinates', () => {
     expect((await call({ name: 'X', lat: 40, lng: -75 })).status).toBe(200);
   });
 });
+
+describe('verify-landmark input checks (security pass item 5)', () => {
+  it('refuses HTML tags in the name or facts', async () => {
+    expect((await call({ name: '<script>alert(1)</script>', lat: 25.7, lng: -80.2 })).status).toBe(400);
+    expect((await call({ name: 'Nice spot', lat: 25.7, lng: -80.2, userFacts: ['ok', '<img src=x onerror=alert(1)>'] })).status).toBe(400);
+  });
+  it('refuses a photo over ~3 MB and any non-image data URL', async () => {
+    const big = `data:image/jpeg;base64,${'A'.repeat(6 * 1024 * 1024)}`;
+    expect((await call({ name: 'Nice spot', lat: 25.7, lng: -80.2, imageDataUrl: big })).status).toBe(413);
+    expect((await call({ name: 'Nice spot', lat: 25.7, lng: -80.2, imageDataUrl: 'data:text/html;base64,PHNjcmlwdD4=' })).status).toBe(400);
+  });
+});

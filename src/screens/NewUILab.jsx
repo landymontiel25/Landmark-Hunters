@@ -4,6 +4,7 @@ import { ensurePlacePacks, usePlacePacksVersion } from '../lib/placePacks';
 import { NAV_ITEMS } from '../components/BottomNav';
 import { SPRING, Spring, VelocityTracker, project, rubberband } from './newUISpring';
 import './NewUILab.css';
+import { safeHref } from '../lib/safeHref';
 
 // The real Mapr tab, exactly as it is in the app (owner, 2026-11-14).
 const Mapr = lazy(() => import('./Mapr'));
@@ -373,7 +374,7 @@ function PlaceScreen({ place, why, onBack, backLabel }) {
             {sourced.map((f) => (
               <div key={f} className="nui-fact">
                 <p>{f}</p>
-                <a href={place.factSources[f]} target="_blank" rel="noreferrer" className="nui-source">
+                <a href={safeHref(place.factSources[f])} target="_blank" rel="noreferrer" className="nui-source">
                   Source: {hostOf(place.factSources[f])}
                 </a>
               </div>
