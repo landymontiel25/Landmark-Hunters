@@ -38,6 +38,23 @@ the browser in light/dark mode yet -- screenshot both before calling it done.
 - Design-language conflicts the owner asked for: green on these answers
   (the doc says no green in new screens) and an exclamation mark in
   Mapr's closing line (the doc says none).
+## Official Onboarding Act 1 Scene 1: vector "A trip built around you" (2026-12-03, NOT verified live)
+
+The first intro card of the Test tab's Official Onboarding no longer shows
+the owner's raster infographic, which the owner found childish. It is now a
+vector scene, `src/components/TripBuiltAroundYou.jsx` (+ `.css`), matching
+the owner's reference image: the heading, three gold line icons (Your
+interests, Your time, Your adventure) joined by gold lines into the LH pin
+labelled Mapr, a stylised city map with a gold route and 3 pins, and "Your
+personalized itinerary". Text is HTML, the drawing is inline SVG, it scales
+to a 320 pt phone and has a dark mode. The serif LH, pale blue water, sand
+and the amount of gold are deliberate exceptions to `docs/design-language.md`
+to match the reference (owner, 2026-12-03). Mapr's line and the Next button
+are unchanged. `public/onboarding/onboarding-infographic.png` is left in
+place but nothing uses it any more; delete it once the owner is happy with
+the new scene. Checked on a local dev server in light and dark at 390 and
+320 wide; NOT verified on the deployed site or in TestFlight.
+
 ## Real onboarding: first check-in now comes before rating (2026-12-03)
 
 The real onboarding (`src/screens/Onboarding.jsx`, not the Test tab) now runs
@@ -1222,7 +1239,8 @@ Test as an iPhone lock screen; tapping it opens the Hometown Transition
 screen (map with grey pins, 3 picks, Show me my city) with the new copy
 (`hometownSay()`). Not built for real: detecting that a trip ended and
 the person is home, and sending that push once. The intro's three cards
-are the owner's infographic (`public/onboarding/onboarding-infographic.png`),
+are the vector "A trip built around you" scene (`TripBuiltAroundYou.jsx`,
+which replaced the owner's infographic PNG on 2026-12-03),
 the confused traveler photo (`onboarding-confused-traveler.jpg`, JPEG to
 keep it light) and the real map with a 3-stop route. Profile pictures are
 live (avatars/{uid}.jpg, users/{uid}.avatarURL); friends' pictures are not

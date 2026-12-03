@@ -13,6 +13,7 @@ import LabSummary from './TutorialSummary';
 import { pitchFor } from './officialOnboardingPitches';
 import { requestAppReview } from '../lib/appReview';
 import HeardFromQuestion from '../components/HeardFromQuestion';
+import TripBuiltAroundYou from '../components/TripBuiltAroundYou';
 import { HEARD_FROM, cleanHeardFromOther } from '../lib/heardFromOptions';
 import {
   CHECKIN_POINTS,
@@ -105,7 +106,8 @@ function Intro({ onDone }) {
         Screen {i + 1} of {INTRO.length}
       </p>
       <MaprBubble>{screen.say}</MaprBubble>
-      <Phone key={i} className={screen.image || screen.map ? 'oo-intro-card' : ''}>
+      <Phone key={i} className={screen.vector ? 'oo-intro-card oo-intro-vector' : screen.image || screen.map ? 'oo-intro-card' : ''}>
+        {screen.vector && <TripBuiltAroundYou label={screen.alt} />}
         {screen.image && <img className={`oo-intro-img ${screen.photo ? 'photo' : ''}`} src={screen.image} alt={screen.alt} />}
         {screen.map && <IntroMap />}
       </Phone>
