@@ -90,10 +90,14 @@ export default class ErrorBoundary extends Component {
         >
           Back to Map
         </a>
-        {/* The real error, small, so a screenshot of this screen says what broke. */}
-        <p style={{ marginTop: 16, fontSize: '0.7rem', color: 'var(--color-parchment-dim)', wordBreak: 'break-word' }}>
-          Details: {String(this.state.error?.message || this.state.error).slice(0, 300)}
-        </p>
+        {/* The real error, small, in development builds only: production
+            users never see internal error text (security pass 7). The
+            console.error above still logs it everywhere. */}
+        {import.meta.env.DEV && (
+          <p style={{ marginTop: 16, fontSize: '0.7rem', color: 'var(--color-parchment-dim)', wordBreak: 'break-word' }}>
+            Details: {String(this.state.error?.message || this.state.error).slice(0, 300)}
+          </p>
+        )}
       </div>
     );
   }

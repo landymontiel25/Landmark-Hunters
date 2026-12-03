@@ -64,12 +64,20 @@ export default async function handler(req, res) {
     const daily = await runDaily(db, { now, ds });
     // Private fields still on old public profiles move to the private doc
     // (anti-farming item 7). Never fails the night's report.
-    const privacy = await backfillPrivateProfiles(db).catch((e) => ({ error: String(e?.message || e) }));
+    // A failed step logs its detail and answers only `failed: true`: error
+    // text stays in the server logs, never in the HTTP response.
+    const privacy = await backfillPrivateProfiles(db).catch((e) => {
+      console.error('private profile backfill failed:', String(e?.message || e));
+      return { failed: true };
+    });
     if (privacy?.moved) console.log(JSON.stringify({ type: 'private_profile_backfill', ...privacy }));
     // Accounts deleted without the app (the Firebase console): their Mapr
     // chats and data go here (App Store rule 5.1.1(v)). Never fails the night.
-    const deletedAccounts = await (async () => sweepDeletedAccounts(db, await adminAuth(), { bucket: await adminBucket() }))().catch((e) => ({ error: String(e?.message || e) }));
-    if (deletedAccounts?.wiped || deletedAccounts?.aborted || deletedAccounts?.error) console.log(JSON.stringify({ type: 'deleted_account_sweep', ...deletedAccounts }));
+    const deletedAccounts = await (async () => sweepDeletedAccounts(db, await adminAuth(), { bucket: await adminBucket() }))().catch((e) => {
+      console.error('deleted account sweep failed:', String(e?.message || e));
+      return { failed: true };
+    });
+    if (deletedAccounts?.wiped || deletedAccounts?.aborted || deletedAccounts?.failed) console.log(JSON.stringify({ type: 'deleted_account_sweep', ...deletedAccounts }));
     if (weeklyError) {
       res.status(500).json({ error: 'The Mapr weekly models failed; the daily report ran.', daily, truncated: ds.truncated });
       return;
