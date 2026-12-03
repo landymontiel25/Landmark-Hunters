@@ -201,8 +201,22 @@ const STILL = { dragging: false, touchZoom: false, scrollWheelZoom: false, doubl
 // 1, 2, 3, and each name sits on the side away from its nearest neighbor
 // so no label lands under another pin.
 // color / others: Official Onboarding's intro screen 3 colors the route and
-// shows the city's other places as small pins (owner, 2026-11-14).
-export function RouteMap({ stops, onOpen, color = '#4d7fff', others = [], className = 'intro-map', untangle = false }) {
+// shows the city's other places as small pins (owner, 2026-11-14). The pins
+// are small neutral gray dots with a thin dark edge, not blue with a white
+// ring, so they never read as iOS's you-are-here dot (owner, 2026-12-03).
+// you: one you-are-here dot ([lat, lng]), the iOS blue dot with its white
+// ring and a still halo; the map's bounds take it in. Its own className
+// replaces Leaflet's leaflet-div-icon (no white square behind it), and the
+// box is the halo's 36 px, anchored at its center.
+const youIcon = L.divIcon({
+  className: 'oo-you-are-here',
+  html: '<span class="oo-you-are-here-halo"></span><span class="oo-you-are-here-dot"></span>',
+  iconSize: [36, 36],
+  iconAnchor: [18, 18],
+});
+// Not tappable: no pointer, nothing happens.
+const OTHER_PIN = { color: 'rgba(0,0,0,0.55)', weight: 1, fillColor: '#c7c7cc', fillOpacity: 1 };
+export function RouteMap({ stops, onOpen, color = '#4d7fff', others = [], className = 'intro-map', untangle = false, you = null }) {
   // untangle: stops too close to show apart are spread a little, and the
   // pins and the route both use those same points, so the line reaches
   // every pin.
@@ -212,7 +226,7 @@ export function RouteMap({ stops, onOpen, color = '#4d7fff', others = [], classN
   return (
     <MapContainer
       className={className}
-      bounds={L.latLngBounds(line)}
+      bounds={L.latLngBounds(you ? [...line, you] : line)}
       boundsOptions={{ paddingTopLeft: [56, 34], paddingBottomRight: [56, 56] }}
       zoomSnap={0.1}
       attributionControl={false}
@@ -221,8 +235,9 @@ export function RouteMap({ stops, onOpen, color = '#4d7fff', others = [], classN
       <TileLayer url={SATELLITE} maxZoom={19} />
       <TileLayer url={LABELS} maxZoom={19} zIndex={650} />
       {others.map((o) => (
-        <CircleMarker key={o.id} center={[o.lat, o.lng]} radius={4} pathOptions={{ color: '#ffffff', weight: 1.5, fillColor: '#0a84ff', fillOpacity: 1 }} />
+        <CircleMarker key={o.id} className="intro-map-other" interactive={false} center={[o.lat, o.lng]} radius={3.5} pathOptions={OTHER_PIN} />
       ))}
+      {you && <Marker position={you} icon={youIcon} interactive={false} keyboard={false} />}
       <Polyline positions={line} pathOptions={{ color, weight: 4, dashArray: '2 9', lineCap: 'round' }} />
       {stops.map((s, i) => (
         <Marker
