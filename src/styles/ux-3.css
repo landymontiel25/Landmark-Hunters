@@ -2272,6 +2272,58 @@ img {
   width: 100%;
   text-align: left;
 }
+/* The summary's traveler answers (owner, 2026-12-03): the pressed answer
+   turns green, like a right trivia answer, with a checkmark. The app's own
+   green (--color-green: dark #55c987, light #3f6a4c); text stays the page's
+   black or white. Only these answers: .fr-chip.on stays gold everywhere else. */
+.fr-chip.oo-answer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  transition:
+    background-color 200ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.fr-chip.oo-answer.on {
+  background: rgba(85, 201, 135, 0.18);
+  background: color-mix(in srgb, var(--color-green) 18%, transparent);
+  border: 2px solid var(--color-green);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.oo-answer-check {
+  flex: none;
+  color: var(--color-green);
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fr-chip.oo-answer {
+    transition: none;
+  }
+}
+/* The last summary page: how each answer shapes Mapr's day. */
+.oo-shaped {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  color: var(--text-primary);
+}
+.oo-shaped li + li {
+  margin-top: 4px;
+}
+.oo-shaped-day {
+  margin: 0 0 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+/* Back to the question before (owner, 2026-12-03). */
+.oo-back {
+  margin-top: 8px;
+}
+/* "every time" in Mapr's words: bold, never caps (owner, 2026-12-03). */
+.oo-every {
+  font-weight: 700;
+}
 .oo-select {
   width: 100%;
   min-height: 44px;

@@ -3,6 +3,42 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Official Onboarding Act 3: one question per page, answers shape Mapr's day (2026-12-03, NOT verified live)
+
+Test tab only, simulation only (nothing saved). Not checked on a phone or in
+the browser in light/dark mode yet -- screenshot both before calling it done.
+
+- Summary (`Commit` in `src/screens/OfficialOnboardingLab.jsx`): each
+  traveler question gets its own page ("Question 1 of 3"); Next stays off
+  until the page is answered (same pattern as the city step), and Back on
+  pages 2-3 and the results page changes an answer. Coming back to the
+  step reopens question 1 with the answers kept. The pressed
+  answer turns green with a checkmark (`.fr-chip.oo-answer.on` in
+  `src/styles/ux-3.css`, the app's `--color-green`; `.fr-chip.on` stays
+  gold elsewhere). The sample "128 people built a day like this today"
+  line and "When are you traveling?" are gone.
+- Every answer sets one of Mapr's day settings (`TRAVELER_QUESTIONS`,
+  `maprPrefs`, `planDay` in `src/screens/officialOnboardingSteps.js`):
+  kind -> the category the stops lean toward; day -> order (most visited,
+  lesser known, a different kind at each stop, or a mix); pace -> number of
+  stops and the longest hop between two. A last page shows Mapr's line,
+  how each answer shaped the day, and the day re-planned with them.
+  Open: these settings exist only in the simulation. If the real
+  onboarding gets these questions, they have to go through
+  `src/lib/maprRank/` on every Mapr surface (CLAUDE.md), not just here.
+- Sign-up: Mapr's "Every time you're at a place, tap it on the map..." line
+  (bold "every time") and the owner's hometown note: "When you go back to
+  your hometown, you'll get a back-home notification." The notification and
+  the transition screen still never show in this flow (the guard test
+  allows only that sentence). The Map tab tour line is unchanged.
+- Hometown is truly required: the simulation starts with no home city, so
+  Finish stays off until one is picked.
+- Closing line is "Start your journey now!"; the finish screen says
+  "You're all set. Start your journey now!".
+- Design-language conflicts the owner asked for: green on these answers
+  (the doc says no green in new screens) and an exclamation mark in
+  Mapr's closing line (the doc says none).
+
 ## Hometown Transition: out of onboarding, into the real app (2026-12-02)
 
 The Hometown Transition is no longer a step of Official Onboarding (that

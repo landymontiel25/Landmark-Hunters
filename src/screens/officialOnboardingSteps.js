@@ -75,6 +75,11 @@ export const cityName = (city) => (city ? city.label.split(' / ').pop() : 'your 
 
 export const tasteLabel = (id) => INTERESTS.find((i) => i.id === id)?.label || id;
 
+// "every time" in bold, wherever Mapr says it (owner, 2026-12-03): emphasis,
+// never all caps.
+export const emphasizeEveryTime = (text) =>
+  text.split(/(every time)/i).map((part, i) => (/^every time$/i.test(part) ? createElement('strong', { key: i, className: 'oo-every' }, part) : part));
+
 export const SAY = {
   city: ['Where are you exploring?'],
   // Owner, 2026-11-12: categories instead of rating 10 places, because a
@@ -97,22 +102,94 @@ export const SAY = {
   // Test only: on the web there's no system prompt to show.
   reviewPreviewNote: "On iPhone, this opens Apple's own review prompt right here. A preview can't show it, and Apple decides when it appears.",
   signup: ['Save your 100 points + your day. It takes 20 seconds.'],
-  verifyLater: ['I sent you a link to verify your email. Tap it any time. Nothing waits on it.'],
-  // Owner, 2026-11-14.
-  hook: ["See you tomorrow, traveler. I'll have 3 new places near you."],
+  // Owner, 2026-12-03: Mapr stresses tapping the place on the map every
+  // single time; "every time" is set in bold (emphasizeEveryTime), never caps.
+  everyTime: ["Every time you're at a place, tap it on the map and choose an option: check in, rate, or save. Every time. That's how I learn what you like."],
+  // Owner, 2026-12-03: a short note at sign-up, in the owner's words. The
+  // notification and the screen behind it are never shown in this simulation.
+  homeRider: "When you go back to your hometown, you'll get a back-home notification.",
+  // Owner, 2026-12-03 (was "See you tomorrow, traveler..."). Exactly this.
+  hook: ['Start your journey now!'],
   home: ["One last thing. Where's home? I'll remember it, so when you get back from a trip I can help you there too."],
-  done: ["That's your first day. See you tomorrow."],
+  done: ["You're all set. Start your journey now!"],
 };
 
-// The summary's traveler question (owner, 2026-11-14): there's no
-// commitment in traveling, so it asks about the trip instead. All four
-// are in for now; the owner keeps one.
+// The summary's traveler questions (owner, 2026-11-14), one per page
+// (owner, 2026-12-03). "When are you traveling?" is gone: it told Mapr
+// nothing about the day. Every answer sets one of Mapr's day settings
+// (MAPR_DEFAULTS), and `shapes` says how, in Mapr's words:
+//   kind -> lean: the kind of place Mapr leans the stops toward
+//   day  -> mix: which places come first (most visited, lesser known, a
+//           different kind at every stop, or a mix)
+//   pace -> stops + maxHop: how many stops and the longest walk between two
+// In this test the settings live in memory only and re-plan the sim's day
+// (planDay); nothing is saved.
 export const TRAVELER_QUESTIONS = [
-  { id: 'kind', ask: 'What kind of traveler are you?', options: ['Explorer', 'Foodie', 'Chill', 'Adventurer'] },
-  { id: 'day', ask: 'How do you like to spend a day in a new city?', options: ['Wander and see what happens', 'Plan every stop', 'Follow what locals do', 'A bit of both'] },
-  { id: 'pace', ask: "What's your ideal pace?", options: ['Slow and relaxed', 'See as much as possible', 'A bit of both'] },
-  { id: 'when', ask: 'When are you traveling?', options: ['This weekend', 'Next month', 'Just dreaming for now'] },
+  {
+    id: 'kind',
+    ask: 'What kind of traveler are you?',
+    options: [
+      { label: 'Explorer', set: { lean: 'history-culture' }, shapes: 'I lean your stops toward Art & Culture.' },
+      { label: 'Foodie', set: { lean: 'food' }, shapes: 'I lean your stops toward Food.' },
+      { label: 'Chill', set: { lean: 'parks-nature' }, shapes: 'I lean your stops toward Parks & Nature.' },
+      { label: 'Adventurer', set: { lean: 'sports' }, shapes: 'I lean your stops toward Sports.' },
+    ],
+  },
+  {
+    id: 'day',
+    ask: 'How do you like to spend a day in a new city?',
+    options: [
+      { label: 'Wander and see what happens', set: { mix: 'variety' }, shapes: 'Every stop is a different kind of place.' },
+      { label: 'Plan every stop', set: { mix: 'popular' }, shapes: 'I start with the places travelers visit most.' },
+      { label: 'Follow what locals do', set: { mix: 'local' }, shapes: 'I pick lesser-known places over the busy ones.' },
+      { label: 'A bit of both', set: { mix: 'balanced' }, shapes: 'I mix well-known places with a lesser-known one.' },
+    ],
+  },
+  {
+    id: 'pace',
+    ask: "What's your ideal pace?",
+    options: [
+      { label: 'Slow and relaxed', set: { stops: 2, maxHop: 1600 }, shapes: '2 stops, close together.' },
+      { label: 'See as much as possible', set: { stops: 4, maxHop: 8000 }, shapes: '4 stops, and I go farther for them.' },
+      { label: 'A bit of both', set: { stops: 3, maxHop: 3200 }, shapes: '3 stops, a short ride or walk apart.' },
+    ],
+  },
 ];
+
+// Mapr's day settings before any answer: the first Mapr pick's shape.
+export const MAPR_DEFAULTS = { lean: null, mix: 'balanced', stops: 3, maxHop: 8000 };
+
+const optionOf = (q, label) => q.options.find((o) => o.label === label) || null;
+
+// The answers as Mapr's day settings: { lean, mix, stops, maxHop }.
+export function maprPrefs(traveler = {}) {
+  return TRAVELER_QUESTIONS.reduce((p, q) => ({ ...p, ...(optionOf(q, traveler[q.id])?.set || {}) }), { ...MAPR_DEFAULTS });
+}
+
+// One line per answer: "Foodie: I lean your stops toward Food."
+export function shapeLines(traveler = {}) {
+  return TRAVELER_QUESTIONS.filter((q) => optionOf(q, traveler[q.id])).map((q) => ({ id: q.id, ask: q.ask, answer: traveler[q.id], shapes: optionOf(q, traveler[q.id]).shapes }));
+}
+
+// What each order means, as something Mapr does.
+const MIX_SAYS = {
+  variety: 'make every stop a different kind of place',
+  popular: 'start with the places travelers visit most',
+  local: 'pick lesser-known places over the busy ones',
+  balanced: 'mix well-known places with a lesser-known one',
+};
+
+// Mapr's follow-up once the questions are answered, from the settings:
+// "Got it. I'll plan 2 stops a day within 1 mi of each other, lean toward
+// Food, and pick lesser-known places over the busy ones."
+//   fmt: formats meters in the traveler's units.
+export function maprFollowUp(traveler = {}, fmt = (m) => `${Math.round(m)} m`) {
+  const p = maprPrefs(traveler);
+  const bits = [`plan ${p.stops} stops a day${traveler.pace ? ` within ${fmt(p.maxHop)} of each other` : ''}`];
+  if (p.lean) bits.push(`lean toward ${tasteLabel(p.lean)}`);
+  if (traveler.day) bits.push(MIX_SAYS[p.mix]);
+  return `Got it. I'll ${listOf(bits)}.`;
+}
 
 // The tab tour after sign-up: every tab in the bar (owner, 2026-11-14), in
 // the app's order, with the app's emojis and Mapr's logo.
@@ -123,9 +200,6 @@ export const OO_TABS = [
   { tab: 'Itinerary', path: '/itinerary', icon: '\u{1F5FA}\u{FE0F}', say: "Your day lives here. I can fill a day with places you'll like." },
   { tab: 'Profile', path: '/profile', icon: '\u{1F3C6}', say: "Your points, streaks and check-ins live here. You're at 100 already." },
 ];
-
-// A sample for the social-proof line: the app counts no "days built" yet.
-export const SAMPLE_BUILT_TODAY = 128;
 
 // "Not yet" on the review ask holds for the whole browser session: no
 // nagging, even after Restart (owner, 2026-11-15). Test only.
@@ -208,6 +282,43 @@ export function buildDay(city, chips = [], answers = [], landmarks = ALL_LANDMAR
   const gems = pool.filter((l) => gemKinds.some((k) => ofKind(l, k)) && (l.popularity || 0) <= 6);
   const third = closest(gems.filter((l) => near(l, last) < 8000), last) || closest(gems, last) || closest(pool, last);
   return [first, second, third].filter(Boolean).map((l) => ({ ...l, regionId: regionOf(l) }));
+}
+
+// The day re-planned with the traveler answers' settings (maprPrefs): as
+// many stops as the pace asks for, each within `maxHop` of the last when
+// the city allows, leaning toward `lean`, ordered by `mix`. In memory only.
+export function planDay(city, cats = [], prefs = {}, landmarks = ALL_LANDMARKS) {
+  if (!city) return [];
+  const p = { ...MAPR_DEFAULTS, ...prefs };
+  const all = landmarks.filter(inCity(city)).filter((l) => !HIDE_KINDS.has(l.categories?.[0]) && Number.isFinite(l.lat));
+  const withPhoto = all.filter((l) => l.images?.length);
+  const pool = withPhoto.length >= p.stops ? withPhoto : all;
+  if (!pool.length) return [];
+  const ofKind = (l, k) => (l.categories || []).includes(k);
+  const kinds = [...new Set([p.lean, ...cats].filter(Boolean))];
+  const fits = (l) => !kinds.length || kinds.some((k) => ofKind(l, k));
+  const popular = (a, b) => (b.popularity || 0) - (a.popularity || 0);
+  const lesser = (a, b) => (a.popularity || 0) - (b.popularity || 0);
+  // 'balanced' ends on a lesser-known place; the rest keep one order.
+  const order = (i) => (p.mix === 'local' || (p.mix === 'balanced' && i === p.stops - 1 && i > 0) ? lesser : popular);
+  const leaned = p.lean ? pool.filter((l) => ofKind(l, p.lean)) : [];
+  const first = [...(leaned.length ? leaned : pool.filter(fits))].sort(order(0))[0] || [...pool].sort(order(0))[0];
+  const stops = [first];
+  const used = new Set([first.id]);
+  while (stops.length < p.stops) {
+    const last = stops[stops.length - 1];
+    const seen = new Set(stops.map((st) => st.categories?.[0]));
+    const free = pool.filter((l) => !used.has(l.id));
+    if (!free.length) break;
+    const close = free.filter((l) => near(l, last) <= p.maxHop);
+    const fresh = (l) => !seen.has(l.categories?.[0]);
+    // 'variety' wants a new kind of place more than a picked one.
+    const tries = p.mix === 'variety' ? [close.filter((l) => fits(l) && fresh(l)), close.filter(fresh), close.filter(fits), close] : [close.filter(fits), close];
+    const pick = tries.map((list) => [...list].sort(order(stops.length))[0]).find(Boolean) || free.sort((a, b) => near(a, last) - near(b, last))[0];
+    stops.push(pick);
+    used.add(pick.id);
+  }
+  return stops.map((l) => ({ ...l, regionId: regionOf(l) }));
 }
 
 export function routeMeters(stops) {

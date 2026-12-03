@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useGeo } from '../lib/GeoContext';
@@ -24,7 +24,6 @@ import {
   OO_STEPS,
   OO_TABS,
   OTHER_CITIES,
-  SAMPLE_BUILT_TODAY,
   SAY,
   CATEGORY_DELTA,
   answersFromCats,
@@ -34,9 +33,14 @@ import {
   cityName,
   cityScopeKey,
   dayLine,
+  emphasizeEveryTime,
+  maprFollowUp,
+  maprPrefs,
   nearestStop,
+  planDay,
   reflectLine,
   routeMeters,
+  shapeLines,
   summaryLines,
   tasteLabel,
 } from './officialOnboardingSteps';
@@ -69,8 +73,9 @@ const empty = () => ({
   location: null, // 'prompt' | 'upgrade' | 'always' | 'allowed' (While Using) | 'not-now'
   checkedIn: false,
   review: null, // 'rated' | 'skipped'
-  traveler: {}, // the summary's traveler question(s): { kind, day, pace, when }
-  home: 'miami', // step 10's home city (Test: picked here, a real run knows it)
+  traveler: {}, // the summary's traveler questions: { kind, day, pace }
+  maprPrefs: null, // Mapr's day settings from those answers (maprPrefs), in memory only
+  home: null, // step 9's home city: required, nothing picked until the traveler picks one
   homePicks: [],
   homeSaved: null, // the list the 3 hometown picks were saved to
   heardFrom: null, // { id, other } from "How did you hear", or 'skipped' (never saved)
@@ -377,9 +382,12 @@ function CheckIn({ data, set, coords, pretend, note, onNext }) {
   );
 }
 
-// The summary (owner, 2026-11-14): Mapr's two lines, then a traveler
-// question instead of a commitment one (there's no commitment in
-// traveling). All four questions show until the owner picks one.
+// The summary (owner, 2026-11-14): Mapr's two lines, then the traveler
+// questions instead of a commitment one (there's no commitment in
+// traveling). One question per page (owner, 2026-12-03): the next page only
+// opens once this one is answered, with a Next that stays off until then,
+// like the city step, and a Back to change an earlier answer. The last page shows Mapr's settings from the answers
+// and the day re-planned with them.
 // The review ask (owner, 2026-11-15), at the peak: right after the first
 // check-in win, never at launch. "Yes, I love it" opens Apple's own review
 // prompt (requestAppReview), nothing of ours: no stars, no comment box, no
@@ -420,37 +428,88 @@ function ReviewAsk({ set, note }) {
 }
 
 function Commit({ data, set, note, onNext }) {
+  const { units } = useUnits();
   const answers = data.traveler || {};
+  const total = TRAVELER_QUESTIONS.length;
+  // Back on this step: open on the first question, answers kept.
+  const [page, setPage] = useState(0);
+  const top = useRef(null);
+  const turn = (i) => {
+    setPage(i);
+    top.current?.scrollIntoView?.({ block: 'start' });
+  };
+  const city = cityById(data.city) || CITIES[0];
+  if (page >= total) {
+    const fmt = (m) => formatDistance(m, units);
+    const day = planDay(city, catsOf(data), maprPrefs(answers));
+    return (
+      <div className="tut nav-clear" ref={top}>
+        <MaprBubble>{maprFollowUp(answers, fmt)}</MaprBubble>
+        <ul className="oo-shaped" aria-label="How your answers shape the day">
+          {shapeLines(answers).map((l) => (
+            <li key={l.id}>
+              <strong>{l.answer}:</strong> {l.shapes}
+            </li>
+          ))}
+        </ul>
+        {day.length > 0 && (
+          <p className="oo-shaped-day">
+            {dayLine(city, day)}. {day.length} stops · {formatDistance(routeMeters(day), units)}
+          </p>
+        )}
+        <NextButton onClick={() => onNext('Answered the traveler questions')} />
+        <BackLink onClick={() => turn(total - 1)} />
+      </div>
+    );
+  }
+  const q = TRAVELER_QUESTIONS[page];
   return (
-    <div className="tut nav-clear">
-      <MaprSays lines={summaryLines({ city: cityById(data.city) || CITIES[0], chips: catsOf(data), loved: data.loved || [], stops: data.stops })} />
-      {TRAVELER_QUESTIONS.map((q) => (
-        <div key={q.id} className="oo-question">
-          <MaprSays lines={[q.ask]} />
-          <div className="oo-options" role="radiogroup" aria-label={q.ask}>
-            {q.options.map((label) => (
+    <div className="tut nav-clear" ref={top}>
+      {page === 0 && <MaprSays lines={summaryLines({ city, chips: catsOf(data), loved: data.loved || [], stops: data.stops })} />}
+      <p className="tut-count">
+        Question {page + 1} of {total}
+      </p>
+      <div key={q.id} className="oo-question">
+        <MaprSays lines={[q.ask]} />
+        <div className="oo-options" role="radiogroup" aria-label={q.ask}>
+          {q.options.map(({ label }) => {
+            const on = answers[q.id] === label;
+            return (
               <button
                 key={label}
                 type="button"
                 role="radio"
-                aria-checked={answers[q.id] === label}
-                className={`fr-chip oo-option ${answers[q.id] === label ? 'on' : ''}`}
+                aria-checked={on}
+                className={`fr-chip oo-option oo-answer ${on ? 'on' : ''}`}
                 onClick={() => {
-                  set({ traveler: { ...answers, [q.id]: label } });
+                  const traveler = { ...answers, [q.id]: label };
+                  set({ traveler, maprPrefs: maprPrefs(traveler) });
                   note(`${q.ask} ${label}`);
                 }}
               >
                 {label}
+                {on && (
+                  <span className="oo-answer-check" aria-hidden="true">
+                    {'\u{2713}'}
+                  </span>
+                )}
               </button>
-            ))}
-          </div>
+            );
+          })}
         </div>
-      ))}
-      <p className="oo-proof">
-        {SAMPLE_BUILT_TODAY} people built a day like this today. <small>(sample number in Test)</small>
-      </p>
-      <NextButton onClick={() => onNext(Object.keys(answers).length ? 'Answered the traveler question' : 'Skipped the traveler question')} />
+      </div>
+      <NextButton disabled={!answers[q.id]} onClick={() => turn(page + 1)} />
+      {page > 0 && <BackLink onClick={() => turn(page - 1)} />}
     </div>
+  );
+}
+
+// Back to the question before, to change an answer.
+function BackLink({ onClick }) {
+  return (
+    <button type="button" className="btn btn-ghost btn-block oo-back" onClick={onClick}>
+      {'\u{2190}'} Back
+    </button>
   );
 }
 
@@ -460,6 +519,10 @@ function SignUp({ data, set, note, onDone }) {
     return (
       <div className="nav-clear">
         <MaprSays lines={SAY.signup} />
+        <MaprBubble>{emphasizeEveryTime(SAY.everyTime[0])}</MaprBubble>
+        <p className="oo-verify oo-rider" role="note">
+          {'\u{1F3E0}'} {SAY.homeRider}
+        </p>
         <LabSignUp
           googleFirst
           data={data}
@@ -687,8 +750,13 @@ export default function OfficialOnboardingLab() {
               <strong>Review ask:</strong> {data.review || 'None'}
             </p>
             <p>
-              <strong>Traveler:</strong>{' '}
-              {TRAVELER_QUESTIONS.filter((q) => data.traveler[q.id]).map((q) => `${q.ask} ${data.traveler[q.id]}`).join(' · ') || 'None'}
+              <strong>Traveler:</strong> {shapeLines(data.traveler).map((l) => `${l.answer} (${l.shapes})`).join(' · ') || 'None'}
+            </p>
+            <p>
+              <strong>Mapr's settings:</strong>{' '}
+              {data.maprPrefs
+                ? `${data.maprPrefs.stops} stops · up to ${formatDistance(data.maprPrefs.maxHop, units)} between two · leaning toward ${data.maprPrefs.lean ? tasteLabel(data.maprPrefs.lean) : 'your categories'} · ${data.maprPrefs.mix} (in memory, not saved)`
+                : 'None'}
             </p>
             <p>
               <strong>Hometown:</strong> {cityById(data.home)?.label || 'None'}
