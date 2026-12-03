@@ -8,6 +8,7 @@ import { pickDailyCardIds } from '../../src/lib/sharedDeck.js';
 import { canonicalLandmarkId } from '../../src/data/regions.js';
 import { leaderboardPointWrites } from './leaderboardPoints.js';
 import { withCors } from './cors.js';
+import { streakDayPayoutRef, streakDayPayoutDoc, isAlreadyExists } from './streakPayouts.js';
 import { SOLO_PICK_VOTES_REQUIRED } from './soloPicks.js';
 import { pinZone, serverDay, distinctActionsOnDay, hasVerifiedCheckinOnDay, answeredBeforeDay, assignDeck } from './streakClock.js';
 
@@ -131,9 +132,14 @@ async function handler(req, res) {
 
     // Re-read and write inside a transaction so two overlapping calls (a
     // double tap, two open tabs) can't both advance the count and both pay out.
+    // The day's payout ledger (streakPayouts.js): deleting the streak doc and
+    // starting it again clears lastCompletedDay but not this, so a day pays
+    // at most once.
+    const payoutRef = streakDayPayoutRef(db, account.uid, dayId);
     const outcome = await db.runTransaction(async (t) => {
       const fresh = (await t.get(streakRef)).data() || streak;
-      if (fresh.lastCompletedDay === dayId) {
+      const paid = (await t.get(payoutRef)).exists;
+      if (fresh.lastCompletedDay === dayId || paid) {
         return { already: true, count: fresh.count, best: fresh.best };
       }
       // Never move lastCompletedDay backwards (e.g. a late call for yesterday).
@@ -154,12 +160,17 @@ async function handler(req, res) {
       // Read before the update: past the best ever means a first time.
       const milestone = count > (fresh.best || 0) ? SOLO_MILESTONE_POINTS[count] || 0 : 0;
       t.update(streakRef, { count, best, lastCompletedDay: dayId, updatedAt: FieldValue.serverTimestamp() });
+      t.create(payoutRef, streakDayPayoutDoc(account.uid, dayId, [account.uid], 'solo'));
       // Paid in the same transaction as the close: a failed payout can no
       // longer leave the day closed with no points (a retry sees `already`).
       for (const [ref, data] of leaderboardPointWrites(db, account.uid, fresh.memberNames?.[account.uid], SOLO_DAY_POINTS + milestone, dayId)) {
         t.set(ref, data, { merge: true });
       }
       return { closed: true, count, best, milestone };
+    }).catch((e) => {
+      // A concurrent close created the ledger doc first.
+      if (isAlreadyExists(e)) return { already: true, count: streak.count, best: streak.best };
+      throw e;
     });
     if (outcome.already) {
       res.status(200).json({ ok: true, closed: true, already: true, count: outcome.count, best: outcome.best });

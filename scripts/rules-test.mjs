@@ -483,6 +483,16 @@ await t('streak with a friend works, with a stranger does not, with yourself doe
   await assertFails(setDoc(doc(as('zed'), `streaks/${a}_${b}x`), streak('zed', 'fay')));
   await assertFails(setDoc(doc(as('fay'), 'streaks/fay_fay'), { ...streak('fay', 'fay'), memberIds: ['fay', 'fay'] }));
 });
+await t('a pair streak only in sorted order: the app\'s sorted create works, the reversed duplicate does not', async () => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'friend_edges/ivy_jo'), { owner: 'ivy', friend: 'jo' });
+    await setDoc(doc(db, 'friend_edges/jo_ivy'), { owner: 'jo', friend: 'ivy' });
+  });
+  const unsorted = { ...streak('ivy', 'jo'), memberIds: ['jo', 'ivy'] };
+  await assertFails(setDoc(doc(as('jo'), 'streaks/jo_ivy'), unsorted));
+  await assertFails(setDoc(doc(as('ivy'), 'streaks/jo_ivy'), unsorted));
+  await assertSucceeds(setDoc(doc(as('jo'), 'streaks/ivy_jo'), streak('ivy', 'jo')));
+});
 await t('photo bonus ledgers are server-only; you can read which of your places already paid', async () => {
   await seed((db) => setDoc(doc(db, 'photo_bonuses/hal_x'), { userId: 'hal', landmarkId: 'x', dayId: '2026-9-21', points: 10 }));
   await assertSucceeds(getDoc(doc(as('hal'), 'photo_bonuses/hal_x')));
@@ -491,6 +501,15 @@ await t('photo bonus ledgers are server-only; you can read which of your places 
   await assertFails(setDoc(doc(as('hal'), 'photo_bonus_days/hal_2026-9-21'), { userId: 'hal', count: 0 }));
   await assertFails(setDoc(doc(as('hal'), 'photo_bonus_checks/hal_x'), { userId: 'hal', urls: [] }));
   await assertFails(getDoc(doc(as('hal'), 'photo_bonus_checks/hal_x')));
+});
+await t('the streak day payout ledger is server-only: no app reads, writes or deletes it', async () => {
+  const [a, b] = ['fay', 'gus'].sort();
+  await seed((db) => setDoc(doc(db, `streak_day_payouts/${a}_${b}_2026-12-3`), { streakId: `${a}_${b}`, dayId: '2026-12-3', memberIds: [a, b], mode: 'dual' }));
+  await assertFails(getDoc(doc(as('fay'), `streak_day_payouts/${a}_${b}_2026-12-3`)));
+  await assertFails(getDocs(query(collection(as('fay'), 'streak_day_payouts'), where('memberIds', 'array-contains', 'fay'))));
+  await assertFails(deleteDoc(doc(as('fay'), `streak_day_payouts/${a}_${b}_2026-12-3`)));
+  await assertFails(setDoc(doc(as('fay'), 'streak_day_payouts/fay_2026-12-4'), { streakId: 'fay', dayId: '2026-12-4', memberIds: ['fay'], mode: 'solo' }));
+  await assertFails(updateDoc(doc(as('gus'), `streak_day_payouts/${a}_${b}_2026-12-3`), { dayId: 'x' }));
 });
 await t('the first-landmark bonus ledger is server-only; you can read your own', async () => {
   await seed((db) => setDoc(doc(db, 'landmark_bonuses/hal_osm-w435585913'), { userId: 'hal', landmarkId: 'osm-w435585913', points: 1000 }));

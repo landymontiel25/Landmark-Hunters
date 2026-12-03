@@ -90,3 +90,21 @@ describe('check-ins in the wipe: scrubbed for a real account, deleted for a gues
     expect(db.docs['checkins/other_a/proof/main']).toBeDefined();
   });
 });
+
+describe('streak day payout ledger in the wipe (security pass 8b)', () => {
+  it("deletes the deleted member's ledger docs (solo and pair), nobody else's", async () => {
+    const db = memDb({
+      'streaks/ann_bo': { mode: 'dual', memberIds: ['ann', 'bo'] },
+      'streak_day_payouts/ann_bo_2026-12-3': { streakId: 'ann_bo', dayId: '2026-12-3', memberIds: ['ann', 'bo'], mode: 'dual' },
+      'streak_day_payouts/ann_2026-12-3': { streakId: 'ann', dayId: '2026-12-3', memberIds: ['ann'], mode: 'solo' },
+      'streak_day_payouts/bo_cy_2026-12-3': { streakId: 'bo_cy', dayId: '2026-12-3', memberIds: ['bo', 'cy'], mode: 'dual' },
+      'users/ann': { uid: 'ann' },
+    });
+    const out = await wipeAccountData(db, 'ann', { tips: async () => [200, { tips: 0 }], follows: async () => {} });
+    expect(out.errors).toEqual([]);
+    expect(out.removed.streak_day_payouts).toBe(2);
+    expect(db.docs['streak_day_payouts/ann_bo_2026-12-3']).toBeUndefined();
+    expect(db.docs['streak_day_payouts/ann_2026-12-3']).toBeUndefined();
+    expect(db.docs['streak_day_payouts/bo_cy_2026-12-3']).toBeDefined();
+  });
+});

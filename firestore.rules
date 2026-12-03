@@ -277,6 +277,12 @@ service cloud.firestore {
     match /photo_bonus_days/{id} {
       allow read, write: if false;
     }
+    // Streak day payouts (api/_lib/streakPayouts.js): {streakId}_{dayId},
+    // created in the same transaction that pays a streak day, so a day pays
+    // once even after a reset or a leave. Server only.
+    match /streak_day_payouts/{id} {
+      allow read, write: if false;
+    }
     // A place's own bonus paid (api/_lib/landmarkBonus.js, e.g. the Alhambra
     // Water Tower's 1,000): one doc per account and place, server only.
     match /landmark_bonuses/{id} {
@@ -1072,6 +1078,9 @@ service cloud.firestore {
         && request.resource.data.mode == 'dual'
         && request.resource.data.memberIds.size() == 2
         && pairId == request.resource.data.memberIds[0] + '_' + request.resource.data.memberIds[1]
+        // Sorted, as pairIdOf builds it: one pair, one doc (A_B and B_A
+        // were both allowed, two streaks and two payouts a day).
+        && request.resource.data.memberIds[0] < request.resource.data.memberIds[1]
         // The other member must be one of your friends (the client only
         // offers friends), not an arbitrary uid.
         && request.resource.data.memberIds[0] != request.resource.data.memberIds[1]

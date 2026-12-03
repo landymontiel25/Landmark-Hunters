@@ -9,6 +9,7 @@ import { guardPhoto, isOwnPlacePhoto } from './photoGuard.js';
 import { userDayKey } from './streakClock.js';
 import { takeDailyQuota } from './usageQuota.js';
 import { withCors } from './cors.js';
+import { loadPlace } from './loadPlace.js';
 import { INTERESTS, getLandmark, getRegion } from '../../src/data/regions.js';
 import { isVerifiedCheckin } from '../../src/lib/realCheckin.js';
 import { CHECKIN_RULE_METERS } from '../../src/lib/maprConstants.js';
@@ -70,10 +71,16 @@ const kindLabel = (id) => INTERESTS.find((i) => i.id === id)?.label || id;
 // which plain Node can't import).
 const radiusFor = (lm) => (Number.isFinite(lm?.checkInRadiusMeters) && lm.checkInRadiusMeters > 0 ? lm.checkInRadiusMeters : CHECKIN_RULE_METERS);
 
-export function placeInfo(landmarkId, checkin) {
-  const lm = getLandmark(checkin.region, landmarkId);
+// lm: the place as the server knows it (loadPlace: the catalog, a place
+// pack or an approved user-added place). Never the check-in's own
+// landmarkName: the phone writes that, and it went into the photo check's
+// prompt (security pass 8b). With no known place the id stands in. A
+// missing lm (null: loadPlace failed or found nothing) falls back to the
+// bundled catalog, so a catalog place keeps its name if the packs fail.
+export function placeInfo(landmarkId, checkin, known) {
+  const lm = known ?? getLandmark(checkin?.region, landmarkId);
   return {
-    name: lm?.name || checkin.landmarkName || landmarkId,
+    name: lm?.name || landmarkId,
     kinds: (lm?.categories || []).map(kindLabel).join(', '),
     city: getRegion(checkin.region)?.name || '',
     description: String(lm?.whatItIs || lm?.summary || lm?.description || '').slice(0, 400),
@@ -93,7 +100,7 @@ export function expectedPhoto(place) {
 // One place, start to end: the checks, the photo check, then the payout in
 // a transaction. Used by the endpoint (daily limit and the weekly/monthly/
 // yearly boards on) and by the one-time back-pay (both off).
-export async function awardPhotoBonus(db, uid, landmarkId, { dayId = null, dailyLimit = true, boards = true, check = photoShowsPlace, retry = false, guard = guardPhoto, quota = takeDailyQuota } = {}) {
+export async function awardPhotoBonus(db, uid, landmarkId, { dayId = null, dailyLimit = true, boards = true, check = photoShowsPlace, retry = false, guard = guardPhoto, quota = takeDailyQuota, load = loadPlace } = {}) {
   const docId = `${uid}_${landmarkId}`;
   const checkinRef = db.collection('checkins').doc(docId);
   const reviewRef = db.collection('reviews').doc(docId);
@@ -129,7 +136,7 @@ export async function awardPhotoBonus(db, uid, landmarkId, { dayId = null, daily
   const checked = checksSnap.exists ? checksSnap.data()[CHECKED_FIELD] || [] : [];
   // Only the caller's own photos of this place (photoGuard.js).
   const urls = photosToCheck({ uid, checkin: first.checkin, review: first.review, checked, retry }).filter((u) => isOwnPlacePhoto(u, uid, landmarkId));
-  const place = placeInfo(landmarkId, first.checkin);
+  const place = placeInfo(landmarkId, first.checkin, await load(db, first.checkin.region, landmarkId).catch(() => null));
   const expected = expectedPhoto(place);
   if (!urls.length) return { awarded: 0, reason: 'photo-not-of-place', expected, why: null };
   let verdict = null;

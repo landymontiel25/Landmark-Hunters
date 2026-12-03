@@ -11,6 +11,7 @@ import { sendPushToUser } from './_lib/push.js';
 import { computeCompatibilityServer } from './_lib/compatibility.js';
 import { leaderboardPointWrites } from './_lib/leaderboardPoints.js';
 import { withCors } from './_lib/cors.js';
+import { streakDayPayoutRef, streakDayPayoutDoc, isAlreadyExists, pairPayoutKey } from './_lib/streakPayouts.js';
 
 // Points for a secured dual day, and one-time bonuses the first time a
 // streak reaches a milestone length (paid only when the count passes the
@@ -196,9 +197,15 @@ async function handler(req, res) {
     // Re-read and write inside a transaction: both partners' clients call this
     // the moment they finish, and when they finish together both used to read
     // the same pre-close count, both write it, and both pay out the day.
+    // The day's payout ledger (streakPayouts.js): a reset or a leave clears
+    // lastCompletedDay but not this, so a pair+day pays at most once. Keyed
+    // on the sorted members, so a legacy reversed duplicate doc (B_A next to
+    // A_B) shares it. memberIds never change after create (firestore.rules).
+    const payoutRef = streakDayPayoutRef(db, pairPayoutKey(streak.memberIds), dayId);
     const outcome = await db.runTransaction(async (t) => {
       const fresh = (await t.get(streakRef)).data() || streak;
-      if (fresh.lastCompletedDay === dayId) {
+      const paid = (await t.get(payoutRef)).exists;
+      if (fresh.lastCompletedDay === dayId || paid) {
         return { already: true, count: fresh.count, best: fresh.best };
       }
       // Never move lastCompletedDay backwards (e.g. a late call for yesterday).
@@ -234,6 +241,7 @@ async function handler(req, res) {
       }
       t.update(streakRef, update);
       t.set(streakRef.collection('days').doc(dayId), { scores, scoredAtMs: Date.now() }, { merge: true });
+      t.create(payoutRef, streakDayPayoutDoc(pairId, dayId, fresh.memberIds, 'dual'));
       // Both members are paid in the same transaction as the close, so a
       // failed payout can't leave the day closed with no points.
       for (const uid of fresh.memberIds || []) {
@@ -242,6 +250,10 @@ async function handler(req, res) {
         }
       }
       return { closed: true, count, best, scores };
+    }).catch((e) => {
+      // A concurrent close created the ledger doc first.
+      if (isAlreadyExists(e)) return { already: true, count: streak.count, best: streak.best };
+      throw e;
     });
     if (outcome.already) {
       res.status(200).json({ ok: true, closed: true, count: outcome.count, best: outcome.best, already: true });

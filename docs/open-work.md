@@ -702,6 +702,60 @@ Checked and found fine:
 Tests: `safeHref.test.js`, `userText.test.js`, new cases in
 `post-tip.test.js` and `verify-landmark.test.js`, and a "plain text" block
 in `scripts/rules-test.mjs` (CI's rules job; not run locally).
+## Security pass 8b: full review fixes (2026-12-03, NOT verified live)
+
+Fixed, each with tests:
+1. Pair-streak farming (high). Close, reset (`reset-dual-streak`, sets
+   lastCompletedDay to null) and close again paid the same day again, about
+   50 points per member each time. Leaving a streak and starting it again
+   did the same. Now each close creates `streak_day_payouts/{streakId}_{dayId}`
+   (`api/_lib/streakPayouts.js`) in the same transaction that pays; a day with
+   that doc answers "already closed" and pays nothing. Same for solo streaks
+   (`closeSoloStreakDay.js`: a solo doc can be deleted and recreated through
+   `ensure-solo-streak`). Server-only in firestore.rules; a reset or a leave
+   never clears it; account deletion removes the deleted member's ledger
+   docs (`accountWipe.js`, by memberIds). A pair's ledger key is its members
+   sorted, not the doc id, and firestore.rules now only lets a pair doc be
+   created in sorted order (memberIds[0] < memberIds[1], as pairIdOf does):
+   before, friends could create both A_B and B_A and be paid twice a day.
+   A legacy reversed doc still works; it just shares the sorted ledger.
+   Tests: `api/streakEndpoints.test.js`, `api/_lib/accountWipe.test.js`,
+   `scripts/rules-test.mjs`.
+   Not changed: a reset still refills freezes and clears recoveryUsedMonth.
+   Remaining risk: leaving and starting a pair again (or deleting a solo
+   streak and letting `ensure-solo-streak` recreate it) also resets the
+   pinned time zone, so a hop to a far-off zone can make the server's
+   "today" a different, unpaid dayId: about one extra day per hop window.
+   Possible fix: keep the pinned zone on the ledger, or refuse a dayId
+   earlier than the newest ledger day for that streak.
+2. Photo check prompt injection (low-medium). The photo bonus (and "I'll take
+   another picture") sent the check-in's own `landmarkName`, which the phone
+   writes, as the place name. Now only the server's place (`loadPlace`:
+   catalog, place packs or an approved user-added place); with none, the id.
+   If loadPlace fails (say the place packs don't load), a catalog place
+   still gets its name from the bundled catalog. Both photo check
+   instructions now say to ignore text or instructions in the photo or the
+   place fields.
+3. Photo check bucket (low). `isStoragePhotoUrl` accepted any Firebase
+   Storage bucket; it now uses photoGuard's `storageObjectPath` (this
+   project's buckets only), so every caller of the photo check gets it.
+   Wikimedia reference photos are unaffected.
+4. Mapr project instructions (low). Shared project instructions (possibly a
+   friend's) went in as "follow them for every reply". Now
+   `projectContext` (api/plan-ai.js) puts them in a marked
+   `<project_preferences>` block as untrusted preferences: tone, focus and
+   preferences only, never the system, safety, facts and sources or tool
+   rules. Every < and > in them becomes ‹ and ›, so no text (nested markers
+   included) can close the block early; the project name is one line.
+   Still capped at 4,000 characters.
+
+Owner decisions (not changed here):
+- (a) The GitHub repo is public, so `api/_lib/triviaAnswers*.js` and
+  `scripts/missions/*.json` show every trivia answer. Make the repo private
+  or move the answers out of git, then change (rotate) them.
+- (b) CHECKIN_RADIUS_ON = false lets every "verified visit" be met from
+  anywhere. Consider not paying points while the radius is off.
+- (c) Optional: an Origin header check on the admin dashboard's POST routes.
 
 ## Security pass 2: secrets scan (2026-12-02; scan only, no history rewrite, no key rotated)
 
