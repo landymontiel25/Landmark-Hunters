@@ -39,12 +39,13 @@ import { ALWAYS_LOCATION_ON } from '../lib/featureFlags';
 // banner (route /onboarding). The Test tab (OnboardingLab) is the sandbox
 // for trying new versions of the same pieces without saving anything.
 //
-// Steps for a NEW account: verify email (until verified) -> rate (real places
-// until the account has the 10 ratings that unlock picks; skips itself if it
-// already does; "Do this later") -> first check-in (optional, after the
-// ratings, only for accounts with no check-in yet, and only at a place the
-// user is actually at; ONBOARDING_FIRST_CHECKIN) -> "Always" location (iOS app)
-// -> done. The swipe cards are NOT in a new account's path: they are optional
+// Steps for a NEW account: verify email (until verified) -> first check-in
+// (optional, only for accounts with no check-in yet, and only at a place the
+// user is actually at; ONBOARDING_FIRST_CHECKIN) -> rate (real places until
+// the account has the 10 ratings that unlock picks; skips itself if it
+// already does; "Do this later"; the check-in's own rating counts toward
+// the 10) ->
+// "Always" location (iOS app) -> "How did you hear" -> done. The swipe cards are NOT in a new account's path: they are optional
 // and can be done any time later, from the banner on the Map and Mapr tabs or
 // the bell alert, which come back to this same screen as an 'update' account.
 //
@@ -65,8 +66,8 @@ export function buildSteps({ isNew, verified, withCards, needsCheckIn }) {
   return [
     ...(isNew && !verified ? ['verify'] : []),
     ...(withCards ? CARD_STEPS : []),
-    RATE_STEP,
     ...(isNew && needsCheckIn ? [CHECKIN_STEP] : []),
+    RATE_STEP,
     // "Always" location is an iOS-app permission (backgroundLocation.js has no
     // web fallback); in a browser the button could only ever fail with an error
     // about iOS Settings, a dead end right before the finish.
@@ -125,10 +126,11 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload }) {
   const [answers, setAnswers] = useState(() =>
     prefillAnswers({ cardWords, progress, profile, savedInterests: trip.savedInterests })
   );
-  // New accounts start at the rating step; the cards are for later. Anyone
-  // who is partway through them (saved progress on a card step) keeps them.
+  // New accounts start at the first check-in (which falls forward to the
+  // rating step when it doesn't apply); the cards are for later. Anyone who
+  // is partway through them (saved progress on a card step) keeps them.
   const withCards = !isNew || CARD_STEPS.includes(progress?.step);
-  const [stepId, setStepId] = useState(progress?.step || (withCards ? 'prompt' : RATE_STEP));
+  const [stepId, setStepId] = useState(progress?.step || (withCards ? 'prompt' : CHECKIN_STEP));
   const [saveError, setSaveError] = useState(null);
   const [saving, setSaving] = useState(false);
   const [resultsSaved, setResultsSaved] = useState(false);
@@ -138,13 +140,20 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload }) {
   // not count) is offered the first one. Unknown (still loading / failed) never
   // counts as zero (the step is left out if the read fails); while it loads the
   // step is kept in the list so a resume on it is not skipped past, and it
-  // drops out the moment the count shows a check-in.
+  // drops out the moment the count shows a check-in. A read that hangs past
+  // the slow-load wait drops the step for good (a late answer can't pull the
+  // user back to it), so a new account is never stuck on a skeleton.
   const { count: checkinCount, loading: checkinLoading } = useCheckinCount(isNew ? user.uid : null);
-  const needsCheckIn = checkinLoading || needsFirstCheckIn(checkinCount);
+  const checkinStuck = useSlowLoad(checkinLoading);
+  // Latched (React's "adjust state while rendering"): once given up, it
+  // stays given up.
+  const [checkinGaveUp, setCheckinGaveUp] = useState(false);
+  if (checkinStuck && !checkinGaveUp) setCheckinGaveUp(true);
+  const needsCheckIn = !checkinGaveUp && !checkinStuck && (checkinLoading || needsFirstCheckIn(checkinCount));
   const steps = buildSteps({ isNew, verified, withCards, needsCheckIn });
   // A saved or in-flight step that no longer applies (email just verified)
   // falls forward to the next one that does.
-  const ORDER = ['verify', 'prompt', 'howto', 'cards', 'notes', RATE_STEP, CHECKIN_STEP, 'location', HEARD_STEP, 'done'];
+  const ORDER = ['verify', 'prompt', 'howto', 'cards', 'notes', CHECKIN_STEP, RATE_STEP, 'location', HEARD_STEP, 'done'];
   // The email step is a gate: nothing else shows until the address is verified.
   const current =
     steps[0] === 'verify'
@@ -285,7 +294,12 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload }) {
     const lovedTags = [...new Set(answers.filter((a) => a.answer === 'love').map((a) => a.card.tag))];
     return <OnboardingRateStep lovedTags={lovedTags} onDone={() => next()} onLater={() => next()} />;
   }
-  if (current === CHECKIN_STEP) return <OnboardingCheckinStep onDone={() => next()} />;
+  if (current === CHECKIN_STEP) {
+    // While the count loads the step stays in the list (see needsCheckIn), so
+    // an account that turns out to have a check-in never sees it flash up.
+    if (checkinLoading) return <SkeletonList count={3} label="Loading" />;
+    return <OnboardingCheckinStep onDone={() => next()} />;
+  }
   if (current === 'location') return <LocationAlwaysStep onDone={() => next()} />;
   if (current === HEARD_STEP) return <HeardFromStep uid={user.uid} onDone={() => next()} />;
 
