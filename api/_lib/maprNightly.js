@@ -283,7 +283,9 @@ export async function postToSlack(text, { url = process.env.SLACK_WEBHOOK_URL, f
     const r = await fetchImpl(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(timeoutMs) });
     return { posted: r.ok, status: r.status };
   } catch (e) {
-    return { posted: false, reason: String(e?.message || e) };
+    // The error text can carry the webhook URL (a secret): logs only.
+    console.error('slack post failed:', String(e?.message || e));
+    return { posted: false, reason: 'post failed' };
   }
 }
 

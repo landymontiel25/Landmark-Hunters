@@ -11,8 +11,7 @@ import path from 'node:path';
 // Router inlines its bootstrap scripts and styles, hence 'unsafe-inline'.
 // `next dev` also needs 'unsafe-eval' (React's dev tooling); production never
 // gets it.
-const dev = process.env.NODE_ENV !== 'production';
-export const CONTENT_SECURITY_POLICY = [
+export const buildCsp = (dev: boolean) => [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
@@ -44,7 +43,7 @@ const nextConfig: NextConfig = {
           { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
           { key: 'Permissions-Policy', value: 'camera=(), geolocation=(), microphone=()' },
           { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
-          { key: 'Content-Security-Policy', value: CONTENT_SECURITY_POLICY },
+          { key: 'Content-Security-Policy', value: buildCsp(process.env.NODE_ENV !== 'production') },
         ],
       },
     ];

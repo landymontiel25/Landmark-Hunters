@@ -885,9 +885,11 @@ Changed:
   sweep answers `{ failed: true }` and logs its message. Neither object feeds
   the Slack post or `dashboardDocs` (both run inside `runDaily` first).
   `sweepDeletedAccounts` already returned counts only (the per-collection
-  error strings in `wipeAccountData` never reach a response). Left as is:
-  `daily.slack.reason` can hold a Slack webhook fetch error. That response
-  goes only to the cron and the owner (it needs `CRON_SECRET`).
+  error strings in `wipeAccountData` never reach a response).
+- `postToSlack` (`api/_lib/maprNightly.js`) answers a failed post with
+  `reason: 'post failed'` and logs the error. Node's fetch error can include
+  the webhook URL (a secret), and that result reached the nightly and the
+  admin-jobs `mapr-run` responses as `daily.slack`.
 - `src/components/ErrorBoundary.jsx` shows the "Details: <error>" line only
   in development builds (`import.meta.env.DEV`). Production shows the
   friendly message, Try Again and Back to Map. `console.error` is unchanged.
@@ -897,7 +899,8 @@ Changed:
   inline scripts and styles allowed for the App Router). Every browser
   request from the dashboard is same-origin (`/api/*`); Firestore, Google
   OAuth and the main app are called server side. `next dev` also gets
-  `'unsafe-eval'`, production does not. Checked on a local production build:
+  `'unsafe-eval'`, production does not (`buildCsp(dev)`, tested both ways
+  in `admin-dashboard/tests/headers.test.ts`). Checked on a local production build:
   the headers are sent and `/login` loads nothing from another host.
 
 Headers:
