@@ -1388,9 +1388,9 @@ service cloud.firestore {
       let d = request.resource.data;
       // A new or changed name must be plain text; an old trip whose name
       // already holds markup can still be left, joined and edited otherwise.
-      // On create `resource` is null, so the name is always checked.
+      // On create `resource` is null, so only plainText can pass the name.
       return d.name is string && d.name.size() > 0 && d.name.size() <= 80
-        && (resource == null || d.name == resource.data.get('name', null) || plainText(d.name))
+        && ((resource != null && d.name == resource.data.get('name', null)) || plainText(d.name))
         && d.memberUids.size() <= 25
         && d.get('places', []).size() <= 60;
     }
