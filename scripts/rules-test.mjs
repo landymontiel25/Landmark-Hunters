@@ -1682,8 +1682,16 @@ await reset();
     await assertFails(setDoc(doc(guest('gia'), 'users/gia'), { public: true }, { merge: true }));
     await assertSucceeds(setDoc(doc(guest('gia'), 'users/gia'), { public: false }, { merge: true }));
     const r = { userId: 'gia', landmarkId: 'lm', stars: 5, ratingTier: 'highly-recommend', comment: '', hidden: false };
-    await assertFails(setDoc(doc(guest('gia'), 'reviews/gia_lm'), { ...r, visibility: 'public' }));
-    await assertSucceeds(setDoc(doc(guest('gia'), 'reviews/gia_lm'), { ...r, visibility: 'private' }));
+    // A starred review is saved with its landmark_ratings aggregate in one
+    // write (security pass 4), as submitReview does; only visibility differs.
+    const rate = (db, review) => {
+      const b = writeBatch(db);
+      b.set(doc(db, 'landmark_ratings/lm'), { landmarkId: 'lm', sum: 5, count: 1, avg: 5, updatedAt: serverTimestamp() }, { merge: true });
+      b.set(doc(db, 'reviews/gia_lm'), review);
+      return b.commit();
+    };
+    await assertFails(rate(guest('gia'), { ...r, visibility: 'public' }));
+    await assertSucceeds(rate(guest('gia'), { ...r, visibility: 'private' }));
     await assertFails(updateDoc(doc(guest('gia'), 'reviews/gia_lm'), { visibility: 'public' }));
     await assertSucceeds(updateDoc(doc(linked('gia'), 'reviews/gia_lm'), { visibility: 'public' }));
   });
@@ -1699,7 +1707,7 @@ await reset();
     const verifiedGuest = env.authenticatedContext('gem', { email: 'gem@x.com', email_verified: true, firebase: { sign_in_provider: 'anonymous' } }).firestore();
     await assertFails(setDoc(doc(verifiedGuest, 'custom_landmarks/gp1'), { region: 'r', id: 'gp1', name: 'Mine', lat: 1, lng: 2, status: 'pending', createdBy: 'gem', createdAt: serverTimestamp() }));
     await assertSucceeds(setDoc(doc(linked('gem'), 'custom_landmarks/gp1'), { region: 'r', id: 'gp1', name: 'Mine', lat: 1, lng: 2, status: 'pending', createdBy: 'gem', createdAt: serverTimestamp() }));
-    const url = 'https://firebasestorage.googleapis.com/v0/b/demo/o/checkin_photos%2Flm%2Fgem_1.jpg?alt=media';
+    const url = 'https://firebasestorage.googleapis.com/v0/b/landmark-hunters-284ab.firebasestorage.app/o/checkin_photos%2Flm%2Fgem_1.jpg?alt=media';
     await assertFails(setDoc(doc(verifiedGuest, 'community_photos/r__lm'), { region: 'r', id: 'lm', url, photoUid: 'gem', createdAt: serverTimestamp() }));
     await assertSucceeds(setDoc(doc(linked('gem'), 'community_photos/r__lm'), { region: 'r', id: 'lm', url, photoUid: 'gem', createdAt: serverTimestamp() }));
   });
