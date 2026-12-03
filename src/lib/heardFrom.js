@@ -23,7 +23,26 @@ export const HEARD_FROM = [
 
 export const isHeardFromId = (id) => HEARD_FROM.some((o) => o.id === id);
 
-export async function saveHeardFrom(uid, id) {
+// "Other": where they heard about us, in their own words (owner, 2026-12-02).
+// Short, one line, plain text: no angle brackets or control characters, so
+// it can never carry markup. firestore.rules checks the same limits.
+export const HEARD_FROM_OTHER_MAX = 100;
+export function cleanHeardFromOther(text) {
+  return String(text ?? '')
+    // eslint-disable-next-line no-control-regex -- stripping them is the point
+    .replace(/[\u0000-\u001f\u007f<>]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, HEARD_FROM_OTHER_MAX)
+    .trim();
+}
+
+export async function saveHeardFrom(uid, id, otherText = '') {
   if (!db || !uid || !isHeardFromId(id)) return;
-  await setDoc(doc(db, 'users', uid, 'private', 'main'), { heardFrom: id, heardFromAt: Date.now() }, { merge: true });
+  const other = id === 'other' ? cleanHeardFromOther(otherText) : '';
+  await setDoc(
+    doc(db, 'users', uid, 'private', 'main'),
+    { heardFrom: id, heardFromAt: Date.now(), ...(other ? { heardFromOther: other } : {}) },
+    { merge: true },
+  );
 }

@@ -295,6 +295,19 @@ check the Vercel dashboard for the latest Production deploy of `main`.
   check-in there the same day pays 0; the next day it pays +20, then +10, then
   0.
 
+## "How did you hear about us?": Other text box (2026-12-02, NOT verified live)
+
+The step itself shipped 2026-11-18 (`HeardFromStep` in `src/screens/Onboarding.jsx`,
+last step of a NEW account's onboarding after sign-up; never for existing
+accounts). Added now: tapping Other opens a short text box (100 characters)
+with Save; Skip stays visible and saves nothing. Saved to the owner-only
+private doc `users/{uid}/private/main`: `heardFrom` (answer id),
+`heardFromAt` (ms) and, for Other with text, `heardFromOther` (plain text,
+markup and control characters stripped; firestore.rules checks the same:
+only with heardFrom 'other', 1-100 characters, no angle brackets). The
+Test tab's Official Onboarding is a separate simulation with its own steps,
+so it does not get this step.
+
 ## Security pass 1: admin pages locked on the server (2026-12-02, NOT verified live)
 
 Checked every route in api/ (39) and every admin tool. Each route checks the

@@ -78,6 +78,18 @@ await t('private doc rejects unknown fields and other doc ids', async () => {
   await assertFails(setDoc(doc(as('alice'), 'users/alice/private/main'), { isAdmin: true }));
   await assertFails(setDoc(doc(as('alice'), 'users/alice/private/other'), { email: 'alice@x.com' }));
 });
+await t('"How did you hear about us?": a known answer, and Other\'s own words only as short plain text', async () => {
+  const me = doc(as('alice'), 'users/alice/private/main');
+  const at = 1795000000000;
+  await assertSucceeds(setDoc(me, { heardFrom: 'instagram', heardFromAt: at }, { merge: true }));
+  await assertSucceeds(setDoc(me, { heardFrom: 'other', heardFromAt: at, heardFromOther: 'A ski instructor' }, { merge: true }));
+  await assertFails(setDoc(me, { heardFrom: 'billboard', heardFromAt: at }, { merge: true }));
+  await assertFails(setDoc(doc(as('alice'), 'users/alice/private/main'), { heardFrom: 'hotel', heardFromAt: at, heardFromOther: 'text only goes with Other' }));
+  await assertFails(setDoc(me, { heardFrom: 'other', heardFromAt: at, heardFromOther: '<script>alert(1)</script>' }, { merge: true }));
+  await assertFails(setDoc(me, { heardFrom: 'other', heardFromAt: at, heardFromOther: 'x'.repeat(101) }, { merge: true }));
+  await assertFails(setDoc(me, { heardFrom: 'other', heardFromAt: at, heardFromOther: '' }, { merge: true }));
+  await assertFails(setDoc(doc(as('bob'), 'users/alice/private/main'), { heardFrom: 'tv', heardFromAt: at }, { merge: true }));
+});
 await t('migration: owner can delete the legacy private fields (incl. email) off the public doc', () =>
   assertSucceeds(updateDoc(doc(as('alice'), 'users/alice'), { email: deleteField(), homeAddress: deleteField(), homeCoords: deleteField(), pushTokens: deleteField(), displayName: 'alice' })));
 await t('a public-doc email must still be the real one', () => assertFails(updateDoc(doc(as('bob'), 'users/bob'), { email: 'evil@x.com' })));

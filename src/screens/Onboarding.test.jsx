@@ -342,6 +342,43 @@ describe('Onboarding: "How did you hear about Landmark Hunters?"', () => {
     expect(el.textContent).toContain("You're set for now");
   });
 
+  it('Skip finishes onboarding and saves nothing', async () => {
+    const el = await renderFlow({ profile, isNew: true, checkinCount: 3 });
+    await click(button(el, 'RATE DONE'));
+    await click(button(el, 'Skip'));
+    expect(saved.heardFrom).not.toHaveBeenCalled();
+    expect(el.textContent).toContain("You're set for now");
+  });
+
+  it('Other opens a text box; Save stores the choice with what they typed and finishes', async () => {
+    const el = await renderFlow({ profile, isNew: true, checkinCount: 3 });
+    await click(button(el, 'RATE DONE'));
+    expect(el.querySelector('.heard-from-other-input')).toBeNull();
+    await click(button(el, 'Other'));
+    // Nothing is saved yet, and Skip is still there.
+    expect(saved.heardFrom).not.toHaveBeenCalled();
+    expect(button(el, 'Skip')).toBeTruthy();
+    const input = el.querySelector('.heard-from-other-input');
+    expect(input).toBeTruthy();
+    expect(input.maxLength).toBe(100);
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'A ski instructor');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await click(button(el, 'Save'));
+    expect(saved.heardFrom).toHaveBeenCalledWith('u', 'other', 'A ski instructor');
+    expect(el.textContent).toContain("You're set for now");
+  });
+
+  it('Other then Skip still saves nothing and finishes', async () => {
+    const el = await renderFlow({ profile, isNew: true, checkinCount: 3 });
+    await click(button(el, 'RATE DONE'));
+    await click(button(el, 'Other'));
+    await click(button(el, 'Skip'));
+    expect(saved.heardFrom).not.toHaveBeenCalled();
+    expect(el.textContent).toContain("You're set for now");
+  });
+
   it('is not asked of an account coming back for the swipe cards', async () => {
     const el = await renderFlow({ profile: { onboardingVersion: ONBOARDING_VERSION, onboardingProgress: { version: ONBOARDING_VERSION, step: 'rate' } }, isNew: false });
     await click(button(el, 'RATE DONE'));
