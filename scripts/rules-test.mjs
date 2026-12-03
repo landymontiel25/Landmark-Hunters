@@ -1701,6 +1701,77 @@ await reset();
   });
 }
 
+// Security pass item 5 (2026-12-03): text other people see is plain text.
+// plainText() in firestore.rules refuses a "<" right before a letter, "/",
+// "!" or "?" (an HTML-like tag); a "<" anywhere else still passes.
+console.log('plain text: no markup in text other people see');
+{
+  await reset();
+  const SCRIPT = '<script>alert(1)</script>';
+  const IMG = 'Nice <img src=x onerror=alert(1)>';
+  const FINE = ['I <3 it', 'a < b'];
+  await seed(async (db) => {
+    await setDoc(doc(db, 'users/ivy'), { uid: 'ivy', username: 'ivy', public: true });
+    await setDoc(doc(db, 'reviews/ivy_lm'), { userId: 'ivy', landmarkId: 'lm', stars: 5, comment: 'c', hidden: false, reportedBy: [], visibility: 'public' });
+    await setDoc(doc(db, 'group_trips/g1'), { ownerUid: 'own', memberUids: ['own'], memberNames: { own: 'Own' }, name: 'Trip', regionId: 'miami', landmarkIds: [] });
+  });
+  const rv = (o = {}) => ({ userId: 'ann', landmarkId: 'pt1', stars: 5, ratingTier: 'highly-recommend', comment: '', hidden: false, visibility: 'private', ...o });
+  const reply = (text) => addDoc(collection(as('lou'), 'reviews/ivy_lm/replies'), { uid: 'lou', userName: 'Lou', text, createdAt: serverTimestamp() });
+  const pin = (o = {}) => ({ id: 'cl1', name: 'Corner cafe', status: 'pending', createdBy: 'sam', createdAt: serverTimestamp(), ...o });
+  const fr = (o = {}) => ({ userId: 'ann', userName: 'Ann', title: 'T', description: 'D', reason: 'R', status: 'pending', createdAt: serverTimestamp(), ...o });
+  const trip = (o = {}) => ({ ownerUid: 'own', name: 'New', regionId: 'miami', landmarkIds: [], memberUids: ['own'], memberNames: { own: 'Own' }, ...o });
+
+  await t('reviews: comment with markup refused on create', async () => {
+    await assertFails(setDoc(doc(as('ann'), 'reviews/ann_pt1'), rv({ comment: SCRIPT })));
+    await assertFails(setDoc(doc(as('ann'), 'reviews/ann_pt1'), rv({ comment: IMG })));
+  });
+  await t('reviews: plain comment with "<3" and "a < b" accepted on create', async () => {
+    for (const comment of FINE) await assertSucceeds(setDoc(doc(as('ann'), 'reviews/ann_pt1'), rv({ comment })));
+  });
+  await t('reviews: comment with markup refused on edit; plain edit accepted', async () => {
+    await assertFails(setDoc(doc(as('ann'), 'reviews/ann_pt1'), rv({ comment: SCRIPT })));
+    await assertFails(updateDoc(doc(as('ann'), 'reviews/ann_pt1'), { comment: IMG }));
+    await assertSucceeds(updateDoc(doc(as('ann'), 'reviews/ann_pt1'), { comment: 'a < b, I <3 it' }));
+  });
+  await t('review replies: text with markup refused', async () => {
+    await assertFails(reply(SCRIPT));
+    await assertFails(reply(IMG));
+  });
+  await t('review replies: plain text with "<3" and "a < b" accepted', async () => {
+    for (const text of FINE) await assertSucceeds(reply(text));
+  });
+  await t('custom_landmarks: name or summary with markup refused', async () => {
+    await assertFails(setDoc(doc(as('sam'), 'custom_landmarks/cl1'), pin({ name: SCRIPT })));
+    await assertFails(setDoc(doc(as('sam'), 'custom_landmarks/cl1'), pin({ name: IMG })));
+    await assertFails(setDoc(doc(as('sam'), 'custom_landmarks/cl1'), pin({ summary: SCRIPT })));
+    await assertFails(setDoc(doc(as('sam'), 'custom_landmarks/cl1'), pin({ summary: IMG })));
+  });
+  await t('custom_landmarks: plain name and summary with "<3" and "a < b" accepted', async () => {
+    await assertSucceeds(setDoc(doc(as('sam'), 'custom_landmarks/cl1'), pin({ name: FINE[0], summary: FINE[1] })));
+    await assertSucceeds(setDoc(doc(as('sam'), 'custom_landmarks/cl2'), pin({ id: 'cl2', name: FINE[1], summary: FINE[0] })));
+  });
+  await t('feature_requests: title or description with markup refused', async () => {
+    await assertFails(addDoc(collection(as('ann'), 'feature_requests'), fr({ title: SCRIPT })));
+    await assertFails(addDoc(collection(as('ann'), 'feature_requests'), fr({ title: IMG })));
+    await assertFails(addDoc(collection(as('ann'), 'feature_requests'), fr({ description: SCRIPT })));
+    await assertFails(addDoc(collection(as('ann'), 'feature_requests'), fr({ description: IMG })));
+  });
+  await t('feature_requests: plain title and description with "<3" and "a < b" accepted', async () => {
+    await assertSucceeds(addDoc(collection(as('ann'), 'feature_requests'), fr({ title: FINE[0], description: FINE[1] })));
+    await assertSucceeds(addDoc(collection(as('ann'), 'feature_requests'), fr({ title: FINE[1], description: FINE[0] })));
+  });
+  await t('group trips: name with markup refused on create and rename', async () => {
+    await assertFails(setDoc(doc(as('own'), 'group_trips/n1'), trip({ name: SCRIPT })));
+    await assertFails(setDoc(doc(as('own'), 'group_trips/n1'), trip({ name: IMG })));
+    await assertFails(updateDoc(doc(as('own'), 'group_trips/g1'), { name: SCRIPT }));
+  });
+  await t('group trips: plain name with "<3" and "a < b" accepted on create and rename', async () => {
+    await assertSucceeds(setDoc(doc(as('own'), 'group_trips/n1'), trip({ name: FINE[0] })));
+    await assertSucceeds(setDoc(doc(as('own'), 'group_trips/n2'), trip({ name: FINE[1] })));
+    await assertSucceeds(updateDoc(doc(as('own'), 'group_trips/g1'), { name: FINE[0] }));
+  });
+}
+
 await env.cleanup();
 console.log(failed ? `\n${failed} FAILED` : '\nall passed');
 process.exit(failed ? 1 : 0);

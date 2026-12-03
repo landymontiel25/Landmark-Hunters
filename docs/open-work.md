@@ -608,6 +608,36 @@ check the Vercel dashboard for the latest Production deploy of `main`.
   check-in there the same day pays 0; the next day it pays +20, then +10, then
   0.
 
+## Security pass 5: input checks (2026-12-03, NOT verified live)
+
+What changed:
+- **Links.** `src/lib/safeHref.js` lets only http, https, mailto and tel
+  links open. Every link built from data (place websites, Google and photo
+  credit links, Mapr's links, the New UI lab, Neighborhoods, the planner's
+  outside links) goes through it, so a `javascript:` or `data:` link in the
+  data opens nothing.
+- **Plain text in Firestore.** `plainText()` in `firestore.rules` refuses an
+  HTML-like tag (a "<" right before a letter, "/", "!" or "?") in review
+  comments (create and edit), review replies, user-added landmark names and
+  summaries, feature request titles and descriptions, and group trip names.
+  "I <3 it" and "a < b" still pass.
+- **Plain text on the server.** `api/_lib/userText.js` has the same check.
+  `api/post-tip.js` refuses a tip with markup (400, code `markup`);
+  `api/verify-landmark.js` refuses markup in the name or facts (400) and a
+  photo over about 4 MB (413).
+
+Checked and found fine:
+- No incoming webhooks exist. Slack is outgoing only.
+- Photo uploads go straight to Storage, where `storage.rules` already
+  allows only images, up to 8 MB (5 MB for avatars and tips).
+- React escapes rendered text. The only raw-HTML map pins already escape
+  user names (the live-location pin shows only two initials, too short to
+  carry a tag).
+
+Tests: `safeHref.test.js`, `userText.test.js`, new cases in
+`post-tip.test.js` and `verify-landmark.test.js`, and a "plain text" block
+in `scripts/rules-test.mjs` (CI's rules job; not run locally).
+
 ## Security pass 2: secrets scan (2026-12-02; scan only, no history rewrite, no key rotated)
 
 Scanned the current tree and the full git history (every branch) for API
