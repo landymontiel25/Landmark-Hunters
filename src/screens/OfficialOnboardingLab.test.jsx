@@ -67,6 +67,32 @@ describe('Official Onboarding (Test tab)', () => {
     expect(el.textContent).not.toContain('\u{1F9E0}');
   });
 
+  it('Act 1 screen 3 shows exactly one you-are-here dot, and the place pins are not location dots (owner, 2026-12-03)', async () => {
+    const el = await render();
+    const next = () => [...el.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Next \u{2192}');
+    await click(next());
+    await click(next());
+    expect(bubbles(el)).toContain('I build your day from what you like.');
+    const map = el.querySelector('.oo-intro-map .intro-map.leaflet-container');
+    expect(map).toBeTruthy();
+    // One iOS blue dot with its white ring and halo, no more.
+    const you = map.querySelectorAll('.oo-you-are-here');
+    expect(you).toHaveLength(1);
+    expect(you[0].querySelector('.oo-you-are-here-dot')).toBeTruthy();
+    expect(you[0].querySelector('.oo-you-are-here-halo')).toBeTruthy();
+    // Its own class, not Leaflet's white-square leaflet-div-icon.
+    expect(you[0].classList.contains('leaflet-div-icon')).toBe(false);
+    // The city's other places: neutral gray, no white ring, never the blue.
+    const pins = [...map.querySelectorAll('path.intro-map-other')];
+    expect(pins.length).toBeGreaterThan(0);
+    for (const p of pins) {
+      expect(p.getAttribute('fill').toLowerCase()).not.toMatch(/#0a84ff|#007aff/);
+      expect(p.getAttribute('stroke').toLowerCase()).not.toMatch(/#fff\b|#ffffff|white/);
+      // Not tappable: Leaflet leaves leaflet-interactive off.
+      expect(p.classList.contains('leaflet-interactive')).toBe(false);
+    }
+  });
+
   it('walks the whole flow: no sign-up before step 8, 10 ratings jump on, check-in +100, summary', async () => {
     const el = await render();
     await click(el.querySelector('.fr-toggle input'));
