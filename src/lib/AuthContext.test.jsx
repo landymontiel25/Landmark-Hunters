@@ -427,6 +427,39 @@ describe('guest accounts', () => {
     expect(markNewSignup).not.toHaveBeenCalled();
   });
 
+  it("signing in from a guest drops the guest's local data, like the sign-up switch", async () => {
+    const existing = { uid: 'E', isAnonymous: false };
+    const signInWithEmailAndPassword = vi.fn(async () => ({ user: existing }));
+    const { probe, signIn, calls } = await setup({ signInWithEmailAndPassword });
+    await signIn({ uid: 'G', isAnonymous: true });
+    await act(async () => {
+      await probe.ctx.signInEmail('a@b.co', 'pw123456');
+    });
+    expect(signInWithEmailAndPassword).toHaveBeenCalledWith(expect.anything(), 'a@b.co', 'pw123456');
+    expect(calls.clearLocalAccountStorage).toHaveBeenCalledWith('G');
+  });
+
+  it('signing in with no guest clears nothing', async () => {
+    const signInWithEmailAndPassword = vi.fn(async () => ({ user: { uid: 'E' } }));
+    const { probe, calls } = await setup({ signInWithEmailAndPassword });
+    await act(async () => {
+      await probe.ctx.signInEmail('a@b.co', 'pw123456');
+    });
+    expect(calls.clearLocalAccountStorage).not.toHaveBeenCalled();
+  });
+
+  it('a failed sign-in from a guest keeps its data', async () => {
+    const signInWithEmailAndPassword = vi.fn(async () => {
+      throw Object.assign(new Error('bad'), { code: 'auth/invalid-credential' });
+    });
+    const { probe, signIn, calls } = await setup({ signInWithEmailAndPassword });
+    await signIn({ uid: 'G', isAnonymous: true });
+    await act(async () => {
+      await probe.ctx.signInEmail('a@b.co', 'nope').catch(() => {});
+    });
+    expect(calls.clearLocalAccountStorage).not.toHaveBeenCalled();
+  });
+
   it('signUpEmail reports the original error when the existing account rejects the password', async () => {
     const inUse = Object.assign(new Error('in use'), { code: 'auth/email-already-in-use' });
     const { probe, signIn } = await setup({

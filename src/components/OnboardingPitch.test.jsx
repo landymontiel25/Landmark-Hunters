@@ -1,0 +1,87 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { createRoot } from 'react-dom/client';
+import { act } from 'react';
+import OnboardingPitch from './OnboardingPitch';
+import { PITCH_SCREENS } from './onboardingPitchScreens';
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+let container;
+afterEach(() => {
+  container?.remove();
+  container = null;
+});
+
+async function render(props) {
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  await act(async () => {
+    createRoot(container).render(<OnboardingPitch {...props} />);
+  });
+  return container;
+}
+
+const click = (el) => act(async () => el.click());
+const buttons = (el) => [...el.querySelectorAll('button')];
+const primary = (el) => el.querySelector('button.btn-primary');
+const say = (el) => el.querySelector('.mapr-bubble').textContent;
+const account = (el) => buttons(el).find((b) => b.textContent === 'I already have an account');
+
+describe('OnboardingPitch', () => {
+  it('has three screens', () => {
+    expect(PITCH_SCREENS).toHaveLength(3);
+  });
+
+  it('shows the three screens in order, Next advances, and onDone runs after the last', async () => {
+    const onDone = vi.fn();
+    const el = await render({ onDone });
+    // Screen 1: the vector scene.
+    expect(say(el)).toBe(PITCH_SCREENS[0].say);
+    expect(el.querySelector('.tbay')).toBeTruthy();
+    expect(el.querySelector('.onb-pitch-dots').getAttribute('aria-label')).toBe('Page 1 of 3');
+    expect(primary(el).textContent).toBe('Next \u{2192}');
+    await click(primary(el));
+    // Screen 2: the confused traveler photo.
+    expect(say(el)).toBe(PITCH_SCREENS[1].say);
+    expect(el.querySelector('.tbay')).toBeNull();
+    expect(el.querySelector('img.oo-intro-img.photo').getAttribute('src')).toBe(PITCH_SCREENS[1].image);
+    expect(el.querySelector('.onb-pitch-dots').getAttribute('aria-label')).toBe('Page 2 of 3');
+    expect(onDone).not.toHaveBeenCalled();
+    await click(primary(el));
+    // Screen 3: the real map with one you-are-here dot.
+    expect(say(el)).toBe(PITCH_SCREENS[2].say);
+    expect(el.querySelector('.oo-intro-map .intro-map.leaflet-container')).toBeTruthy();
+    expect(el.querySelectorAll('.oo-you-are-here')).toHaveLength(1);
+    expect(el.querySelector('.onb-pitch-dots').getAttribute('aria-label')).toBe('Page 3 of 3');
+    expect(primary(el).textContent).toBe("Let's build my day \u{2192}");
+    expect(onDone).not.toHaveBeenCalled();
+    await click(primary(el));
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('has no lab wrappers: no phone frame and no "Screen i of N" counter', async () => {
+    const el = await render({ onDone: () => {} });
+    expect(el.querySelector('.tut-phone')).toBeNull();
+    expect(el.querySelector('.tut-count')).toBeNull();
+    expect(el.textContent).not.toContain('Screen 1 of');
+  });
+
+  it('shows "I already have an account" on the first screen only, and only when onHaveAccount is given', async () => {
+    const onHaveAccount = vi.fn();
+    const onDone = vi.fn();
+    const el = await render({ onDone, onHaveAccount });
+    expect(account(el)).toBeTruthy();
+    await click(account(el));
+    expect(onHaveAccount).toHaveBeenCalledTimes(1);
+    expect(onDone).not.toHaveBeenCalled();
+    await click(primary(el));
+    expect(account(el)).toBeFalsy();
+  });
+
+  it('leaves the have-account link out without onHaveAccount', async () => {
+    const el = await render({ onDone: () => {} });
+    expect(account(el)).toBeFalsy();
+    expect(buttons(el)).toHaveLength(1);
+  });
+});

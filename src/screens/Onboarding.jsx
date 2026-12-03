@@ -32,6 +32,11 @@ import { saveHeardFrom } from '../lib/heardFrom';
 import HeardFromQuestion from '../components/HeardFromQuestion';
 import { SkeletonList } from '../components/Skeleton';
 import { ALWAYS_LOCATION_ON } from '../lib/featureFlags';
+import OnboardingPitch from '../components/OnboardingPitch';
+import SignInForm from '../components/SignInForm';
+import { MaprBubble } from '../components/MaprTutorial';
+import { isFirstRunActive, markFirstRunDone } from '../lib/firstLaunch';
+import SwitchedAccountNotice from '../components/SwitchedAccountNotice';
 
 // The real onboarding flow, run right after sign-up (Profile shows it once
 // the email is verified) and, for accounts from before it existed or before
@@ -57,12 +62,34 @@ import { ALWAYS_LOCATION_ON } from '../lib/featureFlags';
 // The swipes and notes are saved when the notes step ends; that write is what
 // records ONBOARDING_VERSION. The rate, check-in and location steps never
 // affect it.
+//
+// Steps for a GUEST (iPhone app, fresh install: FirstRunGate signs in
+// anonymously and opens this screen; owner, 2026-12-03): the pitch (problem +
+// solution) -> first check-in (optional, its points are held until sign-up)
+// -> rate -> "Always" location (iOS app, flag) -> "How did you hear" -> sign
+// up LAST, which links the guest (same uid) so all of it carries over ->
+// done. No email gate: done just asks them to check their inbox. Signing up
+// with an email or Google that already has an account signs into that one
+// instead; this session's progress stays on the guest and a notice says so.
 const RATE_STEP = 'rate';
 const CHECKIN_STEP = 'checkin';
 const CARD_STEPS = ['prompt', 'howto', 'cards', 'notes'];
 const HEARD_STEP = 'heard';
+const PITCH_STEP = 'pitch';
+const SIGNUP_STEP = 'signup';
 
-export function buildSteps({ isNew, verified, withCards, needsCheckIn }) {
+export function buildSteps({ isNew, verified, withCards, needsCheckIn, guest = false }) {
+  if (guest) {
+    return [
+      PITCH_STEP,
+      ...(needsCheckIn ? [CHECKIN_STEP] : []),
+      RATE_STEP,
+      ...(ALWAYS_LOCATION_ON && Capacitor.isNativePlatform() ? ['location'] : []),
+      HEARD_STEP,
+      SIGNUP_STEP,
+      'done',
+    ];
+  }
   return [
     ...(isNew && !verified ? ['verify'] : []),
     ...(withCards ? CARD_STEPS : []),
@@ -81,14 +108,53 @@ export function buildSteps({ isNew, verified, withCards, needsCheckIn }) {
 const INTEREST_IDS = new Set(INTERESTS.map((i) => i.id));
 
 export default function Onboarding({ isNew: isNewProp, onExit }) {
-  const { user, loading: authLoading, firebaseEnabled } = useAuth();
+  const { user, isGuest, loading: authLoading, firebaseEnabled, startGuest } = useAuth();
   const { myProfile, profileFresh, reload } = useFriends();
   const navigate = useNavigate();
   // The profile read can fail for good (rules, a missing document, no
   // connection); without this the skeleton below would never go away.
   const profileStuck = useSlowLoad(!authLoading && !!user && !profileFresh);
+  // The iPhone app's first run: FirstRunGate is starting the guest account,
+  // so there's no one signed in for a moment. Wait for it here instead of
+  // bouncing to Profile.
+  const waitingForGuest = !authLoading && !user && !!firebaseEnabled && isFirstRunActive();
+  const guestStuck = useSlowLoad(waitingForGuest);
+  // A guest who signs up with an email or Google that already has an account
+  // is signed into that account (a different uid), so the flow below is
+  // replaced by a notice. Kept here, above the per-account flow, because
+  // the switch remounts it. Remembered while rendering ("adjust state while
+  // rendering"), so it can be seen even before SignInForm's callback runs.
+  const [guestUid, setGuestUid] = useState(null);
+  const [switchedFlag, setSwitchedFlag] = useState(false);
+  if (user && isGuest && guestUid !== user.uid) setGuestUid(user.uid);
+  const switched = switchedFlag || (!!guestUid && !!user && !isGuest && user.uid !== guestUid);
+
+  const leave = (to) => {
+    onExit?.();
+    navigate(to);
+  };
 
   if (authLoading) return <SkeletonList count={3} label="Loading" />;
+  if (switched) return <SwitchedAccountNotice onDone={() => leave('/')} />;
+  if (waitingForGuest) {
+    if (!guestStuck) return <SkeletonList count={3} label="Loading" />;
+    return (
+      <div style={{ padding: '24px 20px' }}>
+        <ErrorNotice message="Couldn't start. Try again, or sign in if you already have an account." onRetry={() => startGuest?.().catch(() => {})} />
+        <button
+          type="button"
+          className="btn btn-ghost btn-block"
+          style={{ marginTop: 10 }}
+          onClick={() => {
+            markFirstRunDone();
+            leave('/profile');
+          }}
+        >
+          I already have an account
+        </button>
+      </div>
+    );
+  }
   if (!firebaseEnabled || !user) return <Navigate to="/profile" replace />;
   if (!profileFresh) {
     if (profileStuck) {
@@ -103,15 +169,30 @@ export default function Onboarding({ isNew: isNewProp, onExit }) {
     }
     return <SkeletonList count={3} label="Loading" />;
   }
-  return <Flow key={user.uid} user={user} profile={myProfile} isNewProp={isNewProp} onExit={onExit} navigate={navigate} reload={reload} />;
+  return (
+    <Flow
+      key={user.uid}
+      user={user}
+      profile={myProfile}
+      isNewProp={isNewProp}
+      onExit={onExit}
+      navigate={navigate}
+      reload={reload}
+      onSwitchedToExisting={() => setSwitchedFlag(true)}
+    />
+  );
 }
 
-function Flow({ user, profile, isNewProp, onExit, navigate, reload }) {
-  const { resendVerification, refreshUser } = useAuth();
+function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedToExisting }) {
+  const { resendVerification, refreshUser, isGuest } = useAuth();
   const { trip, toggleSavedInterest } = useTrip();
 
+  // Decided once, on entry: a guest's flow stays the guest flow after the
+  // sign-up step links the account (isGuest turns false then), so it goes on
+  // to done instead of falling into the email gate.
+  const [guestFlow] = useState(() => !!isGuest);
   const status = onboardingStatus(profile);
-  const isNew = isNewProp ?? profile?.onboardingSource === 'signup';
+  const isNew = guestFlow || (isNewProp ?? profile?.onboardingSource === 'signup');
   const progress = profile?.onboardingProgress?.version === ONBOARDING_VERSION ? profile.onboardingProgress : null;
 
   // Decided once, on entry: opening /onboarding after everything is finished
@@ -129,8 +210,9 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload }) {
   // New accounts start at the first check-in (which falls forward to the
   // rating step when it doesn't apply); the cards are for later. Anyone who
   // is partway through them (saved progress on a card step) keeps them.
-  const withCards = !isNew || CARD_STEPS.includes(progress?.step);
-  const [stepId, setStepId] = useState(progress?.step || (withCards ? 'prompt' : CHECKIN_STEP));
+  // A guest starts at the pitch and never gets the cards.
+  const withCards = !guestFlow && (!isNew || CARD_STEPS.includes(progress?.step));
+  const [stepId, setStepId] = useState(progress?.step || (guestFlow ? PITCH_STEP : withCards ? 'prompt' : CHECKIN_STEP));
   const [saveError, setSaveError] = useState(null);
   const [saving, setSaving] = useState(false);
   const [resultsSaved, setResultsSaved] = useState(false);
@@ -150,17 +232,20 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload }) {
   const [checkinGaveUp, setCheckinGaveUp] = useState(false);
   if (checkinStuck && !checkinGaveUp) setCheckinGaveUp(true);
   const needsCheckIn = !checkinGaveUp && !checkinStuck && (checkinLoading || needsFirstCheckIn(checkinCount));
-  const steps = buildSteps({ isNew, verified, withCards, needsCheckIn });
+  const steps = buildSteps({ isNew, verified, withCards, needsCheckIn, guest: guestFlow });
   // A saved or in-flight step that no longer applies (email just verified)
   // falls forward to the next one that does.
-  const ORDER = ['verify', 'prompt', 'howto', 'cards', 'notes', CHECKIN_STEP, RATE_STEP, 'location', HEARD_STEP, 'done'];
+  const ORDER = [PITCH_STEP, 'verify', 'prompt', 'howto', 'cards', 'notes', CHECKIN_STEP, RATE_STEP, 'location', HEARD_STEP, SIGNUP_STEP, 'done'];
   // The email step is a gate: nothing else shows until the address is verified.
-  const current =
+  const reached =
     steps[0] === 'verify'
       ? 'verify'
       : steps.includes(stepId)
       ? stepId
       : steps.find((s) => ORDER.indexOf(s) > ORDER.indexOf(stepId)) || 'done';
+  // A guest only finishes by signing up: until the account is linked, the
+  // end of the flow is the sign-up step.
+  const current = guestFlow && isGuest && reached === 'done' ? SIGNUP_STEP : reached;
 
   const cards = cardWords.map(cardForWord);
   const persist = (patch) => {
@@ -175,7 +260,9 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload }) {
     goTo(after, patch);
   };
 
-  const { saveError: bonusError, retry: retryBonus } = useWelcomeBonus(resultsSaved);
+  // A guest's Welcome bonus runs once the sign-up step has linked the
+  // account (useWelcomeBonus skips guests; firestore.rules refuse it).
+  const { saveError: bonusError, retry: retryBonus } = useWelcomeBonus(resultsSaved || (guestFlow && !isGuest && current === 'done'));
 
   const deckDone = isDeckComplete(answers.length, cardWords.length);
 
@@ -211,14 +298,17 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload }) {
   // Reaching the end drops the saved progress; from here nothing resumes.
   const clearedRef = useRef(false);
   useEffect(() => {
-    if (current !== 'done' || clearedRef.current) return;
+    // Never for a guest (it reaches done only once linked; see current).
+    if (current !== 'done' || clearedRef.current || isGuest) return;
     clearedRef.current = true;
+    // The iPhone app's first run is over (lib/firstLaunch.js).
+    if (guestFlow) markFirstRunDone();
     // Reload after: a new account that skipped the cards turns into 'update'
     // here, which is what puts up the banner and the bell alert right away.
     endOnboardingFlow(user.uid, { complete: deckDone, isNew })
       .then(() => reload?.())
       .catch(() => {});
-  }, [current, user.uid, deckDone, isNew, reload]);
+  }, [current, user.uid, deckDone, isNew, reload, isGuest, guestFlow]);
 
   const exit = (to) => {
     onExit?.();
@@ -227,6 +317,24 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload }) {
 
   if (nothingToDo) return <Navigate to="/profile" replace />;
 
+  if (current === PITCH_STEP) {
+    return (
+      <div className="nav-clear">
+        <OnboardingPitch
+          onDone={() => next()}
+          onHaveAccount={() => {
+            // Straight to the sign-in form. The guest account is left as it
+            // is (signing in replaces it); nothing is saved for it here.
+            markFirstRunDone();
+            exit('/profile');
+          }}
+        />
+      </div>
+    );
+  }
+  if (current === SIGNUP_STEP) {
+    return <SignupStep onSignedUp={() => goTo('done')} onSwitchedToExisting={onSwitchedToExisting} />;
+  }
   if (current === 'verify') {
     return <VerifyEmail email={user.email} resend={resendVerification} refresh={refreshUser} />;
   }
@@ -303,6 +411,27 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload }) {
   if (current === 'location') return <LocationAlwaysStep onDone={() => next()} />;
   if (current === HEARD_STEP) return <HeardFromStep uid={user.uid} onDone={() => next()} />;
 
+  if (guestFlow) {
+    return (
+      <div className="lab-center nav-clear">
+        <h1 className="screen-title">You're all set</h1>
+        <p className="screen-subtitle">Your account keeps your check-in, ratings and points.</p>
+        {user.email && !user.emailVerified && (
+          <p className="screen-subtitle" role="status">
+            Check your inbox to verify your email.
+          </p>
+        )}
+        {bonusError && <ErrorNotice compact message={bonusError} onRetry={retryBonus} />}
+        <button type="button" className="btn btn-primary btn-block" onClick={() => exit('/mapr')}>
+          See my Mapr picks {'\u{2192}'}
+        </button>
+        <button type="button" className="btn btn-ghost btn-block" style={{ marginTop: 10 }} onClick={() => exit('/')}>
+          Explore the map
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="lab-center nav-clear">
       <h1 className="screen-title">
@@ -324,6 +453,18 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload }) {
       <button type="button" className="btn btn-ghost btn-block" style={{ marginTop: 10 }} onClick={() => exit('/')}>
         Explore the map
       </button>
+    </div>
+  );
+}
+
+// The guest flow's last step: sign up, which links the guest account (same
+// uid), so the check-in, ratings and held points carry over. Email (and
+// Google where the form offers it). No skip: this is how the flow ends.
+function SignupStep({ onSignedUp, onSwitchedToExisting }) {
+  return (
+    <div className="nav-clear">
+      <MaprBubble>Save your progress — create your account to keep your check-in, ratings and points.</MaprBubble>
+      <SignInForm initialMode="signup" onSignedUp={onSignedUp} onSwitchedToExisting={onSwitchedToExisting} />
     </div>
   );
 }

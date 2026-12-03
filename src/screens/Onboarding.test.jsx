@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
-import { act } from 'react';
+import { act, useSyncExternalStore } from 'react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { ONBOARDING_VERSION } from '../lib/onboardingVersion';
 import { ALL_SWIPE_CARDS } from '../lib/onboardingCards';
@@ -15,13 +15,71 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+// useAuth's answer, live: a test can change it (a guest linking, or signing
+// into a different account) and every component re-renders, like the real one.
+const authStore = {
+  state: null,
+  subs: new Set(),
+  set(patch) {
+    this.state = { ...this.state, ...patch };
+    this.subs.forEach((f) => f());
+  },
+};
+const useAuthMock = () =>
+  useSyncExternalStore(
+    (cb) => {
+      authStore.subs.add(cb);
+      return () => authStore.subs.delete(cb);
+    },
+    () => authStore.state
+  );
+const firstRun = { active: false, markDone: vi.fn() };
+
 const saved = { results: vi.fn(async () => {}), progress: vi.fn(async () => {}), end: vi.fn(async () => {}), tasteIntro: vi.fn(async () => {}), markRead: vi.fn(async () => {}), heardFrom: vi.fn(async () => {}) };
 
 // user: { emailVerified }, profile: users/{uid} doc
-async function renderFlow({ user = { uid: 'u', email: 'a@b.co', emailVerified: true }, profile = {}, isNew, native = false, checkinCount = null, checkinLoading = false, firstCheckin = true } = {}) {
+async function renderFlow({ user = { uid: 'u', email: 'a@b.co', emailVerified: true }, isGuest = false, firstRunActive = false, profile = {}, isNew, native = false, checkinCount = null, checkinLoading = false, firstCheckin = true } = {}) {
   vi.doMock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => native } }));
-  vi.doMock('../lib/AuthContext', () => ({
-    useAuth: () => ({ user, firebaseEnabled: true, resendVerification: vi.fn(), refreshUser: async () => {} }),
+  authStore.state = { user, isGuest, loading: false, firebaseEnabled: true, startGuest: vi.fn(async () => null), resendVerification: vi.fn(), refreshUser: async () => {} };
+  vi.doMock('../lib/AuthContext', () => ({ useAuth: useAuthMock }));
+  firstRun.active = firstRunActive;
+  vi.doMock('../lib/firstLaunch', () => ({ isFirstRunActive: () => firstRun.active, markFirstRunDone: firstRun.markDone }));
+  vi.doMock('../components/OnboardingPitch', () => ({
+    default: ({ onDone, onHaveAccount }) => (
+      <div>
+        <p>PITCH STEP</p>
+        <button onClick={onDone}>PITCH NEXT</button>
+        {onHaveAccount && <button onClick={onHaveAccount}>I already have an account</button>}
+      </div>
+    ),
+  }));
+  // Sign-up links the guest (same uid, isGuest off); a used email signs into
+  // that account instead (a different uid).
+  vi.doMock('../components/SignInForm', () => ({
+    default: ({ initialMode, onSignedUp, onSwitchedToExisting }) => (
+      <div>
+        <p>SIGNUP FORM mode:{initialMode}</p>
+        <button
+          onClick={() => {
+            authStore.set({ user: { ...authStore.state.user, isAnonymous: false, email: 'new@user.co', emailVerified: false }, isGuest: false });
+            onSignedUp?.();
+          }}
+        >
+          CREATE ACCOUNT
+        </button>
+        <button
+          onClick={() => {
+            authStore.set({ user: { uid: 'existing', email: 'old@user.co', emailVerified: true }, isGuest: false });
+            onSwitchedToExisting?.();
+          }}
+        >
+          EMAIL IN USE
+        </button>
+        <button onClick={() => authStore.set({ user: { uid: 'existing', email: 'old@user.co', emailVerified: true }, isGuest: false })}>
+          SIGNED INTO OTHER
+        </button>
+      </div>
+    ),
   }));
   vi.doMock('../lib/FriendsContext', () => ({
     useFriends: () => ({ myProfile: profile, profileFresh: true, reload: async () => {}, myUsername: 'me' }),
@@ -73,6 +131,7 @@ async function renderFlow({ user = { uid: 'u', email: 'a@b.co', emailVerified: t
         <Routes>
           <Route path="/onboarding" element={<Onboarding isNew={isNew} />} />
           <Route path="/profile" element={<p>profile page</p>} />
+          <Route path="/" element={<p>map page</p>} />
         </Routes>
       </MemoryRouter>
     );
@@ -460,5 +519,142 @@ describe('Onboarding: buildSteps', () => {
     expect(buildSteps({ isNew: false, verified: true, withCards: true, needsCheckIn: true })).toEqual([
       'prompt', 'howto', 'cards', 'notes', 'rate', 'done',
     ]);
+  });
+});
+
+describe('Onboarding: guest (iPhone app first run, sign up last)', () => {
+  const guest = { uid: 'g', isAnonymous: true, email: null, emailVerified: false };
+  const profile = { onboardingSource: 'signup' };
+  const renderGuest = (opts = {}) => renderFlow({ user: guest, isGuest: true, firstRunActive: true, profile, checkinCount: 0, ...opts });
+
+  it('waits for the guest account instead of bouncing to Profile', async () => {
+    const el = await renderFlow({ user: null, firstRunActive: true });
+    expect(el.textContent).not.toContain('profile page');
+    expect(el.querySelector('.skeleton-list')).toBeTruthy();
+  });
+
+  it('if the guest account never starts: Retry, or "I already have an account" to the sign-in form', async () => {
+    vi.useFakeTimers();
+    try {
+      const el = await renderFlow({ user: null, firstRunActive: true });
+      await act(async () => vi.advanceTimersByTime(10000));
+      expect(el.textContent).toContain("Couldn't start. Try again, or sign in if you already have an account.");
+      await click(button(el, 'Try again'));
+      expect(authStore.state.startGuest).toHaveBeenCalled();
+      await click(button(el, 'I already have an account'));
+      expect(firstRun.markDone).toHaveBeenCalled();
+      expect(el.textContent).toContain('profile page');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('outside the first run, no one signed in still goes to Profile (unchanged)', async () => {
+    const el = await renderFlow({ user: null, firstRunActive: false });
+    expect(el.textContent).toContain('profile page');
+  });
+
+  it('is not redirected to Profile, and opens on the pitch', async () => {
+    const el = await renderGuest();
+    expect(el.textContent).not.toContain('profile page');
+    expect(el.textContent).toContain('PITCH STEP');
+    expect(el.textContent).not.toContain('Verify your email');
+    expect(el.textContent).not.toContain("You're in!");
+  });
+
+  it('goes pitch, check-in, rate, how-heard, then sign-up last, then done', async () => {
+    const el = await renderGuest({ native: true });
+    const seen = [];
+    seen.push(el.textContent.includes('PITCH STEP') && 'pitch');
+    await click(button(el, 'PITCH NEXT'));
+    seen.push(el.textContent.includes('CHECKIN STEP') && 'checkin');
+    // Not at a place: the check-in is skipped.
+    await click(button(el, 'Skip for now'));
+    seen.push(el.textContent.includes('RATE STEP') && 'rate');
+    await click(button(el, 'RATE DONE'));
+    // ALWAYS_LOCATION_ON is off for launch, so no location step on the phone either.
+    expect(el.textContent).not.toContain('LOCATION STEP');
+    seen.push(el.textContent.includes('How did you hear') && 'heard');
+    await click(button(el, 'Instagram'));
+    expect(saved.heardFrom).toHaveBeenCalledWith('g', 'instagram');
+    seen.push(el.textContent.includes('SIGNUP FORM mode:signup') && 'signup');
+    expect(el.textContent).toContain('Save your progress — create your account to keep your check-in, ratings and points.');
+    expect(seen).toEqual(['pitch', 'checkin', 'rate', 'heard', 'signup']);
+    // Nothing that needs a real account ran while it was a guest.
+    expect(saved.end).not.toHaveBeenCalled();
+    expect(firstRun.markDone).not.toHaveBeenCalled();
+    expect(saved.progress.mock.calls.at(-1)[0]).toBe('g');
+    expect(saved.progress.mock.calls.at(-1)[1].step).toBe('signup');
+  });
+
+  it('buildSteps puts sign-up right before done for a guest, and the pitch first', async () => {
+    const { buildSteps } = await import('./Onboarding.jsx');
+    expect(buildSteps({ isNew: true, verified: false, withCards: false, needsCheckIn: true, guest: true })).toEqual([
+      'pitch', 'checkin', 'rate', 'heard', 'signup', 'done',
+    ]);
+    expect(buildSteps({ isNew: true, verified: false, withCards: false, needsCheckIn: false, guest: true })).toEqual([
+      'pitch', 'rate', 'heard', 'signup', 'done',
+    ]);
+  });
+
+  it('"I already have an account" ends the first run and opens the sign-in form on Profile', async () => {
+    const el = await renderGuest();
+    await click(button(el, 'I already have an account'));
+    expect(firstRun.markDone).toHaveBeenCalled();
+    expect(el.textContent).toContain('profile page');
+    expect(saved.end).not.toHaveBeenCalled();
+  });
+
+  it('signing up links the account and finishes: no email gate, a soft "check your inbox" line', async () => {
+    const el = await renderGuest({ profile: { onboardingSource: 'signup', onboardingProgress: { version: ONBOARDING_VERSION, step: 'signup' } } });
+    expect(el.textContent).toContain('SIGNUP FORM');
+    await click(button(el, 'CREATE ACCOUNT'));
+    expect(el.textContent).toContain("You're all set");
+    expect(el.textContent).toContain('Check your inbox to verify your email.');
+    expect(el.textContent).not.toContain('Verify your email');
+    expect(firstRun.markDone).toHaveBeenCalled();
+    // Same uid: the flow's end is recorded on the (now linked) account.
+    expect(saved.end).toHaveBeenCalledWith('g', { complete: false, isNew: true });
+  });
+
+  it('a used email signs into that account: a clear notice, and nothing is written to it', async () => {
+    const el = await renderGuest({ profile: { onboardingSource: 'signup', onboardingProgress: { version: ONBOARDING_VERSION, step: 'signup' } } });
+    await click(button(el, 'EMAIL IN USE'));
+    expect(el.textContent).toContain("You're signed in to your existing account");
+    expect(el.textContent).toContain("wasn't added to it");
+    expect(saved.end).not.toHaveBeenCalled();
+    expect(firstRun.markDone).toHaveBeenCalled();
+    await click(button(el, 'Explore the map'));
+    expect(el.textContent).toContain('map page');
+  });
+
+  it('shows the same notice when the switch lands before the form reports it', async () => {
+    const el = await renderGuest({ profile: { onboardingSource: 'signup', onboardingProgress: { version: ONBOARDING_VERSION, step: 'signup' } } });
+    await click(button(el, 'SIGNED INTO OTHER'));
+    expect(el.textContent).toContain("You're signed in to your existing account");
+    expect(el.textContent).not.toContain('profile page');
+  });
+
+  it('resumes where it was after the app restarts', async () => {
+    const el = await renderGuest({ profile: { onboardingSource: 'signup', onboardingProgress: { version: ONBOARDING_VERSION, step: 'rate' } } });
+    expect(el.textContent).toContain('RATE STEP');
+  });
+
+  it('a guest is never shown the finish before signing up', async () => {
+    const el = await renderGuest({ profile: { onboardingSource: 'signup', onboardingProgress: { version: ONBOARDING_VERSION, step: 'done' } } });
+    expect(el.textContent).toContain('SIGNUP FORM');
+    expect(saved.end).not.toHaveBeenCalled();
+  });
+
+  it('a real account keeps the existing flow (no pitch, no sign-up step)', async () => {
+    const el = await renderFlow({ profile, isNew: true, checkinCount: 0, firstRunActive: true });
+    expect(el.textContent).not.toContain('PITCH STEP');
+    expect(el.textContent).toContain('CHECKIN STEP');
+    await click(button(el, 'Skip for now'));
+    await click(button(el, 'RATE DONE'));
+    await click(button(el, 'Skip'));
+    expect(el.textContent).not.toContain('SIGNUP FORM');
+    expect(el.textContent).toContain("You're set for now");
+    expect(firstRun.markDone).not.toHaveBeenCalled();
   });
 });

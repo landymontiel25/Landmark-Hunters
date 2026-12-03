@@ -1,8 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import L from 'leaflet';
+import { useRef, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
 import { useGeo } from '../lib/GeoContext';
-import { ensurePlacePacks, usePlacePacksVersion } from '../lib/placePacks';
 import { useUnits, formatDistance } from '../lib/UnitsContext';
 import { radiusFor } from '../lib/checkinRules';
 import { MaprBubble, MaprSays } from '../components/MaprTutorial';
@@ -13,7 +11,7 @@ import LabSummary from './TutorialSummary';
 import { pitchFor } from './officialOnboardingPitches';
 import { requestAppReview } from '../lib/appReview';
 import HeardFromQuestion from '../components/HeardFromQuestion';
-import TripBuiltAroundYou from '../components/TripBuiltAroundYou';
+import OnboardingPitch from '../components/OnboardingPitch';
 import { HEARD_FROM, cleanHeardFromOther } from '../lib/heardFromOptions';
 import {
   CHECKIN_POINTS,
@@ -21,7 +19,6 @@ import {
   TRAVELER_QUESTIONS,
   reviewDeclined,
   setReviewDeclined,
-  INTRO,
   OO_STEPS,
   OO_TABS,
   OTHER_CITIES,
@@ -44,7 +41,6 @@ import {
   summaryLines,
   tasteLabel,
 } from './officialOnboardingSteps';
-import { cityPlaces } from './officialOnboardingHometown';
 import { HomeAsk } from './HometownTransition';
 
 // Test tab "Official Onboarding" (owner, 2026-11-11): the Planner-first
@@ -96,52 +92,12 @@ function NextButton({ onClick, children = 'Next', disabled = false }) {
   );
 }
 
+// Act 1's pitch is the real onboarding's (components/OnboardingPitch.jsx),
+// so the Test tab shows exactly what a new traveler sees.
 function Intro({ onDone }) {
-  const [i, setI] = useState(0);
-  const screen = INTRO[i];
   return (
     <div className="tut nav-clear">
-      <p className="tut-count">
-        Screen {i + 1} of {INTRO.length}
-      </p>
-      <MaprBubble>{screen.say}</MaprBubble>
-      <Phone key={i} className={screen.vector ? 'oo-intro-card oo-intro-vector' : screen.image || screen.map ? 'oo-intro-card' : ''}>
-        {screen.vector && <TripBuiltAroundYou label={screen.alt} />}
-        {screen.image && <img className={`oo-intro-img ${screen.photo ? 'photo' : ''}`} src={screen.image} alt={screen.alt} />}
-        {screen.map && <IntroMap />}
-      </Phone>
-      <NextButton onClick={() => (i === INTRO.length - 1 ? onDone() : setI(i + 1))}>{screen.button}</NextButton>
-    </div>
-  );
-}
-
-// Intro screen 3: the real map (satellite, the city's places as pins) with
-// a real 3-stop Mapr day drawn as a blue route, the map's own blue (owner,
-// 2026-11-14: was gold). Miami until a city is picked.
-function IntroMap() {
-  const packs = usePlacePacksVersion();
-  useEffect(() => {
-    ensurePlacePacks();
-  }, []);
-  const city = CITIES[0];
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const stops = useMemo(() => buildDay(city, ['history-culture', 'food', 'parks-nature'], []), [packs]);
-  const others = useMemo(() => {
-    if (stops.length < 2) return [];
-    const box = L.latLngBounds(stops.map((st) => [st.lat, st.lng])).pad(0.6);
-    const ids = new Set(stops.map((st) => st.id));
-    return cityPlaces(city).filter((l) => !ids.has(l.id) && box.contains([l.lat, l.lng])).slice(0, 120);
-  }, [stops]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (stops.length < 2) return null;
-  // One you-are-here dot (owner, 2026-12-03), at a fixed sample point just
-  // before stop 1, on the far side from stop 2, so the day starts where you
-  // stand. Nothing here asks for location, and your real spot is rarely in
-  // the sample city.
-  const [a, b] = stops;
-  const you = [a.lat + (a.lat - b.lat) * 0.35, a.lng + (a.lng - b.lng) * 0.35];
-  return (
-    <div className="oo-intro-map" role="img" aria-label={`A real Mapr day in ${cityName(city)}: ${stops.map((st) => st.name).join(', then ')}`}>
-      <RouteMap stops={stops} others={others} color="#0a84ff" className="intro-map oo-intro-map-inner" untangle you={you} onOpen={() => {}} />
+      <OnboardingPitch onDone={onDone} />
     </div>
   );
 }

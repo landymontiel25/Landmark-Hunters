@@ -35,6 +35,7 @@ import { COMMUNITY_REGIONS } from '../lib/community';
 import { canonicalRegionId } from '../data/regions';
 import SignInForm from '../components/SignInForm';
 import Onboarding from './Onboarding';
+import SwitchedAccountNotice from '../components/SwitchedAccountNotice';
 import FriendPopoverName from '../components/FriendPopoverName';
 import RegionSearch from '../components/RegionSearch';
 import DiscoveryStatsCard from '../components/DiscoveryStatsCard';
@@ -108,7 +109,7 @@ function FinishOnboardingCard({ onStartOnboarding }) {
 }
 
 export default function Profile() {
-  const { user, loading: authLoading, firebaseEnabled, signOutUser } = useAuth();
+  const { user, isGuest, loading: authLoading, firebaseEnabled, signOutUser } = useAuth();
   // Same guard as Settings: a double tap must not start two sign-outs, and a
   // failure must not surface as an unhandled rejection.
   const [signingOut, setSigningOut] = useState(false);
@@ -183,9 +184,15 @@ export default function Profile() {
   // Set the moment sign-up succeeds, before the account's own marker has
   // reached the profile listener.
   const [signedUpNow, setSignedUpNow] = useState(false);
+  // A guest whose "Create Account" email or Google already had an account
+  // was signed into that one instead (AuthContext): say so before anything else.
+  const [switchedNotice, setSwitchedNotice] = useState(false);
   const { profileFresh } = useFriends();
+  // Never for a guest (iPhone app, before sign-up): its onboarding runs on
+  // /onboarding, and here it gets the sign-in form.
   const launchFlow =
     !!user &&
+    !isGuest &&
     profileFresh &&
     (onboardingStatus(myProfile) === 'new' || myProfile?.onboardingProgress?.version === ONBOARDING_VERSION);
   useEffect(() => {
@@ -359,7 +366,21 @@ export default function Profile() {
   // flash the sign-in form at someone who is signed in.
   if (authLoading) return <SkeletonList count={3} label="Loading" />;
 
-  if (!user) return (
+  // A guest (iPhone app, before sign-up) sees the form too: "I already have
+  // an account" in onboarding lands here. Signing in replaces the guest;
+  // creating an account links it (same uid).
+  if (switchedNotice) {
+    return (
+      <SwitchedAccountNotice
+        onDone={() => {
+          setSwitchedNotice(false);
+          navigate('/');
+        }}
+      />
+    );
+  }
+
+  if (!user || isGuest) return (
       <div className="nav-clear">
         <SignInForm
           initialMode={params.get('signup') ? 'signup' : 'signin'}
@@ -367,6 +388,7 @@ export default function Profile() {
             setSignedUpNow(true);
             setFlowActive(true);
           }}
+          onSwitchedToExisting={() => setSwitchedNotice(true)}
         />
       </div>
     );
