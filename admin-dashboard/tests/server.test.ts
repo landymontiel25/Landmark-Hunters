@@ -42,6 +42,13 @@ describe('POST /api/auth/login', () => {
     for (let i = 0; i < 4; i++) await POST(req('/api/auth/login', { token: 'nope' }, undefined, '5.5.5.5'));
     expect((await POST(req('/api/auth/login', { token: PASSWORD }, undefined, '5.5.5.5'))).status).toBe(200);
   });
+  it('a burst of parallel wrong passwords gets at most 5 tries (the rest 429)', async () => {
+    const { POST } = await import('@/app/api/auth/login/route');
+    const res = await Promise.all(Array.from({ length: 30 }, () => POST(req('/api/auth/login', { token: 'nope' }, undefined, '7.7.7.7'))));
+    const codes = res.map((r) => r.status);
+    expect(codes.filter((c) => c === 401).length).toBeLessThanOrEqual(5);
+    expect(codes.filter((c) => c !== 401).every((c) => c === 429)).toBe(true);
+  });
   it('locks an IP for an hour after 10 failed tries in an hour', async () => {
     vi.useFakeTimers();
     try {

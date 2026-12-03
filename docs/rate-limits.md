@@ -8,9 +8,10 @@ Plain Firestore writes from the app go through `firestore.rules`, not these.
 Per account (or per IP when signed out), in each warm serverless instance's
 memory. Stops a script hammering one instance. Each route sets its own,
 e.g. Mapr chat 10 per 10 minutes, address search 60 a minute (30 signed out).
-Every route has one. The cron and admin routes (behind `CRON_SECRET` /
-`ADMIN_JOBS_SECRET`) count per IP before the secret is compared, so guessing
-it is throttled (security pass 6, 2026-12-03; full table in
+Every user-facing route has one. The cron and admin routes (behind
+`CRON_SECRET` / `ADMIN_JOBS_SECRET`) count only wrong secrets per IP: after
+20 in 10 minutes that IP gets 429 before the secret is compared; a right
+secret is never counted (security pass 6, 2026-12-03; full table in
 docs/open-work.md).
 
 ## 2. Daily quotas (`api/_lib/usageQuota.js`)

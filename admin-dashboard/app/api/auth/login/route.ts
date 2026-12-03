@@ -6,14 +6,16 @@ import { SESSION_COOKIE, authConfigProblem, cookieOptions, loginBlocked, passwor
 // minutes means a 15-minute wait, 10 in an hour locks the IP for an hour.
 export async function POST(req: NextRequest) {
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
+  const configProblem = authConfigProblem();
+  if (configProblem) return NextResponse.json({ error: configProblem }, { status: 503 });
+  const body = await req.json().catch(() => ({}));
+  // Check, compare and record with no await in between, so parallel requests
+  // can't all pass the check before any failure is recorded.
   const block = loginBlocked(ip);
   if (block) {
     const error = block.reason === 'locked' ? 'Too many failed attempts. Try again in an hour.' : 'Too many failed attempts. Wait 15 minutes.';
     return NextResponse.json({ error }, { status: 429, headers: { 'Retry-After': String(Math.ceil(block.retryAfterMs / 1000)) } });
   }
-  const configProblem = authConfigProblem();
-  if (configProblem) return NextResponse.json({ error: configProblem }, { status: 503 });
-  const body = await req.json().catch(() => ({}));
   if (!passwordMatches(body?.token)) {
     recordLoginFailure(ip);
     return NextResponse.json({ error: 'Wrong password.' }, { status: 401 });

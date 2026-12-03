@@ -9,7 +9,8 @@ vi.mock('./_lib/placePacks.js', () => ({ ensureServerPlacePacks: async () => {} 
 vi.mock('./_lib/createdAtBackfill.js', () => ({ backfillCreatedAt: (...a) => backfill(...a) }));
 vi.mock('./_lib/photoBackfill.js', () => ({ runPhotoBackfill: async () => ({ batch: 1 }) }));
 vi.mock('./_lib/firebaseAdmin.js', () => ({ adminDb: () => ({}), adminAuth: async () => ({}), SERVICE_ACCOUNT_MISSING: 'FIREBASE_SERVICE_ACCOUNT is not set' }));
-const { default: handler, secretOk, ADMIN_JOBS_BURST } = await import('./admin-jobs.js');
+const { default: handler, secretOk, ADMIN_JOBS_FAILURES } = await import('./admin-jobs.js');
+const { resetRateLimitsForTests } = await import('./_lib/rateLimit.js');
 
 const call = async (headers, body, method = 'POST') => {
   const res = { code: 0, body: null, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
@@ -21,6 +22,7 @@ describe('api/admin-jobs (server to server from the admin dashboard)', () => {
   beforeEach(() => {
     process.env.ADMIN_JOBS_SECRET = 's3cret';
     vi.clearAllMocks();
+    resetRateLimitsForTests();
   });
 
   it('is closed without the secret, and 503 when none is configured', async () => {
@@ -63,17 +65,21 @@ describe('api/admin-jobs (server to server from the admin dashboard)', () => {
     expect(secretOk('Bearer ', '')).toBe(false);
   });
 
-  it('throttles each IP before the secret is compared (429 JSON), leaving other IPs alone', async () => {
+  it('blocks an IP after 20 wrong secrets (429 JSON, even with the right one next), leaving other IPs alone', async () => {
     const guesser = { 'x-forwarded-for': '203.0.113.7', authorization: 'Bearer guess' };
-    for (let i = 0; i < ADMIN_JOBS_BURST.limit; i++) expect((await call(guesser, { action: 'refresh' })).code).toBe(401);
+    for (let i = 0; i < ADMIN_JOBS_FAILURES.limit; i++) expect((await call(guesser, { action: 'refresh' })).code).toBe(401);
     const blocked = await call({ ...guesser, authorization: 'Bearer s3cret' }, { action: 'refresh' });
     expect(blocked.code).toBe(429);
-    expect(blocked.body).toEqual({ error: expect.stringMatching(/too many requests/i) });
+    expect(blocked.body).toEqual({ error: expect.stringMatching(/too many failed attempts/i) });
     expect(runDaily).not.toHaveBeenCalled();
     expect((await call({ 'x-forwarded-for': '198.51.100.2', authorization: 'Bearer s3cret' }, { action: 'refresh' })).code).toBe(200);
   });
 
-  it('allows well over the dashboard auto-refresh (2 per 10 minutes per tab)', () => {
-    expect(ADMIN_JOBS_BURST).toEqual({ limit: 120, windowMs: 10 * 60 * 1000 });
+  it('never counts a right secret: the dashboard can call as often as it likes', async () => {
+    const dashboard = { 'x-forwarded-for': '198.51.100.9', authorization: 'Bearer s3cret' };
+    for (let i = 0; i < 200; i++) expect((await call(dashboard, { action: 'refresh' })).code).toBe(200);
+    for (let i = 0; i < ADMIN_JOBS_FAILURES.limit - 1; i++) await call({ ...dashboard, authorization: 'Bearer nope' }, { action: 'refresh' });
+    expect((await call(dashboard, { action: 'refresh' })).code).toBe(200);
+    expect(ADMIN_JOBS_FAILURES).toEqual({ limit: 20, windowMs: 10 * 60 * 1000 });
   });
 });

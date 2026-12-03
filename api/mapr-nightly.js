@@ -1,5 +1,5 @@
 import { secretOk } from './_lib/secretOk.js';
-import { isRateLimited } from './_lib/rateLimit.js';
+import { isBlocked, recordFailure } from './_lib/rateLimit.js';
 import { adminDb, adminAuth, adminBucket, SERVICE_ACCOUNT_MISSING } from './_lib/firebaseAdmin.js';
 import { sweepDeletedAccounts } from './_lib/accountWipe.js';
 import { ensureServerPlacePacks } from './_lib/placePacks.js';
@@ -16,11 +16,12 @@ import { RETRAIN_WEEKDAY } from '../src/lib/maprRank/config.js';
 // `?weekly=1` runs the weekly part on any day (same secret), e.g. the first
 // time, so the models exist before the next Monday.
 
-// Burst limit per IP (security pass 6), checked before the secret so
-// guessing it is throttled; in-memory, per instance (rateLimit.js). Vercel
-// Cron calls once a day; 10 per 10 minutes leaves room for a manual
-// `?weekly=1` run and a few retries.
-export const CRON_BURST = { limit: 10, windowMs: 10 * 60 * 1000 };
+// Wrong secrets per IP (security pass 6): after 20 wrong ones in
+// 10 minutes that IP gets 429, even with the right secret, so guessing it is
+// throttled. A right secret is never counted (Vercel's outbound IPs are
+// shared, so counting every call could let other traffic starve this
+// route). In-memory, per instance (rateLimit.js).
+export const CRON_FAILURES = { limit: 20, windowMs: 10 * 60 * 1000 };
 
 export default async function handler(req, res) {
   const secret = process.env.CRON_SECRET;
@@ -28,11 +29,12 @@ export default async function handler(req, res) {
     res.status(503).json({ error: 'CRON_SECRET is not set in Vercel, so the Mapr nightly job cannot run.' });
     return;
   }
-  if (isRateLimited(req, 'mapr-nightly', CRON_BURST)) {
-    res.status(429).json({ error: 'Too many requests -- wait a bit and try again.' });
+  if (isBlocked(req, 'mapr-nightly', CRON_FAILURES)) {
+    res.status(429).json({ error: 'Too many failed attempts -- wait a bit and try again.' });
     return;
   }
   if (!secretOk(req.headers?.authorization, secret)) {
+    recordFailure(req, 'mapr-nightly', CRON_FAILURES);
     res.status(401).json({ error: 'Unauthorized.' });
     return;
   }
