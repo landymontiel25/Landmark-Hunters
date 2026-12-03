@@ -255,11 +255,24 @@ describe('postToSlack', () => {
     expect(JSON.parse(fetchImpl.mock.calls[0][1].body)).toEqual({ text: 'hi' });
   });
   it('reports a network failure instead of throwing', async () => {
-    expect(await postToSlack('hi', { url: 'https://x', fetchImpl: async () => { throw new Error('down'); } })).toMatchObject({ posted: false, reason: 'down' });
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await postToSlack('hi', { url: 'https://x', fetchImpl: async () => { throw new Error('down'); } })).toEqual({ posted: false, reason: 'post failed' });
+    log.mockRestore();
+  });
+  it('keeps the webhook URL in an error out of the result, in the logs', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const hook = 'https://hooks.slack.com/services/T000/B000/s3cretTok';
+    const out = await postToSlack('hi', { url: hook, fetchImpl: async () => { throw new TypeError(`Failed to parse URL from ${hook}`); } });
+    expect(out).toEqual({ posted: false, reason: 'post failed' });
+    expect(JSON.stringify(out)).not.toContain('s3cretTok');
+    expect(log).toHaveBeenCalledWith('slack post failed:', `Failed to parse URL from ${hook}`);
+    log.mockRestore();
   });
   it('gives up on a webhook that never answers', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     const fetchImpl = (_url, { signal }) => new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
     expect(await postToSlack('hi', { url: 'https://x', fetchImpl, timeoutMs: 20 })).toMatchObject({ posted: false });
+    log.mockRestore();
   });
 });
 

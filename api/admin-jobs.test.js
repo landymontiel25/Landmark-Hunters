@@ -57,6 +57,17 @@ describe('api/admin-jobs (server to server from the admin dashboard)', () => {
     expect((await call(auth, '{"action":"backfill"}')).body).toEqual({ done: true });
   });
 
+  it('answers a failed job with a generic message and logs the detail', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    runDaily.mockRejectedValueOnce(new Error('secret path users/x'));
+    const r = await call({ authorization: 'Bearer s3cret' }, { action: 'refresh' });
+    expect(r.code).toBe(500);
+    expect(r.body).toEqual({ error: 'The job failed. See the server logs.' });
+    expect(JSON.stringify(r.body)).not.toContain('users/x');
+    expect(log).toHaveBeenCalledWith('admin-jobs failed:', 'secret path users/x');
+    log.mockRestore();
+  });
+
   it('compares the secret in constant time and rejects other shapes', () => {
     expect(secretOk('Bearer abc', 'abc')).toBe(true);
     expect(secretOk('Bearer abd', 'abc')).toBe(false);

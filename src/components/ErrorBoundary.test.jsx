@@ -14,6 +14,7 @@ afterEach(() => {
   host?.remove();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   window.location.hash = '';
 });
 
@@ -45,6 +46,17 @@ describe('ErrorBoundary', () => {
     expect(host.textContent).toContain('Something went wrong');
     expect([...host.querySelectorAll('button')].map((b) => b.textContent)).toContain('Try Again');
     expect(host.textContent).toContain('kaboom');
+  });
+
+  it('in a production build shows no error text, only the friendly message and actions', () => {
+    vi.stubEnv('DEV', false);
+    mountCrash();
+    expect(host.textContent).toContain('Something went wrong');
+    expect(host.textContent).toContain('Try Again');
+    expect(host.textContent).toContain('Back to Map');
+    expect(host.textContent).not.toContain('kaboom');
+    expect(host.textContent).not.toContain('Details');
+    expect(console.error).toHaveBeenCalled();
   });
 
   it('with a fallback, a crashing piece of chrome drops out while its siblings stay', () => {

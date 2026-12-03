@@ -133,7 +133,8 @@ export default async function handler(req, res) {
       res.status(503).json({ error: 'FIREBASE_SERVICE_ACCOUNT is not set in Vercel.' });
       return;
     }
+    // The detail stays in the server logs; the caller gets a plain line.
     console.error('admin-jobs failed:', msg);
-    res.status(500).json({ error: `The job failed: ${msg}` });
+    res.status(500).json({ error: 'The job failed. See the server logs.' });
   }
 }

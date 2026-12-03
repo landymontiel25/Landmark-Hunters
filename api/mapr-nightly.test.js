@@ -5,7 +5,11 @@ const runWeekly = vi.fn(async () => ({ ncf: { action: 'promoted' } }));
 vi.mock('./_lib/maprNightly.js', () => ({ runDaily: (...a) => runDaily(...a), runWeekly: (...a) => runWeekly(...a) }));
 vi.mock('./_lib/statsData.js', () => ({ loadStatsData: async () => ({ truncated: [] }) }));
 vi.mock('./_lib/placePacks.js', () => ({ ensureServerPlacePacks: async () => {} }));
-vi.mock('./_lib/firebaseAdmin.js', () => ({ adminDb: () => ({}), SERVICE_ACCOUNT_MISSING: 'FIREBASE_SERVICE_ACCOUNT is not set' }));
+vi.mock('./_lib/firebaseAdmin.js', () => ({ adminDb: () => ({}), adminAuth: async () => ({}), adminBucket: async () => null, SERVICE_ACCOUNT_MISSING: 'FIREBASE_SERVICE_ACCOUNT is not set' }));
+const backfill = vi.fn(async () => ({ checked: 0, moved: 0 }));
+const sweep = vi.fn(async () => ({ checked: 0, wiped: 0, withErrors: 0 }));
+vi.mock('./_lib/privateProfileBackfill.js', () => ({ backfillPrivateProfiles: (...a) => backfill(...a) }));
+vi.mock('./_lib/accountWipe.js', () => ({ sweepDeletedAccounts: (...a) => sweep(...a) }));
 const { default: handler, CRON_FAILURES } = await import('./mapr-nightly.js');
 const { resetRateLimitsForTests } = await import('./_lib/rateLimit.js');
 
@@ -65,5 +69,19 @@ describe('api/mapr-nightly', () => {
   it('never counts a right secret', async () => {
     const cron = { 'x-forwarded-for': '198.51.100.10', authorization: 'Bearer sekret' };
     for (let i = 0; i < 50; i++) expect((await call(cron)).code).toBe(200);
+  });
+
+  it('keeps error text from the backfill and sweep out of the response, in the logs', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    backfill.mockRejectedValueOnce(new Error('secret path users/x'));
+    sweep.mockRejectedValueOnce(new Error('secret path mapr_chats/y'));
+    const r = await call({ authorization: 'Bearer sekret' });
+    expect(r.code).toBe(200);
+    expect(r.body.privacy).toEqual({ failed: true });
+    expect(r.body.deletedAccounts).toEqual({ failed: true });
+    expect(JSON.stringify(r.body)).not.toContain('secret path');
+    expect(log).toHaveBeenCalledWith('private profile backfill failed:', 'secret path users/x');
+    expect(log).toHaveBeenCalledWith('deleted account sweep failed:', 'secret path mapr_chats/y');
+    log.mockRestore();
   });
 });

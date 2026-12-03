@@ -859,6 +859,83 @@ Remaining risks:
   check at all on the AI and Google routes); monitor only logs; enforce
   refuses a missing or bad token. The points routes use
   `APP_CHECK_POINTS_MODE` (enforce by default).
+## Security pass 7: debug off, no internal errors to users (2026-12-03, NOT verified live)
+
+Already off (nothing changed):
+- No source maps: `vite.config.js` sets no `build.sourcemap` (Vite's default
+  is off); `admin-dashboard/next.config.ts` has no
+  `productionBrowserSourceMaps` and sets `poweredByHeader: false`.
+- `capacitor.config.json` has no `server` block (no live-reload URL) and no
+  `webContentsDebuggingEnabled`.
+- The Firebase emulators load only when `VITE_USE_EMULATOR` is set
+  (`src/lib/firebase.js` lines 41 and 81).
+
+Changed:
+- The six thin API entry points (`api/mission-answer.js`,
+  `api/close-solo-streak-day.js`, `api/referral-claim.js`,
+  `api/community-photo-bonus.js`, `api/landmark-bonus.js`,
+  `api/photo-bonus.js`) answer a crash with "Something went wrong on our
+  side. Try again in a moment." instead of `Server error: <message>`. The
+  detail is still in `console.error`. The app never parsed the old text.
+  Test: `api/thinEntryErrors.test.js`.
+- `api/admin-jobs.js` answers a failed job with "The job failed. See the
+  server logs." and logs the detail. The dashboard shows whatever `error`
+  says, so its Tools and Content pages still show a message.
+- `api/mapr-nightly.js`: a failed private-profile backfill or deleted-account
+  sweep answers `{ failed: true }` and logs its message. Neither object feeds
+  the Slack post or `dashboardDocs` (both run inside `runDaily` first).
+  `sweepDeletedAccounts` already returned counts only (the per-collection
+  error strings in `wipeAccountData` never reach a response).
+- `postToSlack` (`api/_lib/maprNightly.js`) answers a failed post with
+  `reason: 'post failed'` and logs the error. Node's fetch error can include
+  the webhook URL (a secret), and that result reached the nightly and the
+  admin-jobs `mapr-run` responses as `daily.slack`.
+- `src/components/ErrorBoundary.jsx` shows the "Details: <error>" line only
+  in development builds (`import.meta.env.DEV`). Production shows the
+  friendly message, Try Again and Back to Map. `console.error` is unchanged.
+- `admin-dashboard/next.config.ts` adds `Cross-Origin-Opener-Policy:
+  same-origin` and a Content-Security-Policy (`default-src 'self'`,
+  `connect-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`,
+  inline scripts and styles allowed for the App Router). Every browser
+  request from the dashboard is same-origin (`/api/*`); Firestore, Google
+  OAuth and the main app are called server side. `next dev` also gets
+  `'unsafe-eval'`, production does not (`buildCsp(dev)`, tested both ways
+  in `admin-dashboard/tests/headers.test.ts`). Checked on a local production build:
+  the headers are sent and `/login` loads nothing from another host.
+
+Headers:
+- Web app and API (root `vercel.json`): CSP, HSTS (2 years,
+  includeSubDomains), nosniff, X-Frame-Options DENY, Referrer-Policy,
+  Permissions-Policy, COOP. Complete, unchanged.
+- Admin dashboard: X-Frame-Options, nosniff, Referrer-Policy no-referrer,
+  X-Robots-Tag, HSTS, Permissions-Policy, and now CSP and COOP.
+- CORS (`api/_lib/cors.js`) allows only `capacitor://localhost` and
+  `https://localhost`. Fine.
+
+Logs: no `console` call prints emails, tokens, passwords or request bodies
+(`api/_lib/appCheck.js` logs only key, mode and result).
+
+Owner actions:
+- Confirm `VITE_USE_EMULATOR` is not set in Vercel for Production or Preview.
+- App Store builds use the Release configuration (Xcode archive does by
+  default).
+- Optional: HSTS preload (add `preload` to the header and submit the domain
+  at hstspreload.org; hard to undo).
+- Native app CSP (not done here, needs a device test): the iOS app loads
+  `index.html` from `capacitor://localhost` and sends no CSP. A wrong policy
+  blanks the app, so add a `<meta http-equiv="Content-Security-Policy">` in
+  its own PR and test it on a device. Hosts it needs: `'self'` and
+  `capacitor://localhost`; the API base URL (`VITE_API_BASE_URL`);
+  Firebase `https://*.googleapis.com`, `https://*.firebaseio.com` and
+  `wss://*.firebaseio.com`, `https://*.firebaseapp.com`,
+  `https://firebasestorage.googleapis.com`; reCAPTCHA
+  (`https://www.google.com/recaptcha/`, `https://www.gstatic.com/recaptcha/`,
+  `https://recaptcha.google.com`); `https://nominatim.openstreetmap.org`;
+  OSRM `https://router.project-osrm.org`; map tiles
+  `https://server.arcgisonline.com`, `https://*.basemaps.cartocdn.com`,
+  `https://tile.googleapis.com`; Wikimedia images
+  (`https://upload.wikimedia.org`); Google Fonts
+  (`https://fonts.googleapis.com`, `https://fonts.gstatic.com`).
 
 ## Security pass 2: secrets scan (2026-12-02; scan only, no history rewrite, no key rotated)
 

@@ -6,7 +6,7 @@ export default async function handler(req, res) {
     return await mod.default(req, res);
   } catch (e) {
     console.error('[referral-claim] failed', e);
-    if (!res.headersSent) res.status(500).json({ error: `Server error: ${e?.message || e}` });
+    if (!res.headersSent) res.status(500).json({ error: 'Something went wrong on our side. Try again in a moment.' });
     return undefined;
   }
 }
