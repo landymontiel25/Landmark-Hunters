@@ -67,6 +67,30 @@ describe('Official Onboarding (Test tab)', () => {
     expect(el.textContent).not.toContain('\u{1F9E0}');
   });
 
+  it('Act 1 Scene 1 is the vector "A trip built around you", not the old infographic image (owner, 2026-12-03)', async () => {
+    const el = await render();
+    const art = el.querySelector('.tbay');
+    expect(art).toBeTruthy();
+    expect(art.getAttribute('role')).toBe('img');
+    expect(art.getAttribute('aria-label')).toContain('A trip built around you');
+    expect(art.querySelector('.tbay-title').textContent).toBe('A trip built around you');
+    expect([...art.querySelectorAll('.tbay-input-label')].map((n) => n.textContent)).toEqual(['Your interests', 'Your time', 'Your adventure']);
+    expect(art.querySelectorAll('.tbay-icon')).toHaveLength(3);
+    expect(art.querySelector('.tbay-mapr').textContent).toBe('Mapr');
+    expect(art.querySelector('.tbay-mapr-pin text').textContent).toBe('LH');
+    expect(art.querySelector('.tbay-route')).toBeTruthy();
+    expect(art.querySelectorAll('.tbay-stop')).toHaveLength(3);
+    expect(art.querySelector('.tbay-caption').textContent).toBe('Your personalized itinerary');
+    // Top to bottom, as in the owner's reference.
+    const order = ['.tbay-title', '.tbay-inputs', '.tbay-connect', '.tbay-mapr-pin', '.tbay-mapr', '.tbay-arrow', '.tbay-map', '.tbay-caption'].map((s) => art.querySelector(s));
+    for (let k = 1; k < order.length; k += 1) expect(order[k - 1].compareDocumentPosition(order[k]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The raster infographic is gone; Mapr's words and the Next button stay.
+    expect(el.querySelector('img[src*="onboarding-infographic"]')).toBeNull();
+    expect(el.querySelector('.oo-intro-img')).toBeNull();
+    expect(bubbles(el)).toContain("Hi, I'm Mapr, your personal travel planner and guide.");
+    expect([...el.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Next \u{2192}')).toBe(true);
+  });
+
   it('walks the whole flow: no sign-up before step 8, 10 ratings jump on, check-in +100, summary', async () => {
     const el = await render();
     await click(el.querySelector('.fr-toggle input'));

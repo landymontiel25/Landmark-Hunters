@@ -1,0 +1,200 @@
+/* "A trip built around you" (TripBuiltAroundYou.jsx): Official Onboarding
+   Act 1 Scene 1 in vector. White page, black type, gold line work
+   (docs/design-language.md). Scales with the card: sizes follow the
+   container width, so nothing scrolls sideways on a small phone.
+   The serif LH, the pale blue water and sand, and the gold line work are
+   deliberate exceptions to design-language.md, to match the owner's
+   reference image (owner, 2026-12-03). */
+.tbay {
+  --tbay-text: #0a0a0a;
+  --tbay-gold: var(--gold, #c9971a);
+  --tbay-land: #ececec;
+  --tbay-building: #dedede;
+  --tbay-street: #ffffff;
+  --tbay-building-2: #d4d4d4;
+  --tbay-water: #cfe2ea;
+  --tbay-sand: #efe7d6;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 28px 12px 24px;
+  color: var(--tbay-text);
+  font-family: var(--font-body, -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif);
+  text-align: center;
+}
+[data-theme='dark'] .tbay {
+  --tbay-text: #f5f5f5;
+  --tbay-gold: #d4a42a;
+  --tbay-land: #1c1c1c;
+  --tbay-building: #262626;
+  --tbay-street: #2e2e2e;
+  --tbay-building-2: #2c2c2c;
+  --tbay-water: #14262d;
+  --tbay-sand: #2b271f;
+}
+/* The card is white in light mode and black in dark mode around this
+   drawing (the old raster needed white in both). */
+[data-theme='dark'] .tut-phone.oo-intro-card.oo-intro-vector {
+  background: #000000;
+}
+
+.tbay-title {
+  margin: 0;
+  font-size: clamp(20px, 7.2cqi, 26px);
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.tbay-inputs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  column-gap: 4px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tbay-input {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.tbay-icon {
+  width: clamp(32px, 11cqi, 40px);
+  height: clamp(32px, 11cqi, 40px);
+  fill: none;
+  stroke: var(--tbay-gold);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tbay-icon .tbay-icon-dot {
+  fill: var(--tbay-gold);
+  stroke: none;
+}
+.tbay-input-label {
+  /* 11px floor so the three fit on one line in a 320pt-wide phone; if a
+     font runs wider, a label wraps rather than overlapping its neighbour. */
+  max-width: 100%;
+  font-size: clamp(11px, 3.9cqi, 15px);
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.tbay-connect {
+  display: block;
+  width: 100%;
+  height: 36px;
+  margin-top: 8px;
+  overflow: visible;
+}
+.tbay-connect path,
+.tbay-arrow path {
+  fill: none;
+  stroke: var(--tbay-gold);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.tbay-mapr-pin {
+  display: block;
+  width: 44px;
+  height: 55px;
+  margin-top: 2px;
+}
+.tbay-mapr-pin path {
+  fill: none;
+  stroke: var(--tbay-gold);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.tbay-mapr-pin text {
+  fill: var(--tbay-gold);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+
+.tbay-mapr {
+  margin-top: 6px;
+  font-size: clamp(18px, 6cqi, 22px);
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.tbay-arrow {
+  display: block;
+  width: 14px;
+  height: 18px;
+  margin: 6px 0 12px;
+}
+
+.tbay-map {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.tbay-land {
+  fill: var(--tbay-land);
+}
+.tbay-building {
+  fill: var(--tbay-building);
+}
+.tbay-building.dark {
+  fill: var(--tbay-building-2);
+}
+.tbay-street {
+  fill: none;
+  stroke: var(--tbay-street);
+  stroke-width: 1.6;
+}
+.tbay-street.major {
+  stroke-width: 2.8;
+}
+.tbay-avenue {
+  fill: none;
+  stroke: var(--tbay-street);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+}
+.tbay-avenue.thin {
+  stroke-width: 3.2;
+}
+.tbay-sand {
+  fill: none;
+  stroke: var(--tbay-sand);
+  stroke-width: 9;
+}
+.tbay-water {
+  fill: var(--tbay-water);
+}
+.tbay-route {
+  fill: none;
+  stroke: var(--tbay-gold);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+.tbay-stop path {
+  fill: var(--tbay-gold);
+}
+.tbay-stop circle {
+  fill: #ffffff;
+}
+
+.tbay-caption {
+  margin: 18px 0 0;
+  font-size: clamp(17px, 6cqi, 22px);
+  line-height: 1.25;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
