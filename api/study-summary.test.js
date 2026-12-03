@@ -22,7 +22,8 @@ vi.mock('firebase-admin/firestore', () => ({
   FieldValue: { serverTimestamp: () => 'SERVER_TS' },
 }));
 
-const { default: handler } = await import('./study-summary.js');
+const { default: handler, CRON_FAILURES } = await import('./study-summary.js');
+const { resetRateLimitsForTests } = await import('./_lib/rateLimit.js');
 const call = async (headers = {}, method = 'GET') => {
   const res = { statusCode: 0, body: undefined, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
   await handler({ method, headers }, res);
@@ -32,6 +33,7 @@ const call = async (headers = {}, method = 'GET') => {
 beforeEach(() => {
   writes = [];
   dbThrows = false;
+  resetRateLimitsForTests();
   process.env.CRON_SECRET = 's3cret';
 });
 afterEach(() => {
@@ -73,5 +75,21 @@ describe('api/study-summary', () => {
     expect(doc.study.reach.map((r) => r.threshold)).toEqual([80, 90]);
     expect(doc.study.accuracyAtRatings.map((r) => r.ratings)).toEqual([5, 10, 20, 50, 100]);
     expect(JSON.stringify(doc)).not.toMatch(/uid|email/i);
+  });
+
+  it('blocks an IP after 20 wrong secrets (429 JSON, even with the right one next), leaving other IPs alone', async () => {
+    const guesser = { 'x-forwarded-for': '203.0.113.9', authorization: 'Bearer guess' };
+    for (let i = 0; i < CRON_FAILURES.limit; i++) expect((await call(guesser)).statusCode).toBe(401);
+    const blocked = await call({ ...guesser, authorization: 'Bearer s3cret' });
+    expect(blocked.statusCode).toBe(429);
+    expect(blocked.body.error).toMatch(/too many failed attempts/i);
+    expect(writes).toHaveLength(0);
+    expect((await call({ 'x-forwarded-for': '198.51.100.4', authorization: 'Bearer s3cret' })).statusCode).toBe(200);
+    expect(CRON_FAILURES).toEqual({ limit: 20, windowMs: 10 * 60 * 1000 });
+  });
+
+  it('never counts a right secret', async () => {
+    const cron = { 'x-forwarded-for': '198.51.100.11', authorization: 'Bearer s3cret' };
+    for (let i = 0; i < 50; i++) expect((await call(cron)).statusCode).toBe(200);
   });
 });

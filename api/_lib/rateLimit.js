@@ -22,7 +22,11 @@ export function clientIp(req) {
  * wifi) doesn't lock out everyone behind it.
  */
 export function isRateLimited(req, key, { limit, windowMs, id }) {
-  const bucketKey = `${key}:${id ? `uid:${id}` : clientIp(req)}`;
+  return hit(`${key}:${id ? `uid:${id}` : clientIp(req)}`, windowMs) > limit;
+}
+
+// Counts one request in a fixed window and returns the count so far.
+function hit(bucketKey, windowMs) {
   const now = Date.now();
   // Each new IP or uid adds a key; drop expired ones now and then so a warm
   // instance's memory doesn't grow for its whole life.
@@ -32,8 +36,28 @@ export function isRateLimited(req, key, { limit, windowMs, id }) {
   const entry = buckets.get(bucketKey);
   if (!entry || now - entry.start > windowMs) {
     buckets.set(bucketKey, { start: now, count: 1, windowMs });
-    return false;
+    return 1;
   }
   entry.count += 1;
-  return entry.count > limit;
+  return entry.count;
+}
+
+// Failures only, per IP, for the routes behind a shared secret (security
+// pass 6): call isBlocked before comparing the secret and recordFailure
+// after a wrong one. A right secret is never counted, so the dashboard and
+// Vercel Cron, which call from Vercel's shared outbound IPs, aren't starved
+// by other traffic from those IPs; only wrong guesses use up the window.
+const failKey = (req, key) => `${key}:fail:${clientIp(req)}`;
+
+export function isBlocked(req, key, { limit, windowMs }) {
+  const entry = buckets.get(failKey(req, key));
+  return !!entry && Date.now() - entry.start <= windowMs && entry.count >= limit;
+}
+
+export function recordFailure(req, key, { windowMs }) {
+  hit(failKey(req, key), windowMs);
+}
+
+export function resetRateLimitsForTests() {
+  buckets.clear();
 }

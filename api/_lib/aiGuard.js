@@ -8,6 +8,7 @@ export const AI_QUOTA_SCOPES = {
   'plan-ai': 'ai-plan',
   'smart-search': 'ai-search',
   'pick-reasons': 'ai-picks',
+  'why-go': 'ai-why',
   'classify-interest': 'ai-classify',
   'verify-landmark': 'ai-verify',
   'landmark-ratings': 'ai-ratings',

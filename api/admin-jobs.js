@@ -1,4 +1,5 @@
 import { secretOk } from './_lib/secretOk.js';
+import { isBlocked, recordFailure } from './_lib/rateLimit.js';
 import { adminAuth, adminDb, SERVICE_ACCOUNT_MISSING } from './_lib/firebaseAdmin.js';
 import { backfillCreatedAt } from './_lib/createdAtBackfill.js';
 import { runPhotoBackfill } from './_lib/photoBackfill.js';
@@ -32,13 +33,25 @@ import { runPhotoBonusBackfill } from './_lib/photoBonusBackfill.js';
 
 export { secretOk };
 
+// Wrong secrets per IP (security pass 6): after 20 wrong ones in
+// 10 minutes that IP gets 429, even with the right secret, so guessing it is
+// throttled. A right secret is never counted (Vercel's outbound IPs are
+// shared, so counting every call could let other traffic starve this
+// route). In-memory, per instance (rateLimit.js).
+export const ADMIN_JOBS_FAILURES = { limit: 20, windowMs: 10 * 60 * 1000 };
+
 export default async function handler(req, res) {
   const secret = process.env.ADMIN_JOBS_SECRET;
   if (!secret) {
     res.status(503).json({ error: 'ADMIN_JOBS_SECRET is not set in Vercel.' });
     return;
   }
+  if (isBlocked(req, 'admin-jobs', ADMIN_JOBS_FAILURES)) {
+    res.status(429).json({ error: 'Too many failed attempts -- wait a bit and try again.' });
+    return;
+  }
   if (!secretOk(req.headers?.authorization, secret)) {
+    recordFailure(req, 'admin-jobs', ADMIN_JOBS_FAILURES);
     res.status(401).json({ error: 'Unauthorized.' });
     return;
   }

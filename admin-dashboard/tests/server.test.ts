@@ -34,6 +34,43 @@ describe('POST /api/auth/login', () => {
     delete process.env.ADMIN_SECRET_TOKEN;
     expect((await POST(req('/api/auth/login', { token: PASSWORD }, undefined, '2.2.2.2'))).status).toBe(503);
   });
+  it('counts only failed tries: signing in many times is never limited', async () => {
+    const { POST } = await import('@/app/api/auth/login/route');
+    for (let i = 0; i < 12; i++) expect((await POST(req('/api/auth/login', { token: PASSWORD }, undefined, '5.5.5.5'))).status).toBe(200);
+    for (let i = 0; i < 4; i++) await POST(req('/api/auth/login', { token: 'nope' }, undefined, '5.5.5.5'));
+    expect((await POST(req('/api/auth/login', { token: PASSWORD }, undefined, '5.5.5.5'))).status).toBe(200);
+    for (let i = 0; i < 4; i++) await POST(req('/api/auth/login', { token: 'nope' }, undefined, '5.5.5.5'));
+    expect((await POST(req('/api/auth/login', { token: PASSWORD }, undefined, '5.5.5.5'))).status).toBe(200);
+  });
+  it('a burst of parallel wrong passwords gets at most 5 tries (the rest 429)', async () => {
+    const { POST } = await import('@/app/api/auth/login/route');
+    const res = await Promise.all(Array.from({ length: 30 }, () => POST(req('/api/auth/login', { token: 'nope' }, undefined, '7.7.7.7'))));
+    const codes = res.map((r) => r.status);
+    expect(codes.filter((c) => c === 401).length).toBeLessThanOrEqual(5);
+    expect(codes.filter((c) => c !== 401).every((c) => c === 429)).toBe(true);
+  });
+  it('locks an IP for an hour after 10 failed tries in an hour', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-12-03T10:00:00Z'));
+      const { POST } = await import('@/app/api/auth/login/route');
+      const wrong = () => POST(req('/api/auth/login', { token: 'nope' }, undefined, '6.6.6.6'));
+      for (let i = 0; i < 5; i++) expect((await wrong()).status).toBe(401);
+      let res = await wrong();
+      expect(res.status).toBe(429);
+      expect((await res.json()).error).toMatch(/wait 15 minutes/i);
+      vi.setSystemTime(new Date('2026-12-03T10:15:00Z'));
+      for (let i = 0; i < 5; i++) expect((await wrong()).status).toBe(401);
+      res = await POST(req('/api/auth/login', { token: PASSWORD }, undefined, '6.6.6.6'));
+      expect(res.status).toBe(429);
+      expect((await res.json()).error).toBe('Too many failed attempts. Try again in an hour.');
+      expect(res.headers.get('retry-after')).toBe('3600');
+      vi.setSystemTime(new Date('2026-12-03T11:15:00Z'));
+      expect((await POST(req('/api/auth/login', { token: PASSWORD }, undefined, '6.6.6.6'))).status).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it('503 with a clear message when the password or JWT secret is too short', async () => {
     const { POST } = await import('@/app/api/auth/login/route');
     process.env.ADMIN_SECRET_TOKEN = 'short';

@@ -37,6 +37,9 @@ export const DAILY_QUOTAS = {
   'ai-plan': { user: 150, global: 20000, env: 'AI_DAILY_GLOBAL_CAP' },
   'ai-search': { user: 400, global: 40000, env: 'AI_SEARCH_DAILY_GLOBAL_CAP' },
   'ai-picks': { user: 200, global: 20000, env: 'AI_PICKS_DAILY_GLOBAL_CAP' },
+  // The trip stop cards' "Why you need to go" lines (api/why-go.js), one
+  // model call per request; same caps as the pick reasons (security pass 6).
+  'ai-why': { user: 200, global: 20000, env: 'AI_WHY_DAILY_GLOBAL_CAP' },
   'ai-classify': { user: 100, global: 10000, env: 'AI_CLASSIFY_DAILY_GLOBAL_CAP' },
   'ai-verify': { user: 60, global: 5000, env: 'AI_VERIFY_DAILY_GLOBAL_CAP' },
   // 800 lookups a day per account (owner, 2026-11-10; was 4,000, and 1,500

@@ -8,8 +8,11 @@ Plain Firestore writes from the app go through `firestore.rules`, not these.
 Per account (or per IP when signed out), in each warm serverless instance's
 memory. Stops a script hammering one instance. Each route sets its own,
 e.g. Mapr chat 10 per 10 minutes, address search 60 a minute (30 signed out).
-Every user-facing route has one; the cron and admin routes are behind
-`CRON_SECRET` / `ADMIN_JOBS_SECRET` instead.
+Every user-facing route has one. The cron and admin routes (behind
+`CRON_SECRET` / `ADMIN_JOBS_SECRET`) count only wrong secrets per IP: after
+20 in 10 minutes that IP gets 429 before the secret is compared; a right
+secret is never counted (security pass 6, 2026-12-03; full table in
+docs/open-work.md).
 
 ## 2. Daily quotas (`api/_lib/usageQuota.js`)
 
@@ -29,9 +32,10 @@ midnight Pacific (when Google's quotas reset).
 | ai-plan | plan-ai (Mapr chat, trip planner) | 150 | none | 20,000 |
 | ai-search | smart-search | 400 | none | 40,000 |
 | ai-picks | pick-reasons | 200 | none | 20,000 |
+| ai-why | why-go | 200 | none | 20,000 |
 | ai-classify | classify-interest | 100 | none | 10,000 |
 | ai-verify | verify-landmark | 60 | none | 5,000 |
-| ai-ratings | landmark-ratings | 1,500 | none | 60,000 |
+| ai-ratings | landmark-ratings | 800 | none | 60,000 |
 | google-autocomplete | places-autocomplete | 600 | 150 | 20,000 |
 | google-details | places-details | 300 | 60 | 10,000 |
 | google-nearby | places-nearby | 150 | 30 | 5,000 |

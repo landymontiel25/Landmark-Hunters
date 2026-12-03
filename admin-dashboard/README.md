@@ -7,7 +7,7 @@ route any more.
 ## How it stays private
 
 - **Password → session cookie.** `/login` checks `ADMIN_SECRET_TOKEN`
-  (constant-time compare, 5 tries per 15 minutes per IP) and sets a signed
+  (constant-time compare; per IP, 5 wrong passwords in 15 minutes means a 15-minute wait and 10 in an hour locks it for an hour) and sets a signed
   session (`JWT_SECRET`) in an httpOnly, Secure, SameSite=Strict cookie that
   page scripts can't read. `proxy.ts` guards every `/dashboard` page and API.
 - **Firestore stays locked.** The browser never talks to Firestore or holds

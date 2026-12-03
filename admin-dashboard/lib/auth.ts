@@ -59,19 +59,73 @@ export function passwordMatches(given: unknown, expected = process.env.ADMIN_SEC
   return diff === 0;
 }
 
-// Login attempts per IP: LOGIN_LIMIT per LOGIN_WINDOW_MS (per server
-// instance; enough to stop password guessing at any useful speed).
-export const LOGIN_LIMIT = 5;
-export const LOGIN_WINDOW_MS = 15 * 60 * 1000;
-const attempts = new Map<string, number[]>();
-export function loginLimited(ip: string, now = Date.now()): boolean {
-  const recent = (attempts.get(ip) || []).filter((t) => now - t < LOGIN_WINDOW_MS);
-  recent.push(now);
-  attempts.set(ip, recent);
-  if (attempts.size > 5000) attempts.clear();
-  return recent.length > LOGIN_LIMIT;
+// Failed logins per IP (security pass 6). Only wrong passwords count; the
+// right one clears that IP's record. Two tiers:
+//   - LOGIN_SHORT_LIMIT failures within LOGIN_SHORT_WINDOW_MS: wait until
+//     the oldest of them is that old (5 in 15 minutes: wait 15 minutes).
+//   - LOGIN_LOCK_LIMIT failures within LOGIN_LOCK_WINDOW_MS: locked out for
+//     LOGIN_LOCK_MS (10 in an hour: locked for an hour).
+// Per server instance: the counts live in this instance's memory, so each
+// Vercel instance keeps its own and a cold start forgets them. The map never
+// grows past LOGIN_MAX_IPS and is never wiped whole (an attacker rotating
+// IPs used to be able to reset everyone's count): expired records go first,
+// then the oldest unlocked ones, then the oldest of all.
+export const LOGIN_SHORT_LIMIT = 5;
+export const LOGIN_SHORT_WINDOW_MS = 15 * 60 * 1000;
+export const LOGIN_LOCK_LIMIT = 10;
+export const LOGIN_LOCK_WINDOW_MS = 60 * 60 * 1000;
+export const LOGIN_LOCK_MS = 60 * 60 * 1000;
+export const LOGIN_MAX_IPS = 5000;
+
+type FailedLogins = { times: number[]; lockedUntil: number };
+// Insertion order is last-failure order: each failure re-inserts its IP.
+const failures = new Map<string, FailedLogins>();
+
+export type LoginBlock = { reason: 'wait' | 'locked'; retryAfterMs: number };
+
+// Why this IP may not try a password now, or null when it may.
+export function loginBlocked(ip: string, now = Date.now()): LoginBlock | null {
+  const f = failures.get(ip);
+  if (!f) return null;
+  if (f.lockedUntil > now) return { reason: 'locked', retryAfterMs: f.lockedUntil - now };
+  const recent = f.times.filter((t) => now - t < LOGIN_SHORT_WINDOW_MS);
+  if (recent.length >= LOGIN_SHORT_LIMIT) return { reason: 'wait', retryAfterMs: recent[recent.length - LOGIN_SHORT_LIMIT] + LOGIN_SHORT_WINDOW_MS - now };
+  return null;
 }
-export const _resetLoginLimits = () => attempts.clear();
+
+export function recordLoginFailure(ip: string, now = Date.now()): void {
+  const f = failures.get(ip) || { times: [], lockedUntil: 0 };
+  f.times = f.times.filter((t) => now - t < LOGIN_LOCK_WINDOW_MS);
+  f.times.push(now);
+  if (f.times.length >= LOGIN_LOCK_LIMIT) {
+    f.lockedUntil = now + LOGIN_LOCK_MS;
+    f.times = [];
+  }
+  failures.delete(ip);
+  failures.set(ip, f);
+  evictLoginRecords(now);
+}
+
+export function recordLoginSuccess(ip: string): void {
+  failures.delete(ip);
+}
+
+function evictLoginRecords(now: number) {
+  if (failures.size <= LOGIN_MAX_IPS) return;
+  const live = (f: FailedLogins) => f.lockedUntil > now || f.times.some((t) => now - t < LOGIN_LOCK_WINDOW_MS);
+  for (const [ip, f] of failures) if (!live(f)) failures.delete(ip);
+  for (const [ip, f] of failures) {
+    if (failures.size <= LOGIN_MAX_IPS) return;
+    if (f.lockedUntil <= now) failures.delete(ip);
+  }
+  for (const ip of failures.keys()) {
+    if (failures.size <= LOGIN_MAX_IPS) return;
+    failures.delete(ip);
+  }
+}
+
+export const _loginRecordCount = () => failures.size;
+export const _resetLoginLimits = () => failures.clear();
 
 export const cookieOptions = (maxAgeSeconds = SESSION_HOURS * 3600) => ({
   httpOnly: true,

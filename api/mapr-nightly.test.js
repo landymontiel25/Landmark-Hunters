@@ -6,7 +6,8 @@ vi.mock('./_lib/maprNightly.js', () => ({ runDaily: (...a) => runDaily(...a), ru
 vi.mock('./_lib/statsData.js', () => ({ loadStatsData: async () => ({ truncated: [] }) }));
 vi.mock('./_lib/placePacks.js', () => ({ ensureServerPlacePacks: async () => {} }));
 vi.mock('./_lib/firebaseAdmin.js', () => ({ adminDb: () => ({}), SERVICE_ACCOUNT_MISSING: 'FIREBASE_SERVICE_ACCOUNT is not set' }));
-const { default: handler } = await import('./mapr-nightly.js');
+const { default: handler, CRON_FAILURES } = await import('./mapr-nightly.js');
+const { resetRateLimitsForTests } = await import('./_lib/rateLimit.js');
 
 function call(headers = {}, query = {}) {
   const res = { code: 0, body: null, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
@@ -17,6 +18,7 @@ describe('api/mapr-nightly', () => {
   beforeEach(() => {
     runDaily.mockClear();
     runWeekly.mockClear();
+    resetRateLimitsForTests();
     process.env.CRON_SECRET = 'sekret';
   });
 
@@ -47,5 +49,21 @@ describe('api/mapr-nightly', () => {
     expect(runDaily).toHaveBeenCalledOnce();
     expect(r.code).toBe(500);
     expect(r.body.daily).toEqual({ date: '2026-10-04' });
+  });
+
+  it('blocks an IP after 20 wrong secrets (429 JSON, even with the right one next), leaving other IPs alone', async () => {
+    const guesser = { 'x-forwarded-for': '203.0.113.8', authorization: 'Bearer guess' };
+    for (let i = 0; i < CRON_FAILURES.limit; i++) expect((await call(guesser)).code).toBe(401);
+    const blocked = await call({ ...guesser, authorization: 'Bearer sekret' });
+    expect(blocked.code).toBe(429);
+    expect(blocked.body.error).toMatch(/too many failed attempts/i);
+    expect(runDaily).not.toHaveBeenCalled();
+    expect((await call({ 'x-forwarded-for': '198.51.100.3', authorization: 'Bearer sekret' })).code).toBe(200);
+    expect(CRON_FAILURES).toEqual({ limit: 20, windowMs: 10 * 60 * 1000 });
+  });
+
+  it('never counts a right secret', async () => {
+    const cron = { 'x-forwarded-for': '198.51.100.10', authorization: 'Bearer sekret' };
+    for (let i = 0; i < 50; i++) expect((await call(cron)).code).toBe(200);
   });
 });

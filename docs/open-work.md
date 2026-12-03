@@ -756,6 +756,109 @@ Owner decisions (not changed here):
 - (b) CHECKIN_RADIUS_ON = false lets every "verified visit" be met from
   anywhere. Consider not paying points while the radius is off.
 - (c) Optional: an Origin header check on the admin dashboard's POST routes.
+## Security pass 6: rate limits (2026-12-03, NOT verified live)
+
+Every `/api` route now has a burst limit. Burst limits are in-memory per
+Vercel instance (`api/_lib/rateLimit.js`), fixed window, keyed per account
+(uid) when signed in and per IP otherwise. Daily caps are exact and shared
+(`api/_lib/usageQuota.js`, Firestore `usage_quota`, reset at midnight
+Pacific); "everyone" is the global breaker, overridable by its env var.
+
+Changed in this PR:
+- **why-go** had no daily cap. New scope `ai-why` (same caps as `ai-picks`:
+  200 per account, 20,000 for everyone, env `AI_WHY_DAILY_GLOBAL_CAP`),
+  mapped in `AI_QUOTA_SCOPES`.
+- **admin-jobs, mapr-nightly, study-summary** had no limit (secret only).
+  Each now counts wrong secrets per IP (`isBlocked` / `recordFailure` in
+  rateLimit.js): after 20 wrong ones in 10 minutes that IP gets 429 JSON
+  before the secret is compared, even with the right one. A right secret is
+  never counted, so the dashboard (auto-refresh every 5 minutes per open
+  tab, queue loads, one call per moderation decision) and Vercel Cron, which
+  call from Vercel's shared outbound IPs, can't be starved by other
+  traffic's normal calls.
+- **Admin dashboard login** (`admin-dashboard/lib/auth.ts`): only wrong
+  passwords count now, and the right one clears that IP. 5 wrong in 15
+  minutes: wait 15 minutes. 10 wrong in an hour: that IP is locked out for
+  an hour ("Too many failed attempts. Try again in an hour.", 429 with
+  Retry-After). The check, the password compare and the failure record run
+  with no await in between, so a burst of parallel guesses can't all pass
+  the check first (fixed in review). The record map is never wiped whole any more (rotating IPs
+  used to reset everyone's count): past 5,000 IPs it drops expired records,
+  then the oldest unlocked, then the oldest. Per dashboard instance.
+
+| Route | Burst limit (key, window) | Daily cap (per account / signed-out IP / everyone) |
+|---|---|---|
+| account (delete account) | 5 per hour, uid | none |
+| admin-jobs | 20 wrong secrets per 10 min per IP, then 429 (right secrets never counted) | none (ADMIN_JOBS_SECRET) |
+| admin-test-push | 10 per 10 min, uid | none |
+| classify-interest | 30 per 10 min, uid | ai-classify 100 / none / 10,000 |
+| close-solo-streak-day | 30 per 10 min, uid | none |
+| close-streak-day | 30 per 10 min, uid | none |
+| community | 120 per hour, uid | none |
+| community-photo-bonus | 20 per 10 min, uid | ai-photo 30 / none / 3,000 (the AI photo check) |
+| complete-recovery-mission | 10 per 10 min, uid | none |
+| directions | 30 per min uid, 10 per min IP signed out | google-directions 200 / 40 / 8,000 |
+| ensure-solo-streak | 20 per 10 min, uid | none |
+| feed | 120 per hour, uid | none |
+| follow | 120 per hour, uid | none |
+| friend-profile | 240 per hour, uid | none |
+| landmark-bonus | 30 per 10 min, uid | none |
+| landmark-ratings | 300 per 10 min, uid | ai-ratings 800 / none / 60,000 |
+| mapr-nightly (cron) | 20 wrong secrets per 10 min per IP, then 429 (right secrets never counted) | none (CRON_SECRET) |
+| mission-answer | 30 per 10 min, uid | ai-photo 30 / none / 3,000 (photo missions) |
+| offline-checkin | 40 per hour, uid | ai-photo 30 / none / 3,000 for its photo check; 5 free offline check-ins a day |
+| photo-bonus | 30 per 10 min, uid | ai-photo 30 / none / 3,000 |
+| pick-reasons | 20 per 10 min, uid | ai-picks 200 / none / 20,000 |
+| place-photo | 300 per 10 min uid, 120 per 10 min IP | google-photos 1,500 / 400 / 60,000 |
+| places-autocomplete | 60 per min uid, 30 per min IP | google-autocomplete 600 / 150 / 20,000 |
+| places-details | 60 per min uid, 20 per min IP | google-details 300 / 60 / 10,000 |
+| places-nearby | 20 per 10 min uid, 10 per 10 min IP | google-nearby 150 / 30 / 5,000 |
+| plan-ai (Mapr chat) | 10 per 10 min, uid | ai-plan 150 / none / 20,000 |
+| post-tip (post) | 30 per hour, uid (plus 10 tips an hour checked in Firestore) | none |
+| post-tip (edit, delete-mine) | 60 / 10 per hour, uid | none |
+| push-test | 5 per 10 min, uid | none |
+| referral-claim | 20 per 10 min, uid | none |
+| regional-leaderboard | 120 per hour, uid | none |
+| reputation-board | 120 per hour, uid | none |
+| reset-dual-streak | 5 per 10 min, uid | none |
+| smart-search | 40 per 10 min, uid | ai-search 400 / none / 40,000 |
+| study-summary (cron) | 20 wrong secrets per 10 min per IP, then 429 (right secrets never counted) | none (CRON_SECRET) |
+| tips (read, seen, react, report) | 600 / 600 / 200 / 30 per hour, uid | none |
+| travel-distances | 60 per 10 min uid, 20 per 10 min IP (boat is free, not limited) | route-distances 60 / 20 / 2,000 |
+| use-solo-streak-freeze | 10 per 10 min, uid | none |
+| use-streak-freeze | 10 per 10 min, uid | none |
+| verify-checkin | 30 per hour, uid | none |
+| verify-landmark | 15 per 10 min, uid | ai-verify 60 / none / 5,000 |
+| why-go | 20 per 10 min, uid | **ai-why 200 / none / 20,000 (new)** |
+
+Sign-in, sign-up and password reset are not ours: the app calls Firebase
+Auth straight from the client (`src/lib/AuthContext.jsx`). Firebase
+throttles them itself and answers `auth/too-many-requests`, which the app
+shows through `src/lib/authErrors.js`. No code change here. Firebase Auth
+has no "lock the account after 10 failures" setting; that needs an upgrade
+to Identity Platform. Owner options:
+- Upgrade to Identity Platform and turn on reCAPTCHA Enterprise for
+  email/password sign-in (Firebase console, Authentication, Settings).
+- Turn on email enumeration protection (Firebase console, Authentication,
+  Settings, User actions) if it is not already on.
+
+Remaining risks:
+- Burst counters are per instance: a cold start resets them, and each
+  concurrent instance counts on its own, so the real ceiling is the limit
+  times the number of warm instances. Same for the dashboard login lockout.
+- The secret routes count wrong secrets per IP, and the dashboard and
+  Vercel Cron call from Vercel's shared outbound IPs: someone sending 20
+  wrong secrets from the same outbound IP could block those calls for up to
+  10 minutes (per instance). Normal traffic from that IP can't.
+- The points and streak routes (verify-checkin, landmark-bonus,
+  mission-answer, photo-bonus, community-photo-bonus, referral-claim, the
+  day-closes, freezes, recovery mission, offline-checkin) have only burst
+  limits, no persistent daily request cap (their own once-per-day payout
+  rules still apply). Left for a later PR.
+- Owner action: check `APP_CHECK_MODE` in Vercel. Unset means off (no
+  check at all on the AI and Google routes); monitor only logs; enforce
+  refuses a missing or bad token. The points routes use
+  `APP_CHECK_POINTS_MODE` (enforce by default).
 
 ## Security pass 2: secrets scan (2026-12-02; scan only, no history rewrite, no key rotated)
 
