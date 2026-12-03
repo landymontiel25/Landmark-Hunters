@@ -76,4 +76,10 @@ describe('OnboardingCheckinStep', () => {
     expect(button(el, 'Continue')).toBeDefined();
     expect(button(el, 'Skip for now')).toBeUndefined();
   });
+
+  it('after checking in, Continue moves on', async () => {
+    const { el, onDone } = await mount({ coords: metersNorth(8), claimed: { here: true } });
+    await act(async () => button(el, 'Continue').click());
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
 });

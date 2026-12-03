@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../lib/AuthContext';
 import { useFriends } from '../lib/FriendsContext';
 import { useRatings } from '../lib/RatingsContext';
+import { useCheckIn } from '../lib/useCheckIn';
 import { useGeo } from '../lib/GeoContext';
 import { useTrip } from '../lib/TripContext';
 import { useUnits, formatDistance } from '../lib/UnitsContext';
@@ -18,11 +19,15 @@ import ErrorNotice from './ErrorNotice';
 // which is what unlocks Mapr's picks. A tier tap saves at once through
 // submitReview (no comment form); "Haven't been / not sure" skips a place and
 // writes nothing. "Do this later" leaves without finishing: Picks then show
-// their own "Rate N more" countdown.
+// their own "Rate N more" countdown. A place rated on the check-in step
+// before this one counts toward the 10 and is never asked about again; a
+// place checked into is never asked about either, even while its rating is
+// still uploading or queued offline (asking again would overwrite it).
 export default function OnboardingRateStep({ lovedTags = [], onDone, onLater }) {
   const { user } = useAuth();
   const { myUsername } = useFriends();
   const { myReviews, myReviewsLoaded, reload } = useRatings();
+  const { claimedMap } = useCheckIn();
   const { coords } = useGeo();
   const { trip } = useTrip();
   const { units } = useUnits();
@@ -40,6 +45,11 @@ export default function OnboardingRateStep({ lovedTags = [], onDone, onLater }) 
     return ids;
   }, [myReviews, added]);
   const count = ratedIds.size;
+  // Not counted (only a saved rating counts), just never shown.
+  const visitedIds = useMemo(
+    () => Object.keys(claimedMap || {}).filter((id) => claimedMap[id]),
+    [claimedMap]
+  );
 
   useEffect(() => {
     if (myReviewsLoaded && alreadyDone === null) setAlreadyDone(count >= MIN_RATINGS_FOR_PICKS);
@@ -54,12 +64,12 @@ export default function OnboardingRateStep({ lovedTags = [], onDone, onLater }) 
   const queue = useMemo(
     () =>
       myReviewsLoaded
-        ? onboardingRateQueue({ coords, region: trip?.activeRegion || null, lovedTags, excludeIds: [...ratedIds] })
+        ? onboardingRateQueue({ coords, region: trip?.activeRegion || null, lovedTags, excludeIds: [...ratedIds, ...visitedIds] })
         : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [myReviewsLoaded]
   );
-  const place = queue.find((l) => !ratedIds.has(l.id) && !skipped.includes(l.id)) || null;
+  const place = queue.find((l) => !ratedIds.has(l.id) && !claimedMap?.[l.id] && !skipped.includes(l.id)) || null;
 
   const rate = async (tier) => {
     if (!place || saving) return;
