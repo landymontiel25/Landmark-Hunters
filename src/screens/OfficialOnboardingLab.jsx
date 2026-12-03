@@ -132,9 +132,15 @@ function IntroMap() {
     return cityPlaces(city).filter((l) => !ids.has(l.id) && box.contains([l.lat, l.lng])).slice(0, 120);
   }, [stops]); // eslint-disable-line react-hooks/exhaustive-deps
   if (stops.length < 2) return null;
+  // One you-are-here dot (owner, 2026-12-03), at a fixed sample point just
+  // before stop 1, on the far side from stop 2, so the day starts where you
+  // stand. Nothing here asks for location, and your real spot is rarely in
+  // the sample city.
+  const [a, b] = stops;
+  const you = [a.lat + (a.lat - b.lat) * 0.35, a.lng + (a.lng - b.lng) * 0.35];
   return (
     <div className="oo-intro-map" role="img" aria-label={`A real Mapr day in ${cityName(city)}: ${stops.map((st) => st.name).join(', then ')}`}>
-      <RouteMap stops={stops} others={others} color="#0a84ff" className="intro-map oo-intro-map-inner" untangle onOpen={() => {}} />
+      <RouteMap stops={stops} others={others} color="#0a84ff" className="intro-map oo-intro-map-inner" untangle you={you} onOpen={() => {}} />
     </div>
   );
 }

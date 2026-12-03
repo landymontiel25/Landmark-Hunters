@@ -1648,6 +1648,38 @@ button.back-sticky,
   white-space: nowrap;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
 }
+/* Official Onboarding's one you-are-here dot (owner, 2026-12-03): the iOS
+   blue dot, white ring and soft halo. The halo stays still: nothing on
+   screen moves on its own but Mapr (docs/design-language.md, Motion). */
+.leaflet-marker-icon.oo-you-are-here {
+  background: none;
+  border: 0;
+  border-radius: 50%;
+}
+/* Both rings sit centered in the 36 px icon box, block-level and sized
+   border-box, so neither stretches into a rounded square. */
+.oo-you-are-here-halo,
+.oo-you-are-here-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: block;
+  box-sizing: border-box;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.oo-you-are-here-halo {
+  width: 36px;
+  height: 36px;
+  background: rgba(10, 132, 255, 0.2);
+}
+.oo-you-are-here-dot {
+  width: 16px;
+  height: 16px;
+  background: #0a84ff;
+  border: 3px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
 .intro-map-credit {
   margin: -6px 0 10px;
   font-size: 0.6rem;
