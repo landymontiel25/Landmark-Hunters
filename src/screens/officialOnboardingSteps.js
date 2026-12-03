@@ -34,8 +34,10 @@ export const CHECKIN_POINTS = 100;
 // The three intro screens, three taps.
 export const INTRO = [
   {
-    // The owner's infographic (owner, 2026-11-14): no brain anywhere.
-    image: '/onboarding/onboarding-infographic.png',
+    // "A trip built around you", drawn in vector (TripBuiltAroundYou.jsx).
+    // It replaced the owner's raster infographic, which read as childish
+    // (owner, 2026-12-03). `alt` is the drawing's screen-reader label.
+    vector: 'trip-built-around-you',
     alt: 'A trip built around you: your interests, your time and your adventure go into Mapr, which turns them into your personalized itinerary.',
     say: "Hi, I'm Mapr, your personal travel planner and guide. Together, we'll create a trip built around you, your interests, your time, and your sense of adventure. Let's do it!",
     button: 'Next',
