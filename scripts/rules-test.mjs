@@ -623,6 +623,14 @@ console.log('pick marks on pick_feedback and reviews');
 const pf = (o = {}) => ({ userId: 'ann', landmarkId: 'pm1', verdict: 'yes', at: Date.now(), ...o });
 const mark = { pickSetId: 'ann-1-x', pickSurface: 'mapr-tab', pickShownAt: Date.now() };
 const rv = (o = {}) => ({ userId: 'ann', landmarkId: 'pm1', stars: 5, ratingTier: 'highly-recommend', comment: '', hidden: false, visibility: 'private', ...o });
+// A new or re-rated review moves landmark_ratings in the same write
+// (security pass 4), as submitReview's transaction does.
+const withAgg = (db, id, review, sum, count) => {
+  const b = writeBatch(db);
+  b.set(doc(db, `landmark_ratings/${id}`), { landmarkId: id, sum, count, avg: count ? sum / count : 0, updatedAt: serverTimestamp() }, { merge: true });
+  b.set(doc(db, `reviews/ann_${id}`), review);
+  return b.commit();
+};
 await t('pick_feedback: with and without pick marks both write; surface may be null', async () => {
   await assertSucceeds(setDoc(doc(as('ann'), 'pick_feedback/ann_pm1'), pf()));
   await assertSucceeds(setDoc(doc(as('ann'), 'pick_feedback/ann_pm1'), pf(mark)));
@@ -645,12 +653,12 @@ await t('pick_feedback: marks do not loosen reads (still owner-only)', async () 
 });
 await t('reviews: pick marks accepted on create and edit; bad ones refused', async () => {
   const db = as('ann');
-  await assertSucceeds(setDoc(doc(db, 'reviews/ann_pm1'), rv(mark)));
+  await assertSucceeds(withAgg(db, 'pm1', rv(mark), 5, 1));
   await assertSucceeds(setDoc(doc(db, 'reviews/ann_pm1'), rv({ ...mark, comment: 'edit' })));
-  await assertSucceeds(setDoc(doc(db, 'reviews/ann_pm2'), rv({ landmarkId: 'pm2' })));
-  await assertFails(setDoc(doc(db, 'reviews/ann_pm3'), rv({ landmarkId: 'pm3', ...mark, pickSurface: 'other' })));
-  await assertFails(setDoc(doc(db, 'reviews/ann_pm3'), rv({ landmarkId: 'pm3', ...mark, pickShownAt: 'x' })));
-  await assertFails(setDoc(doc(db, 'reviews/ann_pm3'), rv({ landmarkId: 'pm3', ...mark, pickSetId: 'x'.repeat(201) })));
+  await assertSucceeds(withAgg(db, 'pm2', rv({ landmarkId: 'pm2' }), 5, 1));
+  await assertFails(withAgg(db, 'pm3', rv({ landmarkId: 'pm3', ...mark, pickSurface: 'other' }), 5, 1));
+  await assertFails(withAgg(db, 'pm3', rv({ landmarkId: 'pm3', ...mark, pickShownAt: 'x' }), 5, 1));
+  await assertFails(withAgg(db, 'pm3', rv({ landmarkId: 'pm3', ...mark, pickSetId: 'x'.repeat(201) }), 5, 1));
   await assertFails(updateDoc(doc(db, 'reviews/ann_pm1'), { pickSurface: 'nope' }));
 });
 await t('reviews: tier rule still applies with marks (no tier, still refused)', async () => {
@@ -741,14 +749,6 @@ await t('recommendation_log: requestFor accepts solo and group only', async () =
 
 console.log('re-rating fields on reviews (ratedAt, priorTier, priorRatedAt, disagreement)');
 const dis = (o = {}) => ({ reason: 'food', comment: 'cold fries', at: Date.now(), source: 'asked', ...o });
-// A re-rating moves landmark_ratings in the same write (security pass 4),
-// as submitReview's transaction does.
-const withAgg = (db, id, review, sum, count) => {
-  const b = writeBatch(db);
-  b.set(doc(db, `landmark_ratings/${id}`), { landmarkId: id, sum, count, avg: count ? sum / count : 0, updatedAt: serverTimestamp() }, { merge: true });
-  b.set(doc(db, `reviews/ann_${id}`), review);
-  return b.commit();
-};
 await t('reviews: re-rating fields accepted on create and on a re-rating edit', async () => {
   const db = as('ann');
   await assertSucceeds(withAgg(db, 'rr1', rv({ landmarkId: 'rr1', ratedAt: 1000 }), 5, 1));
@@ -758,13 +758,13 @@ await t('reviews: re-rating fields accepted on create and on a re-rating edit', 
 await t('reviews: every allowed disagreement reason is accepted', async () => {
   const db = as('ann');
   for (const reason of ['food', 'service', 'price', 'noise-crowd', 'changed-mind', 'one-off', 'wrong-type', 'other', 'skip']) {
-    await assertSucceeds(setDoc(doc(db, 'reviews/ann_rr2'), rv({ landmarkId: 'rr2', ratedAt: 1, disagreement: dis({ reason }) })));
+    await assertSucceeds(withAgg(db, 'rr2', rv({ landmarkId: 'rr2', ratedAt: 1, disagreement: dis({ reason }) }), 5, 1));
   }
-  await assertSucceeds(setDoc(doc(db, 'reviews/ann_rr2'), rv({ landmarkId: 'rr2', ratedAt: 1, disagreement: { reason: 'skip', comment: '', at: 5 } })));
+  await assertSucceeds(withAgg(db, 'rr2', rv({ landmarkId: 'rr2', ratedAt: 1, disagreement: { reason: 'skip', comment: '', at: 5 } }), 5, 1));
 });
 await t('reviews: bad re-rating fields are refused (reason, comment length, types, extra keys)', async () => {
   const db = as('ann');
-  const bad = (o) => assertFails(setDoc(doc(db, 'reviews/ann_rr3'), rv({ landmarkId: 'rr3', ...o })));
+  const bad = (o) => assertFails(withAgg(db, 'rr3', rv({ landmarkId: 'rr3', ...o }), 5, 1));
   await bad({ disagreement: dis({ reason: 'because' }) });
   await bad({ disagreement: dis({ comment: 'x'.repeat(501) }) });
   await bad({ disagreement: dis({ comment: 5 }) });
@@ -774,7 +774,7 @@ await t('reviews: bad re-rating fields are refused (reason, comment length, type
   await bad({ ratedAt: 'yesterday' });
   await bad({ priorTier: 'meh' });
   await bad({ priorRatedAt: 'x' });
-  await assertSucceeds(setDoc(doc(db, 'reviews/ann_rr3'), rv({ landmarkId: 'rr3', disagreement: dis({ comment: 'x'.repeat(500) }) })));
+  await assertSucceeds(withAgg(db, 'rr3', rv({ landmarkId: 'rr3', disagreement: dis({ comment: 'x'.repeat(500) }) }), 5, 1));
 });
 await t('reviews: ratedAt can be added once to an old review, then never changed', async () => {
   const db = as('ann');
@@ -1731,14 +1731,14 @@ console.log('plain text: no markup in text other people see');
   const trip = (o = {}) => ({ ownerUid: 'own', name: 'New', regionId: 'miami', landmarkIds: [], memberUids: ['own'], memberNames: { own: 'Own' }, ...o });
 
   await t('reviews: comment with markup refused on create', async () => {
-    await assertFails(setDoc(doc(as('ann'), 'reviews/ann_pt1'), rv({ comment: SCRIPT })));
-    await assertFails(setDoc(doc(as('ann'), 'reviews/ann_pt1'), rv({ comment: IMG })));
+    await assertFails(withAgg(as('ann'), 'pt1', rv({ comment: SCRIPT }), 5, 1));
+    await assertFails(withAgg(as('ann'), 'pt1', rv({ comment: IMG }), 5, 1));
   });
   await t('reviews: plain comment with "<3" and "a < b" accepted on create', async () => {
     // Each case gets its own landmark, so both are real creates (not an
     // overwrite of the first).
-    await assertSucceeds(setDoc(doc(as('ann'), 'reviews/ann_pt1'), rv({ comment: FINE[0] })));
-    await assertSucceeds(setDoc(doc(as('ann'), 'reviews/ann_pt2'), rv({ landmarkId: 'pt2', comment: FINE[1] })));
+    await assertSucceeds(withAgg(as('ann'), 'pt1', rv({ comment: FINE[0] }), 5, 1));
+    await assertSucceeds(withAgg(as('ann'), 'pt2', rv({ landmarkId: 'pt2', comment: FINE[1] }), 5, 1));
   });
   await t('reviews: comment with markup refused on edit; plain edit accepted', async () => {
     await assertFails(setDoc(doc(as('ann'), 'reviews/ann_pt1'), rv({ comment: SCRIPT })));
@@ -1927,6 +1927,26 @@ console.log('security pass 4: database rules tightened');
     await assertFails(unrate('drift', 3, 1));
     await assertSucceeds(unrate('drift', 0, 1));
   });
+  // A new starred review counts itself (+1 / +stars) in the same write, or a
+  // lone create (never counted) could be deleted with -1 / -stars and drain
+  // other people's ratings, or re-rated 1 to 5 to push the average past 5.
+  await seed((db) => setDoc(doc(db, 'landmark_ratings/vic'), { landmarkId: 'vic', sum: 10, count: 2, avg: 5 }));
+  await t('exploit: a starred review created alone (then deleted with -1 / -5 to drain the place) is refused', async () => {
+    await assertFails(setDoc(doc(as('rex'), 'reviews/rex_vic'), review('vic', 'highly-recommend')));
+    await assertFails(setDoc(doc(as('rex'), 'reviews/rex_vic'), review('vic', 'probably-skip')));
+    await assertFails(unrate('vic', 5, 1));
+    await seed(async (db) => {
+      const a = (await getDoc(doc(db, 'landmark_ratings/vic'))).data();
+      if (a.sum !== 10 || a.count !== 2) throw new Error('aggregate moved');
+    });
+  });
+  await t('reviews: the app\'s new rating with its aggregate (+1 / +stars) saves', async () => {
+    await assertFails(rate('vic', 'highly-recommend', 15, 2));
+    await assertSucceeds(rate('vic', 'highly-recommend', 15, 3));
+  });
+  await t('reviews: a comment-only create without an aggregate write is still refused by the tier rule', () =>
+    assertFails(setDoc(doc(as('rex'), 'reviews/rex_cmt'), { userId: 'rex', userName: 'Rex', landmarkId: 'cmt', landmarkName: 'Place', region: 'miami',
+      comment: 'Great coffee', visibility: 'private', hidden: false, updatedAt: serverTimestamp() })));
 
   // 4. leaderboard_entries: the id names the entry's own period and key
   // (addLeaderboardPointsToBatch in leaderboard.js, here with the onboarding +10).

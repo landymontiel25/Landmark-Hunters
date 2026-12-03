@@ -937,7 +937,8 @@ service cloud.firestore {
         && guestReviewPrivate(request.resource.data)
         && reviewTierOk(request.resource.data)
         && pickMarkOk(request.resource.data)
-        && reratingFieldsOk(request.resource.data);
+        && reratingFieldsOk(request.resource.data)
+        && reviewCreateAggOk();
       // Two ways to update: the author editing their own review (unchanged),
       // or someone else reporting it -- which may ONLY append their own uid
       // to reportedBy, exactly once, touching no other field. That, plus
@@ -1242,6 +1243,20 @@ service cloud.firestore {
     function reviewStarsAggOk() {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['stars'])
         || aggFollowsEdit(request.resource.data.landmarkId, resource.data.get('stars', 0), request.resource.data.get('stars', 0));
+    }
+    // A new review with stars adds 1 to the count and its stars to the sum in
+    // the same write (submitReview always does). Before, a review created
+    // alone was never counted, yet its delete could still take 1 and its
+    // stars off the aggregate, draining other people's ratings; or a lone
+    // 1-star create then an edit to 5 pushed the sum up by 4 with no count.
+    // Same as an edit from a review that was never counted (before = 0).
+    // A review without stars needs nothing. Worst path: 4 lookups, all on
+    // the one aggregate doc; with ratingDeltaOk on the aggregate write (4,
+    // on the review doc) and the profile write (at most 3) the rating
+    // transaction stays at 11 or fewer of its 20.
+    function reviewCreateAggOk() {
+      return !(request.resource.data.get('stars', 0) is number && request.resource.data.get('stars', 0) > 0)
+        || aggFollowsEdit(request.resource.data.landmarkId, 0, request.resource.data.stars);
     }
     // An edit: sum moves by (new - old) and count stays; a review that had
     // no stars (an old comment-only doc, never counted) adds 1 and the new stars.

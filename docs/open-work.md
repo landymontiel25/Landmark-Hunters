@@ -623,6 +623,10 @@ What changed in `firestore.rules`:
   edit). Before, rate 5, delete the review alone, rate 5 again piled 5s onto
   a place. Deleting a review with no stars, or when the aggregate is missing
   or at count 0, still works alone (the app skips the aggregate then).
+  A new starred review must also add itself (count +1, sum +stars) in the
+  same write, as `submitReview` does. Before, a review created alone was
+  never counted, so deleting it with -1/-stars drained someone else's
+  rating, or a lone 1-star edited to 5 pushed the average past 5.
   Comment, love note, report and photo edits are unaffected.
 - **Leaderboard entries.** The id must be exactly
   `{period}_{periodKey}_{uid}` and period one of weekly, monthly, yearly.
@@ -638,10 +642,16 @@ What changed in `firestore.rules`:
   allowed.
 
 Tests: a "security pass 4" block in `scripts/rules-test.mjs` (CI's rules
-job; not run locally). The re-rating test now writes the aggregate with the
-review, and the photo fixtures use the real bucket.
+job; not run locally). Tests that create a starred review (re-rating, pick
+marks, plain-text comments) now write the aggregate with it, and the photo
+fixtures use the real bucket.
 
 Left for the owner (each needs an app change or a trade-off):
+- **Before merging: Storage bucket in Vercel.** Confirm the Vercel
+  production `VITE_FIREBASE_STORAGE_BUCKET` is
+  `landmark-hunters-284ab.firebasestorage.app`. The avatar and photo URL
+  rule only accepts that bucket, so any other value refuses every new
+  avatar and photo.
 - **insideHomeRadius on check-ins** tells friends (or everyone, on public
   check-ins) whether a check-in was near the user's home. Fixing it needs an
   app change, and refusing it in the rules would break check-ins from
