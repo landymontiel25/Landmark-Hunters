@@ -17,10 +17,11 @@ const reload = vi.fn(async () => {});
 
 const review = (id) => [id, { landmarkId: id, ratingTier: 'worth-trying' }];
 
-async function renderStep({ myReviews = {}, loaded = true, coords = null, onDone = vi.fn(), onLater = vi.fn() } = {}) {
+async function renderStep({ myReviews = {}, claimedMap = {}, loaded = true, coords = null, onDone = vi.fn(), onLater = vi.fn() } = {}) {
   vi.doMock('../lib/AuthContext', () => ({ useAuth: () => ({ user: { uid: 'u' } }) }));
   vi.doMock('../lib/FriendsContext', () => ({ useFriends: () => ({ myUsername: 'me' }) }));
   vi.doMock('../lib/RatingsContext', () => ({ useRatings: () => ({ myReviews, myReviewsLoaded: loaded, reload }) }));
+  vi.doMock('../lib/useCheckIn', () => ({ useCheckIn: () => ({ claimedMap }) }));
   vi.doMock('../lib/GeoContext', () => ({ useGeo: () => ({ coords }) }));
   vi.doMock('../lib/TripContext', () => ({ useTrip: () => ({ trip: { activeRegion: null } }) }));
   vi.doMock('../lib/UnitsContext', async () => ({
@@ -125,5 +126,48 @@ describe('OnboardingRateStep', () => {
     // Philadelphia / Villanova area vs. the rest of the catalog.
     const { el } = await renderStep({ coords: { lat: 40.0368, lng: -75.3421 } });
     expect(el.textContent).toMatch(/mi away|km away|ft away|m away/);
+  });
+
+  // The check-in step comes first, and checking in there asks for a rating
+  // (CheckInReview). That rating is already in myReviews when this step
+  // opens: it counts toward the 10 and the place is not asked about again.
+  it('after a check-in, counts the rating given there and never asks about that place again', async () => {
+    const { ALL_LANDMARKS } = await import('../data/regions');
+    const { el: plain } = await renderStep();
+    const first = cardName(plain);
+    const place = ALL_LANDMARKS.find((l) => l.name === first);
+    container.remove();
+    vi.resetModules();
+
+    const { el } = await renderStep({ myReviews: Object.fromEntries([review(place.id)]) });
+    expect(el.textContent).toContain('1 of 10');
+    const seen = [];
+    for (let i = 0; i < 9; i++) {
+      seen.push(cardName(el));
+      await click(button(el, "Haven't been"));
+    }
+    expect(seen).not.toContain(place.name);
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  // A check-in's rating can still be uploading, or queued offline, when this
+  // step opens: the place is not in myReviews yet, but asking again would
+  // overwrite that rating, so a place checked into is never shown.
+  it('never asks about a place already checked into, even before its rating lands', async () => {
+    const { ALL_LANDMARKS } = await import('../data/regions');
+    const { el: plain } = await renderStep();
+    const place = ALL_LANDMARKS.find((l) => l.name === cardName(plain));
+    container.remove();
+    vi.resetModules();
+
+    const { el } = await renderStep({ claimedMap: { [place.id]: true } });
+    // Not counted: only a saved rating counts toward the 10.
+    expect(el.textContent).toContain('0 of 10');
+    const seen = [];
+    for (let i = 0; i < 9; i++) {
+      seen.push(cardName(el));
+      await click(button(el, "Haven't been"));
+    }
+    expect(seen).not.toContain(place.name);
   });
 });
