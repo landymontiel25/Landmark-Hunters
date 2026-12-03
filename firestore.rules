@@ -917,7 +917,10 @@ service cloud.firestore {
             && request.resource.data.userId == request.auth.uid
             && reviewPhotosOk(request.resource.data)
             && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['reportedBy', 'userId'])
-            && request.resource.data.get('comment', '').size() <= 500 && plainText(request.resource.data.get('comment', ''))
+            && request.resource.data.get('comment', '').size() <= 500
+            // Only a new or changed comment is checked, so an old review that
+            // already holds markup can still get its privacy copy synced.
+            && (request.resource.data.get('comment', '') == resource.data.get('comment', '') || plainText(request.resource.data.get('comment', '')))
             && reviewHiddenOk(request.resource.data)
             && reviewVisibilityOk(request.resource.data)
             && guestReviewPrivate(request.resource.data)
@@ -1383,7 +1386,11 @@ service cloud.firestore {
     }
     function groupTripFieldsOk() {
       let d = request.resource.data;
-      return d.name is string && d.name.size() > 0 && d.name.size() <= 80 && plainText(d.name)
+      // A new or changed name must be plain text; an old trip whose name
+      // already holds markup can still be left, joined and edited otherwise.
+      // On create `resource` is null, so the name is always checked.
+      return d.name is string && d.name.size() > 0 && d.name.size() <= 80
+        && (resource == null || d.name == resource.data.get('name', null) || plainText(d.name))
         && d.memberUids.size() <= 25
         && d.get('places', []).size() <= 60;
     }

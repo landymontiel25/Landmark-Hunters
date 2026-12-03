@@ -1726,7 +1726,10 @@ console.log('plain text: no markup in text other people see');
     await assertFails(setDoc(doc(as('ann'), 'reviews/ann_pt1'), rv({ comment: IMG })));
   });
   await t('reviews: plain comment with "<3" and "a < b" accepted on create', async () => {
-    for (const comment of FINE) await assertSucceeds(setDoc(doc(as('ann'), 'reviews/ann_pt1'), rv({ comment })));
+    // Each case gets its own landmark, so both are real creates (not an
+    // overwrite of the first).
+    await assertSucceeds(setDoc(doc(as('ann'), 'reviews/ann_pt1'), rv({ comment: FINE[0] })));
+    await assertSucceeds(setDoc(doc(as('ann'), 'reviews/ann_pt2'), rv({ landmarkId: 'pt2', comment: FINE[1] })));
   });
   await t('reviews: comment with markup refused on edit; plain edit accepted', async () => {
     await assertFails(setDoc(doc(as('ann'), 'reviews/ann_pt1'), rv({ comment: SCRIPT })));
@@ -1769,6 +1772,47 @@ console.log('plain text: no markup in text other people see');
     await assertSucceeds(setDoc(doc(as('own'), 'group_trips/n1'), trip({ name: FINE[0] })));
     await assertSucceeds(setDoc(doc(as('own'), 'group_trips/n2'), trip({ name: FINE[1] })));
     await assertSucceeds(updateDoc(doc(as('own'), 'group_trips/g1'), { name: FINE[0] }));
+  });
+
+  // Docs saved before this rule may already hold markup. Only new or
+  // changed text is checked, so other updates to them still go through.
+  const OLD = '<b>old</b>';
+  await seed(async (db) => {
+    await setDoc(doc(db, 'reviews/ann_old'), rv({ landmarkId: 'old', comment: OLD }));
+    await setDoc(doc(db, 'group_trips/g2'), {
+      ownerUid: 'own', name: OLD, regionId: 'miami', landmarkIds: [],
+      memberUids: ['own', 'mem'], memberNames: { own: 'Own', mem: 'Mem' },
+      invitedUids: ['inv'], invitedNames: { inv: 'Inv' },
+    });
+  });
+  await t('reviews: legacy comment with markup still allows the privacy sync update', async () => {
+    // Same fields as _syncMyReviewVisibility in src/lib/reviews.js.
+    await assertSucceeds(updateDoc(doc(as('ann'), 'reviews/ann_old'), { visibility: 'public', hidden: false }));
+  });
+  await t('reviews: legacy comment can not be changed to new markup', async () => {
+    await assertFails(updateDoc(doc(as('ann'), 'reviews/ann_old'), { comment: SCRIPT }));
+    await assertFails(updateDoc(doc(as('ann'), 'reviews/ann_old'), { comment: '<i>new</i>' }));
+  });
+  await t('group trips: legacy name with markup still allows accepting an invite', async () => {
+    // Same write as acceptGroupInvite in src/lib/groupTrips.js.
+    await assertSucceeds(updateDoc(doc(as('inv'), 'group_trips/g2'), {
+      invitedUids: arrayRemove('inv'),
+      'invitedNames.inv': deleteField(),
+      memberUids: arrayUnion('inv'),
+      'memberNames.inv': 'Inv',
+    }));
+  });
+  await t('group trips: legacy name with markup still allows a member to leave', async () => {
+    // Same write as removeGroupMember in src/lib/groupTrips.js.
+    await assertSucceeds(updateDoc(doc(as('mem'), 'group_trips/g2'), {
+      memberUids: arrayRemove('mem'),
+      'memberNames.mem': deleteField(),
+    }));
+  });
+  await t('group trips: legacy name can not be renamed to new markup', async () => {
+    await assertFails(updateDoc(doc(as('own'), 'group_trips/g2'), { name: SCRIPT }));
+    await assertFails(updateDoc(doc(as('own'), 'group_trips/g2'), { name: '<i>new</i>' }));
+    await assertSucceeds(updateDoc(doc(as('own'), 'group_trips/g2'), { name: 'Plain again' }));
   });
 }
 

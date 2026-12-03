@@ -6,8 +6,10 @@ import { withCors } from './_lib/cors.js';
 import { AI_TIMEOUT_MS, aiFailure } from './_lib/upstream.js';
 import { hasMarkup } from './_lib/userText.js';
 
-// ~4 MB of image data, as base64 (4 bytes of text per 3 of image).
-export const MAX_PHOTO_BASE64 = Math.ceil((4 * 1024 * 1024 * 4) / 3);
+// ~3 MB of image data, as base64 (4 bytes of text per 3 of image).
+// Vercel's request body limit is 4.5 MB, so the cap must sit under it
+// (3 MB of image is ~4 MB of base64, plus the rest of the request).
+export const MAX_PHOTO_BASE64 = Math.ceil((3 * 1024 * 1024 * 4) / 3);
 
 // Backs "Add Landmark" on the map: before a user-submitted spot gets saved as
 // a real landmark, this asks the AI to sanity-check it's a genuine physical
@@ -110,9 +112,9 @@ async function handler(req, res) {
       : [];
 
     // A new landmark's name and facts are shown to everyone: plain text only.
-    // A photo is a JPEG, PNG or WebP (checked above) of at most ~4 MB.
+    // A photo is a JPEG, PNG or WebP (checked above) of at most ~3 MB.
     if (match && match[2].length > MAX_PHOTO_BASE64) {
-      res.status(413).json({ error: 'That photo is too large. Use one under 4 MB.', code: 'too-large' });
+      res.status(413).json({ error: 'That photo is too large. Use one under 3 MB.', code: 'too-large' });
       return;
     }
     if (hasMarkup(name) || userFacts.some(hasMarkup)) {

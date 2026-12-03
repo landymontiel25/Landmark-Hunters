@@ -612,27 +612,33 @@ check the Vercel dashboard for the latest Production deploy of `main`.
 
 What changed:
 - **Links.** `src/lib/safeHref.js` lets only http, https, mailto and tel
-  links open. Every link built from data (place websites, Google and photo
-  credit links, Mapr's links, the New UI lab, Neighborhoods, the planner's
-  outside links) goes through it, so a `javascript:` or `data:` link in the
-  data opens nothing.
+  links open. Every link built from data goes through it: Mapr chat stops,
+  itinerary stops, Google rating and author links, photo credits, and
+  landmark fact sources, closed-source and OpenStreetMap links. A
+  `javascript:` or `data:` link in the data opens nothing.
 - **Plain text in Firestore.** `plainText()` in `firestore.rules` refuses an
   HTML-like tag (a "<" right before a letter, "/", "!" or "?") in review
   comments (create and edit), review replies, user-added landmark names and
   summaries, feature request titles and descriptions, and group trip names.
-  "I <3 it" and "a < b" still pass.
+  "I <3 it" and "a < b" still pass. On updates (review edits, group trip
+  renames) only new or changed text is checked, so an old doc that already
+  holds markup can still be synced, joined or left.
+- **Facts on user-added landmarks.** custom_landmarks `facts` (a list) can't
+  be pattern-checked in rules; the server path (`verify-landmark`) refuses
+  markup in facts, and the app renders text as text.
 - **Plain text on the server.** `api/_lib/userText.js` has the same check.
   `api/post-tip.js` refuses a tip with markup (400, code `markup`);
   `api/verify-landmark.js` refuses markup in the name or facts (400) and a
-  photo over about 4 MB (413).
+  photo over about 3 MB (413), under Vercel's 4.5 MB request limit.
 
 Checked and found fine:
 - No incoming webhooks exist. Slack is outgoing only.
 - Photo uploads go straight to Storage, where `storage.rules` already
   allows only images, up to 8 MB (5 MB for avatars and tips).
 - React escapes rendered text. The only raw-HTML map pins already escape
-  user names (the live-location pin shows only two initials, too short to
-  carry a tag).
+  user names: the live-location pin's `initials`
+  (`src/components/LiveLocationCard.jsx:27-35`) cuts the name to two
+  initials and escapes & < > " ' as well.
 
 Tests: `safeHref.test.js`, `userText.test.js`, new cases in
 `post-tip.test.js` and `verify-landmark.test.js`, and a "plain text" block
