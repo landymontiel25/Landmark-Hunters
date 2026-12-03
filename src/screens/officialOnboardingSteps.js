@@ -34,8 +34,10 @@ export const CHECKIN_POINTS = 100;
 // The three intro screens, three taps.
 export const INTRO = [
   {
-    // The owner's infographic (owner, 2026-11-14): no brain anywhere.
-    image: '/onboarding/onboarding-infographic.png',
+    // "A trip built around you", drawn in vector (TripBuiltAroundYou.jsx).
+    // It replaced the owner's raster infographic, which read as childish
+    // (owner, 2026-12-03). `alt` is the drawing's screen-reader label.
+    vector: 'trip-built-around-you',
     alt: 'A trip built around you: your interests, your time and your adventure go into Mapr, which turns them into your personalized itinerary.',
     say: "Hi, I'm Mapr, your personal travel planner and guide. Together, we'll create a trip built around you, your interests, your time, and your sense of adventure. Let's do it!",
     button: 'Next',
@@ -214,11 +216,6 @@ export function routeMeters(stops) {
   let total = 0;
   for (let i = 1; i < stops.length; i++) total += near(stops[i - 1], stops[i]);
   return total;
-}
-
-// "Your Miami day: 1. Wynwood Walls → 2. Joe's → 3. The Kampong."
-export function dayLine(city, stops) {
-  return `Your ${cityName(city)} day: ${stops.map((s, i) => `${i + 1}. ${s.name}`).join(' → ')}`;
 }
 
 // The stop on the route closest to where they are, with its distance.

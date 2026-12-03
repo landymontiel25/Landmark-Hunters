@@ -67,6 +67,30 @@ describe('Official Onboarding (Test tab)', () => {
     expect(el.textContent).not.toContain('\u{1F9E0}');
   });
 
+  it('Act 1 Scene 1 is the vector "A trip built around you", not the old infographic image (owner, 2026-12-03)', async () => {
+    const el = await render();
+    const art = el.querySelector('.tbay');
+    expect(art).toBeTruthy();
+    expect(art.getAttribute('role')).toBe('img');
+    expect(art.getAttribute('aria-label')).toContain('A trip built around you');
+    expect(art.querySelector('.tbay-title').textContent).toBe('A trip built around you');
+    expect([...art.querySelectorAll('.tbay-input-label')].map((n) => n.textContent)).toEqual(['Your interests', 'Your time', 'Your adventure']);
+    expect(art.querySelectorAll('.tbay-icon')).toHaveLength(3);
+    expect(art.querySelector('.tbay-mapr').textContent).toBe('Mapr');
+    expect(art.querySelector('.tbay-mapr-pin text').textContent).toBe('LH');
+    expect(art.querySelector('.tbay-route')).toBeTruthy();
+    expect(art.querySelectorAll('.tbay-stop')).toHaveLength(3);
+    expect(art.querySelector('.tbay-caption').textContent).toBe('Your personalized itinerary');
+    // Top to bottom, as in the owner's reference.
+    const order = ['.tbay-title', '.tbay-inputs', '.tbay-connect', '.tbay-mapr-pin', '.tbay-mapr', '.tbay-arrow', '.tbay-map', '.tbay-caption'].map((s) => art.querySelector(s));
+    for (let k = 1; k < order.length; k += 1) expect(order[k - 1].compareDocumentPosition(order[k]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The raster infographic is gone; Mapr's words and the Next button stay.
+    expect(el.querySelector('img[src*="onboarding-infographic"]')).toBeNull();
+    expect(el.querySelector('.oo-intro-img')).toBeNull();
+    expect(bubbles(el)).toContain("Hi, I'm Mapr, your personal travel planner and guide.");
+    expect([...el.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Next \u{2192}')).toBe(true);
+  });
+
   it('Act 1 screen 3 shows exactly one you-are-here dot, and the place pins are not location dots (owner, 2026-12-03)', async () => {
     const el = await render();
     const next = () => [...el.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Next \u{2192}');
@@ -140,10 +164,16 @@ describe('Official Onboarding (Test tab)', () => {
     });
     await click(button(el, 'Save & build my day'));
 
-    expect(bubbles(el)).toMatch(/Your Miami day: 1\. .+ → 2\. .+ → 3\. .+\. 3 stops · /);
+    // Step 5 in two pages (owner, 2026-12-03): the numbered day and the map,
+    // then Arrive prepared and Save to itinerary.
+    expect(el.querySelector('.oo-day-title').textContent).toBe('Your Miami day');
+    expect(el.querySelectorAll('.oo-day-list li')).toHaveLength(3);
+    expect(el.querySelector('.oo-day-meta').textContent).toMatch(/^3 stops · /);
     expect(el.querySelector('.intro-map')).toBeTruthy();
+    await click(next());
     expect(el.textContent).toContain('How long it takes');
-    await click(button(el, 'Save this day'));
+    await click(button(el, 'Save to itinerary'));
+    await click(next());
 
     // Location primer asks for Always, then iOS: While Using, then the upgrade.
     expect(bubbles(el)).toContain('Allow location Always');
@@ -225,6 +255,8 @@ describe('Official Onboarding (Test tab)', () => {
     expect(el.textContent).toContain('What Mapr reads');
     expect(el.textContent).toContain('"No chains please"');
     expect(el.textContent).toContain('Location: Always');
+    expect(el.textContent).toContain('Saved to itinerary: 3 stops');
+    expect(el.querySelectorAll('.oo-summary-list li')).toHaveLength(3);
     // The Hometown Transition's picks are never reached in this flow anymore.
     expect(el.textContent).toContain('Picks: not saved');
     expect(el.textContent).toContain('What happened');
@@ -354,6 +386,119 @@ describe('Official Onboarding pieces', () => {
       expect(text, id).not.toContain('\u2014');
     }
     expect(pitchFor({ id: 'nope', facts: ['A fact.'] })).toBe('A fact.');
+  });
+});
+
+// Step 5, the first Mapr day (owner, 2026-12-03): a real numbered list, two
+// pages that each fit an iPhone, and "Save to itinerary" that keeps the day
+// in the simulation's memory only.
+describe('Official Onboarding: the first Mapr day (Act 2, step 5)', () => {
+  const firestoreWrites = vi.fn();
+
+  async function atRoute() {
+    vi.doMock('firebase/firestore', async (orig) => {
+      const real = await orig();
+      const spy = (name) => (...a) => (firestoreWrites(name, ...a), Promise.resolve());
+      return { ...real, setDoc: spy('setDoc'), addDoc: spy('addDoc'), updateDoc: spy('updateDoc'), writeBatch: () => ({ set: spy('batch.set'), update: spy('batch.update'), commit: async () => {} }) };
+    });
+    const el = await render();
+    await click([...el.querySelectorAll('.lab-step')].find((b) => b.textContent === '5. First Mapr pick'));
+    return el;
+  }
+  const next = (el) => [...el.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Next \u{2192}');
+  // No element in the scene scrolls on its own (no inner scroll areas).
+  const scrolls = (root) =>
+    [root, ...root.querySelectorAll('*')].filter((n) => {
+      const cs = getComputedStyle(n);
+      return [cs.overflow, cs.overflowX, cs.overflowY, n.style.overflow, n.style.overflowY].some((v) => v === 'scroll' || v === 'auto');
+    });
+  afterEach(() => {
+    firestoreWrites.mockClear();
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it('shows the day as a heading, a real numbered list with no arrows, and a meta line', async () => {
+    const el = await atRoute();
+    const list = el.querySelector('.mapr-bubble ol.oo-day-list');
+    expect(list).toBeTruthy();
+    expect(list.querySelectorAll('li')).toHaveLength(3);
+    expect(el.querySelector('.oo-day-title').textContent).toBe('Your Miami day');
+    expect(el.querySelector('.oo-day-meta').textContent).toMatch(/^3 stops · \d+ m$/);
+    const bubble = list.closest('.mapr-bubble').textContent;
+    expect(bubble).not.toContain('\u{2192}');
+    expect(bubble).not.toMatch(/: 1\./);
+  });
+
+  it('splits the scene into two pages with Next, and nothing in it scrolls', async () => {
+    const el = await atRoute();
+    const scene = el.querySelector('.oo-page');
+    expect(el.textContent).toContain('Page 1 of 2');
+    expect(el.querySelector('.intro-map')).toBeTruthy();
+    expect(el.textContent).not.toContain('Arrive prepared');
+    expect(button(el, 'Save to itinerary')).toBeFalsy();
+    expect(scrolls(scene)).toEqual([]);
+    await click(next(el));
+    expect(el.textContent).toContain('Page 2 of 2');
+    expect(el.querySelector('.oo-day-list')).toBeNull();
+    expect(el.querySelector('.intro-map')).toBeNull();
+    expect(bubbles(el)).toContain('Arrive prepared at');
+    expect(el.querySelector('.intro-prepared')).toBeTruthy();
+    expect(scrolls(el.querySelector('.oo-page'))).toEqual([]);
+    // The CSS for these pages adds no scroll areas either.
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync('src/styles/ux-3.css', 'utf8');
+    const rules = css.match(/[^{}]*\.oo-(?:page|day-[a-z]+|intro|summary-list)[^{}]*\{[^}]*\}/g) || [];
+    expect(rules.length).toBeGreaterThan(0);
+    for (const r of rules) expect(r, r).not.toMatch(/overflow[^:]*:\s*(auto|scroll)/);
+  });
+
+  it('"Save to itinerary" keeps the day in the simulation only (no Firestore, localStorage or sessionStorage), shows it saved, and lists it in the summary', async () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    const el = await atRoute();
+    const names = [...el.querySelectorAll('.oo-day-list li')].map((li) => li.textContent);
+    await click(next(el));
+    expect(button(el, 'Save this day')).toBeFalsy();
+    const save = button(el, 'Save to itinerary');
+    expect(save.textContent).toBe('Save to itinerary');
+    expect(save.disabled).toBe(false);
+    // The saved line is in the page from the start, so screen readers hear it.
+    const status = el.querySelector('.oo-save-status');
+    expect(status.getAttribute('role')).toBe('status');
+    expect(status.getAttribute('aria-live')).toBe('polite');
+    expect(status.textContent).toBe('');
+    expect(next(el)).toBeFalsy();
+    await click(save);
+    // One button: Save turns into Next, with the saved line above it.
+    expect(el.querySelector('.oo-save-status')).toBe(status);
+    expect(status.textContent).toBe('Saved to itinerary \u{2713}');
+    expect(button(el, 'Save to itinerary')).toBeFalsy();
+    expect(el.querySelectorAll('.oo-page button.btn-primary')).toHaveLength(1);
+    await click(next(el));
+    expect(bubbles(el)).toContain('Allow location Always');
+    // On to the summary: the saved itinerary is there, stop by stop, in order.
+    await click([...el.querySelectorAll('.lab-step')].find((b) => b.textContent === '10. How did you hear'));
+    await click(button(el, 'Skip'));
+    expect(el.textContent).toContain('Tutorial finished');
+    expect(el.textContent).toMatch(/Saved to itinerary: 3 stops · \d+ m \(test only, not stored\)/);
+    expect([...el.querySelectorAll('.oo-summary-list li')].map((li) => li.textContent)).toEqual(names);
+    // The control bar's log says it was a test save, not an account save.
+    expect(el.textContent).toMatch(/Saved to itinerary: 3 stops, \d+ m \(test only, not stored\)/);
+    expect(el.textContent).not.toMatch(/Saved the day \(pretend\)/);
+    expect(firestoreWrites).not.toHaveBeenCalled();
+    // Nothing persists: no localStorage, no sessionStorage.
+    expect(setItem.mock.contexts.filter((c) => c === localStorage)).toEqual([]);
+    expect(setItem.mock.contexts.filter((c) => c === sessionStorage)).toEqual([]);
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it('without a save, the summary says the day was not saved', async () => {
+    const el = await atRoute();
+    await click([...el.querySelectorAll('.lab-step')].find((b) => b.textContent === '10. How did you hear'));
+    await click(button(el, 'Skip'));
+    expect(el.textContent).toContain('(not saved to itinerary)');
+    expect(el.querySelector('.oo-summary-list')).toBeNull();
   });
 });
 

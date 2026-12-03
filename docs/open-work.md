@@ -70,6 +70,41 @@ Still to do:
   `scripts/rules-test.mjs`) were NOT run locally (no Java on the Mac); CI's
   `rules` job runs them.
 - Not verified live on a phone.
+## Official Onboarding Act 2, step 5: two pages, a numbered list, Save to itinerary (2026-12-03)
+
+Test tab simulation only (`RouteScene` in `src/screens/OfficialOnboardingLab.jsx`).
+Step 5 ("First Mapr pick") is split into two pages, one at a time, moved on
+with Next, so nothing scrolls on an iPhone: page 1 is Mapr's line with the
+day as a real numbered list (a "Your Miami day" heading, one stop per item,
+then "3 stops · 0.4 mi"; it replaces the one-sentence `dayLine`, now gone)
+and the route map with its photo credit line; page 2 is "Arrive prepared",
+the Prepared card and one button. Map and photo heights follow the screen
+height, and short screens (700 px tall and under) tighten the bubble, map
+and card, and drop the card's photo and heading below 650 px, so both pages
+fit 390x844 and 320x568 between the floating header and the tab bar. "Save
+this day" is now "Save to itinerary": it keeps the day's stops (ids, names,
+order, distance) as `itinerary` in the simulation's own memory
+and never writes to Firestore, localStorage or sessionStorage (owner
+decision, 2026-12-03). A "Saved to itinerary ✓" status line fills in above
+the button, which turns into Next; the final summary lists the saved stops.
+Checked on a local dev server only, NOT verified live.
+## Official Onboarding Act 1 Scene 1: vector "A trip built around you" (2026-12-03, NOT verified live)
+
+The first intro card of the Test tab's Official Onboarding no longer shows
+the owner's raster infographic, which the owner found childish. It is now a
+vector scene, `src/components/TripBuiltAroundYou.jsx` (+ `.css`), matching
+the owner's reference image: the heading, three gold line icons (Your
+interests, Your time, Your adventure) joined by gold lines into the LH pin
+labelled Mapr, a stylised city map with a gold route and 3 pins, and "Your
+personalized itinerary". Text is HTML, the drawing is inline SVG, it scales
+to a 320 pt phone and has a dark mode. The serif LH, pale blue water, sand
+and the amount of gold are deliberate exceptions to `docs/design-language.md`
+to match the reference (owner, 2026-12-03). Mapr's line and the Next button
+are unchanged. `public/onboarding/onboarding-infographic.png` is left in
+place but nothing uses it any more; delete it once the owner is happy with
+the new scene. Checked on a local dev server in light and dark at 390 and
+320 wide; NOT verified on the deployed site or in TestFlight.
+
 ## Real onboarding: first check-in now comes before rating (2026-12-03)
 
 The real onboarding (`src/screens/Onboarding.jsx`, not the Test tab) now runs
@@ -1254,7 +1289,8 @@ Test as an iPhone lock screen; tapping it opens the Hometown Transition
 screen (map with grey pins, 3 picks, Show me my city) with the new copy
 (`hometownSay()`). Not built for real: detecting that a trip ended and
 the person is home, and sending that push once. The intro's three cards
-are the owner's infographic (`public/onboarding/onboarding-infographic.png`),
+are the vector "A trip built around you" scene (`TripBuiltAroundYou.jsx`,
+which replaced the owner's infographic PNG on 2026-12-03),
 the confused traveler photo (`onboarding-confused-traveler.jpg`, JPEG to
 keep it light) and the real map with a 3-stop route. Profile pictures are
 live (avatars/{uid}.jpg, users/{uid}.avatarURL); friends' pictures are not
