@@ -3,6 +3,98 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Official Onboarding route maps follow real roads (2026-12-03, NOT verified live)
+
+A live check of the Test tab passed before the review fixes below (the
+RouteMap move, the lazy JSON, the 250 m limit); those, and the real
+onboarding's pitch map, haven't been checked in the browser or on a phone,
+light or dark, yet -- screenshot both before calling it done.
+
+- The blue routes on Act 1 screen 3 (the pitch map: the real onboarding's
+  `src/components/OnboardingPitch.jsx`, also the Lab's Act 1) and Act 2's
+  first Mapr pick (RouteScene page 1) follow real streets. Owner's choice:
+  walking routes fetched ONCE from OpenStreetMap's FOSSGIS router
+  (routing.openstreetmap.de/routed-foot; router.project-osrm.org ignores
+  /foot/ and returns car routes) and stored in the app
+  (`src/data/onboardingRoutes.json`, keyed `fromId>toId`, read backwards for
+  the reverse leg). No router is called at runtime.
+- `RouteMap` moved to `src/components/RouteMap.jsx` (ExplainerImagesLab
+  re-exports it; props unchanged). It draws each stored leg through
+  `routeLine` (`src/lib/onboardingRoutes.js`); pins are still spread apart
+  (`spreadPoints`) and a short straight piece joins each road route to its
+  pins. A leg with no stored route, or one whose ends are more than 250 m
+  from its stops (`STALE_M`: the place moved), keeps the old bent line.
+- The routes start loading when the onboarding pitch opens (screen 1,
+  `OnboardingPitch`) and when the Lab's Act 1 or first-Mapr-pick step
+  opens, so the map usually has roads on first view.
+- The JSON (496 KB) never loads with the real app: it's only reachable
+  through `loadOnboardingRoutes()`'s dynamic `import()`, so it's its own
+  chunk. RouteMap draws the old line until it arrives, then the roads, and
+  fits the map to them once (no animation). `onboardingRoutes.test.js` walks
+  the static imports from `main.jsx`, `Onboarding.jsx`, `OnboardingPitch.jsx`
+  and `HometownTransition.jsx` and fails if the JSON is reachable.
+- `routeMeters(stops, routes)` (`officialOnboardingSteps.js`) adds the
+  stored walking meters, and the straight line for any leg that isn't
+  stored. The Lab's "N stops · X mi" lines pass the table from
+  `useOnboardingRoutes()` (straight lines until it loads). Act 3's
+  re-planned day (`planDay`) uses it too, but its legs aren't fetched (it
+  draws no map), so most of its legs stay straight-line.
+- "Routes © OpenStreetMap contributors" shows in the map's corner whenever
+  a leg is on roads (the maps had no attribution: `attributionControl` is
+  off). Open: the satellite tiles (Esri) carry no credit either.
+- Re-run when the catalog (`src/data/landmarks.*.js`) or the place packs
+  (`public/places`, `placePacks.manifest.js`) change, since a day can then
+  pick other stops: `node scripts/build-onboarding-routes.mjs` (network,
+  about 1 request a second; `--dry-run` counts legs first; `--refetch` asks
+  again for every leg). It runs `buildDay` for every listed city and every
+  other pickable region, every set of categories, each category first, with
+  and without the packs; keeps legs it already has, asks again for every
+  null and for any route whose ends are now over 250 m from its stops,
+  drops legs no day uses, and prints every null it keeps with why.
+  `src/data/onboardingRoutes.test.js` fails while a common day has a leg
+  nobody asked the router for.
+- A leg is stored as `null` (drawn as the bent line) when the router has no
+  walking route (OSRM's NoRoute, HTTP 400), when its road starts or ends
+  more than 250 m from a stop (owner/manager, 2026-12-03: 150 m dropped
+  real road legs at Milan's San Siro, 188 m, and Hope Town, 160-217 m), or
+  when it's a wild detour (more than 5x and 2 km over the straight line).
+  Run of 2026-12-03: 574 legs from 7,642 days; 533 on roads, 41 null;
+  22,561 points; largest stop-to-road gap kept 217 m (Elbow Reef
+  Lighthouse -> Hope Town Harbour). The 41 nulls (14 in listed cities):
+  - Abacos (road ends 4.7-9.6 km off: cays with no road between):
+    Elbow Reef Lighthouse -> Great Guana Cay Atlantic beach, -> Joe's
+    Studio; Great Guana Cay Atlantic beach -> Joe's Studio; Hope Town
+    Harbour -> Great Guana Cay Atlantic beach, -> Joe's Studio; Hope Town's
+    village streets -> Great Guana Cay Atlantic beach, -> Joe's Studio;
+    Joe's Studio -> Man-O-War settlement, -> New Plymouth; Man-O-War
+    settlement -> Man-O-War waterfront.
+  - Lake Como (Villa del Balbianello, 598 m off): -> La Fabbrica del
+    Gelato, -> Lenno Waterfront, -> Piazza XI Febbraio.
+  - Park City (detour, 6.4 km by road for 120 m): Park City Museum ->
+    Washington School House.
+  - New York: Statue of Liberty (878 m off) -> Bowery Ballroom, -> Brooklyn
+    Bridge Park, -> Coney Island, -> Delmonico's, -> Ellis Island; Ellis
+    Island -> Film Forum (556 m); Coney Island -> Verrazzano-Narrows Bridge
+    (774 m).
+  - Cape Town (287-593 m off): Table Mountain -> Cape Town Science Centre,
+    -> Maclear's Beacon, -> Platteklip Gorge, -> Sea Point Pavilion, -> The
+    Bungalow (Clifton), -> The Codfather (Camps Bay), -> Two Oceans
+    Aquarium, -> V&A Waterfront; Cape Town Science Centre -> Devil's Peak;
+    Maclear's Beacon -> Platteklip Gorge; Platteklip Gorge -> Devil's Peak;
+    The Bungalow (Clifton) -> Platteklip Gorge; The Codfather (Camps Bay)
+    -> Platteklip Gorge.
+  - Switzerland: Matterhorn (1.3 km off) -> Bains des Pâquis, -> Chillon
+    Castle, -> Gornergrat, -> Hallenstadion, -> Lindt Home of Chocolate, ->
+    Roche Tower; Gornergrat -> Gemmi Pass (357 m).
+
+Still to do:
+- Found in the live check (pre-existing, not from this change): the Milan
+  day's heading reads "Your Monza day" (`cityName` takes the last part of
+  "Milan / Monza"), and the San Siro Stadium and CityLife pin labels are
+  clipped at the map's edges.
+- Not checked in the browser or on a phone, light or dark: the real
+  onboarding's pitch map since the RouteMap move.
+
 ## Official Onboarding Act 3: one question per page, answers shape Mapr's day (2026-12-03, NOT verified live)
 
 Test tab only, simulation only (nothing saved). Not checked on a phone or in

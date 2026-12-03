@@ -5,6 +5,7 @@ import { createElement } from 'react';
 import { ALL_LANDMARKS, INTERESTS, PICKABLE_INTERESTS, PICKABLE_REGIONS } from '../data/regions';
 import MaprTabIcon from '../components/MaprTabIcon';
 import { distanceMeters } from '../lib/geo';
+import { roadMeters } from '../lib/onboardingRoutes';
 import { SWIPE_DELTAS } from '../lib/onboardingCards';
 
 // The owner's steps in order, three acts (owner, 2026-11-11). The screens
@@ -296,11 +297,12 @@ export function planDay(city, cats = [], prefs = {}, landmarks = ALL_LANDMARKS) 
   return stops.map((l) => ({ ...l, regionId: regionOf(l) }));
 }
 
-export function routeMeters(stops) {
-  let total = 0;
-  for (let i = 1; i < stops.length; i++) total += near(stops[i - 1], stops[i]);
-  return total;
-}
+// The day's length along real roads: each leg's walking meters stored in
+// the app (`routes`: data/onboardingRoutes.json, lib/onboardingRoutes.js,
+// owner 2026-12-03), else the straight line for a leg that isn't stored.
+// The Lab passes the table in (useOnboardingRoutes); importing it here
+// would ship it with the real app's onboarding and HometownTransition.
+export const routeMeters = (stops, routes = {}) => roadMeters(stops, routes);
 
 // The stop on the route closest to where they are, with its distance.
 export function nearestStop(stops, coords) {
