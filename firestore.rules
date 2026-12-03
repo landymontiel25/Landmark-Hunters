@@ -1078,6 +1078,9 @@ service cloud.firestore {
         && request.resource.data.mode == 'dual'
         && request.resource.data.memberIds.size() == 2
         && pairId == request.resource.data.memberIds[0] + '_' + request.resource.data.memberIds[1]
+        // Sorted, as pairIdOf builds it: one pair, one doc (A_B and B_A
+        // were both allowed, two streaks and two payouts a day).
+        && request.resource.data.memberIds[0] < request.resource.data.memberIds[1]
         // The other member must be one of your friends (the client only
         // offers friends), not an arbitrary uid.
         && request.resource.data.memberIds[0] != request.resource.data.memberIds[1]

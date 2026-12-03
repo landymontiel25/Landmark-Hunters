@@ -74,8 +74,11 @@ const radiusFor = (lm) => (Number.isFinite(lm?.checkInRadiusMeters) && lm.checkI
 // lm: the place as the server knows it (loadPlace: the catalog, a place
 // pack or an approved user-added place). Never the check-in's own
 // landmarkName: the phone writes that, and it went into the photo check's
-// prompt (security pass 8b). With no known place the id stands in.
-export function placeInfo(landmarkId, checkin, lm = getLandmark(checkin?.region, landmarkId)) {
+// prompt (security pass 8b). With no known place the id stands in. A
+// missing lm (null: loadPlace failed or found nothing) falls back to the
+// bundled catalog, so a catalog place keeps its name if the packs fail.
+export function placeInfo(landmarkId, checkin, known) {
+  const lm = known ?? getLandmark(checkin?.region, landmarkId);
   return {
     name: lm?.name || landmarkId,
     kinds: (lm?.categories || []).map(kindLabel).join(', '),

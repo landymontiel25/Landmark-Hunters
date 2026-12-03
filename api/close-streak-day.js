@@ -11,7 +11,7 @@ import { sendPushToUser } from './_lib/push.js';
 import { computeCompatibilityServer } from './_lib/compatibility.js';
 import { leaderboardPointWrites } from './_lib/leaderboardPoints.js';
 import { withCors } from './_lib/cors.js';
-import { streakDayPayoutRef, streakDayPayoutDoc, isAlreadyExists } from './_lib/streakPayouts.js';
+import { streakDayPayoutRef, streakDayPayoutDoc, isAlreadyExists, pairPayoutKey } from './_lib/streakPayouts.js';
 
 // Points for a secured dual day, and one-time bonuses the first time a
 // streak reaches a milestone length (paid only when the count passes the
@@ -198,8 +198,10 @@ async function handler(req, res) {
     // the moment they finish, and when they finish together both used to read
     // the same pre-close count, both write it, and both pay out the day.
     // The day's payout ledger (streakPayouts.js): a reset or a leave clears
-    // lastCompletedDay but not this, so a pair+day pays at most once.
-    const payoutRef = streakDayPayoutRef(db, pairId, dayId);
+    // lastCompletedDay but not this, so a pair+day pays at most once. Keyed
+    // on the sorted members, so a legacy reversed duplicate doc (B_A next to
+    // A_B) shares it. memberIds never change after create (firestore.rules).
+    const payoutRef = streakDayPayoutRef(db, pairPayoutKey(streak.memberIds), dayId);
     const outcome = await db.runTransaction(async (t) => {
       const fresh = (await t.get(streakRef)).data() || streak;
       const paid = (await t.get(payoutRef)).exists;

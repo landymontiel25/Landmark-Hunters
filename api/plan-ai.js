@@ -170,13 +170,11 @@ const str = (v, n) => String(v ?? '').trim().slice(0, n);
 // they go in as clearly marked, untrusted traveler preferences (security
 // pass 8b): they can shape tone, focus and preferences, never the system
 // rules, safety, the facts and sources rules or tool use. Up to 4,000
-// characters; a copy of the closing marker inside them is removed so they
-// can't end their own block early.
+// characters. Every < and > in them becomes ‹ and ›, so no text (nested
+// or not) can close the block early; the name is one line.
 export function projectContext(project) {
-  const name = str(project?.name, 80).replace(/"/g, "'");
-  const instructions = str(project?.instructions, 4000)
-    .replace(/<\/?\s*project_preferences\s*>/gi, '')
-    .trim();
+  const name = str(project?.name, 80).replace(/\s+/g, ' ').replace(/"/g, "'");
+  const instructions = str(project?.instructions, 4000).replace(/</g, '‹').replace(/>/g, '›');
   if (!name && !instructions) return '';
   return (
     `PROJECT this chat belongs to: "${name || 'Untitled'}"` +

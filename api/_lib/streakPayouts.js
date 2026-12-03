@@ -9,13 +9,18 @@
 // cleared by a reset or a leave; account deletion removes a deleted
 // member's (accountWipe.js, by memberIds).
 //
-// streakId is a pair id ("{uidA}_{uidB}") or a uid (solo); dayId is
-// localDayKey's "YYYY-M-D", so the id is only letters, digits, _ and -.
+// The key is the pair's members sorted ("{uidA}_{uidB}", pairPayoutKey),
+// never the pair doc's own id: an old rule let friends create both A_B and
+// B_A, and the ledger must still see one pair. A solo streak's key is the
+// uid. dayId is localDayKey's "YYYY-M-D", so the id is only letters,
+// digits, _ and -.
 
 export const STREAK_DAY_PAYOUTS = 'streak_day_payouts';
 
-export function streakDayPayoutRef(db, streakId, dayId) {
-  const id = `${streakId}_${dayId}`;
+export const pairPayoutKey = (memberIds) => [...(memberIds || [])].map(String).sort().join('_');
+
+export function streakDayPayoutRef(db, key, dayId) {
+  const id = `${key}_${dayId}`;
   if (!/^[\w-]{1,300}$/.test(id)) throw new Error(`bad streak payout id: ${id}`);
   return db.collection(STREAK_DAY_PAYOUTS).doc(id);
 }

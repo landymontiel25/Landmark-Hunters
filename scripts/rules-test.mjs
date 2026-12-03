@@ -483,6 +483,16 @@ await t('streak with a friend works, with a stranger does not, with yourself doe
   await assertFails(setDoc(doc(as('zed'), `streaks/${a}_${b}x`), streak('zed', 'fay')));
   await assertFails(setDoc(doc(as('fay'), 'streaks/fay_fay'), { ...streak('fay', 'fay'), memberIds: ['fay', 'fay'] }));
 });
+await t('a pair streak only in sorted order: the app\'s sorted create works, the reversed duplicate does not', async () => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'friend_edges/ivy_jo'), { owner: 'ivy', friend: 'jo' });
+    await setDoc(doc(db, 'friend_edges/jo_ivy'), { owner: 'jo', friend: 'ivy' });
+  });
+  const unsorted = { ...streak('ivy', 'jo'), memberIds: ['jo', 'ivy'] };
+  await assertFails(setDoc(doc(as('jo'), 'streaks/jo_ivy'), unsorted));
+  await assertFails(setDoc(doc(as('ivy'), 'streaks/jo_ivy'), unsorted));
+  await assertSucceeds(setDoc(doc(as('jo'), 'streaks/ivy_jo'), streak('ivy', 'jo')));
+});
 await t('photo bonus ledgers are server-only; you can read which of your places already paid', async () => {
   await seed((db) => setDoc(doc(db, 'photo_bonuses/hal_x'), { userId: 'hal', landmarkId: 'x', dayId: '2026-9-21', points: 10 }));
   await assertSucceeds(getDoc(doc(as('hal'), 'photo_bonuses/hal_x')));

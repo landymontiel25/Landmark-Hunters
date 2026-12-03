@@ -291,3 +291,19 @@ describe("the photo check never hears the check-in's own landmarkName (security 
     expect(placeInfo('x', { region: 'miami', landmarkName: injected }).name).toBe('x');
   });
 });
+
+describe('a catalog place keeps its name when loadPlace fails (security pass 8b review)', () => {
+  it('falls back to the bundled catalog, never the check-in name', async () => {
+    expect(placeInfo('abaco-beach-resort', { region: 'abacos' }, null).name).toBe('Abaco Beach Resort & Boat Harbour Marina');
+    const photo = 'https://firebasestorage.googleapis.com/v0/b/landmark-hunters-284ab.firebasestorage.app/o/checkin_photos%2Fabaco-beach-resort%2Fu_1.jpg?alt=media';
+    const db = fakeDb({ 'checkins/u_abaco-beach-resort': { ...visit, landmarkId: 'abaco-beach-resort', region: 'abacos', landmarkName: 'Injected', photoURLs: [photo] } });
+    const check = vi.fn(async () => ({ ok: true, reason: 'the marina' }));
+    const load = async () => {
+      throw new Error('place packs failed to load');
+    };
+    await awardPhotoBonus(db, 'u', 'abaco-beach-resort', { guard: okGuard, dayId: '2026-9-21', boards: false, check, load });
+    const place = check.mock.calls[0][0].place;
+    expect(place.name).toBe('Abaco Beach Resort & Boat Harbour Marina');
+    expect(place.description).toMatch(/40 beachfront acres/);
+  });
+});

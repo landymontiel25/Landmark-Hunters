@@ -12,6 +12,8 @@ let dualEntries;
 let dayDocs = {};
 // streak_day_payouts/{streakId}_{dayId}: the once-per-day payout ledger.
 let payoutDocs = {};
+// Extra pair docs by path (e.g. a legacy reversed duplicate, streaks/you_me).
+let otherStreaks = {};
 const award = vi.fn(async () => {});
 
 function ref(path) {
@@ -19,12 +21,13 @@ function ref(path) {
     path,
     get: async () => {
       if (path === 'streaks/me') return { exists: !!streakDoc, data: () => streakDoc };
+      if (otherStreaks[path]) return { exists: true, data: () => otherStreaks[path] };
       if (path.endsWith('/entries/me')) return { exists: cardsRated, data: () => ({ ratings: entryRatings }) };
       if (/^streaks\/me\/days\/[^/]+$/.test(path)) return { exists: !!dayDocs[path], data: () => dayDocs[path] };
       if (path.startsWith('streak_day_payouts/')) return { exists: !!payoutDocs[path], data: () => payoutDocs[path] };
       return { exists: false, data: () => undefined };
     },
-    update: async (u) => Object.assign(streakDoc, u),
+    update: async (u) => Object.assign(otherStreaks[path] || streakDoc, u),
     set: async (d) => {
       dayDocs[path] = { ...(dayDocs[path] || {}), ...d };
     },
@@ -91,6 +94,7 @@ beforeEach(() => {
   pickDocs = [];
   dayDocs = {};
   payoutDocs = {};
+  otherStreaks = {};
   cardsRated = true;
   entryRatings = { a: 'yes', b: 'yes', c: 'yes' };
   dualEntries = { me: { ratings: { a: 'yes', b: 'no', c: 'unsure' }, guesses: { a: 'yes', b: 'yes', c: 'yes' } } };
@@ -427,6 +431,26 @@ describe('a streak day pays once, even after a reset or a leave (security pass 8
     streakDoc = { ...dualToday(), count: 0, best: 0, lastCompletedDay: null };
     expect(await call(close, { pairId: 'me' })).toMatchObject({ closed: true, already: true });
     expect(award).not.toHaveBeenCalled();
+  });
+
+  it('exploit: a legacy reversed duplicate pair (me_you and you_me) closing the same day pays once', async () => {
+    const { default: close, DUAL_DAY_POINTS } = await import('./close-streak-day.js');
+    const pair = (ids) => ({ mode: 'dual', memberIds: ids, cityId: 'x', count: 2, best: 2, lastCompletedDay: utcYesterday(), frozenDays: [], tz: { ...UTC } });
+    otherStreaks = { 'streaks/me_you': pair(['me', 'you']), 'streaks/you_me': pair(['you', 'me']) };
+    dualEntries = {
+      me: { ratings: { a: 'yes', b: 'no', c: 'unsure' }, guesses: { a: 'yes', b: 'yes', c: 'yes' } },
+      you: { ratings: { a: 'yes', b: 'yes', c: 'no' }, guesses: { a: 'yes', b: 'no', c: 'unsure' } },
+    };
+    checkinDocs = [verifiedVisitNow()];
+    expect(await call(close, { pairId: 'me_you' })).toMatchObject({ closed: true, count: 3 });
+    expect(award.mock.calls.map((c) => [c[1], c[3]])).toEqual([['me', DUAL_DAY_POINTS + 200], ['you', DUAL_DAY_POINTS + 200]]);
+    // One ledger key for both docs: the sorted members, not the doc id.
+    expect(Object.keys(payoutDocs)).toEqual([`streak_day_payouts/me_you_${utcToday()}`]);
+    award.mockClear();
+    // The reversed legacy doc still works (it isn't refused), but the day is paid.
+    expect(await call(close, { pairId: 'you_me' })).toMatchObject({ ok: true, closed: true, already: true });
+    expect(award).not.toHaveBeenCalled();
+    expect(otherStreaks['streaks/you_me'].count).toBe(2);
   });
 
   it('the next day still closes and pays as normal', async () => {
