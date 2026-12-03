@@ -1,4 +1,5 @@
 import { secretOk } from './_lib/secretOk.js';
+import { isRateLimited } from './_lib/rateLimit.js';
 import { adminDb, SERVICE_ACCOUNT_MISSING } from './_lib/firebaseAdmin.js';
 import { buildSummary, studyDocument } from './_lib/statsSummary.js';
 import { STUDY_COLLECTION } from '../src/lib/statsConstants.js';
@@ -10,10 +11,20 @@ import { FieldValue } from 'firebase-admin/firestore';
 // else. With CRON_SECRET unset it answers 503 (never open to the world) and
 // says so. It writes study_summaries/{YYYY-MM-DD, UTC} with Admin SDK only;
 // firestore.rules denies every client read and write there. Totals only.
+
+// Burst limit per IP (security pass 6), checked before the secret so
+// guessing it is throttled; in-memory, per instance (rateLimit.js). Vercel
+// Cron calls once a day; 10 per 10 minutes leaves room for manual runs.
+export const CRON_BURST = { limit: 10, windowMs: 10 * 60 * 1000 };
+
 export default async function handler(req, res) {
   const secret = process.env.CRON_SECRET;
   if (!secret) {
     res.status(503).json({ error: 'CRON_SECRET is not set in Vercel, so the daily summary cannot run.' });
+    return;
+  }
+  if (isRateLimited(req, 'study-summary', CRON_BURST)) {
+    res.status(429).json({ error: 'Too many requests -- wait a bit and try again.' });
     return;
   }
   if (!secretOk(req.headers?.authorization, secret)) {

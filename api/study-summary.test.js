@@ -22,7 +22,7 @@ vi.mock('firebase-admin/firestore', () => ({
   FieldValue: { serverTimestamp: () => 'SERVER_TS' },
 }));
 
-const { default: handler } = await import('./study-summary.js');
+const { default: handler, CRON_BURST } = await import('./study-summary.js');
 const call = async (headers = {}, method = 'GET') => {
   const res = { statusCode: 0, body: undefined, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
   await handler({ method, headers }, res);
@@ -73,5 +73,16 @@ describe('api/study-summary', () => {
     expect(doc.study.reach.map((r) => r.threshold)).toEqual([80, 90]);
     expect(doc.study.accuracyAtRatings.map((r) => r.ratings)).toEqual([5, 10, 20, 50, 100]);
     expect(JSON.stringify(doc)).not.toMatch(/uid|email/i);
+  });
+
+  it('throttles each IP before the secret is compared (429 JSON)', async () => {
+    const guesser = { 'x-forwarded-for': '203.0.113.9', authorization: 'Bearer guess' };
+    for (let i = 0; i < CRON_BURST.limit; i++) expect((await call(guesser)).statusCode).toBe(401);
+    const blocked = await call({ ...guesser, authorization: 'Bearer s3cret' });
+    expect(blocked.statusCode).toBe(429);
+    expect(blocked.body.error).toMatch(/too many requests/i);
+    expect(writes).toHaveLength(0);
+    expect((await call({ 'x-forwarded-for': '198.51.100.4', authorization: 'Bearer s3cret' })).statusCode).toBe(200);
+    expect(CRON_BURST).toEqual({ limit: 10, windowMs: 10 * 60 * 1000 });
   });
 });

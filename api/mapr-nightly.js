@@ -1,4 +1,5 @@
 import { secretOk } from './_lib/secretOk.js';
+import { isRateLimited } from './_lib/rateLimit.js';
 import { adminDb, adminAuth, adminBucket, SERVICE_ACCOUNT_MISSING } from './_lib/firebaseAdmin.js';
 import { sweepDeletedAccounts } from './_lib/accountWipe.js';
 import { ensureServerPlacePacks } from './_lib/placePacks.js';
@@ -14,10 +15,21 @@ import { RETRAIN_WEEKDAY } from '../src/lib/maprRank/config.js';
 //   Mondays       + similarity matrix, NCF retrain, trending (weekly models)
 // `?weekly=1` runs the weekly part on any day (same secret), e.g. the first
 // time, so the models exist before the next Monday.
+
+// Burst limit per IP (security pass 6), checked before the secret so
+// guessing it is throttled; in-memory, per instance (rateLimit.js). Vercel
+// Cron calls once a day; 10 per 10 minutes leaves room for a manual
+// `?weekly=1` run and a few retries.
+export const CRON_BURST = { limit: 10, windowMs: 10 * 60 * 1000 };
+
 export default async function handler(req, res) {
   const secret = process.env.CRON_SECRET;
   if (!secret) {
     res.status(503).json({ error: 'CRON_SECRET is not set in Vercel, so the Mapr nightly job cannot run.' });
+    return;
+  }
+  if (isRateLimited(req, 'mapr-nightly', CRON_BURST)) {
+    res.status(429).json({ error: 'Too many requests -- wait a bit and try again.' });
     return;
   }
   if (!secretOk(req.headers?.authorization, secret)) {

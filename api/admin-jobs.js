@@ -1,4 +1,5 @@
 import { secretOk } from './_lib/secretOk.js';
+import { isRateLimited } from './_lib/rateLimit.js';
 import { adminAuth, adminDb, SERVICE_ACCOUNT_MISSING } from './_lib/firebaseAdmin.js';
 import { backfillCreatedAt } from './_lib/createdAtBackfill.js';
 import { runPhotoBackfill } from './_lib/photoBackfill.js';
@@ -32,10 +33,23 @@ import { runPhotoBonusBackfill } from './_lib/photoBonusBackfill.js';
 
 export { secretOk };
 
+// Burst limit per IP (security pass 6), checked before the secret so
+// guessing it is throttled; in-memory, per instance (rateLimit.js). Every
+// call comes from the dashboard's server, so one IP carries all of the
+// owner's use: the auto-refresh (one 'refresh' every 5 minutes per open
+// tab, 2 per 10 minutes), the queue loads when a page opens, and one call
+// per moderation decision. 120 per 10 minutes leaves room for a fast
+// moderation run with a few tabs open.
+export const ADMIN_JOBS_BURST = { limit: 120, windowMs: 10 * 60 * 1000 };
+
 export default async function handler(req, res) {
   const secret = process.env.ADMIN_JOBS_SECRET;
   if (!secret) {
     res.status(503).json({ error: 'ADMIN_JOBS_SECRET is not set in Vercel.' });
+    return;
+  }
+  if (isRateLimited(req, 'admin-jobs', ADMIN_JOBS_BURST)) {
+    res.status(429).json({ error: 'Too many requests -- wait a bit and try again.' });
     return;
   }
   if (!secretOk(req.headers?.authorization, secret)) {

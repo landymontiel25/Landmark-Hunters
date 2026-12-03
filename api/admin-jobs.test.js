@@ -9,7 +9,7 @@ vi.mock('./_lib/placePacks.js', () => ({ ensureServerPlacePacks: async () => {} 
 vi.mock('./_lib/createdAtBackfill.js', () => ({ backfillCreatedAt: (...a) => backfill(...a) }));
 vi.mock('./_lib/photoBackfill.js', () => ({ runPhotoBackfill: async () => ({ batch: 1 }) }));
 vi.mock('./_lib/firebaseAdmin.js', () => ({ adminDb: () => ({}), adminAuth: async () => ({}), SERVICE_ACCOUNT_MISSING: 'FIREBASE_SERVICE_ACCOUNT is not set' }));
-const { default: handler, secretOk } = await import('./admin-jobs.js');
+const { default: handler, secretOk, ADMIN_JOBS_BURST } = await import('./admin-jobs.js');
 
 const call = async (headers, body, method = 'POST') => {
   const res = { code: 0, body: null, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
@@ -61,5 +61,19 @@ describe('api/admin-jobs (server to server from the admin dashboard)', () => {
     expect(secretOk('Bearer abcd', 'abc')).toBe(false);
     expect(secretOk(undefined, 'abc')).toBe(false);
     expect(secretOk('Bearer ', '')).toBe(false);
+  });
+
+  it('throttles each IP before the secret is compared (429 JSON), leaving other IPs alone', async () => {
+    const guesser = { 'x-forwarded-for': '203.0.113.7', authorization: 'Bearer guess' };
+    for (let i = 0; i < ADMIN_JOBS_BURST.limit; i++) expect((await call(guesser, { action: 'refresh' })).code).toBe(401);
+    const blocked = await call({ ...guesser, authorization: 'Bearer s3cret' }, { action: 'refresh' });
+    expect(blocked.code).toBe(429);
+    expect(blocked.body).toEqual({ error: expect.stringMatching(/too many requests/i) });
+    expect(runDaily).not.toHaveBeenCalled();
+    expect((await call({ 'x-forwarded-for': '198.51.100.2', authorization: 'Bearer s3cret' }, { action: 'refresh' })).code).toBe(200);
+  });
+
+  it('allows well over the dashboard auto-refresh (2 per 10 minutes per tab)', () => {
+    expect(ADMIN_JOBS_BURST).toEqual({ limit: 120, windowMs: 10 * 60 * 1000 });
   });
 });
