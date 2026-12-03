@@ -91,7 +91,8 @@ await t('"How did you hear about us?": a known answer, and Other\'s own words on
   await assertFails(setDoc(doc(as('bob'), 'users/alice/private/main'), { heardFrom: 'tv', heardFromAt: at }, { merge: true }));
 });
 await t('"How did you hear": Facebook is an answer; the retired news-blog cannot be set, but an old one does not block other saves', async () => {
-  const me = doc(as('alice'), 'users/alice/private/main');
+  // A fresh account (alice's doc already holds Other's text from above).
+  const me = doc(as('dana'), 'users/dana/private/main');
   const at = 1795000000000;
   await assertSucceeds(setDoc(me, { heardFrom: 'facebook', heardFromAt: at }, { merge: true }));
   await assertFails(setDoc(me, { heardFrom: 'news-blog', heardFromAt: at }, { merge: true }));
