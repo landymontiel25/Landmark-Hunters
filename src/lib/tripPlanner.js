@@ -1,7 +1,7 @@
 import { distanceMeters } from './geo';
 import { readPersisted, writePersisted } from './usePersistentState';
 import { discoveryPicks, usualPicks } from './tagScores';
-import { rankPlaces } from './maprRank/surfaces.js';
+import { aspectScorer, rankPlaces } from './maprRank/surfaces.js';
 import { canonicalRegionId, getLandmark } from '../data/regions';
 
 // Plain logic behind Mapr's Plan Your Trip wizard (TripPlannerCard): the
@@ -100,6 +100,8 @@ export function rankTripPicks({ pickType, profile, regionIds = [], excludeIds = 
   // cities that someone like you (a taste neighbor, someone you follow, a
   // friend) shared a tip on, and you haven't rated.
   const finds = pickType === 'new' ? communityFinds({ regionIds: ids, models, excludeIds, myReviews, have: out, origin }) : [];
+  // Taste fit: the queue's tag score plus the rating-aspects boost.
+  const aspectOf = aspectScorer({ aspects: models?.aspects, myReviews, profile });
   const { picks, ranked } = rankPlaces({
     places: [...out, ...finds],
     uid,
@@ -108,7 +110,7 @@ export function rankTripPicks({ pickType, profile, regionIds = [], excludeIds = 
     origin,
     models,
     now,
-    scoreOf: (p) => p.tagScore || 0,
+    scoreOf: (p) => (p.tagScore || 0) + aspectOf(p),
     count: pickType === 'new' ? limit : null,
     explore,
     rng,

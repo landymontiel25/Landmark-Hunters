@@ -58,8 +58,9 @@ export function tierById(id) {
 // or "Never again" can turn a loved-it-but-one-time visit into exactly the
 // opposite recommendation, because whether someone would go back says more
 // about whether to send them somewhere similar than how the one visit felt.
-// "Probably not" is the mild middle option and leaves the tier's own effect
-// alone. Optional, like visit frequency -- a tier alone still saves.
+// "Probably not" is the mild middle option: a step away from places like
+// it, half of "Never again" (tagScores.js: WOULD_RETURN_DELTAS, owner,
+// 2026-11-23). Optional, like visit frequency -- a tier alone still saves.
 export const WOULD_RETURN = [
   { id: 'yes', label: 'Yes!', emoji: '\u{1F60A}' },
   { id: 'probably-not', label: 'Probably not', emoji: '\u{1F610}' },

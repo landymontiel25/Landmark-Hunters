@@ -39,7 +39,8 @@ import { foundByPeopleLikeYou } from '../../lib/communityLabels';
 import { loadMaprModels } from '../../lib/maprRank/modelStore.js';
 import { readSeen } from '../../lib/maprRank/seenHistory.js';
 import { readLocalFeedback } from '../../lib/pickFeedback';
-import { rankPlaces, loggable } from '../../lib/maprRank/surfaces.js';
+import { aspectScorer, rankPlaces, loggable } from '../../lib/maprRank/surfaces.js';
+import { ASPECT_MAX_BOOST } from '../../lib/maprConstants.js';
 import { makeSetId } from '../../lib/setId';
 
 // "Picked for you right now" over the Map tab's live map: the top three
@@ -73,6 +74,11 @@ export function sheetDistance({ mapDistance = null, chosen = null, showRefresh =
 // menu (owner, 2026-11-08: moving it to 50 mi makes the sheet's lists look
 // 50 mi out). When given, that menu is the one distance for the whole sheet:
 // its chips and "Widen to" set the menu, and they offer the menu's options.
+// "Because you liked X": the similarity (0..1) orders the row; the rating
+// aspects (+-ASPECT_MAX_BOOST) are scaled to at most +-0.1 so they only break
+// near-ties.
+export const similarScoreOf = (aspectOf) => (p) => (p.similarity || 0) + aspectOf(p) / (ASPECT_MAX_BOOST * 10);
+
 export function useMapPicks({ hidden = false, coords, geoError, overrides = null, customLandmarks = null, showRefresh = false, mapDistance = null, onMapDistance = null, distanceOptions = null }) {
   const { user } = useAuth();
   const { myProfile } = useFriends();
@@ -250,9 +256,12 @@ export function useMapPicks({ hidden = false, coords, geoError, overrides = null
   // "Because you liked" leaves out what the Found row shows, so no place is
   // on both.
   const foundKeys = useMemo(() => found.slice(0, SIMILAR_LIMIT).map(pickKey), [found]);
+  // Similarity stays the order; the rating aspects only break near-ties
+  // (similarScoreOf: at most +-0.1 on a 0..1 similarity).
+  const aspectOf = useMemo(() => aspectScorer({ aspects: models?.aspects, myReviews, profile: myProfile }), [models, myReviews, myProfile]);
   const similar = useMemo(
-    () => rankRow(similarPlaces({ liked, pool: similarUnrated, exclude: [...shownKeys, ...foundKeys], limit: 12 }), (p) => p.similarity || 0),
-    [liked, similarUnrated, shownKeys, foundKeys, rankRow]
+    () => rankRow(similarPlaces({ liked, pool: similarUnrated, exclude: [...shownKeys, ...foundKeys], limit: 12 }), similarScoreOf(aspectOf)),
+    [liked, similarUnrated, shownKeys, foundKeys, rankRow, aspectOf]
   );
   // Public rating order stays the tie-break (ranking keeps the incoming order on ties).
   const meal = useMemo(() => (isMealTime(new Date(now)) ? rankRow(mealPicks({ pool: unrated, ratings, limit: 12 })) : []), [unrated, ratings, now, rankRow]);

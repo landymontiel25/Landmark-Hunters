@@ -19,7 +19,7 @@ import { useCheckIn } from '../lib/useCheckIn';
 import { useRatings } from '../lib/RatingsContext';
 import { useFriends } from '../lib/FriendsContext';
 import { loadMaprModels } from '../lib/maprRank/modelStore.js';
-import { rankPlaces } from '../lib/maprRank/surfaces.js';
+import { aspectScorer, rankPlaces } from '../lib/maprRank/surfaces.js';
 import { isClosedForSeason } from '../lib/closedPlace';
 import { kindBoost, tasteKindAffinity } from '../lib/placeKinds.js';
 import { regionsWithin } from '../lib/nearbyPicks';
@@ -649,6 +649,7 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
       // nearer first within each; plus similar places and the model. Ties
       // keep the Popular order.
       if (user?.uid) {
+        const aspectOf = aspectScorer({ aspects: maprModels?.aspects, myReviews, affinity });
         const byPopular = [...filtered].sort((a, b) => popularScore(b, ratings) - popularScore(a, ratings) || a.name.localeCompare(b.name));
         const ranked = rankPlaces({
           places: byPopular.map((l) => ({ ...l, _src: l })),
@@ -657,7 +658,8 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
           myReviews,
           origin: coords ? { lat: coords.lat, lng: coords.lng } : null,
           models: maprModels,
-          scoreOf: (p) => score.get(p._src) || 0,
+          // Plus the rating-aspects boost (maprRank/aspectTaste.js).
+          scoreOf: (p) => (score.get(p._src) || 0) + aspectOf(p),
         }).ranked;
         // Closed for the season (Guardsman Pass in winter): never ranked as a
         // pick, but still listed, last.

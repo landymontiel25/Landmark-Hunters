@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { placeKinds, mainKinds, kindSimilarity, kindAffinity, kindBoost } from './placeKinds';
+import { placeKinds, mainKinds, kindSimilarity, kindAffinity, kindBoost, comeBackBlocked, comeBackByKind } from './placeKinds';
 import { similarPlaces } from './nearbyPicks';
 
 const food = (name, extra = {}) => ({ id: name.toLowerCase().replace(/\W+/g, '-'), regionId: 'philly', name, categories: ['food'], summary: '', facts: [], ...extra });
@@ -113,3 +113,27 @@ describe('kinds checked on Miami and San Francisco data', () => {
   });
 });
 
+
+describe('come-back answers per kind (the aspect boost clamp)', () => {
+  const bar = (wouldReturn, i = 0) => ({ ratingTier: 'worth-trying', wouldReturn, landmarkName: `Rusty Bar ${i}`, categories: ['food'] });
+  const another = { name: 'Another Bar', categories: ['food'] };
+  it('sums the "Would you come back?" weights and counts "Never again" per main kind', () => {
+    const cb = comeBackByKind({ a: bar('probably-not'), b: { ratingTier: 'highly-recommend', wouldReturn: 'yes', landmarkName: 'Joe Pizza', categories: ['food'] }, c: { ratingTier: 'highly-recommend', landmarkName: 'Big Steakhouse', categories: ['food'] } });
+    expect(cb.net).toEqual({ bar: -1, pizza: 3 });
+    expect(cb.never).toEqual({});
+  });
+  it('"Never again" is absolute: two Yes! on bars and one Never again still block', () => {
+    const cb = comeBackByKind({ a: bar('yes', 1), b: bar('yes', 2), c: bar('never-again', 3) });
+    expect(cb.net.bar).toBe(2);
+    expect(comeBackBlocked(another, cb)).toBe(true);
+  });
+  it('"Probably not" is net: one Yes! outweighs it', () => {
+    expect(comeBackBlocked(another, comeBackByKind({ a: bar('yes', 1), b: bar('probably-not', 2) }))).toBe(false);
+    expect(comeBackBlocked(another, comeBackByKind({ b: bar('probably-not', 2) }))).toBe(true);
+  });
+  it('a kind with no answers is never blocked', () => {
+    const cb = comeBackByKind({ c: bar('never-again') });
+    expect(comeBackBlocked({ name: 'Some Museum', categories: ['history-culture'] }, cb)).toBe(false);
+    expect(comeBackBlocked(another, null)).toBe(false);
+  });
+});

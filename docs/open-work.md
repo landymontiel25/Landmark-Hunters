@@ -1581,19 +1581,47 @@ Done:
   new accounts, one tap or Skip, saved to `users/{uid}/private/main`
   (`heardFrom`, `heardFromAt`). Not shown on the admin dashboard yet.
 
-## Mapr: weigh "Would you come back?" and the reasons most (asked 2026-11-18, part done)
+## Mapr: weigh "Would you come back?" and the reasons most (asked 2026-11-18, done 2026-12-05)
 
 - **Done 2026-11-23:** "Probably not" is now a step away (half of "Never
   again", tagScores.WOULD_RETURN_DELTAS); "How often do you come here?" was
-  removed from the rating (older answers still count as before). Still to
-  do: the loved / let-down aspects below.
+  removed from the rating (older answers still count as before).
+- **Done 2026-12-05:** the loved / let-down aspects now count.
+  - The nightly job (`api/_lib/maprNightly.js` runDaily) tallies every
+    place's loved / let-down aspects from all reviews into
+    `mapr_models/aspects`. Its own doc, because `signals` is rewritten
+    weekly with a full set. Counts only, no user ids, top 3000 places.
+  - Each user's own aspect taste is counted at rank time from their reviews
+    (`maprRank/aspectTally.js` userAspectTally; by rank 1 / .75 / .5 / .25).
+  - `maprRank/aspectTaste.js` aspectBoost favors places strong in aspects
+    the user loved and avoids places weak in ones that let them down.
+    Capped at ±8 (ASPECT_MAX_BOOST), full strength by 10 rated places, and
+    a place needs at least 2 reviews with aspects. Order kept: come back
+    (about +26 / −38) > aspects (≤8) > comment (≤6).
+  - Every Mapr surface gets it through `maprRank`: tasteScorer (rankPlaces'
+    default: Map rows, feed, alerts), aspectScorer (the landmark list's
+    "For Me", the trip planner, Mapr chat's summaryScorer),
+    rankNearbyCandidates (Map "Picked for you"). The "Because you liked" row
+    uses it only as a tie-break (at most ±0.1 on its 0..1 similarity).
+    Picks still unlock at 10 ratings (or onboarding).
+  - Come-back clamp (`maprRank/placeKey.js` clampAspectBoost, one path for
+    every surface): aspects never lift a place whose kind the user turned
+    against: its kind boost is below 0, any "Never again" on a place of that
+    kind (absolute, Yes! answers don't undo it), or a net come-back answer
+    below 0 for that kind ("Probably not" is net: a Yes! can outweigh it).
+    Let-down aspects can still push such a place further down. Kinds the user
+    never rated still get the lift.
+  - Place keys (`maprRank/placeKey.js` placeKey) are shared by the nightly
+    job and every surface, and map renamed SF landmark ids to the current
+    one (regions.js canonicalLandmarkId).
 
 Asked: make "Would you come back?" the strongest signal (Yes! strongly
 favor, Probably not strongly avoid, Never again never pick a place like it),
 "What made it great?" / "What let it down?" the second strongest (favor
 places strong in the aspects someone loved, avoid places weak in the ones
-that let them down), and keep reading the comment. Not built yet. Notes from
-the first look:
+that let them down), and keep reading the comment. Notes from the first
+look (before it was built; the aspects ended up in their own
+`mapr_models/aspects` doc, not `signals.aspects`):
 - The comment is already read: `commentSignals.commentTagDeltas` feeds tag
   scores through `maprLearning.js`.
 - `wouldReturn` already moves tag scores (`tagScores.ratingDelta`, #886), but

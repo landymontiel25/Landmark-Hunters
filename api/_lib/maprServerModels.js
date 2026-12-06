@@ -5,6 +5,7 @@ import { communityRegionsOf, computeCommunity } from './communityServer.js';
 import { ncfDocFor } from '../../src/lib/maprRank/experiments.js';
 import { ncfFromDoc } from '../../src/lib/maprRank/ncf.js';
 import { decodeNeighbors } from '../../src/lib/maprRank/similarity.js';
+import { aspectsFromDoc } from '../../src/lib/maprRank/placeKey.js';
 
 // The Mapr Phase 1 models for server-side ranking (Mapr chat), read with the
 // Admin SDK and kept in this function instance's memory for MODEL_CACHE_MS.
@@ -42,7 +43,7 @@ export async function loadServerModels({ uid, regions = [], now = Date.now(), db
     return snap.exists ? snap.data() : null;
   };
   const launch = uid ? communityRegionsOf(regions) : [];
-  const [ncf, signals, user, neighbors, community, ...sims] = await Promise.all([
+  const [ncf, signals, aspects, user, neighbors, community, ...sims] = await Promise.all([
     (async () => {
       // Mapr v2 users get mapr_models/ncf_v2, falling back to ncf.
       const docName = uid ? ncfDocFor(uid) : NCF.modelDoc;
@@ -54,6 +55,8 @@ export async function loadServerModels({ uid, regions = [], now = Date.now(), db
       const d = await get(MODEL_COLLECTION, 'signals');
       return { trending: d?.trending || {}, visits: d?.visits || {} };
     }, now),
+    // Rating aspects per place (the nightly's places map), as on the phone.
+    cached('aspects', async () => aspectsFromDoc(await get(MODEL_COLLECTION, 'aspects')), now),
     uid ? cached(`user:${uid}`, () => get(USER_MODEL_COLLECTION, uid), now) : null,
     uid ? cached(`neighbors:${uid}`, async () => neighborsFromDoc(await get(NEIGHBORS_COLLECTION, uid)), now) : null,
     // This viewer's community lifts (Phase 3), the same as the phone gets.
@@ -65,7 +68,7 @@ export async function loadServerModels({ uid, regions = [], now = Date.now(), db
     if (sims[i] && Object.keys(sims[i]).length) similarity[r] = sims[i];
   });
   const emb = ncf?.version ? user?.byVersion?.[ncf.version] : null;
-  return { similarity, ncf, signals, userEmbedding: Array.isArray(emb) ? emb : null, serverStagnating: user?.stagnating === true, neighbors: neighbors || null, community: community || null };
+  return { similarity, ncf, signals, aspects: aspects || {}, userEmbedding: Array.isArray(emb) ? emb : null, serverStagnating: user?.stagnating === true, neighbors: neighbors || null, community: community || null };
 }
 
 export const _resetServerModels = () => cache.clear();

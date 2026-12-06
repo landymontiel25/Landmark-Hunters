@@ -9,6 +9,7 @@ const NOW = Date.parse('2026-10-01T00:00:00Z');
 const docs = {
   'mapr_models/ncf': { dim: 2, layers: [{ in: 4, out: 1, W: [1, 1, 1, 1], b: [0] }, { in: 1, out: 1, W: [1], b: [0] }], items: { 'milan/a': [1, 0] }, version: 'v2' },
   'mapr_models/signals': { trending: { 'milan/a': 3 } },
+  'mapr_models/aspects': { places: { 'milan/a': { n: 3, loved: { food: 3 }, disliked: {} } }, computedAt: 1 },
   'mapr_user_models/u1': { byVersion: { v1: [0, 0], v2: [0.5, 0.5] }, stagnating: true },
   'mapr_similarity/milan': { neighbors: JSON.stringify({ a: [['b', 0.5]] }) },
   'mapr_neighbors/u1': { global: [{ uid: 'f1', score: 0.7 }, { uid: 'weak', score: 0.1 }], byRegion: { milan: [{ uid: 'f1', score: 0.8 }] } },
@@ -26,6 +27,8 @@ describe('loadMaprModels', () => {
     expect(m.userEmbedding).toEqual([0.5, 0.5]);
     expect(m.similarity).toEqual({ milan: { a: [['b', 0.5]] } });
     expect(m.signals.trending['milan/a']).toBe(3);
+    // Rating aspects per place: just the places map.
+    expect(m.aspects).toEqual({ 'milan/a': { n: 3, loved: { food: 3 }, disliked: {} } });
     expect(m.serverStagnating).toBe(true);
     expect(m.ncf.active).toBe(false); // the doc has no `active`: off
     // Taste neighbors (Phase 2), floor applied.
@@ -72,6 +75,12 @@ describe('loadMaprModels', () => {
     const m = await loadMaprModels({ uid: 'u1', regions: ['milan'], nowMs: NOW, read });
     expect(m.userEmbedding).toBeNull();
     expect(m.similarity).toEqual({});
+  });
+
+  it('gives an empty aspects map before the nightly job has written one', async () => {
+    const read = async ([c, id]) => (c === 'mapr_models' && id === 'aspects' ? null : docs[`${c}/${id}`] ?? null);
+    const m = await loadMaprModels({ uid: 'u1', nowMs: NOW, read });
+    expect(m.aspects).toEqual({});
   });
 
   it('needs a signed-in user', async () => {

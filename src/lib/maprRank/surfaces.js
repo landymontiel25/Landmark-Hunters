@@ -1,5 +1,5 @@
 import { effectiveTagScores } from '../tagScores.js';
-import { tasteKindAffinity, kindBoost } from '../placeKinds.js';
+import { comeBackBlocked, comeBackByKind, tasteKindAffinity, kindBoost } from '../placeKinds.js';
 import { getLandmark } from '../../data/regions.js';
 import { FEATURES } from './config.js';
 import { haversineKm } from './distanceDecay.js';
@@ -7,6 +7,8 @@ import { scorePicks, planExploration } from './rank.js';
 import { assignSlots } from './exploration.js';
 import { mallsLast } from './mallsLast.js';
 import { isClosedForSeason } from '../closedPlace.js';
+import { userAspectTally } from './aspectTally.js';
+import { placeAspectBoost } from './placeKey.js';
 
 // One entry point for every Mapr surface that ranks places (CLAUDE.md: a
 // Mapr change goes to all of them). The Map sheet's main picks go through
@@ -19,19 +21,39 @@ import { isClosedForSeason } from '../closedPlace.js';
 const keyOf = (l) => `${l.regionId || l.region}/${l.id}`;
 
 // The taste fit of one place: its categories' effective tag scores plus the
-// kind-of-place boost (placeKinds.js), the same inputs as the Map sheet.
-export function tasteScorer({ profile = null, myReviews = {}, now = Date.now(), findLandmark = (r) => getLandmark(r.region, r.landmarkId) || null } = {}) {
+// kind-of-place boost (placeKinds.js), the same inputs as the Map sheet, plus
+// the rating-aspects boost (aspectTaste.js) when `aspects` (models.aspects,
+// the nightly's places map) is given.
+export function tasteScorer({ profile = null, myReviews = {}, now = Date.now(), aspects = null, findLandmark = (r) => getLandmark(r.region, r.landmarkId) || null } = {}) {
   const cache = new Map();
   const scoresFor = (region) => {
     if (!cache.has(region)) cache.set(region, profile ? effectiveTagScores(profile, region, now) : {});
     return cache.get(region);
   };
   const affinity = tasteKindAffinity(myReviews, findLandmark, profile);
+  const aspectOf = aspectScorer({ aspects, myReviews, affinity, findLandmark });
   return (l) => {
     const s = scoresFor(l.regionId || l.region);
     const tag = (l.categories || []).reduce((sum, c) => sum + (s[c] || 0), 0);
-    return Math.round((tag + kindBoost(l, affinity)) * 10) / 10;
+    return Math.round((tag + kindBoost(l, affinity) + aspectOf(l)) * 10) / 10;
   };
+}
+
+// The rating-aspects boost alone (aspectTaste.js), for surfaces with their
+// own taste fit (the landmark list's "For Me", the trip planner, Mapr chat):
+// the user's tally is built once, then each place is looked up in `aspects`
+// (models.aspects). 0 without aspects or without reviews that have them.
+// Clamped by the place's kind boost and come-back answers (placeKey.js
+// clampAspectBoost): pass the surface's kind `affinity` when it has one, else
+// it is built here from myReviews and the profile's swipes; `findLandmark`
+// should match the one that affinity was built with.
+export function aspectScorer({ aspects = null, myReviews = {}, profile = null, affinity = null, findLandmark = (r) => getLandmark(r.region, r.landmarkId) || null } = {}) {
+  if (!aspects) return () => 0;
+  const userTally = userAspectTally(myReviews);
+  if (!userTally.n) return () => 0;
+  const kinds = affinity || tasteKindAffinity(myReviews, findLandmark, profile);
+  const comeBack = comeBackByKind(myReviews, findLandmark);
+  return (l) => placeAspectBoost(aspects, l, userTally, kindBoost(l, kinds), comeBackBlocked(l, comeBack));
 }
 
 // Ranks `places` (landmark objects) for one user and returns:
@@ -40,12 +62,12 @@ export function tasteScorer({ profile = null, myReviews = {}, now = Date.now(), 
 //            the user is in the exploration rollout), else ranked.slice(0, count)
 //   meta     variants, fallbacks, latency; exploration: the plan or null
 // Options:
-//   scoreOf(place)  taste fit; defaults to tasteScorer(...)
+//   scoreOf(place)  taste fit; defaults to tasteScorer(...) with models.aspects
 //   origin          { lat, lng } to measure distance (no origin: no decay)
 //   explore         exploration context (see rank.js planExploration)
 //   rng             random source for exploration slots
 export function rankPlaces({ places = [], uid = null, profile = null, myReviews = {}, origin = null, models = null, visitedIds = null, now = Date.now(), features = FEATURES, scoreOf = null, count = null, explore = null, rng = Math.random }) {
-  const fit = scoreOf || tasteScorer({ profile, myReviews, now });
+  const fit = scoreOf || tasteScorer({ profile, myReviews, now, aspects: models?.aspects || null });
   // A place closed for good, or closed for the season right now (Guardsman
   // Pass in winter), is never a pick, on any surface.
   const candidates = places.filter((l) => l?.permanentlyClosed !== true && !isClosedForSeason(l, now)).map((l) => {

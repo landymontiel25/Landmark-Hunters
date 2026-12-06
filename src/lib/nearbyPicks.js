@@ -5,12 +5,14 @@ import { discoveryPicks, effectiveTagScores, usualPicks } from './tagScores';
 import { tierStars, isVisitedReview } from './ratingFlow';
 import { linksFrom, primaryCategory } from './preferenceChains';
 import { formatDistance } from './formatDistance';
-import { placeKinds, kindSimilarity, tasteKindAffinity, kindBoost } from './placeKinds.js';
+import { placeKinds, kindSimilarity, tasteKindAffinity, kindBoost, comeBackByKind, comeBackBlocked } from './placeKinds.js';
 import { scorePicks, planExploration } from './maprRank/rank.js';
 import { assignSlots } from './maprRank/exploration.js';
 import { mallsLast } from './maprRank/mallsLast.js';
 import { FEATURES } from './maprRank/config.js';
 import { isClosedForSeason } from './closedPlace.js';
+import { userAspectTally } from './maprRank/aspectTally.js';
+import { placeAspectBoost, placeKey } from './maprRank/placeKey.js';
 
 // "Picked for you right now": nearby picks ranked on-device from the saved
 // tag scores (tagScores.js usualPicks / discoveryPicks), filtered to what is
@@ -470,7 +472,7 @@ export const rankScore = (p) => (p.tagScore || 0) - (p.distanceMeters / METERS_P
 //
 // Phase 1 inputs (all optional; without them ranking is as before):
 //   uid         decides the user's feature variants (maprRank/experiments.js)
-//   models      { similarity, ncf, userEmbedding, signals } (maprRank/modelStore.js)
+//   models      { similarity, ncf, userEmbedding, signals, aspects } (maprRank/modelStore.js)
 //   visitedIds  landmark ids with a real check-in (telemetry `revisit`)
 //   explore     exploration context, see maprRank/rank.js planExploration
 export function rankNearbyCandidates({ profile, origin, miles, myReviews = {}, checkinCounts = {}, now = Date.now(), date = new Date(now), overrides = null, extraPlaces = null, fillNew = false, uid = null, models = null, visitedIds = null, explore = null, features = FEATURES }) {
@@ -523,10 +525,23 @@ export function rankNearbyCandidates({ profile, origin, miles, myReviews = {}, c
   }
   // Within a category, the KIND of place matters too (placeKinds.js): a loved
   // steakhouse lifts other steakhouses, a disliked kind sinks its places.
-  const byKey = new Map(landmarksForKinds().map((l) => [`${l.regionId}/${l.id}`, l]));
-  const affinity = tasteKindAffinity(myReviews, (r) => byKey.get(`${r.region}/${r.landmarkId}`) || null, profile);
+  // Keyed and looked up with the same placeKey (canonical region + current
+  // id), so a review saved under an aliased region or a renamed landmark's
+  // old id still finds its place.
+  const byKey = new Map(landmarksForKinds().map((l) => [placeKey(l.regionId, l.id), l]));
+  const reviewPlace = (r) => byKey.get(placeKey(r.region, r.landmarkId)) || null;
+  const affinity = tasteKindAffinity(myReviews, reviewPlace, profile);
+  // And the rating aspects (maprRank/aspectTaste.js): places strong in what
+  // this user loved rise, places weak in what let them down sink; never a
+  // lift for a kind they turned against or said they wouldn't come back to
+  // (maprRank/placeKey.js clampAspectBoost).
+  const aspects = models?.aspects || null;
+  const userTally = aspects ? userAspectTally(myReviews) : null;
+  const comeBack = aspects ? comeBackByKind(myReviews, reviewPlace) : null;
   for (const p of [...usual, ...fresh]) {
-    const boost = kindBoost(byKey.get(pickKey(p)) || p, affinity);
+    const place = byKey.get(placeKey(p.region || p.regionId, p.id)) || p;
+    const kind = kindBoost(place, affinity);
+    const boost = kind + placeAspectBoost(aspects, p, userTally, kind, comeBackBlocked(place, comeBack));
     if (boost) p.tagScore = Math.round(((p.tagScore || 0) + boost) * 10) / 10;
   }
   const usualKeys = new Set(usual.map(pickKey));

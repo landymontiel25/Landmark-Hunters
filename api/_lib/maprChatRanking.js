@@ -1,4 +1,4 @@
-import { rankPlaces } from '../../src/lib/maprRank/surfaces.js';
+import { aspectScorer, rankPlaces } from '../../src/lib/maprRank/surfaces.js';
 import { haversineKm } from '../../src/lib/maprRank/distanceDecay.js';
 import { seededRandom } from '../../src/lib/maprRank/experiments.js';
 import { kindBoost, tasteKindAffinity } from '../../src/lib/placeKinds.js';
@@ -15,6 +15,8 @@ export const CHAT_RANKED_COUNT = 15;
 export const CHAT_NEAR_KM = 80;
 const TIERS = new Set(['highly-recommend', 'worth-trying', 'probably-skip']);
 const str = (v, n) => String(v ?? '').slice(0, n);
+// A review's aspect ids (ratingFlow ASPECT_SETS, at most 4 tapped).
+const aspectList = (v) => (Array.isArray(v) ? v.filter((a) => typeof a === 'string' && a).map((a) => a.slice(0, 40)).slice(0, 4) : []);
 
 // The client's reviews (with landmarkId/region since this change) as the
 // myReviews map the ranking reads, plus the ids already visited.
@@ -31,6 +33,9 @@ export function reviewsMap(reviews) {
       // "Would you come back?" and repeat visits (placeKinds placeTasteWeight).
       wouldReturn: ['yes', 'probably-not', 'never-again'].includes(r.wouldReturn) ? r.wouldReturn : null,
       visits: Number.isFinite(Number(r.visits)) ? Math.min(Number(r.visits), 50) : 0,
+      // "What made it great?" / "What let it down?" in tap order (aspectTaste.js).
+      lovedOrder: aspectList(r.lovedOrder),
+      dislikedOrder: aspectList(r.dislikedOrder),
       // What kind of place it is when the catalog can't say (a place someone
       // added, an imported one): its name and categories.
       landmarkName: str(r.name, 80),
@@ -42,13 +47,16 @@ export function reviewsMap(reviews) {
 
 // Taste fit from the summary the client sends: { all: {tag: score} } or per
 // city, plus the kind-of-place boost (placeKinds.js) from the reviews and the
-// onboarding swipes, the same as every other Mapr surface.
-export function summaryScorer(tagScoreSummary, affinity = null) {
+// onboarding swipes, plus the rating-aspects boost from the server-loaded
+// aspects (models.aspects) and the reviews' aspects, the same as every other
+// Mapr surface.
+export function summaryScorer(tagScoreSummary, affinity = null, { aspects = null, myReviews = {} } = {}) {
   const s = tagScoreSummary && typeof tagScoreSummary === 'object' ? tagScoreSummary : {};
+  const aspectOf = aspectScorer({ aspects, myReviews, ...(affinity ? { affinity } : {}) });
   return (l) => {
     const tags = s.all || s[l.regionId] || {};
     const tag = (l.categories || []).reduce((sum, c) => sum + (Number(tags[c]) || 0), 0);
-    return affinity ? tag + kindBoost(l, affinity) : tag;
+    return (affinity ? tag + kindBoost(l, affinity) : tag) + aspectOf(l);
   };
 }
 
@@ -77,7 +85,7 @@ export function chatRanking({ uid, pool = [], curated = [], regionsChosen = fals
   const visited = new Set(Object.values(myReviews).filter((r) => r.visited).map((r) => r.landmarkId));
   const places = candidates.filter((l) => !visited.has(l.id));
   const affinity = tasteKindAffinity(myReviews, (r) => (r.region ? getLandmark(r.region, r.landmarkId) : null), { swipeAnswers });
-  const fit = summaryScorer(tagScoreSummary, affinity);
+  const fit = summaryScorer(tagScoreSummary, affinity, { aspects: models?.aspects || null, myReviews });
   const ctx = maprContext && typeof maprContext === 'object' ? maprContext : {};
   const shown = {};
   for (const [id, n] of Object.entries(ctx.seen && typeof ctx.seen === 'object' ? ctx.seen : {}).slice(0, 500)) {

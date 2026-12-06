@@ -2,6 +2,8 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { canonicalLandmarkId, canonicalRegionId, getLandmark, getRegion, REGION_ALIASES } from '../../src/data/regions.js';
 import { ALERT_GROUPS, alertOn, FOLLOW_TIP_DAILY_MAX, FOLLOWER_PUSH_FIRST, NEARBY_FIND_MILES } from '../../src/lib/alerts.js';
 import { rankPlaces } from '../../src/lib/maprRank/surfaces.js';
+import { tallyPlaceAspects } from '../../src/lib/maprRank/aspectTally.js';
+import { placeKey } from '../../src/lib/maprRank/placeKey.js';
 import { haversineKm } from '../../src/lib/maprRank/distanceDecay.js';
 import { LEVEL_RANK, reachesEveryone } from '../../src/lib/reputation.js';
 import { sendPushToUser } from './push.js';
@@ -143,6 +145,16 @@ export async function nearbyFindAlerts(db, ds, { nowMs = Date.now(), reputation 
   }
   if (!finds.length) return 0;
   const rated = new Set((ds.reviews || []).map((r) => `${r.userId}|${canonicalLandmarkId(r.landmarkId, r.region ? canonicalRegionId(r.region) : undefined)}`));
+  // Each person's reviews (their rating aspects and kinds of place) and the
+  // rating aspects per place, from the same reviews the nightly job tallies
+  // into mapr_models/aspects, so the ranking below matches every other surface.
+  const reviewsBy = new Map();
+  for (const r of ds.reviews || []) {
+    if (!r?.userId || !r.landmarkId) continue;
+    if (!reviewsBy.has(r.userId)) reviewsBy.set(r.userId, {});
+    reviewsBy.get(r.userId)[r.landmarkId] = r;
+  }
+  const models = { aspects: tallyPlaceAspects(ds.reviews || [], (r) => placeKey(r.region, r.landmarkId)) };
   // People active in the last 30 days whose phone shared a location this
   // week (users/{uid}/private/main, owner-only; read here by the server).
   const uids = [...activeUsers(ds, { nowMs })];
@@ -165,7 +177,7 @@ export async function nearbyFindAlerts(db, ds, { nowMs = Date.now(), reputation 
       const loc = p.exists ? p.data().lastKnownLocation : null;
       if (!loc || !Number.isFinite(loc.lat) || !(Number(loc.at) > nowMs - 7 * DAY_MS)) continue;
       if ((logs[j]?.data() || {}).nearbyWeek === week) continue;
-      if (await nearbyFor(db, { uid, p, loc, finds, rated, blocked, week, nowMs, profile: users[j]?.exists ? users[j].data() : null })) sent++;
+      if (await nearbyFor(db, { uid, p, loc, finds, rated, blocked, week, nowMs, profile: users[j]?.exists ? users[j].data() : null, myReviews: reviewsBy.get(uid) || {}, models })) sent++;
     }
   }
   return sent;
@@ -173,13 +185,13 @@ export async function nearbyFindAlerts(db, ds, { nowMs = Date.now(), reputation 
 
 // One person's weekly nearby find, if any: the finds within a mile, ranked
 // by Mapr's shared pipeline (maprRank/surfaces.js rankPlaces: taste, kind
-// of place, distance), the best one that fits their taste.
-async function nearbyFor(db, { uid, p, loc, finds, rated, blocked = new Set(), week, nowMs, profile }) {
+// of place, rating aspects, distance), the best one that fits their taste.
+async function nearbyFor(db, { uid, p, loc, finds, rated, blocked = new Set(), week, nowMs, profile, myReviews = {}, models = null }) {
   if (!alertOn(p.data().notificationPrefs || {}, 'nearbyFind')) return false;
   const near = finds.filter((f) => f.t.authorUid !== uid && !blocked.has(`${uid}_${f.t.authorUid}`) && !rated.has(`${uid}|${f.l.id}`) && haversineKm(loc.lat, loc.lng, f.l.lat, f.l.lng) <= NEARBY_FIND_MILES * 1.609);
   if (!near.length || !profile) return false;
   const byKey = new Map(near.map((f) => [`${f.region}/${f.l.id}`, f]));
-  const { ranked } = rankPlaces({ places: near.map((f) => ({ ...f.l, regionId: f.region })), uid, profile, origin: { lat: loc.lat, lng: loc.lng }, now: nowMs });
+  const { ranked } = rankPlaces({ places: near.map((f) => ({ ...f.l, regionId: f.region })), uid, profile, myReviews, models, origin: { lat: loc.lat, lng: loc.lng }, now: nowMs });
   const top = ranked.find((r) => r.finalScore > 0);
   const liked = top ? byKey.get(`${top.regionId}/${top.id}`) : null;
   if (!liked) return false;

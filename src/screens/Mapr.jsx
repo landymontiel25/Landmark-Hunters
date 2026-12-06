@@ -652,6 +652,9 @@ export default function Mapr() {
           tier: r.ratingTier,
           // "Would you come back?", Mapr's strongest signal.
           wouldReturn: r.wouldReturn || null,
+          // "What made it great?" / "What let it down?" in tap order (Mapr's aspect boost).
+          lovedOrder: r.lovedOrder || [],
+          dislikedOrder: r.dislikedOrder || [],
           categories: r.categories || [],
           highlights: r.highlights || [],
           // Folds in loveNotes -- the "why do you love this place" answers
