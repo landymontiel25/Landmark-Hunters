@@ -95,6 +95,17 @@ describe('inputs', () => {
     expect(t).toEqual({ 'r/a': 2, 'r/b': 1 });
   });
 
+  it('trending and visits use the shared place key: canonical region, current landmark id', () => {
+    const checkins = [
+      { userId: 'u1', landmarkId: 'x', region: 'key-biscayne', createdAt: NOW - DAY },
+      { userId: 'u2', landmarkId: 'x', region: 'miami', createdAt: NOW - DAY },
+      { userId: 'u1', landmarkId: 'the-battery', region: 'san-francisco', createdAt: NOW - DAY },
+      { userId: 'u3', landmarkId: null, region: 'miami', createdAt: NOW - DAY },
+    ];
+    expect(trendingCounts({ checkins }, NOW)).toEqual({ 'miami/x': 2, 'san-francisco/the-battery-sf': 1 });
+    expect(visitCounts({ checkins })).toEqual({ 'miami/x': 2, 'san-francisco/the-battery-sf': 1 });
+  });
+
   it('computeAllSimilarity: one matrix per region with co-visited neighbors first', () => {
     const { regions } = computeAllSimilarity(dataset(), { now: NOW, landmarks });
     const row = regions.milan.neighbors.brera;
@@ -242,6 +253,38 @@ describe('runDaily', () => {
     expect(slack.mock.calls[0][0]).toContain('Mapr daily');
     expect(db.store.get('mapr_user_models').get('u1').stagnating).toBe(true);
     expect(db.store.get('mapr_user_models').get('gone').stagnating).toBe(false);
+  });
+
+  it('writes the per-place aspect tally to mapr_models/aspects', async () => {
+    const db = fakeDb();
+    const ds = dataset();
+    ds.reviews.push(
+      { userId: 'u2', landmarkId: 'duomo', region: 'milan', ratingTier: 'worth-trying', ratedAt: NOW - DAY, lovedOrder: ['atmosphere', 'location'], dislikedOrder: ['price'] },
+      { userId: 'u3', landmarkId: 'duomo', region: 'milan', ratingTier: 'highly-recommend', ratedAt: NOW - DAY, lovedOrder: ['atmosphere'], dislikedOrder: [] },
+      { userId: 'u4', landmarkId: 'brera', region: 'milan', ratingTier: 'probably-skip', ratedAt: NOW - DAY, lovedOrder: [], dislikedOrder: ['crowds'] },
+    );
+    await runDaily(db, { now: NOW, ds, slack: async () => ({ posted: false }) });
+    const doc = db.store.get('mapr_models').get('aspects');
+    expect(doc.computedAt).toBe(NOW);
+    expect(doc.places).toEqual({
+      'milan/duomo': { n: 2, loved: { atmosphere: 2, location: 1 }, disliked: { price: 1 } },
+      'milan/brera': { n: 1, loved: {}, disliked: { crowds: 1 } },
+    });
+  });
+
+  it('keeps going when the aspect tally write fails', async () => {
+    const db = fakeDb();
+    const collection = db.collection;
+    db.collection = (name) => {
+      const c = collection(name);
+      if (name !== 'mapr_models') return c;
+      return { ...c, doc: (id) => (id === 'aspects' ? { set: async () => { throw new Error('boom'); } } : c.doc(id)) };
+    };
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const out = await runDaily(db, { now: NOW, ds: dataset(), slack: async () => ({ posted: false }) });
+    expect(out.date).toBe('2026-10-04');
+    expect(err).toHaveBeenCalledWith('aspect tally failed:', 'boom');
+    err.mockRestore();
   });
 });
 

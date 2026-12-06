@@ -9,6 +9,7 @@ import { authHeaders } from '../apiAuth';
 import { ncfDocFor } from './experiments.js';
 import { ncfFromDoc } from './ncf.js';
 import { decodeNeighbors } from './similarity.js';
+import { aspectsFromDoc } from './placeKey.js';
 
 // Loads what the nightly job publishes (api/mapr-nightly.js) for on-device
 // ranking, and keeps it on the device for MODEL_CACHE_MS:
@@ -16,6 +17,7 @@ import { decodeNeighbors } from './similarity.js';
 //   ncf          mapr_models/ncf, or mapr_models/ncf_v2 for users in the
 //                Mapr v2 rollout (signed-in read; falls back to ncf)
 //   signals      mapr_models/signals        (signed-in read: check-ins this week per place)
+//   aspects      mapr_models/aspects        (signed-in read: rating aspects per place, the places map)
 //   userEmbedding mapr_user_models/{uid}    (owner-only read)
 //   neighbors    mapr_neighbors/{uid}       (owner-only read; taste neighbors, Phase 2)
 //   community    GET /api/community          (this viewer's lifts in launch cities, Phase 3)
@@ -107,9 +109,10 @@ export async function loadMaprModels({ uid, regions = [], nowMs = Date.now(), re
     const m = await cachedDoc(docName, [MODEL_COLLECTION, docName], ncfFromDoc, opts);
     return m || docName === NCF.modelDoc ? m : cachedDoc(NCF.modelDoc, [MODEL_COLLECTION, NCF.modelDoc], ncfFromDoc, opts);
   };
-  const [ncf, signals, user, neighbors, community, ...sims] = await Promise.all([
+  const [ncf, signals, aspects, user, neighbors, community, ...sims] = await Promise.all([
     loadNcf(),
     cachedDoc('signals', [MODEL_COLLECTION, 'signals'], (d) => ({ trending: d.trending || {}, visits: d.visits || {} }), opts),
+    cachedDoc('aspects', [MODEL_COLLECTION, 'aspects'], aspectsFromDoc, opts),
     cachedDoc(`user:${uid}`, [USER_MODEL_COLLECTION, uid], (d) => ({ byVersion: d.byVersion && typeof d.byVersion === 'object' ? d.byVersion : {}, stagnating: d.stagnating === true }), opts),
     cachedDoc(`neighbors:${uid}`, [NEIGHBORS_COLLECTION, uid], neighborsFromDoc, opts),
     loadCommunity(uid, regions, { nowMs, fetchCommunity }),
@@ -123,7 +126,7 @@ export async function loadMaprModels({ uid, regions = [], nowMs = Date.now(), re
   // embeddings (the doc keeps the last two, so a rollback still finds one).
   const emb = ncf?.version ? user?.byVersion?.[ncf.version] : null;
   const userEmbedding = Array.isArray(emb) ? emb : null;
-  return { similarity, ncf, signals, userEmbedding, serverStagnating: user?.stagnating === true, neighbors: neighbors || null, community: community || null };
+  return { similarity, ncf, signals, aspects: aspects || {}, userEmbedding, serverStagnating: user?.stagnating === true, neighbors: neighbors || null, community: community || null };
 }
 
 export function _resetModelMemory() {

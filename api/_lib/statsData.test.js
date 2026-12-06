@@ -44,4 +44,22 @@ describe('loadStatsData', () => {
     const { recommendationLog } = await loadStatsData(db);
     expect(recommendationLog[0].ncfModel).toBe('v2');
   });
+
+  it('keeps the rating aspects and would-return on reviews (Mapr aspect tally)', async () => {
+    const docsFor = (name) =>
+      name === 'reviews'
+        ? [
+            { id: 'u1_a', data: () => ({ userId: 'u1', landmarkId: 'a', lovedOrder: ['food', 'price'], dislikedOrder: ['crowds'], wouldReturn: 'never-again' }) },
+            { id: 'u1_c', data: () => ({ userId: 'u1', landmarkId: 'c', wouldReturn: true }) },
+            { id: 'u1_b', data: () => ({ userId: 'u1', landmarkId: 'b' }) },
+          ]
+        : [];
+    const query = (docs) => ({ orderBy: () => query(docs), limit: () => query(docs), startAfter: () => query([]), get: async () => ({ docs }) });
+    const db = { collection: (n) => query(docsFor(n)), collectionGroup: (n) => query(docsFor(n)) };
+    const { reviews } = await loadStatsData(db);
+    expect(reviews[0]).toMatchObject({ lovedOrder: ['food', 'price'], dislikedOrder: ['crowds'], wouldReturn: 'never-again' });
+    expect(reviews[1]).toMatchObject({ lovedOrder: [], dislikedOrder: [], wouldReturn: null });
+    // Only the ratingFlow ids ('yes' | 'probably-not' | 'never-again') are kept.
+    expect(reviews[2].wouldReturn).toBe(null);
+  });
 });

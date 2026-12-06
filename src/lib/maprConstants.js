@@ -103,6 +103,18 @@ export const PLACE_COMMENT_MULT = 1;
 export const PLACE_COMMENT_CAP = 6;
 export const PLACE_SCORE_CAP = 100;
 
+// "What made it great?" / "What let it down?" (maprRank/aspectTaste.js):
+// favor places strong in aspects the user loved, sink places weak in the ones
+// that let them down. Second strongest signal, owner 2026-11-18: the most it
+// moves a pick stays below one "Yes!" / "Never again" come-back answer
+// (tagScores WOULD_RETURN_WEIGHT x WOULD_RETURN_DELTAS) and above the most a
+// comment can (PLACE_COMMENT_CAP). Places need ASPECT_MIN_PLACE_REVIEWS
+// reviews with aspects to count; the user's taste reaches full weight at
+// ASPECT_FULL_CONFIDENCE_RATINGS of their own reviews with aspects.
+export const ASPECT_MAX_BOOST = 8;
+export const ASPECT_MIN_PLACE_REVIEWS = 2;
+export const ASPECT_FULL_CONFIDENCE_RATINGS = 10;
+
 // "I'd go" tap, then a "Didn't like it" rating: Mapr was wrong about this
 // place. The place drops a lot (extra, on top of the rating itself), the type
 // drops a little (the rating's tag effect is scaled by MISS_TYPE_FACTOR), and

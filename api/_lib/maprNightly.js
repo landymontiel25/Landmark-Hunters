@@ -26,6 +26,8 @@ import { sweepTipOrphans } from './tipModeration.js';
 import { recountRegionStats, scrubCheckinLocation, scrubLeaderboardCheckinIds } from './checkinUpkeep.js';
 import { followUpkeep } from './follows.js';
 import { runNeighbors } from './neighborsJob.js';
+import { tallyPlaceAspects } from '../../src/lib/maprRank/aspectTally.js';
+import { placeKey } from '../../src/lib/maprRank/placeKey.js';
 
 // Mapr Phase 1 batch work, run by api/mapr-nightly.js with the Admin SDK.
 //   daily   metrics report -> mapr_metrics/{date}, Slack, stagnation flags
@@ -35,6 +37,7 @@ import { runNeighbors } from './neighborsJob.js';
 //           Mapr v2 (while FEATURES.maprV2 is on): a second model with the
 //           v2 training -> mapr_models/ncf_v2 (+ ncf_v2_prev), its user
 //           embeddings under versions "v2-<time>" in the same user docs
+//   daily   rating aspects per place -> mapr_models/aspects
 // Totals only in mapr_metrics; per-user data only in owner-only user docs.
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -42,6 +45,8 @@ const BATCH = 400;
 const dateUtc = (ms) => new Date(ms).toISOString().slice(0, 10);
 const TIER_OK = new Set(NCF.positiveTiers);
 const reviewAt = (r) => r.ratedAt ?? r.updatedAt ?? r.createdAt ?? null;
+// "<canonical region>/<landmarkId>", the key signals and aspects share.
+const placeKeyOf = (x) => placeKey(x?.region, x?.landmarkId);
 
 async function commitInBatches(db, writes) {
   for (let i = 0; i < writes.length; i += BATCH) {
@@ -94,8 +99,10 @@ export function trendingCounts(ds, now = Date.now(), limit = TRENDING_LIMIT) {
   const since = now - 7 * DAY_MS;
   const counts = new Map();
   for (const c of ds.checkins || []) {
-    if (c.ratingOnly === true || !c.region || !c.landmarkId || !(c.createdAt >= since)) continue;
-    const k = `${c.region}/${c.landmarkId}`;
+    if (c.ratingOnly === true || !(c.createdAt >= since)) continue;
+    // Canonical region + current landmark id, the key every reader builds.
+    const k = placeKeyOf(c);
+    if (!k) continue;
     counts.set(k, (counts.get(k) || 0) + 1);
   }
   return Object.fromEntries([...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit));
@@ -109,7 +116,7 @@ export function visitCounts(ds, limit = VISITS_LIMIT) {
   const people = new Map();
   for (const c of ds.checkins || []) {
     if (c.ratingOnly === true || !c.region || !c.landmarkId || !c.userId) continue;
-    const k = `${canonicalRegionId(c.region)}/${c.landmarkId}`;
+    const k = placeKeyOf(c);
     if (!people.has(k)) people.set(k, new Set());
     people.get(k).add(c.userId);
   }
@@ -384,6 +391,14 @@ export async function runDaily(db, { now = Date.now(), ds = null, slack = postTo
       await writeDensityMetrics(db, date, density);
     } catch (e) {
       console.error('community density failed:', e?.message || e);
+    }
+    // Rating aspects per place for ranking (counts only, no user ids).
+    try {
+      const places = tallyPlaceAspects(data.reviews, placeKeyOf);
+      await db.collection(MODEL_COLLECTION).doc('aspects').set({ places, computedAt: now });
+      upkeep.aspects = Object.keys(places).length;
+    } catch (e) {
+      console.error('aspect tally failed:', e?.message || e);
     }
     try {
       upkeep.scrubbed = await scrubCheckinLocation(db);

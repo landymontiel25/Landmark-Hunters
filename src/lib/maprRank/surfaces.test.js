@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mixExploration, rankPlaces, tasteScorer } from './surfaces.js';
+import { aspectScorer, mixExploration, rankPlaces, tasteScorer } from './surfaces.js';
 import { FEATURES } from './config.js';
 import { rankTripPicks } from '../tripPlanner.js';
 import { seededRandom } from './experiments.js';
@@ -63,6 +63,42 @@ describe('rankPlaces (shared by every Mapr surface)', () => {
   });
 });
 
+describe('rating aspects in tasteScorer (aspectTaste.js)', () => {
+  // Two places equal on taste; "b" is strong in food, the aspect this user loves.
+  const a = { id: 'asp-a', regionId: 'milan', categories: ['food'] };
+  const b = { id: 'asp-b', regionId: 'milan', categories: ['food'] };
+  const aspects = { 'milan/asp-a': { n: 4, loved: { price: 2 }, disliked: { food: 2 } }, 'milan/asp-b': { n: 4, loved: { food: 4 }, disliked: {} } };
+  const myReviews = Object.fromEntries(
+    Array.from({ length: 10 }, (_, i) => [`seen-${i}`, { landmarkId: `seen-${i}`, region: 'milan', ratingTier: 'highly-recommend', lovedOrder: ['food'], dislikedOrder: [] }])
+  );
+
+  it('a place strong in an aspect the user loved rises above an otherwise-equal place', () => {
+    const plain = tasteScorer({ profile, myReviews, now: NOW });
+    expect(plain(a)).toBe(plain(b));
+    const fit = tasteScorer({ profile, myReviews, now: NOW, aspects });
+    expect(fit(b)).toBeGreaterThan(plain(b));
+    expect(fit(a)).toBeLessThan(plain(a));
+    const { ranked } = rankPlaces({ places: [a, b], uid: 'u1', profile, myReviews, models: { aspects }, now: NOW, features: ON });
+    expect(ranked.map((p) => p.id)).toEqual(['asp-b', 'asp-a']);
+  });
+
+  it('no aspects (no doc, or no reviews with aspects): identical to before', () => {
+    const before = tasteScorer({ profile, myReviews, now: NOW });
+    const noReviewAspects = Object.fromEntries(Object.entries(myReviews).map(([k, r]) => [k, { ...r, lovedOrder: [], dislikedOrder: [] }]));
+    for (const l of [a, b, ...milan.slice(0, 20)]) {
+      expect(tasteScorer({ profile, myReviews, now: NOW, aspects: {} })(l)).toBe(before(l));
+      expect(tasteScorer({ profile, myReviews: noReviewAspects, now: NOW, aspects })(l)).toBe(tasteScorer({ profile, myReviews: noReviewAspects, now: NOW })(l));
+    }
+    const plain = rankPlaces({ places: [a, b], uid: 'u1', profile, myReviews, now: NOW, features: ON }).ranked.map((p) => p.id);
+    expect(rankPlaces({ places: [a, b], uid: 'u1', profile, myReviews, models: { aspects: {} }, now: NOW, features: ON }).ranked.map((p) => p.id)).toEqual(plain);
+  });
+
+  it('the trip planner and Mapr chat add the same boost', () => {
+    expect(aspectScorer({ aspects, myReviews })(b)).toBeGreaterThan(0);
+    expect(aspectScorer({ aspects, myReviews })(b)).toBeCloseTo(tasteScorer({ profile, myReviews, now: NOW, aspects })(b) - tasteScorer({ profile, myReviews, now: NOW })(b), 6);
+  });
+});
+
 describe('trip planner uses the shared ranking', () => {
   it('ranks "The usual" with distance when signed in', () => {
     const picks = rankTripPicks({ pickType: 'usual', profile, regionIds: ['milan'], now: NOW, uid: 'u1', origin: MILAN });
@@ -91,7 +127,7 @@ describe('Mapr chat ranking block', () => {
   });
   it('reads the client summary and reviews', () => {
     expect(summaryScorer({ all: { food: 5, 'tech': 2 } })({ categories: ['food', 'tech'] })).toBe(7);
-    expect(reviewsMap([{ landmarkId: 'x', region: 'milan', tier: 'highly-recommend' }, { tier: 'bogus', landmarkId: 'y' }])).toEqual({ x: { landmarkId: 'x', region: 'milan', ratingTier: 'highly-recommend', visited: true, wouldReturn: null, visits: 0, landmarkName: '', categories: [] } });
+    expect(reviewsMap([{ landmarkId: 'x', region: 'milan', tier: 'highly-recommend' }, { tier: 'bogus', landmarkId: 'y' }])).toEqual({ x: { landmarkId: 'x', region: 'milan', ratingTier: 'highly-recommend', visited: true, wouldReturn: null, visits: 0, lovedOrder: [], dislikedOrder: [], landmarkName: '', categories: [] } });
     // "Would you come back?" and repeat visits come along (owner, 2026-11-24).
     expect(reviewsMap([{ landmarkId: 'x', tier: 'worth-trying', wouldReturn: 'yes', visits: 4 }]).x).toMatchObject({ wouldReturn: 'yes', visits: 4 });
   });

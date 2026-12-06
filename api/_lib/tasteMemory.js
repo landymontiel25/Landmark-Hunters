@@ -21,7 +21,7 @@ const toMs = (t) => (typeof t?.toMillis === 'function' ? t.toMillis() : Number.i
 const clean = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 
 // Pure: ratings and check-ins -> the memory.
-//   reviews:  [{ landmarkId, region, landmarkName, ratingTier, wouldReturn, comment, categories, ratedAt }]
+//   reviews:  [{ landmarkId, region, landmarkName, ratingTier, wouldReturn, comment, categories, ratedAt, lovedOrder, dislikedOrder }]
 //   checkins: [{ landmarkId, region, landmarkName, createdAtMs }]  (real visits only)
 export function buildTasteMemory({ reviews = [], checkins = [], findPlace = (r) => (r.region ? getLandmark(r.region, r.landmarkId) : null) } = {}) {
   const places = new Map();
@@ -41,6 +41,9 @@ export function buildTasteMemory({ reviews = [], checkins = [], findPlace = (r) 
     p.wouldReturn = r.wouldReturn || null;
     p.comment = clean(r.comment, 160);
     p.categories = Array.isArray(r.categories) ? r.categories : [];
+    // Rating aspects in tap order (aspectTaste.js), for the ranking.
+    if (Array.isArray(r.lovedOrder) && r.lovedOrder.length) p.lovedOrder = r.lovedOrder;
+    if (Array.isArray(r.dislikedOrder) && r.dislikedOrder.length) p.dislikedOrder = r.dislikedOrder;
     p.lastAt = Math.max(p.lastAt, toMs(r.ratedAt));
     places.set(key(r), p);
   }
@@ -72,7 +75,7 @@ export function buildTasteMemory({ reviews = [], checkins = [], findPlace = (r) 
     // For the ranking: one entry per rated or visited place, with its weight inputs.
     reviews: list
       .filter((p) => p.ratingTier || p.visits)
-      .map((p) => ({ landmarkId: p.landmarkId, region: p.region, name: p.name, tier: p.ratingTier || null, wouldReturn: p.wouldReturn || null, visits: p.visits, categories: p.categories || [], visited: p.visits > 0 })),
+      .map((p) => ({ landmarkId: p.landmarkId, region: p.region, name: p.name, tier: p.ratingTier || null, wouldReturn: p.wouldReturn || null, visits: p.visits, categories: p.categories || [], visited: p.visits > 0, ...(p.lovedOrder ? { lovedOrder: p.lovedOrder } : {}), ...(p.dislikedOrder ? { dislikedOrder: p.dislikedOrder } : {}) })),
     rated: list.filter((p) => p.ratingTier).length,
     visits: list.reduce((n, p) => n + p.visits, 0),
   };

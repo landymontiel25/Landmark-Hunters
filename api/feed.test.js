@@ -28,4 +28,26 @@ describe('buildFeed', () => {
     expect(tip.tip).toMatchObject({ text: 'Tip 2', why: 'Taste match: High' });
     expect(JSON.stringify(feed)).not.toMatch(/"lift"|"score"/);
   });
+
+  // The feed's reviews carry "Would you come back?", so the come-back clamp
+  // applies: a kind the user said "Never again" to gets no aspect lift.
+  it('gives no aspect lift to a kind the user said "Never again" to', async () => {
+    const bar = 'mcgillins-olde-ale-house';
+    const aspects = { [`philly/${bar}`]: { n: 5, loved: { atmosphere: 5 }, disliked: {} } };
+    const docs = (extra = {}) => {
+      const out = { 'users/me': { tagScores: { philly: { 'local-life': 20 } }, tagScoresAt: { philly: { 'local-life': NOW } } } };
+      for (let i = 0; i < 10; i++) out[`reviews/me_${i}`] = { userId: 'me', landmarkId: `elsewhere-${i}`, region: 'miami', ratingTier: 'worth-trying', lovedOrder: ['atmosphere'] };
+      return { ...out, ...extra };
+    };
+    const neverBar = { 'reviews/me_bar': { userId: 'me', landmarkId: 'rusty-nail', region: 'miami', ratingTier: 'highly-recommend', wouldReturn: 'never-again', landmarkName: 'Rusty Nail Bar', categories: ['food'] } };
+    const rankOf = async (extra, models) => (await buildFeed(fakeDb(docs(extra)), 'me', 'philly', { now: NOW, models: { community: {}, ...models } })).findIndex((x) => x.place.id === bar);
+    // Without "Never again" the aspects lift the bar (the control).
+    const plain = await rankOf({}, {});
+    const lifted = await rankOf({}, { aspects });
+    expect(lifted).toBeGreaterThanOrEqual(0);
+    expect(plain === -1 || lifted < plain).toBe(true);
+    // With it, the aspects change nothing.
+    expect(await rankOf(neverBar, { aspects })).toBe(await rankOf(neverBar, {}));
+  });
 });
+

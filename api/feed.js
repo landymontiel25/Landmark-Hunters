@@ -27,10 +27,13 @@ const TIERS = new Set(['highly-recommend', 'worth-trying', 'probably-skip']);
 export async function buildFeed(db, uid, region, { now = Date.now(), models = null } = {}) {
   const [userSnap, reviewsSnap] = await Promise.all([db.collection('users').doc(uid).get(), db.collection('reviews').where('userId', '==', uid).get()]);
   const profile = userSnap.exists ? userSnap.data() : null;
+  // The fields the taste scorer reads: tier, come-back answer and the place's
+  // name/categories (kinds of place), and the rating aspects. Review docs have
+  // no visit count.
   const myReviews = {};
   for (const d of reviewsSnap.docs) {
     const r = d.data();
-    if (r.landmarkId && TIERS.has(r.ratingTier)) myReviews[canonicalLandmarkId(r.landmarkId, r.region ? canonicalRegionId(r.region) : undefined)] = { landmarkId: r.landmarkId, region: r.region || null, ratingTier: r.ratingTier };
+    if (r.landmarkId && TIERS.has(r.ratingTier)) myReviews[canonicalLandmarkId(r.landmarkId, r.region ? canonicalRegionId(r.region) : undefined)] = { landmarkId: r.landmarkId, region: r.region || null, ratingTier: r.ratingTier, wouldReturn: r.wouldReturn ?? r.ratingWouldReturn ?? null, landmarkName: r.landmarkName || '', categories: Array.isArray(r.categories) ? r.categories : [], lovedOrder: r.lovedOrder || [], dislikedOrder: r.dislikedOrder || [] };
   }
   const m = models || (await loadServerModels({ uid, regions: [region], now, db, communityText: true }));
   const places = m?.community?.[region]?.places || {};
@@ -43,7 +46,7 @@ export async function buildFeed(db, uid, region, { now = Date.now(), models = nu
   const tipIds = new Set(tipped.map((l) => l.id));
   // Mapr's own picks: the 200 best taste fits first, then the full ranking
   // on those (a city can have thousands of places).
-  const fit = tasteScorer({ profile, myReviews, now });
+  const fit = tasteScorer({ profile, myReviews, now, aspects: m?.aspects || null });
   const shortlist = catalog
     .filter((l) => !tipIds.has(l.id) && !myReviews[l.id])
     .map((l) => [l, fit(l)])

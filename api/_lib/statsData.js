@@ -1,6 +1,7 @@
 import { FieldPath } from 'firebase-admin/firestore';
 import { STATS_MAX_DOCS, STATS_PAGE_SIZE } from '../../src/lib/statsConstants.js';
 import { TIP_SURFACE } from '../../src/lib/maprConstants.js';
+import { WOULD_RETURN } from '../../src/lib/ratingFlow.js';
 
 // Reads what the admin stats and the study summary need, with the Admin SDK
 // (which bypasses Firestore rules), in bounded batches. Each collection is
@@ -14,6 +15,9 @@ const ms = (v) => {
   if (v && typeof v.seconds === 'number') return v.seconds * 1000;
   return null;
 };
+
+// "Would you come back?" answers as saved on reviews ('yes' | 'probably-not' | 'never-again').
+const WOULD_RETURN_IDS = new Set(WOULD_RETURN.map((w) => w.id));
 
 // Pages through a query ordered by document id.
 export async function readAll(baseQuery, pick, { pageSize = STATS_PAGE_SIZE, maxDocs = STATS_MAX_DOCS } = {}) {
@@ -59,6 +63,10 @@ export async function loadStatsData(db) {
         pickSetId: x.pickSetId,
         region: x.region ?? null,
         disagreement: x.disagreement ? { reason: x.disagreement.reason } : null,
+        // Rating aspects in tap order and would-return (Mapr's aspect tally).
+        lovedOrder: Array.isArray(x.lovedOrder) ? x.lovedOrder : [],
+        dislikedOrder: Array.isArray(x.dislikedOrder) ? x.dislikedOrder : [],
+        wouldReturn: WOULD_RETURN_IDS.has(x.wouldReturn) ? x.wouldReturn : null,
       };
     }),
     take('pick_feedback', db.collection('pick_feedback'), (d) => {

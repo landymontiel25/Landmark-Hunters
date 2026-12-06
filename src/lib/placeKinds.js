@@ -188,6 +188,33 @@ export function kindAffinity(myReviews, findLandmark = () => null) {
   return out;
 }
 
+// The come-back answers alone, per kind, over the rated places of that kind:
+//   net    sum of RETURN_WEIGHT ({ bar: -1 } after one "Probably not" on a bar;
+//          Yes! answers can outweigh it)
+//   never  how many "Never again" answers (absolute: any one counts)
+// Same places and kinds as kindAffinity.
+export function comeBackByKind(myReviews, findLandmark = () => null) {
+  const net = {};
+  const never = {};
+  for (const r of Object.values(myReviews || {})) {
+    const answer = r?.wouldReturn ?? r?.ratingWouldReturn;
+    const w = RETURN_WEIGHT[answer] || 0;
+    if (!w) continue;
+    const place = findLandmark(r) || { name: r.landmarkName, categories: r.categories };
+    for (const k of mainKinds(place)) {
+      net[k] = (net[k] || 0) + w;
+      if (answer === 'never-again') never[k] = (never[k] || 0) + 1;
+    }
+  }
+  return { net, never };
+}
+// True when the user turned against one of this place's main kinds: any
+// "Never again" on that kind, or a net come-back answer below 0.
+export function comeBackBlocked(place, comeBack) {
+  if (!comeBack) return false;
+  return mainKinds(place).some((k) => (comeBack.never?.[k] || 0) > 0 || (comeBack.net?.[k] || 0) < 0);
+}
+
 // Onboarding swipe cards that name a kind of place. Swiping left on Pizza
 // means pizza places, not all food: the category moves too (tagScores), but
 // only this makes a pizza place rank below a steakhouse for someone who
