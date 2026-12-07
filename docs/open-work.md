@@ -3,6 +3,26 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Web /dashboard page and its access list (2026-12-06, NOT verified live)
+
+- A new page at landmarkhunters.com/dashboard. Who may open it is a list in
+  Firestore, `dashboard_access/admins` (`emails`, lowercased; `updatedAt`;
+  `updatedBy`), editable from the page.
+- Rules (`firestore.rules`, `dashboardListed()` / `startingOwner()`): only
+  signed-in accounts with a verified email on the list read or change it.
+  A change keeps 1 to 50 emails, is stamped with the writer's email and
+  server time, and can't remove the writer. No deletes, no list queries,
+  no other doc ids.
+- Bootstrap: while the doc is missing, the two starting owners
+  (landymontiel25@gmail.com, omontiel5@gmail.com, verified) may read it and
+  create it, with exactly those two emails. Nobody else can read a missing
+  doc.
+- Separate from the `admin-dashboard/` stats project (its own Vercel
+  project and password login) and from in-app Admin Mode, which still uses
+  `src/lib/admins.js`.
+- Rules tests are in `scripts/rules-test.mjs` ("dashboard access list") but
+  haven't run yet (no Java locally); CI's `rules` job runs them.
+
 ## Official Onboarding route maps follow real roads (2026-12-03, NOT verified live)
 
 A live check of the Test tab passed before the review fixes below (the

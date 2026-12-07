@@ -53,6 +53,16 @@
       "includeFiles": "public/places/**"
     }
   },
+  "rewrites": [
+    {
+      "source": "/dashboard",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/dashboard/",
+      "destination": "/index.html"
+    }
+  ],
   "crons": [
     {
       "path": "/api/study-summary",

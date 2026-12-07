@@ -16,7 +16,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, query, where,
-  writeBatch, increment, serverTimestamp, deleteField, addDoc, arrayUnion, arrayRemove, Timestamp,
+  writeBatch, increment, serverTimestamp, deleteField, addDoc, arrayUnion, arrayRemove, Timestamp, runTransaction,
 } from 'firebase/firestore';
 import { ref, getBytes, listAll, uploadBytes, deleteObject } from 'firebase/storage';
 import { periodKeysAt } from '../src/lib/periods.js';
@@ -2031,6 +2031,126 @@ console.log('security pass 4: database rules tightened');
   await t('avatar and community photo URLs on the project bucket are allowed', async () => {
     await assertSucceeds(updateDoc(doc(as('pn'), 'users/pn'), { avatarURL: avatar(BUCKET) }));
     await assertSucceeds(setDoc(doc(as('pn'), 'community_photos/miami__pl-9'), cp(shared(BUCKET))));
+  });
+}
+
+// The web /dashboard page's access list: dashboard_access/admins holds the
+// lowercased emails allowed in. Listed, verified accounts read and edit it;
+// the two starting owners may create it once.
+console.log('dashboard access list');
+{
+  const OWNER2 = 'omontiel5@gmail.com';
+  const byEmail = (uid, email, verified = true) => env.authenticatedContext(uid, { email, email_verified: verified }).firestore();
+  const accessDoc = (db, id = 'admins') => doc(db, `dashboard_access/${id}`);
+  const edit = (db, emails, by = ADMIN_EMAIL, extra = {}) =>
+    updateDoc(accessDoc(db), { emails, updatedAt: serverTimestamp(), updatedBy: by, ...extra });
+  const lead = () => byEmail('lead', ADMIN_EMAIL);
+
+  await reset();
+  await seed((db) => setDoc(accessDoc(db), { emails: [ADMIN_EMAIL, OWNER2], updatedAt: 1, updatedBy: ADMIN_EMAIL }));
+  await t('dashboard access: a listed verified admin reads the list and adds an email', async () => {
+    await assertSucceeds(getDoc(accessDoc(lead())));
+    await assertSucceeds(edit(lead(), [ADMIN_EMAIL, OWNER2, 'new@z.com']));
+  });
+  await t('dashboard access: an added email can then read; once removed, it cannot', async () => {
+    const xy = byEmail('xy', 'x@y.com');
+    await assertFails(getDoc(accessDoc(xy)));
+    await assertSucceeds(edit(lead(), [ADMIN_EMAIL, OWNER2, 'x@y.com']));
+    await assertSucceeds(getDoc(accessDoc(xy)));
+    await assertSucceeds(edit(lead(), [ADMIN_EMAIL, OWNER2]));
+    await assertFails(getDoc(accessDoc(xy)));
+  });
+  await t('dashboard access: an unlisted verified user cannot read or write', async () => {
+    const out = byEmail('out', 'out@z.com');
+    await assertFails(getDoc(accessDoc(out)));
+    await assertFails(edit(out, [ADMIN_EMAIL, OWNER2, 'out@z.com'], 'out@z.com'));
+  });
+  await t('dashboard access: an unverified token with a listed email cannot read or write', async () => {
+    const fake = byEmail('fake', ADMIN_EMAIL, false);
+    await assertFails(getDoc(accessDoc(fake)));
+    await assertFails(edit(fake, [ADMIN_EMAIL, OWNER2, 'evil@z.com']));
+  });
+  await t('dashboard access: signed out cannot read or write', async () => {
+    const anon = env.unauthenticatedContext().firestore();
+    await assertFails(getDoc(accessDoc(anon)));
+    await assertFails(edit(anon, [ADMIN_EMAIL]));
+  });
+  await t('dashboard access: an uppercase token email matches the lowercased list', async () => {
+    const upper = byEmail('upper', 'LandyMontiel25@Gmail.COM');
+    await assertSucceeds(getDoc(accessDoc(upper)));
+    await assertSucceeds(edit(upper, [ADMIN_EMAIL, OWNER2], ADMIN_EMAIL));
+  });
+  await t('dashboard access: emptying the list, removing yourself, extra keys, a wrong updatedBy or updatedAt are refused', async () => {
+    await assertFails(edit(lead(), []));
+    await assertFails(edit(lead(), [OWNER2]));
+    await assertFails(edit(lead(), [ADMIN_EMAIL, OWNER2], ADMIN_EMAIL, { role: 'owner' }));
+    await assertFails(edit(lead(), [ADMIN_EMAIL, OWNER2], OWNER2));
+    await assertFails(updateDoc(accessDoc(lead()), { emails: [ADMIN_EMAIL, OWNER2], updatedAt: Timestamp.fromMillis(1), updatedBy: ADMIN_EMAIL }));
+    await assertFails(edit(lead(), [ADMIN_EMAIL, ...Array.from({ length: 50 }, (_, i) => `a${i}@z.com`)]));
+  });
+  await t('dashboard access: list queries, deletes and other doc ids are refused', async () => {
+    await seed((db) => setDoc(accessDoc(db, 'other'), { emails: [ADMIN_EMAIL], updatedAt: 1, updatedBy: ADMIN_EMAIL }));
+    await assertFails(getDocs(collection(lead(), 'dashboard_access')));
+    await assertFails(deleteDoc(accessDoc(lead())));
+    await assertFails(getDoc(accessDoc(lead(), 'other')));
+    await assertFails(setDoc(accessDoc(lead(), 'extra'), { emails: [ADMIN_EMAIL, OWNER2], updatedAt: serverTimestamp(), updatedBy: ADMIN_EMAIL }));
+    await assertFails(updateDoc(accessDoc(lead(), 'other'), { emails: [ADMIN_EMAIL], updatedAt: serverTimestamp(), updatedBy: ADMIN_EMAIL }));
+    await assertFails(deleteDoc(accessDoc(lead(), 'other')));
+  });
+
+  // Bootstrap: the first write of the list.
+  const boot = (db, emails = [ADMIN_EMAIL, OWNER2], by = ADMIN_EMAIL) =>
+    setDoc(accessDoc(db), { emails, updatedAt: serverTimestamp(), updatedBy: by });
+  await t('dashboard access bootstrap: each starting owner can create it, with exactly the two emails in any order', async () => {
+    await reset();
+    await assertSucceeds(boot(lead()));
+    await reset();
+    await assertSucceeds(boot(byEmail('o2', OWNER2), [OWNER2, ADMIN_EMAIL], OWNER2));
+  });
+  await t('dashboard access bootstrap: other emails, unverified tokens and wrong lists are refused', async () => {
+    await reset();
+    await assertFails(boot(byEmail('out', 'out@z.com'), [ADMIN_EMAIL, OWNER2], 'out@z.com'));
+    await assertFails(boot(byEmail('fake', ADMIN_EMAIL, false)));
+    await assertFails(boot(env.unauthenticatedContext().firestore()));
+    await assertFails(boot(lead(), [ADMIN_EMAIL]));
+    await assertFails(boot(lead(), [ADMIN_EMAIL, OWNER2, 'x@y.com']));
+    await assertFails(boot(lead(), [ADMIN_EMAIL, 'x@y.com']));
+    await assertFails(boot(lead(), [ADMIN_EMAIL, OWNER2], OWNER2));
+  });
+  await t('dashboard access bootstrap: a starting owner can read the missing doc (an empty snapshot)', async () => {
+    await reset();
+    const snap = await assertSucceeds(getDoc(accessDoc(lead())));
+    if (snap.exists()) throw new Error('expected a missing doc');
+    await assertSucceeds(getDoc(accessDoc(byEmail('o2', OWNER2))));
+  });
+  await t('dashboard access bootstrap: nobody else can read the missing doc', async () => {
+    await reset();
+    await assertFails(getDoc(accessDoc(byEmail('out', 'out@z.com'))));
+    await assertFails(getDoc(accessDoc(byEmail('fake', ADMIN_EMAIL, false))));
+    await assertFails(getDoc(accessDoc(env.unauthenticatedContext().firestore())));
+    await assertFails(getDoc(accessDoc(lead(), 'other')));
+  });
+  await t('dashboard access bootstrap: read-then-create in one transaction works end to end', async () => {
+    await reset();
+    const db = lead();
+    await assertSucceeds(runTransaction(db, async (tx) => {
+      const snap = await tx.get(accessDoc(db));
+      if (!snap.exists()) tx.set(accessDoc(db), { emails: [ADMIN_EMAIL, OWNER2], updatedAt: serverTimestamp(), updatedBy: ADMIN_EMAIL });
+    }));
+    const after = await assertSucceeds(getDoc(accessDoc(db)));
+    if (!after.exists()) throw new Error('expected the doc to exist');
+  });
+  await t('dashboard access bootstrap: once it exists, a starting owner taken off the list cannot read it', async () => {
+    await reset();
+    await seed((db) => setDoc(accessDoc(db), { emails: [ADMIN_EMAIL, 'x@y.com'], updatedAt: 1, updatedBy: ADMIN_EMAIL }));
+    await assertFails(getDoc(accessDoc(byEmail('o2', OWNER2))));
+    await assertSucceeds(getDoc(accessDoc(lead())));
+  });
+  await t('dashboard access bootstrap: refused once the doc exists', async () => {
+    await reset();
+    await seed((db) => setDoc(accessDoc(db), { emails: ['z@z.com'], updatedAt: 1, updatedBy: 'z@z.com' }));
+    await assertFails(boot(lead()));
+    await assertFails(boot(byEmail('o2', OWNER2), [ADMIN_EMAIL, OWNER2], OWNER2));
   });
 }
 

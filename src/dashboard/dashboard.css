@@ -1,0 +1,231 @@
+/* The web dashboard (/dashboard). docs/design-language.md: white base
+   (black in dark), Inter, gold only on the one main action (Add). Tokens
+   match NewUILab.css; everything is scoped under .dash. */
+
+.dash {
+  --dash-bg: #ffffff;
+  --dash-surface: #f5f5f5;
+  --dash-line: #ebebeb;
+  --dash-text: #0a0a0a;
+  --dash-gold: #c9971a;
+  --dash-gold-ink: #1a1300;
+  --dash-press: rgba(0, 0, 0, 0.05);
+  --dash-ease: cubic-bezier(0.2, 0, 0, 1);
+  --dash-font: 'Inter', system-ui, -apple-system, sans-serif;
+
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--dash-bg);
+  color: var(--dash-text);
+  font-family: var(--dash-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* theme.css colors h1-h4 and p with the app's own tokens (near-white in
+   light mode), which beats inherited color. Every text element on the
+   dashboard takes the dashboard's text token instead. Secondary text stays
+   the same color: no gray text (docs/design-language.md). */
+.dash :is(h1, h2, h3, h4, p, label, li, span, div) {
+  color: var(--dash-text);
+}
+
+/* Inter only, no serif (docs/design-language.md, section 4). theme.css
+   gives headings the app's heading face, so the dashboard sets its own. */
+.dash :is(h1, h2, h3, h4, p, label, li, span, div, input, button) {
+  font-family: var(--dash-font);
+}
+
+.dash[data-mode='dark'] {
+  --dash-bg: #000000;
+  --dash-surface: #141414;
+  --dash-line: #242424;
+  --dash-text: #f5f5f5;
+  --dash-gold: #d4a42a;
+  --dash-press: rgba(255, 255, 255, 0.08);
+}
+
+.dash-loading {
+  color: var(--dash-text);
+  padding: 48px 16px;
+  text-align: center;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.dash-page {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 48px 16px 64px;
+}
+
+.dash-title {
+  color: var(--dash-text);
+  margin: 0;
+  font-size: 2rem;
+  line-height: 2.375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.dash-meta {
+  color: var(--dash-text);
+  margin: 4px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.dash-section {
+  margin-top: 28px;
+}
+
+.dash-heading {
+  color: var(--dash-text);
+  margin: 0 0 12px;
+  font-size: 1.25rem;
+  line-height: 1.625rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.dash-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--dash-line);
+}
+
+.dash-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--dash-line);
+}
+
+.dash-email {
+  color: var(--dash-text);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+  overflow-wrap: anywhere;
+}
+
+.dash-you {
+  color: var(--dash-text);
+  flex: none;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--dash-surface);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  font-weight: 600;
+}
+
+.dash-add {
+  margin-top: 28px;
+}
+
+.dash-label {
+  color: var(--dash-text);
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.6875rem;
+  line-height: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dash-add-row {
+  display: flex;
+  gap: 8px;
+}
+
+.dash-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--dash-surface);
+  color: var(--dash-text);
+  font: inherit;
+  font-size: 0.9375rem;
+}
+
+.dash-input::placeholder {
+  color: var(--dash-text);
+  opacity: 0.5;
+}
+
+.dash-input:focus-visible,
+.dash-btn:focus-visible,
+.dash-btn-primary:focus-visible {
+  outline: 2px solid var(--dash-gold);
+  outline-offset: 2px;
+}
+
+.dash-btn,
+.dash-btn-primary {
+  flex: none;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform 220ms var(--dash-ease),
+    background-color 200ms var(--dash-ease);
+}
+
+.dash-btn {
+  border: 1px solid var(--dash-line);
+  background: var(--dash-bg);
+  color: var(--dash-text);
+}
+
+.dash-btn:hover {
+  background: var(--dash-press);
+}
+
+.dash-btn-primary {
+  border: 0;
+  background: var(--dash-gold);
+  color: var(--dash-gold-ink);
+}
+
+.dash-btn:active,
+.dash-btn-primary:active {
+  transform: scale(0.96);
+  transition-duration: 90ms;
+}
+
+.dash-btn:disabled,
+.dash-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.dash-note {
+  color: var(--dash-text);
+  min-height: 1.125rem;
+  margin: 8px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash-btn,
+  .dash-btn-primary {
+    transition: background-color 200ms var(--dash-ease);
+  }
+  .dash-btn:active,
+  .dash-btn-primary:active {
+    transform: none;
+  }
+}

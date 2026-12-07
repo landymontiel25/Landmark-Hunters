@@ -762,6 +762,58 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid;
       allow delete: if false;
     }
+    // Who may open the web /dashboard page: dashboard_access/admins holds
+    // { emails: [lowercased], updatedAt, updatedBy }. Same verified-email
+    // rule as isAdmin() (an unverified email/password account can claim any
+    // address). A missing doc lets nobody in.
+    function dashboardListed() {
+      let accessPath = /databases/$(database)/documents/dashboard_access/admins;
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.get('email', null) is string
+        && exists(accessPath)
+        && request.auth.token.email.lower() in get(accessPath).data.emails;
+    }
+    // The two starting owners, who may create the list the first time
+    // (verified, same as dashboardListed()).
+    function startingOwner() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.get('email', null) is string
+        && request.auth.token.email.lower() in ['landymontiel25@gmail.com', 'omontiel5@gmail.com'];
+    }
+    // A new list or change: only these keys, 1-50 emails, stamped by the
+    // writer at server time, and the writer still on it (no removing
+    // yourself, so the list can't be emptied by its last admin).
+    function dashboardAccessOk(data) {
+      return data.keys().hasOnly(['emails', 'updatedAt', 'updatedBy'])
+        && data.emails is list
+        && data.emails.size() >= 1
+        && data.emails.size() <= 50
+        && data.updatedBy == request.auth.token.email.lower()
+        && data.updatedAt == request.time
+        && request.auth.token.email.lower() in data.emails;
+    }
+    match /dashboard_access/{docId} {
+      // A starting owner may also read the doc while it is missing, so the
+      // page's read-then-create bootstrap can run. Nobody else reads a
+      // missing doc.
+      allow get: if docId == 'admins'
+        && (dashboardListed() || (resource == null && startingOwner()));
+      allow list: if false;
+      allow update: if docId == 'admins' && dashboardListed()
+        && dashboardAccessOk(request.resource.data);
+      // Bootstrap: the first write, by one of the two starting owners, with
+      // exactly those two on the list. Once the doc exists, changes are
+      // updates and go through the list above.
+      allow create: if docId == 'admins'
+        && startingOwner()
+        && dashboardAccessOk(request.resource.data)
+        && request.resource.data.emails.size() == 2
+        && request.resource.data.emails.hasAll(['landymontiel25@gmail.com', 'omontiel5@gmail.com'])
+        && request.resource.data.emails.hasOnly(['landymontiel25@gmail.com', 'omontiel5@gmail.com']);
+      allow delete: if false;
+    }
     match /usernames/{name} {
       allow read: if request.auth != null;
       // Not by a guest (isGuest): no names reserved by throwaway accounts.

@@ -15,12 +15,22 @@ import { registerOfflineServiceWorker } from './lib/offlineMap';
 import { watchForNewVersion } from './lib/versionCheck';
 import { applyStoredTheme } from './lib/useTheme';
 import { ensurePlacePacks } from './lib/placePacks';
+import { isDashboardPath } from './dashboard/isDashboardPath';
+import DashboardRoot from './dashboard/LazyDashboardRoot.jsx';
+
+// The web dashboard (/dashboard, a real path, not a # route) is its own
+// chunk: the public site never downloads it.
+const onDashboard = isDashboardPath(window.location.pathname);
 
 // Before HashRouter takes over the URL -- ?ref=... lives in the real query
 // string, ahead of the # it routes on.
 applyStoredTheme();
-capturePendingReferralFromUrl();
-routeReferralLinkToSignup();
+// A referral link never lands on the dashboard; skip it there so the URL
+// stays /dashboard with no #.
+if (!onDashboard) {
+  capturePendingReferralFromUrl();
+  routeReferralLinkToSignup();
+}
 registerOfflineServiceWorker();
 watchForNewVersion();
 
@@ -29,10 +39,10 @@ createRoot(document.getElementById('root')).render(
     {/* Last resort: a crash in a provider (outside every per-screen boundary)
         gets the same recovery card instead of a blank white page. */}
     <ErrorBoundary>
-      <App />
+      {onDashboard ? <DashboardRoot /> : <App />}
     </ErrorBoundary>
   </StrictMode>
 );
 
 // Imported places load after the first screen so they never delay it.
-setTimeout(() => ensurePlacePacks().catch(() => {}), 1500);
+if (!onDashboard) setTimeout(() => ensurePlacePacks().catch(() => {}), 1500);
