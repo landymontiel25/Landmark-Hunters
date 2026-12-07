@@ -100,6 +100,31 @@ await t('"How did you hear": Facebook is an answer; the retired news-blog cannot
   await seed((db) => setDoc(doc(db, 'users/carol/private/main'), { heardFrom: 'news-blog', heardFromAt: at }));
   await assertSucceeds(setDoc(doc(as('carol'), 'users/carol/private/main'), { pushTokens: { t: { platform: 'ios' } } }, { merge: true }));
 });
+await t('hometown city: owner can set and change homeCity, alongside heardFrom', async () => {
+  const me = doc(as('erin'), 'users/erin/private/main');
+  await assertSucceeds(setDoc(me, { homeCity: 'miami' }));
+  await assertSucceeds(setDoc(me, { homeCity: 'lake-como' }, { merge: true }));
+  await assertSucceeds(updateDoc(me, { homeCity: 'park-city' }));
+  await assertSucceeds(setDoc(me, { homeCity: 'miami', heardFrom: 'instagram', heardFromAt: 1795000000000 }, { merge: true }));
+});
+await t('hometown city: others and signed-out users cannot write it', async () => {
+  await assertFails(setDoc(doc(as('bob'), 'users/erin/private/main'), { homeCity: 'paris' }, { merge: true }));
+  await assertFails(updateDoc(doc(as('bob'), 'users/erin/private/main'), { homeCity: 'paris' }));
+  await assertFails(setDoc(doc(as('bob'), 'users/fred/private/main'), { homeCity: 'paris' }));
+  await assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), 'users/erin/private/main'), { homeCity: 'paris' }, { merge: true }));
+});
+await t('hometown city: rejects non-ids, and unknown fields are still refused', async () => {
+  const me = doc(as('erin'), 'users/erin/private/main');
+  for (const homeCity of [42, '', 'x'.repeat(41), 'Miami', 'lake como', '<script>']) {
+    await assertFails(setDoc(me, { homeCity }, { merge: true }));
+  }
+  await assertFails(setDoc(me, { homeCity: 'miami', isAdmin: true }, { merge: true }));
+});
+await t('hometown city: merging it into an existing private doc works for the owner only', async () => {
+  await seed((db) => setDoc(doc(db, 'users/erin2/private/main'), { email: 'erin2@x.com', heardFrom: 'instagram', heardFromAt: 1795000000000 }));
+  await assertSucceeds(setDoc(doc(as('erin2'), 'users/erin2/private/main'), { homeCity: 'miami', updatedAt: serverTimestamp() }, { merge: true }));
+  await assertFails(setDoc(doc(as('bob'), 'users/erin2/private/main'), { homeCity: 'miami', updatedAt: serverTimestamp() }, { merge: true }));
+});
 await t('migration: owner can delete the legacy private fields (incl. email) off the public doc', () =>
   assertSucceeds(updateDoc(doc(as('alice'), 'users/alice'), { email: deleteField(), homeAddress: deleteField(), homeCoords: deleteField(), pushTokens: deleteField(), displayName: 'alice' })));
 await t('a public-doc email must still be the real one', () => assertFails(updateDoc(doc(as('bob'), 'users/bob'), { email: 'evil@x.com' })));

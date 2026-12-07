@@ -15,6 +15,7 @@ import { startItineraryCoach } from '../lib/itineraryCoach';
 import { useWelcomeBonus } from '../lib/useWelcomeBonus';
 import ErrorNotice from '../components/ErrorNotice';
 import { saveHeardFrom } from '../lib/heardFrom';
+import { saveHomeCity } from '../lib/homeCity';
 import { SkeletonList } from '../components/Skeleton';
 import { isFirstRunActive, markFirstRunDone } from '../lib/firstLaunch';
 import SwitchedAccountNotice from '../components/SwitchedAccountNotice';
@@ -267,6 +268,7 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
         signupPhase={progress?.signupPhase || null}
         onSignupPhase={(phase) => save({ step: 'signup', signupPhase: phase, winPoints })}
         onSwitchedToExisting={onSwitchedToExisting}
+        onHome={(cityId) => saveHomeCity(user.uid, cityId)}
         onHeard={(id, text) => (id === 'other' ? saveHeardFrom(user.uid, id, text) : saveHeardFrom(user.uid, id)).catch(() => {})}
         onFinish={finish}
       />

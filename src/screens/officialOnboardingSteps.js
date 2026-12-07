@@ -111,10 +111,12 @@ export const SAY = {
   hook: ['Start your journey now!'],
   // HomeAsk's default line (HometownTransition.jsx and its own Test-tab subtab).
   home: ["One last thing. Where's home? I'll remember it, so when you get back from a trip I can help you there too."],
-  // Onboarding's: asked, not saved yet (no rules-allowed field holds a
-  // hometown, and homeCoords would zero check-in points near downtown;
-  // docs/open-work.md), so the promise to remember it is dropped.
+  // Onboarding's question: no promise here. The real flow saves the pick
+  // (homeCity on the private doc, src/lib/homeCity.js) and only once that
+  // save lands does Mapr say homeSaved; a failed save (or the lab, which
+  // saves nothing) moves on without it.
   homeOnboarding: ["One last thing. Where's home?"],
+  homeSaved: ["Got it. I'll remember it, so when you get back from a trip I can help you there too."],
   // A guest who just signed up with email (owner, 2026-12-06): a quiet line,
   // never a step or a wait.
   verifyInbox: 'Check your inbox to verify your email.',

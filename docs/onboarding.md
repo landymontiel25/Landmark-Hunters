@@ -53,8 +53,16 @@ The 10 steps, in `OO_STEPS` order:
    with email, the tour and the next steps show "Check your inbox to verify
    your email." (no wait, no extra step).
 9. **home**: "One last thing. Where's home?" (`HomeAsk` with onboarding's
-   own line; its default stays for the Hometown Transition lab). Not saved
-   yet, so the promise to remember it is dropped (see `docs/open-work.md`).
+   own line; its default stays for the Hometown Transition lab). Finish
+   saves the city id as `homeCity` on the private doc
+   (`users/{uid}/private/main`, `saveHomeCity` in `src/lib/homeCity.js`;
+   Finish is off while it saves). Only once the save lands does Mapr say
+   "Got it. I'll remember it, so when you get back from a trip I can help
+   you there too." (`SAY.homeSaved`) with a Next button. A failed save, or
+   one still pending after 5 s (offline: Firestore only settles on the
+   server's answer), moves straight on without that line, and a late
+   success never brings it back (the write still syncs). The lab saves nothing and never
+   says it.
 10. **heard**: "How did you hear about Landmark Hunters?" Then the flow ends:
     `endOnboardingFlow({ complete: true })` records `ONBOARDING_VERSION`,
     every onboarding notice sent so far (v1 and v2) is marked read,

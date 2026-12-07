@@ -36,14 +36,17 @@ hear", then the Map with the Itinerary tab's coach. Details:
   notice and the banner ("Plan your first trip and I'll pick better for you")
   until it runs the new flow. Reaching the end records the version
   (`endOnboardingFlow({ complete: true })`).
-- Hometown in the real flow is asked but not saved yet: no rules-allowed
-  field holds a hometown (checked `firestore.rules`, the private doc's
-  allowlist, the Hometown Transition and profile code), `homeCoords` would
-  zero check-in points near the city center, and the private doc's rules
-  don't allow a new field. Onboarding's line is "One last thing.
-  Where's home?" (the promise to remember it is dropped; the Hometown
-  Transition lab keeps its own line). Needs a decision (a rules change
-  for a `homeCity` field, or saving it elsewhere).
+- Hometown in the real flow is saved (done 2026-12-06): the city id goes
+  to the owner-only private doc as `homeCity` (`users/{uid}/private/main`,
+  `src/lib/homeCity.js`; firestore.rules allows a 1-40 character
+  `^[a-z0-9-]+$` string), never `homeCoords` (that would zero check-in
+  points near the city center). FriendsContext merges it into
+  `myProfile.homeCity`. Mapr's "I'll remember it" line (`SAY.homeSaved`)
+  shows only after the save lands within 5 s; a failed or still pending
+  save (offline) moves on without it, and a late success never shows it. The
+  Test tab's simulation saves nothing and never says it. Nothing reads
+  `homeCity` yet (the Hometown Transition still picks home from Settings ->
+  Home or the city you're in).
 - The first check-in's win comes from that check-in's own result
   (CheckInContext `checkIn(place, { onCommitted })`, called by
   `commitCheckIn`), not from the check-in counter, so another check-in

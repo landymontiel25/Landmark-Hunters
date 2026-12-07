@@ -37,7 +37,11 @@ import './OfficialOnboardingFlow.css';
 //   onStep(id, why) move to a step
 //   trip            the planner's trip once "Start Your Visit" is tapped
 //   onTripStart(t)  "Start Your Visit": save it (real) or log it (lab)
-//   onHome(cityId), onHeard(id, text), onFinish()
+//   onHome(cityId)  save the hometown; returns a promise. Only once it
+//                   resolves (within HOME_SAVE_MS) does Mapr say it'll
+//                   remember it (SAY.homeSaved); a rejection, a timeout or
+//                   no onHome (the lab) just moves on
+//   onHeard(id, text), onFinish()
 //   note(text)      the lab's log (real: nothing)
 //   verifyNote      a guest just signed up with an unverified email: a
 //                   quiet "check your inbox" line on the steps after it
@@ -51,6 +55,11 @@ const TutorialTabs = lazy(() => import('./SignupTutorialLab').then((m) => ({ def
 // Walk when the first stop is close, else drive (the directions service's
 // own default split, api/directions.js).
 const WALK_METERS = 1200;
+
+// The hometown save's wait. Offline, a Firestore write only settles once the
+// server answers (maybe never), so past this the flow moves on without
+// "I'll remember it"; the write still syncs later, and the line never comes.
+const HOME_SAVE_MS = 5000;
 
 function Primary({ children, onClick, disabled = false }) {
   return (
@@ -523,6 +532,10 @@ export default function OfficialOnboardingFlow({
   // What the lab's end card lists; the real flow saves as it goes instead.
   const [result, setResult] = useState({ win: null, home: null, heard: null });
   const [home, setHome] = useState(null);
+  // The hometown save: 'saving' while onHome runs (Finish is off, a second
+  // tap does nothing), then the city id once it landed.
+  const [homeSave, setHomeSave] = useState(null);
+  const homeSaving = useRef(false);
 
   // The step after this one; past the last, the flow is finished.
   const next = (why, target = null) => {
@@ -611,6 +624,20 @@ export default function OfficialOnboardingFlow({
   ) : null;
 
   if (step === 'home') {
+    // Saved: Mapr's promise, then on.
+    if (homeSave && homeSave !== 'saving') {
+      return (
+        <div className="oof-gutter">
+          {inbox}
+          <div className="tut nav-clear">
+            <MaprSays lines={SAY.homeSaved} />
+            <button type="button" className="btn btn-primary btn-block fr-tap" onClick={() => next(`Hometown: ${cityById(homeSave)?.label} (saved)`)}>
+              Next {'\u{2192}'}
+            </button>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="oof-gutter">
         {inbox}
@@ -619,10 +646,38 @@ export default function OfficialOnboardingFlow({
           set={(patch) => setHome(patch.home ?? null)}
           note={() => {}}
           lines={SAY.homeOnboarding}
-          onNext={() => {
-            onHome?.(home);
-            setResult((r) => ({ ...r, home }));
-            next(`Hometown: ${cityById(home)?.label} (not saved)`);
+          busy={homeSave === 'saving'}
+          onNext={async () => {
+            if (homeSaving.current) return;
+            const picked = home;
+            setResult((r) => ({ ...r, home: picked }));
+            const notSaved = () => next(`Hometown: ${cityById(picked)?.label} (not saved)`);
+            if (!onHome) {
+              notSaved();
+              return;
+            }
+            homeSaving.current = true;
+            setHomeSave('saving');
+            let timer;
+            const saved = await Promise.race([
+              Promise.resolve()
+                .then(() => onHome(picked))
+                .then(
+                  () => true,
+                  () => false
+                ),
+              new Promise((r) => {
+                timer = setTimeout(() => r(false), HOME_SAVE_MS);
+              }),
+            ]);
+            clearTimeout(timer);
+            homeSaving.current = false;
+            if (!saved) {
+              setHomeSave(null);
+              notSaved();
+              return;
+            }
+            setHomeSave(picked);
           }}
         />
       </div>
