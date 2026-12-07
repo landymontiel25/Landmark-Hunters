@@ -94,6 +94,11 @@ html[data-theme='dark'] .pb {
   flex: 1;
   padding: 8px 16px 24px;
 }
+/* Step 5 (withCheckin): the check-in (TripCheckinStep, .oof) fills the
+   body's place with the same gutter. */
+.pb-checkin {
+  flex: 1;
+}
 .pb-title {
   margin: 4px 0 0;
   font-size: 32px;

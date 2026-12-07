@@ -5,6 +5,7 @@ import { useAuth } from '../lib/AuthContext';
 import { isAdmin } from '../lib/admins';
 import { useFeedCity } from '../lib/useFeedGate';
 import { useItineraryCoach } from '../lib/itineraryCoach';
+import { TabCoachRing } from './itineraryCoach/CoachVisuals';
 
 // 5 tabs -- Setup is no longer one of them (trips are built with the +
 // on the Itinerary tab now). Mapr sits dead center: it's the app's home
@@ -95,7 +96,7 @@ export default function BottomNav() {
         >
           <span className="nav-icon" aria-hidden="true">
             {item.icon}
-            {item.tab === 'itinerary' && coachStage === 'tab' && <span className="itin-coach-tab-ring" aria-hidden="true" />}
+            {item.tab === 'itinerary' && coachStage === 'tab' && <TabCoachRing />}
           </span>
           <span>{item.label}</span>
         </NavLink>

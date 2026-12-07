@@ -10,7 +10,8 @@ import { hasPhoto } from './nearbyPicks';
 import { annotateRoute, buildNearestNeighborRoute } from './routing';
 import { legMinutes, travelModesFor } from './travelModes';
 
-// The builder's four screens, in order.
+// The builder's four screens, in order. The Itinerary + adds a fifth, the
+// check-in (PlanBuilder withCheckin); onboarding has its own.
 export const PLAN_STEPS = ['city', 'categories', 'pick', 'plan'];
 
 // The city cards: the same six cities onboarding has always offered.

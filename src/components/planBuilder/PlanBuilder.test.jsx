@@ -9,12 +9,25 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 vi.mock('../../lib/smartSearch', () => ({ useSmartCitySearch: () => ({ cities: [], loading: false }) }));
 vi.mock('../LandmarkThumb', () => ({ default: ({ landmark }) => <span className="thumb">{landmark?.name}</span> }));
 vi.mock('./PlanMap', () => ({ default: ({ stops }) => <div data-testid="plan-map">{stops.length} pins</div> }));
+const checkinProps = vi.hoisted(() => ({ last: null }));
+vi.mock('./TripCheckinStep', () => ({
+  default: (props) => {
+    checkinProps.last = props;
+    return (
+      <div data-testid="trip-checkin">
+        <h1>Check in</h1>
+        {props.trip?.name} · {props.mode}
+      </div>
+    );
+  },
+}));
 
 let container;
 let root;
 afterEach(() => {
   act(() => root?.unmount());
   container?.remove();
+  checkinProps.last = null;
 });
 
 async function render(props = {}) {
@@ -34,6 +47,8 @@ const $$ = (sel) => [...container.querySelectorAll(sel)];
 const title = () => $('h1').textContent;
 const click = (node) => act(async () => node.click());
 const next = () => $('.pb-next');
+const startVisit = () => [...container.querySelectorAll('button')].find((b) => b.textContent === 'Start Your Visit');
+const progress = () => $('[role="progressbar"]');
 
 async function toPick() {
   await click($$('.pb-city').find((b) => b.textContent.includes('Miami')));
@@ -152,8 +167,55 @@ describe('PlanBuilder', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('four steps by default: Start Your Visit hands the trip over and stays on the plan', async () => {
+    const { onStart, onStepChange } = await render();
+    expect(progress().getAttribute('aria-valuemax')).toBe('4');
+    expect(progress().getAttribute('aria-label')).toBe('Step 1 of 4');
+    expect($$('.pb-progress-seg')).toHaveLength(4);
+    await toPlan();
+    await click(startVisit());
+    expect(onStart).toHaveBeenCalledTimes(1);
+    expect($('[data-testid="trip-checkin"]')).toBeNull();
+    expect(onStepChange.mock.calls.map((c) => c[0])).not.toContain('checkin');
+  });
+
+  it('withCheckin: five steps, and Start Your Visit goes on to the check-in with the trip', async () => {
+    const onSkip = vi.fn();
+    const { onStart, onStepChange } = await render({ mode: 'itinerary', withCheckin: true, checkinProps: { mode: 'real', uid: 'me', onSkip } });
+    expect(progress().getAttribute('aria-valuemax')).toBe('5');
+    expect(progress().getAttribute('aria-label')).toBe('Step 1 of 5');
+    expect($$('.pb-progress-seg')).toHaveLength(5);
+    await toPlan();
+    expect(progress().getAttribute('aria-valuenow')).toBe('4');
+    await click(startVisit());
+    expect(onStart).toHaveBeenCalledTimes(1);
+    const trip = onStart.mock.calls[0][0];
+    // Step 5: the check-in, with the trip that was just started.
+    expect($('[data-testid="trip-checkin"]')).not.toBeNull();
+    expect(progress().getAttribute('aria-valuenow')).toBe('5');
+    expect(progress().getAttribute('aria-label')).toBe('Step 5 of 5');
+    expect($$('.pb-progress-seg.is-on')).toHaveLength(5);
+    expect(checkinProps.last.trip).toBe(trip);
+    expect(checkinProps.last).toMatchObject({ mode: 'real', uid: 'me', onSkip });
+    expect(onStepChange).toHaveBeenLastCalledWith('checkin');
+    // No Next or Start Your Visit under the check-in: it has its own buttons.
+    expect($('.pb-foot')).toBeNull();
+    // Back returns to the plan.
+    await click($('.pb-back'));
+    expect(title()).toBe('Miami trip');
+    expect($('[data-testid="trip-checkin"]')).toBeNull();
+    expect(startVisit()).toBeTruthy();
+  });
+
   it('new files have no em dashes and never say "Your Mapr Pick"', () => {
-    for (const f of ['src/components/planBuilder/PlanBuilder.jsx', 'src/components/planBuilder/PlanMap.jsx', 'src/components/planBuilder/PlanBuilder.css', 'src/lib/planBuilder.js']) {
+    for (const f of [
+      'src/components/planBuilder/PlanBuilder.jsx',
+      'src/components/planBuilder/PlanMap.jsx',
+      'src/components/planBuilder/PlanBuilder.css',
+      'src/components/planBuilder/TripCheckinStep.jsx',
+      'src/components/itineraryCoach/CoachVisuals.jsx',
+      'src/lib/planBuilder.js',
+    ]) {
       const text = readFileSync(f, 'utf8');
       expect(text, f).not.toContain('—');
       expect(text, f).not.toMatch(/Your Mapr Pick/i);

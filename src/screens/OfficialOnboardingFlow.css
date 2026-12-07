@@ -1,5 +1,7 @@
 /* The onboarding flow's own screens (OfficialOnboardingFlow.jsx): the first
-   check-in, the win, the review ask, the summary and the lab's end card. Same
+   check-in, the win, the review ask, the summary and the lab's end card. The
+   check-in step is shared with the Itinerary + (planBuilder/TripCheckinStep.jsx),
+   which imports this file too. Same
    design language and tokens as the trip planner (PlanBuilder.css,
    docs/design-language.md): pure white (black in dark), Inter, black text,
    gold only for Mapr, the one main action and progress. 16 pt gutter, 44 pt
@@ -151,6 +153,13 @@ html[data-theme='dark'] .oof {
   font-size: 15px;
   font-weight: 600;
   text-decoration: none;
+}
+/* The Itinerary's "Open directions" is a button (it opens the Map). */
+button.oof-directions {
+  flex-shrink: 0;
+  background: var(--oof-bg);
+  font-family: inherit;
+  cursor: pointer;
 }
 .oof-checkin {
   margin-top: 12px;

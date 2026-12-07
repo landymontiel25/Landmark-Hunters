@@ -11,6 +11,7 @@ import { useTrip } from '../lib/TripContext';
 import { useAuth } from '../lib/AuthContext';
 import { saveTripToItinerary } from '../lib/planBuilder';
 import { coachBuiltTrip, coachOpenedItinerary, useItineraryCoach } from '../lib/itineraryCoach';
+import { PlusCoachHint, PlusCoachRing } from '../components/itineraryCoach/CoachVisuals';
 import { useGeo } from '../lib/GeoContext';
 import { useCheckIn } from '../lib/useCheckIn';
 import { useFriends } from '../lib/FriendsContext';
@@ -66,20 +67,11 @@ const ROUTE_BLUE = '#2b7fff';
 // we could recolor individually, only what we draw ourselves.
 const NAV_ROUTE_GREEN = '#22c55e';
 
-// The four-screen trip planner (city, categories, landmarks, your plan),
-// opened full-screen from the + in this tab's header (owner, 2026-12-06).
-// It replaced "Plan a trip with Mapr" and "Create New Trip" here.
+// The five-step trip planner (city, categories, landmarks, your plan, then
+// the check-in at the first stop), opened full-screen from the + in this
+// tab's header (owner, 2026-12-06; the check-in step 2026-12-07). It
+// replaced "Plan a trip with Mapr" and "Create New Trip" here.
 const PlanBuilder = lazy(() => import('../components/planBuilder/PlanBuilder'));
-
-// Three small arrows around the + while the coach is on it. Each is the
-// same arrow pointing right; CSS turns it to point at the +.
-function CoachArrow({ dir }) {
-  return (
-    <svg className={`itin-coach-arrow itin-coach-arrow--${dir}`} viewBox="0 0 16 16" width="16" height="16">
-      <path d="M2 8h10M8 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
 
 // Satellite basemap (matches the Explore map's default look).
 const SAT_TILE = {
@@ -290,6 +282,22 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   const [openRegion, setOpenRegion] = usePersistentState('itinerary.openRegion', null);
   // The + in the header opens the trip planner over everything.
   const [building, setBuilding] = useState(false);
+  // While it's open, body.itin-building raises the check-in's own screens
+  // and the toasts above it (styles/new-ui-live.css).
+  useEffect(() => {
+    if (!building) return undefined;
+    document.body.classList.add('itin-building');
+    return () => document.body.classList.remove('itin-building');
+  }, [building]);
+  // Going somewhere else (the check-in's photo Retake sets the hash, say)
+  // closes it, so it never sits over the new screen.
+  const routeKey = useLocation().key;
+  const builtAtKey = useRef(routeKey);
+  useEffect(() => {
+    if (building && builtAtKey.current !== routeKey) setBuilding(false);
+    builtAtKey.current = routeKey;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeKey]);
   const coachStage = useItineraryCoach(user?.uid);
   const [openSaved, setOpenSaved] = useState(false);
   const openReg = openRegion && myRegions.includes(openRegion) ? openRegion : null;
@@ -670,11 +678,16 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     });
   };
   // Start Your Visit in the + planner: save the trip as this city's
-  // itinerary, end the coach for good, and open the Map with directions
-  // through its stops in the planned order, like Start trip above.
+  // itinerary and end the coach for good. The planner then shows its fifth
+  // step, the check-in at the first stop.
   const startBuiltTrip = (built) => {
     saveTripToItinerary(tripActions, built);
     coachBuiltTrip(user?.uid);
+  };
+  // "Open directions" on the check-in: close the planner and open the Map
+  // with directions through the trip's stops in the planned order, like
+  // Start trip above.
+  const directionsForBuiltTrip = (built) => {
     setBuilding(false);
     const stops = (built?.stops || []).filter((s) => Number.isFinite(s.lat) && Number.isFinite(s.lng));
     if (!stops.length) return;
@@ -687,9 +700,23 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
       },
     });
   };
+  // The check-in step's way out: "Not there yet" and "Done" close the
+  // planner (the trip's saved); "Compete on the Leaderboard" opens it.
+  const checkinProps = {
+    mode: 'real',
+    uid: user?.uid || null,
+    guest: !!user?.isAnonymous,
+    onOpenDirections: directionsForBuiltTrip,
+    onSkip: () => setBuilding(false),
+    onDone: (result) => {
+      setBuilding(false);
+      if (result?.leaderboard) navigate('/leaderboard');
+    },
+  };
   // The header's + and, while the coach is on it, a gold ring, three
-  // arrows and a short label (lib/itineraryCoach.js). The hint is
-  // decorative: the button already says "Build a trip".
+  // arrows and a short label (lib/itineraryCoach.js, the look in
+  // components/itineraryCoach/CoachVisuals.jsx). The hint is decorative:
+  // the button already says "Build a trip".
   const coachOnPlus = coachStage === 'plus';
   const screenHead = (
     <>
@@ -701,16 +728,9 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
               <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" />
             </svg>
-            {coachOnPlus && <span className="itin-coach-ring" aria-hidden="true" />}
+            {coachOnPlus && <PlusCoachRing />}
           </button>
-          {coachOnPlus && (
-            <span className="itin-coach-hint" aria-hidden="true">
-              <CoachArrow dir="above" />
-              <CoachArrow dir="left" />
-              <CoachArrow dir="below" />
-              <span className="itin-coach-label">Build a trip</span>
-            </span>
-          )}
+          {coachOnPlus && <PlusCoachHint />}
         </span>
       </div>
     </>
@@ -722,7 +742,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     createPortal(
       <div className="itin-builder" role="dialog" aria-modal="true" aria-label="Build a trip">
         <Suspense fallback={<ScreenSkeleton label="Loading the trip planner" />}>
-          <PlanBuilder mode="itinerary" onStart={startBuiltTrip} onClose={() => setBuilding(false)} />
+          <PlanBuilder mode="itinerary" withCheckin checkinProps={checkinProps} onStart={startBuiltTrip} onClose={() => setBuilding(false)} />
         </Suspense>
       </div>,
       document.body
@@ -814,492 +834,501 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     statusOverrides[key] === 'past' ? 'moved to Past' : `\u{2705} all ${(landmarkIds || []).length} visited`;
   const openPhase = openReg ? soloPhase(openReg) : null;
 
-  // The bookmark's "Save for later" list, its own itinerary-style card.
-  const savedCount = (trip.savedForLater || []).length;
-  if (openSaved) return <SavedForLater onBack={() => setOpenSaved(false)} />;
+  // Each state of the tab (loading, error, empty, overview, a city's route).
+  // The planner renders beside it, outside these branches, so saving a
+  // first trip (empty to overview) doesn't remount it mid-flow.
+  const renderView = () => {
+    // The bookmark's "Save for later" list, its own itinerary-style card.
+    const savedCount = (trip.savedForLater || []).length;
+    if (openSaved) return <SavedForLater onBack={() => setOpenSaved(false)} />;
 
-  // Nothing planned on this device yet: wait for (or report a failure of)
-  // the group-trip load before deciding this really is a dead end.
-  if (myRegions.length === 0 && groupsLoading) {
-    return (
-      <div>
-        {sectionTabs}
-        <Skeleton width="60%" height={30} radius={10} style={{ marginBottom: 16 }} />
-        <SkeletonList count={2} label="Loading your itineraries" />
-      </div>
-    );
-  }
-  if (myRegions.length === 0 && groupsError && savedCount === 0) {
-    return (
-      <div className="empty-state">
-        {sectionTabs}
-        {screenHead}
-        <ErrorNotice error={groupsError} message={friendlyError(groupsError, "Couldn't load your group trips.")} onRetry={loadGroupTrips} />
-        {builder}
-      </div>
-    );
-  }
+    // Nothing planned on this device yet: wait for (or report a failure of)
+    // the group-trip load before deciding this really is a dead end.
+    if (myRegions.length === 0 && groupsLoading) {
+      return (
+        <div>
+          {sectionTabs}
+          <Skeleton width="60%" height={30} radius={10} style={{ marginBottom: 16 }} />
+          <SkeletonList count={2} label="Loading your itineraries" />
+        </div>
+      );
+    }
+    if (myRegions.length === 0 && groupsError && savedCount === 0) {
+      return (
+        <div className="empty-state">
+          {sectionTabs}
+          {screenHead}
+          <ErrorNotice error={groupsError} message={friendlyError(groupsError, "Couldn't load your group trips.")} onRetry={loadGroupTrips} />
+        </div>
+      );
+    }
 
-  // No personal itineraries AND no group trips -- true dead end.
-  if (myRegions.length === 0 && groupTrips.length === 0 && savedCount === 0) {
-    return (
-      <div className="empty-state">
-        {sectionTabs}
-        {screenHead}
-        <p>No itineraries yet. Tap + to build a trip.</p>
-        {builder}
-      </div>
-    );
-  }
+    // No personal itineraries AND no group trips -- true dead end.
+    if (myRegions.length === 0 && groupTrips.length === 0 && savedCount === 0) {
+      return (
+        <div className="empty-state">
+          {sectionTabs}
+          {screenHead}
+          <p>No itineraries yet. Tap + to build a trip.</p>
+        </div>
+      );
+    }
 
-  // Overview: your cities. Tap one to open its route.
-  if (!openReg) {
-    return (
-      <div>
-        {sectionTabs}
-        {screenHead}
-        {groupsLoading && <SkeletonList count={1} label="Loading group trips" />}
-        {groupsError && !groupsLoading && (
-          <ErrorNotice
-            error={groupsError}
-            message={friendlyError(groupsError, "Couldn't load your group trips.")}
-            onRetry={loadGroupTrips}
-            compact
+    // Overview: your cities. Tap one to open its route.
+    if (!openReg) {
+      return (
+        <div>
+          {sectionTabs}
+          {screenHead}
+          {groupsLoading && <SkeletonList count={1} label="Loading group trips" />}
+          {groupsError && !groupsLoading && (
+            <ErrorNotice
+              error={groupsError}
+              message={friendlyError(groupsError, "Couldn't load your group trips.")}
+              onRetry={loadGroupTrips}
+              compact
+            />
+          )}
+          <input
+            type="search"
+            className="itin-search"
+            aria-label="Search your itineraries"
+            placeholder="Search your trips"
+            autoComplete="off"
+            enterKeyHint="search"
+            value={itinQuery}
+            onChange={(e) => setItinQuery(e.target.value)}
           />
-        )}
-        <input
-          type="search"
-          className="itin-search"
-          aria-label="Search your itineraries"
-          placeholder="Search your trips"
-          autoComplete="off"
-          enterKeyHint="search"
-          value={itinQuery}
-          onChange={(e) => setItinQuery(e.target.value)}
-        />
-        {searching && tabGroups.length + tabSolo.length === 0 && (
-          <p className="screen-subtitle">No itinerary matches “{itinQuery.trim()}”.</p>
-        )}
-        {!searching && itinTab === 'past' && tabGroups.length + tabSolo.length > 0 && (
-          <p className="screen-subtitle" style={{ marginTop: 0 }}>
-            Itineraries move here once you've checked into every landmark on them.
-          </p>
-        )}
-        {!searching && tabGroups.length + tabSolo.length === 0 && !groupsLoading && !(savedCount > 0 && itinTab === 'current') && (
-          <p className="screen-subtitle">
-            {itinTab === 'past'
-              ? "Nothing here yet. Once you've checked into every landmark on an itinerary, it moves here."
-              : 'No current itineraries. Tap + to build a trip, or check Past.'}
-          </p>
-        )}
-        {savedCount > 0 && !searching && itinTab === 'current' && (
-          <button type="button" className="card itin-city-card" onClick={() => setOpenSaved(true)} style={{ marginBottom: 14 }}>
-            <div style={{ textAlign: 'left' }}>
-              <h3 style={{ margin: 0 }}>Save for later</h3>
-              <p style={{ margin: '4px 0 0', color: 'var(--color-parchment-dim)', fontSize: '0.85rem' }}>
-                {savedCount} saved {savedCount === 1 ? 'place' : 'places'}
-              </p>
-            </div>
-            <span className="itin-city-arrow">{'→'}</span>
-          </button>
-        )}
-        {groupInvites.length > 0 && itinTab === 'current' && !searching && (
-          <div className="card itin-invites" style={{ marginBottom: 18 }}>
-            <h3 style={{ margin: '0 0 8px' }}>Trip invitations</h3>
-            {groupInvites.map((t) => (
-              <div key={t.id} className="friend-row itin-invite-row">
-                <span>
-                  <strong>{t.name}</strong>
-                  <span className="screen-subtitle" style={{ display: 'block', margin: 0 }}>
-                    From {t.memberNames?.[t.ownerUid] || 'a friend'}
-                    {getRegion(t.regionId)?.name ? ` · ${getRegion(t.regionId).name}` : ''}
-                  </span>
-                </span>
-                <span style={{ display: 'flex', gap: 8 }}>
-                  <button type="button" className="btn btn-ghost btn-tight" disabled={answeringInvite === t.id} onClick={() => answerInvite(t, false)}>
-                    Decline
-                  </button>
-                  <button type="button" className="btn btn-primary btn-tight" disabled={answeringInvite === t.id} onClick={() => answerInvite(t, true)}>
-                    Accept
-                  </button>
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-        {tabGroups.length > 0 && (
-          <div style={{ marginBottom: 18 }}>
-            <h3 style={{ margin: '0 0 8px' }}>Group trips</h3>
-            {tabGroups.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                className="card itin-city-card"
-                onClick={() => navigate(`/group/${t.id}`)}
-              >
-                <TripPhotos places={(() => { const lms = new Map((getRegion(t.regionId)?.landmarks || []).map((l) => [l.id, l])); return (t.landmarkIds || []).map((id) => lms.get(id)).filter(Boolean); })()} />
-                <div style={{ textAlign: 'left' }}>
-                  <h3 style={{ margin: 0 }}>{t.name}</h3>
-                  <ItinWhere region={getRegion(t.regionId)} />
-                  {cardDate(t.createdAt) && <p className="itin-card-times">Created {cardDate(t.createdAt)}</p>}
-                  {(() => {
-                    const lms = new Map((getRegion(t.regionId)?.landmarks || []).map((l) => [l.id, l]));
-                    const names = (t.landmarkIds || []).map((id) => lms.get(id)?.name).filter(Boolean);
-                    const mins = (t.landmarkIds || []).reduce((n, id) => n + (lms.get(id)?.typicalMinutes ?? 15), 0);
-                    return (
-                      <>
-                        {names.length > 0 && <p className="itin-card-places">{placeSummary(names)}</p>}
-                        {mins > 0 && <p className="itin-card-times">About {fmtVisitMinutes(mins)} at the stops</p>}
-                      </>
-                    );
-                  })()}
-                  <p style={{ margin: '4px 0 0', color: 'var(--color-parchment-dim)', fontSize: '0.85rem' }}>
-                    {(t.memberUids || []).length} member{(t.memberUids || []).length !== 1 ? 's' : ''}
-                    {groupPhase(t) === 'past' ? ` · ${pastLabel(groupKey(t.id), t.landmarkIds)}` : ''}
-                  </p>
-                </div>
-                <span className="itin-city-arrow">{'→'}</span>
-              </button>
-            ))}
-          </div>
-        )}
-        {!searching && tabSolo.length > 0 && itinTab === 'current' && (
-          <p className="screen-subtitle">
-            {tabSolo.length} {tabSolo.length === 1 ? 'itinerary' : 'itineraries'} planned — tap one to see its route.
-          </p>
-        )}
-        {tabSolo.map((rid) => {
-          const r = getRegion(rid);
-          const count = catalogIdsFor(rid).length + (trip.placesByRegion?.[rid] || []).length;
-          const named = itineraryName(rid);
-          // The trip's real places and the time they take (typical visit
-          // length per place; Mapr-found places count 45 min).
-          const byId = new Map([...(r?.landmarks || []), ...customLms.filter((l) => l.region === rid)].map((l) => [l.id, l]));
-          const stops = catalogIdsFor(rid).map((id) => byId.get(id)).filter(Boolean);
-          const extra = trip.placesByRegion?.[rid] || [];
-          const placeNames = [...stops.map((l) => l.name), ...extra.map((p) => p.name)];
-          const minutes = stops.reduce((n, l) => n + (l.typicalMinutes ?? 15), 0) + extra.length * 45;
-          return (
-            <button key={rid} type="button" className="card itin-city-card" onClick={() => setOpenRegion(rid)}>
-              <TripPhotos places={stops} />
+          {searching && tabGroups.length + tabSolo.length === 0 && (
+            <p className="screen-subtitle">No itinerary matches “{itinQuery.trim()}”.</p>
+          )}
+          {!searching && itinTab === 'past' && tabGroups.length + tabSolo.length > 0 && (
+            <p className="screen-subtitle" style={{ marginTop: 0 }}>
+              Itineraries move here once you've checked into every landmark on them.
+            </p>
+          )}
+          {!searching && tabGroups.length + tabSolo.length === 0 && !groupsLoading && !(savedCount > 0 && itinTab === 'current') && (
+            <p className="screen-subtitle">
+              {itinTab === 'past'
+                ? "Nothing here yet. Once you've checked into every landmark on an itinerary, it moves here."
+                : 'No current itineraries. Tap + to build a trip, or check Past.'}
+            </p>
+          )}
+          {savedCount > 0 && !searching && itinTab === 'current' && (
+            <button type="button" className="card itin-city-card" onClick={() => setOpenSaved(true)} style={{ marginBottom: 14 }}>
               <div style={{ textAlign: 'left' }}>
-                <h3 style={{ margin: 0 }}>{named}</h3>
-                <ItinWhere region={r} />
-                {/* One meta line (owner, 2026-11-14): stops · time · past. */}
-                <p className="itin-card-times">
-                  {count} stop{count !== 1 ? 's' : ''}
-                  {minutes > 0 ? ` · about ${fmtVisitMinutes(minutes)}` : ''}
-                  {soloPhase(rid) === 'past' ? ` · ${pastLabel(rid, catalogIdsFor(rid))}` : ''}
+                <h3 style={{ margin: 0 }}>Save for later</h3>
+                <p style={{ margin: '4px 0 0', color: 'var(--color-parchment-dim)', fontSize: '0.85rem' }}>
+                  {savedCount} saved {savedCount === 1 ? 'place' : 'places'}
                 </p>
-                {placeNames.length > 0 && <p className="itin-card-places">{placeSummary(placeNames)}</p>}
               </div>
               <span className="itin-city-arrow">{'→'}</span>
             </button>
-          );
-        })}
-        {builder}
-      </div>
-    );
-  }
+          )}
+          {groupInvites.length > 0 && itinTab === 'current' && !searching && (
+            <div className="card itin-invites" style={{ marginBottom: 18 }}>
+              <h3 style={{ margin: '0 0 8px' }}>Trip invitations</h3>
+              {groupInvites.map((t) => (
+                <div key={t.id} className="friend-row itin-invite-row">
+                  <span>
+                    <strong>{t.name}</strong>
+                    <span className="screen-subtitle" style={{ display: 'block', margin: 0 }}>
+                      From {t.memberNames?.[t.ownerUid] || 'a friend'}
+                      {getRegion(t.regionId)?.name ? ` · ${getRegion(t.regionId).name}` : ''}
+                    </span>
+                  </span>
+                  <span style={{ display: 'flex', gap: 8 }}>
+                    <button type="button" className="btn btn-ghost btn-tight" disabled={answeringInvite === t.id} onClick={() => answerInvite(t, false)}>
+                      Decline
+                    </button>
+                    <button type="button" className="btn btn-primary btn-tight" disabled={answeringInvite === t.id} onClick={() => answerInvite(t, true)}>
+                      Accept
+                    </button>
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+          {tabGroups.length > 0 && (
+            <div style={{ marginBottom: 18 }}>
+              <h3 style={{ margin: '0 0 8px' }}>Group trips</h3>
+              {tabGroups.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className="card itin-city-card"
+                  onClick={() => navigate(`/group/${t.id}`)}
+                >
+                  <TripPhotos places={(() => { const lms = new Map((getRegion(t.regionId)?.landmarks || []).map((l) => [l.id, l])); return (t.landmarkIds || []).map((id) => lms.get(id)).filter(Boolean); })()} />
+                  <div style={{ textAlign: 'left' }}>
+                    <h3 style={{ margin: 0 }}>{t.name}</h3>
+                    <ItinWhere region={getRegion(t.regionId)} />
+                    {cardDate(t.createdAt) && <p className="itin-card-times">Created {cardDate(t.createdAt)}</p>}
+                    {(() => {
+                      const lms = new Map((getRegion(t.regionId)?.landmarks || []).map((l) => [l.id, l]));
+                      const names = (t.landmarkIds || []).map((id) => lms.get(id)?.name).filter(Boolean);
+                      const mins = (t.landmarkIds || []).reduce((n, id) => n + (lms.get(id)?.typicalMinutes ?? 15), 0);
+                      return (
+                        <>
+                          {names.length > 0 && <p className="itin-card-places">{placeSummary(names)}</p>}
+                          {mins > 0 && <p className="itin-card-times">About {fmtVisitMinutes(mins)} at the stops</p>}
+                        </>
+                      );
+                    })()}
+                    <p style={{ margin: '4px 0 0', color: 'var(--color-parchment-dim)', fontSize: '0.85rem' }}>
+                      {(t.memberUids || []).length} member{(t.memberUids || []).length !== 1 ? 's' : ''}
+                      {groupPhase(t) === 'past' ? ` · ${pastLabel(groupKey(t.id), t.landmarkIds)}` : ''}
+                    </p>
+                  </div>
+                  <span className="itin-city-arrow">{'→'}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {!searching && tabSolo.length > 0 && itinTab === 'current' && (
+            <p className="screen-subtitle">
+              {tabSolo.length} {tabSolo.length === 1 ? 'itinerary' : 'itineraries'} planned — tap one to see its route.
+            </p>
+          )}
+          {tabSolo.map((rid) => {
+            const r = getRegion(rid);
+            const count = catalogIdsFor(rid).length + (trip.placesByRegion?.[rid] || []).length;
+            const named = itineraryName(rid);
+            // The trip's real places and the time they take (typical visit
+            // length per place; Mapr-found places count 45 min).
+            const byId = new Map([...(r?.landmarks || []), ...customLms.filter((l) => l.region === rid)].map((l) => [l.id, l]));
+            const stops = catalogIdsFor(rid).map((id) => byId.get(id)).filter(Boolean);
+            const extra = trip.placesByRegion?.[rid] || [];
+            const placeNames = [...stops.map((l) => l.name), ...extra.map((p) => p.name)];
+            const minutes = stops.reduce((n, l) => n + (l.typicalMinutes ?? 15), 0) + extra.length * 45;
+            return (
+              <button key={rid} type="button" className="card itin-city-card" onClick={() => setOpenRegion(rid)}>
+                <TripPhotos places={stops} />
+                <div style={{ textAlign: 'left' }}>
+                  <h3 style={{ margin: 0 }}>{named}</h3>
+                  <ItinWhere region={r} />
+                  {/* One meta line (owner, 2026-11-14): stops · time · past. */}
+                  <p className="itin-card-times">
+                    {count} stop{count !== 1 ? 's' : ''}
+                    {minutes > 0 ? ` · about ${fmtVisitMinutes(minutes)}` : ''}
+                    {soloPhase(rid) === 'past' ? ` · ${pastLabel(rid, catalogIdsFor(rid))}` : ''}
+                  </p>
+                  {placeNames.length > 0 && <p className="itin-card-places">{placeSummary(placeNames)}</p>}
+                </div>
+                <span className="itin-city-arrow">{'→'}</span>
+              </button>
+            );
+          })}
+        </div>
+      );
+    }
 
-  // Same shape as the route that's about to appear: header, tags, then a
-  // card per stop.
-  if (geocoding) {
-    const stopCount = Math.min(Math.max(selectedLandmarks.length, 1), 4);
+    // Same shape as the route that's about to appear: header, tags, then a
+    // card per stop.
+    if (geocoding) {
+      const stopCount = Math.min(Math.max(selectedLandmarks.length, 1), 4);
+      return (
+        <div className="skeleton-screen" role="status" aria-live="polite">
+          <span className="visually-hidden">Mapping your {region.name} route…</span>
+          <Skeleton width={130} height={30} radius={999} style={{ marginBottom: 12 }} />
+          <Skeleton width="55%" height={30} radius={10} style={{ marginBottom: 10 }} />
+          <Skeleton width="70%" height={14} style={{ marginBottom: 18 }} />
+          {Array.from({ length: stopCount }, (_, i) => (
+            <SkeletonCard key={i} lines={2} />
+          ))}
+        </div>
+      );
+    }
+
+    // The Mapr line over the route (New UI): what is left and what is next.
+    const nextStop = orderedRoute.find((st) => !st.external && !claimedMap[st.id]);
+    const leftCount = orderedRoute.filter((st) => !st.external && !claimedMap[st.id]).length;
+    const maprNote =
+      internalCount === 0
+        ? null
+        : !nextStop
+          ? 'You checked into every stop on this trip. I can plan the next one when you want it.'
+          : `${leftCount} ${leftCount === 1 ? 'stop' : 'stops'} left. ${nextStop.name} is next.`;
+
     return (
-      <div className="skeleton-screen" role="status" aria-live="polite">
-        <span className="visually-hidden">Mapping your {region.name} route…</span>
-        <Skeleton width={130} height={30} radius={999} style={{ marginBottom: 12 }} />
-        <Skeleton width="55%" height={30} radius={10} style={{ marginBottom: 10 }} />
-        <Skeleton width="70%" height={14} style={{ marginBottom: 18 }} />
-        {Array.from({ length: stopCount }, (_, i) => (
-          <SkeletonCard key={i} lines={2} />
-        ))}
-      </div>
-    );
-  }
-
-  // The Mapr line over the route (New UI): what is left and what is next.
-  const nextStop = orderedRoute.find((st) => !st.external && !claimedMap[st.id]);
-  const leftCount = orderedRoute.filter((st) => !st.external && !claimedMap[st.id]).length;
-  const maprNote =
-    internalCount === 0
-      ? null
-      : !nextStop
-        ? 'You checked into every stop on this trip. I can plan the next one when you want it.'
-        : `${leftCount} ${leftCount === 1 ? 'stop' : 'stops'} left. ${nextStop.name} is next.`;
-
-  return (
-    <div>
-      <button className="btn btn-ghost btn-sm" style={{ marginBottom: 12 }} onClick={() => setOpenRegion(null)}>
-        {'←'} My Itineraries
-      </button>
-      <p className="nl-label">
-        {region.name} · {displayRoute.length} stop{displayRoute.length === 1 ? '' : 's'}
-      </p>
-      <div className="nl-title-row">
-        <EditableTitle value={itineraryName(region.id)} onSave={(name) => renameItinerary(region.id, name)} />
-        {internalCount > 0 && <ProgressRing found={visitedCount} total={internalCount} />}
-      </div>
-      <p className="screen-subtitle">
-        {itineraryName(region.id) !== region.name ? `${region.name} · ` : ''}
-        {itinerarySortLabel(sort)}
-        {sort !== 'custom'
-          ? ` from ${coords ? 'your current location' : trip.startingLocation || 'your starting point'}`
-          : ''}{' '}
-        · {displayRoute.length} stop{displayRoute.length === 1 ? '' : 's'}
-      </p>
-
-      {maprNote && <MaprLine>{maprNote}</MaprLine>}
-      <div className="nl-itin-tags" style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
-        <span className="tag">
-          {selectedLandmarks.length} landmark{selectedLandmarks.length !== 1 ? 's' : ''} in {region.name}
-        </span>
-        <span className="tag">
-          {visitedCount} of {internalCount} visited
-        </span>
-        {visitedCount > 0 && (
-          <button type="button" className="btn btn-ghost btn-tight" onClick={() => setShowRecap(true)}>
-            Trip Recap
-          </button>
-        )}
-      </div>
-
-
-      <div className="card section">
-        <h3 style={{ marginTop: 0 }}>Members</h3>
-        <div className="friend-row">
-          <span>{user ? `${myUsername || user.displayName || 'You'} (you)` : 'You'}</span>
+      <div>
+        <button className="btn btn-ghost btn-sm" style={{ marginBottom: 12 }} onClick={() => setOpenRegion(null)}>
+          {'←'} My Itineraries
+        </button>
+        <p className="nl-label">
+          {region.name} · {displayRoute.length} stop{displayRoute.length === 1 ? '' : 's'}
+        </p>
+        <div className="nl-title-row">
+          <EditableTitle value={itineraryName(region.id)} onSave={(name) => renameItinerary(region.id, name)} />
+          {internalCount > 0 && <ProgressRing found={visitedCount} total={internalCount} />}
         </div>
-        {user ? (
-          <button type="button" className="member-add-row" onClick={() => setShowAddMember(true)} disabled={converting}>
-            <AddSquareIcon />
-            {converting ? 'Adding…' : 'Add a user'}
-          </button>
-        ) : (
-          <p className="screen-subtitle" style={{ margin: '10px 0 0' }}>
-            <Link to="/profile">Sign in</Link> to plan this with friends.
-          </p>
-        )}
-        {showAddMember && (
-          <AddMemberSheet
-            title={`Add someone to ${itineraryName(region.id)}`}
-            excludeUids={user ? [user.uid] : []}
-            onPick={convertToGroup}
-            onClose={() => setShowAddMember(false)}
-          />
-        )}
-      </div>
+        <p className="screen-subtitle">
+          {itineraryName(region.id) !== region.name ? `${region.name} · ` : ''}
+          {itinerarySortLabel(sort)}
+          {sort !== 'custom'
+            ? ` from ${coords ? 'your current location' : trip.startingLocation || 'your starting point'}`
+            : ''}{' '}
+          · {displayRoute.length} stop{displayRoute.length === 1 ? '' : 's'}
+        </p>
 
-      {showRecap && (
-        <TripRecapCard
-          regionName={region.name}
-          visitedLandmarks={selectedLandmarks.filter((l) => claimedMap[l.id])}
-          onClose={() => setShowRecap(false)}
-        />
-      )}
-
-      <div className="itin-toolbar">
-        <div className="tabs nl-seg" style={{ margin: 0, flex: 1, maxWidth: 240 }}>
-          <button
-            type="button"
-            className={`tab-btn ${view === 'list' ? 'active' : ''}`} aria-pressed={!!(view === 'list')}
-            onClick={() => setView('list')}
-          >
-            List
-          </button>
-          <button
-            type="button"
-            className={`tab-btn ${view === 'map' ? 'active' : ''}`} aria-pressed={!!(view === 'map')}
-            onClick={() => setView('map')}
-          >
-            Map
-          </button>
+        {maprNote && <MaprLine>{maprNote}</MaprLine>}
+        <div className="nl-itin-tags" style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
+          <span className="tag">
+            {selectedLandmarks.length} landmark{selectedLandmarks.length !== 1 ? 's' : ''} in {region.name}
+          </span>
+          <span className="tag">
+            {visitedCount} of {internalCount} visited
+          </span>
+          {visitedCount > 0 && (
+            <button type="button" className="btn btn-ghost btn-tight" onClick={() => setShowRecap(true)}>
+              Trip Recap
+            </button>
+          )}
         </div>
-        {selectedLandmarks.length > 0 && (
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => {
-              if (editing) {
-                setSortPref('custom');
-                setEditing(false);
-              } else {
-                reorderLandmarks(region.id, displayRoute.map((s) => s.id));
-                setEditing(true);
-              }
-            }}
-          >
-            {editing ? `${'\u{2705}'} Done` : `${'✏️'} Edit List`}
-          </button>
-        )}
-      </div>
 
-      {!editing && selectedLandmarks.length > 0 && <TravelModePicker modes={modeChoice.modes} value={mode} picked={!!pickedMode} onChange={(m) => { rememberTravelMode(m); setPickedMode(m); }} />}
-      {!editing && selectedLandmarks.length > 1 && <ItinerarySort value={sortPref} onChange={setSortPref} />}
 
-      {view === 'map' && (
-        <div ref={mapRef}>
-          <ItineraryMap
-            origin={routeOrigin}
-            stops={displayRoute}
-            onDetails={(s) => (s.external ? safeHref(s.url) && window.open(safeHref(s.url), '_blank', 'noopener') : navigate(`/landmarks/${region.id}/${s.id}`))}
-            onInApp={startNav}
-            navPoints={nav?.data?.points}
-            navStopId={nav?.stop.id}
-            me={coords}
-          />
-          {nav && (
-            <TurnByTurnPanel
-              stop={nav.stop}
-              loading={nav.loading}
-              error={nav.error}
-              data={nav.data}
-              onRefresh={() => startNav(nav.stop)}
-              onClose={() => setNav(null)}
-              onStart={() => startTrip(nav.stop)}
+        <div className="card section">
+          <h3 style={{ marginTop: 0 }}>Members</h3>
+          <div className="friend-row">
+            <span>{user ? `${myUsername || user.displayName || 'You'} (you)` : 'You'}</span>
+          </div>
+          {user ? (
+            <button type="button" className="member-add-row" onClick={() => setShowAddMember(true)} disabled={converting}>
+              <AddSquareIcon />
+              {converting ? 'Adding…' : 'Add a user'}
+            </button>
+          ) : (
+            <p className="screen-subtitle" style={{ margin: '10px 0 0' }}>
+              <Link to="/profile">Sign in</Link> to plan this with friends.
+            </p>
+          )}
+          {showAddMember && (
+            <AddMemberSheet
+              title={`Add someone to ${itineraryName(region.id)}`}
+              excludeUids={user ? [user.uid] : []}
+              onPick={convertToGroup}
+              onClose={() => setShowAddMember(false)}
             />
           )}
         </div>
-      )}
 
-      <div style={{ display: view === 'list' ? 'block' : 'none' }}>
-        {selectedLandmarks.length === 0 && (
-          <div className="empty-state" style={{ padding: '20px 10px' }}>
-            <p style={{ margin: '0 0 12px' }}>No stops yet. Ask Mapr ("add Wynwood Walls to my itinerary") or pick landmarks.</p>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate('/landmarks')}>
-              {'\u{1F4CD}'} Pick Landmarks
+        {showRecap && (
+          <TripRecapCard
+            regionName={region.name}
+            visitedLandmarks={selectedLandmarks.filter((l) => claimedMap[l.id])}
+            onClose={() => setShowRecap(false)}
+          />
+        )}
+
+        <div className="itin-toolbar">
+          <div className="tabs nl-seg" style={{ margin: 0, flex: 1, maxWidth: 240 }}>
+            <button
+              type="button"
+              className={`tab-btn ${view === 'list' ? 'active' : ''}`} aria-pressed={!!(view === 'list')}
+              onClick={() => setView('list')}
+            >
+              List
+            </button>
+            <button
+              type="button"
+              className={`tab-btn ${view === 'map' ? 'active' : ''}`} aria-pressed={!!(view === 'map')}
+              onClick={() => setView('map')}
+            >
+              Map
             </button>
           </div>
-        )}
-        {displayRoute.length > 0 && (
-          <div className="itin-trip-actions">
-            <button type="button" className="btn btn-primary" onClick={editRouteOnMap}>
-              Get directions
-            </button>
-            <button type="button" className="btn btn-ghost" onClick={shareItinerary}>
-              Share
-            </button>
-            {allStopsLinks.map((href, i) => (
-              <a key={href} className="btn btn-ghost" href={href} target="_blank" rel="noreferrer">
-                {allStopsLinks.length > 1 ? `Google Maps, part ${i + 1} of ${allStopsLinks.length}` : 'All stops in Google Maps'}
-              </a>
-            ))}
-          </div>
-        )}
-        {orderedRoute.map((stop, idx) => (
-          <div
-            key={stop.id}
-            ref={registerNode(stop.id)}
-            style={{
-              transform: `translateY(${draggingId === stop.id ? dragY : shifts[stop.id] || 0}px)`,
-              transition: draggingId === stop.id ? 'none' : 'transform 150ms ease',
-              position: 'relative',
-              zIndex: draggingId === stop.id ? 20 : 1,
-            }}
-          >
-            {(idx > 0 || stop.distanceFromPrevMeters <= 80000) && (
-              <div className="route-travel">
-                {legLabel(stop.travelMinutesFromPrev || 1, mode)} ·{' '}
-                {formatDistance(stop.distanceFromPrevMeters, units)} {idx === 0 ? 'from you' : 'from the last stop'}
-              </div>
-            )}
-            <div className={`route-step ${editing ? 'route-step-editing' : ''} ${draggingId === stop.id ? 'dragging' : ''}`}>
-              {/* Edit List: remove on the left, drag handle on the right. */}
-              {editing ? (
-                <RemoveStopButton name={stop.name} onClick={() => setPendingRemove(stop)} />
-              ) : sort === 'custom' ? (
-                <DragHandle name={stop.name} onPointerDown={startDrag(stop.id)} onKeyDown={keyReorder(stop.id)} />
-              ) : (
-                <div className={`route-num ${claimedMap[stop.id] ? 'found' : ''}`}>{idx + 1}</div>
-              )}
-              <StopCard
-                stop={stop}
-                batch={orderedRoute}
-                visited={!!claimedMap[stop.id]}
-                photo={myPhotos[stop.id]?.[0]}
-                onOpen={
-                  stop.external && !stop.landmarkId
-                    ? undefined
-                    : () => navigate(stop.external ? `/landmarks/${stop.fromRegion}/${stop.landmarkId}` : `/landmarks/${region.id}/${stop.id}`)
+          {selectedLandmarks.length > 0 && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => {
+                if (editing) {
+                  setSortPref('custom');
+                  setEditing(false);
+                } else {
+                  reorderLandmarks(region.id, displayRoute.map((s) => s.id));
+                  setEditing(true);
                 }
-                onDirectionsInApp={() => startNav(stop)}
-                onRemove={() => setPendingRemove(stop)}
-                checkIn={{ user, firebaseEnabled, claimedMap, checkingIn, onCheckIn: checkIn }}
+              }}
+            >
+              {editing ? `${'\u{2705}'} Done` : `${'✏️'} Edit List`}
+            </button>
+          )}
+        </div>
+
+        {!editing && selectedLandmarks.length > 0 && <TravelModePicker modes={modeChoice.modes} value={mode} picked={!!pickedMode} onChange={(m) => { rememberTravelMode(m); setPickedMode(m); }} />}
+        {!editing && selectedLandmarks.length > 1 && <ItinerarySort value={sortPref} onChange={setSortPref} />}
+
+        {view === 'map' && (
+          <div ref={mapRef}>
+            <ItineraryMap
+              origin={routeOrigin}
+              stops={displayRoute}
+              onDetails={(s) => (s.external ? safeHref(s.url) && window.open(safeHref(s.url), '_blank', 'noopener') : navigate(`/landmarks/${region.id}/${s.id}`))}
+              onInApp={startNav}
+              navPoints={nav?.data?.points}
+              navStopId={nav?.stop.id}
+              me={coords}
+            />
+            {nav && (
+              <TurnByTurnPanel
+                stop={nav.stop}
+                loading={nav.loading}
+                error={nav.error}
+                data={nav.data}
+                onRefresh={() => startNav(nav.stop)}
+                onClose={() => setNav(null)}
+                onStart={() => startTrip(nav.stop)}
               />
-              {editing && <DragHandle className="drag-handle-end" name={stop.name} onPointerDown={startDrag(stop.id)} onKeyDown={keyReorder(stop.id)} />}
-            </div>
+            )}
           </div>
-        ))}
-      </div>
+        )}
 
-      <button type="button" className="btn btn-ghost btn-block" onClick={() => navigate('/')}>
-        Start Checking In on the Map
-      </button>
-
-      <button
-        type="button"
-        className="btn btn-ghost btn-block"
-        style={{ marginTop: 12 }}
-        onClick={() => {
-          const toPast = openPhase !== 'past';
-          setItineraryStatus(region.id, toPast ? 'past' : 'current');
-          setItinTab(toPast ? 'past' : 'current');
-          setOpenRegion(null);
-          toast.show(`Moved ${itineraryName(region.id)} to ${toPast ? 'Past' : 'Current'}.`, { tone: 'success' });
-        }}
-      >
-        {openPhase === 'past' ? 'Move back to Current' : 'Move to Past'}
-      </button>
-
-      <button type="button" className="btn btn-danger btn-block" style={{ marginTop: 12 }} onClick={() => setConfirmDelete(true)}>
-        {'\u{1F5D1}\u{FE0F}'} Delete Itinerary
-      </button>
-
-      {confirmDelete && (
-        <div className="modal-backdrop" onClick={() => setConfirmDelete(false)}>
-          <div className="modal-card" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ marginTop: 0 }}>{'\u{1F5D1}\u{FE0F}'} Delete this itinerary?</h3>
-            <p className="screen-subtitle" style={{ marginTop: 0 }}>
-              <strong>{itineraryName(region.id)}</strong> and its {displayRoute.length} stop{displayRoute.length === 1 ? '' : 's'} will
-              be removed. Your check-ins and ratings stay.
-            </p>
-            <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
-              <button className="btn btn-ghost btn-block" onClick={() => setConfirmDelete(false)}>
-                Keep it
-              </button>
-              <button className="btn btn-danger btn-block" onClick={deleteItinerary}>
-                Delete
+        <div style={{ display: view === 'list' ? 'block' : 'none' }}>
+          {selectedLandmarks.length === 0 && (
+            <div className="empty-state" style={{ padding: '20px 10px' }}>
+              <p style={{ margin: '0 0 12px' }}>No stops yet. Ask Mapr ("add Wynwood Walls to my itinerary") or pick landmarks.</p>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate('/landmarks')}>
+                {'\u{1F4CD}'} Pick Landmarks
               </button>
             </div>
-          </div>
+          )}
+          {displayRoute.length > 0 && (
+            <div className="itin-trip-actions">
+              <button type="button" className="btn btn-primary" onClick={editRouteOnMap}>
+                Get directions
+              </button>
+              <button type="button" className="btn btn-ghost" onClick={shareItinerary}>
+                Share
+              </button>
+              {allStopsLinks.map((href, i) => (
+                <a key={href} className="btn btn-ghost" href={href} target="_blank" rel="noreferrer">
+                  {allStopsLinks.length > 1 ? `Google Maps, part ${i + 1} of ${allStopsLinks.length}` : 'All stops in Google Maps'}
+                </a>
+              ))}
+            </div>
+          )}
+          {orderedRoute.map((stop, idx) => (
+            <div
+              key={stop.id}
+              ref={registerNode(stop.id)}
+              style={{
+                transform: `translateY(${draggingId === stop.id ? dragY : shifts[stop.id] || 0}px)`,
+                transition: draggingId === stop.id ? 'none' : 'transform 150ms ease',
+                position: 'relative',
+                zIndex: draggingId === stop.id ? 20 : 1,
+              }}
+            >
+              {(idx > 0 || stop.distanceFromPrevMeters <= 80000) && (
+                <div className="route-travel">
+                  {legLabel(stop.travelMinutesFromPrev || 1, mode)} ·{' '}
+                  {formatDistance(stop.distanceFromPrevMeters, units)} {idx === 0 ? 'from you' : 'from the last stop'}
+                </div>
+              )}
+              <div className={`route-step ${editing ? 'route-step-editing' : ''} ${draggingId === stop.id ? 'dragging' : ''}`}>
+                {/* Edit List: remove on the left, drag handle on the right. */}
+                {editing ? (
+                  <RemoveStopButton name={stop.name} onClick={() => setPendingRemove(stop)} />
+                ) : sort === 'custom' ? (
+                  <DragHandle name={stop.name} onPointerDown={startDrag(stop.id)} onKeyDown={keyReorder(stop.id)} />
+                ) : (
+                  <div className={`route-num ${claimedMap[stop.id] ? 'found' : ''}`}>{idx + 1}</div>
+                )}
+                <StopCard
+                  stop={stop}
+                  batch={orderedRoute}
+                  visited={!!claimedMap[stop.id]}
+                  photo={myPhotos[stop.id]?.[0]}
+                  onOpen={
+                    stop.external && !stop.landmarkId
+                      ? undefined
+                      : () => navigate(stop.external ? `/landmarks/${stop.fromRegion}/${stop.landmarkId}` : `/landmarks/${region.id}/${stop.id}`)
+                  }
+                  onDirectionsInApp={() => startNav(stop)}
+                  onRemove={() => setPendingRemove(stop)}
+                  checkIn={{ user, firebaseEnabled, claimedMap, checkingIn, onCheckIn: checkIn }}
+                />
+                {editing && <DragHandle className="drag-handle-end" name={stop.name} onPointerDown={startDrag(stop.id)} onKeyDown={keyReorder(stop.id)} />}
+              </div>
+            </div>
+          ))}
         </div>
-      )}
 
-      {pendingRemove && (
-        <div className="modal-backdrop" onClick={() => setPendingRemove(null)}>
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ marginTop: 0 }}>{'\u{1F5D1}\u{FE0F}'} Remove this stop?</h3>
-            <p className="screen-subtitle" style={{ marginTop: 0 }}>
-              Take <strong>{pendingRemove.name}</strong> off your {itineraryName(region.id)} itinerary? You can always add it back later.
-            </p>
-            <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
-              <button className="btn btn-ghost btn-block" onClick={() => setPendingRemove(null)}>
-                Keep it
-              </button>
-              <button className="btn btn-danger btn-block" onClick={confirmRemove}>
-                Remove
-              </button>
+        <button type="button" className="btn btn-ghost btn-block" onClick={() => navigate('/')}>
+          Start Checking In on the Map
+        </button>
+
+        <button
+          type="button"
+          className="btn btn-ghost btn-block"
+          style={{ marginTop: 12 }}
+          onClick={() => {
+            const toPast = openPhase !== 'past';
+            setItineraryStatus(region.id, toPast ? 'past' : 'current');
+            setItinTab(toPast ? 'past' : 'current');
+            setOpenRegion(null);
+            toast.show(`Moved ${itineraryName(region.id)} to ${toPast ? 'Past' : 'Current'}.`, { tone: 'success' });
+          }}
+        >
+          {openPhase === 'past' ? 'Move back to Current' : 'Move to Past'}
+        </button>
+
+        <button type="button" className="btn btn-danger btn-block" style={{ marginTop: 12 }} onClick={() => setConfirmDelete(true)}>
+          {'\u{1F5D1}\u{FE0F}'} Delete Itinerary
+        </button>
+
+        {confirmDelete && (
+          <div className="modal-backdrop" onClick={() => setConfirmDelete(false)}>
+            <div className="modal-card" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+              <h3 style={{ marginTop: 0 }}>{'\u{1F5D1}\u{FE0F}'} Delete this itinerary?</h3>
+              <p className="screen-subtitle" style={{ marginTop: 0 }}>
+                <strong>{itineraryName(region.id)}</strong> and its {displayRoute.length} stop{displayRoute.length === 1 ? '' : 's'} will
+                be removed. Your check-ins and ratings stay.
+              </p>
+              <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+                <button className="btn btn-ghost btn-block" onClick={() => setConfirmDelete(false)}>
+                  Keep it
+                </button>
+                <button className="btn btn-danger btn-block" onClick={deleteItinerary}>
+                  Delete
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Offline map download, last on the page. */}
-      <div style={{ marginTop: 24 }}>
-        <OfflineDownloadButton region={region} />
+        {pendingRemove && (
+          <div className="modal-backdrop" onClick={() => setPendingRemove(null)}>
+            <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+              <h3 style={{ marginTop: 0 }}>{'\u{1F5D1}\u{FE0F}'} Remove this stop?</h3>
+              <p className="screen-subtitle" style={{ marginTop: 0 }}>
+                Take <strong>{pendingRemove.name}</strong> off your {itineraryName(region.id)} itinerary? You can always add it back later.
+              </p>
+              <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+                <button className="btn btn-ghost btn-block" onClick={() => setPendingRemove(null)}>
+                  Keep it
+                </button>
+                <button className="btn btn-danger btn-block" onClick={confirmRemove}>
+                  Remove
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Offline map download, last on the page. */}
+        <div style={{ marginTop: 24 }}>
+          <OfflineDownloadButton region={region} />
+        </div>
       </div>
-    </div>
+    );
+  };
+
+  return (
+    <>
+      {renderView()}
+      {builder}
+    </>
   );
 }
 

@@ -2951,7 +2951,8 @@ html body[data-apple='profile'] .pf-stat3-btn:active {
 }
 
 /* Itinerary + (owner, 2026-12-06): one round button at the right of the
-   title row opens the four-screen trip planner. 44 pt, hairline, pill. */
+   title row opens the trip planner (five steps since 2026-12-07, the last
+   the check-in). 44 pt, hairline, pill. */
 .itin-head {
   margin-bottom: 12px;
 }
@@ -2991,6 +2992,14 @@ html body[data-apple='profile'] .pf-stat3-btn:active {
   -webkit-overflow-scrolling: touch;
   background: var(--nl-bg, #fff);
   color: var(--nl-text, #0a0a0a);
+}
+/* Its fifth step checks in for real: while it's open (body.itin-building,
+   set by Itinerary.jsx) the check-in's own screens (the post sheet, the
+   love-reason ask, the points blast) and the toasts show above it. */
+body.itin-building .modal-backdrop,
+body.itin-building .checkin-blast,
+body.itin-building .toast-stack {
+  z-index: 4200;
 }
 
 /* The Itinerary coach (lib/itineraryCoach.js): a gold ring pulses on the

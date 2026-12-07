@@ -2,6 +2,7 @@ import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from '
 import RegionSearch from '../RegionSearch';
 import LandmarkThumb from '../LandmarkThumb';
 import { MaprLine } from '../NewUI';
+import TripCheckinStep from './TripCheckinStep';
 import { usePlacePacksVersion } from '../../lib/placePacks';
 import { legLabel } from '../../lib/travelModes';
 import { cityById } from '../../screens/officialOnboardingSteps';
@@ -25,6 +26,11 @@ import './PlanBuilder.css';
 // want to explore, the landmarks, then the plan. One builder for onboarding,
 // the Itinerary and the Test tab. It never saves or navigates: "Start Your
 // Visit" hands the trip to the host (onStart). The words live here.
+//
+// withCheckin (the Itinerary +, 2026-12-07): a fifth step after "Start Your
+// Visit", the check-in at the first stop (TripCheckinStep, given the trip
+// and checkinProps). Back from it returns to the plan. Onboarding keeps the
+// four screens: it has its own check-in step.
 
 // Leaflet only loads once someone reaches the plan.
 const PlanMap = lazy(() => import('./PlanMap'));
@@ -76,14 +82,19 @@ function CityCard({ city, onPick }) {
   );
 }
 
-export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStart, onClose, onStepChange }) {
+const CHECKIN_STEPS = [...PLAN_STEPS, 'checkin'];
+
+export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStart, onClose, onStepChange, withCheckin = false, checkinProps = {} }) {
   const catalog = usePlacePacksVersion();
+  const steps = withCheckin ? CHECKIN_STEPS : PLAN_STEPS;
   const [city, setCity] = useState(() => startCity(initialCityId));
   const [step, setStep] = useState(() => (startCity(initialCityId) ? 1 : 0));
   const [categoryIds, setCategoryIds] = useState([]);
   const [pickedIds, setPickedIds] = useState([]);
   const [startAt, setStartAt] = useState(null);
-  const stepId = PLAN_STEPS[step];
+  // The trip "Start Your Visit" handed over, for the check-in step.
+  const [started, setStarted] = useState(null);
+  const stepId = steps[step];
 
   const titleRef = useRef(null);
   const rootRef = useRef(null);
@@ -129,6 +140,12 @@ export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStar
     if (stepId === 'pick') setStartAt(nextStartTime());
     setStep((s) => Math.min(s + 1, PLAN_STEPS.length - 1));
   };
+  const startVisit = () => {
+    onStart?.(trip);
+    if (!withCheckin) return;
+    setStarted(trip);
+    setStep(PLAN_STEPS.length);
+  };
   const goBack = () => setStep((s) => Math.max(0, s - 1));
 
   const where = city?.label || '';
@@ -148,12 +165,12 @@ export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStar
         <div
           className="pb-progress"
           role="progressbar"
-          aria-label={`Step ${step + 1} of ${PLAN_STEPS.length}`}
+          aria-label={`Step ${step + 1} of ${steps.length}`}
           aria-valuemin={1}
-          aria-valuemax={PLAN_STEPS.length}
+          aria-valuemax={steps.length}
           aria-valuenow={step + 1}
         >
-          {PLAN_STEPS.map((id, i) => (
+          {steps.map((id, i) => (
             <span key={id} className={`pb-progress-seg ${i <= step ? 'is-on' : ''}`} />
           ))}
         </div>
@@ -166,7 +183,9 @@ export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStar
         )}
       </div>
 
-      <div className="pb-body">
+      {stepId === 'checkin' && started && <TripCheckinStep {...checkinProps} trip={started} className="pb-checkin" titleRef={titleRef} />}
+
+      <div className="pb-body" hidden={stepId === 'checkin'}>
         {stepId === 'city' && (
           <>
             <h1 className="pb-title" ref={titleRef} tabIndex={-1}>
@@ -305,7 +324,7 @@ export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStar
       )}
       {stepId === 'plan' && trip && (
         <div className="pb-foot">
-          <button type="button" className="pb-primary" onClick={() => onStart?.(trip)}>
+          <button type="button" className="pb-primary" onClick={startVisit}>
             Start Your Visit
           </button>
         </div>

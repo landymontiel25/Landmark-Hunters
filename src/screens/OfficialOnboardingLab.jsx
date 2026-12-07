@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useAuth } from '../lib/AuthContext';
 import { buildTrip, recommendedLandmarks } from '../lib/planBuilder';
 import OfficialOnboardingFlow from './OfficialOnboardingFlow';
+import LabCoachPreview from './LabCoachPreview';
 import { OO_STEPS, PLAN_OO_IDS, cityById, flowSteps } from './officialOnboardingSteps';
 
 // Test tab "Official Onboarding" (owner, 2026-11-11; planner-first since
@@ -12,10 +13,13 @@ import { OO_STEPS, PLAN_OO_IDS, cityById, flowSteps } from './officialOnboarding
 // controls jump between the 10 steps, Restart starts over, and "Pretend
 // I'm at the place" puts you at the first stop for a pretend +100. "Full
 // screen" shows the flow alone above everything, phone-wide, for
-// screenshots.
+// screenshots. After Done, "See the map" shows what comes next: the map
+// with the Itinerary coach (LabCoachPreview), its stage in memory only.
 
 const STEP_IDS = flowSteps({ withSignup: true });
-const labelOf = (id) => (id === 'done' ? 'Done' : OO_STEPS.find((s) => s.id === id)?.label || id);
+// Past the steps: the end card, then the coach preview.
+const END_IDS = ['done', 'coach'];
+const labelOf = (id) => (id === 'done' ? 'Done' : id === 'coach' ? 'Coach preview' : OO_STEPS.find((s) => s.id === id)?.label || id);
 
 // A trip to jump into the steps after the planner with: Miami, three of
 // its recommended places. In memory only.
@@ -54,7 +58,7 @@ export default function OfficialOnboardingLab() {
     setLog([]);
     setRun((r) => r + 1);
   };
-  const index = step === 'done' ? STEP_IDS.length : STEP_IDS.indexOf(step);
+  const index = END_IDS.includes(step) ? STEP_IDS.length : STEP_IDS.indexOf(step);
 
   const flow = (
     <OfficialOnboardingFlow
@@ -71,6 +75,7 @@ export default function OfficialOnboardingLab() {
       note={note}
       onFinish={() => move('done', 'Finished')}
       onRestart={restart}
+      onSeeMap={() => move('coach', 'See the map')}
       planKey={planKey}
     />
   );
@@ -102,7 +107,7 @@ export default function OfficialOnboardingLab() {
           <button type="button" className="btn btn-ghost btn-sm" disabled={index === 0} onClick={() => jump(STEP_IDS[Math.max(0, index - 1)], 'Back')}>
             {'\u{2190}'} Back
           </button>
-          <button type="button" className="btn btn-ghost btn-sm" disabled={step === 'done'} onClick={() => (index + 1 >= STEP_IDS.length ? move('done', 'Next step') : jump(STEP_IDS[index + 1], 'Next step'))}>
+          <button type="button" className="btn btn-ghost btn-sm" disabled={END_IDS.includes(step)} onClick={() => (index + 1 >= STEP_IDS.length ? move('done', 'Next step') : jump(STEP_IDS[index + 1], 'Next step'))}>
             Next step {'\u{2192}'}
           </button>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => setFull(true)}>
@@ -116,10 +121,12 @@ export default function OfficialOnboardingLab() {
         </div>
       </div>
 
-      {step !== 'done' && <p className="oo-act">Act {OO_STEPS.find((s) => s.id === step)?.act}</p>}
+      {!END_IDS.includes(step) && <p className="oo-act">Act {OO_STEPS.find((s) => s.id === step)?.act}</p>}
 
       <FullScreenHost full={full} onExit={() => setFull(false)} onRestart={restart}>
         {flow}
+        {/* A key of its own: the flow beside it is keyed by run too. */}
+        {step === 'coach' && <LabCoachPreview key={`coach-${run}`} pretendHere={pretend} note={note} onRestart={restart} />}
       </FullScreenHost>
 
       {log.length > 0 && (
