@@ -1,8 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { usePlacePhoto } from '../lib/usePlacePhoto';
 import PlacePhotoCredit from './PlacePhotoCredit';
-import { IMAGE_CREDITS } from '../data/imageCredits';
-import { safeHref } from '../lib/safeHref';
+import CommonsCredit, { commonsCreditFor as creditFor } from './CommonsCredit';
 
 // swipeable: renders a horizontal scroll-snap gallery with dot indicators
 // when the landmark has more than one photo. Non-swipeable contexts (list
@@ -17,9 +16,6 @@ import { safeHref } from '../lib/safeHref';
 // A photo that fails to load is dropped from the set (so a gallery never
 // shows a broken-image icon); if none load, the colored category card shows
 // instead. Photos shimmer softly until they arrive.
-// Imported places carry their own credits; the catalog's live in IMAGE_CREDITS.
-const creditFor = (landmark, src) => IMAGE_CREDITS[src] || landmark.imageCredits?.[src] || null;
-
 export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', swipeable = false, myPhotos, onImageClick }) {
   // The landmark page's photo (lg) fills the width up to 640px by 460px
   // (owner, 2026-10-18: "make the picture bigger"). A phone can't go wider,
@@ -129,38 +125,11 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
   return (
     <div className={`postcard ${rotate === 'r' ? 'rot-r' : ''}`}>
       {body}
-      {images && size !== 'sm' && creditFor(landmark, images[shownIdx]) && <CommonsCredit credit={creditFor(landmark, images[shownIdx])} />}
+      {images && size !== 'sm' && creditFor(landmark, images[shownIdx]) && <CommonsCredit credit={creditFor(landmark, images[shownIdx])} className="place-photo-credit-caption" />}
       {!images && place.photo && <PlacePhotoCredit photo={place.photo} className="place-photo-credit-caption" />}
     </div>
   );
 }
 
-// "Photo: <author>, <license>" under a stored Wikimedia Commons photo; the
-// author links to the file page and the license to its terms.
-export function CommonsCredit({ credit }) {
-  const stop = (e) => e.stopPropagation();
-  return (
-    <span className="place-photo-credit place-photo-credit-caption">
-      Photo:{' '}
-      {credit.pageUrl ? (
-        <a href={safeHref(credit.pageUrl)} target="_blank" rel="noopener noreferrer" onClick={stop}>
-          {credit.author || 'Wikimedia Commons'}
-        </a>
-      ) : (
-        credit.author || 'Wikimedia Commons'
-      )}
-      {credit.license && (
-        <>
-          {', '}
-          {credit.licenseUrl ? (
-            <a href={safeHref(credit.licenseUrl)} target="_blank" rel="noopener noreferrer" onClick={stop}>
-              {credit.license}
-            </a>
-          ) : (
-            credit.license
-          )}
-        </>
-      )}
-    </span>
-  );
-}
+// Kept importable from here for existing callers.
+export { CommonsCredit };
