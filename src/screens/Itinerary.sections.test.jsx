@@ -102,4 +102,16 @@ describe('Itinerary sub-tabs', () => {
     expect(tab(el, 'Favorites').getAttribute('aria-selected')).toBe('true');
     expect(el.textContent).toContain('Vizcaya');
   });
+
+  // Owner, 2026-12-07: no em dash in the Current list's subtitle.
+  it.each([
+    [{ miami: 'Miami weekend' }, '1 itinerary planned. Tap one to see its route.'],
+    [{ miami: 'Miami weekend', paris: 'Paris week' }, '2 itineraries planned. Tap one to see its route.'],
+  ])('Current subtitle reads as two sentences, no em dash (%#)', async (itineraryNames, text) => {
+    localStorage.setItem('landmarkhunters.trip.v1', JSON.stringify({ itineraryNames }));
+    const el = await render();
+    const sub = [...el.querySelectorAll('p.screen-subtitle')].find((p) => p.textContent.includes('planned'));
+    expect(sub.textContent).toBe(text);
+    expect(sub.textContent).not.toContain('—');
+  });
 });
