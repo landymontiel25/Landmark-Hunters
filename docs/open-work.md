@@ -3,6 +3,37 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Itinerary +: five steps with the check-in (2026-12-07, NOT verified live)
+
+The Itinerary + runs the planner with a fifth step, the check-in
+(`PlanBuilder withCheckin`, `checkinProps`). "Start Your Visit" saves the
+trip (`saveTripToItinerary`) and ends the coach (`coachBuiltTrip`), then
+shows the check-in: the real one (server pays as usual), "Checked In!" with
+points and ranks, "Compete on the Leaderboard" (opens /leaderboard) or
+"Done" (closes); "Open directions" closes and opens the Map with the
+directions state; "Not there yet" closes. No review ask here (onboarding
+only). The check-in step is one shared component,
+`src/components/planBuilder/TripCheckinStep.jsx`, used by onboarding too
+(`first`, `showReviewAsk`). The coach's look is in
+`src/components/itineraryCoach/CoachVisuals.jsx` (no storage, for a later
+preview); the + label now reads "You can build" (the button's aria-label
+stays "Build a trip").
+
+The Test tab's Official Onboarding now goes on after Done into a coach
+preview (`src/screens/LabCoachPreview.jsx`, "See the map" on the end card):
+the coach's stage is in memory only, a drawn tab bar with the ring on
+Itinerary, then the + with its ring, three arrows and "You can build", and
+the five-step planner with the pretend check-in. Nothing is saved: the real
+coach's storage, the trip store, Firestore and navigation are never touched.
+
+- Not checked on a phone yet: while the planner is open, `Itinerary.jsx`
+  adds `body.itin-building`, which raises the check-in sheets, the check-in
+  blast and toasts above it (`styles/new-ui-live.css`; works on iOS 15.0,
+  no `:has`). A route change while the planner is open closes it. Check
+  that they show on top in light and dark mode.
+- The coach preview isn't checked on a phone yet either (inline and full
+  screen, light and dark mode).
+
 ## Planner-first onboarding (2026-12-06, NOT verified live)
 
 The real onboarding and the Test tab's Official Onboarding are now one flow,

@@ -85,8 +85,12 @@ describe('APP_HELP stays in sync with code constants', () => {
   });
   it('describes the Itinerary + planner and says the old trip buttons are gone (December 2026)', () => {
     expect(APP_HELP).toContain('Building a trip with +');
-    expect(APP_HELP).toContain('four screens: pick the city, pick the categories you like, pick the landmarks you want, then your plan');
-    expect(APP_HELP).toContain('"Start Your Visit" on the last screen saves the trip to your Itinerary and opens the Map with directions');
+    expect(APP_HELP).toContain('five steps: pick the city, pick the categories you like, pick the landmarks you want, your plan (the stops in order with the time they take), then check in');
+    expect(APP_HELP).toContain('"Start Your Visit" on the plan saves the trip to your Itinerary and goes on to step 5, the check-in');
+    expect(APP_HELP).toContain('"Open directions" closes the planner and opens the Map with directions');
+    expect(APP_HELP).toContain('"Not there yet" closes the planner');
+    expect(APP_HELP).toContain('a "You can build" label');
+    expect(APP_HELP).not.toContain('a "Build a trip" label');
     expect(APP_HELP).not.toContain('leads with "🧭 Plan a trip with Mapr"');
     expect(APP_HELP).not.toContain('"Create New Trip" sits under it');
     expect(APP_HELP).not.toContain("Itinerary's Create New Trip");

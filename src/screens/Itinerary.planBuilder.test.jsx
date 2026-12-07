@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
-// Owner, 2026-12-06: the Itinerary tab builds trips with one + in its header
-// (the four-screen planner). "Plan a trip with Mapr" and "Create New Trip"
-// are gone. Starting the built trip saves it and opens the Map with
-// directions. The coach rings the + (arrows and a label) on 'plus' only.
+// Owner, 2026-12-06: the Itinerary tab builds trips with one + in its header.
+// "Plan a trip with Mapr" and "Create New Trip" are gone. Owner, 2026-12-07:
+// the + runs all five steps (city, categories, landmarks, the plan, then the
+// check-in). Starting the built trip saves it and ends the coach, then the
+// check-in step offers the real check-in, "Open directions" (the Map with
+// directions) and "Not there yet". The coach rings the + (arrows and the
+// label "You can build") on 'plus' only.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
-import { act, useEffect } from 'react';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { act, useEffect, useState } from 'react';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -23,6 +26,8 @@ const h = vi.hoisted(() => ({
   groupsFail: false,
   loc: null,
   builderProps: null,
+  builderMounts: 0,
+  navigate: null,
   save: null,
 }));
 h.checkIn = { user: h.user, firebaseEnabled: true, claimedMap: {}, checkingIn: false, checkIn: () => {} };
@@ -54,16 +59,35 @@ vi.mock('react-leaflet', () => {
   return { MapContainer: Stub, TileLayer: Stub, Marker: Stub, Popup: Stub, Polyline: Stub, CircleMarker: Stub, useMap: () => ({}) };
 });
 vi.mock('../lib/planBuilder', () => ({ saveTripToItinerary: (...a) => h.save(...a) }));
-vi.mock('../components/planBuilder/PlanBuilder', () => ({
-  default: (props) => {
+// A stand-in with its own step, like the real one: a remount starts it over.
+function FakeBuilder(props) {
+  const [step, setStep] = useState('plan');
+  useEffect(() => {
+    h.builderMounts += 1;
+  }, []);
+  useEffect(() => {
     h.builderProps = props;
-    return <div data-testid="plan-builder">Plan builder ({props.mode})</div>;
-  },
-}));
+  });
+  return (
+    <div data-testid="plan-builder" data-step={step}>
+      Plan builder ({props.mode})
+      <button
+        type="button"
+        onClick={() => {
+          props.onStart(h.trip);
+          if (props.withCheckin) setStep('checkin');
+        }}
+      >
+        Fake Start Your Visit
+      </button>
+    </div>
+  );
+}
+vi.mock('../components/planBuilder/PlanBuilder', () => ({ default: (props) => <FakeBuilder {...props} /> }));
 
 import { startItineraryCoach, coachOpenedItinerary, getCoachStage } from '../lib/itineraryCoach';
 
-const BUILT = {
+const BUILT = (h.trip = {
   cityId: 'miami',
   regionId: 'miami',
   cityLabel: 'Miami',
@@ -75,7 +99,7 @@ const BUILT = {
   ],
   schedule: [],
   totalMinutes: 95,
-};
+});
 
 let container;
 let root;
@@ -86,15 +110,20 @@ afterEach(() => {
   localStorage.clear();
   h.groupsFail = false;
   h.builderProps = null;
+  h.builderMounts = 0;
   h.loc = null;
-  h.save.mockClear();
+  h.save.mockReset();
+  h.save.mockImplementation(() => 'miami');
+  document.body.classList.remove('itin-building');
 });
 
 function Probe() {
   const loc = useLocation();
+  const navigate = useNavigate();
   useEffect(() => {
     h.loc = loc;
-  }, [loc]);
+    h.navigate = navigate;
+  }, [loc, navigate]);
   return null;
 }
 
@@ -153,7 +182,7 @@ describe('Itinerary +: build a trip', () => {
     expect(texts(el).some((t) => /Create New Trip/.test(t))).toBe(false);
   });
 
-  it('+ opens the planner full-screen in itinerary mode, and onClose closes it', async () => {
+  it('+ opens the five-step planner full-screen in itinerary mode, and onClose closes it', async () => {
     await render();
     expect(document.querySelector('[data-testid="plan-builder"]')).toBeNull();
     await openBuilder();
@@ -161,11 +190,16 @@ describe('Itinerary +: build a trip', () => {
     expect(overlay).not.toBeNull();
     expect(overlay.querySelector('[data-testid="plan-builder"]')).not.toBeNull();
     expect(h.builderProps.mode).toBe('itinerary');
+    // Step 5, the check-in: the real one, with no review ask (onboarding only).
+    expect(h.builderProps.withCheckin).toBe(true);
+    expect(h.builderProps.checkinProps).toMatchObject({ mode: 'real', uid: 'me' });
+    expect(h.builderProps.checkinProps.showReviewAsk).toBeFalsy();
+    expect(h.builderProps.checkinProps.first).toBeFalsy();
     await act(async () => h.builderProps.onClose());
     expect(document.querySelector('.itin-builder')).toBeNull();
   });
 
-  it('Start saves the trip, ends the coach, closes the planner and opens the Map with directions', async () => {
+  it('Start Your Visit saves the trip and ends the coach, and the planner stays open on the check-in', async () => {
     startItineraryCoach('me');
     await render({ overview: true });
     await openBuilder();
@@ -176,6 +210,15 @@ describe('Itinerary +: build a trip', () => {
     expect(typeof actions.setRegionSelection).toBe('function');
     expect(saved).toBe(BUILT);
     expect(getCoachStage('me')).toBe('done');
+    expect(document.querySelector('.itin-builder')).not.toBeNull();
+    expect(h.loc.pathname).toBe('/itinerary');
+  });
+
+  it('"Open directions" on the check-in closes the planner and opens the Map with directions', async () => {
+    await render({ overview: true });
+    await openBuilder();
+    await act(async () => h.builderProps.onStart(BUILT));
+    await act(async () => h.builderProps.checkinProps.onOpenDirections(BUILT));
     expect(document.querySelector('.itin-builder')).toBeNull();
 
     expect(h.loc.pathname).toBe('/');
@@ -188,6 +231,84 @@ describe('Itinerary +: build a trip', () => {
       ['Stop C', 3],
     ]);
   });
+
+  it('"Not there yet" closes the planner and stays on the Itinerary', async () => {
+    await render({ overview: true });
+    await openBuilder();
+    await act(async () => h.builderProps.onStart(BUILT));
+    await act(async () => h.builderProps.checkinProps.onSkip('Not there yet'));
+    expect(document.querySelector('.itin-builder')).toBeNull();
+    expect(h.loc.pathname).toBe('/itinerary');
+  });
+
+  it('after the win, "Done" closes the planner; "Compete on the Leaderboard" opens the leaderboard', async () => {
+    await render({ overview: true });
+    await openBuilder();
+    await act(async () => h.builderProps.onStart(BUILT));
+    const win = { place: { id: 'a', name: 'Stop A' }, points: 100 };
+    await act(async () => h.builderProps.checkinProps.onDone({ win, why: 'Done', leaderboard: false }));
+    expect(document.querySelector('.itin-builder')).toBeNull();
+    expect(h.loc.pathname).toBe('/itinerary');
+
+    await openBuilder();
+    await act(async () => h.builderProps.onStart(BUILT));
+    await act(async () => h.builderProps.checkinProps.onDone({ win, why: 'Compete on the Leaderboard', leaderboard: true }));
+    expect(document.querySelector('.itin-builder')).toBeNull();
+    expect(h.loc.pathname).toBe('/leaderboard');
+  });
+});
+
+describe('Itinerary +: the planner survives the first save', () => {
+  // Saving a first trip flips the tab from its empty (or error) state to the
+  // overview. The planner must stay mounted through that, on the check-in.
+  for (const [name, setup] of [
+    ['the empty state', () => {}],
+    ['the error state', () => (h.groupsFail = true)],
+  ]) {
+    it(`from ${name}: Start Your Visit saves, the tab shows the trip, and step 5 stays up`, async () => {
+      setup();
+      h.save.mockImplementation((actions) => {
+        actions.renameItinerary('miami', 'Miami trip');
+        return 'miami';
+      });
+      const el = await render();
+      expect(el.textContent).not.toContain('Miami trip');
+      await openBuilder();
+      expect(h.builderMounts).toBe(1);
+      const start = [...document.querySelectorAll('.itin-builder button')].find((b) => b.textContent === 'Fake Start Your Visit');
+      await act(async () => start.click());
+
+      expect(h.save).toHaveBeenCalledTimes(1);
+      // The tab moved on to the overview with the new trip...
+      expect(el.textContent).toContain('Miami trip');
+      expect(el.textContent).not.toContain('No itineraries yet');
+      // ...and the planner is the same one, on its check-in step.
+      expect(h.builderMounts).toBe(1);
+      expect(document.querySelector('.itin-builder [data-testid="plan-builder"]').getAttribute('data-step')).toBe('checkin');
+    });
+  }
+
+  it('body.itin-building is on only while the planner is open', async () => {
+    await render();
+    expect(document.body.classList.contains('itin-building')).toBe(false);
+    await openBuilder();
+    expect(document.body.classList.contains('itin-building')).toBe(true);
+    await act(async () => h.builderProps.onClose());
+    expect(document.body.classList.contains('itin-building')).toBe(false);
+    await openBuilder();
+    act(() => root.unmount());
+    root = null;
+    expect(document.body.classList.contains('itin-building')).toBe(false);
+  });
+
+  it('a route change while it is open (the photo Retake) closes the planner', async () => {
+    await render({ overview: true });
+    await openBuilder();
+    await act(async () => h.builderProps.onStart(BUILT));
+    expect(document.querySelector('.itin-builder')).not.toBeNull();
+    await act(async () => h.navigate('/itinerary', { state: { retake: true } }));
+    expect(document.querySelector('.itin-builder')).toBeNull();
+  });
 });
 
 describe('Itinerary coach on the +', () => {
@@ -197,7 +318,7 @@ describe('Itinerary coach on the +', () => {
     expect(getCoachStage('me')).toBe('plus');
   });
 
-  it("on 'plus': a gold ring, three arrows and a short label, all decorative", async () => {
+  it("on 'plus': a gold ring, three arrows and the label \"You can build\", all decorative", async () => {
     startItineraryCoach('me');
     coachOpenedItinerary('me');
     const el = await render({ overview: true });
@@ -207,8 +328,10 @@ describe('Itinerary coach on the +', () => {
     const hint = el.querySelector('.itin-coach-hint');
     expect(hint.getAttribute('aria-hidden')).toBe('true');
     expect(hint.querySelectorAll('.itin-coach-arrow')).toHaveLength(3);
-    expect(hint.textContent).toBe('Build a trip');
+    expect(hint.textContent).toBe('You can build');
     expect(hint.textContent).not.toMatch(/—|!/);
+    // Only the visible label changed: the + still says what it does.
+    expect(plus().getAttribute('aria-label')).toBe('Build a trip');
   });
 
   it("nothing shows when the coach is 'off' or 'done', and it never comes back after a build", async () => {

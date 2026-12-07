@@ -1,0 +1,132 @@
+/* The Official Onboarding test's coach preview (LabCoachPreview.jsx): a
+   small phone with the map, the Itinerary tab and a drawn tab bar. Same
+   tokens as the flow (.oof in OfficialOnboardingFlow.css): pure white
+   (black in dark), black text, hairlines, gold only for Mapr, the coach and
+   the one main action. The coach's ring, arrows and label are the real
+   ones (.itin-coach-* in styles/new-ui-live.css). */
+
+.lcp .nl-mapr {
+  margin-top: 12px;
+}
+.lcp-phone {
+  display: flex;
+  flex-direction: column;
+  max-width: 375px;
+  min-height: 480px;
+  margin: 16px auto 0;
+  overflow: hidden;
+  border: 1px solid var(--oof-line);
+  border-radius: 28px;
+  background: var(--oof-bg);
+}
+.lcp-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+/* The map: a quiet drawn surface with a few pins. */
+.lcp-map {
+  position: relative;
+  flex: 1;
+  min-height: 380px;
+  background:
+    linear-gradient(90deg, transparent 47%, var(--oof-line) 47%, var(--oof-line) 53%, transparent 53%),
+    linear-gradient(0deg, transparent 58%, var(--oof-line) 58%, var(--oof-line) 62%, transparent 62%),
+    var(--oof-surface);
+}
+.lcp-pin {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--oof-bg);
+  border-radius: 999px;
+  background: var(--oof-text);
+}
+.lcp-pin--a {
+  top: 22%;
+  left: 24%;
+}
+.lcp-pin--b {
+  top: 48%;
+  left: 66%;
+}
+.lcp-pin--c {
+  top: 72%;
+  left: 36%;
+}
+
+/* A tab's screen: label, title row with the +, the trips. */
+.lcp-screen {
+  flex: 1;
+  padding: 16px;
+}
+.lcp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0 12px;
+}
+.lcp-screen-title {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.lcp-trips {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lcp-trip {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--oof-line);
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+/* The drawn tab bar: buttons only, 44 pt targets. */
+.lcp-tabbar {
+  display: flex;
+  justify-content: space-around;
+  padding: 6px 4px 10px;
+  border-top: 1px solid var(--oof-line);
+}
+.lcp-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--oof-text);
+  font: inherit;
+  font-size: 11px;
+  line-height: 14px;
+  cursor: pointer;
+}
+.lcp-tab.active {
+  font-weight: 600;
+}
+.lcp-tab-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 24px;
+  font-size: 20px;
+  line-height: 24px;
+}
+
+/* The planner inside the phone. */
+.lcp-builder {
+  flex: 1;
+  max-height: 680px;
+  overflow-y: auto;
+}

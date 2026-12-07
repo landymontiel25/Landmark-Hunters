@@ -1,25 +1,15 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import PlanBuilder from '../components/planBuilder/PlanBuilder';
 import { MaprLine } from '../components/NewUI';
 import { MaprBubble, MaprSays } from '../components/MaprTutorial';
 import OnboardingPitch from '../components/OnboardingPitch';
 import HeardFromQuestion from '../components/HeardFromQuestion';
 import SignInForm from '../components/SignInForm';
-import CheckInButton from '../components/CheckInButton';
+import TripCheckinStep from '../components/planBuilder/TripCheckinStep';
 import { HomeAsk } from './HometownTransition';
-import { useGeo } from '../lib/GeoContext';
-import { useUnits, formatDistance } from '../lib/UnitsContext';
-import { useCheckIn } from '../lib/useCheckIn';
-import { ALL_LANDMARKS, getLandmark } from '../data/regions';
-import { placesNearby } from '../lib/firstCheckIn';
-import { radiusFor } from '../lib/checkinRules';
-import { annotateRoute, mapsDeepLink, routeFor } from '../lib/routing';
-import { legLabel, legMinutes } from '../lib/travelModes';
 import { planSummary, durationLabel } from '../lib/planBuilder';
-import { requestAppReview } from '../lib/appReview';
-import { firstWinRanks } from '../lib/onboardingRanks';
 import { HEARD_FROM, cleanHeardFromOther } from '../lib/heardFromOptions';
-import { CHECKIN_POINTS, OO_TABS, PLAN_OO_IDS, PLAN_TO_OO, SAY, cityById, cityName, emphasizeEveryTime, nearestStop } from './officialOnboardingSteps';
+import { OO_TABS, PLAN_OO_IDS, PLAN_TO_OO, SAY, cityById, cityName, emphasizeEveryTime } from './officialOnboardingSteps';
 import './OfficialOnboardingFlow.css';
 
 // The onboarding flow (planner-first, 2026-12-06): one component for the
@@ -27,7 +17,8 @@ import './OfficialOnboardingFlow.css';
 // simulation (OfficialOnboardingLab.jsx, mode 'lab', which saves nothing).
 // Steps in OO_STEPS order: the pitch, then the trip plan builder's four
 // screens (city, categories, the landmarks, the plan: steps 2 to 5), the
-// first check-in at the peak with the review ask, the summary, sign-up
+// first check-in at the peak with the review ask (TripCheckinStep, shared
+// with the Itinerary +), the summary, sign-up
 // (guests only), hometown and "How did you hear". Location is While Using
 // only (ALWAYS_LOCATION_ON is off).
 //
@@ -42,19 +33,17 @@ import './OfficialOnboardingFlow.css';
 //                   remember it (SAY.homeSaved); a rejection, a timeout or
 //                   no onHome (the lab) just moves on
 //   onHeard(id, text), onFinish()
+//   onSeeMap()      the lab's end card: on to the map with the Itinerary
+//                   coach (LabCoachPreview; the step 'coach' shows nothing
+//                   here)
 //   note(text)      the lab's log (real: nothing)
 //   verifyNote      a guest just signed up with an unverified email: a
 //                   quiet "check your inbox" line on the steps after it
 
-const OnboardingFirstStopMap = lazy(() => import('../components/OnboardingFirstStopMap'));
 // The lab's pretend sign-up form, only loaded by the Test tab.
 const LabSignUp = lazy(() => import('./SignupTutorialLab').then((m) => ({ default: m.LabSignUp })));
 // The tab tour after sign-up (the Test tab's own piece), loaded when reached.
 const TutorialTabs = lazy(() => import('./SignupTutorialLab').then((m) => ({ default: m.TutorialTabs })));
-
-// Walk when the first stop is close, else drive (the directions service's
-// own default split, api/directions.js).
-const WALK_METERS = 1200;
 
 // The hometown save's wait. Offline, a Firestore write only settles once the
 // server answers (maybe never), so past this the flow moves on without
@@ -74,250 +63,6 @@ function Secondary({ children, onClick }) {
     <button type="button" className="oof-secondary" onClick={onClick}>
       {children}
     </button>
-  );
-}
-
-// Time and distance from where you are to the first stop: a straight-line
-// estimate at once, then the road route (routing.js routeFor) when it
-// comes back. A failed route keeps the estimate.
-function useFirstStopRoute(origin, stop) {
-  const [route, setRoute] = useState(null);
-  // Rounded to about 100 m, so GPS jitter doesn't ask again.
-  const key = origin && stop ? `${origin.lat.toFixed(3)},${origin.lng.toFixed(3)}>${stop.id}` : null;
-  useEffect(() => {
-    if (!key) {
-      setRoute(null);
-      return undefined;
-    }
-    const meters = annotateRoute(origin, [stop])[0].distanceFromPrevMeters;
-    const mode = meters <= WALK_METERS ? 'walk' : 'car';
-    setRoute({ meters, minutes: legMinutes(meters, mode), mode, path: null });
-    let cancelled = false;
-    routeFor(origin, stop, mode)
-      .then((d) => {
-        if (cancelled || !d) return;
-        setRoute({
-          meters: Number(d.distanceMeters) || meters,
-          minutes: Number.isFinite(d.durationSeconds) ? Math.max(1, Math.round(d.durationSeconds / 60)) : legMinutes(meters, mode),
-          mode,
-          path: Array.isArray(d.points) ? d.points : null,
-        });
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-  return route;
-}
-
-// The real check-in (CheckInContext, the same Check In button as the map),
-// at `target`: a trip stop you're at first, else any place you're at, as
-// today. The win comes from this check-in's own result (checkIn's
-// onCommitted), never from another check-in landing meanwhile, and shows
-// once its post screen is closed.
-function RealCheckinAction({ target, onWin }) {
-  const { user, firebaseEnabled, claimedMap, checkingIn, checkIn, justCheckedIn } = useCheckIn();
-  const [posted, setPosted] = useState(null);
-  const openCheckIn = (place) =>
-    checkIn(place, {
-      onCommitted: (landmark, result) => {
-        if (landmark?.id !== place.id || !result || !(result.claimed || result.alreadyClaimed || result.queuedOffline)) return;
-        // What the server paid, or holds for a guest until sign-up.
-        const points = result.payout > 0 ? result.payout : result.heldPoints > 0 ? result.heldPoints : 0;
-        setPosted({ place, points });
-      },
-    });
-  const won = useRef(false);
-  useEffect(() => {
-    if (won.current || !posted || justCheckedIn) return;
-    won.current = true;
-    onWin(posted);
-  }, [posted, justCheckedIn, onWin]);
-
-  // Stays mounted when you drift out of range, so a check-in already posted
-  // still lands.
-  if (!target) return null;
-  return (
-    <div className="oof-checkin">
-      <p className="oof-checkin-place">{target.name}</p>
-      <CheckInButton
-        landmark={target}
-        user={user}
-        firebaseEnabled={firebaseEnabled}
-        claimedMap={claimedMap}
-        checkingIn={checkingIn}
-        onCheckIn={openCheckIn}
-        className="btn-block"
-      />
-    </div>
-  );
-}
-
-// The lab's check-in: "Pretend I'm at the place" puts you at the nearest
-// stop, and the check-in pays a pretend +100. Nothing is written.
-function LabCheckinAction({ target, onWin }) {
-  return (
-    <div className="oof-checkin">
-      <p className="oof-checkin-place">{target.name}</p>
-      <Primary onClick={() => onWin({ place: target, points: CHECKIN_POINTS })}>Check in</Primary>
-    </div>
-  );
-}
-
-// Where the first check-in puts you. A guest's points wait for sign-up, so
-// it says what's next instead of a rank.
-function Ranks({ uid, guest, regionId, cityLabel }) {
-  const [ranks, setRanks] = useState(null);
-  useEffect(() => {
-    if (guest || !uid) return undefined;
-    let cancelled = false;
-    firstWinRanks(uid, regionId)
-      .then((r) => !cancelled && setRanks(r))
-      .catch(() => !cancelled && setRanks({ city: null, global: null }));
-    return () => {
-      cancelled = true;
-    };
-  }, [uid, guest, regionId]);
-  if (guest || !uid) return <p className="oof-ranks-note">{SAY.guestRanks}</p>;
-  if (!ranks) return <ul className="oof-ranks" aria-busy="true" />;
-  return (
-    <ul className="oof-ranks" aria-label="Your rank this week">
-      <li>
-        <span className="oof-rank-label">{cityLabel}</span>
-        <span className="oof-rank-value">{ranks.city ? `#${ranks.city}` : "You're on the board"}</span>
-      </li>
-      <li>
-        <span className="oof-rank-label">Global</span>
-        <span className="oof-rank-value">{ranks.global ? `#${ranks.global}` : 'Climbing'}</span>
-      </li>
-    </ul>
-  );
-}
-
-function FirstCheckin({ mode, trip, uid, guest, pretendHere, note, onWon, onNext }) {
-  const { coords } = useGeo();
-  const { units } = useUnits();
-  const [win, setWin] = useState(null);
-  const [phase, setPhase] = useState('go');
-  const [reviewed, setReviewed] = useState(null);
-  const stops = useMemo(() => trip?.stops || [], [trip]);
-  const first = stops[0] || null;
-  const origin = coords && Number.isFinite(coords.lat) && Number.isFinite(coords.lng) ? coords : null;
-  const route = useFirstStopRoute(origin, first);
-  const city = cityName({ label: trip?.cityLabel || '' }) || 'your city';
-
-  // Where you can check in. Real: a trip stop you're at, else any place
-  // you're at (inside its radius with a usable fix). The lab: the trip stop
-  // nearest you, when inside its radius or pretending to be.
-  const tripPlaces = useMemo(() => stops.map((s) => getLandmark(s.regionId, s.id) || s), [stops]);
-  const realTarget = useMemo(() => {
-    if (mode !== 'real' || !coords) return null;
-    return (placesNearby(coords, tripPlaces, 1)[0] || placesNearby(coords, ALL_LANDMARKS, 1)[0])?.landmark || null;
-  }, [mode, coords, tripPlaces]);
-  const nearest = nearestStop(stops, origin);
-  const labHere = mode === 'lab' && !!nearest && (pretendHere || (nearest.meters != null && nearest.meters <= radiusFor(nearest.place)));
-  const target = mode === 'lab' ? (labHere ? nearest.place : null) : realTarget;
-
-  const handleWin = (w) => {
-    setWin(w);
-    setPhase('won');
-    onWon?.(w);
-    note(`Checked in at ${w.place.name}, +${w.points}${mode === 'lab' ? ' (pretend)' : ''}`);
-  };
-
-  if (!first) {
-    return (
-      <div className="oof nav-clear">
-        <h1 className="oof-title">{SAY.checkinTitle}</h1>
-        <MaprLine>Plan your first trip and I'll take you to its first stop.</MaprLine>
-        <Primary onClick={() => onNext('city', 'No trip yet: back to the planner')}>Plan my trip</Primary>
-      </div>
-    );
-  }
-
-  if (phase === 'won') {
-    return (
-      <div className="oof oof-win nav-clear">
-        <h1 className="oof-title">{SAY.checkinWin}</h1>
-        <p className="oof-win-place">{win.place.name}</p>
-        {win.points > 0 && <p className="oof-points">+{win.points} Points</p>}
-        <Ranks uid={uid} guest={guest} regionId={win.place.regionId || win.place.region || trip.regionId} cityLabel={city} />
-        <div className="oof-foot">
-          <Primary
-            onClick={() => {
-              note('Compete on the Leaderboard');
-              setPhase('review');
-            }}
-          >
-            {SAY.compete}
-          </Primary>
-        </div>
-      </div>
-    );
-  }
-
-  if (phase === 'review') {
-    // At the peak, right after the win (owner, 2026-11-15): Apple's own
-    // review prompt, nothing of ours. Apple decides if it shows. On the web
-    // there's no prompt: the lab says what would happen, the real flow
-    // just goes on.
-    const ask = async () => {
-      const r = await requestAppReview();
-      note(r.shown ? "Asked Apple's review prompt (Apple decides if it shows)" : `Leave a review: Apple's prompt would open here (${r.reason === 'web' ? 'not on the web' : 'not available'})`);
-      if (mode === 'lab' && !r.shown) setReviewed('previewed');
-      else onNext('commit', 'Asked for a review');
-    };
-    return (
-      <div className="oof nav-clear">
-        <MaprLine>{reviewed ? SAY.reviewThanks : SAY.review}</MaprLine>
-        {reviewed === 'previewed' && (
-          <p className="oof-note" role="note">
-            {SAY.reviewPreviewNote}
-          </p>
-        )}
-        <div className="oof-foot">
-          {reviewed ? (
-            <Primary onClick={() => onNext('commit', 'After the review ask')}>Next</Primary>
-          ) : (
-            <>
-              <Primary onClick={ask}>Leave a review</Primary>
-              <Secondary onClick={() => onNext('commit', 'Not now on the review ask')}>Not now</Secondary>
-            </>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="oof nav-clear">
-      <h1 className="oof-title">{SAY.checkinTitle}</h1>
-      <p className="oof-sub">{trip.name}</p>
-      <MaprLine>{target ? SAY.checkinHere(target.name) : SAY.checkinHead(first.name)}</MaprLine>
-      <Suspense fallback={<div className="oof-map oof-map-loading" aria-hidden="true" />}>
-        <OnboardingFirstStopMap stops={stops} origin={origin} path={route?.path || null} />
-      </Suspense>
-      <div className="oof-stop">
-        <span className="oof-stop-num">1</span>
-        <span className="oof-stop-text">
-          <span className="oof-stop-name">{first.name}</span>
-          {route && (
-            <span className="oof-stop-meta">
-              {legLabel(route.minutes, route.mode)} · {formatDistance(route.meters, units)}
-            </span>
-          )}
-        </span>
-        <a className="oof-directions" href={mapsDeepLink(first.name, first.lat, first.lng)} target="_blank" rel="noopener noreferrer">
-          Directions
-        </a>
-      </div>
-      {mode === 'real' ? <RealCheckinAction target={target} onWin={handleWin} /> : target && <LabCheckinAction target={target} onWin={handleWin} />}
-      <div className="oof-foot">
-        <Secondary onClick={() => onNext('commit', `Not there yet; ${first.name} waits in the trip`)}>Not there yet</Secondary>
-      </div>
-    </div>
   );
 }
 
@@ -476,8 +221,9 @@ function SignupStep({ lab, guest, verifyNote, points = 0, initialPhase = null, o
   );
 }
 
-// The lab's end card: what a real run would have saved. Nothing was.
-function LabDone({ result, onRestart }) {
+// The lab's end card: what a real run would have saved. Nothing was. "See
+// the map" goes on to the coach preview.
+function LabDone({ result, onRestart, onSeeMap }) {
   const heard = result.heard === 'skipped' ? 'skipped' : result.heard ? `${HEARD_FROM.find((o) => o.id === result.heard.id)?.label}${result.heard.other ? ` (${result.heard.other})` : ''}` : 'None';
   return (
     <div className="oof nav-clear oof-done">
@@ -496,9 +242,12 @@ function LabDone({ result, onRestart }) {
         <li>
           <strong>Heard about us:</strong> {heard}
         </li>
-        <li>Then the map, with the Itinerary tab's coach. Nothing here was saved.</li>
+        <li>Next, the map with the Itinerary tab's coach. Nothing here was saved.</li>
       </ul>
-      {onRestart && <Secondary onClick={onRestart}>Restart</Secondary>}
+      <div className="oof-foot">
+        {onSeeMap && <Primary onClick={onSeeMap}>See the map</Primary>}
+        {onRestart && <Secondary onClick={onRestart}>Restart</Secondary>}
+      </div>
     </div>
   );
 }
@@ -521,6 +270,7 @@ export default function OfficialOnboardingFlow({
   onHeard,
   onFinish,
   onRestart,
+  onSeeMap,
   planKey = 0,
   verifyNote = false,
   winPoints = 0,
@@ -579,18 +329,23 @@ export default function OfficialOnboardingFlow({
 
   if (step === 'checkin') {
     return (
-      <FirstCheckin
+      <TripCheckinStep
+        className="nav-clear"
         mode={mode}
         trip={trip}
         uid={uid}
         guest={guest}
-        pretendHere={pretendHere}
+        pretendAtPlace={pretendHere}
+        first
+        showReviewAsk
         note={note}
         onWon={(win) => {
           setResult((r) => ({ ...r, win }));
           onWon?.(win);
         }}
-        onNext={(target, why) => (target ? go(target, why) : next(why))}
+        onDone={({ why }) => go('commit', why)}
+        onSkip={(why) => go('commit', why)}
+        onPlanTrip={(why) => go('city', why)}
       />
     );
   }
@@ -704,6 +459,6 @@ export default function OfficialOnboardingFlow({
     );
   }
 
-  if (step === 'done' && lab) return <LabDone result={{ ...result, trip }} onRestart={onRestart} />;
+  if (step === 'done' && lab) return <LabDone result={{ ...result, trip }} onRestart={onRestart} onSeeMap={onSeeMap} />;
   return null;
 }

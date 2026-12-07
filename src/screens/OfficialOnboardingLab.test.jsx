@@ -62,6 +62,11 @@ function FakePlanBuilder(props) {
       <button type="button" onClick={() => onStart(TRIP)}>
         Start Your Visit
       </button>
+      {props.onClose && (
+        <button type="button" onClick={props.onClose}>
+          Close planner
+        </button>
+      )}
     </div>
   );
 }
@@ -289,6 +294,10 @@ describe('Official Onboarding (Test tab)', () => {
     expect(done.textContent).toContain('First check-in: Stop A, +100 (pretend)');
     expect(done.textContent).toContain('Hometown: Miami');
     expect(done.textContent).toContain('Heard about us: Facebook');
+    expect(done.textContent).toContain("Next, the map with the Itinerary tab's coach. Nothing here was saved.");
+    expect(done.textContent).not.toContain('Then the map');
+    expect(button(done, 'See the map')).toBeTruthy();
+    expect(button(done, 'Restart')).toBeTruthy();
     expect(el.textContent).toContain('What happened');
     // No em dash anywhere in Official Onboarding (owner, 2026-11-14).
     expect(el.textContent).not.toContain('—');
@@ -560,5 +569,115 @@ describe('Official Onboarding: "How did you hear" (Test tab)', () => {
       const src = readFileSync(f, 'utf8');
       expect(src, f).not.toMatch(/saveHeardFrom|from '\.\.\/lib\/heardFrom'/);
     }
+  });
+});
+
+// After Done (owner, 2026-12-07): the map with the Itinerary coach, as a
+// preview. Its stage is plain state: the real coach (per-account storage)
+// is never touched, and nothing is saved or navigated.
+describe('Official Onboarding: the coach preview after Done (Test tab)', () => {
+  const coach = {
+    getCoachStage: vi.fn(() => 'off'),
+    startItineraryCoach: vi.fn(),
+    coachOpenedItinerary: vi.fn(),
+    coachBuiltTrip: vi.fn(),
+    subscribeItineraryCoach: vi.fn(() => () => {}),
+    useItineraryCoach: vi.fn(() => 'off'),
+  };
+  const navigate = vi.fn();
+  let setItem;
+  let consoleError;
+
+  async function atPreview() {
+    localStorage.clear();
+    setItem = vi.spyOn(Storage.prototype, 'setItem');
+    consoleError = vi.spyOn(console, 'error');
+    vi.doMock('../lib/itineraryCoach', () => coach);
+    vi.doMock('react-router-dom', async (orig) => ({ ...(await orig()), useNavigate: () => navigate }));
+    const el = await render();
+    await click(stepButton(el, '10. How did you hear'));
+    await click(button(el, 'Skip'));
+    expect(doneCard(el)).toBeTruthy();
+    await click(button(doneCard(el), 'See the map'));
+    return el;
+  }
+  afterEach(() => {
+    setItem?.mockRestore();
+    consoleError?.mockRestore();
+    navigate.mockClear();
+    plannerProps.mockClear();
+    Object.values(coach).forEach((f) => f.mockClear());
+  });
+
+  const log = (el) => el.querySelector('.oo-log').textContent;
+  const tab = (el, label) => [...el.querySelectorAll('.lcp-tab')].find((b) => b.textContent.includes(label));
+  function expectNothingSaved() {
+    for (const f of Object.values(coach)) expect(f).not.toHaveBeenCalled();
+    expect(Object.keys(localStorage).filter((k) => k.startsWith('itineraryCoach'))).toEqual([]);
+    expect(setItem.mock.calls.filter(([k]) => String(k).startsWith('itineraryCoach'))).toEqual([]);
+    expect(firestoreWrites).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+  }
+
+  it('Done leads into the map preview with the gold ring on the Itinerary tab', async () => {
+    const el = await atPreview();
+    expect(doneCard(el)).toBeNull();
+    expect(el.querySelector('.lcp-map')).not.toBeNull();
+    expect(tab(el, 'Itinerary').querySelector('.itin-coach-tab-ring')).not.toBeNull();
+    expect(el.querySelectorAll('.itin-coach-tab-ring')).toHaveLength(1);
+    // The lab's own bar is untouched: the preview has no real nav links.
+    expect(el.querySelectorAll('.lcp-phone a')).toHaveLength(0);
+    expect(log(el)).toContain('Coach: tab');
+    expect(el.querySelector('.oo-act')).toBeNull();
+    expect(el.textContent).not.toContain('\u{2014}');
+    // The preview and the flow beside it never share a key (React's "two
+    // children with the same key").
+    expect(consoleError.mock.calls.filter((c) => String(c[0]).includes('same key'))).toEqual([]);
+    expectNothingSaved();
+  });
+
+  it('Itinerary moves the coach to the +; + opens the five-step planner; Start Your Visit ends it, saving nothing', async () => {
+    const el = await atPreview();
+    await click(tab(el, 'Itinerary'));
+    expect(el.querySelector('.itin-coach-tab-ring')).toBeNull();
+    const plus = el.querySelector('.lcp-phone .itin-plus');
+    expect(plus.querySelector('.itin-coach-ring')).not.toBeNull();
+    expect(el.querySelectorAll('.itin-coach-arrow')).toHaveLength(3);
+    expect(el.querySelector('.itin-coach-label').textContent).toBe('You can build');
+    expect(log(el)).toContain('Coach: plus');
+
+    await click(el.querySelector('.fr-toggle input'));
+    await click(plus);
+    expect(el.textContent).toContain('PLANNER mode:lab');
+    const props = plannerProps.mock.calls.at(-1)[0];
+    expect(props.withCheckin).toBe(true);
+    expect(props.checkinProps).toMatchObject({ mode: 'lab', pretendAtPlace: true, uid: null });
+
+    await click(button(el, 'Start Your Visit'));
+    expect(log(el)).toContain('Coach: done (nothing saved)');
+    await click(button(el, 'Close planner'));
+    expect(el.querySelector('.itin-coach-ring')).toBeNull();
+    expect(el.querySelector('.itin-coach-hint')).toBeNull();
+    expect(el.querySelector('.itin-coach-tab-ring')).toBeNull();
+    expect(el.querySelector('.lcp-trip').textContent).toBe('Your First Trip \u{00B7} Miami');
+    expectNothingSaved();
+  });
+
+  it("Restart from the preview starts over, and the lab's Back returns to the last step", async () => {
+    let el = await atPreview();
+    await click(tab(el, 'Itinerary'));
+    await click(button(el.querySelector('.lcp'), 'Restart'));
+    expect(el.querySelector('.lcp')).toBeNull();
+    expect(stepButton(el, '1. Problem + solution').classList.contains('active')).toBe(true);
+    expect(el.querySelector('.oo-log')).toBeNull();
+    expectNothingSaved();
+
+    container.remove();
+    vi.resetModules();
+    el = await atPreview();
+    await click(button(el, 'Back'));
+    expect(el.querySelector('.lcp')).toBeNull();
+    expect(stepButton(el, '10. How did you hear').classList.contains('active')).toBe(true);
+    expectNothingSaved();
   });
 });
