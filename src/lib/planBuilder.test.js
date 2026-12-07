@@ -1,0 +1,240 @@
+import { describe, it, expect, vi } from 'vitest';
+import {
+  PLAN_CITIES,
+  categoriesFor,
+  recommendedLandmarks,
+  buildSchedule,
+  planSummary,
+  saveTripToItinerary,
+  buildTrip,
+  tripName,
+  nextStartTime,
+  durationLabel,
+  cityCover,
+  planCityFor,
+} from './planBuilder';
+import { CITIES } from '../screens/officialOnboardingSteps';
+
+const IMG = 'https://example.com/a.jpg';
+const MIAMI = CITIES.find((c) => c.id === 'miami');
+const PHILLY = CITIES.find((c) => c.id === 'philly');
+
+const L = (id, extra) => ({ id, name: id, regionId: 'miami', lat: 25.77, lng: -80.19, popularity: 5, typicalMinutes: 60, images: [IMG], categories: ['food'], ...extra });
+
+const FIXTURE = [
+  L('cafe', { popularity: 9, categories: ['food'] }),
+  L('park', { popularity: 8, categories: ['parks-nature'] }),
+  L('museum', { popularity: 7, categories: ['history-culture'] }),
+  L('bar', { popularity: 6, categories: ['local-life'] }),
+  L('nophoto', { popularity: 9, images: [], categories: ['food'] }),
+  L('airport', { popularity: 10, categories: ['airports'] }),
+  L('nyc-deli', { regionId: 'nyc', popularity: 10, categories: ['food'] }),
+  L('villa', { regionId: 'villanova', popularity: 4, categories: ['food'] }),
+  L('philly-park', { regionId: 'philly', popularity: 6, categories: ['parks-nature'] }),
+];
+
+describe('PLAN_CITIES', () => {
+  it('are the onboarding city list, in order', () => {
+    expect(PLAN_CITIES.map((c) => c.label)).toEqual(['Miami', 'Villanova / Philly', 'Milan / Monza', 'Lake Como', 'Abacos', 'Park City']);
+    expect(PLAN_CITIES).toBe(CITIES);
+  });
+
+  it('planCityFor maps a region to the listed city that covers it, else its own city', () => {
+    expect(planCityFor('villanova').id).toBe('philly');
+    expect(planCityFor('nyc').regions).toEqual(['nyc']);
+    expect(planCityFor('nowhere')).toBeNull();
+  });
+});
+
+describe('categoriesFor', () => {
+  it('only lists pickable categories that have places in the city', () => {
+    const ids = categoriesFor(MIAMI, FIXTURE).map((c) => c.id);
+    expect(ids).toEqual(expect.arrayContaining(['food', 'parks-nature', 'history-culture', 'local-life']));
+    expect(ids).not.toContain('airports');
+    expect(categoriesFor(PHILLY, FIXTURE).map((c) => c.id).sort()).toEqual(['food', 'parks-nature']);
+    expect(categoriesFor(null, FIXTURE)).toEqual([]);
+  });
+});
+
+describe('recommendedLandmarks', () => {
+  it('keeps only places in the city whose categories match the picks', () => {
+    const ids = recommendedLandmarks(MIAMI, ['food'], { landmarks: FIXTURE }).map((l) => l.id);
+    expect(ids.sort()).toEqual(['cafe', 'nophoto']);
+    const philly = recommendedLandmarks(PHILLY, ['food', 'parks-nature'], { landmarks: FIXTURE }).map((l) => l.id);
+    expect(philly.sort()).toEqual(['philly-park', 'villa']);
+  });
+
+  it('ranks by popularity, a photo breaking ties, and spreads the categories', () => {
+    const ids = recommendedLandmarks(MIAMI, ['food', 'parks-nature', 'history-culture'], { landmarks: FIXTURE }).map((l) => l.id);
+    expect(ids[0]).toBe('cafe');
+    // A second food place right after the first pays the repeat cost.
+    expect(ids[1]).toBe('park');
+    expect(ids.indexOf('cafe')).toBeLessThan(ids.indexOf('nophoto'));
+  });
+
+  it('honors the limit and returns nothing without categories', () => {
+    expect(recommendedLandmarks(MIAMI, ['food', 'parks-nature', 'history-culture', 'local-life'], { landmarks: FIXTURE, limit: 2 })).toHaveLength(2);
+    expect(recommendedLandmarks(MIAMI, [], { landmarks: FIXTURE })).toEqual([]);
+  });
+});
+
+describe('cityCover', () => {
+  it('is the most popular place with a photo, else the most popular place, never an airport', () => {
+    expect(cityCover(MIAMI, FIXTURE).id).toBe('cafe');
+    const none = FIXTURE.map((l) => ({ ...l, images: [] }));
+    expect(cityCover(MIAMI, none).id).toBe('cafe');
+    expect(cityCover(CITIES.find((c) => c.id === 'abacos'), FIXTURE)).toBeNull();
+  });
+});
+
+describe('nextStartTime', () => {
+  it('starts at the next half hour during the day', () => {
+    expect(nextStartTime(new Date(2026, 11, 6, 10, 10)).getMinutes()).toBe(30);
+    const top = nextStartTime(new Date(2026, 11, 6, 10, 40));
+    expect([top.getHours(), top.getMinutes()]).toEqual([11, 0]);
+  });
+
+  it('starts at 9:00 AM the next day after 3 PM', () => {
+    const t = nextStartTime(new Date(2026, 11, 6, 15, 30));
+    expect([t.getDate(), t.getHours(), t.getMinutes()]).toEqual([7, 9, 0]);
+  });
+
+  it('never starts before 9:00 AM', () => {
+    const t = nextStartTime(new Date(2026, 11, 6, 2, 0));
+    expect([t.getDate(), t.getHours(), t.getMinutes()]).toEqual([6, 9, 0]);
+  });
+});
+
+describe('buildSchedule', () => {
+  const startAt = new Date(2026, 11, 7, 9, 0);
+  const stops = [
+    { id: 'a', lat: 25.77, lng: -80.19, typicalMinutes: 90 },
+    { id: 'b', lat: 25.775, lng: -80.19, typicalMinutes: 45 },
+    { id: 'c', lat: 25.775, lng: -80.19, typicalMinutes: 30 },
+  ];
+
+  it('times each stop after the last visit plus the travel to it', () => {
+    const s = buildSchedule(stops, { startAt });
+    expect(s.map((x) => x.id)).toEqual(['a', 'b', 'c']);
+    expect(s[0]).toMatchObject({ startLabel: '9:00 AM', minutes: 90, travelMinutesFromPrev: 0 });
+    expect(s[0].start).toBe(startAt.toISOString());
+    expect(s[1].travelMinutesFromPrev).toBeGreaterThan(0);
+    // 10:30 plus the walk, rounded up to the next 5 minutes.
+    expect(s[1].startLabel).toMatch(/^10:(3[5-9]|4\d) AM$/);
+    expect(new Date(s[1].start).getMinutes() % 5).toBe(0);
+    expect(s[2].travelMinutesFromPrev).toBe(1);
+  });
+
+  it('labels afternoon times with PM and 12 as noon hour', () => {
+    const s = buildSchedule([{ id: 'x', lat: 0, lng: 0, typicalMinutes: 30 }], { startAt: new Date(2026, 11, 7, 12, 30) });
+    expect(s[0].startLabel).toBe('12:30 PM');
+    const t = buildSchedule([{ id: 'x', lat: 0, lng: 0, typicalMinutes: 30 }], { startAt: new Date(2026, 11, 7, 14, 5) });
+    expect(t[0].startLabel).toBe('2:05 PM');
+  });
+
+  it('is empty without stops', () => {
+    expect(buildSchedule([], { startAt })).toEqual([]);
+  });
+});
+
+describe('durationLabel', () => {
+  it('reads minutes under an hour, half hours above', () => {
+    expect(durationLabel(45)).toBe('45 min');
+    expect(durationLabel(60)).toBe('1 h');
+    expect(durationLabel(90)).toBe('1.5 h');
+    expect(durationLabel(100)).toBe('1.5 h');
+    expect(durationLabel(120)).toBe('2 h');
+  });
+});
+
+describe('planSummary', () => {
+  it('reads days, stops and hours', () => {
+    expect(planSummary({ stops: [1, 2, 3, 4], totalMinutes: 360 })).toBe('1 day · 4 stops · ~6 hours');
+    expect(planSummary({ stops: [1], totalMinutes: 60 })).toBe('1 day · 1 stop · ~1 hour');
+    expect(planSummary({ stops: [1, 2], totalMinutes: 40 })).toBe('1 day · 2 stops · ~40 min');
+  });
+});
+
+describe('tripName', () => {
+  it('is "Your First Trip" in onboarding and the lab, "{city} trip" in the itinerary', () => {
+    expect(tripName('onboarding', 'Miami')).toBe('Your First Trip · Miami');
+    expect(tripName('lab', 'Miami')).toBe('Your First Trip · Miami');
+    expect(tripName('itinerary', 'Miami')).toBe('Miami trip');
+  });
+});
+
+describe('buildTrip', () => {
+  const picks = [
+    L('far', { popularity: 3, lat: 25.9, lng: -80.19 }),
+    L('top', { popularity: 9, lat: 25.77, lng: -80.19 }),
+    L('near', { popularity: 4, lat: 25.78, lng: -80.19 }),
+  ];
+
+  it('starts at the most popular pick and goes nearest first', () => {
+    const trip = buildTrip({ mode: 'onboarding', city: MIAMI, categoryIds: ['food'], picks, startAt: new Date(2026, 11, 7, 9, 0) });
+    expect(trip.stops.map((s) => s.id)).toEqual(['top', 'near', 'far']);
+    expect(trip).toMatchObject({ cityId: 'miami', regionId: 'miami', cityLabel: 'Miami', name: 'Your First Trip · Miami', categoryIds: ['food'] });
+    expect(trip.stops[0]).toEqual({ id: 'top', regionId: 'miami', name: 'top', lat: 25.77, lng: -80.19, image: IMG, typicalMinutes: 60 });
+    expect(trip.schedule.map((s) => s.id)).toEqual(['top', 'near', 'far']);
+    const last = trip.schedule[2];
+    const end = (new Date(last.start) - new Date(trip.schedule[0].start)) / 60000 + last.minutes;
+    expect(trip.totalMinutes).toBe(end);
+  });
+
+  it('names an itinerary trip after the city', () => {
+    expect(buildTrip({ mode: 'itinerary', city: MIAMI, categoryIds: [], picks }).name).toBe('Miami trip');
+  });
+});
+
+describe('saveTripToItinerary', () => {
+  it('keeps an existing itinerary: its stops stay in order, new ones go on the end, the name stays', () => {
+    const actions = {
+      trip: { byRegion: { miami: ['A', 'B'] }, placesByRegion: {}, itineraryNames: { miami: 'Beach week' } },
+      setRegionSelection: vi.fn(),
+      renameItinerary: vi.fn(),
+    };
+    const trip = { regionId: 'miami', name: 'Miami trip', stops: [{ id: 'B', regionId: 'miami' }, { id: 'C', regionId: 'miami' }] };
+    expect(saveTripToItinerary(actions, trip)).toBe('miami');
+    expect(actions.setRegionSelection).toHaveBeenCalledWith('miami', ['A', 'B', 'C']);
+    expect(actions.renameItinerary).not.toHaveBeenCalled();
+  });
+
+  it('an empty city gets the trip order and the trip name', () => {
+    const actions = { trip: { byRegion: { nyc: ['x'] }, placesByRegion: {}, itineraryNames: {} }, setRegionSelection: vi.fn(), renameItinerary: vi.fn() };
+    const trip = { regionId: 'miami', name: 'Your First Trip · Miami', stops: [{ id: 'C', regionId: 'miami' }, { id: 'B', regionId: 'miami' }] };
+    saveTripToItinerary(actions, trip);
+    expect(actions.setRegionSelection).toHaveBeenCalledWith('miami', ['C', 'B']);
+    expect(actions.renameItinerary).toHaveBeenCalledWith('miami', 'Your First Trip · Miami');
+  });
+
+  it('merges each city of a two-city trip on its own', () => {
+    const actions = { trip: { byRegion: { villanova: ['v0'] }, placesByRegion: {}, itineraryNames: {} }, setRegionSelection: vi.fn(), renameItinerary: vi.fn() };
+    const trip = { regionId: 'philly', name: 'Villanova / Philly trip', stops: [{ id: 'p1', regionId: 'philly' }, { id: 'v1', regionId: 'villanova' }] };
+    saveTripToItinerary(actions, trip);
+    expect(actions.setRegionSelection.mock.calls).toEqual([
+      ['villanova', ['v0', 'v1']],
+      ['philly', ['p1']],
+    ]);
+    expect(actions.renameItinerary.mock.calls).toEqual([['philly', 'Villanova / Philly trip']]);
+  });
+
+  it('sets the stops in order and names the itinerary', () => {
+    const actions = { setRegionSelection: vi.fn(), renameItinerary: vi.fn() };
+    const trip = { regionId: 'miami', name: 'Miami trip', stops: [{ id: 'b', regionId: 'miami' }, { id: 'a', regionId: 'miami' }] };
+    expect(saveTripToItinerary(actions, trip)).toBe('miami');
+    expect(actions.setRegionSelection).toHaveBeenCalledWith('miami', ['b', 'a']);
+    expect(actions.renameItinerary).toHaveBeenCalledWith('miami', 'Miami trip');
+  });
+
+  it('splits a trip over two app cities, the main city last so it ends up active', () => {
+    const actions = { setRegionSelection: vi.fn(), renameItinerary: vi.fn() };
+    const trip = { regionId: 'philly', name: 'Villanova / Philly trip', stops: [{ id: 'p1', regionId: 'philly' }, { id: 'v1', regionId: 'villanova' }, { id: 'p2', regionId: 'philly' }] };
+    expect(saveTripToItinerary(actions, trip)).toBe('philly');
+    expect(actions.setRegionSelection.mock.calls).toEqual([
+      ['villanova', ['v1']],
+      ['philly', ['p1', 'p2']],
+    ]);
+    expect(actions.renameItinerary).toHaveBeenCalledWith('philly', 'Villanova / Philly trip');
+    expect(actions.renameItinerary).toHaveBeenCalledWith('villanova', 'Villanova / Philly trip');
+  });
+});

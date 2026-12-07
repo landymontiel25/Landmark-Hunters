@@ -39,12 +39,12 @@ async function renderBanner(profile, { fresh = true, variant } = {}) {
 describe('OnboardingBanner', () => {
   it('shows for an existing account without the current version', async () => {
     const el = await renderBanner({});
-    expect(el.textContent).toContain('Finish the swipe cards');
+    expect(el.textContent).toContain('Plan your first trip');
   });
 
   it('shows for a new account that has not finished', async () => {
     const el = await renderBanner({ onboardingSource: 'signup' });
-    expect(el.textContent).toContain('Finish the swipe cards');
+    expect(el.textContent).toContain('Plan your first trip');
   });
 
   it('stays hidden once the current version is done', async () => {
@@ -59,7 +59,7 @@ describe('OnboardingBanner', () => {
 
   it('shows for a new account that skipped the cards at sign-up', async () => {
     const el = await renderBanner({ onboardingSource: 'signup-skipped' });
-    expect(el.textContent).toContain('Finish the swipe cards');
+    expect(el.textContent).toContain('Plan your first trip');
   });
 
   it('can be dismissed for the session, and is back the next time the app opens', async () => {
@@ -84,7 +84,7 @@ describe('OnboardingBanner', () => {
     el.remove();
     vi.resetModules();
     el = await renderBanner({});
-    expect(el.textContent).toContain('Finish the swipe cards');
+    expect(el.textContent).toContain('Plan your first trip');
   });
 
   it('dismissing gives the map its room back', async () => {
@@ -124,6 +124,6 @@ describe('OnboardingBanner', () => {
         </MemoryRouter>
       );
     });
-    expect(el.textContent).toContain('Finish the swipe cards');
+    expect(el.textContent).toContain('Plan your first trip');
   });
 });

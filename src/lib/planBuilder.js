@@ -1,0 +1,185 @@
+// The trip plan builder (owner's dad's design, 2026-12-06): city, then
+// categories, then the landmarks, then the plan. One builder for the real
+// onboarding, the Itinerary's new trip and the Test tab
+// (components/planBuilder/PlanBuilder.jsx). Pure: nothing here saves or
+// navigates; saveTripToItinerary takes the TripContext actions it writes with.
+import { ALL_LANDMARKS, PICKABLE_REGIONS } from '../data/regions';
+import { CITIES, OTHER_CITIES, cityCategories } from '../screens/officialOnboardingSteps';
+import { onboardingRateQueue } from './onboardingRatePicks';
+import { hasPhoto } from './nearbyPicks';
+import { annotateRoute, buildNearestNeighborRoute } from './routing';
+import { legMinutes, travelModesFor } from './travelModes';
+
+// The builder's four screens, in order.
+export const PLAN_STEPS = ['city', 'categories', 'pick', 'plan'];
+
+// The city cards: the same six cities onboarding has always offered.
+// Any other app city comes from the search box (planCityFor).
+export const PLAN_CITIES = CITIES;
+
+// Not exported by officialOnboardingSteps.js; the same one-liner.
+const regionOf = (l) => l.regionId || l.region;
+const inCity = (city) => (l) => city.regions.includes(regionOf(l));
+// Never a trip stop or a city's cover: airports and benches lead with their
+// own kind (same rule as the onboarding day, officialOnboardingSteps.js).
+const HIDE_KINDS = new Set(['airports', 'benches']);
+const shown = (l) => !HIDE_KINDS.has(l.categories?.[0]) && Number.isFinite(l.lat) && Number.isFinite(l.lng);
+const byPopularity = (a, b) => (Number(b.popularity) || 0) - (Number(a.popularity) || 0);
+
+// A visit with no stored length counts as this long.
+const DEFAULT_VISIT_MINUTES = 45;
+
+// The plan city for an app region: the listed city that covers it
+// (Villanova is part of "Villanova / Philly"), else its own city.
+export function planCityFor(regionId) {
+  if (!regionId) return null;
+  const listed = CITIES.find((c) => c.regions.includes(regionId)) || OTHER_CITIES.find((c) => c.id === regionId);
+  if (listed) return listed;
+  const region = PICKABLE_REGIONS.find((r) => r.id === regionId);
+  return region ? { id: region.id, label: region.city || region.name, regions: [region.id] } : null;
+}
+
+// The real interest categories that have places in this city.
+export const categoriesFor = (city, landmarks = ALL_LANDMARKS) => cityCategories(city, landmarks);
+
+// A city card's photo: the most popular place there with a photo, else the
+// most popular place (its card looks its photo up like any thumbnail).
+export function cityCover(city, landmarks = ALL_LANDMARKS) {
+  if (!city) return null;
+  const all = landmarks.filter(inCity(city)).filter(shown).sort(byPopularity);
+  return all.find(hasPhoto) || all[0] || null;
+}
+
+// The landmarks to pick from: in the city, of a picked category, ranked the
+// way onboarding's rate step ranks (popularity first, a category match and a
+// photo as bonuses, kinds spread out). Every pickable category is rateable,
+// so onboardingRateQueue's own filter never drops one of these.
+export function recommendedLandmarks(city, categoryIds = [], { limit = 12, landmarks = ALL_LANDMARKS } = {}) {
+  if (!city || !categoryIds.length) return [];
+  const want = new Set(categoryIds);
+  const pool = landmarks.filter(inCity(city)).filter(shown).filter((l) => (l.categories || []).some((c) => want.has(c)));
+  return onboardingRateQueue({ landmarks: pool, lovedTags: categoryIds, limit }).map((l) => {
+    const { distanceMeters: _d, ...rest } = l;
+    return { ...rest, regionId: regionOf(l) };
+  });
+}
+
+// When the plan starts: the next half hour (never before 9:00 AM), or
+// 9:00 AM tomorrow once it's 3 PM or later.
+export function nextStartTime(now = new Date()) {
+  const t = new Date(now);
+  if (t.getHours() >= 15) {
+    t.setDate(t.getDate() + 1);
+    t.setHours(9, 0, 0, 0);
+    return t;
+  }
+  t.setSeconds(0, 0);
+  t.setMinutes(t.getMinutes() < 30 ? 30 : 60);
+  const nine = new Date(now);
+  nine.setHours(9, 0, 0, 0);
+  return t < nine ? nine : t;
+}
+
+// "9:00 AM", built by hand: toLocaleTimeString puts a narrow space before AM.
+export function timeLabel(date) {
+  const h = date.getHours();
+  const m = String(date.getMinutes()).padStart(2, '0');
+  return `${h % 12 || 12}:${m} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+// "45 min" under an hour, else hours to the half: "1.5 h".
+export function durationLabel(minutes) {
+  if (minutes < 60) return `${Math.max(1, Math.round(minutes))} min`;
+  const h = Math.round((minutes / 60) * 2) / 2;
+  return `${h} h`;
+}
+
+// How the plan gets between stops ("walk" when every leg is short).
+export const tripTravelMode = (stops) => travelModesFor({ stops }).suggested;
+
+const FIVE_MIN = 5 * 60000;
+const roundUpTo5 = (ms) => Math.ceil(ms / FIVE_MIN) * FIVE_MIN;
+
+// Each stop's start time, in visit order: the last stop's visit, then the
+// travel to this one, rounded up to the next 5 minutes.
+export function buildSchedule(stops = [], { startAt = nextStartTime() } = {}) {
+  if (!stops.length) return [];
+  const mode = tripTravelMode(stops);
+  const legs = annotateRoute(stops[0], stops);
+  let cursor = new Date(startAt).getTime();
+  return stops.map((s, i) => {
+    const travel = i === 0 ? 0 : legMinutes(legs[i].distanceFromPrevMeters, mode);
+    const start = i === 0 ? cursor : roundUpTo5(cursor + travel * 60000);
+    const minutes = Number(s.typicalMinutes) || DEFAULT_VISIT_MINUTES;
+    cursor = start + minutes * 60000;
+    const at = new Date(start);
+    return { id: s.id, start: at.toISOString(), startLabel: timeLabel(at), minutes, travelMinutesFromPrev: travel };
+  });
+}
+
+export const tripName = (mode, cityLabel) => (mode === 'itinerary' ? `${cityLabel} trip` : `Your First Trip · ${cityLabel}`);
+
+// The plan from the picks: the most popular pick first, then nearest next.
+export function buildTrip({ mode, city, categoryIds = [], picks = [], startAt = nextStartTime() }) {
+  const [first, ...rest] = [...picks].sort(byPopularity);
+  const ordered = first ? [first, ...buildNearestNeighborRoute(first, rest)] : [];
+  const stops = ordered.map((l) => ({
+    id: l.id,
+    regionId: regionOf(l),
+    name: l.name,
+    lat: l.lat,
+    lng: l.lng,
+    image: (l.images || []).find(Boolean) || l.image || null,
+    typicalMinutes: Number(l.typicalMinutes) || DEFAULT_VISIT_MINUTES,
+  }));
+  const schedule = buildSchedule(stops, { startAt });
+  const last = schedule[schedule.length - 1];
+  const totalMinutes = last ? Math.round((new Date(last.start) - new Date(schedule[0].start)) / 60000) + last.minutes : 0;
+  return {
+    cityId: city.id,
+    regionId: stops[0]?.regionId || city.regions[0],
+    cityLabel: city.label,
+    name: tripName(mode, city.label),
+    categoryIds: [...categoryIds],
+    stops,
+    schedule,
+    totalMinutes,
+  };
+}
+
+// "1 day · 4 stops · ~6 hours".
+export function planSummary(trip) {
+  const n = trip?.stops?.length || 0;
+  const total = trip?.totalMinutes || 0;
+  const days = Math.max(1, Math.ceil(total / (12 * 60)));
+  const hours = Math.round(total / 60);
+  const time = total < 60 ? `~${Math.max(1, Math.round(total))} min` : `~${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+  return `${days} ${days === 1 ? 'day' : 'days'} · ${n} ${n === 1 ? 'stop' : 'stops'} · ${time}`;
+}
+
+// Saves the trip into the itinerary (TripContext: its `trip` state,
+// setRegionSelection and renameItinerary). Never loses a stop: a city that
+// already has an itinerary keeps its stops in their order and its name, and
+// the trip's new stops go on the end. An empty city gets the trip's stops in
+// visit order and the trip's name. A trip over two app cities (Villanova
+// and Philly) does the same for each; the main city goes last so it's the
+// one the Itinerary opens on. Returns the main city's region id.
+export function saveTripToItinerary(tripActions, trip) {
+  const byRegion = new Map();
+  for (const s of trip.stops || []) {
+    if (!byRegion.has(s.regionId)) byRegion.set(s.regionId, []);
+    byRegion.get(s.regionId).push(s.id);
+  }
+  const main = trip.regionId;
+  const order = [...byRegion.keys()].filter((r) => r !== main);
+  if (byRegion.has(main)) order.push(main);
+  const state = tripActions.trip || {};
+  for (const regionId of order) {
+    const had = state.byRegion?.[regionId] || [];
+    const hadPlaces = state.placesByRegion?.[regionId] || [];
+    const added = byRegion.get(regionId).filter((id) => !had.includes(id));
+    tripActions.setRegionSelection(regionId, [...had, ...added]);
+    if (!had.length && !hadPlaces.length) tripActions.renameItinerary(regionId, trip.name);
+  }
+  return main;
+}

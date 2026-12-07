@@ -50,11 +50,12 @@ const catsOf = (d) => d.cats ?? d.chips ?? [];
 // the daily companion loop. Nothing is saved.
 // Act 3 (owner, 2026-11-14): onboarding only asks where home is, so Mapr
 // knows it for later. No pitch here.
-export function HomeAsk({ data, set, note, onNext }) {
+// lines: Mapr's words over the question (onboarding passes its own).
+export function HomeAsk({ data, set, note, onNext, lines = SAY.home }) {
   const all = [...CITIES, ...OTHER_CITIES];
   return (
     <div className="tut nav-clear">
-      <MaprSays lines={SAY.home} />
+      <MaprSays lines={lines} />
       <div className="oo-options" role="radiogroup" aria-label="Your hometown">
         {CITIES.map((c) => (
           <button

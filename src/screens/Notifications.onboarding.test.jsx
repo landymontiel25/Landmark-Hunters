@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { ONBOARDING_VERSION } from '../lib/onboardingVersion';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
@@ -53,7 +54,7 @@ afterEach(() => container?.remove());
 
 describe('onboarding notice', () => {
   it('is cleared, not opened, when onboarding is already finished', async () => {
-    h.profile = { onboardingVersion: 1 };
+    h.profile = { onboardingVersion: ONBOARDING_VERSION };
     h.rows = [notice('n1'), notice('n2')];
     await renderIt();
     // Both stale notices are marked read on their own (clears the red badge).

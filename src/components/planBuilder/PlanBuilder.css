@@ -1,0 +1,432 @@
+/* The trip plan builder (PlanBuilder.jsx), in the design language
+   (docs/design-language.md): pure white (black in dark), Inter, black text,
+   gold only for Mapr, the one main action and progress. 16 pt gutter,
+   44 pt tap targets, pills for buttons. */
+
+.pb {
+  --pb-bg: #ffffff;
+  --pb-surface: #f5f5f5;
+  --pb-line: #ebebeb;
+  --pb-text: #0a0a0a;
+  --pb-gold: #c9971a;
+  --pb-gold-text: #8a6512;
+  --pb-gold-ink: #1a1300;
+  --pb-gold-soft: rgba(201, 151, 26, 0.12);
+  --pb-ease: cubic-bezier(0.2, 0, 0, 1);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  background: var(--pb-bg);
+  color: var(--pb-text);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+html[data-theme='dark'] .pb {
+  --pb-bg: #000000;
+  --pb-surface: #141414;
+  --pb-line: #242424;
+  --pb-text: #f5f5f5;
+  --pb-gold: #d4a42a;
+  --pb-gold-text: #e0b649;
+  --pb-gold-soft: rgba(212, 164, 42, 0.16);
+}
+
+/* ---------- Top bar: Back, progress, Close ---------- */
+.pb-top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  background: var(--pb-bg);
+}
+.pb-top-spacer {
+  width: 44px;
+  flex-shrink: 0;
+}
+.pb-back,
+.pb-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--pb-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.pb-back {
+  justify-content: flex-start;
+  margin-left: -6px;
+}
+.pb-back:active,
+.pb-close:active {
+  opacity: 0.45;
+}
+.pb-progress {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+}
+.pb-progress-seg {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--pb-line);
+  transition: background-color 200ms var(--pb-ease);
+}
+.pb-progress-seg.is-on {
+  background: var(--pb-gold);
+}
+
+/* ---------- Body ---------- */
+.pb-body {
+  flex: 1;
+  padding: 8px 16px 24px;
+}
+.pb-title {
+  margin: 4px 0 0;
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--pb-text);
+  outline: none;
+}
+.pb-sub,
+.pb-where {
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--pb-text);
+}
+.pb-summary {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--pb-text);
+  font-variant-numeric: tabular-nums;
+}
+.pb .nl-mapr {
+  margin: 16px 0 20px;
+}
+
+/* ---------- City ---------- */
+.pb-search {
+  margin-bottom: 20px;
+}
+.pb-search input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 999px;
+  background: var(--pb-surface);
+  color: var(--pb-text);
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+}
+.pb-search input::placeholder {
+  color: var(--pb-text);
+  opacity: 0.6;
+}
+.pb-cities {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.pb-city {
+  position: relative;
+  display: block;
+  height: 112px;
+  padding: 0;
+  border: 1px solid var(--pb-line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--pb-surface);
+  cursor: pointer;
+  text-align: left;
+  transition: transform 220ms var(--pb-ease);
+}
+.pb-city:active {
+  transform: scale(0.96);
+  transition-duration: 90ms;
+}
+.pb-city-photo,
+.pb-city-photo > * {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0;
+  object-fit: cover;
+}
+.pb-city-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pb-city::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0) 60%);
+  pointer-events: none;
+}
+.pb-city-name {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+  z-index: 1;
+  color: #ffffff;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+/* "Pick another city": no photo, so no gradient, black text on the surface. */
+.pb-city-other {
+  background: var(--pb-surface);
+}
+.pb-city-other::after {
+  display: none;
+}
+.pb-city-other .pb-city-name {
+  color: var(--pb-text);
+}
+
+/* ---------- Categories ---------- */
+.pb-cats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.pb-cat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 14px;
+  border: 1px solid var(--pb-line);
+  border-radius: 14px;
+  background: var(--pb-bg);
+  color: var(--pb-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 220ms var(--pb-ease), background-color 200ms var(--pb-ease), color 200ms var(--pb-ease), border-color 200ms var(--pb-ease);
+}
+.pb-cat:active {
+  transform: scale(0.96);
+  transition-duration: 90ms;
+}
+/* Selected is ink: black with white text (inverted in dark). Gold stays
+   for Mapr, the one main action and progress. */
+.pb-cat[aria-pressed='true'] {
+  border-color: var(--pb-text);
+  background: var(--pb-text);
+  color: var(--pb-bg);
+}
+.pb-cat-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+
+/* ---------- Pick ---------- */
+.pb-picks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pb-picks li + li {
+  border-top: 1px solid var(--pb-line);
+}
+.pb-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 0;
+  border: none;
+  background: none;
+  color: var(--pb-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pb-pick:active {
+  background: var(--pb-surface);
+}
+.pb-pick-photo {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.pb-pick-photo img,
+.pb-pick-photo > * {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.pb-pick-text,
+.pb-stop-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pb-pick-name,
+.pb-stop-name {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+.pb-pick-meta,
+.pb-stop-time {
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.pb-box {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-right: 2px;
+  border: 1.5px solid var(--pb-text);
+  border-radius: 999px;
+  color: var(--pb-bg);
+  transition: background-color 200ms var(--pb-ease);
+}
+.pb-box.is-on {
+  background: var(--pb-text);
+}
+
+/* ---------- Plan ---------- */
+.pb-map {
+  height: 260px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--pb-line);
+  background: var(--pb-surface);
+}
+.pb-map .leaflet-container {
+  height: 100%;
+  width: 100%;
+}
+/* The map pins (.route-map-num, theme.css) fill with --mapr-blue, which is
+   gold. Here they're ink with a white ring, so gold stays for Mapr, the main
+   action and progress; they read the same on the satellite in both themes. */
+.pb-map .route-map-num {
+  background: #0a0a0a;
+  color: #ffffff;
+}
+.pb-stops {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+}
+.pb-stop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 12px 0;
+}
+.pb-stop + .pb-stop,
+.pb-leg + .pb-stop {
+  border-top: 1px solid var(--pb-line);
+}
+.pb-stop-num {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1.5px solid var(--pb-text);
+  color: var(--pb-text);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.pb-leg {
+  padding: 8px 0 8px 40px;
+  border-top: 1px solid var(--pb-line);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* ---------- The one gold action ---------- */
+.pb-foot {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--pb-bg);
+  border-top: 1px solid var(--pb-line);
+}
+.pb-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 50px;
+  padding: 0 22px;
+  border: none;
+  border-radius: 999px;
+  background: var(--pb-gold);
+  color: var(--pb-gold-ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 220ms var(--pb-ease), opacity 200ms var(--pb-ease);
+}
+.pb-primary:active:not(:disabled) {
+  transform: scale(0.96);
+  transition-duration: 90ms;
+}
+.pb-primary:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.pb :focus-visible {
+  outline: 2px solid var(--pb-text);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pb-city,
+  .pb-cat,
+  .pb-primary {
+    transition: background-color 200ms var(--pb-ease), color 200ms var(--pb-ease);
+  }
+  .pb-city:active,
+  .pb-cat:active,
+  .pb-primary:active:not(:disabled) {
+    transform: none;
+  }
+}

@@ -57,8 +57,10 @@ export async function saveOnboardingProgress(uid, patch) {
   );
 }
 
-// The flow ended: drop the saved progress, so nothing resumes. A new account
-// that ended without finishing the cards stops counting as "new" (which would
+// The flow ended: drop the saved progress, so nothing resumes. `complete`
+// (the planner-first flow reached its end, 2026-12-06) records
+// ONBOARDING_VERSION, which clears the notification and banner. A new
+// account that ended without finishing stops counting as "new" (which would
 // pull it back into the flow every time Profile opens) and becomes an
 // account with onboarding still to do: notification and banner, no lock.
 export async function endOnboardingFlow(uid, { complete, isNew }) {
@@ -67,6 +69,7 @@ export async function endOnboardingFlow(uid, { complete, isNew }) {
     doc(db, 'users', uid),
     {
       onboardingProgress: deleteField(),
+      ...(complete ? { onboardingVersion: ONBOARDING_VERSION } : {}),
       ...(!complete && isNew ? { onboardingSource: 'signup-skipped' } : {}),
     },
     { merge: true }
@@ -132,13 +135,53 @@ export const placesFromProfile = (profile) =>
     .map((p) => getLandmark(p.regionId, p.id))
     .filter(Boolean);
 
+// The categories picked in onboarding's trip planner (2026-12-06), as
+// "love it" answers: each one is +CATEGORY_DELTA on that kind of place, the
+// same seed a loved swipe card gives. Stored on the account as
+// onboardingCategories, so every later seed (cards, places) keeps them, and
+// as "category:<id>" loves in swipeAnswers, which is what tells
+// nearbyPicks.onboardingTasteSeeded that onboarding taught Mapr something.
+// No card has such a word, so the card readers (pairsToAnswers, the kind
+// affinity) skip them.
+export const CATEGORY_WORD_PREFIX = 'category:';
+export const categoryAnswers = (ids = []) =>
+  [...new Set(ids)].filter(Boolean).map((tag) => ({ card: { word: `${CATEGORY_WORD_PREFIX}${tag}`, tag }, answer: 'love' }));
+const savedCategories = (profile) => (Array.isArray(profile?.onboardingCategories) ? profile.onboardingCategories : []);
+const categoryPairs = (ids) => answersToPairs(categoryAnswers(ids));
+
+// Saves the planner's categories the moment "Start Your Visit" is tapped:
+// the seed (with the swipes and places already on the account, so nothing
+// they added is undone), onboardingCategories and the category loves.
+// Offline with places not loaded, it saves the picks and the seed waits for
+// the next save, like saveOnboardingResults.
+export async function saveOnboardingCategories(uid, profile, categories = []) {
+  if (!db || !uid) return;
+  const cats = [...new Set(categories)].filter(Boolean);
+  const answers = pairsToAnswers(profile?.swipeAnswers);
+  const swipeAnswers = [...answersToPairs(answers), ...categoryPairs(cats)];
+  const { places, complete } = await savedPlaces(profile);
+  const seed = complete ? seedTagScores(profile, [...answers, ...categoryAnswers(cats)], Date.now(), undefined, places) : null;
+  await settleWrite(setDoc(
+    doc(db, 'users', uid),
+    {
+      onboardingCategories: cats,
+      swipeAnswers,
+      ...(seed ? { onboardingSwipeDeltas: seed.deltas } : {}),
+      ...(seed && Object.keys(seed.tagScores).length ? { tagScores: seed.tagScores, tagScoresAt: seed.tagScoresAt, onboardingSwipeApplied: seed.applied } : {}),
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  ));
+}
+
 // Saves the "up to 10 places you visit most" step the moment it is done, on
 // its own, so Mapr reads it whether or not the cards get finished. Works from
-// the swipes already on the account, so the two saves never undo each other.
+// the swipes and onboarding categories already on the account, so the saves
+// never undo each other.
 export async function saveOnboardingPlaces(uid, profile, places) {
   if (!db || !uid) return;
   const answers = pairsToAnswers(profile?.swipeAnswers);
-  const { deltas, tagScores, tagScoresAt, applied } = seedTagScores(profile, answers, Date.now(), undefined, places);
+  const { deltas, tagScores, tagScoresAt, applied } = seedTagScores(profile, [...answers, ...categoryAnswers(savedCategories(profile))], Date.now(), undefined, places);
   await setDoc(
     doc(db, 'users', uid),
     {
@@ -189,15 +232,15 @@ export async function saveOnboardingResults(uid, profile, answers, { complete, p
   // settleWrite: offline, a plain setDoc never settles and the notes step sat
   // on "Saving…" with Skip disabled. Queued, it syncs on reconnect.
   if (!resolved.complete) {
-    await settleWrite(setDoc(doc(db, 'users', uid), { swipeAnswers: answersToPairs(answers), updatedAt: serverTimestamp() }, { merge: true }));
+    await settleWrite(setDoc(doc(db, 'users', uid), { swipeAnswers: [...answersToPairs(answers), ...categoryPairs(savedCategories(profile))], updatedAt: serverTimestamp() }, { merge: true }));
     return;
   }
-  const { deltas, tagScores, tagScoresAt, applied } = seedTagScores(profile, answers, Date.now(), undefined, places);
+  const { deltas, tagScores, tagScoresAt, applied } = seedTagScores(profile, [...answers, ...categoryAnswers(savedCategories(profile))], Date.now(), undefined, places);
   await settleWrite(setDoc(
     doc(db, 'users', uid),
     {
       ...(complete ? { onboardingVersion: ONBOARDING_VERSION } : {}),
-      swipeAnswers: answersToPairs(answers),
+      swipeAnswers: [...answersToPairs(answers), ...categoryPairs(savedCategories(profile))],
       swipeSummary: swipeSummary(answers, places),
       ...(places.length ? { onboardingPlaces: places.map((l) => ({ regionId: l.regionId, id: l.id, name: l.name })) } : {}),
       onboardingSwipeDeltas: deltas,

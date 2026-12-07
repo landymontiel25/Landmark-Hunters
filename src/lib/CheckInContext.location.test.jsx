@@ -22,9 +22,9 @@ afterEach(() => {
 });
 
 // Renders the real CheckInProvider, taps Check In then Post with `fix`.
-async function post({ rule, fix, ratingOnly = false }) {
+async function post({ rule, fix, ratingOnly = false, onCommitted, verifyResult = { ok: true, verified: true, reason: null } }) {
   const claim = vi.fn(async () => ({ claimed: true, alreadyClaimed: false, payout: 100, visitNumber: 1, checkinId: 'u_lm' }));
-  const verify = vi.fn(async () => ({ ok: true, verified: true, reason: null }));
+  const verify = vi.fn(async () => verifyResult);
   vi.doMock('./verifyPresence', () => ({ verifyCheckinPresence: verify }));
   vi.doMock('./maprConstants', async () => ({ ...(await vi.importActual('./maprConstants')), REQUIRE_GPS_CHECKIN: rule, CHECKIN_RADIUS_ON: true }));
   vi.doMock('./AuthContext', () => ({ useAuth: () => authState }));
@@ -52,7 +52,7 @@ async function post({ rule, fix, ratingOnly = false }) {
       </CheckInProvider>
     );
   });
-  await act(async () => api.checkIn(place, { ratingOnly }));
+  await act(async () => api.checkIn(place, { ratingOnly, ...(onCommitted ? { onCommitted } : {}) }));
   let error = null;
   await act(async () => {
     try {
@@ -106,5 +106,29 @@ describe('commitCheckIn location evidence', () => {
     expect(verify).not.toHaveBeenCalled();
     expect(claim.mock.calls[0][0].ratingOnly).toBe(true);
     expect(claim.mock.calls[0][0].location).toBeNull();
+  });
+
+  // Onboarding's first check-in tells its own check-in from any other by
+  // this callback (2026-12-06).
+  it("hands the opener its own check-in's result, with what the server paid", async () => {
+    const onCommitted = vi.fn();
+    const { error } = await post({ rule: false, fix: near, onCommitted, verifyResult: { ok: true, verified: true, awarded: 100 } });
+    expect(error).toBeNull();
+    expect(onCommitted).toHaveBeenCalledTimes(1);
+    expect(onCommitted.mock.calls[0][0]).toBe(place);
+    expect(onCommitted.mock.calls[0][1]).toMatchObject({ claimed: true, payout: 100 });
+  });
+
+  it("says a guest's points are held, and a throwing listener never breaks the check-in", async () => {
+    const seen = [];
+    const onCommitted = vi.fn((_l, r) => {
+      seen.push(r);
+      throw new Error('listener bug');
+    });
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { error } = await post({ rule: false, fix: near, onCommitted, verifyResult: { ok: true, verified: true, awarded: 0, held: true } });
+    spy.mockRestore();
+    expect(error).toBeNull();
+    expect(seen[0]).toMatchObject({ claimed: true, payout: 0, held: true, heldPoints: 100 });
   });
 });

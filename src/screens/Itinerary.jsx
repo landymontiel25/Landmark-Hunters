@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import FavoritesList from '../components/FavoritesList';
 import { useFavorites } from '../lib/FavoritesContext';
@@ -7,6 +8,9 @@ import { MapContainer, TileLayer, Marker, Popup, Polyline, CircleMarker, useMap 
 import L from '../lib/leafletGuards';
 import 'leaflet/dist/leaflet.css';
 import { useTrip } from '../lib/TripContext';
+import { useAuth } from '../lib/AuthContext';
+import { saveTripToItinerary } from '../lib/planBuilder';
+import { coachBuiltTrip, coachOpenedItinerary, useItineraryCoach } from '../lib/itineraryCoach';
 import { useGeo } from '../lib/GeoContext';
 import { useCheckIn } from '../lib/useCheckIn';
 import { useFriends } from '../lib/FriendsContext';
@@ -62,26 +66,18 @@ const ROUTE_BLUE = '#2b7fff';
 // we could recolor individually, only what we draw ourselves.
 const NAV_ROUTE_GREEN = '#22c55e';
 
-// Setup used to be its own bottom-nav tab; it's now this modal, opened from
-// here instead -- "Create New Trip" is the only place it's reachable from.
-const TripSetup = lazy(() => import('./TripSetup'));
+// The four-screen trip planner (city, categories, landmarks, your plan),
+// opened full-screen from the + in this tab's header (owner, 2026-12-06).
+// It replaced "Plan a trip with Mapr" and "Create New Trip" here.
+const PlanBuilder = lazy(() => import('../components/planBuilder/PlanBuilder'));
 
-function CreateTripModal({ onClose }) {
+// Three small arrows around the + while the coach is on it. Each is the
+// same arrow pointing right; CSS turns it to point at the +.
+function CoachArrow({ dir }) {
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div
-        className="modal-card"
-        style={{ maxWidth: 560, width: '100%', maxHeight: '90vh', overflowY: 'auto' }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <button type="button" className="btn btn-ghost btn-block" style={{ marginBottom: 12 }} onClick={onClose}>
-          {'\u{2715}'} Close
-        </button>
-        <Suspense fallback={<ScreenSkeleton label="Loading trip setup" />}>
-          <TripSetup />
-        </Suspense>
-      </div>
-    </div>
+    <svg className={`itin-coach-arrow itin-coach-arrow--${dir}`} viewBox="0 0 16 16" width="16" height="16">
+      <path d="M2 8h10M8 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 
@@ -260,6 +256,7 @@ const cardDate = (ts) =>
 const routeOrderKey = (route) => route.map((s) => s.id).join('|');
 
 function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
+  const tripActions = useTrip();
   const {
     trip,
     toggleLandmark,
@@ -275,7 +272,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     addPlace,
     setItineraryStatus,
     reorderLandmarks,
-  } = useTrip();
+  } = tripActions;
   const [showAddMember, setShowAddMember] = useState(false);
   const { coords } = useGeo();
   const { user, firebaseEnabled, claimedMap, checkingIn, checkIn } = useCheckIn();
@@ -291,7 +288,9 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   // A saved city id the catalog no longer knows can't be shown (or opened).
   const myRegions = regionsWithItineraries().filter((rid) => getRegion(rid));
   const [openRegion, setOpenRegion] = usePersistentState('itinerary.openRegion', null);
-  const [showCreateTrip, setShowCreateTrip] = useState(false);
+  // The + in the header opens the trip planner over everything.
+  const [building, setBuilding] = useState(false);
+  const coachStage = useItineraryCoach(user?.uid);
   const [openSaved, setOpenSaved] = useState(false);
   const openReg = openRegion && myRegions.includes(openRegion) ? openRegion : null;
   const region = getRegion(openReg);
@@ -650,7 +649,14 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   // in list order; each arrival offers the next one.
   // n: the stop's number on the itinerary, shown on its pin on the Map.
   // mode: the way you picked to get around, routed that way on the Map.
-  const toNavStop = (s) => ({ name: s.name, lat: s.lat, lng: s.lng, mode, n: displayRoute.findIndex((x) => x.id === s.id) + 1 || undefined });
+  // list/how: a trip built with + passes its own stops and travel mode.
+  const toNavStop = (s, list = displayRoute, how = mode) => ({
+    name: s.name,
+    lat: s.lat,
+    lng: s.lng,
+    mode: how,
+    n: list.findIndex((x) => x.id === s.id) + 1 || undefined,
+  });
   const startTrip = (fromStop) => {
     const pending = displayRoute.filter((s) => !claimedMap[s.id]);
     const list = fromStop
@@ -663,6 +669,65 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
       state: { directionsTo: toNavStop(list[0]), directionsQueue: list.slice(1).map(toNavStop), startNav: true },
     });
   };
+  // Start Your Visit in the + planner: save the trip as this city's
+  // itinerary, end the coach for good, and open the Map with directions
+  // through its stops in the planned order, like Start trip above.
+  const startBuiltTrip = (built) => {
+    saveTripToItinerary(tripActions, built);
+    coachBuiltTrip(user?.uid);
+    setBuilding(false);
+    const stops = (built?.stops || []).filter((s) => Number.isFinite(s.lat) && Number.isFinite(s.lng));
+    if (!stops.length) return;
+    const how = effectiveMode(null, travelModesFor({ origin: coords, stops }));
+    navigate('/', {
+      state: {
+        directionsTo: toNavStop(stops[0], stops, how),
+        directionsQueue: stops.slice(1).map((s) => toNavStop(s, stops, how)),
+        startNav: true,
+      },
+    });
+  };
+  // The header's + and, while the coach is on it, a gold ring, three
+  // arrows and a short label (lib/itineraryCoach.js). The hint is
+  // decorative: the button already says "Build a trip".
+  const coachOnPlus = coachStage === 'plus';
+  const screenHead = (
+    <>
+      <p className="nl-label">Your trips</p>
+      <div className="nl-title-row itin-head">
+        <h1 className="screen-title">Itinerary</h1>
+        <span className="itin-plus-wrap">
+          <button type="button" className="itin-plus" aria-label="Build a trip" onClick={() => setBuilding(true)}>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" />
+            </svg>
+            {coachOnPlus && <span className="itin-coach-ring" aria-hidden="true" />}
+          </button>
+          {coachOnPlus && (
+            <span className="itin-coach-hint" aria-hidden="true">
+              <CoachArrow dir="above" />
+              <CoachArrow dir="left" />
+              <CoachArrow dir="below" />
+              <span className="itin-coach-label">Build a trip</span>
+            </span>
+          )}
+        </span>
+      </div>
+    </>
+  );
+  // Full-screen over the tab bar, in a portal so no transformed screen
+  // wrapper can trap the fixed overlay.
+  const builder =
+    building &&
+    createPortal(
+      <div className="itin-builder" role="dialog" aria-modal="true" aria-label="Build a trip">
+        <Suspense fallback={<ScreenSkeleton label="Loading the trip planner" />}>
+          <PlanBuilder mode="itinerary" onStart={startBuiltTrip} onClose={() => setBuilding(false)} />
+        </Suspense>
+      </div>,
+      document.body
+    );
+
   // "Get directions" (owner, 2026-11-22): the Map's route editor with the
   // stops still to go, in this itinerary's order. Start from there.
   const editRouteOnMap = () => {
@@ -768,11 +833,9 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     return (
       <div className="empty-state">
         {sectionTabs}
+        {screenHead}
         <ErrorNotice error={groupsError} message={friendlyError(groupsError, "Couldn't load your group trips.")} onRetry={loadGroupTrips} />
-        <button className="btn btn-ghost" style={{ marginTop: 10 }} onClick={() => setShowCreateTrip(true)}>
-          Create New Trip
-        </button>
-        {showCreateTrip && <CreateTripModal onClose={() => setShowCreateTrip(false)} />}
+        {builder}
       </div>
     );
   }
@@ -782,17 +845,9 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     return (
       <div className="empty-state">
         {sectionTabs}
-        <p>No itineraries yet. Create a trip to start one.</p>
-        <button
-          className="btn btn-primary"
-          onClick={() => navigate('/mapr', { state: { openTripPlanner: true } })}
-        >
-          Plan a trip with Mapr
-        </button>
-        <button className="btn btn-ghost" style={{ marginTop: 10 }} onClick={() => setShowCreateTrip(true)}>
-          Create New Trip
-        </button>
-        {showCreateTrip && <CreateTripModal onClose={() => setShowCreateTrip(false)} />}
+        {screenHead}
+        <p>No itineraries yet. Tap + to build a trip.</p>
+        {builder}
       </div>
     );
   }
@@ -802,8 +857,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     return (
       <div>
         {sectionTabs}
-        <p className="nl-label">Your trips</p>
-        <h1 className="screen-title">Itinerary</h1>
+        {screenHead}
         {groupsLoading && <SkeletonList count={1} label="Loading group trips" />}
         {groupsError && !groupsLoading && (
           <ErrorNotice
@@ -835,7 +889,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           <p className="screen-subtitle">
             {itinTab === 'past'
               ? "Nothing here yet. Once you've checked into every landmark on an itinerary, it moves here."
-              : 'No current itineraries. Start one below, or check Past.'}
+              : 'No current itineraries. Tap + to build a trip, or check Past.'}
           </p>
         )}
         {savedCount > 0 && !searching && itinTab === 'current' && (
@@ -943,17 +997,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
             </button>
           );
         })}
-        <button
-          className="btn btn-primary btn-block"
-          style={{ marginTop: 16 }}
-          onClick={() => navigate('/mapr', { state: { openTripPlanner: true } })}
-        >
-          Plan a trip with Mapr
-        </button>
-        <button className="btn btn-ghost btn-block" style={{ marginTop: 8 }} onClick={() => setShowCreateTrip(true)}>
-          Create New Trip
-        </button>
-        {showCreateTrip && <CreateTripModal onClose={() => setShowCreateTrip(false)} />}
+        {builder}
       </div>
     );
   }
@@ -1265,6 +1309,11 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
 // A bookmark's "Favorites" link and the old /favorites route open the second.
 export default function Itinerary() {
   const location = useLocation();
+  // Opening this tab hands the coach's pulse from the tab bar to the +.
+  const { user } = useAuth();
+  useEffect(() => {
+    coachOpenedItinerary(user?.uid);
+  }, [user?.uid]);
   const [section, setSection] = usePersistentState('itinerary.section', 'itineraries');
   // Arriving with state { section: 'favorites' } (the /favorites redirect)
   // opens that sub-tab once.

@@ -134,6 +134,9 @@ export function CheckInProvider({ children }) {
   };
 
   // Opens the rate + post prompt for this landmark. No Firestore write here.
+  // options.onCommitted(landmark, result), when given, hears back once Post
+  // has registered this check-in (onboarding's first check-in, 2026-12-06),
+  // so a caller can tell its own check-in from any other.
   const checkIn = (landmark, options = {}) => {
     if (!user) return;
     setJustCheckedIn(landmark);
@@ -160,6 +163,16 @@ export function CheckInProvider({ children }) {
   // `offline`: { review, photos } to keep with a check-in saved on the phone
   // when there's no internet (offlineCheckins.js); the server verifies and
   // pays once it syncs.
+  // Hands the result to the opener's onCommitted (see checkIn); a throwing
+  // listener never breaks the check-in.
+  const committed = (landmark, result) => {
+    try {
+      checkInOptions?.onCommitted?.(landmark, result);
+    } catch (err) {
+      console.error('[CheckIn] onCommitted failed:', err);
+    }
+    return result;
+  };
   const commitCheckIn = async (fix = null, offline = {}) => {
     const landmark = justCheckedIn;
     if (!user || !landmark) return null;
@@ -172,7 +185,7 @@ export function CheckInProvider({ children }) {
       const job = await queueOfflineCheckin({ uid: user.uid, landmark, fix: at, review: offline.review || null, photos: offline.photos || [] });
       setCelebration({ points: 0, rank: null, message: null });
       // The line for "Saved on your phone", from the fix just saved.
-      return { claimed: false, queuedOffline: true, jobId: job.id, payout: 0, offlineMessage: offlineSavedMessage(landmark, at) };
+      return committed(landmark, { claimed: false, queuedOffline: true, jobId: job.id, payout: 0, offlineMessage: offlineSavedMessage(landmark, at) });
     }
     const blocked = checkinBlockReason(fix, landmark, { ratingOnly: !!checkInOptions?.ratingOnly, anywhere: checksInAnywhere(user) });
     if (blocked) {
@@ -246,7 +259,7 @@ export function CheckInProvider({ children }) {
       if (!ratingOnly && result.claimed && shouldPromptLoveReason(result.visitNumber)) {
         setLoveReasonPrompt({ landmark, visitNumber: result.visitNumber });
       }
-      return { ...result, payout: paid };
+      return committed(landmark, { ...result, payout: paid, ...(held ? { held: true, heldPoints: points } : {}) });
     } finally {
       setCheckingIn(null);
     }

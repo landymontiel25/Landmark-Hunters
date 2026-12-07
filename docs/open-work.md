@@ -3,6 +3,70 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Planner-first onboarding (2026-12-06, NOT verified live)
+
+The real onboarding and the Test tab's Official Onboarding are now one flow,
+`src/screens/OfficialOnboardingFlow.jsx` (`mode: 'real' | 'lab'`), in the
+10 steps of `OO_STEPS` (`src/screens/officialOnboardingSteps.js`): pitch,
+then the trip planner's city / categories / landmarks / plan (PlanBuilder,
+steps 2 to 5; step 4 is "Pick landmarks", step 5 "Your First Trip"), the
+first check-in, summary, sign-up (guests only), hometown, "How did you
+hear", then the Map with the Itinerary tab's coach. Details:
+`docs/onboarding.md`.
+
+- The planner picks and orders the stops from what the traveler chose, not
+  Mapr. AI picking (Mapr choosing the first trip) gets revisited later.
+- "Start Your Visit" saves the trip to the Itinerary as "Your First Trip ·
+  {city}" and the categories as saved interests and taste (+10 each,
+  `saveOnboardingCategories`: `onboardingCategories`, the seed, and
+  "category:<id>" loves in `swipeAnswers`, so `onboardingTasteSeeded` stays
+  true). The planned landmarks are not saved as onboarding places (those
+  are known visits to Mapr).
+- The first check-in is real (CheckInContext): a trip stop you're at first,
+  else any place you're at. The win shows "+100 Points", the city and global
+  weekly rank (`src/lib/onboardingRanks.js`; a guest is told to sign up next
+  to lock in the points and a spot), "Compete on the Leaderboard", then the
+  review ask (`requestAppReview`, Apple's prompt only, "Not now").
+- Location is While Using only. The Always primer, the pretend iOS Always
+  dialogs and `LocationAlwaysStep` are out of onboarding and the lab (the
+  component file stays, unused, behind `ALWAYS_LOCATION_ON`).
+- The swipe cards, the notes and "Rate 10 places" are no longer onboarding
+  steps (their components stay for the other Test-tab labs).
+- `ONBOARDING_VERSION` is 2: every account that finished version 1 gets the
+  notice and the banner ("Plan your first trip and I'll pick better for you")
+  until it runs the new flow. Reaching the end records the version
+  (`endOnboardingFlow({ complete: true })`).
+- Hometown in the real flow is asked but not saved yet: no rules-allowed
+  field holds a hometown (checked `firestore.rules`, the private doc's
+  allowlist, the Hometown Transition and profile code), `homeCoords` would
+  zero check-in points near the city center, and the private doc's rules
+  don't allow a new field. Onboarding's line is "One last thing.
+  Where's home?" (the promise to remember it is dropped; the Hometown
+  Transition lab keeps its own line). Needs a decision (a rules change
+  for a `homeCity` field, or saving it elsewhere).
+- The first check-in's win comes from that check-in's own result
+  (CheckInContext `checkIn(place, { onCommitted })`, called by
+  `commitCheckIn`), not from the check-in counter, so another check-in
+  landing meanwhile never shows "Checked In!".
+- A guest who signs up with email sees "Check your inbox to verify your
+  email." above the hometown and "How did you hear" steps. Not a step, not a
+  wait.
+- A guest run survives linking: `startedAsGuest`, `signupPhase` and
+  `winPoints` are saved in `onboardingProgress`, and the flow stays mounted
+  while the profile reloads. Real-mode sign-up copy only names points this
+  run earned or holds; the back-home note is lab-only. A city that already
+  has an itinerary gets the trip's stops added to it, and the summary names
+  it.
+- Test tab: "Full screen" shows the flow alone above the tab bar (Exit, 44
+  pt, or Escape); Restart works there too. Nothing in the lab is saved.
+- App Store launch items 5 (demo account: "finish onboarding") and 7
+  (screenshots) now use this flow: seeding the demo account means planning
+  its first trip in onboarding (which also gives it the saved trip item 5
+  asks for), and onboarding screenshots can be taken from the Test tab's
+  Official Onboarding in Full screen on an admin account.
+- Not checked on a phone or in the browser, light or dark, yet: screenshot
+  every step both ways before calling it done.
+
 ## Web /dashboard page and its access list (2026-12-06, NOT verified live)
 
 - A new page at landmarkhunters.com/dashboard. Who may open it is a list in
@@ -505,7 +569,8 @@ Orlando).
 - Verify the email (click the link) before submitting.
 - Not an admin (no Test tab). Firebase Authentication must not have
   multi-factor on for it, so no code ever blocks the reviewer.
-- Seed it on a phone: finish onboarding; rate 10 or more places (Mapr's
+- Seed it on a phone: finish onboarding (the planner-first flow since
+  2026-12-06: it plans and saves the first trip); rate 10 or more places (Mapr's
   picks need 10) in **Silicon Valley** and Miami (reviewers are usually in
   Cupertino); one verified check-in with a camera photo; answer one mission;
   one saved trip; one Mapr chat; one friend (a second test account).
@@ -561,6 +626,9 @@ account, real data, no notification banners. In this order:
 8. Profile with streaks and leaderboard.
 Up to 10 allowed, 3 is the minimum. App Store Connect, the 1.0 version,
 Previews and Screenshots, iPhone 6.9" Display. No iPad slot is needed.
+Onboarding shots (the planner, the first check-in) come from the
+planner-first flow (2026-12-06): the Test tab's Official Onboarding, Full
+screen, on an admin account, shows exactly the real screens.
 
 **8. Privacy report on the next build** (paste into Terminal Claude Code on
 the Mac):

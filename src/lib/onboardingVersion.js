@@ -1,10 +1,12 @@
-// The version of the onboarding flow (swipe cards + notes). Bump this number
-// whenever the flow changes enough that everyone should redo it: every
-// account whose users/{uid}.onboardingVersion is missing or lower gets the
-// "Onboarding has been updated" notification, plus a banner on the Map
-// and Mapr tabs (its X hides it for the session only) until they finish the swipe
-// cards. The cards are optional; nothing locks the app. The Test tab (OnboardingLab) ignores this number.
-export const ONBOARDING_VERSION = 1;
+// The version of the onboarding flow. Bump this number whenever the flow
+// changes enough that everyone should redo it: every account whose
+// users/{uid}.onboardingVersion is missing or lower gets the "Onboarding has
+// been updated" notification, plus a banner on the Map and Mapr tabs (its X
+// hides it for the session only) until they finish the flow. Nothing locks
+// the app. The Test tab (OnboardingLab) ignores this number.
+// 1: swipe cards + notes. 2 (2026-12-06): the planner-first flow
+// (OfficialOnboardingFlow.jsx), finished when it reaches its end.
+export const ONBOARDING_VERSION = 2;
 
 export const ONBOARDING_NOTICE_MESSAGE = 'Onboarding has been updated. Finish it to get better picks from Mapr.';
 
@@ -13,10 +15,10 @@ export const ONBOARDING_NOTICE_MESSAGE = 'Onboarding has been updated. Finish it
 //        onboarding. The flow starts on its own, right after email
 //        verification.
 // 'update': an account from before onboarding existed (no version), one that
-//        finished an older version, or a new account that went through the
-//        flow without finishing the cards (onboardingSource becomes
-//        'signup-skipped'). Gets the notification and banner, and is never
-//        dropped into the flow uninvited.
+//        finished an older version, or a new account that left the flow
+//        without finishing it (onboardingSource becomes 'signup-skipped').
+//        Gets the notification and banner, and is never dropped into the
+//        flow uninvited.
 export function onboardingStatus(profile, current = ONBOARDING_VERSION) {
   const done = Number(profile?.onboardingVersion) || 0;
   if (done >= current) return 'complete';
