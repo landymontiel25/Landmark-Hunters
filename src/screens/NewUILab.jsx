@@ -15,7 +15,7 @@ const LiveMap = lazy(() => import('./MapExplore'));
 // and floating over the New UI (owner, 2026-11-14).
 const Header = lazy(() => import('../components/Header'));
 
-// Test tab: "New UI", rebuilt with Apple's Human Interface Guidelines
+// The New UI reference build (no longer a Test tab sub-tab), rebuilt with Apple's Human Interface Guidelines
 // (apple-look skill) and Apple's motion rules (apple-motion skill), in
 // the design language of docs/design-language.md: white, Inter, gold as
 // the only accent, squircles (owner, 2026-11-14).

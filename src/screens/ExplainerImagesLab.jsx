@@ -6,8 +6,8 @@ import { introPlaces, routeOrder, cityOf } from '../lib/introPlaces';
 import { RouteMap } from '../components/RouteMap';
 
 // The five-screen intro (Discover, Arrive prepared, Plan Less, Play,
-// Remember), live screens instead of pictures; the Game tutorial's 5 images
-// step. Discover, Arrive prepared, Plan Less and Remember show New York's
+// Remember), live screens instead of pictures (was the Game tutorial's 5
+// images step; that sub-tab was removed 2026-12-07). Discover, Arrive prepared, Plan Less and Remember show New York's
 // Statue of Liberty, Central Park and Times Square (lib/introPlaces.js), each
 // with a hand-picked vibrant photo. Tapping a landmark opens
 // its page (owner, 2026-11-03), with no captions in between. Nothing here is

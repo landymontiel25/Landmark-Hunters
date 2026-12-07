@@ -46,6 +46,7 @@ import RatingsSection from '../components/ratings/RatingsSection';
 import HeaderRating from '../components/ratings/HeaderRating';
 import { useLandmarkRatings } from '../lib/useLandmarkRatings';
 import TipsSection from '../components/tips/TipsSection';
+import { MallStoresSection } from '../components/MallStores';
 
 // "From people who went" (tips from other visitors) is hidden on a landmark's
 // page (owner, 2026-11-18): there aren't enough tips yet. Nothing takes its
@@ -98,6 +99,12 @@ function fmtCheckinTime(seconds) {
 
 const FACTS_PREVIEW = 5;
 
+// History entries whose "open at the Stores list" (a mall's "{n} stores" line
+// on the map) has been done, and how long before it checks the list is still
+// at the top.
+const STORES_FOCUSED = new Set();
+const STORES_RECHECK_MS = 600;
+
 // "miamiherald.com" for a fact's source link.
 function sourceHost(url) {
   try {
@@ -135,6 +142,9 @@ function LandmarkDetailBody() {
   // Set when you arrived from a "tagged you in their rating" notification:
   // the rating to scroll to and highlight once the comments load.
   const focusReviewId = location.state?.focusReviewId || null;
+  // Set when you arrived from a mall's "{n} stores" line on the map: the
+  // page opens scrolled to its Stores section.
+  const focusStores = location.state?.focus === 'stores';
   const navPrev = checkinNav && checkinNav.index > 0 ? checkinNav.sequence[checkinNav.index - 1] : null;
   const navNext =
     checkinNav && checkinNav.index < checkinNav.sequence.length - 1 ? checkinNav.sequence[checkinNav.index + 1] : null;
@@ -493,6 +503,25 @@ function LandmarkDetailBody() {
     if (!focusReviewId || reviewsStatus !== 'ready') return;
     document.getElementById(`review-${focusReviewId}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, [focusReviewId, reviewsStatus]);
+
+  // Once per visit: keyed on the history entry, so a late landmark edit or
+  // coming Back to this page doesn't scroll again. Photos and ratings above
+  // can load after the first scroll and push the list down, so it looks once
+  // more a moment later and lines it up again if it moved.
+  const storesRecheck = useRef(null);
+  useEffect(() => {
+    if (!focusStores || !landmark || STORES_FOCUSED.has(location.key)) return;
+    const el = document.getElementById('mall-stores');
+    if (!el) return;
+    STORES_FOCUSED.add(location.key);
+    el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    storesRecheck.current = setTimeout(() => {
+      if (!el.isConnected) return;
+      const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+      if (Math.abs(el.getBoundingClientRect().top - margin) > 24) el.scrollIntoView({ block: 'start' });
+    }, STORES_RECHECK_MS);
+  }, [focusStores, landmark, location.key]);
+  useEffect(() => () => clearTimeout(storesRecheck.current), []);
 
   // Google rating and reviews (api/landmark-ratings.js): one call, shared by
   // the rating under the title and the Ratings section.
@@ -1114,6 +1143,10 @@ function LandmarkDetailBody() {
           </p>
         </div>
       )}
+
+      {/* A mall's stores, as its directory lists them (data/mallStores.js);
+          nothing for other places or a mall with no list. Read-only. */}
+      <MallStoresSection landmark={landmark} regionId={regionId} />
 
       {landmark.facts.length > 0 && (
       <div className="section">

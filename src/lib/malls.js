@@ -1,6 +1,7 @@
 // Places with stores inside them (a mall, a strip mall), for the Test tab's
-// mall lab (screens/MallLab.jsx). Pure functions; nothing here touches the
-// live catalog, Firestore or a real user's taste.
+// mall lab (screens/MallLab.jsx) and the live mall store list
+// (components/MallStores.jsx). Pure functions; nothing here touches
+// Firestore or a real user's taste.
 //
 // A place can have a parent (`parentId`); a place that other places point to
 // is a mall. After a visit the user says which stores they went into, then
@@ -116,6 +117,11 @@ export function storesOfPlace(regionId, id) {
   const key = `${regionId}/${id}`;
   return (storesByMall.get(key)?.stores || []).map((s) => ({ id: `${key}::${slug(s.name)}`, parentId: key, name: s.name, tags: s.tags, source: s.source || storesByMall.get(key).source, visits: 0 }));
 }
+
+// The stores inside a place when it's a mall (MallStores.jsx in the live
+// app), else [].
+export const mallStoresOf = (landmark, regionId) =>
+  isMallPlace(landmark) ? storesOfPlace(regionId || landmark.regionId || landmark.region, landmark.id) : [];
 
 // Where a mall's store list came from (its directory page), or null.
 export const mallStoresSource = (regionId, id) => storesByMall.get(`${regionId}/${id}`)?.source || null;

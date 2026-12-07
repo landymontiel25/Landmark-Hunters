@@ -43,8 +43,8 @@ export const SAY = {
     'That lets me tell you when you pass a place worth a stop. You can skip this too.',
   ],
   done: ["That's it! Go find your first landmark. I'll be here when you need me."],
-  // Ultimate tutorial only: Mapr's lines for the steps it takes from
-  // Tutorial 2, which had no Mapr.
+  // Mapr's lines for the Tutorial 2 steps, which had no Mapr (written for
+  // the Ultimate / Planner tutorial, removed 2026-12-07).
   taste: ["Now pick 3 to 5 kinds of places you're into.", "I'll look for these first when I pick places for you."],
   checkinNear: [
     "Checking in is how you collect a landmark. You've got to be close to it.",
@@ -52,8 +52,8 @@ export const SAY = {
   ],
   progress: ['Every place you rate teaches me your taste. Rate 10 and my picks get sharper.'],
   progressCheckedIn: ['And you checked in! That earned your first badge.'],
-  // Game tutorial: Mapr's line on each of the five intro screens
-  // (ExplainerImagesLab), by screen id.
+  // Mapr's line on each of the five intro screens (ExplainerImagesLab), by
+  // screen id (written for the Game tutorial, removed 2026-12-07).
   images: {
     discover: ["Here's how the game works. I find places near you worth the trip, picked for you."],
     prepared: ['Before you go, every place has its facts and photos, so you know what to expect.'],

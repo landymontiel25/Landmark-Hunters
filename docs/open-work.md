@@ -3,6 +3,22 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Malls show their stores in the live app (2026-12-07, NOT verified live)
+
+A mall's page (LandmarkDetail) now has a Stores section under the tip and
+above Quick Facts: "Stores in {mall}" with the count, every store from
+`src/data/mallStores.js` with its tags as neutral chips, a "Find a store"
+field past 12 stores, a small link on any store listed by another page, and
+"Store list from {domain}" (`mallStoresSource`). A mall's square pin card on
+the Map shows "{n} stores · See all", which opens the page scrolled to the
+list (router state `focus: 'stores'`). Both are
+`src/components/MallStores.jsx`; a place that isn't a mall, or a mall with
+no list, shows nothing. Read-only. Left to do: store check-ins and store
+ratings in the live app (they're only in the Test tab's Malls lab), which
+need new Firestore data and rules; the trip-stop and search pin pop-ups
+don't show the store count; not yet screenshotted on a phone in light and
+dark mode.
+
 ## Itinerary +: five steps with the check-in (2026-12-07, NOT verified live)
 
 The Itinerary + runs the planner with a fifth step, the check-in
@@ -405,6 +421,10 @@ saved -- see its own now-superseded write-up below), and the real app
 (`src/components/HometownTransitionGate.jsx`, always mounted in `App.jsx`
 next to the other overlays). In the real app it shows full-screen, at most
 once per account, the first time either rule fires:
+
+Update 2026-12-07: the Test tab's "Hometown Transition" subtab now starts at
+the back-home notification. It doesn't ask "Where's home?" anymore; the city
+is picked in the lab controls instead.
 
 - **Left the trip area**: an itinerary (`byRegion`) with at least one
   check-in (`claimedMap`) counts as a trip area; "left" means the device's
@@ -1927,6 +1947,9 @@ search for tickets or a table.
 
 ## New UI rebuilt with Apple's guidelines and motion (2026-11-14)
 
+The "New UI" sub-tab was removed from the Test tab on 2026-12-07; `NewUILab.jsx`
+and `NewUILab.css` stay as the design language's reference files.
+
 Test tab only. The "New UI" sub-tab (`NewUILab.jsx`, `NewUILab.css`) is
 rebuilt with the apple-look skill (Human Interface Guidelines) and the
 apple-motion skill (Apple's springs and gestures), keeping the design
@@ -2012,8 +2035,8 @@ apps.
 
 Test tab "Official Onboarding" (`OfficialOnboardingLab.jsx`, words and route
 building in `officialOnboardingSteps.js`): the owner's 9-step Planner-first
-flow, Test only, nothing saved. The Planner and Game tutorials stay for
-comparison. Not built for real yet: saving the category picks, the
+flow, Test only, nothing saved. (The Planner and Game tutorials it was
+compared with were removed 2026-12-07.) Not built for real yet: saving the category picks, the
 city as the saved scope on every tab, the notes as Mapr context, the check-in,
 the review prompt and sign-up. Decision: the "X people built a day like this
 today" line shows a sample number (128) because the app counts no built days
@@ -2332,6 +2355,10 @@ Still open:
 
 ## Test tab UI: Apple Maps look (2026-11-07)
 
+The UI bubble (`UILab.jsx`, `AppleScreens.jsx`) was removed from the Test tab
+on 2026-12-07, and `MapUILab.jsx` / `.css` and `AppleTopBar.jsx` were deleted
+with it. `AppleUI.css` and `AppleScreens.css` stay (the live app loads them).
+
 Map, Landmarks, Itinerary and Profile in the Test tab's UI bubble now use the
 owner's Apple Maps prompts (SF Pro only, flat, `#0A84FF` active, `#30D158`
 checked in, dark first, light through `[data-theme='light']`). Mapr's design
@@ -2354,6 +2381,8 @@ Still open:
 - Move into the real tabs once the owner approves, and update `APP_HELP` then.
 
 ## Test tab: "UI" app redesign, iPhone first (2026-11-02)
+
+Removed 2026-12-07: the "UI" bubble and `UILab.jsx` are gone (see above).
 
 The owner is redesigning the app one screen at a time from their mockups,
 built for the iPhone app first (the web shows the same screens at phone
@@ -2427,6 +2456,10 @@ of the game"). New switches go on the list in the same PR (CLAUDE.md).
 
 ## Test tab: "Game tutorial" (2026-11-02)
 
+Removed 2026-12-07: the "Game tutorial" bubble and `GameTutorialLab.jsx`
+are gone. `ExplainerImagesLab.jsx`, `SignupTutorialLab.jsx` and
+`FirstRunLab.jsx` stay.
+
 The Test tab's onboarding tutorials are now just Planner tutorial and Game
 tutorial (owner, 2026-11-02): the Tutorial and Tutorial 2 bubbles are gone.
 Their step pieces stay (SignupTutorialLab.jsx, FirstRunLab.jsx's exported
@@ -2453,6 +2486,10 @@ Nothing is saved. Still open: not the real signup flow yet.
 
 ## Test tab: "Planner tutorial" (2026-11-02, was "Ultimate tutorial")
 
+Removed 2026-12-07: the "Planner tutorial" bubble and
+`UltimateTutorialLab.jsx` are gone. Its "Your tabs" tests moved to
+`SignupTutorialLab.test.jsx`.
+
 The owner combined Tutorial (T1) and Tutorial 2 (T2) into one onboarding
 in this order, with Mapr explaining every step: Hello T1, Sign up T1,
 Verify email T1, Swipe practice T1, Cards T1, Taste pick T2, Anything
@@ -2471,7 +2508,8 @@ yet; wire it in once the owner approves it.
 The owner drew five intro screens (Discover, Arrive prepared, Plan less,
 Play, Remember) for onboarding. They live as live, tappable screens (`src/screens/ExplainerImagesLab.jsx`), now shown
 only as the Game tutorial's 5 images step (the "5 images" bubble was
-removed 2026-11-02), using
+removed 2026-11-02; the Game tutorial was removed 2026-12-07, so it isn't
+shown anywhere now), using
 Philly landmarks and their own photos and facts. Still open: the intro is
 not in the real signup flow yet; wire it in once the owner approves it.
 The Play screen's Check in asks for your location (2026-10-28): within 100 m
@@ -2612,8 +2650,8 @@ Not built, since they change the live app or need a decision:
   session), Profile "Show me around" checklist and "Tips", Firestore sync of
   first-run state, T1/T11/T12-T14 (device, offline, contrast checks).
 
-Itinerary tutorial (2026-10-21): a Test tab sub-tab
-(screens/ItineraryTutorialLab.jsx, words in itineraryTutorialSteps.js). A
+Itinerary tutorial (2026-10-21; removed 2026-12-07, along with
+ItineraryTutorialLab.jsx and itineraryTutorialSteps.js): was a Test tab sub-tab. A
 first-visit sheet over the real Itinerary tab asks "Want to learn how to
 make an itinerary?" (Show me / Skip), then 6 steps: start a trip (Use Mapr
 or Create New Trip), add places (bookmark, or ask Mapr), order stops (Edit
