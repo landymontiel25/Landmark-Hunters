@@ -63,3 +63,61 @@ describe('localEnough (imported places)', () => {
     expect(localEnough({ name: 'Bass Museum' }, cand('miami beach bass museum of art building'), null, area)).toBe(true);
   });
 });
+
+describe('crediting stored Commons photos', () => {
+  it('reads the file title from every stored URL shape', async () => {
+    const { commonsFileFromUrl } = await import('./commonsMatch.js');
+    expect(commonsFileFromUrl('https://commons.wikimedia.org/wiki/Special:FilePath/222%20Second%20Street.jpg?width=1200')).toEqual({
+      wiki: 'commons', title: 'File:222 Second Street.jpg', name: '222_Second_Street.jpg', hash: null,
+    });
+    expect(
+      commonsFileFromUrl('https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/Aranjuez%2C_palacio%2C_2024_%2801%29.jpg/1280px-Aranjuez%2C_palacio%2C_2024_%2801%29.jpg?utm_source=commons.wikimedia.org'),
+    ).toEqual({ wiki: 'commons', title: 'File:Aranjuez, palacio, 2024 (01).jpg', name: 'Aranjuez,_palacio,_2024_(01).jpg', hash: '0/09' });
+    // SVG thumbs are PNG copies: the title comes from the file's own folder.
+    expect(commonsFileFromUrl('https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Map.svg/800px-Map.svg.png').title).toBe('File:Map.svg');
+    expect(commonsFileFromUrl('https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/Valle_de_los_Ca%C3%ADdos.jpg/1280px-Valle_de_los_Ca%C3%ADdos.jpg').title).toBe('File:Valle de los Caídos.jpg');
+    expect(commonsFileFromUrl('https://upload.wikimedia.org/wikipedia/en/3/31/Newscafetitlecard.png?x=1')).toMatchObject({ wiki: 'en', title: 'File:Newscafetitlecard.png', hash: '3/31' });
+  });
+
+  it('refuses URLs that do not name one file', async () => {
+    const { commonsFileFromUrl } = await import('./commonsMatch.js');
+    expect(commonsFileFromUrl('https://upload.wikimedia.org/wikipedia/commons/1/2f/X.jpg')).toBeNull(); // hash folders disagree
+    expect(commonsFileFromUrl('https://upload.wikimedia.org/wikipedia/commons/1/1d/X.jpg/extra')).toBeNull();
+    expect(commonsFileFromUrl('https://commons.wikimedia.org/wiki/File:X.jpg')).toBeNull();
+    expect(commonsFileFromUrl('https://example.com/X.jpg')).toBeNull();
+    expect(commonsFileFromUrl('not a url')).toBeNull();
+  });
+
+  it('sorts rejected licenses: NC/ND, missing, or unknown; never passes NC or ND', async () => {
+    const { licenseProblem } = await import('./commonsMatch.js');
+    for (const l of ['CC BY-SA 4.0', 'CC BY 2.0', 'CC0', 'Public domain', 'CC BY-SA 3.0 de']) expect(licenseProblem(l)).toBeNull();
+    for (const l of ['CC BY-NC 4.0', 'CC BY-ND 2.0', 'CC BY-NC-SA 3.0', 'CC BY-NC-ND 4.0']) expect(licenseProblem(l)).toBe('nc-nd');
+    expect(licenseProblem('')).toBe('missing');
+    for (const l of ['GFDL 1.2', 'Fair use', 'Attribution', 'FAL']) expect(licenseProblem(l)).toBe('unknown');
+  });
+
+  it('builds the credit in the stored shape', async () => {
+    const { creditFields } = await import('./commonsMatch.js');
+    expect(creditFields(page())).toEqual({
+      author: 'Jane Doe', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', pageUrl: 'https://commons.wikimedia.org/wiki/File:Corr_Hall_Villanova.jpg',
+    });
+  });
+
+  it('treats placeholder authors as missing', async () => {
+    const { authorUnclear } = await import('./commonsMatch.js');
+    for (const a of ['', 'Unknown author Unknown author', 'Unknown', 'see below', 'https://www.flickr.com/photos/x/', 'No machine-readable author provided. X assumed (based on copyright claims).']) expect(authorUnclear(a)).toBe(true);
+    for (const a of ['Jane Doe', 'JJ Harrison ( https://www.jjharrison.com.au/ )', 'Metropolitan Transportation Authority']) expect(authorUnclear(a)).toBe(false);
+  });
+});
+
+describe('license URL on a credit', () => {
+  it('may be empty only for public domain and CC0', async () => {
+    const { licenseUrlOptional, creditFields } = await import('./commonsMatch.js');
+    for (const l of ['Public domain', 'Public Domain', 'PD-US', 'CC0']) expect(licenseUrlOptional(l)).toBe(true);
+    for (const l of ['CC BY 2.0', 'CC BY-SA 4.0', 'CC-BY-SA-3.0', '', 'GFDL']) expect(licenseUrlOptional(l)).toBe(false);
+    // A PD file with no LicenseUrl gives licenseUrl '', the stored convention.
+    const pd = page({ imageinfo: [{ ...page().imageinfo[0], extmetadata: { LicenseShortName: { value: 'Public domain' }, Artist: { value: 'U.S. Department of Agriculture' } } }] });
+    expect(creditFields(pd)).toMatchObject({ author: 'U.S. Department of Agriculture', license: 'Public domain', licenseUrl: '' });
+    expect(licenseUrlOptional(creditFields(pd).license)).toBe(true);
+  });
+});

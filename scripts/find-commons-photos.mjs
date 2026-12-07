@@ -16,6 +16,7 @@ import path from 'node:path';
 import { ALL_LANDMARKS } from '../src/data/regions.js';
 import { toCandidate, scoreCandidate, pickBest, resultFor, localEnough } from '../src/lib/commonsMatch.js';
 import { regionFromArgs } from './osm-import/regions.js';
+import { commonsApi as api } from './commons-api.mjs';
 
 // --places <file.json>: run over those places (the OSM import's staged list)
 // instead of the catalog's photo-less landmarks. Imported places must also
@@ -54,26 +55,6 @@ const CATALOG_AREA = {
 const NOWHERE = /(?!)/;
 fs.mkdirSync(outDir, { recursive: true });
 const outFile = path.join(outDir, 'commons.found.json');
-const API = 'https://commons.wikimedia.org/w/api.php';
-const UA = 'LandmarkHunters-photo-finder/1.0 (https://landmarkhunters.com; https://github.com/landymontiel25/Landmark-Hunters)';
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-async function api(params) {
-  const url = `${API}?${new URLSearchParams({ format: 'json', ...params })}`;
-  for (let attempt = 0; attempt < 6; attempt++) {
-    const r = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(30000) }).catch((e) => ({ status: 599, error: e }));
-    if (r.status === 429 || r.status >= 500) {
-      // Commons rate-limits bursts; wait as asked, or back off harder each time.
-      await sleep((Number(r.headers?.get?.('retry-after')) || 0) * 1000 || 5000 * 2 ** attempt);
-      continue;
-    }
-    if (!r.ok) throw new Error(`Commons API ${r.status}`);
-    await sleep(150);
-    return r.json();
-  }
-  throw new Error('Commons API kept failing');
-}
-
 const meters = (a, b, c, d) => {
   const r = (x) => (x * Math.PI) / 180;
   const h = Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(d - b) / 2) ** 2;
