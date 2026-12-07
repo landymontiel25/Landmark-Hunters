@@ -92,7 +92,7 @@ const PRIVACY = [
         },
         { label: 'Apple:', text: 'App Attest and push delivery.' },
       ],
-      'Place facts come from OpenStreetMap contributors (Open Database License), Wikidata (CC0) and the sources cited on each place. Photos credited to an author come from Wikimedia Commons. Photos marked "via Google Maps" load from Google each time, and we don\'t store them.',
+      'Place facts come from OpenStreetMap contributors (Open Database License, ODbL), from Wikidata (CC0) and from web pages we link next to individual facts. Photos credited to an author come from Wikimedia Commons, under the license shown with each photo. Photos marked "via Google Maps" load from Google each time, and we don\'t store them.',
       "We may disclose data when the law requires it, or to protect people's safety.",
     ],
   },

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { usePlacePhoto } from '../lib/usePlacePhoto';
 import PlacePhotoCredit from './PlacePhotoCredit';
+import CommonsCredit, { commonsCreditFor } from './CommonsCredit';
 import { isPermanentlyClosed } from '../lib/closedPlace';
 
 // Compact, non-swipeable thumbnail for dense contexts (list rows, itinerary
@@ -16,7 +17,10 @@ import { isPermanentlyClosed } from '../lib/closedPlace';
 // A landmark with no photo left to show (none stored, or every one failed)
 // lazily asks for a Google Places photo once the tile scrolls into view (see
 // docs/photos.md), shown with its required "Photo: <author> via Google Maps"
-// credit; only when Google has none too does the colored tile stay.
+// credit; only when Google has none too does the colored tile stay. A stored
+// Wikimedia Commons photo with a known author and license (imageCredits.js,
+// or the landmark's own imageCredits) carries the same "Photo: <author>,
+// <license>" credit as the postcard, as a small (c) badge on tiny tiles.
 // A place closed for good wears a CLOSED band across its thumbnail.
 export default function LandmarkThumb(props) {
   if (!isPermanentlyClosed(props.landmark)) return <Thumb {...props} />;
@@ -81,7 +85,8 @@ function Thumb({ landmark, size = 52, width, height, myPhoto }) {
   }, [image, loaded, onScreen]);
 
   if (image) {
-    return (
+    const credit = commonsCreditFor(landmark, image);
+    const img = (
       <img
         ref={setImgNode}
         src={image}
@@ -95,6 +100,23 @@ function Thumb({ landmark, size = 52, width, height, myPhoto }) {
         onLoad={() => setLoaded(image)}
         onError={() => setFailed((cur) => new Set(cur).add(image))}
       />
+    );
+    if (!credit) return img;
+    return (
+      <span className="landmark-thumb-wrap" style={style}>
+        {img}
+        {w < 160 ? (
+          <CommonsCredit credit={credit} compact />
+        ) : (
+          <>
+            {/* A strip over the photo's bottom edge; where a screen shrinks a
+                big thumb to a small circle (route steps), the (c) badge
+                stands in for it (theme.css). */}
+            <CommonsCredit credit={credit} className="landmark-thumb-credit" />
+            <CommonsCredit credit={credit} compact className="landmark-thumb-credit-badge" />
+          </>
+        )}
+      </span>
     );
   }
 

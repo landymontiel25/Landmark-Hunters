@@ -1,5 +1,6 @@
 // Pure helpers for scripts/find-commons-photos.mjs: decide whether a Wikimedia
-// Commons file is a free-licensed photo of one specific landmark.
+// Commons file is a free-licensed photo of one specific landmark. Also used by
+// scripts/backfill-commons-credits.mjs to credit photos already in use.
 
 const STOP = new Set(['the', 'a', 'an', 'of', 'and', 'at', 'in', 'on', 'de', 'la', 'le', 'el', 'los', 'las', 'di', 'del', 'der', 'die', 'das', 'les']);
 
@@ -21,14 +22,88 @@ const LICENSE_OK = /^(public domain|cc0|pd\b|cc[ -]by(?:[ -]sa)?\b)/i;
 export const licenseOk = (short) => LICENSE_OK.test(String(short || '').trim()) && !/\b(nc|nd)\b/i.test(short);
 const needsAuthor = (short) => !/^(public domain|cc0|pd)/i.test(String(short || '').trim());
 
+// The credit fields of one imageinfo page (author, license, licenseUrl,
+// pageUrl), as stored in src/data/imageCredits.js. Untrimmed author; no
+// license check (callers gate on licenseOk).
+export function creditFields(page) {
+  const ii = page?.imageinfo?.[0];
+  const meta = ii?.extmetadata || {};
+  const title = String(page?.title || '');
+  return {
+    author: stripHtml(meta.Artist?.value),
+    license: stripHtml(meta.LicenseShortName?.value),
+    licenseUrl: stripHtml(meta.LicenseUrl?.value),
+    pageUrl: ii?.descriptionurl || `https://commons.wikimedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`,
+  };
+}
+
+// Why a license short name can't be used: 'nc-nd' (NonCommercial or
+// NoDerivatives), 'missing' (no license metadata), 'unknown' (anything else
+// licenseOk rejects: GFDL-only, fair use, ...), or null when licenseOk passes.
+export function licenseProblem(short) {
+  const s = String(short || '').trim();
+  if (licenseOk(s)) return null;
+  if (!s) return 'missing';
+  if (/\b(nc|nd)\b/i.test(s) || /non-?commercial|no-?deriv/i.test(s)) return 'nc-nd';
+  return 'unknown';
+}
+
+// Public domain and CC0 have no license deed Commons always links, so their
+// credits may store licenseUrl: ''. Every CC BY / CC BY-SA credit needs one.
+export const licenseUrlOptional = (short) => /^(public domain|cc0|pd\b)/i.test(String(short || '').trim());
+
+// True when an Artist field names nobody a credit can stand on: empty,
+// "Unknown author", "see below", only a URL, or Commons' "No machine-readable
+// author provided. X assumed" guess.
+export const authorUnclear = (author) => {
+  const a = String(author || '').trim();
+  return !a || /^(unknown|anonymous|see (below|above)|author)\b/i.test(a) || /unknown author|no machine-readable author/i.test(a) || /^https?:\/\/\S+$/.test(a);
+};
+
+// A stored Wikimedia image URL -> the file it shows:
+//   { wiki, title: 'File:<name with spaces>', name: '<name_with_underscores>', hash: 'a/ab' | null }
+// wiki is 'commons' or a local wiki ('en', 'es', ...) for /wikipedia/<lang>/
+// uploads. Handles Special:FilePath/<name>, upload.wikimedia.org (and
+// thumb.wikimedia.org) /<a>/<ab>/<name> and /thumb/<a>/<ab>/<name>/<size>-<name>.
+// Returns null for anything else.
+export function commonsFileFromUrl(url) {
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  const dec = (s) => {
+    try {
+      return decodeURIComponent(s);
+    } catch {
+      return null;
+    }
+  };
+  const out = (wiki, raw, hash) => {
+    const name = dec(raw)?.replace(/ /g, '_');
+    if (!name || name.includes('/')) return null;
+    return { wiki, title: `File:${name.replace(/_/g, ' ')}`, name, hash };
+  };
+  if (u.hostname === 'commons.wikimedia.org') {
+    const m = u.pathname.match(/^\/wiki\/Special:FilePath\/([^/]+)$/);
+    return m ? out('commons', m[1], null) : null;
+  }
+  if (u.hostname !== 'upload.wikimedia.org' && u.hostname !== 'thumb.wikimedia.org') return null;
+  const m =
+    u.pathname.match(/^\/wikipedia\/([a-z-]+)\/thumb\/([0-9a-f])\/([0-9a-f]{2})\/([^/]+)\/[^/]+$/) ||
+    u.pathname.match(/^\/wikipedia\/([a-z-]+)\/([0-9a-f])\/([0-9a-f]{2})\/([^/]+)$/);
+  if (!m || m[3][0] !== m[2]) return null;
+  return out(m[1], m[4], `${m[2]}/${m[3]}`);
+}
+
 // One imageinfo entry (with extmetadata) -> a plain candidate, or null if it
 // can never be used (wrong type, too small, non-free license, no author).
 export function toCandidate(page) {
   const ii = page?.imageinfo?.[0];
   if (!ii) return null;
   const meta = ii.extmetadata || {};
-  const license = stripHtml(meta.LicenseShortName?.value);
-  const author = stripHtml(meta.Artist?.value);
+  const { license, author, licenseUrl, pageUrl } = creditFields(page);
   if (!/^image\/(jpeg|png)$/.test(ii.mime || '')) return null;
   if ((ii.width || 0) < 800 || (ii.width || 0) < (ii.height || 0) * 0.9) return null; // small, or clearly portrait
   if (!licenseOk(license)) return null;
@@ -39,9 +114,9 @@ export function toCandidate(page) {
     width: ii.width,
     height: ii.height,
     license,
-    licenseUrl: stripHtml(meta.LicenseUrl?.value),
+    licenseUrl,
     author: author.slice(0, 200),
-    pageUrl: ii.descriptionurl || `https://commons.wikimedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`,
+    pageUrl,
     text: norm([title.replace(/^File:/, ''), stripHtml(meta.ObjectName?.value), stripHtml(meta.ImageDescription?.value), stripHtml(meta.Categories?.value)].join(' ')),
     titleNorm: norm(title.replace(/^File:|\.[a-z]+$/gi, '')),
   };
