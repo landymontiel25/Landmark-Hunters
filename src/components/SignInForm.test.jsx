@@ -31,6 +31,19 @@ async function renderForm(signInEmail, { signUpEmail = vi.fn(), props = {} } = {
 const buttonWith = (text) => [...container.querySelectorAll('button')].find((b) => b.textContent.includes(text));
 
 describe('SignInForm mode switch', () => {
+  // Onboarding's sign-up step opens it in sign-up mode: the heading and the
+  // buttons say sign up, never "Sign In" over a sign-up button.
+  it('opened in sign-up mode, the heading and its buttons all say sign up', async () => {
+    await renderForm(vi.fn(), { props: { initialMode: 'signup' } });
+    const heading = container.querySelector('h1').textContent;
+    expect(heading).toContain('Create Account');
+    expect(heading).not.toContain('Sign In');
+    expect(container.querySelector('form button[type="submit"]').textContent).toContain('Create Account');
+    const google = buttonWith('with Google');
+    if (google) expect(google.textContent).toContain('Sign up with Google');
+  });
+
+
   it('retitles the screen and drops a stale sign-in error when switching to Create Account', async () => {
     await renderForm(vi.fn().mockRejectedValue({ code: 'auth/wrong-password' }));
     expect(container.querySelector('h1').textContent).toContain('Sign In');

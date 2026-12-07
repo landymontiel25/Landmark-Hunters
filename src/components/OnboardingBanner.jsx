@@ -5,9 +5,10 @@ import { useFriends } from '../lib/FriendsContext';
 import { onboardingStatus } from '../lib/onboardingVersion';
 import { useSessionState } from '../lib/usePersistentState';
 
-// Shown on the Map and Mapr tabs until the swipe cards are finished. The X
-// hides it for this session only (held in memory, so nothing is stored and
-// it is back the next time the app opens); finishing the cards is what clears
+// Shown on the Map and Mapr tabs until onboarding is finished (since
+// 2026-12-06 the planner-first flow: plan your first trip). The X hides it
+// for this session only (held in memory, so nothing is stored and it is
+// back the next time the app opens); finishing the flow is what clears
 // it for good, and the bell alert (useOnboardingNotice) stays until then too.
 // It's a nudge, never a lock, so the rest of the app stays open. Variant "fixed"
 // floats right under the header pill on the full-screen map and pushes the
@@ -39,9 +40,9 @@ function Banner({ uid, variant }) {
   if (!show) return null;
 
   return (
-    <div className={`onboarding-banner ${variant === 'fixed' ? 'onboarding-banner-fixed' : ''}`} role="region" aria-label="Finish the swipe cards">
+    <div className={`onboarding-banner ${variant === 'fixed' ? 'onboarding-banner-fixed' : ''}`} role="region" aria-label="Plan your first trip">
       <button type="button" className="onboarding-banner-main" onClick={() => navigate('/onboarding')}>
-        <span aria-hidden="true">{'\u{2728}'}</span> Finish the swipe cards and I'll pick better for you {'\u{2192}'}
+        <span aria-hidden="true">{'\u{2728}'}</span> Plan your first trip and I'll pick better for you {'\u{2192}'}
       </button>
       <button type="button" className="onboarding-banner-dismiss" aria-label="Dismiss for now" onClick={() => setDismissed(true)}>
         <span aria-hidden="true">{'\u{00D7}'}</span>

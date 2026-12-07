@@ -4,9 +4,10 @@ import MaprTabIcon from './MaprTabIcon';
 import { useAuth } from '../lib/AuthContext';
 import { isAdmin } from '../lib/admins';
 import { useFeedCity } from '../lib/useFeedGate';
+import { useItineraryCoach } from '../lib/itineraryCoach';
 
-// 5 tabs -- Setup is no longer one of them (it's the "Create New Trip"
-// modal inside Itinerary now). Mapr sits dead center: it's the app's home
+// 5 tabs -- Setup is no longer one of them (trips are built with the +
+// on the Itinerary tab now). Mapr sits dead center: it's the app's home
 // screen, the one thing people open every day, so it gets the "create"
 // position instead of an end slot.
 export const NAV_ITEMS = [
@@ -14,7 +15,7 @@ export const NAV_ITEMS = [
   { to: '/landmarks', label: 'Landmarks', icon: '\u{1F4CD}' },
   // The Landmark Hunters logo in a squircle (owner, 2026-11-14; was a brain).
   { to: '/mapr', label: 'Mapr', icon: <MaprTabIcon /> },
-  { to: '/itinerary', label: 'Itinerary', icon: '\u{1F5FA}\u{FE0F}' },
+  { to: '/itinerary', label: 'Itinerary', icon: '\u{1F5FA}\u{FE0F}', tab: 'itinerary' },
   { to: '/profile', label: 'Profile', icon: '\u{1F3C6}' },
 ];
 
@@ -48,6 +49,10 @@ export default function BottomNav() {
   const feedCity = useFeedCity();
   const base = feedCity ? [FEED_TAB, ...NAV_ITEMS] : NAV_ITEMS;
   const tabs = isAdmin(user?.email) ? [...base, TEST_TAB] : base;
+  // The Itinerary coach's first step (lib/itineraryCoach.js): a gold ring
+  // pulses around the Itinerary icon until the tab is opened. Decorative
+  // only; it never blocks a tap.
+  const coachStage = useItineraryCoach(user?.uid);
 
   // If the page is zoomed anyway (pinch), position: fixed sticks to the
   // unzoomed layout viewport on iOS and the bar lands mid-screen. The
@@ -81,8 +86,17 @@ export default function BottomNav() {
   return (
     <nav className="bottom-nav" ref={navRef} aria-label="Main">
       {tabs.map((item) => (
-        <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => (isActive ? 'active' : '')}>
-          <span className="nav-icon" aria-hidden="true">{item.icon}</span>
+        <NavLink
+          key={item.to}
+          to={item.to}
+          end={item.end}
+          data-tab={item.tab}
+          className={({ isActive }) => (isActive ? 'active' : '')}
+        >
+          <span className="nav-icon" aria-hidden="true">
+            {item.icon}
+            {item.tab === 'itinerary' && coachStage === 'tab' && <span className="itin-coach-tab-ring" aria-hidden="true" />}
+          </span>
           <span>{item.label}</span>
         </NavLink>
       ))}

@@ -83,4 +83,12 @@ describe('APP_HELP stays in sync with code constants', () => {
     expect(APP_HELP).toContain("Mapr thinks you'd like");
     expect(APP_HELP).toContain('Everywhere else the Map stays home');
   });
+  it('describes the Itinerary + planner and says the old trip buttons are gone (December 2026)', () => {
+    expect(APP_HELP).toContain('Building a trip with +');
+    expect(APP_HELP).toContain('four screens: pick the city, pick the categories you like, pick the landmarks you want, then your plan');
+    expect(APP_HELP).toContain('"Start Your Visit" on the last screen saves the trip to your Itinerary and opens the Map with directions');
+    expect(APP_HELP).not.toContain('leads with "🧭 Plan a trip with Mapr"');
+    expect(APP_HELP).not.toContain('"Create New Trip" sits under it');
+    expect(APP_HELP).not.toContain("Itinerary's Create New Trip");
+  });
 });

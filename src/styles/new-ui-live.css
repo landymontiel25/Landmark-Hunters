@@ -64,6 +64,7 @@ html[data-theme] {
   --nl-gold-text: #e0b649;
   --nl-gold-soft: rgba(212, 164, 42, 0.16);
   --nl-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  --nui-gold: #d4a42a;
 }
 html[data-theme='light'] {
   --nl-bg: #ffffff;
@@ -72,6 +73,7 @@ html[data-theme='light'] {
   --nl-gold-text: #8a6512;
   --nl-gold-soft: rgba(201, 151, 26, 0.12);
   --nl-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  --nui-gold: #c9971a;
 }
 
 html[data-theme] body .app-header {
@@ -2943,6 +2945,138 @@ html body[data-apple='profile'] .pf-stat3-btn:active {
 @media (prefers-reduced-motion: reduce) {
   html body[data-apple='profile'] .pf-stat3-btn,
   html body[data-apple='profile'] .pf-stat3-btn:active {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* Itinerary + (owner, 2026-12-06): one round button at the right of the
+   title row opens the four-screen trip planner. 44 pt, hairline, pill. */
+.itin-head {
+  margin-bottom: 12px;
+}
+.itin-plus-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+.itin-plus {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--nl-line, #ebebeb);
+  border-radius: 999px;
+  background: var(--nl-bg, #fff);
+  color: var(--nl-text, #0a0a0a);
+  cursor: pointer;
+  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+.itin-plus:active {
+  transform: scale(0.96);
+  transition-duration: 90ms;
+}
+.itin-plus:focus-visible {
+  outline: 2px solid var(--nui-gold, #c9971a);
+  outline-offset: 2px;
+}
+
+/* The trip planner, full-screen over the header and the tab bar. */
+.itin-builder {
+  position: fixed;
+  inset: 0;
+  z-index: 4100;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--nl-bg, #fff);
+  color: var(--nl-text, #0a0a0a);
+}
+
+/* The Itinerary coach (lib/itineraryCoach.js): a gold ring pulses on the
+   Itinerary tab, then on the + with three arrows and a label, until the
+   first trip is built. Decorative: it never takes a tap. Reduced motion
+   keeps the ring and arrows still. */
+@keyframes itin-coach-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(201, 151, 26, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(201, 151, 26, 0);
+  }
+}
+.itin-coach-tab-ring,
+.itin-coach-ring {
+  position: absolute;
+  border: 2px solid var(--nui-gold, #c9971a);
+  border-radius: 999px;
+  pointer-events: none;
+  animation: itin-coach-pulse 1.6s ease-in-out infinite;
+}
+.bottom-nav .nav-icon {
+  position: relative;
+}
+.itin-coach-tab-ring {
+  inset: -6px -8px;
+  pointer-events: none;
+}
+.itin-coach-ring {
+  inset: -5px;
+}
+.itin-coach-hint {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  color: var(--nui-gold, #c9971a);
+}
+.itin-coach-arrow {
+  position: absolute;
+}
+/* All three sit left of the + inside the title row, so nothing below
+   moves or gets covered: one straight at it, one from above, one from
+   below. */
+.itin-coach-arrow--left {
+  top: 14px;
+  right: 52px;
+  animation: itin-coach-nudge 1.6s ease-in-out infinite;
+}
+.itin-coach-arrow--above {
+  top: -8px;
+  right: 44px;
+  transform: rotate(35deg);
+}
+.itin-coach-arrow--below {
+  top: 36px;
+  right: 44px;
+  transform: rotate(-35deg);
+}
+@keyframes itin-coach-nudge {
+  50% {
+    transform: translateX(3px);
+  }
+}
+.itin-coach-label {
+  position: absolute;
+  top: 13px;
+  right: 74px;
+  white-space: nowrap;
+  color: var(--nl-gold-text, #8a6512);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .itin-coach-tab-ring,
+  .itin-coach-ring,
+  .itin-coach-arrow--left {
+    animation: none;
+  }
+  .itin-plus,
+  .itin-plus:active {
     transition: none;
     transform: none;
   }

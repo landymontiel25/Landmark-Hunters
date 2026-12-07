@@ -222,7 +222,7 @@ const PREFETCH_GAP_MS = 400;
 function prefetchScreens() {
   if (typeof navigator === 'undefined') return () => {};
   if (navigator.onLine === false || navigator.connection?.saveData) return () => {};
-  const loaders = [...screenLoaders, () => import('./screens/TripSetup')];
+  const loaders = [...screenLoaders];
   let cancelled = false;
   let timer = setTimeout(async function run() {
     for (const load of loaders) {

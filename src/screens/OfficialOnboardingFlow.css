@@ -1,0 +1,346 @@
+/* The onboarding flow's own screens (OfficialOnboardingFlow.jsx): the first
+   check-in, the win, the review ask, the summary and the lab's end card. Same
+   design language and tokens as the trip planner (PlanBuilder.css,
+   docs/design-language.md): pure white (black in dark), Inter, black text,
+   gold only for Mapr, the one main action and progress. 16 pt gutter, 44 pt
+   tap targets, pills for buttons. */
+
+.oof {
+  --oof-bg: #ffffff;
+  --oof-surface: #f5f5f5;
+  --oof-line: #ebebeb;
+  --oof-text: #0a0a0a;
+  --oof-gold: #c9971a;
+  --oof-gold-text: #8a6512;
+  --oof-gold-ink: #1a1300;
+  --oof-ease: cubic-bezier(0.2, 0, 0, 1);
+  padding: 8px 16px 24px;
+  background: var(--oof-bg);
+  color: var(--oof-text);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+html[data-theme='dark'] .oof {
+  --oof-bg: #000000;
+  --oof-surface: #141414;
+  --oof-line: #242424;
+  --oof-text: #f5f5f5;
+  --oof-gold: #d4a42a;
+  --oof-gold-text: #e0b649;
+}
+
+.oof-label {
+  margin: 4px 0 0;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.oof-title {
+  margin: 4px 0 0;
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  outline: none;
+}
+.oof-sub {
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+.oof-meta,
+.oof-note,
+.oof-ranks-note {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.oof .nl-mapr {
+  margin: 16px 0 20px;
+}
+
+/* The 16 pt side gutter for the steps built from shared pieces (the pitch,
+   sign-up with its tab tour and photo, hometown, "How did you hear"), so
+   they match the planner and the check-in. Scoped to the flow: the shared
+   components' own CSS is unchanged. */
+.oof-gutter {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+.oof-gutter .oof-verify-note {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+/* A guest's "check your inbox" line after sign-up: quiet, not a step. */
+.oof-verify-note {
+  margin: 8px 16px 0;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* ---------- The first stop ---------- */
+.oof-map {
+  height: 240px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--oof-line);
+  background: var(--oof-surface);
+}
+.oof-map .leaflet-container {
+  height: 100%;
+  width: 100%;
+}
+.oof-stops {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.oof-stop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 12px 0;
+}
+.oof-stops .oof-stop + .oof-stop {
+  border-top: 1px solid var(--oof-line);
+}
+.oof-stop-num {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1.5px solid var(--oof-gold);
+  color: var(--oof-gold-text);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.oof-stop-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.oof-stop-name {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+.oof-stop-meta {
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.oof-directions {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--oof-line);
+  border-radius: 999px;
+  color: var(--oof-text);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.oof-checkin {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--oof-line);
+}
+.oof-checkin-place {
+  margin: 0 0 8px;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+/* ---------- The win ---------- */
+.oof-win {
+  text-align: center;
+}
+.oof-win-place {
+  margin: 8px 0 0;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+/* Progress is gold: the points just earned. */
+.oof-points {
+  margin: 16px 0 0;
+  color: var(--oof-gold-text);
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.oof-ranks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 72px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--oof-line);
+  border-radius: 14px;
+}
+.oof-ranks li {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 12px;
+}
+.oof-ranks li + li {
+  border-left: 1px solid var(--oof-line);
+}
+.oof-rank-label {
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.oof-rank-value {
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.oof-ranks-note {
+  margin-top: 20px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* ---------- Summary and the lab's end card ---------- */
+.oof-done-list {
+  margin: 0;
+  padding: 0 0 0 18px;
+  font-size: 15px;
+  line-height: 22px;
+}
+.oof-done-list li + li {
+  margin-top: 8px;
+}
+
+/* ---------- Buttons: one gold action, the rest hairline pills ---------- */
+.oof-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 24px;
+}
+.oof-primary,
+.oof-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 50px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 220ms var(--oof-ease, ease), opacity 200ms var(--oof-ease, ease);
+}
+.oof-primary {
+  border: none;
+  background: var(--oof-gold, #c9971a);
+  color: var(--oof-gold-ink, #1a1300);
+}
+.oof-secondary {
+  border: 1px solid var(--oof-line, #ebebeb);
+  background: var(--oof-bg, #ffffff);
+  color: var(--oof-text, #0a0a0a);
+}
+.oof-primary:active:not(:disabled),
+.oof-secondary:active {
+  transform: scale(0.96);
+  transition-duration: 90ms;
+}
+.oof-primary:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.oof :focus-visible {
+  outline: 2px solid var(--oof-text);
+  outline-offset: 2px;
+}
+
+/* ---------- Test tab: full screen ---------- */
+/* The flow on its own, above everything (the tab bar too), in a phone-wide
+   column. Exit (44 pt) in the top corner; Escape closes it too. */
+.oof-full {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #ffffff;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+html[data-theme='dark'] .oof-full {
+  background: #000000;
+}
+.oof-full-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: space-between;
+  max-width: 430px;
+  margin: 0 auto;
+  padding: 4px 8px;
+  background: inherit;
+}
+.oof-full-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: #0a0a0a;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+html[data-theme='dark'] .oof-full-btn {
+  color: #f5f5f5;
+}
+.oof-full-btn:active {
+  opacity: 0.45;
+}
+.oof-full-body {
+  max-width: 430px;
+  margin: 0 auto;
+}
+.oof-full .nav-clear {
+  padding-bottom: 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oof-primary,
+  .oof-secondary {
+    transition: none;
+  }
+  .oof-primary:active:not(:disabled),
+  .oof-secondary:active {
+    transform: none;
+  }
+}

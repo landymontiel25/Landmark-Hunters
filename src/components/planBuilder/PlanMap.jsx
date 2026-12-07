@@ -1,0 +1,68 @@
+import { useEffect } from 'react';
+import { MapContainer, TileLayer, Marker, Polyline, useMap } from 'react-leaflet';
+import L from '../../lib/leafletGuards';
+import 'leaflet/dist/leaflet.css';
+
+// The plan's map: numbered pins in visit order and the line between them.
+// The same pattern as the Itinerary's map (screens/Itinerary.jsx:
+// ItineraryMap), without directions or a start point, since the plan
+// isn't saved yet.
+
+// Satellite basemap with the place-labels overlay, as on the Itinerary.
+const SAT_TILE = {
+  url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  attribution: 'Tiles &copy; Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+};
+const LABELS_TILE = {
+  url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+  attribution: 'Place labels &copy; Esri',
+};
+const ROUTE_BLUE = '#2b7fff';
+
+function numberedIcon(n) {
+  return L.divIcon({
+    className: '',
+    html: `<div class="route-map-num">${n}</div>`,
+    iconSize: [30, 30],
+    iconAnchor: [15, 15],
+  });
+}
+
+// Fit the map to every stop, refitting only when the coordinates change.
+function FitRoute({ points }) {
+  const map = useMap();
+  useEffect(() => {
+    const id = requestAnimationFrame(() => map.invalidateSize());
+    return () => cancelAnimationFrame(id);
+  }, [map]);
+  const pointsKey = points.map((p) => `${p[0]},${p[1]}`).join(';');
+  useEffect(() => {
+    if (points.length === 1) map.setView(points[0], 14);
+    else if (points.length > 1) map.fitBounds(points, { padding: [48, 48], maxZoom: 16 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, pointsKey]);
+  return null;
+}
+
+export default function PlanMap({ stops = [] }) {
+  const points = stops.map((s) => [s.lat, s.lng]);
+  return (
+    <div className="pb-map" role="img" aria-label={`Map of ${stops.length} ${stops.length === 1 ? 'stop' : 'stops'} in visit order`}>
+      <MapContainer center={points[0] || [25.77, -80.19]} zoom={13} scrollWheelZoom={false} style={{ height: '100%', width: '100%' }}>
+        <FitRoute points={points} />
+        <TileLayer url={SAT_TILE.url} attribution={SAT_TILE.attribution} />
+        <TileLayer url={LABELS_TILE.url} attribution={LABELS_TILE.attribution} zIndex={650} />
+        {points.length > 1 && (
+          <>
+            <Polyline positions={points} pathOptions={{ color: '#ffffff', weight: 8, opacity: 0.55 }} />
+            <Polyline positions={points} pathOptions={{ color: ROUTE_BLUE, weight: 4, opacity: 0.95 }} />
+          </>
+        )}
+        {stops.map((s, i) => (
+          // Earlier stops sit on top, so pin 1 is never hidden under pin 2.
+          <Marker key={s.id} position={[s.lat, s.lng]} icon={numberedIcon(i + 1)} title={`${i + 1}. ${s.name}`} zIndexOffset={(stops.length - i) * 100} />
+        ))}
+      </MapContainer>
+    </div>
+  );
+}

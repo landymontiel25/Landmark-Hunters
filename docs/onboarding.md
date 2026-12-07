@@ -4,34 +4,86 @@ Numbers and switches live in `src/lib/maprConstants.js`. Logic lives in
 `src/lib/checkinRules.js` (GPS rule) and `src/lib/firstCheckIn.js` (first
 check-in step).
 
-## The flow
+## The flow (planner-first, 2026-12-06)
 
-New account: verify email -> **rate 10 real places** -> optional **first
-check-in** -> "Always" location (iOS app only) -> done.
+One flow, `src/screens/OfficialOnboardingFlow.jsx`, runs both the real
+onboarding (`src/screens/Onboarding.jsx`, `mode: 'real'`) and the Test tab's
+Official Onboarding (`src/screens/OfficialOnboardingLab.jsx`, `mode: 'lab'`,
+which saves nothing). Words and steps: `src/screens/officialOnboardingSteps.js`.
 
-The 39 swipe cards (and the "Anything else?" notes) are **optional** and are
-not in a new account's path. They can be done any time later:
+The 10 steps, in `OO_STEPS` order:
 
-- A banner on the Map and Mapr tabs ("Finish the swipe cards ..."). Its X
-  hides it for the session only (kept in memory with `useSessionState`, nothing
-  stored), so it is back the next time the app opens.
-- A bell alert (the `onboarding_update` notification, see
-  `useOnboardingNotice.js`). It comes back unread every session and stays until
-  the cards are finished.
+1. **intro**: the pitch (problem + solution, `OnboardingPitch`). A guest gets
+   "I already have an account" on the first screen.
+2. to 5. **city, categories, reflect ("Pick landmarks"), route ("Your First
+   Trip")**: the trip plan builder (`components/planBuilder/PlanBuilder.jsx`),
+   whose four screens map to these steps (`PLAN_TO_OO`). The planner picks
+   and orders the stops from the traveler's choices; Mapr doesn't pick them
+   (AI picking gets revisited later). "Start Your Visit" (real) saves the
+   trip as the itinerary, named "Your First Trip · {city}"
+   (`saveTripToItinerary`; a city that already has an itinerary gets the
+   stops added to it, and the summary names that itinerary, `trip.addedTo`) and the categories as saved interests and taste
+   (+10 each, like a loved swipe card; `saveOnboardingCategories` writes
+   `onboardingCategories`, the seed, and "category:<id>" loves in
+   `swipeAnswers`, which keeps `onboardingTasteSeeded` true so picks unlock).
+   The landmarks are only planned, so they are NOT saved as onboarding
+   places (Mapr reads those as known visits and never picks them).
+6. **checkin**: the first stop on a map with the time and distance from your
+   location and a Directions link (`routing.js` `routeFor`, a straight-line
+   estimate until it answers). Without a fix it's the map and the stops. The
+   check-in is the real one (CheckInContext): a trip stop you're at first,
+   else any place you're at (`placesNearby`, as before). The win is that
+   check-in's own result (`checkIn(place, { onCommitted })`), shown once its
+   post screen closes; other check-ins never count. After a check-in:
+   "Checked In!", "+100 Points", the city and global weekly rank
+   (`lib/onboardingRanks.js`; a guest is told to sign up next to lock in the
+   points and a spot), "Compete on the Leaderboard", then the review ask
+   (`requestAppReview`, Apple's prompt only, never a star count, "Not now").
+   "Not there yet" always moves on.
+7. **commit**: the summary, "We built your {city} day around you.", the
+   trip's name, stops and times.
+8. **signup**: guests only (iPhone first run), kept as it was: Mapr's "Save
+   your 100 points + your day", the "every time" line, the back-home note,
+   the form (the real SignInForm; the lab's pretend one), the tour of every
+   tab (`OO_TABS`) and the closing photo. The real flow says only what's
+   true for the run: the points line and the tour's Profile line name the
+   points earned or held (none: "Save your day."), and the back-home note
+   is lab-only. Links the guest (same uid).
+   Signed-in accounts skip it. A guest can't get past it unlinked. Signed up
+   with email, the tour and the next steps show "Check your inbox to verify
+   your email." (no wait, no extra step).
+9. **home**: "One last thing. Where's home?" (`HomeAsk` with onboarding's
+   own line; its default stays for the Hometown Transition lab). Not saved
+   yet, so the promise to remember it is dropped (see `docs/open-work.md`).
+10. **heard**: "How did you hear about Landmark Hunters?" Then the flow ends:
+    `endOnboardingFlow({ complete: true })` records `ONBOARDING_VERSION`,
+    every onboarding notice sent so far (v1 and v2) is marked read,
+    a guest's first run ends (`markFirstRunDone`), the Itinerary coach starts
+    (`startItineraryCoach`) and the Map opens.
 
-Both read the same state: `onboardingStatus(profile) !== 'complete'`
-(`src/lib/onboardingVersion.js`). Finishing every card (`isDeckComplete`) writes
-`onboardingVersion`, which clears both. Accounts that already finished the
-current `ONBOARDING_VERSION` see nothing. Both open `/onboarding`, which
-resumes at the cards.
+A new email account verifies its email first. The step (and the trip) are
+saved in `onboardingProgress` as they change, with `startedAsGuest`,
+`signupPhase` (form, tour, photo) and `winPoints` for a guest run, so a
+restart after linking keeps the sign-up step and its place, and never shows
+the email gate. The flow also stays mounted while the profile reloads after
+linking (`Onboarding.jsx` keepFlow); a saved check-in or summary
+step without a trip starts the planner again (`resumeStep`).
 
-A new account that leaves the flow without the cards becomes
-`onboardingSource: 'signup-skipped'` (status `update`), which is what raises the
-banner and the bell alert.
+Location is While Using only: onboarding never asks for Always
+(`ALWAYS_LOCATION_ON` is off).
+
+`ONBOARDING_VERSION` is 2. Accounts that haven't finished it get the
+notification (`useOnboardingNotice.js`) and the Map/Mapr banner ("Plan your
+first trip and I'll pick better for you"); both read
+`onboardingStatus(profile) !== 'complete'` and open `/onboarding`. The swipe
+cards, the notes and "Rate 10 places" are no longer onboarding steps.
 
 ## First check-in (skippable)
 
-`ONBOARDING_FIRST_CHECKIN = true` turns the step on. Shown only to a new
+The old flow's step (`components/OnboardingCheckinStep.jsx`, before
+2026-12-06). The planner-first flow's check-in (step 6 above) uses the same
+rule for which places it offers. `ONBOARDING_FIRST_CHECKIN = true` turned the
+step on. It was shown only to a new
 account with **no real check-in** (`needsFirstCheckIn`; rating-only claims do
 not count as visits), only **after** the ratings, and only offers places the
 user is actually at: inside the place's own radius with a GPS fix no worse than

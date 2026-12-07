@@ -8,6 +8,16 @@ import {
   isDeckComplete,
 } from './onboardingVersion';
 
+describe('ONBOARDING_VERSION', () => {
+  it('is 2: the planner-first flow (2026-12-06), so accounts that finished version 1 get it as an update', () => {
+    expect(ONBOARDING_VERSION).toBe(2);
+    expect(onboardingStatus({ onboardingVersion: 1 })).toBe('update');
+    expect(onboardingStatus({ onboardingSource: 'signup', onboardingVersion: 1 })).toBe('update');
+    expect(noticeAction({ onboardingVersion: 1, onboardingNoticeVersion: 1 })).toBe('send');
+    expect(onboardingNoticeId('u')).toBe('onboarding-v2-u');
+  });
+});
+
 describe('onboardingStatus', () => {
   it('new user: signed up and never finished onboarding', () => {
     expect(onboardingStatus({ onboardingSource: 'signup' })).toBe('new');
