@@ -2,8 +2,9 @@
 
 Read this before building or restyling any screen. It sets the colors, type,
 spacing, corners, motion and voice for every screen. The reference build is
-the Test tab's **New UI** sub-tab (`src/screens/NewUILab.jsx`,
-`src/screens/NewUILab.css`): Landmarks, Itinerary and Profile redesigned.
+the files `src/screens/NewUILab.jsx` and `src/screens/NewUILab.css` (the
+old **New UI** build, no longer a Test tab sub-tab since 2026-12-07):
+Landmarks, Itinerary and Profile redesigned.
 The app's own header (logo, streak, points, @username) and its emoji tab bar
 float over every tab, and Map and Mapr are the live tabs as they are
 (owner, 2026-11-14). Copy its tokens and parts rather

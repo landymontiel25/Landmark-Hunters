@@ -1,7 +1,7 @@
 import LandmarkThumb from './LandmarkThumb';
 
 // Shared parts of the New UI (docs/design-language.md) for the live screens.
-// The Test tab's reference build (src/screens/NewUILab.jsx) has the same
+// The reference build (src/screens/NewUILab.jsx) has the same
 // shapes; styles live in src/styles/new-ui-live.css under .nl-*.
 
 // The Mapr line: the gold spark, then one or two sentences from Mapr.

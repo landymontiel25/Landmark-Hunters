@@ -1,18 +1,22 @@
 import { useState } from 'react';
 import { useGeo } from '../lib/GeoContext';
-import { HomeAsk, BackHome, Hometown } from './HometownTransition';
+import { BackHome, Hometown } from './HometownTransition';
+import { CITIES, OTHER_CITIES } from './officialOnboardingSteps';
 
 // Test tab "Hometown Transition" (owner, 2026-12-02): the Hometown
-// Transition on its own, moved out of Official Onboarding. HomeAsk ("Where's
-// home?") -> BackHome (the one back-home notification) -> Hometown (the
-// transition screen itself), in that order, reusing the same pieces
-// unchanged (HometownTransition.jsx). A simulation only: nothing here is
-// saved, no account, no Firestore write; a Restart starts it over.
+// Transition on its own, moved out of Official Onboarding. BackHome (the one
+// back-home notification) -> Hometown (the transition screen itself), in
+// that order, reusing the same pieces unchanged (HometownTransition.jsx).
+// Official Onboarding already asks where home is, so this starts at the
+// notification (owner, 2026-12-07); the city picker in the controls only
+// previews another hometown. A simulation only: nothing here is saved, no
+// account, no Firestore write; a Restart starts it over.
 
-const STEP_IDS = ['home', 'notify', 'hometown'];
+const STEP_IDS = ['notify', 'hometown'];
+const ALL_CITIES = [...CITIES, ...OTHER_CITIES];
 
-const empty = () => ({
-  home: 'miami',
+const empty = (home = 'miami') => ({
+  home,
   homeSaved: null,
   homePicks: [],
   cats: null,
@@ -27,8 +31,8 @@ export default function HometownTransitionLab() {
   const [log, setLog] = useState([]);
   const set = (patch) => setData((d) => ({ ...d, ...patch }));
   const note = (text) => setLog((l) => [...l, `${new Date().toLocaleTimeString()}: ${text}`]);
-  const restart = () => {
-    setData(empty());
+  const restart = (home = data.home) => {
+    setData(empty(home));
     setLog([]);
     setDone(false);
     setStep(0);
@@ -49,13 +53,22 @@ export default function HometownTransitionLab() {
           <span className="tag">A simulation: nothing here is saved</span>
         </div>
         <div className="lab-actions">
-          <button type="button" className="btn btn-ghost btn-sm" onClick={restart}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => restart()}>
             {'\u{21BA}'} Restart
           </button>
+          <label className="oo-home-city">
+            Hometown
+            <select className="oo-select" aria-label="Preview hometown" value={data.home} onChange={(e) => restart(e.target.value)}>
+              {ALL_CITIES.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       </div>
 
-      {id === 'home' && <HomeAsk data={data} set={set} note={note} onNext={() => advance('Picked the hometown')} />}
       {id === 'notify' && <BackHome data={data} note={note} onOpen={() => advance('Opened the back-home notification')} />}
       {id === 'hometown' && (
         <Hometown data={data} set={set} coords={coords} note={note} onDone={() => advance('Finished the Hometown Transition preview')} labTitle="Hometown Transition" />
@@ -64,7 +77,7 @@ export default function HometownTransitionLab() {
         <div className="tut nav-clear">
           <h2 className="oo-section-title">Preview finished</h2>
           <p className="tut-small">Nothing in this preview was saved.</p>
-          <button type="button" className="btn btn-primary btn-block" onClick={restart}>
+          <button type="button" className="btn btn-primary btn-block" onClick={() => restart()}>
             {'\u{21BA}'} Restart
           </button>
         </div>

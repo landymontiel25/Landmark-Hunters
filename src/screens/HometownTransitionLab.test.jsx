@@ -33,39 +33,72 @@ const click = (el) => act(async () => el.click());
 const button = (el, text) => [...el.querySelectorAll('button')].find((b) => b.textContent.includes(text));
 
 // The Test tab "Hometown Transition" subtab (owner, 2026-12-02): the pieces
-// moved out of Official Onboarding, on their own. HomeAsk -> the back-home
-// notification -> the transition screen, in that order.
+// moved out of Official Onboarding, on their own. Official Onboarding
+// already asks where home is, so it starts at the back-home notification
+// (owner, 2026-12-07), then the transition screen.
 describe('Hometown Transition (Test tab)', () => {
-  it('says plainly that it is a simulation that saves nothing, and walks HomeAsk -> the notification -> the transition screen', async () => {
+  it('says plainly that it is a simulation that saves nothing, and walks the notification -> the transition screen', async () => {
     const el = await render();
     expect(el.textContent).toContain('Hometown Transition test');
     expect(el.textContent.toLowerCase()).toContain('nothing here is saved');
 
-    expect(el.textContent).toContain("Where's home?");
-    await click(button(el, 'Miami'));
-    await click(button(el, 'Finish'));
-
+    // Starts on the lock screen with the back-home notification, Miami by default.
+    expect(el.querySelector('.oo-lock')).toBeTruthy();
     const notif = el.querySelector('.oo-notif');
     expect(notif).toBeTruthy();
-    expect(notif.textContent).toMatch(/You're back home in Miami/);
+    expect(notif.querySelector('.oo-notif-text').textContent.startsWith("You're back home in Miami.")).toBe(true);
+    expect(el.textContent).not.toContain("Where's home?");
+    expect(button(el, 'Finish')).toBeUndefined();
     await click(notif);
 
+    expect(el.querySelector('.oo-notif')).toBeNull();
     expect(el.querySelector('.oo-home-map')).toBeTruthy();
     expect(el.textContent).toContain('Hometown Transition');
     expect(el.textContent).not.toContain('Official Onboarding');
+    expect(el.textContent).not.toContain("Where's home?");
     const picks = [...el.querySelectorAll('.oo-home-pick-row')];
     expect(picks).toHaveLength(3);
     await click(button(el, 'Show me my city'));
     expect(el.textContent).toContain('Preview finished');
+    expect(el.textContent).not.toContain("Where's home?");
   });
 
-  it('a restart button resets the preview back to the first screen', async () => {
+  it('never asks where home is, in the source or on screen', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync('src/screens/HometownTransitionLab.jsx', 'utf8');
+    expect(src).not.toMatch(/HomeAsk|Where's home/);
+  });
+
+  it('a restart button resets the preview back to the notification, from the transition screen and from the end', async () => {
     const el = await render();
-    await click(button(el, 'Miami'));
-    await click(button(el, 'Finish'));
-    expect(el.querySelector('.oo-notif')).toBeTruthy();
+    await click(el.querySelector('.oo-notif'));
+    expect(el.querySelector('.oo-home-map')).toBeTruthy();
     await click(button(el, 'Restart'));
-    expect(el.textContent).toContain("Where's home?");
+    expect(el.querySelector('.oo-lock')).toBeTruthy();
+    expect(el.querySelector('.oo-notif').textContent).toMatch(/^.*You're back home in Miami\./);
+    expect(el.querySelector('.oo-home-map')).toBeNull();
+    expect(el.textContent).not.toContain("Where's home?");
+
+    await click(el.querySelector('.oo-notif'));
+    await click(button(el, 'Show me my city'));
+    expect(el.textContent).toContain('Preview finished');
+    const restarts = [...el.querySelectorAll('button')].filter((b) => b.textContent.includes('Restart'));
+    await click(restarts[restarts.length - 1]);
+    expect(el.textContent).not.toContain('Preview finished');
+    expect(el.querySelector('.oo-notif')).toBeTruthy();
+  });
+
+  it('the lab controls preview another hometown without a question step', async () => {
+    const el = await render();
+    const select = el.querySelector('.lab-controls select');
+    expect(select.value).toBe('miami');
+    await act(async () => {
+      select.value = 'park-city';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(el.querySelector('.oo-notif-text').textContent.startsWith("You're back home in Park City.")).toBe(true);
+    await click(button(el, 'Restart'));
+    expect(el.querySelector('.oo-notif-text').textContent.startsWith("You're back home in Park City.")).toBe(true);
   });
 
   it('never imports firebase or any saving code', async () => {
@@ -81,14 +114,13 @@ describe('Hometown Transition (Test tab)', () => {
     vi.doMock('firebase/firestore', async (orig) => {
       const real = await orig();
       const spy = (name) => (...a) => (firestoreWrites(name, ...a), Promise.resolve());
-      return { ...real, setDoc: spy('setDoc'), addDoc: spy('addDoc'), updateDoc: spy('updateDoc'), writeBatch: () => ({ set: spy('batch.set'), update: spy('batch.update'), commit: async () => {} }) };
+      return { ...real, setDoc: spy('setDoc'), addDoc: spy('addDoc'), updateDoc: spy('updateDoc'), deleteDoc: spy('deleteDoc'), writeBatch: () => ({ set: spy('batch.set'), update: spy('batch.update'), commit: async () => {} }) };
     });
     const el = await render();
-    await click(button(el, 'Miami'));
-    await click(button(el, 'Finish'));
     await click(el.querySelector('.oo-notif'));
     await click(button(el, 'Save to Tomorrow in Miami'));
     await click(button(el, 'Show me my city'));
+    await click(button(el, 'Restart'));
     expect(firestoreWrites).not.toHaveBeenCalled();
   });
 });

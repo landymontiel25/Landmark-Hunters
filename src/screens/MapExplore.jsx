@@ -61,6 +61,7 @@ import MapPicksOverlay from '../components/nearbyPicks/MapPicksOverlay';
 import { useGoogleTiles, googleTileUrl } from '../lib/googleTiles';
 import GoogleMapAttribution from '../components/GoogleMapAttribution';
 import MapPopupRating from '../components/ratings/MapPopupRating';
+import { MallStoresLine } from '../components/MallStores';
 import { PICKS_SHEET_H, distanceUnitLabel, optionToMiles } from '../lib/nearbyPicks';
 
 
@@ -452,8 +453,9 @@ export default function MapExplore({ experiments = false }) {
   const mapRef = useRef(null);
   const location = useLocation();
   // Tapping a landmark pin opens its page; its "Back to map" comes back to
-  // exactly this view (InitialView restoreView).
-  const openFromMap = (path) => {
+  // exactly this view (InitialView restoreView). `state` adds to the page's
+  // router state (a mall's "{n} stores" line opens it at its Stores).
+  const openFromMap = (path, state) => {
     const m = mapRef.current;
     try {
       if (m) {
@@ -466,7 +468,7 @@ export default function MapExplore({ experiments = false }) {
     // Opening the page closes the card, so the map's header, sheet and tab
     // bar are back when the traveler returns.
     m?.closePopup();
-    navigate(path, { state: { fromMap: true } });
+    navigate(path, { state: { fromMap: true, ...state } });
   };
   // A card open on this screen hides everything else over the map; leaving
   // the screen (or closing the card) brings it all back.
@@ -1267,6 +1269,8 @@ export default function MapExplore({ experiments = false }) {
                 <p style={{ margin: '2px 0 8px', fontSize: '0.72rem', color: 'var(--color-parchment-dim)' }}>
                   {region?.name}
                 </p>
+                {/* A mall's store count; opens its page at the Stores list. */}
+                <MallStoresLine landmark={landmark} regionId={l.regionId} onOpen={() => openFromMap(`/landmarks/${l.regionId}/${l.id}`, { focus: 'stores' })} />
                 {googleMap && <MapPopupRating landmark={landmark} />}
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '0 0 8px' }}>
                   {landmark.categories.map((c) => (

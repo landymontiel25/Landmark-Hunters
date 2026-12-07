@@ -1,5 +1,5 @@
 /* The New UI in the live app (owner, 2026-11-14): docs/design-language.md,
-   reference build in the Test tab's New UI (src/screens/NewUILab.*).
+   reference build in src/screens/NewUILab.*.
    Loaded last (main.jsx), so it wins over theme.css, ux-*.css and
    apple-live.css.
 
@@ -1171,7 +1171,7 @@ html body[data-apple='landmarks'] .aps-live .lm-card-check[aria-checked='true'] 
 /* =====================================================================
    13. Mapr tab icon (owner, 2026-11-14): the gold pin logo in a squircle
    with a tiny gold sparkle at its top right. Same in the app's bar and
-   the Test tab's New UI.
+   the New UI reference build.
    ===================================================================== */
 .mapr-tab-icon {
   position: relative;

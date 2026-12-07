@@ -59,8 +59,8 @@ const NO_COUNTS = {};
 const round3 = (n) => Math.round(n * 1000) / 1000;
 
 // The data behind "Picked for you right now", shared by every Map surface
-// that shows it (the Map tab's overlay, MapPicksOverlay, and the Test tab's
-// redesigned Map screen, MapUILab): the account's picks around `coords`, the
+// that shows it (the Map tab's overlay, MapPicksOverlay): the account's
+// picks around `coords`, the
 // sheet's other rows (Because you liked, Found by people like you, meal,
 // nearby interest), all ranked by Mapr (maprRank/surfaces.js), plus the
 // distance chosen and the shown-loggers. `hidden` stops logging.

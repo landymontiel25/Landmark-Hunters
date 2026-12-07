@@ -3,9 +3,9 @@ import { tagDeltasFromAnswers, tasteIntroFromAnswers, SWIPE_DELTAS, PLACE_DELTA 
 
 // The results screen at the end of a tutorial run: what a real signup would
 // have saved (tagScores changes, the cards, notes, what Mapr reads), and the
-// run's log. Nothing here was saved. Tutorial and Ultimate tutorial both
-// end on it; `chips` (Ultimate's taste picks) and `showPlaces` (Tutorial's
-// "Your places" step) add or drop their lines.
+// run's log. Nothing here was saved. Tutorial and Ultimate tutorial (both
+// removed) ended on it; `chips` (Ultimate's taste picks) and `showPlaces`
+// (Tutorial's "Your places" step) add or drop their lines.
 // `categories` (Official Onboarding): the answers are picked categories, not
 // swipe cards; `children` adds lines to the top card.
 export default function LabSummary({ data, log, onRestart, showPlaces = true, categories = false, children = null }) {

@@ -40,7 +40,7 @@ const wait = () => act(() => new Promise((r) => setTimeout(r, 0)));
 // The screen on top of the tab you're on.
 const top = (el) => el.querySelector('[data-active] .nui-scroll[data-top]');
 
-describe('New UI (Test tab)', () => {
+describe('New UI (reference build)', () => {
   it("has the app's emoji tabs and its real header, opening on Map", async () => {
     const el = await render();
     await wait();

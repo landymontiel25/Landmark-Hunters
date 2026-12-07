@@ -120,7 +120,7 @@ Format: Feature | where it lives | approx LOC | loop step | recommendation | why
 | H27 | Review photo upload + "My photos" | `MyPhotosContext.jsx`, `lib/reviews.js` photo path, storage rules | ~300 | - | Image moderation and storage cost; does not improve picks. |
 | H28 | Smart search ("Mapr thinks you mean") | `lib/smartSearch.js`, `api/smart-search.js`, `SmartSearchLabel.jsx` | ~300 | - | Per-keystroke-class AI cost; local fuzzy search already forgives typos. |
 | H29 | Admin tools: Admin Mode badge, in-place landmark editors | `AdminEdit*Panel.jsx`, `AdminModeContext.jsx`, `LandmarkEditsContext.jsx`, `landmarkOverrides.js` | ~560 | - | Not user facing, but it ships in the bundle and the detail page. Keep, only render for admins (already the case). |
-| H30 | Test tab + Onboarding Lab | `App.jsx` TestMap, `OnboardingLab.jsx` (518), `onboardingLabConfig.js` | ~560 | - | Admin-only already. Useful for trying the new onboarding (S1) without touching testers. Keep. |
+| H30 | Test tab + Onboarding Lab | `App.jsx` TestMap, `OnboardingLab.jsx` (518), `onboardingLabConfig.js` (removed 2026-12-07) | ~560 | - | Admin-only already. Useful for trying the new onboarding (S1) without touching testers. Keep. |
 | H31 | `api/mapr-picks.js` (8 AI picks from a 30-place shortlist) | `api/mapr-picks.js` (269) | 269 | - | Not called by the client; only the admin Onboarding Lab references it. Profile's carousel is client-side. Candidate for removal, hide it for now. |
 | H32 | Onboarding version notice + banner | `OnboardingBanner.jsx`, `useOnboardingNotice.js`, `onboardingVersion.js` | ~200 | - | Re-onboarding existing users is irrelevant with 10 new testers. |
 
