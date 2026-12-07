@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { MapContainer, TileLayer, Marker, Tooltip, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Tooltip, useMap, AttributionControl } from 'react-leaflet';
 // leafletGuards: Leaflet plus a fix for two timers that outlive their map.
 import L from '../lib/leafletGuards';
 import 'leaflet/dist/leaflet.css';
@@ -18,6 +18,10 @@ import {
   visibleSharers,
   writeShares,
 } from '../lib/liveLocation';
+
+// Same credit as the street layer on the Map tab (MapExplore TILE_LAYERS.street).
+const CARTO_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
 
 const timeOf = (ms) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const agoOf = (ms, now) => {
@@ -153,7 +157,8 @@ export default function LiveLocationCard({ tripId, uid, myName }) {
         <>
           <div className="live-map">
             <MapContainer center={points[0]} zoom={14} style={{ height: '100%', width: '100%' }} attributionControl={false}>
-              <TileLayer url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" />
+              <AttributionControl position="bottomright" prefix={false} />
+              <TileLayer url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" attribution={CARTO_ATTRIBUTION} />
               <FitAll points={points} />
               {sharers.map((s) => (
                 <Marker key={s.uid} position={[s.lat, s.lng]} icon={pinFor(s.name, s.uid === uid)}>
