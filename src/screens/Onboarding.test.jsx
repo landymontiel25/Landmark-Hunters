@@ -49,6 +49,7 @@ const saved = {
   places: vi.fn(async () => {}),
   markRead: vi.fn(async () => {}),
   heardFrom: vi.fn(async () => {}),
+  homeCity: vi.fn(async () => {}),
   coach: vi.fn(),
   review: vi.fn(async () => ({ shown: true })),
   ranks: vi.fn(async () => ({ city: 3, global: 41 })),
@@ -160,6 +161,7 @@ async function renderFlow({ user = { uid: 'u', email: 'a@b.co', emailVerified: t
   vi.doMock('./tutorialTabScreens', () => ({ TAB_SCREENS: {} }));
   vi.doMock('../lib/useWelcomeBonus', () => ({ useWelcomeBonus: () => ({ saveError: null, retry: () => {} }) }));
   vi.doMock('../lib/heardFrom', async () => ({ ...(await vi.importActual('../lib/heardFrom')), saveHeardFrom: saved.heardFrom }));
+  vi.doMock('../lib/homeCity', async () => ({ ...(await vi.importActual('../lib/homeCity')), saveHomeCity: saved.homeCity }));
   vi.doMock('../lib/itineraryCoach', () => ({ startItineraryCoach: saved.coach }));
   vi.doMock('../lib/appReview', () => ({ requestAppReview: saved.review }));
   vi.doMock('../lib/onboardingRanks', () => ({ firstWinRanks: saved.ranks }));
@@ -192,6 +194,8 @@ async function renderFlow({ user = { uid: 'u', email: 'a@b.co', emailVerified: t
 }
 
 const click = (el) => act(async () => el.click());
+// Mapr's line once the hometown is saved (SAY.homeSaved).
+const HOME_SAVED = "Got it. I'll remember it, so when you get back from a trip I can help you there too.";
 const button = (el, text) => [...el.querySelectorAll('button')].find((b) => b.textContent.includes(text));
 const lastStep = () => saved.progress.mock.calls.at(-1)?.[1].step;
 
@@ -395,13 +399,20 @@ describe('Onboarding: the planner-first flow (real)', () => {
     await click(button(el, 'Next'));
     expect(el.textContent).not.toContain('SIGNUP FORM');
     expect(el.textContent).toContain("One last thing. Where's home?");
-    // Not saved yet, so Mapr doesn't promise to remember it.
+    // Nothing saved yet, so Mapr doesn't promise to remember it.
     expect(el.textContent).not.toMatch(/remember/i);
     expect(el.querySelector('.oof-verify-note')).toBeNull();
     expect(button(el, 'Finish').disabled).toBe(true);
     await click(button(el, 'Lake Como'));
+    expect(saved.homeCity).not.toHaveBeenCalled();
     await click(button(el, 'Finish'));
+    // Saved to the private doc, then Mapr says it'll remember it.
+    expect(saved.homeCity).toHaveBeenCalledWith('u', 'lake-como');
+    expect(el.textContent).toContain(HOME_SAVED);
+    expect(el.textContent).not.toContain('How did you hear about Landmark Hunters?');
+    await click(button(el, 'Next'));
     expect(el.textContent).toContain('How did you hear about Landmark Hunters?');
+    expect(el.textContent).not.toMatch(/remember/i);
     expect(saved.end).not.toHaveBeenCalled();
     await click(button(el, 'Instagram'));
     expect(saved.heardFrom).toHaveBeenCalledWith('u', 'instagram');
@@ -411,6 +422,65 @@ describe('Onboarding: the planner-first flow (real)', () => {
     expect(saved.markRead.mock.calls).toEqual([['onboarding-v1-u'], ['onboarding-v2-u']]);
     expect(firstRun.markDone).not.toHaveBeenCalled();
     expect(el.textContent).toContain('map page');
+  });
+
+  it("hometown: Mapr never says it'll remember it before the save lands, and a double tap saves once", async () => {
+    let resolve;
+    saved.homeCity.mockImplementationOnce(() => new Promise((r) => (resolve = r)));
+    const el = await renderFlow({ profile: { onboardingProgress: { version: ONBOARDING_VERSION, step: 'home' } }, isNew: false });
+    await click(button(el, 'Miami'));
+    await click(button(el, 'Finish'));
+    expect(button(el, 'Finish').disabled).toBe(true);
+    await click(button(el, 'Finish'));
+    expect(saved.homeCity).toHaveBeenCalledTimes(1);
+    expect(saved.homeCity).toHaveBeenCalledWith('u', 'miami');
+    expect(el.textContent).not.toMatch(/remember/i);
+    expect(el.textContent).not.toContain('How did you hear about Landmark Hunters?');
+    await act(async () => resolve());
+    expect(el.textContent).toContain(HOME_SAVED);
+    await click(button(el, 'Next'));
+    expect(el.textContent).toContain('How did you hear about Landmark Hunters?');
+  });
+
+  // Offline, Firestore's write only settles once the server answers, which
+  // can be never: after 5 s the flow moves on without the promise, and a
+  // late success never brings the line back.
+  it('hometown: a save still pending after 5 s moves on without "I\'ll remember it", even if it lands later', async () => {
+    let resolve;
+    saved.homeCity.mockImplementationOnce(() => new Promise((r) => (resolve = r)));
+    const el = await renderFlow({ profile: { onboardingProgress: { version: ONBOARDING_VERSION, step: 'home' } }, isNew: false });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      await click(button(el, 'Miami'));
+      await click(button(el, 'Finish'));
+      expect(saved.homeCity).toHaveBeenCalledWith('u', 'miami');
+      await act(async () => vi.advanceTimersByTime(4900));
+      expect(el.textContent).not.toContain('How did you hear about Landmark Hunters?');
+      expect(el.textContent).not.toMatch(/remember/i);
+      await act(async () => vi.advanceTimersByTime(100));
+      expect(el.textContent).toContain('How did you hear about Landmark Hunters?');
+      expect(el.textContent).not.toMatch(/remember/i);
+      // The write lands once back online: still no promise, still on "heard".
+      await act(async () => resolve());
+      expect(el.textContent).not.toMatch(/remember/i);
+      expect(el.textContent).toContain('How did you hear about Landmark Hunters?');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("hometown: a failed save never shows \"I'll remember it\" and still moves on", async () => {
+    saved.homeCity.mockImplementationOnce(async () => {
+      throw new Error('offline');
+    });
+    const el = await renderFlow({ profile: { onboardingProgress: { version: ONBOARDING_VERSION, step: 'home' } }, isNew: false });
+    await click(button(el, 'Miami'));
+    await click(button(el, 'Finish'));
+    expect(saved.homeCity).toHaveBeenCalledWith('u', 'miami');
+    expect(el.textContent).not.toMatch(/remember/i);
+    expect(el.textContent).toContain('How did you hear about Landmark Hunters?');
+    await click(button(el, 'Skip'));
+    expect(saved.end).toHaveBeenCalledWith('u', { complete: true, isNew: false });
   });
 
   it('"How did you hear": Skip saves nothing and still finishes; Other saves the typed answer', async () => {
@@ -557,7 +627,7 @@ describe('Onboarding: guest (iPhone app first run)', () => {
     expect(el.textContent).not.toMatch(/Save your \d+ points/);
     expect(el.textContent).toContain("Every time you're at a place, tap it on the map and choose an option: check in, rate, or save. Every time. That's how I learn what you like.");
     expect([...el.querySelectorAll('strong.oo-every')].map((b) => b.textContent)).toEqual(['Every time', 'Every time']);
-    // No back-home notification exists, and the hometown isn't saved: no promise.
+    // No back-home notification exists: no promise of one.
     expect(el.querySelector('.oo-rider')).toBeNull();
     expect(el.textContent).not.toMatch(/back[- ]home/i);
     expect(el.textContent).not.toContain('—');
@@ -582,6 +652,11 @@ describe('Onboarding: guest (iPhone app first run)', () => {
     expect(el.textContent).not.toContain('Verify your email');
     await click(button(el, 'Miami'));
     await click(button(el, 'Finish'));
+    // Saved on the linked account (same uid), then the promise to remember it.
+    expect(saved.homeCity).toHaveBeenCalledWith('g', 'miami');
+    expect(el.textContent).toContain(HOME_SAVED);
+    expect(el.querySelector('.oof-verify-note').textContent).toBe('Check your inbox to verify your email.');
+    await click(button(el, 'Next'));
     expect(el.querySelector('.oof-verify-note').textContent).toBe('Check your inbox to verify your email.');
     await click(button(el, 'Skip'));
     expect(firstRun.markDone).toHaveBeenCalled();

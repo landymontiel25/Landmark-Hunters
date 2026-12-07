@@ -51,7 +51,8 @@ const catsOf = (d) => d.cats ?? d.chips ?? [];
 // Act 3 (owner, 2026-11-14): onboarding only asks where home is, so Mapr
 // knows it for later. No pitch here.
 // lines: Mapr's words over the question (onboarding passes its own).
-export function HomeAsk({ data, set, note, onNext, lines = SAY.home }) {
+// busy: Finish stays off while the host saves the pick.
+export function HomeAsk({ data, set, note, onNext, lines = SAY.home, busy = false }) {
   const all = [...CITIES, ...OTHER_CITIES];
   return (
     <div className="tut nav-clear">
@@ -94,7 +95,7 @@ export function HomeAsk({ data, set, note, onNext, lines = SAY.home }) {
             ))}
         </select>
       </label>
-      <NextButton disabled={!data.home} onClick={onNext}>
+      <NextButton disabled={!data.home || busy} onClick={onNext}>
         Finish
       </NextButton>
     </div>

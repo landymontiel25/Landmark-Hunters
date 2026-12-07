@@ -271,12 +271,15 @@ describe('Official Onboarding (Test tab)', () => {
     expect(bubbles(el)).toBe('Start your journey now!');
     expect(el.querySelector('.oo-hook-photo img').getAttribute('src')).toBe('/onboarding/onboarding-see-you-tomorrow.jpg');
     await click(button(el, 'Finish'));
-    // Onboarding's hometown line drops the promise to remember it.
+    // Onboarding's hometown line: no promise to remember it, and the lab
+    // saves nothing, so it never says it will.
     expect(bubbles(el)).toBe("One last thing. Where's home?");
     expect(button(el, 'Finish').disabled).toBe(true);
     await click(button(el, 'Miami'));
     await click(button(el, 'Finish'));
     expect(el.textContent).toContain('How did you hear about Landmark Hunters?');
+    expect(el.textContent).not.toMatch(/remember/i);
+    expect(el.textContent).toContain('Hometown: Miami (not saved)');
     await click(button(el, 'Facebook'));
 
     const done = doneCard(el);
