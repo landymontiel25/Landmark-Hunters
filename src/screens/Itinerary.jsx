@@ -987,7 +987,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           )}
           {!searching && tabSolo.length > 0 && itinTab === 'current' && (
             <p className="screen-subtitle">
-              {tabSolo.length} {tabSolo.length === 1 ? 'itinerary' : 'itineraries'} planned — tap one to see its route.
+              {tabSolo.length} {tabSolo.length === 1 ? 'itinerary' : 'itineraries'} planned. Tap one to see its route.
             </p>
           )}
           {tabSolo.map((rid) => {
