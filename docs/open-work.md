@@ -3,6 +3,23 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Every landmark shows a photo (2026-12-08, NOT verified live)
+
+- **Done.** Photo order: the place's own stored Wikimedia Commons photo,
+  then Google's photo, now looked up by the place's known Google place ID
+  (`ratingSourceIds.json`, about 1.8k catalog places) before any Text
+  Search; then, if Google definitively has none, the place's
+  `fallbackImage`: an openly-licensed (PD/CC0/CC BY/CC BY-SA) Commons photo
+  of its street or neighborhood, shown as "Nearby view" with its credit.
+  2,136 landmarks got a fallback (`scripts/find-fallback-photos.mjs`,
+  `scripts/apply-fallback-photos.mjs`); data tests require every landmark
+  to have a stored photo or a fallback, each credited.
+- A paused Google lookup (401/429/503 with a retry coming) keeps the
+  shimmer instead of flashing "No photo yet". "No photo yet" now shows only
+  when even the nearby photo fails to load.
+- **To do:** check on a phone that places from `docs/photos-missing.md`
+  show Google's photo or a "Nearby view", never "No photo yet".
+
 ## Malls show their stores in the live app (2026-12-07, NOT verified live)
 
 A mall's page (LandmarkDetail) now has a Stores section under the tip and
@@ -1885,10 +1902,9 @@ imported places), each reviewed by eye; 19 matches were rejected as not a
 photo of the place (wrong city, an animal, a person, a sign, a logo). The
 catalog lookup now has the same area guard as imported places. 2,079
 places still have no stored photo and use Google (list:
-`docs/photos-missing.md`). Not done: which of those Google also has no
-photo for can only be seen from the `place_ids` no-match docs (Firestore,
-admin) as the backfill and live views reach them, under Google's daily
-caps (100 Text Searches, 1,000 photo requests).
+`docs/photos-missing.md`). Places Google also has no photo for now show a
+credited "Nearby view" street photo (see "Every landmark shows a photo",
+2026-12-08).
 
 ## Landmarks big cards, photo preload, Family Sharing, stop card wording (2026-11-16)
 

@@ -13,175 +13,175 @@ export const PLACE_PACKS = [
   {
     "region": "miami",
     "category": "art-museums",
-    "file": "places/miami/art-museums.69e40fec2a.json",
+    "file": "places/miami/art-museums.edf630bb6a.json",
     "count": 20
   },
   {
     "region": "miami",
     "category": "entertainment",
-    "file": "places/miami/entertainment.580934dc63.json",
+    "file": "places/miami/entertainment.a71c531857.json",
     "count": 22
   },
   {
     "region": "miami",
     "category": "history-culture",
-    "file": "places/miami/history-culture.fd7586af19.json",
+    "file": "places/miami/history-culture.1c5ecb23ef.json",
     "count": 33
   },
   {
     "region": "miami",
     "category": "local-life",
-    "file": "places/miami/local-life.fbf518079e.json",
+    "file": "places/miami/local-life.95e5702523.json",
     "count": 99
   },
   {
     "region": "miami",
     "category": "parks-nature",
-    "file": "places/miami/parks-nature.09daad5da2.json",
+    "file": "places/miami/parks-nature.3f147ecb76.json",
     "count": 142
   },
   {
     "region": "miami",
     "category": "sports",
-    "file": "places/miami/sports.20103493d7.json",
+    "file": "places/miami/sports.0d0dac0594.json",
     "count": 7
   },
   {
     "region": "miami",
     "category": "stadiums",
-    "file": "places/miami/stadiums.6b333becc1.json",
+    "file": "places/miami/stadiums.e27be903e8.json",
     "count": 2
   },
   {
     "region": "miami",
     "category": "food",
-    "file": "places/miami/food.d39e223b53.json",
+    "file": "places/miami/food.fb97307706.json",
     "count": 554
   },
   {
     "region": "philly",
     "category": "art-museums",
-    "file": "places/philly/art-museums.10214b808e.json",
+    "file": "places/philly/art-museums.052920a46f.json",
     "count": 108
   },
   {
     "region": "philly",
     "category": "entertainment",
-    "file": "places/philly/entertainment.bd03da3cfe.json",
+    "file": "places/philly/entertainment.e1e8a12b59.json",
     "count": 59
   },
   {
     "region": "villanova",
     "category": "entertainment",
-    "file": "places/villanova/entertainment.7e738be3a9.json",
+    "file": "places/villanova/entertainment.9df587090c.json",
     "count": 1
   },
   {
     "region": "philly",
     "category": "history-culture",
-    "file": "places/philly/history-culture.f240986804.json",
+    "file": "places/philly/history-culture.6b770a2229.json",
     "count": 137
   },
   {
     "region": "philly",
     "category": "local-life",
-    "file": "places/philly/local-life.559e6a1cb2.json",
+    "file": "places/philly/local-life.7ad8236120.json",
     "count": 305
   },
   {
     "region": "villanova",
     "category": "local-life",
-    "file": "places/villanova/local-life.0fcae3c4bb.json",
+    "file": "places/villanova/local-life.c26863bc10.json",
     "count": 1
   },
   {
     "region": "philly",
     "category": "parks-nature",
-    "file": "places/philly/parks-nature.0d22057e7d.json",
+    "file": "places/philly/parks-nature.42b262db87.json",
     "count": 123
   },
   {
     "region": "villanova",
     "category": "parks-nature",
-    "file": "places/villanova/parks-nature.bfaf2caf61.json",
+    "file": "places/villanova/parks-nature.0abc153b44.json",
     "count": 2
   },
   {
     "region": "philly",
     "category": "sports",
-    "file": "places/philly/sports.b6a1125da9.json",
+    "file": "places/philly/sports.dd7b9dac09.json",
     "count": 12
   },
   {
     "region": "villanova",
     "category": "sports",
-    "file": "places/villanova/sports.42fd4f9510.json",
+    "file": "places/villanova/sports.df6b7b527b.json",
     "count": 3
   },
   {
     "region": "philly",
     "category": "stadiums",
-    "file": "places/philly/stadiums.63a8aaa61d.json",
+    "file": "places/philly/stadiums.05576beca2.json",
     "count": 3
   },
   {
     "region": "philly",
     "category": "food",
-    "file": "places/philly/food.eaf5857f23.json",
+    "file": "places/philly/food.b63d6ae66e.json",
     "count": 157
   },
   {
     "region": "villanova",
     "category": "food",
-    "file": "places/villanova/food.b2c12f459d.json",
+    "file": "places/villanova/food.2273a2e352.json",
     "count": 6
   },
   {
     "region": "silicon-valley",
     "category": "art-museums",
-    "file": "places/silicon-valley/art-museums.6ad0371bf7.json",
+    "file": "places/silicon-valley/art-museums.3a67595ed0.json",
     "count": 11
   },
   {
     "region": "silicon-valley",
     "category": "entertainment",
-    "file": "places/silicon-valley/entertainment.3f727e9818.json",
+    "file": "places/silicon-valley/entertainment.dda740c77c.json",
     "count": 7
   },
   {
     "region": "silicon-valley",
     "category": "food",
-    "file": "places/silicon-valley/food.de9d90cc60.json",
+    "file": "places/silicon-valley/food.06ca0823e9.json",
     "count": 63
   },
   {
     "region": "silicon-valley",
     "category": "local-life",
-    "file": "places/silicon-valley/local-life.be2d7de5b9.json",
+    "file": "places/silicon-valley/local-life.db5ab74801.json",
     "count": 21
   },
   {
     "region": "silicon-valley",
     "category": "parks-nature",
-    "file": "places/silicon-valley/parks-nature.5cd93d664c.json",
+    "file": "places/silicon-valley/parks-nature.95e1cec44a.json",
     "count": 16
   },
   {
     "region": "san-francisco",
     "category": "art-museums",
-    "file": "places/san-francisco/art-museums.908de7e814.json",
+    "file": "places/san-francisco/art-museums.324aea079d.json",
     "count": 17
   },
   {
     "region": "san-francisco",
     "category": "entertainment",
-    "file": "places/san-francisco/entertainment.d6d6e12fa0.json",
+    "file": "places/san-francisco/entertainment.cd9a060128.json",
     "count": 13
   },
   {
     "region": "san-francisco",
     "category": "food",
-    "file": "places/san-francisco/food.ffe7d544c9.json",
+    "file": "places/san-francisco/food.7e8401be49.json",
     "count": 211
   },
   {
@@ -193,13 +193,13 @@ export const PLACE_PACKS = [
   {
     "region": "san-francisco",
     "category": "local-life",
-    "file": "places/san-francisco/local-life.58ccd9c57a.json",
+    "file": "places/san-francisco/local-life.c9fb6c5b91.json",
     "count": 77
   },
   {
     "region": "san-francisco",
     "category": "parks-nature",
-    "file": "places/san-francisco/parks-nature.dcc5084acd.json",
+    "file": "places/san-francisco/parks-nature.1e166d1d03.json",
     "count": 15
   }
 ];

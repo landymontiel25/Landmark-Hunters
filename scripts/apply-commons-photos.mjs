@@ -13,7 +13,7 @@ if (!dir) throw new Error('usage: apply-commons-photos.mjs <dir>');
 const DATA = path.resolve('src/data');
 const FILE_OF = {
   'key-biscayne': 'keybiscayne', 'coral-gables': 'coralgables', 'el-escorial': 'elescorial', 'lake-como': 'lakecomo',
-  'san-francisco': 'sanfrancisco', 'silicon-valley': 'siliconvalley', 'f1-circuits': 'f1', 'cape-town': 'capetown',
+  'san-francisco': 'sanfrancisco', 'silicon-valley': 'siliconvalley', 'f1-circuits': 'f1', 'cape-town': 'capetown', 'park-city': 'parkcity',
 };
 const LICENSE_OK = /^(public domain|cc0|cc[ -]by(?:[ -]sa)?\b|pd\b)/i;
 const NONFREE = /\b(nc|nd)\b/i;

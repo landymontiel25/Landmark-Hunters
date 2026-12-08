@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { guardBilledRequest } from './_lib/billedGuard.js';
 import { withCors } from './_lib/cors.js';
 import { timeoutSignal, isTimeoutError } from './_lib/upstream.js';
@@ -37,6 +38,29 @@ import {
 // Cost control: see docs/photos.md for the SKU math.
 
 export { normalizeName, namesMatch };
+
+// Google place IDs already known per landmark ("region/id" ->
+// { googlePlaceId }), the same file the ratings use. A landmark listed there
+// gets its photo straight from that ID (free Place Details, photos only), so
+// it never depends on Text Search finding it. Read once per instance.
+let knownIds = null;
+function knownPlaceId(region, id) {
+  if (!knownIds) {
+    try {
+      knownIds = JSON.parse(readFileSync(new URL('../src/data/ratingSourceIds.json', import.meta.url), 'utf8'));
+    } catch (e) {
+      console.warn(`place-photo: no known place IDs (${e?.message || e})`);
+      knownIds = {};
+    }
+  }
+  if (typeof region !== 'string' || typeof id !== 'string' || !region || !id) return null;
+  const pid = knownIds[`${region}/${id}`]?.googlePlaceId;
+  return typeof pid === 'string' && pid ? pid : null;
+}
+// Tests only.
+export const _setKnownPlaceIds = (map) => {
+  knownIds = map;
+};
 
 // Lookups per 10 minutes for one signed-out visitor (per IP).
 export const ANON_LIMIT = 120;
@@ -90,14 +114,6 @@ async function handler(req, res) {
     let placeId = null;
     let photo = null;
 
-    // A "no match" from before the landmark had its Google name
-    // (googleMatchHint.js) says nothing about that name: search again.
-    // Likewise one from before the loose second try (NO_MATCH_VERSION).
-    if (trusted && cached.status === 'no-match' && (hint ? cached.hinted : cached.hinted || cached.v >= NO_MATCH_VERSION) && isFresh(cached, PLACE_ID_NO_MATCH_RETRY_MS)) {
-      noPhoto();
-      return;
-    }
-
     if (trusted && cached.status === 'ok' && cached.placeId) {
       // Place Details with the photos field only = the free "IDs Only" SKU.
       const details = await fetchPlaceDetailsPhotos(cached.placeId, apiKey);
@@ -114,6 +130,34 @@ async function handler(req, res) {
         fail();
         return;
       }
+    }
+
+    // No trusted stored ID: a known Google place ID for this landmark
+    // (ratingSourceIds.json) comes before any stored no-match or Text Search.
+    // Obsolete, or no photo on it: Text Search as before.
+    const knownId = placeId ? null : knownPlaceId(req.query?.region, req.query?.id);
+    if (knownId) {
+      const details = await fetchPlaceDetailsPhotos(knownId, apiKey);
+      if (details.ok && details.photo?.name) {
+        placeId = knownId;
+        photo = details.photo;
+        // Stored under the catalog name, so the next view trusts it.
+        if (cacheKey) await writePlaceId(cacheKey, { status: 'ok', placeId, matchedName: name.slice(0, 200), lat, lng });
+      } else if (details.stale) {
+        console.warn(`place-photo: known place ID for ${req.query?.region}/${req.query?.id} is obsolete; searching`);
+      } else if (!details.ok) {
+        logFailure('photo lookup', `Google status ${details.status}`, cacheKey);
+        fail();
+        return;
+      }
+    }
+
+    // A "no match" from before the landmark had its Google name
+    // (googleMatchHint.js) says nothing about that name: search again.
+    // Likewise one from before the loose second try (NO_MATCH_VERSION).
+    if (!placeId && trusted && cached.status === 'no-match' && (hint ? cached.hinted : cached.hinted || cached.v >= NO_MATCH_VERSION) && isFresh(cached, PLACE_ID_NO_MATCH_RETRY_MS)) {
+      noPhoto();
+      return;
     }
 
     if (!placeId) {

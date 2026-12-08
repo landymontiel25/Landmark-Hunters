@@ -14,7 +14,8 @@
       "maxDuration": 60
     },
     "api/place-photo.js": {
-      "maxDuration": 30
+      "maxDuration": 30,
+      "includeFiles": "src/data/ratingSourceIds.json"
     },
     "api/study-summary.js": {
       "maxDuration": 60

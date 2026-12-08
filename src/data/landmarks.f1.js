@@ -166,6 +166,7 @@ export const F1_LANDMARKS = [
   },
   {
     id: 'red-bull-ring',
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Red-Bull-Ring-constrution-area-2010-07-04.JPG?width=1200',
     editorialRank: 9,
     popularity: 7,
     cost: '$$$',
@@ -365,6 +366,7 @@ export const F1_LANDMARKS = [
   },
   {
     id: 'las-vegas-strip-circuit',
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Ceasar_S_Palace_(203187599).jpeg?width=1200',
     editorialRank: 19,
     popularity: 7,
     cost: '$$$',
@@ -384,6 +386,7 @@ export const F1_LANDMARKS = [
   },
   {
     id: 'lusail-international-circuit',
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/A_masjid_on_Doha_highway_-_panoramio.jpg?width=1200',
     editorialRank: 20,
     popularity: 7,
     cost: '$$$',
