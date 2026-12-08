@@ -21,6 +21,9 @@ import { isPermanentlyClosed } from '../lib/closedPlace';
 // Wikimedia Commons photo with a known author and license (imageCredits.js,
 // or the landmark's own imageCredits) carries the same "Photo: <author>,
 // <license>" credit as the postcard, as a small (c) badge on tiny tiles.
+// creditPlacement="badge-top" is for tiles that lay their own text over the
+// photo's bottom edge (the plan builder's city tiles): the Commons credit is
+// always the (c) badge, in the top-right corner, clear of that text.
 // A place closed for good wears a CLOSED band across its thumbnail.
 export default function LandmarkThumb(props) {
   if (!isPermanentlyClosed(props.landmark)) return <Thumb {...props} />;
@@ -37,7 +40,7 @@ const STUCK_MS = 12000;
 // No IntersectionObserver (old browsers, tests): every photo counts as on screen.
 const NO_IO = typeof IntersectionObserver === 'undefined';
 
-function Thumb({ landmark, size = 52, width, height, myPhoto }) {
+function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 'strip' }) {
   const [failed, setFailed] = useState(() => new Set());
   const [loaded, setLoaded] = useState(null);
   const [imgNode, setImgNode] = useState(null);
@@ -105,7 +108,9 @@ function Thumb({ landmark, size = 52, width, height, myPhoto }) {
     return (
       <span className="landmark-thumb-wrap" style={style}>
         {img}
-        {w < 160 ? (
+        {creditPlacement === 'badge-top' ? (
+          <CommonsCredit credit={credit} compact className="landmark-thumb-credit-top" />
+        ) : w < 160 ? (
           <CommonsCredit credit={credit} compact />
         ) : (
           <>

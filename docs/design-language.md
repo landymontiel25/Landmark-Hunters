@@ -272,6 +272,9 @@ tool (no magic wand, no "AI-powered" label).
 - On any screen that is not the chat, Mapr speaks through the **Mapr line**:
   the spark, then one or two sentences, on `--nui-gold-soft` with 14 pt
   corners. One Mapr line per screen, at the top of what it is about.
+- One exception, by owner decision (2026-12-07): the trip planner's pick
+  banner ("I put the places I'd start with at the top.") shows the gold LH
+  logo instead of the spark (`MaprLine mark="logo"`).
 - Mapr never takes over the screen, never pops up uninvited, and never covers
   a photo.
 

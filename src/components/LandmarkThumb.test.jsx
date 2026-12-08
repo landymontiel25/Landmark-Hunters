@@ -83,6 +83,30 @@ describe('LandmarkThumb', () => {
     open.mockRestore();
   });
 
+  it('creditPlacement="badge-top": a wide tile shows the (c) badge top-right and no bottom strip, so overlaid text stays clear', async () => {
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    const landmark = { id: 'c', name: 'C', categories: [], images: [COMMONS] };
+    await act(async () => root.render(<LandmarkThumb landmark={landmark} width="100%" height={112} creditPlacement="badge-top" />));
+    const badges = container.querySelectorAll('.place-photo-credit-compact');
+    expect(badges).toHaveLength(1);
+    expect(badges[0].classList.contains('landmark-thumb-credit-top')).toBe(true);
+    expect(badges[0].getAttribute('href')).toBe(CREDIT.pageUrl);
+    expect(badges[0].getAttribute('aria-label')).toBe('Photo: Jane Doe, CC BY-SA 4.0');
+    expect(badges[0].getAttribute('title')).toBe('Photo: Jane Doe, CC BY-SA 4.0');
+    expect(container.querySelector('.landmark-thumb-credit')).toBeNull();
+    expect(container.querySelector('.landmark-thumb-credit-badge')).toBeNull();
+  });
+
+  it('a wide tile keeps the bottom strip by default', async () => {
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    const landmark = { id: 'c', name: 'C', categories: [], images: [COMMONS] };
+    await act(async () => root.render(<LandmarkThumb landmark={landmark} width="100%" height={112} />));
+    expect(container.querySelector('.landmark-thumb-credit').textContent).toBe('Photo: Jane Doe, CC BY-SA 4.0');
+    expect(container.querySelector('.landmark-thumb-credit-top')).toBeNull();
+  });
+
   it('a photo with no credit entry shows no Commons credit', async () => {
     const container = document.createElement('div');
     const root = createRoot(container);

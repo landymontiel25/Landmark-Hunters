@@ -7,6 +7,7 @@ import { ALL_LANDMARKS, PICKABLE_REGIONS } from '../data/regions';
 import { CITIES, OTHER_CITIES, cityCategories } from '../screens/officialOnboardingSteps';
 import { onboardingRateQueue } from './onboardingRatePicks';
 import { hasPhoto } from './nearbyPicks';
+import { distanceMeters } from './geo';
 import { annotateRoute, buildNearestNeighborRoute } from './routing';
 import { legMinutes, travelModesFor } from './travelModes';
 
@@ -121,9 +122,31 @@ export function buildSchedule(stops = [], { startAt = nextStartTime() } = {}) {
 export const tripName = (mode, cityLabel) => (mode === 'itinerary' ? `${cityLabel} trip` : `Your First Trip · ${cityLabel}`);
 
 // The plan from the picks: the most popular pick first, then nearest next.
-export function buildTrip({ mode, city, categoryIds = [], picks = [], startAt = nextStartTime() }) {
+// With an origin ({ lat, lng }: where you are, or the start you chose), the
+// pick nearest it comes first instead, then nearest next. (The route's 2-opt
+// pass can move the stop next to the origin, so the nearest is set first.)
+const isPoint = (p) => Number.isFinite(p?.lat) && Number.isFinite(p?.lng);
+function orderPicks(picks, origin) {
+  if (isPoint(origin)) {
+    const away = (l) => distanceMeters(origin.lat, origin.lng, l.lat, l.lng);
+    const first = picks.reduce((best, l) => (!best || away(l) < away(best) ? l : best), null);
+    return first ? [first, ...buildNearestNeighborRoute(first, picks.filter((l) => l !== first))] : [];
+  }
   const [first, ...rest] = [...picks].sort(byPopularity);
-  const ordered = first ? [first, ...buildNearestNeighborRoute(first, rest)] : [];
+  return first ? [first, ...buildNearestNeighborRoute(first, rest)] : [];
+}
+
+// A location fix counts as a trip's starting point only near the trip: within
+// this far of the nearest pick. Farther (planning Miami from Philadelphia),
+// the planner asks where you're starting from instead.
+export const NEAR_TRIP_METERS = 50000;
+export function isNearTrip(point, picks = [], meters = NEAR_TRIP_METERS) {
+  if (!isPoint(point)) return false;
+  return picks.some((l) => isPoint(l) && distanceMeters(point.lat, point.lng, l.lat, l.lng) <= meters);
+}
+
+export function buildTrip({ mode, city, categoryIds = [], picks = [], startAt = nextStartTime(), origin = null }) {
+  const ordered = orderPicks(picks, origin);
   const stops = ordered.map((l) => ({
     id: l.id,
     regionId: regionOf(l),

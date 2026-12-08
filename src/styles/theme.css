@@ -7055,6 +7055,14 @@ p.tag {
 .landmark-thumb-wrap > .landmark-thumb-credit-badge {
   display: none;
 }
+/* creditPlacement="badge-top": a tile with its own name over the photo's
+   bottom edge (plan builder city tiles) wears the (c) badge top-right. */
+.landmark-thumb-wrap > .landmark-thumb-credit-top {
+  top: 6px;
+  right: 6px;
+  bottom: auto;
+  z-index: 1;
+}
 /* Route steps shrink a big thumb to a 44px circle or tile: no room for the
    strip, so the (c) badge sits bottom-center, inside the circle. The stop
    card's full-width photo keeps the strip. */
