@@ -119,6 +119,7 @@ const PLACES = [
   },
   {
     id: 'wyannie-malone-historical-museum',
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Bahamas_1989_(457)_Abaco_Hope_Town%2C_Elbow_Cay_(24920466455).jpg?width=1200',
     name: 'Wyannie Malone Historical Museum',
     neighborhood: 'Hope Town, Elbow Cay',
     lat: 26.5376054,
@@ -137,6 +138,7 @@ const PLACES = [
   },
   {
     id: 'byrle-patterson-memorial-garden',
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Bahamas_1989_(457)_Abaco_Hope_Town%2C_Elbow_Cay_(24920466455).jpg?width=1200',
     name: 'Byrle Patterson Memorial Garden',
     neighborhood: 'Hope Town, Elbow Cay',
     lat: 26.5362321,
@@ -165,6 +167,7 @@ const PLACES = [
   },
   {
     id: 'tahiti-beach',
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Bahamas_1989_(451)_Abaco_Hope_Town%2C_Elbow_Cay_(24806501831).jpg?width=1200',
     name: 'Tahiti Beach',
     neighborhood: 'Elbow Cay',
     lat: 26.5009193,
@@ -184,6 +187,7 @@ const PLACES = [
   },
   {
     id: 'hope-town-inn-marina',
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Bahamas_1989_(451)_Abaco_Hope_Town%2C_Elbow_Cay_(24806501831).jpg?width=1200',
     name: 'Hope Town Inn & Marina',
     neighborhood: 'Hope Town, Elbow Cay',
     lat: 26.5381796,
@@ -202,6 +206,7 @@ const PLACES = [
   },
   {
     id: 'abaco-inn',
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Bahamas_1989_(452)_Abaco_Hope_Town%2C_Elbow_Cay_(24873154976).jpg?width=1200',
     name: 'Abaco Inn',
     neighborhood: 'Elbow Cay',
     lat: 26.5133491,
@@ -220,6 +225,7 @@ const PLACES = [
   },
   {
     id: 'firefly-sunset-resort',
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Bahamas_1989_(444)_Abaco_Hope_Town%2C_Elbow_Cay_(24510491989).jpg?width=1200',
     name: 'Firefly Sunset Resort',
     neighborhood: 'Elbow Cay',
     lat: 26.5231794,
@@ -276,6 +282,7 @@ const PLACES = [
   },
   {
     id: 'alburys-sail-shop',
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Bahamas_1989_(477)_Abaco_Man-O-War_Cay_(24686732130).jpg?width=1200',
     name: "Albury's Sail Shop",
     neighborhood: 'Man-O-War Cay',
     lat: 26.5968919,
@@ -313,6 +320,7 @@ const PLACES = [
   },
   {
     id: 'albury-brothers-boatbuilding',
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Bahamas_1989_(477)_Abaco_Man-O-War_Cay_(24686732130).jpg?width=1200',
     name: "Albury Brothers' boatbuilding heritage",
     neighborhood: 'Man-O-War Cay',
     lat: 26.5958483,
@@ -356,6 +364,7 @@ const PLACES = [
   },
   {
     id: 'great-guana-cay-settlement',
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Great_Guana_Cay.jpg?width=1200',
     name: 'Great Guana Cay settlement',
     neighborhood: 'Great Guana Cay',
     lat: 26.6784722,
@@ -375,6 +384,7 @@ const PLACES = [
   },
   {
     id: 'nippers',
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Great_Guana_Cay.jpg?width=1200',
     name: 'Nippers',
     neighborhood: 'Great Guana Cay',
     lat: 26.6784722,
@@ -394,6 +404,7 @@ const PLACES = [
   },
   {
     id: 'grabbers',
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Great_Guana_Cay.jpg?width=1200',
     name: 'Grabbers',
     neighborhood: 'Great Guana Cay',
     lat: 26.6784722,
@@ -432,6 +443,7 @@ const PLACES = [
   },
   {
     id: 'albert-lowe-museum',
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Bahamas_1989_(407)_Great_Abaco_Marsh_Harbour_(24166949893).jpg?width=1200',
     name: 'Albert Lowe Museum',
     neighborhood: 'New Plymouth, Green Turtle Cay',
     lat: 26.7583146,
@@ -451,6 +463,7 @@ const PLACES = [
   },
   {
     id: 'loyalist-memorial-sculpture-garden',
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Bahamas_1989_(410)_Abaco_(24797713915).jpg?width=1200',
     name: 'Loyalist Memorial Sculpture Garden',
     neighborhood: 'New Plymouth, Green Turtle Cay',
     lat: 26.7587357,
@@ -474,6 +487,7 @@ const PLACES = [
   },
   {
     id: 'gillam-bay',
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Bahamas_1989_(410)_Abaco_(24797713915).jpg?width=1200',
     name: 'Gillam Bay',
     neighborhood: 'Green Turtle Cay',
     lat: 26.7560361,
@@ -492,6 +506,7 @@ const PLACES = [
   },
   {
     id: 'coco-bay',
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Bahamas_1989_(407)_Great_Abaco_Marsh_Harbour_(24166949893).jpg?width=1200',
     name: 'Coco Bay',
     neighborhood: 'Green Turtle Cay',
     lat: 26.7822975,
@@ -511,6 +526,7 @@ const PLACES = [
   },
   {
     id: 'green-turtle-club',
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Bahamas_1989_(407)_Great_Abaco_Marsh_Harbour_(24166949893).jpg?width=1200',
     name: 'Green Turtle Club',
     neighborhood: 'Green Turtle Cay',
     lat: 26.7822975,
@@ -530,6 +546,7 @@ const PLACES = [
   },
   {
     id: 'bluff-house',
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Bahamas_1989_(410)_Abaco_(24797713915).jpg?width=1200',
     name: 'Bluff House',
     neighborhood: 'Green Turtle Cay',
     lat: 26.7768775,
@@ -549,6 +566,7 @@ const PLACES = [
   },
   {
     id: 'tranquil-turtle-beach-bar',
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Bahamas_1989_(486)_Abaco_(24997279295).jpg?width=1200',
     name: 'Tranquil Turtle Beach Bar & Restaurant',
     neighborhood: 'Green Turtle Cay',
     lat: 26.7757242,
@@ -567,6 +585,7 @@ const PLACES = [
   },
   {
     id: 'fowl-cays-national-park',
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Bahamas_1989_(473)_Abaco_Man-O-War_Cay_(24334899113).jpg?width=1200',
     name: 'Fowl Cays National Park',
     neighborhood: 'Sea of Abaco',
     lat: 26.6330232,
@@ -586,6 +605,7 @@ const PLACES = [
   },
   {
     id: 'sandy-cay-reef',
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Bahamas_1989_(488)_Abaco_(24904127381).jpg?width=1200',
     name: 'Sandy Cay reef',
     neighborhood: 'Pelican Cays Land and Sea Park',
     lat: 26.3991564,
@@ -605,6 +625,7 @@ const PLACES = [
   },
   {
     id: 'manjack-cay',
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Bahamas_1989_(401)_Flug_nach_Abaco_(24403634369).jpg?width=1200',
     name: 'Manjack Cay',
     neighborhood: 'Northern cays',
     lat: 26.8312271,
@@ -624,6 +645,7 @@ const PLACES = [
   },
   {
     id: 'powell-cay',
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Bahamas_1989_(401)_Flug_nach_Abaco_(24403634369).jpg?width=1200',
     name: 'Powell Cay',
     neighborhood: 'Northern cays',
     lat: 26.9033808,
@@ -647,6 +669,7 @@ const PLACES = [
   // beach and marina. The description is the owner's own words.
   {
     id: 'abaco-beach-resort',
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Bahamas_1989_(433)_Abaco_(24870415555).jpg?width=1200',
     name: 'Abaco Beach Resort & Boat Harbour Marina',
     neighborhood: 'Marsh Harbour, Great Abaco',
     lat: 26.5462522,
@@ -682,6 +705,7 @@ const PLACES = [
   // hand. The 600 m check-in area covers the terminal and the airfield around it.
   {
     id: 'leonard-m-thompson-international-airport',
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Bahamas_1989_(432)_Abaco_(24752482432).jpg?width=1200',
     name: 'Leonard M. Thompson International Airport',
     neighborhood: 'Marsh Harbour, Great Abaco',
     lat: 26.5113679,

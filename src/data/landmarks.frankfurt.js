@@ -606,6 +606,7 @@ export const FRANKFURT_LANDMARKS = [
     neighborhood: 'Innenstadt',
     firstTimerPriority: 'Low',
     images: [],
+    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Bockenheimer_Tor%2C_1825_-_panoramio.jpg?width=1200',
     name: 'Jazzkeller Frankfurt',
     region: 'frankfurt',
     lat: 50.1143654,
