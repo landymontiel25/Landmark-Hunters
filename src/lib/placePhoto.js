@@ -2,6 +2,7 @@ import { API_BASE } from './apiBase';
 import { authHeaders } from './apiAuth';
 import { fetchJson } from './friendlyError';
 import { getCommunityPhoto } from './communityPhotos';
+import { displayPhotoUrl } from './commonsFilePath';
 
 // Client side of the runtime photo fallback (api/place-photo.js, see
 // docs/photos.md). Only ever called for a landmark with no image of its own.
@@ -325,9 +326,13 @@ export function promotePlacePhoto(l) {
   }
 }
 
+// The URL the tile loads first: a stored Wikimedia original through
+// Special:FilePath, as LandmarkThumb does (usePhotoAttempts).
 function firstImage(l) {
-  if (l.images?.[0]) return l.images[0];
-  return peekPlacePhoto(l)?.url || l.fallbackImage || null;
+  if (l.images?.[0]) return displayPhotoUrl(l.images[0]);
+  const google = peekPlacePhoto(l)?.url;
+  if (google) return google;
+  return l.fallbackImage ? displayPhotoUrl(l.fallbackImage) : null;
 }
 
 function preload(src) {
@@ -347,13 +352,18 @@ function preload(src) {
 // first `preload` places also have the photo their tile shows first (stored,
 // else a Google photo already known, else the street fallback) fetched and
 // decoded now. Google results stay in this module's memory (Google's terms).
-export function prefetchPlacePhotos(landmarks, { preload: preloadCount = 0 } = {}) {
+// lookup (true, false, or a test per place) decides which places may start a
+// Google lookup; the rest are only preloaded, and their queued list lookups
+// are dropped like those of places the list no longer shows (2026-12-08: the
+// list holds them back until it knows your city).
+export function prefetchPlacePhotos(landmarks, { preload: preloadCount = 0, lookup: mayLookUp = true } = {}) {
   const order = new Map();
   let i = 0;
   for (const l of landmarks || []) {
     if (!l || !l.name) continue;
     if (i++ < preloadCount) preload(firstImage(l));
     if (l.images?.length) continue;
+    if (!mayLookUp || (typeof mayLookUp === 'function' && !mayLookUp(l))) continue;
     const key = placePhotoKey(l);
     if (!key || order.has(key)) continue;
     order.set(key, order.size);

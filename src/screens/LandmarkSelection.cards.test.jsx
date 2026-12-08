@@ -10,7 +10,12 @@ import { MemoryRouter } from 'react-router-dom';
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let el;
+let root;
+// Unmounted after each test, so a list's timers (the photo scope wait) can't
+// re-render it into the next test's pageCalls.
 afterEach(() => {
+  act(() => root?.unmount());
+  root = null;
   el?.remove();
   vi.doUnmock('../components/ratings/RatingsCardLine');
   vi.doUnmock('../components/ratings/GoogleAttribution');
@@ -76,7 +81,7 @@ async function renderIt({ props = {}, ratings = {}, realCardLine = false, signed
   el = document.createElement('div');
   document.body.appendChild(el);
   await act(async () =>
-    createRoot(el).render(
+    (root = createRoot(el)).render(
       <MemoryRouter>
         <LandmarkSelection {...props} />
       </MemoryRouter>
@@ -287,7 +292,7 @@ describe('Landmarks tab', () => {
       await renderIt();
       const list = prefetch.mock.calls.at(-1)[0];
       // Stored or street photos of this page and the next are decoded now.
-      expect(prefetch.mock.calls.at(-1)[1]).toEqual({ preload: 50 });
+      expect(prefetch.mock.calls.at(-1)[1]).toMatchObject({ preload: 50 });
       // Four pages, not the whole list.
       expect(list).toHaveLength(100);
       expect(list.every((l) => l.id && l.name)).toBe(true);
@@ -316,4 +321,47 @@ describe('Landmarks tab', () => {
       vi.doUnmock('../lib/placePhoto');
     }
   }, 60000);
+
+  // 2026-12-08: the "All cities" list shown before GPS picks your city spent
+  // Google lookups on other cities. Lookups wait for the city (or 1.5 s with
+  // none); stored and street photos preload at once.
+  describe('Google photo lookups wait for the city', () => {
+    const run = async (mapView) => {
+      const prefetch = vi.fn();
+      vi.doMock('../lib/placePhoto', async (orig) => ({ ...(await orig()), prefetchPlacePhotos: prefetch }));
+      vi.doMock('../lib/nearestCity', async (orig) => ({ ...(await orig()), getMapView: () => mapView }));
+      await renderIt();
+      return prefetch;
+    };
+    afterEach(() => {
+      vi.doUnmock('../lib/placePhoto');
+      vi.doUnmock('../lib/nearestCity');
+    });
+
+    it('with no city yet, preloads at once and looks up only after the scope settles', async () => {
+      const prefetch = await run(null);
+      expect(prefetch.mock.calls.length).toBeGreaterThan(0);
+      prefetch.mock.calls.forEach(([, opts]) => {
+        expect(opts.preload).toBe(50);
+        expect(opts.lookup).toBe(false);
+      });
+      await act(async () => new Promise((r) => setTimeout(r, 1700)));
+      const [list, opts] = prefetch.mock.calls.at(-1);
+      expect(typeof opts.lookup).toBe('function');
+      // All cities, settled: every place shown may be looked up.
+      expect(list.every((l) => opts.lookup(l))).toBe(true);
+    }, 60000);
+
+    it('with a city, looks up at once, only places in that city', async () => {
+      const { ALL_LANDMARKS } = await import('../data/regions');
+      const miami = ALL_LANDMARKS.find((l) => l.regionId === 'miami');
+      const prefetch = await run({ lat: miami.lat, lng: miami.lng, zoom: 12 });
+      const [list, opts] = prefetch.mock.calls[0];
+      expect(typeof opts.lookup).toBe('function');
+      expect(list.length).toBeGreaterThan(0);
+      expect(list.every((l) => l.regionId === 'miami' && opts.lookup(l))).toBe(true);
+      expect(opts.lookup(ALL_LANDMARKS.find((l) => l.regionId === 'villanova'))).toBe(false);
+    }, 60000);
+  });
 });
+

@@ -4,6 +4,7 @@ import { usePhotoSwap } from '../lib/usePhotoSwap';
 import PlacePhotoCredit from './PlacePhotoCredit';
 import CommonsCredit, { commonsCreditFor as creditFor } from './CommonsCredit';
 import { placePhotoKey } from '../lib/placePhoto';
+import { usePhotoAttempts } from '../lib/usePhotoAttempts';
 
 // swipeable: renders a horizontal scroll-snap gallery with dot indicators
 // when the landmark has more than one photo. Non-swipeable contexts (list
@@ -17,7 +18,11 @@ import { placePhotoKey } from '../lib/placePhoto';
 //
 // A photo that fails to load is dropped from the set (so a gallery never
 // shows a broken-image icon); if none load, the colored category card shows
-// instead. Photos shimmer softly until they arrive.
+// instead. Photos shimmer softly until they arrive. A Wikimedia photo is
+// tried once more through Special:FilePath before it counts as failed, and a
+// full-size original loads that way from the start (2026-12-08: Wikimedia
+// throttles hotlinked originals; usePhotoAttempts). Photos keep their stored
+// URL for credits and the lightbox.
 //
 // With nothing stored, the landmark's `fallbackImage` -- an openly licensed
 // photo of the street around it -- shows with its credit at once, while
@@ -37,9 +42,9 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
   // Never wider than the page (minus its border), or a small phone scrolls sideways.
   if (size === 'lg') dims.height = `min(${dims.height}px, calc((100vw - 60px) * 0.9))`;
   dims.width = `min(${dims.width}px, calc(100vw - 60px))`;
-  const [failed, setFailed] = useState(() => new Set());
+  const attempts = usePhotoAttempts();
   const [loaded, setLoaded] = useState(() => new Set());
-  const allImages = [...(myPhotos || []), ...(landmark.images || [])].filter((src) => !failed.has(src));
+  const allImages = [...(myPhotos || []), ...(landmark.images || [])].filter((src) => !attempts.isFailed(src));
   const images = allImages.length ? allImages : null;
   // No photo of its own, or every one of them failed to load -> lazily try a
   // Google Places photo.
@@ -48,10 +53,10 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
   // The best photo there is right now: stored, else Google's, else the
   // street fallback; a better one swaps in without a blank frame.
   const fallback = landmark.fallbackImage;
-  const fallbackOk = !!fallback && !failed.has(fallback);
+  const fallbackOk = !!fallback && !attempts.isFailed(fallback);
   const googleUrl = !images && place.photo ? place.photo.url : null;
   const target = images?.[0] || googleUrl || (fallbackOk ? fallback : null);
-  const usable = (src) => !failed.has(src) && (allImages.includes(src) || src === googleUrl || (src === fallback && fallbackOk));
+  const usable = (src) => !attempts.isFailed(src) && (allImages.includes(src) || src === googleUrl || (src === fallback && fallbackOk));
   const swap = usePhotoSwap(placePhotoKey(landmark) || landmark.id || landmark.name, gallery ? null : target, usable);
   const shown = gallery ? images[0] : swap.shown;
   const isGoogle = !!shown && shown === googleUrl;
@@ -74,12 +79,13 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [imageCount]);
   const imgProps = (src) => ({
+    src: attempts.urlFor(src),
     className: `postcard-photo ${loaded.has(src) ? '' : 'img-loading'}`,
     onLoad: () => {
       setLoaded((cur) => new Set(cur).add(src));
       swap.onShownLoad(src);
     },
-    onError: () => setFailed((cur) => new Set(cur).add(src)),
+    onError: () => attempts.fail(src, attempts.urlFor(src)),
   });
 
   const handleScroll = (e) => {
@@ -95,7 +101,6 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
           {images.map((src, i) => (
             <img
               key={src}
-              src={src}
               alt={`${landmark.name} photo ${i + 1} of ${images.length}`}
               {...imgProps(src)}
               style={{ width: dims.width, height: dims.height, cursor: onImageClick ? 'zoom-in' : undefined }}
@@ -128,7 +133,6 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
   } else if (shown) {
     body = (
       <img
-        src={shown}
         alt={showFallback ? `Street near ${landmark.name}` : landmark.name}
         {...imgProps(shown)}
         style={{ width: dims.width, height: dims.height, cursor: onImageClick ? 'zoom-in' : undefined }}
@@ -138,8 +142,9 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
     );
   } else {
     // Only with no stored or street photo at all: a shimmer while Google is
-    // asked, "No photo yet" if it has none.
-    const none = place.missing || (!placePhotoKey(landmark) && !!fallback);
+    // asked, "No photo yet" once it has answered with none (a retry after a
+    // pause still due included; a photo found then still shows).
+    const none = place.missing || place.answered || !placePhotoKey(landmark);
     body = (
       <div
         ref={place.ref}
@@ -165,7 +170,7 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
       <span className="postcard-swap">
         {body}
         <img
-          src={swap.incoming}
+          src={swap.incoming === googleUrl ? swap.incoming : attempts.urlFor(swap.incoming)}
           alt=""
           aria-hidden="true"
           className={`postcard-photo photo-incoming ${swap.entering ? 'is-in' : ''}`}
@@ -174,7 +179,7 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
           decoding="async"
           referrerPolicy={swap.incoming === googleUrl ? 'no-referrer' : undefined}
           onLoad={swap.onIncomingLoad}
-          onError={() => (swap.incoming === googleUrl ? place.onError() : setFailed((cur) => new Set(cur).add(swap.incoming)))}
+          onError={() => (swap.incoming === googleUrl ? place.onError() : attempts.fail(swap.incoming, attempts.urlFor(swap.incoming)))}
         />
       </span>
     );

@@ -5,6 +5,7 @@ import PlacePhotoCredit from './PlacePhotoCredit';
 import CommonsCredit, { commonsCreditFor } from './CommonsCredit';
 import { isPermanentlyClosed } from '../lib/closedPlace';
 import { placePhotoKey } from '../lib/placePhoto';
+import { usePhotoAttempts } from '../lib/usePhotoAttempts';
 
 // Compact, non-swipeable thumbnail for dense contexts (list rows, itinerary
 // stops, map popups) where the decorative postcard frame doesn't fit.
@@ -15,6 +16,9 @@ import { placePhotoKey } from '../lib/placePhoto';
 // A photo that fails to load (deleted upload, dead link, offline) falls
 // through to the next one, then to Google's photo -- never the browser's
 // broken-image icon or a category icon. It shimmers softly while loading.
+// A Wikimedia photo is tried once more through Special:FilePath first, and a
+// full-size original is loaded that way from the start (2026-12-08:
+// Wikimedia throttles hotlinked originals; usePhotoAttempts).
 //
 // A landmark with no photo left to show (none stored, or every one failed)
 // asks for a Google Places photo as soon as it renders (see docs/photos.md),
@@ -54,12 +58,12 @@ const NO_IO = typeof IntersectionObserver === 'undefined';
 const NEARBY_MIN = 96;
 
 function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 'strip', priority = false }) {
-  const [failed, setFailed] = useState(() => new Set());
+  const attempts = usePhotoAttempts();
   const [loaded, setLoaded] = useState(null);
   const [imgNode, setImgNode] = useState(null);
   const [onScreen, setOnScreen] = useState(null);
   const stored = [myPhoto, ...(landmark.images || [])].filter(Boolean);
-  const image = stored.find((src) => !failed.has(src));
+  const image = stored.find((src) => !attempts.isFailed(src));
   // Imported places look up their Google photo in lists too (owner,
   // 2026-11-08: photos must be there before you tap), and the server's
   // place-ID cache keeps repeat views off the Text Search quota
@@ -76,23 +80,25 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
   const w = width ?? size;
   const h = height ?? size;
   const style = { width: w, height: h };
-  const fail = (src) => setFailed((cur) => new Set(cur).add(src));
+  const fail = (src) => attempts.fail(src, attempts.urlFor(src));
 
   // The best photo there is right now (2026-12-08): stored, else Google's,
   // else the street around it, shown while Google is still being asked (or
   // is paused, or found nothing). A Google photo that arrives later swaps in
   // over it (usePhotoSwap), so the tile is never blank while it waits.
   const fallback = landmark.fallbackImage;
-  const fallbackOk = !!fallback && !failed.has(fallback);
+  const fallbackOk = !!fallback && !attempts.isFailed(fallback);
   const googleUrl = !image && place.photo ? place.photo.url : null;
   const target = image || googleUrl || (fallbackOk ? fallback : null);
-  const usable = (src) => !failed.has(src) && (stored.includes(src) || src === googleUrl || (src === fallback && fallbackOk));
+  const usable = (src) => !attempts.isFailed(src) && (stored.includes(src) || src === googleUrl || (src === fallback && fallbackOk));
   const swap = usePhotoSwap(placePhotoKey(landmark) || landmark.id || landmark.name, target, usable);
   const shown = swap.shown;
   const isGoogle = !!shown && shown === googleUrl;
   const isFallback = !!shown && !isGoogle && shown === fallback && !stored.includes(shown);
   // The photo the stall timer watches: a stored one or the street fallback.
   const watched = isGoogle ? null : shown;
+  // The URL it is loading now: a retry through FilePath restarts the timer.
+  const watchedUrl = watched ? attempts.urlFor(watched) : null;
 
   // A lazy photo isn't requested until it nears the screen, so the stall
   // timer starts only once it's there (owner, 2026-11-15). Before, the 8 s
@@ -117,13 +123,15 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
   }, [imgNode, watched, priority]);
 
   // A photo on screen still loading after 12 s (a stalled host) gives way to
-  // the next one, then Google's or the street fallback, so a row is never a
-  // blank box (owner, 2026-11-14).
+  // its FilePath retry, then the next one, then Google's or the street
+  // fallback, so a row is never a blank box (owner, 2026-11-14).
   useEffect(() => {
     if (!watched || loaded === watched || (!NO_IO && !priority && onScreen !== watched)) return undefined;
-    const t = setTimeout(() => setFailed((cur) => new Set(cur).add(watched)), STUCK_MS);
+    const t = setTimeout(() => attempts.fail(watched, watchedUrl), STUCK_MS);
     return () => clearTimeout(t);
-  }, [watched, loaded, onScreen, priority]);
+    // attempts.fail only sets state: stable in effect
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [watched, watchedUrl, loaded, onScreen, priority]);
 
   const loading = priority ? 'eager' : 'lazy';
   const fetchPriority = priority ? 'high' : undefined;
@@ -137,7 +145,7 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
   const incoming = swap.incoming && (
     <img
       key="incoming"
-      src={swap.incoming}
+      src={swap.incoming === googleUrl ? swap.incoming : attempts.urlFor(swap.incoming)}
       alt=""
       aria-hidden="true"
       className={`landmark-thumb photo-incoming ${swap.entering ? 'is-in' : ''}`}
@@ -223,7 +231,7 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
       shown,
       <img
         ref={setImgNode}
-        src={shown}
+        src={attempts.urlFor(shown)}
         alt={isFallback ? `Street near ${landmark.name}` : landmark.name}
         className={`landmark-thumb ${loaded === shown ? '' : 'img-loading'}`}
         style={style}
@@ -242,8 +250,10 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
   // No category icon, ever (owner, 2026-11-16): a quiet shimmer while the
   // photo is on its way, and only when there's nothing at all to show (no
   // stored photo, no street fallback) and Google has none either, a plain
-  // "No photo yet".
-  const none = place.missing || (!placePhotoKey(landmark) && !!fallback);
+  // "No photo yet". The shimmer stops once Google has answered, even while
+  // a retry after a pause is due (2026-12-08: a tile waiting out Google's
+  // daily cap shimmered for hours); a photo it finds later still shows.
+  const none = place.missing || place.answered || !placePhotoKey(landmark);
   return (
     <div ref={place.ref} className={`landmark-thumb landmark-thumb-fallback photo-tile ${none ? 'is-none' : 'is-pending'}`} style={style}>
       {none && w >= 96 && <span className="no-image-label">No photo yet</span>}

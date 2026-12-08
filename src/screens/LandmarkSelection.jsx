@@ -236,6 +236,10 @@ const FIRST_SCREEN = 6;
 // Pages whose Google photos are looked up ahead: the one you're on and the
 // three after it (manager, 2026-12-08: lookups cost money).
 const PHOTO_LOOKUP_PAGES = 4;
+// How long an "All cities" list waits for GPS to pick your city before its
+// Google photo lookups start (2026-12-08: the all-cities list shown first
+// spent lookups, and the daily cap, on places in other cities).
+const PHOTO_SCOPE_SETTLE_MS = 1500;
 
 // One row of the landmark list. Memoized: with ~870 rows, re-rendering all of
 // them on every keystroke elsewhere, selection tick or GPS update froze phones.
@@ -828,9 +832,20 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
     const start = shownPage * PAGE_SIZE;
     return allRows.slice(start, start + PHOTO_LOOKUP_PAGES * PAGE_SIZE).filter((l) => l && l !== MORE_TAB && l !== SMART_DIVIDER && l.id && l.name);
   }, [allRows, shownPage]);
+  // Google lookups wait until the list knows its city: at once for a city
+  // (or a city picked by hand, "All cities" included), else after
+  // PHOTO_SCOPE_SETTLE_MS with no city from GPS. Only places in that scope
+  // are looked up. Stored and street photos preload either way (no cost).
+  const [scopeWait, setScopeWait] = useState(() => !scope.regionIds && !returned?.picked);
   useEffect(() => {
-    prefetchPlacePhotos(photoRows, { preload: 2 * PAGE_SIZE });
-  }, [photoRows]);
+    if (!scopeWait) return undefined;
+    const t = setTimeout(() => setScopeWait(false), PHOTO_SCOPE_SETTLE_MS);
+    return () => clearTimeout(t);
+  }, [scopeWait]);
+  const scopeSettled = !!scope.regionIds || !scopeWait;
+  useEffect(() => {
+    prefetchPlacePhotos(photoRows, { preload: 2 * PAGE_SIZE, lookup: scopeSettled && ((l) => inScope(l, scope)) });
+  }, [photoRows, scopeSettled, scope]);
   const firstScreen = useMemo(() => new Set(pageRows.filter((l) => l !== MORE_TAB && l !== SMART_DIVIDER).slice(0, FIRST_SCREEN)), [pageRows]);
   const goToPage = (n) => {
     setPage(n);

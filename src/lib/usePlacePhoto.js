@@ -20,10 +20,12 @@ const MAX_PAUSE_RETRIES = 1;
  * lookup: false never starts a Google lookup (dense lists of imported
  * places); it still shows a photo already fetched this session.
  *
- * Returns { ref, photo, missing, onError }: photo is {url, attributions} or
- * null. `missing` is true once the lookup has finished and found nothing (or
- * its photo failed to load); it stays false while the lookup is pending, a
- * retry is due (at most MAX_PAUSE_RETRIES per landmark), or it never runs.
+ * Returns { ref, photo, missing, answered, onError }: photo is
+ * {url, attributions} or null. `missing` is true once the lookup has finished
+ * and found nothing (or its photo failed to load); it stays false while the
+ * lookup is pending, a retry is due (at most MAX_PAUSE_RETRIES per landmark),
+ * or it never runs. `answered` is true once the lookup has answered at all,
+ * a retry still due included, so a tile can stop shimmering (2026-12-08).
  * Call onError from the <img> so a dead URL drops back to the placeholder.
  */
 export function usePlacePhoto(landmark, { enabled = true, lookup = true } = {}) {
@@ -97,11 +99,12 @@ export function usePlacePhoto(landmark, { enabled = true, lookup = true } = {}) 
   const fetched = settled ? state.photo : cached || null;
   const photo = [fetched, known].find((p) => p && p.url !== brokenUrl) || null;
   const missing = active && !photo && ((settled ? !state.retry : cached === null) || brokenUrl !== null);
+  const answered = active && (settled || cached !== undefined);
   const onError = () => {
     if (!photo) return;
     setBroken({ key, url: photo.url });
     // A shared photo that was taken down isn't kept for the next visit.
     if (photo.community) forgetPlacePhoto(landmark);
   };
-  return { ref: setNode, photo, missing, onError };
+  return { ref: setNode, photo, missing, answered, onError };
 }

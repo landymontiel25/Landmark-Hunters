@@ -150,4 +150,55 @@ describe('prefetching the whole list (2026-12-08)', () => {
     prefetchPlacePhotos([{ ...place(1), images: ['own.jpg'] }], { preload: 2 });
     expect(made).toHaveLength(2);
   });
+
+  it('preloads a Wikimedia original through FilePath, the URL its tile loads', async () => {
+    const made = [];
+    globalThis.Image = class {
+      constructor() {
+        made.push(this);
+      }
+      decode() {
+        return Promise.resolve();
+      }
+    };
+    const { prefetchPlacePhotos } = await import('./placePhoto');
+    const original = 'https://upload.wikimedia.org/wikipedia/commons/a/ab/Paradise_Park.jpg';
+    prefetchPlacePhotos([{ ...place(1), images: [original] }, { ...place(2), fallbackImage: original }], { preload: 2 });
+    expect(made.map((i) => i.src)).toEqual(['https://commons.wikimedia.org/wiki/Special:FilePath/Paradise_Park.jpg?width=1200']);
+  });
+
+  // 2026-12-08: the list holds Google lookups until it knows your city.
+  it('lookup: false only preloads, and drops queued list lookups', async () => {
+    hold = true;
+    const made = [];
+    globalThis.Image = class {
+      constructor() {
+        made.push(this);
+      }
+    };
+    const { prefetchPlacePhotos } = await import('./placePhoto');
+    const everywhere = Array.from({ length: 12 }, (_, i) => place(300 + i, 'switzerland'));
+    prefetchPlacePhotos(everywhere);
+    await flush();
+    // 8 on their way, 4 queued.
+    expect(calls).toHaveLength(8);
+    prefetchPlacePhotos([{ ...place(1), fallbackImage: 'street.jpg' }], { preload: 1, lookup: false });
+    expect(made.map((i) => i.src)).toEqual(['street.jpg']);
+    hold = false;
+    while (waiting.length) waiting.shift()();
+    await new Promise((r) => setTimeout(r, 0));
+    await flush();
+    // Neither the 4 queued nor the new list's place were asked for.
+    expect(calls).toHaveLength(8);
+  });
+
+  it('a lookup test skips places outside it', async () => {
+    const { prefetchPlacePhotos } = await import('./placePhoto');
+    const list = [place(1), place(2, 'switzerland'), place(3)];
+    prefetchPlacePhotos(list, { lookup: (l) => l.region === 'miami' });
+    await new Promise((r) => setTimeout(r, 0));
+    await flush();
+    expect(calls).toEqual(['Place 1', 'Place 3']);
+  });
 });
+
