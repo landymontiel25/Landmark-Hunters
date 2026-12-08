@@ -111,7 +111,7 @@ describe('LandmarkThumb with no photo yet (owner, 2026-11-16)', () => {
     const { default: LandmarkThumb } = await import('./LandmarkThumb');
     const container = document.createElement('div');
     const root = createRoot(container);
-    const park = { id: 'p', name: 'A Park', categories: ['parks-nature'], images: [] };
+    const park = { id: 'p', name: 'A Park', categories: ['parks-nature'], images: [], lat: 25.7, lng: -80.2 };
     await act(async () => root.render(<LandmarkThumb landmark={park} size={120} />));
     const tile = container.querySelector('.landmark-thumb-fallback');
     expect(tile.classList.contains('is-pending')).toBe(true);

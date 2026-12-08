@@ -8,15 +8,23 @@ import { act } from 'react';
 const photoCalls = [];
 let googlePhoto = null;
 let googleMissing = false;
+let googleAnswered = false;
 vi.mock('../lib/usePlacePhoto', () => ({
   usePlacePhoto: (landmark, opts) => {
     photoCalls.push({ id: landmark.id, opts });
-    return { photo: opts?.enabled ? googlePhoto : null, missing: !!opts?.enabled && !googlePhoto && googleMissing, ref: () => {} };
+    return {
+      photo: opts?.enabled ? googlePhoto : null,
+      missing: !!opts?.enabled && !googlePhoto && googleMissing,
+      answered: !!opts?.enabled && googleAnswered,
+      ref: () => {},
+    };
   },
 }));
 
-const { COMMONS, STREET, CREDIT } = vi.hoisted(() => ({
+const { COMMONS, STREET, CREDIT, ORIGINAL, THUMB } = vi.hoisted(() => ({
   COMMONS: 'https://commons.wikimedia.org/wiki/Special:FilePath/X.jpg?width=1200',
+  ORIGINAL: 'https://upload.wikimedia.org/wikipedia/commons/5/5e/Steele_Mini_Park%2C_Miami.jpg',
+  THUMB: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Paradise_Park.jpg/1280px-Paradise_Park.jpg',
   STREET: 'https://commons.wikimedia.org/wiki/Special:FilePath/Street.jpg?width=1200',
   CREDIT: {
     author: 'Jane Doe',
@@ -25,7 +33,7 @@ const { COMMONS, STREET, CREDIT } = vi.hoisted(() => ({
     pageUrl: 'https://commons.wikimedia.org/wiki/File:X.jpg',
   },
 }));
-vi.mock('../data/imageCredits', () => ({ IMAGE_CREDITS: { [COMMONS]: CREDIT, [STREET]: CREDIT } }));
+vi.mock('../data/imageCredits', () => ({ IMAGE_CREDITS: { [COMMONS]: CREDIT, [STREET]: CREDIT, [ORIGINAL]: CREDIT, [THUMB]: CREDIT } }));
 
 import LandmarkThumb from './LandmarkThumb';
 
@@ -287,6 +295,65 @@ describe('LandmarkThumb', () => {
       const container = await render({ ...base, lat: undefined, lng: undefined });
       await act(async () => container.querySelector('img').dispatchEvent(new Event('error')));
       expect(container.querySelector('img')).toBeNull();
+      expect(container.textContent).toContain('No photo yet');
+    });
+  });
+
+  // 2026-12-08: Wikimedia throttles hotlinked originals (429); the same file
+  // through Special:FilePath loads.
+  describe('Wikimedia retry through Special:FilePath', () => {
+    const FP = 'https://commons.wikimedia.org/wiki/Special:FilePath/';
+    const render = async (landmark, props = {}) => {
+      const container = document.createElement('div');
+      await act(async () => createRoot(container).render(<LandmarkThumb landmark={landmark} width={228} height={110} {...props} />));
+      return container;
+    };
+    const src = (c) => c.querySelector('img')?.getAttribute('src');
+
+    it('loads an original through FilePath up front, still credited by its stored URL', async () => {
+      const container = await render({ id: 'o', name: 'Steele Mini Park', categories: [], images: [ORIGINAL] });
+      expect(src(container)).toBe(`${FP}Steele_Mini_Park%2C_Miami.jpg?width=1200`);
+      expect(container.querySelector('.place-photo-credit').textContent).toBe('Photo: Jane Doe, CC BY-SA 4.0');
+    });
+
+    it('retries a failing thumb once via FilePath before the next photo, keeping its credit', async () => {
+      const container = await render({ id: 't', name: 'Paradise Park', categories: [], images: [THUMB, 'b.jpg'] });
+      expect(src(container)).toBe(THUMB);
+      await act(async () => container.querySelector('img').dispatchEvent(new Event('error')));
+      expect(src(container)).toBe(`${FP}Paradise_Park.jpg?width=1200`);
+      expect(container.querySelector('.place-photo-credit').textContent).toBe('Photo: Jane Doe, CC BY-SA 4.0');
+      await act(async () => container.querySelector('img').dispatchEvent(new Event('error')));
+      expect(src(container)).toBe('b.jpg');
+    });
+
+    it('retries a stalled thumb via FilePath, restarting the stall timer', async () => {
+      vi.useFakeTimers();
+      try {
+        const container = await render({ id: 's', name: 'Paradise Park', categories: [], images: [THUMB, 'b.jpg'] });
+        await act(async () => vi.advanceTimersByTime(12000));
+        expect(src(container)).toBe(`${FP}Paradise_Park.jpg?width=1200`);
+        await act(async () => vi.advanceTimersByTime(11000));
+        expect(src(container)).toBe(`${FP}Paradise_Park.jpg?width=1200`);
+        await act(async () => vi.advanceTimersByTime(1000));
+        expect(src(container)).toBe('b.jpg');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('retries the street fallback the same way', async () => {
+      const container = await render({ id: 'f', name: 'F', categories: [], images: [], lat: 25.7, lng: -80.2, fallbackImage: THUMB });
+      await act(async () => container.querySelector('img').dispatchEvent(new Event('error')));
+      expect(src(container)).toBe(`${FP}Paradise_Park.jpg?width=1200`);
+      expect(container.querySelector('img').getAttribute('alt')).toBe('Street near F');
+    });
+
+    it('stops shimmering once Google has answered with none, a retry still due', async () => {
+      googleAnswered = true;
+      const container = await render({ id: 'g', name: 'G', categories: [], images: [], lat: 25.7, lng: -80.2 });
+      googleAnswered = false;
+      const tile = container.querySelector('.photo-tile');
+      expect(tile.classList.contains('is-none')).toBe(true);
       expect(container.textContent).toContain('No photo yet');
     });
   });

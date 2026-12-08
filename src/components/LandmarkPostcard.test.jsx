@@ -164,4 +164,44 @@ describe('LandmarkPostcard', () => {
       expect(container.textContent).toContain('No photo yet');
     });
   });
+
+  // 2026-12-08: Wikimedia throttles hotlinked originals (429); the same file
+  // through Special:FilePath loads.
+  describe('Wikimedia retry through Special:FilePath', () => {
+    const FP = 'https://commons.wikimedia.org/wiki/Special:FilePath/';
+    const ORIGINAL = 'https://upload.wikimedia.org/wikipedia/commons/9/9a/Ruth_Bryan_Owen_Waterway_Park.jpg';
+    const THUMB = 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Fewell%20Park.jpg/1280px-Fewell%20Park.jpg';
+    const credit = { author: 'Jane Doe', license: 'CC BY 4.0', pageUrl: 'https://commons.wikimedia.org/wiki/File:X.jpg' };
+    const render = async (lm, props = {}) => {
+      container = document.createElement('div');
+      document.body.appendChild(container);
+      await act(async () => createRoot(container).render(<LandmarkPostcard landmark={lm} size="lg" {...props} />));
+    };
+
+    it('loads an original through FilePath, credited and opened by its stored URL', async () => {
+      const open = vi.fn();
+      await render({ id: 'o', name: 'O', lat: 1, lng: 2, categories: [], images: [ORIGINAL], imageCredits: { [ORIGINAL]: credit } }, { onImageClick: open });
+      expect(container.querySelector('img').getAttribute('src')).toBe(`${FP}Ruth_Bryan_Owen_Waterway_Park.jpg?width=1200`);
+      expect(container.querySelector('.place-photo-credit').textContent).toBe('Photo: Jane Doe, CC BY 4.0');
+      await act(async () => container.querySelector('img').click());
+      expect(open).toHaveBeenCalledWith(ORIGINAL);
+    });
+
+    it('retries a failing thumb once via FilePath (name decoded), then moves on', async () => {
+      await render({ id: 't', name: 'T', lat: 1, lng: 2, categories: [], images: [THUMB, 'b.jpg'], imageCredits: { [THUMB]: credit } });
+      expect(container.querySelector('img').getAttribute('src')).toBe(THUMB);
+      await act(async () => container.querySelector('img').dispatchEvent(new Event('error')));
+      expect(container.querySelector('img').getAttribute('src')).toBe(`${FP}Fewell_Park.jpg?width=1200`);
+      expect(container.querySelector('.place-photo-credit').textContent).toBe('Photo: Jane Doe, CC BY 4.0');
+      await act(async () => container.querySelector('img').dispatchEvent(new Event('error')));
+      expect(container.querySelector('img').getAttribute('src')).toBe('b.jpg');
+    });
+
+    it('a gallery retries its photos the same way', async () => {
+      await render({ id: 'g', name: 'G', lat: 1, lng: 2, categories: [], images: [THUMB, 'b.jpg'] }, { swipeable: true });
+      await act(async () => container.querySelectorAll('img')[0].dispatchEvent(new Event('error')));
+      expect([...container.querySelectorAll('img')].map((i) => i.getAttribute('src'))).toEqual([`${FP}Fewell_Park.jpg?width=1200`, 'b.jpg']);
+    });
+  });
 });
+
