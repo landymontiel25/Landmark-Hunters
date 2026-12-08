@@ -29,6 +29,10 @@ async function handler(req, res) {
 
     const payload = { input };
     if (sessionToken) payload.sessionToken = sessionToken;
+    // Cities only (onboarding's hometown search): Places API (New)'s
+    // "(cities)" type collection. Off unless asked, so the address search
+    // is unchanged.
+    if (body.citiesOnly === true) payload.includedPrimaryTypes = ['(cities)'];
     // A soft nudge toward the trip's region, same viewbox already used for
     // the local landmark catalog -- never a hard filter, so a real address
     // elsewhere still comes back.

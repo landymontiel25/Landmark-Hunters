@@ -5,7 +5,9 @@ import 'leaflet/dist/leaflet.css';
 import { ensurePlacePacks, usePlacePacksVersion } from '../lib/placePacks';
 import { useUnits, formatDistance } from '../lib/UnitsContext';
 import { MaprSays } from '../components/MaprTutorial';
-import { CHECKIN_POINTS, CITIES, OTHER_CITIES, SAY, cityById, cityName } from './officialOnboardingSteps';
+import CitySearch from '../components/CitySearch';
+import { cityRequestFor } from '../lib/citySearch';
+import { CHECKIN_POINTS, CITIES, SAY, cityById, cityName } from './officialOnboardingSteps';
 import {
   hometownNotification,
   hometownSay,
@@ -50,52 +52,35 @@ const catsOf = (d) => d.cats ?? d.chips ?? [];
 // the daily companion loop. Nothing is saved.
 // Act 3 (owner, 2026-11-14): onboarding only asks where home is, so Mapr
 // knows it for later. No pitch here.
+// One searchable city list (owner, 2026-12-07; was 6 chips and a "Somewhere
+// else" menu): the cities already in the app, then any real city. Once one's
+// picked, Mapr's reply sits right under it: SAY.homeSupported for an app city
+// (data.home, its id), SAY.homeRequested for one that isn't in the app yet
+// (data.homeRequest: { cityKey, cityLabel, country }, for onCityRequest).
 // lines: Mapr's words over the question (onboarding passes its own).
 // busy: Finish stays off while the host saves the pick.
 export function HomeAsk({ data, set, note, onNext, lines = SAY.home, busy = false }) {
-  const all = [...CITIES, ...OTHER_CITIES];
+  const reply = data.homeRequest ? SAY.homeRequested : data.home ? SAY.homeSupported : '';
   return (
     <div className="tut nav-clear">
       <MaprSays lines={lines} />
-      <div className="oo-options" role="radiogroup" aria-label="Your hometown">
-        {CITIES.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            role="radio"
-            aria-checked={data.home === c.id}
-            className={`fr-chip oo-option ${data.home === c.id ? 'on' : ''}`}
-            onClick={() => {
-              set({ home: c.id, homeSaved: null, homePicks: [] });
-              note(`Hometown: ${c.label} (saved to the profile in a real run)`);
-            }}
-          >
-            {c.label}
-          </button>
-        ))}
-      </div>
-      <label className="oo-home-city">
-        Somewhere else
-        <select
-          className="oo-select"
-          value={CITIES.some((c) => c.id === data.home) ? '' : data.home}
-          onChange={(e) => {
-            if (!e.target.value) return;
-            set({ home: e.target.value, homeSaved: null, homePicks: [] });
-            note(`Hometown: ${cityById(e.target.value).label} (saved to the profile in a real run)`);
-          }}
-        >
-          <option value="">Pick a city</option>
-          {all
-            .filter((c) => !CITIES.includes(c))
-            .map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.label}
-              </option>
-            ))}
-        </select>
-      </label>
-      <NextButton disabled={!data.home || busy} onClick={onNext}>
+      <CitySearch
+        label="Your city"
+        note={reply}
+        // Edited after a pick: no city, no reply, Finish off until the next pick.
+        onClear={() => set({ home: '', homeRequest: null, homeSaved: null, homePicks: [] })}
+        onPick={(o) => {
+          if (o.supported) {
+            set({ home: o.id, homeRequest: null, homeSaved: null, homePicks: [] });
+            note(`Hometown: ${o.label} (saved to the profile in a real run)`);
+            return;
+          }
+          const request = cityRequestFor(o.suggestion);
+          set({ home: '', homeRequest: request, homeSaved: null, homePicks: [] });
+          note(`Hometown: ${request.cityLabel}, not in the app yet (a city request in a real run)`);
+        }}
+      />
+      <NextButton disabled={!(data.home || data.homeRequest) || busy} onClick={onNext}>
         Finish
       </NextButton>
     </div>
