@@ -32,7 +32,7 @@ vi.mock('./_lib/firebaseAdmin.js', () => ({
   },
 }));
 
-const { default: handler } = await import('./place-photo.js');
+const { default: handler, _setKnownPlaceIds } = await import('./place-photo.js');
 
 const realFetch = globalThis.fetch;
 let n = 0;
@@ -96,6 +96,7 @@ beforeEach(() => {
   process.env.GOOGLE_PLACES_API_KEY = 'k';
   store.clear();
   adminMode = 'ok';
+  _setKnownPlaceIds({});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 afterEach(() => {
@@ -243,5 +244,57 @@ describe('place-ID cache', () => {
     expect(r.status).toBe(200);
     expect(r.json.url).toBe(PHOTO_URI);
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('place-ID cache read failed'));
+  });
+
+  describe('known Google place ID (src/data/ratingSourceIds.json)', () => {
+    it('uses the known ID with Place Details and never calls Text Search', async () => {
+      _setKnownPlaceIds({ 'sf/lm1': { googlePlaceId: 'ChIJknown' } });
+      mockApi();
+      const r = await call(CQ);
+      expect(r.json).toEqual({ url: PHOTO_URI, attributions: [{ name: 'Jane Doe', uri: 'https://maps.google.com/maps/contrib/1' }] });
+      expect(calls('searchText')).toHaveLength(0);
+      const [detailsUrl, init] = calls('/v1/places/')[0];
+      expect(detailsUrl).toContain('/v1/places/ChIJknown');
+      expect(init.headers['X-Goog-FieldMask']).toBe('photos');
+      expect(store.get(KEY)).toMatchObject({ status: 'ok', placeId: 'ChIJknown', matchedName: 'Liberty Bell Center' });
+    });
+
+    it('beats a stored no-match', async () => {
+      _setKnownPlaceIds({ 'sf/lm1': { googlePlaceId: 'ChIJknown' } });
+      store.set(KEY, { status: 'no-match', placeId: null, matchedName: CQ.name, lat: Number(CQ.lat), lng: Number(CQ.lng), v: 2, verifiedAt: { toMillis: () => Date.now() } });
+      mockApi();
+      const r = await call(CQ);
+      expect(r.json.url).toBe(PHOTO_URI);
+      expect(calls('searchText')).toHaveLength(0);
+      expect(store.get(KEY)).toMatchObject({ status: 'ok', placeId: 'ChIJknown' });
+    });
+
+    it('a trusted stored ID still wins over the known ID', async () => {
+      _setKnownPlaceIds({ 'sf/lm1': { googlePlaceId: 'ChIJknown' } });
+      store.set(KEY, seeded());
+      mockApi();
+      await call(CQ);
+      expect(calls('/v1/places/')).toHaveLength(1);
+      expect(calls('/v1/places/')[0][0]).toContain('/v1/places/ChIJold');
+    });
+
+    it('falls back to Text Search when the known ID is obsolete', async () => {
+      _setKnownPlaceIds({ 'sf/lm1': { googlePlaceId: 'ChIJgone' } });
+      mockApi({ detailsStatus: 404 });
+      const r = await call(CQ);
+      expect(r.json.url).toBe(PHOTO_URI);
+      expect(calls('searchText')).toHaveLength(1);
+      expect(store.get(KEY).placeId).toBe('ChIJnew');
+    });
+
+    it('an unknown region/id takes the Text Search path as before', async () => {
+      _setKnownPlaceIds({ 'sf/other': { googlePlaceId: 'ChIJknown' } });
+      mockApi();
+      const r = await call(CQ);
+      expect(r.json.url).toBe(PHOTO_URI);
+      expect(calls('searchText')).toHaveLength(1);
+      expect(calls('/v1/places/')).toHaveLength(0);
+      expect(store.get(KEY).placeId).toBe('ChIJnew');
+    });
   });
 });
