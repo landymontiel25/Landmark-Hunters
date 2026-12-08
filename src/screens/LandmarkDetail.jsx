@@ -1105,7 +1105,7 @@ function LandmarkDetailBody() {
       )}
 
       <div className="center" style={{ marginBottom: 18 }}>
-        <HeaderRating outside={outside} />
+        <HeaderRating outside={outside} agg={agg} />
       </div>
 
       <div className="card section">

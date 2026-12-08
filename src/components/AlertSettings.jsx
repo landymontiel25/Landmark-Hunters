@@ -1,9 +1,17 @@
 import { useEffect, useState } from 'react';
-import { ALERT_GROUPS, ALERT_GROUP_IDS, alertOn } from '../lib/alerts';
+import { ALERT_GROUPS, alertOn } from '../lib/alerts';
 import { getAlertPrefs, setAlertPref } from '../lib/alertPrefs';
+import { SettingsGroup, SwitchRow } from './settings/SettingsList';
 
-// Settings → Discovery alerts (Phase 5): one switch per group. Pushes also
-// need Push Notifications on; in-app alerts show in Notifications either way.
+// Settings → Notifications (Phase 5 discovery alerts): one switch per group,
+// split into what other people do (Social) and what you do (Game). Pushes
+// also need Push Notifications on; in-app alerts show in Notifications
+// either way.
+const ALERT_SECTIONS = [
+  { label: 'Social', groups: ['newFollower', 'followTip', 'tipWent', 'tipHelpful'] },
+  { label: 'Game', groups: ['nearbyFind', 'levelUp'] },
+];
+
 export default function AlertSettings({ uid, toast = null }) {
   const [prefs, setPrefs] = useState(null);
   useEffect(() => {
@@ -29,26 +37,17 @@ export default function AlertSettings({ uid, toast = null }) {
       toast?.show?.("Couldn't save that. Try again.");
     }
   };
-  return (
-    <div className="card section">
-      <h3 style={{ marginTop: 0 }}>{'\u{1F9ED}'} Discovery alerts</h3>
-      <p className="screen-subtitle" style={{ marginTop: 0 }}>
-        About your tips, the people you follow and finds near you.
-      </p>
-      {ALERT_GROUP_IDS.map((g) => {
-        const on = alertOn(prefs, g);
-        return (
-          <label key={g} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '6px 0', cursor: 'pointer' }}>
-            <input type="checkbox" checked={on} onChange={() => toggle(g)} style={{ marginTop: 3 }} />
-            <span>
-              {ALERT_GROUPS[g].label}
-              <span className="muted" style={{ display: 'block', fontSize: 12 }}>
-                {ALERT_GROUPS[g].help}
-              </span>
-            </span>
-          </label>
-        );
-      })}
-    </div>
-  );
+  return ALERT_SECTIONS.map((s) => (
+    <SettingsGroup key={s.label} label={s.label}>
+      {s.groups.map((g) => (
+        <SwitchRow
+          key={g}
+          title={ALERT_GROUPS[g].label}
+          detail={ALERT_GROUPS[g].help}
+          checked={alertOn(prefs, g)}
+          onChange={() => toggle(g)}
+        />
+      ))}
+    </SettingsGroup>
+  ));
 }

@@ -1,41 +1,52 @@
 import { memo } from 'react';
 import { useLandmarkRatings } from '../../lib/useLandmarkRatings';
-import { RATINGS_FLAGS, formatReviews, hasRating } from '../../lib/ratingSources';
+import { RATINGS_FLAGS, NO_RATINGS_TEXT, communityLabel, formatCommunity, formatReviews, hasCommunity, hasRating } from '../../lib/ratingSources';
+import { Skeleton } from '../Skeleton';
 import GoogleAttribution from './GoogleAttribution';
 
-// A landmark card's outside ratings: "⭐ 4.6 (23,757 reviews) Google Maps" as tags in the card's meta row. Fetches only
-// once the card is near the screen, so a long list costs nothing for rows
-// never seen and never waits on it. When Google has no rating for the place
-// (no Google listing, or a listing nobody rated) it shows `fallback` (the
-// app's own rating tag) or, with none, "No ratings yet. Be the first"; the
-// fallback also shows while loading or when the lookup failed. A landmark
-// with no stored Google ID is matched by the server on first sight, so
-// "no rating" means Google really has none.
+// A landmark card's ratings, as tags in the card's meta row (owner,
+// 2026-12-08: every card, search result included, shows a rating line):
+// - Google's: "⭐ 4.6 (23,757 reviews) Google Maps", in its own tag with
+//   Google's credit (Google's content set apart from other content).
+// - The app's own: "⭐ 4.3 · 12 Landmark Hunters ratings" (`community`, the
+//   landmark_ratings { avg, count } from RatingsContext; no network call).
+// - While Google's lookup is on its way (`pending`, or this card's own
+//   lookup), a small placeholder where Google's tag goes, never a blank.
+// - Neither: "No ratings yet". A failed or paused lookup ends here too.
 // `fetchOwn: false` (the Landmarks list): the card never looks itself up, it
 // only shows what the list preloaded for the current and next page.
-// `preloaded`: sources the list already fetched (the Landmarks tab's Top Landmarks
-// sort), shown as-is with no second call.
-function RatingsCardLine({ landmark, fallback = null, flags = RATINGS_FLAGS, preloaded = null, fetchOwn = true }) {
-  const enabled = flags.cardLine;
-  const live = useLandmarkRatings(landmark, { enabled: enabled && !preloaded && fetchOwn });
+// `preloaded`: sources the list already fetched, shown as-is with no second call.
+function RatingsCardLine({ landmark, community = null, pending = false, flags = RATINGS_FLAGS, preloaded = null, fetchOwn = true }) {
+  const googleOn = flags.cardLine;
+  const live = useLandmarkRatings(landmark, { enabled: googleOn && !preloaded && fetchOwn });
   const { ref } = live;
-  const status = enabled && preloaded ? 'done' : live.status;
-  const sources = enabled && preloaded ? preloaded : live.sources;
-  if (status === 'off') return fallback;
-  const google = status === 'done' && hasRating(sources.google) ? sources.google : null;
+  const sources = googleOn && preloaded ? preloaded : live.status === 'done' ? live.sources : null;
+  const google = sources && hasRating(sources.google) ? sources.google : null;
+  const loading = googleOn && !sources && (pending || live.status === 'loading' || live.status === 'idle');
+  const lh = flags.landmarkHunters && hasCommunity(community) ? community : null;
   return (
     <span ref={ref} className="ratings-inline">
       {google ? (
         <span className="tag rating-tag ratings-chip-google" data-source="google">
           {'⭐'} {google.rating.toFixed(1)} <span className="ratings-count">({formatReviews(google.count)})</span> <GoogleAttribution />
         </span>
-      ) : status === 'done' && sources.googleNoRating ? (
-        // Google has none. The app's own ratings never show (owner, 2026-11-08).
-        <span className="tag rating-tag ratings-none" data-source="none">
-          No Google rating yet
-        </span>
       ) : (
-        fallback
+        loading && (
+          <span className="ratings-pending" data-source="pending">
+            <span className="visually-hidden">Loading Google Maps rating</span>
+            <Skeleton width={120} height={14} />
+          </span>
+        )
+      )}
+      {lh && (
+        <span className="tag rating-tag ratings-chip-lh" data-source="landmarkHunters" role="img" aria-label={communityLabel(lh)}>
+          {'⭐'} {formatCommunity(lh)}
+        </span>
+      )}
+      {!google && !lh && !loading && (
+        <span className="tag rating-tag ratings-none" data-source="none">
+          {NO_RATINGS_TEXT}
+        </span>
       )}
     </span>
   );

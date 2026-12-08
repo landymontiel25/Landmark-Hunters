@@ -730,4 +730,40 @@ describe('Official Onboarding: the coach preview after Done (Test tab)', () => {
     expect(stepButton(el, '10. How did you hear').classList.contains('active')).toBe(true);
     expectNothingSaved();
   });
+
+  // The X (owner, 2026-12-08): a real run ends onboarding onto the map with
+  // the coach, so the lab goes on to the coach preview, saving nothing.
+  async function atFlow() {
+    localStorage.clear();
+    setItem = vi.spyOn(Storage.prototype, 'setItem');
+    consoleError = vi.spyOn(console, 'error');
+    vi.doMock('../lib/itineraryCoach', () => coach);
+    vi.doMock('react-router-dom', async (orig) => ({ ...(await orig()), useNavigate: () => navigate }));
+    return render();
+  }
+
+  it("the planner's X quits the run onto the map preview, saving nothing", async () => {
+    const el = await atFlow();
+    for (let i = 0; i < 3; i += 1) await click(pitchNext(el));
+    await click(button(el, 'PLAN pick'));
+    expect(typeof plannerProps.mock.calls.at(-1)[0].onClose).toBe('function');
+    await click(button(el, 'Close planner'));
+    expect(el.querySelector('.fake-planner')).toBeNull();
+    expect(doneCard(el)).toBeNull();
+    expect(el.querySelector('.lcp-map')).not.toBeNull();
+    expect(log(el)).toContain('Quit with the X');
+    expectNothingSaved();
+  });
+
+  it("the check-in's X quits the run onto the map preview, saving nothing", async () => {
+    const el = await atFlow();
+    await toCheckin(el);
+    const x = el.querySelector('.oof > .oof-top button.pb-close[aria-label="Close"]');
+    expect(x).not.toBeNull();
+    await click(x);
+    expect(el.querySelector('.oof-top')).toBeNull();
+    expect(el.querySelector('.lcp-map')).not.toBeNull();
+    expect(log(el)).toContain('Quit with the X');
+    expectNothingSaved();
+  });
 });

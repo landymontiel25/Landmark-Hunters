@@ -193,4 +193,38 @@ describe('TripCheckinStep (the Itinerary +)', () => {
     expect(el.textContent).not.toContain('would you leave a review?');
     expect(h.review).not.toHaveBeenCalled();
   });
+
+  it("without onClose (the Itinerary's, under the builder's own bar) there is no X of its own", async () => {
+    h.coords = AT_STOP_A;
+    const { el } = await render();
+    expect(el.querySelector('.oof-top')).toBeNull();
+    expect(el.querySelector('.pb-close')).toBeNull();
+  });
+
+  it("with onClose (onboarding): the builder's X tops every phase, go, win, review ask and no trip", async () => {
+    h.coords = AT_STOP_A;
+    const onClose = vi.fn();
+    const { el } = await render({ first: true, showReviewAsk: true, onClose });
+    const x = () => {
+      const top = el.querySelector('.oof > .oof-top:first-child');
+      expect(top).not.toBeNull();
+      const close = top.querySelector('button.pb-close');
+      expect(close.getAttribute('aria-label')).toBe('Close');
+      expect(el.querySelectorAll('.pb-close')).toHaveLength(1);
+      return close;
+    };
+    x();
+    await click(button('Check In'));
+    await postCheckin();
+    expect(el.textContent).toContain('Checked In!');
+    x();
+    await click(button('Compete on the Leaderboard'));
+    await click(x());
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    act(() => root.unmount());
+    container.remove();
+    const none = await render({ trip: { ...TRIP, stops: [] }, first: true, onClose });
+    expect(none.el.querySelector('.oof > .oof-top .pb-close')).not.toBeNull();
+  });
 });

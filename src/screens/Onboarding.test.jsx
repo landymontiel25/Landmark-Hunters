@@ -83,8 +83,8 @@ const TRIP = {
 const AT_STOP_A = { lat: 25.7617, lng: -80.1918, accuracy: 5 };
 
 // The planner is the real flow's steps 2-5; here a stand-in that reports
-// its screens and starts the visit.
-function FakePlanBuilder({ mode, initialCityId, onStepChange, onStart }) {
+// its screens and starts the visit, with the X when given onClose.
+function FakePlanBuilder({ mode, initialCityId, onStepChange, onStart, onClose }) {
   useEffect(() => {
     onStepChange?.(initialCityId ? 'categories' : 'city');
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -102,6 +102,7 @@ function FakePlanBuilder({ mode, initialCityId, onStepChange, onStart }) {
       <button type="button" onClick={() => onStart(TRIP)}>
         Start Your Visit
       </button>
+      {onClose && <button type="button" className="pb-close" aria-label="Close" onClick={onClose} />}
     </div>
   );
 }
@@ -679,6 +680,74 @@ describe('Onboarding: resuming and finishing', () => {
     expect(resumeStep({ step: 'home' }, steps)).toBe('home');
     expect(resumeStep({ step: 'commit' }, steps)).toBe('city');
     expect(resumeStep({ step: 'commit', trip: TRIP }, steps)).toBe('commit');
+  });
+});
+
+describe('Onboarding: the X (owner, 2026-12-08)', () => {
+  const x = (el) => el.querySelector('button.pb-close[aria-label="Close"]');
+  // Onboarding ended for good, the same way as finishing, onto the map.
+  const expectQuitToMap = (el, uid = 'u') => {
+    expect(saved.end).toHaveBeenCalledTimes(1);
+    expect(saved.end).toHaveBeenCalledWith(uid, { complete: true, isNew: true });
+    expect(saved.coach).toHaveBeenCalledWith(uid);
+    expect(el.textContent).toContain('map page');
+    expect(x(el)).toBeNull();
+    expect(document.body.classList.contains('onboarding-open')).toBe(false);
+  };
+
+  it('shows on every planner screen and the check-in, none on the pitch', async () => {
+    const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
+    expect(x(el)).toBeNull();
+    await click(button(el, 'PITCH NEXT'));
+    expect(lastStep()).toBe('city');
+    expect(x(el)).not.toBeNull();
+    for (const [screen, step] of [['categories', 'categories'], ['pick', 'reflect'], ['plan', 'route']]) {
+      await click(button(el, `PLAN ${screen}`));
+      expect(lastStep()).toBe(step);
+      expect(x(el)).not.toBeNull();
+    }
+    await click(button(el, 'Start Your Visit'));
+    expect(el.textContent).toContain('Your first check-in');
+    // The real check-in step's X, in its own top row.
+    expect(el.querySelector('.oof > .oof-top button.pb-close')).toBe(x(el));
+    expect(saved.end).not.toHaveBeenCalled();
+  });
+
+  for (const [screen, before] of [
+    ['city', []],
+    ['categories', ['PLAN categories']],
+    ['pick', ['PLAN categories', 'PLAN pick']],
+    ['plan', ['PLAN categories', 'PLAN pick', 'PLAN plan']],
+  ]) {
+    it(`on ${screen}: one tap ends onboarding and lands on the map, with no trip saved`, async () => {
+      const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
+      await click(button(el, 'PITCH NEXT'));
+      for (const b of before) await click(button(el, b));
+      await click(x(el));
+      expectQuitToMap(el);
+      // Only "Start Your Visit" saves a trip.
+      expect(tripActions.setRegionSelection).not.toHaveBeenCalled();
+      expect(tripActions.renameItinerary).not.toHaveBeenCalled();
+      expect(saved.categories).not.toHaveBeenCalled();
+      expect(saved.progress.mock.calls.some(([, p]) => p.trip)).toBe(false);
+    });
+  }
+
+  it('on the check-in: ends onboarding onto the map; the trip already started stays saved', async () => {
+    const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
+    await toCheckin(el);
+    expect(tripActions.setRegionSelection).toHaveBeenCalledTimes(1);
+    await click(x(el));
+    expectQuitToMap(el);
+    expect(tripActions.setRegionSelection).toHaveBeenCalledTimes(1);
+  });
+
+  it('a guest quitting ends the first run too', async () => {
+    const el = await renderFlow({ user: { uid: 'g', isAnonymous: true, email: null, emailVerified: false }, isGuest: true, firstRunActive: true, profile: { onboardingSource: 'signup' } });
+    await click(button(el, 'PITCH NEXT'));
+    await click(x(el));
+    expectQuitToMap(el, 'g');
+    expect(firstRun.markDone).toHaveBeenCalled();
   });
 });
 

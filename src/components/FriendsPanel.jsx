@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
+import { EDIT_PROFILE_PATH } from '../lib/routes';
 import { useFriends } from '../lib/FriendsContext';
 import NoFriendsYet from './NoFriendsYet';
 import { findUserByUsername, sendFriendRequest, acceptRequest, declineRequest, listFriends, requestKey } from '../lib/friends';
@@ -13,7 +15,8 @@ import { usePersistentState } from '../lib/usePersistentState';
 
 export default function FriendsPanel() {
   const { user } = useAuth();
-  const { requests, reload, myUsername, setUsername, friendsKnown, friendUids } = useFriends();
+  const { requests, reload, myUsername, friendsKnown, friendUids } = useFriends();
+  const navigate = useNavigate();
   // Already known to have no friends: skip the loading skeleton.
   const noFriends = friendsKnown && friendUids.size === 0;
   const toast = useToast();
@@ -29,9 +32,6 @@ export default function FriendsPanel() {
   const [blocked, setBlocked] = useState([]);
   // Requests just accepted/declined here disappear before the round trip.
   const [answeredIds, setAnsweredIds] = useState(() => new Set());
-  const [unameInput, setUnameInput] = useState('');
-  const [unameBusy, setUnameBusy] = useState(false);
-  const [unameMsg, setUnameMsg] = useState(null);
   // { uid, name } | null -- which friend's stats popup is open, if any.
   const [openFriend, setOpenFriend] = useState(null);
 
@@ -75,25 +75,6 @@ export default function FriendsPanel() {
       errorMessage: friendlyError(null, `Couldn't unblock ${b.blockedName || 'that user'}. They're still blocked.`),
       retry: () => handleUnblock(b),
     });
-
-  // Pre-fill the box with your current username so you can see/edit it.
-  useEffect(() => {
-    if (myUsername) setUnameInput(myUsername);
-  }, [myUsername]);
-
-  const handleSetUsername = async () => {
-    setUnameMsg(null);
-    setUnameBusy(true);
-    try {
-      const u = await setUsername(unameInput);
-      setUnameMsg(`Username set to @${u}.`);
-      setUnameInput(u);
-    } catch (e) {
-      setUnameMsg(friendlyError(e, "Couldn't set that username. Try again."));
-    } finally {
-      setUnameBusy(false);
-    }
-  };
 
   const handleAdd = async () => {
     if (!handle.trim() || busy) return;
@@ -181,56 +162,21 @@ export default function FriendsPanel() {
     <div className="card section">
       <h3 style={{ marginTop: 0 }}>{'\u{1F465}'} Friends</h3>
 
-      {/* Username — always visible and editable (pre-filled with your current one) */}
+      {/* Your @username, read-only: it's changed (or picked the first
+          time) on Edit Profile (owner, 2026-12-08). */}
       <div style={{ marginBottom: 16 }}>
-        <p className="screen-subtitle" style={{ marginTop: 0 }}>
+        <p className="screen-subtitle" style={{ marginTop: 0, marginBottom: 4 }}>
           {myUsername ? (
             <>
-              Your username is <strong>@{myUsername}</strong>. Change it below if you like.
+              Your username is <strong>@{myUsername}</strong>.
             </>
           ) : (
-            'Pick a username so friends can find you — no need to share your email.'
+            'Pick a username so friends can find you, no need to share your email.'
           )}
         </p>
-        <form
-          style={{ display: 'flex', gap: 8 }}
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!unameBusy && unameInput.trim() && unameInput.trim().toLowerCase() !== (myUsername || '')) {
-              handleSetUsername();
-            }
-          }}
-        >
-          <input
-            className="friend-email-input"
-            name="username"
-            type="text"
-            aria-label="Your username"
-            placeholder="username"
-            value={unameInput}
-            autoComplete="username"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck="false"
-            enterKeyHint="done"
-            onChange={(e) => setUnameInput(e.target.value)}
-          />
-          <button
-            type="submit"
-            className="btn btn-primary btn-sm"
-            disabled={unameBusy || !unameInput.trim() || unameInput.trim().toLowerCase() === (myUsername || '')}
-          >
-            {unameBusy ? '…' : myUsername ? 'Update' : 'Save'}
-          </button>
-        </form>
-        <p style={{ fontSize: '0.72rem', color: 'var(--color-parchment-dim)', margin: '6px 0 0' }}>
-          3–20 characters: lowercase letters, numbers, or _
-        </p>
-        {unameMsg && (
-          <p className="screen-subtitle" style={{ marginTop: 6, marginBottom: 0 }}>
-            {unameMsg}
-          </p>
-        )}
+        <button type="button" className="btn btn-ghost btn-sm" style={{ minHeight: 44 }} onClick={() => navigate(EDIT_PROFILE_PATH)}>
+          {myUsername ? 'Edit Profile' : 'Choose a username'}
+        </button>
       </div>
 
       {/* Add friends — only once you have a username */}

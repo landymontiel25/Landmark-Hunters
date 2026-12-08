@@ -403,6 +403,43 @@ service cloud.firestore {
         && d.pushTokens.diff(resource.data.pushTokens).changedKeys().size() == 0
         && d.pushTokens.diff(resource.data.pushTokens).removedKeys().size() > 0;
     }
+    // An @handle changes at most once every 30 days (Edit Profile, owner
+    // 2026-12-08). The first one (a profile with no handle yet) is free and
+    // starts no clock. Every later change stamps usernameChangedAt with the
+    // server time in the same write, and the stamp can't be set, moved or
+    // removed on its own.
+    function usernameCooldownOk(changed, d) {
+      let renamed = changed.hasAny(['username']) && resource != null
+        && resource.data.get('username', null) != null;
+      return (!renamed
+          || (d.get('usernameChangedAt', null) == request.time
+              && (resource.data.get('usernameChangedAt', null) == null
+                  || request.time >= resource.data.usernameChangedAt + duration.value(30, 'd'))))
+        && (renamed || !changed.hasAny(['usernameChangedAt']));
+    }
+    // What visitors see (Edit Profile): a name, a bio of up to 150 characters
+    // (plain text), one https link, a home city id (a city, never an
+    // address), and travel preferences from the app's category list. Each is
+    // checked only when it changes, and may be removed. The app keeps names
+    // to 30; the rules allow 100 because older installed builds still write
+    // the sign-in name uncut when a profile is first made.
+    function profileDetailsOk(changed, d) {
+      return (!changed.hasAny(['displayName']) || !('displayName' in d)
+            || (d.displayName is string && d.displayName.size() <= 100))
+        && (!changed.hasAny(['bio']) || !('bio' in d)
+            || (d.bio is string && d.bio.size() <= 150 && plainText(d.bio)))
+        && (!changed.hasAny(['link']) || !('link' in d)
+            || (d.link is string && d.link.size() <= 200 && d.link.matches('https://[^\\s<>"]+')))
+        && (!changed.hasAny(['homeCity']) || !('homeCity' in d)
+            || (d.homeCity is string && d.homeCity.size() >= 1 && d.homeCity.size() <= 60
+                && d.homeCity.matches('[a-z0-9-]+')))
+        // The ids in INTERESTS (src/data/regions.js). A new category needs
+        // its id added here too.
+        && (!changed.hasAny(['travelPrefs']) || !('travelPrefs' in d)
+            || (d.travelPrefs is list && d.travelPrefs.size() <= 20
+                && d.travelPrefs.hasOnly(['history-culture', 'food', 'local-life', 'parks-nature', 'stadiums',
+                     'formula-1', 'sports', 'airports', 'benches', 'shopping', 'attractions', 'tech', 'campus-life'])));
+    }
     function profileFieldsOk() {
       let d = request.resource.data;
       let changed = resource == null ? d.keys() : d.diff(resource.data).affectedKeys();
@@ -428,6 +465,8 @@ service cloud.firestore {
         && (!changed.hasAny(['email']) || !('email' in d) || d.email == request.auth.token.email.lower())
         && (!changed.hasAny(['username'])
             || getAfter(/databases/$(database)/documents/usernames/$(d.username)).data.uid == request.auth.uid)
+        && usernameCooldownOk(changed, d)
+        && profileDetailsOk(changed, d)
         && (!changed.hasAny(['bonusPoints']) || bonusPointsOk(d))
         // createdAt (account creation, for the owner's stats) is written once,
         // as server time, and never changed or removed afterwards.
@@ -822,7 +861,8 @@ service cloud.firestore {
       allow create: if request.auth != null
         && !isGuest()
         && request.resource.data.uid == request.auth.uid
-        && name.matches('[a-z0-9_]{3,20}')
+        // Same shape as USERNAME_RE (src/lib/friends.js).
+        && name.matches('[a-z0-9_.]{3,30}')
         && request.resource.data.keys().hasOnly(['uid']);
       // The client re-writes its own username doc on save even when it
       // already exists (e.g. re-submitting the same name, or touching other
@@ -1023,9 +1063,13 @@ service cloud.firestore {
             // The first rating's time never changes once saved.
             && (!('ratedAt' in resource.data) || request.resource.data.get('ratedAt', null) == resource.data.ratedAt)
             // A tier is required to edit, except the privacy-copy sync
-            // (syncMyReviewVisibility) on an old tier-less review.
+            // (syncMyReviewVisibility) on an old tier-less review, and the
+            // new @handle after a username change (backfillMyReviewUserName).
             && (reviewTierOk(request.resource.data)
-                || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visibility', 'hidden', 'updatedAt']))
+                || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visibility', 'hidden', 'updatedAt'])
+                || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['userName'])
+                    && request.resource.data.userName is string
+                    && request.resource.data.userName.size() <= 40))
             && reviewStarsAggOk())
           || (
             reviewId.split('_')[0] != request.auth.uid

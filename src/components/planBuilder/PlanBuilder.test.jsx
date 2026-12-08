@@ -206,6 +206,61 @@ describe('PlanBuilder', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('with onClose, the X sits top right on every step, the check-in too, opposite Back, and quits at once', async () => {
+    const onClose = vi.fn();
+    const { onStart } = await render({ mode: 'itinerary', withCheckin: true, onClose });
+    // The X is the top bar's last item, Back (or its spacer) the first.
+    const xOnTop = () => {
+      const top = $('.pb-top');
+      const x = top.lastElementChild;
+      expect(x.matches('button.pb-close')).toBe(true);
+      expect(x.getAttribute('aria-label')).toBe('Close');
+      expect($$('.pb-close')).toHaveLength(1);
+      expect(top.firstElementChild.matches('.pb-back, .pb-top-spacer')).toBe(true);
+    };
+    xOnTop();
+    expect($('.pb-back')).toBeNull();
+    await click($$('.pb-city').find((b) => b.textContent.includes('Miami')));
+    xOnTop();
+    expect($('.pb-top').firstElementChild.matches('.pb-back')).toBe(true);
+    await click($('.pb-cat'));
+    await click(next());
+    xOnTop();
+    const boxes = $$('[role="checkbox"]');
+    await click(boxes[0]);
+    await click(next());
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(title()).toBe('Miami trip');
+    xOnTop();
+    await click(startVisit());
+    expect($('[data-testid="trip-checkin"]')).not.toBeNull();
+    xOnTop();
+    expect(onClose).not.toHaveBeenCalled();
+    // No confirmation: one tap is the quit.
+    await click($('.pb-close'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onStart).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('[role="dialog"], [role="alertdialog"]')).toBeNull();
+  });
+
+  it('an X before Start Your Visit hands nothing over', async () => {
+    const onClose = vi.fn();
+    const { onStart } = await render({ onClose });
+    await toPlan();
+    await click($('.pb-close'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onStart).not.toHaveBeenCalled();
+  });
+
+  it('without onClose there is no X', async () => {
+    await render();
+    expect($('.pb-close')).toBeNull();
+    await toPick();
+    expect($('.pb-close')).toBeNull();
+  });
+
   it('four steps by default: Start Your Visit hands the trip over and stays on the plan', async () => {
     const { onStart, onStepChange } = await render();
     expect(progress().getAttribute('aria-valuemax')).toBe('4');

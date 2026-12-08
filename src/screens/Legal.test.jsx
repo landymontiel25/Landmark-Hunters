@@ -27,3 +27,28 @@ describe('Legal back button', () => {
     expect(container.textContent).toContain('home screen');
   });
 });
+
+describe('Legal sections from Settings', () => {
+  it.each(['terms', 'privacy'])('?section=%s scrolls to that section once on open', async (section) => {
+    const scrolled = [];
+    const orig = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function () {
+      scrolled.push(this.id);
+    };
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    await act(async () =>
+      createRoot(container).render(
+        <MemoryRouter initialEntries={[`/legal?section=${section}`]}>
+          <Routes>
+            <Route path="/legal" element={<Legal />} />
+          </Routes>
+        </MemoryRouter>
+      )
+    );
+    Element.prototype.scrollIntoView = orig;
+    expect(scrolled).toEqual([`legal-${section}`]);
+    expect(document.getElementById('legal-terms').textContent).toContain('Terms of Service');
+    expect(document.getElementById('legal-privacy').textContent).toContain('Privacy Policy');
+  });
+});

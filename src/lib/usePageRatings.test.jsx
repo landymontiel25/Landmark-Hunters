@@ -66,10 +66,26 @@ describe('usePageRatings', () => {
     expect(latest).toEqual({});
   });
 
-  it('keeps no answer for a failed or empty lookup, so the row can try itself', async () => {
+  it('keeps a failed or paused answer too, so the card settles on "No ratings yet" or the community average (owner, 2026-12-08)', async () => {
     answers.a = g(4.0, 10);
-    await mount({ current: [lm('a'), lm('b')], next: [] });
-    expect(Object.keys(latest)).toEqual(['philly/a']);
+    answers.b = { google: null, googleNoRating: false, failed: true };
+    await mount({ current: [lm('a'), lm('b'), lm('c')], next: [] });
+    expect(Object.keys(latest).sort()).toEqual(['philly/a', 'philly/b', 'philly/c']);
+    expect(latest['philly/b'].failed).toBe(true);
+    expect(latest['philly/c'].google).toBeNull();
+  });
+
+  it('asks for a whole page in rounds of 12, one call per place', async () => {
+    const page = Array.from({ length: 25 }, (_, i) => lm(`p${i}`));
+    await mount({ current: page, next: [] });
+    expect(calls).toHaveLength(25);
+    expect(new Set(calls).size).toBe(25);
+    expect(Object.keys(latest)).toHaveLength(25);
+  });
+
+  it('a search\'s page (no next page) looks up only the results on screen', async () => {
+    await mount({ current: [lm('s1'), lm('s2')], next: [] });
+    expect(calls).toEqual(['s1', 's2']);
   });
 
   it('keeps an answer that says Google has no rating', async () => {

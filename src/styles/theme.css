@@ -7871,11 +7871,30 @@ html[data-theme] body .route-step .card.it-stop .it-stop-photo .landmark-thumb-w
   gap: 4px;
   flex-wrap: wrap;
 }
-/* "No ratings available" (RatingsCardLine, MapPopupRating): Google has no
-   rating for the place. Quieter than a real rating. */
+/* "No ratings yet" (RatingsCardLine, HeaderRating, RatingsSection) and "No
+   ratings available" (MapPopupRating): no rating to show. Quieter than a
+   real rating. */
 .ratings-none {
   color: var(--color-parchment-dim);
   font-weight: 500;
+}
+/* The rating under a landmark's title: Google's and the Landmark Hunters
+   average side by side, wrapping on a narrow screen (2026-12-08). */
+.header-ratings {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 14px;
+}
+/* A card's placeholder while Google's rating is on its way. */
+.ratings-pending {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+}
+.ratings-empty {
+  margin: 10px 0 0;
 }
 /* Google Maps logo attribution (components/ratings/GoogleAttribution.jsx):
    Google's size rule is 16-19 px tall with clear space around it. The theme

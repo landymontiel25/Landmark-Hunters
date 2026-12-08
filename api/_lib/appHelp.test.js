@@ -79,7 +79,7 @@ describe('APP_HELP stays in sync with code constants', () => {
   it('describes discovery alerts with the server\'s limits', () => {
     expect(APP_HELP).toContain(`a push for your first ${FOLLOWER_PUSH_FIRST} followers`);
     expect(APP_HELP).toContain(`at most ${FOLLOW_TIP_DAILY_MAX} a day`);
-    expect(APP_HELP).toContain('Settings → Discovery alerts');
+    expect(APP_HELP).toContain('Settings → Notifications has a switch for each');
   });
   it('describes the feed and where it shows', () => {
     expect(APP_HELP).toContain("Mapr thinks you'd like");

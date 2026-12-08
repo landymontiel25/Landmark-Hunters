@@ -26,6 +26,7 @@ import { db, storage } from './firebase';
 import { isOffline, OFFLINE_MESSAGE } from './friendlyError';
 import { distanceMeters } from './geo';
 import { getUserProfile } from './friends';
+import { backfillMyReviewUserName } from './reviews';
 import { canonicalLandmarkId, canonicalRegionId } from '../data/regions';
 import { CHECKIN_RULE_METERS } from './maprConstants';
 
@@ -196,12 +197,15 @@ export function addLeaderboardPointsToBatch(batch, userId, userName, points) {
 }
 
 /**
- * Rewrites the display name on every existing check-in and leaderboard entry for
- * a user — used when they set/change their username so past scores stop showing
- * an email (or an old handle) on the public board.
+ * Rewrites the display name on every existing check-in, leaderboard entry and
+ * review for a user — used when they set/change their username so past scores
+ * and comments stop showing an email (or an old handle). Reviews go one write
+ * each (reviews.js), apart from the batches, so an old review the rules
+ * won't let change can't hold back the check-ins and leaderboard rows.
  */
 export async function backfillUserName(userId, userName) {
   if (!db || !userId || !userName) return;
+  const reviews = backfillMyReviewUserName(userId, userName).catch(() => 0);
   const [checkins, entries] = await Promise.all([
     getDocs(query(collection(db, 'checkins'), where('userId', '==', userId))),
     getDocs(query(collection(db, 'leaderboard_entries'), where('userId', '==', userId))),
@@ -215,6 +219,7 @@ export async function backfillUserName(userId, userName) {
     stale.slice(i, i + BACKFILL_BATCH_SIZE).forEach((d) => batch.update(d.ref, { userName }));
     await batch.commit();
   }
+  await reviews;
 }
 const BACKFILL_BATCH_SIZE = 450;
 

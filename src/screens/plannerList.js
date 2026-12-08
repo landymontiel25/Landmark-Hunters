@@ -45,7 +45,7 @@ export const TURNED_OFF = [
   {
     name: 'Badges',
     hides: 'All Badges on Full Stats, the "Badge Earned" popup and the badges on the Discoverer card.',
-    keeps: 'Badges are still earned and saved, so turning it back on shows everything.',
+    keeps: 'Badges are still earned and saved, so turning it back on shows everything. The badge grid on Profile and a friend\'s profile is on (its own switch, SHOW_PROFILE_BADGES, since 2026-12-08).',
     since: '2026-10-20',
     pr: 713,
     file: 'src/lib/featureFlags.js',
@@ -62,8 +62,8 @@ export const TURNED_OFF = [
   },
   {
     name: 'Discoverer and Follows cards',
-    hides: 'The Discoverer and Follows cards on Profile.',
-    keeps: 'Follows still work behind the scenes.',
+    hides: 'The Discoverer and Follows cards on Profile\'s Friends screen.',
+    keeps: 'Follows still work behind the scenes. Since 2026-12-08 the Following and Followers lists open from the counts at the top of Profile.',
     since: '2026-10-26',
     pr: 741,
     file: 'src/screens/Profile.jsx',

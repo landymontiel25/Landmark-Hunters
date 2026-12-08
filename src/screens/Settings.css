@@ -1,0 +1,254 @@
+/* Settings as an iOS grouped list (docs/design-language.md): section
+   headings on the page, each group a hairline-bordered list of 44 pt rows,
+   a small uppercase label above and a footer below. No gold here: the
+   switches are black (white in dark mode), destructive rows are red. */
+
+.st {
+  --st-bg: #000000;
+  --st-surface: #141414;
+  --st-line: #242424;
+  --st-text: #f5f5f5;
+  --st-press: rgba(255, 255, 255, 0.08);
+  --st-off: #3a3a3a;
+  --st-red: #ff6961;
+}
+html[data-theme='light'] .st {
+  --st-bg: #ffffff;
+  --st-surface: #f5f5f5;
+  --st-line: #ebebeb;
+  --st-text: #0a0a0a;
+  --st-press: rgba(0, 0, 0, 0.05);
+  --st-off: #d6d6d6;
+  --st-red: #c4271b;
+}
+
+.st-section {
+  margin-bottom: 28px;
+}
+
+.st-heading {
+  margin: 0 0 12px;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--st-text);
+}
+
+.st-group + .st-group,
+.st-group + .st-embed,
+.st-embed + .st-group {
+  margin-top: 20px;
+}
+
+.st-label {
+  margin: 0 0 6px 16px;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--st-text);
+}
+
+.st-list {
+  overflow: hidden;
+  border: 1px solid var(--st-line);
+  border-radius: 14px;
+  background: var(--st-bg);
+}
+
+.st-footer {
+  margin: 6px 16px 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--st-text);
+}
+.st-footer p {
+  margin: 0;
+}
+.st-footer p + p,
+.st-footer .error-notice + p {
+  margin-top: 6px;
+}
+
+.st-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 11px 16px;
+  border: none;
+  border-radius: 0;
+  background: none;
+  color: var(--st-text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+.st-row + .st-row {
+  border-top: 1px solid var(--st-line);
+}
+
+.st-row-tap {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* The highlight lands at once on touch-down and fades out on release. */
+.st-row-tap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--st-press);
+  opacity: 0;
+  transition: opacity 260ms ease-out;
+  pointer-events: none;
+}
+.st-row-tap:active::before {
+  opacity: 1;
+  transition-duration: 0ms;
+}
+.st-row-tap:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.st-row-tap:focus-visible {
+  outline: 2px solid var(--st-text);
+  outline-offset: -2px;
+}
+
+.st-row-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.st-row-title {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 500;
+}
+.st-row-detail {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+}
+
+.st-value {
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 60%;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st-chevron {
+  flex-shrink: 0;
+  font-size: 22px;
+  line-height: 22px;
+}
+
+.st-row-destructive,
+.st-row-destructive .st-row-title {
+  color: var(--st-red);
+}
+
+.st-row-block {
+  display: block;
+}
+
+/* Switch (iOS size, 51 x 31). */
+.st-switch-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.st-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 51px;
+  height: 31px;
+  border-radius: 999px;
+  background: var(--st-off);
+  transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.st-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+.st-switch-input:checked + .st-switch {
+  background: var(--st-text);
+}
+.st-switch-input:checked + .st-switch::after {
+  transform: translateX(20px);
+  background: var(--st-bg);
+}
+.st-switch-input:focus-visible + .st-switch {
+  outline: 2px solid var(--st-text);
+  outline-offset: 2px;
+}
+.st-switch-input:disabled + .st-switch {
+  opacity: 0.5;
+}
+
+/* Segmented control (units). */
+.st-seg {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--st-surface);
+}
+.st-seg-btn {
+  flex: 1;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--st-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.st-seg-btn[aria-pressed='true'] {
+  background: var(--st-bg);
+  border-color: var(--st-line);
+}
+
+/* Blocked & Reported keeps its own component; here it sits as one more
+   group, flat, with the same hairline and corners. */
+.st-embed .card.section {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--st-line);
+  border-radius: 14px;
+  background: var(--st-bg);
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-switch,
+  .st-switch::after,
+  .st-seg-btn {
+    transition: none;
+  }
+}

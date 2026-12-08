@@ -101,6 +101,21 @@ describe('Itinerary stop card (owner, 2026-11-14)', () => {
     expect(el.querySelector('.it-stop-rating').textContent).toBe('');
   });
 
+  // Owner, 2026-12-08: Show more's Ratings section always shows, with the
+  // Landmark Hunters average the trip screen passes in.
+  it('Show more\'s Ratings section shows the Landmark Hunters average, or "No ratings yet"', async () => {
+    load.mockImplementation(() => Promise.resolve({ google: null, googleNoRating: true }));
+    let { el } = await render(STOP, { community: { avg: 4.5, count: 6 } });
+    await act(async () => el.querySelector('.it-stop-more').click());
+    await act(async () => {});
+    expect(el.querySelector('.ratings-section [data-source="landmarkHunters"]').textContent).toContain('(6 ratings)');
+    container.remove();
+    ({ el } = await render());
+    await act(async () => el.querySelector('.it-stop-more').click());
+    await act(async () => {});
+    expect(el.querySelector('.ratings-section .ratings-empty').textContent).toBe('No ratings yet');
+  });
+
   it('says Free or Needs a ticket, never "costs money" or a price, and Time Spent: ~x', () => {
     expect(costLine({ free: true })).toBe('Free');
     expect(costLine({ free: false })).toBe('Needs a ticket');

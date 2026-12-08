@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import AlertSettings from '../components/AlertSettings';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { goBack } from '../lib/goBack';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../lib/AuthContext';
@@ -31,6 +31,20 @@ import { useToast, runOptimistic } from '../lib/ToastContext';
 import { friendlyError } from '../lib/friendlyError';
 import { usePersistentState, readPersisted } from '../lib/usePersistentState';
 import { API_BASE } from '../lib/apiBase';
+import { version as APP_VERSION } from '../../package.json';
+import { SettingsSection, SettingsGroup, LinkRow, ButtonRow, ValueRow, SwitchRow, BlockRow } from '../components/settings/SettingsList';
+import { EDIT_PROFILE_PATH } from '../lib/routes';
+import './Settings.css';
+
+const PROVIDER_NAMES = { password: 'Email and password', 'google.com': 'Google', 'apple.com': 'Apple' };
+
+// How this account signs in, in words: "Google", "Email and password", or
+// both. Never anything secret.
+function signInMethod(user, isGuest) {
+  if (isGuest || user?.isAnonymous) return 'Guest, no account yet';
+  const names = (user?.providerData || []).map((p) => PROVIDER_NAMES[p.providerId]).filter(Boolean);
+  return [...new Set(names)].join(' and ') || 'Email and password';
+}
 
 const isNull = (v) => v == null;
 
@@ -69,7 +83,8 @@ function DraftRestoredNote({ onDiscard }) {
 export default function Settings() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, isGuest, firebaseEnabled, signOutUser, resendVerification, refreshUser, changePassword, deleteAccount } = useAuth();
+  const { user, isGuest, firebaseEnabled, signOutUser, resendVerification, resetPassword, refreshUser, changePassword, deleteAccount } =
+    useAuth();
   const { myProfile, reload: reloadFriends } = useFriends();
   const { theme, toggleTheme } = useTheme();
   const { units, mode, setMode, autoCountry } = useUnits();
@@ -117,6 +132,8 @@ export default function Settings() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordMsg, setPasswordMsg] = useState(null);
   const [passwordBusy, setPasswordBusy] = useState(false);
+  const [resetMsg, setResetMsg] = useState(null);
+  const [resetBusy, setResetBusy] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const passwordTimerRef = useRef(null);
   // Google/Apple-only accounts have no password to change (Firebase would
@@ -364,334 +381,337 @@ export default function Settings() {
     }
   };
 
+  // Closing (Cancel or tapping outside) forgets anything typed, so no
+  // password stays in memory once the dialog is gone.
+  const closeChangePassword = () => {
+    if (passwordBusy) return;
+    clearTimeout(passwordTimerRef.current);
+    setChangePasswordOpen(false);
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setPasswordMsg(null);
+  };
+
+  // The other way to change it: Firebase emails a one-time link, and the
+  // new password is set on Firebase's own page. Handy when you've forgotten
+  // the current one.
+  const sendResetLink = async () => {
+    if (resetBusy || !user?.email) return;
+    setResetBusy(true);
+    setResetMsg(null);
+    try {
+      await resetPassword(user.email);
+      setResetMsg(`We sent a reset link to ${user.email}. It can take a few minutes, so check your spam folder too.`);
+    } catch (e) {
+      setResetMsg(`Couldn't send it right now: ${authErrorMessage(e)}`);
+    } finally {
+      setResetBusy(false);
+    }
+  };
+
+  const resendVerificationEmail = async () => {
+    setVerifyBusy(true);
+    setVerifyMsg(null);
+    try {
+      await resendVerification();
+      setVerifyMsg('Verification email sent — check your inbox (and spam folder).');
+    } catch (e) {
+      setVerifyMsg(`Could not send it right now: ${authErrorMessage(e)}`);
+    } finally {
+      setVerifyBusy(false);
+    }
+  };
+
+  const signedIn = firebaseEnabled && user;
+  const hasEmail = !!user?.email && !isGuest;
+  const joined = user?.metadata?.creationTime
+    ? new Date(user.metadata.creationTime).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+    : null;
+
+  // Grouped like iOS Settings (owner, December 2026): Account, Privacy,
+  // Notifications, Game and travel, Your taste, Help and about. Sign Out is
+  // always the last row on the page.
   return (
-    <div>
-      <h1 className="screen-title">
-        <span>{'\u{2699}\u{FE0F}'}</span> Settings
-      </h1>
+    <div className="st">
+      <h1 className="screen-title">Settings</h1>
       <button type="button" className="btn btn-ghost btn-block back-sticky" style={{ marginBottom: 24 }} onClick={() => goBack(navigate, location, '/profile')}>
         {'\u{2190}'} Back
       </button>
 
-      <div className="card section">
-        <h3 style={{ marginTop: 0 }}>{theme === 'dark' ? '\u{1F319}' : '\u{2600}\u{FE0F}'} Appearance</h3>
-        <p className="screen-subtitle" style={{ marginTop: 0 }}>
-          {theme === 'dark' ? 'Dark mode is on.' : 'Light mode is on.'}
-        </p>
-        <button type="button" className="btn btn-block btn-ghost" onClick={toggleTheme}>
-          {theme === 'dark' ? `${'\u{2600}\u{FE0F}'} Switch to Light Mode` : `${'\u{1F319}'} Switch to Dark Mode`}
-        </button>
-      </div>
-
-      <div className="card section">
-        <h3 style={{ marginTop: 0 }}>{'\u{1F4CF}'} Units</h3>
-        <p className="screen-subtitle" style={{ marginTop: 0 }}>
-          {units === 'imperial' ? 'Distances show in feet and miles.' : 'Distances show in meters and kilometers.'}
-          {mode === 'auto' && (
-            <>
-              {' '}
-              {autoCountry
-                ? `Picked for ${countryName(autoCountry)}, where you are now.`
-                : 'Picked from your device’s region until we have your location.'}
-            </>
+      {signedIn && (
+        <SettingsSection id="account" title="Account">
+          {!isGuest && (
+            <SettingsGroup>
+              <LinkRow to={EDIT_PROFILE_PATH} title="Edit Profile" />
+            </SettingsGroup>
           )}
-        </p>
-        <div className="tabs" style={{ margin: 0 }}>
-          <button type="button" className={`tab-btn ${mode === 'auto' ? 'active' : ''}`} aria-pressed={!!(mode === 'auto')} onClick={() => setMode('auto')}>
-            Automatic
-          </button>
-          <button
-            type="button"
-            className={`tab-btn ${mode === 'imperial' ? 'active' : ''}`} aria-pressed={!!(mode === 'imperial')}
-            onClick={() => setMode('imperial')}
+          <SettingsGroup
+            label="Sign-in"
+            footer={
+              (verifyMsg || resetMsg) && (
+                <>
+                  {verifyMsg && <p>{verifyMsg}</p>}
+                  {resetMsg && <p role="status">{resetMsg}</p>}
+                </>
+              )
+            }
           >
-            Imperial (mi)
-          </button>
-          <button
-            type="button"
-            className={`tab-btn ${mode === 'metric' ? 'active' : ''}`} aria-pressed={!!(mode === 'metric')}
-            onClick={() => setMode('metric')}
-          >
-            Metric (km)
-          </button>
-        </div>
-      </div>
-
-      <div className="card section">
-        <h3 style={{ marginTop: 0 }}>{'⭐'} My Preferences</h3>
-        <p className="screen-subtitle" style={{ marginTop: -6 }}>
-          Save what you're usually into — Setup can fill it in for you with one tap.
-        </p>
-        <PreferenceChips />
-      </div>
-
-      {firebaseEnabled && user && <SafetyList />}
-
-      {firebaseEnabled && user && (
-        <div className="card section">
-          <h3 style={{ marginTop: 0 }}>{'\u{1F9E9}'} Tell Mapr What You Love</h3>
-          <p className="screen-subtitle" style={{ marginTop: -6 }}>
-            In your own words -- categories, specific places, or brands, whatever comes to mind: "I love racing,
-            steak, pickleball, the boat, Dunkin' Donuts, sushi, arepa places, marinas, Carrot Express... I like
-            fancy, luxurious things." Mapr reads this directly, no rating required.
-          </p>
-          {taste.restored && <DraftRestoredNote onDiscard={taste.discard} />}
-          <textarea
-            className="rating-comment"
-            name="taste-intro"
-            aria-label="What you love"
-            autoComplete="off"
-            autoCapitalize="sentences"
-            rows={3}
-            maxLength={2000}
-            placeholder="What are you already into?"
-            value={tasteIntro}
-            onChange={(e) => {
-              setTasteMsg(null);
-              taste.setDraft(e.target.value);
-            }}
-          />
-          <button
-            type="button"
-            className="btn btn-ghost btn-block"
-            style={{ marginTop: 10 }}
-            disabled={!tasteIntro.trim()}
-            onClick={saveTaste}
-          >
-            Save
-          </button>
-          {tasteMsg && (
-            <p className="screen-subtitle" style={{ marginTop: 8 }}>
-              {tasteMsg}
-            </p>
-          )}
-        </div>
-      )}
-
-      {firebaseEnabled && user && (
-        <div className="card section">
-          <h3 style={{ marginTop: 0 }}>{'\u{1F3E0}'} Home Address</h3>
-          <p className="screen-subtitle" style={{ marginTop: 0 }}>
-            Helps Mapr learn your taste around where you actually live.
-          </p>
-          {home.restored && !homePending && <DraftRestoredNote onDiscard={home.discard} />}
-          <LocationAutocomplete
-            id="home-address"
-            placeholder="Enter your home address"
-            value={homeAddress}
-            onChange={home.setDraft}
-            onSelect={pickHome}
-          />
-          {(homePending || myProfile?.homeCoords) && (
-            <p className="screen-subtitle" style={{ marginTop: 8 }}>
-              Saved: {homePending || myProfile.homeAddress}
-            </p>
-          )}
-        </div>
-      )}
-
-      {firebaseEnabled && user && (
-        <div className="card section">
-          <h3 style={{ marginTop: 0 }}>{isPublic ? '\u{1F30E}' : '\u{1F512}'} Privacy</h3>
-          <p className="screen-subtitle" style={{ marginTop: 0 }}>
-            {isPublic
-              ? 'Your reviews and check-in photos are visible to everyone.'
-              : 'Your reviews and check-in photos are only visible to friends.'}
-          </p>
-          <button
-            type="button"
-            className={`btn btn-block ${isPublic ? 'btn-success' : 'btn-ghost'}`}
-            aria-pressed={isPublic}
-            onClick={toggleVisibility}
-          >
-            {isPublic ? `${'\u{1F30E}'} Public — tap to make Private` : `${'\u{1F512}'} Private — tap to make Public`}
-          </button>
-        </div>
-      )}
-
-      {firebaseEnabled && user && (
-        <div className="card section">
-          <h3 style={{ marginTop: 0 }}>{'\u{1F4CD}'} Habit Tracking</h3>
-          <p className="screen-subtitle" style={{ marginTop: 0 }}>
-            {habitTrackingEnabled
-              ? "Mapr notices places you keep visiting (like a coffee shop every morning) and asks if you'd like to add them to an itinerary. Only happens while the app is open, and nothing leaves your device until a spot is worth asking about."
-              : "Mapr won't learn or suggest places from where you go."}
-          </p>
-          <button
-            type="button"
-            className={`btn btn-block ${habitTrackingEnabled ? 'btn-success' : 'btn-ghost'}`}
-            aria-pressed={habitTrackingEnabled}
-            onClick={toggleHabitTracking}
-          >
-            {habitTrackingEnabled ? `${'\u{2705}'} On — tap to turn off` : `${'\u{1F6AB}'} Off — tap to turn on`}
-          </button>
-        </div>
-      )}
-
-      {ALWAYS_LOCATION_ON && firebaseEnabled && user && (
-        <div className="card section">
-          <h3 style={{ marginTop: 0 }}>{'\u{1F30D}'} Background Location</h3>
-          <p className="screen-subtitle" style={{ marginTop: 0 }}>
-            {backgroundLocationEnabled
-              ? "Mapr keeps learning your location even with the app closed, so it's already building picks for a new city the moment you land there, not just once you open the app. Uses iOS's \"Always\" location permission and some extra battery."
-              : "Mapr only knows your location while the app is open. Turn this on and it keeps learning even when it's closed -- useful the moment you land in a new city."}
-          </p>
-          {bgLocationErr && <ErrorNotice compact message={bgLocationErr} />}
-          <button
-            type="button"
-            className={`btn btn-block ${backgroundLocationEnabled ? 'btn-success' : 'btn-ghost'}`}
-            aria-pressed={backgroundLocationEnabled}
-            onClick={toggleBackgroundLocation}
-          >
-            {backgroundLocationEnabled ? `${'\u{2705}'} On — tap to turn off` : `${'\u{1F6AB}'} Off — tap to turn on`}
-          </button>
-        </div>
-      )}
-
-      {firebaseEnabled && user && (
-        <div className="card section">
-          <h3 style={{ marginTop: 0 }}>{'\u{1F514}'} Push Notifications</h3>
-          <p className="screen-subtitle" style={{ marginTop: 0 }}>
-            {pushNotificationsEnabled
-              ? 'Landmark Hunters can notify you even when the app is closed.'
-              : "Off means you'll only see updates while the app is open. Turn this on to get notified even when it's closed."}
-          </p>
-          {pushErr && <ErrorNotice compact message={pushErr} />}
-          <button
-            type="button"
-            className={`btn btn-block ${pushNotificationsEnabled ? 'btn-success' : 'btn-ghost'}`}
-            aria-pressed={pushNotificationsEnabled}
-            onClick={togglePushNotifications}
-          >
-            {pushNotificationsEnabled ? `${'\u{2705}'} On — tap to turn off` : `${'\u{1F6AB}'} Off — tap to turn on`}
-          </button>
-          {pushNotificationsEnabled && (
-            <>
-              <button type="button" className="btn btn-ghost btn-block btn-sm" style={{ marginTop: 8 }} onClick={sendTestPush}>
-                Send test notification
-              </button>
-              {pushTestMsg && (
-                <p className="screen-subtitle" style={{ margin: '6px 0 0', fontSize: '0.8rem' }}>
-                  {pushTestMsg}
-                </p>
-              )}
-            </>
-          )}
-        </div>
-      )}
-
-      {firebaseEnabled && user && <AlertSettings uid={user.uid} toast={toast} />}
-
-      {canUseAdminMode && (
-        <div className="card section">
-          <h3 style={{ marginTop: 0 }}>{'\u{1F6E0}\u{FE0F}'} Admin Mode</h3>
-          <p className="screen-subtitle" style={{ marginTop: 0 }}>
-            Only visible to your account. Its switch turns on the edit tools, your check-in radius bypass, a test notification,
-            previewing as a new user and the announcement banner.
-          </p>
-          {/* Admin Mode is the full-screen admin panel (owner, 2026-11-23). */}
-          <Link to="/admin" className="btn btn-ghost btn-block">
-            {'\u{1F6E0}\u{FE0F}'} Open Admin Mode
-          </Link>
-        </div>
-      )}
-
-      {/* Account -- moved here from Profile so that screen stays about your
-          taste/ranks, not account admin. Always last on the page. */}
-      {firebaseEnabled && user && (
-        <div className="card section">
-          <Link to="/request-feature" className="btn btn-ghost btn-block">
-            {'\u{1F4A1}'} Request a Feature
-          </Link>
-          <Link to="/report-bug" className="btn btn-ghost btn-block" style={{ marginTop: 12 }}>
-            {'\u{1F41B}'} Report a Bug
-          </Link>
-          {!user.emailVerified && (
-            <div style={{ marginTop: 12 }}>
-              <p className="tag tag-error" style={{ display: 'block', margin: 0 }}>
-                Your email isn't verified yet — some actions (like adding a landmark) need it.
-              </p>
-              <button
-                className="btn btn-ghost btn-sm"
-                style={{ marginTop: 8 }}
+            <ValueRow title="Signed in with" value={signInMethod(user, isGuest)} />
+            {hasEmail && (
+              <ValueRow
+                title="Email"
+                value={user.email}
+                detail={user.emailVerified ? 'Your email has been verified.' : "Your email isn't verified yet."}
+              />
+            )}
+            {hasEmail && !user.emailVerified && (
+              <ButtonRow
+                title={verifyBusy ? 'Sending…' : 'Resend Verification Email'}
+                detail="Some actions (like adding a landmark) need a verified email."
                 disabled={verifyBusy}
-                onClick={async () => {
-                  setVerifyBusy(true);
-                  setVerifyMsg(null);
-                  try {
-                    await resendVerification();
-                    setVerifyMsg('Verification email sent — check your inbox (and spam folder).');
-                  } catch (e) {
-                    setVerifyMsg(`Could not send it right now: ${authErrorMessage(e)}`);
-                  } finally {
-                    setVerifyBusy(false);
-                  }
-                }}
-              >
-                {verifyBusy ? 'Sending…' : 'Resend Verification Email'}
-              </button>
-              {verifyMsg && (
-                <p className="screen-subtitle" style={{ marginTop: 6, marginBottom: 0 }}>
-                  {verifyMsg}
-                </p>
-              )}
-            </div>
-          )}
-          <p style={{ textAlign: 'center', marginTop: 12, marginBottom: 0, fontSize: '0.78rem' }}>
-            <Link to="/legal" style={{ color: 'var(--color-parchment-dim)' }}>
-              Privacy Policy & Terms of Service
-            </Link>
-          </p>
-          {hasPasswordLogin && (
-            <button className="btn btn-ghost btn-block" style={{ marginTop: 12 }} onClick={() => setChangePasswordOpen(true)}>
-              Change Password
-            </button>
-          )}
-          <button className="btn btn-ghost btn-block" style={{ marginTop: 12 }} disabled={signingOut} onClick={handleSignOut}>
-            {signingOut ? 'Signing out…' : 'Sign Out'}
-          </button>
-          <button
-            className="btn btn-ghost btn-block"
-            style={{ marginTop: 12, color: 'var(--color-error, #d9534f)', borderColor: 'var(--color-error, #d9534f)' }}
-            onClick={() => setDeleteOpen(true)}
+                onClick={resendVerificationEmail}
+              />
+            )}
+            {hasPasswordLogin && <ButtonRow title="Change Password" chevron onClick={() => setChangePasswordOpen(true)} />}
+            {hasPasswordLogin && hasEmail && (
+              <ButtonRow
+                title={resetBusy ? 'Sending…' : 'Email me a reset link'}
+                detail="Change it from a link we email you instead."
+                disabled={resetBusy}
+                onClick={sendResetLink}
+              />
+            )}
+          </SettingsGroup>
+          <SettingsGroup
+            label="Home Address"
+            footer={
+              <>
+                <p>Helps Mapr learn your taste around where you actually live. Only you can see it.</p>
+                {(homePending || myProfile?.homeCoords) && <p>Saved: {homePending || myProfile.homeAddress}</p>}
+              </>
+            }
           >
-            Delete Account
-          </button>
-          {user.metadata?.creationTime && (
-            <p style={{ textAlign: 'center', marginTop: 12, marginBottom: 0, fontSize: '0.72rem', color: 'var(--color-parchment-dim)' }}>
-              Joined{' '}
-              {new Date(user.metadata.creationTime).toLocaleDateString(undefined, {
-                month: 'short',
-                day: 'numeric',
-                year: 'numeric',
-              })}
-            </p>
-          )}
-          {/* Always visible (not just when unverified) -- so there's an
-              unambiguous, no-digging-required answer to "is my email really
-              verified or not," matching whatever refreshUser() last synced
-              from Firebase's live account state. */}
-          <p
-            className={`tag ${user.emailVerified ? 'tag-free' : 'tag-error'}`}
-            style={{ display: 'block', textAlign: 'center', marginTop: 12 }}
-          >
-            {user.emailVerified ? '\u{2705} Your email has been verified.' : "\u{274C} Your email isn't verified yet."}
-          </p>
-        </div>
+            <BlockRow>
+              {home.restored && !homePending && <DraftRestoredNote onDiscard={home.discard} />}
+              <LocationAutocomplete
+                id="home-address"
+                placeholder="Enter your home address"
+                value={homeAddress}
+                onChange={home.setDraft}
+                onSelect={pickHome}
+              />
+            </BlockRow>
+          </SettingsGroup>
+          <SettingsGroup>
+            {joined && <ValueRow title="Joined" value={joined} />}
+            <ButtonRow title="Delete Account" destructive onClick={() => setDeleteOpen(true)} />
+          </SettingsGroup>
+        </SettingsSection>
       )}
+
+      {signedIn && (
+        <SettingsSection id="privacy" title="Privacy">
+          <SettingsGroup
+            footer={
+              <p>
+                {isPublic
+                  ? 'Your reviews and check-in photos are visible to everyone.'
+                  : 'Your reviews and check-in photos are only visible to friends.'}
+              </p>
+            }
+          >
+            <SwitchRow title="Public profile" checked={isPublic} onChange={toggleVisibility} />
+          </SettingsGroup>
+          <SettingsGroup
+            footer={
+              <p>
+                {habitTrackingEnabled
+                  ? "Mapr notices places you keep visiting (like a coffee shop every morning) and asks if you'd like to add them to an itinerary. Only happens while the app is open, and nothing leaves your device until a spot is worth asking about."
+                  : "Mapr won't learn or suggest places from where you go."}
+              </p>
+            }
+          >
+            <SwitchRow title="Habit Tracking" checked={habitTrackingEnabled} onChange={toggleHabitTracking} />
+          </SettingsGroup>
+          {ALWAYS_LOCATION_ON && (
+            <SettingsGroup
+              footer={
+                <>
+                  {bgLocationErr && <ErrorNotice compact message={bgLocationErr} />}
+                  <p>
+                    {backgroundLocationEnabled
+                      ? "Mapr keeps learning your location even with the app closed, so it's already building picks for a new city the moment you land there, not just once you open the app. Uses iOS's \"Always\" location permission and some extra battery."
+                      : "Mapr only knows your location while the app is open. Turn this on and it keeps learning even when it's closed -- useful the moment you land in a new city."}
+                  </p>
+                </>
+              }
+            >
+              <SwitchRow title="Background Location" checked={backgroundLocationEnabled} onChange={toggleBackgroundLocation} />
+            </SettingsGroup>
+          )}
+          <div className="st-embed">
+            <SafetyList />
+          </div>
+        </SettingsSection>
+      )}
+
+      {signedIn && (
+        <SettingsSection id="notifications" title="Notifications">
+          <SettingsGroup
+            footer={
+              <>
+                {pushErr && <ErrorNotice compact message={pushErr} />}
+                <p>
+                  {pushNotificationsEnabled
+                    ? 'Landmark Hunters can notify you even when the app is closed.'
+                    : "Off means you'll only see updates while the app is open. Turn this on to get notified even when it's closed."}
+                </p>
+                {pushTestMsg && <p>{pushTestMsg}</p>}
+              </>
+            }
+          >
+            <SwitchRow title="Push Notifications" checked={pushNotificationsEnabled} onChange={togglePushNotifications} />
+            {pushNotificationsEnabled && <ButtonRow title="Send test notification" onClick={sendTestPush} />}
+          </SettingsGroup>
+          <AlertSettings uid={user.uid} toast={toast} />
+        </SettingsSection>
+      )}
+
+      <SettingsSection id="game" title="Game and travel">
+        <SettingsGroup
+          label="Units"
+          footer={
+            <p>
+              {units === 'imperial' ? 'Distances show in feet and miles.' : 'Distances show in meters and kilometers.'}
+              {mode === 'auto' && (
+                <>
+                  {' '}
+                  {autoCountry
+                    ? `Picked for ${countryName(autoCountry)}, where you are now.`
+                    : 'Picked from your device’s region until we have your location.'}
+                </>
+              )}
+            </p>
+          }
+        >
+          <BlockRow>
+            <div className="st-seg" role="group" aria-label="Units">
+              {[
+                ['auto', 'Automatic'],
+                ['imperial', 'Imperial (mi)'],
+                ['metric', 'Metric (km)'],
+              ].map(([m, label]) => (
+                <button key={m} type="button" className="st-seg-btn" aria-pressed={mode === m} onClick={() => setMode(m)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </BlockRow>
+        </SettingsGroup>
+        <SettingsGroup label="Appearance" footer={<p>{theme === 'dark' ? 'Dark mode is on.' : 'Light mode is on.'}</p>}>
+          <SwitchRow title="Dark Mode" checked={theme === 'dark'} onChange={toggleTheme} />
+        </SettingsGroup>
+      </SettingsSection>
+
+      <SettingsSection id="taste" title="Your taste">
+        <SettingsGroup label="My Preferences" footer={<p>Save what you're usually into — Setup can fill it in for you with one tap.</p>}>
+          <BlockRow>
+            <PreferenceChips />
+          </BlockRow>
+        </SettingsGroup>
+        {signedIn && (
+          <SettingsGroup
+            label="Tell Mapr What You Love"
+            footer={
+              <>
+                <p>
+                  In your own words -- categories, specific places, or brands, whatever comes to mind: "I love racing,
+                  steak, pickleball, the boat, Dunkin' Donuts, sushi, arepa places, marinas, Carrot Express... I like
+                  fancy, luxurious things." Mapr reads this directly, no rating required.
+                </p>
+                {tasteMsg && <p>{tasteMsg}</p>}
+              </>
+            }
+          >
+            <BlockRow>
+              {taste.restored && <DraftRestoredNote onDiscard={taste.discard} />}
+              <textarea
+                className="rating-comment"
+                name="taste-intro"
+                aria-label="What you love"
+                autoComplete="off"
+                autoCapitalize="sentences"
+                rows={3}
+                maxLength={2000}
+                placeholder="What are you already into?"
+                value={tasteIntro}
+                onChange={(e) => {
+                  setTasteMsg(null);
+                  taste.setDraft(e.target.value);
+                }}
+              />
+              <button
+                type="button"
+                className="btn btn-ghost btn-block"
+                style={{ marginTop: 10 }}
+                disabled={!tasteIntro.trim()}
+                onClick={saveTaste}
+              >
+                Save
+              </button>
+            </BlockRow>
+          </SettingsGroup>
+        )}
+      </SettingsSection>
+
+      <SettingsSection id="help" title="Help and about">
+        {signedIn && (
+          <SettingsGroup>
+            <LinkRow to="/mapr" title="Help" detail="Ask Mapr how anything in the app works." />
+            <LinkRow to="/request-feature" title="Request a Feature" />
+            <LinkRow to="/report-bug" title="Report a Bug" />
+          </SettingsGroup>
+        )}
+        <SettingsGroup>
+          <LinkRow to="/legal?section=terms" title="Terms of Service" />
+          <LinkRow to="/legal?section=privacy" title="Privacy Policy" />
+          <ValueRow title="Version" value={APP_VERSION} />
+        </SettingsGroup>
+        {canUseAdminMode && (
+          <SettingsGroup
+            footer={
+              <p>
+                Only visible to your account. Its switch turns on the edit tools, your check-in radius bypass, a test
+                notification, previewing as a new user and the announcement banner.
+              </p>
+            }
+          >
+            {/* Admin Mode is the full-screen admin panel (owner, 2026-11-23). */}
+            <LinkRow to="/admin" title="Open Admin Mode" />
+          </SettingsGroup>
+        )}
+        {signedIn && (
+          <SettingsGroup>
+            <ButtonRow title={signingOut ? 'Signing out…' : 'Sign Out'} disabled={signingOut} onClick={handleSignOut} />
+          </SettingsGroup>
+        )}
+      </SettingsSection>
 
       {changePasswordOpen &&
         createPortal(
-          <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && setChangePasswordOpen(false)}>
+          <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && closeChangePassword()}>
             <div className="modal-card" onClick={(e) => e.stopPropagation()}>
               <h3 style={{ marginTop: 0 }}>Change Password</h3>
+              {/* The password fields are uncontrolled (no value prop), so
+                  what's typed never lands in the page's HTML; it's only
+                  ever in the masked fields and this screen's state. */}
               <form onSubmit={handleChangePassword}>
                 <div className="field">
                   <label htmlFor="current-password">Current Password</label>
                   <input
                     id="current-password"
                     type="password"
-                    value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     placeholder="Enter current password"
                     disabled={passwordBusy}
@@ -703,7 +723,6 @@ export default function Settings() {
                   <input
                     id="new-password"
                     type="password"
-                    value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="Enter new password"
                     disabled={passwordBusy}
@@ -715,7 +734,6 @@ export default function Settings() {
                   <input
                     id="confirm-password"
                     type="password"
-                    value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Confirm new password"
                     disabled={passwordBusy}
@@ -734,12 +752,7 @@ export default function Settings() {
                   <button type="submit" className="btn btn-primary btn-block" disabled={passwordBusy}>
                     {passwordBusy ? 'Changing…' : 'Change Password'}
                   </button>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-block"
-                    onClick={() => setChangePasswordOpen(false)}
-                    disabled={passwordBusy}
-                  >
+                  <button type="button" className="btn btn-ghost btn-block" onClick={closeChangePassword} disabled={passwordBusy}>
                     Cancel
                   </button>
                 </div>
@@ -788,7 +801,6 @@ export default function Settings() {
                     <input
                       id="delete-password"
                       type="password"
-                      value={deletePassword}
                       onChange={(e) => setDeletePassword(e.target.value)}
                       placeholder="Enter your password"
                       disabled={deleteBusy}

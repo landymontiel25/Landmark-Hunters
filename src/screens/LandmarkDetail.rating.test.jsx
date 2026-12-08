@@ -44,6 +44,10 @@ const stable = vi.hoisted(() => {
 vi.mock('../lib/LandmarkEditsContext', () => ({ useLandmarkEdits: () => stable.edits }));
 vi.mock('../lib/GeoContext', () => ({ useGeo: () => stable.geo }));
 vi.mock('../lib/RatingsContext', () => ({ useRatings: () => stable.ratings }));
+// Google's lookup for the page (detail=1): what the Ratings section and the
+// rating under the title show. Google has no rating unless a test says so.
+const outsideLoad = vi.hoisted(() => ({ answer: { google: null, googleNoRating: true } }));
+vi.mock('../lib/landmarkRatings', () => ({ LOOKUP_DELAY_MS: 0, loadLandmarkRatings: () => Promise.resolve(outsideLoad.answer) }));
 vi.mock('../lib/MyPhotosContext', () => ({ useMyPhotos: () => stable.photos }));
 vi.mock('../lib/FriendsContext', () => ({ useFriends: () => stable.friends }));
 vi.mock('../lib/TripContext', () => ({ useTrip: () => stable.trip }));
@@ -233,5 +237,54 @@ describe('landmark page rating section', () => {
     const c = await mountPage('/landmarks/san-francisco/the-battery');
     expect(c.textContent).not.toMatch(/couldn't find that landmark/);
     expect(c.querySelector('h1')?.textContent).toMatch(/Battery/);
+  });
+});
+
+// Owner, 2026-12-08: the Ratings section loads and stays, with the same
+// rating under the title.
+describe('landmark page Ratings section', () => {
+  const section = (c) => [...c.querySelectorAll('.ratings-section')].find((n) => n.querySelector('h3')?.textContent === 'Ratings');
+
+  it('never vanishes: "No ratings yet" when neither Google nor Landmark Hunters has one', async () => {
+    outsideLoad.answer = { google: null, googleNoRating: true };
+    const c = await mountPage();
+    await act(async () => {});
+    expect(section(c)).toBeTruthy();
+    expect(section(c).querySelector('.ratings-empty').textContent).toBe('No ratings yet');
+    expect(c.querySelector('.header-google-rating.ratings-none').textContent).toBe('No ratings yet');
+  });
+
+  it('shows the Landmark Hunters average with its count, under the title and in the section', async () => {
+    outsideLoad.answer = { google: null, googleNoRating: false, failed: true };
+    const saved = stable.ratings.ratings;
+    stable.ratings.ratings = { 'south-beach': { avg: 4.5, count: 8 } };
+    try {
+      const c = await mountPage();
+      await act(async () => {});
+      expect(section(c).querySelector('[data-source="landmarkHunters"]').textContent).toContain('(8 ratings)');
+      expect(section(c).textContent).toContain("Google Maps ratings couldn't load.");
+      expect(c.querySelector('.header-lh-rating').textContent).toContain('4.5 · 8 Landmark Hunters ratings');
+      expect(c.querySelector('.header-lh-rating[role="img"]').getAttribute('aria-label')).toBe('Rated 4.5 out of 5 by 8 Landmark Hunters');
+    } finally {
+      stable.ratings.ratings = saved;
+    }
+  });
+
+  it('shows Google\'s row with its credit when Google has a rating', async () => {
+    outsideLoad.answer = { google: { rating: 4.4, count: 321, url: 'https://maps.google.com/?cid=9', snippets: [] }, googleNoRating: false };
+    const c = await mountPage();
+    await act(async () => {});
+    expect(section(c).querySelector('[data-source="google"]').textContent).toContain('4.4');
+    expect(section(c).querySelector('.ratings-empty')).toBeNull();
+    expect(c.querySelector('.header-google-rating[data-source="google"]').textContent).toContain('(321 reviews)');
+  });
+
+  it('a failed Google lookup with no community rating says so, never "No ratings yet"', async () => {
+    outsideLoad.answer = { google: null, googleNoRating: false, failed: true };
+    const c = await mountPage();
+    await act(async () => {});
+    expect(section(c).querySelector('.ratings-failed')).toBeTruthy();
+    expect(section(c).querySelector('.ratings-empty')).toBeNull();
+    expect(c.querySelector('.header-google-rating.ratings-none').textContent).toBe("Google Maps rating couldn't load");
   });
 });

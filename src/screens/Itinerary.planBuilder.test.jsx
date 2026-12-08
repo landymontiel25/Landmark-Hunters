@@ -59,6 +59,9 @@ vi.mock('react-leaflet', () => {
   const Stub = ({ children }) => <div>{children}</div>;
   return { MapContainer: Stub, TileLayer: Stub, Marker: Stub, Popup: Stub, Polyline: Stub, CircleMarker: Stub, useMap: () => ({}) };
 });
+// The real planner's maps (the plan and the check-in's first stop, below).
+vi.mock('../components/planBuilder/PlanMap', () => ({ default: () => <div className="plan-map" /> }));
+vi.mock('../components/OnboardingFirstStopMap', () => ({ default: () => <div className="first-stop-map" /> }));
 vi.mock('../lib/planBuilder', async (orig) => ({ ...(await orig()), saveTripToItinerary: (...a) => h.save(...a) }));
 // A stand-in with its own step, like the real one: a remount starts it over.
 function FakeBuilder(props) {
@@ -276,6 +279,85 @@ describe('Itinerary +: build a trip', () => {
     await act(async () => h.builderProps.checkinProps.onDone({ win, why: 'Compete on the Leaderboard', leaderboard: true }));
     expect(document.querySelector('.itin-builder')).toBeNull();
     expect(h.loc.pathname).toBe('/leaderboard');
+  });
+});
+
+describe('Itinerary +: the X (owner, 2026-12-08)', () => {
+  // The real planner, given exactly what the Itinerary passed.
+  async function realPlanner() {
+    const { default: RealPlanBuilder } = await vi.importActual('../components/planBuilder/PlanBuilder');
+    const box = document.createElement('div');
+    document.body.appendChild(box);
+    const r = createRoot(box);
+    await act(async () => r.render(<RealPlanBuilder {...h.builderProps} />));
+    const q = (sel) => box.querySelector(sel);
+    const qa = (sel) => [...box.querySelectorAll(sel)];
+    const tap = (node) => act(async () => node.click());
+    const xTopRight = () => {
+      const x = q('.pb-top').lastElementChild;
+      expect(x.matches('button.pb-close[aria-label="Close"]')).toBe(true);
+      expect(qa('.pb-close')).toHaveLength(1);
+      return x;
+    };
+    const done = () => {
+      act(() => r.unmount());
+      box.remove();
+    };
+    return { q, qa, tap, xTopRight, done };
+  }
+
+  it('shows on all five steps; on the check-in it closes to the Itinerary, the trip kept and the coach done', async () => {
+    startItineraryCoach('me');
+    coachOpenedItinerary('me');
+    const el = await render({ overview: true });
+    await openBuilder();
+    const p = await realPlanner();
+    p.xTopRight();
+    await p.tap(p.qa('.pb-city').find((b) => b.textContent.includes('Miami')));
+    p.xTopRight();
+    await p.tap(p.q('.pb-cat'));
+    await p.tap(p.q('.pb-next'));
+    p.xTopRight();
+    await p.tap(p.q('[role="checkbox"]'));
+    await p.tap(p.q('.pb-next'));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(p.q('.pb-title').textContent).toBe('Miami trip');
+    p.xTopRight();
+    await p.tap(p.qa('button').find((b) => b.textContent === 'Start Your Visit'));
+    expect(h.save).toHaveBeenCalledTimes(1);
+    expect(p.q('.pb-checkin')).not.toBeNull();
+    expect(p.q('[role="progressbar"]').getAttribute('aria-valuenow')).toBe('5');
+    // The Itinerary's check-in sits under the builder's bar: one X only.
+    expect(p.q('.oof-top')).toBeNull();
+    await p.tap(p.xTopRight());
+    expect(document.querySelector('.itin-builder')).toBeNull();
+    expect(h.loc.pathname).toBe('/itinerary');
+    expect(h.save).toHaveBeenCalledTimes(1);
+    expect(getCoachStage('me')).toBe('done');
+    expect(el.querySelector('.itin-coach-ring')).toBeNull();
+    p.done();
+  });
+
+  it('before Start Your Visit: closes to the Itinerary with no trip saved or listed', async () => {
+    startItineraryCoach('me');
+    coachOpenedItinerary('me');
+    const el = await render();
+    expect(el.textContent).toContain('Tap + to build a trip.');
+    await openBuilder();
+    const p = await realPlanner();
+    await p.tap(p.qa('.pb-city').find((b) => b.textContent.includes('Miami')));
+    await p.tap(p.q('.pb-cat'));
+    await p.tap(p.q('.pb-next'));
+    await p.tap(p.xTopRight());
+    expect(document.querySelector('.itin-builder')).toBeNull();
+    expect(h.loc.pathname).toBe('/itinerary');
+    expect(h.save).not.toHaveBeenCalled();
+    expect(el.textContent).toContain('Tap + to build a trip.');
+    expect(el.textContent).not.toContain('Miami');
+    expect(getCoachStage('me')).toBe('done');
+    p.done();
   });
 });
 

@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
 import { useFriends } from '../lib/FriendsContext';
+import { getUserProfile } from '../lib/friends';
 import { useTrip } from '../lib/TripContext';
 import { useCheckIn } from '../lib/useCheckIn';
-import AvatarEditor from '../components/AvatarEditor';
 import UserAvatar from '../components/UserAvatar';
 import { MaprLine, ProgressRing } from '../components/NewUI';
 import {
@@ -43,6 +43,16 @@ import ProfileMemories from '../components/ProfileMemories';
 import ProfileList from '../components/ProfileList';
 import TasteProfileCard from '../components/TasteProfileCard';
 import ExplorerProfilePanel from '../components/ExplorerProfilePanel';
+import { CountsRow, LevelBar, ProfileBio, ProfileTabs } from '../components/profile/ProfileParts';
+import BadgesGrid from '../components/profile/BadgesGrid';
+import CheckinsLifelog from '../components/profile/CheckinsLifelog';
+import FriendsStrip from '../components/profile/FriendsStrip';
+import ShareProfileButton from '../components/profile/ShareProfileButton';
+import { useCheckinRows, visitedPlaces } from '../components/profile/useCheckinRows';
+import { SHOW_PROFILE_BADGES } from '../lib/featureFlags';
+// Edit Profile's own screen (owner, 2026-12-08: never Settings).
+import { EDIT_PROFILE_PATH } from '../lib/routes';
+import './Profile.css';
 import { Skeleton, SkeletonList } from '../components/Skeleton';
 import ErrorNotice from '../components/ErrorNotice';
 import { friendlyError } from '../lib/friendlyError';
@@ -51,6 +61,14 @@ import { usePersistentState } from '../lib/usePersistentState';
 // The Discoverer and Follows cards are hidden for now (owner, 2026-10-27);
 // flip this to bring them back.
 const SHOW_DISCOVERER_AND_FOLLOWS = false;
+
+// The Map tab's Leaflet map downloads only when the tab opens.
+const VisitedMap = lazy(() => import('../components/profile/VisitedMap'));
+const CONTENT_TABS = [
+  { id: 'checkins', label: 'Check-ins' },
+  { id: 'map', label: 'Map' },
+  { id: 'photos', label: 'Photos' },
+];
 
 const PERIOD_LABEL = { weekly: 'This Week', monthly: 'This Month', yearly: 'This Year' };
 const TABS = [
@@ -97,8 +115,7 @@ function InviteButton({ myUsername }) {
 }
 
 // The only thing left of the old badge-progress teaser: if onboarding was
-// never finished, a plain (not badge-framed) nudge to go finish it --
-// badges themselves now live entirely on Full Stats, not on Profile.
+// never finished, a plain (not badge-framed) nudge to go finish it.
 function FinishOnboardingCard({ onStartOnboarding }) {
   return (
     <div className="card section">
@@ -111,40 +128,43 @@ function FinishOnboardingCard({ onStartOnboarding }) {
 }
 
 export default function Profile() {
-  const { user, isGuest, loading: authLoading, firebaseEnabled, signOutUser } = useAuth();
-  // Same guard as Settings: a double tap must not start two sign-outs, and a
-  // failure must not surface as an unhandled rejection.
-  const [signingOut, setSigningOut] = useState(false);
-  const handleSignOut = async () => {
-    if (signingOut) return;
-    setSigningOut(true);
-    try {
-      await signOutUser();
-    } catch (err) {
-      console.error('Sign out failed:', err?.code, err?.message);
-    } finally {
-      setSigningOut(false);
-    }
-  };
-  const { myUsername, friendUids, myProfile, reload: reloadFriends } = useFriends();
-  const [editingAvatar, setEditingAvatar] = useState(false);
-  // The picture just saved shows right away, before the profile reloads.
-  const [avatarOverride, setAvatarOverride] = useState(undefined);
-  const myAvatar = avatarOverride !== undefined ? avatarOverride : myProfile?.avatarURL || null;
+  // Sign Out lives in Settings (the gear), not on Profile (owner, 2026-12-08).
+  const { user, isGuest, loading: authLoading, firebaseEnabled } = useAuth();
+  const { myUsername, friendUids, myProfile } = useFriends();
+  const myAvatar = myProfile?.avatarURL || null;
+  // Home city and travel preferences as visitors see them: the public doc's
+  // (Edit Profile), not the private "where's home" FriendsContext merges in.
+  const [publicAbout, setPublicAbout] = useState({ uid: null, homeCity: '', travelPrefs: [] });
+  const myUid = user && !isGuest ? user.uid : null;
+  useEffect(() => {
+    if (!myUid) return undefined;
+    let cancelled = false;
+    getUserProfile(myUid)
+      .then((p) => !cancelled && setPublicAbout({ uid: myUid, homeCity: p?.homeCity || '', travelPrefs: Array.isArray(p?.travelPrefs) ? p.travelPrefs : [] }))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [myUid, myProfile]);
   const { trip } = useTrip();
   const { claimedMap } = useCheckIn();
   // Recount the city once the imported place packs land.
   usePlacePacksVersion();
   const navigate = useNavigate();
-  // Which Profile screen is open: none is the list; a row opens its own screen
-  // (?view=...), so the browser Back button returns to the list. The old
-  // /leaderboard path opens the leaderboard.
+  // Which Profile screen is open: none is the profile itself; a row or count
+  // opens its own screen (?view=...), so the browser Back button returns to
+  // it. The old /leaderboard path opens the leaderboard.
   const location = useLocation();
   const [params] = useSearchParams();
   const viewParam = params.get('view') || (location.pathname === '/leaderboard' ? 'leaderboard' : null);
-  const view = ['memories', 'stats', 'explorer', 'today', 'ranks', 'leaderboard', 'friends'].includes(viewParam) ? viewParam : null;
+  const view = ['memories', 'stats', 'explorer', 'today', 'ranks', 'leaderboard', 'friends', 'following', 'followers'].includes(viewParam) ? viewParam : null;
   const openView = (v) => navigate(`/profile?view=${v}`);
-  const { stats, reload: reloadStats } = useBadges();
+  const { stats, badgeCounts, badgeEarnedAt, reload: reloadStats } = useBadges();
+  // The content tabs (Check-ins first) and your visits, which the Check-ins
+  // and Map tabs both list. Read again after every check-in (claimedMap).
+  const [contentTab, setContentTab] = useState('checkins');
+  const contentRef = useRef(null);
+  const checkinRows = useCheckinRows(user && !isGuest ? user.uid : null, claimedMap);
   // Solo streak's own doc (mode: 'solo', streaks/{uid}) -- kept live here
   // the same way Header's badge and the streak-risk banner below do, so
   // this tile can never show a different number than either of those.
@@ -481,6 +501,18 @@ export default function Profile() {
     </div>
   );
 
+  // New UI: how much of the city you're in you have found (places checked
+  // in out of the city's catalog; on the Map tab), and Mapr's one line about
+  // your streak (on Today's landmarks).
+  const homeRegion = getRegion(trip?.activeRegion);
+  const cityPlaces = homeRegion ? ALL_LANDMARKS.filter((l) => canonicalRegionId(l.regionId || l.region) === homeRegion.id) : [];
+  const cityFound = cityPlaces.filter((l) => claimedMap?.[l.id]).length;
+  const streakNote = soloStreakAtRisk
+    ? `Your ${soloCount} day streak ends tonight. One check-in keeps it going.`
+    : soloCount > 0
+      ? `You're on a ${soloCount} day streak. Check in anywhere today to keep it going.`
+      : "Check in at a place today and I'll start counting your streak.";
+
   // One section's own screen: a Back button, its title, then what used to be
   // stacked on the long Profile page.
   const sectionScreen = (title, children) => (
@@ -572,7 +604,8 @@ export default function Profile() {
         <ExplorerProfilePanel />
       </>
     );
-  if (view === 'today') return sectionScreen("Today's landmarks", <>      <div className="card section">
+  if (view === 'today') return sectionScreen("Today's landmarks", <>      <MaprLine>{streakNote}</MaprLine>
+      <div className="card section">
         <div className="streak-focus">
           <p style={{ margin: '0 0 4px', fontWeight: 700 }}>{'\u{1F525}'} Today's landmarks</p>
           <p className="screen-subtitle" style={{ margin: '0 0 10px' }}>
@@ -748,6 +781,8 @@ export default function Profile() {
       </div>
       </>
     );
+  if (view === 'following') return sectionScreen('Following', <FollowsPanel mode="following" />);
+  if (view === 'followers') return sectionScreen('Followers', <FollowsPanel mode="followers" />);
   if (view === 'friends')
     return sectionScreen(
       'Friends',
@@ -767,26 +802,41 @@ export default function Profile() {
       </>
     );
 
-  // New UI: how much of the city you're in you have found (places checked
-  // in out of the city's catalog), and Mapr's one line about your streak.
-  const homeRegion = getRegion(trip?.activeRegion);
-  const cityPlaces = homeRegion ? ALL_LANDMARKS.filter((l) => canonicalRegionId(l.regionId || l.region) === homeRegion.id) : [];
-  const cityFound = cityPlaces.filter((l) => claimedMap?.[l.id]).length;
-  const streakNote = soloStreakAtRisk
-    ? `Your ${soloCount} day streak ends tonight. One check-in keeps it going.`
-    : soloCount > 0
-      ? `You're on a ${soloCount} day streak. Check in anywhere today to keep it going.`
-      : "Check in at a place today and I'll start counting your streak.";
 
-  // The list: header, the three headline numbers, then one row per section.
-  const shownName = myUsername ? `@${myUsername}` : user.displayName || 'Explorer';
+  // The profile itself, top to bottom (owner, 2026-12-08, the Instagram /
+  // Snapchat order): @handle and the Settings gear, your picture, name and
+  // @handle, level, counts, bio and link, Edit Profile and Share Profile,
+  // rank chips, badges, the Check-ins / Map / Photos tabs, friends, then the
+  // rest of what Profile used to list. No email, phone, birthday, home or
+  // settings here: those live in Settings and Edit Profile.
+  const handle = myUsername ? `@${myUsername}` : '';
+  const displayName = myProfile?.displayName || user.displayName || (myUsername ? myUsername : 'Explorer');
   const initial = (myUsername || user.displayName || user.email || 'E').replace(/^@/, '')[0].toUpperCase();
+  const statsReady = stats && !stats.failed;
+  const landmarksVisited = Object.values(claimedMap || {}).filter(Boolean).length;
+  const countOf = (n) => Math.max(0, Number(n) || 0).toLocaleString();
+  const showContent = (tab) => {
+    setContentTab(tab);
+    contentRef.current?.scrollIntoView?.({ block: 'start' });
+  };
+  const periodLabel = PERIOD_LABEL[period].toLowerCase();
+  const places = contentTab === 'map' ? visitedPlaces(checkinRows.rows || []) : [];
   return (
-    <div className="pf-hub">
-      <div className="pf-head">
-        {/* Tap your picture to take or choose a new one (owner, 2026-11-14). */}
-        <button type="button" className="pf-avatar pf-avatar-btn" aria-label={myAvatar ? 'Change your profile picture' : 'Add a profile picture'} onClick={() => setEditingAvatar(true)}>
-          <UserAvatar url={myAvatar} initial={initial} className="pf-avatar-img" />
+    <div className="pf-hub pfx">
+      <div className="pfx-top">
+        <p className="pfx-top-handle">{handle || 'Profile'}</p>
+        <button type="button" className="pfx-icon-btn" aria-label="Settings" onClick={() => navigate('/settings')}>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+          </svg>
+        </button>
+      </div>
+
+      <div className="pfx-hero">
+        {/* Tap your picture to open Edit Profile, where it's changed (owner, 2026-12-08). */}
+        <button type="button" className="pf-avatar pf-avatar-btn" aria-label={myAvatar ? 'Change your profile picture in Edit Profile' : 'Add a profile picture in Edit Profile'} onClick={() => navigate(EDIT_PROFILE_PATH)}>
+          <UserAvatar url={myAvatar} initial={initial} />
           <span className="pf-avatar-edit" aria-hidden="true">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
@@ -794,86 +844,110 @@ export default function Profile() {
             </svg>
           </span>
         </button>
-        {editingAvatar && (
-          <AvatarEditor
-            uid={user.uid}
-            hasPhoto={!!myAvatar}
-            onClose={() => setEditingAvatar(false)}
-            onSaved={(url) => {
-              setAvatarOverride(url);
-              reloadFriends?.();
-            }}
-          />
-        )}
-        <div className="pf-head-text">
-          <h1 className="pf-name" style={{ '--len': shownName.length }}>{shownName}</h1>
-          <p className="pf-sub">Landmark Hunter</p>
-        </div>
+        <h1 className="pfx-name">{displayName}</h1>
+        {handle && <p className="pfx-handle">{handle}</p>}
       </div>
 
-      <div className="pf-stats3">
-        {/* Lifetime points, with this period's beside them (owner,
-            2026-11-14): never a grey placeholder, never a lone 0. */}
-        <div className="pf-stat3">
-          <span className="pf-stat3-icon" aria-hidden="true">{'\u{1F3C6}'}</span>
-          <span className="pf-stat3-num">{stats && !stats.failed ? (stats.totalPoints || 0).toLocaleString() : '–'}</span>
-          <span className="pf-stat3-label">Lifetime points</span>
-          <span className="pf-stat3-sub">{loading ? '\u00A0' : `${myPoints.toLocaleString()} ${PERIOD_LABEL[period].toLowerCase()}`}</span>
-        </div>
-        {/* Tap Check-ins to see every one of them (owner, 2026-11-27). */}
-        <button type="button" className="pf-stat3 pf-stat3-btn" aria-label="See all your check-ins" onClick={() => navigate('/checkins')}>
-          <span className="pf-stat3-icon" aria-hidden="true">{'\u{1F4CD}'}</span>
-          <span className="pf-stat3-num">{stats && !stats.failed ? stats.checkins.toLocaleString() : '–'}</span>
-          <span className="pf-stat3-label">Check-ins</span>
+      {/* Lifetime points, never a lone 0 while they load (owner, 2026-11-14). */}
+      <LevelBar points={stats ? (stats.failed ? NaN : stats.totalPoints || 0) : null} />
+      {stats?.failed && <ErrorNotice compact message="We couldn't load your stats. Check your connection and try again." onRetry={() => reloadStats()} />}
+
+      <CountsRow
+        label="Your counts"
+        items={[
+          { id: 'landmarks', label: 'Landmarks', value: landmarksVisited.toLocaleString(), hint: `${landmarksVisited.toLocaleString()} landmarks visited, see them on the map`, onClick: () => showContent('map') },
+          { id: 'checkins', label: 'Check-ins', value: statsReady ? stats.checkins.toLocaleString() : '–', hint: 'See all your check-ins', onClick: () => navigate('/checkins') },
+          { id: 'following', label: 'Following', value: countOf(myProfile?.followingCount), hint: `${countOf(myProfile?.followingCount)} following, see who`, onClick: () => openView('following') },
+          { id: 'followers', label: 'Followers', value: countOf(myProfile?.followerCount), hint: `${countOf(myProfile?.followerCount)} followers, see who`, onClick: () => openView('followers') },
+        ]}
+      />
+
+      <ProfileBio
+        bio={myProfile?.bio}
+        link={myProfile?.link}
+        homeCity={publicAbout.uid === myUid ? publicAbout.homeCity : ''}
+        travelPrefs={publicAbout.uid === myUid ? publicAbout.travelPrefs : []}
+        onAdd={() => navigate(EDIT_PROFILE_PATH)}
+      />
+
+      <div className="pfx-actions">
+        <button type="button" className="pfx-btn" onClick={() => navigate(EDIT_PROFILE_PATH)}>
+          Edit Profile
         </button>
-        <div className="pf-stat3">
-          <span className="pf-stat3-icon" aria-hidden="true">{'\u{1F525}'}</span>
-          <span className="pf-stat3-num">{soloCount}</span>
-          <span className="pf-stat3-label">Day streak</span>
-        </div>
+        <ShareProfileButton myUsername={myUsername} />
       </div>
 
-      <p className="pf-rank-line">
-        <strong>{loading ? 'Rank' : myRank ? `Rank #${myRank}` : 'Unranked'}</strong> {PERIOD_LABEL[period].toLowerCase()}. Rank counts points earned {PERIOD_LABEL[period].toLowerCase()}; lifetime points never reset.
-      </p>
-      {homeRegion && cityPlaces.length > 0 && (
-        <div className="nl-found">
-          <ProgressRing found={cityFound} total={cityPlaces.length} size={52} count={false} />
-          <div>
-            <p className="nl-found-title">
-              {cityFound.toLocaleString()} of {cityPlaces.length.toLocaleString()} found in {homeRegion.name}
-            </p>
-            <p className="nl-found-sub">Every check-in fills the ring.</p>
-          </div>
+      {/* The badge grid has its own switch (featureFlags.js SHOW_PROFILE_BADGES). */}
+      {SHOW_PROFILE_BADGES && <BadgesGrid counts={badgeCounts || {}} earnedAt={badgeEarnedAt || {}} />}
+
+      <section className="pfx-section" ref={contentRef} aria-label="Your check-ins, map and photos">
+        <ProfileTabs tabs={CONTENT_TABS} current={contentTab} onChange={setContentTab} />
+        <div role="tabpanel" id={`pfx-panel-${contentTab}`} aria-labelledby={`pfx-tab-${contentTab}`}>
+          {contentTab === 'checkins' && <CheckinsLifelog rows={checkinRows.rows} failed={checkinRows.failed} />}
+          {contentTab === 'map' && (
+            <>
+              {homeRegion && cityPlaces.length > 0 && (
+                <div className="pfx-map-found">
+                  <ProgressRing found={cityFound} total={cityPlaces.length} size={52} count={false} />
+                  <div>
+                    <p className="nl-found-title">
+                      {cityFound.toLocaleString()} of {cityPlaces.length.toLocaleString()} found in {homeRegion.name}
+                    </p>
+                    <p className="nl-found-sub">Every check-in fills the ring.</p>
+                  </div>
+                </div>
+              )}
+              {checkinRows.rows == null ? (
+                <SkeletonList count={1} label="Loading your map" />
+              ) : places.length === 0 ? (
+                <p className="pfx-empty">Check in at a place and it shows up on your map.</p>
+              ) : (
+                <Suspense fallback={<SkeletonList count={1} label="Loading your map" />}>
+                  <VisitedMap places={places} />
+                </Suspense>
+              )}
+            </>
+          )}
+          {contentTab === 'photos' && <ProfileMemories emptyText="Your check-in photos show up here." />}
         </div>
-      )}
-      <MaprLine>{streakNote}</MaprLine>
+      </section>
 
-      <ReferralCard uid={user.uid} myUsername={myUsername} />
+      <FriendsStrip friendUids={friendUids} onSeeAll={() => openView('friends')} />
 
-      {!onboardingDone && <FinishOnboardingCard onStartOnboarding={() => navigate('/onboarding')} />}
-      <ProfileList
-        label="Profile sections"
-        items={[
-          { id: 'memories', icon: 'memories', label: 'My Memories', onClick: () => openView('memories') },
-          { id: 'stats', icon: 'stats', label: 'Your Stats', detail: stats && !stats.failed ? `${stats.checkins.toLocaleString()} check-ins` : '', onClick: () => openView('stats') },
-          { id: 'explorer', icon: 'explorer', label: 'My Explorer Profile', onClick: () => openView('explorer') },
-          { id: 'today', icon: 'today', label: "Today's landmarks", detail: soloStreakAtRisk ? 'Streak at risk' : '', onClick: () => openView('today') },
-          { id: 'ranks', icon: 'ranks', label: 'Ranks', detail: myRank ? `#${myRank}` : '', onClick: () => openView('ranks') },
-          { id: 'leaderboard', icon: 'leaderboard', label: 'Leaderboard', onClick: () => openView('leaderboard') },
-          { id: 'friends', icon: 'friends', label: 'Friends', detail: friendUids?.size ? String(friendUids.size) : '', onClick: () => openView('friends') },
-        ]}
-      />
-      <ProfileList
-        label="Account"
-        items={[
-          { id: 'settings', icon: 'settings', label: 'Settings', onClick: () => navigate('/settings') },
-          { id: 'signout', icon: 'signout', label: 'Sign Out', disabled: signingOut, onClick: handleSignOut },
-        ]}
-      />
-      <button type="button" className="pf-edit" onClick={() => navigate('/settings')}>
-        Edit profile
-      </button>
+      <div className="pfx-section">
+        {/* Ranks and Leaderboard open their own screens, as before; below the
+            friends (owner, 2026-12-08: the profile's order first). */}
+        <div className="pfx-chips">
+          <button type="button" className="pfx-chip" onClick={() => openView('ranks')}>
+            {loading ? 'Rank' : myRank ? `Rank #${myRank}` : 'Unranked'} {periodLabel}
+            {!loading && myPoints > 0 ? ` · ${myPoints.toLocaleString()} pts` : ''}
+          </button>
+          <button type="button" className="pfx-chip" onClick={() => openView('leaderboard')}>
+            Leaderboard
+          </button>
+        </div>
+
+        {!onboardingDone && <FinishOnboardingCard onStartOnboarding={() => navigate('/onboarding')} />}
+      </div>
+
+      <section className="pfx-section" aria-labelledby="pfx-more-title">
+        <h2 id="pfx-more-title" className="pfx-section-title">
+          More
+        </h2>
+        <ProfileList
+          label="Profile sections"
+          items={[
+            { id: 'memories', icon: 'memories', label: 'My Memories', onClick: () => openView('memories') },
+            { id: 'stats', icon: 'stats', label: 'Your Stats', detail: statsReady ? `${stats.checkins.toLocaleString()} check-ins` : '', onClick: () => openView('stats') },
+            { id: 'explorer', icon: 'explorer', label: 'My Explorer Profile', onClick: () => openView('explorer') },
+            { id: 'today', icon: 'today', label: "Today's landmarks", detail: soloStreakAtRisk ? 'Streak at risk' : soloCount > 0 ? `${soloCount} day streak` : '', onClick: () => openView('today') },
+          ]}
+        />
+      </section>
+
+      <div className="pfx-section">
+        <ReferralCard uid={user.uid} myUsername={myUsername} />
+      </div>
     </div>
   );
 }

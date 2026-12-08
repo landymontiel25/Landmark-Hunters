@@ -44,6 +44,7 @@ import { installModalA11y } from './lib/modalA11y';
 import { useDocumentTitle } from './lib/useDocumentTitle';
 import { shouldResetScroll } from './lib/scrollReset';
 import { appleScreenFor } from './lib/appleRoutes';
+import { EDIT_PROFILE_PATH } from './lib/routes';
 import AppleSkin from './screens/AppleSkin';
 import WhereAmI from './components/WhereAmI';
 import { flagSet, settleScreenModule, shouldReloadForChunkError } from './lib/chunkReload';
@@ -150,6 +151,7 @@ const FullLeaderboard = lazyScreen(() => import('./screens/FullLeaderboard'));
 const Legal = lazyScreen(() => import('./screens/Legal'));
 const GroupTrip = lazyScreen(() => import('./screens/GroupTrip'));
 const Settings = lazyScreen(() => import('./screens/Settings'));
+const EditProfile = lazyScreen(() => import('./screens/EditProfile'));
 const AdminPanel = lazyScreen(() => import('./screens/AdminPanel'));
 const FullStats = lazyScreen(() => import('./screens/FullStats'));
 const MyCheckins = lazyScreen(() => import('./screens/MyCheckins'));
@@ -184,6 +186,7 @@ function AppRoutes() {
           <Route path="/landmarks/:region/:id" element={<LandmarkDetail />} />
           <Route path="/itinerary" element={<AppleSkin name="itinerary"><Itinerary /></AppleSkin>} />
           <Route path="/profile" element={<AppleSkin name="profile"><Profile /></AppleSkin>} />
+          <Route path={EDIT_PROFILE_PATH} element={<EditProfile />} />
           <Route path="/leaderboard" element={<AppleSkin name="profile"><Profile /></AppleSkin>} />
           <Route path="/leaderboard/full" element={<FullLeaderboard />} />
           <Route path="/account" element={<AppleSkin name="profile"><Profile /></AppleSkin>} />

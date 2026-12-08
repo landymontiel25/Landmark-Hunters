@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { goBack } from '../lib/goBack';
 
@@ -68,7 +69,8 @@ const PRIVACY = [
     blocks: [
       [
         'Tips you share after a verified visit are public to signed-in users. They show your username and the month of your visit, never the day, time or your location.',
-        'Your friends and followers can see your profile and activity, unless you make your profile private (Profile, Privacy).',
+        'Your friends and followers can see your profile and activity, unless you make your profile private (Settings, Privacy).',
+        "If you add them in Edit Profile, your bio, link, home city (the city only, never an address) and travel preferences show on your profile while it's public.",
         'Check-ins count toward the leaderboard.',
         'Your email, home address and push tokens stay private to you.',
       ],
@@ -309,12 +311,24 @@ function Section({ h, blocks }) {
   );
 }
 
+// Clears the floating header and the sticky Back button when a section is
+// scrolled to.
+const SECTION_STYLE = { scrollMarginTop: 'calc(var(--header-h, 64px) + 56px)' };
+
 // Reachable with no sign-in required -- App Store Connect needs a public
 // URL for this before a build can even be submitted for review, and a
 // reviewer or a real visitor should never have to log in to read it.
 export default function Legal() {
   const navigate = useNavigate();
   const location = useLocation();
+  // Settings' "Terms of Service" and "Privacy Policy" rows open
+  // /legal?section=terms or ?section=privacy. The app uses a HashRouter, so a
+  // raw #anchor can't be used; this scrolls to the section once on open.
+  const section = new URLSearchParams(location.search).get('section');
+  useEffect(() => {
+    if (section !== 'terms' && section !== 'privacy') return;
+    document.getElementById(`legal-${section}`)?.scrollIntoView?.({ block: 'start' });
+  }, [section]);
 
   return (
     <div>
@@ -325,14 +339,14 @@ export default function Legal() {
       <h1 className="screen-title">Privacy Policy & Terms of Service</h1>
       <p className="screen-subtitle">Landmark Hunters, effective {EFFECTIVE_DATE}</p>
 
-      <div className="card section">
+      <div className="card section" id="legal-privacy" style={SECTION_STYLE}>
         <h2 style={{ marginTop: 0 }}>Privacy Policy</h2>
         {PRIVACY.map((s, i) => (
           <Section key={i} {...s} />
         ))}
       </div>
 
-      <div className="card section">
+      <div className="card section" id="legal-terms" style={SECTION_STYLE}>
         <h2 style={{ marginTop: 0 }}>Terms of Service</h2>
         {TERMS.map((s, i) => (
           <Section key={i} {...s} />

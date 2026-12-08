@@ -18,8 +18,9 @@ import CommonsCredit, { commonsCreditFor } from './CommonsCredit';
 const PER_ROW = 3;
 
 // all: the My Memories screen shows every memory at once, with no "Show more"
-// (owner, 2026-11-09: opening it once is enough).
-export default function ProfileMemories({ all = false }) {
+// (owner, 2026-11-09: opening it once is enough). emptyText: what to say
+// when there are none yet (Profile's Photos tab); without it, nothing shows.
+export default function ProfileMemories({ all = false, emptyText = null }) {
   const { user, firebaseEnabled } = useAuth();
   const { claimedMap } = useCheckIn();
   const { myPhotos } = useMyPhotos();
@@ -50,6 +51,7 @@ export default function ProfileMemories({ all = false }) {
     if (!all || !warmSig) return undefined;
     return warmImages(warmSig.split('|'));
   }, [all, warmSig]);
+  if (emptyText && rows && rows.length === 0) return <p className="pfx-empty">{emptyText}</p>;
   if (!firebaseEnabled || !user || !rows || rows.length === 0) return null;
 
   const tiles = rows.map((c) => {
