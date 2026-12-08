@@ -9,6 +9,12 @@ const ICONS = {
       <path d="m9.3 10 2 2 3.4-3.6" />
     </>
   ),
+  explorer: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m15.5 8.5-2 5-5 2 2-5z" />
+    </>
+  ),
   ranks: <path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1.5A3 3 0 0 0 7 10.5M17 6h3v1.5a3 3 0 0 1-3 3M12 14v4M8.5 20h7" />,
   leaderboard: <path d="M4 20v-7h4v7M10 20V5h4v15M16 20v-10h4v10M3 20h18" />,
   friends: (

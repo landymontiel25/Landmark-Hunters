@@ -71,16 +71,16 @@ export default function Taste() {
   const rows = misses.data.map((m) => ({ ...m, statusText: statusLabel(m.status), reported: m.reported_at?.toMillis ? new Date(m.reported_at.toMillis()).toLocaleDateString() : '—' }));
   const current = misses.data.find((m) => m.id === open) || null;
   return (
-    <Page title="Taste" subtitle="Taste score = how well Mapr's hidden guesses match each user's answers (each user's latest score). Big misses = places Mapr expected someone to love that got skipped 3+ times or a 1★ rating.">
+    <Page title="Taste" subtitle="Explorer Profile score = how well Mapr's hidden guesses match each user's answers (each user's latest score). Big misses = places Mapr expected someone to love that got skipped 3+ times or a 1★ rating.">
       <ListenerError error={taste.error || misses.error} />
       <Grid>
-        <MetricCard title="Avg taste score" value={pct(t?.avg_taste_score, 0)} trend={trendOf(week, 'avg_taste_score')} loading={taste.loading} />
-        <MetricCard title="Users with a taste score" value={t?.users_with_taste_score ?? '—'} trend={trendOf(week, 'users_with_taste_score')} loading={taste.loading} />
+        <MetricCard title="Avg Explorer Profile score" value={pct(t?.avg_taste_score, 0)} trend={trendOf(week, 'avg_taste_score')} loading={taste.loading} />
+        <MetricCard title="Users with an Explorer Profile score" value={t?.users_with_taste_score ?? '—'} trend={trendOf(week, 'users_with_taste_score')} loading={taste.loading} />
         <MetricCard title="Big misses" value={misses.data.length} note={`${misses.data.filter((m) => !m.status || m.status === 'pending').length} pending review`} loading={misses.loading} />
       </Grid>
       <Two>
-        <TrendChart title="Average taste score (7 days)" data={week} series={[{ key: 'avg_taste_score', label: 'Taste score' }]} format={(v) => pct(v, 0)} domain={[0, 1]} />
-        <TrendChart title="Users with a taste score (7 days)" data={week} series={[{ key: 'users_with_taste_score', label: 'Users' }]} />
+        <TrendChart title="Average Explorer Profile score (7 days)" data={week} series={[{ key: 'avg_taste_score', label: 'Explorer Profile score' }]} format={(v) => pct(v, 0)} domain={[0, 1]} />
+        <TrendChart title="Users with an Explorer Profile score (7 days)" data={week} series={[{ key: 'users_with_taste_score', label: 'Users' }]} />
       </Two>
       {current && <MissDetail key={current.id} miss={current} onClose={() => setOpen(null)} />}
       <Table

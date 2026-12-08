@@ -50,7 +50,7 @@ export default function AppMetrics() {
       </section>
       <TrendChart title="Verified visit rate (checked check-ins)" data={presenceRows as unknown as Record<string, unknown>[]} series={[{ key: 'verified_pct', label: 'Verified' }]} format={(v) => `${Math.round(v)}%`} domain={[0, 100]} />
       {data?.study?.series?.length ? (
-        <TrendChart title="Taste score: Mapr vs always guessing the usual answer" data={data.study.series as unknown as Record<string, unknown>[]} series={[{ key: 'mapr', label: 'Mapr' }, { key: 'baseline', label: 'Baseline' }]} format={(v) => `${Math.round(v)}%`} domain={[0, 100]} />
+        <TrendChart title="Explorer Profile: Mapr vs always guessing the usual answer" data={data.study.series as unknown as Record<string, unknown>[]} series={[{ key: 'mapr', label: 'Mapr' }, { key: 'baseline', label: 'Baseline' }]} format={(v) => `${Math.round(v)}%`} domain={[0, 100]} />
       ) : null}
     </Page>
   );

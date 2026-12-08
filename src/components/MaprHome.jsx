@@ -187,7 +187,7 @@ function initialsOf(user) {
 // draft / onDraft: the ask bar's text (Mapr keeps it per chat).
 // onAsk(text): sends text to Mapr. chats / onOpenChat / onSeeAllChats: the
 // recent chats (hidden with none); See all opens the chat list.
-// score / scoreEstimated: the Mapr Score shown inside the orb (null: still
+// score / scoreEstimated: the Explorer Profile score shown inside the orb (null: still
 // learning); onOrbTap opens the full score.
 export default function MaprHome({
   regions = [],
@@ -344,19 +344,19 @@ export default function MaprHome({
           type="button"
           className="mui-orb-wrap"
           onClick={() => onOrbTap?.()}
-          aria-label={score != null ? `Mapr Score ${scoreEstimated ? 'about ' : ''}${score}%. See your score` : 'Mapr Score: still learning. See your score'}
+          aria-label={score != null ? `Explorer Profile ${scoreEstimated ? 'about ' : ''}${score}%. See your explorer profile` : 'Explorer Profile: still learning. See your explorer profile'}
         >
           <span className="mui-orb-glow" />
           <span className="mui-orb" />
           <span className="mui-orb-score" aria-hidden="true">
             <strong>{score != null ? `${scoreEstimated ? '~' : ''}${score}%` : '…'}</strong>
-            <small>Mapr Score</small>
+            <small>Explorer Profile</small>
           </span>
         </button>
 
         {/* One line about the score under the orb (owner, 2026-11-14). */}
         <p className="mui-score-note">
-          {score != null ? "Your Mapr Score is how often I guess your rating right. Rate places to raise it." : "Rate a few places and I'll start scoring how well I know your taste."}
+          {score != null ? "Your Explorer Profile is how often I guess your rating right. Rate places to raise it." : "Rate a few places and I'll start scoring how well I know your taste."}
         </p>
 
         {/* The greeting stays on one line: the type shrinks with a long

@@ -122,9 +122,9 @@ describe('MaprHome (the Mapr tab before a conversation)', () => {
     expect(order).toEqual(['mui-ask', 'mui-recent', 'mui-chips']);
   });
 
-  it('the orb shows the Mapr Score and opens it on tap', async () => {
+  it('the orb shows the Explorer Profile and opens it on tap', async () => {
     const { el, calls } = await render({ score: 72 });
-    expect(el.querySelector('.mui-orb-score').textContent).toBe('72%Mapr Score');
+    expect(el.querySelector('.mui-orb-score').textContent).toBe('72%Explorer Profile');
     await click(el.querySelector('.mui-orb-wrap'));
     expect(calls.orb).toBe(1);
   });

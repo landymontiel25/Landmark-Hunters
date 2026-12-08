@@ -507,7 +507,7 @@ export function computeMetrics(ds, now = Date.now()) {
   out.push(
     metric({
       id: 'tasteScoreAvg',
-      label: 'Taste score, average',
+      label: 'Explorer Profile, average',
       value: round1(avg),
       unit: '%',
       goal: `${GOAL_TASTE_SCORE_AVG}%`,
@@ -515,7 +515,7 @@ export function computeMetrics(ds, now = Date.now()) {
       n: scored.length,
       nLabel: 'users with a score',
       baseline: bases.length ? { value: round1(mean(bases)), unit: '%', label: 'Always guessing each user’s usual answer' } : null,
-      note: scored.length ? '' : 'No user has a taste score yet.',
+      note: scored.length ? '' : 'No user has an Explorer Profile score yet.',
     }),
   );
 

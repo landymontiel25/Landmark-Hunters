@@ -41,6 +41,8 @@ import RegionSearch from '../components/RegionSearch';
 import DiscoveryStatsCard from '../components/DiscoveryStatsCard';
 import ProfileMemories from '../components/ProfileMemories';
 import ProfileList from '../components/ProfileList';
+import TasteProfileCard from '../components/TasteProfileCard';
+import ExplorerProfilePanel from '../components/ExplorerProfilePanel';
 import { Skeleton, SkeletonList } from '../components/Skeleton';
 import ErrorNotice from '../components/ErrorNotice';
 import { friendlyError } from '../lib/friendlyError';
@@ -140,7 +142,7 @@ export default function Profile() {
   const location = useLocation();
   const [params] = useSearchParams();
   const viewParam = params.get('view') || (location.pathname === '/leaderboard' ? 'leaderboard' : null);
-  const view = ['memories', 'stats', 'today', 'ranks', 'leaderboard', 'friends'].includes(viewParam) ? viewParam : null;
+  const view = ['memories', 'stats', 'explorer', 'today', 'ranks', 'leaderboard', 'friends'].includes(viewParam) ? viewParam : null;
   const openView = (v) => navigate(`/profile?view=${v}`);
   const { stats, reload: reloadStats } = useBadges();
   // Solo streak's own doc (mode: 'solo', streaks/{uid}) -- kept live here
@@ -562,6 +564,14 @@ export default function Profile() {
       <DiscoveryStatsCard />
       </>
     );
+  if (view === 'explorer')
+    return sectionScreen(
+      'My Explorer Profile',
+      <>
+        <TasteProfileCard />
+        <ExplorerProfilePanel />
+      </>
+    );
   if (view === 'today') return sectionScreen("Today's landmarks", <>      <div className="card section">
         <div className="streak-focus">
           <p style={{ margin: '0 0 4px', fontWeight: 700 }}>{'\u{1F525}'} Today's landmarks</p>
@@ -847,6 +857,7 @@ export default function Profile() {
         items={[
           { id: 'memories', icon: 'memories', label: 'My Memories', onClick: () => openView('memories') },
           { id: 'stats', icon: 'stats', label: 'Your Stats', detail: stats && !stats.failed ? `${stats.checkins.toLocaleString()} check-ins` : '', onClick: () => openView('stats') },
+          { id: 'explorer', icon: 'explorer', label: 'My Explorer Profile', onClick: () => openView('explorer') },
           { id: 'today', icon: 'today', label: "Today's landmarks", detail: soloStreakAtRisk ? 'Streak at risk' : '', onClick: () => openView('today') },
           { id: 'ranks', icon: 'ranks', label: 'Ranks', detail: myRank ? `#${myRank}` : '', onClick: () => openView('ranks') },
           { id: 'leaderboard', icon: 'leaderboard', label: 'Leaderboard', onClick: () => openView('leaderboard') },

@@ -3,6 +3,17 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## "Mapr Score" renamed "Explorer Profile" (2026-12-08, NOT verified live)
+
+The "Mapr Score" name is retired. On the Mapr tab the orb, the line under
+it, the score sheet and the Taste Profile card now say "Explorer Profile"
+(it was always the same number as the Test tab's Explorer Profile, from
+`useMaprScore` / `estimateTasteScore`). Labels only: identifiers, file
+names and CSS classes still say `maprScore` / `mapr-score`. Profile gained
+a "My Explorer Profile" row that opens the same explorer profile. Settings'
+"My Preferences" (trip interest chips) is unchanged. APP_HELP updated.
+Older notes below still say "Mapr Score"; they mean this.
+
 ## Every landmark shows a photo (2026-12-08, NOT verified live)
 
 - **Done.** Photo order: the place's own stored Wikimedia Commons photo,
