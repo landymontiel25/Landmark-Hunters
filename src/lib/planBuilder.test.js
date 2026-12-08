@@ -8,6 +8,7 @@ import {
   saveTripToItinerary,
   buildTrip,
   tripName,
+  isNearTrip,
   nextStartTime,
   durationLabel,
   cityCover,
@@ -179,6 +180,38 @@ describe('buildTrip', () => {
     const last = trip.schedule[2];
     const end = (new Date(last.start) - new Date(trip.schedule[0].start)) / 60000 + last.minutes;
     expect(trip.totalMinutes).toBe(end);
+  });
+
+  it('without an origin, ignores where you are: the most popular pick still comes first', () => {
+    const at = new Date(2026, 11, 7, 9, 0);
+    const none = buildTrip({ mode: 'onboarding', city: MIAMI, picks, startAt: at });
+    expect(none.stops.map((s) => s.id)).toEqual(['top', 'near', 'far']);
+    // A missing or half-filled origin is the same as none.
+    expect(buildTrip({ mode: 'onboarding', city: MIAMI, picks, startAt: at, origin: null }).stops).toEqual(none.stops);
+    expect(buildTrip({ mode: 'onboarding', city: MIAMI, picks, startAt: at, origin: { lat: 26 } }).stops).toEqual(none.stops);
+  });
+
+  it('with an origin, starts at the pick nearest it and goes nearest next, with the same schedule math', () => {
+    const at = new Date(2026, 11, 7, 9, 0);
+    const trip = buildTrip({ mode: 'onboarding', city: MIAMI, picks, startAt: at, origin: { lat: 25.95, lng: -80.19 } });
+    expect(trip.stops.map((s) => s.id)).toEqual(['far', 'near', 'top']);
+    expect(trip.schedule.map((s) => s.id)).toEqual(['far', 'near', 'top']);
+    // The first stop starts at the start time: no leg from the origin.
+    expect(trip.schedule[0]).toMatchObject({ start: at.toISOString(), travelMinutesFromPrev: 0 });
+    expect(trip.regionId).toBe('miami');
+    // Near the middle pick: it leads.
+    const mid = buildTrip({ mode: 'onboarding', city: MIAMI, picks, startAt: at, origin: { lat: 25.781, lng: -80.19 } });
+    expect(mid.stops[0].id).toBe('near');
+  });
+
+  it('a fix counts as near the trip only within 50 km of a pick', () => {
+    expect(isNearTrip({ lat: 25.95, lng: -80.19 }, picks)).toBe(true);
+    // Philadelphia, planning Miami.
+    expect(isNearTrip({ lat: 39.9526, lng: -75.1652 }, picks)).toBe(false);
+    // About 60 km north of the farthest pick.
+    expect(isNearTrip({ lat: 26.44, lng: -80.19 }, picks)).toBe(false);
+    expect(isNearTrip(null, picks)).toBe(false);
+    expect(isNearTrip({ lat: 25.9, lng: -80.19 }, [])).toBe(false);
   });
 
   it('names an itinerary trip after the city', () => {

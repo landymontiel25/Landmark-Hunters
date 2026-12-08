@@ -17,11 +17,16 @@ import {
 } from '../lib/neighborhoods';
 import './Neighborhoods.css';
 import { safeHref } from '../lib/safeHref';
+import CommonsCredit from '../components/CommonsCredit';
 
 // The Landmarks tab's Neighborhoods subtab (owner, 2026-11-06). Browse
 // Miami's neighborhoods by Popular / Nearby / All areas, narrow them with a
 // chip, and open one for its ratings. Neighborhoods have no check-ins and no
 // landmark data. Ratings are null until a separate pipeline fills them.
+
+// The data's photoCredit ({ author, license, source }) in CommonsCredit's
+// shape, for the card's (c) badge; the detail view shows it in full.
+const cardCredit = (c) => ({ author: c.author, license: c.license, pageUrl: c.source });
 
 // A photo (Wikimedia Commons, credits in the data). Never the old dark tile
 // with a letter (owner, 2026-11-18): a neighborhood with no photo (or one
@@ -34,7 +39,10 @@ function CardPhoto({ n, score }) {
   return (
     <div className="nb-photo">
       {showPhoto ? (
-        <img src={n.photo} alt="" loading="eager" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+        <>
+          <img src={n.photo} alt="" loading="eager" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+          {n.photoCredit && <CommonsCredit credit={cardCredit(n.photoCredit)} compact className="commons-credit-tap" />}
+        </>
       ) : (
         <div className="nb-photo-empty" data-testid="nb-placeholder">
           No photo yet

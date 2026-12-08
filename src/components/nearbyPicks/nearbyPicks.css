@@ -734,3 +734,29 @@ body.pin-placing .map-picks {
   background: transparent;
   color: var(--text-secondary);
 }
+
+/* Wikimedia Commons credit on a pick card's photo (PickPhoto): a strip along
+   the bottom edge, white on a dark gradient in both themes, like
+   LandmarkThumb's. Rows use the small (c) badge from theme.css. */
+.mpp-card-img > .mpp-photo-credit {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 14px 8px 5px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.68), rgba(0, 0, 0, 0));
+  color: #fff;
+  font-size: 0.6875rem;
+  line-height: 1.25;
+  text-align: left;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.mpp-card-img > .mpp-photo-credit a {
+  color: #fff;
+  font-weight: 600;
+  pointer-events: auto;
+}

@@ -20,6 +20,7 @@ import MyCommentEditor from './MyCommentEditor';
 import { matchesSearch } from '../lib/search';
 import { useSmartSearch } from '../lib/smartSearch';
 import SmartSearchLabel from './SmartSearchLabel';
+import CommonsCredit, { commonsCreditFor } from './CommonsCredit';
 
 
 // Marks where AI-understood matches start in the list.
@@ -147,6 +148,8 @@ export default function CheckinsGallery({ user, claimedMap, navigate, totalPoint
         name: c.landmarkName || lm?.name || c.landmarkId,
         photo: mine || lm?.images?.[0] || null,
         isMine: !!mine,
+        // Only the landmark's stock Commons photo needs a credit, never theirs.
+        credit: mine ? null : commonsCreditFor(lm, lm?.images?.[0]),
         // Other names the city goes by (Miami: Coral Gables, Key Biscayne...), for search.
         cityAlso: getRegion(c.region)?.searchNames?.join(' ') || '',
         city: getRegion(c.region)?.name || (!c.region || c.region === 'null' || c.region === 'custom' ? 'Custom pin' : c.region),
@@ -276,7 +279,12 @@ export default function CheckinsGallery({ user, claimedMap, navigate, totalPoint
         }
       }}
     >
-      {it.photo ? (
+      {it.photo && it.credit ? (
+        <span className="checkin-list-thumb-host">
+          <img className="checkin-list-thumb" src={it.photo} alt={it.name} loading="lazy" decoding="async" />
+          <CommonsCredit credit={it.credit} compact className="commons-credit-tap" />
+        </span>
+      ) : it.photo ? (
         <img className="checkin-list-thumb" src={it.photo} alt={it.name} loading="lazy" decoding="async" />
       ) : (
         <div className="checkin-thumb-blank" />
@@ -366,6 +374,7 @@ export default function CheckinsGallery({ user, claimedMap, navigate, totalPoint
         <div className="checkin-thumb-blank" style={{ width: '100%', height: '100%' }} />
       )}
       <span className="checkin-tile-name">{it.name}</span>
+      <CommonsCredit credit={it.credit} compact className="commons-credit-tap" />
     </button>
   );
 

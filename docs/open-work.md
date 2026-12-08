@@ -36,6 +36,22 @@ need new Firestore data and rules; the trip-stop and search pin pop-ups
 don't show the store count; not yet screenshotted on a phone in light and
 dark mode.
 
+## Onboarding review follow-ups (2026-12-07, NOT verified live)
+
+Left over from the onboarding review changes (hometown city requests, the
+Itinerary + lead line, the coach's X):
+
+- A `city_arrived` row in Notifications has no tap routing yet: tapping it
+  only marks it read. It should open the + planner (or the Map) on the
+  city in its `region` field.
+- `npm run test:rules` (the `city_requests/{uid}` cases in
+  `scripts/rules-test.mjs`) needs the Firestore emulator, so it's only
+  verified in CI. Check the CI run before merging.
+- The Itinerary coach's stage (`itineraryCoach.v1.{uid}` in localStorage)
+  is per device: closing the + with its X, or building a trip, ends the
+  pulse only on that phone. Another device that ran onboarding still shows
+  it until the same happens there.
+
 ## Itinerary +: five steps with the check-in (2026-12-07, NOT verified live)
 
 The Itinerary + runs the planner with a fifth step, the check-in
@@ -51,6 +67,20 @@ only). The check-in step is one shared component,
 `src/components/itineraryCoach/CoachVisuals.jsx` (no storage, for a later
 preview); the + label now reads "You can build" (the button's aria-label
 stays "Build a trip").
+
+Done 2026-12-07: the + always opens on "Where are you going?" with the lead
+line "This is where you can continue to make your own trip/itineraries."
+(`PlanBuilder lead`). Closing it with its X ends the coach for good, like a
+build (`coachDismissedBuilder`), so the yellow pulse on the + never comes
+back on that device. In the planner (onboarding too), tapping a landmark
+row on the pick step opens a quick summary (`LandmarkSummarySheet.jsx`:
+photo, name, short summary, visit time, one add/remove button); the check
+box on the right is what picks it, and the pick banner shows the LH logo
+(`MaprLine mark="logo"`). The plan starts at the pick nearest your
+location when you're within 50 km of a pick (`NEAR_TRIP_METERS`,
+`isNearTrip`, `buildTrip({ origin })`); with no fix, or one farther away,
+it asks "Where are you starting from?" (`LocationAutocomplete`) and orders
+from that, keeping the usual order until one's chosen.
 
 The Test tab's Official Onboarding now goes on after Done into a coach
 preview (`src/screens/LabCoachPreview.jsx`, "See the map" on the end card):
@@ -121,7 +151,8 @@ hear", then the Map with the Itinerary tab's coach. Details:
 - A guest run survives linking: `startedAsGuest`, `signupPhase` and
   `winPoints` are saved in `onboardingProgress`, and the flow stays mounted
   while the profile reloads. Real-mode sign-up copy only names points this
-  run earned or holds; the back-home note is lab-only. A city that already
+  run earned or holds; the back-home note is gone from both flows
+  (2026-12-07). A city that already
   has an itinerary gets the trip's stops added to it, and the summary names
   it.
 - Test tab: "Full screen" shows the flow alone above the tab bar (Exit, 44
@@ -131,6 +162,23 @@ hear", then the Map with the Itinerary tab's coach. Details:
   its first trip in onboarding (which also gives it the saved trip item 5
   asks for), and onboarding screenshots can be taken from the Test tab's
   Official Onboarding in Full screen on an admin account.
+- Review changes (done 2026-12-07): the pitch is the problem first, then
+  Mapr's intro, then the map, with new copy (`onboardingPitchScreens.js`).
+  The first check-in's line ends "check in and you'll earn your first 100
+  points!". The lab's back-home note at sign-up is gone (both flows). The
+  tab tour has a "← Back" button from the second tab on, and its Profile
+  line, lab and real, says "You're at N already." only at 100 points or
+  more, else "Check in to earn your first 100 points." The hometown step
+  asks "What city do you live in?" with one searchable city dropdown
+  (`CitySearch.jsx`: the app's cities, then real cities from Google) and a
+  reply under it for an app city or one that isn't in the app. A city that
+  isn't in the app saves a city request (`city_requests/{uid}`,
+  `src/lib/cityRequests.js`), never `homeCity`; the nightly job and the
+  admin action `city-arrivals` (`api/_lib/cityArrivals.js`) send "Good
+  news, your city has been added to Landmark Hunters! Let's plan your first
+  day and find hidden gems!" (inbox row plus push) once it ships. Details:
+  `docs/onboarding.md`. Open follow-ups are in "Onboarding review
+  follow-ups" above.
 - Not checked on a phone or in the browser, light or dark, yet: screenshot
   every step both ways before calling it done.
 
@@ -273,7 +321,8 @@ the browser in light/dark mode yet -- screenshot both before calling it done.
   (bold "every time") and the owner's hometown note: "When you go back to
   your hometown, you'll get a back-home notification." The notification and
   the transition screen still never show in this flow (the guard test
-  allows only that sentence). The Map tab tour line is unchanged.
+  allows only that sentence). The Map tab tour line is unchanged. (The
+  hometown note was removed on 2026-12-07.)
 - Hometown is truly required: the simulation starts with no home city, so
   Finish stays off until one is picked.
 - Closing line is "Start your journey now!"; the finish screen says
@@ -430,8 +479,10 @@ TestFlight.
 ## Hometown Transition: out of onboarding, into the real app (2026-12-02)
 
 The Hometown Transition is no longer a step of Official Onboarding (that
-flow's step 9 now only asks "Where is home?" -- `HomeAsk` in
-`HometownTransition.jsx`). The screen itself (map, picks, daily loop) moved
+flow's step 9 now only asks for your city -- `HomeAsk` in
+`HometownTransition.jsx`; since 2026-12-07 it asks "What city do you live
+in?" with one searchable city dropdown, and a city that isn't in the app
+becomes a city request instead of the hometown, see `docs/onboarding.md`). The screen itself (map, picks, daily loop) moved
 into its own module, shared by two things: the Test tab's own "Hometown
 Transition" subtab (`HometownTransitionLab.jsx`, a simulation, nothing
 saved -- see its own now-superseded write-up below), and the real app
@@ -469,7 +520,10 @@ is there. If neither resolves to a supported city -- no saved home, and
 standing in (or nowhere near) a city you have an itinerary for -- the trigger
 does NOT show and is NOT marked shown; it re-checks on the next app open,
 foreground, or location update instead of ever naming a trip city as home.
-Users whose real home isn't a supported city don't see this yet.
+Users whose real home isn't a supported city don't see this yet. Since
+2026-12-07 they can leave a city request in onboarding, and they get "your
+city has been added" when it ships; the transition still doesn't read
+`homeCity` or the request.
 
 ## App Store launch (live Tue Dec 15, 2026; submit for review by Dec 8)
 

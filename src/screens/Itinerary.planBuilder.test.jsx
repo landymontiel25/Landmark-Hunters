@@ -5,7 +5,8 @@
 // check-in). Starting the built trip saves it and ends the coach, then the
 // check-in step offers the real check-in, "Open directions" (the Map with
 // directions) and "Not there yet". The coach rings the + (arrows and the
-// label "You can build") on 'plus' only.
+// label "You can build") on 'plus' only. Owner, 2026-12-07: the + opens on
+// "Where are you going?" under a lead line, and its X ends the coach too.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act, useEffect, useState } from 'react';
@@ -58,7 +59,7 @@ vi.mock('react-leaflet', () => {
   const Stub = ({ children }) => <div>{children}</div>;
   return { MapContainer: Stub, TileLayer: Stub, Marker: Stub, Popup: Stub, Polyline: Stub, CircleMarker: Stub, useMap: () => ({}) };
 });
-vi.mock('../lib/planBuilder', () => ({ saveTripToItinerary: (...a) => h.save(...a) }));
+vi.mock('../lib/planBuilder', async (orig) => ({ ...(await orig()), saveTripToItinerary: (...a) => h.save(...a) }));
 // A stand-in with its own step, like the real one: a remount starts it over.
 function FakeBuilder(props) {
   const [step, setStep] = useState('plan');
@@ -148,6 +149,7 @@ async function render({ overview = false } = {}) {
   return container;
 }
 const plus = () => document.querySelector('button[aria-label="Build a trip"]');
+const LEAD = 'This is where you can continue to make your own trip/itineraries.';
 const texts = (el) => [...el.querySelectorAll('button')].map((b) => b.textContent);
 async function openBuilder() {
   await act(async () => plus().click());
@@ -197,6 +199,25 @@ describe('Itinerary +: build a trip', () => {
     expect(h.builderProps.checkinProps.first).toBeFalsy();
     await act(async () => h.builderProps.onClose());
     expect(document.querySelector('.itin-builder')).toBeNull();
+  });
+
+  it('+ opens on "Where are you going?" with the lead line above it', async () => {
+    await render();
+    await openBuilder();
+    // No city handed in, so the planner starts on its first step.
+    expect(h.builderProps.initialCityId).toBeUndefined();
+    expect(h.builderProps.lead).toBe(LEAD);
+    // The real planner, given exactly what the Itinerary passed.
+    const { default: RealPlanBuilder } = await vi.importActual('../components/planBuilder/PlanBuilder');
+    const box = document.createElement('div');
+    document.body.appendChild(box);
+    const r = createRoot(box);
+    await act(async () => r.render(<RealPlanBuilder {...h.builderProps} />));
+    expect(box.querySelector('.pb-title').textContent).toBe('Where are you going?');
+    expect(box.textContent).toContain(LEAD);
+    expect(box.textContent.indexOf(LEAD)).toBeLessThan(box.textContent.indexOf('Where are you going?'));
+    act(() => r.unmount());
+    box.remove();
   });
 
   it('Start Your Visit saves the trip and ends the coach, and the planner stays open on the check-in', async () => {
@@ -350,6 +371,39 @@ describe('Itinerary coach on the +', () => {
     expect(el.querySelector('.itin-coach-ring')).toBeNull();
     expect(el.querySelector('.itin-coach-hint')).toBeNull();
     startItineraryCoach('me');
+    expect(getCoachStage('me')).toBe('done');
+  });
+
+  it('X closes the planner and ends the coach for good, through re-renders and a remount', async () => {
+    startItineraryCoach('me');
+    coachOpenedItinerary('me');
+    let el = await render({ overview: true });
+    expect(el.querySelector('.itin-coach-ring')).not.toBeNull();
+    expect(el.textContent).toContain('You can build');
+    await openBuilder();
+    await act(async () => h.builderProps.onClose());
+    expect(document.querySelector('.itin-builder')).toBeNull();
+    expect(h.save).not.toHaveBeenCalled();
+    expect(getCoachStage('me')).toBe('done');
+    expect(el.querySelector('.itin-coach-ring')).toBeNull();
+    expect(el.querySelector('.itin-coach-hint')).toBeNull();
+    expect(el.textContent).not.toContain('You can build');
+
+    // Re-render: open and close the planner again.
+    await openBuilder();
+    await act(async () => h.builderProps.onClose());
+    expect(el.querySelector('.itin-coach-ring')).toBeNull();
+    expect(el.textContent).not.toContain('You can build');
+
+    // Remount, and onboarding trying to start it again.
+    act(() => root.unmount());
+    root = null;
+    container.remove();
+    startItineraryCoach('me');
+    el = await render({ overview: true });
+    expect(el.querySelector('.itin-coach-ring')).toBeNull();
+    expect(el.querySelector('.itin-coach-hint')).toBeNull();
+    expect(el.textContent).not.toContain('You can build');
     expect(getCoachStage('me')).toBe('done');
   });
 });

@@ -125,6 +125,46 @@ await t('hometown city: merging it into an existing private doc works for the ow
   await assertSucceeds(setDoc(doc(as('erin2'), 'users/erin2/private/main'), { homeCity: 'miami', updatedAt: serverTimestamp() }, { merge: true }));
   await assertFails(setDoc(doc(as('bob'), 'users/erin2/private/main'), { homeCity: 'miami', updatedAt: serverTimestamp() }, { merge: true }));
 });
+await t('city request: owner can create, replace, read and delete their own', async () => {
+  const mine = doc(as('erin'), 'city_requests/erin');
+  await assertSucceeds(setDoc(mine, { uid: 'erin', cityKey: 'austin-us', cityLabel: 'Austin, Texas', country: 'United States', createdAt: serverTimestamp() }));
+  await assertSucceeds(setDoc(mine, { uid: 'erin', cityKey: 'sao-paulo-br', cityLabel: 'São Paulo', createdAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(mine, { cityLabel: 'I <3 Sao Paulo', createdAt: serverTimestamp() }));
+  await assertSucceeds(getDoc(mine));
+  await assertSucceeds(deleteDoc(mine));
+});
+await t('city request: others and signed-out users cannot read or write one', async () => {
+  await seed((db) => setDoc(doc(db, 'city_requests/erin'), { uid: 'erin', cityKey: 'austin-us', cityLabel: 'Austin', createdAt: Timestamp.now() }));
+  const req = { uid: 'erin', cityKey: 'austin-us', cityLabel: 'Austin', createdAt: serverTimestamp() };
+  await assertFails(getDoc(doc(as('bob'), 'city_requests/erin')));
+  await assertFails(setDoc(doc(as('bob'), 'city_requests/erin'), req));
+  await assertFails(setDoc(doc(as('bob'), 'city_requests/bob'), req)); // uid must be the writer's
+  await assertFails(deleteDoc(doc(as('bob'), 'city_requests/erin')));
+  const anon = env.unauthenticatedContext().firestore();
+  await assertFails(getDoc(doc(anon, 'city_requests/erin')));
+  await assertFails(setDoc(doc(anon, 'city_requests/erin'), req));
+});
+await t('city request: nobody can list them, not even the owner (no list rule)', async () => {
+  await seed((db) => setDoc(doc(db, 'city_requests/erin'), { uid: 'erin', cityKey: 'austin-us', cityLabel: 'Austin', createdAt: Timestamp.now() }));
+  await assertFails(getDocs(collection(as('bob'), 'city_requests')));
+  await assertFails(getDocs(collection(as('erin'), 'city_requests')));
+  await assertFails(getDocs(query(collection(as('erin'), 'city_requests'), where('uid', '==', 'erin'))));
+  await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), 'city_requests')));
+});
+await t('city request: bad key, extra key (notifiedAt), HTML and oversize text are refused', async () => {
+  const mine = doc(as('erin'), 'city_requests/erin');
+  const ok = { uid: 'erin', cityKey: 'austin-us', cityLabel: 'Austin', createdAt: serverTimestamp() };
+  for (const cityKey of ['Austin-US', 'austin us', '', 'a'.repeat(61), 42]) await assertFails(setDoc(mine, { ...ok, cityKey }));
+  await assertFails(setDoc(mine, { ...ok, notifiedAt: serverTimestamp() }));
+  await assertFails(setDoc(mine, { ...ok, isAdmin: true }));
+  await assertFails(setDoc(mine, { ...ok, cityLabel: '<b>Austin</b>' }));
+  await assertFails(setDoc(mine, { ...ok, cityLabel: 'x'.repeat(81) }));
+  await assertFails(setDoc(mine, { ...ok, cityLabel: '' }));
+  await assertFails(setDoc(mine, { ...ok, country: '<script>' }));
+  await assertFails(setDoc(mine, { ...ok, country: 'x'.repeat(61) }));
+  await assertFails(setDoc(mine, { ...ok, createdAt: Timestamp.fromMillis(1795000000000) }));
+  await assertSucceeds(setDoc(mine, { ...ok, cityKey: 'a'.repeat(60), cityLabel: 'x'.repeat(80), country: 'y'.repeat(60) }));
+});
 await t('migration: owner can delete the legacy private fields (incl. email) off the public doc', () =>
   assertSucceeds(updateDoc(doc(as('alice'), 'users/alice'), { email: deleteField(), homeAddress: deleteField(), homeCoords: deleteField(), pushTokens: deleteField(), displayName: 'alice' })));
 await t('a public-doc email must still be the real one', () => assertFails(updateDoc(doc(as('bob'), 'users/bob'), { email: 'evil@x.com' })));

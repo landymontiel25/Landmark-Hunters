@@ -12,6 +12,8 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 vi.mock('../lib/smartSearch', () => ({ useSmartCitySearch: () => ({ cities: [], loading: false }) }));
 vi.mock('../components/LandmarkThumb', () => ({ default: ({ landmark }) => <span className="thumb">{landmark?.name}</span> }));
 vi.mock('../components/planBuilder/PlanMap', () => ({ default: ({ stops }) => <div data-testid="plan-map">{stops.length} pins</div> }));
+// No location fix: the planner keeps its usual stop order.
+vi.mock('../lib/GeoContext', () => ({ useGeo: () => ({ coords: null, loading: false }) }));
 const checkin = vi.hoisted(() => ({ last: null }));
 vi.mock('../components/planBuilder/TripCheckinStep', () => ({
   default: (props) => {

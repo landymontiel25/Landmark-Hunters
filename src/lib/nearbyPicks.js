@@ -432,11 +432,16 @@ export function writeStoredDistance(uid, n) {
 }
 
 export function toPick(l, extra = {}) {
+  const image = l.image ?? l.images?.[0] ?? null;
+  // An imported place's Commons credit for that photo (the catalog's come
+  // from IMAGE_CREDITS), so the card can show it.
+  const credit = image && l.imageCredits?.[image];
   return {
     id: l.id,
     region: l.regionId || l.region,
     name: l.name,
-    image: l.image ?? l.images?.[0] ?? null,
+    image,
+    ...(credit ? { imageCredits: { [image]: credit } } : {}),
     categories: l.categories || [],
     lat: l.lat,
     lng: l.lng,

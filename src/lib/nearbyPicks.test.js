@@ -18,6 +18,7 @@ import {
   nearbyPicksCacheKey,
   pickKey,
   rankNearbyCandidates,
+  toPick,
   readNearbyPicksCache,
   selectReady,
   unratedPlaces,
@@ -455,5 +456,14 @@ describe('Highest rated looks up hand-picked places first (owner, 2026-11-08)', 
     ];
     expect(moodCandidates({ moodId: 'top', pool }).map((p) => p.id)).toEqual(['curated-near', 'curated-far', 'osm-near', 'osm-far']);
     expect(moodCandidates({ moodId: 'top', pool, limit: 2 }).map((p) => p.id)).toEqual(['curated-near', 'curated-far']);
+  });
+});
+
+describe('toPick photo credit', () => {
+  it("carries an imported place's Commons credit for the photo it shows, and only that one", () => {
+    const credit = { author: 'Ann', license: 'CC BY-SA 4.0' };
+    const p = toPick({ id: 'x', name: 'X', images: ['a.jpg', 'b.jpg'], imageCredits: { 'a.jpg': credit, 'b.jpg': { author: 'Bo' } } });
+    expect(p.imageCredits).toEqual({ 'a.jpg': credit });
+    expect(toPick({ id: 'y', name: 'Y', images: ['c.jpg'] })).not.toHaveProperty('imageCredits');
   });
 });

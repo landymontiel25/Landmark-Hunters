@@ -1917,6 +1917,30 @@ service cloud.firestore {
                 && adminNoticeOk('bug_reports', 'bugReportId', ' New bug report from '));
     }
 
+    // A hometown that isn't in the app yet (onboarding, 2026-12-07; see
+    // src/lib/cityRequests.js): one open request per person, read and
+    // written only by its owner. The nightly job (api/_lib/cityArrivals.js,
+    // Admin SDK) sets notifiedAt once it has told them their city shipped;
+    // no client may write that field, and saving again replaces the doc.
+    match /city_requests/{uid} {
+      allow get, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'cityKey', 'cityLabel', 'country', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.cityKey is string
+        && request.resource.data.cityKey.matches('^[a-z0-9-]{1,60}$')
+        && request.resource.data.cityLabel is string
+        && request.resource.data.cityLabel.size() >= 1
+        && request.resource.data.cityLabel.size() <= 80
+        && plainText(request.resource.data.cityLabel)
+        && (!('country' in request.resource.data)
+            || (request.resource.data.country is string
+                && request.resource.data.country.size() <= 60
+                && plainText(request.resource.data.country)))
+        && request.resource.data.createdAt == request.time;
+    }
+
     // Tips (docs/discovery-network-plan.md, Phase 1): a public note from a
     // verified visit. api/post-tip.js creates and deletes them, and
     // api/tips.js keeps reports, counts and status, all with the Admin SDK,

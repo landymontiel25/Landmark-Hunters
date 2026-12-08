@@ -7,11 +7,14 @@ import { act } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
 const ts = (d) => ({ seconds: Math.floor(new Date(d).getTime() / 1000) });
+// Extra check-ins a test adds on top of the usual three (cleared after each).
+const extra = vi.hoisted(() => []);
 vi.mock('../lib/leaderboard', () => ({
   getUserCheckins: async () => [
     { id: 'c1', landmarkId: 'a', landmarkName: 'Wynwood Walls', region: 'miami', points: 100, photoURLs: ['old.jpg', 'new.jpg'], createdAt: ts('2026-05-01') },
     { id: 'c2', landmarkId: 'b', landmarkName: 'Liberty Bell', region: 'philly', points: 100, createdAt: ts('2026-06-01') },
     { id: 'c3', landmarkId: 'c', landmarkName: 'Eiffel Tower', region: 'paris', points: 100, createdAt: ts('2026-07-01') },
+    ...extra,
   ],
   updateCheckinTimestamp: vi.fn(),
   isRealCheckin: () => true,
@@ -26,7 +29,10 @@ vi.mock('../lib/AdminModeContext', () => ({ useAdminMode: () => ({ adminMode: fa
 import CheckinsGallery from './CheckinsGallery';
 
 let container;
-afterEach(() => document.body.removeChild(container));
+afterEach(() => {
+  document.body.removeChild(container);
+  extra.length = 0;
+});
 
 async function mount(totalPoints = 300, layout = 'list') {
   container = document.createElement('div');
@@ -79,6 +85,28 @@ describe('My Check-ins thumbnails', () => {
     await mount();
     const row = [...container.querySelectorAll('.checkin-row')].find((r) => r.textContent.includes('Wynwood Walls'));
     expect(row.querySelector('img').getAttribute('src')).toBe('new.jpg');
+  });
+});
+
+// A catalog landmark's stock Wikimedia Commons photo carries its (c) credit;
+// the user's own photo never does.
+describe('My Check-ins photo credits', () => {
+  const rowFor = (name) => [...container.querySelectorAll('.checkin-row')].find((r) => r.textContent.includes(name));
+
+  it("credits the catalog's Commons photo but not the user's own", async () => {
+    extra.push(
+      { id: 'c4', landmarkId: 'vizcaya-museum-and-gardens', landmarkName: 'Vizcaya', region: 'miami', points: 100, photoURLs: ['mine.jpg'], createdAt: ts('2026-08-01') },
+      { id: 'c5', landmarkId: 'calle-ocho', landmarkName: 'Calle Ocho', region: 'miami', points: 100, createdAt: ts('2026-08-02') }
+    );
+    await mount();
+    const own = rowFor('Vizcaya');
+    expect(own.querySelector('img').getAttribute('src')).toBe('mine.jpg');
+    expect(own.querySelector('.place-photo-credit')).toBeNull();
+    const stock = rowFor('Calle Ocho');
+    const badge = stock.querySelector('.checkin-list-thumb-host .place-photo-credit-compact');
+    expect(badge).not.toBeNull();
+    expect(badge.getAttribute('aria-label')).toMatch(/^Photo: /);
+    expect(badge.getAttribute('href')).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
   });
 });
 

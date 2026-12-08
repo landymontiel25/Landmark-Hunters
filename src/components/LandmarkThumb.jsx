@@ -30,6 +30,9 @@ import { placePhotoKey } from '../lib/placePhoto';
 // reader, and "Nearby view · " ahead of its credit, or a small "Nearby"
 // pill where the credit is only a badge; tiles under 96px say it only in
 // their alt text.
+// creditPlacement="badge-top" is for tiles that lay their own text over the
+// photo's bottom edge (the plan builder's city tiles): the Commons credit is
+// always the (c) badge, in the top-right corner, clear of that text.
 // A place closed for good wears a CLOSED band across its thumbnail.
 export default function LandmarkThumb(props) {
   if (!isPermanentlyClosed(props.landmark)) return <Thumb {...props} />;
@@ -48,7 +51,7 @@ const NO_IO = typeof IntersectionObserver === 'undefined';
 // Smallest tile that shows the "Nearby" cue on a street fallback photo.
 const NEARBY_MIN = 96;
 
-function Thumb({ landmark, size = 52, width, height, myPhoto }) {
+function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 'strip' }) {
   const [failed, setFailed] = useState(() => new Set());
   const [loaded, setLoaded] = useState(null);
   const [imgNode, setImgNode] = useState(null);
@@ -105,8 +108,10 @@ function Thumb({ landmark, size = 52, width, height, myPhoto }) {
   // A stored Commons photo, or the street fallback (nearby), with its credit.
   const credited = (src, img, nearby = false) => {
     const credit = commonsCreditFor(landmark, src);
+    // A tile with its own text over the bottom edge wears only the (c) badge.
+    const badgeTop = creditPlacement === 'badge-top';
     // The credit strip says "Nearby view"; where there's no strip, a pill does.
-    const pill = nearby && w >= NEARBY_MIN && (!credit || w < 160);
+    const pill = nearby && w >= NEARBY_MIN && (!credit || badgeTop || w < 160);
     if (!credit && !pill) return img;
     return (
       <span className="landmark-thumb-wrap" style={style}>
@@ -117,7 +122,9 @@ function Thumb({ landmark, size = 52, width, height, myPhoto }) {
           </span>
         )}
         {credit &&
-          (w < 160 ? (
+          (badgeTop ? (
+            <CommonsCredit credit={credit} compact className="landmark-thumb-credit-top" />
+          ) : w < 160 ? (
             <CommonsCredit credit={credit} compact />
           ) : (
             <>

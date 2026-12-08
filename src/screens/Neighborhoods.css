@@ -163,6 +163,15 @@
   background: #1a1d26;
   margin-bottom: 8px;
 }
+/* A Commons photo's (c) badge (theme.css): top-left, clear of the score
+   badge in the top-right corner. */
+.nb-photo > .place-photo-credit-compact {
+  top: 8px;
+  left: 8px;
+  right: auto;
+  bottom: auto;
+  z-index: 1;
+}
 .nb-photo img {
   width: 100%;
   height: 100%;

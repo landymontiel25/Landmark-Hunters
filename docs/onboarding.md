@@ -13,8 +13,9 @@ which saves nothing). Words and steps: `src/screens/officialOnboardingSteps.js`.
 
 The 10 steps, in `OO_STEPS` order:
 
-1. **intro**: the pitch (problem + solution, `OnboardingPitch`). A guest gets
-   "I already have an account" on the first screen.
+1. **intro**: the pitch (`OnboardingPitch`): the problem, then Mapr's fix,
+   then the map. A guest gets "I already have an account" on the first
+   screen.
 2. to 5. **city, categories, reflect ("Pick landmarks"), route ("Your First
    Trip")**: the trip plan builder (`components/planBuilder/PlanBuilder.jsx`),
    whose four screens map to these steps (`PLAN_TO_OO`). The planner picks
@@ -39,21 +40,50 @@ The 10 steps, in `OO_STEPS` order:
    (`lib/onboardingRanks.js`; a guest is told to sign up next to lock in the
    points and a spot), "Compete on the Leaderboard", then the review ask
    (`requestAppReview`, Apple's prompt only, never a star count, "Not now").
+   Mapr's line on the way there: "Head to {stop}. When you're there, check
+   in and you'll earn your first 100 points!" (`SAY.checkinHead`).
    "Not there yet" always moves on.
 7. **commit**: the summary, "We built your {city} day around you.", the
    trip's name, stops and times.
 8. **signup**: guests only (iPhone first run), kept as it was: Mapr's "Save
-   your 100 points + your day", the "every time" line, the back-home note,
-   the form (the real SignInForm; the lab's pretend one), the tour of every
-   tab (`OO_TABS`) and the closing photo. The real flow says only what's
-   true for the run: the points line and the tour's Profile line name the
-   points earned or held (none: "Save your day."), and the back-home note
-   is lab-only. Links the guest (same uid).
+   your 100 points + your day", the "every time" line, the form (the real
+   SignInForm; the lab's pretend one), the tour of every tab (`OO_TABS`,
+   with Back from the second tab on) and the closing photo. The real flow
+   says only what's true for the run: the points line names the points
+   earned or held (none: "Save your day."). The tour's Profile line, lab
+   and real, says "You're at {points} already" only at 100 points or more,
+   else "Check in to earn your first 100 points". Links the guest (same uid).
    Signed-in accounts skip it. A guest can't get past it unlinked. Signed up
    with email, the tour and the next steps show "Check your inbox to verify
    your email." (no wait, no extra step).
-9. **home**: "One last thing. Where's home?" (`HomeAsk` with onboarding's
-   own line; its default stays for the Hometown Transition lab). Finish
+9. **home**: "One last thing. What city do you live in? I'll have a few
+   gems for you to explore when you get back." (`HomeAsk`, 2026-12-07). One
+   searchable city dropdown (`components/CitySearch.jsx`,
+   `lib/citySearch.js`): the app's cities first, then, from 2 letters, real
+   cities from Google Places (cities only, through `api/places-autocomplete`;
+   offline or on a Google error only the app's cities show). Once a city is
+   picked, Mapr's reply sits under the field: an app city gets
+   `SAY.homeSupported` ("Your city's already in Landmark Hunters!..."), any
+   other `SAY.homeRequested` ("Your city isn't in Landmark Hunters yet...
+   We'll let you know when yours arrives!"). Editing the text drops the pick
+   and turns Finish off until the next one.
+
+   A city that isn't in the app is never the hometown: Finish saves a city
+   request instead, `city_requests/{uid}` (`saveCityRequest` in
+   `src/lib/cityRequests.js`: `uid`, `cityKey` like "austin-us", `cityLabel`,
+   optional `country`, `createdAt`; one per person, saving again replaces
+   it; owner-only in `firestore.rules`; deleted with the account). Same 5 s
+   wait as below, then it moves on whether or not the save landed, with no
+   `SAY.homeSaved` line. The nightly job (`runCityArrivals` in
+   `api/_lib/cityArrivals.js`, also the admin action `city-arrivals`)
+   matches every open request against `PICKABLE_REGIONS`
+   (`regionForCityRequest` in `src/lib/cityArrival.js`, strict: a region's
+   name or alias, same country) and, once one matches, writes a
+   `city_arrived` inbox row and sends a push, "Good news, your city has been
+   added to Landmark Hunters! Let's plan your first day and find hidden
+   gems!", marking the request `notifiedAt` so it never sends twice.
+
+   An app city: Finish
    saves the city id as `homeCity` on the private doc
    (`users/{uid}/private/main`, `saveHomeCity` in `src/lib/homeCity.js`;
    Finish is off while it saves). Only once the save lands does Mapr say

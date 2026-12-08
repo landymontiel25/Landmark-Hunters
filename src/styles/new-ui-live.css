@@ -465,6 +465,17 @@ html body[data-apple='landmarks'] .aps .lm-pager-label {
     opacity: 0;
   }
 }
+/* MaprLine mark="logo" (the planner's pick banner): the gold LH logo where
+   the spark sits, one line tall. Transparent, so it reads on the gold-soft
+   fill in both themes. Still, so no arrival turn. */
+.nl-mapr-logo {
+  flex-shrink: 0;
+  display: block;
+  width: 17px;
+  height: 22px;
+  max-width: none;
+  object-fit: contain;
+}
 @media (prefers-reduced-motion: reduce) {
   .nl-spark {
     animation: none;

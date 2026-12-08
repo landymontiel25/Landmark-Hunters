@@ -21,6 +21,8 @@ afterEach(() => {
 
 // Apple's review prompt: the web answer by default, set per test.
 const review = vi.fn(async () => ({ shown: false, reason: 'web' }));
+// Google's cities for the hometown search (the /api/places-autocomplete proxy).
+const googleCities = vi.fn(async () => []);
 const firestoreWrites = vi.fn();
 const plannerProps = vi.fn();
 
@@ -73,6 +75,7 @@ function FakePlanBuilder(props) {
 
 async function render({ planner = true } = {}) {
   vi.doMock('../lib/appReview', () => ({ requestAppReview: (...a) => review(...a) }));
+  vi.doMock('../lib/places', () => ({ searchPlaces: (...a) => googleCities(...a), getPlaceDetails: vi.fn(), makeSessionToken: () => 'session' }));
   vi.doMock('./tutorialTabScreens', () => ({ TAB_SCREENS: {} }));
   vi.doMock('../lib/AuthContext', () => ({ useAuth: () => ({ user: { uid: 'u', email: 'a@b.c' } }) }));
   vi.doMock('../lib/GeoContext', () => ({ useGeo: () => ({ coords: null, loading: false }) }));
@@ -117,6 +120,25 @@ const maprLines = (el) => [...el.querySelectorAll('.nl-mapr')].map((b) => b.text
 const next = (el) => [...el.querySelectorAll('button')].find((b) => /^Next( \u{2192})?$/u.test(b.textContent.trim()));
 const stepButton = (el, label) => [...el.querySelectorAll('.lab-step')].find((b) => b.textContent === label);
 const doneCard = (el) => el.querySelector('.oof-done');
+// The hometown step's city search and its Mapr replies.
+const HOME_ASK = "One last thing. What city do you live in? I'll have a few gems for you to explore when you get back.";
+const HOME_SUPPORTED = "Your city's already in Landmark Hunters! Head home and I'll line up places near you that fit your taste perfectly!";
+const HOME_REQUESTED = "Your city isn't in Landmark Hunters yet but we're adding new cities all the time. We'll let you know when yours arrives!";
+const cityInput = (el) => el.querySelector('input[role="combobox"]');
+const cityOption = (el, text) => [...el.querySelectorAll('[role="option"]')].find((o) => o.querySelector('.cs-option-name').textContent === text);
+async function pickCity(el, text) {
+  await act(async () => cityInput(el).focus());
+  await click(cityOption(el, text));
+}
+async function typeCity(el, text) {
+  await act(async () => cityInput(el).focus());
+  await act(async () => {
+    const input = cityInput(el);
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, text);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await act(() => new Promise((r) => setTimeout(r, 350)));
+}
 const pitchNext = (el) => [...el.querySelectorAll('button')].find((b) => /^(Next|Let's build my day) \u{2192}$/u.test(b.textContent.trim()));
 
 // Through the pitch and the planner to the first check-in.
@@ -151,8 +173,16 @@ describe('Official Onboarding (Test tab)', () => {
     expect(el.textContent).not.toContain('\u{1F9E0}');
   });
 
-  it('Act 1 Scene 1 is the vector "A trip built around you", not the old infographic image (owner, 2026-12-03)', async () => {
+  it('Act 1 Scene 1 is the problem, the confused traveler photo (owner, 2026-12-07)', async () => {
     const el = await render();
+    expect(bubbles(el)).toBe('Does this sound like you? You land somewhere new and waste hours figuring out where to go, and still end up at the tourist traps.');
+    expect(el.querySelector('img.oo-intro-img.photo').getAttribute('src')).toBe('/onboarding/onboarding-confused-traveler.jpg');
+    expect(el.querySelector('.tbay')).toBeNull();
+  });
+
+  it('Act 1 Scene 2 is the vector "A trip built around you", not the old infographic image (owner, 2026-12-03)', async () => {
+    const el = await render();
+    await click([...el.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Next \u{2192}'));
     const art = el.querySelector('.tbay');
     expect(art).toBeTruthy();
     expect(art.getAttribute('role')).toBe('img');
@@ -180,7 +210,7 @@ describe('Official Onboarding (Test tab)', () => {
     const next = () => [...el.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Next \u{2192}');
     await click(next());
     await click(next());
-    expect(bubbles(el)).toContain('I build your day from what you like.');
+    expect(bubbles(el)).toBe("We'll build your day from what you like. Tell me what you're into and we'll line up the places.");
     const map = el.querySelector('.oo-intro-map .intro-map.leaflet-container');
     expect(map).toBeTruthy();
     // One iOS blue dot with its white ring and halo, no more.
@@ -257,7 +287,8 @@ describe('Official Onboarding (Test tab)', () => {
     expect(bubbles(el)).toContain("Every time you're at a place, tap it on the map and choose an option: check in, rate, or save. Every time. That's how I learn what you like.");
     expect([...el.querySelectorAll('strong.oo-every')].map((b) => b.textContent)).toEqual(['Every time', 'Every time']);
     expect(el.textContent).not.toContain('EVERY TIME');
-    expect(el.querySelector('.oo-rider').textContent).toContain("When you go back to your hometown, you'll get a back-home notification.");
+    // The back-home note is gone (owner, 2026-12-07).
+    expect(el.textContent).not.toMatch(/back[- ]home/i);
     const buttons = [...el.querySelectorAll('button')].map((b) => b.textContent);
     expect(buttons.findIndex((t) => t.includes('Sign up with Google'))).toBeLessThan(buttons.findIndex((t) => t.includes('Create Account')));
     await click(button(el, 'Sign up with Google'));
@@ -269,8 +300,11 @@ describe('Official Onboarding (Test tab)', () => {
     expect(el.textContent).toContain('Try it: tap a pin.');
     // Signed up with Google: no inbox line.
     expect(el.querySelector('.oo-verify')).toBeNull();
+    // No Back on the first tab: sign-up can't be undone.
+    expect(el.querySelector('button.tut-back')).toBeNull();
     for (let i = 0; i < 4; i += 1) await click(button(el, 'Next tab'));
-    expect(bubbles(el)).toContain('Your points, streaks and check-ins live here.');
+    // The pretend check-in's 100 points count (owner, 2026-12-07).
+    expect(bubbles(el)).toBe("Your points, streaks and check-ins live here. You're at 100 already.");
     await click(button(el, 'Finish'));
     // The closing line, exactly (owner, 2026-12-03).
     expect(bubbles(el)).toBe('Start your journey now!');
@@ -278,9 +312,11 @@ describe('Official Onboarding (Test tab)', () => {
     await click(button(el, 'Finish'));
     // Onboarding's hometown line: no promise to remember it, and the lab
     // saves nothing, so it never says it will.
-    expect(bubbles(el)).toBe("One last thing. Where's home?");
+    expect(bubbles(el)).toBe(HOME_ASK);
     expect(button(el, 'Finish').disabled).toBe(true);
-    await click(button(el, 'Miami'));
+    await pickCity(el, 'Miami');
+    // The lab still shows Mapr's reply; it just saves nothing.
+    expect(el.textContent).toContain(HOME_SUPPORTED);
     await click(button(el, 'Finish'));
     expect(el.textContent).toContain('How did you hear about Landmark Hunters?');
     expect(el.textContent).not.toMatch(/remember/i);
@@ -331,7 +367,7 @@ describe('Official Onboarding (Test tab)', () => {
   it("not at the place: no check-in button, and \"Not there yet\" doesn't block", async () => {
     const el = await render();
     await toCheckin(el);
-    expect(maprLines(el)).toContain("Head to Stop A. When you're there, check in and I'll add your first 100 points.");
+    expect(maprLines(el)).toContain("Head to Stop A. When you're there, check in and you'll earn your first 100 points!");
     expect(button(el, 'Check in')).toBeFalsy();
     await click(button(el, 'Not there yet'));
     expect(stepButton(el, '7. Summary').classList.contains('active')).toBe(true);
@@ -343,12 +379,31 @@ describe('Official Onboarding (Test tab)', () => {
     await click(stepButton(el, '4. Pick landmarks'));
     expect(el.textContent).toContain('PLANNER mode:lab');
     await click(stepButton(el, '9. Hometown'));
-    expect(el.textContent).toContain("Where's home?");
+    expect(el.textContent).toContain('What city do you live in?');
     // Required: Finish stays off until a city is picked, and there's no Skip.
     expect(button(el, 'Finish').disabled).toBe(true);
     expect(button(el, 'Skip')).toBeFalsy();
-    await click(button(el, 'Lake Como'));
+    await pickCity(el, 'Lake Como');
     expect(button(el, 'Finish').disabled).toBe(false);
+  });
+
+  it("hometown in the lab: a city that isn't in the app shows its reply, saves nothing and moves on", async () => {
+    googleCities.mockImplementation(async () => [{ placeId: 'p-austin', primary: 'Austin', secondary: 'TX, USA' }]);
+    try {
+      const el = await render();
+      await click(stepButton(el, '9. Hometown'));
+      await typeCity(el, 'Austin');
+      await click(cityOption(el, 'Austin'));
+      expect(el.textContent).toContain(HOME_REQUESTED);
+      expect(el.textContent).not.toContain(HOME_SUPPORTED);
+      await click(button(el, 'Finish'));
+      expect(el.textContent).toContain('How did you hear about Landmark Hunters?');
+      expect(el.textContent).toContain('Hometown request: Austin, TX, USA (not saved)');
+      expect(firestoreWrites).not.toHaveBeenCalled();
+    } finally {
+      googleCities.mockReset();
+      googleCities.mockImplementation(async () => []);
+    }
   });
 
   it('signing up with email in the lab shows the inbox line over the tab tour (the old verifyLater bug is gone)', async () => {
@@ -388,7 +443,7 @@ describe('Official Onboarding (Test tab)', () => {
     expect(overlay.getAttribute('role')).toBe('dialog');
     expect(overlay.getAttribute('aria-modal')).toBe('true');
     expect(el.contains(overlay)).toBe(false);
-    expect(overlay.textContent).toContain("Where's home?");
+    expect(overlay.textContent).toContain('What city do you live in?');
     expect(document.body.style.overflow).toBe('hidden');
     const exit = [...overlay.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Exit full screen');
     expect(exit.textContent).toBe('Exit');
@@ -396,7 +451,7 @@ describe('Official Onboarding (Test tab)', () => {
     expect(document.activeElement).toBe(exit);
     await click(exit);
     expect(document.body.querySelector(':scope > .oof-full')).toBeNull();
-    expect(el.textContent).toContain("Where's home?");
+    expect(el.textContent).toContain('What city do you live in?');
     expect(document.body.style.overflow).toBe('');
     // Escape closes it too.
     await click(button(el, 'Full screen'));
@@ -408,7 +463,7 @@ describe('Official Onboarding (Test tab)', () => {
     const full = document.body.querySelector(':scope > .oof-full');
     await click([...full.querySelectorAll('button')].find((b) => b.textContent.includes('Restart')));
     expect(document.body.querySelector(':scope > .oof-full')).toBeTruthy();
-    expect(full.textContent).toContain("Hi, I'm Mapr");
+    expect(full.textContent).toContain('Does this sound like you?');
   });
 
   it('the full-screen overlay sits above the tab bar, with 44 pt controls', async () => {
@@ -423,31 +478,26 @@ describe('Official Onboarding (Test tab)', () => {
     expect(btn).toMatch(/min-height: 44px/);
   });
 
-  // Nothing in this simulation shows the Hometown Transition. The one
-  // exception is the owner's sign-up note (2026-12-03) that a back-home
-  // notification comes later: a sentence, never the notification or the screen.
-  it('never shows the Hometown Transition or the back-home notification; only the sign-up note mentions it', async () => {
+  // Nothing in this simulation shows the Hometown Transition, and nothing
+  // mentions the back-home notification (the sign-up note went, owner,
+  // 2026-12-07).
+  it('never shows the Hometown Transition or the back-home notification', async () => {
     const { SAY } = await import('./officialOnboardingSteps');
-    const RIDER = "When you go back to your hometown, you'll get a back-home notification.";
-    expect(SAY.homeRider).toBe(RIDER);
+    expect(SAY.homeRider).toBeUndefined();
     const el = await render();
     for (const step of [...el.querySelectorAll('.lab-step')]) {
       await click(step);
       await act(() => new Promise((r) => setTimeout(r, 20)));
       expect(el.textContent).not.toContain('Hometown Transition');
       expect(el.querySelector('.oo-home-phone, .oo-home-map, .oo-home-picks, .oo-home-save')).toBeNull();
-      const rider = el.querySelector('.oo-rider');
-      const rest = el.textContent.replace(rider?.textContent || '', '');
-      expect(rest).not.toMatch(/back[- ]home/i);
-      if (rider) expect(rider.textContent).toContain(RIDER);
+      expect(el.querySelector('.oo-rider')).toBeNull();
+      expect(el.textContent).not.toMatch(/back[- ]home/i);
     }
-    await click(stepButton(el, '8. Sign up'));
-    expect(el.querySelector('.oo-rider')).toBeTruthy();
     const { readFileSync } = await import('node:fs');
     for (const f of ['src/screens/OfficialOnboardingLab.jsx', 'src/screens/OfficialOnboardingFlow.jsx', 'src/screens/officialOnboardingSteps.js']) {
       const src = readFileSync(f, 'utf8');
       expect(src, f).not.toMatch(/\bBackHome\b|<Hometown\b|Hometown Transition|hometownSay|hometownNotification/);
-      expect(src.replace(RIDER, ''), f).not.toMatch(/back[- ]home/i);
+      expect(src, f).not.toMatch(/back[- ]home|homeRider|oo-rider/i);
     }
   });
 });

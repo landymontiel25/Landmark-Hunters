@@ -188,6 +188,11 @@ describe('deleteAccountData wipe coverage', () => {
     expect(has('memberUids', 'array-contains')).toBe(true);
   });
 
+  it('removes the "tell me when my city is added" request (city_requests/{uid})', async () => {
+    await deleteAccountData('u1');
+    expect(deletedPaths).toContain('city_requests/u1');
+  });
+
   it('keeps Mapr chats: they are permanent (owner, 2026-11-23)', async () => {
     await deleteAccountData('u1');
     expect(deletedPaths.some((p) => p.startsWith('mapr_chats/'))).toBe(false);
