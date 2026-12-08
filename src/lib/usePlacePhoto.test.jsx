@@ -115,6 +115,65 @@ describe('LandmarkThumb Google photo fallback', () => {
     expect(container.textContent).toContain('No photo yet');
   });
 
+  describe('while lookups are paused (401/429/503)', () => {
+    const NONE = { ok: true, status: 200, json: async () => ({ url: null, attributions: [] }) };
+    let seen;
+    const watch = () => {
+      const mo = new MutationObserver(() => {
+        if (container.textContent.includes('No photo yet')) seen = true;
+      });
+      mo.observe(container, { childList: true, subtree: true, characterData: true });
+      return mo;
+    };
+    const pastPause = async () => {
+      await act(async () => vi.advanceTimersByTime(62_000));
+      for (let i = 0; i < 5; i++) await act(async () => {});
+    };
+
+    beforeEach(() => {
+      seen = false;
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it.each([429, 503])('keeps the shimmer through a %i pause and shows the photo the retry finds', async (status) => {
+      fetchMock.mockResolvedValueOnce({ ok: false, status, json: async () => ({ error: 'x' }) });
+      await render(<LandmarkThumb landmark={lm()} size={140} />);
+      const mo = watch();
+      await reveal();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(container.querySelector('.is-pending')).toBeTruthy();
+      expect(container.textContent).not.toContain('No photo yet');
+      await pastPause();
+      mo.disconnect();
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(container.querySelector('img').getAttribute('src')).toBe(PHOTO.url);
+      expect(seen).toBe(false);
+    });
+
+    it('says "No photo yet" only once the retry after the pause finds nothing', async () => {
+      fetchMock.mockResolvedValueOnce({ ok: false, status: 429, json: async () => ({ error: 'slow' }) });
+      fetchMock.mockResolvedValueOnce(NONE);
+      await render(<LandmarkThumb landmark={lm()} size={140} />);
+      const mo = watch();
+      await reveal();
+      expect(container.querySelector('.is-pending')).toBeTruthy();
+      await pastPause();
+      mo.disconnect();
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(container.querySelector('.is-none')).toBeTruthy();
+      expect(container.textContent).toContain('No photo yet');
+    });
+
+    it('still says "No photo yet" at once on a plain no-match with no pause', async () => {
+      fetchMock.mockResolvedValue(NONE);
+      await render(<LandmarkThumb landmark={lm()} size={96} />);
+      await reveal();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(container.textContent).toContain('No photo yet');
+    });
+  });
+
   it('falls back to the placeholder when the photo URL fails to load', async () => {
     await render(<LandmarkThumb landmark={lm()} />);
     await reveal();

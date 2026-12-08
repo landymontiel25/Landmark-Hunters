@@ -13,7 +13,7 @@ import { loadPlacePhoto, peekPlacePhoto, placePhotoKey, placePhotoRetryInMs } fr
  * Returns { ref, photo, missing, onError }: photo is {url, attributions} or
  * null. `missing` is true once the lookup has finished and found nothing (or
  * its photo failed to load), so the tile can say "No image available"; it
- * stays false while the lookup is pending or never runs.
+ * stays false while the lookup is pending, a retry is due, or it never runs.
  * Call onError from the <img> so a dead URL drops back to the placeholder.
  */
 export function usePlacePhoto(landmark, { enabled = true, lookup = true } = {}) {
@@ -21,7 +21,7 @@ export function usePlacePhoto(landmark, { enabled = true, lookup = true } = {}) 
   const active = enabled && lookup && !!key;
   const [node, setNode] = useState(null);
   const [visibleKey, setVisibleKey] = useState(null);
-  const [state, setState] = useState({ key: null, photo: null });
+  const [state, setState] = useState({ key: null, photo: null, retry: false });
   const [brokenUrl, setBrokenUrl] = useState(null);
 
   const visible = active && visibleKey === key;
@@ -55,8 +55,10 @@ export function usePlacePhoto(landmark, { enabled = true, lookup = true } = {}) 
     let retry = null;
     const settle = (photo) => {
       if (cancelled) return;
-      setState({ key, photo });
       const wait = !photo && placePhotoRetryInMs();
+      // A "no photo" while lookups are paused isn't final: the tile keeps its
+      // shimmer until the retry settles (and through that re-fetch).
+      setState({ key, photo, retry: !!wait });
       if (wait) retry = setTimeout(() => setAttempt((n) => n + 1), wait + 600);
     };
     const known = peekPlacePhoto(landmark);
@@ -77,6 +79,6 @@ export function usePlacePhoto(landmark, { enabled = true, lookup = true } = {}) 
   const known = enabled && !lookup && key ? peekPlacePhoto(landmark) : null;
   const fetched = active && state.key === key ? state.photo : null;
   const photo = [fetched, known].find((p) => p && p.url !== brokenUrl) || null;
-  const missing = active && !photo && (state.key === key || brokenUrl !== null);
+  const missing = active && !photo && ((state.key === key && !state.retry) || brokenUrl !== null);
   return { ref: setNode, photo, missing, onError: () => photo && setBrokenUrl(photo.url) };
 }
