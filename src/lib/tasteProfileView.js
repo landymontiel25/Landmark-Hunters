@@ -8,7 +8,7 @@ import { tasteKindAffinity } from './placeKinds';
 
 // What the percentage is called. "Taste Match": how well Mapr matches your
 // taste (the % of its recent guesses that were right).
-export const SCORE_NAME = 'Taste Match';
+export const SCORE_NAME = 'Explorer Profile';
 
 const KIND_LABELS = {
   steakhouse: 'Steakhouses', cheesesteak: 'Cheesesteaks', sushi: 'Sushi', japanese: 'Japanese', burgers: 'Burgers', pizza: 'Pizza',

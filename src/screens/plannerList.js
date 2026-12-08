@@ -98,7 +98,7 @@ export const TURNED_OFF = [
   },
   {
     name: '"Tell Mapr what to change" box',
-    hides: 'The box under Taste Profile (Test tab) for telling Mapr in your own words what to change.',
+    hides: 'The box under Explorer Profile (Test tab) for telling Mapr in your own words what to change.',
     keeps: 'The parsing behind it stays.',
     since: '2026-10-21',
     pr: 727,

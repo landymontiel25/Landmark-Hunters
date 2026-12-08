@@ -111,10 +111,10 @@ export default function TasteProfileCard() {
     if (profileStuck) {
       return (
         <div className="card section taste-profile-card">
-          <h3 style={{ margin: 0, fontSize: '0.95rem' }}>{'\u{1F9E9}'} Taste Profile</h3>
+          <h3 style={{ margin: 0, fontSize: '0.95rem' }}>{'\u{1F9E9}'} Explorer Profile</h3>
           <ErrorNotice
             compact
-            message="We couldn't load your taste profile. Check your connection and try again."
+            message="We couldn't load your explorer profile. Check your connection and try again."
             onRetry={() => reloadFriends()}
           />
         </div>
@@ -122,9 +122,9 @@ export default function TasteProfileCard() {
     }
     return (
       <div className="card section taste-profile-card" role="status" aria-live="polite">
-        <span className="visually-hidden">Loading your taste profile…</span>
+        <span className="visually-hidden">Loading your explorer profile…</span>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <h3 style={{ margin: 0, fontSize: '0.95rem' }}>{'\u{1F9E9}'} Taste Profile</h3>
+          <h3 style={{ margin: 0, fontSize: '0.95rem' }}>{'\u{1F9E9}'} Explorer Profile</h3>
           <Skeleton width={64} height={28} radius={999} />
         </div>
         <Skeleton height={8} radius={999} style={{ marginTop: 10 }} />
@@ -190,7 +190,7 @@ export default function TasteProfileCard() {
           <div
             className="taste-bar-track"
             role="progressbar"
-            aria-label={estimated != null ? 'Estimated taste score' : 'Taste score'}
+            aria-label={estimated != null ? 'Estimated Explorer Profile score' : 'Explorer Profile score'}
             aria-valuenow={shownPct}
             aria-valuemin={0}
             aria-valuemax={100}

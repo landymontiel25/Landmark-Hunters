@@ -30,17 +30,17 @@ afterEach(() => {
 });
 
 describe('TasteProfileLab', () => {
-  it('shows the renamed score as a link that opens the taste profile', async () => {
+  it('shows the renamed score as a link that opens the explorer profile', async () => {
     el = document.createElement('div');
     document.body.appendChild(el);
     root = createRoot(el);
     await act(async () => root.render(<TasteProfileLab />));
-    expect(el.textContent).toContain('Taste Match:');
+    expect(el.textContent).toContain('Explorer Profile:');
     const link = el.querySelector('.taste-link');
     expect(link.textContent).toBe('55%');
 
     await act(async () => link.click());
-    expect(el.textContent).toContain('Your taste profile');
+    expect(el.textContent).toContain('Your explorer profile');
     expect(el.textContent).toContain('You lean toward Food');
     expect(el.textContent).toContain('Pizza');
 
