@@ -603,6 +603,231 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
   outline-offset: 2px;
 }
 
+/* ---------- Onboarding: every step on one phone screen ----------
+   Inside the official onboarding (.oof-plan, OfficialOnboardingFlow.jsx)
+   each planner step fits a 375x667 screen without scrolling, Next or Start
+   Your Visit in view, even with 12 picks and 12 stops. Same items and words,
+   set tighter: a smaller title and Mapr line, shorter city cards, picks as a
+   2-column grid of tiles, the route's stops in 2 columns with each leg as a
+   small line between them, and a map sized to what's left. The Itinerary's
+   planner (.itin-builder) keeps the roomier layout above.
+   The builder is one screen tall, so the map can take what's left: the
+   screen less the page's own edges, --oo-avail-h (worked out once, in
+   new-ui-live.css for the onboarding page and OfficialOnboardingFlow.css
+   for the Test tab's Full screen). The Test tab's inline view has neither,
+   so it takes the screen less 40px. */
+.oof-plan .pb {
+  min-height: var(--oo-avail-h, calc(100dvh - 40px));
+}
+.oof-plan .pb-top {
+  min-height: 44px;
+  padding: 0 16px;
+}
+.oof-plan .pb-body {
+  display: flex;
+  flex-direction: column;
+  padding: 0 16px 8px;
+}
+.oof-plan .pb-title {
+  margin: 0;
+  font-size: 24px;
+  line-height: 28px;
+}
+.oof-plan .pb-sub,
+.oof-plan .pb-where {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+.oof-plan .pb-summary {
+  margin: 0;
+}
+.oof-plan .pb .nl-mapr {
+  gap: 8px;
+  margin: 6px 0 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+}
+.oof-plan .pb .nl-mapr p {
+  font-size: 13px;
+  line-height: 18px;
+}
+.oof-plan .pb .nl-spark {
+  margin-top: 1px;
+}
+.oof-plan .pb .nl-mapr-logo {
+  height: 18px;
+}
+/* The page's bottom gap already holds the safe area (--oo-pad-bottom), so
+   the footer doesn't add it again. */
+.oof-plan .pb-foot {
+  padding: 8px 16px;
+}
+.oof-plan .pb-foot .pb-primary {
+  min-height: 48px;
+}
+
+/* City: shorter photo cards. */
+.oof-plan .pb-search {
+  margin-bottom: 10px;
+}
+.oof-plan .pb-cities {
+  gap: 8px;
+}
+.oof-plan .pb-city {
+  height: 80px;
+  border-radius: 12px;
+}
+.oof-plan .pb-city-name {
+  left: 10px;
+  right: 10px;
+  bottom: 6px;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+/* Categories. */
+.oof-plan .pb-cat {
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: 12px;
+}
+
+/* Pick: a 2-column grid of tiles (photo, name, time, check). */
+.oof-plan .pb-picks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+.oof-plan .pb-picks li + li {
+  border-top: none;
+}
+.oof-plan .pb-pick {
+  gap: 0;
+  border: 1px solid var(--pb-line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.oof-plan .pb-pick-open {
+  align-self: stretch;
+  gap: 5px;
+  padding: 3px 0 3px 3px;
+}
+/* The thumb's own box (with its (c) credit badge) is sized inline, so the
+   tile's smaller size needs !important to reach it. */
+.oof-plan .pb-pick-photo,
+.oof-plan .pb-pick-photo img,
+.oof-plan .pb-pick-photo > * {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 8px;
+}
+.oof-plan .pb-pick-name {
+  font-size: 12px;
+  line-height: 14px;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.oof-plan .pb-pick-meta {
+  font-size: 11px;
+  line-height: 13px;
+}
+/* The check keeps a 44pt target (HIG) around its 20px box. */
+.oof-plan .pb-pick-check {
+  align-self: stretch;
+  width: 44px;
+  height: auto;
+  min-height: 44px;
+  margin: 0;
+  border-radius: 0;
+}
+.oof-plan .pb-box {
+  width: 20px;
+  height: 20px;
+}
+
+/* Plan: a compact start field, the map in the space that's left, and the
+   stops in 2 columns read top to bottom, each leg a small line between. */
+.oof-plan .pb-start {
+  margin: 0 0 8px;
+}
+.oof-plan .pb-start-label {
+  margin: 0 0 4px;
+  font-size: 13px;
+  line-height: 18px;
+}
+/* Leaflet's box fills the map absolutely, since a flexed height isn't
+   one a percentage can resolve against. 132px at least, so both zoom
+   buttons show whole; the fit-to-screen net takes the rest. */
+.oof-plan .pb-map {
+  position: relative;
+  flex: 1 1 0;
+  height: auto;
+  min-height: 132px;
+  max-height: 260px;
+  border-radius: 12px;
+}
+.oof-plan .pb-map .leaflet-container {
+  position: absolute !important;
+  inset: 0;
+}
+/* The map credit stays, on one small line across the map's foot that
+   ends in an ellipsis instead of wrapping over the stops. */
+.oof-plan .pb-map .leaflet-bottom.leaflet-right {
+  left: 0;
+}
+.oof-plan .pb-map .leaflet-control-attribution {
+  max-width: 100%;
+  padding: 0 4px;
+  font-size: 9px;
+  line-height: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.oof-plan .pb-stops {
+  margin: 8px 0 0;
+  columns: 2;
+  column-gap: 12px;
+}
+.oof-plan .pb-stop {
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 0;
+  padding: 2px 0;
+  break-inside: avoid;
+}
+.oof-plan .pb-stop + .pb-stop,
+.oof-plan .pb-leg + .pb-stop {
+  border-top: none;
+}
+/* A leg stays with the stop it leads to, never alone atop a column. */
+.oof-plan .pb-leg + .pb-stop {
+  break-before: avoid;
+}
+.oof-plan .pb-stop-num {
+  width: 20px;
+  height: 20px;
+  border-width: 1.5px;
+  font-size: 11px;
+}
+.oof-plan .pb-stop-name {
+  font-size: 12px;
+  line-height: 15px;
+  letter-spacing: 0;
+}
+.oof-plan .pb-stop-time {
+  font-size: 11px;
+  line-height: 13px;
+}
+.oof-plan .pb-leg {
+  padding: 0 0 0 26px;
+  border-top: none;
+  font-size: 11px;
+  line-height: 13px;
+  break-inside: avoid;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pb-city,
   .pb-cat,

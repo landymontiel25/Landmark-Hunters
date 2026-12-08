@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useVisibleInterval } from '../lib/useVisibleInterval';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
@@ -227,10 +227,22 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
   // steps, never a wait (no email gate on this path).
   const inboxNote = guestFlow && !isGuest && !!user.email && !user.emailVerified;
 
-  if (nothingToDo) return <Navigate to="/profile" replace />;
   // The email step is a gate for a new email account: nothing else shows
   // until the address is verified. A guest has none until it signs up.
-  if (isNew && !guestFlow && !user.emailVerified) {
+  const emailGate = isNew && !guestFlow && !user.emailVerified;
+
+  // Full screen while the flow shows: the header, the where-am-i row and the
+  // tab bar step aside (new-ui-live.css), and come back on every way out.
+  // Here, not in OfficialOnboardingFlow, so the Test tab's lab keeps them.
+  const showsFlow = !nothingToDo && !emailGate;
+  useEffect(() => {
+    if (!showsFlow) return undefined;
+    document.body.classList.add('onboarding-open');
+    return () => document.body.classList.remove('onboarding-open');
+  }, [showsFlow]);
+
+  if (nothingToDo) return <Navigate to="/profile" replace />;
+  if (emailGate) {
     return <VerifyEmail email={user.email} resend={resendVerification} refresh={refreshUser} />;
   }
 
