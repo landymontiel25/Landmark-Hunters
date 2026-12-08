@@ -10,7 +10,7 @@ import 'leaflet/dist/leaflet.css';
 import { useTrip } from '../lib/TripContext';
 import { useAuth } from '../lib/AuthContext';
 import { saveTripToItinerary } from '../lib/planBuilder';
-import { coachBuiltTrip, coachOpenedItinerary, useItineraryCoach } from '../lib/itineraryCoach';
+import { coachBuiltTrip, coachDismissedBuilder, coachOpenedItinerary, useItineraryCoach } from '../lib/itineraryCoach';
 import { PlusCoachHint, PlusCoachRing } from '../components/itineraryCoach/CoachVisuals';
 import { useGeo } from '../lib/GeoContext';
 import { useCheckIn } from '../lib/useCheckIn';
@@ -735,14 +735,27 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
       </div>
     </>
   );
+  // The builder's X: close it and end the coach for good, like a build.
+  const closeBuilder = () => {
+    setBuilding(false);
+    coachDismissedBuilder(user?.uid);
+  };
   // Full-screen over the tab bar, in a portal so no transformed screen
-  // wrapper can trap the fixed overlay.
+  // wrapper can trap the fixed overlay. No initialCityId: the + always
+  // opens on the first step, "Where are you going?", under the lead line.
   const builder =
     building &&
     createPortal(
       <div className="itin-builder" role="dialog" aria-modal="true" aria-label="Build a trip">
         <Suspense fallback={<ScreenSkeleton label="Loading the trip planner" />}>
-          <PlanBuilder mode="itinerary" withCheckin checkinProps={checkinProps} onStart={startBuiltTrip} onClose={() => setBuilding(false)} />
+          <PlanBuilder
+            mode="itinerary"
+            lead="This is where you can continue to make your own trip/itineraries."
+            withCheckin
+            checkinProps={checkinProps}
+            onStart={startBuiltTrip}
+            onClose={closeBuilder}
+          />
         </Suspense>
       </div>,
       document.body
