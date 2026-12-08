@@ -964,7 +964,7 @@ export default function Mapr() {
         {chatsOpen && <MaprChatsPanel onClose={() => setChatsOpen(false)} />}
         {scoreOpen && (
           <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && setScoreOpen(false)}>
-            <div className="modal-card mapr-score-sheet" role="dialog" aria-label="Your Mapr Score">
+            <div className="modal-card mapr-score-sheet" role="dialog" aria-label="Your Explorer Profile">
               <TasteProfileCard />
               <button type="button" className="btn btn-ghost btn-block" onClick={() => setScoreOpen(false)}>
                 Close

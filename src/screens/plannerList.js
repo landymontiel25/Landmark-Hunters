@@ -102,7 +102,7 @@ export const TURNED_OFF = [
     keeps: 'The parsing behind it stays.',
     since: '2026-10-21',
     pr: 727,
-    file: 'src/screens/TasteProfileLab.jsx',
+    file: 'src/components/ExplorerProfilePanel.jsx',
     check: 'SHOW_CHANGE_BOX = false',
   },
 ];
