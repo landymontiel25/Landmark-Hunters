@@ -7,15 +7,17 @@ import { act } from 'react';
 
 const photoCalls = [];
 let googlePhoto = null;
+let googleMissing = false;
 vi.mock('../lib/usePlacePhoto', () => ({
   usePlacePhoto: (landmark, opts) => {
     photoCalls.push({ id: landmark.id, opts });
-    return { photo: opts?.enabled ? googlePhoto : null };
+    return { photo: opts?.enabled ? googlePhoto : null, missing: !!opts?.enabled && !googlePhoto && googleMissing, ref: () => {} };
   },
 }));
 
-const { COMMONS, CREDIT } = vi.hoisted(() => ({
+const { COMMONS, STREET, CREDIT } = vi.hoisted(() => ({
   COMMONS: 'https://commons.wikimedia.org/wiki/Special:FilePath/X.jpg?width=1200',
+  STREET: 'https://commons.wikimedia.org/wiki/Special:FilePath/Street.jpg?width=1200',
   CREDIT: {
     author: 'Jane Doe',
     license: 'CC BY-SA 4.0',
@@ -23,7 +25,7 @@ const { COMMONS, CREDIT } = vi.hoisted(() => ({
     pageUrl: 'https://commons.wikimedia.org/wiki/File:X.jpg',
   },
 }));
-vi.mock('../data/imageCredits', () => ({ IMAGE_CREDITS: { [COMMONS]: CREDIT } }));
+vi.mock('../data/imageCredits', () => ({ IMAGE_CREDITS: { [COMMONS]: CREDIT, [STREET]: CREDIT } }));
 
 import LandmarkThumb from './LandmarkThumb';
 
@@ -102,5 +104,65 @@ describe('LandmarkThumb', () => {
     googlePhoto = null;
     expect(container.querySelector('img').getAttribute('src')).toBe('https://lh3.googleusercontent.com/p');
     expect(container.querySelector('.place-photo-credit').textContent).toBe('Photo: Sam via Google Maps');
+  });
+
+  describe('street fallback photo', () => {
+    const render = async (landmark) => {
+      const container = document.createElement('div');
+      await act(async () => createRoot(container).render(<LandmarkThumb landmark={landmark} width={228} height={110} />));
+      return container;
+    };
+    const base = { id: 'f', name: 'F', lat: 25.7, lng: -80.2, categories: [], images: [], fallbackImage: STREET };
+
+    it('shows the fallback with its credit once Google has settled on nothing', async () => {
+      googleMissing = true;
+      const container = await render(base);
+      googleMissing = false;
+      expect(container.querySelector('img').getAttribute('src')).toBe(STREET);
+      expect(container.querySelector('.place-photo-credit').textContent).toBe('Photo: Jane Doe, CC BY-SA 4.0');
+      expect(container.textContent).not.toContain('No photo yet');
+    });
+
+    it('shimmers, not the fallback, while the Google lookup is pending', async () => {
+      const container = await render(base);
+      expect(container.querySelector('img')).toBeNull();
+      expect(container.querySelector('.photo-tile.is-pending')).not.toBeNull();
+      expect(container.textContent).not.toContain('No photo yet');
+    });
+
+    it('shows the fallback when no lookup can run (no coordinates)', async () => {
+      const container = await render({ ...base, lat: undefined, lng: undefined });
+      expect(container.querySelector('img').getAttribute('src')).toBe(STREET);
+    });
+
+    it('a stored image wins over the fallback', async () => {
+      googleMissing = true;
+      const container = await render({ ...base, images: [COMMONS] });
+      googleMissing = false;
+      expect([...container.querySelectorAll('img')].map((i) => i.getAttribute('src'))).toEqual([COMMONS]);
+    });
+
+    it('a Google photo wins over the fallback', async () => {
+      googlePhoto = { url: 'https://lh3.googleusercontent.com/p', attributions: [{ name: 'Sam' }] };
+      const container = await render(base);
+      googlePhoto = null;
+      expect([...container.querySelectorAll('img')].map((i) => i.getAttribute('src'))).toEqual(['https://lh3.googleusercontent.com/p']);
+    });
+
+    it('a fallback that fails to load drops to "No photo yet"', async () => {
+      googleMissing = true;
+      const container = await render(base);
+      await act(async () => container.querySelector('img').dispatchEvent(new Event('error')));
+      googleMissing = false;
+      expect(container.querySelector('img')).toBeNull();
+      expect(container.textContent).toContain('No photo yet');
+    });
+
+    it('a fallback that fails with no lookup possible also says "No photo yet"', async () => {
+      const container = await render({ ...base, lat: undefined, lng: undefined });
+      await act(async () => container.querySelector('img').dispatchEvent(new Event('error')));
+      expect(container.querySelector('img')).toBeNull();
+      expect(container.textContent).toContain('No photo yet');
+    });
   });
 });

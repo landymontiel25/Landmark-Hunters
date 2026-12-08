@@ -215,13 +215,40 @@ describe('catalog text and image hygiene', () => {
 describe('image credits', () => {
   it('has a credit (author + license) for every stored Commons photo that has one, and none for photos not in use', async () => {
     const { IMAGE_CREDITS } = await import('./imageCredits.js');
-    const used = new Set(ALL_LANDMARKS.flatMap((l) => l.images || []));
+    const used = new Set(ALL_LANDMARKS.flatMap((l) => [...(l.images || []), ...(l.fallbackImage ? [l.fallbackImage] : [])]));
     const unused = Object.keys(IMAGE_CREDITS).filter((u) => !used.has(u));
     expect(unused).toEqual([]);
     for (const c of Object.values(IMAGE_CREDITS)) {
       expect(c.license).toBeTruthy();
       if (!/^(public domain|cc0)/i.test(c.license)) expect(c.author).toBeTruthy();
     }
+  });
+
+  // A fallbackImage is a photo of the street around a landmark, shown only
+  // when it has no stored photo and Google has none. Unlike `images`, one
+  // may be reused by several landmarks in the same region.
+  it('gives every fallbackImage an https Commons Special:FilePath URL with a credit', async () => {
+    const { IMAGE_CREDITS } = await import('./imageCredits.js');
+    const HOSTS = new Set(['commons.wikimedia.org', 'upload.wikimedia.org', 'thumb.wikimedia.org']);
+    const bad = [];
+    for (const l of ALL_LANDMARKS) {
+      if (l.fallbackImage === undefined) continue;
+      const src = l.fallbackImage;
+      const where = `${l.regionId}/${l.id}: ${src}`;
+      if (typeof src !== 'string' || !/^https:\/\/commons\.wikimedia\.org\/wiki\/Special:FilePath\/[^\s"\\]+$/.test(src) || !HOSTS.has(new URL(src).host)) {
+        bad.push(`${where} (not a Commons Special:FilePath URL)`);
+        continue;
+      }
+      const c = IMAGE_CREDITS[src];
+      if (!c?.license) bad.push(`${where} (no credit with a license)`);
+      else if (!/^(public domain|cc0)/i.test(c.license) && !c.author) bad.push(`${where} (no author)`);
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('every landmark has a stored image or fallback image', () => {
+    const bad = ALL_LANDMARKS.filter((l) => !l.images?.[0] && !l.fallbackImage);
+    expect(bad.map((l) => `${l.regionId}/${l.id}`)).toEqual([]);
   });
 });
 

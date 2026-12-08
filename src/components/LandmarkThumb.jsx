@@ -3,6 +3,7 @@ import { usePlacePhoto } from '../lib/usePlacePhoto';
 import PlacePhotoCredit from './PlacePhotoCredit';
 import CommonsCredit, { commonsCreditFor } from './CommonsCredit';
 import { isPermanentlyClosed } from '../lib/closedPlace';
+import { placePhotoKey } from '../lib/placePhoto';
 
 // Compact, non-swipeable thumbnail for dense contexts (list rows, itinerary
 // stops, map popups) where the decorative postcard frame doesn't fit.
@@ -21,6 +22,10 @@ import { isPermanentlyClosed } from '../lib/closedPlace';
 // Wikimedia Commons photo with a known author and license (imageCredits.js,
 // or the landmark's own imageCredits) carries the same "Photo: <author>,
 // <license>" credit as the postcard, as a small (c) badge on tiny tiles.
+// A landmark with nothing stored whose Google lookup has settled on nothing
+// (or can't run: no coordinates) shows its `fallbackImage`, an openly
+// licensed photo of the street around it, credited the same way; if that
+// fails too, "No photo yet". It never shows while the lookup is pending.
 // A place closed for good wears a CLOSED band across its thumbnail.
 export default function LandmarkThumb(props) {
   if (!isPermanentlyClosed(props.landmark)) return <Thumb {...props} />;
@@ -84,23 +89,9 @@ function Thumb({ landmark, size = 52, width, height, myPhoto }) {
     return () => clearTimeout(t);
   }, [image, loaded, onScreen]);
 
-  if (image) {
-    const credit = commonsCreditFor(landmark, image);
-    const img = (
-      <img
-        ref={setImgNode}
-        src={image}
-        alt={landmark.name}
-        className={`landmark-thumb ${loaded === image ? '' : 'img-loading'}`}
-        style={style}
-        loading="lazy"
-        decoding="async"
-        width={w}
-        height={h}
-        onLoad={() => setLoaded(image)}
-        onError={() => setFailed((cur) => new Set(cur).add(image))}
-      />
-    );
+  // A stored Commons photo, or the street fallback, with its credit.
+  const credited = (src, img) => {
+    const credit = commonsCreditFor(landmark, src);
     if (!credit) return img;
     return (
       <span className="landmark-thumb-wrap" style={style}>
@@ -117,6 +108,25 @@ function Thumb({ landmark, size = 52, width, height, myPhoto }) {
           </>
         )}
       </span>
+    );
+  };
+
+  if (image) {
+    return credited(
+      image,
+      <img
+        ref={setImgNode}
+        src={image}
+        alt={landmark.name}
+        className={`landmark-thumb ${loaded === image ? '' : 'img-loading'}`}
+        style={style}
+        loading="lazy"
+        decoding="async"
+        width={w}
+        height={h}
+        onLoad={() => setLoaded(image)}
+        onError={() => setFailed((cur) => new Set(cur).add(image))}
+      />
     );
   }
 
@@ -140,12 +150,33 @@ function Thumb({ landmark, size = 52, width, height, myPhoto }) {
     );
   }
 
+  // Google has settled on nothing (or can't be asked): the street around it.
+  const fallback = landmark.fallbackImage;
+  const fallbackFailed = !!fallback && failed.has(fallback);
+  if (fallback && !fallbackFailed && (place.missing || !placePhotoKey(landmark))) {
+    return credited(
+      fallback,
+      <img
+        src={fallback}
+        alt={landmark.name}
+        className={`landmark-thumb ${loaded === fallback ? '' : 'img-loading'}`}
+        style={style}
+        loading="lazy"
+        decoding="async"
+        width={w}
+        height={h}
+        onLoad={() => setLoaded(fallback)}
+        onError={() => setFailed((cur) => new Set(cur).add(fallback))}
+      />
+    );
+  }
+
   // No category icon, ever (owner, 2026-11-16): a quiet shimmer while the
   // photo is on its way, and only if neither Wikimedia nor Google has one,
   // a plain "No photo yet".
   return (
-    <div ref={place.ref} className={`landmark-thumb landmark-thumb-fallback photo-tile ${place.missing ? 'is-none' : 'is-pending'}`} style={style}>
-      {place.missing && w >= 96 && <span className="no-image-label">No photo yet</span>}
+    <div ref={place.ref} className={`landmark-thumb landmark-thumb-fallback photo-tile ${place.missing || fallbackFailed ? 'is-none' : 'is-pending'}`} style={style}>
+      {(place.missing || fallbackFailed) && w >= 96 && <span className="no-image-label">No photo yet</span>}
     </div>
   );
 }

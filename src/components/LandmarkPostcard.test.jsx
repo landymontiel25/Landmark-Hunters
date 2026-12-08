@@ -6,6 +6,7 @@ vi.mock('../lib/placePhoto', () => ({
   placePhotoKey: (l) => (l?.name ? `${l.name}|${l.lat}|${l.lng}` : null),
   peekPlacePhoto: () => undefined,
   loadPlacePhoto: (...a) => loadPlacePhoto(...a),
+  placePhotoRetryInMs: () => 0,
 }));
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -54,5 +55,51 @@ describe('LandmarkPostcard', () => {
     const links = [...container.querySelectorAll('a')];
     expect(container.textContent).toBe('Photo: Jane Doe, CC BY-SA 4.0');
     expect(links.map((a) => a.getAttribute('href'))).toEqual([credit.pageUrl, credit.licenseUrl]);
+  });
+
+  describe('street fallback photo', () => {
+    const STREET = 'https://commons.wikimedia.org/wiki/Special:FilePath/Street.jpg?width=1200';
+    const credit = { author: 'Jane Doe', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/', pageUrl: 'https://commons.wikimedia.org/wiki/File:Street.jpg' };
+    const lm = { id: 'f', name: 'F', lat: 3, lng: 4, categories: [], images: [], fallbackImage: STREET, imageCredits: { [STREET]: credit } };
+    const render = async (landmark) => {
+      container = document.createElement('div');
+      document.body.appendChild(container);
+      await act(async () => createRoot(container).render(<LandmarkPostcard landmark={landmark} size="lg" />));
+      await act(async () => {});
+    };
+
+    it('shows the fallback with its credit once Google has settled on nothing', async () => {
+      loadPlacePhoto.mockResolvedValueOnce(null);
+      await render(lm);
+      expect(container.querySelector('img').getAttribute('src')).toBe(STREET);
+      expect(container.querySelector('.place-photo-credit').textContent).toBe('Photo: Jane Doe, CC BY-SA 4.0');
+    });
+
+    it('a Google photo wins over the fallback', async () => {
+      await render({ ...lm, name: 'G' });
+      expect(container.querySelector('img').getAttribute('src')).toBe('https://lh3.googleusercontent.com/p');
+      expect(container.querySelector('.place-photo-credit').textContent).not.toContain('Jane Doe');
+    });
+
+    it('shimmers, not the fallback, while the Google lookup is pending', async () => {
+      loadPlacePhoto.mockReturnValueOnce(new Promise(() => {}));
+      await render({ ...lm, name: 'P' });
+      expect(container.querySelector('img')).toBeNull();
+      expect(container.querySelector('.photo-tile.is-pending')).not.toBeNull();
+    });
+
+    it('a stored image wins over the fallback', async () => {
+      await render({ ...lm, name: 'S', images: ['a.jpg'] });
+      expect([...container.querySelectorAll('img')].map((i) => i.getAttribute('src'))).toEqual(['a.jpg']);
+    });
+
+    it('a fallback that fails to load drops to "No photo yet"', async () => {
+      loadPlacePhoto.mockResolvedValueOnce(null);
+      await render({ ...lm, name: 'N' });
+      expect(container.querySelector('img').getAttribute('src')).toBe(STREET);
+      await act(async () => container.querySelector('img').dispatchEvent(new Event('error')));
+      expect(container.querySelector('img')).toBeNull();
+      expect(container.textContent).toContain('No photo yet');
+    });
   });
 });
