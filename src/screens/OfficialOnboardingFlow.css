@@ -112,6 +112,38 @@ html[data-theme='dark'] .oof {
 .oof-stops .oof-stop + .oof-stop {
   border-top: 1px solid var(--oof-line);
 }
+/* The summary's list (up to 12 stops) in compact rows, so it and Next fit
+   one screen: the name, then the time and length on the same line. The
+   rows aren't tappable, so they can be shorter than 44. */
+.oof-stops {
+  margin-top: 4px;
+}
+.oof-stops .oof-stop {
+  min-height: 0;
+  padding: 5px 0;
+  gap: 10px;
+}
+.oof-stops .oof-stop-num {
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+}
+.oof-stops .oof-stop-text {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.oof-stops .oof-stop-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 20px;
+}
+.oof-stops .oof-stop-meta {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 .oof-stop-num {
   flex-shrink: 0;
   display: grid;
@@ -290,10 +322,226 @@ button.oof-directions {
   outline-offset: 2px;
 }
 
+/* ---------- One phone screen (owner, 2026-12-08) ---------- */
+/* Where the flow runs full screen (the real route, body.onboarding-open,
+   and the Test tab's Full screen, .oof-full), a step marked .oof-fit is a
+   column no taller than the screen less the page's own chrome, so its
+   main button shows without scrolling. Text and buttons keep their size;
+   the first stop's map, the tour's phone and the closing photo give up
+   height first. On a tall phone nothing changes. The room is
+   --oo-avail-h (new-ui-live.css; .oof-full below). */
+body.onboarding-open .oof-fit,
+.oof-full .oof-fit {
+  display: flex;
+  flex-direction: column;
+  max-height: var(--oo-avail-h);
+}
+body.onboarding-open .oof-fit > *,
+.oof-full .oof-fit > * {
+  flex: none;
+}
+/* Flex margins don't collapse: keep the 16 above Mapr's line. */
+body.onboarding-open .oof-fit > .oof-sub + .nl-mapr,
+.oof-full .oof-fit > .oof-sub + .nl-mapr {
+  margin-top: 10px;
+}
+body.onboarding-open .oof-fit > .nl-mapr + .oof-note,
+.oof-full .oof-fit > .nl-mapr + .oof-note {
+  margin-top: 0;
+}
+body.onboarding-open .oof-fit > .nl-mapr + .oof-foot,
+.oof-full .oof-fit > .nl-mapr + .oof-foot {
+  margin-top: 4px;
+}
+/* The first stop's map: 240 tall when there's room, down to 120. Leaflet
+   fills it from the corners, since a shrunk box has no definite height
+   for a percentage. */
+body.onboarding-open .oof-fit > .oof-map,
+.oof-full .oof-fit > .oof-map {
+  position: relative;
+  flex: 0 1 240px;
+  height: auto;
+  min-height: 120px;
+}
+body.onboarding-open .oof-fit > .oof-map .leaflet-container,
+.oof-full .oof-fit > .oof-map .leaflet-container {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  width: auto;
+}
+
+/* Sign-up's three parts (the form, the tab tour, the closing photo) pass
+   the column down to the piece that can shrink. */
+body.onboarding-open .oof-signup > div,
+.oof-full .oof-signup > div,
+body.onboarding-open .oof-signup .tut,
+.oof-full .oof-signup .tut {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+}
+body.onboarding-open .oof-signup .tut > *,
+.oof-full .oof-signup .tut > * {
+  flex: none;
+}
+/* The tour: the phone's screen gives up height (380 down to 200). Its
+   half-scale page is placed from the corners for the same reason as the
+   map. */
+body.onboarding-open .oof-signup .tut > .tut-phone,
+.oof-full .oof-signup .tut > .tut-phone {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+body.onboarding-open .oof-signup .tut-phone > .tut-screen,
+.oof-full .oof-signup .tut-phone > .tut-screen {
+  flex: 0 1 380px;
+  height: auto;
+  min-height: 200px;
+}
+body.onboarding-open .oof-signup .tut-screen-inner,
+.oof-full .oof-signup .tut-screen-inner {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+/* The closing photo: the whole picture, narrower when the screen is short
+   (room left for Mapr's line and Finish). */
+body.onboarding-open .oof-signup .oo-hook-photo,
+.oof-full .oof-signup .oo-hook-photo {
+  width: fit-content;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
+body.onboarding-open .oof-signup .oo-hook-photo img,
+.oof-full .oof-signup .oo-hook-photo img {
+  width: auto;
+  max-width: 100%;
+  max-height: calc(var(--oo-avail-h) - 176px);
+}
+
+/* The sign-up form, tighter (same words, same 44 pt targets): less air
+   between Mapr's lines, the fields and the buttons. */
+.oof-signup .mapr-bubble {
+  margin-bottom: 8px;
+}
+.oof-signup .mapr-bubble-text {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.oof-signup .screen-title {
+  margin-bottom: 8px;
+}
+.oof-signup .screen-subtitle {
+  margin-bottom: 12px;
+}
+.oof-signup .lab-divider {
+  margin: 10px 0;
+}
+.oof-signup .field {
+  margin-bottom: 10px;
+}
+.oof-signup .field label {
+  margin-bottom: 4px;
+}
+.oof-signup .field input {
+  min-height: 44px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.oof-signup .check-age-label {
+  margin-bottom: 4px;
+}
+.oof-signup .btn-block {
+  min-height: 44px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+/* A short phone (iPhone SE): each field's label sits beside it. */
+@media (max-height: 740px) {
+  .oof-signup .field {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+  .oof-signup .field label {
+    flex: 0 0 104px;
+    margin-bottom: 0;
+    white-space: nowrap;
+  }
+  .oof-signup .screen-title {
+    margin-bottom: 4px;
+    font-size: 24px;
+  }
+  .oof-signup .screen-subtitle {
+    margin-bottom: 8px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .oof-signup .lab-divider {
+    margin: 6px 0;
+  }
+  .oof-signup .check-age-label {
+    margin-bottom: 0;
+  }
+  .oof-signup .field > :last-child {
+    flex: 1;
+    min-width: 0;
+  }
+  .oof-signup .mapr-bubble-text {
+    font-size: 14px;
+    line-height: 20px;
+  }
+}
+
+/* A short phone: the summary's title and spacing tighten so the most
+   stops show with Next. */
+@media (max-height: 740px) {
+  .oof-stops ~ .oof-foot {
+    margin-top: 12px;
+  }
+  .oof-stops .oof-stop {
+    padding: 3px 0;
+  }
+  .oof-commit > .oof-label + .oof-title {
+    font-size: 28px;
+    line-height: 32px;
+  }
+  .oof-commit > .oof-label ~ .nl-mapr {
+    margin: 12px 0;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+}
+
+/* The fit-to-screen net's two boxes (FitStep, useFitToScreen.js). The
+   probe is the room a step has: 0 tall, so off, wherever --oo-avail-h
+   isn't set. flow-root keeps the step's margins inside the box it
+   measures. */
+.oo-fit-probe {
+  position: absolute;
+  width: 0;
+  height: var(--oo-avail-h, 0px);
+  visibility: hidden;
+  pointer-events: none;
+}
+.oo-fit-box {
+  display: flow-root;
+}
+
 /* ---------- Test tab: full screen ---------- */
 /* The flow on its own, above everything (the tab bar too), in a phone-wide
-   column. Exit (44 pt) in the top corner; Escape closes it too. */
+   column. Exit (44 pt) in the top corner; Escape closes it too. Its edges,
+   the same three properties as the real route's (new-ui-live.css): the top
+   safe area and the 52px bar above, the bottom safe area and a 16px gap
+   below, and the height a step has between them. */
 .oof-full {
+  --oo-pad-top: calc(env(safe-area-inset-top, 0px) + 52px);
+  --oo-pad-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  --oo-avail-h: calc(100dvh - var(--oo-pad-top) - var(--oo-pad-bottom));
   position: fixed;
   inset: 0;
   z-index: 10000;
@@ -338,9 +586,10 @@ html[data-theme='dark'] .oof-full-btn {
 .oof-full-body {
   max-width: 430px;
   margin: 0 auto;
+  padding-bottom: var(--oo-pad-bottom);
 }
 .oof-full .nav-clear {
-  padding-bottom: 24px;
+  padding-bottom: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

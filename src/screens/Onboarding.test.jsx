@@ -9,7 +9,11 @@ import { ONBOARDING_VERSION } from '../lib/onboardingVersion';
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let container;
+let root;
 afterEach(() => {
+  // Unmounted, so the flow's body class (onboarding-open) never leaks.
+  act(() => root?.unmount());
+  root = null;
   container?.remove();
   vi.resetModules();
   vi.clearAllMocks();
@@ -184,7 +188,7 @@ async function renderFlow({ user = { uid: 'u', email: 'a@b.co', emailVerified: t
   const { default: Onboarding } = await import('./Onboarding.jsx');
   container = document.createElement('div');
   document.body.appendChild(container);
-  const root = createRoot(container);
+  root = createRoot(container);
   await act(async () => {
     root.render(
       <MemoryRouter initialEntries={['/onboarding']}>
@@ -894,6 +898,46 @@ describe('Onboarding: guest (iPhone app first run)', () => {
 });
 
 describe('Onboarding: layout', () => {
+  const chromeHidden = () => document.body.classList.contains('onboarding-open');
+
+  it('hides the header, where-am-i row, tab bar and the announcement and streak banners while the flow shows, and brings them back on finish', async () => {
+    const css = readFileSync('src/styles/new-ui-live.css', 'utf8');
+    expect(css).toMatch(
+      /body\.onboarding-open \.app-header,\s*body\.onboarding-open \.bottom-nav,\s*body\.onboarding-open \.where-am-i,\s*body\.onboarding-open \.announcement-banner,\s*body\.onboarding-open \.streak-warning-banner \{\s*display: none !important;/
+    );
+    // The offline banner stays (the fit-to-screen net counts it).
+    expect(css).not.toMatch(/body\.onboarding-open \.offline-banner/);
+    expect(chromeHidden()).toBe(false);
+    const el = await renderFlow({ profile: { onboardingProgress: { version: ONBOARDING_VERSION, step: 'heard' } }, isNew: false });
+    expect(el.textContent).toContain('How did you hear about Landmark Hunters?');
+    expect(chromeHidden()).toBe(true);
+    await click(button(el, 'Instagram'));
+    expect(el.textContent).toContain('map page');
+    expect(chromeHidden()).toBe(false);
+  });
+
+  it('brings them back when the flow unmounts any other way', async () => {
+    const el = await renderFlow();
+    expect(el.textContent).toContain('PITCH STEP');
+    expect(chromeHidden()).toBe(true);
+    act(() => root.unmount());
+    root = null;
+    expect(chromeHidden()).toBe(false);
+  });
+
+  it('keeps them on the email gate and when there is nothing to do', async () => {
+    const el = await renderFlow({ user: { uid: 'u', email: 'new@user.co', emailVerified: false }, profile: { onboardingSource: 'signup' }, isNew: true });
+    expect(el.textContent).toContain('Verify your email');
+    expect(chromeHidden()).toBe(false);
+    act(() => root.unmount());
+    root = null;
+    container.remove();
+    vi.resetModules();
+    const el2 = await renderFlow({ profile: { onboardingVersion: ONBOARDING_VERSION } });
+    expect(el2.textContent).toContain('profile page');
+    expect(chromeHidden()).toBe(false);
+  });
+
   it('the steps built from shared pieces get the 16 pt gutter, scoped to the flow', async () => {
     const css = readFileSync('src/screens/OfficialOnboardingFlow.css', 'utf8');
     const rule = css.match(/\.oof-gutter \{[^}]*\}/)[0];

@@ -38,7 +38,14 @@ function FitRoute({ points }) {
   const pointsKey = points.map((p) => `${p[0]},${p[1]}`).join(';');
   useEffect(() => {
     if (points.length === 1) map.setView(points[0], 14);
-    else if (points.length > 1) map.fitBounds(points, { padding: [48, 48], maxZoom: 16 });
+    else if (points.length > 1) {
+      // 48px around the route. Onboarding's map (.oof-plan) is sized to the
+      // room left on the screen and can be short, so there it's less, and
+      // the stops still get most of it. Elsewhere it's always 260px tall.
+      const short = map.getContainer().closest('.oof-plan');
+      const pad = short ? Math.min(48, Math.round(map.getSize().y / 5)) : 48;
+      map.fitBounds(points, { padding: [pad, pad], maxZoom: 16 });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, pointsKey]);
   return null;

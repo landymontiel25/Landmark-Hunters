@@ -8,6 +8,7 @@ import SignInForm from '../components/SignInForm';
 import TripCheckinStep from '../components/planBuilder/TripCheckinStep';
 import { HomeAsk } from './HometownTransition';
 import { planSummary, durationLabel } from '../lib/planBuilder';
+import { useFitToScreen } from '../lib/useFitToScreen';
 import { HEARD_FROM, cleanHeardFromOther } from '../lib/heardFromOptions';
 import { OO_TABS, PLAN_OO_IDS, PLAN_TO_OO, SAY, cityById, cityName, emphasizeEveryTime } from './officialOnboardingSteps';
 import './OfficialOnboardingFlow.css';
@@ -84,7 +85,7 @@ function Commit({ mode, trip, onNext }) {
   }
   const city = cityName({ label: trip.cityLabel || '' });
   return (
-    <div className="oof nav-clear">
+    <div className="oof nav-clear oof-commit">
       <p className="oof-label">Summary</p>
       <h1 className="oof-title">{mode === 'real' && trip.addedTo ? trip.addedTo : trip.name}</h1>
       <p className="oof-meta">{planSummary(trip)}</p>
@@ -250,7 +251,32 @@ function LabDone({ result, onRestart, onSeeMap }) {
   );
 }
 
-export default function OfficialOnboardingFlow({
+// Every step sits in a FitStep: where the flow runs full screen (the real
+// route and the Test tab's Full screen, which set --oo-avail-h) a step
+// that's still taller than the screen is zoomed to fit (useFitToScreen.js).
+// Elsewhere the probe is 0 tall and nothing changes. The two boxes are
+// always there, so going full screen and back never remounts the step.
+function FitStep({ watch, children }) {
+  const { boxRef, probeRef, zoom } = useFitToScreen({ watch });
+  return (
+    <div className="oo-fit">
+      <div ref={probeRef} className="oo-fit-probe" aria-hidden="true" />
+      <div ref={boxRef} className="oo-fit-box" data-fit-zoom={zoom}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export default function OfficialOnboardingFlow(props) {
+  return (
+    <FitStep watch={props.step}>
+      <FlowStep {...props} />
+    </FitStep>
+  );
+}
+
+function FlowStep({
   mode = 'real',
   step,
   steps,
@@ -331,7 +357,7 @@ export default function OfficialOnboardingFlow({
   if (step === 'checkin') {
     return (
       <TripCheckinStep
-        className="nav-clear"
+        className="nav-clear oof-fit"
         mode={mode}
         trip={trip}
         uid={uid}
@@ -355,7 +381,7 @@ export default function OfficialOnboardingFlow({
 
   if (step === 'signup') {
     return (
-      <div className="oof-gutter">
+      <div className="oof-gutter oof-signup oof-fit">
         <SignupStep
           lab={lab}
           guest={guest}

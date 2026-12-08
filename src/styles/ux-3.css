@@ -2792,6 +2792,24 @@ img {
   border: 0;
   border-radius: 0;
 }
+/* In the pitch's full-screen column (OnboardingPitch.css) the card is a
+   flex column that shrinks to the room left on a short phone: the photo
+   and the map shrink with it, down to a floor, instead of pushing Next
+   off the screen. Outside that column these change nothing. */
+.onb-pitch-card > .oo-intro-img.photo {
+  flex: 0 1 auto;
+  min-height: 180px;
+}
+.onb-pitch-card > .oo-intro-map {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.onb-pitch-card > .oo-intro-map .oo-intro-map-inner {
+  flex: 0 1 380px;
+  min-height: 200px;
+}
 /* Mapr's face in a bubble: the logo squircle at bubble size (owner,
    2026-11-14). */
 .mapr-bubble-face {

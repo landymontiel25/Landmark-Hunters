@@ -2622,6 +2622,48 @@ body.admin-panel-open .bottom-nav,
 body.admin-panel-open .where-am-i {
   display: none !important;
 }
+/* The onboarding flow (Onboarding.jsx, owner 2026-12-08): full screen too.
+   The page keeps only the safe areas plus a small gap, since there is no
+   header above it or tab bar below it to clear. The announcement and streak
+   banners are app chrome and step aside too. The offline banner stays (a
+   save may wait): it pushes the step down, and the fit-to-screen net
+   (useFitToScreen.js) counts what sits above the step. */
+body.onboarding-open .app-header,
+body.onboarding-open .bottom-nav,
+body.onboarding-open .where-am-i,
+body.onboarding-open .announcement-banner,
+body.onboarding-open .streak-warning-banner {
+  display: none !important;
+}
+/* The one place the full-screen flow's edges are worked out. --oo-avail-h
+   is the height a step has: the screen less these two gaps. Each safe area
+   is counted once, here, so the steps (OnboardingPitch.css,
+   OfficialOnboardingFlow.css, PlanBuilder.css) and the fit-to-screen net
+   (useFitToScreen.js) only ever read --oo-avail-h. The Test tab's Full
+   screen sets the same three on .oof-full (OfficialOnboardingFlow.css). */
+body.onboarding-open {
+  --oo-pad-top: calc(max(12px, env(safe-area-inset-top, 0px)) + 4px);
+  --oo-pad-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  --oo-avail-h: calc(100dvh - var(--oo-pad-top) - var(--oo-pad-bottom));
+}
+body.onboarding-open .app-main {
+  padding-top: var(--oo-pad-top);
+  padding-bottom: var(--oo-pad-bottom);
+}
+/* Each step already has its own 16px side gutter (.oof-gutter, .oof,
+   .pb-body), so on phones the shell adds only the landscape safe area,
+   matching the Test tab's Full screen. Desktop (theme.css, 1024px and up)
+   keeps its padding and centred max-width. */
+@media (max-width: 1023px) {
+  body.onboarding-open .app-main {
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+}
+/* No tab bar to clear, and the bottom gap above already has the safe area. */
+body.onboarding-open .app-main .nav-clear {
+  padding-bottom: 0;
+}
 .admin-panel {
   padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px calc(env(safe-area-inset-bottom, 0px) + 32px);
   max-width: 640px;

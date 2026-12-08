@@ -82,6 +82,7 @@ export default function StreakWarningBanner() {
   return (
     <button
       type="button"
+      className="streak-warning-banner"
       // aria-live keeps the same "announce the ticking countdown" behavior
       // role="status" gave, but on a real, keyboard-focusable, Enter/Space-
       // activatable control instead of a plain div only a mouse could use.

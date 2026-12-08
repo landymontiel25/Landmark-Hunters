@@ -54,6 +54,68 @@
   opacity: 1;
 }
 
+/* One phone screen, no scrolling (owner, 2026-12-08). Where the flow runs
+   full screen (the real route, and the Test tab's Full screen) the pitch is
+   a column no taller than the screen less the page's own chrome. Mapr's
+   line, the dots, Next and the account link keep their size; the picture
+   card gives up height first, so Next always shows. On a tall phone
+   nothing changes. */
+/* The room is --oo-avail-h: the screen less the page's edges, worked out
+   once (new-ui-live.css; OfficialOnboardingFlow.css for .oof-full). */
+body.onboarding-open .onb-pitch,
+.oof-full .onb-pitch {
+  display: flex;
+  flex-direction: column;
+  max-height: var(--oo-avail-h);
+}
+body.onboarding-open .onb-pitch > *,
+.oof-full .onb-pitch > * {
+  flex: none;
+}
+body.onboarding-open .onb-pitch .onb-pitch-card,
+.oof-full .onb-pitch .onb-pitch-card {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+/* Screen 2's drawing (TripBuiltAroundYou.css) in that column: its gaps
+   follow the screen's height, from full size on an 840pt phone down to 60%
+   at 730pt or less, and its city map gives up what is still short (it
+   scales down, centred, never cropped). The words keep their size. */
+.onb-pitch-card > .tbay {
+  flex: 0 1 auto;
+  min-height: 0;
+  padding: clamp(16.8px, (100dvh - 560px) * 0.1, 28px) 12px clamp(14.4px, (100dvh - 560px) * 0.0857, 24px);
+}
+.onb-pitch-card > .tbay > * {
+  flex: none;
+}
+.onb-pitch-card > .tbay .tbay-inputs {
+  margin-top: clamp(13.2px, (100dvh - 560px) * 0.0786, 22px);
+}
+.onb-pitch-card > .tbay .tbay-input {
+  gap: clamp(6px, (100dvh - 560px) * 0.0357, 10px);
+}
+.onb-pitch-card > .tbay .tbay-connect {
+  height: clamp(21.6px, (100dvh - 560px) * 0.1286, 36px);
+}
+.onb-pitch-card > .tbay .tbay-mapr-pin {
+  width: clamp(26.4px, (100dvh - 560px) * 0.1571, 44px);
+  height: clamp(33px, (100dvh - 560px) * 0.1964, 55px);
+}
+.onb-pitch-card > .tbay .tbay-arrow {
+  margin: clamp(3.6px, (100dvh - 560px) * 0.0214, 6px) 0 clamp(7.2px, (100dvh - 560px) * 0.0429, 12px);
+}
+.onb-pitch-card > .tbay .tbay-map {
+  flex: 0 1 auto;
+  min-height: 64px;
+}
+.onb-pitch-card > .tbay .tbay-caption {
+  margin-top: clamp(10.8px, (100dvh - 560px) * 0.0643, 18px);
+}
+
 /* "I already have an account": a quiet text link under Next. */
 .onb-pitch-account {
   display: block;
