@@ -228,6 +228,12 @@ const PAGE_SIZE = 25;
 // Each row shows the place's photo (owner, 2026-11-09), big enough to see
 // while scrolling; CSS rounds it (apple-live.css).
 const ROW_THUMB = 104;
+// The cards on the first screen of a page load their photos at once, at high
+// priority; the rest load as they near the screen (2026-12-08).
+const FIRST_SCREEN = 6;
+// Pages whose Google photos are looked up ahead: the one you're on and the
+// three after it (manager, 2026-12-08: lookups cost money).
+const PHOTO_LOOKUP_PAGES = 4;
 
 // One row of the landmark list. Memoized: with ~870 rows, re-rendering all of
 // them on every keystroke elsewhere, selection tick or GPS update froze phones.
@@ -245,10 +251,11 @@ const LandmarkRow = memo(function LandmarkRow({
   onOpenPhoto,
   onInfo,
   ratingSources,
+  priority,
 }) {
   const toggle = () => onToggle(l);
   const [menuOpen, setMenuOpen] = useState(false);
-  const thumb = <LandmarkThumb landmark={l} myPhoto={photo} size={ROW_THUMB} />;
+  const thumb = <LandmarkThumb landmark={l} myPhoto={photo} size={ROW_THUMB} priority={priority} />;
   return (
     <div className={`landmark-row lm-card ${isSelected ? 'selected' : ''} ${claimedMap[l.id] ? 'visited' : ''}`}>
       <div className="lm-card-photo">
@@ -793,12 +800,25 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
   // Popular waits for its order first, so it does not look up the places of a
   // page that is about to be reordered. A search looks nothing up.
   const pageRatings = usePageRatings(pageRows, nextPageRows, !!user && RATINGS_FLAGS.cardLine && !search.trim() && (!topWanted || top.ready) && (!reviewSortWanted || reviewTop.ready));
-  // Every photo on this page, and the next, starts loading as soon as the
-  // page shows: stored photos warm the browser cache, the rest ask Google
-  // (signed in), kept in memory for every tile (owner, 2026-11-16).
+  // Every tile's photo is decided as the list loads (2026-12-08): the page
+  // you're on and the PHOTO_LOOKUP_PAGES - 1 after it, exactly as shown
+  // (filtered and sorted), go to the photo lookup in that order, and again
+  // whenever you page or the list changes. Not the whole list: each Google
+  // lookup costs money and counts against the daily cap (manager, 2026-12-08).
+  // A card beyond them still asks for its own photo when it shows. Places
+  // with a stored photo cost no lookup. The page you're on and the next also
+  // have the photo each tile shows first (stored or street, no Google cost)
+  // fetched and decoded now. Each list replaces the last, so a list that only
+  // showed for a moment (All cities, before GPS picks your city) doesn't hold
+  // up this one.
+  const photoRows = useMemo(() => {
+    const start = shownPage * PAGE_SIZE;
+    return allRows.slice(start, start + PHOTO_LOOKUP_PAGES * PAGE_SIZE).filter((l) => l && l !== MORE_TAB && l !== SMART_DIVIDER && l.id && l.name);
+  }, [allRows, shownPage]);
   useEffect(() => {
-    prefetchPlacePhotos([...pageRows, ...nextPageRows].filter((l) => l && l.id && l.name));
-  }, [pageRows, nextPageRows]);
+    prefetchPlacePhotos(photoRows, { preload: 2 * PAGE_SIZE });
+  }, [photoRows]);
+  const firstScreen = useMemo(() => new Set(pageRows.filter((l) => l !== MORE_TAB && l !== SMART_DIVIDER).slice(0, FIRST_SCREEN)), [pageRows]);
   const goToPage = (n) => {
     setPage(n);
     window.scrollTo({ top: 0 });
@@ -862,6 +882,7 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
         photo={photo}
         isSelected={getRegionSelection(l.regionId).includes(l.id)}
         ratingSources={(topWanted && top.live[l.id]) || pageRatings[ratingKey(l)] || null}
+        priority={firstScreen.has(l)}
         distanceOrigin={coords || null}
         user={user}
         firebaseEnabled={firebaseEnabled}

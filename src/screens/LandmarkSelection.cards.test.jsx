@@ -204,4 +204,43 @@ describe('Landmarks tab', () => {
     await act(async () => el.querySelector('.lm-card-more').click());
     expect(buttons('Check In').length).toBeGreaterThan(0);
   }, 60000);
+
+  // 2026-12-08: a photo on every tile the moment the list opens, with
+  // Google lookups capped at the page you're on and the three after it.
+  it('hands the shown page and the next three to the photo lookup in order, re-targeted on paging, and loads the first screen at once', async () => {
+    const prefetch = vi.fn();
+    vi.doMock('../lib/placePhoto', async (orig) => ({ ...(await orig()), prefetchPlacePhotos: prefetch }));
+    try {
+      await renderIt();
+      const list = prefetch.mock.calls.at(-1)[0];
+      // Stored or street photos of this page and the next are decoded now.
+      expect(prefetch.mock.calls.at(-1)[1]).toEqual({ preload: 50 });
+      // Four pages, not the whole list.
+      expect(list).toHaveLength(100);
+      expect(list.every((l) => l.id && l.name)).toBe(true);
+      const titles = () => [...el.querySelectorAll('.landmark-row h4')].map((h) => h.textContent);
+      const shown = titles();
+      expect(shown).toHaveLength(25);
+      shown.forEach((title, i) => expect(title.endsWith(list[i].name)).toBe(true));
+      // Page 2: the window moves with it (pages 2 to 5).
+      const next = [...el.querySelectorAll('button')].find((b) => /^Next/.test(b.textContent.trim()));
+      await act(async () => next.click());
+      const moved = prefetch.mock.calls.at(-1)[0];
+      expect(moved).toHaveLength(100);
+      expect(moved.slice(0, 75)).toEqual(list.slice(25));
+      titles().forEach((title, i) => expect(title.endsWith(moved[i].name)).toBe(true));
+      await act(async () => [...el.querySelectorAll('button')].find((b) => /Previous/.test(b.textContent)).click());
+      expect(prefetch.mock.calls.at(-1)[0]).toEqual(list);
+      // The first six cards load their photos now, at high priority; the rest lazily.
+      const imgs = [...el.querySelectorAll('.landmark-row')].map((r) => r.querySelector('.lm-card-photo img'));
+      imgs.forEach((img, i) => {
+        if (!img) return;
+        expect(img.getAttribute('loading')).toBe(i < 6 ? 'eager' : 'lazy');
+        expect(img.getAttribute('fetchpriority')).toBe(i < 6 ? 'high' : null);
+      });
+      expect(imgs.slice(0, 6).filter(Boolean).length).toBeGreaterThan(0);
+    } finally {
+      vi.doUnmock('../lib/placePhoto');
+    }
+  }, 60000);
 });

@@ -6922,6 +6922,29 @@ p.tag {
 .landmark-thumb-wrap .landmark-thumb {
   display: block;
 }
+/* A better photo on its way in (usePhotoSwap): it loads hidden over the one
+   on screen, then fades in, so the tile is never blank. 200 ms state change. */
+.photo-incoming {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.photo-incoming.is-in {
+  opacity: 1;
+}
+.postcard-swap {
+  position: relative;
+  display: block;
+  line-height: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .photo-incoming {
+    transition: none;
+  }
+}
 /* Closed for good: the landmark page's note above its description. */
 .landmark-closed-note {
   color: var(--danger);

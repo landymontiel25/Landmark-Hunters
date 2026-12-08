@@ -7,6 +7,9 @@ vi.mock('../lib/placePhoto', () => ({
   peekPlacePhoto: () => undefined,
   loadPlacePhoto: (...a) => loadPlacePhoto(...a),
   placePhotoRetryInMs: () => 0,
+  promotePlacePhoto: () => {},
+  releasePlacePhoto: () => {},
+  forgetPlacePhoto: () => {},
 }));
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -111,11 +114,40 @@ describe('LandmarkPostcard', () => {
       expect(container.querySelector('.place-photo-credit').textContent).not.toContain('Jane Doe');
     });
 
-    it('shimmers, not the fallback, while the Google lookup is pending', async () => {
+    // Never blank (2026-12-08): the street photo shows at once, while Google
+    // is still being asked.
+    it('shows the fallback at once while the Google lookup is pending', async () => {
       loadPlacePhoto.mockReturnValueOnce(new Promise(() => {}));
       await render({ ...lm, name: 'P' });
-      expect(container.querySelector('img')).toBeNull();
-      expect(container.querySelector('.photo-tile.is-pending')).not.toBeNull();
+      expect(container.querySelector('img').getAttribute('src')).toBe(STREET);
+      expect(container.querySelector('.place-photo-credit').textContent).toBe('Nearby view · Photo: Jane Doe, CC BY-SA 4.0');
+      expect(container.querySelector('.photo-tile')).toBeNull();
+      expect(container.textContent).not.toContain('No photo yet');
+    });
+
+    it('a Google photo that arrives later fades in over the fallback, never leaving it blank', async () => {
+      let arrive;
+      loadPlacePhoto.mockReturnValueOnce(new Promise((r) => (arrive = r)));
+      await render({ ...lm, name: 'Swap' });
+      await act(async () => container.querySelector('img').dispatchEvent(new Event('load')));
+      await act(async () => arrive({ url: 'https://lh3.googleusercontent.com/s', attributions: [{ name: 'Sam' }] }));
+      const [shown, incoming] = container.querySelectorAll('img');
+      expect(shown.getAttribute('src')).toBe(STREET);
+      expect(container.querySelector('.place-photo-credit').textContent).toMatch(/^Nearby view · /);
+      expect(incoming.getAttribute('src')).toBe('https://lh3.googleusercontent.com/s');
+      expect(incoming.classList.contains('photo-incoming')).toBe(true);
+      await act(async () => incoming.dispatchEvent(new Event('load')));
+      expect(container.querySelector('.photo-incoming').classList.contains('is-in')).toBe(true);
+      await act(async () => new Promise((r) => setTimeout(r, 260)));
+      expect([...container.querySelectorAll('img')].map((i) => i.getAttribute('src'))).toEqual(['https://lh3.googleusercontent.com/s']);
+      expect(container.querySelector('.place-photo-credit').textContent).toBe('Photo: Sam via Google Maps');
+      expect(container.textContent).not.toContain('Nearby');
+    });
+
+    it("the landmark page's photo (lg) loads at once, at high priority", async () => {
+      await render({ ...lm, name: 'Eager', images: ['a.jpg'] });
+      expect(container.querySelector('img').getAttribute('loading')).toBe('eager');
+      expect(container.querySelector('img').getAttribute('fetchpriority')).toBe('high');
     });
 
     it('a stored image wins over the fallback', async () => {
