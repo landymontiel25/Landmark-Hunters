@@ -64,4 +64,29 @@ describe('Lightbox', () => {
     await act(async () => stage.click());
     expect(onClose).toHaveBeenCalled();
   });
+
+  it("shows a Wikimedia Commons photo's credit line", async () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    root = createRoot(host);
+    const commonsCredit = { author: 'Ann Lee', license: 'CC BY-SA 4.0', pageUrl: 'https://commons.wikimedia.org/wiki/File:A.jpg' };
+    await act(async () => root.render(<Lightbox src="https://example.com/a.jpg" commonsCredit={commonsCredit} onClose={() => {}} />));
+    const line = document.querySelector('.lightbox-credit');
+    expect(line.textContent).toBe('Photo: Ann Lee, CC BY-SA 4.0');
+    expect(line.querySelector('a').getAttribute('href')).toBe(commonsCredit.pageUrl);
+  });
+
+  it("shows only the Google credit when given both it and a Commons one", async () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    root = createRoot(host);
+    const credit = { attributions: [{ name: 'Joe Smith', uri: 'https://maps.google.com/joe' }] };
+    const commonsCredit = { author: 'Ann Lee', license: 'CC BY-SA 4.0', pageUrl: 'https://commons.wikimedia.org/wiki/File:A.jpg' };
+    await act(async () => root.render(<Lightbox src="https://example.com/a.jpg" credit={credit} commonsCredit={commonsCredit} onClose={() => {}} />));
+    const lines = document.querySelectorAll('.lightbox-credit');
+    expect(lines).toHaveLength(1);
+    expect(lines[0].textContent).toContain('Joe Smith');
+    expect(lines[0].textContent).toContain('via Google Maps');
+    expect(document.body.textContent).not.toContain('Ann Lee');
+  });
 });

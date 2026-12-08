@@ -40,6 +40,7 @@ import { RATING_QUEUED_MESSAGE, RATING_QUEUED_PHOTOS_MESSAGE, RATING_QUEUED_WITH
 import MyCommentEditor from '../components/MyCommentEditor';
 import LandmarkPostcard from '../components/LandmarkPostcard';
 import Lightbox from '../components/Lightbox';
+import { commonsCreditFor } from '../components/CommonsCredit';
 import ReviewReplies from '../components/ReviewReplies';
 import CheckInButton from '../components/CheckInButton';
 import RatingsSection from '../components/ratings/RatingsSection';
@@ -1646,7 +1647,7 @@ function LandmarkDetailBody() {
         </div>
       )}
 
-      <Lightbox src={lightboxSrc} alt="Visit photo" onClose={() => setLightboxSrc(null)} />
+      <Lightbox src={lightboxSrc} alt="Visit photo" commonsCredit={commonsCreditFor(landmark, lightboxSrc)} onClose={() => setLightboxSrc(null)} />
     </div>
   );
 }

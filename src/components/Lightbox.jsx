@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import PlacePhotoCredit from './PlacePhotoCredit';
+import CommonsCredit from './CommonsCredit';
 
 // Full-screen photo viewer: solid black, above everything (header and nav
 // hidden), and the page behind it can't scroll while it's open. Pinch to zoom
 // in and out (owner, 2026-11-18), drag to look around once zoomed, double-tap
 // to zoom in or back out. The ✕ closes it; so does a tap beside the photo
 // while it isn't zoomed. `credit` is a Google photo's { attributions } (its
-// "via Google Maps" line has to show wherever the photo does).
+// "via Google Maps" line has to show wherever the photo does);
+// `commonsCredit` is a stored Wikimedia Commons photo's credit (CommonsCredit),
+// shown as its "Photo: <author>, <license>" line.
 
 export const MAX_ZOOM = 5;
 const DOUBLE_TAP_ZOOM = 2.5;
@@ -26,7 +29,7 @@ const band = (over, dim) => (over * dim * 0.55) / (dim + 0.55 * over);
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-export default function Lightbox({ src, alt = 'Photo', credit = null, onClose }) {
+export default function Lightbox({ src, alt = 'Photo', credit = null, commonsCredit = null, onClose }) {
   // A photo that can't load says so in words instead of a broken-image icon
   // on a black screen.
   const [failedSrc, setFailedSrc] = useState(null);
@@ -222,6 +225,7 @@ export default function Lightbox({ src, alt = 'Photo', credit = null, onClose })
         )}
       </div>
       {credit && <PlacePhotoCredit photo={credit} className="lightbox-credit" />}
+      {!credit && commonsCredit && <CommonsCredit credit={commonsCredit} className="lightbox-credit" />}
       <button type="button" className="lightbox-close" onClick={onClose} aria-label="Close">
         {'\u{2715}'}
       </button>

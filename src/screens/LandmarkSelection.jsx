@@ -29,6 +29,7 @@ import { getMapView, nearestPickableCity, setMapView } from '../lib/nearestCity'
 import DirectionsButton from '../components/DirectionsButton';
 import LandmarkThumb from '../components/LandmarkThumb';
 import Lightbox from '../components/Lightbox';
+import { commonsCreditFor } from '../components/CommonsCredit';
 import ShareLandmarkButton from '../components/ShareLandmarkButton';
 import SaveLandmarkButton from '../components/SaveLandmarkButton';
 import AdmissionTag from '../components/AdmissionTag';
@@ -252,15 +253,16 @@ const LandmarkRow = memo(function LandmarkRow({
     <div className={`landmark-row lm-card ${isSelected ? 'selected' : ''} ${claimedMap[l.id] ? 'visited' : ''}`}>
       <div className="lm-card-photo">
         {/* Tap the photo for it full-screen, pinch to zoom (owner,
-            2026-11-18). A Google photo opens too, with its credit; only a
-            place with no photo at all opens its page instead. */}
+            2026-11-18). A Google photo opens too, with its credit, and a
+            Wikimedia Commons photo with its "Photo: <author>, <license>"
+            line; only a place with no photo at all opens its page instead. */}
         <button
           type="button"
           className="lr-thumb-btn"
           onClick={() => {
             const google = !photo && !l.images?.[0] ? peekPlacePhoto(l) : null;
             const src = photo || l.images?.[0] || google?.url;
-            if (src) onOpenPhoto({ src, alt: l.name, credit: google || null });
+            if (src) onOpenPhoto({ src, alt: l.name, credit: google || null, commonsCredit: commonsCreditFor(l, src) });
             else onInfo(l);
           }}
           aria-label={`View photo of ${l.name}`}
@@ -1161,7 +1163,7 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
           </div>
         </>
       )}
-      <Lightbox src={lightbox?.src} alt={lightbox?.alt} credit={lightbox?.credit} onClose={() => setLightbox(null)} />
+      <Lightbox src={lightbox?.src} alt={lightbox?.alt} credit={lightbox?.credit} commonsCredit={lightbox?.commonsCredit} onClose={() => setLightbox(null)} />
     </div>
   );
 }

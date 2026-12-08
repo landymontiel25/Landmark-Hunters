@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
 import UserAvatar from './UserAvatar';
+import CommonsCredit, { commonsCreditFor } from './CommonsCredit';
 import { REGIONS } from '../data/regions';
 import './MaprHome.css';
 
@@ -236,11 +237,17 @@ export default function MaprHome({
 
   const cards = useMemo(() => {
     const used = new Set();
-    return PROMPTS.map((p) => ({
-      ...p,
-      label: typeof p.title === 'function' ? p.title(city) : p.title,
-      photo: photoFor(region, p.prefer, used),
-    }));
+    return PROMPTS.map((p) => {
+      const photo = photoFor(region, p.prefer, used);
+      return {
+        ...p,
+        label: typeof p.title === 'function' ? p.title(city) : p.title,
+        photo,
+        // A catalog Commons photo carries its credit as a (c) badge (the
+        // cards are too narrow for the full line, as in LandmarkThumb).
+        credit: commonsCreditFor(null, photo),
+      };
+    });
   }, [region, city]);
 
   const recent = chats.slice(0, 3);
@@ -451,6 +458,7 @@ export default function MaprHome({
               <span className="mui-card-go">
                 <Icon size={16} stroke={2} d="M5 12h14M13 6l6 6-6 6" />
               </span>
+              <CommonsCredit credit={c.credit} compact className="commons-credit-tap" />
             </button>
           ))}
         </div>

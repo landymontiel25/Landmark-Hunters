@@ -7,6 +7,7 @@ import { getUserCheckins, isRealCheckin } from '../lib/leaderboard';
 import { oneVisitPerDay } from '../lib/realCheckin';
 import { getLandmark } from '../data/regions';
 import { warmImages } from '../lib/warmImages';
+import CommonsCredit, { commonsCreditFor } from './CommonsCredit';
 
 // Your memories as photo tiles at the top of Profile (owner, 2026-10-20),
 // newest first, one per place per day like My Memories. One row shows at
@@ -60,6 +61,8 @@ export default function ProfileMemories({ all = false }) {
       landmarkId: c.landmarkId,
       name: c.landmarkName || lm?.name || c.landmarkId,
       photo: own || myPhotos[c.landmarkId]?.[0] || lm?.images?.[0] || null,
+      // Only the landmark's stock Commons photo needs a credit, never theirs.
+      credit: own || myPhotos[c.landmarkId]?.[0] ? null : commonsCreditFor(lm, lm?.images?.[0]),
     };
   });
   const shown = all || open ? tiles : tiles.slice(0, PER_ROW);
@@ -84,6 +87,7 @@ export default function ProfileMemories({ all = false }) {
                 <div className="checkin-thumb-blank" style={{ width: '100%', height: '100%' }} />
               )}
               <span className="checkin-tile-name">{t.name}</span>
+              <CommonsCredit credit={t.credit} compact className="commons-credit-tap" />
             </button>
           ))}
         </div>

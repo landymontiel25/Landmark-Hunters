@@ -8,6 +8,7 @@ import { primaryCategory } from '../../lib/preferenceChains';
 import DirectionsButton from '../DirectionsButton';
 import { usePlacePhoto } from '../../lib/usePlacePhoto';
 import PlacePhotoCredit from '../PlacePhotoCredit';
+import CommonsCredit, { commonsCreditFor } from '../CommonsCredit';
 import { admissionText } from '../AdmissionTag';
 import GoogleAttribution from '../ratings/GoogleAttribution';
 import { formatCount } from '../../lib/ratingSources';
@@ -47,11 +48,23 @@ export function ChainLabel({ chain }) {
 
 // The place's photo, or -- with none in its data, or a broken one -- Google's;
 // with neither, the same plain tile LandmarkThumb falls back to (no icon).
+// A stored Wikimedia Commons photo carries its "Photo: <author>, <license>"
+// credit as LandmarkThumb does: a strip along the card's wide photo, the (c)
+// badge on a row's small one. Its links stop the tap from reaching the card.
 export function PickPhoto({ pick, className }) {
   const [failed, setFailed] = useState(null);
   const place = usePlacePhoto(pick, { enabled: !pick.image || failed === pick.image });
   if (pick.image && failed !== pick.image) {
-    return <img className={className} src={pick.image} alt="" loading="lazy" decoding="async" onError={() => setFailed(pick.image)} />;
+    const credit = commonsCreditFor(pick, pick.image);
+    const img = <img className={credit ? undefined : className} src={pick.image} alt="" loading="lazy" decoding="async" onError={() => setFailed(pick.image)} />;
+    if (!credit) return img;
+    const wide = className.includes('card');
+    return (
+      <span className={`${className} place-photo-host`}>
+        {img}
+        <CommonsCredit credit={credit} compact={!wide} className={wide ? 'mpp-photo-credit' : 'commons-credit-tap'} />
+      </span>
+    );
   }
   if (place.photo) {
     return (
