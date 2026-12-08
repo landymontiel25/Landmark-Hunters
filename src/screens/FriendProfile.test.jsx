@@ -14,11 +14,24 @@ let stats;
 const api = { removeFriend: vi.fn(async () => ({ ok: true })), getFriendSoloStreak: vi.fn(async () => streak) };
 const blockUser = vi.fn(async () => {});
 const reload = vi.fn(async () => {});
+const sendFriendRequest = vi.fn(async () => {});
+const follows = { followUser: vi.fn(async () => ({})), unfollowUser: vi.fn(async () => ({})), isFollowing: vi.fn(async () => false) };
+let friendUids;
+let pending;
 
 vi.mock('../lib/AuthContext', () => ({ useAuth: () => ({ user: { uid: 'me' } }) }));
-vi.mock('../lib/FriendsContext', () => ({ useFriends: () => ({ friendUids: new Set(['ann']), friendsKnown: true, reload }) }));
+vi.mock('../lib/FriendsContext', () => ({ useFriends: () => ({ friendUids, friendsKnown: true, reload, myUsername: 'me' }) }));
 vi.mock('../lib/ToastContext', () => ({ useToast: () => ({ show: vi.fn() }) }));
-vi.mock('../lib/friends', () => ({ getUserProfile: vi.fn(async () => profile) }));
+vi.mock('../lib/friends', () => ({
+  getUserProfile: vi.fn(async () => profile),
+  hasPendingRequestTo: vi.fn(async () => pending),
+  sendFriendRequest: (...a) => sendFriendRequest(...a),
+}));
+vi.mock('../lib/followsApi', () => ({
+  followUser: (...a) => follows.followUser(...a),
+  unfollowUser: (...a) => follows.unfollowUser(...a),
+  isFollowing: (...a) => follows.isFollowing(...a),
+}));
 vi.mock('../lib/blocks', () => ({ listBlockedUsers: vi.fn(async () => blocked), blockUser: (...a) => blockUser(...a) }));
 vi.mock('../lib/friendProfileApi', () => ({ getFriendSoloStreak: (...a) => api.getFriendSoloStreak(...a), removeFriend: (...a) => api.removeFriend(...a) }));
 vi.mock('../lib/leaderboard', () => ({
@@ -36,6 +49,11 @@ let root;
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   localStorage.clear();
+  friendUids = new Set(['ann']);
+  pending = false;
+  sendFriendRequest.mockClear();
+  follows.followUser.mockClear();
+  follows.isFollowing = vi.fn(async () => false);
   profile = { uid: 'ann', username: 'ann', displayName: 'Ann Lee', public: true, createdAt: ts(2026, 3, 14), homeAddress: '1 Secret St', email: 'ann@example.com' };
   blocked = [];
   const today = new Date();
@@ -86,7 +104,8 @@ describe('FriendProfile', () => {
     expect(container.querySelector('h1').textContent).toBe('Ann Lee');
     expect(text()).toContain('@ann');
     expect(rowValue('Joined')).toMatch(/2026/);
-    expect(rowValue('Trainer level')).toBe('6'); // 2,500 lifetime points
+    expect(container.querySelector('.pfx-level').textContent).toContain('Level 6'); // 2,500 lifetime points
+    expect(container.querySelector('.pfx-level').textContent).toContain('2,500 points');
     expect(rowValue('Points')).toBe('450 pts');
     expect(rowValue('Rank among your friends')).toBe('#2 of 3');
     expect([rowValue('Check-ins'), rowValue('Cities'), rowValue('Countries')]).toEqual(['12', '3', '2']);
@@ -97,9 +116,9 @@ describe('FriendProfile', () => {
     expect(button('Block')).toBeTruthy();
   });
 
-  it('shows nothing it should not: no badges, pair streaks, map, home or email', async () => {
+  it('shows nothing it should not: no pair streaks, map, home or email', async () => {
     await mount();
-    expect(text()).not.toMatch(/badge|pair|streak with|1 Secret St|example\.com|home/i);
+    expect(text()).not.toMatch(/pair|streak with|1 Secret St|example\.com|home/i);
     expect(container.querySelector('.leaflet-container, .map, [class*="map"]')).toBeNull();
   });
 
@@ -124,7 +143,7 @@ describe('FriendProfile', () => {
     checkins = [];
     profile = { ...profile, displayName: '', createdAt: null };
     await mount();
-    for (const label of ['Joined', 'Trainer level', 'Points', 'Rank among your friends', 'Check-ins', 'Cities', 'Countries', 'Landmark', 'City', 'Date']) {
+    for (const label of ['Joined', 'Points', 'Rank among your friends', 'Check-ins', 'Cities', 'Countries', 'Landmark', 'City', 'Date']) {
       expect(rowValue(label)).toBe('–');
     }
   });
@@ -134,6 +153,7 @@ describe('FriendProfile', () => {
     await mount();
     expect(text()).toContain('Private profile');
     expect(rowValue('Joined')).toMatch(/2026/);
+    expect(container.querySelector('.pfx-counts')).toBeNull();
     expect(rowValue('Points')).toBeUndefined();
     expect(rowValue('Check-ins')).toBeUndefined();
     expect(rowValue('Landmark')).toBeUndefined();
@@ -172,5 +192,114 @@ describe('FriendProfile', () => {
     expect(blockUser).toHaveBeenCalledWith('me', 'ann', 'ann');
     expect(api.removeFriend).toHaveBeenCalledWith('ann');
     expect(container.querySelector('.where').textContent).toBe('/profile');
+  });
+
+  it('has the same header as your own Profile: picture, names, level, counts, bio and link', async () => {
+    profile = { ...profile, followerCount: 7, followingCount: 3, bio: 'Coffee and murals.', link: 'ann.example.com/trips' };
+    checkins = [
+      { id: 'a', landmarkId: 'tower', visited: true, createdAt: ts(2026, 11, 2) },
+      { id: 'b', landmarkId: 'tower', visited: true, createdAt: ts(2026, 11, 3) },
+      { id: 'c', landmarkId: 'park', visited: true, createdAt: ts(2026, 11, 4) },
+    ];
+    await mount();
+    expect(container.querySelector('.pfx-hero .user-avatar')).toBeTruthy();
+    const count = (id) => container.querySelector(`[data-count="${id}"] .pfx-count-num`).textContent;
+    expect([count('landmarks'), count('checkins'), count('following'), count('followers')]).toEqual(['2', '12', '3', '7']);
+    expect(text()).toContain('Coffee and murals.');
+    const link = container.querySelector('.pfx-bio-link');
+    expect(link.getAttribute('href')).toBe('https://ann.example.com/trips');
+    expect(link.getAttribute('rel')).toContain('noopener');
+    expect(link.getAttribute('target')).toBe('_blank');
+  });
+
+  it('never turns a javascript: link into a link', async () => {
+    profile = { ...profile, link: 'javascript:alert(1)' };
+    await mount();
+    expect(container.querySelector('.pfx-bio-link')).toBeNull();
+  });
+
+  it('shows Follow and, for a friend, Friends instead of Add Friend', async () => {
+    await mount();
+    expect(button('Follow')).toBeTruthy();
+    expect(button('Friends').disabled).toBe(true);
+    expect(button('Add Friend')).toBeUndefined();
+    expect(button('Edit Profile')).toBeUndefined();
+    await act(async () => button('Follow').click());
+    expect(follows.followUser).toHaveBeenCalledWith('ann');
+    expect(button('Following')).toBeTruthy();
+    expect(container.querySelector('[data-count="followers"] .pfx-count-num').textContent).toBe('1');
+  });
+
+  it('someone who is not a friend yet gets Follow and Add Friend, which sends a request', async () => {
+    friendUids = new Set();
+    await mount();
+    expect(container.querySelector('h1').textContent).toBe('Ann Lee');
+    expect(button('Follow')).toBeTruthy();
+    expect(button('Remove friend')).toBeUndefined();
+    expect(button('Block')).toBeTruthy();
+    // Only the header: none of the friend rows, and the counts don't open lists.
+    for (const label of ['Joined', 'Points', 'Rank among your friends', 'Check-ins', 'Cities', 'Countries', 'Landmark', 'City', 'Date']) {
+      expect(rowValue(label), label).toBeUndefined();
+    }
+    expect(text()).not.toContain('Last check-in');
+    expect(text()).not.toContain('Freedom Tower');
+    expect(container.querySelector('.pfx-badges')).toBeNull();
+    expect(container.querySelector('[data-count="checkins"]').tagName).toBe('DIV');
+    expect(container.querySelector('[data-count="checkins"] .pfx-count-num').textContent).toBe('12');
+    await act(async () => button('Add Friend').click());
+    expect(sendFriendRequest).toHaveBeenCalledWith(expect.objectContaining({ uid: 'me', username: 'me' }), expect.objectContaining({ uid: 'ann', username: 'ann' }));
+    expect(button('Request sent').disabled).toBe(true);
+  });
+
+  it('a request already out shows as sent', async () => {
+    friendUids = new Set();
+    pending = true;
+    await mount();
+    expect(button('Request sent')).toBeTruthy();
+  });
+
+  it('a public non-friend whose check-ins are refused (they blocked you) is unavailable', async () => {
+    friendUids = new Set();
+    const { getUserStats } = await import('../lib/leaderboard');
+    getUserStats.mockImplementationOnce(async () => {
+      throw Object.assign(new Error('x'), { code: 'permission-denied' });
+    });
+    await mount();
+    expect(text()).toContain("This profile isn't available");
+  });
+
+  it('a private profile that is not a friend shows only the header and a note', async () => {
+    friendUids = new Set();
+    profile = { ...profile, public: false };
+    await mount();
+    expect(container.querySelector('h1').textContent).toBe('Ann Lee');
+    expect(text()).toContain('Private profile');
+    expect(container.querySelector('.pfx-counts')).toBeNull();
+    expect(rowValue('Joined')).toBeUndefined();
+    expect(button('Add Friend')).toBeTruthy();
+    expect(button('Block')).toBeTruthy();
+  });
+
+  it('a friend sees the badge grid with what they have earned', async () => {
+    profile = { ...profile, badgeEarnedAt: { 'checkins-1': { seconds: 1 } } };
+    await mount();
+    const earned = [...container.querySelectorAll('.pfx-badge.is-earned .pfx-badge-label')].map((b) => b.textContent);
+    expect(earned).toContain('First Steps');
+    expect(earned).toContain('Adventurer'); // 12 check-ins
+  });
+
+  it('a public profile shows their home city (city only) and travel preferences', async () => {
+    friendUids = new Set();
+    profile = { ...profile, homeCity: 'miami', travelPrefs: ['food'] };
+    await mount();
+    expect(container.querySelector('.pfx-home').textContent).toContain('Miami');
+    expect(container.querySelector('.pfx-pref').textContent).toContain('Food');
+  });
+
+  it('a private profile hides the home city and travel preferences', async () => {
+    profile = { ...profile, public: false, homeCity: 'miami', travelPrefs: ['food'] };
+    await mount();
+    expect(container.querySelector('.pfx-home')).toBeNull();
+    expect(container.querySelector('.pfx-prefs')).toBeNull();
   });
 });

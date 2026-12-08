@@ -1,0 +1,332 @@
+/* Edit Profile (docs/design-language.md): a white page (black in dark
+   mode), Inter, one gold action (Save), hairline fields on the 4 pt grid.
+   Selected chips are gold-soft, as the design language's chip part. */
+
+.ep {
+  --ep-bg: #000000;
+  --ep-surface: #141414;
+  --ep-line: #242424;
+  --ep-text: #f5f5f5;
+  --ep-gold: #d4a42a;
+  --ep-gold-text: #e0b649;
+  --ep-gold-ink: #1a1300;
+  --ep-gold-soft: rgba(212, 164, 42, 0.16);
+  --ep-red: #ff6961;
+  --ep-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  min-height: 100%;
+  padding: 0 16px 120px;
+  background: var(--ep-bg);
+  color: var(--ep-text);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+html[data-theme='light'] .ep {
+  --ep-bg: #ffffff;
+  --ep-surface: #f5f5f5;
+  --ep-line: #ebebeb;
+  --ep-text: #0a0a0a;
+  --ep-gold: #c9971a;
+  --ep-gold-text: #8a6512;
+  --ep-gold-soft: rgba(201, 151, 26, 0.12);
+  --ep-red: #c4271b;
+}
+
+.ep *,
+.ep *::before,
+.ep *::after {
+  box-sizing: border-box;
+}
+
+.ep :is(button, input, textarea, select) {
+  font-family: inherit;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ep :focus-visible {
+  outline: 2px solid var(--ep-gold);
+  outline-offset: 2px;
+}
+
+/* ---------- Top bar: Cancel, title, Save ---------- */
+.ep-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 -4px 12px;
+}
+
+.ep-bar-title {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.375;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+.ep-bar-btn {
+  justify-self: start;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 200ms var(--ep-ease);
+}
+
+.ep-bar-btn:active {
+  opacity: 0.45;
+  transition-duration: 0ms;
+}
+
+/* The one main action: a gold pill. */
+.ep-bar-save {
+  justify-self: end;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--ep-gold);
+  color: var(--ep-gold-ink);
+  font-weight: 600;
+  /* 36 pt pill, 44 pt touch target. */
+  position: relative;
+}
+
+.ep-bar-save::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+
+.ep-bar-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---------- Picture ---------- */
+.ep-avatar-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 28px;
+}
+
+.ep-avatar-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  border-radius: 28px;
+  cursor: pointer;
+}
+
+.ep .ep-avatar {
+  width: 96px;
+  height: 96px;
+  font-size: 2.25rem;
+}
+
+.ep-link-btn {
+  min-height: 44px;
+  padding: 0 8px;
+  border: none;
+  background: none;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---------- Fields ---------- */
+.ep-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.ep-field {
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+.ep-label {
+  display: block;
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 0.6875rem;
+  line-height: 1.27;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ep-input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--ep-line);
+  border-radius: 12px;
+  background: var(--ep-bg);
+  font-size: 1rem;
+  line-height: 1.375;
+  appearance: none;
+}
+
+.ep-input::placeholder {
+  color: var(--ep-text);
+  opacity: 0.45;
+}
+
+.ep-input:focus {
+  border-color: var(--ep-text);
+  outline: none;
+}
+
+.ep-textarea {
+  resize: none;
+}
+
+.ep-select {
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 36px;
+}
+
+.ep-handle {
+  position: relative;
+}
+
+.ep-handle-at {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1rem;
+  pointer-events: none;
+}
+
+.ep-handle-input {
+  padding-left: 30px;
+}
+
+/* Locked for now: greyed out, the date says when. */
+.ep-field.is-locked .ep-handle {
+  opacity: 0.5;
+}
+
+.ep-field.is-locked .ep-handle-input {
+  background: var(--ep-surface);
+}
+
+.ep-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 0.8125rem;
+  line-height: 1.38;
+}
+
+.ep-counter {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.ep-error {
+  color: var(--ep-red);
+}
+
+.ep-save-error {
+  margin: 20px 0 0;
+  font-size: 0.8125rem;
+}
+
+/* ---------- Chips ---------- */
+.ep-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ep-suggest {
+  margin-top: 8px;
+}
+
+.ep-chip {
+  min-height: 36px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 999px;
+  background: var(--ep-surface);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  position: relative;
+  transition: transform 220ms var(--ep-ease), background-color 200ms var(--ep-ease), color 200ms var(--ep-ease);
+}
+
+.ep-chip::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+
+.ep-chip:active {
+  transform: scale(0.96);
+  transition-duration: 90ms;
+}
+
+.ep-chip.on {
+  background: var(--ep-gold-soft);
+  color: var(--ep-gold-text);
+  font-weight: 600;
+}
+
+/* ---------- Guest ---------- */
+.ep-guest {
+  padding-top: 28px;
+}
+
+.ep-guest-title {
+  margin: 0 0 12px;
+  font-size: 2rem;
+  line-height: 1.19;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.ep-guest-text {
+  margin: 0 0 20px;
+  font-size: 0.9375rem;
+  line-height: 1.47;
+}
+
+.ep-primary {
+  min-height: 50px;
+  padding: 0 22px;
+  border: none;
+  border-radius: 999px;
+  background: var(--ep-gold);
+  color: var(--ep-gold-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ep-chip,
+  .ep-chip:active {
+    transform: none;
+    transition: background-color 200ms var(--ep-ease), color 200ms var(--ep-ease);
+  }
+}

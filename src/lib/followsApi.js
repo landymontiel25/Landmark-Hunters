@@ -39,3 +39,10 @@ export async function listMyFollowing(myUid) {
   const snap = await getDocs(query(collection(db, 'follows'), where('followerUid', '==', myUid)));
   return snap.docs.map((d) => ({ uid: d.data().followeeUid, createdAtMs: d.data().createdAtMs || 0 })).sort((a, b) => b.createdAtMs - a.createdAtMs);
 }
+
+// The people who follow you, newest first: [{ uid, createdAtMs }].
+export async function listMyFollowers(myUid) {
+  if (!db || !myUid) return [];
+  const snap = await getDocs(query(collection(db, 'follows'), where('followeeUid', '==', myUid)));
+  return snap.docs.map((d) => ({ uid: d.data().followerUid, createdAtMs: d.data().createdAtMs || 0 })).sort((a, b) => b.createdAtMs - a.createdAtMs);
+}

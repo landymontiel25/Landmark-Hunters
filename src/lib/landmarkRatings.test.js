@@ -34,13 +34,31 @@ describe('loadLandmarkRatings', () => {
     await loadLandmarkRatings(lm, { fetchImpl });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
-  it('signed out, a server error or a network error all resolve to no data', async () => {
+  it('signed out resolves to no data; a server error or a network error resolve to no data marked failed', async () => {
     headers = {};
     const fetchImpl = ok({ google: { rating: 4 } });
     expect(await loadLandmarkRatings(lm, { fetchImpl })).toEqual({ google: null, googleNoRating: false });
     expect(fetchImpl).not.toHaveBeenCalled();
     headers = { Authorization: 'Bearer t' };
-    expect(await loadLandmarkRatings(lm, { fetchImpl: vi.fn(async () => ({ ok: false, status: 500 })) })).toEqual({ google: null, googleNoRating: false });
-    expect(await loadLandmarkRatings(lm, { detail: true, fetchImpl: vi.fn(async () => { throw new Error('offline'); }) })).toEqual({ google: null, googleNoRating: false });
+    const failed = { google: null, googleNoRating: false, failed: true };
+    expect(await loadLandmarkRatings(lm, { fetchImpl: vi.fn(async () => ({ ok: false, status: 500 })) })).toEqual(failed);
+    expect(await loadLandmarkRatings(lm, { detail: true, fetchImpl: vi.fn(async () => { throw new Error('offline'); }) })).toEqual(failed);
+    // The server answered, but Google's lookup failed on its side.
+    expect(await loadLandmarkRatings(lm, { fetchImpl: ok({ google: null }) })).toEqual(failed);
+  });
+  it('a pause after a 429 never blanks a place already answered; the rest resolve as failed', async () => {
+    const other = { id: 'independence-hall', regionId: 'philly' };
+    await loadLandmarkRatings(lm, { fetchImpl: ok({ google: { rating: 4.5, count: 10 } }) });
+    await loadLandmarkRatings(other, { fetchImpl: vi.fn(async () => ({ ok: false, status: 429 })) });
+    const fetchImpl = ok({ google: { rating: 3, count: 2 } });
+    expect((await loadLandmarkRatings(lm, { fetchImpl })).google.rating).toBe(4.5);
+    expect(await loadLandmarkRatings({ id: 'x', regionId: 'philly' }, { fetchImpl })).toEqual({ google: null, googleNoRating: false, failed: true });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+  it('a card reuses the rating the place\'s page already loaded', async () => {
+    await loadLandmarkRatings(lm, { detail: true, fetchImpl: ok({ google: { rating: 4.1, count: 9, snippets: [] } }) });
+    const fetchImpl = ok({ google: { rating: 1, count: 1 } });
+    expect((await loadLandmarkRatings(lm, { fetchImpl })).google.rating).toBe(4.1);
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 });

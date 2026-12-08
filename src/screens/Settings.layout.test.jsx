@@ -1,0 +1,187 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { createRoot } from 'react-dom/client';
+import { act } from 'react';
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { ALERT_GROUPS, ALERT_GROUP_IDS } from '../lib/alerts';
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+let container;
+afterEach(() => {
+  container?.remove();
+  document.body.innerHTML = '';
+  vi.resetModules();
+  vi.clearAllMocks();
+});
+
+async function renderSettings({ providers = ['password'], isGuest = false, canUseAdminMode = false, resetPassword = vi.fn(async () => {}) } = {}) {
+  const user = isGuest
+    ? { uid: 'g1', email: null, emailVerified: false, isAnonymous: true, providerData: [] }
+    : {
+        uid: 'u1',
+        email: 'a@b.co',
+        emailVerified: true,
+        metadata: { creationTime: '2026-03-04T12:00:00Z' },
+        providerData: providers.map((providerId) => ({ providerId })),
+      };
+  vi.doMock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false }, registerPlugin: () => ({}) }));
+  vi.doMock('../lib/AuthContext', () => ({
+    useAuth: () => ({
+      user,
+      isGuest,
+      firebaseEnabled: true,
+      signOutUser: vi.fn(),
+      resendVerification: vi.fn(),
+      resetPassword,
+      refreshUser: async () => {},
+      changePassword: vi.fn(),
+      deleteAccount: vi.fn(),
+    }),
+  }));
+  vi.doMock('../lib/FriendsContext', () => ({ useFriends: () => ({ myProfile: {}, reload: async () => {} }) }));
+  vi.doMock('../lib/useTheme', () => ({ useTheme: () => ({ theme: 'light', toggleTheme: () => {} }) }));
+  vi.doMock('../lib/UnitsContext', () => ({
+    useUnits: () => ({ units: 'imperial', mode: 'auto', setMode: () => {}, autoCountry: 'US' }),
+    countryName: () => 'United States',
+  }));
+  vi.doMock('../lib/AdminModeContext', () => ({
+    useAdminMode: () => ({ adminMode: false, canUseAdminMode, setAdminMode: () => {} }),
+  }));
+  vi.doMock('../lib/ToastContext', () => ({ useToast: () => ({ show: vi.fn() }), runOptimistic: vi.fn() }));
+  vi.doMock('../lib/alertPrefs', () => ({ getAlertPrefs: async () => ({}), setAlertPref: vi.fn(async () => {}) }));
+  vi.doMock('../components/LocationAutocomplete', () => ({ default: () => <div /> }));
+  vi.doMock('../components/PreferenceChips', () => ({ default: () => <div /> }));
+  vi.doMock('../components/SafetyList', () => ({ default: () => <div className="card section">Blocked &amp; Reported</div> }));
+
+  const { default: Settings } = await import('./Settings.jsx');
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  await act(async () => {
+    createRoot(container).render(
+      <MemoryRouter initialEntries={['/settings']}>
+        <Routes>
+          <Route path="/settings" element={<Settings />} />
+          <Route path="/profile/edit" element={<p>edit profile screen</p>} />
+        </Routes>
+      </MemoryRouter>
+    );
+  });
+  return { resetPassword };
+}
+
+const sections = () => [...document.querySelectorAll('.st-section')];
+const section = (id) => document.querySelector(`.st-section[data-section="${id}"]`);
+const rowTitles = (el) => [...el.querySelectorAll('.st-row-title')].map((t) => t.textContent);
+const rowByTitle = (title) => [...document.querySelectorAll('.st-row')].find((r) => r.querySelector('.st-row-title')?.textContent === title);
+
+async function type(el, value) {
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+  await act(async () => {
+    setter.call(el, value);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
+describe('Settings layout', () => {
+  it('groups the page as Account, Privacy, Notifications, Game and travel, Your taste, Help and about', async () => {
+    await renderSettings();
+    expect(sections().map((s) => s.dataset.section)).toEqual(['account', 'privacy', 'notifications', 'game', 'taste', 'help']);
+    expect(sections().map((s) => s.querySelector('.st-heading').textContent)).toEqual([
+      'Account',
+      'Privacy',
+      'Notifications',
+      'Game and travel',
+      'Your taste',
+      'Help and about',
+    ]);
+  });
+
+  it("starts Account with an Edit Profile row that opens /profile/edit, and has no profile fields of its own", async () => {
+    await renderSettings();
+    const first = section('account').querySelector('.st-row');
+    expect(first.querySelector('.st-row-title').textContent).toBe('Edit Profile');
+    expect(first.getAttribute('href')).toBe('/profile/edit');
+    expect(document.querySelector('input[name="bio"], textarea[name="bio"]')).toBeNull();
+    await act(async () => first.click());
+    expect(document.body.textContent).toContain('edit profile screen');
+  });
+
+  it('puts Privacy second, with the public profile switch and the blocked list', async () => {
+    await renderSettings();
+    const privacy = sections()[1];
+    expect(privacy.dataset.section).toBe('privacy');
+    expect(rowTitles(privacy)).toContain('Public profile');
+    expect(privacy.textContent).toContain('Blocked & Reported');
+  });
+
+  it('shows how you sign in and your email, with Change Password and the reset link under Account', async () => {
+    await renderSettings();
+    const account = section('account');
+    expect(rowByTitle('Signed in with').querySelector('.st-value').textContent).toBe('Email and password');
+    expect(rowByTitle('Email').querySelector('.st-value').textContent).toBe('a@b.co');
+    expect(rowTitles(account)).toEqual(expect.arrayContaining(['Change Password', 'Email me a reset link', 'Delete Account']));
+    expect(rowTitles(account).at(-1)).toBe('Delete Account');
+    expect(rowByTitle('Joined').textContent).toContain('Mar 4, 2026');
+  });
+
+  it('a Google-only account sees "Google" and no password rows', async () => {
+    await renderSettings({ providers: ['google.com'] });
+    expect(rowByTitle('Signed in with').querySelector('.st-value').textContent).toBe('Google');
+    expect(rowByTitle('Change Password')).toBeUndefined();
+    expect(rowByTitle('Email me a reset link')).toBeUndefined();
+  });
+
+  it('never puts a typed password into the page: the fields are masked and have no value attribute', async () => {
+    await renderSettings();
+    await act(async () => rowByTitle('Change Password').click());
+    const ids = ['current-password', 'new-password', 'confirm-password'];
+    for (const id of ids) await type(document.getElementById(id), `secret-${id}`);
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      expect(el.type).toBe('password');
+      expect(el.hasAttribute('value')).toBe(false);
+      expect(document.body.innerHTML).not.toContain(`secret-${id}`);
+    }
+    // Cancel forgets them: opening again starts empty.
+    await act(async () => [...document.querySelectorAll('button')].find((b) => b.textContent === 'Cancel').click());
+    await act(async () => rowByTitle('Change Password').click());
+    for (const id of ids) expect(document.getElementById(id).value).toBe('');
+  });
+
+  it('emails a reset link to the account email', async () => {
+    const { resetPassword } = await renderSettings();
+    await act(async () => rowByTitle('Email me a reset link').click());
+    expect(resetPassword).toHaveBeenCalledWith('a@b.co');
+    expect(document.querySelector('[role="status"]').textContent).toContain('We sent a reset link to a@b.co');
+  });
+
+  it('splits notification switches into Social and Game, each alert once', async () => {
+    await renderSettings();
+    const groups = [...section('notifications').querySelectorAll('.st-group')];
+    const byLabel = Object.fromEntries(groups.map((g) => [g.querySelector('.st-label')?.textContent, rowTitles(g)]));
+    expect(rowTitles(section('notifications'))[0]).toBe('Push Notifications');
+    expect(byLabel.Social).toEqual(['newFollower', 'followTip', 'tipWent', 'tipHelpful'].map((g) => ALERT_GROUPS[g].label));
+    expect(byLabel.Game).toEqual(['nearbyFind', 'levelUp'].map((g) => ALERT_GROUPS[g].label));
+    expect([...byLabel.Social, ...byLabel.Game].sort()).toEqual(ALERT_GROUP_IDS.map((g) => ALERT_GROUPS[g].label).sort());
+  });
+
+  it('ends with Sign Out, after Admin Mode, the legal rows and the version', async () => {
+    await renderSettings({ canUseAdminMode: true });
+    const help = rowTitles(section('help'));
+    expect(help).toEqual(['Help', 'Request a Feature', 'Report a Bug', 'Terms of Service', 'Privacy Policy', 'Version', 'Open Admin Mode', 'Sign Out']);
+    expect(rowByTitle('Version').querySelector('.st-value').textContent).toBe('1.0.0');
+    expect(rowByTitle('Terms of Service').getAttribute('href')).toBe('/legal?section=terms');
+    expect(rowByTitle('Privacy Policy').getAttribute('href')).toBe('/legal?section=privacy');
+    const all = [...document.querySelectorAll('.st-row-title')];
+    expect(all.at(-1).textContent).toBe('Sign Out');
+  });
+
+  it('a guest gets no Edit Profile row and is told they are a guest', async () => {
+    await renderSettings({ isGuest: true });
+    expect(rowByTitle('Edit Profile')).toBeUndefined();
+    expect(rowByTitle('Signed in with').querySelector('.st-value').textContent).toMatch(/Guest/);
+    expect(rowByTitle('Email')).toBeUndefined();
+    expect(rowTitles(sections().at(-1)).at(-1)).toBe('Sign Out');
+  });
+});

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { MaprLine } from '../NewUI';
 import CheckInButton from '../CheckInButton';
+import CloseButton from './CloseButton';
 import { useGeo } from '../../lib/GeoContext';
 import { useUnits, formatDistance } from '../../lib/UnitsContext';
 import { useCheckIn } from '../../lib/useCheckIn';
@@ -35,6 +36,9 @@ import '../../screens/OfficialOnboardingFlow.css';
 //   onOpenDirections(trip)  the host's own directions (the Itinerary opens
 //                   the Map); without it, a Google Maps link
 //   note(text)      the lab's log
+//   onClose()       onboarding only: the builder's X, top right on every
+//                   phase, in a bar like the builder's (the Itinerary's
+//                   check-in sits under the builder's own bar instead)
 //   className, titleRef  for the host's layout and focus
 
 const OnboardingFirstStopMap = lazy(() => import('../OnboardingFirstStopMap'));
@@ -205,6 +209,7 @@ export default function TripCheckinStep({
   onPlanTrip,
   onOpenDirections,
   note = () => {},
+  onClose,
   className = '',
   titleRef,
 }) {
@@ -220,6 +225,12 @@ export default function TripCheckinStep({
   const city = cityName({ label: trip?.cityLabel || '' }) || 'your city';
   const rootClass = `oof ${className}`.trim();
   const title = first ? SAY.checkinTitle : TRIP_SAY.title;
+  // The X, where the builder's sits: its own 44 pt row, right side.
+  const top = onClose ? (
+    <div className="oof-top">
+      <CloseButton onClick={onClose} />
+    </div>
+  ) : null;
 
   // Where you can check in. Real: a trip stop you're at, else any place
   // you're at (inside its radius with a usable fix). The lab: the trip stop
@@ -243,6 +254,7 @@ export default function TripCheckinStep({
   if (!firstStop) {
     return (
       <div className={rootClass}>
+        {top}
         <h1 className="oof-title" ref={titleRef} tabIndex={-1}>
           {title}
         </h1>
@@ -255,6 +267,7 @@ export default function TripCheckinStep({
   if (phase === 'won') {
     return (
       <div className={`${rootClass} oof-win`}>
+        {top}
         <h1 className="oof-title" ref={titleRef} tabIndex={-1}>
           {SAY.checkinWin}
         </h1>
@@ -291,6 +304,7 @@ export default function TripCheckinStep({
     };
     return (
       <div className={rootClass}>
+        {top}
         <MaprLine>{reviewed ? SAY.reviewThanks : SAY.review}</MaprLine>
         {reviewed === 'previewed' && (
           <p className="oof-note" role="note">
@@ -313,6 +327,7 @@ export default function TripCheckinStep({
 
   return (
     <div className={rootClass}>
+      {top}
       <h1 className="oof-title" ref={titleRef} tabIndex={-1}>
         {title}
       </h1>

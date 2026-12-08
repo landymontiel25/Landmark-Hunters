@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { usePlacePhoto } from '../lib/usePlacePhoto';
+import { usePhotoSwap } from '../lib/usePhotoSwap';
 import PlacePhotoCredit from './PlacePhotoCredit';
 import CommonsCredit, { commonsCreditFor as creditFor } from './CommonsCredit';
 import { placePhotoKey } from '../lib/placePhoto';
@@ -18,12 +19,15 @@ import { placePhotoKey } from '../lib/placePhoto';
 // shows a broken-image icon); if none load, the colored category card shows
 // instead. Photos shimmer softly until they arrive.
 //
-// With nothing stored and a Google lookup settled on nothing (or one that
-// can't run: no coordinates), the landmark's `fallbackImage` -- an openly
-// licensed photo of the street around it -- shows with its credit; if that
-// fails too, "No photo yet". It says what it is: "Street near <name>" to a
-// screen reader, and "Nearby view · " ahead of its caption, or a small
-// "Nearby" pill where there's no caption (sm, or no credit entry).
+// With nothing stored, the landmark's `fallbackImage` -- an openly licensed
+// photo of the street around it -- shows with its credit at once, while
+// Google is still being asked (or is paused, or found nothing); a Google
+// photo that arrives later fades in over it (2026-12-08: never blank). Only
+// with no street photo either does it shimmer while Google is asked, and say
+// "No photo yet" if Google has none. The street photo says what it is:
+// "Street near <name>" to a screen reader, and "Nearby view · " ahead of its
+// caption, or a small "Nearby" pill where there's no caption (sm, or no
+// credit entry).
 export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', swipeable = false, myPhotos, onImageClick }) {
   // The landmark page's photo (lg) fills the width up to 640px by 460px
   // (owner, 2026-10-18: "make the picture bigger"). A phone can't go wider,
@@ -40,10 +44,23 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
   // No photo of its own, or every one of them failed to load -> lazily try a
   // Google Places photo.
   const place = usePlacePhoto(landmark, { enabled: !images });
+  const gallery = !!images && swipeable && images.length > 1;
+  // The best photo there is right now: stored, else Google's, else the
+  // street fallback; a better one swaps in without a blank frame.
   const fallback = landmark.fallbackImage;
-  const fallbackFailed = !!fallback && failed.has(fallback);
-  const showFallback = !images && !place.photo && !!fallback && !fallbackFailed && (place.missing || !placePhotoKey(landmark));
+  const fallbackOk = !!fallback && !failed.has(fallback);
+  const googleUrl = !images && place.photo ? place.photo.url : null;
+  const target = images?.[0] || googleUrl || (fallbackOk ? fallback : null);
+  const usable = (src) => !failed.has(src) && (allImages.includes(src) || src === googleUrl || (src === fallback && fallbackOk));
+  const swap = usePhotoSwap(placePhotoKey(landmark) || landmark.id || landmark.name, gallery ? null : target, usable);
+  const shown = gallery ? images[0] : swap.shown;
+  const isGoogle = !!shown && shown === googleUrl;
+  const showFallback = !!shown && !isGoogle && shown === fallback && !allImages.includes(shown);
+  const isStored = !!shown && !isGoogle && !showFallback;
   const fallbackCredit = showFallback && size !== 'sm' ? creditFor(landmark, fallback) : null;
+  // The landmark page's photo (lg) is the first thing on it: loaded at once.
+  const eager = size === 'lg';
+  const loadAttrs = { loading: eager ? 'eager' : 'lazy', fetchPriority: eager ? 'high' : undefined };
   const [activeIdx, setActiveIdx] = useState(0);
   const scrollRef = useRef(null);
   // A dropped photo shrinks the set: keep the dot indicator in range and snap
@@ -58,7 +75,10 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
   }, [imageCount]);
   const imgProps = (src) => ({
     className: `postcard-photo ${loaded.has(src) ? '' : 'img-loading'}`,
-    onLoad: () => setLoaded((cur) => new Set(cur).add(src)),
+    onLoad: () => {
+      setLoaded((cur) => new Set(cur).add(src));
+      swap.onShownLoad(src);
+    },
     onError: () => setFailed((cur) => new Set(cur).add(src)),
   });
 
@@ -68,7 +88,7 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
   };
 
   let body;
-  if (images && swipeable && images.length > 1) {
+  if (gallery) {
     body = (
       <div className="postcard-gallery" style={{ width: dims.width, height: dims.height }}>
         <div className="postcard-gallery-scroll" ref={scrollRef} onScroll={handleScroll}>
@@ -79,7 +99,7 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
               alt={`${landmark.name} photo ${i + 1} of ${images.length}`}
               {...imgProps(src)}
               style={{ width: dims.width, height: dims.height, cursor: onImageClick ? 'zoom-in' : undefined }}
-              loading="lazy"
+              {...(i === 0 ? loadAttrs : { loading: 'lazy' })}
               onClick={onImageClick ? () => onImageClick(src) : undefined}
             />
           ))}
@@ -91,46 +111,39 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
         </div>
       </div>
     );
-  } else if (images) {
-    body = (
-      <img
-        src={images[0]}
-        alt={landmark.name}
-        {...imgProps(images[0])}
-        style={{ width: dims.width, height: dims.height, cursor: onImageClick ? 'zoom-in' : undefined }}
-        loading="lazy"
-        onClick={onImageClick ? () => onImageClick(images[0]) : undefined}
-      />
-    );
-  } else if (place.photo) {
+  } else if (isGoogle) {
     body = (
       <img
         src={place.photo.url}
         alt={landmark.name}
         className="postcard-photo"
         style={{ width: dims.width, height: dims.height, cursor: onImageClick ? 'zoom-in' : undefined }}
-        loading="lazy"
+        {...loadAttrs}
         referrerPolicy="no-referrer"
+        onLoad={() => swap.onShownLoad(place.photo.url)}
         onClick={onImageClick ? () => onImageClick(place.photo.url) : undefined}
         onError={place.onError}
       />
     );
-  } else if (showFallback) {
+  } else if (shown) {
     body = (
       <img
-        src={fallback}
-        alt={`Street near ${landmark.name}`}
-        {...imgProps(fallback)}
+        src={shown}
+        alt={showFallback ? `Street near ${landmark.name}` : landmark.name}
+        {...imgProps(shown)}
         style={{ width: dims.width, height: dims.height, cursor: onImageClick ? 'zoom-in' : undefined }}
-        loading="lazy"
-        onClick={onImageClick ? () => onImageClick(fallback) : undefined}
+        {...loadAttrs}
+        onClick={onImageClick ? () => onImageClick(shown) : undefined}
       />
     );
   } else {
+    // Only with no stored or street photo at all: a shimmer while Google is
+    // asked, "No photo yet" if it has none.
+    const none = place.missing || (!placePhotoKey(landmark) && !!fallback);
     body = (
       <div
         ref={place.ref}
-        className={`postcard-photo photo-tile ${place.missing || fallbackFailed ? 'is-none' : 'is-pending'}`}
+        className={`postcard-photo photo-tile ${none ? 'is-none' : 'is-pending'}`}
         style={{
           width: dims.width,
           height: dims.height,
@@ -140,15 +153,39 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
           justifyContent: 'center',
         }}
       >
-        {(place.missing || fallbackFailed) && <span className="no-image-label">No photo yet</span>}
+        {none && <span className="no-image-label">No photo yet</span>}
       </div>
+    );
+  }
+
+  // The better photo, loading hidden over the one on screen until it can
+  // fade in (usePhotoSwap). Decorative while it does.
+  if (swap.incoming) {
+    body = (
+      <span className="postcard-swap">
+        {body}
+        <img
+          src={swap.incoming}
+          alt=""
+          aria-hidden="true"
+          className={`postcard-photo photo-incoming ${swap.entering ? 'is-in' : ''}`}
+          style={{ width: dims.width, height: dims.height }}
+          loading="eager"
+          decoding="async"
+          referrerPolicy={swap.incoming === googleUrl ? 'no-referrer' : undefined}
+          onLoad={swap.onIncomingLoad}
+          onError={() => (swap.incoming === googleUrl ? place.onError() : setFailed((cur) => new Set(cur).add(swap.incoming)))}
+        />
+      </span>
     );
   }
 
   return (
     <div className={`postcard ${rotate === 'r' ? 'rot-r' : ''}`}>
       {body}
-      {images && size !== 'sm' && creditFor(landmark, images[shownIdx]) && <CommonsCredit credit={creditFor(landmark, images[shownIdx])} className="place-photo-credit-caption" />}
+      {isStored && size !== 'sm' && creditFor(landmark, gallery ? images[shownIdx] : shown) && (
+        <CommonsCredit credit={creditFor(landmark, gallery ? images[shownIdx] : shown)} className="place-photo-credit-caption" />
+      )}
       {fallbackCredit && (
         <span className="place-photo-credit place-photo-credit-caption">
           {'Nearby view · '}
@@ -160,7 +197,7 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
           Nearby
         </span>
       )}
-      {!images && place.photo && <PlacePhotoCredit photo={place.photo} className="place-photo-credit-caption" />}
+      {isGoogle && <PlacePhotoCredit photo={place.photo} className="place-photo-credit-caption" />}
     </div>
   );
 }

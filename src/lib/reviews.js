@@ -438,6 +438,20 @@ async function _syncMyReviewVisibility(uid, isPublic) {
 }
 
 /**
+ * Puts your new @handle on every review you've written, after a username
+ * change (backfillUserName in leaderboard.js calls it), so landmark Comments
+ * stop showing the old one. One write per review that still shows another
+ * name; a failure on one doesn't stop the rest. Returns how many it changed.
+ */
+export async function backfillMyReviewUserName(uid, userName) {
+  if (!db || !uid || !userName) return 0;
+  const snap = await getDocs(query(collection(db, 'reviews'), where('userId', '==', uid)));
+  const stale = snap.docs.filter((d) => d.data()?.userName !== userName);
+  const results = await Promise.allSettled(stale.map((d) => updateDoc(d.ref, { userName })));
+  return results.filter((r) => r.status === 'fulfilled').length;
+}
+
+/**
  * Flag a review. Appends the reporter's uid to the review's own `reportedBy`
  * array -- firestore.rules independently enforces that each uid can only be
  * added once and only by someone other than the review's author, so once

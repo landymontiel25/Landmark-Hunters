@@ -1897,6 +1897,19 @@ button.back-sticky,
 .ratings-chip-google .gmp-logo {
   white-space: nowrap;
 }
+/* The Landmark Hunters chip ("⭐ 4.3 · 12 Landmark Hunters ratings") and
+   "No ratings yet" wrap the same way, so they fit a two-per-row card on a
+   375 pt phone, and keep sentence case (.tag is uppercase) (2026-12-08). */
+.ratings-chip-lh,
+.ratings-inline .ratings-none {
+  display: inline-block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-transform: none;
+  letter-spacing: 0;
+  border-radius: 14px;
+}
 
 /* An app, not a web page (owner, 2026-11-05): holding a finger on a landmark
    or any other text must not start Safari's text selection, magnifier or

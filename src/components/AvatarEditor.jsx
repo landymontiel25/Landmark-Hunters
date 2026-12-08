@@ -7,7 +7,10 @@ const VIEW = 260; // the squircle frame, in screen px
 // Profile picture (owner, 2026-11-14): take a photo or choose one, move and
 // zoom it inside a squircle, save it to the account. iPhone first: the two
 // buttons open the camera and the photo library.
-export default function AvatarEditor({ uid, hasPhoto, onClose, onSaved }) {
+// `onStage` (Edit Profile): hand back the cropped picture (a JPEG blob), or
+// null for Remove, instead of saving it, so the screen's own Save uploads it
+// and its Cancel drops it. Without it the sheet saves straight away.
+export default function AvatarEditor({ uid, hasPhoto, onClose, onSaved, onStage }) {
   const [img, setImg] = useState(null); // { el, url, width, height }
   const [zoom, setZoom] = useState(1);
   const [pos, setPos] = useState({ x: 0, y: 0 });
@@ -85,6 +88,11 @@ export default function AvatarEditor({ uid, hasPhoto, onClose, onSaved }) {
       canvas.getContext('2d').drawImage(img.el, sx, sy, side, side, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
       const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88));
       if (!blob) throw new Error('crop');
+      if (onStage) {
+        onStage(blob);
+        onClose();
+        return;
+      }
       const url = await saveAvatar(uid, blob);
       onSaved?.(url);
       onClose();
@@ -96,6 +104,11 @@ export default function AvatarEditor({ uid, hasPhoto, onClose, onSaved }) {
   };
 
   const remove = async () => {
+    if (onStage) {
+      onStage(null);
+      onClose();
+      return;
+    }
     setBusy(true);
     try {
       await removeAvatar(uid);

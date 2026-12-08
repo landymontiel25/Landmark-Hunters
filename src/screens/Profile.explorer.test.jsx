@@ -17,7 +17,8 @@ afterEach(() => {
 });
 
 // A signed-in explorer who finished onboarding, on the Profile tab: the
-// "My Explorer Profile" row opens the same explorer profile the Test tab shows.
+// "My Explorer Profile" row (in the "More" list since the 2026-12-08 layout)
+// opens the same explorer profile the Test tab shows.
 async function render() {
   // Stable references, like the real contexts: new objects on every render
   // would re-fire Profile's effects forever.
@@ -71,7 +72,7 @@ vi.setConfig({ testTimeout: 30000 });
 const row = (el, text) => [...el.querySelectorAll('.pf-row')].find((b) => b.textContent.includes(text));
 
 describe('Profile: My Explorer Profile', () => {
-  it('lists the entry right after Your Stats and opens the explorer profile', async () => {
+  it('lists the entry right after Your Stats in the More list and opens the explorer profile', async () => {
     const el = await render();
     const labels = [...el.querySelectorAll('[aria-label="Profile sections"] .pf-row-label')].map((n) => n.textContent);
     expect(labels.indexOf('My Explorer Profile')).toBe(labels.indexOf('Your Stats') + 1);

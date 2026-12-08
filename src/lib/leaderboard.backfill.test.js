@@ -1,9 +1,15 @@
 import { describe, it, expect, vi } from 'vitest';
 
-const state = vi.hoisted(() => ({ docs: [], commits: [] }));
+const state = vi.hoisted(() => ({ docs: [], commits: [], reviewCalls: [] }));
 
 vi.mock('./firebase', () => ({ db: {}, storage: null }));
 vi.mock('./friends', () => ({ getUserProfile: vi.fn() }));
+vi.mock('./reviews', () => ({
+  backfillMyReviewUserName: async (...args) => {
+    state.reviewCalls.push(args);
+    return 0;
+  },
+}));
 vi.mock('firebase/firestore', async (orig) => ({
   ...(await orig()),
   collection: vi.fn((db, name) => name),
@@ -30,5 +36,12 @@ describe('backfillUserName', () => {
     await backfillUserName('u1', 'new');
     expect(state.commits.reduce((a, b) => a + b, 0)).toBe(1000);
     expect(Math.max(...state.commits)).toBeLessThanOrEqual(500);
+  });
+
+  it('puts the new name on your reviews too', async () => {
+    state.docs = [];
+    state.reviewCalls = [];
+    await backfillUserName('u1', 'ann.lee');
+    expect(state.reviewCalls).toEqual([['u1', 'ann.lee']]);
   });
 });

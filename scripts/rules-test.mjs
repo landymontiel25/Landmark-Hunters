@@ -2219,6 +2219,100 @@ console.log('dashboard access list');
   });
 }
 
+console.log('edit profile: handle shape, 30-day handle cooldown, public profile fields (2026-12-08)');
+{
+  const DAY = 24 * 60 * 60 * 1000;
+  // The way claimUsername renames: claim the new name, point the profile at
+  // it (stamping the change when there was a handle before), free the old one.
+  const rename = (uid, from, to, extra = { usernameChangedAt: serverTimestamp() }) => {
+    const db = as(uid);
+    const b = writeBatch(db);
+    b.set(doc(db, `usernames/${to}`), { uid });
+    b.set(doc(db, `users/${uid}`), { username: to, ...extra }, { merge: true });
+    if (from) b.delete(doc(db, `usernames/${from}`));
+    return b.commit();
+  };
+  await reset();
+  await seed(async (db) => {
+    await setDoc(doc(db, 'users/ren'), { uid: 'ren', username: 'ren', displayName: 'Ren' });
+    await setDoc(doc(db, 'usernames/ren'), { uid: 'ren' });
+    await setDoc(doc(db, 'users/old'), { uid: 'old', username: 'old', usernameChangedAt: Timestamp.fromMillis(Date.now() - 31 * DAY) });
+    await setDoc(doc(db, 'usernames/old'), { uid: 'old' });
+    await setDoc(doc(db, 'users/fre'), { uid: 'fre', displayName: 'Fre' });
+  });
+  await t('a handle takes letters, numbers, _ and . from 3 to 30', async () => {
+    await assertSucceeds(setDoc(doc(as('h1'), 'usernames/ann.lee_9'), { uid: 'h1' }));
+    await assertSucceeds(setDoc(doc(as('h2'), `usernames/${'a'.repeat(30)}`), { uid: 'h2' }));
+    await assertFails(setDoc(doc(as('h3'), `usernames/${'a'.repeat(31)}`), { uid: 'h3' }));
+    await assertFails(setDoc(doc(as('h4'), 'usernames/ann-lee'), { uid: 'h4' }));
+    await assertFails(setDoc(doc(as('h5'), 'usernames/Ann'), { uid: 'h5' }));
+  });
+  await t('a first handle is free and starts no clock', async () => {
+    await assertFails(rename('fre', null, 'fre.one'));
+    await assertSucceeds(rename('fre', null, 'fre.one', {}));
+  });
+  await t('a handle change must stamp usernameChangedAt with server time', async () => {
+    await assertFails(rename('ren', 'ren', 'ren.a', {}));
+    await assertFails(rename('ren', 'ren', 'ren.a', { usernameChangedAt: Timestamp.fromMillis(Date.now() - 40 * DAY) }));
+    await assertSucceeds(rename('ren', 'ren', 'ren.a'));
+  });
+  await t('a second change inside 30 days is refused', () => assertFails(rename('ren', 'ren.a', 'ren.b')));
+  await t('a change 30 days after the last one goes through', () => assertSucceeds(rename('old', 'old', 'old.new')));
+  await t('usernameChangedAt cannot be moved or removed on its own', async () => {
+    await assertFails(updateDoc(doc(as('ren'), 'users/ren'), { usernameChangedAt: Timestamp.fromMillis(Date.now() - 40 * DAY) }));
+    await assertFails(updateDoc(doc(as('ren'), 'users/ren'), { usernameChangedAt: deleteField() }));
+    await assertFails(updateDoc(doc(as('fre'), 'users/fre'), { usernameChangedAt: serverTimestamp() }));
+  });
+  await t('name, bio, link, home city and travel preferences within their limits save', () =>
+    assertSucceeds(updateDoc(doc(as('fre'), 'users/fre'), {
+      displayName: 'x'.repeat(30),
+      bio: 'b'.repeat(150),
+      link: 'https://fre.example.com/trips',
+      homeCity: 'lake-como',
+      travelPrefs: ['food', 'tech', 'parks-nature'],
+    })));
+  await t('each of them can be removed', () =>
+    assertSucceeds(updateDoc(doc(as('fre'), 'users/fre'), { bio: deleteField(), link: deleteField(), homeCity: deleteField(), travelPrefs: deleteField() })));
+  await t('over the limits, or the wrong shape, is refused', async () => {
+    const db = as('fre');
+    const up = (data) => updateDoc(doc(db, 'users/fre'), data);
+    await assertFails(up({ displayName: 'x'.repeat(101) }));
+    await assertFails(up({ displayName: 42 }));
+    await assertFails(up({ bio: 'b'.repeat(151) }));
+    await assertFails(up({ bio: 'hi <script>x</script>' }));
+    await assertFails(up({ link: 'http://fre.example.com' }));
+    await assertFails(up({ link: 'fre.example.com' }));
+    await assertFails(up({ link: `https://${'a'.repeat(200)}.com` }));
+    await assertFails(up({ link: 'https://a.com/<b>' }));
+    await assertFails(up({ homeCity: '1 Main St, Miami' }));
+    await assertFails(up({ homeCity: 'a'.repeat(61) }));
+    await assertFails(up({ travelPrefs: ['food', 'nope'] }));
+    await assertFails(up({ travelPrefs: Array(21).fill('food') }));
+    await assertFails(up({ travelPrefs: 'food' }));
+  });
+  await t('an older build can still make a profile with a long sign-in name (up to 100)', async () => {
+    await assertSucceeds(setDoc(doc(as('lnn'), 'users/lnn'), { uid: 'lnn', displayName: 'x'.repeat(45), updatedAt: serverTimestamp() }, { merge: true }));
+    await assertSucceeds(updateDoc(doc(as('lnn'), 'users/lnn'), { displayName: 'y'.repeat(100) }));
+    await assertFails(setDoc(doc(as('lnx'), 'users/lnx'), { uid: 'lnx', displayName: 'x'.repeat(101) }));
+  });
+  await t('an old long name can stay while other fields change', async () => {
+    await seed((db) => setDoc(doc(db, 'users/lng'), { uid: 'lng', displayName: 'x'.repeat(40) }));
+    await assertSucceeds(updateDoc(doc(as('lng'), 'users/lng'), { bio: 'hello' }));
+  });
+  await t('your new handle can go on your old reviews (only userName), not on anyone else\'s', async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, 'reviews/ren_lm'), { userId: 'ren', landmarkId: 'lm', stars: 5, comment: 'c', hidden: false, reportedBy: [], visibility: 'private', userName: 'ren' });
+      await setDoc(doc(db, 'reviews/ren_lt'), { userId: 'ren', landmarkId: 'lt', stars: 5, ratingTier: 'highly-recommend', comment: 'c', hidden: false, reportedBy: [], visibility: 'private', userName: 'ren' });
+    });
+    // A review from before tiers: only userName may change.
+    await assertSucceeds(updateDoc(doc(as('ren'), 'reviews/ren_lm'), { userName: 'ren.a' }));
+    await assertFails(updateDoc(doc(as('ren'), 'reviews/ren_lm'), { userName: 'ren.b', comment: 'new' }));
+    await assertFails(updateDoc(doc(as('ren'), 'reviews/ren_lm'), { userName: 'x'.repeat(41) }));
+    await assertSucceeds(updateDoc(doc(as('ren'), 'reviews/ren_lt'), { userName: 'ren.a' }));
+    await assertFails(updateDoc(doc(as('fre'), 'reviews/ren_lt'), { userName: 'fre' }));
+  });
+}
+
 await env.cleanup();
 console.log(failed ? `\n${failed} FAILED` : '\nall passed');
 process.exit(failed ? 1 : 0);

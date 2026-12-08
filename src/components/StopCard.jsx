@@ -80,7 +80,9 @@ function WhyGo({ stop, batch }) {
   );
 }
 
-export default function StopCard({ stop, visited, photo, onOpen, onDirectionsInApp, onRemove, checkIn, batch }) {
+// `community`: the app's own { avg, count } for the stop (RatingsContext),
+// shown in Show more's Ratings section next to Google's.
+export default function StopCard({ stop, visited, photo, onOpen, onDirectionsInApp, onRemove, checkIn, batch, community = null }) {
   const [open, setOpen] = useState(false);
   // Mounted on the first open and kept, so closing and reopening doesn't
   // look anything up again.
@@ -147,7 +149,7 @@ export default function StopCard({ stop, visited, photo, onOpen, onDirectionsInA
                       Source {'↗'}
                     </a>
                   )
-                : <RatingsSection landmark={stop} />}
+                : <RatingsSection landmark={stop} lhAgg={community} />}
               {/* A place not on the trip yet (Add Landmarks) has nothing to remove. */}
               {onRemove && (
                 <button type="button" className="it-stop-remove" onClick={onRemove}>

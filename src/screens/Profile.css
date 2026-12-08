@@ -1,0 +1,636 @@
+/* Profile, top to bottom (owner, 2026-12-08: the Instagram / Snapchat order):
+   @handle and the Settings gear, a large picture, name and @handle, level,
+   one row of counts, bio and link, Edit Profile / Share Profile (or Follow /
+   Add Friend on someone else's), badges, the Check-ins / Map / Photos tabs,
+   friends. Shared by Profile.jsx and FriendProfile.jsx.
+   docs/design-language.md: white (black in dark), Inter, gold only for the
+   one main action and progress, 16 pt gutter, pills, 44 pt targets. Uses the
+   --nl-* tokens (new-ui-live.css), which every screen has, light and dark. */
+
+.pfx {
+  --pfx-surface: #141414;
+  padding-bottom: 110px;
+  color: var(--nl-text);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+html[data-theme='light'] .pfx {
+  --pfx-surface: #f5f5f5;
+}
+
+/* 1. Top bar */
+.pfx-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  margin: 4px 0 8px;
+}
+.pfx-top-handle {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+.pfx-icon-btn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--nl-text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.pfx-icon-btn:active {
+  background: var(--pfx-surface);
+}
+
+/* 2-3. Picture, name, @handle */
+.pfx-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 16px;
+  text-align: center;
+}
+html body .pfx .pf-avatar.pf-avatar-btn,
+.pfx-avatar {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  margin: 0 0 10px;
+  border: 2px solid var(--gold);
+  border-radius: 30%;
+  background: var(--pfx-surface);
+  color: var(--nl-text);
+  overflow: visible;
+}
+@supports (corner-shape: squircle) {
+  html body .pfx .pf-avatar.pf-avatar-btn,
+  .pfx-avatar {
+    border-radius: 50%;
+    corner-shape: squircle;
+  }
+}
+.pfx .user-avatar {
+  font-size: 40px;
+  font-weight: 800;
+}
+.pfx .user-avatar.has-photo {
+  border-radius: 28%;
+}
+.pfx .pf-avatar-edit {
+  width: 28px;
+  height: 28px;
+  border-color: var(--nl-bg);
+}
+.pfx-name {
+  max-width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--nl-text);
+}
+.pfx-handle {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+
+/* 4. Level */
+.pfx-level {
+  margin: 0 0 16px;
+}
+.pfx-level-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+  font-size: 15px;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.pfx-level-line strong {
+  font-weight: 700;
+}
+.pfx-level-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--nl-line);
+  overflow: hidden;
+}
+.pfx-level-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gold);
+}
+.pfx-level-next {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 5. Counts */
+.pfx-counts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0 0 16px;
+  border: 1px solid var(--nl-line);
+  border-radius: 14px;
+}
+.pfx-counts:has(> :nth-child(3):last-child) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.pfx-count {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 64px;
+  padding: 10px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--nl-text);
+  font: inherit;
+  text-align: center;
+}
+.pfx-count + .pfx-count {
+  border-left: 1px solid var(--nl-line);
+}
+.pfx-count-btn {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.pfx-count-btn:active {
+  background: var(--pfx-surface);
+}
+.pfx-count-btn:first-child {
+  border-radius: 13px 0 0 13px;
+}
+.pfx-count-btn:last-child {
+  border-radius: 0 13px 13px 0;
+}
+.pfx-count-num {
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.pfx-count-label {
+  max-width: 100%;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+/* 6. Bio and link */
+.pfx-bio {
+  margin: 0 0 16px;
+}
+.pfx-bio-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.pfx-bio-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--nl-text);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+.pfx-bio-add {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -6px 0 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--nl-text);
+  font: inherit;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.pfx-about {
+  margin: 0 0 16px;
+}
+.pfx-bio .pfx-about {
+  margin: 8px 0 0;
+}
+.pfx-home {
+  margin: 0 0 8px;
+  font-size: 15px;
+  line-height: 22px;
+}
+.pfx-prefs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pfx-pref {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--pfx-surface);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+/* 7. Actions: Edit Profile / Share Profile, Follow / Add Friend */
+.pfx-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+.pfx-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--nl-line);
+  border-radius: 999px;
+  background: var(--nl-bg);
+  color: var(--nl-text);
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+.pfx-btn:active {
+  transform: scale(0.96);
+  transition-duration: 90ms;
+}
+.pfx-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.pfx-btn-primary {
+  border-color: transparent;
+  background: var(--gold);
+  color: var(--gold-ink);
+}
+.pfx-btn-block {
+  width: 100%;
+  margin-top: 12px;
+}
+
+/* Rank, leaderboard and streak chips */
+.pfx-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.pfx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pfx-surface);
+  color: var(--nl-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.pfx-chip:active {
+  transform: scale(0.96);
+}
+
+/* Sections: badges, content, friends, more */
+.pfx-section {
+  margin: 28px 0 0;
+}
+.pfx-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+.pfx-section-title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--nl-text);
+}
+.pfx-section-meta {
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.pfx-label {
+  margin: 0 0 4px;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--nl-text);
+}
+.pfx-link {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--nl-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pfx-empty {
+  margin: 0;
+  padding: 12px 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* 8. Badges */
+.pfx-badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 12px 8px;
+}
+.pfx-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--nl-text);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.pfx-badge-ring {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+.pfx-badge-ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.pfx-badge-ring circle {
+  fill: none;
+  stroke-width: 4;
+}
+.pfx-ring-track {
+  stroke: var(--nl-line);
+}
+.pfx-ring-fill {
+  stroke: var(--gold);
+  stroke-linecap: round;
+}
+.pfx-badge-icon {
+  font-size: 26px;
+  line-height: 1;
+}
+.pfx-badge:not(.is-earned) .pfx-badge-icon {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+.pfx-badge-label {
+  max-width: 100%;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.pfx-badge-sheet-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+.pfx-badge-sheet-head .avatar-sheet-title {
+  margin: 6px 0 0;
+}
+.pfx-badge-sheet-head .pfx-badge-icon {
+  font-size: 38px;
+}
+.pfx-badge-sheet-state {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+.pfx-badge-facts {
+  margin: 8px 0 4px;
+}
+.pfx-badge-facts > div {
+  padding: 12px 0;
+  border-top: 1px solid var(--nl-line);
+}
+.pfx-badge-facts dt {
+  margin: 0 0 2px;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pfx-badge-facts dd {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* 9. Content tabs */
+.pfx-tabs {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--pfx-surface);
+}
+.pfx-tab {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--nl-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.pfx-tab.is-on {
+  border-color: var(--nl-line);
+  background: var(--nl-bg);
+}
+.pfx-lifelog-month + .pfx-lifelog-month {
+  margin-top: 16px;
+}
+.pfx-lifelog-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pfx-lifelog-list li + li {
+  border-top: 1px solid var(--nl-line);
+}
+.pfx-lifelog-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 12px 0;
+  border: 0;
+  background: transparent;
+  color: var(--nl-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pfx-lifelog-name {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.pfx-lifelog-meta {
+  font-size: 13px;
+  line-height: 18px;
+}
+.pfx-map {
+  height: 300px;
+  border: 1px solid var(--nl-line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.pfx-map-found {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 12px;
+}
+.pfx .profile-memories {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+/* 10. Friends strip */
+.pfx-friends {
+  display: flex;
+  gap: 12px;
+  margin: 0 -16px;
+  padding: 0 16px 4px;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+.pfx-friends::-webkit-scrollbar {
+  display: none;
+}
+.pfx-friend {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 72px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--nl-text);
+  font: inherit;
+  cursor: pointer;
+}
+.pfx-friend-avatar {
+  width: 60px;
+  height: 60px;
+  border: 1px solid var(--nl-line);
+  border-radius: 50%;
+  background: var(--pfx-surface);
+  font-size: 22px;
+  font-weight: 700;
+}
+.pfx-friend-avatar.has-photo img {
+  border-radius: 50%;
+}
+.pfx-friend-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* Someone else's profile: the rows under the header */
+.pfx .fp-actions {
+  margin-top: 28px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pfx-btn,
+  .pfx-btn:active,
+  .pfx-chip:active {
+    transform: none;
+    transition: none;
+  }
+}

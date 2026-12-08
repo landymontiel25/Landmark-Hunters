@@ -7,8 +7,43 @@ the Tripadvisor notes below are history. Lookups were also cut: see Cost.
 
 Landmark cards and landmark pages show each place's Google Maps and
 Tripadvisor rating, review count, a link to the source's page, and (on the
-landmark page) up to 2 short review quotes per source. A third row for the
-app's own Landmark Hunters rating is built and switched off.
+landmark page) up to 2 short review quotes per source. The app's own
+Landmark Hunters rating shows next to Google's (switched off until
+2026-12-08).
+
+**2026-12-08: every card, search result and landmark page shows a rating.**
+The Landmark Hunters average is on (see Display below), Google's rating
+shows next to it, and a place with neither says "No ratings yet". The
+Ratings section on a landmark page never disappears.
+
+## Display (2026-12-08)
+
+| Where | Shows |
+| --- | --- |
+| Landmarks card and search result (`RatingsCardLine`) | Google's tag ("⭐ 4.6 (1,234 reviews) Google Maps"), the Landmark Hunters tag ("⭐ 4.3 · 12 Landmark Hunters ratings"), a placeholder while Google's lookup is on its way, or "No ratings yet" |
+| Under a landmark's title (`HeaderRating`) | The same two, a placeholder while loading, or "No ratings yet" |
+| Landmark page and itinerary stop (`RatingsSection`) | Always shown once loaded: Google's row, the Landmark Hunters row, or "No ratings yet"; "Google Maps ratings couldn't load. Try again later." when the lookup failed |
+| Map tab pin popup (`MapPopupRating`) | Google only, unchanged (Google's map) |
+
+- **Landmark Hunters average.** `landmark_ratings/{landmarkId}` (`sum`,
+  `count`, `avg`), readable by anyone, loaded once by `RatingsProvider`.
+  Each rating is one of three tiers saved as stars (I loved it 5, Ok 3, Not
+  for me 1; `TIERS` in `src/lib/ratingFlow.js`), so `avg` is out of 5 and is
+  shown as stars out of 5 with the count. A "% loved" can't be shown: the
+  aggregate keeps only the sum and count, not how many of each tier. The
+  landmark page's row says how it's counted. The key is the landmark ID with
+  no region; IDs are unique across regions (`placePacks.data.test.js`).
+- **Signed out.** Google's lookup needs an account, so a signed-out card
+  shows the Landmark Hunters average or "No ratings yet" with no call.
+- **Failed or paused lookups.** `loadLandmarkRatings` resolves them as
+  `{ google: null, failed: true }` and `usePageRatings` keeps that answer, so
+  the card settles on the community tag or "No ratings yet" instead of a
+  blank. Places already answered this session still show during a pause
+  (answers are kept in memory only, as before), and a card reuses a rating
+  the place's page already loaded.
+- **Google's terms are unchanged:** nothing from Google is stored, and its
+  tag and row keep the "Google Maps" credit, set apart from the Landmark
+  Hunters tag and row.
 
 ## Pieces
 
@@ -19,7 +54,7 @@ app's own Landmark Hunters rating is built and switched off.
 | Filling the IDs | `scripts/match-rating-sources.mjs` (matching rules in `scripts/rating-sources/match.js`) |
 | Endpoint | `api/landmark-ratings.js` (fetchers in `api/_lib/ratingSources.js`) |
 | Client | `src/lib/landmarkRatings.js`, `src/lib/useLandmarkRatings.js` |
-| UI | `src/components/ratings/` (`RatingsCardLine` in each Places tab row's tag line: "⭐ 4.6 (1,234) Google Maps" in place of the old 🔥 N/10 tag, falling back to the app's own average when Google has none; `RatingsSection` on the landmark page) |
+| UI | `src/components/ratings/` (`RatingsCardLine` in each Places tab row's tag line: "⭐ 4.6 (1,234) Google Maps" in place of the old 🔥 N/10 tag, plus the Landmark Hunters average; `HeaderRating` and `RatingsSection` on the landmark page) |
 
 The IDs live in one map instead of inside each landmark's own data: 2,253
 of the 3,498 places sit in generated, content-hashed pack files
@@ -31,9 +66,9 @@ grow. Each entry is still the two optional fields per landmark.
 
 - `cardLine: true`. The line on each Landmarks tab card. Turn it off if the
   billing report climbs (see Cost).
-- `landmarkHunters: false`. The Landmark Hunters row on the landmark page
-  (the `landmark_ratings` average already shown under the name). Set to
-  `true` to show it.
+- `landmarkHunters: true` (since 2026-12-08). The Landmark Hunters average
+  on cards, search results, under a landmark's title and as a row in its
+  Ratings section. Set to `false` to hide it everywhere.
 
 ## What the terms allow (checked 2026-10-13)
 
@@ -72,7 +107,7 @@ endpoint answers `Cache-Control: no-store`.
 
 ## Endpoint
 
-`GET /api/landmark-ratings?region=&id=[&detail=1]` (signed in; 150 calls per
+`GET /api/landmark-ratings?region=&id=[&detail=1]` (signed in; 300 calls per
 account per 10 minutes, through `api/_lib/aiGuard.js` like the AI endpoints).
 Answers `{ landmarkId, detail, sources: { google, tripadvisor }, googleNoRating }`;
 each source is `{ rating, count, url, ratingImageUrl?, snippets }` or `null`
@@ -122,10 +157,12 @@ reference page. If the first `--limit=1` run logs a 400, fix `terraNearbyUrl`.
 ## Cost
 
 Since 2026-11-10 the Landmarks tab looks up ratings only for the page on
-screen and the next page (`usePageRatings`, 25 places a page). Popular looks
+screen and the next page (`usePageRatings`, 25 places a page, 12 at a time
+since 2026-12-08). Popular looks
 up the first 50 places (`TOP_RANK_MAX`) only once Popular is picked. Rows never
 look themselves up (`RatingsCardLine fetchOwn={false}`), a search looks up
-nothing (open a place and its page loads the rating), and the Map-tab
+only the page of results on screen (since 2026-12-08; typing restarts the
+500 ms wait, so only the results you stop on are looked up), and the Map-tab
 prefetch is not mounted.
 
 Every call bills, because nothing may be cached. Google's rating and review

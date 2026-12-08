@@ -38,6 +38,11 @@ import './OfficialOnboardingFlow.css';
 //                   city ids). Same wait; saved or not, the flow moves on.
 //                   The lab passes neither, so it saves nothing.
 //   onHeard(id, text), onFinish()
+//   onQuit()        the X, top right on the planner's screens and the
+//                   check-in (owner, 2026-12-08): quits onboarding at once.
+//                   Real: the same end as finishing, onto the map (a trip
+//                   is only saved if "Start Your Visit" was tapped). Lab:
+//                   on to the coach preview, nothing saved. No onQuit, no X.
 //   onSeeMap()      the lab's end card: on to the map with the Itinerary
 //                   coach (LabCoachPreview; the step 'coach' shows nothing
 //                   here)
@@ -294,6 +299,7 @@ function FlowStep({
   onCityRequest,
   onHeard,
   onFinish,
+  onQuit,
   onRestart,
   onSeeMap,
   planKey = 0,
@@ -349,6 +355,7 @@ function FlowStep({
             note(`Start Your Visit: ${t.name}, ${t.stops.length} stops${lab ? ' (not saved)' : ''}`);
             go('checkin', 'Started the visit');
           }}
+          onClose={onQuit}
         />
       </div>
     );
@@ -373,6 +380,7 @@ function FlowStep({
         onDone={({ why }) => go('commit', why)}
         onSkip={(why) => go('commit', why)}
         onPlanTrip={(why) => go('city', why)}
+        onClose={onQuit}
       />
     );
   }

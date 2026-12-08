@@ -220,14 +220,22 @@ function CityDropdown({ value, onChange }) {
 // page's load behind them, so a page is ready when you get to it
 // (src/lib/usePageRatings.js).
 const PAGE_SIZE = 25;
+// No next page to look up (a search looks up only the page on screen).
+const NO_ROWS = [];
 // Ratings are looked up for the page you are on and the page after it, and
 // nothing else (owner, 2026-11-10: lookups cost money). Rows never ask for
-// their own rating, and a search looks up none: tap a result and its page
-// loads that place's rating.
+// their own rating. A search looks up the page of results on screen only
+// (owner, 2026-12-08: every result shows a rating line).
 
 // Each row shows the place's photo (owner, 2026-11-09), big enough to see
 // while scrolling; CSS rounds it (apple-live.css).
 const ROW_THUMB = 104;
+// The cards on the first screen of a page load their photos at once, at high
+// priority; the rest load as they near the screen (2026-12-08).
+const FIRST_SCREEN = 6;
+// Pages whose Google photos are looked up ahead: the one you're on and the
+// three after it (manager, 2026-12-08: lookups cost money).
+const PHOTO_LOOKUP_PAGES = 4;
 
 // One row of the landmark list. Memoized: with ~870 rows, re-rendering all of
 // them on every keystroke elsewhere, selection tick or GPS update froze phones.
@@ -245,10 +253,13 @@ const LandmarkRow = memo(function LandmarkRow({
   onOpenPhoto,
   onInfo,
   ratingSources,
+  ratingsPending,
+  community,
+  priority,
 }) {
   const toggle = () => onToggle(l);
   const [menuOpen, setMenuOpen] = useState(false);
-  const thumb = <LandmarkThumb landmark={l} myPhoto={photo} size={ROW_THUMB} />;
+  const thumb = <LandmarkThumb landmark={l} myPhoto={photo} size={ROW_THUMB} priority={priority} />;
   return (
     <div className={`landmark-row lm-card ${isSelected ? 'selected' : ''} ${claimedMap[l.id] ? 'visited' : ''}`}>
       <div className="lm-card-photo">
@@ -285,8 +296,8 @@ const LandmarkRow = memo(function LandmarkRow({
         >
           {isSelected ? '✓' : '+'}
         </div>
-        {/* No Landmark Hunters rating badge: only Google's ratings show
-            (owner, 2026-11-08). */}
+        {/* Nothing on the photo: the ratings sit in the line under the
+            name (owner, 2026-12-08). */}
       </div>
       {/* New UI (owner, 2026-11-14): a tap on the row opens the place, the
           circle adds it to the trip, and every action sits behind "...". */}
@@ -324,8 +335,10 @@ const LandmarkRow = memo(function LandmarkRow({
           >
             Info
           </button>
-          {/* Signed out the endpoint answers nothing, so the card skips the call. */}
-          {user && <RatingsCardLine landmark={l} fallback={null} preloaded={ratingSources} fetchOwn={false} />}
+          {/* Every card, signed in or out (owner, 2026-12-08): Google's rating
+              (signed in; the list looks it up), the Landmark Hunters average,
+              a placeholder while Google's is on its way, or "No ratings yet". */}
+          <RatingsCardLine landmark={l} community={community} pending={ratingsPending} preloaded={ratingSources} fetchOwn={false} />
         </div>
       </div>
       {/* The "..." on the right of the row: save and share. */}
@@ -791,14 +804,34 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
   // Top Landmarks already has them (top.live); other sorts load per page.
   const nextPageRows = useMemo(() => allRows.slice((shownPage + 1) * PAGE_SIZE, (shownPage + 2) * PAGE_SIZE), [allRows, shownPage]);
   // Popular waits for its order first, so it does not look up the places of a
-  // page that is about to be reordered. A search looks nothing up.
-  const pageRatings = usePageRatings(pageRows, nextPageRows, !!user && RATINGS_FLAGS.cardLine && !search.trim() && (!topWanted || top.ready) && (!reviewSortWanted || reviewTop.ready));
-  // Every photo on this page, and the next, starts loading as soon as the
-  // page shows: stored photos warm the browser cache, the rest ask Google
-  // (signed in), kept in memory for every tile (owner, 2026-11-16).
+  // page that is about to be reordered. A search looks up its page of results
+  // on screen, not the next (owner, 2026-12-08); typing restarts the wait, so
+  // only the results you stop on are looked up. Signed out the endpoint
+  // answers nothing, so nothing is asked and cards show the Landmark Hunters
+  // average or "No ratings yet".
+  const searching = !!search.trim();
+  const pageLookups = !!user && RATINGS_FLAGS.cardLine;
+  const pageLookupsReady = pageLookups && (searching || ((!topWanted || top.ready) && (!reviewSortWanted || reviewTop.ready)));
+  const pageRatings = usePageRatings(pageRows, searching ? NO_ROWS : nextPageRows, pageLookupsReady);
+  // Every tile's photo is decided as the list loads (2026-12-08): the page
+  // you're on and the PHOTO_LOOKUP_PAGES - 1 after it, exactly as shown
+  // (filtered and sorted), go to the photo lookup in that order, and again
+  // whenever you page or the list changes. Not the whole list: each Google
+  // lookup costs money and counts against the daily cap (manager, 2026-12-08).
+  // A card beyond them still asks for its own photo when it shows. Places
+  // with a stored photo cost no lookup. The page you're on and the next also
+  // have the photo each tile shows first (stored or street, no Google cost)
+  // fetched and decoded now. Each list replaces the last, so a list that only
+  // showed for a moment (All cities, before GPS picks your city) doesn't hold
+  // up this one.
+  const photoRows = useMemo(() => {
+    const start = shownPage * PAGE_SIZE;
+    return allRows.slice(start, start + PHOTO_LOOKUP_PAGES * PAGE_SIZE).filter((l) => l && l !== MORE_TAB && l !== SMART_DIVIDER && l.id && l.name);
+  }, [allRows, shownPage]);
   useEffect(() => {
-    prefetchPlacePhotos([...pageRows, ...nextPageRows].filter((l) => l && l.id && l.name));
-  }, [pageRows, nextPageRows]);
+    prefetchPlacePhotos(photoRows, { preload: 2 * PAGE_SIZE });
+  }, [photoRows]);
+  const firstScreen = useMemo(() => new Set(pageRows.filter((l) => l !== MORE_TAB && l !== SMART_DIVIDER).slice(0, FIRST_SCREEN)), [pageRows]);
   const goToPage = (n) => {
     setPage(n);
     window.scrollTo({ top: 0 });
@@ -862,6 +895,9 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
         photo={photo}
         isSelected={getRegionSelection(l.regionId).includes(l.id)}
         ratingSources={(topWanted && top.live[l.id]) || pageRatings[ratingKey(l)] || null}
+        ratingsPending={pageLookups && !!(l.regionId ?? l.region)}
+        community={ratings[l.id]}
+        priority={firstScreen.has(l)}
         distanceOrigin={coords || null}
         user={user}
         firebaseEnabled={firebaseEnabled}

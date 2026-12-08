@@ -16,8 +16,11 @@ import { loadLandmarkRatings, LOOKUP_DELAY_MS } from './landmarkRatings';
 // page changes, so flipping through pages quickly does not pile up calls for
 // pages nobody is looking at. (loadLandmarkRatings also shares a request
 // already in flight, so a row that asks for the same place makes no second
-// call, and it pauses a minute after a 401/429/503.)
-const BATCH = 6;
+// call, and it pauses a minute after a 401/429/503.) 12 at once (it was 6):
+// a page of 25 is three rounds instead of five. That changes how fast, not
+// how many: still one call per place on the two pages, well inside the
+// endpoint's per-account limit.
+const BATCH = 12;
 // A page waits LOOKUP_DELAY_MS before it looks anything up, and a page you
 // leave inside that time looks up nothing (owner, 2026-11-10: tapping Next,
 // Next, Next paid for pages nobody read).
@@ -26,12 +29,12 @@ const NONE = {};
 
 export const ratingKey = (l) => `${l.regionId ?? l.region}/${l.id}`;
 
-// A failed or paused lookup comes back empty; keep nothing for it, so the
-// row's own lookup can still try later.
-const hasAnswer = (s) => !!s && (!!s.google || s.googleNoRating === true);
-
 // current / next: the landmarks on this page and on the next one (items that
 // are not places, like a divider, are skipped). Returns { [region/id]: sources }.
+// Every answer is kept, a failed or paused one too (`failed: true`), so each
+// card settles on a rating or "No ratings yet" instead of waiting forever
+// (owner, 2026-12-08). Rows never look themselves up, so nothing is lost:
+// leaving the page and coming back asks again.
 export function usePageRatings(current, next, enabled = true) {
   const places = (list) => list.filter((l) => l && l.id && (l.regionId ?? l.region));
   const currentSig = places(current).map(ratingKey).join('|');
@@ -58,7 +61,7 @@ export function usePageRatings(current, next, enabled = true) {
           await Promise.all(
             todo.slice(i, i + BATCH).map(async (l) => {
               const sources = await loadLandmarkRatings(l);
-              if (cancelled || !hasAnswer(sources)) return;
+              if (cancelled || !sources) return;
               store.current = { ...store.current, [ratingKey(l)]: sources };
               setData(store.current);
             })

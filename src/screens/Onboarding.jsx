@@ -202,8 +202,10 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
     save({ step: 'checkin', trip: t });
   };
 
-  // After "How did you hear": the flow is done and the map opens, with the
-  // Itinerary tab's coach. Records ONBOARDING_VERSION.
+  // After "How did you hear", or the X on the planner or the check-in: the
+  // flow is done and the map opens, with the Itinerary tab's coach. Records
+  // ONBOARDING_VERSION. Only "Start Your Visit" saves a trip, so an X
+  // before it leaves none.
   const finished = useRef(false);
   const finish = () => {
     if (finished.current) return;
@@ -287,6 +289,9 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
         onCityRequest={(request) => saveCityRequest(user.uid, request)}
         onHeard={(id, text) => (id === 'other' ? saveHeardFrom(user.uid, id, text) : saveHeardFrom(user.uid, id)).catch(() => {})}
         onFinish={finish}
+        // The X on the planner and the check-in: onboarding ends for good,
+        // the same way as finishing, and the map opens.
+        onQuit={finish}
       />
     </>
   );

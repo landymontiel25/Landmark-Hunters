@@ -74,6 +74,9 @@ export default function OfficialOnboardingLab() {
       pretendHere={pretend}
       note={note}
       onFinish={() => move('done', 'Finished')}
+      // The X: a real run ends onboarding and opens the map with the coach,
+      // so the lab goes on to the coach preview. Nothing is saved.
+      onQuit={() => move('coach', 'Quit with the X')}
       onRestart={restart}
       onSeeMap={() => move('coach', 'See the map')}
       planKey={planKey}

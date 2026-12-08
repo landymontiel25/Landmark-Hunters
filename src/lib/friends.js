@@ -22,7 +22,50 @@ import { syncMyReviewVisibility } from './reviews';
 import { HOMETOWN_SHOWN_FIELD } from './hometownTrigger';
 
 const PENDING_WRITES_WAIT_MS = 8000;
-const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
+// An @handle (Edit Profile, owner 2026-12-08): 3 to 30 lowercase letters,
+// numbers, _ or . (firestore.rules usernames/ checks the same). The app
+// also turns down a dot at either end or two in a row, and Firestore's
+// reserved __name__ ids.
+export const USERNAME_RE = /^[a-z0-9_.]{3,30}$/;
+export const USERNAME_HINT = '3 to 30 characters: lowercase letters, numbers, _ or .';
+export const DISPLAY_NAME_MAX = 30;
+// A handle can change once every 30 days (users.usernameChangedAt, enforced
+// in firestore.rules too). The first one is free and starts no clock.
+export const USERNAME_COOLDOWN_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export function normalizeUsername(raw) {
+  return (raw || '').trim().toLowerCase().replace(/^@/, '');
+}
+
+// '' when the name is fine, otherwise the reason, written for people.
+export function usernameProblem(name) {
+  if (!USERNAME_RE.test(name)) return USERNAME_HINT;
+  if (name.startsWith('.') || name.endsWith('.')) return "It can't start or end with a dot.";
+  if (name.includes('..')) return "It can't have two dots in a row.";
+  if (/^__.*__$/.test(name)) return "That one's reserved.";
+  return '';
+}
+
+function toMillis(v) {
+  if (!v) return null;
+  if (typeof v.toMillis === 'function') return v.toMillis();
+  if (v instanceof Date) return v.getTime();
+  return typeof v === 'number' ? v : null;
+}
+
+// When a profile's handle can change again, or null when it can now.
+export function usernameUnlockDate(profile, now = Date.now()) {
+  if (!profile?.username) return null;
+  const at = toMillis(profile.usernameChangedAt);
+  if (at == null) return null;
+  const unlock = at + USERNAME_COOLDOWN_DAYS * DAY_MS;
+  return unlock > now ? new Date(unlock) : null;
+}
+
+export function formatUnlockDate(date) {
+  return date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+}
 
 // Our own validation errors are already written for people -- tagging them
 // with userMessage lets friendlyError() show them as-is instead of falling
@@ -163,10 +206,9 @@ export async function claimUsername(user, rawName) {
   if (user?.isAnonymous) throw userError(GUEST_USERNAME_MESSAGE);
   // The app shows handles as "@name", so a typed leading @ is dropped
   // (findUserByUsername does the same).
-  const username = (rawName || '').trim().toLowerCase().replace(/^@/, '');
-  if (!USERNAME_RE.test(username)) {
-    throw userError('3–20 characters: lowercase letters, numbers, or _');
-  }
+  const username = normalizeUsername(rawName);
+  const problem = usernameProblem(username);
+  if (problem) throw userError(problem);
   const unameRef = doc(db, 'usernames', username);
   const userRef = doc(db, 'users', user.uid);
   await runTransaction(db, async (tx) => {
@@ -175,14 +217,23 @@ export async function claimUsername(user, rawName) {
       throw userError('That username is already taken.');
     }
     const me = await tx.get(userRef);
-    const oldName = me.exists() ? me.data().username : null;
+    const mine = me.exists() ? me.data() : {};
+    const oldName = mine.username || null;
+    const renaming = !!oldName && oldName !== username;
+    // Once every 30 days (the rules refuse it sooner too).
+    const unlock = renaming ? usernameUnlockDate(mine) : null;
+    if (unlock) throw userError(`You can change this again on ${formatUnlockDate(unlock)}.`);
     tx.set(unameRef, { uid: user.uid });
     tx.set(
       userRef,
       {
         uid: user.uid,
         username,
-        displayName: user.displayName || username,
+        // A name set in Edit Profile stays; only a profile without one gets
+        // a default (at most 30 characters, as the rules allow).
+        ...(mine.displayName ? {} : { displayName: (user.displayName || username).slice(0, DISPLAY_NAME_MAX) }),
+        // The first handle is free; a change starts the 30-day clock.
+        ...(renaming ? { usernameChangedAt: serverTimestamp() } : {}),
         updatedAt: serverTimestamp(),
       },
       { merge: true }
@@ -195,9 +246,33 @@ export async function claimUsername(user, rawName) {
   return username;
 }
 
+// Whether `name` is free for this account (unclaimed, or already yours).
+export async function isUsernameAvailable(rawName, uid) {
+  if (!db) return false;
+  const snap = await getDoc(doc(db, 'usernames', normalizeUsername(rawName)));
+  return !snap.exists() || snap.data()?.uid === uid;
+}
+
+// Up to `count` free handles close to a taken one, for Edit Profile's chips.
+export function usernameVariations(name, seed = Date.now()) {
+  const base = normalizeUsername(name).replace(/[^a-z0-9_.]/g, '').replace(/^\.+|\.+$/g, '').slice(0, 24) || 'hunter';
+  const n2 = String(10 + (seed % 90));
+  const n3 = String(100 + (Math.floor(seed / 90) % 900));
+  const list = [`${base}_`, `${base}.${n2}`, `${base}${n3}`, `${base}_${n2}`, `the.${base}`, `${base}.travels`, `${base}.hunts`];
+  return [...new Set(list.map((c) => c.slice(0, 30)))].filter((c) => !usernameProblem(c) && c !== base);
+}
+export async function suggestUsernames(name, uid, count = 3) {
+  const picks = [];
+  for (const candidate of usernameVariations(name)) {
+    if (picks.length >= count) break;
+    if (await isUsernameAvailable(candidate, uid).catch(() => false)) picks.push(candidate);
+  }
+  return picks;
+}
+
 export async function findUserByUsername(rawName) {
   if (!db) return null;
-  const username = (rawName || '').trim().toLowerCase().replace(/^@/, '');
+  const username = normalizeUsername(rawName);
   if (!username) return null;
   const unameSnap = await getDoc(doc(db, 'usernames', username));
   if (!unameSnap.exists()) return null;
@@ -209,12 +284,19 @@ export async function findUserByUsername(rawName) {
 export async function upsertUserProfile(user) {
   if (!db || !user) return;
   // displayName used to fall back to the full email address, which anyone
-  // signed in could then read -- use its local part instead.
+  // signed in could then read -- use its local part instead. Only a profile
+  // without a name gets one: a name set in Edit Profile isn't put back to
+  // the sign-in name on the next launch. If the read fails, the name waits.
+  const ref = doc(db, 'users', user.uid);
+  const existing = await getDoc(ref).catch(() => null);
+  const needsName = !!existing && !(existing.exists() && existing.data()?.displayName);
   await setDoc(
-    doc(db, 'users', user.uid),
+    ref,
     {
       uid: user.uid,
-      displayName: user.displayName || (user.email || '').split('@')[0] || 'Explorer',
+      ...(needsName
+        ? { displayName: (user.displayName || (user.email || '').split('@')[0] || 'Explorer').slice(0, DISPLAY_NAME_MAX) }
+        : {}),
       updatedAt: serverTimestamp(),
     },
     { merge: true }

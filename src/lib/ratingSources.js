@@ -17,10 +17,18 @@ export const RATINGS_FLAGS = {
   // that scrolls into view costs one call per source, and the terms forbid
   // caching ratings, so this is the switch to turn off if billing climbs.
   cardLine: true,
-  // The Landmark Hunters row in the detail screen's Ratings section (the
-  // app's own landmark_ratings average). Off until the owner turns it on.
-  landmarkHunters: false,
+  // The app's own landmark_ratings average ("⭐ 4.3 · 12 Landmark Hunters
+  // ratings") on every landmark card, search result and landmark page, next
+  // to Google's (owner, 2026-12-08; it was off from 2026-11-08).
+  landmarkHunters: true,
 };
+
+// The one empty state wherever ratings show: a card, a search result, the
+// rating under a landmark's title and its Ratings section (owner, 2026-12-08:
+// never a blank or a vanishing section).
+export const NO_RATINGS_TEXT = 'No ratings yet';
+// When Google's lookup failed (the landmark page; a card says "No ratings yet").
+export const GOOGLE_FAILED_TEXT = "Google Maps rating couldn't load";
 
 // Short review quotes per source on the detail screen.
 export const MAX_SNIPPETS = 2;
@@ -34,6 +42,28 @@ export function formatCount(n) {
 // "1 review", "134,418 reviews".
 export function formatReviews(n) {
   return Number.isFinite(n) ? `${formatCount(n)} ${Math.round(n) === 1 ? 'review' : 'reviews'}` : '';
+}
+
+// "1 rating", "12 ratings".
+export function formatRatings(n) {
+  return Number.isFinite(n) ? `${formatCount(n)} ${Math.round(n) === 1 ? 'rating' : 'ratings'}` : '';
+}
+
+// True when the app's own average ({ avg, count } from landmark_ratings) has
+// something to show. Each rating is one of three tiers stored as stars (I
+// loved it 5, Ok 3, Not for me 1; ratingFlow.js TIERS), so avg is out of 5.
+export const hasCommunity = (agg) => !!agg && Number.isFinite(agg.avg) && Number.isFinite(agg.count) && agg.count > 0 && agg.avg > 0;
+
+// "4.3 · 12 Landmark Hunters ratings".
+export function formatCommunity(agg) {
+  const n = Math.round(agg.count);
+  return `${agg.avg.toFixed(1)} · ${formatCount(n)} Landmark Hunters ${n === 1 ? 'rating' : 'ratings'}`;
+}
+
+// Read aloud: "Rated 4.3 out of 5 by 12 Landmark Hunters".
+export function communityLabel(agg) {
+  const n = Math.round(agg.count);
+  return `Rated ${agg.avg.toFixed(1)} out of 5 by ${formatCount(n)} ${n === 1 ? 'Landmark Hunter' : 'Landmark Hunters'}`;
 }
 
 // The key a landmark's IDs are stored under: "region/id".

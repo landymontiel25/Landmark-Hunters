@@ -12,13 +12,20 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let el;
 afterEach(() => {
   el?.remove();
+  vi.doUnmock('../components/ratings/RatingsCardLine');
+  vi.doUnmock('../components/ratings/GoogleAttribution');
   vi.resetModules();
 });
 
 const checkIn = vi.fn();
 const toggleLandmark = vi.fn();
 
-async function renderIt({ props = {}, ratings = {} } = {}) {
+// What the list asked usePageRatings for, newest last: { current, next, enabled }.
+const pageCalls = [];
+
+async function renderIt({ props = {}, ratings = {}, realCardLine = false, signedOut = false, pageAnswer = null } = {}) {
+  const user = signedOut ? null : { uid: 'me', email: 'me@x.com' };
+  pageCalls.length = 0;
   vi.doMock('../lib/TripContext', () => ({
     useTrip: () => ({
       isSavedForLater: () => false,
@@ -38,9 +45,9 @@ async function renderIt({ props = {}, ratings = {} } = {}) {
   // Layout only: the GPS gate is tested in checkinRules.test.js.
   vi.doMock('../lib/checkinRules', async (orig) => ({ ...(await orig()), checkinBlockReason: () => null }));
   vi.doMock('../lib/useCheckIn', () => ({
-    useCheckIn: () => ({ user: { uid: 'me', email: 'me@x.com' }, firebaseEnabled: true, claimedMap: {}, checkingIn: null, checkIn }),
+    useCheckIn: () => ({ user, firebaseEnabled: true, claimedMap: {}, checkingIn: null, checkIn }),
   }));
-  vi.doMock('../lib/AuthContext', () => ({ useAuth: () => ({ user: { uid: 'me', email: 'me@x.com' }, firebaseEnabled: true }) }));
+  vi.doMock('../lib/AuthContext', () => ({ useAuth: () => ({ user, firebaseEnabled: true }) }));
   vi.doMock('../lib/RatingsContext', () => ({ useRatings: () => ({ ratings, myReviews: {}, reload: () => Promise.resolve() }) }));
   vi.doMock('../lib/MyPhotosContext', () => ({ useMyPhotos: () => ({ myPhotos: {} }) }));
   vi.doMock('../lib/LandmarkEditsContext', () => ({ useLandmarkEdits: () => ({ applyEdit: (l) => l }) }));
@@ -48,9 +55,21 @@ async function renderIt({ props = {}, ratings = {} } = {}) {
   vi.doMock('../lib/FriendsContext', () => ({ useFriends: () => ({ myProfile: null }) }));
   // Network-backed pieces: Google's ratings and the save sheet.
   vi.doMock('../lib/useTopRatings', () => ({ TOP_RANK_MAX: 50, useTopRatings: () => ({ ready: true, google: {}, live: {} }) }));
-  vi.doMock('../lib/usePageRatings', () => ({ usePageRatings: () => ({}), ratingKey: (l) => l.id }));
+  // pageAnswer(l): what Google's lookup answered for a place on the page.
+  vi.doMock('../lib/usePageRatings', () => ({
+    usePageRatings: (current, next, enabled) => {
+      pageCalls.push({ current, next, enabled });
+      if (!enabled || !pageAnswer) return {};
+      return Object.fromEntries(current.filter((l) => l?.id && l.regionId).map((l) => [l.id, pageAnswer(l)]));
+    },
+    ratingKey: (l) => l.id,
+  }));
   vi.doMock('../lib/maprRank/modelStore.js', () => ({ loadMaprModels: () => new Promise(() => {}) }));
-  vi.doMock('../components/ratings/RatingsCardLine', () => ({ default: () => <span className="tag google-line">Google</span> }));
+  if (realCardLine) {
+    vi.doMock('../components/ratings/GoogleAttribution', () => ({ default: () => <span translate="no">Google Maps</span> }));
+  } else {
+    vi.doMock('../components/ratings/RatingsCardLine', () => ({ default: () => <span className="tag google-line">Google</span> }));
+  }
   vi.doMock('../components/SaveLandmarkButton', () => ({ default: () => <button type="button" className="share-icon-btn" aria-label="Save" /> }));
   vi.doMock('../lib/customLandmarks', () => ({ getCustomLandmarks: () => Promise.resolve([]) }));
   const { default: LandmarkSelection } = await import('./LandmarkSelection.jsx');
@@ -184,12 +203,66 @@ describe('Landmarks tab', () => {
     expect(document.body.querySelector('.modal-card')).toBeTruthy();
   }, 60000);
 
-  it('never shows the app\'s own rating on a card (owner, 2026-11-08: Google only)', async () => {
+  // Owner, 2026-12-08 (replaces 2026-11-08's "Google only"): every card shows
+  // a rating line: Google's, the Landmark Hunters average with its count, a
+  // placeholder while Google's is on its way, or "No ratings yet".
+  const lines = () => [...el.querySelectorAll('.landmark-row')].map((r) => r.querySelector('.ratings-inline'));
+  const shown = (line) => [...line.querySelectorAll('[data-source]')].map((n) => n.dataset.source);
+
+  it('every card shows Google\'s rating, the Landmark Hunters average, or "No ratings yet"', async () => {
     const { ALL_LANDMARKS } = await import('../data/regions');
-    const ratings = Object.fromEntries(ALL_LANDMARKS.map((l) => [l.id, { avg: 4.2, count: 3 }]));
-    await renderIt({ ratings });
+    const ratings = Object.fromEntries(ALL_LANDMARKS.filter((_, i) => i % 2 === 0).map((l) => [l.id, { avg: 4.2, count: 3 }]));
+    const google = (l) => (l.name.length % 3 === 0 ? { google: { rating: 4.6, count: 120, url: 'https://maps.google.com/?cid=1' }, googleNoRating: false } : { google: null, googleNoRating: true });
+    await renderIt({ ratings, realCardLine: true, pageAnswer: google });
+    const all = lines();
+    expect(all).toHaveLength(25);
+    all.forEach((line) => {
+      expect(line).toBeTruthy();
+      expect(shown(line).length).toBeGreaterThan(0);
+      expect(shown(line)).not.toContain('pending');
+    });
+    const flat = all.flatMap(shown);
+    expect(flat).toContain('landmarkHunters');
+    expect(flat).toContain('google');
+    expect(el.textContent).toContain('4.2 · 3 Landmark Hunters ratings');
+    // No badge on the photo.
     expect(el.querySelector('.lm-card-badge')).toBeNull();
-    expect(el.textContent).not.toContain('4.2 (3)');
+    // Rate stays an action next to the rating, not the only rating UI.
+    const card = el.querySelector('.landmark-row');
+    expect(card.querySelector('.lr-rate-row .quick-rate-btn')).toBeTruthy();
+    expect(card.querySelector('.lr-rate-row .ratings-inline')).toBeTruthy();
+  }, 60000);
+
+  it('a card with no rating anywhere says "No ratings yet", and a pending lookup shows a placeholder', async () => {
+    await renderIt({ realCardLine: true, pageAnswer: () => ({ google: null, googleNoRating: false, failed: true }) });
+    lines().forEach((line) => expect(line.textContent).toBe('No ratings yet'));
+    el.remove();
+    vi.resetModules();
+    await renderIt({ realCardLine: true });
+    lines().forEach((line) => expect(shown(line)).toEqual(['pending']));
+  }, 60000);
+
+  it('signed out: no Google lookup, and every card shows the community average or "No ratings yet"', async () => {
+    const { ALL_LANDMARKS } = await import('../data/regions');
+    const ratings = Object.fromEntries(ALL_LANDMARKS.map((l) => [l.id, { avg: 5, count: 1 }]));
+    await renderIt({ ratings, realCardLine: true, signedOut: true });
+    expect(pageCalls.every((c) => c.enabled === false)).toBe(true);
+    lines().forEach((line) => expect(line.textContent).toBe('⭐ 5.0 · 1 Landmark Hunters rating'));
+  }, 60000);
+
+  it('search results get the same rating line, and Google is looked up for the results on screen only', async () => {
+    await renderIt({ realCardLine: true, pageAnswer: () => ({ google: null, googleNoRating: true }) });
+    const input = el.querySelector('input[name="landmark-search"]');
+    const first = el.querySelector('.landmark-row h4').textContent.replace(/^\P{L}+/u, '').split(' ')[0];
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, first);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const last = pageCalls.at(-1);
+    expect(last.enabled).toBe(true);
+    expect(last.next).toEqual([]);
+    expect(lines().length).toBeGreaterThan(0);
+    lines().forEach((line) => expect(line.textContent).toBe('No ratings yet'));
   }, 60000);
 
   it('For Me on the Test tab: the same list, For Me locked on, no subtabs', async () => {
@@ -203,5 +276,44 @@ describe('Landmarks tab', () => {
     expect(el.querySelectorAll('.landmark-row').length).toBe(25);
     await act(async () => el.querySelector('.lm-card-more').click());
     expect(buttons('Check In').length).toBeGreaterThan(0);
+  }, 60000);
+
+  // 2026-12-08: a photo on every tile the moment the list opens, with
+  // Google lookups capped at the page you're on and the three after it.
+  it('hands the shown page and the next three to the photo lookup in order, re-targeted on paging, and loads the first screen at once', async () => {
+    const prefetch = vi.fn();
+    vi.doMock('../lib/placePhoto', async (orig) => ({ ...(await orig()), prefetchPlacePhotos: prefetch }));
+    try {
+      await renderIt();
+      const list = prefetch.mock.calls.at(-1)[0];
+      // Stored or street photos of this page and the next are decoded now.
+      expect(prefetch.mock.calls.at(-1)[1]).toEqual({ preload: 50 });
+      // Four pages, not the whole list.
+      expect(list).toHaveLength(100);
+      expect(list.every((l) => l.id && l.name)).toBe(true);
+      const titles = () => [...el.querySelectorAll('.landmark-row h4')].map((h) => h.textContent);
+      const shown = titles();
+      expect(shown).toHaveLength(25);
+      shown.forEach((title, i) => expect(title.endsWith(list[i].name)).toBe(true));
+      // Page 2: the window moves with it (pages 2 to 5).
+      const next = [...el.querySelectorAll('button')].find((b) => /^Next/.test(b.textContent.trim()));
+      await act(async () => next.click());
+      const moved = prefetch.mock.calls.at(-1)[0];
+      expect(moved).toHaveLength(100);
+      expect(moved.slice(0, 75)).toEqual(list.slice(25));
+      titles().forEach((title, i) => expect(title.endsWith(moved[i].name)).toBe(true));
+      await act(async () => [...el.querySelectorAll('button')].find((b) => /Previous/.test(b.textContent)).click());
+      expect(prefetch.mock.calls.at(-1)[0]).toEqual(list);
+      // The first six cards load their photos now, at high priority; the rest lazily.
+      const imgs = [...el.querySelectorAll('.landmark-row')].map((r) => r.querySelector('.lm-card-photo img'));
+      imgs.forEach((img, i) => {
+        if (!img) return;
+        expect(img.getAttribute('loading')).toBe(i < 6 ? 'eager' : 'lazy');
+        expect(img.getAttribute('fetchpriority')).toBe(i < 6 ? 'high' : null);
+      });
+      expect(imgs.slice(0, 6).filter(Boolean).length).toBeGreaterThan(0);
+    } finally {
+      vi.doUnmock('../lib/placePhoto');
+    }
   }, 60000);
 });

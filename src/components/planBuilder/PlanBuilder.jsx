@@ -4,6 +4,7 @@ import LandmarkThumb from '../LandmarkThumb';
 import LocationAutocomplete from '../LocationAutocomplete';
 import { MaprLine } from '../NewUI';
 import TripCheckinStep from './TripCheckinStep';
+import CloseButton from './CloseButton';
 import LandmarkSummarySheet from './LandmarkSummarySheet';
 import { useGeo } from '../../lib/GeoContext';
 import { usePlacePacksVersion } from '../../lib/placePacks';
@@ -39,6 +40,10 @@ import './PlanBuilder.css';
 // lead (the Itinerary, 2026-12-07): an optional short line above "Where are
 // you going?" on the city screen.
 //
+// onClose (owner, 2026-12-08): the X, top right on every step (the check-in
+// too), opposite Back. It quits at once; nothing is saved unless "Start Your
+// Visit" already handed the trip over.
+//
 // The plan's first stop is the pick nearest you (GeoContext's fix). With no
 // fix (denied or unavailable), or one more than 50 km from every pick, the
 // plan asks where you're starting from and orders from there; until then it
@@ -63,14 +68,6 @@ function Chevron() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function Cross() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
     </svg>
   );
 }
@@ -226,9 +223,7 @@ export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStar
           ))}
         </div>
         {onClose ? (
-          <button type="button" className="pb-close" onClick={onClose} aria-label="Close">
-            <Cross />
-          </button>
+          <CloseButton onClick={onClose} />
         ) : (
           <span className="pb-top-spacer" />
         )}

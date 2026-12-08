@@ -22,7 +22,7 @@ const fallbackOpts = [];
 vi.mock('../lib/usePlacePhoto', () => ({
   usePlacePhoto: (landmark, opts) => {
     fallbackOpts.push(opts);
-    return { photo: null };
+    return { photo: null, ref: () => {} };
   },
 }));
 
@@ -50,6 +50,16 @@ describe('LandmarkThumb photos further down a list (owner, 2026-11-15)', () => {
     await act(async () => observers.at(-1).cb([{ isIntersecting: true }]));
     await act(async () => vi.advanceTimersByTime(12001));
     expect(container.querySelector('img').getAttribute('src')).toBe('b.jpg');
+  });
+
+  it('a first-screen tile (priority) loads at once, so its stall timer starts without waiting to come on screen', async () => {
+    const { default: LandmarkThumb } = await import('./LandmarkThumb');
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    const landmark = { id: 'first', name: 'First', categories: [], images: ['f1.jpg', 'f2.jpg'] };
+    await act(async () => root.render(<LandmarkThumb landmark={landmark} priority />));
+    await act(async () => vi.advanceTimersByTime(12001));
+    expect(container.querySelector('img').getAttribute('src')).toBe('f2.jpg');
   });
 
   it("asks Google for a photo when every stored one failed, not only when there are none", async () => {

@@ -322,6 +322,21 @@ button.oof-directions {
   outline-offset: 2px;
 }
 
+/* Onboarding's check-in: the builder's X (CloseButton, .pb-close in
+   PlanBuilder.css) in a 44 pt row at the step's very top, right edge on
+   the 16 pt gutter, the same spot as on the planner's screens
+   (.oof-plan .pb-top). The -8px undoes .oof's top padding. */
+.oof-top {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  min-height: 44px;
+  margin-top: -8px;
+}
+.oof-top .pb-close {
+  color: var(--oof-text);
+}
+
 /* ---------- One phone screen (owner, 2026-12-08) ---------- */
 /* Where the flow runs full screen (the real route, body.onboarding-open,
    and the Test tab's Full screen, .oof-full), a step marked .oof-fit is a

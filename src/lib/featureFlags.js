@@ -6,6 +6,11 @@
 // and saved in the background, so turning this back on shows everything.
 export const SHOW_BADGES = false;
 
+// The badge grid on Profile and on a friend's profile (owner, 2026-12-08:
+// "Medals / Badges grid" on the new Profile). Only that grid: everything
+// SHOW_BADGES hides above stays hidden.
+export const SHOW_PROFILE_BADGES = true;
+
 // "Always" location (owner, 2026-11-29: "Location stays While Using only" for
 // the App Store launch). Off hides the "Always Know Where You Are" onboarding
 // step and the Settings "Background Location" card, and stops the background
