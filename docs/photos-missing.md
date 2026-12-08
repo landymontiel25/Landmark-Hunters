@@ -1,6 +1,6 @@
 # Places with no stored photo (2026-11-16)
 
-Every place below had no free Wikimedia Commons photo of that exact place (or only one that wasn't the place itself), so it shows Google's photo instead, for everyone, signed in or not. If Google has none either, its tile says "No photo yet" (never an icon). Generated after the Wikimedia lookup (`scripts/find-commons-photos.mjs`, `scripts/find-pack-photos.mjs`); regenerate after the next run.
+Every place below had no free Wikimedia Commons photo of that exact place (or only one that wasn't the place itself), so it shows Google's photo instead, for everyone, signed in or not (looked up by the place's known Google place ID when there is one). If Google has none either, it shows its `fallbackImage` (since 2026-12-08): a credited, openly-licensed Commons photo of the street or neighborhood nearby, labelled "Nearby view" (`scripts/find-fallback-photos.mjs`, `scripts/apply-fallback-photos.mjs`). "No photo yet" shows only if even that fails to load (never an icon). Generated after the Wikimedia lookup (`scripts/find-commons-photos.mjs`, `scripts/find-pack-photos.mjs`); regenerate after the next run.
 
 Total: 2079.
 
