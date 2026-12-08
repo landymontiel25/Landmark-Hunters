@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { serverTimestamp: () => 'TS' }, FieldPath: { documentId: () => '__id__' } }));
+const runCityArrivals = vi.fn(async () => ({ open: 1, matched: 1, notified: 1, pushed: 1 }));
+vi.mock('./cityArrivals.js', () => ({ runCityArrivals: (...a) => runCityArrivals(...a) }));
 
 const { computeAllSimilarity, liveAccuracy, maprV2Enabled, ncfActiveUsers, ncfPositives, postToSlack, pruneVersions, runDaily, runNcfWeekly, runWeekly, trendingCounts, versionFor, visitCounts } = await import('./maprNightly.js');
 const { NCF, NCF_V2 } = await import('../../src/lib/maprRank/config.js');
@@ -270,6 +272,26 @@ describe('runDaily', () => {
       'milan/duomo': { n: 2, loved: { atmosphere: 2, location: 1 }, disliked: { price: 1 } },
       'milan/brera': { n: 1, loved: {}, disliked: { crowds: 1 } },
     });
+  });
+
+  it('tells people whose requested city has shipped, on the nightly run only', async () => {
+    runCityArrivals.mockClear();
+    const out = await runDaily(fakeDb(), { now: NOW, ds: dataset(), slack: async () => ({ posted: false }) });
+    expect(runCityArrivals).toHaveBeenCalledOnce();
+    expect(runCityArrivals.mock.calls[0][1]).toEqual({ nowMs: NOW });
+    expect(out.upkeep.cityArrivals).toEqual({ open: 1, matched: 1, notified: 1, pushed: 1 });
+    runCityArrivals.mockClear();
+    await runDaily(fakeDb(), { now: NOW, ds: dataset(), slack: async () => ({ posted: false }), stagnation: false });
+    expect(runCityArrivals).not.toHaveBeenCalled();
+  });
+
+  it('keeps going when city arrivals fail', async () => {
+    runCityArrivals.mockRejectedValueOnce(new Error('nope'));
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const out = await runDaily(fakeDb(), { now: NOW, ds: dataset(), slack: async () => ({ posted: false }) });
+    expect(out.date).toBe('2026-10-04');
+    expect(err).toHaveBeenCalledWith('city arrivals failed:', 'nope');
+    err.mockRestore();
   });
 
   it('keeps going when the aspect tally write fails', async () => {

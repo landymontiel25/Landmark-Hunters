@@ -26,6 +26,7 @@ import { sweepTipOrphans } from './tipModeration.js';
 import { recountRegionStats, scrubCheckinLocation, scrubLeaderboardCheckinIds } from './checkinUpkeep.js';
 import { followUpkeep } from './follows.js';
 import { runNeighbors } from './neighborsJob.js';
+import { runCityArrivals } from './cityArrivals.js';
 import { tallyPlaceAspects } from '../../src/lib/maprRank/aspectTally.js';
 import { placeKey } from '../../src/lib/maprRank/placeKey.js';
 
@@ -404,6 +405,13 @@ export async function runDaily(db, { now = Date.now(), ds = null, slack = postTo
       upkeep.scrubbed = await scrubCheckinLocation(db);
     } catch (e) {
       console.error('check-in location scrub failed:', e?.message || e);
+    }
+    // "Your city has been added" to people who asked for theirs, once a
+    // new region ships (api/_lib/cityArrivals.js).
+    try {
+      upkeep.cityArrivals = await runCityArrivals(db, { nowMs: now });
+    } catch (e) {
+      console.error('city arrivals failed:', e?.message || e);
     }
   }
   const extra = slackAlerts(report, trend[trend.length - 1], status.ncf);

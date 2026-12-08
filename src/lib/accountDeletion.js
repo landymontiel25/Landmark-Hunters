@@ -159,6 +159,13 @@ export async function deleteAccountData(uid, { serverWipe = wipeAccountOnServer,
     /* best-effort */
   }
 
+  // A "tell me when my city is added" request (cityRequests.js).
+  try {
+    await deleteDoc(doc(db, 'city_requests', uid));
+  } catch {
+    /* best-effort */
+  }
+
   // Reviews (+ replies and photos)
   for (const d of (await safeGetDocs('reviews', 'userId', '==', uid)).docs) {
     const { landmarkId, photoURLs, photoURL } = d.data();
