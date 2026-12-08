@@ -219,4 +219,14 @@ describe('Miami neighborhood photos (owner, 2026-11-18)', () => {
     expect(imgs.length).toBeGreaterThan(0);
     expect(imgs.every((i) => i.getAttribute('loading') === 'eager')).toBe(true);
   });
+
+  it("a card's Commons photo carries its (c) credit badge, linked to the file page", async () => {
+    const photoCredit = { author: 'Ann Lee', license: 'CC BY-SA 4.0', source: 'https://commons.wikimedia.org/wiki/File:Zed.jpg' };
+    const data = { city: 'Miami', featured: ['Zed'], tiers: [], neighborhoods: [{ name: 'Zed', cityGroup: 'X', info: '', photo: 'https://upload.wikimedia.org/zed.jpg', photoCredit, tags: [], ratings: ratings() }] };
+    await mount(<NeighborhoodsView data={data} />);
+    const badge = el.querySelector('.nb-photo .place-photo-credit-compact');
+    expect(badge.getAttribute('aria-label')).toBe('Photo: Ann Lee, CC BY-SA 4.0');
+    expect(badge.getAttribute('href')).toBe(photoCredit.source);
+    expect(badge.classList.contains('commons-credit-tap')).toBe(true);
+  });
 });

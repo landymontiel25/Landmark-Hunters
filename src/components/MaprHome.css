@@ -489,6 +489,12 @@
   width: 11px;
   height: 11px;
 }
+/* A Commons photo's (c) badge (theme.css): top corner, clear of the arrow. */
+.mui-card > .place-photo-credit-compact {
+  top: 6px;
+  right: 6px;
+  bottom: auto;
+}
 .mui-card:active {
   transform: scale(0.98);
 }

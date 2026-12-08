@@ -214,7 +214,7 @@ const TERMS = [
   {
     h: 'Our app',
     blocks: [
-      'We own the Landmark Hunters name, logo, design and software. We give you a personal, non-transferable license to use the app as these terms allow. Place data comes from OpenStreetMap contributors, Wikidata, Wikimedia Commons and the sources cited in the app, under their own licenses.',
+      'We own the Landmark Hunters name, logo, design and software. We give you a personal, non-transferable license to use the app as these terms allow. Place facts come from OpenStreetMap contributors (ODbL), from Wikidata (CC0) and from web pages we link next to individual facts. Photos credited to an author come from Wikimedia Commons, under the license shown with each photo. Photos marked "via Google Maps" come from Google and carry the credit Google requires.',
     ],
   },
   {

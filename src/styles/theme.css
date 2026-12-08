@@ -7074,6 +7074,36 @@ html[data-theme] body .route-step .card.it-stop .it-stop-photo .landmark-thumb-w
 html[data-theme] body .route-step .card.it-stop .it-stop-photo .landmark-thumb-wrap > .landmark-thumb-credit-badge {
   display: none;
 }
+/* A (c) badge laid over a card or tile that is itself a button (Mapr home
+   prompt cards, check-in tiles): the badge stays small, but its tap area is
+   44px (Apple HIG), centered on it. CommonsCredit stops the tap there. */
+.commons-credit-tap::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
+/* Top corner of a check-in tile: the name sits along the bottom. Inset
+   enough to clear the Profile tiles' 22px corners. */
+.checkin-tile > .place-photo-credit-compact {
+  top: 8px;
+  right: 8px;
+  bottom: auto;
+  z-index: 1;
+}
+/* The list view's 48px thumb, wrapped so the badge can sit on it. The
+   badge's 44px tap area is clipped to the thumb so it doesn't reach into the
+   row's name column. */
+.checkin-list-thumb-host {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  line-height: 0;
+  overflow: hidden;
+}
 
 /* ---------- "Who is this for?" (asked before every Mapr request) ---------- */
 
