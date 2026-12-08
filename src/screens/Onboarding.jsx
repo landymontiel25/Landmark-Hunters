@@ -16,6 +16,7 @@ import { useWelcomeBonus } from '../lib/useWelcomeBonus';
 import ErrorNotice from '../components/ErrorNotice';
 import { saveHeardFrom } from '../lib/heardFrom';
 import { saveHomeCity } from '../lib/homeCity';
+import { saveCityRequest } from '../lib/cityRequests';
 import { SkeletonList } from '../components/Skeleton';
 import { isFirstRunActive, markFirstRunDone } from '../lib/firstLaunch';
 import SwitchedAccountNotice from '../components/SwitchedAccountNotice';
@@ -269,6 +270,9 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
         onSignupPhase={(phase) => save({ step: 'signup', signupPhase: phase, winPoints })}
         onSwitchedToExisting={onSwitchedToExisting}
         onHome={(cityId) => saveHomeCity(user.uid, cityId)}
+        // A hometown that isn't in the app yet: a city request (the flow
+        // waits on it like onHome and moves on if it fails).
+        onCityRequest={(request) => saveCityRequest(user.uid, request)}
         onHeard={(id, text) => (id === 'other' ? saveHeardFrom(user.uid, id, text) : saveHeardFrom(user.uid, id)).catch(() => {})}
         onFinish={finish}
       />

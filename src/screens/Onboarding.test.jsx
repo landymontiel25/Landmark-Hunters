@@ -50,10 +50,13 @@ const saved = {
   markRead: vi.fn(async () => {}),
   heardFrom: vi.fn(async () => {}),
   homeCity: vi.fn(async () => {}),
+  cityRequest: vi.fn(async () => {}),
   coach: vi.fn(),
   review: vi.fn(async () => ({ shown: true })),
   ranks: vi.fn(async () => ({ city: 3, global: 41 })),
 };
+// Google's cities for the hometown search, by default none.
+const googleCities = vi.fn(async () => []);
 const tripActions = { setRegionSelection: vi.fn(), renameItinerary: vi.fn(), toggleSavedInterest: vi.fn() };
 
 // The planner's trip ("Start Your Visit"), two stops in Miami.
@@ -162,6 +165,9 @@ async function renderFlow({ user = { uid: 'u', email: 'a@b.co', emailVerified: t
   vi.doMock('../lib/useWelcomeBonus', () => ({ useWelcomeBonus: () => ({ saveError: null, retry: () => {} }) }));
   vi.doMock('../lib/heardFrom', async () => ({ ...(await vi.importActual('../lib/heardFrom')), saveHeardFrom: saved.heardFrom }));
   vi.doMock('../lib/homeCity', async () => ({ ...(await vi.importActual('../lib/homeCity')), saveHomeCity: saved.homeCity }));
+  vi.doMock('../lib/cityRequests', async () => ({ ...(await vi.importActual('../lib/cityRequests')), saveCityRequest: saved.cityRequest }));
+  // The hometown search's Google cities (the /api/places-autocomplete proxy).
+  vi.doMock('../lib/places', () => ({ searchPlaces: googleCities, getPlaceDetails: vi.fn(), makeSessionToken: () => 'session' }));
   vi.doMock('../lib/itineraryCoach', () => ({ startItineraryCoach: saved.coach }));
   vi.doMock('../lib/appReview', () => ({ requestAppReview: saved.review }));
   vi.doMock('../lib/onboardingRanks', () => ({ firstWinRanks: saved.ranks }));
@@ -198,6 +204,27 @@ const click = (el) => act(async () => el.click());
 const HOME_SAVED = "Got it. I'll remember it, so when you get back from a trip I can help you there too.";
 const button = (el, text) => [...el.querySelectorAll('button')].find((b) => b.textContent.includes(text));
 const lastStep = () => saved.progress.mock.calls.at(-1)?.[1].step;
+// The hometown question (SAY.homeOnboarding) and Mapr's replies under the search.
+const HOME_ASK = "One last thing. What city do you live in? I'll have a few gems for you to explore when you get back.";
+const HOME_SUPPORTED = "Your city's already in Landmark Hunters! Head home and I'll line up places near you that fit your taste perfectly!";
+const HOME_REQUESTED = "Your city isn't in Landmark Hunters yet but we're adding new cities all the time. We'll let you know when yours arrives!";
+const cityInput = (el) => el.querySelector('input[role="combobox"]');
+const cityOption = (el, text) => [...el.querySelectorAll('[role="option"]')].find((o) => o.querySelector('.cs-option-name').textContent === text);
+// Opens the hometown search and picks a city from its list.
+async function pickCity(el, text) {
+  await act(async () => cityInput(el).focus());
+  await click(cityOption(el, text));
+}
+// Types into the hometown search, then waits out the search's 300 ms pause.
+async function typeCity(el, text) {
+  await act(async () => cityInput(el).focus());
+  await act(async () => {
+    const input = cityInput(el);
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, text);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await act(() => new Promise((r) => setTimeout(r, 350)));
+}
 
 // Posts the check-in on the (mocked) post screen: CheckInContext hands its
 // result to the opener's onCommitted, as commitCheckIn does. Then closes it.
@@ -273,7 +300,7 @@ describe('Onboarding: the planner-first flow (real)', () => {
     expect(el.querySelector('.oof-stop-meta').textContent).toMatch(/^11 min .+ · 900 m$/);
     expect(el.querySelector('.oof-directions').getAttribute('href')).toContain('25.7617,-80.1918');
     // Not at a place: no Check In button, and Mapr says where to go.
-    expect(el.textContent).toContain("Head to Stop A. When you're there, check in and I'll add your first 100 points.");
+    expect(el.textContent).toContain("Head to Stop A. When you're there, check in and you'll earn your first 100 points!");
     expect(button(el, 'Check In')).toBeFalsy();
     await click(button(el, 'Not there yet'));
     expect(el.textContent).toContain('We built your Miami day around you.');
@@ -398,12 +425,13 @@ describe('Onboarding: the planner-first flow (real)', () => {
     await click(button(el, 'Not there yet'));
     await click(button(el, 'Next'));
     expect(el.textContent).not.toContain('SIGNUP FORM');
-    expect(el.textContent).toContain("One last thing. Where's home?");
+    expect(el.textContent).toContain(HOME_ASK);
     // Nothing saved yet, so Mapr doesn't promise to remember it.
     expect(el.textContent).not.toMatch(/remember/i);
     expect(el.querySelector('.oof-verify-note')).toBeNull();
     expect(button(el, 'Finish').disabled).toBe(true);
-    await click(button(el, 'Lake Como'));
+    await pickCity(el, 'Lake Como');
+    expect(el.textContent).toContain(HOME_SUPPORTED);
     expect(saved.homeCity).not.toHaveBeenCalled();
     await click(button(el, 'Finish'));
     // Saved to the private doc, then Mapr says it'll remember it.
@@ -428,7 +456,7 @@ describe('Onboarding: the planner-first flow (real)', () => {
     let resolve;
     saved.homeCity.mockImplementationOnce(() => new Promise((r) => (resolve = r)));
     const el = await renderFlow({ profile: { onboardingProgress: { version: ONBOARDING_VERSION, step: 'home' } }, isNew: false });
-    await click(button(el, 'Miami'));
+    await pickCity(el, 'Miami');
     await click(button(el, 'Finish'));
     expect(button(el, 'Finish').disabled).toBe(true);
     await click(button(el, 'Finish'));
@@ -451,7 +479,7 @@ describe('Onboarding: the planner-first flow (real)', () => {
     const el = await renderFlow({ profile: { onboardingProgress: { version: ONBOARDING_VERSION, step: 'home' } }, isNew: false });
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
-      await click(button(el, 'Miami'));
+      await pickCity(el, 'Miami');
       await click(button(el, 'Finish'));
       expect(saved.homeCity).toHaveBeenCalledWith('u', 'miami');
       await act(async () => vi.advanceTimersByTime(4900));
@@ -474,13 +502,109 @@ describe('Onboarding: the planner-first flow (real)', () => {
       throw new Error('offline');
     });
     const el = await renderFlow({ profile: { onboardingProgress: { version: ONBOARDING_VERSION, step: 'home' } }, isNew: false });
-    await click(button(el, 'Miami'));
+    await pickCity(el, 'Miami');
     await click(button(el, 'Finish'));
     expect(saved.homeCity).toHaveBeenCalledWith('u', 'miami');
     expect(el.textContent).not.toMatch(/remember/i);
     expect(el.textContent).toContain('How did you hear about Landmark Hunters?');
     await click(button(el, 'Skip'));
     expect(saved.end).toHaveBeenCalledWith('u', { complete: true, isNew: false });
+  });
+
+  // One searchable list (owner, 2026-12-07): no chips, no "Somewhere else".
+  it('hometown: one city search (a combobox), no chips and no "Somewhere else"', async () => {
+    const el = await renderFlow({ profile: { onboardingProgress: { version: ONBOARDING_VERSION, step: 'home' } }, isNew: false });
+    const input = cityInput(el);
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector(`label[for="${input.id}"]`).textContent).toBe('Your city');
+    expect(el.querySelectorAll('input[role="combobox"]')).toHaveLength(1);
+    expect(el.querySelector('select')).toBeNull();
+    expect(el.querySelector('[role="radiogroup"], [role="radio"], .oo-option')).toBeNull();
+    expect(el.textContent).not.toContain('Somewhere else');
+    expect(button(el, 'Miami')).toBeFalsy();
+    await act(async () => input.focus());
+    expect(input.getAttribute('aria-expanded')).toBe('true');
+    expect(el.querySelector(`#${CSS.escape(input.getAttribute('aria-controls'))}`).getAttribute('role')).toBe('listbox');
+    expect(cityOption(el, 'Lake Como')).toBeTruthy();
+  });
+
+  it('hometown: a city in the app shows Mapr\'s "already in Landmark Hunters" reply and saves it as the hometown', async () => {
+    const el = await renderFlow({ profile: { onboardingProgress: { version: ONBOARDING_VERSION, step: 'home' } }, isNew: false });
+    expect(el.textContent).not.toContain(HOME_SUPPORTED);
+    await typeCity(el, 'lake como');
+    expect(cityOption(el, 'Miami')).toBeFalsy();
+    await click(cityOption(el, 'Lake Como'));
+    expect(el.textContent).toContain(HOME_SUPPORTED);
+    expect(el.textContent).not.toContain(HOME_REQUESTED);
+    await click(button(el, 'Finish'));
+    expect(saved.homeCity).toHaveBeenCalledWith('u', 'lake-como');
+    expect(saved.cityRequest).not.toHaveBeenCalled();
+    expect(el.textContent).toContain(HOME_SAVED);
+  });
+
+  it("hometown: a city that isn't in the app shows the \"we'll let you know\" reply and saves a city request, never the hometown", async () => {
+    googleCities.mockImplementation(async () => [{ placeId: 'p-austin', primary: 'Austin', secondary: 'TX, USA' }]);
+    const el = await renderFlow({ profile: { onboardingProgress: { version: ONBOARDING_VERSION, step: 'home' } }, isNew: false });
+    await typeCity(el, 'Austin');
+    expect(googleCities).toHaveBeenCalledWith('Austin', null, 'session', { citiesOnly: true });
+    await click(cityOption(el, 'Austin'));
+    expect(el.textContent).toContain(HOME_REQUESTED);
+    expect(el.textContent).not.toContain(HOME_SUPPORTED);
+    await click(button(el, 'Finish'));
+    expect(saved.cityRequest).toHaveBeenCalledWith('u', { cityKey: 'austin-us', cityLabel: 'Austin, TX, USA', country: 'USA' });
+    expect(saved.homeCity).not.toHaveBeenCalled();
+    // On to "How did you hear", with no "I'll remember it".
+    expect(el.textContent).not.toMatch(/remember/i);
+    expect(el.textContent).toContain('How did you hear about Landmark Hunters?');
+    googleCities.mockReset();
+    googleCities.mockImplementation(async () => []);
+  });
+
+  it('hometown: editing the text after a pick drops the pick and its reply, and Finish waits for a new pick', async () => {
+    const el = await renderFlow({ profile: { onboardingProgress: { version: ONBOARDING_VERSION, step: 'home' } }, isNew: false });
+    await pickCity(el, 'Lake Como');
+    expect(el.textContent).toContain(HOME_SUPPORTED);
+    expect(button(el, 'Finish').disabled).toBe(false);
+    await typeCity(el, 'Lake Co');
+    expect(el.textContent).not.toContain(HOME_SUPPORTED);
+    expect(button(el, 'Finish').disabled).toBe(true);
+    await click(button(el, 'Finish'));
+    expect(saved.homeCity).not.toHaveBeenCalled();
+    await click(cityOption(el, 'Lake Como'));
+    expect(el.textContent).toContain(HOME_SUPPORTED);
+    await click(button(el, 'Finish'));
+    expect(saved.homeCity).toHaveBeenCalledTimes(1);
+    expect(saved.homeCity).toHaveBeenCalledWith('u', 'lake-como');
+  });
+
+  it('hometown: a failed city request still moves on', async () => {
+    googleCities.mockImplementation(async () => [{ placeId: 'p-austin', primary: 'Austin', secondary: 'TX, USA' }]);
+    saved.cityRequest.mockImplementationOnce(async () => {
+      throw new Error('offline');
+    });
+    const el = await renderFlow({ profile: { onboardingProgress: { version: ONBOARDING_VERSION, step: 'home' } }, isNew: false });
+    await typeCity(el, 'Austin');
+    await click(cityOption(el, 'Austin'));
+    await click(button(el, 'Finish'));
+    expect(saved.cityRequest).toHaveBeenCalledTimes(1);
+    expect(saved.homeCity).not.toHaveBeenCalled();
+    expect(el.textContent).toContain('How did you hear about Landmark Hunters?');
+    googleCities.mockReset();
+    googleCities.mockImplementation(async () => []);
+  });
+
+  it('hometown: a new city with no Latin letters gets its reply and a city request with a hashed key', async () => {
+    googleCities.mockImplementation(async () => [{ placeId: 'p-tokyo', primary: '\u{6771}\u{4EAC}', secondary: 'Japan' }]);
+    const el = await renderFlow({ profile: { onboardingProgress: { version: ONBOARDING_VERSION, step: 'home' } }, isNew: false });
+    await typeCity(el, '\u{6771}\u{4EAC}');
+    await click(cityOption(el, '\u{6771}\u{4EAC}'));
+    expect(el.textContent).toContain(HOME_REQUESTED);
+    await click(button(el, 'Finish'));
+    expect(saved.cityRequest).toHaveBeenCalledWith('u', { cityKey: expect.stringMatching(/^city-[a-z0-9]{7}-jp$/), cityLabel: '\u{6771}\u{4EAC}, Japan', country: 'Japan' });
+    expect(saved.homeCity).not.toHaveBeenCalled();
+    expect(el.textContent).toContain('How did you hear about Landmark Hunters?');
+    googleCities.mockReset();
+    googleCities.mockImplementation(async () => []);
   });
 
   it('"How did you hear": Skip saves nothing and still finishes; Other saves the typed answer', async () => {
@@ -640,17 +764,18 @@ describe('Onboarding: guest (iPhone app first run)', () => {
     expect(el.querySelector('.oo-verify').textContent).toContain('Check your inbox to verify your email.');
     expect(lastStep()).toBe('signup');
     for (let i = 0; i < 4; i += 1) await click(button(el, 'Next tab'));
-    expect(el.textContent).toContain('Your points, streaks and check-ins live here.');
-    expect(el.textContent).not.toContain("You're at 100 already");
+    // Under 100 points: the Profile line says how to earn them.
+    expect(el.textContent).toContain('Your points, streaks and check-ins live here. Check in to earn your first 100 points.');
+    expect(el.textContent).not.toContain("You're at");
     await click(button(el, 'Finish'));
     expect(el.textContent).toContain('Start your journey now!');
     expect(el.querySelector('.oo-hook-photo img').getAttribute('src')).toBe('/onboarding/onboarding-see-you-tomorrow.jpg');
     await click(button(el, 'Finish'));
-    expect(el.textContent).toContain("Where's home?");
+    expect(el.textContent).toContain('What city do you live in?');
     // Signed up with email: a quiet "check your inbox" line, never a wait.
     expect(el.querySelector('.oof-verify-note').textContent).toBe('Check your inbox to verify your email.');
     expect(el.textContent).not.toContain('Verify your email');
-    await click(button(el, 'Miami'));
+    await pickCity(el, 'Miami');
     await click(button(el, 'Finish'));
     // Saved on the linked account (same uid), then the promise to remember it.
     expect(saved.homeCity).toHaveBeenCalledWith('g', 'miami');
@@ -679,7 +804,9 @@ describe('Onboarding: guest (iPhone app first run)', () => {
     await click(button(el, 'CREATE ACCOUNT'));
     for (let i = 0; i < 50 && !el.textContent.includes('Tab 1 of 5'); i += 1) await act(() => new Promise((r) => setTimeout(r, 10)));
     for (let i = 0; i < 4; i += 1) await click(button(el, 'Next tab'));
+    // 100 points or more: the Profile line names them.
     expect(el.textContent).toContain("Your points, streaks and check-ins live here. You're at 100 already.");
+    expect(el.textContent).not.toContain('Check in to earn your first');
   });
 
   // Linking makes FriendsContext read the profile again: the flow must not
@@ -732,7 +859,7 @@ describe('Onboarding: guest (iPhone app first run)', () => {
       user: { uid: 'g', email: 'g@gmail.com', emailVerified: true },
       profile: { onboardingSource: 'signup', onboardingProgress: { version: ONBOARDING_VERSION, step: 'home', startedAsGuest: true } },
     });
-    expect(el.textContent).toContain("Where's home?");
+    expect(el.textContent).toContain('What city do you live in?');
   });
 
   it('a guest run saves startedAsGuest with its progress', async () => {
@@ -785,7 +912,7 @@ describe('Onboarding: layout', () => {
       vi.resetModules();
     }
     const el = await renderFlow({ profile: { onboardingProgress: { version: ONBOARDING_VERSION, step: 'home' } }, isNew: false });
-    expect(el.querySelector('.oof-gutter [aria-label="Your hometown"]')).toBeTruthy();
+    expect(el.querySelector('.oof-gutter [role="combobox"]')).toBeTruthy();
     container.remove();
     vi.resetModules();
     const el2 = await renderFlow({ profile: { onboardingProgress: { version: ONBOARDING_VERSION, step: 'heard' } }, isNew: false });

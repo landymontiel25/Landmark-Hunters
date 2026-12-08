@@ -29,24 +29,29 @@ const say = (el) => el.querySelector('.mapr-bubble').textContent;
 const account = (el) => buttons(el).find((b) => b.textContent === 'I already have an account');
 
 describe('OnboardingPitch', () => {
-  it('has three screens', () => {
+  it('has three screens: the problem, then Mapr, then the map', () => {
     expect(PITCH_SCREENS).toHaveLength(3);
+    expect(PITCH_SCREENS[0].say).toBe('Does this sound like you? You land somewhere new and waste hours figuring out where to go, and still end up at the tourist traps.');
+    expect(PITCH_SCREENS[1].say).toMatch(/^Hi, I'm Mapr/);
+    expect(PITCH_SCREENS[2].say).toBe("We'll build your day from what you like. Tell me what you're into and we'll line up the places.");
   });
 
   it('shows the three screens in order, Next advances, and onDone runs after the last', async () => {
     const onDone = vi.fn();
     const el = await render({ onDone });
-    // Screen 1: the vector scene.
+    // Screen 1: the problem, the confused traveler photo.
     expect(say(el)).toBe(PITCH_SCREENS[0].say);
-    expect(el.querySelector('.tbay')).toBeTruthy();
+    expect(el.querySelector('.tbay')).toBeNull();
+    expect(el.querySelector('img.oo-intro-img.photo').getAttribute('src')).toBe(PITCH_SCREENS[0].image);
     expect(el.querySelector('.onb-pitch-dots').getAttribute('aria-label')).toBe('Page 1 of 3');
     expect(primary(el).textContent).toBe('Next \u{2192}');
     await click(primary(el));
-    // Screen 2: the confused traveler photo.
+    // Screen 2: Mapr's intro, the vector scene.
     expect(say(el)).toBe(PITCH_SCREENS[1].say);
-    expect(el.querySelector('.tbay')).toBeNull();
-    expect(el.querySelector('img.oo-intro-img.photo').getAttribute('src')).toBe(PITCH_SCREENS[1].image);
+    expect(el.querySelector('.tbay')).toBeTruthy();
+    expect(el.querySelector('img.oo-intro-img')).toBeNull();
     expect(el.querySelector('.onb-pitch-dots').getAttribute('aria-label')).toBe('Page 2 of 3');
+    expect(primary(el).textContent).toBe('Next \u{2192}');
     expect(onDone).not.toHaveBeenCalled();
     await click(primary(el));
     // Screen 3: the real map with one you-are-here dot.

@@ -156,7 +156,16 @@ export function TutorialTabs({ onDone, stops = TABS }) {
       </Phone>
       {stop.live && stop.tryIt && <p className="tut-try">{stop.tryIt}</p>}
       <MaprBubble>{stop.say}</MaprBubble>
-      <NextButton onClick={() => (last ? onDone() : setI(i + 1))}>{last ? 'Finish' : 'Next tab'}</NextButton>
+      {/* Back to the previous tab; none on the first, since the step
+          before the tour (sign-up) can't be undone. */}
+      <div className="tut-row">
+        {i > 0 && (
+          <button type="button" className="btn tut-back" onClick={() => setI(i - 1)}>
+            <span aria-hidden="true">{'\u{2190}'}</span> Back
+          </button>
+        )}
+        <NextButton onClick={() => (last ? onDone() : setI(i + 1))}>{last ? 'Finish' : 'Next tab'}</NextButton>
+      </div>
     </div>
   );
 }

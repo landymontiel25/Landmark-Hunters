@@ -1220,6 +1220,22 @@ button.back-sticky,
   color: var(--text-secondary);
   margin: 0;
 }
+/* The tour's Back / Next tab row: Back is the secondary pill on the left,
+   Next tab fills the rest. */
+.tut-row {
+  display: flex;
+  gap: 12px;
+}
+.tut-row .btn-block {
+  flex: 1;
+  width: auto;
+}
+.tut-back {
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  font-weight: 600;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .tut-pulse {
