@@ -21,7 +21,9 @@ import { placePhotoKey } from '../lib/placePhoto';
 // With nothing stored and a Google lookup settled on nothing (or one that
 // can't run: no coordinates), the landmark's `fallbackImage` -- an openly
 // licensed photo of the street around it -- shows with its credit; if that
-// fails too, "No photo yet".
+// fails too, "No photo yet". It says what it is: "Street near <name>" to a
+// screen reader, and "Nearby view · " ahead of its caption, or a small
+// "Nearby" pill where there's no caption (sm, or no credit entry).
 export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', swipeable = false, myPhotos, onImageClick }) {
   // The landmark page's photo (lg) fills the width up to 640px by 460px
   // (owner, 2026-10-18: "make the picture bigger"). A phone can't go wider,
@@ -41,6 +43,7 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
   const fallback = landmark.fallbackImage;
   const fallbackFailed = !!fallback && failed.has(fallback);
   const showFallback = !images && !place.photo && !!fallback && !fallbackFailed && (place.missing || !placePhotoKey(landmark));
+  const fallbackCredit = showFallback && size !== 'sm' ? creditFor(landmark, fallback) : null;
   const [activeIdx, setActiveIdx] = useState(0);
   const scrollRef = useRef(null);
   // A dropped photo shrinks the set: keep the dot indicator in range and snap
@@ -116,7 +119,7 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
     body = (
       <img
         src={fallback}
-        alt={landmark.name}
+        alt={`Street near ${landmark.name}`}
         {...imgProps(fallback)}
         style={{ width: dims.width, height: dims.height, cursor: onImageClick ? 'zoom-in' : undefined }}
         loading="lazy"
@@ -146,7 +149,17 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
     <div className={`postcard ${rotate === 'r' ? 'rot-r' : ''}`}>
       {body}
       {images && size !== 'sm' && creditFor(landmark, images[shownIdx]) && <CommonsCredit credit={creditFor(landmark, images[shownIdx])} className="place-photo-credit-caption" />}
-      {showFallback && size !== 'sm' && creditFor(landmark, fallback) && <CommonsCredit credit={creditFor(landmark, fallback)} className="place-photo-credit-caption" />}
+      {fallbackCredit && (
+        <span className="place-photo-credit place-photo-credit-caption">
+          {'Nearby view · '}
+          <CommonsCredit credit={fallbackCredit} className="place-photo-credit-inline" />
+        </span>
+      )}
+      {showFallback && !fallbackCredit && (
+        <span className="photo-nearby-pill" aria-hidden="true">
+          Nearby
+        </span>
+      )}
       {!images && place.photo && <PlacePhotoCredit photo={place.photo} className="place-photo-credit-caption" />}
     </div>
   );

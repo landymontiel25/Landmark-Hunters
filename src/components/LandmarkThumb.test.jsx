@@ -119,8 +119,51 @@ describe('LandmarkThumb', () => {
       const container = await render(base);
       googleMissing = false;
       expect(container.querySelector('img').getAttribute('src')).toBe(STREET);
-      expect(container.querySelector('.place-photo-credit').textContent).toBe('Photo: Jane Doe, CC BY-SA 4.0');
+      expect(container.querySelector('.place-photo-credit').textContent).toBe('Nearby view · Photo: Jane Doe, CC BY-SA 4.0');
       expect(container.textContent).not.toContain('No photo yet');
+    });
+
+    // Honest about what it is: a street near the place, not the place.
+    it('says the fallback is a nearby view: in its alt text, and in its credit line', async () => {
+      googleMissing = true;
+      const container = await render(base);
+      googleMissing = false;
+      expect(container.querySelector('img').getAttribute('alt')).toBe('Street near F');
+      expect(container.querySelector('.landmark-thumb-credit').textContent).toMatch(/^Nearby view · /);
+      expect(container.querySelector('.photo-nearby-pill')).toBeNull();
+    });
+
+    it('a mid-size tile (credit only a badge) wears a small "Nearby" pill; a tiny one only the alt text', async () => {
+      googleMissing = true;
+      const at = async (size) => {
+        const container = document.createElement('div');
+        await act(async () => createRoot(container).render(<LandmarkThumb landmark={base} size={size} />));
+        return container;
+      };
+      const mid = await at(120);
+      const tiny = await at(52);
+      googleMissing = false;
+      expect(mid.querySelector('.photo-nearby-pill').textContent).toBe('Nearby');
+      expect(mid.querySelector('.place-photo-credit-compact')).not.toBeNull();
+      expect(tiny.querySelector('img').getAttribute('alt')).toBe('Street near F');
+      expect(tiny.textContent).not.toContain('Nearby');
+    });
+
+    it('a fallback with no credit entry still wears the "Nearby" pill', async () => {
+      const container = await render({ ...base, lat: undefined, lng: undefined, fallbackImage: 'https://example.com/street.jpg' });
+      expect(container.querySelector('img').getAttribute('alt')).toBe('Street near F');
+      expect(container.querySelector('.photo-nearby-pill').textContent).toBe('Nearby');
+    });
+
+    it('stored and Google photos are not called nearby', async () => {
+      const stored = await render({ ...base, images: [COMMONS] });
+      expect(stored.querySelector('img').getAttribute('alt')).toBe('F');
+      expect(stored.textContent).not.toContain('Nearby');
+      googlePhoto = { url: 'https://lh3.googleusercontent.com/p', attributions: [{ name: 'Sam' }] };
+      const google = await render(base);
+      googlePhoto = null;
+      expect(google.querySelector('img').getAttribute('alt')).toBe('F');
+      expect(google.textContent).not.toContain('Nearby');
     });
 
     it('shimmers, not the fallback, while the Google lookup is pending', async () => {

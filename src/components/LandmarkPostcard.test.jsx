@@ -72,7 +72,37 @@ describe('LandmarkPostcard', () => {
       loadPlacePhoto.mockResolvedValueOnce(null);
       await render(lm);
       expect(container.querySelector('img').getAttribute('src')).toBe(STREET);
-      expect(container.querySelector('.place-photo-credit').textContent).toBe('Photo: Jane Doe, CC BY-SA 4.0');
+      expect(container.querySelector('.place-photo-credit').textContent).toBe('Nearby view · Photo: Jane Doe, CC BY-SA 4.0');
+    });
+
+    // Honest about what it is: a street near the place, not the place.
+    it('says the fallback is a nearby view: in its alt text and its caption', async () => {
+      loadPlacePhoto.mockResolvedValueOnce(null);
+      await render({ ...lm, name: 'Alt' });
+      expect(container.querySelector('img').getAttribute('alt')).toBe('Street near Alt');
+      expect(container.querySelector('.place-photo-credit-caption').textContent).toMatch(/^Nearby view · /);
+      expect(container.querySelector('.photo-nearby-pill')).toBeNull();
+    });
+
+    it('a small postcard (no caption) wears a "Nearby" pill instead', async () => {
+      loadPlacePhoto.mockResolvedValueOnce(null);
+      container = document.createElement('div');
+      document.body.appendChild(container);
+      await act(async () => createRoot(container).render(<LandmarkPostcard landmark={{ ...lm, name: 'Small' }} size="sm" />));
+      await act(async () => {});
+      expect(container.querySelector('img').getAttribute('alt')).toBe('Street near Small');
+      expect(container.querySelector('.photo-nearby-pill').textContent).toBe('Nearby');
+      expect(container.querySelector('.place-photo-credit-caption')).toBeNull();
+    });
+
+    it('stored and Google photos are not called nearby', async () => {
+      await render({ ...lm, name: 'Goog' });
+      expect(container.querySelector('img').getAttribute('alt')).toBe('Goog');
+      expect(container.textContent).not.toContain('Nearby');
+      document.body.removeChild(container);
+      await render({ ...lm, name: 'Stored', images: ['a.jpg'] });
+      expect(container.querySelector('img').getAttribute('alt')).toBe('Stored');
+      expect(container.textContent).not.toContain('Nearby');
     });
 
     it('a Google photo wins over the fallback', async () => {

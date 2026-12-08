@@ -64,6 +64,38 @@ describe('LandmarkThumb photos further down a list (owner, 2026-11-15)', () => {
   });
 });
 
+describe('LandmarkThumb street fallback that stalls', () => {
+  it('counts a fallback still loading 12 s after it came on screen as failed: "No photo yet"', async () => {
+    const { default: LandmarkThumb } = await import('./LandmarkThumb');
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    // No coordinates: no Google lookup can run, so the fallback shows at once.
+    const landmark = { id: 's', name: 'Stalls', categories: [], images: [], fallbackImage: 'street.jpg' };
+    await act(async () => root.render(<LandmarkThumb landmark={landmark} size={120} />));
+    // Off screen for a long time: still waiting, never given up.
+    await act(async () => vi.advanceTimersByTime(60000));
+    expect(container.querySelector('img').getAttribute('src')).toBe('street.jpg');
+    await act(async () => observers.at(-1).cb([{ isIntersecting: true }]));
+    await act(async () => vi.advanceTimersByTime(11000));
+    expect(container.querySelector('img').getAttribute('src')).toBe('street.jpg');
+    await act(async () => vi.advanceTimersByTime(1001));
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.textContent).toContain('No photo yet');
+  });
+
+  it('keeps a fallback that loaded', async () => {
+    const { default: LandmarkThumb } = await import('./LandmarkThumb');
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    const landmark = { id: 'l', name: 'Loads', categories: [], images: [], fallbackImage: 'street2.jpg' };
+    await act(async () => root.render(<LandmarkThumb landmark={landmark} size={120} />));
+    await act(async () => observers.at(-1).cb([{ isIntersecting: true }]));
+    await act(async () => container.querySelector('img').dispatchEvent(new Event('load')));
+    await act(async () => vi.advanceTimersByTime(60000));
+    expect(container.querySelector('img').getAttribute('src')).toBe('street2.jpg');
+  });
+});
+
 describe('LandmarkThumb with no photo yet (owner, 2026-11-16)', () => {
   it('never shows a category icon: a plain shimmer while it looks, "No photo yet" if nothing is found', async () => {
     const { default: LandmarkThumb } = await import('./LandmarkThumb');
