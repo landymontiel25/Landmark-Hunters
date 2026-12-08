@@ -10,7 +10,12 @@ import { MemoryRouter } from 'react-router-dom';
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let el;
+let root;
+// Unmounted after each test, so a list's timers (the photo scope wait) can't
+// re-render it into the next test's pageCalls.
 afterEach(() => {
+  act(() => root?.unmount());
+  root = null;
   el?.remove();
   vi.doUnmock('../components/ratings/RatingsCardLine');
   vi.doUnmock('../components/ratings/GoogleAttribution');
@@ -76,7 +81,7 @@ async function renderIt({ props = {}, ratings = {}, realCardLine = false, signed
   el = document.createElement('div');
   document.body.appendChild(el);
   await act(async () =>
-    createRoot(el).render(
+    (root = createRoot(el)).render(
       <MemoryRouter>
         <LandmarkSelection {...props} />
       </MemoryRouter>
