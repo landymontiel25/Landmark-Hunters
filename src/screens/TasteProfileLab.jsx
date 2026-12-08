@@ -59,11 +59,11 @@ export default function TasteProfileLab() {
     <div>
       <div className="card section lab-controls">
         <div className="lab-controls-head">
-          <strong>{'\u{1F9EA}'} Taste Profile test</strong>
+          <strong>{'\u{1F9EA}'} Explorer Profile test</strong>
           <span className="tag">Nothing here is saved</span>
         </div>
         <p className="screen-subtitle" style={{ margin: '6px 0 0' }}>
-          The Mapr tab's score, renamed "{SCORE_NAME}". Tap the percentage to open your taste profile.
+          The Mapr tab's score, renamed "{SCORE_NAME}". Tap the percentage to open your explorer profile.
         </p>
       </div>
 
@@ -87,13 +87,13 @@ export default function TasteProfileLab() {
           </div>
         )}
         <button type="button" className="taste-link taste-link-small" onClick={() => setOpen((o) => !o)}>
-          {open ? 'Hide your taste profile' : 'See your taste profile'}
+          {open ? 'Hide your explorer profile' : 'See your explorer profile'}
         </button>
       </div>
 
       {open && (
         <div className="card section taste-sheet">
-          <h2 className="taste-sheet-title">Your taste profile</h2>
+          <h2 className="taste-sheet-title">Your explorer profile</h2>
           <p className="taste-summary">{profile.summary}</p>
 
           <h4 className="taste-heading">By category</h4>

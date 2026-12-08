@@ -25,7 +25,7 @@ const TESTS = [
   // The Hometown Transition, on its own since it moved out of Official
   // Onboarding (owner, 2026-12-02; HometownTransitionLab.jsx).
   { id: 'hometown', label: 'Hometown Transition' },
-  { id: 'taste', label: 'Taste Profile' },
+  { id: 'taste', label: 'Explorer Profile' },
   { id: 'planner', label: 'Planner launch' },
 ];
 

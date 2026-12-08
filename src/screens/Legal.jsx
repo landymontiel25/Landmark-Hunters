@@ -60,7 +60,7 @@ const PRIVACY = [
   {
     h: 'How Mapr, our AI assistant, uses your data',
     blocks: [
-      "Mapr recommends places on the Map tab, in chat, in the trip planner and in the landmark list. It learns from your ratings, taste answers, check-ins and the picks you act on. To answer a chat or plan a trip, we send your message to Anthropic's API, along with the context Mapr needs: your taste profile, your ratings, and the places near you or in the city you're planning. Mapr also compares your ratings with other people's to find places that people with similar taste liked (\"Found by people like you\"). Nobody sees who those people are, and they don't see you. Mapr can be wrong, so check hours, access and safety yourself.",
+      "Mapr recommends places on the Map tab, in chat, in the trip planner and in the landmark list. It learns from your ratings, taste answers, check-ins and the picks you act on. To answer a chat or plan a trip, we send your message to Anthropic's API, along with the context Mapr needs: your explorer profile, your ratings, and the places near you or in the city you're planning. Mapr also compares your ratings with other people's to find places that people with similar taste liked (\"Found by people like you\"). Nobody sees who those people are, and they don't see you. Mapr can be wrong, so check hours, access and safety yourself.",
     ],
   },
   {

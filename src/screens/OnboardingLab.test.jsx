@@ -46,7 +46,7 @@ describe('OnboardingLab', () => {
   it('opens on the Rating slider bubble, with Malls next to it', async () => {
     const el = await renderAs('landymontiel25@gmail.com', { tab: null });
     const tabs = [...el.querySelectorAll('.lab-tabs [role="tab"]')];
-    expect(tabs.map((t) => t.textContent)).toEqual(['Rating slider', 'Malls', 'Official Onboarding', 'Hometown Transition', 'Taste Profile', 'Planner launch']);
+    expect(tabs.map((t) => t.textContent)).toEqual(['Rating slider', 'Malls', 'Official Onboarding', 'Hometown Transition', 'Explorer Profile', 'Planner launch']);
     expect(tabs[0].getAttribute('aria-selected')).toBe('true');
     expect(el.querySelector('.rate-slider')).toBeTruthy();
   });
