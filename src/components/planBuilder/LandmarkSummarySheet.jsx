@@ -1,0 +1,86 @@
+import { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import LandmarkThumb from '../LandmarkThumb';
+import { descriptionLine } from '../../lib/stopCard';
+import { durationLabel } from '../../lib/planBuilder';
+
+// The planner's quick look at a landmark (pick step, 2026-12-07): its photo
+// (with its credit), name, short summary and typical visit time, and one
+// button that adds it to or removes it from the plan (the same pick the
+// row's check box toggles). No ratings, prices or opinion words. Escape, the
+// backdrop or Close shut it, and focus goes back to the row that opened it.
+
+const FOCUSABLE = 'a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])';
+
+export default function LandmarkSummarySheet({ landmark, picked, onToggle, onClose }) {
+  const titleId = useId();
+  const cardRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    const opener = document.activeElement;
+    // The sheet itself takes focus, so VoiceOver reads its name first.
+    cardRef.current?.focus({ preventScroll: true });
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onCloseRef.current();
+        return;
+      }
+      // Tab stays inside the sheet.
+      if (e.key !== 'Tab' || !cardRef.current) return;
+      const items = [...cardRef.current.querySelectorAll(FOCUSABLE)];
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('keydown', onKey, true);
+      if (opener?.isConnected) opener.focus?.({ preventScroll: true });
+    };
+  }, []);
+
+  const minutes = Number(landmark.typicalMinutes) || 45;
+  return createPortal(
+    <div className="modal-backdrop pb-sheet-backdrop" onClick={() => onClose()}>
+      <div
+        ref={cardRef}
+        className="modal-card pb-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="pb-sheet-photo">
+          <LandmarkThumb landmark={landmark} width="100%" height={180} />
+        </div>
+        <h2 className="pb-sheet-name" id={titleId}>
+          {landmark.name}
+        </h2>
+        <p className="pb-sheet-summary">{descriptionLine(landmark)}</p>
+        <p className="pb-sheet-meta">Typical visit: ~{durationLabel(minutes)}</p>
+        <div className="pb-sheet-actions">
+          <button type="button" className={picked ? 'pb-secondary' : 'pb-primary'} onClick={onToggle}>
+            {picked ? 'Remove from my plan' : 'Add to my plan'}
+          </button>
+          <button type="button" className="pb-secondary" onClick={() => onClose()}>
+            Close
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}

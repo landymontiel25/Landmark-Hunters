@@ -17,14 +17,17 @@ export function makeSessionToken() {
 
 /**
  * Live-typing address/place suggestions, biased to the trip's region.
+ * `citiesOnly` asks for cities only (no addresses or businesses).
  * Returns [{ placeId, primary, secondary }] -- no lat/lng yet, resolve the
  * picked one with getPlaceDetails().
  */
-export async function searchPlaces(text, region, sessionToken) {
+export async function searchPlaces(text, region, sessionToken, { citiesOnly = false } = {}) {
   if (!text || text.trim().length < 2) return [];
 
   const body = { input: text.trim(), sessionToken };
   if (region?.viewbox) body.viewbox = region.viewbox;
+  // Cities only (onboarding's hometown search); left out for everyone else.
+  if (citiesOnly) body.citiesOnly = true;
 
   // No catch here -- a genuinely failed search (network error, quota,
   // a non-2xx response) needs to reach the caller as an error, not come

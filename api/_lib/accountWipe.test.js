@@ -108,3 +108,17 @@ describe('streak day payout ledger in the wipe (security pass 8b)', () => {
     expect(db.docs['streak_day_payouts/bo_cy_2026-12-3']).toBeDefined();
   });
 });
+
+describe('city request in the wipe (2026-12-07)', () => {
+  it("deletes the account's city_requests doc, nobody else's", async () => {
+    const db = memDb({
+      'city_requests/ann': { uid: 'ann', cityKey: 'austin-us', cityLabel: 'Austin' },
+      'city_requests/bo': { uid: 'bo', cityKey: 'austin-us', cityLabel: 'Austin' },
+      'users/ann': { uid: 'ann' },
+    });
+    const out = await wipeAccountData(db, 'ann', { tips: async () => [200, { tips: 0 }], follows: async () => {} });
+    expect(out.errors).toEqual([]);
+    expect(db.docs['city_requests/ann']).toBeUndefined();
+    expect(db.docs['city_requests/bo']).toBeDefined();
+  });
+});

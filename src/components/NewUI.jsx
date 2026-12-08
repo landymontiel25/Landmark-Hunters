@@ -5,12 +5,19 @@ import LandmarkThumb from './LandmarkThumb';
 // shapes; styles live in src/styles/new-ui-live.css under .nl-*.
 
 // The Mapr line: the gold spark, then one or two sentences from Mapr.
-export function MaprLine({ children }) {
+// mark="logo": the gold LH logo (public/logo.png) in the spark's place. Only
+// the planner's pick banner opts in (owner, 2026-12-07); every other Mapr
+// line keeps the spark.
+export function MaprLine({ children, mark = 'spark' }) {
   return (
     <div className="nl-mapr" role="note" aria-label="Mapr">
-      <svg className="nl-spark" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 2c.9 5.6 3.4 8.2 10 10-6.6 1.8-9.1 4.4-10 10-.9-5.6-3.4-8.2-10-10 6.6-1.8 9.1-4.4 10-10z" />
-      </svg>
+      {mark === 'logo' ? (
+        <img className="nl-mapr-logo" src="/logo.png" alt="" width="17" height="22" decoding="async" />
+      ) : (
+        <svg className="nl-spark" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2c.9 5.6 3.4 8.2 10 10-6.6 1.8-9.1 4.4-10 10-.9-5.6-3.4-8.2-10-10 6.6-1.8 9.1-4.4 10-10z" />
+        </svg>
+      )}
       <p>{children}</p>
     </div>
   );

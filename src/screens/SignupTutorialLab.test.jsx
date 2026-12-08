@@ -87,4 +87,37 @@ describe('TutorialTabs', () => {
     expect(el.querySelector('.tut-count').textContent).toContain('Itinerary');
     expect(el.textContent).toContain('Plan a trip');
   });
+
+  it('Back goes to the previous tab, and the first tab has none (sign-up comes before it)', async () => {
+    const el = await renderTabs();
+    const back = () => el.querySelector('button.tut-back');
+    const nextTab = () => [...el.querySelectorAll('button')].find((b) => b.textContent.includes('Next tab'));
+    expect(back()).toBeNull();
+    expect(nextTab()).toBeTruthy();
+    await click(nextTab());
+    expect(el.querySelector('.tut-count').textContent).toBe('Tab 2 of 5: Landmarks');
+    // Back sits on the left of Next tab, in the same row.
+    const row = el.querySelector('.tut-row');
+    expect(row.firstElementChild).toBe(back());
+    expect(row.lastElementChild).toBe(nextTab());
+    expect(back().textContent).toBe('\u{2190} Back');
+    // Its name is the word it shows (WCAG 2.5.3); the arrow is decoration.
+    expect(back().hasAttribute('aria-label')).toBe(false);
+    expect(back().querySelector('[aria-hidden="true"]').textContent).toBe('\u{2190}');
+    await click(nextTab());
+    expect(el.querySelector('.tut-count').textContent).toBe('Tab 3 of 5: Mapr');
+    await click(back());
+    expect(el.querySelector('.tut-count').textContent).toBe('Tab 2 of 5: Landmarks');
+    await click(back());
+    expect(el.querySelector('.tut-count').textContent).toBe('Tab 1 of 5: Map');
+    expect(back()).toBeNull();
+  });
+
+  it('the Back button keeps a 44 pt tap target', async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync('src/styles/ux-3.css', 'utf8');
+    const rule = css.match(/\.tut-back \{[^}]*\}/)[0];
+    expect(rule).toMatch(/min-width: 44px/);
+    expect(rule).toMatch(/min-height: 44px/);
+  });
 });

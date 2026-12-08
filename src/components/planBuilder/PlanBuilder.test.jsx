@@ -7,8 +7,25 @@ import { readFileSync } from 'node:fs';
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 vi.mock('../../lib/smartSearch', () => ({ useSmartCitySearch: () => ({ cities: [], loading: false }) }));
-vi.mock('../LandmarkThumb', () => ({ default: ({ landmark }) => <span className="thumb">{landmark?.name}</span> }));
+vi.mock('../LandmarkThumb', () => ({
+  default: ({ landmark, creditPlacement }) => (
+    <span className="thumb" data-credit-placement={creditPlacement}>
+      {landmark?.name}
+    </span>
+  ),
+}));
 vi.mock('./PlanMap', () => ({ default: ({ stops }) => <div data-testid="plan-map">{stops.length} pins</div> }));
+// Where you are (GeoContext): no fix unless a test sets one.
+const geo = vi.hoisted(() => ({ coords: null, loading: false }));
+vi.mock('../../lib/GeoContext', () => ({ useGeo: () => geo }));
+// The address field: a stand-in whose onSelect a test calls.
+const auto = vi.hoisted(() => ({ last: null }));
+vi.mock('../LocationAutocomplete', () => ({
+  default: (props) => {
+    auto.last = props;
+    return <input id={props.id} name={props.name} value={props.value} onChange={(e) => props.onChange(e.target.value)} />;
+  },
+}));
 const checkinProps = vi.hoisted(() => ({ last: null }));
 vi.mock('./TripCheckinStep', () => ({
   default: (props) => {
@@ -28,6 +45,9 @@ afterEach(() => {
   act(() => root?.unmount());
   container?.remove();
   checkinProps.last = null;
+  geo.coords = null;
+  geo.loading = false;
+  auto.last = null;
 });
 
 async function render(props = {}) {
@@ -67,6 +87,18 @@ async function toPlan() {
   });
 }
 
+// toPlan, with fake timers from the step into the plan on (its grace timer
+// starts there).
+async function toPlanOnFakeTimers() {
+  await toPick();
+  const boxes = $$('[role="checkbox"]');
+  await click(boxes[0]);
+  await click(boxes[1]);
+  vi.useFakeTimers();
+  await click(next());
+  await act(async () => {});
+}
+
 describe('PlanBuilder', () => {
   it('opens on the city screen with the six cities, a search box and Mapr', async () => {
     const { onStepChange } = await render();
@@ -77,6 +109,13 @@ describe('PlanBuilder', () => {
     expect(onStepChange).toHaveBeenLastCalledWith('city');
     expect($('[role="progressbar"]').getAttribute('aria-valuenow')).toBe('1');
     expect($('.pb-back')).toBeNull();
+  });
+
+  it("the city tiles put the photo credit in the top corner, clear of the city's name", async () => {
+    await render();
+    const thumbs = $$('.pb-city .thumb');
+    expect(thumbs.length).toBeGreaterThan(0);
+    for (const t of thumbs) expect(t.dataset.creditPlacement).toBe('badge-top');
   });
 
   it('"Pick another city", after the six cities, opens the city search', async () => {
@@ -106,7 +145,7 @@ describe('PlanBuilder', () => {
     expect(next().disabled).toBe(true);
     const boxes = $$('[role="checkbox"]');
     expect(boxes.length).toBeGreaterThan(1);
-    expect(boxes[0].textContent).toMatch(/~\d+(\.5)? (min|h)/);
+    expect($('.pb-pick-open').textContent).toMatch(/~\d+(\.5)? (min|h)/);
     await click(boxes[0]);
     expect(boxes[0].getAttribute('aria-checked')).toBe('true');
     expect(next().disabled).toBe(false);
@@ -207,9 +246,205 @@ describe('PlanBuilder', () => {
     expect(startVisit()).toBeTruthy();
   });
 
+  it('the pick banner shows the LH logo; every other Mapr line keeps the spark', async () => {
+    await render();
+    expect($('.nl-mapr .nl-spark')).not.toBeNull();
+    expect($('.nl-mapr-logo')).toBeNull();
+    await toPick();
+    const logo = $('.nl-mapr .nl-mapr-logo');
+    expect(logo.getAttribute('src')).toBe('/logo.png');
+    expect(logo.getAttribute('alt')).toBe('');
+    expect($('.nl-mapr .nl-spark')).toBeNull();
+    expect($('.nl-mapr').textContent).toContain("I put the places I'd start with at the top.");
+    await click($$('[role="checkbox"]')[0]);
+    await click(next());
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect($('.nl-mapr .nl-spark')).not.toBeNull();
+    expect($('.nl-mapr-logo')).toBeNull();
+  });
+
+  it('a row opens the quick summary; its own check box picks', async () => {
+    await render();
+    await toPick();
+    const row = $('.pb-pick');
+    const name = row.querySelector('.pb-pick-name').textContent;
+    const box = row.querySelector('[role="checkbox"]');
+    expect(box.tagName).toBe('BUTTON');
+    expect(box.getAttribute('aria-label')).toBe(`Add ${name}`);
+    expect(box.getAttribute('aria-checked')).toBe('false');
+    expect(row.querySelector('.pb-pick-open').contains(box)).toBe(false);
+
+    // The box picks without opening anything.
+    await click(box);
+    expect(box.getAttribute('aria-checked')).toBe('true');
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    await click(box);
+    expect(box.getAttribute('aria-checked')).toBe('false');
+
+    // The row opens the summary, without picking.
+    const open = row.querySelector('.pb-pick-open');
+    open.focus();
+    await click(open);
+    const dialog = document.querySelector('[role="dialog"]');
+    expect(dialog).not.toBeNull();
+    expect(box.getAttribute('aria-checked')).toBe('false');
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(document.getElementById(dialog.getAttribute('aria-labelledby')).textContent).toBe(name);
+    expect(document.activeElement).toBe(dialog);
+    expect(dialog.querySelector('.thumb').textContent).toBe(name);
+    expect(dialog.querySelector('.pb-sheet-summary').textContent.length).toBeGreaterThan(0);
+    expect(dialog.querySelector('.pb-sheet-meta').textContent).toMatch(/^Typical visit: ~\d+(\.5)? (min|h)$/);
+    expect(dialog.textContent).not.toMatch(/best|famous|iconic|must-see|\$|★|stars?\b/i);
+
+    // Add to my plan picks it, and the button turns into Remove.
+    const toggleBtn = () => [...dialog.querySelectorAll('button')].find((b) => /my plan/.test(b.textContent));
+    expect(toggleBtn().textContent).toBe('Add to my plan');
+    await click(toggleBtn());
+    expect(box.getAttribute('aria-checked')).toBe('true');
+    expect(toggleBtn().textContent).toBe('Remove from my plan');
+    await click(toggleBtn());
+    expect(box.getAttribute('aria-checked')).toBe('false');
+    await click(toggleBtn());
+
+    // Escape closes it, and focus goes back to the row.
+    await act(async () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.activeElement).toBe(open);
+    expect(box.getAttribute('aria-checked')).toBe('true');
+    expect(next().disabled).toBe(false);
+
+    // The backdrop and Close close it too.
+    await click(open);
+    await click(document.querySelector('.modal-backdrop'));
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    await click(open);
+    await click([...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent === 'Close'));
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it('with a location fix, the first stop is the pick nearest you, and no start field', async () => {
+    const { categoriesFor, planCityFor, recommendedLandmarks } = await import('../../lib/planBuilder');
+    const miami = planCityFor('miami');
+    const options = recommendedLandmarks(miami, [categoriesFor(miami)[0].id]);
+    // Standing at the second pick.
+    geo.coords = { lat: options[1].lat, lng: options[1].lng, accuracy: 10 };
+    const { onStart } = await render();
+    await toPlan();
+    expect($('#pb-start')).toBeNull();
+    expect($('.pb-stop-name').textContent).toBe(options[1].name);
+    await click(startVisit());
+    expect(onStart.mock.calls[0][0].stops[0].id).toBe(options[1].id);
+    expect(onStart.mock.calls[0][0].schedule[0].travelMinutesFromPrev).toBe(0);
+  });
+
+  it('with no location, asks where you start, keeps the usual order until then, then orders from there', async () => {
+    const { buildTrip, categoriesFor, planCityFor, recommendedLandmarks } = await import('../../lib/planBuilder');
+    const miami = planCityFor('miami');
+    const options = recommendedLandmarks(miami, [categoriesFor(miami)[0].id]);
+    const usual = buildTrip({ mode: 'onboarding', city: miami, picks: options.slice(0, 2) }).stops.map((s) => s.name);
+    const { onStart } = await render();
+    await toPlan();
+    expect($('label[for="pb-start"]').textContent).toBe('Where are you starting from?');
+    expect($('#pb-start')).not.toBeNull();
+    expect($$('.pb-stop-name').map((n) => n.textContent)).toEqual(usual);
+
+    // Start next to the stop that's second today: it moves to first.
+    const other = options.slice(0, 2).find((l) => l.name === usual[1]);
+    await act(async () => auto.last.onSelect({ primary: 'My hotel', lat: other.lat, lng: other.lng, how: 'tap' }));
+    expect($$('.pb-stop-name').map((n) => n.textContent)).toEqual([usual[1], usual[0]]);
+    expect($('#pb-start').value).toBe('My hotel');
+    await click(startVisit());
+    expect(onStart.mock.calls[0][0].stops[0].id).toBe(other.id);
+  });
+
+  it('a fix far from the city (Philadelphia, planning Miami) counts as none: it asks where you start', async () => {
+    const { buildTrip, categoriesFor, planCityFor, recommendedLandmarks } = await import('../../lib/planBuilder');
+    const miami = planCityFor('miami');
+    const options = recommendedLandmarks(miami, [categoriesFor(miami)[0].id]);
+    const usual = buildTrip({ mode: 'onboarding', city: miami, picks: options.slice(0, 2) }).stops.map((s) => s.name);
+    geo.coords = { lat: 39.9526, lng: -75.1652, accuracy: 10 };
+    await render();
+    await toPlan();
+    expect($('label[for="pb-start"]').textContent).toBe('Where are you starting from?');
+    expect($$('.pb-stop-name').map((n) => n.textContent)).toEqual(usual);
+    const other = options.slice(0, 2).find((l) => l.name === usual[1]);
+    await act(async () => auto.last.onSelect({ primary: 'My hotel', lat: other.lat, lng: other.lng, how: 'tap' }));
+    expect($('.pb-stop-name').textContent).toBe(usual[1]);
+  });
+
+  it('shows no start field while the location is still loading', async () => {
+    geo.loading = true;
+    await render();
+    await toPlan();
+    expect($('#pb-start')).toBeNull();
+    expect($$('.pb-stop')).toHaveLength(2);
+  });
+
+  it('a location that stays loading: after 4 s on the plan it asks where you start; a near fix later takes over', async () => {
+    const { default: PlanBuilder } = await import('./PlanBuilder.jsx');
+    const { categoriesFor, planCityFor, recommendedLandmarks } = await import('../../lib/planBuilder');
+    const miami = planCityFor('miami');
+    const options = recommendedLandmarks(miami, [categoriesFor(miami)[0].id]);
+    geo.loading = true;
+    await render();
+    try {
+      await toPlanOnFakeTimers();
+      await act(async () => vi.advanceTimersByTime(3999));
+      expect($('#pb-start')).toBeNull();
+      await act(async () => vi.advanceTimersByTime(1));
+      expect($('label[for="pb-start"]').textContent).toBe('Where are you starting from?');
+      // Still loading, then a fix at the second pick lands: no start chosen
+      // yet, so the fix wins and the field goes.
+      geo.coords = { lat: options[1].lat, lng: options[1].lng, accuracy: 10 };
+      await act(async () => root.render(<PlanBuilder mode="onboarding" />));
+      expect($('#pb-start')).toBeNull();
+      expect($('.pb-stop-name').textContent).toBe(options[1].name);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a start you typed while the location was loading stays when a near fix lands', async () => {
+    const { default: PlanBuilder } = await import('./PlanBuilder.jsx');
+    const { categoriesFor, planCityFor, recommendedLandmarks } = await import('../../lib/planBuilder');
+    const miami = planCityFor('miami');
+    const options = recommendedLandmarks(miami, [categoriesFor(miami)[0].id]);
+    geo.loading = true;
+    await render();
+    try {
+      await toPlanOnFakeTimers();
+      await act(async () => vi.advanceTimersByTime(4000));
+      await act(async () => auto.last.onChange('My hot'));
+      geo.coords = { lat: options[1].lat, lng: options[1].lng, accuracy: 10 };
+      geo.loading = false;
+      await act(async () => root.render(<PlanBuilder mode="onboarding" />));
+      expect($('#pb-start').value).toBe('My hot');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('lead: a short line above "Where are you going?", on the city screen only', async () => {
+    await render({ lead: 'Start a new trip.' });
+    const lead = $('.pb-lead');
+    expect(lead.textContent).toBe('Start a new trip.');
+    expect(lead.nextElementSibling).toBe($('h1'));
+    expect(title()).toBe('Where are you going?');
+    await click($$('.pb-city').find((b) => b.textContent.includes('Miami')));
+    expect($('.pb-lead')).toBeNull();
+  });
+
+  it('no lead line without the prop', async () => {
+    await render();
+    expect($('.pb-lead')).toBeNull();
+  });
+
   it('new files have no em dashes and never say "Your Mapr Pick"', () => {
     for (const f of [
       'src/components/planBuilder/PlanBuilder.jsx',
+      'src/components/planBuilder/LandmarkSummarySheet.jsx',
       'src/components/planBuilder/PlanMap.jsx',
       'src/components/planBuilder/PlanBuilder.css',
       'src/components/planBuilder/TripCheckinStep.jsx',

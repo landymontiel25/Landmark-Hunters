@@ -80,7 +80,7 @@ export const emphasizeEveryTime = (text) =>
 export const SAY = {
   city: ['Where are you exploring?'],
   checkinTitle: 'Your first check-in',
-  checkinHead: (name) => `Head to ${name}. When you're there, check in and I'll add your first ${POINTS_PER_CHECKIN} points.`,
+  checkinHead: (name) => `Head to ${name}. When you're there, check in and you'll earn your first ${POINTS_PER_CHECKIN} points!`,
   checkinHere: (name) => `You're at ${name}. Check in now.`,
   checkinWin: 'Checked In!',
   compete: 'Compete on the Leaderboard',
@@ -100,23 +100,31 @@ export const SAY = {
   // The real flow's version (2026-12-06): the points only when this run
   // earned or holds some.
   signupReal: (points) => (points > 0 ? `Save your ${points} points + your day. It takes 20 seconds.` : 'Save your day. It takes 20 seconds.'),
-  // The tour's Profile line, real flow: "You're at 100 already" only when true.
-  profileTab: (points) => (points > 0 ? `Your points, streaks and check-ins live here. You're at ${points} already.` : 'Your points, streaks and check-ins live here.'),
+  // The tour's Profile line, lab and real flow: "You're at 100 already" only
+  // once this run holds a check-in's worth of points.
+  profileTab: (points) =>
+    points >= POINTS_PER_CHECKIN
+      ? `Your points, streaks and check-ins live here. You're at ${points} already.`
+      : `Your points, streaks and check-ins live here. Check in to earn your first ${POINTS_PER_CHECKIN} points.`,
   // Owner, 2026-12-03: Mapr stresses tapping the place on the map every
   // single time; "every time" is set in bold (emphasizeEveryTime), never caps.
   everyTime: ["Every time you're at a place, tap it on the map and choose an option: check in, rate, or save. Every time. That's how I learn what you like."],
-  // Owner, 2026-12-03: a short note at sign-up, in the owner's words.
-  homeRider: "When you go back to your hometown, you'll get a back-home notification.",
   // Owner, 2026-12-03 (was "See you tomorrow, traveler..."). Exactly this.
   hook: ['Start your journey now!'],
   // HomeAsk's default line (HometownTransition.jsx and its own Test-tab subtab).
-  home: ["One last thing. Where's home? I'll remember it, so when you get back from a trip I can help you there too."],
+  // Owner, 2026-12-07: exactly this, here and in onboarding.
+  home: ["One last thing. What city do you live in? I'll have a few gems for you to explore when you get back."],
   // Onboarding's question: no promise here. The real flow saves the pick
   // (homeCity on the private doc, src/lib/homeCity.js) and only once that
   // save lands does Mapr say homeSaved; a failed save (or the lab, which
   // saves nothing) moves on without it.
-  homeOnboarding: ["One last thing. Where's home?"],
+  homeOnboarding: ["One last thing. What city do you live in? I'll have a few gems for you to explore when you get back."],
   homeSaved: ["Got it. I'll remember it, so when you get back from a trip I can help you there too."],
+  // Mapr's reply under the city search, once a city is picked (owner,
+  // 2026-12-07, exactly these): one already in the app, or one that isn't
+  // yet (saved as a city request, never as the hometown).
+  homeSupported: "Your city's already in Landmark Hunters! Head home and I'll line up places near you that fit your taste perfectly!",
+  homeRequested: "Your city isn't in Landmark Hunters yet but we're adding new cities all the time. We'll let you know when yours arrives!",
   // A guest who just signed up with email (owner, 2026-12-06): a quiet line,
   // never a step or a wait.
   verifyInbox: 'Check your inbox to verify your email.',
@@ -124,13 +132,14 @@ export const SAY = {
 };
 
 // The tab tour after sign-up: every tab in the bar (owner, 2026-11-14), in
-// the app's order, with the app's emojis and Mapr's logo.
+// the app's order, with the app's emojis and Mapr's logo. Profile's line
+// here is the no-points one; the flow swaps in SAY.profileTab(points).
 export const OO_TABS = [
   { tab: 'Map', path: '/', live: true, tryIt: 'Try it: tap a pin.', icon: '\u{1F310}', say: "Tap a pin to see the place and check in when you're there." },
   { tab: 'Landmarks', path: '/landmarks', icon: '\u{1F4CD}', say: "Every place in your city lives here. Add the ones you like to your day." },
   { tab: 'Mapr', path: '/mapr', icon: createElement(MaprTabIcon), say: "That's me. Ask me where to eat, what to see this afternoon, or how the app works." },
   { tab: 'Itinerary', path: '/itinerary', icon: '\u{1F5FA}\u{FE0F}', say: "Your day lives here. I can fill a day with places you'll like." },
-  { tab: 'Profile', path: '/profile', icon: '\u{1F3C6}', say: "Your points, streaks and check-ins live here. You're at 100 already." },
+  { tab: 'Profile', path: '/profile', icon: '\u{1F3C6}', say: SAY.profileTab(0) },
 ];
 
 const regionOf = (l) => l.regionId || l.region;

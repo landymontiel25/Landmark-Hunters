@@ -10,6 +10,8 @@ import { TASTE_DISPLAY_CAP, TASTE_MIN_GUESSES, TASTE_PERFECT_WINDOW, TASTE_WINDO
 import { CHECKIN_RADIUS_METERS, MAX_CHECKIN_PHOTOS, POINTS_PER_CHECKIN } from '../../src/lib/leaderboard.js';
 import { PRESENCE_LIMITS } from '../../src/lib/presence.js';
 import { PHOTO_BONUS_POINTS, PHOTO_BONUSES_PER_DAY } from './photoBonus.js';
+import { CITY_ARRIVED_MESSAGE } from '../../src/lib/cityArrival.js';
+import { SAY } from '../../src/screens/officialOnboardingSteps.js';
 
 // Mapr answers "how does the app work" from APP_HELP only, so the numbers it
 // quotes must stay tied to the constants the app actually uses.
@@ -90,9 +92,20 @@ describe('APP_HELP stays in sync with code constants', () => {
     expect(APP_HELP).toContain('"Open directions" closes the planner and opens the Map with directions');
     expect(APP_HELP).toContain('"Not there yet" closes the planner');
     expect(APP_HELP).toContain('a "You can build" label');
+    expect(APP_HELP).toContain('or close the planner with its X; it never blocks anything');
+    expect(APP_HELP).toContain('"This is where you can continue to make your own trip/itineraries."');
+    expect(APP_HELP).toContain('"Where are you starting from?"');
     expect(APP_HELP).not.toContain('a "Build a trip" label');
     expect(APP_HELP).not.toContain('leads with "🧭 Plan a trip with Mapr"');
     expect(APP_HELP).not.toContain('"Create New Trip" sits under it');
     expect(APP_HELP).not.toContain("Itinerary's Create New Trip");
+  });
+  it('describes the hometown step and the city-added notice with the app\'s words (December 7, 2026)', () => {
+    expect(APP_HELP).toContain(CITY_ARRIVED_MESSAGE);
+    expect(APP_HELP).toContain(SAY.homeOnboarding[0]);
+    expect(APP_HELP).toContain(SAY.homeSupported);
+    expect(APP_HELP).toContain(SAY.homeRequested);
+    expect(APP_HELP).not.toContain('Then "Where\'s home?"');
+    expect(APP_HELP).not.toContain('the problem and how Mapr solves it');
   });
 });

@@ -7,6 +7,7 @@ import {
   startItineraryCoach,
   coachOpenedItinerary,
   coachBuiltTrip,
+  coachDismissedBuilder,
   subscribeItineraryCoach,
 } from './itineraryCoach';
 
@@ -47,6 +48,30 @@ describe('itineraryCoach', () => {
     expect(getCoachStage('u1')).toBe('done');
   });
 
+  it("closing the builder with X ends it for good, like a build", () => {
+    startItineraryCoach('u1');
+    coachOpenedItinerary('u1');
+    expect(getCoachStage('u1')).toBe('plus');
+    coachDismissedBuilder('u1');
+    expect(getCoachStage('u1')).toBe('done');
+    // Stored per account on this device, so a fresh read (a remount, a
+    // reload) still sees it, and nothing restarts it.
+    expect(localStorage.getItem('itineraryCoach.v1.u1')).toBe('done');
+    startItineraryCoach('u1');
+    coachOpenedItinerary('u1');
+    expect(getCoachStage('u1')).toBe('done');
+  });
+
+  it('closing the builder tells subscribers once; closing again is no change', () => {
+    startItineraryCoach('u1');
+    const fn = vi.fn();
+    const off = subscribeItineraryCoach(fn);
+    coachDismissedBuilder('u1');
+    coachDismissedBuilder('u1');
+    expect(fn).toHaveBeenCalledTimes(1);
+    off();
+  });
+
   it('keeps each account apart', () => {
     startItineraryCoach('u1');
     expect(getCoachStage('u2')).toBe('off');
@@ -59,6 +84,7 @@ describe('itineraryCoach', () => {
   it('does nothing without a uid', () => {
     startItineraryCoach(null);
     coachOpenedItinerary(undefined);
+    coachDismissedBuilder(null);
     expect(getCoachStage(null)).toBe('off');
     expect(localStorage.length).toBe(0);
   });
@@ -80,6 +106,7 @@ describe('itineraryCoach', () => {
     expect(() => startItineraryCoach('u1')).not.toThrow();
     expect(() => coachOpenedItinerary('u1')).not.toThrow();
     expect(() => coachBuiltTrip('u1')).not.toThrow();
+    expect(() => coachDismissedBuilder('u1')).not.toThrow();
     expect(getCoachStage('u1')).toBe('off');
   });
 

@@ -32,6 +32,10 @@ import './OfficialOnboardingFlow.css';
 //                   resolves (within HOME_SAVE_MS) does Mapr say it'll
 //                   remember it (SAY.homeSaved); a rejection, a timeout or
 //                   no onHome (the lab) just moves on
+//   onCityRequest({ cityKey, cityLabel, country })  a hometown that isn't
+//                   in the app yet: never onHome (homeCity only holds app
+//                   city ids). Same wait; saved or not, the flow moves on.
+//                   The lab passes neither, so it saves nothing.
 //   onHeard(id, text), onFinish()
 //   onSeeMap()      the lab's end card: on to the map with the Itinerary
 //                   coach (LabCoachPreview; the step 'coach' shows nothing
@@ -110,22 +114,21 @@ function Commit({ mode, trip, onNext }) {
   );
 }
 
-// The tab tour for the real flow: the Profile line only counts points this
-// run actually earned or holds.
-const realTabs = (points) => OO_TABS.map((t) => (t.tab === 'Profile' ? { ...t, say: SAY.profileTab(points) } : t));
+// The tab tour, lab and real flow: the Profile line only counts points this
+// run actually earned or holds (the lab's are the pretend check-in's).
+const tourTabs = (points) => OO_TABS.map((t) => (t.tab === 'Profile' ? { ...t, say: SAY.profileTab(points) } : t));
 
 // Step 8, sign-up, kept as it was (owner, 2026-12-06): Mapr's ask, the
-// "every time" line, the hometown note, the form, then the tour of every
+// "every time" line, the form, then the tour of every
 // tab and the closing photo. The real flow's form is the real SignInForm
 // (it links the guest, same uid, so the check-in, the trip and the held
 // points carry over; no skip); the lab's is the pretend one. An account
 // that's already linked (a restart mid-tour) goes straight to the tour.
 //
-// The lab keeps the owner's words exactly. The real flow only says what's
-// true for this run: the points line names the points earned or held (none:
-// "Save your day"), the tour's Profile line too, and the lab's hometown
-// note isn't shown (that notification doesn't exist, and the hometown isn't
-// saved).
+// The lab keeps the owner's sign-up words exactly. The real flow only says
+// what's true for this run: the points line names the points earned or held
+// (none: "Save your day"). The tour's Profile line follows the run's points
+// in both (owner, 2026-12-07).
 // The sub-step (form, tour, photo) is reported through onPhase, so the host
 // can save it and a restart after linking picks up where it was.
 function SignupStep({ lab, guest, verifyNote, points = 0, initialPhase = null, onPhase, onSignedUp, onSwitchedToExisting, note, onDone }) {
@@ -142,17 +145,12 @@ function SignupStep({ lab, guest, verifyNote, points = 0, initialPhase = null, o
   }, [lab, guest, phase]);
   const [form, setForm] = useState({ name: '', email: '', password: '', age: false, via: null });
   const signupLines = lab ? SAY.signup : [SAY.signupReal(points)];
-  const tabs = lab ? OO_TABS : realTabs(points);
+  const tabs = tourTabs(points);
   if (phase === 'form') {
     return (
       <div className="nav-clear">
         <MaprSays lines={signupLines} />
         <MaprBubble>{emphasizeEveryTime(SAY.everyTime[0])}</MaprBubble>
-        {lab && (
-          <p className="oo-verify oo-rider" role="note">
-            {'\u{1F3E0}'} {SAY.homeRider}
-          </p>
-        )}
         {lab ? (
           <Suspense fallback={null}>
             <LabSignUp
@@ -237,7 +235,7 @@ function LabDone({ result, onRestart, onSeeMap }) {
           <strong>First check-in:</strong> {result.win ? `${result.win.place.name}, +${result.win.points} (pretend)` : 'not yet'}
         </li>
         <li>
-          <strong>Hometown:</strong> {cityById(result.home)?.label || 'None'}
+          <strong>Hometown:</strong> {cityById(result.home)?.label || result.homeRequest?.cityLabel || 'None'}
         </li>
         <li>
           <strong>Heard about us:</strong> {heard}
@@ -267,6 +265,7 @@ export default function OfficialOnboardingFlow({
   onSignedUp,
   onSwitchedToExisting,
   onHome,
+  onCityRequest,
   onHeard,
   onFinish,
   onRestart,
@@ -282,6 +281,8 @@ export default function OfficialOnboardingFlow({
   // What the lab's end card lists; the real flow saves as it goes instead.
   const [result, setResult] = useState({ win: null, home: null, heard: null });
   const [home, setHome] = useState(null);
+  // A picked city that isn't in the app yet ({ cityKey, cityLabel, country }).
+  const [homeRequest, setHomeRequest] = useState(null);
   // The hometown save: 'saving' while onHome runs (Finish is off, a second
   // tap does nothing), then the city id once it landed.
   const [homeSave, setHomeSave] = useState(null);
@@ -397,15 +398,56 @@ export default function OfficialOnboardingFlow({
       <div className="oof-gutter">
         {inbox}
         <HomeAsk
-          data={{ home: home || '' }}
-          set={(patch) => setHome(patch.home ?? null)}
+          data={{ home: home || '', homeRequest }}
+          set={(patch) => {
+            setHome(patch.home || null);
+            setHomeRequest(patch.homeRequest ?? null);
+          }}
           note={() => {}}
           lines={SAY.homeOnboarding}
           busy={homeSave === 'saving'}
           onNext={async () => {
             if (homeSaving.current) return;
+            // true once save() lands within HOME_SAVE_MS; false when it
+            // fails or is still pending then.
+            const settles = async (save) => {
+              let timer;
+              const saved = await Promise.race([
+                Promise.resolve()
+                  .then(save)
+                  .then(
+                    () => true,
+                    () => false
+                  ),
+                new Promise((r) => {
+                  timer = setTimeout(() => r(false), HOME_SAVE_MS);
+                }),
+              ]);
+              clearTimeout(timer);
+              return saved;
+            };
+            // Not in the app yet: a city request, never the hometown, and
+            // on either way (Mapr's reply already said what happens next).
+            if (homeRequest) {
+              const request = homeRequest;
+              setResult((r) => ({ ...r, home: null, homeRequest: request }));
+              const moveOn = (how) => next(`Hometown request: ${request.cityLabel} (${how})`);
+              // No key (a name with no Latin letter or digit, say): the
+              // reply still shows, but there's nothing the rules would take.
+              if (!onCityRequest || !request.cityKey) {
+                moveOn('not saved');
+                return;
+              }
+              homeSaving.current = true;
+              setHomeSave('saving');
+              const saved = await settles(() => onCityRequest(request));
+              homeSaving.current = false;
+              setHomeSave(null);
+              moveOn(saved ? 'saved' : 'not saved');
+              return;
+            }
             const picked = home;
-            setResult((r) => ({ ...r, home: picked }));
+            setResult((r) => ({ ...r, home: picked, homeRequest: null }));
             const notSaved = () => next(`Hometown: ${cityById(picked)?.label} (not saved)`);
             if (!onHome) {
               notSaved();
@@ -413,19 +455,7 @@ export default function OfficialOnboardingFlow({
             }
             homeSaving.current = true;
             setHomeSave('saving');
-            let timer;
-            const saved = await Promise.race([
-              Promise.resolve()
-                .then(() => onHome(picked))
-                .then(
-                  () => true,
-                  () => false
-                ),
-              new Promise((r) => {
-                timer = setTimeout(() => r(false), HOME_SAVE_MS);
-              }),
-            ]);
-            clearTimeout(timer);
+            const saved = await settles(() => onHome(picked));
             homeSaving.current = false;
             if (!saved) {
               setHomeSave(null);

@@ -1,8 +1,11 @@
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import RegionSearch from '../RegionSearch';
 import LandmarkThumb from '../LandmarkThumb';
+import LocationAutocomplete from '../LocationAutocomplete';
 import { MaprLine } from '../NewUI';
 import TripCheckinStep from './TripCheckinStep';
+import LandmarkSummarySheet from './LandmarkSummarySheet';
+import { useGeo } from '../../lib/GeoContext';
 import { usePlacePacksVersion } from '../../lib/placePacks';
 import { legLabel } from '../../lib/travelModes';
 import { cityById } from '../../screens/officialOnboardingSteps';
@@ -13,6 +16,7 @@ import {
   categoriesFor,
   cityCover,
   durationLabel,
+  isNearTrip,
   nextStartTime,
   planCityFor,
   planSummary,
@@ -31,6 +35,17 @@ import './PlanBuilder.css';
 // Visit", the check-in at the first stop (TripCheckinStep, given the trip
 // and checkinProps). Back from it returns to the plan. Onboarding keeps the
 // four screens: it has its own check-in step.
+//
+// lead (the Itinerary, 2026-12-07): an optional short line above "Where are
+// you going?" on the city screen.
+//
+// The plan's first stop is the pick nearest you (GeoContext's fix). With no
+// fix (denied or unavailable), or one more than 50 km from every pick, the
+// plan asks where you're starting from and orders from there; until then it
+// keeps the usual order. It never asks for location permission itself.
+// While the fix is still loading the question waits, but only for a few
+// seconds on the plan: an unanswered location prompt can keep it loading for
+// good. A near fix that lands later still wins unless you've picked a start.
 
 // Leaflet only loads once someone reaches the plan.
 const PlanMap = lazy(() => import('./PlanMap'));
@@ -75,7 +90,9 @@ function CityCard({ city, onPick }) {
   return (
     <button type="button" className="pb-city" onClick={() => onPick(city)}>
       <span className="pb-city-photo" aria-hidden="true">
-        {cover && <LandmarkThumb landmark={cover} width="100%" height={112} />}
+        {/* The city's name sits on the photo's bottom edge, so its Commons
+            credit is the (c) badge, top-right (theme.css). */}
+        {cover && <LandmarkThumb landmark={cover} width="100%" height={112} creditPlacement="badge-top" />}
       </span>
       <span className="pb-city-name">{city.label}</span>
     </button>
@@ -84,14 +101,28 @@ function CityCard({ city, onPick }) {
 
 const CHECKIN_STEPS = [...PLAN_STEPS, 'checkin'];
 
-export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStart, onClose, onStepChange, withCheckin = false, checkinProps = {} }) {
+// GPS jitter must not rebuild the plan: about 100 m is close enough.
+const roundCoord = (n) => Math.round(n * 1000) / 1000;
+
+// How long the plan waits on a loading fix before asking where you start.
+const START_GRACE_MS = 4000;
+
+export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStart, onClose, onStepChange, withCheckin = false, checkinProps = {}, lead }) {
   const catalog = usePlacePacksVersion();
+  const { coords, loading: locating } = useGeo();
   const steps = withCheckin ? CHECKIN_STEPS : PLAN_STEPS;
   const [city, setCity] = useState(() => startCity(initialCityId));
   const [step, setStep] = useState(() => (startCity(initialCityId) ? 1 : 0));
   const [categoryIds, setCategoryIds] = useState([]);
   const [pickedIds, setPickedIds] = useState([]);
   const [startAt, setStartAt] = useState(null);
+  // The landmark whose quick summary is open (pick step).
+  const [peekId, setPeekId] = useState(null);
+  // With no location: where you said you're starting from.
+  const [startText, setStartText] = useState('');
+  const [startFrom, setStartFrom] = useState(null);
+  // The plan waited out the grace period with the fix still loading.
+  const [waitedForFix, setWaitedForFix] = useState(false);
   // The trip "Start Your Visit" handed over, for the check-in step.
   const [started, setStarted] = useState(null);
   const stepId = steps[step];
@@ -119,16 +150,36 @@ export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStar
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const options = useMemo(() => recommendedLandmarks(city, categoryIds), [city, categoryIds, catalog]);
   const picks = useMemo(() => options.filter((l) => pickedIds.includes(l.id)), [options, pickedIds]);
+  const peek = peekId ? options.find((l) => l.id === peekId) : null;
+  // A fix far from the trip (planning Miami from Philadelphia) counts as none.
+  const hasFix = isNearTrip(coords, picks);
+  const gpsLat = hasFix ? roundCoord(coords.lat) : null;
+  const gpsLng = hasFix ? roundCoord(coords.lng) : null;
+  // A start you chose wins over the fix; else where you are; else none.
+  const originLat = startFrom ? startFrom.lat : gpsLat;
+  const originLng = startFrom ? startFrom.lng : gpsLng;
   const trip = useMemo(
-    () => (stepId === 'plan' && city ? buildTrip({ mode, city, categoryIds, picks, startAt: startAt || nextStartTime() }) : null),
-    [stepId, mode, city, categoryIds, picks, startAt]
+    () =>
+      stepId === 'plan' && city
+        ? buildTrip({ mode, city, categoryIds, picks, startAt: startAt || nextStartTime(), origin: originLat == null ? null : { lat: originLat, lng: originLng } })
+        : null,
+    [stepId, mode, city, categoryIds, picks, startAt, originLat, originLng]
   );
+  useEffect(() => {
+    if (stepId !== 'plan' || !locating || hasFix || waitedForFix) return undefined;
+    const t = setTimeout(() => setWaitedForFix(true), START_GRACE_MS);
+    return () => clearTimeout(t);
+  }, [stepId, locating, hasFix, waitedForFix]);
+  // Shown with no fix, and kept while you're using it.
+  const askStart = (!locating || waitedForFix) && (!hasFix || !!startFrom || startText !== '');
 
   const chooseCity = (next) => {
     if (!next) return;
     if (next.id !== city?.id) {
       setCategoryIds([]);
       setPickedIds([]);
+      setStartText('');
+      setStartFrom(null);
     }
     setCity(next);
     setStep(1);
@@ -188,6 +239,7 @@ export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStar
       <div className="pb-body" hidden={stepId === 'checkin'}>
         {stepId === 'city' && (
           <>
+            {lead && <p className="pb-lead">{lead}</p>}
             <h1 className="pb-title" ref={titleRef} tabIndex={-1}>
               Where are you going?
             </h1>
@@ -248,14 +300,15 @@ export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStar
               Pick the landmarks you want to visit.
             </h1>
             <p className="pb-sub">Recommended for {where}</p>
-            <MaprLine>{MAPR.pick}</MaprLine>
+            <MaprLine mark="logo">{MAPR.pick}</MaprLine>
             {options.length ? (
               <ul className="pb-picks">
                 {options.map((l) => {
                   const on = pickedIds.includes(l.id);
                   return (
-                    <li key={l.id}>
-                      <button type="button" role="checkbox" aria-checked={on} className="pb-pick" onClick={() => toggle(pickedIds, setPickedIds, l.id)}>
+                    <li key={l.id} className="pb-pick">
+                      {/* The row opens the quick summary; the box picks. */}
+                      <button type="button" className="pb-pick-open" aria-haspopup="dialog" onClick={() => setPeekId(l.id)}>
                         <span className="pb-pick-photo" aria-hidden="true">
                           <LandmarkThumb landmark={l} size={56} />
                         </span>
@@ -263,6 +316,15 @@ export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStar
                           <span className="pb-pick-name">{l.name}</span>
                           <span className="pb-pick-meta">~{durationLabel(Number(l.typicalMinutes) || 45)}</span>
                         </span>
+                      </button>
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={on}
+                        aria-label={`Add ${l.name}`}
+                        className="pb-pick-check"
+                        onClick={() => toggle(pickedIds, setPickedIds, l.id)}
+                      >
                         <span className={`pb-box ${on ? 'is-on' : ''}`} aria-hidden="true">
                           {on && <Check />}
                         </span>
@@ -273,6 +335,14 @@ export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStar
               </ul>
             ) : (
               <p className="pb-sub">Try another category.</p>
+            )}
+            {peek && (
+              <LandmarkSummarySheet
+                landmark={peek}
+                picked={pickedIds.includes(peek.id)}
+                onToggle={() => toggle(pickedIds, setPickedIds, peek.id)}
+                onClose={() => setPeekId(null)}
+              />
             )}
           </>
         )}
@@ -285,6 +355,29 @@ export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStar
             <p className="pb-where">{where}</p>
             <p className="pb-summary">{planSummary(trip)}</p>
             <MaprLine>{MAPR.plan}</MaprLine>
+            {askStart && (
+              <div className="pb-start">
+                <label className="pb-start-label" htmlFor="pb-start">
+                  Where are you starting from?
+                </label>
+                <LocationAutocomplete
+                  id="pb-start"
+                  name="plan-start"
+                  placeholder="An address, hotel or place"
+                  value={startText}
+                  regionId={city?.regions[0]}
+                  onChange={(text) => {
+                    setStartText(text);
+                    setStartFrom(null);
+                  }}
+                  onSelect={(s) => {
+                    if (!Number.isFinite(s?.lat) || !Number.isFinite(s?.lng)) return;
+                    setStartText(s.primary || '');
+                    setStartFrom({ lat: s.lat, lng: s.lng });
+                  }}
+                />
+              </div>
+            )}
             <Suspense fallback={<div className="pb-map pb-map-loading" aria-hidden="true" />}>
               <PlanMap stops={trip.stops} />
             </Suspense>

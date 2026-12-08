@@ -109,11 +109,16 @@ html[data-theme='dark'] .pb {
   outline: none;
 }
 .pb-sub,
-.pb-where {
+.pb-where,
+.pb-lead {
   margin: 6px 0 0;
   font-size: 15px;
   line-height: 22px;
   color: var(--pb-text);
+}
+/* The host's short line above "Where are you going?" (lead). */
+.pb-lead {
+  margin: 4px 0 8px;
 }
 .pb-summary {
   margin: 2px 0 0;
@@ -261,11 +266,19 @@ html[data-theme='dark'] .pb {
 .pb-picks li + li {
   border-top: 1px solid var(--pb-line);
 }
+/* A row: the photo and name open the quick summary; the box at the right
+   is its own checkbox. */
 .pb-pick {
   display: flex;
   align-items: center;
+  gap: 4px;
+}
+.pb-pick-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
   gap: 12px;
-  width: 100%;
   min-height: 44px;
   padding: 10px 0;
   border: none;
@@ -274,9 +287,25 @@ html[data-theme='dark'] .pb {
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: background-color 200ms var(--pb-ease);
 }
-.pb-pick:active {
+.pb-pick-open:active {
   background: var(--pb-surface);
+  transition-duration: 0ms;
+}
+.pb-pick-check {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -8px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--pb-text);
+  cursor: pointer;
 }
 .pb-pick-photo {
   flex-shrink: 0;
@@ -318,7 +347,6 @@ html[data-theme='dark'] .pb {
   place-items: center;
   width: 26px;
   height: 26px;
-  margin-right: 2px;
   border: 1.5px solid var(--pb-text);
   border-radius: 999px;
   color: var(--pb-bg);
@@ -329,7 +357,10 @@ html[data-theme='dark'] .pb {
 }
 
 /* ---------- Plan ---------- */
+/* isolation: Leaflet's own z-indexes stay inside the map, so the start
+   field's list and the sticky top bar draw over it. */
 .pb-map {
+  isolation: isolate;
   height: 260px;
   border-radius: 14px;
   overflow: hidden;
@@ -383,6 +414,47 @@ html[data-theme='dark'] .pb {
   line-height: 18px;
 }
 
+/* "Where are you starting from?" (no location fix): the app's address
+   field (LocationAutocomplete), as a surface pill. */
+.pb-start {
+  margin: 0 0 16px;
+}
+.pb-start-label {
+  display: block;
+  margin: 0 0 8px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--pb-text);
+}
+.pb .pb-start .autocomplete > input {
+  min-height: 44px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 999px;
+  background: var(--pb-surface);
+  box-shadow: none;
+  color: var(--pb-text);
+  font: inherit;
+  font-size: 15px;
+}
+.pb .pb-start .autocomplete > input::placeholder {
+  color: var(--pb-text);
+  opacity: 0.6;
+}
+.pb .pb-start .autocomplete-list {
+  background: var(--pb-bg);
+  border: 1px solid var(--pb-line);
+  border-radius: 14px;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.pb .pb-start .autocomplete-primary,
+.pb .pb-start .autocomplete-secondary,
+.pb .pb-start .autocomplete-item {
+  color: var(--pb-text);
+}
+
 /* ---------- The one gold action ---------- */
 .pb-foot {
   position: sticky;
@@ -423,15 +495,134 @@ html[data-theme='dark'] .pb {
   outline-offset: 2px;
 }
 
+/* ---------- A landmark's quick summary (LandmarkSummarySheet) ----------
+   Portaled to <body>, outside .pb, so it carries its own tokens. */
+.pb-sheet {
+  --pb-bg: #ffffff;
+  --pb-line: #ebebeb;
+  --pb-text: #0a0a0a;
+  --pb-gold: #c9971a;
+  --pb-gold-ink: #1a1300;
+  --pb-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+html[data-theme='dark'] .pb-sheet {
+  --pb-bg: #000000;
+  --pb-line: #242424;
+  --pb-text: #f5f5f5;
+  --pb-gold: #d4a42a;
+}
+.modal-backdrop > .modal-card.pb-sheet {
+  max-width: 400px;
+  padding: 16px;
+  border: 1px solid var(--pb-line);
+  border-radius: 20px;
+  background: var(--pb-bg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  color: var(--pb-text);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  outline: none;
+  animation: pb-sheet-in 240ms var(--pb-ease) both;
+}
+html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
+  box-shadow: none;
+}
+@keyframes pb-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+.pb-sheet-photo {
+  height: 180px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--pb-line);
+}
+.pb-sheet-photo .landmark-thumb,
+.pb-sheet-photo .landmark-thumb-wrap,
+.pb-sheet-photo > * {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0;
+  object-fit: cover;
+}
+.pb-sheet-name {
+  margin: 14px 0 0;
+  font-family: inherit;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--pb-text);
+}
+.pb-sheet-summary {
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--pb-text);
+}
+.pb-sheet-meta {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--pb-text);
+  font-variant-numeric: tabular-nums;
+}
+.pb-sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+.pb-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 50px;
+  padding: 0 22px;
+  border: 1px solid var(--pb-line);
+  border-radius: 999px;
+  background: var(--pb-bg);
+  color: var(--pb-text);
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 220ms var(--pb-ease);
+}
+.pb-secondary:active {
+  transform: scale(0.96);
+  transition-duration: 90ms;
+}
+.pb-sheet :focus-visible {
+  outline: 2px solid var(--pb-text);
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pb-city,
   .pb-cat,
-  .pb-primary {
+  .pb-primary,
+  .pb-secondary {
     transition: background-color 200ms var(--pb-ease), color 200ms var(--pb-ease);
   }
   .pb-city:active,
   .pb-cat:active,
-  .pb-primary:active:not(:disabled) {
+  .pb-primary:active:not(:disabled),
+  .pb-secondary:active {
     transform: none;
+  }
+  /* The sheet fades in; nothing slides. */
+  .modal-backdrop > .modal-card.pb-sheet {
+    animation-name: pb-sheet-fade;
+  }
+  @keyframes pb-sheet-fade {
+    from {
+      opacity: 0;
+    }
   }
 }
