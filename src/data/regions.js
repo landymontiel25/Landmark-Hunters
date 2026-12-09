@@ -104,7 +104,7 @@ export const REGIONS = [
   {
     id: 'el-escorial',
     name: 'El Escorial',
-    tagline: 'Royal monastery, mountains & Castilian feasts',
+    tagline: 'Royal monastery, mountains & Castilian cooking',
     city: 'San Lorenzo de El Escorial',
     state: 'Community of Madrid',
     country: 'Spain',
