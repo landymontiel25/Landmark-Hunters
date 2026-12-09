@@ -10,7 +10,10 @@ import { isCleanFact } from '../lib/factBullets.js';
 // the same for summaries and tips. Added for Aranjuez: staffing lines (owner,
 // chef, management, "led by"), recurring activities (guided tours, annual
 // events), visiting info, side-business lines (takeaway, private events),
-// meal times and British spellings.
+// meal times and British spellings. Review (2026-12-09) brought back Cape
+// Town's review lines (toll, evening timing, sundowners, "aims to",
+// comparisons), night lighting, Eat Out / Blue Flag / New7Wonders and the
+// University chain line, and removed four places with hand-typed points.
 const REGION = getRegion('aranjuez');
 const ALL = REGION.landmarks;
 
@@ -38,20 +41,24 @@ const SCHEDULE = new RegExp(
 // Timing that goes stale: "club nights", "every year", "each season", "a
 // 15-minute visit", "allow 3.5 hours".
 const TIMING =
-  /\b(club|music) nights\b|\bnight (races|shows)\b|\blate-night\b|\b(each|every) (year|spring|summer|season)\b|\bannual(ly)?\b|\bevery day\b|\bseason opens\b|\bthrough the day\b|\b\d+-minute (visit|slot|tour)s?\b|\bfor (roughly |about )?\d+ minutes\b|\b(changes|served) monthly\b|\bconcerts a year\b|\b(allow|takes?) (around |about |under )?(an? |\d+(\.\d+)? )?hours?\b|\bunder an hour\b/i;
+  /\b(club|music) nights\b|\bnight (races|shows)\b|\blate-night\b|\b(each|every) (year|spring|summer|season)\b|\bannual(ly)?\b|\bevery day\b|\bseason opens\b|\bnight lighting\b|\bthrough the day\b|\b\d+-minute (visit|slot|tour)s?\b|\bfor (roughly |about )?\d+ minutes\b|\b(changes|served) monthly\b|\bconcerts a year\b|\b(allow|takes?) (around |about |under )?(an? |\d+(\.\d+)? )?hours?\b|\bunder an hour\b/i;
 // Meal times are a schedule too: "breakfast and lunch", "menú del día".
 const MEALS = /\b(breakfast|lunch|dinner|supper|menú del día)\b/i;
 // Ratings and awards: Michelin stars, guides, review sites, heritage-at-risk
 // lists.
 const RATING =
-  /\bMichelin\b|\bRepsol\b|\bZagat\b|\bYelp\b|\bTripadvisor\b|\bRed List\b|\bHispania Nostra\b|\b(?:[1-5]|one|two|three|four|five)[- ](?:Michelin[- ])?stars?\b|\bstar rating\b|\bawards?\b|\bawarded\b/i;
+  /\bMichelin\b|\bEat Out\b|\bBlue Flag\b|\bNew ?7 ?Wonders\b|\bRepsol\b|\bZagat\b|\bYelp\b|\bTripadvisor\b|\bRed List\b|\bHispania Nostra\b|\b(?:[1-5]|one|two|three|four|five)[- ](?:Michelin[- ])?stars?\b|\bstar rating\b|\bawards?\b|\bawarded\b/i;
 // A house number on a street ("Calle Real 1", "Avenida de Palacio, 2",
 // "46 Carretera de Andalucía").
 const ADDRESS =
   /\b(?!1[0-9]\d\d\b|20\d\d\b)\d{1,4}[A-Za-z]? (?:[A-Z][\w'-]* ){0,3}(?:Street|Avenue|Place|Road|Boulevard|Drive|Lane|Calle|Avenida|Plaza|Carretera|Paseo)\b|\b(?:Calle|Avenida|Carretera|Paseo|Plaza)(?: (?:de|del|de la|de las|de los))? [\p{Lu}][\p{L}'-]*(?: [\p{Lu}][\p{L}'-]*)*,? (?!1[0-9]\d\d\b|20\d\d\b)\d{1,4}\b/u;
 const CHAIN =
-  /\b(outposts?|franchis\w*|other locations|additional locations|parent company|sister restaurants?|restaurant chain|branches|flagship|the (brand|chain))\b|\boriginal location\b|\bgroup of (?:restaurants|museums)\b/i;
+  /\b(outposts?|franchis\w*|other locations|additional locations|parent company|sister restaurants?|restaurant chain|branches|flagship|the (brand|chain))\b|\boriginal location\b|\b(?:part of|managed by|run by) (?:the )?University\b|\bgroup of (?:restaurants|museums)\b/i;
 const GROUP = /\bGroup\b/;
+// Cape Town's review lines: a toll is a cost; evening timing and sundowners
+// are marketing and schedule; "aims to" is a claim; "as many as in" is a
+// comparison.
+const REVIEW = [/\btoll\b/i, /\bthroughout the evening\b/i, /\bsundowners?\b|\bgolden hour\b/i, /\baims to\b/i, /\bas many as in\b/i];
 // A chef, owner or "led by" line goes stale; so does "third generation".
 const STAFF = /\b(currently )?led by\b|\bchefs?\b|\bowners?\b|\bowned by\b|\bowning\b|\bmanagement\b|\bmanaged by\b|\bfamily-run\b|\b(second|third|fourth) generation\b/i;
 // Recurring activities: "guided tours", "annual festival", "hosts events",
@@ -83,6 +90,7 @@ const problems = (s) =>
     ADDRESS.test(s) && 'address',
     (CHAIN.test(s) || GROUP.test(s)) && 'chain',
     FUTURE.test(s) && 'future',
+    REVIEW.some((r) => r.test(s)) && 'review',
     STAFF.test(s) && 'staff',
     RECURRING.test(s) && 'recurring',
     VISITING.test(s) && 'visiting',
@@ -108,37 +116,48 @@ const ALIASES = {
 const names = (l) => [l.name.replace(/\s*\(.*\)$/, ''), ...(ALIASES[l.id] || [])];
 
 // Kept with no facts: no source found, and nothing clearly shows them closed
-// (OSM checked 2026-12-09). Carême, La Almazara, Rusiñol and Tenta Brewing
-// are mapped in OSM; Isabelo is mapped as a café farther east; Palomino,
-// Dolce Fusione, El Tomate and La Rotonda have no OSM element, but no page
-// says they closed.
+// (OSM checked 2026-12-09): Carême, La Almazara, Rusiñol, Tenta Brewing and
+// Isabelo are mapped in OSM at their points. The canoe club's only lines
+// (rentals, location, school sessions) came from an empty script shell, not
+// a page.
 const NO_FACTS = new Set([
-  'churreria-palomino',
-  'dolce-fusione-gelato',
-  'el-tomate-restaurant',
   'heladeria-isabelo',
-  'heladeria-la-rotonda',
   'restaurante-careme-aranjuez',
   'restaurante-la-almazara',
   'restaurante-rusinol-aranjuez',
   'tenta-brewing-aranjuez',
+  'club-piraguismo-aranjuez',
 ]);
-// Kept with fewer than five: only these facts had a source.
+// Kept with fewer than five: only these facts had a source and passed review.
 const FEW_FACTS = new Set([
   'casa-jose-restaurant',
   'casa-pablo-restaurant',
   'freson-de-aranjuez',
   'museo-faluas-reales',
+  'aguatinta-restaurant',
+  'iglesia-de-san-antonio',
   'postas-taperia',
+  'almibar-restaurant',
+  'rio-tajo-aranjuez',
   'bierlab-aranjuez',
   'teatro-real-carlos-iii',
-  'club-piraguismo-aranjuez',
 ]);
+// Removed (review, 2026-12-09): hand-typed points with no OSM element and no
+// source, against the rule that a place goes on the map only at a point OSM
+// returns.
+const REMOVED = ['churreria-palomino', 'dolce-fusione-gelato', 'el-tomate-restaurant', 'heladeria-la-rotonda'];
 
 describe('Aranjuez facts', () => {
-  it('has every landmark', () => {
-    expect(ALL.length).toBe(52);
+  it('has every landmark, without the four hand-typed places', () => {
+    expect(ALL.length).toBe(48);
     expect(ALL.every((l) => l.region === 'aranjuez')).toBe(true);
+    expect(ALL.filter((l) => REMOVED.includes(l.id)).map((l) => l.id)).toEqual([]);
+  });
+
+  it('puts Heladería Isabelo on its OSM point', () => {
+    // OSM node 5981365488: "Isabelo", amenity=cafe, cuisine=ice_cream, Calle
+    // de las Moreras.
+    expect(ALL.find((l) => l.id === 'heladeria-isabelo')).toMatchObject({ lat: 40.0354412, lng: -3.59729 });
   });
 
   it('cites an https page for every fact, and every source is a shown fact', () => {
@@ -212,6 +231,9 @@ describe('Aranjuez facts', () => {
     expect(text('casa-del-labrador').filter((s) => /reopen|closed|restoration/i.test(s))).toEqual([]);
     expect(text('jardin-del-parterre').filter((s) => /restoration/i.test(s))).toEqual([]);
     expect(text('almibar-restaurant').filter((s) => /\b1982\b|generation/i.test(s))).toEqual([]);
+    // The Tren de la Fresa's running-service lines go stale; its steam
+    // engines run only sometimes ("en ocasiones").
+    expect(text('tren-de-la-fresa').filter((s) => /hostess|departs|usually|Delicias/i.test(s))).toEqual([]);
     // Kayak rental lines came from a script bundle, not a page.
     expect(text('club-piraguismo-aranjuez').filter((s) => /\brent|kayak|paddleboard|time slot/i.test(s))).toEqual([]);
   });
