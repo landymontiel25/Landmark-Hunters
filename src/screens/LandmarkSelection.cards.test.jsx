@@ -30,6 +30,10 @@ const pageCalls = [];
 
 async function renderIt({ props = {}, ratings = {}, realCardLine = false, signedOut = false, authLoading = false, pageAnswer = null, topReady = true } = {}) {
   const user = signedOut ? null : { uid: 'me', email: 'me@x.com' };
+  // A test that renders more than once unmounts the list before, or its
+  // timers would re-render it into this one's pageCalls.
+  act(() => root?.unmount());
+  el?.remove();
   pageCalls.length = 0;
   vi.doMock('../lib/TripContext', () => ({
     useTrip: () => ({
