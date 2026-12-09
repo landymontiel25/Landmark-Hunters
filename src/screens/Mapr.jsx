@@ -180,7 +180,7 @@ function askedNearMe(messages, i) {
 export default function Mapr() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, resendVerification } = useAuth();
+  const { user } = useAuth();
   const { units } = useUnits();
   const { myProfile, profileFresh, myUsername } = useFriends();
   const toast = useToast();
@@ -270,7 +270,6 @@ export default function Mapr() {
         tripApi,
         groupTrips: user ? await loadGroupTrips() : [],
         user,
-        resendVerification,
         ownerName: myUsername || user?.displayName || 'Explorer',
         coords,
         conversationStops: stopsForRetry(msgId),
@@ -413,7 +412,7 @@ export default function Mapr() {
     const withTimeout = (p, ms) =>
       Promise.race([p, new Promise((_, reject) => setTimeout(() => reject(new Error('Timed out setting this up.')), ms))]);
     const promise = withTimeout(
-      landmarkForRating({ name: stop.name, address: stop.address || stop.place }, { near: coords, user, resendVerification }),
+      landmarkForRating({ name: stop.name, address: stop.address || stop.place }, { near: coords, user }),
       30000
     )
       .then((created) => {
@@ -795,7 +794,6 @@ export default function Mapr() {
           tripApi,
           groupTrips: user ? await loadGroupTrips() : [],
           user,
-          resendVerification,
           ownerName: myUsername || user?.displayName || 'Explorer',
           coords,
           conversationStops,

@@ -33,8 +33,8 @@ import { isPlainText } from './_lib/userText.js';
 //                                                 change your own tip's words
 //   POST { action: 'delete-mine' }               account deletion
 //   POST { action: 'discard-photo', photoURL }   an upload never posted
-// A tip needs a verified email and a verified check-in (presence written by
-// api/verify-checkin.js) under 30 days old. 10 tips an hour, one per person
+// A tip needs a signed-up (non-guest) account and a verified check-in
+// (presence written by api/verify-checkin.js) under 30 days old. 10 tips an hour, one per person
 // per place (the id is {uid}_{landmarkId}), at most 2 links and none in an
 // account's first week. The word filter (src/lib/tipFilter.js) holds a
 // flagged tip for the owner's review instead of refusing it.
@@ -333,10 +333,7 @@ async function handler(req, res) {
   // A tip is public: never from a guest (refuseGuest). Deleting stays open.
   if ((action === 'post' || action === 'edit') && refuseGuest(account, res)) return undefined;
   // Account deletion has a generous limit of its own (it runs once or twice
-  // per account) and no email gate.
-  if ((action === 'post' || action === 'edit') && !account.emailVerified) {
-    return send(res, 403, { error: 'Verify your email to share tips.', code: 'email' });
-  }
+  // per account). No email-verification gate (owner, 2026-12-09).
   if (action === 'post') {
     // Attempts, not tips: a few retries after a refused tip must not lock
     // anyone out. The 10-tips-an-hour count is tip_post_log (postTip).

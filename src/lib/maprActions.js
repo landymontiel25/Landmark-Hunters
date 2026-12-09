@@ -380,7 +380,6 @@ async function createLandmarkHere(action, ctx) {
     details: { primary: resolved.name, lat: resolved.lat, lng: resolved.lng },
     fallbackName: resolved.name,
     user: ctx.user,
-    resendVerification: ctx.resendVerification,
   });
   return {
     ok: true,

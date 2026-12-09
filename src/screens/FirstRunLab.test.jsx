@@ -45,10 +45,9 @@ const button = (el, text) => {
 };
 const wait = (ms) => act(async () => new Promise((r) => setTimeout(r, ms)));
 const events = (el) => [...el.querySelectorAll('.fr-events li code')].map((c) => c.textContent);
-// Sign up (Google) and verify, to reach the welcome sheet.
+// Sign up (Google), straight to the welcome sheet: no verify step.
 const toWelcome = async (el) => {
   await click(button(el, 'Sign up with Google'));
-  await click(button(el, 'I tapped the link'));
 };
 const chips = async (el, n) => {
   for (const c of [...el.querySelectorAll('.fr-chip')].slice(0, n)) await click(c);
@@ -59,15 +58,13 @@ describe('Tutorial 2 (first-run guide)', () => {
     const { ALL_LANDMARKS } = await import('../data/regions');
     const here = ALL_LANDMARKS.find((l) => l.images?.length);
     const el = await render({ coords: { lat: here.lat, lng: here.lng } });
-    // Onboarding first, in order: sign up, verify email.
+    // Onboarding first: sign up, then straight on (no verify-email step).
     expect(el.textContent).toContain('Create Account');
     expect(el.querySelector('.fr-skipbar')).toBeNull();
     await click(button(el, 'Sign up with Google'));
-    expect(el.textContent).toContain('Verify your email');
-    expect(el.querySelector('.fr-skipbar')).toBeNull();
-    await click(button(el, 'I tapped the link'));
+    expect(el.textContent).not.toContain('Verify your email');
     expect(el.textContent).toContain('Find one new place today.');
-    expect(events(el)).toEqual(['first_run_step', 'first_run_step', 'first_run_shown']);
+    expect(events(el)).toEqual(['first_run_step', 'first_run_shown']);
 
     await click(button(el, 'Show me'));
     expect(el.textContent).toContain('Pick 3 to 5.');
@@ -108,9 +105,9 @@ describe('Tutorial 2 (first-run guide)', () => {
     expect(e.filter((n) => n === 'first_rating')).toHaveLength(1);
     expect(e.filter((n) => n === 'first_checkin')).toHaveLength(1);
     expect(e.filter((n) => n === 'first_run_done')).toHaveLength(1);
-    // Sign up, verify, welcome, taste, rating, swipe, check-in, progress,
-    // location, tabs.
-    expect(e.filter((n) => n === 'first_run_step')).toHaveLength(10);
+    // Sign up, welcome, taste, rating, swipe, check-in, progress, location,
+    // tabs.
+    expect(e.filter((n) => n === 'first_run_step')).toHaveLength(9);
     expect(el.textContent).not.toContain("Anything else you love or hate that we didn't cover?");
   });
 
@@ -170,7 +167,7 @@ describe('Tutorial 2 (first-run guide)', () => {
     await toWelcome(el);
     await click(button(el, 'Skip'));
     expect(el.textContent).toContain('Tutorial skipped.');
-    expect(events(el).slice(2)).toEqual(['first_run_shown', 'first_run_step', 'first_run_done']);
+    expect(events(el).slice(1)).toEqual(['first_run_shown', 'first_run_step', 'first_run_done']);
     expect(el.querySelector('.fr-skipbar')).toBeNull();
   });
 
@@ -205,15 +202,15 @@ describe('Tutorial 2 (first-run guide)', () => {
   it('has Tutorial 1\'s step buttons, Back and Next step, in order', async () => {
     const el = await render();
     const steps = [...el.querySelectorAll('.lab-step')].map((b) => b.textContent);
-    expect(steps.slice(0, 5)).toEqual(['1. Sign up', '2. Verify email', '3. Welcome', '4. Taste pick', '5. Swipe']);
-    expect(steps.at(-1)).toBe('10. Done');
+    expect(steps.slice(0, 4)).toEqual(['1. Sign up', '2. Welcome', '3. Taste pick', '4. Swipe']);
+    expect(steps.at(-1)).toBe('9. Done');
+    expect(steps.join(' ')).not.toMatch(/Verify/);
     expect(steps.join(' ')).not.toMatch(/Anything else|Your places/);
     expect(button(el, 'Back').disabled).toBe(true);
     await click(button(el, 'Next step'));
-    expect(el.textContent).toContain('Verify your email');
-    await click(button(el, 'Next step'));
     expect(el.textContent).toContain('Find one new place today.');
+    expect(el.textContent).not.toContain('Verify your email');
     await click(button(el, 'Back'));
-    expect(el.textContent).toContain('Verify your email');
+    expect(el.textContent).toContain('Create Account');
   });
 });

@@ -311,8 +311,8 @@ describe('Official Onboarding (Test tab)', () => {
     expect([...el.querySelectorAll('.tut-nav-item')].map((b) => b.textContent)).toEqual(['\u{1F310}Map', '\u{1F4CD}Landmarks', 'Mapr', '\u{1F5FA}\u{FE0F}Itinerary', '\u{1F3C6}Profile']);
     expect(el.querySelector('.tut-nav .mapr-tab-icon img')).toBeTruthy();
     expect(el.textContent).toContain('Try it: tap a pin.');
-    // Signed up with Google: no inbox line.
-    expect(el.querySelector('.oo-verify')).toBeNull();
+    // No inbox line: no verification email is sent.
+    expect(el.textContent).not.toMatch(/verify|inbox/i);
     // No Back on the first tab: sign-up can't be undone.
     expect(el.querySelector('button.tut-back')).toBeNull();
     for (let i = 0; i < 4; i += 1) await click(button(el, 'Next tab'));
@@ -420,7 +420,7 @@ describe('Official Onboarding (Test tab)', () => {
     }
   });
 
-  it('signing up with email in the lab shows the inbox line over the tab tour (the old verifyLater bug is gone)', async () => {
+  it('signing up with email in the lab goes straight to the tab tour, with no inbox line', async () => {
     const el = await render();
     await click(stepButton(el, '8. Sign up'));
     for (let i = 0; i < 50 && !button(el, 'Create Account'); i += 1) await act(() => new Promise((r) => setTimeout(r, 10)));
@@ -436,7 +436,9 @@ describe('Official Onboarding (Test tab)', () => {
     await click(el.querySelector('.lab-age input'));
     await act(async () => el.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
     for (let i = 0; i < 50 && !el.textContent.includes('Tab 1 of 5'); i += 1) await act(() => new Promise((r) => setTimeout(r, 10)));
-    expect(el.querySelector('.oo-verify').textContent).toContain('Check your inbox to verify your email.');
+    expect(el.textContent).toContain('Tab 1 of 5: Map');
+    // Signed up with email: straight on, no inbox line or verify step.
+    expect(el.textContent).not.toMatch(/verify|inbox/i);
   });
 
   it('Restart goes back to the pitch and clears the log', async () => {

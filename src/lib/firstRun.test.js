@@ -26,7 +26,7 @@ describe('firstRunReducer (T16)', () => {
       seen.push(s.step);
     }
     expect(seen).toEqual(ORDER);
-    expect(seen.slice(0, 4)).toEqual(['signup', 'verify', 'welcome', 'taste']);
+    expect(seen.slice(0, 3)).toEqual(['signup', 'welcome', 'taste']);
     expect(s).toMatchObject({ outcome: 'done', completedAt: 5, tasteChips: ['food', 'sports', 'parks-nature'] });
   });
 
@@ -94,7 +94,8 @@ describe('skip (T2, T3)', () => {
     }
   });
 
-  it('sign-up and email verification cannot be skipped', () => {
+  it('sign-up cannot be skipped, and there is no email verification step', () => {
+    expect(ORDER).not.toContain('verify');
     for (const step of NO_SKIP) {
       const s = at(step);
       expect(r(s, { type: 'SKIP_STEP' })).toBe(s);

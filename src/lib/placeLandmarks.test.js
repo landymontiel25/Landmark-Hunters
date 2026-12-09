@@ -17,7 +17,7 @@ import { landmarkForRating } from './placeLandmarks';
 import { searchPlaces } from './places';
 import { ALL_LANDMARKS } from '../data/regions';
 
-const ctx = { near: { lat: 39.95, lng: -75.16 }, user: { uid: 'me' }, resendVerification: vi.fn() };
+const ctx = { near: { lat: 39.95, lng: -75.16 }, user: { uid: 'me' } };
 
 beforeEach(() => vi.clearAllMocks());
 

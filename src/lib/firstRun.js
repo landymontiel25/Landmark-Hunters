@@ -2,7 +2,7 @@
 // 2026-10-21). One pure reducer, so tests call it without rendering. The Test
 // tab's Tutorial 2 (screens/FirstRunLab.jsx) runs it; nothing real uses it yet.
 //
-// Steps, in order (ORDER): sign up -> verify email -> welcome -> taste ->
+// Steps, in order (ORDER): sign up -> welcome -> taste ->
 // swipe (Interested, Not sure or Not for me; one rating on the first
 // "Interested" card) -> check-in -> progress -> location -> your tabs -> done.
 // The owner put sign-up and the rest of onboarding around the guide's steps,
@@ -20,9 +20,10 @@ export const SIGNUP_TRIGGERS = ['save_streak', 'add_friend', 'keep_ratings'];
 
 // The steps with a button in the test controls, in order. 'rate' isn't one:
 // it opens from a swipe.
-export const ORDER = ['signup', 'verify', 'welcome', 'taste', 'swipe', 'checkin', 'progress', 'location', 'tabs', 'done'];
-// Steps you can't skip: you need an account, and a verified email.
-export const NO_SKIP = new Set(['signup', 'verify']);
+export const ORDER = ['signup', 'welcome', 'taste', 'swipe', 'checkin', 'progress', 'location', 'tabs', 'done'];
+// Steps you can't skip: you need an account. No email verification step: a
+// new account uses the app right away (owner, 2026-12-09).
+export const NO_SKIP = new Set(['signup']);
 const FINISHED = new Set(['done', 'skipped']);
 
 export function initialFirstRun(now = Date.now()) {
@@ -128,7 +129,11 @@ export const firstRunKey = (uid) => `lh.firstRunLab.${uid || 'guest'}`;
 export function loadFirstRun(uid, storage = globalThis.localStorage) {
   try {
     const raw = storage?.getItem(firstRunKey(uid));
-    if (raw) return { ...initialFirstRun(), ...JSON.parse(raw) };
+    if (raw) {
+      const saved = { ...initialFirstRun(), ...JSON.parse(raw) };
+      // A run saved on the old verify-email step picks up at the welcome.
+      return saved.step === 'verify' ? { ...saved, step: 'welcome' } : saved;
+    }
   } catch {
     /* private mode or bad JSON: start fresh */
   }

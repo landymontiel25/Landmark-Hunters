@@ -132,7 +132,7 @@ export default function CheckInReview() {
   // unknown answer still offers; the server refuses a second tip).
   useEffect(() => {
     // Only when a tip could be offered at all.
-    if (!justCheckedIn || !user?.uid || !user.emailVerified || checkInOptions?.ratingOnly) return undefined;
+    if (!justCheckedIn || !user?.uid || user.isAnonymous === true || checkInOptions?.ratingOnly) return undefined;
     let cancelled = false;
     hasMyTip(user.uid, justCheckedIn.id, justCheckedIn.regionId || justCheckedIn.region).then((has) => {
       if (!cancelled) setHasTipHere(has);
@@ -140,7 +140,7 @@ export default function CheckInReview() {
     return () => {
       cancelled = true;
     };
-  }, [justCheckedIn, user?.uid, user?.emailVerified, checkInOptions?.ratingOnly]);
+  }, [justCheckedIn, user?.uid, user?.isAnonymous, checkInOptions?.ratingOnly]);
 
   // The trivia mission answered in this sheet (owner, 2026-11-25): Done
   // first shows the result screen (right or wrong, and the right answer),
@@ -411,7 +411,7 @@ export default function CheckInReview() {
                 the answer is checked once the check-in syncs). */}
             {!ratingOnly && <MissionPanel key={justCheckedIn.id} landmark={justCheckedIn.landmark || justCheckedIn} checkedInAt={postedAt} onTrivia={onTrivia} offline={!!offlineSaved} />}
             {/* After a verified visit, the rating flow offers a tip (Phase 1). */}
-            {!ratingOnly && presenceResult?.verified && presenceResult.landmarkId === justCheckedIn.id && user?.emailVerified && hasTipHere !== true && tipState !== 'done' && (
+            {!ratingOnly && presenceResult?.verified && presenceResult.landmarkId === justCheckedIn.id && user?.uid && user.isAnonymous !== true && hasTipHere !== true && tipState !== 'done' && (
               <div style={{ marginTop: 12 }}>
                 {tipState === 'open' ? (
                   <TipComposer

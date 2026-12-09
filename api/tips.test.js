@@ -4,7 +4,7 @@ import { fakeDb, fakeFieldValue } from './_lib/fakeDb.testutil.js';
 let db;
 let caller;
 
-vi.mock('./_lib/verifyAuth.js', () => ({ verifyIdToken: async () => caller }));
+vi.mock('./_lib/verifyAuth.js', async (orig) => ({ ...(await orig()), verifyIdToken: async () => caller }));
 vi.mock('./_lib/rateLimit.js', () => ({ isRateLimited: () => false }));
 vi.mock('./_lib/firebaseAdmin.js', () => ({ adminDb: () => db, adminBucket: async () => null }));
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: fakeFieldValue }));
@@ -89,10 +89,12 @@ describe('api/tips: reading', () => {
     await list();
     expect(db.docs['tip_views/me_ann_bell']).toBeUndefined();
   });
-  it("an unverified account's views aren't recorded", async () => {
-    caller = { uid: 'me', emailVerified: false };
+  it("a guest's views aren't recorded; an unverified email's are (owner, 2026-12-09)", async () => {
+    caller = { uid: 'me', emailVerified: false, isAnonymous: true };
     expect((await call('POST', { body: { action: 'seen', tipIds: ['ann_bell'] } })).body.recorded).toBe(0);
     expect(Object.keys(db.docs).filter((k) => k.startsWith('tip_views/'))).toEqual([]);
+    caller = { uid: 'me', emailVerified: false, isAnonymous: false };
+    expect((await call('POST', { body: { action: 'seen', tipIds: ['ann_bell'] } })).body.recorded).toBe(1);
   });
   it('finds tips under a renamed place by its current id', async () => {
     expect((await list('old-bell')).body.tips.map((t) => t.id)).toContain('ann_bell');
@@ -149,11 +151,14 @@ describe('api/tips: helpful, saved and reports', () => {
     expect(db.docs['tip_reactions/me_ann_bell']).toBeUndefined();
     expect(db.docs['tips/ann_bell'].counts.saved).toBe(0);
   });
-  it('marks and reports need a verified email', async () => {
-    caller = { uid: 'me', emailVerified: false };
-    expect((await react('ann_bell', 'helpful', true)).code).toBe(403);
-    expect((await report()).code).toBe(403);
+  it('marks and reports refuse a guest, not an unverified email (owner, 2026-12-09)', async () => {
+    caller = { uid: 'me', emailVerified: false, isAnonymous: true };
+    expect((await react('ann_bell', 'helpful', true)).body.code).toBe('guest');
+    expect((await report()).body.code).toBe('guest');
     expect(db.docs['tips/ann_bell']).toMatchObject({ reportCount: 0, counts: { helpful: 0, saved: 0 } });
+    caller = { uid: 'me', emailVerified: false, isAnonymous: false };
+    expect((await react('ann_bell', 'helpful', true)).code).toBe(200);
+    expect((await report()).code).toBe(200);
   });
   it("can't react to your own, a held, hidden, blocked or missing tip", async () => {
     expect((await react('me_bell', 'helpful', true)).code).toBe(400);

@@ -28,6 +28,17 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
+describe('product ids', () => {
+  it('three products, and Pro is only the two subscriptions', () => {
+    expect(PRODUCT_IDS).toEqual({
+      monthly: 'com.landmarkhunters.app.pro.monthly',
+      annual: 'com.landmarkhunters.app.pro.annual',
+      tripPass: 'com.landmarkhunters.app.trippass',
+    });
+    expect(p.PRO_PRODUCT_IDS).toEqual([PRODUCT_IDS.monthly, PRODUCT_IDS.annual]);
+  });
+});
+
 describe('loadProducts (prices from the App Store)', () => {
   it('off native: ok false with a plain message, and never calls the store', async () => {
     native = false;
@@ -35,11 +46,11 @@ describe('loadProducts (prices from the App Store)', () => {
     expect(store.getProducts).not.toHaveBeenCalled();
   });
 
-  it('asks for all four products and keys them by id', async () => {
+  it('asks for all three products and keys them by id', async () => {
     store.getProducts.mockResolvedValue({
       products: [
         { id: PRODUCT_IDS.monthly, displayPrice: '$9.99', type: 'autoRenewable', trialEligible: true },
-        { id: PRODUCT_IDS.lifetime, displayPrice: '$149.00', type: 'nonConsumable', trialEligible: false },
+        { id: PRODUCT_IDS.tripPass, displayPrice: '$4.99', type: 'consumable', trialEligible: false },
         { id: 'com.other.thing', displayPrice: '$1', type: 'consumable', trialEligible: false },
       ],
     });
@@ -49,7 +60,7 @@ describe('loadProducts (prices from the App Store)', () => {
       ok: true,
       products: {
         [PRODUCT_IDS.monthly]: { displayPrice: '$9.99', type: 'autoRenewable', trialEligible: true },
-        [PRODUCT_IDS.lifetime]: { displayPrice: '$149.00', type: 'nonConsumable', trialEligible: false },
+        [PRODUCT_IDS.tripPass]: { displayPrice: '$4.99', type: 'consumable', trialEligible: false },
       },
     });
   });
@@ -171,9 +182,9 @@ describe('purchase', () => {
   });
 
   it('a purchased Pro product refreshes the store entitlements and unlocks Pro', async () => {
-    store.purchase.mockResolvedValue({ status: 'purchased', productId: PRODUCT_IDS.lifetime });
-    store.currentEntitlements.mockResolvedValue({ entitlements: [ent(PRODUCT_IDS.lifetime)] });
-    expect(await p.purchase(PRODUCT_IDS.lifetime, { uid: 'u1' })).toEqual({ status: 'purchased' });
+    store.purchase.mockResolvedValue({ status: 'purchased', productId: PRODUCT_IDS.monthly });
+    store.currentEntitlements.mockResolvedValue({ entitlements: [ent(PRODUCT_IDS.monthly)] });
+    expect(await p.purchase(PRODUCT_IDS.monthly, { uid: 'u1' })).toEqual({ status: 'purchased' });
     expect(isProCached('u1')).toBe(true);
   });
 
@@ -307,7 +318,7 @@ describe('refreshStoreEntitlements', () => {
     store.currentEntitlements.mockResolvedValue({
       entitlements: [
         ent(PRODUCT_IDS.monthly, { expirationDate: Date.now() - DAY }),
-        ent(PRODUCT_IDS.lifetime, { revoked: true }),
+        ent(PRODUCT_IDS.annual, { revoked: true }),
         ent(PRODUCT_IDS.tripPass),
       ],
     });

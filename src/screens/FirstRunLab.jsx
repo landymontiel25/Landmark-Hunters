@@ -20,14 +20,14 @@ import {
   saveFirstRun,
 } from '../lib/firstRun';
 import { COPY } from './firstRunCopy';
-import { LabSignUp, TabScreen, TutorialLocation, TutorialTabs, TutorialVerify } from './SignupTutorialLab';
+import { LabSignUp, TabScreen, TutorialLocation, TutorialTabs } from './SignupTutorialLab';
 
 // Test tab "Tutorial 2": the owner's First-Run Tutorial Build Guide as a
 // sandbox, with onboarding around it in order (ORDER in lib/firstRun.js):
-// sign up, verify email, welcome sheet on the Map, taste chips, three swipe
+// sign up, welcome sheet on the Map, taste chips, three swipe
 // cards (Interested, Not sure, Not for me) with one rating, first check-in
 // with a distance pill, progress ring, location, your tabs. The sign-up prompt opens
-// from its triggers. Skip and Skip all on every step but sign-up and verify,
+// from its triggers. Skip and Skip all on every step but sign-up,
 // one tap. The sign-up form, location and tabs steps are the same pieces
 // Tutorial 1 uses (SignupTutorialLab.jsx), with its Mapr lines.
 // Nothing reaches Firestore: ratings and check-ins are pretend, analytics
@@ -39,7 +39,6 @@ const MAX_CHIPS = 5;
 const MAP_STOP = { path: '/', tab: 'Map', icon: '\u{1F310}' };
 const STEP_LABELS = {
   signup: 'Sign up',
-  verify: 'Verify email',
   welcome: 'Welcome',
   taste: 'Taste pick',
   swipe: 'Swipe',
@@ -409,7 +408,6 @@ export default function FirstRunLab() {
       {!NO_SKIP.has(step) && !['welcome', 'done', 'skipped'].includes(step) && <SkipBar onSkip={skipStep} onSkipAll={skipAll} />}
 
       {step === 'signup' && <LabSignUp data={form} set={setFormPart} onDone={() => stepDone()} />}
-      {step === 'verify' && <TutorialVerify email={form.email} onDone={() => stepDone()} />}
       {step === 'welcome' && <WelcomeSheet onShow={() => stepDone()} onSkip={skipAll} />}
       {step === 'taste' && <TasteChips saved={trip.savedInterests || []} onNext={(chips) => stepDone({ chips })} />}
       {step === 'swipe' && card && (

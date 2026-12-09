@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { guardAiRequest } from './_lib/aiGuard.js';
-import { verifyIdToken } from './_lib/verifyAuth.js';
+import { verifyIdToken, refuseGuest } from './_lib/verifyAuth.js';
 import { enrichLandmark, reverseGeocode } from './_lib/enrichLandmark.js';
 import { withCors } from './_lib/cors.js';
 import { AI_TIMEOUT_MS, aiFailure } from './_lib/upstream.js';
@@ -75,23 +75,15 @@ async function handler(req, res) {
   }
   // The client already requires sign-in to submit a landmark; this is the
   // server-side enforcement of that, since a request straight to this
-  // endpoint could otherwise skip the UI check entirely. Also requires a
-  // verified email (item f7) -- this is exactly the kind of account-backed
-  // write a typo'd/fake email shouldn't be able to make.
+  // endpoint could otherwise skip the UI check entirely. A guest can't add
+  // one (firestore.rules custom_landmarks create refuses guests too). No
+  // email-verification gate (owner, 2026-12-09).
   const account = await verifyIdToken(req);
   if (!account) {
     res.status(401).json({ error: 'Sign in first — adding a landmark needs an account.' });
     return;
   }
-  if (!account.emailVerified) {
-    // `code` lets the client detect this specific case (to auto-resend the
-    // verification email) without matching on the message text.
-    res.status(403).json({
-      code: 'email-not-verified',
-      error: 'Verify your email first — check your inbox for the link, then try again.',
-    });
-    return;
-  }
+  if (refuseGuest(account, res)) return;
   if (!(await guardAiRequest(req, res, { key: 'verify-landmark', limit: 15, windowMs: 10 * 60 * 1000, account }))) return;
 
   try {

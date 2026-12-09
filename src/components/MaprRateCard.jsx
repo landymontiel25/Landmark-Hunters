@@ -12,7 +12,7 @@ import { friendlyError } from '../lib/friendlyError';
 // already picked, as a 0-point rating (same as Profile's "Rate a
 // Landmark") -- no check-in needed. Collapses once you've rated it.
 export default function MaprRateCard({ place }) {
-  const { user, resendVerification } = useAuth();
+  const { user } = useAuth();
   const { checkIn } = useCheckIn();
   const { coords } = useGeo();
   const { myReviews } = useRatings();
@@ -33,7 +33,7 @@ export default function MaprRateCard({ place }) {
     setBusyTier(tierId);
     setError(null);
     try {
-      const landmark = await landmarkForRating(place, { near: coords, user, resendVerification });
+      const landmark = await landmarkForRating(place, { near: coords, user });
       setLandmarkId(landmark.id);
       checkIn(landmark, { ratingOnly: true, requireComment: true, initialTier: tierId });
     } catch (e) {

@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./_lib/aiGuard.js', () => ({ guardAiRequest: async () => true }));
-vi.mock('./_lib/verifyAuth.js', () => ({ verifyIdToken: async () => ({ uid: 'u', emailVerified: true }) }));
+const auth = vi.hoisted(() => ({ caller: { uid: 'u', emailVerified: true, isAnonymous: false } }));
+vi.mock('./_lib/verifyAuth.js', async (orig) => ({ ...(await orig()), verifyIdToken: async () => auth.caller }));
 vi.mock('./_lib/enrichLandmark.js', () => ({ enrichLandmark: vi.fn(), reverseGeocode: async () => '' }));
 vi.mock('./_lib/cors.js', () => ({ withCors: (h) => h }));
 vi.mock('@anthropic-ai/sdk', () => ({ default: class {} }));
@@ -37,6 +38,18 @@ describe('verify-landmark coordinates', () => {
   });
   it('accepts valid coordinates', async () => {
     expect((await call({ name: 'X', lat: 40, lng: -75 })).status).toBe(200);
+  });
+});
+
+describe('verify-landmark accounts (owner, 2026-12-09)', () => {
+  it('lets a signed-in account with an unverified email add a landmark; refuses a guest', async () => {
+    auth.caller = { uid: 'u', emailVerified: false, isAnonymous: false };
+    expect((await call({ name: 'X', lat: 40, lng: -75 })).status).toBe(200);
+    auth.caller = { uid: 'g', emailVerified: false, isAnonymous: true };
+    expect(await call({ name: 'X', lat: 40, lng: -75 })).toEqual({ status: 403, json: { error: 'Sign up first.', code: 'guest' } });
+    auth.caller = null;
+    expect((await call({ name: 'X', lat: 40, lng: -75 })).status).toBe(401);
+    auth.caller = { uid: 'u', emailVerified: true, isAnonymous: false };
   });
 });
 

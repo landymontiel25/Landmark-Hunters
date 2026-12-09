@@ -72,18 +72,6 @@ html[data-theme='dark'] .oof {
   padding-left: 16px;
   padding-right: 16px;
 }
-.oof-gutter .oof-verify-note {
-  margin-left: 0;
-  margin-right: 0;
-}
-
-/* A guest's "check your inbox" line after sign-up: quiet, not a step. */
-.oof-verify-note {
-  margin: 8px 16px 0;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  font-size: 13px;
-  line-height: 18px;
-}
 
 /* ---------- The first stop ---------- */
 .oof-map {

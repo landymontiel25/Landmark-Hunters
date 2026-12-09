@@ -31,10 +31,10 @@ const tip = (o) => ({ id: 'ann_bell', authorUid: 'ann', authorName: 'ann', text:
 
 let container;
 const toast = { show: vi.fn() };
-async function mount() {
+async function mount(who = user) {
   container = document.createElement('div');
   document.body.appendChild(container);
-  await act(async () => createRoot(container).render(<TipsSection landmark={landmark} user={user} toast={toast} />));
+  await act(async () => createRoot(container).render(<TipsSection landmark={landmark} user={who} toast={toast} />));
   await act(async () => {});
 }
 const buttons = () => [...container.querySelectorAll('button')];
@@ -146,5 +146,23 @@ describe('TipsSection', () => {
     await mount();
     await click('Share a tip for others');
     expect(container.textContent).toContain('Tips are public and show your username');
+  });
+  it('lets a signed-in account with an unverified email share a tip and count views (owner, 2026-12-09)', async () => {
+    checkin.value = { id: 'me_bell', at: 1 };
+    await mount({ uid: 'me', emailVerified: false, isAnonymous: false });
+    expect(container.textContent).not.toContain('Verify your email');
+    await click('Share a tip for others');
+    expect(container.textContent).toContain('Tips are public and show your username');
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 900));
+    });
+    expect(api.markTipsSeen).toHaveBeenCalledWith(['ann_bell']);
+  });
+  it('never offers a guest a tip, and asks them to sign up', async () => {
+    checkin.value = { id: 'me_bell', at: 1 };
+    api.fetchTips.mockResolvedValue({ tips: [], reactions: {} });
+    await mount({ uid: 'me', emailVerified: false, isAnonymous: true });
+    expect(container.textContent).not.toContain('Share a tip for others');
+    expect(container.textContent).toContain('Sign up to share one.');
   });
 });

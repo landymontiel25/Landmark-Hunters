@@ -7,7 +7,7 @@ import { TAB_SCREENS } from './tutorialTabScreens';
 
 // The Tutorial's explain-only steps (Test tab, screens/OnboardingLab): a
 // small drawn phone screen plus Mapr's bubbles, for steps the sandbox can't
-// run for real (email verification, the iPhone location prompt, the tabs).
+// run for real (the iPhone location prompt, the tabs).
 // Nothing is created or saved. The words live in signupTutorialSteps.js.
 // The sign-up form and "Anything else" box are shared by Tutorial and
 // Tutorial 2 (FirstRunLab).
@@ -34,23 +34,6 @@ export function TutorialHello({ onDone }) {
       </Phone>
       <MaprSays lines={SAY.hello} />
       <NextButton onClick={onDone}>Let's go</NextButton>
-    </div>
-  );
-}
-
-export function TutorialVerify({ email, onDone }) {
-  return (
-    <div className="tut nav-clear">
-      <Phone>
-        <div className="tut-hero" aria-hidden="true">
-          {'\u{1F4E7}'}
-        </div>
-        <div className="tut-screen-title">Verify your email</div>
-        <p className="tut-small">We sent a link to {email || 'your email'}</p>
-        <div className="tut-btn">Resend email</div>
-      </Phone>
-      <MaprSays lines={SAY.verify} />
-      <NextButton onClick={onDone}>I tapped the link (pretend)</NextButton>
     </div>
   );
 }

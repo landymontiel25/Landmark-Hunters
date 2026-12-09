@@ -438,7 +438,6 @@ describe('Onboarding: the planner-first flow (real)', () => {
     expect(el.textContent).toContain(HOME_ASK);
     // Nothing saved yet, so Mapr doesn't promise to remember it.
     expect(el.textContent).not.toMatch(/remember/i);
-    expect(el.querySelector('.oof-verify-note')).toBeNull();
     expect(button(el, 'Finish').disabled).toBe(true);
     await pickCity(el, 'Lake Como');
     expect(el.textContent).toContain(HOME_SUPPORTED);
@@ -1016,11 +1015,28 @@ describe('Onboarding: Mapr Pro screens', () => {
 });
 
 describe('Onboarding: new email account', () => {
-  it('waits on the email step until the address is verified', async () => {
-    const el = await renderFlow({ user: { uid: 'u', email: 'new@user.co', emailVerified: false }, profile: { onboardingSource: 'signup' }, isNew: true });
-    expect(el.textContent).toContain('Verify your email');
-    expect(el.textContent).toContain('new@user.co');
-    expect(el.textContent).not.toContain('PITCH STEP');
+  it('goes straight into the flow unverified, with no verify step anywhere, and finishes to the map', async () => {
+    const user = { uid: 'u', email: 'test+1@example.com', emailVerified: false };
+    const el = await renderFlow({ user, profile: { onboardingSource: 'signup' }, isNew: true });
+    expect(el.textContent).toContain('PITCH STEP');
+    expect(el.textContent).not.toContain('Verify your email');
+    expect(document.body.classList.contains('onboarding-open')).toBe(true);
+    await toCheckin(el);
+    expect(el.textContent).not.toContain('Verify your email');
+    await click(button(el, 'Not there yet'));
+    await click(button(el, 'Next'));
+    expect(el.textContent).toContain(HOME_ASK);
+    expect(el.textContent).not.toMatch(/verify|inbox/i);
+    await pickCity(el, 'Miami');
+    await click(button(el, 'Finish'));
+    expect(el.textContent).not.toMatch(/verify|inbox/i);
+    await click(button(el, 'Next'));
+    expect(el.textContent).not.toMatch(/verify|inbox/i);
+    await click(button(el, 'Instagram'));
+    expect(saved.end).toHaveBeenCalledWith('u', { complete: true, isNew: true });
+    expect(el.textContent).toContain('map page');
+    expect(el.textContent).not.toContain('Verify your email');
+    expect(authStore.state.user.emailVerified).toBe(false);
   });
 });
 
@@ -1095,10 +1111,10 @@ describe('Onboarding: guest (iPhone app first run)', () => {
     expect(saved.end).not.toHaveBeenCalled();
     expect(lastStep()).toBe('signup');
     await click(button(el, 'CREATE ACCOUNT'));
-    // The tour of every tab, with the inbox line above it.
+    // The tour of every tab, with no verify-email line: none is sent.
     for (let i = 0; i < 50 && !el.textContent.includes('Tab 1 of 5'); i += 1) await act(() => new Promise((r) => setTimeout(r, 10)));
     expect(el.textContent).toContain('Tab 1 of 5: Map');
-    expect(el.querySelector('.oo-verify').textContent).toContain('Check your inbox to verify your email.');
+    expect(el.textContent).not.toMatch(/verify|inbox/i);
     expect(lastStep()).toBe('signup');
     for (let i = 0; i < 4; i += 1) await click(button(el, 'Next tab'));
     // Under 100 points: the Profile line says how to earn them.
@@ -1109,17 +1125,15 @@ describe('Onboarding: guest (iPhone app first run)', () => {
     expect(el.querySelector('.oo-hook-photo img').getAttribute('src')).toBe('/onboarding/onboarding-see-you-tomorrow.jpg');
     await click(button(el, 'Finish'));
     expect(el.textContent).toContain('What city do you live in?');
-    // Signed up with email: a quiet "check your inbox" line, never a wait.
-    expect(el.querySelector('.oof-verify-note').textContent).toBe('Check your inbox to verify your email.');
-    expect(el.textContent).not.toContain('Verify your email');
+    // Signed up with email, unverified: no inbox line, never a wait.
+    expect(el.textContent).not.toMatch(/verify|inbox/i);
     await pickCity(el, 'Miami');
     await click(button(el, 'Finish'));
     // Saved on the linked account (same uid), then the promise to remember it.
     expect(saved.homeCity).toHaveBeenCalledWith('g', 'miami');
     expect(el.textContent).toContain(HOME_SAVED);
-    expect(el.querySelector('.oof-verify-note').textContent).toBe('Check your inbox to verify your email.');
     await click(button(el, 'Next'));
-    expect(el.querySelector('.oof-verify-note').textContent).toBe('Check your inbox to verify your email.');
+    expect(el.textContent).not.toMatch(/verify|inbox/i);
     await click(button(el, 'Skip'));
     expect(firstRun.markDone).toHaveBeenCalled();
     // Same uid: the end is recorded on the (now linked) account.
@@ -1147,8 +1161,7 @@ describe('Onboarding: guest (iPhone app first run)', () => {
   });
 
   // Linking makes FriendsContext read the profile again: the flow must not
-  // unmount (it would lose the guest run and land on the pitch or the email
-  // gate).
+  // unmount (it would lose the guest run and land on the pitch).
   it.each([
     ['Google', { emailVerified: true, email: 'g@gmail.com' }],
     ['email', { emailVerified: false, email: 'new@user.co' }],
@@ -1258,10 +1271,11 @@ describe('Onboarding: layout', () => {
     expect(chromeHidden()).toBe(false);
   });
 
-  it('keeps them on the email gate and when there is nothing to do', async () => {
-    const el = await renderFlow({ user: { uid: 'u', email: 'new@user.co', emailVerified: false }, profile: { onboardingSource: 'signup' }, isNew: true });
-    expect(el.textContent).toContain('Verify your email');
-    expect(chromeHidden()).toBe(false);
+  it('hides them for a new unverified email account (no gate), and keeps them when there is nothing to do', async () => {
+    const el = await renderFlow({ user: { uid: 'u', email: 'test+1@example.com', emailVerified: false }, profile: { onboardingSource: 'signup' }, isNew: true });
+    expect(el.textContent).toContain('PITCH STEP');
+    expect(el.textContent).not.toContain('Verify your email');
+    expect(chromeHidden()).toBe(true);
     act(() => root.unmount());
     root = null;
     container.remove();

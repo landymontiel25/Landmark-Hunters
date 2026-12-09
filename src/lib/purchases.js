@@ -8,10 +8,9 @@ import { setStoreProCached, setTripPassCached, tripPassesCached } from './offlin
 export const PRODUCT_IDS = {
   monthly: 'com.landmarkhunters.app.pro.monthly',
   annual: 'com.landmarkhunters.app.pro.annual',
-  lifetime: 'com.landmarkhunters.app.pro.lifetime',
   tripPass: 'com.landmarkhunters.app.trippass',
 };
-export const PRO_PRODUCT_IDS = [PRODUCT_IDS.monthly, PRODUCT_IDS.annual, PRODUCT_IDS.lifetime];
+export const PRO_PRODUCT_IDS = [PRODUCT_IDS.monthly, PRODUCT_IDS.annual];
 
 export const NOT_AVAILABLE_MESSAGE = "Purchases aren't available here.";
 export const NO_PRODUCTS_MESSAGE = "Mapr Pro isn't available right now. Try again later.";

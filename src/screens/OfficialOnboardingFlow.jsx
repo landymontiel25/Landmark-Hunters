@@ -52,8 +52,6 @@ import './OfficialOnboardingFlow.css';
 //                   coach (LabCoachPreview; the step 'coach' shows nothing
 //                   here)
 //   note(text)      the lab's log (real: nothing)
-//   verifyNote      a guest just signed up with an unverified email: a
-//                   quiet "check your inbox" line on the steps after it
 //   onProOfferShown()  the real flow reached its first Mapr Pro screen:
 //                   called once a run (the host marks it seen). The lab's
 //                   is never called.
@@ -151,7 +149,7 @@ const tourTabs = (points) => OO_TABS.map((t) => (t.tab === 'Profile' ? { ...t, s
 // in both (owner, 2026-12-07).
 // The sub-step (form, tour, photo) is reported through onPhase, so the host
 // can save it and a restart after linking picks up where it was.
-function SignupStep({ lab, guest, verifyNote, points = 0, initialPhase = null, onPhase, onSignedUp, onSwitchedToExisting, note, onDone }) {
+function SignupStep({ lab, guest, points = 0, initialPhase = null, onPhase, onSignedUp, onSwitchedToExisting, note, onDone }) {
   const [phase, setPhaseState] = useState(() => (lab || guest ? 'form' : initialPhase && initialPhase !== 'form' ? initialPhase : 'tabs'));
   const setPhase = (next) => {
     setPhaseState(next);
@@ -198,14 +196,8 @@ function SignupStep({ lab, guest, verifyNote, points = 0, initialPhase = null, o
     );
   }
   if (phase === 'tabs') {
-    const inbox = lab ? form.via === 'email' : verifyNote;
     return (
       <div>
-        {inbox && (
-          <p className="oo-verify" role="note">
-            {'\u{1F4E7}'} {SAY.verifyInbox}
-          </p>
-        )}
         <Suspense fallback={null}>
           <TutorialTabs
             stops={tabs}
@@ -317,7 +309,6 @@ function FlowStep({
   onRestart,
   onSeeMap,
   planKey = 0,
-  verifyNote = false,
   winPoints = 0,
   signupPhase = null,
   onSignupPhase,
@@ -418,7 +409,6 @@ function FlowStep({
         <SignupStep
           lab={lab}
           guest={guest}
-          verifyNote={verifyNote}
           points={result.win?.points || winPoints}
           initialPhase={signupPhase}
           onPhase={onSignupPhase}
@@ -431,19 +421,11 @@ function FlowStep({
     );
   }
 
-  // Non-blocking: a line above the step, nothing to tap.
-  const inbox = verifyNote ? (
-    <p className="oof-verify-note" role="status">
-      {SAY.verifyInbox}
-    </p>
-  ) : null;
-
   if (step === 'home') {
     // Saved: Mapr's promise, then on.
     if (homeSave && homeSave !== 'saving') {
       return (
         <div className="oof-gutter">
-          {inbox}
           <div className="tut nav-clear">
             <MaprSays lines={SAY.homeSaved} />
             <button type="button" className="btn btn-primary btn-block fr-tap" onClick={() => next(`Hometown: ${cityById(homeSave)?.label} (saved)`)}>
@@ -455,7 +437,6 @@ function FlowStep({
     }
     return (
       <div className="oof-gutter">
-        {inbox}
         <HomeAsk
           data={{ home: home || '', homeRequest }}
           set={(patch) => {
@@ -531,7 +512,6 @@ function FlowStep({
   if (step === 'heard') {
     return (
       <div className="oof-gutter">
-        {inbox}
         <HeardFromQuestion
           onAnswer={(id, text) => {
             onHeard?.(id, text);

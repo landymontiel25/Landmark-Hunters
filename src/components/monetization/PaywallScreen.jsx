@@ -6,7 +6,7 @@ import '../../screens/OfficialOnboardingFlow.css';
 import './Monetization.css';
 
 // Mapr Pro's plans (owner, 2026-12-09), after the trial timeline and the
-// reminder ask: four plans as one radio group (Annual picked first), the
+// reminder ask: three plans as one radio group (Annual picked first), the
 // one gold action, Apple's trust line, Restore purchases, Terms and Privacy
 // Policy, and the auto-renew line. One screen, no scroll, on an iPhone SE.
 //
@@ -23,8 +23,8 @@ import './Monetization.css';
 //                          loaded, ok true), so the trial words never
 //                          change under the user
 //   onClose()              the X
-//   onPurchased({ plan })  bought ('monthly', 'annual', 'lifetime',
-//                          'tripPass') or restored (plan 'restore')
+//   onPurchased({ plan })  bought ('monthly', 'annual', 'tripPass') or
+//                          restored (plan 'restore')
 //   lab                    the Test tab: nothing is bought or restored
 //   loadProductsFn, purchaseFn, restoreFn   the store (tests pass their own)
 //   termsUrl, privacyUrl   the legal pages, opened in a new tab
@@ -35,7 +35,6 @@ const PRIVACY_URL = `${APP_URL}/#/legal?section=privacy`;
 const PLANS = [
   { id: 'monthly', title: 'Monthly', price: '$9.99 a month', trial: true },
   { id: 'annual', title: 'Annual', price: '$59.99 a year', badge: 'SAVE 50%', sub: 'about $1.15 a week', trial: true },
-  { id: 'lifetime', title: 'Lifetime', price: '$149 once', sub: 'Pay once, keep it forever' },
   { id: 'tripPass', title: 'Trip Pass', price: '$4.99 per trip', sub: 'No subscription, just this trip' },
 ];
 
@@ -52,7 +51,6 @@ const eligibleIn = (e, id) => (e ? e[id] === true : true);
 
 // The button and the line under it for the picked plan.
 function planAction(plan, eligible) {
-  if (plan === 'lifetime') return { button: 'Continue', sub: 'Pay $149 once' };
   if (plan === 'tripPass') return { button: 'Continue', sub: 'Pay $4.99 for this trip' };
   const price = plan === 'monthly' ? '$9.99 a month' : '$59.99 a year';
   return eligible

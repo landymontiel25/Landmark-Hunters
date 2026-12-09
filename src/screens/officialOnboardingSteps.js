@@ -145,9 +145,6 @@ export const SAY = {
   // yet (saved as a city request, never as the hometown).
   homeSupported: "Your city's already in Landmark Hunters! Head home and I'll line up places near you that fit your taste perfectly!",
   homeRequested: "Your city isn't in Landmark Hunters yet but we're adding new cities all the time. We'll let you know when yours arrives!",
-  // A guest who just signed up with email (owner, 2026-12-06): a quiet line,
-  // never a step or a wait.
-  verifyInbox: 'Check your inbox to verify your email.',
   done: ["You're all set. Start your journey now!"],
 };
 

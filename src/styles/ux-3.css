@@ -2465,14 +2465,6 @@ img {
   font-size: 0.85rem;
   color: var(--text-secondary);
 }
-.oo-verify {
-  margin: 0 0 12px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--bg-elevated, rgba(127, 127, 127, 0.12));
-  font-size: 0.85rem;
-  color: var(--text-primary);
-}
 @media (prefers-reduced-motion: reduce) {
   .oo-win,
   .oo-points {

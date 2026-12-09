@@ -110,7 +110,7 @@ describe('refreshUser', () => {
 });
 
 describe('signUpEmail', () => {
-  it('still sends verification and records the referral when updateProfile fails', async () => {
+  it('sends no verification email and still records the referral when updateProfile fails', async () => {
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { fb, probe, calls } = await setup({
       updateProfile: async () => {
@@ -123,7 +123,8 @@ describe('signUpEmail', () => {
       result = await probe.ctx.signUpEmail('a@b.co', 'pw123456', 'Ann');
     });
     expect(result).toEqual({ user: fb.auth.currentUser, switchedToExisting: false });
-    expect(calls.sendEmailVerification).toHaveBeenCalled();
+    // No verification email on sign-up: the account works right away.
+    expect(calls.sendEmailVerification).not.toHaveBeenCalled();
     expect(calls.recordReferralIfPending).toHaveBeenCalled();
     errSpy.mockRestore();
   });
@@ -393,7 +394,7 @@ describe('guest accounts', () => {
     expect(linkWithCredential).toHaveBeenCalledWith(guest, { email: 'a@b.co', password: 'pw123456' });
     expect(result).toEqual({ user: guest, switchedToExisting: false });
     expect(updateProfile.mock.calls[0][1].displayName).toBe('Ann');
-    expect(calls.sendEmailVerification).toHaveBeenCalledWith(guest);
+    expect(calls.sendEmailVerification).not.toHaveBeenCalled();
     expect(calls.recordReferralIfPending).toHaveBeenCalledWith(guest);
     // Marked once at startGuest; createdAt can't be written twice.
     expect(markNewSignup).not.toHaveBeenCalled();
@@ -493,7 +494,7 @@ describe('guest accounts', () => {
     expect(result).toEqual({ user: created, switchedToExisting: false });
     expect(markNewSignup).toHaveBeenCalledWith('N');
     expect(calls.releaseGuestPayouts).not.toHaveBeenCalled();
-    expect(calls.sendEmailVerification).toHaveBeenCalledWith(created);
+    expect(calls.sendEmailVerification).not.toHaveBeenCalled();
     expect(calls.recordReferralIfPending).toHaveBeenCalledWith(created);
   });
 
