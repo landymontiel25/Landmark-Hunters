@@ -349,6 +349,12 @@ describe('review rules', () => {
     expect(p.facts).not.toContain('Fitler Market is run by The Food Trust.');
     expect(Object.keys(p.factSources || {})).not.toContain('Fitler Market is run by The Food Trust.');
   });
+  it('replaces the summary with an override summary', () => {
+    const els = [node(9, { amenity: 'bar', name: 'El Chato', 'addr:street': 'Bryant Street', description: 'Spanish-style taberna with a highly-curated beverage program.' })];
+    expect(importPlaces(els, { now }).places[0].summary).toBe('Spanish-style taberna with a highly-curated beverage program.');
+    const overrides = { 'osm-n9': { summary: 'Bar on Bryant Street, San Francisco.' } };
+    expect(importPlaces(els, { overrides, now }).places[0].summary).toBe('Bar on Bryant Street, San Francisco.');
+  });
   it('catches a catalog museum named with extra words', () => {
     const catalog = [{ id: 'frost', regionId: 'miami', name: 'Frost Museum of Science', lat: 25.785, lng: -80.195, categories: ['art-museums'] }];
     expect(findCatalogDuplicate({ name: 'Patricia and Phillip Frost Museum of Science', lat: 25.7851, lng: -80.1951, categories: ['art-museums'] }, catalog)?.id).toBe('frost');
@@ -393,6 +399,30 @@ describe('web facts', () => {
     expect(okWebFact({ text: 'Lunch specials start at $12 daily.', url })).toBe(false);
     expect(okWebFact({ text: 'A new wing is under construction.', url })).toBe(false);
     expect(okWebFact({ text: 'Opened in 1924 as a water tower.', url: 'http://example.org' })).toBe(false);
+  });
+
+  it("doesn't read the place's own name as a rating word", () => {
+    const text = 'Lone Star Saloon moved to Harrison St after the Loma Prieta earthquake.';
+    expect(okWebFact({ text, url }, 'Lone Star Saloon')).toBe(true);
+    expect(okWebFact({ text, url })).toBe(false);
+    expect(okWebFact({ text: 'Lone Star Saloon has four stars on Yelp.', url }, 'Lone Star Saloon')).toBe(false);
+  });
+
+  it('skips only the whole name, as written: "Star" is not "Stars"', () => {
+    expect(okWebFact({ text: 'Star opened on Mission Street in 1999.', url }, 'Star')).toBe(true);
+    expect(okWebFact({ text: 'Star has four stars from the Chronicle.', url }, 'Star')).toBe(false);
+    expect(okWebFact({ text: 'The Stars hosted the 1999 finals.', url }, 'Star')).toBe(false);
+    // Case-sensitive: a lowercase "star" isn't the name.
+    expect(okWebFact({ text: 'Star earned a star in 2020.', url }, 'Star')).toBe(false);
+    // Regex characters in a name are matched literally.
+    expect(okWebFact({ text: 'Star (Café) opened in 1999 under the Star (Café) sign.', url }, 'Star (Café)')).toBe(true);
+  });
+
+  it('skips nothing when used straight as a filter callback (the index as the name)', () => {
+    const facts = [{ text: 'Lone Star Saloon opened in 1989.', url }];
+    expect(facts.filter(okWebFact)).toEqual([]);
+    expect(okWebFact(facts[0], 0)).toBe(false);
+    expect(okWebFact(facts[0], 3)).toBe(false);
   });
 
   it('puts web facts first, with their sources, and leaves out an old address line', () => {

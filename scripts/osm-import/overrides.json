@@ -1586,34 +1586,56 @@
     "drop": "hand review (Silicon Valley): neighborhood park with little for a visitor"
   },
   "osm-n2321383070": {
-    "rejectPhoto": "a speaker, not the museum"
+    "rejectPhoto": "a speaker, not the museum",
+    "dropFacts": [
+      "GLBT History Museum was founded in 1985."
+    ]
   },
   "osm-w256720482": {
-    "rejectPhoto": "a performer on stage"
+    "rejectPhoto": "a performer on stage",
+    "dropFacts": [
+      "SFJAZZ Center was founded in 2013."
+    ]
   },
   "osm-w24563077": {
     "rejectPhoto": "untitled plant close-up"
   },
   "osm-w25759141": {
-    "rejectPhoto": "a DJ on stage"
+    "rejectPhoto": "a DJ on stage",
+    "dropFacts": [
+      "Bill Graham Civic Auditorium opened in 1915."
+    ]
   },
   "osm-w174076537": {
     "rejectPhoto": "a band on stage"
   },
   "osm-w260351423": {
-    "rejectPhoto": "an old flour advertisement"
+    "rejectPhoto": "an old flour advertisement",
+    "dropFacts": [
+      "Victoria Theatre was founded in 1908.",
+      "Victoria Theatre is designated San Francisco Designated Landmark."
+    ]
   },
   "osm-w206723692": {
-    "rejectPhoto": "a singer on stage"
+    "rejectPhoto": "a singer on stage",
+    "dropFacts": [
+      "Warfield Theatre opened in 1922."
+    ]
   },
   "osm-w260241908": {
     "rejectPhoto": "performers, not the club"
   },
   "osm-w121024973": {
-    "rejectPhoto": "a band on stage"
+    "rejectPhoto": "a band on stage",
+    "dropFacts": [
+      "Cafe du Nord was founded in 2017."
+    ]
   },
   "osm-n1819811589": {
-    "rejectPhoto": "dice on a shelf"
+    "rejectPhoto": "dice on a shelf",
+    "dropFacts": [
+      "Green Apple Books was founded in 1967."
+    ]
   },
   "osm-n10245940482": {
     "rejectPhoto": "a performer"
@@ -1625,7 +1647,10 @@
     "rejectPhoto": "a band on stage"
   },
   "osm-n9596331674": {
-    "rejectPhoto": "a band on stage"
+    "rejectPhoto": "a band on stage",
+    "dropFacts": [
+      "SF Eagle is designated San Francisco Designated Landmark."
+    ]
   },
   "osm-n9538820439": {
     "rejectPhoto": "cable cars at a line terminus, not the bar"
@@ -2063,6 +2088,157 @@
   "osm-n9508379539": {
     "dropFacts": [
       "Legal Grounds serves coffee."
+    ]
+  },
+  "osm-w256993595": {
+    "dropFacts": [
+      "Haas-Lilienthal House was founded in 1886.",
+      "Haas-Lilienthal House was built in the Queen Anne style style.",
+      "Haas-Lilienthal House is listed on the U.S. National Register of Historic Places."
+    ]
+  },
+  "osm-w288836717": {
+    "dropFacts": [
+      "Bayview Opera House Ruth Williams Memorial Theatre was founded in 1888."
+    ]
+  },
+  "osm-n417235672": {
+    "dropFacts": [
+      "Beach Chalet was founded in 1925."
+    ]
+  },
+  "osm-w288485994": {
+    "dropFacts": [
+      "Sentinel Building was founded in 1907.",
+      "Sentinel Building is 7 stories tall."
+    ]
+  },
+  "osm-n61690921": {
+    "dropFacts": [
+      "Comstock Saloon was founded in 1907."
+    ]
+  },
+  "osm-w32650566": {
+    "dropFacts": [
+      "Presidio Theatre opened in 1938."
+    ]
+  },
+  "osm-w32865757": {
+    "dropFacts": [
+      "War Memorial Veterans Building Herbst Theatre opened in 1915."
+    ]
+  },
+  "osm-n8973091799": {
+    "dropFacts": [
+      "Letterform Archive was founded in 2014."
+    ]
+  },
+  "osm-n4057348983": {
+    "dropFacts": [
+      "Museum of Craft and Design was founded in 2004."
+    ]
+  },
+  "osm-n386591692": {
+    "dropFacts": [
+      "San Francisco Railway Museum was founded in 2006."
+    ]
+  },
+  "osm-w288340246": {
+    "dropFacts": [
+      "Walt Disney Family Museum was founded in 2009."
+    ]
+  },
+  "osm-n9443918151": {
+    "dropFacts": [
+      "Wood Line opened in 2011."
+    ]
+  },
+  "osm-w32866034": {
+    "dropFacts": [
+      "Club Fugazi opened in 1913."
+    ]
+  },
+  "osm-w71504452": {
+    "dropFacts": [
+      "Curran Theatre opened in 1922."
+    ]
+  },
+  "osm-n11100318800": {
+    "dropFacts": [
+      "Orpheum Theatre opened in 1926."
+    ]
+  },
+  "osm-n1769223515": {
+    "dropFacts": [
+      "Burma Superstar opened in 1992."
+    ]
+  },
+  "osm-n331389010": {
+    "dropFacts": [
+      "Caffe Trieste was founded in 1956."
+    ]
+  },
+  "osm-n1901021509": {
+    "dropFacts": [
+      "L'ardoise Bistro was founded in 2008."
+    ]
+  },
+  "osm-n4833466622": {
+    "dropFacts": [
+      "Liguria Bakery was founded in 1911."
+    ]
+  },
+  "osm-n366701342": {
+    "dropFacts": [
+      "Original Joe's was founded in 1937."
+    ]
+  },
+  "osm-n6701950549": {
+    "dropFacts": [
+      "Tommy’s Mexican Restaurant opened in 1965."
+    ]
+  },
+  "osm-n3702219083": {
+    "dropFacts": [
+      "Tony's Pizza Napoletana was founded in 2009."
+    ]
+  },
+  "osm-n3790822863": {
+    "dropFacts": [
+      "Zazie was founded in 1992."
+    ]
+  },
+  "osm-w132605490": {
+    "dropFacts": [
+      "DNA Lounge was founded in 1985."
+    ]
+  },
+  "osm-n10635824452": {
+    "summary": "Bar on Bryant Street, San Francisco."
+  },
+  "osm-n4108029915": {
+    "dropFacts": [
+      "Li Po Cocktail Lounge opened in 1937."
+    ]
+  },
+  "osm-n2071647991": {
+    "dropFacts": [
+      "Tonga Room & Hurricane Bar was founded in 1945."
+    ]
+  },
+  "osm-n1417639584": {
+    "dropFacts": [
+      "Top of the Mark was founded in 1939."
+    ]
+  },
+  "osm-n3214153061": {
+    "dropFacts": [
+      "Wild Side West was founded in 1962."
+    ]
+  },
+  "osm-w224941774": {
+    "dropFacts": [
+      "Pioneer Park was established in 1876."
     ]
   }
 }

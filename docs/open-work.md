@@ -3,6 +3,136 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## San Francisco facts (2026-12-09)
+
+- **Shared rules:** every San Francisco fact, summary and tip (110 built-in
+  landmarks and 336 pack places) now passes `src/data/factRules.js`
+  `checkPlace`, and every fact cites an https page.
+  `src/data/sanfranciscoFacts.test.js` checks both, the 5-fact floor on
+  built-in landmarks (19 listed exceptions, each with why), that a pack fact
+  cites only its own OSM element or Wikidata item, that the five removed
+  landmarks stay gone, the corrected Castro (February 6, 2026), Pier 39
+  (September 1989) and Mission Dolores (October 9, 1776) dates, the LinkedIn
+  office's name, and the Cliff House and former Twitter offices in the past
+  tense. `scripts/osm-import/rebuildPacks.test.js` now holds the SF packs to
+  a lossless rebuild too.
+- **Built-in (`src/data/landmarks.sanfrancisco.js`):** every old fact was
+  checked against a page; the researcher's rewrites, corrections and new
+  facts were applied, facts with no page dropped, then the review pass
+  dropped hours, self-descriptions, staff and owner lines, comparisons
+  ("sole hotel", "one of three Liberty ships"), forecasts ("expected to
+  oxidize", "net-zero energy goal"), padding about the wider area (Chinatown
+  history on the gate, cable car system facts on the turntable, Japantown
+  history on the pagoda, Coit Tower on Washington Square, the Greenwich
+  Steps, Musk on Odeo, Buckmaster on Craigslist) and, on company pins,
+  stock listings, deal sizes, funding and member or shopper counts. 3 facts
+  added: LinkedIn's 2014 lease of the SoMa tower and its plan to put its SF
+  staff in one building (Wikipedia), and the Waymo lot (OSM way 243464482,
+  "Waymo vehicle parking", 87 m from the pin). 1,150 facts -> 715, all
+  sourced (none were before); 91 of 110 have 5 or more. 60 summaries
+  rewritten (rankings, "free", opinion, unsourced claims, the corrections
+  below); 72 tips reworded and 14 dropped (prices, hours, tickets, unsourced
+  claims).
+- **Corrections applied everywhere** (facts, summaries, tips): Pier 39's
+  sea lions arrived in September 1989, before Loma Prieta; Mission Dolores
+  was founded October 9, 1776; Baker Beach is about half a mile long; the
+  Castro Theatre's Wurlitzer left in 2015 and the theatre reopened February
+  6, 2026; the Cliff House restaurant closed in December 2020; X left Market
+  Square in September 2024; Slack moved to Salesforce Tower in 2023; Kezar
+  Stadium was demolished in 1989; Grace Cathedral is Bodley's English Gothic
+  design; SS Jeremiah O'Brien is at Pier 35; Tin How Temple's founding is
+  "reportedly around 1852"; HF0's mansion was Roam co-living, not the 1000
+  Fulton Hotel. (Ritual's Haight closure was applied, then dropped in review
+  as a fact about a different café.)
+- **Removed (5):** The Institute (its 5 checkable facts were about
+  Salesforce Tower, not the club, and OSM has nothing at the pin);
+  Vaillancourt Fountain (removal approved November 2025 and begun April 2026
+  per Wikipedia; OSM way 27146056 notes the sculpture was removed in 2026);
+  OpenAI Office, Anthropic Office and World Flagship Store (no page and no
+  OSM feature within 70 m puts the company at the pin, and their facts were
+  about the company). For each: entry, photo credits (6), and
+  `ratingSourceIds.json` keys (4); The Institute's
+  `scripts/rating-sources/review.json` entry. None had a no-match line,
+  mission, trivia entry or onboarding leg, so no routes were refetched.
+- **Kept, with why:** LinkedIn's tower is now "LinkedIn San Francisco
+  office" (Wikipedia: headquarters in Mountain View; the 2014 lease of the
+  SoMa tower; OSM node 11612234488 maps LinkedIn's office there). The Waymo
+  Depot stays with the OSM lot fact and the SoMa lot complaint. Caffe Centro,
+  Tosca Cafe and the Blue Bottle kiosk stay with 0 facts, and Andon Market
+  with 1 and The Battery with 4: all are in OSM and not tagged closed
+  (nodes 317124805, 366711368, 2411698457, 14102617318, 11305693980). Uber
+  HQ stays (OSM way 1410183655, "Uber Headquarters Building 4"); its tip no
+  longer claims a sublease to OpenAI. Closed places: the Cliff House
+  building (NPS, still visitable) and Market Square (renamed "Former
+  Twitter/X HQ") stay with past-tense summaries; Ritual's pin is its
+  Valencia Street café; Slack Original HQ was already a past-tense entry.
+- **Packs (`public/places/san-francisco/`):** OSM and Wikidata lines rebuilt
+  as full sentences naming the place; each one the element's current tags
+  or the item's current claims still state (both read on 2026-12-09) cites
+  that page: 388 OpenStreetMap, 60 Wikidata. Dropped: 321 "Address:" lines
+  and 2 Yank Sing lines OSM no longer states. Web facts reworded to name
+  the place (same claim and source; `scripts/osm-import/web-facts.json`
+  updated to match, SF keys only) and dropped where they were awards and
+  rankings (Michelin, Bib Gourmand, James Beard, Top 100), "first", "oldest"
+  and "only" comparisons, chain and sister-place lines, chefs, owners and
+  sales, marketing ("staple", "classic", "baked daily"), weekly schedules or
+  prices. The review pass dropped 32 more and trimmed 18 (owner and sale
+  lines such as Sotto Mare, Hot Cookie, Zazie, The Booksmith, Browser Books;
+  chef lines such as Angler, Benu, Lazy Bear, Wayfare; Moongate, Hi-Lo Club
+  and Loquat's sister places; Lone Star's "birthplace", Presidio Theatre's
+  "first", Saltwater's future storefront, Tommy's "300+ brands"; Hosfelt
+  "expanded to" its Utah Street space). A place's own "only" stays (Liguria's
+  focaccia, Third Rail, Hayes Street Grill, Tommy's agave). 5 pack summaries
+  that named breakfast or a "known for" line are now the generator's plain
+  kind. Pack facts 1,548 -> 1,040; places with 5 or more 160 -> 54 of 336.
+  Every pack and built-in fact also passes the Philly worktree's
+  `factRules.js` as it stood on 2026-12-09; that file is still changing, so
+  rerun this test after merging it.
+- **`okWebFact` skips the place's own name** (`scripts/osm-import/
+  transform.js`): "Lone Star Saloon" and "The Plough and the Stars" read as
+  a star rating, so their facts fell out of a rebuild once they named the
+  place. Only the whole name as written is skipped (regex-escaped, not
+  inside a longer word, case-sensitive), and a non-string name (a filter
+  callback's index) skips nothing. `stage.mjs` passes the place's name too.
+  Miami's and Philly's packs rebuild the same either way.
+- **Philly's stricter rules (after #952):** every SF line already passed
+  them. A hand sweep for the same patterns then changed 27 lines: Tartine's
+  "original bakery" now reads "Tartine Bakery"; 7 pack web facts dropped
+  (Beit Rima's father's burger joint, Foreign Cinema's chefs, Hahdough's
+  "her husband", The Mill's joint venture, Vive La Tarte's founders and
+  "her husband", Taqueria Cancun's Market Street shop (the pin is on
+  Mission Street), Art's Cafe "before closing" (new owners reopened it at
+  747 Irving)); 9 trimmed to the place's own claim (owner bios at Sextant,
+  Breadbelly, Panadería La Mejor, Pizzetta 211, Plow, Toy Boat, um.ma,
+  Casements; Hilda and Jesse's co-owner names). Wikidata inception lines:
+  Haas-Lilienthal House, Bayview Opera House, Victoria Theatre, Beach
+  Chalet, Sentinel Building and Comstock Saloon now read "dates from";
+  GLBT History Museum 1985 (the item is the Historical Society), Presidio
+  Theatre 1938 (its page says built in 1939), Herbst Theatre 1915 and Cafe
+  du Nord 2017 dropped. Those drops are `dropFacts` in `overrides.json`.
+  Every pack place's Wikidata item (59) is within 175 m of its pin.
+- **Final review fixes:** Cafe Zoetrope and the Sentinel Building cite
+  Wikipedia's Columbus Tower page (Zoetrope's memorabilia line and
+  Coppola's unsourced 1973 out); Haas-Lilienthal's facts cite noehill
+  (Landmark #69) and Wikipedia (sfheritage.org now redirects elsewhere);
+  the Ferry Plaza market names Foodwise (formerly CUESA); Thanh Long cites
+  Wikipedia's Garlic noodles page; Old Skool Cafe says 2005 instead of
+  "more than 20 years". Dropped: Tartine Bread (no page states its date),
+  Block's Cash App line, Pizzetta 211's menu schedule, Ebisu's and
+  Avedano's undated "years" lines, one of each repeated founding or
+  landmark line (Tartine, Saint Frank, Victoria Theatre, SF Eagle) and 31
+  OSM/Wikidata year lines that repeat a web fact. Marketing words left
+  Corgi, Arizmendi and 3rd Cousin. El Chato's OSM description summary is
+  replaced through a new `summary` override (`transform.js`
+  `importPlaces`). Tartine and Saint Frank are now on the SHORT list at 4.
+- **Found, not changed:** the research CSVs
+  (`scripts/sv-sf-landmarks-*.csv`, `scripts/osm-import/research/sf/`)
+  still hold the old wording and the removed landmarks, so a fresh import
+  from them would bring those back. The generator writes some cuisines in
+  lowercase ("Prubechu serves guamanian.", "serves ethiopian"). Reddit,
+  DoorDash, Instacart and Databricks keep "may have moved" tips. Corgi Cafe
+  is not in OSM.
+
 ## Villanova facts (2026-12-09)
 
 - **Shared rules:** every Villanova fact, summary and tip (49 built-in
