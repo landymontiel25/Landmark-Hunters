@@ -213,9 +213,9 @@ const FUTURE = /(?<!\b(?:the|his|her|their|its|a|free|own) )\bwill\b(?! of\b)|\b
 // Service") or one of the organisations below, named in full, and when it
 // is past ("was owned by", "owned by the Fisher family until 1868").
 const OWNER_LINE =
-  /(?:\b(?:is|are)(?: now| currently| still)? |\b(?:has|have) been |\b(?:still|now) |^|, |\b(?:store|shop|restaurant|bar|cafe|café|bakery|business|gallery|market) )(?:[Cc]o-)?(?:[Oo]wned|[Rr]un|[Oo]perated|[Mm]anaged)(?: and (?:operated|run))? by ([^,.;]*)/gu;
+  /(?:\b(?:is|are)(?: now| currently| still)? |\b(?:has|have) been |\b(?:still|now) |^|, |\b(?:store|shop|restaurant|bar|cafe|café|bakery|business|gallery|market) )(?:[Cc]o-)?(?:[Oo]wned|[Rr]un|[Oo]perated|[Mm]anaged)(?: and (?:operated|run))? by ([^,.;]*)/dgu;
 // "operated by Ana Ruiz since 2010", wherever it sits.
-const OWNER_SINCE = /\b(?:owned|run|operated|managed) by ((?!the\b)[^,.;]*?) since\b/gu;
+const OWNER_SINCE = /\b(?:owned|run|operated|managed) by ((?!the\b)[^,.;]*?) since\b/dgu;
 // Organisations that run places in the facts, by their full names.
 export const OWNER_ORGS = [
   'Arden Theatre Company',
@@ -223,6 +223,7 @@ export const OWNER_ORGS = [
   'Center City District',
   'City of Coral Gables',
   'City of Miami',
+  "City of Palo Alto's Open Space, Parks and Golf Administration",
   'City of Miami Beach',
   'City of Miami Beach Government',
   'City of South Miami',
@@ -243,12 +244,14 @@ export const OWNER_ORGS = [
   'Live Nation Entertainment',
   'Loews Hotels',
   'Lower Merion Township',
+  'Menlo Park',
   'Miami Dade College',
   'Miami Hurricanes',
   'Miami-Dade Aviation Department (MDAD)',
   'Miami-Dade County',
   'Miami-Dade County Parks',
   'Mill Creek Urban Farm',
+  'NASA',
   'Narberth Borough',
   'National Constitution Center',
   'National Park Service',
@@ -263,12 +266,14 @@ export const OWNER_ORGS = [
   'Roxborough Manayunk Conservancy',
   'Rutgers University-Camden',
   "Saint Joseph's University",
+  'San José Parks, Recreation and Neighborhood Services',
   'School District of Philadelphia',
   'SEPTA',
   'Sedgeley Club',
   "Spain's Ministry of Culture",
   "Spain's national performing arts institute",
   'Spruce Hill Community Association',
+  'Team San Jose',
   'Temple University',
   'Tredyffrin Township',
   'University of Miami',
@@ -282,18 +287,90 @@ export const OWNER_ORGS = [
 // Lands since 1990"), never a person: "Miami-Dade County native Ana Ruiz",
 // "Temple University graduate Ana Ruiz", "National Park Service ranger Ana
 // Ruiz" and "Natural Lands and John Smith" are people.
-const isOrg = (rest) =>
-  OWNER_ORGS.some((n) => {
-    if (!rest.startsWith(n)) return false;
-    const tail = rest.slice(n.length);
-    return tail === '' || /^ (?:since|until|as|in|from|on|at|with) /.test(tail) || /^ and \p{Ll}/u.test(tail);
-  });
+const ORG_TAIL = /^(?:$|[.,;:)]| (?:since|until|as|in|from|on|at|with) | and \p{Ll})/u;
+// A public body or institution counts by the shape of its name, not a list
+// (Silicon Valley review, 2026-12-09): "City of Palo Alto", "University of
+// California", "San José State University", "Santa Clara County". No comma
+// joins words into a shape-matched name ("Ana Ruiz, Stanford University" is
+// a person); a name with a comma counts only when listed. A prefix name
+// stops at its place (one or two words), and "'s" leads only into a
+// department, so "University of California Professor Ana Ruiz", "City of
+// San Jose Councilmember Ana Ruiz" and "City of Palo Alto's Ana Ruiz" are
+// people. An ending name has no "of" in it, so "Joe Smith of Santa Clara
+// County" and "Ana Ruiz of Stanford University" are people too.
+const ORG_WORD = String.raw`\p{Lu}[\p{L}'’.&-]*`;
+const ORG_WORDS = String.raw`${ORG_WORD}(?: (?:(?:and|&|for|the|de|del|la|los|las) )?${ORG_WORD})*`;
+const ORG_KEY = 'University|College|County|Township|Department|Services|Administration|Authority|Commission|Foundation|Society|Association|Trust|Conservancy|District';
+// The place is one or two words ("Sunnyvale", "Palo Alto", "San José"), never
+// a title: "City of Sunnyvale Mayor Ruiz" is a person. A three-word place
+// ("East Palo Alto") goes in OWNER_ORGS.
+const ORG_TITLE = 'Mayor|Councilmember|Council[Mm]ember|Councilman|Councilwoman|Supervisor|Professor|President|Director|Dean|Chancellor|Manager|Chief|Officer|Judge|Senator|Commissioner|Alumn(?:us|a|i|ae)|Resident|Native|Graduate|Student';
+const ORG_PLACE_WORD = String.raw`(?!(?:${ORG_TITLE})\b)\p{Lu}[\p{L}.-]*`;
+const ORG_PLACE = String.raw`${ORG_PLACE_WORD}(?: (?:(?:de|del|la|los|las) )?${ORG_PLACE_WORD})?`;
+const ORG_DEPT = 'Open Space|Parks|Department|Administration|Services|Office|Recreation|Public|Community|Library|Water|Transportation|Arts';
+const ORG_START = new RegExp(
+  String.raw`^(?:City|County|Town|State|University) of ${ORG_PLACE}(?:['’]s (?=(?:${ORG_DEPT})\b)(?:${ORG_WORDS} )?(?:${ORG_KEY}|${ORG_DEPT}))?$`,
+  'u'
+);
+const ORG_END = new RegExp(String.raw`^(?:${ORG_WORDS} )?(?:${ORG_KEY})$`, 'u');
+// A family or a person's name before Foundation or Trust is a person's
+// vehicle, not a public body: "Ruiz Family Trust", "Ana Ruiz Foundation".
+// Such an organisation counts only when listed.
+const PERSON_FUND = /(?:^|\s)Family\b.*\b(?:Foundation|Trust)$|^\p{Lu}[\p{L}'’.-]+ \p{Lu}[\p{L}'’.-]+ (?:Foundation|Trust)$/u;
+// One organisation, named whole. A name that ends like an organisation but
+// has "and" in it may be two owners ("Ana Ruiz and Temple University"), so
+// it counts whole only when listed ("San José Parks, Recreation and
+// Neighborhood Services") or when it starts like one ("City of ...").
+const orgName = (n) => OWNER_ORGS.includes(n) || ORG_START.test(n) || (ORG_END.test(n) && !/ and /.test(n) && !PERSON_FUND.test(n));
+const theOrg = (n) => /^the\b/i.test(n) && !thePerson(n);
+// The owner is the text up to a clause end or plain continuation (ORG_TAIL).
+// It passes as one organisation, or as several joined by "and" where every
+// one is an organisation or "the ...": "Temple University and Joe Smith"
+// and "Ana Ruiz and Temple University" are people too.
+const isOrg = (rest) => {
+  for (let i = 1; i <= rest.length; i++) {
+    if (!ORG_TAIL.test(rest.slice(i))) continue;
+    const name = rest.slice(0, i);
+    if (orgName(name)) return true;
+    const parts = name.split(/,? and /);
+    if (parts.length > 1 && parts.every((n) => orgName(n) || theOrg(n))) return true;
+  }
+  return false;
+};
 // "The" is an institution ("run by the city", "the National Park Service"),
 // except a person behind it: "the chef", "the founders' children", "the
 // Gonzalez brothers".
 const THE_PERSON = /^the (?:chefs?|founders?['’]?|owners?['’]?|(?:\p{Lu}[\p{L}'’-]+ )+(?:brothers|sisters|siblings|family|couple))(?:\b|\s|$)/iu;
+// "the Smiths" is a family, a person part even inside an "and" list: "owned
+// by the Smiths and the City of Palo Alto".
+const THE_SURNAMES = /^the \p{Lu}[\p{L}'’-]*s(?=$|[ ,.;](?!(?:of|for)\b|\p{Lu}))/u;
+// Religious orders and teams read like families but are institutions.
+const THE_GROUPS = /^the (?:Jesuits|Franciscans|Benedictines|Giants|Sharks)\b/;
+const thePerson = (n) => (THE_PERSON.test(n) || THE_SURNAMES.test(n)) && !THE_GROUPS.test(n);
+// A bare name of two to four capitalised words with no organisation shape:
+// "Ana Ruiz", "Joe Smith".
+const BARE_NAME = /^\p{Lu}[\p{L}'’.-]+(?: \p{Lu}[\p{L}'’.-]+){1,3}$/u;
 const OWNS = /(?<!\b[Tt]he )\b((?:\p{Lu}[\p{L}'’-]+ ){1,3}\p{Lu}[\p{L}'’-]+) (?:co-)?owns\b/gu;
-const orgOwner = (rest) => (/^the\b/i.test(rest) && !THE_PERSON.test(rest)) || /^an? non-?profit\b/i.test(rest) || /\buntil\b/.test(rest) || isOrg(rest);
+// rest is the owner up to the end of its clause; after is the rest of the
+// sentence from the owner on, so a name with a comma in it ("San José Parks,
+// Recreation and Neighborhood Services") is read whole.
+// An owner starting "the" is an institution unless a part of it, split at
+// "and", is a family or a person: "the Smiths and the City of Palo Alto",
+// "the City of Palo Alto and Ana Ruiz". "The Black Archives History and
+// Research Foundation" and "the Department of Parks and Recreation" stay.
+const theOwners = (rest) => {
+  // "the FAI and used as a filming location for Star Wars and Casino Royale":
+  // the owner ends where a verb takes over.
+  const owners = rest.split(/ and (?!the\b)(?=\p{Ll})/u)[0];
+  const [first, ...more] = owners.split(/,? and (?=the\b|\p{Lu})/u);
+  return !thePerson(first) && !more.some((n) => (/^the\b/i.test(n) ? thePerson(n) : !orgName(n) && BARE_NAME.test(n)));
+};
+const orgOwner = (rest, after = rest) => (/^the\b/i.test(rest) && theOwners(rest)) || /^an? non-?profit\b/i.test(rest) || /\buntil\b/.test(rest) || isOrg(after);
+const ownerAfter = (s, m) => s.slice(m.indices[1][0]);
+// "owned and operated" is stale even by "the West Philadelphia Cultural
+// Alliance"; only a public body by the shape of its name stays ("owned and
+// operated by the University of California").
+const OWNED_OPERATED = /\bowned and operated\b(?: by ([^.;]*))?/gi;
 
 // Staffing goes stale: "is led by Chef and Owner Adam Ross", "led by Chef de
 // Cuisine", "led by owner Adam Ross", "from Chef and Owner Matthew Harris",
@@ -321,7 +398,8 @@ const STAFF = [
   // Fry", "a store run by Gabriela Silva", "is still run by", "has been
   // operated by Ana Ruiz", "operated by Ana Ruiz since 2010". "Owned by the
   // Fisher family until 1868" and "was owned by" are past and stay.
-  { test: (s) => [...s.matchAll(OWNER_LINE), ...s.matchAll(OWNER_SINCE)].some((m) => !orgOwner(m[1])) },
+  { test: (s) => [...s.matchAll(OWNER_LINE), ...s.matchAll(OWNER_SINCE)].some((m) => !orgOwner(m[1], ownerAfter(s, m))) },
+  { test: (s) => [...s.matchAll(OWNED_OPERATED)].some((m) => !(m[1] && isOrg(m[1].replace(/^the /, '')))) },
   // "<Name> owns": "Ana Ruiz owns Taqueria Lupe", "who owns Fergie's Pub".
   // A museum owning a painting and a county owning its land stay.
   { test: (s) => [...s.matchAll(OWNS)].some((m) => !isOrg(m[1]) && !/^(?:Museo|Museum|Musée|Museu)\b/.test(m[1])) || /\bwho (?:co-)?owns\b/.test(s) },
@@ -331,10 +409,10 @@ const STAFF = [
   // it", "Ana Ruiz runs the kitchen", "Nelson now runs the diner".
   /\b(?:[Hh]as|[Hh]ave) run (?:the |it\b|its |this |\p{Lu})|\b\p{Lu}[\p{L}'’-]+ \p{Lu}[\p{L}'’-]+ runs the\b|\b[Tt]he (?:\p{Lu}[\p{L}'’-]+ )+family (?:has|have) (?:operated|run|owned)\b/u,
   // "Casa Lupe's owner, Ana Ruiz", "restaurateur Nabin Chhantyal",
-  // "family-owned", "family-run", "owned and operated", "is overseen by",
+  // "family-owned", "family-run", "is overseen by",
   // "in the hands of", "the newest venture from", "proprietor", "under
   // owner", "still run by".
-  /\bnow runs\b(?! as\b)|['’]s owners?\b|\bowners?,|\brestaurateurs?\b|\bfamily[- ](?:owned|run)\b|\bowned and operated\b|\bstill run by\b|\bis overseen by\b|\bin the hands of\b|\bnewest venture\b|\bproprietors?\b|\bunder (?:new )?owners?\b/i,
+  /\bnow runs\b(?! as\b)|['’]s owners?\b|\bowners?,|\brestaurateurs?\b|\bfamily[- ](?:owned|run)\b|\bstill run by\b|\bis overseen by\b|\bin the hands of\b|\bnewest venture\b|\bproprietors?\b|\bunder (?:new )?owners?\b/i,
   // A family member, a regular or a new owner taking over goes stale; an
   // organisation taking over a building or its management is history ("AMC
   // took over management in September 2016", "The National Park Service
