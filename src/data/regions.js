@@ -205,7 +205,7 @@ export const REGIONS = [
   {
     id: 'paris',
     name: 'Paris',
-    tagline: 'Icons, romance & the City of Light',
+    tagline: 'Monuments, museums & Left Bank cafés',
     city: 'Paris',
     state: 'Île-de-France',
     country: 'France',

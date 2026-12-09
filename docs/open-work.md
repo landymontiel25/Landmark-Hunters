@@ -3,6 +3,39 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Paris facts sourced (2026-12-09, NOT verified live)
+
+- **Every fact in `src/data/landmarks.paris.js` now cites an https page**
+  (`factSources`). Of the 326 facts on the 51 landmarks, none were kept word
+  for word, 290 rewritten to what the source says (13 of them corrected where
+  the source contradicted the old line), 4 new; 32 dropped (no source found,
+  or they broke the fact rules: weekly closing days, "free", "most visited",
+  "one of the oldest", "Europe's largest"; Le Duplex's DJ line went in
+  review, its source being a dated event listing). 294 facts in all; 50 of
+  the 51 landmarks have 5 or more. Le Duplex keeps 4: no other source found.
+- **Summaries rewritten plainly from each landmark's facts; tips trimmed.**
+  Ten tips stay, each resting on a fact (Sacré-Cœur dome, Luxembourg boats,
+  Concorde obelisk, Conciergerie, Bouillon Chartier, Harry's, Père Lachaise,
+  Grand Rex, Palais-Royal, Cluny); the rest (tickets, closing days, "free",
+  sunset, "every hour after dark") are gone.
+- **Eiffel Tower sparkle:** kept as the 20,000 bulbs that sparkle for five
+  minutes at a time, with no hour or after-dark schedule. **Accor Arena:** the
+  Paris Masters line is past tense ("until 2024"); nothing says it still
+  hosts the tournament.
+- **Paris tagline** in `src/data/regions.js` is now "Monuments, museums & Left
+  Bank cafés" (was "Icons, romance & the City of Light").
+- **`src/data/parisFacts.test.js`** mirrors the Madrid and Milan tests: https
+  source per fact, no opinion words (incl. major, important, classic,
+  reputation, known for), rankings, prices or admission, hours or schedules
+  (English and French day names, "every hour", "hourly", "nightly"), ratings
+  or awards, house-number addresses (English and French street forms), chain
+  or group lines, future plans or dashes; full sentences with no dangling
+  start, "here" or "also"; "free" (food terms like gluten-free aside),
+  "pioneering", "distinguished", "sensation", "celebrated" and French clock
+  times ("23h", "heures"); the same for summaries and tips,
+  `isCleanFact` on all three, the tagline, and the two checks above.
+- **Still open:** not verified live on a phone.
+
 ## Milan facts sourced (2026-12-09)
 
 - **Every fact on the 108 Milan and Monza landmarks now cites an https
@@ -33,6 +66,7 @@ the PR that finishes it.
 - **Open: Armani/Silos closes for renovation after 20 December 2026 until
   some time in 2027.** Kept, with no hours facts; check it reopened before
   promoting it.
+
 ## Clock-dependent tests (2026-12-09)
 
 - **Fixed:** the daily-limit photo test in `src/lib/usePlacePhoto.test.jsx`
@@ -222,6 +256,7 @@ the PR that finishes it.
   HQ, and the two NYC street-address IDs (South Street Seaport, Theater
   District).
   The server's catalog matching finds these at runtime.
+
 ## Madrid facts sourced (2026-12-09, NOT verified live)
 
 - **Every fact in `src/data/landmarks.madrid.js` now cites an https page**
@@ -705,6 +740,7 @@ the browser in light/dark mode yet -- screenshot both before calling it done.
 - Design-language conflicts the owner asked for: green on these answers
   (the doc says no green in new screens) and an exclamation mark in
   Mapr's closing line (the doc says none).
+
 ## Guest accounts: sign up last on the iPhone app (2026-12-03, NOT verified live)
 
 Firebase anonymous "guest" accounts so the iPhone app's real onboarding can
@@ -792,6 +828,7 @@ Still to do:
   `scripts/rules-test.mjs`) were NOT run locally (no Java on the Mac); CI's
   `rules` job runs them.
 - Not verified live on a phone.
+
 ## Official Onboarding Act 2, step 5: two pages, a numbered list, Save to itinerary (2026-12-03)
 
 Test tab simulation only (`RouteScene` in `src/screens/OfficialOnboardingLab.jsx`).
@@ -810,6 +847,7 @@ and never writes to Firestore, localStorage or sessionStorage (owner
 decision, 2026-12-03). A "Saved to itinerary ✓" status line fills in above
 the button, which turns into Next; the final summary lists the saved stops.
 Checked on a local dev server only, NOT verified live.
+
 ## Official Onboarding Act 1 Scene 1: vector "A trip built around you" (2026-12-03, NOT verified live)
 
 The first intro card of the Test tab's Official Onboarding no longer shows
@@ -838,6 +876,7 @@ rating counts toward the 10, so the rate step never asks about that place
 again. A check-in count read that hangs past the slow-load wait drops the step
 and goes on to rating. Done in code and unit tests; NOT verified live (no
 device or browser run of a fresh sign-up yet).
+
 ## Official Onboarding Act 1 Scene 3: gray place pins, one "you are here" dot (2026-12-03, NOT verified live)
 
 Test tab only (a simulation, nothing saved). Intro screen 3's map
@@ -1290,6 +1329,7 @@ Checked and found fine:
 Tests: `safeHref.test.js`, `userText.test.js`, new cases in
 `post-tip.test.js` and `verify-landmark.test.js`, and a "plain text" block
 in `scripts/rules-test.mjs` (CI's rules job; not run locally).
+
 ## Security pass 8b: full review fixes (2026-12-03, NOT verified live)
 
 Fixed, each with tests:
@@ -1344,6 +1384,7 @@ Owner decisions (not changed here):
 - (b) CHECKIN_RADIUS_ON = false lets every "verified visit" be met from
   anywhere. Consider not paying points while the radius is off.
 - (c) Optional: an Origin header check on the admin dashboard's POST routes.
+
 ## Security pass 6: rate limits (2026-12-03, NOT verified live)
 
 Every `/api` route now has a burst limit. Burst limits are in-memory per
@@ -1447,6 +1488,7 @@ Remaining risks:
   check at all on the AI and Google routes); monitor only logs; enforce
   refuses a missing or bad token. The points routes use
   `APP_CHECK_POINTS_MODE` (enforce by default).
+
 ## Security pass 7: debug off, no internal errors to users (2026-12-03, NOT verified live)
 
 Already off (nothing changed):
@@ -1524,6 +1566,7 @@ Owner actions:
   `https://tile.googleapis.com`; Wikimedia images
   (`https://upload.wikimedia.org`); Google Fonts
   (`https://fonts.googleapis.com`, `https://fonts.gstatic.com`).
+
 ## Security pass 8: dependency updates (2026-12-03, NOT verified live)
 
 `npm audit fix` (never `--force`, no major bump) in each project. Only
