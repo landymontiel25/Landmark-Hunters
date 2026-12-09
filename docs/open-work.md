@@ -3,6 +3,46 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## NYC facts sourced (2026-12-09, NOT verified live)
+
+- **Every fact in `src/data/landmarks.nyc.js` now cites an https page**
+  (`factSources`). Of the 1,207 facts on the 119 landmarks, 927 stay: 366
+  kept word for word with a source, 545 rewritten to what the source says
+  (or to drop a ranking, opinion word, address or dangling "This/Also/She"),
+  16 new. 280 dropped: 206 no source found, 71 that broke the fact rules
+  (superlative rankings such as tallest/largest/oldest, Michelin and Times
+  ratings, free admission and hours, address-only lines, chain facts like
+  other locations or a parent company, opinion), and 3 the raw page text
+  did not support. Then 32 more facts topped up the 12 restaurants and
+  clubs that were short (Rao's, Carbone, Blue Note, Lombardi's, Patsy's,
+  Joe's, Le Bernardin, Nathan's, Bowery Ballroom, Veselka, Nom Wah,
+  Levain), each read from the raw Wikipedia page text. 959 facts in all;
+  every one of the 119 landmarks has 5 or more.
+- **Summaries rewritten plainly and tips trimmed:** every summary now states
+  plain facts from its landmark. Five tips stay, rewritten from the
+  landmark's own facts (Statue of Liberty, Katz's, Barclays Center, Citi
+  Field, Tenement Museum); the other 21 (fees, "free", hours, weekends,
+  "best light") are gone.
+- **Batch 3 re-checked against raw page text:** its sources had been read
+  through WebFetch summaries, so all 162 kept facts were checked against
+  the MediaWiki plain-text extract of each page (31 pages). 3 dropped
+  (Patsy's on First Avenue, the Beacon's nearest subway, the Bill Evans
+  album title), about 20 reworded to match the page (for example Lombardi's
+  founder is now in doubt, Tavern on the Green's tree lights date from 1943,
+  Joe's appears in an ad for Doctor Strange, not the film).
+- **Missions:** NYC has no missions yet (`scripts/missions/` has only
+  Miami), so none changed.
+- **`src/data/nycFacts.test.js`** fails on any NYC fact without an https
+  source, or with an opinion word, ranking, price, hours or weekday
+  schedule, rating, street address, chain fact, dash or dangling start, and
+  runs the same checks on summaries and tips (plus "free").
+- **NYC tagline** in `src/data/regions.js` is now "Skyscrapers, museums,
+  parks & historic restaurants" (was "Icons, ... & legendary eats").
+- **Still open:** other cities' taglines still carry praise words: San
+  Francisco "Golden Gate icons", Madrid "world-class art", Villanova
+  "Campus icons", Paris "Icons, romance", Frankfurt "Major European
+  airport hub". Not verified live on a phone.
+
 ## Park City pin fixes: Cortona moved, shared pins fanned out (2026-12-09, NOT verified live)
 
 - **Cortona** now sits on OpenStreetMap's point for its building, 1612 West
