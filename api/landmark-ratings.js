@@ -123,8 +123,9 @@ async function handler(req, res) {
 
   // True only when Google has nothing to show for this place: we have no
   // Google listing for it, or the listing has no rating. A failed lookup
-  // leaves it false, so the app never says "No ratings available" because
-  // Google was slow.
+  // leaves it false; the app then marks the answer failed and says "Google
+  // Maps rating couldn't load" (GOOGLE_FAILED_TEXT), never "No Google
+  // reviews yet" because Google was slow.
   const g = results[OUTSIDE_SOURCES.indexOf('google')];
   const googleNoRating = !customLookupFailed && (!ids.googlePlaceId || (g.status === 'fulfilled' && !g.value));
 

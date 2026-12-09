@@ -7,23 +7,48 @@ the Tripadvisor notes below are history. Lookups were also cut: see Cost.
 
 Landmark cards and landmark pages show each place's Google Maps and
 Tripadvisor rating, review count, a link to the source's page, and (on the
-landmark page) up to 2 short review quotes per source. The app's own
-Landmark Hunters rating shows next to Google's (switched off until
-2026-12-08).
+landmark page) short review quotes (up to 3 of the newest since 2026-12-08;
+it was 2). The app's own Landmark Hunters rating shows next to Google's
+(switched off until 2026-12-08).
 
-**2026-12-08: every card, search result and landmark page shows a rating.**
-The Landmark Hunters average is on (see Display below), Google's rating
-shows next to it, and a place with neither says "No ratings yet". The
-Ratings section on a landmark page never disappears.
+**2026-12-08: every landmark surface shows Google's rating with its review
+count** (owner decision; it overrides the old "never show ratings" design
+rule). One component, `GoogleRatingLine`, draws it everywhere: "⭐ 4.6
+(2,340 reviews) Google Maps", the rating never without its count and always
+with Google's credit. Its states:
+
+- **Rating:** the line above.
+- **Loading:** a placeholder the size of the line (never a blank).
+- **Google has none, or the lookup gave none:** "No Google reviews yet"
+  (`GOOGLE_EMPTY_TEXT` in `src/lib/ratingSources.js`).
+- **Signed out:** "Sign in to see Google reviews" (`GOOGLE_SIGNED_OUT_TEXT`).
+  No lookup is made, so the line can't claim Google has none.
+  `loadLandmarkRatings` resolves `{ google: null, signedOut: true }` with no
+  call, and the line's status is `'signedOut'`; the Landmarks list passes
+  `signedOut` to its cards, which never ask.
+
+The Landmark Hunters average ("⭐ 4.3 · 12 Landmark Hunters ratings") is
+always its own line or tag, apart from Google's. The Ratings section on a
+landmark page never disappears.
 
 ## Display (2026-12-08)
 
 | Where | Shows |
 | --- | --- |
-| Landmarks card and search result (`RatingsCardLine`) | Google's tag ("⭐ 4.6 (1,234 reviews) Google Maps"), the Landmark Hunters tag ("⭐ 4.3 · 12 Landmark Hunters ratings"), a placeholder while Google's lookup is on its way, or "No ratings yet" |
-| Under a landmark's title (`HeaderRating`) | The same two, a placeholder while loading, or "No ratings yet" |
-| Landmark page and itinerary stop (`RatingsSection`) | Always shown once loaded: Google's row, the Landmark Hunters row, or "No ratings yet"; "Google Maps ratings couldn't load. Try again later." when the lookup failed |
-| Map tab pin popup (`MapPopupRating`) | Google only, unchanged (Google's map) |
+| Landmarks card and search result (`RatingsCardLine`) | Google's line as a tag, and the Landmark Hunters tag beside it |
+| Under a landmark's title (`HeaderRating`) | The same two (nothing for Google when the place can't be looked up) |
+| Landmark page and itinerary stop (`RatingsSection`) | Always shown once loaded: Google's row (rating, review count, up to 3 newest review excerpts, See reviews), else "No Google reviews yet" or "Sign in to see Google reviews"; the Landmark Hunters row when it has one; "Google Maps ratings couldn't load. Try again later." when the lookup failed; "No ratings yet" only when there's no Google answer at all and no Landmark Hunters row |
+| Map tab pin popup (`MapPopupRating`) | Google's line only (Google's map) |
+| Itinerary stop card (`StopCard`) | Google's line under the name |
+| Map tab picks: Picked for you sheet, Because you liked, Found by people like you, moods, meal, nearby interest (`PickCard`, `PickRow`) | Google's line, compact, looked up for the whole list at once (`useListGoogleRatings`) |
+| Trip planner pick step and plan step (`PlanBuilder`), and its summary sheet (`LandmarkSummarySheet`) | Google's line, compact, from the same list lookup |
+| Mapr chat place cards (`MaprStopRatings`) | Google's line, compact, and the Landmark Hunters average apart |
+
+**Review excerpts.** A landmark page's Google row shows up to 3 of the
+newest of Google's most relevant reviews (`GOOGLE_MAX_SNIPPETS` on the
+server, `MAX_SNIPPETS` in `GoogleReviewExcerpts`), each with the author's
+name, photo and link, stars, time and a link to the review, then Google's
+note on how reviews are ordered.
 
 - **Landmark Hunters average.** `landmark_ratings/{landmarkId}` (`sum`,
   `count`, `avg`), readable by anyone, loaded once by `RatingsProvider`.
@@ -34,11 +59,11 @@ Ratings section on a landmark page never disappears.
   landmark page's row says how it's counted. The key is the landmark ID with
   no region; IDs are unique across regions (`placePacks.data.test.js`).
 - **Signed out.** Google's lookup needs an account, so a signed-out card
-  shows the Landmark Hunters average or "No ratings yet" with no call.
+  shows "Sign in to see Google reviews" and the Landmark Hunters average,
+  with no call.
 - **Failed or paused lookups.** `loadLandmarkRatings` resolves them as
   `{ google: null, failed: true }` and `usePageRatings` keeps that answer, so
-  the card settles on the community tag or "No ratings yet" instead of a
-  blank. Places already answered this session still show during a pause
+  the card settles on "No Google reviews yet" instead of a blank. Places already answered this session still show during a pause
   (answers are kept in memory only, as before), and a card reuses a rating
   the place's page already loaded.
 - **Google's terms are unchanged:** nothing from Google is stored, and its
@@ -54,7 +79,8 @@ Ratings section on a landmark page never disappears.
 | Filling the IDs | `scripts/match-rating-sources.mjs` (matching rules in `scripts/rating-sources/match.js`) |
 | Endpoint | `api/landmark-ratings.js` (fetchers in `api/_lib/ratingSources.js`) |
 | Client | `src/lib/landmarkRatings.js`, `src/lib/useLandmarkRatings.js` |
-| UI | `src/components/ratings/` (`RatingsCardLine` in each Places tab row's tag line: "⭐ 4.6 (1,234) Google Maps" in place of the old 🔥 N/10 tag, plus the Landmark Hunters average; `HeaderRating` and `RatingsSection` on the landmark page) |
+| UI | `src/components/ratings/` (`GoogleRatingLine`, the one Google line every surface uses; `RatingsCardLine` on each Landmarks card, plus the Landmark Hunters average; `HeaderRating` and `RatingsSection` on the landmark page; `GoogleReviewExcerpts` under the Google row) |
+| List lookups | `src/lib/usePageRatings.js` (Landmarks pages), `src/lib/useTopRatings.js` (Popular), `src/lib/useListGoogleRatings.js` (picks, planner, summary sheet) |
 
 The IDs live in one map instead of inside each landmark's own data: 2,253
 of the 3,498 places sit in generated, content-hashed pack files
@@ -113,14 +139,16 @@ Answers `{ landmarkId, detail, sources: { google, tripadvisor }, googleNoRating 
 each source is `{ rating, count, url, ratingImageUrl?, snippets }` or `null`
 (no ID, no key, no rating, or the source failed). `googleNoRating` is true
 only when the null is final (no Google ID for the place, or Google answered
-with no rating); a failed lookup leaves it false. The app shows "No ratings
-available" only on true. The request never fails because a source did. Keys (`GOOGLE_PLACES_API_KEY`, `TRIPADVISOR_API_KEY`) are read
+with no rating); a failed lookup leaves it false. The app says "No Google
+reviews yet" on true; on a failed or paused lookup (a 401/429/503, a network
+error, or a list's line with no answer by the end of its wait) it says "Google
+Maps rating couldn't load" (`GOOGLE_FAILED_TEXT`) on every surface. The request never fails because a source did. Keys (`GOOGLE_PLACES_API_KEY`, `TRIPADVISOR_API_KEY`) are read
 only on the server.
 
 - Card (`detail` off): Google Place Details with `rating,userRatingCount,googleMapsUri`;
   Terra Location Details.
-- Landmark page (`detail=1`): the same plus Google `reviews` and Terra
-  Location Reviews (`rating_min=5`).
+- Landmark page (`detail=1`): the same plus Google `reviews` (the newest 3
+  are sent) and Terra Location Reviews (`rating_min=5`).
 
 ## User-added landmarks
 
@@ -157,9 +185,14 @@ reference page. If the first `--limit=1` run logs a 400, fix `terraNearbyUrl`.
 ## Cost
 
 Since 2026-11-10 the Landmarks tab looks up ratings only for the page on
-screen and the next page (`usePageRatings`, 25 places a page, 12 at a time
-since 2026-12-08). Popular looks
-up the first 50 places (`TOP_RANK_MAX`) only once Popular is picked. Rows never
+screen and the next page (`usePageRatings`, 25 places a page). Since
+2026-12-08 both pages ask the moment the page shows, page first: there's no
+wait for Popular's order (the old `top.ready` gate is gone). The page on
+screen goes to the front of `loadLandmarkRatings`'s queue
+(`RATING_PRIORITY.page`), the next page right behind it (`nextPage`), and
+Popular's ranking after both (`normal`); at most 24 run at once, and a place
+two callers want is one shared call. Popular looks up the first 50 places
+(`TOP_RANK_MAX`) only once Popular is picked. Rows never
 look themselves up (`RatingsCardLine fetchOwn={false}`), a search looks up
 only the page of results on screen (since 2026-12-08; typing restarts the
 500 ms wait, so only the results you stop on are looked up), and the Map-tab

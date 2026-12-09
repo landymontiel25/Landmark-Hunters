@@ -7815,19 +7815,44 @@ html[data-theme] body .route-step .card.it-stop .it-stop-photo .landmark-thumb-w
 .ratings-source-name {
   font-weight: 600;
 }
+/* Google review excerpts (GoogleReviewExcerpts.jsx): flat, one hairline
+   between reviews, no box around each. Type from docs/design-language.md:
+   body 15/22 for the quote, meta 13/18 for name, stars and time. */
 .ratings-snippets {
   list-style: none;
   padding: 0;
-  margin: 8px 0 0;
+  margin: 12px 0 0;
 }
 .ratings-snippet {
-  margin-top: 8px;
-  font-size: 0.88rem;
-  line-height: 1.45;
+  padding: 12px 0;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 15px;
+  line-height: 22px;
+}
+.ratings-snippet-head,
+.ratings-snippet-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.ratings-snippet-stars {
+  color: var(--text-primary);
+  letter-spacing: 1px;
+}
+.ratings-snippet-stars-off {
+  color: var(--text-disabled);
 }
 .ratings-quote {
-  display: block;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
   margin: 4px 0;
+  color: var(--text-primary);
 }
 .ratings-author {
   display: inline-flex;
@@ -7851,8 +7876,12 @@ html[data-theme] body .route-step .card.it-stop .it-stop-photo .landmark-thumb-w
   margin-top: 6px;
   font-size: 0.85rem;
 }
-.ratings-review-link {
-  margin-left: 6px;
+.ratings-snippet-foot .ratings-review-link {
+  margin-top: 0;
+  font-size: 13px;
+}
+.ratings-snippet .ratings-when {
+  font-size: inherit;
 }
 
 /* Google map attribution (components/GoogleMapAttribution.jsx): the logo
@@ -7871,9 +7900,10 @@ html[data-theme] body .route-step .card.it-stop .it-stop-photo .landmark-thumb-w
   gap: 4px;
   flex-wrap: wrap;
 }
-/* "No ratings yet" (RatingsCardLine, HeaderRating, RatingsSection) and "No
-   ratings available" (MapPopupRating): no rating to show. Quieter than a
-   real rating. */
+/* "No Google reviews yet" and "Sign in to see Google reviews"
+   (GoogleRatingLine on every surface, and RatingsSection) and "No ratings
+   yet" (RatingsSection; a card with Google's switch off): no rating to
+   show. Quieter than a real rating. */
 .ratings-none {
   color: var(--color-parchment-dim);
   font-weight: 500;
@@ -7887,13 +7917,12 @@ html[data-theme] body .route-step .card.it-stop .it-stop-photo .landmark-thumb-w
   align-items: center;
   gap: 6px 14px;
 }
-/* A card's placeholder while Google's rating is on its way. */
-.ratings-pending {
-  display: inline-flex;
-  align-items: center;
-  min-height: 20px;
-}
-.ratings-empty {
+/* A card's placeholder while Google's rating is on its way
+   (RatingsCardLine's .ratings-pending) wears the answered tag's own classes
+   (.tag .rating-tag .ratings-chip-google: its padding, border and 18px line
+   from .google-rating-line), so the rating lands without the card moving. */
+.ratings-empty,
+.ratings-google-empty {
   margin: 10px 0 0;
 }
 /* Google Maps logo attribution (components/ratings/GoogleAttribution.jsx):

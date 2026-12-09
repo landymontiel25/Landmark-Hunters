@@ -3,6 +3,29 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Park City restaurants and Google ratings everywhere (2026-12-08, NOT verified live)
+
+- **Park City:** 30 restaurants added, 64 places in all
+  (`src/data/landmarks.parkcity.js`, Google IDs in
+  `src/data/ratingSourceIds.json`).
+- **Google's rating with its review count on every landmark surface**
+  (owner decision; overrides the old "never show ratings" design rule):
+  Landmarks cards and search results, a landmark's page, Map pin popups,
+  itinerary stops, the Map tab's picks, the planner's pick and plan steps
+  and its summary sheet, and Mapr chat place cards. One component,
+  `GoogleRatingLine`: "⭐ 4.6 (2,340 reviews) Google Maps", "No Google
+  reviews yet" when Google has none, and "Sign in to see Google reviews"
+  signed out (no lookup is made). The Landmark Hunters average stays a
+  separate line. `docs/design-language.md` and APP_HELP updated.
+- **Lookups:** the Landmarks list asks for page N and page N+1 at once,
+  page first, with no wait for Popular's order (`RATING_PRIORITY`, 24 at a
+  time). A landmark page shows up to 3 of the newest Google review excerpts.
+- **Not verified:** a live check on a phone (signed in and out, light and
+  dark mode) that the lines fit and the ratings are there when the tab
+  opens. Signed-out text after signing in mid-session: a line already
+  answered "signed out" (e.g. a Map tab pick list) may keep that text until
+  the list changes or the screen remounts; not checked live.
+
 ## "Mapr Score" renamed "Explorer Profile" (2026-12-08, NOT verified live)
 
 The "Mapr Score" name is retired. On the Mapr tab the orb, the line under

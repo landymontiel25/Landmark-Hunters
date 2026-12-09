@@ -1,5 +1,6 @@
 import { categoryLabel } from '../../lib/nearbyPicks';
 import { primaryCategory } from '../../lib/preferenceChains';
+import { useListGoogleRatings } from '../../lib/useListGoogleRatings';
 import { useReadyItems } from './useNearbyPicks';
 import { useShownEffect } from './useShownEffect';
 import PickCard from './PickCard';
@@ -9,6 +10,7 @@ import PickCard from './PickCard';
 export default function NearbyInterestCard({ place, onShown = null }) {
   const ready = useReadyItems(place ? [place] : [], 1);
   useShownEffect(onShown, ready);
+  const lineFor = useListGoogleRatings(ready);
   const p = ready[0];
   if (!p) return null;
   return (
@@ -16,7 +18,7 @@ export default function NearbyInterestCard({ place, onShown = null }) {
       <h3 className="mpp-section-title">
         {'\u{1F4CD}'} You're close to some {categoryLabel(primaryCategory(p.categories))}
       </h3>
-      <PickCard pick={{ ...p, reason: p.reason || 'Right around the corner, and your kind of place.' }} showTag={false} />
+      <PickCard pick={{ ...p, reason: p.reason || 'Right around the corner, and your kind of place.' }} showTag={false} rating={lineFor(p)} />
     </section>
   );
 }

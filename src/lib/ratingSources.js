@@ -27,11 +27,22 @@ export const RATINGS_FLAGS = {
 // rating under a landmark's title and its Ratings section (owner, 2026-12-08:
 // never a blank or a vanishing section).
 export const NO_RATINGS_TEXT = 'No ratings yet';
-// When Google's lookup failed (the landmark page; a card says "No ratings yet").
+// The one empty state of Google's line wherever a landmark shows (owner,
+// 2026-12-08): Google has no rating for the place, or its lookup gave none.
+// Google's line always pairs the rating with its review count, and the
+// Landmark Hunters average stays a separate line (GoogleRatingLine.jsx).
+export const GOOGLE_EMPTY_TEXT = 'No Google reviews yet';
+// Google's line when you're signed out: no lookup is made, so it can't say
+// Google has none (2026-12-08).
+export const GOOGLE_SIGNED_OUT_TEXT = 'Sign in to see Google reviews';
+// Google's line when its lookup failed or was paused (a 401/429/503, a
+// network error, or no answer in time), on every surface: it can't say
+// Google has none.
 export const GOOGLE_FAILED_TEXT = "Google Maps rating couldn't load";
 
-// Short review quotes per source on the detail screen.
-export const MAX_SNIPPETS = 2;
+// Review excerpts on a landmark page (GoogleReviewExcerpts): the server sends
+// the newest 3 (GOOGLE_MAX_SNIPPETS in api/_lib/ratingSources.js).
+export const MAX_SNIPPETS = 3;
 export const SNIPPET_MAX_CHARS = 220;
 
 // "1,234" for review counts.
@@ -82,3 +93,22 @@ export function trimSnippet(text, max = SNIPPET_MAX_CHARS) {
 
 // True when a source result has something to show.
 export const hasRating = (r) => !!r && Number.isFinite(r.rating) && Number.isFinite(r.count) && r.count > 0;
+
+// useLandmarkRatings' result ({ status, sources }) as GoogleRatingLine's
+// props: { status, google }, google only when it has a rating and a count.
+// status 'signedOut' when no lookup was made because you're signed out,
+// 'failed' when the lookup failed or was paused.
+export function googleLineProps(result) {
+  if (!result || result.status === 'off') return { status: 'off', google: null };
+  if (result.status !== 'done') return { status: result.status || 'loading', google: null };
+  return googleAnswerProps(result.sources);
+}
+
+// One lookup's answer (loadLandmarkRatings' sources) as GoogleRatingLine's
+// props.
+export function googleAnswerProps(sources) {
+  if (hasRating(sources?.google)) return { status: 'done', google: sources.google };
+  if (sources?.signedOut) return { status: 'signedOut', google: null };
+  if (sources?.failed) return { status: 'failed', google: null };
+  return { status: 'done', google: null };
+}

@@ -46,6 +46,7 @@ import CheckInButton from '../components/CheckInButton';
 import RatingsSection from '../components/ratings/RatingsSection';
 import HeaderRating from '../components/ratings/HeaderRating';
 import { useLandmarkRatings } from '../lib/useLandmarkRatings';
+import { RATING_PRIORITY } from '../lib/landmarkRatings';
 import TipsSection from '../components/tips/TipsSection';
 import { MallStoresSection } from '../components/MallStores';
 
@@ -525,8 +526,9 @@ function LandmarkDetailBody() {
   useEffect(() => () => clearTimeout(storesRecheck.current), []);
 
   // Google rating and reviews (api/landmark-ratings.js): one call, shared by
-  // the rating under the title and the Ratings section.
-  const outside = useLandmarkRatings(landmark, { detail: true, lazy: false, enabled: !!landmark });
+  // the rating under the title and the Ratings section. The page you opened
+  // goes ahead of any list's lookups still waiting (RATING_PRIORITY.page).
+  const outside = useLandmarkRatings(landmark, { detail: true, lazy: false, enabled: !!landmark, priority: RATING_PRIORITY.page });
 
   // The first photo someone submits for a place with no public picture
   // earns a "can we use it?" prompt (communityPhotos.js). Only when the place

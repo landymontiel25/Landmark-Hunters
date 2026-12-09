@@ -3,16 +3,21 @@ import { createPortal } from 'react-dom';
 import LandmarkThumb from '../LandmarkThumb';
 import { descriptionLine } from '../../lib/stopCard';
 import { durationLabel } from '../../lib/planBuilder';
+import GoogleRatingLine from '../ratings/GoogleRatingLine';
 
 // The planner's quick look at a landmark (pick step, 2026-12-07): its photo
-// (with its credit), name, short summary and typical visit time, and one
-// button that adds it to or removes it from the plan (the same pick the
-// row's check box toggles). No ratings, prices or opinion words. Escape, the
-// backdrop or Close shut it, and focus goes back to the row that opened it.
+// (with its credit), name, Google's rating with its review count (owner,
+// 2026-12-08: every landmark shows it now; it was left out by design
+// before), short summary and typical visit time, and one button that adds
+// it to or removes it from the plan (the same pick the row's check box
+// toggles). No prices or opinion words. `rating` is the pick list's own
+// answer for this place (PlanBuilder's useListGoogleRatings), so opening the
+// sheet costs no lookup. Escape, the backdrop or Close shut it, and focus
+// goes back to the row that opened it.
 
 const FOCUSABLE = 'a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
-export default function LandmarkSummarySheet({ landmark, picked, onToggle, onClose }) {
+export default function LandmarkSummarySheet({ landmark, picked, onToggle, onClose, rating = null }) {
   const titleId = useId();
   const cardRef = useRef(null);
   const onCloseRef = useRef(onClose);
@@ -69,6 +74,7 @@ export default function LandmarkSummarySheet({ landmark, picked, onToggle, onClo
         <h2 className="pb-sheet-name" id={titleId}>
           {landmark.name}
         </h2>
+        {rating && <GoogleRatingLine as="p" className="pb-sheet-rating" status={rating.status} google={rating.google} />}
         <p className="pb-sheet-summary">{descriptionLine(landmark)}</p>
         <p className="pb-sheet-meta">Typical visit: ~{durationLabel(minutes)}</p>
         <div className="pb-sheet-actions">

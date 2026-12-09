@@ -37,8 +37,9 @@ export async function searchGoogleText(l, { apiKey = process.env.GOOGLE_PLACES_A
 
 /**
  * The Google place ID for a user-added landmark, or null when Google has no
- * sure match. Throws when the lookup itself failed (so the app doesn't say
- * "No ratings available" because Google was down).
+ * sure match. Throws when the lookup itself failed, so the answer's
+ * googleNoRating stays false and the app says "Google Maps rating couldn't
+ * load", not "No Google reviews yet", while Google is down.
  */
 export async function customGooglePlaceId(db, id, { now = Date.now(), search = searchGoogleText } = {}) {
   if (typeof id !== 'string' || !id.startsWith(CUSTOM_ID_PREFIX)) return null;

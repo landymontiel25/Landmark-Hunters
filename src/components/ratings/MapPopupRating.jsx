@@ -1,23 +1,11 @@
-import { useLandmarkRatings } from '../../lib/useLandmarkRatings';
-import { formatReviews, hasRating } from '../../lib/ratingSources';
-import GoogleAttribution from './GoogleAttribution';
+import { LandmarkGoogleRatingLine } from './GoogleRatingLine';
 
-// The Google rating in a Map tab pin popup ("⭐ 3.9 (7,398 reviews) Google Maps").
-// Only rendered while the map itself is Google's: Google forbids its Places
-// ratings on a non-Google map, so offline (Esri/Carto) it is not mounted.
-// A popup's content only mounts when it opens, so this is one call per open.
-// "No ratings available" when Google has no rating for the place.
+// Google's line in a Map tab pin popup (GoogleRatingLine: "⭐ 3.9 (7,398
+// reviews) Google Maps", a placeholder while it loads, or "No Google reviews
+// yet"; owner, 2026-12-08). Only rendered while the map itself is Google's:
+// Google forbids its Places ratings on a non-Google map, so offline
+// (Esri/Carto) it is not mounted. A popup's content only mounts when it
+// opens, so this is one call per open.
 export default function MapPopupRating({ landmark }) {
-  const { status, sources } = useLandmarkRatings(landmark, { lazy: false });
-  const google = status === 'done' && hasRating(sources?.google) ? sources.google : null;
-  if (!google) {
-    if (status !== 'done' || !sources?.googleNoRating) return null;
-    return <p className="map-popup-rating ratings-none">No ratings available</p>;
-  }
-  return (
-    <p className="map-popup-rating" data-source="google">
-      {'⭐'} <strong>{google.rating.toFixed(1)}</strong> <span className="ratings-count">({formatReviews(google.count)})</span>{' '}
-      <GoogleAttribution />
-    </p>
-  );
+  return <LandmarkGoogleRatingLine landmark={landmark} lazy={false} as="p" className="map-popup-rating" />;
 }

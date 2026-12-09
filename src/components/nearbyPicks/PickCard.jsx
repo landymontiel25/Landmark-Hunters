@@ -10,19 +10,18 @@ import { usePlacePhoto } from '../../lib/usePlacePhoto';
 import PlacePhotoCredit from '../PlacePhotoCredit';
 import CommonsCredit, { commonsCreditFor } from '../CommonsCredit';
 import { admissionText } from '../AdmissionTag';
-import GoogleAttribution from '../ratings/GoogleAttribution';
-import { formatCount } from '../../lib/ratingSources';
+import GoogleRatingLine from '../ratings/GoogleRatingLine';
 
-// Google's stars on a pick (the Map sheet's Highest rated sort), with the
-// Google Maps attribution its terms require.
-function GoogleStars({ google }) {
-  if (!google) return null;
-  return (
-    <span className="mpp-google" data-source="google">
-      {' · \u{2B50} '}
-      {google.rating.toFixed(1)} ({formatCount(google.count)}) <GoogleAttribution />
-    </span>
-  );
+// Google's line on a pick, on its own line under the meta: "⭐ 4.6 (2,340
+// reviews) Google Maps", a placeholder while the list's lookup is on its way,
+// or "No Google reviews yet" (owner, 2026-12-08). `rating` is the list's
+// answer for this pick (useListGoogleRatings: one lookup per list, never per
+// card); without one, the Google answer the pick already carries (Highest
+// rated), else no line.
+function PickGoogleLine({ pick, rating, className }) {
+  const line = rating || (pick.google ? { status: 'done', google: pick.google } : null);
+  if (!line) return null;
+  return <GoogleRatingLine compact className={className} status={line.status} google={line.google} />;
 }
 
 // One pick: photo, name, distance, one-line reason, Directions. Tapping a
@@ -135,7 +134,7 @@ function usePickActions(pick) {
   };
 }
 
-export default function PickCard({ pick, showChainLabel = false, showTag = true, voteSlot = null }) {
+export default function PickCard({ pick, showChainLabel = false, showTag = true, voteSlot = null, rating = null }) {
   const { openActions, sheet } = usePickActions(pick);
   return (
     <article className="mpp-card" data-pick={`${pick.region}/${pick.id}`}>
@@ -151,9 +150,9 @@ export default function PickCard({ pick, showChainLabel = false, showTag = true,
             {pick.distanceMeters != null && <TravelDistance place={pick} suffix=" · " />}
             {categoryLabel(primaryCategory(pick.categories))}
             {admissionText(pick, true) ? ` · ${admissionText(pick, true)}` : ''}
-            {/* Google's stars only; the app's own ratings never show (owner, 2026-11-08). */}
-            <GoogleStars google={pick.google} />
           </span>
+          {/* Google's line only; the app's own ratings never show here (owner, 2026-11-08). */}
+          <PickGoogleLine pick={pick} rating={rating} className="mpp-card-rating" />
           {pick.reason && <span className="mpp-card-reason">{pick.reason}</span>}
           {foundByLine(pick) && <span className="mpp-card-reason mpp-card-found">{foundByLine(pick)}</span>}
         </span>
@@ -170,7 +169,7 @@ export default function PickCard({ pick, showChainLabel = false, showTag = true,
 }
 
 // Compact row for the collapsed bottom sheet's top three (and the meal card).
-export function PickRow({ pick, action = null, voteSlot = null }) {
+export function PickRow({ pick, action = null, voteSlot = null, rating = null }) {
   const { openActions, sheet } = usePickActions(pick);
   return (
     <li className="mpp-row" data-pick={`${pick.region}/${pick.id}`}>
@@ -182,8 +181,8 @@ export function PickRow({ pick, action = null, voteSlot = null }) {
             {pick.distanceMeters != null ? <TravelDistance place={pick} /> : ''}
             {pick.favorite ? ' · You loved this' : pick.pickType === 'new' ? ' · Something new' : ''}
             {admissionText(pick, true) ? ` · ${admissionText(pick, true)}` : ''}
-            <GoogleStars google={pick.google} />
           </span>
+          <PickGoogleLine pick={pick} rating={rating} className="mpp-row-rating" />
         </span>
       </button>
       {action}

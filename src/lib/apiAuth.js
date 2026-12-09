@@ -8,6 +8,10 @@ import { appCheckHeaders } from './appCheck';
 // (api/_lib/billedGuard.js). Signed out, only the App Check header is sent.
 export async function authHeaders() {
   const check = await appCheckHeaders();
+  // A saved sign-in restores asynchronously: asked before it lands, a
+  // signed-in person would be sent as signed out (ratings then said "Sign in
+  // to see Google reviews" for a moment).
+  await auth?.authStateReady?.();
   const user = auth?.currentUser;
   if (!user) return check;
   try {

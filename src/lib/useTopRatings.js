@@ -58,14 +58,24 @@ export function useTopRatings(list, enabled) {
     if (Object.keys(known).length) setAnswers((cur) => ({ ...known, ...cur }));
     // Looks up nothing until the list has stayed put for LOOKUP_DELAY_MS
     // (owner, 2026-11-10): a quick change of sort, city or mood costs no calls.
+    // The page on screen and the next one ask at once (usePageRatings) and
+    // ahead of these in the queue (RATING_PRIORITY), so ranking never holds
+    // up the ratings you can see (owner, 2026-12-08); a place both want is
+    // one shared call.
+    // The places this run asked that haven't answered it yet.
+    const waiting = new Set();
+    const askedIds = asked.current;
     const start = setTimeout(() => {
       for (const l of cands) {
-        if (asked.current.has(l.id) || sessionAnswers.has(l.id)) continue;
-        asked.current.add(l.id);
+        if (askedIds.has(l.id) || sessionAnswers.has(l.id)) continue;
+        askedIds.add(l.id);
+        waiting.add(l.id);
         loadLandmarkRatings(l).then((sources) => {
           // A failed lookup (no Google answer at all) is asked again next time.
           if (sources?.google || sources?.googleNoRating) sessionAnswers.set(l.id, sources);
-          if (!cancelled) setAnswers((cur) => ({ ...cur, [l.id]: sources }));
+          if (cancelled) return;
+          waiting.delete(l.id);
+          setAnswers((cur) => ({ ...cur, [l.id]: sources }));
         });
       }
     }, LOOKUP_DELAY_MS);
@@ -74,8 +84,12 @@ export function useTopRatings(list, enabled) {
       cancelled = true;
       clearTimeout(start);
       clearTimeout(t);
-      // An unmounted screen's requests still settle; asking again next time
-      // is right (nothing is kept).
+      // This run drops the answers still on their way, so the next list asks
+      // those places again (the same call while it's still running, no
+      // second one). Otherwise a list that changes mid-lookup (the Map
+      // sheet expanding, a new mood) would wait on them forever: a signed
+      // out or failed answer isn't kept in session memory.
+      for (const id of waiting) askedIds.delete(id);
     };
     // cands is captured by sig.
     // eslint-disable-next-line react-hooks/exhaustive-deps

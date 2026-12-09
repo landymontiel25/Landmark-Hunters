@@ -5,6 +5,7 @@ import { PICKS_SHOWN, ratePlacesText, SHEET_PICKS, distanceUnitLabel, PICKS_SHEE
 import { useUnits } from '../../lib/UnitsContext';
 import { DISTANCE_OPTIONS_MI } from '../../lib/nearbyPicks';
 import PickCard, { PickRow } from './PickCard';
+import { useListGoogleRatings } from '../../lib/useListGoogleRatings';
 import DirectionsButton from '../DirectionsButton';
 import PickVoteButtons from '../PickVoteButtons';
 import { usePickVotes } from '../../lib/usePickVotes';
@@ -89,6 +90,8 @@ export default function PicksBottomSheet({
     ) : null;
   const onScreen =
     state === 'ready' && !minimized && queue?.length ? queue.slice(0, expanded && !moodFirst ? PICKS_SHOWN : SHEET_PICKS) : [];
+  // Google's line for the picks on screen, looked up for the set at once.
+  const lineFor = useListGoogleRatings(onScreen);
   const onScreenSig = onScreen.map((p) => `${p.region}/${p.id}`).join('|');
   const onShownRef = useRef(onShown);
   onShownRef.current = onShown;
@@ -305,7 +308,7 @@ export default function PicksBottomSheet({
     body = (
       <div className="mpp-list">
         {queue.slice(0, PICKS_SHOWN).map((p) => (
-          <PickCard key={`${p.region}/${p.id}`} pick={p} showChainLabel={showChainLabels} voteSlot={voteSlot(p)} />
+          <PickCard key={`${p.region}/${p.id}`} pick={p} rating={lineFor(p)} showChainLabel={showChainLabels} voteSlot={voteSlot(p)} />
         ))}
       </div>
     );
@@ -316,6 +319,7 @@ export default function PicksBottomSheet({
           <PickRow
             key={`${p.region}/${p.id}`}
             pick={p}
+            rating={lineFor(p)}
             voteSlot={voteSlot(p)}
             action={
               moodFirst ? (

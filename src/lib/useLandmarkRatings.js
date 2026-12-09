@@ -5,12 +5,13 @@ import { loadLandmarkRatings } from './landmarkRatings';
  * Outside ratings for one landmark. Nothing is fetched until the element
  * holding `ref` scrolls near the viewport (lazy: true, for list cards), or
  * right away (lazy: false, the detail screen). `enabled: false` never
- * fetches.
+ * fetches. `priority` (RATING_PRIORITY) orders it among lookups still
+ * waiting (a landmark's own page goes first).
  *
  * Returns { ref, status, sources }: status is 'idle' (not on screen yet),
  * 'loading' or 'done'; sources is { google } once done.
  */
-export function useLandmarkRatings(landmark, { detail = false, lazy = true, enabled = true } = {}) {
+export function useLandmarkRatings(landmark, { detail = false, lazy = true, enabled = true, priority } = {}) {
   const key = landmark?.id ? `${landmark.regionId ?? landmark.region}/${landmark.id}|${detail ? 1 : 0}` : null;
   const [node, setNode] = useState(null);
   const [visibleKey, setVisibleKey] = useState(null);
@@ -42,7 +43,7 @@ export function useLandmarkRatings(landmark, { detail = false, lazy = true, enab
   useEffect(() => {
     if (!visible) return undefined;
     let cancelled = false;
-    loadLandmarkRatings(landmark, { detail }).then((sources) => {
+    loadLandmarkRatings(landmark, { detail, ...(priority !== undefined ? { priority } : {}) }).then((sources) => {
       if (!cancelled) setState({ key, sources });
     });
     return () => {

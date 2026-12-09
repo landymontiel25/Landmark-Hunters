@@ -7,8 +7,10 @@ import { CITIES } from '../screens/officialOnboardingSteps';
 import { isClosedForSeason } from '../lib/closedPlace';
 import { isClosedNow } from '../lib/nearbyPicks';
 import { rankPlaces } from '../lib/maprRank/surfaces';
+import RATING_SOURCE_IDS from './ratingSourceIds.json';
 
 // The owner's 34 Park City places (2026-12-01), in the owner's order, with
+// 30 restaurants added 2026-12-08 after the owner's Eating group (64 in all),
 // the owner's coordinates. Three were far from OpenStreetMap's point and use
 // OSM's instead (owner's call, 2026-12-01), and Guardsman Pass is OSM's pass
 // summit (the owner's table had no verified point for it).
@@ -33,6 +35,38 @@ const TABLE = [
   ['Glitretind Restaurant, Stein Eriksen Lodge', 'Eating', 40.62239, -111.49147],
   ['Royal Street Café, Silver Lake Lodge', 'Eating', 40.62306, -111.48858],
   ['Lookout Cabin', 'Eating', 40.683255, -111.575235],
+  // 30 restaurants added 2026-12-08, at OpenStreetMap's (Nominatim) points;
+  // only their Google place IDs are stored (ratingSourceIds.json).
+  ['Nosh', 'Eating', 40.66126, -111.49983],
+  ['Big Dipper', 'Eating', 40.64135, -111.49467],
+  ['The Bridge Cafe & Grill', 'Eating', 40.64764, -111.49877],
+  ['Five5eeds', 'Eating', 40.66253, -111.50976],
+  ["Ruth's Chris Steak House", 'Eating', 40.66217, -111.51364],
+  ['Sterling Steak & Lounge', 'Eating', 40.7213, -111.53857],
+  ['Twisted Fern', 'Eating', 40.66203, -111.50766],
+  ['Kuchu Shabu', 'Eating', 40.68475, -111.55731],
+  ['Baan Thai Cuisine & Bar', 'Eating', 40.64739, -111.49739],
+  ["Sammy's Bistro", 'Eating', 40.66126, -111.50073],
+  ['Vessel Kitchen', 'Eating', 40.72427, -111.54209],
+  ['Hearth and Hill', 'Eating', 40.72045, -111.53918],
+  ['The Nelson Cottage by High West', 'Eating', 40.64622, -111.49838],
+  ['Yuki Yama Sushi', 'Eating', 40.64563, -111.49677],
+  ['KANEO', 'Eating', 40.64435, -111.49605],
+  ["Fletcher's", 'Eating', 40.64531, -111.49659],
+  ['Saltbox', 'Eating', 40.66245, -111.49848],
+  ['Matilda', 'Eating', 40.66253, -111.50976],
+  ['Courchevel Bistro', 'Eating', 40.64642, -111.49693],
+  ["Billy Blanco's", 'Eating', 40.74995, -111.5717],
+  ["Davanza's", 'Eating', 40.64652, -111.49816],
+  ['Fuego Bistro and Pizzeria', 'Eating', 40.66368, -111.49582],
+  ["Butcher's Chop House & Bar", 'Eating', 40.64706, -111.49816],
+  ['Freshies Lobster Co.', 'Eating', 40.66235, -111.49695],
+  ['Grappa', 'Eating', 40.64073, -111.49436],
+  ["Bartolo's", 'Eating', 40.72163, -111.539],
+  ['Purple Sage', 'Eating', 40.64373, -111.49551],
+  ['Cortona Italian Cafe', 'Eating', 40.72497, -111.54239],
+  ['The Hirsch, Goldener Hirsch', 'Eating', 40.6225, -111.48889],
+  ['Tupelo', 'Eating', 40.66388, -111.50008],
   ['Guardsman Pass Overlook', 'Viewpoint', 40.606735, -111.554929], // OSM
   ['McPolin Farm', 'Viewpoint', 40.677228, -111.527224], // OSM
   ['Jordanelle State Park, Hailstone', 'Viewpoint', 40.619964, -111.409709],
@@ -50,14 +84,16 @@ const TABLE = [
 ];
 const byName = (n) => PARK_CITY_LANDMARKS.find((l) => l.name === n);
 const SKI_AREAS = TABLE.slice(0, 6).map(([n]) => n);
+// The 30 restaurants added 2026-12-08: the rows after Lookout Cabin.
+const NEW_RESTAURANTS = TABLE.slice(20, 50).map(([n]) => n);
 
 describe('Park City', () => {
-  it("lists the owner's 34 places in order, one pin each, at the listed coordinates", () => {
+  it("lists the 64 places in order, one pin each, at the listed coordinates", () => {
     expect(PARK_CITY_LANDMARKS.map((l) => l.name)).toEqual(TABLE.map(([n]) => n));
     for (const [name, , lat, lng] of TABLE) expect([name, byName(name).lat, byName(name).lng]).toEqual([name, lat, lng]);
-    expect(new Set(PARK_CITY_LANDMARKS.map((l) => l.id)).size).toBe(34);
+    expect(new Set(PARK_CITY_LANDMARKS.map((l) => l.id)).size).toBe(64);
     // On the map: every one is in the app-wide catalog under Park City.
-    expect(ALL_LANDMARKS.filter((l) => l.regionId === 'park-city')).toHaveLength(34);
+    expect(ALL_LANDMARKS.filter((l) => l.regionId === 'park-city')).toHaveLength(64);
   });
 
   it('is a city like the others: picker, onboarding, time zone, map area', () => {
@@ -123,11 +159,32 @@ describe('Park City', () => {
     const places = PARK_CITY_LANDMARKS.map((l) => ({ ...l, regionId: 'park-city' }));
     const christmas = rankPlaces({ places, now: new Date(2026, 11, 25, 12).getTime() }).ranked.map((p) => p.id);
     expect(christmas).not.toContain('guardsman-pass-overlook');
-    expect(christmas).toHaveLength(33);
+    expect(christmas).toHaveLength(63);
     const july = rankPlaces({ places, now: new Date(2027, 6, 4, 12).getTime() }).ranked.map((p) => p.id);
     expect(july).toContain('guardsman-pass-overlook');
     // No other Park City place is closed for the season.
     expect(PARK_CITY_LANDMARKS.filter((l) => l.seasonalClosure).map((l) => l.name)).toEqual(['Guardsman Pass Overlook']);
+  });
+
+  it('links every Park City food place to its Google place ID, and stores no Google rating', () => {
+    const food = PARK_CITY_LANDMARKS.filter((l) => l.categories.includes('food'));
+    expect(food).toHaveLength(39);
+    const missing = NEW_RESTAURANTS.filter((n) => !RATING_SOURCE_IDS[`park-city/${byName(n).id}`]?.googlePlaceId);
+    expect(missing).toEqual([]);
+    for (const n of NEW_RESTAURANTS) expect(RATING_SOURCE_IDS[`park-city/${byName(n).id}`].googlePlaceId).toMatch(/^ChIJ/);
+    // Google's terms: only the place ID may be stored; ratings load live.
+    const text = JSON.stringify(PARK_CITY_LANDMARKS);
+    expect(text).not.toMatch(/googleRating|googleReviewCount|userRatingCount|"rating"/);
+  });
+
+  it('gives the added restaurants ids and names no other landmark uses', () => {
+    const added = NEW_RESTAURANTS.map(byName);
+    const others = ALL_LANDMARKS.filter((l) => !added.some((a) => a.id === l.id && l.regionId === 'park-city'));
+    const otherIds = new Set(others.map((l) => l.id));
+    const otherNames = new Set(others.map((l) => l.name.toLowerCase()));
+    expect(added.filter((l) => otherIds.has(l.id)).map((l) => l.id)).toEqual([]);
+    expect(added.filter((l) => otherNames.has(l.name.toLowerCase())).map((l) => l.name)).toEqual([]);
+    expect(new Set(added.map((l) => l.id)).size).toBe(30);
   });
 
   it('gives every place a summary and sourced facts', () => {

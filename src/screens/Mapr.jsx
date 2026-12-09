@@ -38,6 +38,7 @@ import { useShownLogger } from '../lib/useShownLogger';
 import { directionsStopFor } from '../lib/directionsStop';
 import MaprRateCard from '../components/MaprRateCard';
 import PickVoteButtons from '../components/PickVoteButtons';
+import MaprStopRatings from '../components/ratings/MaprStopRatings';
 import { usePickVotes } from '../lib/usePickVotes';
 import { authHeaders } from '../lib/apiAuth';
 import { fetchJson, friendlyError } from '../lib/friendlyError';
@@ -1141,8 +1142,10 @@ export default function Mapr() {
                   const sLng = stop.lng ?? lm?.lng;
                   const meters = coords && Number.isFinite(sLat) && Number.isFinite(sLng) ? distanceMeters(coords.lat, coords.lng, sLat, sLng) : null;
                   const community = communityRatings?.[stop.createdId || stop.id];
+                  // Top rated's order only; the card shows Google's line and
+                  // the Landmark Hunters average, each labeled (MaprStopRatings).
                   const stars = stop.rating ?? (community?.count ? Math.round(community.avg * 10) / 10 : null);
-                  return { stop, idx, meters, stars };
+                  return { stop, idx, meters, stars, community };
                 });
                 const far = (e) => (e.meters == null ? Infinity : e.meters);
                 if (sortBy === 'closest') entries.sort((a, b) => far(a) - far(b) || a.idx - b.idx);
@@ -1169,7 +1172,7 @@ export default function Mapr() {
                       ))}
                     </div>
                   )}
-                  {entries.map(({ stop, idx, stars }) => {
+                  {entries.map(({ stop, idx, community }) => {
                     // Every card is tappable right away, whether it's a
                     // catalog stop, one Mapr already turned into a real
                     // landmark (createdId/createdRegion), or one still
@@ -1213,19 +1216,14 @@ export default function Mapr() {
                               {!resolved && stop.place ? ` (${stop.place})` : ''}
                             </strong>
                             {stop.address && <span className="chatlab-stop-address">{'\u{1F4CD}'} {stop.address}</span>}
-                            {(distance || loading || stars != null) && (
+                            {(distance || loading) && (
                               <span className="chatlab-stop-meta">
-                                {loading ? (
-                                  <span>Loading card, please wait a moment…</span>
-                                ) : (
-                                  <span>
-                                    {distance}
-                                    {distance && stars != null ? ' · ' : ''}
-                                    {stars != null ? `\u{2605} ${stars.toFixed(1)}` : ''}
-                                  </span>
-                                )}
+                                {loading ? <span>Loading card, please wait a moment…</span> : <span>{distance}</span>}
                               </span>
                             )}
+                            {/* Google's line (catalog stops) and the Landmark Hunters
+                                average, never an unlabeled star (owner, 2026-12-08). */}
+                            <MaprStopRatings landmark={catalogLm ? { ...catalogLm, regionId: catalogLm.regionId ?? stop.region } : null} community={community} />
                             <span>{stop.reason}</span>
                             {stop.createFailed && <span className="chatlab-stop-address">I couldn't open this one. Tap to try again, or use Directions below.</span>}
                           </div>

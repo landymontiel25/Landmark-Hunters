@@ -1,5 +1,6 @@
 import { SIMILAR_LIMIT } from '../../lib/nearbyPicks';
 import { usePickVotes } from '../../lib/usePickVotes';
+import { useListGoogleRatings } from '../../lib/useListGoogleRatings';
 import { useReadyItems } from './useNearbyPicks';
 import { useShownEffect } from './useShownEffect';
 import PickCard from './PickCard';
@@ -13,6 +14,8 @@ export default function BecauseYouLikedRow({ liked, places, limit = SIMILAR_LIMI
   const ready = useReadyItems(places, limit);
   const { votes, removed, vote, retry } = usePickVotes({ uid, origin });
   const shown = ready.filter((p) => !removed.has(p.id));
+  // Google's line for the whole row in one go.
+  const lineFor = useListGoogleRatings(shown);
   useShownEffect(liked ? onShown : null, shown);
   if (!liked || !shown.length) return null;
   return (
@@ -23,6 +26,7 @@ export default function BecauseYouLikedRow({ liked, places, limit = SIMILAR_LIMI
           <PickCard
             key={`${p.region}/${p.id}`}
             pick={p}
+            rating={lineFor(p)}
             showTag={false}
             voteSlot={
               uid ? (

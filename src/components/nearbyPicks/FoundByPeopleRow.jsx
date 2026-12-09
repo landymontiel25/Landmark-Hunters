@@ -1,6 +1,7 @@
 import { FOUND_ROW_MIN } from '../../lib/communityLabels';
 import { SIMILAR_LIMIT } from '../../lib/nearbyPicks';
 import { usePickVotes } from '../../lib/usePickVotes';
+import { useListGoogleRatings } from '../../lib/useListGoogleRatings';
 import { useReadyItems } from './useNearbyPicks';
 import { useShownEffect } from './useShownEffect';
 import PickCard from './PickCard';
@@ -13,6 +14,8 @@ export default function FoundByPeopleRow({ places, limit = SIMILAR_LIMIT, uid = 
   const ready = useReadyItems(places, limit);
   const { votes, removed, vote, retry } = usePickVotes({ uid, origin });
   const shown = ready.filter((p) => !removed.has(p.id));
+  // Google's line for the whole row in one go.
+  const lineFor = useListGoogleRatings(shown);
   // 3 or more, counted on what's still on screen ("Not for me" takes one out).
   const enough = shown.length >= FOUND_ROW_MIN;
   useShownEffect(enough ? onShown : null, shown);
@@ -25,6 +28,7 @@ export default function FoundByPeopleRow({ places, limit = SIMILAR_LIMIT, uid = 
           <PickCard
             key={`${p.region}/${p.id}`}
             pick={p}
+            rating={lineFor(p)}
             showTag={false}
             voteSlot={
               uid ? (

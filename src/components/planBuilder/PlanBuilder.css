@@ -341,6 +341,15 @@ html[data-theme='dark'] .pb {
   line-height: 18px;
   font-variant-numeric: tabular-nums;
 }
+/* Google's line (GoogleRatingLine, compact) in the text column, under the
+   pick's name and time: the row stays photo | text | check, the check
+   centred. One line; short of room, the review count takes the ellipsis. */
+.pb-pick-rating {
+  color: var(--pb-text);
+}
+.pb-stop-rating {
+  color: var(--pb-text);
+}
 .pb-box {
   flex-shrink: 0;
   display: grid;
@@ -557,6 +566,12 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
   letter-spacing: -0.01em;
   color: var(--pb-text);
 }
+.pb-sheet-rating {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--pb-text);
+}
 .pb-sheet-summary {
   margin: 6px 0 0;
   font-size: 15px;
@@ -732,6 +747,44 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
   font-size: 11px;
   line-height: 13px;
 }
+/* In a tile the text column opens up (display: contents) so the row's
+   button is a grid: the photo beside the name and time, and Google's line
+   under both, across the photo's width too, so star, rating and Google's
+   credit fit. One line at the tile's meta size (Google's credit keeps its
+   own 12px minimum); short of room the review count takes the ellipsis.
+   The check keeps its own column and is never pushed. */
+.oof-plan .pb-pick-open {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  grid-template-areas:
+    'photo name'
+    'photo meta'
+    'rating rating';
+  align-items: center;
+  column-gap: 5px;
+  row-gap: 0;
+}
+.oof-plan .pb-pick-text {
+  display: contents;
+}
+.oof-plan .pb-pick-photo {
+  grid-area: photo;
+}
+.oof-plan .pb-pick-name {
+  grid-area: name;
+  min-width: 0;
+}
+.oof-plan .pb-pick-meta {
+  grid-area: meta;
+  min-width: 0;
+}
+.oof-plan .pb-pick-rating {
+  grid-area: rating;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 14px;
+  min-height: 14px;
+}
 /* The check keeps a 44pt target (HIG) around its 20px box. */
 .oof-plan .pb-pick-check {
   align-self: stretch;
@@ -819,6 +872,11 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
 .oof-plan .pb-stop-time {
   font-size: 11px;
   line-height: 13px;
+}
+.oof-plan .pb-stop-rating {
+  font-size: 11px;
+  line-height: 14px;
+  min-height: 14px;
 }
 .oof-plan .pb-leg {
   padding: 0 0 0 26px;

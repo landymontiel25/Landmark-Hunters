@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { MOODS, MOOD_SORTS, TOP_MOOD, moodCandidates, moodPlaces } from '../../lib/nearbyPicks';
 import { useTopRatings } from '../../lib/useTopRatings';
+import { useListGoogleRatings } from '../../lib/useListGoogleRatings';
 
 // How many places Highest rated looks up on Google (owner, 2026-11-08: 120
 // per sort and mood used up the daily lookup cap). Hand-picked first.
@@ -67,6 +68,9 @@ export default function MoodCarousel({ pool, ratings, initialMood = null, initia
     return rank(moodPlaces({ moodId: mood, pool, sort: 'closest', ratings, limit: 60, moods })).slice(0, 12);
   }, [mood, pool, sort, ratings, moods, rank, ratedCands, top.google]);
   const ready = useReadyItems(places, 8);
+  // Google's line on every place, whatever the sort, for the list at once
+  // (Highest rated's answers are already in memory: no second call).
+  const lineFor = useListGoogleRatings(ready);
   useShownEffect(onShown, ready);
 
   return (
@@ -145,6 +149,7 @@ export default function MoodCarousel({ pool, ratings, initialMood = null, initia
                   <PickRow
                     key={`${p.region}/${p.id}`}
                     pick={p}
+                    rating={lineFor(p)}
                     action={
                       <DirectionsButton place={p} name={p.name} lat={p.lat} lng={p.lng} className="btn btn-ghost btn-sm">
                         Directions
@@ -156,7 +161,7 @@ export default function MoodCarousel({ pool, ratings, initialMood = null, initia
             ) : (
               <div className="mpp-carousel">
                 {ready.map((p) => (
-                  <PickCard key={`${p.region}/${p.id}`} pick={p} showTag={false} />
+                  <PickCard key={`${p.region}/${p.id}`} pick={p} rating={lineFor(p)} showTag={false} />
                 ))}
               </div>
             )

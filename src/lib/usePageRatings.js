@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { loadLandmarkRatings, LOOKUP_DELAY_MS } from './landmarkRatings';
+import { loadLandmarkRatings, RATING_PRIORITY } from './landmarkRatings';
 
 // Google ratings for a page of the Landmarks list,
 // loaded up front instead of row by row as you scroll (owner, 2026-11-05: the
@@ -12,18 +12,17 @@ import { loadLandmarkRatings, LOOKUP_DELAY_MS } from './landmarkRatings';
 // only for the current and next page, and are dropped as soon as the pages
 // move on. Going back a page asks again.
 //
-// Requests go out BATCH at a time and the loop stops between batches when the
-// page changes, so flipping through pages quickly does not pile up calls for
-// pages nobody is looking at. (loadLandmarkRatings also shares a request
-// already in flight, so a row that asks for the same place makes no second
-// call, and it pauses a minute after a 401/429/503.) 12 at once (it was 6):
-// a page of 25 is three rounds instead of five. That changes how fast, not
-// how many: still one call per place on the two pages, well inside the
-// endpoint's per-account limit.
-const BATCH = 12;
-// A page waits LOOKUP_DELAY_MS before it looks anything up, and a page you
-// leave inside that time looks up nothing (owner, 2026-11-10: tapping Next,
-// Next, Next paid for pages nobody read).
+// Both pages ask at once, the moment the page shows (owner, 2026-12-08:
+// ratings must already be there when the tab opens; they took ~15 s when
+// the pages waited for Popular's order and went out 12 at a time). The page
+// you're on goes to the front of loadLandmarkRatings's queue, the next page
+// right behind it, and Popular's ranking after both, so the page on screen
+// never waits on other work. loadLandmarkRatings shares a request already in
+// flight (a place Popular asked about costs no second call), keeps at most
+// 24 running and pauses a minute after a 401/429/503. When the page changes,
+// lookups for the old pages that haven't started are dropped (owner,
+// 2026-11-10: tapping Next, Next, Next paid for pages nobody read).
+// Still one call per place on the two pages.
 
 const NONE = {};
 
@@ -32,10 +31,12 @@ export const ratingKey = (l) => `${l.regionId ?? l.region}/${l.id}`;
 // current / next: the landmarks on this page and on the next one (items that
 // are not places, like a divider, are skipped). Returns { [region/id]: sources }.
 // Every answer is kept, a failed or paused one too (`failed: true`), so each
-// card settles on a rating or "No ratings yet" instead of waiting forever
+// card settles on a rating or "No Google reviews yet" instead of waiting forever
 // (owner, 2026-12-08). Rows never look themselves up, so nothing is lost:
-// leaving the page and coming back asks again.
-export function usePageRatings(current, next, enabled = true) {
+// leaving the page and coming back asks again. delayMs: wait this long
+// first, and ask nothing if the page changes inside it (a search passes
+// LOOKUP_DELAY_MS, so only the results you stop typing on are looked up).
+export function usePageRatings(current, next, enabled = true, { delayMs = 0 } = {}) {
   const places = (list) => list.filter((l) => l && l.id && (l.regionId ?? l.region));
   const currentSig = places(current).map(ratingKey).join('|');
   const nextSig = places(next).map(ratingKey).join('|');
@@ -44,38 +45,35 @@ export function usePageRatings(current, next, enabled = true) {
 
   useEffect(() => {
     if (!enabled) return undefined;
-    let cancelled = false;
-    const groups = [places(current), places(next)];
-    const wanted = new Set(groups.flat().map(ratingKey));
+    const ctrl = new AbortController();
+    const groups = [
+      [places(current), RATING_PRIORITY.page],
+      [places(next), RATING_PRIORITY.nextPage],
+    ];
+    const wanted = new Set(groups.flatMap(([g]) => g).map(ratingKey));
     // Drop the answers of pages we have moved past.
     store.current = Object.fromEntries(Object.entries(store.current).filter(([k]) => wanted.has(k)));
-    let timer;
-    (async () => {
-      await new Promise((resolve) => {
-        timer = setTimeout(resolve, LOOKUP_DELAY_MS);
-      });
-      for (const group of groups) {
-        const todo = group.filter((l) => !store.current[ratingKey(l)]);
-        for (let i = 0; i < todo.length; i += BATCH) {
-          if (cancelled) return;
-          await Promise.all(
-            todo.slice(i, i + BATCH).map(async (l) => {
-              const sources = await loadLandmarkRatings(l);
-              if (cancelled || !sources) return;
-              store.current = { ...store.current, [ratingKey(l)]: sources };
-              setData(store.current);
-            })
-          );
+    const ask = () => {
+      for (const [group, priority] of groups) {
+        for (const l of group) {
+          if (store.current[ratingKey(l)]) continue;
+          loadLandmarkRatings(l, { priority, signal: ctrl.signal }).then((sources) => {
+            if (ctrl.signal.aborted || !sources) return;
+            store.current = { ...store.current, [ratingKey(l)]: sources };
+            setData(store.current);
+          });
         }
       }
-    })();
+    };
+    const timer = delayMs > 0 ? setTimeout(ask, delayMs) : null;
+    if (!timer) ask();
     return () => {
-      cancelled = true;
       clearTimeout(timer);
+      ctrl.abort();
     };
     // The page contents are captured by the signatures.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, currentSig, nextSig]);
+  }, [enabled, currentSig, nextSig, delayMs]);
 
   // Only what this page and the next one need, even if an answer for a page
   // we left is still in `data`.
