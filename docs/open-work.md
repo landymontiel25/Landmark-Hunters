@@ -3,6 +3,46 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Lake Como facts sourced (2026-12-09)
+
+- **Every fact in `src/data/landmarks.lakecomo.js` now cites an https page**
+  (`factSources`). Of the 547 old facts on the 59 landmarks, none were kept
+  word for word; 253 rewritten to what a page states (18 of them corrected
+  where a page contradicted the old line) and 74 new sourced facts added;
+  289 dropped with no source and 8 more for the rules below. 327 facts in all;
+  49 of the 59 landmarks have 5 or more.
+- **Dropped on purpose:** the Porta Torre height (English Wikipedia says
+  40 m, Italian 34 m); the Sinigaglia 2026 redevelopment line; the Villa
+  Olmo "interior opens only during exhibitions" line; the Orrido entrance
+  date. The Orrido's 1.5 million years is cited to its own site
+  (orridobellano.eu), as is the Boldoni quote. Isola Comacina keeps nothing
+  about its restaurant, café or artists' houses (closed since COVID).
+  Punta Spartivento keeps only lines from pages that describe the point
+  (Italian Wikipedia's Lago di Como and Bellagio, English Wikipedia's
+  Bellagio park-and-marina line).
+- **Fewer than five, no other source found:** Hotel La Darsena (3),
+  Menaggio Lakefront Promenade (3), Piazza Cavour (3), Punta Spartivento (4),
+  Passerella degli Innamorati (3). **No facts:** La Fabbrica del Gelato,
+  Osteria Il Pozzo, Osteria del Gallo and Piazza Garibaldi (Menaggio), all
+  still mapped in OpenStreetMap (checked 2026-12-09), and the 10/10 Bench,
+  whose two lines cited a Griante page that never names it.
+- **Wrong-business sites:** no fact cites osteriailpozzo.it,
+  osteriadelgallo.it, hoteldarsena.it, gelab.it or lafabbricadelgelato.com,
+  and no Lake Como landmark has a `website` field. Gelab's facts cite
+  gelabgelateria.it.
+- **Renamed:** "Ristorante Terrazza Barchetta" is now "Ristorante Barchetta",
+  the name on ristorantebarchetta.com (id unchanged).
+- **Summaries rewritten plainly from the facts; six tips stay**, each resting
+  on a fact (Sant'Abbondio frescoes, Brunate funicular, Villa Melzi pond,
+  Punta Spartivento walk, Villa Monastero garden, San Giorgio marble floor).
+  The tagline ("Historic villas, lakeside villages & mountain views") was
+  already plain.
+- **`src/data/lakecomoFacts.test.js`** holds the Milan and Paris rules plus
+  English and Italian day names, tolls, tickets, clock times, "throughout the
+  evening", "after dark", staffing lines, "as many as in" and "surpassed",
+  "free" (food terms aside), the wrong-business sites, and the checks above.
+- **Still open:** not verified live on a phone.
+
 ## Paris facts sourced (2026-12-09, NOT verified live)
 
 - **Every fact in `src/data/landmarks.paris.js` now cites an https page**
