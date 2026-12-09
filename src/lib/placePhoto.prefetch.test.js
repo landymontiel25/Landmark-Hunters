@@ -62,7 +62,9 @@ describe('placePhoto (owner, 2026-11-16)', () => {
 
   it('a daily-limit 429 pauses until the next hour and answers waiting lookups "no photo for now" at once', async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-12-08T15:10:00Z'));
+    // Local time: "the next hour" is local, so a UTC instant is off by
+    // 30 minutes in a half-hour time zone.
+    vi.setSystemTime(new Date(2026, 11, 8, 15, 10));
     const { loadPlacePhoto, placePhotoRetryInMs, peekPlacePhoto } = await import('./placePhoto');
     const fj = await import('./friendlyError');
     const spy = vi.spyOn(fj, 'fetchJson').mockRejectedValueOnce(Object.assign(new Error('x'), { status: 429, code: 'daily-limit' }));
