@@ -3,6 +3,60 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## El Escorial facts sourced (2026-12-09, NOT verified live)
+
+- **Every fact in `src/data/landmarks.elescorial.js` now cites an https page**
+  (`factSources`). Of the 645 facts on the 60 landmarks, none is kept word
+  for word: 314 are rewritten to what the source says, 11 corrected where
+  the source disagreed (the basilica's 95-meter cross, the Hall of Battles'
+  size, La Cueva's dates, the Monasterio de Prestado and San Bernabé being
+  in the town of El Escorial, not San Lorenzo, among others), and 49 are
+  new from the same pages. 271 dropped: 253 with no source found and 18
+  that broke the rules (entry routes at the basilica and the Courtyard of
+  the Kings, Charolés's "reserve in advance", Montia's "busiest tourist
+  area", the Arboreto's workshops, the Lonja's "gives access", the Plaza de
+  la Constitución's dance galas and a school probe launch, Pontón's "aims
+  to" and motto, a tourism-portal quote at Paco Pastel and the Cueva del
+  Oso, San Bernabé's comparison with the monastery, the Robledo de Chavela
+  wildfire evacuation, the Fuente del Seminario kiosk's pets line, the
+  Teatro Auditorio's guided visits and Vesta Taberna's chef). A few lines
+  were reworded to stand alone (no "also", "Part of", "owners", "branches",
+  "scenic", "towering", "notable", "significant"). British spellings in the
+  sources (metres, centre, flavours, labourers, honours) are US spelling,
+  like the rest of the file. 374 facts in all; 51 of the 60 landmarks have
+  5 or more.
+- **Owner's specific cuts:** no Restaurante Horizontal chef lines (sources
+  disagree), no Montia Michelin or award lines, no Pontón award lines, no
+  golf green-fee lines, no wildfire evacuation line. No fact or field points
+  Campo a través at campoatraves.es (a florist).
+- **Private places kept**, each with a fact saying so: the Casa-fuerte de El
+  Campillo (an events venue run by a private company), the Tercera Casa de
+  Oficios (private housing), the Cocheras del Rey (private since 1870) and
+  La Granjilla (private since 1870).
+- **Summaries rewritten plainly** from each landmark's own facts. All three
+  tips are gone (golf green fees, "check the program", "book ahead for
+  weekend lunch"). The tagline ("Royal monastery, mountains & Castilian
+  feasts") passes the rules and is unchanged.
+- **Still open:** La Fonda Genara, Los Valencianos, La Parrilla del Príncipe
+  and Campo a través keep 0 facts. OpenStreetMap (2026-12-09) maps Los
+  Valencianos (node 6653652571) and La Parrilla del Príncipe (node
+  9320893612) at their points with no disused tags; Fonda Genara and Campo
+  a través have no OSM element (an unnamed "Helados artesanos" node
+  9319564129 sits about 100 m from Campo a través), but no page says either
+  closed. The Lonja, the Plaza de la Constitución, Pontón, the Fuente del
+  Seminario and the Teatro Auditorio have 3 or 4 facts. Not verified live
+  on a phone.
+- **`src/data/elescorialFacts.test.js`** holds El Escorial to the Cape Town
+  rules plus: Spanish day names; staffing (owner, chef, chef-owner,
+  management, "led by", "executive chef"); recurring activities (guided
+  tours or visits, training sessions, workshops on offer, annual, each
+  year); visiting info (entrances, entry routes, "gives access", "open to
+  visitors on", "can be visited", "reserve in advance"); side-business
+  lines ("also runs", "runs a ... cart/pizzeria/shop"); event lines
+  (evacuations, wildfires); Repsol and prizes; Spanish house-number
+  addresses; and US spelling. It also pins the owner's cuts above, the
+  private places' private fact, and keeps campoatraves.es out.
+
 ## Cape Town facts sourced (2026-12-09, NOT verified live)
 
 - **Every fact in `src/data/landmarks.capetown.js` now cites an https page**
