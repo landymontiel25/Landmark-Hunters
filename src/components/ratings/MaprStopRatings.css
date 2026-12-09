@@ -1,0 +1,13 @@
+/* A Mapr reply's place card (MaprStopRatings.jsx): Google's line, then the
+   Landmark Hunters average under it. The card's text rule
+   (.chatlab-stop-text span, theme.css) sets every span to 0.74rem; Google's
+   credit keeps Google's own 12px minimum. */
+.chatlab-stop-ratings {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.chatlab-stop-text .chatlab-stop-ratings .gmp-attribution {
+  font-size: 12px;
+}

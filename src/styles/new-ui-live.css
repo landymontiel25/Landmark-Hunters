@@ -1442,43 +1442,25 @@ html[data-theme] body .route-step .card.it-stop .it-stop-photo .landmark-thumb-f
   display: grid;
   place-items: center;
 }
-/* Name and its rating on one line; the rating never wraps under it. */
+/* The name, then Google's line under it (GoogleRatingLine: "⭐ 4.6 (2,340
+   reviews) Google Maps" or "No Google reviews yet"; owner, 2026-12-08). */
 html[data-theme] body .route-step .card.it-stop .it-stop-head {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
   margin-bottom: -8px;
 }
 html[data-theme] body .route-step .card.it-stop .it-stop-head .it-stop-name {
-  flex: 1;
   min-width: 0;
 }
+/* Meta size (13/18), black in both themes; the count wraps whole and
+   Google's credit keeps Google's own minimums (theme.css .gmp-attribution). */
 html[data-theme] body .route-step .card.it-stop .it-stop-rating {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  flex-shrink: 0;
-  font-size: 15px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-html[data-theme] body .route-step .card.it-stop .it-stop-rating [aria-hidden='true'] {
-  color: var(--gold);
-}
-/* Google's credit at Google's own minimums: text 12 px, weight 400 (the
-   logo keeps its own 16 to 19 px height from theme.css). */
-html[data-theme] body .route-step .card.it-stop .it-stop-rating .gmp-attribution {
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 18px;
   font-weight: 400;
-}
-html[data-theme] body .route-step .card.it-stop .it-stop-new {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--nl-gold-soft);
-  color: var(--nl-gold-text);
-  font-size: 12px;
-  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 /* The super short description, smaller and grey (owner, 2026-11-15,
    2026-11-16), at 5:1 or better in both themes. One line on an iPhone. */
@@ -1790,8 +1772,9 @@ html body[data-apple='landmarks'] .aps-live .lm-card-photo > .lr-thumb-btn {
 
 /* Landmarks list: the distance on the first meta line, then Rate and the
    ratings on the line below (owner, 2026-11-15): Google's, the Landmark
-   Hunters average, a placeholder, or "No ratings yet" (2026-12-08), so the
-   line is never empty now; the :empty rule is only a guard. */
+   Hunters average, a placeholder, "No Google reviews yet" or "Sign in to
+   see Google reviews" (2026-12-08), so the line is never empty now; the
+   :empty rule is only a guard. */
 html body[data-apple='landmarks'] .aps-live .lm-card .lr-meta .distance-tag {
   font-weight: 600;
 }

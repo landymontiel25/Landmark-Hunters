@@ -3,9 +3,7 @@ import CheckInButton from './CheckInButton';
 import DirectionsButton from './DirectionsButton';
 import LandmarkThumb from './LandmarkThumb';
 import RatingsSection from './ratings/RatingsSection';
-import GoogleAttribution from './ratings/GoogleAttribution';
-import { useLandmarkRatings } from '../lib/useLandmarkRatings';
-import { hasRating } from '../lib/ratingSources';
+import { LandmarkGoogleRatingLine } from './ratings/GoogleRatingLine';
 import { costLine, descriptionLine, fallbackWhy, timeLine } from '../lib/stopCard';
 import { loadWhyGo, whyKey } from '../lib/whyGoApi';
 import { missionOf } from '../lib/missions';
@@ -13,8 +11,9 @@ import { StarIcon, TargetIcon } from './HeadingIcons';
 import { safeHref } from '../lib/safeHref';
 
 // One stop on an itinerary (owner, 2026-11-14, 2026-11-15). In this order:
-// a big photo; the name with its Google rating beside it (or "New" when
-// Google has none); a super short description; the buttons (Get directions,
+// a big photo; the name with Google's line under it ("⭐ 4.6 (2,340 reviews)
+// Google Maps", or "No Google reviews yet"; owner, 2026-12-08); a super
+// short description; the buttons (Get directions,
 // Check in; Book now removed, owner 2026-11-16); then "Show more". Show more
 // opens, top first: Free or Needs a ticket, "Time Spent: ~x hr/min",
 // the place's "Mission:" when it has one (the Abacos, owner 2026-11-16),
@@ -22,26 +21,12 @@ import { safeHref } from '../lib/safeHref';
 // own data, api/why-go.js), the place's Google reviews (loaded only when
 // you open it; each lookup is billed), and Remove from trip.
 
-// "★ 4.6" next to the name. Google's rating only, with Google's credit as
-// its rules require; "New" only when Google says it has none. Nothing while
-// it loads, when signed out, or if the lookup fails: never a made-up number.
+// Google's line under the name (GoogleRatingLine: the rating with its review
+// count and Google's credit, a placeholder while it loads, or "No Google
+// reviews yet"; never a made-up number). A place found on the web has no
+// catalog entry to look up, so it has no line.
 function StopRating({ stop }) {
-  const { ref, status, sources } = useLandmarkRatings(stop, { enabled: !stop.external });
-  const google = status === 'done' && hasRating(sources.google) ? sources.google : null;
-  return (
-    <span ref={ref} className="it-stop-rating">
-      {google ? (
-        <>
-          <span aria-label={`Rated ${google.rating.toFixed(1)} out of 5 on Google`}>
-            <span aria-hidden="true">{'★'}</span> {google.rating.toFixed(1)}
-          </span>
-          <GoogleAttribution />
-        </>
-      ) : status === 'done' && sources.googleNoRating ? (
-        <span className="it-stop-new">New</span>
-      ) : null}
-    </span>
-  );
+  return <LandmarkGoogleRatingLine landmark={stop} enabled={!stop.external} className="it-stop-rating" />;
 }
 
 function WhyGo({ stop, batch }) {

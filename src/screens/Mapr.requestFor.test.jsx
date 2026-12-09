@@ -22,7 +22,15 @@ vi.mock('../lib/MyPhotosContext', () => ({ useMyPhotos: () => ({ myPhotos: [] })
 vi.mock('../lib/RatingsContext', () => ({
   useRatings: () => ({
     myReviews: { a: { landmarkId: 'a', landmarkName: 'Autana', ratingTier: 'highly-recommend', categories: ['food'], comment: 'great' } },
+    // The app's own average for one catalog stop (the ratings line test).
+    ratings: { 'elbow-reef-lighthouse': { avg: 4.25, count: 12 } },
   }),
+}));
+// Google's answer per catalog landmark (a stop card's Google line).
+const googleAnswers = vi.hoisted(() => ({}));
+vi.mock('../lib/landmarkRatings', () => ({
+  LOOKUP_DELAY_MS: 0,
+  loadLandmarkRatings: (l) => Promise.resolve(googleAnswers[l.id] || { google: null, googleNoRating: true }),
 }));
 vi.mock('../lib/TripContext', () => ({ useTrip: () => ({ trip: { savedInterests: ['food'], activeRegion: null }, updateTrip: () => {} }) }));
 vi.mock('../lib/GeoContext', () => ({ useGeo: () => ({ coords: null, error: null }) }));
@@ -272,7 +280,10 @@ describe('ordering the places in a reply', () => {
     expect(button("Mapr's order").getAttribute('aria-pressed')).toBe('true');
     await click('Top rated');
     expect(names()).toEqual(['Bistro', 'Autana']);
-    expect(container.textContent).toContain('★ 4.8');
+    // The order uses Mapr's web rating, but an unlabeled star never shows
+    // (owner, 2026-12-08): only Google's line and the Landmark Hunters average.
+    expect(container.textContent).not.toContain('★');
+    expect(container.textContent).not.toContain('4.8');
   });
 
   it('starts on Closest when they asked for places near them', async () => {
@@ -280,6 +291,35 @@ describe('ordering the places in a reply', () => {
     await setValue('arepas near me');
     await submit();
     expect(button('Closest').getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
+describe('ratings on a reply\'s place cards (owner, 2026-12-08)', () => {
+  const card = (name) => [...container.querySelectorAll('.chatlab-stop-card-main')].find((c) => c.querySelector('strong')?.textContent === name);
+
+  it('shows Google\'s rating with its review count, or "No Google reviews yet", and the Landmark Hunters average apart', async () => {
+    googleAnswers['elbow-reef-lighthouse'] = { google: { rating: 4.62, count: 2340 }, googleNoRating: false };
+    h.fetchJson.mockResolvedValue({
+      reply: 'Try these.',
+      stops: [
+        { id: 'elbow-reef-lighthouse', region: 'abacos', name: 'Lighthouse', reason: 'A view', categories: ['history-culture'], rating: 3.1 },
+        { id: 'hope-town-harbour', region: 'abacos', name: 'Harbour', reason: 'Boats', categories: ['history-culture'] },
+        { id: 'web-1', external: true, name: 'Web Cafe', reason: 'Coffee', rating: 4.9 },
+      ],
+      quickReplies: [],
+    });
+    await setValue('somewhere fun');
+    await submit();
+    await act(async () => {});
+    const lighthouse = card('Lighthouse');
+    expect(lighthouse.querySelector('.chatlab-stop-google').textContent).toBe('⭐ 4.6 (2,340 reviews) Google Maps');
+    expect(lighthouse.querySelector('[data-source="landmarkHunters"]').textContent).toBe('⭐ 4.3 · 12 Landmark Hunters ratings');
+    expect(card('Harbour').querySelector('.chatlab-stop-google').textContent).toBe('No Google reviews yet');
+    // A place found on the web: no Google line, and its web star never shows.
+    expect(card('Web Cafe').querySelector('.chatlab-stop-google')).toBeNull();
+    expect(card('Web Cafe').textContent).not.toContain('4.9');
+    expect(lighthouse.textContent).not.toContain('3.1');
+    delete googleAnswers['elbow-reef-lighthouse'];
   });
 });
 

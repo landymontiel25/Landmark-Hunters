@@ -1,6 +1,6 @@
 import { timeoutSignal } from './upstream.js';
 import { safeUri } from './placeLookup.js';
-import { MAX_SNIPPETS, trimSnippet } from '../../src/lib/ratingSources.js';
+import { trimSnippet } from '../../src/lib/ratingSources.js';
 
 // One fetcher per outside source for api/landmark-ratings.js. Each returns a
 // normalized result, or null when the source has nothing (or failed): the
@@ -22,13 +22,29 @@ const str = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 const GOOGLE_CARD_FIELDS = 'rating,userRatingCount,googleMapsUri';
 const GOOGLE_DETAIL_FIELDS = `${GOOGLE_CARD_FIELDS},reviews`;
 
+// The landmark page shows a few recent Google reviews, not a feed (owner,
+// 2026-12-08): the newest 3 of the up to 5 Google sends.
+export const GOOGLE_MAX_SNIPPETS = 3;
+
+// Newest first by Google's publishTime (RFC 3339). Reviews without one keep
+// Google's order after the dated ones.
+const publishedAt = (r) => {
+  const t = Date.parse(r?.publishTime);
+  return Number.isFinite(t) ? t : -Infinity;
+};
+const newestFirst = (reviews) =>
+  reviews
+    .map((r, i) => ({ r, i, t: publishedAt(r) }))
+    .sort((a, b) => b.t - a.t || a.i - b.i)
+    .map(({ r }) => r);
+
 export function normalizeGoogle(data, { detail = false } = {}) {
   const rating = num(data?.rating);
   const count = num(data?.userRatingCount);
   const url = safeUri(data?.googleMapsUri);
   if (rating == null || !count || !url) return null;
   const snippets = detail
-    ? (Array.isArray(data.reviews) ? data.reviews : [])
+    ? newestFirst(Array.isArray(data.reviews) ? data.reviews : [])
         .map((r) => {
           const text = str(r?.text?.text) || str(r?.originalText?.text);
           const author = r?.authorAttribution || {};
@@ -49,7 +65,7 @@ export function normalizeGoogle(data, { detail = false } = {}) {
           };
         })
         .filter(Boolean)
-        .slice(0, MAX_SNIPPETS)
+        .slice(0, GOOGLE_MAX_SNIPPETS)
     : [];
   return { rating, count, url, snippets };
 }

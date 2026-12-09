@@ -1898,7 +1898,8 @@ button.back-sticky,
   white-space: nowrap;
 }
 /* The Landmark Hunters chip ("⭐ 4.3 · 12 Landmark Hunters ratings") and
-   "No ratings yet" wrap the same way, so they fit a two-per-row card on a
+   Google's empty line ("No Google reviews yet", "Sign in to see Google
+   reviews") wrap the same way, so they fit a two-per-row card on a
    375 pt phone, and keep sentence case (.tag is uppercase) (2026-12-08). */
 .ratings-chip-lh,
 .ratings-inline .ratings-none {

@@ -6,8 +6,10 @@ import { MaprLine } from '../NewUI';
 import TripCheckinStep from './TripCheckinStep';
 import CloseButton from './CloseButton';
 import LandmarkSummarySheet from './LandmarkSummarySheet';
+import GoogleRatingLine from '../ratings/GoogleRatingLine';
 import { useGeo } from '../../lib/GeoContext';
 import { usePlacePacksVersion } from '../../lib/placePacks';
+import { useListGoogleRatings } from '../../lib/useListGoogleRatings';
 import { legLabel } from '../../lib/travelModes';
 import { cityById } from '../../screens/officialOnboardingSteps';
 import {
@@ -148,6 +150,12 @@ export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStar
   const options = useMemo(() => recommendedLandmarks(city, categoryIds), [city, categoryIds, catalog]);
   const picks = useMemo(() => options.filter((l) => pickedIds.includes(l.id)), [options, pickedIds]);
   const peek = peekId ? options.find((l) => l.id === peekId) : null;
+  // Google's line on every pick, its quick summary and the plan's stops
+  // (owner, 2026-12-08), looked up for all the options at once (12 at most)
+  // so the lines arrive with the list, not tile by tile. The plan's stops are
+  // picks, so they cost no second call. Nothing is saved (the Test tab's lab
+  // mode included): the answers stay in memory.
+  const lineFor = useListGoogleRatings(options, { enabled: stepId === 'pick' || stepId === 'plan' });
   // A fix far from the trip (planning Miami from Philadelphia) counts as none.
   const hasFix = isNearTrip(coords, picks);
   const gpsLat = hasFix ? roundCoord(coords.lat) : null;
@@ -310,6 +318,9 @@ export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStar
                         <span className="pb-pick-text">
                           <span className="pb-pick-name">{l.name}</span>
                           <span className="pb-pick-meta">~{durationLabel(Number(l.typicalMinutes) || 45)}</span>
+                          {/* Google's line under the time, in the text
+                              column (plain text, nothing to tap). */}
+                          <GoogleRatingLine compact className="pb-pick-rating" {...lineFor(l)} />
                         </span>
                       </button>
                       <button
@@ -334,6 +345,7 @@ export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStar
             {peek && (
               <LandmarkSummarySheet
                 landmark={peek}
+                rating={lineFor(peek)}
                 picked={pickedIds.includes(peek.id)}
                 onToggle={() => toggle(pickedIds, setPickedIds, peek.id)}
                 onClose={() => setPeekId(null)}
@@ -393,6 +405,7 @@ export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStar
                         <span className="pb-stop-time">
                           {at.startLabel} · {durationLabel(at.minutes)}
                         </span>
+                        <GoogleRatingLine compact className="pb-stop-rating" {...lineFor(s)} />
                       </span>
                     </li>
                   </Fragment>

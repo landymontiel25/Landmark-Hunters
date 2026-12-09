@@ -1,4 +1,5 @@
 import { MEAL_LIMIT } from '../../lib/nearbyPicks';
+import { useListGoogleRatings } from '../../lib/useListGoogleRatings';
 import { useReadyItems } from './useNearbyPicks';
 import { useShownEffect } from './useShownEffect';
 import { PickRow } from './PickCard';
@@ -8,6 +9,7 @@ import DirectionsButton from '../DirectionsButton';
 // nearbyPicks.mealPicks; the parent decides when it's meal time.
 export default function MealCard({ places, limit = MEAL_LIMIT, onShown = null }) {
   const ready = useReadyItems(places, limit);
+  const lineFor = useListGoogleRatings(ready);
   useShownEffect(onShown, ready);
   if (!ready.length) return null;
   return (
@@ -18,6 +20,7 @@ export default function MealCard({ places, limit = MEAL_LIMIT, onShown = null })
           <PickRow
             key={`${p.region}/${p.id}`}
             pick={p}
+            rating={lineFor(p)}
             action={
               <DirectionsButton place={p} name={p.name} lat={p.lat} lng={p.lng} className="btn btn-ghost btn-sm">
                 Directions

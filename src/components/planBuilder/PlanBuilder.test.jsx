@@ -26,6 +26,16 @@ vi.mock('../LocationAutocomplete', () => ({
     return <input id={props.id} name={props.name} value={props.value} onChange={(e) => props.onChange(e.target.value)} />;
   },
 }));
+// Google's answers (useListGoogleRatings looks the options up at once):
+// `rate(landmark)` decides each one. No rating unless a test says so.
+const google = vi.hoisted(() => ({ rate: () => ({ google: null, googleNoRating: true }), calls: [] }));
+vi.mock('../../lib/landmarkRatings', () => ({
+  LOOKUP_DELAY_MS: 0,
+  loadLandmarkRatings: (l) => {
+    google.calls.push(l.id);
+    return Promise.resolve(google.rate(l));
+  },
+}));
 const checkinProps = vi.hoisted(() => ({ last: null }));
 vi.mock('./TripCheckinStep', () => ({
   default: (props) => {
@@ -48,6 +58,8 @@ afterEach(() => {
   geo.coords = null;
   geo.loading = false;
   auto.last = null;
+  google.rate = () => ({ google: null, googleNoRating: true });
+  google.calls.length = 0;
 });
 
 async function render(props = {}) {
@@ -496,6 +508,59 @@ describe('PlanBuilder', () => {
     expect($('.pb-lead')).toBeNull();
   });
 
+  it('Google\'s line on every pick, its summary and the plan\'s stops: rating and review count, or "No Google reviews yet", all at once', async () => {
+    const { _resetTopRatings } = await import('../../lib/useTopRatings');
+    _resetTopRatings();
+    const rated = (l) => l.name.length % 2 === 0;
+    google.rate = (l) => (rated(l) ? { google: { rating: 4.62, count: 2340 }, googleNoRating: false } : { google: null, googleNoRating: true });
+    const expected = (name) => (rated({ name }) ? '⭐ 4.6 (2,340 reviews) Google Maps' : 'No Google reviews yet');
+    await render();
+    await toPick();
+    const rows = $$('.pb-pick');
+    expect(rows.length).toBeGreaterThan(1);
+    // Until the list's answers are in, every tile holds its line with a placeholder.
+    rows.forEach((r) => expect(r.querySelector('.pb-pick-rating[data-source="pending"] .skeleton')).toBeTruthy());
+    // The row is photo | text (name, time, Google's line) | check: the line
+    // sits in the text column under the time, and the check comes last.
+    rows.forEach((r) => {
+      expect([...r.children].map((c) => c.className)).toEqual(['pb-pick-open', 'pb-pick-check']);
+      const text = r.querySelector('.pb-pick-text');
+      const order = ['pb-pick-name', 'pb-pick-meta', 'pb-pick-rating'];
+      expect([...text.children].map((c) => order.find((k) => c.classList.contains(k)))).toEqual(order);
+      expect(r.lastElementChild.getAttribute('role')).toBe('checkbox');
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    await act(async () => {});
+    // One lookup per option, for the whole list at once.
+    expect(google.calls).toHaveLength(rows.length);
+    expect(new Set(google.calls).size).toBe(rows.length);
+    const lines = rows.map((r) => [r.querySelector('.pb-pick-name').textContent, r.querySelector('.pb-pick-rating').textContent]);
+    lines.forEach(([name, line]) => expect(line).toBe(expected(name)));
+    expect(lines.some(([, line]) => line.startsWith('⭐'))).toBe(true);
+    expect(lines.some(([, line]) => line === 'No Google reviews yet')).toBe(true);
+
+    // The quick summary shows the same line, with no second lookup.
+    await click(rows[0].querySelector('.pb-pick-open'));
+    const dialog = document.querySelector('[role="dialog"]');
+    expect(dialog.querySelector('.pb-sheet-rating').textContent).toBe(expected(rows[0].querySelector('.pb-pick-name').textContent));
+    await click([...dialog.querySelectorAll('button')].find((b) => b.textContent === 'Close'));
+
+    // The plan's stops too, still no second lookup.
+    const calls = google.calls.length;
+    await click(rows[0].querySelector('[role="checkbox"]'));
+    await click(rows[1].querySelector('[role="checkbox"]'));
+    await click(next());
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    const stops = $$('.pb-stop');
+    expect(stops).toHaveLength(2);
+    stops.forEach((st) => expect(st.querySelector('.pb-stop-rating').textContent).toBe(expected(st.querySelector('.pb-stop-name').textContent)));
+    expect(google.calls).toHaveLength(calls);
+  });
+
   it('new files have no em dashes and never say "Your Mapr Pick"', () => {
     for (const f of [
       'src/components/planBuilder/PlanBuilder.jsx',
@@ -503,6 +568,9 @@ describe('PlanBuilder', () => {
       'src/components/planBuilder/PlanMap.jsx',
       'src/components/planBuilder/PlanBuilder.css',
       'src/components/planBuilder/TripCheckinStep.jsx',
+      'src/components/ratings/GoogleRatingLine.jsx',
+      'src/components/ratings/GoogleRatingLine.css',
+      'src/lib/useListGoogleRatings.js',
       'src/components/itineraryCoach/CoachVisuals.jsx',
       'src/lib/planBuilder.js',
     ]) {

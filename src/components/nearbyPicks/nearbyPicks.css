@@ -302,6 +302,12 @@ body.pin-placing .map-picks {
   color: var(--text-secondary);
 }
 
+/* Google's line (GoogleRatingLine, compact) under the row's meta line. */
+.mpp-row-rating {
+  margin-top: 2px;
+  color: var(--text-secondary);
+}
+
 .mpp-skeleton .mpp-row-img,
 .mpp-skeleton-line {
   background: linear-gradient(90deg, var(--bg-card), var(--bg-card-hover), var(--bg-card));
@@ -425,6 +431,12 @@ body.pin-placing .map-picks {
 .mpp-card-meta {
   margin: 0 0 6px;
   font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+/* Google's line (GoogleRatingLine, compact) under the meta line. */
+.mpp-card-rating {
+  margin: -4px 0 6px;
   color: var(--text-secondary);
 }
 

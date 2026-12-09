@@ -85,10 +85,12 @@ What each one does:
    leads with a saturated field (blue, coral, yellow). A pure white page with
    one thin line of gold is the thing nobody in the top tier looks like.
 2. **They lead with a crowd score; we lead with a reason.** Every place card
-   carries ★ 4.92, "9.4 Exceptional" or "Guest favorite". We never show
-   ratings, prices, hours or opinion words (best, famous, iconic). Each place
-   gets one line on why it is for *you* ("Because you liked Vizcaya"), and
-   every fact names its source.
+   carries ★ 4.92, "9.4 Exceptional" or "Guest favorite". We show Google's
+   rating only with its review count and labeled Google ("⭐ 4.6 (2,340
+   reviews) Google Maps"), next to the separate Landmark Hunters average
+   (owner, 2026-12-08), and never prices, hours or opinion words (best,
+   famous, iconic). Each place still leads with one line on why it's for
+   *you* ("Because you liked Vizcaya"), and every fact names its source.
 3. **Their AI is a button; ours is a guide.** Wanderlog's AI is a gradient
    magic wand; Polarsteps sells an "AI-powered itinerary planner". Neither has
    a name or a voice. Mapr has a name, speaks in the first person, and shows
@@ -111,8 +113,9 @@ What each one does:
   personality. It has a mark (the gold four-point spark), a voice, and the
   only idle motion in the app.
 - **Not:** Loud (no deal badges, no exclamation marks, no highlighter), Data
-  (no dense numbers, no ratings), Atmosphere (no night satellite maps, no
-  glow). Photos give the places their atmosphere; the UI does not add any.
+  (no dense numbers; a rating is one quiet line, Google's with its review
+  count and labeled Google, the Landmark Hunters average apart; owner,
+  2026-12-08), Atmosphere (no night satellite maps, no glow). Photos give the places their atmosphere; the UI does not add any.
 
 ---
 
@@ -284,8 +287,10 @@ tool (no magic wand, no "AI-powered" label).
   afternoon." Two sentences at most on a screen.
 - Specific to you, with the reason: "Because you liked Vizcaya", "It's a
   12 minute walk from your last stop."
-- Facts name their source. No prices, hours, ratings or rankings. No opinion
-  words: best, famous, iconic, must-see, hidden gem, amazing.
+- Facts name their source. No prices, hours or rankings. A place's rating is
+  Google's line on its card, with its review count and labeled Google, never
+  a claim in Mapr's own words (owner, 2026-12-08). No opinion words: best,
+  famous, iconic, must-see, hidden gem, amazing.
 - No exclamation marks. No emoji. No "As an AI". No "Great choice".
 - When unsure, says so plainly: "I don't know when it opens. Here's the
   source I'd check."
@@ -334,7 +339,9 @@ Use these before making a new one. Each has a class in `NewUILab.css`.
 - [ ] Gold appears only for Mapr, the one main action, and progress.
 - [ ] Inter only; sizes from the type table.
 - [ ] 16 pt gutter, 4 pt grid, pills for every button.
-- [ ] No ratings, prices, hours, opinion words; every fact has a source.
+- [ ] Ratings only as Google's line (rating, review count, labeled Google)
+      beside the separate Landmark Hunters average (owner, 2026-12-08); no
+      prices, hours, opinion words; every fact has a source.
 - [ ] At most one Mapr line; Mapr's words follow section 9.
 - [ ] Text on photos is white on the dark gradient.
 - [ ] Nothing moves on its own except the Mapr spark; reduced motion respected.

@@ -25,11 +25,15 @@ afterEach(() => {
 const checkIn = vi.fn();
 const toggleLandmark = vi.fn();
 
-// What the list asked usePageRatings for, newest last: { current, next, enabled }.
+// What the list asked usePageRatings for, newest last: { current, next, enabled, opts }.
 const pageCalls = [];
 
-async function renderIt({ props = {}, ratings = {}, realCardLine = false, signedOut = false, pageAnswer = null } = {}) {
+async function renderIt({ props = {}, ratings = {}, realCardLine = false, signedOut = false, authLoading = false, pageAnswer = null, topReady = true } = {}) {
   const user = signedOut ? null : { uid: 'me', email: 'me@x.com' };
+  // A test that renders more than once unmounts the list before, or its
+  // timers would re-render it into this one's pageCalls.
+  act(() => root?.unmount());
+  el?.remove();
   pageCalls.length = 0;
   vi.doMock('../lib/TripContext', () => ({
     useTrip: () => ({
@@ -52,18 +56,18 @@ async function renderIt({ props = {}, ratings = {}, realCardLine = false, signed
   vi.doMock('../lib/useCheckIn', () => ({
     useCheckIn: () => ({ user, firebaseEnabled: true, claimedMap: {}, checkingIn: null, checkIn }),
   }));
-  vi.doMock('../lib/AuthContext', () => ({ useAuth: () => ({ user, firebaseEnabled: true }) }));
+  vi.doMock('../lib/AuthContext', () => ({ useAuth: () => ({ user, firebaseEnabled: true, loading: authLoading }) }));
   vi.doMock('../lib/RatingsContext', () => ({ useRatings: () => ({ ratings, myReviews: {}, reload: () => Promise.resolve() }) }));
   vi.doMock('../lib/MyPhotosContext', () => ({ useMyPhotos: () => ({ myPhotos: {} }) }));
   vi.doMock('../lib/LandmarkEditsContext', () => ({ useLandmarkEdits: () => ({ applyEdit: (l) => l }) }));
   vi.doMock('../lib/UnitsContext', () => ({ useUnits: () => ({ units: 'imperial' }), formatDistance: () => '' }));
   vi.doMock('../lib/FriendsContext', () => ({ useFriends: () => ({ myProfile: null }) }));
   // Network-backed pieces: Google's ratings and the save sheet.
-  vi.doMock('../lib/useTopRatings', () => ({ TOP_RANK_MAX: 50, useTopRatings: () => ({ ready: true, google: {}, live: {} }) }));
+  vi.doMock('../lib/useTopRatings', () => ({ TOP_RANK_MAX: 50, useTopRatings: () => ({ ready: topReady, google: {}, live: {} }) }));
   // pageAnswer(l): what Google's lookup answered for a place on the page.
   vi.doMock('../lib/usePageRatings', () => ({
-    usePageRatings: (current, next, enabled) => {
-      pageCalls.push({ current, next, enabled });
+    usePageRatings: (current, next, enabled, opts) => {
+      pageCalls.push({ current, next, enabled, opts });
       if (!enabled || !pageAnswer) return {};
       return Object.fromEntries(current.filter((l) => l?.id && l.regionId).map((l) => [l.id, pageAnswer(l)]));
     },
@@ -209,12 +213,13 @@ describe('Landmarks tab', () => {
   }, 60000);
 
   // Owner, 2026-12-08 (replaces 2026-11-08's "Google only"): every card shows
-  // a rating line: Google's, the Landmark Hunters average with its count, a
-  // placeholder while Google's is on its way, or "No ratings yet".
+  // a rating line: Google's (or "No Google reviews yet"), the Landmark Hunters
+  // average with its count beside it, and a placeholder while Google's is on
+  // its way.
   const lines = () => [...el.querySelectorAll('.landmark-row')].map((r) => r.querySelector('.ratings-inline'));
   const shown = (line) => [...line.querySelectorAll('[data-source]')].map((n) => n.dataset.source);
 
-  it('every card shows Google\'s rating, the Landmark Hunters average, or "No ratings yet"', async () => {
+  it('every card shows Google\'s rating or "No Google reviews yet", and the Landmark Hunters average', async () => {
     const { ALL_LANDMARKS } = await import('../data/regions');
     const ratings = Object.fromEntries(ALL_LANDMARKS.filter((_, i) => i % 2 === 0).map((l) => [l.id, { avg: 4.2, count: 3 }]));
     const google = (l) => (l.name.length % 3 === 0 ? { google: { rating: 4.6, count: 120, url: 'https://maps.google.com/?cid=1' }, googleNoRating: false } : { google: null, googleNoRating: true });
@@ -238,21 +243,57 @@ describe('Landmarks tab', () => {
     expect(card.querySelector('.lr-rate-row .ratings-inline')).toBeTruthy();
   }, 60000);
 
-  it('a card with no rating anywhere says "No ratings yet", and a pending lookup shows a placeholder', async () => {
+  it('a card says "No Google reviews yet" when Google has none, "Google Maps rating couldn\'t load" when the lookup failed, and a pending lookup shows a placeholder', async () => {
+    await renderIt({ realCardLine: true, pageAnswer: () => ({ google: null, googleNoRating: true }) });
+    lines().forEach((line) => expect(line.textContent).toBe('No Google reviews yet'));
+    el.remove();
+    vi.resetModules();
     await renderIt({ realCardLine: true, pageAnswer: () => ({ google: null, googleNoRating: false, failed: true }) });
-    lines().forEach((line) => expect(line.textContent).toBe('No ratings yet'));
+    lines().forEach((line) => {
+      expect(line.textContent).toBe("Google Maps rating couldn't load");
+      expect(shown(line)).toEqual(['failed']);
+    });
     el.remove();
     vi.resetModules();
     await renderIt({ realCardLine: true });
     lines().forEach((line) => expect(shown(line)).toEqual(['pending']));
   }, 60000);
 
-  it('signed out: no Google lookup, and every card shows the community average or "No ratings yet"', async () => {
+  it('signed out: no Google lookup, and every card shows "Sign in to see Google reviews" and the community average', async () => {
     const { ALL_LANDMARKS } = await import('../data/regions');
     const ratings = Object.fromEntries(ALL_LANDMARKS.map((l) => [l.id, { avg: 5, count: 1 }]));
     await renderIt({ ratings, realCardLine: true, signedOut: true });
     expect(pageCalls.every((c) => c.enabled === false)).toBe(true);
-    lines().forEach((line) => expect(line.textContent).toBe('⭐ 5.0 · 1 Landmark Hunters rating'));
+    lines().forEach((line) => expect(line.textContent).toBe('Sign in to see Google reviews⭐ 5.0 · 1 Landmark Hunters rating'));
+  }, 60000);
+
+  it('while a saved sign-in is still restoring, cards show the placeholder, not "Sign in to see Google reviews"', async () => {
+    await renderIt({ realCardLine: true, signedOut: true, authLoading: true });
+    expect(lines().length).toBeGreaterThan(0);
+    lines().forEach((line) => {
+      expect(shown(line)).toEqual(['pending']);
+      expect(line.textContent).not.toContain('Sign in to see Google reviews');
+    });
+  }, 60000);
+
+  // Owner, 2026-12-08: ratings already there when the tab opens. Page N and
+  // N+1 ask at once, without waiting for Popular's order.
+  it("asks for page 1 and page 2's ratings at once, before Popular's order is in, and page 3's on Next", async () => {
+    await renderIt({ topReady: false });
+    const titles = () => [...el.querySelectorAll('.landmark-row h4')].map((h) => h.textContent);
+    const first = pageCalls.at(-1);
+    expect(first.enabled).toBe(true);
+    expect(first.opts?.delayMs ?? 0).toBe(0);
+    expect(first.current).toHaveLength(25);
+    expect(first.next).toHaveLength(25);
+    titles().forEach((title, i) => expect(title.endsWith(first.current[i].name)).toBe(true));
+    const next = [...el.querySelectorAll('button')].find((b) => /^Next/.test(b.textContent.trim()));
+    await act(async () => next.click());
+    const moved = pageCalls.at(-1);
+    expect(moved.enabled).toBe(true);
+    expect(moved.current).toEqual(first.next);
+    expect(moved.next).toHaveLength(25);
+    expect(moved.next.some((l) => first.current.includes(l) || first.next.includes(l))).toBe(false);
   }, 60000);
 
   it('search results get the same rating line, and Google is looked up for the results on screen only', async () => {
@@ -266,8 +307,10 @@ describe('Landmarks tab', () => {
     const last = pageCalls.at(-1);
     expect(last.enabled).toBe(true);
     expect(last.next).toEqual([]);
+    // Typing waits, so only the results you stop on are looked up.
+    expect(last.opts.delayMs).toBe(500);
     expect(lines().length).toBeGreaterThan(0);
-    lines().forEach((line) => expect(line.textContent).toBe('No ratings yet'));
+    lines().forEach((line) => expect(line.textContent).toBe('No Google reviews yet'));
   }, 60000);
 
   it('For Me on the Test tab: the same list, For Me locked on, no subtabs', async () => {

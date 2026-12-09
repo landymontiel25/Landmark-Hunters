@@ -108,6 +108,31 @@ describe('prefetching the whole list (2026-12-08)', () => {
     expect(calls).toHaveLength(13);
   });
 
+  // Owner, 2026-12-08: on page N, pages N and N+1 have their photos first.
+  it("paging on puts the new page and the one after it at the front, and drops the page left behind", async () => {
+    hold = true;
+    const { prefetchPlacePhotos } = await import('./placePhoto');
+    const list = Array.from({ length: 125 }, (_, i) => place(300 + i));
+    // Page 1: pages 1 to 4.
+    prefetchPlacePhotos(list.slice(0, 100));
+    await flush();
+    expect(calls).toEqual(list.slice(0, 8).map((l) => l.name));
+    // Next: pages 2 to 5, while page 1's first lookups are still out.
+    prefetchPlacePhotos(list.slice(25, 125));
+    const release = async () => {
+      do {
+        while (waiting.length) waiting.shift()();
+        await new Promise((r) => setTimeout(r, 0));
+        await flush();
+      } while (waiting.length);
+    };
+    hold = false;
+    await release();
+    expect(calls.slice(8, 58)).toEqual(list.slice(25, 75).map((l) => l.name));
+    expect(calls).not.toContain(list[8].name);
+    expect(calls).toHaveLength(108);
+  });
+
   it('a tile still showing a dropped place keeps its lookup', async () => {
     hold = true;
     const { prefetchPlacePhotos, loadPlacePhoto, releasePlacePhoto } = await import('./placePhoto');

@@ -34,6 +34,14 @@ const render = async (props) => {
   return container;
 };
 
+// Lets the lookups start (LOOKUP_DELAY_MS is a 0 ms timer) and their
+// answers land: a real macrotask, so a busy full-suite run can't beat it.
+const settle = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+  });
+
 const tab = (el, label) => [...el.querySelectorAll('[role="tab"]')].find((b) => b.textContent.includes(label));
 const labels = (el) => [...el.querySelectorAll('.mpp-mood')].map((b) => b.textContent);
 
@@ -87,11 +95,26 @@ describe('MoodCarousel', () => {
     // The app's own ratings no longer decide the order when Google has one.
     const ratings = { closest: { avg: 5, count: 50 } };
     const el = await render({ pool, ratings, moods: TEST_MOODS });
-    await act(async () => {});
+    await settle();
     const names = [...el.querySelectorAll('.mpp-card-name')].map((c) => c.textContent);
     expect(names).toEqual(['many-reviews', 'few-reviews', 'closest', 'no-google']);
-    expect(el.querySelector('.mpp-google').textContent).toContain('4.7');
-    expect(el.querySelector('.mpp-google').textContent).toContain('Google Maps');
+    // Google's line on each card: the rating with its review count, or the
+    // one empty state (owner, 2026-12-08).
+    const lines = [...el.querySelectorAll('.mpp-card-rating')].map((c) => c.textContent);
+    expect(lines[0]).toBe('⭐ 4.7 (5,000 reviews) Google Maps');
+    expect(lines[1]).toBe('⭐ 5.0 (2 reviews) Google Maps');
+    expect(lines[3]).toBe('No Google reviews yet');
+    for (const k of Object.keys(googleAnswers)) delete googleAnswers[k];
+  });
+
+  it('fills Google\'s line on every sort, not just Highest rated', async () => {
+    const mk = (id, d) => ({ id, region: 'miami', regionId: 'miami', name: id, lat: 25.76, lng: -80.19, categories: ['food'], distanceMeters: d, image: null });
+    const pool = [mk('cafe-a', 100), mk('cafe-b', 200)];
+    Object.assign(googleAnswers, { 'cafe-a': { rating: 4.4, count: 1 } });
+    const el = await render({ pool, moods: TEST_MOODS, initialMood: 'eat', initialSort: 'closest' });
+    await settle();
+    const lines = [...el.querySelectorAll('.mpp-card-rating')].map((c) => c.textContent);
+    expect(lines).toEqual(['⭐ 4.4 (1 review) Google Maps', 'No Google reviews yet']);
     for (const k of Object.keys(googleAnswers)) delete googleAnswers[k];
   });
 

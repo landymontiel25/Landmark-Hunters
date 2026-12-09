@@ -46,8 +46,15 @@ vi.mock('../lib/GeoContext', () => ({ useGeo: () => stable.geo }));
 vi.mock('../lib/RatingsContext', () => ({ useRatings: () => stable.ratings }));
 // Google's lookup for the page (detail=1): what the Ratings section and the
 // rating under the title show. Google has no rating unless a test says so.
-const outsideLoad = vi.hoisted(() => ({ answer: { google: null, googleNoRating: true } }));
-vi.mock('../lib/landmarkRatings', () => ({ LOOKUP_DELAY_MS: 0, loadLandmarkRatings: () => Promise.resolve(outsideLoad.answer) }));
+const outsideLoad = vi.hoisted(() => ({ answer: { google: null, googleNoRating: true }, opts: [] }));
+vi.mock('../lib/landmarkRatings', () => ({
+  LOOKUP_DELAY_MS: 0,
+  RATING_PRIORITY: { page: 0, nextPage: 1, normal: 2 },
+  loadLandmarkRatings: (l, opts) => {
+    outsideLoad.opts.push(opts);
+    return Promise.resolve(outsideLoad.answer);
+  },
+}));
 vi.mock('../lib/MyPhotosContext', () => ({ useMyPhotos: () => stable.photos }));
 vi.mock('../lib/FriendsContext', () => ({ useFriends: () => stable.friends }));
 vi.mock('../lib/TripContext', () => ({ useTrip: () => stable.trip }));
@@ -245,13 +252,14 @@ describe('landmark page rating section', () => {
 describe('landmark page Ratings section', () => {
   const section = (c) => [...c.querySelectorAll('.ratings-section')].find((n) => n.querySelector('h3')?.textContent === 'Ratings');
 
-  it('never vanishes: "No ratings yet" when neither Google nor Landmark Hunters has one', async () => {
+  it('never vanishes: "No Google reviews yet", the same as every surface, when neither Google nor Landmark Hunters has one', async () => {
     outsideLoad.answer = { google: null, googleNoRating: true };
     const c = await mountPage();
     await act(async () => {});
     expect(section(c)).toBeTruthy();
-    expect(section(c).querySelector('.ratings-empty').textContent).toBe('No ratings yet');
-    expect(c.querySelector('.header-google-rating.ratings-none').textContent).toBe('No ratings yet');
+    expect(section(c).querySelector('.ratings-google-empty').textContent).toBe('No Google reviews yet');
+    // Under the title, Google's line says so (owner, 2026-12-08).
+    expect(c.querySelector('.header-google-rating.ratings-none').textContent).toBe('No Google reviews yet');
   });
 
   it('shows the Landmark Hunters average with its count, under the title and in the section', async () => {
@@ -277,6 +285,24 @@ describe('landmark page Ratings section', () => {
     expect(section(c).querySelector('[data-source="google"]').textContent).toContain('4.4');
     expect(section(c).querySelector('.ratings-empty')).toBeNull();
     expect(c.querySelector('.header-google-rating[data-source="google"]').textContent).toContain('(321 reviews)');
+  });
+
+  it("the page's own lookup goes ahead of any list's (RATING_PRIORITY.page)", async () => {
+    outsideLoad.opts.length = 0;
+    await mountPage();
+    await act(async () => {});
+    const page = outsideLoad.opts.filter((o) => o?.detail);
+    expect(page.length).toBeGreaterThan(0);
+    page.forEach((o) => expect(o.priority).toBe(0));
+  });
+
+  it('signed out: "Sign in to see Google reviews" under the title and in the section, never "No Google reviews yet"', async () => {
+    outsideLoad.answer = { google: null, googleNoRating: false, signedOut: true };
+    const c = await mountPage();
+    await act(async () => {});
+    expect(section(c).querySelector('.ratings-google-empty').textContent).toBe('Sign in to see Google reviews');
+    expect(c.querySelector('.header-google-rating.ratings-none').textContent).toBe('Sign in to see Google reviews');
+    expect(c.textContent).not.toContain('No Google reviews yet');
   });
 
   it('a failed Google lookup with no community rating says so, never "No ratings yet"', async () => {

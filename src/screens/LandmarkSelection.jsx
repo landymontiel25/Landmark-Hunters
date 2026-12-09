@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import TravelDistance from '../components/TravelDistance';
 import { usePageRatings, ratingKey } from '../lib/usePageRatings';
 import { useTopRatings, TOP_RANK_MAX } from '../lib/useTopRatings';
+import { LOOKUP_DELAY_MS } from '../lib/landmarkRatings';
 import { peekPlacePhoto, prefetchPlacePhotos } from '../lib/placePhoto';
 import { reorderByReviews } from '../lib/topRated';
 import { RATINGS_FLAGS } from '../lib/ratingSources';
@@ -16,6 +17,7 @@ import { useTrip } from '../lib/TripContext';
 import { useGeo } from '../lib/GeoContext';
 import { useMyPhotos } from '../lib/MyPhotosContext';
 import { useCheckIn } from '../lib/useCheckIn';
+import { useAuth } from '../lib/AuthContext';
 import { useRatings } from '../lib/RatingsContext';
 import { useFriends } from '../lib/FriendsContext';
 import { loadMaprModels } from '../lib/maprRank/modelStore.js';
@@ -258,6 +260,7 @@ const LandmarkRow = memo(function LandmarkRow({
   onInfo,
   ratingSources,
   ratingsPending,
+  authRestoring,
   community,
   priority,
 }) {
@@ -340,9 +343,20 @@ const LandmarkRow = memo(function LandmarkRow({
             Info
           </button>
           {/* Every card, signed in or out (owner, 2026-12-08): Google's rating
-              (signed in; the list looks it up), the Landmark Hunters average,
-              a placeholder while Google's is on its way, or "No ratings yet". */}
-          <RatingsCardLine landmark={l} community={community} pending={ratingsPending} preloaded={ratingSources} fetchOwn={false} />
+              with its review count (signed in; the list looks it up), a
+              placeholder while it's on its way, or "No Google reviews yet";
+              signed out, "Sign in to see Google reviews". The Landmark
+              Hunters average shows beside it either way. While a saved
+              sign-in is still being restored, the placeholder shows, not
+              the sign-in text. */}
+          <RatingsCardLine
+            landmark={l}
+            community={community}
+            pending={ratingsPending || (!user && authRestoring)}
+            preloaded={ratingSources}
+            fetchOwn={false}
+            signedOut={!user && !authRestoring}
+          />
         </div>
       </div>
       {/* The "..." on the right of the row: save and share. */}
@@ -405,6 +419,9 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
   const { coords } = useGeo();
   const { myPhotos } = useMyPhotos();
   const { user, firebaseEnabled, claimedMap, checkingIn, checkIn } = useCheckIn();
+  // Firebase still restoring a saved sign-in: `user` is null for a moment,
+  // but the cards wait (placeholder) instead of saying "Sign in".
+  const { loading: authRestoring = false } = useAuth();
   const { applyEdit } = useLandmarkEdits();
   const { ratings, myReviews } = useRatings();
   const { myProfile } = useFriends();
@@ -807,16 +824,20 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
   // This page's Google ratings, then the next page's, loaded up front.
   // Top Landmarks already has them (top.live); other sorts load per page.
   const nextPageRows = useMemo(() => allRows.slice((shownPage + 1) * PAGE_SIZE, (shownPage + 2) * PAGE_SIZE), [allRows, shownPage]);
-  // Popular waits for its order first, so it does not look up the places of a
-  // page that is about to be reordered. A search looks up its page of results
-  // on screen, not the next (owner, 2026-12-08); typing restarts the wait, so
-  // only the results you stop on are looked up. Signed out the endpoint
-  // answers nothing, so nothing is asked and cards show the Landmark Hunters
-  // average or "No ratings yet".
+  // Both pages ask the moment they show, on open and on every page change,
+  // without waiting for Popular's order (owner, 2026-12-08: ratings must
+  // already be there when the tab opens; waiting took ~15 s). The page on
+  // screen goes first, the next behind it, Popular's ranking after both; a
+  // place both ask about is one shared call, and once Popular's order lands
+  // most of its first pages are already answered. A search looks up its page
+  // of results on screen, not the next (owner, 2026-12-08), after
+  // LOOKUP_DELAY_MS; typing restarts the wait, so only the results you stop
+  // on are looked up. Signed out the endpoint answers nothing, so nothing is
+  // asked and cards say "Sign in to see Google reviews" beside the Landmark
+  // Hunters average.
   const searching = !!search.trim();
   const pageLookups = !!user && RATINGS_FLAGS.cardLine;
-  const pageLookupsReady = pageLookups && (searching || ((!topWanted || top.ready) && (!reviewSortWanted || reviewTop.ready)));
-  const pageRatings = usePageRatings(pageRows, searching ? NO_ROWS : nextPageRows, pageLookupsReady);
+  const pageRatings = usePageRatings(pageRows, searching ? NO_ROWS : nextPageRows, pageLookups, { delayMs: searching ? LOOKUP_DELAY_MS : 0 });
   // Every tile's photo is decided as the list loads (2026-12-08): the page
   // you're on and the PHOTO_LOOKUP_PAGES - 1 after it, exactly as shown
   // (filtered and sorted), go to the photo lookup in that order, and again
@@ -911,6 +932,7 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
         isSelected={getRegionSelection(l.regionId).includes(l.id)}
         ratingSources={(topWanted && top.live[l.id]) || pageRatings[ratingKey(l)] || null}
         ratingsPending={pageLookups && !!(l.regionId ?? l.region)}
+        authRestoring={authRestoring}
         community={ratings[l.id]}
         priority={firstScreen.has(l)}
         distanceOrigin={coords || null}

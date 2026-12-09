@@ -1,0 +1,52 @@
+/* Google's line for a landmark (GoogleRatingLine.jsx): "⭐ 4.6 (2,340
+   reviews) Google Maps", its placeholder, or "No Google reviews yet". The
+   three states take the same height, so the line never pops in or out. The
+   size comes from where it sits, except compact (meta 13/18). */
+.google-rating-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 4px;
+  min-height: 18px;
+  max-width: 100%;
+  min-width: 0;
+}
+.google-rating-line .ratings-count,
+.google-rating-line .gmp-attribution,
+.google-rating-line .gmp-logo {
+  white-space: nowrap;
+}
+.google-rating-star {
+  line-height: 1;
+}
+.google-rating-score {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.google-rating-pending .skeleton {
+  flex-shrink: 0;
+}
+
+/* Compact (pick cards, planner tiles and stops): one line at the meta
+   size. Short of room, the review count is cut with an ellipsis; the star,
+   the rating and Google's credit stay whole (Google's terms: its credit is
+   never cut or wrapped). */
+.google-rating-line-compact {
+  flex-wrap: nowrap;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 18px;
+}
+.google-rating-line-compact .ratings-count,
+.google-rating-line-compact .google-rating-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.google-rating-line-compact .google-rating-star,
+.google-rating-line-compact .google-rating-score,
+.google-rating-line-compact .gmp-attribution,
+.google-rating-line-compact .gmp-logo {
+  flex-shrink: 0;
+}
