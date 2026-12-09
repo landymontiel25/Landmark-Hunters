@@ -68,6 +68,75 @@ the PR that finishes it.
   Park and Lookout Cabin have none; Resort Center Ice Rink, Matilda and
   Bartolo's have one.
   They need new research.
+## Abacos facts (2026-12-09)
+
+- **Shared rules:** every Abacos fact and summary (32 built-in landmarks,
+  no packs, no tips) now passes `src/data/factRules.js` `checkPlace`, and
+  every fact cites an https page. `src/data/abacosFacts.test.js` checks
+  both, the 5-fact floor (9 listed exceptions, each with its reason), the
+  Powell Cay correction, and that the Wyannie Malone Historical Museum has
+  no closure or hours line. `src/data/abacos.test.js` drops its own
+  "3 facts each" check for the shared `checkPlace` and fails on any en or
+  em dash.
+- **Facts (`src/data/landmarks.abacos.js`):** every old fact was checked
+  against a page. 96 facts -> 153, all on https pages (2 old sources were
+  http). Of the 96: 36 kept as written, 48 reworded to name the place or
+  match the page, 1 corrected, 11 dropped because no page states them
+  (lighthouse's 101 steps, the Commissioner's house under the Byrle
+  Patterson garden, Hope Town Inn's 50 slips, the Sail Shop's
+  third-generation seamstress, Joe Albury's Cacique Award and Joe's
+  mahogany half-models, Willard Albury building "by eye", Nipper's owners,
+  Grabbers' Fisher's Bay dock, the Green Turtle Club's 2004 buyers, Bluff
+  House's "first and oldest resort" claim). 76 new facts added, and one
+  more on review (Abaco Beach Resort's two pools and tennis courts,
+  Southern Boating).
+- **Dropped on review (9):** marketing: Hope Town Inn's "wide selection of
+  rums". Current status that goes stale: the Albert Lowe Museum's "main
+  room has since reopened", Gillam Bay's 2014 erosion line, Abaco Inn's
+  "residents arrive by boat to eat". Repeats and padding: Nipper's "long
+  stretch of sand" (a teaser on the Grabbers page), Grabbers' beachfront
+  line, Coco Bay's "shallow, sheltered and warm", Tahiti Beach's
+  knee-deep crescent (two of its three sandbar lines stay), Tranquil
+  Turtle's "island food on a patio deck". Great Guana Cay's boat line no
+  longer names the Albury's Ferry operator. Man-O-War's "no liquor"
+  (Wikipedia) and Joe's Studio's shed line stay.
+- **Count:** 23 places have 5 or more (19 with 5, 3 with 6, 1 with 7);
+  none did before.
+- **Short (9):** Tahiti Beach 4, Hope Town Inn & Marina 4, Abaco Inn 4,
+  Joe's Studio 3, Nippers 4, Grabbers 2, Gillam Bay 4, Coco Bay 4,
+  Tranquil Turtle Beach Bar 4. No other page found states more about them.
+- **Correction:** Powell Cay lies about three miles northeast of Coopers
+  Town on Great Abaco (Sail Abacos), not "about 2 nautical miles" across
+  the Sea of Abaco (Waterway Guide). Fact and summary both say so.
+- **Loyalist Memorial Sculpture Garden:** its sources differ on the two
+  central bronzes (bahamas.com: two girls; Abaco Sun: two Loyalist
+  women), so its facts and summary say "two life-size bronze Loyalist
+  figures". The trivia question ("one bronze child holds a conch shell")
+  is unchanged. New Plymouth's own line, from Wikipedia, still says "two
+  Loyalist women".
+- **Summaries:** all 32 rewritten as one plain sentence naming the place.
+  Each states only what a fact on the same place states: no opinion or
+  marketing words ("quiet", "recognizable", "destination"), no "largest
+  marina in the Bahamas (200 slips)", private beach or pickleball on Abaco
+  Beach Resort, no "red and white" on the lighthouse, no routes on the
+  airport, no subject-less fragments. Facts that opened with "The garden",
+  "The museum", "The bar" or "The groundbreaking" now name their place.
+  Missions are unchanged. Coordinates unchanged.
+- **Museums and Hurricane Dorian:** the Wyannie Malone Historical Museum
+  keeps no line about closures, reopening or hours (owner's rule for this
+  pass); its facts stop at the 1999 Hurricane Floyd damage and the new
+  building's 2001 opening. The Albert Lowe Museum's line that Hurricane
+  Dorian damaged it in 2019 and its main room has since reopened
+  (altonloweart.com) was dropped as a current-status line that goes
+  stale. Re-check both museums' status before adding any visit line.
+- **Open:** Grabbers' one source on its pool is Uncommon Caribbean's
+  "Gone too soon for Grabbers" post. OpenStreetMap has no Grabbers element
+  near Great Guana Cay (Nominatim and Overpass, 2026-12-09, including
+  `disused:` and `was:` names), so OSM neither shows it open nor tags it
+  closed; it stays. Whether it is still open is unconfirmed.
+- **APP_HELP:** `api/_lib/appHelp.js` now says each Abacos page has
+  "quick facts" (was "3 quick facts").
+- **Not verified live** on a phone.
 
 ## Silicon Valley facts (2026-12-09)
 
