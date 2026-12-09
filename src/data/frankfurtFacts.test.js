@@ -58,9 +58,21 @@ describe('Frankfurt facts', () => {
     expect(bad).toEqual([]);
   });
 
-  // No exceptions: every Frankfurt landmark has five sourced facts.
+  // No exceptions: the five landmarks review cut below five were topped up
+  // with history and physical facts from their pages (2026-12-09).
   it('has 5 or more facts on every landmark', () => {
     expect(ALL.filter((l) => l.facts.length < 5).map((l) => l.id)).toEqual([]);
+  });
+
+  it('writes dates in US order ("March 18, 2015", not "18 March 2015")', () => {
+    const DAY_FIRST = /\b\d{1,2} (?:January|February|March|April|May|June|July|August|September|October|November|December)\b/;
+    expect(ALL.flatMap(lines).filter(([, s]) => DAY_FIRST.test(s))).toEqual([]);
+  });
+
+  it('keeps undated counts that go stale out: zoo animals, market products, collection sizes', () => {
+    const bad = ALL.flatMap(lines).filter(([, s]) => /\b\d[\d,]* (?:animals|species|products|works)\b/i.test(s));
+    expect(bad).toEqual([]);
+    expect(text(byId['frankfurt-airport']).filter((s) => /destinations/.test(s))).toEqual(['As of 2022, Frankfurt Airport served 330 destinations.']);
   });
 
   it('passes the shared fact rules on facts, summaries and tips (isCleanFact included)', () => {

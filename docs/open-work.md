@@ -18,18 +18,41 @@ the PR that finishes it.
   Goetheturm reopening in 2020, the Messeturm in 1990, the Kleinmarkthalle
   building of 1954); Zum Gemalten Haus's district line (about
   Sachsenhausen, not the tavern) was dropped in review. 23 new sourced
-  facts added; 42 dropped with no source. 171 facts in all; all 32
-  landmarks have 5 or more, so the test has no exceptions.
+  facts added; 42 dropped with no source.
+- **Review fixes (2026-12-09):** dropped Zum Gemalten Haus's menu line (its
+  own site, marketing), the zoo's undated animal and species count, the
+  Schirn's "main venue" line (reads as a ranking), Museum Giersch's
+  Rhine-Main focus (English and German pages disagree) and the ongoing
+  program lines (Giersch's temporary exhibitions, the Weltkulturen Gallery
+  37 line, the Oper Frankfurt's Bockenheimer Depot). The airport line is
+  now "As of 2022, Frankfurt Airport served 330 destinations."; the
+  Kleinmarkthalle keeps only its 156 market stalls (no product count); the
+  MMK collection lost its 4,500-works count; the Jazzkeller is "a jazz
+  club"; the Messeturm is "near" the trade fair grounds, as its page says;
+  dates are in US order (March 18, 2015; October 12, 2020).
+- **Top-up (2026-12-09):** the five landmarks review left below five got
+  history and physical facts from the raw page text: Museum Giersch (its
+  1910 Holzmann villa; founded on Carlo and Karin Giersch's initiative),
+  Oper Frankfurt (Schreker's Der ferne Klang premiere in 1912; the 1987
+  stage fire and 1991 reopening), Weltkulturen Museum (the 1908 move into
+  the Palais Thurn und Taxis; the wartime loss of much of the collection),
+  Frankfurt Zoo (the move to the Pfingstweide on March 29, 1874; the March
+  1944 bombing) and Zum Gemalten Haus (an Apfelwein tavern in the building
+  since the end of the 19th century; what its frescoes show, from its own
+  history page). 174 facts in all; all 32 landmarks have 5 or more, and the
+  test has no exceptions.
 - **Notes followed:** the Städel keeps only "founded in 1817", as English
   Wikipedia states it (the 1815 will line is gone); the Deutsches
   Architekturmuseum keeps its June 2025 reopening as past history; Museum
   Giersch has no Goethe University owner line (its name is unchanged);
   Frankfurt Airport has no terminal count.
-- **Summaries** rewritten plain from the facts for all 32. **Tips:** 27 of 31
+- **Summaries** rewritten plain from the facts for all 32. **Tips:** all 31
   dropped ("free", closed on Mondays or Sundays, tickets, weekdays,
   sunset and evening timing, opinion, comparisons, and tips resting on
   dropped or corrected facts such as the Japanese garden and the three train
-  halls); 4 remain (Zoo, Messeturm, Goetheturm, Commerzbank Tower).
+  halls). Review dropped the last 4 (the zoo's size, the Goetheturm view and
+  the Messeturm and Commerzbank Tower visiting tips), so no Frankfurt
+  landmark has a tip.
 - **Tagline** in `src/data/regions.js` is now "Museums, skyscrapers,
   Apfelwein taverns & the airport" (was "Major European airport hub &
   gateway"; the shared rules read "Major European" as a name).
@@ -37,7 +60,8 @@ the PR that finishes it.
   (`checkPlace`, `problems`, `standAlone`) and adds German day names and
   clock words, staffing, recurring activities, visiting info, side
   businesses, German meal words, German rankings and US spelling, plus the
-  Städel, Giersch, airport, Grüneburgpark and Hauptbahnhof checks.
+  Städel, Giersch, airport, Grüneburgpark and Hauptbahnhof checks, US date
+  order and undated counts.
 - **Not verified live** on a phone.
 
 ## El Escorial facts sourced (2026-12-09, NOT verified live)
