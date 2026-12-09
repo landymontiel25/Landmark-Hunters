@@ -15,26 +15,40 @@ the PR that finishes it.
   are checked with `checkPlace`. `src/data/factRules.test.js` pins each fix
   with real lines.
 - **Rule fixes from the cross-city audit:** "ZAR" no longer matches the end
-  of "Alcázar"; "free" skips "-free" foods, "free land", "free-press" and
-  "to free"; a period inside a closing quote ends a sentence; "grand
+  of "Alcázar"; "free" skips diet and material compounds (gluten-free,
+  contact-free, car-free), free-range, free-standing, "free land",
+  "free-press" and "to free" as a verb, but "free entry", "free-entry" and
+  "free-of-charge" fail; a period inside a closing quote ends a sentence; "grand
   opening", "classic cocktails" and the World Baseball Classic pass ("a
   classic", "the classic" and "classic example" still fail); the Romantic
-  period is not opinion; Circo Price and Thomas Price are names; a
+  period, a Romantic-style garden and a Romantic writer are not opinion
+  (romance as a mood still is); Circo Price and Thomas Price are names; a
   ticket-window counter is not a price; "also known as", "also called" and
   The Sun Also Rises pass; "under the will of" is not a plan; a historic
-  "led by" passes while "is led by", "led by chef", "executive chef", "chef
-  de cuisine" and "wine director" fail; "run by the University" is an owner
+  "led by" passes while "is led by", "led by chef/owner/founder", "head chef
+  <Name>", "chef and owner", "chef <Name> is a partner", "executive chef",
+  "chef de cuisine" and "wine director" fail; "run by the University" is an owner
   fact; "has a location in", "also owns" and "also run locations" are chain
-  lines; "Built in ..., the Arengario ..." is not a fragment. Follow-up:
+  lines, and so are "sister location", "part of <Name> Enterprises", "from
+  the same creators as", "created by the team behind" and "runs several
+  restaurants"; "first ... in Utah,
+  the US, America or the state" is a ranking; a participle opener stays only
+  when a named subject and its verb follow the comma ("Built in the Fascist
+  era, the Arengario now houses ..."), so "Opened in 1904 in Madrid, Spain."
+  is a fragment. Follow-up:
   addresses now include Drive, Lane, Highway, Parkway, Way, Court and the
-  Blvd/Ave/St/Rd/Dr/Ln/Hwy/Pkwy abbreviations, and a US house number that
-  looks like a year ("1500 Kearns Blvd") counts unless a year word ("in",
-  "since", "by" ...) comes before it; numbered locations ("its ninth Utah
+  Blvd/Ave/St/Rd/Dr/Ln/Hwy/Pkwy abbreviations. Any number before a street
+  name is a house number ("12 and 14 Bree Street", "from 108 Shortmarket
+  Street", "1500 Kearns Blvd"), except a number from 1000 to 2099 after a
+  year word ("in", "since", "by" ...: "in 1890 Main Street was paved") and
+  a decade ("the 1920s"); numbered locations ("its ninth Utah
   location", "a second location") are chain lines; meal times ("breakfast
   and lunch", "lunch and dinner", "a breakfast spot") are hours, while
-  "breakfast burritos" passes. A capitalized word inside a sentence is a
+  "breakfast burritos" passes. A run of two or more capitalized words is a
   name for the opinion checks ("Nathan's Famous", "a Best Western hotel"),
-  while lowercase "famous"/"best" and a capitalized opener still fail, and
+  while a lone capitalized praise word ("the city's Best margarita"), a
+  hyphenated one ("TikTok-famous"), lowercase "famous"/"best" and a run
+  that opens a sentence with a praise word still fail, and
   a praise title ("named Best Cheesecake in Madrid", nicknamed "The
   World's Most Famous Arena") is a rating.
 - **Not done: the same name rule in `isCleanFact`** (`src/lib/factBullets.js`,
@@ -53,9 +67,16 @@ the PR that finishes it.
   and Hill's second-location lines; Tupelo "later moved to Kearns
   Boulevard" (its site states the move), Ruth's Chris and Sammy's Bistro
   lost their street numbers, and Saltbox's summary and fact lost
-  "breakfast and lunch".
-- **Still open:** Matilda (Park City) has 2 facts, below 3; it needs new
-  research. Miami is not on the shared rules yet (a separate pass), nor are
+  "breakfast and lunch". Review: dropped Sammy's and Kuchu Shabu's sister
+  locations, Grappa's Bill White Enterprises line, Saltbox's "same creators
+  as Riverhorse", Fletcher's partner chef and Matilda's "team behind
+  Five5eeds"; Tupelo is now "a
+  farm-to-table restaurant" (its site says so) and Nelson Cottage's High
+  West line lost "first legal distillery in Utah since 1870". Restaurants
+  with 3 facts: Baan Thai, Vessel Kitchen, Hearth and Hill, Nelson Cottage,
+  Fletcher's, Saltbox, Courchevel, Grappa, Bartolo's, The Hirsch, Tupelo.
+- **Still open:** Matilda (Park City) has 1 fact after its "created by the
+  team behind Five5eeds" line went (a chain line); it needs new research. Miami is not on the shared rules yet (a separate pass), nor are
   Park City's original 34 places.
 
 ## Cape Town facts sourced (2026-12-09, NOT verified live)

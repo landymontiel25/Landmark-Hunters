@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkPlace, checkText, problems } from './factRules.js';
+import { checkPlace, checkText, problems, standAlone } from './factRules.js';
 
 // The shared fact rules (src/data/factRules.js). Every case is a real line
 // from a city's data, taken from the cross-city audit (2026-12-09): lines
@@ -264,5 +264,87 @@ describe('fact rules: what they catch', () => {
       'x fact [chain,also]: Big Dipper also has a location in Salt Lake City.',
       expect.stringMatching(/^x summary \[hours.*\]: A Brazilian-American breakfast/),
     ]);
+  });
+});
+
+// Review (2026-12-09): an adversarial set against the shared rules, so the
+// fixes above don't let through what the old per-city rules caught.
+describe('fact rules: review set', () => {
+  const all = (s) => [...problems(s), ...standAlone(s)];
+
+  it('fails every line that breaks a rule', () => {
+    for (const f of [
+      'Joe Bloggs runs a TikTok-famous bakery on the square.',
+      'The bar serves an Instagram-famous cocktail.',
+      'Romantic views over the Seine draw couples at dusk.',
+      'The museum switched to free entry in 2019.',
+      'The gallery offers free-entry days for students.',
+      'Entry to the garden is free-of-charge.',
+      'The hotel occupies 12 and 14 Bree Street.',
+      'The deli moved from 108 Shortmarket Street in 2015.',
+      'The kitchen, led by owner Adam Ross, serves Utah trout.',
+      'Opened in 1904 in Madrid, Spain.',
+      'Located on Calle Mayor, Madrid.',
+      'The bar pours the city\'s Best margarita.',
+      'Café X serves the Finest croissants in town.',
+      'The restaurant will open a patio in 2027.',
+      'Matilda is a famous bakery.',
+      'Famous for its pastries, the shop opened in 1890.',
+      'Tickets cost R50 at the gate.',
+      'The Alcázar charges 10 euros for entry.',
+      'The site was voted Most Romantic Spot in Spain.',
+      'The bar opens at 5 pm on weekdays.',
+      'Head chef Ana Ruiz runs the kitchen.',
+      'Riverhorse also runs a location in Salt Lake City.',
+      'Its sister restaurant is Matilda.',
+      'The gelateria is a classic of the Brera district.',
+      'It was built in 1650.',
+    ])
+      expect(all(f), f).not.toEqual([]);
+  });
+
+  it('passes every plain line', () => {
+    for (const f of [
+      'The Alcázar of Toledo was rebuilt after 1936.',
+      'The bakery makes gluten-free bread.',
+      'The bar serves classic cocktails.',
+      'Circo Price opened in 1880 under Thomas Price.',
+      'The Teatro Real hosted a grand opening in 1850.',
+      'Nathan\'s Famous opened its first stand in 1916.',
+      'The palace opened under the will of Clotilde.',
+      'The Last Supper restoration was led by Pinin Brambilla Barcilon.',
+      'The garden is run by the University of Milan.',
+      'Built in the Fascist era, the Arengario now holds the Museo del Novecento.',
+      'The bridge is also known as the Iron Bridge.',
+      'The name means "snowy mountain."',
+      'The station opened on Calle Mayor in 1906.',
+      'Kearns Blvd was paved in 1985.',
+      'The hall covers 14,000 square metres.',
+      'Mardi Gras floats were built in the shed.',
+      'The Romantic period shaped the garden.',
+    ])
+      expect(all(f), f).toEqual([]);
+  });
+});
+
+describe('fact rules: Park City lines the review caught', () => {
+  it('catches sister locations, parent companies, shared creators, partners, owners and state firsts', () => {
+    for (const [f, rule] of [
+      ['Kuchu Shabu has a sister location in the Sugar House neighborhood of Salt Lake City.', 'chain'],
+      ["Sammy's Bistro has a sister location, Sammy's Express, in Kimball Junction.", 'chain'],
+      ['Grappa is part of Bill White Enterprises, which runs several restaurants, a bakery and a farm.', 'chain'],
+      ['Saltbox comes from the same creators as Riverhorse on Main.', 'chain'],
+      ['Matilda was created by the team behind Five5eeds.', 'chain'],
+      ['The cafe was opened by the people behind Riverhorse on Main.', 'chain'],
+      ["Fletcher's chef Scott Boberek is a partner in the restaurant.", 'staff'],
+      ['Tupelo is a farm-to-table restaurant from Chef and Owner Matthew Harris.', 'staff'],
+      [
+        'The Nelson Cottage is run by High West, which was founded in 2009 by Jane and David Perkins as the first legal distillery in Utah since 1870.',
+        'ranking',
+      ],
+    ])
+      expect(problems(f), f).toContain(rule);
+    for (const f of ['Tupelo is a farm-to-table restaurant.', 'The Nelson Cottage is run by High West, which was founded in 2009 by Jane and David Perkins.'])
+      expect(problems(f), f).toEqual([]);
   });
 });

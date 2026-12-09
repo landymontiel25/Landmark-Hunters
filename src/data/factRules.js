@@ -13,9 +13,11 @@ import { isCleanFact } from '../lib/factBullets.js';
 // "World Baseball Classic" are menu words and names.
 const OPINION =
   /\b(best|famous|world-famous|iconic|must-see|must-visit|amazing|hidden gem|charming|stunning|legendary|renowned|spectacular|beloved|favorite|favourite|delicious|popular|finest|unique|vibrant|trendy|upscale|lively|bustling|gleaming|sleek|masterpieces?|lavish|magnificent|impressive|breathtaking|world-class|coveted|elegant|refined|striking|important|reputation|dramatic|scenic|bohemian|authoritative|affectionately|pioneering|distinguished|sensation|celebrated)\b|\bknown for\b|\bwell known\b|\bnoted for\b/i;
-// Lowercase only: the Romantic period, a Romantic-style garden or the
-// romantic model of English parks are art history; romance as a mood is not.
-const ROMANCE = /\bromance\b|\bromantic\b(?! (?:style|model|period|era|movement|garden|park)s?\b)/;
+// Romance as a mood is opinion ("Romantic views over the Seine"); the
+// Romantic period, a Romantic-style garden, a Romantic writer or the romantic
+// model of English parks are art history.
+const ROMANCE =
+  /\bromance\b|\bromantic\b(?![- ](?:style|model|period|era|movement|garden|park|writer|poet|painter|composer|architecture|literature)s?\b)/i;
 const CLASSIC = /\b(?:[Aa]|[Tt]he) classic\b|\bclassic examples?\b/;
 // Lowercase only: "Gran Vía", "Grand Parade", the "Grand Palais" and the
 // "Spanish Grand Prix" are names; a "grand piano" or "grand opening" is not
@@ -23,19 +25,26 @@ const CLASSIC = /\b(?:[Aa]|[Tt]he) classic\b|\bclassic examples?\b/;
 const GRAND = /\bgrand\b(?! (?:piano|opening))/;
 // "A major shopping street", "every bullfighter's ambition".
 const LEANING = /\bmajor\b|\bambition\b/i;
-// A capitalized word inside a sentence is part of a name, not praise:
-// "Nathan's Famous", "a Best Western hotel", "Major League Baseball". The
-// opinion checks run on the text with those words taken out. Lowercase
-// "famous" and "best" stay opinion, and so does a capitalized word that
-// opens a sentence ("Famous for its pastries").
-const NAME_WORD = /(?<![.!?:]["”'’)]?\s+)(?<=\S\s+)[A-Z][\w'’-]*/g;
-export const withoutNames = (text) => text.replace(NAME_WORD, '');
+// A run of two or more capitalized words is a name, not praise: "Nathan's
+// Famous", "a Best Western hotel", "Major League Baseball". The opinion
+// checks run on the text with those runs taken out. A lone capitalized word
+// stays ("the city's Best margarita"), and so does a hyphenated compound
+// ("TikTok-famous"), lowercase "famous" and "best", and a run that opens a
+// sentence with a praise word ("Famous Miami chef ...").
+const CAP = "[\\p{Lu}][\\p{L}\\p{N}'’]*(?:-[\\p{Lu}][\\p{L}\\p{N}'’]*)*(?![\\p{L}\\p{N}-])";
+const NAME_RUN = new RegExp(`(?<![\\p{L}\\p{N}'’-])${CAP}(?:\\s+${CAP})+`, 'gu');
+export const withoutNames = (text) =>
+  text.replace(NAME_RUN, (run, i) => {
+    const opensSentence = !text.slice(0, i).trim() || /[.!?:]["”'’)]?\s*$/.test(text.slice(0, i));
+    return opensSentence && OPINION.test(run.split(/\s+/)[0]) ? run : '';
+  });
 
 const RANKING =
   /\b(tallest|largest|oldest|biggest|longest|busiest|highest|greatest|finest)\b|\bmost[- ](visited|photographed|filmed|popular|famous|important|beautiful|prestigious|emblematic|acclaimed)\b|\bone of the\b|\bthe only\b|\bin the world\b|\bNo\. ?\d+ (in|on|of)\b|#\d/i;
-// "The first talking picture released in Spain", "one of only four ...".
+// "The first talking picture released in Spain", "the first legal distillery
+// in Utah since 1870", "one of only four ...".
 const RANKING_MORE = [
-  /\bfirst\b[^.]*\bin (Spain|Italy|France|Paris|South Africa|Africa|Europe|the world)\b/i,
+  /\bfirst\b[^.]*\bin (Spain|Italy|France|Paris|South Africa|Africa|Europe|Utah|the US|the U\.S\.|the United States|America|the state|the world)\b/i,
   /\bone of only\b/i,
   /\bonly\b[^.]*\bin the world\b/i,
 ];
@@ -49,11 +58,19 @@ const PRICE =
 const RAND = /(?<![\p{L}\p{N}])R ?\d/u;
 // Names, not prices: Madrid's Circo Price and its founder Thomas Price.
 const PRICE_NAMES = /\b(?:Circo|Thomas) Price\b/g;
-// "Free" as a cost ("free parking", "free admission"). Other senses stay:
-// gluten-free, nut-free, contact-free, free-range, the "free-press" case,
-// "free land" given in 1890s history, "to free New Granada", butterflies
-// that "fly free".
-const FREE = /(?<![\p{L}-])(?<!\b(?:to|fly) )free(?![\p{L}-])(?! (?:land|press)\b)/iu;
+// "Free" as a cost ("free parking", "free entry", "free-entry days",
+// "free-of-charge"). Other senses stay: diet and material compounds
+// (gluten-free, nut-free, contact-free, car-free), free-range and
+// free-standing, the "free-press" case, "free land" given in 1890s history,
+// butterflies that "fly free", and "to free" as a verb ("to free New
+// Granada", "to free slaves").
+const FREE = /\bfree\b/i;
+const FREE_OK = [
+  /\b(?:gluten|dairy|nut|peanut|sugar|alcohol|smoke|plastic|contact|seed-oil|hormone|antibiotic|car|cage|lactose|egg|soy|meat)-free\b/gi,
+  /\bfree-(?:range|standing|press)\b|\bfree (?:land|press)\b|\bfly free\b/gi,
+  /\b[Tt]o free (?:the |its |his |her |their )?(?:[A-Z][\w'’-]*|slaves|prisoners|people|captives|hostages|the enslaved)\b/g,
+];
+const freeIn = (s) => FREE.test(FREE_OK.reduce((t, r) => t.replace(r, ''), s));
 
 // Meal times: "breakfast and lunch", "breakfast, brunch, lunch and
 // dinner", "lunch and dinner", "a breakfast spot". "Breakfast burritos" is
@@ -93,11 +110,15 @@ const RATING =
 // "Calle Mayor, 61", "Via Santa Marta, 11", "2 bis avenue Foch"). Years
 // ("Calle Mayor in 1906") and areas ("14,000 square metres") are not addresses.
 const NOT_YEAR = '(?!1[0-9]\\d\\d\\b|20\\d\\d\\b)';
-// A US house number can look like a year ("1500 Kearns Blvd"), so the
-// English pattern skips only numbers after a year word ("in 1890 Main Street").
-const AFTER_YEAR_WORD = '(?<!\\b(?:[Ii]n|[Ss]ince|[Uu]ntil|[Bb]y|[Ff]rom|[Oo]f|[Bb]efore|[Aa]fter|[Aa]round|[Cc]irca|[Aa]nd|[Bb]etween) )';
+// A US house number can look like a year ("1500 Kearns Blvd"), so in the
+// English pattern a number from 1000 to 2099 is read as a year only after a
+// year word ("in 1890 Main Street was paved"); any other number before a
+// street name is a house number ("12 and 14 Bree Street", "from 108
+// Shortmarket Street"). A decade ("the 1920s") is never one.
+const YEAR_WORD = '(?<!\\b(?:[Ii]n|[Ss]ince|[Uu]ntil|[Bb]y|[Ff]rom|[Oo]f|[Bb]efore|[Aa]fter|[Aa]round|[Cc]irca|[Aa]nd|[Bb]etween) )';
+const HOUSE_NUMBER = `(?:(?!(?:1\\d|20)\\d\\d\\b)\\d{1,4}|${YEAR_WORD}(?:1\\d|20)\\d\\d)(?!0s\\b)`;
 const ADDRESS = [
-  new RegExp(`${AFTER_YEAR_WORD}\\b\\d{1,4}[A-Za-z]? (?:[A-Z][\\w'-]* ){0,3}(?:Street|Avenue|Place|Road|Boulevard|Drive|Lane|Highway|Parkway|Way|Court|Straat|Weg|Blvd|Ave|St|Rd|Dr|Ln|Hwy|Pkwy)\\b|\\b(?:Street|Road|Avenue|Boulevard|Straat),? ${NOT_YEAR}\\d{1,4}\\b`),
+  new RegExp(`\\b${HOUSE_NUMBER}[A-Za-z]? (?:[A-Z][\\w'-]* ){0,3}(?:Street|Avenue|Place|Road|Boulevard|Drive|Lane|Highway|Parkway|Way|Court|Straat|Weg|Blvd|Ave|St|Rd|Dr|Ln|Hwy|Pkwy)\\b|\\b(?:Street|Road|Avenue|Boulevard|Straat),? ${NOT_YEAR}\\d{1,4}\\b`),
   new RegExp(
     `\\b(?:Calle|Plaza|Paseo|Avenida|Carrera|Costanilla|Glorieta|Ronda|Cava)(?: (?:de|del|de la|de los|de las))? [A-ZÁÉÍÓÚÑ][\\wáéíóúñü'-]*(?: (?:de |del |la |los |las )?[A-ZÁÉÍÓÚÑ][\\wáéíóúñü'-]*)*,? (?:n[º°o]\\.? ?)?${NOT_YEAR}\\d{1,4}\\b`
   ),
@@ -112,9 +133,12 @@ const ADDRESS = [
 // Chain and owner lines: "other locations", "sister restaurant", "part of
 // the Iziko group", "owned by LVMH", "its ninth Utah location", "also has a
 // location in Salt Lake City", "also owns Matilda". "Run by the University
-// of Milan" names the owner and stays.
+// of Milan" names the owner and stays. "A sister location", "part of Bill
+// White Enterprises", "from the same creators as Riverhorse" and "runs
+// several restaurants" are chain lines too, and so is "created by the team
+// behind Five5eeds".
 const CHAIN =
-  /\b(outposts?|franchis\w*|other locations|additional locations|parent company|sister restaurants?|restaurant chain|branches|flagship|the (brand|chain))\b|\boriginal location\b|\bfirst (?:[A-Z]\w+ )?shop\b|\b(?:part of|managed by) (?:the )?(?:Iziko|University)\b|\brun by (?:the )?Iziko\b|\bIziko (?:group|museums)\b|\bTest Kitchen\b|\bgroup of (?:restaurants|museums)\b|\bLVMH\b|\bCampari-owned\b|\b(?:has|have) (?:a )?locations? in\b|\b(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|\d+(?:st|nd|rd|th)) (?:[\w&'.+-]+ ){0,4}?locations?\b|\balso owns?\b|\balso runs? (?:\w+ )?locations?\b/i;
+  /\b(outposts?|franchis\w*|other locations|additional locations|parent company|sister restaurants?|restaurant chain|branches|flagship|the (brand|chain))\b|\boriginal location\b|\bfirst (?:[A-Z]\w+ )?shop\b|\b(?:part of|managed by) (?:the )?(?:Iziko|University)\b|\brun by (?:the )?Iziko\b|\bIziko (?:group|museums)\b|\bTest Kitchen\b|\bgroup of (?:restaurants|museums)\b|\bLVMH\b|\bCampari-owned\b|\b(?:has|have) (?:a )?locations? in\b|\b(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|\d+(?:st|nd|rd|th)) (?:[\w&'.+-]+ ){0,4}?locations?\b|\balso owns?\b|\balso runs? (?:\w+ )?locations?\b|\bsister locations?\b|\bpart of (?:the )?(?:[\w'’&.-]+ ){1,4}(?:Enterprises|Hospitality|Restaurant Group|Restaurants)\b|\bfrom the same (?:creators|team|owners|people|folks) (?:as|behind)\b|\bruns? (?:several|other|\w+) restaurants\b|\b(?:created|opened|run|started|founded) by the (?:team|people|owners|folks|creators) behind\b|\bthe team behind\b/i;
 // Capitalized only: "school group visits" is not a company.
 const GROUP = /\bGroup\b/;
 
@@ -124,10 +148,17 @@ const GROUP = /\bGroup\b/;
 const FUTURE = /(?<!\b(?:the|his|her|their|its|a|free|own) )\bwill\b(?! of\b)|\bplans? to\b|\bslated\b|\b(?:is|are) (?:set|due|scheduled) to\b/i;
 
 // Staffing goes stale: "is led by Chef and Owner Adam Ross", "led by Chef de
-// Cuisine", "executive chef", "wine director". History stays: "a
-// restoration led by Pinin Brambilla Barcilon", "OMA, led by Rem Koolhaas".
-const STAFF =
-  /\b(?:is|are|currently|has been|have been) led by\b|\bled by (?:the )?(?:chef|executive chef|wine director)\b|\bexecutive chef\b|\bchef de cuisine\b|\bwine director\b/i;
+// Cuisine", "led by owner Adam Ross", "from Chef and Owner Matthew Harris",
+// "executive chef", "wine director". History stays: "a restoration led by
+// Pinin Brambilla Barcilon", "OMA, led by Rem Koolhaas".
+const STAFF = [
+  /\b(?:is|are|currently|has been|have been) led by\b|\bled by (?:the |its )?(?:owners?|chef|chef-owner|founders?|co-founders?|head chef|executive chef|wine director|general manager)\b/i,
+  /\bexecutive chef\b|\bchef de cuisine\b|\bwine director\b|\bchef and owner\b|\bchef-owner\b/i,
+  // "Head chef Ana Ruiz", "chef Scott Boberek is a partner". A past post
+  // stays: "spent 10 years as head chef at Bistro 412".
+  /\b[Hh]ead [Cc]hef [A-Z]/,
+  /\b[Cc]hef [A-Z][\w'’-]*(?: [A-Z][\w'’-]*)* (?:is|are) (?:a |an |the )?(?:co-)?(?:partner|owner|co-owner)s?\b/,
+];
 
 // Claims and comparisons: "aims to", "as many as in the United Kingdom".
 const REVIEW = [/\baims to\b/i, /\bas many as in\b/i];
@@ -144,10 +175,15 @@ export const HERE = /\bhere\b/i;
 const ALSO = /\balso\b/i;
 const ALSO_OK = /\balso (?:known as|called)\b|\bThe Sun Also Rises\b/gi;
 // A subject-less fragment ("Opened in 1904", "Is run by ...") names nothing.
-// A participle that opens a clause before a named subject stays: "Built in
-// the Fascist era, the Arengario ...".
-export const FRAGMENT =
-  /^(?:Is|Was|Has|Had|Sits|Hosts|Holds|Displays|Makes|Serves|Spreads|Occupies|Covers|Features|Brings|Traces|Specializes|Home to|Part of|Lies|Sparkles|Rises|Stood)\b|^(?:Opened|Founded|Designed|Completed|Named|Located|Built)\b(?![^.]*, (?:the )?[A-Z])/;
+// A participle that opens a clause before a named subject and its verb
+// stays: "Built in the Fascist era, the Arengario now houses ...". "Opened in
+// 1904 in Madrid, Spain." and "Located on Calle Mayor, Madrid." do not.
+const SUBJECT_VERB =
+  ", (?:[Tt]he )?[\\p{Lu}][\\p{L}'’-]*(?: [\\p{L}'’-]+){0,6}? (?:now |still |later |then |first )?(?:is|was|are|were|has|had|became|houses|holds|stands|sits|serves|opened|[a-z]+ed|[a-z]+s)\\b";
+export const FRAGMENT = new RegExp(
+  `^(?:Is|Was|Has|Had|Sits|Hosts|Holds|Displays|Makes|Serves|Spreads|Occupies|Covers|Features|Brings|Traces|Specializes|Home to|Part of|Lies|Sparkles|Rises|Stood)\\b|^(?:Opened|Founded|Designed|Completed|Named|Located|Built)\\b(?![^.]*?${SUBJECT_VERB})`,
+  'u'
+);
 // A full sentence ends in . ! or ?, inside a closing quote or not:
 // 'takes its name from "snowy mountain."'.
 export const END = /[.!?]["'”’]?$/;
@@ -158,7 +194,7 @@ export function problems(s) {
   const opinion = OPINION.test(n) || ROMANCE.test(n) || CLASSIC.test(n) || GRAND.test(n) || LEANING.test(n);
   const ranking = RANKING.test(s) || RANKING_MORE.some((r) => r.test(s));
   const p = s.replace(PRICE_NAMES, '');
-  const price = PRICE.test(p) || RAND.test(p) || FREE.test(p);
+  const price = PRICE.test(p) || RAND.test(p) || freeIn(p);
   return [
     opinion && 'opinion',
     ranking && 'ranking',
@@ -169,7 +205,7 @@ export function problems(s) {
     (CHAIN.test(s) || GROUP.test(s)) && 'chain',
     FUTURE.test(s) && 'future',
     REVIEW.some((r) => r.test(s)) && 'review',
-    STAFF.test(s) && 'staff',
+    STAFF.some((r) => r.test(s)) && 'staff',
     DASH.test(s) && 'dash',
   ].filter(Boolean);
 }

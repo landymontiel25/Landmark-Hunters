@@ -97,7 +97,6 @@ const FLETCHERSPC_ABOUT = 'https://fletcherspc.com/about.php';
 const PCSC_BOBEREK = 'https://www.pcscarts.org/insider-scott-boberek';
 const FLETCHERSPC_HOME = 'https://fletcherspc.com/';
 const SALTBOXPC_HOME = 'https://www.saltboxpc.com/';
-const MATILDAPARKCITY_HOME = 'https://matildaparkcity.com/';
 const COURCHEVELBISTRO_HOME = 'https://www.courchevelbistro.com/';
 const BILLYBLANCOS_HOME = 'https://billyblancos.com/';
 const DAVANZAS_HOME = 'https://www.davanzas.com/';
@@ -657,7 +656,6 @@ const PLACES = [
     summary: 'A Japanese shabu-shabu hot pot restaurant in Canyons Village.',
     ...sourced([
       ['Kuchu Shabu is located at Canyons Village in Park City.', KUCHUSHABU_HOME],
-      ['Kuchu Shabu has a sister location in the Sugar House neighborhood of Salt Lake City.', KUCHUSHABU_HOME],
       ['Kuchu Shabu serves Japanese hot pot, ramen, pho and poke bowls.', PARKCITYMAG_KUCHU_SHABU],
       ['At Kuchu Shabu, guests can cook their own meal with traditional shabu shabu, a name meaning "swish swish" in Japanese.', PARKCITYMAG_KUCHU_SHABU],
       ['Kuchu Shabu is owned by Austin Ornowski.', UTAHSTORIES_KUCHU_SHABU],
@@ -699,7 +697,6 @@ const PLACES = [
       ["Sammy's Bistro was opened in January 2011 by Sam Harris, who has lived in Park City since he was four.", SAMMYSBISTRO_OUR_STORY],
       ["Sammy's Bistro began as a booth at the Park Silly Sunday Market.", SAMMYSBISTRO_OUR_STORY],
       ["Sammy's Bistro was featured twice on the TV show Diners, Drive-Ins and Dives.", SAMMYSBISTRO_OUR_STORY],
-      ["Sammy's Bistro has a sister location, Sammy's Express, in Kimball Junction.", SAMMYSBISTRO_OUR_STORY],
       ["Sammy's Bistro serves Texas BBQ Shrimp, a dish Sam Harris brought over from Mileti's, a closed restaurant where he once worked.", SAMMYSBISTRO_OUR_STORY],
     ]),
     free: false,
@@ -756,7 +753,7 @@ const PLACES = [
     summary: 'A New American tasting-menu restaurant on Park Avenue in Old Town.',
     ...sourced([
       ['The Nelson Cottage by High West serves a seasonal prix-fixe menu with optional High West whiskey pairings.', HIGHWEST_COTTAGE],
-      ['The Nelson Cottage is run by High West, which was founded in 2009 by Jane and David Perkins as the first legal distillery in Utah since 1870.', FEMALEFOODIE_PC],
+      ['The Nelson Cottage is run by High West, which was founded in 2009 by Jane and David Perkins.', FEMALEFOODIE_PC],
       ['The Nelson Cottage sits just steps from the High West Saloon in downtown Park City.', HIGHWEST_COTTAGE],
     ]),
     free: false,
@@ -816,7 +813,6 @@ const PLACES = [
     summary: 'An American restaurant on Main Street.',
     ...sourced([
       ["Fletcher's is named after owners Sue and Steve Demarest's rescue dog, Fletcher.", FLETCHERSPC_ABOUT],
-      ["Fletcher's chef Scott Boberek is a partner in the restaurant.", FLETCHERSPC_ABOUT],
       ["Fletcher's sources grass-fed steaks from New Zealand and seasonal produce from PaMaws Organic Farm.", PCSC_BOBEREK],
       ["Fletcher's has a Library Lounge where cocktails are served by the fire.", FLETCHERSPC_HOME],
     ]),
@@ -836,7 +832,6 @@ const PLACES = [
     summary: 'An eatery and catering kitchen on Prospector Avenue.',
     ...sourced([
       ['Saltbox was previously known as Riverhorse Provisions.', FEMALEFOODIE_PC],
-      ['Saltbox comes from the same creators as Riverhorse on Main.', FEMALEFOODIE_PC],
       ['Saltbox is an eatery and catering kitchen.', FEMALEFOODIE_PC],
       ['Saltbox cooks with local, sustainable and organic produce.', SALTBOXPC_HOME],
     ]),
@@ -856,7 +851,6 @@ const PLACES = [
     lng: -111.50976,
     summary: 'A sourdough pizza restaurant on Snow Creek Drive.',
     ...sourced([
-      ['Matilda was created by the team behind Five5eeds.', MATILDAPARKCITY_HOME],
       ['Matilda serves house-made sourdough pizza and shareable plates.', PARKRECORD_CULINARY_2026],
     ]),
     free: false,
@@ -998,7 +992,6 @@ const PLACES = [
       ['Grappa serves rustic Italian cuisine at the top of Historic Main Street in Park City.', GRAPPARESTAURANT_HOME],
       ['Grappa was opened in 1993 by founder Chef Bill White in a building that formerly operated as a bed and breakfast.', FEMALEFOODIE_PC],
       ["Grappa's interior evokes a rustic Italian farmhouse with terrazzo tile, rough-sawn wooden beams and a grapevine motif.", GRAPPARESTAURANT_HOME],
-      ['Grappa is part of Bill White Enterprises, which runs several restaurants, a bakery and a farm.', FEMALEFOODIE_PC],
     ]),
     free: false,
     typicalMinutes: 90,
@@ -1095,7 +1088,7 @@ const PLACES = [
     summary: 'A New American restaurant with Southern roots on Kearns Boulevard.',
     ...sourced([
       ['Tupelo opened on Historic Main Street in 2015 and later moved to Kearns Boulevard.', TUPELO_OUR_STORY],
-      ['Tupelo is a farm-to-table restaurant from Chef and Owner Matthew Harris.', TUPELO_OUR_STORY],
+      ['Tupelo is a farm-to-table restaurant.', TUPELO_OUR_STORY],
       ['Tupelo pairs globally inspired cooking with artisanally sourced American ingredients, including produce from Utah farms.', TUPELO_OUR_STORY],
     ]),
     free: false,
