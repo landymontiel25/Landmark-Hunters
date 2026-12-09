@@ -75,6 +75,81 @@ the PR that finishes it.
   dietary and material compounds ("gluten-free", "free-range") pass. It
   also pins the owner's cuts above, the private places' private fact, and
   keeps campoatraves.es out.
+## Shared fact rules (2026-12-09)
+
+- **`src/data/factRules.js`** holds one strictest rule set for every city's
+  facts test: `problems(text)` (opinion, ranking, price, hours and timing,
+  rating, address, chain, future, review, staff, dash), `standAlone(text)`
+  (dangling opener, "here", "also", fragment, end period),
+  `checkText(text, kind)` and `checkPlace(landmark)` (adds isCleanFact).
+  Madrid, Milan, Paris and Cape Town's tests import it and keep only their
+  own counts and place checks; Park City's 30 restaurants added 2026-12-08
+  are checked with `checkPlace`. `src/data/factRules.test.js` pins each fix
+  with real lines.
+- **Rule fixes from the cross-city audit:** "ZAR" no longer matches the end
+  of "Alcázar"; "free" skips diet and material compounds (gluten-free,
+  contact-free, car-free), free-range, free-standing, "free land",
+  "free-press" and "to free" as a verb, but "free entry", "free-entry" and
+  "free-of-charge" fail; a period inside a closing quote ends a sentence; "grand
+  opening", "classic cocktails" and the World Baseball Classic pass ("a
+  classic", "the classic" and "classic example" still fail); the Romantic
+  period, a Romantic-style garden and a Romantic writer are not opinion
+  (romance as a mood still is); Circo Price and Thomas Price are names; a
+  ticket-window counter is not a price; "also known as", "also called" and
+  The Sun Also Rises pass; "under the will of" is not a plan; a historic
+  "led by" passes while "is led by", "led by chef/owner/founder", "head chef
+  <Name>", "chef and owner", "chef <Name> is a partner", "executive chef",
+  "chef de cuisine" and "wine director" fail; "run by the University" is an owner
+  fact; "has a location in", "also owns" and "also run locations" are chain
+  lines, and so are "sister location", "part of <Name> Enterprises", "from
+  the same creators as", "created by the team behind" and "runs several
+  restaurants"; "first ... in Utah,
+  the US, America or the state" is a ranking; a participle opener stays only
+  when a named subject and its verb follow the comma ("Built in the Fascist
+  era, the Arengario now houses ..."), so "Opened in 1904 in Madrid, Spain."
+  is a fragment. Follow-up:
+  addresses now include Drive, Lane, Highway, Parkway, Way, Court and the
+  Blvd/Ave/St/Rd/Dr/Ln/Hwy/Pkwy abbreviations. Any number before a street
+  name is a house number ("12 and 14 Bree Street", "from 108 Shortmarket
+  Street", "1500 Kearns Blvd"), except a number from 1000 to 2099 after a
+  year word ("in", "since", "by" ...: "in 1890 Main Street was paved") and
+  a decade ("the 1920s"); numbered locations ("its ninth Utah
+  location", "a second location") are chain lines; meal times ("breakfast
+  and lunch", "lunch and dinner", "a breakfast spot") are hours, while
+  "breakfast burritos" passes. A run of two or more capitalized words is a
+  name for the opinion checks ("Nathan's Famous", "a Best Western hotel"),
+  while a lone capitalized praise word ("the city's Best margarita"), a
+  hyphenated one ("TikTok-famous"), lowercase "famous"/"best" and a run
+  that opens a sentence with a praise word still fail, and
+  a praise title ("named Best Cheesecake in Madrid", nicknamed "The
+  World's Most Famous Arena") is a rating.
+- **Not done: the same name rule in `isCleanFact`** (`src/lib/factBullets.js`,
+  which hides facts in the app). The change was blocked pending the owner's
+  approval. Simulated on 2026-12-09, it would unhide 3 of the 1,565 non-Miami
+  facts isCleanFact hides (13,933 in all, built-in and packs), and all 3
+  are praise titles, so it would need the praise-title rule as well.
+- **Data:** Madrid's Plaza Mayor and Retiro lines lost "annual" (the source
+  still states the market and fair); Maison Glacée, Teatro Kapital, Retiro,
+  Teatro Español and Estadio Alfredo Di Stéfano lost their "also". Park
+  City dropped 12 lines (5 staffing, 2 MICHELIN Recommended, Tupelo's James
+  Beard semifinalist, 3 other-location lines and Ian Pope's other
+  restaurants), Bridge Cafe's and Five5eeds' summaries and Bartolo's lost
+  their meal times, and Vessel Kitchen lost "each season". Follow-up:
+  dropped Vessel Kitchen's ninth-location line and Baan Thai's and Hearth
+  and Hill's second-location lines; Tupelo "later moved to Kearns
+  Boulevard" (its site states the move), Ruth's Chris and Sammy's Bistro
+  lost their street numbers, and Saltbox's summary and fact lost
+  "breakfast and lunch". Review: dropped Sammy's and Kuchu Shabu's sister
+  locations, Grappa's Bill White Enterprises line, Saltbox's "same creators
+  as Riverhorse", Fletcher's partner chef and Matilda's "team behind
+  Five5eeds"; Tupelo is now "a
+  farm-to-table restaurant" (its site says so) and Nelson Cottage's High
+  West line lost "first legal distillery in Utah since 1870". Restaurants
+  with 3 facts: Baan Thai, Vessel Kitchen, Hearth and Hill, Nelson Cottage,
+  Fletcher's, Saltbox, Courchevel, Grappa, Bartolo's, The Hirsch, Tupelo.
+- **Still open:** Matilda (Park City) has 1 fact after its "created by the
+  team behind Five5eeds" line went (a chain line); it needs new research. Miami is not on the shared rules yet (a separate pass), nor are
+  Park City's original 34 places.
 ## NYC facts sourced (2026-12-09, NOT verified live)
 
 - **Every fact in `src/data/landmarks.nyc.js` now cites an https page**
