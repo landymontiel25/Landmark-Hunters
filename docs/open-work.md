@@ -43,6 +43,62 @@ the PR that finishes it.
   "free" (food terms aside), the wrong-business sites, and the checks above.
 - **Still open:** not verified live on a phone.
 
+## Cape Town facts sourced (2026-12-09, NOT verified live)
+
+- **Every fact in `src/data/landmarks.capetown.js` now cites an https page**
+  (`factSources`). Of the 737 facts on the 77 landmarks that stay, none
+  is kept word for word: 489 are rewritten to what the source says (15 of
+  them corrected where the source disagreed), 24 are new from the same
+  pages, and 2 were added from a page read in this pass (the DHL Stadium
+  name, the Noon Gun viewing point). 249 dropped: 236 with no source found
+  and 13 that broke the rules (Camps
+  Bay's and Clifton's Blue Flag status, Kirstenbosch's concert series, the
+  Rhodes Memorial café that burned in 2021, Muizenberg's huts "slated for
+  replacement", Kloof Street House's "inspired fusions", the Baxter's "part
+  of the University of Cape Town" and the Auwal Mosque's "currently led
+  by"; then in review The Bungalow's sundowners at golden hour, the
+  Science Centre's school group visits, the Baxter's "aims to present",
+  Truth Coffee's business supply line and La Colombe's executive chef).
+  Review also took "toll" out of Chapman's Peak and Noordhoek, "throughout
+  the evening" out of Gold, the United Kingdom comparison out of Table
+  Mountain's plant count, and the chef out of La Colombe's summary. 515
+  facts in all; 68 of the 77 landmarks have 5 or more.
+- **Summaries rewritten plainly** from each landmark's own facts. Four tips
+  stay (Cape Point, Artscape, the Baxter, Llandudno); the rest (dashes,
+  tickets, hours, visit lengths, "best", "popular") are gone. The tagline
+  ("Table Mountain, beaches, wine & Cape heritage") already passes.
+- **Places:** Mzoli's removed: closed indefinitely since May 2021, founder
+  died June 2026 (https://en.wikipedia.org/wiki/Mzoli%27s); its photo
+  credits and rating no-match entry went with it (it had no onboarding
+  legs). Cape Town Stadium renamed "DHL Stadium" (officially since 2021,
+  https://en.wikipedia.org/wiki/Cape_Town_Stadium); its facts keep the
+  original name and one fact explains the change. The Cape Wheel re-pointed
+  to OpenStreetMap's wheel on Breakwater Lane (way 422170709), matching
+  https://capewheel.co.za/ ("now located on Breakwater Boulevard"); its
+  Cape Town onboarding legs refetched (`onboardingRoutes.json`, Cape Town
+  legs only). Oranjezicht City Farm Market already sits on OSM's new
+  market (way 1456471920, check_date 2025-12-06), so it stays put. "Signal
+  Hill & the Noon Gun" stays: it is the Signal Hill area, not the viewing
+  point, which has been closed to the public since around 2021
+  (https://en.wikipedia.org/wiki/Noon_Gun); a fact says so.
+- **Still open:** Africa Café and the Springbok Experience Rugby Museum keep
+  0 facts. Africa Café's domain is parked, but OSM still maps it as a
+  restaurant (node 1831572236). The Springbok Experience's domain no longer
+  resolves and OSM has no element near the Waterfront, but no page says it
+  closed. Sea Point Pavilion, Harbour House, The Bungalow, the Baxter, La
+  Colombe, Truth Coffee and the Science Centre have 1 to 4 facts. Not verified live on a phone.
+- **`src/data/capetownFacts.test.js`** holds Cape Town to the Madrid and
+  Milan rules: an https source per fact; no opinion words, rankings, prices
+  (including "free", but not "free-range"), hours or weekday schedules
+  (English and Afrikaans day names), ratings or awards (Blue Flag,
+  New7Wonders), house-number addresses, chain or parent lines ("part of the
+  Iziko group"), future plans or dashes; full sentences with no dangling
+  "It", "here" or "also"; no "toll", "throughout the evening",
+  sundowners or golden hour, "aims to", "as many as in", "led by" or
+  "executive chef"; the same on summaries, tips and the tagline. It
+  also pins the Cape Wheel and Oranjezicht points, the DHL Stadium name, and
+  keeps Rhodes Memorial café, Muizenberg hut and Pot Luck Club sister lines
+  out.
 ## Paris facts sourced (2026-12-09, NOT verified live)
 
 - **Every fact in `src/data/landmarks.paris.js` now cites an https page**
