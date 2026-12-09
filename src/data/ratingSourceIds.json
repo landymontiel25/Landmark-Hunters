@@ -1526,9 +1526,6 @@
   "miami/osm-n10111847374": {
     "googlePlaceId": "ChIJUbeSK4O22YgRuRkvSxQALoI"
   },
-  "miami/osm-n10119104371": {
-    "googlePlaceId": "ChIJt3wRBFi32YgRnxVFfIkos8E"
-  },
   "miami/osm-n10138428303": {
     "googlePlaceId": "ChIJ-UTk_lO32YgRdMR8p8e_1LU"
   },
@@ -2156,9 +2153,6 @@
   "miami/osm-n358709672": {
     "googlePlaceId": "ChIJAQBAPSW32YgR2H7QyVSYRGM"
   },
-  "miami/osm-n358709835": {
-    "googlePlaceId": "ChIJqWsur5q22YgRLRqSqFB0ljk"
-  },
   "miami/osm-n358709892": {
     "googlePlaceId": "ChIJzUtfkLi22YgR9IxRO3GPfTw"
   },
@@ -2342,9 +2336,6 @@
   "miami/osm-n4661308690": {
     "googlePlaceId": "ChIJ2acPQvG22YgRKhQrQP0Dv-M"
   },
-  "miami/osm-n4686160889": {
-    "googlePlaceId": "ChIJwzbGDoS22YgR0yi7vExudM0"
-  },
   "miami/osm-n4710861095": {
     "googlePlaceId": "ChIJ0SaplY-02YgR5y6_HJnexSA"
   },
@@ -2501,9 +2492,6 @@
   "miami/osm-n5898892283": {
     "googlePlaceId": "ChIJN-0IvIm02YgRaIb0KcOyvaw"
   },
-  "miami/osm-n5901147212": {
-    "googlePlaceId": "ChIJ0QUxbSe42YgRjw-PIjLEHkY"
-  },
   "miami/osm-n5902548468": {
     "googlePlaceId": "ChIJu1JITpO32YgRYCOyorw2AFs"
   },
@@ -2519,17 +2507,11 @@
   "miami/osm-n5903100396": {
     "googlePlaceId": "ChIJTyXzB1i32YgRl19JJpT6xrE"
   },
-  "miami/osm-n5903100399": {
-    "googlePlaceId": "ChIJt3wRBFi32YgRnxVFfIkos8E"
-  },
   "miami/osm-n5903100401": {
     "googlePlaceId": "ChIJI6USnzK52YgRiTDtAdVrNdo"
   },
   "miami/osm-n5903100402": {
     "googlePlaceId": "ChIJpfeCfRm32YgRoxchn9YzNWY"
-  },
-  "miami/osm-n5903100412": {
-    "googlePlaceId": "ChIJ-0XxJXO52YgRN68yMhdk4G4"
   },
   "miami/osm-n5903100414": {
     "googlePlaceId": "ChIJW6XuJVi32YgRdwl7x4Pinvs"
@@ -2548,9 +2530,6 @@
   },
   "miami/osm-n5903100435": {
     "googlePlaceId": "ChIJdT4neFS32YgR_qMYwfGaaqw"
-  },
-  "miami/osm-n5903100436": {
-    "googlePlaceId": "ChIJ-0XxJXO52YgRN68yMhdk4G4"
   },
   "miami/osm-n5905304698": {
     "googlePlaceId": "ChIJDzQEd-W32YgRNwGD_EaJnc4"
@@ -2806,9 +2785,6 @@
   },
   "miami/osm-n6359624486": {
     "googlePlaceId": "ChIJQQjN_PK12YgRdj1Sfe_5hwA"
-  },
-  "miami/osm-n6359624487": {
-    "googlePlaceId": "ChIJARwLtoW02YgRKGS7eluHLrE"
   },
   "miami/osm-n6407975827": {
     "googlePlaceId": "ChIJQ0jur_C22YgR3mIs-tQL-ZM"
@@ -3071,12 +3047,6 @@
   "miami/osm-n9882027534": {
     "googlePlaceId": "ChIJVTbnEp622YgRZc7u_HAEBW4"
   },
-  "miami/osm-n9934299819": {
-    "googlePlaceId": "ChIJ_15vYF-32YgRNIEk_a8HkYA"
-  },
-  "miami/osm-n9934299830": {
-    "googlePlaceId": "ChIJ_15vYF-32YgRNIEk_a8HkYA"
-  },
   "miami/osm-n9982807519": {
     "googlePlaceId": "ChIJA0eGsZ-12YgR0Z4Dm5b1J6I"
   },
@@ -3233,9 +3203,6 @@
   "miami/osm-w184076411": {
     "googlePlaceId": "ChIJ0cXfD5-32YgRqa-dAbjB_H4"
   },
-  "miami/osm-w184076414": {
-    "googlePlaceId": "ChIJ0QUxbSe42YgRjw-PIjLEHkY"
-  },
   "miami/osm-w184076415": {
     "googlePlaceId": "ChIJc32XbEu52YgRwVCMPgXHbqE"
   },
@@ -3244,9 +3211,6 @@
   },
   "miami/osm-w203053987": {
     "googlePlaceId": "ChIJ5cLDS7LH2YgRZUe5RrpselE"
-  },
-  "miami/osm-w203053990": {
-    "googlePlaceId": "ChIJ-XPbuWXI2YgRQk_qbsYfAx4"
   },
   "miami/osm-w203207163": {
     "googlePlaceId": "ChIJU0AyPoPI2YgRG1dVkO0d8UU"
@@ -3280,9 +3244,6 @@
   },
   "miami/osm-w237024262": {
     "googlePlaceId": "ChIJr5UTg_zH2YgRan4bQG1TZBc"
-  },
-  "miami/osm-w23874184": {
-    "googlePlaceId": "ChIJ1dY9lWW02YgRV2q3SKUjvio"
   },
   "miami/osm-w255402011": {
     "googlePlaceId": "ChIJm5zNqo602YgRAQm-9FsrA1E"
@@ -3340,9 +3301,6 @@
   },
   "miami/osm-w313369992": {
     "googlePlaceId": "ChIJBTzHUgrL2YgRtt8Mg5zZ37I"
-  },
-  "miami/osm-w314873704": {
-    "googlePlaceId": "ChIJARLTeoy12YgRWrhf9BwKLXU"
   },
   "miami/osm-w315245627": {
     "googlePlaceId": "ChIJGZnGFVWx2YgRZjrexXH66Rg"
@@ -3562,9 +3520,6 @@
   },
   "miami/osm-w481648944": {
     "googlePlaceId": "ChIJh13EaPG02YgRWMaweRQ5ZPo"
-  },
-  "miami/osm-w483322279": {
-    "googlePlaceId": "ChIJVUQKVZy02YgRGA6_hGKlCQY"
   },
   "miami/osm-w486209295": {
     "googlePlaceId": "ChIJNUvFDbG22YgR8GIa02PADFw"
@@ -4376,9 +4331,6 @@
   "nyc/soho-cast-iron-district": {
     "googlePlaceId": "ChIJZ5YPvCJZwokRwqzRW0glOxE"
   },
-  "nyc/south-street-seaport": {
-    "googlePlaceId": "EhtTb3V0aCBTdCwgTmV3IFlvcmssIE5ZLCBVU0EiLiosChQKEgkleibqOlrCiRFTLFC5S1-9YhIUChIJ8_BTUSNawokRZOkHlZpubSI"
-  },
   "nyc/st-john-the-divine": {
     "googlePlaceId": "ChIJa0R7Vjz2wokR_wv0XhIOo8Q"
   },
@@ -4414,9 +4366,6 @@
   },
   "nyc/the-oculus": {
     "googlePlaceId": "ChIJ4f4VwT5bwokRwQ6hjfC-eTM"
-  },
-  "nyc/theater-district-broadway": {
-    "googlePlaceId": "EhtCcm9hZHdheSwgTmV3IFlvcmssIE5ZLCBVU0EiLiosChQKEgk5IyONWVbCiRGelpM_JoWL2hIUChIJgzD7uFVYwokRXCoEdvGu-aA"
   },
   "nyc/times-square": {
     "googlePlaceId": "ChIJmQJIxlVYwokRLgeuocVOGVU"
@@ -5273,9 +5222,6 @@
   "philly/osm-n13703618706": {
     "googlePlaceId": "ChIJs2vE8tqVxokRAW3-lacuV34"
   },
-  "philly/osm-n13765688501": {
-    "googlePlaceId": "ChIJWzzvY2_IxokRoFzWSDlOjvs"
-  },
   "philly/osm-n13794360703": {
     "googlePlaceId": "ChIJCWR1ojnBxokRc0GYdGWpYXY"
   },
@@ -5561,9 +5507,6 @@
   "philly/osm-n3527163512": {
     "googlePlaceId": "ChIJC0MgEi_GxokRGkoc07ZIJwg"
   },
-  "philly/osm-n3542577320": {
-    "googlePlaceId": "ChIJh7CgRy7GxokRJ1eaM21VO48"
-  },
   "philly/osm-n3548911781": {
     "googlePlaceId": "ChIJ9dBFSy_GxokRJMJ12EvWRzw"
   },
@@ -5623,9 +5566,6 @@
   },
   "philly/osm-n3976315771": {
     "googlePlaceId": "ChIJCXvMdTfGxokRdepd_4AFMWU"
-  },
-  "philly/osm-n4115044299": {
-    "googlePlaceId": "ChIJWzzvY2_IxokRoFzWSDlOjvs"
   },
   "philly/osm-n4150740084": {
     "googlePlaceId": "ChIJpcOAT4TIxokRIRwH7HFh2go"
@@ -5800,9 +5740,6 @@
   },
   "philly/osm-n6623058232": {
     "googlePlaceId": "ChIJa5pMUy7GxokRojpmw9BhcKE"
-  },
-  "philly/osm-n6625307586": {
-    "googlePlaceId": "ChIJp3pkn4TIxokRI-vPZxroPHs"
   },
   "philly/osm-n6625360703": {
     "googlePlaceId": "ChIJgcQWTIXIxokRRl_BxUhM1e0"
@@ -6446,9 +6383,6 @@
   "philly/osm-w29658129": {
     "googlePlaceId": "ChIJrzsdTZ7JxokRZxlRVT6P0cA"
   },
-  "philly/osm-w29667862": {
-    "googlePlaceId": "ChIJaxvwROrIxokRtwpKGnw-rpg"
-  },
   "philly/osm-w29670885": {
     "googlePlaceId": "ChIJS6o4sfPIxokR8iTgnzRHmFA"
   },
@@ -6580,9 +6514,6 @@
   },
   "philly/osm-w338691557": {
     "googlePlaceId": "ChIJ5Sk-J4bIxokR8jLoSAxDtHQ"
-  },
-  "philly/osm-w338853375": {
-    "googlePlaceId": "ChIJn_0OoojIxokRli62b71uVCo"
   },
   "philly/osm-w339557228": {
     "googlePlaceId": "ChIJ1ymsTJnIxokRYlpNP0JNb4c"
@@ -6800,9 +6731,6 @@
   "philly/osm-w484364316": {
     "googlePlaceId": "ChIJY7BmfzK5xokRo5s5Op2gKCo"
   },
-  "philly/osm-w484365937": {
-    "googlePlaceId": "ChIJY7BmfzK5xokRo5s5Op2gKCo"
-  },
   "philly/osm-w484811222": {
     "googlePlaceId": "ChIJ0e5oTWe-xokRkXpK4H0VHpM"
   },
@@ -6947,9 +6875,6 @@
   "philly/osm-w632064525": {
     "googlePlaceId": "ChIJp0rK-CXExokRhpNlccKHiVQ"
   },
-  "philly/osm-w642017181": {
-    "googlePlaceId": "ChIJ75zmH9WUxokR1PBL9l5Gjjc"
-  },
   "philly/osm-w647047816": {
     "googlePlaceId": "ChIJXbSbjPDGxokRzbk5ajoBNbI"
   },
@@ -6994,9 +6919,6 @@
   },
   "philly/osm-w705322048": {
     "googlePlaceId": "ChIJ1U-L54DIxokRcoW6JtzjcDM"
-  },
-  "philly/osm-w705324151": {
-    "googlePlaceId": "ChIJxfBXtn7IxokRJTUUIZCzoPI"
   },
   "philly/osm-w705644924": {
     "googlePlaceId": "ChIJq6pqQ6XHxokRTqnhK3SMfsE"
@@ -7084,9 +7006,6 @@
   },
   "philly/osm-w789938262": {
     "googlePlaceId": "ChIJ4SsrJu6-xokRCIlBtCDVFns"
-  },
-  "philly/osm-w791958594": {
-    "googlePlaceId": "ChIJp2_d5M6_xokRmbMN1B56xsQ"
   },
   "philly/osm-w791961115": {
     "googlePlaceId": "ChIJt4jMLH_AxokRGLTYTbLsxaQ"
@@ -8476,9 +8395,6 @@
   },
   "san-francisco/saint-frank-coffee": {
     "googlePlaceId": "ChIJmfgIQ-iAhYARq5osc-JybBo"
-  },
-  "san-francisco/salesforce-hq": {
-    "googlePlaceId": "ChIJ1dIqa2OAhYAREimtEtfBLyc"
   },
   "san-francisco/salesforce-park": {
     "googlePlaceId": "ChIJC9y2SGOAhYARSaejL5ecgmg"

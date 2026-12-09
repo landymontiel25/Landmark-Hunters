@@ -36,7 +36,7 @@
     "url": "https://en.wikipedia.org/wiki/Brickell_Mausoleum"
    },
    {
-    "text": "Stands in Mary Brickell Park at 501 Brickell Avenue.",
+    "text": "Stands in Mary Brickell Park on Brickell Avenue.",
     "url": "https://en.wikipedia.org/wiki/Brickell_Mausoleum"
    },
    {
@@ -469,7 +469,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "The restaurant occupies a theater building at 550 Washington Avenue designed by Henry Hohauser.",
+    "text": "The restaurant occupies a theater building on Washington Avenue designed by Henry Hohauser.",
     "url": "https://www.miaminewtimes.com/food-drink/japanese-restaurant-and-lounge-queen-opens-in-historic-miami-beach-theater-16274308/"
    }
   ]
@@ -664,7 +664,7 @@
     "url": "https://en.wikipedia.org/wiki/American_Museum_of_the_Cuban_Diaspora"
    },
    {
-    "text": "Its building at 1200 Coral Way had a soft launch in 2016 and a grand opening in 2018.",
+    "text": "Its building on Coral Way had a soft launch in 2016 and a grand opening in 2018.",
     "url": "https://en.wikipedia.org/wiki/American_Museum_of_the_Cuban_Diaspora"
    },
    {
@@ -702,12 +702,8 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "The 100 block of Giralda Avenue reopened in 2017 as Giralda Plaza, a pedestrian walkway.",
+    "text": "A block of Giralda Avenue reopened in 2017 as Giralda Plaza, a pedestrian walkway.",
     "url": "https://www.coralgables.com/attractions/giralda-plaza"
-   },
-   {
-    "text": "Giralda Live turns the plaza into a music and culture event on the first Friday of each month.",
-    "url": "https://www.coralgables.com/events/giralda-live"
    },
    {
     "text": "Restaurants and shops line both sides of the plaza, with outdoor dining filling much of the walkway.",
@@ -955,7 +951,7 @@
     "url": "https://lik.com/pages/lik-miami"
    },
    {
-    "text": "The gallery sits at 655 Lincoln Road on the outdoor Lincoln Road Mall in Miami Beach.",
+    "text": "The gallery is on the outdoor Lincoln Road Mall in Miami Beach.",
     "url": "https://www.lik.com/pages/lik-miami"
    },
    {
@@ -997,7 +993,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "The complex at 101 West Flagler Street was designed by architect Philip Johnson.",
+    "text": "The complex on West Flagler Street was designed by architect Philip Johnson.",
     "url": "https://www.flickr.com/photos/miamiboy/54971330167/"
    },
    {
@@ -1028,11 +1024,7 @@
     "url": "https://feverup.com/en/miami/venue/museum-of-illusions-mia"
    },
    {
-    "text": "The Miami Beach location opened in December 2019 at 536 Lincoln Road.",
-    "url": "https://attractions.miami/museum-of-illusions-miami/"
-   },
-   {
-    "text": "The Museum of Illusions concept began in Zagreb, Croatia, in 2015 and grew to more than 60 locations.",
+    "text": "Opened on Lincoln Road in Miami Beach in December 2019.",
     "url": "https://attractions.miami/museum-of-illusions-miami/"
    },
    {
@@ -1082,7 +1074,7 @@
     "url": "https://themiamiguide.com/paradox-museum-miami-now-open-to-the-public-with-special-limited-time-opening-offer/"
    },
    {
-    "text": "The museum sits at 2301 North Miami Avenue in Wynwood, about half a mile from Wynwood Walls.",
+    "text": "The museum is in Wynwood, about half a mile from Wynwood Walls.",
     "url": "https://paradoxmuseum.com/miami/"
    },
    {
@@ -1381,6 +1373,10 @@
    {
     "text": "A 2006 city renovation added sidewalks, lighting, landscaping and picnic areas to the park.",
     "url": "https://en.wikipedia.org/wiki/Belle_Isle_(Miami_Beach)"
+   },
+   {
+    "text": "Belle Isle is the only natural island among the Venetian Islands between Miami and Miami Beach.",
+    "url": "https://savinomiller.com/projects/belle-isle-park/"
    }
   ]
  },
@@ -1394,7 +1390,7 @@
     "url": "https://www.coralgablesgardenclub.org/betsy-adams/"
    },
    {
-    "text": "The park is at 4650 Alhambra Circle in Coral Gables.",
+    "text": "The park is on Alhambra Circle in Coral Gables.",
     "url": "https://www.coralgablesgardenclub.org/betsy-adams/"
    },
    {
@@ -1450,6 +1446,14 @@
    {
     "text": "An unstaffed City of Miami park on Shipping Avenue with bike racks and on-site parking.",
     "url": "https://www.miami.gov/Parks-Public-Places/Parks-Directory/Blanche-Park"
+   },
+   {
+    "text": "Soil tests in 2013 found dioxins and heavy metals in the park's parking lot, which was then paved over.",
+    "url": "https://www.cbsnews.com/miami/news/contaminated-soil-found-at-coconut-groves-blanche-park/"
+   },
+   {
+    "text": "The soil contamination was traced to ash dumped at the site in the 1940s.",
+    "url": "https://www.cbsnews.com/miami/news/contaminated-soil-found-at-coconut-groves-blanche-park/"
    }
   ]
  },
@@ -1522,6 +1526,10 @@
    {
     "text": "Programs include after-school activities for youth along with spring and winter camps.",
     "url": "https://www.miami.gov/Parks-Public-Places/Parks-Directory/Bryan-Park"
+   },
+   {
+    "text": "The park also has bathrooms, picnic tables, bike racks and an open area.",
+    "url": "https://www.miami.gov/Parks-Public-Places/Parks-Directory/Bryan-Park"
    }
   ]
  },
@@ -1565,7 +1573,7 @@
     "url": "https://www.miamibeachfl.gov/city-hall/parks-and-recreation/parks-facilities-directory/canopypark/"
    },
    {
-    "text": "The South Beach park fronts West Avenue and spans the 600 and 700 blocks of Alton Road.",
+    "text": "The South Beach park fronts West Avenue and Alton Road.",
     "url": "https://www.miamibeachfl.gov/city-hall/parks-and-recreation/parks-facilities-directory/canopypark/"
    }
   ]
@@ -1973,7 +1981,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Honors Enrique Cepero, a Coral Gables resident and award-winning cancer researcher who died at 33.",
+    "text": "Honors Enrique Cepero, a Coral Gables resident and cancer researcher who died at 33.",
     "url": "https://communitynewspapers.com/coral-gables-news/projects-bringing-new-passive-parks-to-gables-neighborhoods/"
    }
   ]
@@ -2027,6 +2035,10 @@
    },
    {
     "text": "The park sits on Southwest 104th Street and is run by the Village of Pinecrest.",
+    "url": "https://www.pinecrest-fl.gov/Government/Parks-Recreation/Parks-and-Facilities/Flagler-Grove-Park"
+   },
+   {
+    "text": "The park offers youth and adult programs, fitness classes and camps.",
     "url": "https://www.pinecrest-fl.gov/Government/Parks-Recreation/Parks-and-Facilities/Flagler-Grove-Park"
    }
   ]
@@ -3291,7 +3303,7 @@
     "url": "https://cinematreasures.org/theaters/25194"
    },
    {
-    "text": "The theater opened on June 30, 1989, at 782 NW 42nd Avenue in the Flagami neighborhood.",
+    "text": "The theater opened on June 30, 1989, in the Flagami neighborhood.",
     "url": "https://cinematreasures.org/theaters/25194"
    },
    {
@@ -3537,7 +3549,7 @@
     "url": "https://www.miami.gov/manuelartime/About/Our-History"
    },
    {
-    "text": "The theater stands at 900 SW 1st Street, listed among the cultural venues of Little Havana.",
+    "text": "The theater is listed among the cultural venues of Little Havana.",
     "url": "https://en.wikipedia.org/wiki/Little_Havana"
    }
   ]
@@ -3610,6 +3622,14 @@
    {
     "text": "Became The Fillmore Miami Beach, operated by Live Nation, after a 2007 makeover",
     "url": "https://www.fillmore-miami.com/our-story"
+   },
+   {
+    "text": "The venue, then the Miami Beach Municipal Auditorium, hosted The Jackie Gleason Show from 1964 to 1970.",
+    "url": "https://en.wikipedia.org/wiki/Fillmore_Miami_Beach"
+   },
+   {
+    "text": "In 1974 the theater reopened as the Miami Beach Theater of the Performing Arts with theatre-style seating.",
+    "url": "https://en.wikipedia.org/wiki/Fillmore_Miami_Beach"
    }
   ]
  },
@@ -3876,7 +3896,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Celebrated 30 years as one of Florida's oldest breweries",
+    "text": "Celebrated its 30th anniversary",
     "url": "https://floridabeernews.com/the-abbey-brewing-is-celebrating-30-years/"
    },
    {
@@ -3999,10 +4019,6 @@
    {
     "text": "Seating mixes banquettes, bar stools and high-top tables, with private areas for groups.",
     "url": "https://www.blackmarketmia.com/about/"
-   },
-   {
-    "text": "A sister location, Black Market Bayside, also operates in Miami.",
-    "url": "https://www.blackmarketmia.com/about/"
    }
   ]
  },
@@ -4052,7 +4068,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "A Books & Books branch inside Miami International Airport.",
+    "text": "A Books & Books shop inside Miami International Airport.",
     "url": "https://shop.booksandbooks.com/miamiinternationalairport"
    }
   ]
@@ -4360,10 +4376,6 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "A sister location of the Gramps bar in Wynwood.",
-    "url": "https://whatnow.com/miami/restaurants/wynwood-dive-bar-gramps-to-open-sister-location-gramps-getaway/"
-   },
-   {
     "text": "Sits on the water along the Rickenbacker Causeway on Virginia Key, in the former Whiskey Joe's space.",
     "url": "https://www.theinfatuation.com/miami/reviews/gramps-getaway"
    },
@@ -4468,7 +4480,7 @@
     "url": "https://www.theinfatuation.com/miami/reviews/las-rosas"
    },
    {
-    "text": "Local bands play on weekends, and a pool table draws a crowd on weeknights.",
+    "text": "Local bands play there, and it has a pool table.",
     "url": "https://www.theinfatuation.com/miami/reviews/las-rosas"
    },
    {
@@ -4631,10 +4643,6 @@
    {
     "text": "The store spans 31,296 square feet, one of the larger retail spaces at Midway Crossings.",
     "url": "https://www.yahoo.com/news/macy-closing-stores-now-miami-190910429.html"
-   },
-   {
-    "text": "The store hosts events and pop-ups by local businesses every month.",
-    "url": "https://midwaycrossings.com/stores/macys/"
    }
   ]
  },
@@ -4796,10 +4804,6 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Music venue hosting ticketed Friday night events focused on hip-hop and R&B.",
-    "url": "https://www.theinfatuation.com/miami/reviews/on-and-on"
-   },
-   {
     "text": "The venue occupies a Wynwood rooftop next door to the restaurant Shiso.",
     "url": "https://www.onandonmiami.com/"
    },
@@ -4814,14 +4818,6 @@
   "closed": false,
   "closedSource": null,
   "facts": [
-   {
-    "text": "Part of the Perro Negro brand, founded in 2017 in Medellin to bring reggaeton to Miami and Madrid.",
-    "url": "https://clubperronegro.com/historia-perro-negro-historia/"
-   },
-   {
-    "text": "Perro Negro also runs a reggaeton club in the El Poblado neighborhood of Medellin.",
-    "url": "https://clubperronegro.com/historia-perro-negro-historia/"
-   },
    {
     "text": "The name comes from a Medellin cantina that opened in 1955 and drew footballers, politicians and Carlos Gardel.",
     "url": "https://clubperronegro.com/historia-perro-negro-historia/"
@@ -5130,7 +5126,7 @@
     "url": "https://www.mysweetliberty.com/"
    },
    {
-    "text": "Besides cocktails, it offers full food, beer and wine menus and also serves a brunch menu.",
+    "text": "Besides cocktails, it offers full food, beer and wine menus.",
     "url": "https://www.mysweetliberty.com/"
    }
   ]
@@ -5639,16 +5635,8 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "It is the Amazonico brand's first U.S. venue and its largest to date.",
-    "url": "https://www.forbes.com/sites/rachel-dube/2025/09/30/amaznico-expands-to-the-us-with-its-largest-venue-to-date-in-miami/"
-   },
-   {
     "text": "The venue combines a restaurant, rooftop, bar and lounge.",
     "url": "https://www.amazonicorestaurant.com/miami/"
-   },
-   {
-    "text": "Founded by Sandro Silva and Marta Seco, the brand opened its first restaurant in Madrid in 2016.",
-    "url": "https://www.thespiritsbusiness.com/2025/10/amazonico-opens-in-miami/"
    },
    {
     "text": "Designer Lazaro Rosa Violan used deep greens, volcanic stone and dark tropical woods inspired by 1930s Brazil.",
@@ -5706,16 +5694,7 @@
   "name": "Apizza Brooklyn",
   "closed": false,
   "closedSource": null,
-  "facts": [
-   {
-    "text": "Jason Prussing is proprietor of Apizza Brooklyn Resto + Vino, which has two locations.",
-    "url": "https://www.linkedin.com/in/jason-prussing-5865627/"
-   },
-   {
-    "text": "A sister Apizza Brooklyn Resto + Vino operates in Pinecrest.",
-    "url": "https://www.tripadvisor.com/Restaurant_Review-g34559-d2412900-Reviews-Apizza_Brooklyn_Resto_Vino-Pinecrest_Florida.html"
-   }
-  ]
+  "facts": []
  },
  "osm-n7194556914": {
   "name": "Apple a Day Juice Bar & Cafe",
@@ -5782,6 +5761,10 @@
    {
     "text": "Dishes include lomo saltado, salmon ceviche and tuna tiradito with aji amarillo sauce.",
     "url": "https://aromasperu.com/locations/west-miami/"
+   },
+   {
+    "text": "The lomo saltado here comes with red onions, tomatoes and yellow rice.",
+    "url": "https://aromasperu.com/locations/west-miami/"
    }
   ]
  },
@@ -5795,7 +5778,7 @@
     "url": "https://www.yelp.com/biz/asian-thai-kitchen-2-miami-3"
    },
    {
-    "text": "The restaurant sits at 1981 SW 8th Street, on Calle Ocho near Little Havana.",
+    "text": "The restaurant is on Calle Ocho near Little Havana.",
     "url": "https://www.asianthaikitchenonline.com/"
    },
    {
@@ -5824,7 +5807,7 @@
     "url": "https://bagatelleyachts.com/"
    },
    {
-    "text": "Opened on November 21, 2025, on the west bank of the Miami River with Mandala Group and The Dirty Rabbit Group.",
+    "text": "Opened on November 21, 2025, on the west bank of the Miami River.",
     "url": "https://www.timeout.com/miami/news/heres-a-first-look-inside-the-new-bagatelle-opening-on-the-miami-river-this-weekend-112025"
    },
    {
@@ -5851,11 +5834,11 @@
     "url": "https://www.bakanwynwood.com/menu/tequila-mezcal/"
    },
    {
-    "text": "The indoor and outdoor restaurant covers 6,972 square feet at 2801 NW 2nd Avenue in Wynwood.",
+    "text": "The indoor and outdoor restaurant covers 6,972 square feet in Wynwood.",
     "url": "https://www.miamiandbeaches.com/l/eat-and-drink/bakan/16775"
    },
    {
-    "text": "Created by Jaguar Hospitality Group and Grupo Gavall, it serves regional Mexican dishes.",
+    "text": "Serves regional Mexican dishes.",
     "url": "https://www.miamiandbeaches.com/l/eat-and-drink/bakan/16775"
    },
    {
@@ -5926,10 +5909,6 @@
    {
     "text": "The business traces its story from Mar del Plata, Argentina, to Miami.",
     "url": "https://mundoalbiceleste.com/2026/01/25/from-mar-del-plata-to-miami-the-story-behind-bariloche-gourmet/"
-   },
-   {
-    "text": "Has another location on Las Olas in Fort Lauderdale.",
-    "url": "https://lasolastrend.com/las-olas-spotlight-bariloche-gourmet/"
    }
   ]
  },
@@ -5951,7 +5930,7 @@
     "url": "https://www.yelp.com/biz/barton-g-miami-beach-3"
    },
    {
-    "text": "The building at 1427 West Avenue housed Gatti's, a Northern Italian restaurant, from 1925 until 1992.",
+    "text": "The building housed Gatti's, a Northern Italian restaurant, from 1925 until 1992.",
     "url": "https://www.wavna305.com/wp-content/uploads/2014/10/A-Tasty-Historic-Landmark.pdf"
    },
    {
@@ -5971,10 +5950,6 @@
    },
    {
     "text": "Barzola has served Ecuadorian food in Miami since 1987.",
-    "url": "https://barzolarestaurantmiami.com/"
-   },
-   {
-    "text": "The Barzola restaurants also have branches in Pembroke Pines, Queens and Brooklyn.",
     "url": "https://barzolarestaurantmiami.com/"
    },
    {
@@ -6058,7 +6033,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Created by chef Jeremy Ford with Grove Bay Hospitality Group.",
+    "text": "Created by chef Jeremy Ford.",
     "url": "https://www.miaminewtimes.com/food-drink/jeremy-ford-and-grove-bay-hospitality-to-open-beauty-and-the-butcher-in-coral-gables-14997347/"
    },
    {
@@ -6091,7 +6066,7 @@
     "url": "https://www.yelp.com/biz/beehive-natural-foods-miami"
    },
    {
-    "text": "The juice bar and cafe sits at 6490 SW 40th Street, better known as Bird Road.",
+    "text": "The juice bar and cafe is on SW 40th Street, better known as Bird Road.",
     "url": "https://www.getsauce.com/order/site/beehive-juice-bar-and-cafe"
    },
    {
@@ -6155,10 +6130,6 @@
    {
     "text": "Located inside Dadeland Mall.",
     "url": "https://www.simon.com/mall/dadeland-mall/stores/bens-pizza"
-   },
-   {
-    "text": "Has another location at Bayside Marketplace.",
-    "url": "https://baysidemarketplace.com/directory/restaurants/benz-pizza/"
    }
   ]
  },
@@ -6216,7 +6187,7 @@
     "url": "https://www.theinfatuation.com/miami/reviews/bite-sandwich"
    },
    {
-    "text": "The sandwich shop sits at 1576 SW 1st Street in Little Havana.",
+    "text": "The sandwich shop is in Little Havana.",
     "url": "https://www.instagram.com/bite.sandwich/"
    },
    {
@@ -6254,7 +6225,7 @@
     "url": "https://www.novacircle.com/spots/north-america/united-states/florida/miami-dade-county/miami/blackbird-ordinary-656322"
    },
    {
-    "text": "The bar sits at 729 SW 1st Avenue in Brickell.",
+    "text": "The bar is in Brickell.",
     "url": "https://linktr.ee/bbirdo"
    },
    {
@@ -6295,7 +6266,7 @@
     "url": "https://www.tripadvisor.com/Restaurant_Review-g34152-d447610-Reviews-Bugatti_Restaurant-Coral_Gables_Florida.html"
    },
    {
-    "text": "Began in May 1985 as La Romagnola, a fresh pasta shop at 2504 Ponce de Leon Boulevard.",
+    "text": "Began in May 1985 as La Romagnola, a fresh pasta shop on Ponce de Leon Boulevard.",
     "url": "https://coralgableslove.com/bugatti-oldest-restaurant-coral-gables"
    },
    {
@@ -6329,11 +6300,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Chef Juan Chipoco leads the CVI.CHE 105 Restaurant Group.",
-    "url": "https://www.linkedin.com/in/juanchipoco/"
-   },
-   {
-    "text": "This Downtown Miami restaurant is where CVI.CHE 105 began before growing to seven locations.",
+    "text": "This Downtown Miami restaurant is where CVI.CHE 105 began.",
     "url": "https://www.ceviche105.com/about"
    },
    {
@@ -6347,10 +6314,6 @@
   "closed": false,
   "closedSource": null,
   "facts": [
-   {
-    "text": "The cafe also has a location in North Beach.",
-    "url": "https://www.theinfatuation.com/miami/reviews/cachito-coffee-bakery"
-   },
    {
     "text": "Founded in 2013, the cafe roasts all of its coffee in house.",
     "url": "https://cachitocoffeeroasters.miami/"
@@ -6366,10 +6329,6 @@
   "closed": false,
   "closedSource": null,
   "facts": [
-   {
-    "text": "Its concept at Brickell City Centre comes from V&E Restaurant Group.",
-    "url": "https://www.cafeamericano.com/press-releases/ve-restaurant-group-set-to-debut-new-nostalgic-dining-with-classic-american-and-latin-fare-concept-in-brickell-city-centre-2/"
-   },
    {
     "text": "Sits on the third floor of Brickell City Centre, pairing American diner classics with Latin flavors.",
     "url": "https://www.cafeamericano.com/press-releases/ve-restaurant-group-set-to-debut-new-nostalgic-dining-with-classic-american-and-latin-fare-concept-in-brickell-city-centre-2/"
@@ -6423,7 +6382,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "The cafe sits at 401 Biscayne Boulevard in downtown Miami.",
+    "text": "The cafe is in downtown Miami.",
     "url": "https://www.yelp.com/biz/cafe-con-leche-miami-4"
    }
   ]
@@ -6446,11 +6405,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "A sister cafe, Cafe Papillon by the Beach, operates in Miami Beach.",
-    "url": "https://www.tripadvisor.com/Restaurant_Review-g34439-d32983428-Reviews-Cafe_Papillon_by_the_Beach-Miami_Beach_Florida.html"
-   },
-   {
-    "text": "A downtown Miami cafe on NE 3rd Street serving breakfast, brunch, sandwiches and Latin American dishes.",
+    "text": "A downtown Miami cafe on NE 3rd Street serving breakfast, sandwiches and Latin American dishes.",
     "url": "https://thecafepapillon.com/"
    },
    {
@@ -6575,7 +6530,7 @@
     "url": "https://www.miaminewtimes.com/food-drink/cafe-bastille-opens-february-20-in-miami-beach-19025055/"
    },
    {
-    "text": "Brunch menu runs from French toasts, pancakes and waffles to Benedicts and omelette platters.",
+    "text": "Its menu runs from French toasts, pancakes and waffles to Benedicts and omelette platters.",
     "url": "https://cafebastilledowntown.com/"
    },
    {
@@ -6619,10 +6574,6 @@
     "url": "https://www.linkedin.com/in/thomas-fotouras-a0671111b/"
    },
    {
-    "text": "Calista also has a Miami Beach location on Española Way.",
-    "url": "https://communitynewspapers.com/miami-beach-news/calista-greek-seafood-taverna-opens-new-miami-beach-location-on-espanola-way/"
-   },
-   {
     "text": "A fish counter shows off the seafood, and tables spill onto the Giralda Avenue pedestrian street.",
     "url": "https://www.calistataverna.com/"
    }
@@ -6633,10 +6584,6 @@
   "closed": false,
   "closedSource": null,
   "facts": [
-   {
-    "text": "Call Me Gaby opened a second location at Aventura Mall.",
-    "url": "https://profilemiamire.com/miamirealestate/2024/1/19/this-february-2024-miami-beach-restaurant-call-me-gaby-is-now-set-to-open-a-second-location-in-aventura-mall"
-   },
    {
     "text": "Serves Pinsa Romana-style pizza and casual Italian fare in the South of Fifth neighborhood.",
     "url": "https://www.callmegaby.com/"
@@ -6867,15 +6814,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Part of Chill-N, founded in 2012 by Daniel Golik, who opened the first shop in Pinecrest in 2014.",
-    "url": "https://www.chillnicecream.com/our-story"
-   },
-   {
     "text": "Flash freezes made-to-order ice cream with liquid nitrogen.",
     "url": "https://www.chillnicecream.com/our-story"
    },
    {
-    "text": "Every part of an order can be customized, with milk and alternative bases sourced by the brand.",
+    "text": "Every part of an order can be customized, including milk and alternative bases.",
     "url": "https://www.chillnicecream.com/"
    },
    {
@@ -6915,10 +6858,6 @@
    {
     "text": "French restaurant serving Southern France-inspired dishes, including escargot.",
     "url": "https://www.miaminewtimes.com/food-drink/french-restaurant-claudie-opens-in-brickell-with-cocktails-escargot-22420815/"
-   },
-   {
-    "text": "Sits at 1101 Brickell Avenue and is part of Riviera Dining Group.",
-    "url": "https://www.claudierestaurant.com/"
    },
    {
     "text": "Draws inspiration from the Mediterranean coast stretching from Saint-Tropez to Portofino.",
@@ -6969,10 +6908,6 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Part of a local Cuban coffee house chain that also has Miami Beach shops on Lincoln Road and Washington Avenue.",
-    "url": "https://whatnow.com/miami/restaurants/cortadito-coffee-house-brickell-location-revealed/"
-   },
-   {
     "text": "Serves cortaditos, lattes and matcha drinks alongside pastelitos made fresh daily.",
     "url": "https://cortaditocoffeehouse.com/"
    }
@@ -6998,7 +6933,7 @@
     "url": "https://www.digestmiami.com/feature-coyo-taco-wynwoods-first-taqueria/"
    },
    {
-    "text": "The brand bills itself as Mexican street food and also hosts catering and private events.",
+    "text": "Coyo Taco bills itself as Mexican street food and hosts catering and private events.",
     "url": "https://www.coyo-taco.com/"
    }
   ]
@@ -7008,10 +6943,6 @@
   "closed": false,
   "closedSource": null,
   "facts": [
-   {
-    "text": "A breakfast and brunch restaurant from the Crema Gourmet group.",
-    "url": "https://cremagourmet.com/locations/coral-gables"
-   },
    {
     "text": "Crema serves all-day breakfast with dishes such as avocado toast, acai bowls and chicken bowls.",
     "url": "https://www.cremagourmet.com/"
@@ -7074,10 +7005,6 @@
     "url": "https://doyarestaurant.com/"
    },
    {
-    "text": "Listed in the Michelin Guide.",
-    "url": "https://guide.michelin.com/be/nl/florida/miami/restaurant/doya"
-   },
-   {
     "text": "Featured on the PBS show Check Please! South Florida.",
     "url": "https://www.pbs.org/video/doya-wnouyg"
    },
@@ -7115,6 +7042,10 @@
    {
     "text": "MIA and Delta Air Lines celebrated an expansion of this Sky Club.",
     "url": "https://news.miami-airport.com/mia-and-delta-air-lines-celebrate-delta-sky-club-expansion/"
+   },
+   {
+    "text": "The lounge sits airside in the H-J Connector, to the left of the Concourse H security checkpoint.",
+    "url": "https://www.americanexpress.com/nl-nl/travel/lounges/the-platinum-card/MIA/Delta-Sky-Club-Terminal-Sud-TTweYGtWx2"
    }
   ]
  },
@@ -7145,10 +7076,6 @@
    {
     "text": "Opened as Doc B's Fresh Kitchen, a restaurant brand from Chicago.",
     "url": "https://www.miaminewtimes.com/food-drink/chicagos-doc-bs-fresh-kitchen-opens-in-coral-gables-10272288/"
-   },
-   {
-    "text": "The Doc B's brand was founded by Craig Bernstein.",
-    "url": "https://forktales.co/podcast/ep-83-craig-bernstein-founder-of-doc-bs-restaurant-bar/"
    },
    {
     "text": "Craig Bernstein named the restaurant after his late father, known as Doc B.",
@@ -7512,16 +7439,8 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Brickell outpost of Felice, an Italian restaurant from New York.",
-    "url": "https://www.miaminewtimes.com/food-drink/italian-restaurant-felice-is-opening-felice-brickell-in-miami-spring-2024-18793947/"
-   },
-   {
     "text": "Serves Tuscan-style Italian cooking.",
     "url": "https://2ozmagazine.com/tuscan-culinary-haven-felice-unveils-premier-eatery-in-miamis-brickell-district/"
-   },
-   {
-    "text": "The group makes organic wines at Fattoria Sardi, its vineyard in Tuscany.",
-    "url": "https://felicerestaurants.com"
    }
   ]
  },
@@ -7537,10 +7456,6 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Founded by Derek Kaplan, who also runs a Fireman Derek's in Coconut Grove.",
-    "url": "https://voyagemia.com/interview/meet-derek-kaplan-fireman-dereks-bake-shop/"
-   },
-   {
     "text": "Also known as Fireman Derek's Bake Shop & Cafe.",
     "url": "https://foursquare.com/firemand6676786"
    },
@@ -7549,7 +7464,7 @@
     "url": "https://www.firemandereks.com/"
    },
    {
-    "text": "Bakes pies, cakes, cheesecakes and cookies in house every day.",
+    "text": "Bakes pies, cakes, cheesecakes and cookies in house.",
     "url": "https://www.firemandereks.com/"
    },
    {
@@ -7652,7 +7567,7 @@
     "url": "https://biltmorehotel.com/coral-gables-dining/fontana/"
    },
    {
-    "text": "Serves breakfast, lunch, dinner and a Sunday brunch inside the Biltmore Hotel in Coral Gables.",
+    "text": "Serves breakfast, lunch and dinner inside the Biltmore Hotel in Coral Gables.",
     "url": "https://biltmorehotel.com/coral-gables-dining/fontana/"
    },
    {
@@ -7671,10 +7586,6 @@
     "url": "https://www.bocaratontribune.com/bocaratonnews/2024/11/constellation-culinary-group-launches-new-menu-at-foodscience-cafe-at-the-phillip-and-patricia-frost-museum-of-science/"
    },
    {
-    "text": "Operated by Constellation Culinary Group.",
-    "url": "https://www.bocaratontribune.com/bocaratonnews/2024/11/constellation-culinary-group-launches-new-menu-at-foodscience-cafe-at-the-phillip-and-patricia-frost-museum-of-science/"
-   },
-   {
     "text": "Menu includes salads, grain bowls such as a sesame chicken bowl, the Frost Burger and a Beyond Burger.",
     "url": "https://www.frostscience.org/wp-content/uploads/2021/11/FoodatScience-DigitalMenu-Web.pdf"
    },
@@ -7690,12 +7601,8 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "The Freddo chain began in 1969 in the Recoleta neighborhood of Buenos Aires, Argentina.",
-    "url": "https://es.wikipedia.org/wiki/Freddo"
-   },
-   {
-    "text": "Its dulce de leche gelato follows the brand's original recipe from 1969.",
-    "url": "https://usa.freddo.com/flavors/"
+    "text": "This Freddo shop sits on Giralda Avenue in downtown Coral Gables.",
+    "url": "https://usa.freddo.com/stores/"
    }
   ]
  },
@@ -7705,12 +7612,8 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "The Freddo chain began in 1969 in the Recoleta neighborhood of Buenos Aires, Argentina.",
-    "url": "https://es.wikipedia.org/wiki/Freddo"
-   },
-   {
-    "text": "Its dulce de leche gelato follows the brand's original recipe from 1969.",
-    "url": "https://usa.freddo.com/flavors/"
+    "text": "This Freddo shop sits on Española Way in Miami Beach.",
+    "url": "https://usa.freddo.com/stores/"
    }
   ]
  },
@@ -7720,16 +7623,8 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "The Freddo chain began in 1969 in the Recoleta neighborhood of Buenos Aires, Argentina.",
-    "url": "https://es.wikipedia.org/wiki/Freddo"
-   },
-   {
     "text": "Brickell shop on South Miami Avenue that also serves coffee, smoothies, milkshakes and pastries.",
     "url": "https://www.instagram.com/freddogelatobrickell/"
-   },
-   {
-    "text": "Its dulce de leche gelato follows the brand's original recipe from 1969.",
-    "url": "https://usa.freddo.com/flavors/"
    }
   ]
  },
@@ -7741,14 +7636,6 @@
    {
     "text": "Located inside Dadeland Mall.",
     "url": "https://www.simon.com/mall/dadeland-mall/stores/freddo"
-   },
-   {
-    "text": "The Freddo chain began in 1969 in the Recoleta neighborhood of Buenos Aires, Argentina.",
-    "url": "https://es.wikipedia.org/wiki/Freddo"
-   },
-   {
-    "text": "Its dulce de leche gelato follows the brand's original recipe from 1969.",
-    "url": "https://usa.freddo.com/flavors/"
    }
   ]
  },
@@ -7787,6 +7674,10 @@
    {
     "text": "Runs cafeteria-style, with steamer trays of Nicaraguan dishes such as gallo pinto, carne asada and tajadas.",
     "url": "https://burgerbeast.com/nicaraguan-food-miami/"
+   },
+   {
+    "text": "The vigorón plate pairs fried pork chicharrón with yuca and salad.",
+    "url": "https://places.singleplatform.com/fritanga-cana-brava/menu"
    }
   ]
  },
@@ -7901,10 +7792,6 @@
     "url": "https://travmedia.com/showPRPreview/100108124"
    },
    {
-    "text": "Wynwood outpost of Ghee Indian Kitchen, debuting in December 2024.",
-    "url": "https://travmedia.com/showPRPreview/100108124"
-   },
-   {
     "text": "Serves modern farm-to-table Indian food from a James Beard-nominated duo.",
     "url": "https://profilemiamire.com/miamirealestate/2025/1/15/james-beard-nominated-duo-opens-ghee-a-modern-farm-to-table-indian-restaurant-in-wynwood"
    },
@@ -8016,15 +7903,15 @@
     "url": "https://en.wikipedia.org/wiki/Guantanamera_(cigar)"
    },
    {
-    "text": "The brand was founded by Cuban-born tobacco blender Jose Montagne.",
-    "url": "https://en.wikipedia.org/wiki/Guantanamera_(cigar)"
-   },
-   {
     "text": "Sits on Calle Ocho in Little Havana, where its cigars are hand-rolled on site.",
     "url": "https://www.guantanameracigars.com/"
    },
    {
     "text": "The lounge pairs cigars with Cuban coffee, mojitos and live music.",
+    "url": "https://www.guantanameracigars.com/"
+   },
+   {
+    "text": "The shop sells its own cigar lines, including the 310 Classic Series, DUO Series and Untouchable Gold Label.",
     "url": "https://www.guantanameracigars.com/"
    }
   ]
@@ -8053,14 +7940,6 @@
   "closed": false,
   "closedSource": null,
   "facts": [
-   {
-    "text": "Brought to Miami by Major Food Group with Israeli chef Eyal Shani.",
-    "url": "https://commercialobserver.com/2021/11/major-food-group-is-bringing-eyal-shanis-hasalon-to-miami-404-washington-avenue-dominion-partners/"
-   },
-   {
-    "text": "Miami Beach outpost of the Tel Aviv restaurant HaSalon.",
-    "url": "https://www.miaminewtimes.com/food-drink/carbones-major-food-group-brings-tel-avivs-hasalon-to-miami-beach-13259850/"
-   },
    {
     "text": "Serves modern Israeli cuisine.",
     "url": "https://www.modernluxury.com/hasalon-touches-down-in-miami/"
@@ -8092,10 +7971,6 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Part of a Miami-based empanada chain with shops at Miami International Airport.",
-    "url": "https://www.passengerterminaltoday.com/news/food-beverage/half-moon-empanadas-opens-at-miami-international.html"
-   },
-   {
     "text": "Its empanadas are oven-baked rather than fried, in both savory and sweet flavors.",
     "url": "https://www.halfmoonempanadas.com/"
    },
@@ -8117,10 +7992,6 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "The Havana 1957 brand began in Miami Beach in 2010 and later expanded to Las Vegas.",
-    "url": "https://vehospitality.com/blog/havana-1957-brings-the-flavor-rhythm-of-miami-to-flamingo-las-vegas/"
-   },
-   {
     "text": "Menu includes ropa vieja.",
     "url": "https://www.tripadvisor.com/LocationPhotoDirectLink-g34439-d2174490-i320887392-Havana_1957_Cuban_Cuisine_Espanola_Way-Miami_Beach_Florida.html"
    },
@@ -8139,10 +8010,6 @@
   "closed": false,
   "closedSource": null,
   "facts": [
-   {
-    "text": "Listed in the Michelin Guide.",
-    "url": "https://guide.michelin.com/be/nl/florida/coral-gables/restaurant/havana-harry-s"
-   },
    {
     "text": "Cuban restaurant on South Le Jeune Road in Coral Gables, in business since 1995.",
     "url": "https://www.havanaharrys.com/"
@@ -8207,10 +8074,6 @@
    {
     "text": "Located inside Bayside Marketplace.",
     "url": "https://www.mallscenters.com/brands/stores/hooters/miami--florida--bayside-marketplace"
-   },
-   {
-    "text": "Chicken wings are the chain's signature menu item, and its logo is an owl.",
-    "url": "https://en.wikipedia.org/wiki/Hooters"
    }
   ]
  },
@@ -8373,14 +8236,6 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "The La Birra Bar brand won the Burger Bash People's Choice Award at the South Beach Wine & Food Festival.",
-    "url": "https://finance.yahoo.com/news/south-florida-based-la-birra-160000370.html"
-   },
-   {
-    "text": "A La Birra Bar burger was named top burger at the Dubai Burger Championship.",
-    "url": "https://finance.yahoo.com/news/south-florida-based-la-birra-160000370.html"
-   },
-   {
     "text": "Burgers use Black Angus patties on bread baked daily, with sixteen house-made sauces.",
     "url": "https://www.labirrabarusa.com/"
    }
@@ -8397,10 +8252,6 @@
   "closed": false,
   "closedSource": null,
   "facts": [
-   {
-    "text": "Part of chef Gastón Riveira's La Cabrera chain of Argentine steakhouses.",
-    "url": "https://www.timeout.com/miami/news/chef-gaston-riveira-opens-his-argentine-steakhouse-concept-in-miami-part-of-a-world-takeover-121624"
-   },
    {
     "text": "Sits on McFarlane Road in Coconut Grove and sources its beef through a partnership with Certified Angus Beef.",
     "url": "https://lacabreramiami.com/"
@@ -8430,10 +8281,6 @@
    },
    {
     "text": "The name refers to the oxcarts once used to haul sugarcane on Cuban plantations.",
-    "url": "https://lacarreta.com/about"
-   },
-   {
-    "text": "The family-owned chain began as a gathering place for Cuban exiles and has grown to more than nine locations.",
     "url": "https://lacarreta.com/about"
    }
   ]
@@ -8500,10 +8347,6 @@
    {
     "text": "Latin American menu with Cuban sandwiches, ceviche, paella, churrasco and picanha.",
     "url": "https://lamesamiami.com/food-menu"
-   },
-   {
-    "text": "Offers a Sunday brunch with unlimited mimosas, sangria and draft beer.",
-    "url": "https://lamesamiami.com/food-menu"
    }
   ]
  },
@@ -8543,14 +8386,6 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Part of the La Sandwicherie chain, which has sold French sandwiches in South Beach since 1988.",
-    "url": "https://lasandwicherie.com/south-beach/"
-   },
-   {
-    "text": "Operated as part of the La Sandwicherie Group.",
-    "url": "https://culinaryagents.com/entities/1057798-La-Sandwicherie-Wynwood"
-   },
-   {
     "text": "Every sandwich and salad comes with its Magic Sauce, a French vinaigrette also sold bottled.",
     "url": "https://www.lasandwicherie.com/"
    },
@@ -8574,7 +8409,7 @@
     "url": "https://www.lasantataqueria.com/"
    },
    {
-    "text": "This La Santa Taqueria outpost is located at The Wharf Miami.",
+    "text": "Located at The Wharf Miami.",
     "url": "https://www.restaurantji.com/fl/miami/la-santa-taqueria-/"
    },
    {
@@ -8643,10 +8478,6 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Latin Cafe 2000's first location was on Le Jeune Road.",
-    "url": "https://www.latincafe.com/about"
-   },
-   {
     "text": "Family-owned and operated.",
     "url": "https://www.latincafe.com/about"
    },
@@ -8656,10 +8487,6 @@
    },
    {
     "text": "Menu includes croquetas, char-grilled churrasco skirt steak, Cuban sandwiches and Cuban coffee.",
-    "url": "https://www.latincafe.com/"
-   },
-   {
-    "text": "Weekend brunch features Cuban classics such as Croqueta Benedict and leche condensada pancakes.",
     "url": "https://www.latincafe.com/"
    }
   ]
@@ -8793,6 +8620,14 @@
    {
     "text": "Italian restaurant located inside Bayside Marketplace.",
     "url": "https://www.novacircle.com/spots/north-america/united-states/florida/miami-dade-county/miami-fl/lombardis-c849e6"
+   },
+   {
+    "text": "Serves classic and contemporary Italian cuisine at Bayside Marketplace.",
+    "url": "https://www.baysidemarketplace.com/directory/restaurants/lombardis/"
+   },
+   {
+    "text": "The drinks list includes Italian and Northwest wines along with local brews and spirits.",
+    "url": "https://www.baysidemarketplace.com/directory/restaurants/lombardis/"
    }
   ]
  },
@@ -8879,10 +8714,6 @@
     "url": "https://en.wikipedia.org/wiki/Lucali"
    },
    {
-    "text": "The original Lucali was founded by Mark Iacono in Carroll Gardens, Brooklyn, in 2006.",
-    "url": "https://en.wikipedia.org/wiki/Lucali"
-   },
-   {
     "text": "Besides pizza, the menu includes calzones, salads, pasta, meatballs and chicken wings.",
     "url": "https://lucali.com/location/lucali-miami/"
    },
@@ -8911,10 +8742,6 @@
    },
    {
     "text": "The menu also covers croquetas, a Cuban sandwich especial, flan and cafecito.",
-    "url": "https://burgerbeast.com/luis-galindo-latin-american/"
-   },
-   {
-    "text": "A sister spot, Latin American Bakery and Cafe, operates next door serving cafe con leche and tostadas.",
     "url": "https://burgerbeast.com/luis-galindo-latin-american/"
    }
   ]
@@ -8954,10 +8781,6 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Listed in the 2026 MICHELIN Guide USA.",
-    "url": "https://guide.michelin.com/us/en/florida/miami/restaurant/lung-yai-thai-tapas"
-   },
-   {
     "text": "Run by chef and owner Veenuthri Trisransri.",
     "url": "https://guide.michelin.com/us/en/florida/miami/restaurant/lung-yai-thai-tapas"
    },
@@ -8979,10 +8802,6 @@
    {
     "text": "Combines a European-style cafe with a boutique.",
     "url": "https://www.miaminewtimes.com/restaurants/miam-cafe-and-boutique-european-cafe-life-comes-to-wynwood-6565917"
-   },
-   {
-    "text": "This Wynwood cafe is on NW 3rd Avenue, with sister MIAM cafes in Coral Gables, on Biscayne Boulevard and in Fort Lauderdale.",
-    "url": "https://www.miamcafe.com/"
    },
    {
     "text": "The menu covers breakfast plates, pancakes, bowls, salads, sandwiches and burgers.",
@@ -9065,10 +8884,6 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Maman was founded by Elisa Marshall and Benjamin Sormonte in October 2014.",
-    "url": "https://en.wikipedia.org/wiki/Maman_(caf%C3%A9)"
-   },
-   {
     "text": "The first Maman opened in SoHo, Manhattan.",
     "url": "https://en.wikipedia.org/wiki/Maman_(caf%C3%A9)"
    },
@@ -9094,10 +8909,6 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "The brand says it makes artisanal gelato using sustainable and responsible methods.",
-    "url": "https://lincolnroad.com/directory-location/mammamia-gelato-italiano/"
-   },
-   {
     "text": "Sits on the Lincoln Road pedestrian mall in South Beach.",
     "url": "https://lincolnroad.com/directory-location/mammamia-gelato-italiano/"
    },
@@ -9119,10 +8930,6 @@
    {
     "text": "Serves customizable bowls with sides like fritura de malanga and yuquitas.",
     "url": "https://www.mamachoa.com/"
-   },
-   {
-    "text": "The Mama Choa brand also ran a stand in the Taste of Miami section of Marlins Park.",
-    "url": "https://www.miaminewtimes.com/arts-culture/miami-all-star-guide-tio-marlins-park-9442259/"
    }
   ]
  },
@@ -9145,10 +8952,6 @@
    },
    {
     "text": "Specialties include lamb lula kebab, chicken thigh kebab and lamb shawarma.",
-    "url": "https://mymangal.com/locations/edgewater"
-   },
-   {
-    "text": "Sister Mangal grills operate in Sunny Isles and Fort Lauderdale.",
     "url": "https://mymangal.com/locations/edgewater"
    }
   ]
@@ -9185,10 +8988,6 @@
   "closed": false,
   "closedSource": null,
   "facts": [
-   {
-    "text": "A Miami outpost of the Chicago-based Maple & Ash steakhouse.",
-    "url": "https://miamishome.com/blog/chicagos-maple-and-ash-debuts-a-luxurious-steakhouse-in-miami"
-   },
    {
     "text": "Opened in March 2025.",
     "url": "https://hauteliving.com/2025/03/maple-ash-debuts-in-miami-a-bold-new-chapter-for-luxury-dining/766501/"
@@ -9259,7 +9058,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Operates as Mary's Cafe and Coin Laundry, a 24-hour cafe inside a laundromat.",
+    "text": "Operates as Mary's Cafe and Coin Laundry, a cafe inside a laundromat.",
     "url": "https://www.miaminewtimes.com/food-drink/a-24-hour-laundromat-cafe-might-serve-miamis-tastiest-sandwich-23690222/"
    },
    {
@@ -9512,10 +9311,6 @@
     "url": "https://www.tripadvisor.com/LocationPhotoDirectLink-g34438-d21117917-i462905569-Motek_Mediterranean_Cafe_Restaurant-Miami_Florida.html"
    },
    {
-    "text": "Part of the Happy Corner Hospitality Group.",
-    "url": "https://culinaryagents.com/entities/410215-Motek---Mediterranean-Cafe-&-Restaurant-"
-   },
-   {
     "text": "Serves salads, hummus, schnitzel and falafel, on their own or in pita sandwiches.",
     "url": "https://www.timeout.com/miami/restaurants/motek-cafe"
    },
@@ -9545,10 +9340,6 @@
    {
     "text": "A Greek street food restaurant that opened in Coral Gables in October 2025.",
     "url": "https://theburnmiami.com/2025/10/greek-street-food-restaurant-opens-next-week-in-the-gables/"
-   },
-   {
-    "text": "Owned by Thomas Fotouras, who also runs Calista Greek Seafood Taverna on Giralda Avenue.",
-    "url": "https://theburnmiami.com/2025/10/my-cousin-nick-opens-for-business-in-the-gables/"
    },
    {
     "text": "Gyros come in pork, chicken and lamb, alongside bowls like the Cousin Chicken and Nick's Lamb.",
@@ -9783,10 +9574,6 @@
    {
     "text": "Serves Colombian food in Edgewater.",
     "url": "https://www.postcard.inc/places/palo-quemao-miami-V30C7ACRqwp"
-   },
-   {
-    "text": "Signed a ten-year lease for a second location at 20 W. Flagler St. in downtown Miami.",
-    "url": "https://www.miaminewtimes.com/food-drink/downtown-miami-lands-popular-colombian-restaurant-palo-quemao-21076859/"
    }
   ]
  },
@@ -9816,10 +9603,6 @@
    {
     "text": "Opened by David Grutman in South Beach.",
     "url": "https://www.miaminewtimes.com/restaurants/david-grutmans-papi-steak-opens-in-south-beach-11263092"
-   },
-   {
-    "text": "Part of the Groot Hospitality restaurant group.",
-    "url": "https://culinaryagents.com/entities/252404-Papi-Steak---Miami"
    },
    {
     "text": "Got a full makeover renovation in 2025.",
@@ -9955,24 +9738,8 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Part of Pinecrest Bakery, whose first store opened in Pinecrest in 2012.",
-    "url": "https://pinecrestbakery.com/pages/p-team"
-   },
-   {
-    "text": "The chain was founded by Joel Rodriguez and Efrain Valdes Jr.",
-    "url": "https://pinecrestbakery.com/pages/p-team"
-   },
-   {
-    "text": "The chain has grown to nearly 30 locations, stretching from Key Largo into Broward and Palm Beach counties.",
-    "url": "https://burgerbeast.com/pinecrest-bakery-miami/"
-   },
-   {
     "text": "Sells pastelitos, croquetas, empanadas, Cuban sandwiches, party platters and more than 60 desserts and cakes.",
     "url": "https://pinecrestbakery.com/"
-   },
-   {
-    "text": "Chef Claudio Bravo helps guide the kitchen and also cooks at the group's Guayaba restaurants.",
-    "url": "https://burgerbeast.com/pinecrest-bakery-miami/"
    }
   ]
  },
@@ -10206,24 +9973,12 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Pura Vida Miami was founded in 2012 by Omer and Jennifer Horev.",
-    "url": "https://en.wikipedia.org/wiki/Pura_Vida_Miami"
-   },
-   {
     "text": "The menu of balanced, nutritious dishes includes vegan and gluten-free options.",
     "url": "https://www.puravidamiami.com/our-mission"
    },
    {
     "text": "The kitchen preps fresh produce in house and composts its leftovers.",
     "url": "https://www.puravidamiami.com/our-mission"
-   },
-   {
-    "text": "The brand partners with local organizations on environmental efforts such as beach cleanups.",
-    "url": "https://www.puravidamiami.com/our-mission"
-   },
-   {
-    "text": "The South Beach cafe belongs to a chain that has expanded to New York, Washington D.C., Massachusetts and California.",
-    "url": "https://www.puravidamiami.com/locations"
    }
   ]
  },
@@ -10235,10 +9990,6 @@
    {
     "text": "Located inside Dadeland Mall.",
     "url": "https://www.puravidamiami.com/locations/florida/dadelandmall"
-   },
-   {
-    "text": "Pura Vida Miami was founded in 2012 by Omer and Jennifer Horev.",
-    "url": "https://en.wikipedia.org/wiki/Pura_Vida_Miami"
    },
    {
     "text": "Breakfast menu includes a turkey bacon, egg and cheddar sandwich with chipotle aioli on a croissant roll.",
@@ -10263,10 +10014,6 @@
   "facts": [
    {
     "text": "Opened in May 2016 as Quinto La Huella at EAST, Miami in Brickell City Centre.",
-    "url": "https://therealdeal.com/miami/2016/05/05/quinto-la-huella-opening-may-23-at-brickell-city-centres-east-miami/"
-   },
-   {
-    "text": "Opened as the first U.S. outpost of the Uruguayan beachfront eatery Parador La Huella.",
     "url": "https://therealdeal.com/miami/2016/05/05/quinto-la-huella-opening-may-23-at-brickell-city-centres-east-miami/"
    }
   ]
@@ -10352,7 +10099,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Located at 100 South Miami Avenue in Downtown Miami.",
+    "text": "Located in Downtown Miami.",
     "url": "https://www.groupon.com/biz/miami/rigattis-cafe-1"
    }
   ]
@@ -10380,16 +10127,8 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Part of an Italian gelato chain.",
-    "url": "https://theburnmiami.com/2025/03/italian-gelato-chain-expanding-to-coral-gables/"
-   },
-   {
     "text": "Held its Coral Gables grand opening in October 2025.",
     "url": "https://worldredeye.com/2025/10/rivareno-gelato-coral-gables-grand-opening/"
-   },
-   {
-    "text": "The Rivareno gelato brand was founded in Bologna, Italy, and debuted in the U.S. in Brickell in 2022.",
-    "url": "https://resident.com/food-and-drink/2025/10/19/rivareno-gelato-expands-to-coral-gables-bringing-bolognas-finest-to-miamis-sweet-scene"
    },
    {
     "text": "Gelato is made fresh daily in an in-store laboratory, often several times a day.",
@@ -10406,10 +10145,6 @@
   "closed": false,
   "closedSource": null,
   "facts": [
-   {
-    "text": "This Roasters 'N Toasters location is at 9465 South Dixie Highway in Pinecrest.",
-    "url": "https://www.yelp.com/biz/roasters-n-toasters-miami"
-   },
    {
     "text": "A New York-style Jewish deli that has served the neighborhood since 1984.",
     "url": "https://rntdeli.com/"
@@ -10434,7 +10169,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Located on the second floor at 401 Biscayne Blvd in Bayside.",
+    "text": "Located on the second floor in Bayside.",
     "url": "https://book.toasttab.com/restaurants/rodeogrill-bayside-401-biscayne-blvd"
    },
    {
@@ -10566,7 +10301,7 @@
     "url": "https://nextdoor.com/pages/seasons-52-coral-gables-fl/"
    },
    {
-    "text": "Located at 321 Miracle Mile in Coral Gables.",
+    "text": "Located on Miracle Mile in Coral Gables.",
     "url": "https://m.seasons52.com/locations/all-locations"
    },
    {
@@ -10610,10 +10345,6 @@
    {
     "text": "Located inside the University of Miami's Newman Alumni Center.",
     "url": "https://www.newmanalumnicenter.com/sebastians-cafe"
-   },
-   {
-    "text": "Serves breakfast and brunch.",
-    "url": "https://www.yelp.com/biz/sebastians-caf%C3%A9-coral-gables-2"
    },
    {
     "text": "The menu spans Mediterranean, American and vegetarian dishes, including a beef gyro and a mojo pulled chicken sandwich.",
@@ -10669,10 +10400,6 @@
   "closed": false,
   "closedSource": null,
   "facts": [
-   {
-    "text": "The Sergio's chain has served Cuban comfort food since 1975.",
-    "url": "https://burgerbeast.com/sergios-cuban-restaurant-miami/"
-   },
    {
     "text": "Offers La Flaca, a lighter menu of Cuban dishes, alongside its classic menu.",
     "url": "https://www.sergios.com/location/sergios-restaurant-coral-way/"
@@ -10781,10 +10508,6 @@
    {
     "text": "Shorty's has served barbecue in South Florida since 1951.",
     "url": "https://shortys.com/menu-south-miami/"
-   },
-   {
-    "text": "Sits on South Dixie Highway, with sister restaurants in West Miami and Davie.",
-    "url": "https://www.shortys.com/"
    }
   ]
  },
@@ -10815,6 +10538,22 @@
    {
     "text": "A smash burger spot on Calle Ocho in Little Havana.",
     "url": "https://www.miaminewtimes.com/food-drink/popular-little-havana-skinny-louie-smash-burger-opens-on-calle-ocho-21651484/"
+   },
+   {
+    "text": "Its burgers are made with 100% fresh Black Angus beef.",
+    "url": "https://www.skinnylouie.com/louiespot/littlehavana"
+   },
+   {
+    "text": "The Skinny Louie Cheeseburger comes with grilled onions, double American cheese, pickles and Louie sauce.",
+    "url": "https://www.skinnylouie.com/louiespot/littlehavana"
+   },
+   {
+    "text": "Any burger can be made with an Impossible patty or a gluten-free bun.",
+    "url": "https://www.skinnylouie.com/louiespot/littlehavana"
+   },
+   {
+    "text": "Milkshake flavors include Cookies and Cream, Choco Brownie and Strawberry Bliss.",
+    "url": "https://www.skinnylouie.com/louiespot/littlehavana"
    }
   ]
  },
@@ -10866,6 +10605,10 @@
    {
     "text": "Serves Cali-Mex tacos, burritos and bowls.",
     "url": "https://www.socal-taco.com/locations/um"
+   },
+   {
+    "text": "Its Long Beach Tacos pair carnitas with pineapple ginger chutney, cilantro and onion.",
+    "url": "https://www.socal-taco.com/menu/university-of-miami"
    }
   ]
  },
@@ -10896,6 +10639,22 @@
    {
     "text": "Operates as a juice and fruit bar.",
     "url": "https://www.yelp.com/biz/soul-fresh-juice-and-fruit-bar-miami-3"
+   },
+   {
+    "text": "Established in 2017 by Monica, Dani and Michelle, a Colombian mother and daughter trio.",
+    "url": "https://soulfresh.miami/"
+   },
+   {
+    "text": "Co-owner Monica, one of the three founders, works as the head chef.",
+    "url": "https://soulfresh.miami/"
+   },
+   {
+    "text": "Its menu includes green juices, salads, parfaits, fruit bowls, protein waffles and wraps.",
+    "url": "https://soulfresh.miami/"
+   },
+   {
+    "text": "Pours Colombian cafecito con leche alongside its coffee and tea drinks.",
+    "url": "https://soulfresh.miami/"
    }
   ]
  },
@@ -10915,10 +10674,6 @@
    {
     "text": "Serves Chinese herbal elixirs and mushroom burgers on a garden terrace.",
     "url": "https://www.urbandaddy.com/articles/40096/miami/soul-tavern-chinese-elixirs-and-mushroom-burgers-on-a-garden-terrace"
-   },
-   {
-    "text": "Offers a plant-based Sunday brunch.",
-    "url": "https://www.miaminewtimes.com/food-drink/miami-beachs-soul-tavern-plant-based-sunday-brunch-9903012/"
    },
    {
     "text": "The bar pours craft cocktails, draft beer and a sustainable wine list.",
@@ -11244,6 +10999,14 @@
    {
     "text": "Entrance is marked by a red lamp at the corner of Franklin Ave and Main Hwy.",
     "url": "https://www.sushibyscratchrestaurants.com/miami"
+   },
+   {
+    "text": "The small restaurant seats a maximum of 10 guests at a time.",
+    "url": "https://www.sushibyscratchrestaurants.com/miami"
+   },
+   {
+    "text": "The 17-course menu includes 16 pieces of nigiri and one dessert bite.",
+    "url": "https://www.sushibyscratchrestaurants.com/miami"
    }
   ]
  },
@@ -11300,6 +11063,10 @@
    },
    {
     "text": "The menu runs from ribs, salmon and burgers to the Brownie Obsession dessert.",
+    "url": "https://locations.tgifridays.com/fl/miami/4200-nw-21st-st-gate-d-36.html"
+   },
+   {
+    "text": "Offers a children's menu, free Wi-Fi and TVs in the bar area.",
     "url": "https://locations.tgifridays.com/fl/miami/4200-nw-21st-st-gate-d-36.html"
    }
   ]
@@ -11375,10 +11142,6 @@
    {
     "text": "The Cheesecake Factory signed a lease for this Lincoln Road space in 2022.",
     "url": "https://therealdeal.com/miami/2022/02/22/cheesecake-factory-inks-lease-on-miami-beachs-lincoln-road/"
-   },
-   {
-    "text": "The chain's menu lists more than 250 items made from scratch.",
-    "url": "https://en.wikipedia.org/wiki/The_Cheesecake_Factory"
    }
   ]
  },
@@ -11408,6 +11171,10 @@
    {
     "text": "Besides plant-based burgers, it serves appetizers such as avocado bites.",
     "url": "https://www.getsauce.com/order/site/the-cocinita-miami"
+   },
+   {
+    "text": "Offers pickup as well as delivery, including a contact-free delivery option.",
+    "url": "https://www.getsauce.com/order/site/the-cocinita-miami"
    }
   ]
  },
@@ -11419,10 +11186,6 @@
    {
     "text": "Located inside Miami International Airport, in the gate D33 area.",
     "url": "https://www.tripadvisor.com/Restaurant_Review-g34438-d2452314-Reviews-The_Counter-Miami_Florida.html"
-   },
-   {
-    "text": "The Counter is a build-your-own burger chain with house sauces, toasted buns, cheeses and shakes.",
-    "url": "https://www.thecounter.com/"
    },
    {
     "text": "Burgers can also be built on a plant-based Impossible patty.",
@@ -11470,15 +11233,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "A University of Miami campus location of The Halal Shack chain.",
-    "url": "https://www.thehalalshack.com/locations/university-of-miami"
-   },
-   {
     "text": "Diners build their own rice bowls, salad bowls, fries bowls, naanaritos or pita wraps.",
-    "url": "https://www.thehalalshack.com/"
-   },
-   {
-    "text": "The brand says its cooking is rooted in Middle Eastern and Mediterranean heritage.",
     "url": "https://www.thehalalshack.com/"
    }
   ]
@@ -11520,10 +11275,6 @@
   "facts": [
    {
     "text": "Blends Cuban flavors with French and Italian influences.",
-    "url": "https://www.tintinmiami.co/"
-   },
-   {
-    "text": "Is the sister restaurant to Tinta y Cafe.",
     "url": "https://www.tintinmiami.co/"
    },
    {
@@ -11582,10 +11333,6 @@
   "facts": [
    {
     "text": "Opened at Dadeland Mall in October 2025 as a full-service restaurant and cocktail bar.",
-    "url": "https://resident.com/food-and-drink/2025/10/21/udon-asian-food-expands-in-south-florida-with-new-full-service-restaurant-and-cocktail-bar-at-dadeland-mall"
-   },
-   {
-    "text": "UDON Asian Food is a restaurant brand that originated in Spain.",
     "url": "https://resident.com/food-and-drink/2025/10/21/udon-asian-food-expands-in-south-florida-with-new-full-service-restaurant-and-cocktail-bar-at-dadeland-mall"
    },
    {
@@ -11687,10 +11434,6 @@
     "url": "https://www.yelp.com/biz/cafe-versailles-miami-2"
    },
    {
-    "text": "An airport branch of Versailles, opened on Calle Ocho in 1971 by Felipe A. Valls Sr.",
-    "url": "https://en.wikipedia.org/wiki/Versailles_(restaurant)"
-   },
-   {
     "text": "Concourse D was completed in 2013 as part of a North Terminal program that added the Skytrain people mover.",
     "url": "https://en.wikipedia.org/wiki/Miami_International_Airport"
    }
@@ -11721,11 +11464,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Part of Vicky Bakery, a chain founded by Cuban immigrants.",
-    "url": "https://www.wideopencountry.com/vicky-bakery/"
-   },
-   {
-    "text": "Its pastelitos follow a recipe passed down through the family from abuelo to abuelito.",
+    "text": "Vicky Bakery's pastelitos follow a family recipe passed down from abuelo to abuelito.",
     "url": "https://www.vickybakery.com/"
    },
    {
@@ -11763,10 +11502,6 @@
    {
     "text": "Located pre-security in Terminal G at Miami International Airport.",
     "url": "https://www.yelp.com/biz/villa-italian-kitchen-miami-2"
-   },
-   {
-    "text": "The chain makes its pizza with homemade dough, whole milk mozzarella and fresh sauce.",
-    "url": "https://www.villaitaliankitchen.com/about"
    }
   ]
  },
@@ -11942,14 +11677,6 @@
     "url": "https://communitynewspapers.com/biscayne-bay/zucca-ristorante-bar-opening-gables-historic-hotel-st-michel/"
    },
    {
-    "text": "Da Silva Hospitality Group celebrated the restaurant's grand opening.",
-    "url": "https://communitynewspapers.com/coral-gables-news/da-silva-hospitality-group-celebrates-zucca-ristorante-bar-grand-opening/"
-   },
-   {
-    "text": "Offers a Sunday brunch menu.",
-    "url": "https://www.miaminewtimes.com/food-drink/zucca-at-hotel-st-michel-in-coral-gables-sunday-brunch-menu-9589944/"
-   },
-   {
     "text": "Opened in 2017, it focuses on regional Italian cooking and house-made pastas.",
     "url": "https://communitynewspapers.com/coral-gables-news/zucca-brings-italian-flair-truffles-and-a-new-sunday-brunch-to-miami-spice-2026/"
    },
@@ -12006,10 +11733,6 @@
    {
     "text": "The menu runs from salatim and shakshuka to whole branzino, grilled lamb chops and oven-baked baby cauliflower.",
     "url": "https://www.miamiandbeaches.com/l/eat-and-drink/abbale-telavivian-kitchen-south-beach/26316"
-   },
-   {
-    "text": "It opened in South Beach in 2021, and the brand later expanded with a location in Aventura.",
-    "url": "https://en.wikipedia.org/wiki/Omer_Horev"
    }
   ]
  },
@@ -12041,14 +11764,6 @@
   "closed": false,
   "closedSource": null,
   "facts": [
-   {
-    "text": "Part of Maman, a cafe chain co-founded in 2014 by Benjamin Sormonte and Elisa Marshall.",
-    "url": "https://en.wikipedia.org/wiki/Maman_(caf%C3%A9)"
-   },
-   {
-    "text": "Opened at 830 Brickell Plaza on May 29, 2025, as Maman's largest South Florida cafe.",
-    "url": "https://www.miaminewtimes.com/food-drink/french-cafe-maman-opens-in-brickell-with-exclusive-menu-items-23241337/"
-   },
    {
     "text": "Includes a dedicated play area for children and a private event space for small gatherings.",
     "url": "https://www.miaminewtimes.com/food-drink/french-cafe-maman-opens-in-brickell-with-exclusive-menu-items-23241337/"
@@ -12103,12 +11818,16 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Named a Bib Gourmand in the 2026 MICHELIN Guide USA.",
-    "url": "https://guide.michelin.com/us/en/florida/coral-gables/restaurant/tinta-y-cafe"
-   },
-   {
     "text": "Serves Cuban food.",
     "url": "https://tinta-y-cafe-coral-gables.restaurants-world.net/menu"
+   },
+   {
+    "text": "Bookshelves line its glass facade, and the interior resembles a coffee shop.",
+    "url": "https://guide.michelin.com/us/en/florida/us-miami/restaurant/tinta-y-cafe"
+   },
+   {
+    "text": "Signature items include croquetas, the pavo real with turkey and cream cheese, and the patria Cubano.",
+    "url": "https://guide.michelin.com/us/en/florida/us-miami/restaurant/tinta-y-cafe"
    }
   ]
  },
@@ -24381,15 +24100,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Miami branch is the first U.S. opening of a contemporary art gallery group founded in 2004.",
-    "url": "https://www.belairfineart.com/en/galleries/miami-beach"
-   },
-   {
     "text": "Shows pop art by Mr Brainwash, Alec Monopoly and Banksy, among others.",
     "url": "https://www.belairfineart.com/en/galleries/miami-beach"
    },
    {
-    "text": "The gallery sits at 442 Lincoln Road and focuses on contemporary heirs of the Pop Art movement.",
+    "text": "The gallery is on Lincoln Road and focuses on contemporary heirs of the Pop Art movement.",
     "url": "https://www.belairfineart.com/en/galleries/miami-beach"
    },
    {
@@ -24463,10 +24178,6 @@
    {
     "text": "The kitchen draws on flavors from around the world and serves bold, shareable dishes.",
     "url": "https://www.almarestaurant.com/"
-   },
-   {
-    "text": "A sister ALMA restaurant operates in Delray Beach.",
-    "url": "https://www.almarestaurant.com/"
    }
   ]
  },
@@ -24507,10 +24218,6 @@
     "url": "https://acfp.com/locations/pinecrest/"
    },
    {
-    "text": "Part of Anthony's Coal Fired Pizza, founded in Fort Lauderdale in 2002.",
-    "url": "https://acfp.com/about/"
-   },
-   {
     "text": "Pizzas bake at 900 degrees in a coal-fired oven, using house-made dough and Pecorino Romano grated in-house.",
     "url": "https://acfp.com/locations/pinecrest/"
    }
@@ -24530,7 +24237,7 @@
     "url": "https://www.atlantis-cafe.com/about-us"
    },
    {
-    "text": "The cafe sits at 12 NW 1st Street in downtown Miami.",
+    "text": "The cafe is in downtown Miami.",
     "url": "https://overlookmaps.com/places/atlantis-cafe-miami-5631260178782237"
    },
    {
@@ -24547,31 +24254,13 @@
   "name": "Baires grill",
   "closed": false,
   "closedSource": null,
-  "facts": [
-   {
-    "text": "Part of Baires Grill, founded in 1999 in Miami Beach.",
-    "url": "https://www.bairesgrill.com/"
-   },
-   {
-    "text": "Brand was relaunched in 2014 with a focus on Argentine steakhouse dining.",
-    "url": "https://www.bairesgrill.com/"
-   }
-  ]
+  "facts": []
  },
  "osm-n13228803916": {
   "name": "Baires Grill - Coral Gables",
   "closed": false,
   "closedSource": null,
-  "facts": [
-   {
-    "text": "Part of Baires Grill, founded in 1999 in Miami Beach.",
-    "url": "https://www.bairesgrill.com/"
-   },
-   {
-    "text": "Group has nine locations across Miami, Orlando and New York.",
-    "url": "https://www.bairesgrill.com/"
-   }
-  ]
+  "facts": []
  },
  "osm-n4686160889": {
   "name": "Baires Restaurant",
@@ -24589,10 +24278,6 @@
    {
     "text": "The wine list carries more than 150 labels.",
     "url": "https://www.camdenliving.com/blog/argentinian-cuisine-in-brickell-baires-grill"
-   },
-   {
-    "text": "Baires Grill has several South Florida locations and has opened its first New York City restaurant.",
-    "url": "https://www.camdenliving.com/blog/argentinian-cuisine-in-brickell-baires-grill"
    }
   ]
  },
@@ -24608,6 +24293,10 @@
    {
     "text": "Its 13-inch brick-oven pizzas include the Inferno, with spicy soppressata, hot cherry peppers and hot honey.",
     "url": "https://www.batchgastropub.com/menu"
+   },
+   {
+    "text": "Batch Brickell operates as a sports bar that also hosts live music.",
+    "url": "https://batchgastropub.com/miami/"
    }
   ]
  },
@@ -24629,7 +24318,7 @@
     "url": "https://www.bodegataqueria.com/location/southbeach/"
    },
    {
-    "text": "Located at 1220 16th Street in South Beach, it mixes signature margaritas and tequila cocktails.",
+    "text": "Located in South Beach, it mixes signature margaritas and tequila cocktails.",
     "url": "https://www.bodegataqueria.com/location/southbeach/"
    }
   ]
@@ -24678,7 +24367,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Bakes fresh bread, desserts and croissants every day, with breakfast all day.",
+    "text": "Bakes fresh bread, desserts and croissants, and serves breakfast all day.",
     "url": "https://www.facebook.com/frenchbakerycafe1684/"
    },
    {
@@ -24735,14 +24424,6 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Downtown Dadeland branch of the healthy fast-casual chain, near Dadeland Mall.",
-    "url": "https://carrotexpress.com/locations/downtown-dadeland-breakfast/"
-   },
-   {
-    "text": "Part of Carrot Express, founded by Mario Laufer in 1993 inside a Miami Beach gas station.",
-    "url": "https://carrotexpress.com/about-us/"
-   },
-   {
     "text": "Menu runs from breakfast through dinner, with cold-pressed juices, coffee and baked goods.",
     "url": "https://www.carrotexpress.com/about"
    },
@@ -24757,14 +24438,6 @@
   "closed": false,
   "closedSource": null,
   "facts": [
-   {
-    "text": "Part of Carrot Express, founded by Mario Laufer in 1993 inside a Miami Beach gas station.",
-    "url": "https://carrotexpress.com/about-us/"
-   },
-   {
-    "text": "Chain now has more than 28 locations across Florida and New York City.",
-    "url": "https://carrotexpress.com/about-us/"
-   },
    {
     "text": "Menu runs from breakfast through dinner, with cold-pressed juices, coffee and baked goods.",
     "url": "https://www.carrotexpress.com/about"
@@ -24826,14 +24499,6 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Blue Lagoon location of the Chicken Kitchen chain.",
-    "url": "https://theburnmiami.com/2025/08/chicken-kitchen-closes-longtime-gables-location/"
-   },
-   {
-    "text": "Part of Chicken Kitchen, whose first store opened in New York City in 1985.",
-    "url": "https://chickenkitchen.com/our-dna/"
-   },
-   {
     "text": "All-natural chicken is grilled over an open flame in view of customers.",
     "url": "https://www.chickenkitchen.com/"
    }
@@ -24844,14 +24509,6 @@
   "closed": false,
   "closedSource": null,
   "facts": [
-   {
-    "text": "Part of Chicken Kitchen, whose first store opened in New York City in 1985.",
-    "url": "https://chickenkitchen.com/our-dna/"
-   },
-   {
-    "text": "The chain's original Chop-Chop recipe dates to 1989 and draws on French, Greek and Italian cooking.",
-    "url": "https://chickenkitchen.com/our-dna/"
-   },
    {
     "text": "All-natural chicken is grilled over an open flame in view of customers.",
     "url": "https://www.chickenkitchen.com/"
@@ -24920,14 +24577,6 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Part of a local Cuban coffee house chain with Miami Beach shops on Lincoln Road and Washington Avenue.",
-    "url": "https://whatnow.com/miami/restaurants/cortadito-coffee-house-brickell-location-revealed/"
-   },
-   {
-    "text": "Cortadito is affiliated with Vida & Estilo Hospitality Group and also operates in Las Vegas.",
-    "url": "https://cortaditocoffeehouse.com/"
-   },
-   {
     "text": "Menu covers cortaditos, lattes and matcha drinks, plus pastelitos made fresh daily.",
     "url": "https://cortaditocoffeehouse.com/"
    }
@@ -24943,7 +24592,7 @@
     "url": "https://www.doordash.com/store/coyo-taco-coral-gables-25244329/"
    },
    {
-    "text": "The brand bills itself as Mexican street food and also hosts catering and private events.",
+    "text": "Coyo Taco bills itself as Mexican street food and hosts catering and private events.",
     "url": "https://www.coyo-taco.com/"
    }
   ]
@@ -24958,7 +24607,7 @@
     "url": "https://www.islandernews.com/food/taste/craft-key-biscayne-opens-with-a-promise-of-offering-delicious-comfort-food-to-patrons/article_ce9b583c-cdc5-11ee-a776-136dbb7eec1a.html"
    },
    {
-    "text": "Menu includes Neapolitan pizzas, burgers and a breakfast and brunch section.",
+    "text": "Menu includes Neapolitan pizzas, burgers and a breakfast section.",
     "url": "https://order.toasttab.com/online/craft-key-biscayne-260-crandon-blvd"
    }
   ]
@@ -24968,14 +24617,6 @@
   "closed": false,
   "closedSource": null,
   "facts": [
-   {
-    "text": "Part of Crema Gourmet, co-founded by Greek-born Ioannis Sotiropoulos and Efthymios Paliouras.",
-    "url": "https://cremagourmet.com/about"
-   },
-   {
-    "text": "Part of Crema Gourmet, which started in 2012 as a neighborhood cafe.",
-    "url": "https://cremagourmet.com/about"
-   },
    {
     "text": "Espresso drinks are made in partnership with the Italian coffee company illy.",
     "url": "https://www.cremagourmet.com/"
@@ -25126,6 +24767,22 @@
    {
     "text": "Healthy fast casual spot making made-to-order bowls, wraps and smoothies.",
     "url": "https://dicedfood.com/67th-avenue"
+   },
+   {
+    "text": "The OG Bowl combines white rice, black beans, chicken, lettuce, tomato, cheddar cheese and garlic cilantro sauce.",
+    "url": "https://www.ubereats.com/store/diced-west-miami/lJFlHNfpQeC0nTCIvfMA2A"
+   },
+   {
+    "text": "The Caribbean acai bowl is topped with mango, pineapple, strawberry, granola, coconut flakes and honey.",
+    "url": "https://www.ubereats.com/store/diced-west-miami/lJFlHNfpQeC0nTCIvfMA2A"
+   },
+   {
+    "text": "The Caliente Bowl adds chili chicken and spicy aioli to white rice, black beans and pico.",
+    "url": "https://www.ubereats.com/store/diced-west-miami/lJFlHNfpQeC0nTCIvfMA2A"
+   },
+   {
+    "text": "Loaded Chips come topped with corn, black beans, avocado smash, pico, cheese and garlic cilantro sauce.",
+    "url": "https://www.ubereats.com/store/diced-west-miami/lJFlHNfpQeC0nTCIvfMA2A"
    }
   ]
  },
@@ -25137,6 +24794,22 @@
    {
     "text": "Healthy spot with customizable bowls, wraps, stuffed wraps and build-your-own salads.",
     "url": "https://dicedfood.com/dicedpinecrest"
+   },
+   {
+    "text": "The Stuffed Wrap packs rice, black beans, chili chicken, steak, corn, avocado smash and chips crunch.",
+    "url": "https://dicedfood.com/menu/pinecrest"
+   },
+   {
+    "text": "The Green Coconut Smoothie blends coconut water with pineapple, spinach, cucumber, ginger and coconut.",
+    "url": "https://dicedfood.com/menu/pinecrest"
+   },
+   {
+    "text": "The Protein Pump Smoothie mixes almond milk, banana, peanut butter and vegan protein.",
+    "url": "https://dicedfood.com/menu/pinecrest"
+   },
+   {
+    "text": "The Aloha acai bowl is topped with strawberry, banana, coconut flakes, chia and granola.",
+    "url": "https://dicedfood.com/menu/pinecrest"
    }
   ]
  },
@@ -25206,15 +24879,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Part of the Gran Inka group, which built its menus around Peruvian cuisine with modern techniques.",
-    "url": "https://www.graninka.com/our-vision"
-   },
-   {
     "text": "Menu centers on ceviches, lomo saltado and fresh seafood, with a pisco program.",
     "url": "https://keybiscayneguide.com/restaurants/el-gran-inka/"
    },
    {
-    "text": "The group also runs a Gran Inka at Dolphin Mall in west Miami-Dade.",
+    "text": "This Gran Inka sits on Crandon Boulevard in the village of Key Biscayne.",
     "url": "https://graninka.com"
    }
   ]
@@ -25323,20 +24992,8 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Part of the family-run Flanigan's group, which has operated in South Florida since 1959.",
-    "url": "https://www.flanigans.net/our-story/"
-   },
-   {
-    "text": "Flanigan's grew out of Joe \"Big Daddy\" Flanigan's lounges and liquor stores into over 20 restaurants.",
-    "url": "https://www.flanigans.net/our-story/"
-   },
-   {
-    "text": "Flanigan's now runs 25 restaurants spread around South Florida.",
-    "url": "https://flanigans.net/"
-   },
-   {
-    "text": "Its sister business, Big Daddy's Wine & Liquors, sells beer, wine and liquor.",
-    "url": "https://flanigans.net/"
+    "text": "This is the Pinecrest Flanigan's, located inside the Suniland Shopping Center.",
+    "url": "https://www.flanigans.net/location/pinecrest/"
    }
   ]
  },
@@ -25345,10 +25002,6 @@
   "closed": false,
   "closedSource": null,
   "facts": [
-   {
-    "text": "Opened as the chain's third Miami-area restaurant, in Downtown Dadeland.",
-    "url": "https://communitynewspapers.com/kendallgazette/fogo-de-chao-opens-third-miami-location-in-downtown-dadeland/"
-   },
    {
     "text": "Has a dry-aged meat locker for aging cuts in house.",
     "url": "https://fogodechao.com/location/miami-dadeland/"
@@ -25390,10 +25043,6 @@
    {
     "text": "Menu lists egg sandwiches, bagel sandwiches, salads and turkey sandwiches.",
     "url": "https://restaurantguru.com/Fresh-Attractions-Miami-2/menu"
-   },
-   {
-    "text": "Operated by HMSHost, an airport food and beverage company that is part of Avolta.",
-    "url": "https://www.hospitalityonline.com/employers/283502"
    },
    {
     "text": "Sits in the satellite section of Terminal E, serving travelers near the E gates.",
@@ -25511,46 +25160,19 @@
   "name": "Häagen-Dazs",
   "closed": false,
   "closedSource": null,
-  "facts": [
-   {
-    "text": "Part of Häagen-Dazs, founded in 1960 in the Bronx by Reuben and Rose Mattus.",
-    "url": "https://www.icecream.com/us/en/brands/haagen-dazs/about/our-history"
-   },
-   {
-    "text": "The first Häagen-Dazs shop opened in Brooklyn Heights, NY in 1976.",
-    "url": "https://www.icecream.com/us/en/brands/haagen-dazs/about/our-history"
-   }
-  ]
+  "facts": []
  },
  "osm-n6025987539": {
   "name": "Häagen-Dazs",
   "closed": false,
   "closedSource": null,
-  "facts": [
-   {
-    "text": "Part of Häagen-Dazs, founded in 1960 in the Bronx by Reuben and Rose Mattus.",
-    "url": "https://www.icecream.com/us/en/brands/haagen-dazs/about/our-history"
-   },
-   {
-    "text": "The first Häagen-Dazs shop opened in Brooklyn Heights, NY in 1976.",
-    "url": "https://www.icecream.com/us/en/brands/haagen-dazs/about/our-history"
-   }
-  ]
+  "facts": []
  },
  "osm-n6359624486": {
   "name": "Häagen-Dazs",
   "closed": false,
   "closedSource": null,
-  "facts": [
-   {
-    "text": "Part of Häagen-Dazs, founded in 1960 in the Bronx by Reuben and Rose Mattus.",
-    "url": "https://www.icecream.com/us/en/brands/haagen-dazs/about/our-history"
-   },
-   {
-    "text": "The first Häagen-Dazs shop opened in Brooklyn Heights, NY in 1976.",
-    "url": "https://www.icecream.com/us/en/brands/haagen-dazs/about/our-history"
-   }
-  ]
+  "facts": []
  },
  "osm-n3999997102": {
   "name": "Havana 1957",
@@ -25563,6 +25185,10 @@
    },
    {
     "text": "Signature dish is a roasted chicken marinated in house and finished with a citrus gravy.",
+    "url": "https://havana1957.com/lincoln-road/"
+   },
+   {
+    "text": "The Cuban Combo sampler for two includes chorizo al vino, ropa vieja empanada, ham croquetas and bacon-wrapped shrimp.",
     "url": "https://havana1957.com/lincoln-road/"
    }
   ]
@@ -25624,23 +25250,13 @@
   "name": "IHOP",
   "closed": false,
   "closedSource": null,
-  "facts": [
-   {
-    "text": "Part of IHOP, which opened its first restaurant in Toluca Lake, California in 1958.",
-    "url": "https://www.ihop.com/en/about-ihop/history"
-   }
-  ]
+  "facts": []
  },
  "osm-w435883334": {
   "name": "IHOP",
   "closed": false,
   "closedSource": null,
-  "facts": [
-   {
-    "text": "Part of IHOP, which opened its first restaurant in Toluca Lake, California in 1958.",
-    "url": "https://www.ihop.com/en/about-ihop/history"
-   }
-  ]
+  "facts": []
  },
  "osm-n6933189191": {
   "name": "Il Gabbiano",
@@ -25672,10 +25288,6 @@
   "facts": [
    {
     "text": "Menu lists a Dragon Roll with shrimp tempura, eel and avocado.",
-    "url": "https://ironsushimiami.com/"
-   },
-   {
-    "text": "Sushi group with 8 locations in South Florida.",
     "url": "https://ironsushimiami.com/"
    }
   ]
@@ -25722,6 +25334,14 @@
    {
     "text": "Describes itself as an Italian rosticceria and bar.",
     "url": "https://joeyswynwood.com/miami-joey-s-italian-cafe-food-menu"
+   },
+   {
+    "text": "The restaurant sits directly next to the Wynwood Walls outdoor art museum.",
+    "url": "https://joeyswynwood.com/"
+   },
+   {
+    "text": "Its rosticceria counter offers a rotating daily selection of wood-fired roast meats sold by weight.",
+    "url": "https://joeyswynwood.com/"
    }
   ]
  },
@@ -25729,12 +25349,7 @@
   "name": "Juan Valdez Café",
   "closed": false,
   "closedSource": null,
-  "facts": [
-   {
-    "text": "Part of Juan Valdez Café, whose first store opened in 2002 at Bogota's El Dorado airport.",
-    "url": "https://www.juanvaldezcafe.com/en-us/our-brand/our-history/"
-   }
-  ]
+  "facts": []
  },
  "osm-n13915805270": {
   "name": "Juice Fountain 305",
@@ -25786,10 +25401,6 @@
    {
     "text": "Offers outdoor floating birds' nest seating.",
     "url": "https://komodomiami.com/about/"
-   },
-   {
-    "text": "Sits on Brickell Avenue, and the Komodo brand has since added a second location in Las Vegas.",
-    "url": "https://komodomiami.com/"
    },
    {
     "text": "Dishes include Angry Maine Lobster, Chinese pork ribs, salmon tacos and Peking duck.",
@@ -25851,6 +25462,14 @@
    {
     "text": "Dining room has white tablecloths and a menu of over 250 Cuban dishes.",
     "url": "https://lacasitacubancuisine.com/"
+   },
+   {
+    "text": "Chef-recommended dishes include The Tower, lechon asado, fried calamari and flan de la casa.",
+    "url": "https://lacasitacubancuisine.com/main-menus/"
+   },
+   {
+    "text": "Appetizers include mariquitas de platano and tostones rellenos, which are stuffed fried green plantains.",
+    "url": "https://lacasitacubancuisine.com/main-menus/"
    }
   ]
  },
@@ -25881,10 +25500,6 @@
    {
     "text": "Specializes in pollo a la brasa, Peruvian rotisserie chicken marinated in aji panca, garlic and cumin.",
     "url": "https://lagranjarestaurants.com/blog/what-is-pollo-a-la-brasa-peruvian-rotisserie-chicken"
-   },
-   {
-    "text": "Part of La Granja, a Peruvian rotisserie chicken chain established in 1993.",
-    "url": "https://lagranjarestaurants.com/"
    }
   ]
  },
@@ -25893,10 +25508,6 @@
   "closed": false,
   "closedSource": null,
   "facts": [
-   {
-    "text": "Downtown Miami branch of La Granja, which has served Peruvian food since 1993.",
-    "url": "https://lagranjarestaurants.com/locations/downtown-miami-2"
-   },
    {
     "text": "Signature dish is pollo a la brasa, chicken slowly turned on an open rotisserie.",
     "url": "https://lagranjarestaurants.com/locations/downtown-miami-2"
@@ -25913,7 +25524,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "West Miami Cuban restaurant with a cafecito window that draws crowds on cool nights.",
+    "text": "West Miami Cuban restaurant with a cafecito window.",
     "url": "https://www.timeout.com/miami/restaurants/la-palma"
    },
    {
@@ -26045,7 +25656,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Listed on Yelp as Los Jarritos, a Mexican taqueria restaurant in Little Havana.",
+    "text": "A Mexican taqueria in Little Havana.",
     "url": "https://www.yelp.com/biz/los-jarritos-miami"
    }
   ]
@@ -26086,14 +25697,6 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Part of Macondo Coffee Roasters, a family-owned Colombian immigrant business founded in 2015.",
-    "url": "https://www.macondocoffee.com/about"
-   },
-   {
-    "text": "Beans come from small Colombian farms and are roasted in small batches at its Doral facility.",
-    "url": "https://www.macondocoffee.com/about"
-   },
-   {
     "text": "This Calle Ocho cafe in Little Havana is housed in a converted shipping container.",
     "url": "https://joe.coffee/locations/fl/miami/macondo-coffee-roasters-little-havana-calle-8-miami/"
    },
@@ -26107,24 +25710,7 @@
   "name": "Macondo Coffee Roasters",
   "closed": false,
   "closedSource": null,
-  "facts": [
-   {
-    "text": "Part of Macondo Coffee Roasters, a Miami roaster and cafe inspired by Colombian coffee culture.",
-    "url": "https://www.macondocoffee.com/home"
-   },
-   {
-    "text": "Menu mixes Latin American favorites with classic American breakfast and lunch dishes.",
-    "url": "https://www.macondocoffee.com/home"
-   },
-   {
-    "text": "This downtown cafe at 240 North Miami Avenue is run by franchisee Lizzeth Benvides and was announced in 2024.",
-    "url": "https://whatnow.com/miami/restaurants/macondo-coffee-roasters-prepares-to-launch-two-new-locations/"
-   },
-   {
-    "text": "Its beans are imported from small farms in Colombia and roasted at the company's Doral facility.",
-    "url": "https://whatnow.com/miami/restaurants/macondo-coffee-roasters-prepares-to-launch-two-new-locations/"
-   }
-  ]
+  "facts": []
  },
  "osm-n5912952894": {
   "name": "Madrid Restaurant",
@@ -26133,10 +25719,6 @@
   "facts": [
    {
     "text": "Opened in 2013 as a Spanish tapas and wine restaurant.",
-    "url": "https://madridtapasyvinos.com/"
-   },
-   {
-    "text": "Hosts live flamenco on Friday and Saturday nights.",
     "url": "https://madridtapasyvinos.com/"
    },
    {
@@ -26161,10 +25743,6 @@
    {
     "text": "Welcomes dogs.",
     "url": "https://www.yelp.com/biz/mammamia-gelato-brickell-miami"
-   },
-   {
-    "text": "The brand also makes semifreddi, waffles and pancakes alongside its gelato.",
-    "url": "https://www.mammamiagelatoitaliano.com/"
    }
   ]
  },
@@ -26291,10 +25869,6 @@
    {
     "text": "Its name is a Greek word for doing something with soul, creativity or love.",
     "url": "https://merakibistro.com/"
-   },
-   {
-    "text": "Run by Meraki Hospitality Group, which also has Greek bistros in Coconut Grove and Brooklyn.",
-    "url": "https://merakibistro.com/"
    }
   ]
  },
@@ -26348,10 +25922,6 @@
    {
     "text": "Fresh fruit teas include Super Fruit Tea and Strawberry Lemonade.",
     "url": "https://www.midtownboba.com/menu/fresh-fruit-tea/"
-   },
-   {
-    "text": "Part of Midtown Boba, which also runs tea shops in Wynwood and Tampa.",
-    "url": "https://www.midtownboba.com/location/brickell/"
    }
   ]
  },
@@ -26361,11 +25931,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Brunch menu includes mascarpone and raspberry stuffed French toast.",
+    "text": "The menu includes mascarpone and raspberry stuffed French toast.",
     "url": "https://intentionalist.com/b/morgans-restaurant/"
    },
    {
-    "text": "Brunch menu includes frittata and fried chicken with biscuits and gravy.",
+    "text": "The menu includes frittata and fried chicken with biscuits and gravy.",
     "url": "https://intentionalist.com/b/morgans-restaurant/"
    }
   ]
@@ -26382,6 +25952,10 @@
    {
     "text": "Offers lunch, dinner and bar menus plus private dining and catering.",
     "url": "https://www.mortons.com/location/mortons-the-steakhouse-coral-gables-fl/"
+   },
+   {
+    "text": "Guests can use valet parking or self-park in the adjoining hotel parking garage.",
+    "url": "https://mortons.com/location/mortons-the-steakhouse-coral-gables-fl/"
    }
   ]
  },
@@ -26410,19 +25984,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "This branch is in Terminal D at Miami International Airport.",
+    "text": "Located in Terminal D at Miami International Airport.",
     "url": "https://myceviche.com/locations/"
    },
    {
-    "text": "Part of My Ceviche, whose first location opened in South Beach in March 2012.",
-    "url": "https://myceviche.com/story/history/"
-   },
-   {
     "text": "Sits in the American Airlines terminal marketplace near gate D29.",
-    "url": "https://www.miaminewtimes.com/food-drink/my-ceviche-and-george-stone-crab-to-open-at-miami-international-airport-6572140/"
-   },
-   {
-    "text": "Opened as a co-branded counter with sister company George Stone Crab, selling stone crab claws too.",
     "url": "https://www.miaminewtimes.com/food-drink/my-ceviche-and-george-stone-crab-to-open-at-miami-international-airport-6572140/"
    },
    {
@@ -26548,14 +26114,6 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Part of a restaurant group with locations in Miami, Mexico City, Buenos Aires, Cordoba and Punta del Este.",
-    "url": "https://novecento.com/locations/key-biscayne/"
-   },
-   {
-    "text": "Run by a restaurant group with more than 25 years of experience.",
-    "url": "https://novecento.com/locations/key-biscayne/"
-   },
-   {
     "text": "Menu centers on Argentine grilled meats such as parrillada platters, skirt steak and milanesa.",
     "url": "https://www.novecento.com/"
    },
@@ -26604,10 +26162,6 @@
    {
     "text": "Tacos are made with fresh tortillas and handmade salsas, alongside handmade guacamole.",
     "url": "https://www.ohmexicorestaurant.com/espanola-way/"
-   },
-   {
-    "text": "A sister Oh Mexico restaurant and tequileria operates on Lincoln Road.",
-    "url": "https://www.ohmexicorestaurant.com/taco-shop-lincoln-road/"
    }
   ]
  },
@@ -26621,10 +26175,6 @@
     "url": "https://www.oldlisbonrestaurants.com/about/"
    },
    {
-    "text": "Part of a three-location Portuguese restaurant group serving South Florida since 1991.",
-    "url": "https://www.oldlisbonrestaurants.com/about/"
-   },
-   {
     "text": "Menu features bacalhau cod dishes, grilled octopus, seafood paella and pasteis de nata.",
     "url": "https://oldlisbon.com/"
    }
@@ -26635,10 +26185,6 @@
   "closed": false,
   "closedSource": null,
   "facts": [
-   {
-    "text": "Part of a three-location Portuguese restaurant group serving South Florida since 1991.",
-    "url": "https://www.oldlisbonrestaurants.com/about/"
-   },
    {
     "text": "Owner Carlos Silva was the restaurant's first customer before he bought it.",
     "url": "https://www.oldlisbonrestaurants.com/about/"
@@ -26772,10 +26318,6 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Part of Pei Wei, founded in 2000 in Scottsdale, Arizona.",
-    "url": "https://www.peiwei.com/info/who-we-are/"
-   },
-   {
     "text": "Pei Wei serves Chinese and Pan-Asian recipes in a fast-service format.",
     "url": "https://www.peiwei.com/info/who-we-are/"
    },
@@ -26790,10 +26332,6 @@
   "closed": false,
   "closedSource": null,
   "facts": [
-   {
-    "text": "Part of Pinecrest Bakery, run by families from the Little Havana area with a modern twist on Cuban tradition.",
-    "url": "https://www.experiencemiamibeach.com/businesses/pinecrest-bakery"
-   },
    {
     "text": "The first Pinecrest Bakery opened in December 2012.",
     "url": "https://www.experiencemiamibeach.com/businesses/pinecrest-bakery"
@@ -26812,60 +26350,25 @@
   "name": "Pizza Hut",
   "closed": false,
   "closedSource": null,
-  "facts": [
-   {
-    "text": "Part of Pizza Hut, founded in 1958 in Wichita, Kansas.",
-    "url": "https://blog.pizzahut.com/our-story/"
-   },
-   {
-    "text": "Named Pizza Hut because the founders' sign had room for eight letters.",
-    "url": "https://blog.pizzahut.com/our-story/"
-   }
-  ]
+  "facts": []
  },
  "osm-n4600361590": {
   "name": "Pizza Hut",
   "closed": false,
   "closedSource": null,
-  "facts": [
-   {
-    "text": "Part of Pizza Hut, founded in 1958 in Wichita, Kansas.",
-    "url": "https://blog.pizzahut.com/our-story/"
-   },
-   {
-    "text": "Named Pizza Hut because the founders' sign had room for eight letters.",
-    "url": "https://blog.pizzahut.com/our-story/"
-   }
-  ]
+  "facts": []
  },
  "osm-n6025987193": {
   "name": "Pizza Hut",
   "closed": false,
   "closedSource": null,
-  "facts": [
-   {
-    "text": "Part of Pizza Hut, founded in 1958 in Wichita, Kansas.",
-    "url": "https://blog.pizzahut.com/our-story/"
-   },
-   {
-    "text": "Named Pizza Hut because the founders' sign had room for eight letters.",
-    "url": "https://blog.pizzahut.com/our-story/"
-   }
-  ]
+  "facts": []
  },
  "osm-n6073277487": {
   "name": "Pizza Hut",
   "closed": false,
   "closedSource": null,
   "facts": [
-   {
-    "text": "Part of Pizza Hut, founded in 1958 in Wichita, Kansas.",
-    "url": "https://blog.pizzahut.com/our-story/"
-   },
-   {
-    "text": "Named Pizza Hut because the founders' sign had room for eight letters.",
-    "url": "https://blog.pizzahut.com/our-story/"
-   },
    {
     "text": "Menu includes the Meat Lover's pizza, topped with pepperoni, ham, pork, beef, Italian sausage and bacon.",
     "url": "https://locations.pizzahut.com/fl/miami/3830-sw-8th-st"
@@ -26876,31 +26379,13 @@
   "name": "Pizza Hut",
   "closed": false,
   "closedSource": null,
-  "facts": [
-   {
-    "text": "Part of Pizza Hut, founded in 1958 in Wichita, Kansas.",
-    "url": "https://blog.pizzahut.com/our-story/"
-   },
-   {
-    "text": "Named Pizza Hut because the founders' sign had room for eight letters.",
-    "url": "https://blog.pizzahut.com/our-story/"
-   }
-  ]
+  "facts": []
  },
  "osm-n6440664791": {
   "name": "Pizza Hut",
   "closed": false,
   "closedSource": null,
-  "facts": [
-   {
-    "text": "Part of Pizza Hut, founded in 1958 in Wichita, Kansas.",
-    "url": "https://blog.pizzahut.com/our-story/"
-   },
-   {
-    "text": "Named Pizza Hut because the founders' sign had room for eight letters.",
-    "url": "https://blog.pizzahut.com/our-story/"
-   }
-  ]
+  "facts": []
  },
  "osm-n7389740902": {
   "name": "Pizza Hut",
@@ -26910,10 +26395,6 @@
    {
     "text": "Menu lists Meat Lovers and Original Stuffed Crust pizzas, wings, pastas and desserts.",
     "url": "https://locations.pizzahut.com/fl/miami/6500-sw-8th-st"
-   },
-   {
-    "text": "Part of Pizza Hut, founded in 1958 in Wichita, Kansas, by brothers Frank and Dan Carney.",
-    "url": "https://blog.pizzahut.com/our-story/"
    }
   ]
  },
@@ -26927,8 +26408,8 @@
     "url": "https://www.yelp.com/biz/pizza-hut-miami-41"
    },
    {
-    "text": "Part of Pizza Hut, founded in 1958 in Wichita, Kansas, by brothers Frank and Dan Carney.",
-    "url": "https://blog.pizzahut.com/our-story/"
+    "text": "The Pizza Hut outlets inside Miami International Airport run in the smaller Pizza Hut Express format.",
+    "url": "https://locations.pizzahut.com/fl/miami"
    }
   ]
  },
@@ -26940,10 +26421,6 @@
    {
     "text": "Located inside Miami International Airport.",
     "url": "https://www.yelp.com/biz/pizza-hut-miami-41"
-   },
-   {
-    "text": "Part of Pizza Hut, founded in 1958 in Wichita, Kansas, by brothers Frank and Dan Carney.",
-    "url": "https://blog.pizzahut.com/our-story/"
    },
    {
     "text": "This airport outlet runs as a Pizza Hut Express with a limited, carryout-only menu.",
@@ -27009,10 +26486,6 @@
   "closed": false,
   "closedSource": null,
   "facts": [
-   {
-    "text": "Part of Rey Pizza, whose first shop opened in 1985 on West Flagler Street.",
-    "url": "https://www.reypizza.com/"
-   },
    {
     "text": "Rey Pizza was started by Mr. Rodriguez and his wife Margarita Rodriguez.",
     "url": "https://www.reypizza.com/"
@@ -27098,10 +26571,6 @@
    },
    {
     "text": "Signature dishes include mofongo and the house Rinconcito Fuego Dish.",
-    "url": "https://www.rinconcitodadeland.com/en/"
-   },
-   {
-    "text": "Runs a weekly Cantina Semanal menu offered for delivery and takeout.",
     "url": "https://www.rinconcitodadeland.com/en/"
    }
   ]
@@ -27330,10 +26799,6 @@
     "url": "https://www.sprispizza.com/"
    },
    {
-    "text": "Italian pizza concept with five locations in the Miami area.",
-    "url": "https://www.sprispizza.com/"
-   },
-   {
     "text": "Graziano Sbroggio opened Spris on Lincoln Road in 1990.",
     "url": "https://www.sprispizza.com/"
    },
@@ -27402,16 +26867,12 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Part of Sushi Maki, founded in 2000 by Abe Ng and his family.",
-    "url": "https://www.sushimaki.com/our-story/"
-   },
-   {
-    "text": "The chain has over 25 South Florida locations, including Whole Foods stations and airport concessions.",
-    "url": "https://www.sushimaki.com/"
-   },
-   {
     "text": "Sushi Maki says it uses responsibly sourced ingredients with no preservatives or artificial ingredients.",
     "url": "https://www.sushimaki.com/"
+   },
+   {
+    "text": "This Coral Gables location offers a kids menu, family meals and catering.",
+    "url": "https://www.sushimaki.com/locations"
    }
   ]
  },
@@ -27440,7 +26901,7 @@
     "url": "https://www.suviche.com/peruvian-ceviche-restaurants-miami-fort-lauderdale"
    },
    {
-    "text": "Wynwood branch has a pisco bar with house-made macerados, pisco infused with fruits and herbs.",
+    "text": "Has a pisco bar with house-made macerados, pisco infused with fruits and herbs.",
     "url": "https://suviche.com/locations/"
    },
    {
@@ -27554,7 +27015,7 @@
     "url": "https://www.teaandpoets.com/"
    },
    {
-    "text": "Hosts weekly open mic nights with live performances by local artists.",
+    "text": "Hosts open mic nights with live performances by local artists.",
     "url": "https://www.teaandpoets.com/"
    },
    {
@@ -27592,12 +27053,16 @@
     "url": "https://texasdebrazil.com/locations/miami-beach/"
    },
    {
-    "text": "Located upstairs at 300 Alton Road in Miami Beach.",
+    "text": "Located upstairs on Alton Road in Miami Beach.",
     "url": "https://texasdebrazil.com/locations/miami-beach/"
    },
    {
     "text": "Offers patio and semi-private dining, with buyout options for events.",
     "url": "https://texasdebrazil.com/locations/miami-beach/"
+   },
+   {
+    "text": "The restaurant sits near the Miami Beach marina and offers waterfront views.",
+    "url": "https://www.texasdebrazil.com/locations/miami-beach/"
    }
   ]
  },
@@ -27637,14 +27102,6 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Part of The Capital Grille, whose first restaurant opened in Providence in 1990.",
-    "url": "https://m.thecapitalgrille.com/about-us"
-   },
-   {
-    "text": "Part of Darden, a Fortune 500 restaurant company.",
-    "url": "https://careers.thecapitalgrille.com/Creative/About"
-   },
-   {
     "text": "Steaks are dry aged on premises for 18 to 24 days and hand-carved by in-house butchers.",
     "url": "https://www.thecapitalgrille.com/about-us"
    }
@@ -27658,10 +27115,6 @@
    {
     "text": "Stands at the corner of Ponce de Leon Blvd and Andalusia Ave in downtown Coral Gables.",
     "url": "https://locations.thecheesecakefactory.com/fl/coral-gables-214.html"
-   },
-   {
-    "text": "The chain's menu lists more than 250 items made from scratch.",
-    "url": "https://en.wikipedia.org/wiki/The_Cheesecake_Factory"
    }
   ]
  },
@@ -27711,10 +27164,6 @@
    {
     "text": "The restaurant is operated by Fox Restaurant Concepts.",
     "url": "https://www.thehenryrestaurant.com/miami"
-   },
-   {
-    "text": "Offers weekday breakfast, weekend brunch and a patio.",
-    "url": "https://www.thehenryrestaurant.com/miami"
    }
   ]
  },
@@ -27729,6 +27178,18 @@
    },
    {
     "text": "The Miami Brickell location opened in 2010.",
+    "url": "https://trulucks.com/locations/miami-florida/"
+   },
+   {
+    "text": "The dining room has curved banquettes, candlelit tables and floor-to-ceiling windows.",
+    "url": "https://trulucks.com/locations/miami-florida/"
+   },
+   {
+    "text": "Private dining spaces include the Brickell Room, used for corporate dinners and group events.",
+    "url": "https://trulucks.com/locations/miami-florida/"
+   },
+   {
+    "text": "The menu pairs sustainably caught seafood such as sesame-seared tuna with USDA Prime steaks.",
     "url": "https://trulucks.com/locations/miami-florida/"
    }
   ]
@@ -27761,14 +27222,6 @@
   "closed": false,
   "closedSource": null,
   "facts": [
-   {
-    "text": "Part of Vicky Bakery, founded in Hialeah in 1972 by Antonio and Gelasia Cao.",
-    "url": "https://vickybakery.com/our-story/"
-   },
-   {
-    "text": "The chain is a family business that has grown to 30+ locations using the same family pastelito recipe.",
-    "url": "https://vickybakery.com/our-story/"
-   },
    {
     "text": "Products include croquetas, pizza pastel and a Havana Club rum cake.",
     "url": "https://www.vickybakery.com/"
@@ -27895,10 +27348,6 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Part of Barnes & Noble, which traces to 1873 when Charles M. Barnes began selling books in Wheaton, Illinois.",
-    "url": "https://www.barnesandnobleinc.com/about-bn/history/"
-   },
-   {
     "text": "Stocks books, toys, games and music.",
     "url": "https://stores.barnesandnoble.com/store/2739"
    }
@@ -27910,7 +27359,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Opened in 1994 as a Crazy Flamingo franchise before taking the Barracuda name in 1995.",
+    "text": "Opened in 1994 as a Crazy Flamingo before taking the Barracuda name in 1995.",
     "url": "https://www.miaminewtimes.com/food-drink/coolest-bar-in-coconut-grove-barracuda-celebrates-30-years-23295718/"
    },
    {
@@ -27927,10 +27376,6 @@
    {
     "text": "Has a location at Concourse D, Gate D23, of Miami International Airport.",
     "url": "https://grovebayconcessions.com/corona-beach-house/"
-   },
-   {
-    "text": "Has a second airport location at Concourse J, Gate J11.",
-    "url": "https://miamiairport-mia.com/blog/corona-beach-house-at-miami-airport/"
    }
   ]
  },
@@ -27942,10 +27387,6 @@
    {
     "text": "Has a location at Concourse D, Gate D23, of Miami International Airport.",
     "url": "https://grovebayconcessions.com/corona-beach-house/"
-   },
-   {
-    "text": "Has a second airport location at Concourse J, Gate J11.",
-    "url": "https://miamiairport-mia.com/blog/corona-beach-house-at-miami-airport/"
    }
   ]
  },
@@ -27959,7 +27400,7 @@
     "url": "https://www.miaminewtimes.com/location/deweys-tavern-6413671/"
    },
    {
-    "text": "Hosts karaoke nights and weekly pool tournaments.",
+    "text": "Hosts karaoke nights and pool tournaments.",
     "url": "https://www.miaminewtimes.com/location/deweys-tavern-6413671/"
    }
   ]
@@ -28043,7 +27484,7 @@
     "url": "https://www.simon.com/mall/dadeland-mall/stores/macys"
    },
    {
-    "text": "This is the largest Macy's in Florida and serves as the chain's Florida flagship store.",
+    "text": "The Dadeland Macy's is the largest Macy's in Florida.",
     "url": "https://en.wikipedia.org/wiki/Dadeland_Mall"
    },
    {
@@ -28057,10 +27498,6 @@
   "closed": false,
   "closedSource": null,
   "facts": [
-   {
-    "text": "Part of Macy's, founded in 1858 by R.H. Macy.",
-    "url": "https://www.macysinc.com/about/history"
-   },
    {
     "text": "Carries men's and women's clothing, shoes, jewelry, watches, handbags, luggage and home goods.",
     "url": "https://www.macys.com/stores/fl/miamibeach/south-beach_773.html"
@@ -28089,7 +27526,7 @@
     "url": "https://www.timeout.com/miami/bars/redbar-brickell"
    },
    {
-    "text": "Hosts weekly stand-up comedy shows, and DJs play music in the evenings.",
+    "text": "Hosts stand-up comedy shows, and DJs play music.",
     "url": "https://www.wanderlog.com/place/details/842499/redbar-brickell"
    },
    {
@@ -28176,10 +27613,6 @@
   "closed": false,
   "closedSource": null,
   "facts": [
-   {
-    "text": "Hosts a Saturday and Sunday bottomless brunch.",
-    "url": "https://tap42.com/weekly-promotions/saturday-sunday-brunch/"
-   },
    {
     "text": "This Coral Gables location on Giralda Avenue opened in 2016 and serves craft beer, wine, and cocktails.",
     "url": "https://tap42.com/locations/coral-gables/"
@@ -28881,7 +28314,7 @@
     "url": "https://lockandloadmiami.com/about-us/"
    },
    {
-    "text": "The on-site museum displays hundreds of unique items and is open to all visitors.",
+    "text": "The on-site museum displays hundreds of items and is open to all visitors.",
     "url": "https://www.lockandloadmiami.com/"
    },
    {
@@ -40115,7 +39548,7 @@
     "url": "https://www.miaminewtimes.com/food-drink/6-new-restaurants-coming-to-the-ritz-carlton-key-biscayne-40507522/"
    },
    {
-    "text": "Cocktails include a Watermelon Mojito, a Key Biscayne Cosmo and a Miami Vice, with weekend Sunset Lounge gatherings.",
+    "text": "Cocktails include a Watermelon Mojito, a Key Biscayne Cosmo and a Miami Vice.",
     "url": "https://www.miaminewtimes.com/food-drink/6-new-restaurants-coming-to-the-ritz-carlton-key-biscayne-40507522/"
    }
   ]
@@ -40244,7 +39677,7 @@
     "url": "https://atmosfy.io/location/key-biscayne/artisan-kitchen-and-bar"
    },
    {
-    "text": "Serves Venezuelan tapas and hosts a Sunday brunch with live music.",
+    "text": "Serves Venezuelan tapas.",
     "url": "https://www.islandernews.com/food/taste/the-soul-of-venezuela-is-served-in-key-biscayne/article_72c988ec-e67e-4fe6-9320-80691c1e5a27.html"
    },
    {
@@ -40343,10 +39776,6 @@
     "url": "https://opentable.com/r/ayesha-saffron-key-biscayne"
    },
    {
-    "text": "Part of a group that also runs Ayesha Fine Dining in Pinecrest and Saffron@Grove.",
-    "url": "https://www.seasoned.co/job/manager-ayesha-indian-fine-dining-key-biscayne-key-biscayne-fl_6ff43d1c-494b-4ef8-8c2a-d79c2abbf5f7"
-   },
-   {
     "text": "The menu runs from samosas to warm naan in a small neighborhood dining room.",
     "url": "https://www.timeout.com/miami/restaurants/ayesha-saffron-key-biscayne"
    }
@@ -40368,10 +39797,6 @@
    {
     "text": "Took over and renovated Stefano's, a Key Biscayne fixture since 1980.",
     "url": "https://party-request.tripleseat.com/venues/bWMAxnBZ/"
-   },
-   {
-    "text": "Co-owned by sommelier Allegra Angelo, whose Coral Gables sister restaurant Vinya Table closed in late 2025.",
-    "url": "https://www.miaminewtimes.com/food-drink/popular-coral-gables-bistro-shutters-along-miamis-miracle-mile-40515045/"
    }
   ]
  },
@@ -40425,6 +39850,10 @@
    {
     "text": "The dining room has about a dozen tables.",
     "url": "https://wanderlog.com/place/details/2941773/la-scala-italian-restaurant"
+   },
+   {
+    "text": "Chef Andres Revoledo leads the kitchen and trained at Caffe Abbracci in Coral Gables.",
+    "url": "https://ediblesouthflorida.ediblecommunities.com/guide/guide-la-scala/"
    }
   ]
  },
@@ -40482,10 +39911,6 @@
    {
     "text": "For a long time it was one of just a few restaurants on the island.",
     "url": "https://www.theinfatuation.com/miami/reviews/sir-pizza"
-   },
-   {
-    "text": "Known for square-cut pizzas, it grew to 11 more locations in Miami-Dade and Broward.",
-    "url": "https://app.sponsorpitch.com/sponsors/sir-pizza"
    }
   ]
  },
@@ -40564,11 +39989,7 @@
     "url": "https://www.miaminewtimes.com/food-drink/la-boulangerie-boulmich-expands-flagship-location-in-historic-dupont-building-17875645/"
    },
    {
-    "text": "Venezuela-born partners led by Avy Cohen bought the brand from chef Massimo Stanzione in 2014.",
-    "url": "https://www.miaminewtimes.com/food-drink/la-boulangerie-boulmich-expands-flagship-location-in-historic-dupont-building-17875645/"
-   },
-   {
-    "text": "The Key Biscayne shop is the original of a bakery group that later opened in Aventura, Pinecrest, Boca Raton and Doral.",
+    "text": "Venezuela-born partners led by Avy Cohen bought La Boulangerie Boul'Mich from chef Massimo Stanzione in 2014.",
     "url": "https://www.miaminewtimes.com/food-drink/la-boulangerie-boulmich-expands-flagship-location-in-historic-dupont-building-17875645/"
    }
   ]
@@ -40593,6 +40014,10 @@
    {
     "text": "Breakfast plates include Turkish eggs in garlic yogurt with chili butter, corn pancakes and a spicy egg sandwich.",
     "url": "https://www.theinfatuation.com/miami/reviews/flour-weirdoughs"
+   },
+   {
+    "text": "Handles catering and private events alongside its bakery.",
+    "url": "https://www.flourandweirdoughs.com/"
    }
   ]
  },
@@ -40625,7 +40050,7 @@
     "url": "https://www.miaminewtimes.com/food-drink/new-south-miami-empanada-spot-opens-after-success-in-key-biscayne-23048504/"
    },
    {
-    "text": "This is the original shop, opened in 2019; the brand later expanded across Miami-Dade and Broward.",
+    "text": "This is the original shop, opened in 2019.",
     "url": "https://www.miaminewtimes.com/food-drink/new-south-miami-empanada-spot-opens-after-success-in-key-biscayne-23048504/"
    },
    {
@@ -40851,6 +40276,10 @@
    {
     "text": "The name refers to the oxcarts once used to haul sugarcane on Cuban plantations.",
     "url": "https://lacarreta.com/about"
+   },
+   {
+    "text": "This La Carreta is inside Miami International Airport, in Concourse D near gate D37.",
+    "url": "https://www.lacarreta.com/locations"
    }
   ]
  },

@@ -7,55 +7,55 @@ export const PLACE_PACKS = [
   {
     "region": "miami",
     "category": "airports",
-    "file": "places/miami/airports.9af05c3f08.json",
+    "file": "places/miami/airports.01d871b466.json",
     "count": 2
   },
   {
     "region": "miami",
     "category": "art-museums",
-    "file": "places/miami/art-museums.1b73de459c.json",
+    "file": "places/miami/art-museums.d26d431bcf.json",
     "count": 20
   },
   {
     "region": "miami",
     "category": "entertainment",
-    "file": "places/miami/entertainment.8e3648f2c1.json",
+    "file": "places/miami/entertainment.61a8f8f708.json",
     "count": 22
   },
   {
     "region": "miami",
     "category": "history-culture",
-    "file": "places/miami/history-culture.8be1c39a5a.json",
+    "file": "places/miami/history-culture.d8595545df.json",
     "count": 33
   },
   {
     "region": "miami",
     "category": "local-life",
-    "file": "places/miami/local-life.77a97dc565.json",
+    "file": "places/miami/local-life.0c84d54a6a.json",
     "count": 98
   },
   {
     "region": "miami",
     "category": "parks-nature",
-    "file": "places/miami/parks-nature.d49874eadd.json",
+    "file": "places/miami/parks-nature.680e10605f.json",
     "count": 142
   },
   {
     "region": "miami",
     "category": "sports",
-    "file": "places/miami/sports.6a74ddf820.json",
+    "file": "places/miami/sports.bc6b54080a.json",
     "count": 7
   },
   {
     "region": "miami",
     "category": "stadiums",
-    "file": "places/miami/stadiums.aea060ddc6.json",
+    "file": "places/miami/stadiums.48e791800e.json",
     "count": 2
   },
   {
     "region": "miami",
     "category": "food",
-    "file": "places/miami/food.49e3b06b3e.json",
+    "file": "places/miami/food.44315f6aa8.json",
     "count": 543
   },
   {

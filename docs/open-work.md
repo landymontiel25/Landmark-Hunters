@@ -3,6 +3,124 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Miami facts pass 2 (2026-12-09, cleanup and sourcing)
+
+- **Removed 254 Miami facts:** 3 with opinion words (Versailles' "World's
+  Most Famous", La Camaronera's "Famous for", Macondo's "favorites"), 6
+  weekly or monthly schedules, and 245 about a whole chain or group rather
+  than the place: chain size, other or sister branches, "Part of X,
+  founded in ...", parent companies, and every OSM "Part of the X chain"
+  line (hand-picked, Coral Gables and Key Biscayne landmarks included). A
+  line about this branch itself stays ("the original Matsuri"). The sourced
+  ones are also gone
+  from `scripts/osm-import/web-facts.json`, so a pack rebuild doesn't bring
+  them back.
+- **Weekday rule broadened** in `isCleanFact` and
+  `src/data/miamiFacts.test.js`: "Friday is ...", "Sunday ... markets
+  are", "every Tuesday", "Saturday nights", "first Friday of". TGI Fridays,
+  Good Friday, Black Friday and capitalized names ("Sunday Night Lasagna")
+  stay.
+- **Missions:** every trivia mission that rested on a removed fact now asks
+  about another sourced fact of the place, or is a photo mission where none
+  is left. (Counts after the whole pass are under Missions below.)
+- **Summaries and tips:** 22 Miami summaries with opinion words, prices,
+  hours or schedules rewritten from the place's own facts; 15 such tips
+  dropped. `miamiFacts.test.js` now checks `summary` and `tip` too.
+- **OpenStreetMap and Wikidata sources:** a pack fact that `transform.js`
+  `factsFromTags` produces from the place's own element's current tags
+  (checked against the OSM API on 2026-12-09) now cites that element's
+  page: 696 facts. A fact `factsFromWikidata` renders from the place's
+  Wikidata item's claims (re-checked against Wikidata the same day) cites
+  `https://www.wikidata.org/wiki/<Q>`: 28 facts. `toPlace` emits both
+  sources, `withWebFacts` keeps them and `build-packs.mjs` keeps them on a
+  rebuild from packs. Not cited: address-located Key Biscayne places (their
+  osmUrl is the address's object) and 3 facts whose tag has since changed.
+- **Generator, all regions:** `factsFromTags` no longer writes "Part of the
+  X chain" from the `brand` tag (a branch already got no "Run by" line), and
+  a branch tagged with its chain's own Wikidata item gets none of the
+  chain's Wikidata facts. Other regions' packs still carry their old chain
+  lines until each city's own rebuild PR.
+- **Every Miami fact now cites a page** (`miamiFacts.test.js` checks it for
+  built-in landmarks and packs, no allowlist). The 1,282 unsourced facts on
+  the 176 built-in landmarks: 523 confirmed as written, 366 rewritten to
+  what a page states (21 of them corrected where a page contradicted
+  them), 393 dropped (361 no page found; 7 resting only on a search
+  snippet or image caption, among them Superblue's opening year, the
+  Philip Johnson complex, Peacock Park's Bay View Inn; 19 with opinion,
+  schedule or group-level wording such as "vibrant", "most photographed",
+  "every night", Ariete Hospitality Group; 6 that broke the fact rules).
+  The 24 unsourced pack facts are gone (3 changed OSM tags, 21 Key
+  Biscayne cuisine lines with no cited page). Mary's Cafe's fact lost its
+  "24-hour", so the mission allowlist is gone too.
+- **New facts:** 59 researched facts added (56 to pack places, kept in
+  `scripts/osm-import/web-facts.json` so a rebuild keeps them; 3 to
+  built-in landmarks). 22 others left out: chain-wide pages or menus
+  (Pizza Hut, Freddo flavors, Mister 01, Mammamia, SoCal Tacos, Pinecrest
+  Bakery, Iron Sushi, La Birra Bar; the brand lines Freddo, Mammamia and
+  La Birra Bar already had went in the review below), North Italia's weekend brunch and
+  happy hour, and Shorty's Dadeland closing notice (closes 2026-12-27 per
+  https://www.shortys.com/; remove the place after that date). 2 more fail
+  `okWebFact` (a "Star Island" and a "72 hours" line).
+- **Review fixes (same day), 182 facts:** street addresses (78: 58
+  rewritten to keep the rest, e.g. "on Watson Island", 20 dropped),
+  brunch, weekend, weekly and monthly runs (28: 17 rewritten, 11 dropped),
+  chain, brand, outpost, franchise and restaurant-group lines (52: 40
+  dropped, 12 rewritten), lines with no subject (Peacock Park's Munroe line
+  dropped; Vicky Bakery, Dadeland Macy's and both Coyo Tacos now name the
+  place), opinion, guide and admission lines (16: "finest", "unique",
+  "draws crowds", "oldest breweries", every Michelin and Yelp mention,
+  "Paid admission", "admission varies"), Sunset Place's Wikidata "Founded
+  in 1999" (Wikipedia's December 18, 1998 stays), Superblue's
+  self-description, and Ball & Chain's Henry Schechtman line (now: he, Ray
+  Miller and others bought it in the 1950s, per its history page).
+  Graziano's Market lists the Graziano family before "The family's ...".
+  `isCleanFact` now also skips street addresses, brunch and weekly or
+  monthly runs, weekday "night" events, chain, brand and group lines,
+  Michelin, Bib Gourmand, Yelp, Tripadvisor, Zagat, "award-winning", and
+  admission unless it is free; `miamiFacts.test.js` holds every Miami fact
+  to it.
+- **Generator, all regions (review):** `factsFromTags` no longer writes an
+  "Address: ..." line (`addressOf` is gone, `withWebFacts` drops old
+  ones), and a branded place (`brand` or `brand:wikidata`) gets no
+  Wikidata "Run by"/"Owned by" line. `build-packs.mjs`'s rebuild from packs
+  is lossless (`transform.js` `rebuildFromPack`: same fact order, sources,
+  credits and key order, only web-facts.json changes applied);
+  `scripts/osm-import/rebuildPacks.test.js` checks every Miami pack comes
+  back byte for byte.
+- **Places with 5 or more facts:** 524 of 1,045 before this pass, 453
+  after (dropping unsourced, address, schedule and chain lines outweighed
+  the additions). 592 are short of 5, 20 of them with no facts at all.
+  Another research pass would fill them.
+- **Missions:** 61 built-in missions changed in the sourcing step. 24
+  point at the rewritten fact (answer unchanged; options or wording
+  adjusted where the new text says it differently, e.g. Venetian Causeway
+  opened 1925, not 1926); 23 now ask about another sourced fact of the
+  place; 14 became photo missions (no sourced fact left, e.g. News Cafe,
+  Regatta Park, A.D. Barnes Park). The review changed 31 more: 10 point at
+  the rewritten fact, 19 ask about another sourced fact (both Freddos,
+  Maman, Maple & Ash, Quinto and others), 2 became photo missions (Carrot
+  Express, downtown Macondo). 698 trivia missions remain, each on a
+  verbatim, sourced fact. The 34 Coral Gables and Key Biscayne built-ins
+  still have no mission (`apply-miami-missions.mjs` covers the Miami list
+  and the packs only).
+- **Time Out Market Miami:** kept. It is missing from Time Out's markets
+  list and the old timeoutmarket.com/miami page redirects to it, but no
+  page found states that the Miami market closed. Check again.
+- **Jewish Museum of Florida-FIU:** FIU announced in 2026 that the museum
+  becomes independent again with an FIU partnership (fact updated, source
+  https://news.fiu.edu/2026/jewish-museum-of-florida-begins-new-chapter-as-independent-organization-while-maintaining-fiu-partnership).
+  The landmark's name still says "-FIU"; renaming is the owner's call.
+- **`src/data/ratingSourceIds.json`:** no Google place ID is shared by two
+  landmarks anymore. Where one key was clearly the place (the hand-picked
+  landmark, or the main entity over a gallery, market or visitor center)
+  the other key lost the ID; where two same-name outlets couldn't be told
+  apart (airport Corona Beach House, Cafe Versailles, Budweiser Brew House,
+  Creep Records, Salvadore Park and its tennis center) both did. 28 IDs
+  went in all: 15 Miami, 10 Philly pack places, San Francisco's Salesforce
+  HQ, and the two NYC street-address IDs (South Street Seaport, Theater
+  District).
+  The server's catalog matching finds these at runtime.
+
 ## Landmark fact bullets replace "Why you need to go" (2026-12-09, NOT verified live)
 
 Owner ask: tapping a landmark in the itinerary (Show more) shows 3 to 5

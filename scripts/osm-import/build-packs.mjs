@@ -10,7 +10,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { ALL_LANDMARKS } from '../../src/data/regions.js';
 import { PLACE_PACKS } from '../../src/data/placePacks.manifest.js';
-import { withWebFacts, sameName as samePlaceName, distanceMeters } from './transform.js';
+import { withWebFacts, rebuildFromPack, sameName as samePlaceName, distanceMeters } from './transform.js';
 import { regionFromArgs } from './regions.js';
 
 const region = regionFromArgs(process.argv);
@@ -25,18 +25,14 @@ const LICENSE_OK = /^(public domain|cc0|cc[ -]by(?:[ -]sa)?\b|pd\b)/i;
 // places dropped by hand (drop), e.g. closed for good per web research.
 const overrides = JSON.parse(fs.readFileSync('scripts/osm-import/overrides.json', 'utf8'));
 // data/ is gitignored, so a fresh checkout has no staged.json. Without it the
-// current packs stand in for it: web facts come back off (they are re-applied
-// below from web-facts.json) and each place keeps the photo it already has.
+// current packs stand in for it, and the rebuild is lossless (review,
+// 2026-12-09): each place comes back as it is, fact order, sources and photo
+// credits included, with only web-facts.json's changes applied
+// (transform.js rebuildFromPack).
 const fromPacks = !fs.existsSync(`${DIR}/staged.json`);
 if (fromPacks) console.log(`no ${DIR}/staged.json: rebuilding from the current packs (photos kept as they are)`);
-const keptCredits = new Map();
 const allStaged = fromPacks
-  ? PLACE_PACKS.filter(ours).flatMap((pack) =>
-      JSON.parse(fs.readFileSync(path.join('public', pack.file), 'utf8')).map(({ factSources, imageCredits, ...p }) => {
-        if (imageCredits) keptCredits.set(p.id, imageCredits);
-        return { ...p, facts: p.facts.filter((f) => !factSources?.[f]) };
-      })
-    )
+  ? PLACE_PACKS.filter(ours).flatMap((pack) => JSON.parse(fs.readFileSync(path.join('public', pack.file), 'utf8')))
   : JSON.parse(fs.readFileSync(`${DIR}/staged.json`, 'utf8'));
 // Research-first regions packed into this one (regions.js `mergeFrom`, e.g.
 // Key Biscayne into Miami): their staged places join, unless already packed.
@@ -71,9 +67,9 @@ for (const f of otherPackFiles) for (const p of JSON.parse(fs.readFileSync(path.
 const photoSkips = [];
 // Underscore fields (stage.mjs `_area`) are working notes, not pack data.
 const strip = (p) => Object.fromEntries(Object.entries(p).filter(([k]) => !k.startsWith('_')));
-const places = staged.map((p) => withWebFacts(strip(p), webFacts)).map((p) => {
+const places = staged.map((p) => (fromPacks ? rebuildFromPack(strip(p), webFacts) : withWebFacts(strip(p), webFacts))).map((p) => {
   const r = photoOf.get(p.id);
-  if (!r) return keptCredits.has(p.id) ? { ...p, imageCredits: keptCredits.get(p.id) } : p;
+  if (!r) return p;
   const skip = (why) => (photoSkips.push({ id: p.id, name: p.name, why }), p);
   if (overrides[p.id]?.rejectPhoto) return skip(`reviewed: ${overrides[p.id].rejectPhoto}`);
   // Chains: a file named "Chicken Kitchen" fits every branch, so only a

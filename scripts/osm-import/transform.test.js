@@ -15,6 +15,7 @@ import {
   importPlaces,
   okWebFact,
   withWebFacts,
+  rebuildFromPack,
 } from './transform.js';
 import { isClosedNow } from '../../src/lib/nearbyPicks.js';
 import { tierQuestion } from '../../src/lib/ratingFlow.js';
@@ -140,7 +141,9 @@ describe('facts', () => {
     expect(factsFromTags({ cuisine: 'italian;pizza' }, 'food')).toEqual(['Serves Italian food, plus pizza']);
     expect(factsFromTags({ cuisine: 'burger;sandwich' }, 'food')).toEqual(['Serves burgers and sandwiches']);
     expect(factsFromTags({ cuisine: 'portuguese' }, 'food')).toEqual(['Serves Portuguese food']);
-    expect(factsFromTags({ brand: 'The Cheesecake Factory' }, 'food')).toEqual(['Part of the Cheesecake Factory chain']);
+    // No chain-level lines: a brand adds nothing, and a branch's operator is the chain.
+    expect(factsFromTags({ brand: 'The Cheesecake Factory' }, 'food')).toEqual([]);
+    expect(factsFromTags({ brand: 'Starbucks', operator: 'Starbucks Coffee Company' }, 'food')).toEqual([]);
     expect(factsFromTags({ leisure: 'pitch', sport: 'tennis;pickleball', surface: 'hard', lit: 'yes' }, 'sports')).toEqual([
       'Set up for tennis and pickleball',
       'Hard surface',
@@ -148,6 +151,8 @@ describe('facts', () => {
     ]);
     expect(factsFromTags({ capacity: '64767' }, 'stadiums')).toEqual(['Seats 64,767']);
     expect(factsFromTags({}, 'food')).toEqual([]);
+    // No "Address: ..." line (review, 2026-12-09).
+    expect(factsFromTags({ 'addr:housenumber': '1600', 'addr:street': 'Washington Avenue', 'addr:city': 'Miami Beach' }, 'food')).toEqual([]);
   });
   it('ignores malformed dates', () => {
     expect(factsFromTags({ start_date: 'ca. 1950s' }, 'food')).toEqual([]);
@@ -204,6 +209,29 @@ describe('toPlace', () => {
     const p = toPlace(node(5, { leisure: 'park', name: 'Tiny Park' }));
     expect(p.facts).toEqual([]);
     expect(p.free).toBeNull();
+  });
+  it("cites the element's OpenStreetMap page for facts read off its tags, not for Wikidata facts", () => {
+    const p = toPlace(node(7, { amenity: 'restaurant', name: 'Casa', cuisine: 'cuban', outdoor_seating: 'yes' }), { wikidataFacts: ['Founded in 1971'] });
+    const osm = 'https://www.openstreetmap.org/node/7';
+    expect(p.facts).toEqual(['Founded in 1971', 'Serves Cuban food', 'Has outdoor seating']);
+    expect(p.factSources).toEqual({ 'Serves Cuban food': osm, 'Has outdoor seating': osm });
+    // With a wikidata tag, the Wikidata fact cites the item.
+    const w = toPlace(node(7, { amenity: 'restaurant', name: 'Casa', cuisine: 'cuban', wikidata: 'Q42' }), { wikidataFacts: ['Founded in 1971'] });
+    expect(w.factSources).toEqual({ 'Founded in 1971': 'https://www.wikidata.org/wiki/Q42', 'Serves Cuban food': osm });
+    // A branch tagged with its chain's item gets none of the chain's facts.
+    const b = toPlace(node(7, { amenity: 'cafe', name: 'Starbucks', brand: 'Starbucks', 'brand:wikidata': 'Q37158', wikidata: 'Q37158' }), { wikidataFacts: ['Founded in 1971'] });
+    expect(b.facts).toEqual([]);
+    // Any branded place keeps its own item's facts but not "Run by"/"Owned by"
+    // (the chain or its parent company).
+    const c = toPlace(node(7, { amenity: 'cinema', name: 'Cinépolis', brand: 'Cinépolis', wikidata: 'Q99' }), {
+      wikidataFacts: ['Opened in 2008', 'Owned by Cinépolis of the United States', 'Run by Cinépolis'],
+    });
+    expect(c.facts).toEqual(['Opened in 2008']);
+    const d = toPlace(node(7, { leisure: 'park', name: 'A Park', wikidata: 'Q98' }), { wikidataFacts: ['Run by City of Miami'] });
+    expect(d.facts).toEqual(['Run by City of Miami']);
+    // An address-located place's osmUrl is the address's object, not this place.
+    const q = toPlace({ ...node(7, { amenity: 'restaurant', name: 'Casa', cuisine: 'cuban' }), placeId: 'osm-kb-casa', osmUrl: osm });
+    expect(q.factSources).toBeUndefined();
   });
   it('uses the way center', () => {
     const p = toPlace({ type: 'way', id: 9, center: { lat: 25.7, lon: -80.2 }, tags: { leisure: 'park', name: 'A Park' } });
@@ -328,11 +356,37 @@ describe('web facts', () => {
     expect(okWebFact({ text: 'Opened in 1924 as a water tower.', url: 'http://example.org' })).toBe(false);
   });
 
-  it('puts web facts first and the address last, with their sources', () => {
+  it('puts web facts first, with their sources, and leaves out an old address line', () => {
     const p = { id: 'x', facts: ['Address: 1 Main St, Miami', 'Has a playground'] };
     const out = withWebFacts(p, { x: { facts: [{ text: 'Built in 1950 by the city.', url }] } });
-    expect(out.facts).toEqual(['Built in 1950 by the city.', 'Has a playground', 'Address: 1 Main St, Miami']);
+    expect(out.facts).toEqual(['Built in 1950 by the city.', 'Has a playground']);
     expect(out.factSources).toEqual({ 'Built in 1950 by the city.': url });
     expect(withWebFacts(p, {})).toBe(p);
+  });
+
+  it('rebuilds a pack place as it is, applying only web-facts.json changes', () => {
+    const osm = 'https://www.openstreetmap.org/way/1';
+    const p = {
+      id: 'x',
+      name: 'X',
+      facts: ['Has a playground', 'Old web fact.', 'Kept web fact.'],
+      osmUrl: osm,
+      factSources: { 'Kept web fact.': url, 'Has a playground': osm, 'Old web fact.': url },
+      mission: { type: 'photo', text: 'Take a photo.' },
+    };
+    const web = { x: { facts: [{ text: 'Kept web fact.', url }, { text: 'Old web fact.', url }] } };
+    expect(JSON.stringify(rebuildFromPack(p, web))).toBe(JSON.stringify(p));
+    const next = { x: { facts: [{ text: 'Kept web fact.', url }, { text: 'New web fact.', url }] } };
+    const out = rebuildFromPack(p, next);
+    expect(out.facts).toEqual(['Has a playground', 'Kept web fact.', 'New web fact.']);
+    expect(out.factSources).toEqual({ 'Kept web fact.': url, 'Has a playground': osm, 'New web fact.': url });
+    expect(Object.keys(out)).toEqual(Object.keys(p));
+  });
+
+  it('keeps the OpenStreetMap source of the facts it keeps', () => {
+    const osm = 'https://www.openstreetmap.org/way/1';
+    const p = { id: 'x', facts: ['Has a playground'], factSources: { 'Has a playground': osm } };
+    const out = withWebFacts(p, { x: { facts: [{ text: 'Built in 1950 by the city.', url }] } });
+    expect(out.factSources).toEqual({ 'Has a playground': osm, 'Built in 1950 by the city.': url });
   });
 });

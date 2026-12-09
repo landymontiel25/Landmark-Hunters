@@ -285,7 +285,8 @@ export function factsFromTags(tags, category) {
     if (t.surface) f.push(`${cap(t.surface.replace(/_/g, ' '))} surface`);
     if (t.lit === 'yes') f.push('Lit for night play');
   }
-  if (t.brand) f.push(`Part of the ${cleanName(t.brand).replace(/^the\s+/i, '')} chain`);
+  // A chain branch gets no chain-level line (owner, 2026-12-09): no "Part of
+  // the X chain" from `brand`, and its operator is usually the chain itself.
   if (t.operator && !t.brand) f.push(`Run by ${cleanName(t.operator)}`);
   if (t.outdoor_seating === 'yes') f.push('Has outdoor seating');
   if (t['diet:vegan'] === 'only') f.push('Fully vegan menu');
@@ -322,8 +323,8 @@ export function factsFromTags(tags, category) {
   if (levels >= 2 && (category === 'history-culture' || category === 'art-museums')) f.push(`${levels} stories tall`);
   const inscription = inscriptionOf(t.inscription);
   if (inscription) f.push(`Inscription: \u201C${inscription}\u201D`);
-  const address = addressOf(t);
-  if (address) f.push(`Address: ${address}`);
+  // No "Address: ..." line (review, 2026-12-09): a street address is
+  // directions, not a fact about the place, and it goes stale.
   return [...new Set(f)];
 }
 
@@ -346,17 +347,6 @@ function inscriptionOf(v) {
   if (text.length < 8) return '';
   if (text.length <= 220) return text;
   return `${text.slice(0, 220).replace(/\s+\S*$/, '')}\u2026`;
-}
-
-// "1604 Washington Avenue, Unit A, Miami Beach" from the addr:* tags, when
-// the house number and street are both there.
-export function addressOf(t) {
-  const num = String(t['addr:housenumber'] || '').trim();
-  const street = String(t['addr:street'] || '').trim();
-  if (!num || !street) return '';
-  const unit = String(t['addr:unit'] || '').trim();
-  const city = String(t['addr:city'] || '').trim();
-  return [`${num} ${street}`, unit && (/^\d/.test(unit) ? `Unit ${unit}` : /^(unit|suite|ste|apt|#)/i.test(unit) ? unit : `Unit ${unit}`), city].filter(Boolean).join(', ');
 }
 
 // Facts from Wikidata claims (entity JSON from wbgetentities, plus the labels
@@ -436,9 +426,19 @@ export function toPlace(el, { region = 'miami', wikidataFacts = [], kind: forced
   const name = cleanName(t.name);
   if (!kind || !pos || !name) return null;
   const fee = t.fee === 'no' ? true : t.fee === 'yes' ? false : null;
-  // "Named after Miami" on Miami International Airport says nothing new.
-  const wd = wikidataFacts.filter((f) => !/^Named after /.test(f) || !nameKey(name).includes(nameKey(f.slice(12))));
-  const facts = [...new Set([...wd, ...factsFromTags(t, kind.category)])].slice(0, 10);
+  // "Named after Miami" on Miami International Airport says nothing new. A
+  // branch tagged with its chain's Wikidata item would get the chain's facts
+  // (founding, owner), so those are left out.
+  // Any other branded place (a `brand` or `brand:wikidata` tag) keeps its
+  // item's facts but not "Run by"/"Owned by": for a branch that's the chain
+  // or its parent company, not the place (review, 2026-12-09).
+  const chainItem = t.wikidata && t.wikidata === t['brand:wikidata'];
+  const branded = Boolean(t.brand || t['brand:wikidata']);
+  const wd = chainItem
+    ? []
+    : wikidataFacts.filter((f) => (!/^Named after /.test(f) || !nameKey(name).includes(nameKey(f.slice(12)))) && !(branded && /^(Run|Owned) by /.test(f)));
+  const tagFacts = factsFromTags(t, kind.category);
+  const facts = [...new Set([...wd, ...tagFacts])].slice(0, 10);
   const place = {
     // An address-located place (locate-candidates.mjs, region addressFallback)
     // is not an OSM object of its own: it brings its own id and address link.
@@ -464,8 +464,20 @@ export function toPlace(el, { region = 'miami', wikidataFacts = [], kind: forced
   if (hours) place.hours = hours;
   if (t.wikidata) place.wikidata = t.wikidata;
   if (t.website && /^https:\/\//.test(t.website)) place.website = t.website;
+  // A fact read off this element's own tags cites its OpenStreetMap page,
+  // which shows the tag (not for an address-located place: its osmUrl is the
+  // address's object). A fact rendered from the Wikidata item's claims cites
+  // the item's page.
+  const fromTags = new Set(el.placeId ? [] : tagFacts);
+  const fromWd = new Set(/^Q\d+$/.test(t.wikidata || '') ? wd : []);
+  const sources = facts
+    .map((f) => [f, fromTags.has(f) ? place.osmUrl : fromWd.has(f) ? wikidataUrl(t.wikidata) : null])
+    .filter(([, url]) => url);
+  if (sources.length) place.factSources = Object.fromEntries(sources);
   return place;
 }
+
+export const wikidataUrl = (q) => `https://www.wikidata.org/wiki/${q}`;
 
 // ---- Duplicates ----------------------------------------------------------------
 
@@ -673,13 +685,34 @@ export function okWebFact(f) {
 
 // Facts found by web research (web-facts.json, keyed by place id), each with
 // the page that states it. They go first; OSM/Wikidata facts follow, with
-// the street address last.
+// the street address last. OSM facts keep their OpenStreetMap source.
 export function withWebFacts(p, webFacts = {}) {
   const web = (webFacts[p.id]?.facts || []).filter((f) => okWebFact(f));
   if (!web.length) return p;
   const seen = new Set(web.map((f) => f.text.toLowerCase()));
-  const own = p.facts.filter((f) => !seen.has(f.toLowerCase()));
-  const address = own.filter((f) => f.startsWith('Address: '));
-  const facts = [...web.map((f) => f.text), ...own.filter((f) => !f.startsWith('Address: '))].slice(0, 7).concat(address);
-  return { ...p, facts, factSources: Object.fromEntries(web.filter((f) => facts.includes(f.text)).map((f) => [f.text, f.url])) };
+  // An "Address: ..." line from an older staged file is not kept.
+  const own = p.facts.filter((f) => !seen.has(f.toLowerCase()) && !f.startsWith('Address: '));
+  const facts = [...web.map((f) => f.text), ...own].slice(0, 7);
+  const kept = Object.entries(p.factSources || {}).filter(([f]) => facts.includes(f));
+  return { ...p, facts, factSources: Object.fromEntries([...kept, ...web.filter((f) => facts.includes(f.text)).map((f) => [f.text, f.url])]) };
+}
+
+// build-packs.mjs's rebuild from the current packs (no staged.json) gives a
+// place back exactly as it is (review, 2026-12-09): every fact keeps its
+// spot and its source, and the keys keep their order. Web facts still follow
+// web-facts.json: one taken out of it goes, and a new one joins the end.
+export function rebuildFromPack(p, webFacts = {}) {
+  const web = (webFacts[p.id]?.facts || []).filter((f) => okWebFact(f));
+  const webUrl = new Map(web.map((f) => [f.text, f.url]));
+  const src = p.factSources || {};
+  const own = (url) => url === p.osmUrl || (p.wikidata && url === wikidataUrl(p.wikidata));
+  const kept = p.facts.filter((f) => !src[f] || own(src[f]) || webUrl.has(f));
+  const seen = new Set(kept.map((f) => f.toLowerCase()));
+  const facts = [...kept, ...web.map((f) => f.text).filter((t) => !seen.has(t.toLowerCase()))];
+  const url = (f) => (src[f] && own(src[f]) ? src[f] : webUrl.get(f) || src[f]);
+  const order = [...Object.keys(src).filter((f) => facts.includes(f)), ...facts.filter((f) => !(f in src))];
+  const sources = order.map((f) => [f, url(f)]).filter(([, u]) => u);
+  const out = { ...p, facts };
+  if (sources.length || 'factSources' in p) out.factSources = Object.fromEntries(sources);
+  return out;
 }
