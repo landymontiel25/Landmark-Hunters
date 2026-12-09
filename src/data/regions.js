@@ -71,7 +71,7 @@ export const REGIONS = [
   {
     id: 'nyc',
     name: 'New York City',
-    tagline: 'Icons, skyscrapers, museums & legendary eats',
+    tagline: 'Skyscrapers, museums, parks & historic restaurants',
     city: 'New York',
     state: 'New York',
     country: 'USA',
