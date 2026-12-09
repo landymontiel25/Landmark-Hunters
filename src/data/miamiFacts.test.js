@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PLACE_PACKS } from './placePacks.manifest.js';
-import { isCleanFact } from '../lib/factBullets.js';
 import { getRegion } from './regions';
+import { checkPlace } from './factRules.js';
 
 // Miami facts pass (owner, 2026-12-08): every Miami place's landmark page
 // shows plain facts. No opinion words, prices, opening hours, weekly
@@ -47,7 +47,37 @@ const OPINION_MIAMI = /\bknown for\b|\bauthentic\b|\belaborate\b|\bJames Beard\b
 const FREE_COST =
   /\bfree\s+(?:[\w-]+\s+){0,3}?(?:parking|admission|entry|wi-?fi|classes|events?|acts|programs?|courts|walks|membership|rides?|tours?)\b|\bfree to (?:visit|enter|use|play)\b/i;
 
+// Miami facts pass 3 follow-up (2026-12-09): no fact opens on a bare verb
+// or past participle with no subject ("Focuses on wood-fired cooking.",
+// "Funded by a gift from ...", "Offers catering."), beyond the shared
+// FRAGMENT list. A participle clause before a named subject stays ("Built in
+// 1924, Brickell Mausoleum ..."), and so does "Today the park has ...".
+const BARE_START = /^(?:Accepts|Added|Anchored|Attached|Attacked|Backed|Bakes|Began|Begins|Believed|Bills|Blends|Bought|Brews|Brought|Burned|Calls|Carries|Carves|Centered|Certified|Closed|Co-created|Co-founded|Co-owned|Combines|Comes|Commissioned|Completed|Conceived|Connects|Constantly|Contains|Cooks|Covered|Created|Crosses|Cruises|Dates|Debuted|Decorated|Delivers|Departs|Described|Describes|Designated|Developed|Discovered|Dismantled|Donated|Draws|Emphasizes|Encompasses|Established|Explores|Family-owned|Family-run|Featured|Fed|Focuses|Formerly|Funded|Furnished|Fuses|Gifted|Got|Handles|Harvests|Held|Honors|Hosted|Housed|Houses|Includes|Initiated|Involved|Keeps|Known|Laid|Launched|Lets|Listed|Looks|Managed|Mixes|Mostly|Mounts|Moved|Nicknamed|Offers|Officially|Operated|Operates|Organized|Originally|Overlooks|Owned|Paid|Pairs|Passes|Pours|Preserved|Preserves|Pressed|Presses|Previously|Promises|Protects|Rebuilt|Recognized|Redesigned|Redeveloped|Relocated|Renamed|Renovated|Reopened|Replaced|Roasted|Roasts|Run|Runs|Said|Says|Sculpted|Seats|Sells|Served|Set|Shows|Spans|Sparks|Stands|Started|States|Stocks|Takes|Thought|Took|Typically|Unveiled|Uses|Welcomes)\b/;
+const BARE_START_NOW = /^(?:Now|Today|Once) (?!the\b|a\b|an\b|it\b|its\b)/;
+// After the clause's comma comes the place's own name (as listed, without a
+// parenthetical or " - <area>" suffix, or a short name below) or "the
+// <noun>" ("Built in 1925, the tower ..."), not any capitalized word:
+// "Sweet Art by Lucila, Bird Road" is "Sweet Art by Lucila" here too.
+// "Offers wines from Spain, Italy ..." has no subject.
+const namesOf = (l) =>
+  [l?.name, l?.name?.replace(/ \([^)]*\)/g, '').replace(/ - [^-]+$/, '').replace(/, [^,]+$/, '').trim()].filter(Boolean);
+const hasSubject = (f, l) => {
+  const m = f.match(/^[^,.]+, (.*)$/);
+  if (!m) return false;
+  const rest = m[1];
+  return /^[Tt]he [a-z]/.test(rest) || namesOf(l).some((n) => rest.startsWith(n));
+};
+const bareStart = (f, l) => (BARE_START.test(f) || BARE_START_NOW.test(f)) && !hasSubject(f, l);
+
 describe('Miami facts', () => {
+  // The shared fact rules (src/data/factRules.js, owner 2026-12-09), the
+  // same set Madrid, Milan, Paris, Cape Town and NYC use: content rules, full
+  // stand-alone sentences, and the fact bullets' own isCleanFact, on every
+  // fact, summary and tip. The tests after it are Miami's own, stricter ones.
+  it('passes the shared fact rules on every built-in and pack place (checkPlace)', () => {
+    expect(ALL.flatMap(checkPlace)).toEqual([]);
+  });
+
   it('has no opinion words, prices, hours, weekly schedules, ratings, address lines or dashes', () => {
     const bad = ALL.flatMap((l) => l.facts.filter((f) => BANNED.test(f) || SCHEDULE.test(f) || DAY_IS.test(f)).map((f) => `${l.id}: ${f}`));
     expect(bad).toEqual([]);
@@ -70,12 +100,25 @@ describe('Miami facts', () => {
     expect(bad).toEqual([]);
   });
 
-  // Review, 2026-12-09: no street addresses, brunch or weekly runs, chain,
-  // brand or restaurant-group lines, guide or review sites, or paid
-  // admission (isCleanFact's rules, shared with the fact bullets).
-  it('passes isCleanFact: addresses, recurring schedules, chain and brand lines, guides, admission', () => {
-    const bad = ALL.flatMap((l) => l.facts.filter((f) => !isCleanFact(f)).map((f) => `${l.id}: ${f}`));
-    expect(bad).toEqual([]);
+  it('has no fact opening on a bare verb or past participle', () => {
+    expect(ALL.flatMap((l) => l.facts.filter((f) => bareStart(f, l)).map((f) => `${l.id}: ${f}`))).toEqual([]);
+    const place = { id: 'x', name: 'Brickell Mausoleum (Brickell Park)' };
+    for (const f of [
+      'Focuses on wood-fired cooking.',
+      'Funded by a gift from Marjorie Korach.',
+      'Offers catering for events.',
+      'Now operates as NOMA Beach at Redfish.',
+      'Offers wines from Spain, Italy and France.',
+      'Launched by two Parisians, Quentin and Paul opened it in 2015.',
+    ])
+      expect(bareStart(f, place), f).toBe(true);
+    for (const f of [
+      'Built in 1924, Brickell Mausoleum is associated with the Brickell family.',
+      'Built in 1924, the mausoleum is associated with the Brickell family.',
+      'Today the street consists of restaurants and shops.',
+      'Mayfair Grill focuses on wood-fired cooking.',
+    ])
+      expect(bareStart(f, place), f).toBe(false);
   });
 
   it('has no street numbers, rankings, chain lines or "known for" wording', () => {

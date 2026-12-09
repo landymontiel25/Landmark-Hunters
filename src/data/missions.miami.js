@@ -942,13 +942,13 @@ export const MIAMI_MISSIONS = {
  },
  "cafe-la-trova": {
   "type": "trivia",
-  "text": "Find out who runs the bar at Café La Trova.",
-  "question": "Which bartender leads Café La Trova with chef Michelle Bernstein?",
+  "text": "Find out which street Café La Trova is on.",
+  "question": "Which street is Café La Trova on?",
   "options": [
-   "Carlos Mendez",
-   "Julio Cabrera",
-   "Rafael Ortega",
-   "Luis Herrera"
+   "Lincoln Road",
+   "Calle Ocho",
+   "Ocean Drive",
+   "Brickell Avenue"
   ]
  },
  "el-palacio-de-los-jugos": {

@@ -784,6 +784,90 @@ the PR that finishes it.
   District).
   The server's catalog matching finds these at runtime.
 
+## Miami facts pass 3 (2026-12-09)
+
+- **Shared rules:** every Miami fact, summary and tip (176 built-in
+  landmarks and 869 pack places, 1,045 in all) now passes
+  `src/data/factRules.js` `checkPlace`, as Madrid, Milan, Paris, Cape Town
+  and NYC do. `src/data/miamiFacts.test.js` runs `checkPlace` on every
+  place and keeps Miami's own stricter checks (street numbers, rankings,
+  chain lines, "known for", "free", sourcing).
+- **Generator (`scripts/osm-import/transform.js`):** `factsFromTags` now
+  writes full sentences naming the place ("Casa serves Cuban food.",
+  "Casa has Wi-Fi.", "Casa is wheelchair accessible."). `sentence()` does
+  the wording; `toPlace` runs Wikidata lines through it too ("Bayfront Park
+  is named after Julia Tuttle."). "Official name: X" is gone (a name, not a
+  fact) and so is "Open 24 hours" (opening hours). `rebuildFromPack` turns
+  an older pack's short OSM/Wikidata lines into sentences with their
+  sources, and a second rebuild changes nothing. Applied to the Miami
+  packs only (681 lines reworded, 40 "Official name" lines dropped); other
+  regions' packs change on their own rebuild.
+- **Built-in and web facts:** 1,487 more rewritten (259 only needed an end
+  period; the rest now name the landmark instead of opening with "It",
+  "Its", "Also", "He", "This" or a bare "Opened in", "Designed by", "Home
+  to", "Named for", or say "at <place>" instead of "here"; "also" is gone
+  except in "also known as/called"). Same claim, same source; web-fact
+  text changed in `scripts/osm-import/web-facts.json` too, so a rebuild
+  from packs is still lossless.
+- **Content fixes:** opinion words in summaries (lavish, striking,
+  upscale, scenic, lively, dramatic, grand, known for) and facts
+  ("major", "grand", "celebrated", "refined"); free-admission and "free
+  live music" summaries; rankings ("the only public golf course", "the only
+  municipal cemetery", "the only woman to found a major U.S. city", "one
+  of the first"; Belle Isle's natural-island line keeps its claim without
+  "the only"); chain lines (Dadeland's and Dolphin Mall's Simon Property
+  Group lines dropped, "The flagship Divieto", Sushi Garage's "team behind
+  Juvia", "first shop" lines); chef and staff lines (dropped); yearly,
+  weekend, club-night and meal-time lines; the Venetian Causeway toll;
+  "aims to" lines (dropped); "will cook", "will find", "slated for";
+  "Miami branch of the New York museum". 21 facts dropped in all, among
+  them the Iron Arrow Mound inscription (its text says "HIGHEST HONOR").
+  Names that trip the rules are written around in that place's own facts:
+  "The pizzeria" (Miami's Best Pizza), "The sub shop" (The Best Sub Shop),
+  "The restaurant" (TGI Fridays), "The bar" (Fat Tuesday, Dadeland).
+  Historical firsts stay ("first U.S. gallery to exhibit ...", Midway
+  Crossings' first enclosed mall in Greater Miami). 31 built-in summaries
+  rewritten, 4 pack "Breakfast restaurant" summaries now "Restaurant"; 8
+  tips dropped (weekends, weekday-only, prices, "classic"); Gesu's tip
+  names the church.
+- **Counts:** Miami facts 4,096 -> 4,035; places with 5 or more facts 426
+  -> 414 of 1,045 (the "Official name" and dropped lines).
+- **Missions:** 313 trivia missions point at the reworded fact (same
+  answer). 8 rested on a dropped line and now ask about another sourced
+  fact of the place (Café La Trova, Calista, Abbey Brewing, Mayfair Grill,
+  Julia Tuttle's memorial, ALMA, Cilantro 27, Sushi Garage Cocowalk); 4
+  questions reworded to the new fact (Rathskeller, The Kampong, El Rey de
+  las Fritas, Donut Gallery Diner).
+- **Follow-up (same day), subject-less lines:** 406 facts that opened on a
+  bare verb or past participle ("Focuses on ...", "Funded by ...", "Offers
+  ...", "Owned by ...", "Previously ...", "Family-owned ...") now name the
+  place, same claim and source ("Mayfair Grill focuses on wood-fired
+  cooking."); a participle clause keeps its place before the name ("Built
+  in 1924, Brickell Mausoleum ..."). `miamiFacts.test.js` has its own
+  bare-start check for those starters (`BARE_START`, Miami only, not
+  `factRules.js`). 3 dropped: "The Calle Ocho Festival draws huge crowds
+  each March", Merrie Christmas Park's "due to finish in January 2022",
+  and Historic Virginia Key Beach Park's "Officially the Historic Virginia
+  Key Beach Park" (its own name). 96 trivia missions point at the
+  reworded fact, same question and answer. Facts then 4,032; 414 places
+  with 5 or more.
+- **Review fixes (same day):** the bare-start check now needs the place's
+  own name (or "the <noun>") right after a participle clause's comma, not
+  any capitalized word; 16 more lines name the place ("Casa Silva offers
+  wines from Spain, ...", "Gustave was launched by two Parisians, ...").
+  Pitbull Stadium's rename line reads "The stadium was renamed ...". Dropped:
+  Skyviews' reservations and weather lines, Joe's reservations line, and
+  Miami's Best Pizza's "The pizzeria serves pizza." (its name can't pass the
+  rules, so its last fact says "The pizzeria made a comeback ..."; it has 1
+  fact now). Starbucks store numbers are gone (the store names stay; one is
+  a mission answer). Sushi Garage's terrace, Fat Tuesday's Dadeland line
+  (now names it) and The Congress Building's style line ("Mediterranean
+  Revival style"; `factsFromWikidata` drops a style label's trailing
+  "architecture") reworded. Facts now 4,028; 412 places with 5 or more.
+- **Not covered:** noun-phrase lines with no verb ("A Cuban restaurant and
+  cocktail bar on Calle Ocho.", "Menu includes ..." reads fine) still pass;
+  they don't open on a verb.
+
 ## Madrid facts sourced (2026-12-09, NOT verified live)
 
 - **Every fact in `src/data/landmarks.madrid.js` now cites an https page**

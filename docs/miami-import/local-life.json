@@ -1,9 +1,9 @@
 {
  "category": "local-life",
- "count": 99,
- "commonsPhotos": 10,
- "commonsPhotoPct": 10.1,
- "withFacts": 99,
+ "count": 98,
+ "commonsPhotos": 15,
+ "commonsPhotoPct": 15.3,
+ "withFacts": 96,
  "withHours": 21,
  "photoSkips": [
   {
@@ -34,20 +34,6 @@
  ],
  "sample": [
   {
-   "id": "osm-n11214375088",
-   "name": "Sugar",
-   "topic": "bar",
-   "lat": 25.766606,
-   "lng": -80.19287,
-   "photo": false,
-   "facts": [
-    "Rooftop bar and garden at the EAST Miami hotel.",
-    "Open-air bar on the 40th floor of the EAST hotel.",
-    "Serves Asian cuisine."
-   ],
-   "osmUrl": "https://www.openstreetmap.org/node/11214375088"
-  },
-  {
    "id": "osm-n9934299830",
    "name": "Budweiser Brew House",
    "topic": "pub",
@@ -55,8 +41,8 @@
    "lng": -80.279023,
    "photo": false,
    "facts": [
-    "Located inside Miami International Airport.",
-    "Brews its own beer"
+    "Budweiser Brew House is located inside Miami International Airport.",
+    "Budweiser Brew House brews its own beer."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/9934299830"
   },
@@ -68,9 +54,9 @@
    "lng": -80.285729,
    "photo": false,
    "facts": [
-    "Located in The Shops at Sunset Place mall",
-    "Opened in 1999",
-    "Part of the Barnes & Noble chain"
+    "Barnes & Noble is located in The Shops at Sunset Place mall.",
+    "Barnes & Noble opened in 1999.",
+    "The store has an in-store cafe and a toys and games section."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/4166557069"
   },
@@ -83,7 +69,8 @@
    "photo": false,
    "facts": [
     "A dive bar and live music venue in Allapattah.",
-    "Address: 2898 Northwest 7th Avenue, Miami"
+    "Las Rosas reopened after closing in 2022, now with a bigger stage and more bathroom stalls.",
+    "Local bands play there, and it has a pool table."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/14092183681"
   },
@@ -95,9 +82,9 @@
    "lng": -80.19354,
    "photo": true,
    "facts": [
-    "Created by founder Dennis DeGori.",
-    "Run by 11USA Group",
-    "Open 24 hours"
+    "E11EVEN was created by founder Dennis DeGori.",
+    "In April 2021 E11EVEN began accepting Bitcoin.",
+    "E11EVEN's rooftop restaurant, Giselle, serves Asian, Mediterranean and French-inspired dishes."
    ],
    "osmUrl": "https://www.openstreetmap.org/way/435587983"
   },
@@ -110,9 +97,52 @@
    "photo": false,
    "facts": [
     "A gallery showing the photography of Peter Lik.",
-    "Address: 701 Lincoln Road, Unit B, Miami Beach"
+    "The gallery sits on the outdoor Lincoln Road Mall among boutiques and restaurants.",
+    "Teak wood floors and charcoal-toned walls frame the large landscape photographs on display."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/4003573090"
+  },
+  {
+   "id": "osm-w279443134",
+   "name": "Midway Crossings",
+   "topic": "mall",
+   "lat": 25.773397,
+   "lng": -80.322442,
+   "photo": false,
+   "facts": [
+    "Midway Crossings opened in late 1970 as Midway Mall.",
+    "Midway Crossings was the first purpose-built enclosed shopping mall in Greater Miami.",
+    "Midway Crossings was designed by the architectural firm of Don Reiff and Mort Fellmann."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/way/279443134"
+  },
+  {
+   "id": "osm-n7134733373",
+   "name": "Romero Britto",
+   "topic": "art shop",
+   "lat": 25.790301,
+   "lng": -80.140254,
+   "photo": false,
+   "facts": [
+    "Gallery of artist Romero Britto.",
+    "The gallery has been on Lincoln Road since 1993.",
+    "Romero Britto was born in Recife, Brazil, in 1963 and moved to Miami in 1988, where his studio remains."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/7134733373"
+  },
+  {
+   "id": "osm-n12075008819",
+   "name": "University of Miami Campus Store",
+   "topic": "bookstore",
+   "lat": 25.719989,
+   "lng": -80.277782,
+   "photo": false,
+   "facts": [
+    "University of Miami Campus Store is run by University of Miami.",
+    "University of Miami Campus Store is also known as University Bookstore.",
+    "The store is operated by Follett and sits on Stanford Drive on the Coral Gables campus."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/12075008819"
   },
   {
    "id": "osm-n10119104371",
@@ -122,8 +152,7 @@
    "lng": -80.273634,
    "photo": false,
    "facts": [
-    "Has a location at Concourse D, Gate D23, of Miami International Airport.",
-    "Has a second airport location at Concourse J, Gate J11."
+    "Corona Beach House sits at Concourse D in Miami International Airport."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/10119104371"
   },
@@ -135,7 +164,7 @@
    "lng": -80.277613,
    "photo": false,
    "facts": [
-    "A Books & Books branch inside Miami International Airport."
+    "A Books & Books shop inside Miami International Airport."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/5903100393"
   },
@@ -147,10 +176,25 @@
    "lng": -80.190639,
    "photo": false,
    "facts": [
-    "Pairs noodle dishes with handcrafted cocktails.",
-    "Brings in DJs for late-night entertainment."
+    "Baby Jane Cocktail House & Noodle Bar pairs noodle dishes with handcrafted cocktails.",
+    "Baby Jane Cocktail House & Noodle Bar brings in DJs.",
+    "A neon-lit Brickell bar serving Japanese-inspired drinking food."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/10111847374"
+  },
+  {
+   "id": "osm-n4220218039",
+   "name": "The Clover Irish Pub",
+   "topic": "pub",
+   "lat": 25.797017,
+   "lng": -80.280194,
+   "photo": false,
+   "facts": [
+    "The Clover Irish Pub is inside Miami International Airport, near Gate D-30.",
+    "The Clover Irish Pub is an Irish restaurant and bar that offers takeout and wheelchair-accessible seating.",
+    "The Clover Irish Pub's menu features made-to-order fish and chips, with truffle fries available as an upgrade."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/4220218039"
   },
   {
    "id": "osm-n12022547872",
@@ -160,10 +204,25 @@
    "lng": -80.195221,
    "photo": false,
    "facts": [
-    "Family-owned Greek street food restaurant.",
-    "Carves meats off a vertical rotisserie spit and makes its sauces in house."
+    "Love and gyros is a family-owned Greek street food restaurant.",
+    "Love and gyros carves meats off a vertical rotisserie spit and makes its sauces in house.",
+    "A father and daughter, Baba and Athena, run the Wynwood restaurant together."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/12022547872"
+  },
+  {
+   "id": "osm-n13567619001",
+   "name": "Vizcaya Farmer’s Market",
+   "topic": "market",
+   "lat": 25.748046,
+   "lng": -80.210794,
+   "photo": false,
+   "facts": [
+    "Vizcaya Farmer’s Market's full name is Vizcaya Village Farmers Market, and Vizcaya Museum and Gardens hosts it.",
+    "Vendors sell freshly made foods, from baked goods to vegan treats, along with hand-crafted goods.",
+    "Leashed, well-behaved dogs are welcome, and the market offers recycling and compost drop-off."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/13567619001"
   },
   {
    "id": "osm-n4374603591",
@@ -173,7 +232,7 @@
    "lng": -80.245948,
    "photo": false,
    "facts": [
-    "LGBTQ+ nightclub known for drag entertainment"
+    "LGBTQ+ nightclub with drag entertainment."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/4374603591"
   },
@@ -185,10 +244,24 @@
    "lng": -80.243216,
    "photo": false,
    "facts": [
-    "Opened in 1994 as a Crazy Flamingo franchise before taking the Barracuda name in 1995.",
+    "Barracuda opened in 1994 as a Crazy Flamingo before taking the Barracuda name in 1995.",
     "Lee Kessler, a longtime regular, took over the bar in 2012 and grew the taps to 52."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/763659225"
+  },
+  {
+   "id": "osm-n9397968961",
+   "name": "Macy's",
+   "topic": "department store",
+   "lat": 25.690663,
+   "lng": -80.315307,
+   "photo": false,
+   "facts": [
+    "Macy's Children and Home store on the lower level of Dadeland Mall, facing the Palmetto Expressway.",
+    "The building opened in November 1966 as a Jordan Marsh store anchoring the west end of the mall.",
+    "After Jordan Marsh closed in 1991, the space became a Burdines Home Store from 1993 to 2005."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/9397968961"
   },
   {
    "id": "osm-n10959342065",
@@ -199,36 +272,10 @@
    "photo": false,
    "facts": [
     "Floyd opened on the first floor of the Club Space nightclub complex.",
-    "Address: 34 Northeast 11th Street, Suite B, Miami"
+    "A speakeasy-style room inside the Club Space complex.",
+    "Programs mostly house and techno, with occasional jazz and reggaeton nights."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/10959342065"
-  },
-  {
-   "id": "osm-r7554876",
-   "name": "Sunset Place",
-   "topic": "mall",
-   "lat": 25.705814,
-   "lng": -80.28644,
-   "photo": false,
-   "facts": [
-    "Opened on December 18, 1998.",
-    "Built on the former site of The Bakery Centre, which opened in 1986.",
-    "Founded in 1999"
-   ],
-   "osmUrl": "https://www.openstreetmap.org/relation/7554876"
-  },
-  {
-   "id": "osm-w435576204",
-   "name": "Ultramont Mall",
-   "topic": "mall",
-   "lat": 25.772976,
-   "lng": -80.191412,
-   "photo": true,
-   "facts": [
-    "It is in Miami's Central Business District.",
-    "Address: 100 Southeast 1st Street, Miami"
-   ],
-   "osmUrl": "https://www.openstreetmap.org/way/435576204"
   },
   {
    "id": "osm-n6030985494",
@@ -239,7 +286,8 @@
    "photo": false,
    "facts": [
     "A circa-1935 complex with a two-story retail building, a courtyard and a three-story office building.",
-    "Address: 690 Lincoln Road, Miami Beach"
+    "The three-story building in the complex operated as a hotel until around 2000.",
+    "In 2019 its owner proposed adding two stories to the office building and turning it back into a hotel."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/6030985494"
   },
@@ -251,8 +299,7 @@
    "lng": -80.276516,
    "photo": false,
    "facts": [
-    "Has a location at Concourse D, Gate D23, of Miami International Airport.",
-    "Has a second airport location at Concourse J, Gate J11."
+    "Corona Beach House sits at Concourse D in Miami International Airport."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/5903100399"
   },
@@ -265,23 +312,9 @@
    "photo": false,
    "facts": [
     "Lounge set one story above Lincoln Road.",
-    "Small lounge with a full bar and ambient music.",
-    "Address: 529 Lincoln Road, Miami Beach"
+    "Small lounge with a full bar and ambient music."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/7150191720"
-  },
-  {
-   "id": "osm-n5384767023",
-   "name": "Mojitobar",
-   "topic": "bar",
-   "lat": 25.778364,
-   "lng": -80.186486,
-   "photo": false,
-   "facts": [
-    "Located in the Bayside Marketplace shopping center.",
-    "Address: 401 Biscayne Boulevard, Miami"
-   ],
-   "osmUrl": "https://www.openstreetmap.org/node/5384767023"
   },
   {
    "id": "osm-w1178292585",
@@ -290,10 +323,7 @@
    "lat": 25.788277,
    "lng": -80.132186,
    "photo": false,
-   "facts": [
-    "Hosts hip hop club nights.",
-    "Address: 1532 Washington Avenue, Miami Beach"
-   ],
+   "facts": [],
    "osmUrl": "https://www.openstreetmap.org/way/1178292585"
   },
   {
@@ -305,63 +335,36 @@
    "photo": false,
    "facts": [
     "A skincare brand focused on products for sensitive skin.",
-    "Accepts Bitcoin",
-    "Address: 3300 Grand Avenue, Miami"
+    "Live Like You Green It accepts Bitcoin.",
+    "The Miami skincare and soap studio sells its products at the Coconut Grove and Pinecrest farmers markets."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/13401917278"
   },
   {
-   "id": "osm-n12075008819",
-   "name": "University of Miami Campus Store",
-   "topic": "bookstore",
-   "lat": 25.719989,
-   "lng": -80.277782,
-   "photo": false,
-   "facts": [
-    "Run by University of Miami",
-    "Also known as University Bookstore",
-    "Address: 1306 Stanford Drive, Unit 1500, Coral Gables"
-   ],
-   "osmUrl": "https://www.openstreetmap.org/node/12075008819"
-  },
-  {
-   "id": "osm-w1180266283",
-   "name": "Blackmarket",
-   "topic": "bar",
-   "lat": 25.773243,
-   "lng": -80.190444,
-   "photo": false,
-   "facts": [
-    "Has about 30 TVs for watching games.",
-    "Address: 168 Southeast 1st Street, Miami"
-   ],
-   "osmUrl": "https://www.openstreetmap.org/way/1180266283"
-  },
-  {
-   "id": "osm-n5192839521",
-   "name": "The Butcher Shop",
-   "topic": "bar",
-   "lat": 25.799364,
-   "lng": -80.198137,
-   "photo": false,
-   "facts": [
-    "Its full name is The Butcher Shop Beer Garden & Grill.",
-    "The Wynwood original later spawned a sibling location in West Palm Beach."
-   ],
-   "osmUrl": "https://www.openstreetmap.org/node/5192839521"
-  },
-  {
-   "id": "osm-n9882017556",
-   "name": "Mama Tried",
-   "topic": "bar",
-   "lat": 25.775339,
-   "lng": -80.190082,
+   "id": "osm-n9397973765",
+   "name": "Saks Fifth Avenue",
+   "topic": "department store",
+   "lat": 25.689614,
+   "lng": -80.31484,
    "photo": true,
    "facts": [
-    "Debuted in downtown Miami in June 2018.",
-    "Address: 207 Northeast 1st Street"
+    "Anchor department store at Dadeland Mall.",
+    "Saks Fifth Avenue opened at Dadeland on November 3, 1984, during a mall renovation that added skylights.",
+    "The store spans two levels and about 78,600 square feet."
    ],
-   "osmUrl": "https://www.openstreetmap.org/node/9882017556"
+   "osmUrl": "https://www.openstreetmap.org/node/9397973765"
+  },
+  {
+   "id": "osm-n11586521969",
+   "name": "Perro Negro Miami",
+   "topic": "nightclub",
+   "lat": 25.799695,
+   "lng": -80.195167,
+   "photo": false,
+   "facts": [
+    "The name comes from a Medellin cantina that opened in 1955 and drew footballers, politicians and Carlos Gardel."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/11586521969"
   }
  ],
  "points": [
@@ -453,7 +456,7 @@
   [
    25.784532,
    -80.19315,
-   0
+   1
   ],
   [
    25.7974,
@@ -483,7 +486,7 @@
   [
    25.690655,
    -80.312495,
-   0
+   1
   ],
   [
    25.741654,
@@ -588,7 +591,7 @@
   [
    25.790528,
    -80.136521,
-   0
+   1
   ],
   [
    25.750997,
@@ -743,7 +746,7 @@
   [
    25.705814,
    -80.28644,
-   0
+   1
   ],
   [
    25.79609,
@@ -771,11 +774,6 @@
    0
   ],
   [
-   25.799364,
-   -80.198137,
-   0
-  ],
-  [
    25.797017,
    -80.280194,
    0
@@ -793,7 +791,7 @@
   [
    25.687493,
    -80.320297,
-   0
+   1
   ],
   [
    25.797876,

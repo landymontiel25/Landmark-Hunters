@@ -156,8 +156,8 @@ describe('imported place page', () => {
     const c = await mountPage();
     expect(c.textContent).toMatch(/Fixture Cuban Kitchen/);
     expect(c.textContent).toMatch(/Cuban restaurant on Southwest 8th Street/);
-    expect(c.textContent).toMatch(/Serves Cuban food/);
-    expect(c.textContent).toMatch(/Has outdoor seating/);
+    expect(c.textContent).toMatch(/Fixture Cuban Kitchen serves Cuban food\./);
+    expect(c.textContent).toMatch(/Fixture Cuban Kitchen has outdoor seating\./);
     expect(c.textContent).toMatch(/OpenStreetMap contributors/);
     expect(c.querySelector('a[href="https://www.openstreetmap.org/node/424242"]')).toBeTruthy();
     expect(c.textContent).toMatch(/Rate this place/);

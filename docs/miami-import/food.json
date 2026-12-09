@@ -1,10 +1,10 @@
 {
  "category": "food",
- "count": 554,
- "commonsPhotos": 34,
- "commonsPhotoPct": 6.1,
- "withFacts": 554,
- "withHours": 159,
+ "count": 543,
+ "commonsPhotos": 44,
+ "commonsPhotoPct": 8.1,
+ "withFacts": 540,
+ "withHours": 157,
  "photoSkips": [
   {
    "id": "osm-n12369742001",
@@ -89,44 +89,209 @@
  ],
  "sample": [
   {
-   "id": "osm-n6446809494",
-   "name": "Chicken Kitchen",
-   "topic": "American restaurant",
-   "lat": 25.726051,
-   "lng": -80.261895,
-   "photo": false,
-   "facts": [
-    "Part of Chicken Kitchen, whose first store opened in New York City in 1985.",
-    "The chain's original Chop-Chop recipe dates to 1989 and draws on French, Greek and Italian cooking.",
-    "Serves American food"
-   ],
-   "osmUrl": "https://www.openstreetmap.org/node/6446809494"
-  },
-  {
-   "id": "osm-kb-la-boulangerie-boul-mich",
-   "name": "La Boulangerie Boul'Mich",
-   "topic": "bakery",
-   "lat": 25.69549,
-   "lng": -80.163633,
-   "photo": false,
-   "facts": [
-    "The bakery's roots on Key Biscayne go back to 1998, when it began as La Nueva Boulangerie.",
-    "Venezuela-born partners led by Avy Cohen bought the brand from chef Massimo Stanzione in 2014.",
-    "The Key Biscayne shop is the original of a bakery group that later opened in Aventura, Pinecrest, Boca Raton and Doral."
-   ],
-   "osmUrl": "https://www.openstreetmap.org/node/6008784200"
-  },
-  {
-   "id": "osm-n8694944761",
-   "name": "Pauloluigi",
+   "id": "osm-n5903091081",
+   "name": "My Ceviche",
    "topic": "restaurant",
-   "lat": 25.735643,
-   "lng": -80.239489,
+   "lat": 25.797144,
+   "lng": -80.279237,
    "photo": false,
    "facts": [
-    "Its white pizza is made with mozzarella, ricotta and homemade nut-free pesto."
+    "My Ceviche is located in Terminal D at Miami International Airport.",
+    "My Ceviche sits in the American Airlines terminal marketplace near gate D29.",
+    "The 220-square-foot counter serves grab-and-go ceviches, wraps and salads for travelers."
    ],
-   "osmUrl": "https://www.openstreetmap.org/node/8694944761"
+   "osmUrl": "https://www.openstreetmap.org/node/5903091081"
+  },
+  {
+   "id": "osm-n7149323685",
+   "name": "Love Life Café",
+   "topic": "restaurant",
+   "lat": 25.801552,
+   "lng": -80.203359,
+   "photo": false,
+   "facts": [
+    "Love Life Café is run by Veronica Menin and Diego Tosoni.",
+    "A certified kosher health cafe.",
+    "Love Life Café serves a plant-based menu."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/7149323685"
+  },
+  {
+   "id": "osm-n1670843023",
+   "name": "3 Chefs Chinese & Vietnamese Food",
+   "topic": "Chinese restaurant",
+   "lat": 25.793883,
+   "lng": -80.189192,
+   "photo": false,
+   "facts": [
+    "Menu spans Chinese and Vietnamese dishes, from noodle soups to seafood.",
+    "Pho comes with beef, meatball, chicken, shrimp or vegetables.",
+    "The menu includes dim sum such as soup dumplings and roast pork buns, plus Peking duck."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/1670843023"
+  },
+  {
+   "id": "osm-n4835257128",
+   "name": "Spitfire-Turkish Halal Food",
+   "topic": "German restaurant",
+   "lat": 25.787711,
+   "lng": -80.132215,
+   "photo": false,
+   "facts": [
+    "Spitfire-Turkish Halal Food is also known as Spitfire Mediterranean Street Food.",
+    "Spitfire-Turkish Halal Food serves German, Turkish and Mediterranean food."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/4835257128"
+  },
+  {
+   "id": "osm-n13915805270",
+   "name": "Juice Fountain 305",
+   "topic": "café",
+   "lat": 25.787268,
+   "lng": -80.192614,
+   "photo": false,
+   "facts": [
+    "Juice bar in the Canvas Building in Edgewater.",
+    "Juice Fountain 305 states its juices are always fresh and never frozen.",
+    "Juice Fountain 305 serves juice."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/13915805270"
+  },
+  {
+   "id": "osm-n6059013229",
+   "name": "Chicken Kitchen",
+   "topic": "restaurant",
+   "lat": 25.778923,
+   "lng": -80.290401,
+   "photo": true,
+   "facts": [
+    "All-natural chicken is grilled over an open flame in view of customers."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/6059013229"
+  },
+  {
+   "id": "osm-n6820860987",
+   "name": "El Rey de las Fritas",
+   "topic": "Cuban restaurant",
+   "lat": 25.76579,
+   "lng": -80.225174,
+   "photo": true,
+   "facts": [
+    "El Rey de las Fritas was founded in 1979 by Victoriano and Angelina Gonzalez after they left Cuba.",
+    "El Rey de las Fritas specializes in the frita cubana, a seasoned beef patty with onions and julienne fries on Cuban bread.",
+    "El Rey de las Fritas is now run by the founders' children, Mercedes and Yamil Gonzalez."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/6820860987"
+  },
+  {
+   "id": "osm-n5321121922",
+   "name": "Pane and Vino",
+   "topic": "Italian restaurant",
+   "lat": 25.787266,
+   "lng": -80.131919,
+   "photo": false,
+   "facts": [
+    "Pane and Vino sits at the entrance to Espanola Way in South Beach.",
+    "Pane and Vino makes pasta fresh in the restaurant's front window.",
+    "Pane and Vino serves Italian food."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/5321121922"
+  },
+  {
+   "id": "osm-n3998497005",
+   "name": "Starbucks",
+   "topic": "café",
+   "lat": 25.790773,
+   "lng": -80.134335,
+   "photo": true,
+   "facts": [
+    "Starbucks calls this Lincoln Road store Lincoln & Pennsylvania.",
+    "Starbucks serves coffee.",
+    "Starbucks has Wi-Fi."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/3998497005"
+  },
+  {
+   "id": "osm-n13148371487",
+   "name": "Freddo",
+   "topic": "ice cream shop",
+   "lat": 25.751191,
+   "lng": -80.25829,
+   "photo": false,
+   "facts": [
+    "Freddo sits on Giralda Avenue in downtown Coral Gables.",
+    "Freddo has outdoor seating."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/13148371487"
+  },
+  {
+   "id": "osm-n13119804234",
+   "name": "Marabu Restaurant",
+   "topic": "Cuban restaurant",
+   "lat": 25.766845,
+   "lng": -80.193927,
+   "photo": false,
+   "facts": [
+    "Concept chef Jorge Cabrera guides the menu.",
+    "Marabu Restaurant is located on the fourth floor of Brickell City Centre.",
+    "Marabu Restaurant cooks charcoal-grilled meats in a Josper oven for a smoky flavor."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/13119804234"
+  },
+  {
+   "id": "osm-n12198008214",
+   "name": "Chicken Guy!",
+   "topic": "chicken restaurant",
+   "lat": 25.689631,
+   "lng": -80.312544,
+   "photo": true,
+   "facts": [
+    "Guy Fieri opened this Chicken Guy! restaurant at Dadeland Mall.",
+    "Chicken Guy!'s chicken tenders are brined in lemon juice, pickle brine and buttermilk with fresh herbs.",
+    "Menu includes sandwiches such as the Chicken Parm-eroni and a long list of dipping sauces."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/12198008214"
+  },
+  {
+   "id": "osm-n9934299832",
+   "name": "Pizza Hut",
+   "topic": "pizza restaurant",
+   "lat": 25.791368,
+   "lng": -80.278966,
+   "photo": false,
+   "facts": [
+    "Pizza Hut is located inside Miami International Airport.",
+    "The airport Pizza Hut runs as a Pizza Hut Express with a limited, carryout-only menu.",
+    "Pizza Hut serves pizza."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/9934299832"
+  },
+  {
+   "id": "osm-n5327820422",
+   "name": "Coyo Taco",
+   "topic": "restaurant",
+   "lat": 25.79976,
+   "lng": -80.199252,
+   "photo": false,
+   "facts": [
+    "The secret bar stocks more than 50 tequilas and serves PaletaRitas.",
+    "Coyo Taco bills itself as Mexican street food and hosts catering and private events.",
+    "Coyo Taco has Wi-Fi."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/5327820422"
+  },
+  {
+   "id": "osm-n13604472101",
+   "name": "Delicias en Miami",
+   "topic": "restaurant",
+   "lat": 25.773186,
+   "lng": -80.220771,
+   "photo": false,
+   "facts": [
+    "Menu includes empanadas, chalupas, hamburgers and pupusas.",
+    "Family-friendly restaurant serving traditional Colombian food."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/13604472101"
   },
   {
    "id": "osm-n12873587495",
@@ -137,296 +302,135 @@
    "photo": false,
    "facts": [
     "Menu lists pappardelle ragu, spinach ravioli, crab ravioli and potato gnocchi.",
-    "Makes chivito Uruguayo with tenderloin, ham, bacon and mozzarella.",
-    "Serves Uruguayan and American food"
+    "Narbona makes chivito Uruguayo with tenderloin, ham, bacon and mozzarella.",
+    "A Uruguayan farm-to-table restaurant with a market shelf of packaged goods to take home."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/12873587495"
   },
   {
-   "id": "osm-w1179968253",
-   "name": "Mario the Baker Pizza",
-   "topic": "pizza restaurant",
-   "lat": 25.774361,
-   "lng": -80.194471,
-   "photo": false,
-   "facts": [
-    "Specialty pizzas include Veggie, Capri, BBQ and Chicken Bacon Ranch.",
-    "Offers catering for events.",
-    "Serves pizza"
-   ],
-   "osmUrl": "https://www.openstreetmap.org/way/1179968253"
-  },
-  {
-   "id": "osm-n3992924356",
-   "name": "Master's Pizza Pasta & Grill",
-   "topic": "Italian restaurant",
-   "lat": 25.792511,
-   "lng": -80.141447,
-   "photo": false,
-   "facts": [
-    "Established in 1979, making homemade New York-style pizza to order.",
-    "Menu includes shrimp scampi, baked ziti, deep dish and pesto pizza.",
-    "Serves Italian food"
-   ],
-   "osmUrl": "https://www.openstreetmap.org/node/3992924356"
-  },
-  {
-   "id": "osm-n5629731539",
-   "name": "Genuine Pizza",
-   "topic": "restaurant",
-   "lat": 25.791768,
-   "lng": -80.136755,
-   "photo": false,
-   "facts": [
-    "Run by Chef Michael Schwartz"
-   ],
-   "osmUrl": "https://www.openstreetmap.org/node/5629731539"
-  },
-  {
-   "id": "osm-n6110224085",
-   "name": "Dōma",
-   "topic": "restaurant",
-   "lat": 25.801803,
-   "lng": -80.194197,
-   "photo": false,
-   "facts": [
-    "The name dōma comes from the Latin word for home.",
-    "Culinary and hospitality team all come from Italy, cooking Southern Italian cuisine.",
-    "Address: 35 Northeast 26th Street"
-   ],
-   "osmUrl": "https://www.openstreetmap.org/node/6110224085"
-  },
-  {
-   "id": "osm-n6046793767",
-   "name": "Mayfair Grill",
+   "id": "osm-w435238240",
+   "name": "Red Rooster Overtown",
    "topic": "American restaurant",
-   "lat": 25.72876,
-   "lng": -80.241022,
-   "photo": false,
+   "lat": 25.783067,
+   "lng": -80.198285,
+   "photo": true,
    "facts": [
-    "Located inside the Mayfair House Hotel & Garden.",
-    "Chef Giorgio Rapicavoli was named its executive chef.",
-    "Focuses on wood-fired cooking."
+    "Red Rooster Overtown was opened in Overtown by chef Marcus Samuelsson.",
+    "Red Rooster Overtown is listed as a Black-owned business.",
+    "Red Rooster Overtown occupies the former Clyde Killens Pool Hall, which once welcomed Muhammad Ali, Aretha Franklin and Count Basie."
    ],
-   "osmUrl": "https://www.openstreetmap.org/node/6046793767"
+   "osmUrl": "https://www.openstreetmap.org/way/435238240"
   },
   {
-   "id": "osm-n12957873701",
-   "name": "Ghee - Wynwood",
-   "topic": "Indian restaurant",
-   "lat": 25.800093,
-   "lng": -80.196502,
+   "id": "osm-n11812826870",
+   "name": "The Cheesecake Factory",
+   "topic": "American restaurant",
+   "lat": 25.790442,
+   "lng": -80.134455,
    "photo": false,
    "facts": [
-    "Run by FEAL Hospitality, led by chef Niven Patel and Mohamed Alkassar.",
-    "Wynwood outpost of Ghee Indian Kitchen, debuting in December 2024.",
-    "Serves modern farm-to-table Indian food from a James Beard-nominated duo."
+    "The Cheesecake Factory signed a lease for this Lincoln Road space in 2022.",
+    "The Cheesecake Factory serves American food."
    ],
-   "osmUrl": "https://www.openstreetmap.org/node/12957873701"
+   "osmUrl": "https://www.openstreetmap.org/node/11812826870"
   },
   {
-   "id": "osm-n6059013229",
-   "name": "Chicken Kitchen",
+   "id": "osm-n6090251579",
+   "name": "Flyfuel Food Co",
+   "topic": "health food restaurant",
+   "lat": 25.803877,
+   "lng": -80.19233,
+   "photo": false,
+   "facts": [
+    "Flyfuel Food Co offers gluten-free, vegan, vegetarian and keto-friendly options across its menu.",
+    "Menu includes protein GoBoxes, high-protein smoothies, acai bowls, wraps and cauliflower-crust pizza.",
+    "Sauces are made fresh with gluten-free tamari, fresh herbs and premium oils."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/6090251579"
+  },
+  {
+   "id": "osm-n14041447902",
+   "name": "Crema Downtown",
    "topic": "restaurant",
-   "lat": 25.778923,
-   "lng": -80.290401,
+   "lat": 25.749936,
+   "lng": -80.258427,
    "photo": false,
    "facts": [
-    "Blue Lagoon location of the Chicken Kitchen chain.",
-    "Part of Chicken Kitchen, whose first store opened in New York City in 1985.",
-    "Address: 5765 Northwest 7th Street, Miami"
+    "Crema's menu includes avocado toast, acai bowls and chicken bowls.",
+    "The kitchen cooks without seed oils and prepares its ingredients in house.",
+    "Espresso drinks are made in partnership with the Italian coffee company illy."
    ],
-   "osmUrl": "https://www.openstreetmap.org/node/6059013229"
+   "osmUrl": "https://www.openstreetmap.org/node/14041447902"
   },
   {
-   "id": "osm-n8695151745",
-   "name": "New York Roma Pizza",
+   "id": "osm-n9934299818",
+   "name": "Pizza Hut",
    "topic": "pizza restaurant",
-   "lat": 25.772827,
-   "lng": -80.190099,
+   "lat": 25.792222,
+   "lng": -80.281397,
    "photo": false,
    "facts": [
-    "Menu includes Capresse pizza with buffalo mozzarella, tomatoes and ricotta.",
-    "Also makes calzones in cheese, pepperoni and deluxe versions.",
-    "Serves pizza"
+    "Pizza Hut is located inside Miami International Airport.",
+    "The Pizza Hut outlets inside Miami International Airport run in the smaller Pizza Hut Express format.",
+    "Pizza Hut serves pizza."
    ],
-   "osmUrl": "https://www.openstreetmap.org/node/8695151745"
+   "osmUrl": "https://www.openstreetmap.org/node/9934299818"
   },
   {
-   "id": "osm-w435745521",
-   "name": "Mykonos",
-   "topic": "Greek restaurant",
-   "lat": 25.751403,
-   "lng": -80.214528,
+   "id": "osm-n12535081584",
+   "name": "Rishtedar",
+   "topic": "Indian restaurant",
+   "lat": 25.799969,
+   "lng": -80.199858,
    "photo": false,
    "facts": [
-    "Menu features moussaka, spanakopita and lamb shank.",
-    "Has a covered patio facing Coral Way.",
-    "Serves Greek food"
+    "Rishtedar is located in the Wynwood neighborhood.",
+    "Rishtedar serves Indian food.",
+    "Rishtedar has vegetarian options."
    ],
-   "osmUrl": "https://www.openstreetmap.org/way/435745521"
+   "osmUrl": "https://www.openstreetmap.org/node/12535081584"
   },
   {
-   "id": "osm-n5714247522",
-   "name": "Moi Homemade Peruvian Bakery",
-   "topic": "bakery",
-   "lat": 25.702825,
-   "lng": -80.285616,
+   "id": "osm-n11167336902",
+   "name": "Margaritaville",
+   "topic": "restaurant",
+   "lat": 25.776997,
+   "lng": -80.185135,
+   "photo": true,
+   "facts": [
+    "Dining room features an oversized blender and a suspended airplane.",
+    "Margaritaville has two levels of seating overlooking Biscayne Bay.",
+    "Margaritaville sits in Bayside Marketplace next to the Skyviews Miami Observation Wheel."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/11167336902"
+  },
+  {
+   "id": "osm-n5025200753",
+   "name": "El Gallegazo",
+   "topic": "Spanish restaurant",
+   "lat": 25.748477,
+   "lng": -80.316992,
    "photo": false,
    "facts": [
-    "Specializes in pavlovas alongside Peruvian baked goods.",
-    "Run by Moi Homemade Peruvian Bakery",
-    "Address: 7388 Southwest 57th Avenue, South Miami"
+    "El Gallegazo focuses on traditional Spanish cooking, with black rice and seafood and grilled meat platters.",
+    "Menu includes several paellas, among them black paella with seafood, marinera and valenciana.",
+    "El Gallegazo serves Spanish food."
    ],
-   "osmUrl": "https://www.openstreetmap.org/node/5714247522"
+   "osmUrl": "https://www.openstreetmap.org/node/5025200753"
   },
   {
-   "id": "osm-w278812499",
-   "name": "Coyo Taco",
-   "topic": "Mexican restaurant",
-   "lat": 25.709093,
-   "lng": -80.283164,
-   "photo": false,
-   "facts": [
-    "Makes corn tortillas by hand on site and smashes its guacamole to order.",
-    "Serves Mexican food",
-    "Address: 1514 South Dixie Highway, Coral Gables"
-   ],
-   "osmUrl": "https://www.openstreetmap.org/way/278812499"
-  },
-  {
-   "id": "osm-n3623650210",
-   "name": "Gran Paris Bakery",
-   "topic": "bakery",
-   "lat": 25.779061,
-   "lng": -80.244013,
-   "photo": false,
-   "facts": [
-    "Run by Gran Paris Bakery",
-    "Address: 3026 Northwest 7th Street, Miami"
-   ],
-   "osmUrl": "https://www.openstreetmap.org/node/3623650210"
-  },
-  {
-   "id": "osm-n13574849009",
-   "name": "Navi Coffee & Flowers",
+   "id": "osm-n5882286038",
+   "name": "Starbucks",
    "topic": "café",
-   "lat": 25.728084,
-   "lng": -80.246095,
+   "lat": 25.719224,
+   "lng": -80.279162,
    "photo": false,
    "facts": [
-    "Part coffee shop, part flower shop.",
-    "Named after founder Razzy's mother, Navideh, who is the head floral designer.",
-    "Accepts Bitcoin"
+    "Starbucks is located inside the Donna E. Shalala Student Center at the University of Miami.",
+    "Starbucks serves coffee.",
+    "Starbucks offers takeout."
    ],
-   "osmUrl": "https://www.openstreetmap.org/node/13574849009"
-  },
-  {
-   "id": "osm-n7844732323",
-   "name": "Gyro House",
-   "topic": "Mediterranean restaurant",
-   "lat": 25.777409,
-   "lng": -80.185503,
-   "photo": false,
-   "facts": [
-    "Menu includes gyro and chicken shawarma sandwiches plus chicken and kofta kebab platters.",
-    "Serves Mediterranean food"
-   ],
-   "osmUrl": "https://www.openstreetmap.org/node/7844732323"
-  },
-  {
-   "id": "osm-w534343920",
-   "name": "Glasshouse Café",
-   "topic": "café",
-   "lat": 25.675313,
-   "lng": -80.275743,
-   "photo": false,
-   "facts": [
-    "Cafe overlooking the Wings of the Tropics exhibit inside Fairchild Tropical Botanic Garden.",
-    "Dining room hangs a golden and amber Chihuly chandelier.",
-    "Menu includes soups, paninis, quiches and hand-crafted sodas."
-   ],
-   "osmUrl": "https://www.openstreetmap.org/way/534343920"
-  },
-  {
-   "id": "osm-n6110284189",
-   "name": "Meraki Greek Bistro",
-   "topic": "restaurant",
-   "lat": 25.772956,
-   "lng": -80.192146,
-   "photo": false,
-   "facts": [
-    "Makes its gyro meat in house, in The Village area downtown.",
-    "Menu has chicken, lamb and pork gyro pitas and a mixed gyro platter.",
-    "Address: 142 Southeast 1st Avenue"
-   ],
-   "osmUrl": "https://www.openstreetmap.org/node/6110284189"
-  },
-  {
-   "id": "osm-n12908249522",
-   "name": "El Gran Inka",
-   "topic": "Peruvian restaurant",
-   "lat": 25.689585,
-   "lng": -80.16446,
-   "photo": false,
-   "facts": [
-    "Part of the Gran Inka group, which built its menus around Peruvian cuisine with modern techniques.",
-    "Menu centers on ceviches, lomo saltado and fresh seafood, with a pisco program.",
-    "Serves Peruvian food"
-   ],
-   "osmUrl": "https://www.openstreetmap.org/node/12908249522"
-  },
-  {
-   "id": "osm-n13570383301",
-   "name": "Pastelmania Bakery",
-   "topic": "bakery",
-   "lat": 25.77285,
-   "lng": -80.228602,
-   "photo": false,
-   "facts": [
-    "A bakery in the Little Havana neighborhood.",
-    "Address: 2015 West Flagler Street, Miami"
-   ],
-   "osmUrl": "https://www.openstreetmap.org/node/13570383301"
-  },
-  {
-   "id": "osm-n5814849753",
-   "name": "Nusr-Et",
-   "topic": "restaurant",
-   "lat": 25.764078,
-   "lng": -80.191642,
-   "photo": false,
-   "facts": [
-    "Brings the steakhouse of chef Salt Bae to Brickell."
-   ],
-   "osmUrl": "https://www.openstreetmap.org/node/5814849753"
-  },
-  {
-   "id": "osm-n13611867401",
-   "name": "iBurger",
-   "topic": "burger restaurant",
-   "lat": 25.793771,
-   "lng": -80.18934,
-   "photo": false,
-   "facts": [
-    "Menu includes a Mamma Mia burger.",
-    "Offers a Beyond Burger in its iVegan menu section.",
-    "Serves burgers"
-   ],
-   "osmUrl": "https://www.openstreetmap.org/node/13611867401"
-  },
-  {
-   "id": "osm-n14085790101",
-   "name": "Gordon Ramsay Hell's Kitchen",
-   "topic": "restaurant",
-   "lat": 25.771135,
-   "lng": -80.188489,
-   "photo": false,
-   "facts": [
-    "Opened by chef Gordon Ramsay in downtown Miami.",
-    "Address: 340 Southeast 3rd Street, Miami"
-   ],
-   "osmUrl": "https://www.openstreetmap.org/node/14085790101"
+   "osmUrl": "https://www.openstreetmap.org/node/5882286038"
   }
  ],
  "points": [
@@ -601,11 +605,6 @@
    0
   ],
   [
-   25.802385,
-   -80.194839,
-   0
-  ],
-  [
    25.797219,
    -80.276886,
    0
@@ -698,7 +697,7 @@
   [
    25.775314,
    -80.134171,
-   0
+   1
   ],
   [
    25.699739,
@@ -723,7 +722,7 @@
   [
    25.79767,
    -80.282951,
-   0
+   1
   ],
   [
    25.797248,
@@ -768,7 +767,7 @@
   [
    25.765655,
    -80.193605,
-   0
+   1
   ],
   [
    25.790664,
@@ -853,7 +852,7 @@
   [
    25.778923,
    -80.290401,
-   0
+   1
   ],
   [
    25.726051,
@@ -1098,7 +1097,7 @@
   [
    25.765908,
    -80.220383,
-   0
+   1
   ],
   [
    25.748477,
@@ -1256,11 +1255,6 @@
    0
   ],
   [
-   25.798437,
-   -80.19883,
-   0
-  ],
-  [
    25.747515,
    -80.256722,
    0
@@ -1291,23 +1285,8 @@
    0
   ],
   [
-   25.791508,
-   -80.130926,
-   0
-  ],
-  [
    25.679249,
    -80.318611,
-   0
-  ],
-  [
-   25.790781,
-   -80.133906,
-   0
-  ],
-  [
-   25.791768,
-   -80.136755,
    0
   ],
   [
@@ -1323,11 +1302,6 @@
   [
    25.784947,
    -80.193417,
-   0
-  ],
-  [
-   25.800626,
-   -80.199426,
    0
   ],
   [
@@ -1736,11 +1710,6 @@
    0
   ],
   [
-   25.727305,
-   -80.242884,
-   0
-  ],
-  [
    25.762977,
    -80.28803,
    0
@@ -1843,7 +1812,7 @@
   [
    25.776997,
    -80.185135,
-   0
+   1
   ],
   [
    25.774361,
@@ -1928,7 +1897,7 @@
   [
    25.791711,
    -80.139174,
-   0
+   1
   ],
   [
    25.702825,
@@ -2171,11 +2140,6 @@
    0
   ],
   [
-   25.762202,
-   -80.193309,
-   0
-  ],
-  [
    25.68758,
    -80.319772,
    0
@@ -2228,11 +2192,6 @@
   [
    25.791368,
    -80.278966,
-   0
-  ],
-  [
-   25.790738,
-   -80.135488,
    0
   ],
   [
@@ -2563,7 +2522,7 @@
   [
    25.779979,
    -80.198305,
-   0
+   1
   ],
   [
    25.772384,
@@ -2678,7 +2637,7 @@
   [
    25.690528,
    -80.314976,
-   0
+   1
   ],
   [
    25.672621,
@@ -2983,7 +2942,7 @@
   [
    25.772259,
    -80.256441,
-   0
+   1
   ],
   [
    25.719886,
@@ -3021,18 +2980,8 @@
    0
   ],
   [
-   25.690995,
-   -80.313891,
-   0
-  ],
-  [
    25.772536,
    -80.222223,
-   0
-  ],
-  [
-   25.765599,
-   -80.217668,
    0
   ],
   [

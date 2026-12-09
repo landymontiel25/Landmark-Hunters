@@ -1,8 +1,8 @@
 {
  "category": "entertainment",
  "count": 22,
- "commonsPhotos": 2,
- "commonsPhotoPct": 9.1,
+ "commonsPhotos": 4,
+ "commonsPhotoPct": 18.2,
  "withFacts": 22,
  "withHours": 1,
  "photoSkips": [
@@ -26,8 +26,9 @@
    "lng": -80.188437,
    "photo": false,
    "facts": [
-    "Has 17 screens",
-    "Address: 300 Southeast 3rd Street, Unit 100, Miami"
+    "Silverspot Cinema has 17 screens.",
+    "The downtown Miami theater spans six floors and more than 75,000 square feet with 1,483 seats.",
+    "Silverspot Cinema opened at Met Square in July 2018, the first movie theater to open downtown in decades."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/6935717880"
   },
@@ -40,8 +41,8 @@
    "photo": false,
    "facts": [
     "The 25,000-square-foot hub is part of UM's Frost School of Music.",
-    "It is named for a gift from the John S. and James L. Knight Foundation.",
-    "It houses the 200-seat Robert and Judi Prokop Newman Recital Hall."
+    "Knight Center for Music Innovation is named for a gift from the John S. and James L. Knight Foundation.",
+    "Knight Center for Music Innovation houses the 200-seat Robert and Judi Prokop Newman Recital Hall."
    ],
    "osmUrl": "https://www.openstreetmap.org/way/1274267731"
   },
@@ -54,8 +55,8 @@
    "photo": false,
    "facts": [
     "The theater offers IMAX at AMC and Dolby Cinema at AMC screens.",
-    "It has reserved seating and a MacGuffins Bar.",
-    "Has 24 screens"
+    "AMC Sunset Place 24 has reserved seating and a MacGuffins Bar.",
+    "AMC Sunset Place 24 has 24 screens."
    ],
    "osmUrl": "https://www.openstreetmap.org/way/746679195"
   },
@@ -69,7 +70,7 @@
    "facts": [
     "The theater has flexible seating for up to 4,569 people.",
     "The Knight Center complex opened in 1982 and is named after newspaper publisher James L. Knight.",
-    "The complex hosts Miami Dade College graduation ceremonies each year."
+    "The complex hosts Miami Dade College graduation ceremonies."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/9173305501"
   },
@@ -81,9 +82,9 @@
    "lng": -80.185741,
    "photo": false,
    "facts": [
-    "Has offered speedboat tours in Miami since 2006",
-    "Fleet includes three Thriller vessels and one Thriller Miami Hurricane",
-    "Address: 401 Biscayne Boulevard, Miami"
+    "Thriller Miami Speedboat Adventures has offered speedboat tours in Miami since 2006.",
+    "Fleet includes three Thriller vessels and one Thriller Miami Hurricane.",
+    "Tours depart from Bayside Marketplace in downtown Miami."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/8871944117"
   },
@@ -109,9 +110,9 @@
    "lng": -80.255562,
    "photo": true,
    "facts": [
-    "Built in 1930 as the Trail Theater",
-    "Bought by Marco Gómez in 1963 and showed Spanish-language movies in the 1960s and 1970s",
-    "Comedian Armando Roblán staged his political satires here in the 1980s and 1990s"
+    "Teatro Trail was built in 1930 as the Trail Theater.",
+    "Teatro Trail was bought by Marco Gómez in 1963 and showed Spanish-language movies in the 1960s and 1970s.",
+    "Comedian Armando Roblán staged his political satires at Teatro Trail in the 1980s and 1990s."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/5025200754"
   },
@@ -123,7 +124,9 @@
    "lng": -80.190726,
    "photo": false,
    "facts": [
-    "The auditorium is part of the James L. Knight Center in downtown Miami."
+    "The auditorium is part of the James L. Knight Center in downtown Miami.",
+    "Ashe Auditorium has 444 tiered fixed seats with fold-away writing arms for taking notes.",
+    "The room has a raised stage, stage lighting, multimedia sound and teleconferencing capabilities."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/9173305516"
   },
@@ -135,8 +138,9 @@
    "lng": -80.132639,
    "photo": false,
    "facts": [
-    "Has 1 screen",
-    "Address: 1130 Washington Avenue, Miami Beach"
+    "O Cinema South Beach has 1 screen.",
+    "The cinema occupies the former Miami Beach City Hall building on Washington Avenue at 12th Street.",
+    "The screen first operated as the Miami Beach Cinematheque, which moved into the space from Espanola Way in 2011."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/4710861095"
   },
@@ -146,11 +150,11 @@
    "topic": "concert venue",
    "lat": 25.79293,
    "lng": -80.133092,
-   "photo": false,
+   "photo": true,
    "facts": [
-    "Became The Fillmore Miami Beach, operated by Live Nation, after a 2007 makeover",
-    "Founded in 1951",
-    "Designed by Russell T. Pancoast and Henry Hohauser"
+    "The Fillmore Miami Beach at the Jackie Gleason Theater became The Fillmore Miami Beach, operated by Live Nation, after a 2007 makeover.",
+    "The venue, then the Miami Beach Municipal Auditorium, hosted The Jackie Gleason Show from 1964 to 1970.",
+    "In 1974 the theater reopened as the Miami Beach Theater of the Performing Arts with theatre-style seating."
    ],
    "osmUrl": "https://www.openstreetmap.org/way/590186839"
   },
@@ -162,9 +166,9 @@
    "lng": -80.280223,
    "photo": false,
    "facts": [
-    "Recital hall of the University of Miami Frost School of Music in the L. Austin Weeks Center",
-    "Designed by acoustician Charles Bonner, with draperies that adjust the acoustics",
-    "Named for Victor E. Clarke, a UM trustee and philanthropist"
+    "Recital hall of the University of Miami Frost School of Music in the L. Austin Weeks Center.",
+    "Victor E. Clarke Recital Hall was designed by acoustician Charles Bonner, with draperies that adjust the acoustics.",
+    "Victor E. Clarke Recital Hall is named for Victor E. Clarke, a UM trustee and philanthropist."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/3683239634"
   },
@@ -177,7 +181,8 @@
    "photo": false,
    "facts": [
     "Paramount Pictures opened it in 1935 as an Art Deco movie house seating 1,200.",
-    "Address: 1040 Lincoln Road, Miami Beach"
+    "The 417-seat venue hosts music, dance and theater, including Miami New Drama's theatrical season.",
+    "A 2006 city renovation restored its original Art Deco style and updated its lighting, rigging and sound."
    ],
    "osmUrl": "https://www.openstreetmap.org/way/589360337"
   },
@@ -190,8 +195,8 @@
    "photo": false,
    "facts": [
     "Robert M. Little and Marion M. Manley designed the circular building, built from 1951 to 1953.",
-    "It honors Jerry Herman, a 1953 UM alumnus who composed Hello, Dolly! and Mame.",
-    "It serves as the student theatre of the University of Miami."
+    "Jerry Herman Ring Theatre honors Jerry Herman, a 1953 UM alumnus who composed Hello, Dolly! and Mame.",
+    "Jerry Herman Ring Theatre serves as the student theatre of the University of Miami."
    ],
    "osmUrl": "https://www.openstreetmap.org/way/375165787"
   },
@@ -201,10 +206,11 @@
    "topic": "movie theater",
    "lat": 25.779244,
    "lng": -80.264936,
-   "photo": false,
+   "photo": true,
    "facts": [
-    "Known as Le Jeune Cinemas 6, the sixplex is run by independent operator Ocean Cinemas.",
-    "Its six screens have 899 seats in total."
+    "Known as Le Jeune Cinemas 6, Cinema 6 is run by independent operator Ocean Cinemas.",
+    "Cinema 6's six screens have 899 seats in total.",
+    "The theater opened on June 30, 1989, in the Flagami neighborhood."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/4945642323"
   },
@@ -217,8 +223,8 @@
    "photo": false,
    "facts": [
     "The Frost School of Music hall seats 600 and is used for recitals, concerts and recordings.",
-    "Run by University of Miami",
-    "Official name: Maurice Gusman Music Hall"
+    "Gusman Concert Hall is run by University of Miami.",
+    "The concert hall opened on January 31, 1975, at the University of Miami's music school."
    ],
    "osmUrl": "https://www.openstreetmap.org/way/366186665"
   },
@@ -230,9 +236,9 @@
    "lng": -80.260907,
    "photo": false,
    "facts": [
-    "It opened on December 16, 2016 in a former Borders Books space next to Neiman Marcus.",
-    "It has laser projection, Dolby 7.1 sound and reserved recliners.",
-    "Its auditoriums range from a 25-seat screening room to 150 seats."
+    "Landmark at Merrick Park opened on December 16, 2016 in a former Borders Books space next to Neiman Marcus.",
+    "Landmark at Merrick Park has laser projection, Dolby 7.1 sound and reserved recliners.",
+    "Landmark at Merrick Park's auditoriums range from a 25-seat screening room to 150 seats."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/6932414793"
   },
@@ -246,7 +252,7 @@
    "facts": [
     "The building was formerly the Riverside Baptist Church.",
     "The City of Miami bought the property in 1975.",
-    "It was renamed in 1982 for Dr. Manuel Artime Buesa, a leader of Cuban Brigade 2506."
+    "Manuel Artime Theater was renamed in 1982 for Dr. Manuel Artime Buesa, a leader of Cuban Brigade 2506."
    ],
    "osmUrl": "https://www.openstreetmap.org/way/435585940"
   },
@@ -259,7 +265,7 @@
    "photo": false,
    "facts": [
     "The building went up in 1947 as the Beaumont Lecture Hall and became the Beaumont Cinema in the 1950s.",
-    "It was renamed in 1994 for Bill Cosford, Miami Herald film critic and UM cinema professor.",
+    "Cosford Cinema was renamed in 1994 for Bill Cosford, Miami Herald film critic and UM cinema professor.",
     "The single-screen art house shows both 35mm and high definition digital formats."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/12179541636"
@@ -286,9 +292,9 @@
    "lng": -80.14144,
    "photo": false,
    "facts": [
-    "Open-air cinema on a 6th-floor terrace at the western end of the Lincoln Road promenade",
-    "Guests hear the film through wireless headphones",
-    "Was announced in 2022 as South Beach's first rooftop movie theater"
+    "Open-air cinema on a 6th-floor terrace at the western end of the Lincoln Road promenade.",
+    "Guests hear the film through wireless headphones.",
+    "Seating is in Adirondack chairs or loveseats for two, with views of the downtown Miami skyline across the bay."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/13165171139"
   },
@@ -300,9 +306,9 @@
    "lng": -80.194509,
    "photo": false,
    "facts": [
-    "This CMX dine-in cinema at Brickell City Centre has plush leather recliners and Dolby Atmos sound.",
-    "Has 10 screens",
-    "Address: 701 South Miami Avenue, Miami"
+    "CMX at Brickell City Centre is a dine-in cinema with plush leather recliners and Dolby Atmos sound.",
+    "CMX has 10 screens.",
+    "The dine-in cinema opened at Brickell City Centre on April 24, 2017."
    ],
    "osmUrl": "https://www.openstreetmap.org/way/1178593087"
   },
@@ -315,7 +321,7 @@
    "photo": false,
    "facts": [
     "Venue has two stages and hosts theater, concerts, book presentations and film premieres.",
-    "Created the Festival Internacional de la Escena Gay in 2014."
+    "La Casa Del Teatro created the Festival Internacional de la Escena Gay in 2014."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/4587214222"
   }
@@ -334,7 +340,7 @@
   [
    25.779244,
    -80.264936,
-   0
+   1
   ],
   [
    25.728701,
@@ -419,7 +425,7 @@
   [
    25.79293,
    -80.133092,
-   0
+   1
   ],
   [
    25.777684,
