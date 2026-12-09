@@ -230,7 +230,7 @@ export const REGIONS = [
     // (GPS auto-pick, filing a new landmark) so it never swallows a real city.
     id: 'f1-circuits',
     name: 'Formula 1 Circuits',
-    tagline: 'Every Grand Prix track on the calendar, worldwide',
+    tagline: 'Formula 1 circuits around the world',
     city: 'Worldwide',
     state: '',
     country: '',
