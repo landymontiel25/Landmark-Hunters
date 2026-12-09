@@ -183,7 +183,7 @@ export const REGIONS = [
   {
     id: 'villanova',
     name: 'Villanova University',
-    tagline: 'Campus icons and Augustinian history',
+    tagline: 'Campus halls and Augustinian history',
     city: 'Villanova',
     state: 'Pennsylvania',
     country: 'USA',

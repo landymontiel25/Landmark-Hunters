@@ -15746,11 +15746,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Began as Horace P. Jerky's, which opened in 1972 at this address.",
+    "text": "Flip & Bailey's began as Horace P. Jerky's, which opened on the same site in 1972.",
     "url": "https://www.flipandbaileys.com/about"
    },
    {
-    "text": "Renamed Flip & Bailey's in 2007 after the owner's dogs, two Labrador Retrievers.",
+    "text": "Flip & Bailey's took its name in 2007 from two Labrador Retrievers.",
     "url": "https://www.flipandbaileys.com/about"
    }
   ]
@@ -16630,12 +16630,7 @@
   "name": "First Watch",
   "closed": false,
   "closedSource": null,
-  "facts": [
-   {
-    "text": "First Watch has its corporate headquarters in Bradenton, Florida.",
-    "url": "https://investors.firstwatch.com/news-releases/news-release-details/first-watch-opens-doors-new-corporate-headquarters-bradenton"
-   }
-  ]
+  "facts": []
  },
  "osm-n7198791202": {
   "name": "La Colombe Coffee Roasters",
@@ -20389,20 +20384,7 @@
   "name": "Tunnell Field",
   "closed": false,
   "closedSource": null,
-  "facts": [
-   {
-    "text": "The park covers 5 acres and was formerly known as Converse Field.",
-    "url": "https://www.radnor.com/Home/Components/FacilityDirectory/FacilityDirectory/12/33"
-   },
-   {
-    "text": "The park is owned by Radnor Township School District and leased to Radnor Township.",
-    "url": "https://www.radnor.com/Home/Components/FacilityDirectory/FacilityDirectory/12/33"
-   },
-   {
-    "text": "It honors Emlen Tunnell, a Radnor High School graduate and Pro Football Hall of Fame member.",
-    "url": "https://www.radnor.com/Home/Components/FacilityDirectory/FacilityDirectory/12/33"
-   }
-  ]
+  "facts": []
  },
  "osm-w24007175": {
   "name": "Unkefer Park",
@@ -20444,16 +20426,7 @@
   "name": "Walker Prop",
   "closed": false,
   "closedSource": null,
-  "facts": [
-   {
-    "text": "The Walker Tract, a 0.37 acre parcel next to Emlen Tunnell Park, was bought by Radnor Township in 2003.",
-    "url": "https://www.radnor.com/Home/Components/FacilityDirectory/FacilityDirectory/12/33"
-   },
-   {
-    "text": "Acquired to expand parking and access for Emlen Tunnell Park.",
-    "url": "https://www.radnor.com/Home/Components/FacilityDirectory/FacilityDirectory/12/33"
-   }
-  ]
+  "facts": []
  },
  "osm-w167097532": {
   "name": "Warner Avenue Park",
@@ -20632,7 +20605,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Agnes Irwin School turf field with a Paris GT Zero surface.",
+    "text": "Carter Field is an Agnes Irwin School turf field with a Paris GT Zero surface.",
     "url": "https://www.agnesirwin.org/news-detail-page/~board/2026-news/post/home-turf-agnes-irwins-new-fields-unlock-potential-for-owl-athletics"
    }
   ]
@@ -20684,11 +20657,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Opened in 2014 as a 1,000-seat soccer stadium.",
+    "text": "Higgins Soccer Complex opened in 2014 as a 1,000-seat soccer stadium.",
     "url": "https://en.wikipedia.org/wiki/Higgins_Soccer_Complex"
    },
    {
-    "text": "Home to the Villanova men's and women's soccer teams.",
+    "text": "Higgins Soccer Complex is home to the Villanova men's and women's soccer teams.",
     "url": "https://en.wikipedia.org/wiki/Higgins_Soccer_Complex"
    }
   ]
@@ -20735,11 +20708,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Multi-purpose artificial turf field for soccer, lacrosse and softball, completed in 2013.",
+    "text": "Phelps Field is a multi-purpose artificial turf field for soccer, lacrosse and softball, completed in 2013.",
     "url": "https://www.landtekgroup.com/portfolio/agnes-irwin-school-phelps-field/"
    },
    {
-    "text": "Resurfaced with RootZone 3D Series Astroturf, formulated for soccer and lacrosse.",
+    "text": "Phelps Field was resurfaced with RootZone 3D Series Astroturf.",
     "url": "https://www.agnesirwin.org/news-detail-page/~board/2026-news/post/home-turf-agnes-irwins-new-fields-unlock-potential-for-owl-athletics"
    }
   ]
@@ -21700,11 +21673,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Describes its food as classic Italian American reimagined, with a wood-fired kitchen.",
-    "url": "https://lascalasfire.com/villanova/"
-   },
-   {
-    "text": "Menu features wood-fired pizzas such as Margherita and Fig & Smoked Prosciutto.",
+    "text": "LaScala's Fire's menu features wood-fired pizzas such as Margherita and Fig & Smoked Prosciutto.",
     "url": "https://lascalasfire.com/villanova/"
    }
   ]
@@ -21715,11 +21684,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Cafe on West Campus located in Scarpa Hall, the Villanova law school building.",
+    "text": "Legal Grounds is in Scarpa Hall on Villanova's West Campus.",
     "url": "https://www.villanova.edu/university/dining/where-to-eat/legal-grounds.html"
    },
    {
-    "text": "Brews fairly traded Equal Exchange coffee.",
+    "text": "Legal Grounds brews fairly traded Equal Exchange coffee.",
     "url": "https://www.villanova.edu/university/dining/where-to-eat/legal-grounds.html"
    }
   ]
@@ -21741,11 +21710,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Menu lists Chinese dishes such as lo mein, fried rice and noodles.",
+    "text": "Little Basil's menu lists Chinese dishes such as lo mein, fried rice and noodles.",
     "url": "https://www.littlebasilrosemont.com/"
    },
    {
-    "text": "Offers protein choices of chicken, pork, beef, seafood or vegetarian.",
+    "text": "Little Basil offers protein choices of chicken, pork, beef, seafood or vegetarian.",
     "url": "https://www.littlebasilrosemont.com/"
    }
   ]
@@ -22345,11 +22314,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Coffee is roasted by House Cup Coffee, which helped develop the shop's Rosie's Blend.",
+    "text": "Rosie's Cafe serves coffee roasted by House Cup Coffee, which helped develop its Rosie's Blend.",
     "url": "https://www.rosies.coffee/blends"
    },
    {
-    "text": "Located inside SEPTA's Villanova Station, on the outbound side of the tracks.",
+    "text": "Rosie's Cafe is inside SEPTA's Villanova Station, on the outbound side of the tracks.",
     "url": "https://www.rosies.coffee/parking"
    }
   ]
@@ -22922,11 +22891,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Menu includes hand tossed pizza, Sicilian style square pizza and a Grandma Pie with crispy square crust.",
+    "text": "Zesto Pizza & Grill's menu includes hand tossed pizza, Sicilian style square pizza and a Grandma Pie with a square crust.",
     "url": "https://zestopizza.com/menu"
    },
    {
-    "text": "Menu also lists cheesesteaks, buffalo wings, calzones, pasta, quesadillas and Greek specialties.",
+    "text": "Zesto Pizza & Grill's menu lists cheesesteaks, buffalo wings, calzones, pasta, quesadillas and Greek dishes.",
     "url": "https://zestopizza.com/menu"
    }
   ]
@@ -28341,7 +28310,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Performing arts venue at The Agnes Irwin School.",
+    "text": "West-Wike Theatre is a performing arts venue at The Agnes Irwin School.",
     "url": "https://philadelphiadance.org/calendar/venue/the-agnes-irwin-school-west-wike-theater/"
    }
   ]
