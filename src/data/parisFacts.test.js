@@ -7,12 +7,12 @@ import { isCleanFact } from '../lib/factBullets.js';
 // page that states it. No opinion words, prices, opening hours, weekly or
 // hourly schedules (English or French day names), ratings or awards,
 // rankings, street addresses, chain or parent-group facts, future plans or
-// em/en dashes, and the same for summaries and the tips that stay.
+// em/en dashes or "free", and the same for summaries and the tips that stay.
 const REGION = getRegion('paris');
 const ALL = REGION.landmarks;
 
 const OPINION =
-  /\b(best|famous|world-famous|iconic|must-see|must-visit|amazing|hidden gem|charming|stunning|legendary|renowned|spectacular|beloved|favorite|favourite|delicious|popular|finest|unique|vibrant|trendy|upscale|lively|bustling|gleaming|sleek|masterpieces?|lavish|magnificent|impressive|breathtaking|world-class|coveted|elegant|refined|striking|important|classic|reputation|romance|romantic)\b|\bknown for\b|\bwell known\b/i;
+  /\b(best|famous|world-famous|iconic|must-see|must-visit|amazing|hidden gem|charming|stunning|legendary|renowned|spectacular|beloved|favorite|favourite|delicious|popular|finest|unique|vibrant|trendy|upscale|lively|bustling|gleaming|sleek|masterpieces?|lavish|magnificent|impressive|breathtaking|world-class|coveted|elegant|refined|striking|important|classic|reputation|romance|romantic|pioneering|distinguished|sensation|celebrated)\b|\bknown for\b|\bwell known\b/i;
 // Lowercase only: the "Grand Palais", "Grand Bassin" and "Le Grand Rex" are
 // names, not praise.
 const GRAND = /\bgrand\b(?! piano)/;
@@ -25,9 +25,10 @@ const RANKING_MORE = [/\bfirst\b[^.]*\bin (France|Paris|Europe|the world)\b/i, /
 const isRanking = (s) => RANKING.test(s) || RANKING_MORE.some((r) => r.test(s));
 const PRICE = /[$€£]|\bcosts?\b|\bfees?\b|\bprices?d?\b|\bcheap(er)?\b|\binexpensive\b|\baffordable\b|\blow-cost\b|\badmission\b|\beuros?\b|\b\d+ cents\b/i;
 const HOURS =
-  /^Address:|\b(opening|business|operating|happy|peak|visiting|weekday|weekend) hours?\b|\bhours (of operation|vary)\b|\bopen 24\b|\bopens? (daily|from|until|late|around the clock|at)\b|\bcloses? at\b|until midnight|after midnight|around the clock|24\/7|\b[ap]\.m\.|\b\d{1,2}(:\d\d)? ?[ap]m\b|\b(brunch|weekly|weekends?|weekdays?|nightly|hourly)\b|\bevery hour\b/i;
+  /^Address:|\b(opening|business|operating|happy|peak|visiting|weekday|weekend) hours?\b|\bhours (of operation|vary)\b|\bopen 24\b|\bopens? (daily|from|until|late|around the clock|at)\b|\bcloses? at\b|until midnight|after midnight|around the clock|24\/7|\b[ap]\.m\.|\b\d{1,2}(:\d\d)? ?[ap]m\b|\b(brunch|weekly|weekends?|weekdays?|nightly|hourly)\b|\bevery hour\b|\b\d{1,2}h\d{0,2}\b|\bheures?\b/i;
 // Weekly schedules: "Open Sunday through Friday", "Closed on Mondays", "on
-// Thursdays", "Monday nights", and the French day names.
+// Thursdays", "Monday nights", and the French day names. French clock
+// times ("23h", "18h30", "heures") are caught with the hours above.
 const DAY = '(?:sun|mon|tues|wednes|thurs|fri|satur)day';
 const SCHEDULE = new RegExp(
   `\\b(?:open|closed)\\s+(?:on\\s+)?${DAY}s?\\b|\\b${DAY}s\\b|\\b${DAY}\\s+(?:through|to)\\s+${DAY}\\b|\\b${DAY}\\s+(?:nights?|evenings?|mornings?)\\b|\\bnights\\s+are\\b|(?<![\\p{L}])(?:lundis?|mardis?|mercredis?|jeudis?|vendredis?|samedis?|dimanches?)(?![\\p{L}])`,
@@ -58,11 +59,15 @@ const HERE = /\bhere\b/i;
 // A subject-less fragment ("Opened in 1904", "Is run by ...") names nothing.
 const FRAGMENT = /^(Is|Was|Has|Had|Opened|Founded|Sits|Hosts|Holds|Displays|Makes|Serves|Spreads|Occupies|Covers|Designed|Completed|Features|Brings|Traces|Specializes|Sparkles|Rises|Stood|Built)\b/;
 
+// "Free" is a price, but not in food terms ("free-range", "gluten-free").
+const FREE = /\bfree\b(?!-range)/i;
+const freeIn = (s) => FREE.test(s.replace(/\b[\w]+-free\b/gi, ''));
+
 const problems = (s) =>
   [
     isOpinion(s) && 'opinion',
     isRanking(s) && 'ranking',
-    PRICE.test(s) && 'price',
+    (PRICE.test(s) || freeIn(s)) && 'price',
     (HOURS.test(s) || SCHEDULE.test(s) || TIMING.test(s)) && 'hours',
     RATING.test(s) && 'rating',
     ADDRESS.test(s) && 'address',
@@ -70,6 +75,10 @@ const problems = (s) =>
     FUTURE.test(s) && 'future',
     DASH.test(s) && 'dash',
   ].filter(Boolean);
+
+// Kept with fewer than five: only these facts had a source (Le Duplex's
+// DJ line was dropped in review, 2026-12-09: a dated event listing).
+const FEW_FACTS = new Set(['le-duplex']);
 
 describe('Paris facts', () => {
   it('has every landmark', () => {
@@ -86,8 +95,8 @@ describe('Paris facts', () => {
     expect(bad).toEqual([]);
   });
 
-  it('has 5 or more facts on every landmark', () => {
-    expect(ALL.filter((l) => l.facts.length < 5).map((l) => l.id)).toEqual([]);
+  it('has 5 or more facts on every landmark but the one no source covers', () => {
+    expect(ALL.filter((l) => l.facts.length < 5 && !FEW_FACTS.has(l.id)).map((l) => l.id)).toEqual([]);
   });
 
   it('has no opinion words, rankings, prices, hours, ratings, addresses, chain facts, plans or dashes', () => {
@@ -109,13 +118,12 @@ describe('Paris facts', () => {
     expect(bad).toEqual([]);
   });
 
-  it('keeps summaries and tips just as plain, with no "free"', () => {
+  it('keeps summaries and tips just as plain', () => {
     const bad = [];
     for (const l of ALL)
       for (const [k, s] of [['summary', l.summary], ['tip', l.tip]]) {
         if (!s) continue;
         const p = problems(s);
-        if (/\bfree\b/i.test(s)) p.push('free');
         if (DANGLING.test(s)) p.push('dangling');
         if (p.length) bad.push(`${l.id} ${k} [${p.join(',')}]: ${s}`);
       }
