@@ -73,7 +73,7 @@ export const PLACE_PACKS = [
   {
     "region": "villanova",
     "category": "entertainment",
-    "file": "places/villanova/entertainment.9df587090c.json",
+    "file": "places/villanova/entertainment.087708657f.json",
     "count": 1
   },
   {
@@ -91,7 +91,7 @@ export const PLACE_PACKS = [
   {
     "region": "villanova",
     "category": "local-life",
-    "file": "places/villanova/local-life.c26863bc10.json",
+    "file": "places/villanova/local-life.cc2c2eb6c5.json",
     "count": 1
   },
   {
@@ -103,7 +103,7 @@ export const PLACE_PACKS = [
   {
     "region": "villanova",
     "category": "parks-nature",
-    "file": "places/villanova/parks-nature.0abc153b44.json",
+    "file": "places/villanova/parks-nature.9104481efe.json",
     "count": 2
   },
   {
@@ -115,7 +115,7 @@ export const PLACE_PACKS = [
   {
     "region": "villanova",
     "category": "sports",
-    "file": "places/villanova/sports.df6b7b527b.json",
+    "file": "places/villanova/sports.b875e415ab.json",
     "count": 3
   },
   {
@@ -133,7 +133,7 @@ export const PLACE_PACKS = [
   {
     "region": "villanova",
     "category": "food",
-    "file": "places/villanova/food.2273a2e352.json",
+    "file": "places/villanova/food.b28c222314.json",
     "count": 6
   },
   {

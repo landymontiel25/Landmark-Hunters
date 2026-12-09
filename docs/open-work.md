@@ -3,6 +3,62 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Villanova facts (2026-12-09)
+
+- **Shared rules:** every Villanova fact, summary and tip (49 built-in
+  landmarks and 13 pack places) now passes `src/data/factRules.js`
+  `checkPlace`, and every fact cites an https page.
+  `src/data/villanovaFacts.test.js` checks both, the 5-fact floor on
+  built-in landmarks (39 listed exceptions, each with its reason), that a
+  pack fact cites only its own OSM element or Wikidata item, the
+  corrections below, and that Kennedy Hall stays gone.
+  `scripts/osm-import/rebuildPacks.test.js` now holds the Villanova packs
+  to a lossless rebuild too.
+- **Built-in (`src/data/landmarks.villanova.js`):** every old fact was
+  checked against a page. 176 facts -> 155, all sourced (none were before;
+  Vic Maggitti Hall's 4 had a URL in parentheses); 10 of 49 have 5 or more
+  (4 before). Dropped: lines no page states, absence lines ("X does not
+  appear on Villanova's official list of residence halls"), station
+  distances, the residence halls' "easy access to dining, library and
+  classroom facilities" padding, namesake biographies (one "X Hall is named
+  for Y, who ..." line per hall stays), repeated twin and women's-housing
+  lines, Hope's Cookies' ordering and "made without" lines, and Kelly's
+  Taproom's distance from campus. Every summary is one sentence naming the
+  place, without opinion words or the "rough placeholder, drag the pin"
+  notes; 2 tips remain (Haverford, Bryn Mawr College). Coordinates
+  unchanged.
+- **Corrections:** Sullivan and Sheehan halls stand next to Bartley Hall.
+  Ithan Valley Park is 19 acres (was 20.5), as the Ithan Creek article's
+  Recreation section states, with hiking and fishing. Eastern University's
+  campus was the Walmarthon estate. Falvey Library moved into Vic Maggitti
+  Hall, opened on October 19, 2026, on the former Kennedy Hall site:
+  Falvey Memorial Library's entry is now the old building, with only the
+  move and its reuse "for future projects" as facts. Kelly's Taproom keeps
+  no foreclosure line.
+- **Removed:** none. Kennedy Hall's id (`kennedy-hall`) was already Vic
+  Maggitti Hall, kept so check-ins and ratings stay attached.
+- **Region tagline** in `src/data/regions.js` is now "Campus halls and
+  Augustinian history" (was "Campus icons ...").
+- **Packs (`public/places/villanova/`):** 40 facts -> 23. OSM lines still
+  stated by the element's current tags (read on 2026-12-09) cite that
+  element: 6. Dropped: Legal Grounds' generated "serves coffee." line,
+  which repeats its Equal Exchange coffee line (a `dropFacts` override in
+  `scripts/osm-import/overrides.json` keeps it out of a re-import), 7
+  "Address:" lines, First Watch's chain, "Official name" and
+  corporate-headquarters lines, LaScala's Fire's marketing line, and
+  Tunnell Field's 3 and Walker Prop's 2 lines from Radnor Township's
+  facility page, which returns 403 (Walker Prop now has none). 17 web facts
+  reworded to name the place (`scripts/osm-import/web-facts.json` matches).
+  Other regions' packs are unchanged.
+- **After the Philly merge (#952):** every Villanova line passes the
+  stricter `factRules.js` (owner, chain, family, ranking and "first ..."
+  rules) with no change. A hand sweep for "first" and "sole surviving"
+  claims, superlatives, owners, chefs, other locations, founders, subjects
+  and padding changed two built-in lines: Ithan Valley Park "is a small
+  park offering hiking and fishing" now "offers hiking and fishing", and
+  Haverford's Bi-College line drops "close".
+- **Not verified live** on a phone.
+
 ## Philly facts (2026-12-09)
 
 - **Shared rules:** every Philadelphia fact, summary and tip (63 built-in
@@ -639,9 +695,9 @@ the PR that finishes it.
 - **NYC tagline** in `src/data/regions.js` is now "Skyscrapers, museums,
   parks & historic restaurants" (was "Icons, ... & legendary eats").
 - **Still open:** other cities' taglines still carry praise words: San
-  Francisco "Golden Gate icons", Madrid "world-class art", Villanova
-  "Campus icons", Paris "Icons, romance" (Frankfurt's was fixed in the
-  Frankfurt facts pass). Not verified live on a phone.
+  Francisco "Golden Gate icons", Madrid "world-class art", Paris "Icons,
+  romance" (Frankfurt's was fixed in the Frankfurt facts pass, Villanova's
+  in the Villanova facts pass). Not verified live on a phone.
 ## Lake Como facts sourced (2026-12-09)
 
 - **Every fact in `src/data/landmarks.lakecomo.js` now cites an https page**
