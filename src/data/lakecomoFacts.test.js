@@ -55,8 +55,13 @@ const ADDRESS =
 // Group", "acquired by its current owning family".
 const CHAIN =
   /\b(outposts?|franchis\w*|other locations|additional locations|parent company|sister restaurants?|restaurant chain|branches|flagship|the (brand|chain))\b|\boriginal location\b|\bfirst (Como )?shop\b|\bGroup\b|\bLVMH\b|\bowning family\b/;
-// Staffing goes stale: "staffed by", "employs 40 people", "the waiters".
-const STAFF = /\bstaff(ed|ing|s)?\b|\bemploy(s|ees?)\b|\bwait(er|ers|ress|resses)\b/i;
+// Staffing and ownership go stale: "staffed by", "employs 40 people", "the
+// waiters", "the current owner", "Chef ...", "same management", "led by".
+const STAFF =
+  /\bstaff(ed|ing|s)?\b|\bemploy(s|ees?)\b|\bwait(er|ers|ress|resses)\b|\bowners?\b|\bchefs?\b|\bmanagement\b|\bled by\b|\bexecutive chef\b/i;
+// Recurring activities go stale: "training sessions", "guided tours", "an
+// annual festival".
+const RECURRING = /\btraining sessions?\b|\bguided tours?\b|\bannual(ly)?\b/i;
 const DASH = /[–—]/;
 // Plans go stale: "plan to largely demolish it", "will host", "began
 // redeveloping".
@@ -66,7 +71,7 @@ const DANGLING = /^(He|She|It|Its|They|This|That|These|Those|Also|The same)\b/;
 // Facts only: "was filmed here" needs the place's name.
 const HERE = /\bhere\b/i;
 // A subject-less fragment ("Opened in 1904", "Is run by ...") names nothing.
-const FRAGMENT = /^(Is|Was|Has|Had|Opened|Founded|Sits|Hosts|Holds|Displays|Makes|Serves|Spreads|Occupies|Covers|Designed|Completed|Features|Brings|Traces|Specializes|Sparkles|Rises|Stood|Built|Named|Offers|Stands|Lies)\b/;
+const FRAGMENT = /^(Is|Was|Has|Had|Opened|Founded|Sits|Hosts|Holds|Displays|Makes|Serves|Spreads|Occupies|Covers|Designed|Completed|Features|Brings|Traces|Specializes|Sparkles|Rises|Stood|Built|Named|Offers|Stands|Lies|Home to|Part of|Located)\b/;
 
 // "Free" is a price, but not in food terms ("gluten-free", "free-range").
 const FREE = /\bfree\b(?!-range)/i;
@@ -77,7 +82,7 @@ const problems = (s) =>
     isOpinion(s) && 'opinion',
     isRanking(s) && 'ranking',
     (PRICE.test(s) || freeIn(s)) && 'price',
-    (HOURS.test(s) || SCHEDULE.test(s) || TIMING.test(s)) && 'hours',
+    (HOURS.test(s) || SCHEDULE.test(s) || TIMING.test(s) || RECURRING.test(s)) && 'hours',
     RATING.test(s) && 'rating',
     ADDRESS.test(s) && 'address',
     CHAIN.test(s) && 'chain',
@@ -92,10 +97,13 @@ const problems = (s) =>
 const NO_FACTS = new Set(['la-fabbrica-del-gelato', 'piazza-giuseppe-garibaldi-menaggio', 'osteria-il-pozzo', 'osteria-del-gallo-como', 'the-10-10-bench']);
 // Kept with fewer than five: only these facts had a source.
 const FEW_FACTS = new Set([
+  'gelab-gelateria',
   'hotel-ristorante-la-darsena',
   'menaggio-lakefront-promenade',
   'piazza-cavour-como',
   'punta-spartivento-bellagio',
+  'ristorante-sociale-como',
+  'ristorante-terrazza-barchetta',
   'passerella-degli-innamorati-varenna',
 ]);
 // Sites of other businesses with the same names (review, 2026-12-09).
@@ -159,6 +167,11 @@ describe('Lake Como facts', () => {
         if (p.length) bad.push(`${l.id} ${k} [${p.join(',')}]: ${s}`);
       }
     expect(bad).toEqual([]);
+  });
+
+  it('spells facts, summaries and tips in US English, like every other city', () => {
+    const UK = /\b\w*(metre|colour|flavour|centre|theatre|honour|artefact|storey|neighbour|favour)\w*\b/i;
+    expect(ALL.flatMap((l) => [...l.facts, l.summary, l.tip].filter((s) => s && UK.test(s)).map((s) => `${l.id}: ${s}`))).toEqual([]);
   });
 
   it('keeps the region tagline plain', () => {
