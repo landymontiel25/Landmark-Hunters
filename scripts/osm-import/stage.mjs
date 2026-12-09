@@ -37,7 +37,7 @@ let places = imported.places.map((p) => ({
 if (region.curated) {
   const tagsById = new Map(elements.map((el) => [(el.placeId || `osm-${el.type[0]}${el.id}`), el.tags || {}]));
   const webFacts = JSON.parse(fs.readFileSync('scripts/osm-import/web-facts.json', 'utf8'));
-  const webFactsOf = (p) => (webFacts[p.id]?.facts || []).filter(okWebFact).length;
+  const webFactsOf = (p) => (webFacts[p.id]?.facts || []).filter((f) => okWebFact(f, p.name)).length;
   const { selected, notSelected, tiers } = selectCurated(places, { tagsById, overrides, ...region.curated, webFactsOf, areaOf: (p) => p._area });
   places = selected;
   dropped.notSelected = notSelected.map((p) => ({ id: p.id, name: p.name, category: p.categories[0], why: p.why }));

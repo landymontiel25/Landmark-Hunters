@@ -3103,43 +3103,6 @@
       ]
     }
   },
-  "san-francisco/the-institute": {
-    "name": "The Institute",
-    "lat": 37.789774,
-    "lng": -122.396932,
-    "google": {
-      "reason": "name matches but 544 m away",
-      "candidates": [
-        {
-          "id": "ChIJO-j0NYiAhYARqxk-_uyhU3Y",
-          "name": "Mechanics' Institute",
-          "lat": 37.7888534,
-          "lng": -122.4030107,
-          "distanceM": 544,
-          "nameMatch": true,
-          "overlap": 1
-        },
-        {
-          "id": "ChIJzcTTQW9_j4ARoUrZADzZOzM",
-          "name": "Institute of Contemporary Art San Francisco",
-          "lat": 37.7844993,
-          "lng": -122.40451689999999,
-          "distanceM": 888,
-          "nameMatch": false,
-          "overlap": 1
-        },
-        {
-          "id": "ChIJpX1BIIKAhYARn8kOzhG9FjE",
-          "name": "San Francisco Institute of Esthetics and Cosmetology",
-          "lat": 37.777105899999995,
-          "lng": -122.40714210000002,
-          "distanceM": 1670,
-          "nameMatch": false,
-          "overlap": 1
-        }
-      ]
-    }
-  },
   "silicon-valley/osm-w38259520": {
     "name": "Memorial Park",
     "lat": 37.324942,

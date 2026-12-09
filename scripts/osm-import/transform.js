@@ -725,6 +725,10 @@ export function importPlaces(elements, { catalog = [], region = 'miami', shape =
       place.topic = fix.topic;
       place.summary = summaryFor(t, fix.topic);
     }
+    // An OSM description that reads as marketing ("a highly-curated beverage
+    // program") is replaced by the plain summary written here (SF review,
+    // 2026-12-09).
+    if (fix?.summary) place.summary = fix.summary;
     candidates.push(place);
   }
   const { kept, dropped: dupes } = dedupeImport(candidates);
@@ -741,15 +745,23 @@ export function importPlaces(elements, { catalog = [], region = 'miami', shape =
 
 // Plain one-line statements with a real link; nothing that goes stale or
 // reads as an opinion (prices, hours, phone numbers, star ratings, plans).
-export function okWebFact(f) {
+// The place's own name is not read for those words (SF facts pass,
+// 2026-12-09): "Lone Star Saloon moved to Harrison St" names the place, it
+// rates nothing. Only the whole name, as written, is skipped: a place called
+// "Star" still fails on "four stars". A name that isn't a string (a filter
+// callback's index) skips nothing.
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export function okWebFact(f, name = '') {
   // A Michelin star is an award, not a rating.
   const text = String(f?.text || '').trim().replace(/\bMichelin stars?\b/gi, 'Michelin award');
+  const own = typeof name === 'string' ? name.trim() : '';
+  const words = own ? text.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(own)}(?![\\p{L}\\p{N}])`, 'gu'), ' ') : text;
   return (
     text.length >= 12 &&
     text.length <= 160 &&
     /^https:\/\/[^\s"'<>]+$/.test(String(f?.url || '')) &&
     !/\$\s?\d|\b\d{3}[-.\s)]+\d{3}[-.\s]\d{4}\b|\b(stars?|rated|ratings?|reviews?|open(s)? (daily|from|until)|hours)\b|—|\b(best|most popular|famous|iconic|must-visit|must-try|favorite|beloved|stunning|delicious)\b|\b(coming soon|under construction|will (open|reopen|be built))\b/i.test(
-      text
+      words
     )
   );
 }
@@ -758,7 +770,7 @@ export function okWebFact(f) {
 // the page that states it. They go first; OSM/Wikidata facts follow, with
 // the street address last. OSM facts keep their OpenStreetMap source.
 export function withWebFacts(p, webFacts = {}) {
-  const web = (webFacts[p.id]?.facts || []).filter((f) => okWebFact(f));
+  const web = (webFacts[p.id]?.facts || []).filter((f) => okWebFact(f, p.name));
   if (!web.length) return p;
   const seen = new Set(web.map((f) => f.text.toLowerCase()));
   // An "Address: ..." line from an older staged file is not kept.
@@ -776,7 +788,7 @@ export function withWebFacts(p, webFacts = {}) {
 // or not cited) is written as a full sentence (`sentence`), its source moving
 // with it; the line was a short one in packs built before 2026-12-09.
 export function rebuildFromPack(p, webFacts = {}) {
-  const web = (webFacts[p.id]?.facts || []).filter((f) => okWebFact(f));
+  const web = (webFacts[p.id]?.facts || []).filter((f) => okWebFact(f, p.name));
   const webUrl = new Map(web.map((f) => [f.text, f.url]));
   const own = (url) => url === p.osmUrl || (p.wikidata && url === wikidataUrl(p.wikidata));
   const before = p.factSources || {};
