@@ -99,7 +99,12 @@ beforeEach(() => {
   URL.createObjectURL = vi.fn(() => 'blob:x');
   URL.revokeObjectURL = vi.fn();
 });
-afterEach(() => {
+// Unmounted after each test so the page's rating lookups are cancelled
+// before the file's jsdom goes away.
+let roots = [];
+afterEach(async () => {
+  await act(async () => roots.forEach((r) => r.unmount()));
+  roots = [];
   if (container) document.body.removeChild(container);
   container = null;
 });
@@ -109,6 +114,7 @@ async function mountPage() {
   container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
+  roots.push(root);
   await act(async () => {
     root.render(
       <MemoryRouter initialEntries={['/landmarks/miami/osm-n424242']}>

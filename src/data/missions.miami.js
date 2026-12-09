@@ -5,7 +5,7 @@ export const MIAMI_MISSIONS = {
  "south-beach": {
   "type": "trivia",
   "text": "Find out when South Beach got its Art Deco comeback.",
-  "question": "In what decade did South Beach have its Art Deco revival?",
+  "question": "South Beach's renaissance, after decades as a retirement community, came late in which decade?",
   "options": [
    "1950s",
    "1960s",
@@ -104,7 +104,7 @@ export const MIAMI_MISSIONS = {
  "espanola-way": {
   "type": "trivia",
   "text": "Find out when this Spanish village lane was built.",
-  "question": "In what year was Española Way built as a \"Spanish village\"?",
+  "question": "In what year was Española Way conceived as a \"Spanish village\"?",
   "options": [
    "1895",
    "1910",
@@ -196,7 +196,7 @@ export const MIAMI_MISSIONS = {
   "options": [
    "A drained lake",
    "An old reservoir",
-   "A coral rock quarry",
+   "An old limestone quarry",
    "A cattle pasture"
   ]
  },
@@ -224,13 +224,13 @@ export const MIAMI_MISSIONS = {
  },
  "haulover-beach": {
   "type": "trivia",
-  "text": "Find out how Haulover got its name.",
-  "question": "How did Haulover Park get its name?",
+  "text": "Find out how long Haulover Park's beach is.",
+  "question": "How long is Haulover Park's shoreline on the Atlantic Ocean?",
   "options": [
-   "Boats were hauled over the sand there",
-   "Fishing nets were hauled in there",
-   "A ship named Haulover wrecked there",
-   "A family named Haulover owned it"
+   "Half a mile",
+   "1.5 miles",
+   "4 miles",
+   "10 miles"
   ]
  },
  "matheson-hammock-park": {
@@ -272,7 +272,7 @@ export const MIAMI_MISSIONS = {
   "question": "What did the Rubell Museum move into in 2019?",
   "options": [
    "A former bank",
-   "A former warehouse complex",
+   "Former industrial buildings",
    "A former school",
    "A former department store"
   ]
@@ -285,7 +285,7 @@ export const MIAMI_MISSIONS = {
    "A hotel",
    "A post office",
    "A synagogue",
-   "The city's public library and art center"
+   "The Miami Beach Public Library"
   ]
  },
  "adrienne-arsht-center": {
@@ -301,13 +301,13 @@ export const MIAMI_MISSIONS = {
  },
  "miracle-mile": {
   "type": "trivia",
-  "text": "Find out how long Miracle Mile really is.",
-  "question": "How many blocks of Coral Way make up Miracle Mile?",
+  "text": "Find out how long Miracle Mile is.",
+  "question": "How long is the stretch of Coral Way called Miracle Mile?",
   "options": [
-   "Two",
-   "Four",
-   "Eight",
-   "Twelve"
+   "A quarter mile",
+   "Half a mile",
+   "One mile",
+   "Two miles"
   ]
  },
  "holocaust-memorial-miami-beach": {
@@ -315,10 +315,10 @@ export const MIAMI_MISSIONS = {
   "text": "Find out how tall the memorial's bronze arm is.",
   "question": "How tall is the bronze arm at the center of the Holocaust Memorial Miami Beach?",
   "options": [
-   "42 feet",
-   "24 feet",
-   "62 feet",
-   "92 feet"
+   "About one story",
+   "About two stories",
+   "More than four stories",
+   "More than ten stories"
   ]
  },
  "jungle-island": {
@@ -362,7 +362,7 @@ export const MIAMI_MISSIONS = {
    "About 500",
    "About 1,100",
    "About 4,000",
-   "More than 11,000"
+   "11,000"
   ]
  },
  "venetian-causeway": {
@@ -370,21 +370,21 @@ export const MIAMI_MISSIONS = {
   "text": "Find out how old the Venetian Causeway is.",
   "question": "In what year did the Venetian Causeway open?",
   "options": [
-   "1906",
-   "1926",
-   "1946",
-   "1966"
+   "1905",
+   "1925",
+   "1945",
+   "1965"
   ]
  },
  "historymiami-museum": {
   "type": "trivia",
-  "text": "Find out who designed the museum's complex.",
-  "question": "Which architect designed the complex that holds the Museum of Miami?",
+  "text": "Find out how much history Tropical Dreams covers.",
+  "question": "How many years of South Florida history does HistoryMiami's Tropical Dreams exhibition cover?",
   "options": [
-   "Philip Johnson",
-   "César Pelli",
-   "Frank Gehry",
-   "Morris Lapidus"
+   "500",
+   "1,200",
+   "12,000",
+   "120,000"
   ]
  },
  "miami-circle-national-historic-landmark": {
@@ -422,13 +422,13 @@ export const MIAMI_MISSIONS = {
  },
  "superblue-miami": {
   "type": "trivia",
-  "text": "Find out when Superblue Miami opened.",
-  "question": "In what year did Superblue Miami open?",
+  "text": "Count the lights in Rafael Lozano-Hemmer's heartbeat artwork.",
+  "question": "How many lights glow to visitors' heartbeats in Rafael Lozano-Hemmer's artwork at Superblue Miami?",
   "options": [
-   "2011",
-   "2016",
-   "2021",
-   "2024"
+   "300",
+   "3,000",
+   "30,000",
+   "300,000"
   ]
  },
  "miami-childrens-museum": {
@@ -491,36 +491,29 @@ export const MIAMI_MISSIONS = {
   "text": "Take a photo on the Miami Beach Beachwalk path, with the dunes or sea-grape trees beside it."
  },
  "versailles-restaurant": {
-  "type": "trivia",
-  "text": "Find out how long Versailles has been around.",
-  "question": "In what year did Versailles Restaurant open?",
-  "options": [
-   "1971",
-   "1959",
-   "1984",
-   "1965"
-  ]
+  "type": "photo",
+  "text": "Take a photo of the Versailles Restaurant sign on Calle Ocho, with the name in the shot."
  },
  "joes-stone-crab": {
   "type": "trivia",
-  "text": "Find out how old Joe's Stone Crab is.",
-  "question": "In what year was Joe's Stone Crab founded?",
+  "text": "Find out which family runs Joe's Stone Crab.",
+  "question": "Which family has run Joe's Stone Crab for more than 100 years?",
   "options": [
-   "1925",
-   "1913",
-   "1946",
-   "1958"
+   "Weiss",
+   "Stern",
+   "Cohen",
+   "Gold"
   ]
  },
  "ball-and-chain": {
   "type": "trivia",
-  "text": "Find out what shape the garden stage is.",
-  "question": "What shape is the stage in Ball & Chain's garden?",
+  "text": "Find out what Ball & Chain's stage is called.",
+  "question": "What is the live music stage at Ball & Chain called?",
   "options": [
-   "A guitar",
-   "A seashell",
-   "A pineapple",
-   "A conga drum"
+   "The Guitar Stage",
+   "The Seashell Stage",
+   "The Pineapple Stage",
+   "The Conga Stage"
   ]
  },
  "glenn-curtiss-mansion": {
@@ -590,15 +583,8 @@ export const MIAMI_MISSIONS = {
   ]
  },
  "museum-of-graffiti": {
-  "type": "trivia",
-  "text": "Count the murals on the Museum of Graffiti.",
-  "question": "How many exterior murals decorate the Museum of Graffiti's building?",
-  "options": [
-   "Three",
-   "Seven",
-   "Eleven",
-   "Twenty"
-  ]
+  "type": "photo",
+  "text": "Take a photo of the Museum of Graffiti building on NW 26th Street in Wynwood, with its murals in the shot."
  },
  "pinecrest-gardens": {
   "type": "trivia",
@@ -635,24 +621,24 @@ export const MIAMI_MISSIONS = {
  },
  "gesu-church-miami": {
   "type": "trivia",
-  "text": "Find out what Gesu Church did in 1962.",
-  "question": "Gesu Catholic Church was headquarters of which 1962 operation?",
+  "text": "Find out when Gesu's parish was organized.",
+  "question": "In what year was the parish that became Gesu Church, first called Holy Name, organized?",
   "options": [
-   "Operation Mongoose",
-   "Operation Bootstrap",
-   "Operation Pedro Pan",
-   "Operation Safe Haven"
+   "1846",
+   "1896",
+   "1926",
+   "1956"
   ]
  },
  "peacock-park-coconut-grove": {
   "type": "trivia",
-  "text": "Find out what the Peacocks opened here in 1882.",
-  "question": "What did the Peacock family open on the Peacock Park site in 1882?",
+  "text": "Find out how big Peacock Park is.",
+  "question": "How many acres does bayfront Peacock Park cover?",
   "options": [
-   "The Bay View Inn",
-   "The Grove House",
-   "The Coconut Inn",
-   "The Bayshore Hotel"
+   "2.5",
+   "9.4",
+   "25",
+   "94"
   ]
  },
  "wolfsonian-fiu": {
@@ -694,13 +680,13 @@ export const MIAMI_MISSIONS = {
  },
  "aventura-mall": {
   "type": "trivia",
-  "text": "Count the department stores anchoring Aventura Mall.",
-  "question": "How many department stores anchor Aventura Mall?",
+  "text": "Find out which cinema anchors Aventura Mall.",
+  "question": "Which cinema chain anchors Aventura Mall?",
   "options": [
-   "Three",
-   "Five",
-   "Seven",
-   "Nine"
+   "Regal",
+   "AMC Theatres",
+   "Cinemark",
+   "Cinépolis"
   ]
  },
  "skyviews-miami": {
@@ -713,13 +699,13 @@ export const MIAMI_MISSIONS = {
  },
  "haitian-heritage-museum": {
   "type": "trivia",
-  "text": "Find out which neighborhood the Haitian Heritage Museum calls home.",
-  "question": "Which Miami neighborhood is the Haitian Heritage Museum in?",
+  "text": "Find out when the Haitian Heritage Museum was founded.",
+  "question": "In what year was the Haitian Heritage Museum founded?",
   "options": [
-   "Little Haiti",
-   "Design District",
-   "Wynwood",
-   "Overtown"
+   "1984",
+   "1994",
+   "2004",
+   "2014"
   ]
  },
  "historic-hampton-house": {
@@ -827,13 +813,13 @@ export const MIAMI_MISSIONS = {
  },
  "maximo-gomez-park-domino-park": {
   "type": "trivia",
-  "text": "Find out when Domino Park first opened.",
-  "question": "In what year did Máximo Gómez Park (Domino Park) open?",
+  "text": "Find out what the park's mural was painted for.",
+  "question": "For what 1994 event was the mural at Máximo Gómez Park painted?",
   "options": [
-   "1959",
-   "1976",
-   "1983",
-   "2001"
+   "The World Cup",
+   "The Summit of the Americas",
+   "The Goodwill Games",
+   "The Super Bowl"
   ]
  },
  "biscayne-national-park": {
@@ -849,13 +835,13 @@ export const MIAMI_MISSIONS = {
  },
  "miami-riverwalk": {
   "type": "trivia",
-  "text": "Find out which historic site sits along the Riverwalk.",
-  "question": "Which historic site does the Miami Riverwalk pass?",
+  "text": "Find out where the Miami Riverwalk begins.",
+  "question": "Where does the Miami Riverwalk begin before following the river west?",
   "options": [
-   "Coral Castle",
-   "The Miami Circle",
-   "The Barnacle",
-   "Vizcaya"
+   "Bayfront Park",
+   "Brickell Key",
+   "Museum Park",
+   "Margaret Pace Park"
   ]
  },
  "colony-hotel": {
@@ -872,7 +858,7 @@ export const MIAMI_MISSIONS = {
  "bacardi-building-youngarts": {
   "type": "trivia",
   "text": "Find out where the Bacardi Building's tile murals were made.",
-  "question": "In what country were the tile murals on the Bacardi Building (YoungArts) fabricated?",
+  "question": "What country was the artist of the Bacardi Building tile murals from?",
   "options": [
    "Portugal",
    "Brazil",
@@ -893,13 +879,13 @@ export const MIAMI_MISSIONS = {
  },
  "time-out-market-miami": {
   "type": "trivia",
-  "text": "Find out how Time Out Market Miami picks its vendors.",
-  "question": "How are the vendors at Time Out Market Miami chosen?",
+  "text": "Find out when Time Out Market Miami opened.",
+  "question": "In what year did Time Out Market Miami open in South Beach?",
   "options": [
-   "Based on Time Out's reviews",
-   "By a public vote each year",
-   "By a random lottery",
-   "By the highest rent bid"
+   "2009",
+   "2014",
+   "2019",
+   "2023"
   ]
  },
  "wynwood": {
@@ -926,13 +912,13 @@ export const MIAMI_MISSIONS = {
  },
  "brickell-avenue": {
   "type": "trivia",
-  "text": "Find out who Brickell Avenue is named for.",
-  "question": "Brickell Avenue is named for which pioneer settlers?",
+  "text": "Find out Brickell Avenue's old nickname.",
+  "question": "Brickell Avenue was once a street of bayfront mansions known by what nickname?",
   "options": [
-   "Henry and Ida Flagler",
-   "Julia and Frederick Tuttle",
-   "George and Ethel Merrick",
-   "William and Mary Brickell"
+   "Millionaire's Row",
+   "Banker's Lane",
+   "Gold Coast Drive",
+   "Mansion Mile"
   ]
  },
  "brickell-bay": {
@@ -941,25 +927,18 @@ export const MIAMI_MISSIONS = {
  },
  "brickell-key": {
   "type": "trivia",
-  "text": "Find out how Brickell Key connects to the mainland.",
-  "question": "How many bridges connect Brickell Key to the mainland?",
+  "text": "Find out Brickell Key's other name.",
+  "question": "Brickell Key is also known by what name?",
   "options": [
-   "One",
-   "Two",
-   "Three",
-   "Four"
+   "Fisher Island",
+   "Claughton Island",
+   "Belle Isle",
+   "Watson Island"
   ]
  },
  "regatta-park": {
-  "type": "trivia",
-  "text": "Find out which marina Regatta Park looks out on.",
-  "question": "Which marina does Regatta Park in Coconut Grove overlook?",
-  "options": [
-   "Bayside Marina",
-   "Crandon Park Marina",
-   "Dinner Key marina",
-   "Haulover Marina"
-  ]
+  "type": "photo",
+  "text": "Take a photo at Regatta Park with Biscayne Bay and the Dinner Key boats in the background."
  },
  "cafe-la-trova": {
   "type": "trivia",
@@ -974,68 +953,47 @@ export const MIAMI_MISSIONS = {
  },
  "el-palacio-de-los-jugos": {
   "type": "trivia",
-  "text": "Find out what El Palacio de los Jugos means.",
-  "question": "What does the name El Palacio de los Jugos mean in English?",
+  "text": "Find out how long El Palacio de los Jugos has served Miami.",
+  "question": "Since what year has the family-run El Palacio de los Jugos served Miami?",
   "options": [
-   "The House of Fruit",
-   "The King of Shakes",
-   "The Juice Market",
-   "The Palace of Juices"
+   "1957",
+   "1977",
+   "1997",
+   "2007"
   ]
  },
  "mangos-tropical-cafe": {
-  "type": "trivia",
-  "text": "Find out how long Mango's has been on Ocean Drive.",
-  "question": "Since what year has Mango's Tropical Cafe been a South Beach party spot?",
-  "options": [
-   "1975",
-   "1984",
-   "1991",
-   "2003"
-  ]
+  "type": "photo",
+  "text": "Take a photo of the Mango's Tropical Cafe sign on Ocean Drive, with the name in the shot."
  },
  "kyu-miami": {
   "type": "trivia",
-  "text": "Find out when KYU opened in Wynwood.",
-  "question": "In what year did KYU open in Wynwood?",
+  "text": "Find out what every dish at KYU starts with.",
+  "question": "What does every dish at KYU begin with?",
   "options": [
-   "2011",
-   "2016",
-   "2019",
-   "2008"
+   "A raw bar",
+   "Wood fire",
+   "A dashi broth",
+   "A sous-vide bath"
   ]
  },
  "garcias-seafood": {
-  "type": "trivia",
-  "text": "Find out how long García's has been on the Miami River.",
-  "question": "Since what decade has García's Seafood Grille & Fish Market been operating?",
-  "options": [
-   "The 1960s",
-   "The 1930s",
-   "The 1980s",
-   "The 2000s"
-  ]
+  "type": "photo",
+  "text": "Take a photo of the García's Seafood Grille & Fish Market sign on the Miami River, with the name in the shot."
  },
  "news-cafe": {
-  "type": "trivia",
-  "text": "Find out when News Café opened on Ocean Drive.",
-  "question": "In what year did News Café open on Ocean Drive?",
-  "options": [
-   "1972",
-   "1995",
-   "2004",
-   "1988"
-  ]
+  "type": "photo",
+  "text": "Take a photo of the News Cafe sign on Ocean Drive, with the name in the shot."
  },
  "everglades-airboat-tour": {
   "type": "trivia",
   "text": "Find out what pushes an airboat across the Everglades.",
-  "question": "What does an airboat use to glide over the Everglades' shallow water?",
+  "question": "What propels an airboat over the Everglades?",
   "options": [
-   "An underwater propeller",
    "A paddle wheel",
-   "A giant fan",
-   "A water jet"
+   "A water jet",
+   "An aircraft-type propeller",
+   "Oars"
   ]
  },
  "biscayne-bay-boat-cruise": {
@@ -1051,13 +1009,13 @@ export const MIAMI_MISSIONS = {
  },
  "hillstone-restaurant": {
   "type": "trivia",
-  "text": "Find out how Hillstone handles tables.",
-  "question": "What's Hillstone Restaurant on Miracle Mile known for when it comes to getting a table?",
+  "text": "Find out what Hillstone on Miracle Mile used to be called.",
+  "question": "What was Hillstone Restaurant long known as before taking the Hillstone name?",
   "options": [
-   "Reservations booked a month out",
-   "A members-only dining room",
-   "An online lottery for tables",
-   "A no-reservations policy"
+   "Houston's",
+   "Applebee's",
+   "Bennigan's",
+   "Chili's"
   ]
  },
  "nu-stadium-miami-freedom-park": {
@@ -1084,24 +1042,24 @@ export const MIAMI_MISSIONS = {
  },
  "doral-central-park": {
   "type": "trivia",
-  "text": "Find out how big the lake at Doral Central Park is.",
-  "question": "How big is the lake at the center of Doral Central Park?",
+  "text": "Find out how big Doral Central Park is.",
+  "question": "About how many acres does Doral Central Park cover?",
   "options": [
-   "5 acres",
-   "10 acres",
-   "25 acres",
-   "40 acres"
+   "About 18",
+   "About 38",
+   "About 78",
+   "About 178"
   ]
  },
  "doral-glades-park": {
   "type": "trivia",
-  "text": "Find out when Doral Glades Park opened.",
-  "question": "In what year did Doral Glades Park open?",
+  "text": "Find out how big Doral Glades Park is.",
+  "question": "About how many acres does Doral Glades Park cover?",
   "options": [
-   "2009",
-   "2014",
-   "2023",
-   "2019"
+   "About 5",
+   "About 25",
+   "About 75",
+   "About 125"
   ]
  },
  "pitbull-stadium-fiu": {
@@ -1117,13 +1075,13 @@ export const MIAMI_MISSIONS = {
  },
  "magic-city-casino": {
   "type": "trivia",
-  "text": "Find out when the casino came to this old dog track.",
-  "question": "In what year was the casino added at Magic City Casino?",
+  "text": "Find out how many slot machines Magic City Casino has.",
+  "question": "How many Las Vegas style slot machines does Magic City Casino offer?",
   "options": [
-   "2009",
-   "1995",
-   "2001",
-   "2017"
+   "Over 90",
+   "Over 300",
+   "Over 900",
+   "Over 3,000"
   ]
  },
  "bowlero-doral": {
@@ -1139,35 +1097,28 @@ export const MIAMI_MISSIONS = {
  },
  "kings-dining-entertainment-doral": {
   "type": "trivia",
-  "text": "Find out what kind of bowling Kings Doral has.",
-  "question": "What type of bowling lanes does Kings Dining & Entertainment in Doral offer?",
+  "text": "Find out what else Kings has besides bowling.",
+  "question": "What does Kings Dining & Entertainment in Doral have in addition to bowling?",
   "options": [
-   "Candlepin",
-   "Ten-pin",
-   "Duckpin",
-   "Lawn bowls"
+   "Mini golf and go-karts",
+   "Billiards and arcade games",
+   "Axe throwing and darts",
+   "Laser tag and a climbing wall"
   ]
  },
  "miami-springs-golf-country-club": {
-  "type": "trivia",
-  "text": "Find out when this golf course first opened.",
-  "question": "In what year did Miami Springs Golf & Country Club open?",
-  "options": [
-   "1909",
-   "1941",
-   "1923",
-   "1958"
-  ]
+  "type": "photo",
+  "text": "Take a photo of the Miami Springs Golf & Country Club name sign at the entrance."
  },
  "divieto-ristorante-doral": {
   "type": "trivia",
-  "text": "Find out when the first Divieto opened.",
-  "question": "In what year did the original Divieto Ristorante open?",
+  "text": "Find out the twist on Divieto's Italian food.",
+  "question": "What twist does Divieto Ristorante in Doral put on its Italian cuisine?",
   "options": [
-   "2004",
-   "2012",
-   "2018",
-   "2021"
+   "A Japanese twist",
+   "An American twist",
+   "A Peruvian twist",
+   "A Greek twist"
   ]
  },
  "pisco-y-nazca-doral": {
@@ -1186,26 +1137,12 @@ export const MIAMI_MISSIONS = {
   ]
  },
  "original-rio-cristal": {
-  "type": "trivia",
-  "text": "Find out where Rio Cristal's name comes from.",
-  "question": "Original Rio Cristal is named after a well-known place in which Cuban town?",
-  "options": [
-   "Matanzas",
-   "Trinidad",
-   "Cienfuegos",
-   "Guines"
-  ]
+  "type": "photo",
+  "text": "Take a photo of the Original Rio Cristal sign, with the name in the shot."
  },
  "la-sin-rival-bakery": {
-  "type": "trivia",
-  "text": "Find out what fruit fills La Sin Rival's pastelitos.",
-  "question": "What fruit is in the pastelitos de guayaba La Sin Rival Bakery is known for?",
-  "options": [
-   "Mango",
-   "Pineapple",
-   "Guava",
-   "Coconut"
-  ]
+  "type": "photo",
+  "text": "Take a photo of the La Sin Rival Bakery storefront, with the name in the shot."
  },
  "tower-theater-miami": {
   "type": "trivia",
@@ -1219,15 +1156,8 @@ export const MIAMI_MISSIONS = {
   ]
  },
  "miami-dade-county-auditorium": {
-  "type": "trivia",
-  "text": "Find out which tenor made his American debut here.",
-  "question": "Which tenor made his American stage debut at the Miami-Dade County Auditorium in 1965?",
-  "options": [
-   "Plácido Domingo",
-   "José Carreras",
-   "Andrea Bocelli",
-   "Luciano Pavarotti"
-  ]
+  "type": "photo",
+  "text": "Take a photo of the Miami-Dade County Auditorium building on West Flagler Street, with its name in the shot."
  },
  "olympia-theater-gusman": {
   "type": "trivia",
@@ -1252,48 +1182,27 @@ export const MIAMI_MISSIONS = {
   ]
  },
  "hoy-como-ayer": {
-  "type": "trivia",
-  "text": "Find out when Hoy Como Ayer first opened.",
-  "question": "In what year was Hoy Como Ayer founded on Calle Ocho?",
-  "options": [
-   "1979",
-   "1988",
-   "1999",
-   "2010"
-  ]
+  "type": "photo",
+  "text": "Take a photo of the Hoy Como Ayer sign on Calle Ocho, with the name in the shot."
  },
  "churchills-pub": {
   "type": "trivia",
-  "text": "Find out who Churchill's Pub is named after.",
-  "question": "Who did Dave Daniels name Churchill's Pub after?",
+  "text": "Find out when Churchill's Pub was established.",
+  "question": "In what year was Churchill's Pub established?",
   "options": [
-   "His grandfather, Bill Churchill",
-   "Winston Churchill",
-   "Churchill Downs racetrack",
-   "A ship called the Churchill"
+   "1959",
+   "1979",
+   "1999",
+   "2009"
   ]
  },
  "lagniappe-miami": {
-  "type": "trivia",
-  "text": "Find out which city inspired Lagniappe.",
-  "question": "Lagniappe is a wine bar and backyard inspired by which city?",
-  "options": [
-   "New Orleans",
-   "Paris",
-   "Barcelona",
-   "Havana"
-  ]
+  "type": "photo",
+  "text": "Take a photo of the Lagniappe sign on NE 2nd Avenue, with the name in the shot."
  },
  "bougainvilleas-old-florida-tavern": {
-  "type": "trivia",
-  "text": "Find out how old Bougainvillea's cottage is.",
-  "question": "Bougainvillea's Old Florida Tavern is housed in a Florida cottage from which decade?",
-  "options": [
-   "The 1950s",
-   "The 1970s",
-   "The 1890s",
-   "The 1920s"
-  ]
+  "type": "photo",
+  "text": "Take a photo of the Bougainvillea's Old Florida Tavern sign, with the name in the shot."
  },
  "sanguich-de-miami": {
   "type": "trivia",
@@ -1307,36 +1216,29 @@ export const MIAMI_MISSIONS = {
   ]
  },
  "la-camaronera": {
-  "type": "trivia",
-  "text": "Find out what fish goes in La Camaronera's pan con minuta.",
-  "question": "What fish is in La Camaronera's pan con minuta sandwich?",
-  "options": [
-   "Mahi-mahi",
-   "Cod",
-   "Snapper",
-   "Tuna"
-  ]
+  "type": "photo",
+  "text": "Take a photo of the La Camaronera sign on West Flagler Street, with the name in the shot."
  },
  "azucar-ice-cream-little-havana": {
   "type": "trivia",
-  "text": "Find out what's crushed into Azucar's Abuela Maria flavor.",
-  "question": "What cookie is crushed into Azucar Ice Cream Company's Abuela Maria flavor?",
+  "text": "Find out when Azucar Ice Cream Company was founded.",
+  "question": "In what year was Azucar Ice Cream Company founded in Little Havana?",
   "options": [
-   "Maria cookies",
-   "Oreos",
-   "Graham crackers",
-   "Shortbread"
+   "2001",
+   "2011",
+   "2016",
+   "2021"
   ]
  },
  "miami-city-cemetery": {
   "type": "trivia",
-  "text": "Find out how much land the Brickells sold for this cemetery.",
-  "question": "How many acres did William and Mary Brickell sell the city for Miami City Cemetery?",
+  "text": "Find out who the \"Mother of Miami\" is.",
+  "question": "Which woman, called the Mother of Miami, is buried at Miami City Cemetery?",
   "options": [
-   "25",
-   "10",
-   "50",
-   "100"
+   "Mary Brickell",
+   "Julia Tuttle",
+   "Marjory Stoneman Douglas",
+   "Flora McFarlane"
   ]
  },
  "miami-city-hall-dinner-key": {
@@ -1356,32 +1258,18 @@ export const MIAMI_MISSIONS = {
   "question": "How was the Fort Dallas barracks moved to Lummus Park?",
   "options": [
    "Lifted in one piece by a crane",
-   "Taken apart block by block and barged down the river",
+   "Taken apart in sections and moved",
    "Hauled whole on a railroad flatcar",
    "Rolled on logs along the riverbank"
   ]
  },
  "kendall-indian-hammocks-park": {
-  "type": "trivia",
-  "text": "Count the disc golf holes at this park.",
-  "question": "How many holes of disc golf does Kendall Indian Hammocks Park have?",
-  "options": [
-   "9",
-   "18",
-   "36",
-   "54"
-  ]
+  "type": "photo",
+  "text": "Take a photo of the Kendall Indian Hammocks Park name sign at the entrance."
  },
  "ad-barnes-park": {
-  "type": "trivia",
-  "text": "Find out the name of A.D. Barnes Park's nature center.",
-  "question": "What's the name of the nature center at A.D. Barnes Park?",
-  "options": [
-   "Sense of Wonder Nature Center",
-   "Pine Rockland Discovery Center",
-   "Oak Hammock Learning Center",
-   "Wild Florida Nature Center"
-  ]
+  "type": "photo",
+  "text": "Take a photo of the A.D. Barnes Park name sign at the entrance."
  },
  "simpson-park-hammock": {
   "type": "trivia",
@@ -1419,7 +1307,7 @@ export const MIAMI_MISSIONS = {
  "panther-coffee-wynwood": {
   "type": "trivia",
   "text": "Find out when Panther Coffee was founded.",
-  "question": "In what year was Panther Coffee founded by Leticia and Joel Pollock?",
+  "question": "In what year was Panther Coffee founded in Miami?",
   "options": [
    "2001",
    "2015",

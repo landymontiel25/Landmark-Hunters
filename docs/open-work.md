@@ -42,6 +42,373 @@ the PR that finishes it.
   Francisco "Golden Gate icons", Madrid "world-class art", Villanova
   "Campus icons", Paris "Icons, romance", Frankfurt "Major European
   airport hub". Not verified live on a phone.
+## Cape Town facts sourced (2026-12-09, NOT verified live)
+
+- **Every fact in `src/data/landmarks.capetown.js` now cites an https page**
+  (`factSources`). Of the 737 facts on the 77 landmarks that stay, none
+  is kept word for word: 489 are rewritten to what the source says (15 of
+  them corrected where the source disagreed), 24 are new from the same
+  pages, and 2 were added from a page read in this pass (the DHL Stadium
+  name, the Noon Gun viewing point). 249 dropped: 236 with no source found
+  and 13 that broke the rules (Camps
+  Bay's and Clifton's Blue Flag status, Kirstenbosch's concert series, the
+  Rhodes Memorial café that burned in 2021, Muizenberg's huts "slated for
+  replacement", Kloof Street House's "inspired fusions", the Baxter's "part
+  of the University of Cape Town" and the Auwal Mosque's "currently led
+  by"; then in review The Bungalow's sundowners at golden hour, the
+  Science Centre's school group visits, the Baxter's "aims to present",
+  Truth Coffee's business supply line and La Colombe's executive chef).
+  Review also took "toll" out of Chapman's Peak and Noordhoek, "throughout
+  the evening" out of Gold, the United Kingdom comparison out of Table
+  Mountain's plant count, and the chef out of La Colombe's summary. 515
+  facts in all; 68 of the 77 landmarks have 5 or more.
+- **Summaries rewritten plainly** from each landmark's own facts. Four tips
+  stay (Cape Point, Artscape, the Baxter, Llandudno); the rest (dashes,
+  tickets, hours, visit lengths, "best", "popular") are gone. The tagline
+  ("Table Mountain, beaches, wine & Cape heritage") already passes.
+- **Places:** Mzoli's removed: closed indefinitely since May 2021, founder
+  died June 2026 (https://en.wikipedia.org/wiki/Mzoli%27s); its photo
+  credits and rating no-match entry went with it (it had no onboarding
+  legs). Cape Town Stadium renamed "DHL Stadium" (officially since 2021,
+  https://en.wikipedia.org/wiki/Cape_Town_Stadium); its facts keep the
+  original name and one fact explains the change. The Cape Wheel re-pointed
+  to OpenStreetMap's wheel on Breakwater Lane (way 422170709), matching
+  https://capewheel.co.za/ ("now located on Breakwater Boulevard"); its
+  Cape Town onboarding legs refetched (`onboardingRoutes.json`, Cape Town
+  legs only). Oranjezicht City Farm Market already sits on OSM's new
+  market (way 1456471920, check_date 2025-12-06), so it stays put. "Signal
+  Hill & the Noon Gun" stays: it is the Signal Hill area, not the viewing
+  point, which has been closed to the public since around 2021
+  (https://en.wikipedia.org/wiki/Noon_Gun); a fact says so.
+- **Still open:** Africa Café and the Springbok Experience Rugby Museum keep
+  0 facts. Africa Café's domain is parked, but OSM still maps it as a
+  restaurant (node 1831572236). The Springbok Experience's domain no longer
+  resolves and OSM has no element near the Waterfront, but no page says it
+  closed. Sea Point Pavilion, Harbour House, The Bungalow, the Baxter, La
+  Colombe, Truth Coffee and the Science Centre have 1 to 4 facts. Not verified live on a phone.
+- **`src/data/capetownFacts.test.js`** holds Cape Town to the Madrid and
+  Milan rules: an https source per fact; no opinion words, rankings, prices
+  (including "free", but not "free-range"), hours or weekday schedules
+  (English and Afrikaans day names), ratings or awards (Blue Flag,
+  New7Wonders), house-number addresses, chain or parent lines ("part of the
+  Iziko group"), future plans or dashes; full sentences with no dangling
+  "It", "here" or "also"; no "toll", "throughout the evening",
+  sundowners or golden hour, "aims to", "as many as in", "led by" or
+  "executive chef"; the same on summaries, tips and the tagline. It
+  also pins the Cape Wheel and Oranjezicht points, the DHL Stadium name, and
+  keeps Rhodes Memorial café, Muizenberg hut and Pot Luck Club sister lines
+  out.
+## Paris facts sourced (2026-12-09, NOT verified live)
+
+- **Every fact in `src/data/landmarks.paris.js` now cites an https page**
+  (`factSources`). Of the 326 facts on the 51 landmarks, none were kept word
+  for word, 290 rewritten to what the source says (13 of them corrected where
+  the source contradicted the old line), 4 new; 32 dropped (no source found,
+  or they broke the fact rules: weekly closing days, "free", "most visited",
+  "one of the oldest", "Europe's largest"; Le Duplex's DJ line went in
+  review, its source being a dated event listing). 294 facts in all; 50 of
+  the 51 landmarks have 5 or more. Le Duplex keeps 4: no other source found.
+- **Summaries rewritten plainly from each landmark's facts; tips trimmed.**
+  Ten tips stay, each resting on a fact (Sacré-Cœur dome, Luxembourg boats,
+  Concorde obelisk, Conciergerie, Bouillon Chartier, Harry's, Père Lachaise,
+  Grand Rex, Palais-Royal, Cluny); the rest (tickets, closing days, "free",
+  sunset, "every hour after dark") are gone.
+- **Eiffel Tower sparkle:** kept as the 20,000 bulbs that sparkle for five
+  minutes at a time, with no hour or after-dark schedule. **Accor Arena:** the
+  Paris Masters line is past tense ("until 2024"); nothing says it still
+  hosts the tournament.
+- **Paris tagline** in `src/data/regions.js` is now "Monuments, museums & Left
+  Bank cafés" (was "Icons, romance & the City of Light").
+- **`src/data/parisFacts.test.js`** mirrors the Madrid and Milan tests: https
+  source per fact, no opinion words (incl. major, important, classic,
+  reputation, known for), rankings, prices or admission, hours or schedules
+  (English and French day names, "every hour", "hourly", "nightly"), ratings
+  or awards, house-number addresses (English and French street forms), chain
+  or group lines, future plans or dashes; full sentences with no dangling
+  start, "here" or "also"; "free" (food terms like gluten-free aside),
+  "pioneering", "distinguished", "sensation", "celebrated" and French clock
+  times ("23h", "heures"); the same for summaries and tips,
+  `isCleanFact` on all three, the tagline, and the two checks above.
+- **Still open:** not verified live on a phone.
+
+## Milan facts sourced (2026-12-09)
+
+- **Every fact on the 108 Milan and Monza landmarks now cites an https
+  page** (`factSources`), held by `src/data/milanFacts.test.js` to the
+  Madrid rules plus Italian day names, awards, chain or parent-group lines
+  (Campari, LVMH) and future plans. Of the 1,080 old facts, 304 had no
+  source and were dropped; 674 rewritten to what a page states (33 of them
+  corrected where a page contradicted the old line); 71 new sourced facts
+  added; 31 more dropped in review (San Siro demolition plan, the Last
+  Supper's 15-minute visits, La Scala's yearly season opening, Gallerie
+  d'Italia's bank and foundation owners, Torre Branca's closed rooftop
+  bar, the Bosco Verticale award, Camparino's Campari family line, reservation and
+  schedule lines, a UniCredit Tower height that disagreed with its own
+  page). 99 of 108 landmarks have 5 or more facts.
+- **Summaries rewritten** from each landmark's own facts; every Milan tip
+  dropped (booking, hours, queues and prices). The region tagline was
+  already plain.
+- **Gelateria La Romana (Monza)** was pinned in Milan; now at OSM node
+  2371151034 (Via Carlo Alberto, Monza). Its only sources are the chain's,
+  so it has no facts.
+- **No facts, still open on OSM:** Trattoria Milanese, San Giorgio
+  ristorante pizzeria, Latteria San Marco, Mag Cafè, Gelateria La Romana.
+  Saint Georges Premier keeps one fact (its site returns 403; OSM maps it
+  open). Add sourced facts when a page states them.
+- **Open: Ratanà moves to Piazza Alvar Aalto on 15 January 2027.** The pin
+  stays on Via Gaetano de Castillia until then, and the facts about that
+  building are gone. After the move, re-point it to OSM's new node.
+- **Open: Armani/Silos closes for renovation after 20 December 2026 until
+  some time in 2027.** Kept, with no hours facts; check it reopened before
+  promoting it.
+
+## Clock-dependent tests (2026-12-09)
+
+- **Fixed:** the daily-limit photo test in `src/lib/usePlacePhoto.test.jsx`
+  failed in the last ~5 minutes of every hour (the "until the next hour"
+  pause ended mid-test). It now pins the clock to 10:10 local, and a new
+  case starts at 10:58 and checks lookups resume at 11:00.
+  `placePhoto.prefetch.test.js` now pins local time too (a UTC instant was
+  off by 30 minutes in half-hour time zones).
+- **Still open:** `src/lib/leaderboard.test.js` (periodKeys, 2 tests) and
+  `src/lib/streaks.test.js` (up to 8 tests) fail when `TZ` isn't UTC
+  (checked America/New_York and Asia/Kolkata). The tests pass UTC instants
+  and say "UTC midnight", but the code reads local dates. Needs a decision
+  on which is right before changing either; run with `TZ=UTC` until then.
+
+## Miami facts pass 2 (2026-12-09, cleanup and sourcing)
+
+- **Removed 262 Miami facts:** 3 with opinion words (Versailles' "World's
+  Most Famous", La Camaronera's "Famous for", Macondo's "favorites"), 6
+  weekly or monthly schedules, 2 more (Titanic Brewing's repeated
+  "Opened in 1997.", and Miami Twice's "Established in 1985" line, cited
+  only to a login-walled Instagram page), and 251 about a whole chain or
+  group rather
+  than the place: chain size, other or sister branches, "Part of X,
+  founded in ...", parent companies, and every OSM "Part of the X chain"
+  line (hand-picked, Coral Gables and Key Biscayne landmarks included;
+  the last 6 in review: New York Roma Pizza's 1982 and 1996 family lines,
+  The Henry's Fox Restaurant Concepts, E11EVEN's OSM "Run by 11USA Group",
+  Cvltvra's Hilton Curio Collection line, whose page couldn't be read to
+  confirm The Gabriel Miami, and Beaudevin's HMSHost). A
+  line about this branch itself stays ("the original Matsuri"). The sourced
+  ones are also gone
+  from `scripts/osm-import/web-facts.json`, so a pack rebuild doesn't bring
+  them back.
+- **Weekday rule broadened** in `isCleanFact` and
+  `src/data/miamiFacts.test.js`: "Friday is ...", "Sunday ... markets
+  are", "every Tuesday", "Saturday nights", "first Friday of". TGI Fridays,
+  Good Friday, Black Friday and capitalized names ("Sunday Night Lasagna")
+  stay.
+- **Missions:** every trivia mission that rested on a removed fact now asks
+  about another sourced fact of the place, or is a photo mission where none
+  is left. (Counts after the whole pass are under Missions below.)
+- **Summaries and tips:** 40 Miami summaries with opinion words, rankings
+  (largest, oldest, first, most photographed; 18 of them), prices,
+  hours or schedules rewritten from the place's own facts; 15 such tips
+  dropped. `miamiFacts.test.js` now checks `summary` and `tip` too.
+- **Official Onboarding pitches (Test tab, all cities):** 25 swipe-card
+  lines with rankings or opinion words ("oldest standing structure", "most
+  famous", "world's largest", "institution", "best viewpoints") rewritten
+  from the place's own facts; a historical first or only stays.
+  `src/screens/officialOnboardingPitches.test.js` holds them to the fact
+  rules.
+- **OpenStreetMap and Wikidata sources:** a pack fact that `transform.js`
+  `factsFromTags` produces from the place's own element's current tags
+  (checked against the OSM API on 2026-12-09) now cites that element's
+  page: 696 facts. A fact `factsFromWikidata` renders from the place's
+  Wikidata item's claims (re-checked against Wikidata the same day) cites
+  `https://www.wikidata.org/wiki/<Q>`: 28 facts. `toPlace` emits both
+  sources, `withWebFacts` keeps them and `build-packs.mjs` keeps them on a
+  rebuild from packs. Not cited: address-located Key Biscayne places (their
+  osmUrl is the address's object) and 3 facts whose tag has since changed.
+- **Generator, all regions:** `factsFromTags` no longer writes "Part of the
+  X chain" from the `brand` tag (a branch already got no "Run by" line), and
+  a branch tagged with its chain's own Wikidata item gets none of the
+  chain's Wikidata facts. Other regions' packs still carry their old chain
+  lines until each city's own rebuild PR.
+- **Every Miami fact now cites a page** (`miamiFacts.test.js` checks it for
+  built-in landmarks and packs, no allowlist). The 1,282 unsourced facts on
+  the 176 built-in landmarks: 523 confirmed as written, 366 rewritten to
+  what a page states (21 of them corrected where a page contradicted
+  them), 393 dropped (361 no page found; 7 resting only on a search
+  snippet or image caption, among them Superblue's opening year, the
+  Philip Johnson complex, Peacock Park's Bay View Inn; 19 with opinion,
+  schedule or group-level wording such as "vibrant", "most photographed",
+  "every night", Ariete Hospitality Group; 6 that broke the fact rules).
+  The 24 unsourced pack facts are gone (3 changed OSM tags, 21 Key
+  Biscayne cuisine lines with no cited page). Mary's Cafe's fact lost its
+  "24-hour", so the mission allowlist is gone too.
+- **New facts:** 59 researched facts added (56 to pack places, kept in
+  `scripts/osm-import/web-facts.json` so a rebuild keeps them; 3 to
+  built-in landmarks). 22 others left out: chain-wide pages or menus
+  (Pizza Hut, Freddo flavors, Mister 01, Mammamia, SoCal Tacos, Pinecrest
+  Bakery, Iron Sushi, La Birra Bar; the brand lines Freddo, Mammamia and
+  La Birra Bar already had went in the review below), North Italia's weekend brunch and
+  happy hour, and Shorty's Dadeland closing notice (closes 2026-12-27 per
+  https://www.shortys.com/; remove the place after that date). 2 more fail
+  `okWebFact` (a "Star Island" and a "72 hours" line).
+- **Review fixes (same day), 182 facts:** street addresses (78: 58
+  rewritten to keep the rest, e.g. "on Watson Island", 20 dropped),
+  brunch, weekend, weekly and monthly runs (28: 17 rewritten, 11 dropped),
+  chain, brand, outpost, franchise and restaurant-group lines (52: 40
+  dropped, 12 rewritten), lines with no subject (Peacock Park's Munroe line
+  dropped; Vicky Bakery, Dadeland Macy's and both Coyo Tacos now name the
+  place), opinion, guide and admission lines (16: "finest", "unique",
+  "draws crowds", "oldest breweries", every Michelin and Yelp mention,
+  "Paid admission", "admission varies"), Sunset Place's Wikidata "Founded
+  in 1999" (Wikipedia's December 18, 1998 stays), Superblue's
+  self-description, and Ball & Chain's Henry Schechtman line (now: he, Ray
+  Miller and others bought it in the 1950s, per its history page).
+  Graziano's Market lists the Graziano family before "The family's ...".
+- **Re-review fixes (same day), 128 facts:** rankings (43: "largest",
+  "oldest", "one of the largest", "third-largest", "bills itself as the
+  first/oldest", e.g. Zoo Miami, HistoryMiami, Freedom Tower, The Barnacle,
+  Gesu, Arsht, the Everglades, Titanic, the Dadeland Macy's; 19 rewritten
+  to the plain fact, 24 dropped; a place's own historical first such as
+  "first hotel on the mainland" stays), chain, location and group lines
+  (42: "Nth location", "first U.S. location of", "flagship of", "This
+  Coral Gables location", every "<X> Hospitality", "The first La Carreta
+  opened"; the two Concourse D lines now read "Sits at Concourse D in
+  Miami International Airport"), opinion (14: every "Known for" now
+  "Serves"/"Has", "authentic", "elaborate, theatrical", the James Beard
+  line), fees and service times (24: the Rickenbacker toll, separate
+  tickets, every free-admission line, "around the clock", all-day
+  breakfast, late night), lines a page didn't support (4: Islas Canarias'
+  "west Miami-Dade", Churchill's "Little Haiti", Suviche's pisco bar,
+  Zak the Baker's café now in its page's words) and The Counter's
+  dangling Impossible line.
+- **`isCleanFact` (app-wide, fact bullets):** also skips a sentence that is
+  only an address ("Located at 285 Aragon Avenue", "Its address is ...",
+  "Opened at 830 Brickell Plaza"), brunch, weekly and weeknight runs,
+  "weekend brunch/hours/nights", "<verb> on weekends", weekday "night"
+  events, chain, brand, outpost, franchisee and restaurant-group lines,
+  "<has/opened/grew to> ... locations", Michelin and Bib Gourmand, being
+  listed or rated on Yelp, Tripadvisor or Zagat, "award-winning", and
+  admission, free or paid (owner: no prices). Numbers, names and words in
+  facts about something else pass: "The Grateful Dead lived at 710
+  Ashbury Street", "1 Hacker Way", "24 Willie Mays Plaza", "the PayPal
+  Mafia ... Yelp", "Office of Undergraduate Admission", "chain-link
+  fencing", "a weekend hobby", "played on weekends for decades", "The
+  Eagles franchise", "filmed at several locations", and a height ("The
+  pass stands at 9,717 feet", "Stands at 3,089 meters"). Against main it
+  hides 243 more of the 14,829 non-Miami facts: 80 address-only lines, 52
+  schedules, 43 guide or rating lines, 35 free-admission lines, 33 chain
+  lines. Two Philly places are left with no bullet (Dawson Street Pub's
+  weekly music nights, The Pembrook Shop's Yelp line).
+- **Miami's stricter checks:** `miamiFacts.test.js` holds every Miami fact
+  to `isCleanFact` and also to Miami-only rules: no street number anywhere
+  in a fact, no rankings, no chain or location lines, no "known for",
+  "authentic", awards, all-day or late-night service, tolls or ticketing,
+  and no "free" as a cost ("free parking", "free fitness classes", "free
+  Wi-Fi", "free live musical acts"; 13 such lines lost the word, the
+  domino-club membership and Rathskeller trivia-night lines went).
+  Free-range, gluten-free, contact-free and "fly free" stay.
+- **Generator, all regions (review):** `factsFromTags` no longer writes an
+  "Address: ..." line (`addressOf` is gone, `withWebFacts` drops old
+  ones), and a branded place (`brand` or `brand:wikidata`) gets no
+  Wikidata "Run by"/"Owned by" line. `build-packs.mjs`'s rebuild from packs
+  is lossless (`transform.js` `rebuildFromPack`: same fact order, sources,
+  credits and key order, only web-facts.json changes applied);
+  `scripts/osm-import/rebuildPacks.test.js` checks every Miami pack comes
+  back byte for byte.
+- **Places with 5 or more facts:** 524 of 1,045 before this pass, 428
+  after (dropping unsourced, address, schedule, ranking and chain lines
+  outweighed the additions). 617 are short of 5, 21 of them with no facts
+  at all.
+  Another research pass would fill them.
+- **Missions:** 61 built-in missions changed in the sourcing step. 24
+  point at the rewritten fact (answer unchanged; options or wording
+  adjusted where the new text says it differently, e.g. Venetian Causeway
+  opened 1925, not 1926); 23 now ask about another sourced fact of the
+  place; 14 became photo missions (no sourced fact left, e.g. News Cafe,
+  Regatta Park, A.D. Barnes Park). The review changed 31 more: 10 point at
+  the rewritten fact, 19 ask about another sourced fact (both Freddos,
+  Maman, Maple & Ash, Quinto and others), 2 became photo missions (Carrot
+  Express, downtown Macondo). The re-review changed 21 more: 5 point at
+  the rewritten fact with the question reworded (South Beach now asks about
+  its late-1980s renaissance), 15 ask about another sourced fact
+  (Divieto, RedBar, Barton G, Fuku, Novikov, Zuma, Lafayette, Milos and
+  others), 1 became a photo mission (Café Bastille). 697 trivia missions
+  remain, each on a
+  verbatim, sourced fact. The 34 Coral Gables and Key Biscayne built-ins
+  still have no mission (`apply-miami-missions.mjs` covers the Miami list
+  and the packs only).
+- **Time Out Market Miami:** kept. It is missing from Time Out's markets
+  list and the old timeoutmarket.com/miami page redirects to it, but no
+  page found states that the Miami market closed. Check again.
+- **Jewish Museum of Florida-FIU:** FIU announced in 2026 that the museum
+  becomes independent again with an FIU partnership (fact updated, source
+  https://news.fiu.edu/2026/jewish-museum-of-florida-begins-new-chapter-as-independent-organization-while-maintaining-fiu-partnership).
+  The landmark's name still says "-FIU"; renaming is the owner's call.
+- **`src/data/ratingSourceIds.json`:** no Google place ID is shared by two
+  landmarks anymore. Where one key was clearly the place (the hand-picked
+  landmark, or the main entity over a gallery, market or visitor center)
+  the other key lost the ID; where two same-name outlets couldn't be told
+  apart (airport Corona Beach House, Cafe Versailles, Budweiser Brew House,
+  Creep Records, Salvadore Park and its tennis center) both did. 28 IDs
+  went in all: 15 Miami, 10 Philly pack places, San Francisco's Salesforce
+  HQ, and the two NYC street-address IDs (South Street Seaport, Theater
+  District).
+  The server's catalog matching finds these at runtime.
+
+## Madrid facts sourced (2026-12-09, NOT verified live)
+
+- **Every fact in `src/data/landmarks.madrid.js` now cites an https page**
+  (`factSources`). Of the 1,095 facts on the 114 landmarks that stay, 80
+  are kept word for word with a source, 575 rewritten to what the source
+  says (or to drop an opinion word, ranking, schedule or dangling "It/Its"),
+  105 new; 440 dropped (no source found, or they broke the fact rules).
+  Review pass (same day): 85 more reworded (subject-less fragments such as
+  "Opened in 1904" now name the place and end with a period; "here",
+  "major", "late-night", "every year", "each season", "through the day",
+  "the first talking picture released in Spain", "one of only four" taken
+  out) and 14 dropped (Las Ventas' "every bullfighter's ambition",
+  Lhardy's "romantic atmosphere", the Zarzuela racecourse's season and
+  night-race schedule, Parques Reunidos operator lines, the unsourced
+  "cradle of the Movida", the off-topic Plaza Mayor and UNESCO lines, and
+  7 repeats of a fuller fact). 746 facts in all; 112 of the 114 landmarks
+  have 5 or more. La Ardosa's page (grupoardosa.es) reads fine with a
+  browser User-Agent, so its Pilsner Urquell fact stays; its "since 1892"
+  line was about the Ardosa bodegas as a group and now only places it on
+  Calle de Colón.
+- **Summaries rewritten plainly and tips trimmed:** every summary states
+  plain facts from its landmark. Six tips stay, rewritten from the
+  landmark's own facts (Casa Alberto, La Bola, La Casa del Abuelo, Los
+  Galayos, Museo de América, Puerta de Toledo); the rest (tickets, "free",
+  hours, "go after midnight", "cheap seats") are gone.
+- **Places:** Rocambolesc removed (its own shop list,
+  https://rocambolesc.com/es/tiendas, has only Girona, Salt and Barcelona;
+  Nominatim has no Rocambolesc in Madrid); its two onboarding route legs
+  dropped. Café Central moved into the Ateneo de Madrid (Calle del Prado,
+  per https://cafecentralmadrid.com/contacto): renamed "Café Central
+  Ateneo" and re-pointed to OpenStreetMap's Ateneo building (relation
+  22449567; the café itself isn't in OSM). Villa Rosa renamed "Tablao
+  Flamenco 1911" (https://tablaoflamenco1911.com/es/; Spanish Wikipedia
+  explains the name dispute, not the new name); its OSM point is unchanged.
+  Café Berlín: OSM already has it at its post-2016 venue on Costanilla de
+  los Ángeles (berlincafe.es/contacto), so it stays put. Onboarding legs
+  for the changed Madrid days refetched (`onboardingRoutes.json`, Madrid
+  legs only).
+- **Still open:** Heladería Véneta and Casa Julio keep 0 facts: no source
+  found, but nothing shows them closed (both still in OSM; Casa Julio's
+  website domain now belongs to someone else). Not verified live on a
+  phone.
+- **Also:** Café Central's old Google ID (the Plaza del Ángel listing) is
+  out of `src/data/ratingSourceIds.json`, so the server's catalog matching
+  finds the new one at runtime. Heladería Véneta's neighborhood is now
+  "Sol" (its OSM point is on Calle de Galdo), not Chamberí. Madrid's tagline
+  in `src/data/regions.js` is now "Royal palaces, art museums & tapas" (was
+  "world-class art").
+- **`src/data/madridFacts.test.js`** fails on any Madrid fact without an
+  https source, or with an opinion word, ranking, price, hours or weekday
+  schedule, rating, street address, chain fact, dash or dangling start, and
+  runs the same checks on summaries and tips (plus "free"), plus
+  `isCleanFact` from `src/lib/factBullets.js` on facts, summaries and tips.
+  It also catches "first ... in Spain/Europe/the world", "one of only",
+  "major", "ambition", night races and shows, "late-night", "every year",
+  "each season/summer/year", "through the day", and, in facts, "here", a
+  subject-less start ("Opened ...", "Is ...") or a missing final period.
 
 ## Park City pin fixes: Cortona moved, shared pins fanned out (2026-12-09, NOT verified live)
 
@@ -468,6 +835,7 @@ the browser in light/dark mode yet -- screenshot both before calling it done.
 - Design-language conflicts the owner asked for: green on these answers
   (the doc says no green in new screens) and an exclamation mark in
   Mapr's closing line (the doc says none).
+
 ## Guest accounts: sign up last on the iPhone app (2026-12-03, NOT verified live)
 
 Firebase anonymous "guest" accounts so the iPhone app's real onboarding can
@@ -555,6 +923,7 @@ Still to do:
   `scripts/rules-test.mjs`) were NOT run locally (no Java on the Mac); CI's
   `rules` job runs them.
 - Not verified live on a phone.
+
 ## Official Onboarding Act 2, step 5: two pages, a numbered list, Save to itinerary (2026-12-03)
 
 Test tab simulation only (`RouteScene` in `src/screens/OfficialOnboardingLab.jsx`).
@@ -573,6 +942,7 @@ and never writes to Firestore, localStorage or sessionStorage (owner
 decision, 2026-12-03). A "Saved to itinerary ✓" status line fills in above
 the button, which turns into Next; the final summary lists the saved stops.
 Checked on a local dev server only, NOT verified live.
+
 ## Official Onboarding Act 1 Scene 1: vector "A trip built around you" (2026-12-03, NOT verified live)
 
 The first intro card of the Test tab's Official Onboarding no longer shows
@@ -601,6 +971,7 @@ rating counts toward the 10, so the rate step never asks about that place
 again. A check-in count read that hangs past the slow-load wait drops the step
 and goes on to rating. Done in code and unit tests; NOT verified live (no
 device or browser run of a fresh sign-up yet).
+
 ## Official Onboarding Act 1 Scene 3: gray place pins, one "you are here" dot (2026-12-03, NOT verified live)
 
 Test tab only (a simulation, nothing saved). Intro screen 3's map
@@ -1053,6 +1424,7 @@ Checked and found fine:
 Tests: `safeHref.test.js`, `userText.test.js`, new cases in
 `post-tip.test.js` and `verify-landmark.test.js`, and a "plain text" block
 in `scripts/rules-test.mjs` (CI's rules job; not run locally).
+
 ## Security pass 8b: full review fixes (2026-12-03, NOT verified live)
 
 Fixed, each with tests:
@@ -1107,6 +1479,7 @@ Owner decisions (not changed here):
 - (b) CHECKIN_RADIUS_ON = false lets every "verified visit" be met from
   anywhere. Consider not paying points while the radius is off.
 - (c) Optional: an Origin header check on the admin dashboard's POST routes.
+
 ## Security pass 6: rate limits (2026-12-03, NOT verified live)
 
 Every `/api` route now has a burst limit. Burst limits are in-memory per
@@ -1210,6 +1583,7 @@ Remaining risks:
   check at all on the AI and Google routes); monitor only logs; enforce
   refuses a missing or bad token. The points routes use
   `APP_CHECK_POINTS_MODE` (enforce by default).
+
 ## Security pass 7: debug off, no internal errors to users (2026-12-03, NOT verified live)
 
 Already off (nothing changed):
@@ -1287,6 +1661,7 @@ Owner actions:
   `https://tile.googleapis.com`; Wikimedia images
   (`https://upload.wikimedia.org`); Google Fonts
   (`https://fonts.googleapis.com`, `https://fonts.gstatic.com`).
+
 ## Security pass 8: dependency updates (2026-12-03, NOT verified live)
 
 `npm audit fix` (never `--force`, no major bump) in each project. Only

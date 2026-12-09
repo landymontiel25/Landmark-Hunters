@@ -93,7 +93,7 @@ export const REGIONS = [
   {
     id: 'madrid',
     name: 'Madrid',
-    tagline: 'Royal palaces, world-class art & tapas',
+    tagline: 'Royal palaces, art museums & tapas',
     city: 'Madrid',
     state: 'Community of Madrid',
     country: 'Spain',
@@ -205,7 +205,7 @@ export const REGIONS = [
   {
     id: 'paris',
     name: 'Paris',
-    tagline: 'Icons, romance & the City of Light',
+    tagline: 'Monuments, museums & Left Bank cafés',
     city: 'Paris',
     state: 'Île-de-France',
     country: 'France',
