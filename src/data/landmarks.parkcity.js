@@ -28,9 +28,11 @@
 // OpenStreetMap (Nominatim, 2026-12-08): the OSM restaurant found by name at
 // its address (each place notes the node or way). Five that OSM doesn't map
 // (Sterling Steak & Lounge, Kuchu Shabu, Matilda, Freshies Lobster Co.,
-// Cortona) use OSM's point for their street address. From Google only the
-// place ID is stored, in ratingSourceIds.json, so the Google rating and photo
-// load live; no Google coordinate, rating or review count is stored here
+// Cortona) use OSM's point for their street address, or for the building
+// at it (Kuchu Shabu, Cortona). Matilda shares Five5eeds' point (same
+// building, OSM maps no separate one), so the map fans the two pins apart
+// on screen (src/lib/fanOutPins.js). From Google only the place ID is
+// stored, in ratingSourceIds.json, so the Google rating and photo load live; no Google coordinate, rating or review count is stored here
 // (Google's terms allow storing only the place ID). Facts naming a "Best of"
 // award were left out.
 const SKIUTAH_PCM = 'https://www.skiutah.com/members/park-city-mountain';
@@ -1062,10 +1064,10 @@ const PLACES = [
     group: 'Eating',
     address: '1612 W Ute Blvd #112, Park City, UT',
     neighborhood: 'Kimball Junction',
-    // OpenStreetMap's point for 1612 Ute Boulevard (a Subway at the same
-    // address, its only point there); OSM has no Cortona (node 4296789369).
-    lat: 40.72497,
-    lng: -111.54239,
+    // OpenStreetMap's point for 1612 West Ute Boulevard (the building, way
+    // 299132653); OSM has no Cortona.
+    lat: 40.72516,
+    lng: -111.54243,
     summary: 'An Italian cafe in Kimball Junction.',
     ...sourced([
       ['Cortona Italian Cafe is located at Kimball Junction, north of Park City.', CASAGO_CORTONA],
