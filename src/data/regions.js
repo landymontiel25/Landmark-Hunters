@@ -194,7 +194,7 @@ export const REGIONS = [
   {
     id: 'frankfurt',
     name: 'Frankfurt',
-    tagline: 'Major European airport hub & gateway',
+    tagline: 'Museums, skyscrapers, Apfelwein taverns & the airport',
     city: 'Frankfurt',
     state: 'Hesse',
     country: 'Germany',

@@ -3,6 +3,43 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Frankfurt facts sourced (2026-12-09)
+
+- **Every fact in `src/data/landmarks.frankfurt.js` now cites an https page**
+  (`factSources`). Of the 193 old facts on the 32 landmarks, 97 had a
+  source; 95 of them are kept, each reworded into a full sentence that names
+  its place (Museum Giersch's "Opened in 2000" gave way to the new dated
+  line, and the Westend campus's "Located on the Campus Westend" and
+  "Anchored by the IG Farben Building" became one line). 53 of the 54
+  rewrites are kept as what a page states (10 of them corrected where a
+  page contradicted the old line: Senckenberg 1821, Städel 1817, Schirn's
+  single nave, Grüneburgpark's Korean garden, the Deutsche Bank Park
+  capacity, the Hauptbahnhof's five halls, the cathedral tower, the
+  Goetheturm reopening in 2020, the Messeturm in 1990, the Kleinmarkthalle
+  building of 1954); Zum Gemalten Haus's district line (about
+  Sachsenhausen, not the tavern) was dropped in review. 23 new sourced
+  facts added; 42 dropped with no source. 171 facts in all; all 32
+  landmarks have 5 or more, so the test has no exceptions.
+- **Notes followed:** the Städel keeps only "founded in 1817", as English
+  Wikipedia states it (the 1815 will line is gone); the Deutsches
+  Architekturmuseum keeps its June 2025 reopening as past history; Museum
+  Giersch has no Goethe University owner line (its name is unchanged);
+  Frankfurt Airport has no terminal count.
+- **Summaries** rewritten plain from the facts for all 32. **Tips:** 27 of 31
+  dropped ("free", closed on Mondays or Sundays, tickets, weekdays,
+  sunset and evening timing, opinion, comparisons, and tips resting on
+  dropped or corrected facts such as the Japanese garden and the three train
+  halls); 4 remain (Zoo, Messeturm, Goetheturm, Commerzbank Tower).
+- **Tagline** in `src/data/regions.js` is now "Museums, skyscrapers,
+  Apfelwein taverns & the airport" (was "Major European airport hub &
+  gateway"; the shared rules read "Major European" as a name).
+- **`src/data/frankfurtFacts.test.js`** runs the shared rules
+  (`checkPlace`, `problems`, `standAlone`) and adds German day names and
+  clock words, staffing, recurring activities, visiting info, side
+  businesses, German meal words, German rankings and US spelling, plus the
+  Städel, Giersch, airport, Grüneburgpark and Hauptbahnhof checks.
+- **Not verified live** on a phone.
+
 ## Shared fact rules (2026-12-09)
 
 - **`src/data/factRules.js`** holds one strictest rule set for every city's
@@ -152,8 +189,8 @@ the PR that finishes it.
   parks & historic restaurants" (was "Icons, ... & legendary eats").
 - **Still open:** other cities' taglines still carry praise words: San
   Francisco "Golden Gate icons", Madrid "world-class art", Villanova
-  "Campus icons", Paris "Icons, romance", Frankfurt "Major European
-  airport hub". Not verified live on a phone.
+  "Campus icons", Paris "Icons, romance" (Frankfurt's was fixed in the
+  Frankfurt facts pass). Not verified live on a phone.
 ## Lake Como facts sourced (2026-12-09)
 
 - **Every fact in `src/data/landmarks.lakecomo.js` now cites an https page**
