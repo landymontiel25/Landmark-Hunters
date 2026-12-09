@@ -5,12 +5,19 @@ the PR that finishes it.
 
 ## Miami facts pass 2 (2026-12-09, cleanup and sourcing)
 
-- **Removed 254 Miami facts:** 3 with opinion words (Versailles' "World's
+- **Removed 262 Miami facts:** 3 with opinion words (Versailles' "World's
   Most Famous", La Camaronera's "Famous for", Macondo's "favorites"), 6
-  weekly or monthly schedules, and 245 about a whole chain or group rather
+  weekly or monthly schedules, 2 more (Titanic Brewing's repeated
+  "Opened in 1997.", and Miami Twice's "Established in 1985" line, cited
+  only to a login-walled Instagram page), and 251 about a whole chain or
+  group rather
   than the place: chain size, other or sister branches, "Part of X,
   founded in ...", parent companies, and every OSM "Part of the X chain"
-  line (hand-picked, Coral Gables and Key Biscayne landmarks included). A
+  line (hand-picked, Coral Gables and Key Biscayne landmarks included;
+  the last 6 in review: New York Roma Pizza's 1982 and 1996 family lines,
+  The Henry's Fox Restaurant Concepts, E11EVEN's OSM "Run by 11USA Group",
+  Cvltvra's Hilton Curio Collection line, whose page couldn't be read to
+  confirm The Gabriel Miami, and Beaudevin's HMSHost). A
   line about this branch itself stays ("the original Matsuri"). The sourced
   ones are also gone
   from `scripts/osm-import/web-facts.json`, so a pack rebuild doesn't bring
@@ -23,9 +30,16 @@ the PR that finishes it.
 - **Missions:** every trivia mission that rested on a removed fact now asks
   about another sourced fact of the place, or is a photo mission where none
   is left. (Counts after the whole pass are under Missions below.)
-- **Summaries and tips:** 22 Miami summaries with opinion words, prices,
+- **Summaries and tips:** 40 Miami summaries with opinion words, rankings
+  (largest, oldest, first, most photographed; 18 of them), prices,
   hours or schedules rewritten from the place's own facts; 15 such tips
   dropped. `miamiFacts.test.js` now checks `summary` and `tip` too.
+- **Official Onboarding pitches (Test tab, all cities):** 25 swipe-card
+  lines with rankings or opinion words ("oldest standing structure", "most
+  famous", "world's largest", "institution", "best viewpoints") rewritten
+  from the place's own facts; a historical first or only stays.
+  `src/screens/officialOnboardingPitches.test.js` holds them to the fact
+  rules.
 - **OpenStreetMap and Wikidata sources:** a pack fact that `transform.js`
   `factsFromTags` produces from the place's own element's current tags
   (checked against the OSM API on 2026-12-09) now cites that element's
@@ -103,7 +117,8 @@ the PR that finishes it.
   Ashbury Street", "1 Hacker Way", "24 Willie Mays Plaza", "the PayPal
   Mafia ... Yelp", "Office of Undergraduate Admission", "chain-link
   fencing", "a weekend hobby", "played on weekends for decades", "The
-  Eagles franchise", "filmed at several locations". Against main it
+  Eagles franchise", "filmed at several locations", and a height ("The
+  pass stands at 9,717 feet", "Stands at 3,089 meters"). Against main it
   hides 243 more of the 14,829 non-Miami facts: 80 address-only lines, 52
   schedules, 43 guide or rating lines, 35 free-admission lines, 33 chain
   lines. Two Philly places are left with no bullet (Dawson Street Pub's

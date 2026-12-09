@@ -129,6 +129,9 @@ describe('factBullets (owner, 2026-12-09)', () => {
       'The team joined the league as an expansion franchise in 1995.',
       'This downtown cafe at 240 North Miami Avenue opened in 2024.',
       'Filmed at several locations around the city.',
+      // A height, not an address.
+      'The pass stands at 9,717 feet on the Wasatch Crest.',
+      'Stands at 3,089 meters above sea level',
     ];
     for (const f of good) expect(isCleanFact(f), f).toBe(true);
   });

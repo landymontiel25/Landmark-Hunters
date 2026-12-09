@@ -31,7 +31,7 @@ export const PLACE_PACKS = [
   {
     "region": "miami",
     "category": "local-life",
-    "file": "places/miami/local-life.595b96f19b.json",
+    "file": "places/miami/local-life.bc4a7f88b9.json",
     "count": 98
   },
   {
@@ -55,7 +55,7 @@ export const PLACE_PACKS = [
   {
     "region": "miami",
     "category": "food",
-    "file": "places/miami/food.d86bf1863b.json",
+    "file": "places/miami/food.7c401d54ec.json",
     "count": 543
   },
   {

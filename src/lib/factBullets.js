@@ -45,10 +45,11 @@ const RECURRING =
 // "Opened at 830 Brickell Plaza ...", or a bare "1 Main St, Miami". A
 // number in a fact about something else stays ("The Grateful Dead lived at
 // 710 Ashbury Street", "The address, 24 Willie Mays Plaza, also honors his
-// number 24", "The 1908 Astor Court buildings").
+// number 24", "The 1908 Astor Court buildings"), and so does a height
+// ("The pass stands at 9,717 feet", "Stands at 3,089 meters").
 const STREET_SUFFIX = '(?:St|Street|Ave|Avenue|Blvd|Boulevard|Rd|Road|Dr|Drive|Way|Ct|Court|Pl|Place|Ter|Terrace|Hwy|Highway|Causeway|Plaza|Lane|Ln|Trail|Circle|Parkway|Pkwy|Run|Mile)';
 const ADDRESS_LINE = new RegExp(
-  `^(?:(?:it|this \\w+|the \\w+)\\s+)?(?:is\\s+)?(?:located|sits|stands|opened)(?:\\s+(?:upstairs|downstairs|on the \\w+ floor))?\\s+at\\s+\\d|\\b(?:its|the(?: \\w+'s)?) address is\\b|^\\d{1,5}\\s+(?:[NSEW]{1,2}\\.?\\s+)?[\\w'. ]{1,30}\\s${STREET_SUFFIX}\\b,`,
+  `^(?:(?:it|this \\w+|the \\w+)\\s+)?(?:is\\s+)?(?:located|sits|stands|opened)(?:\\s+(?:upstairs|downstairs|on the \\w+ floor))?\\s+at\\s+(?![\\d,.]+\\s*(?:feet|foot|ft|meters?|metres?|m)\\b)\\d|\\b(?:its|the(?: \\w+'s)?) address is\\b|^\\d{1,5}\\s+(?:[NSEW]{1,2}\\.?\\s+)?[\\w'. ]{1,30}\\s${STREET_SUFFIX}\\b,`,
   'i'
 );
 // A line about the chain, brand or restaurant group rather than this place:
