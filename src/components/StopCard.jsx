@@ -1,13 +1,13 @@
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import CheckInButton from './CheckInButton';
 import DirectionsButton from './DirectionsButton';
 import LandmarkThumb from './LandmarkThumb';
 import RatingsSection from './ratings/RatingsSection';
 import { LandmarkGoogleRatingLine } from './ratings/GoogleRatingLine';
-import { costLine, descriptionLine, fallbackWhy, timeLine } from '../lib/stopCard';
-import { loadWhyGo, whyKey } from '../lib/whyGoApi';
+import { costLine, descriptionLine, timeLine } from '../lib/stopCard';
+import { factBullets } from '../lib/factBullets';
 import { missionOf } from '../lib/missions';
-import { StarIcon, TargetIcon } from './HeadingIcons';
+import { TargetIcon } from './HeadingIcons';
 import { safeHref } from '../lib/safeHref';
 
 // One stop on an itinerary (owner, 2026-11-14, 2026-11-15). In this order:
@@ -16,10 +16,11 @@ import { safeHref } from '../lib/safeHref';
 // short description; the buttons (Get directions,
 // Check in; Book now removed, owner 2026-11-16); then "Show more". Show more
 // opens, top first: Free or Needs a ticket, "Time Spent: ~x hr/min",
-// the place's "Mission:" when it has one (the Abacos, owner 2026-11-16),
-// "Why you need to go" (three lines from Mapr, written from the place's
-// own data, api/why-go.js), the place's Google reviews (loaded only when
-// you open it; each lookup is billed), and Remove from trip.
+// 3 to 5 of the place's own facts as plain bullets with no heading (owner,
+// 2026-12-09; they replaced Mapr's "Why you need to go" lines), the place's
+// "Mission:" when it has one (the Abacos, owner 2026-11-16), the place's
+// Google reviews (loaded only when you open it; each lookup is billed), and
+// Remove from trip.
 
 // Google's line under the name (GoogleRatingLine: the rating with its review
 // count and Google's credit, a placeholder while it loads, or "No Google
@@ -29,51 +30,16 @@ function StopRating({ stop }) {
   return <LandmarkGoogleRatingLine landmark={stop} enabled={!stop.external} className="it-stop-rating" />;
 }
 
-function WhyGo({ stop, batch }) {
-  const key = whyKey(stop);
-  // A place found on the web has no catalog data to write from: the honest
-  // lines straight away.
-  const [lines, setLines] = useState(() => (stop.external ? fallbackWhy(stop) : null));
-  useEffect(() => {
-    let live = true;
-    if (stop.external) return undefined;
-    loadWhyGo(batch?.length ? batch : [stop]).then((m) => {
-      if (live) setLines(m[key] || fallbackWhy(stop));
-    });
-    return () => {
-      live = false;
-    };
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps -- the stop is captured by its key
-  return (
-    <section className="it-stop-why" aria-label="Why you need to go" aria-busy={!lines}>
-      <h5>
-        <StarIcon />
-        Why you need to go
-      </h5>
-      <ul>
-        {(lines || [0, 1, 2]).map((l, i) =>
-          lines ? (
-            <li key={i}>{l}</li>
-          ) : (
-            <li key={i} className="it-stop-why-wait" aria-hidden="true">
-              <span />
-            </li>
-          ),
-        )}
-      </ul>
-    </section>
-  );
-}
-
 // `community`: the app's own { avg, count } for the stop (RatingsContext),
 // shown in Show more's Ratings section next to Google's.
-export default function StopCard({ stop, visited, photo, onOpen, onDirectionsInApp, onRemove, checkIn, batch, community = null }) {
+export default function StopCard({ stop, visited, photo, onOpen, onDirectionsInApp, onRemove, checkIn, community = null }) {
   const [open, setOpen] = useState(false);
   // Mounted on the first open and kept, so closing and reopening doesn't
   // look anything up again.
   const [opened, setOpened] = useState(false);
   const panelId = useId();
   const time = timeLine(stop);
+  const bullets = factBullets(stop, { min: 3, max: 5 });
   const toggle = () => {
     setOpen((o) => !o);
     setOpened(true);
@@ -117,8 +83,15 @@ export default function StopCard({ stop, visited, photo, onOpen, onDirectionsInA
                 <li>{stop.external ? 'Might need a ticket' : costLine(stop)}</li>
                 {time && <li>{time}</li>}
               </ul>
-              {/* "Why you need to go" before Mission (owner, 2026-11-19). */}
-              <WhyGo stop={stop} batch={batch} />
+              {/* The place's facts, no heading, before Mission (owner, 2026-12-09).
+                  role="list": Safari drops list semantics when list-style is none. */}
+              {bullets.length > 0 && (
+                <ul className="it-stop-bullets" role="list">
+                  {bullets.map((f) => (
+                    <li key={f}>{f}</li>
+                  ))}
+                </ul>
+              )}
               {missionOf(stop) && (
                 <section className="it-stop-mission" aria-label="Mission">
                   <h5>

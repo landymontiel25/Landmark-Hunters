@@ -1928,19 +1928,6 @@
   "type": "photo",
   "text": "Take a photo of the Siam Dragon sign in its strip mall on North Kendall Drive, with the name in the shot."
  },
- "osm-n10304415773": {
-  "type": "trivia",
-  "text": "Find out when Piola got its start in Treviso.",
-  "question": "In what year was Piola founded in Treviso, Italy?",
-  "options": [
-   "1972",
-   "1994",
-   "1986",
-   "2001"
-  ],
-  "answer": 2,
-  "fact": "Piola was founded in Treviso, Italy, in 1986 by brothers Stefano and Dante Carniato."
- },
  "osm-n10542101409": {
   "type": "trivia",
   "text": "Find out what cuisine Shah of Kebab serves.",
@@ -2364,19 +2351,6 @@
   "type": "photo",
   "text": "Take a photo of the Fat Tuesday sign in Dadeland Mall's Dining Pavilion, with the name in the shot."
  },
- "osm-n12197880118": {
-  "type": "trivia",
-  "text": "Find out which mall Yalla Yalla is in.",
-  "question": "Which mall is Yalla Yalla Lebanese Kitchen located at?",
-  "options": [
-   "Dolphin Mall",
-   "Aventura Mall",
-   "Dadeland Mall",
-   "Brickell City Centre"
-  ],
-  "answer": 2,
-  "fact": "Located at Dadeland Mall."
- },
  "osm-n12197880119": {
   "type": "trivia",
   "text": "Find out where Islas Canarias Cuban Express opened.",
@@ -2792,15 +2766,15 @@
  "osm-n13119804234": {
   "type": "trivia",
   "text": "Find out who's behind Marabu.",
-  "question": "Which chef is behind Marabu Restaurant?",
+  "question": "Which concept chef guides Marabu Restaurant's menu?",
   "options": [
-   "Alberto Cabrera",
+   "Jorge Cabrera",
    "Oscar del Rivero",
    "Gastón Riveira",
    "Giorgio Rapicavoli"
   ],
   "answer": 0,
-  "fact": "Chef Alberto Cabrera is behind the restaurant."
+  "fact": "Concept chef Jorge Cabrera guides the menu."
  },
  "osm-n13119878795": {
   "type": "trivia",
@@ -3797,10 +3771,6 @@
   "answer": 2,
   "fact": "Menu features dishes by chef Lorena Garcia."
  },
- "osm-n2475821298": {
-  "type": "photo",
-  "text": "Take a photo of the Ludo's sign on Main Highway in Coconut Grove, with the name in the shot."
- },
  "osm-n2475853949": {
   "type": "trivia",
   "text": "Find out what Lokal was billed as.",
@@ -4065,17 +4035,8 @@
   "text": "Take a photo of the picnic shelter or the waterfront at Lincoln Park."
  },
  "osm-n358729233": {
-  "type": "trivia",
-  "text": "Find out the official name of this little Grove park.",
-  "question": "What name does the City of Miami officially list Coconut Grove Mini Park under?",
-  "options": [
-   "Bayshore Mini Park",
-   "Grove Mini Park",
-   "Peacock Mini Park",
-   "Commodore Mini Park"
-  ],
-  "answer": 1,
-  "fact": "Officially listed by the City of Miami as Grove Mini Park."
+  "type": "photo",
+  "text": "Take a photo at Coconut Grove Mini Park that shows the park's name sign."
  },
  "osm-n358729861": {
   "type": "photo",
@@ -4300,31 +4261,18 @@
   "answer": 2,
   "fact": "Starbucks calls this store Lincoln & Pennsylvania, store number 13007."
  },
- "osm-n3999711624": {
-  "type": "trivia",
-  "text": "Find out who created Pizza Rustica.",
-  "question": "Who created Pizza Rustica?",
-  "options": [
-   "Marco Bellini",
-   "Luca Ferrante",
-   "Paolo Greco",
-   "Pino Piroso"
-  ],
-  "answer": 3,
-  "fact": "Pizza Rustica was created by its owner, Pino Piroso."
- },
  "osm-n3999997102": {
   "type": "trivia",
-  "text": "Find out when Havana 1957 brings out the saxophone.",
-  "question": "Which night does Havana 1957 on Lincoln Road hold its live saxophone and mojito night?",
+  "text": "Find out what finishes Havana 1957's signature roasted chicken.",
+  "question": "Havana 1957's signature roasted chicken is finished with which sauce?",
   "options": [
-   "Monday",
-   "Sunday",
-   "Tuesday",
-   "Thursday"
+   "Mojo picón",
+   "Guava glaze",
+   "Citrus gravy",
+   "Chimichurri"
   ],
-  "answer": 3,
-  "fact": "Lincoln Road location holds a live saxophone and mojito night on Thursdays."
+  "answer": 2,
+  "fact": "Signature dish is a roasted chicken marinated in house and finished with a citrus gravy."
  },
  "osm-n4000102006": {
   "type": "trivia",
@@ -5097,19 +5045,6 @@
   "type": "photo",
   "text": "Take a photo of the Starbucks sign on Crandon Boulevard in Key Biscayne."
  },
- "osm-n5192839521": {
-  "type": "trivia",
-  "text": "Find out where The Butcher Shop's sibling opened.",
-  "question": "The Wynwood Butcher Shop later spawned a sibling location in which city?",
-  "options": [
-   "Orlando",
-   "West Palm Beach",
-   "Tampa",
-   "Key West"
-  ],
-  "answer": 1,
-  "fact": "The Wynwood original later spawned a sibling location in West Palm Beach."
- },
  "osm-n5251280122": {
   "type": "trivia",
   "text": "Find out where this Delta Sky Club is at MIA.",
@@ -5326,23 +5261,6 @@
   "answer": 3,
   "fact": "Located inside the Lincoln Eatery food hall."
  },
- "osm-n5629731539": {
-  "type": "photo",
-  "text": "Take a photo of the Genuine Pizza sign or storefront, with the name in the shot."
- },
- "osm-n5635852323": {
-  "type": "trivia",
-  "text": "Find out what Full Bloom was first to do in Miami Beach.",
-  "question": "Full Bloom is described as Miami Beach's first what kind of restaurant?",
-  "options": [
-   "Vegan",
-   "Ethiopian",
-   "Food hall",
-   "Drive-in"
-  ],
-  "answer": 0,
-  "fact": "Described as the first vegan restaurant in Miami Beach."
- },
  "osm-n5645972221": {
   "type": "trivia",
   "text": "Find out how long Cybr Caffe has been around.",
@@ -5359,19 +5277,6 @@
  "osm-n5647692922": {
   "type": "photo",
   "text": "Take a photo of the Fuji Teriyaki Sushi Grill sign or storefront, with the name in the shot."
- },
- "osm-n5674089068": {
-  "type": "trivia",
-  "text": "Find out where 4D gelato is sold.",
-  "question": "Where is the 4D Gelateria brand sold?",
-  "options": [
-   "Only in Italy",
-   "North America, Europe and the Middle East",
-   "Only in Florida",
-   "Asia and Australia only"
-  ],
-  "answer": 1,
-  "fact": "Shop of 4D Gelateria, an Italian gelato brand sold in North America, Europe and the Middle East."
  },
  "osm-n5676900198": {
   "type": "trivia",
@@ -5428,15 +5333,15 @@
  "osm-n5712856822": {
   "type": "trivia",
   "text": "Find out how La Santa Taqueria began.",
-  "question": "Where did La Santa Taqueria begin as a pop-up?",
+  "question": "How did La Santa Taqueria start out?",
   "options": [
-   "The Wynwood Walls",
-   "The Midtown Garden Center",
-   "Bayside Marketplace",
-   "Lincoln Road Mall"
+   "As a farmers market stall",
+   "As a ghost kitchen",
+   "As a food truck",
+   "As a hotel restaurant"
   ],
-  "answer": 1,
-  "fact": "La Santa Taqueria began as a pop-up in the Midtown Garden Center."
+  "answer": 2,
+  "fact": "La Santa Taqueria started as a food truck before opening a brick-and-mortar restaurant."
  },
  "osm-n5714247522": {
   "type": "trivia",
@@ -6448,19 +6353,6 @@
   "answer": 0,
   "fact": "Opened in 2010 as a partnership of Paris gallerist Olivier Waltman and Miami gallerist Aliona Ortega."
  },
- "osm-n6091344818": {
-  "type": "trivia",
-  "text": "Find out where FREEHOLD started.",
-  "question": "FREEHOLD is a hospitality concept that started in which place?",
-  "options": [
-   "Austin",
-   "Brooklyn",
-   "Chicago",
-   "London"
-  ],
-  "answer": 1,
-  "fact": "Second location of FREEHOLD, a hospitality concept that started in Brooklyn."
- },
  "osm-n6091344845": {
   "type": "trivia",
   "text": "Find out how long La Sandwicherie has been around.",
@@ -6546,19 +6438,6 @@
  "osm-n6110284485": {
   "type": "photo",
   "text": "Take a photo of the Blackbird Ordinary sign on Southwest 1st Avenue, with the name in the shot."
- },
- "osm-n6110284486": {
-  "type": "trivia",
-  "text": "Find out what first GK Bistronomie claims in Wynwood.",
-  "question": "GK Bistronomie is billed as Wynwood's first restaurant and bar centered on which cuisine?",
-  "options": [
-   "Korean",
-   "Peruvian",
-   "Ethiopian",
-   "Thai"
-  ],
-  "answer": 1,
-  "fact": "Billed as Wynwood's first Peruvian-centric restaurant and bar."
  },
  "osm-n6110293385": {
   "type": "trivia",
@@ -6873,10 +6752,6 @@
   ],
   "answer": 2,
   "fact": "Express counter inside the Stephen P. Clark Government Center downtown."
- },
- "osm-n6575655592": {
-  "type": "photo",
-  "text": "Take a photo of the Yisell Bakery & Coffee sign or storefront, with the bakery's name in the shot."
  },
  "osm-n6575836985": {
   "type": "photo",
@@ -7237,19 +7112,6 @@
  "osm-n7259840785": {
   "type": "photo",
   "text": "Take a photo of the Under the Mango Tree sign or storefront on Fifth Street, with the name in the shot."
- },
- "osm-n7295693385": {
-  "type": "trivia",
-  "text": "Find out when Beaker & Gray opened in Wynwood.",
-  "question": "In what year did Beaker & Gray open in Wynwood?",
-  "options": [
-   "2003",
-   "2009",
-   "2015",
-   "2021"
-  ],
-  "answer": 2,
-  "fact": "Opened in Wynwood in December 2015."
  },
  "osm-n7389740902": {
   "type": "trivia",
@@ -9311,16 +9173,16 @@
  },
  "osm-w435584647": {
   "type": "trivia",
-  "text": "Find out when Latin Cafe 2000 was founded.",
-  "question": "In what year was Latin Cafe 2000, behind Latin Cafe, Taste of Cuba, founded?",
+  "text": "Find out where Latin Cafe 2000 first opened.",
+  "question": "On which road did Latin Cafe 2000, behind Latin Cafe, Taste of Cuba, open its first location?",
   "options": [
-   "1985",
-   "2005",
-   "1991",
-   "1998"
+   "Coral Way",
+   "Le Jeune Road",
+   "Biscayne Boulevard",
+   "Calle Ocho"
   ],
-  "answer": 3,
-  "fact": "Latin Cafe 2000 was founded in 1998, with its first location on Le Jeune Road."
+  "answer": 1,
+  "fact": "Latin Cafe 2000's first location was on Le Jeune Road."
  },
  "osm-w435585818": {
   "type": "photo",
@@ -9947,16 +9809,16 @@
  },
  "osm-w561127145": {
   "type": "trivia",
-  "text": "Find out what this Coral Gables park sits in front of.",
-  "question": "Betsy Adams and the Coral Gables Garden Club Park sits in front of which landmark?",
+  "text": "Find out which street this Coral Gables park is on.",
+  "question": "Betsy Adams and the Coral Gables Garden Club Park is on which street?",
   "options": [
-   "The Biltmore Hotel",
-   "Coral Gables City Hall",
-   "The Venetian Pool",
-   "The Coral Gables Museum"
+   "Granada Boulevard",
+   "Coral Way",
+   "Ponce de Leon Boulevard",
+   "Alhambra Circle"
   ],
-  "answer": 2,
-  "fact": "Occupies a triangular plot of city land in front of the Venetian Pool."
+  "answer": 3,
+  "fact": "The park is at 4650 Alhambra Circle in Coral Gables."
  },
  "osm-w564987068": {
   "type": "photo",
@@ -10302,17 +10164,8 @@
   "text": "Take a photo at Paul S. Walker Urbanscape that shows the park's name sign."
  },
  "osm-w835337289": {
-  "type": "trivia",
-  "text": "Find out when this mini park opened.",
-  "question": "In what year did South Shenandoah Mini Park hold its grand opening?",
-  "options": [
-   "2014",
-   "2017",
-   "2020",
-   "2023"
-  ],
-  "answer": 2,
-  "fact": "The park held its ribbon cutting grand opening on January 17, 2020."
+  "type": "photo",
+  "text": "Take a photo of South Shenandoah Mini Park with a park sign or the SW 19th Avenue sign in the shot."
  },
  "osm-w835612848": {
   "type": "trivia",

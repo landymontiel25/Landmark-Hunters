@@ -15,11 +15,11 @@ afterEach(() => {
   act(() => root?.unmount());
   container?.remove();
 });
-async function render(rating) {
+async function render(rating, extra = {}) {
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
-  const lm = { id: 'vizcaya', regionId: 'miami', name: 'Vizcaya Museum', summary: 'A waterfront estate.', typicalMinutes: 90 };
+  const lm = { id: 'vizcaya', regionId: 'miami', name: 'Vizcaya Museum', summary: 'A waterfront estate.', typicalMinutes: 90, ...extra };
   await act(async () => root.render(<LandmarkSummarySheet landmark={lm} picked={false} onToggle={() => {}} onClose={() => {}} rating={rating} />));
   return document.querySelector('[role="dialog"]');
 }
@@ -40,5 +40,33 @@ describe('LandmarkSummarySheet: Google\'s line', () => {
     container.remove();
     dialog = await render({ status: 'loading', google: null });
     expect(dialog.querySelector('.pb-sheet-rating[data-source="pending"] .skeleton')).toBeTruthy();
+  });
+});
+
+// Owner, 2026-12-09: 3 to 5 of the place's facts as plain bullets, no
+// heading, between the visit time and the buttons.
+describe('LandmarkSummarySheet: fact bullets', () => {
+  const FACTS = ['Built in 1916.', 'Sits on Biscayne Bay.', 'Gardens cover 10 acres.', 'A museum since 1952.', 'It has 34 rooms.', 'Named a landmark in 1994.'];
+
+  it('lists up to 5 facts between the meta line and the buttons, with no heading', async () => {
+    const dialog = await render(null, { facts: FACTS });
+    const ul = dialog.querySelector('.pb-sheet-bullets');
+    expect([...ul.querySelectorAll('li')].map((li) => li.textContent)).toEqual(FACTS.slice(0, 5));
+    expect(ul.previousElementSibling.classList.contains('pb-sheet-meta')).toBe(true);
+    expect(ul.nextElementSibling.classList.contains('pb-sheet-actions')).toBe(true);
+    expect(dialog.querySelector('h3, h4, h5')).toBeNull();
+    expect(dialog.textContent).not.toMatch(/why you (need|should) go/i);
+  });
+
+  it('shows only the clean facts a thin place has, sourced first, and no list when there are none', async () => {
+    let dialog = await render(null, {
+      facts: ['The most famous pier.', 'It opened in 1925.', 'Tickets cost $10.', 'It sits on the river.'],
+      factSources: { 'It sits on the river.': 'https://example.com' },
+    });
+    expect([...dialog.querySelectorAll('.pb-sheet-bullets li')].map((li) => li.textContent)).toEqual(['It sits on the river.', 'It opened in 1925.']);
+    act(() => root.unmount());
+    container.remove();
+    dialog = await render(null);
+    expect(dialog.querySelector('.pb-sheet-bullets')).toBeNull();
   });
 });

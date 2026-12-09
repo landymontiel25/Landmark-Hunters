@@ -20,7 +20,8 @@ const WORDS = Object.fromEntries('zero one two three four five six seven eight n
 describe('Miami missions', () => {
   it('every Miami place has a mission, trivia or photo', () => {
     expect(MIAMI_LANDMARKS.length).toBe(142);
-    expect(ALL.length).toBe(1023);
+    // 1011: 12 imported places closed for good dropped (2026-12-08).
+    expect(ALL.length).toBe(1011);
     for (const l of ALL) {
       expect(['trivia', 'photo'], l.id).toContain(l.mission?.type);
       expect(l.mission.text, l.id).toBeTruthy();

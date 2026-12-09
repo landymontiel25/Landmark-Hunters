@@ -16,7 +16,7 @@ export const KEYBISCAYNE_LANDMARKS = [
     checkInRadiusMeters: 500,
     categories: ["parks-nature"],
     summary: "A 400-acre state park of beaches, trails and the historic Cape Florida Lighthouse.",
-    facts: ["Covers about 400 acres at the southern end of Key Biscayne","Named for Bill Baggs, a crusading Miami News editor","Baggs campaigned to preserve the land as public space","Its beach is regularly ranked among the best in the United States","Home to the historic Cape Florida Lighthouse","Replanted with native trees after Hurricane Andrew flattened it in 1992","Laced with paved paths for cycling and skating","Includes the sheltered No Name Harbor for boaters","Offers views across to the stilt houses of Stiltsville","A haven for migrating birds and butterflies"],
+    facts: ["Covers about 400 acres at the southern end of Key Biscayne","Named for Bill Baggs, a crusading Miami News editor","Baggs campaigned to preserve the land as public space","Home to the historic Cape Florida Lighthouse","Replanted with native trees after Hurricane Andrew flattened it in 1992","Laced with paved paths for cycling and skating","Includes the sheltered No Name Harbor for boaters","Offers views across to the stilt houses of Stiltsville","A haven for migrating birds and butterflies"],
     free: false,
     bookingUrl: null,
     typicalMinutes: 120
@@ -36,7 +36,7 @@ export const KEYBISCAYNE_LANDMARKS = [
     checkInRadiusMeters: 500,
     categories: ["parks-nature"],
     summary: "A sprawling county park with a two-mile beach, gardens and a nature center.",
-    facts: ["A large county park on the north end of Key Biscayne","Built on a former coconut plantation","The Matheson family donated the land in 1940","They gave it on condition a causeway be built to reach it","Its beach stretches about two miles along the Atlantic","The shallow, calm water makes it popular with families","Home to the Marjory Stoneman Douglas Biscayne Nature Center","Its former zoo lives on as the Crandon Park Gardens","Once hosted the Miami Open tennis tournament","Named for Charles Crandon, a father of the county park system"],
+    facts: ["A large county park on the north end of Key Biscayne","Built on a former coconut plantation","The Matheson family donated the land in 1940","They gave it on condition a causeway be built to reach it","Its beach stretches about two miles along the Atlantic","Home to the Marjory Stoneman Douglas Biscayne Nature Center","Its former zoo lives on as the Crandon Park Gardens","Once hosted the Miami Open tennis tournament","Named for Charles Crandon, a father of the county park system"],
     free: false,
     bookingUrl: null,
     typicalMinutes: 120
@@ -119,7 +119,7 @@ export const KEYBISCAYNE_LANDMARKS = [
     checkInRadiusMeters: 400,
     categories: ["history-culture"],
     summary: "The scenic toll causeway linking mainland Miami to Virginia Key and Key Biscayne.",
-    facts: ["Opened in 1947 across Biscayne Bay","Named for World War I flying ace Eddie Rickenbacker","Connects mainland Miami to Virginia Key and Key Biscayne","The high William Powell Bridge arches over the shipping channel","Its causeway beaches are a hub for kitesurfing and windsurfing","A favourite route for cyclists and runners","Offers postcard views of the downtown Miami skyline","A toll is charged to cross onto the islands","Lined with spots to fish, picnic and launch boats","Replaced an earlier wooden causeway from the 1920s"],
+    facts: ["Opened in 1947 across Biscayne Bay","Named for World War I flying ace Eddie Rickenbacker","Connects mainland Miami to Virginia Key and Key Biscayne","The high William Powell Bridge arches over the shipping channel","Its causeway beaches are a hub for kitesurfing and windsurfing","Offers postcard views of the downtown Miami skyline","A toll is charged to cross onto the islands","Lined with spots to fish, picnic and launch boats","Replaced an earlier wooden causeway from the 1920s"],
     free: false,
     bookingUrl: null,
     typicalMinutes: 30
@@ -159,7 +159,7 @@ export const KEYBISCAYNE_LANDMARKS = [
     checkInRadiusMeters: 500,
     categories: ["history-culture"],
     summary: "A cluster of wooden houses on stilts standing in the shallow flats of Biscayne Bay.",
-    facts: ["A group of houses built on stilts in Biscayne Bay","Stands in the shallow flats off Cape Florida","Dates to the 1930s, when \"Crawfish Eddie\" built the first shack","Once home to social clubs and rumored gambling spots","Reached only by boat, about a mile offshore","Storms and hurricanes have destroyed many of the houses","Just seven structures remain today","Now part of Biscayne National Park","The remaining houses are managed for public and educational use","Best seen from the southern tip of Key Biscayne"],
+    facts: ["A group of houses built on stilts in Biscayne Bay","Stands in the shallow flats off Cape Florida","Dates to the 1930s, when \"Crawfish Eddie\" built the first shack","Once home to social clubs and rumored gambling spots","Reached only by boat, about a mile offshore","Storms and hurricanes have destroyed many of the houses","Just seven structures remain today","Now part of Biscayne National Park","The remaining houses are managed for public and educational use"],
     free: true,
     bookingUrl: null,
     typicalMinutes: 30
@@ -179,7 +179,7 @@ export const KEYBISCAYNE_LANDMARKS = [
     checkInRadiusMeters: 200,
     categories: ["history-culture"],
     summary: "A sheltered boat harbor in Bill Baggs park, famous for its weekend paella.",
-    facts: ["A small, sheltered harbour inside Bill Baggs Cape Florida State Park","A favourite anchorage for boaters riding out weather","Ringed by a seawall walking path","Home to the Boater’s Grill restaurant","Famous for Sunday paella cooked in giant pans","A popular spot to watch boats and manatees","Sits near the southern tip of Key Biscayne","Connected by channel to Biscayne Bay","A calm counterpoint to the open Atlantic beach nearby","Ringed by mangroves and Australian pines"],
+    facts: ["A small, sheltered harbour inside Bill Baggs Cape Florida State Park","Ringed by a seawall walking path","Home to the Boater’s Grill restaurant","Sits near the southern tip of Key Biscayne","Connected by channel to Biscayne Bay","A calm counterpoint to the open Atlantic beach nearby","Ringed by mangroves and Australian pines"],
     free: false,
     bookingUrl: null,
     typicalMinutes: 60
@@ -199,7 +199,7 @@ export const KEYBISCAYNE_LANDMARKS = [
     checkInRadiusMeters: 250,
     categories: ["parks-nature"],
     summary: "A hands-on environmental center at Crandon Park exploring the bay and reef.",
-    facts: ["An environmental education center within Crandon Park","Named for Everglades champion Marjory Stoneman Douglas","Douglas wrote the landmark book \"The Everglades: River of Grass\"","Offers guided \"sea-grass\" wades into the shallow bay","Explores the reef, hammock and mangrove habitats","Popular for school field trips and family programs","Runs a fossilized-reef beach walk nearby","Aims to connect visitors with Biscayne Bay’s ecology","Built as part of Crandon Park’s restoration","A quiet, educational stop on the island"],
+    facts: ["An environmental education center within Crandon Park","Named for Everglades champion Marjory Stoneman Douglas","Douglas wrote the landmark book \"The Everglades: River of Grass\"","Offers guided \"sea-grass\" wades into the shallow bay","Explores the reef, hammock and mangrove habitats","Runs a fossilized-reef beach walk nearby","Aims to connect visitors with Biscayne Bay’s ecology","Built as part of Crandon Park’s restoration","A quiet, educational stop on the island"],
     free: false,
     bookingUrl: null,
     typicalMinutes: 90
@@ -219,7 +219,7 @@ export const KEYBISCAYNE_LANDMARKS = [
     checkInRadiusMeters: 400,
     categories: ["sports"],
     summary: "A scenic public golf course wrapped by Biscayne Bay and mangroves.",
-    facts: ["An 18-hole championship golf course on Key Biscayne","Bordered by Biscayne Bay and dense mangroves","Owned by Miami-Dade County and open to the public","Once hosted the Senior PGA Tour’s Royal Caribbean Classic","Known for water and wildlife on nearly every hole","Iguanas and wading birds roam the fairways","Its par-3 holes play across saltwater lagoons","Offers skyline and bay views from the back nine","Consistently rated among Florida’s top public courses","A short drive from the island’s beaches"],
+    facts: ["An 18-hole championship golf course on Key Biscayne","Bordered by Biscayne Bay and dense mangroves","Owned by Miami-Dade County and open to the public","Once hosted the Senior PGA Tour’s Royal Caribbean Classic","Known for water and wildlife on nearly every hole","Iguanas and wading birds roam the fairways","Its par-3 holes play across saltwater lagoons","Offers skyline and bay views from the back nine","A short drive from the island’s beaches"],
     free: false,
     bookingUrl: null,
     typicalMinutes: 180
@@ -259,7 +259,7 @@ export const KEYBISCAYNE_LANDMARKS = [
     checkInRadiusMeters: 150,
     categories: ["food"],
     summary: "A waterfront restaurant on the causeway with a classic Miami skyline view.",
-    facts: ["A waterfront seafood restaurant on the Rickenbacker Causeway","Opened in 1972 on Virginia Key","Famous for its head-on view of the downtown Miami skyline","A longtime special-occasion and sunset destination","Reopened after a full modern renovation in 2013","Floor-to-ceiling windows face Biscayne Bay","Known for seafood, steaks and weekend brunch","A popular spot for weddings and events","Its terrace looks straight across at the city lights","A South Florida dining landmark for 50 years"],
+    facts: ["A waterfront seafood restaurant on the Rickenbacker Causeway","Opened in 1972 on Virginia Key","A longtime special-occasion and sunset destination","Reopened after a full modern renovation in 2013","Floor-to-ceiling windows face Biscayne Bay","Known for seafood, steaks and weekend brunch","Its terrace looks straight across at the city lights","A South Florida dining landmark for 50 years"],
     free: false,
     bookingUrl: null,
     typicalMinutes: 120
@@ -302,7 +302,7 @@ export const KEYBISCAYNE_LANDMARKS = [
     categories: ["sports"],
     summary: "The former home of the Miami Open, a county tennis center with a 13,800-seat Stadium Court.",
     tip: "Check the center's website for public court rentals and events.",
-    facts: ["Located at 7300 Crandon Boulevard","Home of the Miami Open from 1987 to 2018","Stadium Court seats about 13,800","Groundbreaking was in April 1992 and the facility opened in 1994","Cost about $21 million and was designed by Rossetti Architects","Has 27 courts in total, 13 of them lighted","The Miami Open moved to Hard Rock Stadium in 2019","The tournament began in Delray Beach in 1985 and moved to Boca Raton in 1986"],
+    facts: ["Located at 7300 Crandon Boulevard","Stadium Court seats about 13,800","Groundbreaking was in April 1992 and the facility opened in 1994","Has 27 courts in total, 13 of them lighted","The Miami Open moved to Hard Rock Stadium in 2019","The tournament began in Delray Beach in 1985 and moved to Boca Raton in 1986"],
     free: false,
     bookingUrl: null,
     typicalMinutes: 90

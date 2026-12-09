@@ -2,13 +2,16 @@ import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import LandmarkThumb from '../LandmarkThumb';
 import { descriptionLine } from '../../lib/stopCard';
+import { factBullets } from '../../lib/factBullets';
 import { durationLabel } from '../../lib/planBuilder';
 import GoogleRatingLine from '../ratings/GoogleRatingLine';
 
 // The planner's quick look at a landmark (pick step, 2026-12-07): its photo
 // (with its credit), name, Google's rating with its review count (owner,
 // 2026-12-08: every landmark shows it now; it was left out by design
-// before), short summary and typical visit time, and one button that adds
+// before), short summary and typical visit time, 3 to 5 of its own facts as
+// plain bullets with no heading (owner, 2026-12-09; factBullets, the same
+// list an itinerary stop's Show more has), and one button that adds
 // it to or removes it from the plan (the same pick the row's check box
 // toggles). No prices or opinion words. `rating` is the pick list's own
 // answer for this place (PlanBuilder's useListGoogleRatings), so opening the
@@ -57,6 +60,7 @@ export default function LandmarkSummarySheet({ landmark, picked, onToggle, onClo
   }, []);
 
   const minutes = Number(landmark.typicalMinutes) || 45;
+  const bullets = factBullets(landmark, { min: 3, max: 5 });
   return createPortal(
     <div className="modal-backdrop pb-sheet-backdrop" onClick={() => onClose()}>
       <div
@@ -77,6 +81,14 @@ export default function LandmarkSummarySheet({ landmark, picked, onToggle, onClo
         {rating && <GoogleRatingLine as="p" className="pb-sheet-rating" status={rating.status} google={rating.google} />}
         <p className="pb-sheet-summary">{descriptionLine(landmark)}</p>
         <p className="pb-sheet-meta">Typical visit: ~{durationLabel(minutes)}</p>
+        {/* role="list": Safari drops list semantics when list-style is none. */}
+        {bullets.length > 0 && (
+          <ul className="pb-sheet-bullets" role="list">
+            {bullets.map((f) => (
+              <li key={f}>{f}</li>
+            ))}
+          </ul>
+        )}
         <div className="pb-sheet-actions">
           <button type="button" className={picked ? 'pb-secondary' : 'pb-primary'} onClick={onToggle}>
             {picked ? 'Remove from my plan' : 'Add to my plan'}

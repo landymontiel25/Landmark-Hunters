@@ -10,8 +10,6 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 // Each Google lookup is billed: count them.
 const load = vi.fn((l, opts) => Promise.resolve(opts?.detail ? { google: null } : { google: { rating: 4.62, count: 1234 }, googleNoRating: false }));
 vi.mock('../lib/landmarkRatings', () => ({ loadLandmarkRatings: (...a) => load(...a) }));
-const why = vi.fn(async (stops) => Object.fromEntries(stops.map((s) => [`${s.regionId}/${s.id}`, ["I'd start here.", "You'll love the view.", "It's worth the walk."]])));
-vi.mock('../lib/whyGoApi', () => ({ loadWhyGo: (...a) => why(...a), whyKey: (s) => `${s?.regionId ?? s?.region}/${s?.id}` }));
 vi.mock('../lib/GeoContext', () => ({ useGeo: () => ({ coords: null }) }));
 // Layout only: the GPS gate (on since 2026-11-23) is tested in checkinRules.test.js.
 vi.mock('../lib/checkinRules', async (orig) => ({ ...(await orig()), checkinBlockReason: () => null }));
@@ -20,10 +18,10 @@ let container;
 afterEach(() => {
   container?.remove();
   load.mockClear();
-  why.mockClear();
 });
 
-const STOP = { id: 'vizcaya', regionId: 'miami', name: 'Vizcaya Museum', lat: 25.74, lng: -80.21, categories: ['history-culture'], free: false, typicalMinutes: 90, images: [], summary: 'A waterfront estate with formal gardens.' };
+const FACTS = ['The house was finished in 1916.', 'It sits on Biscayne Bay.', 'The gardens cover 10 acres.', 'It became a museum in 1952.', 'The estate has 34 decorated rooms.', 'It was named a National Historic Landmark in 1994.'];
+const STOP = { id: 'vizcaya', regionId: 'miami', name: 'Vizcaya Museum', lat: 25.74, lng: -80.21, categories: ['history-culture'], free: false, typicalMinutes: 90, images: [], summary: 'A waterfront estate with formal gardens.', facts: FACTS };
 const detailCalls = () => load.mock.calls.filter(([, o]) => o?.detail).length;
 
 async function render(stop = STOP, props = {}) {
@@ -62,30 +60,24 @@ describe('Itinerary stop card (owner, 2026-11-14)', () => {
   });
 
   it('loads Google reviews only when Show more opens, then lists Free / Needs a ticket, then Time Spent', async () => {
-    const { el, onRemove } = await render(STOP, { batch: [STOP, { ...STOP, id: 'other' }] });
+    const { el, onRemove } = await render();
     expect(detailCalls()).toBe(0);
-    expect(why).not.toHaveBeenCalled();
     const more = el.querySelector('.it-stop-more');
     expect(more.getAttribute('aria-expanded')).toBe('false');
     await act(async () => more.click());
     expect(more.getAttribute('aria-expanded')).toBe('true');
     expect(detailCalls()).toBe(1);
     expect([...el.querySelectorAll('.it-stop-facts li')].map((li) => li.textContent)).toEqual(['Needs a ticket', 'Time Spent: ~1 hr 30 min']);
-    // Then "Why you need to go": 3 lines, asked for the whole trip at once.
+    // Then the place's facts as bullets, no heading (owner, 2026-12-09).
     const panel = el.querySelector('.it-stop-panel-inner');
     const order = [...panel.children].map((c) => c.className.split(' ')[0]);
     expect(order.indexOf('it-stop-facts')).toBe(0);
-    expect(order.indexOf('it-stop-why')).toBe(1);
+    expect(order.indexOf('it-stop-bullets')).toBe(1);
     expect(order[order.length - 1]).toBe('it-stop-remove');
-    expect(el.querySelector('.it-stop-why h5').textContent).toBe('Why you need to go');
-    expect([...el.querySelectorAll('.it-stop-why li')]).toHaveLength(3);
-    expect(why).toHaveBeenCalledOnce();
-    expect(why.mock.calls[0][0].map((s) => s.id)).toEqual(['vizcaya', 'other']);
     // Closing and opening again doesn't look anything up twice.
     await act(async () => more.click());
     await act(async () => more.click());
     expect(detailCalls()).toBe(1);
-    expect(why).toHaveBeenCalledOnce();
     await act(async () => el.querySelector('.it-stop-remove').click());
     expect(onRemove).toHaveBeenCalledOnce();
   });
@@ -167,32 +159,68 @@ describe('every landmark in the app (owner, 2026-11-15)', () => {
   });
 });
 
-describe('StopCard Info button and Why you need to go star (owner, 2026-11-19)', () => {
-  it('opens the place from Info, and the heading has an icon, not an emoji', async () => {
+describe('StopCard Info button (owner, 2026-11-19)', () => {
+  it('opens the place from Info', async () => {
     const onOpen = vi.fn();
     const { el } = await render(STOP, { onOpen });
     const info = [...el.querySelectorAll('.it-stop-actions button')].find((b) => b.textContent === 'Info');
     await act(async () => info.click());
     expect(onOpen).toHaveBeenCalled();
+  });
+});
+
+// Owner, 2026-12-09: Show more lists 3 to 5 of the place's own facts as
+// plain bullets with no heading, in place of "Why you need to go".
+describe('StopCard fact bullets (owner, 2026-12-09)', () => {
+  const open = async (stop) => {
+    const { el } = await render(stop);
     await act(async () => el.querySelector('.it-stop-more').click());
-    const h5 = el.querySelector('.it-stop-why h5');
-    expect(h5.querySelector('svg')).toBeTruthy();
-    expect(h5.textContent.trim()).toBe('Why you need to go');
+    return el;
+  };
+  const bullets = (el) => [...el.querySelectorAll('.it-stop-bullets li')].map((li) => li.textContent);
+
+  it('shows 5 bullets for a place with plenty of facts, and no heading', async () => {
+    const el = await open(STOP);
+    expect(bullets(el)).toEqual(FACTS.slice(0, 5));
+    expect(el.querySelector('.it-stop-bullets').previousElementSibling).toBe(el.querySelector('.it-stop-facts'));
+    expect(el.querySelector('.it-stop-bullets h5, .it-stop-why')).toBeNull();
+  });
+
+  it('shows only the clean facts a thin place has, sourced first, never padded', async () => {
+    const el = await open({
+      ...STOP,
+      facts: ['The most famous estate in Miami.', 'The house was finished in 1916.', 'Tours cost $25.', 'It sits on Biscayne Bay.'],
+      factSources: { 'It sits on Biscayne Bay.': 'https://vizcaya.org' },
+    });
+    expect(bullets(el)).toEqual(['It sits on Biscayne Bay.', 'The house was finished in 1916.']);
+  });
+
+  it('renders no list for a place with no facts', async () => {
+    const el = await open({ ...STOP, facts: [] });
+    expect(el.querySelector('.it-stop-bullets')).toBeNull();
+  });
+
+  it('never says "Why you need to go" anywhere on the card', async () => {
+    for (const stop of [STOP, { ...STOP, facts: [] }, { ...STOP, id: 'web-1', external: true, facts: undefined }]) {
+      const el = await open(stop);
+      expect(el.textContent).not.toMatch(/why you (need|should) go/i);
+      expect(el.querySelector('[aria-label="Why you need to go"]')).toBeNull();
+      container.remove();
+    }
   });
 });
 
 describe('StopCard Show more order, icons and the add list (owner, 2026-11-19)', () => {
   const MISSION_STOP = { ...STOP, mission: { type: 'photo', text: 'Photograph the gardens.' } };
-  it('puts "Why you need to go" before Mission, each with an icon', async () => {
+  it('puts the fact bullets before Mission, and Mission has an icon', async () => {
     const { el } = await render(MISSION_STOP);
     await act(async () => el.querySelector('.it-stop-more').click());
     const inner = el.querySelector('.it-stop-panel-inner');
-    const why = inner.querySelector('.it-stop-why');
+    const facts = inner.querySelector('.it-stop-bullets');
     const mission = inner.querySelector('.it-stop-mission');
-    expect(why.compareDocumentPosition(mission) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(facts.compareDocumentPosition(mission) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(mission.querySelector('h5 svg')).toBeTruthy();
     expect(mission.querySelector('h5').textContent.trim()).toBe('Mission:');
-    expect(why.querySelector('h5 svg')).toBeTruthy();
   });
 
   it('shows no "Remove from trip" for a place that is not on the trip (no onRemove)', async () => {

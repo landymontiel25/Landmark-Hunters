@@ -3,6 +3,47 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Landmark fact bullets replace "Why you need to go" (2026-12-09, NOT verified live)
+
+Owner ask: tapping a landmark in the itinerary (Show more) shows 3 to 5
+bullet points of facts about the place, with no heading. Same bullets in
+the trip builder's tap sheet (`LandmarkSummarySheet`, shared by onboarding
+and the Test tab simulation).
+
+- **One helper:** `src/lib/factBullets.js` picks up to 5 of the place's own
+  `facts`, sourced ones (`factSources[text]`) first, each group in its
+  original order, de-duplicated. It skips any fact with an opinion word
+  (best, famous, iconic, must-see and the rest), an em or en dash, a `$`,
+  an "Address:" line or opening hours. A place with fewer than 3 clean
+  facts shows what it has; it never pads or makes one up. None: no list.
+- **StopCard:** the bullets (`.it-stop-bullets`) replace the `WhyGo`
+  section in Show more, after the ticket and time lines and before
+  Mission. The `batch` prop is gone (only `WhyGo` used it).
+- **Left in place, now unused by the app:** `api/why-go.js`,
+  `src/lib/whyGoApi.js`, `stopCard.fallbackWhy`, `HeadingIcons.StarIcon`
+  and the `ai-why` quota scope. Remove them in a later PR if the owner
+  doesn't want the AI lines back.
+- **Not verified:** a live look on a phone in light and dark mode, on a
+  narrow width, with a place that has long facts.
+- **Miami facts (same branch):** 615 of the 1,045 places now have 5 or
+  more facts. 1,192 sourced facts added; 709 facts that broke the fact rules
+  or that a source contradicts removed, then 124 more in review: 112 about a
+  whole chain rather than the place (founding, headquarters, owner, size,
+  other branches, chain design), 7 from pages that may be a different
+  business (openseas café, The Islander Bar & Grill), and 5 weekly schedules
+  or charges (`isCleanFact` and `src/data/miamiFacts.test.js` now catch
+  "Closed on Mondays", "on Thursdays", "nights are", "cost", "fee"); 12
+  places closed for good removed (`scripts/osm-import/overrides.json`, and
+  their Google IDs dropped from `src/data/ratingSourceIds.json`). Trivia
+  missions whose answer rested on a contradicted fact now ask about a
+  corrected or other sourced fact, or are photo missions where the place has
+  no sourced fact left; Havana 1957's (its Thursday night) now asks about its
+  signature chicken. Hoy Como Ayer's `tip` still names its weekly dance
+  nights (tips aren't facts and weren't in this pass).
+- **Still open:** 430 places are still short of 5 facts. A second research
+  pass is pending; the web-search quota ran out. Not verified live on a
+  phone.
+
 ## Park City restaurants and Google ratings everywhere (2026-12-08, NOT verified live)
 
 - **Park City:** 30 restaurants added, 64 places in all
@@ -577,8 +618,8 @@ ever comes to the iPhone app, Sign in with Apple ships in the same release.
   The plugin skips the save for a photo picked from the library.
   `NSPhotoLibraryAddUsageDescription` stays and now reads "Landmark Hunters
   saves the photos you take in the app to your photo library."
-- **A mission for every Miami place.** 1,023 places (142 hand-picked, 881
-  imported): 745 trivia, 278 photo. Source of truth
+- **A mission for every Miami place.** 1,011 places (142 hand-picked, 869
+  imported): 734 trivia, 277 photo. Source of truth
   `scripts/missions/miami.json` (answers and the fact each comes from), applied
   by `node scripts/apply-miami-missions.mjs && node scripts/rehash-packs.mjs`.
   The app gets the mission without the answer or fact
@@ -1984,6 +2025,9 @@ credited "Nearby view" street photo (see "Every landmark shows a photo",
   landmark; owner).
 
 ## Itinerary stop cards: rating, description, "Why you need to go" (2026-11-15)
+
+Superseded 2026-12-09: Show more now lists the place's fact bullets
+instead of "Why you need to go" (see the entry at the top).
 
 Live app, Itinerary tab and group trips (`StopCard`). Beside the name:
 Google's rating ("★ 4.6" + the Google Maps credit), "New" only when Google

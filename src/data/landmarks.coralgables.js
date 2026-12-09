@@ -60,7 +60,7 @@ export const CORALGABLES_LANDMARKS = [
     categories: ["history-culture"],
     summary: "The boyhood home of Coral Gables founder George Merrick, now a house museum with gardens.",
     tip: "Docent-led tours run on weekend afternoons, so plan around the 1, 2 and 3 p.m. starts.",
-    facts: ["Located at 907 Coral Way","The childhood home of George E. Merrick, founder of Coral Gables","Merrick developed the city beginning in 1925","Added to the National Register of Historic Places in 1973","Docent-guided tours cover 14 rooms","The 1.3-acre grounds include a historic grotto filled with fish","Also has a Heritage Garden and a lily pond","Tours typically run Saturday and Sunday at 1, 2 and 3 p.m."],
+    facts: ["Located at 907 Coral Way","The childhood home of George E. Merrick, founder of Coral Gables","Merrick developed the city beginning in 1925","Added to the National Register of Historic Places in 1973","Docent-guided tours cover 14 rooms","The 1.3-acre grounds include a historic grotto filled with fish","Also has a Heritage Garden and a lily pond"],
     free: false,
     bookingUrl: null,
     typicalMinutes: 60
@@ -103,7 +103,7 @@ export const CORALGABLES_LANDMARKS = [
     categories: ["entertainment"],
     summary: "A restored 1948 Streamline Moderne movie house on Miracle Mile, now a professional theater with a 600-seat mainstage.",
     tip: "Arrive early to see the restored Art Deco lobby and marquee.",
-    facts: ["Located at 280 Miracle Mile","The Miracle Theatre opened on December 7, 1948 with Glenn Ford in The Return of October","It began as a neighborhood movie house with about 1,600 seats","Designed in a Streamline Moderne style with an Art Deco lobby and marquee","The City of Coral Gables bought the building","A $6.5 million renovation began in 1990","Now home to the Actors' Playhouse theater company","The mainstage seats about 600 and hosts adult shows and children's productions"],
+    facts: ["Located at 280 Miracle Mile","The Miracle Theatre opened on December 7, 1948 with Glenn Ford in The Return of October","It began as a neighborhood movie house with about 1,600 seats","Designed in a Streamline Moderne style with an Art Deco lobby and marquee","The City of Coral Gables bought the building","Now home to the Actors' Playhouse theater company","The mainstage seats about 600 and hosts adult shows and children's productions"],
     free: false,
     bookingUrl: null,
     typicalMinutes: 150
@@ -145,7 +145,7 @@ export const CORALGABLES_LANDMARKS = [
     categories: ["food"],
     summary: "A scoop shop of the famous Vermont ice cream brand, a block off Miracle Mile.",
     tip: "It's just north of Miracle Mile on Aragon Avenue — an easy walk after dinner on the Mile.",
-    facts: ["A scoop shop of the famous Vermont ice cream brand","Located on Aragon Avenue, a block off Miracle Mile","Ben & Jerry’s was founded in 1978 in Burlington, Vermont","Started by childhood friends Ben Cohen and Jerry Greenfield","The pair began in a renovated gas station","Known for chunky flavors like Cherry Garcia and Phish Food","Famous for its progressive social and environmental mission","Sells scoops, sundaes, and ice-cream cakes","A family-friendly stop in the Coral Gables shopping district","Steps from the shops and restaurants of Miracle Mile"],
+    facts: ["Located on Aragon Avenue, a block off Miracle Mile","Ben & Jerry’s was founded in 1978 in Burlington, Vermont","Started by childhood friends Ben Cohen and Jerry Greenfield","The pair began in a renovated gas station","Known for chunky flavors like Cherry Garcia and Phish Food","Sells scoops, sundaes, and ice-cream cakes","A family-friendly stop in the Coral Gables shopping district","Steps from the shops and restaurants of Miracle Mile"],
     free: false,
     bookingUrl: null,
     typicalMinutes: 30
@@ -167,7 +167,7 @@ export const CORALGABLES_LANDMARKS = [
     categories: ["food"],
     summary: "A specialty coffee house on pedestrian Giralda Plaza near Miracle Mile.",
     tip: "Giralda is a pedestrian-only plaza — grab an outdoor table under the string lights.",
-    facts: ["A specialty coffee house on Giralda Avenue","Its name means \"Passion of the Sky\" in Spanish","A Miami-born coffee brand with Latin American roots","Known for organic and single-origin coffees","Serves espresso drinks, cold brews and pastries","Set on Giralda Plaza, a car-free dining promenade","The plaza is lined with sidewalk cafés and string lights","A popular remote-work and meeting spot in the Gables","Part of a small local chain of coffee houses","Steps from Miracle Mile in downtown Coral Gables"],
+    facts: ["A specialty coffee house on Giralda Avenue","Its name means \"Passion of the Sky\" in Spanish","A Miami-born coffee brand with Latin American roots","Known for organic and single-origin coffees","Serves espresso drinks, cold brews and pastries","Set on Giralda Plaza, a car-free dining promenade","The plaza is lined with sidewalk cafés and string lights","Part of a small local chain of coffee houses","Steps from Miracle Mile in downtown Coral Gables"],
     free: false,
     bookingUrl: null,
     typicalMinutes: 45
@@ -188,7 +188,7 @@ export const CORALGABLES_LANDMARKS = [
     checkInRadiusMeters: 90,
     categories: ["food"],
     summary: "An Argentine market, deli and restaurant on Galiano Street.",
-    facts: ["An Argentine market, deli and restaurant on Galiano Street","Run by the family behind the Graziano’s group of Miami restaurants","Stocks Argentine and South American groceries and wines","Its butcher counter sells cuts for the classic asado barbecue","Famous for empanadas, milanesas and chimichurri","Grew from the Graziano family’s Argentine steakhouse roots","Combines a grocery market with a café and bakery","A gathering spot for Miami’s Argentine community","Located just off Miracle Mile in downtown Coral Gables","Blends a South American grocery with sit-down dining"],
+    facts: ["An Argentine market, deli and restaurant on Galiano Street","Run by the family behind the Graziano’s group of Miami restaurants","Stocks Argentine and South American groceries and wines","Its butcher counter sells cuts for the classic asado barbecue","Grew from the Graziano family’s Argentine steakhouse roots","Combines a grocery market with a café and bakery","A gathering spot for Miami’s Argentine community","Located just off Miracle Mile in downtown Coral Gables","Blends a South American grocery with sit-down dining"],
     free: false,
     bookingUrl: null,
     typicalMinutes: 60
@@ -209,7 +209,7 @@ export const CORALGABLES_LANDMARKS = [
     categories: ["stadiums"],
     summary: "An 8,000-seat multi-purpose arena on the University of Miami campus, home to Hurricanes basketball since it opened in 2003.",
     tip: "Home to Miami Hurricanes basketball — check the schedule before visiting if you want to catch a game.",
-    facts: ["Opened in January 2003 as the University of Miami Convocation Center","Renamed the BankUnited Center in 2005","Took its current name in 2016 when Miami-based HVAC distributor Watsco acquired the naming rights","An 8,000-seat multi-purpose arena spanning more than 200,000 square feet","Home court for the Miami Hurricanes' men's and women's basketball teams","Seats 7,972 for basketball and 5,990 configured for ice hockey","Cost roughly $48 million to build","The largest multi-purpose entertainment facility of its kind south of downtown Miami","Also hosts concerts, trade shows, lectures and university commencement ceremonies","Served by the Miami Metrorail's University station"],
+    facts: ["Opened in January 2003 as the University of Miami Convocation Center","Renamed the BankUnited Center in 2005","Took its current name in 2016 when Miami-based HVAC distributor Watsco acquired the naming rights","An 8,000-seat multi-purpose arena spanning more than 200,000 square feet","Home court for the Miami Hurricanes' men's and women's basketball teams","Seats 7,972 for basketball and 5,990 configured for ice hockey","The largest multi-purpose entertainment facility of its kind south of downtown Miami","Also hosts concerts, trade shows, lectures and university commencement ceremonies","Served by the Miami Metrorail's University station"],
     free: false,
     bookingUrl: null,
     typicalMinutes: 60
@@ -230,7 +230,7 @@ export const CORALGABLES_LANDMARKS = [
     categories: ["history-culture"],
     summary: "A 1928 Mediterranean Revival city hall on Biltmore Way, listed on the National Register of Historic Places.",
     tip: "Best seen from Biltmore Way; the Miracle Mile is a short walk away.",
-    facts: ["Located at 405 Biltmore Way","Construction began in July 1927 and it opened on February 28, 1928","Designed in the Mediterranean Revival style","Architects were Phineas Paist and Harold Steward, with Denman Fink as art director","Built by the P.J. Davis Construction Company","Cost more than $200,000 to build","Built a year after the Florida land boom collapsed","Added to the National Register of Historic Places on July 24, 1974"],
+    facts: ["Located at 405 Biltmore Way","Construction began in July 1927 and it opened on February 28, 1928","Designed in the Mediterranean Revival style","Architects were Phineas Paist and Harold Steward, with Denman Fink as art director","Built by the P.J. Davis Construction Company","Built a year after the Florida land boom collapsed","Added to the National Register of Historic Places on July 24, 1974"],
     free: true,
     bookingUrl: null,
     typicalMinutes: 30
@@ -274,7 +274,7 @@ export const CORALGABLES_LANDMARKS = [
     categories: ["sports"],
     summary: "A historic 18-hole Donald Ross course from 1925 beside the Biltmore Hotel.",
     tip: "Book a tee time ahead; the course is public.",
-    facts: ["Located at 1210 Anastasia Avenue","An 18-hole, par 71 championship course","Originally designed in 1925 by Donald Ross","Plays about 6,772 yards","Restored in 2007 by Brian Silva after a $5 million investment","Closed for another Silva restoration in 2018 and reopened in January 2019","Home of the University of Miami women's golf team","Hosts the Junior Orange Bowl International Golf Championship","Tiger Woods and Rickie Fowler played in that event as juniors"],
+    facts: ["Located at 1210 Anastasia Avenue","An 18-hole, par 71 championship course","Originally designed in 1925 by Donald Ross","Plays about 6,772 yards","Closed for another Silva restoration in 2018 and reopened in January 2019","Home of the University of Miami women's golf team","Hosts the Junior Orange Bowl International Golf Championship","Tiger Woods and Rickie Fowler played in that event as juniors"],
     free: false,
     bookingUrl: null,
     typicalMinutes: 270
@@ -317,7 +317,7 @@ export const CORALGABLES_LANDMARKS = [
     categories: ["stadiums"],
     summary: "The University of Miami's baseball stadium, home of the Hurricanes since 1973.",
     tip: "Check the Miami Hurricanes baseball schedule for home games.",
-    facts: ["Home of Miami Hurricanes baseball on the University of Miami campus","Opened in 1973 as Mark Light Field","Seats about 5,000 fans","Named for Mark Light, whose father George Light, a Hurricanes fan, donated money for its construction","The field was dedicated in Mark Light's honor in 1977","Renovated from 2007 to 2009 with a $3.9 million gift from baseball star Alex Rodriguez","The renovations added new dugouts, stadium lighting, a clubhouse and a press box","Renamed Alex Rodriguez Park at Mark Light Field after the renovation"],
+    facts: ["Home of Miami Hurricanes baseball on the University of Miami campus","Opened in 1973 as Mark Light Field","Seats about 5,000 fans","Named for Mark Light, whose father George Light, a Hurricanes fan, donated money for its construction","The field was dedicated in Mark Light's honor in 1977","The renovations added new dugouts, stadium lighting, a clubhouse and a press box","Renamed Alex Rodriguez Park at Mark Light Field after the renovation"],
     free: false,
     bookingUrl: null,
     typicalMinutes: 150
@@ -361,7 +361,7 @@ export const CORALGABLES_LANDMARKS = [
     categories: ["food"],
     summary: "A lively Spanish tapas restaurant on Ponce de Leon Boulevard known for patatas bravas, bunuelos de bacalao and sangria.",
     tip: "Order a sangria pitcher and share a few tapas.",
-    facts: ["Located at 2500 Ponce de Leon Boulevard","Serves Spanish tapas and a gastrobar menu","Popular dishes include patatas bravas and Huevos Bulla","Also known for bunuelos de bacalao, or salt cod fritters","Serves sangria by the pitcher","Open daily from late morning"],
+    facts: ["Located at 2500 Ponce de Leon Boulevard","Serves Spanish tapas and a gastrobar menu","Also known for bunuelos de bacalao, or salt cod fritters","Serves sangria by the pitcher"],
     free: false,
     bookingUrl: null,
     typicalMinutes: 90
