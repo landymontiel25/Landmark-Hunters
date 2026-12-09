@@ -120,6 +120,16 @@ const maprLines = (el) => [...el.querySelectorAll('.nl-mapr')].map((b) => b.text
 const next = (el) => [...el.querySelectorAll('button')].find((b) => /^Next( \u{2192})?$/u.test(b.textContent.trim()));
 const stepButton = (el, label) => [...el.querySelectorAll('.lab-step')].find((b) => b.textContent === label);
 const doneCard = (el) => el.querySelector('.oof-done');
+// Mapr Pro's screens after "How did you hear": on through each, then the
+// controls' Next step to the end card (the lab's plans buy nothing).
+const trialScreen = (el) => el.querySelector('.mz-trial');
+async function throughPro(el) {
+  expect(trialScreen(el)).toBeTruthy();
+  await click(button(el, 'Start my free trial'));
+  await click(button(el, 'Enable notifications'));
+  expect(el.querySelector('.mz-paywall')).toBeTruthy();
+  await click(button(el, 'Next step'));
+}
 // The hometown step's city search and its Mapr replies.
 const HOME_ASK = "One last thing. What city do you live in? I'll have a few gems for you to explore when you get back.";
 const HOME_SUPPORTED = "Your city's already in Landmark Hunters! Head home and I'll line up places near you that fit your taste perfectly!";
@@ -151,7 +161,7 @@ async function toCheckin(el) {
 }
 
 describe('Official Onboarding (Test tab)', () => {
-  it("lists the owner's 10 steps in order, with the shared controls", async () => {
+  it("lists the owner's 10 steps and Mapr Pro's 3 in order, with the shared controls", async () => {
     const el = await render();
     expect([...el.querySelectorAll('.lab-step')].map((b) => b.textContent)).toEqual([
       '1. Problem + solution',
@@ -164,6 +174,9 @@ describe('Official Onboarding (Test tab)', () => {
       '8. Sign up',
       '9. Hometown',
       '10. How did you hear',
+      '11. Free trial',
+      '12. Trial reminder',
+      '13. Mapr Pro plans',
     ]);
     expect(el.textContent).toContain('Nothing here is saved');
     for (const b of ['Restart', 'Back', 'Next step', 'Full screen']) expect(button(el, b)).toBeTruthy();
@@ -322,6 +335,7 @@ describe('Official Onboarding (Test tab)', () => {
     expect(el.textContent).not.toMatch(/remember/i);
     expect(el.textContent).toContain('Hometown: Miami (not saved)');
     await click(button(el, 'Facebook'));
+    await throughPro(el);
 
     const done = doneCard(el);
     expect(done.querySelector('.oof-title').textContent).toBe('Done');
@@ -563,14 +577,15 @@ describe('Official Onboarding: "How did you hear" (Test tab)', () => {
     expect(shown).toEqual(HEARD_FROM.map((o) => o.label));
     expect(el.textContent).not.toContain('News article');
     expect(button(el, 'Skip')).toBeTruthy();
+    // The onboarding's last question; only Mapr Pro's screens come after it.
     const { OO_STEPS } = await import('./officialOnboardingSteps');
-    expect(OO_STEPS.at(-1).id).toBe('heard');
+    expect(OO_STEPS.slice(-4).map((s) => s.id)).toEqual(['heard', 'proTrial', 'proPush', 'proPaywall']);
   });
 
   it('one tap advances to the finish and writes nothing', async () => {
     const el = await atHeard();
     await click(button(el, 'Instagram'));
-    expect(doneCard(el)).toBeTruthy();
+    expect(trialScreen(el)).toBeTruthy();
     expect(el.textContent).toContain('Heard about us: Instagram');
     expect(firestoreWrites).not.toHaveBeenCalled();
     expect(realSave).not.toHaveBeenCalled();
@@ -588,7 +603,7 @@ describe('Official Onboarding: "How did you hear" (Test tab)', () => {
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
     await click(button(el, 'Save'));
-    expect(doneCard(el)).toBeTruthy();
+    expect(trialScreen(el)).toBeTruthy();
     expect(el.textContent).toContain('Heard about us: Other (A ski instructor)');
     expect(firestoreWrites).not.toHaveBeenCalled();
     expect(realSave).not.toHaveBeenCalled();
@@ -597,14 +612,14 @@ describe('Official Onboarding: "How did you hear" (Test tab)', () => {
   it('Skip advances, with or without the Other box open, and writes nothing', async () => {
     let el = await atHeard();
     await click(button(el, 'Skip'));
-    expect(doneCard(el)).toBeTruthy();
-    expect(el.textContent).toContain('Heard about us: skipped');
+    expect(trialScreen(el)).toBeTruthy();
+    expect(el.textContent).toContain('Skipped "How did you hear"');
     container.remove();
     vi.resetModules();
     el = await atHeard();
     await click(button(el, 'Other'));
     await click(button(el, 'Skip'));
-    expect(doneCard(el)).toBeTruthy();
+    expect(trialScreen(el)).toBeTruthy();
     expect(firestoreWrites).not.toHaveBeenCalled();
     expect(realSave).not.toHaveBeenCalled();
   });
@@ -647,6 +662,7 @@ describe('Official Onboarding: the coach preview after Done (Test tab)', () => {
     const el = await render();
     await click(stepButton(el, '10. How did you hear'));
     await click(button(el, 'Skip'));
+    await throughPro(el);
     expect(doneCard(el)).toBeTruthy();
     await click(button(doneCard(el), 'See the map'));
     return el;
@@ -727,7 +743,7 @@ describe('Official Onboarding: the coach preview after Done (Test tab)', () => {
     el = await atPreview();
     await click(button(el, 'Back'));
     expect(el.querySelector('.lcp')).toBeNull();
-    expect(stepButton(el, '10. How did you hear').classList.contains('active')).toBe(true);
+    expect(stepButton(el, '13. Mapr Pro plans').classList.contains('active')).toBe(true);
     expectNothingSaved();
   });
 
@@ -765,5 +781,78 @@ describe('Official Onboarding: the coach preview after Done (Test tab)', () => {
     expect(el.querySelector('.lcp-map')).not.toBeNull();
     expect(log(el)).toContain('Quit with the X');
     expectNothingSaved();
+  });
+});
+
+// Mapr Pro's screens (owner, 2026-12-09): always in the lab, after "How did
+// you hear", so they can be previewed. Nothing is bought, restored, asked
+// for or saved.
+describe('Official Onboarding: Mapr Pro screens (Test tab)', () => {
+  const store = {
+    loadProducts: vi.fn(async () => ({ ok: true, products: {} })),
+    purchase: vi.fn(async () => ({ status: 'purchased' })),
+    restorePurchases: vi.fn(async () => ({ status: 'restored' })),
+  };
+  const askPush = vi.fn(async () => true);
+  afterEach(() => {
+    Object.values(store).forEach((f) => f.mockClear());
+    askPush.mockClear();
+    vi.doUnmock('../lib/purchases');
+    vi.doUnmock('../lib/pushNotifications');
+  });
+
+  async function atHeard() {
+    vi.doMock('../lib/purchases', async (orig) => ({ ...(await orig()), ...store }));
+    vi.doMock('../lib/pushNotifications', async (orig) => ({ ...(await orig()), requestPushPermission: askPush }));
+    const el = await render();
+    await click(stepButton(el, '10. How did you hear'));
+    return el;
+  }
+
+  it('shows the trial, the reminder ask and the plans in order, then Done, buying and saving nothing', async () => {
+    const el = await atHeard();
+    await click(button(el, 'Skip'));
+    expect(el.textContent).toContain('Try Mapr Pro free for 7 days');
+    expect(stepButton(el, '11. Free trial').classList.contains('active')).toBe(true);
+    await click(button(el, 'Start my free trial'));
+    expect(el.textContent).toContain("Don't lose your free trial");
+    expect(stepButton(el, '12. Trial reminder').classList.contains('active')).toBe(true);
+    await click(button(el, 'Enable notifications'));
+    expect(askPush).not.toHaveBeenCalled();
+    expect(el.textContent).toContain('Unlock Mapr Pro');
+    expect(stepButton(el, '13. Mapr Pro plans').classList.contains('active')).toBe(true);
+    await click(button(el, 'Try free and subscribe'));
+    expect(el.textContent).toContain('Preview only. Nothing was bought.');
+    await click(button(el, 'Restore purchases'));
+    expect(el.querySelector('.mz-paywall')).toBeTruthy();
+    await click(button(el, 'Next step'));
+    expect(doneCard(el)).toBeTruthy();
+    expect(store.purchase).not.toHaveBeenCalled();
+    expect(store.restorePurchases).not.toHaveBeenCalled();
+    expect(store.loadProducts).not.toHaveBeenCalled();
+    expect(firestoreWrites).not.toHaveBeenCalled();
+  });
+
+  it('"Not now" or the X on any of them is the X: on to the coach preview, saving nothing', async () => {
+    for (const [at, how] of [
+      ['11. Free trial', 'Not now'],
+      ['12. Trial reminder', 'Not now'],
+      ['13. Mapr Pro plans', 'X'],
+      ['11. Free trial', 'X'],
+    ]) {
+      const el = await atHeard();
+      await click(stepButton(el, at));
+      const target = how === 'X' ? el.querySelector('.mz .oof-top button[aria-label="Close"]') : button(el, 'Not now');
+      expect(target, `${at} ${how}`).toBeTruthy();
+      await click(target);
+      expect(el.querySelector('.mz')).toBeNull();
+      expect(el.querySelector('.lcp-map'), `${at} ${how}`).not.toBeNull();
+      expect(el.querySelector('.oo-log').textContent).toContain('Quit with the X');
+      container.remove();
+      vi.resetModules();
+    }
+    expect(store.purchase).not.toHaveBeenCalled();
+    expect(askPush).not.toHaveBeenCalled();
+    expect(firestoreWrites).not.toHaveBeenCalled();
   });
 });

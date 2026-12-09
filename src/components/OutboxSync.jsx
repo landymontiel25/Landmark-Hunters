@@ -7,6 +7,7 @@ import { registerMissionPhotos } from '../lib/missionPhotoQueue';
 import { registerPhotoQueue } from '../lib/photoQueue';
 import { registerMissionAnswers } from '../lib/missionAnswerQueue';
 import { registerPhotoBonus, queuePhotoBonus } from '../lib/photoBonusQueue';
+import { useStoreEntitlementsSync } from '../lib/useStoreEntitlementsSync';
 
 // Keeps the phone's outbox moving (outbox.js): on launch, when the phone is
 // back online, when the app comes back to the front, and every minute while
@@ -42,6 +43,8 @@ export default function OutboxSync() {
   useEffect(() => {
     if (user?.uid) refreshPro(user.uid).catch(() => {});
   }, [user?.uid]);
+  // And the App Store's Pro (iPhone app), so a lapsed one stops counting.
+  useStoreEntitlementsSync(user?.uid || null);
 
   return null;
 }

@@ -3,6 +3,77 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Mapr Pro purchases (StoreKit 2) (2026-12-09, NOT verified live)
+
+- **Done in code.** Mapr Pro: $9.99/month or $59.99/year (each with a 7-day
+  free trial when Apple says the user is eligible), Lifetime $149 once, and
+  a Trip Pass $4.99 per trip (consumable, no subscription). Purchases go
+  through the Swift plugin MaprStore (`ios/App/App/MaprStorePlugin.swift`,
+  registered in `MainViewController.swift`) and `src/lib/purchases.js`.
+- **Offer after onboarding:** after the last onboarding step and before the
+  Map, three screens: "Try Mapr Pro free for 7 days" (trial timeline),
+  "Don't lose your free trial" (notification ask, skipped if notifications
+  are already on), "Unlock Mapr Pro" (plan picker, annual pre-selected,
+  Restore purchases, Terms, Privacy Policy). Every screen has X / "Not now"
+  straight to the Map. Shown once per account
+  (users/{uid}/private/main.monetizationOnboardingSeen,
+  `src/lib/monetizationOnboarding.js`; rules test in
+  `scripts/rules-test.mjs`) and never to Pro users. The Test tab's Official
+  Onboarding simulation shows them too and buys and saves nothing.
+- **Pro on the phone** = server entitlements/{uid}.pro OR a verified
+  StoreKit entitlement, cached in localStorage `lh.storePro.{uid}` and
+  re-checked with the store at sign-in, on coming back to the front and on
+  every transaction update (`src/lib/useStoreEntitlementsSync.js`, a store
+  answer with no Pro clears it); `isProCached` (in `src/lib/offlineCheckins.js`)
+  reads both, and also counts an active Trip Pass. `src/lib/proStatus.js`
+  `userHasPro` is the account check the offer uses. Restore purchases is on
+  the paywall; cancelling is in iOS Settings. APP_HELP updated.
+- **Products that don't load:** the three screens still show, but the
+  paywall loads them again and its button never buys until they load (it
+  tries once more on the tap, shows the store's plain error if they still
+  don't, and if the trial words were wrong it fixes them and waits for
+  another tap).
+- **Open: nothing sends the trial-end reminder yet.** The trial screens
+  promise one ("Day 5 — We'll remind you before your trial ends", "We'll
+  remind you 2 days before your trial ends"). It needs a server job (App
+  Store Server Notifications, or a scheduled push from the trial start
+  date) before or right after launch. App Review risk if it's missing.
+- **Open: server-side verification of App Store purchases.** The server
+  (`api/offline-checkin.js`, `api/_lib/entitlements.js` isPro) still reads
+  only entitlements/{uid}. A StoreKit-only Pro user gets unlimited offline
+  check-ins on the phone, but the server's 5-a-day limit still applies at
+  sync until an endpoint verifies the signed transaction (JWS, e.g. with
+  `@apple/app-store-server-library`) and writes entitlements/{uid}.
+- **Open: prices on screen are fixed USD strings**, not the App Store's
+  localized prices.
+- **Trip Pass** is recorded on the phone only (localStorage
+  `lh.tripPass.{uid}`, `[{ id, until }]`). The trip has no id, so the id is
+  the city plus the first stop's start (`tripPassFor` in purchases.js); the
+  app has no "active trip" either, so a pass counts as Pro on the phone
+  (`isProCached`: no offline check-in limit) until the trip's last stop
+  ends, or the end of the day it was bought if that's later. Buying one
+  without a trip is refused before the App Store is asked. Ask to Buy: a
+  pending Trip Pass is kept in `lh.tripPassPending.{uid}` (`[{ id, until, at }]`)
+  and recorded when a Trip Pass "transactionUpdated" arrives
+  (`settlePendingTripPass`, called from useStoreEntitlementsSync); one
+  older than 7 days is dropped. **Open:** the server doesn't know about it
+  (same as store Pro, above).
+- **Open: Trip Pass is device-local** (localStorage), not synced to the
+  server or the account's other devices, and a JS crash between the native
+  finish and the recording can lose it (a consumable isn't in Restore).
+- **Open: MaprStore is only compiled by the nightly TestFlight workflow**,
+  not PR CI, so a Swift break shows up there first.
+- **App Store Connect checklist (owner):**
+  - [ ] Subscription group "Mapr Pro".
+  - [ ] Auto-renewable `com.landmarkhunters.app.pro.monthly`, $9.99, with a
+    7-day free trial introductory offer.
+  - [ ] Auto-renewable `com.landmarkhunters.app.pro.annual`, $59.99, with a
+    7-day free trial introductory offer.
+  - [ ] Non-consumable `com.landmarkhunters.app.pro.lifetime`, $149.
+  - [ ] Consumable `com.landmarkhunters.app.trippass`, $4.99.
+- **Not verified:** a sandbox purchase, trial, restore and cancel on a real
+  iPhone, and the three screens in light and dark mode.
+
 ## Park City facts (2026-12-09)
 
 - **The owner's 34 places** (`src/data/landmarks.parkcity.js`) re-checked
@@ -3248,9 +3319,12 @@ city like the Abacos (picker, onboarding, America/Denver, map circle).
   (offlineCheckinDecision, src/lib/presence.js): inside the radius pays;
   under 1 km counts only if the photo shows the place (photoShowsPlace);
   farther never. Free 5 a day by the day it was made, Pro unlimited.
-- **Pro:** the app has no purchases. Pro is entitlements/{uid}.pro, written
-  only by the server or the owner (Firebase console). Offline maps are not
-  behind Pro; they stay free as before.
+- **Pro:** the server's Pro is entitlements/{uid}.pro, written only by the
+  server or the owner (Firebase console). Since 2026-12-09 the iPhone app
+  also sells Mapr Pro (StoreKit 2), but nothing writes a purchase to
+  entitlements/{uid} yet, so the server's 5-a-day limit still applies to a
+  StoreKit-only Pro user; see "Mapr Pro purchases (StoreKit 2)" above.
+  Offline maps are not behind Pro; they stay free as before.
 
 ## Check-in and rating photos: Storage rules fit the 2-lookup limit (2026-11-23)
 

@@ -540,7 +540,7 @@ service cloud.firestore {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
         && docId == 'main'
-        && request.resource.data.keys().hasOnly(['email', 'homeAddress', 'homeCoords', 'lastKnownLocation', 'pushTokens', 'notificationPrefs', 'updatedAt', 'heardFrom', 'heardFromAt', 'heardFromOther', 'homeCity'])
+        && request.resource.data.keys().hasOnly(['email', 'homeAddress', 'homeCoords', 'lastKnownLocation', 'pushTokens', 'notificationPrefs', 'updatedAt', 'heardFrom', 'heardFromAt', 'heardFromOther', 'homeCity', 'monetizationOnboardingSeen'])
         // "How did you hear about Landmark Hunters?" (src/lib/heardFrom.js), one of the known answers.
         && (!('heardFrom' in request.resource.data)
             || request.resource.data.heardFrom in ['tv', 'airline', 'airport', 'hotel', 'instagram', 'tiktok', 'facebook', 'youtube', 'tour-guide', 'friend-family', 'google', 'app-store', 'other']
@@ -559,6 +559,8 @@ service cloud.firestore {
                 && request.resource.data.get('heardFrom', '') == 'other'))
         // Hometown city: a region id like 'miami' or 'lake-como' (src/data/regions.js).
         && (!('homeCity' in request.resource.data) || (request.resource.data.homeCity is string && request.resource.data.homeCity.size() >= 1 && request.resource.data.homeCity.size() <= 40 && request.resource.data.homeCity.matches('^[a-z0-9-]+$')))
+        // Mapr Pro screens shown once after onboarding (src/lib/monetizationOnboarding.js).
+        && (!('monetizationOnboardingSeen' in request.resource.data) || request.resource.data.monetizationOnboardingSeen is bool)
         && (!('email' in request.resource.data) || request.resource.data.email == request.auth.token.email.lower())
         // Discovery alert switches (Phase 5): known groups, true or false.
         && (!('notificationPrefs' in request.resource.data) || notificationPrefsOk(request.resource.data.notificationPrefs));

@@ -10,13 +10,16 @@ import { OO_STEPS, PLAN_OO_IDS, cityById, flowSteps } from './officialOnboarding
 // 2026-12-06): the real onboarding's flow (OfficialOnboardingFlow.jsx) in
 // 'lab' mode, so the Test tab shows exactly what a new traveler sees.
 // Nothing is saved: no account, no trip, no check-in, no rating. The
-// controls jump between the 10 steps, Restart starts over, and "Pretend
+// controls jump between the 13 steps, Restart starts over, and "Pretend
 // I'm at the place" puts you at the first stop for a pretend +100. "Full
 // screen" shows the flow alone above everything, phone-wide, for
 // screenshots. After Done, "See the map" shows what comes next: the map
 // with the Itinerary coach (LabCoachPreview), its stage in memory only.
+// Mapr Pro's three screens always show here, after "How did you hear", so
+// they can be previewed: nothing is bought, restored or asked for, and
+// "Not now" or the X is the X (on to the coach preview).
 
-const STEP_IDS = flowSteps({ withSignup: true });
+const STEP_IDS = flowSteps({ withSignup: true, withProOffer: true, withProPush: true });
 // Past the steps: the end card, then the coach preview.
 const END_IDS = ['done', 'coach'];
 const labelOf = (id) => (id === 'done' ? 'Done' : id === 'coach' ? 'Coach preview' : OO_STEPS.find((s) => s.id === id)?.label || id);

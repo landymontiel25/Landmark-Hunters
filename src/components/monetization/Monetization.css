@@ -1,0 +1,316 @@
+/* Mapr Pro's three onboarding screens (owner, 2026-12-09): the free trial
+   timeline (TrialOfferScreen), the reminder ask (PushReminderScreen) and
+   the plans (PaywallScreen). Built on onboarding's own .oof tokens and
+   buttons (OfficialOnboardingFlow.css), so they look like the rest of the
+   flow: pure white (black in dark), Inter, gold only for the word Mapr and
+   the one main action. Each is one full-screen column that fits an iPhone
+   SE (375x667) with no scroll; 44 pt tap targets throughout. */
+
+.mz {
+  display: flex;
+  flex-direction: column;
+  min-height: var(--oo-avail-h, 100dvh);
+  box-sizing: border-box;
+  padding-bottom: 12px;
+}
+.mz > * {
+  flex: none;
+}
+.mz-in {
+  animation: mz-in 220ms var(--oof-ease) both;
+}
+@keyframes mz-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The brand word, the only gold text on the screen. */
+.mz-mapr {
+  color: var(--oof-gold-text);
+}
+
+.mz .oof-title {
+  font-size: 30px;
+  line-height: 36px;
+}
+/* Clean Inter headings here, not the serif from the global h1 styles. */
+.mz h1,
+.mz h2,
+.mz .oof-title {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.mz-body {
+  margin: 16px 0 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+/* The buttons sit at the bottom of the screen. */
+.mz-foot.oof-foot {
+  margin-top: auto;
+  padding-top: 20px;
+}
+
+/* ---------- The trial timeline ---------- */
+.mz-timeline {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+}
+.mz-tl-item {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  padding-bottom: 16px;
+}
+.mz-tl-item:last-child {
+  padding-bottom: 0;
+}
+/* The connecting line, from below this dot to the next one. */
+.mz-tl-item:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 18px;
+  bottom: 2px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--oof-line);
+}
+.mz-tl-dot {
+  flex: none;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  border-radius: 50%;
+  border: 2px solid var(--oof-text);
+  background: var(--oof-bg);
+}
+.mz-tl-item:first-child .mz-tl-dot {
+  background: var(--oof-text);
+}
+.mz-tl-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.mz-tl-text strong {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+}
+.mz-tl-text span {
+  font-size: 15px;
+  line-height: 20px;
+}
+
+/* ---------- The reminder ask ---------- */
+.mz-art {
+  display: flex;
+  justify-content: center;
+  margin: 24px 0 8px;
+  color: var(--oof-text);
+  opacity: 0.85;
+}
+.mz-art svg {
+  width: 96px;
+  height: 96px;
+}
+.mz-center {
+  text-align: center;
+}
+
+/* ---------- The plans ---------- */
+.mz-plans {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+.mz-plan {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  box-sizing: border-box;
+  padding: 8px 14px;
+  border: 1px solid var(--oof-line);
+  border-radius: 14px;
+  background: var(--oof-bg);
+  color: var(--oof-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms var(--oof-ease), box-shadow 160ms var(--oof-ease);
+}
+.mz-plan[aria-checked='true'] {
+  border-color: var(--oof-text);
+  box-shadow: inset 0 0 0 1px var(--oof-text);
+}
+.mz-plan-l,
+.mz-plan-r {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.mz-plan-r {
+  align-items: flex-end;
+  flex: none;
+  text-align: right;
+}
+.mz-plan-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 700;
+}
+.mz-plan-price {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.mz-plan-sub,
+.mz-plan-trial {
+  font-size: 13px;
+  line-height: 17px;
+}
+.mz-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--oof-text);
+  color: var(--oof-bg);
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.mz-subtext {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.mz-pay {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+}
+.mz-pay .mz-subtext {
+  margin: 0;
+}
+.mz-msg {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+}
+.mz-trust {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+}
+.mz-trust svg {
+  width: 12px;
+  height: 12px;
+}
+.mz-renew {
+  margin: 0;
+  font-size: 11px;
+  line-height: 15px;
+  text-align: center;
+}
+.mz-links {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: -4px 0 0;
+}
+.mz-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  border: none;
+  background: none;
+  color: var(--oof-text);
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.mz-link:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.mz-link:active:not(:disabled),
+.mz-plan:active {
+  opacity: 0.6;
+}
+
+/* A short phone (iPhone SE): tighter type and spacing so the plans, the
+   button and the links all show without scrolling. */
+@media (max-height: 700px) {
+  .mz .oof-title {
+    font-size: 26px;
+    line-height: 31px;
+  }
+  .mz-body {
+    margin-top: 12px;
+  }
+  .mz-timeline {
+    margin-top: 14px;
+  }
+  .mz-tl-item {
+    padding-bottom: 12px;
+  }
+  .mz-art {
+    margin: 12px 0 4px;
+  }
+  .mz-art svg {
+    width: 80px;
+    height: 80px;
+  }
+  .mz-plans {
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .mz-plan {
+    min-height: 52px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .mz-pay {
+    gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mz-in {
+    animation: none;
+  }
+  .mz-plan {
+    transition: none;
+  }
+}
