@@ -24,7 +24,12 @@ vi.mock('../lib/ToastContext', async (orig) => ({
 }));
 
 let container;
-afterEach(() => {
+// Unmounted after each test so nothing a screen started (rating lookups,
+// subscriptions) answers after the file's jsdom goes away.
+let roots = [];
+afterEach(async () => {
+  await act(async () => roots.forEach((r) => r.unmount()));
+  roots = [];
   if (container) {
     document.body.removeChild(container);
     container = null;
@@ -38,6 +43,7 @@ async function mount(el) {
   container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
+  roots.push(root);
   await act(async () => {
     root.render(el);
   });
