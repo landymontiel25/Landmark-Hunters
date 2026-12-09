@@ -54,6 +54,35 @@ the PR that finishes it.
   programs, undated collection sizes), meal times, US spelling, capitalized praise ("Major", "Top",
   "Grand" outside names) and a name check on every fact.
 
+## F1 circuits facts sourced (2026-12-09)
+
+- **Every fact on the 21 Formula 1 circuits now cites an https page**
+  (`factSources`, each circuit's English Wikipedia page), held by
+  `src/data/f1Facts.test.js` to the shared rules (`checkPlace`, `problems`,
+  `standAlone`) plus staffing, recurring activities, visiting info, side
+  businesses, meal times, US spelling and 5 or more facts per circuit (no
+  exceptions needed; `FEW_FACTS` is empty).
+- **No fact says a circuit is on the calendar now.** The test fails on
+  "hosts", "home of", "since 2004", "onward", "to the present", "season
+  opener" or "final round". Race history is dated as the page states it
+  ("hosted the Chinese Grand Prix from 2004 to 2019, and the race returned
+  in 2024"). Lap and win records and "fastest/longest" lines are rankings
+  and stay out, and so do time-bound lines (the cancelled 2026 Bahrain
+  Grand Prix, Barcelona's 2026 one-off race name, sponsor names, contracts).
+  Lengths, turn counts and year ranges from a page's infobox cite that
+  same page.
+- **Counts:** of the 149 old and researched lines, 36 sourced facts kept
+  (reworded as full sentences naming the circuit, present-tense calendar
+  claims turned into dated history; Spa's old-layout line merged into the
+  1979 one), 56 rewritten or corrected to what the page states, 21 new
+  researched facts used, 36 dropped (34 unverified, plus the two 2026
+  lines), and 29 more added from the same pages. 146 facts in all; 21 of 21
+  circuits have 5 or more.
+- **Summaries rewritten** from each circuit's facts (no "legendary",
+  "most famous", "favourite" or "home of"). The F1 region tagline was
+  "Every Grand Prix track on the calendar, worldwide", a calendar claim;
+  it is now "Formula 1 circuits around the world". The circuits have no
+  tips.
 ## Aranjuez facts sourced (2026-12-09, NOT verified live)
 
 - **Every fact in `src/data/landmarks.aranjuez.js` now cites an https page**
