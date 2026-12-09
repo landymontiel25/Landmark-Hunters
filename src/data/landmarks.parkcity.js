@@ -35,34 +35,55 @@
 // stored, in ratingSourceIds.json, so the Google rating and photo load live; no Google coordinate, rating or review count is stored here
 // (Google's terms allow storing only the place ID). Facts naming a "Best of"
 // award were left out.
-const SKIUTAH_PCM = 'https://www.skiutah.com/members/park-city-mountain';
-const SUNSET_CANYONS = 'https://sunset.com/travel/travel-directory/canyons-village-at-park-city-mountain';
+//
+// Facts pass (2026-12-09): the owner's 34 places were re-checked against
+// their sources. Lines no source confirmed were dropped (Miner's Park and
+// Lookout Cabin have none left), the rest name their place, and the
+// Egyptian Theatre keeps no Sundance line (no source dates its festival
+// years). Places under 5 facts are listed, with the reason, in
+// parkcityFacts.test.js.
 const CASAGO_TOWN_LIFT = 'https://casago.com/park-city/things-to-do/town-lift-plaza/';
 const DV_GETTING_HERE = 'https://www.deervalley.com/plan-your-trip/getting-here';
 const VISITUTAH_TUBING = 'https://www.visitutah.com/things-to-do/snow-tubing-sledding';
 const VISITUTAH_ARTS = 'https://www.visitutah.com/articles/artistic-attractions-of-park-city';
 const EGYPTIAN_WIKI = 'https://en.wikipedia.org/wiki/Egyptian_Theatre,_Park_City';
-const HPCA_LIGHTS = 'https://historicparkcityutah.com/events/holiday-lights-celebration';
 const NRHP_WASHINGTON = 'https://npgallery.nps.gov/AssetDetail/NRIS/78002699';
-const NEYWO_PC = 'https://neywo.com/destinations/united-states/utah/park-city';
 const VISITPC_MAIN_DINING = 'https://www.visitparkcity.com/blog/stories/post/restaurants-on-historic-main-street-in-park-city-utah/';
 const MOVINGUTAH_DINING = 'https://www.movingutah.com/local/wasatch-back/park-city/restaurants/';
-const HIGH_WEST_SALOON = 'https://highwest.com/pages/saloon';
-const USRG_DEER_VALLEY = 'https://www.ultimateskiresortsguide.com/deer-valley-ski-guide.html';
-const MONTAGE_DINING = 'https://uploads.montage.com/uploads/sites/3/2020/01/09133031/MDV_RestaurantRecommendations_2019e.pdf';
-const PCM_LOOKOUT = 'https://www.parkcitymountain.com/explore-the-resort/during-your-stay/dining/lookout-cabin.aspx';
 const SKYSYNC_PC = 'https://skysync.kuhela.ai/worth-it/park-city';
 const BESTOFPC_FREE = 'https://bestofparkcity.com/ask/best-free-thing-to-do-in-park-city';
 const JORDANELLE_PARK = 'https://stateparks.utah.gov/parks/jordanelle/';
 const QUARTZ_DECEMBER = 'https://quartzmountain.org/article/things-to-do-in-park-city-utah-in-december';
-const SWANER_USU = 'https://extension.usu.edu/swaner/index';
 const PCSC_MUSEUMS = 'https://www.pcscarts.org/blog/museums-in-park-city-summit-county';
 const THETRAVEL_PC = 'https://www.thetravel.com/things-to-do-in-park-city-complete-guide/';
 const KIMBALL_ABOUT = 'https://kimballartcenter.org/about-us/';
 const PCMAG_WINTER = 'https://www.parkcitymag.com/arts-and-culture/park-city-utah-winter-activities/';
 const PC_ICE_ARENA = 'https://www.parkcity.gov/ice-arena';
 const SNOWED_INN = 'https://www.snowedinnsleigh.com/';
-const MOUNTAIN_PC_DINING = 'https://mountainparkcity.com/park-cityadventure-dining-steakhouse-seafood/';
+// Sources added in the facts pass (2026-12-09).
+const PCMR_WIKI = 'https://en.wikipedia.org/wiki/Park_City_Mountain_Resort';
+const CANYONS_WIKI = 'https://en.wikipedia.org/wiki/Canyons_Village_at_Park_City';
+const HPCA_HISTORY = 'https://historicparkcityutah.com/history';
+const DEER_VALLEY_WIKI = 'https://en.wikipedia.org/wiki/Deer_Valley';
+const DV_TRAIL_MAP_2024 = 'https://www.deervalley.com/media-room/111424-deer-valley-unveils-new-trail-map-to-showcase-expanded-terrain-and-deer-valley-east-village';
+const DV_EAST_VILLAGE_UNVEIL = 'https://expandedexcellence.deervalley.com/anchoring-the-expanded-terrain-deer-valley-resort-and-extell-development-company-unveil-deer-valley-east-village/';
+const WOODWARD_HOME = 'https://www.woodwardparkcity.com/';
+const MAIN_STREET_DISTRICT_WIKI = 'https://en.wikipedia.org/wiki/Park_City_Main_Street_Historic_District';
+const WASHINGTON_SCHOOL_HOUSE_HOME = 'https://washingtonschoolhouse.com/';
+const BOGAN_WIKI = 'https://en.wikipedia.org/wiki/Bogan_Boarding_House';
+const FIREWOOD_HOME = 'https://firewoodonmain.com/';
+const EATING_ESTABLISHMENT_HOME = 'https://theeatingestablishment.net/';
+const HIGH_WEST_WIKI = 'https://en.wikipedia.org/wiki/High_West_Distillery';
+const DV_ROYAL_STREET = 'https://www.deervalley.com/things-to-do/restaurants/royal-street-cafe';
+const GUARDSMAN_WIKI = 'https://en.wikipedia.org/wiki/Guardsman_Pass';
+const MCPOLIN_WIKI = 'https://en.wikipedia.org/wiki/McPolin_Farmstead';
+const JORDANELLE_WIKI = 'https://en.wikipedia.org/wiki/Jordanelle_State_Park';
+const SWANER_WIKI = 'https://en.wikipedia.org/wiki/Swaner_EcoCenter';
+const UOP_WIKI = 'https://en.wikipedia.org/wiki/Utah_Olympic_Park';
+const ALF_ENGEN_WIKI = 'https://en.wikipedia.org/wiki/Alf_Engen_Ski_Museum';
+const ICE_ARENA_WIKI = 'https://en.wikipedia.org/wiki/Park_City_Ice_Arena';
+const VIKING_YURT_HOME = 'https://www.vikingyurt.com/';
+const DV_FIRESIDE = 'https://www.deervalley.com/things-to-do/restaurants/fireside-dining';
 // The 30 added restaurants (2026-12-08).
 const NOSHPC_ABOUT = 'https://www.noshpc.com/about';
 const NOSHPC_HOME = 'https://www.noshpc.com/';
@@ -74,10 +95,8 @@ const FIVE5EEDS_HOME = 'https://www.five5eeds.com/';
 const PCCHAMBER_FIVE5EEDS = 'https://www.parkcitychamber.com/blog/stories/post/our-town-five5eeds-matilda-tillys-charcoal-chicken/';
 const FEMALEFOODIE_PC = 'https://www.femalefoodie.com/restaurant-reviews/park-city-restaurants/';
 const RUTHSCHRIS_PARK_CITY = 'https://www.ruthschris.com/locations/ut/park-city/park-city/9338';
-const RUTHSCHRIS_OUR_STORY = 'https://www.ruthschris.com/our-story';
 const PCSTYLE_STERLING = 'https://park-citystyle.com/father-son-duo-mix-music-family-and-food-at-sterling-steak-lounge/';
 const TWISTEDFERN_ABOUT = 'https://www.twistedfern.com/about';
-const KUCHUSHABU_HOME = 'https://www.kuchushabu.com/';
 const PARKCITYMAG_KUCHU_SHABU = 'https://www.parkcitymag.com/restaurants/kuchu-shabu/';
 const BAANTHAIPC_HOME = 'https://baanthaipc.com/';
 const MOUNTAIN_PC_BAAN_THAI = 'https://mountainparkcity.com/new-thai-restaurant-on-main-street-baan-thai-cuisine-bar/';
@@ -104,13 +123,11 @@ const PARKRECORD_BUTCHERS = 'https://www.parkrecord.com/2018/03/23/butchers-chop
 const FRESHIESLOBSTERCO_ABOUT = 'https://freshieslobsterco.com/pages/about';
 const GRAPPARESTAURANT_HOME = 'https://grapparestaurant.com/';
 const BARTOLOS_HOME = 'https://bartolos.com/';
-const SLMAG_BARTOLOS = 'https://www.saltlakemagazine.com/bartolos-station-park/';
 const PURPLESAGEPARKCITY_HOME = 'https://purplesageparkcity.com/';
 const HPCA_PURPLE_SAGE = 'https://historicparkcityutah.com/directory/purple-sage';
 const CASAGO_CORTONA = 'https://casago.com/park-city/restaurants/cortona/';
 const CORTONAPARKCITY_HOME = 'https://cortonaparkcity.com/';
 const AUBERGE_HIRSCH_DINE = 'https://auberge.com/goldener-hirsch/dine/';
-const AUBERGE_THE_HIRSCH = 'https://auberge.com/goldener-hirsch/dine/the-hirsch/';
 const TUPELO_OUR_STORY = 'https://www.tupeloparkcity.com/our-story';
 
 // facts as [text, source url] pairs -> facts[] + factSources{}
@@ -154,8 +171,11 @@ const PLACES = [
     checkInRadiusMeters: 250,
     summary: "Park City Mountain's base area in town.",
     ...sourced([
-      ['Park City Mountain has 7,300 acres of terrain and two distinct base areas.', SKIUTAH_PCM],
-      ['Its terrain parks include two halfpipes.', SKIUTAH_PCM],
+      ['In 2015, the new Quicksilver gondola linked Park City Mountain Resort with neighboring Canyons Resort.', PCMR_WIKI],
+      ['Park City Mountain Resort opened on December 21, 1963, as Treasure Mountain, built by United Park City Mines.', PCMR_WIKI],
+      ['Early Treasure Mountain skiers rode a mine train nearly 2.5 miles into the Spiro Tunnel, then a hoist to the surface.', PCMR_WIKI],
+      ['Park City Mountain Resort hosted the giant slalom and snowboarding halfpipe events at the 2002 Winter Olympics.', PCMR_WIKI],
+      ['Treasure Mountain became the Park City Ski Area in 1966 and was renamed Park City Mountain Resort in 1996.', PCMR_WIKI],
     ]),
     free: false,
     typicalMinutes: 240,
@@ -173,7 +193,11 @@ const PLACES = [
     checkInRadiusMeters: 250,
     summary: "Park City Mountain's second base area.",
     ...sourced([
-      ['Canyons Village is one of two base areas at Park City Mountain.', SUNSET_CANYONS],
+      ['Canyons Village at Park City is the former Canyons Resort base, renamed when it merged with Park City Mountain in 2015.', CANYONS_WIKI],
+      ['The resort at Canyons Village opened as Park City West in 1968 and was renamed ParkWest in 1975.', CANYONS_WIKI],
+      ['The resort at Canyons Village was called Wolf Mountain from 1995 and became The Canyons in 1997.', CANYONS_WIKI],
+      ['The Orange Bubble Express chairlift, installed at Canyons in 2010, has heated seats.', CANYONS_WIKI],
+      ['Canyons Village sits about four miles from Main Street in Park City, along State Route 224.', CANYONS_WIKI],
     ]),
     free: false,
     typicalMinutes: 240,
@@ -190,8 +214,11 @@ const PLACES = [
     lng: -111.498592,
     summary: 'The lift up the mountain from Main Street.',
     ...sourced([
-      ['Town Lift Plaza, at 825 Main Street, carries you up the mountain to ski.', CASAGO_TOWN_LIFT],
-      ['The area is home to the Park City Main Street Historic District.', CASAGO_TOWN_LIFT],
+      ['The Town Lift at Town Lift Plaza carries riders from the bottom of Main Street up to historic mine buildings.', HPCA_HISTORY],
+      ['Town Lift Plaza sits in the Park City Main Street Historic District, among bars and boutiques.', CASAGO_TOWN_LIFT],
+      ["In 1985, the Town Lift connected Park City's Main Street to the ski mountain.", HPCA_HISTORY],
+      ['The Bridge Cafe and Grill stands a few steps from the Town Lift at Town Lift Plaza.', CASAGO_TOWN_LIFT],
+      ['Hikers and cyclists ride the Town Lift from Town Lift Plaza into the Wasatch Range.', CASAGO_TOWN_LIFT],
     ]),
     free: false,
     typicalMinutes: 120,
@@ -211,7 +238,11 @@ const PLACES = [
     checkInRadiusMeters: 250,
     summary: "Deer Valley Resort's main base lodge.",
     ...sourced([
-      ['Guests can park at Snow Park Lodge, at 2250 Deer Valley Drive South, for access to the resort.', DV_GETTING_HERE],
+      ['Guests can park at Snow Park Lodge on Deer Valley Drive South to reach Deer Valley Resort.', DV_GETTING_HERE],
+      ['Deer Valley Resort opened on December 26, 1981, on the site of the former Snow Park Ski Area.', DEER_VALLEY_WIKI],
+      ['Snow Park Ski Area ran from 1946 to 1969 on lifts that local residents built largely from lodgepole pines.', DEER_VALLEY_WIKI],
+      ['Deer Valley hosted the freestyle moguls, aerials and alpine slalom events at the 2002 Winter Olympics.', DEER_VALLEY_WIKI],
+      ['Deer Valley Resort has not allowed snowboarding at any time since it opened in 1981.', DEER_VALLEY_WIKI],
     ]),
     free: false,
     typicalMinutes: 240,
@@ -229,8 +260,11 @@ const PLACES = [
     checkInRadiusMeters: 250,
     summary: "Deer Valley's new east entry, by the Jordanelle Express Gondola.",
     ...sourced([
-      ['Deer Valley East Village, on N Mayflower Mine Road, is one of two places to park for the resort.', DV_GETTING_HERE],
-      ['The Jordanelle Express Gondola is at 2312 W. Deer Hollow Road.', DV_GETTING_HERE],
+      ['Deer Valley East Village, on North Mayflower Mine Road, offers guest parking for Deer Valley Resort.', DV_GETTING_HERE],
+      ["Deer Valley's Jordanelle Express Gondola starts on West Deer Hollow Road in Park City.", DV_GETTING_HERE],
+      ['In August 2023, Deer Valley announced the terrain expansion that Deer Valley East Village anchors.', DV_EAST_VILLAGE_UNVEIL],
+      ['The Keetley Express, Hoodoo Express and Aurora chairlifts opened near Deer Valley East Village for the 2024/25 season.', DV_TRAIL_MAP_2024],
+      ["In 2012, the Mountaineer Express high-speed quad replaced the Deer Crest lift on Deer Valley's Little Baldy Peak.", DEER_VALLEY_WIKI],
     ]),
     free: false,
     typicalMinutes: 240,
@@ -249,7 +283,10 @@ const PLACES = [
     checkInRadiusMeters: 200,
     summary: 'An action-sports campus with ski runs and a tubing park.',
     ...sourced([
-      ["In winter, Woodward Park City's Tubing Park has seven lanes, each 1,200 feet long.", VISITUTAH_TUBING],
+      ['The Tubing Park at Woodward Park City has seven tubing lanes, each 1,200 feet long.', VISITUTAH_TUBING],
+      ['Woodward Park City stands on the site of the former Gorgoza Park.', VISITUTAH_TUBING],
+      ['Woodward Park City offers skiing, snowboarding, mountain biking, indoor training and tubing.', WOODWARD_HOME],
+      ['Woodward Park City lies about 30 minutes from downtown Salt Lake City.', VISITUTAH_TUBING],
     ]),
     free: false,
     typicalMinutes: 180,
@@ -269,8 +306,11 @@ const PLACES = [
     checkInRadiusMeters: 450,
     summary: "Park City's historic main street, from its silver-mining days.",
     ...sourced([
-      ['Park City began as a silver mining town before it became a ski resort town.', VISITUTAH_ARTS],
-      ['Historic Main Street is lined with places to sip and stroll.', VISITUTAH_ARTS],
+      ['Park City, home of Historic Main Street, began as a silver mining town before it became a ski resort town.', VISITUTAH_ARTS],
+      ['The buildings of the Park City Main Street Historic District all went up after the fire of June 19, 1898.', MAIN_STREET_DISTRICT_WIKI],
+      ['The Park City Main Street Historic District was listed on the National Register of Historic Places on March 26, 1979.', MAIN_STREET_DISTRICT_WIKI],
+      ["Buildings along Park City's Historic Main Street show Queen Anne, Mission Revival and Victorian styles.", MAIN_STREET_DISTRICT_WIKI],
+      ["Swede Alley and China Bridge, near Historic Main Street, are named for Park City's early mine workers.", VISITUTAH_ARTS],
     ]),
     free: true,
     typicalMinutes: 90,
@@ -286,8 +326,11 @@ const PLACES = [
     lng: -111.495024,
     summary: 'A 1926 Egyptian Revival theatre on Main Street.',
     ...sourced([
-      ['The theatre opened on December 25, 1926.', EGYPTIAN_WIKI],
-      ['It is a venue of the Sundance Film Festival.', EGYPTIAN_WIKI],
+      ["The Egyptian Theatre on Park City's Main Street opened on Christmas Day, December 25, 1926.", EGYPTIAN_WIKI],
+      ['The Egyptian Theatre stands where the Dewey Theatre collapsed under a load of snow in January 1916.', EGYPTIAN_WIKI],
+      ['The Egyptian Theatre was renamed the Silver Wheel Theatre in 1963.', EGYPTIAN_WIKI],
+      ['The Egyptian Theatre reopened on February 14, 1998, after a reconstruction backed by the Save our Stage community group.', EGYPTIAN_WIKI],
+      ["Seattle Egyptologist C.R. Berg advised on the Egyptian Theatre's theme, with lotus leaves, scarabs and hieroglyphics.", EGYPTIAN_WIKI],
     ]),
     free: false,
     typicalMinutes: 120,
@@ -302,9 +345,7 @@ const PLACES = [
     lat: 40.643341,
     lng: -111.495803,
     summary: 'A small plaza and stage on Main Street.',
-    ...sourced([
-      ["Main Street's Holiday Lights Celebration and Christmas tree lighting happen at Miner's Park.", HPCA_LIGHTS],
-    ]),
+    ...sourced([]),
     free: true,
     typicalMinutes: 20,
   }),
@@ -320,6 +361,8 @@ const PLACES = [
     summary: 'An 1889 schoolhouse, now a boutique hotel.',
     ...sourced([
       ['The Washington School dates to 1889 and is on the National Register of Historic Places.', NRHP_WASHINGTON],
+      ['The Washington School House in Park City was built as a school in 1889 and named for George Washington.', WASHINGTON_SCHOOL_HOUSE_HOME],
+      ['The Washington School House is now a boutique hotel with a heated pool terraced into the hillside.', WASHINGTON_SCHOOL_HOUSE_HOME],
     ]),
     free: false,
     typicalMinutes: 15,
@@ -335,8 +378,8 @@ const PLACES = [
     lng: -111.4947,
     summary: 'A boarding house from the mining era.',
     ...sourced([
-      ["The Bogan Boarding House is one of the few surviving boarding houses from Park City's mining era.", NEYWO_PC],
-      ['Four boarding houses from that period still survive in the city.', NEYWO_PC],
+      ["The Bogan Boarding House on Park City's Main Street was built around 1904 and listed on the National Register in 1984.", BOGAN_WIKI],
+      ["The Bogan Boarding House went up after a 1901 bill ended mine owners' right to make miners live near the mines.", BOGAN_WIKI],
     ]),
     free: true,
     typicalMinutes: 10,
@@ -352,9 +395,12 @@ const PLACES = [
     neighborhood: 'Main Street',
     lat: 40.64474,
     lng: -111.4962,
-    summary: 'A dressed-up dinner spot on Main Street.',
+    summary: 'An American restaurant on Main Street.',
     ...sourced([
-      ['The menu has Prime steaks, scallops, lobster tail and a macadamia nut-crusted halibut.', VISITPC_MAIN_DINING],
+      ["Riverhorse on Main's menu includes Prime steaks, scallops, lobster tail and macadamia nut-crusted halibut.", VISITPC_MAIN_DINING],
+      ["Riverhorse on Main's atrium and patio look out over Historic Main Street and the mountains.", VISITPC_MAIN_DINING],
+      ['Riverhorse on Main cooks with local organic vegetables, local lamb and wild game.', VISITPC_MAIN_DINING],
+      ['Riverhorse on Main serves an eclectic American menu that rotates with the seasons.', MOVINGUTAH_DINING],
     ]),
     free: false,
     typicalMinutes: 90,
@@ -370,8 +416,8 @@ const PLACES = [
     lng: -111.49652,
     summary: 'Seasonal American cooking, one block off Main Street.',
     ...sourced([
-      ['Michelin named Handle Recommended in August 2026.', MOVINGUTAH_DINING],
-      ['The kitchen cooks seasonal American food from local and regional ingredients.', MOVINGUTAH_DINING],
+      ["Handle's kitchen cooks seasonal American food from local and regional ingredients.", MOVINGUTAH_DINING],
+      ["Handle opened in 2014 on Heber Avenue, one short block off Park City's Main Street.", MOVINGUTAH_DINING],
     ]),
     free: false,
     typicalMinutes: 90,
@@ -387,8 +433,11 @@ const PLACES = [
     lng: -111.49465,
     summary: 'Every dish cooked over a wood fire.',
     ...sourced([
-      ['Every dish at Firewood is cooked over a wood fire.', MOVINGUTAH_DINING],
-      ['The menu changes nightly with seasonal local ingredients.', MOVINGUTAH_DINING],
+      ['Every dish at Firewood is cooked over a wood fire.', FIREWOOD_HOME],
+      ['Firewood on Main changes its menu often to use seasonal ingredients.', FIREWOOD_HOME],
+      ['Firewood on Main cooks over woods such as cedar, cherry and maple to flavor its dishes.', VISITPC_MAIN_DINING],
+      ['Firewood on Main pairs wood-fired cooking with turn-of-the-century industrial decor.', FIREWOOD_HOME],
+      ["A bar called Nickel sits downstairs from Firewood on Park City's Main Street.", MOVINGUTAH_DINING],
     ]),
     free: false,
     typicalMinutes: 90,
@@ -402,9 +451,11 @@ const PLACES = [
     neighborhood: 'Main Street',
     lat: 40.64222,
     lng: -111.49526,
-    summary: 'A Main Street breakfast place since 1972.',
+    summary: 'A Main Street restaurant since 1972.',
     ...sourced([
-      ['The Eating Establishment on Main Street has served breakfast since 1972.', MOVINGUTAH_DINING],
+      ["The Eating Establishment has served diners on Park City's Main Street since 1972.", MOVINGUTAH_DINING],
+      ["The Eating Establishment's menu includes huevos rancheros, eggs Benedict and chicken fried steak.", VISITPC_MAIN_DINING],
+      ['The Eating Establishment makes its burgers with half-pound patties of Wagyu and grass-fed beef.', EATING_ESTABLISHMENT_HOME],
     ]),
     free: false,
     typicalMinutes: 60,
@@ -420,8 +471,9 @@ const PLACES = [
     lng: -111.49488,
     summary: 'A Main Street pizza place, open since 1962.',
     ...sourced([
-      ['Red Banjo was established in 1962.', VISITPC_MAIN_DINING],
-      ['It serves pizza, sandwiches, salads and pasta.', VISITPC_MAIN_DINING],
+      ["Red Banjo Pizza has served pizza on Park City's Main Street since 1962.", MOVINGUTAH_DINING],
+      ['Red Banjo Pizza serves sandwiches, pasta and salads alongside its pizza, with a full bar.', MOVINGUTAH_DINING],
+      ['Red Banjo Pizza offers a 12-inch crust made without gluten, baked in shared ovens.', MOVINGUTAH_DINING],
     ]),
     free: false,
     typicalMinutes: 60,
@@ -436,9 +488,12 @@ const PLACES = [
     neighborhood: 'Old Town',
     lat: 40.646661,
     lng: -111.498524,
-    summary: 'A ski-in distillery saloon in Old Town.',
+    summary: 'A ski-in whiskey saloon in Old Town.',
     ...sourced([
-      ['High West Saloon is a 21+ whiskey saloon serving house-distilled whiskeys and mountain food.', HIGH_WEST_SALOON],
+      ['High West Saloon on Park Avenue pours house whiskeys, cocktails and flights with mountain food for guests 21 and over.', MOVINGUTAH_DINING],
+      ['High West Saloon occupies an old livery stable called The National Garage and the 1907 Ellsworth J. Beggs house.', HIGH_WEST_WIKI],
+      ['The Ellsworth J. Beggs house beside High West Saloon is on the National Register of Historic Places.', HIGH_WEST_WIKI],
+      ['High West distills its whiskey in Wanship, not at the Park Avenue saloon in Park City.', MOVINGUTAH_DINING],
     ]),
     free: false,
     typicalMinutes: 90,
@@ -455,7 +510,8 @@ const PLACES = [
     lng: -111.49147,
     summary: "Stein Eriksen Lodge's mid-mountain dining room.",
     ...sourced([
-      ["Glitretind is Stein Eriksen Lodge's main dining room, with valley views.", USRG_DEER_VALLEY],
+      ["Glitretind is the dining room at Stein Eriksen Lodge in Deer Valley's Silver Lake area.", MOVINGUTAH_DINING],
+      ["Glitretind's seasonal menus use local ingredients and come with sommelier wine pairings.", MOVINGUTAH_DINING],
     ]),
     free: false,
     typicalMinutes: 120,
@@ -470,10 +526,13 @@ const PLACES = [
     neighborhood: 'Deer Valley',
     lat: 40.62306,
     lng: -111.48858,
-    summary: 'Mid-mountain deck lunch at Silver Lake Lodge.',
+    summary: 'A mid-mountain café with deck dining at Silver Lake Lodge.',
     ...sourced([
-      ['Royal Street Café, at Silver Lake Lodge, serves lunch, après ski and dinner with deck dining.', MONTAGE_DINING],
-      ["Its menu includes Deer Valley's Turkey Chili.", MONTAGE_DINING],
+      ["Royal Street Café sits mid-mountain at Deer Valley's Silver Lake Lodge, with table service on outdoor decks.", DV_ROYAL_STREET],
+      ["Royal Street Café's menu includes Deer Valley's Turkey Chili, sandwiches, salads and desserts.", DV_ROYAL_STREET],
+      ['Royal Street Café cooks American and international dishes at Silver Lake Lodge.', DV_ROYAL_STREET],
+      ['Royal Street Café scoops housemade ice cream from Deer Valley Creamery.', DV_ROYAL_STREET],
+      ["Royal Street Café serves wine, beer and seasonal cocktails, and has a children's menu.", DV_ROYAL_STREET],
     ]),
     free: false,
     typicalMinutes: 75,
@@ -484,15 +543,14 @@ const PLACES = [
     name: 'Lookout Cabin',
     group: 'Eating',
     skiAccess: 'lift-only',
-    address: 'Mid-station of the Orange Bubble Express, Park City Mountain',
+    // OpenStreetMap's Lookout Cabin (way 1072075417) gives its address as
+    // Lift Road, Summit County (Nominatim, 2026-12-09).
+    address: 'Lift Road, Summit County, UT',
     neighborhood: 'Park City Mountain',
     lat: 40.683255,
     lng: -111.575235,
-    summary: 'A full-service restaurant on the mountain, reached by lift.',
-    ...sourced([
-      ['Lookout Cabin is at the mid-station of the Orange Bubble Express.', PCM_LOOKOUT],
-      ['It is a full-service restaurant, and lift access is required.', PCM_LOOKOUT],
-    ]),
+    summary: 'A restaurant on Park City Mountain, reached by lift.',
+    ...sourced([]),
     free: false,
     typicalMinutes: 75,
   }),
@@ -509,7 +567,6 @@ const PLACES = [
     lng: -111.49983,
     summary: 'A Mediterranean and Middle Eastern counter-service restaurant in Bonanza Park.',
     ...sourced([
-      ['Nosh was founded by husband and wife Jason and Katie Greenberg, both originally from New York.', NOSHPC_ABOUT],
       ['Nosh serves food inspired by the Mediterranean and Middle East, making its hummus, falafel, sauces, pickles and desserts in-house.', NOSHPC_HOME],
       ['Nosh is a fast-casual spot where guests order at the counter and a server brings the food to the table.', NOSHPC_ABOUT],
     ]),
@@ -531,7 +588,6 @@ const PLACES = [
       ['Big Dipper serves modern, world-inspired French dip sandwiches along with salads and soups.', BIGDIPPERSANDWICHES_HOME],
       ['Big Dipper sits on the Star Hotel property on Main Street, which began as a small cottage in 1889.', BIGDIPPERSANDWICHES_OUR_STORY],
       ["Big Dipper's building gained its Spanish Revival style when the Allende family added the Star Hotel to the front of the original cottage.", BIGDIPPERSANDWICHES_OUR_STORY],
-      ["Big Dipper's building, the Star Hotel, was acquired by Aaron Hofmann in 2018 and rebuilt using original elements, including its 1920s facade and rock work.", BIGDIPPERSANDWICHES_OUR_STORY],
     ]),
     free: false,
     typicalMinutes: 60,
@@ -550,7 +606,7 @@ const PLACES = [
     ...sourced([
       ['The Bridge Cafe & Grill serves American food with a Brazilian flair.', THEBRIDGECAFEANDGRILL_HOME],
       ['The Bridge Cafe & Grill sits at the bottom of the Town Lift on Main Street, with ski-in, ski-out access to its front door in winter.', THEBRIDGECAFEANDGRILL_HOME],
-      ['The Bridge Cafe & Grill was opened in 2008 by Emerson Oliveira, who grew up in Brazil, and is named for the ski bridge beside it at the Town Lift.', PARKRECORD_BRIDGE_CAFE],
+      ['The Bridge Cafe & Grill was opened in 2008 by Emerson Oliveira and is named for the ski bridge beside it at the Town Lift.', PARKRECORD_BRIDGE_CAFE],
       ["The Bridge Cafe & Grill has a full bar that serves the caipirinha, Brazil's national cocktail, along with local Utah beers.", THEBRIDGECAFEANDGRILL_HOME],
     ]),
     free: false,
@@ -569,7 +625,7 @@ const PLACES = [
     summary: 'An Australian-style cafe on Snow Creek Drive.',
     ...sourced([
       ['Five5eeds is a cafe on Snow Creek Drive whose menu uses local, seasonal produce with a nod to the Australian food culture its team comes from.', FIVE5EEDS_HOME],
-      ['Five5eeds was founded by Andrew and Tiffiny Percy and later bought by its former general manager, Ian Pope.', PCCHAMBER_FIVE5EEDS],
+      ['Five5eeds was founded by Andrew and Tiffiny Percy.', PCCHAMBER_FIVE5EEDS],
       ['Five5eeds makes its baked goods in house.', FEMALEFOODIE_PC],
       ['Five5eeds serves a hotcake topped with mixed berries, lemon-infused mascarpone, nuts and seeds.', FEMALEFOODIE_PC],
     ]),
@@ -590,9 +646,6 @@ const PLACES = [
     ...sourced([
       ["Ruth's Chris Steak House in Park City is located in the lobby of the Hotel Park City.", RUTHSCHRIS_PARK_CITY],
       ["Ruth's Chris Steak House in Park City is within walking distance of Park City Mountain Resort and the Park City Public Golf Course.", RUTHSCHRIS_PARK_CITY],
-      ["Ruth's Chris Steak House traces back to 1965, when Ruth Fertel bought the 60-seat Chris Steak House in New Orleans.", RUTHSCHRIS_OUR_STORY],
-      ["Ruth's Chris Steak House got its name in 1976, when a fire forced a move and Ruth Fertel added her own name to the sign.", RUTHSCHRIS_OUR_STORY],
-      ["Ruth's Chris founder Ruth Fertel began serving steak on a 500-degree plate with a pat of butter to keep it hot to the last bite.", RUTHSCHRIS_OUR_STORY],
     ]),
     free: false,
     typicalMinutes: 90,
@@ -648,7 +701,6 @@ const PLACES = [
     lng: -111.55731,
     summary: 'A Japanese shabu-shabu hot pot restaurant in Canyons Village.',
     ...sourced([
-      ['Kuchu Shabu is located at Canyons Village in Park City.', KUCHUSHABU_HOME],
       ['Kuchu Shabu serves Japanese hot pot, ramen, pho and poke bowls.', PARKCITYMAG_KUCHU_SHABU],
       ['At Kuchu Shabu, guests can cook their own meal with traditional shabu shabu, a name meaning "swish swish" in Japanese.', PARKCITYMAG_KUCHU_SHABU],
     ]),
@@ -686,10 +738,8 @@ const PLACES = [
     lng: -111.50073,
     summary: 'An American bistro in Bonanza Park.',
     ...sourced([
-      ["Sammy's Bistro was opened in January 2011 by Sam Harris, who has lived in Park City since he was four.", SAMMYSBISTRO_OUR_STORY],
       ["Sammy's Bistro began as a booth at the Park Silly Sunday Market.", SAMMYSBISTRO_OUR_STORY],
       ["Sammy's Bistro was featured twice on the TV show Diners, Drive-Ins and Dives.", SAMMYSBISTRO_OUR_STORY],
-      ["Sammy's Bistro serves Texas BBQ Shrimp, a dish Sam Harris brought over from Mileti's, a closed restaurant where he once worked.", SAMMYSBISTRO_OUR_STORY],
     ]),
     free: false,
     typicalMinutes: 60,
@@ -725,9 +775,8 @@ const PLACES = [
     lng: -111.53918,
     summary: 'A New American restaurant in Kimball Junction.',
     ...sourced([
-      ['Hearth and Hill opened in Kimball Junction in 2018, founded by Brooks Kirchheimer and his parents.', HEARTH_HILL_OUR_STORY],
-      ['Hearth and Hill serves a locally sourced take on contemporary American and globally inspired cuisine.', HEARTH_HILL_OUR_STORY],
-      ['Hearth and Hill is a restaurant in the Kimball Junction area.', FEMALEFOODIE_PC],
+      ['Hearth and Hill opened in Kimball Junction in 2018.', HEARTH_HILL_OUR_STORY],
+      ['Hearth and Hill serves contemporary American and globally inspired cuisine.', HEARTH_HILL_OUR_STORY],
     ]),
     free: false,
     typicalMinutes: 90,
@@ -745,7 +794,6 @@ const PLACES = [
     summary: 'A New American tasting-menu restaurant on Park Avenue in Old Town.',
     ...sourced([
       ['The Nelson Cottage by High West serves a seasonal prix-fixe menu with optional High West whiskey pairings.', HIGHWEST_COTTAGE],
-      ['The Nelson Cottage is run by High West, which was founded in 2009 by Jane and David Perkins.', FEMALEFOODIE_PC],
       ['The Nelson Cottage sits just steps from the High West Saloon in downtown Park City.', HIGHWEST_COTTAGE],
     ]),
     free: false,
@@ -784,7 +832,7 @@ const PLACES = [
     lng: -111.49605,
     summary: 'A Mediterranean restaurant on Main Street.',
     ...sourced([
-      ['KANEO serves Mediterranean-inspired cuisine that celebrates the roots of its namesake region in North Macedonia.', KANEO_ABOUT],
+      ['KANEO serves Mediterranean-inspired cuisine and takes its name from a region of North Macedonia.', KANEO_ABOUT],
       ['KANEO occupies the Main Street space formerly known as The Brick.', VISITPC_KANEO],
       ['KANEO has a two-story space with several dining rooms, a bar and lounge, and an outdoor deck.', VISITPC_KANEO],
       ["KANEO's menu includes vegan and vegetarian choices alongside lamb chops, wild game and seafood dishes.", KANEO_ABOUT],
@@ -824,7 +872,6 @@ const PLACES = [
     summary: 'An eatery and catering kitchen on Prospector Avenue.',
     ...sourced([
       ['Saltbox was previously known as Riverhorse Provisions.', FEMALEFOODIE_PC],
-      ['Saltbox is an eatery and catering kitchen.', FEMALEFOODIE_PC],
       ['Saltbox cooks with local, sustainable and organic produce.', SALTBOXPC_HOME],
     ]),
     free: false,
@@ -998,9 +1045,7 @@ const PLACES = [
     lng: -111.539,
     summary: 'An Italian kitchen in Kimball Junction.',
     ...sourced([
-      ["Bartolo's Park City is located at Kimball Junction.", BARTOLOS_HOME],
       ["Bartolo's serves house-made pasta and freshly baked focaccia.", BARTOLOS_HOME],
-      ["Bartolo's signature rigatoni bolognese is a recipe passed to Alex Bartolo by his father from Brazil.", SLMAG_BARTOLOS],
     ]),
     free: false,
     typicalMinutes: 60,
@@ -1058,8 +1103,7 @@ const PLACES = [
     lng: -111.48889,
     summary: 'An Austrian Alpine restaurant at Goldener Hirsch in Deer Valley.',
     ...sourced([
-      ['The Hirsch is the restaurant inside Goldener Hirsch, an Auberge Collection hotel on Royal Street in Deer Valley.', AUBERGE_HIRSCH_DINE],
-      ['The Hirsch serves signature Goldener Hirsch dishes alongside modern alpine creations.', AUBERGE_THE_HIRSCH],
+      ['The Hirsch is the restaurant inside Goldener Hirsch on Royal Street in Deer Valley.', AUBERGE_HIRSCH_DINE],
       ['The Hirsch wine list is anchored by Austrian wines, joined by selections from Jura, Savoie and Alsace.', AUBERGE_HIRSCH_DINE],
     ]),
     free: false,
@@ -1075,11 +1119,10 @@ const PLACES = [
     // OpenStreetMap's tupelo Park City (node 5122448921).
     lat: 40.66388,
     lng: -111.50008,
-    summary: 'A New American restaurant with Southern roots on Kearns Boulevard.',
+    summary: 'A New American restaurant on Kearns Boulevard.',
     ...sourced([
       ['Tupelo opened on Historic Main Street in 2015 and later moved to Kearns Boulevard.', TUPELO_OUR_STORY],
-      ['Tupelo is a farm-to-table restaurant.', TUPELO_OUR_STORY],
-      ['Tupelo pairs globally inspired cooking with artisanally sourced American ingredients, including produce from Utah farms.', TUPELO_OUR_STORY],
+      ['Tupelo pairs globally inspired cooking with American ingredients, including produce from Utah farms.', TUPELO_OUR_STORY],
     ]),
     free: false,
     typicalMinutes: 90,
@@ -1096,10 +1139,13 @@ const PLACES = [
     // OpenStreetMap's Guardsman Pass summit (mountain_pass, node 3087386549).
     lat: 40.606735,
     lng: -111.554929,
-    summary: 'A high mountain pass on the Wasatch Crest, closed in winter.',
+    summary: 'A high mountain pass on the Wasatch Crest.',
     ...sourced([
-      ['The pass stands at 9,717 feet on the Wasatch Crest.', SKYSYNC_PC],
-      ['The Utah Department of Transportation closes Guardsman Pass for winter, from November until late May.', SKYSYNC_PC],
+      ['Guardsman Pass crosses the Wasatch Mountains at an elevation of 9,717 feet.', GUARDSMAN_WIKI],
+      ['Guardsman Pass lies just south of Tri-County Peak, where Summit, Wasatch and Salt Lake counties meet.', GUARDSMAN_WIKI],
+      ['Guardsman Pass Road links Big Cottonwood Canyon with Park City and Midway over the Wasatch Mountains.', GUARDSMAN_WIKI],
+      ['In late September 2018, Wasatch County paved the last unpaved stretch of the road over Guardsman Pass.', GUARDSMAN_WIKI],
+      ['Guardsman Pass sits between the Wasatch National Forest to the west and the Bonanza Flats backcountry to the east.', GUARDSMAN_WIKI],
     ]),
     // Closed November through May: never a Christmas-week suggestion.
     seasonalClosure: { fromMonth: 11, toMonth: 5, source: SKYSYNC_PC },
@@ -1120,7 +1166,11 @@ const PLACES = [
     checkInRadiusMeters: 250,
     summary: 'A historic white barn and farmstead on the drive into town.',
     ...sourced([
-      ['The McPolin Farm Nature Trail is at 3000 UT-224.', BESTOFPC_FREE],
+      ['McPolin Farmstead lies on the northern edge of Park City, on the west side of Highway 224.', MCPOLIN_WIKI],
+      ["McPolin Farmstead's buildings date from about 1921 and later, including the dairy barn called the White Barn.", MCPOLIN_WIKI],
+      ['The White Barn at McPolin Farmstead covers a footprint of about 100 by 35 feet.', MCPOLIN_WIKI],
+      ['McPolin Farmstead was listed on the National Register of Historic Places in 2003.', MCPOLIN_WIKI],
+      ['The McPolin Farm Nature Trail starts at the farm beside State Route 224 in Park City.', BESTOFPC_FREE],
     ]),
     free: true,
     typicalMinutes: 30,
@@ -1138,7 +1188,10 @@ const PLACES = [
     summary: 'A reservoir park with mountain views.',
     ...sourced([
       ['Jordanelle State Park sits on the shores of Jordanelle Reservoir, above the Heber Valley.', JORDANELLE_PARK],
-      ['Hailstone is one of its three recreation areas, with Rock Cliff and Ross Creek.', JORDANELLE_PARK],
+      ['Hailstone is a recreation area of Jordanelle State Park, along with Rock Cliff and Ross Creek.', JORDANELLE_PARK],
+      ['Jordanelle State Park opened on June 29, 1995, beside the new Jordanelle Reservoir.', JORDANELLE_WIKI],
+      ['Building Jordanelle Dam, from 1987 to 1993, submerged the towns of Keetley, Hailstone and Jordanelle.', JORDANELLE_WIKI],
+      ['Jordanelle Reservoir is fed by the Provo River and supplies water to Wasatch, Utah and Salt Lake counties.', JORDANELLE_PARK],
     ]),
     free: false,
     typicalMinutes: 60,
@@ -1155,7 +1208,8 @@ const PLACES = [
     checkInRadiusMeters: 300,
     summary: 'Open trails for snowshoeing and cross-country skiing in winter.',
     ...sourced([
-      ['Round Valley is a place for snowshoeing or cross-country skiing in December.', QUARTZ_DECEMBER],
+      ['Round Valley, minutes from downtown Park City, has maintained trails for snowshoeing and cross-country skiing.', QUARTZ_DECEMBER],
+      ['Round Valley trails cross open meadows with mountain views and wind through aspen and pine forest.', QUARTZ_DECEMBER],
     ]),
     free: true,
     typicalMinutes: 90,
@@ -1172,8 +1226,11 @@ const PLACES = [
     checkInRadiusMeters: 250,
     summary: 'A wetland nature preserve and education center.',
     ...sourced([
-      ['The Swaner Preserve & EcoCenter is a 1,200-acre nature preserve and educational center.', SWANER_USU],
-      ['The EcoCenter closes December 24 to January 1.', SWANER_USU],
+      ['The Swaner Preserve & EcoCenter is a nature preserve of more than 1,000 acres and an educational center.', SWANER_WIKI],
+      ['The Swaner Preserve began in 1993 with a gift of 190 acres in memory of Leland Swaner.', SWANER_WIKI],
+      ['The white barn on the Swaner Farm was built in 1933 by the Fletcher family.', SWANER_WIKI],
+      ['Architect Soren Simonsen designed the Swaner EcoCenter to meet LEED platinum certification.', SWANER_WIKI],
+      ['In January 2010, Utah State University and the Swaner board announced the preserve and EcoCenter would transfer to USU.', SWANER_WIKI],
     ]),
     free: false,
     typicalMinutes: 60,
@@ -1194,7 +1251,11 @@ const PLACES = [
     summary: 'Silver-mining to ski-town history on Main Street.',
     ...sourced([
       ['In February 2026, the Park City Museum became a Smithsonian Affiliate.', PCSC_MUSEUMS],
-      ["Its interactive exhibits explore the region's mining past and the Skier Subway.", PCSC_MUSEUMS],
+      ["The Park City Museum's interactive exhibits explore the region's mining past and the Skier Subway.", PCSC_MUSEUMS],
+      ['The Park City Museum keeps the original territorial jail in the basement of the old City Hall.', PCSC_MUSEUMS],
+      ['The Park City Museum on Main Street occupies a building that once housed City Hall.', VISITUTAH_ARTS],
+      ['The Park City Museum displays a refurbished 1926 fire engine.', VISITUTAH_ARTS],
+      ['The Park City Museum shows a seat from the mine train that once carried skiers into the mountain.', HPCA_HISTORY],
     ]),
     free: false,
     typicalMinutes: 75,
@@ -1211,8 +1272,12 @@ const PLACES = [
     checkInRadiusMeters: 300,
     summary: 'A 2002 Olympic Winter Games venue with museums and a bobsled track.',
     ...sourced([
-      ['Utah Olympic Park was a venue of the 2002 Olympic Winter Games.', THETRAVEL_PC],
-      ['Visitors can ride the bobsled track, see freestyle shows, visit the museums and ride the zip line.', THETRAVEL_PC],
+      ['Utah Olympic Park was a venue of the 2002 Olympic Winter Games.', UOP_WIKI],
+      ['Visitors to Utah Olympic Park can ride the bobsled track, see freestyle shows, visit the museums and ride the zip line.', THETRAVEL_PC],
+      ['In 2002, Utah Olympic Park hosted bobsleigh, skeleton, luge, ski jumping and Nordic combined events.', UOP_WIKI],
+      ['Construction of Utah Olympic Park began after a groundbreaking ceremony on May 29, 1991.', UOP_WIKI],
+      ['The bobsled and luge track at Utah Olympic Park was completed on December 28, 1996.', UOP_WIKI],
+      ['The Utah Winter Sports Park took the name Utah Olympic Park in spring 2000.', UOP_WIKI],
     ]),
     free: false,
     typicalMinutes: 120,
@@ -1231,7 +1296,10 @@ const PLACES = [
     summary: 'Ski history of the Intermountain region, at Utah Olympic Park.',
     ...sourced([
       ['The Alf Engen Ski Museum covers the history of skiing in the Intermountain Region.', PCSC_MUSEUMS],
-      ['It sits at the Olympic Park in Park City.', PCSC_MUSEUMS],
+      ['The Alf Engen Ski Museum is inside the Joe Quinney Winter Sports Center at Utah Olympic Park.', ALF_ENGEN_WIKI],
+      ['The Alf Engen Ski Museum had a soft opening on May 20, 2002.', ALF_ENGEN_WIKI],
+      ['Life-size statues of Alf Engen and Joe Quinney were unveiled outside the Alf Engen Ski Museum on September 27, 2002.', ALF_ENGEN_WIKI],
+      ["The Alf Engen Ski Museum displays trophies, medals, uniforms, skis and boots from the Engen family's careers.", ALF_ENGEN_WIKI],
     ]),
     free: false,
     typicalMinutes: 60,
@@ -1245,10 +1313,11 @@ const PLACES = [
     neighborhood: 'Kearns Blvd',
     lat: 40.660523,
     lng: -111.504051,
-    summary: 'A community art center with free exhibitions.',
+    summary: 'A nonprofit community art center in Park City.',
     ...sourced([
       ['Bill Kimball founded the Kimball Art Center in 1976.', KIMBALL_ABOUT],
-      ['Its exhibitions and programs are free, funded by donations.', KIMBALL_ABOUT],
+      ['The Kimball Art Center is a nonprofit that offers art exhibitions, classes and events in Park City.', KIMBALL_ABOUT],
+      ['The Kimball Art Center offers international art exhibitions and educational programs open to the public.', PCSC_MUSEUMS],
     ]),
     free: true,
     typicalMinutes: 45,
@@ -1283,7 +1352,10 @@ const PLACES = [
     summary: 'An indoor Olympic-size ice sheet with public skating.',
     ...sourced([
       ['The Park City Ice Arena is an indoor, year-round facility with an Olympic-size ice sheet.', PC_ICE_ARENA],
-      ['It offers open skate sessions, lessons and group skating.', PC_ICE_ARENA],
+      ["The Park City Ice Arena offers open skate sessions, private lessons, group outings and children's camps.", PC_ICE_ARENA],
+      ['Park City Municipal and the Snyderville Basin Special Recreation District developed the Park City Ice Arena together.', PC_ICE_ARENA],
+      ['The Park City Ice Arena is the home rink of the Park City Pioneers ice hockey team.', ICE_ARENA_WIKI],
+      ["The Park City Ice Arena and Sports Complex sits on Gillmor Way at Quinn's Junction.", PCMAG_WINTER],
     ]),
     free: false,
     typicalMinutes: 75,
@@ -1299,8 +1371,9 @@ const PLACES = [
     lng: -111.50616,
     summary: 'A horse-drawn sleigh ride up to a lodge dinner.',
     ...sourced([
-      ['Horse-drawn sleighs carry guests up the slopes of Park City Mountain to the lodge for western-style dining with live music.', SNOWED_INN],
-      ['Sleigh rides, with or without dinner, run nightly in the winter months.', SNOWED_INN],
+      ["Snowed Inn Sleigh Company's horse-drawn sleighs carry guests up the slopes of Park City Mountain to its lodge for western-style dining with live music.", SNOWED_INN],
+      ['Snowed Inn Sleigh Company offers horse-drawn sleigh rides with or without dinner.', SNOWED_INN],
+      ["Snowed Inn Sleigh Company's lodge sits on the slopes of Park City Mountain Resort.", SNOWED_INN],
     ]),
     free: false,
     typicalMinutes: 180,
@@ -1316,10 +1389,12 @@ const PLACES = [
     lat: 40.65191,
     lng: -111.50684,
     checkInRadiusMeters: 200,
-    summary: 'Nordic fine dining in a yurt on the mountain.',
+    summary: 'A Nordic dinner in a yurt on the mountain.',
     ...sourced([
-      ['The Viking Yurt is a Nordic winter mountain fine dining experience.', MOUNTAIN_PC_DINING],
-      ['Guests ride up the mountain by sleigh for a six-course dinner.', MOVINGUTAH_DINING],
+      ['Guests ride a sleigh up the mountain to the Viking Yurt for a six-course Nordic-inspired dinner.', MOVINGUTAH_DINING],
+      ['The sleigh to the Viking Yurt climbs about 1,800 vertical feet in roughly 25 minutes.', MOVINGUTAH_DINING],
+      ["The Viking Yurt's menu draws on European flavors and local, seasonal ingredients.", VIKING_YURT_HOME],
+      ['The Viking Yurt has a baby grand piano, and a classical pianist plays during dinner.', VIKING_YURT_HOME],
     ]),
     free: false,
     typicalMinutes: 240,
@@ -1335,8 +1410,9 @@ const PLACES = [
     lng: -111.50994,
     summary: 'A winter Alpine dinner with raclette at Deer Valley.',
     ...sourced([
-      ['Fireside Dining serves an alpine-style four-course dinner from the stone fireplaces of Empire Canyon Lodge.', MOVINGUTAH_DINING],
-      ['It runs in winter, by reservation, and horse-drawn sleigh rides are booked by phone.', MOVINGUTAH_DINING],
+      ['Fireside Dining serves an alpine-style four-course dinner from the stone fireplaces of Empire Canyon Lodge.', DV_FIRESIDE],
+      ['Diners reach Fireside Dining at Empire Canyon Lodge by car via Marsac Avenue.', DV_FIRESIDE],
+      ['Fireside Dining has a full bar with specialty cocktails, selected wines and imported beer.', DV_FIRESIDE],
     ]),
     free: false,
     typicalMinutes: 150,

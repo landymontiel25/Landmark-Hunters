@@ -188,13 +188,16 @@ describe('Park City', () => {
     expect(new Set(added.map((l) => l.id)).size).toBe(30);
   });
 
+  // Miner's Park and Lookout Cabin keep no facts: no source confirmed them
+  // (2026-12-09, see parkcityFacts.test.js).
   it('gives every place a summary and sourced facts', () => {
+    const noFacts = ['miners-park-park-city', 'lookout-cabin-park-city'];
+    expect(PARK_CITY_LANDMARKS.filter((l) => !l.facts.length).map((l) => l.id)).toEqual(noFacts);
     for (const l of PARK_CITY_LANDMARKS) {
       expect(l.summary).toBe(l.whatItIs);
       expect(l.summary).toMatch(/\.$/);
       expect(l.address).toBeTruthy();
       expect(l.neighborhood).toBeTruthy();
-      expect(l.facts.length).toBeGreaterThan(0);
       for (const f of l.facts) expect(l.factSources[f]).toMatch(/^https:\/\//);
     }
   });

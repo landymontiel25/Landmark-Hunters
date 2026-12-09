@@ -3,6 +3,72 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Park City facts (2026-12-09)
+
+- **The owner's 34 places** (`src/data/landmarks.parkcity.js`) re-checked
+  against their sources. Lines a source confirmed stay, the rest were
+  rewritten to what the page says or dropped (unconfirmed), and new sourced
+  lines were added. Before: 64 places, 158 facts (56 on the 34). After: 64
+  places, 217 facts (130 on the 34, 87 on the 30 restaurants). Every fact names its place and cites
+  an https page; no coordinate changed (Matilda and Cortona keep their OSM
+  pins).
+- **Sundance:** no Park City line presents the festival as current. The
+  Egyptian Theatre's "venue of the Sundance Film Festival" line went: no
+  source dates its festival years (Wikipedia says only "almost as long as
+  the festival has existed"; the Historic Park City Alliance says the 2026
+  festival was the last in Park City). A dated line ("was a Sundance Film
+  Festival venue from <year> until 2026") can come back with a source.
+- **Deer Valley East Village:** the expansion was announced in August 2023,
+  as Deer Valley's own Expanded Excellence page on East Village says
+  (expandedexcellence.deervalley.com). The trail-map release the
+  research cited does not give that date.
+- **Dropped as unconfirmed:** Park City Mountain's halfpipes, Miner's
+  Park's Holiday Lights line, and both Lookout Cabin lines.
+- **Dropped under the rules:** Handle's Michelin line (awards), Kimball Art
+  Center's free-admission line (price), and the closure lines for Guardsman
+  Pass and Swaner (hours). Guardsman's `seasonalClosure` stays, still
+  citing skysync.
+- **Summaries:** no meals, "free" or closures. The Eating Establishment,
+  High West (whiskey saloon; it distills in Wanship), Royal Street Café,
+  Lookout Cabin, Guardsman Pass and Kimball Art Center were reworded.
+  Five5eeds' founding line lost its current-owner half.
+- **Restaurant rulings (coordinator, 2026-12-09):** dropped Nelson Cottage's
+  "run by High West" line (parent company), Ruth's Chris's three Ruth
+  Fertel / New Orleans lines (chain history) and Sammy's owner-biography
+  line; The Hirsch's line lost "an Auberge Collection hotel" (chain).
+  Lookout Cabin's address is now OpenStreetMap's (way 1072075417, Lift
+  Road, Summit County) instead of the unconfirmed "Mid-station of the
+  Orange Bubble Express".
+- **Review fixes (2026-12-09):**
+  - Swaner's transfer line now says USU and the Swaner board announced the
+    transfer in January 2010. Its acreage is "more than 1,000 acres" (it
+    cites Wikipedia, which gives 1,200).
+  - Opinion and marketing words removed or their lines dropped: Firewood
+    "freshest", Royal Street "creative", Main Street "sip and stroll",
+    Viking Yurt "fine dining experience" (summary too), Tupelo "artisanally
+    sourced", The Hirsch "signature dishes", KANEO "celebrates the roots",
+    Woodward "for all ages", High West's pot-still line.
+  - Owner and biography detail dropped: Sammy's Mileti's line, Nosh's
+    founders, Bridge Cafe's founder background (the 2008 opening stays),
+    Big Dipper's 2018 buyer, Bartolo's family recipe, Hearth and Hill's
+    founders (the 2018 opening stays).
+  - Padding dropped: Riverhorse's second patio line, Glitretind's lodge
+    lines (only restaurant lines stay), Fireside's repeated four-course
+    lines, Woodward's and Snowed Inn's extra lines, and the lines that only
+    restated the summary (Saltbox, Hearth and Hill, Kuchu Shabu, Bartolo's,
+    Tupelo).
+  - Utah Olympic Park, Snowed Inn and Main Street lines now name their
+    place. Riverhorse's summary is "An American restaurant on Main Street."
+- **Tests:** `src/data/parkcityFacts.test.js` runs `checkPlace` on all 64
+  places, checks https sources both ways, the 5-fact floor with a named
+  SHORT list (count and reason per place), and that no line calls Sundance
+  current. `parkcity.test.js` now expects exactly Miner's Park and Lookout
+  Cabin to have no facts.
+- **Still open:** 45 places are under 5 facts (the SHORT list): Miner's
+  Park and Lookout Cabin have none; Resort Center Ice Rink, Matilda and
+  Bartolo's have one.
+  They need new research.
+
 ## Silicon Valley facts (2026-12-09)
 
 - **Built-in landmarks** (`src/data/landmarks.siliconvalley.js`): every fact
@@ -898,8 +964,8 @@ the PR that finishes it.
   with 3 facts: Baan Thai, Vessel Kitchen, Hearth and Hill, Nelson Cottage,
   Fletcher's, Saltbox, Courchevel, Grappa, Bartolo's, The Hirsch, Tupelo.
 - **Still open:** Matilda (Park City) has 1 fact after its "created by the
-  team behind Five5eeds" line went (a chain line); it needs new research. Miami is not on the shared rules yet (a separate pass), nor are
-  Park City's original 34 places.
+  team behind Five5eeds" line went (a chain line); it needs new research. Miami is not on the shared rules yet (a separate pass). Park City's
+  original 34 places joined them on 2026-12-09 (see "Park City facts").
 ## NYC facts sourced (2026-12-09, NOT verified live)
 
 - **Every fact in `src/data/landmarks.nyc.js` now cites an https page**
