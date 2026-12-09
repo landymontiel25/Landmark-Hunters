@@ -7,7 +7,8 @@ import { isCleanFact } from '../lib/factBullets.js';
 // https page that states it. No opinion words, prices, opening hours, weekly
 // schedules (English or Afrikaans day names), ratings or awards, rankings,
 // street addresses, chain or parent-group facts, future plans or em/en
-// dashes, and the same for summaries and tips.
+// dashes, and the same for summaries and tips. Review (2026-12-09) added
+// tolls, evening timing, sundowners, "aims to", comparisons and staffing lines.
 const REGION = getRegion('cape-town');
 const ALL = REGION.landmarks;
 
@@ -49,6 +50,11 @@ const CHAIN =
   /\b(outposts?|franchis\w*|other locations|additional locations|parent company|sister restaurants?|restaurant chain|branches|flagship|the (brand|chain))\b|\boriginal location\b|\b(?:part of|managed by|run by) (?:the )?(?:Iziko|University)\b|\bIziko (?:group|museums)\b|\bTest Kitchen\b|\bgroup of (?:restaurants|museums)\b/i;
 // Capitalized only: "school group visits" is not a company.
 const GROUP = /\bGroup\b/;
+// Review (2026-12-09): a toll is a cost; evening timing and sundowners are
+// marketing and schedule; "aims to" is a claim, not a fact; "as many as in
+// the United Kingdom" is a comparison; a chef or "led by" line goes stale.
+const REVIEW = [/\btoll\b/i, /\bthroughout the evening\b/i, /\bsundowners?\b|\bgolden hour\b/i, /\baims to\b/i, /\bas many as in\b/i];
+const STAFF = /\b(currently )?led by\b|\bexecutive chef\b/i;
 const DASH = /[–—]/;
 // Plans go stale: "huts slated for replacement", "will host".
 const FUTURE = /\bwill\b|\bplans? to\b|\bslated\b|\b(?:is|are) (?:set|due|scheduled) to\b/i;
@@ -69,6 +75,8 @@ const problems = (s) =>
     ADDRESS.test(s) && 'address',
     (CHAIN.test(s) || GROUP.test(s)) && 'chain',
     FUTURE.test(s) && 'future',
+    REVIEW.some((r) => r.test(s)) && 'review',
+    STAFF.test(s) && 'staff',
     DASH.test(s) && 'dash',
   ].filter(Boolean);
 
@@ -78,7 +86,15 @@ const problems = (s) =>
 // element for it, but no page says it closed.
 const NO_FACTS = new Set(['africa-cafe', 'springbok-rugby-museum']);
 // Kept with fewer than five: only these facts had a source.
-const FEW_FACTS = new Set(['sea-point-pavilion', 'harbour-house-kalk-bay', 'the-bungalow-clifton', 'baxter-theatre-centre']);
+const FEW_FACTS = new Set([
+  'sea-point-pavilion',
+  'harbour-house-kalk-bay',
+  'the-bungalow-clifton',
+  'baxter-theatre-centre',
+  'la-colombe',
+  'truth-coffee',
+  'cape-town-science-centre',
+]);
 
 describe('Cape Town facts', () => {
   it("has every landmark, without Mzoli's (closed indefinitely since May 2021)", () => {

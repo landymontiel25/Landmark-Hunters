@@ -7,16 +7,22 @@ the PR that finishes it.
 
 - **Every fact in `src/data/landmarks.capetown.js` now cites an https page**
   (`factSources`). Of the 737 facts on the 77 landmarks that stay, none
-  is kept word for word: 493 are rewritten to what the source says (15 of
-  them corrected where the source disagreed), 25 are new from the same
+  is kept word for word: 489 are rewritten to what the source says (15 of
+  them corrected where the source disagreed), 24 are new from the same
   pages, and 2 were added from a page read in this pass (the DHL Stadium
-  name, the Noon Gun viewing point). 244 dropped: 236 with no source found
-  and 8 that broke the rules (Camps
+  name, the Noon Gun viewing point). 249 dropped: 236 with no source found
+  and 13 that broke the rules (Camps
   Bay's and Clifton's Blue Flag status, Kirstenbosch's concert series, the
   Rhodes Memorial café that burned in 2021, Muizenberg's huts "slated for
   replacement", Kloof Street House's "inspired fusions", the Baxter's "part
   of the University of Cape Town" and the Auwal Mosque's "currently led
-  by"). 520 facts in all; 71 of the 77 landmarks have 5 or more.
+  by"; then in review The Bungalow's sundowners at golden hour, the
+  Science Centre's school group visits, the Baxter's "aims to present",
+  Truth Coffee's business supply line and La Colombe's executive chef).
+  Review also took "toll" out of Chapman's Peak and Noordhoek, "throughout
+  the evening" out of Gold, the United Kingdom comparison out of Table
+  Mountain's plant count, and the chef out of La Colombe's summary. 515
+  facts in all; 68 of the 77 landmarks have 5 or more.
 - **Summaries rewritten plainly** from each landmark's own facts. Four tips
   stay (Cape Point, Artscape, the Baxter, Llandudno); the rest (dashes,
   tickets, hours, visit lengths, "best", "popular") are gone. The tagline
@@ -39,15 +45,17 @@ the PR that finishes it.
   0 facts. Africa Café's domain is parked, but OSM still maps it as a
   restaurant (node 1831572236). The Springbok Experience's domain no longer
   resolves and OSM has no element near the Waterfront, but no page says it
-  closed. Sea Point Pavilion, Harbour House, The Bungalow and the Baxter
-  have 1 to 4 facts. Not verified live on a phone.
+  closed. Sea Point Pavilion, Harbour House, The Bungalow, the Baxter, La
+  Colombe, Truth Coffee and the Science Centre have 1 to 4 facts. Not verified live on a phone.
 - **`src/data/capetownFacts.test.js`** holds Cape Town to the Madrid and
   Milan rules: an https source per fact; no opinion words, rankings, prices
   (including "free", but not "free-range"), hours or weekday schedules
   (English and Afrikaans day names), ratings or awards (Blue Flag,
   New7Wonders), house-number addresses, chain or parent lines ("part of the
   Iziko group"), future plans or dashes; full sentences with no dangling
-  "It", "here" or "also"; the same on summaries, tips and the tagline. It
+  "It", "here" or "also"; no "toll", "throughout the evening",
+  sundowners or golden hour, "aims to", "as many as in", "led by" or
+  "executive chef"; the same on summaries, tips and the tagline. It
   also pins the Cape Wheel and Oranjezicht points, the DHL Stadium name, and
   keeps Rhodes Memorial café, Muizenberg hut and Pot Luck Club sister lines
   out.
