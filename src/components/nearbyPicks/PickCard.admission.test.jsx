@@ -11,11 +11,20 @@ import PickCard, { PickRow } from './PickCard';
 import { toPick } from '../../lib/nearbyPicks';
 
 let container;
-afterEach(() => container?.remove());
+// Unmounted after each test so its rating lookups are cancelled before the
+// file's jsdom goes away.
+let roots = [];
+afterEach(async () => {
+  await act(async () => roots.forEach((r) => r.unmount()));
+  roots = [];
+  container?.remove();
+});
 async function render(ui) {
   container = document.createElement('div');
   document.body.appendChild(container);
-  await act(async () => createRoot(container).render(<MemoryRouter>{ui}</MemoryRouter>));
+  const root = createRoot(container);
+  roots.push(root);
+  await act(async () => root.render(<MemoryRouter>{ui}</MemoryRouter>));
   return container;
 }
 const pick = (over) => toPick({ id: 'x', regionId: 'miami', name: 'Place X', lat: 25, lng: -80, categories: ['history-culture'], distanceMeters: 480, ...over });
