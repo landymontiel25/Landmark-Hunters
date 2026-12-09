@@ -53,7 +53,7 @@ describe('factBullets (owner, 2026-12-09)', () => {
     for (const f of bad) expect(isCleanFact(f), f).toBe(false);
     const out = factBullets({ facts: [...bad, 'It was built in 1920.'] });
     expect(out).toEqual(['It was built in 1920.']);
-    for (const f of ['Admission is free.', 'Free admission on the first Sunday.', 'Part of the TGI Fridays chain', 'Brews its own coffee.', 'Good Friday is marked with a procession.', 'Black Friday sales are held at the mall.', 'Pastas include Sunday Night Lasagna.', 'Sunday Night Lasagna is on the menu.'])
+    for (const f of ['Part of the TGI Fridays chain', 'Brews its own coffee.', 'Good Friday is marked with a procession.', 'Black Friday sales are held at the mall.', 'Pastas include Sunday Night Lasagna.', 'Sunday Night Lasagna is on the menu.'])
       expect(isCleanFact(f), f).toBe(true);
   });
 
@@ -62,7 +62,6 @@ describe('factBullets (owner, 2026-12-09)', () => {
       'Located at 285 Aragon Avenue',
       'The gallery sits at 442 Lincoln Road.',
       'Opened at 830 Brickell Plaza on May 29, 2025.',
-      'This downtown cafe at 240 North Miami Avenue opened in 2024.',
       'The museum stands at 301 and 311 Washington Avenue in Miami Beach.',
       'Located at 1220 16th Street in South Beach.',
       "The museum's address is 980 MacArthur Causeway on Watson Island.",
@@ -91,6 +90,15 @@ describe('factBullets (owner, 2026-12-09)', () => {
       'An award-winning cancer researcher.',
       'Paid admission',
       'Hosts ticketed concerts, so admission varies by event.',
+      // Owner: no prices, free ones included (same as NYC).
+      'Admission is free.',
+      'Free admission on the first Sunday.',
+      'Offers free general admission',
+      'Free to visit, on Meridian Avenue in Miami Beach',
+      'Weekend brunch features Cuban classics.',
+      'Local bands play on weekends, and a pool table draws a crowd on weeknights.',
+      'Opened as a Crazy Flamingo franchise in 1994.',
+      'Run by franchisee Lizzeth Benvides.',
     ];
     for (const f of bad) expect(isCleanFact(f), f).toBe(false);
     const good = [
@@ -103,9 +111,24 @@ describe('factBullets (owner, 2026-12-09)', () => {
       'Hops across a chain of man-made islands in Biscayne Bay.',
       'Pastas include Sunday Night Lasagna.',
       'Gelato is made fresh daily.',
-      'Admission is always free.',
       'A public library branch named for Virrick was added in 2006.',
       'Opened in December 2015 on Bay Road in Sunset Harbour.',
+      // Other cities (review, 2026-12-09): a number, a site name or a word
+      // in a fact about something else.
+      'The 1908 Astor Court buildings are Beaux-Arts landmarks.',
+      'Its alumni, the PayPal Mafia, went on to found Tesla, LinkedIn, YouTube, Yelp and Palantir.',
+      'Houses the Office of Undergraduate Admission.',
+      'The Friends of Fairview Park formed in 2018 and removed the chain-link fencing.',
+      'Started as a weekend hobby by friends Patrick Coyne and John Riley.',
+      'Nate Wiley and the Crowd Pleasers played live music on weekends for decades.',
+      'The Grateful Dead lived at 710 Ashbury Street in 1966 and 1967.',
+      'The HP garage at 367 Addison Avenue is called the birthplace of Silicon Valley.',
+      'Facebook has been headquartered at 1 Hacker Way since 2011.',
+      'The address, 24 Willie Mays Plaza, also honors his number 24.',
+      'The Eagles franchise has played here since 2003.',
+      'The team joined the league as an expansion franchise in 1995.',
+      'This downtown cafe at 240 North Miami Avenue opened in 2024.',
+      'Filmed at several locations around the city.',
     ];
     for (const f of good) expect(isCleanFact(f), f).toBe(true);
   });

@@ -74,11 +74,48 @@ the PR that finishes it.
   self-description, and Ball & Chain's Henry Schechtman line (now: he, Ray
   Miller and others bought it in the 1950s, per its history page).
   Graziano's Market lists the Graziano family before "The family's ...".
-  `isCleanFact` now also skips street addresses, brunch and weekly or
-  monthly runs, weekday "night" events, chain, brand and group lines,
-  Michelin, Bib Gourmand, Yelp, Tripadvisor, Zagat, "award-winning", and
-  admission unless it is free; `miamiFacts.test.js` holds every Miami fact
-  to it.
+- **Re-review fixes (same day), 128 facts:** rankings (43: "largest",
+  "oldest", "one of the largest", "third-largest", "bills itself as the
+  first/oldest", e.g. Zoo Miami, HistoryMiami, Freedom Tower, The Barnacle,
+  Gesu, Arsht, the Everglades, Titanic, the Dadeland Macy's; 19 rewritten
+  to the plain fact, 24 dropped; a place's own historical first such as
+  "first hotel on the mainland" stays), chain, location and group lines
+  (42: "Nth location", "first U.S. location of", "flagship of", "This
+  Coral Gables location", every "<X> Hospitality", "The first La Carreta
+  opened"; the two Concourse D lines now read "Sits at Concourse D in
+  Miami International Airport"), opinion (14: every "Known for" now
+  "Serves"/"Has", "authentic", "elaborate, theatrical", the James Beard
+  line), fees and service times (24: the Rickenbacker toll, separate
+  tickets, every free-admission line, "around the clock", all-day
+  breakfast, late night), lines a page didn't support (4: Islas Canarias'
+  "west Miami-Dade", Churchill's "Little Haiti", Suviche's pisco bar,
+  Zak the Baker's café now in its page's words) and The Counter's
+  dangling Impossible line.
+- **`isCleanFact` (app-wide, fact bullets):** also skips a sentence that is
+  only an address ("Located at 285 Aragon Avenue", "Its address is ...",
+  "Opened at 830 Brickell Plaza"), brunch, weekly and weeknight runs,
+  "weekend brunch/hours/nights", "<verb> on weekends", weekday "night"
+  events, chain, brand, outpost, franchisee and restaurant-group lines,
+  "<has/opened/grew to> ... locations", Michelin and Bib Gourmand, being
+  listed or rated on Yelp, Tripadvisor or Zagat, "award-winning", and
+  admission, free or paid (owner: no prices). Numbers, names and words in
+  facts about something else pass: "The Grateful Dead lived at 710
+  Ashbury Street", "1 Hacker Way", "24 Willie Mays Plaza", "the PayPal
+  Mafia ... Yelp", "Office of Undergraduate Admission", "chain-link
+  fencing", "a weekend hobby", "played on weekends for decades", "The
+  Eagles franchise", "filmed at several locations". Against main it
+  hides 243 more of the 14,829 non-Miami facts: 80 address-only lines, 52
+  schedules, 43 guide or rating lines, 35 free-admission lines, 33 chain
+  lines. Two Philly places are left with no bullet (Dawson Street Pub's
+  weekly music nights, The Pembrook Shop's Yelp line).
+- **Miami's stricter checks:** `miamiFacts.test.js` holds every Miami fact
+  to `isCleanFact` and also to Miami-only rules: no street number anywhere
+  in a fact, no rankings, no chain or location lines, no "known for",
+  "authentic", awards, all-day or late-night service, tolls or ticketing,
+  and no "free" as a cost ("free parking", "free fitness classes", "free
+  Wi-Fi", "free live musical acts"; 13 such lines lost the word, the
+  domino-club membership and Rathskeller trivia-night lines went).
+  Free-range, gluten-free, contact-free and "fly free" stay.
 - **Generator, all regions (review):** `factsFromTags` no longer writes an
   "Address: ..." line (`addressOf` is gone, `withWebFacts` drops old
   ones), and a branded place (`brand` or `brand:wikidata`) gets no
@@ -87,9 +124,10 @@ the PR that finishes it.
   credits and key order, only web-facts.json changes applied);
   `scripts/osm-import/rebuildPacks.test.js` checks every Miami pack comes
   back byte for byte.
-- **Places with 5 or more facts:** 524 of 1,045 before this pass, 453
-  after (dropping unsourced, address, schedule and chain lines outweighed
-  the additions). 592 are short of 5, 20 of them with no facts at all.
+- **Places with 5 or more facts:** 524 of 1,045 before this pass, 428
+  after (dropping unsourced, address, schedule, ranking and chain lines
+  outweighed the additions). 617 are short of 5, 21 of them with no facts
+  at all.
   Another research pass would fill them.
 - **Missions:** 61 built-in missions changed in the sourcing step. 24
   point at the rewritten fact (answer unchanged; options or wording
@@ -99,7 +137,12 @@ the PR that finishes it.
   Regatta Park, A.D. Barnes Park). The review changed 31 more: 10 point at
   the rewritten fact, 19 ask about another sourced fact (both Freddos,
   Maman, Maple & Ash, Quinto and others), 2 became photo missions (Carrot
-  Express, downtown Macondo). 698 trivia missions remain, each on a
+  Express, downtown Macondo). The re-review changed 21 more: 5 point at
+  the rewritten fact with the question reworded (South Beach now asks about
+  its late-1980s renaissance), 15 ask about another sourced fact
+  (Divieto, RedBar, Barton G, Fuku, Novikov, Zuma, Lafayette, Milos and
+  others), 1 became a photo mission (Café Bastille). 697 trivia missions
+  remain, each on a
   verbatim, sourced fact. The 34 Coral Gables and Key Biscayne built-ins
   still have no mission (`apply-miami-missions.mjs` covers the Miami list
   and the packs only).

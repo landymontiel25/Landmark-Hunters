@@ -350,16 +350,16 @@
  },
  "divieto-ristorante-doral": {
   "type": "trivia",
-  "text": "Find out when the first Divieto opened.",
-  "question": "In what year did the original Divieto Ristorante open?",
+  "text": "Find out the twist on Divieto's Italian food.",
+  "question": "What twist does Divieto Ristorante in Doral put on its Italian cuisine?",
   "options": [
-   "2004",
-   "2012",
-   "2018",
-   "2021"
+   "A Japanese twist",
+   "An American twist",
+   "A Peruvian twist",
+   "A Greek twist"
   ],
   "answer": 1,
-  "fact": "The original Divieto opened in 2012 and this is its flagship"
+  "fact": "Serves Italian cuisine with an American twist"
  },
  "dolphin-mall": {
   "type": "trivia",
@@ -377,7 +377,7 @@
  "doral-central-park": {
   "type": "trivia",
   "text": "Find out how big Doral Central Park is.",
-  "question": "About how many acres does Doral Central Park, the City of Doral's largest park, cover?",
+  "question": "About how many acres does Doral Central Park cover?",
   "options": [
    "About 18",
    "About 38",
@@ -385,7 +385,7 @@
    "About 178"
   ],
   "answer": 2,
-  "fact": "The City of Doral's largest park, covering roughly 78 acres"
+  "fact": "Covers roughly 78 acres"
  },
  "doral-glades-park": {
   "type": "trivia",
@@ -1851,16 +1851,16 @@
  },
  "osm-n11036277180": {
   "type": "trivia",
-  "text": "Find out where this CVI.CHE 105 fits in the group.",
-  "question": "Which number CVI.CHE 105 location is the one at Dadeland Mall?",
+  "text": "Find out when this CVI.CHE 105 opened.",
+  "question": "In what year did CVI.CHE 105 open at Dadeland Mall?",
   "options": [
-   "First",
-   "Second",
-   "Fourth",
-   "Ninth"
+   "2010",
+   "2015",
+   "2020",
+   "2024"
   ],
   "answer": 2,
-  "fact": "Opened in November 2020 as the fourth CVI.CHE 105 location, at Dadeland Mall."
+  "fact": "Opened in November 2020 at Dadeland Mall."
  },
  "osm-n11163206124": {
   "type": "photo",
@@ -1997,16 +1997,16 @@
  },
  "osm-n11670287145": {
   "type": "trivia",
-  "text": "Find out what Lafayette Miami first opened as.",
-  "question": "What did Lafayette Miami open as?",
+  "text": "Find out how big Lafayette's signature steak is.",
+  "question": "How big is Lafayette Miami's signature tomahawk steak?",
   "options": [
-   "Lafayette Steakhouse",
-   "Lafayette Oyster Bar",
-   "Lafayette Pizzeria",
-   "Lafayette Bakery"
+   "16 ounces",
+   "24 ounces",
+   "34 ounces",
+   "48 ounces"
   ],
-  "answer": 0,
-  "fact": "Opened as Lafayette Steakhouse by MR Hospitality, founders of Queen Miami Beach and Marion."
+  "answer": 2,
+  "fact": "Its signature cut is a 34-ounce American Prime tomahawk steak presented table side."
  },
  "osm-n11753966392": {
   "type": "trivia",
@@ -2285,22 +2285,13 @@
   "fact": "Opened at Dadeland Mall in October 2025 as a full-service restaurant and cocktail bar."
  },
  "osm-n12369742001": {
-  "type": "trivia",
-  "text": "Find out where this Café Bastille fits in its South Florida lineup.",
-  "question": "Which South Florida location of Café Bastille is this Washington Avenue spot?",
-  "options": [
-   "Its first",
-   "Its fifth",
-   "Its third",
-   "Its tenth"
-  ],
-  "answer": 2,
-  "fact": "It is the third South Florida location of Café Bastille."
+  "type": "photo",
+  "text": "Take a photo of the Café Bastille sign, with the name in the shot."
  },
  "osm-n12403653843": {
   "type": "trivia",
   "text": "Find out what LAN Pan Asian Cafe calls Miami's first.",
-  "question": "LAN Pan Asian Cafe bills which of its bars as Miami's first?",
+  "question": "Besides its live sushi station, what bar does LAN Pan Asian Cafe have?",
   "options": [
    "Its sake bar",
    "Its ramen bar",
@@ -2308,7 +2299,7 @@
    "Its bubble tea bar"
   ],
   "answer": 3,
-  "fact": "Has a bubble tea bar billed as Miami's first, and a live sushi station."
+  "fact": "Has a bubble tea bar and a live sushi station."
  },
  "osm-n12409772925": {
   "type": "trivia",
@@ -2454,16 +2445,16 @@
  },
  "osm-n12717255501": {
   "type": "trivia",
-  "text": "Find out who owns RedBar Brickell.",
-  "question": "Which company owns RedBar Brickell?",
+  "text": "Find out the color of RedBar's counter.",
+  "question": "What color is the counter at RedBar Brickell?",
   "options": [
-   "Groot Hospitality",
-   "Major Food Group",
-   "50 Eggs Hospitality",
-   "Last Call Hospitality"
+   "Emerald",
+   "Crimson",
+   "Gold",
+   "Black"
   ],
-  "answer": 3,
-  "fact": "Owned by Last Call Hospitality."
+  "answer": 1,
+  "fact": "Cocktail bar with a crimson counter and art-filled walls."
  },
  "osm-n12777064091": {
   "type": "trivia",
@@ -3659,16 +3650,16 @@
  },
  "osm-n2697912490": {
   "type": "trivia",
-  "text": "Find out what Barton G the Restaurant is known for.",
-  "question": "What is Barton G the Restaurant known for?",
+  "text": "Find out what was in Barton G's building before.",
+  "question": "Which restaurant used Barton G's building from 1925 until 1992?",
   "options": [
-   "Dinner served in total darkness",
-   "A rotating dining room",
-   "Elaborate, theatrical food presentations",
-   "Robot servers"
+   "Gatti's",
+   "Joe's Stone Crab",
+   "The Forge",
+   "Wolfie's"
   ],
-  "answer": 2,
-  "fact": "Known for elaborate, theatrical food presentations."
+  "answer": 0,
+  "fact": "The building housed Gatti's, a Northern Italian restaurant, from 1925 until 1992."
  },
  "osm-n2697912493": {
   "type": "photo",
@@ -5035,16 +5026,16 @@
  },
  "osm-n5623459925": {
   "type": "trivia",
-  "text": "Find out what Soul Tavern was the first of in Miami.",
-  "question": "Soul Tavern is billed as Miami's first what?",
+  "text": "Find out what kind of gastropub this is.",
+  "question": "What kind of gastropub is Soul Tavern?",
   "options": [
-   "Vegan bakery",
-   "Raw food juice bar",
-   "Vegetarian gastropub",
-   "Kosher steakhouse"
+   "Irish",
+   "Vegetarian",
+   "Seafood",
+   "Barbecue"
   ],
-  "answer": 2,
-  "fact": "Billed as Miami's first vegetarian gastropub."
+  "answer": 1,
+  "fact": "A vegetarian gastropub in Sunset Harbour."
  },
  "osm-n5623515622": {
   "type": "trivia",
@@ -5186,16 +5177,16 @@
  },
  "osm-n5848695085": {
   "type": "trivia",
-  "text": "Find out when the Guantanamera cigar brand began.",
-  "question": "In what year did the Guantanamera cigar brand start in Miami?",
+  "text": "Find out where the cigars are made.",
+  "question": "Where are Guantanamera's cigars rolled?",
   "options": [
-   "1985",
-   "1997",
-   "2004",
-   "2011"
+   "By hand on site",
+   "In a Havana factory",
+   "In a Dominican factory",
+   "By machine in Tampa"
   ],
-  "answer": 1,
-  "fact": "Shop of Guantanamera, a cigar brand started in Miami in 1997."
+  "answer": 0,
+  "fact": "Sits on Calle Ocho in Little Havana, where its cigars are hand-rolled on site."
  },
  "osm-n5882286038": {
   "type": "photo",
@@ -5632,16 +5623,16 @@
  },
  "osm-n6023406978": {
   "type": "trivia",
-  "text": "Find out where the first Maman opened.",
-  "question": "Where did the first Maman open?",
+  "text": "Find out which street this Maman is on.",
+  "question": "Which street is the South Miami Maman on?",
   "options": [
-   "Brickell, Miami",
-   "Le Marais, Paris",
-   "Georgetown, Washington",
-   "SoHo, Manhattan"
+   "Red Road",
+   "Sunset Drive",
+   "Bird Road",
+   "Dixie Highway"
   ],
-  "answer": 3,
-  "fact": "The first Maman opened in SoHo, Manhattan."
+  "answer": 1,
+  "fact": "Opened on Sunset Drive in South Miami in 2024, after Maman's Miami debut in Wynwood."
  },
  "osm-n6025987193": {
   "type": "photo",
@@ -5764,16 +5755,16 @@
  },
  "osm-n6047566531": {
   "type": "trivia",
-  "text": "Find out when the first Pinecrest Bakery opened.",
-  "question": "In what year did the first Pinecrest Bakery open in Pinecrest?",
+  "text": "Find out where the founders met.",
+  "question": "Where did Pinecrest Bakery's co-founders Joel Rodriguez and Efrain Valdes Jr. meet?",
   "options": [
-   "2004",
-   "2012",
-   "2008",
-   "2016"
+   "Hialeah",
+   "Little Havana",
+   "Westchester",
+   "Coral Gables"
   ],
   "answer": 1,
-  "fact": "The first Pinecrest Bakery opened in Pinecrest in 2012."
+  "fact": "Founded by Joel Rodriguez and Efrain Valdes Jr., who met in Little Havana."
  },
  "osm-n6047566577": {
   "type": "photo",
@@ -5914,16 +5905,16 @@
  },
  "osm-n6073265218": {
   "type": "trivia",
-  "text": "Find out which chef backs Fuku.",
-  "question": "Fuku is a fried chicken concept backed by which chef?",
+  "text": "Find out Fuku's signature item.",
+  "question": "What is Fuku's signature item?",
   "options": [
-   "Gordon Ramsay",
-   "David Chang",
-   "Guy Fieri",
-   "Eyal Shani"
+   "A ramen bowl",
+   "A fried chicken sandwich",
+   "A pork bun",
+   "A burger"
   ],
   "answer": 1,
-  "fact": "Fuku is a fried chicken concept backed by chef David Chang."
+  "fact": "Its signature item is a fried chicken sandwich, or sando."
  },
  "osm-n6073265267": {
   "type": "photo",
@@ -6696,29 +6687,29 @@
  },
  "osm-n6933187385": {
   "type": "trivia",
-  "text": "Find out what's notable about Novikov Miami.",
-  "question": "Novikov in Miami is the brand's first location in which country?",
+  "text": "Find out what Novikov cooks.",
+  "question": "Which two cuisines does Novikov Miami serve?",
   "options": [
-   "Canada",
-   "Mexico",
-   "Brazil",
-   "The United States"
+   "Italian and French",
+   "Chinese and Japanese",
+   "Thai and Indian",
+   "Greek and Turkish"
   ],
-  "answer": 3,
-  "fact": "The first U.S. location of the Novikov restaurant."
+  "answer": 1,
+  "fact": "Serves Chinese and Japanese dishes from a robata grill and wok, plus dim sum and sushi."
  },
  "osm-n6933187386": {
   "type": "trivia",
-  "text": "Find out where Zuma got its start.",
-  "question": "This is the first U.S. location of Zuma. In which city did Zuma start?",
+  "text": "Find out which hotel Zuma is in.",
+  "question": "Which hotel is Zuma Miami in?",
   "options": [
-   "Tokyo",
-   "Dubai",
-   "Hong Kong",
-   "London"
+   "The Four Seasons",
+   "The Kimpton EPIC Hotel",
+   "The Mandarin Oriental",
+   "The W Brickell"
   ],
-  "answer": 3,
-  "fact": "The first U.S. location of Zuma, a restaurant that started in London."
+  "answer": 1,
+  "fact": "Located in the Kimpton EPIC Hotel."
  },
  "osm-n6933189191": {
   "type": "trivia",
@@ -6824,16 +6815,16 @@
  },
  "osm-n7206580385": {
   "type": "trivia",
-  "text": "Find out which month the first Pinecrest Bakery opened.",
-  "question": "The first Pinecrest Bakery opened in 2012. In which month?",
+  "text": "Find out what the Esponrru is soaked in.",
+  "question": "What is the Esponrru on Pinecrest Bakery's pastry menu soaked in?",
   "options": [
-   "March",
-   "June",
-   "September",
-   "December"
+   "Coffee",
+   "Condensed milk",
+   "Rum",
+   "Guava syrup"
   ],
-  "answer": 3,
-  "fact": "The first Pinecrest Bakery opened in December 2012."
+  "answer": 2,
+  "fact": "The Esponrru on the pastry menu is a sponge rusk soaked in rum."
  },
  "osm-n7207335158": {
   "type": "photo",
@@ -7785,7 +7776,7 @@
  "osm-w1178446527": {
   "type": "trivia",
   "text": "Find out where CVI.CHE 105's chef is from.",
-  "question": "CVI.CHE 105 is the flagship concept of a chef from which country?",
+  "question": "CVI.CHE 105 is a restaurant concept of a chef from which country?",
   "options": [
    "Argentina",
    "Spain",
@@ -7793,7 +7784,7 @@
    "Peru"
   ],
   "answer": 3,
-  "fact": "Flagship concept of Peruvian chef Juan Chipoco."
+  "fact": "A restaurant concept of Peruvian chef Juan Chipoco."
  },
  "osm-w1178446529": {
   "type": "trivia",
@@ -8735,16 +8726,16 @@
  },
  "osm-w416557610": {
   "type": "trivia",
-  "text": "Find out where Doc B's got its start.",
-  "question": "Doc B's Fresh Kitchen is a restaurant brand from which city?",
+  "text": "Find out who Doc B's is named for.",
+  "question": "Who is Doc B's Restaurant + Bar named after?",
   "options": [
-   "Chicago",
-   "Boston",
-   "Atlanta",
-   "Denver"
+   "The founder's late father",
+   "The founder's grandfather",
+   "A local doctor",
+   "A Miami Dolphins coach"
   ],
   "answer": 0,
-  "fact": "Opened as Doc B's Fresh Kitchen, a restaurant brand from Chicago."
+  "fact": "Craig Bernstein named the restaurant after his late father, known as Doc B."
  },
  "osm-w424780035": {
   "type": "trivia",
@@ -9204,7 +9195,7 @@
  "osm-w453591591": {
   "type": "trivia",
   "text": "Find out when Truluck's came to Brickell.",
-  "question": "In what year did the Miami Brickell location of Truluck's open?",
+  "question": "In what year did Truluck's open in Brickell?",
   "options": [
    "2001",
    "2016",
@@ -9212,7 +9203,7 @@
    "2010"
   ],
   "answer": 3,
-  "fact": "The Miami Brickell location opened in 2010."
+  "fact": "Opened in Brickell in 2010."
  },
  "osm-w461404528": {
   "type": "trivia",
@@ -9401,16 +9392,16 @@
  },
  "osm-w481648944": {
   "type": "trivia",
-  "text": "Find out where Milos Miami fits in the Milos family.",
-  "question": "Estiatorio Milos Miami opened in 2012 as which Milos location?",
+  "text": "Find out when Milos opened in Miami.",
+  "question": "In what year did Estiatorio Milos Miami open?",
   "options": [
-   "First",
-   "Second",
-   "Tenth",
-   "Fifth"
+   "2002",
+   "2007",
+   "2012",
+   "2017"
   ],
-  "answer": 3,
-  "fact": "Opened in 2012 as the fifth Milos location founded by restaurateur Costas Spiliadis."
+  "answer": 2,
+  "fact": "Opened in 2012."
  },
  "osm-w483322279": {
   "type": "trivia",
@@ -10065,7 +10056,7 @@
  "south-beach": {
   "type": "trivia",
   "text": "Find out when South Beach got its Art Deco comeback.",
-  "question": "In what decade did South Beach have its Art Deco revival?",
+  "question": "South Beach's renaissance, after decades as a retirement community, came late in which decade?",
   "options": [
    "1950s",
    "1960s",

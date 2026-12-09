@@ -5,7 +5,7 @@ export const MIAMI_MISSIONS = {
  "south-beach": {
   "type": "trivia",
   "text": "Find out when South Beach got its Art Deco comeback.",
-  "question": "In what decade did South Beach have its Art Deco revival?",
+  "question": "South Beach's renaissance, after decades as a retirement community, came late in which decade?",
   "options": [
    "1950s",
    "1960s",
@@ -1043,7 +1043,7 @@ export const MIAMI_MISSIONS = {
  "doral-central-park": {
   "type": "trivia",
   "text": "Find out how big Doral Central Park is.",
-  "question": "About how many acres does Doral Central Park, the City of Doral's largest park, cover?",
+  "question": "About how many acres does Doral Central Park cover?",
   "options": [
    "About 18",
    "About 38",
@@ -1112,13 +1112,13 @@ export const MIAMI_MISSIONS = {
  },
  "divieto-ristorante-doral": {
   "type": "trivia",
-  "text": "Find out when the first Divieto opened.",
-  "question": "In what year did the original Divieto Ristorante open?",
+  "text": "Find out the twist on Divieto's Italian food.",
+  "question": "What twist does Divieto Ristorante in Doral put on its Italian cuisine?",
   "options": [
-   "2004",
-   "2012",
-   "2018",
-   "2021"
+   "A Japanese twist",
+   "An American twist",
+   "A Peruvian twist",
+   "A Greek twist"
   ]
  },
  "pisco-y-nazca-doral": {

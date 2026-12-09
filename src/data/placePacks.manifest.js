@@ -13,31 +13,31 @@ export const PLACE_PACKS = [
   {
     "region": "miami",
     "category": "art-museums",
-    "file": "places/miami/art-museums.d26d431bcf.json",
+    "file": "places/miami/art-museums.78f9238378.json",
     "count": 20
   },
   {
     "region": "miami",
     "category": "entertainment",
-    "file": "places/miami/entertainment.61a8f8f708.json",
+    "file": "places/miami/entertainment.7c0240ed3d.json",
     "count": 22
   },
   {
     "region": "miami",
     "category": "history-culture",
-    "file": "places/miami/history-culture.d8595545df.json",
+    "file": "places/miami/history-culture.f34022692d.json",
     "count": 33
   },
   {
     "region": "miami",
     "category": "local-life",
-    "file": "places/miami/local-life.0c84d54a6a.json",
+    "file": "places/miami/local-life.595b96f19b.json",
     "count": 98
   },
   {
     "region": "miami",
     "category": "parks-nature",
-    "file": "places/miami/parks-nature.680e10605f.json",
+    "file": "places/miami/parks-nature.7fce287624.json",
     "count": 142
   },
   {
@@ -55,7 +55,7 @@ export const PLACE_PACKS = [
   {
     "region": "miami",
     "category": "food",
-    "file": "places/miami/food.44315f6aa8.json",
+    "file": "places/miami/food.d86bf1863b.json",
     "count": 543
   },
   {
