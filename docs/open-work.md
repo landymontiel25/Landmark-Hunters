@@ -3,6 +3,222 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Philly facts (2026-12-09)
+
+- **Shared rules:** every Philadelphia fact, summary and tip (63 built-in
+  landmarks and 901 pack places) now passes `src/data/factRules.js`
+  `checkPlace`, and every fact cites an https page.
+  `src/data/phillyFacts.test.js` checks both, the 5-fact floor on built-in
+  landmarks (3 listed exceptions), that a pack fact cites only its own OSM
+  element or Wikidata item, and the closures below.
+  `scripts/osm-import/rebuildPacks.test.js` now holds the Philly packs to a
+  lossless rebuild too.
+- **Built-in (`src/data/landmarks.philly.js`):** every old fact was checked
+  against a page. 165 rewritten as full sentences naming the place, 18
+  corrected where the page said otherwise, 151 new (3 of them top-ups:
+  Muhlenberg's Brigade's redoubts, the Anthony Wayne statue's size, Ardmore
+  Music Hall's earlier acts), 76 with no page that states them dropped, and
+  4 visiting or side-business lines dropped ("Stop 2 on the Encampment
+  Tour", "a short walk from Ardmore Station", Fogo de Chão's private
+  dining). 269 facts -> 330, all sourced (none were before); 60 of 63 have 5
+  or more (11 of 64 before). Under 5: The Willows Park and Mansion (0, no
+  readable page; still a park in OSM), Hilton Garden Inn Newtown Square (3)
+  and Fogo de Chão (4). 31 summaries rewritten from the place's own facts
+  (opinion, rankings, "free"); 5 tips dropped (tickets, trivia nights, the
+  Film Center's festival-season tip) and Xfinity Mobile Arena's names the
+  arena; 5 tips remain. The Liberty Bell's crack fact no longer says
+  "distinctive". The Rocky statue makes no base or top claim.
+- **Closures:** Trocadero Theatre removed (closed May 2019,
+  https://en.wikipedia.org/wiki/Trocadero_Theatre): entry, photo credit,
+  Google ID, and its 5 onboarding legs (5 new Philly legs fetched in their
+  place; other cities' legs left as they were). The Prince Music Theater
+  (closed November 2014) was already the Philadelphia Film Center, the
+  Philadelphia Film Society's building since 2015; its facts now say so.
+  The entertainment pack's duplicate pin for it ("Prince Music Theatre",
+  osm-w334239535, 17 m from the built-in) is removed, with its web-facts
+  entry and its `scripts/rating-sources/no-match.json` line; no mission or
+  `ratingSourceIds.json` entry named it. It is still in
+  `docs/philly-import/entertainment.json` and the research batch files, so
+  a fresh import from those would bring it back.
+- **Packs (`public/places/philly/`):** OSM and Wikidata lines rebuilt with
+  the current generator as full sentences naming the place. Each one still
+  stated by the element's current tags or the item's current claims (both
+  read on 2026-12-09) cites that page: 538 OpenStreetMap, 177 Wikidata.
+  Dropped: 556 "Address:" lines, 10 "Part of the X chain", 3 "Official
+  name", 2 "Open 24 hours". Web facts: 580 reworded to name the place (same
+  claim and source; `scripts/osm-import/web-facts.json` updated to match)
+  and 95 dropped (weekly Quizzo, karaoke and DJ nights, brunch, awards,
+  rankings, some chain and staff lines, "free", address-only lines). The
+  review pass then dropped 62 more and rewrote 23 (same source, naming the
+  place): 30 dropped and 3 trimmed chain, parent-group, other-location and
+  same-family lines ("is part of El Limon Taqueria, with other shops in",
+  "Kung Fu Tea is part of Kung Fu Tea", "One of four Saffron locations");
+  2 "Her ..." openers named (Suzanne Roberts Theatre, Mary Wood Park; the
+  Mary Wood line loses "formed in 1925", which its page doesn't say); the
+  garbled General Electric Switchgear Plant line rewritten from Wikipedia
+  (Franklin Music Hall occupies part of the building) and Emily's
+  unreadable Yelp line dropped; 31 owner, chef, staff, marketing ("25 years
+  of culinary experience", "inspired by Nonna's recipes", "classic to more
+  adventurous styles") and future ("plaza project underway") lines dropped
+  and 17 trimmed to the place's own claim. A founder named with a year stays
+  as history. 9 pack summaries that were prices or schedules are now the
+  generator's plain "Bar on Chestnut Street, Philadelphia." kind. A
+  follow-up for the ordinal-address and person-owner rules below rewrote 7
+  Philly lines without their street address or owner (General Electric
+  Switchgear Plant, Human Robot, Norris Square market, Arden Theatre's
+  studio, M&M Pho Mi, Fellini Cafe, A Man Full of Trouble in the past
+  tense) and dropped 3 (Point Breeze Brewing's address, Strawberry
+  Mansion's Wikidata "owned by William Lewis", The Monto's "Run by Fergus
+  Carey"). A re-review pass then dropped chain and owner lines at Nirvana,
+  Rittenhouse Farmers Market, Showcase Comics, Rec & Royal and the Blue
+  Bird tasting room, trimmed Kraftwork's to the gastropub, dropped
+  Francisville's operator (OSM's own tag is cut off at "Francisville
+  Neighborhood D") and Norris Square's "run by the Norris Square
+  Neighborhood Project" (its Food Trust page doesn't say so; OSM's live
+  tag says The Food Trust, which stays), removed the duplicate Edgar Allan
+  Poe pin (osm-w705324151, 8 m from osm-w352696199, which has the sourced
+  facts; its web-facts key and photo override went too), and dropped or
+  trimmed 26 family-owned, owner, restaurateur and operator lines (9
+  dropped, 17 trimmed).
+  `scripts/osm-import/transform.js` `sentence()` no longer writes "X is
+  run by X" (3 Philly and 3 Miami lines gone; no other region had one).
+  A third review and a by-eye sweep (every pack and touched-city line
+  with run, operat, own, owner, chef, family, second, sister, sibling,
+  original, location, taproom, took over, proprietor, hands of, venture,
+  partner or founder) then dropped or trimmed the rest: Philly's
+  second-taproom, "original location", Wayne location, same-family,
+  family-run, Doherty takeover, Brewery ARS, Flynn's, The Fire and La
+  Colombe co-founder lines, and Grumpy's kitchen operator. Duplicate
+  operator lines went too (Forrest Theatre and Penn Museum keep one each,
+  Mill Creek keeps its sourced one, Dickinson Square's cut-short "Farm to
+  City" goes), and Forrest Theatre's "opened in 1927" (Wikipedia: built
+  1927, opened 1928). The Edgar Allan Poe site's two subject-less lines
+  now name it.
+  A fourth review dropped OpenStreetMap's "run by The Food Trust" at
+  Fitler Square and Schuylkill River Park markets (The Food Trust only
+  lists them as partners) and Loews' "owned by Loews Hotels"; those three
+  are kept out of future imports by a new `dropFacts` list in
+  `scripts/osm-import/overrides.json` (the importer reads it in
+  `transform.js` `importPlaces`). Other OpenStreetMap or Wikidata lines
+  dropped by hand in this PR, and the removed Prince Music Theatre and
+  Poe duplicate pins, are not in overrides yet, so a fresh import would
+  bring them back. JD McGillicuddy's is still a pub in OpenStreetMap (node
+  1073734567, checked 2026-12-09); only its past-tense line went.
+  The final check dropped the three museum ships' "run by United States
+  Navy" (removed from `OWNER_ORGS`), Fay Fay Music's and four Miami
+  pack places' "the first ... in <place>" claims (a new ranking rule),
+  Malooga's Old City line, Rey's Pizza's founder biography, Wissahickon's
+  Original 13 Ciderworks name, and "run by The Food Trust" at 8 markets
+  whose Food Trust pages don't say so (kept at Clark Park, Fairmount and
+  52nd & Haverford, which its pages show as its own; Overbrook's page lists
+  that market as closed, not acted on here). Every OpenStreetMap or
+  Wikidata line dropped in this PR is now in `overrides.json` `dropFacts`
+  (79 lines), every one rewritten is kept in `web-facts.json` with its
+  OSM or Wikidata source (32 lines), and the removed Prince Music Theatre
+  and Poe duplicate pins carry `drop`, which both `stage.mjs` and
+  `build-packs.mjs` honor.
+  Overbrook Farmers Market is removed (The Food Trust lists it closed;
+  OpenStreetMap unchanged since 2023; `drop` override). A Wikidata check
+  compared each pack place's item location (P625) with its pin: Joan of
+  Arc (item is Frémiet's Paris statue, 5,965 km off), Chief Justice John
+  Marshall (the Washington original, 198 km), East and West Fairmount Park
+  (the whole park, about 2.3 km), Ryan Pinetum (the Haverford College
+  Arboretum, 1.2 km) and Oaks Cloister (1.5 km) lost their Wikidata lines;
+  USS Olympia (2.4 km, the ship itself with an old position) keeps its
+  National Historic Landmark line. Moshulu's "founded in 1975" (the item
+  is the 1904 barque) and Queen Miami Beach's "dates from 1935" (the
+  building's date on a restaurant) went too, along with "Wynwood's first",
+  "the area's first", "Philadelphia's first", "one of Upper Darby's
+  first", "the county's first" and "smallest unit" claims.
+  Pack facts 3,154 -> 2,327; places with 5 or more 200 -> 104 of 901.
+  Villanova's packs are unchanged.
+- **Shared rules widened** (`src/data/factRules.js`, cases in
+  `factRules.test.js`): "part of" followed by other shops or locations, a
+  circuit, chain or group; "runs/operates (other) shops, cafes,
+  restaurants, locations"; "other shops in"; "the group runs" and
+  lowercase "restaurant/hospitality group"; "same family runs"; a place
+  "part of" a brand of its own name; openers Her, His, Their, The group;
+  "from chef" or "a restaurant by chef" (a founding "opened in 1686 by
+  chef" stays), "Chef X co-owns/leads", "Chef Partner", "owners are";
+  "years of experience"; "inspired by ... recipes/Nonna/grandmother" (a
+  design "inspired by the Crystal Palace" stays); "underway"; a house
+  number on an ordinal street ("421 North 7th Street"; "on 1st Avenue"
+  alone stays); a person as the current owner or operator ("is owned by
+  Chandra de Silva", "run by Gabriela Silva", "Owned by Pete Fry"), while
+  institutions ("owned by the National Park Service", "run by Natural
+  Lands", "United States Navy") and past owners ("was owned by") stay.
+  Other cities
+  fixed for them: Miami 15 pack lines (5 "His/Her" openers named, 2
+  "Her/Their" family lines and 4 chef lines dropped, 4 chef lines trimmed;
+  4 trivia missions that asked for a chef moved to other facts), Cape Town
+  1 (The Pot Luck Club), Milan 2 (Ratanà's fact and summary). For the
+  owner rule: Miami 10 more (9 owner lines dropped: Do Not Sit On The
+  Furniture, Queen, Cafe Bonjour, Lil Greenhouse Grill, Love Life Café,
+  Sweet Art by Lucila, Costa Med, La Scala, Dina Mitrani; Casa Silva
+  trimmed to "a Spanish takeout and specialty food store"; the trivia
+  missions for Do Not Sit, Love Life, Casa Silva and La Scala moved to
+  other facts), Park City 3 (Kuchu Shabu and Freshies owner lines dropped,
+  Cortona's trimmed to its menu). The owner rule was then redesigned: any
+  present-tense "is/are owned/run/operated/managed by" or ", run by" is
+  flagged unless the owner is "the ..." or an organisation on the
+  `OWNER_ORGS` list in full; "<Name> owns", "has run", "now runs", "'s
+  owner", "restaurateur", "family-owned", "owned and operated", "run by the
+  X family", sister shops, a second shop, "one of three ... shops" and a
+  restaurant "portfolio" are flagged too. Fixes for it: Miami packs 36
+  lines (18 dropped, 18 trimmed), built-in Miami/Coral Gables 4 (Joe's Stone Crab, Bandshell,
+  Alhambra Towers, Graziano's), Madrid 5, Milan 2 (Bistro Aimo e Nadia got
+  a sourced fifth fact for the one dropped), Paris 1 summary, Park City 4,
+  Cape Town's Pot Luck Club summary; 15 Miami trivia missions moved to
+  facts that remain; the third pass moved 33 more (5 to photo missions
+  where only OpenStreetMap lines were left: Old Lisbon South Miami, Cecile,
+  Mister 01 twice, Mister O1). The third pass also flagged "still run by",
+  "has been operated by <Name>", "<Name> and her husband own", "the X family
+  has run", "family-run", "<Name> runs the", a relative or new owner who
+  "took over", "is overseen by", "in the hands of", "newest venture",
+  "proprietor", "under owner", "is the head chef", "concept chef", sibling
+  and sister spots, a second taproom or brand, "location is the original",
+  "the Wayne location opened" and "the X family's second restaurant"; "the
+  chef", "the founders'" and "the X brothers" no longer pass as "the ...";
+  an organisation name passes only when nothing person-like follows it
+  ("Temple University graduate Ana Ruiz" is flagged). Miami's packs dropped 56
+  more owner, chef-biography, chain and other-location lines and trimmed 23
+  (KeBo, Captain's Tavern, El Rey de las Fritas, Bugatti, Marabu, Old
+  Lisbon, Pamplemousse, Rey's Pizza, Portobello, Limoncello, Bayshore Club,
+  The River, abbale, Luis Galindo, Pollos & Jarras, El Churrascaso, the
+  Versailles airport stalls' "original Versailles" lines, Renato Viola's
+  biography at three Mister 01 pins, Nusr-Et, Sergio's, Matsuri and
+  others); Philly's packs dropped 19 more and trimmed 6. Pubbelly Sushi's
+  dead source was replaced with pubbellysushi.com, and its sake-and-microbrews line (no working page
+  states it) dropped.
+- **Built-in landmarks this PR left under 5 facts** (each lost an owner,
+  chef or chain line; Miami, Coral Gables and Park City have no exception
+  list, Milan's `FEW_FACTS` lists its two): Joe's Stone Crab (4 -> 3),
+  Alhambra Towers (4 -> 3), Ristorante Savini and Antica Trattoria
+  dell'Uva (5 -> 4 each), Park City's Sterling Steak & Lounge (5 -> 3),
+  Twisted Fern (4 -> 2), Nosh, Kuchu Shabu, Davanza's and Freshies (4 -> 3
+  each). Hearth and Hill, Courchevel, Cortona, the Bandshell and Ratanà
+  kept their counts (trimmed, not dropped); Bistro Aimo e Nadia got a
+  sourced replacement.
+- **Follow-up, all regions:** the generator renders Wikidata inception
+  (P571) as "was founded in" or "opened in" whatever the item is, so a
+  statue, church or ship reads "Joan of Arc was founded in 1874". This PR
+  reworded Philly's and Miami's to "dates from" by hand (and dropped the
+  misleading ones: First and Second Bank, USS New Jersey 2004, Loews 1932,
+  Moyamensing, Poe 1966, Divine Lorraine, Fleisher); other regions' packs
+  still have them, and `transform.js` `factsFromWikidata` should pick the
+  verb by kind. It also writes "built in the X Style style" and keeps
+  Wikidata labels like "Second Empire architecture in the United States
+  and Canada" whole.
+- **Found, not changed:** OSM now tags two pack places as closed
+  (`disused:`): Soft Illusions Fine Art Gallery (osm-n4064343335, now
+  "Reanimator", a cafe under construction) and Sit on It Bar
+  (osm-w486628353). The Willows' pin (40.0478, -75.3617) is about 4 km from
+  OSM's "The Willows" park (way 23528279, near 40.0204, -75.3929).
+  34 pack facts still cite Yelp, TripAdvisor or OpenTable pages (36 before
+  the review pass); 189 pack places carry an `hours` field from the import
+  (pre-existing, not shown as a fact, not changed).
+- **Not verified live** on a phone.
+
 ## Frankfurt facts sourced (2026-12-09)
 
 - **Every fact in `src/data/landmarks.frankfurt.js` now cites an https page**

@@ -66,7 +66,6 @@ const MOUNTAIN_PC_DINING = 'https://mountainparkcity.com/park-cityadventure-dini
 // The 30 added restaurants (2026-12-08).
 const NOSHPC_ABOUT = 'https://www.noshpc.com/about';
 const NOSHPC_HOME = 'https://www.noshpc.com/';
-const PARKRECORD_NOSH = 'https://www.parkrecord.com/2020/03/15/nosh-brings-matzo-ball-soup-shawarma-and-fawaffel-to-park-city-cuisine/';
 const BIGDIPPERSANDWICHES_HOME = 'https://bigdippersandwiches.com/';
 const BIGDIPPERSANDWICHES_OUR_STORY = 'https://bigdippersandwiches.com/our-story/';
 const THEBRIDGECAFEANDGRILL_HOME = 'https://www.thebridgecafeandgrill.com/';
@@ -80,7 +79,6 @@ const PCSTYLE_STERLING = 'https://park-citystyle.com/father-son-duo-mix-music-fa
 const TWISTEDFERN_ABOUT = 'https://www.twistedfern.com/about';
 const KUCHUSHABU_HOME = 'https://www.kuchushabu.com/';
 const PARKCITYMAG_KUCHU_SHABU = 'https://www.parkcitymag.com/restaurants/kuchu-shabu/';
-const UTAHSTORIES_KUCHU_SHABU = 'https://utahstories.com/2025/01/kuchu-shabu-sugar-houses-new-hot-spot-for-authentic-japanese-shabu-shabu/';
 const BAANTHAIPC_HOME = 'https://baanthaipc.com/';
 const MOUNTAIN_PC_BAAN_THAI = 'https://mountainparkcity.com/new-thai-restaurant-on-main-street-baan-thai-cuisine-bar/';
 const SAMMYSBISTRO_OUR_STORY = 'https://www.sammysbistro.com/our-story';
@@ -514,7 +512,6 @@ const PLACES = [
       ['Nosh was founded by husband and wife Jason and Katie Greenberg, both originally from New York.', NOSHPC_ABOUT],
       ['Nosh serves food inspired by the Mediterranean and Middle East, making its hummus, falafel, sauces, pickles and desserts in-house.', NOSHPC_HOME],
       ['Nosh is a fast-casual spot where guests order at the counter and a server brings the food to the table.', NOSHPC_ABOUT],
-      ['Before opening Nosh, chef Jason Greenberg cooked at New York restaurants including Nobu, Eleven Madison Park and Mile End Delicatessen.', PARKRECORD_NOSH],
     ]),
     free: false,
     typicalMinutes: 60,
@@ -613,9 +610,7 @@ const PLACES = [
     lng: -111.53857,
     summary: 'A steakhouse and music lounge in Kimball Junction.',
     ...sourced([
-      ['Sterling Steak & Lounge is a Kimball Junction steakhouse run by father and son Lance and Jackson Sterling.', PCSTYLE_STERLING],
       ['Sterling Steak & Lounge pairs steakhouse dining with live music, including a house band that plays mostly 1970s and 1980s rock.', PCSTYLE_STERLING],
-      ['Sterling Steak & Lounge co-owner Lance Sterling helped expand House of Blues and later ran music venues with food service in California.', PCSTYLE_STERLING],
       ['Sterling Steak & Lounge seats up to 150 people in its dining area and 80 to 100 in its lounge.', PCSTYLE_STERLING],
       ['Sterling Steak & Lounge offers a la carte steaks along with game such as bison, prime rib and a seafood menu.', PCSTYLE_STERLING],
     ]),
@@ -635,8 +630,6 @@ const PLACES = [
     summary: 'A New American restaurant on Snow Creek Drive.',
     ...sourced([
       ['Twisted Fern focuses on serving minimally processed real food.', TWISTEDFERN_ABOUT],
-      ['Twisted Fern chef Adam Ross studied culinary arts at Johnson and Wales in Denver before moving to Park City.', TWISTEDFERN_ABOUT],
-      ['Before Twisted Fern, Adam Ross spent 10 years as head chef at Bistro 412 on Main Street.', TWISTEDFERN_ABOUT],
       ['Twisted Fern sits beside The Market grocery store on Snow Creek Drive, away from Main Street.', FEMALEFOODIE_PC],
     ]),
     free: false,
@@ -658,7 +651,6 @@ const PLACES = [
       ['Kuchu Shabu is located at Canyons Village in Park City.', KUCHUSHABU_HOME],
       ['Kuchu Shabu serves Japanese hot pot, ramen, pho and poke bowls.', PARKCITYMAG_KUCHU_SHABU],
       ['At Kuchu Shabu, guests can cook their own meal with traditional shabu shabu, a name meaning "swish swish" in Japanese.', PARKCITYMAG_KUCHU_SHABU],
-      ['Kuchu Shabu is owned by Austin Ornowski.', UTAHSTORIES_KUCHU_SHABU],
     ]),
     free: false,
     typicalMinutes: 60,
@@ -733,9 +725,9 @@ const PLACES = [
     lng: -111.53918,
     summary: 'A New American restaurant in Kimball Junction.',
     ...sourced([
-      ['Hearth and Hill opened in Kimball Junction in 2018, founded by Park City restaurateur Brooks Kirchheimer and his parents.', HEARTH_HILL_OUR_STORY],
+      ['Hearth and Hill opened in Kimball Junction in 2018, founded by Brooks Kirchheimer and his parents.', HEARTH_HILL_OUR_STORY],
       ['Hearth and Hill serves a locally sourced take on contemporary American and globally inspired cuisine.', HEARTH_HILL_OUR_STORY],
-      ['Hearth and Hill is a family owned restaurant in the Kimball Junction area.', FEMALEFOODIE_PC],
+      ['Hearth and Hill is a restaurant in the Kimball Junction area.', FEMALEFOODIE_PC],
     ]),
     free: false,
     typicalMinutes: 90,
@@ -812,7 +804,7 @@ const PLACES = [
     lng: -111.49659,
     summary: 'An American restaurant on Main Street.',
     ...sourced([
-      ["Fletcher's is named after owners Sue and Steve Demarest's rescue dog, Fletcher.", FLETCHERSPC_ABOUT],
+      ["Fletcher's is named after a rescue dog, Fletcher.", FLETCHERSPC_ABOUT],
       ["Fletcher's sources grass-fed steaks from New Zealand and seasonal produce from PaMaws Organic Farm.", PCSC_BOBEREK],
       ["Fletcher's has a Library Lounge where cocktails are served by the fire.", FLETCHERSPC_HOME],
     ]),
@@ -868,7 +860,7 @@ const PLACES = [
     lng: -111.49693,
     summary: 'A French bistro where Main Street meets Heber Avenue.',
     ...sourced([
-      ["Courchevel Bistro is operated by Talisker Club and named for Park City's sister city in the French Alps.", COURCHEVELBISTRO_HOME],
+      ["Courchevel Bistro is named for Park City's sister city in the French Alps.", COURCHEVELBISTRO_HOME],
       ['Courchevel Bistro is in the historic Coal & Lumber building where Main Street meets Heber Avenue.', COURCHEVELBISTRO_HOME],
       ['Courchevel Bistro serves French-European inspired cuisine made with local ingredients.', COURCHEVELBISTRO_HOME],
     ]),
@@ -907,7 +899,6 @@ const PLACES = [
     lng: -111.49816,
     summary: 'A pizza and burger counter on Park Avenue in Old Town.',
     ...sourced([
-      ["Davanza's has been family owned and operated since 1979.", DAVANZAS_HOME],
       ["Davanza's is a short walk from the Town Lift and near Main Street.", DAVANZAS_HOME],
       ["Davanza's serves comfort food in an order-at-the-counter setting.", DAVANZAS_HOME],
       ["Davanza's bottles its Utah fry sauce under the name Park City Sauce Co.", DAVANZAS_HOME],
@@ -948,7 +939,7 @@ const PLACES = [
     summary: 'A steakhouse at the base of the Town Lift on lower Main Street.',
     ...sourced([
       ["Butcher's Chop House & Bar is in the Caledonian Hotel at the base of the Town Lift in Old Town Park City.", BUTCHERSCHOPHOUSE_HOME],
-      ["Butcher's Chop House & Bar is a locally owned steakhouse serving steaks, seafood, chops and pasta.", BUTCHERSCHOPHOUSE_HOME],
+      ["Butcher's Chop House & Bar is a steakhouse serving steaks, seafood, chops and pasta.", BUTCHERSCHOPHOUSE_HOME],
       ["Butcher's Chop House & Bar has a family dining room, a separate wood-paneled whiskey bar for guests 21 and over, and a patio with mountain views.", BUTCHERSCHOPHOUSE_HOME],
       ["Butcher's Chop House & Bar opened in 2003.", PARKRECORD_BUTCHERS],
       ["Butcher's Chop House & Bar trims whole loins of beef in house.", PARKRECORD_BUTCHERS],
@@ -971,7 +962,6 @@ const PLACES = [
     ...sourced([
       ['Freshies Lobster Co. has served fresh Maine lobster in Park City since 2009.', FRESHIESLOBSTERCO_ABOUT],
       ['Freshies Lobster Co. started at the Park Silly Market and the farmers market, then grew into a food truck before opening a cafe.', FRESHIESLOBSTERCO_ABOUT],
-      ['Freshies Lobster Co. is owned by Lorin Macri, who grew up in Lebanon, New Hampshire.', FRESHIESLOBSTERCO_ABOUT],
       ['Freshies Lobster Co. ships Maine lobster that is caught, cooked and shelled in Maine and arrives in Salt Lake City the next morning.', FRESHIESLOBSTERCO_ABOUT],
     ]),
     free: false,
@@ -1049,7 +1039,7 @@ const PLACES = [
     summary: 'An Italian cafe in Kimball Junction.',
     ...sourced([
       ['Cortona Italian Cafe is located at Kimball Junction, north of Park City.', CASAGO_CORTONA],
-      ['Cortona Italian Cafe is owned by Hop and Kathryn, who based the menu on classics from Cortona in Tuscany.', CASAGO_CORTONA],
+      ['Cortona Italian Cafe bases its menu on classics from Cortona in Tuscany.', CASAGO_CORTONA],
       ['Cortona Italian Cafe makes its pastas from scratch and serves fresh-batched gelato.', CORTONAPARKCITY_HOME],
       ['Cortona Italian Cafe has two dining rooms, the Cortona Cafe Room and the Main Dining Room, plus a full bar.', CORTONAPARKCITY_HOME],
     ]),

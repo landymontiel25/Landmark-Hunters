@@ -496,13 +496,13 @@ export const MIAMI_MISSIONS = {
  },
  "joes-stone-crab": {
   "type": "trivia",
-  "text": "Find out which family runs Joe's Stone Crab.",
-  "question": "Which family has run Joe's Stone Crab for more than 100 years?",
+  "text": "Find out which neighborhood Joe's Stone Crab is in.",
+  "question": "In which Miami Beach neighborhood is Joe's Stone Crab?",
   "options": [
-   "Weiss",
-   "Stern",
-   "Cohen",
-   "Gold"
+   "Mid-Beach",
+   "South of Fifth",
+   "North Beach",
+   "Bayshore"
   ]
  },
  "ball-and-chain": {
@@ -954,7 +954,7 @@ export const MIAMI_MISSIONS = {
  "el-palacio-de-los-jugos": {
   "type": "trivia",
   "text": "Find out how long El Palacio de los Jugos has served Miami.",
-  "question": "Since what year has the family-run El Palacio de los Jugos served Miami?",
+  "question": "Since what year has El Palacio de los Jugos served Miami?",
   "options": [
    "1957",
    "1977",

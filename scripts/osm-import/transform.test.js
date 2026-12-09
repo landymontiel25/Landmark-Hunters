@@ -180,6 +180,9 @@ describe('facts', () => {
     expect(sentence('Casa', '21 and over')).toBe('Casa is for ages 21 and over.');
     expect(sentence('Casa', 'Inscription: \u201CIn memory\u201D')).toBe('The inscription on Casa reads \u201CIn memory\u201D.');
     expect(sentence('Casa', 'Official name: Casa Cubana Inc')).toBeNull();
+    expect(sentence('Yards', 'Run by Yards')).toBeNull();
+    expect(sentence('Yards', 'Yards is run by Yards.')).toBeNull();
+    expect(sentence('Casa', 'Run by National Park Service')).toBe('Casa is run by National Park Service.');
     expect(sentence('Casa', 'Casa serves Cuban food.')).toBe('Casa serves Cuban food.');
     expect(sentence('Casa', 'Has a playground built in 1950.')).toBe('Has a playground built in 1950.');
   });
@@ -336,6 +339,15 @@ describe('review rules', () => {
     expect(dropped.genericName).toHaveLength(1);
     expect(dropped.chainStore).toHaveLength(1);
     expect(dropped.reviewed[0].why).toBe('terminal');
+  });
+  it('leaves out a generated fact listed in dropFacts', () => {
+    const els = [node(8, { amenity: 'marketplace', name: 'Fitler Market', operator: 'The Food Trust' })];
+    const keep = importPlaces(els, { now }).places[0];
+    expect(keep.facts).toContain('Fitler Market is run by The Food Trust.');
+    const overrides = { 'osm-n8': { dropFacts: ['Fitler Market is run by The Food Trust.'] } };
+    const p = importPlaces(els, { overrides, now }).places[0];
+    expect(p.facts).not.toContain('Fitler Market is run by The Food Trust.');
+    expect(Object.keys(p.factSources || {})).not.toContain('Fitler Market is run by The Food Trust.');
   });
   it('catches a catalog museum named with extra words', () => {
     const catalog = [{ id: 'frost', regionId: 'miami', name: 'Frost Museum of Science', lat: 25.785, lng: -80.195, categories: ['art-museums'] }];

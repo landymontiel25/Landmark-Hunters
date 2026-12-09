@@ -13,62 +13,62 @@ export const PLACE_PACKS = [
   {
     "region": "miami",
     "category": "art-museums",
-    "file": "places/miami/art-museums.93a6952ae2.json",
+    "file": "places/miami/art-museums.99eea0bf91.json",
     "count": 20
   },
   {
     "region": "miami",
     "category": "entertainment",
-    "file": "places/miami/entertainment.33f490bb2d.json",
+    "file": "places/miami/entertainment.cc8eb5ee34.json",
     "count": 22
   },
   {
     "region": "miami",
     "category": "history-culture",
-    "file": "places/miami/history-culture.9074fbad1f.json",
+    "file": "places/miami/history-culture.c8c7e40d3d.json",
     "count": 33
   },
   {
     "region": "miami",
     "category": "local-life",
-    "file": "places/miami/local-life.397f70ee49.json",
+    "file": "places/miami/local-life.16cfb1a191.json",
     "count": 98
   },
   {
     "region": "miami",
     "category": "parks-nature",
-    "file": "places/miami/parks-nature.db14b7c5c7.json",
+    "file": "places/miami/parks-nature.f8d789a60c.json",
     "count": 142
   },
   {
     "region": "miami",
     "category": "sports",
-    "file": "places/miami/sports.f5d357b7dc.json",
+    "file": "places/miami/sports.6ee41aae3e.json",
     "count": 7
   },
   {
     "region": "miami",
     "category": "stadiums",
-    "file": "places/miami/stadiums.8256f8cd40.json",
+    "file": "places/miami/stadiums.66dd0b7763.json",
     "count": 2
   },
   {
     "region": "miami",
     "category": "food",
-    "file": "places/miami/food.862b4d67bc.json",
+    "file": "places/miami/food.1ddb3a6097.json",
     "count": 543
   },
   {
     "region": "philly",
     "category": "art-museums",
-    "file": "places/philly/art-museums.052920a46f.json",
+    "file": "places/philly/art-museums.a28c2e69a3.json",
     "count": 108
   },
   {
     "region": "philly",
     "category": "entertainment",
-    "file": "places/philly/entertainment.e1e8a12b59.json",
-    "count": 59
+    "file": "places/philly/entertainment.f60cc7aecc.json",
+    "count": 58
   },
   {
     "region": "villanova",
@@ -79,14 +79,14 @@ export const PLACE_PACKS = [
   {
     "region": "philly",
     "category": "history-culture",
-    "file": "places/philly/history-culture.6b770a2229.json",
+    "file": "places/philly/history-culture.7bef9e5303.json",
     "count": 137
   },
   {
     "region": "philly",
     "category": "local-life",
-    "file": "places/philly/local-life.7ad8236120.json",
-    "count": 305
+    "file": "places/philly/local-life.f4fa59a25a.json",
+    "count": 304
   },
   {
     "region": "villanova",
@@ -97,8 +97,8 @@ export const PLACE_PACKS = [
   {
     "region": "philly",
     "category": "parks-nature",
-    "file": "places/philly/parks-nature.42b262db87.json",
-    "count": 123
+    "file": "places/philly/parks-nature.4d8d42fe36.json",
+    "count": 122
   },
   {
     "region": "villanova",
@@ -109,7 +109,7 @@ export const PLACE_PACKS = [
   {
     "region": "philly",
     "category": "sports",
-    "file": "places/philly/sports.dd7b9dac09.json",
+    "file": "places/philly/sports.6d492aa5fa.json",
     "count": 12
   },
   {
@@ -121,13 +121,13 @@ export const PLACE_PACKS = [
   {
     "region": "philly",
     "category": "stadiums",
-    "file": "places/philly/stadiums.05576beca2.json",
+    "file": "places/philly/stadiums.4d60972a64.json",
     "count": 3
   },
   {
     "region": "philly",
     "category": "food",
-    "file": "places/philly/food.b63d6ae66e.json",
+    "file": "places/philly/food.f6df4ff49f.json",
     "count": 157
   },
   {
