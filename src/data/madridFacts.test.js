@@ -14,9 +14,14 @@ const OPINION =
 // Lowercase only: "Gran Vía", "San Francisco el Grande" and the "Spanish Grand
 // Prix" are names, not praise.
 const GRAND = /\bgrand\b(?! piano)/;
-const isOpinion = (s) => OPINION.test(s) || GRAND.test(s);
+// "A major shopping street", "every bullfighter's ambition" (review, 2026-12-09).
+const LEANING = /\bmajor\b|\bambition\b/i;
+const isOpinion = (s) => OPINION.test(s) || GRAND.test(s) || LEANING.test(s);
 const RANKING =
   /\b(tallest|largest|oldest|biggest|longest|busiest|highest|greatest|finest)\b|\bmost[- ](visited|photographed|filmed|popular|famous|important|beautiful|prestigious|emblematic)\b|\bone of the\b|\bthe only\b|\bin the world\b|\bNo\. ?\d+ (in|on|of)\b|#\d/i;
+// "The first talking picture released in Spain", "one of only four ...".
+const RANKING_MORE = [/\bfirst\b[^.]*\bin (Spain|Europe|the world)\b/i, /\bone of only\b/i, /\bonly\b[^.]*\bin the world\b/i];
+const isRanking = (s) => RANKING.test(s) || RANKING_MORE.some((r) => r.test(s));
 // "Circo Price" and its founder Thomas Price are names, not prices.
 const PRICE = /[$€£]|\bcosts?\b|\bfees?\b|\bprices?d?\b|\bcheap(er)?\b|\baffordable\b|\blow-cost\b|\badmission\b|\beuros?\b|\b\d+ cents\b/i;
 const priceIn = (s) => PRICE.test(s.replace(/\b(Circo|Thomas) Price\b/g, ''));
@@ -29,6 +34,9 @@ const SCHEDULE = new RegExp(
   `\\b(?:open|closed)\\s+(?:on\\s+)?${DAY}s?\\b|\\b${DAY}s\\b|\\b${DAY}\\s+(?:through|to)\\s+${DAY}\\b|\\b${DAY}\\s+(?:nights?|evenings?|mornings?)\\b|\\bnights\\s+are\\b|\\b(?:lunes|martes|miércoles|jueves|viernes|sábados?|domingos?)\\b`,
   'i'
 );
+// Timing that goes stale: "night races", "a late-night club", "every year",
+// "each season", "continuously through the day".
+const TIMING = /\bnight (races|shows)\b|\blate-night\b|\bevery year\b|\beach (season|summer|year)\b|\bthrough the day\b/i;
 const RATING = /\bMichelin\b|\bRepsol\b|\bZagat\b|\bYelp\b|\bTripadvisor\b|\bsoles? Repsol\b|\b(?:[1-4]|one|two|three|four)[- ](?:Michelin[- ])?stars?\b|\bstar rating\b/i;
 // A house number on a street ("Calle Mayor, 61", "Plaza de Santa Ana 15",
 // "32 Spring Street"); years such as "Calle Mayor in 1906" are not addresses.
@@ -38,13 +46,17 @@ const CHAIN = /\b(outposts?|franchis\w*|other locations|additional locations|par
 const DASH = /[–—]/;
 // Each fact stands on its own: no "It ...", "This is ...", "Also hosts ...".
 const DANGLING = /^(He|She|It|Its|They|This|That|These|Those|Also|The same)\b/;
+// Facts only: "plays its home games here" needs the place's name.
+const HERE = /\bhere\b/i;
+// A subject-less fragment ("Opened in 1904", "Is run by ...") names nothing.
+const FRAGMENT = /^(Is|Was|Has|Had|Opened|Founded|Sits|Hosts|Holds|Displays|Makes|Serves|Spreads|Occupies|Covers|Designed|Completed|Features|Brings|Traces|Specializes)\b/;
 
 const problems = (s) =>
   [
     isOpinion(s) && 'opinion',
-    RANKING.test(s) && 'ranking',
+    isRanking(s) && 'ranking',
     priceIn(s) && 'price',
-    (HOURS.test(s) || SCHEDULE.test(s)) && 'hours',
+    (HOURS.test(s) || SCHEDULE.test(s) || TIMING.test(s)) && 'hours',
     RATING.test(s) && 'rating',
     ADDRESS.test(s) && 'address',
     CHAIN.test(s) && 'chain',
@@ -85,8 +97,8 @@ describe('Madrid facts', () => {
     expect(bad).toEqual([]);
   });
 
-  it('has facts that stand on their own', () => {
-    const bad = ALL.flatMap((l) => l.facts.filter((f) => DANGLING.test(f)).map((f) => `${l.id}: ${f}`));
+  it('has facts that stand on their own, as full sentences', () => {
+    const bad = ALL.flatMap((l) => l.facts.filter((f) => DANGLING.test(f) || HERE.test(f) || FRAGMENT.test(f) || !/[.!?]$/.test(f)).map((f) => `${l.id}: ${f}`));
     expect(bad).toEqual([]);
   });
 

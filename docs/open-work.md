@@ -184,8 +184,20 @@ the PR that finishes it.
   (`factSources`). Of the 1,095 facts on the 114 landmarks that stay, 80
   are kept word for word with a source, 575 rewritten to what the source
   says (or to drop an opinion word, ranking, schedule or dangling "It/Its"),
-  105 new; 440 dropped (no source found, or they broke the fact rules). 760
-  facts in all; 112 of the 114 landmarks have 5 or more.
+  105 new; 440 dropped (no source found, or they broke the fact rules).
+  Review pass (same day): 85 more reworded (subject-less fragments such as
+  "Opened in 1904" now name the place and end with a period; "here",
+  "major", "late-night", "every year", "each season", "through the day",
+  "the first talking picture released in Spain", "one of only four" taken
+  out) and 14 dropped (Las Ventas' "every bullfighter's ambition",
+  Lhardy's "romantic atmosphere", the Zarzuela racecourse's season and
+  night-race schedule, Parques Reunidos operator lines, the unsourced
+  "cradle of the Movida", the off-topic Plaza Mayor and UNESCO lines, and
+  7 repeats of a fuller fact). 746 facts in all; 112 of the 114 landmarks
+  have 5 or more. La Ardosa's page (grupoardosa.es) reads fine with a
+  browser User-Agent, so its Pilsner Urquell fact stays; its "since 1892"
+  line was about the Ardosa bodegas as a group and now only places it on
+  Calle de Colón.
 - **Summaries rewritten plainly and tips trimmed:** every summary states
   plain facts from its landmark. Six tips stay, rewritten from the
   landmark's own facts (Casa Alberto, La Bola, La Casa del Abuelo, Los
@@ -219,6 +231,10 @@ the PR that finishes it.
   schedule, rating, street address, chain fact, dash or dangling start, and
   runs the same checks on summaries and tips (plus "free"), plus
   `isCleanFact` from `src/lib/factBullets.js` on facts, summaries and tips.
+  It also catches "first ... in Spain/Europe/the world", "one of only",
+  "major", "ambition", night races and shows, "late-night", "every year",
+  "each season/summer/year", "through the day", and, in facts, "here", a
+  subject-less start ("Opened ...", "Is ...") or a missing final period.
 
 ## Park City pin fixes: Cortona moved, shared pins fanned out (2026-12-09, NOT verified live)
 
