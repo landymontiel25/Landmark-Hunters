@@ -10,8 +10,11 @@ import { checkPlace, problems, standAlone } from './factRules.js';
 // awards, rankings, street addresses, chain lines, future plans or em/en
 // dashes; and on top of those no staffing, recurring activities (tours,
 // workshops, events, festivals), visiting info (entrances, routes, rentals,
-// closures), side businesses, meal times or UK spelling. Summaries plain;
-// every tip was visiting info and is gone.
+// closures), side businesses, shops, hotels or restaurants on site, stale
+// counts (Nobel laureates, species, breeding programs, collection sizes),
+// meal times or UK spelling. Review (2026-12-09): step counts, lift access,
+// signature dishes and walking paths stay; they say what the place is and
+// what you can do. Summaries plain; every tip was visiting info and is gone.
 const REGION = getRegion('switzerland');
 const ALL = REGION.landmarks;
 
@@ -24,9 +27,22 @@ const STAFF = /\bled by\b|\bexecutive chef\b|\bchef(?:-owner)?s?\b|\bowners?\b|\
 // Recurring activities go stale: tours, workshops, events, festivals.
 const ACTIVITY =
   /\bguided (?:tours?|visits?)\b|\b(?:themed )?tours\b|\b(?:runs|holds|organi[sz]es|offers|hosts|includes?)\b[^.]*\bworkshops?\b|\btraining sessions?\b|\bannual(?:ly)?\b|\b(?:each|every) year\b|\byearly\b|\bice walks?\b|\bused for (?:[\w,]+ )*events\b/i;
-// Lowercase only: a festival as a recurring event; the "Lucerne Festival"
-// is the name of the KKL's resident festival.
-const FESTIVAL = /\bfestivals?\b/;
+// Festivals are recurring events, named ones too ("Lucerne Festival",
+// "Gurtenfestival").
+const FESTIVAL = /festivals?\b/i;
+// Shops, hotels and restaurants on site change hands and close: "32 shops",
+// "a Lindt shop", "two hotels", "Bergrestaurant Harder Kulm", "the Restaurant
+// Rosengarten". A former hotel is history ("the former Hotel de la
+// Couronne"). The restaurants on the list are the landmark itself, and so is
+// Piz Gloria, the Schilthorn's revolving restaurant from the Bond film.
+const ON_SITE = /\bshops?\b|\bstores?\b|(?<!\bformer )\bhotels?\b|restaurants?\b|\bcaf[eé]s?\b/iu;
+const RESTAURANTS = new Set(['kronenhalle', 'zeughauskeller', 'haus-hiltl']);
+const onSite = (id, s) => !RESTAURANTS.has(id) && !/\bPiz Gloria\b/.test(s) && ON_SITE.test(s);
+// Counts that go stale: Nobel laureates, species kept, breeding programs,
+// and undated collection sizes ("more than 10,000 artifacts", "over one
+// thousand objects", "around 2,500 watches").
+const COUNT =
+  /\b(?:more than|over|around|about|some) (?:\d[\d,]*|one|two|three|four|five|ten) (?:thousand |hundred )?(?:[\w-]+ ){0,2}?(?:objects|artifacts|artefacts|works|items|watches|pieces|paintings|aircraft|exhibits)\b|\bNobel\b|\b\d[\d,]* (?:animal )?species\b|\b(?:about|around|over|more than|some) \d+ (?:[\w-]+ ){0,3}programs?\b/i;
 // Visiting info: entrances, routes, rentals, closures, bus lines.
 const VISIT =
   /\bentry route\b|\bentrances?\b|\b(?:visitors|guests) (?:enter|reach|access)\b|\benters? through\b|\bopen to (?:visitors|the public)\b|\bcan be (?:visited|rented)\b|\bgives? access\b|\breserve in advance\b|\bbook ahead\b|\brent(?:ed|als?)\b|\bclosed (?:since|until|for)\b|\bswitched off\b|\bbus (?:route|line)\b|\bS\d+ train\b/i;
@@ -41,7 +57,7 @@ const UK = /\b(?:centre\w*|theatre\w*|fibre\w*|colour\w*|flavour\w*|metres?|kilo
 // ("a Major museum"); proper names keep theirs ("Grand Théâtre").
 const CAP_PRAISE = /\b(?:Major|Top|Grand)\b(?! Théâtre| Prix)/;
 
-const extra = (s) =>
+const extra = (s, id = '') =>
   [
     DAYS.test(s) && 'day name',
     STAFF.test(s) && 'staff',
@@ -49,6 +65,8 @@ const extra = (s) =>
     VISIT.test(s) && 'visiting',
     SIDE.test(s) && 'side business',
     MEALTIME.test(s) && 'meal time',
+    onSite(id, s) && 'on-site business',
+    COUNT.test(s) && 'stale count',
     UK.test(s) && 'spelling',
     CAP_PRAISE.test(s) && 'praise',
   ].filter(Boolean);
@@ -98,12 +116,12 @@ describe('Switzerland facts', () => {
     expect(ALL.flatMap(checkPlace)).toEqual([]);
   });
 
-  it('has no day names, staff, activity, visiting, side-business or meal-time lines, UK spelling or capitalized praise', () => {
+  it('has no day names, staff, activity, visiting, side-business, meal-time, on-site business or stale-count lines, UK spelling or capitalized praise', () => {
     const bad = [];
     for (const l of ALL)
       for (const [k, s] of [...l.facts.map((f) => ['fact', f]), ['summary', l.summary], ['tip', l.tip]]) {
         if (!s) continue;
-        const p = extra(s);
+        const p = extra(s, l.id);
         if (p.length) bad.push(`${l.id} ${k} [${p.join(',')}]: ${s}`);
       }
     expect(bad).toEqual([]);
@@ -132,6 +150,17 @@ describe('Switzerland facts', () => {
     expect(extra('The Mardi Gras parade passes the square.')).toEqual([]);
     expect(extra('A Major museum stands by the lake.')).toContain('praise');
     expect(extra('The Grand Théâtre de Genève opened in 1879.')).toEqual([]);
+    expect(extra('The KKL Luzern hosts the concerts of the Lucerne Festival.')).toContain('activity');
+    expect(extra('The stadium contains 32 shops on three floors.')).toContain('on-site business');
+    expect(extra('Pilatus Kulm has two hotels and the Restaurant Pilatus-Kulm.')).toContain('on-site business');
+    expect(extra('Kronenhalle opened in 1924 in the former Hotel de la Couronne.')).toEqual([]);
+    expect(extra('ETH Zurich counts 22 Nobel laureates.')).toContain('stale count');
+    expect(extra('The zoo keeps over 500 animal species.')).toContain('stale count');
+    expect(extra('The museum displays medals among more than 10,000 artifacts.')).toContain('stale count');
+    expect(extra('The museum exhibits over one thousand objects.')).toContain('stale count');
+    expect(extra('The collection holds around 2,500 watches and automatons.')).toContain('stale count');
+    expect(extra('The great organ has about 7,000 pipes.')).toEqual([]);
+    expect(extra('The zoo takes part in more than 40 conservation breeding programs.')).toContain('stale count');
   });
 
   it('keeps nothing the owner ruled out', () => {
