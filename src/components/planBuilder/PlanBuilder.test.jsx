@@ -27,13 +27,14 @@ vi.mock('../LocationAutocomplete', () => ({
   },
 }));
 // Google's answers (useListGoogleRatings looks the options up at once):
-// `rate(landmark)` decides each one. No rating unless a test says so.
-const google = vi.hoisted(() => ({ rate: () => ({ google: null, googleNoRating: true }), calls: [] }));
+// `rate(landmark)` decides each one. No rating unless a test says so. A test
+// that sets `hold` (a promise) keeps every answer back until it resolves.
+const google = vi.hoisted(() => ({ rate: () => ({ google: null, googleNoRating: true }), calls: [], hold: null }));
 vi.mock('../../lib/landmarkRatings', () => ({
   LOOKUP_DELAY_MS: 0,
   loadLandmarkRatings: (l) => {
     google.calls.push(l.id);
-    return Promise.resolve(google.rate(l));
+    return Promise.resolve(google.hold).then(() => google.rate(l));
   },
 }));
 const checkinProps = vi.hoisted(() => ({ last: null }));
@@ -60,6 +61,7 @@ afterEach(() => {
   auto.last = null;
   google.rate = () => ({ google: null, googleNoRating: true });
   google.calls.length = 0;
+  google.hold = null;
 });
 
 async function render(props = {}) {
@@ -81,6 +83,21 @@ const click = (node) => act(async () => node.click());
 const next = () => $('.pb-next');
 const startVisit = () => [...container.querySelectorAll('button')].find((b) => b.textContent === 'Start Your Visit');
 const progress = () => $('[role="progressbar"]');
+// Polls `check` (inside act, so effects and timers settle between tries)
+// until it stops throwing, or fails with its last error after `timeout` ms.
+async function waitFor(check, { timeout = 5000, interval = 10 } = {}) {
+  const end = Date.now() + timeout;
+  for (;;) {
+    try {
+      return check();
+    } catch (err) {
+      if (Date.now() > end) throw err;
+    }
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, interval));
+    });
+  }
+}
 
 async function toPick() {
   await click($$('.pb-city').find((b) => b.textContent.includes('Miami')));
@@ -514,6 +531,12 @@ describe('PlanBuilder', () => {
     const rated = (l) => l.name.length % 2 === 0;
     google.rate = (l) => (rated(l) ? { google: { rating: 4.62, count: 2340 }, googleNoRating: false } : { google: null, googleNoRating: true });
     const expected = (name) => (rated({ name }) ? '⭐ 4.6 (2,340 reviews) Google Maps' : 'No Google reviews yet');
+    // Google's answers wait for the test, so the placeholders are there to see
+    // however fast or slow the run is.
+    let answer;
+    google.hold = new Promise((r) => {
+      answer = r;
+    });
     await render();
     await toPick();
     const rows = $$('.pb-pick');
@@ -529,15 +552,16 @@ describe('PlanBuilder', () => {
       expect([...text.children].map((c) => order.find((k) => c.classList.contains(k)))).toEqual(order);
       expect(r.lastElementChild.getAttribute('role')).toBe('checkbox');
     });
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 0));
+    await act(async () => answer());
+    // Every line turns at once, when the last answer is in.
+    const lines = await waitFor(() => {
+      const now = rows.map((r) => [r.querySelector('.pb-pick-name').textContent, r.querySelector('.pb-pick-rating').textContent]);
+      now.forEach(([name, line]) => expect(line).toBe(expected(name)));
+      return now;
     });
-    await act(async () => {});
     // One lookup per option, for the whole list at once.
     expect(google.calls).toHaveLength(rows.length);
     expect(new Set(google.calls).size).toBe(rows.length);
-    const lines = rows.map((r) => [r.querySelector('.pb-pick-name').textContent, r.querySelector('.pb-pick-rating').textContent]);
-    lines.forEach(([name, line]) => expect(line).toBe(expected(name)));
     expect(lines.some(([, line]) => line.startsWith('⭐'))).toBe(true);
     expect(lines.some(([, line]) => line === 'No Google reviews yet')).toBe(true);
 
