@@ -51,6 +51,82 @@ the PR that finishes it.
   info, side-business lines, meal times and US spelling; every fact must
   end in a period and name its place (name or a listed alias). It also
   keeps the disputed and stale details above out.
+## NYC facts sourced (2026-12-09, NOT verified live)
+
+- **Every fact in `src/data/landmarks.nyc.js` now cites an https page**
+  (`factSources`). Of the 1,207 facts on the 119 landmarks, 927 stay: 366
+  kept word for word with a source, 545 rewritten to what the source says
+  (or to drop a ranking, opinion word, address or dangling "This/Also/She"),
+  16 new. 280 dropped: 206 no source found, 71 that broke the fact rules
+  (superlative rankings such as tallest/largest/oldest, Michelin and Times
+  ratings, free admission and hours, address-only lines, chain facts like
+  other locations or a parent company, opinion), and 3 the raw page text
+  did not support. Then 32 more facts topped up the 12 restaurants and
+  clubs that were short (Rao's, Carbone, Blue Note, Lombardi's, Patsy's,
+  Joe's, Le Bernardin, Nathan's, Bowery Ballroom, Veselka, Nom Wah,
+  Levain), each read from the raw Wikipedia page text. 959 facts at that
+  point (917 after the follow-up below); every one of the 119 landmarks has
+  5 or more.
+- **Summaries rewritten plainly and tips trimmed:** every summary now states
+  plain facts from its landmark. Five tips stayed (four after the
+  follow-up below), rewritten from the
+  landmark's own facts (Statue of Liberty, Katz's, Barclays Center, Citi
+  Field, Tenement Museum); the other 21 (fees, "free", hours, weekends,
+  "best light") are gone.
+- **Batch 3 re-checked against raw page text:** its sources had been read
+  through WebFetch summaries, so all 162 kept facts were checked against
+  the MediaWiki plain-text extract of each page (31 pages). 3 dropped
+  (Patsy's on First Avenue, the Beacon's nearest subway, the Bill Evans
+  album title), about 20 reworded to match the page (for example Lombardi's
+  founder is now in doubt, Tavern on the Green's tree lights date from 1943,
+  Joe's appears in an ad for Doctor Strange, not the film).
+- **Missions:** NYC has no missions yet (`scripts/missions/` has only
+  Miami), so none changed.
+- **`src/data/nycFacts.test.js`** now runs the same rule set as Cape Town's
+  and Paris's (2026-12-09 follow-up): every fact cites an https page;
+  `isCleanFact` passes on facts, summaries and tips; no opinion words (incl.
+  known for, noted for, major, classic, bustling, distinctive, "landmark"
+  as an adjective, "the historic ..."), rankings ("the only", "one of the",
+  "first ... in the US", "first of its kind", "New York's first",
+  "Brooklyn's only"), prices, tickets, admission or "free" (food terms
+  aside), hours, weekly or yearly schedules (annual, each year/week/winter,
+  every day, seasonal, "each way", nights), ratings or awards, street
+  addresses (NYC's Broadway and East/West forms, widened to Cape Town's),
+  chain, brand or operator lines (flagship, branches, "N locations", mail
+  order, retail lines, "X Group/Entertainment/Corporation"), staff and
+  owner lines (led by, executive chef, owners, "run by <name>",
+  family-owned, "as of <year>"), comparisons ("drew comparisons", "more
+  ... than" except counts), future plans or dashes; every fact is a full
+  sentence ending in a period that names its place (no It/Its/Her/The same
+  starts, no "here", no "also", no subject-less fragments such as
+  "Designed by", "Home to", "Opened in", "Built in"); every landmark has 5
+  or more facts (no exceptions); the tagline passes the same checks.
+- **Data pass for that test:** 379 facts rewritten from their own cited
+  page (fragments and It/Its/here/also lines turned into full sentences
+  naming the landmark, opinion words and rankings stripped, Lombardi's
+  founder line now "Research suggests Filippo Milone opened the
+  pizzeria.", Veselka now "Veselka makes its pierogi by hand.", the Oculus
+  line now cites Libeskind's "Wedge of Light" instead of each September 11),
+  85 more only gained a final period, 44 dropped (Met Gala, Tonys and
+  Pulitzers each year, Winter Village, Movie Nights, the July 4 contest,
+  seasonal spire lighting, Katz's weekly pastrami and ticket lines, the
+  ferry's 25 minutes each way, Le Bernardin's chef and co-owner lines,
+  Veselka's and Lombardi's owner lines, Sylvia's family-owned and packaged
+  foods, Rao's supermarket line, Levain mail order, NYPL's 92 locations,
+  Fifth Avenue flagships, MSG Entertainment, the Guggenheim, Film Forum
+  and ferry "only" lines, Carbone's celebrity line, Greenwich Village's
+  "bohemian" and "more organic" lines, among others), and 2 added for
+  Sylvia's from its cited Wikipedia page (raw extract). 917 facts in all;
+  all 119 landmarks have 5 or more (19 have exactly 5). Summaries rewritten
+  for Fifth Avenue, Katz's, Le Bernardin, Junior's and Levain; tips: Katz's
+  ticket tip dropped, the Statue of Liberty and Tenement Museum tips
+  trimmed, 4 tips remain.
+- **NYC tagline** in `src/data/regions.js` is now "Skyscrapers, museums,
+  parks & historic restaurants" (was "Icons, ... & legendary eats").
+- **Still open:** other cities' taglines still carry praise words: San
+  Francisco "Golden Gate icons", Madrid "world-class art", Villanova
+  "Campus icons", Paris "Icons, romance", Frankfurt "Major European
+  airport hub". Not verified live on a phone.
 ## Lake Como facts sourced (2026-12-09)
 
 - **Every fact in `src/data/landmarks.lakecomo.js` now cites an https page**
