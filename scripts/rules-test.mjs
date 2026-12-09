@@ -125,6 +125,16 @@ await t('hometown city: merging it into an existing private doc works for the ow
   await assertSucceeds(setDoc(doc(as('erin2'), 'users/erin2/private/main'), { homeCity: 'miami', updatedAt: serverTimestamp() }, { merge: true }));
   await assertFails(setDoc(doc(as('bob'), 'users/erin2/private/main'), { homeCity: 'miami', updatedAt: serverTimestamp() }, { merge: true }));
 });
+await t('Mapr Pro onboarding: owner can mark it seen, merged into the private doc', async () => {
+  await seed((db) => setDoc(doc(db, 'users/gina/private/main'), { email: 'gina@x.com', homeCity: 'miami' }));
+  await assertSucceeds(setDoc(doc(as('gina'), 'users/gina/private/main'), { monetizationOnboardingSeen: true, updatedAt: serverTimestamp() }, { merge: true }));
+  await assertSucceeds(setDoc(doc(as('hank'), 'users/hank/private/main'), { monetizationOnboardingSeen: true, updatedAt: serverTimestamp() }, { merge: true }));
+});
+await t('Mapr Pro onboarding: others cannot set it, and it must be true or false', async () => {
+  await assertFails(setDoc(doc(as('bob'), 'users/gina/private/main'), { monetizationOnboardingSeen: true, updatedAt: serverTimestamp() }, { merge: true }));
+  await assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), 'users/gina/private/main'), { monetizationOnboardingSeen: true }, { merge: true }));
+  await assertFails(setDoc(doc(as('gina'), 'users/gina/private/main'), { monetizationOnboardingSeen: 'yes' }, { merge: true }));
+});
 await t('city request: owner can create, replace, read and delete their own', async () => {
   const mine = doc(as('erin'), 'city_requests/erin');
   await assertSucceeds(setDoc(mine, { uid: 'erin', cityKey: 'austin-us', cityLabel: 'Austin, Texas', country: 'United States', createdAt: serverTimestamp() }));

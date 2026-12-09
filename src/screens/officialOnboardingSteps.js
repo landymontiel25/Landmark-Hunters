@@ -29,14 +29,34 @@ export const OO_STEPS = [
   { id: 'home', label: 'Hometown', act: 3 },
   // The last question before the map (owner, 2026-12-02).
   { id: 'heard', label: 'How did you hear', act: 3 },
+  // Mapr Pro's three screens (owner, 2026-12-09), after everything above
+  // and right before the map. Only for a signed-in account that hasn't seen
+  // them and has no Pro (lib/monetizationOnboarding.js); the reminder ask
+  // only without notification permission. Not counted in any progress bar
+  // (the planner's bar counts its own four screens).
+  { id: 'proTrial', label: 'Free trial', act: 3 },
+  { id: 'proPush', label: 'Trial reminder', act: 3 },
+  { id: 'proPaywall', label: 'Mapr Pro plans', act: 3 },
 ];
+
+export const PRO_OO_IDS = ['proTrial', 'proPush', 'proPaywall'];
 
 // The planner's screens (PlanBuilder's PLAN_STEPS) as onboarding steps.
 export const PLAN_TO_OO = { city: 'city', categories: 'categories', pick: 'reflect', plan: 'route' };
 export const PLAN_OO_IDS = Object.values(PLAN_TO_OO);
 
-// The steps one run goes through: sign-up only for a guest.
-export const flowSteps = ({ withSignup = true } = {}) => OO_STEPS.map((s) => s.id).filter((id) => withSignup || id !== 'signup');
+// The steps one run goes through: sign-up only for a guest; Mapr Pro's
+// screens only with withProOffer, the trial and its reminder ask only with
+// withProTrial too (no free trial left: just the plans), and the reminder
+// ask only with withProPush too.
+export const flowSteps = ({ withSignup = true, withProOffer = false, withProTrial = true, withProPush = true } = {}) =>
+  OO_STEPS.map((s) => s.id).filter(
+    (id) =>
+      (withSignup || id !== 'signup') &&
+      (withProOffer || !PRO_OO_IDS.includes(id)) &&
+      (withProTrial || (id !== 'proTrial' && id !== 'proPush')) &&
+      (withProPush || id !== 'proPush')
+  );
 
 // Where a saved run picks up (users/{uid}.onboardingProgress). The check-in
 // and the summary need the planner's trip; without one the planner starts

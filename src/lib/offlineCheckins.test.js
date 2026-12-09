@@ -52,6 +52,27 @@ describe('offline check-ins on the phone', () => {
     expect((await oc.pendingOfflineCheckins('u1')).length).toBe(OFFLINE_FREE_PER_DAY);
   });
 
+  it('a Trip Pass lifts the limit until the trip ends, for that account only', async () => {
+    const now = new Date(2026, 11, 9, 12, 0).getTime();
+    const ends = now + 3600_000;
+    const landmark = { id: 'x', region: 'abacos', name: 'X' };
+    for (let i = 0; i < OFFLINE_FREE_PER_DAY; i++) await oc.queueOfflineCheckin({ uid: 'u1', landmark, fix: fixAt(1), nowMs: now });
+    expect(oc.canCheckInOffline('u1', now)).toBe(false);
+    oc.setTripPassCached('u1', 'trip:miami:1', ends);
+    expect(oc.hasActiveTripPass('u1', now)).toBe(true);
+    expect(oc.isProCached('u1', now)).toBe(true);
+    expect(oc.canCheckInOffline('u1', now)).toBe(true);
+    expect(oc.hasActiveTripPass('u2', now)).toBe(false);
+    // Past the trip's end (same day, today's 5 used): the free limit again.
+    expect(oc.isProCached('u1', ends + 1)).toBe(false);
+    expect(oc.canCheckInOffline('u1', ends + 1)).toBe(false);
+    // A second pass for the same trip replaces the first; a broken list counts as none.
+    oc.setTripPassCached('u1', 'trip:miami:1', ends + 3600_000);
+    expect(oc.tripPassesCached('u1')).toEqual([{ id: 'trip:miami:1', until: ends + 3600_000 }]);
+    localStorage.setItem('lh.tripPass.u1', '{"nope":1}');
+    expect(oc.hasActiveTripPass('u1', now)).toBe(false);
+  });
+
   it('syncs on its own once online: photo up first, the server decides, then the photo and rating attach', async () => {
     const upload = vi.fn(async () => 'https://firebasestorage.googleapis.com/v0/b/b/o/p.jpg');
     const addPhoto = vi.fn(async () => {});

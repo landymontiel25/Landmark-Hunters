@@ -7,10 +7,14 @@ import HeardFromQuestion from '../components/HeardFromQuestion';
 import SignInForm from '../components/SignInForm';
 import TripCheckinStep from '../components/planBuilder/TripCheckinStep';
 import { HomeAsk } from './HometownTransition';
+import TrialOfferScreen from '../components/monetization/TrialOfferScreen';
+import PushReminderScreen from '../components/monetization/PushReminderScreen';
+import PaywallScreen from '../components/monetization/PaywallScreen';
+import { tripPassFor } from '../lib/purchases';
 import { planSummary, durationLabel } from '../lib/planBuilder';
 import { useFitToScreen } from '../lib/useFitToScreen';
 import { HEARD_FROM, cleanHeardFromOther } from '../lib/heardFromOptions';
-import { OO_TABS, PLAN_OO_IDS, PLAN_TO_OO, SAY, cityById, cityName, emphasizeEveryTime } from './officialOnboardingSteps';
+import { OO_TABS, PLAN_OO_IDS, PLAN_TO_OO, PRO_OO_IDS, SAY, cityById, cityName, emphasizeEveryTime } from './officialOnboardingSteps';
 import './OfficialOnboardingFlow.css';
 
 // The onboarding flow (planner-first, 2026-12-06): one component for the
@@ -20,8 +24,9 @@ import './OfficialOnboardingFlow.css';
 // screens (city, categories, the landmarks, the plan: steps 2 to 5), the
 // first check-in at the peak with the review ask (TripCheckinStep, shared
 // with the Itinerary +), the summary, sign-up
-// (guests only), hometown and "How did you hear". Location is While Using
-// only (ALWAYS_LOCATION_ON is off).
+// (guests only), hometown and "How did you hear", then Mapr Pro's screens
+// when the host includes them (the trial, the reminder ask, the plans).
+// Location is While Using only (ALWAYS_LOCATION_ON is off).
 //
 // The host owns the step and the trip, and does the saving:
 //   step            the current OO step id ('done' shows the lab's end card)
@@ -49,6 +54,15 @@ import './OfficialOnboardingFlow.css';
 //   note(text)      the lab's log (real: nothing)
 //   verifyNote      a guest just signed up with an unverified email: a
 //                   quiet "check your inbox" line on the steps after it
+//   onProOfferShown()  the real flow reached its first Mapr Pro screen:
+//                   called once a run (the host marks it seen). The lab's
+//                   is never called.
+//   onProPushResult(granted)  the reminder ask's answer, before moving on.
+//   proProducts     the store's products as the host loaded them
+//                   (purchases loadProducts), for the plans' trial words.
+// Mapr Pro's screens: "Not now" and the X are onQuit; the last one
+// (the plans) moves on after a purchase or a restore, which past the last
+// step is onFinish. The lab's buy nothing.
 
 // The lab's pretend sign-up form, only loaded by the Test tab.
 const LabSignUp = lazy(() => import('./SignupTutorialLab').then((m) => ({ default: m.LabSignUp })));
@@ -308,6 +322,9 @@ function FlowStep({
   signupPhase = null,
   onSignupPhase,
   onWon,
+  onProOfferShown,
+  onProPushResult,
+  proProducts = null,
 }) {
   const lab = mode === 'lab';
   // What the lab's end card lists; the real flow saves as it goes instead.
@@ -319,6 +336,14 @@ function FlowStep({
   // tap does nothing), then the city id once it landed.
   const [homeSave, setHomeSave] = useState(null);
   const homeSaving = useRef(false);
+
+  // The first Mapr Pro screen of a real run: reported once.
+  const proShown = useRef(false);
+  useEffect(() => {
+    if (lab || proShown.current || !PRO_OO_IDS.includes(step)) return;
+    proShown.current = true;
+    onProOfferShown?.();
+  }, [lab, step, onProOfferShown]);
 
   // The step after this one; past the last, the flow is finished.
   const next = (why, target = null) => {
@@ -520,6 +545,37 @@ function FlowStep({
           }}
         />
       </div>
+    );
+  }
+
+  if (step === 'proTrial') return <TrialOfferScreen onContinue={() => next('Free trial: continue')} onClose={onQuit} />;
+
+  if (step === 'proPush') {
+    return (
+      <PushReminderScreen
+        lab={lab}
+        onContinue={({ granted } = {}) => {
+          onProPushResult?.(granted === true);
+          next(`Trial reminder: ${granted ? 'allowed' : 'not allowed'}`);
+        }}
+        onClose={onQuit}
+      />
+    );
+  }
+
+  if (step === 'proPaywall') {
+    // A Trip Pass is for the trip just planned (purchases tripPassFor).
+    const tripPass = tripPassFor(trip);
+    return (
+      <PaywallScreen
+        uid={uid}
+        tripId={tripPass?.tripId ?? null}
+        tripEndsAt={tripPass?.tripEndsAt ?? null}
+        initialProducts={proProducts}
+        lab={lab}
+        onPurchased={({ plan } = {}) => next(`Mapr Pro: ${plan}`)}
+        onClose={onQuit}
+      />
     );
   }
 

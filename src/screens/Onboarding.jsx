@@ -21,7 +21,10 @@ import { SkeletonList } from '../components/Skeleton';
 import { isFirstRunActive, markFirstRunDone } from '../lib/firstLaunch';
 import SwitchedAccountNotice from '../components/SwitchedAccountNotice';
 import OfficialOnboardingFlow from './OfficialOnboardingFlow';
-import { flowSteps, resumeStep } from './officialOnboardingSteps';
+import { PRO_OO_IDS, flowSteps, resumeStep } from './officialOnboardingSteps';
+import { markMonetizationOnboardingSeen, monetizationOnboardingOffer } from '../lib/monetizationOnboarding';
+import { hasPushPermission } from '../lib/pushNotifications';
+import { setPushNotificationsEnabled } from '../lib/friends';
 
 // The real onboarding (planner-first, 2026-12-06), run right after sign-up
 // (Profile shows it once the email is verified), on the iPhone app's first
@@ -35,7 +38,10 @@ import { flowSteps, resumeStep } from './officialOnboardingSteps';
 // the first check-in (real, skippable: "Not there yet"), with the review
 // ask right after a win -> the summary -> sign-up (guests only; it links
 // the guest, same uid, so everything carries over) -> hometown -> "How did
-// you hear" -> the map, with the Itinerary tab's coach. A new email account
+// you hear" -> Mapr Pro's screens, once, for a signed-in account without
+// Pro (the trial, the reminder ask without notification permission, the
+// plans; "Not now" or the X on any of them is the end) -> the map, with
+// the Itinerary tab's coach. A new email account
 // verifies its email first. The step is saved to the account as it changes,
 // so closing the app resumes there.
 //
@@ -155,8 +161,41 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
   // and nothing is half-done has nothing to show.
   const [nothingToDo] = useState(() => status === 'complete' && !progress && isNewProp === undefined);
 
-  const steps = flowSteps({ withSignup: guestFlow });
-  const [stepId, setStepId] = useState(() => resumeStep(progress, steps));
+  // Mapr Pro's screens: asked in the background, never waited on (off until
+  // the answer comes, so a fast run may just not see them). A guest has no
+  // account to buy with, so it's asked again once the guest links (same
+  // uid, isGuest off). Only in the iPhone app; without a free trial left
+  // (the store says so) it's just the plans, with no trial words.
+  const [pro, setPro] = useState({ offer: false, trial: true, pushOn: false, products: null });
+  const uid = user?.uid;
+  useEffect(() => {
+    if (!uid || isGuest) return undefined;
+    let live = true;
+    (async () => {
+      const got = await Promise.resolve()
+        .then(() => monetizationOnboardingOffer(uid))
+        .catch(() => null);
+      const offer = got?.show === true;
+      const trial = got?.withTrial !== false;
+      const pushOn =
+        offer && trial
+          ? await Promise.resolve()
+              .then(() => hasPushPermission())
+              .catch(() => false)
+          : false;
+      // Only products that loaded go to the paywall; otherwise it loads again.
+      const products = got?.products?.ok === true ? got.products : null;
+      if (live) setPro({ offer, trial, pushOn: pushOn === true, products });
+    })();
+    return () => {
+      live = false;
+    };
+  }, [uid, isGuest]);
+
+  const steps = flowSteps({ withSignup: guestFlow, withProOffer: pro.offer, withProTrial: pro.trial, withProPush: !pro.pushOn });
+  // A run saved on one of Mapr Pro's screens is otherwise over: it ends
+  // (below) instead of starting again at the pitch.
+  const [stepId, setStepId] = useState(() => (PRO_OO_IDS.includes(progress?.step) ? progress.step : resumeStep(progress, steps)));
   const [trip, setTrip] = useState(() => (progress?.trip?.stops?.length ? progress.trip : null));
 
   // A guest finishes by signing up: until the account is linked, nothing
@@ -229,6 +268,14 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
   // steps, never a wait (no email gate on this path).
   const inboxNote = guestFlow && !isGuest && !!user.email && !user.emailVerified;
 
+  // On a Mapr Pro screen this run doesn't have (saved there, not offered
+  // now): onboarding just ends, onto the map.
+  const proGone = PRO_OO_IDS.includes(current) && !steps.includes(current);
+  useEffect(() => {
+    if (proGone) finish();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [proGone]);
+
   // The email step is a gate for a new email account: nothing else shows
   // until the address is verified. A guest has none until it signs up.
   const emailGate = isNew && !guestFlow && !user.emailVerified;
@@ -257,7 +304,7 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
       )}
       <OfficialOnboardingFlow
         mode="real"
-        step={current}
+        step={proGone ? null : current}
         steps={steps}
         onStep={(id) => goTo(id)}
         trip={trip}
@@ -289,9 +336,15 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
         onCityRequest={(request) => saveCityRequest(user.uid, request)}
         onHeard={(id, text) => (id === 'other' ? saveHeardFrom(user.uid, id, text) : saveHeardFrom(user.uid, id)).catch(() => {})}
         onFinish={finish}
-        // The X on the planner and the check-in: onboarding ends for good,
-        // the same way as finishing, and the map opens.
+        // The X on the planner, the check-in and Mapr Pro's screens (and
+        // their "Not now"): onboarding ends for good, the same way as
+        // finishing, and the map opens.
         onQuit={finish}
+        onProOfferShown={() => markMonetizationOnboardingSeen(user.uid)}
+        proProducts={pro.products}
+        onProPushResult={(granted) => {
+          if (granted) Promise.resolve().then(() => setPushNotificationsEnabled(user.uid, true)).catch(() => {});
+        }}
       />
     </>
   );

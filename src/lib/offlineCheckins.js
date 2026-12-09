@@ -78,7 +78,41 @@ export async function refreshPro(uid) {
     return readJson(PRO_KEY(uid), false);
   }
 }
-export const isProCached = (uid) => readJson(PRO_KEY(uid), false) === true;
+// Pro bought in the App Store (purchases.js), kept apart from the server's
+// answer so refreshPro can't wipe it and a lapsed subscription can't wipe a
+// server-granted Pro. Either one unlocks Pro on the phone.
+const STORE_PRO_KEY = (uid) => `lh.storePro.${uid}`;
+export function setStoreProCached(uid, pro) {
+  if (!uid) return;
+  if (pro === true) writeJson(STORE_PRO_KEY(uid), true);
+  else {
+    try {
+      localStorage.removeItem(STORE_PRO_KEY(uid));
+    } catch {
+      /* storage blocked: nothing was saved either */
+    }
+  }
+}
+export const isStoreProCached = (uid) => readJson(STORE_PRO_KEY(uid), false) === true;
+export const isServerProCached = (uid) => readJson(PRO_KEY(uid), false) === true;
+
+// Trip passes bought on this phone (purchases.js): lh.tripPass.{uid} holds
+// [{ id, until }]. The app has no "active trip" to check a check-in against,
+// so a pass is Pro until `until` (the trip's last scheduled stop ends, or
+// the end of the day it was bought, whichever is later).
+const TRIP_PASS_KEY = (uid) => `lh.tripPass.${uid}`;
+export function tripPassesCached(uid) {
+  const list = readJson(TRIP_PASS_KEY(uid), []);
+  return Array.isArray(list) ? list.filter((p) => p && typeof p.id === 'string') : [];
+}
+export function setTripPassCached(uid, tripId, untilMs) {
+  if (!uid || !tripId) return;
+  const rest = tripPassesCached(uid).filter((p) => p.id !== tripId);
+  writeJson(TRIP_PASS_KEY(uid), [...rest, { id: tripId, until: Number(untilMs) || 0 }]);
+}
+export const hasActiveTripPass = (uid, nowMs = Date.now()) => !!uid && tripPassesCached(uid).some((p) => p.until > nowMs);
+
+export const isProCached = (uid, nowMs = Date.now()) => isServerProCached(uid) || isStoreProCached(uid) || hasActiveTripPass(uid, nowMs);
 
 // Offline check-ins made today on this phone, waiting or already synced.
 export function offlineCheckinsToday(uid, nowMs = Date.now()) {
@@ -88,7 +122,7 @@ export function offlineCheckinsToday(uid, nowMs = Date.now()) {
 function countOne(uid, nowMs) {
   writeJson(COUNT_KEY(uid), { day: dayOf(nowMs), count: offlineCheckinsToday(uid, nowMs) + 1 });
 }
-export const canCheckInOffline = (uid, nowMs = Date.now()) => isProCached(uid) || offlineCheckinsToday(uid, nowMs) < OFFLINE_FREE_PER_DAY;
+export const canCheckInOffline = (uid, nowMs = Date.now()) => isProCached(uid, nowMs) || offlineCheckinsToday(uid, nowMs) < OFFLINE_FREE_PER_DAY;
 
 /**
  * Saves a check-in on the phone. fix: { lat, lng, accuracy, timestamp }.
