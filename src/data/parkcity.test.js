@@ -8,6 +8,7 @@ import { isClosedForSeason } from '../lib/closedPlace';
 import { isClosedNow } from '../lib/nearbyPicks';
 import { rankPlaces } from '../lib/maprRank/surfaces';
 import RATING_SOURCE_IDS from './ratingSourceIds.json';
+import { checkPlace } from './factRules.js';
 
 // The owner's 34 Park City places (2026-12-01), in the owner's order, with
 // 30 restaurants added 2026-12-08 after the owner's Eating group (64 in all),
@@ -196,6 +197,14 @@ describe('Park City', () => {
       expect(l.facts.length).toBeGreaterThan(0);
       for (const f of l.facts) expect(l.factSources[f]).toMatch(/^https:\/\//);
     }
+  });
+
+  // The shared fact rules (src/data/factRules.js, 2026-12-09) on the 30
+  // restaurants added 2026-12-08: no staffing, Michelin or James Beard
+  // lines, other or numbered locations, owners' other restaurants, street
+  // numbers or meal times.
+  it("keeps the added restaurants' facts and summaries to the shared fact rules", () => {
+    expect(NEW_RESTAURANTS.map(byName).flatMap(checkPlace)).toEqual([]);
   });
 
   it('has no em dashes, opinion words, rankings, run counts, snow or opening promises', () => {

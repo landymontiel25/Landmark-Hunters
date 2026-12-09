@@ -3,6 +3,61 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Shared fact rules (2026-12-09)
+
+- **`src/data/factRules.js`** holds one strictest rule set for every city's
+  facts test: `problems(text)` (opinion, ranking, price, hours and timing,
+  rating, address, chain, future, review, staff, dash), `standAlone(text)`
+  (dangling opener, "here", "also", fragment, end period),
+  `checkText(text, kind)` and `checkPlace(landmark)` (adds isCleanFact).
+  Madrid, Milan, Paris and Cape Town's tests import it and keep only their
+  own counts and place checks; Park City's 30 restaurants added 2026-12-08
+  are checked with `checkPlace`. `src/data/factRules.test.js` pins each fix
+  with real lines.
+- **Rule fixes from the cross-city audit:** "ZAR" no longer matches the end
+  of "Alcázar"; "free" skips "-free" foods, "free land", "free-press" and
+  "to free"; a period inside a closing quote ends a sentence; "grand
+  opening", "classic cocktails" and the World Baseball Classic pass ("a
+  classic", "the classic" and "classic example" still fail); the Romantic
+  period is not opinion; Circo Price and Thomas Price are names; a
+  ticket-window counter is not a price; "also known as", "also called" and
+  The Sun Also Rises pass; "under the will of" is not a plan; a historic
+  "led by" passes while "is led by", "led by chef", "executive chef", "chef
+  de cuisine" and "wine director" fail; "run by the University" is an owner
+  fact; "has a location in", "also owns" and "also run locations" are chain
+  lines; "Built in ..., the Arengario ..." is not a fragment. Follow-up:
+  addresses now include Drive, Lane, Highway, Parkway, Way, Court and the
+  Blvd/Ave/St/Rd/Dr/Ln/Hwy/Pkwy abbreviations, and a US house number that
+  looks like a year ("1500 Kearns Blvd") counts unless a year word ("in",
+  "since", "by" ...) comes before it; numbered locations ("its ninth Utah
+  location", "a second location") are chain lines; meal times ("breakfast
+  and lunch", "lunch and dinner", "a breakfast spot") are hours, while
+  "breakfast burritos" passes. A capitalized word inside a sentence is a
+  name for the opinion checks ("Nathan's Famous", "a Best Western hotel"),
+  while lowercase "famous"/"best" and a capitalized opener still fail, and
+  a praise title ("named Best Cheesecake in Madrid", nicknamed "The
+  World's Most Famous Arena") is a rating.
+- **Not done: the same name rule in `isCleanFact`** (`src/lib/factBullets.js`,
+  which hides facts in the app). The change was blocked pending the owner's
+  approval. Simulated on 2026-12-09, it would unhide 3 of the 1,565 non-Miami
+  facts isCleanFact hides (13,933 in all, built-in and packs), and all 3
+  are praise titles, so it would need the praise-title rule as well.
+- **Data:** Madrid's Plaza Mayor and Retiro lines lost "annual" (the source
+  still states the market and fair); Maison Glacée, Teatro Kapital, Retiro,
+  Teatro Español and Estadio Alfredo Di Stéfano lost their "also". Park
+  City dropped 12 lines (5 staffing, 2 MICHELIN Recommended, Tupelo's James
+  Beard semifinalist, 3 other-location lines and Ian Pope's other
+  restaurants), Bridge Cafe's and Five5eeds' summaries and Bartolo's lost
+  their meal times, and Vessel Kitchen lost "each season". Follow-up:
+  dropped Vessel Kitchen's ninth-location line and Baan Thai's and Hearth
+  and Hill's second-location lines; Tupelo "later moved to Kearns
+  Boulevard" (its site states the move), Ruth's Chris and Sammy's Bistro
+  lost their street numbers, and Saltbox's summary and fact lost
+  "breakfast and lunch".
+- **Still open:** Matilda (Park City) has 2 facts, below 3; it needs new
+  research. Miami is not on the shared rules yet (a separate pass), nor are
+  Park City's original 34 places.
+
 ## Cape Town facts sourced (2026-12-09, NOT verified live)
 
 - **Every fact in `src/data/landmarks.capetown.js` now cites an https page**
