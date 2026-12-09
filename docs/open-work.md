@@ -192,6 +192,36 @@ the PR that finishes it.
   HQ, and the two NYC street-address IDs (South Street Seaport, Theater
   District).
   The server's catalog matching finds these at runtime.
+## Paris facts sourced (2026-12-09, NOT verified live)
+
+- **Every fact in `src/data/landmarks.paris.js` now cites an https page**
+  (`factSources`). Of the 326 facts on the 51 landmarks, none were kept word
+  for word, 291 rewritten to what the source says (13 of them corrected where
+  the source contradicted the old line), 4 new; 31 dropped (no source found,
+  or they broke the fact rules: weekly closing days, "free", "most visited",
+  "one of the oldest", "Europe's largest"). 295 facts in all; all 51
+  landmarks have 5 or more.
+- **Summaries rewritten plainly from each landmark's facts; tips trimmed.**
+  Ten tips stay, each resting on a fact (Sacré-Cœur dome, Luxembourg boats,
+  Concorde obelisk, Conciergerie, Bouillon Chartier, Harry's, Père Lachaise,
+  Grand Rex, Palais-Royal, Cluny); the rest (tickets, closing days, "free",
+  sunset, "every hour after dark") are gone.
+- **Eiffel Tower sparkle:** kept as the 20,000 bulbs that sparkle for five
+  minutes at a time, with no hour or after-dark schedule. **Accor Arena:** the
+  Paris Masters line is past tense ("until 2024"); nothing says it still
+  hosts the tournament.
+- **Paris tagline** in `src/data/regions.js` is now "Monuments, museums & Left
+  Bank cafés" (was "Icons, romance & the City of Light").
+- **`src/data/parisFacts.test.js`** mirrors the Madrid and Milan tests: https
+  source per fact, no opinion words (incl. major, important, classic,
+  reputation, known for), rankings, prices or admission, hours or schedules
+  (English and French day names, "every hour", "hourly", "nightly"), ratings
+  or awards, house-number addresses (English and French street forms), chain
+  or group lines, future plans or dashes; full sentences with no dangling
+  start, "here" or "also"; the same for summaries and tips (plus "free"),
+  `isCleanFact` on all three, the tagline, and the two checks above.
+- **Still open:** not verified live on a phone.
+
 ## Madrid facts sourced (2026-12-09, NOT verified live)
 
 - **Every fact in `src/data/landmarks.madrid.js` now cites an https page**
