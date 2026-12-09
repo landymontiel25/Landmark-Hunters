@@ -3,6 +3,39 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Switzerland facts sourced (2026-12-09)
+
+- **Every fact in `src/data/landmarks.switzerland.js` now cites an https page**
+  (`factSources`). Of the 387 facts on the 65 landmarks, none is kept word
+  for word: 303 are rewritten to what the source says, 13 corrected where
+  the source disagreed (Chillon under Savoy by 1150, the Gemmi Pass at
+  2,269 meters, Rigi Kulm at 1,797 meters, the Kapellbrücke around 1365,
+  ETH's 1854 founding, the Tonhalle's seat counts, among others), and 36
+  are new from the same pages. 71 dropped: 58 with no source found
+  (rankings like "most photographed", Monday closures, free entry, the
+  Zytglogge show timing) and 13 that broke the rules: the Jet d'Eau's
+  height (Wikipedia says 150 meters, the tourism office 140) and its frost
+  and wind shutdowns, the Oeschinensee loop-trail closure, boat rentals and
+  ice walks, the Schilthorn's new cable car link, the Rhine Falls boat
+  trips, the Uetliberg S10 train, the Lindt bus route, the Patek Philippe
+  Museum's themed tours, the Bains des Pâquis fondue hut, the
+  Gurtenfestival and Spiez Castle's events. The Kunsthaus extension is
+  named without its opening year (Wikipedia contradicts itself). Matterhorn
+  on Toblerone stays as history (until 2022), and so does Stadion
+  Wankdorf's name change. 352 facts in all; 62 of the 65 landmarks have 5
+  or more (the Jet d'Eau, the Patek Philippe Museum and the Bains des
+  Pâquis have 4).
+- **Summaries rewritten plain from the facts; every tip removed** (all 64
+  were visiting info: routes, booking, closures, timing). The region
+  tagline passes as is.
+- **"UEFA Euro 2008" reads as a price** under the shared rule (`\beuros?\b`
+  in `src/data/factRules.js`), so the three stadium facts say "the 2008
+  UEFA European Championship" instead. Fixing the shared rule is open.
+- `src/data/switzerlandFacts.test.js` runs the shared rules plus German,
+  French and Italian day names, staffing, recurring activities, visiting
+  info, side businesses, meal times, US spelling, capitalized praise
+  ("Major", "Top", "Grand" outside names) and a name check on every fact.
+
 ## El Escorial facts sourced (2026-12-09, NOT verified live)
 
 - **Every fact in `src/data/landmarks.elescorial.js` now cites an https page**
