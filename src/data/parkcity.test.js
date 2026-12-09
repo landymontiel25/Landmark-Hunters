@@ -64,7 +64,7 @@ const TABLE = [
   ['Grappa', 'Eating', 40.64073, -111.49436],
   ["Bartolo's", 'Eating', 40.72163, -111.539],
   ['Purple Sage', 'Eating', 40.64373, -111.49551],
-  ['Cortona Italian Cafe', 'Eating', 40.72497, -111.54239],
+  ['Cortona Italian Cafe', 'Eating', 40.72516, -111.54243],
   ['The Hirsch, Goldener Hirsch', 'Eating', 40.6225, -111.48889],
   ['Tupelo', 'Eating', 40.66388, -111.50008],
   ['Guardsman Pass Overlook', 'Viewpoint', 40.606735, -111.554929], // OSM

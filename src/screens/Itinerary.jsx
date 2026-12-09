@@ -58,6 +58,7 @@ import { ScreenSkeleton, Skeleton, SkeletonCard, SkeletonList } from '../compone
 import { fmtVisitMinutes, placeSummary } from '../lib/itineraryCard';
 import { MaprLine, ProgressRing, TripPhotos } from '../components/NewUI';
 import { safeHref } from '../lib/safeHref';
+import { fanOutStops } from '../lib/fanOutPins';
 
 const ROUTE_BLUE = '#2b7fff';
 // Turn-by-turn's actual route, once directions are up -- distinct from the
@@ -91,13 +92,16 @@ const startIcon = L.divIcon({
   iconAnchor: [23, 11],
 });
 
-function numberedIcon(n) {
+// fan: [dx, dy] screen pixels off the stop's point when another stop
+// shares it (lib/fanOutPins.js); the marker, popup and line keep the point.
+function numberedIcon(n, fan = null) {
+  const [dx, dy] = fan || [0, 0];
   return L.divIcon({
     className: '',
     html: `<div class="route-map-num">${n}</div>`,
     iconSize: [30, 30],
-    iconAnchor: [15, 15],
-    popupAnchor: [0, -16],
+    iconAnchor: [15 - dx, 15 - dy],
+    popupAnchor: [dx, dy - 16],
   });
 }
 
@@ -139,6 +143,8 @@ function ItineraryMap({ origin, stops, onDetails, onInApp, navPoints, navStopId,
   ];
 
   const navigating = navPoints?.length > 1;
+  // Stops at one point fan apart so each numbered pin can be tapped.
+  const stopFan = fanOutStops(stops);
 
   return (
     <div className={`itinerary-map ${navigating ? 'navigating' : ''}`}>
@@ -187,7 +193,7 @@ function ItineraryMap({ origin, stops, onDetails, onInApp, navPoints, navStopId,
           <Marker
             key={s.id}
             position={[s.lat, s.lng]}
-            icon={numberedIcon(idx + 1)}
+            icon={numberedIcon(idx + 1, stopFan[idx])}
             opacity={navigating && s.id !== navStopId ? 0.55 : 1}
           >
             <Popup>

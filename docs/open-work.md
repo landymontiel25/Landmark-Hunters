@@ -3,6 +3,29 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Park City pin fixes: Cortona moved, shared pins fanned out (2026-12-09, NOT verified live)
+
+- **Cortona** now sits on OpenStreetMap's point for its building, 1612 West
+  Ute Boulevard (way 299132653, Overpass `out center`: 40.72516,
+  -111.54243), not the Subway node at that address. OSM still has no
+  Cortona. No onboarding route uses it.
+- **Matilda and Five5eeds** are in one building and OSM maps only one point
+  there, so both keep it (no hand-typed coordinate). The Map tab now fans
+  pins that are within 3 m of each other onto a small circle (16 px, wider
+  for bigger groups, in id order) by shifting the pin's icon, not its
+  coordinate: `src/lib/fanOutPins.js`, used for built-in and custom pins in
+  `MapExplore.jsx`. Popup, directions, check-in and the bubble circle use
+  the true point. The cluster layer stops clustering at zoom 18 (the map's
+  last zoom) so a shared point shows as separate pins there instead of a
+  "2" bubble. Numbered trip stops fan the same way (`fanOutStops`, in
+  visit order) on the Map tab's trip, route-edit and navigation pins, the
+  Itinerary map and the plan builder's `PlanMap`; their lines keep the true
+  points. Onboarding's `RouteMap` and `OnboardingFirstStopMap` are
+  unchanged (RouteMap already spreads close stops with `untangle`).
+- **Not verified:** a live look at Matilda/Five5eeds at full zoom in light
+  and dark mode, and that zoom 18 without clusters looks fine in dense
+  spots.
+
 ## Landmark fact bullets replace "Why you need to go" (2026-12-09, NOT verified live)
 
 Owner ask: tapping a landmark in the itinerary (Show more) shows 3 to 5

@@ -23,6 +23,7 @@ import { bubbleRadius } from '../lib/landmarkBubble';
 import { getCustomLandmarks, deleteCustomLandmark, updateCustomLandmark } from '../lib/customLandmarks';
 import { usePlacePacksVersion } from '../lib/placePacks';
 import { createPositionCache } from '../lib/positionCache';
+import { fanOutPins, fanOutStops } from '../lib/fanOutPins';
 import { isAdmin } from '../lib/admins';
 import { useAdminMode } from '../lib/AdminModeContext';
 import { useLandmarkEdits } from '../lib/LandmarkEditsContext';
@@ -80,10 +81,13 @@ const BUILDING_GLYPH =
   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4.5A1.5 1.5 0 0 1 6.5 3h7A1.5 1.5 0 0 1 15 4.5V21M15 10h3.5A1.5 1.5 0 0 1 20 11.5V21M3 21h18M9 7.5h2M9 11h2M9 14.5h2"/></svg>';
 
 // island: a place on an island (lib/islands.js) is red until you check in.
+// fan: a pin that shares its point with another is drawn [dx, dy] screen
+// pixels off it (lib/fanOutPins.js); the marker itself stays on the point.
 const CHECKED_IN_ICONS = new Set();
 const ISLAND_ICONS = new Set();
-function pinIcon(checkedIn, addedToTrip, island = false) {
-  const key = `${checkedIn}-${addedToTrip}-${island}`;
+function pinIcon(checkedIn, addedToTrip, island = false, fan = null) {
+  const [dx, dy] = fan || [0, 0];
+  const key = `${checkedIn}-${addedToTrip}-${island}-${dx},${dy}`;
   if (!PIN_ICON_CACHE.has(key)) {
     const icon = L.divIcon({
       className: '',
@@ -97,8 +101,8 @@ function pinIcon(checkedIn, addedToTrip, island = false) {
           </div>
         `,
       iconSize: [30, 30],
-      iconAnchor: [15, 15],
-      popupAnchor: [0, -18],
+      iconAnchor: [15 - dx, 15 - dy],
+      popupAnchor: [dx, dy - 18],
     });
     PIN_ICON_CACHE.set(key, icon);
     if (checkedIn) CHECKED_IN_ICONS.add(icon);
@@ -178,8 +182,11 @@ const focusIcon = L.divIcon({
 // Numbered stop on a trip's route ("View in Map" from a group trip).
 const tripStopIconCache = new Map();
 // A numbered trip stop, ringed in the color of the leg that reaches it.
-function tripStopIcon(n, color = legColor(n)) {
-  const key = `${n}|${color}`;
+// fan: [dx, dy] screen pixels off its point when another stop shares it
+// (lib/fanOutPins.js); the marker and the route keep the true point.
+function tripStopIcon(n, color = legColor(n), fan = null) {
+  const [dx, dy] = fan || [0, 0];
+  const key = `${n}|${color}|${dx},${dy}`;
   if (!tripStopIconCache.has(key)) {
     tripStopIconCache.set(
       key,
@@ -187,20 +194,34 @@ function tripStopIcon(n, color = legColor(n)) {
         className: '',
         html: `<div class="trip-stop-pin" style="border-color:${color};color:${color}">${n}</div>`,
         iconSize: [28, 28],
-        iconAnchor: [14, 14],
+        iconAnchor: [14 - dx, 14 - dy],
+        popupAnchor: [dx, dy],
+        tooltipAnchor: [dx, dy],
       })
     );
   }
   return tripStopIconCache.get(key);
 }
 // A stop taken off the route while editing it: grey, no number, still
-// tappable to put it back.
-const tripStopOffIcon = L.divIcon({
-  className: '',
-  html: '<div class="trip-stop-pin trip-stop-pin-off" aria-hidden="true"></div>',
-  iconSize: [24, 24],
-  iconAnchor: [12, 12],
-});
+// tappable to put it back. fan as for tripStopIcon.
+const tripStopOffIconCache = new Map();
+function tripStopOffIcon(fan = null) {
+  const [dx, dy] = fan || [0, 0];
+  const key = `${dx},${dy}`;
+  if (!tripStopOffIconCache.has(key)) {
+    tripStopOffIconCache.set(
+      key,
+      L.divIcon({
+        className: '',
+        html: '<div class="trip-stop-pin trip-stop-pin-off" aria-hidden="true"></div>',
+        iconSize: [24, 24],
+        iconAnchor: [12 - dx, 12 - dy],
+        tooltipAnchor: [dx, dy],
+      })
+    );
+  }
+  return tripStopOffIconCache.get(key);
+}
 
 // Six tile errors before any tile loads means Google's map isn't working
 // (key, quota): fall back to the Esri layers for this page load.
@@ -625,6 +646,11 @@ export default function MapExplore({ experiments = false }) {
     return { origin: tripOrigin, stops: routeInOrder(tripOrigin, stops) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tripRoute, routeIds, tripStopById, hasTripOrigin]);
+  // Trip stops at one point (Matilda and Five5eeds) fan apart on screen so
+  // each numbered pin can be tapped; the lines keep the true points.
+  const tripRouteFan = useMemo(() => fanOutStops(tripRoute?.stops || []), [tripRoute]);
+  const orderedTripFan = useMemo(() => fanOutStops(orderedTrip?.stops || []), [orderedTrip]);
+  const navStopsFan = useMemo(() => (nav?.dest ? fanOutStops([nav.dest, ...(nav.queue || [])]) : []), [nav?.dest, nav?.queue]);
   // A trip by boat: each leg's route around the islands (useBoatLegs), for
   // the lines on the map and the leg lengths in the panel.
   const tripMode = tripRoute?.mode || null;
@@ -1208,6 +1234,22 @@ export default function MapExplore({ experiments = false }) {
   // uncluttered (world view shows a few number bubbles; zoom into a city and
   // they break apart into individual pins). This lets you zoom out, spot a city,
   // and zoom in to its landmarks even when you're on another continent.
+  // Pins that share a point (Matilda and Five5eeds, one building) are fanned
+  // out on screen so each can be seen and tapped; the marker, popup,
+  // directions and check-in keep the true point.
+  const pinFan = useMemo(
+    () =>
+      fanOutPins([
+        ...ALL_LANDMARKS.filter(passesFilter).map((l) => {
+          const at = savedOverrides[`${l.regionId}/${l.id}`] || l;
+          return { id: `${l.regionId}/${l.id}`, lat: at.lat, lng: at.lng };
+        }),
+        ...customLandmarks.filter(passesFilter).map((l) => ({ id: `custom/${l.docId}`, lat: l.lat, lng: l.lng })),
+      ]),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- passesFilter only reads mapCats and drawnShape; packsVersion: imported places join ALL_LANDMARKS in place
+    [savedOverrides, customLandmarks, mapCats, drawnShape, packsVersion]
+  );
+
   const markers = useMemo(
     () =>
       ALL_LANDMARKS.filter(passesFilter).map((l) => {
@@ -1235,7 +1277,7 @@ export default function MapExplore({ experiments = false }) {
           <Marker
             key={`${l.regionId}/${l.id}`}
             position={position}
-            icon={pinIcon(isClaimed, isSelected, isIslandPlace(l))}
+            icon={pinIcon(isClaimed, isSelected, isIslandPlace(l), pinFan.get(`${l.regionId}/${l.id}`))}
             draggable={adminMode}
             eventHandlers={{
               ...(adminMode ? { dragend: (e) => handlePinDragEnd(l, e) } : {}),
@@ -1314,7 +1356,7 @@ export default function MapExplore({ experiments = false }) {
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     // eslint-disable-next-line react-hooks/exhaustive-deps -- passesFilter only reads mapCats and drawnShape
-    [trip.byRegion, claimedMap, checkingIn, user, firebaseEnabled, savedOverrides, mapCats, drawnShape, adminMode, applyEdit, packsVersion, myPhotos, googleMap]
+    [trip.byRegion, claimedMap, checkingIn, user, firebaseEnabled, savedOverrides, mapCats, drawnShape, adminMode, applyEdit, packsVersion, myPhotos, googleMap, pinFan]
   );
 
   // Admin Mode's pin-move for a custom landmark -- separate from the
@@ -1362,7 +1404,7 @@ export default function MapExplore({ experiments = false }) {
           <Marker
             key={l.docId}
             position={stablePosition(`custom/${l.docId}`, l.lat, l.lng)}
-            icon={pinIcon(isClaimed, isSelected, isIslandPlace(l))}
+            icon={pinIcon(isClaimed, isSelected, isIslandPlace(l), pinFan.get(`custom/${l.docId}`))}
             draggable={adminMode}
             eventHandlers={{
               ...(adminMode ? { dragend: (e) => handleCustomPinDragEnd(l, e) } : {}),
@@ -1455,7 +1497,7 @@ export default function MapExplore({ experiments = false }) {
         );
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- passesFilter only reads mapCats and drawnShape
-    [customLandmarks, claimedMap, checkingIn, user, firebaseEnabled, checkIn, navigate, mapCats, drawnShape, myPhotos, getRegionSelection, adminMode, googleMap]
+    [customLandmarks, claimedMap, checkingIn, user, firebaseEnabled, checkIn, navigate, mapCats, drawnShape, myPhotos, getRegionSelection, adminMode, googleMap, pinFan]
   );
 
   const areaCount = drawnArea ? markers.filter(Boolean).length + customMarkers.filter(Boolean).length : 0;
@@ -1581,7 +1623,7 @@ export default function MapExplore({ experiments = false }) {
               {routeEditing
                 ? // Edit mode: every stop, named by its pin; a tap takes it
                   // off the route (grey) or puts it back. No cards.
-                  tripRoute.stops.map((st) => {
+                  tripRoute.stops.map((st, i) => {
                     const at = routeIds.indexOf(st.id);
                     return (
                       <Marker
@@ -1589,7 +1631,7 @@ export default function MapExplore({ experiments = false }) {
                         // (a Tooltip's className is only read when it's made).
                         key={`trip-edit-${st.id}-${at >= 0 ? 'on' : 'off'}`}
                         position={[st.lat, st.lng]}
-                        icon={at >= 0 ? tripStopIcon(at + 1) : tripStopOffIcon}
+                        icon={at >= 0 ? tripStopIcon(at + 1, undefined, tripRouteFan[i]) : tripStopOffIcon(tripRouteFan[i])}
                         zIndexOffset={at >= 0 ? 900 : 800}
                         title={at >= 0 ? `Take ${st.name} off the route` : `Put ${st.name} back on the route`}
                         eventHandlers={{ click: () => toggleRouteStop(st.id) }}
@@ -1603,7 +1645,7 @@ export default function MapExplore({ experiments = false }) {
                 : orderedTrip.stops.map((st, i) => {
                     const lm = LANDMARK_BY_ID.get(st.id) || null;
                     return (
-                      <Marker key={`trip-${st.id || i}`} position={[st.lat, st.lng]} icon={tripStopIcon(i + 1)} zIndexOffset={900}>
+                      <Marker key={`trip-${st.id || i}`} position={[st.lat, st.lng]} icon={tripStopIcon(i + 1, undefined, orderedTripFan[i])} zIndexOffset={900}>
                         <PinPopup name={`${i + 1}. ${st.name}`} landmark={lm} onOpen={lm ? () => navigate(`/landmarks/${lm.regionId}/${lm.id}`) : undefined} />
                       </Marker>
                     );
@@ -1648,7 +1690,7 @@ export default function MapExplore({ experiments = false }) {
                   pathOptions={{ color: legColor(navStopNo), weight: 4, opacity: 0.9, dashArray: '8 8' }}
                 />
               )}
-              <Marker position={[nav.dest.lat, nav.dest.lng]} icon={tripStopIcon(navStopNo)} zIndexOffset={1100}>
+              <Marker position={[nav.dest.lat, nav.dest.lng]} icon={tripStopIcon(navStopNo, undefined, navStopsFan[0])} zIndexOffset={1100}>
                 <Tooltip direction="top" offset={[0, -14]} className="focus-tooltip">
                   {navStopNo}. {nav.dest.name}
                 </Tooltip>
@@ -1663,7 +1705,7 @@ export default function MapExplore({ experiments = false }) {
               {nav.queue.map((st, i) => {
                 const n = st.n ?? navStopNo + i + 1;
                 return (
-                  <Marker key={`next-${n}`} position={[st.lat, st.lng]} icon={tripStopIcon(n)} zIndexOffset={900}>
+                  <Marker key={`next-${n}`} position={[st.lat, st.lng]} icon={tripStopIcon(n, undefined, navStopsFan[i + 1])} zIndexOffset={900}>
                     <Tooltip direction="top" offset={[0, -14]} className="focus-tooltip">
                       {n}. {st.name}
                     </Tooltip>
@@ -1774,6 +1816,10 @@ export default function MapExplore({ experiments = false }) {
               chunkedLoading
               maxClusterRadius={55}
               spiderfyOnMaxZoom
+              // Pins at one point stay one bubble at every zoom the cluster
+              // works at; from the map's last zoom (18, the tile layers'
+              // default max) every pin is its own, fanned apart (pinFan).
+              disableClusteringAtZoom={18}
               iconCreateFunction={clusterIcon}
             >
               {markers}

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Polyline, useMap } from 'react-leaflet';
 import L from '../../lib/leafletGuards';
+import { fanOutStops } from '../../lib/fanOutPins';
 import 'leaflet/dist/leaflet.css';
 
 // The plan's map: numbered pins in visit order and the line between them.
@@ -19,12 +20,15 @@ const LABELS_TILE = {
 };
 const ROUTE_BLUE = '#2b7fff';
 
-function numberedIcon(n) {
+// fan: [dx, dy] screen pixels off the stop's point when another stop
+// shares it (lib/fanOutPins.js); the marker and the line keep the point.
+function numberedIcon(n, fan = null) {
+  const [dx, dy] = fan || [0, 0];
   return L.divIcon({
     className: '',
     html: `<div class="route-map-num">${n}</div>`,
     iconSize: [30, 30],
-    iconAnchor: [15, 15],
+    iconAnchor: [15 - dx, 15 - dy],
   });
 }
 
@@ -53,6 +57,7 @@ function FitRoute({ points }) {
 
 export default function PlanMap({ stops = [] }) {
   const points = stops.map((s) => [s.lat, s.lng]);
+  const fan = fanOutStops(stops);
   return (
     <div className="pb-map" role="img" aria-label={`Map of ${stops.length} ${stops.length === 1 ? 'stop' : 'stops'} in visit order`}>
       <MapContainer center={points[0] || [25.77, -80.19]} zoom={13} scrollWheelZoom={false} style={{ height: '100%', width: '100%' }}>
@@ -67,7 +72,7 @@ export default function PlanMap({ stops = [] }) {
         )}
         {stops.map((s, i) => (
           // Earlier stops sit on top, so pin 1 is never hidden under pin 2.
-          <Marker key={s.id} position={[s.lat, s.lng]} icon={numberedIcon(i + 1)} title={`${i + 1}. ${s.name}`} zIndexOffset={(stops.length - i) * 100} />
+          <Marker key={s.id} position={[s.lat, s.lng]} icon={numberedIcon(i + 1, fan[i])} title={`${i + 1}. ${s.name}`} zIndexOffset={(stops.length - i) * 100} />
         ))}
       </MapContainer>
     </div>
