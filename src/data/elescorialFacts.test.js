@@ -13,6 +13,8 @@ import { isCleanFact } from '../lib/factBullets.js';
 // routes, "open to visitors on", "can be visited"), side-business lines
 // ("also runs", "runs a ... cart"), event lines (evacuations, wildfires),
 // and US spelling (center, color, flavor, meter) like the rest of the file.
+// Review (2026-12-09) added pet policies, meal times, menus and wine
+// pairings, Holy Week, romería and festival lines, and -re spellings.
 const REGION = getRegion('el-escorial');
 const ALL = REGION.landmarks;
 
@@ -27,8 +29,9 @@ const RANKING =
 // "The first ... in Spain", "one of only four ...".
 const RANKING_MORE = [/\bfirst\b[^.]*\bin (Spain|Europe|the world)\b/i, /\bone of only\b/i, /\bonly\b[^.]*\bin the world\b/i];
 const isRanking = (s) => RANKING.test(s) || RANKING_MORE.some((r) => r.test(s));
-// "Free" as a cost; "gluten-free" is a food term.
-const PRICE = /[$€£]|\beuros?\b|\bcosts?\b|\bfees?\b|\bprices?d?\b|\bcheap(er)?\b|\binexpensive\b|\baffordable\b|\blow-cost\b|\badmission\b|\btickets?\b|(?<!-)\bfree\b(?!-range)/i;
+// "Free" as a cost, "admission-free" too; only dietary and material
+// compounds ("gluten-free", "lead-free", "free-range") are not prices.
+const PRICE = /[$€£]|\beuros?\b|\bcosts?\b|\bfees?\b|\bprices?d?\b|\bcheap(er)?\b|\binexpensive\b|\baffordable\b|\blow-cost\b|\badmission\b|\btickets?\b|(?<!\b(?:gluten|sugar|dairy|lactose|nut|alcohol|meat|fat|salt|egg|soy|caffeine|lead|plastic|BPA|chemical|pesticide)-)\bfree\b(?!-range)/i;
 const HOURS =
   /^Address:|\b(opening|business|operating|happy|peak|visiting|weekday|weekend) hours?\b|\bhours (of operation|vary)\b|\bopen 24\b|\bopens? (daily|from|until|late|around the clock|at)\b|\bcloses? at\b|until midnight|after midnight|around the clock|24\/7|\b[ap]\.m\.|\b\d{1,2}(:\d\d)? ?[ap]m\b|\b(brunch|weekly|weekends?|weekdays?|nightly)\b/i;
 // Weekly schedules: "Open Sunday through Friday", "Closed on Mondays", "on
@@ -67,8 +70,16 @@ const VISIT =
 const SIDE = /\balso runs\b|\bruns an? [^.]*\b(?:cart|pizzeria|shop|stand|kiosk|truck|bar|café)\b/i;
 // Event lines: evacuations and wildfires go stale and alarm.
 const EVENT = /\bevacuat\w*\b|\bwildfires?\b/i;
-// US spelling, like the rest of the file ("Centro" and "Centre" in names are fine).
-const UK = /\b(?:centre\w*|colour\w*|flavour\w*|metres?|kilometres?|labour\w*|honour\w*|favour\w*|neighbour\w*|organis\w*|remodelled|grey)\b/;
+// Review (2026-12-09): pet policies, meal times, menus and wine pairings
+// change; Holy Week, romería and festival lines are calendar timing.
+const PETS = /\bdog-friendly\b|\bpet-friendly\b|\bpets?\b|\bdogs? (?:are )?(?:welcome|allowed)\b/i;
+const MEALTIME = /\bbreakfasts?\b|\blunch(?:es)?\b|\bdinners?\b|\bsnacks?\b|\bmeriendas?\b|\bbrunch\b/i;
+const MENU =
+  /\bwine pairings?\b|\bpairs? [^.]*\bwines?\b|\btasting menus?\b|\bno fixed menu\b|\bmenu\b[^.]*\bchang\w*|\bchang\w* with (?:the )?(?:seasons?|market)\b|\bdishes that change\b/i;
+const CALENDAR = /\bHoly Week\b|\bSemana Santa\b|\bromer[ií]as?\b|\bfestivals?\b|\bfiestas?\b|\bpilgrimages?\b|\bon many occasions\b/i;
+// US spelling, like the rest of the file (center, sepulcher, theater, meter;
+// "Centro", "Teatro" and a capitalized "Centre" in names are fine).
+const UK = /\b(?:centre\w*|sepulchre\w*|theatre\w*|fibre\w*|colour\w*|flavour\w*|metres?|kilometres?|labour\w*|honour\w*|favour\w*|neighbour\w*|organis\w*|remodelled|grey)\b/;
 const DASH = /[–—]/;
 // Plans go stale: "will host", "slated for".
 const FUTURE = /\bwill\b|\bplans? to\b|\bslated\b|\b(?:is|are) (?:set|due|scheduled) to\b/i;
@@ -95,6 +106,10 @@ const problems = (s) =>
     VISIT.test(s) && 'visiting',
     SIDE.test(s) && 'side business',
     EVENT.test(s) && 'event',
+    PETS.test(s) && 'pets',
+    MEALTIME.test(s) && 'meal time',
+    MENU.test(s) && 'menu',
+    CALENDAR.test(s) && 'calendar',
     UK.test(s) && 'spelling',
     DASH.test(s) && 'dash',
   ].filter(Boolean);
@@ -107,11 +122,16 @@ const problems = (s) =>
 const NO_FACTS = new Set(['fonda-genara', 'los-valencianos-helados', 'parrilla-principe', 'campo-a-traves-helados']);
 // Kept with fewer than five: only these facts had a source.
 const FEW_FACTS = new Set([
+  'montia-restaurant',
   'la-lonja',
   'plaza-de-la-constitucion',
   'pasteleria-ponton',
+  'paco-pastel',
+  'antigua-canela',
+  'ermita-virgen-de-gracia',
   'fuente-del-seminario',
   'teatro-auditorio-san-lorenzo-de-el-escorial',
+  'vesta-taberna',
 ]);
 
 describe('El Escorial facts', () => {
@@ -163,6 +183,12 @@ describe('El Escorial facts', () => {
         if (p.length) bad.push(`${l.id} ${k} [${p.join(',')}]: ${s}`);
       }
     expect(bad).toEqual([]);
+  });
+
+  it('counts "admission-free" as a price, but not dietary compounds', () => {
+    expect(PRICE.test('The garden is admission-free.')).toBe(true);
+    expect(PRICE.test('Entry is free.')).toBe(true);
+    expect(PRICE.test('The bakery makes gluten-free bread.')).toBe(false);
   });
 
   it('keeps the region tagline plain', () => {

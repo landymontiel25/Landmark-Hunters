@@ -7,24 +7,35 @@ the PR that finishes it.
 
 - **Every fact in `src/data/landmarks.elescorial.js` now cites an https page**
   (`factSources`). Of the 645 facts on the 60 landmarks, none is kept word
-  for word: 314 are rewritten to what the source says, 11 corrected where
+  for word: 304 are rewritten to what the source says, 11 corrected where
   the source disagreed (the basilica's 95-meter cross, the Hall of Battles'
   size, La Cueva's dates, the Monasterio de Prestado and San Bernabé being
-  in the town of El Escorial, not San Lorenzo, among others), and 49 are
-  new from the same pages. 271 dropped: 253 with no source found and 18
-  that broke the rules (entry routes at the basilica and the Courtyard of
-  the Kings, Charolés's "reserve in advance", Montia's "busiest tourist
-  area", the Arboreto's workshops, the Lonja's "gives access", the Plaza de
-  la Constitución's dance galas and a school probe launch, Pontón's "aims
-  to" and motto, a tourism-portal quote at Paco Pastel and the Cueva del
-  Oso, San Bernabé's comparison with the monastery, the Robledo de Chavela
-  wildfire evacuation, the Fuente del Seminario kiosk's pets line, the
-  Teatro Auditorio's guided visits and Vesta Taberna's chef). A few lines
-  were reworded to stand alone (no "also", "Part of", "owners", "branches",
-  "scenic", "towering", "notable", "significant"). British spellings in the
-  sources (metres, centre, flavours, labourers, honours) are US spelling,
-  like the rest of the file. 374 facts in all; 51 of the 60 landmarks have
-  5 or more.
+  in the town of El Escorial, not San Lorenzo, among others), and 42 are
+  new from the same pages. 288 dropped: 253 with no source found and 35
+  that broke the rules. First pass (18): entry routes at the basilica and
+  the Courtyard of the Kings, Charolés's "reserve in advance", Montia's
+  "busiest tourist area", the Arboreto's workshops, the Lonja's "gives
+  access", the Plaza de la Constitución's dance galas and a school probe
+  launch, Pontón's "aims to" and motto, a tourism-portal quote at Paco
+  Pastel and the Cueva del Oso, San Bernabé's comparison with the
+  monastery, the Robledo de Chavela wildfire evacuation, the Fuente del
+  Seminario kiosk's pets line, the Teatro Auditorio's guided visits and
+  Vesta Taberna's chef. Review (17): pet lines (Paco Pastel's
+  dog-friendly line too), meal times (Antigua Canela's breakfasts and
+  snacks), menus and wine pairings (Montia's aromas, wines and "no fixed
+  menu", Charolés's seasonal menu, Vesta's wines and tasting menu),
+  Antigua Canela's antiques, the three romería lines at the Ermita, Paco
+  Pastel's Holy Week torrijas, the Lonja's wheelchair path, the Fuente del
+  Seminario's kiosk panels, Monte Abantos's snowfall days (the source gives
+  no period) and Vesta's altitude line (the source does not name Vesta).
+  Reworded: "also", "Part of", "owners", "branches", "scenic", "towering",
+  "notable", "significant", "monumental" and "clear contrast" are out; the
+  Vuelta line now names the dated stage winners (1999, 2000, 2001); the
+  Real Coliseo line says who has managed it since 1985, not what it
+  stages; the Horizontal's path is the "Camino de La Horizontal", as its
+  page says. British spellings in the sources (metres, centre, sepulchres,
+  flavours, labourers, honours) are US spelling, like the rest of the file.
+  357 facts in all; 46 of the 60 landmarks have 5 or more.
 - **Owner's specific cuts:** no Restaurante Horizontal chef lines (sources
   disagree), no Montia Michelin or award lines, no Pontón award lines, no
   golf green-fee lines, no wildfire evacuation line. No fact or field points
@@ -33,19 +44,21 @@ the PR that finishes it.
   Campillo (an events venue run by a private company), the Tercera Casa de
   Oficios (private housing), the Cocheras del Rey (private since 1870) and
   La Granjilla (private since 1870).
-- **Summaries rewritten plainly** from each landmark's own facts. All three
-  tips are gone (golf green fees, "check the program", "book ahead for
-  weekend lunch"). The tagline ("Royal monastery, mountains & Castilian
-  feasts") passes the rules and is unchanged.
+- **Summaries rewritten plainly** from each landmark's own facts (the Real
+  Coliseo is "an 18th-century court theater", with no programming). All
+  three tips are gone (golf green fees, "check the program", "book ahead
+  for weekend lunch"). The tagline is now "Royal monastery, mountains &
+  Castilian cooking" (was "feasts").
 - **Still open:** La Fonda Genara, Los Valencianos, La Parrilla del Príncipe
   and Campo a través keep 0 facts. OpenStreetMap (2026-12-09) maps Los
   Valencianos (node 6653652571) and La Parrilla del Príncipe (node
   9320893612) at their points with no disused tags; Fonda Genara and Campo
   a través have no OSM element (an unnamed "Helados artesanos" node
   9319564129 sits about 100 m from Campo a través), but no page says either
-  closed. The Lonja, the Plaza de la Constitución, Pontón, the Fuente del
-  Seminario and the Teatro Auditorio have 3 or 4 facts. Not verified live
-  on a phone.
+  closed. Montia and Vesta Taberna have 2 facts; the Lonja, the Plaza de la
+  Constitución, Pontón, the Ermita and the Fuente del Seminario 3; Paco
+  Pastel, Antigua Canela and the Teatro Auditorio 4. Not verified live on a
+  phone.
 - **`src/data/elescorialFacts.test.js`** holds El Escorial to the Cape Town
   rules plus: Spanish day names; staffing (owner, chef, chef-owner,
   management, "led by", "executive chef"); recurring activities (guided
@@ -53,9 +66,15 @@ the PR that finishes it.
   year); visiting info (entrances, entry routes, "gives access", "open to
   visitors on", "can be visited", "reserve in advance"); side-business
   lines ("also runs", "runs a ... cart/pizzeria/shop"); event lines
-  (evacuations, wildfires); Repsol and prizes; Spanish house-number
-  addresses; and US spelling. It also pins the owner's cuts above, the
-  private places' private fact, and keeps campoatraves.es out.
+  (evacuations, wildfires); pet policies (pets, dog-friendly); meal times
+  (breakfast, lunch, dinner, snacks, merienda); menus (wine pairings,
+  tasting menus, "no fixed menu", menu changes); calendar lines (Holy Week,
+  romería, festivals, fiestas, "on many occasions"); Repsol and prizes;
+  Spanish house-number addresses; and US spelling (no centre, sepulchre,
+  theatre, metre). "Free" counts as a price, "admission-free" too; only
+  dietary and material compounds ("gluten-free", "free-range") pass. It
+  also pins the owner's cuts above, the private places' private fact, and
+  keeps campoatraves.es out.
 
 ## Cape Town facts sourced (2026-12-09, NOT verified live)
 
