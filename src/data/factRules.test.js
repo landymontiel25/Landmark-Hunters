@@ -348,3 +348,316 @@ describe('fact rules: Park City lines the review caught', () => {
       expect(problems(f), f).toEqual([]);
   });
 });
+
+describe('fact rules: Philly lines the review caught', () => {
+  it('catches parent-group, other-shop and same-family lines, but keeps a plain "part of"', () => {
+    for (const f of [
+      'El Limon is part of El Limon Taqueria, with other shops in Ambler and Malvern.',
+      'El Limon is part of El Limon Taqueria, which operates shops in Ambler, Ardmore and Conshohocken.',
+      'Regal UA Main Street Theatre is part of Regal, a circuit of 393 theatres in 41 states as of November 2025.',
+      'Museum of Illusions Philadelphia is part of the global Museum of Illusions group.',
+      'Gryphon Coffee Co runs cafes in Philadelphia and West Chester.',
+      'The group runs locations in West Chester, Norristown and Royersford.',
+      "Same family runs Sam's Boardwalk Style Pizzas & Dairy Bar in Drexel Hill.",
+      'Kung Fu Tea is part of Kung Fu Tea, founded in Queens, New York in 2010.',
+      "Nudy's Cafe is part of Nudy's Cafes, a family-owned business founded in Devon in 1979.",
+      'The cafe is run by a local hospitality group.',
+    ])
+      expect(problems(f), f).toContain('chain');
+    for (const f of [
+      'City bought it from Burd\'s heirs in 1869, making it part of Fairmount Park.',
+      'The building is part of the National Historic Landmark district.',
+      'Austin Memorial Park is part of the Lower Merion Township park system.',
+      "Elfreth's Alley is part of the Elfreth's Alley Historic District.",
+      'Began when Montessori educator Portia Sperr gathered a group of families to create a hands-on museum.',
+      'East Falls Farmers Market hosts farmers, musicians and community groups.',
+      'Bonnie\'s Capistrano Bar has been run by the same family for more than 50 years.',
+    ])
+      expect(problems(f), f).not.toContain('chain');
+  });
+
+  it('catches lines that open on Her, His, Their or The group', () => {
+    for (const f of ['Her husband, Ralph J. Roberts, founded Comcast.', 'His work features dream-like landscapes.', 'Their son Nelson now runs the diner.', 'The group runs locations in Ardmore.'])
+      expect(has(f, 'dangling'), f).toBe(true);
+    for (const f of ["Mary Wood's house was converted into a borough community center.", 'The Groupe Speciale building opened in 1920.'])
+      expect(has(f, 'dangling'), f).toBe(false);
+  });
+
+  it('catches chef and owner lines, but keeps a founding by a chef and a menu line', () => {
+    for (const f of [
+      'Spanish tapas restaurant from Chef Jose Garces.',
+      'From chef Drew DiTomo and partners Colin McFadden, Marty West and Keith Shore.',
+      'The Pot Luck Club is a restaurant by chef Luke Dale Roberts in Woodstock, Cape Town.',
+      "The Grape Ape's internationally inspired menu is by Miami chef Giorgio Rapicavoli.",
+      'Chef Volodymyr Hyvel co-owns it with his brother-in-law, Igor Hanushchak.',
+      'Chef Partner at this location is Hugo Martinez.',
+      'Led by a head chef who is an alumnus of the Auguste Escoffier School of Culinary Arts.',
+      "MilkBoy began as a music studio above Zapf's Music; owners are Tommy Joyner and Jamie Lokoff.",
+    ])
+      expect(problems(f), f).toContain('staff');
+    for (const f of [
+      'Le Procope was opened in 1686 by Sicilian chef Francesco Procopio dei Coltelli.',
+      'Pastelería El Riojano was founded on Calle Mayor in 1855 by pastry chef Dámaso de la Maza.',
+      "The name was inspired by chef Jeremy Ford's daughter.",
+      "Chef's specialties include kor moo yang and crab fried rice.",
+    ])
+      expect(problems(f), f).not.toContain('staff');
+  });
+
+  it('catches experience, recipe-inspired and underway lines, but keeps a design "inspired by"', () => {
+    expect(problems('Menu blends global influences and seasonal ingredients, drawing on over 25 years of culinary experience.')).toContain('review');
+    expect(problems("Maggiano's cooks Italian dishes inspired by Nonna's recipes.")).toContain('review');
+    expect(problems('Conshohocken borough memorial park, with a borough plaza project underway.')).toContain('future');
+    for (const f of ['The Palacio de Cristal in Madrid\'s Retiro Park was inspired by the Crystal Palace in London.', 'The Saxbys cafe gives students leadership experience and college credit.'])
+      expect(problems(f), f).toEqual([]);
+  });
+});
+
+describe('fact rules: ordinal street addresses and person owners', () => {
+  it('catches a house number on an ordinal street, but not the street named alone', () => {
+    for (const f of [
+      'Reinforced concrete building with brick facing, at 421 North 7th Street in Callowhill.',
+      'Vietnamese restaurant serving pho and banh mi at 6 East 1st Avenue in Conshohocken.',
+      'The market is run by the Norris Square Neighborhood Project at 2217 N 2nd Street.',
+      'Point Breeze Brewing is located at 1225 South 28th Street.',
+    ])
+      expect(problems(f), f).toContain('address');
+    for (const f of ['The cafe sits on 1st Avenue in Conshohocken.', 'The plant opened on North 7th Street in 1916.'])
+      expect(problems(f), f).not.toContain('address');
+  });
+
+  it('catches a person as owner or operator, but keeps institutions and past owners', () => {
+    for (const f of [
+      'La Scala is owned by Chandra de Silva.',
+      'A Spanish takeout and specialty food store run by Gabriela Silva, who is from Madrid.',
+      'Love Life Café is run by Veronica Menin and Diego Tosoni.',
+      'Lil Greenhouse Grill is co-owned by Nicole Gates.',
+      'Owned by Pete Fry.',
+      'Owned and operated by the West Philadelphia Cultural Alliance.',
+    ])
+      expect(problems(f), f).toContain('staff');
+    for (const f of [
+      'Independence Hall is owned by the National Park Service.',
+      'The pool is run by the city.',
+      'Penn Museum is owned by University of Pennsylvania.',
+      'Gypsy Wood Preserve is run by Natural Lands.',
+      'Owned by the Fisher family until the city bought it in 1868.',
+      'Strawberry Mansion was built as a summer home by Judge William Lewis.',
+      'Managed by Evergreen Events as a producer-only market.',
+      'Operated by Barnes and Noble.',
+      'A Man Full of Trouble was owned by Colonel Blaithewaite Jones and John Wood, a clockmaker.',
+    ])
+      expect(problems(f), f).not.toContain('staff');
+  });
+});
+
+describe('fact rules: owner and chain lines the re-review caught', () => {
+  it('flags every current owner, family, restaurateur, sister and second-shop line', () => {
+    for (const f of [
+      'Casa Lupe is owned by Pete West.',
+      'Casa Lupe is owned by Ana Park and her brother.',
+      'Casa Lupe is owned by Ana Way.',
+      'Casa Lupe is owned by Air Jordan Smith.',
+      'Casa Lupe is owned by Chandra de Silva and Park City local John Smith.',
+      'The bakery, owned by Ana Ruiz, sells conchas.',
+      'Casa Lupe is owned by brothers Juan and Pedro Lopez.',
+      'Casa Lupe is owned by Philadelphia native Ana Ruiz.',
+      'Ana Ruiz owns Taqueria Lupe with her brother.',
+      'Ana Ruiz has run Taqueria Lupe since 2010.',
+      "Casa Lupe's owner, Ana Ruiz, grew up in Puebla.",
+      'Casa Lupe has sister shops in Ambler and Media.',
+      'Casa Lupe has a second shop in Fishtown.',
+      'Casa Lupe is one of three Lupe shops in the city.',
+      'Casa Lupe belongs to the Starr Restaurants portfolio.',
+      'Casa Lupe is run by the Ruiz family.',
+      'Kraftwork is owned by Fishtown Hospitality.',
+      'Family-owned pizzeria with a brick oven.',
+      'Hometown Barbecue is owned by restaurateur Billy Durney.',
+      'Chef Oscar del Rivero leads the restaurant.',
+      'Chef John Iatrellis, who helped open Claudie in Miami, now runs its kitchen.',
+      'Versailles outlets at MIA are run by Global Miami, a joint venture of Global Concessions.',
+      'Fairlawn Community Park is run by Miami Beach restaurateur Ana Ruiz.',
+    ])
+      expect(problems(f).some((r) => r === 'staff' || r === 'chain'), f).toBe(true);
+  });
+
+  it('keeps past owners, founders, organisations named in full and plain "part of" lines', () => {
+    for (const f of [
+      'The house was owned by the Fisher family until the city bought it in 1868.',
+      'The mill was owned by John Smith until 1900.',
+      'Le Procope was opened in 1686 by Sicilian chef Francesco Procopio dei Coltelli.',
+      'Love City Brewing was founded by Melissa Walter.',
+      'Ormiston Mansion became part of Fairmount Park in 1869.',
+      'East Falls Farmers Market hosts farmers, musicians and community groups.',
+      "The Palacio de Cristal in Madrid's Retiro Park was inspired by the Crystal Palace in London.",
+      'The Rittenhouse Square market sits on 22nd Street.',
+      'Delta Sky Club is run by Delta Air Lines.',
+      'The Campo del Moro is managed by Patrimonio Nacional.',
+      'Gypsy Wood Preserve is run by Natural Lands.',
+      'The store is operated by Follett and sits on Stanford Drive.',
+      'Edgar Allan Poe National Historic Site is run by National Park Service.',
+      'Miami-Dade County owns the property, which operates as a public museum.',
+      'Museo Lázaro Galdiano owns Saint John the Baptist in Meditation.',
+      'Eastern State Penitentiary operated from 1829 until 1971 and now runs as a museum.',
+      "Frost Science's volunteer program has run restoration projects at the preserve.",
+    ])
+      expect(problems(f), f).toEqual([]);
+  });
+});
+
+describe('fact rules: owner and chain lines the third review caught', () => {
+  it('flags still-run, since, couple-own, family-run, took-over, sibling and second-brand lines', () => {
+    for (const f of [
+      'Casa Lupe is still run by Ana Ruiz.',
+      'Casa Lupe has been operated by Ana Ruiz since 2010.',
+      'The bar, operated by Juan Lopez since 1998, pours local beer.',
+      'Ana Ruiz and Juan Lopez own Casa Lupe.',
+      'Ana Ruiz and her husband own Casa Lupe.',
+      'The Ruiz family has operated Casa Lupe since 1972.',
+      'A family-run Cuban restaurant serving Miami since 1977.',
+      'Ana Ruiz runs the kitchen at Casa Lupe.',
+      "After the founder died, his son took over and still runs the shop.",
+      'Lee Kessler, a longtime regular, took over the bar in 2012.',
+      'Casa Lupe is overseen by Ana Ruiz.',
+      'Casa Lupe has been in the hands of the Ruiz family since 1972.',
+      'Casa Lupe is the newest venture from Ana Ruiz.',
+      'Proprietor Ana Ruiz greets every table.',
+      'Casa Lupe opened in 2006 under owner Adam Meltzer.',
+      'Dale Palomino, who started working there at 16, is the head chef.',
+      'Concept chef Jorge Cabrera guides the menu.',
+      'Casa Lupe is the sibling restaurant of Lupe Taqueria.',
+      'Casa Lupe has a sister spot in Fishtown.',
+      'Second taproom of Wissahickon Brewing Co., opened in Olde Kensington.',
+      'Papi Steak was co-created with David Einhorn, and a second Papi Steak operates in Las Vegas.',
+      'Nautical-themed tavern; the Rittenhouse location is the original.',
+      'The Wayne location opened in 2000.',
+      "Casa Lupe is the Ruiz family's second restaurant.",
+      "El Rey de las Fritas is now run by the founders' children, Mercedes and Yamil Gonzalez.",
+      'Casa Lupe is run by the chef, Ana Ruiz.',
+      'Casa Lupe is run by the Gonzalez brothers Juan and Pedro.',
+      'Casa Lupe is run by Miami-Dade County native Ana Ruiz.',
+      'Casa Lupe is owned by Temple University graduate Ana Ruiz.',
+      'The kiosk is run by National Park Service ranger Ana Ruiz.',
+      'Casa Lupe is run by Miami.',
+    ])
+      expect(problems(f).some((r) => r === 'staff' || r === 'chain'), f).toBe(true);
+  });
+
+  it('keeps organisations, history and plain names', () => {
+    for (const f of [
+      'Owned by the Fisher family until the city bought it in 1868.',
+      'The National Park Service took over the property in 1978 and reopened it to the public in 1980.',
+      'AMC took over management in September 2016.',
+      'Took over the space that was most recently Snap Custom Pizza.',
+      'Gypsy Wood Preserve is run by Natural Lands since 1990.',
+      'The store is operated by Follett and sits on Stanford Drive.',
+      'The Alte Oper was destroyed in the Second World War in 1944.',
+      'Second Bank of the United States was designed by William Strickland.',
+      'The Red Bull Ring hosted a second Formula One race, the Styrian Grand Prix, in 2020 and 2021.',
+      'Philadelphia City Hall was constructed from 1871 to 1901 in the French Second Empire style.',
+      'Wagner Free Institute of Science opened its building in 1865.',
+      'Eastern State Penitentiary operated from 1829 until 1971 and now runs as a museum.',
+      'Veronica "Bonnie" Leone began running the bar in 1974.',
+    ])
+      expect(problems(f), f).toEqual([]);
+  });
+});
+
+describe('fact rules: lines the fourth review caught', () => {
+  it('flags the reworded chain, operator and ranking lines', () => {
+    for (const [f, rule] of [
+      ['Run independently by Brogue Hydroponics as a partner market of The Food Trust.', 'chain'],
+      ['Airport stall of Versailles, founded by Felipe Valls Sr. in 1971.', 'chain'],
+      ['Antique pendant lights from the original shop hang inside.', 'chain'],
+      ['Casa Lupe moved into the original space on Main Street.', 'chain'],
+      ['Bë Bakery opened its first bakery there in 2018.', 'chain'],
+      ["Joey's was opened in 2008 as the first restaurant in the Wynwood arts district.", 'chain'],
+      ['Casa Lupe has a sister shop in Media.', 'chain'],
+      ["Casa Lupe is the Ruiz family's third taqueria.", 'chain'],
+      ['Ana Ruiz also runs Taqueria Lupe.', 'chain'],
+      ['The founder opened it in 1950, and his son still runs it.', 'chain'],
+      ['Casa Lupe is part of a growing restaurant empire.', 'chain'],
+      ['Edgar Allan Poe National Historic Site is the sole surviving Philadelphia house where Poe lived.', 'ranking'],
+      ["Only intact building remaining from the valley's industrial era.", 'ranking'],
+    ])
+      expect(problems(f), f).toContain(rule);
+  });
+
+  it('keeps names and plain history', () => {
+    for (const f of [
+      'Philadelphia City Hall was built in the French Second Empire style.',
+      'The Empire State Building opened in 1931.',
+      'The main Sedgeley mansion, designed by Latrobe, was demolished.',
+      'The Food Trust lists Fitler Square Farmers Market as a partner market.',
+      "Pat's King of Steaks opened a restaurant by 1940 on the same spot as its original stand.",
+    ])
+      expect(problems(f), f).toEqual([]);
+  });
+});
+
+describe('fact rules: final verification', () => {
+  it('flags a "the first ... in <Place>" ranking', () => {
+    for (const f of [
+      'Fay Fay Music opened in 2005 as the first Chinese music studio in Philadelphia Chinatown.',
+      "Joey's opened in 2008 as the first restaurant in the Wynwood arts district.",
+      'It became the first public library in America.',
+    ])
+      expect(problems(f), f).toContain('ranking');
+  });
+
+  it('keeps historic sequences, empires, routes, market halls, institutions and nonprofits', () => {
+    for (const f of [
+      'Congress met in the second Carpenters\' Hall building after 1774.',
+      'The congregation moved to the second Christ Church building in 1727.',
+      'Gibraltar was held by the British empire from 1713.',
+      'The Schuylkill River Trail also runs past the Water Works.',
+      'Wissahickon Creek still runs through the gorge below the bridge.',
+      'Reading Terminal opened its first market hall in 1893.',
+      'The building was the original space of the Academy of Natural Sciences.',
+      'The trolley line is run by SEPTA.',
+      'The bookshop is run by a nonprofit.',
+    ])
+      expect(problems(f), f).toEqual([]);
+  });
+});
+
+describe('fact rules: firsts and rankings the last review caught', () => {
+  it('flags possessive firsts, "the area\'s first", "first ... on <Street>" and smallest', () => {
+    for (const f of [
+      "Grails opened in 2019 as Wynwood's first sports bar.",
+      "Combined brewery and winery, billed as the area's first, in a repurposed firehouse.",
+      "The Schuylkill Center was founded in 1965 as Philadelphia's first environmental education center.",
+      "The Tower Theater opened in 1928 as one of Upper Darby's first movie houses.",
+      "Matheson and his son donated about 85 acres, creating the county's first public park.",
+      'It was the first new park on the Miami River in nearly 20 years.',
+      'At 0.02 acres, it is the smallest unit of the National Park System.',
+    ])
+      expect(problems(f), f).toContain('ranking');
+  });
+
+  it('keeps sequences and history', () => {
+    for (const f of [
+      "The first Continental Congress met in Carpenters' Hall in 1774.",
+      'The first phase was completed in Philadelphia in 1915.',
+      'The first meeting was held in Independence Hall.',
+      "Miami International Airport's first terminal was designed by Delano & Aldrich of New York City.",
+      "Rathskeller's first building was torn down in 2011.",
+      'Roma Bakery first opened on Flagler Street before settling on SW 8th Street.',
+    ])
+      expect(problems(f), f).toEqual([]);
+  });
+});
+
+describe('fact rules: possessive firsts only for venues', () => {
+  it('flags a venue or business first and passes a person\'s or a service\'s first', () => {
+    for (const f of ["The hall was the town's first public building.", "Grails opened as Wynwood's first sports bar."])
+      expect(problems(f), f).toContain('ranking');
+    for (const f of [
+      "Benjamin Franklin's first printing press stood on Market Street.",
+      "Grace Kelly's first home was in East Falls.",
+      "Andrew Wyeth's first solo show opened in 1937.",
+      "The church held its first service on Christmas Day in 1700.",
+    ])
+      expect(problems(f), f).toEqual([]);
+  });
+});

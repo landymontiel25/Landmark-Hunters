@@ -1,5 +1,5 @@
 {
-  "_about": "Hand review of the 2026-10-02 Miami pull (25 random per category, every place in the small ones). drop: why it leaves; category/topic: corrected mapping.",
+  "_about": "Hand review of the 2026-10-02 Miami pull (25 random per category, every place in the small ones). drop: why it leaves; category/topic: corrected mapping. dropFacts: generated fact sentences to leave out because the place's own source contradicts them.",
   "osm-w552197202": {
     "drop": "Alhambra Tower Plaza, the office building at Alhambra Plaza mapped as a park (owner, 2026-11-12)"
   },
@@ -94,7 +94,10 @@
   "osm-w590186839": {
     "category": "entertainment",
     "topic": "concert venue",
-    "rejectPhoto": "Commons match is a dedication plaque, not the venue"
+    "rejectPhoto": "Commons match is a dedication plaque, not the venue",
+    "dropFacts": [
+      "The Fillmore Miami Beach at the Jackie Gleason Theater was founded in 1951."
+    ]
   },
   "osm-w301237024": {
     "topic": "amphitheater"
@@ -125,7 +128,10 @@
   },
   "osm-w638374314": {
     "category": "parks-nature",
-    "topic": "nature center"
+    "topic": "nature center",
+    "dropFacts": [
+      "Tropical Audubon Society is run by Tropical Audubon Society."
+    ]
   },
   "osm-w464463259": {
     "category": "parks-nature",
@@ -155,13 +161,22 @@
     "rejectPhoto": "Commons match is a 1989 snapshot of a person posing, not the seaplane base"
   },
   "osm-w120105957": {
-    "rejectPhoto": "Commons match shows the inside of an H&M store"
+    "rejectPhoto": "Commons match shows the inside of an H&M store",
+    "dropFacts": [
+      "Lincoln Theatre was founded in 1936."
+    ]
   },
   "osm-w960715591": {
-    "rejectPhoto": "Commons match is a close-up of a dancer, not the club"
+    "rejectPhoto": "Commons match is a close-up of a dancer, not the club",
+    "dropFacts": [
+      "Club Space is run by Space Invaders LLC."
+    ]
   },
   "osm-w144051823": {
-    "rejectPhoto": "Commons match shows one chocolate shop inside the mall"
+    "rejectPhoto": "Commons match shows one chocolate shop inside the mall",
+    "dropFacts": [
+      "Dadeland Mall was founded in 1962."
+    ]
   },
   "osm-w441809093": {
     "rejectPhoto": "Commons match is a hookah pipe at one shop"
@@ -925,7 +940,10 @@
     "rejectPhoto": "old stereograph where the house is not visible"
   },
   "osm-w356323017": {
-    "rejectPhoto": "interior detail, not the house"
+    "rejectPhoto": "interior detail, not the house",
+    "dropFacts": [
+      "Mount Pleasant was founded in 1762."
+    ]
   },
   "osm-w261314255": {
     "rejectPhoto": "shows Carpenters' Hall, not New Hall"
@@ -934,7 +952,11 @@
     "rejectPhoto": "people at a meeting"
   },
   "osm-w49887255": {
-    "rejectPhoto": "a bridge, not the mansion"
+    "rejectPhoto": "a bridge, not the mansion",
+    "dropFacts": [
+      "Strawberry Mansion is owned by William Lewis.",
+      "Strawberry Mansion was founded in 1786."
+    ]
   },
   "osm-w805538962": {
     "rejectPhoto": "entrance sign with old hours"
@@ -952,7 +974,10 @@
     "rejectPhoto": "Kimmel Center exterior, not the theater inside"
   },
   "osm-w181926832": {
-    "rejectPhoto": "stained glass detail"
+    "rejectPhoto": "stained glass detail",
+    "dropFacts": [
+      "Temple Performing Arts Center was founded in 1891."
+    ]
   },
   "osm-n2125322048": {
     "rejectPhoto": "1981 ramp photo, building unclear"
@@ -961,7 +986,10 @@
     "rejectPhoto": "a band on stage"
   },
   "osm-n5939920051": {
-    "rejectPhoto": "walls only, not the memorial"
+    "rejectPhoto": "walls only, not the memorial",
+    "dropFacts": [
+      "Aero Memorial was founded in 1948."
+    ]
   },
   "osm-n6632470609": {
     "rejectPhoto": "a 1962 ticket, not a place"
@@ -970,7 +998,10 @@
     "rejectPhoto": "cornerstone close-up"
   },
   "osm-w352696199": {
-    "rejectPhoto": "plaque close-up"
+    "rejectPhoto": "plaque close-up",
+    "dropFacts": [
+      "Edgar Allan Poe National Historic Site was founded in 1966."
+    ]
   },
   "osm-n6556392908": {
     "drop": "closed for good per web research: Tango in Chinatown closed after 15 years",
@@ -1005,9 +1036,6 @@
   "osm-n8318860194": {
     "rejectPhoto": "sign close-up"
   },
-  "osm-w705324151": {
-    "rejectPhoto": "plaque close-up"
-  },
   "osm-w549814986": {
     "rejectPhoto": "a bike share station, not the park"
   },
@@ -1024,16 +1052,28 @@
     "rejectPhoto": "an office building facing the square"
   },
   "osm-w352696202": {
-    "rejectPhoto": "historical marker close-up"
+    "rejectPhoto": "historical marker close-up",
+    "dropFacts": [
+      "Gloria Dei Church was founded in 1698."
+    ]
   },
   "osm-n14027770476": {
-    "rejectPhoto": "historical marker, the prison is gone"
+    "rejectPhoto": "historical marker, the prison is gone",
+    "dropFacts": [
+      "Moyamensing Prison was founded in 1835."
+    ]
   },
   "osm-w333316182": {
-    "rejectPhoto": "name plaque close-up"
+    "rejectPhoto": "name plaque close-up",
+    "dropFacts": [
+      "Robert N.C. Nix, Sr. Federal Building was founded in 1937."
+    ]
   },
   "osm-w338426286": {
-    "rejectPhoto": "plaque close-up"
+    "rejectPhoto": "plaque close-up",
+    "dropFacts": [
+      "St. George's United Methodist Church was founded in 1763."
+    ]
   },
   "osm-n989532164": {
     "rejectPhoto": "window sign close-up"
@@ -1662,5 +1702,362 @@
   },
   "osm-n5192839521": {
     "drop": "closed for good per https://www.miaminewtimes.com/food-drink/bygone-wynwood-bars-and-restaurants-we-miss-the-most-40502053/ (Miami facts pass, 2026-12-08)"
+  },
+  "osm-n2745825124": {
+    "dropFacts": [
+      "Fitler Square Farmers Market is run by The Food Trust."
+    ]
+  },
+  "osm-n2745593578": {
+    "dropFacts": [
+      "Schuylkill River Park Farmers Market is run by The Food Trust."
+    ]
+  },
+  "osm-w42784724": {
+    "dropFacts": [
+      "Loews Philadelphia Hotel is owned by Loews Hotels.",
+      "Loews Philadelphia Hotel opened in 1932.",
+      "Loews Philadelphia Hotel was built in the International Style style."
+    ]
+  },
+  "osm-n4209523097": {
+    "dropFacts": [
+      "Dina Mitrani Art Gallery is run by Dina Mitrani."
+    ]
+  },
+  "osm-w435881982": {
+    "dropFacts": [
+      "Queen Miami Beach is run by Mathieu Massa.",
+      "Queen Miami Beach dates from 1935."
+    ]
+  },
+  "osm-n2498529919": {
+    "dropFacts": [
+      "CocoWalk was founded in 1990."
+    ]
+  },
+  "osm-w436110281": {
+    "dropFacts": [
+      "The Shops at Mary Brickell Village was founded in 2006."
+    ]
+  },
+  "osm-w805822608": {
+    "dropFacts": [
+      "Bay of Pigs Memorial Park is run by Miami."
+    ]
+  },
+  "osm-w1531679816": {
+    "dropFacts": [
+      "Fairlawn Community Park is run by Miami."
+    ]
+  },
+  "osm-w23874184": {
+    "dropFacts": [
+      "Flagler Memorial Monument was established in 1920."
+    ]
+  },
+  "osm-w806235765": {
+    "dropFacts": [
+      "Manolo Reyes Park is run by Miami."
+    ]
+  },
+  "osm-w1303862465": {
+    "dropFacts": [
+      "Cobb Stadium is run by Miami Hurricanes."
+    ]
+  },
+  "osm-n3623650210": {
+    "dropFacts": [
+      "Gran Paris Bakery is run by Gran Paris Bakery."
+    ]
+  },
+  "osm-w914498568": {
+    "dropFacts": [
+      "Mamá Choa is run by Latin Kitchen."
+    ]
+  },
+  "osm-n5714247522": {
+    "dropFacts": [
+      "Moi Homemade Peruvian Bakery is run by Moi Homemade Peruvian Bakery."
+    ]
+  },
+  "osm-n6018254533": {
+    "dropFacts": [
+      "Sweet Art by Lucila, Bird Road is run by Esther Rieumont."
+    ]
+  },
+  "osm-w40083567": {
+    "dropFacts": [
+      "Old City Hall was founded in 1790."
+    ]
+  },
+  "osm-w377438264": {
+    "dropFacts": [
+      "Ormiston Mansion was founded in 1798."
+    ]
+  },
+  "osm-r5231601": {
+    "dropFacts": [
+      "Penn Museum is owned by University of Pennsylvania."
+    ]
+  },
+  "osm-w333931830": {
+    "dropFacts": [
+      "Pennsylvania Academy of the Fine Arts was built in the Second Empire architecture in the United States and Canada and Renaissance Revival style."
+    ]
+  },
+  "osm-w705214902": {
+    "dropFacts": [
+      "Samuel S. Fleisher Art Memorial was founded in 1857."
+    ]
+  },
+  "osm-w332786685": {
+    "dropFacts": [
+      "Forrest Theatre is owned by The Shubert Organization.",
+      "Forrest Theatre opened in 1927."
+    ]
+  },
+  "osm-w29670885": {
+    "dropFacts": [
+      "Freedom Mortgage Pavilion was founded in 1995."
+    ]
+  },
+  "osm-w925366625": {
+    "dropFacts": [
+      "Lantern Theater Company is run by Lantern Theater Company."
+    ]
+  },
+  "osm-w435981433": {
+    "dropFacts": [
+      "Divine Lorraine Hotel was founded in 1900."
+    ]
+  },
+  "osm-n3413417159": {
+    "dropFacts": [
+      "1st Regiment Infantry National Guard of Philadelphia was founded in 1911."
+    ]
+  },
+  "osm-n634340701": {
+    "dropFacts": [
+      "Abraham Lincoln was founded in 1871."
+    ]
+  },
+  "osm-n6069134206": {
+    "dropFacts": [
+      "Angel of the Resurrection was founded in 1952."
+    ]
+  },
+  "osm-w763520932": {
+    "dropFacts": [
+      "Belmont Mansion was founded in 1745."
+    ]
+  },
+  "osm-w341790041": {
+    "dropFacts": [
+      "Ben Franklin House was founded in 1925."
+    ]
+  },
+  "osm-w251274223": {
+    "dropFacts": [
+      "Bergdoll-Kemble Mansion was founded in 1886."
+    ]
+  },
+  "osm-n6623039651": {
+    "dropFacts": [
+      "Chief Justice John Marshall was founded in 1883.",
+      "Chief Justice John Marshall was created by William Wetmore Story."
+    ]
+  },
+  "osm-w332757057": {
+    "dropFacts": [
+      "Christ Church Philadelphia was founded in 1744."
+    ]
+  },
+  "osm-w261314258": {
+    "dropFacts": [
+      "First Bank of the United States was founded in 1795."
+    ]
+  },
+  "osm-w205238781": {
+    "dropFacts": [
+      "Internal Revenue Service is run by Internal Revenue Service."
+    ]
+  },
+  "osm-n6630334192": {
+    "dropFacts": [
+      "James A. Garfield Monument was founded in 1895."
+    ]
+  },
+  "osm-n5912322905": {
+    "dropFacts": [
+      "Joan of Arc was founded in 1874.",
+      "Joan of Arc was created by Emmanuel Frémiet and Thiébaut Frères.",
+      "Joan of Arc is designated classified historical monument."
+    ]
+  },
+  "osm-n2249204474": {
+    "dropFacts": [
+      "Newkirk Monument was founded in 1838."
+    ]
+  },
+  "osm-w764493687": {
+    "dropFacts": [
+      "Ridgeland Mansion was founded in 1719."
+    ]
+  },
+  "osm-w229122063": {
+    "dropFacts": [
+      "Saint Peter's Church was founded in 1761."
+    ]
+  },
+  "osm-w261314260": {
+    "dropFacts": [
+      "Second Bank of the United States was founded in 1824."
+    ]
+  },
+  "osm-w658548246": {
+    "dropFacts": [
+      "The Lilacs Building was founded in 1711."
+    ]
+  },
+  "osm-n11084813612": {
+    "dropFacts": [
+      "Tomb of the Unknown Soldier of the American Revolution was founded in 1957."
+    ]
+  },
+  "osm-n6212056670": {
+    "dropFacts": [
+      "Turtle Rock Light was founded in 1887."
+    ]
+  },
+  "osm-w170349581": {
+    "dropFacts": [
+      "USS Becuna is run by United States Navy."
+    ]
+  },
+  "osm-w29667862": {
+    "dropFacts": [
+      "USS New Jersey is run by United States Navy.",
+      "USS New Jersey was founded in 2004."
+    ]
+  },
+  "osm-w170349584": {
+    "dropFacts": [
+      "USS Olympia is run by United States Navy."
+    ]
+  },
+  "osm-n3413417160": {
+    "dropFacts": [
+      "Washington Grays Monument was founded in 1908."
+    ]
+  },
+  "osm-n2752694980": {
+    "dropFacts": [
+      "22nd & Tasker Farmers Market is run by The Food Trust."
+    ]
+  },
+  "osm-n2752688769": {
+    "dropFacts": [
+      "29th & Wharton Farmers Market is run by The Food Trust."
+    ]
+  },
+  "osm-n2752736446": {
+    "dropFacts": [
+      "33rd & Diamond Farmers Market is run by The Food Trust."
+    ]
+  },
+  "osm-n2752762909": {
+    "dropFacts": [
+      "58th & Chester Farmers Market is run by The Food Trust."
+    ]
+  },
+  "osm-n2719571034": {
+    "dropFacts": [
+      "Broad & South Farmers Market is run by The Food Trust."
+    ]
+  },
+  "osm-n13607527781": {
+    "dropFacts": [
+      "Craft Hall is run by Mainstay Independent Brewing Company."
+    ]
+  },
+  "osm-n2760049622": {
+    "dropFacts": [
+      "Dickinson Square Park Farmers' Market is run by Farm to City."
+    ]
+  },
+  "osm-n2752722047": {
+    "dropFacts": [
+      "Fairhill Square Park Farmers Market is run by The Food Trust."
+    ]
+  },
+  "osm-n2760163290": {
+    "dropFacts": [
+      "Francisville Farmers Market is run by Francisville Neighborhood D."
+    ]
+  },
+  "osm-n2760096651": {
+    "dropFacts": [
+      "Mill Creek Farmers Market is run by Mill Creek Farm."
+    ]
+  },
+  "osm-n2720252212": {
+    "dropFacts": [
+      "Norris Square Park Farmers Market is run by The Food Trust."
+    ]
+  },
+  "osm-n2752459656": {
+    "drop": "The Food Trust's market page lists Overbrook Farmers Market as closed; OSM last edited 2023 (review, 2026-12-09)"
+  },
+  "osm-n7383480662": {
+    "dropFacts": [
+      "Stateside Urbancraft Vodka Tasting Room is run by Federal Distilling Room."
+    ]
+  },
+  "osm-n7383526243": {
+    "dropFacts": [
+      "Wissahickon Brewing Co is also known as Original 13 Ciderworks."
+    ]
+  },
+  "osm-n12989799655": {
+    "dropFacts": [
+      "Yards Brewing Company is run by Yards Brewing Company."
+    ]
+  },
+  "osm-w334239535": {
+    "drop": "Duplicate of the built-in philadelphia-film-center (the Prince Music Theater building), 17 m away (review, 2026-12-09)"
+  },
+  "osm-w705324151": {
+    "drop": "Duplicate of osm-w352696199, the Edgar Allan Poe National Historic Site pin 8 m away that has the sourced facts (review, 2026-12-09)"
+  },
+  "osm-r16277006": {
+    "dropFacts": [
+      "West Fairmount Park was established in 1812.",
+      "West Fairmount Park was designed by Robert Morris Copeland.",
+      "West Fairmount Park is listed on the U.S. National Register of Historic Places."
+    ]
+  },
+  "osm-r9798160": {
+    "dropFacts": [
+      "East Fairmount Park was established in 1812.",
+      "East Fairmount Park was designed by Robert Morris Copeland.",
+      "East Fairmount Park is listed on the U.S. National Register of Historic Places."
+    ]
+  },
+  "osm-w112477630": {
+    "dropFacts": [
+      "Ryan Pinetum was established in 1834."
+    ]
+  },
+  "osm-w769468352": {
+    "dropFacts": [
+      "Oaks Cloister was built in the Tudor style."
+    ]
+  },
+  "osm-w170349587": {
+    "dropFacts": [
+      "Moshulu was founded in 1975.",
+      "Moshulu opened in 1904."
+    ]
   }
 }

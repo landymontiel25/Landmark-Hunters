@@ -403,7 +403,7 @@
  "el-palacio-de-los-jugos": {
   "type": "trivia",
   "text": "Find out how long El Palacio de los Jugos has served Miami.",
-  "question": "Since what year has the family-run El Palacio de los Jugos served Miami?",
+  "question": "Since what year has El Palacio de los Jugos served Miami?",
   "options": [
    "1957",
    "1977",
@@ -411,7 +411,7 @@
    "2007"
   ],
   "answer": 1,
-  "fact": "A family-run Cuban restaurant serving Miami since 1977."
+  "fact": "El Palacio de los Jugos is a Cuban restaurant serving Miami since 1977."
  },
  "ermita-de-la-caridad": {
   "type": "photo",
@@ -729,16 +729,16 @@
  },
  "joes-stone-crab": {
   "type": "trivia",
-  "text": "Find out which family runs Joe's Stone Crab.",
-  "question": "Which family has run Joe's Stone Crab for more than 100 years?",
+  "text": "Find out which neighborhood Joe's Stone Crab is in.",
+  "question": "In which Miami Beach neighborhood is Joe's Stone Crab?",
   "options": [
-   "Weiss",
-   "Stern",
-   "Cohen",
-   "Gold"
+   "Mid-Beach",
+   "South of Fifth",
+   "North Beach",
+   "Bayshore"
   ],
-  "answer": 0,
-  "fact": "Joe's Stone Crab has been run by the Weiss family for more than 100 years, now in its fourth generation."
+  "answer": 1,
+  "fact": "Joe's Stone Crab is located in the South of Fifth neighborhood."
  },
  "jungle-island": {
   "type": "trivia",
@@ -1175,21 +1175,21 @@
  },
  "osm-kb-ayesha-saffron": {
   "type": "trivia",
-  "text": "Find out which restaurant the Ayesha Saffron team ran before.",
-  "question": "Ayesha Saffron was opened by the team that used to run which downtown Miami restaurant?",
+  "text": "Find out which cooking style Ayesha Saffron is built around.",
+  "question": "Which cooking style is Ayesha Saffron's Indian food built around?",
   "options": [
-   "Delhi Palace",
-   "Bombay Darbar",
-   "Taste of Bombay",
-   "Ghee"
+   "Teppanyaki",
+   "Rotisserie",
+   "Tandoori",
+   "Smoking"
   ],
   "answer": 2,
-  "fact": "Ayesha Saffron was opened by the team that used to run Taste of Bombay in downtown Miami."
+  "fact": "Ayesha Saffron serves Indian food built around tandoori cooking, with patio seating."
  },
  "osm-kb-be-bakery": {
   "type": "trivia",
-  "text": "Find out where Bë Bakery's owners come from.",
-  "question": "Bë Bakery's owners, Elisa Cruz and Alejandra Príncipe, are natives of which Argentine city?",
+  "text": "Find out where Bë Bakery's business began.",
+  "question": "In which Argentine city did Bë Bakery's business begin as a catering company?",
   "options": [
    "Córdoba",
    "Mendoza",
@@ -1197,7 +1197,7 @@
    "Salta"
   ],
   "answer": 1,
-  "fact": "Bë Bakery is run by Mendoza, Argentina natives Elisa Cruz and Alejandra Príncipe."
+  "fact": "Bë Bakery began in Mendoza in 2010 as a catering company."
  },
  "osm-kb-brasas-kb": {
   "type": "trivia",
@@ -1214,16 +1214,16 @@
  },
  "osm-kb-casa-silva": {
   "type": "trivia",
-  "text": "Find out where Casa Silva's owner is from.",
-  "question": "Gabriela Silva, who runs Casa Silva, is from which city?",
+  "text": "Find out which dish Casa Silva sells to go in Valenciana, fideuá and seafood versions.",
+  "question": "Casa Silva sells Valenciana, fideuá and seafood versions of which dish to go?",
   "options": [
-   "Barcelona",
-   "Seville",
-   "Madrid",
-   "Valencia"
+   "Tortilla",
+   "Croquetas",
+   "Gazpacho",
+   "Paella"
   ],
-  "answer": 2,
-  "fact": "A Spanish takeout and specialty food store run by Gabriela Silva, who is from Madrid."
+  "answer": 3,
+  "fact": "Casa Silva sells Valenciana, fideuá and seafood paellas to go."
  },
  "osm-kb-ceviche-bar-by-mixtura": {
   "type": "photo",
@@ -1244,16 +1244,16 @@
  },
  "osm-kb-d-lite-bistro-and-bakery": {
   "type": "trivia",
-  "text": "Find out where D'lite's owner was born.",
-  "question": "Alessandra Zurek, who opened D'lite Bistro & Bakery, was born in which country?",
+  "text": "Find out which cheese bread D'lite serves.",
+  "question": "Which Colombian cheese bread is on D'lite Bistro & Bakery's menu?",
   "options": [
-   "Venezuela",
-   "Argentina",
-   "Peru",
-   "Colombia"
+   "Pão de queijo",
+   "Chipa",
+   "Pan de bono",
+   "Cuñapé"
   ],
-  "answer": 3,
-  "fact": "D'lite Bistro & Bakery was opened in 2020 by Colombian-born owner Alessandra Zurek."
+  "answer": 2,
+  "fact": "The menu includes a Mediterranean bowl, a perico arepa and pan de bono."
  },
  "osm-kb-donut-gallery-diner": {
   "type": "trivia",
@@ -1300,16 +1300,16 @@
  },
  "osm-kb-kazumi": {
   "type": "trivia",
-  "text": "Find out which chef runs Kazumi.",
-  "question": "Which chef runs Kazumi, a contemporary Japanese restaurant?",
+  "text": "Find out which edamame dish Kazumi serves.",
+  "question": "Which edamame dish is on Kazumi's menu?",
   "options": [
-   "Nobu Matsuhisa",
-   "Antonio Braschi",
-   "Masaharu Morimoto",
-   "José Andrés"
+   "Garlic edamame",
+   "Spicy edamame",
+   "Miso edamame",
+   "Truffle edamame"
   ],
-  "answer": 1,
-  "fact": "A contemporary Japanese restaurant run by chef Antonio Braschi."
+  "answer": 3,
+  "fact": "Kazumi's dishes include a tuna pizza and truffle edamame."
  },
  "osm-kb-kebo-restaurant": {
   "type": "trivia",
@@ -1339,29 +1339,29 @@
  },
  "osm-kb-la-scala": {
   "type": "trivia",
-  "text": "Find out who owns La Scala.",
-  "question": "Who owns La Scala, the Italian bistro in the Arcade Shopping Center?",
+  "text": "Find out when La Scala opened in the Arcade Shopping Center.",
+  "question": "In what year did La Scala open in the Arcade Shopping Center?",
   "options": [
-   "Antonio Braschi",
-   "Gabriela Silva",
-   "José Castellano",
-   "Chandra de Silva"
+   "2009",
+   "2013",
+   "2017",
+   "2021"
   ],
-  "answer": 3,
-  "fact": "La Scala is owned by Chandra de Silva."
+  "answer": 2,
+  "fact": "La Scala opened at the Arcade Shopping Center in 2017."
  },
  "osm-kb-lima-estilo-nikkei": {
   "type": "trivia",
-  "text": "Find out where the Lima Estilo Nikkei name began.",
-  "question": "In 2019, the García Calvo siblings started a restaurant also named Lima Estilo Nikkei in which city?",
+  "text": "Find out what Nikkei food blends.",
+  "question": "Lima Estilo Nikkei serves Nikkei food, a blend of Peruvian and which cuisine?",
   "options": [
-   "Lima",
-   "Buenos Aires",
-   "Montevideo",
-   "Santiago"
+   "Chinese",
+   "Korean",
+   "Thai",
+   "Japanese"
   ],
-  "answer": 1,
-  "fact": "The siblings started a Buenos Aires restaurant of the same name in 2019."
+  "answer": 3,
+  "fact": "Lima Estilo Nikkei serves Peruvian-Japanese Nikkei food such as truffled salmon belly nigiri and wasabi ceviche."
  },
  "osm-kb-luma": {
   "type": "trivia",
@@ -1417,16 +1417,16 @@
  },
  "osm-kb-paralia": {
   "type": "trivia",
-  "text": "Find out who runs Paralía's kitchen.",
-  "question": "Which chef, who helped open Claudie in Miami, now runs Paralía's kitchen?",
+  "text": "Find out which Greek spirit is on Paralía's drinks list.",
+  "question": "Which Greek spirit is on Paralía's drinks list?",
   "options": [
-   "Giorgio Rapicavoli",
-   "David Bracha",
-   "Jean Paul Desmaison",
-   "John Iatrellis"
+   "Raki",
+   "Pastis",
+   "Ouzo",
+   "Arak"
   ],
-  "answer": 3,
-  "fact": "Chef John Iatrellis, who helped open Claudie in Miami, now runs its kitchen."
+  "answer": 2,
+  "fact": "Paralía's drinks list features Greek wines, ouzo and cocktails made with local botanicals."
  },
  "osm-kb-rumbar": {
   "type": "trivia",
@@ -1469,16 +1469,16 @@
  },
  "osm-kb-the-empanada": {
   "type": "trivia",
-  "text": "Find out when the original The Empanada's opened.",
-  "question": "In what year did the original The Empanada's shop open on Key Biscayne?",
+  "text": "Find out how many empanada flavors The Empanada's makes.",
+  "question": "How many flavors of empanadas does The Empanada's make?",
   "options": [
-   "2007",
-   "2019",
-   "2013",
-   "2024"
+   "About 10",
+   "More than 25",
+   "More than 60",
+   "Exactly 12"
   ],
   "answer": 1,
-  "fact": "The Empanada's Key Biscayne shop is the original, opened in 2019."
+  "fact": "The Empanada's makes more than 25 flavors of Argentinean empanadas."
  },
  "osm-kb-the-golden-hog": {
   "type": "trivia",
@@ -1563,16 +1563,16 @@
  },
  "osm-n10138428303": {
   "type": "trivia",
-  "text": "Find out who owns Hometown Barbecue.",
-  "question": "Which restaurateur owns Hometown Barbecue?",
+  "text": "Find out what Hometown Barbecue specializes in.",
+  "question": "What does Hometown Barbecue specialize in?",
   "options": [
-   "Craig Bernstein",
-   "Kurt Zdesar",
-   "Costas Spiliadis",
-   "Billy Durney"
+   "Fried chicken",
+   "Pit-smoked meats",
+   "Sushi",
+   "Wood-fired pizza"
   ],
-  "answer": 3,
-  "fact": "Hometown Barbecue is owned by restaurateur Billy Durney."
+  "answer": 1,
+  "fact": "Hometown Barbecue specializes in pit-smoked meats."
  },
  "osm-n10138464476": {
   "type": "photo",
@@ -2350,29 +2350,20 @@
  },
  "osm-n12560451572": {
   "type": "trivia",
-  "text": "Find out what Pamplemousse's owner did before.",
-  "question": "Which San Diego restaurant did Pamplemousse on the Bay owner Francois Patanchon co-found?",
+  "text": "Find out which roots shape Pamplemousse on the Bay's menu.",
+  "question": "Pamplemousse on the Bay's menu is shaped by which country's roots?",
   "options": [
-   "Papagayo",
-   "Le Coq",
-   "Bleu Bohème",
-   "Cafe Chloe"
+   "Spanish",
+   "French",
+   "Greek",
+   "Moroccan"
   ],
-  "answer": 0,
-  "fact": "Owner Francois Patanchon co-founded Papagayo in San Diego."
+  "answer": 1,
+  "fact": "Menu is shaped by French roots and Mediterranean influence."
  },
  "osm-n12572225794": {
-  "type": "trivia",
-  "text": "Find out when chef Renato Viola started making pizza.",
-  "question": "By what age had Mister 01's chef Renato Viola apprenticed with pizza chefs?",
-  "options": [
-   "11",
-   "18",
-   "25",
-   "7"
-  ],
-  "answer": 0,
-  "fact": "Chef Renato Viola was raised in Southern Italy and apprenticed with pizza chefs by age 11."
+  "type": "photo",
+  "text": "Take a photo of the Mister 01 sign on South Dixie Highway."
  },
  "osm-n12616316399": {
   "type": "trivia",
@@ -2389,16 +2380,16 @@
  },
  "osm-n12631824770": {
   "type": "trivia",
-  "text": "Find out how Old Lisbon's owner first met it.",
-  "question": "How was owner Carlos Silva first connected to Old Lisbon?",
+  "text": "Find out which Portuguese cod dishes are on Old Lisbon's menu.",
+  "question": "Which Portuguese cod dishes are on Old Lisbon's menu?",
   "options": [
-   "He was its first chef",
-   "He built the dining room",
-   "He delivered its bread",
-   "He was its first customer"
+   "Bifana",
+   "Francesinha",
+   "Bacalhau",
+   "Caldo verde"
   ],
-  "answer": 3,
-  "fact": "Owner Carlos Silva arrived from Portugal in the 1990s and was the restaurant's first customer before buying it."
+  "answer": 2,
+  "fact": "Menu features bacalhau cod dishes, grilled octopus, seafood paella and pasteis de nata."
  },
  "osm-n12631824771": {
   "type": "trivia",
@@ -2586,16 +2577,16 @@
  },
  "osm-n13119700534": {
   "type": "trivia",
-  "text": "Find out where the first Mercato della Pescheria is.",
-  "question": "Mercato della Pescheria Miami Beach is the second location after which city?",
+  "text": "Find out when Mercato della Pescheria Miami Beach opened.",
+  "question": "In what year did Mercato della Pescheria Miami Beach open?",
   "options": [
-   "New York",
-   "Chicago",
-   "Los Angeles",
-   "Las Vegas"
+   "2014",
+   "2017",
+   "2019",
+   "2021"
   ],
-  "answer": 3,
-  "fact": "Mercato della Pescheria Miami Beach opened June 19, 2017 as the second Mercato della Pescheria after Las Vegas."
+  "answer": 1,
+  "fact": "Mercato della Pescheria Miami Beach opened June 19, 2017."
  },
  "osm-n13119702119": {
   "type": "trivia",
@@ -2612,16 +2603,16 @@
  },
  "osm-n13119804234": {
   "type": "trivia",
-  "text": "Find out who's behind Marabu.",
-  "question": "Which concept chef guides Marabu Restaurant's menu?",
+  "text": "Find out which floor of Brickell City Centre Marabu is on.",
+  "question": "Which floor of Brickell City Centre is Marabu Restaurant on?",
   "options": [
-   "Jorge Cabrera",
-   "Oscar del Rivero",
-   "Gastón Riveira",
-   "Giorgio Rapicavoli"
+   "Second",
+   "Third",
+   "Fourth",
+   "Fifth"
   ],
-  "answer": 0,
-  "fact": "Concept chef Jorge Cabrera guides the menu."
+  "answer": 2,
+  "fact": "Marabu Restaurant is located on the fourth floor of Brickell City Centre."
  },
  "osm-n13119878795": {
   "type": "trivia",
@@ -2954,7 +2945,7 @@
    "The founder's first dog"
   ],
   "answer": 1,
-  "fact": "Navi Coffee & Flowers is named after founder Razzy's mother, Navideh, who is the head floral designer."
+  "fact": "Navi Coffee & Flowers is named after founder Razzy's mother, Navideh."
  },
  "osm-n13577974501": {
   "type": "trivia",
@@ -3079,20 +3070,20 @@
    "1998"
   ],
   "answer": 3,
-  "fact": "Portobello Ristorante was opened in 1998 by Vladimir Rivas, with his wife Carolina Francis co-owning and leading the kitchen."
+  "fact": "Portobello Ristorante was opened in 1998 by Vladimir Rivas."
  },
  "osm-n13704236301": {
   "type": "trivia",
-  "text": "Find out which chef is behind The Grape Ape's menu.",
-  "question": "Which Miami chef is behind The Grape Ape's menu?",
+  "text": "Find out what The Grape Ape pairs with its food menu.",
+  "question": "What does The Grape Ape pair with its food menu?",
   "options": [
-   "Michael Schwartz",
-   "Michelle Bernstein",
-   "Giorgio Rapicavoli",
-   "Brad Kilgore"
+   "A craft beer list",
+   "A curated wine program",
+   "A sake bar",
+   "A cigar lounge"
   ],
-  "answer": 2,
-  "fact": "The Grape Ape's internationally inspired menu is by Miami chef Giorgio Rapicavoli."
+  "answer": 1,
+  "fact": "The Grape Ape pairs a curated wine program with its food menu."
  },
  "osm-n13717744385": {
   "type": "photo",
@@ -3181,17 +3172,8 @@
   "fact": "The Counter is located inside Miami International Airport, in the gate D33 area."
  },
  "osm-n13767195648": {
-  "type": "trivia",
-  "text": "Find out how big the original Versailles in Little Havana is.",
-  "question": "This Cafe Versailles is an airport stall. How many people does the original Little Havana Versailles seat?",
-  "options": [
-   "45",
-   "120",
-   "1,500",
-   "370"
-  ],
-  "answer": 3,
-  "fact": "The original Little Havana Versailles seats 370 people."
+  "type": "photo",
+  "text": "Take a photo of the Cafe Versailles coffee stall at Miami International Airport."
  },
  "osm-n13767195653": {
   "type": "photo",
@@ -3318,17 +3300,8 @@
   "fact": "Los Pinarenos Fruteria's original wooden building burned to the ground in a 1997 fire."
  },
  "osm-n14055084501": {
-  "type": "trivia",
-  "text": "Find out how Mister 01's chef came to Miami Beach.",
-  "question": "Under which visa did Mister 01's chef Renato Viola settle in Miami Beach?",
-  "options": [
-   "The H-1B visa",
-   "The E-2 visa",
-   "The L-1 visa",
-   "The O1 visa"
-  ],
-  "answer": 3,
-  "fact": "Chef Viola settled in Miami Beach under the O1 visa for extraordinary ability."
+  "type": "photo",
+  "text": "Take a photo of the Mister 01 sign on Alhambra Circle."
  },
  "osm-n14068490445": {
   "type": "trivia",
@@ -3598,16 +3571,16 @@
  },
  "osm-n2355909380": {
   "type": "trivia",
-  "text": "Find out whose cooking is on the Bacardi mojito bar's menu.",
-  "question": "The Bacardi mojito bar at Miami International Airport features dishes by which chef?",
+  "text": "Find out which concourse the Bacardi mojito bar is in.",
+  "question": "In which concourse of Miami International Airport's North Terminal is the Bacardi mojito bar?",
   "options": [
-   "Jose Andres",
-   "Norman Van Aken",
-   "Lorena Garcia",
-   "Michael Schwartz"
+   "Concourse D",
+   "Concourse E",
+   "Concourse H",
+   "Concourse J"
   ],
-  "answer": 2,
-  "fact": "Menu features dishes by chef Lorena Garcia."
+  "answer": 0,
+  "fact": "Mojito bar in the North Terminal, Concourse D, of Miami International Airport."
  },
  "osm-n2475853949": {
   "type": "trivia",
@@ -3667,16 +3640,16 @@
  },
  "osm-n2697912494": {
   "type": "trivia",
-  "text": "Find out what Captain's Tavern used to be.",
-  "question": "What did Bill Bowers turn into Captain's Tavern Restaurant?",
+  "text": "Find out when Captain's Tavern opened.",
+  "question": "In what year did Captain's Tavern Restaurant open?",
   "options": [
-   "A gas station",
-   "A church",
-   "A bank",
-   "An old post office"
+   "1965",
+   "1971",
+   "1980",
+   "1992"
   ],
-  "answer": 3,
-  "fact": "Bowers spent most of a year turning an old post office into the restaurant."
+  "answer": 1,
+  "fact": "Captain's Tavern Restaurant opened in 1971."
  },
  "osm-n2773788608": {
   "type": "trivia",
@@ -3735,16 +3708,16 @@
  },
  "osm-n3142367572": {
   "type": "trivia",
-  "text": "Find out where Spris's founder grew up.",
-  "question": "Spris founder Graziano Sbroggio grew up in a trattoria in which Italian city?",
+  "text": "Find out when Spris opened on Lincoln Road.",
+  "question": "In what year did Spris open on Lincoln Road?",
   "options": [
-   "Bologna",
-   "Florence",
-   "Palermo",
-   "Treviso"
+   "1984",
+   "1990",
+   "1998",
+   "2005"
   ],
-  "answer": 3,
-  "fact": "Founder Graziano Sbroggio grew up in a trattoria in Treviso, Italy."
+  "answer": 1,
+  "fact": "Graziano Sbroggio opened Spris on Lincoln Road in 1990."
  },
  "osm-n3142396994": {
   "type": "photo",
@@ -3985,7 +3958,7 @@
    "2008"
   ],
   "answer": 3,
-  "fact": "Joey's Italian Cuisine was opened in 2008 by Joey Goldman as the first restaurant in the Wynwood arts district."
+  "fact": "Joey's Italian Cuisine was opened in 2008 by Joey Goldman."
  },
  "osm-n3839885175": {
   "type": "trivia",
@@ -4019,16 +3992,16 @@
  },
  "osm-n3843182874": {
   "type": "trivia",
-  "text": "Find out which chef is behind The River Oyster Bar.",
-  "question": "Which chef is behind The River Seafood & Oyster Bar?",
+  "text": "Find out which gnocchi dish The River Oyster Bar serves.",
+  "question": "Which gnocchi dish is on The River Oyster Bar's menu?",
   "options": [
-   "David Bracha",
-   "Norman Van Aken",
-   "Allen Susser",
-   "Douglas Rodriguez"
+   "Pesto gnocchi",
+   "Gorgonzola gnocchi",
+   "Lobster gnocchi",
+   "Conch ragu gnocchi"
   ],
-  "answer": 0,
-  "fact": "Chef David Bracha is behind The River Seafood & Oyster Bar."
+  "answer": 3,
+  "fact": "The River Oyster Bar serves stone crabs in season and dishes such as conch ragu gnocchi."
  },
  "osm-n3992860906": {
   "type": "trivia",
@@ -4114,16 +4087,16 @@
  },
  "osm-n4000102006": {
   "type": "trivia",
-  "text": "Find out how long the original Frieze lasted.",
-  "question": "How many years was the original Frieze Ice Cream Factory shop in business before it closed?",
+  "text": "Find out why The Frieze reopened.",
+  "question": "Why did The Frieze Ice Cream Factory reopen after closing?",
   "options": [
-   "38",
-   "12",
-   "25",
-   "50"
+   "A court order",
+   "An outcry from customers",
+   "A film shoot",
+   "A city grant"
   ],
-  "answer": 0,
-  "fact": "The original Frieze shop closed after 38 years in business."
+  "answer": 1,
+  "fact": "The Frieze reopened after an outcry from customers over its closing."
  },
  "osm-n4000117180": {
   "type": "trivia",
@@ -4169,17 +4142,8 @@
   "fact": "Moshi Moshi is named for the Japanese phone greeting 'moshi moshi'."
  },
  "osm-n4001931789": {
-  "type": "trivia",
-  "text": "Find out where Mister O1's chef grew up.",
-  "question": "Where was Mister O1's chef Renato Viola raised?",
-  "options": [
-   "Northern Italy",
-   "Argentina",
-   "Southern Italy",
-   "France"
-  ],
-  "answer": 2,
-  "fact": "Chef Renato Viola was raised in Southern Italy and apprenticed with pizza chefs by age 11."
+  "type": "photo",
+  "text": "Take a photo of the Mister O1 sign on Michigan Avenue."
  },
  "osm-n4001948867": {
   "type": "trivia",
@@ -4227,7 +4191,7 @@
  "osm-n4004627908": {
   "type": "trivia",
   "text": "Find out how long Rosinella has been on Lincoln Road.",
-  "question": "Family-owned Rosinella has been on Lincoln Road since what year?",
+  "question": "Rosinella has been a trattoria on Lincoln Road since what year?",
   "options": [
    "1985",
    "2004",
@@ -4235,7 +4199,7 @@
    "2010"
   ],
   "answer": 2,
-  "fact": "Rosinella is a family-owned trattoria on Lincoln Road since 1997."
+  "fact": "Rosinella has been a trattoria on Lincoln Road since 1997."
  },
  "osm-n4012033196": {
   "type": "photo",
@@ -4649,7 +4613,7 @@
  "osm-n4835401421": {
   "type": "trivia",
   "text": "Find out how long Rincon Criollo has been open.",
-  "question": "Family-owned Rincon Criollo Restaurant has been open since what year?",
+  "question": "Rincon Criollo Restaurant has been open since what year?",
   "options": [
    "1972",
    "1989",
@@ -4657,7 +4621,7 @@
    "2005"
   ],
   "answer": 1,
-  "fact": "Rincon Criollo Restaurant is a family-owned Cuban restaurant that has been open since 1989."
+  "fact": "Rincon Criollo Restaurant is a Cuban restaurant that has been open since 1989."
  },
  "osm-n4860141024": {
   "type": "trivia",
@@ -4773,16 +4737,16 @@
  },
  "osm-n4953853228": {
   "type": "trivia",
-  "text": "Find out the nickname of one of Roma Bakery's owners.",
-  "question": "Roma Bakery co-owner Giacomo Bianchi goes by what nickname?",
+  "text": "Find out when Roma Bakery reopened after its fire.",
+  "question": "In what year did Roma Bakery reopen after its 2006 fire?",
   "options": [
-   "Jack",
-   "Gino",
-   "Mino",
-   "Jimmy"
+   "2007",
+   "2008",
+   "2010",
+   "2012"
   ],
-  "answer": 3,
-  "fact": "Family owned and operated by Mirtha and Giacomo \"Jimmy\" Bianchi."
+  "answer": 1,
+  "fact": "The bakery survived a fire in 2006 and reopened in 2008 with community support."
  },
  "osm-n4953857721": {
   "type": "photo",
@@ -4963,7 +4927,7 @@
  "osm-n5343497437": {
   "type": "trivia",
   "text": "Find out when Toni's Sushi opened.",
-  "question": "In what year did Toni's Sushi open as the first Japanese restaurant in Miami Beach?",
+  "question": "In what year did Toni's Sushi open?",
   "options": [
    "1972",
    "1987",
@@ -4971,7 +4935,7 @@
    "2003"
   ],
   "answer": 1,
-  "fact": "Toni’s sushis opened in 1987 as the first Japanese restaurant in Miami Beach."
+  "fact": "Toni’s sushis opened in 1987."
  },
  "osm-n5352806021": {
   "type": "photo",
@@ -5039,16 +5003,16 @@
  },
  "osm-n5623515622": {
   "type": "trivia",
-  "text": "Find out which chef is behind Pubbelly Sushi.",
-  "question": "Which chef makes the sushi and pan-Asian dishes at Pubbelly Sushi?",
+  "text": "Find out what the Tuna Pizza at Pubbelly Sushi is built on.",
+  "question": "At Pubbelly Sushi, the Tuna Pizza is built on what?",
   "options": [
-   "Chef Marco Ruiz",
-   "Chef Jose Mendin",
-   "Chef Daniel Ortiz",
-   "Chef Kenji Sato"
+   "Rice paper",
+   "A nori sheet",
+   "A crispy tortilla",
+   "Flatbread"
   ],
-  "answer": 1,
-  "fact": "Sushi and pan-Asian dishes by Chef Jose Mendin, paired with sake and microbrews."
+  "answer": 2,
+  "fact": "Pubbelly Sushi Miami Beach's Tuna Pizza is built on a crispy tortilla with garlic aioli and truffle oil."
  },
  "osm-n5629725240": {
   "type": "trivia",
@@ -5164,16 +5128,16 @@
  },
  "osm-n5814849753": {
   "type": "trivia",
-  "text": "Find out whose steakhouse Nusr-Et is.",
-  "question": "Nusr-Et in Brickell is the steakhouse of which chef?",
+  "text": "Find out which dessert Nusr-Et serves golden.",
+  "question": "Which dessert at Nusr-Et is served golden, with pistachios and Maras ice cream?",
   "options": [
-   "Gordon Ramsay",
-   "Wolfgang Puck",
-   "Salt Bae",
-   "Bobby Flay"
+   "Tiramisu",
+   "Flan",
+   "Cheesecake",
+   "Baklava"
   ],
-  "answer": 2,
-  "fact": "Nusr-Et brings the steakhouse of chef Salt Bae to Brickell."
+  "answer": 3,
+  "fact": "Dessert includes a golden baklava served with pistachios and Maras ice cream."
  },
  "osm-n5848695085": {
   "type": "trivia",
@@ -5326,17 +5290,8 @@
   "text": "Take a photo of the Spring Chicken sign near Gate D22 in Concourse D at Miami International Airport."
  },
  "osm-n5903100412": {
-  "type": "trivia",
-  "text": "Find out when the original Versailles started baking in house.",
-  "question": "In what year did the original Versailles add its on-site bakery?",
-  "options": [
-   "1998",
-   "1980",
-   "1989",
-   "2010"
-  ],
-  "answer": 0,
-  "fact": "The original Versailles added an on-site bakery in 1998 that bakes pastries and breads in house."
+  "type": "photo",
+  "text": "Take a photo of the Cafe Versailles Cuban café stall on level 1 at Miami International Airport."
  },
  "osm-n5903100414": {
   "type": "photo",
@@ -5404,16 +5359,16 @@
  },
  "osm-n5903100436": {
   "type": "trivia",
-  "text": "Find out when the Versailles behind this airport stall opened.",
-  "question": "In what year did Versailles, the Little Havana restaurant behind this airport stall, open?",
+  "text": "Find out which Cuban coffee drink this Cafe Versailles serves.",
+  "question": "Which Cuban coffee drink can travelers order at this Cafe Versailles?",
   "options": [
-   "1948",
-   "1971",
-   "1985",
-   "1999"
+   "Flat whites",
+   "Cortaditos",
+   "Chai lattes",
+   "Cold brew"
   ],
   "answer": 1,
-  "fact": "Airport stall of Versailles, the Little Havana restaurant that opened in 1971."
+  "fact": "Travelers can order cortaditos, empanadas, croquetas and fresh pastries from the Versailles menu."
  },
  "osm-n5905304698": {
   "type": "trivia",
@@ -5430,16 +5385,16 @@
  },
  "osm-n5906417801": {
   "type": "trivia",
-  "text": "Find out who runs Le Parc Café.",
-  "question": "Which bakery operates Le Parc Café at the Coral Gables Country Club?",
+  "text": "Find out where Le Parc Café is.",
+  "question": "Where is Le Parc Café located?",
   "options": [
-   "Zak the Baker",
-   "Bonjour Bakery",
-   "La Rosa Bakery",
-   "Vicky Bakery"
+   "The Biltmore Hotel",
+   "The Venetian Pool",
+   "Miracle Mile",
+   "The Coral Gables Golf & Country Club"
   ],
-  "answer": 1,
-  "fact": "Le Parc Café is operated by Bonjour Bakery."
+  "answer": 3,
+  "fact": "Le Parc Café is located at the Coral Gables Golf & Country Club."
  },
  "osm-n5912952894": {
   "type": "trivia",
@@ -5598,7 +5553,7 @@
    "February 6, 2009"
   ],
   "answer": 1,
-  "fact": "The company-owned Starbucks store opened on February 6, 2015."
+  "fact": "The Starbucks store opened on February 6, 2015."
  },
  "osm-n6020065937": {
   "type": "photo",
@@ -5609,17 +5564,8 @@
   "text": "Take a photo of the Miami Twice sign or storefront, with the shop's name in the shot."
  },
  "osm-n6023406956": {
-  "type": "trivia",
-  "text": "Find out who Old Lisbon's first customer was.",
-  "question": "Who was Old Lisbon's first customer, before buying the restaurant?",
-  "options": [
-   "Owner Carlos Silva",
-   "A local priest",
-   "The mayor of South Miami",
-   "A Portuguese diplomat"
-  ],
-  "answer": 0,
-  "fact": "Owner Carlos Silva was the restaurant's first customer before he bought it."
+  "type": "photo",
+  "text": "Take a photo of the Old Lisbon sign in South Miami."
  },
  "osm-n6023406978": {
   "type": "trivia",
@@ -5660,17 +5606,8 @@
   "text": "Take a photo of the Häagen-Dazs sign on Sunset Drive in South Miami, with the name in the shot."
  },
  "osm-n6025987565": {
-  "type": "trivia",
-  "text": "Find out who Cecile bakery is named after.",
-  "question": "Who is Cecile, the bakery on Sunset Drive, named after?",
-  "options": [
-   "The owner's mother",
-   "The owner's grandmother",
-   "A French film star",
-   "The first customer"
-  ],
-  "answer": 1,
-  "fact": "Cecile is named after the owner's grandmother, a name he gave his daughter."
+  "type": "photo",
+  "text": "Take a photo of Cecile's storefront on Sunset Drive."
  },
  "osm-n6028333314": {
   "type": "trivia",
@@ -6030,16 +5967,16 @@
  },
  "osm-n6082723883": {
   "type": "trivia",
-  "text": "Find out where the Mi Rinconcito Mexicano sisters are from.",
-  "question": "The sisters who run Mi Rinconcito Mexicano come from which Mexican state?",
+  "text": "Find out how long Mi Rinconcito Mexicano has served Little Havana.",
+  "question": "Since what year has Mi Rinconcito Mexicano served Little Havana?",
   "options": [
-   "Oaxaca",
-   "Jalisco",
-   "Hidalgo",
-   "Puebla"
+   "1998",
+   "2005",
+   "2012",
+   "2019"
   ],
-  "answer": 2,
-  "fact": "Mi Rinconcito Mexicano is run by sisters from Tulancigo, Hidalgo, Mexico, and has served Little Havana since 2005."
+  "answer": 1,
+  "fact": "Mi Rinconcito Mexicano has served Little Havana since 2005."
  },
  "osm-n6082726337": {
   "type": "photo",
@@ -6249,16 +6186,16 @@
  },
  "osm-n6114243285": {
   "type": "trivia",
-  "text": "Find out who runs Atlantis Cafe.",
-  "question": "Who has run the small family-owned Atlantis Cafe since 2006?",
+  "text": "Find out what bread Atlantis Cafe uses for its breakfast sandwiches.",
+  "question": "What bread does Atlantis Cafe use for its breakfast sandwiches?",
   "options": [
-   "Two brothers",
-   "A husband and wife",
-   "A mother and son",
-   "Three sisters"
+   "Brioche",
+   "Sourdough",
+   "Cuban bread",
+   "Bagels"
   ],
   "answer": 2,
-  "fact": "Small family-owned cafe run by a mother and son since 2006."
+  "fact": "Atlantis Cafe makes Cuban daily specials and breakfast sandwiches on Cuban bread."
  },
  "osm-n6173620650": {
   "type": "trivia",
@@ -6340,7 +6277,7 @@
    "October 2009"
   ],
   "answer": 1,
-  "fact": "The Arketekt by Aficionados opened in January 2017 as the first restaurant from the Aficionados wine and spirits boutique."
+  "fact": "The Arketekt by Aficionados opened in January 2017."
  },
  "osm-n6357125785": {
   "type": "trivia",
@@ -6644,7 +6581,7 @@
    "2019"
   ],
   "answer": 1,
-  "fact": "The Daily Creative Food Co opened in Edgewater in 2006 under owner Adam Meltzer."
+  "fact": "The Daily Creative Food Co opened in Edgewater in 2006."
  },
  "osm-n6820860987": {
   "type": "trivia",
@@ -6786,16 +6723,16 @@
  },
  "osm-n7149323685": {
   "type": "trivia",
-  "text": "Find out who runs Love Life Café.",
-  "question": "Who runs Love Life Café?",
+  "text": "Find out which oils Love Life Café cooks with instead of fryers.",
+  "question": "Love Life Café cooks without fryers, using extra-virgin olive oil and which other oil?",
   "options": [
-   "Joey and Lisa Goldman",
-   "Angel and Guillermina Hernandez",
-   "Veronica Menin and Diego Tosoni",
-   "Michael and Jacqueline Pirolo"
+   "Sunflower oil",
+   "Cold-pressed coconut oil",
+   "Canola oil",
+   "Peanut oil"
   ],
-  "answer": 2,
-  "fact": "Love Life Café is run by Veronica Menin and Diego Tosoni."
+  "answer": 1,
+  "fact": "Love Life Café cooks without fryers, using only extra-virgin olive oil and cold-pressed coconut oil."
  },
  "osm-n7150191720": {
   "type": "photo",
@@ -6857,16 +6794,16 @@
  },
  "osm-n7523390744": {
   "type": "trivia",
-  "text": "Find out when Rey Pizza's founder left Cuba.",
-  "question": "In what year did Rey Pizza founder Ramon Rodriguez emigrate from Cuba?",
+  "text": "Find out who started Rey Pizza with Mr. Rodriguez.",
+  "question": "Who started Rey Pizza with Mr. Rodriguez?",
   "options": [
-   "1965",
-   "1972",
-   "1980",
-   "1994"
+   "His brother Luis",
+   "His wife Margarita Rodriguez",
+   "His son Ramon Jr.",
+   "His cousin Elena"
   ],
-  "answer": 2,
-  "fact": "Founder Ramon Rodriguez was jailed twice in Cuba over his business ventures before emigrating in 1980."
+  "answer": 1,
+  "fact": "Rey Pizza was started by Mr. Rodriguez and his wife Margarita Rodriguez."
  },
  "osm-n7523588429": {
   "type": "trivia",
@@ -6904,16 +6841,16 @@
  },
  "osm-n7535708746": {
   "type": "trivia",
-  "text": "Find out how fast Rey Pizza grew.",
-  "question": "Rey Pizza opened its first shop in 1985. By what year had two more shops opened?",
+  "text": "Find out when Rey's Pizza opened.",
+  "question": "In what year did Rey's Pizza open?",
   "options": [
-   "1987",
-   "1990",
-   "1995",
+   "1979",
+   "1985",
+   "1992",
    "2001"
   ],
-  "answer": 0,
-  "fact": "Rey's Pizza was started by Mr. Rodriguez and his wife Margarita; two more shops opened by 1987."
+  "answer": 1,
+  "fact": "Rey's Pizza opened in 1985."
  },
  "osm-n7535718885": {
   "type": "trivia",
@@ -6982,16 +6919,16 @@
  },
  "osm-n763659225": {
   "type": "trivia",
-  "text": "Find out how many beers Barracuda can pour.",
-  "question": "How many taps did Lee Kessler grow Barracuda to after taking over in 2012?",
+  "text": "Find out what Barracuda was called when it opened.",
+  "question": "What was Barracuda called when it opened in 1994?",
   "options": [
-   "12",
-   "24",
-   "100",
-   "52"
+   "Blue Marlin",
+   "Crazy Flamingo",
+   "Salty Pelican",
+   "Coral Reef"
   ],
-  "answer": 3,
-  "fact": "Lee Kessler, a longtime regular, took over the bar in 2012 and grew the taps to 52."
+  "answer": 1,
+  "fact": "Barracuda opened in 1994 as a Crazy Flamingo before taking the Barracuda name in 1995."
  },
  "osm-n7844732312": {
   "type": "trivia",
@@ -7085,7 +7022,7 @@
    "Panama City, Panama"
   ],
   "answer": 2,
-  "fact": "The family first ran a restaurant in La Guaira, Venezuela before moving to Miami."
+  "fact": "China Lee's founding family first ran a restaurant in La Guaira, Venezuela before moving to Miami."
  },
  "osm-n8694449286": {
   "type": "photo",
@@ -7205,16 +7142,16 @@
  },
  "osm-n9170248719": {
   "type": "trivia",
-  "text": "Find out which chef is behind Cvltvra.",
-  "question": "Which chef is behind Cvltvra in Downtown Miami?",
+  "text": "Find out which hotel Cvltvra opened in.",
+  "question": "In which Downtown Miami hotel did Cvltvra open?",
   "options": [
-   "Niven Patel",
-   "Juan Chipoco",
-   "Eyal Shani",
-   "Sebastian La Rocca"
+   "The Setai",
+   "ME Miami",
+   "Faena Hotel",
+   "The Biltmore"
   ],
-  "answer": 3,
-  "fact": "Chef Sebastian La Rocca's Cvltvra opened at the ME Miami hotel in Downtown Miami."
+  "answer": 1,
+  "fact": "Cvltvra opened at the ME Miami hotel in Downtown Miami."
  },
  "osm-n9173305501": {
   "type": "trivia",
@@ -7258,7 +7195,7 @@
  "osm-n9397939004": {
   "type": "trivia",
   "text": "Find out when Arepasmania was founded.",
-  "question": "In what year was the family-owned Arepasmania founded?",
+  "question": "In what year was Arepasmania founded?",
   "options": [
    "2003",
    "2017",
@@ -7266,7 +7203,7 @@
    "2022"
   ],
   "answer": 1,
-  "fact": "Arepasmania is a family-owned business founded in 2017 by Colombian and Venezuelan founders."
+  "fact": "Arepasmania was founded in 2017 by Colombian and Venezuelan founders."
  },
  "osm-n9397956308": {
   "type": "photo",
@@ -7371,7 +7308,7 @@
    "1994"
   ],
   "answer": 3,
-  "fact": "Luis Galindo Latin America Restaurant is a family-owned restaurant established in 1994 in West Miami."
+  "fact": "Luis Galindo Latin America Restaurant was established in 1994 in West Miami."
  },
  "osm-n9791519417": {
   "type": "trivia",
@@ -7551,16 +7488,16 @@
  },
  "osm-r15731755": {
   "type": "trivia",
-  "text": "Learn about the commissioner this park honors.",
-  "question": "In what year did Jean Willis start serving as a South Miami commissioner?",
+  "text": "Find out what structure stands in Jean Willis Park.",
+  "question": "Which of these does Jean Willis Park feature?",
   "options": [
-   "1946",
-   "1956",
-   "1966",
-   "1976"
+   "A band shell",
+   "A splash pad",
+   "A gazebo",
+   "A dog run"
   ],
-  "answer": 1,
-  "fact": "The park honors Jean Willis, South Miami's first woman commissioner, who served from 1956 to 1978."
+  "answer": 2,
+  "fact": "Jean Willis Park features a gazebo, native trees and picnic tables."
  },
  "osm-r15789686": {
   "type": "photo",
@@ -7762,29 +7699,29 @@
  },
  "osm-w1178292587": {
   "type": "trivia",
-  "text": "Find out who's behind Do Not Sit On The Furniture.",
-  "question": "Which Miami Beach club owner owns Do Not Sit On The Furniture?",
+  "text": "Find out what Do Not Sit On The Furniture can be booked for besides tables.",
+  "question": "Besides table reservations, what can Do Not Sit On The Furniture be booked for?",
   "options": [
-   "Louis Puig",
-   "Dennis DeGori",
-   "DJ Behrouz",
-   "Roman Jones"
+   "Cooking classes",
+   "Yoga sessions",
+   "Private events",
+   "Art auctions"
   ],
   "answer": 2,
-  "fact": "Do Not Sit On The Furniture is owned by DJ Behrouz, a Miami Beach club owner."
+  "fact": "Do Not Sit On The Furniture offers table reservations and can be booked for private events."
  },
  "osm-w1178446527": {
   "type": "trivia",
-  "text": "Find out where CVI.CHE 105's chef is from.",
-  "question": "CVI.CHE 105 is a restaurant concept of a chef from which country?",
+  "text": "Find out which beef dish CVI.CHE 105 serves.",
+  "question": "Which Peruvian beef dish is on CVI.CHE 105's menu alongside its ceviches?",
   "options": [
-   "Argentina",
-   "Spain",
-   "Mexico",
-   "Peru"
+   "Anticuchos",
+   "Lomo saltado",
+   "Aji de gallina",
+   "Causa"
   ],
-  "answer": 3,
-  "fact": "A restaurant concept of Peruvian chef Juan Chipoco."
+  "answer": 1,
+  "fact": "Ceviches built on citrus, spice and seafood anchor the menu, alongside lomo saltado."
  },
  "osm-w1178446529": {
   "type": "trivia",
@@ -7960,16 +7897,16 @@
  },
  "osm-w1334847135": {
   "type": "trivia",
-  "text": "Find out how El Churrascaso's Bird Road spot runs.",
-  "question": "How does El Churrascaso Grill's Bird Road location operate?",
+  "text": "Find out what style of churrasco El Churrascaso Grill serves.",
+  "question": "What style of churrasco does El Churrascaso Grill Bird Road serve?",
   "options": [
-   "As a rooftop bar",
-   "As a food truck",
-   "Inside a mall food court",
-   "As a drive-thru only"
+   "Argentine",
+   "Brazilian",
+   "Uruguayan",
+   "Nicaraguan"
   ],
   "answer": 1,
-  "fact": "The Bird Road location operates as a food truck."
+  "fact": "El Churrascaso Grill Bird Road serves Brazilian-style churrasco."
  },
  "osm-w1334918470": {
   "type": "trivia",
@@ -8047,7 +7984,7 @@
    "John Lermayer"
   ],
   "answer": 2,
-  "fact": "The Dirty Rabbit Wynwood was opened by owners Andres San Martin and Johnathon Taborda."
+  "fact": "The Dirty Rabbit Wynwood was opened by Andres San Martin and Johnathon Taborda."
  },
  "osm-w1531679816": {
   "type": "trivia",
@@ -8553,16 +8490,16 @@
  },
  "osm-w316621086": {
   "type": "trivia",
-  "text": "Find out what Derek Kaplan did before the pies.",
-  "question": "What was founder Derek Kaplan's job before Fireman Derek's?",
+  "text": "Find out what Fireman Derek's ships nationwide.",
+  "question": "What does Fireman Derek's ship nationwide?",
   "options": [
-   "Lifeguard",
-   "Miami firefighter",
-   "Police officer",
-   "Paramedic"
+   "Coffee beans",
+   "Hot sauce",
+   "Pies",
+   "Cigars"
   ],
-  "answer": 1,
-  "fact": "Founder Derek Kaplan is a former Miami firefighter and Division I college football player."
+  "answer": 2,
+  "fact": "Fireman Derek's ships its pies nationwide and caters celebrations."
  },
  "osm-w317881244": {
   "type": "trivia",
@@ -9052,16 +8989,16 @@
  },
  "osm-w435881316": {
   "type": "trivia",
-  "text": "Find out who leads the kitchen at Jaguar.",
-  "question": "Which chef leads Jaguar Restaurant?",
+  "text": "Find out which dish Jaguar Restaurant specializes in.",
+  "question": "Which dish does Jaguar Restaurant specialize in?",
   "options": [
-   "Alberto Cabrera",
-   "Oscar del Rivero",
-   "Giorgio Rapicavoli",
-   "Michael Pirolo"
+   "Paella",
+   "Pho",
+   "Ceviche",
+   "Pierogi"
   ],
-  "answer": 1,
-  "fact": "Chef Oscar del Rivero leads the restaurant."
+  "answer": 2,
+  "fact": "Jaguar Restaurant specializes in ceviche and Latin American cuisine."
  },
  "osm-w435881982": {
   "type": "trivia",
@@ -9644,16 +9581,16 @@
  },
  "osm-w643553509": {
   "type": "trivia",
-  "text": "Find out which chef is behind Amara at Paraiso.",
-  "question": "Amara at Paraiso is a waterfront restaurant by which chef?",
+  "text": "Find out which studio designed the dining room at Amara at Paraiso.",
+  "question": "Which studio designed the dining room at Amara at Paraiso?",
   "options": [
-   "Jeremy Ford",
-   "Michael Schwartz",
-   "Michelle Bernstein",
-   "José Andrés"
+   "Rockwell Group",
+   "Meyer Davis Studio",
+   "Studio Gaia",
+   "Yabu Pushelberg"
   ],
   "answer": 1,
-  "fact": "A waterfront restaurant by chef Michael Schwartz."
+  "fact": "Amara at Paraiso's 4,500-square-foot dining room, designed by Meyer Davis Studio, opens to Biscayne Bay."
  },
  "osm-w646834187": {
   "type": "trivia",

@@ -307,6 +307,10 @@ const SENTENCES = [
 ];
 export function sentence(name, line) {
   if (/^Official name: |^Open 24 hours$/.test(line)) return null;
+  // An operator that is the place itself ("Yards Brewing Company is run by
+  // Yards Brewing Company") says nothing.
+  const runBy = line.match(/^Run by (.+)$/)?.[1] ?? (/^(.+) is run by \1\.$/i.test(line) ? name : null);
+  if (runBy && runBy.toLowerCase() === String(name).toLowerCase()) return null;
   if (/[.!?]["'\u201D\u2019]?$/.test(line)) return line;
   const inscription = line.match(/^Inscription: (\u201C.*\u201D)$/);
   if (inscription) return `The inscription on ${name} reads ${inscription[1]}.`;
@@ -706,6 +710,13 @@ export function importPlaces(elements, { catalog = [], region = 'miami', shape =
     if (fix?.drop) {
       dropped.reviewed.push({ id: label, name: place.name, why: fix.drop });
       continue;
+    }
+    // A tag the place's own page contradicts ("run by The Food Trust" at a
+    // market The Food Trust only lists as a partner): dropFacts holds the
+    // generated sentences to leave out.
+    if (fix?.dropFacts) {
+      place.facts = place.facts.filter((f) => !fix.dropFacts.includes(f));
+      if (place.factSources) place.factSources = Object.fromEntries(Object.entries(place.factSources).filter(([f]) => !fix.dropFacts.includes(f)));
     }
     // OSM misspells a few names; the research result has the place's own spelling.
     if (fix?.name) place.name = fix.name;

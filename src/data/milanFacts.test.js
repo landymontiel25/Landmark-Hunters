@@ -19,7 +19,9 @@ const ALL = REGION.landmarks;
 // OpenStreetMap still maps each one as open (checked 2026-12-09).
 const NO_FACTS = new Set(['trattoria-milanese', 'san-giorgio-ristorante-pizzeria', 'latteria-san-marco', 'mag-cafe-navigli', 'gelateria-la-romana-monza']);
 // Kept with fewer than five: only these facts had a source.
-const FEW_FACTS = new Set(['gelateria-marghera', 'via-italia-monza', 'saint-georges-premier-monza', 'ratana-milano']);
+// Ristorante Savini and Antica Trattoria dell'Uva lost their owner lines
+// (the Gatto and Villa families) to the shared owner rule on 2026-12-09.
+const FEW_FACTS = new Set(['gelateria-marghera', 'via-italia-monza', 'saint-georges-premier-monza', 'ratana-milano', 'ristorante-savini', 'antica-trattoria-delluva-monza']);
 
 describe('Milan facts', () => {
   it('has every landmark', () => {
