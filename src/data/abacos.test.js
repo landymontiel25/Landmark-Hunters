@@ -6,6 +6,7 @@ import { REGION_AREAS } from './cityAreas';
 import { CITIES } from '../screens/officialOnboardingSteps';
 import { TRIVIA_ANSWERS } from '../../api/_lib/triviaAnswers.js';
 import { IMAGE_CREDITS } from './imageCredits';
+import { checkPlace } from './factRules.js';
 
 // The owner's 30 Abacos places (2026-11-16), in the owner's order.
 const NAMES = [
@@ -44,17 +45,14 @@ describe('the Abacos', () => {
     }
   });
 
-  it('gives every place 3 facts, each with its source', () => {
-    for (const l of ABACOS_LANDMARKS) {
-      expect(l.facts).toHaveLength(3);
-      for (const f of l.facts) expect(l.factSources[f]).toMatch(/^https?:\/\//);
-    }
+  // Fact counts and sources: abacosFacts.test.js.
+  it('passes the shared fact rules (checkPlace, no dashes), and never links the hacked Grabbers site', () => {
+    expect(ABACOS_LANDMARKS.flatMap(checkPlace)).toEqual([]);
+    expect(JSON.stringify(ABACOS_LANDMARKS)).not.toMatch(/grabbersatsunset/);
   });
 
-  it('never uses an em dash, and never links the hacked Grabbers site', () => {
-    const text = JSON.stringify(ABACOS_LANDMARKS);
-    expect(text).not.toMatch(/—/);
-    expect(text).not.toMatch(/grabbersatsunset/);
+  it('never uses an en or em dash anywhere', () => {
+    expect(JSON.stringify(ABACOS_LANDMARKS)).not.toMatch(/[–—]/);
   });
 
   it('gives every place a mission: four-option trivia for the questions, a photo for the rest', () => {
