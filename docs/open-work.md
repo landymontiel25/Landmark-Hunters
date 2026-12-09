@@ -3,6 +3,55 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Aranjuez facts sourced (2026-12-09, NOT verified live)
+
+- **Every fact in `src/data/landmarks.aranjuez.js` now cites an https page**
+  (`factSources`). Of the 498 old facts on the 52 landmarks, none is kept
+  word for word: 191 are rewritten to what the source says (10 of them
+  corrected where the source disagreed) and 45 are new from the same pages,
+  236 facts in all; 35 of the 52 landmarks have 5 or more. 307 old facts
+  dropped (294 with no source found, 13 that broke the rules) and 9 new
+  ones left out. Left out on purpose: details where English and Spanish
+  Wikipedia disagree (the Church of San Antonio's builder, the bullring's
+  opening year, the Teatro Real Carlos III's reopening year, the Real
+  Cortijo's founding year, which is kept without the year, the Casa de
+  Infantes' architect and years, and the Casa de Caballeros y Oficios'
+  completion, kept as "began in 1584"); the canoe club's kayak and
+  paddleboard rentals (read from a script bundle, not a page); the Casa del
+  Labrador's closure and reopening dates; Almíbar's "opened in 1982" and
+  "third generation"; the Parterre restoration in progress; the Hispania
+  Nostra Red List line; side-business and event lines (Casa José's
+  Atelier, Postas' takeaway and private events, BierLab's take-home sales
+  and tastings, the canoe club's camps); and the two Rusiñol lines that
+  were about the painter and UNESCO, not the restaurant.
+- **Summaries rewritten plainly** from each landmark's own facts; the nine
+  with no facts get a neutral location line ("A restaurant in central
+  Aranjuez."). One tip stays (Alpajés); the rest went (weekday and hours
+  lines, "good value", booking slots for the rentals, the Carême terrace
+  that rested on careme.es, and the Teatro's program, whose site shows only
+  a maintenance page). No fact cites casa-pablo.com,
+  restaurantelaalmazara.com or careme.es (Casa Pablo cites casapablo.net);
+  the schema has no website field. The tagline ("Royal palace, riverside
+  gardens & strawberries") already passes.
+- **Still open:** Churrería Palomino, Dolce Fusione, El Tomate, Heladería
+  Isabelo, Heladería La Rotonda, Carême, La Almazara, Rusiñol and Tenta
+  Brewing keep 0 facts. OSM maps Carême (node 10913876743, website
+  caremejesusdelcerro.com), La Almazara (node 4038112564), Rusiñol (node
+  4038112561, "Resturante Rusiñol") and Tenta Brewing (node 8638394068) at
+  their points. "Isabelo" is mapped as a café (node 5981365488) about
+  800 m east of our point. Palomino, Dolce Fusione, El Tomate and La
+  Rotonda have no OSM element, and their points look typed by hand (round
+  coordinates); none is clearly closed, so all stay. Casa José, Casa
+  Pablo, the Fresón, the Falúas museum, Postas, BierLab, the Teatro and
+  the canoe club have 2 to 4 facts. Not verified live on a phone.
+- **`src/data/aranjuezFacts.test.js`** holds Aranjuez to the Cape Town
+  rules (no shared `factRules.js` yet) plus Spanish day names, staffing
+  (owner, chef, management, "led by", "third generation"), recurring
+  activities (guided tours, annual, events, tastings, camps), visiting
+  info, side-business lines, meal times and US spelling; every fact must
+  end in a period and name its place (name or a listed alias). It also
+  keeps the disputed and stale details above out.
+
 ## Cape Town facts sourced (2026-12-09, NOT verified live)
 
 - **Every fact in `src/data/landmarks.capetown.js` now cites an https page**
