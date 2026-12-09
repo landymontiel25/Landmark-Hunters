@@ -1,9 +1,9 @@
 {
  "category": "parks-nature",
- "count": 143,
- "commonsPhotos": 9,
- "commonsPhotoPct": 6.3,
- "withFacts": 143,
+ "count": 142,
+ "commonsPhotos": 18,
+ "commonsPhotoPct": 12.7,
+ "withFacts": 141,
  "withHours": 11,
  "photoSkips": [
   {
@@ -59,84 +59,6 @@
  ],
  "sample": [
   {
-   "id": "osm-w463514508",
-   "name": "Myres Bayside Park",
-   "topic": "park",
-   "lat": 25.727112,
-   "lng": -80.238629,
-   "photo": false,
-   "facts": [
-    "The park's full name is Kenneth M. Myers Bayside Park."
-   ],
-   "osmUrl": "https://www.openstreetmap.org/way/463514508"
-  },
-  {
-   "id": "osm-w76690420",
-   "name": "Miami Beach Botanical Garden",
-   "topic": "botanical garden",
-   "lat": 25.795683,
-   "lng": -80.135609,
-   "photo": true,
-   "facts": [
-    "The City of Miami Beach created the Garden Center here in 1962, opposite the Convention Center.",
-    "Three-acre garden with Japanese and Native gardens.",
-    "Landscape architect Raymond Jungles led a redesign focused on native plants and water conservation."
-   ],
-   "osmUrl": "https://www.openstreetmap.org/way/76690420"
-  },
-  {
-   "id": "osm-w638374314",
-   "name": "Tropical Audubon Society",
-   "topic": "nature center",
-   "lat": 25.704218,
-   "lng": -80.284256,
-   "photo": false,
-   "facts": [
-    "The site includes the historic Doc Thomas House, which offers guided tours.",
-    "Run by Tropical Audubon Society",
-    "About 5 m (17 ft) tall"
-   ],
-   "osmUrl": "https://www.openstreetmap.org/way/638374314"
-  },
-  {
-   "id": "osm-w1443103503",
-   "name": "Ludlam Park",
-   "topic": "park",
-   "lat": 25.701742,
-   "lng": -80.299954,
-   "photo": false,
-   "facts": [
-    "The park now bears the name Vice Mayor Robert C. Welsh Jr. Park.",
-    "Address: 7435 Southwest 66th Avenue, South Miami"
-   ],
-   "osmUrl": "https://www.openstreetmap.org/way/1443103503"
-  },
-  {
-   "id": "osm-w416557590",
-   "name": "Merrick Park",
-   "topic": "park",
-   "lat": 25.748825,
-   "lng": -80.263136,
-   "photo": false,
-   "facts": [
-    "The Coral Gables Farmers Market is held at Merrick Park.",
-    "Address: 405 Biltmore Way, Coral Gables"
-   ],
-   "osmUrl": "https://www.openstreetmap.org/way/416557590"
-  },
-  {
-   "id": "osm-w464453593",
-   "name": "Jose Marti Park",
-   "topic": "park",
-   "lat": 25.770139,
-   "lng": -80.200043,
-   "photo": false,
-   "facts": [
-    "The park covers 8.9 acres along the Miami River and is named for Cuban patriot and poet Jose Marti."
-   ],
-   "osmUrl": "https://www.openstreetmap.org/way/464453593"
-  },
-  {
    "id": "osm-w624805558",
    "name": "Venetia Park",
    "topic": "park",
@@ -144,216 +66,11 @@
    "lng": -80.277096,
    "photo": false,
    "facts": [
-    "Small neighborhood park, also listed as James T. Barker Park, with entrances on two opposite streets.",
-    "Has a bench swing, a log for children to play on and a water fountain.",
-    "Address: 1047 Venetia Avenue, Coral Gables"
+    "Small neighborhood park, listed as James T. Barker Park, with entrances on two opposite streets.",
+    "Venetia Park has a bench swing, a log for children to play on and a water fountain.",
+    "The 0.19-acre park is laid out in the style of an English flower garden."
    ],
    "osmUrl": "https://www.openstreetmap.org/way/624805558"
-  },
-  {
-   "id": "osm-w464453612",
-   "name": "Lecuona Park",
-   "topic": "park",
-   "lat": 25.772002,
-   "lng": -80.210041,
-   "photo": false,
-   "facts": [
-    "Listed in the City of Miami parks directory as Ernesto Lecuona Park."
-   ],
-   "osmUrl": "https://www.openstreetmap.org/way/464453612"
-  },
-  {
-   "id": "osm-w184076411",
-   "name": "Phillips Park",
-   "topic": "park",
-   "lat": 25.757649,
-   "lng": -80.256405,
-   "photo": false,
-   "facts": [
-    "Has tennis courts, a playground, a basketball court and an open field ringed by a running track."
-   ],
-   "osmUrl": "https://www.openstreetmap.org/way/184076411"
-  },
-  {
-   "id": "osm-w258236772",
-   "name": "Maurice Gibb Memorial Park",
-   "topic": "park",
-   "lat": 25.792802,
-   "lng": -80.144785,
-   "photo": false,
-   "facts": [
-    "The park honors Maurice Gibb of the Bee Gees.",
-    "The park has a music-themed playground."
-   ],
-   "osmUrl": "https://www.openstreetmap.org/way/258236772"
-  },
-  {
-   "id": "osm-w683973335",
-   "name": "Shenandoah Park",
-   "topic": "park",
-   "lat": 25.755341,
-   "lng": -80.229279,
-   "photo": false,
-   "facts": [
-    "The City of Miami held a ribbon cutting for the park's new pool and aquatic center.",
-    "Address: 1800 Southwest 21st Avenue, Miami"
-   ],
-   "osmUrl": "https://www.openstreetmap.org/way/683973335"
-  },
-  {
-   "id": "osm-w955510747",
-   "name": "Palmetum",
-   "topic": "garden",
-   "lat": 25.722537,
-   "lng": -80.277087,
-   "photo": false,
-   "facts": [
-    "Established in 1999",
-    "Run by University of Miami"
-   ],
-   "osmUrl": "https://www.openstreetmap.org/way/955510747"
-  },
-  {
-   "id": "osm-n358729231",
-   "name": "Lincoln Park",
-   "topic": "park",
-   "lat": 25.734267,
-   "lng": -80.240883,
-   "photo": false,
-   "facts": [
-    "Has a playground and a picnic shelter.",
-    "Has waterfront access, bike racks and picnic tables."
-   ],
-   "osmUrl": "https://www.openstreetmap.org/node/358729231"
-  },
-  {
-   "id": "osm-w167158230",
-   "name": "Kinloch Park",
-   "topic": "park",
-   "lat": 25.77646,
-   "lng": -80.27096,
-   "photo": false,
-   "facts": [
-    "Kinloch Park is also known as Charlie DeLucca Park.",
-    "Address: 455 Northwest 47th Avenue, Miami"
-   ],
-   "osmUrl": "https://www.openstreetmap.org/way/167158230"
-  },
-  {
-   "id": "osm-w547376265",
-   "name": "Pittman Park",
-   "topic": "park",
-   "lat": 25.751973,
-   "lng": -80.257013,
-   "photo": false,
-   "facts": [
-    "Small corner park with mowed lawn, benches and scattered shade trees.",
-    "Has no restrooms on site.",
-    "Address: 115 Merrick Way, Coral Gables"
-   ],
-   "osmUrl": "https://www.openstreetmap.org/way/547376265"
-  },
-  {
-   "id": "osm-r15789687",
-   "name": "Sewell Park",
-   "topic": "park",
-   "lat": 25.784833,
-   "lng": -80.224372,
-   "photo": false,
-   "facts": [
-    "E. G. Sewell Park is a 10.33-acre riverfront park on the Miami River.",
-    "The park is named for former Miami mayor E. G. Sewell."
-   ],
-   "osmUrl": "https://www.openstreetmap.org/relation/15789687"
-  },
-  {
-   "id": "osm-w235922050",
-   "name": "Trinity Pineland County Park",
-   "topic": "park",
-   "lat": 25.698652,
-   "lng": -80.31255,
-   "photo": false,
-   "facts": [
-    "Pine rockland habitat of about 10 acres managed as an Environmentally Endangered Land site."
-   ],
-   "osmUrl": "https://www.openstreetmap.org/way/235922050"
-  },
-  {
-   "id": "osm-w522268809",
-   "name": "Blanche Park",
-   "topic": "park",
-   "lat": 25.733872,
-   "lng": -80.242212,
-   "photo": false,
-   "facts": [
-    "Has a fenced dog park, a playground and picnic tables.",
-    "Address: 3045 Shipping Avenue, Miami"
-   ],
-   "osmUrl": "https://www.openstreetmap.org/way/522268809"
-  },
-  {
-   "id": "osm-n6110166485",
-   "name": "Fossilized Reef View",
-   "topic": "viewpoint",
-   "lat": 25.726361,
-   "lng": -80.148424,
-   "photo": false,
-   "facts": [
-    "Crandon Park's exposed fossil reef is about 100 by 300 meters.",
-    "The reef is made of rhizoliths, fossilized remains of ancient mangrove roots."
-   ],
-   "osmUrl": "https://www.openstreetmap.org/node/6110166485"
-  },
-  {
-   "id": "osm-w790427920",
-   "name": "Garden Club Park",
-   "topic": "park",
-   "lat": 25.759844,
-   "lng": -80.302436,
-   "photo": false,
-   "facts": [
-    "Run by City of West Miami"
-   ],
-   "osmUrl": "https://www.openstreetmap.org/way/790427920"
-  },
-  {
-   "id": "osm-w486209295",
-   "name": "Rainbow Village Park",
-   "topic": "park",
-   "lat": 25.796423,
-   "lng": -80.202319,
-   "photo": false,
-   "facts": [
-    "It is a City of Miami park listed in the city's parks directory."
-   ],
-   "osmUrl": "https://www.openstreetmap.org/way/486209295"
-  },
-  {
-   "id": "osm-w808920657",
-   "name": "1814 Brickell Park",
-   "topic": "park",
-   "lat": 25.755756,
-   "lng": -80.196733,
-   "photo": false,
-   "facts": [
-    "Also known as Tibor and Sheila Hollo Park, rededicated in the Hollos' honor in 2023.",
-    "Designed by Enea Garden Design as a pocket park, completed in 2012.",
-    "Has an elevated lawn lined by an allee of magnolia trees."
-   ],
-   "osmUrl": "https://www.openstreetmap.org/way/808920657"
-  },
-  {
-   "id": "osm-w236947942",
-   "name": "South Miami Park",
-   "topic": "park",
-   "lat": 25.730582,
-   "lng": -80.290494,
-   "photo": false,
-   "facts": [
-    "It is a City of South Miami park facility.",
-    "The park has rentable pavilions."
-   ],
-   "osmUrl": "https://www.openstreetmap.org/way/236947942"
   },
   {
    "id": "osm-w1424150065",
@@ -365,22 +82,324 @@
    "facts": [
     "A 1.3-acre park with tennis, handball and basketball courts and a playground.",
     "A raised wooden observation deck and a gazebo overlook a small lake.",
-    "Run by City of South Miami"
+    "Brewer Park is run by City of South Miami."
    ],
    "osmUrl": "https://www.openstreetmap.org/way/1424150065"
   },
   {
-   "id": "osm-w1420651228",
-   "name": "The Kampong",
-   "topic": "garden",
-   "lat": 25.715706,
-   "lng": -80.251279,
+   "id": "osm-w306044377",
+   "name": "Fred B. Hartnett Ponce Circle Park",
+   "topic": "park",
+   "lat": 25.745981,
+   "lng": -80.258498,
    "photo": false,
    "facts": [
-    "The Kampong is a botanical garden and one of the gardens of the National Tropical Botanical Garden.",
-    "Address: 4013 Douglas Road, Miami"
+    "Fred B. Hartnett Ponce Circle Park was renamed in 1994 for Fred B. Hartnett, Coral Gables mayor from 1955 to 1957.",
+    "The park was dedicated under its new name on April 30, 1995.",
+    "The park occupies land George Merrick planned in 1924 for a Crafts Section of artisan workshops."
    ],
-   "osmUrl": "https://www.openstreetmap.org/way/1420651228"
+   "osmUrl": "https://www.openstreetmap.org/way/306044377"
+  },
+  {
+   "id": "osm-w466294472",
+   "name": "Gerry Curtis Park",
+   "topic": "park",
+   "lat": 25.79258,
+   "lng": -80.234549,
+   "photo": false,
+   "facts": [
+    "Gerry Curtis Park has baseball, basketball, football and tennis facilities plus a racquetball court.",
+    "Gerry Curtis Park has a stadium, a swimming pool, a playground and a recreation center.",
+    "The park has a boat ramp, and computers are available to visitors."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/way/466294472"
+  },
+  {
+   "id": "osm-w624952975",
+   "name": "Orduna Dr-Miller Rd Triangle Park",
+   "topic": "park",
+   "lat": 25.719897,
+   "lng": -80.268616,
+   "photo": false,
+   "facts": [
+    "Small passive park of 0.25 acres in Coral Gables.",
+    "A city parks master plan recorded resident requests to turn the triangle into a neighborhood park with a tot lot."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/way/624952975"
+  },
+  {
+   "id": "osm-w835612848",
+   "name": "Miami Beach Convention Center Park",
+   "topic": "park",
+   "lat": 25.794086,
+   "lng": -80.135812,
+   "photo": false,
+   "facts": [
+    "The park was designed by the landscape architecture firm West 8.",
+    "A 16-foot sculpture by Jaume Plensa, Minna, was donated to the park by Irma and Norman Braman in 2022.",
+    "Miami Beach Convention Center Park is run by City of Miami Beach."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/way/835612848"
+  },
+  {
+   "id": "osm-w624805559",
+   "name": "Majorca Park",
+   "topic": "park",
+   "lat": 25.75445,
+   "lng": -80.274916,
+   "photo": false,
+   "facts": [
+    "Majorca Park is listed by Coral Gables among its pet-friendly parks.",
+    "Small park with a playground for young children and a large dog play area.",
+    "Native trees form a shade canopy over the grounds, with benches where adults can sit."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/way/624805559"
+  },
+  {
+   "id": "osm-w808920657",
+   "name": "1814 Brickell Park",
+   "topic": "park",
+   "lat": 25.755756,
+   "lng": -80.196733,
+   "photo": false,
+   "facts": [
+    "1814 Brickell Park is also known as Tibor and Sheila Hollo Park, rededicated in the Hollos' honor in 2023.",
+    "1814 Brickell Park was designed by Enea Garden Design as a pocket park, completed in 2012.",
+    "1814 Brickell Park has an elevated lawn lined by an allee of magnolia trees."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/way/808920657"
+  },
+  {
+   "id": "osm-w237024259",
+   "name": "Merrie Christmas Park",
+   "topic": "park",
+   "lat": 25.711375,
+   "lng": -80.259968,
+   "photo": true,
+   "facts": [
+    "Merrie Christmas Park has a playground and picnic tables, and dogs are allowed on leash.",
+    "The park covers about 5.4 acres, according to City of Miami parks mapping data.",
+    "The unstaffed park has an open area, parking and bike racks."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/way/237024259"
+  },
+  {
+   "id": "osm-n358709835",
+   "name": "Jose Marti Riverfront Park",
+   "topic": "park",
+   "lat": 25.770377,
+   "lng": -80.19977,
+   "photo": false,
+   "facts": [
+    "Jose Marti Riverfront Park has a playground, basketball and baseball courts and outdoor gym equipment.",
+    "Jose Marti Riverfront Park's adaptive redesign received WEDG waterfront design verification.",
+    "Wallace Roberts & Todd designed the riverfront park in 1985 with extensive public input."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/358709835"
+  },
+  {
+   "id": "osm-n358729231",
+   "name": "Lincoln Park",
+   "topic": "park",
+   "lat": 25.734267,
+   "lng": -80.240883,
+   "photo": false,
+   "facts": [
+    "Lincoln Park has a playground and a picnic shelter.",
+    "Lincoln Park has waterfront access, bike racks and picnic tables.",
+    "The Coconut Grove mini park on Jackson Avenue covers about 0.2 acres."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/358729231"
+  },
+  {
+   "id": "osm-w547376265",
+   "name": "Pittman Park",
+   "topic": "park",
+   "lat": 25.751973,
+   "lng": -80.257013,
+   "photo": false,
+   "facts": [
+    "Small corner park with mowed lawn, benches and scattered shade trees.",
+    "Pittman Park has no restrooms on site.",
+    "The 0.11-acre park has a pet clean-up station and is listed among Coral Gables dog-friendly parks."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/way/547376265"
+  },
+  {
+   "id": "osm-w217385712",
+   "name": "Brickell Park",
+   "topic": "park",
+   "lat": 25.767971,
+   "lng": -80.18906,
+   "photo": false,
+   "facts": [
+    "Brickell Park was donated to Miami by the Brickell family in 1921 as a preserve for the family mausoleum.",
+    "The Brickell Mausoleum was added to the National Register of Historic Places in 1989.",
+    "Brickell Park encompasses a pre-Columbian cemetery and village site."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/way/217385712"
+  },
+  {
+   "id": "osm-w466294473",
+   "name": "Melrose Park",
+   "topic": "park",
+   "lat": 25.804042,
+   "lng": -80.238548,
+   "photo": false,
+   "facts": [
+    "The park hosts an FPL SolarNow solar installation.",
+    "The park covers about 1.8 acres, according to City of Miami parks mapping data.",
+    "Facilities include a basketball court, a playground, a shelter and picnic tables."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/way/466294473"
+  },
+  {
+   "id": "osm-r8719332",
+   "name": "County Club Prado",
+   "topic": "park",
+   "lat": 25.753698,
+   "lng": -80.286274,
+   "photo": false,
+   "facts": [
+    "The Prado Entrance was designed in 1924 by Denman Fink, the city's Artistic Director.",
+    "The entrance includes a reflecting pool with pedestal fountains at each end.",
+    "The Prado is named after the Museo del Prado in Madrid."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/relation/8719332"
+  },
+  {
+   "id": "osm-w650168265",
+   "name": "Virginia Key Beach North Point Park",
+   "topic": "park",
+   "lat": 25.747793,
+   "lng": -80.152875,
+   "photo": false,
+   "facts": [
+    "The park has over 10 miles of mountain biking trails.",
+    "Amenities include BBQ areas, picnic tables, volleyball, walking trails and waterfront access.",
+    "The mountain bike trails were built to International Mountain Biking Association standards."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/way/650168265"
+  },
+  {
+   "id": "osm-r21226095",
+   "name": "Dante B Fassell Park",
+   "topic": "park",
+   "lat": 25.690502,
+   "lng": -80.285929,
+   "photo": false,
+   "facts": [
+    "Dante B Fassell Park was named for Dante Fascell, who served in the U.S. House of Representatives from 1955 to 1993.",
+    "Dante B Fassell Park has clay tennis courts."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/relation/21226095"
+  },
+  {
+   "id": "osm-w230514499",
+   "name": "Allapattah-Comstock Park",
+   "topic": "park",
+   "lat": 25.800735,
+   "lng": -80.225053,
+   "photo": false,
+   "facts": [
+    "A 13.9-acre community park in the Allapattah area.",
+    "Facilities mapped inside the park include a baseball field and a basketball court."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/way/230514499"
+  },
+  {
+   "id": "osm-w561127145",
+   "name": "Betsy Adams and the Coral Gables Garden Club Park",
+   "topic": "park",
+   "lat": 25.728349,
+   "lng": -80.284452,
+   "photo": false,
+   "facts": [
+    "Betsy Adams and the Coral Gables Garden Club Park honors Betsy Adams and the Coral Gables Garden Club, who turned the lot into a flowering park.",
+    "The park is on Alhambra Circle in Coral Gables.",
+    "The park was dedicated in 2018."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/way/561127145"
+  },
+  {
+   "id": "osm-n358729223",
+   "name": "Dinner Key Picnic Islands",
+   "topic": "park",
+   "lat": 25.724996,
+   "lng": -80.231689,
+   "photo": false,
+   "facts": [
+    "The islands are part of the City of Miami's Coconut Grove Waterfront and Spoil Islands planning area."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/358729223"
+  },
+  {
+   "id": "osm-w296082878",
+   "name": "Paradise Park",
+   "topic": "park",
+   "lat": 25.691426,
+   "lng": -80.164122,
+   "photo": false,
+   "facts": [
+    "Paradise Park opened in April 2023.",
+    "The park sits at the corner of Crandon Boulevard and McIntyre Street and covers about 12,500 square feet.",
+    "The land was once a Citgo gas station before the village bought it about twenty years before the opening."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/way/296082878"
+  },
+  {
+   "id": "osm-w424780035",
+   "name": "Buoy Park",
+   "topic": "park",
+   "lat": 25.777551,
+   "lng": -80.150642,
+   "photo": false,
+   "facts": [
+    "Buoy Park has a walking route of about 0.7 miles."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/way/424780035"
+  },
+  {
+   "id": "osm-w184076408",
+   "name": "Brothers to the Rescue Memorial Park",
+   "topic": "park",
+   "lat": 25.747107,
+   "lng": -80.3124,
+   "photo": false,
+   "facts": [
+    "Brothers to the Rescue Memorial Park honors the four Brothers to the Rescue members killed in the February 24, 1996 shootdown.",
+    "A Miami-Dade County park used for baseball, softball and walking.",
+    "Improvements marked with a 2025 ribbon cutting added ADA-compliant bleachers."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/way/184076408"
+  },
+  {
+   "id": "osm-w76684242",
+   "name": "Flamingo Park",
+   "topic": "park",
+   "lat": 25.784444,
+   "lng": -80.138595,
+   "photo": false,
+   "facts": [
+    "Flamingo Park includes tennis courts, a swimming pool and handball courts.",
+    "Flamingo Park's ballfield, Flamingo Field, hosted New York Giants spring training in 1934 and 1935.",
+    "A 2005 playground redesign added a rock-climbing wall and a 1950s choo-choo train."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/way/76684242"
+  },
+  {
+   "id": "osm-w461404528",
+   "name": "Lisbon Park",
+   "topic": "park",
+   "lat": 25.761534,
+   "lng": -80.283507,
+   "photo": false,
+   "facts": [
+    "Lisbon Park is listed by Coral Gables among its pet-friendly parks.",
+    "Micro park on a single lot with a walking path, a water feature and a drinking fountain.",
+    "The park has no restrooms, and visitors park on nearby residential streets."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/way/461404528"
   }
  ],
  "points": [
@@ -392,11 +411,6 @@
   [
    25.752087,
    -80.269517,
-   0
-  ],
-  [
-   25.752473,
-   -80.257886,
    0
   ],
   [
@@ -532,7 +546,7 @@
   [
    25.756692,
    -80.289474,
-   0
+   1
   ],
   [
    25.705815,
@@ -572,12 +586,12 @@
   [
    25.708071,
    -80.152787,
-   0
+   1
   ],
   [
    25.69163,
    -80.155906,
-   0
+   1
   ],
   [
    25.758447,
@@ -822,7 +836,7 @@
   [
    25.764968,
    -80.192685,
-   0
+   1
   ],
   [
    25.682589,
@@ -842,12 +856,12 @@
   [
    25.748825,
    -80.263136,
-   0
+   1
   ],
   [
    25.711375,
    -80.259968,
-   0
+   1
   ],
   [
    25.795683,
@@ -1012,7 +1026,7 @@
   [
    25.762969,
    -80.196141,
-   0
+   1
   ],
   [
    25.779321,
@@ -1037,7 +1051,7 @@
   [
    25.715706,
    -80.251279,
-   0
+   1
   ],
   [
    25.766538,
@@ -1092,7 +1106,7 @@
   [
    25.792252,
    -80.202291,
-   0
+   1
   ],
   [
    25.75011,

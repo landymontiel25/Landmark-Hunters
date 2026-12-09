@@ -1,8 +1,8 @@
 {
  "category": "airports",
  "count": 2,
- "commonsPhotos": 1,
- "commonsPhotoPct": 50,
+ "commonsPhotos": 2,
+ "commonsPhotoPct": 100,
  "withFacts": 2,
  "withHours": 0,
  "photoSkips": [
@@ -19,9 +19,11 @@
    "topic": "airport",
    "lat": 25.783463,
    "lng": -80.17755,
-   "photo": false,
+   "photo": true,
    "facts": [
-    "Public-use seaplane base on Watson Island, 2 miles east of downtown Miami"
+    "Public-use seaplane base on Watson Island, 2 miles east of downtown Miami.",
+    "Chalk's airline built a terminal on Watson Island in 1926 and flew from the island for over 75 years.",
+    "Tropic Ocean Airways flies scheduled seaplane service from the base to North Bimini."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/1327354294"
   },
@@ -33,9 +35,9 @@
    "lng": -80.291882,
    "photo": true,
    "facts": [
-    "Began as Pan American Field, built by Pan American Airways on 116 acres on NW 36th Street",
-    "Pan American Field was officially dedicated on January 9, 1929",
-    "Its first terminal was designed by Delano & Aldrich of New York City"
+    "Miami International Airport began as Pan American Field, built by Pan American Airways on 116 acres on NW 36th Street.",
+    "Pan American Field was officially dedicated on January 9, 1929.",
+    "Miami International Airport's first terminal was designed by Delano & Aldrich of New York City."
    ],
    "osmUrl": "https://www.openstreetmap.org/way/113657169"
   }
@@ -49,7 +51,7 @@
   [
    25.783463,
    -80.17755,
-   0
+   1
   ]
  ]
 }

@@ -16,6 +16,7 @@ import {
   okWebFact,
   withWebFacts,
   rebuildFromPack,
+  sentence,
 } from './transform.js';
 import { isClosedNow } from '../../src/lib/nearbyPicks.js';
 import { tierQuestion } from '../../src/lib/ratingFlow.js';
@@ -128,35 +129,59 @@ describe('osmHoursToApp', () => {
 });
 
 describe('facts', () => {
-  it('states only what the tags say', () => {
-    expect(factsFromTags({ cuisine: 'cuban', start_date: '1971', outdoor_seating: 'yes', 'diet:vegan': 'yes' }, 'food')).toEqual([
-      'Serves Cuban food',
-      'Opened in 1971',
-      'Has outdoor seating',
-      'Has vegan options',
+  // Full sentences naming the place (owner, 2026-12-09, src/data/factRules.js).
+  it('states only what the tags say, as full sentences naming the place', () => {
+    const tags = (t) => ({ name: 'Casa', ...t });
+    expect(factsFromTags(tags({ cuisine: 'cuban', start_date: '1971', outdoor_seating: 'yes', 'diet:vegan': 'yes' }), 'food')).toEqual([
+      'Casa serves Cuban food.',
+      'Casa opened in 1971.',
+      'Casa has outdoor seating.',
+      'Casa has vegan options.',
     ]);
-    expect(factsFromTags({ cuisine: 'coffee_shop' }, 'food')).toEqual(['Serves coffee']);
-    expect(factsFromTags({ cuisine: 'seafood;fish' }, 'food')).toEqual(['Serves seafood and fish']);
-    expect(factsFromTags({ cuisine: 'mexican;venezuelan;international' }, 'food')).toEqual(['Serves Mexican and Venezuelan food']);
-    expect(factsFromTags({ cuisine: 'italian;pizza' }, 'food')).toEqual(['Serves Italian food, plus pizza']);
-    expect(factsFromTags({ cuisine: 'burger;sandwich' }, 'food')).toEqual(['Serves burgers and sandwiches']);
-    expect(factsFromTags({ cuisine: 'portuguese' }, 'food')).toEqual(['Serves Portuguese food']);
+    expect(factsFromTags(tags({ cuisine: 'coffee_shop' }), 'food')).toEqual(['Casa serves coffee.']);
+    expect(factsFromTags(tags({ cuisine: 'seafood;fish' }), 'food')).toEqual(['Casa serves seafood and fish.']);
+    expect(factsFromTags(tags({ cuisine: 'mexican;venezuelan;international' }), 'food')).toEqual(['Casa serves Mexican and Venezuelan food.']);
+    expect(factsFromTags(tags({ cuisine: 'italian;pizza' }), 'food')).toEqual(['Casa serves Italian food, plus pizza.']);
+    expect(factsFromTags(tags({ cuisine: 'burger;sandwich' }), 'food')).toEqual(['Casa serves burgers and sandwiches.']);
+    expect(factsFromTags(tags({ cuisine: 'portuguese' }), 'food')).toEqual(['Casa serves Portuguese food.']);
+    expect(factsFromTags(tags({ takeaway: 'yes', internet_access: 'wlan', wheelchair: 'yes', operator: 'City of Miami' }), 'food')).toEqual([
+      'Casa is run by City of Miami.',
+      'Casa has Wi-Fi.',
+      'Casa is wheelchair accessible.',
+      'Casa offers takeout.',
+    ]);
+    // An official name is a name, not a fact; "Open 24 hours" is opening hours.
+    expect(factsFromTags(tags({ official_name: 'Casa Cubana Inc', opening_hours: '24/7' }), 'food')).toEqual([]);
+    expect(factsFromTags(tags({ alt_name: 'Casa Habana' }), 'food')).toEqual(['Casa is also known as Casa Habana.']);
     // No chain-level lines: a brand adds nothing, and a branch's operator is the chain.
-    expect(factsFromTags({ brand: 'The Cheesecake Factory' }, 'food')).toEqual([]);
-    expect(factsFromTags({ brand: 'Starbucks', operator: 'Starbucks Coffee Company' }, 'food')).toEqual([]);
-    expect(factsFromTags({ leisure: 'pitch', sport: 'tennis;pickleball', surface: 'hard', lit: 'yes' }, 'sports')).toEqual([
-      'Set up for tennis and pickleball',
-      'Hard surface',
-      'Lit for night play',
+    expect(factsFromTags({ name: 'The Cheesecake Factory', brand: 'The Cheesecake Factory' }, 'food')).toEqual([]);
+    expect(factsFromTags({ name: 'Starbucks', brand: 'Starbucks', operator: 'Starbucks Coffee Company' }, 'food')).toEqual([]);
+    expect(factsFromTags({ name: 'Flagler Courts', leisure: 'pitch', sport: 'tennis;pickleball', surface: 'hard', lit: 'yes' }, 'sports')).toEqual([
+      'Flagler Courts is set up for tennis and pickleball.',
+      'Flagler Courts has a hard surface.',
+      'Flagler Courts is lit for night play.',
     ]);
-    expect(factsFromTags({ capacity: '64767' }, 'stadiums')).toEqual(['Seats 64,767']);
-    expect(factsFromTags({}, 'food')).toEqual([]);
+    expect(factsFromTags({ name: 'Field', surface: 'artificial_turf' }, 'sports')).toEqual(['Field has an artificial turf surface.']);
+    expect(factsFromTags({ name: 'Hard Rock Stadium', capacity: '64767' }, 'stadiums')).toEqual(['Hard Rock Stadium seats 64,767.']);
+    expect(factsFromTags(tags({}), 'food')).toEqual([]);
+    // With no name there is nothing to name.
+    expect(factsFromTags({ cuisine: 'cuban' }, 'food')).toEqual([]);
     // No "Address: ..." line (review, 2026-12-09).
-    expect(factsFromTags({ 'addr:housenumber': '1600', 'addr:street': 'Washington Avenue', 'addr:city': 'Miami Beach' }, 'food')).toEqual([]);
+    expect(factsFromTags(tags({ 'addr:housenumber': '1600', 'addr:street': 'Washington Avenue', 'addr:city': 'Miami Beach' }), 'food')).toEqual([]);
   });
   it('ignores malformed dates', () => {
-    expect(factsFromTags({ start_date: 'ca. 1950s' }, 'food')).toEqual([]);
-    expect(factsFromTags({ start_date: '3021' }, 'food')).toEqual([]);
+    expect(factsFromTags({ name: 'Casa', start_date: 'ca. 1950s' }, 'food')).toEqual([]);
+    expect(factsFromTags({ name: 'Casa', start_date: '3021' }, 'food')).toEqual([]);
+  });
+  it('turns a short line into a sentence, and leaves a sentence as it is', () => {
+    expect(sentence('Casa', 'Serves Cuban food')).toBe('Casa serves Cuban food.');
+    expect(sentence('Casa', 'Founded in 1971')).toBe('Casa was founded in 1971.');
+    expect(sentence('Casa', 'Home of Miami Hurricanes')).toBe('Casa is home to Miami Hurricanes.');
+    expect(sentence('Casa', '21 and over')).toBe('Casa is for ages 21 and over.');
+    expect(sentence('Casa', 'Inscription: \u201CIn memory\u201D')).toBe('The inscription on Casa reads \u201CIn memory\u201D.');
+    expect(sentence('Casa', 'Official name: Casa Cubana Inc')).toBeNull();
+    expect(sentence('Casa', 'Casa serves Cuban food.')).toBe('Casa serves Cuban food.');
+    expect(sentence('Casa', 'Has a playground built in 1950.')).toBe('Has a playground built in 1950.');
   });
   it('reads Wikidata claims with labels', () => {
     const entity = {
@@ -201,9 +226,9 @@ describe('toPlace', () => {
   });
   it('skips a Wikidata namesake the name already says', () => {
     const p = toPlace(node(8, { aeroway: 'aerodrome', iata: 'MIA', name: 'Miami International Airport' }), { wikidataFacts: ['Opened in 1928', 'Named after Miami'] });
-    expect(p.facts).toEqual(['Opened in 1928']);
+    expect(p.facts).toEqual(['Miami International Airport opened in 1928.']);
     const q = toPlace(node(9, { leisure: 'park', name: 'Bayfront Park' }), { wikidataFacts: ['Named after Julia Tuttle'] });
-    expect(q.facts).toEqual(['Named after Julia Tuttle']);
+    expect(q.facts).toEqual(['Bayfront Park is named after Julia Tuttle.']);
   });
   it('leaves facts empty and the fee unknown when OSM has neither', () => {
     const p = toPlace(node(5, { leisure: 'park', name: 'Tiny Park' }));
@@ -213,11 +238,11 @@ describe('toPlace', () => {
   it("cites the element's OpenStreetMap page for facts read off its tags, not for Wikidata facts", () => {
     const p = toPlace(node(7, { amenity: 'restaurant', name: 'Casa', cuisine: 'cuban', outdoor_seating: 'yes' }), { wikidataFacts: ['Founded in 1971'] });
     const osm = 'https://www.openstreetmap.org/node/7';
-    expect(p.facts).toEqual(['Founded in 1971', 'Serves Cuban food', 'Has outdoor seating']);
-    expect(p.factSources).toEqual({ 'Serves Cuban food': osm, 'Has outdoor seating': osm });
+    expect(p.facts).toEqual(['Casa was founded in 1971.', 'Casa serves Cuban food.', 'Casa has outdoor seating.']);
+    expect(p.factSources).toEqual({ 'Casa serves Cuban food.': osm, 'Casa has outdoor seating.': osm });
     // With a wikidata tag, the Wikidata fact cites the item.
     const w = toPlace(node(7, { amenity: 'restaurant', name: 'Casa', cuisine: 'cuban', wikidata: 'Q42' }), { wikidataFacts: ['Founded in 1971'] });
-    expect(w.factSources).toEqual({ 'Founded in 1971': 'https://www.wikidata.org/wiki/Q42', 'Serves Cuban food': osm });
+    expect(w.factSources).toEqual({ 'Casa was founded in 1971.': 'https://www.wikidata.org/wiki/Q42', 'Casa serves Cuban food.': osm });
     // A branch tagged with its chain's item gets none of the chain's facts.
     const b = toPlace(node(7, { amenity: 'cafe', name: 'Starbucks', brand: 'Starbucks', 'brand:wikidata': 'Q37158', wikidata: 'Q37158' }), { wikidataFacts: ['Founded in 1971'] });
     expect(b.facts).toEqual([]);
@@ -226,9 +251,9 @@ describe('toPlace', () => {
     const c = toPlace(node(7, { amenity: 'cinema', name: 'Cinépolis', brand: 'Cinépolis', wikidata: 'Q99' }), {
       wikidataFacts: ['Opened in 2008', 'Owned by Cinépolis of the United States', 'Run by Cinépolis'],
     });
-    expect(c.facts).toEqual(['Opened in 2008']);
+    expect(c.facts).toEqual(['Cinépolis opened in 2008.']);
     const d = toPlace(node(7, { leisure: 'park', name: 'A Park', wikidata: 'Q98' }), { wikidataFacts: ['Run by City of Miami'] });
-    expect(d.facts).toEqual(['Run by City of Miami']);
+    expect(d.facts).toEqual(['A Park is run by City of Miami.']);
     // An address-located place's osmUrl is the address's object, not this place.
     const q = toPlace({ ...node(7, { amenity: 'restaurant', name: 'Casa', cuisine: 'cuban' }), placeId: 'osm-kb-casa', osmUrl: osm });
     expect(q.factSources).toBeUndefined();
@@ -369,18 +394,37 @@ describe('web facts', () => {
     const p = {
       id: 'x',
       name: 'X',
-      facts: ['Has a playground', 'Old web fact.', 'Kept web fact.'],
+      facts: ['X has a playground.', 'Old web fact.', 'Kept web fact.'],
       osmUrl: osm,
-      factSources: { 'Kept web fact.': url, 'Has a playground': osm, 'Old web fact.': url },
+      factSources: { 'Kept web fact.': url, 'X has a playground.': osm, 'Old web fact.': url },
       mission: { type: 'photo', text: 'Take a photo.' },
     };
     const web = { x: { facts: [{ text: 'Kept web fact.', url }, { text: 'Old web fact.', url }] } };
     expect(JSON.stringify(rebuildFromPack(p, web))).toBe(JSON.stringify(p));
     const next = { x: { facts: [{ text: 'Kept web fact.', url }, { text: 'New web fact.', url }] } };
     const out = rebuildFromPack(p, next);
-    expect(out.facts).toEqual(['Has a playground', 'Kept web fact.', 'New web fact.']);
-    expect(out.factSources).toEqual({ 'Kept web fact.': url, 'Has a playground': osm, 'New web fact.': url });
+    expect(out.facts).toEqual(['X has a playground.', 'Kept web fact.', 'New web fact.']);
+    expect(out.factSources).toEqual({ 'Kept web fact.': url, 'X has a playground.': osm, 'New web fact.': url });
     expect(Object.keys(out)).toEqual(Object.keys(p));
+  });
+
+  it("writes an older pack's short OSM and Wikidata lines as sentences, sources and all", () => {
+    const osm = 'https://www.openstreetmap.org/node/1';
+    const wd = 'https://www.wikidata.org/wiki/Q1';
+    const p = {
+      id: 'x',
+      name: 'Casa',
+      facts: ['Opened in 1971', 'Built in 1950 by the city.', 'Serves Cuban food', 'Official name: Casa Inc', 'Offers takeout'],
+      osmUrl: osm,
+      wikidata: 'Q1',
+      factSources: { 'Opened in 1971': wd, 'Built in 1950 by the city.': url, 'Serves Cuban food': osm, 'Official name: Casa Inc': osm, 'Offers takeout': osm },
+    };
+    const web = { x: { facts: [{ text: 'Built in 1950 by the city.', url }] } };
+    const out = rebuildFromPack(p, web);
+    expect(out.facts).toEqual(['Casa opened in 1971.', 'Built in 1950 by the city.', 'Casa serves Cuban food.', 'Casa offers takeout.']);
+    expect(out.factSources).toEqual({ 'Casa opened in 1971.': wd, 'Built in 1950 by the city.': url, 'Casa serves Cuban food.': osm, 'Casa offers takeout.': osm });
+    // A second rebuild changes nothing.
+    expect(JSON.stringify(rebuildFromPack(out, web))).toBe(JSON.stringify(out));
   });
 
   it('keeps the OpenStreetMap source of the facts it keeps', () => {

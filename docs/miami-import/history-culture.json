@@ -1,8 +1,8 @@
 {
  "category": "history-culture",
  "count": 33,
- "commonsPhotos": 10,
- "commonsPhotoPct": 30.3,
+ "commonsPhotos": 11,
+ "commonsPhotoPct": 33.3,
  "withFacts": 33,
  "withHours": 2,
  "photoSkips": [
@@ -35,7 +35,9 @@
    "lng": -80.129788,
    "photo": true,
    "facts": [
-    "The bust in Collins Park was presented to Miami Beach by the city of Leon, Nicaragua, in 1959."
+    "The bust in Collins Park was presented to Miami Beach by the city of Leon, Nicaragua, in 1959.",
+    "Debayle and his wife Casimira Sacasa are buried in Leon Cathedral, where poet Ruben Dario rests.",
+    "His daughter Salvadora Debayle married Anastasio Somoza Garcia, later ruler of Nicaragua, in 1919."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/6579421487"
   },
@@ -47,9 +49,9 @@
    "lng": -80.284978,
    "photo": true,
    "facts": [
-    "Designed by H. George Fink and Denman Fink to look like a lighthouse.",
-    "Built in 1924, it conceals a steel water tank inside reinforced concrete.",
-    "Part of the city water supply until 1931, then abandoned."
+    "Alhambra Water Tower was designed by H. George Fink and Denman Fink to look like a lighthouse.",
+    "Built in 1924, Alhambra Water Tower conceals a steel water tank inside reinforced concrete.",
+    "Alhambra Water Tower was part of the city water supply until 1931, then abandoned."
    ],
    "osmUrl": "https://www.openstreetmap.org/way/435585913"
   },
@@ -61,7 +63,7 @@
    "lng": -80.186048,
    "photo": true,
    "facts": [
-    "Sculpted by Edward Codere and dedicated in Bayfront Park in 1943.",
+    "Dade County War Memorial was sculpted by Edward Codere and dedicated in Bayfront Park in 1943.",
     "Depression Moderne structure topped by an eagle, listing Dade County World War II dead.",
     "A 1990s update added the names of more than 500 Dade Countians."
    ],
@@ -76,8 +78,8 @@
    "photo": false,
    "facts": [
     "A 110-foot obelisk honoring Henry Flagler, who died in 1913.",
-    "Four 18-foot statues at its base represent education, industry, prosperity and pioneering spirit.",
-    "Commissioned by Carl Fisher and designed by sculptor H.P. Peterson."
+    "Four 18-foot statues at the base of the Flagler Memorial Monument represent education, industry, prosperity and the pioneer spirit.",
+    "Flagler Memorial Monument was commissioned by Carl Fisher and designed by sculptor H.P. Peterson."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/358695896"
   },
@@ -91,7 +93,7 @@
    "facts": [
     "The 10-foot bronze statue shows Tuttle holding oranges and blossoms.",
     "Scenes from Miami's 1896 incorporation are engraved on the statue's skirt.",
-    "Unveiled July 28, 2010, by the Miami-Dade County Commission for Women and partners."
+    "Julia Sturtevant Tuttle unveiled July 28, 2010, by the Miami-Dade County Commission for Women and partners."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/6583009086"
   },
@@ -116,7 +118,8 @@
    "photo": false,
    "facts": [
     "Julia Tuttle is buried in the Miami City Cemetery.",
-    "Tuttle is the only woman to found a major U.S. city."
+    "Miami City Cemetery opened in 1897.",
+    "Tuttle was born in Cleveland, Ohio, in 1849 and died in Miami in September 1898."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/6594610104"
   },
@@ -128,9 +131,9 @@
    "lng": -80.18914,
    "photo": true,
    "facts": [
-    "Built in 1924, it is the only surviving structure associated with the Brickell family.",
-    "Added to the National Register of Historic Places on January 4, 1989.",
-    "Stands in Mary Brickell Park at 501 Brickell Avenue."
+    "Brickell Mausoleum was built in 1924 and is associated with the Brickell family.",
+    "Brickell Mausoleum was added to the National Register of Historic Places on January 4, 1989.",
+    "Brickell Mausoleum stands in Mary Brickell Park on Brickell Avenue."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/13995056353"
   },
@@ -142,7 +145,8 @@
    "lng": -80.219973,
    "photo": true,
    "facts": [
-    "Initiated in 1987 to honor Latin figures in entertainment, arts and public life."
+    "Calle Ocho Walk of Fame was initiated in 1987 to honor Latin figures in entertainment, arts and public life.",
+    "Honorees include Celia Cruz, Willy Chirino, Gloria Estefan, Thalia, Julio Iglesias and Desi Arnaz."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/4587210554"
   },
@@ -169,8 +173,8 @@
    "photo": true,
    "facts": [
     "The Confederate monument was erected in 1913 by the South Cross Chapter, United Daughters of the Confederacy.",
-    "It first stood outside the old Dade County Courthouse before moving to Miami City Cemetery.",
-    "Inscription: “United Daughters of the Confederacy”"
+    "Our Heroes first stood outside the old Dade County Courthouse before moving to Miami City Cemetery.",
+    "The inscription on Our Heroes reads “United Daughters of the Confederacy”."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/6594606196"
   },
@@ -182,8 +186,9 @@
    "lng": -80.156993,
    "photo": false,
    "facts": [
-    "Displays a Bahama dinghy donated by Bill Munroe, grandson of Commodore Ralph Munroe.",
-    "Historical marker stands about 200 yards west of the Cape Florida Lighthouse."
+    "The Bahama Dingy displays a Bahama dinghy donated by Bill Munroe, grandson of Commodore Ralph Munroe.",
+    "Historical marker stands about 200 yards west of the Cape Florida Lighthouse.",
+    "Commodore Ralph Munroe founded the Biscayne Bay Yacht Club in 1887 and served as its first commodore."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/6580864585"
   },
@@ -196,7 +201,8 @@
    "photo": false,
    "facts": [
     "Monument to Claude D. Pepper in Bayfront Park, downtown Miami.",
-    "Pepper served Florida in the U.S. Senate 1936-1951 and the U.S. House 1963-1989."
+    "Pepper served Florida in the U.S. Senate 1936-1951 and the U.S. House 1963-1989.",
+    "Pepper received the Presidential Medal of Freedom from President George H. W. Bush on May 26, 1989."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/6583012885"
   },
@@ -208,9 +214,8 @@
    "lng": -80.258815,
    "photo": false,
    "facts": [
-    "Built in 1925 as the office of architect H. George Fink, a cousin of founder George Merrick.",
-    "Many early Coral Gables homes were designed here starting in 1925.",
-    "Address: 2506 Ponce de Leon Boulevard, Coral Gables"
+    "George Fink’s Studio was built in 1925 as the office of architect H. George Fink, a cousin of founder George Merrick.",
+    "Many early Coral Gables homes were designed in George Fink’s Studio starting in 1925."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/14099749569"
   },
@@ -222,7 +227,8 @@
    "lng": -80.133011,
    "photo": false,
    "facts": [
-    "2 stories tall"
+    "Lincoln-Drexel Building is 2 stories tall.",
+    "The Lincoln-Drexel Building is an Art Deco building on Lincoln Road in Miami Beach."
    ],
    "osmUrl": "https://www.openstreetmap.org/way/564987068"
   },
@@ -235,7 +241,8 @@
    "photo": false,
    "facts": [
     "The bronze statue was a gift from the government of Venezuela, dedicated in 1984.",
-    "It stands a little over 8 feet high at Bayfront Park."
+    "Simon Bolivar stands a little over 8 feet high at Bayfront Park.",
+    "Bolivar, known as El Libertador, was born in Caracas, Venezuela, on July 24, 1783."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/4595581948"
   },
@@ -248,7 +255,7 @@
    "photo": false,
    "facts": [
     "An art piece called Obstinate Lighthouse by German artist Tobias Rehberger.",
-    "Completed in 2011 as part of the city's Art in Public Places program.",
+    "South Pointe Park Lighthouse was completed in 2011 as part of the city's Art in Public Places program.",
     "The 55-foot tower has 16 staggered sections of aluminum, frosted glass and LED lights."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/10232512919"
@@ -262,7 +269,8 @@
    "photo": false,
    "facts": [
     "A plaque marks the 100th anniversary of Jose Marti's death in 1995, donated by the Knights of Columbus.",
-    "The park also has a map of Cuba with a quote from Marti."
+    "The park has a map of Cuba with a quote from Marti.",
+    "Marti was born in Havana in 1853 and was killed at the Battle of Dos Rios on May 19, 1895."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/1577578109"
   },
@@ -288,9 +296,9 @@
    "lng": -80.134472,
    "photo": false,
    "facts": [
-    "The restaurant occupies a theater building at 550 Washington Avenue designed by Henry Hohauser.",
-    "Dates from 1935",
-    "Designed by Henry Hohauser"
+    "The restaurant occupies a theater building on Washington Avenue designed by Henry Hohauser.",
+    "Queen Miami Beach dates from 1935.",
+    "Queen Miami Beach was designed by Henry Hohauser."
    ],
    "osmUrl": "https://www.openstreetmap.org/way/435881982"
   },
@@ -303,8 +311,8 @@
    "photo": false,
    "facts": [
     "The bust of Antonio Maceo by sculptor Tony Lopez stands at SW 13th Avenue and SW 8th Street.",
-    "It is described as the first Maceo monument in a public park in the United States.",
-    "Maceo (1845-1896) was second in command of the Cuban Army of Independence."
+    "Maceo (1845-1896) was second in command of the Cuban Army of Independence.",
+    "Maceo was called the Bronze Titan and took part in more than 500 battles."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/1577578093"
   },
@@ -317,7 +325,8 @@
    "photo": false,
    "facts": [
     "A historical marker at the monument was erected in 1997 by the Comite Pro Busto Simon Bolivar.",
-    "Miami Beach holds an annual Simon Bolivar y Las Americas Day ceremony at the monument in Collins Park."
+    "The nation of Bolivia was named in honor of Simon Bolivar.",
+    "Bolivar died in Santa Marta, in present-day Colombia, on December 17, 1830, at age 47."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/6579421596"
   },
@@ -330,7 +339,8 @@
    "photo": false,
    "facts": [
     "The segment is 12 feet tall, 3 feet wide and weighs four and a half tons.",
-    "Unveiled on November 9, 2014, at Miami Dade College's downtown campus."
+    "Section of the Berlin Wall was unveiled on November 9, 2014, at Miami Dade College's downtown campus.",
+    "The unveiling marked the 25th anniversary of the fall of the Berlin Wall on November 9, 1989."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/12507229031"
   },
@@ -438,7 +448,7 @@
   [
    25.790888,
    -80.134016,
-   0
+   1
   ],
   [
    25.790934,

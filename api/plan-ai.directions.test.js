@@ -64,7 +64,7 @@ describe('plan-ai directions questions', () => {
     expect(system).toMatch(/MATCHING PLACES/);
     expect(system).toContain(`miami/${cafe.id}`);
     // Its researched facts ride along so Mapr knows what the place is.
-    expect(system).toContain('facts: Founded by Roland and Eva Baker');
+    expect(system).toContain('facts: Vice City Bean was founded by Roland and Eva Baker');
     // Imported places stay out of the cached catalog block.
     expect(lastRequest.system.find((b) => b.cache_control).text).not.toContain('osm-');
     expect(r.stops[0]).toMatchObject({ id: cafe.id, name: 'Vice City Bean', source: 'osm' });

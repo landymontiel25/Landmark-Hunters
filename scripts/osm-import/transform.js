@@ -260,9 +260,67 @@ const yearOf = (v) => {
 const listJoin = (xs) => (xs.length <= 2 ? xs.join(' and ') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
-// One short line per fact the tags state outright.
+// Fact lines as full sentences naming the place (owner, 2026-12-09: each
+// fact stands on its own, src/data/factRules.js). The generators below build
+// short lines ("Serves Cuban food", "Opened in 1971"); `sentence` turns one
+// into "Casa serves Cuban food." and "Casa opened in 1971." A line that
+// isn't one of those (a full sentence, a web fact) comes back as it is. An
+// official name is a name, not a fact, and "Open 24 hours" is opening hours:
+// both come back null.
+const SENTENCES = [
+  [/^Serves (.+)$/, 'serves $1'],
+  [/^Opened in (\d{4})$/, 'opened in $1'],
+  [/^Founded in (\d{4})$/, 'was founded in $1'],
+  [/^Established in (\d{4})$/, 'was established in $1'],
+  [/^Dates from (\d{4})$/, 'dates from $1'],
+  [/^Designed by (.+)$/, 'was designed by $1'],
+  [/^Created by (.+)$/, 'was created by $1'],
+  [/^Built in the (.+) style$/, 'was built in the $1 style'],
+  [/^Listed on the U\.S\. National Register of Historic Places$/, 'is listed on the U.S. National Register of Historic Places'],
+  [/^Seats ([\d,]+)$/, 'seats $1'],
+  [/^Has (.+)$/, 'has $1'],
+  [/^Set up for (.+)$/, 'is set up for $1'],
+  [/^Lit for night play$/, 'is lit for night play'],
+  [/^Run by (.+)$/, 'is run by $1'],
+  [/^Owned by (.+)$/, 'is owned by $1'],
+  [/^Fully (vegan|vegetarian) menu$/, 'has a fully $1 menu'],
+  [/^Takeout only$/, 'is takeout only'],
+  [/^Offers (.+)$/, 'offers $1'],
+  [/^Reservations required$/, 'requires reservations'],
+  [/^Takes reservations$/, 'takes reservations'],
+  [/^Hosts live music$/, 'hosts live music'],
+  [/^Brews its own beer$/, 'brews its own beer'],
+  [/^Dogs allowed on a leash$/, 'allows dogs on a leash'],
+  [/^Dogs allowed$/, 'allows dogs'],
+  [/^No dogs allowed$/, 'does not allow dogs'],
+  [/^Wheelchair accessible$/, 'is wheelchair accessible'],
+  [/^Partly wheelchair accessible$/, 'is partly wheelchair accessible'],
+  [/^Accepts Bitcoin$/, 'accepts Bitcoin'],
+  [/^(\d+) and over$/, 'is for ages $1 and over'],
+  [/^Also known as (.+)$/, 'is also known as $1'],
+  [/^About (\d+) m \((\d+) ft\) tall$/, 'is about $1 m ($2 ft) tall'],
+  [/^(\d+) stories tall$/, 'is $1 stories tall'],
+  [/^Home of (.+)$/, 'is home to $1'],
+  [/^Named after (.+)$/, 'is named after $1'],
+  [/^Covers about ([\d,]+) acres$/, 'covers about $1 acres'],
+  [/^Designated: (.+)$/, 'is designated $1'],
+];
+export function sentence(name, line) {
+  if (/^Official name: |^Open 24 hours$/.test(line)) return null;
+  if (/[.!?]["'\u201D\u2019]?$/.test(line)) return line;
+  const inscription = line.match(/^Inscription: (\u201C.*\u201D)$/);
+  if (inscription) return `The inscription on ${name} reads ${inscription[1]}.`;
+  const surface = line.match(/^(.+) surface$/);
+  if (surface) return `${name} has ${/^[aeiou]/i.test(surface[1]) ? 'an' : 'a'} ${surface[1].toLowerCase()} surface.`;
+  for (const [re, verb] of SENTENCES) if (re.test(line)) return `${name} ${line.replace(re, verb)}.`;
+  return line;
+}
+
+// One sentence per fact the tags state outright, naming the place (tags.name).
 export function factsFromTags(tags, category) {
   const t = tags || {};
+  const name = cleanName(t.name);
+  if (!name) return [];
   const f = [];
   if (category === 'food' || category === 'local-life') {
     // "Cuban" is a cuisine ("Serves Cuban food"); "pizza" is a dish ("Serves pizza").
@@ -306,15 +364,12 @@ export function factsFromTags(tags, category) {
   else if (t.dog === 'no') f.push('No dogs allowed');
   if (t.wheelchair === 'yes') f.push('Wheelchair accessible');
   else if (t.wheelchair === 'limited') f.push('Partly wheelchair accessible');
-  if (t.opening_hours === '24/7') f.push('Open 24 hours');
   if (t.takeaway === 'yes') f.push('Offers takeout');
   if (t.bar === 'yes' && t.amenity !== 'bar' && t.amenity !== 'pub') f.push('Has a bar');
   if (['yes', 'only'].includes(t['payment:onchain']) || ['yes', 'only'].includes(t['payment:lightning'])) f.push('Accepts Bitcoin');
   if (Number(t.min_age) >= 18) f.push(`${Number(t.min_age)} and over`);
   if (t.highchair === 'yes') f.push('Has high chairs');
   if (t.toilets === 'yes' && (category === 'parks-nature' || category === 'sports')) f.push('Has restrooms');
-  const official = cleanName(t.official_name);
-  if (official && nameKey(official) !== nameKey(t.name)) f.push(`Official name: ${official}`);
   const alt = cleanName(String(t.alt_name || '').split(';')[0]);
   if (alt && nameKey(alt) !== nameKey(t.name)) f.push(`Also known as ${alt}`);
   const height = metersOf(t.height);
@@ -325,7 +380,7 @@ export function factsFromTags(tags, category) {
   if (inscription) f.push(`Inscription: \u201C${inscription}\u201D`);
   // No "Address: ..." line (review, 2026-12-09): a street address is
   // directions, not a fact about the place, and it goes stale.
-  return [...new Set(f)];
+  return [...new Set(f.map((x) => sentence(name, x)).filter(Boolean))];
 }
 
 // "12 m", "40'" or "12" (meters) as meters; NaN otherwise.
@@ -436,7 +491,10 @@ export function toPlace(el, { region = 'miami', wikidataFacts = [], kind: forced
   const branded = Boolean(t.brand || t['brand:wikidata']);
   const wd = chainItem
     ? []
-    : wikidataFacts.filter((f) => (!/^Named after /.test(f) || !nameKey(name).includes(nameKey(f.slice(12)))) && !(branded && /^(Run|Owned) by /.test(f)));
+    : wikidataFacts
+        .filter((f) => (!/^Named after /.test(f) || !nameKey(name).includes(nameKey(f.slice(12)))) && !(branded && /^(Run|Owned) by /.test(f)))
+        .map((f) => sentence(name, f))
+        .filter(Boolean);
   const tagFacts = factsFromTags(t, kind.category);
   const facts = [...new Set([...wd, ...tagFacts])].slice(0, 10);
   const place = {
@@ -701,12 +759,17 @@ export function withWebFacts(p, webFacts = {}) {
 // place back exactly as it is (review, 2026-12-09): every fact keeps its
 // spot and its source, and the keys keep their order. Web facts still follow
 // web-facts.json: one taken out of it goes, and a new one joins the end.
+// A fact from OSM's tags or the Wikidata item (cited to the place's own pages,
+// or not cited) is written as a full sentence (`sentence`), its source moving
+// with it; the line was a short one in packs built before 2026-12-09.
 export function rebuildFromPack(p, webFacts = {}) {
   const web = (webFacts[p.id]?.facts || []).filter((f) => okWebFact(f));
   const webUrl = new Map(web.map((f) => [f.text, f.url]));
-  const src = p.factSources || {};
   const own = (url) => url === p.osmUrl || (p.wikidata && url === wikidataUrl(p.wikidata));
-  const kept = p.facts.filter((f) => !src[f] || own(src[f]) || webUrl.has(f));
+  const before = p.factSources || {};
+  const line = (f) => (!before[f] || own(before[f]) ? sentence(p.name, f) : f);
+  const src = Object.fromEntries(Object.entries(before).map(([f, u]) => [line(f), u]).filter(([f]) => f));
+  const kept = [...new Set(p.facts.map(line).filter(Boolean))].filter((f) => !src[f] || own(src[f]) || webUrl.has(f));
   const seen = new Set(kept.map((f) => f.toLowerCase()));
   const facts = [...kept, ...web.map((f) => f.text).filter((t) => !seen.has(t.toLowerCase()))];
   const url = (f) => (src[f] && own(src[f]) ? src[f] : webUrl.get(f) || src[f]);

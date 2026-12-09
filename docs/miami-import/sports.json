@@ -15,9 +15,9 @@
    "lng": -80.138091,
    "photo": false,
    "facts": [
-    "Has an 8-lane lap pool, aerated in summer and heated in winter",
-    "Run by City of Miami Beach Government",
-    "Address: 1245 Michigan Avenue, Miami Beach"
+    "Flamingo Park Pool has an 8-lane lap pool, aerated in summer and heated in winter.",
+    "Flamingo Park Pool is run by City of Miami Beach Government.",
+    "Beside the lap pool is a water playground, an interactive play pool from zero to 15 inches deep."
    ],
    "osmUrl": "https://www.openstreetmap.org/way/441800748"
   },
@@ -30,7 +30,8 @@
    "photo": false,
    "facts": [
     "Machine gun experience, museum and art gallery in the Wynwood district with over 25 fully automatic firearms.",
-    "The 14,000 square-foot facility has 24 air-conditioned lanes."
+    "The 14,000 square-foot facility has 24 air-conditioned lanes.",
+    "The on-site museum displays hundreds of items and is open to all visitors."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/6540203185"
   },
@@ -42,8 +43,8 @@
    "lng": -80.282191,
    "photo": false,
    "facts": [
-    "Named for Michael Yaron, who donated the money to fix up the fields",
-    "Grass surface"
+    "Yaron Intramural Field is named for Michael Yaron, who donated the money to fix up the fields.",
+    "Yaron Intramural Field has a grass surface."
    ],
    "osmUrl": "https://www.openstreetmap.org/way/366186664"
   },
@@ -55,9 +56,9 @@
    "lng": -80.137263,
    "photo": false,
    "facts": [
-    "Has 17 clay tennis courts",
-    "Center and courts were rebuilt in a renovation completed in 2013",
-    "The Orange Bowl junior tennis championship began here and stayed until 1998"
+    "Flamingo Park Tennis Center has 17 clay tennis courts.",
+    "Center and courts were rebuilt in a renovation completed in 2013.",
+    "The Orange Bowl junior tennis championship began at Flamingo Park Tennis Center and stayed until 1998."
    ],
    "osmUrl": "https://www.openstreetmap.org/way/255402011"
   },
@@ -69,8 +70,9 @@
    "lng": -80.277969,
    "photo": false,
    "facts": [
-    "Has 13 lighted clay courts",
-    "Address: 1121 Andalusia Avenue, Coral Gables"
+    "Salvadore Park Tennis Center has 13 lighted clay courts.",
+    "Young beginners learn on 36-foot courts with larger red low-compression balls using the USTA 7 and Under method.",
+    "The center has a pro shop, and new students are evaluated by the program coordinator before registering."
    ],
    "osmUrl": "https://www.openstreetmap.org/node/5901147212"
   },
@@ -82,7 +84,7 @@
    "lng": -80.173964,
    "photo": false,
    "facts": [
-    "Offers dockage, boat storage and repair facilities off the Intracoastal Waterway.",
+    "Rickenbacker Marina offers dockage, boat storage and repair facilities off the Intracoastal Waterway.",
     "The Gramps Getaway bar sits in the middle of the marina property.",
     "In 2021 Miami voters rejected a referendum to hand over redevelopment of the Virginia Key marinas."
    ],
@@ -96,8 +98,9 @@
    "lng": -80.282511,
    "photo": false,
    "facts": [
-    "Has 16 tennis courts",
-    "Run by University of Miami"
+    "Neil Schiff Tennis Center has 16 tennis courts.",
+    "Neil Schiff Tennis Center is run by University of Miami.",
+    "The center is home to the University of Miami men's and women's tennis teams."
    ],
    "osmUrl": "https://www.openstreetmap.org/relation/18439268"
   }

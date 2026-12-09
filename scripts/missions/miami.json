@@ -14,7 +14,7 @@
    "Philip Johnson"
   ],
   "answer": 2,
-  "fact": "Designed by architect César Pelli"
+  "fact": "Adrienne Arsht Center was designed by architect César Pelli."
  },
  "amelia-earhart-park": {
   "type": "trivia",
@@ -27,7 +27,7 @@
    "Ten"
   ],
   "answer": 0,
-  "fact": "Features five lakes and watersports"
+  "fact": "Amelia Earhart Park features five lakes and watersports."
  },
  "ancient-spanish-monastery": {
   "type": "trivia",
@@ -40,7 +40,7 @@
    "11,000"
   ],
   "answer": 3,
-  "fact": "Dismantled with each piece numbered, the structures were shipped to the United States in 11,000 crates."
+  "fact": "Dismantled with each piece numbered, Ancient Spanish Monastery's structures were shipped to the United States in 11,000 crates."
  },
  "arch-creek-park": {
   "type": "photo",
@@ -70,7 +70,7 @@
    "2021"
   ],
   "answer": 1,
-  "fact": "Founded in July 2011 in the heart of Miami's Little Havana neighborhood."
+  "fact": "Azucar Ice Cream Company was founded in July 2011 in the heart of Miami's Little Havana neighborhood."
  },
  "bacardi-building-youngarts": {
   "type": "trivia",
@@ -96,7 +96,7 @@
    "Target and Walmart"
   ],
   "answer": 2,
-  "fact": "Its directory lists Neiman Marcus and Saks Fifth Avenue"
+  "fact": "Bal Harbour Shops' directory lists Neiman Marcus and Saks Fifth Avenue."
  },
  "ball-and-chain": {
   "type": "trivia",
@@ -122,7 +122,7 @@
    "2008"
   ],
   "answer": 2,
-  "fact": "Inaugurated on April 17, 1986"
+  "fact": "Bay of Pigs Museum & Library was inaugurated on April 17, 1986."
  },
  "bayfront-park": {
   "type": "trivia",
@@ -135,7 +135,7 @@
    "Kenneth Treister"
   ],
   "answer": 1,
-  "fact": "Redesigned by artist Isamu Noguchi in the 1980s"
+  "fact": "Bayfront Park was redesigned by artist Isamu Noguchi in the 1980s."
  },
  "bayside-marketplace": {
   "type": "trivia",
@@ -148,7 +148,7 @@
    "1994"
   ],
   "answer": 0,
-  "fact": "Opened in 1987 on Biscayne Bay"
+  "fact": "Bayside Marketplace opened in 1987 on Biscayne Bay."
  },
  "biscayne-bay-boat-cruise": {
   "type": "trivia",
@@ -161,7 +161,7 @@
    "Crandon Park Marina"
   ],
   "answer": 1,
-  "fact": "Typically departs from Bayside Marketplace"
+  "fact": "Biscayne Bay Boat Cruise typically departs from Bayside Marketplace."
  },
  "biscayne-national-park": {
   "type": "trivia",
@@ -174,7 +174,7 @@
    "About 95%"
   ],
   "answer": 3,
-  "fact": "A national park that is about 95% underwater"
+  "fact": "A national park that is about 95% underwater."
  },
  "black-archives-historic-lyric-theater": {
   "type": "trivia",
@@ -187,7 +187,7 @@
    "Geder Walker"
   ],
   "answer": 3,
-  "fact": "Built in 1913 by Georgia native Geder Walker"
+  "fact": "Black Archives Historic Lyric Theater was built in 1913 by Georgia native Geder Walker."
  },
  "bougainvilleas-old-florida-tavern": {
   "type": "photo",
@@ -204,7 +204,7 @@
    "34"
   ],
   "answer": 3,
-  "fact": "Has 34 bowling lanes"
+  "fact": "Bowlero Doral has 34 bowling lanes."
  },
  "brickell-avenue": {
   "type": "trivia",
@@ -217,7 +217,7 @@
    "Mansion Mile"
   ],
   "answer": 0,
-  "fact": "Once a street of bayfront mansions ('Millionaire's Row')"
+  "fact": "Brickell Avenue was once a street of bayfront mansions ('Millionaire's Row')."
  },
  "brickell-bay": {
   "type": "photo",
@@ -234,7 +234,7 @@
    "The Climate Ribbon"
   ],
   "answer": 3,
-  "fact": "Its climate ribbon is one of the green features incorporated into the complex's design."
+  "fact": "Brickell City Centre's climate ribbon is a green feature incorporated into the complex's design."
  },
  "brickell-key": {
   "type": "trivia",
@@ -247,20 +247,20 @@
    "Watson Island"
   ],
   "answer": 1,
-  "fact": "Also known as Claughton Island"
+  "fact": "Brickell Key is also known as Claughton Island."
  },
  "cafe-la-trova": {
   "type": "trivia",
-  "text": "Find out who runs the bar at Café La Trova.",
-  "question": "Which bartender leads Café La Trova with chef Michelle Bernstein?",
+  "text": "Find out which street Café La Trova is on.",
+  "question": "Which street is Café La Trova on?",
   "options": [
-   "Carlos Mendez",
-   "Julio Cabrera",
-   "Rafael Ortega",
-   "Luis Herrera"
+   "Lincoln Road",
+   "Calle Ocho",
+   "Ocean Drive",
+   "Brickell Avenue"
   ],
   "answer": 1,
-  "fact": "Led by chef Michelle Bernstein and bartender Julio Cabrera"
+  "fact": "A Cuban restaurant and cocktail bar on Calle Ocho."
  },
  "calle-ocho": {
   "type": "trivia",
@@ -273,7 +273,7 @@
    "Old Street"
   ],
   "answer": 1,
-  "fact": "\"Calle Ocho\" is Spanish for \"8th Street\" (SW 8th Street)"
+  "fact": "\"Calle Ocho\" is Spanish for \"8th Street\" (SW 8th Street)."
  },
  "church-of-the-little-flower": {
   "type": "photo",
@@ -303,7 +303,7 @@
    "1973"
   ],
   "answer": 1,
-  "fact": "Once a separate town before joining Miami in 1925"
+  "fact": "Coconut Grove was once a separate town before joining Miami in 1925."
  },
  "colony-hotel": {
   "type": "trivia",
@@ -316,7 +316,7 @@
    "Addison Mizner"
   ],
   "answer": 2,
-  "fact": "Built in 1935 and designed by architect Henry Hohauser"
+  "fact": "Colony Hotel was built in 1935 and designed by architect Henry Hohauser."
  },
  "coral-castle-museum": {
   "type": "trivia",
@@ -329,7 +329,7 @@
    "Oolite limestone"
   ],
   "answer": 3,
-  "fact": "Built from more than 1,100 tons of oolite limestone"
+  "fact": "Coral Castle Museum was built from more than 1,100 tons of oolite limestone."
  },
  "cubaocho": {
   "type": "photo",
@@ -346,7 +346,7 @@
    "1935"
   ],
   "answer": 0,
-  "fact": "Centered on the 1922 Stone House and older Richmond Cottage"
+  "fact": "Deering Estate is centered on the 1922 Stone House and older Richmond Cottage."
  },
  "divieto-ristorante-doral": {
   "type": "trivia",
@@ -359,7 +359,7 @@
    "A Greek twist"
   ],
   "answer": 1,
-  "fact": "Serves Italian cuisine with an American twist"
+  "fact": "Divieto Ristorante serves Italian cuisine with an American twist."
  },
  "dolphin-mall": {
   "type": "trivia",
@@ -372,7 +372,7 @@
    "2012"
   ],
   "answer": 0,
-  "fact": "Opened on March 1, 2001"
+  "fact": "Dolphin Mall opened on March 1, 2001."
  },
  "doral-central-park": {
   "type": "trivia",
@@ -385,7 +385,7 @@
    "About 178"
   ],
   "answer": 2,
-  "fact": "Covers roughly 78 acres"
+  "fact": "Doral Central Park covers roughly 78 acres."
  },
  "doral-glades-park": {
   "type": "trivia",
@@ -398,7 +398,7 @@
    "About 125"
   ],
   "answer": 1,
-  "fact": "Covers about 25 acres in Doral"
+  "fact": "Doral Glades Park covers about 25 acres in Doral."
  },
  "el-palacio-de-los-jugos": {
   "type": "trivia",
@@ -454,7 +454,7 @@
    "1971"
   ],
   "answer": 0,
-  "fact": "Established as a national park in 1947"
+  "fact": "Everglades National Park was established as a national park in 1947."
  },
  "faena-theater": {
   "type": "photo",
@@ -471,7 +471,7 @@
    "1978"
   ],
   "answer": 1,
-  "fact": "Founded in 1938 and named for botanist David Fairchild"
+  "fact": "Fairchild Tropical Botanic Garden was founded in 1938 and named for botanist David Fairchild."
  },
  "fontainebleau-miami-beach": {
   "type": "photo",
@@ -488,7 +488,7 @@
    "Valencia"
   ],
   "answer": 0,
-  "fact": "Modeled on the Giralda bell tower in Seville, Spain"
+  "fact": "Freedom Tower is modeled on the Giralda bell tower in Seville, Spain."
  },
  "frost-art-museum-fiu": {
   "type": "trivia",
@@ -501,7 +501,7 @@
    "Over 6,000"
   ],
   "answer": 3,
-  "fact": "The permanent collection holds over 6,000 objects"
+  "fact": "The permanent collection holds over 6,000 objects."
  },
  "frost-museum-of-science": {
   "type": "trivia",
@@ -514,7 +514,7 @@
    "5 million gallons"
   ],
   "answer": 2,
-  "fact": "Its 500,000-gallon Gulf Stream tank holds sharks and rays"
+  "fact": "Frost Museum of Science's 500,000-gallon Gulf Stream tank holds sharks and rays."
  },
  "garcias-seafood": {
   "type": "photo",
@@ -544,7 +544,7 @@
    "House of Happiness"
   ],
   "answer": 3,
-  "fact": "Lena called the house Dar-Err-Aha, meaning House of Happiness"
+  "fact": "Lena called the house Dar-Err-Aha, meaning House of Happiness."
  },
  "gold-coast-railroad-museum": {
   "type": "trivia",
@@ -557,7 +557,7 @@
    "John F. Kennedy"
   ],
   "answer": 1,
-  "fact": "Home of the Ferdinand Magellan, a 1929 Pullman car rebuilt for President Franklin Roosevelt."
+  "fact": "Gold Coast Railroad Museum is the home of the Ferdinand Magellan, a 1929 Pullman car rebuilt for President Franklin Roosevelt."
  },
  "grazianos-bird-road": {
   "type": "trivia",
@@ -570,7 +570,7 @@
    "A Graziano's hotel"
   ],
   "answer": 2,
-  "fact": "Graziano's Market next door has a deli, a meat counter and a bakery"
+  "fact": "Graziano's Market next door has a deli, a meat counter and a bakery."
  },
  "greenstreet-cafe-coconut-grove": {
   "type": "trivia",
@@ -583,7 +583,7 @@
    "2011"
   ],
   "answer": 1,
-  "fact": "Opened in 1990 by Sylvano and Maida Bignon"
+  "fact": "GreenStreet Cafe was opened in 1990 by Sylvano and Maida Bignon."
  },
  "greynolds-park": {
   "type": "photo",
@@ -613,7 +613,7 @@
    "Formula 1 Miami Grand Prix"
   ],
   "answer": 3,
-  "fact": "Site of the Formula 1 Miami Grand Prix"
+  "fact": "Site of the Formula 1 Miami Grand Prix."
  },
  "haulover-beach": {
   "type": "trivia",
@@ -639,7 +639,7 @@
    "Venezuela"
   ],
   "answer": 1,
-  "fact": "Widener imported the first flamingos from Cuba in 1934"
+  "fact": "Widener imported the first flamingos from Cuba in 1934."
  },
  "hillstone-restaurant": {
   "type": "trivia",
@@ -669,7 +669,7 @@
    "120,000"
   ],
   "answer": 2,
-  "fact": "Its permanent exhibition Tropical Dreams covers 12,000 years of South Florida history."
+  "fact": "Museum of Miami's permanent exhibition Tropical Dreams covers 12,000 years of South Florida history."
  },
  "holocaust-memorial-miami-beach": {
   "type": "trivia",
@@ -682,7 +682,7 @@
    "More than ten stories"
   ],
   "answer": 2,
-  "fact": "Its focal point is a bronze outstretched arm more than four stories high, tattooed with an Auschwitz number."
+  "fact": "Holocaust Memorial Miami Beach's focal point is a bronze outstretched arm more than four stories high, tattooed with an Auschwitz number."
  },
  "hoy-como-ayer": {
   "type": "photo",
@@ -699,7 +699,7 @@
    "2022"
   ],
   "answer": 2,
-  "fact": "Opened in its permanent home in 2017"
+  "fact": "Institute of Contemporary Art Miami opened in its permanent home in 2017."
  },
  "islas-canarias-restaurant": {
   "type": "trivia",
@@ -712,7 +712,7 @@
    "1996"
   ],
   "answer": 0,
-  "fact": "Founded in 1977 by Raul and Amelia Garcia"
+  "fact": "Islas Canarias Restaurant was founded in 1977 by Raul and Amelia Garcia."
  },
  "jewish-museum-of-florida-fiu": {
   "type": "trivia",
@@ -725,7 +725,7 @@
    "Four"
   ],
   "answer": 1,
-  "fact": "It occupies two restored former synagogues on Washington Avenue, built in 1929 and 1936."
+  "fact": "Jewish Museum of Florida-FIU occupies two restored former synagogues on Washington Avenue, built in 1929 and 1936."
  },
  "joes-stone-crab": {
   "type": "trivia",
@@ -738,7 +738,7 @@
    "Gold"
   ],
   "answer": 0,
-  "fact": "Run by the Weiss family for more than 100 years, now in its fourth generation."
+  "fact": "Joe's Stone Crab has been run by the Weiss family for more than 100 years, now in its fourth generation."
  },
  "jungle-island": {
   "type": "trivia",
@@ -751,7 +751,7 @@
    "Parrot Jungle"
   ],
   "answer": 3,
-  "fact": "Originally opened in 1936 as Parrot Jungle"
+  "fact": "Jungle Island was originally opened in 1936 as Parrot Jungle."
  },
  "kaseya-center": {
   "type": "trivia",
@@ -764,7 +764,7 @@
    "2004"
   ],
   "answer": 1,
-  "fact": "Opened in 1999"
+  "fact": "Kaseya Center opened in 1999."
  },
  "kendall-indian-hammocks-park": {
   "type": "photo",
@@ -781,7 +781,7 @@
    "Laser tag and a climbing wall"
   ],
   "answer": 1,
-  "fact": "Has billiards and arcade games in addition to bowling."
+  "fact": "Kings Dining & Entertainment has billiards and arcade games in addition to bowling."
  },
  "kyu-miami": {
   "type": "trivia",
@@ -819,7 +819,7 @@
    "Kenneth Treister"
   ],
   "answer": 2,
-  "fact": "Redesigned as a car-free promenade by architect Morris Lapidus in 1960"
+  "fact": "Lincoln Road was redesigned as a car-free promenade by architect Morris Lapidus in 1960."
  },
  "little-haiti-cultural-complex": {
   "type": "trivia",
@@ -832,7 +832,7 @@
    "Sans-Souci Palace"
   ],
   "answer": 2,
-  "fact": "Home to the Caribbean Marketplace, modeled on Haiti's Iron Market"
+  "fact": "Little Haiti Cultural Complex is home to the Caribbean Marketplace, modeled on Haiti's Iron Market."
  },
  "little-havana": {
   "type": "trivia",
@@ -845,7 +845,7 @@
    "1959"
   ],
   "answer": 1,
-  "fact": "Its Tower Theater on Calle Ocho opened in December 1926 and was later turned over to Miami Dade College."
+  "fact": "Little Havana's Tower Theater on Calle Ocho opened in December 1926 and was later turned over to Miami Dade College."
  },
  "loandepot-park": {
   "type": "trivia",
@@ -858,7 +858,7 @@
    "The old Orange Bowl"
   ],
   "answer": 3,
-  "fact": "Opened in 2012 on the site of the old Orange Bowl"
+  "fact": "LoanDepot Park opened in 2012 on the site of the old Orange Bowl."
  },
  "lummus-park-miami": {
   "type": "trivia",
@@ -884,7 +884,7 @@
    "Over 3,000"
   ],
   "answer": 2,
-  "fact": "Offers over 900 Las Vegas style slot machines."
+  "fact": "Magic City Casino offers over 900 Las Vegas style slot machines."
  },
  "mangos-tropical-cafe": {
   "type": "photo",
@@ -914,7 +914,7 @@
    "100 acres"
   ],
   "answer": 1,
-  "fact": "A 30-acre bayfront park in downtown Miami, formerly Museum Park"
+  "fact": "A 30-acre bayfront park in downtown Miami, formerly Museum Park."
  },
  "maximo-gomez-park-domino-park": {
   "type": "trivia",
@@ -927,7 +927,7 @@
    "The Super Bowl"
   ],
   "answer": 1,
-  "fact": "Features a colorful mural painted for a 1994 Summit of the Americas"
+  "fact": "Máximo Gómez Park features a colorful mural painted for a 1994 Summit of the Americas."
  },
  "miami-beach-art-deco-historic-district": {
   "type": "trivia",
@@ -940,7 +940,7 @@
    "1999"
   ],
   "answer": 1,
-  "fact": "In 1979 it became the first 20th-century district listed on the U.S. National Register of Historic Places"
+  "fact": "In 1979 it became the first 20th-century district listed on the U.S. National Register of Historic Places."
  },
  "miami-beach-bandshell": {
   "type": "photo",
@@ -961,7 +961,7 @@
    "Foster + Partners"
   ],
   "answer": 0,
-  "fact": "Housed in a distinctive building by the firm Arquitectonica"
+  "fact": "Miami Children's Museum is housed in a distinctive building by the firm Arquitectonica."
  },
  "miami-circle-national-historic-landmark": {
   "type": "trivia",
@@ -974,7 +974,7 @@
    "2008"
   ],
   "answer": 2,
-  "fact": "Discovered in 1998, the site is also known as the Miami River Circle."
+  "fact": "Discovered in 1998, Miami Circle National Historic Landmark is also known as the Miami River Circle."
  },
  "miami-city-cemetery": {
   "type": "trivia",
@@ -987,7 +987,7 @@
    "Flora McFarlane"
   ],
   "answer": 1,
-  "fact": "Julia Tuttle, called the Mother of Miami, is buried here"
+  "fact": "Julia Tuttle, called the Mother of Miami, is buried in Miami City Cemetery."
  },
  "miami-city-hall-dinner-key": {
   "type": "trivia",
@@ -1000,7 +1000,7 @@
    "A Pan Am seaplane base and terminal"
   ],
   "answer": 3,
-  "fact": "The building was originally a Pan American Airways seaplane base and terminal"
+  "fact": "The building was originally a Pan American Airways seaplane base and terminal."
  },
  "miami-dade-county-auditorium": {
   "type": "photo",
@@ -1017,7 +1017,7 @@
    "Philip Johnson"
   ],
   "answer": 1,
-  "fact": "Its public art includes Buckminster Fuller's Fly's Eye Dome in Palm Court."
+  "fact": "Miami Design District's public art includes Buckminster Fuller's Fly's Eye Dome in Palm Court."
  },
  "miami-international-autodrome": {
   "type": "trivia",
@@ -1030,7 +1030,7 @@
    "23"
   ],
   "answer": 2,
-  "fact": "A 5.412 km temporary circuit with 19 turns built around Hard Rock Stadium"
+  "fact": "A 5.412 km temporary circuit with 19 turns built around Hard Rock Stadium."
  },
  "miami-riverwalk": {
   "type": "trivia",
@@ -1043,7 +1043,7 @@
    "Margaret Pace Park"
   ],
   "answer": 0,
-  "fact": "Begins at Bayfront Park and follows the river west to the I-95 overpass."
+  "fact": "Miami Riverwalk begins at Bayfront Park and follows the river west to the I-95 overpass."
  },
  "miami-springs-golf-country-club": {
   "type": "photo",
@@ -1081,7 +1081,7 @@
    "Frank Gehry"
   ],
   "answer": 3,
-  "fact": "Designed by Frank Gehry"
+  "fact": "New World Center was designed by Frank Gehry."
  },
  "newport-fishing-pier": {
   "type": "photo",
@@ -1102,7 +1102,7 @@
    "Surfside Beach Park"
   ],
   "answer": 2,
-  "fact": "Formerly called North Shore Open Space Park"
+  "fact": "North Beach Oceanside Park was formerly called North Shore Open Space Park."
  },
  "nu-stadium-miami-freedom-park": {
   "type": "trivia",
@@ -1115,7 +1115,7 @@
    "New York City FC"
   ],
   "answer": 0,
-  "fact": "Opened on April 4, 2026 with a match against Austin FC"
+  "fact": "Nu Stadium at Miami Freedom Park opened on April 4, 2026 with a match against Austin FC."
  },
  "ocean-drive": {
   "type": "trivia",
@@ -1128,7 +1128,7 @@
    "Villa Marina"
   ],
   "answer": 1,
-  "fact": "Gianni Versace's mansion, Casa Casuarina, sits on the strip"
+  "fact": "Gianni Versace's mansion, Casa Casuarina, sits on the strip."
  },
  "oleta-river-state-park": {
   "type": "trivia",
@@ -1141,7 +1141,7 @@
    "About 10,000 acres"
   ],
   "answer": 1,
-  "fact": "Covers about 1,000 acres"
+  "fact": "Oleta River State Park covers about 1,000 acres."
  },
  "olympia-theater-gusman": {
   "type": "trivia",
@@ -1154,7 +1154,7 @@
    "Addison Mizner"
   ],
   "answer": 0,
-  "fact": "Designed by John Eberson in his atmospheric style"
+  "fact": "Olympia Theater at Gusman Center was designed by John Eberson in his atmospheric style."
  },
  "original-rio-cristal": {
   "type": "photo",
@@ -1171,7 +1171,7 @@
    "2024"
   ],
   "answer": 0,
-  "fact": "Has been open since 2020."
+  "fact": "Artisan Kitchen & Bar has been open since 2020."
  },
  "osm-kb-ayesha-saffron": {
   "type": "trivia",
@@ -1184,7 +1184,7 @@
    "Ghee"
   ],
   "answer": 2,
-  "fact": "Opened by the team that used to run Taste of Bombay in downtown Miami."
+  "fact": "Ayesha Saffron was opened by the team that used to run Taste of Bombay in downtown Miami."
  },
  "osm-kb-be-bakery": {
   "type": "trivia",
@@ -1240,7 +1240,7 @@
    "2017"
   ],
   "answer": 1,
-  "fact": "Founded in 2003 by a Key Biscayne resident."
+  "fact": "Costa Med was founded in 2003 by a Key Biscayne resident."
  },
  "osm-kb-d-lite-bistro-and-bakery": {
   "type": "trivia",
@@ -1253,12 +1253,12 @@
    "Colombia"
   ],
   "answer": 3,
-  "fact": "Opened in 2020 by Colombian-born owner Alessandra Zurek."
+  "fact": "D'lite Bistro & Bakery was opened in 2020 by Colombian-born owner Alessandra Zurek."
  },
  "osm-kb-donut-gallery-diner": {
   "type": "trivia",
   "text": "Find out how long Donut Gallery Diner has been cooking.",
-  "question": "Since what year has Donut Gallery Diner served breakfast and lunch on Key Biscayne?",
+  "question": "Since what year has Donut Gallery Diner served Key Biscayne?",
   "options": [
    "1972",
    "1958",
@@ -1266,7 +1266,7 @@
    "1999"
   ],
   "answer": 0,
-  "fact": "Has served breakfast and lunch on Key Biscayne since 1972."
+  "fact": "Donut Gallery Diner has served Key Biscayne since 1972."
  },
  "osm-kb-dune-beach-bar": {
   "type": "trivia",
@@ -1292,7 +1292,7 @@
    "Pineapple"
   ],
   "answer": 2,
-  "fact": "Bakes sourdough breads such as loaves stuffed with pork belly or made in the style of cacio e pepe."
+  "fact": "Flour & Weirdoughs bakes sourdough breads such as loaves stuffed with pork belly or made in the style of cacio e pepe."
  },
  "osm-kb-fulano": {
   "type": "photo",
@@ -1322,7 +1322,7 @@
    "October 2022"
   ],
   "answer": 2,
-  "fact": "Opened in January 2014 as a Spanish gastronomy project."
+  "fact": "KeBo Restaurant opened in January 2014 as a Spanish gastronomy project."
  },
  "osm-kb-la-boulangerie-boul-mich": {
   "type": "trivia",
@@ -1348,7 +1348,7 @@
    "Chandra de Silva"
   ],
   "answer": 3,
-  "fact": "Owned by Chandra de Silva."
+  "fact": "La Scala is owned by Chandra de Silva."
  },
  "osm-kb-lima-estilo-nikkei": {
   "type": "trivia",
@@ -1374,7 +1374,7 @@
    "Garden"
   ],
   "answer": 2,
-  "fact": "Its name means brightness in Italian."
+  "fact": "Luma's name means brightness in Italian."
  },
  "osm-kb-milanezza": {
   "type": "trivia",
@@ -1413,7 +1413,7 @@
    "Siam House"
   ],
   "answer": 2,
-  "fact": "Known as Origin until a rebrand, it spent nearly two decades at Key Colony Plaza."
+  "fact": "Known as Origin until a rebrand, Papercrane Asian Bistro spent nearly two decades at Key Colony Plaza."
  },
  "osm-kb-paralia": {
   "type": "trivia",
@@ -1452,7 +1452,7 @@
    "Barry University"
   ],
   "answer": 1,
-  "fact": "Sits on the University of Miami's Rosenstiel School campus and is open to the public."
+  "fact": "SALT Waterfront Restaurant sits on the University of Miami's Rosenstiel School campus and is open to the public."
  },
  "osm-kb-sir-pizza": {
   "type": "trivia",
@@ -1465,7 +1465,7 @@
    "A Pizza Palace"
   ],
   "answer": 2,
-  "fact": "Began on Key Biscayne as a Pizza King and was renamed Sir Pizza in 1969."
+  "fact": "Sir Pizza began on Key Biscayne as a Pizza King and was renamed Sir Pizza in 1969."
  },
  "osm-kb-the-empanada": {
   "type": "trivia",
@@ -1478,7 +1478,7 @@
    "2024"
   ],
   "answer": 1,
-  "fact": "This is the original shop, opened in 2019."
+  "fact": "The Empanada's Key Biscayne shop is the original, opened in 2019."
  },
  "osm-kb-the-golden-hog": {
   "type": "trivia",
@@ -1504,7 +1504,7 @@
    "Arcade Shopping Center"
   ],
   "answer": 0,
-  "fact": "Opened in the Key Colony Shopping Center and became an after-school stop for island students."
+  "fact": "The Spruce Juice opened in the Key Colony Shopping Center and became an after-school stop for island students."
  },
  "osm-kb-the-wetlab": {
   "type": "trivia",
@@ -1534,7 +1534,7 @@
    "Rascal House"
   ],
   "answer": 1,
-  "fact": "Took over and renovated Stefano's, a Key Biscayne fixture since 1980."
+  "fact": "Vinya took over and renovated Stefano's, a Key Biscayne fixture since 1980."
  },
  "osm-kb-yogurt-by-u": {
   "type": "photo",
@@ -1551,7 +1551,7 @@
    "Komodo"
   ],
   "answer": 2,
-  "fact": "Backed by investors behind Zuma."
+  "fact": "Le Chick Miami is backed by investors behind Zuma."
  },
  "osm-n10111847374": {
   "type": "photo",
@@ -1572,7 +1572,7 @@
    "Billy Durney"
   ],
   "answer": 3,
-  "fact": "Owned by restaurateur Billy Durney."
+  "fact": "Hometown Barbecue is owned by restaurateur Billy Durney."
  },
  "osm-n10138464476": {
   "type": "photo",
@@ -1593,16 +1593,16 @@
  },
  "osm-n10138489986": {
   "type": "trivia",
-  "text": "Find out who's behind Sushi Garage Cocowalk.",
-  "question": "Sushi Garage Cocowalk comes from the team behind which other restaurant?",
+  "text": "Find out what marks Sushi Garage's terrace.",
+  "question": "What color are the umbrellas on Sushi Garage's CocoWalk terrace?",
   "options": [
-   "Zuma",
-   "Juvia",
-   "Komodo",
-   "Nobu"
+   "Red",
+   "Navy blue",
+   "White",
+   "Bright green"
   ],
-  "answer": 1,
-  "fact": "Japanese concept from the team behind Juvia, set inside CocoWalk."
+  "answer": 3,
+  "fact": "Sushi Garage Cocowalk's CocoWalk terrace is marked by bright green umbrellas."
  },
  "osm-n10138526560": {
   "type": "photo",
@@ -1619,7 +1619,7 @@
    "A bookstore"
   ],
   "answer": 0,
-  "fact": "Also operates as a meat shop."
+  "fact": "Shadow Wagyu operates as a meat shop."
  },
  "osm-n10144336373": {
   "type": "trivia",
@@ -1658,20 +1658,20 @@
    "Smorgasburg Miami"
   ],
   "answer": 1,
-  "fact": "Launched as a vegan concept inside The Lincoln Eatery food hall."
+  "fact": "Plant Theory Creative Cuisine was launched as a vegan concept inside The Lincoln Eatery food hall."
  },
  "osm-n10148027135": {
   "type": "trivia",
-  "text": "Find out who leads the kitchen at Cilantro 27.",
-  "question": "Which chef leads the Peruvian ceviche bar Cilantro 27?",
+  "text": "Find out what kind of bar Cilantro 27 is.",
+  "question": "What kind of bar is Cilantro 27?",
   "options": [
-   "Nilton Castillo",
-   "Juan Chipoco",
-   "Sebastian La Rocca",
-   "Niven Patel"
+   "Japanese sake bar",
+   "Cuban coffee bar",
+   "Peruvian ceviche bar",
+   "Spanish tapas bar"
   ],
-  "answer": 0,
-  "fact": "Peruvian ceviche bar led by Chef Nilton Castillo, mixing traditional flavors with modern techniques."
+  "answer": 2,
+  "fact": "Cilantro 27 is a Peruvian ceviche bar mixing traditional flavors with modern techniques."
  },
  "osm-n10232512919": {
   "type": "trivia",
@@ -1697,7 +1697,7 @@
    "Stainless steel"
   ],
   "answer": 2,
-  "fact": "Features a white Carrara marble Market Table and wine displays."
+  "fact": "Fogo de Chão features a white Carrara marble Market Table and wine displays."
  },
  "osm-n10232521769": {
   "type": "trivia",
@@ -1710,7 +1710,7 @@
    "2025"
   ],
   "answer": 3,
-  "fact": "Got a full makeover renovation in 2025."
+  "fact": "Papi Steak got a full makeover renovation in 2025."
  },
  "osm-n10232521783": {
   "type": "trivia",
@@ -1723,7 +1723,7 @@
    "Detroit-style"
   ],
   "answer": 1,
-  "fact": "Serves Pinsa Romana-style pizza and casual Italian fare in the South of Fifth neighborhood."
+  "fact": "Call Me Gaby serves Pinsa Romana-style pizza and casual Italian fare in the South of Fifth neighborhood."
  },
  "osm-n10235613996": {
   "type": "photo",
@@ -1761,7 +1761,7 @@
    "More than 100"
   ],
   "answer": 2,
-  "fact": "Sells pastelitos, croquetas, empanadas, Cuban sandwiches, party platters and more than 60 desserts and cakes."
+  "fact": "Pinecrest Bakery sells pastelitos, croquetas, empanadas, Cuban sandwiches, party platters and more than 60 desserts and cakes."
  },
  "osm-n10282144475": {
   "type": "trivia",
@@ -1804,7 +1804,7 @@
    "Korean"
   ],
   "answer": 2,
-  "fact": "Listed as Shahs of Kabob, a Persian restaurant."
+  "fact": "Shah of Kebab is listed as Shahs of Kabob, a Persian restaurant."
  },
  "osm-n10822431405": {
   "type": "trivia",
@@ -1817,7 +1817,7 @@
    "Concourse H"
   ],
   "answer": 2,
-  "fact": "Located in Concourse D at Miami International Airport."
+  "fact": "The restaurant is located in Concourse D at Miami International Airport."
  },
  "osm-n10947597279": {
   "type": "photo",
@@ -1847,7 +1847,7 @@
    "Once a season"
   ],
   "answer": 2,
-  "fact": "Makes pasta fresh daily and hand-tosses its pizzas."
+  "fact": "North Italia makes pasta fresh daily and hand-tosses its pizzas."
  },
  "osm-n11036277180": {
   "type": "trivia",
@@ -1860,7 +1860,7 @@
    "2024"
   ],
   "answer": 2,
-  "fact": "Opened in November 2020 at Dadeland Mall."
+  "fact": "CVI.CHE 105 opened in November 2020 at Dadeland Mall."
  },
  "osm-n11163206124": {
   "type": "photo",
@@ -1937,7 +1937,7 @@
    "Fifth"
   ],
   "answer": 2,
-  "fact": "Sits on the third floor of Brickell City Centre, pairing American diner classics with Latin flavors."
+  "fact": "Cafe Americano sits on the third floor of Brickell City Centre, pairing American diner classics with Latin flavors."
  },
  "osm-n11225962637": {
   "type": "photo",
@@ -1967,7 +1967,7 @@
    "2023"
   ],
   "answer": 3,
-  "fact": "Brought to Lincoln Road in 2023 by developer Terranova."
+  "fact": "Salt & Straw was brought to Lincoln Road in 2023 by developer Terranova."
  },
  "osm-n11512949967": {
   "type": "trivia",
@@ -2006,7 +2006,7 @@
    "48 ounces"
   ],
   "answer": 2,
-  "fact": "Its signature cut is a 34-ounce American Prime tomahawk steak presented table side."
+  "fact": "Lafayette Miami's signature cut is a 34-ounce American Prime tomahawk steak presented table side."
  },
  "osm-n11753966392": {
   "type": "trivia",
@@ -2045,7 +2045,7 @@
    "French"
   ],
   "answer": 0,
-  "fact": "Serves modern Israeli cuisine."
+  "fact": "HaSalon Miami serves modern Israeli cuisine."
  },
  "osm-n11922704532": {
   "type": "photo",
@@ -2079,7 +2079,7 @@
    "Westchester"
   ],
   "answer": 1,
-  "fact": "Located in the Suniland area of Kendall."
+  "fact": "The sub shop is located in the Suniland area of Kendall."
  },
  "osm-n12038509112": {
   "type": "photo",
@@ -2108,7 +2108,7 @@
    "2020"
   ],
   "answer": 3,
-  "fact": "Opened in 2020 by University of Miami alumni."
+  "fact": "Archivist Cafe was opened in 2020 by University of Miami alumni."
  },
  "osm-n12134185044": {
   "type": "photo",
@@ -2133,7 +2133,7 @@
    "Lowe Art Museum"
   ],
   "answer": 2,
-  "fact": "Located inside the Whitten University Center on the University of Miami campus."
+  "fact": "Sushi Maki is located inside the Whitten University Center on the University of Miami campus."
  },
  "osm-n12134973676": {
   "type": "photo",
@@ -2150,7 +2150,7 @@
    "August 2019"
   ],
   "answer": 1,
-  "fact": "Opened in August 2025 in the Hurricane Food Court at the University of Miami."
+  "fact": "Cucina Fresca opened in August 2025 in the Hurricane Food Court at the University of Miami."
  },
  "osm-n12134973680": {
   "type": "trivia",
@@ -2163,12 +2163,12 @@
    "2022"
   ],
   "answer": 2,
-  "fact": "Brought Cuban food to the UM campus food court in 2017, replacing Innovation Kitchen."
+  "fact": "Vicky Cafe brought Cuban food to the UM campus food court in 2017, replacing Innovation Kitchen."
  },
  "osm-n12134973683": {
   "type": "trivia",
   "text": "Find out what milestone the Rathskeller hit in 2023.",
-  "question": "Which anniversary did the University of Miami's Rathskeller celebrate in 2023?",
+  "question": "Which anniversary did the University of Miami's Rathskeller mark in 2023?",
   "options": [
    "25th",
    "50th",
@@ -2176,7 +2176,7 @@
    "100th"
   ],
   "answer": 1,
-  "fact": "University of Miami's on-campus pub, which celebrated its 50th anniversary in 2023."
+  "fact": "Rathskeller is the University of Miami's on-campus pub, which marked its 50th anniversary in 2023."
  },
  "osm-n12158613704": {
   "type": "photo",
@@ -2210,7 +2210,7 @@
    "Brickell City Centre"
   ],
   "answer": 1,
-  "fact": "Located inside Dadeland Mall."
+  "fact": "Pura Vida Miami is located inside Dadeland Mall."
  },
  "osm-n12197880117": {
   "type": "photo",
@@ -2227,7 +2227,7 @@
    "Mary Brickell Village"
   ],
   "answer": 0,
-  "fact": "Opened in the Dadeland Mall food court."
+  "fact": "Islas Canarias Cuban Express opened in the Dadeland Mall food court."
  },
  "osm-n12197880120": {
   "type": "photo",
@@ -2282,7 +2282,7 @@
    "2025"
   ],
   "answer": 3,
-  "fact": "Opened at Dadeland Mall in October 2025 as a full-service restaurant and cocktail bar."
+  "fact": "UDON opened at Dadeland Mall in October 2025 as a full-service restaurant and cocktail bar."
  },
  "osm-n12369742001": {
   "type": "photo",
@@ -2299,7 +2299,7 @@
    "Its bubble tea bar"
   ],
   "answer": 3,
-  "fact": "Has a bubble tea bar and a live sushi station."
+  "fact": "LAN Pan Asian Cafe has a bubble tea bar and a live sushi station."
  },
  "osm-n12409772925": {
   "type": "trivia",
@@ -2312,7 +2312,7 @@
    "Brickell Key Club"
   ],
   "answer": 0,
-  "fact": "Part of the Fisher Island Club on Fisher Island."
+  "fact": "Porto Cervo Restaurant is part of the Fisher Island Club on Fisher Island."
  },
  "osm-n12507229031": {
   "type": "trivia",
@@ -2342,7 +2342,7 @@
    "The Catch of Biscayne"
   ],
   "answer": 1,
-  "fact": "Nicknamed \"The First Key of Florida.\""
+  "fact": "Sonia’s Seafood is nicknamed \"The First Key of Florida.\""
  },
  "osm-n12535081584": {
   "type": "photo",
@@ -2385,7 +2385,7 @@
    "A train car"
   ],
   "answer": 1,
-  "fact": "This Calle Ocho cafe in Little Havana is housed in a converted shipping container."
+  "fact": "Macondo Coffee Roasters' Calle Ocho cafe in Little Havana is housed in a converted shipping container."
  },
  "osm-n12631824770": {
   "type": "trivia",
@@ -2411,7 +2411,7 @@
    "2012"
   ],
   "answer": 1,
-  "fact": "Opened in Miami in 2020 and named for the Portuguese city of Braga."
+  "fact": "Braga Portuguese Restaurant opened in Miami in 2020 and is named for the Portuguese city of Braga."
  },
  "osm-n12631825471": {
   "type": "trivia",
@@ -2467,7 +2467,7 @@
    "Crandon Park"
   ],
   "answer": 3,
-  "fact": "Located in Crandon Park on Key Biscayne."
+  "fact": "openseas café is located in Crandon Park on Key Biscayne."
  },
  "osm-n12803203179": {
   "type": "trivia",
@@ -2480,7 +2480,7 @@
    "Uji matcha"
   ],
   "answer": 3,
-  "fact": "Makes matcha milk tea with Uji matcha."
+  "fact": "Midtown Boba makes matcha milk tea with Uji matcha."
  },
  "osm-n12873587495": {
   "type": "trivia",
@@ -2493,7 +2493,7 @@
    "Blue cheese"
   ],
   "answer": 2,
-  "fact": "Makes chivito Uruguayo with tenderloin, ham, bacon and mozzarella."
+  "fact": "Narbona makes chivito Uruguayo with tenderloin, ham, bacon and mozzarella."
  },
  "osm-n12873594359": {
   "type": "trivia",
@@ -2519,7 +2519,7 @@
    "Six"
   ],
   "answer": 1,
-  "fact": "Founded by four Argentinian friends, including Nicolas Bleckwedel, with a comfort food concept."
+  "fact": "Craft Key Biscayne was founded by four Argentinian friends, including Nicolas Bleckwedel, with a comfort food concept."
  },
  "osm-n12898889748": {
   "type": "trivia",
@@ -2532,7 +2532,7 @@
    "Food Xpress Miami"
   ],
   "answer": 1,
-  "fact": "Also listed for delivery under the name Xpress Food & Stuff."
+  "fact": "Xpress Food is listed for delivery under the name Xpress Food & Stuff."
  },
  "osm-n12908249522": {
   "type": "photo",
@@ -2595,7 +2595,7 @@
    "Las Vegas"
   ],
   "answer": 3,
-  "fact": "Opened June 19, 2017 as the second Mercato della Pescheria after Las Vegas."
+  "fact": "Mercato della Pescheria Miami Beach opened June 19, 2017 as the second Mercato della Pescheria after Las Vegas."
  },
  "osm-n13119702119": {
   "type": "trivia",
@@ -2608,7 +2608,7 @@
    "2004"
   ],
   "answer": 0,
-  "fact": "Has stood on the same corner of Espanola Way since 1997."
+  "fact": "Oh! Mexico has stood on the same corner of Espanola Way since 1997."
  },
  "osm-n13119804234": {
   "type": "trivia",
@@ -2634,7 +2634,7 @@
    "Texas-style"
   ],
   "answer": 2,
-  "fact": "Opened as an Asian-inspired steak bar in Brickell."
+  "fact": "Salty Flame opened as an Asian-inspired steak bar in Brickell."
  },
  "osm-n13148371487": {
   "type": "trivia",
@@ -2647,20 +2647,20 @@
    "Alhambra Circle"
   ],
   "answer": 1,
-  "fact": "This Freddo shop sits on Giralda Avenue in downtown Coral Gables."
+  "fact": "Freddo sits on Giralda Avenue in downtown Coral Gables."
  },
  "osm-n13148371488": {
   "type": "trivia",
-  "text": "Find out who runs Calista's kitchen.",
-  "question": "Who is Calista's chef and owner?",
+  "text": "Find out which street Calista's tables spill onto.",
+  "question": "Which pedestrian street do Calista's tables spill onto?",
   "options": [
-   "Nikos Papadakis",
-   "Thomas Fotouras",
-   "George Kostas",
-   "Andreas Pappas"
+   "Lincoln Road",
+   "Giralda Avenue",
+   "Española Way",
+   "Miracle Mile"
   ],
   "answer": 1,
-  "fact": "Thomas Fotouras is its chef and owner."
+  "fact": "A fish counter shows off the seafood, and tables spill onto the Giralda Avenue pedestrian street."
  },
  "osm-n13149481090": {
   "type": "trivia",
@@ -2673,7 +2673,7 @@
    "Collins Avenue"
   ],
   "answer": 2,
-  "fact": "This Freddo shop sits on Española Way in Miami Beach."
+  "fact": "Freddo sits on Española Way in Miami Beach."
  },
  "osm-n13149501982": {
   "type": "trivia",
@@ -2686,7 +2686,7 @@
    "Biscayne Boulevard"
   ],
   "answer": 1,
-  "fact": "Brickell shop on South Miami Avenue that also serves coffee, smoothies, milkshakes and pastries."
+  "fact": "Brickell shop on South Miami Avenue that serves coffee, smoothies, milkshakes and pastries."
  },
  "osm-n13158539908": {
   "type": "trivia",
@@ -2712,7 +2712,7 @@
    "20th floor"
   ],
   "answer": 1,
-  "fact": "Open-air cinema on a 6th-floor terrace at the western end of the Lincoln Road promenade"
+  "fact": "Open-air cinema on a 6th-floor terrace at the western end of the Lincoln Road promenade."
  },
  "osm-n13176983078": {
   "type": "trivia",
@@ -2725,7 +2725,7 @@
    "An ice cellar"
   ],
   "answer": 2,
-  "fact": "Has a dry-aged meat locker for aging cuts in house."
+  "fact": "Fogo de Chão has a dry-aged meat locker for aging cuts in house."
  },
  "osm-n13228798542": {
   "type": "photo",
@@ -2750,7 +2750,7 @@
    "Star Island"
   ],
   "answer": 2,
-  "fact": "Public-use seaplane base on Watson Island, 2 miles east of downtown Miami"
+  "fact": "Public-use seaplane base on Watson Island, 2 miles east of downtown Miami."
  },
  "osm-n13296663204": {
   "type": "photo",
@@ -2771,7 +2771,7 @@
    "A sushi taco in a churro shell"
   ],
   "answer": 2,
-  "fact": "Its menu has included a toston sushi burger."
+  "fact": "Sushi KONG's menu has included a toston sushi burger."
  },
  "osm-n13351871602": {
   "type": "trivia",
@@ -2784,7 +2784,7 @@
    "The Cape Florida lighthouse"
   ],
   "answer": 0,
-  "fact": "Its design pays tribute to the Pan American seaplane terminal at Dinner Key."
+  "fact": "Bayshore Club Bar & Grill's design pays tribute to the Pan American seaplane terminal at Dinner Key."
  },
  "osm-n13355967389": {
   "type": "photo",
@@ -2805,7 +2805,7 @@
    "Wynwood"
   ],
   "answer": 2,
-  "fact": "Serves Colombian food in Edgewater."
+  "fact": "Palo Quemao serves Colombian food in Edgewater."
  },
  "osm-n13447230901": {
   "type": "photo",
@@ -2839,7 +2839,7 @@
    "A karaoke room"
   ],
   "answer": 1,
-  "fact": "Sits on Coral Gables' Miracle Mile, with an outdoor patio and a boardroom for private events."
+  "fact": "Morton's The Steakhouse sits on Coral Gables' Miracle Mile, with an outdoor patio and a boardroom for private events."
  },
  "osm-n13461562101": {
   "type": "trivia",
@@ -2865,7 +2865,7 @@
    "A coconut cream beignet"
   ],
   "answer": 2,
-  "fact": "Offers Brickell-only items such as a guava mint iced matcha and a guava jam beignet."
+  "fact": "maman offers Brickell-only items such as a guava mint iced matcha and a guava jam beignet."
  },
  "osm-n13461562301": {
   "type": "photo",
@@ -2903,7 +2903,7 @@
    "Counter Culture Coffee"
   ],
   "answer": 2,
-  "fact": "Part bank, part cafe, with handcrafted drinks from Verve Coffee Roasters."
+  "fact": "Capital One Café at Miami Beach is part bank, part cafe, with handcrafted drinks from Verve Coffee Roasters."
  },
  "osm-n13530299002": {
   "type": "trivia",
@@ -2916,7 +2916,7 @@
    "Reuben and Rose Mattus"
   ],
   "answer": 1,
-  "fact": "Founded by Nathalie and Gregory Fournier-Bidoz."
+  "fact": "Douceurs & Tralala was founded by Nathalie and Gregory Fournier-Bidoz."
  },
  "osm-n13564447901": {
   "type": "trivia",
@@ -2929,7 +2929,7 @@
    "Venetian"
   ],
   "answer": 1,
-  "fact": "Serves Tuscan-style Italian cooking."
+  "fact": "Felice Brickell serves Tuscan-style Italian cooking."
  },
  "osm-n13567619001": {
   "type": "photo",
@@ -2954,7 +2954,7 @@
    "The founder's first dog"
   ],
   "answer": 1,
-  "fact": "Named after founder Razzy's mother, Navideh, who is the head floral designer."
+  "fact": "Navi Coffee & Flowers is named after founder Razzy's mother, Navideh, who is the head floral designer."
  },
  "osm-n13577974501": {
   "type": "trivia",
@@ -2988,7 +2988,7 @@
    "2007"
   ],
   "answer": 3,
-  "fact": "Opened to the public on May 9, 2007."
+  "fact": "Alfaro's opened to the public on May 9, 2007."
  },
  "osm-n13610476799": {
   "type": "trivia",
@@ -3001,7 +3001,7 @@
    "2023"
   ],
   "answer": 2,
-  "fact": "Has been operating since 2016."
+  "fact": "Tea & Poets has been operating since 2016."
  },
  "osm-n13611824107": {
   "type": "trivia",
@@ -3014,7 +3014,7 @@
    "A United 737"
   ],
   "answer": 2,
-  "fact": "Housed in the fuselage of a former Delta MD-88."
+  "fact": "Sky Coffee Buenos Aires is housed in the fuselage of a former Delta MD-88."
  },
  "osm-n13611867401": {
   "type": "trivia",
@@ -3027,7 +3027,7 @@
    "iVegan"
   ],
   "answer": 3,
-  "fact": "Offers a Beyond Burger in its iVegan menu section."
+  "fact": "iBurger offers a Beyond Burger in its iVegan menu section."
  },
  "osm-n13621553525": {
   "type": "trivia",
@@ -3066,7 +3066,7 @@
    "January 2026"
   ],
   "answer": 2,
-  "fact": "Held its Coral Gables grand opening in October 2025."
+  "fact": "Rivareno Gelato held its Coral Gables grand opening in October 2025."
  },
  "osm-n13638460781": {
   "type": "trivia",
@@ -3079,7 +3079,7 @@
    "1998"
   ],
   "answer": 3,
-  "fact": "Opened in 1998 by Vladimir Rivas, with his wife Carolina Francis co-owning and leading the kitchen."
+  "fact": "Portobello Ristorante was opened in 1998 by Vladimir Rivas, with his wife Carolina Francis co-owning and leading the kitchen."
  },
  "osm-n13704236301": {
   "type": "trivia",
@@ -3092,7 +3092,7 @@
    "Brad Kilgore"
   ],
   "answer": 2,
-  "fact": "Its internationally inspired menu is by Miami chef Giorgio Rapicavoli."
+  "fact": "The Grape Ape's internationally inspired menu is by Miami chef Giorgio Rapicavoli."
  },
  "osm-n13717744385": {
   "type": "photo",
@@ -3126,7 +3126,7 @@
    "Sardinia"
   ],
   "answer": 3,
-  "fact": "Founded by Stefano and Claudia, who left Sardinia in 2023 to bring Italian gelato to Miami."
+  "fact": "CIAO AMORE Italian Gelato, Caffè & Bakery was founded by Stefano and Claudia, who left Sardinia in 2023 to bring Italian gelato to Miami."
  },
  "osm-n13719776032": {
   "type": "trivia",
@@ -3139,7 +3139,7 @@
    "A wine bar"
   ],
   "answer": 2,
-  "fact": "Started in 2016 as a boutique cigar shop before adding a bar, kitchen and lounge."
+  "fact": "Española Cigar Bar & Lounge started in 2016 as a boutique cigar shop before adding a bar, kitchen and lounge."
  },
  "osm-n13760426024": {
   "type": "trivia",
@@ -3165,7 +3165,7 @@
    "Cinnabon"
   ],
   "answer": 1,
-  "fact": "Attached to the Pizza Hut Express next door."
+  "fact": "Samuel Adams is attached to the Pizza Hut Express next door."
  },
  "osm-n13767195638": {
   "type": "trivia",
@@ -3178,7 +3178,7 @@
    "D33"
   ],
   "answer": 3,
-  "fact": "Located inside Miami International Airport, in the gate D33 area."
+  "fact": "The Counter is located inside Miami International Airport, in the gate D33 area."
  },
  "osm-n13767195648": {
   "type": "trivia",
@@ -3208,7 +3208,7 @@
    "Korean bibimbap bowls"
   ],
   "answer": 0,
-  "fact": "Makes high-protein, macro-friendly Mediterranean bowls."
+  "fact": "Smart Bowls Miami makes high-protein, macro-friendly Mediterranean bowls."
  },
  "osm-n13812230057": {
   "type": "trivia",
@@ -3238,7 +3238,7 @@
    "Neapolitan"
   ],
   "answer": 0,
-  "fact": "Makes Brooklyn-style pizza in personal, large and extra-large sizes."
+  "fact": "New York Pizza makes Brooklyn-style pizza in personal, large and extra-large sizes."
  },
  "osm-n13894240465": {
   "type": "trivia",
@@ -3315,7 +3315,7 @@
    "It burned to the ground in a fire"
   ],
   "answer": 3,
-  "fact": "Its original wooden building burned to the ground in a 1997 fire."
+  "fact": "Los Pinarenos Fruteria's original wooden building burned to the ground in a 1997 fire."
  },
  "osm-n14055084501": {
   "type": "trivia",
@@ -3358,7 +3358,7 @@
    "Mary Brickell Village"
   ],
   "answer": 1,
-  "fact": "Located in the Miami Worldcenter development."
+  "fact": "Maple & Ash is located in the Miami Worldcenter development."
  },
  "osm-n14085790101": {
   "type": "photo",
@@ -3405,7 +3405,7 @@
    "1948"
   ],
   "answer": 2,
-  "fact": "Built in 1925 as the office of architect H. George Fink, a cousin of founder George Merrick."
+  "fact": "George Fink’s Studio was built in 1925 as the office of architect H. George Fink, a cousin of founder George Merrick."
  },
  "osm-n14100177710": {
   "type": "photo",
@@ -3422,7 +3422,7 @@
    "Casa Quinto"
   ],
   "answer": 0,
-  "fact": "Opened in May 2016 as Quinto La Huella at EAST, Miami in Brickell City Centre."
+  "fact": "Quinto Miami opened in May 2016 as Quinto La Huella at EAST, Miami in Brickell City Centre."
  },
  "osm-n14143233506": {
   "type": "trivia",
@@ -3435,7 +3435,7 @@
    "A flower shop"
   ],
   "answer": 2,
-  "fact": "Operates as a car wash with an attached bistro cafe."
+  "fact": "Vintage Auto Spa & Bistro Café operates as a car wash with an attached bistro cafe."
  },
  "osm-n14190528506": {
   "type": "trivia",
@@ -3461,7 +3461,7 @@
    "The Plaza Coral Gables"
   ],
   "answer": 3,
-  "fact": "Sits within The Plaza Coral Gables, steps from Miracle Mile."
+  "fact": "Fogo de Chão sits within The Plaza Coral Gables, steps from Miracle Mile."
  },
  "osm-n14197741301": {
   "type": "photo",
@@ -3478,7 +3478,7 @@
    "A cocktail bar"
   ],
   "answer": 3,
-  "fact": "Also operates as a cocktail bar."
+  "fact": "SoCal Tacos Co. & Cantina operates as a cocktail bar."
  },
  "osm-n14231772355": {
   "type": "trivia",
@@ -3491,7 +3491,7 @@
    "25 miles"
   ],
   "answer": 1,
-  "fact": "Delivers within about 10 miles of the restaurant."
+  "fact": "Sakura Gables delivers within about 10 miles of the restaurant."
  },
  "osm-n1577578093": {
   "type": "trivia",
@@ -3577,7 +3577,7 @@
    "Havana"
   ],
   "answer": 3,
-  "fact": "It is a Havana-inspired cocktail lounge at the Gale South Beach hotel."
+  "fact": "The Regent Cocktail Club is a Havana-inspired cocktail lounge at the Gale South Beach hotel."
  },
  "osm-n2270799497": {
   "type": "trivia",
@@ -3620,7 +3620,7 @@
    "A \"clean\" burger-and-beer joint"
   ],
   "answer": 3,
-  "fact": "Opened in Coconut Grove billed as a \"clean\" burger-and-beer joint."
+  "fact": "Lokal Burgers and Beer opened in Coconut Grove billed as a \"clean\" burger-and-beer joint."
  },
  "osm-n2498529919": {
   "type": "trivia",
@@ -3633,7 +3633,7 @@
    "Maryland"
   ],
   "answer": 3,
-  "fact": "Designed by John Clark of Maryland."
+  "fact": "CocoWalk was designed by John Clark of Maryland."
  },
  "osm-n2623048423": {
   "type": "trivia",
@@ -3646,7 +3646,7 @@
    "A bookstore"
   ],
   "answer": 0,
-  "fact": "Operates as Mary's Cafe and Coin Laundry, a cafe inside a laundromat."
+  "fact": "Mary's Cafeteria operates as Mary's Cafe and Coin Laundry, a cafe inside a laundromat."
  },
  "osm-n2697912490": {
   "type": "trivia",
@@ -3689,7 +3689,7 @@
    "50,000 square feet"
   ],
   "answer": 1,
-  "fact": "It anchors Kush Korner, a 7,500-square-foot mixed-use complex."
+  "fact": "Kush Wynwood anchors Kush Korner, a 7,500-square-foot mixed-use complex."
  },
  "osm-n2940215421": {
   "type": "photo",
@@ -3710,7 +3710,7 @@
    "Japanese and Thai"
   ],
   "answer": 3,
-  "fact": "Describes its menu as blending flavors, herbs and spices across Japanese and Thai dishes."
+  "fact": "Sushi Siam describes its menu as blending flavors, herbs and spices across Japanese and Thai dishes."
  },
  "osm-n3057276069": {
   "type": "photo",
@@ -3731,7 +3731,7 @@
    "Miami Worldcenter"
   ],
   "answer": 2,
-  "fact": "One of the tenants of the Mary Brickell Village mixed-use center."
+  "fact": "P.F. Chang's is a tenant of the Mary Brickell Village mixed-use center."
  },
  "osm-n3142367572": {
   "type": "trivia",
@@ -3765,7 +3765,7 @@
    "Inter Miami"
   ],
   "answer": 2,
-  "fact": "Home of the FC Bayern Munich fan club in South Florida."
+  "fact": "Fritz & Franz Bierhaus is the home of the FC Bayern Munich fan club in South Florida."
  },
  "osm-n3203993858": {
   "type": "photo",
@@ -3866,7 +3866,7 @@
    "Michael Douglas"
   ],
   "answer": 2,
-  "fact": "Officially Marjory Stoneman Douglas Mini Park, named for the Everglades advocate."
+  "fact": "Douglas Mini Park's official name is Marjory Stoneman Douglas Mini Park, named for the Everglades advocate."
  },
  "osm-n358729231": {
   "type": "photo",
@@ -3895,7 +3895,7 @@
    "Omar Rayo"
   ],
   "answer": 0,
-  "fact": "Holds a replica of the Old Boots sculpture by Colombian artist Hector Lombana."
+  "fact": "Cartagena Plaza holds a replica of the Old Boots sculpture by Colombian artist Hector Lombana."
  },
  "osm-n358730065": {
   "type": "photo",
@@ -3912,7 +3912,7 @@
    "The Gentleman of Dixie Highway"
   ],
   "answer": 0,
-  "fact": "Its namesake Marshall Williamson was known as the Little Mayor of South Miami."
+  "fact": "Marshall Williams Park's namesake Marshall Williamson was known as the Little Mayor of South Miami."
  },
  "osm-n358730397": {
   "type": "trivia",
@@ -3925,7 +3925,7 @@
    "Six"
   ],
   "answer": 2,
-  "fact": "Has four baseball fields, two turf and two grass."
+  "fact": "Grapeland Heights Park has four baseball fields, two turf and two grass."
  },
  "osm-n3623650210": {
   "type": "photo",
@@ -3959,7 +3959,7 @@
    "1984"
   ],
   "answer": 1,
-  "fact": "The City of Miami Beach created the Garden Center here in 1962, now the Miami Beach Botanical Garden."
+  "fact": "The City of Miami Beach created the Garden Center, now the Miami Beach Botanical Garden, in 1962."
  },
  "osm-n3683239634": {
   "type": "trivia",
@@ -3972,7 +3972,7 @@
    "The stage size"
   ],
   "answer": 1,
-  "fact": "Designed by acoustician Charles Bonner, with draperies that adjust the acoustics"
+  "fact": "Victor E. Clarke Recital Hall was designed by acoustician Charles Bonner, with draperies that adjust the acoustics."
  },
  "osm-n3839885170": {
   "type": "trivia",
@@ -3985,7 +3985,7 @@
    "2008"
   ],
   "answer": 3,
-  "fact": "Opened in 2008 by Joey Goldman as the first restaurant in the Wynwood arts district."
+  "fact": "Joey's Italian Cuisine was opened in 2008 by Joey Goldman as the first restaurant in the Wynwood arts district."
  },
  "osm-n3839885175": {
   "type": "trivia",
@@ -3998,7 +3998,7 @@
    "A shoe"
   ],
   "answer": 3,
-  "fact": "Its signature sneaker cocktail is served in a shoe-shaped vessel."
+  "fact": "Grails' signature sneaker cocktail is served in a shoe-shaped vessel."
  },
  "osm-n3839885752": {
   "type": "trivia",
@@ -4011,7 +4011,7 @@
    "2018"
   ],
   "answer": 1,
-  "fact": "Founded in 2003 by Alfredo Guzman and Isaac Perelman."
+  "fact": "Dot Fiftyone Gallery was founded in 2003 by Alfredo Guzman and Isaac Perelman."
  },
  "osm-n3843167592": {
   "type": "photo",
@@ -4041,7 +4041,7 @@
    "Sushi"
   ],
   "answer": 3,
-  "fact": "Serves sushi alongside its Thai menu."
+  "fact": "NaiYaRa serves sushi alongside its Thai menu."
  },
  "osm-n3992860911": {
   "type": "trivia",
@@ -4054,7 +4054,7 @@
    "Gin Bar"
   ],
   "answer": 3,
-  "fact": "Its full name is Barceloneta Tapas & Gin Bar."
+  "fact": "Barceloneta Miami's full name is Barceloneta Tapas & Gin Bar."
  },
  "osm-n3992884333": {
   "type": "photo",
@@ -4071,7 +4071,7 @@
    "1979"
   ],
   "answer": 3,
-  "fact": "Established in 1979, making homemade New York-style pizza to order."
+  "fact": "Master's Pizza Pasta & Grill was established in 1979, making homemade New York-style pizza to order."
  },
  "osm-n3992924359": {
   "type": "trivia",
@@ -4149,7 +4149,7 @@
    "Philly cheesesteaks"
   ],
   "answer": 0,
-  "fact": "Specializes in Cuban sandwiches."
+  "fact": "South Beach Munchies specializes in Cuban sandwiches."
  },
  "osm-n4001766674": {
   "type": "photo",
@@ -4166,7 +4166,7 @@
    "A type of sushi roll"
   ],
   "answer": 0,
-  "fact": "Named for the Japanese phone greeting 'moshi moshi'."
+  "fact": "Moshi Moshi is named for the Japanese phone greeting 'moshi moshi'."
  },
  "osm-n4001931789": {
   "type": "trivia",
@@ -4235,7 +4235,7 @@
    "2010"
   ],
   "answer": 2,
-  "fact": "Family-owned trattoria on Lincoln Road since 1997."
+  "fact": "Rosinella is a family-owned trattoria on Lincoln Road since 1997."
  },
  "osm-n4012033196": {
   "type": "photo",
@@ -4273,7 +4273,7 @@
    "A bowling lounge"
   ],
   "answer": 2,
-  "fact": "It is a Mediterranean restaurant with a hookah lounge."
+  "fact": "7 Spices Restaurant & Lounge is a Mediterranean restaurant with a hookah lounge."
  },
  "osm-n4110134233": {
   "type": "trivia",
@@ -4286,7 +4286,7 @@
    "Made by a machine"
   ],
   "answer": 0,
-  "fact": "Sells baklava and other Ottoman-style pastries made fresh rather than frozen."
+  "fact": "Osmanlizadeler Baklava sells baklava and other Ottoman-style pastries made fresh rather than frozen."
  },
  "osm-n4166557069": {
   "type": "photo",
@@ -4303,7 +4303,7 @@
    "1985"
   ],
   "answer": 0,
-  "fact": "Has been a South Beach restaurant since 2002."
+  "fact": "Oliver's Bistro has been a South Beach restaurant since 2002."
  },
  "osm-n4181168307": {
   "type": "photo",
@@ -4333,7 +4333,7 @@
    "Women's wholesale apparel"
   ],
   "answer": 3,
-  "fact": "Housed in the Mitrani family complex, tied to their former women's wholesale apparel business in Wynwood."
+  "fact": "Dina Mitrani Art Gallery is housed in the Mitrani family complex, tied to their former women's wholesale apparel business in Wynwood."
  },
  "osm-n4220208246": {
   "type": "trivia",
@@ -4346,7 +4346,7 @@
    "Pizza Hut Cafe"
   ],
   "answer": 1,
-  "fact": "Operates as a Pizza Hut Express inside Miami International Airport."
+  "fact": "Pizza Hut operates as a Pizza Hut Express inside Miami International Airport."
  },
  "osm-n4220217956": {
   "type": "photo",
@@ -4405,7 +4405,7 @@
    "January 2021"
   ],
   "answer": 2,
-  "fact": "Debuted at 1221 Brickell in October 2012."
+  "fact": "Vapiano debuted at 1221 Brickell in October 2012."
  },
  "osm-n4235839089": {
   "type": "photo",
@@ -4451,7 +4451,7 @@
    "Venezuelan arepas"
   ],
   "answer": 2,
-  "fact": "Specializes in Peruvian rotisserie chicken."
+  "fact": "Pollos & Jarras specializes in Peruvian rotisserie chicken."
  },
  "osm-n4587210554": {
   "type": "trivia",
@@ -4464,7 +4464,7 @@
    "2008"
   ],
   "answer": 2,
-  "fact": "Initiated in 1987 to honor Latin figures in entertainment, arts and public life."
+  "fact": "Calle Ocho Walk of Fame was initiated in 1987 to honor Latin figures in entertainment, arts and public life."
  },
  "osm-n4587214222": {
   "type": "trivia",
@@ -4503,7 +4503,7 @@
    "Louise Nevelson"
   ],
   "answer": 2,
-  "fact": "Created by artist Isamu Noguchi to honor the seven crew of the Space Shuttle Challenger."
+  "fact": "Challenger Memorial was created by artist Isamu Noguchi to honor the seven crew of the Space Shuttle Challenger."
  },
  "osm-n4595581948": {
   "type": "trivia",
@@ -4584,7 +4584,7 @@
    "Olympia Theater building"
   ],
   "answer": 2,
-  "fact": "Located inside the historic Alfred I. DuPont Building, steps from the First Street Metromover station."
+  "fact": "Carrot Express is located inside the historic Alfred I. DuPont Building, steps from the First Street Metromover station."
  },
  "osm-n4722198205": {
   "type": "trivia",
@@ -4610,7 +4610,7 @@
    "Pérez Art Museum Miami"
   ],
   "answer": 3,
-  "fact": "Located inside the Pérez Art Museum Miami."
+  "fact": "Verde is located inside the Pérez Art Museum Miami."
  },
  "osm-n4788863439": {
   "type": "trivia",
@@ -4623,7 +4623,7 @@
    "Tamales and arepas"
   ],
   "answer": 2,
-  "fact": "Offers 100% vegan empanadas and cookies, plus oat and almond milk."
+  "fact": "Suite Havana Café offers 100% vegan empanadas and cookies, plus oat and almond milk."
  },
  "osm-n4809918522": {
   "type": "photo",
@@ -4644,7 +4644,7 @@
    "Spitfire Grill House"
   ],
   "answer": 1,
-  "fact": "Also known as Spitfire Mediterranean Street Food."
+  "fact": "Spitfire-Turkish Halal Food is also known as Spitfire Mediterranean Street Food."
  },
  "osm-n4835401421": {
   "type": "trivia",
@@ -4657,20 +4657,20 @@
    "2005"
   ],
   "answer": 1,
-  "fact": "Family-owned Cuban restaurant that has been open since 1989."
+  "fact": "Rincon Criollo Restaurant is a family-owned Cuban restaurant that has been open since 1989."
  },
  "osm-n4860141024": {
   "type": "trivia",
-  "text": "Find out how long Abbey Brewing Company has been brewing.",
-  "question": "How many years in business did Abbey Brewing Company celebrate?",
+  "text": "Find out what game you can play at Abbey Brewing Company.",
+  "question": "What game can guests play inside Abbey Brewing Company?",
   "options": [
-   "10 years",
-   "30 years",
-   "15 years",
-   "50 years"
+   "Darts",
+   "Skee-Ball",
+   "Pool",
+   "Shuffleboard"
   ],
-  "answer": 1,
-  "fact": "Celebrated its 30th anniversary"
+  "answer": 2,
+  "fact": "Inside, the bar offers a pool table for guests to play on."
  },
  "osm-n4880364621": {
   "type": "trivia",
@@ -4683,7 +4683,7 @@
    "1971"
   ],
   "answer": 0,
-  "fact": "Sculpted by Edward Codere and dedicated in Bayfront Park in 1943."
+  "fact": "Dade County War Memorial was sculpted by Edward Codere and dedicated in Bayfront Park in 1943."
  },
  "osm-n4886515021": {
   "type": "trivia",
@@ -4696,7 +4696,7 @@
    "Potato sticks"
   ],
   "answer": 1,
-  "fact": "Makes a croqueta preparada, a Cuban sandwich with croquetas pressed inside."
+  "fact": "Enriqueta's Sandwich Shop makes a croqueta preparada, a Cuban sandwich with croquetas pressed inside."
  },
  "osm-n4893958422": {
   "type": "photo",
@@ -4739,7 +4739,7 @@
    "Miami Worldcenter"
   ],
   "answer": 1,
-  "fact": "Located in the Downtown Dadeland development."
+  "fact": "Lime is located in the Downtown Dadeland development."
  },
  "osm-n4945457422": {
   "type": "trivia",
@@ -4752,7 +4752,7 @@
    "Aji panca"
   ],
   "answer": 3,
-  "fact": "Specializes in pollo a la brasa, Peruvian rotisserie chicken marinated in aji panca, garlic and cumin."
+  "fact": "La Granja specializes in pollo a la brasa, Peruvian rotisserie chicken marinated in aji panca, garlic and cumin."
  },
  "osm-n4945642322": {
   "type": "photo",
@@ -4769,7 +4769,7 @@
    "2,100"
   ],
   "answer": 0,
-  "fact": "Its six screens have 899 seats in total."
+  "fact": "Cinema 6's six screens have 899 seats in total."
  },
  "osm-n4953853228": {
   "type": "trivia",
@@ -4799,7 +4799,7 @@
    "24th floor"
   ],
   "answer": 0,
-  "fact": "Rooftop bar and restaurant on the 16th floor of the Kimpton EPIC Hotel"
+  "fact": "Rooftop bar and restaurant on the 16th floor of the Kimpton EPIC Hotel."
  },
  "osm-n4993345421": {
   "type": "photo",
@@ -4824,7 +4824,7 @@
    "1930"
   ],
   "answer": 3,
-  "fact": "Built in 1930 as the Trail Theater"
+  "fact": "Teatro Trail was built in 1930 as the Trail Theater."
  },
  "osm-n5070251324": {
   "type": "trivia",
@@ -4867,7 +4867,7 @@
    "Concourse H"
   ],
   "answer": 3,
-  "fact": "Located in the South Terminal at Concourse H of Miami International Airport."
+  "fact": "Delta Sky Club is located in the South Terminal at Concourse H of Miami International Airport."
  },
  "osm-n5289046671": {
   "type": "trivia",
@@ -4880,7 +4880,7 @@
    "About 15 years"
   ],
   "answer": 2,
-  "fact": "Has served Japanese food for over 30 years."
+  "fact": "Matsuri has served Japanese food for over 30 years."
  },
  "osm-n5296701726": {
   "type": "trivia",
@@ -4893,7 +4893,7 @@
    "Concourse J"
   ],
   "answer": 0,
-  "fact": "Operates in Concourse D at Miami International Airport."
+  "fact": "Versailles operates in Concourse D at Miami International Airport."
  },
  "osm-n5296701728": {
   "type": "trivia",
@@ -4919,7 +4919,7 @@
    "Chocolate truffles"
   ],
   "answer": 1,
-  "fact": "Makes pasta fresh in the restaurant's front window."
+  "fact": "Pane and Vino makes pasta fresh in the restaurant's front window."
  },
  "osm-n5322787821": {
   "type": "trivia",
@@ -4932,7 +4932,7 @@
    "Their first teacher"
   ],
   "answer": 2,
-  "fact": "Opened by four brothers in honor of their Italian grandmother."
+  "fact": "Pummarola Coral Gable was opened by four brothers in honor of their Italian grandmother."
  },
  "osm-n5327820422": {
   "type": "trivia",
@@ -4958,7 +4958,7 @@
    "Turin"
   ],
   "answer": 0,
-  "fact": "Founded by four friends from Milan who wanted an Italian neighborhood bakery in the U.S."
+  "fact": "Rosetta Bakery was founded by four friends from Milan who wanted an Italian neighborhood bakery in the U.S."
  },
  "osm-n5343497437": {
   "type": "trivia",
@@ -4971,7 +4971,7 @@
    "2003"
   ],
   "answer": 1,
-  "fact": "Opened in 1987 as the first Japanese restaurant in Miami Beach."
+  "fact": "Toni’s sushis opened in 1987 as the first Japanese restaurant in Miami Beach."
  },
  "osm-n5352806021": {
   "type": "photo",
@@ -4996,7 +4996,7 @@
    "Mansion"
   ],
   "answer": 1,
-  "fact": "The Electric Pickle nightclub reopened here after a seven-year closure."
+  "fact": "The Electric Pickle nightclub reopened at the 94th Aero Squadron Restaurant after a seven-year closure."
  },
  "osm-n5554721613": {
   "type": "trivia",
@@ -5061,7 +5061,7 @@
    "Lincoln Eatery"
   ],
   "answer": 3,
-  "fact": "Located inside the Lincoln Eatery food hall."
+  "fact": "XO Espresso Bar is located inside the Lincoln Eatery food hall."
  },
  "osm-n5645972221": {
   "type": "trivia",
@@ -5091,7 +5091,7 @@
    "Mexico: One Plate at a Time"
   ],
   "answer": 2,
-  "fact": "Featured on the PBS show Check Please! South Florida."
+  "fact": "DOYA was featured on the PBS show Check Please! South Florida."
  },
  "osm-n5676900199": {
   "type": "trivia",
@@ -5104,7 +5104,7 @@
    "A jazz club"
   ],
   "answer": 1,
-  "fact": "Operates as a hookah bar."
+  "fact": "Wynwood Smoke and Lounge operates as a hookah bar."
  },
  "osm-n5679960544": {
   "type": "trivia",
@@ -5130,7 +5130,7 @@
    "Monty's"
   ],
   "answer": 0,
-  "fact": "Sits on the water along the Rickenbacker Causeway on Virginia Key, in the former Whiskey Joe's space."
+  "fact": "Gramps Getaway sits on the water along the Rickenbacker Causeway on Virginia Key, in the former Whiskey Joe's space."
  },
  "osm-n5712856822": {
   "type": "trivia",
@@ -5156,7 +5156,7 @@
    "Macarons"
   ],
   "answer": 1,
-  "fact": "Specializes in pavlovas alongside Peruvian baked goods."
+  "fact": "Moi Homemade Peruvian Bakery specializes in pavlovas alongside Peruvian baked goods."
  },
  "osm-n5770386029": {
   "type": "photo",
@@ -5173,7 +5173,7 @@
    "Bobby Flay"
   ],
   "answer": 2,
-  "fact": "Brings the steakhouse of chef Salt Bae to Brickell."
+  "fact": "Nusr-Et brings the steakhouse of chef Salt Bae to Brickell."
  },
  "osm-n5848695085": {
   "type": "trivia",
@@ -5186,7 +5186,7 @@
    "By machine in Tampa"
   ],
   "answer": 0,
-  "fact": "Sits on Calle Ocho in Little Havana, where its cigars are hand-rolled on site."
+  "fact": "Guantanamera Cigars & Cafe sits on Calle Ocho in Little Havana, where its cigars are hand-rolled on site."
  },
  "osm-n5882286038": {
   "type": "photo",
@@ -5203,7 +5203,7 @@
    "Japanese"
   ],
   "answer": 0,
-  "fact": "Described as a French bistro and wine bar."
+  "fact": "Semilla Eatery & Bar is described as a French bistro and wine bar."
  },
  "osm-n5901147212": {
   "type": "trivia",
@@ -5216,7 +5216,7 @@
    "Clay"
   ],
   "answer": 3,
-  "fact": "Has 13 lighted clay courts"
+  "fact": "Salvadore Park Tennis Center has 13 lighted clay courts."
  },
  "osm-n5902548468": {
   "type": "trivia",
@@ -5229,7 +5229,7 @@
    "Miami Beach Golf Club"
   ],
   "answer": 1,
-  "fact": "Located at the Granada Golf Course."
+  "fact": "Birdie's Bistro is located at the Granada Golf Course."
  },
  "osm-n5903091079": {
   "type": "trivia",
@@ -5242,7 +5242,7 @@
    "Tres leches cake"
   ],
   "answer": 2,
-  "fact": "Makes pavlovas with dulce de leche, nutella or pistachio, whipped cream and strawberries."
+  "fact": "Lilly's Munchies makes pavlovas with dulce de leche, nutella or pistachio, whipped cream and strawberries."
  },
  "osm-n5903091080": {
   "type": "trivia",
@@ -5268,7 +5268,7 @@
    "Terminal H"
   ],
   "answer": 1,
-  "fact": "Located in Terminal D at Miami International Airport."
+  "fact": "My Ceviche is located in Terminal D at Miami International Airport."
  },
  "osm-n5903091082": {
   "type": "trivia",
@@ -5281,7 +5281,7 @@
    "Grilled"
   ],
   "answer": 1,
-  "fact": "Its empanadas are oven-baked rather than fried, in both savory and sweet flavors."
+  "fact": "Halfmoon Empanadas' empanadas are oven-baked rather than fried, in both savory and sweet flavors."
  },
  "osm-n5903100393": {
   "type": "photo",
@@ -5319,7 +5319,7 @@
    "Lincoln Road Mall"
   ],
   "answer": 1,
-  "fact": "Located inside Miami International Airport."
+  "fact": "Juan Valdez Café is located inside Miami International Airport."
  },
  "osm-n5903100402": {
   "type": "photo",
@@ -5366,7 +5366,7 @@
    "2019"
   ],
   "answer": 2,
-  "fact": "Opened at Miami International Airport in 2012."
+  "fact": "Shoppes at Ocean Drive opened at Miami International Airport in 2012."
  },
  "osm-n5903100422": {
   "type": "trivia",
@@ -5379,7 +5379,7 @@
    "2018"
   ],
   "answer": 0,
-  "fact": "Opened at Miami International Airport in 2011."
+  "fact": "Shula's Bar and Grill opened at Miami International Airport in 2011."
  },
  "osm-n5903100430": {
   "type": "photo",
@@ -5396,7 +5396,7 @@
    "Mary Brickell Village"
   ],
   "answer": 1,
-  "fact": "Located inside Miami International Airport."
+  "fact": "Icebox Cafe is located inside Miami International Airport."
  },
  "osm-n5903100435": {
   "type": "photo",
@@ -5439,7 +5439,7 @@
    "Vicky Bakery"
   ],
   "answer": 1,
-  "fact": "Operated by Bonjour Bakery."
+  "fact": "Le Parc Café is operated by Bonjour Bakery."
  },
  "osm-n5912952894": {
   "type": "trivia",
@@ -5452,7 +5452,7 @@
    "A copper kettle"
   ],
   "answer": 2,
-  "fact": "Serves its house sangria in a glass briefcase pitcher that guests keep as a souvenir."
+  "fact": "Madrid Restaurant serves its house sangria in a glass briefcase pitcher that guests keep as a souvenir."
  },
  "osm-n5924568809": {
   "type": "trivia",
@@ -5491,7 +5491,7 @@
    "OpenTable"
   ],
   "answer": 1,
-  "fact": "It offers meeting space that can be booked through LiquidSpace."
+  "fact": "Capital One Café at Brickell offers meeting space that can be booked through LiquidSpace."
  },
  "osm-n6010863681": {
   "type": "photo",
@@ -5521,7 +5521,7 @@
    "Miami Open"
   ],
   "answer": 1,
-  "fact": "Took part in Miami Spice 2026."
+  "fact": "Tacos Atarantados Brickell took part in Miami Spice 2026."
  },
  "osm-n6010865904": {
   "type": "trivia",
@@ -5559,7 +5559,7 @@
    "2004"
   ],
   "answer": 1,
-  "fact": "Formerly Lucila Cakes, it has served customers since 1978."
+  "fact": "Formerly Lucila Cakes, Sweet Art by Lucila has served customers since 1978."
  },
  "osm-n6018262288": {
   "type": "trivia",
@@ -5598,7 +5598,7 @@
    "February 6, 2009"
   ],
   "answer": 1,
-  "fact": "This company-owned store opened on February 6, 2015."
+  "fact": "The company-owned Starbucks store opened on February 6, 2015."
  },
  "osm-n6020065937": {
   "type": "photo",
@@ -5632,7 +5632,7 @@
    "Dixie Highway"
   ],
   "answer": 1,
-  "fact": "Opened on Sunset Drive in South Miami in 2024, after Maman's Miami debut in Wynwood."
+  "fact": "Maman opened on Sunset Drive in South Miami in 2024, after Maman's Miami debut in Wynwood."
  },
  "osm-n6025987193": {
   "type": "photo",
@@ -5653,7 +5653,7 @@
    "A beach food cart"
   ],
   "answer": 0,
-  "fact": "Began in 2015 as a pop-up run from a vintage 1950s Aljoa camper."
+  "fact": "Salty Donut began in 2015 as a pop-up run from a vintage 1950s Aljoa camper."
  },
  "osm-n6025987539": {
   "type": "photo",
@@ -5670,7 +5670,7 @@
    "The first customer"
   ],
   "answer": 1,
-  "fact": "Named after the owner's grandmother, a name he also gave his daughter."
+  "fact": "Cecile is named after the owner's grandmother, a name he gave his daughter."
  },
  "osm-n6028333314": {
   "type": "trivia",
@@ -5683,7 +5683,7 @@
    "The Basque Country"
   ],
   "answer": 1,
-  "fact": "Its name refers to the Spanish region of Galicia."
+  "fact": "Los Gallegos' name refers to the Spanish region of Galicia."
  },
  "osm-n6029583840": {
   "type": "trivia",
@@ -5725,16 +5725,16 @@
  },
  "osm-n6046793767": {
   "type": "trivia",
-  "text": "Find out who runs the kitchen at Mayfair Grill.",
-  "question": "Which chef was named executive chef of Mayfair Grill?",
+  "text": "Find out what kind of cooking Mayfair Grill focuses on.",
+  "question": "What kind of cooking does Mayfair Grill focus on?",
   "options": [
-   "Alberto Cabrera",
-   "Giorgio Rapicavoli",
-   "Michael Pirolo",
-   "Oscar del Rivero"
+   "Sous-vide",
+   "Wood-fired",
+   "Teppanyaki",
+   "Raw"
   ],
   "answer": 1,
-  "fact": "Chef Giorgio Rapicavoli was named its executive chef."
+  "fact": "Mayfair Grill focuses on wood-fired cooking."
  },
  "osm-n6047565081": {
   "type": "photo",
@@ -5751,7 +5751,7 @@
    "Coal-fired oven"
   ],
   "answer": 1,
-  "fact": "Bakes its pizzas in a wood-fired oven."
+  "fact": "Di Napoli bakes its pizzas in a wood-fired oven."
  },
  "osm-n6047566531": {
   "type": "trivia",
@@ -5764,7 +5764,7 @@
    "Coral Gables"
   ],
   "answer": 1,
-  "fact": "Founded by Joel Rodriguez and Efrain Valdes Jr., who met in Little Havana."
+  "fact": "Pinecrest bakery was founded by Joel Rodriguez and Efrain Valdes Jr., who met in Little Havana."
  },
  "osm-n6047566577": {
   "type": "photo",
@@ -5781,7 +5781,7 @@
    "1975"
   ],
   "answer": 1,
-  "fact": "Started by Alberto Suarez in 1966, making steak sandwiches the way Cuban immigrants did."
+  "fact": "La Esquina del Pan con Bistec was started by Alberto Suarez in 1966, making steak sandwiches the way Cuban immigrants did."
  },
  "osm-n6058560431": {
   "type": "trivia",
@@ -5807,7 +5807,7 @@
    "Amalfi"
   ],
   "answer": 0,
-  "fact": "Also known as Bellacapri by Anacapri."
+  "fact": "Bellacapri Italian Restaurant is also known as Bellacapri by Anacapri."
  },
  "osm-n6059013229": {
   "type": "trivia",
@@ -5841,7 +5841,7 @@
    "Apolonia Bermudez"
   ],
   "answer": 3,
-  "fact": "Began in 1977 as a takeout window opened by Apolonia Bermudez, selling chicharrones and fresh juices."
+  "fact": "El Palacio de los Jugos began in 1977 as a takeout window opened by Apolonia Bermudez, selling chicharrones and fresh juices."
  },
  "osm-n6060697697": {
   "type": "trivia",
@@ -5854,7 +5854,7 @@
    "Only on weekends"
   ],
   "answer": 0,
-  "fact": "Bakes Cuban bread every half hour, along with pastries and Cuban coffee."
+  "fact": "Le Paris Cake Design Bakery bakes Cuban bread every half hour, along with pastries and Cuban coffee."
  },
  "osm-n6063741033": {
   "type": "photo",
@@ -5914,7 +5914,7 @@
    "A burger"
   ],
   "answer": 1,
-  "fact": "Its signature item is a fried chicken sandwich, or sando."
+  "fact": "Fuku's signature item is a fried chicken sandwich, or sando."
  },
  "osm-n6073265267": {
   "type": "photo",
@@ -5931,7 +5931,7 @@
    "Jazz piano"
   ],
   "answer": 2,
-  "fact": "Pairs Spanish cuisine with live flamenco performances."
+  "fact": "Cava pairs Spanish cuisine with live flamenco performances."
  },
  "osm-n6073277487": {
   "type": "trivia",
@@ -5983,7 +5983,7 @@
    "Croissant-style dough"
   ],
   "answer": 3,
-  "fact": "Bakes pastel de nata with croissant-style dough and an egg custard filling."
+  "fact": "Majestic Portuguese Bakehouse bakes pastel de nata with croissant-style dough and an egg custard filling."
  },
  "osm-n6076781683": {
   "type": "trivia",
@@ -6077,7 +6077,7 @@
    "December 15, 2022"
   ],
   "answer": 3,
-  "fact": "Held its grand opening on December 15, 2022."
+  "fact": "PARADOX Museum Miami held its grand opening on December 15, 2022."
  },
  "osm-n6091344318": {
   "type": "trivia",
@@ -6090,7 +6090,7 @@
    "2018"
   ],
   "answer": 0,
-  "fact": "Opened in 2010 as a partnership of Paris gallerist Olivier Waltman and Miami gallerist Aliona Ortega."
+  "fact": "Waltman Ortega Fine Art opened in 2010 as a partnership of Paris gallerist Olivier Waltman and Miami gallerist Aliona Ortega."
  },
  "osm-n6091344845": {
   "type": "trivia",
@@ -6103,7 +6103,7 @@
    "Golden Sauce"
   ],
   "answer": 0,
-  "fact": "Every sandwich and salad comes with its Magic Sauce, a French vinaigrette also sold bottled."
+  "fact": "Every sandwich and salad comes with its Magic Sauce, a French vinaigrette sold bottled."
  },
  "osm-n6091345897": {
   "type": "trivia",
@@ -6172,7 +6172,7 @@
    "Its own beer"
   ],
   "answer": 0,
-  "fact": "Makes its gyro meat in house, in The Village area downtown."
+  "fact": "Meraki Greek Bistro makes its gyro meat in house, in The Village area downtown."
  },
  "osm-n6110284485": {
   "type": "photo",
@@ -6189,7 +6189,7 @@
    "W Miami"
   ],
   "answer": 1,
-  "fact": "Opened as a restaurant of the Four Seasons Hotel Miami."
+  "fact": "Edge Steak & Bar opened as a restaurant of the Four Seasons Hotel Miami."
  },
  "osm-n6112915271": {
   "type": "trivia",
@@ -6215,7 +6215,7 @@
    "A barbershop"
   ],
   "answer": 1,
-  "fact": "Combines a European-style cafe with a boutique."
+  "fact": "MIAM Cafe combines a European-style cafe with a boutique."
  },
  "osm-n6114007385": {
   "type": "trivia",
@@ -6228,7 +6228,7 @@
    "Counter Culture"
   ],
   "answer": 2,
-  "fact": "Its house coffee comes from Madcap Coffee of Grand Rapids, Michigan."
+  "fact": "Vice City Bean's house coffee comes from Madcap Coffee of Grand Rapids, Michigan."
  },
  "osm-n6114217486": {
   "type": "photo",
@@ -6245,7 +6245,7 @@
    "The Cafecito Palace"
   ],
   "answer": 2,
-  "fact": "Also known as \"The House of Cuban Coffee.\""
+  "fact": "La Colada Gourmet is also known as \"The House of Cuban Coffee.\""
  },
  "osm-n6114243285": {
   "type": "trivia",
@@ -6271,7 +6271,7 @@
    "The 20th floor"
   ],
   "answer": 2,
-  "fact": "Located on the 9th floor of the building."
+  "fact": "Mike's at Venetia is located on the 9th floor of the building."
  },
  "osm-n6211833167": {
   "type": "trivia",
@@ -6323,7 +6323,7 @@
    "A bronze statue"
   ],
   "answer": 1,
-  "fact": "Has a landscaped courtyard set around a fountain inside the Biltmore Hotel."
+  "fact": "Fontana has a landscaped courtyard set around a fountain inside the Biltmore Hotel."
  },
  "osm-n6299289294": {
   "type": "photo",
@@ -6340,7 +6340,7 @@
    "October 2009"
   ],
   "answer": 1,
-  "fact": "Opened in January 2017 as the first restaurant from the Aficionados wine and spirits boutique."
+  "fact": "The Arketekt by Aficionados opened in January 2017 as the first restaurant from the Aficionados wine and spirits boutique."
  },
  "osm-n6357125785": {
   "type": "trivia",
@@ -6387,7 +6387,7 @@
    "Puerta"
   ],
   "answer": 1,
-  "fact": "Has a ventanita walk-up window for a quick colada."
+  "fact": "El Pub Restaurant has a ventanita walk-up window for a quick colada."
  },
  "osm-n6417121785": {
   "type": "trivia",
@@ -6502,7 +6502,7 @@
    "2012"
   ],
   "answer": 3,
-  "fact": "Opened in June 2012."
+  "fact": "Macchialina opened in June 2012."
  },
  "osm-n6579421487": {
   "type": "trivia",
@@ -6541,7 +6541,7 @@
    "George Merrick"
   ],
   "answer": 2,
-  "fact": "Displays a Bahama dinghy donated by Bill Munroe, grandson of Commodore Ralph Munroe."
+  "fact": "The Bahama Dingy displays a Bahama dinghy donated by Bill Munroe, grandson of Commodore Ralph Munroe."
  },
  "osm-n6583009086": {
   "type": "trivia",
@@ -6601,16 +6601,16 @@
  },
  "osm-n6594610104": {
   "type": "trivia",
-  "text": "Find out what sets Julia Tuttle apart.",
-  "question": "What distinction does Julia Tuttle, honored at this memorial, hold?",
+  "text": "Find out where Julia Tuttle was born.",
+  "question": "In which city was Julia Tuttle born?",
   "options": [
-   "First female governor of Florida",
-   "First woman in Congress from Florida",
-   "Only woman to found a major U.S. city",
-   "Founder of Coral Gables"
+   "Chicago, Illinois",
+   "Boston, Massachusetts",
+   "Cleveland, Ohio",
+   "Atlanta, Georgia"
   ],
   "answer": 2,
-  "fact": "Tuttle is the only woman to found a major U.S. city."
+  "fact": "Tuttle was born in Cleveland, Ohio, in 1849 and died in Miami in September 1898."
  },
  "osm-n6596747090": {
   "type": "photo",
@@ -6631,7 +6631,7 @@
    "Two pounds"
   ],
   "answer": 2,
-  "fact": "Burger menu is led by the Opera Burger, a half-pound all-beef patty."
+  "fact": "The Opera Burger, a half-pound all-beef patty, heads the burger menu at Opera House."
  },
  "osm-n6773371141": {
   "type": "trivia",
@@ -6644,12 +6644,12 @@
    "2019"
   ],
   "answer": 1,
-  "fact": "Opened in Edgewater in 2006 under owner Adam Meltzer."
+  "fact": "The Daily Creative Food Co opened in Edgewater in 2006 under owner Adam Meltzer."
  },
  "osm-n6820860987": {
   "type": "trivia",
   "text": "Find out when El Rey de las Fritas began.",
-  "question": "In what year did the founders of El Rey de las Fritas open their first shop?",
+  "question": "In what year was El Rey de las Fritas founded?",
   "options": [
    "1965",
    "1991",
@@ -6657,7 +6657,7 @@
    "1979"
   ],
   "answer": 3,
-  "fact": "Founded by Victoriano and Angelina Gonzalez, who opened the first shop in 1979 after leaving Cuba."
+  "fact": "El Rey de las Fritas was founded in 1979 by Victoriano and Angelina Gonzalez after they left Cuba."
  },
  "osm-n6912995626": {
   "type": "trivia",
@@ -6683,7 +6683,7 @@
    "A bowling alley"
   ],
   "answer": 2,
-  "fact": "It opened on December 16, 2016 in a former Borders Books space next to Neiman Marcus."
+  "fact": "Landmark at Merrick Park opened on December 16, 2016 in a former Borders Books space next to Neiman Marcus."
  },
  "osm-n6933187385": {
   "type": "trivia",
@@ -6696,7 +6696,7 @@
    "Greek and Turkish"
   ],
   "answer": 1,
-  "fact": "Serves Chinese and Japanese dishes from a robata grill and wok, plus dim sum and sushi."
+  "fact": "Novikov serves Chinese and Japanese dishes from a robata grill and wok, plus dim sum and sushi."
  },
  "osm-n6933187386": {
   "type": "trivia",
@@ -6709,7 +6709,7 @@
    "The W Brickell"
   ],
   "answer": 1,
-  "fact": "Located in the Kimpton EPIC Hotel."
+  "fact": "Zuma is located in the Kimpton EPIC Hotel."
  },
  "osm-n6933189191": {
   "type": "trivia",
@@ -6722,7 +6722,7 @@
    "Babbo"
   ],
   "answer": 2,
-  "fact": "Opened by a team from New York's Il Mulino, following its hearty Italian tradition."
+  "fact": "Il Gabbiano was opened by a team from New York's Il Mulino, following its hearty Italian tradition."
  },
  "osm-n6935717880": {
   "type": "photo",
@@ -6769,7 +6769,7 @@
    "Whole wheat"
   ],
   "answer": 1,
-  "fact": "Lets diners pick soft corn, soft blue corn or flour tortillas for their tacos."
+  "fact": "oh! mexico lets diners pick soft corn, soft blue corn or flour tortillas for their tacos."
  },
  "osm-n7144641122": {
   "type": "trivia",
@@ -6782,7 +6782,7 @@
    "A greenhouse"
   ],
   "answer": 1,
-  "fact": "Its rooftop includes a water garden."
+  "fact": "Milā's rooftop includes a water garden."
  },
  "osm-n7149323685": {
   "type": "trivia",
@@ -6795,7 +6795,7 @@
    "Michael and Jacqueline Pirolo"
   ],
   "answer": 2,
-  "fact": "Run by Veronica Menin and Diego Tosoni."
+  "fact": "Love Life Café is run by Veronica Menin and Diego Tosoni."
  },
  "osm-n7150191720": {
   "type": "photo",
@@ -6853,7 +6853,7 @@
    "2008"
   ],
   "answer": 2,
-  "fact": "Has served Cuban-style fritas at this West Miami spot since 1984."
+  "fact": "El Mago de las Fritas has served Cuban-style fritas at this West Miami spot since 1984."
  },
  "osm-n7523390744": {
   "type": "trivia",
@@ -6896,7 +6896,7 @@
    "Cafeteria Pinolandia"
   ],
   "answer": 0,
-  "fact": "Also known as Fritanga Pinolandia."
+  "fact": "Pinolandia is also known as Fritanga Pinolandia."
  },
  "osm-n7527993810": {
   "type": "photo",
@@ -6913,7 +6913,7 @@
    "2001"
   ],
   "answer": 0,
-  "fact": "Started by Mr. Rodriguez and his wife Margarita; two more shops opened by 1987."
+  "fact": "Rey's Pizza was started by Mr. Rodriguez and his wife Margarita; two more shops opened by 1987."
  },
  "osm-n7535718885": {
   "type": "trivia",
@@ -6965,7 +6965,7 @@
    "Detroit-style pizza"
   ],
   "answer": 0,
-  "fact": "Its state license lists it as Montes de Oca Original Pizza Cubana, a Cuban pizza spot."
+  "fact": "Montes de Oca's state license lists it as Montes de Oca Original Pizza Cubana, a Cuban pizza spot."
  },
  "osm-n7557799364": {
   "type": "trivia",
@@ -6978,7 +6978,7 @@
    "Shops at Sunset Place"
   ],
   "answer": 1,
-  "fact": "Located in the Grove Station Shops strip center."
+  "fact": "TCBY is located in the Grove Station Shops strip center."
  },
  "osm-n763659225": {
   "type": "trivia",
@@ -7004,7 +7004,7 @@
    "Food truck"
   ],
   "answer": 1,
-  "fact": "Offers an all-you-can-eat dining format."
+  "fact": "Rodeo Grill offers an all-you-can-eat dining format."
  },
  "osm-n7844732317": {
   "type": "photo",
@@ -7029,7 +7029,7 @@
    "6"
   ],
   "answer": 3,
-  "fact": "Has an area with six daybeds and a play room for kids."
+  "fact": "Turkish Airlines Loudge has an area with six daybeds and a play room for kids."
  },
  "osm-n8501929077": {
   "type": "trivia",
@@ -7072,7 +7072,7 @@
    "Maryland"
   ],
   "answer": 3,
-  "fact": "Specializes in Maryland-style steamed blue crabs and garlic crabs."
+  "fact": "The Original Crab House specializes in Maryland-style steamed blue crabs and garlic crabs."
  },
  "osm-n8691773632": {
   "type": "trivia",
@@ -7102,7 +7102,7 @@
    "Burrata and pecorino"
   ],
   "answer": 1,
-  "fact": "Its white pizza is made with mozzarella, ricotta and homemade nut-free pesto."
+  "fact": "Pauloluigi's white pizza is made with mozzarella, ricotta and homemade nut-free pesto."
  },
  "osm-n8695151745": {
   "type": "trivia",
@@ -7128,7 +7128,7 @@
    "Halal"
   ],
   "answer": 1,
-  "fact": "Offers a dedicated gluten-free menu."
+  "fact": "Vero italian offers a dedicated gluten-free menu."
  },
  "osm-n8699039420": {
   "type": "trivia",
@@ -7158,7 +7158,7 @@
    "Within 2 hours"
   ],
   "answer": 1,
-  "fact": "Promises delivery in 10 to 15 minutes within its first delivery zone."
+  "fact": "GVA BOX promises delivery in 10 to 15 minutes within its first delivery zone."
  },
  "osm-n8871944117": {
   "type": "trivia",
@@ -7171,7 +7171,7 @@
    "2015"
   ],
   "answer": 0,
-  "fact": "Has offered speedboat tours in Miami since 2006"
+  "fact": "Thriller Miami Speedboat Adventures has offered speedboat tours in Miami since 2006."
  },
  "osm-n9033506450": {
   "type": "trivia",
@@ -7197,7 +7197,7 @@
    "A volcanic sand"
   ],
   "answer": 1,
-  "fact": "Renamed for oolite, the local sedimentary rock made of shells, coral and other organic material."
+  "fact": "Oolite Arts was renamed for oolite, the local sedimentary rock made of shells, coral and other organic material."
  },
  "osm-n906018676": {
   "type": "photo",
@@ -7266,7 +7266,7 @@
    "2022"
   ],
   "answer": 1,
-  "fact": "Family-owned business founded in 2017 by Colombian and Venezuelan founders."
+  "fact": "Arepasmania is a family-owned business founded in 2017 by Colombian and Venezuelan founders."
  },
  "osm-n9397956308": {
   "type": "photo",
@@ -7337,7 +7337,7 @@
    "Greek"
   ],
   "answer": 0,
-  "fact": "Now operates as Pastor at Pascal, serving French cuisine."
+  "fact": "Pascal's On Ponce now operates as Pastor at Pascal, serving French cuisine."
  },
  "osm-n9765581817": {
   "type": "trivia",
@@ -7350,7 +7350,7 @@
    "Lemon curd"
   ],
   "answer": 1,
-  "fact": "Also makes the pionono, a sponge cake rolled around dulce de leche."
+  "fact": "Piononos makes the pionono, a sponge cake rolled around dulce de leche."
  },
  "osm-n9768312811": {
   "type": "photo",
@@ -7371,7 +7371,7 @@
    "1994"
   ],
   "answer": 3,
-  "fact": "Family-owned restaurant established in 1994 in West Miami."
+  "fact": "Luis Galindo Latin America Restaurant is a family-owned restaurant established in 1994 in West Miami."
  },
  "osm-n9791519417": {
   "type": "trivia",
@@ -7401,7 +7401,7 @@
    "2018"
   ],
   "answer": 3,
-  "fact": "Debuted in downtown Miami in June 2018."
+  "fact": "Mama Tried debuted in downtown Miami in June 2018."
  },
  "osm-n9882018349": {
   "type": "trivia",
@@ -7440,7 +7440,7 @@
    "1977"
   ],
   "answer": 3,
-  "fact": "Has served downtown Miami on 3rd Avenue since 1977."
+  "fact": "Manolo & Rene Grill has served downtown Miami on 3rd Avenue since 1977."
  },
  "osm-n9934299818": {
   "type": "trivia",
@@ -7453,7 +7453,7 @@
    "Palm Beach International Airport"
   ],
   "answer": 1,
-  "fact": "Located inside Miami International Airport."
+  "fact": "Pizza Hut is located inside Miami International Airport."
  },
  "osm-n9934299819": {
   "type": "photo",
@@ -7474,7 +7474,7 @@
    "Pizza Hut Market"
   ],
   "answer": 2,
-  "fact": "This airport outlet runs as a Pizza Hut Express with a limited, carryout-only menu."
+  "fact": "The airport Pizza Hut runs as a Pizza Hut Express with a limited, carryout-only menu."
  },
  "osm-n9934299849": {
   "type": "trivia",
@@ -7487,7 +7487,7 @@
    "Pre-security in Terminal N"
   ],
   "answer": 1,
-  "fact": "Located pre-security in Terminal G at Miami International Airport."
+  "fact": "Villa Italian Kitchen is located pre-security in Terminal G at Miami International Airport."
  },
  "osm-n9982807519": {
   "type": "photo",
@@ -7504,7 +7504,7 @@
    "Cuban baseball players"
   ],
   "answer": 0,
-  "fact": "Holds an Eternal Torch honoring Brigade 2506, exiles who died in the Bay of Pigs Invasion."
+  "fact": "Cuban Memorial Boulevard Park holds an Eternal Torch honoring Brigade 2506, exiles who died in the Bay of Pigs Invasion."
  },
  "osm-r11106841": {
   "type": "photo",
@@ -7521,7 +7521,7 @@
    "Oolite stone"
   ],
   "answer": 3,
-  "fact": "Has carved benches made of oolite stone and a trellis swing."
+  "fact": "Ferdinand Park has carved benches made of oolite stone and a trellis swing."
  },
  "osm-r12862396": {
   "type": "trivia",
@@ -7534,7 +7534,7 @@
    "1959"
   ],
   "answer": 2,
-  "fact": "It was named in 1949 for John C. Gifford, a University of Miami professor of tropical forestry."
+  "fact": "John C. Gifford Arboretum was named in 1949 for John C. Gifford, a University of Miami professor of tropical forestry."
  },
  "osm-r15593002": {
   "type": "trivia",
@@ -7547,7 +7547,7 @@
    "The Cuban Army of Independence"
   ],
   "answer": 3,
-  "fact": "Named for Antonio Maceo, a Cuban general and second-in-command of the Cuban Army of Independence."
+  "fact": "Antonio Maceo Park is named for Antonio Maceo, a Cuban general and second-in-command of the Cuban Army of Independence."
  },
  "osm-r15731755": {
   "type": "trivia",
@@ -7590,7 +7590,7 @@
    "20"
   ],
   "answer": 2,
-  "fact": "Has 16 tennis courts"
+  "fact": "Neil Schiff Tennis Center has 16 tennis courts."
  },
  "osm-r19094034": {
   "type": "trivia",
@@ -7629,7 +7629,7 @@
    "Run the Miami-Dade parks department"
   ],
   "answer": 1,
-  "fact": "Named for Alice C. Wainwright, the first woman elected to the City of Miami Commission."
+  "fact": "Alice C Wainwright Park is named for Alice C. Wainwright, the first woman elected to the City of Miami Commission."
  },
  "osm-r20415275": {
   "type": "trivia",
@@ -7659,7 +7659,7 @@
    "2003"
   ],
   "answer": 2,
-  "fact": "Named for Dante Fascell, who served in the U.S. House of Representatives from 1955 to 1993."
+  "fact": "Dante B Fassell Park was named for Dante Fascell, who served in the U.S. House of Representatives from 1955 to 1993."
  },
  "osm-r7554876": {
   "type": "trivia",
@@ -7672,7 +7672,7 @@
    "Dadeland Station"
   ],
   "answer": 1,
-  "fact": "Built on the former site of The Bakery Centre, which opened in 1986."
+  "fact": "Sunset Place was built on the former site of The Bakery Centre, which opened in 1986."
  },
  "osm-r8719332": {
   "type": "trivia",
@@ -7698,7 +7698,7 @@
    "Team physician"
   ],
   "answer": 2,
-  "fact": "Named for Edward T. Foote II, University of Miami president from 1981 to 2001."
+  "fact": "Foote University Green was named for Edward T. Foote II, University of Miami president from 1981 to 2001."
  },
  "osm-w1000837487": {
   "type": "trivia",
@@ -7711,7 +7711,7 @@
    "2018"
   ],
   "answer": 1,
-  "fact": "Opened in 2013 on Commodore Plaza, later moving across the street to a larger space."
+  "fact": "Strada in the Grove opened in 2013 on Commodore Plaza, later moving across the street to a larger space."
  },
  "osm-w1005780281": {
   "type": "photo",
@@ -7741,7 +7741,7 @@
    "December 7, 1941"
   ],
   "answer": 1,
-  "fact": "Pan American Field was officially dedicated on January 9, 1929"
+  "fact": "Pan American Field was officially dedicated on January 9, 1929."
  },
  "osm-w1160185080": {
   "type": "trivia",
@@ -7771,7 +7771,7 @@
    "Roman Jones"
   ],
   "answer": 2,
-  "fact": "Owned by DJ Behrouz, a Miami Beach club owner."
+  "fact": "Do Not Sit On The Furniture is owned by DJ Behrouz, a Miami Beach club owner."
  },
  "osm-w1178446527": {
   "type": "trivia",
@@ -7827,7 +7827,7 @@
    "Miami Worldcenter"
   ],
   "answer": 1,
-  "fact": "Located in the Mary Brickell Village complex."
+  "fact": "North Italia is located in the Mary Brickell Village complex."
  },
  "osm-w117933964": {
   "type": "trivia",
@@ -7857,7 +7857,7 @@
    "100"
   ],
   "answer": 0,
-  "fact": "Has about 30 TVs for watching games."
+  "fact": "Blackmarket has about 30 TVs for watching games."
  },
  "osm-w1180294934": {
   "type": "trivia",
@@ -7913,7 +7913,7 @@
    "2,500"
   ],
   "answer": 0,
-  "fact": "It houses the 200-seat Robert and Judi Prokop Newman Recital Hall."
+  "fact": "Knight Center for Music Innovation houses the 200-seat Robert and Judi Prokop Newman Recital Hall."
  },
  "osm-w1303862465": {
   "type": "trivia",
@@ -7926,7 +7926,7 @@
    "2003"
   ],
   "answer": 2,
-  "fact": "Ground was broken on April 21, 1998"
+  "fact": "Ground was broken on April 21, 1998."
  },
  "osm-w1311391869": {
   "type": "photo",
@@ -7943,7 +7943,7 @@
    "Perez Architecture Center"
   ],
   "answer": 3,
-  "fact": "Part of the Perez Architecture Center, named for donor Thomas F. Daly."
+  "fact": "Thomas F. Daly Loggia is part of the Perez Architecture Center, named for donor Thomas F. Daly."
  },
  "osm-w1315447901": {
   "type": "trivia",
@@ -7956,7 +7956,7 @@
    "A University of Miami alumni group"
   ],
   "answer": 2,
-  "fact": "Funded by a gift from Marjorie Korach in memory of her husband, architect Irvin Korach."
+  "fact": "The Irving Korach Architecture Gallery was funded by a gift from Marjorie Korach in memory of her husband, architect Irvin Korach."
  },
  "osm-w1334847135": {
   "type": "trivia",
@@ -7982,12 +7982,12 @@
    "Concrete Beach Brewery"
   ],
   "answer": 2,
-  "fact": "It is the first liquor concept from the creators of Lincoln's Beard Brewery."
+  "fact": "Thorn is the first liquor concept from the creators of Lincoln's Beard Brewery."
  },
  "osm-w1420651228": {
   "type": "trivia",
   "text": "Find out which group The Kampong belongs to.",
-  "question": "The Kampong is one of the gardens of which organization?",
+  "question": "The Kampong is a garden of which organization?",
   "options": [
    "Smithsonian Institution",
    "U.S. National Park Service",
@@ -7995,7 +7995,7 @@
    "National Tropical Botanical Garden"
   ],
   "answer": 3,
-  "fact": "The Kampong is a botanical garden and one of the gardens of the National Tropical Botanical Garden."
+  "fact": "The Kampong is a botanical garden of the National Tropical Botanical Garden."
  },
  "osm-w1424150065": {
   "type": "trivia",
@@ -8021,7 +8021,7 @@
    "1988"
   ],
   "answer": 0,
-  "fact": "Opened on October 1, 1962 as an open-air complex of 60 stores and services."
+  "fact": "Dadeland Mall opened on October 1, 1962 as an open-air complex of 60 stores and services."
  },
  "osm-w1443103503": {
   "type": "trivia",
@@ -8047,7 +8047,7 @@
    "John Lermayer"
   ],
   "answer": 2,
-  "fact": "It was opened by owners Andres San Martin and Johnathon Taborda."
+  "fact": "The Dirty Rabbit Wynwood was opened by owners Andres San Martin and Johnathon Taborda."
  },
  "osm-w1531679816": {
   "type": "trivia",
@@ -8060,7 +8060,7 @@
    "A boat ramp"
   ],
   "answer": 1,
-  "fact": "Features shaded playground areas, public art and an enclosed dog run."
+  "fact": "Fairlawn Community Park features shaded playground areas, public art and an enclosed dog run."
  },
  "osm-w167158230": {
   "type": "trivia",
@@ -8086,7 +8086,7 @@
    "Harold Cooper Park"
   ],
   "answer": 1,
-  "fact": "Its full name is Edmund P. Cooper Park."
+  "fact": "Cooper Park's full name is Edmund P. Cooper Park."
  },
  "osm-w184076407": {
   "type": "trivia",
@@ -8099,7 +8099,7 @@
    "Eight"
   ],
   "answer": 1,
-  "fact": "Has four outdoor pickleball courts."
+  "fact": "Coral Gate Park has four outdoor pickleball courts."
  },
  "osm-w184076408": {
   "type": "trivia",
@@ -8112,7 +8112,7 @@
    "2003"
   ],
   "answer": 1,
-  "fact": "Honors the four Brothers to the Rescue members killed in the February 24, 1996 shootdown."
+  "fact": "Brothers to the Rescue Memorial Park honors the four Brothers to the Rescue members killed in the February 24, 1996 shootdown."
  },
  "osm-w184076411": {
   "type": "trivia",
@@ -8125,7 +8125,7 @@
    "A bike velodrome"
   ],
   "answer": 1,
-  "fact": "Has tennis courts, a playground, a basketball court and an open field ringed by a running track."
+  "fact": "Phillips Park has tennis courts, a playground, a basketball court and an open field ringed by a running track."
  },
  "osm-w184076414": {
   "type": "trivia",
@@ -8159,7 +8159,7 @@
    "Ten"
   ],
   "answer": 2,
-  "fact": "Has six tennis courts."
+  "fact": "Coral Pine Park has six tennis courts."
  },
  "osm-w203053990": {
   "type": "photo",
@@ -8180,7 +8180,7 @@
    "1921"
   ],
   "answer": 3,
-  "fact": "Donated to Miami by the Brickell family in 1921 as a preserve for the family mausoleum."
+  "fact": "Brickell Park was donated to Miami by the Brickell family in 1921 as a preserve for the family mausoleum."
  },
  "osm-w230481393": {
   "type": "photo",
@@ -8197,7 +8197,7 @@
    "Six"
   ],
   "answer": 1,
-  "fact": "Has two outdoor pickleball courts."
+  "fact": "Douglas Park has two outdoor pickleball courts."
  },
  "osm-w230483740": {
   "type": "photo",
@@ -8291,7 +8291,7 @@
    "24"
   ],
   "answer": 2,
-  "fact": "Has 17 clay tennis courts"
+  "fact": "Flamingo Park Tennis Center has 17 clay tennis courts."
  },
  "osm-w257950968": {
   "type": "trivia",
@@ -8304,7 +8304,7 @@
    "An old airstrip"
   ],
   "answer": 2,
-  "fact": "Built on the site of the city's former Par 3 golf course."
+  "fact": "Bayshore Park was built on the site of the city's former Par 3 golf course."
  },
  "osm-w258236772": {
   "type": "trivia",
@@ -8347,7 +8347,7 @@
    "99"
   ],
   "answer": 1,
-  "fact": "Founded by Edward Louis \"Shorty\" Allen, who died at age 104."
+  "fact": "Shorty's BBQ was founded by Edward Louis \"Shorty\" Allen, who died at age 104."
  },
  "osm-w278812499": {
   "type": "trivia",
@@ -8360,7 +8360,7 @@
    "Sourdough bread"
   ],
   "answer": 2,
-  "fact": "Makes corn tortillas by hand on site and smashes its guacamole to order."
+  "fact": "Coyo Taco makes corn tortillas by hand on site and smashes its guacamole to order."
  },
  "osm-w279443134": {
   "type": "trivia",
@@ -8373,7 +8373,7 @@
    "Palmetto Mall"
   ],
   "answer": 2,
-  "fact": "Opened in late 1970 as Midway Mall."
+  "fact": "Midway Crossings opened in late 1970 as Midway Mall."
  },
  "osm-w291775638": {
   "type": "trivia",
@@ -8386,7 +8386,7 @@
    "2002"
   ],
   "answer": 3,
-  "fact": "Opened on September 28, 2002."
+  "fact": "Shops at Merrick Park opened on September 28, 2002."
  },
  "osm-w292080820": {
   "type": "photo",
@@ -8450,7 +8450,7 @@
    "2004"
   ],
   "answer": 2,
-  "fact": "Renamed in 1994 for Fred B. Hartnett, Coral Gables mayor from 1955 to 1957."
+  "fact": "Fred B. Hartnett Ponce Circle Park was renamed in 1994 for Fred B. Hartnett, Coral Gables mayor from 1955 to 1957."
  },
  "osm-w308601895": {
   "type": "trivia",
@@ -8463,7 +8463,7 @@
    "Flagler Park Plaza"
   ],
   "answer": 3,
-  "fact": "Located in Flagler Park Plaza."
+  "fact": "Outback Steakhouse is located in Flagler Park Plaza."
  },
  "osm-w310227353": {
   "type": "trivia",
@@ -8476,7 +8476,7 @@
    "La Verde"
   ],
   "answer": 1,
-  "fact": "Offers La Flaca, a lighter menu of Cuban dishes, alongside its classic menu."
+  "fact": "Sergio's offers La Flaca, a lighter menu of Cuban dishes, alongside its classic menu."
  },
  "osm-w310319091": {
   "type": "photo",
@@ -8493,7 +8493,7 @@
    "Gustave Caillebotte"
   ],
   "answer": 2,
-  "fact": "Named for Gustave Eiffel, designer of the Eiffel Tower."
+  "fact": "Gustave is named for Gustave Eiffel, designer of the Eiffel Tower."
  },
  "osm-w313369992": {
   "type": "trivia",
@@ -8536,7 +8536,7 @@
    "Abraham Lincoln Park"
   ],
   "answer": 1,
-  "fact": "Also known as Robert E. Lee Park."
+  "fact": "José de Diego Park is also known as Robert E. Lee Park."
  },
  "osm-w316611278": {
   "type": "trivia",
@@ -8566,16 +8566,16 @@
  },
  "osm-w317881244": {
   "type": "trivia",
-  "text": "Find out which chef runs the kitchen at ALMA.",
-  "question": "Which chef leads ALMA, the contemporary American restaurant in Miami?",
+  "text": "Find out what small plates ALMA serves.",
+  "question": "Which of these is a small plate at ALMA?",
   "options": [
-   "Michael Schwartz",
-   "Jeremy Ford",
-   "Coton Stine",
-   "Michelle Bernstein"
+   "Foie gras",
+   "Cashew pate",
+   "Escargot",
+   "Beef tartare"
   ],
-  "answer": 2,
-  "fact": "Contemporary American restaurant led by Chef Coton Stine."
+  "answer": 1,
+  "fact": "Small plates include cashew pate and gochujang shrimp; larger plates include braised short rib and lamb chops."
  },
  "osm-w320802248": {
   "type": "trivia",
@@ -8614,7 +8614,7 @@
    "He scored the first goal here"
   ],
   "answer": 1,
-  "fact": "Named for Michael Yaron, who donated the money to fix up the fields"
+  "fact": "Yaron Intramural Field is named for Michael Yaron, who donated the money to fix up the fields."
  },
  "osm-w366186665": {
   "type": "trivia",
@@ -8640,7 +8640,7 @@
    "Cats"
   ],
   "answer": 1,
-  "fact": "It honors Jerry Herman, a 1953 UM alumnus who composed Hello, Dolly! and Mame."
+  "fact": "Jerry Herman Ring Theatre honors Jerry Herman, a 1953 UM alumnus who composed Hello, Dolly! and Mame."
  },
  "osm-w376900985": {
   "type": "trivia",
@@ -8670,7 +8670,7 @@
    "4"
   ],
   "answer": 3,
-  "fact": "Holds 38,000 square feet of retail beneath a 4-story garage."
+  "fact": "Sunset Harbour Shops holds 38,000 square feet of retail beneath a 4-story garage."
  },
  "osm-w406011969": {
   "type": "trivia",
@@ -8722,7 +8722,7 @@
    "Seasons 52 Fresh Grill"
   ],
   "answer": 3,
-  "fact": "Its full name is Seasons 52 Fresh Grill."
+  "fact": "Seasons 52's full name is Seasons 52 Fresh Grill."
  },
  "osm-w416557610": {
   "type": "trivia",
@@ -8748,7 +8748,7 @@
    "0.1 miles"
   ],
   "answer": 2,
-  "fact": "Has a walking route of about 0.7 miles."
+  "fact": "Buoy Park has a walking route of about 0.7 miles."
  },
  "osm-w425041205": {
   "type": "trivia",
@@ -8787,7 +8787,7 @@
    "Daniel Boulud"
   ],
   "answer": 2,
-  "fact": "Opened in Overtown by chef Marcus Samuelsson."
+  "fact": "Red Rooster Overtown was opened in Overtown by chef Marcus Samuelsson."
  },
  "osm-w435376739": {
   "type": "trivia",
@@ -8813,7 +8813,7 @@
    "1996"
   ],
   "answer": 1,
-  "fact": "Burdines moved here from Lincoln Road in 1956, into a building designed by architect Robert Law Weed."
+  "fact": "Burdines moved from Lincoln Road in 1956 into the building Macy's now occupies, designed by architect Robert Law Weed."
  },
  "osm-w435519270": {
   "type": "photo",
@@ -8830,7 +8830,7 @@
    "1982"
   ],
   "answer": 3,
-  "fact": "Opened in 1982 when Boston rivals Agustin Jose II and Ramon Casola joined forces in Miami."
+  "fact": "Casola's Pizzeria & Sub Shop opened in 1982 when Boston rivals Agustin Jose II and Ramon Casola joined forces in Miami."
  },
  "osm-w435528672": {
   "type": "photo",
@@ -8885,7 +8885,7 @@
    "Little Havana Grill"
   ],
   "answer": 1,
-  "fact": "Operates under the name Latin Cafe 2000."
+  "fact": "Latin Cafe operates under the name Latin Cafe 2000."
  },
  "osm-w435585818": {
   "type": "photo",
@@ -8902,7 +8902,7 @@
    "A castle turret"
   ],
   "answer": 1,
-  "fact": "Designed by H. George Fink and Denman Fink to look like a lighthouse."
+  "fact": "Alhambra Water Tower was designed by H. George Fink and Denman Fink to look like a lighthouse."
  },
  "osm-w435585940": {
   "type": "trivia",
@@ -8932,7 +8932,7 @@
    "Dennis DeGori"
   ],
   "answer": 3,
-  "fact": "Created by founder Dennis DeGori."
+  "fact": "E11EVEN was created by founder Dennis DeGori."
  },
  "osm-w435729459": {
   "type": "photo",
@@ -8953,7 +8953,7 @@
    "Its own fish market"
   ],
   "answer": 3,
-  "fact": "Operates as a seafood grill with its own fish market."
+  "fact": "Don Camaron operates as a seafood grill with its own fish market."
  },
  "osm-w435737408": {
   "type": "trivia",
@@ -8992,7 +8992,7 @@
    "A drive-through window"
   ],
   "answer": 0,
-  "fact": "Has a covered patio facing Coral Way."
+  "fact": "Mykonos has a covered patio facing Coral Way."
  },
  "osm-w435746834": {
   "type": "trivia",
@@ -9005,7 +9005,7 @@
    "Matheson Beach House"
   ],
   "answer": 1,
-  "fact": "Now operates as NOMA Beach at Redfish."
+  "fact": "RedFish now operates as NOMA Beach at Redfish."
  },
  "osm-w435748067": {
   "type": "photo",
@@ -9022,7 +9022,7 @@
    "1972"
   ],
   "answer": 2,
-  "fact": "Built in 1950 because segregation barred Miami's Black officers from the main police station."
+  "fact": "Historic Black Police Precinct Courthouse and Museum was built in 1950 because segregation barred Miami's Black officers from the main police station."
  },
  "osm-w435748575": {
   "type": "trivia",
@@ -9035,7 +9035,7 @@
    "Udon noodles"
   ],
   "answer": 0,
-  "fact": "Its khao soi is a coconut curry with a choice of protein, served with egg noodles."
+  "fact": "Lung Yai Thai Tappas' khao soi is a coconut curry with a choice of protein, served with egg noodles."
  },
  "osm-w435848288": {
   "type": "trivia",
@@ -9048,7 +9048,7 @@
    "1994"
   ],
   "answer": 0,
-  "fact": "Founded in 1972 as a small cafe in Westchester before moving to Little Havana."
+  "fact": "El Cristo was founded in 1972 as a small cafe in Westchester before moving to Little Havana."
  },
  "osm-w435881316": {
   "type": "trivia",
@@ -9091,7 +9091,7 @@
    "March 15, 2016"
   ],
   "answer": 1,
-  "fact": "Opened on May 20, 1998, as a seafood bar and grill."
+  "fact": "Catch of the Day opened on May 20, 1998, as a seafood bar and grill."
  },
  "osm-w436034275": {
   "type": "trivia",
@@ -9117,7 +9117,7 @@
    "The Gabriel Miami"
   ],
   "answer": 0,
-  "fact": "Located at the Kimpton Angler's Hotel, alongside Bar Habana and La Terraza rooftop."
+  "fact": "El Patio Restaurant is located at the Kimpton Angler's Hotel, alongside Bar Habana and La Terraza rooftop."
  },
  "osm-w436109721": {
   "type": "photo",
@@ -9160,7 +9160,7 @@
    "2018"
   ],
   "answer": 2,
-  "fact": "Field and track were renovated in 2013 with artificial turf and an eight-lane running track"
+  "fact": "Field and track were renovated in 2013 with artificial turf and an eight-lane running track."
  },
  "osm-w441800748": {
   "type": "trivia",
@@ -9173,7 +9173,7 @@
    "12"
   ],
   "answer": 1,
-  "fact": "Has an 8-lane lap pool, aerated in summer and heated in winter"
+  "fact": "Flamingo Park Pool has an 8-lane lap pool, aerated in summer and heated in winter."
  },
  "osm-w441809093": {
   "type": "trivia",
@@ -9203,7 +9203,7 @@
    "2010"
   ],
   "answer": 3,
-  "fact": "Opened in Brickell in 2010."
+  "fact": "Truluck's opened in Brickell in 2010."
  },
  "osm-w461404528": {
   "type": "trivia",
@@ -9229,7 +9229,7 @@
    "2025"
   ],
   "answer": 3,
-  "fact": "Miami-Dade Parks broke ground on neighborhood park improvements here in December 2025."
+  "fact": "Miami-Dade Parks broke ground on neighborhood park improvements at San Jacinto Park in December 2025."
  },
  "osm-w461407683": {
   "type": "trivia",
@@ -9242,7 +9242,7 @@
    "1.5 acres"
   ],
   "answer": 2,
-  "fact": "Created from a 0.75-acre plot donated by Robert and Marian Fewell, and named in their honor."
+  "fact": "Robert J. Fewell Park was created from a 0.75-acre plot donated by Robert and Marian Fewell, and named in their honor."
  },
  "osm-w461407684": {
   "type": "trivia",
@@ -9307,7 +9307,7 @@
    "Miguel Lecuona Park"
   ],
   "answer": 2,
-  "fact": "Listed in the City of Miami parks directory as Ernesto Lecuona Park."
+  "fact": "Lecuona Park is listed in the City of Miami parks directory as Ernesto Lecuona Park."
  },
  "osm-w464463259": {
   "type": "trivia",
@@ -9333,7 +9333,7 @@
    "Padel"
   ],
   "answer": 2,
-  "fact": "Has baseball, basketball, football and tennis facilities plus a racquetball court."
+  "fact": "Gerry Curtis Park has baseball, basketball, football and tennis facilities plus a racquetball court."
  },
  "osm-w466294473": {
   "type": "photo",
@@ -9401,7 +9401,7 @@
    "2017"
   ],
   "answer": 2,
-  "fact": "Opened in 2012."
+  "fact": "Estiatorio Milos Miami opened in 2012."
  },
  "osm-w483322279": {
   "type": "trivia",
@@ -9431,7 +9431,7 @@
    "Ten"
   ],
   "answer": 2,
-  "fact": "Houses eight lighted tennis courts with lessons offered."
+  "fact": "Continental Park houses eight lighted tennis courts with lessons offered."
  },
  "osm-w522222003": {
   "type": "photo",
@@ -9469,7 +9469,7 @@
    "1945"
   ],
   "answer": 1,
-  "fact": "Its Mediterranean Revival towers were built in 1925 as the entrance to the planned community of Central Miami."
+  "fact": "Coral Gables Wayside Park's Mediterranean Revival towers were built in 1925 as the entrance to the planned community of Central Miami."
  },
  "osm-w547376265": {
   "type": "photo",
@@ -9486,7 +9486,7 @@
    "Eight"
   ],
   "answer": 1,
-  "fact": "Has a rentable pavilion with three picnic tables and a grill."
+  "fact": "Fuchs Park has a rentable pavilion with three picnic tables and a grill."
  },
  "osm-w552493600": {
   "type": "photo",
@@ -9520,7 +9520,7 @@
    "Maple"
   ],
   "answer": 2,
-  "fact": "Part of Mary Brickell Village, which has two public plazas shaded by mature oak and mahogany trees."
+  "fact": "Mary Brickell Village Park is part of Mary Brickell Village, which has two public plazas shaded by mature oak and mahogany trees."
  },
  "osm-w589360337": {
   "type": "trivia",
@@ -9546,7 +9546,7 @@
    "Feld Entertainment"
   ],
   "answer": 2,
-  "fact": "Became The Fillmore Miami Beach, operated by Live Nation, after a 2007 makeover"
+  "fact": "The Fillmore Miami Beach at the Jackie Gleason Theater became The Fillmore Miami Beach, operated by Live Nation, after a 2007 makeover."
  },
  "osm-w591571018": {
   "type": "photo",
@@ -9567,7 +9567,7 @@
    "Coral Venetia Park"
   ],
   "answer": 0,
-  "fact": "Small neighborhood park, also listed as James T. Barker Park, with entrances on two opposite streets."
+  "fact": "Small neighborhood park, listed as James T. Barker Park, with entrances on two opposite streets."
  },
  "osm-w624805559": {
   "type": "photo",
@@ -9597,7 +9597,7 @@
    "Jazz music"
   ],
   "answer": 0,
-  "fact": "Honors Enrique Cepero, a Coral Gables resident and cancer researcher who died at 33."
+  "fact": "Enrique “Henry” Cepero Memorial Park honors Enrique Cepero, a Coral Gables resident and cancer researcher who died at 33."
  },
  "osm-w624952975": {
   "type": "trivia",
@@ -9623,7 +9623,7 @@
    "Frederick Law Olmsted"
   ],
   "answer": 1,
-  "fact": "Designed by landscape architect Frank Button and artistic director Denman Fink."
+  "fact": "Balboa Plaza was designed by landscape architect Frank Button and artistic director Denman Fink."
  },
  "osm-w624993920": {
   "type": "photo",
@@ -9679,7 +9679,7 @@
    "Coral Pizza Kitchen"
   ],
   "answer": 1,
-  "fact": "Also operates under the name Coral House Pizza & Pasta Co."
+  "fact": "Coral House Italian Restaurant operates under the name Coral House Pizza & Pasta Co."
  },
  "osm-w647825581": {
   "type": "photo",
@@ -9696,7 +9696,7 @@
    "About 100"
   ],
   "answer": 0,
-  "fact": "Keeps more than 500 mezcals and tequilas in a four-tiered glass case."
+  "fact": "Bakan Wynwood keeps more than 500 mezcals and tequilas in a four-tiered glass case."
  },
  "osm-w650168265": {
   "type": "trivia",
@@ -9722,7 +9722,7 @@
    "1990"
   ],
   "answer": 3,
-  "fact": "Established in 1990 and expanded in 1993 as a bird, seagrass and manatee sanctuary."
+  "fact": "Bill Sadowski Critical Wildlife Area was established in 1990 and expanded in 1993 as a bird, seagrass and manatee sanctuary."
  },
  "osm-w683973335": {
   "type": "photo",
@@ -9739,7 +9739,7 @@
    "Marquee Bar"
   ],
   "answer": 2,
-  "fact": "It has reserved seating and a MacGuffins Bar."
+  "fact": "AMC Sunset Place 24 has reserved seating and a MacGuffins Bar."
  },
  "osm-w76684242": {
   "type": "trivia",
@@ -9752,7 +9752,7 @@
    "1955"
   ],
   "answer": 1,
-  "fact": "Its ballfield, Flamingo Field, hosted New York Giants spring training in 1934 and 1935."
+  "fact": "Flamingo Park's ballfield, Flamingo Field, hosted New York Giants spring training in 1934 and 1935."
  },
  "osm-w76690420": {
   "type": "trivia",
@@ -9765,7 +9765,7 @@
    "1982"
   ],
   "answer": 1,
-  "fact": "The City of Miami Beach created the Garden Center here in 1962, opposite the Convention Center."
+  "fact": "The City of Miami Beach created the Garden Center in 1962, opposite the Convention Center."
  },
  "osm-w76692181": {
   "type": "trivia",
@@ -9778,7 +9778,7 @@
    "Star-shaped"
   ],
   "answer": 0,
-  "fact": "Laid out around a large elliptical open space formed by a walkway."
+  "fact": "Belle Isle Park was laid out around a large elliptical open space formed by a walkway."
  },
  "osm-w790427920": {
   "type": "photo",
@@ -9795,7 +9795,7 @@
    "Keanu Reeves Park"
   ],
   "answer": 1,
-  "fact": "Its full name is Henry Reeves Park, and it is run by the City of Miami."
+  "fact": "Reeves Park's full name is Henry Reeves Park, and it is run by the City of Miami."
  },
  "osm-w803927978": {
   "type": "photo",
@@ -9829,7 +9829,7 @@
    "The World Trade Center"
   ],
   "answer": 3,
-  "fact": "Includes a memorial made from a steel beam recovered from the World Trade Center ruins."
+  "fact": "1814 Brickell Park includes a memorial made from a steel beam recovered from the World Trade Center ruins."
  },
  "osm-w808935349": {
   "type": "trivia",
@@ -9842,7 +9842,7 @@
    "Bear Cut Beach"
   ],
   "answer": 2,
-  "fact": "Part of Hobie Beach was renamed Castaways Against Cancer Beach by Miami-Dade County."
+  "fact": "A section of Hobie Beach was renamed Castaways Against Cancer Beach by Miami-Dade County."
  },
  "osm-w823021999": {
   "type": "photo",
@@ -9880,7 +9880,7 @@
    "Crepes"
   ],
   "answer": 1,
-  "fact": "Serves customizable bowls with sides like fritura de malanga and yuquitas."
+  "fact": "Mamá Choa serves customizable bowls with sides like fritura de malanga and yuquitas."
  },
  "osm-w915662112": {
   "type": "photo",
@@ -9901,7 +9901,7 @@
    "Matt Kuscher"
   ],
   "answer": 1,
-  "fact": "Founded by Miami nightlife entrepreneur Louis Puig."
+  "fact": "Club Space was founded by Miami nightlife entrepreneur Louis Puig."
  },
  "osm-w966826549": {
   "type": "photo",
@@ -9974,7 +9974,7 @@
    "Herzog & de Meuron"
   ],
   "answer": 3,
-  "fact": "Its building was designed by the Swiss architects Herzog & de Meuron."
+  "fact": "Pérez Art Museum Miami's building was designed by the Swiss architects Herzog & de Meuron."
  },
  "pinecrest-gardens": {
   "type": "trivia",
@@ -9987,7 +9987,7 @@
    "John and Johanna Bass"
   ],
   "answer": 2,
-  "fact": "The site was the original Parrot Jungle, founded by Franz and Louise Scherr"
+  "fact": "The site was the original Parrot Jungle, founded by Franz and Louise Scherr."
  },
  "pisco-y-nazca-doral": {
   "type": "photo",
@@ -10004,7 +10004,7 @@
    "Panther Bowl"
   ],
   "answer": 1,
-  "fact": "Originally called FIU Community Stadium"
+  "fact": "Pitbull Stadium was originally called FIU Community Stadium."
  },
  "regatta-park": {
   "type": "photo",
@@ -10034,7 +10034,7 @@
    "2022"
   ],
   "answer": 1,
-  "fact": "Established in 2017"
+  "fact": "Sanguich de Miami was established in 2017."
  },
  "simpson-park-hammock": {
   "type": "trivia",
@@ -10047,7 +10047,7 @@
    "Jungle Park"
   ],
   "answer": 3,
-  "fact": "Began in 1913 as Jungle Park, with 5.5 acres set aside by a group of citizens"
+  "fact": "Simpson Park Hammock began in 1913 as Jungle Park, with 5.5 acres set aside by a group of citizens."
  },
  "skyviews-miami": {
   "type": "photo",
@@ -10077,7 +10077,7 @@
    "Government Cut"
   ],
   "answer": 3,
-  "fact": "Overlooks Government Cut, the shipping channel"
+  "fact": "South Pointe Park and Pier overlooks Government Cut, the shipping channel."
  },
  "superblue-miami": {
   "type": "trivia",
@@ -10107,7 +10107,7 @@
    "Carl Fisher"
   ],
   "answer": 2,
-  "fact": "Built in 1891 by pioneer Ralph Middleton Munroe"
+  "fact": "The Barnacle Historic State Park was built in 1891 by pioneer Ralph Middleton Munroe."
  },
  "the-bass": {
   "type": "trivia",
@@ -10133,7 +10133,7 @@
    "A refugee processing center"
   ],
   "answer": 2,
-  "fact": "Served as a military hospital during World War II"
+  "fact": "The Biltmore Hotel served as a military hospital during World War II."
  },
  "the-villa-casa-casuarina": {
   "type": "trivia",
@@ -10146,7 +10146,7 @@
    "2003"
   ],
   "answer": 2,
-  "fact": "Bought by fashion designer Gianni Versace in 1992"
+  "fact": "The Villa Casa Casuarina was bought by fashion designer Gianni Versace in 1992."
  },
  "time-out-market-miami": {
   "type": "trivia",
@@ -10172,7 +10172,7 @@
    "80 feet"
   ],
   "answer": 1,
-  "fact": "The remodel added a prominent 40-foot steel tower"
+  "fact": "The remodel added a prominent 40-foot steel tower."
  },
  "tropical-park": {
   "type": "trivia",
@@ -10185,7 +10185,7 @@
    "A military base"
   ],
   "answer": 2,
-  "fact": "Built on the grounds of the former Tropical Park Race Track, which operated from 1931"
+  "fact": "Tropical Park was built on the grounds of the former Tropical Park Race Track, which operated from 1931."
  },
  "trump-national-doral-blue-monster": {
   "type": "trivia",
@@ -10198,7 +10198,7 @@
    "His partner, Ralph"
   ],
   "answer": 1,
-  "fact": "The name Doral blends Kaskel's first name with that of his wife, Doris"
+  "fact": "The name Doral blends Kaskel's first name with that of his wife, Doris."
  },
  "venetian-causeway": {
   "type": "trivia",
@@ -10224,7 +10224,7 @@
    "A cattle pasture"
   ],
   "answer": 2,
-  "fact": "Opened in 1924 as the Venetian Casino, it was created from an old limestone quarry abandoned in 1921."
+  "fact": "Opened in 1924 as the Venetian Casino, Venetian Pool was created from an old limestone quarry abandoned in 1921."
  },
  "versailles-restaurant": {
   "type": "photo",
@@ -10241,7 +10241,7 @@
    "Portugal"
   ],
   "answer": 1,
-  "fact": "Named 'Vizcaya' after a Basque province in Spain"
+  "fact": "Vizcaya Museum and Gardens was named 'Vizcaya' after a Basque province in Spain."
  },
  "wings-over-miami": {
   "type": "photo",
@@ -10275,7 +10275,7 @@
    "A horse racing track"
   ],
   "answer": 2,
-  "fact": "Once a garment and manufacturing area"
+  "fact": "Wynwood was once a garment and manufacturing area."
  },
  "wynwood-walls": {
   "type": "trivia",
@@ -10288,7 +10288,7 @@
    "Tony Goldman"
   ],
   "answer": 3,
-  "fact": "Created in 2009 by developer Tony Goldman"
+  "fact": "Wynwood Walls was created in 2009 by developer Tony Goldman."
  },
  "zak-the-baker": {
   "type": "trivia",
@@ -10301,7 +10301,7 @@
    "Weiss"
   ],
   "answer": 2,
-  "fact": "Founded by Miami native Zak H. Stern, who left pharmacy school in 2007 to pursue traditional crafts like bread."
+  "fact": "Zak the Baker was founded by Miami native Zak H. Stern, who left pharmacy school in 2007 to pursue traditional crafts like bread."
  },
  "zoo-miami": {
   "type": "trivia",
@@ -10314,6 +10314,6 @@
    "More than 3,000"
   ],
   "answer": 3,
-  "fact": "Home to more than 3,000 animals"
+  "fact": "Zoo Miami is home to more than 3,000 animals."
  }
 }
