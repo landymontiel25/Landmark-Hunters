@@ -32,6 +32,65 @@ the PR that finishes it.
   "Every Grand Prix track on the calendar, worldwide", a calendar claim;
   it is now "Formula 1 circuits around the world". The circuits have no
   tips.
+## Aranjuez facts sourced (2026-12-09, NOT verified live)
+
+- **Every fact in `src/data/landmarks.aranjuez.js` now cites an https page**
+  (`factSources`). 218 facts on the 48 landmarks that stay, none kept word
+  for word: rewritten to what the source says or new from the same pages;
+  31 of the 48 have 5 or more. Of the 498 old facts, 294 had no source.
+  Left out on purpose: details where English and Spanish Wikipedia
+  disagree (the Church of San Antonio's builder, the bullring's opening
+  year, the Teatro Real Carlos III's reopening year, the Real Cortijo's
+  founding year, kept without the year, the Casa de Infantes' architect
+  and years, and the Casa de Caballeros y Oficios' completion, kept as
+  "began in 1584"); every canoe club line (read from an empty script
+  shell, not a page); the Casa del Labrador's closure and reopening dates;
+  Almíbar's "opened in 1982" and "third generation"; the Parterre
+  restoration in progress; the Hispania Nostra Red List line; side-business
+  and event lines (Casa José's Atelier, Postas' takeaway and private
+  events, BierLab's take-home sales and tastings, El Corral's wine cellar
+  room for groups); the two Rusiñol lines about the painter and UNESCO.
+  Review (2026-12-09) also took out the Tren de la Fresa's running-service
+  lines (hostesses, departs from Delicias, runs to the station) and its
+  "usually" steam (now "sometimes includes"), menu and dish lines (Casa
+  José, Casa Pablo's bar menu, Postas, Almíbar), marketing lines (km 0,
+  contemporary presentation, home-style food), the tourist boat, the
+  festival ground, private dining rooms, "endemic" gypsum plants, the
+  royal kitchen services, a "porcelain" lamp and a "16th-century" lodge,
+  and near-duplicates across places (each kept on the place it is most
+  about).
+- **Summaries rewritten plainly** from each landmark's own facts; the six
+  with no facts get a neutral location line. One tip stays (Alpajés); the
+  rest went (weekday and hours lines, "good value", booking slots for the
+  rentals, the Carême terrace that rested on careme.es, and the Teatro's
+  program, whose site shows only a maintenance page). No fact cites
+  casa-pablo.com, restaurantelaalmazara.com or careme.es (Casa Pablo cites
+  casapablo.net); the schema has no website field. The tagline ("Royal
+  palace, riverside gardens & strawberries") already passes.
+- **Places:** Churrería Palomino, Dolce Fusione, El Tomate and Heladería La
+  Rotonda removed: round, hand-typed points, no OSM element and no source.
+  Their photo credits, rating ids and rating no-match entry went with
+  them, and the one Aranjuez onboarding leg through El Tomate was
+  refetched (Aguatinta to El Rana Verde; other cities' legs unchanged).
+  Heladería Isabelo re-pointed to OSM node 5981365488 ("Isabelo",
+  amenity=cafe, cuisine=ice_cream, Calle de las Moreras).
+- **Still open:** Isabelo, Carême, La Almazara, Rusiñol, Tenta Brewing and
+  the canoe club keep 0 facts. OSM maps Carême (node 10913876743, website
+  caremejesusdelcerro.com), La Almazara (node 4038112564), Rusiñol (node
+  4038112561, "Resturante Rusiñol") and Tenta Brewing (node 8638394068) at
+  their points. Casa José, Casa Pablo, the Fresón, the Falúas museum,
+  Aguatinta, the Church of San Antonio, Postas, Almíbar, the Tagus,
+  BierLab and the Teatro have 2 to 4 facts. Not verified live on a phone.
+- **`src/data/aranjuezFacts.test.js`** holds Aranjuez to the Cape Town
+  rules (no shared `factRules.js` on main yet), including its review lines
+  (toll, evening timing, sundowners, "aims to", "as many as in"), night
+  lighting, Eat Out / Blue Flag / New7Wonders and the University chain
+  line, plus Spanish day names, staffing (owner, chef, management, "led
+  by", "third generation"), recurring activities (guided tours, annual,
+  events, tastings, camps), visiting info, side-business lines, meal times
+  and US spelling; every fact must end in a period and name its place
+  (name or a listed alias). It also pins Isabelo's point, keeps the four
+  removed places out, and keeps the disputed and stale details above out.
 
 ## El Escorial facts sourced (2026-12-09, NOT verified live)
 
