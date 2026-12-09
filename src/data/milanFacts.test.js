@@ -12,7 +12,7 @@ const REGION = getRegion('milan');
 const ALL = REGION.landmarks;
 
 const OPINION =
-  /\b(best|famous|world-famous|iconic|must-see|must-visit|amazing|hidden gem|charming|stunning|legendary|renowned|spectacular|beloved|favorite|favourite|delicious|popular|finest|unique|vibrant|trendy|upscale|lively|bustling|gleaming|sleek|masterpieces?|lavish|magnificent|impressive|breathtaking|world-class|coveted|elegant|refined|striking)\b|\bknown for\b|\bwell known\b/i;
+  /\b(best|famous|world-famous|iconic|must-see|must-visit|amazing|hidden gem|charming|stunning|legendary|renowned|spectacular|beloved|favorite|favourite|delicious|popular|finest|unique|vibrant|trendy|upscale|lively|bustling|gleaming|sleek|masterpieces?|lavish|magnificent|impressive|breathtaking|world-class|coveted|elegant|refined|striking|important|classic|reputation)\b|\bknown for\b|\bwell known\b/i;
 // Lowercase only: the "Italian Grand Prix" is a name, not praise.
 const GRAND = /\bgrand\b(?! piano)/;
 const LEANING = /\bmajor\b|\bambition\b/i;
@@ -33,9 +33,10 @@ const SCHEDULE = new RegExp(
   'i'
 );
 // Timing that goes stale: "club nights", "a late-night club", "every year",
-// "each season", "a 15-minute visit", "350 concerts a year".
+// "each season", "a 15-minute visit", "350 concerts a year", and yearly
+// dates ("the season opens on 7 December").
 const TIMING =
-  /\b(club|music) nights\b|\bnight (races|shows)\b|\blate-night\b|\bevery (year|day)\b|\beach (season|summer|year)\b|\bthrough the day\b|\b\d+-minute (visit|slot|tour)s?\b|\bfor (roughly |about )?\d+ minutes\b|\b(changes|served) monthly\b|\bconcerts a year\b/i;
+  /\b(club|music) nights\b|\bnight (races|shows)\b|\blate-night\b|\b(each|every) year\b|\bevery day\b|\beach (season|summer)\b|\bseason opens\b|\bopens on \d{1,2} (January|February|March|April|May|June|July|August|September|October|November|December)\b|\bnight lighting\b|\bthrough the day\b|\b\d+-minute (visit|slot|tour)s?\b|\bfor (roughly |about )?\d+ minutes\b|\b(changes|served) monthly\b|\bconcerts a year\b/i;
 const RATING = /\bMichelin\b|\bGambero Rosso\b|\bZagat\b|\bYelp\b|\bTripadvisor\b|\b(?:[1-5]|one|two|three|four|five)[- ](?:Michelin[- ])?stars?\b|\bstar rating\b|\bawards?\b|\bawarded\b/i;
 // A house number on a street ("Via Spadari 9", "Via Santa Marta, 11",
 // "32 Spring Street"); years such as "Via Spadari in 1912" are not addresses.

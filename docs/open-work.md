@@ -9,11 +9,12 @@ the PR that finishes it.
   page** (`factSources`), held by `src/data/milanFacts.test.js` to the
   Madrid rules plus Italian day names, awards, chain or parent-group lines
   (Campari, LVMH) and future plans. Of the 1,080 old facts, 304 had no
-  source and were dropped; 676 rewritten to what a page states (33 of them
+  source and were dropped; 674 rewritten to what a page states (33 of them
   corrected where a page contradicted the old line); 71 new sourced facts
-  added; 29 more dropped in review (San Siro demolition plan, the Last
-  Supper's 15-minute visits, Torre Branca's closed rooftop bar, the Bosco
-  Verticale award, Camparino's Campari family line, reservation and
+  added; 31 more dropped in review (San Siro demolition plan, the Last
+  Supper's 15-minute visits, La Scala's yearly season opening, Gallerie
+  d'Italia's bank and foundation owners, Torre Branca's closed rooftop
+  bar, the Bosco Verticale award, Camparino's Campari family line, reservation and
   schedule lines, a UniCredit Tower height that disagreed with its own
   page). 99 of 108 landmarks have 5 or more facts.
 - **Summaries rewritten** from each landmark's own facts; every Milan tip
@@ -32,6 +33,7 @@ the PR that finishes it.
 - **Open: Armani/Silos closes for renovation after 20 December 2026 until
   some time in 2027.** Kept, with no hours facts; check it reopened before
   promoting it.
+
 ## Miami facts pass 2 (2026-12-09, cleanup and sourcing)
 
 - **Removed 262 Miami facts:** 3 with opinion words (Versailles' "World's
