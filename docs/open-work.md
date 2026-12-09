@@ -789,8 +789,21 @@ the PR that finishes it.
   each March", Merrie Christmas Park's "due to finish in January 2022",
   and Historic Virginia Key Beach Park's "Officially the Historic Virginia
   Key Beach Park" (its own name). 96 trivia missions point at the
-  reworded fact, same question and answer. Facts now 4,032; 414 places
+  reworded fact, same question and answer. Facts then 4,032; 414 places
   with 5 or more.
+- **Review fixes (same day):** the bare-start check now needs the place's
+  own name (or "the <noun>") right after a participle clause's comma, not
+  any capitalized word; 16 more lines name the place ("Casa Silva offers
+  wines from Spain, ...", "Gustave was launched by two Parisians, ...").
+  Pitbull Stadium's rename line reads "The stadium was renamed ...". Dropped:
+  Skyviews' reservations and weather lines, Joe's reservations line, and
+  Miami's Best Pizza's "The pizzeria serves pizza." (its name can't pass the
+  rules, so its last fact says "The pizzeria made a comeback ..."; it has 1
+  fact now). Starbucks store numbers are gone (the store names stay; one is
+  a mission answer). Sushi Garage's terrace, Fat Tuesday's Dadeland line
+  (now names it) and The Congress Building's style line ("Mediterranean
+  Revival style"; `factsFromWikidata` drops a style label's trailing
+  "architecture") reworded. Facts now 4,028; 412 places with 5 or more.
 - **Not covered:** noun-phrase lines with no verb ("A Cuban restaurant and
   cocktail bar on Calle Ocho.", "Menu includes ..." reads fine) still pass;
   they don't open on a verb.

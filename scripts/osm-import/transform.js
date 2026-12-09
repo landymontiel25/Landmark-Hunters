@@ -428,7 +428,9 @@ export function factsFromWikidata(entity, labels = {}, category = null) {
   if (occupants.length) f.push(`Home of ${listJoin(occupants.slice(0, 3))}`);
   const named = vals('P138').map(label).filter(Boolean);
   if (named.length) f.push(`Named after ${named[0]}`);
-  const styles = vals('P149').map(label).filter(Boolean);
+  // "Mediterranean Revival architecture" is the item's label; the style is
+  // "Mediterranean Revival".
+  const styles = vals('P149').map(label).filter(Boolean).map((x) => x.replace(/ architecture$/i, ''));
   if (styles.length) f.push(`Built in the ${listJoin(styles.slice(0, 2))} style`);
   const creators = vals('P170').map(label).filter(Boolean);
   if (creators.length) f.push(`Created by ${listJoin(creators.slice(0, 2))}`);

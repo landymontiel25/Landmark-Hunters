@@ -197,6 +197,8 @@ describe('facts', () => {
       'Designed by Walter De Garmo',
       'Home of Miami Hurricanes',
     ]);
+    const style = { claims: { P149: [{ mainsnak: { datavalue: { value: { id: 'Q3' } } } }] } };
+    expect(factsFromWikidata(style, { Q3: 'Mediterranean Revival architecture' })).toEqual(['Built in the Mediterranean Revival style']);
     expect(factsFromWikidata(null)).toEqual([]);
   });
   it('builds the summary from the tags', () => {

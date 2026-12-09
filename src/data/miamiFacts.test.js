@@ -54,8 +54,20 @@ const FREE_COST =
 // 1924, Brickell Mausoleum ..."), and so does "Today the park has ...".
 const BARE_START = /^(?:Accepts|Added|Anchored|Attached|Attacked|Backed|Bakes|Began|Begins|Believed|Bills|Blends|Bought|Brews|Brought|Burned|Calls|Carries|Carves|Centered|Certified|Closed|Co-created|Co-founded|Co-owned|Combines|Comes|Commissioned|Completed|Conceived|Connects|Constantly|Contains|Cooks|Covered|Created|Crosses|Cruises|Dates|Debuted|Decorated|Delivers|Departs|Described|Describes|Designated|Developed|Discovered|Dismantled|Donated|Draws|Emphasizes|Encompasses|Established|Explores|Family-owned|Family-run|Featured|Fed|Focuses|Formerly|Funded|Furnished|Fuses|Gifted|Got|Handles|Harvests|Held|Honors|Hosted|Housed|Houses|Includes|Initiated|Involved|Keeps|Known|Laid|Launched|Lets|Listed|Looks|Managed|Mixes|Mostly|Mounts|Moved|Nicknamed|Offers|Officially|Operated|Operates|Organized|Originally|Overlooks|Owned|Paid|Pairs|Passes|Pours|Preserved|Preserves|Pressed|Presses|Previously|Promises|Protects|Rebuilt|Recognized|Redesigned|Redeveloped|Relocated|Renamed|Renovated|Reopened|Replaced|Roasted|Roasts|Run|Runs|Said|Says|Sculpted|Seats|Sells|Served|Set|Shows|Spans|Sparks|Stands|Started|States|Stocks|Takes|Thought|Took|Typically|Unveiled|Uses|Welcomes)\b/;
 const BARE_START_NOW = /^(?:Now|Today|Once) (?!the\b|a\b|an\b|it\b|its\b)/;
-const HAS_SUBJECT = /^[^,.]+, (?:[Tt]he )?[\p{Lu}]/u;
-const bareStart = (f) => (BARE_START.test(f) || BARE_START_NOW.test(f)) && !HAS_SUBJECT.test(f);
+// After the clause's comma comes the place's own name (as listed, without a
+// parenthetical or " - <area>" suffix, or a short name below) or "the
+// <noun>" ("Built in 1925, the tower ..."), not any capitalized word:
+// "Sweet Art by Lucila, Bird Road" is "Sweet Art by Lucila" here too.
+// "Offers wines from Spain, Italy ..." has no subject.
+const namesOf = (l) =>
+  [l?.name, l?.name?.replace(/ \([^)]*\)/g, '').replace(/ - [^-]+$/, '').replace(/, [^,]+$/, '').trim()].filter(Boolean);
+const hasSubject = (f, l) => {
+  const m = f.match(/^[^,.]+, (.*)$/);
+  if (!m) return false;
+  const rest = m[1];
+  return /^[Tt]he [a-z]/.test(rest) || namesOf(l).some((n) => rest.startsWith(n));
+};
+const bareStart = (f, l) => (BARE_START.test(f) || BARE_START_NOW.test(f)) && !hasSubject(f, l);
 
 describe('Miami facts', () => {
   // The shared fact rules (src/data/factRules.js, owner 2026-12-09), the
@@ -89,11 +101,24 @@ describe('Miami facts', () => {
   });
 
   it('has no fact opening on a bare verb or past participle', () => {
-    expect(ALL.flatMap((l) => l.facts.filter(bareStart).map((f) => `${l.id}: ${f}`))).toEqual([]);
-    for (const f of ['Focuses on wood-fired cooking.', 'Funded by a gift from Marjorie Korach.', 'Offers catering for events.', 'Now operates as NOMA Beach at Redfish.'])
-      expect(bareStart(f), f).toBe(true);
-    for (const f of ['Built in 1924, Brickell Mausoleum is associated with the Brickell family.', 'Today the street consists of restaurants and shops.', 'Mayfair Grill focuses on wood-fired cooking.'])
-      expect(bareStart(f), f).toBe(false);
+    expect(ALL.flatMap((l) => l.facts.filter((f) => bareStart(f, l)).map((f) => `${l.id}: ${f}`))).toEqual([]);
+    const place = { id: 'x', name: 'Brickell Mausoleum (Brickell Park)' };
+    for (const f of [
+      'Focuses on wood-fired cooking.',
+      'Funded by a gift from Marjorie Korach.',
+      'Offers catering for events.',
+      'Now operates as NOMA Beach at Redfish.',
+      'Offers wines from Spain, Italy and France.',
+      'Launched by two Parisians, Quentin and Paul opened it in 2015.',
+    ])
+      expect(bareStart(f, place), f).toBe(true);
+    for (const f of [
+      'Built in 1924, Brickell Mausoleum is associated with the Brickell family.',
+      'Built in 1924, the mausoleum is associated with the Brickell family.',
+      'Today the street consists of restaurants and shops.',
+      'Mayfair Grill focuses on wood-fired cooking.',
+    ])
+      expect(bareStart(f, place), f).toBe(false);
   });
 
   it('has no street numbers, rankings, chain lines or "known for" wording', () => {
