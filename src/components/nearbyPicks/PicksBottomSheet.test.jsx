@@ -30,8 +30,18 @@ const pick = (id, extra = {}) => ({
 const PICKS = [pick('a'), pick('b'), pick('c', { pickType: 'new' }), pick('d', { chain: { from: 'art-museums', to: 'food', count: 3 } })];
 
 let container;
-afterEach(() => container?.remove());
-afterEach(() => document.querySelectorAll('.modal-backdrop').forEach((m) => m.remove()));
+// Unmount every root a test made, so the rows' Google rating lookups
+// (useTopRatings) are cancelled before the file's jsdom goes away; a lookup
+// answering after teardown would set state with no window.
+// Unmounting first lets React take down its own portals (the sheet's modal).
+let roots = [];
+const unmountAll = async () => {
+  await act(async () => roots.forEach((r) => r.unmount()));
+  roots = [];
+  container?.remove();
+  document.querySelectorAll('.modal-backdrop').forEach((m) => m.remove());
+};
+afterEach(unmountAll);
 function LandmarkPage() {
   const { region, id } = useParams();
   return <p>landmark page {region}/{id}</p>;
@@ -43,8 +53,10 @@ function Landing() {
 const render = async (props) => {
   container = document.createElement('div');
   document.body.appendChild(container);
+  const root = createRoot(container);
+  roots.push(root);
   await act(async () =>
-    createRoot(container).render(
+    root.render(
       <MemoryRouter>
         <Routes>
           <Route path="/" element={<PicksBottomSheet expanded={false} onExpandedChange={() => {}} {...props} />} />
@@ -123,8 +135,7 @@ describe('PicksBottomSheet', () => {
     // Directions opens the app's usual Get Directions choices.
     await click(sheetButton('Directions'));
     expect(document.body.textContent).toContain('Open in Google Maps');
-    document.querySelectorAll('.modal-backdrop').forEach((m) => m.remove());
-    container.remove();
+    await unmountAll();
 
     const again = await render({ picks: PICKS });
     await click(again.querySelector('.mpp-row-main'));

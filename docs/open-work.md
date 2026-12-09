@@ -178,6 +178,64 @@ the PR that finishes it.
   HQ, and the two NYC street-address IDs (South Street Seaport, Theater
   District).
   The server's catalog matching finds these at runtime.
+## Madrid facts sourced (2026-12-09, NOT verified live)
+
+- **Every fact in `src/data/landmarks.madrid.js` now cites an https page**
+  (`factSources`). Of the 1,095 facts on the 114 landmarks that stay, 80
+  are kept word for word with a source, 575 rewritten to what the source
+  says (or to drop an opinion word, ranking, schedule or dangling "It/Its"),
+  105 new; 440 dropped (no source found, or they broke the fact rules).
+  Review pass (same day): 85 more reworded (subject-less fragments such as
+  "Opened in 1904" now name the place and end with a period; "here",
+  "major", "late-night", "every year", "each season", "through the day",
+  "the first talking picture released in Spain", "one of only four" taken
+  out) and 14 dropped (Las Ventas' "every bullfighter's ambition",
+  Lhardy's "romantic atmosphere", the Zarzuela racecourse's season and
+  night-race schedule, Parques Reunidos operator lines, the unsourced
+  "cradle of the Movida", the off-topic Plaza Mayor and UNESCO lines, and
+  7 repeats of a fuller fact). 746 facts in all; 112 of the 114 landmarks
+  have 5 or more. La Ardosa's page (grupoardosa.es) reads fine with a
+  browser User-Agent, so its Pilsner Urquell fact stays; its "since 1892"
+  line was about the Ardosa bodegas as a group and now only places it on
+  Calle de Colón.
+- **Summaries rewritten plainly and tips trimmed:** every summary states
+  plain facts from its landmark. Six tips stay, rewritten from the
+  landmark's own facts (Casa Alberto, La Bola, La Casa del Abuelo, Los
+  Galayos, Museo de América, Puerta de Toledo); the rest (tickets, "free",
+  hours, "go after midnight", "cheap seats") are gone.
+- **Places:** Rocambolesc removed (its own shop list,
+  https://rocambolesc.com/es/tiendas, has only Girona, Salt and Barcelona;
+  Nominatim has no Rocambolesc in Madrid); its two onboarding route legs
+  dropped. Café Central moved into the Ateneo de Madrid (Calle del Prado,
+  per https://cafecentralmadrid.com/contacto): renamed "Café Central
+  Ateneo" and re-pointed to OpenStreetMap's Ateneo building (relation
+  22449567; the café itself isn't in OSM). Villa Rosa renamed "Tablao
+  Flamenco 1911" (https://tablaoflamenco1911.com/es/; Spanish Wikipedia
+  explains the name dispute, not the new name); its OSM point is unchanged.
+  Café Berlín: OSM already has it at its post-2016 venue on Costanilla de
+  los Ángeles (berlincafe.es/contacto), so it stays put. Onboarding legs
+  for the changed Madrid days refetched (`onboardingRoutes.json`, Madrid
+  legs only).
+- **Still open:** Heladería Véneta and Casa Julio keep 0 facts: no source
+  found, but nothing shows them closed (both still in OSM; Casa Julio's
+  website domain now belongs to someone else). Not verified live on a
+  phone.
+- **Also:** Café Central's old Google ID (the Plaza del Ángel listing) is
+  out of `src/data/ratingSourceIds.json`, so the server's catalog matching
+  finds the new one at runtime. Heladería Véneta's neighborhood is now
+  "Sol" (its OSM point is on Calle de Galdo), not Chamberí. Madrid's tagline
+  in `src/data/regions.js` is now "Royal palaces, art museums & tapas" (was
+  "world-class art").
+- **`src/data/madridFacts.test.js`** fails on any Madrid fact without an
+  https source, or with an opinion word, ranking, price, hours or weekday
+  schedule, rating, street address, chain fact, dash or dangling start, and
+  runs the same checks on summaries and tips (plus "free"), plus
+  `isCleanFact` from `src/lib/factBullets.js` on facts, summaries and tips.
+  It also catches "first ... in Spain/Europe/the world", "one of only",
+  "major", "ambition", night races and shows, "late-night", "every year",
+  "each season/summer/year", "through the day", and, in facts, "here", a
+  subject-less start ("Opened ...", "Is ...") or a missing final period.
+
 ## Park City pin fixes: Cortona moved, shared pins fanned out (2026-12-09, NOT verified live)
 
 - **Cortona** now sits on OpenStreetMap's point for its building, 1612 West
