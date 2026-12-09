@@ -3,6 +3,57 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Switzerland facts sourced (2026-12-09)
+
+- **Every fact in `src/data/landmarks.switzerland.js` now cites an https page**
+  (`factSources`). Of the 387 facts on the 65 landmarks, none is kept word
+  for word: 293 are rewritten to what the source says, 12 corrected where
+  the source disagreed (Chillon under Savoy by 1150, the Gemmi Pass at
+  2,269 meters, Rigi Kulm at 1,797 meters, the Kapellbrücke around 1365,
+  ETH's 1854 founding, the Tonhalle's seat counts, among others), and 44
+  are new from the same pages (8 of them added in review to top up St.
+  Jakob-Park, the KKL Luzern, ETH Zurich, Zoo Basel and the Palais des
+  Nations). 83 dropped: 58
+  with no source found (rankings like "most photographed", Monday
+  closures, free entry, the Zytglogge show timing) and 25 that broke the
+  rules. First pass (13): the Jet d'Eau's height (Wikipedia says 150
+  meters, the tourism office 140) and its frost and wind shutdowns, the
+  Oeschinensee loop-trail closure, boat rentals and ice walks, the
+  Schilthorn's new cable car link, the Rhine Falls boat trips, the
+  Uetliberg S10 train, the Lindt bus route, the Patek Philippe Museum's
+  themed tours, the Bains des Pâquis fondue hut, the Gurtenfestival and
+  Spiez Castle's events. Review (12): St. Jakob-Park's 32 shops, the
+  Pilatus Kulm hotels, the Harder Kulm and Rosengarten restaurants, the
+  Hallenstadion's "concerts, shows and sports events" line, the KKL's
+  Lucerne Festival concerts, ETH's Nobel count, Zoo Basel's species and
+  breeding-program counts, Zoo Zürich's program count, the Palais des
+  Nations' 2012 meeting count and Mark Twain's praise of the Lion
+  Monument. Undated collection sizes are out of the sentences that keep
+  the rest (the Olympic Museum, FIFA Museum, Patek Philippe Museum, Musée
+  d'Art et d'Histoire, Zentrum Paul Klee, Museum Tinguely and Swiss Museum
+  of Transport). Reworded in review: the Lindt line is just
+  "houses a chocolate museum", the Schilthorn Walk of Fame has no panel
+  count, the Uetliberg summit line drops the hotel, and the Staubbach line
+  follows the source. Kept on purpose: tower step counts, gondola and cable
+  car access, signature dishes, Hiltl's 1951 Indian buffet history and
+  walking paths. The Kunsthaus extension is named without its opening year
+  (Wikipedia contradicts itself). Matterhorn on Toblerone stays as history
+  (until 2022), and so does Stadion Wankdorf's name change. 348 facts in
+  all; 62 of the 65 landmarks have 5 or more (the Jet d'Eau, the Patek
+  Philippe Museum and the Bains des Pâquis have 4).
+- **Summaries rewritten plain from the facts; every tip removed** (all 64
+  were visiting info: routes, booking, closures, timing). The region
+  tagline passes as is.
+- **"UEFA Euro 2008" reads as a price** under the shared rule (`\beuros?\b`
+  in `src/data/factRules.js`), so the three stadium facts say "the 2008
+  UEFA European Championship" instead. Fixing the shared rule is open.
+- `src/data/switzerlandFacts.test.js` runs the shared rules plus German,
+  French and Italian day names, staffing, recurring activities (festival
+  names too), visiting info, side businesses, shops, hotels and
+  restaurants on site, stale counts (Nobel laureates, species, breeding
+  programs, undated collection sizes), meal times, US spelling, capitalized praise ("Major", "Top",
+  "Grand" outside names) and a name check on every fact.
+
 ## F1 circuits facts sourced (2026-12-09)
 
 - **Every fact on the 21 Formula 1 circuits now cites an https page**
