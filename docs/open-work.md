@@ -3,6 +3,154 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Silicon Valley facts (2026-12-09)
+
+- **Built-in landmarks** (`src/data/landmarks.siliconvalley.js`): every fact
+  now cites an https page (`factSources`). Before: 99 landmarks, 990
+  unsourced facts. After: 96 landmarks, 564 sourced facts. The researcher's
+  lines were applied as checked (4 sourced, 583 rewrites, 34 corrected where
+  a page contradicted the old line, 31 new; 339 unverified dropped), then
+  44 reworded and 101 dropped, and 13 added (an OSM line each for Evvia and
+  Dutch Goose; two OSM lines for the Palo Alto Creamery; Sand Hill
+  Sundeck's own page; four RAMAC Park lines for the IBM memorial; Cisco's
+  2024 move to Santana Row; Atari's Moffett Park headquarters; Applied
+  Materials' Bowers Avenue move in 1974).
+- **Review rulings (2026-12-09), the same as San Francisco's:** no stock
+  listing, IPO, share, valuation, revenue, deal size, funding amount or
+  sales count lines (Nvidia, Netflix, eBay, Yahoo, Oracle, Cisco twice,
+  Palantir, GoPro, Dolby, Applied Materials, Netscape; Logitech's
+  one-billionth mouse; Steve Jobs's Adobe shares; the 50 Apple I and eight
+  HP oscillator sales; YouTube's fundraising). No executives, staff or
+  personal biography (Whitman, Sean Parker, James Morgan, Hurley, Ray
+  Dolby's Ampex years, MacNiven's career and book, Musk's removal as X.com
+  CEO, Sandy Lerner's firing, Trip Hawkins's Apple job and exit, Woodman's
+  parents, Richard Miller, Masatoshi Shima). No off-site lines (Oracle
+  Nashville, Yahoo and Apollo, PayPal and Braintree, Stripe Press, Varian
+  and Siemens, StubHub, Netflix's Los Angeles studios, Logitech's Lausanne
+  headquarters, the a16z founding line on The Quad). No owner changes at
+  small venues (Alpine Inn's Rossotti and 2018 buyers, Red Rock's 2020
+  sale, the Fox Theatre's 2010 buyers), events (Memorial Church and
+  Rengstorff House weddings, Red Rock's open mic), opinion or comparison
+  ("successfully", the PARC critics, "began a new era", St. Michael's
+  Alley's "first coffeehouse"). A dated "first" about something done at
+  the site stays (Fairchild's integrated circuit, SRI's mouse prototype,
+  Dolby's LCRS soundtrack, Intel's 4004, Varian's Stanford Industrial Park
+  lease).
+- **Corrections carried into summaries and tips:** Infinite Loop was Apple's
+  headquarters from 1997 (opened 1993) and its Apple Store closed in January
+  2024; the Stanford Dish was built in 1961; Google leased the Googleplex in
+  2003 and bought it in 2006; History Park is 16 acres; Guadalupe River Park
+  is 120 acres and about 2.6 miles; Lick Observatory was built from 1876 to
+  1887; Doc Herrold experimented with radio from 1909 and began regular
+  broadcasts in 1912. Summaries rewritten plain for 72 landmarks; 25 tips
+  dropped and 34 rewritten.
+- **Renamed (ids unchanged):** "Oracle HQ" is "Oracle Redwood Shores
+  Campus", "Cisco Current HQ" is "Cisco Tasman Drive Campus", and "Peninsula
+  Creamery" is "Palo Alto Creamery", as OpenStreetMap (node 13412735437,
+  once "Peninsula Fountain & Grill") and its own site name it. Its old
+  "Hamilton Avenue" line was wrong (that is a sister restaurant on its
+  page); it is on Emerson Street. The new names are added to
+  `scripts/osm-import/research/sv/catalog-names.json`.
+- **Removed:** Calafia Café (closed August 2018), Il Fornaio Palo Alto (not
+  in OpenStreetMap; Il Fornaio's locations page no longer lists Palo Alto)
+  and Bird Dog (not in OpenStreetMap at 420 Ramona Street). Their
+  `imageCredits`, `ratingSourceIds.json`, `no-match.json` and
+  `docs/photos-missing.md` entries went with them; none had onboarding
+  route legs, missions or trivia. **Kept:** Evvia Estiatorio (OSM way
+  132527968) and Dutch Goose (OSM node 10218194795), both open in
+  OpenStreetMap, though dutchgoose.com is a parked domain.
+- **Former headquarters:** Oracle (HQ 1989 until the 2020 Austin move),
+  Palantir (before the 2020 Denver move), Y Combinator (before the 2023 San
+  Francisco move) and Cisco's Tasman Drive campus (before the 2024 Santana
+  Row move) are buildings seen from the street, in the past tense. The IBM
+  Building 025 memorial keeps its RAMAC Park site; its "Almaden lab nearby"
+  tip is gone (IBM Research left Almaden in 2025).
+- **Under 5 facts** (each with its reason in the test): Oracle 4, Cisco
+  Tasman Drive 4, Genentech 4, Alpine Inn 4, Madera 3, Coupa Café 2, Evvia 1,
+  Nikola Tesla statue 0, Dutch Goose 1, Red Rock Coffee 2, The Village Pub 2,
+  a16z The Quad 1, IBM memorial 4, Sand Hill Sundeck 2, Center of Santa
+  Clara Valley plaque 0, Fox Theatre 4, Original Joe's San Jose 0, San Pedro
+  Square Market 3, St. Michael's Alley 4, a16z Menlo Park 3. **Still open:** Evvia, Dutch Goose, the Tesla statue and
+  the binary plaque wait for the Firecrawl pass to find a page about them.
+- **Place packs** (`public/places/silicon-valley/`): before 118 places, 508
+  facts (267 cited, 241 not); after 118 places, 304 facts, all cited. Every
+  "Address:" line is gone; tag lines cite the place's own OSM element or
+  Wikidata item, and an OSM or Wikidata "founded in" line that repeated a
+  web line is dropped. Michelin, chain, sister-restaurant, owner, family,
+  chef and staff lines, celebrity-diner anecdotes, schedules, events (open
+  mic, comedy nights, author events, Oktoberfest), rankings and marketing
+  ("paperback revolution",
+  "family recipes", "to bring the tradition") are out, and every fact names
+  its place. `web-facts.json` mirrors the changes for Silicon Valley keys
+  only. Packs rehashed; the rebuild from packs is lossless
+  (`rebuildPacks.test.js` covers Miami, Philly and Silicon Valley).
+- **After the Philly merge (#952, 2026-12-09):** the stricter shared rules
+  flagged 16 lines, all false positives. Fixed by rule, not by cutting:
+  `factRules.js` now passes a public body by the shape of its name
+  ("City of", "County of", "Town of", "State of" or "University of" at the
+  start; University, College, County, Township, Department, Services,
+  Administration, Authority, Commission, Foundation, Society, Association,
+  Trust, Conservancy or District at the end, possessive department names
+  included), with "Team San Jose" and "Menlo Park" added to `OWNER_ORGS`.
+  A person after the name is still flagged ("University of Miami graduate
+  Ana Ruiz"), and owners joined by "and" must each be an organisation
+  ("Ana Ruiz and Temple University" is flagged); an "and" name ending like
+  an organisation counts whole only when listed, so "San José Parks,
+  Recreation and Neighborhood Services" is in `OWNER_ORGS`. "Owned and operated" passes only for such a body ("by the
+  University of California"). Two lines were reworded instead: NASA Ames
+  "founded in 1939 as a National Advisory Committee for Aeronautics
+  laboratory" (was "the second ..."), and the San Jose Improv "began in 1903
+  for Monterey landowner David Jacks, namesake of Monterey Jack cheese"
+  (Wikipedia: "under the ownership of"; `web-facts.json` updated).
+  **Dropped in the eye-sweep:** History Park's "History San José runs
+  History Park as well as the Peralta Adobe and Fallon House" (the
+  operator's other sites) and MacArthur Park's Wikidata National Register
+  line (Q55757596 is the Hostess House building, not the restaurant;
+  `overrides.json` `dropFacts` keeps it out of a re-import).
+  **Coordinate check:** all 26 pack places with a Wikidata item sit within
+  1 km of the item's P625 (largest: Elizabeth F. Gamble Garden 675 m,
+  Redwood Grove 370 m, Picchetti Winery 312 m; WORKS San José has none),
+  and only the Hostess House was a different thing.
+- **Final review fixes (2026-12-09):** the org-name shape is tighter: a
+  "City of / University of ..." name stops at its place (one to three
+  words) and takes "'s" only before a department word, and an ending name
+  ("... County", "... University") has no "of" in it, so "University of
+  California Professor Ana Ruiz", "City of San Jose Councilmember Ana Ruiz",
+  "City of Palo Alto's Ana Ruiz", "Joe Smith of Santa Clara County" and
+  "Ana Ruiz of Stanford University" are flagged again as on main. A place
+  is one or two words and never a title ("City of Sunnyvale Mayor Ruiz" is
+  flagged; a three-word place such as East Palo Alto needs listing), and a
+  "the <Surname>s" part is a family even in an "and" list ("the Smiths and
+  the City of Palo Alto" is flagged), and a bare person name after "and"
+  fails too ("the City of Palo Alto and Ana Ruiz"). The Jesuits,
+  Franciscans, Benedictines, Giants and Sharks are allowed as institutions.
+  No comma joins words into a shape-matched name ("Ana Ruiz, Stanford
+  University" is flagged), so "City of Palo Alto's Open Space, Parks and
+  Golf Administration" is listed in `OWNER_ORGS`; "<First Last>
+  Foundation/Trust" and "... Family Trust" need listing too.
+  NASA is in `OWNER_ORGS`. The Atari summary now says its headquarters was
+  set up "around the time" of Warner's 1976 purchase, as its fact does. **Dropped:** YouTube's "stock deal" line; marketing lines
+  (San Pedro Square "local artisan", St. Michael's Alley "helped launch the
+  careers", Sand Hill Sundeck "seasonal Bay Area ingredients", Coupa
+  "roasts ... locally", Local Union 271's suppliers, Vina Enoteca's farm,
+  Meyhouse "rooted in Anatolian heritage", Little Sky "artisanal");
+  financial lines (Levi's 20-year naming deal, PayPal Park "no public
+  money", a16z's first fund and early investments, Palantir's In-Q-Tel
+  investor, Great America's Prologis sale-leaseback); padding (a16z "lists
+  its Menlo Park office first", the Performing Arts Center's Wikidata
+  Taliesin line, which repeats its Frank Lloyd Wright Foundation line).
+  Rengstorff House keeps "is used as a museum", its only line on what the
+  house is now. **Renamed (ids kept):** "Atari Former HQ, Moffett Park" and
+  "Former Loudcloud/Opsware Office". The X.com summary no longer cites the
+  S-1 filing. Nola's summary reads "New Orleans".
+- **`src/data/siliconvalleyFacts.test.js`** runs `checkPlace` on every
+  built-in and pack place, needs an https source on every fact, holds the
+  5-fact floor with the exception list above, checks own-page OSM and
+  Wikidata sources, the removed landmarks, the moved headquarters (no "is
+  headquartered" or "headquarters is", no "HQ" or "Current" in the names),
+  no listing or financial lines, the Palo Alto Creamery name, the Infinite
+  Loop, Dish and Googleplex dates, Great America's missing closing date and
+  Filoli's style.
 ## San Francisco facts (2026-12-09)
 
 - **Shared rules:** every San Francisco fact, summary and tip (110 built-in

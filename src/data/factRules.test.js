@@ -563,6 +563,67 @@ describe('fact rules: owner and chain lines the third review caught', () => {
   });
 });
 
+// Silicon Valley review (2026-12-09): a public body passes by the shape of
+// its name ("City of ...", "... University", "... Services"), not a list.
+describe('fact rules: public bodies by name shape', () => {
+  it('keeps public bodies and institutions as owners', () => {
+    for (const f of [
+      'Lick Observatory is owned and operated by the University of California, and researchers from many campuses use its telescopes.',
+      'The Susan and Phil Hammer Theatre Center in downtown San José is operated by San José State University.',
+      "Lucy Evans Baylands Nature Interpretive Center is run by City of Palo Alto's Open Space, Parks and Golf Administration.",
+      'Palo Alto Art Center is run by City of Palo Alto.',
+      'California Theatre is run by Team San Jose.',
+      'Montgomery Theater is run by Team San Jose.',
+      'San Jose Center for the Performing Arts is run by Team San Jose.',
+      'San Jose Civic is run by Team San Jose.',
+      'Bedwell Bayfront Park is run by Menlo Park.',
+      'Byxbee Park is run by City of Palo Alto.',
+      'Corn Palace Park is run by City of Sunnyvale.',
+      'Parque de los Pobladores is run by San José Parks, Recreation and Neighborhood Services.',
+      'Redwood Grove Nature Preserve is run by City of Los Altos.',
+      'Santa Clara County owns Sunnyvale Baylands Park, and the City of Sunnyvale manages it.',
+      'NASA Ames Research Center is run by NASA.',
+      'Mission Santa Clara de Asís is run by the Jesuits.',
+      'The mission is run by the Franciscans.',
+      'The abbey is run by the Benedictines.',
+      'The ballpark is owned by the Giants.',
+      'The arena is operated by the Sharks.',
+      'The villa is owned by the FAI and used as a filming location for Star Wars and Casino Royale.',
+    ])
+      expect(problems(f), f).toEqual([]);
+  });
+
+  it('still flags a person as owner', () => {
+    for (const f of [
+      'Casa Lupe is owned by Ana Ruiz.',
+      'Casa Lupe is owned by University of Miami graduate Ana Ruiz.',
+      'Casa Lupe is run by Joe Smith.',
+      'Casa Lupe is owned and operated by Ana Ruiz.',
+      'Casa Lupe is owned and operated by the Ruiz family.',
+      'Casa Lupe is owned by Ana Ruiz and Temple University.',
+      'Casa Lupe is run by Temple University and Joe Smith.',
+      'Casa Lupe is owned by University of California Professor Ana Ruiz.',
+      'Casa Lupe is run by City of San Jose Councilmember Ana Ruiz.',
+      'Casa Lupe is run by Joe Smith of Santa Clara County.',
+      'Casa Lupe is owned by Ana Ruiz of Stanford University.',
+      "Casa Lupe is run by City of Palo Alto's Ana Ruiz.",
+      'Casa Lupe is owned and operated by Joe Smith of Santa Clara County.',
+      'Casa Lupe is run by City of Sunnyvale Mayor Ruiz.',
+      'Casa Lupe is owned by the Smiths and the City of Palo Alto.',
+      'Casa Lupe is owned by the City of Palo Alto and Ana Ruiz.',
+      'Casa Lupe is owned by the City of Palo Alto and the Smiths.',
+      'Casa Lupe is run by Ana Ruiz, Stanford University.',
+      'Casa Lupe is owned and operated by Ana Ruiz, Stanford University.',
+      'The cafe is run by Ana Ruiz, Santa Clara County.',
+      'Hidden Villa is run by Joe Smith, Executive Director, Hidden Villa Foundation.',
+      'The center is managed by Ana Ruiz, Director, Palo Alto Community Services.',
+      'Casa Lupe is run by Ruiz Family Trust.',
+      'Casa Lupe is run by Ana Ruiz Foundation.',
+    ])
+      expect(problems(f), f).toContain('staff');
+  });
+});
+
 describe('fact rules: lines the fourth review caught', () => {
   it('flags the reworded chain, operator and ranking lines', () => {
     for (const [f, rule] of [

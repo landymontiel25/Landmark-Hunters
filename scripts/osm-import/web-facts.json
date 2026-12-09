@@ -29824,11 +29824,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "The building opened in 1926 as the Menlo Theatre and was renamed the Guild in the late 1940s.",
+    "text": "The Guild building opened in 1926 as the Menlo Theatre and was renamed the Guild in the late 1940s.",
     "url": "https://www.almanacnews.com/news/2022/02/24/menlo-park-movie-palace-gets-rock-star-treatment-in-35m-renovation/"
    },
    {
-    "text": "The Peninsula Arts Guild, led by Drew Dunlevie and backed by Pete Briger and Thomas Layton, drove the project.",
+    "text": "The Peninsula Arts Guild drove the renovation of the Guild theater.",
     "url": "https://www.almanacnews.com/news/2022/02/24/menlo-park-movie-palace-gets-rock-star-treatment-in-35m-renovation/"
    }
   ]
@@ -29839,11 +29839,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "The market opened in 1992 and is sponsored by the Menlo Park Live Oak Lions Club.",
-    "url": "https://www.smcgov.org/agwm/location/menlo-park-certified-farmers-market"
-   },
-   {
-    "text": "It runs year round on Sundays in a parking lot on Chestnut Street.",
+    "text": "The Menlo Park Farmers Market opened in 1992 and is sponsored by the Menlo Park Live Oak Lions Club.",
     "url": "https://www.smcgov.org/agwm/location/menlo-park-certified-farmers-market"
    }
   ]
@@ -29873,15 +29869,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Peace activist Roy Kepler founded the bookstore in May 1955.",
+    "text": "Peace activist Roy Kepler founded Kepler's Books in May 1955.",
     "url": "https://keplers.com/our-story"
    },
    {
-    "text": "It helped lead the Bay Area paperback revolution alongside Cody's and City Lights.",
-    "url": "https://keplers.com/our-story"
-   },
-   {
-    "text": "The store moved to its current Menlo Center location in 1989.",
+    "text": "Kepler's Books moved to Menlo Center in 1989.",
     "url": "https://keplers.com/our-story"
    }
   ]
@@ -29890,16 +29882,7 @@
   "name": "Books Inc. Mountain View",
   "closed": false,
   "closedSource": null,
-  "facts": [
-   {
-    "text": "Books Inc. describes itself as the West's oldest independent bookseller.",
-    "url": "https://www.booksinc.net/event/devi-s-laskar-books-inc-mountain-view"
-   },
-   {
-    "text": "The store hosts author events on Castro Street.",
-    "url": "https://www.booksinc.net/event/devi-s-laskar-books-inc-mountain-view"
-   }
-  ]
+  "facts": []
  },
  "osm-n2619982669": {
   "name": "Linden Tree Books",
@@ -29907,15 +29890,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Linda and Dennis Ronberg started Linden Tree in 1981 and opened a Los Altos storefront in 1984.",
+    "text": "Linden Tree Books started in 1981 and opened a Los Altos storefront in 1984.",
     "url": "https://www.lindentreebooks.com/service/about/"
    },
    {
-    "text": "The store moved to its current State Street location in 2011.",
-    "url": "https://www.lindentreebooks.com/service/about/"
-   },
-   {
-    "text": "Chris Saccheri and Flo Grosskurth bought the store in September 2019.",
+    "text": "Linden Tree Books moved to State Street in 2011.",
     "url": "https://www.lindentreebooks.com/service/about/"
    }
   ]
@@ -29945,11 +29924,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "The six-acre preserve was purchased in 1974.",
+    "text": "The six-acre Redwood Grove Nature Preserve was purchased in 1974.",
     "url": "https://www.losaltosca.gov/756/Halsey-House"
    },
    {
-    "text": "The Halsey House inside the preserve was built in 1923 and is a local Historic Landmark.",
+    "text": "The Halsey House in Redwood Grove Nature Preserve was built in 1923 and is a local Historic Landmark.",
     "url": "https://www.losaltosca.gov/756/Halsey-House"
    }
   ]
@@ -29960,11 +29939,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "The park has a bocce court, off-leash dog area, playground and tennis court.",
+    "text": "Cuesta Park has a bocce court, an off-leash dog area, a playground and a tennis court.",
     "url": "https://www.mountainview.gov/Home/Components/FacilityDirectory/FacilityDirectory/20/671"
    },
    {
-    "text": "A free outdoor Fitness Court with 10 pieces of equipment was added with a grant from El Camino Health.",
+    "text": "Cuesta Park has an outdoor Fitness Court with 10 pieces of equipment, added with a grant from El Camino Health.",
     "url": "https://www.mountainview.gov/Home/Components/News/News/930/284"
    }
   ]
@@ -29990,11 +29969,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Opened as Mountain View Recreation Center Park and was renamed Rengstorff Park in 1970.",
-    "url": "https://www.mountainviewhistorical.org/castro-city-rengstorff-park/"
-   },
-   {
-    "text": "Rengstorff Avenue was called Pastoria Avenue until 1929, after the Castro family's Rancho Pastoria de las Borregas.",
+    "text": "Rengstorff Park opened as Mountain View Recreation Center Park and was renamed Rengstorff Park in 1970.",
     "url": "https://www.mountainviewhistorical.org/castro-city-rengstorff-park/"
    }
   ]
@@ -30076,15 +30051,15 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Has over 70 acres of developed parkland plus a 105-acre seasonal wetlands preserve.",
+    "text": "Sunnyvale Baylands Park has over 70 acres of developed parkland plus a 105-acre seasonal wetlands preserve.",
     "url": "https://www.sunnyvale.ca.gov/Home/Components/FacilityDirectory/FacilityDirectory/41/260"
    },
    {
-    "text": "Santa Clara County owns the property and the City of Sunnyvale manages the park.",
+    "text": "Santa Clara County owns Sunnyvale Baylands Park, and the City of Sunnyvale manages it.",
     "url": "https://www.sunnyvale.ca.gov/Home/Components/FacilityDirectory/FacilityDirectory/41/260"
    },
    {
-    "text": "The park has an outdoor turf amphitheater and access to the San Francisco Bay Trail.",
+    "text": "Sunnyvale Baylands Park has an outdoor turf amphitheater and access to the San Francisco Bay Trail.",
     "url": "https://www.sunnyvale.ca.gov/Home/Components/FacilityDirectory/FacilityDirectory/41/260"
    }
   ]
@@ -30095,11 +30070,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "The 2-acre park sits on former Francia family farmland that ran the Corn Palace farmstand from 1965 to 2015.",
+    "text": "Corn Palace Park covers 2 acres of former Francia family farmland, where the Corn Palace farmstand ran from 1965 to 2015.",
     "url": "https://www.sunnyvale.ca.gov/Home/Components/FacilityDirectory/FacilityDirectory/98/456"
    },
    {
-    "text": "The park opened on June 27, 2025.",
+    "text": "Corn Palace Park opened on June 27, 2025.",
     "url": "https://www.sunnyvale.ca.gov/Home/Components/FacilityDirectory/FacilityDirectory/98/456"
    }
   ]
@@ -30162,11 +30137,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "The 22-acre park has an amphitheater, a gazebo and the Cupertino Veterans Memorial.",
+    "text": "Memorial Park in Cupertino covers 22 acres, with an amphitheater, a gazebo and the Cupertino Veterans Memorial.",
     "url": "https://www.cupertino.gov/Your-City/Departments/Public-Works/Capital-Improvement-Programs-Projects/Memorial-Park-Specific-Plan"
    },
    {
-    "text": "The park is next to the Cupertino Senior Center, Quinlan Community Center and Cupertino Sports Center.",
+    "text": "Memorial Park is next to the Cupertino Senior Center, Quinlan Community Center and Cupertino Sports Center.",
     "url": "https://www.cupertino.gov/Your-City/Departments/Public-Works/Capital-Improvement-Programs-Projects/Memorial-Park-Specific-Plan"
    }
   ]
@@ -30288,11 +30263,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Opened in 1927 as a movie palace and closed in 1973.",
+    "text": "California Theatre opened in 1927 as a movie palace and closed in 1973.",
     "url": "https://www.symphonysanjose.org/explore/our-venues/california-theatre/history/"
    },
    {
-    "text": "Symphony San Jose moved into the restored theatre in 2004.",
+    "text": "Symphony San Jose moved into the restored California Theatre in 2004.",
     "url": "https://www.symphonysanjose.org/explore/our-venues/california-theatre/history/"
    }
   ]
@@ -30303,11 +30278,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Opened in 1972 and designed by the Frank Lloyd Wright Foundation.",
+    "text": "San Jose Center for the Performing Arts opened in 1972 and was designed by the Frank Lloyd Wright Foundation.",
     "url": "https://sanjosetheaters.org/center-for-the-performing-arts-2/"
    },
    {
-    "text": "The theater has 2,608 seats, 1,852 orchestra and 756 balcony.",
+    "text": "San Jose Center for the Performing Arts has 2,608 seats, with 1,852 in the orchestra and 756 in the balcony.",
     "url": "https://sanjosetheaters.org/center-for-the-performing-arts-2/"
    }
   ]
@@ -30318,11 +30293,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Built in 1936, the 500-seat theater is home to CMT San Jose.",
+    "text": "Montgomery Theater, built in 1936, is a 500-seat theater and home to CMT San Jose.",
     "url": "https://sanjosetheaters.org/theaters/montgomery-theater/"
    },
    {
-    "text": "Has a courtyard with a built-in fire pit that connects to the San Jose Civic courtyard.",
+    "text": "Montgomery Theater has a courtyard with a built-in fire pit that connects to the San Jose Civic courtyard.",
     "url": "https://sanjosetheaters.org/theaters/montgomery-theater/"
    }
   ]
@@ -30333,15 +30308,15 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Opened in 1936, designed by Binder & Curtis in the Spanish California Mission style.",
+    "text": "San Jose Civic opened in 1936, designed by Binder & Curtis in the Spanish California Mission style.",
     "url": "https://sanjosetheaters.org/theaters/san-jose-civic/"
    },
    {
-    "text": "The Who launched their first headlining U.S. tour here in 1968.",
+    "text": "The Who launched their first headlining U.S. tour at the San Jose Civic in 1968.",
     "url": "https://sanjosetheaters.org/theaters/san-jose-civic/"
    },
    {
-    "text": "Completed a renovation in 2012.",
+    "text": "San Jose Civic completed a renovation in 2012.",
     "url": "https://sanjosetheaters.org/theaters/san-jose-civic/"
    }
   ]
@@ -30352,11 +30327,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "The building opened in 1904 as the Jose Theater, the oldest theater in San Jose.",
+    "text": "The San Jose Improv Comedy Club building opened in 1904 as the Jose Theater.",
     "url": "https://en.wikipedia.org/wiki/San_Jose_Improv"
    },
    {
-    "text": "Construction began in 1903 under owner David Jacks, the Monterey landowner behind Monterey Jack cheese.",
+    "text": "Construction of the San Jose Improv building began in 1903 for Monterey landowner David Jacks, namesake of Monterey Jack cheese.",
     "url": "https://en.wikipedia.org/wiki/San_Jose_Improv"
    }
   ]
@@ -30367,11 +30342,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Artists incorporated it in October 1980, and its first exhibition opened October 19, 1980.",
-    "url": "https://www.icasanjose.org/about-us/history/"
-   },
-   {
-    "text": "Bought its 7,500-square-foot building in the SoFA district in April 2006.",
+    "text": "The Institute of Contemporary Art San José bought its 7,500-square-foot building in the SoFA district in April 2006.",
     "url": "https://www.icasanjose.org/about-us/history/"
    }
   ]
@@ -30382,15 +30353,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Founded in 1965 by rancher and lawyer W. Robert Morgan and his wife June.",
+    "text": "Triton Museum of Art was founded in 1965 by rancher and lawyer W. Robert Morgan and his wife June.",
     "url": "https://en.wikipedia.org/wiki/Triton_Museum_of_Art"
    },
    {
-    "text": "It was the first non-university art museum in Santa Clara County.",
-    "url": "https://en.wikipedia.org/wiki/Triton_Museum_of_Art"
-   },
-   {
-    "text": "The current building was completed in October 1987.",
+    "text": "The Triton Museum of Art's current building was completed in October 1987.",
     "url": "https://en.wikipedia.org/wiki/Triton_Museum_of_Art"
    }
   ]
@@ -30401,11 +30368,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "The museum building is a replica of Martin Murphy Jr.'s Bay View Ranch house.",
+    "text": "The Sunnyvale Heritage Park Museum building is a replica of Martin Murphy Jr.'s Bay View Ranch house.",
     "url": "https://en.wikipedia.org/wiki/Sunnyvale_Heritage_Park_Museum"
    },
    {
-    "text": "The museum opened in September 2008.",
+    "text": "The Sunnyvale Heritage Park Museum opened in September 2008.",
     "url": "https://en.wikipedia.org/wiki/Sunnyvale_Heritage_Park_Museum"
    }
   ]
@@ -30431,15 +30398,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Holds one Michelin star in the MICHELIN Guide California.",
-    "url": "https://guide.michelin.com/us/en/california/palo-alto/restaurant/protege"
-   },
-   {
-    "text": "Founded by Chef Anthony Secviar and Master Sommelier Dennis Kelly, both French Laundry alumni.",
-    "url": "https://guide.michelin.com/us/en/california/palo-alto/restaurant/protege"
-   },
-   {
-    "text": "Launched in 2018 with a multicourse tasting menu and a separate a la carte lounge menu.",
+    "text": "Protégé opened in 2018 with a multicourse tasting menu and a separate a la carte lounge menu.",
     "url": "https://guide.michelin.com/us/en/california/palo-alto/restaurant/protege"
    }
   ]
@@ -30448,16 +30407,7 @@
   "name": "Ettan",
   "closed": false,
   "closedSource": null,
-  "facts": [
-   {
-    "text": "Chef Srijith Gopinathan cooks upscale Indian food with Californian ingredients.",
-    "url": "https://guide.michelin.com/us/en/california/palo-alto/restaurant/ettan"
-   },
-   {
-    "text": "Listed in the MICHELIN Guide California.",
-    "url": "https://guide.michelin.com/us/en/california/palo-alto/restaurant/ettan"
-   }
-  ]
+  "facts": []
  },
  "osm-n12832185553": {
   "name": "Vina Enoteca",
@@ -30465,15 +30415,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Run by Rocco Scordella, a native of Italy.",
-    "url": "https://guide.michelin.com/us/en/california/palo-alto/restaurant/vina-enoteca"
-   },
-   {
-    "text": "Pastas, pizzas and bread are made in-house.",
-    "url": "https://guide.michelin.com/us/en/california/palo-alto/restaurant/vina-enoteca"
-   },
-   {
-    "text": "Most greens and vegetables come from the Stanford Education Farm.",
+    "text": "Vina Enoteca makes its pastas, pizzas and bread in-house.",
     "url": "https://guide.michelin.com/us/en/california/palo-alto/restaurant/vina-enoteca"
    }
   ]
@@ -30484,11 +30426,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Serves an upscale French bistro menu with Californian flair.",
-    "url": "https://guide.michelin.com/us/en/california/palo-alto/restaurant/zola"
-   },
-   {
-    "text": "Listed in the 2026 MICHELIN Guide.",
+    "text": "Zola serves a French bistro menu with Californian touches.",
     "url": "https://guide.michelin.com/us/en/california/palo-alto/restaurant/zola"
    }
   ]
@@ -30518,11 +30456,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "A Bib Gourmand in the 2026 MICHELIN Guide.",
-    "url": "https://guide.michelin.com/us/en/california/menlo-park/restaurant/eylan"
-   },
-   {
-    "text": "Chef Srijith Gopinathan blends regional Indian cooking with Californian ingredients on a wood-fired grill.",
+    "text": "Eylan blends regional Indian cooking with Californian ingredients on a wood-fired grill.",
     "url": "https://guide.michelin.com/us/en/california/menlo-park/restaurant/eylan"
    }
   ]
@@ -30531,16 +30465,7 @@
   "name": "Aurum",
   "closed": false,
   "closedSource": null,
-  "facts": [
-   {
-    "text": "Menu from Chef Manish Tyagi and owner Anupam Bhatia, serving Indian cuisine.",
-    "url": "https://guide.michelin.com/us/en/california/los-altos/restaurant/aurum-1195363"
-   },
-   {
-    "text": "Listed in the MICHELIN Guide California.",
-    "url": "https://guide.michelin.com/us/en/california/los-altos/restaurant/aurum-1195363"
-   }
-  ]
+  "facts": []
  },
  "osm-w257543153": {
   "name": "Chez TJ",
@@ -30567,15 +30492,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Has a glass-enclosed dry-aging room and serves Japanese Wagyu and dry-aged domestic steaks.",
+    "text": "Alexander's Steakhouse has a glass-enclosed dry-aging room and serves Japanese Wagyu and dry-aged domestic steaks.",
     "url": "https://guide.michelin.com/us/en/california/cupertino/restaurant/alexander-s-steakhouse"
    },
    {
-    "text": "Located in the Main Street Cupertino center.",
-    "url": "https://guide.michelin.com/us/en/california/cupertino/restaurant/alexander-s-steakhouse"
-   },
-   {
-    "text": "Listed in the MICHELIN Guide California.",
+    "text": "Alexander's Steakhouse is located in the Main Street Cupertino center.",
     "url": "https://guide.michelin.com/us/en/california/cupertino/restaurant/alexander-s-steakhouse"
    }
   ]
@@ -30586,11 +30507,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "A Bib Gourmand in the 2026 MICHELIN Guide.",
-    "url": "https://guide.michelin.com/us/en/california/san-jose/restaurant/petiscos"
-   },
-   {
-    "text": "Serves Portuguese cooking such as codfish croquettes, octopus salad and grilled sardines.",
+    "text": "Petiscos Adega serves Portuguese cooking such as codfish croquettes, octopus salad and grilled sardines.",
     "url": "https://guide.michelin.com/us/en/california/san-jose/restaurant/petiscos"
    }
   ]
@@ -30612,15 +30529,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Has served diners since 1980 in a house with small rooms.",
+    "text": "Flea Street Cafe has served diners since 1980 in a house with small rooms.",
     "url": "https://guide.michelin.com/en/california/menlo-park/restaurant/flea-st-cafe"
    },
    {
-    "text": "Builds a seasonal farm-to-table menu around produce from nearby farms and the coast.",
-    "url": "https://guide.michelin.com/en/california/menlo-park/restaurant/flea-st-cafe"
-   },
-   {
-    "text": "Listed in the MICHELIN Guide California.",
+    "text": "Flea Street Cafe builds a seasonal farm-to-table menu around produce from nearby farms and the coast.",
     "url": "https://guide.michelin.com/en/california/menlo-park/restaurant/flea-st-cafe"
    }
   ]
@@ -30642,16 +30555,8 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Opened in 2002 by Chef Tammy Huynh.",
+    "text": "Tamarine opened in 2002.",
     "url": "https://www.tamarinerestaurant.com/about-us"
-   },
-   {
-    "text": "Her mother, Chac Do, opened Vung Tau in downtown San Jose in 1985.",
-    "url": "https://www.tamarinerestaurant.com/about-us"
-   },
-   {
-    "text": "Apple's Tim Cook and Google's Sundar Pichai were photographed having dinner here in March 2017.",
-    "url": "https://fortune.com/2017/03/10/apple-tim-cook-sundar-pichai-dinner/"
    }
   ]
  },
@@ -30661,11 +30566,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Owners Hector and Helena Sol bring cooking from their hometown of Puebla.",
-    "url": "https://www.opentable.com/r/palo-alto-sol-palo-alto"
-   },
-   {
-    "text": "It is a daughter restaurant of La Fiesta in Mountain View.",
+    "text": "Palo Alto Sol serves cooking from Puebla.",
     "url": "https://www.opentable.com/r/palo-alto-sol-palo-alto"
    }
   ]
@@ -30676,15 +30577,15 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Opened in December 1974 as Sundance Mining Co.",
+    "text": "Sundance The Steakhouse opened in December 1974 as Sundance Mine Company.",
     "url": "https://www.sundancethesteakhouse.com/our-story/history/"
    },
    {
-    "text": "Renamed Sundance The Steakhouse in 1999.",
+    "text": "Sundance Mine Company was renamed Sundance The Steakhouse in 1999.",
     "url": "https://www.sundancethesteakhouse.com/our-story/history/"
    },
    {
-    "text": "The building was the Carrousel Drive-In in the 1940s.",
+    "text": "The Sundance The Steakhouse building was the Carrousel Drive-In in the 1940s.",
     "url": "https://www.sundancethesteakhouse.com/our-story/history/"
    }
   ]
@@ -30695,11 +30596,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Established in 1978 as the first Japanese restaurant in Palo Alto.",
-    "url": "https://fukisushi.square.site/"
-   },
-   {
-    "text": "Family owned, with chefs trained and licensed in Japan.",
+    "text": "Fuki Sushi was established in Palo Alto in 1978.",
     "url": "https://fukisushi.square.site/"
    }
   ]
@@ -30710,11 +30607,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Occupies the Pedro de Lemos building, dating to 1908.",
-    "url": "https://www.nolas.com/"
-   },
-   {
-    "text": "Holds one of the largest collections of Southern folk art in the country.",
+    "text": "Nola's occupies the Pedro de Lemos building, dating to 1908.",
     "url": "https://www.nolas.com/"
    }
   ]
@@ -30723,12 +30616,7 @@
   "name": "Joanie's Cafe",
   "closed": false,
   "closedSource": null,
-  "facts": [
-   {
-    "text": "Run by the husband-and-wife team of Bernard and Joan Cartal.",
-    "url": "https://www.paloaltoonline.com/morgue/restaurants/1994_Jul_8.EATOUT8.html"
-   }
-  ]
+  "facts": []
  },
  "osm-n1350930646": {
   "name": "Izzy's Brooklyn Bagels",
@@ -30736,11 +30624,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Established in 1996.",
+    "text": "Izzy's Brooklyn Bagels was established in 1996.",
     "url": "https://www.izzysbrooklynbagels.com/aboutus"
    },
    {
-    "text": "Kosher, supervised by the Vaad Hakashrus of Northern California.",
+    "text": "Izzy's Brooklyn Bagels is kosher, supervised by the Vaad Hakashrus of Northern California.",
     "url": "https://www.izzysbrooklynbagels.com/aboutus"
    }
   ]
@@ -30749,12 +30637,7 @@
   "name": "Chef Chu's",
   "closed": false,
   "closedSource": null,
-  "facts": [
-   {
-    "text": "Silicon Valley figures including Steve Jobs, Gordon Moore and Mark Zuckerberg have eaten at Chef Chu's.",
-    "url": "https://www.kqed.org/news/12067747/chef-chus-the-family-owned-chinese-restaurant-that-grew-up-with-silicon-valley"
-   }
-  ]
+  "facts": []
  },
  "osm-n1306272796": {
   "name": "Cascal",
@@ -30762,11 +30645,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Created by restaurateur Don Durante, the man behind Birk's Restaurant.",
-    "url": "https://cascalmv.com/about/"
-   },
-   {
-    "text": "Serves tapas, paellas and regional Latin American dishes.",
+    "text": "Cascal serves tapas, paellas and regional Latin American dishes.",
     "url": "https://cascalmv.com/about/"
    }
   ]
@@ -30777,11 +30656,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Neapolitan pizza guided by Chef Angelo Sannino.",
-    "url": "https://www.finedininglovers.com/restaurants/doppio-zero-pizza-napoletana"
-   },
-   {
-    "text": "Certified by Vera Pizza Napoletana, baked in a wood-fired oven.",
+    "text": "Doppio Zero's pizza is certified by Vera Pizza Napoletana and baked in a wood-fired oven.",
     "url": "https://www.finedininglovers.com/restaurants/doppio-zero-pizza-napoletana"
    }
   ]
@@ -33187,11 +33062,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Serves Millionaire's Bacon, a trademarked brunch dish.",
+    "text": "Sweet Maple serves Millionaire's Bacon, a trademarked dish.",
     "url": "https://www.paloaltoonline.com/ae/2022/02/11/hungry-for-sweet-maples-trademarked-millionaires-bacon-wait-in-line/"
    },
    {
-    "text": "Brought its brunch menu to downtown Palo Alto in 2022.",
+    "text": "Sweet Maple opened in downtown Palo Alto in 2022.",
     "url": "https://www.paloaltoonline.com/peninsula-foodist/2022/02/09/sweet-maple-brings-its-millionaires-bacon-and-other-brunch-hits-to-downtown-palo-alto/"
    }
   ]
@@ -33202,11 +33077,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Serves contemporary Turkish cuisine rooted in Anatolian heritage, built around meze and grilled dishes.",
-    "url": "https://www.meyhouserestaurant.com/palo-alto"
-   },
-   {
-    "text": "Has a performance room designed with SFJazz for live music.",
+    "text": "Meyhouse has a performance room designed with SFJazz for live music.",
     "url": "https://www.meyhouserestaurant.com/jazzvenue"
    }
   ]
@@ -33217,11 +33088,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Has served the Palo Alto neighborhood since 2011.",
+    "text": "Fambrini's Cafe has served the Palo Alto neighborhood since 2011.",
     "url": "https://www.fambriniscafe.com/about-us"
    },
    {
-    "text": "Grills and marinates chicken, tri tip and seafood on site for its salads, bowls and sandwiches.",
+    "text": "Fambrini's Cafe grills and marinates chicken, tri tip and seafood on site for its salads, bowls and sandwiches.",
     "url": "https://www.fambriniscafe.com/about-us"
    }
   ]
@@ -33230,16 +33101,7 @@
   "name": "Bar Underdog",
   "closed": false,
   "closedSource": null,
-  "facts": [
-   {
-    "text": "Opened in September 2025 on California Avenue from the team behind Michelin-starred Protégé.",
-    "url": "https://www.paloaltoonline.com/food/2025/09/22/the-team-behind-palo-altos-michelin-starred-protege-debuts-bar-underdog-along-california-avenue/"
-   },
-   {
-    "text": "Operates as part of DNA Hospitality.",
-    "url": "https://culinaryagents.com/entities/908151-Bar-Underdog"
-   }
-  ]
+  "facts": []
  },
  "osm-n11449841179": {
   "name": "Sun of Wolf",
@@ -33258,15 +33120,15 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Named after the largest open-air produce market in Vienna.",
+    "text": "Naschmarkt is named after the Naschmarkt, an open-air produce market in Vienna.",
     "url": "https://naschmarktpaloalto.com/"
    },
    {
-    "text": "Focuses on Austrian and German cuisine.",
+    "text": "Naschmarkt serves Austrian and German cuisine.",
     "url": "https://naschmarktpaloalto.com/"
    },
    {
-    "text": "The Palo Alto location opened on May 17, 2022.",
+    "text": "Naschmarkt opened in Palo Alto on May 17, 2022.",
     "url": "https://www.paloaltoonline.com/peninsula-foodist/2022/05/12/palo-alto-location-of-popular-austrian-restaurant-naschmarkt-opens-may-17/"
    }
   ]
@@ -33277,16 +33139,8 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Opened in 2015 as a French patisserie in the former Sugar Shack space.",
+    "text": "Mademoiselle Colette opened in 2015 as a French patisserie in the former Sugar Shack space.",
     "url": "https://www.paloaltoonline.com/blogs/2015/10/07/mademoiselle-colette-now-open-in-downtown-menlo-park/"
-   },
-   {
-    "text": "Founded by Debora Ferrand, an Atherton resident trained at Le Cordon Bleu.",
-    "url": "https://www.paloaltoonline.com/blogs/2015/10/07/mademoiselle-colette-now-open-in-downtown-menlo-park/"
-   },
-   {
-    "text": "Known for butter-rich croissants, now a four-location operation.",
-    "url": "https://www.paloaltoonline.com/menlo-park/2025/10/15/mademoiselle-colette-marks-10-sweet-years-on-the-peninsula/"
    }
   ]
  },
@@ -33296,15 +33150,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Opened to bring the northern Italian coffee tradition to Palo Alto.",
-    "url": "https://www.cafevenetia.com/"
-   },
-   {
-    "text": "Sells Gardini chocolates.",
+    "text": "Cafe Venetia sells Gardini chocolates.",
     "url": "https://www.cafevenetia.com/whats-new/welcoming-the-award-winning-chocolates-by-gardini"
    },
    {
-    "text": "Sells Italian roasted coffee beans.",
+    "text": "Cafe Venetia sells Italian roasted coffee beans.",
     "url": "https://www.cafevenetia.com/store/c3/OUR_COFFEES.html"
    }
   ]
@@ -33324,16 +33174,7 @@
   "name": "Local Union 271",
   "closed": false,
   "closedSource": null,
-  "facts": [
-   {
-    "text": "Describes itself as a circle of farms, ranches, dairies, bakeries, fisheries, breweries and wineries.",
-    "url": "https://localunion271.com/palo-alto-local-union-271-about-us"
-   },
-   {
-    "text": "Sources from Happy Boy Farms, Tomales Bay Oyster Co. and Straus Family Creamery among others.",
-    "url": "https://localunion271.com/palo-alto-local-union-271-about-us"
-   }
-  ]
+  "facts": []
  },
  "osm-w132296678": {
   "name": "Taverna",
@@ -33341,15 +33182,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Opened in April 2018 in downtown Palo Alto.",
+    "text": "Taverna opened in April 2018 in downtown Palo Alto.",
     "url": "https://www.tavernarestaurant.net/"
    },
    {
-    "text": "Founded by longtime friends Thanasis Pashalidis and Hakan Bala.",
-    "url": "https://www.tavernarestaurant.net/"
-   },
-   {
-    "text": "Serves Hellenic cuisine using local seasonal ingredients.",
+    "text": "Taverna serves Hellenic cuisine using local seasonal ingredients.",
     "url": "https://www.tavernarestaurant.net/"
    }
   ]
@@ -33371,15 +33208,15 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Occupies a building designed by Julia Morgan as a World War I YWCA Hostess House.",
+    "text": "MacArthur Park occupies a building designed by Julia Morgan as a World War I YWCA Hostess House.",
     "url": "https://macpark.com/about/"
    },
    {
-    "text": "The building served visiting families of soldiers at Camp Fremont before moving to Palo Alto.",
+    "text": "The MacArthur Park building served visiting families of soldiers at Camp Fremont before moving to Palo Alto.",
     "url": "https://macpark.com/about/"
    },
    {
-    "text": "Has operated as a restaurant since 1981.",
+    "text": "MacArthur Park has operated as a restaurant since 1981.",
     "url": "https://macpark.com/about/"
    }
   ]
@@ -33390,15 +33227,15 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Opened in 2018 as the Bay Area's first Georgian restaurant.",
+    "text": "Bevri opened in Palo Alto in 2018 as a Georgian restaurant.",
     "url": "https://www.bevri.com/about"
    },
    {
-    "text": "The name means \"a lot\" in Georgian.",
+    "text": "The name Bevri means \"a lot\" in Georgian.",
     "url": "https://www.bevri.com/about"
    },
    {
-    "text": "Serves wood-oven khachapuri and hand-folded khinkali.",
+    "text": "Bevri serves wood-oven khachapuri and hand-folded khinkali.",
     "url": "https://www.bevri.com/about"
    }
   ]
@@ -33409,11 +33246,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Founded in 1921 as the Palo Alto Art Club.",
+    "text": "Pacific Art League was founded in 1921 as the Palo Alto Art Club.",
     "url": "https://www.pacificartleague.org/mission"
    },
    {
-    "text": "Has owned its Birge Clark designed Spanish Revival building since 1965.",
+    "text": "Pacific Art League has owned its Birge Clark designed Spanish Revival building since 1965.",
     "url": "https://www.pacificartleague.org/mission"
    }
   ]
@@ -33424,11 +33261,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Runs Project Look, a school tour program in its contemporary art gallery.",
+    "text": "The Palo Alto Art Center runs Project Look, a school tour program in its contemporary art gallery.",
     "url": "https://www.cityofpaloalto.org/files/assets/public/v/1/community-services/art-center/art-center-programs/project-look-childrens-education/project_look_brochure_web.pdf"
    },
    {
-    "text": "Keeps an archive of its exhibitions dating back to 1971.",
+    "text": "The Palo Alto Art Center keeps an archive of its exhibitions dating back to 1971.",
     "url": "https://www.cityofpaloalto.org/files/assets/public/v/1/community-services/art-center/exhibitions/palo-alto-art-center-exhibition-archive-1971-2021.pdf"
    }
   ]
@@ -33439,11 +33276,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "A history of technology museum in the 1907 Williams house, designed by Ernest Coxhead.",
+    "text": "The Museum of American Heritage is a history of technology museum in the 1907 Williams house, designed by Ernest Coxhead.",
     "url": "https://www.moah.org/who-we-are"
    },
    {
-    "text": "Rhona Williams left the home and garden to Palo Alto in 1989 for cultural use.",
+    "text": "Rhona Williams left the Museum of American Heritage's home and garden to Palo Alto in 1989 for cultural use.",
     "url": "https://www.moah.org/who-we-are"
    }
   ]
@@ -33465,11 +33302,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Occupies an A-frame barn built by Dr. Russel V. Lee, who bought the land in 1941.",
+    "text": "Lucy Evans Baylands Nature Interpretive Center occupies an A-frame barn built by Dr. Russel V. Lee, who bought the land in 1941.",
     "url": "https://www.cityofpaloalto.org/gov/depts/csd/parks/preserves/baylands.asp"
    },
    {
-    "text": "Sits within the 1,940-acre Baylands Nature Preserve.",
+    "text": "Lucy Evans Baylands Nature Interpretive Center sits within the 1,940-acre Baylands Nature Preserve.",
     "url": "https://www.cityofpaloalto.org/gov/depts/csd/parks/preserves/baylands.asp"
    }
   ]
@@ -33480,11 +33317,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Established in 1922 as Waterworks and renamed Rinconada two years later.",
+    "text": "Rinconada Park was established in 1922 as Waterworks and renamed Rinconada two years later.",
     "url": "https://www.cityofpaloalto.org/Departments/Community-Services/Open-Space-Parks/Neighborhood-Parks/Rinconada-Park"
    },
    {
-    "text": "Home to the city's municipal swimming pool.",
+    "text": "Rinconada Park is home to the city's municipal swimming pool.",
     "url": "https://www.cityofpaloalto.org/Departments/Community-Services/Open-Space-Parks/Neighborhood-Parks/Rinconada-Park"
    }
   ]
@@ -33495,11 +33332,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "A 9.6-acre neighborhood park with community gardens.",
+    "text": "Eleanor Pardee Park is a 9.6-acre neighborhood park with community gardens.",
     "url": "https://www.cityofpaloalto.org/Departments/Community-Services/Open-Space-Parks/Neighborhood-Parks/Eleanor-Pardee-Park"
    },
    {
-    "text": "Named for Eleanor Pardee; her mother deeded the property to the city in 1920.",
+    "text": "Eleanor Pardee Park was named for Eleanor Pardee; her mother deeded the property to the city in 1920.",
     "url": "https://www.cityofpaloalto.org/Departments/Community-Services/Open-Space-Parks/Neighborhood-Parks/Eleanor-Pardee-Park"
    }
   ]
@@ -33525,15 +33362,15 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "A 13.8-acre park in Barron Park bordered by Matadero Creek.",
+    "text": "Bol Park is a 13.8-acre park in Barron Park bordered by Matadero Creek.",
     "url": "https://www.cityofpaloalto.org/Departments/Community-Services/Open-Space-Parks/Neighborhood-Parks/Bol-Park"
    },
    {
-    "text": "Named for Stanford physicist Cornelis Bol, who bought the donkey pasture in the 1930s.",
+    "text": "Bol Park was named for Stanford physicist Cornelis Bol, who bought the donkey pasture in the 1930s.",
     "url": "https://www.cityofpaloalto.org/Departments/Community-Services/Open-Space-Parks/Neighborhood-Parks/Bol-Park"
    },
    {
-    "text": "Opened to the public in April 1974.",
+    "text": "Bol Park opened to the public in April 1974.",
     "url": "https://www.cityofpaloalto.org/Departments/Community-Services/Open-Space-Parks/Neighborhood-Parks/Bol-Park"
    }
   ]
@@ -33559,11 +33396,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Opened in 1991 with earthworks by Peter Richards and Michael Oppenheimer.",
+    "text": "Byxbee Park opened in 1991 with earthworks by Peter Richards and Michael Oppenheimer.",
     "url": "https://www.cityofpaloalto.org/Departments/Community-Services/Open-Space-Parks/Neighborhood-Parks/Byxbee-Park"
    },
    {
-    "text": "Designated as an art park within the Baylands Preserve.",
+    "text": "Byxbee Park is designated as an art park within the Baylands Preserve.",
     "url": "https://www.cityofpaloalto.org/Departments/Community-Services/Open-Space-Parks/Neighborhood-Parks/Byxbee-Park"
    }
   ]
@@ -33578,11 +33415,7 @@
     "url": "https://www.gamblegarden.org/about/mission-and-history/"
    },
    {
-    "text": "Became a public garden in 1985, supported by a nonprofit horticultural foundation.",
-    "url": "https://www.gamblegarden.org/about/mission-and-history/"
-   },
-   {
-    "text": "Elizabeth Gamble was the granddaughter of Procter & Gamble co-founder James Gamble.",
+    "text": "The Elizabeth F. Gamble Garden became a public garden in 1985, supported by a nonprofit horticultural foundation.",
     "url": "https://www.gamblegarden.org/about/mission-and-history/"
    }
   ]
@@ -33593,11 +33426,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Has redwoods grown from seeds that orbited aboard Space Shuttle Challenger in 1985.",
+    "text": "Peers Park has redwoods grown from seeds that orbited aboard Space Shuttle Challenger in 1985.",
     "url": "https://www.cityofpaloalto.org/Departments/Community-Services/Open-Space-Parks/Neighborhood-Parks/Peers-Park"
    },
    {
-    "text": "Named for Alexander Peers, first president of Mayfield's bank.",
+    "text": "Peers Park was named for Alexander Peers, first president of Mayfield's bank.",
     "url": "https://www.cityofpaloalto.org/Departments/Community-Services/Open-Space-Parks/Neighborhood-Parks/Peers-Park"
    }
   ]
@@ -33638,11 +33471,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Opened on March 12, 2006 on the former Palo Alto Medical Foundation site.",
+    "text": "Heritage Park opened on March 12, 2006 on the former Palo Alto Medical Foundation site.",
     "url": "https://www.cityofpaloalto.org/Departments/Community-Services/Open-Space-Parks/Neighborhood-Parks/Heritage-Park"
    },
    {
-    "text": "A sentinel redwood anchors the 2.01-acre park.",
+    "text": "A sentinel redwood stands in Heritage Park, which covers 2.01 acres.",
     "url": "https://www.cityofpaloalto.org/Departments/Community-Services/Open-Space-Parks/Neighborhood-Parks/Heritage-Park"
    }
   ]
@@ -33709,11 +33542,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Housed in a Ramona Street building designed by Pedro de Lemos.",
+    "text": "The Wine Room is housed in a Ramona Street building designed by Pedro de Lemos.",
     "url": "https://www.paloaltoonline.com/uncategorized/2008/03/07/the-jewel-of-ramona-street/"
    },
    {
-    "text": "Pours boutique wines from around the world by the glass.",
+    "text": "The Wine Room pours wines from around the world by the glass.",
     "url": "https://thepawineroom.com/"
    }
   ]
@@ -33735,11 +33568,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Serves Burmese food from Chef Max Lee, including tea leaf salad.",
+    "text": "Rangoon Ruby serves Burmese food, including tea leaf salad.",
     "url": "https://rangoonrubypa.com/palo-alto-burma-ruby-rangoon-ruby-palo-alto-about"
    },
    {
-    "text": "Its bar serves tiki cocktails.",
+    "text": "Rangoon Ruby's bar serves tiki cocktails.",
     "url": "https://rangoonrubypa.com/palo-alto-burma-ruby-rangoon-ruby-palo-alto-about"
    }
   ]
@@ -33750,11 +33583,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Serves Californian and contemporary cuisine in a window-lined corner space.",
-    "url": "https://guide.michelin.com/en/california/menlo-park/restaurant/camper?amp=&amp="
-   },
-   {
-    "text": "Listed in the MICHELIN Guide for California.",
+    "text": "Camper serves Californian and contemporary cuisine in a window-lined corner space.",
     "url": "https://guide.michelin.com/en/california/menlo-park/restaurant/camper?amp=&amp="
    }
   ]
@@ -33765,11 +33594,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Roy and Rose Borrone started the cafe in 1979 on Broadway Street in Redwood City.",
+    "text": "Cafe Borrone started in 1979 on Broadway Street in Redwood City.",
     "url": "https://www.cafeborrone.com/family"
    },
    {
-    "text": "Moved to its current location with a large patio after Menlo Center was built in 1989.",
+    "text": "Cafe Borrone moved to Menlo Center, with a large patio, after the center was built in 1989.",
     "url": "https://www.cafeborrone.com/family"
    }
   ]
@@ -33780,15 +33609,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Ali El Safy opened the French bistro in 1998.",
+    "text": "Bistro Vida opened in 1998.",
     "url": "https://www.almanacnews.com/express-newsletter-content/2024/04/10/bistro-vidas-owner-is-ready-for-an-encore-opening-a-new-cocktail-bar-in-a-spot-made-famous-by-the-grateful-dead/"
    },
    {
-    "text": "Specializes in classic French dishes such as cassoulet and boeuf bourguignon.",
-    "url": "https://www.almanacnews.com/express-newsletter-content/2024/04/10/bistro-vidas-owner-is-ready-for-an-encore-opening-a-new-cocktail-bar-in-a-spot-made-famous-by-the-grateful-dead/"
-   },
-   {
-    "text": "Added the adjoining cocktail bar Loretta next door in 2024.",
+    "text": "Bistro Vida specializes in classic French dishes such as cassoulet and boeuf bourguignon.",
     "url": "https://www.almanacnews.com/express-newsletter-content/2024/04/10/bistro-vidas-owner-is-ready-for-an-encore-opening-a-new-cocktail-bar-in-a-spot-made-famous-by-the-grateful-dead/"
    }
   ]
@@ -33799,7 +33624,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "The building was constructed in 1925 and served as Menlo Park city hall before becoming a restaurant.",
+    "text": "The British Bankers Club building was constructed in 1925 and served as Menlo Park city hall before becoming a restaurant.",
     "url": "https://www.almanacnews.com/news/2016/12/23/at-long-last-menlo-parks-bbc-holds-soft-stealth-opening/"
    },
    {
@@ -33807,7 +33632,7 @@
     "url": "https://www.almanacnews.com/news/2016/12/23/at-long-last-menlo-parks-bbc-holds-soft-stealth-opening/"
    },
    {
-    "text": "Reopened in December 2016 after a multi-year renovation.",
+    "text": "The British Bankers Club reopened in December 2016 after a multi-year renovation.",
     "url": "https://www.almanacnews.com/news/2016/12/23/at-long-last-menlo-parks-bbc-holds-soft-stealth-opening/"
    }
   ]
@@ -33816,16 +33641,7 @@
   "name": "Cafe Zoe",
   "closed": false,
   "closedSource": null,
-  "facts": [
-   {
-    "text": "Named for the daughter of owner Kathleen Daly and run for 15 years before changing hands in 2023.",
-    "url": "https://www.almanacnews.com/news/2023/06/28/after-15-years-as-a-menlo-park-hub-mother-daughter-team-is-handing-off-cafe-zo/"
-   },
-   {
-    "text": "Hosts live music and open mic nights in the Willows neighborhood.",
-    "url": "https://www.almanacnews.com/news/2023/06/28/after-15-years-as-a-menlo-park-hub-mother-daughter-team-is-handing-off-cafe-zo/"
-   }
-  ]
+  "facts": []
  },
  "osm-n14244889000": {
   "name": "Sultana Mediterranean",
@@ -33833,11 +33649,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Opened in 2006 in the former Le Pot au Feu site, a Menlo Park restaurant for 33 years.",
+    "text": "Sultana Mediterranean opened in 2006 in the former Le Pot au Feu site, a Menlo Park restaurant for 33 years.",
     "url": "https://www.almanacnews.com/uncategorized/2006/05/03/food-drink-talking-turkey-new-sultana-restaurant-adds-a-touch-of-the-exotic-to-restaurant-scene/"
    },
    {
-    "text": "Serves Turkish cuisine, with manti as the only pasta on the menu.",
+    "text": "Sultana Mediterranean serves Turkish cuisine, including manti.",
     "url": "https://www.almanacnews.com/uncategorized/2006/05/03/food-drink-talking-turkey-new-sultana-restaurant-adds-a-touch-of-the-exotic-to-restaurant-scene/"
    }
   ]
@@ -33848,15 +33664,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Opened its permanent Menlo Park shop in 2022 after starting as a pop-up.",
-    "url": "https://www.paloaltoonline.com/peninsula-foodist/2022/04/06/popular-pop-up-little-sky-bakery-opens-permanent-shop-in-menlo-park/"
-   },
-   {
-    "text": "Owner Tian Mayimin started baking from her Menlo Park home in 2017.",
-    "url": "https://www.paloaltoonline.com/peninsula-foodist/2022/04/06/popular-pop-up-little-sky-bakery-opens-permanent-shop-in-menlo-park/"
-   },
-   {
-    "text": "Specializes in naturally leavened artisanal loaves and large cookies.",
+    "text": "Little Sky Bakery opened its permanent Menlo Park shop in 2022 after starting as a pop-up.",
     "url": "https://www.paloaltoonline.com/peninsula-foodist/2022/04/06/popular-pop-up-little-sky-bakery-opens-permanent-shop-in-menlo-park/"
    }
   ]
@@ -33886,11 +33694,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Opened July 24, 2017, replacing the Woodside Bakery & Cafe that closed in 2016.",
-    "url": "https://www.almanacnews.com/news/2017/07/17/woodside-long-awaited-village-bakery--cafe-opens-monday/"
-   },
-   {
-    "text": "Operated by Bacchus Management Group, which also owns The Village Pub in Woodside.",
+    "text": "The Village Bakery and Cafe opened July 24, 2017, replacing the Woodside Bakery & Cafe that closed in 2016.",
     "url": "https://www.almanacnews.com/news/2017/07/17/woodside-long-awaited-village-bakery--cafe-opens-monday/"
    }
   ]
@@ -33901,11 +33705,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Has been a restaurant since the 1950s and was named for owner Alice Taylor and the Arlo Guthrie song.",
+    "text": "Alice's Restaurant has been a restaurant since the 1950s.",
     "url": "https://www.almanacnews.com/news/2019/08/24/if-its-breakfast-you-want-you-can-get-it-at-alices-restaurant/"
    },
    {
-    "text": "Family owned and operated since the 1970s at the Four Corners intersection on Skyline Boulevard.",
+    "text": "Alice's Restaurant sits at the Four Corners intersection on Skyline Boulevard.",
     "url": "https://www.almanacnews.com/news/2019/08/24/if-its-breakfast-you-want-you-can-get-it-at-alices-restaurant/"
    }
   ]
@@ -33916,11 +33720,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Housed in a building that was originally Woodside's firehouse.",
-    "url": "https://www.almanacnews.com/news/2020/08/27/compromise-on-woodside-restaurants-outdoor-seating/"
-   },
-   {
-    "text": "Owned by LeeAnn and Bill Gilbert, who opened it in a building they had owned for many years.",
+    "text": "The Firehouse Bistro is housed in a building that was originally Woodside's firehouse.",
     "url": "https://www.almanacnews.com/news/2020/08/27/compromise-on-woodside-restaurants-outdoor-seating/"
    }
   ]
@@ -33957,15 +33757,15 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "A 160-acre nature park built on a capped landfill, with construction from 1982 to 1995.",
+    "text": "Bedwell Bayfront Park is a 160-acre nature park built on a capped landfill, with construction from 1982 to 1995.",
     "url": "https://www.menlopark.gov/Parks/Bedwell-Bayfront-Park"
    },
    {
-    "text": "A 2.3-mile perimeter trail is part of the San Francisco Bay Trail.",
+    "text": "Bedwell Bayfront Park's 2.3-mile perimeter trail is part of the San Francisco Bay Trail.",
     "url": "https://www.menlopark.gov/Parks/Bedwell-Bayfront-Park"
    },
    {
-    "text": "Surrounded on three sides by the Don Edwards San Francisco Bay National Wildlife Refuge.",
+    "text": "Bedwell Bayfront Park is surrounded on three sides by the Don Edwards San Francisco Bay National Wildlife Refuge.",
     "url": "https://www.menlopark.gov/Parks/Bedwell-Bayfront-Park"
    }
   ]
@@ -34017,11 +33817,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Opened in 1994 as an Irish pub on historic Murphy Avenue.",
+    "text": "Fibbar MaGees opened in 1994 as an Irish pub on historic Murphy Avenue.",
     "url": "https://www.fibbars.com/"
    },
    {
-    "text": "Serves craft beers and Irish fare with a large selection of Irish whiskeys.",
+    "text": "Fibbar MaGees serves craft beers and Irish fare with a large selection of Irish whiskeys.",
     "url": "https://www.fibbars.com/"
    }
   ]
@@ -34032,11 +33832,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Serves Peruvian home cooking including ceviches and seafood.",
+    "text": "Emelina's Plus serves Peruvian home cooking including ceviches and seafood.",
     "url": "https://emelinassunnyvale.com/"
    },
    {
-    "text": "The bar features Peruvian spirits such as the Pisco Sour.",
+    "text": "Emelina's Plus has a bar serving Peruvian drinks such as the Pisco Sour.",
     "url": "https://emelinassunnyvale.com/"
    }
   ]
@@ -34047,11 +33847,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Opened in Palo Alto in 2017 by Mahmood and KC Saljooqi, then moved to Sunnyvale.",
+    "text": "Moods Wine Bar & Bistro opened in Palo Alto in 2017, then moved to Sunnyvale.",
     "url": "https://www.mv-voice.com/food/feature-food/2025/07/09/the-peninsulas-wine-scene-gets-a-cozy-refresh-with-two-spots-focused-on-connection-curation-and-comfort/"
    },
    {
-    "text": "Menu features Afghan dishes such as khorma and aushak dumplings.",
+    "text": "The Moods Wine Bar & Bistro menu features Afghan dishes such as khorma and aushak dumplings.",
     "url": "https://www.mv-voice.com/food/feature-food/2025/07/09/the-peninsulas-wine-scene-gets-a-cozy-refresh-with-two-spots-focused-on-connection-curation-and-comfort/"
    }
   ]
@@ -34062,11 +33862,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Opened in 2004 by Leigh Odum as a new and used bookstore.",
-    "url": "https://www.svvoice.com/getting-to-know-leigh-odum-co-owner-of-sunnyvales-leighs-favorite-books-and-bookasaurus/"
-   },
-   {
-    "text": "Its children's sister store Bookasaurus opened in 2012 next door.",
+    "text": "Leigh's opened in Sunnyvale in 2004 as a new and used bookstore.",
     "url": "https://www.svvoice.com/getting-to-know-leigh-odum-co-owner-of-sunnyvales-leighs-favorite-books-and-bookasaurus/"
    }
   ]
@@ -34077,11 +33873,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Founded in 1983 by English expats Stan Gamble, David Neale and Robert Gaines Cooper, with Bob Blair.",
+    "text": "Duke of Edinburgh was founded in 1983 by English expats.",
     "url": "https://sanjosespotlight.com/beloved-cupertino-bar-pub-duke-of-edinburgh-could-face-last-call/"
    },
    {
-    "text": "The pub interior was built by craftsmen in Suffolk and shipped to California in two containers.",
+    "text": "The Duke of Edinburgh's interior was built by craftsmen in Suffolk and shipped to California in two containers.",
     "url": "https://sanjosespotlight.com/beloved-cupertino-bar-pub-duke-of-edinburgh-could-face-last-call/"
    }
   ]
@@ -34092,15 +33888,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "The Picchetti brothers began making their own wine in 1896.",
+    "text": "The Picchetti brothers began making their own wine at Picchetti Winery in 1896.",
     "url": "https://en.wikipedia.org/wiki/Picchetti_Brothers_Winery"
    },
    {
-    "text": "Leslie Pantling took over the winery in 1998 and resumed production.",
-    "url": "https://en.wikipedia.org/wiki/Picchetti_Brothers_Winery"
-   },
-   {
-    "text": "The 1989 film Blood Red was filmed at the winery.",
+    "text": "The 1989 film Blood Red was filmed at Picchetti Winery.",
     "url": "https://en.wikipedia.org/wiki/Picchetti_Brothers_Winery"
    }
   ]
@@ -34137,11 +33929,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "An 18-acre preserve on a former horse ranch from the 1930s and 40s.",
+    "text": "McClellan Ranch Preserve covers 18 acres of a former horse ranch from the 1930s and 1940s.",
     "url": "https://www.cupertino.gov/Parks-Recreation/McClellan-Ranch-Preserve"
    },
    {
-    "text": "Home to the Environmental Education Center and a recreated Baer Blacksmith Shop.",
+    "text": "McClellan Ranch Preserve is home to the Environmental Education Center and a recreated Baer Blacksmith Shop.",
     "url": "https://www.cupertino.gov/Parks-Recreation/McClellan-Ranch-Preserve"
    }
   ]
@@ -34234,12 +34026,8 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Opened in early 2018 at the corner of Main and Second streets.",
+    "text": "Rustic House Oyster Bar & Grill opened in early 2018 at the corner of Main and Second streets.",
     "url": "https://www.paloaltoonline.com/peninsula-foodist/2018/01/15/rustic-house-oyster-bar-and-grill-opens-in-los-altos/"
-   },
-   {
-    "text": "Chef Paul Cohen leads the kitchen.",
-    "url": "https://www.paloaltoonline.com/ae/2018/12/06/happiness-on-the-half-shell/"
    }
   ]
  },
@@ -34249,16 +34037,12 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Housed in the Copeland Building, built around 1911 and listed as a Los Altos Historic Landmark.",
+    "text": "The Post is housed in the Copeland Building, built around 1911 and listed as a Los Altos Historic Landmark.",
     "url": "https://www.losaltosonline.com/business/a-familiar-face-takes-the-post-at-main-street-bar/article_3fe02c89-4247-59f1-9310-14ebbf9e340b.html"
    },
    {
-    "text": "The name honors the building's past as the Los Altos Post Office.",
+    "text": "The Post's name honors the building's past as the Los Altos Post Office.",
     "url": "https://www.losaltosonline.com/business/a-familiar-face-takes-the-post-at-main-street-bar/article_3fe02c89-4247-59f1-9310-14ebbf9e340b.html"
-   },
-   {
-    "text": "Owner Vickie Breslin combined two neighboring Main Street storefronts for it.",
-    "url": "https://www.thepostlosaltos.com/news"
    }
   ]
  },
@@ -34268,11 +34052,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Named for Barba Yani, a black-bearded innkeeper who welcomed travelers.",
+    "text": "Barbayani Greek Taverna was named for Barba Yani, a black-bearded innkeeper who welcomed travelers.",
     "url": "https://barbayanitaverna.com/about-us/"
    },
    {
-    "text": "Opened September 30, 2023 by chef-owner Allen Isik and co-owner Dino Tekdemir.",
+    "text": "Barbayani Greek Taverna opened on September 30, 2023.",
     "url": "https://www.paloaltoonline.com/blogs/2023/12/23/barbayani-in-los-altos-wants-its-diners-to-feel-like-youre-in-greece/"
    }
   ]
@@ -34283,12 +34067,8 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Japanese izakaya serving charcoal-grilled skewers, in the Bay Area since 2008.",
+    "text": "Sumika is a Japanese izakaya serving charcoal-grilled skewers, in the Bay Area since 2008.",
     "url": "https://www.sumikagrill.com/"
-   },
-   {
-    "text": "Owner Kuiko Osawa later opened a second restaurant, Orenchi Ramen in Santa Clara.",
-    "url": "https://www.paloaltoonline.com/uncategorized/2013/03/15/yakitori-shines-at-sumika/"
    }
   ]
  },
@@ -34298,11 +34078,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Serves Middle Eastern, Turkish and Greek cuisines.",
-    "url": "https://cafenur.net/"
-   },
-   {
-    "text": "Shares an owner with Cafe 220 in downtown Palo Alto.",
+    "text": "Cafe Nur serves Middle Eastern, Turkish and Greek cuisines.",
     "url": "https://cafenur.net/"
    }
   ]
@@ -34324,15 +34100,15 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Started in 2013 as a farmers' market pop-up from the kitchens of Manresa restaurant, led by head baker Avery Ruzicka.",
+    "text": "Manresa Bread started in 2013 as a farmers' market pop-up.",
     "url": "https://www.manresabread.com/our-story"
    },
    {
-    "text": "Mills its own organic flours for its sourdough breads.",
+    "text": "Manresa Bread mills its own organic flours for its sourdough breads.",
     "url": "https://www.manresabread.com/our-story"
    },
    {
-    "text": "The Los Altos bakery opened in June 2016.",
+    "text": "Manresa Bread opened its bakery in Los Altos in June 2016.",
     "url": "https://www.mv-voice.com/blogs/2016/05/31/opening-alert-manresa-bread-in-los-altos/"
    }
   ]
@@ -34343,11 +34119,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Founded by Vijay Bist; after 20 years in Mountain View it moved across El Camino Real to Los Altos.",
+    "text": "Amber India moved across El Camino Real to Los Altos after 20 years in Mountain View.",
     "url": "https://www.amber-india.com/about"
    },
    {
-    "text": "The Los Altos restaurant is in a hacienda-style building with a patio and banquet room.",
+    "text": "Amber India is in a hacienda-style building in Los Altos with a patio and banquet room.",
     "url": "https://www.amber-india.com/los-altos"
    }
   ]
@@ -34358,11 +34134,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Part of the Hillstone Restaurant Group.",
-    "url": "https://losaltosgrill.com/"
-   },
-   {
-    "text": "Specialties include Carolina-style beef ribs and rotisserie chicken.",
+    "text": "Los Altos Grill's specialties include Carolina-style beef ribs and rotisserie chicken.",
     "url": "https://losaltosgrill.com/"
    }
   ]
@@ -34384,16 +34156,8 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Opened in March 2013, conceived by founder Ted Kim after visiting German beer gardens.",
+    "text": "Steins Beer Garden opened in March 2013.",
     "url": "https://www.steinsbeergarden.com/our-story/"
-   },
-   {
-    "text": "Hosted the official Mountain View Oktoberfest until 2025.",
-    "url": "https://www.steinsbeergarden.com/our-story/"
-   },
-   {
-    "text": "Ricky Singh took over as owner in 2025, just before the planned March closure.",
-    "url": "https://www.paloaltoonline.com/mountain-view/2025/03/26/steins-is-saved-mountain-view-beer-garden-gets-new-owner-in-the-nick-of-time/"
    }
   ]
  },
@@ -34403,11 +34167,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Mediterranean restaurant serving Mountain View since 2005.",
-    "url": "https://www.cafebaklava.online/about"
-   },
-   {
-    "text": "Its chefs use traditional cooking techniques passed down through generations.",
+    "text": "Cafe Baklava has served Mediterranean food in Mountain View since 2005.",
     "url": "https://www.cafebaklava.online/about"
    }
   ]
@@ -34418,11 +34178,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "The name is the Indian word for peace.",
+    "text": "The name Sakoon is the Indian word for peace.",
     "url": "https://sakoonrestaurant.com/about-us/"
    },
    {
-    "text": "The dining room has hand-carved wooden Buddha panels and a waterfall into a pool of lotus petals.",
+    "text": "Sakoon's dining room has hand-carved wooden Buddha panels and a waterfall into a pool of lotus petals.",
     "url": "https://sakoonrestaurant.com/mountainview/"
    }
   ]
@@ -34433,11 +34193,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Has served Italian cuisine on Castro Street since 1997.",
+    "text": "Ristorante Don Giovanni has served Italian cuisine on Castro Street since 1997.",
     "url": "https://dongiovannis.com/"
    },
    {
-    "text": "Has a full bar, an extensive wine list and a large banquet room.",
+    "text": "Ristorante Don Giovanni has a full bar, a wine list and a large banquet room.",
     "url": "https://dongiovannis.com/"
    }
   ]
@@ -34448,16 +34208,8 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Founder Dittmer Bubert began at 14 in his family's delicatessen in Hamburg, Germany.",
-    "url": "https://www.dittmers.com/about"
-   },
-   {
-    "text": "Opened in Mountain View in 1978 and reopened in Los Altos after a 2011 fire.",
+    "text": "Dittmer's Gourmet Meats & Wurst-Haus opened in Mountain View in 1978 and reopened in Los Altos after a 2011 fire.",
     "url": "https://www.losaltosonline.com/business/dittmer-s-gourmet-meats-old-world-meets-new-realities/article_6a69e452-992a-11ee-9444-df25991c71f5.html"
-   },
-   {
-    "text": "Run today by his daughter Petra Silva.",
-    "url": "https://www.dittmers.com/about"
    }
   ]
  },
@@ -34482,11 +34234,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Open since 1989, owned and run by chef Jean-Michel Peuvrelle.",
-    "url": "https://lepetitbistromountainview.com/mountain-view-mountain-view-le-petit-bistro-about"
-   },
-   {
-    "text": "Peuvrelle was born in Pas-de-Calais, France, the son of a charcutier.",
+    "text": "Le Petit Bistro opened in 1989.",
     "url": "https://lepetitbistromountainview.com/mountain-view-mountain-view-le-petit-bistro-about"
    }
   ]
@@ -34497,11 +34245,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Opened April 6, 2022 by chef Srijith Gopinathan and Ayesha Thapar of Ettan.",
+    "text": "Little Blue Door opened on April 6, 2022.",
     "url": "https://www.losaltosonline.com/business/little-blue-door-opens-on-state-street-in-los-altos/article_d8c4e066-ba0e-11ec-9a1f-7f4d97ae1894.html"
    },
    {
-    "text": "Serves Indian street food and family recipes with seasonal California ingredients.",
+    "text": "Little Blue Door serves Indian street food with seasonal California ingredients.",
     "url": "https://calindiacollective.com/little-blue-door"
    }
   ]
@@ -34602,15 +34350,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Began inside the San Jose Greyhound station as one of several Caravan Lounges in California bus terminals.",
+    "text": "The Caravan Lounge began inside the San Jose Greyhound station.",
     "url": "https://scoundrelsfieldguide.com/california/san-jose/caravan-lounge/"
    },
    {
-    "text": "Owner Leo Chargin opened the current location in 1964 on a former used car lot.",
-    "url": "https://scoundrelsfieldguide.com/california/san-jose/caravan-lounge/"
-   },
-   {
-    "text": "Focuses on live music, karaoke and comedy nights.",
+    "text": "The Caravan Lounge opened on its current site, a former used car lot, in 1964.",
     "url": "https://scoundrelsfieldguide.com/california/san-jose/caravan-lounge/"
    }
   ]
@@ -34619,16 +34363,7 @@
   "name": "The Farmers Union",
   "closed": false,
   "closedSource": null,
-  "facts": [
-   {
-    "text": "The Farmers Union Corporation was established in this building in 1874 as an agricultural cooperative and bank.",
-    "url": "https://www.hmdb.org/m.asp?m=52658"
-   },
-   {
-    "text": "In 1961 president John P. McEnery developed the corporation's holdings into the new San Pedro Square.",
-    "url": "https://www.hmdb.org/m.asp?m=52658"
-   }
-  ]
+  "facts": []
  },
  "osm-w165327330": {
   "name": "Anno Domini",
@@ -34636,11 +34371,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Started by graphic designers Cherri Lakey and Brian Eder.",
+    "text": "Anno Domini Gallery was started by graphic designers Cherri Lakey and Brian Eder.",
     "url": "https://en.wikipedia.org/wiki/Anno_Domini_(gallery)"
    },
    {
-    "text": "Shows street art, zine culture and tattoo art by emerging and international artists.",
+    "text": "Anno Domini Gallery shows street art, zine culture and tattoo art by emerging and international artists.",
     "url": "https://en.wikipedia.org/wiki/Anno_Domini_(gallery)"
    }
   ]
@@ -34651,15 +34386,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Founded in 1977 by members of the Santa Clara Valley Quilt Association.",
+    "text": "San Jose Museum of Quilts & Textiles was founded in 1977 by members of the Santa Clara Valley Quilt Association.",
     "url": "https://sj-mqt.org/mission"
    },
    {
-    "text": "Described as the first museum in the United States to focus solely on quilts and textiles.",
-    "url": "https://sj-mqt.org/mission"
-   },
-   {
-    "text": "Bought its 13,000 square foot SoFA building in 2005 in partnership with the City of San Jose.",
+    "text": "The San Jose Museum of Quilts & Textiles bought its 13,000 square foot SoFA building in 2005 with the City of San Jose.",
     "url": "https://sj-mqt.org/mission"
    }
   ]
@@ -34670,11 +34401,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Began in October 1977 as a group of artists and San Jose State University faculty and students.",
+    "text": "Works/San José began in October 1977 as a group of artists and San Jose State University faculty and students.",
     "url": "https://en.wikipedia.org/wiki/WORKS_San_Jos%C3%A9"
    },
    {
-    "text": "Has presented performance art, music, film, theater, spoken word and visual art.",
+    "text": "Works/San José has presented performance art, music, film, theater, spoken word and visual art.",
     "url": "https://en.wikipedia.org/wiki/WORKS_San_Jos%C3%A9"
    }
   ]
@@ -34685,11 +34416,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Founded in 1989 out of a community mobilization on behalf of multicultural arts.",
+    "text": "Movimiento de Arte y Cultura Latino Americana was founded in 1989 out of a community mobilization on behalf of multicultural arts.",
     "url": "https://maclaarte.org/about/mission-history/"
    },
    {
-    "text": "Contemporary arts space grounded in the Chicano and Latino experience.",
+    "text": "Movimiento de Arte y Cultura Latino Americana is a contemporary arts space grounded in the Chicano and Latino experience.",
     "url": "https://maclaarte.org/about/mission-history/"
    }
   ]
@@ -34700,11 +34431,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Was the first group in San Jose to secure and manage its own theater facility.",
-    "url": "https://www.sanjose.org/listings/san-jose-stage-company"
-   },
-   {
-    "text": "Opened its 200-seat three-quarter thrust venue in 1990.",
+    "text": "San Jose Stage Company opened its 200-seat three-quarter thrust venue in 1990.",
     "url": "https://www.sanjose.org/listings/san-jose-stage-company"
    }
   ]
@@ -34726,16 +34453,12 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Cocktail lounge and wine bar inside the Hotel De Anza with art-deco design.",
+    "text": "Hedley Club is a cocktail lounge and wine bar inside the Hotel De Anza.",
     "url": "https://www.sanjose.org/listings/hedley-club"
    },
    {
-    "text": "Hotel De Anza, home of the lounge, is a 1920s art deco building.",
+    "text": "Hedley Club's home, the Hotel De Anza, is a 1920s art deco building.",
     "url": "https://www.sanjose.org/listings/hotel-de-anza"
-   },
-   {
-    "text": "Hosts live music many nights of the week.",
-    "url": "https://www.sanjose.org/listings/hedley-club"
    }
   ]
  },
@@ -34745,11 +34468,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Cocktail bar on South First Street serving artisan-style cocktails plus wine and beer.",
+    "text": "Paper Plane is a cocktail bar on South First Street serving cocktails, wine and beer.",
     "url": "https://www.sanjose.org/listings/paper-plane"
    },
    {
-    "text": "Pairs its drinks with a small food menu.",
+    "text": "Paper Plane has a small food menu.",
     "url": "https://www.sanjose.org/listings/paper-plane"
    }
   ]
@@ -34760,11 +34483,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Bijan Abachizadeh and his family have made pastries, cakes and croissants here since 1986.",
-    "url": "https://www.sanjose.org/listings/bijan-bakery-cafe"
-   },
-   {
-    "text": "Uses mostly imported European ingredients and no preservatives or trans fats.",
+    "text": "Bijan Bakery and Café has made pastries, cakes and croissants since 1986.",
     "url": "https://www.sanjose.org/listings/bijan-bakery-cafe"
    }
   ]
@@ -34775,11 +34494,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Occupies the former location of Brix/Hunters and Sal & Luigi's/Mac's next to the California Theatre.",
+    "text": "The Continental occupies the former location of Brix/Hunters and Sal & Luigi's/Mac's next to the California Theatre.",
     "url": "https://www.sanjose.org/listings/continental-bar"
    },
    {
-    "text": "Has a patio and hosts live music and DJs.",
+    "text": "The Continental has a patio.",
     "url": "https://www.sanjose.org/listings/continental-bar"
    }
   ]
@@ -34790,11 +34509,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Serves Oaxacan regional cuisine from family recipes passed down through generations.",
+    "text": "Mezcal serves Oaxacan regional cuisine.",
     "url": "https://www.sanjose.org/listings/mezcal-restaurant"
    },
    {
-    "text": "Specializes in homemade moles including Estofado, Coloradito and Mole Negro.",
+    "text": "Mezcal specializes in homemade moles including Estofado, Coloradito and Mole Negro.",
     "url": "https://www.sanjose.org/listings/mezcal-restaurant"
    }
   ]
@@ -34805,11 +34524,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Serves oysters, crab cakes, grilled fish and cioppino with a full bar.",
-    "url": "https://www.sanjose.org/listings/scotts-seafood-0"
-   },
-   {
-    "text": "Offers indoor and outdoor patio seating plus private dining spaces.",
+    "text": "Scott’s Seafood serves oysters, crab cakes, grilled fish and cioppino with a full bar.",
     "url": "https://www.sanjose.org/listings/scotts-seafood-0"
    }
   ]
@@ -34820,15 +34535,15 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "A 0.2 acre park in SoFA at Market Street and South 1st Street.",
+    "text": "Parque de los Pobladores is a 0.2-acre park in SoFA at Market Street and South 1st Street.",
     "url": "https://en.wikipedia.org/wiki/Parque_de_los_Pobladores"
    },
    {
-    "text": "Holds a 1997 monument to the founding of the Pueblo de San Jose de Guadalupe by the Anza Expedition settlers.",
+    "text": "Parque de los Pobladores holds a 1997 monument to the founding of the Pueblo de San Jose de Guadalupe by the Anza Expedition settlers.",
     "url": "https://en.wikipedia.org/wiki/Parque_de_los_Pobladores"
    },
    {
-    "text": "Redeveloped in 2012 under the city's Pavement to Plaza program.",
+    "text": "Parque de los Pobladores was redeveloped in 2012 under the city's Pavement to Plaza program.",
     "url": "https://en.wikipedia.org/wiki/Parque_de_los_Pobladores"
    }
   ]
@@ -34854,11 +34569,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Bar with live music and big screen TVs, serving American and Mediterranean dishes.",
-    "url": "https://www.sanjose.org/listings/55-south"
-   },
-   {
-    "text": "Serves bottomless mimosas and french toast kebabs on Sundays.",
+    "text": "55 South is a bar with big screen TVs, serving American and Mediterranean dishes.",
     "url": "https://www.sanjose.org/listings/55-south"
    }
   ]
@@ -34869,11 +34580,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Social gaming venue for adult gamers combining drinks and table-top games.",
+    "text": "Guildhouse is a social gaming venue for adult gamers combining drinks and table-top games.",
     "url": "https://www.sanjose.org/listings/guildhouse-1"
    },
    {
-    "text": "Offers themed cocktails and gaming tournaments.",
+    "text": "Guildhouse offers themed cocktails.",
     "url": "https://www.sanjose.org/listings/guildhouse-1"
    }
   ]
@@ -34899,11 +34610,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Serves sushi made from fresh fish.",
-    "url": "https://www.sanjose.org/listings/fuji-sushi"
-   },
-   {
-    "text": "Menu lists more than 100 rolls.",
+    "text": "Fuji Sushi's menu lists more than 100 rolls.",
     "url": "https://www.sanjose.org/listings/fuji-sushi"
    }
   ]
@@ -34914,11 +34621,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Bar in San Pedro Square serving small shareable plates, pizza and house-made charcuterie.",
+    "text": "District is a bar in San Pedro Square serving small shareable plates, pizza and house-made charcuterie.",
     "url": "https://www.sanjose.org/listings/district"
    },
    {
-    "text": "Runs an extensive wine and whiskey program.",
+    "text": "District has a wine and whiskey program.",
     "url": "https://www.sanjose.org/listings/district"
    }
   ]
@@ -34929,11 +34636,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Founded on April 27, 1992 by Sara and Manny Manion as a burger and cheesesteak shop.",
+    "text": "Sara's Kitchen was founded on April 27, 1992, as a burger and cheesesteak shop.",
     "url": "https://www.saraskitchensc.com/about-saras-kitchen"
    },
    {
-    "text": "Diner serving breakfast fare, pancakes, waffles and cheesesteak variations.",
+    "text": "Sara's Kitchen serves pancakes, waffles and cheesesteak variations.",
     "url": "https://www.saraskitchensc.com/about-saras-kitchen"
    }
   ]
@@ -34944,11 +34651,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Bar with an old west theme in San Pedro Square, serving American cuisine and BBQ.",
+    "text": "The Old Wagon Saloon & Grill is a bar with an old west theme in San Pedro Square, serving American cuisine and BBQ.",
     "url": "https://www.sanjose.org/listings/old-wagon-saloon-grill"
    },
    {
-    "text": "Smokes meats in-house in a smoker named Madame Stacie.",
+    "text": "The Old Wagon Saloon & Grill smokes meats in-house in a smoker named Madame Stacie.",
     "url": "https://www.sanjose.org/listings/old-wagon-saloon-grill"
    }
   ]
@@ -34974,11 +34681,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Arcade bar with more than 30 classic arcade games and a dozen pinball machines.",
+    "text": "Miniboss is an arcade bar with more than 30 arcade games and a dozen pinball machines.",
     "url": "https://www.sanjose.org/listings/miniboss"
    },
    {
-    "text": "Serves Detroit-style pizzas and wings alongside inventive cocktails.",
+    "text": "Miniboss serves Detroit-style pizzas and wings alongside cocktails.",
     "url": "https://www.sanjose.org/listings/miniboss"
    }
   ]
@@ -34989,11 +34696,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Chef-driven California restaurant with a seasonal menu inspired by Northern California.",
-    "url": "https://www.sanjose.org/listings/strata"
-   },
-   {
-    "text": "Beverage program pairs cocktails with a curated wine selection.",
+    "text": "Strāta is a California restaurant with a seasonal menu inspired by Northern California.",
     "url": "https://www.sanjose.org/listings/strata"
    }
   ]
@@ -35004,11 +34707,7 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Downtown branch of a Stevens Creek Thai restaurant serving home-style Thai food made modern.",
-    "url": "https://www.sanjose.org/listings/must-be-thai-kitchen-bar"
-   },
-   {
-    "text": "Menu includes Khao Soi, Pad Thai and Tom Yum Fried Rice.",
+    "text": "Must be Thai's menu includes Khao Soi, Pad Thai and Tom Yum Fried Rice.",
     "url": "https://www.sanjose.org/listings/must-be-thai-kitchen-bar"
    }
   ]
@@ -35019,11 +34718,11 @@
   "closedSource": null,
   "facts": [
    {
-    "text": "Food hall in the SoFA District with locally-owned eateries, cafes and small vendors.",
+    "text": "SoFA Market is a food hall in the SoFA District with locally owned eateries, cafes and small vendors.",
     "url": "https://www.sanjose.org/listings/sofa-market"
    },
    {
-    "text": "Vendors include Vietnoms, Pizza Way, Umi Handroll Bar and Habana Cuba.",
+    "text": "SoFA Market's vendors include Vietnoms, Pizza Way, Umi Handroll Bar and Habana Cuba.",
     "url": "https://www.sanjose.org/listings/sofa-market"
    }
   ]
