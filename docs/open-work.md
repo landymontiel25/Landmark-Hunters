@@ -33,6 +33,19 @@ the PR that finishes it.
 - **Open: Armani/Silos closes for renovation after 20 December 2026 until
   some time in 2027.** Kept, with no hours facts; check it reopened before
   promoting it.
+## Clock-dependent tests (2026-12-09)
+
+- **Fixed:** the daily-limit photo test in `src/lib/usePlacePhoto.test.jsx`
+  failed in the last ~5 minutes of every hour (the "until the next hour"
+  pause ended mid-test). It now pins the clock to 10:10 local, and a new
+  case starts at 10:58 and checks lookups resume at 11:00.
+  `placePhoto.prefetch.test.js` now pins local time too (a UTC instant was
+  off by 30 minutes in half-hour time zones).
+- **Still open:** `src/lib/leaderboard.test.js` (periodKeys, 2 tests) and
+  `src/lib/streaks.test.js` (up to 8 tests) fail when `TZ` isn't UTC
+  (checked America/New_York and Asia/Kolkata). The tests pass UTC instants
+  and say "UTC midnight", but the code reads local dates. Needs a decision
+  on which is right before changing either; run with `TZ=UTC` until then.
 
 ## Miami facts pass 2 (2026-12-09, cleanup and sourcing)
 

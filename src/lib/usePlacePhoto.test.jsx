@@ -226,9 +226,12 @@ describe('LandmarkThumb Google photo fallback', () => {
 
     // The server's daily cap (429 "daily-limit") won't lift in a minute:
     // lookups stop until the next hour, and tiles keep their street photo.
-    it('after a daily-limit 429, stops asking until the next hour and keeps the street fallback', async () => {
+    // The clock is pinned (local time, so any TZ works): "the next hour"
+    // depends on the time of day, and an unpinned run in the last few
+    // minutes of an hour saw the pause end mid-test (2026-12-09).
+    const street = 'https://example.com/street.jpg';
+    const dailyLimited = async () => {
       fetchMock.mockResolvedValue({ ok: false, status: 429, json: async () => ({ error: 'Daily limit', code: 'daily-limit' }) });
-      const street = 'https://example.com/street.jpg';
       await render(
         <>
           <LandmarkThumb landmark={lm({ fallbackImage: street })} size={140} />
@@ -237,13 +240,38 @@ describe('LandmarkThumb Google photo fallback', () => {
       );
       await act(async () => {});
       await act(async () => container.querySelectorAll('img').forEach((i) => i.dispatchEvent(new Event('load'))));
+    };
+
+    it('after a daily-limit 429, stops asking until the next hour and keeps the street fallback', async () => {
+      vi.setSystemTime(new Date(2026, 0, 1, 10, 10));
+      await dailyLimited();
       const asked = fetchMock.mock.calls.length;
       expect(asked).toBeGreaterThan(0);
-      expect(placePhotoRetryInMs()).toBeGreaterThan(60_000);
+      expect(placePhotoRetryInMs()).toBe(50 * 60_000);
       await act(async () => vi.advanceTimersByTime(5 * 60_000));
       expect(fetchMock).toHaveBeenCalledTimes(asked);
       expect([...container.querySelectorAll('img')].map((i) => i.getAttribute('src'))).toEqual([street, street]);
       expect(container.textContent).not.toContain('No photo yet');
+    });
+
+    // On purpose at the boundary: a daily limit hit at 10:58 lifts at 11:00,
+    // not an hour later, and lookups start again once it has.
+    it('a daily-limit 429 near the end of an hour pauses only until the top of the hour', async () => {
+      vi.setSystemTime(new Date(2026, 0, 1, 10, 58));
+      await dailyLimited();
+      const asked = fetchMock.mock.calls.length;
+      expect(asked).toBeGreaterThan(0);
+      expect(placePhotoRetryInMs()).toBe(2 * 60_000);
+      fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => PHOTO });
+      // Still paused just before 11:00.
+      await act(async () => vi.advanceTimersByTime(2 * 60_000 - 1000));
+      expect(fetchMock).toHaveBeenCalledTimes(asked);
+      expect(placePhotoRetryInMs()).toBe(1000);
+      // Past 11:00, lookups resume.
+      await act(async () => vi.advanceTimersByTime(60_000));
+      for (let i = 0; i < 5; i++) await act(async () => {});
+      expect(placePhotoRetryInMs()).toBe(0);
+      expect(fetchMock.mock.calls.length).toBeGreaterThan(asked);
     });
 
     it('still says "No photo yet" at once on a plain no-match with no pause', async () => {
