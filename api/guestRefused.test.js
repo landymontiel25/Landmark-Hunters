@@ -35,6 +35,9 @@ const ENDPOINTS = [
   ['referral-claim', './referral-claim.js', {}],
   ['post-tip: post', './post-tip.js', { checkinId: 'g_x', text: 'Go early.' }],
   ['post-tip: edit', './post-tip.js', { action: 'edit', landmarkId: 'x', region: 'r', text: 'Go early.' }],
+  ['follow', './follow.js', { action: 'follow', uid: 'someone' }],
+  ['tips: react', './tips.js', { action: 'react', tipId: 'x_y', kind: 'helpful', on: true }],
+  ['tips: report', './tips.js', { action: 'report', tipId: 'x_y' }],
 ];
 
 beforeEach(() => {

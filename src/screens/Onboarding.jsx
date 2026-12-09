@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { useVisibleInterval } from '../lib/useVisibleInterval';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
 import { useFriends } from '../lib/FriendsContext';
 import { useTrip } from '../lib/TripContext';
 import { INTERESTS } from '../data/regions';
-import { friendlyError } from '../lib/friendlyError';
 import { useSlowLoad } from '../lib/useSlowLoad';
 import { markNotificationRead } from '../lib/notifications';
 import { ONBOARDING_VERSION, onboardingStatus, onboardingNoticeId } from '../lib/onboardingVersion';
@@ -27,7 +25,7 @@ import { hasPushPermission } from '../lib/pushNotifications';
 import { setPushNotificationsEnabled } from '../lib/friends';
 
 // The real onboarding (planner-first, 2026-12-06), run right after sign-up
-// (Profile shows it once the email is verified), on the iPhone app's first
+// (Profile shows it), on the iPhone app's first
 // run as a guest (FirstRunGate), and, for accounts from before the current
 // ONBOARDING_VERSION, from the notification and the Map/Mapr banner (route
 // /onboarding). The screens are OfficialOnboardingFlow.jsx, the same flow
@@ -41,8 +39,7 @@ import { setPushNotificationsEnabled } from '../lib/friends';
 // you hear" -> Mapr Pro's screens, once, for a signed-in account without
 // Pro (the trial, the reminder ask without notification permission, the
 // plans; "Not now" or the X on any of them is the end) -> the map, with
-// the Itinerary tab's coach. A new email account
-// verifies its email first. The step is saved to the account as it changes,
+// the Itinerary tab's coach. The step is saved to the account as it changes,
 // so closing the app resumes there.
 //
 // "Start Your Visit" saves the trip as the itinerary ("Your First Trip ·
@@ -145,14 +142,14 @@ export default function Onboarding({ isNew: isNewProp, onExit }) {
 }
 
 function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedToExisting }) {
-  const { resendVerification, refreshUser, isGuest } = useAuth();
+  const { isGuest } = useAuth();
   const tripActions = useTrip();
 
   const progress = profile?.onboardingProgress?.version === ONBOARDING_VERSION ? profile.onboardingProgress : null;
   // Decided once, on entry: a guest's flow stays the guest flow after the
   // sign-up step links the account (isGuest turns false then). Saved with
   // the progress (startedAsGuest), so a restart after linking still has the
-  // sign-up step, its place in it, and no email gate.
+  // sign-up step and its place in it.
   const [guestFlow] = useState(() => !!isGuest || progress?.startedAsGuest === true);
   const status = onboardingStatus(profile);
   const isNew = guestFlow || (isNewProp ?? profile?.onboardingSource === 'signup');
@@ -264,10 +261,6 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
     exit('/');
   };
 
-  // A guest who just signed up with email: "check your inbox" on the last
-  // steps, never a wait (no email gate on this path).
-  const inboxNote = guestFlow && !isGuest && !!user.email && !user.emailVerified;
-
   // On a Mapr Pro screen this run doesn't have (saved there, not offered
   // now): onboarding just ends, onto the map.
   const proGone = PRO_OO_IDS.includes(current) && !steps.includes(current);
@@ -276,14 +269,10 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [proGone]);
 
-  // The email step is a gate for a new email account: nothing else shows
-  // until the address is verified. A guest has none until it signs up.
-  const emailGate = isNew && !guestFlow && !user.emailVerified;
-
   // Full screen while the flow shows: the header, the where-am-i row and the
   // tab bar step aside (new-ui-live.css), and come back on every way out.
   // Here, not in OfficialOnboardingFlow, so the Test tab's lab keeps them.
-  const showsFlow = !nothingToDo && !emailGate;
+  const showsFlow = !nothingToDo;
   useEffect(() => {
     if (!showsFlow) return undefined;
     document.body.classList.add('onboarding-open');
@@ -291,9 +280,6 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
   }, [showsFlow]);
 
   if (nothingToDo) return <Navigate to="/profile" replace />;
-  if (emailGate) {
-    return <VerifyEmail email={user.email} resend={resendVerification} refresh={refreshUser} />;
-  }
 
   return (
     <>
@@ -321,7 +307,6 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
               }
             : null
         }
-        verifyNote={inboxNote}
         winPoints={winPoints}
         onWon={(w) => {
           setWinPoints(w.points || 0);
@@ -347,64 +332,5 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
         }}
       />
     </>
-  );
-}
-
-// New accounts wait here until the emailed link is tapped. The screen checks
-// again on its own (every few seconds, and whenever the app comes back to
-// the front, which is what happens after switching over to Mail and back),
-// and a button forces a check.
-function VerifyEmail({ email, resend, refresh }) {
-  const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  // Polls only while the app is in front (and checks once on coming back).
-  useVisibleInterval(() => refresh().catch(() => {}), 4000);
-
-  const run = async (fn, done) => {
-    setBusy(true);
-    setMessage('');
-    try {
-      await fn();
-      setMessage(done);
-    } catch (err) {
-      setMessage(friendlyError(err, "That didn't work. Try again in a moment."));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <div className="lab-center nav-clear">
-      <h1 className="screen-title">
-        <span>{'\u{1F4E7}'}</span> Verify your email
-      </h1>
-      <p className="screen-subtitle">
-        We sent a link to <strong>{email}</strong>. Tap it, then come back here. Check your spam folder if you don't
-        see it.
-      </p>
-      {message && (
-        <p className="tag tag-free" role="status" style={{ display: 'block', marginBottom: 14 }}>
-          {message}
-        </p>
-      )}
-      <button
-        type="button"
-        className="btn btn-primary btn-block"
-        disabled={busy}
-        onClick={() => run(refresh, "Not verified yet. Tap the link in the email, then try again.")}
-      >
-        I've verified it
-      </button>
-      <button
-        type="button"
-        className="btn btn-ghost btn-block"
-        style={{ marginTop: 10 }}
-        disabled={busy}
-        onClick={() => run(resend, 'Sent. Check your inbox.')}
-      >
-        Resend the email
-      </button>
-    </div>
   );
 }

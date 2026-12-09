@@ -115,8 +115,9 @@ export default function TipsSection({ landmark, user, toast, refreshKey = '', vi
     flush();
   }, []);
   const onTipSeen = (id) => {
-    // Views count only for verified accounts (the server ignores the rest).
-    if (user?.emailVerified !== true || seenIds.current.has(id)) return;
+    // Views count only for signed-up accounts, never a guest (the server
+    // ignores the rest).
+    if (!user || user.isAnonymous === true || seenIds.current.has(id)) return;
     seenIds.current.add(id);
     pending.current.add(id);
     if (!flushTimer.current) flushTimer.current = setTimeout(flush, 800);
@@ -127,7 +128,7 @@ export default function TipsSection({ landmark, user, toast, refreshKey = '', vi
   const others = (tips || []).filter((t) => !t.mine);
   // Only once the list has loaded cleanly: until then "no tip of mine" is
   // unknown.
-  const canShare = tips != null && !error && !!tipCheckin && !mine && user.emailVerified === true;
+  const canShare = tips != null && !error && !!tipCheckin && !mine && user.isAnonymous !== true;
 
   const react = async (t, kind) => {
     const on = !reactions[t.id]?.[kind];
@@ -356,7 +357,7 @@ export default function TipsSection({ landmark, user, toast, refreshKey = '', vi
           {!error && !mine && others.length === 0 && (
             <p className="screen-subtitle" style={{ margin: 0 }}>
               No tips yet.{tipCheckin ? '' : ' Check in here with location on to share the first one.'}
-              {tipCheckin && user.emailVerified !== true ? ' Verify your email to share one.' : ''}
+              {tipCheckin && user.isAnonymous === true ? ' Sign up to share one.' : ''}
             </p>
           )}
         </>

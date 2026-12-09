@@ -250,10 +250,11 @@ export function makeRouter({ rng, base, stats, failRate = 0.03 }) {
             return json(route, 200, { tips, reactions: {} });
           }
           return json(route, 200, { ok: true, recorded: 0 });
+        // No email-verification gate on either (owner, 2026-12-09).
         case 'post-tip':
-          return json(route, 403, { error: 'Verify your email to share tips.', code: 'email' });
+          return json(route, 200, { ok: true, tipId: `sim_${Date.now()}`, status: 'live' });
         case 'follow':
-          return json(route, 403, { error: 'Verify your email to follow people.', code: 'unverified' });
+          return json(route, 200, { ok: true, following: body.action !== 'unfollow' });
         case 'regional-leaderboard':
         case 'reputation-board':
           return json(route, 200, { entries: [] });

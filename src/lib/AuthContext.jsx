@@ -147,7 +147,7 @@ export function AuthProvider({ children }) {
       markNewSignup(cred.user.uid).catch(() => {});
     }
     // A failed display-name save must not abort the rest: the account
-    // already exists and is signed in, so verification + referral still run.
+    // already exists and is signed in, so the referral still runs.
     if (displayName) {
       try {
         await updateProfile(cred.user, { displayName });
@@ -156,9 +156,7 @@ export function AuthProvider({ children }) {
         console.error('updateProfile after sign-up failed:', err?.code, err?.message);
       }
     }
-    // Best-effort -- a signup that succeeds shouldn't fail just because the
-    // verification email didn't send. resendVerification lets them retry.
-    sendEmailVerification(cred.user).catch(() => {});
+    // No verification email: a new account uses the app right away.
     recordReferralIfPending(cred.user).catch(() => {});
     // Same shape on every path: { user, switchedToExisting }.
     return { user: cred.user, switchedToExisting: false };

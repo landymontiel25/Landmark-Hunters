@@ -71,9 +71,11 @@ describe('api/post-tip: posting', () => {
     expect((await post({ text: 'the guards here are sh1t and rude' })).body.status).toBe('held');
     expect(db.docs['tips/me_bell']).toMatchObject({ status: 'held', heldReasons: ['profanity'] });
   });
-  it('needs a verified email, a sign-in and a verified, recent check-in of your own', async () => {
-    caller = { uid: 'me', emailVerified: false };
-    expect((await post()).code).toBe(403);
+  it('needs a sign-in and a verified, recent check-in of your own, not a verified email', async () => {
+    // No email-verification gate (owner, 2026-12-09).
+    caller = { uid: 'me', emailVerified: false, isAnonymous: false };
+    expect((await post()).code).toBe(200);
+    delete db.docs['tips/me_bell'];
     caller = null;
     expect((await post()).code).toBe(401);
     caller = { uid: 'me', emailVerified: true };
@@ -220,7 +222,7 @@ describe('api/post-tip: editing', () => {
     expect((await edit({ text: 'no' })).body.code).toBe('too-short');
     expect((await edit({ tags: ['not-a-tag'] })).body.code).toBe('bad-tags');
   });
-  it('only your own tip, from its own region, not one waiting for review, and needs a verified email', async () => {
+  it('only your own tip, from its own region, not one waiting for review; an unverified email is fine', async () => {
     expect((await edit()).code).toBe(404);
     await post();
     expect((await edit({ region: 'miami' })).code).toBe(404);
@@ -229,8 +231,9 @@ describe('api/post-tip: editing', () => {
     db.docs['tips/me_bell'].hidden = false;
     db.docs['tips/me_bell'].status = 'removed';
     expect((await edit()).code).toBe(403);
-    caller = { uid: 'me', emailVerified: false };
-    expect((await edit()).body.code).toBe('email');
+    db.docs['tips/me_bell'].status = 'live';
+    caller = { uid: 'me', emailVerified: false, isAnonymous: false };
+    expect((await edit({ text: 'Go early, before the school groups arrive.' })).code).toBe(200);
   });
   it('saving the same words changes nothing', async () => {
     await post({ text: 'Go early, quiet then.' });

@@ -2,7 +2,6 @@ import { ALL_LANDMARKS, getLandmark } from '../data/regions';
 import { addCustomLandmark, getCustomLandmarks } from './customLandmarks';
 import { distanceMeters, nearestAttributableRegionId } from './geo';
 import { searchPlaces, getPlaceDetails, makeSessionToken } from './places';
-import { authErrorMessage } from './authErrors';
 import { auth } from './firebase';
 import { fetchJson } from './friendlyError';
 import { API_BASE } from './apiBase';
@@ -19,9 +18,9 @@ function userError(message) {
  * Turns a place Google knows about (Places details: { primary, lat, lng })
  * into a real custom landmark you can check into and rate. verify-landmark
  * researches real facts/a photo for it or leaves them blank -- nothing is
- * invented. Needs a verified email (firestore.rules).
+ * invented. Not for a guest (firestore.rules).
  */
-export async function createLandmarkFromPlace({ details, fallbackName, trustedName, user, resendVerification }) {
+export async function createLandmarkFromPlace({ details, fallbackName, trustedName, user }) {
   // trustedName wins outright: when the caller already has a real, specific
   // name for this exact place (Mapr's own web research, not derived from
   // this geocode), that beats whatever Places resolved -- a Places text
@@ -34,45 +33,22 @@ export async function createLandmarkFromPlace({ details, fallbackName, trustedNa
   // custom_landmarks rules need a 1-120 character name (AddLandmark caps
   // at 80 too); a long Google name or an empty one was refused outright.
   const finalName = String(trustedName || details.primary || fallbackName || '').trim().slice(0, 80) || 'New Landmark';
-  // Forced refresh: right after verifying their email, a cached token
-  // still says unverified for up to an hour, and firestore.rules checks
-  // the token's email_verified before accepting the new landmark.
+  // Forced refresh: right after a guest signs up, a cached token still
+  // says anonymous for up to an hour, and firestore.rules refuses a
+  // guest's new landmark (isGuest).
   const idToken = await (auth.currentUser || user).getIdToken(true);
-  let verified;
-  try {
-    verified = await fetchJson(`${API_BASE}/api/verify-landmark`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(await appCheckHeaders()), Authorization: `Bearer ${idToken}` },
-      body: JSON.stringify({
-        name: finalName,
-        categories: [],
-        lat: details.lat,
-        lng: details.lng,
-        imageDataUrl: '',
-        userFacts: [],
-      }),
-    });
-  } catch (e) {
-    if (e.code !== 'email-not-verified') throw e;
-    verified = { code: e.code };
-  }
-  if (verified?.code === 'email-not-verified') {
-    // Same recovery as Add Landmark: try to fire off a fresh link rather
-    // than ask them to go dig up the original one.
-    let resent = false;
-    let resendErr = null;
-    try {
-      await resendVerification();
-      resent = true;
-    } catch (e) {
-      resendErr = e;
-    }
-    throw userError(
-      resent
-        ? 'Verify your email first — we just sent a fresh link to your inbox (check spam too), then try again.'
-        : `Verify your email first — check your inbox for the verification link we already sent you (check spam too), then try again. (Couldn't send another one: ${authErrorMessage(resendErr)})`
-    );
-  }
+  const verified = await fetchJson(`${API_BASE}/api/verify-landmark`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(await appCheckHeaders()), Authorization: `Bearer ${idToken}` },
+    body: JSON.stringify({
+      name: finalName,
+      categories: [],
+      lat: details.lat,
+      lng: details.lng,
+      imageDataUrl: '',
+      userFacts: [],
+    }),
+  });
   if (!verified.ok) throw userError(verified.reason || "That doesn't look like a real place — try a different search.");
 
   // Leave it unattributed (shows as "Custom pin") rather than filing it
@@ -118,7 +94,7 @@ const SAME_NAME_NEARBY_METERS = 50_000;
  * way "Rate a Landmark" adds one. `place` is { region, id } for a catalog
  * match or { name, address } otherwise.
  */
-export async function landmarkForRating(place, { near, user, resendVerification }) {
+export async function landmarkForRating(place, { near, user }) {
   if (place.region && place.id) {
     const lm = getLandmark(place.region, place.id);
     if (lm) return { ...lm, regionId: place.region };
@@ -142,5 +118,5 @@ export async function landmarkForRating(place, { near, user, resendVerification 
   // research recommending it, or naming the place it heard you just left),
   // not something derived from this geocode -- trust it over whatever
   // Places resolved (see createLandmarkFromPlace's trustedName).
-  return createLandmarkFromPlace({ details, fallbackName: top.primary, trustedName: place.name, user, resendVerification });
+  return createLandmarkFromPlace({ details, fallbackName: top.primary, trustedName: place.name, user });
 }

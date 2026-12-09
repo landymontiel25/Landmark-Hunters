@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Mapr Pro's plans (2026-12-09): the four plans with their fixed prices,
+// Mapr Pro's plans (2026-12-09): the three plans with their fixed prices,
 // Annual picked first, the button and the line under it for each plan, the
 // trial words when the store can't say, nothing bought until the products
 // load, purchase and restore outcomes as plain lines, and nothing bought or
@@ -14,7 +14,6 @@ const NO_PRODUCTS = vi.hoisted(() => "Mapr Pro isn't available right now. Try ag
 const IDS = vi.hoisted(() => ({
   monthly: 'com.landmarkhunters.app.pro.monthly',
   annual: 'com.landmarkhunters.app.pro.annual',
-  lifetime: 'com.landmarkhunters.app.pro.lifetime',
   tripPass: 'com.landmarkhunters.app.trippass',
 }));
 // The real store is never reached: every test passes its own.
@@ -81,9 +80,11 @@ describe('PaywallScreen', () => {
     expect(el.querySelector('h1').textContent).toBe('Unlock Mapr Pro');
     expect(el.querySelector('h1 .mz-mapr').textContent).toBe('Mapr');
     const group = el.querySelector('[role="radiogroup"]');
-    expect(group.querySelectorAll('[role="radio"]')).toHaveLength(4);
+    const radios = [...group.querySelectorAll('[role="radio"]')];
+    expect(radios.map((r) => r.dataset.plan)).toEqual(['monthly', 'annual', 'tripPass']);
+    expect(radios.map((r) => r.querySelector('.mz-plan-title').firstChild.textContent)).toEqual(['Monthly', 'Annual', 'Trip Pass']);
     expect(row('annual').getAttribute('aria-checked')).toBe('true');
-    for (const p of ['monthly', 'lifetime', 'tripPass']) expect(row(p).getAttribute('aria-checked')).toBe('false');
+    for (const p of ['monthly', 'tripPass']) expect(row(p).getAttribute('aria-checked')).toBe('false');
 
     expect(row('monthly').querySelector('.mz-plan-title').textContent).toBe('Monthly');
     expect(row('monthly').querySelector('.mz-plan-price').textContent).toBe('$9.99 a month');
@@ -93,13 +94,9 @@ describe('PaywallScreen', () => {
     expect(row('annual').querySelector('.mz-plan-price').textContent).toBe('$59.99 a year');
     expect(row('annual').querySelector('.mz-plan-sub').textContent).toBe('about $1.15 a week');
     expect(row('annual').querySelector('.mz-plan-trial').textContent).toBe('7 days free');
-    expect(row('lifetime').querySelector('.mz-plan-title').textContent).toBe('Lifetime');
-    expect(row('lifetime').querySelector('.mz-plan-price').textContent).toBe('$149 once');
-    expect(row('lifetime').querySelector('.mz-plan-sub').textContent).toBe('Pay once, keep it forever');
     expect(row('tripPass').querySelector('.mz-plan-title').textContent).toBe('Trip Pass');
     expect(row('tripPass').querySelector('.mz-plan-price').textContent).toBe('$4.99 per trip');
     expect(row('tripPass').querySelector('.mz-plan-sub').textContent).toBe('No subscription, just this trip');
-    expect(row('lifetime').querySelector('.mz-plan-trial')).toBeNull();
     expect(row('tripPass').querySelector('.mz-plan-trial')).toBeNull();
 
     expect(primary().textContent).toBe('Try free and subscribe');
@@ -134,7 +131,6 @@ describe('PaywallScreen', () => {
     await render();
     const cases = [
       ['monthly', 'Try free and subscribe', 'Try 7 days free, then $9.99 a month. You can cancel anytime.'],
-      ['lifetime', 'Continue', 'Pay $149 once'],
       ['tripPass', 'Continue', 'Pay $4.99 for this trip'],
       ['annual', 'Try free and subscribe', 'Try 7 days free, then $59.99 a year. You can cancel anytime.'],
     ];
@@ -145,6 +141,26 @@ describe('PaywallScreen', () => {
       expect(primary().textContent).toBe(label);
       expect(subtext()).toBe(line);
     }
+  });
+
+  it('arrow keys move the pick through the three plans, wrapping round', async () => {
+    await render();
+    const group = container.querySelector('[role="radiogroup"]');
+    const key = (k) => act(async () => group.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })));
+    const picked = () => container.querySelector('[aria-checked="true"]').dataset.plan;
+    for (const want of ['tripPass', 'monthly', 'annual']) {
+      await key('ArrowDown');
+      expect(picked()).toBe(want);
+      expect(document.activeElement).toBe(row(want));
+    }
+    for (const want of ['monthly', 'tripPass', 'annual']) {
+      await key('ArrowUp');
+      expect(picked()).toBe(want);
+    }
+    await key('ArrowRight');
+    expect(picked()).toBe('tripPass');
+    await key('ArrowLeft');
+    expect(picked()).toBe('annual');
   });
 
   it('no trial left: no "7 days free", and Subscribe', async () => {
@@ -171,8 +187,8 @@ describe('PaywallScreen', () => {
     for (const [loadProductsFn, line] of loaders) {
       const { el, purchaseFn, onPurchased } = await render({ loadProductsFn });
       expect(loadProductsFn).toHaveBeenCalledTimes(1);
-      expect(el.querySelectorAll('[role="radio"]')).toHaveLength(4);
-      for (const price of ['$9.99 a month', '$59.99 a year', '$149 once', '$4.99 per trip']) expect(el.textContent).toContain(price);
+      expect(el.querySelectorAll('[role="radio"]')).toHaveLength(3);
+      for (const price of ['$9.99 a month', '$59.99 a year', '$4.99 per trip']) expect(el.textContent).toContain(price);
       expect(el.querySelectorAll('.mz-plan-trial')).toHaveLength(2);
       expect(primary().textContent).toBe('Try free and subscribe');
       await click(primary());

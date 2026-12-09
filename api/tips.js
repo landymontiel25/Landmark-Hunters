@@ -1,5 +1,5 @@
 import { finderFor, finderReputation, viewerRelations } from './_lib/communityServer.js';
-import { verifyIdToken } from './_lib/verifyAuth.js';
+import { verifyIdToken, refuseGuest } from './_lib/verifyAuth.js';
 import { isRateLimited } from './_lib/rateLimit.js';
 import { adminDb } from './_lib/firebaseAdmin.js';
 import { FieldValue } from 'firebase-admin/firestore';
@@ -95,7 +95,7 @@ export async function listTips(db, viewerUid, { region, landmarkId }) {
 // twice a day; plus one recommendation_log row (surface 'landmark-page')
 // listing the tips newly seen, the impression log the plan asks for, written
 // here so views and impressions follow one rule. Other people's live tips
-// you may see only; verified accounts only (the handler checks).
+// you may see only; signed-up (non-guest) accounts only (the handler checks).
 export async function markSeen(db, viewerUid, tipIds, { nowMs = Date.now() } = {}) {
   const ids = [...new Set((Array.isArray(tipIds) ? tipIds : []).filter(isFirestoreId))].slice(0, MAX_TIPS);
   if (!ids.length) return [200, { ok: true, recorded: 0 }];
@@ -250,16 +250,18 @@ async function handler(req, res) {
     }
     const body = (req.body && typeof req.body === 'object' ? req.body : null) || {};
     if (body.action === 'seen') {
-      // Views count toward "went because of a tip": verified accounts only.
-      if (!account.emailVerified) return send(res, 200, { ok: true, recorded: 0 });
+      // Views count toward "went because of a tip": signed-up accounts only,
+      // never a guest. No email-verification gate (owner, 2026-12-09).
+      if (account.isAnonymous === true) return send(res, 200, { ok: true, recorded: 0 });
       if (isRateLimited(req, 'tips-seen', { limit: 600, windowMs: HOUR_MS, id: account.uid })) return send(res, 429, { error: 'Too many requests. Try again later.' });
       const [code, out] = await markSeen(db, account.uid, body.tipIds);
       return send(res, code, out);
     }
     if (typeof body.tipId !== 'string' || !isFirestoreId(body.tipId)) return send(res, 400, { error: 'tipId is required.' });
-    // Marks and reports move counts and hide tips, so they take a verified
-    // email, like posting: a throwaway account can't hide a tip.
-    if (!account.emailVerified) return send(res, 403, { error: 'Verify your email first.', code: 'email' });
+    // Marks and reports move counts and hide tips, so they take a signed-up
+    // account, like posting: a guest can't hide a tip. No email-verification
+    // gate (owner, 2026-12-09).
+    if (refuseGuest(account, res)) return undefined;
     if (body.action === 'react') {
       if (isRateLimited(req, 'tips-react', { limit: 200, windowMs: HOUR_MS, id: account.uid })) return send(res, 429, { error: 'Too many requests. Try again later.' });
       const [code, out] = await reactToTip(db, account.uid, body);

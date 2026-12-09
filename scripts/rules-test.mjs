@@ -1064,9 +1064,9 @@ await t('the doc id must match region and id, and extra fields are refused', asy
   await assertFails(setDoc(doc(as('cat'), 'community_photos/miami__other'), cpDoc('cat', { id: 'pl-3' })));
   await assertFails(setDoc(doc(as('cat'), 'community_photos/miami__pl-3'), cpDoc('cat', { id: 'pl-3', note: 'hi' })));
 });
-await t('signed out and unverified emails cannot share', async () => {
+await t('signed out cannot share; an unverified email can (owner, 2026-12-09)', async () => {
   await assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), 'community_photos/miami__pl-4'), cpDoc('dan', { id: 'pl-4' })));
-  await assertFails(setDoc(doc(as('dan', { email_verified: false }), 'community_photos/miami__pl-4'), cpDoc('dan', { id: 'pl-4' })));
+  await assertSucceeds(setDoc(doc(as('dan', { email_verified: false }), 'community_photos/miami__pl-4'), cpDoc('dan', { id: 'pl-4' })));
 });
 await t('only the photo\'s owner or the admin can take it down', async () => {
   await assertFails(deleteDoc(doc(as('bob'), 'community_photos/miami__pl-1')));
@@ -1801,6 +1801,11 @@ await reset();
     const verifiedGuest = env.authenticatedContext('gem', { email: 'gem@x.com', email_verified: true, firebase: { sign_in_provider: 'anonymous' } }).firestore();
     await assertFails(setDoc(doc(verifiedGuest, 'custom_landmarks/gp1'), { region: 'r', id: 'gp1', name: 'Mine', lat: 1, lng: 2, status: 'pending', createdBy: 'gem', createdAt: serverTimestamp() }));
     await assertSucceeds(setDoc(doc(linked('gem'), 'custom_landmarks/gp1'), { region: 'r', id: 'gp1', name: 'Mine', lat: 1, lng: 2, status: 'pending', createdBy: 'gem', createdAt: serverTimestamp() }));
+    // No email-verification gate (owner, 2026-12-09): an unverified, linked
+    // account can add one; a plain guest still can't.
+    const unverified = env.authenticatedContext('uma', { email: 'uma@x.com', email_verified: false, firebase: { sign_in_provider: 'password' } }).firestore();
+    await assertSucceeds(setDoc(doc(unverified, 'custom_landmarks/gp2'), { region: 'r', id: 'gp2', name: 'Mine', lat: 1, lng: 2, status: 'pending', createdBy: 'uma', createdAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(guest('gus'), 'custom_landmarks/gp3'), { region: 'r', id: 'gp3', name: 'Mine', lat: 1, lng: 2, status: 'pending', createdBy: 'gus', createdAt: serverTimestamp() }));
     const url = 'https://firebasestorage.googleapis.com/v0/b/landmark-hunters-284ab.firebasestorage.app/o/checkin_photos%2Flm%2Fgem_1.jpg?alt=media';
     await assertFails(setDoc(doc(verifiedGuest, 'community_photos/r__lm'), { region: 'r', id: 'lm', url, photoUid: 'gem', createdAt: serverTimestamp() }));
     await assertSucceeds(setDoc(doc(linked('gem'), 'community_photos/r__lm'), { region: 'r', id: 'lm', url, photoUid: 'gem', createdAt: serverTimestamp() }));

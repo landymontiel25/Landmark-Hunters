@@ -1438,10 +1438,9 @@ service cloud.firestore {
     // this project's own bucket (security pass 4).
     match /community_photos/{id} {
       allow read: if true;
-      // Not a guest: an anonymous account can verify an email without
-      // linking (isGuest).
+      // Not a guest (isGuest). No email-verification gate (owner,
+      // 2026-12-09).
       allow create: if request.auth != null
-        && request.auth.token.email_verified == true
         && !isGuest()
         && request.resource.data.keys().hasOnly(['region', 'id', 'url', 'photoUid', 'createdAt'])
         && request.resource.data.region is string
@@ -1482,12 +1481,11 @@ service cloud.firestore {
       // A brand-new submission always starts "pending" -- enforced here, not
       // just in the app's own code, so calling the database directly can't
       // skip the approval queue and self-publish as "approved".
-      // Matches the server-side gate in api/verify-landmark.js (verified
-      // email), which the app calls first -- without this, writing to the
+      // Matches the server-side gate in api/verify-landmark.js (not a
+      // guest), which the app calls first -- without this, writing to the
       // database directly skipped it. Shape and sizes are pinned too.
-      // Not a guest, even one with a verified email (see community_photos).
+      // No email-verification gate (owner, 2026-12-09).
       allow create: if request.auth != null
-        && request.auth.token.email_verified == true
         && !isGuest()
         && request.resource.data.status == 'pending'
         && request.resource.data.createdBy == request.auth.uid

@@ -3,13 +3,32 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Email verification removed for new accounts (2026-12-09)
+
+- **Why:** the owner wanted fake test accounts to run onboarding.
+- **Done in code.** Sign-up sends no verification email, and onboarding has
+  no "Verify your email" step or "Check your inbox" note. Tips (share,
+  react, report), follows, adding a landmark, a rating that creates a
+  landmark and community photo uploads need only a signed-in account that
+  isn't a guest: the verified-email checks became not-a-guest checks in
+  `api/post-tip.js`, `api/tips.js`, `api/follow.js`,
+  `api/verify-landmark.js` and the `community_photos` / `custom_landmarks`
+  create rules. Guests are still refused. Admin checks are unchanged (still
+  a verified email). Settings still shows whether the email is verified,
+  with the resend button, for information only.
+- **Open:** spam and abuse protection now relies on the guest checks (and
+  the existing rate limits) only. Revisit if fake-account abuse shows up.
+
 ## Mapr Pro purchases (StoreKit 2) (2026-12-09, NOT verified live)
 
 - **Done in code.** Mapr Pro: $9.99/month or $59.99/year (each with a 7-day
-  free trial when Apple says the user is eligible), Lifetime $149 once, and
-  a Trip Pass $4.99 per trip (consumable, no subscription). Purchases go
-  through the Swift plugin MaprStore (`ios/App/App/MaprStorePlugin.swift`,
-  registered in `MainViewController.swift`) and `src/lib/purchases.js`.
+  free trial when Apple says the user is eligible), and a Trip Pass $4.99
+  per trip (consumable, no subscription). Purchases go through the Swift
+  plugin MaprStore (`ios/App/App/MaprStorePlugin.swift`, registered in
+  `MainViewController.swift`) and `src/lib/purchases.js`.
+- **No Lifetime (owner, 2026-12-09):** the owner dropped the Lifetime
+  purchase. The paywall has three plans (Monthly, Annual, Trip Pass) and
+  there are three products.
 - **Offer after onboarding:** after the last onboarding step and before the
   Map, three screens: "Try Mapr Pro free for 7 days" (trial timeline),
   "Don't lose your free trial" (notification ask, skipped if notifications
@@ -69,7 +88,6 @@ the PR that finishes it.
     7-day free trial introductory offer.
   - [ ] Auto-renewable `com.landmarkhunters.app.pro.annual`, $59.99, with a
     7-day free trial introductory offer.
-  - [ ] Non-consumable `com.landmarkhunters.app.pro.lifetime`, $149.
   - [ ] Consumable `com.landmarkhunters.app.trippass`, $4.99.
 - **Not verified:** a sandbox purchase, trial, restore and cancel on a real
   iPhone, and the three screens in light and dark mode.
@@ -1924,7 +1942,8 @@ hear", then the Map with the Itinerary tab's coach. Details:
   landing meanwhile never shows "Checked In!".
 - A guest who signs up with email sees "Check your inbox to verify your
   email." above the hometown and "How did you hear" steps. Not a step, not a
-  wait.
+  wait. (Superseded 2026-12-09: the note is gone, see "Email verification
+  removed for new accounts".)
 - A guest run survives linking: `startedAsGuest`, `signupPhase` and
   `winPoints` are saved in `onboardingProgress`, and the flow stays mounted
   while the profile reloads. Real-mode sign-up copy only names points this
@@ -2143,7 +2162,8 @@ Owner decisions (2026-12-03):
   linked provider or password on the account record (an anonymous account
   can set and verify an email without linking), and the rules also refuse
   guests on `custom_landmarks` / `community_photos` creates, which only
-  checked a verified email; the photo-bonus backfill skips held check-ins.
+  checked a verified email (superseded 2026-12-09: they now check only
+  not-a-guest); the photo-bonus backfill skips held check-ins.
 - Guest delete (owner-approved 2026-12-03): a guest deletes without the
   10-minute recent-sign-in rule (it has nothing to sign in with again);
   email, Google and phone accounts keep that rule unchanged. The server
@@ -2170,7 +2190,8 @@ verified live): a fresh iPhone install opens `/onboarding` as a guest
 pitch (`OnboardingPitch`) -> first check-in (skippable) -> rate -> location
 (native, `ALWAYS_LOCATION_ON`) -> how heard -> sign-up LAST (SignInForm in
 sign-up mode, `buildSteps({ guest: true })`) -> done. No email gate there;
-done shows "Check your inbox to verify your email", marks the first run over
+done shows "Check your inbox to verify your email" (superseded
+2026-12-09: no longer shown), marks the first run over
 (`markFirstRunDone`), ends the flow and runs the Welcome bonus only once the
 account is linked. "I already have an account" (pitch screen 1) marks the
 first run over and opens Profile, which now shows a guest the sign-in form.
@@ -2472,7 +2493,8 @@ Orlando).
 **5. Demo account for App Review.** Email and password only.
 - Email: `supportlandmarkhunters+appreview@gmail.com` (lands in the support
   inbox). A strong password used nowhere else.
-- Verify the email (click the link) before submitting.
+- Verify the email (click the link) before submitting. (Optional since
+  2026-12-09: no feature needs it anymore.)
 - Not an admin (no Test tab). Firebase Authentication must not have
   multi-factor on for it, so no code ever blocks the reviewer.
 - Seed it on a phone: finish onboarding (the planner-first flow since
@@ -4680,7 +4702,8 @@ Admin role). Endpoints shipped: `api/post-tip.js` (share, delete your own,
 `delete-mine` on account deletion, which `accountDeletion.js` calls) and
 `api/tips.js` (a place's live tips with blocks hidden both ways, helpful
 and saved, reports; marking and reporting need a verified email, like
-posting; reading doesn't). Each tip is recorded as seen when it reaches the
+posting; reading doesn't; superseded 2026-12-09: all of these now need a
+non-guest account instead). Each tip is recorded as seen when it reaches the
 screen (`seen`, verified accounts only): a `tip_views` doc and one
 `recommendation_log` impression row (surface `landmark-page`, the newly
 seen `tipIds`), both written by the server under one rule. Reporters
@@ -4758,7 +4781,8 @@ how far. `users` profiles can't change server-kept fields
 `serverBadges`, `tipCount`).
 
 Phase 2, part 2 shipped: follows. `follows/{follower}_{followee}`, one-way,
-public profiles only, written only by `api/follow.js` (verified email, 60
+public profiles only, written only by `api/follow.js` (verified email, superseded 2026-12-09 by
+not-a-guest; 60
 new follows an hour in `follow_log/{uid}`), which also keeps
 `followerCount` / `followingCount` on `users/`. Reads: the follows you made
 or got, never a list of someone else's followers (the plan had any

@@ -1,4 +1,4 @@
-import { verifyIdToken } from './_lib/verifyAuth.js';
+import { verifyIdToken, refuseGuest } from './_lib/verifyAuth.js';
 import { isRateLimited } from './_lib/rateLimit.js';
 import { adminDb } from './_lib/firebaseAdmin.js';
 import { withCors } from './_lib/cors.js';
@@ -14,8 +14,8 @@ import { followerAlert } from './_lib/alerts.js';
 //   POST { action: 'blocked', uid }       after a block either way: the
 //                                         follows between you go, both ways
 //   POST { action: 'delete-mine' }        account deletion
-// Following needs a verified email, so made-up accounts can't pile on
-// followers.
+// Following needs a signed-up (non-guest) account. No email-verification
+// gate (owner, 2026-12-09).
 
 async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed' });
@@ -33,7 +33,7 @@ async function handler(req, res) {
     }
     if (!isFirestoreId(uid)) return send(res, 400, { error: 'uid is required.' });
     if (action === 'follow') {
-      if (!account.emailVerified) return send(res, 403, { error: 'Verify your email to follow people.', code: 'unverified' });
+      if (refuseGuest(account, res)) return undefined;
       const [code, body, made] = await follow(db, account.uid, uid);
       // "New follower" alert (Phase 5); never costs the follow.
       if (made?.created) await followerAlert(db, { followerUid: account.uid, followeeUid: uid, followerCount: made.followerCount }).catch((e) => console.error('follower alert failed', e?.message || e));

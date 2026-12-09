@@ -19,7 +19,6 @@ describe('createLandmarkFromPlace', () => {
       details: { primary: 'Tapia', lat: 25.8, lng: -80.3 },
       fallbackName: 'Tapia',
       user: { uid: 'me' },
-      resendVerification: vi.fn(),
     });
     expect(addCustomLandmark).toHaveBeenCalledWith(expect.objectContaining({ topic: 'Peruvian restaurant', categories: ['food'] }));
   });

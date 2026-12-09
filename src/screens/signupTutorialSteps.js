@@ -8,7 +8,6 @@ import MaprTabIcon from '../components/MaprTabIcon';
 export const TUTORIAL_STEPS = [
   { id: 'hello', label: 'Hello' },
   { id: 'signup', label: 'Sign up' },
-  { id: 'verify', label: 'Verify email' },
   { id: 'howto', label: 'Swipe practice' },
   { id: 'cards', label: 'Cards' },
   { id: 'notes', label: 'Anything else' },
@@ -25,10 +24,6 @@ export const SAY = {
     "I'll help you sign up, learn what you like, and show you around the app. It only takes a couple of minutes.",
   ],
   signup: ['First, make your account. Add a name, your email and a password, or tap Sign up with Google.'],
-  verify: [
-    'I sent you an email with a link. Tap it, then come back here.',
-    "This is the one step you can't skip.",
-  ],
   howtoIntro: [
     "Now I'll show you some cards so I can learn what you like.",
     "Let's practice first. You can swipe or tap, and I'll show you both.",

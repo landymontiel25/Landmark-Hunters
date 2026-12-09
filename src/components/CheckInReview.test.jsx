@@ -186,6 +186,14 @@ describe('CheckInReview after a verified visit', () => {
     tipHere.has = true;
     expect((await mount()).textContent).not.toContain('Share a tip for others?');
     tipHere.has = false;
+    // An unverified email doesn't hide the offer (owner, 2026-12-09); a
+    // guest never gets it.
+    const signedIn = authState.user;
+    authState.user = { uid: 'me', emailVerified: false, isAnonymous: false };
+    expect((await mount()).textContent).toContain('Share a tip for others?');
+    authState.user = { uid: 'me', emailVerified: false, isAnonymous: true };
+    expect((await mount()).textContent).not.toContain('Share a tip for others?');
+    authState.user = signedIn;
   });
 });
 

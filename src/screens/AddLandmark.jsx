@@ -11,8 +11,6 @@ import { nearestRegionId, nearestAttributableRegionId } from '../lib/geo';
 import { useGeo } from '../lib/GeoContext';
 import { useCheckIn } from '../lib/useCheckIn';
 import { distanceMeters, CHECKIN_RADIUS_METERS } from '../lib/leaderboard';
-import { useAuth } from '../lib/AuthContext';
-import { authErrorMessage } from '../lib/authErrors';
 import { auth } from '../lib/firebase';
 import { useTrip } from '../lib/TripContext';
 import { addCustomLandmark, checkInTarget, uploadLandmarkPhoto } from '../lib/customLandmarks';
@@ -87,7 +85,6 @@ export default function AddLandmark() {
   const location = useLocation();
   const { coords } = useGeo();
   const { user, firebaseEnabled, checkIn } = useCheckIn();
-  const { resendVerification } = useAuth();
   const { trip } = useTrip();
 
   // The map screen's "+" button passes along the exact spot you were
@@ -272,58 +269,27 @@ export default function AddLandmark() {
       if (isOffline()) throw Object.assign(new Error('offline'), { code: 'unavailable' });
       setStage('verifying');
       const imageDataUrl = photo ? await fileToSmallDataUrl(photo) : '';
-      // Forced refresh: right after verifying their email, a cached token
-      // still says unverified for up to an hour, and firestore.rules checks
-      // the token's email_verified before accepting the new landmark.
+      // Forced refresh: right after a guest signs up, a cached token still
+      // says anonymous for up to an hour, and firestore.rules refuses a
+      // guest's new landmark (isGuest).
       const idToken = await (auth.currentUser || user).getIdToken(true);
       // Capped like the Name box: a long address as the fallback name would
       // exceed the 120-char rule in firestore.rules (permission-denied).
       const finalName = (name.trim() || addressText.trim() || 'New Landmark').slice(0, 80);
-      let verified;
-      try {
-        verified = await fetchJson(`${API_BASE}/api/verify-landmark`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...(await appCheckHeaders()), Authorization: `Bearer ${idToken}` },
-          // Never leave "Verifying…" spinning forever on a stalled request.
-          signal: AbortSignal.timeout(90000),
-          body: JSON.stringify({
-            name: finalName,
-            categories,
-            lat: position.lat,
-            lng: position.lng,
-            imageDataUrl,
-            userFacts: facts,
-          }),
-        });
-      } catch (e) {
-        if (e.code !== 'email-not-verified') throw e;
-        verified = { code: e.code };
-      }
-      if (verified?.code === 'email-not-verified') {
-        // The original link is probably buried in an inbox from whenever they
-        // signed up -- easier to try firing off a fresh one than ask them to
-        // go dig for it. Firebase rate-limits repeat sends, though, and
-        // resending on every failed attempt hits that limit fast -- so this
-        // must only claim a new email went out when one actually did, or
-        // someone stuck in this loop (rate-limited on every retry) keeps
-        // getting told to check for a "fresh" link that was never sent.
-        let resent = false;
-        let resendErr = null;
-        try {
-          await resendVerification();
-          resent = true;
-        } catch (e) {
-          // Surface the real reason instead of a silent swallow -- "it just
-          // doesn't work" with no error code is undiagnosable. A specific
-          // reason (rate-limited, network, etc.) is something we can act on.
-          resendErr = e;
-        }
-        throw userError(
-          resent
-            ? "Verify your email first — we just sent a fresh link to your inbox (check spam too), then try again."
-            : `Verify your email first — check your inbox for the verification link we already sent you (check spam too), then try again. (Couldn't send another one: ${authErrorMessage(resendErr)})`
-        );
-      }
+      const verified = await fetchJson(`${API_BASE}/api/verify-landmark`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(await appCheckHeaders()), Authorization: `Bearer ${idToken}` },
+        // Never leave "Verifying…" spinning forever on a stalled request.
+        signal: AbortSignal.timeout(90000),
+        body: JSON.stringify({
+          name: finalName,
+          categories,
+          lat: position.lat,
+          lng: position.lng,
+          imageDataUrl,
+          userFacts: facts,
+        }),
+      });
       if (!verified.ok) throw userError(verified.reason || "That doesn't look like a real place — try a different name or add a photo.");
 
       setStage('saving');
