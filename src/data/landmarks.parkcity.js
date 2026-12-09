@@ -77,7 +77,6 @@ const FEMALEFOODIE_PC = 'https://www.femalefoodie.com/restaurant-reviews/park-ci
 const RUTHSCHRIS_PARK_CITY = 'https://www.ruthschris.com/locations/ut/park-city/park-city/9338';
 const RUTHSCHRIS_OUR_STORY = 'https://www.ruthschris.com/our-story';
 const PCSTYLE_STERLING = 'https://park-citystyle.com/father-son-duo-mix-music-family-and-food-at-sterling-steak-lounge/';
-const TWISTEDFERN_HOME = 'https://www.twistedfern.com/';
 const TWISTEDFERN_ABOUT = 'https://www.twistedfern.com/about';
 const KUCHUSHABU_HOME = 'https://www.kuchushabu.com/';
 const PARKCITYMAG_KUCHU_SHABU = 'https://www.parkcitymag.com/restaurants/kuchu-shabu/';
@@ -98,7 +97,6 @@ const FLETCHERSPC_ABOUT = 'https://fletcherspc.com/about.php';
 const PCSC_BOBEREK = 'https://www.pcscarts.org/insider-scott-boberek';
 const FLETCHERSPC_HOME = 'https://fletcherspc.com/';
 const SALTBOXPC_HOME = 'https://www.saltboxpc.com/';
-const MATILDAPARKCITY_HOME = 'https://matildaparkcity.com/';
 const COURCHEVELBISTRO_HOME = 'https://www.courchevelbistro.com/';
 const BILLYBLANCOS_HOME = 'https://billyblancos.com/';
 const DAVANZAS_HOME = 'https://www.davanzas.com/';
@@ -106,7 +104,6 @@ const FUEGOPIZZERIA_HOME = 'https://fuegopizzeria.com/';
 const BUTCHERSCHOPHOUSE_HOME = 'https://www.butcherschophouse.com/';
 const PARKRECORD_BUTCHERS = 'https://www.parkrecord.com/2018/03/23/butchers-chop-house-good-people-good-food-good-times/';
 const FRESHIESLOBSTERCO_ABOUT = 'https://freshieslobsterco.com/pages/about';
-const FRESHIESLOBSTERCO_HOME = 'https://freshieslobsterco.com/';
 const GRAPPARESTAURANT_HOME = 'https://grapparestaurant.com/';
 const BARTOLOS_HOME = 'https://bartolos.com/';
 const SLMAG_BARTOLOS = 'https://www.saltlakemagazine.com/bartolos-station-park/';
@@ -538,7 +535,6 @@ const PLACES = [
       ['Big Dipper sits on the Star Hotel property on Main Street, which began as a small cottage in 1889.', BIGDIPPERSANDWICHES_OUR_STORY],
       ["Big Dipper's building gained its Spanish Revival style when the Allende family added the Star Hotel to the front of the original cottage.", BIGDIPPERSANDWICHES_OUR_STORY],
       ["Big Dipper's building, the Star Hotel, was acquired by Aaron Hofmann in 2018 and rebuilt using original elements, including its 1920s facade and rock work.", BIGDIPPERSANDWICHES_OUR_STORY],
-      ['Big Dipper also has a location in Salt Lake City.', BIGDIPPERSANDWICHES_OUR_STORY],
     ]),
     free: false,
     typicalMinutes: 60,
@@ -553,7 +549,7 @@ const PLACES = [
     // OpenStreetMap's The Bridge Cafe and Grill (node 2366154287).
     lat: 40.64764,
     lng: -111.49877,
-    summary: 'A Brazilian-American breakfast and brunch cafe at the Town Lift.',
+    summary: 'A Brazilian-American cafe at the Town Lift.',
     ...sourced([
       ['The Bridge Cafe & Grill serves American food with a Brazilian flair.', THEBRIDGECAFEANDGRILL_HOME],
       ['The Bridge Cafe & Grill sits at the bottom of the Town Lift on Main Street, with ski-in, ski-out access to its front door in winter.', THEBRIDGECAFEANDGRILL_HOME],
@@ -573,11 +569,10 @@ const PLACES = [
     // OpenStreetMap's Five5eed (node 2417990134).
     lat: 40.66253,
     lng: -111.50976,
-    summary: 'An Australian-style breakfast and brunch cafe on Snow Creek Drive.',
+    summary: 'An Australian-style cafe on Snow Creek Drive.',
     ...sourced([
       ['Five5eeds is a cafe on Snow Creek Drive whose menu uses local, seasonal produce with a nod to the Australian food culture its team comes from.', FIVE5EEDS_HOME],
       ['Five5eeds was founded by Andrew and Tiffiny Percy and later bought by its former general manager, Ian Pope.', PCCHAMBER_FIVE5EEDS],
-      ["Five5eeds owner Ian Pope also owns Matilda, located next door, and Tilly's Charcoal Chicken.", PCCHAMBER_FIVE5EEDS],
       ['Five5eeds makes its baked goods in house.', FEMALEFOODIE_PC],
       ['Five5eeds serves a hotcake topped with mixed berries, lemon-infused mascarpone, nuts and seeds.', FEMALEFOODIE_PC],
     ]),
@@ -596,7 +591,7 @@ const PLACES = [
     lng: -111.51364,
     summary: 'A steakhouse in the Hotel Park City on Park Avenue.',
     ...sourced([
-      ["Ruth's Chris Steak House in Park City is located in the lobby of the Hotel Park City at 2001 Park Avenue.", RUTHSCHRIS_PARK_CITY],
+      ["Ruth's Chris Steak House in Park City is located in the lobby of the Hotel Park City.", RUTHSCHRIS_PARK_CITY],
       ["Ruth's Chris Steak House in Park City is within walking distance of Park City Mountain Resort and the Park City Public Golf Course.", RUTHSCHRIS_PARK_CITY],
       ["Ruth's Chris Steak House traces back to 1965, when Ruth Fertel bought the 60-seat Chris Steak House in New Orleans.", RUTHSCHRIS_OUR_STORY],
       ["Ruth's Chris Steak House got its name in 1976, when a fire forced a move and Ruth Fertel added her own name to the sign.", RUTHSCHRIS_OUR_STORY],
@@ -639,7 +634,6 @@ const PLACES = [
     lng: -111.50766,
     summary: 'A New American restaurant on Snow Creek Drive.',
     ...sourced([
-      ['Twisted Fern serves New American cuisine and is led by Chef and Owner Adam Ross.', TWISTEDFERN_HOME],
       ['Twisted Fern focuses on serving minimally processed real food.', TWISTEDFERN_ABOUT],
       ['Twisted Fern chef Adam Ross studied culinary arts at Johnson and Wales in Denver before moving to Park City.', TWISTEDFERN_ABOUT],
       ['Before Twisted Fern, Adam Ross spent 10 years as head chef at Bistro 412 on Main Street.', TWISTEDFERN_ABOUT],
@@ -662,7 +656,6 @@ const PLACES = [
     summary: 'A Japanese shabu-shabu hot pot restaurant in Canyons Village.',
     ...sourced([
       ['Kuchu Shabu is located at Canyons Village in Park City.', KUCHUSHABU_HOME],
-      ['Kuchu Shabu has a sister location in the Sugar House neighborhood of Salt Lake City.', KUCHUSHABU_HOME],
       ['Kuchu Shabu serves Japanese hot pot, ramen, pho and poke bowls.', PARKCITYMAG_KUCHU_SHABU],
       ['At Kuchu Shabu, guests can cook their own meal with traditional shabu shabu, a name meaning "swish swish" in Japanese.', PARKCITYMAG_KUCHU_SHABU],
       ['Kuchu Shabu is owned by Austin Ornowski.', UTAHSTORIES_KUCHU_SHABU],
@@ -684,7 +677,6 @@ const PLACES = [
     ...sourced([
       ['Baan Thai Cuisine & Bar serves traditional Thai cuisine on Main Street in Park City.', BAANTHAIPC_HOME],
       ['Baan Thai Cuisine & Bar is located next to the Marriott Summit Watch, near both Main Street and Deer Valley Drive.', MOUNTAIN_PC_BAAN_THAI],
-      ['Baan Thai has a second location at the Traverse Mountain Outlets in Lehi.', BAANTHAIPC_HOME],
       ['Baan Thai Cuisine & Bar has a full bar with a cocktail menu.', MOUNTAIN_PC_BAAN_THAI],
     ]),
     free: false,
@@ -702,10 +694,9 @@ const PLACES = [
     lng: -111.50073,
     summary: 'An American bistro in Bonanza Park.',
     ...sourced([
-      ["Sammy's Bistro was opened in January 2011 at 1890 Bonanza Drive by Sam Harris, who has lived in Park City since he was four.", SAMMYSBISTRO_OUR_STORY],
+      ["Sammy's Bistro was opened in January 2011 by Sam Harris, who has lived in Park City since he was four.", SAMMYSBISTRO_OUR_STORY],
       ["Sammy's Bistro began as a booth at the Park Silly Sunday Market.", SAMMYSBISTRO_OUR_STORY],
       ["Sammy's Bistro was featured twice on the TV show Diners, Drive-Ins and Dives.", SAMMYSBISTRO_OUR_STORY],
-      ["Sammy's Bistro has a sister location, Sammy's Express, in Kimball Junction.", SAMMYSBISTRO_OUR_STORY],
       ["Sammy's Bistro serves Texas BBQ Shrimp, a dish Sam Harris brought over from Mileti's, a closed restaurant where he once worked.", SAMMYSBISTRO_OUR_STORY],
     ]),
     free: false,
@@ -725,8 +716,7 @@ const PLACES = [
     ...sourced([
       ['Vessel Kitchen was founded in Park City in 2016.', VESSELKITCHEN_ABOUT],
       ["Vessel Kitchen was founded by Nick Gradinger, Brian Reeder and Roe'e Levy.", TOWNLIFT_VESSEL],
-      ['Vessel Kitchen opened its Kimball Junction location in the summer of 2016 and opened its ninth Utah location, in Orem, in 2025.', TOWNLIFT_VESSEL],
-      ['Vessel Kitchen is a fast casual restaurant that cooks its menu from scratch and sources local ingredients each season when possible.', VESSELKITCHEN_ABOUT],
+      ['Vessel Kitchen is a fast casual restaurant that cooks its menu from scratch and sources local ingredients when possible.', VESSELKITCHEN_ABOUT],
     ]),
     free: false,
     typicalMinutes: 60,
@@ -745,7 +735,6 @@ const PLACES = [
     ...sourced([
       ['Hearth and Hill opened in Kimball Junction in 2018, founded by Park City restaurateur Brooks Kirchheimer and his parents.', HEARTH_HILL_OUR_STORY],
       ['Hearth and Hill serves a locally sourced take on contemporary American and globally inspired cuisine.', HEARTH_HILL_OUR_STORY],
-      ["Hearth and Hill opened a second location in Salt Lake City's Sugar House neighborhood in 2025.", HEARTH_HILL_OUR_STORY],
       ['Hearth and Hill is a family owned restaurant in the Kimball Junction area.', FEMALEFOODIE_PC],
     ]),
     free: false,
@@ -763,10 +752,8 @@ const PLACES = [
     lng: -111.49838,
     summary: 'A New American tasting-menu restaurant on Park Avenue in Old Town.',
     ...sourced([
-      ['The Nelson Cottage by High West was named MICHELIN Recommended in the inaugural 2026 MICHELIN Guide American Southwest.', PARKRECORD_CULINARY_2026],
       ['The Nelson Cottage by High West serves a seasonal prix-fixe menu with optional High West whiskey pairings.', HIGHWEST_COTTAGE],
-      ["The Nelson Cottage's kitchen has been led by Chef de Cuisine Julia Sorroche for the past three years.", PARKRECORD_CULINARY_2026],
-      ['The Nelson Cottage is run by High West, which was founded in 2009 by Jane and David Perkins as the first legal distillery in Utah since 1870.', FEMALEFOODIE_PC],
+      ['The Nelson Cottage is run by High West, which was founded in 2009 by Jane and David Perkins.', FEMALEFOODIE_PC],
       ['The Nelson Cottage sits just steps from the High West Saloon in downtown Park City.', HIGHWEST_COTTAGE],
     ]),
     free: false,
@@ -806,7 +793,6 @@ const PLACES = [
     summary: 'A Mediterranean restaurant on Main Street.',
     ...sourced([
       ['KANEO serves Mediterranean-inspired cuisine that celebrates the roots of its namesake region in North Macedonia.', KANEO_ABOUT],
-      ["KANEO's culinary team is led by Executive Chef Maja Atanasova.", KANEO_ABOUT],
       ['KANEO occupies the Main Street space formerly known as The Brick.', VISITPC_KANEO],
       ['KANEO has a two-story space with several dining rooms, a bar and lounge, and an outdoor deck.', VISITPC_KANEO],
       ["KANEO's menu includes vegan and vegetarian choices alongside lamb chops, wild game and seafood dishes.", KANEO_ABOUT],
@@ -827,7 +813,6 @@ const PLACES = [
     summary: 'An American restaurant on Main Street.',
     ...sourced([
       ["Fletcher's is named after owners Sue and Steve Demarest's rescue dog, Fletcher.", FLETCHERSPC_ABOUT],
-      ["Fletcher's chef Scott Boberek is a partner in the restaurant.", FLETCHERSPC_ABOUT],
       ["Fletcher's sources grass-fed steaks from New Zealand and seasonal produce from PaMaws Organic Farm.", PCSC_BOBEREK],
       ["Fletcher's has a Library Lounge where cocktails are served by the fire.", FLETCHERSPC_HOME],
     ]),
@@ -844,11 +829,10 @@ const PLACES = [
     // OpenStreetMap's Salt Box (node 2104849682).
     lat: 40.66245,
     lng: -111.49848,
-    summary: 'A breakfast and lunch eatery on Prospector Avenue.',
+    summary: 'An eatery and catering kitchen on Prospector Avenue.',
     ...sourced([
       ['Saltbox was previously known as Riverhorse Provisions.', FEMALEFOODIE_PC],
-      ['Saltbox comes from the same creators as Riverhorse on Main.', FEMALEFOODIE_PC],
-      ['Saltbox is an eatery and catering kitchen that serves breakfast and lunch.', FEMALEFOODIE_PC],
+      ['Saltbox is an eatery and catering kitchen.', FEMALEFOODIE_PC],
       ['Saltbox cooks with local, sustainable and organic produce.', SALTBOXPC_HOME],
     ]),
     free: false,
@@ -867,8 +851,6 @@ const PLACES = [
     lng: -111.50976,
     summary: 'A sourdough pizza restaurant on Snow Creek Drive.',
     ...sourced([
-      ['Matilda was named MICHELIN Recommended in the inaugural 2026 MICHELIN Guide American Southwest.', PARKRECORD_CULINARY_2026],
-      ['Matilda was created by the team behind Five5eeds.', MATILDAPARKCITY_HOME],
       ['Matilda serves house-made sourdough pizza and shareable plates.', PARKRECORD_CULINARY_2026],
     ]),
     free: false,
@@ -888,7 +870,6 @@ const PLACES = [
     ...sourced([
       ["Courchevel Bistro is operated by Talisker Club and named for Park City's sister city in the French Alps.", COURCHEVELBISTRO_HOME],
       ['Courchevel Bistro is in the historic Coal & Lumber building where Main Street meets Heber Avenue.', COURCHEVELBISTRO_HOME],
-      ["Courchevel Bistro's executive chef is Clement Gelas.", COURCHEVELBISTRO_HOME],
       ['Courchevel Bistro serves French-European inspired cuisine made with local ingredients.', COURCHEVELBISTRO_HOME],
     ]),
     free: false,
@@ -992,7 +973,6 @@ const PLACES = [
       ['Freshies Lobster Co. started at the Park Silly Market and the farmers market, then grew into a food truck before opening a cafe.', FRESHIESLOBSTERCO_ABOUT],
       ['Freshies Lobster Co. is owned by Lorin Macri, who grew up in Lebanon, New Hampshire.', FRESHIESLOBSTERCO_ABOUT],
       ['Freshies Lobster Co. ships Maine lobster that is caught, cooked and shelled in Maine and arrives in Salt Lake City the next morning.', FRESHIESLOBSTERCO_ABOUT],
-      ['Freshies Lobster Co. also has locations in Salt Lake City and Boise, Idaho.', FRESHIESLOBSTERCO_HOME],
     ]),
     free: false,
     typicalMinutes: 60,
@@ -1012,7 +992,6 @@ const PLACES = [
       ['Grappa serves rustic Italian cuisine at the top of Historic Main Street in Park City.', GRAPPARESTAURANT_HOME],
       ['Grappa was opened in 1993 by founder Chef Bill White in a building that formerly operated as a bed and breakfast.', FEMALEFOODIE_PC],
       ["Grappa's interior evokes a rustic Italian farmhouse with terrazzo tile, rough-sawn wooden beams and a grapevine motif.", GRAPPARESTAURANT_HOME],
-      ['Grappa is part of Bill White Enterprises, which runs several restaurants, a bakery and a farm.', FEMALEFOODIE_PC],
     ]),
     free: false,
     typicalMinutes: 90,
@@ -1030,8 +1009,7 @@ const PLACES = [
     summary: 'An Italian kitchen in Kimball Junction.',
     ...sourced([
       ["Bartolo's Park City is located at Kimball Junction.", BARTOLOS_HOME],
-      ["Bartolo's is owned by Alex and Rhea Bartolo, who also run locations in Sugar House and at Station Park in Farmington.", SLMAG_BARTOLOS],
-      ["Bartolo's serves breakfast, brunch, lunch and dinner, with house-made pasta and freshly baked focaccia.", BARTOLOS_HOME],
+      ["Bartolo's serves house-made pasta and freshly baked focaccia.", BARTOLOS_HOME],
       ["Bartolo's signature rigatoni bolognese is a recipe passed to Alex Bartolo by his father from Brazil.", SLMAG_BARTOLOS],
     ]),
     free: false,
@@ -1093,7 +1071,6 @@ const PLACES = [
       ['The Hirsch is the restaurant inside Goldener Hirsch, an Auberge Collection hotel on Royal Street in Deer Valley.', AUBERGE_HIRSCH_DINE],
       ['The Hirsch serves signature Goldener Hirsch dishes alongside modern alpine creations.', AUBERGE_THE_HIRSCH],
       ['The Hirsch wine list is anchored by Austrian wines, joined by selections from Jura, Savoie and Alsace.', AUBERGE_HIRSCH_DINE],
-      ['The Hirsch wine program is led by Wine Director Natalie Hamilton.', PARKRECORD_CULINARY_2026],
     ]),
     free: false,
     typicalMinutes: 90,
@@ -1110,10 +1087,9 @@ const PLACES = [
     lng: -111.50008,
     summary: 'A New American restaurant with Southern roots on Kearns Boulevard.',
     ...sourced([
-      ['Tupelo opened on Historic Main Street in 2015 and later moved to 1500 Kearns Blvd.', TUPELO_OUR_STORY],
-      ['Tupelo is a farm-to-table restaurant from Chef and Owner Matthew Harris.', TUPELO_OUR_STORY],
+      ['Tupelo opened on Historic Main Street in 2015 and later moved to Kearns Boulevard.', TUPELO_OUR_STORY],
+      ['Tupelo is a farm-to-table restaurant.', TUPELO_OUR_STORY],
       ['Tupelo pairs globally inspired cooking with artisanally sourced American ingredients, including produce from Utah farms.', TUPELO_OUR_STORY],
-      ['Tupelo chef Matt Harris was a 2025 James Beard Awards semifinalist.', TUPELO_OUR_STORY],
     ]),
     free: false,
     typicalMinutes: 90,
