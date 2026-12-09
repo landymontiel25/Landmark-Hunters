@@ -1,16 +1,7 @@
 {
  "ad-barnes-park": {
-  "type": "trivia",
-  "text": "Find out the name of A.D. Barnes Park's nature center.",
-  "question": "What's the name of the nature center at A.D. Barnes Park?",
-  "options": [
-   "Sense of Wonder Nature Center",
-   "Pine Rockland Discovery Center",
-   "Oak Hammock Learning Center",
-   "Wild Florida Nature Center"
-  ],
-  "answer": 0,
-  "fact": "The Sense of Wonder Nature Center serves as the gateway to the trails"
+  "type": "photo",
+  "text": "Take a photo of the A.D. Barnes Park name sign at the entrance."
  },
  "adrienne-arsht-center": {
   "type": "trivia",
@@ -46,10 +37,10 @@
    "About 500",
    "About 1,100",
    "About 4,000",
-   "More than 11,000"
+   "11,000"
   ],
   "answer": 3,
-  "fact": "Dismantled into more than 11,000 numbered crates and shipped to the U.S."
+  "fact": "Dismantled with each piece numbered, the structures were shipped to the United States in 11,000 crates."
  },
  "arch-creek-park": {
   "type": "photo",
@@ -57,34 +48,34 @@
  },
  "aventura-mall": {
   "type": "trivia",
-  "text": "Count the department stores anchoring Aventura Mall.",
-  "question": "How many department stores anchor Aventura Mall?",
+  "text": "Find out which cinema anchors Aventura Mall.",
+  "question": "Which cinema chain anchors Aventura Mall?",
   "options": [
-   "Three",
-   "Five",
-   "Seven",
-   "Nine"
+   "Regal",
+   "AMC Theatres",
+   "Cinemark",
+   "Cinépolis"
   ],
   "answer": 1,
-  "fact": "Anchored by five department stores, including Nordstrom, Bloomingdale’s and Macy’s"
+  "fact": "Anchored by Nordstrom, Bloomingdale's, Macy's, JCPenney, and an AMC Theatres cinema."
  },
  "azucar-ice-cream-little-havana": {
   "type": "trivia",
-  "text": "Find out what's crushed into Azucar's Abuela Maria flavor.",
-  "question": "What cookie is crushed into Azucar Ice Cream Company's Abuela Maria flavor?",
+  "text": "Find out when Azucar Ice Cream Company was founded.",
+  "question": "In what year was Azucar Ice Cream Company founded in Little Havana?",
   "options": [
-   "Maria cookies",
-   "Oreos",
-   "Graham crackers",
-   "Shortbread"
+   "2001",
+   "2011",
+   "2016",
+   "2021"
   ],
-  "answer": 0,
-  "fact": "Abuela Maria is vanilla ice cream with guava, cream cheese and crushed Maria cookies"
+  "answer": 1,
+  "fact": "Founded in July 2011 in the heart of Miami's Little Havana neighborhood."
  },
  "bacardi-building-youngarts": {
   "type": "trivia",
   "text": "Find out where the Bacardi Building's tile murals were made.",
-  "question": "In what country were the tile murals on the Bacardi Building (YoungArts) fabricated?",
+  "question": "What country was the artist of the Bacardi Building tile murals from?",
   "options": [
    "Portugal",
    "Brazil",
@@ -92,7 +83,7 @@
    "Mexico"
   ],
   "answer": 1,
-  "fact": "The tile murals were fabricated in Brazil"
+  "fact": "The tower's azulejo tile murals were created by a Brazilian artist."
  },
  "bal-harbour-shops": {
   "type": "trivia",
@@ -109,16 +100,16 @@
  },
  "ball-and-chain": {
   "type": "trivia",
-  "text": "Find out what shape the garden stage is.",
-  "question": "What shape is the stage in Ball & Chain's garden?",
+  "text": "Find out what Ball & Chain's stage is called.",
+  "question": "What is the live music stage at Ball & Chain called?",
   "options": [
-   "A guitar",
-   "A seashell",
-   "A pineapple",
-   "A conga drum"
+   "The Guitar Stage",
+   "The Seashell Stage",
+   "The Pineapple Stage",
+   "The Conga Stage"
   ],
   "answer": 2,
-  "fact": "Features a pineapple-shaped stage in its garden"
+  "fact": "Live bands perform on the bar's Pineapple Stage in Little Havana."
  },
  "bay-of-pigs-museum": {
   "type": "trivia",
@@ -199,17 +190,8 @@
   "fact": "Built in 1913 by Georgia native Geder Walker"
  },
  "bougainvilleas-old-florida-tavern": {
-  "type": "trivia",
-  "text": "Find out how old Bougainvillea's cottage is.",
-  "question": "Bougainvillea's Old Florida Tavern is housed in a Florida cottage from which decade?",
-  "options": [
-   "The 1950s",
-   "The 1970s",
-   "The 1890s",
-   "The 1920s"
-  ],
-  "answer": 3,
-  "fact": "Housed in a 1920s Florida cottage"
+  "type": "photo",
+  "text": "Take a photo of the Bougainvillea's Old Florida Tavern sign, with the name in the shot."
  },
  "bowlero-doral": {
   "type": "trivia",
@@ -226,16 +208,16 @@
  },
  "brickell-avenue": {
   "type": "trivia",
-  "text": "Find out who Brickell Avenue is named for.",
-  "question": "Brickell Avenue is named for which pioneer settlers?",
+  "text": "Find out Brickell Avenue's old nickname.",
+  "question": "Brickell Avenue was once a street of bayfront mansions known by what nickname?",
   "options": [
-   "Henry and Ida Flagler",
-   "Julia and Frederick Tuttle",
-   "George and Ethel Merrick",
-   "William and Mary Brickell"
+   "Millionaire's Row",
+   "Banker's Lane",
+   "Gold Coast Drive",
+   "Mansion Mile"
   ],
-  "answer": 3,
-  "fact": "Named for pioneer settlers William and Mary Brickell"
+  "answer": 0,
+  "fact": "Once a street of bayfront mansions ('Millionaire's Row')"
  },
  "brickell-bay": {
   "type": "photo",
@@ -252,20 +234,20 @@
    "The Climate Ribbon"
   ],
   "answer": 3,
-  "fact": "Known for its 'Climate Ribbon' shading canopy"
+  "fact": "Its climate ribbon is one of the green features incorporated into the complex's design."
  },
  "brickell-key": {
   "type": "trivia",
-  "text": "Find out how Brickell Key connects to the mainland.",
-  "question": "How many bridges connect Brickell Key to the mainland?",
+  "text": "Find out Brickell Key's other name.",
+  "question": "Brickell Key is also known by what name?",
   "options": [
-   "One",
-   "Two",
-   "Three",
-   "Four"
+   "Fisher Island",
+   "Claughton Island",
+   "Belle Isle",
+   "Watson Island"
   ],
-  "answer": 0,
-  "fact": "Connected to the mainland by a single bridge"
+  "answer": 1,
+  "fact": "Also known as Claughton Island"
  },
  "cafe-la-trova": {
   "type": "trivia",
@@ -299,16 +281,16 @@
  },
  "churchills-pub": {
   "type": "trivia",
-  "text": "Find out who Churchill's Pub is named after.",
-  "question": "Who did Dave Daniels name Churchill's Pub after?",
+  "text": "Find out when Churchill's Pub was established.",
+  "question": "In what year was Churchill's Pub established?",
   "options": [
-   "His grandfather, Bill Churchill",
-   "Winston Churchill",
-   "Churchill Downs racetrack",
-   "A ship called the Churchill"
+   "1959",
+   "1979",
+   "1999",
+   "2009"
   ],
   "answer": 1,
-  "fact": "Daniels named it after Winston Churchill"
+  "fact": "Churchill's Pub was established in 1979 as a dive bar and live music venue."
  },
  "coconut-grove": {
   "type": "trivia",
@@ -368,16 +350,16 @@
  },
  "divieto-ristorante-doral": {
   "type": "trivia",
-  "text": "Find out when the first Divieto opened.",
-  "question": "In what year did the original Divieto Ristorante open?",
+  "text": "Find out the twist on Divieto's Italian food.",
+  "question": "What twist does Divieto Ristorante in Doral put on its Italian cuisine?",
   "options": [
-   "2004",
-   "2012",
-   "2018",
-   "2021"
+   "A Japanese twist",
+   "An American twist",
+   "A Peruvian twist",
+   "A Greek twist"
   ],
   "answer": 1,
-  "fact": "The original Divieto opened in 2012 and this is its flagship"
+  "fact": "Serves Italian cuisine with an American twist"
  },
  "dolphin-mall": {
   "type": "trivia",
@@ -394,42 +376,42 @@
  },
  "doral-central-park": {
   "type": "trivia",
-  "text": "Find out how big the lake at Doral Central Park is.",
-  "question": "How big is the lake at the center of Doral Central Park?",
+  "text": "Find out how big Doral Central Park is.",
+  "question": "About how many acres does Doral Central Park cover?",
   "options": [
-   "5 acres",
-   "10 acres",
-   "25 acres",
-   "40 acres"
+   "About 18",
+   "About 38",
+   "About 78",
+   "About 178"
   ],
   "answer": 2,
-  "fact": "Centered on a 25-acre lake with a boardwalk and fishing pier"
+  "fact": "Covers roughly 78 acres"
  },
  "doral-glades-park": {
   "type": "trivia",
-  "text": "Find out when Doral Glades Park opened.",
-  "question": "In what year did Doral Glades Park open?",
+  "text": "Find out how big Doral Glades Park is.",
+  "question": "About how many acres does Doral Glades Park cover?",
   "options": [
-   "2009",
-   "2014",
-   "2023",
-   "2019"
+   "About 5",
+   "About 25",
+   "About 75",
+   "About 125"
   ],
-  "answer": 3,
-  "fact": "Opened in the summer of 2019"
+  "answer": 1,
+  "fact": "Covers about 25 acres in Doral"
  },
  "el-palacio-de-los-jugos": {
   "type": "trivia",
-  "text": "Find out what El Palacio de los Jugos means.",
-  "question": "What does the name El Palacio de los Jugos mean in English?",
+  "text": "Find out how long El Palacio de los Jugos has served Miami.",
+  "question": "Since what year has the family-run El Palacio de los Jugos served Miami?",
   "options": [
-   "The House of Fruit",
-   "The King of Shakes",
-   "The Juice Market",
-   "The Palace of Juices"
+   "1957",
+   "1977",
+   "1997",
+   "2007"
   ],
-  "answer": 3,
-  "fact": "Its name means 'The Palace of Juices'"
+  "answer": 1,
+  "fact": "A family-run Cuban restaurant serving Miami since 1977."
  },
  "ermita-de-la-caridad": {
   "type": "photo",
@@ -438,7 +420,7 @@
  "espanola-way": {
   "type": "trivia",
   "text": "Find out when this Spanish village lane was built.",
-  "question": "In what year was Española Way built as a \"Spanish village\"?",
+  "question": "In what year was Española Way conceived as a \"Spanish village\"?",
   "options": [
    "1895",
    "1910",
@@ -446,20 +428,20 @@
    "1950"
   ],
   "answer": 2,
-  "fact": "Built in 1925 as a 'Spanish village'"
+  "fact": "N.B.T. Roney conceived Española Way in 1925 as The Historic Spanish Village."
  },
  "everglades-airboat-tour": {
   "type": "trivia",
   "text": "Find out what pushes an airboat across the Everglades.",
-  "question": "What does an airboat use to glide over the Everglades' shallow water?",
+  "question": "What propels an airboat over the Everglades?",
   "options": [
-   "An underwater propeller",
    "A paddle wheel",
-   "A giant fan",
-   "A water jet"
+   "A water jet",
+   "An aircraft-type propeller",
+   "Oars"
   ],
   "answer": 2,
-  "fact": "Airboats use a giant fan to glide over inches of water"
+  "fact": "Airboats are flat-bottomed boats propelled by an aircraft-type propeller."
  },
  "everglades-national-park": {
   "type": "trivia",
@@ -535,30 +517,21 @@
   "fact": "Its 500,000-gallon Gulf Stream tank holds sharks and rays"
  },
  "garcias-seafood": {
-  "type": "trivia",
-  "text": "Find out how long García's has been on the Miami River.",
-  "question": "Since what decade has García's Seafood Grille & Fish Market been operating?",
-  "options": [
-   "The 1960s",
-   "The 1930s",
-   "The 1980s",
-   "The 2000s"
-  ],
-  "answer": 0,
-  "fact": "Operating since the 1960s, run by a longtime fishing family"
+  "type": "photo",
+  "text": "Take a photo of the García's Seafood Grille & Fish Market sign on the Miami River, with the name in the shot."
  },
  "gesu-church-miami": {
   "type": "trivia",
-  "text": "Find out what Gesu Church did in 1962.",
-  "question": "Gesu Catholic Church was headquarters of which 1962 operation?",
+  "text": "Find out when Gesu's parish was organized.",
+  "question": "In what year was the parish that became Gesu Church, first called Holy Name, organized?",
   "options": [
-   "Operation Mongoose",
-   "Operation Bootstrap",
-   "Operation Pedro Pan",
-   "Operation Safe Haven"
+   "1846",
+   "1896",
+   "1926",
+   "1956"
   ],
-  "answer": 2,
-  "fact": "Served as headquarters of Operation Pedro Pan in 1962, which brought more than 14,000 unaccompanied children from Cuba"
+  "answer": 1,
+  "fact": "The parish, first called Holy Name, was organized in 1896."
  },
  "glenn-curtiss-mansion": {
   "type": "trivia",
@@ -584,7 +557,7 @@
    "John F. Kennedy"
   ],
   "answer": 1,
-  "fact": "Home of the Ferdinand Magellan, built for President Franklin Roosevelt in the 1930s"
+  "fact": "Home of the Ferdinand Magellan, a 1929 Pullman car rebuilt for President Franklin Roosevelt."
  },
  "grazianos-bird-road": {
   "type": "trivia",
@@ -618,16 +591,16 @@
  },
  "haitian-heritage-museum": {
   "type": "trivia",
-  "text": "Find out which neighborhood the Haitian Heritage Museum calls home.",
-  "question": "Which Miami neighborhood is the Haitian Heritage Museum in?",
+  "text": "Find out when the Haitian Heritage Museum was founded.",
+  "question": "In what year was the Haitian Heritage Museum founded?",
   "options": [
-   "Little Haiti",
-   "Design District",
-   "Wynwood",
-   "Overtown"
+   "1984",
+   "1994",
+   "2004",
+   "2014"
   ],
-  "answer": 1,
-  "fact": "Located in the Design District, not Little Haiti"
+  "answer": 2,
+  "fact": "Eveline Pierre and Serge Rodriguez founded the museum in 2004 to mark the bicentennial of Haitian independence."
  },
  "hard-rock-stadium": {
   "type": "trivia",
@@ -644,16 +617,16 @@
  },
  "haulover-beach": {
   "type": "trivia",
-  "text": "Find out how Haulover got its name.",
-  "question": "How did Haulover Park get its name?",
+  "text": "Find out how long Haulover Park's beach is.",
+  "question": "How long is Haulover Park's shoreline on the Atlantic Ocean?",
   "options": [
-   "Boats were hauled over the sand there",
-   "Fishing nets were hauled in there",
-   "A ship named Haulover wrecked there",
-   "A family named Haulover owned it"
+   "Half a mile",
+   "1.5 miles",
+   "4 miles",
+   "10 miles"
   ],
-  "answer": 0,
-  "fact": "Named for a spot where boats were 'hauled over' the sand"
+  "answer": 1,
+  "fact": "The park has a 1.5-mile shoreline on the Atlantic Ocean."
  },
  "hialeah-park-racing-casino": {
   "type": "trivia",
@@ -670,16 +643,16 @@
  },
  "hillstone-restaurant": {
   "type": "trivia",
-  "text": "Find out how Hillstone handles tables.",
-  "question": "What's Hillstone Restaurant on Miracle Mile known for when it comes to getting a table?",
+  "text": "Find out what Hillstone on Miracle Mile used to be called.",
+  "question": "What was Hillstone Restaurant long known as before taking the Hillstone name?",
   "options": [
-   "Reservations booked a month out",
-   "A members-only dining room",
-   "An online lottery for tables",
-   "A no-reservations policy"
+   "Houston's",
+   "Applebee's",
+   "Bennigan's",
+   "Chili's"
   ],
-  "answer": 3,
-  "fact": "Known for a no-reservations policy and long waits at peak hours"
+  "answer": 0,
+  "fact": "The restaurant was long known as Houston's before taking the Hillstone name."
  },
  "historic-hampton-house": {
   "type": "photo",
@@ -687,42 +660,33 @@
  },
  "historymiami-museum": {
   "type": "trivia",
-  "text": "Find out who designed the museum's complex.",
-  "question": "Which architect designed the complex that holds the Museum of Miami?",
+  "text": "Find out how much history Tropical Dreams covers.",
+  "question": "How many years of South Florida history does HistoryMiami's Tropical Dreams exhibition cover?",
   "options": [
-   "Philip Johnson",
-   "César Pelli",
-   "Frank Gehry",
-   "Morris Lapidus"
+   "500",
+   "1,200",
+   "12,000",
+   "120,000"
   ],
-  "answer": 0,
-  "fact": "Set in a complex designed by architect Philip Johnson"
+  "answer": 2,
+  "fact": "Its permanent exhibition Tropical Dreams covers 12,000 years of South Florida history."
  },
  "holocaust-memorial-miami-beach": {
   "type": "trivia",
   "text": "Find out how tall the memorial's bronze arm is.",
   "question": "How tall is the bronze arm at the center of the Holocaust Memorial Miami Beach?",
   "options": [
-   "42 feet",
-   "24 feet",
-   "62 feet",
-   "92 feet"
-  ],
-  "answer": 0,
-  "fact": "Centered on a 42-foot bronze arm reaching skyward"
- },
- "hoy-como-ayer": {
-  "type": "trivia",
-  "text": "Find out when Hoy Como Ayer first opened.",
-  "question": "In what year was Hoy Como Ayer founded on Calle Ocho?",
-  "options": [
-   "1979",
-   "1988",
-   "1999",
-   "2010"
+   "About one story",
+   "About two stories",
+   "More than four stories",
+   "More than ten stories"
   ],
   "answer": 2,
-  "fact": "Founded in 1999"
+  "fact": "Its focal point is a bronze outstretched arm more than four stories high, tattooed with an Auschwitz number."
+ },
+ "hoy-como-ayer": {
+  "type": "photo",
+  "text": "Take a photo of the Hoy Como Ayer sign on Calle Ocho, with the name in the shot."
  },
  "institute-of-contemporary-art-miami": {
   "type": "trivia",
@@ -761,20 +725,20 @@
    "Four"
   ],
   "answer": 1,
-  "fact": "Housed in two restored 1930s Art Deco former synagogues"
+  "fact": "It occupies two restored former synagogues on Washington Avenue, built in 1929 and 1936."
  },
  "joes-stone-crab": {
   "type": "trivia",
-  "text": "Find out how old Joe's Stone Crab is.",
-  "question": "In what year was Joe's Stone Crab founded?",
+  "text": "Find out which family runs Joe's Stone Crab.",
+  "question": "Which family has run Joe's Stone Crab for more than 100 years?",
   "options": [
-   "1925",
-   "1913",
-   "1946",
-   "1958"
+   "Weiss",
+   "Stern",
+   "Cohen",
+   "Gold"
   ],
-  "answer": 1,
-  "fact": "A Miami Beach institution founded in 1913"
+  "answer": 0,
+  "fact": "Run by the Weiss family for more than 100 years, now in its fourth generation."
  },
  "jungle-island": {
   "type": "trivia",
@@ -803,82 +767,46 @@
   "fact": "Opened in 1999"
  },
  "kendall-indian-hammocks-park": {
-  "type": "trivia",
-  "text": "Count the disc golf holes at this park.",
-  "question": "How many holes of disc golf does Kendall Indian Hammocks Park have?",
-  "options": [
-   "9",
-   "18",
-   "36",
-   "54"
-  ],
-  "answer": 2,
-  "fact": "Features 36 holes of disc golf"
+  "type": "photo",
+  "text": "Take a photo of the Kendall Indian Hammocks Park name sign at the entrance."
  },
  "kings-dining-entertainment-doral": {
   "type": "trivia",
-  "text": "Find out what kind of bowling Kings Doral has.",
-  "question": "What type of bowling lanes does Kings Dining & Entertainment in Doral offer?",
+  "text": "Find out what else Kings has besides bowling.",
+  "question": "What does Kings Dining & Entertainment in Doral have in addition to bowling?",
   "options": [
-   "Candlepin",
-   "Ten-pin",
-   "Duckpin",
-   "Lawn bowls"
+   "Mini golf and go-karts",
+   "Billiards and arcade games",
+   "Axe throwing and darts",
+   "Laser tag and a climbing wall"
   ],
   "answer": 1,
-  "fact": "Offers ten-pin bowling lanes"
+  "fact": "Has billiards and arcade games in addition to bowling."
  },
  "kyu-miami": {
   "type": "trivia",
-  "text": "Find out when KYU opened in Wynwood.",
-  "question": "In what year did KYU open in Wynwood?",
+  "text": "Find out what every dish at KYU starts with.",
+  "question": "What does every dish at KYU begin with?",
   "options": [
-   "2011",
-   "2016",
-   "2019",
-   "2008"
+   "A raw bar",
+   "Wood fire",
+   "A dashi broth",
+   "A sous-vide bath"
   ],
   "answer": 1,
-  "fact": "Praised by critics since opening in 2016"
+  "fact": "Every dish at KYU begins with wood fire, for smoke and char."
  },
  "la-camaronera": {
-  "type": "trivia",
-  "text": "Find out what fish goes in La Camaronera's pan con minuta.",
-  "question": "What fish is in La Camaronera's pan con minuta sandwich?",
-  "options": [
-   "Mahi-mahi",
-   "Cod",
-   "Snapper",
-   "Tuna"
-  ],
-  "answer": 2,
-  "fact": "Famous for the pan con minuta, a fried snapper filet on a Cuban roll"
+  "type": "photo",
+  "text": "Take a photo of the La Camaronera sign on West Flagler Street, with the name in the shot."
  },
  "la-sin-rival-bakery": {
-  "type": "trivia",
-  "text": "Find out what fruit fills La Sin Rival's pastelitos.",
-  "question": "What fruit is in the pastelitos de guayaba La Sin Rival Bakery is known for?",
-  "options": [
-   "Mango",
-   "Pineapple",
-   "Guava",
-   "Coconut"
-  ],
-  "answer": 2,
-  "fact": "Known for guava pastries called pastelitos de guayaba"
+  "type": "photo",
+  "text": "Take a photo of the La Sin Rival Bakery storefront, with the name in the shot."
  },
  "lagniappe-miami": {
-  "type": "trivia",
-  "text": "Find out which city inspired Lagniappe.",
-  "question": "Lagniappe is a wine bar and backyard inspired by which city?",
-  "options": [
-   "New Orleans",
-   "Paris",
-   "Barcelona",
-   "Havana"
-  ],
-  "answer": 0,
-  "fact": "A New Orleans-inspired wine bar and backyard"
+  "type": "photo",
+  "text": "Take a photo of the Lagniappe sign on NE 2nd Avenue, with the name in the shot."
  },
  "lincoln-road": {
   "type": "trivia",
@@ -917,7 +845,7 @@
    "1959"
   ],
   "answer": 1,
-  "fact": "Home to the Tower Theater, a restored 1926 movie palace"
+  "fact": "Its Tower Theater on Calle Ocho opened in December 1926 and was later turned over to Miami Dade College."
  },
  "loandepot-park": {
   "type": "trivia",
@@ -938,38 +866,29 @@
   "question": "How was the Fort Dallas barracks moved to Lummus Park?",
   "options": [
    "Lifted in one piece by a crane",
-   "Taken apart block by block and barged down the river",
+   "Taken apart in sections and moved",
    "Hauled whole on a railroad flatcar",
    "Rolled on logs along the riverbank"
   ],
   "answer": 1,
-  "fact": "The barracks was taken apart block by block, barged down the Miami River and rebuilt in the park in 1925"
+  "fact": "In 1924 the barracks was disassembled in sections and moved to Lummus Park on the Miami River."
  },
  "magic-city-casino": {
   "type": "trivia",
-  "text": "Find out when the casino came to this old dog track.",
-  "question": "In what year was the casino added at Magic City Casino?",
+  "text": "Find out how many slot machines Magic City Casino has.",
+  "question": "How many Las Vegas style slot machines does Magic City Casino offer?",
   "options": [
-   "2009",
-   "1995",
-   "2001",
-   "2017"
-  ],
-  "answer": 0,
-  "fact": "The casino was added in October 2009"
- },
- "mangos-tropical-cafe": {
-  "type": "trivia",
-  "text": "Find out how long Mango's has been on Ocean Drive.",
-  "question": "Since what year has Mango's Tropical Cafe been a South Beach party spot?",
-  "options": [
-   "1975",
-   "1984",
-   "1991",
-   "2003"
+   "Over 90",
+   "Over 300",
+   "Over 900",
+   "Over 3,000"
   ],
   "answer": 2,
-  "fact": "A South Beach party landmark since 1991"
+  "fact": "Offers over 900 Las Vegas style slot machines."
+ },
+ "mangos-tropical-cafe": {
+  "type": "photo",
+  "text": "Take a photo of the Mango's Tropical Cafe sign on Ocean Drive, with the name in the shot."
  },
  "matheson-hammock-park": {
   "type": "trivia",
@@ -982,7 +901,7 @@
    "The Florida East Coast Railway"
   ],
   "answer": 2,
-  "fact": "Built by the Civilian Conservation Corps"
+  "fact": "Civilian Conservation Corps crews began developing the bayfront park area in 1936, building coral stone structures."
  },
  "maurice-a-ferre-park": {
   "type": "trivia",
@@ -999,16 +918,16 @@
  },
  "maximo-gomez-park-domino-park": {
   "type": "trivia",
-  "text": "Find out when Domino Park first opened.",
-  "question": "In what year did Máximo Gómez Park (Domino Park) open?",
+  "text": "Find out what the park's mural was painted for.",
+  "question": "For what 1994 event was the mural at Máximo Gómez Park painted?",
   "options": [
-   "1959",
-   "1976",
-   "1983",
-   "2001"
+   "The World Cup",
+   "The Summit of the Americas",
+   "The Goodwill Games",
+   "The Super Bowl"
   ],
   "answer": 1,
-  "fact": "Opened in 1976 as a community gathering spot"
+  "fact": "Features a colorful mural painted for a 1994 Summit of the Americas"
  },
  "miami-beach-art-deco-historic-district": {
   "type": "trivia",
@@ -1055,20 +974,20 @@
    "2008"
   ],
   "answer": 2,
-  "fact": "Discovered in 1998 at the mouth of the Miami River in Brickell"
+  "fact": "Discovered in 1998, the site is also known as the Miami River Circle."
  },
  "miami-city-cemetery": {
   "type": "trivia",
-  "text": "Find out how much land the Brickells sold for this cemetery.",
-  "question": "How many acres did William and Mary Brickell sell the city for Miami City Cemetery?",
+  "text": "Find out who the \"Mother of Miami\" is.",
+  "question": "Which woman, called the Mother of Miami, is buried at Miami City Cemetery?",
   "options": [
-   "25",
-   "10",
-   "50",
-   "100"
+   "Mary Brickell",
+   "Julia Tuttle",
+   "Marjory Stoneman Douglas",
+   "Flora McFarlane"
   ],
   "answer": 1,
-  "fact": "First laid out in 1897 when William and Mary Brickell sold ten acres to the city"
+  "fact": "Julia Tuttle, called the Mother of Miami, is buried here"
  },
  "miami-city-hall-dinner-key": {
   "type": "trivia",
@@ -1084,17 +1003,8 @@
   "fact": "The building was originally a Pan American Airways seaplane base and terminal"
  },
  "miami-dade-county-auditorium": {
-  "type": "trivia",
-  "text": "Find out which tenor made his American debut here.",
-  "question": "Which tenor made his American stage debut at the Miami-Dade County Auditorium in 1965?",
-  "options": [
-   "Plácido Domingo",
-   "José Carreras",
-   "Andrea Bocelli",
-   "Luciano Pavarotti"
-  ],
-  "answer": 3,
-  "fact": "Luciano Pavarotti made his American stage debut here in 1965 in Lucia di Lammermoor opposite Joan Sutherland"
+  "type": "photo",
+  "text": "Take a photo of the Miami-Dade County Auditorium building on West Flagler Street, with its name in the shot."
  },
  "miami-design-district": {
   "type": "trivia",
@@ -1107,7 +1017,7 @@
    "Philip Johnson"
   ],
   "answer": 1,
-  "fact": "Features the mirrored Fly's Eye Dome by Buckminster Fuller"
+  "fact": "Its public art includes Buckminster Fuller's Fly's Eye Dome in Palm Court."
  },
  "miami-international-autodrome": {
   "type": "trivia",
@@ -1124,55 +1034,37 @@
  },
  "miami-riverwalk": {
   "type": "trivia",
-  "text": "Find out which historic site sits along the Riverwalk.",
-  "question": "Which historic site does the Miami Riverwalk pass?",
+  "text": "Find out where the Miami Riverwalk begins.",
+  "question": "Where does the Miami Riverwalk begin before following the river west?",
   "options": [
-   "Coral Castle",
-   "The Miami Circle",
-   "The Barnacle",
-   "Vizcaya"
+   "Bayfront Park",
+   "Brickell Key",
+   "Museum Park",
+   "Margaret Pace Park"
   ],
-  "answer": 1,
-  "fact": "Passes historic sites like the Miami Circle"
+  "answer": 0,
+  "fact": "Begins at Bayfront Park and follows the river west to the I-95 overpass."
  },
  "miami-springs-golf-country-club": {
-  "type": "trivia",
-  "text": "Find out when this golf course first opened.",
-  "question": "In what year did Miami Springs Golf & Country Club open?",
-  "options": [
-   "1909",
-   "1941",
-   "1923",
-   "1958"
-  ],
-  "answer": 2,
-  "fact": "Opened on January 1, 1923 as the Miami-Hialeah golf course"
+  "type": "photo",
+  "text": "Take a photo of the Miami Springs Golf & Country Club name sign at the entrance."
  },
  "miracle-mile": {
   "type": "trivia",
-  "text": "Find out how long Miracle Mile really is.",
-  "question": "How many blocks of Coral Way make up Miracle Mile?",
+  "text": "Find out how long Miracle Mile is.",
+  "question": "How long is the stretch of Coral Way called Miracle Mile?",
   "options": [
-   "Two",
-   "Four",
-   "Eight",
-   "Twelve"
+   "A quarter mile",
+   "Half a mile",
+   "One mile",
+   "Two miles"
   ],
   "answer": 1,
-  "fact": "A four-block stretch of Coral Way"
+  "fact": "A half-mile section of Coral Way between LeJeune Road and Douglas Road in Coral Gables."
  },
  "museum-of-graffiti": {
-  "type": "trivia",
-  "text": "Count the murals on the Museum of Graffiti.",
-  "question": "How many exterior murals decorate the Museum of Graffiti's building?",
-  "options": [
-   "Three",
-   "Seven",
-   "Eleven",
-   "Twenty"
-  ],
-  "answer": 2,
-  "fact": "Eleven exterior murals decorate the building"
+  "type": "photo",
+  "text": "Take a photo of the Museum of Graffiti building on NW 26th Street in Wynwood, with its murals in the shot."
  },
  "museum-of-sex-miami": {
   "type": "photo",
@@ -1196,17 +1088,8 @@
   "text": "Take a photo of the Newport Fishing Pier stretching out over the ocean in Sunny Isles Beach."
  },
  "news-cafe": {
-  "type": "trivia",
-  "text": "Find out when News Café opened on Ocean Drive.",
-  "question": "In what year did News Café open on Ocean Drive?",
-  "options": [
-   "1972",
-   "1995",
-   "2004",
-   "1988"
-  ],
-  "answer": 3,
-  "fact": "A 24-hour sidewalk café on Ocean Drive, opened in 1988"
+  "type": "photo",
+  "text": "Take a photo of the News Cafe sign on Ocean Drive, with the name in the shot."
  },
  "north-beach-oceanside-park": {
   "type": "trivia",
@@ -1274,17 +1157,8 @@
   "fact": "Designed by John Eberson in his atmospheric style"
  },
  "original-rio-cristal": {
-  "type": "trivia",
-  "text": "Find out where Rio Cristal's name comes from.",
-  "question": "Original Rio Cristal is named after a well-known place in which Cuban town?",
-  "options": [
-   "Matanzas",
-   "Trinidad",
-   "Cienfuegos",
-   "Guines"
-  ],
-  "answer": 3,
-  "fact": "Named after a well-known place in Guines, Cuba"
+  "type": "photo",
+  "text": "Take a photo of the Original Rio Cristal sign, with the name in the shot."
  },
  "osm-kb-artisan-kitchen-and-bar": {
   "type": "trivia",
@@ -1604,7 +1478,7 @@
    "2024"
   ],
   "answer": 1,
-  "fact": "This is the original shop, opened in 2019; the brand later expanded across Miami-Dade and Broward."
+  "fact": "This is the original shop, opened in 2019."
  },
  "osm-kb-the-golden-hog": {
   "type": "trivia",
@@ -1840,16 +1714,16 @@
  },
  "osm-n10232521783": {
   "type": "trivia",
-  "text": "Find out where Call Me Gaby opened its second spot.",
-  "question": "Where did Call Me Gaby open its second location?",
+  "text": "Find out what style of pizza Call Me Gaby makes.",
+  "question": "What style of pizza does Call Me Gaby serve?",
   "options": [
-   "Aventura Mall",
-   "Dadeland Mall",
-   "Brickell City Centre",
-   "Bal Harbour Shops"
+   "Neapolitan",
+   "Pinsa Romana",
+   "New York-style",
+   "Detroit-style"
   ],
-  "answer": 0,
-  "fact": "Call Me Gaby opened a second location at Aventura Mall."
+  "answer": 1,
+  "fact": "Serves Pinsa Romana-style pizza and casual Italian fare in the South of Fifth neighborhood."
  },
  "osm-n10235613996": {
   "type": "photo",
@@ -1857,46 +1731,37 @@
  },
  "osm-n10244984256": {
   "type": "trivia",
-  "text": "Find out when Crema Gourmet got going.",
-  "question": "In what year did Crema Gourmet start as a neighborhood cafe?",
+  "text": "Find out whose coffee goes into Crema Gourmet's espresso.",
+  "question": "Which Italian coffee company does Crema Gourmet partner with for its espresso drinks?",
   "options": [
-   "1998",
-   "2005",
-   "2017",
-   "2012"
+   "Lavazza",
+   "Segafredo",
+   "Kimbo",
+   "illy"
   ],
   "answer": 3,
-  "fact": "Part of Crema Gourmet, which started in 2012 as a neighborhood cafe."
+  "fact": "Espresso drinks are made in partnership with the Italian coffee company illy."
  },
  "osm-n1025644161": {
   "type": "photo",
   "text": "Take a photo of the Starbucks sign on Southeast 3rd Avenue, with the name in the shot."
  },
  "osm-n1025645943": {
-  "type": "trivia",
-  "text": "Find out how Pizza Hut got its name.",
-  "question": "Why was this Pizza Hut's chain named Pizza Hut?",
-  "options": [
-   "The founders' sign had room for eight letters",
-   "A customer contest picked the name",
-   "It was named after a street in Kansas",
-   "The founders' dog was named Hut"
-  ],
-  "answer": 0,
-  "fact": "Named Pizza Hut because the founders' sign had room for eight letters."
+  "type": "photo",
+  "text": "Take a photo of the Pizza Hut sign in downtown Miami, with the name in the shot."
  },
  "osm-n10279425294": {
   "type": "trivia",
-  "text": "Find out who founded the Pinecrest Bakery chain.",
-  "question": "Who founded the Pinecrest Bakery chain?",
+  "text": "Find out how many desserts and cakes Pinecrest Bakery sells.",
+  "question": "How many desserts and cakes does Pinecrest Bakery sell?",
   "options": [
-   "Raul Medina and Tony Garcia",
-   "Carlos Mendez and Luis Ortega",
-   "Joel Rodriguez and Efrain Valdes Jr.",
-   "Mario Fernandez and Ivan Torres"
+   "More than 20",
+   "More than 40",
+   "More than 60",
+   "More than 100"
   ],
   "answer": 2,
-  "fact": "The chain was founded by Joel Rodriguez and Efrain Valdes Jr."
+  "fact": "Sells pastelitos, croquetas, empanadas, Cuban sandwiches, party platters and more than 60 desserts and cakes."
  },
  "osm-n10282144475": {
   "type": "trivia",
@@ -1986,16 +1851,16 @@
  },
  "osm-n11036277180": {
   "type": "trivia",
-  "text": "Find out where this CVI.CHE 105 fits in the group.",
-  "question": "Which number CVI.CHE 105 location is the one at Dadeland Mall?",
+  "text": "Find out when this CVI.CHE 105 opened.",
+  "question": "In what year did CVI.CHE 105 open at Dadeland Mall?",
   "options": [
-   "First",
-   "Second",
-   "Fourth",
-   "Ninth"
+   "2010",
+   "2015",
+   "2020",
+   "2024"
   ],
   "answer": 2,
-  "fact": "Opened in November 2020 as the fourth CVI.CHE 105 location, at Dadeland Mall."
+  "fact": "Opened in November 2020 at Dadeland Mall."
  },
  "osm-n11163206124": {
   "type": "photo",
@@ -2063,16 +1928,16 @@
  },
  "osm-n11214375111": {
   "type": "trivia",
-  "text": "Find out which group is behind Cafe Americano.",
-  "question": "Cafe Americano at Brickell City Centre is a concept from which restaurant group?",
+  "text": "Find out which floor Cafe Americano is on.",
+  "question": "On which floor of Brickell City Centre is Cafe Americano?",
   "options": [
-   "V&E Restaurant Group",
-   "Grove Bay Hospitality Group",
-   "Groot Hospitality",
-   "Bagatelle Group"
+   "First",
+   "Second",
+   "Third",
+   "Fifth"
   ],
-  "answer": 0,
-  "fact": "Its concept at Brickell City Centre comes from V&E Restaurant Group."
+  "answer": 2,
+  "fact": "Sits on the third floor of Brickell City Centre, pairing American diner classics with Latin flavors."
  },
  "osm-n11225962637": {
   "type": "photo",
@@ -2106,55 +1971,55 @@
  },
  "osm-n11512949967": {
   "type": "trivia",
-  "text": "Find out what kind of coffee house Cortadito is.",
-  "question": "Cortadito is part of a local chain of what kind of coffee house?",
+  "text": "Find out which pastries Cortadito makes fresh daily.",
+  "question": "Which pastries does Cortadito make fresh daily?",
   "options": [
-   "Cuban",
-   "Australian",
-   "Italian",
-   "Turkish"
+   "Croissants",
+   "Churros",
+   "Pastelitos",
+   "Donuts"
   ],
-  "answer": 0,
-  "fact": "Part of a local Cuban coffee house chain with Miami Beach shops on Lincoln Road and Washington Avenue."
+  "answer": 2,
+  "fact": "Menu covers cortaditos, lattes and matcha drinks, plus pastelitos made fresh daily."
  },
  "osm-n11586521969": {
   "type": "trivia",
-  "text": "Find out where the Perro Negro brand began.",
-  "question": "In which city was the Perro Negro brand founded in 2017?",
+  "text": "Find out when the cantina behind Perro Negro's name opened.",
+  "question": "In what year did the Medellin cantina that gave Perro Negro its name open?",
   "options": [
-   "Medellin",
-   "Bogota",
-   "Cali",
-   "Cartagena"
+   "1935",
+   "1955",
+   "1975",
+   "1995"
   ],
-  "answer": 0,
-  "fact": "Part of the Perro Negro brand, founded in 2017 in Medellin to bring reggaeton to Miami and Madrid."
+  "answer": 1,
+  "fact": "The name comes from a Medellin cantina that opened in 1955 and drew footballers, politicians and Carlos Gardel."
  },
  "osm-n11670287145": {
   "type": "trivia",
-  "text": "Find out what Lafayette Miami first opened as.",
-  "question": "What did Lafayette Miami open as?",
+  "text": "Find out how big Lafayette's signature steak is.",
+  "question": "How big is Lafayette Miami's signature tomahawk steak?",
   "options": [
-   "Lafayette Steakhouse",
-   "Lafayette Oyster Bar",
-   "Lafayette Pizzeria",
-   "Lafayette Bakery"
+   "16 ounces",
+   "24 ounces",
+   "34 ounces",
+   "48 ounces"
   ],
-  "answer": 0,
-  "fact": "Opened as Lafayette Steakhouse by MR Hospitality, founders of Queen Miami Beach and Marion."
+  "answer": 2,
+  "fact": "Its signature cut is a 34-ounce American Prime tomahawk steak presented table side."
  },
  "osm-n11753966392": {
   "type": "trivia",
-  "text": "Find out where Anthony's Coal Fired Pizza got its start.",
-  "question": "Where was Anthony's Coal Fired Pizza founded in 2002?",
+  "text": "Find out how hot Anthony's coal-fired oven runs.",
+  "question": "At what temperature do the pizzas bake at Anthony's Coal Fired Pizza?",
   "options": [
-   "Tampa",
-   "Fort Lauderdale",
-   "Orlando",
-   "Key West"
+   "600 degrees",
+   "750 degrees",
+   "900 degrees",
+   "1200 degrees"
   ],
-  "answer": 1,
-  "fact": "Part of Anthony's Coal Fired Pizza, founded in Fort Lauderdale in 2002."
+  "answer": 2,
+  "fact": "Pizzas bake at 900 degrees in a coal-fired oven, using house-made dough and Pecorino Romano grated in-house."
  },
  "osm-n11812826870": {
   "type": "trivia",
@@ -2171,16 +2036,16 @@
  },
  "osm-n11885271011": {
   "type": "trivia",
-  "text": "Find out where HaSalon comes from.",
-  "question": "HaSalon Miami is an outpost of a restaurant from which city?",
+  "text": "Find out what cuisine HaSalon serves.",
+  "question": "What cuisine does HaSalon Miami serve?",
   "options": [
-   "Athens",
-   "Tel Aviv",
-   "Beirut",
-   "Istanbul"
+   "Modern Israeli",
+   "Japanese",
+   "Peruvian",
+   "French"
   ],
-  "answer": 1,
-  "fact": "Miami Beach outpost of the Tel Aviv restaurant HaSalon."
+  "answer": 0,
+  "fact": "Serves modern Israeli cuisine."
  },
  "osm-n11922704532": {
   "type": "photo",
@@ -2336,16 +2201,16 @@
  },
  "osm-n12197880107": {
   "type": "trivia",
-  "text": "Find out who founded Pura Vida Miami.",
-  "question": "Who founded Pura Vida Miami?",
+  "text": "Find out which mall this Pura Vida is in.",
+  "question": "Which mall is this Pura Vida Miami inside?",
   "options": [
-   "David and Rachel Levin",
-   "Ari and Maya Cohen",
-   "Sam and Lisa Gold",
-   "Omer and Jennifer Horev"
+   "Aventura Mall",
+   "Dadeland Mall",
+   "Dolphin Mall",
+   "Brickell City Centre"
   ],
-  "answer": 3,
-  "fact": "Pura Vida Miami was founded in 2012 by Omer and Jennifer Horev."
+  "answer": 1,
+  "fact": "Located inside Dadeland Mall."
  },
  "osm-n12197880117": {
   "type": "photo",
@@ -2408,34 +2273,25 @@
  },
  "osm-n12198008217": {
   "type": "trivia",
-  "text": "Find out where the UDON brand comes from.",
-  "question": "In which country did the UDON Asian Food restaurant brand originate?",
+  "text": "Find out when UDON opened at Dadeland Mall.",
+  "question": "In what year did UDON open at Dadeland Mall?",
   "options": [
-   "Spain",
-   "Japan",
-   "Italy",
-   "Mexico"
+   "2019",
+   "2021",
+   "2023",
+   "2025"
   ],
-  "answer": 0,
-  "fact": "UDON Asian Food is a restaurant brand that originated in Spain."
+  "answer": 3,
+  "fact": "Opened at Dadeland Mall in October 2025 as a full-service restaurant and cocktail bar."
  },
  "osm-n12369742001": {
-  "type": "trivia",
-  "text": "Find out where this Café Bastille fits in its South Florida lineup.",
-  "question": "Which South Florida location of Café Bastille is this Washington Avenue spot?",
-  "options": [
-   "Its first",
-   "Its fifth",
-   "Its third",
-   "Its tenth"
-  ],
-  "answer": 2,
-  "fact": "It is the third South Florida location of Café Bastille."
+  "type": "photo",
+  "text": "Take a photo of the Café Bastille sign, with the name in the shot."
  },
  "osm-n12403653843": {
   "type": "trivia",
   "text": "Find out what LAN Pan Asian Cafe calls Miami's first.",
-  "question": "LAN Pan Asian Cafe bills which of its bars as Miami's first?",
+  "question": "Besides its live sushi station, what bar does LAN Pan Asian Cafe have?",
   "options": [
    "Its sake bar",
    "Its ramen bar",
@@ -2443,7 +2299,7 @@
    "Its bubble tea bar"
   ],
   "answer": 3,
-  "fact": "Has a bubble tea bar billed as Miami's first, and a live sushi station."
+  "fact": "Has a bubble tea bar and a live sushi station."
  },
  "osm-n12409772925": {
   "type": "trivia",
@@ -2472,17 +2328,8 @@
   "fact": "The segment is 12 feet tall, 3 feet wide and weighs four and a half tons."
  },
  "osm-n12532491034": {
-  "type": "trivia",
-  "text": "Find out where Carrot Express first opened.",
-  "question": "Carrot Express was founded by Mario Laufer in 1993 inside what?",
-  "options": [
-   "A hospital lobby",
-   "A Miami Beach gas station",
-   "A surf shop",
-   "A hotel lobby"
-  ],
-  "answer": 1,
-  "fact": "Part of Carrot Express, founded by Mario Laufer in 1993 inside a Miami Beach gas station."
+  "type": "photo",
+  "text": "Take a photo of the Carrot Express sign in Downtown Dadeland, with the name in the shot."
  },
  "osm-n12534374055": {
   "type": "trivia",
@@ -2529,16 +2376,16 @@
  },
  "osm-n12616316399": {
   "type": "trivia",
-  "text": "Find out where Macondo roasts its beans.",
-  "question": "Where does Macondo Coffee Roasters roast its beans in small batches?",
+  "text": "Find out what this cafe is housed in.",
+  "question": "What is this Calle Ocho Macondo Coffee Roasters cafe housed in?",
   "options": [
-   "Hialeah",
-   "Homestead",
-   "Doral",
-   "Wynwood"
+   "A former bank",
+   "A converted shipping container",
+   "A food truck",
+   "A train car"
   ],
-  "answer": 2,
-  "fact": "Beans come from small Colombian farms and are roasted in small batches at its Doral facility."
+  "answer": 1,
+  "fact": "This Calle Ocho cafe in Little Havana is housed in a converted shipping container."
  },
  "osm-n12631824770": {
   "type": "trivia",
@@ -2568,16 +2415,16 @@
  },
  "osm-n12631825471": {
   "type": "trivia",
-  "text": "Find out where a La Birra Bar burger took top honors.",
-  "question": "A La Birra Bar burger was named top burger at which city's burger championship?",
+  "text": "Count the house-made burger sauces.",
+  "question": "How many house-made sauces does La Birra Bar offer with its burgers?",
   "options": [
-   "Dubai",
-   "London",
-   "Las Vegas",
-   "Tokyo"
+   "Four",
+   "Eight",
+   "Sixteen",
+   "Thirty"
   ],
-  "answer": 0,
-  "fact": "A La Birra Bar burger was named top burger at the Dubai Burger Championship."
+  "answer": 2,
+  "fact": "Burgers use Black Angus patties on bread baked daily, with sixteen house-made sauces."
  },
  "osm-n12684996473": {
   "type": "trivia",
@@ -2598,16 +2445,16 @@
  },
  "osm-n12717255501": {
   "type": "trivia",
-  "text": "Find out who owns RedBar Brickell.",
-  "question": "Which company owns RedBar Brickell?",
+  "text": "Find out the color of RedBar's counter.",
+  "question": "What color is the counter at RedBar Brickell?",
   "options": [
-   "Groot Hospitality",
-   "Major Food Group",
-   "50 Eggs Hospitality",
-   "Last Call Hospitality"
+   "Emerald",
+   "Crimson",
+   "Gold",
+   "Black"
   ],
-  "answer": 3,
-  "fact": "Owned by Last Call Hospitality."
+  "answer": 1,
+  "fact": "Cocktail bar with a crimson counter and art-filled walls."
  },
  "osm-n12777064091": {
   "type": "trivia",
@@ -2650,16 +2497,16 @@
  },
  "osm-n12873594359": {
   "type": "trivia",
-  "text": "Find out how experienced Novecento's group is.",
-  "question": "Novecento's restaurant group has how many years of experience?",
+  "text": "Find out which Novecento dessert is filled with dulce de leche.",
+  "question": "Which dessert at Novecento is filled with dulce de leche?",
   "options": [
-   "More than 25 years",
-   "About 5 years",
-   "About 10 years",
-   "Under 2 years"
+   "A tiramisu",
+   "A cheesecake",
+   "A panqueque",
+   "A brownie"
   ],
-  "answer": 0,
-  "fact": "Run by a restaurant group with more than 25 years of experience."
+  "answer": 2,
+  "fact": "Desserts include a panqueque filled with dulce de leche."
  },
  "osm-n12873595082": {
   "type": "trivia",
@@ -2693,16 +2540,16 @@
  },
  "osm-n12957873701": {
   "type": "trivia",
-  "text": "Find out when Ghee came to Wynwood.",
-  "question": "When did Ghee Indian Kitchen's Wynwood outpost debut?",
+  "text": "Find out what Ghee makes with Rancho Patel mangoes.",
+  "question": "What drink does Ghee Wynwood make with Rancho Patel mangoes?",
   "options": [
-   "October 2016",
-   "March 2019",
-   "June 2022",
-   "December 2024"
+   "A mango sorbet",
+   "A mango lassi",
+   "A mango margarita",
+   "A mango smoothie"
   ],
-  "answer": 3,
-  "fact": "Wynwood outpost of Ghee Indian Kitchen, debuting in December 2024."
+  "answer": 1,
+  "fact": "Menu includes duck biryani, Bell & Evans tandoori chicken and a mango lassi made with Rancho Patel mangoes."
  },
  "osm-n12978737373": {
   "type": "trivia",
@@ -2791,68 +2638,68 @@
  },
  "osm-n13148371487": {
   "type": "trivia",
-  "text": "Find out when the Freddo chain began.",
-  "question": "In what year did the Freddo chain begin in Buenos Aires?",
+  "text": "Find out which street this Freddo is on.",
+  "question": "Which street is this Coral Gables Freddo on?",
   "options": [
-   "1958",
-   "1969",
-   "1983",
-   "1994"
+   "Miracle Mile",
+   "Giralda Avenue",
+   "Aragon Avenue",
+   "Alhambra Circle"
   ],
   "answer": 1,
-  "fact": "The Freddo chain began in 1969 in the Recoleta neighborhood of Buenos Aires, Argentina."
+  "fact": "This Freddo shop sits on Giralda Avenue in downtown Coral Gables."
  },
  "osm-n13148371488": {
   "type": "trivia",
-  "text": "Find out where Calista's Miami Beach spot is.",
-  "question": "Calista - Greek Seafood Taverna also has a Miami Beach location on which street?",
+  "text": "Find out who runs Calista's kitchen.",
+  "question": "Who is Calista's chef and owner?",
   "options": [
-   "Lincoln Road",
-   "Ocean Drive",
-   "Alton Road",
-   "Española Way"
+   "Nikos Papadakis",
+   "Thomas Fotouras",
+   "George Kostas",
+   "Andreas Pappas"
   ],
-  "answer": 3,
-  "fact": "Calista also has a Miami Beach location on Española Way."
+  "answer": 1,
+  "fact": "Thomas Fotouras is its chef and owner."
  },
  "osm-n13149481090": {
   "type": "trivia",
-  "text": "Find out which neighborhood Freddo started in.",
-  "question": "Freddo began in which Buenos Aires neighborhood?",
+  "text": "Find out which street this Freddo is on.",
+  "question": "Which street is this Miami Beach Freddo on?",
   "options": [
-   "Palermo",
-   "San Telmo",
-   "La Boca",
-   "Recoleta"
+   "Lincoln Road",
+   "Ocean Drive",
+   "Española Way",
+   "Collins Avenue"
   ],
-  "answer": 3,
-  "fact": "The Freddo chain began in 1969 in the Recoleta neighborhood of Buenos Aires, Argentina."
+  "answer": 2,
+  "fact": "This Freddo shop sits on Española Way in Miami Beach."
  },
  "osm-n13149501982": {
   "type": "trivia",
-  "text": "Find out which city Freddo comes from.",
-  "question": "The Freddo ice cream chain began in which city?",
+  "text": "Find out which street this Freddo is on.",
+  "question": "Which street is this Brickell Freddo on?",
   "options": [
-   "Montevideo",
-   "Santiago",
-   "Buenos Aires",
-   "Rosario"
+   "Brickell Avenue",
+   "South Miami Avenue",
+   "SW 8th Street",
+   "Biscayne Boulevard"
   ],
-  "answer": 2,
-  "fact": "The Freddo chain began in 1969 in the Recoleta neighborhood of Buenos Aires, Argentina."
+  "answer": 1,
+  "fact": "Brickell shop on South Miami Avenue that also serves coffee, smoothies, milkshakes and pastries."
  },
  "osm-n13158539908": {
   "type": "trivia",
-  "text": "Find out who runs Food@Science.",
-  "question": "Which company operates Food@Science at the Frost Museum of Science?",
+  "text": "Find out which museum this cafe is in.",
+  "question": "Which museum is the Food@Science cafe inside?",
   "options": [
-   "FEAL Hospitality",
-   "Major Food Group",
-   "Constellation Culinary Group",
-   "Crema Gourmet"
+   "Pérez Art Museum Miami",
+   "Frost Museum of Science",
+   "HistoryMiami Museum",
+   "The Bass"
   ],
-  "answer": 2,
-  "fact": "Operated by Constellation Culinary Group."
+  "answer": 1,
+  "fact": "Cafe inside the Phillip and Patricia Frost Museum of Science."
  },
  "osm-n13165171139": {
   "type": "trivia",
@@ -2869,33 +2716,24 @@
  },
  "osm-n13176983078": {
   "type": "trivia",
-  "text": "Find out where this Fogo de Chão fits in Miami.",
-  "question": "The Downtown Dadeland Fogo de Chão opened as the chain's which Miami-area restaurant?",
+  "text": "Find out how this Fogo de Chão ages its meat.",
+  "question": "What does this Fogo de Chão use to age cuts in house?",
   "options": [
-   "Third",
-   "First",
-   "Second",
-   "Sixth"
+   "A smokehouse",
+   "A salt cave",
+   "A dry-aged meat locker",
+   "An ice cellar"
   ],
-  "answer": 0,
-  "fact": "Opened as the chain's third Miami-area restaurant, in Downtown Dadeland."
+  "answer": 2,
+  "fact": "Has a dry-aged meat locker for aging cuts in house."
  },
  "osm-n13228798542": {
   "type": "photo",
   "text": "Take a photo of the Starbucks sign inside the InterContinental Miami hotel."
  },
  "osm-n13228803916": {
-  "type": "trivia",
-  "text": "Find out how big the Baires Grill group has grown.",
-  "question": "How many locations does the Baires Grill group have across Miami, Orlando and New York?",
-  "options": [
-   "Two",
-   "Nine",
-   "Twenty-five",
-   "Fifty"
-  ],
-  "answer": 1,
-  "fact": "Group has nine locations across Miami, Orlando and New York."
+  "type": "photo",
+  "text": "Take a photo of the Baires Grill sign on Aragon Avenue in Coral Gables, with the name in the shot."
  },
  "osm-n13239228568": {
   "type": "photo",
@@ -2958,16 +2796,16 @@
  },
  "osm-n13406913739": {
   "type": "trivia",
-  "text": "Find out where Palo Quemao is expanding.",
-  "question": "Palo Quemao signed a ten-year lease for a second location on which street?",
+  "text": "Find out which neighborhood Palo Quemao is in.",
+  "question": "Which Miami neighborhood is Palo Quemao in?",
   "options": [
-   "Brickell Avenue",
-   "W. Flagler St.",
-   "Lincoln Road",
-   "Calle Ocho"
+   "Brickell",
+   "Little Havana",
+   "Edgewater",
+   "Wynwood"
   ],
-  "answer": 1,
-  "fact": "Signed a ten-year lease for a second location at 20 W. Flagler St. in downtown Miami."
+  "answer": 2,
+  "fact": "Serves Colombian food in Edgewater."
  },
  "osm-n13447230901": {
   "type": "photo",
@@ -3018,16 +2856,16 @@
  },
  "osm-n13461562102": {
   "type": "trivia",
-  "text": "Find out when Maman was co-founded.",
-  "question": "In what year was the Maman cafe chain co-founded?",
+  "text": "Find out which beignet is only at this Maman.",
+  "question": "Which beignet does the Brickell Maman offer that its other cafes do not?",
   "options": [
-   "2014",
-   "2009",
-   "2019",
-   "2004"
+   "A mango beignet",
+   "A dulce de leche beignet",
+   "A guava jam beignet",
+   "A coconut cream beignet"
   ],
-  "answer": 0,
-  "fact": "Part of Maman, a cafe chain co-founded in 2014 by Benjamin Sormonte and Elisa Marshall."
+  "answer": 2,
+  "fact": "Offers Brickell-only items such as a guava mint iced matcha and a guava jam beignet."
  },
  "osm-n13461562301": {
   "type": "photo",
@@ -3082,16 +2920,16 @@
  },
  "osm-n13564447901": {
   "type": "trivia",
-  "text": "Find out where Felice comes from.",
-  "question": "Felice is an Italian restaurant that came to Brickell from which city?",
+  "text": "Find out which Italian style Felice cooks.",
+  "question": "What style of Italian cooking does Felice Brickell serve?",
   "options": [
-   "New York",
-   "Chicago",
-   "Rome",
-   "Los Angeles"
+   "Sicilian",
+   "Tuscan",
+   "Neapolitan",
+   "Venetian"
   ],
-  "answer": 0,
-  "fact": "Brickell outpost of Felice, an Italian restaurant from New York."
+  "answer": 1,
+  "fact": "Serves Tuscan-style Italian cooking."
  },
  "osm-n13567619001": {
   "type": "photo",
@@ -3120,16 +2958,16 @@
  },
  "osm-n13577974501": {
   "type": "trivia",
-  "text": "Find out who Tin Tin's sister restaurant is.",
-  "question": "Tin Tin is the sister restaurant to which spot?",
+  "text": "Find out which Cuban classic Tin Tin turns into a Wellington.",
+  "question": "Which Cuban classic does Tin Tin serve as a Wellington?",
   "options": [
-   "Versailles",
-   "Tinta y Cafe",
-   "La Carreta",
-   "Ball & Chain"
+   "Ropa vieja",
+   "Lechón asado",
+   "Picadillo",
+   "Vaca frita"
   ],
-  "answer": 1,
-  "fact": "Is the sister restaurant to Tinta y Cafe."
+  "answer": 0,
+  "fact": "Signature dishes include ropa vieja Wellington and malanga gnocchi cacio e pepe."
  },
  "osm-n13604472101": {
   "type": "photo",
@@ -3207,7 +3045,7 @@
  "osm-n13624142601": {
   "type": "trivia",
   "text": "Find out when this block became a pedestrian plaza.",
-  "question": "In what year did the 100 block of Giralda Avenue reopen as Giralda Plaza?",
+  "question": "In what year did a block of Giralda Avenue reopen as Giralda Plaza?",
   "options": [
    "2007",
    "2012",
@@ -3215,7 +3053,7 @@
    "2022"
   ],
   "answer": 2,
-  "fact": "The 100 block of Giralda Avenue reopened in 2017 as Giralda Plaza, a pedestrian walkway."
+  "fact": "A block of Giralda Avenue reopened in 2017 as Giralda Plaza, a pedestrian walkway."
  },
  "osm-n13624203201": {
   "type": "trivia",
@@ -3404,16 +3242,16 @@
  },
  "osm-n13894240465": {
   "type": "trivia",
-  "text": "Find out which chef is behind La Cabrera.",
-  "question": "La Cabrera's chain of Argentine steakhouses belongs to which chef?",
+  "text": "Find out how big La Cabrera's tomahawk is.",
+  "question": "How many ounces is the tomahawk cut at La Cabrera Coconut Grove?",
   "options": [
-   "Francis Mallmann",
-   "Oscar del Rivero",
-   "Renato Viola",
-   "Gastón Riveira"
+   "32 ounces",
+   "40 ounces",
+   "48 ounces",
+   "56 ounces"
   ],
-  "answer": 3,
-  "fact": "Part of chef Gastón Riveira's La Cabrera chain of Argentine steakhouses."
+  "answer": 2,
+  "fact": "Cuts include a 48-ounce tomahawk, a 28-ounce cowboy bone-in rib eye and short ribs."
  },
  "osm-n13912569877": {
   "type": "trivia",
@@ -3511,16 +3349,16 @@
  },
  "osm-n14077974641": {
   "type": "trivia",
-  "text": "Find out where Maple & Ash comes from.",
-  "question": "Maple & Ash is a Miami outpost of a steakhouse based in which city?",
+  "text": "Find out which development Maple & Ash is in.",
+  "question": "Which development is Maple & Ash Miami in?",
   "options": [
-   "New York",
-   "Chicago",
-   "Dallas",
-   "Las Vegas"
+   "Brickell City Centre",
+   "Miami Worldcenter",
+   "Bayside Marketplace",
+   "Mary Brickell Village"
   ],
   "answer": 1,
-  "fact": "A Miami outpost of the Chicago-based Maple & Ash steakhouse."
+  "fact": "Located in the Miami Worldcenter development."
  },
  "osm-n14085790101": {
   "type": "photo",
@@ -3575,16 +3413,16 @@
  },
  "osm-n14131315975": {
   "type": "trivia",
-  "text": "Find out which country Quinto's original eatery is in.",
-  "question": "Quinto opened as the first U.S. outpost of Parador La Huella, a beachfront eatery from which country?",
+  "text": "Find out Quinto Miami's original name.",
+  "question": "Quinto Miami opened in 2016 under what name?",
   "options": [
-   "Argentina",
-   "Uruguay",
-   "Chile",
-   "Brazil"
+   "Quinto La Huella",
+   "Parador Miami",
+   "La Huella Brickell",
+   "Casa Quinto"
   ],
-  "answer": 1,
-  "fact": "Opened as the first U.S. outpost of the Uruguayan beachfront eatery Parador La Huella."
+  "answer": 0,
+  "fact": "Opened in May 2016 as Quinto La Huella at EAST, Miami in Brickell City Centre."
  },
  "osm-n14143233506": {
   "type": "trivia",
@@ -3800,7 +3638,7 @@
  "osm-n2623048423": {
   "type": "trivia",
   "text": "Find out what Mary's Cafeteria shares its space with.",
-  "question": "Mary's Cafe and Coin Laundry is a 24-hour cafe inside what?",
+  "question": "Mary's Cafe and Coin Laundry is a cafe inside what?",
   "options": [
    "A laundromat",
    "A gas station",
@@ -3808,20 +3646,20 @@
    "A bookstore"
   ],
   "answer": 0,
-  "fact": "Operates as Mary's Cafe and Coin Laundry, a 24-hour cafe inside a laundromat."
+  "fact": "Operates as Mary's Cafe and Coin Laundry, a cafe inside a laundromat."
  },
  "osm-n2697912490": {
   "type": "trivia",
-  "text": "Find out what Barton G the Restaurant is known for.",
-  "question": "What is Barton G the Restaurant known for?",
+  "text": "Find out what was in Barton G's building before.",
+  "question": "Which restaurant used Barton G's building from 1925 until 1992?",
   "options": [
-   "Dinner served in total darkness",
-   "A rotating dining room",
-   "Elaborate, theatrical food presentations",
-   "Robot servers"
+   "Gatti's",
+   "Joe's Stone Crab",
+   "The Forge",
+   "Wolfie's"
   ],
-  "answer": 2,
-  "fact": "Known for elaborate, theatrical food presentations."
+  "answer": 0,
+  "fact": "The building housed Gatti's, a Northern Italian restaurant, from 1925 until 1992."
  },
  "osm-n2697912493": {
   "type": "photo",
@@ -3948,16 +3786,16 @@
  },
  "osm-n3247965416": {
   "type": "trivia",
-  "text": "Find out who leads CVI.CHE 105.",
-  "question": "Which chef leads the CVI.CHE 105 Restaurant Group?",
+  "text": "Find out what anchors the menu here.",
+  "question": "What anchors the menu at CVI.CHE 105?",
   "options": [
-   "Nilton Castillo",
-   "Juan Chipoco",
-   "Eyal Shani",
-   "Niven Patel"
+   "Ceviches",
+   "Pizzas",
+   "Burgers",
+   "Dumplings"
   ],
-  "answer": 1,
-  "fact": "Chef Juan Chipoco leads the CVI.CHE 105 Restaurant Group."
+  "answer": 0,
+  "fact": "Ceviches built on citrus, spice and seafood anchor the menu, with handcrafted cocktails."
  },
  "osm-n3448464000": {
   "type": "photo",
@@ -4108,7 +3946,7 @@
    "Zaha Hadid"
   ],
   "answer": 0,
-  "fact": "The complex at 101 West Flagler Street was designed by architect Philip Johnson."
+  "fact": "The complex on West Flagler Street was designed by architect Philip Johnson."
  },
  "osm-n367819407": {
   "type": "trivia",
@@ -4345,16 +4183,16 @@
  },
  "osm-n4001948867": {
   "type": "trivia",
-  "text": "Find out when the Havana 1957 brand began.",
-  "question": "In what year did the Havana 1957 brand begin in Miami Beach?",
+  "text": "Find out what the Havana 1957 bar pours in many flavors.",
+  "question": "What does the bar at Havana 1957 pour in many flavors?",
   "options": [
-   "1995",
-   "2003",
-   "2010",
-   "2017"
+   "Margaritas",
+   "Martinis",
+   "Mojitos",
+   "Sangrias"
   ],
   "answer": 2,
-  "fact": "The Havana 1957 brand began in Miami Beach in 2010 and later expanded to Las Vegas."
+  "fact": "Bar pours mojitos in many flavors, plus daiquiris, Cuban sodas and premium rums."
  },
  "osm-n4001955061": {
   "type": "photo",
@@ -4408,30 +4246,21 @@
   "text": "Take a photo of the Carmelo Family Kitchen sign on Lincoln Road, with the name in the shot."
  },
  "osm-n4110014678": {
-  "type": "trivia",
-  "text": "Find out when Häagen-Dazs was founded.",
-  "question": "In what year was Häagen-Dazs founded in the Bronx?",
-  "options": [
-   "1948",
-   "1960",
-   "1975",
-   "1989"
-  ],
-  "answer": 1,
-  "fact": "Part of Häagen-Dazs, founded in 1960 in the Bronx by Reuben and Rose Mattus."
+  "type": "photo",
+  "text": "Take a photo of the Häagen-Dazs sign on Lincoln Road, with the name in the shot."
  },
  "osm-n4110041150": {
   "type": "trivia",
-  "text": "Find out how old the gallery group behind Belairfineart is.",
-  "question": "Belairfineart's Miami branch is the first U.S. opening of a gallery group founded in what year?",
+  "text": "Find out which artists this gallery shows.",
+  "question": "Which of these artists does Belair Fine Art on Lincoln Road show?",
   "options": [
-   "2004",
-   "1989",
-   "1997",
-   "2016"
+   "Claude Monet",
+   "Mr Brainwash",
+   "Rembrandt",
+   "J.M.W. Turner"
   ],
-  "answer": 0,
-  "fact": "Miami branch is the first U.S. opening of a contemporary art gallery group founded in 2004."
+  "answer": 1,
+  "fact": "Shows pop art by Mr Brainwash, Alec Monopoly and Banksy, among others."
  },
  "osm-n4110108022": {
   "type": "trivia",
@@ -4703,17 +4532,8 @@
   "fact": "The Torch of Friendship was re-dedicated in 1964 to the memory of President John F. Kennedy."
  },
  "osm-n4600361590": {
-  "type": "trivia",
-  "text": "Find out when Pizza Hut was founded.",
-  "question": "In what year was Pizza Hut founded?",
-  "options": [
-   "1949",
-   "1965",
-   "1958",
-   "1972"
-  ],
-  "answer": 2,
-  "fact": "Part of Pizza Hut, founded in 1958 in Wichita, Kansas."
+  "type": "photo",
+  "text": "Take a photo of the Pizza Hut sign on Northwest 42nd Avenue, with the name in the shot."
  },
  "osm-n4661308690": {
   "type": "photo",
@@ -4842,7 +4662,7 @@
  "osm-n4860141024": {
   "type": "trivia",
   "text": "Find out how long Abbey Brewing Company has been brewing.",
-  "question": "How many years did Abbey Brewing Company celebrate as one of Florida's oldest breweries?",
+  "question": "How many years in business did Abbey Brewing Company celebrate?",
   "options": [
    "10 years",
    "30 years",
@@ -4850,7 +4670,7 @@
    "50 years"
   ],
   "answer": 1,
-  "fact": "Celebrated 30 years as one of Florida's oldest breweries"
+  "fact": "Celebrated its 30th anniversary"
  },
  "osm-n4880364621": {
   "type": "trivia",
@@ -4897,16 +4717,16 @@
  },
  "osm-n4928829324": {
   "type": "trivia",
-  "text": "Find out when Pura Vida Miami was founded.",
-  "question": "In what year was Pura Vida Miami founded?",
+  "text": "Find out what the kitchen does with leftovers.",
+  "question": "What does the Pura Vida kitchen do with its leftovers?",
   "options": [
-   "2012",
-   "2005",
-   "2009",
-   "2017"
+   "Composts them",
+   "Sells them at a discount",
+   "Feeds them to farm animals",
+   "Freezes them for staff meals"
   ],
   "answer": 0,
-  "fact": "Pura Vida Miami was founded in 2012 by Omer and Jennifer Horev."
+  "fact": "The kitchen preps fresh produce in house and composts its leftovers."
  },
  "osm-n4937993728": {
   "type": "trivia",
@@ -4982,17 +4802,8 @@
   "fact": "Rooftop bar and restaurant on the 16th floor of the Kimpton EPIC Hotel"
  },
  "osm-n4993345421": {
-  "type": "trivia",
-  "text": "Find out where Juan Valdez Café got its start.",
-  "question": "Where did Juan Valdez Café open its first store in 2002?",
-  "options": [
-   "A plaza in Medellin",
-   "Brickell in Miami",
-   "Bogota's El Dorado airport",
-   "A mall in Cali"
-  ],
-  "answer": 2,
-  "fact": "Part of Juan Valdez Café, whose first store opened in 2002 at Bogota's El Dorado airport."
+  "type": "photo",
+  "text": "Take a photo of the Juan Valdez Café sign in downtown Miami, with the name in the shot."
  },
  "osm-n5001792232": {
   "type": "photo",
@@ -5017,29 +4828,29 @@
  },
  "osm-n5070251324": {
   "type": "trivia",
-  "text": "Find out how big the Iron Sushi group is.",
-  "question": "How many South Florida locations does the Iron Sushi group have?",
+  "text": "Find out which roll has shrimp tempura, eel and avocado.",
+  "question": "Which roll on Iron Sushi's menu has shrimp tempura, eel and avocado?",
   "options": [
-   "3",
-   "8",
-   "15",
-   "22"
+   "Rainbow Roll",
+   "Volcano Roll",
+   "Dragon Roll",
+   "Spider Roll"
   ],
-  "answer": 1,
-  "fact": "Sushi group with 8 locations in South Florida."
+  "answer": 2,
+  "fact": "Menu lists a Dragon Roll with shrimp tempura, eel and avocado."
  },
  "osm-n5164895529": {
   "type": "trivia",
-  "text": "Find out where The Capital Grille started.",
-  "question": "The Capital Grille's first restaurant opened in 1990 in which city?",
+  "text": "Find out how long The Capital Grille dry ages its steaks.",
+  "question": "For how many days are steaks dry aged at The Capital Grille?",
   "options": [
-   "Providence",
-   "Boston",
-   "Hartford",
-   "Atlanta"
+   "7 to 10 days",
+   "18 to 24 days",
+   "30 to 45 days",
+   "60 to 90 days"
   ],
-  "answer": 0,
-  "fact": "Part of The Capital Grille, whose first restaurant opened in Providence in 1990."
+  "answer": 1,
+  "fact": "Steaks are dry aged on premises for 18 to 24 days and hand-carved by in-house butchers."
  },
  "osm-n5165237879": {
   "type": "photo",
@@ -5163,17 +4974,8 @@
   "fact": "Opened in 1987 as the first Japanese restaurant in Miami Beach."
  },
  "osm-n5352806021": {
-  "type": "trivia",
-  "text": "Find out when the Sushi Maki chain got its start.",
-  "question": "In what year was Sushi Maki, the chain behind this Coral Gables spot, founded?",
-  "options": [
-   "1992",
-   "2000",
-   "2008",
-   "2014"
-  ],
-  "answer": 1,
-  "fact": "Part of Sushi Maki, founded in 2000 by Abe Ng and his family."
+  "type": "photo",
+  "text": "Take a photo of the Sushi Maki sign on Ponce de Leon Boulevard in Coral Gables, with the name in the shot."
  },
  "osm-n5384767023": {
   "type": "photo",
@@ -5198,16 +5000,16 @@
  },
  "osm-n5554721613": {
   "type": "trivia",
-  "text": "Find out when Vicky Bakery got its start in Hialeah.",
-  "question": "In what year was Vicky Bakery, the chain behind Vicky's Bakery, founded in Hialeah?",
+  "text": "Find out which rum goes into Vicky Bakery's rum cake.",
+  "question": "Which rum brand's cake is on Vicky Bakery's product list?",
   "options": [
-   "1959",
-   "1985",
-   "1998",
-   "1972"
+   "Bacardi",
+   "Havana Club",
+   "Captain Morgan",
+   "Don Q"
   ],
-  "answer": 3,
-  "fact": "Part of Vicky Bakery, founded in Hialeah in 1972 by Antonio and Gelasia Cao."
+  "answer": 1,
+  "fact": "Products include croquetas, pizza pastel and a Havana Club rum cake."
  },
  "osm-n5613530547": {
   "type": "trivia",
@@ -5224,16 +5026,16 @@
  },
  "osm-n5623459925": {
   "type": "trivia",
-  "text": "Find out what Soul Tavern was the first of in Miami.",
-  "question": "Soul Tavern is billed as Miami's first what?",
+  "text": "Find out what kind of gastropub this is.",
+  "question": "What kind of gastropub is Soul Tavern?",
   "options": [
-   "Vegan bakery",
-   "Raw food juice bar",
-   "Vegetarian gastropub",
-   "Kosher steakhouse"
+   "Irish",
+   "Vegetarian",
+   "Seafood",
+   "Barbecue"
   ],
-  "answer": 2,
-  "fact": "Billed as Miami's first vegetarian gastropub."
+  "answer": 1,
+  "fact": "A vegetarian gastropub in Sunset Harbour."
  },
  "osm-n5623515622": {
   "type": "trivia",
@@ -5319,16 +5121,16 @@
  },
  "osm-n5688787821": {
   "type": "trivia",
-  "text": "Find out where Gramps Getaway's sister bar is.",
-  "question": "Gramps Getaway is a sister location of the Gramps bar in which neighborhood?",
+  "text": "Find out whose space Gramps Getaway took over.",
+  "question": "Gramps Getaway sits in the former space of which waterfront spot?",
   "options": [
-   "Wynwood",
-   "Little Havana",
-   "Brickell",
-   "Coconut Grove"
+   "Whiskey Joe's",
+   "Scotty's Landing",
+   "Rusty Pelican",
+   "Monty's"
   ],
   "answer": 0,
-  "fact": "A sister location of the Gramps bar in Wynwood."
+  "fact": "Sits on the water along the Rickenbacker Causeway on Virginia Key, in the former Whiskey Joe's space."
  },
  "osm-n5712856822": {
   "type": "trivia",
@@ -5375,16 +5177,16 @@
  },
  "osm-n5848695085": {
   "type": "trivia",
-  "text": "Find out when the Guantanamera cigar brand began.",
-  "question": "In what year did the Guantanamera cigar brand start in Miami?",
+  "text": "Find out where the cigars are made.",
+  "question": "Where are Guantanamera's cigars rolled?",
   "options": [
-   "1985",
-   "1997",
-   "2004",
-   "2011"
+   "By hand on site",
+   "In a Havana factory",
+   "In a Dominican factory",
+   "By machine in Tampa"
   ],
-  "answer": 1,
-  "fact": "Shop of Guantanamera, a cigar brand started in Miami in 1997."
+  "answer": 0,
+  "fact": "Sits on Calle Ocho in Little Havana, where its cigars are hand-rolled on site."
  },
  "osm-n5882286038": {
   "type": "photo",
@@ -5457,29 +5259,29 @@
  },
  "osm-n5903091081": {
   "type": "trivia",
-  "text": "Find out where My Ceviche began.",
-  "question": "Where did My Ceviche open its first location in March 2012?",
+  "text": "Find out which terminal this My Ceviche is in.",
+  "question": "Which terminal at Miami International Airport is this My Ceviche in?",
   "options": [
-   "Brickell",
-   "Coconut Grove",
-   "South Beach",
-   "Wynwood"
+   "Terminal E",
+   "Terminal D",
+   "Terminal J",
+   "Terminal H"
   ],
-  "answer": 2,
-  "fact": "Part of My Ceviche, whose first location opened in South Beach in March 2012."
+  "answer": 1,
+  "fact": "Located in Terminal D at Miami International Airport."
  },
  "osm-n5903091082": {
   "type": "trivia",
-  "text": "Find out where Halfmoon Empanadas is based.",
-  "question": "Halfmoon Empanadas is a chain based in which city?",
+  "text": "Find out how Halfmoon cooks its empanadas.",
+  "question": "How are Halfmoon's empanadas cooked?",
   "options": [
-   "Buenos Aires",
-   "Bogota",
-   "Miami",
-   "Orlando"
+   "Deep-fried",
+   "Oven-baked",
+   "Pan-fried",
+   "Grilled"
   ],
-  "answer": 2,
-  "fact": "Part of a Miami-based empanada chain with shops at Miami International Airport."
+  "answer": 1,
+  "fact": "Its empanadas are oven-baked rather than fried, in both savory and sweet flavors."
  },
  "osm-n5903100393": {
   "type": "photo",
@@ -5641,16 +5443,16 @@
  },
  "osm-n5912952894": {
   "type": "trivia",
-  "text": "Find out what Madrid Restaurant hosts on weekends.",
-  "question": "What does Madrid Restaurant host live on Friday and Saturday nights?",
+  "text": "Find out how Madrid Restaurant serves its sangria.",
+  "question": "What does Madrid Restaurant serve its house sangria in?",
   "options": [
-   "Flamenco",
-   "Salsa",
-   "Jazz",
-   "Mariachi"
+   "A ceramic bull",
+   "A leather wine boot",
+   "A glass briefcase pitcher",
+   "A copper kettle"
   ],
-  "answer": 0,
-  "fact": "Hosts live flamenco on Friday and Saturday nights."
+  "answer": 2,
+  "fact": "Serves its house sangria in a glass briefcase pitcher that guests keep as a souvenir."
  },
  "osm-n5924568809": {
   "type": "trivia",
@@ -5692,17 +5494,8 @@
   "fact": "It offers meeting space that can be booked through LiquidSpace."
  },
  "osm-n6010863681": {
-  "type": "trivia",
-  "text": "Find out when the Baires Grill brand got a fresh start.",
-  "question": "In what year was the Baires Grill brand relaunched with a focus on Argentine steakhouse dining?",
-  "options": [
-   "2001",
-   "2008",
-   "2021",
-   "2014"
-  ],
-  "answer": 3,
-  "fact": "Brand was relaunched in 2014 with a focus on Argentine steakhouse dining."
+  "type": "photo",
+  "text": "Take a photo of the Baires Grill sign on South Miami Avenue, with the name in the shot."
  },
  "osm-n6010864364": {
   "type": "trivia",
@@ -5744,17 +5537,8 @@
   "fact": "The Cocinita Burger uses a 25 g pea protein patty, dairy-free cheese and cocinita sauce."
  },
  "osm-n6018223618": {
-  "type": "trivia",
-  "text": "Find out how far back Barnes & Noble goes.",
-  "question": "Barnes & Noble traces back to which year, when Charles M. Barnes began selling books in Illinois?",
-  "options": [
-   "1901",
-   "1873",
-   "1932",
-   "1955"
-  ],
-  "answer": 1,
-  "fact": "Part of Barnes & Noble, which traces to 1873 when Charles M. Barnes began selling books in Wheaton, Illinois."
+  "type": "photo",
+  "text": "Take a photo of the Barnes & Noble storefront on Miracle Mile in Coral Gables, with the name in the shot."
  },
  "osm-n6018224354": {
   "type": "photo",
@@ -5826,42 +5610,33 @@
  },
  "osm-n6023406956": {
   "type": "trivia",
-  "text": "Find out how long Old Lisbon has served South Florida.",
-  "question": "Since what year has the Old Lisbon restaurant group served South Florida?",
+  "text": "Find out who Old Lisbon's first customer was.",
+  "question": "Who was Old Lisbon's first customer, before buying the restaurant?",
   "options": [
-   "2005",
-   "1978",
-   "1991",
-   "1999"
+   "Owner Carlos Silva",
+   "A local priest",
+   "The mayor of South Miami",
+   "A Portuguese diplomat"
   ],
-  "answer": 2,
-  "fact": "Part of a three-location Portuguese restaurant group serving South Florida since 1991."
+  "answer": 0,
+  "fact": "Owner Carlos Silva was the restaurant's first customer before he bought it."
  },
  "osm-n6023406978": {
   "type": "trivia",
-  "text": "Find out where the first Maman opened.",
-  "question": "Where did the first Maman open?",
+  "text": "Find out which street this Maman is on.",
+  "question": "Which street is the South Miami Maman on?",
   "options": [
-   "Brickell, Miami",
-   "Le Marais, Paris",
-   "Georgetown, Washington",
-   "SoHo, Manhattan"
+   "Red Road",
+   "Sunset Drive",
+   "Bird Road",
+   "Dixie Highway"
   ],
-  "answer": 3,
-  "fact": "The first Maman opened in SoHo, Manhattan."
+  "answer": 1,
+  "fact": "Opened on Sunset Drive in South Miami in 2024, after Maman's Miami debut in Wynwood."
  },
  "osm-n6025987193": {
-  "type": "trivia",
-  "text": "Find out which city Pizza Hut started in.",
-  "question": "Pizza Hut was founded in 1958 in which city?",
-  "options": [
-   "Omaha, Nebraska",
-   "Tulsa, Oklahoma",
-   "Des Moines, Iowa",
-   "Wichita, Kansas"
-  ],
-  "answer": 3,
-  "fact": "Part of Pizza Hut, founded in 1958 in Wichita, Kansas."
+  "type": "photo",
+  "text": "Take a photo of the Pizza Hut sign on South Dixie Highway, with the name in the shot."
  },
  "osm-n6025987202": {
   "type": "photo",
@@ -5881,17 +5656,8 @@
   "fact": "Began in 2015 as a pop-up run from a vintage 1950s Aljoa camper."
  },
  "osm-n6025987539": {
-  "type": "trivia",
-  "text": "Find out where the first Häagen-Dazs shop opened.",
-  "question": "Where did the first Häagen-Dazs shop open in 1976?",
-  "options": [
-   "Miami Beach, FL",
-   "Boston, MA",
-   "Brooklyn Heights, NY",
-   "Chicago, IL"
-  ],
-  "answer": 2,
-  "fact": "The first Häagen-Dazs shop opened in Brooklyn Heights, NY in 1976."
+  "type": "photo",
+  "text": "Take a photo of the Häagen-Dazs sign on Sunset Drive in South Miami, with the name in the shot."
  },
  "osm-n6025987565": {
   "type": "trivia",
@@ -5971,17 +5737,8 @@
   "fact": "Chef Giorgio Rapicavoli was named its executive chef."
  },
  "osm-n6047565081": {
-  "type": "trivia",
-  "text": "Find out how long Flanigan's has been around.",
-  "question": "Since what year has the Flanigan's group operated in South Florida?",
-  "options": [
-   "1946",
-   "1959",
-   "1972",
-   "1985"
-  ],
-  "answer": 1,
-  "fact": "Part of the family-run Flanigan's group, which has operated in South Florida since 1959."
+  "type": "photo",
+  "text": "Take a photo of the Flanigan's sign on South Dixie Highway in Pinecrest, with the name in the shot."
  },
  "osm-n6047566297": {
   "type": "trivia",
@@ -5998,16 +5755,16 @@
  },
  "osm-n6047566531": {
   "type": "trivia",
-  "text": "Find out when the first Pinecrest Bakery opened.",
-  "question": "In what year did the first Pinecrest Bakery open in Pinecrest?",
+  "text": "Find out where the founders met.",
+  "question": "Where did Pinecrest Bakery's co-founders Joel Rodriguez and Efrain Valdes Jr. meet?",
   "options": [
-   "2004",
-   "2012",
-   "2008",
-   "2016"
+   "Hialeah",
+   "Little Havana",
+   "Westchester",
+   "Coral Gables"
   ],
   "answer": 1,
-  "fact": "The first Pinecrest Bakery opened in Pinecrest in 2012."
+  "fact": "Founded by Joel Rodriguez and Efrain Valdes Jr., who met in Little Havana."
  },
  "osm-n6047566577": {
   "type": "photo",
@@ -6054,16 +5811,16 @@
  },
  "osm-n6059013229": {
   "type": "trivia",
-  "text": "Find out when Chicken Kitchen got its start.",
-  "question": "In what year did the first Chicken Kitchen store open, in New York City?",
+  "text": "Find out how Chicken Kitchen cooks its chicken.",
+  "question": "How is the chicken cooked at Chicken Kitchen?",
   "options": [
-   "1979",
-   "1985",
-   "1992",
-   "1999"
+   "Deep-fried",
+   "Grilled over an open flame",
+   "Slow-roasted on a rotisserie",
+   "Smoked overnight"
   ],
   "answer": 1,
-  "fact": "Part of Chicken Kitchen, whose first store opened in New York City in 1985."
+  "fact": "All-natural chicken is grilled over an open flame in view of customers."
  },
  "osm-n6059013230": {
   "type": "photo",
@@ -6118,16 +5875,16 @@
  },
  "osm-n6073264223": {
   "type": "trivia",
-  "text": "Find out who founded Carrot Express.",
-  "question": "Who founded Carrot Express?",
+  "text": "Find out what kind of juices Carrot Express serves.",
+  "question": "What kind of juices are on the Carrot Express menu?",
   "options": [
-   "Mario Laufer",
-   "Michael Schwartz",
-   "Felipe Valls Sr.",
-   "Barton G. Weiss"
+   "Frozen slushie juices",
+   "Cold-pressed juices",
+   "Canned juices",
+   "Juice from concentrate"
   ],
-  "answer": 0,
-  "fact": "Part of Carrot Express, founded by Mario Laufer in 1993 inside a Miami Beach gas station."
+  "answer": 1,
+  "fact": "Menu runs from breakfast through dinner, with cold-pressed juices, coffee and baked goods."
  },
  "osm-n6073264224": {
   "type": "trivia",
@@ -6148,16 +5905,16 @@
  },
  "osm-n6073265218": {
   "type": "trivia",
-  "text": "Find out which chef backs Fuku.",
-  "question": "Fuku is a fried chicken concept backed by which chef?",
+  "text": "Find out Fuku's signature item.",
+  "question": "What is Fuku's signature item?",
   "options": [
-   "Gordon Ramsay",
-   "David Chang",
-   "Guy Fieri",
-   "Eyal Shani"
+   "A ramen bowl",
+   "A fried chicken sandwich",
+   "A pork bun",
+   "A burger"
   ],
   "answer": 1,
-  "fact": "Fuku is a fried chicken concept backed by chef David Chang."
+  "fact": "Its signature item is a fried chicken sandwich, or sando."
  },
  "osm-n6073265267": {
   "type": "photo",
@@ -6178,16 +5935,16 @@
  },
  "osm-n6073277487": {
   "type": "trivia",
-  "text": "Find out how many letters fit on Pizza Hut's first sign.",
-  "question": "Pizza Hut got its name because the founders' sign had room for how many letters?",
+  "text": "Find out which pizza is piled with six meats.",
+  "question": "Which pizza on this Pizza Hut's menu is topped with pepperoni, ham, pork, beef, Italian sausage and bacon?",
   "options": [
-   "Five",
-   "Eight",
-   "Six",
-   "Ten"
+   "Meat Lover's",
+   "Supreme",
+   "Hawaiian",
+   "Veggie Lover's"
   ],
-  "answer": 1,
-  "fact": "Named Pizza Hut because the founders' sign had room for eight letters."
+  "answer": 0,
+  "fact": "Menu includes the Meat Lover's pizza, topped with pepperoni, ham, pork, beef, Italian sausage and bacon."
  },
  "osm-n6073277503": {
   "type": "trivia",
@@ -6285,30 +6042,12 @@
   "fact": "Run by sisters from Tulancigo, Hidalgo, Mexico, serving Little Havana since 2005."
  },
  "osm-n6082726337": {
-  "type": "trivia",
-  "text": "Find out which state Pizza Hut comes from.",
-  "question": "Pizza Hut was founded in 1958 in Wichita, in which state?",
-  "options": [
-   "Kansas",
-   "Missouri",
-   "Oklahoma",
-   "Ohio"
-  ],
-  "answer": 0,
-  "fact": "Part of Pizza Hut, founded in 1958 in Wichita, Kansas."
+  "type": "photo",
+  "text": "Take a photo of the Pizza Hut sign on Southwest 8th Street in Miami, with the name in the shot."
  },
  "osm-n6085571280": {
-  "type": "trivia",
-  "text": "Find out what inspires Macondo Coffee Roasters.",
-  "question": "Macondo Coffee Roasters is inspired by which country's coffee culture?",
-  "options": [
-   "Ethiopia",
-   "Colombia",
-   "Italy",
-   "Brazil"
-  ],
-  "answer": 1,
-  "fact": "Part of Macondo Coffee Roasters, a Miami roaster and cafe inspired by Colombian coffee culture."
+  "type": "photo",
+  "text": "Take a photo of the Macondo Coffee Roasters sign downtown, with the name in the shot."
  },
  "osm-n6085600910": {
   "type": "trivia",
@@ -6355,16 +6094,16 @@
  },
  "osm-n6091344845": {
   "type": "trivia",
-  "text": "Find out how long La Sandwicherie has been around.",
-  "question": "Since what year has La Sandwicherie sold French sandwiches in South Beach?",
+  "text": "Find out what La Sandwicherie calls its vinaigrette.",
+  "question": "What is the French vinaigrette that comes with every La Sandwicherie sandwich called?",
   "options": [
-   "2001",
-   "1975",
-   "1988",
-   "2010"
+   "Magic Sauce",
+   "House Dressing",
+   "Secret Sauce",
+   "Golden Sauce"
   ],
-  "answer": 2,
-  "fact": "Part of the La Sandwicherie chain, which has sold French sandwiches in South Beach since 1988."
+  "answer": 0,
+  "fact": "Every sandwich and salad comes with its Magic Sauce, a French vinaigrette also sold bottled."
  },
  "osm-n6091345897": {
   "type": "trivia",
@@ -6621,17 +6360,8 @@
   "text": "Take a photo of the Chili's storefront at Bayside Marketplace, with the Chili's name in view."
  },
  "osm-n6359624486": {
-  "type": "trivia",
-  "text": "Find out who founded Häagen-Dazs.",
-  "question": "Who founded Häagen-Dazs in 1960?",
-  "options": [
-   "Ben Cohen and Jerry Greenfield",
-   "Burt Baskin and Irv Robbins",
-   "Tom and Agnes Carvel",
-   "Reuben and Rose Mattus"
-  ],
-  "answer": 3,
-  "fact": "Part of Häagen-Dazs, founded in 1960 in the Bronx by Reuben and Rose Mattus."
+  "type": "photo",
+  "text": "Take a photo of your Häagen-Dazs cone or cup with the Lincoln Road shop behind it."
  },
  "osm-n6359624487": {
   "type": "trivia",
@@ -6685,17 +6415,8 @@
   "text": "Take a photo of the Yambo sign or storefront in Little Havana, with the name in the shot."
  },
  "osm-n6440664791": {
-  "type": "trivia",
-  "text": "Find out the year Pizza Hut opened in Wichita.",
-  "question": "In what year was Pizza Hut founded in Wichita, Kansas?",
-  "options": [
-   "1955",
-   "1961",
-   "1968",
-   "1958"
-  ],
-  "answer": 3,
-  "fact": "Part of Pizza Hut, founded in 1958 in Wichita, Kansas."
+  "type": "photo",
+  "text": "Take a photo of the Pizza Hut sign on Southwest 22nd Street, with the name in the shot."
  },
  "osm-n6440668419": {
   "type": "trivia",
@@ -6712,16 +6433,16 @@
  },
  "osm-n6446809494": {
   "type": "trivia",
-  "text": "Find out how old Chicken Kitchen's Chop-Chop recipe is.",
-  "question": "Chicken Kitchen's original Chop-Chop recipe dates to which year?",
+  "text": "Find out how the chicken is cooked here.",
+  "question": "How is the chicken at this Chicken Kitchen cooked?",
   "options": [
-   "1975",
-   "1995",
-   "2001",
-   "1989"
+   "Deep fried",
+   "Grilled over an open flame",
+   "Rotisserie roasted",
+   "Smoked"
   ],
-  "answer": 3,
-  "fact": "The chain's original Chop-Chop recipe dates to 1989 and draws on French, Greek and Italian cooking."
+  "answer": 1,
+  "fact": "All-natural chicken is grilled over an open flame in view of customers."
  },
  "osm-n6516457905": {
   "type": "photo",
@@ -6966,29 +6687,29 @@
  },
  "osm-n6933187385": {
   "type": "trivia",
-  "text": "Find out what's notable about Novikov Miami.",
-  "question": "Novikov in Miami is the brand's first location in which country?",
+  "text": "Find out what Novikov cooks.",
+  "question": "Which two cuisines does Novikov Miami serve?",
   "options": [
-   "Canada",
-   "Mexico",
-   "Brazil",
-   "The United States"
+   "Italian and French",
+   "Chinese and Japanese",
+   "Thai and Indian",
+   "Greek and Turkish"
   ],
-  "answer": 3,
-  "fact": "The first U.S. location of the Novikov restaurant."
+  "answer": 1,
+  "fact": "Serves Chinese and Japanese dishes from a robata grill and wok, plus dim sum and sushi."
  },
  "osm-n6933187386": {
   "type": "trivia",
-  "text": "Find out where Zuma got its start.",
-  "question": "This is the first U.S. location of Zuma. In which city did Zuma start?",
+  "text": "Find out which hotel Zuma is in.",
+  "question": "Which hotel is Zuma Miami in?",
   "options": [
-   "Tokyo",
-   "Dubai",
-   "Hong Kong",
-   "London"
+   "The Four Seasons",
+   "The Kimpton EPIC Hotel",
+   "The Mandarin Oriental",
+   "The W Brickell"
   ],
-  "answer": 3,
-  "fact": "The first U.S. location of Zuma, a restaurant that started in London."
+  "answer": 1,
+  "fact": "Located in the Kimpton EPIC Hotel."
  },
  "osm-n6933189191": {
   "type": "trivia",
@@ -7094,16 +6815,16 @@
  },
  "osm-n7206580385": {
   "type": "trivia",
-  "text": "Find out which month the first Pinecrest Bakery opened.",
-  "question": "The first Pinecrest Bakery opened in 2012. In which month?",
+  "text": "Find out what the Esponrru is soaked in.",
+  "question": "What is the Esponrru on Pinecrest Bakery's pastry menu soaked in?",
   "options": [
-   "March",
-   "June",
-   "September",
-   "December"
+   "Coffee",
+   "Condensed milk",
+   "Rum",
+   "Guava syrup"
   ],
-  "answer": 3,
-  "fact": "The first Pinecrest Bakery opened in December 2012."
+  "answer": 2,
+  "fact": "The Esponrru on the pastry menu is a sponge rusk soaked in rum."
  },
  "osm-n7207335158": {
   "type": "photo",
@@ -7114,30 +6835,12 @@
   "text": "Take a photo of the Under the Mango Tree sign or storefront on Fifth Street, with the name in the shot."
  },
  "osm-n7389740902": {
-  "type": "trivia",
-  "text": "Find out which brothers started Pizza Hut.",
-  "question": "Which brothers founded Pizza Hut in 1958?",
-  "options": [
-   "Bill and Ed Hollis",
-   "Joe and Sam Russo",
-   "Frank and Dan Carney",
-   "Tom and Ray Becker"
-  ],
-  "answer": 2,
-  "fact": "Part of Pizza Hut, founded in 1958 in Wichita, Kansas, by brothers Frank and Dan Carney."
+  "type": "photo",
+  "text": "Take a photo of the Pizza Hut sign on Southwest 8th Street in West Miami, with the name in the shot."
  },
  "osm-n7390272508": {
-  "type": "trivia",
-  "text": "Find out where Apizza Brooklyn's sister spot is.",
-  "question": "Where does the sister Apizza Brooklyn Resto + Vino operate?",
-  "options": [
-   "Doral",
-   "Hialeah",
-   "Pinecrest",
-   "Aventura"
-  ],
-  "answer": 2,
-  "fact": "A sister Apizza Brooklyn Resto + Vino operates in Pinecrest."
+  "type": "photo",
+  "text": "Take a photo of the Apizza Brooklyn sign on Southwest 40th Street, with the name in the shot."
  },
  "osm-n7520589414": {
   "type": "trivia",
@@ -7154,16 +6857,16 @@
  },
  "osm-n7523390744": {
   "type": "trivia",
-  "text": "Find out when the first Rey Pizza opened.",
-  "question": "In what year did the first Rey Pizza shop open on West Flagler Street?",
+  "text": "Find out when Rey Pizza's founder left Cuba.",
+  "question": "In what year did Rey Pizza founder Ramon Rodriguez emigrate from Cuba?",
   "options": [
+   "1965",
    "1972",
-   "1991",
-   "1999",
-   "1985"
+   "1980",
+   "1994"
   ],
-  "answer": 3,
-  "fact": "Part of Rey Pizza, whose first shop opened in 1985 on West Flagler Street."
+  "answer": 2,
+  "fact": "Founder Ramon Rodriguez was jailed twice in Cuba over his business ventures before emigrating in 1980."
  },
  "osm-n7523588429": {
   "type": "trivia",
@@ -7240,16 +6943,16 @@
  },
  "osm-n7538451829": {
   "type": "trivia",
-  "text": "Find out where the Pei Wei chain got its start.",
-  "question": "Pei Wei was founded in 2000 in which city?",
+  "text": "Find out how Pei Wei cooks every dish.",
+  "question": "How is every dish at Pei Wei cooked?",
   "options": [
-   "Austin, Texas",
-   "San Diego, California",
-   "Scottsdale, Arizona",
-   "Denver, Colorado"
+   "In a wood-fired oven",
+   "To order in a wok",
+   "On a charcoal grill",
+   "In a deep fryer"
   ],
-  "answer": 2,
-  "fact": "Part of Pei Wei, founded in 2000 in Scottsdale, Arizona."
+  "answer": 1,
+  "fact": "Every dish is cooked to order in a wok with house-chopped vegetables and signature sauces."
  },
  "osm-n7538874289": {
   "type": "trivia",
@@ -7330,29 +7033,29 @@
  },
  "osm-n8501929077": {
   "type": "trivia",
-  "text": "Find out who started the Vicky Bakery chain.",
-  "question": "Vicky Bakery, the chain this shop is part of, was founded by immigrants from where?",
+  "text": "Find out which rum goes into Vicky Bakery's rum cake.",
+  "question": "Which rum brand's cake is on Vicky Bakery's product list?",
   "options": [
-   "Venezuela",
-   "Cuba",
-   "Colombia",
-   "Nicaragua"
+   "Bacardi",
+   "Havana Club",
+   "Captain Morgan",
+   "Don Q"
   ],
   "answer": 1,
-  "fact": "Part of Vicky Bakery, a chain founded by Cuban immigrants."
+  "fact": "Products include croquetas, pizza pastel and a Havana Club rum cake."
  },
  "osm-n8537850496": {
   "type": "trivia",
-  "text": "Find out who founded the original Lucali.",
-  "question": "Who founded the original Lucali in Carroll Gardens, Brooklyn?",
+  "text": "Find out when Lucali came to Miami Beach.",
+  "question": "In what year did Lucali open in Miami Beach?",
   "options": [
-   "Renato Viola",
-   "Mark Iacono",
-   "Michael Pirolo",
-   "Joey Goldman"
+   "2006",
+   "2013",
+   "2017",
+   "2020"
   ],
   "answer": 1,
-  "fact": "The original Lucali was founded by Mark Iacono in Carroll Gardens, Brooklyn, in 2006."
+  "fact": "Lucali expanded to Miami Beach in 2013."
  },
  "osm-n8674303312": {
   "type": "photo",
@@ -7741,16 +7444,16 @@
  },
  "osm-n9934299818": {
   "type": "trivia",
-  "text": "Find out where the Carney brothers started Pizza Hut.",
-  "question": "Brothers Frank and Dan Carney founded Pizza Hut in which city?",
+  "text": "Find out where this Pizza Hut is.",
+  "question": "Which airport is this Pizza Hut inside?",
   "options": [
-   "Topeka, Kansas",
-   "Wichita, Kansas",
-   "Kansas City, Missouri",
-   "Lincoln, Nebraska"
+   "Fort Lauderdale-Hollywood International Airport",
+   "Miami International Airport",
+   "Orlando International Airport",
+   "Palm Beach International Airport"
   ],
   "answer": 1,
-  "fact": "Part of Pizza Hut, founded in 1958 in Wichita, Kansas, by brothers Frank and Dan Carney."
+  "fact": "Located inside Miami International Airport."
  },
  "osm-n9934299819": {
   "type": "photo",
@@ -7762,16 +7465,16 @@
  },
  "osm-n9934299832": {
   "type": "trivia",
-  "text": "Find out when the Carney brothers founded Pizza Hut.",
-  "question": "In what year did brothers Frank and Dan Carney found Pizza Hut?",
+  "text": "Find out what kind of Pizza Hut this airport outlet is.",
+  "question": "What format does this airport Pizza Hut run as?",
   "options": [
-   "1958",
-   "1946",
-   "1963",
-   "1977"
+   "Pizza Hut Grand",
+   "Pizza Hut Lounge",
+   "Pizza Hut Express",
+   "Pizza Hut Market"
   ],
-  "answer": 0,
-  "fact": "Part of Pizza Hut, founded in 1958 in Wichita, Kansas, by brothers Frank and Dan Carney."
+  "answer": 2,
+  "fact": "This airport outlet runs as a Pizza Hut Express with a limited, carryout-only menu."
  },
  "osm-n9934299849": {
   "type": "trivia",
@@ -8073,7 +7776,7 @@
  "osm-w1178446527": {
   "type": "trivia",
   "text": "Find out where CVI.CHE 105's chef is from.",
-  "question": "CVI.CHE 105 is the flagship concept of a chef from which country?",
+  "question": "CVI.CHE 105 is a restaurant concept of a chef from which country?",
   "options": [
    "Argentina",
    "Spain",
@@ -8081,7 +7784,7 @@
    "Peru"
   ],
   "answer": 3,
-  "fact": "Flagship concept of Peruvian chef Juan Chipoco."
+  "fact": "A restaurant concept of Peruvian chef Juan Chipoco."
  },
  "osm-w1178446529": {
   "type": "trivia",
@@ -8764,16 +8467,16 @@
  },
  "osm-w310227353": {
   "type": "trivia",
-  "text": "Find out how long Sergio's has served Cuban food.",
-  "question": "The Sergio's chain has served Cuban comfort food since what year?",
+  "text": "Find out what Sergio's calls its lighter menu.",
+  "question": "What is the name of Sergio's lighter menu of Cuban dishes?",
   "options": [
-   "1962",
-   "1983",
-   "1975",
-   "1991"
+   "La Ligera",
+   "La Flaca",
+   "El Fresco",
+   "La Verde"
   ],
-  "answer": 2,
-  "fact": "The Sergio's chain has served Cuban comfort food since 1975."
+  "answer": 1,
+  "fact": "Offers La Flaca, a lighter menu of Cuban dishes, alongside its classic menu."
  },
  "osm-w310319091": {
   "type": "photo",
@@ -8838,7 +8541,7 @@
  "osm-w316611278": {
   "type": "trivia",
   "text": "Find out what's in Morgan's French toast.",
-  "question": "What's the French toast on Morgan's brunch menu stuffed with?",
+  "question": "What's the French toast on Morgan's menu stuffed with?",
   "options": [
    "Nutella and banana",
    "Peanut butter and jelly",
@@ -8846,20 +8549,20 @@
    "Cream cheese and blueberry"
   ],
   "answer": 2,
-  "fact": "Brunch menu includes mascarpone and raspberry stuffed French toast."
+  "fact": "The menu includes mascarpone and raspberry stuffed French toast."
  },
  "osm-w316621086": {
   "type": "trivia",
-  "text": "Find out who's behind Fireman Derek's.",
-  "question": "Who founded Fireman Derek's?",
+  "text": "Find out what Derek Kaplan did before the pies.",
+  "question": "What was founder Derek Kaplan's job before Fireman Derek's?",
   "options": [
-   "Derek Moreno",
-   "Derek Collins",
-   "Derek Hale",
-   "Derek Kaplan"
+   "Lifeguard",
+   "Miami firefighter",
+   "Police officer",
+   "Paramedic"
   ],
-  "answer": 3,
-  "fact": "Founded by Derek Kaplan, who also runs a Fireman Derek's in Coconut Grove."
+  "answer": 1,
+  "fact": "Founder Derek Kaplan is a former Miami firefighter and Division I college football player."
  },
  "osm-w317881244": {
   "type": "trivia",
@@ -9023,16 +8726,16 @@
  },
  "osm-w416557610": {
   "type": "trivia",
-  "text": "Find out where Doc B's got its start.",
-  "question": "Doc B's Fresh Kitchen is a restaurant brand from which city?",
+  "text": "Find out who Doc B's is named for.",
+  "question": "Who is Doc B's Restaurant + Bar named after?",
   "options": [
-   "Chicago",
-   "Boston",
-   "Atlanta",
-   "Denver"
+   "The founder's late father",
+   "The founder's grandfather",
+   "A local doctor",
+   "A Miami Dolphins coach"
   ],
   "answer": 0,
-  "fact": "Opened as Doc B's Fresh Kitchen, a restaurant brand from Chicago."
+  "fact": "Craig Bernstein named the restaurant after his late father, known as Doc B."
  },
  "osm-w424780035": {
   "type": "trivia",
@@ -9088,29 +8791,29 @@
  },
  "osm-w435376739": {
   "type": "trivia",
-  "text": "Find out what tinta y cafe earned from MICHELIN.",
-  "question": "What did tinta y cafe get in the 2026 MICHELIN Guide USA?",
+  "text": "Find out what lines the front of tinta y cafe.",
+  "question": "What lines tinta y cafe's glass facade?",
   "options": [
-   "Three Stars",
-   "Two Stars",
-   "A Bib Gourmand",
-   "One Star"
+   "Plants",
+   "Bookshelves",
+   "Coffee sacks",
+   "Murals"
   ],
-  "answer": 2,
-  "fact": "Named a Bib Gourmand in the 2026 MICHELIN Guide USA."
+  "answer": 1,
+  "fact": "Bookshelves line its glass facade, and the interior resembles a coffee shop."
  },
  "osm-w435513518": {
   "type": "trivia",
-  "text": "Find out how far back Macy's goes.",
-  "question": "In what year did R.H. Macy found Macy's?",
+  "text": "Find out when Burdines moved to Meridian Avenue.",
+  "question": "In what year did Burdines move to this Meridian Avenue building from Lincoln Road?",
   "options": [
-   "1902",
-   "1925",
-   "1858",
-   "1946"
+   "1936",
+   "1956",
+   "1976",
+   "1996"
   ],
-  "answer": 2,
-  "fact": "Part of Macy's, founded in 1858 by R.H. Macy."
+  "answer": 1,
+  "fact": "Burdines moved here from Lincoln Road in 1956, into a building designed by architect Robert Law Weed."
  },
  "osm-w435519270": {
   "type": "photo",
@@ -9173,16 +8876,16 @@
  },
  "osm-w435584647": {
   "type": "trivia",
-  "text": "Find out where Latin Cafe 2000 first opened.",
-  "question": "On which road did Latin Cafe 2000, behind Latin Cafe, Taste of Cuba, open its first location?",
+  "text": "Find out what name Latin Cafe operates under.",
+  "question": "Under what name does Latin Cafe, Taste of Cuba operate?",
   "options": [
-   "Coral Way",
-   "Le Jeune Road",
-   "Biscayne Boulevard",
-   "Calle Ocho"
+   "Cafe Cubano 1959",
+   "Latin Cafe 2000",
+   "Havana Express",
+   "Little Havana Grill"
   ],
   "answer": 1,
-  "fact": "Latin Cafe 2000's first location was on Le Jeune Road."
+  "fact": "Operates under the name Latin Cafe 2000."
  },
  "osm-w435585818": {
   "type": "photo",
@@ -9236,17 +8939,8 @@
   "text": "Take a photo of the Sabor Latino Cubano Criollo sign on Bird Road, with the name in the shot."
  },
  "osm-w435731406": {
-  "type": "trivia",
-  "text": "Find out where IHOP's story began.",
-  "question": "IHOP opened its first restaurant in 1958 in which place?",
-  "options": [
-   "Toluca Lake, California",
-   "Denver, Colorado",
-   "Columbus, Ohio",
-   "Miami, Florida"
-  ],
-  "answer": 0,
-  "fact": "Part of IHOP, which opened its first restaurant in Toluca Lake, California in 1958."
+  "type": "photo",
+  "text": "Take a photo of the IHOP sign on North Le Jeune Road, with the name in the shot."
  },
  "osm-w435736803": {
   "type": "trivia",
@@ -9380,20 +9074,11 @@
    "Thomas W. Lamb"
   ],
   "answer": 1,
-  "fact": "The restaurant occupies a theater building at 550 Washington Avenue designed by Henry Hohauser."
+  "fact": "The restaurant occupies a theater building on Washington Avenue designed by Henry Hohauser."
  },
  "osm-w435883334": {
-  "type": "trivia",
-  "text": "Find out when IHOP opened its first restaurant.",
-  "question": "In what year did IHOP open its first restaurant in Toluca Lake, California?",
-  "options": [
-   "1972",
-   "1965",
-   "1949",
-   "1958"
-  ],
-  "answer": 3,
-  "fact": "Part of IHOP, which opened its first restaurant in Toluca Lake, California in 1958."
+  "type": "photo",
+  "text": "Take a photo of the IHOP sign on Southwest 40th Street, with the name in the shot."
  },
  "osm-w436033345": {
   "type": "trivia",
@@ -9510,7 +9195,7 @@
  "osm-w453591591": {
   "type": "trivia",
   "text": "Find out when Truluck's came to Brickell.",
-  "question": "In what year did the Miami Brickell location of Truluck's open?",
+  "question": "In what year did Truluck's open in Brickell?",
   "options": [
    "2001",
    "2016",
@@ -9518,7 +9203,7 @@
    "2010"
   ],
   "answer": 3,
-  "fact": "The Miami Brickell location opened in 2010."
+  "fact": "Opened in Brickell in 2010."
  },
  "osm-w461404528": {
   "type": "trivia",
@@ -9707,16 +9392,16 @@
  },
  "osm-w481648944": {
   "type": "trivia",
-  "text": "Find out where Milos Miami fits in the Milos family.",
-  "question": "Estiatorio Milos Miami opened in 2012 as which Milos location?",
+  "text": "Find out when Milos opened in Miami.",
+  "question": "In what year did Estiatorio Milos Miami open?",
   "options": [
-   "First",
-   "Second",
-   "Tenth",
-   "Fifth"
+   "2002",
+   "2007",
+   "2012",
+   "2017"
   ],
-  "answer": 3,
-  "fact": "Opened in 2012 as the fifth Milos location founded by restaurateur Costas Spiliadis."
+  "answer": 2,
+  "fact": "Opened in 2012."
  },
  "osm-w483322279": {
   "type": "trivia",
@@ -9818,7 +9503,7 @@
    "Alhambra Circle"
   ],
   "answer": 3,
-  "fact": "The park is at 4650 Alhambra Circle in Coral Gables."
+  "fact": "The park is on Alhambra Circle in Coral Gables."
  },
  "osm-w564987068": {
   "type": "photo",
@@ -9912,7 +9597,7 @@
    "Jazz music"
   ],
   "answer": 0,
-  "fact": "Honors Enrique Cepero, a Coral Gables resident and award-winning cancer researcher who died at 33."
+  "fact": "Honors Enrique Cepero, a Coral Gables resident and cancer researcher who died at 33."
  },
  "osm-w624952975": {
   "type": "trivia",
@@ -10255,7 +9940,7 @@
  "panther-coffee-wynwood": {
   "type": "trivia",
   "text": "Find out when Panther Coffee was founded.",
-  "question": "In what year was Panther Coffee founded by Leticia and Joel Pollock?",
+  "question": "In what year was Panther Coffee founded in Miami?",
   "options": [
    "2001",
    "2015",
@@ -10263,20 +9948,20 @@
    "2010"
   ],
   "answer": 3,
-  "fact": "Founded in 2010 by Leticia and Joel Pollock"
+  "fact": "Panther Coffee was founded in Miami in 2010."
  },
  "peacock-park-coconut-grove": {
   "type": "trivia",
-  "text": "Find out what the Peacocks opened here in 1882.",
-  "question": "What did the Peacock family open on the Peacock Park site in 1882?",
+  "text": "Find out how big Peacock Park is.",
+  "question": "How many acres does bayfront Peacock Park cover?",
   "options": [
-   "The Bay View Inn",
-   "The Grove House",
-   "The Coconut Inn",
-   "The Bayshore Hotel"
+   "2.5",
+   "9.4",
+   "25",
+   "94"
   ],
-  "answer": 0,
-  "fact": "The Peacock family opened the Bay View Inn on this site in 1882"
+  "answer": 1,
+  "fact": "Today the 9.4-acre bayfront park has a baseball field, tennis and basketball courts, and a skatepark."
  },
  "perez-art-museum-miami": {
   "type": "trivia",
@@ -10289,7 +9974,7 @@
    "Herzog & de Meuron"
   ],
   "answer": 3,
-  "fact": "Designed by Pritzker-winning architects Herzog & de Meuron"
+  "fact": "Its building was designed by the Swiss architects Herzog & de Meuron."
  },
  "pinecrest-gardens": {
   "type": "trivia",
@@ -10322,17 +10007,8 @@
   "fact": "Originally called FIU Community Stadium"
  },
  "regatta-park": {
-  "type": "trivia",
-  "text": "Find out which marina Regatta Park looks out on.",
-  "question": "Which marina does Regatta Park in Coconut Grove overlook?",
-  "options": [
-   "Bayside Marina",
-   "Crandon Park Marina",
-   "Dinner Key marina",
-   "Haulover Marina"
-  ],
-  "answer": 2,
-  "fact": "Overlooks Biscayne Bay and the Dinner Key marina"
+  "type": "photo",
+  "text": "Take a photo at Regatta Park with Biscayne Bay and the Dinner Key boats in the background."
  },
  "rubell-museum": {
   "type": "trivia",
@@ -10340,12 +10016,12 @@
   "question": "What did the Rubell Museum move into in 2019?",
   "options": [
    "A former bank",
-   "A former warehouse complex",
+   "Former industrial buildings",
    "A former school",
    "A former department store"
   ],
   "answer": 1,
-  "fact": "Moved to a former warehouse complex in 2019"
+  "fact": "In 2019 it moved to six former industrial buildings in Allapattah redesigned by Selldorf Architects."
  },
  "sanguich-de-miami": {
   "type": "trivia",
@@ -10380,7 +10056,7 @@
  "south-beach": {
   "type": "trivia",
   "text": "Find out when South Beach got its Art Deco comeback.",
-  "question": "In what decade did South Beach have its Art Deco revival?",
+  "question": "South Beach's renaissance, after decades as a retirement community, came late in which decade?",
   "options": [
    "1950s",
    "1960s",
@@ -10388,7 +10064,7 @@
    "2000s"
   ],
   "answer": 2,
-  "fact": "Fell into decline mid-century before a 1980s Art Deco revival"
+  "fact": "From the mid-1960s through the 1980s it was largely a retirement community, before a late-1980s renaissance."
  },
  "south-pointe-park-and-pier": {
   "type": "trivia",
@@ -10405,16 +10081,16 @@
  },
  "superblue-miami": {
   "type": "trivia",
-  "text": "Find out when Superblue Miami opened.",
-  "question": "In what year did Superblue Miami open?",
+  "text": "Count the lights in Rafael Lozano-Hemmer's heartbeat artwork.",
+  "question": "How many lights glow to visitors' heartbeats in Rafael Lozano-Hemmer's artwork at Superblue Miami?",
   "options": [
-   "2011",
-   "2016",
-   "2021",
-   "2024"
+   "300",
+   "3,000",
+   "30,000",
+   "300,000"
   ],
-  "answer": 2,
-  "fact": "Opened in 2021 in Miami's Allapattah district"
+  "answer": 1,
+  "fact": "Rafael Lozano-Hemmer's interactive biometric artwork has 3,000 lights glowing to the rhythm of visitors' heartbeats."
  },
  "surfside-beach": {
   "type": "photo",
@@ -10441,10 +10117,10 @@
    "A hotel",
    "A post office",
    "A synagogue",
-   "The city's public library and art center"
+   "The Miami Beach Public Library"
   ],
   "answer": 3,
-  "fact": "Originally the city's public library and art center"
+  "fact": "The museum's structure includes what was formerly the Miami Beach Public Library."
  },
  "the-biltmore-hotel": {
   "type": "trivia",
@@ -10474,16 +10150,16 @@
  },
  "time-out-market-miami": {
   "type": "trivia",
-  "text": "Find out how Time Out Market Miami picks its vendors.",
-  "question": "How are the vendors at Time Out Market Miami chosen?",
+  "text": "Find out when Time Out Market Miami opened.",
+  "question": "In what year did Time Out Market Miami open in South Beach?",
   "options": [
-   "Based on Time Out's reviews",
-   "By a public vote each year",
-   "By a random lottery",
-   "By the highest rent bid"
+   "2009",
+   "2014",
+   "2019",
+   "2023"
   ],
-  "answer": 0,
-  "fact": "Vendors are chosen based on Time Out's reviews"
+  "answer": 2,
+  "fact": "A curated food market that opened in South Beach in 2019."
  },
  "tower-theater-miami": {
   "type": "trivia",
@@ -10529,13 +10205,13 @@
   "text": "Find out how old the Venetian Causeway is.",
   "question": "In what year did the Venetian Causeway open?",
   "options": [
-   "1906",
-   "1926",
-   "1946",
-   "1966"
+   "1905",
+   "1925",
+   "1945",
+   "1965"
   ],
   "answer": 1,
-  "fact": "The oldest causeway connecting Miami and Miami Beach, opened in 1926"
+  "fact": "The original causeway and bridges opened in 1925, replacing the wooden Collins Bridge between Miami and Miami Beach."
  },
  "venetian-pool": {
   "type": "trivia",
@@ -10544,24 +10220,15 @@
   "options": [
    "A drained lake",
    "An old reservoir",
-   "A coral rock quarry",
+   "An old limestone quarry",
    "A cattle pasture"
   ],
   "answer": 2,
-  "fact": "Created in 1924 from a coral rock quarry"
+  "fact": "Opened in 1924 as the Venetian Casino, it was created from an old limestone quarry abandoned in 1921."
  },
  "versailles-restaurant": {
-  "type": "trivia",
-  "text": "Find out how long Versailles has been around.",
-  "question": "In what year did Versailles Restaurant open?",
-  "options": [
-   "1971",
-   "1959",
-   "1984",
-   "1965"
-  ],
-  "answer": 0,
-  "fact": "Opened in 1971 and calls itself 'The World's Most Famous Cuban Restaurant'"
+  "type": "photo",
+  "text": "Take a photo of the Versailles Restaurant sign on Calle Ocho, with the name in the shot."
  },
  "vizcaya-museum-and-gardens": {
   "type": "trivia",
@@ -10591,7 +10258,7 @@
    "Florida State University"
   ],
   "answer": 1,
-  "fact": "A design museum run by Florida International University"
+  "fact": "A museum, library, and research center that has been a division of Florida International University since 1997."
  },
  "world-erotic-art-museum": {
   "type": "photo",
@@ -10634,7 +10301,7 @@
    "Weiss"
   ],
   "answer": 2,
-  "fact": "Run by baker Zak Stern"
+  "fact": "Founded by Miami native Zak H. Stern, who left pharmacy school in 2007 to pursue traditional crafts like bread."
  },
  "zoo-miami": {
   "type": "trivia",

@@ -1,35 +1,62 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PLACE_PACKS } from './placePacks.manifest.js';
+import { isCleanFact } from '../lib/factBullets.js';
 import { getRegion } from './regions';
 
 // Miami facts pass (owner, 2026-12-08): every Miami place's landmark page
 // shows plain facts. No opinion words, prices, opening hours, weekly
 // schedules, ratings or rankings, "Address:" lines or em/en dashes; each
-// sourced fact cites an https page.
+// fact cites an https page (pass 2, 2026-12-09: a fact without a source is
+// dropped, built-in landmarks and packs alike).
 const packed = PLACE_PACKS.filter((p) => p.region === 'miami').flatMap((p) => JSON.parse(readFileSync(`public/${p.file}`, 'utf8')));
 const ALL = [...getRegion('miami').landmarks, ...packed];
 
 const BANNED =
-  /\b(best|famous|world-famous|iconic|must-see|amazing|hidden gem|charming|stunning|legendary|renowned|spectacular|beloved|favorite|favourite|delicious|popular)\b|[–—$]|^Address:|\b(opening|business|operating|happy|peak|visiting|weekday|weekend) hours?\b|\bhours (of operation|vary)\b|\b24[- ]hours? (a day|daily|club|cafe|café|diner|restaurant|sidewalk|service|location|spot|bar|eatery|store)|\bopen 24\b|\bopens? (daily|from|until|late|around the clock|at)\b|\bcloses? at\b|until midnight|24\/7|\b[ap]\.m\.|\b\d{1,2}(:\d\d)? ?[ap]m\b|\b(ranked|rankings?|rated|ratings?)\b|\bcosts?\b|\bfees?\b/i;
+  /\b(best|famous|world-famous|iconic|must-see|amazing|hidden gem|charming|stunning|legendary|renowned|spectacular|beloved|favou?rites?|delicious|popular)\b|[–—$]|^Address:|\b(opening|business|operating|happy|peak|visiting|weekday|weekend) hours?\b|\bhours (of operation|vary)\b|\b24[- ]hours? (a day|daily|club|cafe|café|diner|restaurant|sidewalk|service|location|spot|bar|eatery|store)|\bopen 24\b|\bopens? (daily|from|until|late|around the clock|at)\b|\bcloses? at\b|until midnight|24\/7|\b[ap]\.m\.|\b\d{1,2}(:\d\d)? ?[ap]m\b|\b(ranked|rankings?|rated|ratings?)\b|\bcosts?\b|\bfees?\b/i;
 // Weekly schedules: "Open Sunday through Friday", "Closed on Mondays", "on
-// Thursdays", "Friday nights are ...". "TGI Fridays" is a name.
+// Thursdays", "Friday nights are ...", "every Tuesday", "Saturday nights",
+// "first Friday of", "Friday is House Party Friday". "TGI Fridays", "Good
+// Friday" and "Black Friday" are names.
 const DAY = '(?:sun|mon|tues|wednes|thurs|fri|satur)day';
-const SCHEDULE = new RegExp(`\\b(?:open|closed)\\s+(?:on\\s+)?${DAY}s?\\b|(?<!\\bTGI\\s)\\b${DAY}s\\b|\\b${DAY}\\s+(?:through|to)\\s+${DAY}\\b|\\bnights\\s+are\\b`, 'i');
+const NAMED = '(?<!\\b(?:TGI|Good|Black)\\s)';
+const SCHEDULE = new RegExp(
+  `\\b(?:open|closed)\\s+(?:on\\s+)?${DAY}s?\\b|(?<!\\bTGI\\s)\\b${DAY}s\\b|\\b${DAY}\\s+(?:through|to)\\s+${DAY}\\b|\\bnights\\s+are\\b` +
+    `|\\bevery\\s+(?:other\\s+)?${DAY}\\b|${NAMED}\\b${DAY}\\s+(?:nights|mornings|afternoons|evenings)\\b|\\b(?:first|second|third|fourth|last)\\s+${DAY}\\s+of\\b`,
+  'i'
+);
+const DAY_IS = new RegExp(`${NAMED}\\b(?:Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day\\s+(?:[a-z][\\w'’-]*\\s+){0,4}(?:is|are)\\b`);
 
-// Facts a trivia mission's answer comes from (scripts/missions/miami.json
-// `fact`, kept verbatim): they stay until the mission is rewritten.
-const MISSION_FACTS = new Set([
-  "Opened in 1971 and calls itself 'The World's Most Famous Cuban Restaurant'",
-  'A 24-hour sidewalk café on Ocean Drive, opened in 1988',
-  'Known for a no-reservations policy and long waits at peak hours',
-  'Famous for the pan con minuta, a fried snapper filet on a Cuban roll',
-  "Operates as Mary's Cafe and Coin Laundry, a 24-hour cafe inside a laundromat.",
-]);
+// Miami's own stricter rules (re-review, 2026-12-09). isCleanFact is
+// app-wide, so it only flags a sentence that is nothing but an address; here
+// any street number is out. No rankings ("largest", "oldest", "one of the
+// most", "third-largest", "bills itself as the first"), no chain lines
+// ("third South Florida location of", "flagship of", "This Coral Gables
+// location", "Hospitality", "sister company", "The first La Carreta
+// opened"), and no "known for", "authentic", awards, all-day or late-night
+// service, tolls or ticketing. A plaque's inscription is quoted as is.
+const STREET_NUMBER = /(?<!\b(?:[Ii]n|[Ss]ince|[Uu]ntil|[Bb]y|[Ff]rom|[Oo]f|[Tt]o|[Bb]efore|[Aa]fter|[Aa]round|[Cc]irca)\s)\b\d{1,5}(?:\s*(?:and|&)\s*\d{1,5})?\s+(?:(?:[NSEW]{1,2}\.?|North|South|East|West)\s+)?(?:\d{1,3}(?:st|nd|rd|th)|[A-Z][\w'.]*)(?:\s+[A-Z][\w'.]*){0,2}\s+(?:St|Street|Ave|Avenue|Blvd|Boulevard|Rd|Road|Dr|Drive|Way|Ct|Court|Pl|Place|Ter|Terrace|Hwy|Highway|Causeway|Plaza|Lane|Ln|Trail|Circle|Parkway|Pkwy|Run|Mile)\b/;
+const RANKING = /^(?!Inscription:).*(?:\b(?:largest|biggest|oldest|tallest|longest|highest|busiest|smallest|newest|highest-grossing)\b|\b(?:second|third|fourth|fifth)-(?:largest|oldest|tallest|biggest)\b|\bone of the (?:\w+est|most|largest)\b|\b(?:among|some of) the (?:\w+est|most)\b|\b(?:bills|billed|describes|described|calls) (?:itself |it )?as (?:the |an? )?(?:\w+'s )?(?:first|only|oldest|largest|most|original)\b)/i;
+const CHAIN_MIAMI = /\b(?:first|second|third|fourth|fifth|sixth|seventh|\d+(?:st|nd|rd|th)) (?:[\w&'.+-]+ ){0,4}(?:location|outpost|branch)s?\b|\b[Ff]lagship of\b|\b[Ff]lagship (?:gallery|concept|location|store|restaurant|theater)\b|\b(?:[Tt]his|[Ii]ts|[Aa]) (?:[A-Z][\w&'.+-]* ){1,4}location\b|\b(?:[Ww]ith|[Hh]as) a location\b|\bsister company\b|\bHospitality\b|\brestaurant brand\b|\bThe first [A-Z][\w&'.]*(?: [A-Z][\w&'.]*)* (?:opened|location)\b/;
+const OPINION_MIAMI = /\bknown for\b|\bauthentic\b|\belaborate\b|\bJames Beard\b|\ball[- ]day\b|\baround the clock\b|\blate[- ]night\b|\btolls?\b(?! plaza)|\bseparate tickets\b/i;
+
+// "Free" as a cost is a price too (owner: no prices): "free parking", "free
+// live musical acts", "free fitness classes", "free Wi-Fi". Other senses
+// stay: free-range, gluten-free, contact-free, "fly free", "free land"
+// given in 1890s history, "free New Granada", free-press.
+const FREE_COST =
+  /\bfree\s+(?:[\w-]+\s+){0,3}?(?:parking|admission|entry|wi-?fi|classes|events?|acts|programs?|courts|walks|membership|rides?|tours?)\b|\bfree to (?:visit|enter|use|play)\b/i;
 
 describe('Miami facts', () => {
   it('has no opinion words, prices, hours, weekly schedules, ratings, address lines or dashes', () => {
-    const bad = ALL.flatMap((l) => l.facts.filter((f) => (BANNED.test(f) || SCHEDULE.test(f)) && !MISSION_FACTS.has(f)).map((f) => `${l.id}: ${f}`));
+    const bad = ALL.flatMap((l) => l.facts.filter((f) => BANNED.test(f) || SCHEDULE.test(f) || DAY_IS.test(f)).map((f) => `${l.id}: ${f}`));
+    expect(bad).toEqual([]);
+  });
+
+  it('summaries and tips follow the same rules', () => {
+    const bad = ALL.flatMap((l) =>
+      ['summary', 'tip'].filter((k) => typeof l[k] === 'string' && (BANNED.test(l[k]) || SCHEDULE.test(l[k]) || DAY_IS.test(l[k]))).map((k) => `${l.id} ${k}: ${l[k]}`)
+    );
     expect(bad).toEqual([]);
   });
 
@@ -40,6 +67,58 @@ describe('Miami facts', () => {
         if (!l.facts.includes(f)) bad.push(`${l.id}: source for a missing fact: ${f}`);
         if (!/^https:\/\/[^\s"'<>]+$/.test(url)) bad.push(`${l.id}: ${url}`);
       }
+    expect(bad).toEqual([]);
+  });
+
+  // Review, 2026-12-09: no street addresses, brunch or weekly runs, chain,
+  // brand or restaurant-group lines, guide or review sites, or paid
+  // admission (isCleanFact's rules, shared with the fact bullets).
+  it('passes isCleanFact: addresses, recurring schedules, chain and brand lines, guides, admission', () => {
+    const bad = ALL.flatMap((l) => l.facts.filter((f) => !isCleanFact(f)).map((f) => `${l.id}: ${f}`));
+    expect(bad).toEqual([]);
+  });
+
+  it('has no street numbers, rankings, chain lines or "known for" wording', () => {
+    const rules = { STREET_NUMBER, RANKING, CHAIN_MIAMI, OPINION_MIAMI, FREE_COST };
+    const bad = ALL.flatMap((l) => l.facts.flatMap((f) => Object.entries(rules).filter(([, re]) => re.test(f)).map(([k]) => `${k} ${l.id}: ${f}`)));
+    expect(bad).toEqual([]);
+  });
+
+  it('those rules catch what they are meant to', () => {
+    for (const f of [
+      'One of the largest performing arts centers in the U.S.',
+      'The third-largest national park in the lower 48 states',
+      "Bills itself as Miami's oldest brewpub.",
+      "The Dadeland Macy's is the largest Macy's in Florida.",
+      'It is the third South Florida location of Café Bastille.',
+      'Flagship of the Bodega taqueria group.',
+      'This Coral Gables location offers a kids menu.',
+      'The first La Carreta opened on Calle Ocho in 1976.',
+      'Run by Groot Hospitality.',
+      'This downtown cafe at 240 North Miami Avenue opened in 2024.',
+      'Known for elaborate, theatrical food presentations.',
+      'Southbound drivers pay a toll.',
+      'The calm beach has concession stands, free parking and views of the skyline.',
+      'Its PIER 5 venue features free live musical acts.',
+      'Offers free public pickleball courts.',
+      "Offers a children's menu, free Wi-Fi and TVs.",
+      'Players get free lifetime membership to play.',
+    ])
+      expect([STREET_NUMBER, RANKING, CHAIN_MIAMI, OPINION_MIAMI, FREE_COST].some((re) => re.test(f)), f).toBe(true);
+    for (const f of [
+      'Spans about 750 acres in a cageless, free-range style',
+      'Offers a dedicated gluten-free menu.',
+      'Offers pickup as well as delivery, including a contact-free delivery option.',
+      "The butterflies it overlooks fly free in Fairchild's 25,000-square-foot Clinton Family Conservatory.",
+      'Tuttle gave Henry Flagler free land for a hotel and railroad station.',
+      'His campaign to free New Granada included the Battle of Boyaca in 1819.',
+      'Dan Paul won the Supreme Court free-press case Miami Herald Publishing Co. v. Tornillo.',
+    ])
+      expect(FREE_COST.test(f), f).toBe(false);
+  });
+
+  it('cites an https page for every fact, built-in and pack', () => {
+    const bad = ALL.flatMap((l) => l.facts.filter((f) => !/^https:\/\/[^\s"'<>]+$/.test(l.factSources?.[f] || '')).map((f) => `${l.id}: ${f}`));
     expect(bad).toEqual([]);
   });
 });
