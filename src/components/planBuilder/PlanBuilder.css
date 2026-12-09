@@ -585,6 +585,32 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
   color: var(--pb-text);
   font-variant-numeric: tabular-nums;
 }
+/* 3 to 5 of the place's facts, no heading (owner, 2026-12-09): body 15/22,
+   a small dot in the text color, no hairlines. Long facts wrap; the card
+   scrolls if they run past it. */
+.pb-sheet-bullets {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pb-sheet-bullets li {
+  position: relative;
+  padding: 3px 0 3px 16px;
+  color: var(--pb-text);
+  font-size: 15px;
+  line-height: 22px;
+  overflow-wrap: break-word;
+}
+.pb-sheet-bullets li::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 12px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
 .pb-sheet-actions {
   display: flex;
   flex-direction: column;

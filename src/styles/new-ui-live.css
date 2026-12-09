@@ -1477,59 +1477,31 @@ html[data-theme] body .route-step .card.it-stop .it-stop-desc {
 html[data-theme='dark'] body .route-step .card.it-stop .it-stop-desc {
   color: #a8a8a8;
 }
-/* Show more: "Why you need to go", three lines from Mapr. */
-html[data-theme] body .route-step .card.it-stop .it-stop-why {
-  padding: 12px 0 4px;
-  border-top: 1px solid var(--nl-line);
-}
-html[data-theme] body .route-step .card.it-stop .it-stop-why h5 {
-  margin: 0 0 6px;
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 700;
-  letter-spacing: -0.005em;
-}
-html[data-theme] body .route-step .card.it-stop .it-stop-why ul {
+/* Show more: 3 to 5 of the place's facts as plain bullets, no heading
+   (owner, 2026-12-09). Body 15/22, a small dot in the text color (no gold,
+   no icon), no hairlines between them; long facts wrap. */
+html[data-theme] body .route-step .card.it-stop .it-stop-bullets {
   margin: 0;
-  padding: 0;
+  padding: 6px 0 4px;
   list-style: none;
 }
-html[data-theme] body .route-step .card.it-stop .it-stop-why li {
+html[data-theme] body .route-step .card.it-stop .it-stop-bullets li {
   position: relative;
-  padding: 5px 0 5px 18px;
+  padding: 5px 0 5px 16px;
+  color: var(--nl-text);
   font-size: 15px;
   line-height: 22px;
+  overflow-wrap: break-word;
 }
-html[data-theme] body .route-step .card.it-stop .it-stop-why li::before {
+html[data-theme] body .route-step .card.it-stop .it-stop-bullets li::before {
   content: '';
   position: absolute;
-  left: 2px;
+  left: 3px;
   top: 14px;
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
-  background: var(--gold);
-}
-html[data-theme] body .route-step .card.it-stop .it-stop-why-wait span {
-  display: block;
-  height: 14px;
-  margin: 4px 0;
-  border-radius: 7px;
-  background: var(--nl-line);
-  animation: it-why-pulse 1.2s ease-in-out infinite alternate;
-}
-@keyframes it-why-pulse {
-  from {
-    opacity: 0.5;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  html[data-theme] body .route-step .card.it-stop .it-stop-why-wait span {
-    animation: none;
-  }
+  background: currentColor;
 }
 html[data-theme] body .route-step .card.it-stop .it-stop-name {
   margin: 0;
@@ -1962,18 +1934,12 @@ html[data-theme] body .mission-panel ul.mission-note li + li {
   }
 }
 
-/* Small icons before two headings (owner, 2026-11-19): a star before "Why
-   you need to go" (Mapr's lines, so gold) and a target before "Mission:". */
-html[data-theme] body .it-stop-why h5,
+/* A small icon before "Mission:" (owner, 2026-11-19). */
 html[data-theme] body .it-stop-mission h5,
 html[data-theme] body .mission-panel .mission-head {
   display: flex;
   align-items: center;
   gap: 6px;
-}
-html[data-theme] body .it-stop-why .it-stop-why-icon {
-  flex: none;
-  fill: var(--gold, #c9971a);
 }
 html[data-theme] body .mission-panel .mission-icon,
 html[data-theme] body .it-stop-mission .mission-icon {

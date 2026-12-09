@@ -173,7 +173,8 @@ describe('catalog text and image hygiene', () => {
     expect(all.some((l) => l.id === 'one-alhambra-plaza' || /alhambra (tower )?plaza/i.test(l.name))).toBe(false);
     expect(all.some((l) => l.id === 'miami-seaquarium' || /seaquarium/i.test(l.name))).toBe(false);
     // 881: Alhambra Tower Plaza (an office plaza mapped as a park) dropped too (owner, 2026-11-12).
-    expect(packed).toHaveLength(881);
+    // 869: 12 places closed for good dropped (overrides.json, 2026-12-08).
+    expect(packed).toHaveLength(869);
     expect(all.filter((l) => (l.categories || []).includes('airports')).map((l) => l.name)).toEqual(expect.arrayContaining(['Miami International Airport']));
     expect(all.map((l) => l.name)).toEqual(expect.arrayContaining(['Vizcaya Museum and Gardens', 'Wynwood Walls', 'The Kampong', 'World Erotic Art Museum', 'Venetian Pool']));
   });

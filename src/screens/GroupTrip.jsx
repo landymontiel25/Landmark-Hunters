@@ -503,7 +503,6 @@ export default function GroupTrip() {
               <StopCard
                 stop={l}
                 community={ratings[l.id]}
-                batch={orderedRoute}
                 visited={!!claimedMap[l.id]}
                 onOpen={() => openLandmark(region.id, l.id)}
                 onRemove={() => setLandmark(l, false)}
@@ -541,7 +540,7 @@ export default function GroupTrip() {
                 onChange={() => setLandmark(l, true)}
                 aria-label={`Add ${l.name} to the trip`}
               />
-              <StopCard stop={{ ...l, regionId: region.id }} community={ratings[l.id]} batch={[{ ...l, regionId: region.id }]} visited={!!claimedMap[l.id]} onOpen={() => openLandmark(region.id, l.id)} />
+              <StopCard stop={{ ...l, regionId: region.id }} community={ratings[l.id]} visited={!!claimedMap[l.id]} onOpen={() => openLandmark(region.id, l.id)} />
             </div>
           ))}
       </div>

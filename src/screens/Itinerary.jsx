@@ -1250,7 +1250,6 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
                 <StopCard
                   stop={stop}
                   community={ratings[stop.id]}
-                  batch={orderedRoute}
                   visited={!!claimedMap[stop.id]}
                   photo={myPhotos[stop.id]?.[0]}
                   onOpen={
