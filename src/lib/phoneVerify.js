@@ -65,18 +65,38 @@ async function sendNative(phoneNumber) {
   });
 }
 
+let recaptchaSlot = 0;
+
+// A fresh element inside the container for one attempt, or null when there's
+// no DOM or no container (then the verifier gets the ID and reports it).
+function recaptchaChild(containerId) {
+  const parent = typeof document !== 'undefined' && containerId ? document.getElementById(containerId) : null;
+  if (!parent) return null;
+  const child = document.createElement('div');
+  recaptchaSlot += 1;
+  child.id = `${containerId}-${recaptchaSlot}-${Math.random().toString(36).slice(2, 8)}`;
+  parent.appendChild(child);
+  return child;
+}
+
 async function sendWeb(phoneNumber, recaptchaContainerId) {
   // A fresh verifier every attempt: a used or failed one can't be reused.
-  const verifier = new RecaptchaVerifier(auth, recaptchaContainerId, { size: 'invisible' });
+  // Each one also gets its own element: clear() leaves an invisible widget in
+  // place, and grecaptcha refuses to render twice into the same element, so a
+  // reused container would fail every resend.
+  const child = recaptchaChild(recaptchaContainerId);
+  let verifier = null;
   try {
+    verifier = new RecaptchaVerifier(auth, child || recaptchaContainerId, { size: 'invisible' });
     const verificationId = await new PhoneAuthProvider(auth).verifyPhoneNumber(phoneNumber, verifier);
     return { verificationId };
   } finally {
     try {
-      verifier.clear();
+      verifier?.clear();
     } catch {
       /* already gone */
     }
+    child?.remove();
   }
 }
 
@@ -145,12 +165,15 @@ const MESSAGE_KINDS = [
   [/not implemented|unimplemented|unavailable|not available|app not authorized|url scheme|set-?up/i, 'unavailable'],
 ];
 
-export function phoneErrorKind(err) {
+// `phase` is 'send' (texting the code) or 'confirm' (checking it). Anything
+// unmapped, like a dropped connection, reads as the step that failed.
+export function phoneErrorKind(err, { phase = 'send' } = {}) {
+  const fallback = phase === 'confirm' ? 'confirm-failed' : 'send-failed';
   const code = typeof err?.code === 'string' ? err.code : '';
   if (CODE_KINDS[code]) return CODE_KINDS[code];
   const message = typeof err === 'string' ? err : String(err?.message || '');
   for (const [re, kind] of MESSAGE_KINDS) if (re.test(message)) return kind;
-  return 'send-failed';
+  return fallback;
 }
 
 const MESSAGES = {
@@ -161,6 +184,7 @@ const MESSAGES = {
   'too-many': 'Too many tries. Wait a few minutes, then try again.',
   unavailable: "Phone verification isn't working right now. Try again in a minute.",
   'send-failed': "We couldn't send the text. Check your connection and try again.",
+  'confirm-failed': "We couldn't check that code. Check your connection and try again.",
 };
 
 export function phoneErrorMessage(kind) {

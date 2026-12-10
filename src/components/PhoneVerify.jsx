@@ -41,7 +41,7 @@ export default function PhoneVerify({ onDone }) {
       await confirmPhoneCode(verificationId.current, code.trim());
       onDone?.();
     } catch (e) {
-      setError(phoneErrorMessage(phoneErrorKind(e)));
+      setError(phoneErrorMessage(phoneErrorKind(e, { phase: 'confirm' })));
     } finally {
       setBusy(false);
     }

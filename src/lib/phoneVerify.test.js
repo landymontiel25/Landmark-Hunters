@@ -1,6 +1,8 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
 afterEach(() => {
+  document.body.innerHTML = '';
   vi.resetModules();
   vi.clearAllMocks();
   vi.useRealTimers();
@@ -113,6 +115,22 @@ describe('phoneErrorKind / phoneErrorMessage', () => {
     expect(mod.phoneErrorKind('too many tries')).toBe('too-many');
   });
 
+  it('reads unmapped failures as the step that failed', async () => {
+    const { mod } = await setup();
+    const network = { code: 'auth/network-request-failed', message: 'Firebase: Error (auth/network-request-failed).' };
+    expect(mod.phoneErrorKind(network)).toBe('send-failed');
+    expect(mod.phoneErrorKind(network, { phase: 'send' })).toBe('send-failed');
+    expect(mod.phoneErrorKind(network, { phase: 'confirm' })).toBe('confirm-failed');
+    expect(mod.phoneErrorKind({ code: 'auth/something-new' }, { phase: 'confirm' })).toBe('confirm-failed');
+    expect(mod.phoneErrorKind(undefined, { phase: 'confirm' })).toBe('confirm-failed');
+    // Mapped kinds stay the same on the code step.
+    expect(mod.phoneErrorKind({ code: 'auth/credential-already-in-use' }, { phase: 'confirm' })).toBe('used');
+    expect(mod.phoneErrorKind({ code: 'auth/invalid-verification-code' }, { phase: 'confirm' })).toBe('wrong-code');
+    expect(mod.phoneErrorKind({ code: 'auth/code-expired' }, { phase: 'confirm' })).toBe('expired');
+    expect(mod.phoneErrorKind({ code: 'auth/too-many-requests' }, { phase: 'confirm' })).toBe('too-many');
+    expect(mod.phoneErrorKind(new Error('Invalid verification code.'), { phase: 'confirm' })).toBe('wrong-code');
+  });
+
   it('has the exact copy for every kind', async () => {
     const { mod } = await setup();
     expect(mod.phoneErrorMessage('used')).toBe('This number is already used by another account.');
@@ -122,6 +140,7 @@ describe('phoneErrorKind / phoneErrorMessage', () => {
     expect(mod.phoneErrorMessage('too-many')).toBe('Too many tries. Wait a few minutes, then try again.');
     expect(mod.phoneErrorMessage('unavailable')).toBe("Phone verification isn't working right now. Try again in a minute.");
     expect(mod.phoneErrorMessage('send-failed')).toBe("We couldn't send the text. Check your connection and try again.");
+    expect(mod.phoneErrorMessage('confirm-failed')).toBe("We couldn't check that code. Check your connection and try again.");
   });
 
   it('shows the already-used copy for a number on another account', async () => {
@@ -142,6 +161,68 @@ describe('sendPhoneCode on the web', () => {
     expect(verifiers[1].args).toEqual([fb.auth, 'box', { size: 'invisible' }]);
     expect(verifiers.every((v) => v.clear.mock.calls.length === 1)).toBe(true);
     expect(calls.verifyPhoneNumber).toHaveBeenLastCalledWith('+13055550100', verifiers[1]);
+  });
+
+  it('renders each attempt into its own child element and removes it, so resends work', async () => {
+    // Like grecaptcha: an invisible widget stays in its element after clear(),
+    // so a second verifier on the same element throws.
+    const used = new Set();
+    const made = [];
+    class RecaptchaVerifier {
+      constructor(a, containerOrId, opts) {
+        const el = typeof containerOrId === 'string' ? document.getElementById(containerOrId) : containerOrId;
+        if (!el) throw Object.assign(new Error('argument-error'), { code: 'auth/argument-error' });
+        if (used.has(el) || used.has(el.id)) throw new Error('reCAPTCHA has already been rendered in this element');
+        used.add(el);
+        used.add(el.id);
+        this.el = el;
+        this.opts = opts;
+        this.clear = vi.fn();
+        made.push(this);
+      }
+    }
+    const box = document.createElement('div');
+    box.id = 'box';
+    document.body.appendChild(box);
+    const { mod, calls } = await setup({ authMock: { RecaptchaVerifier } });
+    const seenChildren = [];
+    calls.verifyPhoneNumber.mockImplementation(async (_n, v) => {
+      seenChildren.push(v.el.parentNode === box);
+      return `vid-${made.length}`;
+    });
+
+    // Send, Resend code, then Change number and Send again.
+    await expect(mod.sendPhoneCode('+13055550100', { recaptchaContainerId: 'box' })).resolves.toEqual({ verificationId: 'vid-1' });
+    await expect(mod.sendPhoneCode('+13055550100', { recaptchaContainerId: 'box' })).resolves.toEqual({ verificationId: 'vid-2' });
+    calls.verifyPhoneNumber.mockRejectedValueOnce({ code: 'auth/network-request-failed' });
+    await expect(mod.sendPhoneCode('+13055550101', { recaptchaContainerId: 'box' })).rejects.toMatchObject({ code: 'auth/network-request-failed' });
+    await expect(mod.sendPhoneCode('+13055550101', { recaptchaContainerId: 'box' })).resolves.toEqual({ verificationId: 'vid-4' });
+
+    expect(made).toHaveLength(4);
+    expect(new Set(made.map((v) => v.el)).size).toBe(4);
+    expect(new Set(made.map((v) => v.el.id)).size).toBe(4);
+    expect(made.every((v) => v.el !== box && v.el.id.startsWith('box-'))).toBe(true);
+    expect(made.every((v) => v.opts.size === 'invisible')).toBe(true);
+    expect(seenChildren.slice(0, 2)).toEqual([true, true]);
+    expect(made.every((v) => v.clear.mock.calls.length === 1)).toBe(true);
+    // Every child is gone again, and the container itself stays.
+    expect(box.childNodes).toHaveLength(0);
+    expect(document.getElementById('box')).toBe(box);
+  });
+
+  it('removes the child even when the verifier itself fails to build', async () => {
+    class RecaptchaVerifier {
+      constructor() {
+        throw new Error('reCAPTCHA has already been rendered in this element');
+      }
+    }
+    const box = document.createElement('div');
+    box.id = 'box';
+    document.body.appendChild(box);
+    const { mod, calls } = await setup({ authMock: { RecaptchaVerifier } });
+    await expect(mod.sendPhoneCode('+13055550100', { recaptchaContainerId: 'box' })).rejects.toThrow('already been rendered');
+    expect(calls.verifyPhoneNumber).not.toHaveBeenCalled();
+    expect(box.childNodes).toHaveLength(0);
   });
 
   it('refuses a bad number without sending', async () => {

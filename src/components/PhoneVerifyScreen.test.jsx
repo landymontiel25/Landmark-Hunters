@@ -10,12 +10,15 @@ const MESSAGES = {
   'wrong-code': "That code didn't work. Check it and try again.",
   'invalid-number': "That number doesn't look right. Check it and try again.",
   'send-failed': "We couldn't send the text. Check your connection and try again.",
+  'confirm-failed': "We couldn't check that code. Check your connection and try again.",
   'too-many': 'Too many tries. Wait a few minutes, then try again.',
   unavailable: "Phone verification isn't working right now. Try again in a minute.",
 };
 const phone = {
   sendPhoneCode: vi.fn(async () => ({ verificationId: 'vid-1' })),
   confirmPhoneCode: vi.fn(async () => ({ uid: 'u', phoneNumber: '+13055550100' })),
+  // Like the real one: anything unmapped reads as the step that failed.
+  phoneErrorKind: vi.fn((err, { phase = 'send' } = {}) => err?.kind || (phase === 'confirm' ? 'confirm-failed' : 'send-failed')),
 };
 vi.mock('../lib/phoneVerify', () => ({
   // Like the real one: 10 digits are US, E.164 passes through.
@@ -26,7 +29,7 @@ vi.mock('../lib/phoneVerify', () => ({
   },
   sendPhoneCode: (...args) => phone.sendPhoneCode(...args),
   confirmPhoneCode: (...args) => phone.confirmPhoneCode(...args),
-  phoneErrorKind: (err) => err?.kind || 'send-failed',
+  phoneErrorKind: (...args) => phone.phoneErrorKind(...args),
   phoneErrorMessage: (kind) => MESSAGES[kind] || MESSAGES['send-failed'],
 }));
 
@@ -138,6 +141,40 @@ describe('PhoneVerifyScreen', () => {
     await enterCode(el, '123456');
     expect(phone.confirmPhoneCode).toHaveBeenLastCalledWith('vid-1', '123456');
     expect(onVerified).toHaveBeenCalledTimes(1);
+  });
+
+  it('a dropped connection on Verify says the code check failed, and Verify stays tappable', async () => {
+    const onVerified = vi.fn();
+    const el = await render({ onVerified });
+    await sendTo(el);
+    const network = Object.assign(new Error('Firebase: Error (auth/network-request-failed).'), { code: 'auth/network-request-failed' });
+    phone.confirmPhoneCode.mockImplementationOnce(async () => {
+      throw network;
+    });
+    await enterCode(el, '123456');
+    expect(phone.phoneErrorKind).toHaveBeenLastCalledWith(network, { phase: 'confirm' });
+    expect(el.querySelector('[role="alert"]').textContent).toBe("We couldn't check that code. Check your connection and try again.");
+    expect(el.textContent).not.toContain("We couldn't send the text");
+    // No "Try again" resend here: the code is still good, so Verify retries.
+    expect(button(el, 'Try again')).toBeFalsy();
+    expect(el.querySelector('#pv-code').value).toBe('123456');
+    expect(button(el, 'Verify').disabled).toBe(false);
+    expect(onVerified).not.toHaveBeenCalled();
+
+    await act(async () => button(el, 'Verify').click());
+    expect(phone.confirmPhoneCode).toHaveBeenCalledTimes(2);
+    expect(phone.confirmPhoneCode).toHaveBeenLastCalledWith('vid-1', '123456');
+    expect(onVerified).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failed send still reads as a failed send', async () => {
+    const el = await render();
+    phone.sendPhoneCode.mockImplementationOnce(async () => {
+      throw Object.assign(new Error('network'), { code: 'auth/network-request-failed' });
+    });
+    await sendTo(el);
+    expect(phone.phoneErrorKind).toHaveBeenLastCalledWith(expect.anything(), { phase: 'send' });
+    expect(el.querySelector('[role="alert"]').textContent).toBe(MESSAGES['send-failed']);
   });
 
   it('a number already on another account says so', async () => {

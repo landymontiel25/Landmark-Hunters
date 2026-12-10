@@ -16,11 +16,13 @@ export const PHONE_RECAPTCHA_ID = 'phone-verify-recaptcha';
 // Sending failed for a reason a second try can fix: "Try again" retries.
 const RETRY_KINDS = new Set(['send-failed', 'unavailable', 'too-many']);
 
-const kindOf = (err) => {
+// `phase` is 'send' or 'confirm', so an unknown failure names the right step.
+const kindOf = (err, phase = 'send') => {
+  const fallback = phase === 'confirm' ? 'confirm-failed' : 'send-failed';
   try {
-    return phoneErrorKind(err) || 'send-failed';
+    return phoneErrorKind(err, { phase }) || fallback;
   } catch {
-    return 'send-failed';
+    return fallback;
   }
 };
 
@@ -86,8 +88,9 @@ export default function PhoneVerifyScreen({ onVerified }) {
       await confirmPhoneCode(verificationId, code.trim());
       ok = true;
     } catch (err) {
-      // A wrong code keeps everything as it is, so they can fix it and try again.
-      setError(messageOf(kindOf(err)));
+      // A wrong code or a dropped connection keeps everything as it is, so
+      // they can fix it (or just tap Verify again).
+      setError(messageOf(kindOf(err, 'confirm')));
     } finally {
       setBusy(false);
     }
