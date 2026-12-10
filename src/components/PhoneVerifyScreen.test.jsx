@@ -1,0 +1,204 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { createRoot } from 'react-dom/client';
+import { act } from 'react';
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+const MESSAGES = {
+  used: 'This number is already used by another account.',
+  'wrong-code': "That code didn't work. Check it and try again.",
+  'invalid-number': "That number doesn't look right. Check it and try again.",
+  'send-failed': "We couldn't send the text. Check your connection and try again.",
+  'too-many': 'Too many tries. Wait a few minutes, then try again.',
+  unavailable: "Phone verification isn't working right now. Try again in a minute.",
+};
+const phone = {
+  sendPhoneCode: vi.fn(async () => ({ verificationId: 'vid-1' })),
+  confirmPhoneCode: vi.fn(async () => ({ uid: 'u', phoneNumber: '+13055550100' })),
+};
+vi.mock('../lib/phoneVerify', () => ({
+  // Like the real one: 10 digits are US, E.164 passes through.
+  normalizePhone: (input) => {
+    const d = String(input || '').replace(/\D/g, '');
+    if (String(input).trim().startsWith('+')) return d.length >= 8 ? `+${d}` : null;
+    return d.length === 10 ? `+1${d}` : null;
+  },
+  sendPhoneCode: (...args) => phone.sendPhoneCode(...args),
+  confirmPhoneCode: (...args) => phone.confirmPhoneCode(...args),
+  phoneErrorKind: (err) => err?.kind || 'send-failed',
+  phoneErrorMessage: (kind) => MESSAGES[kind] || MESSAGES['send-failed'],
+}));
+
+let container;
+let root;
+beforeEach(() => {
+  phone.sendPhoneCode.mockImplementation(async () => ({ verificationId: 'vid-1' }));
+  phone.confirmPhoneCode.mockImplementation(async () => ({ uid: 'u', phoneNumber: '+13055550100' }));
+});
+afterEach(() => {
+  act(() => root?.unmount());
+  root = null;
+  container?.remove();
+  vi.clearAllMocks();
+});
+
+const kindError = (kind) => Object.assign(new Error(kind), { kind });
+
+async function render(props = {}) {
+  const { default: PhoneVerifyScreen } = await import('./PhoneVerifyScreen.jsx');
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  await act(async () => {
+    root = createRoot(container);
+    root.render(<PhoneVerifyScreen {...props} />);
+  });
+  return container;
+}
+
+const button = (el, text) => [...el.querySelectorAll('button')].find((b) => b.textContent.trim() === text);
+// React tracks input values, so set it through the native setter.
+function type(input, value) {
+  const set = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+  set.call(input, value);
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+async function sendTo(el, number = '305 555 0100') {
+  await act(async () => type(el.querySelector('input[type="tel"]'), number));
+  await act(async () => button(el, 'Send code').click());
+}
+async function enterCode(el, code) {
+  await act(async () => type(el.querySelector('#pv-code'), code));
+  await act(async () => button(el, 'Verify').click());
+}
+
+describe('PhoneVerifyScreen', () => {
+  it('shows the headline, the body, the phone field and "Send code", in that order', async () => {
+    const el = await render();
+    const title = el.querySelector('h1');
+    const body = el.querySelector('.pv-text');
+    const input = el.querySelector('input');
+    const send = button(el, 'Send code');
+    expect(title.textContent).toBe('Verify your number');
+    expect(body.textContent).toBe("We'll text you a code to confirm you're real.");
+    expect(input.type).toBe('tel');
+    expect(input.getAttribute('autocomplete')).toBe('tel');
+    expect(send).toBeTruthy();
+    const order = [title, body, input, send];
+    for (let i = 1; i < order.length; i += 1) {
+      expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    // The web path's reCAPTCHA has a stable home.
+    expect(el.querySelector('#phone-verify-recaptcha')).toBeTruthy();
+  });
+
+  it('has no skip, close or later control', async () => {
+    const el = await render();
+    const labels = [...el.querySelectorAll('button, a')].map((b) => `${b.textContent} ${b.getAttribute('aria-label') || ''}`.toLowerCase());
+    expect(labels.join('|')).not.toMatch(/skip|not now|later|close|cancel|×|✕/);
+    await sendTo(el);
+    const after = [...el.querySelectorAll('button, a')].map((b) => `${b.textContent} ${b.getAttribute('aria-label') || ''}`.toLowerCase());
+    expect(after.join('|')).not.toMatch(/skip|not now|later|close|cancel|×|✕/);
+  });
+
+  it('"Send code" texts the number and moves to the 6-digit code', async () => {
+    const el = await render();
+    await sendTo(el);
+    expect(phone.sendPhoneCode).toHaveBeenCalledWith('+13055550100', { recaptchaContainerId: 'phone-verify-recaptcha' });
+    const code = el.querySelector('#pv-code');
+    expect(code.getAttribute('inputmode')).toBe('numeric');
+    expect(code.getAttribute('autocomplete')).toBe('one-time-code');
+    expect(code.maxLength).toBe(6);
+    expect(button(el, 'Verify')).toBeTruthy();
+    expect(button(el, 'Resend code')).toBeTruthy();
+    expect(button(el, 'Change number')).toBeTruthy();
+    expect(button(el, 'Send code')).toBeFalsy();
+  });
+
+  it('a number that does not parse shows the error and sends nothing', async () => {
+    const el = await render();
+    await sendTo(el, '12');
+    expect(phone.sendPhoneCode).not.toHaveBeenCalled();
+    expect(el.querySelector('[role="alert"]').textContent).toBe(MESSAGES['invalid-number']);
+  });
+
+  it('a wrong code shows the error, keeps the code, and the next try succeeds', async () => {
+    const onVerified = vi.fn();
+    const el = await render({ onVerified });
+    await sendTo(el);
+    phone.confirmPhoneCode.mockImplementationOnce(async () => {
+      throw kindError('wrong-code');
+    });
+    await enterCode(el, '111111');
+    expect(el.querySelector('[role="alert"]').textContent).toBe("That code didn't work. Check it and try again.");
+    expect(el.querySelector('#pv-code').value).toBe('111111');
+    expect(button(el, 'Verify')).toBeTruthy();
+    expect(onVerified).not.toHaveBeenCalled();
+
+    await enterCode(el, '123456');
+    expect(phone.confirmPhoneCode).toHaveBeenLastCalledWith('vid-1', '123456');
+    expect(onVerified).toHaveBeenCalledTimes(1);
+  });
+
+  it('a number already on another account says so', async () => {
+    const onVerified = vi.fn();
+    const el = await render({ onVerified });
+    await sendTo(el);
+    phone.confirmPhoneCode.mockImplementationOnce(async () => {
+      throw kindError('used');
+    });
+    await enterCode(el, '123456');
+    expect(el.textContent).toContain('This number is already used by another account.');
+    expect(onVerified).not.toHaveBeenCalled();
+    // They can put in a different number.
+    await act(async () => button(el, 'Change number').click());
+    expect(el.querySelector('input[type="tel"]')).toBeTruthy();
+    expect(el.querySelector('[role="alert"]')).toBeFalsy();
+  });
+
+  it('a failed send shows the error and "Try again", which sends again', async () => {
+    const el = await render();
+    phone.sendPhoneCode.mockImplementationOnce(async () => {
+      throw kindError('send-failed');
+    });
+    await sendTo(el);
+    expect(el.querySelector('[role="alert"]').textContent).toBe(MESSAGES['send-failed']);
+    const retry = button(el, 'Try again');
+    expect(retry).toBeTruthy();
+    await act(async () => retry.click());
+    expect(phone.sendPhoneCode).toHaveBeenCalledTimes(2);
+    expect(phone.sendPhoneCode).toHaveBeenLastCalledWith('+13055550100', { recaptchaContainerId: 'phone-verify-recaptcha' });
+    expect(el.querySelector('#pv-code')).toBeTruthy();
+    expect(button(el, 'Try again')).toBeFalsy();
+  });
+
+  it.each(['unavailable', 'too-many'])('"Try again" also shows for %s', async (kind) => {
+    const el = await render();
+    phone.sendPhoneCode.mockImplementationOnce(async () => {
+      throw kindError(kind);
+    });
+    await sendTo(el);
+    expect(el.querySelector('[role="alert"]').textContent).toBe(MESSAGES[kind]);
+    expect(button(el, 'Try again')).toBeTruthy();
+  });
+
+  it('"Resend code" texts the same number again', async () => {
+    const el = await render();
+    await sendTo(el);
+    phone.sendPhoneCode.mockImplementationOnce(async () => ({ verificationId: 'vid-2' }));
+    await act(async () => button(el, 'Resend code').click());
+    expect(phone.sendPhoneCode).toHaveBeenCalledTimes(2);
+    expect(phone.sendPhoneCode).toHaveBeenLastCalledWith('+13055550100', { recaptchaContainerId: 'phone-verify-recaptcha' });
+    await enterCode(el, '123456');
+    expect(phone.confirmPhoneCode).toHaveBeenLastCalledWith('vid-2', '123456');
+  });
+
+  it('never throws: an error with no shape still shows a message', async () => {
+    const el = await render();
+    phone.sendPhoneCode.mockImplementationOnce(async () => {
+      throw undefined;
+    });
+    await sendTo(el);
+    expect(el.querySelector('[role="alert"]').textContent).toBe(MESSAGES['send-failed']);
+  });
+});

@@ -974,6 +974,13 @@ service cloud.firestore {
         // an older list over the cap may stay as it is, never grow
         || (resource != null && d.photoURLs == resource.data.get('photoURLs', null));
     }
+    // "Verified visit" on a review (verifiedVisit, verifiedVisitAt) is
+    // written only by the server (api/_lib/verifiedVisit.js) from a
+    // verified check-in. The author may keep it or remove it (a full set()
+    // over the review drops it), never set or change it.
+    function reviewServerFieldKept(k) {
+      return !(k in request.resource.data) || request.resource.data[k] == resource.data.get(k, null);
+    }
     match /reviews/{reviewId} {
       // A review (comment, stars, photos) is visible to: its own author, a
       // friend of the author, or anyone at all if the author's account is
@@ -1032,7 +1039,7 @@ service cloud.firestore {
         && reviewId == request.auth.uid + '_' + request.resource.data.landmarkId
         && request.resource.data.userId == request.auth.uid
         && reviewPhotosOk(request.resource.data)
-        && !request.resource.data.keys().hasAny(['reportedBy'])
+        && !request.resource.data.keys().hasAny(['reportedBy', 'verifiedVisit', 'verifiedVisitAt'])
         && request.resource.data.get('comment', '').size() <= 500 && plainText(request.resource.data.get('comment', ''))
         && reviewHiddenOk(request.resource.data)
         && reviewVisibilityOk(request.resource.data)
@@ -1053,6 +1060,8 @@ service cloud.firestore {
             && request.resource.data.userId == request.auth.uid
             && reviewPhotosOk(request.resource.data)
             && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['reportedBy', 'userId'])
+            && reviewServerFieldKept('verifiedVisit')
+            && reviewServerFieldKept('verifiedVisitAt')
             && request.resource.data.get('comment', '').size() <= 500
             // Only a new or changed comment is checked, so an old review that
             // already holds markup can still get its privacy copy synced.

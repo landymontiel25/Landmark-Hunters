@@ -1,0 +1,195 @@
+import { useState } from 'react';
+import { confirmPhoneCode, normalizePhone, phoneErrorKind, phoneErrorMessage, sendPhoneCode } from '../lib/phoneVerify';
+import './PhoneVerifyScreen.css';
+
+// "Verify your number": a brand-new account confirms its phone (Firebase
+// phone auth, lib/phoneVerify.js) before onboarding goes on
+// (lib/needsPhoneVerify.js decides who sees it). Full screen, one screen
+// tall, and no skip: the only way on is a confirmed code, which calls
+// onVerified. Two steps: the number and "Send code", then the 6-digit code
+// and "Verify", with "Resend code" and "Change number". Every error shows
+// inline in plain words and nothing here throws.
+
+// The web path's invisible reCAPTCHA renders into this (sendPhoneCode).
+export const PHONE_RECAPTCHA_ID = 'phone-verify-recaptcha';
+
+// Sending failed for a reason a second try can fix: "Try again" retries.
+const RETRY_KINDS = new Set(['send-failed', 'unavailable', 'too-many']);
+
+const kindOf = (err) => {
+  try {
+    return phoneErrorKind(err) || 'send-failed';
+  } catch {
+    return 'send-failed';
+  }
+};
+
+const messageOf = (kind) => {
+  try {
+    return phoneErrorMessage(kind) || 'Something went wrong. Try again.';
+  } catch {
+    return 'Something went wrong. Try again.';
+  }
+};
+
+export default function PhoneVerifyScreen({ onVerified }) {
+  const [phase, setPhase] = useState('phone'); // phone | code
+  const [phone, setPhone] = useState('');
+  // The number the code went to (E.164), for "Resend code".
+  const [sentTo, setSentTo] = useState(null);
+  const [verificationId, setVerificationId] = useState(null);
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  // The last send failed with a kind worth retrying: "Try again" resends to it.
+  const [retryTo, setRetryTo] = useState(null);
+
+  const send = async (number) => {
+    if (busy) return;
+    setError(null);
+    setRetryTo(null);
+    const e164 = (() => {
+      try {
+        return normalizePhone(number);
+      } catch {
+        return null;
+      }
+    })();
+    if (!e164) {
+      setError(messageOf('invalid-number'));
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await sendPhoneCode(e164, { recaptchaContainerId: PHONE_RECAPTCHA_ID });
+      if (!res?.verificationId) throw new Error('No verification ID');
+      setVerificationId(res.verificationId);
+      setSentTo(e164);
+      setCode('');
+      setPhase('code');
+    } catch (err) {
+      const kind = kindOf(err);
+      setError(messageOf(kind));
+      if (RETRY_KINDS.has(kind)) setRetryTo(e164);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const verify = async () => {
+    if (busy) return;
+    setError(null);
+    setRetryTo(null);
+    setBusy(true);
+    let ok = false;
+    try {
+      await confirmPhoneCode(verificationId, code.trim());
+      ok = true;
+    } catch (err) {
+      // A wrong code keeps everything as it is, so they can fix it and try again.
+      setError(messageOf(kindOf(err)));
+    } finally {
+      setBusy(false);
+    }
+    if (!ok) return;
+    try {
+      onVerified?.();
+    } catch {
+      /* the host moves on; nothing left to show here */
+    }
+  };
+
+  const changeNumber = () => {
+    setPhase('phone');
+    setVerificationId(null);
+    setCode('');
+    setError(null);
+    setRetryTo(null);
+  };
+
+  return (
+    <div className="pv" role="dialog" aria-modal="true" aria-labelledby="pv-title">
+      <div className="pv-body">
+        <h1 id="pv-title" className="pv-title">
+          Verify your number
+        </h1>
+        <p className="pv-text">We'll text you a code to confirm you're real.</p>
+
+        {phase === 'phone' ? (
+          <form
+            className="pv-form"
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              send(phone);
+            }}
+          >
+            <label className="pv-label" htmlFor="pv-phone">
+              Phone number
+            </label>
+            <input
+              id="pv-phone"
+              className="pv-input"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="+1 305 555 0100"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+            <button type="submit" className="pv-primary" disabled={busy || !phone.trim()} aria-busy={busy || undefined}>
+              Send code
+            </button>
+          </form>
+        ) : (
+          <form
+            className="pv-form"
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (code.length === 6) verify();
+            }}
+          >
+            <label className="pv-label" htmlFor="pv-code">
+              6-digit code
+            </label>
+            <p className="pv-sent">We sent it to {sentTo}.</p>
+            <input
+              id="pv-code"
+              className="pv-input pv-code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            />
+            <button type="submit" className="pv-primary" disabled={busy || code.length !== 6} aria-busy={busy || undefined}>
+              Verify
+            </button>
+            <div className="pv-links">
+              <button type="button" className="pv-link" disabled={busy} onClick={() => send(sentTo)}>
+                Resend code
+              </button>
+              <button type="button" className="pv-link" disabled={busy} onClick={changeNumber}>
+                Change number
+              </button>
+            </div>
+          </form>
+        )}
+
+        {error && (
+          <p className="pv-error" role="alert">
+            {error}
+          </p>
+        )}
+        {retryTo && (
+          <button type="button" className="pv-secondary" disabled={busy} onClick={() => send(retryTo)}>
+            Try again
+          </button>
+        )}
+      </div>
+      <div id={PHONE_RECAPTCHA_ID} className="pv-recaptcha" aria-hidden="true" />
+    </div>
+  );
+}

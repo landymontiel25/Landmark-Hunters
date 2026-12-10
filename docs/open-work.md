@@ -3,6 +3,47 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## "Verified visit" badge on ratings (2026-12-10)
+
+- **What shipped:** a review shows "Verified visit" only when the server has
+  confirmed its author has a verified check-in at that place: the place
+  page's reviews list (verified reviews listed first), your own rating line
+  on a place page, Landmarks tiles next to "Rated", and My Mapr Ratings.
+  Unverified ratings still show, without the badge.
+- **How:** `api/_lib/verifiedVisit.js` stamps `verifiedVisit` (+
+  `verifiedVisitAt`) on `reviews/{uid}_{landmarkId}`, called from
+  `api/verify-checkin.js` after a verified check-in and from
+  `api/review-verified-visit.js` after the app saves a rating, so either
+  order works. `firestore.rules` stops clients from setting or changing the
+  two fields.
+- **Open:** the `verifiedVisit` rules tests in `scripts/rules-test.mjs` run
+  in CI only; they weren't run locally because this machine has no Java for
+  the Firestore emulator.
+- **Open:** `CHECKIN_RADIUS_ON` is off, so a check-in from anywhere is
+  verified. Until the radius comes back, "Verified visit" means a real
+  check-in at a catalog place, not GPS-proven presence there.
+
+## Phone verification after sign-up (2026-12-10, NOT verified live)
+
+- **What:** a brand-new account verifies its phone number (Firebase Phone
+  Auth) before onboarding goes on: "Verify your number"
+  (`src/components/PhoneVerifyScreen.jsx`), no skip. Who sees it is
+  `src/lib/needsPhoneVerify.js`: signed in, not a guest, no `phoneNumber` on
+  the Firebase Auth record, and a new account in onboarding. Accounts that
+  finished onboarding are never asked.
+- **Where:** web sign-up (Profile shows it before `<Onboarding>`, also when
+  the flow auto-starts for a 'new' account, so a relaunch mid-flow asks
+  again); the iPhone guest run right after the sign-up step links the
+  account, and on a restart at or past sign-up (`OfficialOnboardingFlow`,
+  real mode only). The Test tab's lab has no phone step.
+- **Open:** the **Phone** sign-in provider must be enabled in the Firebase
+  console (Authentication > Sign-in method) or every send fails with
+  "Phone verification isn't working right now". Check the web's reCAPTCHA
+  domain list and the iOS native path on a device, light and dark mode.
+- **Open:** a number confirmed this session is remembered in memory only
+  until the auth user refreshes; a relaunch reads `phoneNumber` from Firebase
+  Auth again.
+
 ## Email verification removed for new accounts (2026-12-09)
 
 - **Why:** the owner wanted fake test accounts to run onboarding.

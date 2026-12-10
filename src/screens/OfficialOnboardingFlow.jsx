@@ -5,6 +5,7 @@ import { MaprBubble, MaprSays } from '../components/MaprTutorial';
 import OnboardingPitch from '../components/OnboardingPitch';
 import HeardFromQuestion from '../components/HeardFromQuestion';
 import SignInForm from '../components/SignInForm';
+import PhoneVerifyScreen from '../components/PhoneVerifyScreen';
 import TripCheckinStep from '../components/planBuilder/TripCheckinStep';
 import { HomeAsk } from './HometownTransition';
 import TrialOfferScreen from '../components/monetization/TrialOfferScreen';
@@ -58,6 +59,12 @@ import './OfficialOnboardingFlow.css';
 //   onProPushResult(granted)  the reminder ask's answer, before moving on.
 //   proProducts     the store's products as the host loaded them
 //                   (purchases loadProducts), for the plans' trial words.
+//   phoneNeeded     real flow only: the account sign-up just made (or a
+//                   restart found linked) has no verified number yet
+//                   (lib/needsPhoneVerify.js). From the sign-up step on,
+//                   "Verify your number" shows instead, with no skip, until
+//                   onPhoneVerified. A guest isn't asked before it links,
+//                   so the form still shows first. The lab never passes it.
 // Mapr Pro's screens: "Not now" and the X are onQuit; the last one
 // (the plans) moves on after a purchase or a restore, which past the last
 // step is onFinish. The lab's buy nothing.
@@ -316,6 +323,8 @@ function FlowStep({
   onProOfferShown,
   onProPushResult,
   proProducts = null,
+  phoneNeeded = false,
+  onPhoneVerified,
 }) {
   const lab = mode === 'lab';
   // What the lab's end card lists; the real flow saves as it goes instead.
@@ -399,6 +408,13 @@ function FlowStep({
         onClose={onQuit}
       />
     );
+  }
+
+  // The real sign-up made the account: its number comes before the tour and
+  // everything after it, here and on a restart at or past sign-up.
+  const signupAt = steps ? steps.indexOf('signup') : -1;
+  if (!lab && phoneNeeded && signupAt >= 0 && steps.indexOf(step) >= signupAt) {
+    return <PhoneVerifyScreen onVerified={onPhoneVerified} />;
   }
 
   if (step === 'commit') return <Commit mode={mode} trip={trip} onNext={(target, why) => (target ? go(target, why) : next(why))} />;

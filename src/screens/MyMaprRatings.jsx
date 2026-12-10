@@ -11,6 +11,7 @@ import { useToast, runOptimistic } from '../lib/ToastContext';
 import { friendlyError } from '../lib/friendlyError';
 import { SkeletonList } from '../components/Skeleton';
 import ErrorNotice from '../components/ErrorNotice';
+import VerifiedVisitBadge from '../components/ratings/VerifiedVisitBadge';
 
 // Everything rated through "Rate a Landmark" on Mapr Picks -- separate from
 // the check-ins list, since these are ratings-only claims (0 points, never
@@ -150,6 +151,8 @@ export default function MyMaprRatings() {
         >
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="checkin-name">{r.landmarkName}</div>
+            {/* Only when the server marked this review a verified visit. */}
+            <VerifiedVisitBadge review={r} />
             <div className="checkin-sub">{getRegion(r.region)?.name || r.region}</div>
             {r.highlights?.length > 0 && (
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>

@@ -1,47 +1,34 @@
-import { useEffect, useRef, useState } from 'react';
-import { RecaptchaVerifier, linkWithPhoneNumber } from 'firebase/auth';
-import { auth } from '../lib/firebase';
-import { friendlyError } from '../lib/friendlyError';
+import { useRef, useState } from 'react';
+import { confirmPhoneCode, normalizePhone, phoneErrorKind, phoneErrorMessage, sendPhoneCode } from '../lib/phoneVerify';
 
 // Links a phone number to the signed-in account (Firebase phone sign-in),
 // the proof a referral bonus needs (anti-farming item 3). Two steps: the
 // number, then the 6-digit code the text message brings. `onDone` runs once
-// the number is linked.
+// the number is linked. Sending and linking live in lib/phoneVerify, which
+// also covers the iOS app (native text, no reCAPTCHA in the web view).
 export default function PhoneVerify({ onDone }) {
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [step, setStep] = useState('number'); // number | code
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const confirmation = useRef(null);
-  const verifier = useRef(null);
+  const verificationId = useRef(null);
   const boxId = useRef(`phone-captcha-${Math.random().toString(36).slice(2)}`);
 
-  useEffect(
-    () => () => {
-      try {
-        verifier.current?.clear();
-      } catch {
-        /* already gone */
-      }
-    },
-    []
-  );
-
   const send = async () => {
-    const number = phone.replace(/[^\d+]/g, '');
-    if (!/^\+\d{8,15}$/.test(number)) {
+    const number = normalizePhone(phone);
+    if (!number) {
       setError('Enter your number with its country code, like +1 305 555 0100.');
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      if (!verifier.current) verifier.current = new RecaptchaVerifier(auth, boxId.current, { size: 'invisible' });
-      confirmation.current = await linkWithPhoneNumber(auth.currentUser, number, verifier.current);
+      const sent = await sendPhoneCode(number, { recaptchaContainerId: boxId.current });
+      verificationId.current = sent.verificationId;
       setStep('code');
     } catch (e) {
-      setError(friendlyError(e, "Couldn't send the code. Check the number and try again."));
+      setError(phoneErrorMessage(phoneErrorKind(e)));
     } finally {
       setBusy(false);
     }
@@ -51,11 +38,10 @@ export default function PhoneVerify({ onDone }) {
     setBusy(true);
     setError(null);
     try {
-      await confirmation.current.confirm(code.trim());
-      await auth.currentUser.getIdToken(true);
+      await confirmPhoneCode(verificationId.current, code.trim());
       onDone?.();
     } catch (e) {
-      setError(friendlyError(e, "That code didn't work. Check it and try again."));
+      setError(phoneErrorMessage(phoneErrorKind(e)));
     } finally {
       setBusy(false);
     }

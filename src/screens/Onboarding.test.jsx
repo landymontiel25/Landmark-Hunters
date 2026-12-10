@@ -45,6 +45,14 @@ const authStore = liveStore(null);
 const checkinStore = liveStore(null);
 const friendsStore = liveStore(null);
 const firstRun = { active: false, markDone: vi.fn() };
+// Firebase phone auth (lib/phoneVerify.js), pretend: any code but 000000 links.
+const phoneApi = {
+  send: vi.fn(async () => ({ verificationId: 'vid' })),
+  confirm: vi.fn(async (_id, code) => {
+    if (code === '000000') throw Object.assign(new Error('wrong'), { code: 'auth/invalid-verification-code' });
+    return { uid: 'linked' };
+  }),
+};
 
 const saved = {
   progress: vi.fn(async () => {}),
@@ -107,7 +115,8 @@ function FakePlanBuilder({ mode, initialCityId, onStepChange, onStart, onClose }
   );
 }
 
-async function renderFlow({ user = { uid: 'u', email: 'a@b.co', emailVerified: true }, isGuest = false, firstRunActive = false, profile = {}, isNew, coords = null, itinerary = {} } = {}) {
+// The default account already has a verified number (no phone gate).
+async function renderFlow({ user = { uid: 'u', email: 'a@b.co', emailVerified: true, phoneNumber: '+13055550100' }, isGuest = false, firstRunActive = false, profile = {}, isNew, coords = null, itinerary = {} } = {}) {
   authStore.state = { user, isGuest, loading: false, firebaseEnabled: true, startGuest: vi.fn(async () => null), resendVerification: vi.fn(), refreshUser: async () => {} };
   vi.doMock('../lib/AuthContext', () => ({ useAuth: () => authStore.use() }));
   firstRun.active = firstRunActive;
@@ -122,6 +131,13 @@ async function renderFlow({ user = { uid: 'u', email: 'a@b.co', emailVerified: t
     ),
   }));
   vi.doMock('../components/planBuilder/PlanBuilder', () => ({ default: FakePlanBuilder }));
+  vi.doMock('../lib/phoneVerify', () => ({
+    normalizePhone: (v) => (String(v).replace(/\D/g, '').length === 10 ? `+1${String(v).replace(/\D/g, '')}` : null),
+    sendPhoneCode: phoneApi.send,
+    confirmPhoneCode: phoneApi.confirm,
+    phoneErrorKind: (e) => (e?.code === 'auth/invalid-verification-code' ? 'wrong-code' : 'send-failed'),
+    phoneErrorMessage: (k) => (k === 'wrong-code' ? "That code didn't work. Check it and try again." : "We couldn't send the text. Check your connection and try again."),
+  }));
   // Sign-up links the guest (same uid, isGuest off); a used email signs into
   // that account instead (a different uid).
   vi.doMock('../components/SignInForm', () => ({
@@ -205,6 +221,21 @@ async function renderFlow({ user = { uid: 'u', email: 'a@b.co', emailVerified: t
 }
 
 const click = (el) => act(async () => el.click());
+const PHONE_TITLE = 'Verify your number';
+// Types into an input React owns.
+async function typeInto(input, value) {
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+// "Verify your number": the number, Send code, the code, Verify.
+async function verifyPhone(el, code = '123456') {
+  await typeInto(el.querySelector('input[type="tel"]'), '305 555 0100');
+  await click([...el.querySelectorAll('button')].find((b) => b.textContent === 'Send code'));
+  await typeInto(el.querySelector('#pv-code'), code);
+  await click([...el.querySelectorAll('button')].find((b) => b.textContent === 'Verify'));
+}
 // Mapr's line once the hometown is saved (SAY.homeSaved).
 const HOME_SAVED = "Got it. I'll remember it, so when you get back from a trip I can help you there too.";
 const button = (el, text) => [...el.querySelectorAll('button')].find((b) => b.textContent.includes(text));
@@ -1016,7 +1047,8 @@ describe('Onboarding: Mapr Pro screens', () => {
 
 describe('Onboarding: new email account', () => {
   it('goes straight into the flow unverified, with no verify step anywhere, and finishes to the map', async () => {
-    const user = { uid: 'u', email: 'test+1@example.com', emailVerified: false };
+    // Its number is verified already (the phone gate is its own test).
+    const user = { uid: 'u', email: 'test+1@example.com', emailVerified: false, phoneNumber: '+13055550100' };
     const el = await renderFlow({ user, profile: { onboardingSource: 'signup' }, isNew: true });
     expect(el.textContent).toContain('PITCH STEP');
     expect(el.textContent).not.toContain('Verify your email');
@@ -1037,6 +1069,43 @@ describe('Onboarding: new email account', () => {
     expect(el.textContent).toContain('map page');
     expect(el.textContent).not.toContain('Verify your email');
     expect(authStore.state.user.emailVerified).toBe(false);
+  });
+});
+
+describe('Onboarding: the phone gate', () => {
+  const noPhone = { uid: 'u', email: 'new@user.co', emailVerified: false, isAnonymous: false, phoneNumber: null };
+
+  it('a new account with no number sees "Verify your number", not the pitch, until the code is confirmed', async () => {
+    const el = await renderFlow({ user: noPhone, profile: { onboardingSource: 'signup' }, isNew: true });
+    expect(el.textContent).toContain(PHONE_TITLE);
+    expect(el.textContent).not.toContain('PITCH STEP');
+    expect(button(el, 'Skip')).toBeFalsy();
+    await typeInto(el.querySelector('input[type="tel"]'), '305 555 0100');
+    await click(button(el, 'Send code'));
+    expect(el.textContent).not.toContain('PITCH STEP');
+    await typeInto(el.querySelector('#pv-code'), '123456');
+    await click(button(el, 'Verify'));
+    expect(phoneApi.confirm).toHaveBeenCalledWith('vid', '123456');
+    expect(el.textContent).toContain('PITCH STEP');
+    expect(el.textContent).not.toContain(PHONE_TITLE);
+  });
+
+  it('an account with a number goes straight in', async () => {
+    const el = await renderFlow({ user: { ...noPhone, phoneNumber: '+13055550100' }, profile: { onboardingSource: 'signup' }, isNew: true });
+    expect(el.textContent).toContain('PITCH STEP');
+    expect(el.textContent).not.toContain(PHONE_TITLE);
+  });
+
+  it('an account from before (an onboarding update) is never asked', async () => {
+    const el = await renderFlow({ user: noPhone, profile: { onboardingSource: 'signup', onboardingVersion: 1 } });
+    expect(el.textContent).toContain('PITCH STEP');
+    expect(el.textContent).not.toContain(PHONE_TITLE);
+  });
+
+  it('a guest is never asked before it links', async () => {
+    const el = await renderFlow({ user: { uid: 'g', isAnonymous: true, email: null, emailVerified: false }, isGuest: true, firstRunActive: true, profile: { onboardingSource: 'signup' } });
+    expect(el.textContent).toContain('PITCH STEP');
+    expect(el.textContent).not.toContain(PHONE_TITLE);
   });
 });
 
@@ -1111,6 +1180,12 @@ describe('Onboarding: guest (iPhone app first run)', () => {
     expect(saved.end).not.toHaveBeenCalled();
     expect(lastStep()).toBe('signup');
     await click(button(el, 'CREATE ACCOUNT'));
+    // The new account verifies its number before the tour, with no skip.
+    expect(el.textContent).toContain(PHONE_TITLE);
+    expect(el.textContent).not.toContain('Tab 1 of 5');
+    expect(button(el, 'Skip')).toBeFalsy();
+    await verifyPhone(el);
+    expect(el.textContent).not.toContain(PHONE_TITLE);
     // The tour of every tab, with no verify-email line: none is sent.
     for (let i = 0; i < 50 && !el.textContent.includes('Tab 1 of 5'); i += 1) await act(() => new Promise((r) => setTimeout(r, 10)));
     expect(el.textContent).toContain('Tab 1 of 5: Map');
@@ -1153,6 +1228,7 @@ describe('Onboarding: guest (iPhone app first run)', () => {
     expect(el.textContent).toContain('Save your 100 points + your day. It takes 20 seconds.');
     expect(saved.progress.mock.calls.some(([, p]) => p.winPoints === 100)).toBe(true);
     await click(button(el, 'CREATE ACCOUNT'));
+    await verifyPhone(el);
     for (let i = 0; i < 50 && !el.textContent.includes('Tab 1 of 5'); i += 1) await act(() => new Promise((r) => setTimeout(r, 10)));
     for (let i = 0; i < 4; i += 1) await click(button(el, 'Next tab'));
     // 100 points or more: the Profile line names them.
@@ -1183,6 +1259,9 @@ describe('Onboarding: guest (iPhone app first run)', () => {
     await click(button(el, 'CREATE ACCOUNT'));
     await act(async () => friendsStore.set({ profileFresh: false }));
     await act(async () => friendsStore.set({ profileFresh: true }));
+    // The phone gate stays up through the reload, then the tour.
+    expect(el.textContent).toContain(PHONE_TITLE);
+    await verifyPhone(el);
     for (let i = 0; i < 50 && !el.textContent.includes('Tab 1 of 5'); i += 1) await act(() => new Promise((r) => setTimeout(r, 10)));
     expect(el.textContent).toContain('Tab 1 of 5: Map');
     expect(el.textContent).not.toContain('Verify your email');
@@ -1193,7 +1272,7 @@ describe('Onboarding: guest (iPhone app first run)', () => {
     ['photo', 'hook', 'Start your journey now!'],
   ])('a restart after linking resumes at the saved sign-up %s, with no email gate', async (_what, phase, expected) => {
     const el = await renderFlow({
-      user: { uid: 'g', email: 'new@user.co', emailVerified: false },
+      user: { uid: 'g', email: 'new@user.co', emailVerified: false, phoneNumber: '+13055550100' },
       isGuest: false,
       profile: { onboardingSource: 'signup', onboardingProgress: { version: ONBOARDING_VERSION, step: 'signup', startedAsGuest: true, signupPhase: phase } },
     });
@@ -1206,10 +1285,43 @@ describe('Onboarding: guest (iPhone app first run)', () => {
 
   it('a restart after linking with Google resumes at hometown', async () => {
     const el = await renderFlow({
-      user: { uid: 'g', email: 'g@gmail.com', emailVerified: true },
+      user: { uid: 'g', email: 'g@gmail.com', emailVerified: true, phoneNumber: '+13055550100' },
       profile: { onboardingSource: 'signup', onboardingProgress: { version: ONBOARDING_VERSION, step: 'home', startedAsGuest: true } },
     });
     expect(el.textContent).toContain('What city do you live in?');
+  });
+
+  it.each([
+    ['the sign-up tour', { step: 'signup', signupPhase: 'tabs' }, 'Tab 1 of 5: Map'],
+    ['hometown', { step: 'home' }, 'What city do you live in?'],
+  ])('a restart after linking with no verified number shows the phone screen again before %s', async (_what, at, expected) => {
+    const el = await renderFlow({
+      user: { uid: 'g', email: 'new@user.co', emailVerified: false, isAnonymous: false, phoneNumber: null },
+      profile: { onboardingSource: 'signup', onboardingProgress: { version: ONBOARDING_VERSION, startedAsGuest: true, ...at } },
+    });
+    expect(el.textContent).toContain(PHONE_TITLE);
+    expect(el.textContent).not.toContain(expected);
+    expect(el.textContent).not.toContain('PITCH STEP');
+    await verifyPhone(el);
+    for (let i = 0; i < 50 && !el.textContent.includes(expected); i += 1) await act(() => new Promise((r) => setTimeout(r, 10)));
+    expect(el.textContent).toContain(expected);
+    expect(el.textContent).not.toContain(PHONE_TITLE);
+  });
+
+  it('a wrong code at the phone screen shows the error; the next code goes on to the tour', async () => {
+    const el = await renderGuest({ profile: { onboardingSource: 'signup', onboardingProgress: { version: ONBOARDING_VERSION, step: 'signup', startedAsGuest: true } } });
+    // Still a guest: the form first, no phone screen yet.
+    expect(el.textContent).toContain('SIGNUP FORM');
+    expect(el.textContent).not.toContain(PHONE_TITLE);
+    await click(button(el, 'CREATE ACCOUNT'));
+    await verifyPhone(el, '000000');
+    expect(el.textContent).toContain("That code didn't work. Check it and try again.");
+    expect(el.textContent).toContain(PHONE_TITLE);
+    await typeInto(el.querySelector('#pv-code'), '123456');
+    await click([...el.querySelectorAll('button')].find((b) => b.textContent === 'Verify'));
+    for (let i = 0; i < 50 && !el.textContent.includes('Tab 1 of 5'); i += 1) await act(() => new Promise((r) => setTimeout(r, 10)));
+    expect(el.textContent).toContain('Tab 1 of 5: Map');
+    expect(phoneApi.confirm).toHaveBeenCalledTimes(2);
   });
 
   it('a guest run saves startedAsGuest with its progress', async () => {
@@ -1272,7 +1384,7 @@ describe('Onboarding: layout', () => {
   });
 
   it('hides them for a new unverified email account (no gate), and keeps them when there is nothing to do', async () => {
-    const el = await renderFlow({ user: { uid: 'u', email: 'test+1@example.com', emailVerified: false }, profile: { onboardingSource: 'signup' }, isNew: true });
+    const el = await renderFlow({ user: { uid: 'u', email: 'test+1@example.com', emailVerified: false, phoneNumber: '+13055550100' }, profile: { onboardingSource: 'signup' }, isNew: true });
     expect(el.textContent).toContain('PITCH STEP');
     expect(el.textContent).not.toContain('Verify your email');
     expect(chromeHidden()).toBe(true);

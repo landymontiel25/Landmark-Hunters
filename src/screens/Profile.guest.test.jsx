@@ -16,19 +16,30 @@ afterEach(() => {
 });
 
 const markFirstRunDone = vi.fn();
+// The signed-in account, swappable mid-test (sign-up landing).
+const auth = { value: null };
+// Firebase phone auth (lib/phoneVerify.js), pretend.
+const phoneApi = { send: vi.fn(async () => ({ verificationId: 'vid' })), confirm: vi.fn(async () => ({})) };
 
 // A guest (iPhone app, before sign-up) on the Profile tab: "I already have an
 // account" in onboarding lands here.
 async function render({ user, isGuest, profile = { onboardingSource: 'signup' } }) {
   // Stable references, like the real contexts: new objects on every render
   // would re-fire Profile's effects forever.
-  const authValue = { user, isGuest, loading: false, firebaseEnabled: true, signOutUser: vi.fn() };
+  auth.value = { user, isGuest, loading: false, firebaseEnabled: true, signOutUser: vi.fn() };
   const friendsValue = { myProfile: profile, profileFresh: true, requests: [], reload: vi.fn(async () => {}), friendUids: new Set() };
   const badgesValue = { stats: null, badges: [], badgeEarnedAt: {}, reload: vi.fn() };
   const tripValue = { trip: { savedInterests: [] }, toggleSavedInterest: () => {} };
   const ratingsValue = { myReviews: {} };
   const checkInValue = { claimedMap: {} };
-  vi.doMock('../lib/AuthContext', () => ({ useAuth: () => authValue }));
+  vi.doMock('../lib/AuthContext', () => ({ useAuth: () => auth.value }));
+  vi.doMock('../lib/phoneVerify', () => ({
+    normalizePhone: (v) => (String(v).replace(/\D/g, '').length === 10 ? `+1${String(v).replace(/\D/g, '')}` : null),
+    sendPhoneCode: phoneApi.send,
+    confirmPhoneCode: phoneApi.confirm,
+    phoneErrorKind: () => 'send-failed',
+    phoneErrorMessage: () => "We couldn't send the text. Check your connection and try again.",
+  }));
   vi.doMock('../lib/FriendsContext', () => ({ useFriends: () => friendsValue }));
   vi.doMock('../lib/BadgesContext', () => ({ useBadges: () => badgesValue }));
   vi.doMock('../lib/TripContext', () => ({ useTrip: () => tripValue }));
@@ -40,10 +51,19 @@ async function render({ user, isGuest, profile = { onboardingSource: 'signup' } 
   vi.doMock('../lib/firstLaunch', () => ({ markFirstRunDone, isFirstRunActive: () => false }));
   vi.doMock('./Onboarding', () => ({ default: () => <p>ONBOARDING FLOW</p> }));
   vi.doMock('../components/SignInForm', () => ({
-    default: ({ initialMode, onSwitchedToExisting }) => (
+    default: ({ initialMode, onSwitchedToExisting, onSignedUp }) => (
       <div>
         <p>SIGN IN FORM mode:{initialMode}</p>
         <button onClick={() => onSwitchedToExisting?.()}>EMAIL IN USE</button>
+        <button
+          onClick={() => {
+            // A brand-new email account: signed in, no phone number yet.
+            auth.value = { ...auth.value, user: { uid: 'new', email: 'n@e.co', isAnonymous: false, phoneNumber: null }, isGuest: false };
+            onSignedUp?.();
+          }}
+        >
+          CREATE ACCOUNT
+        </button>
       </div>
     ),
   }));
@@ -67,6 +87,19 @@ async function render({ user, isGuest, profile = { onboardingSource: 'signup' } 
 vi.setConfig({ testTimeout: 30000 });
 
 const button = (el, text) => [...el.querySelectorAll('button')].find((b) => b.textContent.includes(text));
+async function typeInto(input, value) {
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+// "Verify your number": the number, Send code, the code, Verify.
+async function verifyPhone(el) {
+  await typeInto(el.querySelector('input[type="tel"]'), '305 555 0100');
+  await act(async () => button(el, 'Send code').click());
+  await typeInto(el.querySelector('#pv-code'), '123456');
+  await act(async () => button(el, 'Verify').click());
+}
 
 describe('Profile for a guest', () => {
   it('shows the sign-in form, not the profile, and never drops the guest into onboarding', async () => {
@@ -85,9 +118,40 @@ describe('Profile for a guest', () => {
     expect(el.textContent).toContain('map page');
   });
 
-  it('a new real account is still taken into onboarding (unchanged)', async () => {
-    const el = await render({ user: { uid: 'u', emailVerified: true }, isGuest: false });
+  it('a new real account with a verified number is still taken into onboarding (unchanged)', async () => {
+    const el = await render({ user: { uid: 'u', emailVerified: true, phoneNumber: '+13055550100' }, isGuest: false });
     expect(el.textContent).toContain('ONBOARDING FLOW');
     expect(el.textContent).not.toContain('SIGN IN FORM');
+    expect(el.textContent).not.toContain('Verify your number');
+  });
+});
+
+describe('Profile: the phone gate for a new account', () => {
+  it('a new account with no number (relaunched mid-flow) sees "Verify your number", not onboarding, until the code is confirmed', async () => {
+    const el = await render({ user: { uid: 'u', emailVerified: true, isAnonymous: false, phoneNumber: null }, isGuest: false });
+    expect(el.textContent).toContain('Verify your number');
+    expect(el.textContent).not.toContain('ONBOARDING FLOW');
+    expect(button(el, 'Skip')).toBeFalsy();
+    await verifyPhone(el);
+    expect(phoneApi.confirm).toHaveBeenCalledWith('vid', '123456');
+    expect(el.textContent).toContain('ONBOARDING FLOW');
+    expect(el.textContent).not.toContain('Verify your number');
+  });
+
+  it('right after sign-up: the phone screen, then onboarding', async () => {
+    const el = await render({ user: null, isGuest: false, profile: {} });
+    expect(el.textContent).toContain('SIGN IN FORM');
+    await act(async () => button(el, 'CREATE ACCOUNT').click());
+    expect(el.textContent).toContain('Verify your number');
+    expect(el.textContent).not.toContain('ONBOARDING FLOW');
+    await verifyPhone(el);
+    expect(el.textContent).toContain('ONBOARDING FLOW');
+  });
+
+  it('an account that finished onboarding is never asked', async () => {
+    const { ONBOARDING_VERSION } = await import('../lib/onboardingVersion');
+    const el = await render({ user: { uid: 'u', emailVerified: true, isAnonymous: false, phoneNumber: null }, isGuest: false, profile: { onboardingSource: 'signup', onboardingVersion: ONBOARDING_VERSION } });
+    expect(el.textContent).not.toContain('Verify your number');
+    expect(el.textContent).not.toContain('ONBOARDING FLOW');
   });
 });

@@ -45,6 +45,8 @@ import ReviewReplies from '../components/ReviewReplies';
 import CheckInButton from '../components/CheckInButton';
 import RatingsSection from '../components/ratings/RatingsSection';
 import HeaderRating from '../components/ratings/HeaderRating';
+import VerifiedVisitBadge from '../components/ratings/VerifiedVisitBadge';
+import { sortReviewsVerifiedFirst } from '../lib/verifiedVisitSort';
 import { useLandmarkRatings } from '../lib/useLandmarkRatings';
 import { RATING_PRIORITY } from '../lib/landmarkRatings';
 import TipsSection from '../components/tips/TipsSection';
@@ -251,6 +253,10 @@ function LandmarkDetailBody() {
   // savedRating: what's already on file, to pre-fill on an edit.
   const [myRating, setMyRating] = useState(null);
   const [savedRating, setSavedRating] = useState(null);
+  // Your review doc's server-written verifiedVisit (true only), for the
+  // badge on "Your rating". Kept apart from savedRating, which pre-fills
+  // the rating flow and must not carry it.
+  const [myVerifiedVisit, setMyVerifiedVisit] = useState(false);
   // Your own check-in doc here (for "Checked in: Tuesday, Sep 15 at 3:47 PM").
   const [myCheckin, setMyCheckin] = useState(null);
   const [visitCount, setVisitCount] = useState(0);
@@ -382,6 +388,7 @@ function LandmarkDetailBody() {
     reviewDocIdRef.current = docLandmarkId;
     setMyComment(r?.comment || '');
     setHasMyReview(!!r);
+    setMyVerifiedVisit(r?.verifiedVisit === true);
     setReviewPhotoCount(r ? r.photoURLs?.length || (r.photoURL ? 1 : 0) : 0);
     if (!r) return;
     // Pre-fills the tier flow on an edit. A legacy star-only review (from
@@ -484,7 +491,8 @@ function LandmarkDetailBody() {
         // people you've blocked are dropped here.
         const blocked = user ? await listBlockedUsers(user.uid).catch(() => []) : [];
         const blockedIds = new Set(blocked.map((b) => b.blockedUid));
-        setReviews(list.filter((r) => !blockedIds.has(r.userId)));
+        // Reviews from a verified visit first, the rest in the order they came.
+        setReviews(sortReviewsVerifiedFirst(list.filter((r) => !blockedIds.has(r.userId))));
         setReviewsStatus('ready');
       } catch (e) {
         if (quiet) return;
@@ -689,11 +697,12 @@ function LandmarkDetailBody() {
   // Optimistic: your review disappears the moment you tap Delete; if the
   // server says no, it's put back with a Retry.
   const handleDeleteMine = () => {
-    const before = { reviews, savedRating, myPhotos, reviewPhotoCount, myComment, hasMyReview };
+    const before = { reviews, savedRating, myVerifiedVisit, myPhotos, reviewPhotoCount, myComment, hasMyReview };
     runOptimistic({
       apply: () => {
         setReviews((cur) => cur.filter((r) => r.userId !== user.uid));
         setSavedRating(null);
+        setMyVerifiedVisit(false);
         setMyRating(null);
         setReviewPhotoCount(0);
         // The whole review doc goes, comment included.
@@ -719,6 +728,7 @@ function LandmarkDetailBody() {
       rollback: () => {
         setReviews(before.reviews);
         setSavedRating(before.savedRating);
+        setMyVerifiedVisit(before.myVerifiedVisit);
         setMyPhotos(before.myPhotos);
         setReviewPhotoCount(before.reviewPhotoCount);
         setMyComment(before.myComment);
@@ -1298,6 +1308,12 @@ function LandmarkDetailBody() {
                   : savedRating?.stars
                   ? 'Rated (before Mapr’s current rating system)'
                   : 'Not rated yet'}
+                {(savedRating?.tier || savedRating?.stars) && myVerifiedVisit && (
+                  <>
+                    {' '}
+                    <VerifiedVisitBadge review={{ verifiedVisit: myVerifiedVisit }} />
+                  </>
+                )}
               </li>
             </ul>
           )}
@@ -1587,11 +1603,15 @@ function LandmarkDetailBody() {
               <div key={r.id} id={`review-${r.id}`} className={`review-item${focusReviewId === r.id ? ' review-focus' : ''}`}>
                 <div className="review-head">
                   <strong>{r.userName}</strong>
-                  {r.ratingTier ? (
-                    <span className="tag">
-                      {tierById(r.ratingTier)?.emoji} {tierById(r.ratingTier)?.label}
-                    </span>
-                  ) : null}
+                  {/* The badge sits with the tier, on the right of the name. */}
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                    {r.ratingTier ? (
+                      <span className="tag">
+                        {tierById(r.ratingTier)?.emoji} {tierById(r.ratingTier)?.label}
+                      </span>
+                    ) : null}
+                    <VerifiedVisitBadge review={r} />
+                  </span>
                 </div>
                 {r.comment && !(mine && myCommentBox) && <p className="review-comment">{r.comment}</p>}
                 {(() => {

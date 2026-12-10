@@ -308,6 +308,10 @@ describe('Official Onboarding (Test tab)', () => {
     // Every tab in the bar (owner, 2026-11-14).
     for (let i = 0; i < 50 && !el.textContent.includes('Tab 1 of 5'); i += 1) await act(() => new Promise((r) => setTimeout(r, 10)));
     expect(el.textContent).toContain('Tab 1 of 5: Map');
+    // The pretend sign-up has no phone step: the real flow's "Verify your
+    // number" never shows in the lab.
+    expect(el.querySelector('.pv')).toBeNull();
+    expect(el.textContent).not.toContain('Verify your number');
     expect([...el.querySelectorAll('.tut-nav-item')].map((b) => b.textContent)).toEqual(['\u{1F310}Map', '\u{1F4CD}Landmarks', 'Mapr', '\u{1F5FA}\u{FE0F}Itinerary', '\u{1F3C6}Profile']);
     expect(el.querySelector('.tut-nav .mapr-tab-icon img')).toBeTruthy();
     expect(el.textContent).toContain('Try it: tap a pin.');
@@ -338,6 +342,9 @@ describe('Official Onboarding (Test tab)', () => {
     await throughPro(el);
 
     const done = doneCard(el);
+    // Still no phone step anywhere, start to end.
+    expect(el.querySelector('.pv')).toBeNull();
+    expect(el.textContent).not.toContain('Verify your number');
     expect(done.querySelector('.oof-title').textContent).toBe('Done');
     expect(done.textContent).toContain("You're all set. Start your journey now!");
     expect(done.textContent).toContain('Trip: Your First Trip · Miami');

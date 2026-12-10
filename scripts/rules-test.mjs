@@ -891,6 +891,54 @@ await t('account deletion: the owner can delete a review carrying the new fields
   await assertSucceeds(deleteDoc(doc(as('ann'), id)));
   await seed(async (adb) => { if ((await getDoc(doc(adb, id))).exists()) throw new Error('review still there'); });
 });
+
+console.log('reviews: "Verified visit" is server-only (verifiedVisit, verifiedVisitAt)');
+// As submitReview writes it: the aggregate and the review (merge) together.
+const saveMerged = (db, id, review, sum, count) => {
+  const b = writeBatch(db);
+  b.set(doc(db, `landmark_ratings/${id}`), { landmarkId: id, sum, count, avg: count ? sum / count : 0, updatedAt: serverTimestamp() }, { merge: true });
+  b.set(doc(db, `reviews/ann_${id}`), review, { merge: true });
+  return b.commit();
+};
+await t('reviews: a client cannot create a review carrying verifiedVisit or verifiedVisitAt', async () => {
+  const db = as('ann');
+  await assertFails(withAgg(db, 'vv1', rv({ landmarkId: 'vv1', verifiedVisit: true }), 5, 1));
+  await assertFails(withAgg(db, 'vv1', rv({ landmarkId: 'vv1', verifiedVisit: false }), 5, 1));
+  await assertFails(withAgg(db, 'vv1', rv({ landmarkId: 'vv1', verifiedVisitAt: serverTimestamp() }), 5, 1));
+  await assertSucceeds(withAgg(db, 'vv1', rv({ landmarkId: 'vv1' }), 5, 1));
+});
+await t('reviews: the author cannot add verifiedVisit on an update, nor can anyone else', async () => {
+  const db = as('ann');
+  await assertFails(updateDoc(doc(db, 'reviews/ann_vv1'), { verifiedVisit: true }));
+  await assertFails(setDoc(doc(db, 'reviews/ann_vv1'), { verifiedVisit: true, verifiedVisitAt: serverTimestamp() }, { merge: true }));
+  await assertFails(setDoc(doc(db, 'reviews/ann_vv1'), rv({ landmarkId: 'vv1', verifiedVisit: true })));
+  await assertFails(updateDoc(doc(as('bob'), 'reviews/ann_vv1'), { verifiedVisit: true }));
+});
+await t('reviews: the author can still save a normal review and re-rate it (merge, as submitReview does)', async () => {
+  const db = as('ann');
+  await assertSucceeds(saveMerged(db, 'vv2', rv({ landmarkId: 'vv2', ratedAt: 1000 }), 5, 1));
+  await assertSucceeds(saveMerged(db, 'vv2', rv({ landmarkId: 'vv2', ratedAt: 1000, ratingTier: 'probably-skip', stars: 1, priorTier: 'highly-recommend', priorRatedAt: 1000 }), 1, 1));
+  await assertSucceeds(updateDoc(doc(db, 'reviews/ann_vv2'), { visibility: 'public', hidden: false }));
+});
+await t('reviews: a server-written verifiedVisit survives a normal edit and re-rating; the author cannot change it, only remove it', async () => {
+  const db = as('ann');
+  const at = Timestamp.fromMillis(1795000000000);
+  await seed(async (adb) => {
+    await setDoc(doc(adb, 'landmark_ratings/vv3'), { landmarkId: 'vv3', sum: 5, count: 1, avg: 5 });
+    await setDoc(doc(adb, 'reviews/ann_vv3'), rv({ landmarkId: 'vv3', ratedAt: 1000, verifiedVisit: true, verifiedVisitAt: at }));
+  });
+  await assertSucceeds(setDoc(doc(db, 'reviews/ann_vv3'), rv({ landmarkId: 'vv3', ratedAt: 1000, comment: 'edit' }), { merge: true }));
+  await assertSucceeds(saveMerged(db, 'vv3', rv({ landmarkId: 'vv3', ratedAt: 1000, ratingTier: 'probably-skip', stars: 1, priorTier: 'highly-recommend', priorRatedAt: 1000 }), 1, 1));
+  await assertSucceeds(updateDoc(doc(db, 'reviews/ann_vv3'), { visibility: 'public', hidden: false }));
+  await seed(async (adb) => {
+    const d = (await getDoc(doc(adb, 'reviews/ann_vv3'))).data();
+    if (d.verifiedVisit !== true || !d.verifiedVisitAt?.isEqual?.(at)) throw new Error('stamp lost');
+  });
+  await assertFails(updateDoc(doc(db, 'reviews/ann_vv3'), { verifiedVisit: false }));
+  await assertFails(updateDoc(doc(db, 'reviews/ann_vv3'), { verifiedVisitAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db, 'reviews/ann_vv3'), { verifiedVisitAt: Timestamp.fromMillis(1) }));
+  await assertSucceeds(updateDoc(doc(db, 'reviews/ann_vv3'), { verifiedVisit: deleteField(), verifiedVisitAt: deleteField() }));
+});
 await t('place_scores: new ledger fields (type effect, resolution, latest answer) accepted; bad ones refused', async () => {
   const db = as('ann');
   const extra = { tapPlaceOff: true, typeTier: null, typeFrequency: null, typeFactor: 1, typeDelta: 3.4, placeRatingDelta: -6, resolution: 'skip', latestLevel: 'negative', latestSource: 'rating', latestAt: 5, commentTypeDeltas: {} };

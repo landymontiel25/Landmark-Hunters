@@ -18,6 +18,8 @@ import { saveCityRequest } from '../lib/cityRequests';
 import { SkeletonList } from '../components/Skeleton';
 import { isFirstRunActive, markFirstRunDone } from '../lib/firstLaunch';
 import SwitchedAccountNotice from '../components/SwitchedAccountNotice';
+import PhoneVerifyScreen from '../components/PhoneVerifyScreen';
+import { markPhoneVerified, needsPhoneVerify } from '../lib/needsPhoneVerify';
 import OfficialOnboardingFlow from './OfficialOnboardingFlow';
 import { PRO_OO_IDS, flowSteps, resumeStep } from './officialOnboardingSteps';
 import { markMonetizationOnboardingSeen, monetizationOnboardingOffer } from '../lib/monetizationOnboarding';
@@ -269,6 +271,15 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [proGone]);
 
+  // The phone gate (lib/needsPhoneVerify.js): only a new account, read from
+  // the live auth user. A confirmed code bumps this so the gate opens.
+  const [, setPhoneVerified] = useState(0);
+  const phoneNeeded = needsPhoneVerify(user, { newAccount: guestFlow || status === 'new' || isNewProp === true });
+  const onPhoneVerified = () => {
+    markPhoneVerified(user.uid);
+    setPhoneVerified((n) => n + 1);
+  };
+
   // Full screen while the flow shows: the header, the where-am-i row and the
   // tab bar step aside (new-ui-live.css), and come back on every way out.
   // Here, not in OfficialOnboardingFlow, so the Test tab's lab keeps them.
@@ -280,6 +291,12 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
   }, [showsFlow]);
 
   if (nothingToDo) return <Navigate to="/profile" replace />;
+
+  // A brand-new account verifies its number before onboarding goes on. A
+  // guest's run asks right after the sign-up step links it (and again on a
+  // restart past it), inside the flow; an account that signed up first is
+  // asked before anything shows.
+  if (phoneNeeded && !guestFlow) return <PhoneVerifyScreen onVerified={onPhoneVerified} />;
 
   return (
     <>
@@ -315,6 +332,8 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
         signupPhase={progress?.signupPhase || null}
         onSignupPhase={(phase) => save({ step: 'signup', signupPhase: phase, winPoints })}
         onSwitchedToExisting={onSwitchedToExisting}
+        phoneNeeded={phoneNeeded}
+        onPhoneVerified={onPhoneVerified}
         onHome={(cityId) => saveHomeCity(user.uid, cityId)}
         // A hometown that isn't in the app yet: a city request (the flow
         // waits on it like onHome and moves on if it fails).
