@@ -44,6 +44,10 @@ function liveStore(initial) {
 const authStore = liveStore(null);
 const checkinStore = liveStore(null);
 const friendsStore = liveStore(null);
+// Where you are (GeoContext), live: a test can move the phone.
+const geoStore = liveStore(null);
+// Mounts of the real planner and its city tiles' photos (withStillCheck).
+const mounts = { planner: 0, thumb: 0 };
 const firstRun = { active: false, markDone: vi.fn() };
 // Firebase phone auth (lib/phoneVerify.js), pretend: any code but 000000 links.
 const phoneApi = {
@@ -89,6 +93,11 @@ const TRIP = {
   totalMinutes: 120,
 };
 const AT_STOP_A = { lat: 25.7617, lng: -80.1918, accuracy: 5 };
+// A place someone added, and two fixes by it: inside the where-am-i row's
+// 30 m Check in line (QUICK_CHECKIN_METERS) and just past it (~39 m).
+const BUDARE = { id: 'budare', region: 'custom', name: 'Budare Bistro', lat: 25.7601, lng: -80.2101 };
+const AT_BUDARE = { lat: 25.7601, lng: -80.2101, accuracy: 10 };
+const PAST_BUDARE = { lat: 25.76045, lng: -80.2101, accuracy: 10 };
 
 // The planner is the real flow's steps 2-5; here a stand-in that reports
 // its screens and starts the visit, with the X when given onClose.
@@ -116,7 +125,10 @@ function FakePlanBuilder({ mode, initialCityId, onStepChange, onStart, onClose }
 }
 
 // The default account already has a verified number (no phone gate).
-async function renderFlow({ user = { uid: 'u', email: 'a@b.co', emailVerified: true, phoneNumber: '+13055550100' }, isGuest = false, firstRunActive = false, profile = {}, isNew, coords = null, itinerary = {} } = {}) {
+// realPlanner: the real PlanBuilder (its tiles, real photos), counted.
+// withWhereAmI: the app's where-am-i row drawn above the page, as App.jsx
+// does, with Budare Bistro as a place someone added.
+async function renderFlow({ user = { uid: 'u', email: 'a@b.co', emailVerified: true, phoneNumber: '+13055550100' }, isGuest = false, firstRunActive = false, profile = {}, isNew, coords = null, itinerary = {}, realPlanner = false, withWhereAmI = false } = {}) {
   authStore.state = { user, isGuest, loading: false, firebaseEnabled: true, startGuest: vi.fn(async () => null), resendVerification: vi.fn(), refreshUser: async () => {} };
   vi.doMock('../lib/AuthContext', () => ({ useAuth: () => authStore.use() }));
   firstRun.active = firstRunActive;
@@ -130,7 +142,34 @@ async function renderFlow({ user = { uid: 'u', email: 'a@b.co', emailVerified: t
       </div>
     ),
   }));
-  vi.doMock('../components/planBuilder/PlanBuilder', () => ({ default: FakePlanBuilder }));
+  if (realPlanner) {
+    vi.doMock('../components/planBuilder/PlanBuilder', async () => {
+      const real = await vi.importActual('../components/planBuilder/PlanBuilder');
+      return {
+        default: function CountedPlanBuilder(props) {
+          useEffect(() => {
+            mounts.planner += 1;
+          }, []);
+          return <real.default {...props} />;
+        },
+      };
+    });
+    vi.doMock('../components/LandmarkThumb', async () => {
+      const real = await vi.importActual('../components/LandmarkThumb');
+      return {
+        ...real,
+        default: function CountedThumb(props) {
+          useEffect(() => {
+            mounts.thumb += 1;
+          }, []);
+          return <real.default {...props} />;
+        },
+      };
+    });
+    vi.doMock('../lib/smartSearch', () => ({ useSmartCitySearch: () => ({ cities: [], loading: false }) }));
+  } else {
+    vi.doMock('../components/planBuilder/PlanBuilder', () => ({ default: FakePlanBuilder }));
+  }
   vi.doMock('../lib/phoneVerify', () => ({
     normalizePhone: (v) => (String(v).replace(/\D/g, '').length === 10 ? `+1${String(v).replace(/\D/g, '')}` : null),
     sendPhoneCode: phoneApi.send,
@@ -194,7 +233,13 @@ async function renderFlow({ user = { uid: 'u', email: 'a@b.co', emailVerified: t
   vi.doMock('../lib/onboardingRanks', () => ({ firstWinRanks: saved.ranks }));
   vi.doMock('../lib/routing', async () => ({ ...(await vi.importActual('../lib/routing')), routeFor: vi.fn(async () => ({ distanceMeters: 900, durationSeconds: 660, points: [] })) }));
   vi.doMock('../components/OnboardingFirstStopMap', () => ({ default: ({ stops, origin }) => <div className="first-stop-map">{stops.length} stops{origin ? ' and you' : ''}</div> }));
-  vi.doMock('../lib/GeoContext', () => ({ useGeo: () => ({ coords, loading: false }) }));
+  geoStore.state = { coords, loading: false };
+  vi.doMock('../lib/GeoContext', () => ({ useGeo: () => geoStore.use() }));
+  if (withWhereAmI) {
+    vi.doMock('../lib/customLandmarks', () => ({ getCustomLandmarks: async () => [BUDARE] }));
+    vi.doMock('../lib/geocode', () => ({ streetAddress: async () => '1801 SW 3rd Avenue, Miami, Florida' }));
+    vi.doMock('../lib/placeLookup', () => ({ reverseGeocodePlace: async () => null }));
+  }
   vi.doMock('../lib/UnitsContext', () => ({ useUnits: () => ({ units: 'metric' }), formatDistance: (m) => `${Math.round(m)} m` }));
   // The real check-in: the Check In button opens the post screen
   // (justCheckedIn); posting claims it and pays.
@@ -203,17 +248,28 @@ async function renderFlow({ user = { uid: 'u', email: 'a@b.co', emailVerified: t
   vi.doMock('../lib/useCheckIn', () => ({ useCheckIn: () => checkinStore.use() }));
 
   const { default: Onboarding } = await import('./Onboarding.jsx');
+  const WhereAmI = withWhereAmI ? (await import('../components/WhereAmI.jsx')).default : null;
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
+  const routes = (
+    <Routes>
+      <Route path="/onboarding" element={<Onboarding isNew={isNew} />} />
+      <Route path="/profile" element={<p>profile page</p>} />
+      <Route path="/" element={<p>map page</p>} />
+    </Routes>
+  );
   await act(async () => {
     root.render(
       <MemoryRouter initialEntries={['/onboarding']}>
-        <Routes>
-          <Route path="/onboarding" element={<Onboarding isNew={isNew} />} />
-          <Route path="/profile" element={<p>profile page</p>} />
-          <Route path="/" element={<p>map page</p>} />
-        </Routes>
+        {WhereAmI ? (
+          <>
+            <WhereAmI />
+            <main className="app-main">{routes}</main>
+          </>
+        ) : (
+          routes
+        )}
       </MemoryRouter>
     );
   });
@@ -1361,7 +1417,7 @@ describe('Onboarding: layout', () => {
   it('hides the header, where-am-i row, tab bar and the announcement and streak banners while the flow shows, and brings them back on finish', async () => {
     const css = readFileSync('src/styles/new-ui-live.css', 'utf8');
     expect(css).toMatch(
-      /body\.onboarding-open \.app-header,\s*body\.onboarding-open \.bottom-nav,\s*body\.onboarding-open \.where-am-i,\s*body\.onboarding-open \.announcement-banner,\s*body\.onboarding-open \.streak-warning-banner \{\s*display: none !important;/
+      /body\.onboarding-open \.app-header,\s*body\.onboarding-open \.bottom-nav,\s*body\.onboarding-open \.where-am-i-row,\s*body\.onboarding-open \.announcement-banner,\s*body\.onboarding-open \.streak-warning-banner \{\s*display: none !important;/
     );
     // The offline banner stays (the fit-to-screen net counts it).
     expect(css).not.toMatch(/body\.onboarding-open \.offline-banner/);
@@ -1420,6 +1476,155 @@ describe('Onboarding: layout', () => {
     vi.resetModules();
     const el2 = await renderFlow({ profile: { onboardingProgress: { version: ONBOARDING_VERSION, step: 'heard' } }, isNew: false });
     expect(el2.querySelector('.oof-gutter .heard-from')).toBeTruthy();
+  });
+});
+
+// The city picker flickered on a phone (2026-12-10): the where-am-i row
+// sat in the page above the step, and its Check in pill came and went as
+// GPS drifted across 30 m from a place, moving the step 36px and making the
+// fit-to-screen net re-zoom it. Now the row isn't rendered while the flow
+// shows (whereAmIHold.js). jsdom has no layout, so "still" is checked by
+// what would move it: nothing inserted above the step, its zoom unchanged.
+describe('Onboarding: the city picker sits still', () => {
+  const CITY_LABELS = ['Miami', 'Villanova / Philly', 'Milan / Monza', 'Lake Como', 'Abacos', 'Park City'];
+  const SUBLINE = "Tell me where you're headed and I'll help you plan it.";
+  const whereamiH = () => document.documentElement.style.getPropertyValue('--whereami-h');
+  const settle = () => act(async () => {});
+  // A GPS fix landing (GeoContext), then the lookups it starts.
+  const moveTo = async (coords) => {
+    await act(async () => geoStore.set({ coords }));
+    await settle();
+  };
+  const drift = async (times = 6) => {
+    for (let i = 0; i < times; i += 1) await moveTo(i % 2 ? PAST_BUDARE : AT_BUDARE);
+  };
+  // Through the intro onto the planner's first screen.
+  async function toCityStep() {
+    const el = await renderFlow({ withWhereAmI: true, realPlanner: true, coords: AT_BUDARE });
+    await settle();
+    await click(button(el, 'PITCH NEXT'));
+    await settle();
+    return el;
+  }
+
+  afterEach(() => {
+    mounts.planner = 0;
+    mounts.thumb = 0;
+    document.documentElement.style.removeProperty('--whereami-h');
+  });
+
+  it('shows the where-am-i row and its Check in pill elsewhere, as always', async () => {
+    const el = await renderFlow({ withWhereAmI: true, coords: AT_BUDARE, profile: { onboardingVersion: ONBOARDING_VERSION } });
+    await settle();
+    expect(el.textContent).toContain('profile page');
+    expect(el.querySelector('.where-am-i-row')).not.toBeNull();
+    expect(el.querySelector('.where-am-i-checkin').textContent).toContain('Check in');
+    expect(whereamiH()).not.toBe('');
+    // Past 30 m the pill goes, back inside it returns: the row changes
+    // height, which is what moved the step when it sat above it.
+    await moveTo(PAST_BUDARE);
+    expect(el.querySelector('.where-am-i-row')).not.toBeNull();
+    expect(el.querySelector('.where-am-i-checkin')).toBeNull();
+    await moveTo(AT_BUDARE);
+    expect(el.querySelector('.where-am-i-checkin')).not.toBeNull();
+  });
+
+  it('never renders the row or its Check in pill while the flow shows, and brings it back on finish', async () => {
+    const el = await renderFlow({ withWhereAmI: true, coords: AT_BUDARE, profile: { onboardingProgress: { version: ONBOARDING_VERSION, step: 'heard' } }, isNew: false });
+    await settle();
+    expect(el.textContent).toContain('How did you hear about Landmark Hunters?');
+    expect(el.querySelector('.where-am-i-row')).toBeNull();
+    expect(el.querySelector('.where-am-i-checkin')).toBeNull();
+    expect(whereamiH()).toBe('');
+    await click(button(el, 'Instagram'));
+    await settle();
+    expect(el.textContent).toContain('map page');
+    expect(el.querySelector('.where-am-i-checkin')).not.toBeNull();
+    expect(whereamiH()).not.toBe('');
+  });
+
+  it('is Step 1 after the intro: the question, Mapr, the search, the six cities in order and "Pick another city"', async () => {
+    const { CITIES } = await import('./officialOnboardingSteps');
+    const el = await toCityStep();
+    expect(lastStep()).toBe('city');
+    expect(el.querySelector('.pb-title').textContent).toBe('Where are you going?');
+    expect(el.querySelector('.nl-mapr').textContent).toContain(SUBLINE);
+    expect(el.querySelector('input[name="region-search"]').getAttribute('placeholder')).toBe('Search for another city');
+    const names = [...el.querySelectorAll('.pb-city .pb-city-name')].map((n) => n.textContent);
+    expect(names).toEqual([...CITY_LABELS, 'Pick another city']);
+    expect(CITIES.map((c) => c.label)).toEqual(CITY_LABELS);
+    expect(el.querySelector('.pb-city-other').tagName).toBe('BUTTON');
+  });
+
+  it('GPS drifting across 30 m of a place changes nothing above the step, and never its zoom', async () => {
+    const el = await toCityStep();
+    const main = el.querySelector('main');
+    const box = el.querySelector('.oo-fit-box');
+    expect(el.firstElementChild).toBe(main);
+    expect(el.querySelector('.where-am-i-row')).toBeNull();
+    const zoom = [box.style.zoom, box.dataset.fitZoom];
+    const above = [];
+    const fit = [];
+    const watchAbove = new MutationObserver((r) => above.push(...r));
+    watchAbove.observe(el, { childList: true });
+    watchAbove.observe(main, { childList: true });
+    const watchFit = new MutationObserver((r) => fit.push(...r));
+    watchFit.observe(box, { attributes: true, attributeFilter: ['style', 'data-fit-zoom'] });
+    await drift();
+    // Re-renders from the contexts around the flow change nothing either.
+    await act(async () => authStore.set({}));
+    await act(async () => friendsStore.set({}));
+    watchAbove.disconnect();
+    watchFit.disconnect();
+    expect(above).toHaveLength(0);
+    expect(fit).toHaveLength(0);
+    expect(el.firstElementChild).toBe(main);
+    expect([box.style.zoom, box.dataset.fitZoom]).toEqual(zoom);
+    expect(el.querySelector('.where-am-i-row')).toBeNull();
+    expect(whereamiH()).toBe('');
+    expect(el.querySelector('.pb-title').textContent).toBe('Where are you going?');
+  });
+
+  it('draws the tiles once: each photo set once, never removed, no remount, no shimmer back after load', async () => {
+    const el = await toCityStep();
+    const tiles = [...el.querySelectorAll('.pb-city')];
+    const imgs = [...el.querySelectorAll('.pb-cities img')];
+    expect(imgs.length).toBeGreaterThan(0);
+    const srcs = imgs.map((i) => i.getAttribute('src'));
+    expect(mounts.planner).toBe(1);
+    expect(mounts.thumb).toBe(CITY_LABELS.length);
+    const records = [];
+    const mo = new MutationObserver((r) => records.push(...r));
+    mo.observe(el.querySelector('.pb-cities'), { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+    // Every photo loads, then GPS drifts and the page re-renders.
+    for (const img of imgs) await act(async () => img.dispatchEvent(new Event('load')));
+    const loading = () => el.querySelectorAll('.pb-cities .img-loading, .pb-cities .is-pending, .pb-cities .photo-tile');
+    expect(loading()).toHaveLength(0);
+    await drift();
+    await act(async () => authStore.set({}));
+    for (const img of imgs) await act(async () => img.dispatchEvent(new Event('load')));
+    mo.disconnect();
+    const removedImgs = records.flatMap((r) => [...r.removedNodes]).filter((n) => n.nodeName === 'IMG' || n.querySelector?.('img'));
+    const addedImgs = records.flatMap((r) => [...r.addedNodes]).filter((n) => n.nodeName === 'IMG' || n.querySelector?.('img'));
+    expect(removedImgs).toHaveLength(0);
+    expect(addedImgs).toHaveLength(0);
+    expect(records.filter((r) => r.type === 'attributes')).toHaveLength(0);
+    expect([...el.querySelectorAll('.pb-cities img')]).toEqual(imgs);
+    expect(imgs.map((i) => i.getAttribute('src'))).toEqual(srcs);
+    expect(imgs.every((i) => i.isConnected)).toBe(true);
+    expect([...el.querySelectorAll('.pb-city')]).toEqual(tiles);
+    expect(mounts.planner).toBe(1);
+    expect(mounts.thumb).toBe(CITY_LABELS.length);
+    expect(loading()).toHaveLength(0);
+  });
+
+  it('a tap on a city tile picks it and goes straight to the categories', async () => {
+    const el = await toCityStep();
+    const miami = [...el.querySelectorAll('.pb-city')].find((b) => b.textContent.includes('Miami'));
+    await click(miami);
+    expect(el.querySelector('.pb-title').textContent).toBe('What do you want to explore in Miami?');
+    expect(lastStep()).toBe('categories');
+    expect(mounts.planner).toBe(1);
   });
 });
 

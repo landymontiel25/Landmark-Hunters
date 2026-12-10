@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../lib/AuthContext';
+import { useHideWhereAmI } from '../lib/whereAmIHold';
 import { buildTrip, recommendedLandmarks } from '../lib/planBuilder';
 import OfficialOnboardingFlow from './OfficialOnboardingFlow';
 import LabCoachPreview from './LabCoachPreview';
@@ -43,6 +44,10 @@ export default function OfficialOnboardingLab() {
   const [planKey, setPlanKey] = useState(0);
   const [full, setFull] = useState(false);
   const note = (text) => setLog((l) => [...l, `${new Date().toLocaleTimeString()}: ${text}`]);
+  // The where-am-i row is off while the lab shows, inline and full screen,
+  // as on the real route: its Check in pill coming and going with GPS
+  // would move the step (whereAmIHold.js).
+  useHideWhereAmI();
 
   const move = (id, why) => {
     note(`${why}: ${labelOf(step)} \u{2192} ${labelOf(id)}`);

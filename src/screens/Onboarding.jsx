@@ -20,6 +20,7 @@ import { isFirstRunActive, markFirstRunDone } from '../lib/firstLaunch';
 import SwitchedAccountNotice from '../components/SwitchedAccountNotice';
 import PhoneVerifyScreen from '../components/PhoneVerifyScreen';
 import { markPhoneVerified, needsPhoneVerify } from '../lib/needsPhoneVerify';
+import { useHideWhereAmI } from '../lib/whereAmIHold';
 import OfficialOnboardingFlow from './OfficialOnboardingFlow';
 import { PRO_OO_IDS, flowSteps, resumeStep } from './officialOnboardingSteps';
 import { markMonetizationOnboardingSeen, monetizationOnboardingOffer } from '../lib/monetizationOnboarding';
@@ -289,6 +290,10 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
     document.body.classList.add('onboarding-open');
     return () => document.body.classList.remove('onboarding-open');
   }, [showsFlow]);
+  // The where-am-i row isn't rendered at all while the flow shows (only
+  // hiding it left the row and its Check in pill in the page, moving the
+  // step as GPS drifted; whereAmIHold.js).
+  useHideWhereAmI(showsFlow);
 
   if (nothingToDo) return <Navigate to="/profile" replace />;
 

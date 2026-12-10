@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
-import { act, useEffect } from 'react';
+import { act, useEffect, useState } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { buildDay, cityById, cityCategories, CITIES } from './officialOnboardingSteps';
 import { PITCHES, pitchFor } from './officialOnboardingPitches';
@@ -522,6 +522,233 @@ describe('Official Onboarding (Test tab)', () => {
       expect(src, f).not.toMatch(/\bBackHome\b|<Hometown\b|Hometown Transition|hometownSay|hometownNotification/);
       expect(src, f).not.toMatch(/back[- ]home|homeRider|oo-rider/i);
     }
+  });
+});
+
+// The city picker flickered on a phone (2026-12-10): the app's where-am-i
+// row sat above the step, and its Check in pill came and went as GPS
+// drifted across 30 m from a place, moving the step and re-zooming it. The
+// lab holds the row off (whereAmIHold.js), inline and full screen, like the
+// real route. Drawn here as App.jsx does: the row, then the page.
+describe('Official Onboarding: the city picker sits still (Test tab)', () => {
+  const CITY_LABELS = ['Miami', 'Villanova / Philly', 'Milan / Monza', 'Lake Como', 'Abacos', 'Park City'];
+  const SUBLINE = "Tell me where you're headed and I'll help you plan it.";
+  const BUDARE = { id: 'budare', region: 'custom', name: 'Budare Bistro', lat: 25.7601, lng: -80.2101 };
+  const AT_BUDARE = { lat: 25.7601, lng: -80.2101, accuracy: 10 }; // inside 30 m
+  const PAST_BUDARE = { lat: 25.76045, lng: -80.2101, accuracy: 10 }; // ~39 m
+  const mounts = { planner: 0, thumb: 0 };
+  const checkIn = vi.fn();
+  // GPS (GeoContext) and the lab being open, both live.
+  let geo = { coords: AT_BUDARE, loading: false };
+  const subs = new Set();
+  let setLab = null;
+  let root = null;
+  const whereamiH = () => document.documentElement.style.getPropertyValue('--whereami-h');
+  const settle = () => act(async () => {});
+  const moveTo = async (coords) => {
+    await act(async () => {
+      geo = { coords, loading: false };
+      subs.forEach((f) => f());
+    });
+    await settle();
+  };
+  const drift = async (times = 6) => {
+    for (let i = 0; i < times; i += 1) await moveTo(i % 2 ? PAST_BUDARE : AT_BUDARE);
+  };
+
+  afterEach(() => {
+    act(() => root?.unmount());
+    root = null;
+    mounts.planner = 0;
+    mounts.thumb = 0;
+    geo = { coords: AT_BUDARE, loading: false };
+    subs.clear();
+    checkIn.mockClear();
+    document.documentElement.style.removeProperty('--whereami-h');
+  });
+
+  async function renderWithRow({ open = true } = {}) {
+    vi.doMock('../lib/appReview', () => ({ requestAppReview: (...a) => review(...a) }));
+    vi.doMock('../lib/places', () => ({ searchPlaces: (...a) => googleCities(...a), getPlaceDetails: vi.fn(), makeSessionToken: () => 'session' }));
+    vi.doMock('./tutorialTabScreens', () => ({ TAB_SCREENS: {} }));
+    vi.doMock('../lib/AuthContext', () => ({ useAuth: () => ({ user: { uid: 'u', email: 'a@b.c' } }) }));
+    vi.doMock('../lib/GeoContext', async () => {
+      const { useSyncExternalStore } = await import('react');
+      return {
+        useGeo: () =>
+          useSyncExternalStore(
+            (cb) => {
+              subs.add(cb);
+              return () => subs.delete(cb);
+            },
+            () => geo
+          ),
+      };
+    });
+    vi.doMock('../lib/UnitsContext', () => ({ useUnits: () => ({ units: 'imperial' }), formatDistance: (m) => `${Math.round(m)} m` }));
+    vi.doMock('../lib/onboardingRanks', () => ({ firstWinRanks: async () => ({ city: 2, global: 17 }) }));
+    // The app's row checks in for real; the lab never calls it (checkIn
+    // stays untouched).
+    vi.doMock('../lib/useCheckIn', () => ({ useCheckIn: () => ({ user: { uid: 'u' }, firebaseEnabled: true, claimedMap: {}, checkingIn: null, checkIn }) }));
+    vi.doMock('../lib/TripContext', () => ({
+      useTrip: () => {
+        throw new Error('the lab must not save a trip');
+      },
+    }));
+    vi.doMock('../lib/customLandmarks', () => ({ getCustomLandmarks: async () => [BUDARE] }));
+    vi.doMock('../lib/geocode', () => ({ streetAddress: async () => '1801 SW 3rd Avenue, Miami, Florida' }));
+    vi.doMock('../lib/placeLookup', () => ({ reverseGeocodePlace: async () => null }));
+    vi.doMock('../lib/smartSearch', () => ({ useSmartCitySearch: () => ({ cities: [], loading: false }) }));
+    // The real planner and its tiles' real photos, their mounts counted.
+    vi.doMock('../components/planBuilder/PlanBuilder', async () => {
+      const real = await vi.importActual('../components/planBuilder/PlanBuilder');
+      return {
+        default: function CountedPlanBuilder(props) {
+          useEffect(() => {
+            mounts.planner += 1;
+          }, []);
+          return <real.default {...props} />;
+        },
+      };
+    });
+    vi.doMock('../components/LandmarkThumb', async () => {
+      const real = await vi.importActual('../components/LandmarkThumb');
+      return {
+        ...real,
+        default: function CountedThumb(props) {
+          useEffect(() => {
+            mounts.thumb += 1;
+          }, []);
+          return <real.default {...props} />;
+        },
+      };
+    });
+    const { default: OfficialOnboardingLab } = await import('./OfficialOnboardingLab.jsx');
+    const { default: WhereAmI } = await import('../components/WhereAmI.jsx');
+    function Shell() {
+      const [lab, set] = useState(open);
+      useEffect(() => {
+        setLab = set;
+      }, []);
+      return (
+        <>
+          <WhereAmI />
+          <main className="app-main">{lab ? <OfficialOnboardingLab /> : <p>other test</p>}</main>
+        </>
+      );
+    }
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={['/test']}>
+          <Shell />
+        </MemoryRouter>
+      );
+    });
+    await settle();
+    return container;
+  }
+  async function toCityStep() {
+    const el = await renderWithRow();
+    for (let i = 0; i < 3; i += 1) await click(pitchNext(el));
+    await settle();
+    return el;
+  }
+
+  it('the row and its Check in pill show on other tests, and are not rendered while the lab shows', async () => {
+    const el = await renderWithRow({ open: false });
+    expect(el.querySelector('.where-am-i-row')).not.toBeNull();
+    expect(el.querySelector('.where-am-i-checkin')).not.toBeNull();
+    expect(whereamiH()).not.toBe('');
+    await act(async () => setLab(true));
+    expect(el.querySelector('.where-am-i-row')).toBeNull();
+    expect(el.querySelector('.where-am-i-checkin')).toBeNull();
+    expect(whereamiH()).toBe('');
+    await act(async () => setLab(false));
+    await settle();
+    expect(el.querySelector('.where-am-i-checkin')).not.toBeNull();
+    expect(checkIn).not.toHaveBeenCalled();
+  });
+
+  it('is Step 1 after the intro: the question, Mapr, the search, the six cities in order and "Pick another city"', async () => {
+    const el = await toCityStep();
+    expect(stepButton(el, '2. City').classList.contains('active')).toBe(true);
+    expect(el.querySelector('.pb-title').textContent).toBe('Where are you going?');
+    expect(el.querySelector('.nl-mapr').textContent).toContain(SUBLINE);
+    expect(el.querySelector('input[name="region-search"]').getAttribute('placeholder')).toBe('Search for another city');
+    const names = [...el.querySelectorAll('.pb-city .pb-city-name')].map((n) => n.textContent);
+    expect(names).toEqual([...CITY_LABELS, 'Pick another city']);
+    expect(CITIES.map((c) => c.label)).toEqual(CITY_LABELS);
+    expect(el.querySelector('.pb-city-other').tagName).toBe('BUTTON');
+  });
+
+  it('GPS drifting across 30 m changes nothing above the step, inline or full screen, and never its zoom', async () => {
+    const el = await toCityStep();
+    const main = el.querySelector('main');
+    expect(el.firstElementChild).toBe(main);
+    const check = async (box) => {
+      const zoom = [box.style.zoom, box.dataset.fitZoom];
+      const records = [];
+      const mo = new MutationObserver((r) => records.push(...r));
+      mo.observe(el, { childList: true });
+      mo.observe(main, { childList: true });
+      mo.observe(box, { attributes: true, attributeFilter: ['style', 'data-fit-zoom'] });
+      await drift();
+      mo.disconnect();
+      expect(records).toHaveLength(0);
+      expect([box.style.zoom, box.dataset.fitZoom]).toEqual(zoom);
+      expect(el.firstElementChild).toBe(main);
+      expect(document.querySelector('.where-am-i-row')).toBeNull();
+      expect(whereamiH()).toBe('');
+    };
+    const box = el.querySelector('.oo-fit-box');
+    await check(box);
+    await click(button(el, 'Full screen'));
+    const full = document.body.querySelector(':scope > .oof-full');
+    expect(full.querySelector('.oo-fit-box')).toBe(box);
+    expect(full.querySelector('.pb-title').textContent).toBe('Where are you going?');
+    await check(box);
+    expect(mounts.planner).toBe(1);
+  });
+
+  it('draws the tiles once: each photo set once, never removed, no remount, no shimmer back after load', async () => {
+    const el = await toCityStep();
+    const tiles = [...el.querySelectorAll('.pb-city')];
+    const imgs = [...el.querySelectorAll('.pb-cities img')];
+    expect(imgs.length).toBeGreaterThan(0);
+    const srcs = imgs.map((i) => i.getAttribute('src'));
+    expect(mounts.planner).toBe(1);
+    expect(mounts.thumb).toBe(CITY_LABELS.length);
+    const records = [];
+    const mo = new MutationObserver((r) => records.push(...r));
+    mo.observe(el.querySelector('.pb-cities'), { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+    for (const img of imgs) await act(async () => img.dispatchEvent(new Event('load')));
+    const loading = () => el.querySelectorAll('.pb-cities .img-loading, .pb-cities .is-pending, .pb-cities .photo-tile');
+    expect(loading()).toHaveLength(0);
+    await drift();
+    for (const img of imgs) await act(async () => img.dispatchEvent(new Event('load')));
+    mo.disconnect();
+    const withImg = (n) => n.nodeName === 'IMG' || !!n.querySelector?.('img');
+    expect(records.flatMap((r) => [...r.removedNodes]).filter(withImg)).toHaveLength(0);
+    expect(records.flatMap((r) => [...r.addedNodes]).filter(withImg)).toHaveLength(0);
+    expect(records.filter((r) => r.type === 'attributes')).toHaveLength(0);
+    expect([...el.querySelectorAll('.pb-cities img')]).toEqual(imgs);
+    expect(imgs.map((i) => i.getAttribute('src'))).toEqual(srcs);
+    expect([...el.querySelectorAll('.pb-city')]).toEqual(tiles);
+    expect(mounts.planner).toBe(1);
+    expect(mounts.thumb).toBe(CITY_LABELS.length);
+    expect(loading()).toHaveLength(0);
+  });
+
+  it('a tap on a city tile picks it and goes straight to the categories', async () => {
+    const el = await toCityStep();
+    await click([...el.querySelectorAll('.pb-city')].find((b) => b.textContent.includes('Miami')));
+    expect(el.querySelector('.pb-title').textContent).toBe('What do you want to explore in Miami?');
+    expect(stepButton(el, '3. Categories').classList.contains('active')).toBe(true);
+    expect(mounts.planner).toBe(1);
+    expect(checkIn).not.toHaveBeenCalled();
   });
 });
 

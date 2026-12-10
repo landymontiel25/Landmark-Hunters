@@ -3,6 +3,25 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## City picker flicker in onboarding (2026-12-10)
+
+- **Cause:** the where-am-i row (`WhereAmI.jsx`) sits in the page above
+  the onboarding step, and onboarding hid only its "At ..." chip. Near a
+  landmark, GPS drift crossed the 30 m Check in line
+  (`QUICK_CHECKIN_METERS`), so the "Check in" pill came and went, the row
+  went 42px to 6px and back, the step moved 36px each time, and the
+  fit-to-screen net (`useFitToScreen.js`) re-zoomed it (0.949 to 0.997):
+  the Mapr line rewrapped, the tiles resized and taps missed.
+- **Fix:** the row isn't rendered at all (no `--whereami-h`) while the
+  onboarding flow shows or the Test tab's Official Onboarding is open,
+  inline or full screen (`src/lib/whereAmIHold.js`, held by `Onboarding.jsx`
+  and `OfficialOnboardingLab.jsx`). The `body.onboarding-open` CSS rule now
+  hides the whole `.where-am-i-row` too. The quick check-in elsewhere and
+  the onboarding's own check-in step (`TripCheckinStep`) are unchanged.
+- **Open:** checked in jsdom (no DOM change above the step, no zoom change)
+  and A/B in the iPhone 17 Simulator before the fix; not yet re-checked on
+  a real phone.
+
 ## "Verified visit" badge on ratings (2026-12-10)
 
 - **What shipped:** a review shows "Verified visit" only when the server has

@@ -3,13 +3,16 @@ import { useNavigate } from 'react-router-dom';
 import { QUICK_CHECKIN_METERS, placesWithin } from '../lib/whereAmI';
 import { useCheckIn } from '../lib/useCheckIn';
 import { useWhereAmI } from '../lib/useWhereAmI';
+import { useWhereAmIHidden } from '../lib/whereAmIHold';
 
 // "Where I am", under the header on every tab (owner request 2026-10-14):
 // the landmark you're at, else your street address, or "Traveling…" while
 // you're moving. Rides down the page with the header like the back
 // buttons; it sets --whereami-h to its height, which --header-h adds, so
 // back buttons and the Map's buttons move down by it instead of being
-// covered. Hidden until there's a location fix.
+// covered. Hidden until there's a location fix, and while the onboarding
+// flow shows (whereAmIHold.js): not rendered at all there, so its Check in
+// pill coming and going with GPS can't move the step.
 
 export default function WhereAmI() {
   const navigate = useNavigate();
@@ -17,7 +20,8 @@ export default function WhereAmI() {
   const ref = useRef(null);
   const [listOpen, setListOpen] = useState(false);
   const { coords, places, here, near, traveling, text } = useWhereAmI();
-  const visible = !!coords;
+  const hidden = useWhereAmIHidden();
+  const visible = !!coords && !hidden;
 
   useLayoutEffect(() => {
     const root = document.documentElement;

@@ -2577,10 +2577,12 @@ body.admin-panel-open .where-am-i {
    header above it or tab bar below it to clear. The announcement and streak
    banners are app chrome and step aside too. The offline banner stays (a
    save may wait): it pushes the step down, and the fit-to-screen net
-   (useFitToScreen.js) counts what sits above the step. */
+   (useFitToScreen.js) counts what sits above the step. The where-am-i row
+   isn't rendered at all then (whereAmIHold.js); this hides the whole row
+   in case it ever is, never just its "At ..." chip. */
 body.onboarding-open .app-header,
 body.onboarding-open .bottom-nav,
-body.onboarding-open .where-am-i,
+body.onboarding-open .where-am-i-row,
 body.onboarding-open .announcement-banner,
 body.onboarding-open .streak-warning-banner {
   display: none !important;
