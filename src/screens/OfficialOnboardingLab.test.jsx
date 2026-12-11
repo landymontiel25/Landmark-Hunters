@@ -186,6 +186,26 @@ describe('Official Onboarding (Test tab)', () => {
     expect(el.textContent).not.toContain('\u{1F9E0}');
   });
 
+  // The logo over every step, as in the real flow (owner, 2026-12-11): the
+  // gold pin and the name, once, at the top of the step.
+  it('shows the Landmark Hunters logo at the top of every step, the end card too, and not on the map preview', async () => {
+    const el = await render();
+    const logo = () => el.querySelectorAll('.oo-logo');
+    for (const b of [...el.querySelectorAll('.lab-step')]) {
+      await click(b);
+      expect(logo()).toHaveLength(1);
+      const box = el.querySelector('.oo-fit-box');
+      expect(box.firstElementChild.classList.contains('oo-logo')).toBe(true);
+      expect(logo()[0].querySelector('img').getAttribute('src')).toBe('/logo.png');
+      expect(logo()[0].textContent).toBe('Landmark Hunters');
+    }
+    await click(button(el, 'Next step'));
+    expect(doneCard(el)).not.toBeNull();
+    expect(logo()).toHaveLength(1);
+    await click(button(el, 'See the map'));
+    expect(logo()).toHaveLength(0);
+  });
+
   it('Act 1 Scene 1 is the problem, the confused traveler photo (owner, 2026-12-07)', async () => {
     const el = await render();
     expect(bubbles(el)).toBe('Does this sound like you? You land somewhere new and waste hours figuring out where to go, and still end up at the tourist traps.');

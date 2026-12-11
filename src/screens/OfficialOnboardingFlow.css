@@ -535,6 +535,50 @@ body.onboarding-open .oof-signup .oo-hook-photo img,
   display: flow-root;
 }
 
+/* ---------- The logo over every step (owner, 2026-12-11) ---------- */
+/* The gold pin (public/logo.png) and the name beside it, centred in one
+   36 pt row at the top of the step. The pin is the brand mark, so it keeps
+   its own gold; the name is black (white in dark mode), in the small
+   uppercase label style. Where the flow runs full screen the step below it
+   gets the screen less this row as its room (--oo-avail-h), so the steps'
+   own one-screen layouts still fit without scrolling. */
+.oo-fit {
+  --oo-logo-h: 36px;
+}
+.oo-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: var(--oo-logo-h);
+  box-sizing: border-box;
+  padding: 4px 16px 0;
+  color: #0a0a0a;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+html[data-theme='dark'] .oo-logo {
+  color: #f5f5f5;
+}
+.oo-logo-mark {
+  display: block;
+  width: auto;
+  height: 28px;
+  flex-shrink: 0;
+}
+.oo-logo-word {
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+body.onboarding-open .oo-step-logo,
+.oof-full .oo-step-logo {
+  --oo-avail-h: calc(100dvh - var(--oo-pad-top) - var(--oo-pad-bottom) - var(--oo-logo-h));
+}
+
 /* ---------- Test tab: full screen ---------- */
 /* The flow on its own, above everything (the tab bar too), in a phone-wide
    column. Exit (44 pt) in the top corner; Escape closes it too. Its edges,
