@@ -4,8 +4,8 @@ import { forgetPlacePhoto, loadPlacePhoto, peekPlacePhoto, placePhotoKey, placeP
 // How many times a tile asks again after lookups were paused (401/429/503).
 // Google can stay paused for good (daily cap hit, no API key, App Check
 // failing): after this many retries a "no photo" while paused counts as
-// final for now. The tile shows its stored or street photo all along, so
-// this only decides when a Google photo can still swap in.
+// final for now, and the tile says "No photo yet"; a Google photo found by a
+// later retry still swaps in.
 const MAX_PAUSE_RETRIES = 1;
 
 /**

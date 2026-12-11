@@ -24,15 +24,11 @@ import { usePhotoAttempts } from '../lib/usePhotoAttempts';
 // throttles hotlinked originals; usePhotoAttempts). Photos keep their stored
 // URL for credits and the lightbox.
 //
-// With nothing stored, the landmark's `fallbackImage` -- an openly licensed
-// photo of the street around it -- shows with its credit at once, while
-// Google is still being asked (or is paused, or found nothing); a Google
-// photo that arrives later fades in over it (2026-12-08: never blank). Only
-// with no street photo either does it shimmer while Google is asked, and say
-// "No photo yet" if Google has none. The street photo says what it is:
-// "Street near <name>" to a screen reader, and "Nearby view · " ahead of its
-// caption, or a small "Nearby" pill where there's no caption (sm, or no
-// credit entry).
+// With nothing stored it shimmers while Google is asked, shows Google's photo
+// of the place if it has one, and says "No photo yet" if not. Never a photo
+// of the street or neighborhood around the place (owner, 2026-12-11: every
+// photo must show the place itself; the old `fallbackImage` street photos
+// are gone and never rendered).
 export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', swipeable = false, myPhotos, onImageClick }) {
   // The landmark page's photo (lg) fills the width up to 640px by 460px
   // (owner, 2026-10-18: "make the picture bigger"). A phone can't go wider,
@@ -50,19 +46,15 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
   // Google Places photo.
   const place = usePlacePhoto(landmark, { enabled: !images });
   const gallery = !!images && swipeable && images.length > 1;
-  // The best photo there is right now: stored, else Google's, else the
-  // street fallback; a better one swaps in without a blank frame.
-  const fallback = landmark.fallbackImage;
-  const fallbackOk = !!fallback && !attempts.isFailed(fallback);
+  // The best photo there is right now: stored, else Google's; a better one
+  // swaps in without a blank frame.
   const googleUrl = !images && place.photo ? place.photo.url : null;
-  const target = images?.[0] || googleUrl || (fallbackOk ? fallback : null);
-  const usable = (src) => !attempts.isFailed(src) && (allImages.includes(src) || src === googleUrl || (src === fallback && fallbackOk));
+  const target = images?.[0] || googleUrl;
+  const usable = (src) => !attempts.isFailed(src) && (allImages.includes(src) || src === googleUrl);
   const swap = usePhotoSwap(placePhotoKey(landmark) || landmark.id || landmark.name, gallery ? null : target, usable);
   const shown = gallery ? images[0] : swap.shown;
   const isGoogle = !!shown && shown === googleUrl;
-  const showFallback = !!shown && !isGoogle && shown === fallback && !allImages.includes(shown);
-  const isStored = !!shown && !isGoogle && !showFallback;
-  const fallbackCredit = showFallback && size !== 'sm' ? creditFor(landmark, fallback) : null;
+  const isStored = !!shown && !isGoogle;
   // The landmark page's photo (lg) is the first thing on it: loaded at once.
   const eager = size === 'lg';
   const loadAttrs = { loading: eager ? 'eager' : 'lazy', fetchPriority: eager ? 'high' : undefined };
@@ -133,7 +125,7 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
   } else if (shown) {
     body = (
       <img
-        alt={showFallback ? `Street near ${landmark.name}` : landmark.name}
+        alt={landmark.name}
         {...imgProps(shown)}
         style={{ width: dims.width, height: dims.height, cursor: onImageClick ? 'zoom-in' : undefined }}
         {...loadAttrs}
@@ -141,7 +133,7 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
       />
     );
   } else {
-    // Only with no stored or street photo at all: a shimmer while Google is
+    // Only with no stored photo at all: a shimmer while Google is
     // asked, "No photo yet" once it has answered with none (a retry after a
     // pause still due included; a photo found then still shows).
     const none = place.missing || place.answered || !placePhotoKey(landmark);
@@ -190,17 +182,6 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
       {body}
       {isStored && size !== 'sm' && creditFor(landmark, gallery ? images[shownIdx] : shown) && (
         <CommonsCredit credit={creditFor(landmark, gallery ? images[shownIdx] : shown)} className="place-photo-credit-caption" />
-      )}
-      {fallbackCredit && (
-        <span className="place-photo-credit place-photo-credit-caption">
-          {'Nearby view · '}
-          <CommonsCredit credit={fallbackCredit} className="place-photo-credit-inline" />
-        </span>
-      )}
-      {showFallback && !fallbackCredit && (
-        <span className="photo-nearby-pill" aria-hidden="true">
-          Nearby
-        </span>
       )}
       {isGoogle && <PlacePhotoCredit photo={place.photo} className="place-photo-credit-caption" />}
     </div>

@@ -199,33 +199,9 @@ describe('LandmarkThumb Google photo fallback', () => {
       expect(fetchMock).toHaveBeenCalledTimes(asked);
     });
 
-    // Never blank (2026-12-08): the street photo shows from the start and
-    // through the pause; Google's photo swaps in when the retry finds it.
-    it.each([429, 503])('shows the street fallback at once through a %i pause, then the photo the retry finds', async (status) => {
-      fetchMock.mockResolvedValueOnce({ ok: false, status, json: async () => ({ error: 'off' }) });
-      const street = 'https://example.com/street.jpg';
-      await render(<LandmarkThumb landmark={lm({ fallbackImage: street })} size={140} />);
-      const mo = watch();
-      expect(container.querySelector('img').getAttribute('src')).toBe(street);
-      await act(async () => container.querySelector('img').dispatchEvent(new Event('load')));
-      await act(async () => vi.advanceTimersByTime(30_000));
-      expect(container.querySelector('img').getAttribute('src')).toBe(street);
-      expect(container.querySelector('.photo-tile')).toBeNull();
-      await pastPause();
-      expect(fetchMock).toHaveBeenCalledTimes(2);
-      // Google's photo loads hidden over the street photo, then takes over.
-      const incoming = container.querySelector('.photo-incoming');
-      expect(incoming.getAttribute('src')).toBe(PHOTO.url);
-      expect(container.querySelector('img').getAttribute('src')).toBe(street);
-      await act(async () => incoming.dispatchEvent(new Event('load')));
-      await act(async () => vi.advanceTimersByTime(300));
-      mo.disconnect();
-      expect([...container.querySelectorAll('img')].map((i) => i.getAttribute('src'))).toEqual([PHOTO.url]);
-      expect(seen).toBe(false);
-    });
-
     // The server's daily cap (429 "daily-limit") won't lift in a minute:
-    // lookups stop until the next hour, and tiles keep their street photo.
+    // lookups stop until the next hour. A leftover street photo
+    // (fallbackImage) is never shown meanwhile (owner, 2026-12-11).
     // The clock is pinned (local time, so any TZ works): "the next hour"
     // depends on the time of day, and an unpinned run in the last few
     // minutes of an hour saw the pause end mid-test (2026-12-09).
@@ -242,7 +218,7 @@ describe('LandmarkThumb Google photo fallback', () => {
       await act(async () => container.querySelectorAll('img').forEach((i) => i.dispatchEvent(new Event('load'))));
     };
 
-    it('after a daily-limit 429, stops asking until the next hour and keeps the street fallback', async () => {
+    it('after a daily-limit 429, stops asking until the next hour and never shows the street photo', async () => {
       vi.setSystemTime(new Date(2026, 0, 1, 10, 10));
       await dailyLimited();
       const asked = fetchMock.mock.calls.length;
@@ -250,8 +226,8 @@ describe('LandmarkThumb Google photo fallback', () => {
       expect(placePhotoRetryInMs()).toBe(50 * 60_000);
       await act(async () => vi.advanceTimersByTime(5 * 60_000));
       expect(fetchMock).toHaveBeenCalledTimes(asked);
-      expect([...container.querySelectorAll('img')].map((i) => i.getAttribute('src'))).toEqual([street, street]);
-      expect(container.textContent).not.toContain('No photo yet');
+      expect(container.querySelectorAll('img')).toHaveLength(0);
+      expect(container.querySelectorAll('.photo-tile')).toHaveLength(2);
     });
 
     // On purpose at the boundary: a daily limit hit at 10:58 lifts at 11:00,

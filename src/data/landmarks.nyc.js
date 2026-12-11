@@ -2473,7 +2473,6 @@ export const NYC_LANDMARKS = [
     neighborhood: "Upper West Side",
     firstTimerPriority: "Low",
     images: [],
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/W74_St_CB_sta_after_2016-01_snow_jeh.JPG?width=1200',
     name: "Levain Bakery",
     region: 'nyc',
     lat: 40.7799,

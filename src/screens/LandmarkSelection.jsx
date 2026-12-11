@@ -876,7 +876,7 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
   // Google lookups wait until the list knows its city: at once for a city
   // (or a city picked by hand, "All cities" included), else after
   // PHOTO_SCOPE_SETTLE_MS with no city from GPS. Only places in that scope
-  // are looked up. Stored and street photos preload either way (no cost).
+  // are looked up. Stored photos preload either way (no cost).
   const [scopeWait, setScopeWait] = useState(() => !scope.regionIds && !returned?.picked);
   useEffect(() => {
     if (!scopeWait) return undefined;

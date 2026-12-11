@@ -84,6 +84,36 @@ the PR that finishes it.
 - **Open:** checked at 375x667 and 390x844, light and dark, in the Test
   tab's Full screen (no screen zooms more than before, nothing scrolls); not
   yet on a real phone.
+## Wrong landmark photos: street fallbacks removed, photo guard (2026-12-11, NOT verified live)
+
+- **Cause:** 2,149 of 3,581 places (285 catalog, 1,864 pack) had no stored
+  photo and showed their `fallbackImage`, a Commons photo of the street or
+  neighborhood, as if it were the place: University Metrorail Station for
+  Neil Schiff Tennis Center and Peet's Coffee, the Permuy House for two
+  Coral Gables parks, BankUnited Center for Vicky Cafe.
+  Secondary: the Commons matcher took a file that only named the area or
+  was only taken near the place.
+- **Fix:** `fallbackImage` and its credits are gone from every catalog
+  landmark and pack (packs rehashed), no tile or preload reads it, and
+  `find-fallback-photos.mjs` / `apply-fallback-photos.mjs` are deleted. A
+  place with no stored photo shimmers, then shows Google's photo (strict
+  name + 250 m match), else "No photo yet". `src/lib/commonsMatch.js`
+  (`matchEvidence`) now takes a file only when it names the place exactly
+  and is geotagged within 150 m, or, with no geotag, its title or
+  description names it exactly and it names the area; the by-eye review is
+  mandatory (docs/photos.md).
+- **Guard:** `src/data/photoGuard.test.js` fails on a shared photo between
+  two places, a photo-less place not in `src/data/photoless.json`, or any
+  `fallbackImage`. Baselines: `photoless.json` 2,146 places ("not yet
+  audited"), `photoDupes.pending.json` 94 shared-photo groups (236 places);
+  both may only shrink.
+- **To do (per-city audit):** for each city, review its stored photos by
+  eye (wrong ones out), fix every group in `photoDupes.pending.json`, find
+  real photos for the `photoless.json` places with the strict matcher, and
+  give the rest a real reason. Regenerate `docs/photos-missing.md`. Check on
+  a phone that the owner's examples (Neil Schiff Tennis Center, Peet's
+  Coffee, Betsy Adams and the Coral Gables Garden Club Park, Enrique
+  "Henry" Cepero Memorial Park, Vicky Cafe) show Google's photo or "No photo yet".
 
 ## City picker flicker in onboarding (2026-12-10)
 
@@ -1966,22 +1996,11 @@ a "My Explorer Profile" row that opens the same explorer profile. Settings'
 "My Preferences" (trip interest chips) is unchanged. APP_HELP updated.
 Older notes below still say "Mapr Score"; they mean this.
 
-## Every landmark shows a photo (2026-12-08, NOT verified live)
+## Every landmark shows a photo (2026-12-08): street photos withdrawn
 
-- **Done.** Photo order: the place's own stored Wikimedia Commons photo,
-  then Google's photo, now looked up by the place's known Google place ID
-  (`ratingSourceIds.json`, about 1.8k catalog places) before any Text
-  Search; then, if Google definitively has none, the place's
-  `fallbackImage`: an openly-licensed (PD/CC0/CC BY/CC BY-SA) Commons photo
-  of its street or neighborhood, shown as "Nearby view" with its credit.
-  2,136 landmarks got a fallback (`scripts/find-fallback-photos.mjs`,
-  `scripts/apply-fallback-photos.mjs`); data tests require every landmark
-  to have a stored photo or a fallback, each credited.
-- A paused Google lookup (401/429/503 with a retry coming) keeps the
-  shimmer instead of flashing "No photo yet". "No photo yet" now shows only
-  when even the nearby photo fails to load.
-- **To do:** check on a phone that places from `docs/photos-missing.md`
-  show Google's photo or a "Nearby view", never "No photo yet".
+- The `fallbackImage` "Nearby view" street photos this added were removed
+  on 2026-12-11 (see "Wrong landmark photos" at the top). Kept: the known
+  Google place ID lookup, and the shimmer through a paused Google lookup.
 
 ## Malls show their stores in the live app (2026-12-07, NOT verified live)
 

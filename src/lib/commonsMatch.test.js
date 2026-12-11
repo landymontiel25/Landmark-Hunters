@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { toCandidate, scoreCandidate, pickBest, resultFor, licenseOk } from './commonsMatch';
+import { toCandidate, scoreCandidate, pickBest, resultFor, licenseOk, matchEvidence, namesExactly } from './commonsMatch';
 
 const page = (over = {}) => ({
   title: 'File:Corr Hall Villanova.jpg',
@@ -22,18 +22,68 @@ describe('commons matching', () => {
     expect(toCandidate(page({ imageinfo: [{ ...page().imageinfo[0], extmetadata: { LicenseShortName: { value: 'CC BY 4.0' } } }] }))).toBeNull();
   });
 
+  const AREA = /\b(villanova|coral gables|miami)\b/;
+  const desc = (title, d, cats) =>
+    toCandidate(page({ title, imageinfo: [{ ...page().imageinfo[0], extmetadata: { ...page().imageinfo[0].extmetadata, ImageDescription: { value: d }, Categories: { value: cats || '' } } }] }));
+
   it('scores the exact place and rejects a different one', () => {
     const c = toCandidate(page());
-    expect(scoreCandidate(lm, c, null)).toBeGreaterThan(0);
-    expect(scoreCandidate({ ...lm, name: 'Mendel Hall' }, c, 20)).toBe(0);
-    expect(scoreCandidate({ ...lm, name: 'Hall' }, toCandidate(page({ title: 'File:Hall.jpg' })), 10)).toBe(0);
+    expect(scoreCandidate(lm, c, 30)).toBeGreaterThan(0);
+    expect(scoreCandidate(lm, c, null, AREA)).toBeGreaterThan(0);
+    expect(scoreCandidate({ ...lm, name: 'Mendel Hall' }, c, 20, AREA)).toBe(0);
+    expect(scoreCandidate({ ...lm, name: 'Hall' }, toCandidate(page({ title: 'File:Hall.jpg' })), 10, AREA)).toBe(0);
   });
 
-  it('needs location evidence when the name is only in the description', () => {
-    const c = toCandidate(page({ title: 'File:IMG_1234.jpg' }));
-    expect(scoreCandidate(lm, c, null)).toBe(0);
-    expect(scoreCandidate(lm, c, 80)).toBeGreaterThan(0);
-    expect(scoreCandidate(lm, c, 400)).toBe(0);
+  // Owner, 2026-12-11: every photo must show the place it's attached to.
+  it('never takes a file geotagged more than 150 m away, whatever it says', () => {
+    const c = toCandidate(page());
+    expect(scoreCandidate(lm, c, 151, AREA)).toBe(0);
+    expect(scoreCandidate(lm, c, 400, AREA)).toBe(0);
+  });
+
+  it('a photo taken near the place that names another place is not its photo (a station platform for a tennis center)', () => {
+    const tennis = { region: 'miami', id: 'neil-schiff', name: 'Neil Schiff Tennis Center' };
+    const station = desc('File:University Metrorail station platform.jpg', 'University station, Miami, Metrorail', 'Metrorail stations');
+    expect(scoreCandidate(tennis, station, 40, AREA)).toBe(0);
+  });
+
+  it('naming the area is never enough: the whole name must appear, in order', () => {
+    const park = { region: 'miami', id: 'gc', name: 'Coral Gables Garden Club Park' };
+    const house = desc('File:White house Coral Gables.jpg', 'A house in Coral Gables, Miami', 'Coral Gables, Florida');
+    expect(scoreCandidate(park, house, 30, AREA)).toBe(0);
+    expect(scoreCandidate(park, house, null, AREA)).toBe(0);
+    // Every word present but scattered is not the name either.
+    const scattered = desc('File:Club house.jpg', 'Garden of the club at Coral Gables park', '');
+    expect(scoreCandidate(park, scattered, 30, AREA)).toBe(0);
+    const named = desc('File:IMG 1.jpg', 'Coral Gables Garden Club Park, Coral Gables', '');
+    expect(scoreCandidate(park, named, 30, AREA)).toBeGreaterThan(0);
+  });
+
+  it('with no geotag, needs the exact name in the title or description (not just a category) and the area named', () => {
+    const inDesc = toCandidate(page({ title: 'File:IMG_1234.jpg' }));
+    expect(scoreCandidate(lm, inDesc, null, AREA)).toBeGreaterThan(0);
+    expect(scoreCandidate(lm, inDesc, null, /\b(miami)\b/)).toBe(0);
+    expect(scoreCandidate(lm, inDesc, null)).toBe(0);
+    const inCategory = desc('File:IMG_1234.jpg', 'A building at Villanova University', 'Corr Hall');
+    expect(scoreCandidate(lm, inCategory, null, AREA)).toBe(0);
+    // A geotagged file may be named by its category.
+    expect(scoreCandidate(lm, inCategory, 80, AREA)).toBeGreaterThan(0);
+  });
+
+  it('a one-word name needs 6+ letters and the geotag', () => {
+    const vossen = { region: 'miami', id: 'v', name: 'Vossen' };
+    const c = desc('File:Vossen Miami.jpg', 'Vossen, Miami', '');
+    expect(scoreCandidate(vossen, c, null, AREA)).toBe(0);
+    expect(scoreCandidate(vossen, c, 40, AREA)).toBeGreaterThan(0);
+  });
+
+  it('names the evidence: geotag, name, or nothing', () => {
+    const c = toCandidate(page());
+    expect(matchEvidence(lm, c, 30)).toBe('geotag');
+    expect(matchEvidence(lm, c, null, AREA)).toBe('name');
+    expect(matchEvidence(lm, c, 200, AREA)).toBeNull();
+    expect(namesExactly('The Corr Hall', 'corr hall villanova')).toBe(true);
+    expect(namesExactly('Corr Hall', 'hall corr')).toBe(false);
   });
 
   it('builds a Special:FilePath result with credit fields', () => {
@@ -43,24 +93,6 @@ describe('commons matching', () => {
     expect(r).toMatchObject({ status: 'found', author: 'Jane Doe', license: 'CC BY-SA 4.0' });
     expect(r.imageUrl).toBe('https://commons.wikimedia.org/wiki/Special:FilePath/Corr_Hall_Villanova.jpg?width=1200');
     expect(resultFor(lm, null).status).toBe('none');
-  });
-});
-
-describe('localEnough (imported places)', () => {
-  const area = /\b(miami|coral gables)\b/;
-  const cand = (text) => ({ text, titleNorm: text });
-  it('accepts a nearby geotag', async () => {
-    const { localEnough } = await import('./commonsMatch.js');
-    expect(localEnough({ name: 'Vossen' }, cand('lois vossen portrait'), 40, area)).toBe(true);
-  });
-  it('rejects a one-word name without a geotag', async () => {
-    const { localEnough } = await import('./commonsMatch.js');
-    expect(localEnough({ name: 'Vossen' }, cand('jeffrey jones lois vossen miami'), null, area)).toBe(false);
-  });
-  it('needs the area named for a far photo', async () => {
-    const { localEnough } = await import('./commonsMatch.js');
-    expect(localEnough({ name: 'Cinema 6' }, cand('moultrie stadium cinema 6'), null, area)).toBe(false);
-    expect(localEnough({ name: 'Bass Museum' }, cand('miami beach bass museum of art building'), null, area)).toBe(true);
   });
 });
 

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { photoAttempts } from './commonsFilePath';
 
 /**
- * Which URL a tile loads for each of its stored (or street fallback) photos,
+ * Which URL a tile loads for each of its stored photos,
  * and when a photo counts as failed. A Wikimedia photo that errors or stalls
  * is tried once more through Special:FilePath (commonsFilePath.js) before
  * the tile moves on to the next source; anything else fails at once.

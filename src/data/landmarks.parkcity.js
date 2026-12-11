@@ -160,7 +160,6 @@ const PLACES = [
   // Ski
   place({
     id: 'park-city-mountain-village',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Park_City%2C_UT%2C_USA_-_panoramio_(10).jpg?width=1200',
     name: 'Park City Mountain Resort, Mountain Village',
     group: 'Ski',
     ski: true,
@@ -182,7 +181,6 @@ const PLACES = [
   }),
   place({
     id: 'canyons-village-park-city',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Shepherd_of_the_Mountains_Lutheran_Church_-_Park_City%2C_Utah.jpg?width=1200',
     name: 'Canyons Village at Park City Mountain',
     group: 'Ski',
     ski: true,
@@ -204,7 +202,6 @@ const PLACES = [
   }),
   place({
     id: 'town-lift-plaza',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Park_City_Bridge.jpg?width=1200',
     name: 'Town Lift Plaza',
     group: 'Ski',
     ski: true,
@@ -225,7 +222,6 @@ const PLACES = [
   }),
   place({
     id: 'deer-valley-snow-park-lodge',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Benedictus_Carling_House2_NRHP_84002244_Summit_County%2C_UT.jpg?width=1200',
     name: 'Deer Valley Resort, Snow Park Lodge',
     group: 'Ski',
     ski: true,
@@ -249,7 +245,6 @@ const PLACES = [
   }),
   place({
     id: 'deer-valley-east-village',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/New_Housing_Development_-_Construction_in_Heber_City_-_Utah_(52859240941).jpg?width=1200',
     name: 'Deer Valley East Village',
     group: 'Ski',
     ski: true,
@@ -271,7 +266,6 @@ const PLACES = [
   }),
   place({
     id: 'woodward-park-city',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Outlets_-_Shopping_Mall_-_Park_City_-_Utah_(52474584916).jpg?width=1200',
     name: 'Woodward Park City',
     group: 'Ski',
     ski: true,
@@ -295,7 +289,6 @@ const PLACES = [
   // Main Street
   place({
     id: 'historic-main-street-park-city',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Dr._William_Bardsley_House.jpg?width=1200',
     name: 'Historic Main Street',
     group: 'Main Street',
     address: 'Main St, Park City, UT',
@@ -337,7 +330,6 @@ const PLACES = [
   }),
   place({
     id: 'miners-park-park-city',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Blue_Church_Lodge_-_Park_City%2C_Utah.jpg?width=1200',
     name: "Miner's Park",
     group: 'Main Street',
     address: '415 Main St, Park City, UT',
@@ -351,7 +343,6 @@ const PLACES = [
   }),
   place({
     id: 'washington-school-house',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Park_City_-_James_Cavanaugh_House_-_20211219112702.jpg?width=1200',
     name: 'Washington School House',
     group: 'Main Street',
     address: '543 Park Ave, Park City, UT',
@@ -369,7 +360,6 @@ const PLACES = [
   }),
   place({
     id: 'bogan-boarding-house',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Main_Street%2C_Park_City_Utah%2C_United_States_-_panoramio_(15).jpg?width=1200',
     name: 'Bogan Boarding House',
     group: 'Main Street',
     address: '221 Main St, Park City, UT',
@@ -388,7 +378,6 @@ const PLACES = [
   // Eating
   place({
     id: 'riverhorse-on-main',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/After_the_snow_Main_Street%2C_Park_City%2C_Utah_United_States_-_panoramio_(2).jpg?width=1200',
     name: 'Riverhorse on Main',
     group: 'Eating',
     address: '540 Main St, Park City, UT',
@@ -407,7 +396,6 @@ const PLACES = [
   }),
   place({
     id: 'handle-park-city',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/After_the_snow_Main_Street%2C_Park_City%2C_Utah_United_States_-_panoramio_(5).jpg?width=1200',
     name: 'Handle',
     group: 'Eating',
     address: '136 Heber Ave, Park City, UT',
@@ -424,7 +412,6 @@ const PLACES = [
   }),
   place({
     id: 'firewood-on-main',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Main_Street%2C_Park_City_Utah%2C_United_States_-_panoramio_(18).jpg?width=1200',
     name: 'Firewood on Main',
     group: 'Eating',
     address: '306 Main St, Park City, UT',
@@ -444,7 +431,6 @@ const PLACES = [
   }),
   place({
     id: 'the-eating-establishment',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Main_Street%2C_Park_City_Utah%2C_United_States_-_panoramio_(1).jpg?width=1200',
     name: 'The Eating Establishment',
     group: 'Eating',
     address: '317 Main St, Park City, UT',
@@ -462,7 +448,6 @@ const PLACES = [
   }),
   place({
     id: 'red-banjo-pizza',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Main_Street%2C_Park_City_Utah%2C_United_States_-_panoramio_(8).jpg?width=1200',
     name: 'Red Banjo Pizza',
     group: 'Eating',
     address: '322 Main St, Park City, UT',
@@ -480,7 +465,6 @@ const PLACES = [
   }),
   place({
     id: 'high-west-saloon',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Ephraim_D._and_William_D._Sutton_House.jpg?width=1200',
     name: 'High West Distillery & Saloon',
     group: 'Eating',
     skiAccess: 'ski-in-ski-out',
@@ -500,7 +484,6 @@ const PLACES = [
   }),
   place({
     id: 'glitretind-stein-eriksen',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/BibopTED.jpg?width=1200',
     name: 'Glitretind Restaurant, Stein Eriksen Lodge',
     group: 'Eating',
     skiAccess: 'ski-in-ski-out',
@@ -518,7 +501,6 @@ const PLACES = [
   }),
   place({
     id: 'royal-street-cafe',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Silver_Lake_Village_and_Goldener_Hirsch_-_Park_City_-_Utah_(52706903728).jpg?width=1200',
     name: 'Royal Street Café, Silver Lake Lodge',
     group: 'Eating',
     skiAccess: 'ski-in-ski-out',
@@ -539,7 +521,6 @@ const PLACES = [
   }),
   place({
     id: 'lookout-cabin-park-city',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Park_City_Community_Church.jpg?width=1200',
     name: 'Lookout Cabin',
     group: 'Eating',
     skiAccess: 'lift-only',
@@ -557,7 +538,6 @@ const PLACES = [
   // Eating: 30 restaurants added 2026-12-08 (see the note at the top).
   place({
     id: 'nosh-park-city',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Park_City_Ski_Resort_(6856251934).jpg?width=1200',
     name: 'Nosh',
     group: 'Eating',
     address: '1890 Bonanza Dr #112, Park City, UT',
@@ -575,7 +555,6 @@ const PLACES = [
   }),
   place({
     id: 'big-dipper-park-city',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Main_Street%2C_Park_City_Utah%2C_United_States_-_panoramio_(15).jpg?width=1200',
     name: 'Big Dipper',
     group: 'Eating',
     address: '227 Main St, Park City, UT',
@@ -594,7 +573,6 @@ const PLACES = [
   }),
   place({
     id: 'the-bridge-cafe-and-grill',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Park_City_Bridge.jpg?width=1200',
     name: 'The Bridge Cafe & Grill',
     group: 'Eating',
     address: 'upper deck, 825 Main St, Park City, UT',
@@ -614,7 +592,6 @@ const PLACES = [
   }),
   place({
     id: 'five5eeds',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Park_City%2C_UT%2C_USA_-_panoramio_(10).jpg?width=1200',
     name: 'Five5eeds',
     group: 'Eating',
     address: '1600 Snow Creek Dr EF, Park City, UT',
@@ -634,7 +611,6 @@ const PLACES = [
   }),
   place({
     id: 'ruths-chris-park-city',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Park_City%2C_UT%2C_USA_-_panoramio_(18).jpg?width=1200',
     name: "Ruth's Chris Steak House",
     group: 'Eating',
     address: '2001 Park Ave, Park City, UT',
@@ -652,7 +628,6 @@ const PLACES = [
   }),
   place({
     id: 'sterling-steak-and-lounge',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Basin_Recreation_Fieldhouse.jpg?width=1200',
     name: 'Sterling Steak & Lounge',
     group: 'Eating',
     address: '1242 Center Dr ste. 100, Park City, UT',
@@ -672,7 +647,6 @@ const PLACES = [
   }),
   place({
     id: 'twisted-fern',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Park_City%2C_UT%2C_USA_-_panoramio_(18).jpg?width=1200',
     name: 'Twisted Fern',
     group: 'Eating',
     address: '1300 Snow Creek Dr Ste RS, Park City, UT',
@@ -690,7 +664,6 @@ const PLACES = [
   }),
   place({
     id: 'kuchu-shabu-park-city',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Shepherd_of_the_Mountains_Lutheran_Church_-_Park_City%2C_Utah.jpg?width=1200',
     name: 'Kuchu Shabu',
     group: 'Eating',
     address: '3720 N Sundial Ct Ste B, Park City, UT',
@@ -709,7 +682,6 @@ const PLACES = [
   }),
   place({
     id: 'baan-thai-park-city',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Main_Street%2C_Park_City_Utah%2C_United_States_-_panoramio_(18).jpg?width=1200',
     name: 'Baan Thai Cuisine & Bar',
     group: 'Eating',
     address: '710 Main St Ste 3-103, Park City, UT',
@@ -728,7 +700,6 @@ const PLACES = [
   }),
   place({
     id: 'sammys-bistro',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Park_City_Ski_Resort_(6856251934).jpg?width=1200',
     name: "Sammy's Bistro",
     group: 'Eating',
     address: '1890 Bonanza Dr #100, Park City, UT',
@@ -746,7 +717,6 @@ const PLACES = [
   }),
   place({
     id: 'vessel-kitchen-park-city',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Kimball_Junction%2C_United_States_(Unsplash).jpg?width=1200',
     name: 'Vessel Kitchen',
     group: 'Eating',
     address: '1784 Uinta Way E1, Park City, UT',
@@ -765,7 +735,6 @@ const PLACES = [
   }),
   place({
     id: 'hearth-and-hill-park-city',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Kimball_Junction%2C_United_States_(Unsplash).jpg?width=1200',
     name: 'Hearth and Hill',
     group: 'Eating',
     address: '1153 Center Dr, Park City, UT',
@@ -783,7 +752,6 @@ const PLACES = [
   }),
   place({
     id: 'nelson-cottage-high-west',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Park_City%2C_United_States_(Unsplash).jpg?width=1200',
     name: 'The Nelson Cottage by High West',
     group: 'Eating',
     address: '651 Park Ave, Park City, UT',
@@ -801,7 +769,6 @@ const PLACES = [
   }),
   place({
     id: 'yuki-yama-sushi',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/After_the_snow_Main_Street%2C_Park_City%2C_Utah_United_States_-_panoramio_(2).jpg?width=1200',
     name: 'Yuki Yama Sushi',
     group: 'Eating',
     address: '586 Main St, Park City, UT',
@@ -822,7 +789,6 @@ const PLACES = [
   }),
   place({
     id: 'kaneo-park-city',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Dr._William_Bardsley_House.jpg?width=1200',
     name: 'KANEO',
     group: 'Eating',
     address: '508 Main St, Park City, UT',
@@ -842,7 +808,6 @@ const PLACES = [
   }),
   place({
     id: 'fletchers-park-city',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/After_the_snow_Main_Street%2C_Park_City%2C_Utah_United_States_-_panoramio_(3).jpg?width=1200',
     name: "Fletcher's",
     group: 'Eating',
     address: '562 Main St, Park City, UT',
@@ -861,7 +826,6 @@ const PLACES = [
   }),
   place({
     id: 'saltbox-park-city',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Farthelos_House_Park_City_Utah.jpeg?width=1200',
     name: 'Saltbox',
     group: 'Eating',
     address: '1782 Prospector Ave, Park City, UT',
@@ -879,7 +843,6 @@ const PLACES = [
   }),
   place({
     id: 'matilda-park-city',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Park_City%2C_UT%2C_USA_-_panoramio_(10).jpg?width=1200',
     name: 'Matilda',
     group: 'Eating',
     address: '1600 Snow Creek Dr, Park City, UT',
@@ -897,7 +860,6 @@ const PLACES = [
   }),
   place({
     id: 'courchevel-bistro',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Park_City_UP_Depot_01.jpg?width=1200',
     name: 'Courchevel Bistro',
     group: 'Eating',
     address: '201 Heber Ave, Park City, UT',
@@ -916,7 +878,6 @@ const PLACES = [
   }),
   place({
     id: 'billy-blancos',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Outlets_-_Shopping_Mall_-_Park_City_-_Utah_(52474584916).jpg?width=1200',
     name: "Billy Blanco's",
     group: 'Eating',
     address: '8208 Gorgoza Pines Rd, Park City, UT',
@@ -936,7 +897,6 @@ const PLACES = [
   }),
   place({
     id: 'davanzas',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Park_City_night_sky_(Unsplash).jpg?width=1200',
     name: "Davanza's",
     group: 'Eating',
     address: '690 Park Ave, Park City, UT',
@@ -955,7 +915,6 @@ const PLACES = [
   }),
   place({
     id: 'fuego-bistro-and-pizzeria',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Clark_House_Park_City_Utah.jpeg?width=1200',
     name: 'Fuego Bistro and Pizzeria',
     group: 'Eating',
     address: '2001 Sidewinder Dr, Park City, UT',
@@ -975,7 +934,6 @@ const PLACES = [
   }),
   place({
     id: 'butchers-chop-house',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2019_Park_City%2C_Utah_02.jpg?width=1200',
     name: "Butcher's Chop House & Bar",
     group: 'Eating',
     address: '751 Lower Main Street, Park City, UT',
@@ -996,7 +954,6 @@ const PLACES = [
   }),
   place({
     id: 'freshies-lobster-park-city',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Walker_House_Park_City_Utah.jpeg?width=1200',
     name: 'Freshies Lobster Co.',
     group: 'Eating',
     address: '1915 Prospector Ave, Park City, UT',
@@ -1016,7 +973,6 @@ const PLACES = [
   }),
   place({
     id: 'grappa-park-city',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Sullivan_House_Park_City_Utah.jpeg?width=1200',
     name: 'Grappa',
     group: 'Eating',
     address: '151 Main St, Park City, UT',
@@ -1035,7 +991,6 @@ const PLACES = [
   }),
   place({
     id: 'bartolos-park-city',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Kimball_Junction%2C_United_States_(Unsplash).jpg?width=1200',
     name: "Bartolo's",
     group: 'Eating',
     address: '1241 Center Dr L100, Park City, UT',
@@ -1052,7 +1007,6 @@ const PLACES = [
   }),
   place({
     id: 'purple-sage-park-city',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Blue_Church_Lodge_-_Park_City%2C_Utah.jpg?width=1200',
     name: 'Purple Sage',
     group: 'Eating',
     address: '434 Main St, Park City, UT',
@@ -1072,7 +1026,6 @@ const PLACES = [
   }),
   place({
     id: 'cortona-park-city',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Kimball_Junction%2C_United_States_(Unsplash).jpg?width=1200',
     name: 'Cortona Italian Cafe',
     group: 'Eating',
     address: '1612 W Ute Blvd #112, Park City, UT',
@@ -1111,7 +1064,6 @@ const PLACES = [
   }),
   place({
     id: 'tupelo-park-city',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Park_City%2C_UT%2C_USA_-_panoramio_(10).jpg?width=1200',
     name: 'Tupelo',
     group: 'Eating',
     address: '1500 Kearns Blvd, Park City, UT',
@@ -1131,7 +1083,6 @@ const PLACES = [
   // Viewpoint
   place({
     id: 'guardsman-pass-overlook',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Bloods_Lake%2C_Clayton_Peak_hike_(24_July_2024)_23.jpg?width=1200',
     name: 'Guardsman Pass Overlook',
     group: 'Viewpoint',
     address: 'SR-190 / SR-224, Guardsman Pass',
@@ -1154,7 +1105,6 @@ const PLACES = [
   }),
   place({
     id: 'mcpolin-farm',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Quarry_Mountain_in_Park_City%2C_Utah.jpg?width=1200',
     name: 'McPolin Farm',
     group: 'Viewpoint',
     address: '3000 UT-224, Park City, UT',
@@ -1177,7 +1127,6 @@ const PLACES = [
   }),
   place({
     id: 'jordanelle-state-park-hailstone',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Jordanelle_Reservoir%2C_Utah.jpg?width=1200',
     name: 'Jordanelle State Park, Hailstone',
     group: 'Viewpoint',
     address: 'SR 319, 515 UT-319',
@@ -1198,7 +1147,6 @@ const PLACES = [
   }),
   place({
     id: 'round-valley-quinns-junction',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Walker_House_Park_City_Utah.jpeg?width=1200',
     name: "Round Valley, Quinn's Junction Trailhead",
     group: 'Viewpoint',
     address: 'Gillmor Way, Park City, UT',
@@ -1216,7 +1164,6 @@ const PLACES = [
   }),
   place({
     id: 'swaner-preserve-ecocenter',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Basin_Recreation_Fieldhouse.jpg?width=1200',
     name: 'Swaner Preserve & EcoCenter',
     group: 'Viewpoint',
     address: '1258 Center Dr, Park City, UT',
@@ -1239,7 +1186,6 @@ const PLACES = [
   // Museum
   place({
     id: 'park-city-museum',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/After_the_snow_Main_Street%2C_Park_City%2C_Utah_United_States_-_panoramio.jpg?width=1200',
     name: 'Park City Museum',
     group: 'Museum',
     address: '528 Main St, Park City, UT',
@@ -1262,7 +1208,6 @@ const PLACES = [
   }),
   place({
     id: 'utah-olympic-park',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Park_City_Olympic_Center_Pool.jpg?width=1200',
     name: 'Utah Olympic Park',
     group: 'Museum',
     address: '3419 Olympic Pkwy, Park City, UT',
@@ -1284,7 +1229,6 @@ const PLACES = [
   }),
   place({
     id: 'alf-engen-ski-museum',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Utah_Olympic_Park_(39134317800).jpg?width=1200',
     name: 'Alf Engen Ski Museum',
     group: 'Museum',
     address: '3419 Olympic Pkwy, Park City, UT',
@@ -1306,7 +1250,6 @@ const PLACES = [
   }),
   place({
     id: 'kimball-art-center',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Glenwood_Cemetery_Park_City_Utah.jpeg?width=1200',
     name: 'Kimball Art Center',
     group: 'Museum',
     address: '1251 Kearns Blvd, Park City, UT',
@@ -1326,7 +1269,6 @@ const PLACES = [
   // Winter
   place({
     id: 'resort-center-ice-rink',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Park_City%2C_UT%2C_USA_-_panoramio_(18).jpg?width=1200',
     name: 'Resort Center Ice Skating Rink',
     group: 'Winter',
     address: '1415 Lowell Ave, Park City, UT',
@@ -1342,7 +1284,6 @@ const PLACES = [
   }),
   place({
     id: 'park-city-ice-arena',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/The_Shop%2C_Park_City%2C_Utah_2.jpg?width=1200',
     name: 'Park City Ice Arena',
     group: 'Winter',
     address: '600 Gillmor Way, Park City, UT',
@@ -1362,7 +1303,6 @@ const PLACES = [
   }),
   place({
     id: 'snowed-inn-sleigh-company',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Park_City%2C_UT%2C_USA_-_panoramio_(11).jpg?width=1200',
     name: 'Snowed Inn Sleigh Company',
     group: 'Winter',
     address: '1310 Lowell Ave, Park City, UT',
@@ -1380,7 +1320,6 @@ const PLACES = [
   }),
   place({
     id: 'viking-yurt',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Marriott_Mountainside%2C_Resort%2C_Park_City%2C_Utah%2C_United_States_-_panoramio.jpg?width=1200',
     name: 'The Viking Yurt',
     group: 'Winter',
     address: '1345 Lowell Ave, Park City, UT',
@@ -1401,7 +1340,6 @@ const PLACES = [
   }),
   place({
     id: 'fireside-dining-empire-canyon',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Montage_Deer_Valley_-_Ski-In_Resort_-_Park_City_-_Utah_(52769823757).jpg?width=1200',
     name: 'Fireside Dining, Empire Canyon Lodge',
     group: 'Winter',
     address: '9200 Marsac Ave, Park City, UT',

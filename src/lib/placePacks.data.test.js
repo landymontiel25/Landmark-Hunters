@@ -80,14 +80,6 @@ describe.runIf(packs.length)('shipped place chunks', () => {
         expect(c?.license).toBeTruthy();
         expect(c?.pageUrl).toMatch(/^https:\/\/commons\.wikimedia\.org\//);
       }
-      // The street-around-it photo, shown only when there's no stored or
-      // Google photo, is credited the same way.
-      if (l.fallbackImage !== undefined) {
-        expect(l.fallbackImage, l.name).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/Special:FilePath\/[^\s"\\]+$/);
-        const c = l.imageCredits?.[l.fallbackImage];
-        expect(c?.license, `${l.name}: fallbackImage credit`).toBeTruthy();
-        expect(c?.pageUrl, `${l.name}: fallbackImage credit`).toMatch(/^https:\/\/commons\.wikimedia\.org\//);
-      }
       // Google Places refs look like places/<id>; a researched fact's source
       // page (factSources) or the place's own website may have /places/ in
       // its path.
@@ -103,11 +95,6 @@ describe.runIf(packs.length)('shipped place chunks', () => {
         expect(url).toMatch(/^https:\/\//);
       }
     }
-  });
-
-  it('every landmark has a stored image or fallback image', () => {
-    const bad = all.filter((l) => !l.images?.[0] && !l.fallbackImage);
-    expect(bad.map((l) => `${l.region}/${l.id}: ${l.name}`)).toEqual([]);
   });
 
   it('work with lookup, check-in, rating and Mapr scoring', () => {

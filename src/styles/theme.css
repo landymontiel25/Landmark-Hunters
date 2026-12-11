@@ -7116,35 +7116,6 @@ p.tag {
 .landmark-thumb-wrap > .landmark-thumb-credit-badge {
   display: none;
 }
-/* A Commons credit inside a "Nearby view · " strip takes the strip's type. */
-.place-photo-credit.place-photo-credit-inline {
-  font-size: inherit;
-  line-height: inherit;
-  color: inherit;
-}
-/* "Nearby" on a street fallback photo where no credit strip says it
-   (LandmarkThumb 96-159px, small postcards): quiet, white on the same dark
-   glass as the (c) badge, top-left so it never meets the badge. */
-.photo-nearby-pill {
-  position: absolute;
-  left: 6px;
-  top: 6px;
-  height: 16px;
-  padding: 0 6px;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.6);
-  color: #fff;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  line-height: 16px;
-  white-space: nowrap;
-  pointer-events: none;
-}
-/* Inside the postcard's paper border, on the photo. */
-.postcard > .photo-nearby-pill {
-  left: 16px;
-  top: 16px;
-}
 /* creditPlacement="badge-top": a tile with its own name over the photo's
    bottom edge (plan builder city tiles) wears the (c) badge top-right. */
 .landmark-thumb-wrap > .landmark-thumb-credit-top {

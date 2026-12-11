@@ -33,7 +33,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: 'corr-hall-arch',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022-10-08_15_37_07_View_east_along_U.S._Route_30_(Lancaster_Avenue)_from_the_pedestrian_overpass_at_Villanova_University_in_Radnor_Township%2C_Delaware_County%2C_Pennsylvania.jpg?width=1200',
     popularity: 1, // 0 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
     name: 'Corr Hall Arch',
     region: 'villanova',
@@ -49,7 +48,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: 'the-awakening-the-oreo',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022-10-08_15_36_54_View_west_along_U.S._Route_30_(Lancaster_Avenue)_from_the_pedestrian_overpass_at_Villanova_University_in_Radnor_Township%2C_Delaware_County%2C_Pennsylvania.jpg?width=1200',
     popularity: 1, // 0 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
     name: 'The Awakening ("The Oreo")',
     region: 'villanova',
@@ -65,7 +63,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: 'riley-ellipse',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Tudor_Revival_-_Villanova%2C_PA_-_Stoneleigh_(1).jpg?width=1200',
     popularity: 1, // 0 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
     name: 'Riley Ellipse',
     region: 'villanova',
@@ -83,7 +80,6 @@ export const VILLANOVA_LANDMARKS = [
     id: 'mendel-field',
     popularity: 1, // 0 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
     images: [],
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022-10-08_15_31_14_View_north_along_Pennsylvania_State_Route_320_(Sproul_Road)_from_the_overpass_for_the_rail_line_between_Woodstone_Lane_and_U.S._Route_30_(Lancaster_Avenue)_in_Radnor_Township%2C_Delaware_County%2C_Pennsylvania.jpg?width=1200',
     name: 'Mendel Field',
     region: 'villanova',
     lat: 40.03804,
@@ -130,7 +126,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: 'sullivan-hall',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Rosemont_College.jpg?width=1200',
     popularity: 1,
     name: 'Sullivan Hall',
     region: 'villanova',
@@ -146,7 +141,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: 'sheehan-hall',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022-10-08_15_37_07_View_east_along_U.S._Route_30_(Lancaster_Avenue)_from_the_pedestrian_overpass_at_Villanova_University_in_Radnor_Township%2C_Delaware_County%2C_Pennsylvania.jpg?width=1200',
     popularity: 1,
     name: 'Sheehan Hall',
     region: 'villanova',
@@ -162,7 +156,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: 'stanford-hall',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022-10-08_15_30_50_View_south_along_Pennsylvania_State_Route_320_(Sproul_Road)_from_the_overpass_for_the_rail_line_between_Woodstone_Lane_and_U.S._Route_30_(Lancaster_Avenue)_in_Radnor_Township%2C_Delaware_County%2C_Pennsylvania.jpg?width=1200',
     popularity: 1,
     name: 'Stanford Hall',
     region: 'villanova',
@@ -178,7 +171,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: "simpson-hall",
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022-10-08_15_36_54_View_west_along_U.S._Route_30_(Lancaster_Avenue)_from_the_pedestrian_overpass_at_Villanova_University_in_Radnor_Township%2C_Delaware_County%2C_Pennsylvania.jpg?width=1200',
     popularity: 1,
     name: "Simpson Hall",
     region: "villanova",
@@ -194,7 +186,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: "caughlin-hall",
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022-10-08_15_25_19_View_east_along_U.S._Route_30_(Lancaster_Avenue)_from_the_overpass_for_the_rail_line_between_Interstate_476_and_Pennsylvania_State_Route_320_in_Radnor_Township%2C_Delaware_County%2C_Pennsylvania.jpg?width=1200',
     popularity: 1,
     name: "Caughlin Hall",
     region: "villanova",
@@ -210,7 +201,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: "good-counsel-hall",
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022-10-08_15_36_54_View_west_along_U.S._Route_30_(Lancaster_Avenue)_from_the_pedestrian_overpass_at_Villanova_University_in_Radnor_Township%2C_Delaware_County%2C_Pennsylvania.jpg?width=1200',
     popularity: 1,
     name: "Good Counsel Hall",
     region: "villanova",
@@ -226,7 +216,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: "katharine-hall",
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022-10-08_15_24_59_View_west_along_U.S._Route_30_(Lancaster_Avenue)_from_the_overpass_for_the_rail_line_between_Interstate_476_and_Pennsylvania_State_Route_320_in_Radnor_Township%2C_Delaware_County%2C_Pennsylvania.jpg?width=1200',
     popularity: 1,
     name: "Katharine Hall",
     region: "villanova",
@@ -242,7 +231,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: "mcguire-hall",
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022-10-08_15_37_07_View_east_along_U.S._Route_30_(Lancaster_Avenue)_from_the_pedestrian_overpass_at_Villanova_University_in_Radnor_Township%2C_Delaware_County%2C_Pennsylvania.jpg?width=1200',
     popularity: 1,
     name: "McGuire Hall",
     region: "villanova",
@@ -258,7 +246,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: "st-monica-hall",
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/GarrettHillStstion.jpg?width=1200',
     popularity: 1,
     name: "St. Monica Hall",
     region: "villanova",
@@ -274,7 +261,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: "farley-hall",
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022-10-08_15_10_51_View_south_along_Interstate_476_(Mid-County_Expressway-%22Blue_Route%22)_from_the_overpass_for_the_rail_line_between_U.S._Route_30_(Lancaster_Avenue)_and_County_Line_Road_in_Radnor_Township%2C_Delaware_County%2C_Pennsylvania.jpg?width=1200',
     popularity: 1,
     name: "Farley Hall",
     region: "villanova",
@@ -290,7 +276,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: "gallen-hall",
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022-10-08_15_11_34_View_north_along_Interstate_476_(Mid-County_Expressway-%22Blue_Route%22)_from_the_overpass_for_the_rail_line_between_U.S._Route_30_(Lancaster_Avenue)_and_County_Line_Road_in_Radnor_Township%2C_Delaware_County%2C_Pennsylvania.jpg?width=1200',
     popularity: 1,
     name: "Gallen Hall",
     region: "villanova",
@@ -306,7 +291,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: "jackson-hall",
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022-10-08_15_10_51_View_south_along_Interstate_476_(Mid-County_Expressway-%22Blue_Route%22)_from_the_overpass_for_the_rail_line_between_U.S._Route_30_(Lancaster_Avenue)_and_County_Line_Road_in_Radnor_Township%2C_Delaware_County%2C_Pennsylvania.jpg?width=1200',
     popularity: 1,
     name: "Jackson Hall",
     region: "villanova",
@@ -322,7 +306,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: "klekotka-hall",
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022-10-07_15_46_40_View_south_along_Interstate_476_(Mid-County_Expressway-%22Blue_Route%22)_from_the_overpass_for_County_Line_Road_in_Radnor_Township%2C_Delaware_County%2C_Pennsylvania.jpg?width=1200',
     popularity: 1,
     name: "Klekotka Hall",
     region: "villanova",
@@ -338,7 +321,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: "moulden-hall",
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022-10-07_15_48_04_View_north_along_Interstate_476_(Mid-County_Expressway-%22Blue_Route%22)_from_the_overpass_for_County_Line_Road_in_Lower_Merion_Township%2C_Montgomery_County%2C_Pennsylvania.jpg?width=1200',
     popularity: 1,
     name: "Moulden Hall",
     region: "villanova",
@@ -354,7 +336,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: "rudolph-hall",
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022-10-08_15_10_51_View_south_along_Interstate_476_(Mid-County_Expressway-%22Blue_Route%22)_from_the_overpass_for_the_rail_line_between_U.S._Route_30_(Lancaster_Avenue)_and_County_Line_Road_in_Radnor_Township%2C_Delaware_County%2C_Pennsylvania.jpg?width=1200',
     popularity: 1,
     name: "Rudolph Hall",
     region: "villanova",
@@ -370,7 +351,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: "st-clare-hall",
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022-10-08_15_11_34_View_north_along_Interstate_476_(Mid-County_Expressway-%22Blue_Route%22)_from_the_overpass_for_the_rail_line_between_U.S._Route_30_(Lancaster_Avenue)_and_County_Line_Road_in_Radnor_Township%2C_Delaware_County%2C_Pennsylvania.jpg?width=1200',
     popularity: 1,
     name: "St. Clare Hall",
     region: "villanova",
@@ -386,7 +366,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: "welsh-hall",
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022-10-08_15_11_34_View_north_along_Interstate_476_(Mid-County_Expressway-%22Blue_Route%22)_from_the_overpass_for_the_rail_line_between_U.S._Route_30_(Lancaster_Avenue)_and_County_Line_Road_in_Radnor_Township%2C_Delaware_County%2C_Pennsylvania.jpg?width=1200',
     popularity: 1,
     name: "Welsh Hall",
     region: "villanova",
@@ -402,7 +381,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: "st-marys-hall",
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022-10-08_15_25_19_View_east_along_U.S._Route_30_(Lancaster_Avenue)_from_the_overpass_for_the_rail_line_between_Interstate_476_and_Pennsylvania_State_Route_320_in_Radnor_Township%2C_Delaware_County%2C_Pennsylvania.jpg?width=1200',
     popularity: 1,
     name: "St. Mary's Hall",
     region: "villanova",
@@ -450,7 +428,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: "tolentine-hall",
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022-10-08_15_31_14_View_north_along_Pennsylvania_State_Route_320_(Sproul_Road)_from_the_overpass_for_the_rail_line_between_Woodstone_Lane_and_U.S._Route_30_(Lancaster_Avenue)_in_Radnor_Township%2C_Delaware_County%2C_Pennsylvania.jpg?width=1200',
     popularity: 1,
     name: "Tolentine Hall",
     region: "villanova",
@@ -466,7 +443,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: "mendel-hall",
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Tudor_Revival_-_Villanova%2C_PA_-_Stoneleigh_(1).jpg?width=1200',
     popularity: 1,
     name: "Mendel Hall",
     region: "villanova",
@@ -498,7 +474,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: "austin-hall",
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022-10-08_15_31_14_View_north_along_Pennsylvania_State_Route_320_(Sproul_Road)_from_the_overpass_for_the_rail_line_between_Woodstone_Lane_and_U.S._Route_30_(Lancaster_Avenue)_in_Radnor_Township%2C_Delaware_County%2C_Pennsylvania.jpg?width=1200',
     popularity: 1,
     name: "Austin Hall",
     region: "villanova",
@@ -514,7 +489,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: "dougherty-hall",
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Tudor_Revival_-_Villanova%2C_PA_-_Stoneleigh_(1).jpg?width=1200',
     popularity: 1,
     name: "Dougherty Hall",
     region: "villanova",
@@ -530,7 +504,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: "vasey-hall",
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Joseph_Sinnott_Mansion%2C_Rathalla.jpg?width=1200',
     popularity: 1,
     name: "Vasey Hall",
     region: "villanova",
@@ -546,7 +519,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: "connelly-center",
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022-10-08_15_30_50_View_south_along_Pennsylvania_State_Route_320_(Sproul_Road)_from_the_overpass_for_the_rail_line_between_Woodstone_Lane_and_U.S._Route_30_(Lancaster_Avenue)_in_Radnor_Township%2C_Delaware_County%2C_Pennsylvania.jpg?width=1200',
     popularity: 1,
     name: "Connelly Center",
     region: "villanova",
@@ -562,7 +534,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: "driscoll-hall",
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Joseph_Sinnott_Mansion%2C_Rathalla.jpg?width=1200',
     popularity: 1,
     name: "Driscoll Hall",
     region: "villanova",
@@ -578,7 +549,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: "bartley-hall",
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Rosemont_College.jpg?width=1200',
     popularity: 1,
     name: "Bartley Hall",
     region: "villanova",
@@ -594,7 +564,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: "donahue-hall",
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022-10-08_15_30_50_View_south_along_Pennsylvania_State_Route_320_(Sproul_Road)_from_the_overpass_for_the_rail_line_between_Woodstone_Lane_and_U.S._Route_30_(Lancaster_Avenue)_in_Radnor_Township%2C_Delaware_County%2C_Pennsylvania.jpg?width=1200',
     popularity: 1,
     name: "Donahue Hall",
     region: "villanova",
@@ -610,7 +579,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: "burns-hall",
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022-10-08_15_25_19_View_east_along_U.S._Route_30_(Lancaster_Avenue)_from_the_overpass_for_the_rail_line_between_Interstate_476_and_Pennsylvania_State_Route_320_in_Radnor_Township%2C_Delaware_County%2C_Pennsylvania.jpg?width=1200',
     popularity: 1,
     name: "Burns Hall",
     region: "villanova",
@@ -626,7 +594,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: 'campus-corner',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022-10-08_15_24_59_View_west_along_U.S._Route_30_(Lancaster_Avenue)_from_the_overpass_for_the_rail_line_between_Interstate_476_and_Pennsylvania_State_Route_320_in_Radnor_Township%2C_Delaware_County%2C_Pennsylvania.jpg?width=1200',
     popularity: 1, // no Wikipedia page to source a view count from
     name: 'Campus Corner',
     region: 'villanova',
@@ -642,7 +609,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: 'ithan-valley-park',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022-10-17_13_30_42_View_north_along_Pennsylvania_State_Route_320_(Sproul_Road)_just_south_of_Darby_Road_in_Haverford_Township%2C_Delaware_County%2C_Pennsylvania.jpg?width=1200',
     popularity: 1, // no Wikipedia page to source a view count from
     name: 'Ithan Valley Park',
     region: 'villanova',
@@ -659,7 +625,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: 'kellys-taproom',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Building_at_Shipley_Lower_School.jpg?width=1200',
     popularity: 1, // no Wikipedia page to source a view count from
     name: "Kelly's Taproom",
     region: 'villanova',
@@ -675,7 +640,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: 'the-grog-grill',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/960_Main_Point.JPG?width=1200',
     popularity: 1, // no Wikipedia page to source a view count from
     name: 'The Grog Grill',
     region: 'villanova',
@@ -691,7 +655,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: 'erin-pub',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/960_Main_Point.JPG?width=1200',
     popularity: 1, // no Wikipedia page to source a view count from
     name: 'Erin Pub',
     region: 'villanova',
@@ -707,7 +670,6 @@ export const VILLANOVA_LANDMARKS = [
   },
   {
     id: "hopes-cookies",
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/MCPC_photos_DSC_0382_(33021785840).jpg?width=1200',
     popularity: 1, // no Wikipedia page to source a view count from
     name: "Hope's Cookies",
     region: 'villanova',
@@ -790,7 +752,6 @@ export const VILLANOVA_LANDMARKS = [
     neighborhood: "St. Davids",
     firstTimerPriority: "Low",
     images: [],
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Saint_Davids_Station.jpg?width=1200',
     name: "Eastern University",
     region: 'villanova',
     lat: 40.050567,
