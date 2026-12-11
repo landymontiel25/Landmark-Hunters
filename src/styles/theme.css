@@ -1030,6 +1030,26 @@ textarea {
   overflow-wrap: anywhere;
 }
 
+/* "How did you hear about us?" icons: brand SVGs and emojis share one
+   fixed 1rem square, so every pill's icon is the same size, and no taller
+   than the label's line, so the pills keep their height and the step still
+   fits without scrolling. */
+.chip-grid .heard-from-option .heard-from-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1rem;
+  height: 1rem;
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.chip-grid .heard-from-option .heard-from-icon svg {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+}
+
 .chip-dashed {
   border-style: dashed;
   border-color: var(--color-border);

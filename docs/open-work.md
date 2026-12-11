@@ -3107,6 +3107,18 @@ keys, private keys, tokens, passwords and .env files.
   any .env.* (templates excepted), *.p8, *.p12, *.pem, *.key and
   service-account JSON files.
 
+## "How did you hear about us?": an icon on every answer (2026-12-11, NOT verified live)
+
+Each answer pill has an icon left of its label (`src/components/HeardFromIcon.jsx`).
+Instagram, TikTok, Facebook, YouTube, Google search and App Store use the
+brand logos from the `simple-icons` npm package (CC0, bundled, inline SVG
+in the brand color; TikTok's is black, so it takes the text color and shows
+in dark mode). The rest are emojis: T.V. 📺, Airline ✈️, Airport 🛫, Hotel 🏨,
+Tour guide 🧭, Friend or family 👥, Other 💬. Icons are aria-hidden;
+answers, order, saved ids and Skip are unchanged. The icon box is 1rem, no
+taller than the label, so the pills keep their height (checked at 375x667
+and 390x844, light and dark).
+
 ## "How did you hear about us?": new answers, and in the Test tab (2026-12-02, NOT verified live)
 
 New answers, in the owner's order: T.V., Airline, Airport, Hotel, Instagram,
