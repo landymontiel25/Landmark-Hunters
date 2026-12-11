@@ -20,10 +20,24 @@ vi.mock('../lib/placeLookup', () => ({ reverseGeocodePlace: (...a) => google(...
 
 const { default: WhereAmI } = await import('./WhereAmI');
 const { ALL_LANDMARKS } = await import('../data/regions');
+const { useHideWhereAmI } = await import('../lib/whereAmIHold');
 
 let root;
 let host;
-const draw = () => root.render(<MemoryRouter><WhereAmI /></MemoryRouter>);
+// A screen that holds the row off (the onboarding flow, the Test tab's
+// lab), drawn after the row like the app's routes are.
+let holding = false;
+function Holder() {
+  useHideWhereAmI();
+  return <p className="held-step">STEP</p>;
+}
+const draw = () =>
+  root.render(
+    <MemoryRouter>
+      <WhereAmI />
+      {holding && <Holder />}
+    </MemoryRouter>
+  );
 async function mount() {
   host = document.createElement('div');
   document.body.appendChild(host);
@@ -161,5 +175,79 @@ describe('WhereAmI', () => {
     expect(checkin.checkIn).toHaveBeenCalledWith(expect.objectContaining({ id: lm.id }));
     customList = defaultCustom;
     checkin = { ...checkin, claimedMap: {} };
+  });
+
+  describe('held off by the onboarding flow (whereAmIHold.js)', () => {
+    const AT_BUDARE = { lat: 25.7601, lng: -80.2101, accuracy: 10 }; // inside 30 m
+    const OUT_OF_RANGE = { lat: 25.76045, lng: -80.2101, accuracy: 10 }; // ~39 m
+    const whereamiH = () => document.documentElement.style.getPropertyValue('--whereami-h');
+    afterEach(() => {
+      holding = false;
+    });
+
+    it('renders no row, no Check in pill and no --whereami-h while held, and comes back when let go', async () => {
+      geo = { coords: AT_BUDARE };
+      await mount();
+      expect(host.querySelector('.where-am-i-row')).not.toBeNull();
+      expect(host.querySelector('.where-am-i-checkin')).not.toBeNull();
+      expect(whereamiH()).not.toBe('');
+      holding = true;
+      await act(async () => draw());
+      expect(host.querySelector('.where-am-i-row')).toBeNull();
+      expect(host.querySelector('.where-am-i-checkin')).toBeNull();
+      expect(host.querySelector('.where-am-i')).toBeNull();
+      expect(whereamiH()).toBe('');
+      holding = false;
+      await act(async () => draw());
+      expect(host.querySelector('.where-am-i-checkin')).not.toBeNull();
+      expect(whereamiH()).not.toBe('');
+    });
+
+    it('a screen held from its first render never shows the row', async () => {
+      geo = { coords: AT_BUDARE };
+      holding = true;
+      const seen = [];
+      host = document.createElement('div');
+      document.body.appendChild(host);
+      const mo = new MutationObserver(() => seen.push(!!host.querySelector('.where-am-i-row')));
+      mo.observe(host, { childList: true, subtree: true });
+      root = createRoot(host);
+      await act(async () => draw());
+      await act(async () => {});
+      mo.disconnect();
+      expect(host.querySelector('.held-step')).not.toBeNull();
+      expect(host.querySelector('.where-am-i-row')).toBeNull();
+      // The row was inserted and removed in the same commit at most, before
+      // any paint: never there when the page settled.
+      expect(seen.at(-1)).toBe(false);
+      expect(whereamiH()).toBe('');
+    });
+
+    it('GPS drifting in and out of 30 m while held changes nothing above the step', async () => {
+      geo = { coords: OUT_OF_RANGE };
+      holding = true;
+      await mount();
+      const before = host.innerHTML;
+      const changes = [];
+      const mo = new MutationObserver((r) => changes.push(...r));
+      mo.observe(host, { childList: true, subtree: true, attributes: true, characterData: true });
+      for (let i = 0; i < 6; i += 1) {
+        await act(async () => {
+          vi.advanceTimersByTime(20_000);
+          geo = { coords: i % 2 ? OUT_OF_RANGE : AT_BUDARE };
+          draw();
+        });
+      }
+      await act(async () => {});
+      mo.disconnect();
+      expect(changes).toHaveLength(0);
+      expect(host.innerHTML).toBe(before);
+      expect(whereamiH()).toBe('');
+      // Let go, the row is back where you are.
+      holding = false;
+      await act(async () => draw());
+      expect(host.querySelector('.where-am-i-row')).not.toBeNull();
+      expect(whereamiH()).not.toBe('');
+    });
   });
 });

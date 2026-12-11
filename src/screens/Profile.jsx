@@ -35,6 +35,8 @@ import { COMMUNITY_REGIONS } from '../lib/community';
 import { canonicalRegionId } from '../data/regions';
 import SignInForm from '../components/SignInForm';
 import Onboarding from './Onboarding';
+import PhoneVerifyScreen from '../components/PhoneVerifyScreen';
+import { markPhoneVerified, needsPhoneVerify } from '../lib/needsPhoneVerify';
 import SwitchedAccountNotice from '../components/SwitchedAccountNotice';
 import FriendPopoverName from '../components/FriendPopoverName';
 import RegionSearch from '../components/RegionSearch';
@@ -206,6 +208,8 @@ export default function Profile() {
   // Set the moment sign-up succeeds, before the account's own marker has
   // reached the profile listener.
   const [signedUpNow, setSignedUpNow] = useState(false);
+  // Bumped once the phone gate's code is confirmed, so the flow takes over.
+  const [, setPhoneVerified] = useState(0);
   // A guest whose "Create Account" email or Google already had an account
   // was signed into that one instead (AuthContext): say so before anything else.
   const [switchedNotice, setSwitchedNotice] = useState(false);
@@ -415,7 +419,23 @@ export default function Profile() {
       </div>
     );
 
-  if (flowActive) return <Onboarding isNew={signedUpNow || onboardingStatus(myProfile) === 'new' || undefined} onExit={() => setFlowActive(false)} />;
+  if (flowActive) {
+    const isNewAccount = signedUpNow || onboardingStatus(myProfile) === 'new';
+    // A brand-new account verifies its number before onboarding starts, and
+    // again on a relaunch until it has (needsPhoneVerify: Firebase Auth's
+    // phoneNumber only, never for an account that finished onboarding).
+    if (needsPhoneVerify(user, { newAccount: isNewAccount })) {
+      return (
+        <PhoneVerifyScreen
+          onVerified={() => {
+            markPhoneVerified(user.uid);
+            setPhoneVerified((n) => n + 1);
+          }}
+        />
+      );
+    }
+    return <Onboarding isNew={isNewAccount || undefined} onExit={() => setFlowActive(false)} />;
+  }
 
   const myIdx = entries.findIndex((e) => e.userId === user.uid);
   const myPoints = myIdx >= 0 ? entries[myIdx].points : outsideEntry?.points || 0;

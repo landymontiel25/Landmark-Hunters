@@ -39,6 +39,7 @@ import { classifyInterest } from '../lib/interestClassifier';
 import CheckInButton from '../components/CheckInButton';
 import RatingsCardLine from '../components/ratings/RatingsCardLine';
 import QuickRateButton from '../components/QuickRateButton';
+import VerifiedVisitBadge from '../components/ratings/VerifiedVisitBadge';
 import { ALL_LANDMARKS, INTERESTS, PICKABLE_INTERESTS, getRegion, getLandmark } from '../data/regions';
 import { SHORT_CATEGORY } from '../data/categoryLabels';
 import { inArea, inScope, scopeFromKey, scopeRegionId, scopeRows } from '../lib/cityScope';
@@ -262,6 +263,7 @@ const LandmarkRow = memo(function LandmarkRow({
   ratingsPending,
   authRestoring,
   community,
+  myReview,
   priority,
 }) {
   const toggle = () => onToggle(l);
@@ -328,6 +330,9 @@ const LandmarkRow = memo(function LandmarkRow({
         {l.whatItIs && <p className="lr-desc">{l.whatItIs}</p>}
         <div className="lr-meta lr-rate-row">
           <QuickRateButton landmark={l} />
+          {/* Beside your "Rated" (a tier rating), only when the server
+              marked your review a verified visit (verifiedVisit === true). */}
+          {user && myReview?.ratingTier && <VerifiedVisitBadge review={myReview} />}
           {/* Info, in the space between Rate and the + (owner, 2026-11-18;
               the word, styled like Rate, 2026-11-19): opens the place's
               full page. */}
@@ -934,6 +939,7 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
         ratingsPending={pageLookups && !!(l.regionId ?? l.region)}
         authRestoring={authRestoring}
         community={ratings[l.id]}
+        myReview={myReviews?.[l.id]}
         priority={firstScreen.has(l)}
         distanceOrigin={coords || null}
         user={user}

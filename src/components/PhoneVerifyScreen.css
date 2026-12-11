@@ -1,0 +1,203 @@
+/* "Verify your number" (PhoneVerifyScreen.jsx), after sign-up.
+   docs/design-language.md: pure white (black in dark), Inter, black text,
+   a 16 pt gutter, pills, 44 pt tap targets, and gold only on the one main
+   button ("Send code", then "Verify"). Full screen over the app, one screen
+   tall, never scrolls. */
+
+.pv {
+  --pv-bg: #ffffff;
+  --pv-surface: #f5f5f5;
+  --pv-line: #ebebeb;
+  --pv-text: #0a0a0a;
+  --pv-gold: #c9971a;
+  --pv-gold-ink: #1a1300;
+  --pv-ease: cubic-bezier(0.2, 0, 0, 1);
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: calc(var(--safe-top, 0px) + 56px) 16px calc(var(--safe-bottom, 0px) + 16px);
+  background: var(--pv-bg);
+  color: var(--pv-text);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  box-sizing: border-box;
+}
+html[data-theme='dark'] .pv {
+  --pv-bg: #000000;
+  --pv-surface: #141414;
+  --pv-line: #242424;
+  --pv-text: #f5f5f5;
+  --pv-gold: #d4a42a;
+}
+
+.pv *,
+.pv *::before,
+.pv *::after {
+  box-sizing: border-box;
+}
+
+.pv-body {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.pv-title {
+  margin: 0;
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.pv-text {
+  margin: 12px 0 28px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.pv-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.pv-label {
+  display: block;
+  margin: 0 0 8px;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pv-sent {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* 16 px so iOS doesn't zoom the page on focus. */
+.pv-input {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--pv-surface);
+  color: var(--pv-text);
+  font: inherit;
+  font-size: 16px;
+  line-height: 22px;
+  transition: border-color 200ms var(--pv-ease);
+}
+.pv-input:focus {
+  outline: none;
+  border-color: var(--pv-text);
+}
+.pv-input::placeholder {
+  color: var(--pv-text);
+  opacity: 0.45;
+}
+.pv-code {
+  font-size: 22px;
+  letter-spacing: 0.3em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.pv-primary,
+.pv-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 50px;
+  margin-top: 16px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 220ms var(--pv-ease), opacity 200ms var(--pv-ease);
+}
+.pv-primary {
+  border: none;
+  background: var(--pv-gold);
+  color: var(--pv-gold-ink);
+}
+.pv-secondary {
+  border: 1px solid var(--pv-line);
+  background: var(--pv-bg);
+  color: var(--pv-text);
+}
+.pv-primary:active:not(:disabled),
+.pv-secondary:active:not(:disabled) {
+  transform: scale(0.96);
+  transition-duration: 90ms;
+}
+.pv-primary:disabled,
+.pv-secondary:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.pv-links {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.pv-link {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: var(--pv-text);
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.pv-link:active:not(:disabled) {
+  opacity: 0.45;
+}
+.pv-link:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.pv-error {
+  margin: 16px 0 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* The invisible reCAPTCHA's host (web only): takes no room on screen. */
+.pv-recaptcha {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pv-input,
+  .pv-primary,
+  .pv-secondary {
+    transition: none;
+  }
+  .pv-primary:active:not(:disabled),
+  .pv-secondary:active:not(:disabled) {
+    transform: none;
+  }
+}

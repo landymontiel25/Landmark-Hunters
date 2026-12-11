@@ -1,0 +1,19 @@
+/* "Verified visit" pill on a rating or review (VerifiedVisitBadge.jsx).
+   Quiet: page text in a hairline outline, never gold (gold is
+   Mapr and the main action) and never green. Meta size, full pill; the
+   tokens switch with the theme, so it reads in light and dark. */
+.verified-visit-badge {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  vertical-align: middle;
+}

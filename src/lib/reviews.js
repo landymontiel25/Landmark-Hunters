@@ -28,6 +28,7 @@ import { canonicalLandmarkId } from '../data/regions';
 import { notifyUser } from './notifications';
 import { withRetries, logSaveError, enqueueRating, dequeueRating, flushRatingQueue } from './ratingQueue';
 import { clearPersisted } from './usePersistentState';
+import { requestVerifiedVisitStamp } from './verifiedVisit';
 
 // An Error whose message was written for travelers, not developers --
 // friendlyError() shows `userMessage` as-is instead of a generic fallback.
@@ -681,6 +682,10 @@ async function saveRating(args, { queue = true, source = 'app' } = {}) {
     );
     // Saved: anything older waiting on this device for this place is replaced.
     dequeueRating(userId, landmark?.id);
+    // "Verified visit" on the review when a verified check-in backs it
+    // (api/review-verified-visit.js). Not awaited: it never holds up or
+    // fails the save.
+    requestVerifiedVisitStamp(landmark?.id).catch(() => {});
     return res;
   } catch (e) {
     if (!queue || e?.userMessage) throw e;

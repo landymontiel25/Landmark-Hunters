@@ -9,6 +9,7 @@ import { withCors } from './_lib/cors.js';
 import { toMs } from './_lib/time.js';
 import { userDayKey } from './_lib/streakClock.js';
 import { payVerifiedCheckin } from './_lib/checkinPayout.js';
+import { stampVerifiedVisit } from './_lib/verifiedVisit.js';
 import { isAdmin } from '../src/lib/admins.js';
 import { CHECKIN_RADIUS_ON } from '../src/lib/maprConstants.js';
 
@@ -151,6 +152,11 @@ async function handler(req, res) {
         return { awarded: 0 };
       });
       awarded = paid.awarded || 0;
+    }
+    // A review written before this visit was verified gets its "Verified
+    // visit" now (api/_lib/verifiedVisit.js). Never costs the check-in.
+    if (result.verified) {
+      await stampVerifiedVisit(db, account.uid, checkin.landmarkId).catch((e) => console.error('verify-checkin review stamp failed', e?.message || e));
     }
 
     res.status(200).json({ ok: true, verified: result.verified, reason: result.reason, awarded, ...(held ? { held: true } : {}) });

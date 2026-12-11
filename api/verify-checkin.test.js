@@ -29,6 +29,8 @@ const fakeDb = {
 
 vi.mock('./_lib/verifyAuth.js', () => ({ verifyIdToken: async () => (caller ? (typeof caller === 'string' ? { uid: caller } : caller) : null) }));
 vi.mock('./_lib/rateLimit.js', () => ({ isRateLimited: () => false }));
+const stamp = vi.fn(async () => true);
+vi.mock('./_lib/verifiedVisit.js', () => ({ stampVerifiedVisit: (...a) => stamp(...a) }));
 vi.mock('./_lib/firebaseAdmin.js', () => ({ adminDb: () => fakeDb }));
 vi.mock('./_lib/placePacks.js', () => ({ ensureServerPlacePacks: async () => {} }));
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { serverTimestamp: () => 'ts' } }));
@@ -49,6 +51,8 @@ const checkin = (over = {}) => ({ userId: 'me', landmarkId: 'bell', region: 'phi
 
 beforeEach(() => {
   caller = 'me';
+  stamp.mockReset();
+  stamp.mockImplementation(async () => true);
   docs = { 'checkins/me_bell': checkin() };
 });
 
@@ -106,6 +110,20 @@ describe('api/verify-checkin', () => {
     const { body } = await call({ checkinId: 'me_bell', fix: fix({ accuracy: 900 }) });
     expect(body).toMatchObject({ verified: true, already: true });
     expect(docs['checkins/me_bell'].presence.verified).toBe(true);
+  });
+
+  it("stamps the review's Verified visit only after a verified presence, and a failed stamp never fails the check-in", async () => {
+    await call({ checkinId: 'me_bell', fix: fix({ lat: 39.9496 + 140 / 111195 }) });
+    expect(stamp).not.toHaveBeenCalled();
+    docs = { 'checkins/me_bell': checkin() };
+    stamp.mockImplementation(async () => {
+      throw new Error('boom');
+    });
+    const { code, body } = await call({ checkinId: 'me_bell', fix: fix() });
+    expect(code).toBe(200);
+    expect(body).toMatchObject({ ok: true, verified: true });
+    expect(stamp).toHaveBeenCalledTimes(1);
+    expect(stamp.mock.calls[0].slice(1)).toEqual(['me', 'bell']);
   });
 
   it('loads a user-added landmark from custom_landmarks', async () => {
