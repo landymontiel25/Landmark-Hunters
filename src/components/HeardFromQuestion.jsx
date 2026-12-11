@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { HEARD_FROM, HEARD_FROM_OTHER_MAX } from '../lib/heardFromOptions';
+import HeardFromIcon from './HeardFromIcon';
 
 // "How did you hear about Landmark Hunters?": the one screen for the real
 // onboarding step (screens/Onboarding.jsx, which saves) and the Test tab's
@@ -26,7 +27,8 @@ export default function HeardFromQuestion({ onAnswer, onSkip }) {
               aria-pressed={on}
               onClick={() => (o.id === 'other' ? setOtherOpen(true) : onAnswer(o.id))}
             >
-              <span>{o.label}</span>
+              <HeardFromIcon id={o.id} />
+              <span className="heard-from-label">{o.label}</span>
             </button>
           );
         })}

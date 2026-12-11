@@ -808,7 +808,7 @@ describe('Official Onboarding: "How did you hear" (Test tab)', () => {
     const el = await atHeard();
     const { HEARD_FROM } = await import('../lib/heardFromOptions');
     expect(el.textContent).toContain('How did you hear about Landmark Hunters?');
-    const shown = [...el.querySelectorAll('.heard-from-option')].map((b) => b.textContent);
+    const shown = [...el.querySelectorAll('.heard-from-option .heard-from-label')].map((s) => s.textContent);
     expect(shown).toEqual(ORDER);
     expect(shown).toEqual(HEARD_FROM.map((o) => o.label));
     expect(el.textContent).not.toContain('News article');
