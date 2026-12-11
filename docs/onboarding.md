@@ -113,6 +113,13 @@ step without a trip starts the planner again (`resumeStep`).
 Location is While Using only: onboarding never asks for Always
 (`ALWAYS_LOCATION_ON` is off).
 
+The iPhone's status bar (time, signal, Wi-Fi, battery) is the real iOS bar,
+not drawn by the app. It's hidden while the flow shows and comes back when
+onboarding ends or unmounts (`src/lib/statusBarHold.js`, through
+`@capacitor/status-bar`; held by `Onboarding.jsx`, and by the Test tab's
+Official Onboarding only in Full screen). On the web it does nothing, and
+the rest of the app keeps the bar (2026-12-11).
+
 `ONBOARDING_VERSION` is 2. Accounts that haven't finished it get the
 notification (`useOnboardingNotice.js`) and the Map/Mapr banner ("Plan your
 first trip and I'll pick better for you"); both read

@@ -26,6 +26,7 @@
     "@capacitor/core": "^8.5.2",
     "@capacitor/geolocation": "^8.2.2",
     "@capacitor/ios": "^8.5.2",
+    "@capacitor/status-bar": "^8.0.4",
     "firebase": "^12.17.1",
     "firebase-admin": "^14.5.0",
     "leaflet": "^1.9.4",

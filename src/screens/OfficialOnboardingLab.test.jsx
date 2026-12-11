@@ -491,6 +491,19 @@ describe('Official Onboarding (Test tab)', () => {
     expect(full.textContent).toContain('Does this sound like you?');
   });
 
+  it("Full screen hides the iPhone's status bar like the real route, and Exit brings it back", async () => {
+    const holds = [];
+    vi.doMock('../lib/statusBarHold', () => ({ useHideStatusBar: (active) => holds.push(active) }));
+    const el = await render();
+    // Inline, the Test tab's header shows: the bar stays.
+    expect(holds.at(-1)).toBe(false);
+    await click(button(el, 'Full screen'));
+    expect(holds.at(-1)).toBe(true);
+    const full = document.body.querySelector(':scope > .oof-full');
+    await click([...full.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Exit full screen'));
+    expect(holds.at(-1)).toBe(false);
+  });
+
   it('the full-screen overlay sits above the tab bar, with 44 pt controls', async () => {
     const { readFileSync } = await import('node:fs');
     const css = readFileSync('src/screens/OfficialOnboardingFlow.css', 'utf8');

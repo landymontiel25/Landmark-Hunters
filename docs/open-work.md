@@ -23,6 +23,19 @@ the PR that finishes it.
 - **Checked** on a local dev server (Playwright) at 390x844 and 375x667,
   inline and full screen, light and dark. **Open:** not checked on the
   deployed site or a device.
+## Status bar hidden in onboarding (2026-12-11, NOT verified on a phone)
+
+- **What:** the time/signal/battery row on the onboarding screens is the
+  real iOS status bar (no fake one is drawn in the onboarding or its
+  scenes). It's now hidden while the official onboarding shows, and in the
+  Test tab's Official Onboarding Full screen, and shown again when either
+  ends (`src/lib/statusBarHold.js`, `@capacitor/status-bar` added and
+  synced into `ios/App/CapApp-SPM/Package.swift`). The web does nothing.
+- **Open:** checked in unit tests with the plugin mocked only. Needs a
+  native build (`npm run ios:sync`) and a look on a real iPhone: the bar
+  hides with a fade, the onboarding's top gap (`--oo-pad-top`, the safe
+  area) still clears the notch or Dynamic Island, and the bar is back on
+  the Map after finishing or quitting with the X.
 
 ## City picker flicker in onboarding (2026-12-10)
 

@@ -21,6 +21,7 @@ import SwitchedAccountNotice from '../components/SwitchedAccountNotice';
 import PhoneVerifyScreen from '../components/PhoneVerifyScreen';
 import { markPhoneVerified, needsPhoneVerify } from '../lib/needsPhoneVerify';
 import { useHideWhereAmI } from '../lib/whereAmIHold';
+import { useHideStatusBar } from '../lib/statusBarHold';
 import OfficialOnboardingFlow from './OfficialOnboardingFlow';
 import { PRO_OO_IDS, flowSteps, resumeStep } from './officialOnboardingSteps';
 import { markMonetizationOnboardingSeen, monetizationOnboardingOffer } from '../lib/monetizationOnboarding';
@@ -294,6 +295,9 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
   // hiding it left the row and its Check in pill in the page, moving the
   // step as GPS drifted; whereAmIHold.js).
   useHideWhereAmI(showsFlow);
+  // The iPhone's status bar (time, signal, battery) is hidden while the
+  // flow shows and comes back when it ends (statusBarHold.js; web: nothing).
+  useHideStatusBar(showsFlow);
 
   if (nothingToDo) return <Navigate to="/profile" replace />;
 

@@ -833,6 +833,30 @@ describe('Onboarding: the X (owner, 2026-12-08)', () => {
     expect(tripActions.setRegionSelection).toHaveBeenCalledTimes(1);
   });
 
+  // The iPhone's status bar (statusBarHold.js, its own tests): held hidden
+  // while the flow shows, let go when onboarding ends and the map opens.
+  it("hides the iPhone's status bar while the flow shows and brings it back when it ends", async () => {
+    const events = [];
+    vi.doMock('../lib/statusBarHold', async () => {
+      const { useEffect: useEff } = await import('react');
+      return {
+        useHideStatusBar: (active = true) =>
+          useEff(() => {
+            if (!active) return undefined;
+            events.push('hide');
+            return () => events.push('show');
+          }, [active]),
+      };
+    });
+    const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
+    expect(events).toEqual(['hide']);
+    await click(button(el, 'PITCH NEXT'));
+    expect(events).toEqual(['hide']);
+    await click(x(el));
+    expectQuitToMap(el);
+    expect(events).toEqual(['hide', 'show']);
+  });
+
   it('a guest quitting ends the first run too', async () => {
     const el = await renderFlow({ user: { uid: 'g', isAnonymous: true, email: null, emailVerified: false }, isGuest: true, firstRunActive: true, profile: { onboardingSource: 'signup' } });
     await click(button(el, 'PITCH NEXT'));
