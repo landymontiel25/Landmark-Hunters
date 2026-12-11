@@ -58,6 +58,8 @@ describe('OnboardingPitch', () => {
     expect(say(el)).toBe(PITCH_SCREENS[2].say);
     expect(el.querySelector('.oo-intro-map .intro-map.leaflet-container')).toBeTruthy();
     expect(el.querySelectorAll('.oo-you-are-here')).toHaveLength(1);
+    // Four stops, numbered 1 to 4 (owner, 2026-12-11).
+    expect([...el.querySelectorAll('.oo-intro-map .intro-map-pin-num')].map((n) => n.textContent)).toEqual(['1', '2', '3', '4']);
     expect(el.querySelector('.onb-pitch-dots').getAttribute('aria-label')).toBe('Page 3 of 3');
     expect(primary(el).textContent).toBe("Let's build my day \u{2192}");
     expect(onDone).not.toHaveBeenCalled();

@@ -206,6 +206,21 @@ export function buildDay(city, chips = [], answers = [], landmarks = ALL_LANDMAR
   return [first, second, third].filter(Boolean).map((l) => ({ ...l, regionId: regionOf(l) }));
 }
 
+// The pitch's sample day (OnboardingPitch's IntroMap, screen 3; owner,
+// 2026-12-11): four Miami Beach places from the catalog
+// (data/landmarks.miami.js, their stored coordinates), north up Ocean Drive
+// to Española Way, each one farther along the route than the one before and
+// about evenly spaced. buildDay's three stops doubled back (News Café past
+// the Colony Hotel). Change these and re-run
+// scripts/build-onboarding-routes.mjs for the road legs.
+export const INTRO_DAY_IDS = ['south-beach', 'news-cafe', 'the-villa-casa-casuarina', 'espanola-way'];
+export function introDay(landmarks = ALL_LANDMARKS) {
+  const byId = new Map(landmarks.map((l) => [l.id, l]));
+  return INTRO_DAY_IDS.map((id) => byId.get(id))
+    .filter((l) => l && Number.isFinite(l.lat))
+    .map((l) => ({ ...l, regionId: regionOf(l) }));
+}
+
 // The day's length along real roads: each leg's walking meters stored in
 // the app (`routes`: data/onboardingRoutes.json, lib/onboardingRoutes.js,
 // owner 2026-12-03), else the straight line for a leg that isn't stored.

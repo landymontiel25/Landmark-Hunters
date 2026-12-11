@@ -229,6 +229,8 @@ describe('Official Onboarding (Test tab)', () => {
     // One iOS blue dot with its white ring and halo, no more.
     const you = map.querySelectorAll('.oo-you-are-here');
     expect(you).toHaveLength(1);
+    // The same four-stop day as the real pitch, numbered 1 to 4.
+    expect([...map.querySelectorAll('.intro-map-pin-num')].map((n) => n.textContent)).toEqual(['1', '2', '3', '4']);
     expect(you[0].querySelector('.oo-you-are-here-dot')).toBeTruthy();
     expect(you[0].querySelector('.oo-you-are-here-halo')).toBeTruthy();
     // Its own class, not Leaflet's white-square leaflet-div-icon.

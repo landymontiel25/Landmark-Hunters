@@ -12,7 +12,8 @@ import { act } from 'react';
 import ROUTES from './onboardingRoutes.json';
 import { PLACE_PACKS } from './placePacks.manifest.js';
 import { registerPlaces } from './regions.js';
-import { buildDay, cityCategories, CITIES, routeMeters } from '../screens/officialOnboardingSteps';
+import { buildDay, cityCategories, CITIES, INTRO_DAY_IDS, introDay, routeMeters } from '../screens/officialOnboardingSteps';
+import { MIAMI_LANDMARKS } from './landmarks.miami.js';
 import { storedLeg as lookup } from '../lib/onboardingRoutes';
 import { distanceMeters } from '../lib/geo';
 
@@ -132,13 +133,17 @@ describe('RouteMap', () => {
   // Leaflet stand-ins: the Polyline keeps the line it was given.
   async function draw(stops, props = {}, loaded = true) {
     const lines = [];
+    const markers = [];
     const map = { fitBounds: vi.fn() };
     vi.doMock('react-leaflet', () => {
       const Stub = ({ children }) => children ?? null;
       return {
         MapContainer: ({ children }) => createElement('div', { className: 'map' }, children),
         TileLayer: Stub,
-        Marker: Stub,
+        Marker: (props) => {
+          markers.push(props);
+          return null;
+        },
         CircleMarker: Stub,
         Polyline: ({ positions }) => {
           lines.push(positions);
@@ -156,8 +161,52 @@ describe('RouteMap', () => {
     await act(async () => {
       createRoot(container).render(createElement(RouteMap, { stops, onOpen: () => {}, ...props }));
     });
-    return { lines, map, line: lines[lines.length - 1], credit: container.querySelector('.intro-map-osm'), loadOnboardingRoutes };
+    return { lines, markers, map, line: lines[lines.length - 1], credit: container.querySelector('.intro-map-osm'), loadOnboardingRoutes };
   }
+
+  // How far along a drawn line (meters) the point nearest to p sits.
+  const along = (line, p) => {
+    const k = Math.cos((line[0][0] * Math.PI) / 180);
+    const xy = ([lat, lng]) => [lng * 111320 * k, lat * 111320];
+    const [px, py] = xy(p);
+    let walked = 0;
+    let best = { d: Infinity, at: 0 };
+    for (let i = 1; i < line.length; i++) {
+      const [ax, ay] = xy(line[i - 1]);
+      const [bx, by] = xy(line[i]);
+      const len = Math.hypot(bx - ax, by - ay);
+      const t = len ? Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / len ** 2)) : 0;
+      const d = Math.hypot(ax + t * (bx - ax) - px, ay + t * (by - ay) - py);
+      if (d < best.d) best = { d, at: walked + t * len };
+      walked += len;
+    }
+    return best.at;
+  };
+
+  it("draws the pitch's intro day as four Miami Beach stops, numbered 1 to 4 in order along the road route, about evenly spaced (owner, 2026-12-11)", async () => {
+    const day = introDay();
+    // Four catalog places, with the catalog's own coordinates.
+    expect(day.map((s) => s.id)).toEqual(INTRO_DAY_IDS);
+    expect(day).toHaveLength(4);
+    for (const s of day) {
+      const c = MIAMI_LANDMARKS.find((l) => l.id === s.id);
+      expect([s.lat, s.lng]).toEqual([c.lat, c.lng]);
+    }
+    // Every leg on real roads.
+    for (let i = 1; i < day.length; i++) expect(storedLeg(day[i - 1], day[i])?.points.length).toBeGreaterThan(2);
+    const { line, markers, credit } = await draw(day, { untangle: true });
+    expect(credit.textContent).toBe('Routes © OpenStreetMap contributors');
+    // The pins, numbered 1 to 4 in the day's order.
+    const pins = markers.filter((m) => m.icon?.options.className.startsWith('intro-map-pin'));
+    expect(pins.map((m) => m.icon.options.html.match(/intro-map-pin-num">(\d+)</)[1])).toEqual(['1', '2', '3', '4']);
+    expect(pins.map((m) => m.title)).toEqual(day.map((s) => s.name));
+    // Each pin farther along the drawn route than the one before.
+    const at = pins.map((m) => along(line, m.position));
+    for (let i = 1; i < at.length; i++) expect(at[i]).toBeGreaterThan(at[i - 1]);
+    // About even: no gap more than twice another.
+    const gaps = at.slice(1).map((m, i) => m - at[i]);
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(2 * Math.min(...gaps));
+  });
 
   it('draws the old line until the stored routes load, then the roads, and fits them', async () => {
     const day = buildDay(miami, INTRO_CATS, []);
