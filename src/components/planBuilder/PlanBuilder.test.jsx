@@ -290,6 +290,52 @@ describe('PlanBuilder', () => {
     expect($('.pb-close')).toBeNull();
   });
 
+  it('with onGoBack (onboarding): Go Back left of the main button on every step; the city step\'s goes to the host', async () => {
+    const onGoBack = vi.fn();
+    await render({ onGoBack });
+    const goBack = () => $('.pb-foot .go-back');
+    const row = () => [...goBack().parentElement.children].map((b) => b.textContent);
+    // The city step has no main button: Go Back alone, and it's the host's.
+    expect(title()).toBe('Where are you going?');
+    expect($$('.pb-foot button').map((b) => b.textContent)).toEqual(['Go Back']);
+    await click(goBack());
+    expect(onGoBack).toHaveBeenCalledTimes(1);
+    expect(title()).toBe('Where are you going?');
+    await toPick();
+    expect(row()).toEqual(['Go Back', 'Next']);
+    // The pick step's Go Back: the categories, still picked.
+    await click(goBack());
+    expect(title()).toBe('What do you want to explore in Miami?');
+    expect($('.pb-cat').getAttribute('aria-pressed')).toBe('true');
+    expect(row()).toEqual(['Go Back', 'Next']);
+    await click(goBack());
+    expect(title()).toBe('Where are you going?');
+    expect(onGoBack).toHaveBeenCalledTimes(1);
+    // The same city again: its categories are still picked.
+    await click($$('.pb-city').find((b) => b.textContent.includes('Miami')));
+    expect($('.pb-cat').getAttribute('aria-pressed')).toBe('true');
+    await click(next());
+    const boxes = $$('[role="checkbox"]');
+    await click(boxes[0]);
+    await click(boxes[1]);
+    await click(next());
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(row()).toEqual(['Go Back', 'Start Your Visit']);
+    await click(goBack());
+    expect(title()).toBe('Pick the landmarks you want to visit.');
+    expect($$('[role="checkbox"]').filter((b) => b.getAttribute('aria-checked') === 'true')).toHaveLength(2);
+  });
+
+  it('without onGoBack (the Itinerary) there is no Go Back', async () => {
+    await render();
+    expect($('.go-back')).toBeNull();
+    expect($('.pb-foot')).toBeNull();
+    await toPlan();
+    expect($('.go-back')).toBeNull();
+  });
+
   it('four steps by default: Start Your Visit hands the trip over and stays on the plan', async () => {
     const { onStart, onStepChange } = await render();
     expect(progress().getAttribute('aria-valuemax')).toBe('4');
@@ -597,6 +643,8 @@ describe('PlanBuilder', () => {
       'src/lib/useListGoogleRatings.js',
       'src/components/itineraryCoach/CoachVisuals.jsx',
       'src/lib/planBuilder.js',
+      'src/components/GoBack.jsx',
+      'src/components/GoBack.css',
     ]) {
       const text = readFileSync(f, 'utf8');
       expect(text, f).not.toContain('—');

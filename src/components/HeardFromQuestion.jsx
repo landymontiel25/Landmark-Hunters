@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { HEARD_FROM, HEARD_FROM_OTHER_MAX } from '../lib/heardFromOptions';
 import HeardFromIcon from './HeardFromIcon';
+import { GoBackRow } from './GoBack';
 
 // "How did you hear about Landmark Hunters?": the one screen for the real
 // onboarding step (screens/Onboarding.jsx, which saves) and the Test tab's
@@ -9,7 +10,8 @@ import HeardFromIcon from './HeardFromIcon';
 //   onAnswer(id)              one tap on any answer but Other
 //   onAnswer('other', text)   Other, then Save (text may be empty)
 //   onSkip()                  Skip, always there, Other's box open or not
-export default function HeardFromQuestion({ onAnswer, onSkip }) {
+//   onGoBack()                optional: Go Back, left of Skip (onboarding)
+export default function HeardFromQuestion({ onAnswer, onSkip, onGoBack = null }) {
   const [otherOpen, setOtherOpen] = useState(false);
   const [otherText, setOtherText] = useState('');
   return (
@@ -60,9 +62,13 @@ export default function HeardFromQuestion({ onAnswer, onSkip }) {
           </button>
         </form>
       )}
-      <button type="button" className="btn btn-ghost btn-block" style={{ marginTop: 14 }} onClick={onSkip}>
-        Skip
-      </button>
+      <div style={{ marginTop: 14 }}>
+        <GoBackRow onBack={onGoBack}>
+          <button type="button" className="btn btn-ghost btn-block" onClick={onSkip}>
+            Skip
+          </button>
+        </GoBackRow>
+      </div>
     </div>
   );
 }

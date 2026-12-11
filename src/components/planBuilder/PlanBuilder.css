@@ -707,6 +707,22 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
 .oof-plan .pb-foot .pb-primary {
   min-height: 48px;
 }
+/* Go Back (components/GoBack.jsx, onboarding only): as tall as the button
+   beside it. On the city step it's the foot's only button, on the left,
+   at 44 pt in a slimmer foot, so the six cities still fit 375x667 unzoomed. */
+.oof-plan .pb-foot .go-back {
+  min-height: 48px;
+}
+.pb-foot-back {
+  display: flex;
+}
+.oof-plan .pb-foot-back {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+.oof-plan .pb-foot-back .go-back {
+  min-height: 44px;
+}
 
 /* City: shorter photo cards. */
 .oof-plan .pb-search {

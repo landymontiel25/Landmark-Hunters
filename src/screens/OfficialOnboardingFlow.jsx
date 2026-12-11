@@ -3,6 +3,8 @@ import PlanBuilder from '../components/planBuilder/PlanBuilder';
 import { MaprLine } from '../components/NewUI';
 import { MaprBubble, MaprSays } from '../components/MaprTutorial';
 import OnboardingPitch from '../components/OnboardingPitch';
+import { PITCH_SCREENS } from '../components/onboardingPitchScreens';
+import { GoBackRow } from '../components/GoBack';
 import HeardFromQuestion from '../components/HeardFromQuestion';
 import SignInForm from '../components/SignInForm';
 import PhoneVerifyScreen from '../components/PhoneVerifyScreen';
@@ -68,6 +70,16 @@ import './OfficialOnboardingFlow.css';
 // Mapr Pro's screens: "Not now" and the X are onQuit; the last one
 // (the plans) moves on after a purchase or a restore, which past the last
 // step is onFinish. The lab's buy nothing.
+//
+// Go Back (owner, 2026-12-11): left of the main button on every screen but
+// the first, it goes to the previous screen (onStep with the step before,
+// 'Go Back') with what was picked there kept: the pitch's last screen, the
+// planner's own steps, the check-in's win, the sign-up's place (the closing
+// photo, the tour's last tab), the hometown pick. None where going back
+// can't undo what's done: the check-in (the trip is already saved), the
+// sign-up's tour from its first tab and the phone check (the account
+// exists), the hometown's "I'll remember it" (saved), and Mapr Pro's
+// screens (the reminder ask is the system's permission prompt).
 
 // The lab's pretend sign-up form, only loaded by the Test tab.
 const LabSignUp = lazy(() => import('./SignupTutorialLab').then((m) => ({ default: m.LabSignUp })));
@@ -98,12 +110,14 @@ function Secondary({ children, onClick }) {
 // Step 7: the trip, named and summed up. "We", never "I built". When the
 // city already had an itinerary, the stops went into it (trip.addedTo is
 // its name), so it says that instead of naming a new one.
-function Commit({ mode, trip, onNext }) {
+function Commit({ mode, trip, onNext, onBack }) {
   if (!trip) {
     return (
       <div className="oof nav-clear">
         <MaprLine>Plan your first trip and I'll keep it here.</MaprLine>
-        <Primary onClick={() => onNext('city', 'No trip yet: back to the planner')}>Plan my trip</Primary>
+        <GoBackRow onBack={onBack}>
+          <Primary onClick={() => onNext('city', 'No trip yet: back to the planner')}>Plan my trip</Primary>
+        </GoBackRow>
       </div>
     );
   }
@@ -133,7 +147,9 @@ function Commit({ mode, trip, onNext }) {
         ))}
       </ol>
       <div className="oof-foot">
-        <Primary onClick={() => onNext(null, 'Saw the summary')}>Next</Primary>
+        <GoBackRow onBack={onBack}>
+          <Primary onClick={() => onNext(null, 'Saw the summary')}>Next</Primary>
+        </GoBackRow>
       </div>
     </div>
   );
@@ -156,8 +172,13 @@ const tourTabs = (points) => OO_TABS.map((t) => (t.tab === 'Profile' ? { ...t, s
 // in both (owner, 2026-12-07).
 // The sub-step (form, tour, photo) is reported through onPhase, so the host
 // can save it and a restart after linking picks up where it was.
-function SignupStep({ lab, guest, points = 0, initialPhase = null, onPhase, onSignedUp, onSwitchedToExisting, note, onDone }) {
-  const [phase, setPhaseState] = useState(() => (lab || guest ? 'form' : initialPhase && initialPhase !== 'form' ? initialPhase : 'tabs'));
+// Go Back: the form's goes to the step before (onGoBack); the photo's to
+// the tour's last tab. The tour's first tab has none: the account exists.
+// resumePhase: back here from the next step, the sub-step it was on.
+function SignupStep({ lab, guest, points = 0, initialPhase = null, resumePhase = null, onPhase, onSignedUp, onSwitchedToExisting, note, onDone, onGoBack }) {
+  const [phase, setPhaseState] = useState(() => resumePhase || (lab || guest ? 'form' : initialPhase && initialPhase !== 'form' ? initialPhase : 'tabs'));
+  // The tour opens on its last tab when Go Back comes from the photo.
+  const [tourTab, setTourTab] = useState(0);
   const setPhase = (next) => {
     setPhaseState(next);
     onPhase?.(next);
@@ -180,6 +201,7 @@ function SignupStep({ lab, guest, points = 0, initialPhase = null, onPhase, onSi
           <Suspense fallback={null}>
             <LabSignUp
               googleFirst
+              onGoBack={onGoBack}
               data={form}
               set={(patch) => setForm((d) => ({ ...d, ...patch }))}
               onDone={(via) => {
@@ -192,6 +214,7 @@ function SignupStep({ lab, guest, points = 0, initialPhase = null, onPhase, onSi
         ) : (
           <SignInForm
             initialMode="signup"
+            onGoBack={onGoBack}
             onSignedUp={() => {
               onSignedUp?.();
               setPhase('tabs');
@@ -208,6 +231,7 @@ function SignupStep({ lab, guest, points = 0, initialPhase = null, onPhase, onSi
         <Suspense fallback={null}>
           <TutorialTabs
             stops={tabs}
+            initialTab={tourTab}
             onDone={() => {
               note('Finished the tab tour');
               setPhase('hook');
@@ -231,9 +255,17 @@ function SignupStep({ lab, guest, points = 0, initialPhase = null, onPhase, onSi
         />
       </figure>
       <MaprSays lines={SAY.hook} />
-      <button type="button" className="btn btn-primary btn-block fr-tap" onClick={onDone}>
-        Finish {'\u{2192}'}
-      </button>
+      <GoBackRow
+        onBack={() => {
+          note('Go Back: the tab tour');
+          setTourTab(tabs.length - 1);
+          setPhase('tabs');
+        }}
+      >
+        <button type="button" className="btn btn-primary btn-block fr-tap" onClick={onDone}>
+          Finish {'\u{2192}'}
+        </button>
+      </GoBackRow>
     </div>
   );
 }
@@ -373,6 +405,10 @@ function FlowStep({
   // tap does nothing), then the city id once it landed.
   const [homeSave, setHomeSave] = useState(null);
   const homeSaving = useRef(false);
+  // Go Back: the step it went back to (that step reopens as it was left),
+  // and the sign-up's sub-step, for coming back to it.
+  const [backTo, setBackTo] = useState(null);
+  const [signupPhaseNow, setSignupPhaseNow] = useState(null);
 
   // The first Mapr Pro screen of a real run: reported once.
   const proShown = useRef(false);
@@ -384,6 +420,7 @@ function FlowStep({
 
   // The step after this one; past the last, the flow is finished.
   const next = (why, target = null) => {
+    setBackTo(null);
     const id = target || steps[steps.indexOf(step) + 1];
     if (!id) {
       onFinish?.();
@@ -392,11 +429,22 @@ function FlowStep({
     onStep(id, why);
   };
   const go = (target, why) => next(why, target);
+  // Go Back: the step before this one; none on the first.
+  const at = steps ? steps.indexOf(step) : -1;
+  const prev = at > 0 ? steps[at - 1] : null;
+  const back = prev
+    ? () => {
+        setBackTo(prev);
+        onStep(prev, 'Go Back');
+      }
+    : null;
+  const returning = backTo === step;
 
   if (step === 'intro') {
     return (
       <div className="tut nav-clear oof-gutter">
-        <OnboardingPitch onDone={() => next('Watched the intro')} onHaveAccount={onHaveAccount} />
+        {/* Back from the planner: its last screen. */}
+        <OnboardingPitch onDone={() => next('Watched the intro')} onHaveAccount={onHaveAccount} initialScreen={returning ? PITCH_SCREENS.length - 1 : 0} />
       </div>
     );
   }
@@ -418,6 +466,7 @@ function FlowStep({
             go('checkin', 'Started the visit');
           }}
           onClose={onQuit}
+          onGoBack={back}
         />
       </div>
     );
@@ -435,6 +484,8 @@ function FlowStep({
         first
         showReviewAsk
         note={note}
+        // Back from the summary after a win: "Checked In!" again.
+        initialWin={returning ? result.win : null}
         onWon={(win) => {
           setResult((r) => ({ ...r, win }));
           onWon?.(win);
@@ -453,7 +504,7 @@ function FlowStep({
     return <PhoneVerifyScreen onVerified={onPhoneVerified} />;
   }
 
-  if (step === 'commit') return <Commit mode={mode} trip={trip} onNext={(target, why) => (target ? go(target, why) : next(why))} />;
+  if (step === 'commit') return <Commit mode={mode} trip={trip} onBack={back} onNext={(target, why) => (target ? go(target, why) : next(why))} />;
 
   if (step === 'signup') {
     return (
@@ -463,7 +514,12 @@ function FlowStep({
           guest={guest}
           points={result.win?.points || winPoints}
           initialPhase={signupPhase}
-          onPhase={onSignupPhase}
+          resumePhase={returning ? signupPhaseNow : null}
+          onPhase={(phase) => {
+            setSignupPhaseNow(phase);
+            onSignupPhase?.(phase);
+          }}
+          onGoBack={back}
           onSignedUp={onSignedUp}
           onSwitchedToExisting={onSwitchedToExisting}
           note={note}
@@ -498,6 +554,8 @@ function FlowStep({
           note={() => {}}
           lines={SAY.homeOnboarding}
           busy={homeSave === 'saving'}
+          onGoBack={back}
+          keepPick
           onNext={async () => {
             if (homeSaving.current) return;
             // true once save() lands within HOME_SAVE_MS; false when it
@@ -575,6 +633,7 @@ function FlowStep({
             setResult((r) => ({ ...r, heard: 'skipped' }));
             next('Skipped "How did you hear"');
           }}
+          onGoBack={back}
         />
       </div>
     );

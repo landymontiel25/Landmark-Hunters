@@ -9,6 +9,7 @@ import { readPersisted, writePersisted } from '../lib/usePersistentState';
 // typing a password (or letting the password manager fill it). Never the
 // password itself -- that's the browser's/OS's job.
 import { LAST_EMAIL_KEY } from '../lib/lastSignInEmail';
+import { GoBackRow } from './GoBack';
 
 // Google sign-in uses a popup, which the iOS web view can't open.
 const GOOGLE_SIGN_IN_AVAILABLE = !Capacitor.isNativePlatform();
@@ -16,7 +17,9 @@ const GOOGLE_SIGN_IN_AVAILABLE = !Capacitor.isNativePlatform();
 // onSwitchedToExisting: a guest signing up with an email or Google account
 // that already has an account here was signed into that account instead, so
 // their guest progress wasn't carried over (see AuthContext).
-export default function SignInForm({ onSignedUp, onSwitchedToExisting, initialMode = 'signin' }) {
+// onGoBack: onboarding's Go Back, left of the form's main button (none on
+// Profile).
+export default function SignInForm({ onSignedUp, onSwitchedToExisting, initialMode = 'signin', onGoBack = null }) {
   const { signUpEmail, signInEmail, signInWithGoogle, resetPassword } = useAuth();
   const [mode, setMode] = useState(initialMode);
   const [name, setName] = useState('');
@@ -226,9 +229,11 @@ export default function SignInForm({ onSignedUp, onSwitchedToExisting, initialMo
             .
           </p>
         )}
-        <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
-          {mode === 'signup' ? 'Create Account' : 'Sign In'}
-        </button>
+        <GoBackRow onBack={onGoBack}>
+          <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
+            {mode === 'signup' ? 'Create Account' : 'Sign In'}
+          </button>
+        </GoBackRow>
       </form>
 
       {GOOGLE_SIGN_IN_AVAILABLE && (

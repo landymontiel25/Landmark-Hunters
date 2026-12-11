@@ -1,0 +1,58 @@
+/* "Go Back" (GoBack.jsx): the secondary action, left of the main button
+   (Apple HIG), in the design language's secondary style: white with a
+   hairline, black text, a full pill (black in dark mode). Equal height to
+   the button beside it (the row stretches both), 44 pt at least. The row
+   adds no height, so every onboarding screen still fits one phone screen
+   (owner, 2026-12-08). */
+.go-back-row {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+}
+.go-back-row > :not(.go-back) {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+.go-back {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid #ebebeb;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0a0a0a;
+  font: inherit;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+html[data-theme='dark'] .go-back {
+  border-color: #242424;
+  background: #000000;
+  color: #f5f5f5;
+}
+.go-back:active {
+  transform: scale(0.96);
+  transition-duration: 90ms;
+}
+.go-back:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .go-back,
+  .go-back:active {
+    transition: none;
+    transform: none;
+  }
+}

@@ -6,6 +6,7 @@ import { MaprBubble } from './MaprTutorial';
 import TripBuiltAroundYou from './TripBuiltAroundYou';
 import { PITCH_SCREENS } from './onboardingPitchScreens';
 import { RouteMap } from './RouteMap';
+import { GoBackRow } from './GoBack';
 import { loadOnboardingRoutes } from '../lib/onboardingRoutes';
 import { CITIES, introDay } from '../screens/officialOnboardingSteps';
 import { cityPlaces } from '../screens/officialOnboardingHometown';
@@ -16,9 +17,12 @@ import './OnboardingPitch.css';
 // it, and the Test tab's Official Onboarding Act 1 shows the same component.
 // It works for a guest: nothing is saved, and the map only reads the place
 // packs. onDone runs after the last screen. onHaveAccount, when given, adds
-// an "I already have an account" link on the first screen.
-export default function OnboardingPitch({ onDone, onHaveAccount = null }) {
-  const [i, setI] = useState(0);
+// an "I already have an account" link on the first screen. Every screen but
+// the first has Go Back, left of Next (owner, 2026-12-11). initialScreen
+// opens on another screen (the flow's Go Back from the planner lands on
+// the last one).
+export default function OnboardingPitch({ onDone, onHaveAccount = null, initialScreen = 0 }) {
+  const [i, setI] = useState(() => Math.min(Math.max(0, initialScreen), PITCH_SCREENS.length - 1));
   // Screen 3's road routes (lib/onboardingRoutes.js, their own chunk) start
   // loading now, so they're usually in before the map shows: no swap from
   // the bent line. Offline, the map keeps the bent line.
@@ -34,9 +38,11 @@ export default function OnboardingPitch({ onDone, onHaveAccount = null }) {
         <PitchVisual screen={screen} />
       </div>
       <PageDots at={i} count={PITCH_SCREENS.length} />
-      <button type="button" className="btn btn-primary btn-block fr-tap" onClick={() => (last ? onDone?.() : setI(i + 1))}>
-        {screen.button} {'\u{2192}'}
-      </button>
+      <GoBackRow onBack={i > 0 ? () => setI(i - 1) : null}>
+        <button type="button" className="btn btn-primary btn-block fr-tap" onClick={() => (last ? onDone?.() : setI(i + 1))}>
+          {screen.button} {'\u{2192}'}
+        </button>
+      </GoBackRow>
       {i === 0 && onHaveAccount && (
         <button type="button" className="onb-pitch-account" onClick={onHaveAccount}>
           I already have an account
