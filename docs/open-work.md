@@ -62,6 +62,32 @@ the PR that finishes it.
 - **Open:** a number confirmed this session is remembered in memory only
   until the auth user refreshes; a relaunch reads `phoneNumber` from Firebase
   Auth again.
+## Mapr taste simulation (2026-12-10)
+
+- **Done:** `scripts/mapr-taste-simulation.mjs` runs fake users with a
+  hidden taste through the real Mapr ranker (`rankPlaces`, the real taste
+  profile, aspect tally and item similarity) on the real Miami and Philly
+  catalogs. Results and the wiring are in
+  `docs/mapr-taste-simulation/README.md` (`results.csv` has every number).
+  No app code changed.
+- **Finding (random 20% held-out set per user, fake users with a kind
+  preference):** pairwise accuracy rises from 69% at 5 own ratings to
+  73.5% at 50, then falls to 69% at 200; precision@10 peaks near 37% at
+  15-50 ratings and falls to 26% at 200 (random 10%). 90% is never
+  reached (pure feature ceiling 95% pairwise). The scorer-parts ablation
+  shows why: the kind boost's spread overtakes the tag scores' at 75
+  ratings and is about 3x larger by 200; without it (tag + aspect only)
+  pairwise keeps rising to 77.6% at 75 and is 74.8% at 200 (+6 points),
+  though its precision@10 also falls after 30 ratings. Other users help
+  a new user (+5.5 pairwise, +8 precision@10 at 10 ratings with 1,000
+  others); a clone of 50 users x 30 ratings came within 2 points of our
+  pairwise plateau. With tiers cut against each user's own visits
+  (instead of their whole city, where ~80% of ratings are "highly
+  recommend") the curve no longer falls (77% at 200).
+- **Open:** whether to cap or normalize the kind boost is an owner
+  decision; no app changes were made. Place qualities and users are
+  synthetic; NCF, exploration and community picks were left off and are
+  not measured.
 
 ## Email verification removed for new accounts (2026-12-09)
 
