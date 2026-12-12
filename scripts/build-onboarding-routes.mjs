@@ -10,8 +10,8 @@
 // pickable region, with every set of that city's categories (and every
 // category first, the only order that changes the day), with and without
 // the public/places packs loaded (the app builds the day before and after
-// they arrive), plus the intro's fixed day (Miami; Art & Culture, Food,
-// Parks & Nature). planDay (Act 3) only lists its stops, no map, so its
+// they arrive), plus the intro's fixed four-stop Miami Beach day
+// (introDay). planDay (Act 3) only lists its stops, no map, so its
 // legs aren't fetched.
 //
 // Routes come from OpenStreetMap's FOSSGIS walking router
@@ -69,7 +69,7 @@ try {
   throw e;
 }
 const { ALL_LANDMARKS, registerPlaces } = regions;
-const { CITIES, OTHER_CITIES, buildDay, cityCategories } = steps;
+const { CITIES, OTHER_CITIES, buildDay, cityCategories, introDay } = steps;
 const { PLACE_PACKS } = await vite.ssrLoadModule('/src/data/placePacks.manifest.js');
 
 const legs = new Map(); // key -> { from, to }
@@ -94,6 +94,7 @@ const orderings = (ids) => {
   return out;
 };
 const enumerate = () => {
+  addDay(introDay());
   addDay(buildDay(CITIES[0], ['history-culture', 'food', 'parks-nature'], []));
   for (const city of [...CITIES, ...OTHER_CITIES]) {
     const regs = new Set(city.regions);

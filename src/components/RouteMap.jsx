@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Polyline, CircleMarker, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -73,6 +73,9 @@ export function RouteMap({ stops, onOpen, color = '#4d7fff', others = [], classN
   const routes = useOnboardingRoutes();
   const { line, roads } = routeLine(stops, points, { untangle, routes: routes || {} });
   const sides = untangle ? labelSides(points) : [];
+  // A name that would run past the map's edge goes on the pin's other side
+  // (FitLabels), keyed by stop number.
+  const [flips, setFlips] = useState({});
   return (
     <MapContainer
       className={className}
@@ -89,6 +92,8 @@ export function RouteMap({ stops, onOpen, color = '#4d7fff', others = [], classN
       ))}
       {you && <Marker position={you} icon={youIcon} interactive={false} keyboard={false} />}
       <FitOnRoads line={line} you={you} roads={roads} />
+      <FitOnResize line={line} you={you} />
+      {untangle && <FitLabels sides={sides} flips={flips} onFlips={setFlips} />}
       <Polyline positions={line} pathOptions={{ color, weight: 4, dashArray: '2 9', lineCap: 'round' }} />
       {/* OpenStreetMap's license asks for the credit wherever its routes show. */}
       {roads > 0 && <span className="intro-map-osm">{ROUTES_CREDIT}</span>}
@@ -96,7 +101,7 @@ export function RouteMap({ stops, onOpen, color = '#4d7fff', others = [], classN
         <Marker
           key={s.id}
           position={points[i]}
-          icon={stopIcon(i + 1, shortName(s.name), photoUrl(s), sides[i])}
+          icon={stopIcon(i + 1, shortName(s.name), photoUrl(s), flips[i + 1] || sides[i])}
           // Later stops above earlier ones, so stop 3 never hides 2's photo.
           zIndexOffset={i * 100}
           title={s.name}
@@ -115,5 +120,77 @@ function FitOnRoads({ line, you, roads }) {
   useEffect(() => {
     if (roads) map.fitBounds(L.latLngBounds(you ? [...line, you] : line), { ...BOUNDS_PAD, animate: false });
   }, [roads]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
+// The map's box can change size after it opens (the Test tab's Official
+// Onboarding going full screen, a phone turning): Leaflet only loads tiles
+// for the size it knew, which left a gray band down one edge. On a resize
+// it measures again and fits the route to the new box.
+function FitOnResize({ line, you }) {
+  const map = useMap();
+  const fit = useRef(null);
+  useEffect(() => {
+    fit.current = () => {
+      map.invalidateSize({ animate: false });
+      map.fitBounds(L.latLngBounds(you ? [...line, you] : line), { ...BOUNDS_PAD, animate: false });
+    };
+  });
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const box = map.getContainer();
+    let size = `${box.clientWidth}x${box.clientHeight}`;
+    const seen = new ResizeObserver(() => {
+      const now = `${box.clientWidth}x${box.clientHeight}`;
+      if (now === size) return;
+      size = now;
+      fit.current();
+    });
+    seen.observe(box);
+    return () => seen.disconnect();
+  }, [map]);
+  return null;
+}
+
+// untangle's names sit beside their pins, so one near the map's edge could
+// run off it (owner, 2026-12-11: "The Villa Casa Casuarina" at 390 wide).
+// After each layout this measures every name: one that runs past the edge
+// goes on the pin's other side when it fits there (else on the side with
+// more room). Names that fit keep labelSides' side.
+const EDGE = 4;
+const NAME_GAP = 27;
+function FitLabels({ sides, flips, onFlips }) {
+  const map = useMap();
+  const key = sides.join();
+  useEffect(() => {
+    const box = map.getContainer();
+    const measure = () => {
+      const { left: x0, width: w } = box.getBoundingClientRect();
+      if (!w) return;
+      const next = {};
+      for (const pin of box.querySelectorAll('.leaflet-marker-icon.intro-map-pin')) {
+        const n = Number(pin.querySelector('.intro-map-pin-num')?.textContent);
+        const name = pin.querySelector('.intro-map-pin-name');
+        const photo = pin.querySelector('.intro-map-pin-photo');
+        if (!n || !name || !photo || !sides[n - 1]) continue;
+        const p = photo.getBoundingClientRect();
+        const cx = p.left + p.width / 2 - x0;
+        const nw = name.getBoundingClientRect().width;
+        // Room left over on each side (negative: it runs off).
+        const room = { right: w - EDGE - (cx + NAME_GAP + nw), left: cx - NAME_GAP - nw - EDGE };
+        const base = sides[n - 1];
+        const other = base === 'right' ? 'left' : 'right';
+        const side = room[base] >= 0 || room[base] >= room[other] ? base : other;
+        if (side !== base) next[n] = side;
+      }
+      if (JSON.stringify(next) !== JSON.stringify(flips)) onFlips(next);
+    };
+    const frame = requestAnimationFrame(measure);
+    map.on('resize zoomend moveend', measure);
+    return () => {
+      cancelAnimationFrame(frame);
+      map.off('resize zoomend moveend', measure);
+    };
+  }, [map, key, flips, onFlips]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }

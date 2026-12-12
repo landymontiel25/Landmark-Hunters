@@ -7,7 +7,7 @@ import TripBuiltAroundYou from './TripBuiltAroundYou';
 import { PITCH_SCREENS } from './onboardingPitchScreens';
 import { RouteMap } from './RouteMap';
 import { loadOnboardingRoutes } from '../lib/onboardingRoutes';
-import { CITIES, buildDay, cityName } from '../screens/officialOnboardingSteps';
+import { CITIES, introDay } from '../screens/officialOnboardingSteps';
 import { cityPlaces } from '../screens/officialOnboardingHometown';
 import './OnboardingPitch.css';
 
@@ -66,23 +66,24 @@ function PageDots({ at, count }) {
   );
 }
 
-// Screen 3: the real map (satellite, the city's places as pins) with a real
-// 3-stop Mapr day drawn as a blue route, the map's own blue (owner,
-// 2026-11-14: was gold). Miami until a city is picked.
+// Screen 3: the real map (satellite, the city's places as pins) with a
+// sample Miami Beach day of four stops, numbered in order along the road
+// route (introDay, owner 2026-12-11), drawn in the map's own blue (owner,
+// 2026-11-14: was gold).
 export function IntroMap() {
   const packs = usePlacePacksVersion();
   useEffect(() => {
     ensurePlacePacks();
   }, []);
   const city = CITIES[0];
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const stops = useMemo(() => buildDay(city, ['history-culture', 'food', 'parks-nature'], []), [packs]);
+  // The four stops are catalog places, there before the packs load.
+  const stops = useMemo(() => introDay(), []);
   const others = useMemo(() => {
     if (stops.length < 2) return [];
     const box = L.latLngBounds(stops.map((st) => [st.lat, st.lng])).pad(0.6);
     const ids = new Set(stops.map((st) => st.id));
     return cityPlaces(city).filter((l) => !ids.has(l.id) && box.contains([l.lat, l.lng])).slice(0, 120);
-  }, [stops]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [stops, packs]); // eslint-disable-line react-hooks/exhaustive-deps
   if (stops.length < 2) return null;
   // One you-are-here dot (owner, 2026-12-03), at a fixed sample point just
   // before stop 1, on the far side from stop 2, so the day starts where you
@@ -91,7 +92,7 @@ export function IntroMap() {
   const [a, b] = stops;
   const you = [a.lat + (a.lat - b.lat) * 0.35, a.lng + (a.lng - b.lng) * 0.35];
   return (
-    <div className="oo-intro-map" role="img" aria-label={`A real Mapr day in ${cityName(city)}: ${stops.map((st) => st.name).join(', then ')}`}>
+    <div className="oo-intro-map" role="img" aria-label={`A sample Mapr day in Miami Beach, ${stops.length} stops: ${stops.map((st) => st.name).join(', then ')}`}>
       <RouteMap stops={stops} others={others} color="#0a84ff" className="intro-map oo-intro-map-inner" untangle you={you} onOpen={() => {}} />
     </div>
   );

@@ -3,6 +3,27 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Onboarding pitch map: four stops in order (2026-12-11, NOT verified live)
+
+- **Why:** screen 3's map ("We'll build your day from what you like") drew
+  buildDay's three stops, and stop 2 (News Café) sat past stop 3 (Colony
+  Hotel), so the route doubled back.
+- **Done in code:** `IntroMap` now draws `introDay()`, four Miami Beach
+  catalog places (South Beach and Lummus Park, News Café, The Villa Casa
+  Casuarina, Española Way) about 535, 545 and 775 m apart along real roads.
+  The two new legs came from `scripts/build-onboarding-routes.mjs` (the
+  FOSSGIS walking router); OpenStreetMap credit unchanged. The Test tab's
+  Official Onboarding shows the same component. `onboardingRoutes.test.js`
+  checks 4 stops numbered 1 to 4, each farther along the route, no gap over
+  twice another.
+- **Also fixed:** `RouteMap` now redraws its tiles and refits when its box
+  changes size (the Test tab's Full screen left a gray band down the right
+  edge, on main too), and an untangled pin's name that would run past the
+  map's edge goes on the pin's other side.
+- **Checked** on a local dev server (Playwright) at 390x844 and 375x667,
+  inline and full screen, light and dark. **Open:** not checked on the
+  deployed site or a device.
+
 ## City picker flicker in onboarding (2026-12-10)
 
 - **Cause:** the where-am-i row (`WhereAmI.jsx`) sits in the page above
