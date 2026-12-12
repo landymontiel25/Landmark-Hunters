@@ -321,6 +321,28 @@ the PR that finishes it.
   "fisherman's wharf", which could never match because `norm` strips
   apostrophes from Commons text; it is "fishermans wharf" now, as in
   `find-commons-photos.mjs` (`commonsMatch.test.js` checks both lists).
+- **Silicon Valley audit (2026-12-11, wrong photos out; no photo added):**
+  every stored photo of the Silicon Valley catalog
+  (`landmarks.siliconvalley.js`) and the Silicon Valley packs was reviewed by
+  eye in two batches. WRONG and UNSURE photos came off their place with
+  their credits; places left with none are in `photoless.json` ("Photo
+  audit 2026-12-11: ..."). Replacements come in a later PR after a by-eye
+  review.
+
+  | City | Checked | OK | Wrong | Unsure | Photos removed | Now photo-less |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Silicon Valley | 136 | 109 | 13 | 14 | 27 (17 catalog, 10 packs) | 13 (3 catalog, 10 packs) |
+
+  No shared-photo groups were left for Silicon Valley, and no photo was
+  marked right for two places.
+
+  Flagged, not changed (place-level problems seen during the review):
+  - `catalog:silicon-valley:genentech-founding-site` (name): the founding
+    lab building can't be identified; its photos and pin showed the current
+    HQ campus, not a specific founding site.
+  - `catalog:silicon-valley:atari-hq` (name): the Atari HQ building was
+    demolished in 2020 and the site is now a Google office, so the name
+    describes a building that no longer exists.
 
 ## City picker flicker in onboarding (2026-12-10)
 
