@@ -103,6 +103,8 @@ export async function runPhotoBackfill(
         matchedName: String(found.match.displayName?.text || '').slice(0, 200),
         lat: Number(l.lat),
         lng: Number(l.lng),
+        // Strict namesMatch within 250 m only (textSearchMatch, no loose try).
+        match: 'strict',
       });
       out.matched += 1;
     }

@@ -17,7 +17,7 @@ import {
   logFailure,
   fetchPlaceDetailsPhotos,
   textSearchMatch,
-  LOOSE_DISTANCE_M,
+  strictlyMatched,
   NO_MATCH_VERSION,
 } from './_lib/placeLookup.js';
 
@@ -111,10 +111,13 @@ async function handler(req, res) {
     const cached = cacheKey ? await readPlaceId(cacheKey) : null;
     const hint = googleMatchFor(req.query?.region, req.query?.id, name);
     const trusted = cached && sameLandmark(cached, name, lat, lng);
+    // An 'ok' ID is used only if it came from a strict match (a doc from the
+    // removed loose second try is looked up again and replaced).
+    const trustedId = trusted && cached.status === 'ok' && cached.placeId && strictlyMatched(cached, name);
     let placeId = null;
     let photo = null;
 
-    if (trusted && cached.status === 'ok' && cached.placeId) {
+    if (trustedId) {
       // Place Details with the photos field only = the free "IDs Only" SKU.
       const details = await fetchPlaceDetailsPhotos(cached.placeId, apiKey);
       if (details.ok) {
@@ -142,7 +145,7 @@ async function handler(req, res) {
         placeId = knownId;
         photo = details.photo;
         // Stored under the catalog name, so the next view trusts it.
-        if (cacheKey) await writePlaceId(cacheKey, { status: 'ok', placeId, matchedName: name.slice(0, 200), lat, lng });
+        if (cacheKey) await writePlaceId(cacheKey, { status: 'ok', placeId, matchedName: name.slice(0, 200), lat, lng, match: 'known' });
       } else if (details.stale) {
         console.warn(`place-photo: known place ID for ${req.query?.region}/${req.query?.id} is obsolete; searching`);
       } else if (!details.ok) {
@@ -154,7 +157,7 @@ async function handler(req, res) {
 
     // A "no match" from before the landmark had its Google name
     // (googleMatchHint.js) says nothing about that name: search again.
-    // Likewise one from before the loose second try (NO_MATCH_VERSION).
+    // Likewise one older than NO_MATCH_VERSION.
     if (!placeId && trusted && cached.status === 'no-match' && (hint ? cached.hinted : cached.hinted || cached.v >= NO_MATCH_VERSION) && isFresh(cached, PLACE_ID_NO_MATCH_RETRY_MS)) {
       noPhoto();
       return;
@@ -162,24 +165,15 @@ async function handler(req, res) {
 
     if (!placeId) {
       step = 'search';
-      let found = await textSearchMatch(name, lat, lng, apiKey, hint);
+      const found = await textSearchMatch(name, lat, lng, apiKey, hint);
       if (found.error) {
         logFailure('search', `Google status ${found.status}`, cacheKey);
         fail();
         return;
       }
-      // Nothing strict: one looser try close to the pin, so a place whose
-      // Google name adds or drops a word ("Morgan's" / "Morgans Restaurant")
-      // still gets its photo (owner, 2026-11-18: every landmark has one).
-      let loose = false;
-      if (!found.match && !hint) {
-        step = 'loose search';
-        const second = await textSearchMatch(name, lat, lng, apiKey, { name, withinMeters: LOOSE_DISTANCE_M, loose: true });
-        if (!second.error && second.match) {
-          found = second;
-          loose = true;
-        }
-      }
+      // Nothing strict: no photo. There is no looser second try (owner,
+      // 2026-12-11): a nearby place sharing a word or two ("Coral Gables ...")
+      // is not this place, and its photo would be the wrong one.
       if (!found.match) {
         if (cacheKey) await writePlaceId(cacheKey, { status: 'no-match', placeId: null, matchedName: name.slice(0, 200), lat, lng, ...(hint ? { hinted: true } : {}), v: NO_MATCH_VERSION });
         noPhoto();
@@ -190,9 +184,8 @@ async function handler(req, res) {
       if (cacheKey && placeId) {
         // A hinted match is stored under the catalog name, so the next view
         // trusts it (sameLandmark compares names).
-        // A loose match too, since the strict name check would turn it down.
-        const matchedName = hint || loose ? name : String(found.match.displayName?.text || '');
-        await writePlaceId(cacheKey, { status: 'ok', placeId, matchedName: matchedName.slice(0, 200), lat, lng, ...(hint ? { hinted: true } : {}) });
+        const matchedName = hint ? name : String(found.match.displayName?.text || '');
+        await writePlaceId(cacheKey, { status: 'ok', placeId, matchedName: matchedName.slice(0, 200), lat, lng, ...(hint ? { hinted: true } : {}), match: hint ? 'hinted' : 'strict' });
       }
     }
 

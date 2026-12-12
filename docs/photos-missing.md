@@ -1,6 +1,6 @@
 # Places with no stored photo (2026-12-11)
 
-Every place below has no stored photo of that exact place, so it shows Google's photo of it instead, for everyone, signed in or not (looked up by the place's known Google place ID when there is one, else a strict name + 250 m match). If Google has none either, the tile says "No photo yet" (never an icon). Street or neighborhood photos (`fallbackImage`) are no longer shown for any place (owner, 2026-12-11: every photo must show the place itself). Each place here is listed in `src/data/photoless.json`, which `src/data/photoGuard.test.js` checks (docs/photos.md, "Photo guard"). Regenerate this list from that file after a photo run or the per-city audit.
+Every place below has no stored photo of that exact place. It shows Google's photo only if Google has one of that same place, for everyone, signed in or not: found by the place's known Google place ID when there is one, else by a strict name match (`namesMatch`) within 250 m, with no looser retry (`api/place-photo.js`). Otherwise the tile says "No photo yet" (never an icon). Street or neighborhood photos (`fallbackImage`) are no longer shown for any place (owner, 2026-12-11: every photo must show the place itself). Each place here is listed in `src/data/photoless.json`, which `src/data/photoGuard.test.js` checks (docs/photos.md, "Photo guard"). Regenerate this list from that file after a photo run or the per-city audit.
 
 Total: 2146.
 

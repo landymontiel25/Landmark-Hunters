@@ -75,6 +75,7 @@ const seeded = (over = {}) => ({
   lng: -75.1503,
   source: 'text-search',
   status: 'ok',
+  match: 'strict',
   verifiedAt: { toMillis: () => Date.now() - DAY },
   ...over,
 });
@@ -112,9 +113,9 @@ describe('place-ID cache', () => {
     expect(r.json.url).toBe(PHOTO_URI);
     expect(calls('searchText')).toHaveLength(1);
     const doc = store.get(KEY);
-    expect(doc).toMatchObject({ placeId: 'ChIJnew', matchedName: 'Liberty Bell Center', lat: 39.9496, lng: -75.1503, source: 'text-search', status: 'ok' });
+    expect(doc).toMatchObject({ placeId: 'ChIJnew', matchedName: 'Liberty Bell Center', lat: 39.9496, lng: -75.1503, source: 'text-search', status: 'ok', match: 'strict' });
     // no photo data of any kind in the cache doc
-    expect(Object.keys(doc).sort()).toEqual(['lat', 'lng', 'matchedName', 'placeId', 'source', 'status', 'verifiedAt']);
+    expect(Object.keys(doc).sort()).toEqual(['lat', 'lng', 'match', 'matchedName', 'placeId', 'source', 'status', 'verifiedAt']);
     const dump = JSON.stringify(doc);
     expect(dump).not.toContain('photos/');
     expect(dump).not.toContain('googleusercontent');
@@ -165,12 +166,12 @@ describe('place-ID cache', () => {
     let r = await call(CQ);
     expect(r.json).toEqual({ url: null, attributions: [] });
     expect(store.get(KEY)).toMatchObject({ status: 'no-match', placeId: null, v: 2 });
-    // The strict search, then the loose second try.
-    expect(calls('searchText')).toHaveLength(2);
+    // One strict search; there is no looser second try.
+    expect(calls('searchText')).toHaveLength(1);
 
     r = await call(CQ);
     expect(r.json).toEqual({ url: null, attributions: [] });
-    expect(globalThis.fetch).toHaveBeenCalledTimes(2); // the second request made no Google call
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1); // the second request made no Google call
 
     store.set(KEY, { ...store.get(KEY), verifiedAt: { toMillis: () => Date.now() - 31 * DAY } });
     mockApi();
@@ -212,10 +213,54 @@ describe('place-ID cache', () => {
     mockApi();
     await call({ ...CQ, name: 'Totally Different Cafe' });
     expect(calls('/v1/places/')).toHaveLength(0);
-    // Strict and loose: neither takes the other place.
-    expect(calls('searchText')).toHaveLength(2);
+    // The strict search doesn't take the other place.
+    expect(calls('searchText')).toHaveLength(1);
     await call({ ...CQ, lat: '40.5' });
     expect(calls('/v1/places/')).toHaveLength(0);
+  });
+
+  // Docs from before 2026-12-11 have no `match`. One that may come from the
+  // removed loose second try (it stored the request's own name) is looked up
+  // again strictly; one holding Google's own name, or a hinted one, is kept.
+  describe('stored IDs from before the strict-only rule', () => {
+    it('re-checks an old doc that stored the request name: strict search, rewritten', async () => {
+      store.set(KEY, seeded({ match: undefined, placeId: 'ChIJloose' }));
+      mockApi();
+      const r = await call(CQ);
+      expect(calls('/v1/places/')).toHaveLength(0);
+      expect(calls('searchText')).toHaveLength(1);
+      expect(r.json.url).toBe(PHOTO_URI);
+      expect(store.get(KEY)).toMatchObject({ status: 'ok', placeId: 'ChIJnew', match: 'strict' });
+    });
+
+    it('an old loose ID the strict search cannot confirm is replaced by a no-match', async () => {
+      store.set(KEY, seeded({ match: undefined, placeId: 'ChIJloose', matchedName: 'Coral Gables Garden Club Park' }));
+      mockApi({ places: [place({ displayName: { text: 'Coral Gables Museum' } })] });
+      const r = await call({ ...CQ, name: 'Coral Gables Garden Club Park' });
+      expect(r.json).toEqual({ url: null, attributions: [] });
+      expect(calls('/v1/places/')).toHaveLength(0);
+      expect(calls('/media')).toHaveLength(0);
+      expect(store.get(KEY)).toMatchObject({ status: 'no-match', placeId: null });
+    });
+
+    it("keeps an old doc holding Google's own name (it passed namesMatch), or a hinted one", async () => {
+      store.set(KEY, seeded({ match: undefined, matchedName: 'The Liberty Bell Center Philadelphia' }));
+      mockApi();
+      await call(CQ);
+      expect(calls('searchText')).toHaveLength(0);
+      expect(calls('/v1/places/')[0][0]).toContain('/v1/places/ChIJold');
+      store.set(KEY, seeded({ match: undefined, hinted: true }));
+      mockApi();
+      await call(CQ);
+      expect(calls('searchText')).toHaveLength(0);
+    });
+
+    it('an old doc with an unknown match kind is never trusted', async () => {
+      store.set(KEY, seeded({ match: 'loose' }));
+      mockApi();
+      await call(CQ);
+      expect(calls('searchText')).toHaveLength(1);
+    });
   });
 
   it('without region/id (or with an unsafe one) it behaves as before and never touches the cache', async () => {
@@ -256,7 +301,7 @@ describe('place-ID cache', () => {
       const [detailsUrl, init] = calls('/v1/places/')[0];
       expect(detailsUrl).toContain('/v1/places/ChIJknown');
       expect(init.headers['X-Goog-FieldMask']).toBe('photos');
-      expect(store.get(KEY)).toMatchObject({ status: 'ok', placeId: 'ChIJknown', matchedName: 'Liberty Bell Center' });
+      expect(store.get(KEY)).toMatchObject({ status: 'ok', placeId: 'ChIJknown', matchedName: 'Liberty Bell Center', match: 'known' });
     });
 
     it('beats a stored no-match', async () => {

@@ -8,8 +8,10 @@
 //       of two places; a shared one is a street, area or wrong-place photo.
 //   (b) a place with no stored image is listed in photoless.json with the
 //       reason no correct free photo could be sourced. The app then uses its
-//       no-photo fallback: Google's runtime photo (strict name + 250 m
-//       match), else "No photo yet".
+//       no-photo fallback: Google's runtime photo (the place's known Google
+//       place ID, else a strict namesMatch within 250 m, no looser retry;
+//       api/place-photo.js), else "No photo yet". The list may grow, but only
+//       with a reviewed reason.
 //   (c) no place carries `fallbackImage`, the street/neighborhood photo that
 //       used to stand in for the place. It is gone for good.
 //

@@ -86,18 +86,25 @@ the PR that finishes it.
   yet on a real phone.
 ## Wrong landmark photos: street fallbacks removed, photo guard (2026-12-11, NOT verified live)
 
-- **Cause:** 2,149 of 3,581 places (285 catalog, 1,864 pack) had no stored
-  photo and showed their `fallbackImage`, a Commons photo of the street or
+- **Cause:** 2,146 of 3,581 places (282 catalog, 1,864 pack) had no stored
+  photo and showed their `fallbackImage` (3 more catalog landmarks carried
+  one next to a stored photo), a Commons photo of the street or
   neighborhood, as if it were the place: University Metrorail Station for
   Neil Schiff Tennis Center and Peet's Coffee, the Permuy House for two
   Coral Gables parks, BankUnited Center for Vicky Cafe.
   Secondary: the Commons matcher took a file that only named the area or
-  was only taken near the place.
+  was only taken near the place, and the runtime Google lookup had a loose
+  second try (`namesMatchLoose`, any place within 600 m sharing two words)
+  that could show a different nearby place's photo.
 - **Fix:** `fallbackImage` and its credits are gone from every catalog
   landmark and pack (packs rehashed), no tile or preload reads it, and
   `find-fallback-photos.mjs` / `apply-fallback-photos.mjs` are deleted. A
-  place with no stored photo shimmers, then shows Google's photo (strict
-  name + 250 m match), else "No photo yet". `src/lib/commonsMatch.js`
+  place with no stored photo shimmers, then shows Google's photo (known
+  place ID, else strict `namesMatch` within 250 m; the loose second try is
+  removed from `api/place-photo.js` and `api/_lib/placeLookup.js`), else
+  "No photo yet". `place_ids` docs now record `match`; an older `ok` doc
+  that may be a loose match is looked up again strictly
+  (`strictlyMatched`). `src/lib/commonsMatch.js`
   (`matchEvidence`) now takes a file only when it names the place exactly
   and is geotagged within 150 m, or, with no geotag, its title or
   description names it exactly and it names the area; the by-eye review is
@@ -105,8 +112,10 @@ the PR that finishes it.
 - **Guard:** `src/data/photoGuard.test.js` fails on a shared photo between
   two places, a photo-less place not in `src/data/photoless.json`, or any
   `fallbackImage`. Baselines: `photoless.json` 2,146 places ("not yet
-  audited"), `photoDupes.pending.json` 94 shared-photo groups (236 places);
-  both may only shrink.
+  audited"), `photoDupes.pending.json` 94 shared-photo groups (236 places).
+  The dupes list may only shrink. `photoless.json` may also grow, but only
+  with a reviewed reason that no correct free photo exists (a new import,
+  or a wrong photo taken off a place).
 - **To do (per-city audit):** for each city, review its stored photos by
   eye (wrong ones out), fix every group in `photoDupes.pending.json`, find
   real photos for the `photoless.json` places with the strict matcher, and
@@ -3796,7 +3805,8 @@ Done:
   (`SHOW_TIPS_SECTION = false`, on the Planner launch list).
 - Landmarks card: an info button between Rate and the +.
 - Photos: when the strict Google match finds nothing, a loose second try
-  within 600 m (`namesMatchLoose` in `api/_lib/placeLookup.js`); every older
+  within 600 m (`namesMatchLoose` in `api/_lib/placeLookup.js`; removed
+  2026-12-11, it showed other places' photos); every older
   "no match" (no `v: 2`) is searched once more. A place with no photo
   anywhere still says "No photo yet".
 - Onboarding: "How did you hear about Landmark Hunters?" as the last step for
