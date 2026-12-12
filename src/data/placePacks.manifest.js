@@ -61,13 +61,13 @@ export const PLACE_PACKS = [
   {
     "region": "philly",
     "category": "art-museums",
-    "file": "places/philly/art-museums.d2bdddac88.json",
+    "file": "places/philly/art-museums.8581b43dd8.json",
     "count": 108
   },
   {
     "region": "philly",
     "category": "entertainment",
-    "file": "places/philly/entertainment.2d62131072.json",
+    "file": "places/philly/entertainment.745cbfcbe4.json",
     "count": 58
   },
   {
@@ -79,13 +79,13 @@ export const PLACE_PACKS = [
   {
     "region": "philly",
     "category": "history-culture",
-    "file": "places/philly/history-culture.0658753b25.json",
+    "file": "places/philly/history-culture.7e886582fa.json",
     "count": 137
   },
   {
     "region": "philly",
     "category": "local-life",
-    "file": "places/philly/local-life.c48a9f70bd.json",
+    "file": "places/philly/local-life.0f0c7cc4d5.json",
     "count": 304
   },
   {
@@ -97,7 +97,7 @@ export const PLACE_PACKS = [
   {
     "region": "philly",
     "category": "parks-nature",
-    "file": "places/philly/parks-nature.19dc4e3a3f.json",
+    "file": "places/philly/parks-nature.899089e6b1.json",
     "count": 122
   },
   {
@@ -127,7 +127,7 @@ export const PLACE_PACKS = [
   {
     "region": "philly",
     "category": "food",
-    "file": "places/philly/food.07376fe828.json",
+    "file": "places/philly/food.4d2c55481c.json",
     "count": 157
   },
   {

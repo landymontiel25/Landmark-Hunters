@@ -3,7 +3,7 @@ export const PHILLY_LANDMARKS = [
     id: 'liberty-bell-center',
     editorialRank: 1,
     popularity: 10, // curated Top 10 of Philadelphia
-    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Bell%20crack.png?width=1200', 'https://commons.wikimedia.org/wiki/Special:FilePath/Centennial%20Bell%20in%20the%20Independence%20Hall%20Belfry%2C%20Philadelphia%20-%20Engraving%20from%201876.jpg?width=1200', 'https://commons.wikimedia.org/wiki/Special:FilePath/Liberty%20Bell%20150th%20Anniversary%201926%20Issue-2c.jpg?width=1200'],
+    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Bell%20crack.png?width=1200'],
     name: 'Liberty Bell Center',
     region: 'philly',
     lat: 39.9499,
@@ -20,7 +20,7 @@ export const PHILLY_LANDMARKS = [
     id: 'independence-hall',
     editorialRank: 2,
     popularity: 10, // curated Top 10 of Philadelphia
-    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Independence%20Hall.jpg?width=1200', 'https://commons.wikimedia.org/wiki/Special:FilePath/Independence%20Hall%20Detail%201752.jpg?width=1200', 'https://commons.wikimedia.org/wiki/Special:FilePath/Exterior%20of%20the%20Independence%20Hall%2C%20Aug%202019.jpg?width=1200'],
+    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Independence%20Hall.jpg?width=1200', 'https://commons.wikimedia.org/wiki/Special:FilePath/Exterior%20of%20the%20Independence%20Hall%2C%20Aug%202019.jpg?width=1200'],
     name: 'Independence Hall',
     region: 'philly',
     lat: 39.9496,
@@ -71,7 +71,7 @@ export const PHILLY_LANDMARKS = [
     id: 'philadelphia-museum-of-art',
     editorialRank: 5,
     popularity: 10, // curated Top 10 of Philadelphia
-    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Henri%20de%20Toulouse-Lautrec%2C%20French%20-%20At%20the%20Moulin%20Rouge-%20The%20Dance%20-%20Google%20Art%20Project.jpg?width=1200', 'https://commons.wikimedia.org/wiki/Special:FilePath/Pierre-Auguste%20Renoir%2C%20French%20-%20The%20Large%20Bathers%20-%20Google%20Art%20Project.jpg?width=1200', 'https://commons.wikimedia.org/wiki/Special:FilePath/Thomas%20Eakins%2C%20American%20-%20Portrait%20of%20Dr.%20Samuel%20D.%20Gross%20(The%20Gross%20Clinic)%20-%20Google%20Art%20Project.jpg?width=1200'],
+    images: [],
     name: 'Philadelphia Museum of Art',
     region: 'philly',
     lat: 39.9656,
@@ -226,7 +226,7 @@ export const PHILLY_LANDMARKS = [
   {
     id: 'jenkins-arboretum-and-gardens',
     popularity: 1, // 0 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
-    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/APPLEFORD%20PARSONS%20BANK%20ARBORETUM%2C%20VILLANOVA%2C%20PA.jpg?width=1200'],
+    images: [],
     name: 'Jenkins Arboretum & Gardens',
     region: 'philly',
     lat: 40.0459,
@@ -277,7 +277,7 @@ export const PHILLY_LANDMARKS = [
   {
     id: 'wayne-historic-district',
     popularity: 7, // 3035 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
-    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/314%20Louella%20S%20Wayne%20HD%20PA.JPG?width=1200'],
+    images: [],
     name: 'Wayne Historic District',
     region: 'philly',
     lat: 40.0446,
@@ -310,7 +310,7 @@ export const PHILLY_LANDMARKS = [
   {
     id: 'harriton-house',
     popularity: 5, // 156 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
-    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Harriton%20House%201919.JPG?width=1200', 'https://commons.wikimedia.org/wiki/Special:FilePath/CharlesThomson.jpg?width=1200'],
+    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Harriton%20House%201919.JPG?width=1200'],
     name: 'Harriton House',
     region: 'philly',
     lat: 40.0187,
@@ -375,7 +375,7 @@ export const PHILLY_LANDMARKS = [
   {
     id: 'downtown-narberth',
     popularity: 7, // 1996 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
-    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Narberth%2C%20PA%20SEPTA%20Train%20Station.jpg?width=1200'],
+    images: [],
     name: 'Downtown Narberth',
     region: 'philly',
     lat: 40.0089,
@@ -408,7 +408,7 @@ export const PHILLY_LANDMARKS = [
   {
     id: 'barnes-arboretum-at-saint-josephs-university',
     popularity: 8, // 4923 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
-    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Mandeville%20Hall%2C%20Saint%20Joseph\'s%20University%20(03-05-2007).jpg?width=1200', 'https://commons.wikimedia.org/wiki/Special:FilePath/Saint%20Joseph\'s%20University%20sign.jpg?width=1200'],
+    images: [],
     name: "Barnes Arboretum at Saint Joseph's University",
     region: 'philly',
     lat: 40.0037,
@@ -425,7 +425,7 @@ export const PHILLY_LANDMARKS = [
   {
     id: 'laurel-hill-west-cemetery',
     popularity: 7, // 1833 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
-    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Laurel%20Hill%20Cemetery%2C%20Philadelphia%2C%20PA.jpg?width=1200', 'https://commons.wikimedia.org/wiki/Special:FilePath/Mother%20and%20Twins%2C%20Laurel%20Hill.JPG?width=1200', 'https://commons.wikimedia.org/wiki/Special:FilePath/River%20terrace%20section%20of%20Laurel%20Hill%20Cemetery.jpg?width=1200'],
+    images: [],
     name: 'Laurel Hill West Cemetery',
     region: 'philly',
     lat: 39.9847,
@@ -478,7 +478,7 @@ export const PHILLY_LANDMARKS = [
   {
     id: 'national-memorial-arch',
     popularity: 1, // 0 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
-    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/St%20Louis%20Gateway%20Arch.jpg?width=1200', 'https://commons.wikimedia.org/wiki/Special:FilePath/Mumbai%2003-2016%2030%20Gateway%20of%20India.jpg?width=1200'],
+    images: [],
     name: 'National Memorial Arch',
     region: 'philly',
     lat: 40.1006,
@@ -528,7 +528,7 @@ export const PHILLY_LANDMARKS = [
   {
     id: 'washington-memorial-chapel',
     popularity: 6, // 295 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
-    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Baptismal%20font%2C%20Washington%20Memorial%20Chapel.jpg?width=1200'],
+    images: [],
     name: 'Washington Memorial Chapel',
     region: 'philly',
     lat: 40.1024,
@@ -544,7 +544,7 @@ export const PHILLY_LANDMARKS = [
   {
     id: 'anthony-wayne-monument',
     popularity: 1, // 0 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
-    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Anthony%20Wayne%201780.jpg?width=1200', 'https://commons.wikimedia.org/wiki/Special:FilePath/Anthony%20Wayne.jpg?width=1200'],
+    images: [],
     name: 'Anthony Wayne Monument',
     region: 'philly',
     lat: 40.0982,
@@ -560,7 +560,7 @@ export const PHILLY_LANDMARKS = [
   {
     id: 'valley-forge-visitor-center',
     popularity: 7, // 1557 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
-    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Joseph%20Plumb%20Martin%20Trail%20in%20Valley%20Forge%20National%20Historical%20Park.jpeg?width=1200'],
+    images: [],
     name: 'Valley Forge Visitor Center',
     region: 'philly',
     lat: 40.0977,
@@ -577,7 +577,7 @@ export const PHILLY_LANDMARKS = [
   {
     id: 'schuylkill-river-trail',
     popularity: 6, // 656 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
-    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Schuylkill%20Canal%20Oaks%20Viaduct%2C%20January%202008.jpg?width=1200'],
+    images: [],
     name: 'Schuylkill River Trail',
     region: 'philly',
     lat: 39.9700,
@@ -594,7 +594,7 @@ export const PHILLY_LANDMARKS = [
   {
     id: 'elmwood-park-zoo',
     popularity: 6, // 299 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
-    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Elmwood%20Park%20Zoo%20Jaguar.jpg?width=1200'],
+    images: [],
     name: 'Elmwood Park Zoo',
     region: 'philly',
     lat: 40.1215,
@@ -611,7 +611,7 @@ export const PHILLY_LANDMARKS = [
   {
     id: 'philadelphia-city-hall',
     popularity: 8, // 8441 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
-    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/North%20Pavilion%2C%20Philadelphia%20City%20Hall%20-%20IMG%206676.JPG?width=1200', 'https://commons.wikimedia.org/wiki/Special:FilePath/Market%20Street%202024.jpg?width=1200', 'https://commons.wikimedia.org/wiki/Special:FilePath/Philadelphia-CityHall-2006.jpg?width=1200'],
+    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Philadelphia-CityHall-2006.jpg?width=1200'],
     name: 'Philadelphia City Hall',
     region: 'philly',
     lat: 39.9526,
@@ -710,7 +710,7 @@ export const PHILLY_LANDMARKS = [
   {
     id: 'barnes-foundation',
     popularity: 8, // 4301 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
-    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Barnes-foundation.png?width=1200'],
+    images: [],
     name: 'Barnes Foundation',
     region: 'philly',
     lat: 39.9605,
@@ -742,7 +742,7 @@ export const PHILLY_LANDMARKS = [
   {
     id: 'genos-steaks',
     popularity: 7, // 1582 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
-    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Geno\'s%20whiz%20wit.jpg?width=1200'],
+    images: [],
     name: 'Geno\'s Steaks',
     region: 'philly',
     lat: 39.9338,
@@ -758,7 +758,7 @@ export const PHILLY_LANDMARKS = [
   {
     id: 'zahav',
     popularity: 6, // 516 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
-    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Zahav%20hummus.jpg?width=1200'],
+    images: [],
     name: 'Zahav',
     region: 'philly',
     lat: 39.9463,
@@ -806,7 +806,7 @@ export const PHILLY_LANDMARKS = [
   {
     id: 'franklin-field',
     popularity: 8, // 4493 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
-    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/FDR%20accepts%20the%20nomination%20for%20the%20Presidency%20in%20speech%20at%20Franklin%20Field%2C%20Philadelphia%2C%20PA.%20June%2027%2C%201936%20(cropped1).jpg?width=1200'],
+    images: [],
     name: 'Franklin Field',
     region: 'philly',
     lat: 39.9501,

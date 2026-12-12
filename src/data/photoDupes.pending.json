@@ -147,10 +147,6 @@
     "catalog:el-escorial:plaza-de-la-constitucion",
     "catalog:el-escorial:town-san-lorenzo"
   ],
-  "commons:franklin_court_314-322_market_street.jpg": [
-    "pack:philly:osm-n4150740084",
-    "pack:philly:osm-w352987980"
-  ],
   "commons:galleria_vittorio_emanuele_ii_2382.jpg": [
     "catalog:milan:camparino-in-galleria",
     "catalog:milan:pasticceria-marchesi-1824",
@@ -187,10 +183,6 @@
     "catalog:milan:duomo-di-monza",
     "catalog:milan:monza-park",
     "catalog:milan:musei-civici-di-monza"
-  ],
-  "commons:joseph_plumb_martin_trail_in_valley_forge_national_historical_park.jpeg": [
-    "catalog:philly:valley-forge-national-historical-park",
-    "catalog:philly:valley-forge-visitor-center"
   ],
   "commons:kalk_bay_harbour,_near_cape_town_(5940896006).jpg": [
     "catalog:cape-town:harbour-house-kalk-bay",
