@@ -1,33 +1,7 @@
 {
-  "commons:2010-09-25_cruz_en_el_alto_de_abantos_-_panoramio.jpg": [
-    "catalog:el-escorial:iglesia-de-san-bernabe",
-    "catalog:el-escorial:jardines-del-principe",
-    "catalog:el-escorial:plaza-de-la-constitucion",
-    "catalog:el-escorial:town-san-lorenzo"
-  ],
-  "commons:20190301_san_lorenzo_del_escorial_(7)-2.jpg": [
-    "catalog:el-escorial:antigua-canela",
-    "catalog:el-escorial:fonda-genara",
-    "catalog:el-escorial:la-cueva-restaurant"
-  ],
   "commons:3765_-_milano_-_piazza_duomo_-_foto_di_giovanni_dall'orto_-_13_jan_2007.jpg": [
     "catalog:milan:peck-milano",
     "catalog:milan:piazza-del-duomo"
-  ],
-  "commons:abantos-encinas.jpg": [
-    "catalog:el-escorial:monte-abantos",
-    "catalog:el-escorial:pico-de-abantos",
-    "catalog:el-escorial:pinar-de-abantos"
-  ],
-  "commons:abantos1.jpg": [
-    "catalog:el-escorial:monte-abantos",
-    "catalog:el-escorial:pico-de-abantos",
-    "catalog:el-escorial:pinar-de-abantos"
-  ],
-  "commons:abantos2.jpg": [
-    "catalog:el-escorial:monte-abantos",
-    "catalog:el-escorial:pico-de-abantos",
-    "catalog:el-escorial:pinar-de-abantos"
   ],
   "commons:apple_struddle_with_pistachio_gelato.jpg": [
     "catalog:milan:gelateria-la-romana-monza",
@@ -59,17 +33,6 @@
     "catalog:lake-como:como-historic-center",
     "catalog:lake-como:gelab-gelateria"
   ],
-  "commons:casa_de_la_compaña._san_lorenzo_de_el_escorial.jpg": [
-    "catalog:el-escorial:casa-de-la-compana",
-    "catalog:el-escorial:fuente-de-la-reina",
-    "catalog:el-escorial:fuente-del-seminario"
-  ],
-  "commons:causera_influencia_sacerdocio.jpg": [
-    "catalog:el-escorial:iglesia-de-san-bernabe",
-    "catalog:el-escorial:jardines-del-principe",
-    "catalog:el-escorial:plaza-de-la-constitucion",
-    "catalog:el-escorial:town-san-lorenzo"
-  ],
   "commons:chiesa_di_san_lorenzo,_tremezzo,_from_lake_como.jpg": [
     "catalog:lake-como:chiesa-di-san-lorenzo-tremezzo",
     "catalog:lake-como:tremezzo-waterfront"
@@ -77,23 +40,6 @@
   "commons:como,_piazza_san_fedele_01.jpg": [
     "catalog:lake-como:basilica-di-san-fedele-como",
     "catalog:lake-como:como-historic-center"
-  ],
-  "commons:embalse_de_valmayor_3.jpg": [
-    "catalog:el-escorial:monte-abantos",
-    "catalog:el-escorial:pico-de-abantos",
-    "catalog:el-escorial:pinar-de-abantos"
-  ],
-  "commons:escorial,_2016_(10).jpg": [
-    "catalog:el-escorial:iglesia-de-san-bernabe",
-    "catalog:el-escorial:jardines-del-principe",
-    "catalog:el-escorial:plaza-de-la-constitucion",
-    "catalog:el-escorial:town-san-lorenzo"
-  ],
-  "commons:escorial,_2016_(12).jpg": [
-    "catalog:el-escorial:iglesia-de-san-bernabe",
-    "catalog:el-escorial:jardines-del-principe",
-    "catalog:el-escorial:plaza-de-la-constitucion",
-    "catalog:el-escorial:town-san-lorenzo"
   ],
   "commons:galleria_vittorio_emanuele_ii_2382.jpg": [
     "catalog:milan:camparino-in-galleria",
@@ -156,10 +102,6 @@
     "catalog:milan:pasticceria-marchesi-1824",
     "catalog:milan:ristorante-cracco"
   ],
-  "commons:monasterio_de_el_escorial_en_madrid.jpg": [
-    "catalog:el-escorial:biblioteca-el-escorial",
-    "catalog:el-escorial:monasterio-el-escorial"
-  ],
   "commons:monza-villa-reale-viale-cesare_battisti.jpg": [
     "catalog:milan:derby-grill-monza",
     "catalog:milan:royal-villa-of-monza"
@@ -185,98 +127,9 @@
     "catalog:milan:pasticceria-marchesi-1824",
     "catalog:milan:ristorante-cracco"
   ],
-  "commons:san_lorenzo_de_el_escorial_(47956830233).jpg": [
-    "catalog:el-escorial:palacio-felipe-ii",
-    "catalog:el-escorial:panteon-de-los-infantes"
-  ],
-  "commons:san_lorenzo_de_el_escorial_-_calle_floridablanca_1.jpg": [
-    "catalog:el-escorial:asador-del-rey",
-    "catalog:el-escorial:cocheras-del-rey",
-    "catalog:el-escorial:la-cueva-restaurant",
-    "catalog:el-escorial:los-valencianos-helados"
-  ],
-  "commons:san_lorenzo_de_el_escorial_-_calle_floridablanca_2.jpg": [
-    "catalog:el-escorial:asador-del-rey",
-    "catalog:el-escorial:cocheras-del-rey",
-    "catalog:el-escorial:la-cueva-restaurant",
-    "catalog:el-escorial:los-valencianos-helados"
-  ],
-  "commons:san_lorenzo_de_el_escorial_-_calle_floridablanca_3.jpg": [
-    "catalog:el-escorial:asador-del-rey",
-    "catalog:el-escorial:los-valencianos-helados"
-  ],
-  "commons:san_lorenzo_de_el_escorial_-_calle_floridablanca_4.jpg": [
-    "catalog:el-escorial:asador-del-rey",
-    "catalog:el-escorial:cocheras-del-rey",
-    "catalog:el-escorial:los-valencianos-helados"
-  ],
-  "commons:san_lorenzo_de_el_escorial_-_plaza_de_san_lorenzo_1.jpg": [
-    "catalog:el-escorial:campo-a-traves-helados",
-    "catalog:el-escorial:fonda-genara"
-  ],
-  "commons:san_lorenzo_de_el_escorial_-_plaza_jacinto_benavente_1.jpg": [
-    "catalog:el-escorial:campo-a-traves-helados",
-    "catalog:el-escorial:fonda-genara"
-  ],
-  "commons:san_lorenzo_de_el_escorial_-_plaza_jacinto_benavente_2.jpg": [
-    "catalog:el-escorial:campo-a-traves-helados",
-    "catalog:el-escorial:fonda-genara"
-  ],
-  "commons:san_lorenzo_de_el_escorial_-_primera_casa_de_oficios_(casa_de_la_cultura)_2.jpg": [
-    "catalog:el-escorial:primera-casa-de-oficios",
-    "catalog:el-escorial:segunda-casa-de-oficios",
-    "catalog:el-escorial:tercera-casa-de-oficios"
-  ],
-  "commons:san_lorenzo_de_el_escorial_-_primera_casa_de_oficios_(casa_de_la_cultura)_3.jpg": [
-    "catalog:el-escorial:primera-casa-de-oficios",
-    "catalog:el-escorial:segunda-casa-de-oficios",
-    "catalog:el-escorial:tercera-casa-de-oficios"
-  ],
-  "commons:san_lorenzo_de_el_escorial_-_primera_casa_de_oficios_(casa_de_la_cultura)_4.jpg": [
-    "catalog:el-escorial:primera-casa-de-oficios",
-    "catalog:el-escorial:segunda-casa-de-oficios",
-    "catalog:el-escorial:tercera-casa-de-oficios"
-  ],
-  "commons:san_lorenzo_de_el_escorial_-_primera_casa_de_oficios_(casa_de_la_cultura)_6.jpg": [
-    "catalog:el-escorial:primera-casa-de-oficios",
-    "catalog:el-escorial:segunda-casa-de-oficios",
-    "catalog:el-escorial:tercera-casa-de-oficios"
-  ],
-  "commons:the_holy_roman_emperor_charles_v_(1500–1558),_by_juan_pantoja_de_la_cruz_(museo_del_prado,_madrid).jpg": [
-    "catalog:el-escorial:museos-monasterio",
-    "catalog:el-escorial:sala-de-las-batallas"
-  ],
   "commons:villa_erba,_cernobbio_-_concorso_eleganza_villa_d'este.jpg": [
     "catalog:lake-como:villa-deste-cernobbio",
     "catalog:lake-como:villa-erba"
-  ],
-  "commons:vista_del_monasterio_de_el_escorial_desde_el_bosque_de_la_herrería_03.jpg": [
-    "catalog:el-escorial:casa-del-sordo-ruinas",
-    "catalog:el-escorial:el-castanar"
-  ],
-  "commons:vista_del_monasterio_de_el_escorial_desde_el_bosque_de_la_herrería_04.jpg": [
-    "catalog:el-escorial:bosque-la-herreria",
-    "catalog:el-escorial:casa-del-sordo-ruinas",
-    "catalog:el-escorial:cueva-del-oso",
-    "catalog:el-escorial:el-castanar",
-    "catalog:el-escorial:fuente-de-la-reina",
-    "catalog:el-escorial:fuente-del-seminario"
-  ],
-  "commons:vista_del_monasterio_de_el_escorial_desde_el_bosque_de_la_herrería_06.jpg": [
-    "catalog:el-escorial:bosque-la-herreria",
-    "catalog:el-escorial:casa-del-sordo-ruinas",
-    "catalog:el-escorial:cueva-del-oso",
-    "catalog:el-escorial:el-castanar",
-    "catalog:el-escorial:fuente-de-la-reina",
-    "catalog:el-escorial:fuente-del-seminario"
-  ],
-  "commons:vista_del_monasterio_de_el_escorial_desde_el_bosque_de_la_herrería_11.jpg": [
-    "catalog:el-escorial:bosque-la-herreria",
-    "catalog:el-escorial:casa-del-sordo-ruinas",
-    "catalog:el-escorial:cueva-del-oso",
-    "catalog:el-escorial:el-castanar",
-    "catalog:el-escorial:fuente-de-la-reina",
-    "catalog:el-escorial:fuente-del-seminario"
   ],
   "commons:wv_isola_comacina_banner.jpg": [
     "catalog:lake-como:isola-comacina-viewpoint",
