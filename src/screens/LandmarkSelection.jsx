@@ -466,16 +466,26 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
   // An itinerary's "Add landmarks" opens this list on that trip's city
   // (navigate state { city: regionId }), picked as if by hand so GPS and the
   // Map's city don't move it; the + on each card adds to that itinerary.
+  // Read once and only when it names a city; a saved return (Back from a
+  // landmark) wins over it.
   const location = useLocation();
-  const [tripCity] = useState(() => (forMeLab ? null : location.state?.city || null));
+  const [tripCity] = useState(() => {
+    const id = forMeLab || returned ? null : location.state?.city;
+    return id && scopeFromKey(id).key !== 'all' ? id : null;
+  });
+  // Used once: drop it from history so Back from a landmark (or a reload)
+  // doesn't bring the trip's city back over one picked since. The "picked by
+  // hand" flag travels on through saveListReturn.
+  useEffect(() => {
+    if (location.state?.city) navigate(location.pathname, { replace: true, state: { ...location.state, city: null } });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // "All cities" is kept on Back only when it was picked by hand; as a mere
   // default it yields to the Map's city like a fresh open (#598).
+  const savedCity = returned?.city && (returned.city !== 'all' || returned.picked) ? returned.city : null;
   // Where the list is limited to (lib/cityScope.js): everywhere, a state or
   // country, one city, or one town in it. Its regionIds (null: everywhere)
   // are what the itinerary, Clear and Mapr's models work with.
-  const [scopeKey, setScopeKey] = useState(() =>
-    scopeFromKey(tripCity || (returned?.city && (returned.city !== 'all' || returned.picked) ? returned.city : mapCity || 'all')).key
-  );
+  const [scopeKey, setScopeKey] = useState(() => scopeFromKey(savedCity || tripCity || mapCity || 'all').key);
   const scope = useMemo(() => scopeFromKey(scopeKey), [scopeKey]);
   // An area drawn on the Map (its + dial's pencil) limits this list too,
   // until it is cleared here or on the Map.
@@ -492,9 +502,9 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
   );
   // No map view and no pick yet: open on the city you are in once GPS answers.
   useEffect(() => {
-    if (cityPickedByHand.current || mapCity || (returned?.city && (returned.city !== 'all' || returned.picked)) || !gpsCity) return;
+    if (cityPickedByHand.current || mapCity || savedCity || !gpsCity) return;
     setCityFilter(gpsCity);
-  }, [gpsCity, mapCity, returned]);
+  }, [gpsCity, mapCity, savedCity]);
   // Mapr Phase 1 models for "For Me" (maprRank/surfaces.js): the chosen city,
   // or the cities within 30 miles of you. Null until loaded.
   const modelRegions = useMemo(

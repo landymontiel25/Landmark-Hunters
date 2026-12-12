@@ -6,7 +6,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { MemoryRouter, Routes, Route, useNavigate } from 'react-router-dom';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -61,6 +61,16 @@ afterEach(() => {
   localStorage.clear();
 });
 
+// Stands in for a landmark's page: just a Back button.
+function PlacePage() {
+  const navigate = useNavigate();
+  return (
+    <button type="button" className="place-back" onClick={() => navigate(-1)}>
+      Back
+    </button>
+  );
+}
+
 // A Madrid itinerary with one stop, already open.
 async function render(trip = { byRegion: { madrid: ['palacio-real-de-madrid'] } }) {
   localStorage.setItem('landmarkhunters.trip.v1', JSON.stringify(trip));
@@ -77,6 +87,7 @@ async function render(trip = { byRegion: { madrid: ['palacio-real-de-madrid'] } 
           <Routes>
             <Route path="/itinerary" element={<Itinerary />} />
             <Route path="/landmarks" element={<LandmarkSelection />} />
+            <Route path="/landmarks/:region/:id" element={<PlacePage />} />
           </Routes>
         </TripProvider>
       </MemoryRouter>
@@ -129,5 +140,50 @@ describe('Itinerary: Add landmarks', () => {
     const { getRegion } = await import('../data/regions');
     expect(stopLabel(el)).toBe(`Madrid · ${getRegion('madrid').landmarks.length} places`);
     expect(el.querySelector('.city-dropdown-toggle').textContent).toContain('Madrid');
+  }, 60000);
+
+  // Review, 2026-12-11: the trip's city is read once and dropped from
+  // history, so Back from a landmark keeps a city picked by hand since.
+  it('Back from a landmark keeps a city picked by hand after arriving on the trip city', async () => {
+    const el = await render();
+    await act(async () => button(el, 'Add landmarks').click());
+    expect(el.querySelector('.city-dropdown-toggle').textContent).toContain('Madrid');
+
+    await act(async () => el.querySelector('.city-dropdown-toggle').click());
+    const search = el.querySelector('input[name="city-search"]');
+    await act(async () => {
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+      set.call(search, 'Paris');
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const paris = [...el.querySelectorAll('.city-dropdown-item')].find((b) => b.querySelector('.autocomplete-primary')?.textContent === 'Paris');
+    await act(async () => paris.click());
+    expect(el.querySelector('.city-dropdown-toggle').textContent).toContain('Paris');
+    expect(stopLabel(el)).toMatch(/^Paris · /);
+
+    await act(async () => el.querySelector('.landmark-row .lr-main').click());
+    expect(el.querySelector('.place-back')).toBeTruthy();
+    await act(async () => el.querySelector('.place-back').click());
+    expect(el.querySelector('.city-dropdown-toggle').textContent).toContain('Paris');
+    expect(stopLabel(el)).toMatch(/^Paris · /);
+  }, 60000);
+
+  it('ignores a trip city that is not a city', async () => {
+    const { default: LandmarkSelection } = await import('./LandmarkSelection.jsx');
+    const { TripProvider } = await import('../lib/TripContext');
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    await act(async () =>
+      (root = createRoot(container)).render(
+        <MemoryRouter initialEntries={[{ pathname: '/landmarks', state: { city: 'not-a-city' } }]}>
+          <TripProvider>
+            <Routes>
+              <Route path="/landmarks" element={<LandmarkSelection />} />
+            </Routes>
+          </TripProvider>
+        </MemoryRouter>
+      )
+    );
+    expect(stopLabel(container)).toMatch(/^All Cities · /);
   }, 60000);
 });

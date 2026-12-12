@@ -1226,9 +1226,9 @@ textarea {
 }
 
 /* Itinerary: "Add landmarks", a full-width secondary pill (44 pt tall at
-   least) just above the List/Map toolbar. .btn.btn-block outranks the
-   Apple skin's `.aps .btn-block { display: block }` so the plus and the
-   label sit on one line. */
+   least) just above the List/Map toolbar. Three classes outrank the
+   `.aps .btn-block` rule in src/screens/AppleScreens.css (display: block,
+   height: 48px), which put the plus on its own line above the label. */
 .btn.btn-block.itin-add-landmarks {
   display: flex;
   align-items: center;
