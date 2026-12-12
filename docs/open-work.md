@@ -64,10 +64,10 @@ the PR that finishes it.
   and the list starts on that city as if picked by hand (GPS and the Map's
   city don't move it). A card's + adds to the itinerary through the same
   `toggleLandmark` / `byRegion` path as before; "Plan your game" goes back
-  to the trip with the new stop count.
-- **Open:** the empty itinerary's "Pick Landmarks" button still opens the
-  list unscoped; it could pass the same city state. Group trips keep their
-  own "Add Landmarks" card. Not yet checked on a real phone.
+  to the trip with the new stop count. An empty itinerary's "Pick
+  Landmarks" passes the same city state.
+- **Open:** group trips keep their own "Add Landmarks" card. Not yet
+  checked on a real phone.
 
 ## City picker flicker in onboarding (2026-12-10)
 

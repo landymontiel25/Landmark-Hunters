@@ -62,8 +62,8 @@ afterEach(() => {
 });
 
 // A Madrid itinerary with one stop, already open.
-async function render() {
-  localStorage.setItem('landmarkhunters.trip.v1', JSON.stringify({ byRegion: { madrid: ['palacio-real-de-madrid'] } }));
+async function render(trip = { byRegion: { madrid: ['palacio-real-de-madrid'] } }) {
+  localStorage.setItem('landmarkhunters.trip.v1', JSON.stringify(trip));
   localStorage.setItem('lh.draft.v1.itinerary.openRegion', JSON.stringify({ v: 'madrid', t: Date.now() }));
   const { default: Itinerary } = await import('./Itinerary.jsx');
   const { default: LandmarkSelection } = await import('./LandmarkSelection.jsx');
@@ -120,5 +120,14 @@ describe('Itinerary: Add landmarks', () => {
     expect(el.textContent).toContain(added);
     const addedId = madrid.landmarks.find((l) => l.name === added).id;
     expect(JSON.parse(localStorage.getItem('landmarkhunters.trip.v1')).byRegion.madrid).toEqual(['palacio-real-de-madrid', addedId]);
+  }, 60000);
+
+  it("an empty itinerary's Pick Landmarks opens the list on the trip city too", async () => {
+    const el = await render({ byRegion: {}, itineraryNames: { madrid: 'Madrid weekend' } });
+    expect(stopLabel(el)).toBe('Madrid · 0 stops');
+    await act(async () => button(el, '\u{1F4CD} Pick Landmarks').click());
+    const { getRegion } = await import('../data/regions');
+    expect(stopLabel(el)).toBe(`Madrid · ${getRegion('madrid').landmarks.length} places`);
+    expect(el.querySelector('.city-dropdown-toggle').textContent).toContain('Madrid');
   }, 60000);
 });

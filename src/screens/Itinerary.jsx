@@ -1220,7 +1220,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           {selectedLandmarks.length === 0 && (
             <div className="empty-state" style={{ padding: '20px 10px' }}>
               <p style={{ margin: '0 0 12px' }}>No stops yet. Ask Mapr ("add Wynwood Walls to my itinerary") or pick landmarks.</p>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate('/landmarks')}>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate('/landmarks', { state: { city: region.id } })}>
                 {'\u{1F4CD}'} Pick Landmarks
               </button>
             </div>
