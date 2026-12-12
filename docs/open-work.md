@@ -523,6 +523,18 @@ the PR that finishes it.
   - `catalog:milan:via-italia-monza` (location): 45.6094,9.2738 is in Monza
     Park, about 2.7 km north of Via Italia in the center (about
     45.584,9.274).
+- **Paris audit (2026-12-12, wrong photos out; no photo added):** every
+  stored photo of the Paris catalog (`landmarks.paris.js`; no packs) was
+  reviewed by eye. The 1 WRONG and 2 UNSURE photos came off with their
+  credits; each was its place's only photo, so `fondation-louis-vuitton`,
+  `musee-du-quai-branly` and `philharmonie-de-paris` are now in
+  `photoless.json`. Replacements come in a later PR after a by-eye review.
+
+  | City | Checked | OK | Wrong | Unsure | Photos removed | Now photo-less |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Paris | 51 | 48 | 1 | 2 | 3 | 3 |
+
+  No shared-photo groups, no conflicts, no place-level flags.
 
 ## City picker flicker in onboarding (2026-12-10)
 
