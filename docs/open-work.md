@@ -451,6 +451,26 @@ the PR that finishes it.
   | Frankfurt | 34 | 31 | 3 | 0 | 3 | 1 |
 
   No shared-photo groups, no conflicts, no place-level flags.
+- **Lake Como audit (2026-12-12, wrong photos out; no photo added):** every
+  stored photo of the Lake Como catalog (`landmarks.lakecomo.js`, region
+  `lake-como`; no packs) was reviewed by eye. WRONG and UNSURE photos came
+  off their place with their credits; places left with none are in
+  `photoless.json` ("Photo audit 2026-12-11: ..."). Replacements come in a
+  later PR after a by-eye review.
+
+  | City | Checked | OK | Wrong | Unsure | Photos removed | Now photo-less |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Lake Como | 93 | 62 | 26 | 5 | 31 | 13 |
+
+  All 8 Lake Como groups in `photoDupes.pending.json` were resolved and
+  removed (none left); each photo now stays only on the place it shows:
+  Argegno on `argegno-waterfront`, the Broletto and Piazza San Fedele on
+  `como-historic-center`, San Lorenzo church on
+  `chiesa-di-san-lorenzo-tremezzo`, Lenno's Piazza XI Febbraio on
+  `piazza-xi-febbraio-lenno`, Menaggio's Piazza Garibaldi on
+  `piazza-giuseppe-garibaldi-menaggio`, Villa Erba on `villa-erba`, and the
+  Isola Comacina banner on `isola-comacina-viewpoint`. No conflicts, no
+  place-level flags.
 
 ## City picker flicker in onboarding (2026-12-10)
 
