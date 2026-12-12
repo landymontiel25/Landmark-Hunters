@@ -1225,6 +1225,24 @@ textarea {
   margin-bottom: 14px;
 }
 
+/* Itinerary: "Add landmarks", a full-width secondary pill (44 pt tall at
+   least) just above the List/Map toolbar. .btn.btn-block outranks the
+   Apple skin's `.aps .btn-block { display: block }` so the plus and the
+   label sit on one line. */
+.btn.btn-block.itin-add-landmarks {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: 14px;
+}
+
+.btn.btn-block.itin-add-landmarks svg {
+  display: block;
+  flex-shrink: 0;
+}
+
 .itin-sort {
   display: flex;
   align-items: center;

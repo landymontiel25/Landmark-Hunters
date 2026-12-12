@@ -1139,6 +1139,19 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           />
         )}
 
+        {/* Add landmarks: the Landmarks list opened on this trip's city; a
+            card's + adds it to this itinerary (toggleLandmark, byRegion). */}
+        <button
+          type="button"
+          className="btn btn-ghost btn-block itin-add-landmarks"
+          onClick={() => navigate('/landmarks', { state: { city: region.id } })}
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" />
+          </svg>
+          Add landmarks
+        </button>
+
         <div className="itin-toolbar">
           <div className="tabs nl-seg" style={{ margin: 0, flex: 1, maxWidth: 240 }}>
             <button

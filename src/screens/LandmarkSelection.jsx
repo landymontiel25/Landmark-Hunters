@@ -11,7 +11,7 @@ import { isMallPlace } from '../lib/malls';
 import { LANDMARKS_SORT_KEY, TOP_LANDMARKS_SORT } from '../lib/landmarksSort';
 import { isCommunityFind } from '../lib/communityLabels';
 import { sportIconFor } from '../lib/landmarkVisuals';
-import { useNavigate, useNavigationType } from 'react-router-dom';
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { restoreScroll, saveListReturn, takeListReturn } from '../lib/listReturn';
 import { useTrip } from '../lib/TripContext';
 import { useGeo } from '../lib/GeoContext';
@@ -463,13 +463,18 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
   // from a landmark keeps the list you left, so the saved scroll spot lands
   // on the same rows.
   const [mapCity] = useState(() => nearestPickableCity(getMapView(), 50));
+  // An itinerary's "Add landmarks" opens this list on that trip's city
+  // (navigate state { city: regionId }), picked as if by hand so GPS and the
+  // Map's city don't move it; the + on each card adds to that itinerary.
+  const location = useLocation();
+  const [tripCity] = useState(() => (forMeLab ? null : location.state?.city || null));
   // "All cities" is kept on Back only when it was picked by hand; as a mere
   // default it yields to the Map's city like a fresh open (#598).
   // Where the list is limited to (lib/cityScope.js): everywhere, a state or
   // country, one city, or one town in it. Its regionIds (null: everywhere)
   // are what the itinerary, Clear and Mapr's models work with.
   const [scopeKey, setScopeKey] = useState(() =>
-    scopeFromKey(returned?.city && (returned.city !== 'all' || returned.picked) ? returned.city : mapCity || 'all').key
+    scopeFromKey(tripCity || (returned?.city && (returned.city !== 'all' || returned.picked) ? returned.city : mapCity || 'all')).key
   );
   const scope = useMemo(() => scopeFromKey(scopeKey), [scopeKey]);
   // An area drawn on the Map (its + dial's pencil) limits this list too,
@@ -478,7 +483,7 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
   const drawnShape = useMemo(() => (drawnArea?.length > 2 ? { area: [drawnArea] } : null), [drawnArea]);
   const setCityFilter = (id) => setScopeKey(scopeFromKey(id).key);
   // Back from a landmark keeps a hand-picked city hand-picked.
-  const cityPickedByHand = useRef(!!returned?.picked);
+  const cityPickedByHand = useRef(!!returned?.picked || !!tripCity);
   const gpsLat = coords?.lat ?? null;
   const gpsLng = coords?.lng ?? null;
   const gpsCity = useMemo(
