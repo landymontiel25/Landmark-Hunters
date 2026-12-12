@@ -169,19 +169,19 @@ export const PLACE_PACKS = [
   {
     "region": "san-francisco",
     "category": "art-museums",
-    "file": "places/san-francisco/art-museums.5d90cbfeaf.json",
+    "file": "places/san-francisco/art-museums.47254c0acc.json",
     "count": 17
   },
   {
     "region": "san-francisco",
     "category": "entertainment",
-    "file": "places/san-francisco/entertainment.f0a13ecfb9.json",
+    "file": "places/san-francisco/entertainment.38fc444ec7.json",
     "count": 13
   },
   {
     "region": "san-francisco",
     "category": "food",
-    "file": "places/san-francisco/food.62ee57fd4e.json",
+    "file": "places/san-francisco/food.fddc569275.json",
     "count": 211
   },
   {
@@ -193,13 +193,13 @@ export const PLACE_PACKS = [
   {
     "region": "san-francisco",
     "category": "local-life",
-    "file": "places/san-francisco/local-life.3f560cec4f.json",
+    "file": "places/san-francisco/local-life.3d3bf85fcc.json",
     "count": 77
   },
   {
     "region": "san-francisco",
     "category": "parks-nature",
-    "file": "places/san-francisco/parks-nature.3aeff0e5c9.json",
+    "file": "places/san-francisco/parks-nature.49e7830fb0.json",
     "count": 15
   }
 ];
