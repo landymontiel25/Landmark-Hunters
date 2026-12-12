@@ -157,7 +157,7 @@ export const F1_LANDMARKS = [
   },
   {
     id: 'circuit-de-barcelona-catalunya',
-    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Circuit%20de%20Catalunya%2C%20Barcelona%20(Ank%20Kumar)%2004.jpg?width=1200'],
+    images: [],
     editorialRank: 8,
     popularity: 7,
     cost: '$$$',
@@ -282,7 +282,7 @@ export const F1_LANDMARKS = [
   },
   {
     id: 'baku-city-circuit',
-    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Baku%20City%20Circuit%2C%20April%209%2C%202018%20SkySat.jpg?width=1200'],
+    images: [],
     editorialRank: 14,
     popularity: 7,
     cost: '$$$',
