@@ -251,6 +251,40 @@ the PR that finishes it.
   | Abacos | 14 | 11 | 2 | 1 | 3 | 2 (joes-studio, great-guana-cay-atlantic-beach) |
 
   No shared-photo groups were left for Abacos. No place-level flags.
+- **Philadelphia audit (2026-12-11, wrong photos out; no photo added):**
+  every stored photo of the Philadelphia catalog (`landmarks.philly.js`) and
+  the Philadelphia packs was reviewed by eye in four batches. WRONG and
+  UNSURE photos came off their place with their credits; places left with
+  none are in `photoless.json` ("Photo audit 2026-12-11: ..."). Replacements
+  come in a later PR after a by-eye review. Fewer photos changed which stops
+  the onboarding days pick, so `scripts/build-onboarding-routes.mjs` was
+  re-run (`onboardingRoutes.json`: only the 28 new legs added; stored legs
+  unchanged).
+
+  | City | Checked | OK | Wrong | Unsure | Photos removed | Now photo-less |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Philadelphia | 227 | 177 | 43 | 7 | 50 (29 catalog, 21 packs) | 37 (16 catalog, 21 packs) |
+
+  Two shared-photo groups were resolved and left `photoDupes.pending.json`:
+  `Franklin_Court_314-322_Market_Street.jpg` stays only on
+  `pack:philly:osm-w352987980`, and the Joseph Plumb Martin Trail photo only
+  on `catalog:philly:valley-forge-national-historical-park`.
+
+  Flagged, not changed (place-level problems seen during the review):
+  - `catalog:philly:laurel-hill-west-cemetery` (location): 39.9847,-75.2196
+    is in Wynnefield/Fairmount Park, not Bala Cynwyd (about 40.010,-75.216),
+    where Laurel Hill West is.
+  - `pack:philly:osm-w268536664` (location): Battleship New Jersey is in
+    Camden, New Jersey (its coordinates are right for Camden). It may be in
+    the Philadelphia region on purpose.
+  - `pack:philly:osm-w363048993` (location): Walt Whitman House is in
+    Camden, New Jersey. It may be in the region on purpose.
+  - `pack:philly:osm-r14390914` (location): Adventure Aquarium is in Camden,
+    New Jersey. It may be in the region on purpose.
+  - `pack:philly:osm-w435981433` (category): Divine Lorraine is a historic
+    hotel/apartment building, categorized as a café.
+  - `pack:philly:osm-w246698955` (category): Merion Tribute House is a
+    building/event venue, not a monument.
 
 ## City picker flicker in onboarding (2026-12-10)
 
