@@ -139,7 +139,7 @@ export const PLACE_PACKS = [
   {
     "region": "silicon-valley",
     "category": "art-museums",
-    "file": "places/silicon-valley/art-museums.19473416ef.json",
+    "file": "places/silicon-valley/art-museums.1ca6032258.json",
     "count": 11
   },
   {
@@ -151,19 +151,19 @@ export const PLACE_PACKS = [
   {
     "region": "silicon-valley",
     "category": "food",
-    "file": "places/silicon-valley/food.b3ebb87760.json",
+    "file": "places/silicon-valley/food.527d980632.json",
     "count": 63
   },
   {
     "region": "silicon-valley",
     "category": "local-life",
-    "file": "places/silicon-valley/local-life.841cb99c43.json",
+    "file": "places/silicon-valley/local-life.001722e559.json",
     "count": 21
   },
   {
     "region": "silicon-valley",
     "category": "parks-nature",
-    "file": "places/silicon-valley/parks-nature.d3b8bc513c.json",
+    "file": "places/silicon-valley/parks-nature.881863a9ba.json",
     "count": 16
   },
   {
