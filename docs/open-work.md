@@ -54,6 +54,20 @@ the PR that finishes it.
   hides with a fade, the onboarding's top gap (`--oo-pad-top`, the safe
   area) still clears the notch or Dynamic Island, and the bar is back on
   the Map after finishing or quitting with the X.
+## Itinerary "Add landmarks" button (2026-12-11)
+
+- **What shipped:** an open solo itinerary has a full-width secondary
+  "Add landmarks" pill (44 pt, plus icon, no gold) under the Members card,
+  just above the List/Map switch and Edit List. It opens the existing
+  Landmarks list (`LandmarkSelection.jsx`) on that trip's city: the
+  itinerary navigates to `/landmarks` with `state: { city: regionId }`,
+  and the list starts on that city as if picked by hand (GPS and the Map's
+  city don't move it). A card's + adds to the itinerary through the same
+  `toggleLandmark` / `byRegion` path as before; "Plan your game" goes back
+  to the trip with the new stop count. An empty itinerary's "Pick
+  Landmarks" passes the same city state.
+- **Open:** group trips keep their own "Add Landmarks" card. Not yet
+  checked on a real phone.
 
 ## City picker flicker in onboarding (2026-12-10)
 
