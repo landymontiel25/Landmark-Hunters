@@ -409,6 +409,35 @@ the PR that finishes it.
   | F1 circuits | 18 | 16 | 1 | 1 | 2 | 2 |
 
   No shared-photo groups, no conflicts, no place-level flags.
+- **El Escorial audit (2026-12-12, wrong photos out; no photo added):**
+  every stored photo of the El Escorial catalog (`landmarks.elescorial.js`,
+  region `el-escorial`; no packs) was reviewed by eye, and a second reviewer
+  re-checked the WRONG verdicts (all upheld; one, asador-del-rey's first
+  photo, downgraded to UNSURE, so removed either way). Paintings and
+  engravings count as WRONG (the owner wants photos). WRONG and UNSURE
+  photos came off their place with their credits; places left with none
+  are in `photoless.json` ("Photo audit 2026-12-11: ..."). Replacements
+  come in a later PR after a by-eye review.
+
+  | City | Checked | OK | Wrong | Unsure | Photos removed | Now photo-less |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | El Escorial | 217 | 65 | 145 | 7 | 152 | 32 |
+
+  All 28 El Escorial groups in `photoDupes.pending.json` (30 places) were
+  resolved and removed (none left). Most were town, street, forest and
+  mountain views shared by several restaurants, parks and buildings; those
+  came off every place. Seven stay on the one place they show: two Abantos
+  photos on `monte-abantos`, the Casa de la Compaña photo on
+  `casa-de-la-compana`, the monastery view on `monasterio-el-escorial`, and
+  three Primera Casa de Oficios photos on `primera-casa-de-oficios`. No
+  photo was marked right for two places.
+
+  Flagged, not changed (place-level problems seen during the review):
+  - `catalog:el-escorial:monasterio-de-prestado` (location): the Monasterio
+    de Prestado was in El Escorial (the villa) near San Bernabé, but its
+    coordinates and photos pointed to the San Lorenzo church.
+  - `catalog:el-escorial:casita-del-infante` (location): its longitude
+    (-4.165) looks about 1 km west of the Casita de Arriba; verify.
 
 ## City picker flicker in onboarding (2026-12-10)
 
