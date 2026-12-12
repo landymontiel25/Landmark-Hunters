@@ -343,6 +343,31 @@ the PR that finishes it.
   - `catalog:silicon-valley:atari-hq` (name): the Atari HQ building was
     demolished in 2020 and the site is now a Google office, so the name
     describes a building that no longer exists.
+- **Aranjuez audit (2026-12-11, wrong photos out; no photo added):** every
+  stored photo of the Aranjuez catalog (`landmarks.aranjuez.js`; Aranjuez
+  has no packs) was reviewed by eye. WRONG and UNSURE photos came off their
+  place with their credits; places left with none are in `photoless.json`
+  ("Photo audit 2026-12-11: ..."). Replacements come in a later PR after a
+  by-eye review.
+
+  | City | Checked | OK | Wrong | Unsure | Photos removed | Now photo-less |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Aranjuez | 148 | 89 | 53 | 6 | 59 | 10 |
+
+  All 10 Aranjuez groups in `photoDupes.pending.json` were resolved and
+  removed (none left): the generic food photos shared by the restaurants and
+  an industrial-estate panorama shared by `mar-de-ontigola` and
+  `reserva-el-regajal` came off every place, the four market photos stay
+  only on `mercado-de-abastos-aranjuez`, the Fuente de Narciso photo only on
+  `fuente-de-narciso`, and the bodega photo only on
+  `bodega-del-real-cortijo`. No photo was marked right for two places.
+
+  Flagged, not changed (place-level problems seen during the review):
+  - `catalog:aranjuez:freson-de-aranjuez` (category): a strawberry variety
+    (food), not a place; its coordinates point at the market.
+  - `catalog:aranjuez:tren-de-la-fresa` (location): its coordinates are
+    identical to Estacion de Aranjuez; it is a seasonal train, not a fixed
+    place.
 
 ## City picker flicker in onboarding (2026-12-10)
 
