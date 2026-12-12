@@ -7,10 +7,6 @@
     "catalog:milan:gelateria-la-romana-monza",
     "catalog:milan:gelateria-marghera"
   ],
-  "commons:argegno_-_lago_di_como.jpg": [
-    "catalog:lake-como:argegno",
-    "catalog:lake-como:argegno-waterfront"
-  ],
   "commons:autodromo_monza.jpg": [
     "catalog:milan:autodromo-nazionale-monza",
     "catalog:milan:monza-banked-oval"
@@ -28,18 +24,6 @@
   "commons:brocatogelato27dec07.jpg": [
     "catalog:milan:gelateria-la-romana-monza",
     "catalog:milan:gelateria-marghera"
-  ],
-  "commons:broletto-est.jpg": [
-    "catalog:lake-como:como-historic-center",
-    "catalog:lake-como:gelab-gelateria"
-  ],
-  "commons:chiesa_di_san_lorenzo,_tremezzo,_from_lake_como.jpg": [
-    "catalog:lake-como:chiesa-di-san-lorenzo-tremezzo",
-    "catalog:lake-como:tremezzo-waterfront"
-  ],
-  "commons:como,_piazza_san_fedele_01.jpg": [
-    "catalog:lake-como:basilica-di-san-fedele-como",
-    "catalog:lake-como:como-historic-center"
   ],
   "commons:galleria_vittorio_emanuele_ii_2382.jpg": [
     "catalog:milan:camparino-in-galleria",
@@ -70,18 +54,9 @@
     "catalog:milan:monza-park",
     "catalog:milan:musei-civici-di-monza"
   ],
-  "commons:lenno_piazza_xi_febbraio.jpg": [
-    "catalog:lake-como:la-fabbrica-del-gelato",
-    "catalog:lake-como:lenno-waterfront",
-    "catalog:lake-como:piazza-xi-febbraio-lenno"
-  ],
   "commons:mb-monza-villa-reale-targa-turistica.jpg": [
     "catalog:milan:derby-grill-monza",
     "catalog:milan:royal-villa-of-monza"
-  ],
-  "commons:menaggio_piazza_garibaldi.jpg": [
-    "catalog:lake-como:osteria-il-pozzo",
-    "catalog:lake-como:piazza-giuseppe-garibaldi-menaggio"
   ],
   "commons:milan_cathedral_from_piazza_del_duomo.jpg": [
     "catalog:milan:duomo-di-milano",
@@ -126,13 +101,5 @@
     "catalog:milan:camparino-in-galleria",
     "catalog:milan:pasticceria-marchesi-1824",
     "catalog:milan:ristorante-cracco"
-  ],
-  "commons:villa_erba,_cernobbio_-_concorso_eleganza_villa_d'este.jpg": [
-    "catalog:lake-como:villa-deste-cernobbio",
-    "catalog:lake-como:villa-erba"
-  ],
-  "commons:wv_isola_comacina_banner.jpg": [
-    "catalog:lake-como:isola-comacina-viewpoint",
-    "catalog:lake-como:sala-comacina"
   ]
 }
