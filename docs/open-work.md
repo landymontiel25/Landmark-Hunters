@@ -368,6 +368,34 @@ the PR that finishes it.
   - `catalog:aranjuez:tren-de-la-fresa` (location): its coordinates are
     identical to Estacion de Aranjuez; it is a seasonal train, not a fixed
     place.
+- **Cape Town audit (2026-12-11, wrong photos out; no photo added):** every
+  stored photo of the Cape Town catalog (`landmarks.capetown.js`; Cape Town
+  has no packs) was reviewed by eye in two batches. WRONG and UNSURE photos
+  came off their place with their credits; places left with none are in
+  `photoless.json` ("Photo audit 2026-12-11: ..."). Replacements come in a
+  later PR after a by-eye review.
+
+  | City | Checked | OK | Wrong | Unsure | Photos removed | Now photo-less |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Cape Town | 257 | 167 | 77 | 13 | 91 | 11 |
+
+  All 11 Cape Town groups in `photoDupes.pending.json` were resolved and
+  removed (none left). The neighborhood photos stay only on the place they
+  show: the four Bo-Kaap photos on `bo-kaap` (off `bo-kaap-museum`), the
+  Camps Bay photos on `camps-bay-beach` and `lions-head` (off
+  `codfather-camps-bay`), the Groot Constantia homestead on
+  `groot-constantia` (off `jonkershuis-constantia`), the Kalk Bay harbour
+  on `kalkys` (off `harbour-house-kalk-bay`), and the Old Biscuit Mill
+  photos on `woodstock-biscuit-mill` (off `pot-luck-club`). One photo was
+  marked right for two places: "Signal Hill and Ferris wheel from Victoria
+  Wharf balcony" stays on `cape-wheel` (the wheel is its subject) and came
+  off `va-waterfront`, which keeps its three other Waterfront photos.
+
+  Flagged, not changed (place-level problems seen during the review):
+  - `catalog:cape-town:rhodes-memorial` (location): lng 18.459 is about
+    0.8 km west of the memorial (about -33.9525, 18.4683).
+  - `catalog:cape-town:hout-bay` (category): a bay and harbour town tagged
+    history-culture; parks-nature fits better.
 
 ## City picker flicker in onboarding (2026-12-10)
 

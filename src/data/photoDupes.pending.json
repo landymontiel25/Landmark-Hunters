@@ -51,22 +51,6 @@
     "catalog:nyc:staten-island-ferry",
     "catalog:nyc:the-battery"
   ],
-  "commons:berg_lane,_bo-kaap,_cape_town.jpg": [
-    "catalog:cape-town:bo-kaap",
-    "catalog:cape-town:bo-kaap-museum"
-  ],
-  "commons:birds_eye_view_on_the_bo-kaap.jpg": [
-    "catalog:cape-town:bo-kaap",
-    "catalog:cape-town:bo-kaap-museum"
-  ],
-  "commons:bo-kaap_from_roof_of_strand_south_hotel,_cape_town.jpg": [
-    "catalog:cape-town:bo-kaap",
-    "catalog:cape-town:bo-kaap-museum"
-  ],
-  "commons:boe-kaap.jpg": [
-    "catalog:cape-town:bo-kaap",
-    "catalog:cape-town:bo-kaap-museum"
-  ],
   "commons:brocatogelato27dec07.jpg": [
     "catalog:milan:gelateria-la-romana-monza",
     "catalog:milan:gelateria-marghera"
@@ -74,14 +58,6 @@
   "commons:broletto-est.jpg": [
     "catalog:lake-como:como-historic-center",
     "catalog:lake-como:gelab-gelateria"
-  ],
-  "commons:camps_bay_(cape_town)_banner_beach_panorama.jpg": [
-    "catalog:cape-town:camps-bay-beach",
-    "catalog:cape-town:codfather-camps-bay"
-  ],
-  "commons:camps_bay_–_cape_town_suburbs,_beach,_lion's_head,_twelve_apostles.jpg": [
-    "catalog:cape-town:codfather-camps-bay",
-    "catalog:cape-town:lions-head"
   ],
   "commons:casa_de_la_compaña._san_lorenzo_de_el_escorial.jpg": [
     "catalog:el-escorial:casa-de-la-compana",
@@ -124,10 +100,6 @@
     "catalog:milan:pasticceria-marchesi-1824",
     "catalog:milan:ristorante-cracco"
   ],
-  "commons:grootconstantiahomestead.jpg": [
-    "catalog:cape-town:groot-constantia",
-    "catalog:cape-town:jonkershuis-constantia"
-  ],
   "commons:ice_cream_cone_-_summer_2018.jpg": [
     "catalog:madrid:heladeria-mistura",
     "catalog:madrid:heladeria-veneta"
@@ -151,10 +123,6 @@
     "catalog:milan:duomo-di-monza",
     "catalog:milan:monza-park",
     "catalog:milan:musei-civici-di-monza"
-  ],
-  "commons:kalk_bay_harbour,_near_cape_town_(5940896006).jpg": [
-    "catalog:cape-town:harbour-house-kalk-bay",
-    "catalog:cape-town:kalkys"
   ],
   "commons:lenno_piazza_xi_febbraio.jpg": [
     "catalog:lake-como:la-fabbrica-del-gelato",
@@ -217,14 +185,6 @@
     "catalog:milan:pasticceria-marchesi-1824",
     "catalog:milan:ristorante-cracco"
   ],
-  "commons:old_biscuit_mill_woodstock_cape_town_taxi_cab.jpg": [
-    "catalog:cape-town:pot-luck-club",
-    "catalog:cape-town:woodstock-biscuit-mill"
-  ],
-  "commons:old_biscuit_mill_woodstock_cape_town_taxi_cabs.jpg": [
-    "catalog:cape-town:pot-luck-club",
-    "catalog:cape-town:woodstock-biscuit-mill"
-  ],
   "commons:san_lorenzo_de_el_escorial_(47956830233).jpg": [
     "catalog:el-escorial:palacio-felipe-ii",
     "catalog:el-escorial:panteon-de-los-infantes"
@@ -281,10 +241,6 @@
     "catalog:el-escorial:primera-casa-de-oficios",
     "catalog:el-escorial:segunda-casa-de-oficios",
     "catalog:el-escorial:tercera-casa-de-oficios"
-  ],
-  "commons:signal_hill_and_ferris_wheel_from_victoria_wharf_balcony,_cape_town.jpg": [
-    "catalog:cape-town:cape-wheel",
-    "catalog:cape-town:va-waterfront"
   ],
   "commons:the_holy_roman_emperor_charles_v_(1500–1558),_by_juan_pantoja_de_la_cruz_(museo_del_prado,_madrid).jpg": [
     "catalog:el-escorial:museos-monasterio",
