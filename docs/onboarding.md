@@ -23,8 +23,8 @@ The 10 steps, in `OO_STEPS` order:
 1. **intro**: the pitch (`OnboardingPitch`): the problem, then Mapr's fix,
    then the map. A guest gets "I already have an account" on the first
    screen. The map is a fixed four-stop Miami Beach day (`introDay`,
-   `INTRO_DAY_IDS` in `officialOnboardingSteps.js`): South Beach, News Café,
-   The Villa Casa Casuarina, Española Way, numbered 1 to 4 in order along
+   `INTRO_DAY_IDS` in `officialOnboardingSteps.js`): South Beach, Colony
+   Hotel, The Villa Casa Casuarina, Española Way, numbered 1 to 4 in order along
    the road route, about evenly spaced.
 2. to 5. **city, categories, reflect ("Pick landmarks"), route ("Your First
    Trip")**: the trip plan builder (`components/planBuilder/PlanBuilder.jsx`),

@@ -28,7 +28,9 @@ const PIN_H = 86;
 const stopIcon = (n, name, photo, side = '') =>
   L.divIcon({
     className: `intro-map-pin${side ? ` label-${side}` : ''}`,
-    html: `<span class="intro-map-pin-photo"><img src="${photo}" alt="" /></span><span class="intro-map-pin-num">${n}</span><span class="intro-map-pin-name">${escapeHtml(name)}</span>`,
+    // A stop with no photo (the photo audit takes wrong ones off) gets a
+    // plain filled circle in the theme's surface color, never an empty <img>.
+    html: `<span class="intro-map-pin-photo${photo ? '' : ' no-photo'}">${photo ? `<img src="${escapeHtml(photo)}" alt="" />` : ''}</span><span class="intro-map-pin-num">${n}</span><span class="intro-map-pin-name">${escapeHtml(name)}</span>`,
     iconSize: [PIN_W, PIN_H],
     // The photo's center (46px photo, 3px border) on the stop.
     iconAnchor: [PIN_W / 2, 26],

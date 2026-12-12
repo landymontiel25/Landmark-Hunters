@@ -7,7 +7,7 @@ export const PLACE_PACKS = [
   {
     "region": "miami",
     "category": "airports",
-    "file": "places/miami/airports.1730c53f9c.json",
+    "file": "places/miami/airports.0ea9482d31.json",
     "count": 2
   },
   {
@@ -19,25 +19,25 @@ export const PLACE_PACKS = [
   {
     "region": "miami",
     "category": "entertainment",
-    "file": "places/miami/entertainment.01c6b40983.json",
+    "file": "places/miami/entertainment.3868d4a5c1.json",
     "count": 22
   },
   {
     "region": "miami",
     "category": "history-culture",
-    "file": "places/miami/history-culture.1447dc0ec5.json",
+    "file": "places/miami/history-culture.78d0ee6c11.json",
     "count": 33
   },
   {
     "region": "miami",
     "category": "local-life",
-    "file": "places/miami/local-life.bb5e17f7cc.json",
+    "file": "places/miami/local-life.7f65af1a75.json",
     "count": 98
   },
   {
     "region": "miami",
     "category": "parks-nature",
-    "file": "places/miami/parks-nature.7bc9eadb00.json",
+    "file": "places/miami/parks-nature.a04e679190.json",
     "count": 142
   },
   {
@@ -55,7 +55,7 @@ export const PLACE_PACKS = [
   {
     "region": "miami",
     "category": "food",
-    "file": "places/miami/food.44dac39e5e.json",
+    "file": "places/miami/food.a988fa0d9c.json",
     "count": 543
   },
   {
