@@ -50,8 +50,11 @@ the PR that finishes it.
   buildDay's three stops, and stop 2 (News Café) sat past stop 3 (Colony
   Hotel), so the route doubled back.
 - **Done in code:** `IntroMap` now draws `introDay()`, four Miami Beach
-  catalog places (South Beach and Lummus Park, News Café, The Villa Casa
-  Casuarina, Española Way) about 535, 545 and 775 m apart along real roads.
+  catalog places (South Beach and Lummus Park, Colony Hotel, The Villa Casa
+  Casuarina, Española Way) about 455, 555 and 775 m apart along real roads.
+  Stop 2 was News Café until the Miami photo audit took its only photo off
+  (2026-12-11); Colony Hotel's first photo was verified OK. A stop with no
+  photo now gets a plain filled circle (`.no-photo`), not an empty ring.
   The two new legs came from `scripts/build-onboarding-routes.mjs` (the
   FOSSGIS walking router); OpenStreetMap credit unchanged. The Test tab's
   Official Onboarding shows the same component. `onboardingRoutes.test.js`
@@ -215,11 +218,9 @@ the PR that finishes it.
   `catalog:miami:el-palacio-de-los-jugos` (Coral Terrace coordinates) and
   came off `pack:miami:osm-n6059013271` (a different branch, now photo-less).
 
-  Open: `news-cafe` is now photo-less and is stop 2 of the onboarding intro
-  map (`INTRO_DAY_IDS`). `RouteMap`'s pin draws `<img src="">` for a stop
-  with no stored photo, so its round 46 px photo is an empty white ring with
-  the satellite map showing through (the number and name still show). The
-  intro stops are the owner's call; not changed here.
+  `news-cafe` is now photo-less, so it left the onboarding intro map:
+  stop 2 is Colony Hotel (verified photo), and `RouteMap` draws a plain
+  filled circle for any stop with no photo instead of `<img src="">`.
 
   Flagged, not changed (place-level problems seen during the review):
   - `catalog:miami:calle-ocho` (location): 25.766425,-80.193117 is SW 8th St

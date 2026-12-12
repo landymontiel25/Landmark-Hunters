@@ -184,6 +184,21 @@ describe('RouteMap', () => {
     return best.at;
   };
 
+  it('draws a stop with no photo as a plain filled circle, never an empty <img>', async () => {
+    const [a, b] = introDay();
+    const { markers } = await draw([{ ...a, images: [], introPhoto: null }, b]);
+    const pins = markers.filter((m) => m.icon?.options.className.startsWith('intro-map-pin'));
+    const holder = document.createElement('div');
+    holder.innerHTML = pins[0].icon.options.html;
+    expect(holder.querySelector('.intro-map-pin-photo.no-photo')).toBeTruthy();
+    expect(holder.querySelector('img')).toBeNull();
+    expect(holder.querySelector('.intro-map-pin-num').textContent).toBe('1');
+    // A stop with a photo keeps it.
+    holder.innerHTML = pins[1].icon.options.html;
+    expect(holder.querySelector('.intro-map-pin-photo.no-photo')).toBeNull();
+    expect(holder.querySelector('.intro-map-pin-photo img').getAttribute('src')).toBe(b.images[0]);
+  });
+
   it("draws the pitch's intro day as four Miami Beach stops, numbered 1 to 4 in order along the road route, about evenly spaced (owner, 2026-12-11)", async () => {
     const day = introDay();
     // Four catalog places, with the catalog's own coordinates.
@@ -192,9 +207,16 @@ describe('RouteMap', () => {
     for (const s of day) {
       const c = MIAMI_LANDMARKS.find((l) => l.id === s.id);
       expect([s.lat, s.lng]).toEqual([c.lat, c.lng]);
+      // Every stop shows a photo (the photo audit keeps only verified ones).
+      expect(s.introPhoto?.url || s.images?.[0]).toBeTruthy();
     }
-    // Every leg on real roads.
-    for (let i = 1; i < day.length; i++) expect(storedLeg(day[i - 1], day[i])?.points.length).toBeGreaterThan(2);
+    // Every leg on real roads (a straight stretch of Ocean Drive simplifies
+    // to its two ends).
+    for (let i = 1; i < day.length; i++) {
+      const leg = storedLeg(day[i - 1], day[i]);
+      expect(leg?.points.length).toBeGreaterThanOrEqual(2);
+      expect(leg.meters).toBeGreaterThan(0);
+    }
     const { line, markers, credit } = await draw(day, { untangle: true });
     expect(credit.textContent).toBe('Routes © OpenStreetMap contributors');
     // The pins, numbered 1 to 4 in the day's order.
