@@ -23,7 +23,8 @@ const storedLeg = (a, b) => lookup(a, b, ROUTES);
 const INTRO_CATS = ['history-culture', 'food', 'parks-nature'];
 const miami = CITIES[0];
 const fetched = (a, b) => `${a.id}>${b.id}` in ROUTES || `${b.id}>${a.id}` in ROUTES;
-// The days a traveler gets most: no picks, one category, and the intro's three.
+// The days a traveler gets most: no picks, one category, and the planner's
+// Miami day with Art & Culture, Food and Parks & Nature.
 const commonDays = () => [
   buildDay(miami, INTRO_CATS, []),
   ...CITIES.flatMap((city) => [[], INTRO_CATS, ...cityCategories(city).map((c) => [c.id])].map((cats) => buildDay(city, cats, []))),
@@ -38,7 +39,7 @@ const missing = (days) =>
   );
 
 describe('onboardingRoutes.json', () => {
-  it('has the intro day on roads, every leg', () => {
+  it("has the planner's Miami day (Art & Culture, Food, Parks & Nature) on roads, every leg", () => {
     const day = buildDay(miami, INTRO_CATS, []);
     expect(day.length).toBeGreaterThanOrEqual(2);
     for (let i = 1; i < day.length; i++) expect(storedLeg(day[i - 1], day[i])?.points.length).toBeGreaterThan(2);
@@ -134,7 +135,7 @@ describe('RouteMap', () => {
   async function draw(stops, props = {}, loaded = true) {
     const lines = [];
     const markers = [];
-    const map = { fitBounds: vi.fn() };
+    const map = { fitBounds: vi.fn(), invalidateSize: vi.fn(), on: vi.fn(), off: vi.fn(), getContainer: () => document.createElement('div') };
     vi.doMock('react-leaflet', () => {
       const Stub = ({ children }) => children ?? null;
       return {

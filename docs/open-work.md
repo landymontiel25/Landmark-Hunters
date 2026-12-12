@@ -16,8 +16,13 @@ the PR that finishes it.
   Official Onboarding shows the same component. `onboardingRoutes.test.js`
   checks 4 stops numbered 1 to 4, each farther along the route, no gap over
   twice another.
-- **Open:** not checked in a browser or on a device at 375x667 / 390x844,
-  light and dark.
+- **Also fixed:** `RouteMap` now redraws its tiles and refits when its box
+  changes size (the Test tab's Full screen left a gray band down the right
+  edge, on main too), and an untangled pin's name that would run past the
+  map's edge goes on the pin's other side.
+- **Checked** on a local dev server (Playwright) at 390x844 and 375x667,
+  inline and full screen, light and dark. **Open:** not checked on the
+  deployed site or a device.
 
 ## City picker flicker in onboarding (2026-12-10)
 
