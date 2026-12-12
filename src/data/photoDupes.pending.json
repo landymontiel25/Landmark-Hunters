@@ -1,12 +1,4 @@
 {
-  "commons:(_heineken,_a_glass_of_heineken,_at_a_tapas_bar_in_madrid._behind_the_glass_of_heineken_is_a_plate_of_tapas._).jpg": [
-    "catalog:aranjuez:casa-pablo-restaurant",
-    "catalog:aranjuez:postas-taperia"
-  ],
-  "commons:02_grilled_fish_and_seafood_dinner_in_canary_islands_-_gran_canaria_restaurant,_marisco_mixto_a_la_parrilla.jpg": [
-    "catalog:aranjuez:aguatinta-restaurant",
-    "catalog:aranjuez:almibar-restaurant"
-  ],
   "commons:2010-09-25_cruz_en_el_alto_de_abantos_-_panoramio.jpg": [
     "catalog:el-escorial:iglesia-de-san-bernabe",
     "catalog:el-escorial:jardines-del-principe",
@@ -41,22 +33,6 @@
     "catalog:milan:gelateria-la-romana-monza",
     "catalog:milan:gelateria-marghera"
   ],
-  "commons:aranjuez_-_mercado_de_abastos.jpg": [
-    "catalog:aranjuez:freson-de-aranjuez",
-    "catalog:aranjuez:mercado-de-abastos-aranjuez"
-  ],
-  "commons:aranjuez_-_real_sitio,_jardín_del_príncipe,_fuente_de_narciso_1.jpg": [
-    "catalog:aranjuez:fuente-de-narciso",
-    "catalog:aranjuez:jardin-del-principe"
-  ],
-  "commons:aranjuez_mercado_abastos.jpg": [
-    "catalog:aranjuez:freson-de-aranjuez",
-    "catalog:aranjuez:mercado-de-abastos-aranjuez"
-  ],
-  "commons:aranjuez_poligonogonzalochacon2.jpg": [
-    "catalog:aranjuez:mar-de-ontigola",
-    "catalog:aranjuez:reserva-el-regajal"
-  ],
   "commons:argegno_-_lago_di_como.jpg": [
     "catalog:lake-como:argegno",
     "catalog:lake-como:argegno-waterfront"
@@ -86,10 +62,6 @@
   "commons:bo-kaap_from_roof_of_strand_south_hotel,_cape_town.jpg": [
     "catalog:cape-town:bo-kaap",
     "catalog:cape-town:bo-kaap-museum"
-  ],
-  "commons:bodega_del_real_cortijo_de_san_isidro,_aranjuez.jpg": [
-    "catalog:aranjuez:bodega-del-real-cortijo",
-    "catalog:aranjuez:real-cortijo-san-isidro"
   ],
   "commons:boe-kaap.jpg": [
     "catalog:cape-town:bo-kaap",
@@ -197,14 +169,6 @@
     "catalog:lake-como:osteria-il-pozzo",
     "catalog:lake-como:piazza-giuseppe-garibaldi-menaggio"
   ],
-  "commons:mercado_aranjuez.jpg": [
-    "catalog:aranjuez:freson-de-aranjuez",
-    "catalog:aranjuez:mercado-de-abastos-aranjuez"
-  ],
-  "commons:mercado_de_abastos_-_aranjuez_-_panoramio.jpg": [
-    "catalog:aranjuez:freson-de-aranjuez",
-    "catalog:aranjuez:mercado-de-abastos-aranjuez"
-  ],
   "commons:milan_cathedral_from_piazza_del_duomo.jpg": [
     "catalog:milan:duomo-di-milano",
     "catalog:milan:duomo-rooftops"
@@ -260,10 +224,6 @@
   "commons:old_biscuit_mill_woodstock_cape_town_taxi_cabs.jpg": [
     "catalog:cape-town:pot-luck-club",
     "catalog:cape-town:woodstock-biscuit-mill"
-  ],
-  "commons:photographing_food.jpg": [
-    "catalog:aranjuez:aguatinta-restaurant",
-    "catalog:aranjuez:almibar-restaurant"
   ],
   "commons:san_lorenzo_de_el_escorial_(47956830233).jpg": [
     "catalog:el-escorial:palacio-felipe-ii",
