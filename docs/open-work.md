@@ -174,6 +174,24 @@ the PR that finishes it.
   a phone that the owner's examples (Neil Schiff Tennis Center, Peet's
   Coffee, Betsy Adams and the Coral Gables Garden Club Park, Enrique
   "Henry" Cepero Memorial Park, Vicky Cafe) show Google's photo or "No photo yet".
+- **Villanova audit (2026-12-11, wrong photos out; no photo added):** every
+  stored photo of the Villanova catalog (`landmarks.villanova.js`) was
+  reviewed by eye. WRONG photos came off their place with their credits;
+  places left with none are in `photoless.json` ("Photo audit 2026-12-11:
+  ..."). Replacements come in a later PR after a by-eye review.
+
+  | City | Checked | OK | Wrong | Unsure | Photos removed | Now photo-less |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Villanova | 12 | 8 | 4 | 0 | 4 | 2 (the-villanova-grotto, villanova-stadium) |
+
+  Two shared-photo groups were resolved and left `photoDupes.pending.json`:
+  `Villanova Church.jpg` stays only on st-thomas-of-villanova-church, and
+  `Villanova alumni hall.JPG` only on alumni-hall.
+
+  Flagged, not changed (place-level problems seen during the review):
+  - `catalog:villanova:kennedy-hall` (name): the id says kennedy-hall but the
+    name is Vic Maggitti Hall (built on the former Kennedy Hall site); its
+    photo is a non-Commons image with no Commons metadata.
 
 ## City picker flicker in onboarding (2026-12-10)
 
