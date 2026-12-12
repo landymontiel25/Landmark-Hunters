@@ -3,6 +3,8 @@
 // Firebase Auth's own phoneNumber counts, never anything in Firestore or
 // saved on the device. A guest (anonymous) isn't asked: its number comes
 // once it signs up. Accounts that already finished onboarding never are.
+// Nobody is asked while PHONE_VERIFY_AT_SIGNUP (lib/featureFlags.js) is off.
+import { PHONE_VERIFY_AT_SIGNUP } from './featureFlags';
 
 // Accounts that confirmed a code this session. Linking a number doesn't fire
 // onAuthStateChanged, so the auth context's user can still lack phoneNumber
@@ -14,8 +16,10 @@ export function markPhoneVerified(uid) {
 }
 
 // true while `user` is a signed-in, non-anonymous, new account in onboarding
-// (newAccount) with no phone number on its Firebase Auth record.
+// (newAccount) with no phone number on its Firebase Auth record, and only
+// while the switch is on.
 export function needsPhoneVerify(user, { newAccount = false } = {}) {
+  if (!PHONE_VERIFY_AT_SIGNUP) return false;
   if (!user || !newAccount) return false;
   if (user.isAnonymous) return false;
   if (user.phoneNumber) return false;

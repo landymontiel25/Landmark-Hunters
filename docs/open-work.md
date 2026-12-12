@@ -3,6 +3,47 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Phone verification at sign-up turned off (2026-12-11)
+
+- **Why:** the owner is testing onboarding with fake accounts: any email +
+  password must sign up, go through onboarding to the map and use the app
+  (check in, rate, build trips) with no phone number and no text-message code.
+- **Switch:** `PHONE_VERIFY_AT_SIGNUP = false` in `src/lib/featureFlags.js`
+  (on the Test tab's Planner launch list). Off, `needsPhoneVerify`
+  (`src/lib/needsPhoneVerify.js`) is always false and `phoneGateOn`
+  (`src/screens/OfficialOnboardingFlow.jsx`) never shows the gate, so
+  `PhoneVerifyScreen` never mounts (no phone field, no code, no reCAPTCHA)
+  on Profile's sign-up, `Onboarding.jsx`, or the guest run after sign-up.
+  Accounts that were sitting on the phone screen go straight on.
+- **Not touched:** the "Verified visit" badge (from verified check-ins, never
+  phone numbers), the referral bonus's phone check
+  (`api/_lib/referralBonus.js`, ReferralCard's own PhoneVerify), and admin /
+  dashboard access (verified email, unchanged).
+- **Rules:** no change. No `firestore.rules` condition reads a phone number
+  (`phone_number`) or the `phone` sign-in provider, so nothing ever blocked an
+  account without one. `scripts/rules-test.mjs` ("no phone needed") checks a
+  no-number, unverified-email account can save its profile, a check-in, a
+  rating and a group trip, and that a number never stands in for a verified
+  email for admin or the dashboard. Not run locally (no Java on this
+  machine); CI's `rules` job runs it on the PR.
+- **Turning it back on before launch:**
+  1. Set `export const PHONE_VERIFY_AT_SIGNUP = true;` in
+     `src/lib/featureFlags.js`.
+  2. Remove the "Phone verification at sign-up" entry from
+     `src/screens/plannerList.js` (`plannerList.test.js` fails until you do).
+  3. Put back the "Verify your number" paragraph in `APP_HELP`
+     (`api/_lib/appHelp.js`; the December 10 text is in PR #961) in place of
+     the "Verify your number is off" one.
+  4. In the onboarding tests, the switch-on cases pass `phoneVerify: true`
+     (`Onboarding.test.jsx`, `Profile.guest.test.jsx`); the "switch off"
+     describes will fail and should be removed or flipped.
+  5. Firestore rules: nothing to change (no rule ever required a number). If
+     launch should also require a number for writes, that would be new rules
+     work (`request.auth.token.get('phone_number', null) != null`), not a
+     flip back.
+  6. Check the Firebase console's Phone provider and the open items under
+     "Phone verification after sign-up" below.
+
 ## Onboarding pitch map: four stops in order (2026-12-11, NOT verified live)
 
 - **Why:** screen 3's map ("We'll build your day from what you like") drew

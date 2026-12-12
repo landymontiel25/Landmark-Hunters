@@ -131,10 +131,13 @@ function FakePlanBuilder({ mode, initialCityId, onStepChange, onStart, onClose, 
 }
 
 // The default account already has a verified number (no phone gate).
+// phoneVerify: PHONE_VERIFY_AT_SIGNUP (featureFlags.js) on, as before
+// 2026-12-11; off by default, like the real switch.
 // realPlanner: the real PlanBuilder (its tiles, real photos), counted.
 // withWhereAmI: the app's where-am-i row drawn above the page, as App.jsx
 // does, with Budare Bistro as a place someone added.
-async function renderFlow({ user = { uid: 'u', email: 'a@b.co', emailVerified: true, phoneNumber: '+13055550100' }, isGuest = false, firstRunActive = false, profile = {}, isNew, coords = null, itinerary = {}, realPlanner = false, withWhereAmI = false } = {}) {
+async function renderFlow({ user = { uid: 'u', email: 'a@b.co', emailVerified: true, phoneNumber: '+13055550100' }, isGuest = false, firstRunActive = false, profile = {}, isNew, coords = null, itinerary = {}, realPlanner = false, withWhereAmI = false, phoneVerify = false } = {}) {
+  vi.doMock('../lib/featureFlags', async (orig) => ({ ...(await orig()), PHONE_VERIFY_AT_SIGNUP: phoneVerify }));
   authStore.state = { user, isGuest, loading: false, firebaseEnabled: true, startGuest: vi.fn(async () => null), resendVerification: vi.fn(), refreshUser: async () => {} };
   vi.doMock('../lib/AuthContext', () => ({ useAuth: () => authStore.use() }));
   firstRun.active = firstRunActive;
@@ -1189,11 +1192,11 @@ describe('Onboarding: new email account', () => {
   });
 });
 
-describe('Onboarding: the phone gate', () => {
+describe('Onboarding: the phone gate (switch on)', () => {
   const noPhone = { uid: 'u', email: 'new@user.co', emailVerified: false, isAnonymous: false, phoneNumber: null };
 
   it('a new account with no number sees "Verify your number", not the pitch, until the code is confirmed', async () => {
-    const el = await renderFlow({ user: noPhone, profile: { onboardingSource: 'signup' }, isNew: true });
+    const el = await renderFlow({ user: noPhone, profile: { onboardingSource: 'signup' }, isNew: true, phoneVerify: true });
     expect(el.textContent).toContain(PHONE_TITLE);
     expect(el.textContent).not.toContain('PITCH STEP');
     expect(button(el, 'Skip')).toBeFalsy();
@@ -1208,21 +1211,78 @@ describe('Onboarding: the phone gate', () => {
   });
 
   it('an account with a number goes straight in', async () => {
-    const el = await renderFlow({ user: { ...noPhone, phoneNumber: '+13055550100' }, profile: { onboardingSource: 'signup' }, isNew: true });
+    const el = await renderFlow({ user: { ...noPhone, phoneNumber: '+13055550100' }, profile: { onboardingSource: 'signup' }, isNew: true, phoneVerify: true });
     expect(el.textContent).toContain('PITCH STEP');
     expect(el.textContent).not.toContain(PHONE_TITLE);
   });
 
   it('an account from before (an onboarding update) is never asked', async () => {
-    const el = await renderFlow({ user: noPhone, profile: { onboardingSource: 'signup', onboardingVersion: 1 } });
+    const el = await renderFlow({ user: noPhone, profile: { onboardingSource: 'signup', onboardingVersion: 1 }, phoneVerify: true });
     expect(el.textContent).toContain('PITCH STEP');
     expect(el.textContent).not.toContain(PHONE_TITLE);
   });
 
   it('a guest is never asked before it links', async () => {
-    const el = await renderFlow({ user: { uid: 'g', isAnonymous: true, email: null, emailVerified: false }, isGuest: true, firstRunActive: true, profile: { onboardingSource: 'signup' } });
+    const el = await renderFlow({ user: { uid: 'g', isAnonymous: true, email: null, emailVerified: false }, isGuest: true, firstRunActive: true, profile: { onboardingSource: 'signup' }, phoneVerify: true });
     expect(el.textContent).toContain('PITCH STEP');
     expect(el.textContent).not.toContain(PHONE_TITLE);
+  });
+});
+
+// PHONE_VERIFY_AT_SIGNUP off (owner, 2026-12-11): any email and password
+// signs up and goes through onboarding to the map with no number and no code.
+describe('Onboarding: the phone gate (switch off)', () => {
+  const noPhone = { uid: 'u', email: 'fake+1@example.com', emailVerified: false, isAnonymous: false, phoneNumber: null };
+  const noPhoneStep = (el) => {
+    expect(el.textContent).not.toContain(PHONE_TITLE);
+    expect(el.querySelector('input[type="tel"]')).toBeNull();
+    expect(el.querySelector('#pv-code')).toBeNull();
+  };
+
+  it('a fresh email + password account with no number goes from the pitch to the map with no phone or code step', async () => {
+    const el = await renderFlow({ user: noPhone, profile: { onboardingSource: 'signup' }, isNew: true });
+    expect(el.textContent).toContain('PITCH STEP');
+    noPhoneStep(el);
+    await toCheckin(el);
+    noPhoneStep(el);
+    await click(button(el, 'Not there yet'));
+    await click(button(el, 'Next'));
+    expect(el.textContent).toContain(HOME_ASK);
+    noPhoneStep(el);
+    await pickCity(el, 'Miami');
+    await click(button(el, 'Finish'));
+    await click(button(el, 'Next'));
+    noPhoneStep(el);
+    await click(button(el, 'Instagram'));
+    expect(saved.end).toHaveBeenCalledWith('u', { complete: true, isNew: true });
+    expect(el.textContent).toContain('map page');
+    expect(phoneApi.send).not.toHaveBeenCalled();
+    expect(phoneApi.confirm).not.toHaveBeenCalled();
+  });
+
+  it('a guest who signs up goes straight from the form to the tour, no phone screen', async () => {
+    const el = await renderFlow({ user: { uid: 'g', isAnonymous: true, email: null, emailVerified: false }, isGuest: true, firstRunActive: true, profile: { onboardingSource: 'signup' } });
+    await toCheckin(el);
+    await click(button(el, 'Not there yet'));
+    await click(button(el, 'Next'));
+    await click(button(el, 'CREATE ACCOUNT'));
+    for (let i = 0; i < 50 && !el.textContent.includes('Tab 1 of 5'); i += 1) await act(() => new Promise((r) => setTimeout(r, 10)));
+    expect(el.textContent).toContain('Tab 1 of 5: Map');
+    noPhoneStep(el);
+    expect(phoneApi.send).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the sign-up tour', { step: 'signup', signupPhase: 'tabs' }, 'Tab 1 of 5: Map'],
+    ['hometown', { step: 'home' }, 'What city do you live in?'],
+  ])('an account that was sitting on the phone screen resumes at %s, never asked again', async (_what, at, expected) => {
+    const el = await renderFlow({
+      user: { uid: 'g', email: 'new@user.co', emailVerified: false, isAnonymous: false, phoneNumber: null },
+      profile: { onboardingSource: 'signup', onboardingProgress: { version: ONBOARDING_VERSION, startedAsGuest: true, ...at } },
+    });
+    for (let i = 0; i < 50 && !el.textContent.includes(expected); i += 1) await act(() => new Promise((r) => setTimeout(r, 10)));
+    expect(el.textContent).toContain(expected);
+    noPhoneStep(el);
   });
 });
 
@@ -1280,7 +1340,7 @@ describe('Onboarding: guest (iPhone app first run)', () => {
   });
 
   it('signs up right after the summary (Mapr, every time, the tab tour, the photo; only true lines), then hometown and "How did you hear", then the map', async () => {
-    const el = await renderGuest();
+    const el = await renderGuest({ phoneVerify: true });
     await toCheckin(el);
     await click(button(el, 'Not there yet'));
     await click(button(el, 'Next'));
@@ -1335,7 +1395,7 @@ describe('Onboarding: guest (iPhone app first run)', () => {
   });
 
   it('a guest who checked in sees the points it holds named at sign-up and on the tour', async () => {
-    const el = await renderGuest({ coords: AT_STOP_A });
+    const el = await renderGuest({ coords: AT_STOP_A, phoneVerify: true });
     await toCheckin(el);
     await click(button(el, 'Check In'));
     await postCheckin('stop-a', { claimed: true, payout: 0, held: true, heldPoints: 100 });
@@ -1372,7 +1432,7 @@ describe('Onboarding: guest (iPhone app first run)', () => {
   });
 
   it('a linked guest who signs up and the profile reloads mid-way stays on the tour', async () => {
-    const el = await renderGuest({ profile: { onboardingSource: 'signup', onboardingProgress: { version: ONBOARDING_VERSION, step: 'signup', startedAsGuest: true } } });
+    const el = await renderGuest({ profile: { onboardingSource: 'signup', onboardingProgress: { version: ONBOARDING_VERSION, step: 'signup', startedAsGuest: true } }, phoneVerify: true });
     await click(button(el, 'CREATE ACCOUNT'));
     await act(async () => friendsStore.set({ profileFresh: false }));
     await act(async () => friendsStore.set({ profileFresh: true }));
@@ -1415,6 +1475,7 @@ describe('Onboarding: guest (iPhone app first run)', () => {
     const el = await renderFlow({
       user: { uid: 'g', email: 'new@user.co', emailVerified: false, isAnonymous: false, phoneNumber: null },
       profile: { onboardingSource: 'signup', onboardingProgress: { version: ONBOARDING_VERSION, startedAsGuest: true, ...at } },
+      phoneVerify: true,
     });
     expect(el.textContent).toContain(PHONE_TITLE);
     expect(el.textContent).not.toContain(expected);
@@ -1429,7 +1490,7 @@ describe('Onboarding: guest (iPhone app first run)', () => {
   });
 
   it('a wrong code at the phone screen shows the error; the next code goes on to the tour', async () => {
-    const el = await renderGuest({ profile: { onboardingSource: 'signup', onboardingProgress: { version: ONBOARDING_VERSION, step: 'signup', startedAsGuest: true } } });
+    const el = await renderGuest({ profile: { onboardingSource: 'signup', onboardingProgress: { version: ONBOARDING_VERSION, step: 'signup', startedAsGuest: true } }, phoneVerify: true });
     // Still a guest: the form first, no phone screen yet.
     expect(el.textContent).toContain('SIGNUP FORM');
     expect(el.textContent).not.toContain(PHONE_TITLE);
@@ -1835,7 +1896,7 @@ describe('Onboarding: Go Back (owner, 2026-12-11)', () => {
   });
 
   it('a guest: the form goes back to the summary; none on the tour\'s first tab or the phone check; the photo goes back to the last tab; hometown back to the photo', async () => {
-    const el = await renderFlow({ user: guest, isGuest: true, firstRunActive: true, profile: { onboardingSource: 'signup' } });
+    const el = await renderFlow({ user: guest, isGuest: true, firstRunActive: true, profile: { onboardingSource: 'signup' }, phoneVerify: true });
     await toCheckin(el);
     await click(button(el, 'Not there yet'));
     await click(button(el, 'Next'));

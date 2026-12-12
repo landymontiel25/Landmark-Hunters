@@ -8,6 +8,7 @@ import { GoBackRow } from '../components/GoBack';
 import HeardFromQuestion from '../components/HeardFromQuestion';
 import SignInForm from '../components/SignInForm';
 import PhoneVerifyScreen from '../components/PhoneVerifyScreen';
+import { PHONE_VERIFY_AT_SIGNUP } from '../lib/featureFlags';
 import TripCheckinStep from '../components/planBuilder/TripCheckinStep';
 import { HomeAsk } from './HometownTransition';
 import TrialOfferScreen from '../components/monetization/TrialOfferScreen';
@@ -320,8 +321,10 @@ function FitStep({ watch, children }) {
 
 // The real flow's "Verify your number" gate: from the sign-up step on, an
 // account the sign-up just made shows it instead of the step until its
-// number is confirmed. The lab never has it.
+// number is confirmed. The lab never has it, and nobody does while
+// PHONE_VERIFY_AT_SIGNUP (lib/featureFlags.js) is off.
 function phoneGateOn({ mode, phoneNeeded, steps, step }) {
+  if (!PHONE_VERIFY_AT_SIGNUP) return false;
   const signupAt = steps ? steps.indexOf('signup') : -1;
   return mode !== 'lab' && !!phoneNeeded && signupAt >= 0 && steps.indexOf(step) >= signupAt;
 }
