@@ -11,6 +11,13 @@ onboarding (`src/screens/Onboarding.jsx`, `mode: 'real'`) and the Test tab's
 Official Onboarding (`src/screens/OfficialOnboardingLab.jsx`, `mode: 'lab'`,
 which saves nothing). Words and steps: `src/screens/officialOnboardingSteps.js`.
 
+Every step shows the Landmark Hunters logo (the gold pin, `public/logo.png`,
+and the name in capitals) in a 40 pt row at its top (`OnboardingLogo` in
+`OfficialOnboardingFlow.jsx`, 2026-12-11), lab and real. Where the flow runs
+full screen the step's room (`--oo-avail-h`) is the screen less that row,
+so the steps still fit with no scrolling. Not on "Verify your number" (its
+own full-screen sheet) or the lab's coach preview.
+
 The 10 steps, in `OO_STEPS` order:
 
 1. **intro**: the pitch (`OnboardingPitch`): the problem, then Mapr's fix,
@@ -112,6 +119,13 @@ step without a trip starts the planner again (`resumeStep`).
 
 Location is While Using only: onboarding never asks for Always
 (`ALWAYS_LOCATION_ON` is off).
+
+The iPhone's status bar (time, signal, Wi-Fi, battery) is the real iOS bar,
+not drawn by the app. It's hidden while the flow shows and comes back when
+onboarding ends or unmounts (`src/lib/statusBarHold.js`, through
+`@capacitor/status-bar`; held by `Onboarding.jsx`, and by the Test tab's
+Official Onboarding only in Full screen). On the web it does nothing, and
+the rest of the app keeps the bar (2026-12-11).
 
 `ONBOARDING_VERSION` is 2. Accounts that haven't finished it get the
 notification (`useOnboardingNotice.js`) and the Map/Mapr banner ("Plan your

@@ -354,6 +354,30 @@ describe('Onboarding: the planner-first flow (real)', () => {
     expect(flowSteps({ withSignup: false, withProTrial: false })).not.toContain('proPaywall');
   });
 
+  // The logo over every step (owner, 2026-12-11): the gold pin and the
+  // name, the step's first row, with the step's room less that row.
+  it('shows the Landmark Hunters logo at the top of the pitch, the planner and the steps after it', async () => {
+    const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
+    const logo = () => el.querySelectorAll('.oo-fit-box > .oo-logo');
+    expect(logo()).toHaveLength(1);
+    expect(logo()[0].querySelector('img').getAttribute('src')).toBe('/logo.png');
+    expect(logo()[0].textContent).toBe('Landmark Hunters');
+    // Not read out by VoiceOver on every step.
+    expect(logo()[0].getAttribute('aria-hidden')).toBe('true');
+    expect(el.querySelector('.oo-fit-box > .oo-step-logo')).not.toBeNull();
+    await click(button(el, 'PITCH NEXT'));
+    expect(logo()).toHaveLength(1);
+    await click(button(el, 'PLAN categories'));
+    await click(button(el, 'PLAN pick'));
+    await click(button(el, 'PLAN plan'));
+    expect(logo()).toHaveLength(1);
+    await click(button(el, 'Start Your Visit'));
+    expect(el.textContent).toContain('Your first check-in');
+    expect(logo()).toHaveLength(1);
+    const css = readFileSync('src/screens/OfficialOnboardingFlow.css', 'utf8');
+    expect(css).toMatch(/body\.onboarding-open \.oo-step-logo,\s*\.oof-full \.oo-step-logo \{\s*--oo-avail-h: calc\(100dvh - var\(--oo-pad-top\) - var\(--oo-pad-bottom\) - var\(--oo-logo-h\)\);/);
+  });
+
   it('uses the trip planner for steps 2 to 5, saving each screen as the matching step', async () => {
     const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
     expect(el.textContent).toContain('PITCH STEP');
@@ -831,6 +855,31 @@ describe('Onboarding: the X (owner, 2026-12-08)', () => {
     await click(x(el));
     expectQuitToMap(el);
     expect(tripActions.setRegionSelection).toHaveBeenCalledTimes(1);
+  });
+
+  // The iPhone's status bar (statusBarHold.js, its own tests): held hidden
+  // while the flow shows, let go when onboarding ends and the map opens.
+  it("hides the iPhone's status bar while the flow shows and brings it back when it ends", async () => {
+    const events = [];
+    vi.doMock('../lib/statusBarHold', async () => {
+      const { useEffect: useEff } = await import('react');
+      return {
+        useHideStatusBar: (active = true) =>
+          useEff(() => {
+            if (!active) return undefined;
+            events.push('hide');
+            return () => events.push('show');
+          }, [active]),
+      };
+    });
+    const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
+    expect(events).toEqual(['hide']);
+    await click(button(el, 'PITCH NEXT'));
+    expect(events).toEqual(['hide']);
+    await click(x(el));
+    expectQuitToMap(el);
+    expect(events).toEqual(['hide', 'show']);
+    vi.doUnmock('../lib/statusBarHold');
   });
 
   it('a guest quitting ends the first run too', async () => {
@@ -1358,10 +1407,13 @@ describe('Onboarding: guest (iPhone app first run)', () => {
     expect(el.textContent).toContain(PHONE_TITLE);
     expect(el.textContent).not.toContain(expected);
     expect(el.textContent).not.toContain('PITCH STEP');
+    // "Verify your number" is a full-screen sheet of its own: no logo row.
+    expect(el.querySelector('.oo-logo')).toBeNull();
     await verifyPhone(el);
     for (let i = 0; i < 50 && !el.textContent.includes(expected); i += 1) await act(() => new Promise((r) => setTimeout(r, 10)));
     expect(el.textContent).toContain(expected);
     expect(el.textContent).not.toContain(PHONE_TITLE);
+    expect(el.querySelector('.oo-logo')).not.toBeNull();
   });
 
   it('a wrong code at the phone screen shows the error; the next code goes on to the tour', async () => {

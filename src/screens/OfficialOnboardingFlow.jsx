@@ -173,7 +173,7 @@ function SignupStep({ lab, guest, points = 0, initialPhase = null, onPhase, onSi
   const tabs = tourTabs(points);
   if (phase === 'form') {
     return (
-      <div className="nav-clear">
+      <div className="nav-clear oof-signup-form">
         <MaprSays lines={signupLines} />
         <MaprBubble>{emphasizeEveryTime(SAY.everyTime[0])}</MaprBubble>
         {lab ? (
@@ -286,10 +286,47 @@ function FitStep({ watch, children }) {
   );
 }
 
+// The real flow's "Verify your number" gate: from the sign-up step on, an
+// account the sign-up just made shows it instead of the step until its
+// number is confirmed. The lab never has it.
+function phoneGateOn({ mode, phoneNeeded, steps, step }) {
+  const signupAt = steps ? steps.indexOf('signup') : -1;
+  return mode !== 'lab' && !!phoneNeeded && signupAt >= 0 && steps.indexOf(step) >= signupAt;
+}
+
+// The Landmark Hunters logo at the top of every onboarding screen (owner,
+// 2026-12-11): the gold pin (public/logo.png, the header's mark) and the
+// name in capitals beside it. Hidden from VoiceOver, so it isn't read out
+// on every step. Not on "Verify your number" (a full-screen sheet of its
+// own, PhoneVerifyScreen) or where the step shows nothing (the lab's coach
+// preview has its own screen).
+function OnboardingLogo() {
+  return (
+    <div className="oo-logo" aria-hidden="true">
+      <img className="oo-logo-mark" src="/logo.png" alt="" width="186" height="240" decoding="async" />
+      <span className="oo-logo-word">Landmark Hunters</span>
+    </div>
+  );
+}
+
+const logoShows = (props) => {
+  const { mode = 'real', step } = props;
+  if (!step || step === 'coach') return false;
+  if (step === 'done') return mode === 'lab';
+  return !phoneGateOn({ ...props, mode });
+};
+
 export default function OfficialOnboardingFlow(props) {
+  const logo = logoShows(props);
+  // The step's own box is always there, logo or not, so the logo coming or
+  // going (the phone gate) never remounts the step. With the logo, the
+  // step's room (--oo-avail-h) is the screen less the logo's row.
   return (
     <FitStep watch={props.step}>
-      <FlowStep {...props} />
+      {logo && <OnboardingLogo />}
+      <div className={logo ? 'oo-step oo-step-logo' : 'oo-step'}>
+        <FlowStep {...props} />
+      </div>
     </FitStep>
   );
 }
@@ -412,8 +449,7 @@ function FlowStep({
 
   // The real sign-up made the account: its number comes before the tour and
   // everything after it, here and on a restart at or past sign-up.
-  const signupAt = steps ? steps.indexOf('signup') : -1;
-  if (!lab && phoneNeeded && signupAt >= 0 && steps.indexOf(step) >= signupAt) {
+  if (phoneGateOn({ mode, phoneNeeded, steps, step })) {
     return <PhoneVerifyScreen onVerified={onPhoneVerified} />;
   }
 

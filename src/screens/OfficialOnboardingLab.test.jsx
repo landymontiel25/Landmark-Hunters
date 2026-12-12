@@ -186,6 +186,27 @@ describe('Official Onboarding (Test tab)', () => {
     expect(el.textContent).not.toContain('\u{1F9E0}');
   });
 
+  // The logo over every step, as in the real flow (owner, 2026-12-11): the
+  // gold pin and the name, once, at the top of the step.
+  it('shows the Landmark Hunters logo at the top of every step, the end card too, and not on the map preview', async () => {
+    const el = await render();
+    const logo = () => el.querySelectorAll('.oo-logo');
+    for (const b of [...el.querySelectorAll('.lab-step')]) {
+      await click(b);
+      expect(logo()).toHaveLength(1);
+      const box = el.querySelector('.oo-fit-box');
+      expect(box.firstElementChild.classList.contains('oo-logo')).toBe(true);
+      expect(logo()[0].querySelector('img').getAttribute('src')).toBe('/logo.png');
+      expect(logo()[0].textContent).toBe('Landmark Hunters');
+      expect(logo()[0].getAttribute('aria-hidden')).toBe('true');
+    }
+    await click(button(el, 'Next step'));
+    expect(doneCard(el)).not.toBeNull();
+    expect(logo()).toHaveLength(1);
+    await click(button(el, 'See the map'));
+    expect(logo()).toHaveLength(0);
+  });
+
   it('Act 1 Scene 1 is the problem, the confused traveler photo (owner, 2026-12-07)', async () => {
     const el = await render();
     expect(bubbles(el)).toBe('Does this sound like you? You land somewhere new and waste hours figuring out where to go, and still end up at the tourist traps.');
@@ -489,6 +510,20 @@ describe('Official Onboarding (Test tab)', () => {
     await click([...full.querySelectorAll('button')].find((b) => b.textContent.includes('Restart')));
     expect(document.body.querySelector(':scope > .oof-full')).toBeTruthy();
     expect(full.textContent).toContain('Does this sound like you?');
+  });
+
+  it("Full screen hides the iPhone's status bar like the real route, and Exit brings it back", async () => {
+    const holds = [];
+    vi.doMock('../lib/statusBarHold', () => ({ useHideStatusBar: (active) => holds.push(active) }));
+    const el = await render();
+    // Inline, the Test tab's header shows: the bar stays.
+    expect(holds.at(-1)).toBe(false);
+    await click(button(el, 'Full screen'));
+    expect(holds.at(-1)).toBe(true);
+    const full = document.body.querySelector(':scope > .oof-full');
+    await click([...full.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Exit full screen'));
+    expect(holds.at(-1)).toBe(false);
+    vi.doUnmock('../lib/statusBarHold');
   });
 
   it('the full-screen overlay sits above the tab bar, with 44 pt controls', async () => {

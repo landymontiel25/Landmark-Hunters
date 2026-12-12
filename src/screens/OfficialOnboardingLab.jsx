@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../lib/AuthContext';
 import { useHideWhereAmI } from '../lib/whereAmIHold';
+import { useHideStatusBar } from '../lib/statusBarHold';
 import { buildTrip, recommendedLandmarks } from '../lib/planBuilder';
 import OfficialOnboardingFlow from './OfficialOnboardingFlow';
 import LabCoachPreview from './LabCoachPreview';
@@ -48,6 +49,10 @@ export default function OfficialOnboardingLab() {
   // as on the real route: its Check in pill coming and going with GPS
   // would move the step (whereAmIHold.js).
   useHideWhereAmI();
+  // Full screen mirrors the real route: the iPhone's status bar is hidden
+  // until Exit (statusBarHold.js; web: nothing). Inline, the Test tab's
+  // header is showing, so the bar stays.
+  useHideStatusBar(full);
 
   const move = (id, why) => {
     note(`${why}: ${labelOf(step)} \u{2192} ${labelOf(id)}`);
