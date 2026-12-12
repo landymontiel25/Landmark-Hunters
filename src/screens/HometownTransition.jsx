@@ -6,7 +6,8 @@ import { ensurePlacePacks, usePlacePacksVersion } from '../lib/placePacks';
 import { useUnits, formatDistance } from '../lib/UnitsContext';
 import { MaprSays } from '../components/MaprTutorial';
 import CitySearch from '../components/CitySearch';
-import { cityRequestFor } from '../lib/citySearch';
+import { cityOptions, cityRequestFor } from '../lib/citySearch';
+import { GoBackRow } from '../components/GoBack';
 import { CHECKIN_POINTS, CITIES, SAY, cityById, cityName } from './officialOnboardingSteps';
 import {
   hometownNotification,
@@ -59,14 +60,19 @@ const catsOf = (d) => d.cats ?? d.chips ?? [];
 // (data.homeRequest: { cityKey, cityLabel, country }, for onCityRequest).
 // lines: Mapr's words over the question (onboarding passes its own).
 // busy: Finish stays off while the host saves the pick.
-export function HomeAsk({ data, set, note, onNext, lines = SAY.home, busy = false }) {
+// Onboarding (2026-12-11): onGoBack adds Go Back left of Finish, and
+// keepPick shows a city already picked in the field (back on this step
+// from the next one), so Finish works without picking it again.
+export function HomeAsk({ data, set, note, onNext, lines = SAY.home, busy = false, onGoBack = null, keepPick = false }) {
   const reply = data.homeRequest ? SAY.homeRequested : data.home ? SAY.homeSupported : '';
+  const initial = keepPick ? pickedCity(data) : null;
   return (
     <div className="tut nav-clear">
       <MaprSays lines={lines} />
       <CitySearch
         label="Your city"
         note={reply}
+        initial={initial}
         // Edited after a pick: no city, no reply, Finish off until the next pick.
         onClear={() => set({ home: '', homeRequest: null, homeSaved: null, homePicks: [] })}
         onPick={(o) => {
@@ -80,11 +86,23 @@ export function HomeAsk({ data, set, note, onNext, lines = SAY.home, busy = fals
           note(`Hometown: ${request.cityLabel}, not in the app yet (a city request in a real run)`);
         }}
       />
-      <NextButton disabled={!(data.home || data.homeRequest) || busy} onClick={onNext}>
-        Finish
-      </NextButton>
+      <GoBackRow onBack={onGoBack}>
+        <NextButton disabled={!(data.home || data.homeRequest) || busy} onClick={onNext}>
+          Finish
+        </NextButton>
+      </GoBackRow>
     </div>
   );
+}
+
+// The city HomeAsk's field shows for a pick it already has: an app city by
+// its own row's name, a requested one by its label.
+function pickedCity(data) {
+  if (data.homeRequest?.cityLabel) return { key: `g:${data.homeRequest.cityKey || data.homeRequest.cityLabel}`, label: data.homeRequest.cityLabel };
+  if (!data.home) return null;
+  const key = `app:${data.home}`;
+  const label = cityOptions('').find((o) => o.key === key)?.label || cityById(data.home)?.label;
+  return label ? { key, label } : null;
 }
 
 // Act 4, after the trip (owner, 2026-11-14): once they are back home, Mapr

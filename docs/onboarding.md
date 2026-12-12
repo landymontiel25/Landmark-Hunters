@@ -117,6 +117,22 @@ the email gate. The flow also stays mounted while the profile reloads after
 linking (`Onboarding.jsx` keepFlow); a saved check-in or summary
 step without a trip starts the planner again (`resumeStep`).
 
+**Go Back** (2026-12-11, `src/components/GoBack.jsx`): every screen but
+the first has a secondary "Go Back" left of its main button (Apple HIG:
+equal height, 44 pt at least; on the planner's city screen, which has no
+main button, it sits alone in the foot). It goes to the previous screen with
+its state kept: the pitch's previous screen (from the planner, its last
+one), the planner's previous step (the same as Back up top), the check-in's
+win (from the summary), the sign-up's form or closing photo (from the
+hometown), the tour's last tab (from the photo), the hometown pick (from
+"How did you hear"). None where going back can't undo what's done: the
+check-in (the trip is already saved), the tour's first tab and the phone
+check (the account exists), "I'll remember it" (the hometown is saved) and
+Mapr Pro's screens. Nor on a summary reopened after a restart when the run
+won points (`winPoints`) but the win isn't in memory: going back would offer
+the check-in again. Go Back on the sign-up form is off while it's busy. The
+lab logs it as "Go Back".
+
 Location is While Using only: onboarding never asks for Always
 (`ALWAYS_LOCATION_ON` is off).
 

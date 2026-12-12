@@ -6,6 +6,7 @@ import { MaprLine } from '../NewUI';
 import TripCheckinStep from './TripCheckinStep';
 import CloseButton from './CloseButton';
 import LandmarkSummarySheet from './LandmarkSummarySheet';
+import { GoBackButton, GoBackRow } from '../GoBack';
 import GoogleRatingLine from '../ratings/GoogleRatingLine';
 import { useGeo } from '../../lib/GeoContext';
 import { usePlacePacksVersion } from '../../lib/placePacks';
@@ -38,6 +39,11 @@ import './PlanBuilder.css';
 // Visit", the check-in at the first stop (TripCheckinStep, given the trip
 // and checkinProps). Back from it returns to the plan. Onboarding keeps the
 // four screens: it has its own check-in step.
+//
+// onGoBack (onboarding, 2026-12-11): Go Back, left of the foot's button on
+// every step (the city step has only Go Back). It goes to the builder's
+// previous step, the same as Back up top; on the city step it calls
+// onGoBack, the host's previous screen. Without it, no Go Back.
 //
 // lead (the Itinerary, 2026-12-07): an optional short line above "Where are
 // you going?" on the city screen.
@@ -106,7 +112,7 @@ const roundCoord = (n) => Math.round(n * 1000) / 1000;
 // How long the plan waits on a loading fix before asking where you start.
 const START_GRACE_MS = 4000;
 
-export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStart, onClose, onStepChange, withCheckin = false, checkinProps = {}, lead }) {
+export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStart, onClose, onGoBack, onStepChange, withCheckin = false, checkinProps = {}, lead }) {
   const catalog = usePlacePacksVersion();
   const { coords, loading: locating } = useGeo();
   const steps = withCheckin ? CHECKIN_STEPS : PLAN_STEPS;
@@ -203,6 +209,8 @@ export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStar
     setStep(PLAN_STEPS.length);
   };
   const goBack = () => setStep((s) => Math.max(0, s - 1));
+  // Go Back: the step before, or past the first one, the host's screen.
+  const goBackBtn = onGoBack ? (step > 0 ? goBack : onGoBack) : null;
 
   const where = city?.label || '';
   const travelBy = tripTravelMode(trip?.stops || []);
@@ -416,18 +424,27 @@ export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStar
         )}
       </div>
 
+      {stepId === 'city' && onGoBack && (
+        <div className="pb-foot pb-foot-back">
+          <GoBackButton onClick={goBackBtn} />
+        </div>
+      )}
       {(stepId === 'categories' || stepId === 'pick') && (
         <div className="pb-foot">
-          <button type="button" className="pb-primary pb-next" disabled={!canNext} onClick={goNext}>
-            Next
-          </button>
+          <GoBackRow onBack={goBackBtn}>
+            <button type="button" className="pb-primary pb-next" disabled={!canNext} onClick={goNext}>
+              Next
+            </button>
+          </GoBackRow>
         </div>
       )}
       {stepId === 'plan' && trip && (
         <div className="pb-foot">
-          <button type="button" className="pb-primary" onClick={startVisit}>
-            Start Your Visit
-          </button>
+          <GoBackRow onBack={goBackBtn}>
+            <button type="button" className="pb-primary" onClick={startVisit}>
+              Start Your Visit
+            </button>
+          </GoBackRow>
         </div>
       )}
     </div>

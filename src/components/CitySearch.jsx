@@ -20,17 +20,19 @@ const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine ===
 // stands (the host drops it until the next pick).
 // note: a line under the field (the host's reply to the pick), read out
 // when it changes.
-export default function CitySearch({ label = 'Your city', placeholder = 'Search for your city', onPick, onClear, note = '' }) {
+// initial: { key, label }, a city already picked (onboarding's Go Back back
+// to the hometown step), shown in the field as if just picked.
+export default function CitySearch({ label = 'Your city', placeholder = 'Search for your city', onPick, onClear, note = '', initial = null }) {
   const uid = useId();
   const inputId = `${uid}-input`;
   const listId = `${uid}-list`;
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => initial?.label || '');
   // Typed since the last pick: a picked city's name in the field doesn't
   // filter the list.
   const [typed, setTyped] = useState(false);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const [pickedKey, setPickedKey] = useState(null);
+  const [pickedKey, setPickedKey] = useState(() => (initial?.label ? initial.key : null));
   // Google's answer and the query it was for, so an old answer never shows
   // under a newer query.
   const [remote, setRemote] = useState({ q: '', list: [] });

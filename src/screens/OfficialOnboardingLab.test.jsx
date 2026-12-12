@@ -69,6 +69,12 @@ function FakePlanBuilder(props) {
           Close planner
         </button>
       )}
+      {/* The real builder's Go Back on its city step (its own tests). */}
+      {props.onGoBack && (
+        <button type="button" onClick={props.onGoBack}>
+          PLANNER GO BACK
+        </button>
+      )}
     </div>
   );
 }
@@ -1126,6 +1132,109 @@ describe('Official Onboarding: Mapr Pro screens (Test tab)', () => {
     }
     expect(store.purchase).not.toHaveBeenCalled();
     expect(askPush).not.toHaveBeenCalled();
+    expect(firestoreWrites).not.toHaveBeenCalled();
+  });
+});
+
+describe('Official Onboarding: Go Back (Test tab, owner 2026-12-11)', () => {
+  const goBack = (el) => [...el.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Go Back');
+  const rowOf = (el) => [...goBack(el).parentElement.children].map((b) => b.textContent.replace(' \u{2192}', '').trim());
+  const active = (el) => el.querySelector('.lab-step.active')?.textContent;
+
+  it('the pitch: none on the first screen, then left of the main button, back one screen at a time', async () => {
+    const el = await render();
+    expect(bubbles(el)).toContain('Does this sound like you?');
+    expect(goBack(el)).toBeUndefined();
+    await click(pitchNext(el));
+    expect(rowOf(el)).toEqual(['Go Back', 'Next']);
+    await click(pitchNext(el));
+    // The map scene: Go Back left of "Let's build my day".
+    expect(rowOf(el)).toEqual(['Go Back', "Let's build my day"]);
+    await click(goBack(el));
+    expect(bubbles(el)).toContain("Hi, I'm Mapr");
+    await click(goBack(el));
+    expect(bubbles(el)).toContain('Does this sound like you?');
+    expect(goBack(el)).toBeUndefined();
+  });
+
+  it("the planner's city screen goes back to the pitch's map scene, logged as Go Back", async () => {
+    const el = await render();
+    for (let i = 0; i < 3; i += 1) await click(pitchNext(el));
+    expect(active(el)).toBe('2. City');
+    expect(plannerProps.mock.calls.at(-1)[0].onGoBack).toBeTypeOf('function');
+    await click(button(el, 'PLANNER GO BACK'));
+    expect(active(el)).toBe('1. Problem + solution');
+    expect(pitchNext(el).textContent).toContain("Let's build my day");
+    expect(el.textContent).toContain('Go Back: City \u{2192} Problem + solution');
+  });
+
+  it('the check-in has none; the summary goes back to the pretend win, kept', async () => {
+    const el = await render();
+    await click(el.querySelector('.fr-toggle input'));
+    await toCheckin(el);
+    expect(goBack(el)).toBeUndefined();
+    await click(button(el, 'Check in'));
+    expect(el.textContent).toContain('Checked In!');
+    expect(goBack(el)).toBeUndefined();
+    await click(button(el, 'Compete on the Leaderboard'));
+    await click(button(el, 'Not now'));
+    expect(rowOf(el)).toEqual(['Go Back', 'Next']);
+    await click(goBack(el));
+    expect(active(el)).toBe('6. First check-in');
+    expect(el.textContent).toContain('Checked In!');
+    expect(el.querySelector('.oof-points').textContent).toBe('+100 Points');
+  });
+
+  it('sign-up, hometown and "How did you hear" each go back one screen with their state kept; none on the tour\'s first tab or Mapr Pro', async () => {
+    const el = await render();
+    await toCheckin(el);
+    await click(button(el, 'Not there yet'));
+    await click(next(el));
+    for (let i = 0; i < 50 && !button(el, 'Sign up with Google'); i += 1) await act(() => new Promise((r) => setTimeout(r, 10)));
+    // The pretend form: Go Back left of Create Account.
+    expect(rowOf(el)).toEqual(['Go Back', 'Create Account']);
+    await click(goBack(el));
+    expect(active(el)).toBe('7. Summary');
+    await click(next(el));
+    for (let i = 0; i < 50 && !button(el, 'Sign up with Google'); i += 1) await act(() => new Promise((r) => setTimeout(r, 10)));
+    await click(button(el, 'Sign up with Google'));
+    for (let i = 0; i < 50 && !el.textContent.includes('Tab 1 of 5'); i += 1) await act(() => new Promise((r) => setTimeout(r, 10)));
+    expect(goBack(el)).toBeUndefined();
+    for (let i = 0; i < 4; i += 1) await click(button(el, 'Next tab'));
+    await click(button(el, 'Finish'));
+    expect(bubbles(el)).toBe('Start your journey now!');
+    expect(rowOf(el)).toEqual(['Go Back', 'Finish']);
+    await click(goBack(el));
+    expect(el.textContent).toContain('Tab 5 of 5: Profile');
+    await click(button(el, 'Finish'));
+    await click(button(el, 'Finish'));
+    expect(bubbles(el)).toBe(HOME_ASK);
+    await pickCity(el, 'Miami');
+    await click(button(el, 'Finish'));
+    expect(el.textContent).toContain('How did you hear about Landmark Hunters?');
+    expect(rowOf(el)).toEqual(['Go Back', 'Skip']);
+    await click(goBack(el));
+    // The pick kept: in the field, Mapr's reply, Finish on.
+    expect(active(el)).toBe('9. Hometown');
+    expect(cityInput(el).value).toBe('Miami');
+    expect(el.textContent).toContain(HOME_SUPPORTED);
+    expect(button(el, 'Finish').disabled).toBe(false);
+    await click(goBack(el));
+    // Back on sign-up where it was left: the photo, not the form.
+    expect(active(el)).toBe('8. Sign up');
+    expect(bubbles(el)).toBe('Start your journey now!');
+    await click(button(el, 'Finish'));
+    await click(button(el, 'Finish'));
+    expect(el.textContent).toContain('How did you hear about Landmark Hunters?');
+    await click(button(el, 'Skip'));
+    expect(trialScreen(el)).toBeTruthy();
+    expect(goBack(el)).toBeUndefined();
+    await click(button(el, 'Start my free trial'));
+    expect(goBack(el)).toBeUndefined();
+    await click(button(el, 'Enable notifications'));
+    expect(el.querySelector('.mz-paywall')).toBeTruthy();
+    expect(goBack(el)).toBeUndefined();
+    expect(el.textContent).not.toContain('\u{2014}');
     expect(firestoreWrites).not.toHaveBeenCalled();
   });
 });

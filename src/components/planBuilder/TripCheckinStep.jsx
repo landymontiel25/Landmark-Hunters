@@ -30,6 +30,9 @@ import '../../screens/OfficialOnboardingFlow.css';
 //   first           onboarding's words ("Your first check-in")
 //   showReviewAsk   onboarding only: Apple's review prompt after the win
 //   onWon(win)      the check-in landed: { place, points }
+//   initialWin      onboarding's Go Back from the summary: this run's win,
+//                   so the step opens on "Checked In!" again instead of
+//                   asking for a second check-in
 //   onDone(result)  after the win: { win, why, leaderboard }
 //   onSkip(why)     "Not there yet"
 //   onPlanTrip(why) no trip yet: back to the planner
@@ -204,6 +207,7 @@ export default function TripCheckinStep({
   first = false,
   showReviewAsk = false,
   onWon,
+  initialWin = null,
   onDone,
   onSkip,
   onPlanTrip,
@@ -215,8 +219,8 @@ export default function TripCheckinStep({
 }) {
   const { coords } = useGeo();
   const { units } = useUnits();
-  const [win, setWin] = useState(null);
-  const [phase, setPhase] = useState('go');
+  const [win, setWin] = useState(initialWin);
+  const [phase, setPhase] = useState(initialWin ? 'won' : 'go');
   const [reviewed, setReviewed] = useState(null);
   const stops = useMemo(() => trip?.stops || [], [trip]);
   const firstStop = stops[0] || null;

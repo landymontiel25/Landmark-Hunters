@@ -68,6 +68,22 @@ the PR that finishes it.
   Landmarks" passes the same city state.
 - **Open:** group trips keep their own "Add Landmarks" card. Not yet
   checked on a real phone.
+## Go Back in onboarding (2026-12-11)
+
+- **What shipped:** a "Go Back" button left of the main button on every
+  official onboarding screen but the first (`src/components/GoBack.jsx`),
+  real flow and Test tab alike. It goes to the previous screen with what
+  was picked there kept.
+- **Left out on purpose (owner to confirm):** the first check-in, all its
+  phases (Start Your Visit already saved the trip; starting it again would
+  add stops on top, never remove), the tour's first tab and "Verify your
+  number" (the account exists), the hometown's "I'll remember it" (saved),
+  and Mapr Pro's three screens (the reminder ask is the system permission
+  prompt; each already has "Not now" and the X). The tour's existing
+  "Back" from tab 2 on stays as it was.
+- **Open:** checked at 375x667 and 390x844, light and dark, in the Test
+  tab's Full screen (no screen zooms more than before, nothing scrolls); not
+  yet on a real phone.
 
 ## City picker flicker in onboarding (2026-12-10)
 

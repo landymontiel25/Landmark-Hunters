@@ -4,6 +4,7 @@ import ErrorBoundary from '../components/ErrorBoundary';
 import { MaprBubble, MaprSays } from '../components/MaprTutorial';
 import { SAY, TABS } from './signupTutorialSteps';
 import { TAB_SCREENS } from './tutorialTabScreens';
+import { GoBackRow } from '../components/GoBack';
 
 // The Tutorial's explain-only steps (Test tab, screens/OnboardingLab): a
 // small drawn phone screen plus Mapr's bubbles, for steps the sandbox can't
@@ -111,8 +112,10 @@ export function TabScreen({ stop, live = false }) {
 // One stop per tab; tap a tab in the drawn bar to jump to it.
 // `stops` picks the tabs to show (Official Onboarding tours Map and
 // Itinerary only); every other tutorial shows all five.
-export function TutorialTabs({ onDone, stops = TABS }) {
-  const [i, setI] = useState(0);
+// initialTab: open on another tab (onboarding's Go Back from the closing
+// photo lands on the last one).
+export function TutorialTabs({ onDone, stops = TABS, initialTab = 0 }) {
+  const [i, setI] = useState(() => Math.min(Math.max(0, initialTab), stops.length - 1));
   const stop = stops[i];
   const last = i === stops.length - 1;
   return (
@@ -180,8 +183,9 @@ export function LabNotes({ data, set, onDone }) {
 }
 
 // googleFirst (Official Onboarding): Sign up with Google on top, the email
-// form under it.
-export function LabSignUp({ data, set, onDone, googleFirst = false }) {
+// form under it. onGoBack (Official Onboarding): Go Back, left of Create
+// Account.
+export function LabSignUp({ data, set, onDone, googleFirst = false, onGoBack = null }) {
   const [error, setError] = useState('');
   const submit = (e) => {
     e.preventDefault();
@@ -245,9 +249,11 @@ export function LabSignUp({ data, set, onDone, googleFirst = false }) {
           </Link>
           .
         </p>
-        <button className="btn btn-primary btn-block" type="submit">
-          Create Account
-        </button>
+        <GoBackRow onBack={onGoBack}>
+          <button className="btn btn-primary btn-block" type="submit">
+            Create Account
+          </button>
+        </GoBackRow>
       </form>
       {!googleFirst && (
         <>
