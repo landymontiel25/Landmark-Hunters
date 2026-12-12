@@ -438,6 +438,19 @@ the PR that finishes it.
     coordinates and photos pointed to the San Lorenzo church.
   - `catalog:el-escorial:casita-del-infante` (location): its longitude
     (-4.165) looks about 1 km west of the Casita de Arriba; verify.
+- **Frankfurt audit (2026-12-12, wrong photos out; no photo added):** every
+  stored photo of the Frankfurt catalog (`landmarks.frankfurt.js`; no packs)
+  was reviewed by eye. The 3 WRONG photos came off with their credits: a
+  world map and an airliner in flight on `frankfurt-airport` (it keeps its
+  other photos), and the one photo on `european-central-bank` (the Euro sign
+  sculpture at Willy-Brandt-Platz), which is now in `photoless.json`. Replacements come in a later PR after a
+  by-eye review.
+
+  | City | Checked | OK | Wrong | Unsure | Photos removed | Now photo-less |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Frankfurt | 34 | 31 | 3 | 0 | 3 | 1 |
+
+  No shared-photo groups, no conflicts, no place-level flags.
 
 ## City picker flicker in onboarding (2026-12-10)
 
