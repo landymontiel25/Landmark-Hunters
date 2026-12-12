@@ -7,9 +7,10 @@ import './GoBack.css';
 // the same height as the main button beside it and at least 44 pt.
 // Shared by the real onboarding and the Test tab's simulation, which run
 // the same screens (OfficialOnboardingFlow.jsx).
-export function GoBackButton({ onClick }) {
+// disabled: off while the screen's own work runs (a sign-up in flight).
+export function GoBackButton({ onClick, disabled = false }) {
   return (
-    <button type="button" className="go-back" onClick={onClick}>
+    <button type="button" className="go-back" disabled={disabled} onClick={onClick}>
       Go Back
     </button>
   );
@@ -17,11 +18,12 @@ export function GoBackButton({ onClick }) {
 
 // The button row: Go Back on the left, the screen's own button (children)
 // taking the rest. Without onBack it's just the children, as before.
-export function GoBackRow({ onBack, className = '', children }) {
+// disabled turns Go Back off (the main button keeps its own state).
+export function GoBackRow({ onBack, disabled = false, className = '', children }) {
   if (!onBack) return children;
   return (
     <div className={`go-back-row ${className}`.trim()}>
-      <GoBackButton onClick={onBack} />
+      <GoBackButton onClick={onBack} disabled={disabled} />
       {children}
     </div>
   );

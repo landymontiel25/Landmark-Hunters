@@ -1780,6 +1780,22 @@ describe('Onboarding: Go Back (owner, 2026-12-11)', () => {
     expect(lastStep()).toBe('commit');
   });
 
+  it('restarted on the summary after a win: no Go Back (the win is gone from memory, so no second check-in); without a win it has one', async () => {
+    const atSummary = (winPoints) => ({ onboardingSource: 'signup', onboardingProgress: { version: ONBOARDING_VERSION, step: 'commit', trip: TRIP, winPoints } });
+    let el = await renderFlow({ profile: atSummary(100), isNew: true, coords: AT_STOP_A });
+    expect(el.textContent).toContain('We built your Miami day around you.');
+    expect(goBack(el)).toBeUndefined();
+    expect(button(el, 'Next')).toBeTruthy();
+    act(() => root.unmount());
+    container.remove();
+    vi.resetModules();
+    el = await renderFlow({ profile: atSummary(0), isNew: true, coords: AT_STOP_A });
+    expect(el.textContent).toContain('We built your Miami day around you.');
+    await click(goBack(el));
+    expect(lastStep()).toBe('checkin');
+    expect(el.textContent).toContain('Your first check-in');
+  });
+
   it('"Not there yet", then Go Back from the summary: the check-in again', async () => {
     const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
     await toCheckin(el);

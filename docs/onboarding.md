@@ -128,7 +128,10 @@ hometown), the tour's last tab (from the photo), the hometown pick (from
 "How did you hear"). None where going back can't undo what's done: the
 check-in (the trip is already saved), the tour's first tab and the phone
 check (the account exists), "I'll remember it" (the hometown is saved) and
-Mapr Pro's screens. The lab logs it as "Go Back".
+Mapr Pro's screens. Nor on a summary reopened after a restart when the run
+won points (`winPoints`) but the win isn't in memory: going back would offer
+the check-in again. Go Back on the sign-up form is off while it's busy. The
+lab logs it as "Go Back".
 
 Location is While Using only: onboarding never asks for Always
 (`ALWAYS_LOCATION_ON` is off).

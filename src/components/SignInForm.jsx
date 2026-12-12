@@ -229,7 +229,8 @@ export default function SignInForm({ onSignedUp, onSwitchedToExisting, initialMo
             .
           </p>
         )}
-        <GoBackRow onBack={onGoBack}>
+        {/* Go Back waits while a sign-up or sign-in is in flight. */}
+        <GoBackRow onBack={onGoBack} disabled={busy}>
           <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
             {mode === 'signup' ? 'Create Account' : 'Sign In'}
           </button>

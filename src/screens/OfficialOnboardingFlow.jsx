@@ -504,7 +504,13 @@ function FlowStep({
     return <PhoneVerifyScreen onVerified={onPhoneVerified} />;
   }
 
-  if (step === 'commit') return <Commit mode={mode} trip={trip} onBack={back} onNext={(target, why) => (target ? go(target, why) : next(why))} />;
+  if (step === 'commit') {
+    // A win this run that isn't in memory (the app restarted on the
+    // summary: the host still holds its points): going back would offer the
+    // check-in again, so no Go Back.
+    const winLost = !result.win && winPoints > 0;
+    return <Commit mode={mode} trip={trip} onBack={winLost ? null : back} onNext={(target, why) => (target ? go(target, why) : next(why))} />;
+  }
 
   if (step === 'signup') {
     return (

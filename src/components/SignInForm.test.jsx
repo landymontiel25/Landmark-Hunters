@@ -99,3 +99,38 @@ describe('SignInForm sign-up result (signUpEmail returns { user, switchedToExist
     expect(onSignedUp).not.toHaveBeenCalled();
   });
 });
+
+describe('SignInForm Go Back (onboarding, 2026-12-11)', () => {
+  const goBack = () => container.querySelector('button.go-back');
+
+  it('none without onGoBack (Profile)', async () => {
+    await renderForm(vi.fn(), { props: { initialMode: 'signup' } });
+    expect(goBack()).toBeNull();
+  });
+
+  it('left of Create Account, and off while the sign-up is in flight', async () => {
+    let finish;
+    const signUpEmail = vi.fn(() => new Promise((r) => (finish = r)));
+    const onGoBack = vi.fn();
+    await renderForm(vi.fn(), { signUpEmail, props: { initialMode: 'signup', onGoBack } });
+    expect([...goBack().parentElement.children].map((b) => b.textContent)).toEqual(['Go Back', 'Create Account']);
+    expect(goBack().disabled).toBe(false);
+    await act(async () => {
+      type(container.querySelector('#name'), 'Ann');
+      type(container.querySelector('#email'), 'a@b.co');
+      type(container.querySelector('#password'), 'pw123456');
+      container.querySelector('input[name="age-confirmed"]').click();
+    });
+    await act(async () => {
+      container.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    expect(signUpEmail).toHaveBeenCalledTimes(1);
+    expect(goBack().disabled).toBe(true);
+    await act(async () => goBack().click());
+    expect(onGoBack).not.toHaveBeenCalled();
+    await act(async () => finish({ user: { uid: 'G' }, switchedToExisting: false }));
+    expect(goBack().disabled).toBe(false);
+    await act(async () => goBack().click());
+    expect(onGoBack).toHaveBeenCalledTimes(1);
+  });
+});
