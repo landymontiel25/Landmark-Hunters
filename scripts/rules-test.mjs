@@ -1865,6 +1865,45 @@ await reset();
   });
 }
 
+// Phone verification at sign-up is off (PHONE_VERIFY_AT_SIGNUP in
+// src/lib/featureFlags.js, owner 2026-12-11). No rule reads a phone number
+// (no phone_number claim, no 'phone' sign-in provider): a fresh email +
+// password account, email unverified and no number, does everything a normal
+// user does. Admin and dashboard access still need a verified email, with or
+// without a number on the token.
+console.log('no phone needed: normal writes without a verified number');
+await reset();
+{
+  const fresh = (uid) => env.authenticatedContext(uid, { email: `${uid}@fake.test`, email_verified: false, firebase: { sign_in_provider: 'password' } }).firestore();
+  await t('an account with no number (email unverified) saves its profile, a check-in, a rating and a group trip', async () => {
+    const db = fresh('nia');
+    await assertSucceeds(setDoc(doc(db, 'users/nia'), { uid: 'nia', public: false }, { merge: true }));
+    await assertSucceeds(setDoc(doc(db, 'checkins/nia_lm'), ck({ userId: 'nia' })));
+    const b = writeBatch(db);
+    b.set(doc(db, 'landmark_ratings/lm'), { landmarkId: 'lm', sum: 5, count: 1, avg: 5, updatedAt: serverTimestamp() }, { merge: true });
+    b.set(doc(db, 'reviews/nia_lm'), { userId: 'nia', landmarkId: 'lm', stars: 5, ratingTier: 'highly-recommend', comment: '', hidden: false, visibility: 'private' });
+    await assertSucceeds(b.commit());
+    await assertSucceeds(setDoc(doc(db, 'group_trips/nia-trip'), { ownerUid: 'nia', memberUids: ['nia'], memberNames: { nia: 'Nia' }, name: 'My trip', regionId: 'miami', landmarkIds: [] }));
+  });
+  await t('an older account with a verified number still does the same (nobody locked out)', async () => {
+    const db = env.authenticatedContext('pat', { email: 'pat@x.com', email_verified: true, phone_number: '+13055550100', firebase: { sign_in_provider: 'password' } }).firestore();
+    await assertSucceeds(setDoc(doc(db, 'checkins/pat_lm'), ck({ userId: 'pat' })));
+    await assertSucceeds(setDoc(doc(db, 'users/pat'), { uid: 'pat', public: false }, { merge: true }));
+  });
+  await t('a verified number never stands in for a verified email: the admin email unverified is not admin or dashboard', async () => {
+    await seed(async (adb) => {
+      await setDoc(doc(adb, 'checkins/erin_lm'), { userId: 'erin', points: 0, region: 'r', landmarkId: 'lm' });
+      await setDoc(doc(adb, 'dashboard_access/admins'), { emails: [ADMIN_EMAIL], updatedAt: 1, updatedBy: ADMIN_EMAIL });
+    });
+    const withPhone = env.authenticatedContext('adm', { email: ADMIN_EMAIL, email_verified: false, phone_number: '+13055550100', firebase: { sign_in_provider: 'phone' } }).firestore();
+    await assertFails(getDoc(doc(withPhone, 'checkins/erin_lm')));
+    await assertFails(getDoc(doc(withPhone, 'dashboard_access/admins')));
+    const verified = env.authenticatedContext('adm', { email: ADMIN_EMAIL, email_verified: true }).firestore();
+    await assertSucceeds(getDoc(doc(verified, 'checkins/erin_lm')));
+    await assertSucceeds(getDoc(doc(verified, 'dashboard_access/admins')));
+  });
+}
+
 // Security pass item 5 (2026-12-03): text other people see is plain text.
 // plainText() in firestore.rules refuses a "<" right before a letter, "/",
 // "!" or "?" (an HTML-like tag); a "<" anywhere else still passes.

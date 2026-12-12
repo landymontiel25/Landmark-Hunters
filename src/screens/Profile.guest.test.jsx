@@ -22,8 +22,10 @@ const auth = { value: null };
 const phoneApi = { send: vi.fn(async () => ({ verificationId: 'vid' })), confirm: vi.fn(async () => ({})) };
 
 // A guest (iPhone app, before sign-up) on the Profile tab: "I already have an
-// account" in onboarding lands here.
-async function render({ user, isGuest, profile = { onboardingSource: 'signup' } }) {
+// account" in onboarding lands here. phoneVerify: PHONE_VERIFY_AT_SIGNUP
+// (featureFlags.js) on; off by default, like the real switch.
+async function render({ user, isGuest, profile = { onboardingSource: 'signup' }, phoneVerify = false }) {
+  vi.doMock('../lib/featureFlags', async (orig) => ({ ...(await orig()), PHONE_VERIFY_AT_SIGNUP: phoneVerify }));
   // Stable references, like the real contexts: new objects on every render
   // would re-fire Profile's effects forever.
   auth.value = { user, isGuest, loading: false, firebaseEnabled: true, signOutUser: vi.fn() };
@@ -126,9 +128,9 @@ describe('Profile for a guest', () => {
   });
 });
 
-describe('Profile: the phone gate for a new account', () => {
+describe('Profile: the phone gate for a new account (switch on)', () => {
   it('a new account with no number (relaunched mid-flow) sees "Verify your number", not onboarding, until the code is confirmed', async () => {
-    const el = await render({ user: { uid: 'u', emailVerified: true, isAnonymous: false, phoneNumber: null }, isGuest: false });
+    const el = await render({ user: { uid: 'u', emailVerified: true, isAnonymous: false, phoneNumber: null }, isGuest: false, phoneVerify: true });
     expect(el.textContent).toContain('Verify your number');
     expect(el.textContent).not.toContain('ONBOARDING FLOW');
     expect(button(el, 'Skip')).toBeFalsy();
@@ -139,7 +141,7 @@ describe('Profile: the phone gate for a new account', () => {
   });
 
   it('right after sign-up: the phone screen, then onboarding', async () => {
-    const el = await render({ user: null, isGuest: false, profile: {} });
+    const el = await render({ user: null, isGuest: false, profile: {}, phoneVerify: true });
     expect(el.textContent).toContain('SIGN IN FORM');
     await act(async () => button(el, 'CREATE ACCOUNT').click());
     expect(el.textContent).toContain('Verify your number');
@@ -150,8 +152,26 @@ describe('Profile: the phone gate for a new account', () => {
 
   it('an account that finished onboarding is never asked', async () => {
     const { ONBOARDING_VERSION } = await import('../lib/onboardingVersion');
-    const el = await render({ user: { uid: 'u', emailVerified: true, isAnonymous: false, phoneNumber: null }, isGuest: false, profile: { onboardingSource: 'signup', onboardingVersion: ONBOARDING_VERSION } });
+    const el = await render({ user: { uid: 'u', emailVerified: true, isAnonymous: false, phoneNumber: null }, isGuest: false, profile: { onboardingSource: 'signup', onboardingVersion: ONBOARDING_VERSION }, phoneVerify: true });
     expect(el.textContent).not.toContain('Verify your number');
     expect(el.textContent).not.toContain('ONBOARDING FLOW');
+  });
+});
+
+// PHONE_VERIFY_AT_SIGNUP off (owner, 2026-12-11): no number, no code.
+describe('Profile: no phone gate while the switch is off', () => {
+  it('right after an email + password sign-up: straight into onboarding', async () => {
+    const el = await render({ user: null, isGuest: false, profile: {} });
+    await act(async () => button(el, 'CREATE ACCOUNT').click());
+    expect(el.textContent).toContain('ONBOARDING FLOW');
+    expect(el.textContent).not.toContain('Verify your number');
+    expect(el.querySelector('input[type="tel"]')).toBeNull();
+    expect(phoneApi.send).not.toHaveBeenCalled();
+  });
+
+  it('a new account with no number that was sitting on the phone screen goes on into onboarding', async () => {
+    const el = await render({ user: { uid: 'u', emailVerified: false, isAnonymous: false, phoneNumber: null }, isGuest: false });
+    expect(el.textContent).toContain('ONBOARDING FLOW');
+    expect(el.textContent).not.toContain('Verify your number');
   });
 });

@@ -17,3 +17,13 @@ export const SHOW_PROFILE_BADGES = true;
 // watcher. The native plugin and the Always purpose string are out of the iOS
 // build, so turning this back on also needs them added back (docs/open-work.md).
 export const ALWAYS_LOCATION_ON = false;
+
+// "Verify your number" after sign-up (owner, 2026-12-11: sign-up must not ask
+// for a phone number or a text-message code while onboarding is tested with
+// fake accounts). Off: no phone screen, no code, no reCAPTCHA, nothing in
+// the way of account creation or onboarding, including for accounts that were
+// sitting on the phone screen. needsPhoneVerify (lib/needsPhoneVerify.js)
+// reads it, and every phone gate goes through that. The "Verified visit"
+// badge and the referral payout's phone check are their own things and still
+// run. Turning it back on: set this to true (docs/open-work.md).
+export const PHONE_VERIFY_AT_SIGNUP = false;

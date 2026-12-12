@@ -1,9 +1,38 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { PHONE_VERIFY_AT_SIGNUP } from './featureFlags';
 import { markPhoneVerified, needsPhoneVerify } from './needsPhoneVerify';
+
+// The switch (featureFlags.js), flipped per test: the real file keeps it off.
+const flag = vi.hoisted(() => ({ on: true }));
+vi.mock('./featureFlags', async (orig) => ({
+  ...(await orig()),
+  get PHONE_VERIFY_AT_SIGNUP() {
+    return flag.on;
+  },
+}));
 
 const fresh = { uid: 'u1', isAnonymous: false, email: 'a@b.co', phoneNumber: null };
 
-describe('needsPhoneVerify', () => {
+describe('needsPhoneVerify: PHONE_VERIFY_AT_SIGNUP off (owner, 2026-12-11)', () => {
+  beforeEach(() => {
+    flag.on = false;
+  });
+  afterEach(() => {
+    flag.on = true;
+  });
+
+  it('the mock flips the switch the module reads', () => {
+    expect(PHONE_VERIFY_AT_SIGNUP).toBe(false);
+  });
+
+  it('never asks anyone, not even a brand-new account with no number', () => {
+    expect(needsPhoneVerify(fresh, { newAccount: true })).toBe(false);
+    expect(needsPhoneVerify({ ...fresh, uid: 'u-mid' }, { newAccount: true })).toBe(false);
+    expect(needsPhoneVerify(fresh)).toBe(false);
+  });
+});
+
+describe('needsPhoneVerify (switch on)', () => {
   it('is true for a new, signed-in, non-anonymous account with no phone number', () => {
     expect(needsPhoneVerify(fresh, { newAccount: true })).toBe(true);
   });

@@ -6,6 +6,16 @@
 // off.
 export const TURNED_OFF = [
   {
+    name: 'Phone verification at sign-up ("Verify your number")',
+    hides: 'The "Verify your number" screen after sign-up: no phone number field, no text-message code, no reCAPTCHA. Any email and password signs up and goes through onboarding to the map, and accounts that were sitting on the phone screen go straight on.',
+    keeps: 'The phone screen and Firebase phone auth code stay. The "Verified visit" badge on ratings still shows (it comes from verified check-ins, not phone numbers), and the referral bonus still needs a verified number to pay. No database rule ever needed a number, so nothing there changed. Turning it back on: set the switch to true (docs/open-work.md).',
+    since: '2026-12-11',
+    // To be filled in with the PR number once it is opened.
+    pr: 'to be filled in',
+    file: 'src/lib/featureFlags.js',
+    check: 'PHONE_VERIFY_AT_SIGNUP = false',
+  },
+  {
     name: 'Always location (Background Location)',
     hides: 'The "Always Know Where You Are" onboarding step and the Settings "Background Location" card. The app never asks for Always and never reads location with the app closed; the background watcher never starts.',
     keeps: 'While Using location (map, picks, check-ins, routes) works as before. The JS code stays, but the native plugin (@capacitor-community/background-geolocation), the Always purpose string and the location background mode are out of the iOS build, so turning it back on needs those added back too.',
