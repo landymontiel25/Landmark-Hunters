@@ -486,6 +486,43 @@ the PR that finishes it.
   (none left): four generic ice-cream stock photos shared by
   `heladeria-mistura` and `heladeria-veneta` were WRONG for both and came
   off both, leaving both photo-less. No conflicts, no place-level flags.
+- **Milan audit (2026-12-12, wrong photos out; no photo added):** every
+  stored photo of the Milan / Monza catalog (`landmarks.milan.js`; no packs)
+  was reviewed by eye in two batches; a second reviewer spot-checked
+  milan-2 and confirmed it (one photo, curva-parabolica-monza's fourth,
+  downgraded from WRONG to UNSURE, so removed either way). WRONG and UNSURE
+  photos came off their place with their credits; places left with none are
+  in `photoless.json` ("Photo audit 2026-12-11: ..."). Fewer photos changed
+  which stops the onboarding days pick, so
+  `scripts/build-onboarding-routes.mjs` was re-run (`onboardingRoutes.json`:
+  only the 13 new Milan legs added; stored legs unchanged). Replacements
+  come in a later PR after a by-eye review.
+
+  | City | Checked | OK | Wrong | Unsure | Photos removed | Now photo-less |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Milan / Monza | 322 | 172 | 124 | 26 | 150 | 18 |
+
+  All 18 Milan groups in `photoDupes.pending.json` were resolved and removed
+  (none left). Nine photos stay on the one place they show: the two Piazza
+  del Duomo views on `piazza-del-duomo`, the cathedral from the piazza on
+  `duomo-di-milano`, `Autodromo_Monza.jpg` on `autodromo-nazionale-monza`,
+  the Monza circuit satellite view on `monza-park`, the Iron Crown on
+  `cappella-di-teodolinda-corona-ferrea`, and the four Via Italia house
+  photos on `via-italia-monza` (off `antica-trattoria-delluva-monza`). The
+  other nine (the Galleria interiors shared by the restaurants and cafés
+  inside it, generic gelato photos, and two Villa Reale photos shared with
+  `derby-grill-monza`) came off every place. No photo was marked right for
+  two places.
+
+  Flagged, not changed (place-level problems seen during the review):
+  - `catalog:milan:the-last-supper` (category): an artwork, not a place; the
+    real place is the Santa Maria delle Grazie refectory, which is listed
+    too.
+  - `catalog:milan:duomo-rooftops` (location): 45.4643,9.1901 is west of the
+    cathedral in the piazza, not on the roof.
+  - `catalog:milan:via-italia-monza` (location): 45.6094,9.2738 is in Monza
+    Park, about 2.7 km north of Via Italia in the center (about
+    45.584,9.274).
 
 ## City picker flicker in onboarding (2026-12-10)
 
