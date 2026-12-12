@@ -55,7 +55,7 @@ export const PLACE_PACKS = [
   {
     "region": "miami",
     "category": "food",
-    "file": "places/miami/food.590661b00e.json",
+    "file": "places/miami/food.a988fa0d9c.json",
     "count": 543
   },
   {

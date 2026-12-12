@@ -29,7 +29,7 @@ export const KEYBISCAYNE_LANDMARKS = [
     cost: "$",
     neighborhood: "North Key Biscayne",
     firstTimerPriority: "High",
-    images: ["https://commons.wikimedia.org/wiki/Special:FilePath/Crandon_Park_Modified.jpg?width=1200","https://commons.wikimedia.org/wiki/Special:FilePath/Crandon_Beach.jpg?width=1200","https://commons.wikimedia.org/wiki/Special:FilePath/Crandon_Park_-_panoramio.jpg?width=1200","https://commons.wikimedia.org/wiki/Special:FilePath/Crandon_Park_beach%2C_FL.jpg?width=1200"],
+    images: ["https://commons.wikimedia.org/wiki/Special:FilePath/Crandon_Park_Modified.jpg?width=1200","https://commons.wikimedia.org/wiki/Special:FilePath/Crandon_Park_-_panoramio.jpg?width=1200","https://commons.wikimedia.org/wiki/Special:FilePath/Crandon_Park_beach%2C_FL.jpg?width=1200"],
     name: "Crandon Park and Beach",
     region: 'miami',
     lat: 25.71021944,

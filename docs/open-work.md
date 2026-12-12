@@ -200,19 +200,26 @@ the PR that finishes it.
   `photoless.json` ("Photo audit 2026-12-11: ..."). Replacements come in a
   later PR after a by-eye review. Fewer photos changed which stops the
   onboarding days pick, so `scripts/build-onboarding-routes.mjs` was re-run
-  (`onboardingRoutes.json`).
+  (`onboardingRoutes.json`: only the new legs added; stored legs unchanged).
 
   | City | Checked | OK | Wrong | Unsure | Photos removed | Now photo-less |
   | --- | --- | --- | --- | --- | --- | --- |
-  | Miami (incl. Coral Gables, Key Biscayne) | 413 | 255 | 125 | 33 | 158 (117 catalog, 41 packs) | 57 (16 catalog, 41 packs) |
+  | Miami (incl. Coral Gables, Key Biscayne) | 413 | 255 | 125 | 33 | 160 (118 catalog, 42 packs) | 58 (16 catalog, 42 packs) |
 
-  Six shared-photo groups were resolved and left `photoDupes.pending.json`.
-  Two stay there because the review marked the photo right for both places;
-  a person has to pick one: `Crandon_Beach.jpg` (`catalog:miami:crandon-park`
-  and the pack's Crandon Beach `pack:miami:osm-w300186528`) and
-  `El_Palacio_de_los_Jugos_-_May_2021_Coral_Terrace.jpg`
-  (`catalog:miami:el-palacio-de-los-jugos` and
-  `pack:miami:osm-n6059013271`, a different branch's coordinates).
+  Eight shared-photo groups were resolved and left `photoDupes.pending.json`.
+  Two of them the review had marked right for both places; decided after
+  it (one photo shows one place): `Crandon_Beach.jpg` stays on the pack's
+  Crandon Beach (`pack:miami:osm-w300186528`, the beach in the photo) and
+  came off `catalog:miami:crandon-park` (it keeps its 3 other photos);
+  `El_Palacio_de_los_Jugos_-_May_2021_Coral_Terrace.jpg` stays on
+  `catalog:miami:el-palacio-de-los-jugos` (Coral Terrace coordinates) and
+  came off `pack:miami:osm-n6059013271` (a different branch, now photo-less).
+
+  Open: `news-cafe` is now photo-less and is stop 2 of the onboarding intro
+  map (`INTRO_DAY_IDS`). `RouteMap`'s pin draws `<img src="">` for a stop
+  with no stored photo, so its round 46 px photo is an empty white ring with
+  the satellite map showing through (the number and name still show). The
+  intro stops are the owner's call; not changed here.
 
   Flagged, not changed (place-level problems seen during the review):
   - `catalog:miami:calle-ocho` (location): 25.766425,-80.193117 is SW 8th St
