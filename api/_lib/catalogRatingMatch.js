@@ -1,6 +1,6 @@
 import { classifyMatch } from './ratingMatch.js';
 import { searchGoogleText } from './customRatingMatch.js';
-import { readPlaceId, writePlaceId, placeIdKey, isFresh } from './placeLookup.js';
+import { readPlaceId, writePlaceId, placeIdKey, isFresh, PHOTO_ORIGIN } from './placeLookup.js';
 import { PLACE_ID_NO_MATCH_RETRY_MS } from './placeIdConstants.js';
 import { placeTypeFor } from '../../src/lib/presence.js';
 import { googleMatchFor } from './googleMatchHint.js';
@@ -33,7 +33,10 @@ export async function catalogGooglePlaceId(
   if (doc?.status === 'ok' && typeof doc.placeId === 'string' && doc.placeId) return doc.placeId;
   const hint = googleMatchFor(region, id, typeof name === 'string' ? name.trim().slice(0, 200) : '');
   // A "no match" from before the landmark had its Google name says nothing about that name.
-  if (doc?.status === 'no-match' && (!hint || doc.hinted) && isFresh(doc, PLACE_ID_NO_MATCH_RETRY_MS)) return null;
+  // One the photo route wrote (origin 'photo', or `v`, which only it writes)
+  // only says its strict photo search found nothing: the rating looks for itself.
+  const photoNoMatch = doc?.origin === PHOTO_ORIGIN || doc?.v != null;
+  if (doc?.status === 'no-match' && !photoNoMatch && (!hint || doc.hinted) && isFresh(doc, PLACE_ID_NO_MATCH_RETRY_MS)) return null;
   if (typeof name !== 'string' || !name.trim() || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
 
   const landmark = { name: name.trim().slice(0, 200), lat, lng, categories };
@@ -42,7 +45,7 @@ export async function catalogGooglePlaceId(
     // googleMatchHint.js: the landmark names its Google listing.
     const hits = await search({ ...landmark, name: hint.name });
     found = hits.find((c) => Number.isFinite(c.lat) && distanceMeters(lat, lng, c.lat, c.lng) <= hint.withinMeters && namesMatch(hint.name, c.name)) || null;
-    await write(key, { status: found ? 'ok' : 'no-match', placeId: found ? String(found.id) : null, matchedName: landmark.name, lat, lng, hinted: true, ...(found ? { match: 'hinted' } : {}) });
+    await write(key, { status: found ? 'ok' : 'no-match', placeId: found ? String(found.id) : null, matchedName: landmark.name, lat, lng, hinted: true, ...(found ? { match: 'hinted' } : {}), origin: 'rating' });
     return found ? String(found.id) : null;
   }
   const match = classifyMatch(landmark, await search(landmark));
@@ -54,6 +57,11 @@ export async function catalogGooglePlaceId(
   // photo route's strict rule (an area up to a kilometer or more off). The
   // photo route keeps this ID for ratings but checks a photo strictly on its
   // own (place-photo.js, photoMatch).
-  await write(key, found ? { status: 'ok', placeId: String(found.id), matchedName: found.name || landmark.name, lat, lng, match: 'rating' } : { status: 'no-match', placeId: null, matchedName: landmark.name, lat, lng });
+  await write(
+    key,
+    found
+      ? { status: 'ok', placeId: String(found.id), matchedName: found.name || landmark.name, lat, lng, match: 'rating', origin: 'rating' }
+      : { status: 'no-match', placeId: null, matchedName: landmark.name, lat, lng, origin: 'rating' }
+  );
   return found ? String(found.id) : null;
 }

@@ -15,7 +15,7 @@ describe('catalogGooglePlaceId', () => {
   it('matches a sure candidate once and saves only the ID', async () => {
     const d = deps();
     expect(await catalogGooglePlaceId(art, d)).toBe('ChIJart');
-    expect(d.write).toHaveBeenCalledWith('miami__art-deco', { status: 'ok', placeId: 'ChIJart', matchedName: 'Art Deco Historic District', lat: art.lat, lng: art.lng, match: 'rating' });
+    expect(d.write).toHaveBeenCalledWith('miami__art-deco', { status: 'ok', placeId: 'ChIJart', matchedName: 'Art Deco Historic District', lat: art.lat, lng: art.lng, match: 'rating', origin: 'rating' });
   });
 
   it('a district whose Google pin sits farther off than the sure radius is still matched', async () => {
@@ -34,6 +34,16 @@ describe('catalogGooglePlaceId', () => {
     const d = deps({ search: vi.fn(async () => [{ id: 'ChIJother', name: 'Cafe Roma', lat: 25.78 + 0.0055, lng: -80.13 }]) });
     expect(await catalogGooglePlaceId(shop, d)).toBeNull();
     expect(d.write).toHaveBeenCalledWith('miami__cafe', expect.objectContaining({ status: 'no-match', placeId: null }));
+  });
+
+  // The photo route's no-match only says its strict photo search found
+  // nothing; it must never hide a rating (2026-12-11).
+  it("ignores the photo route's no-match (origin 'photo', or a v) and matches for itself", async () => {
+    for (const doc of [{ status: 'no-match', origin: 'photo', v: 2 }, { status: 'no-match', v: 2 }]) {
+      const d = deps({ read: vi.fn(async () => ({ ...doc, verifiedAt: Date.now() - 1000 })) });
+      expect(await catalogGooglePlaceId(art, d)).toBe('ChIJart');
+      expect(d.search).toHaveBeenCalled();
+    }
   });
 
   it('remembers a no-match for 30 days, then tries again', async () => {

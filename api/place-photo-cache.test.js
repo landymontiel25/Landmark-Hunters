@@ -78,6 +78,7 @@ const seeded = (over = {}) => ({
   source: 'text-search',
   status: 'ok',
   match: 'strict',
+  origin: 'photo',
   verifiedAt: { toMillis: () => Date.now() - DAY },
   ...over,
 });
@@ -115,9 +116,9 @@ describe('place-ID cache', () => {
     expect(r.json.url).toBe(PHOTO_URI);
     expect(calls('searchText')).toHaveLength(1);
     const doc = store.get(KEY);
-    expect(doc).toMatchObject({ placeId: 'ChIJnew', matchedName: 'Liberty Bell Center', lat: 39.9496, lng: -75.1503, source: 'text-search', status: 'ok', match: 'strict' });
+    expect(doc).toMatchObject({ placeId: 'ChIJnew', matchedName: 'Liberty Bell Center', lat: 39.9496, lng: -75.1503, source: 'text-search', status: 'ok', match: 'strict', origin: 'photo' });
     // no photo data of any kind in the cache doc
-    expect(Object.keys(doc).sort()).toEqual(['lat', 'lng', 'match', 'matchedName', 'placeId', 'source', 'status', 'verifiedAt']);
+    expect(Object.keys(doc).sort()).toEqual(['lat', 'lng', 'match', 'matchedName', 'origin', 'placeId', 'source', 'status', 'verifiedAt']);
     const dump = JSON.stringify(doc);
     expect(dump).not.toContain('photos/');
     expect(dump).not.toContain('googleusercontent');
@@ -153,6 +154,20 @@ describe('place-ID cache', () => {
     expect(calls('/v1/places/')).toHaveLength(1);
     expect(calls('searchText')).toHaveLength(1);
     expect(store.get(KEY).placeId).toBe('ChIJnew');
+  });
+
+  // Its own doc may go when its ID is obsolete, but the no-match written
+  // after must never hide the landmark's Google rating.
+  it("a 404 on the photo route's own doc, then no match: ratings are not blocked", async () => {
+    store.set(KEY, seeded());
+    mockApi({ detailsStatus: 404, places: [] });
+    expect((await call(CQ)).json.url).toBeNull();
+    expect(store.get(KEY)).toMatchObject({ status: 'no-match', origin: 'photo', v: 2 });
+    const { catalogGooglePlaceId } = await import('./_lib/catalogRatingMatch.js');
+    const search = vi.fn(async () => [{ id: 'ChIJrate', name: 'Liberty Bell Center', lat: 39.9496, lng: -75.1503 }]);
+    const id = await catalogGooglePlaceId({ region: 'sf', id: 'lm1', name: CQ.name, lat: 39.9496, lng: -75.1503, categories: ['history-culture'] }, { read: async () => store.get(KEY), write: vi.fn(), search });
+    expect(search).toHaveBeenCalled();
+    expect(id).toBe('ChIJrate');
   });
 
   it('a transient Place Details failure answers 502 and keeps the stored ID', async () => {
@@ -252,16 +267,31 @@ describe('place-ID cache', () => {
       expect(store.get(KEY)).toMatchObject({ status: 'ok', placeId: 'ChIJloose', photoMatch: 'none', photoPlaceId: null });
     });
 
-    it("keeps an old doc holding Google's own name (it passed namesMatch), or a hinted one", async () => {
-      store.set(KEY, seeded({ match: undefined, matchedName: 'The Liberty Bell Center Philadelphia' }));
+    // An old rating doc (catalogRatingMatch before `match`) holds Google's
+    // own name and may sit a kilometer off: never a photo as it is.
+    it("an old match-less doc holding Google's name gets no direct photo, only one through a strict verdict", async () => {
+      store.set(KEY, seeded({ match: undefined, origin: undefined, placeId: 'ChIJarea', matchedName: 'The Liberty Bell Center Philadelphia' }));
+      mockApi({ places: [] });
+      expect((await call(CQ)).json.url).toBeNull();
+      expect(calls('/v1/places/')).toHaveLength(0);
+      expect(store.get(KEY)).toMatchObject({ status: 'ok', placeId: 'ChIJarea', photoMatch: 'none' });
+      // A strict verdict found later serves the photo's own ID, never ChIJarea.
+      store.set(KEY, { ...store.get(KEY), photoCheckedAt: Date.now() - 31 * DAY });
+      mockApi();
+      expect((await call(CQ)).json.url).toBe(PHOTO_URI);
+      expect(store.get(KEY)).toMatchObject({ placeId: 'ChIJarea', photoMatch: 'strict', photoPlaceId: 'ChIJnew' });
       mockApi();
       await call(CQ);
-      expect(calls('searchText')).toHaveLength(0);
-      expect(calls('/v1/places/')[0][0]).toContain('/v1/places/ChIJold');
-      store.set(KEY, seeded({ match: undefined, hinted: true }));
+      expect(calls('/v1/places/')[0][0]).toContain('/v1/places/ChIJnew');
+      expect(globalThis.fetch.mock.calls.some(([u]) => String(u).includes('ChIJarea'))).toBe(false);
+    });
+
+    it('an old hinted doc without `match` is kept too', async () => {
+      store.set(KEY, seeded({ match: undefined, origin: undefined, hinted: true }));
       mockApi();
       await call(CQ);
-      expect(calls('searchText')).toHaveLength(0);
+      expect(calls('searchText')).toHaveLength(1);
+      expect(store.get(KEY)).toMatchObject({ placeId: 'ChIJold', photoPlaceId: 'ChIJnew' });
     });
 
     it('an old doc with an unknown match kind is never trusted for a photo', async () => {
@@ -324,6 +354,60 @@ describe('place-ID cache', () => {
       expect((await call(CQ)).json.url).toBe(PHOTO_URI);
       expect(calls('searchText')).toHaveLength(0);
       expect(calls('/v1/places/')[0][0]).toContain('/v1/places/ChIJhint');
+    });
+
+    it('a 404 on its photo ID clears only the verdict: the rating ID stays readable', async () => {
+      store.set(KEY, { ...ratingDoc(), photoMatch: 'strict', photoPlaceId: 'ChIJphoto', photoCheckedName: CQ.name, photoCheckedAt: Date.now() });
+      mockApi({ detailsStatus: 404, places: [] });
+      expect((await call(CQ)).json.url).toBeNull();
+      expect(calls('/v1/places/')[0][0]).toContain('/v1/places/ChIJphoto');
+      expect(calls('searchText')).toHaveLength(1);
+      expect(store.get(KEY)).toMatchObject({ status: 'ok', placeId: 'ChIJrating', match: 'rating', photoMatch: 'none', photoPlaceId: null });
+      const { catalogGooglePlaceId } = await import('./_lib/catalogRatingMatch.js');
+      const search = vi.fn();
+      expect(await catalogGooglePlaceId({ region: 'sf', id: 'lm1', name: CQ.name, lat: 39.9496, lng: -75.1503 }, { read: async () => store.get(KEY), write: vi.fn(), search })).toBe('ChIJrating');
+      expect(search).not.toHaveBeenCalled();
+    });
+
+    it('the known-ID path stores the known ID as the photo verdict and leaves the rating ID alone', async () => {
+      _setKnownPlaceIds({ 'sf/lm1': { googlePlaceId: 'ChIJknown' } });
+      store.set(KEY, ratingDoc());
+      mockApi();
+      expect((await call(CQ)).json.url).toBe(PHOTO_URI);
+      expect(calls('searchText')).toHaveLength(0);
+      expect(store.get(KEY)).toMatchObject({ status: 'ok', placeId: 'ChIJrating', match: 'rating', photoMatch: 'strict', photoPlaceId: 'ChIJknown' });
+    });
+
+    it('a strict verdict is not used for a request more than 250 m from the stored spot', async () => {
+      store.set(KEY, { ...ratingDoc(), photoMatch: 'strict', photoPlaceId: 'ChIJphoto', photoCheckedName: CQ.name, photoCheckedAt: Date.now() });
+      mockApi({ places: [] });
+      await call({ ...CQ, lat: '39.9536' }); // ~445 m north
+      expect(globalThis.fetch.mock.calls.some(([u]) => String(u).includes('ChIJphoto'))).toBe(false);
+      expect(calls('searchText')).toHaveLength(1);
+      expect(store.get(KEY).placeId).toBe('ChIJrating');
+    });
+
+    it('a strict verdict holds for 365 days, then is checked again', async () => {
+      const at = (days) => ({ ...ratingDoc(), photoMatch: 'strict', photoPlaceId: 'ChIJphoto', photoCheckedName: CQ.name, photoCheckedAt: Date.now() - days * DAY });
+      store.set(KEY, at(364));
+      mockApi();
+      await call(CQ);
+      expect(calls('searchText')).toHaveLength(0);
+      expect(calls('/v1/places/')[0][0]).toContain('/v1/places/ChIJphoto');
+      store.set(KEY, at(366));
+      mockApi();
+      await call(CQ);
+      expect(calls('searchText')).toHaveLength(1);
+      expect(store.get(KEY)).toMatchObject({ placeId: 'ChIJrating', photoPlaceId: 'ChIJnew' });
+    });
+
+    it("a 'none' found without the landmark's own Google name is checked again once it has one", async () => {
+      const { photoVerdictFor } = await import('./_lib/placeLookup.js');
+      const doc = { ...ratingDoc(), photoMatch: 'none', photoCheckedName: CQ.name, photoCheckedAt: Date.now(), photoHinted: false };
+      const opts = { noneMs: 30 * DAY, strictMs: 365 * DAY };
+      expect(photoVerdictFor(doc, CQ.name, 39.9496, -75.1503, opts)).toBe('none');
+      expect(photoVerdictFor(doc, CQ.name, 39.9496, -75.1503, { ...opts, hinted: true })).toBeNull();
+      expect(photoVerdictFor({ ...doc, photoHinted: true }, CQ.name, 39.9496, -75.1503, { ...opts, hinted: true })).toBe('none');
     });
 
     it("a stored verdict only answers the name that was searched", async () => {
