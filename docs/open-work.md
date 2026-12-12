@@ -471,6 +471,21 @@ the PR that finishes it.
   `piazza-giuseppe-garibaldi-menaggio`, Villa Erba on `villa-erba`, and the
   Isola Comacina banner on `isola-comacina-viewpoint`. No conflicts, no
   place-level flags.
+- **Madrid audit (2026-12-12, wrong photos out; no photo added):** every
+  stored photo of the Madrid catalog (`landmarks.madrid.js`; no packs) was
+  reviewed by eye in two batches. WRONG and UNSURE photos came off their
+  place with their credits; places left with none are in `photoless.json`
+  ("Photo audit 2026-12-11: ..."). Replacements come in a later PR after a
+  by-eye review.
+
+  | City | Checked | OK | Wrong | Unsure | Photos removed | Now photo-less |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Madrid | 283 | 204 | 56 | 23 | 79 | 9 |
+
+  All 4 Madrid groups in `photoDupes.pending.json` were resolved and removed
+  (none left): four generic ice-cream stock photos shared by
+  `heladeria-mistura` and `heladeria-veneta` were WRONG for both and came
+  off both, leaving both photo-less. No conflicts, no place-level flags.
 
 ## City picker flicker in onboarding (2026-12-10)
 
