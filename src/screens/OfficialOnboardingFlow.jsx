@@ -173,7 +173,7 @@ function SignupStep({ lab, guest, points = 0, initialPhase = null, onPhase, onSi
   const tabs = tourTabs(points);
   if (phase === 'form') {
     return (
-      <div className="nav-clear">
+      <div className="nav-clear oof-signup-form">
         <MaprSays lines={signupLines} />
         <MaprBubble>{emphasizeEveryTime(SAY.everyTime[0])}</MaprBubble>
         {lab ? (
@@ -296,12 +296,13 @@ function phoneGateOn({ mode, phoneNeeded, steps, step }) {
 
 // The Landmark Hunters logo at the top of every onboarding screen (owner,
 // 2026-12-11): the gold pin (public/logo.png, the header's mark) and the
-// name in small caps beside it. Not on "Verify your number" (a full-screen
-// sheet of its own, PhoneVerifyScreen) or where the step shows nothing
-// (the lab's coach preview has its own screen).
+// name in capitals beside it. Hidden from VoiceOver, so it isn't read out
+// on every step. Not on "Verify your number" (a full-screen sheet of its
+// own, PhoneVerifyScreen) or where the step shows nothing (the lab's coach
+// preview has its own screen).
 function OnboardingLogo() {
   return (
-    <div className="oo-logo">
+    <div className="oo-logo" aria-hidden="true">
       <img className="oo-logo-mark" src="/logo.png" alt="" width="186" height="240" decoding="async" />
       <span className="oo-logo-word">Landmark Hunters</span>
     </div>

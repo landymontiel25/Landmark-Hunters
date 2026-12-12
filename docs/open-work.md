@@ -31,12 +31,15 @@ the PR that finishes it.
   the summary, sign-up (form, tour, photo), hometown, "How did you hear",
   Mapr Pro's three screens and the lab's end card. Not on "Verify your
   number" (a fixed full-screen sheet of its own) or the lab's coach preview.
-- **Fit:** checked in Chromium at 375x667 and 390x844 (light and dark): no
-  screen scrolls. The steps that were already zoomed to fit zoom a little
-  more: at 375x667 "Pick landmarks" 0.912 to 0.876 and "Your First Trip"
-  with 12 stops 0.77 to 0.746; the sign-up form (1 to 0.989) and a 12-stop
-  summary (1 to 0.975) now zoom slightly. At 390x844 only the 12-stop
-  "Your First Trip" zooms (0.954 to 0.933). Not yet checked on a phone.
+- **Fit:** checked in Chromium at 375x667 and 390x844 (light and dark),
+  on the real route and the Test tab's Full screen: no screen scrolls and
+  nothing spills out of its box. The logo row is 40 pt (12 below it). The
+  steps that were already zoomed to fit zoom a little more: at 375x667
+  "Pick landmarks" 0.912 to 0.873 and "Your First Trip" with 12 stops 0.77
+  to 0.741; the sign-up form (1 to 0.982, now uncapped so the fit net zooms
+  it instead of it spilling) and a 12-stop summary (1 to 0.969) zoom
+  slightly. At 390x844 only the 12-stop "Your First Trip" zooms (0.954 to
+  0.931). Not yet checked on a phone.
 
 ## Status bar hidden in onboarding (2026-12-11, NOT verified on a phone)
 

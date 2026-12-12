@@ -389,6 +389,14 @@ body.onboarding-open .oof-signup .tut > *,
 .oof-full .oof-signup .tut > * {
   flex: none;
 }
+/* The form has nothing that can give up height, so it isn't capped: a
+   form taller than the room (a short phone, with the logo row above) would
+   spill out of a capped box. Uncapped, the step is its own height and the
+   fit-to-screen net zooms it to fit. */
+body.onboarding-open .oof-signup:has(> .oof-signup-form),
+.oof-full .oof-signup:has(> .oof-signup-form) {
+  max-height: none;
+}
 /* The tour: the phone's screen gives up height (380 down to 200). Its
    half-scale page is placed from the corners for the same reason as the
    map. */
@@ -536,14 +544,16 @@ body.onboarding-open .oof-signup .oo-hook-photo img,
 }
 
 /* ---------- The logo over every step (owner, 2026-12-11) ---------- */
-/* The gold pin (public/logo.png) and the name beside it, centred in one
-   36 pt row at the top of the step. The pin is the brand mark, so it keeps
-   its own gold; the name is black (white in dark mode), in the small
-   uppercase label style. Where the flow runs full screen the step below it
-   gets the screen less this row as its room (--oo-avail-h), so the steps'
-   own one-screen layouts still fit without scrolling. */
+/* The gold pin (public/logo.png) and the name beside it in capitals, in
+   the Label type (11/14, 600, 0.08em). One 40 pt row at the top of the
+   step: 4 above, the 24 pt pin, and 12 below, the section heading to
+   content gap, so the first bubble or title never touches it. The pin is
+   the brand mark, so it keeps its own gold; the name is black (white in
+   dark mode). Where the flow runs full screen the step below it gets the
+   screen less this row as its room (--oo-avail-h), so the steps' own
+   one-screen layouts still fit without scrolling. */
 .oo-fit {
-  --oo-logo-h: 36px;
+  --oo-logo-h: 40px;
 }
 .oo-logo {
   display: flex;
@@ -552,7 +562,7 @@ body.onboarding-open .oof-signup .oo-hook-photo img,
   gap: 8px;
   height: var(--oo-logo-h);
   box-sizing: border-box;
-  padding: 4px 16px 0;
+  padding: 4px 16px 12px;
   color: #0a0a0a;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -563,14 +573,14 @@ html[data-theme='dark'] .oo-logo {
 .oo-logo-mark {
   display: block;
   width: auto;
-  height: 28px;
+  height: 24px;
   flex-shrink: 0;
 }
 .oo-logo-word {
-  font-size: 13px;
-  line-height: 16px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
 }

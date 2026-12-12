@@ -362,6 +362,8 @@ describe('Onboarding: the planner-first flow (real)', () => {
     expect(logo()).toHaveLength(1);
     expect(logo()[0].querySelector('img').getAttribute('src')).toBe('/logo.png');
     expect(logo()[0].textContent).toBe('Landmark Hunters');
+    // Not read out by VoiceOver on every step.
+    expect(logo()[0].getAttribute('aria-hidden')).toBe('true');
     expect(el.querySelector('.oo-fit-box > .oo-step-logo')).not.toBeNull();
     await click(button(el, 'PITCH NEXT'));
     expect(logo()).toHaveLength(1);
@@ -877,6 +879,7 @@ describe('Onboarding: the X (owner, 2026-12-08)', () => {
     await click(x(el));
     expectQuitToMap(el);
     expect(events).toEqual(['hide', 'show']);
+    vi.doUnmock('../lib/statusBarHold');
   });
 
   it('a guest quitting ends the first run too', async () => {

@@ -198,6 +198,7 @@ describe('Official Onboarding (Test tab)', () => {
       expect(box.firstElementChild.classList.contains('oo-logo')).toBe(true);
       expect(logo()[0].querySelector('img').getAttribute('src')).toBe('/logo.png');
       expect(logo()[0].textContent).toBe('Landmark Hunters');
+      expect(logo()[0].getAttribute('aria-hidden')).toBe('true');
     }
     await click(button(el, 'Next step'));
     expect(doneCard(el)).not.toBeNull();
@@ -522,6 +523,7 @@ describe('Official Onboarding (Test tab)', () => {
     const full = document.body.querySelector(':scope > .oof-full');
     await click([...full.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Exit full screen'));
     expect(holds.at(-1)).toBe(false);
+    vi.doUnmock('../lib/statusBarHold');
   });
 
   it('the full-screen overlay sits above the tab bar, with 44 pt controls', async () => {

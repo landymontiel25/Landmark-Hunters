@@ -12,7 +12,7 @@ Official Onboarding (`src/screens/OfficialOnboardingLab.jsx`, `mode: 'lab'`,
 which saves nothing). Words and steps: `src/screens/officialOnboardingSteps.js`.
 
 Every step shows the Landmark Hunters logo (the gold pin, `public/logo.png`,
-and the name in small caps) in a 36 pt row at its top (`OnboardingLogo` in
+and the name in capitals) in a 40 pt row at its top (`OnboardingLogo` in
 `OfficialOnboardingFlow.jsx`, 2026-12-11), lab and real. Where the flow runs
 full screen the step's room (`--oo-avail-h`) is the screen less that row,
 so the steps still fit with no scrolling. Not on "Verify your number" (its
