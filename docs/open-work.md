@@ -102,9 +102,12 @@ the PR that finishes it.
   place with no stored photo shimmers, then shows Google's photo (known
   place ID, else strict `namesMatch` within 250 m; the loose second try is
   removed from `api/place-photo.js` and `api/_lib/placeLookup.js`), else
-  "No photo yet". `place_ids` docs now record `match`; an older `ok` doc
-  that may be a loose match is looked up again strictly
-  (`strictlyMatched`). `src/lib/commonsMatch.js`
+  "No photo yet". `place_ids` docs now record `match` (`strict`, `hinted`,
+  `known`, or `rating` from `catalogRatingMatch.js`). A `rating` doc, or an
+  older doc that may be a loose match, keeps its `placeId` (the Google
+  ratings use it); the photo route checks it strictly on its own and stores
+  only a verdict beside it (`photoMatch`, 30-day retry for `none`). Each
+  such older doc costs one Text Search once, under the daily quota. `src/lib/commonsMatch.js`
   (`matchEvidence`) now takes a file only when it names the place exactly
   and is geotagged within 150 m, or, with no geotag, its title or
   description names it exactly and it names the area; the by-eye review is

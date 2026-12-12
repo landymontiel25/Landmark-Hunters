@@ -15,7 +15,7 @@ describe('catalogGooglePlaceId', () => {
   it('matches a sure candidate once and saves only the ID', async () => {
     const d = deps();
     expect(await catalogGooglePlaceId(art, d)).toBe('ChIJart');
-    expect(d.write).toHaveBeenCalledWith('miami__art-deco', { status: 'ok', placeId: 'ChIJart', matchedName: 'Art Deco Historic District', lat: art.lat, lng: art.lng });
+    expect(d.write).toHaveBeenCalledWith('miami__art-deco', { status: 'ok', placeId: 'ChIJart', matchedName: 'Art Deco Historic District', lat: art.lat, lng: art.lng, match: 'rating' });
   });
 
   it('a district whose Google pin sits farther off than the sure radius is still matched', async () => {
@@ -58,7 +58,7 @@ describe('catalogGooglePlaceId', () => {
       const d = deps({ search: vi.fn(async () => [hit]) });
       expect(await catalogGooglePlaceId(nippers, d)).toBe('ChIJnip');
       expect(d.search.mock.calls[0][0].name).toBe("Nipper's Beach Bar & Grill");
-      expect(d.write).toHaveBeenCalledWith('abacos__nippers', expect.objectContaining({ status: 'ok', placeId: 'ChIJnip', hinted: true }));
+      expect(d.write).toHaveBeenCalledWith('abacos__nippers', expect.objectContaining({ status: 'ok', placeId: 'ChIJnip', hinted: true, match: 'hinted' }));
     });
 
     it('searches again past a "no match" saved before it had that name', async () => {

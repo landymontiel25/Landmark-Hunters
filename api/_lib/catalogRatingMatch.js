@@ -42,7 +42,7 @@ export async function catalogGooglePlaceId(
     // googleMatchHint.js: the landmark names its Google listing.
     const hits = await search({ ...landmark, name: hint.name });
     found = hits.find((c) => Number.isFinite(c.lat) && distanceMeters(lat, lng, c.lat, c.lng) <= hint.withinMeters && namesMatch(hint.name, c.name)) || null;
-    await write(key, { status: found ? 'ok' : 'no-match', placeId: found ? String(found.id) : null, matchedName: landmark.name, lat, lng, hinted: true });
+    await write(key, { status: found ? 'ok' : 'no-match', placeId: found ? String(found.id) : null, matchedName: landmark.name, lat, lng, hinted: true, ...(found ? { match: 'hinted' } : {}) });
     return found ? String(found.id) : null;
   }
   const match = classifyMatch(landmark, await search(landmark));
@@ -50,6 +50,10 @@ export async function catalogGooglePlaceId(
   else if (match.status === 'review' && REVIEW_NAME_MATCH.test(match.reason || '') && placeTypeFor(landmark) === 'area') {
     found = (match.candidates || []).find((c) => c.nameMatch) || null;
   }
-  await write(key, found ? { status: 'ok', placeId: String(found.id), matchedName: found.name || landmark.name, lat, lng } : { status: 'no-match', placeId: null, matchedName: landmark.name, lat, lng });
+  // match: 'rating': found by the rating matcher, which accepts more than the
+  // photo route's strict rule (an area up to a kilometer or more off). The
+  // photo route keeps this ID for ratings but checks a photo strictly on its
+  // own (place-photo.js, photoMatch).
+  await write(key, found ? { status: 'ok', placeId: String(found.id), matchedName: found.name || landmark.name, lat, lng, match: 'rating' } : { status: 'no-match', placeId: null, matchedName: landmark.name, lat, lng });
   return found ? String(found.id) : null;
 }

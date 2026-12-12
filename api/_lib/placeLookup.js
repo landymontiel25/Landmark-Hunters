@@ -116,19 +116,52 @@ export async function readPlaceId(key) {
   }
 }
 
-export async function writePlaceId(key, { status, placeId, matchedName, lat, lng, hinted = false, v = null, match = null }) {
+export async function writePlaceId(key, { status, placeId, matchedName, lat, lng, hinted = false, v = null, match = null, photoMatch = null, photoPlaceId = null, photoCheckedName = null, photoCheckedAt = null }) {
   const ref = placeIdDoc(key);
   if (!ref) return;
   try {
     // Exactly these fields; never photo names, URIs or bytes. `hinted`: found
     // with the landmark's own Google name (googleMatchHint.js). `match`: how
-    // an 'ok' ID was found (STRICT_MATCHES), since 2026-12-11.
+    // an 'ok' ID was found (STRICT_MATCHES or 'rating'), since 2026-12-11.
+    // photo*: the photo verdict on a kept ID (writePhotoVerdict), carried
+    // over when the doc is rewritten.
+    const verdict = photoMatch ? { photoMatch, photoPlaceId, photoCheckedName, photoCheckedAt } : {};
     await withTimeout(
-      ref.set({ placeId, matchedName, lat, lng, verifiedAt: FieldValue.serverTimestamp(), source: 'text-search', status, ...(hinted ? { hinted: true } : {}), ...(v ? { v } : {}), ...(match ? { match } : {}) })
+      ref.set({ placeId, matchedName, lat, lng, verifiedAt: FieldValue.serverTimestamp(), source: 'text-search', status, ...(hinted ? { hinted: true } : {}), ...(v ? { v } : {}), ...(match ? { match } : {}), ...verdict })
     );
   } catch (e) {
     console.warn(`place-photo: place-ID cache write failed for ${key}: ${e?.message || e}`);
   }
+}
+
+// The photo route's own verdict on an 'ok' doc whose ID it does not trust
+// for a photo (a rating match, or an older doc that may be from the removed
+// loose try): merged into the doc, never touching placeId, status or match,
+// so the ID keeps working for ratings (catalogRatingMatch.js).
+//   photoMatch: 'strict' (a strict Text Search found photoPlaceId) | 'none'
+//   photoCheckedName: the name that was searched; the verdict holds only for it
+//   photoCheckedAt: ms since epoch
+export async function writePhotoVerdict(key, { photoMatch, photoPlaceId = null, photoCheckedName }) {
+  const ref = placeIdDoc(key);
+  if (!ref) return;
+  try {
+    await withTimeout(ref.set({ photoMatch, photoPlaceId, photoCheckedName, photoCheckedAt: Date.now() }, { merge: true }));
+  } catch (e) {
+    console.warn(`place-photo: place-ID cache write failed for ${key}: ${e?.message || e}`);
+  }
+}
+
+// The stored photo verdict on a kept 'ok' doc, if it still answers this
+// request: same name searched, same spot, and young enough ('none' for
+// noneMs, like a no-match; 'strict' for strictMs, like a stored ID).
+export function photoVerdictFor(doc, name, lat, lng, { noneMs, strictMs }) {
+  if (!doc?.photoMatch || !Number.isFinite(doc.photoCheckedAt)) return null;
+  if (!Number.isFinite(doc.lat) || !Number.isFinite(doc.lng) || distanceMeters(lat, lng, doc.lat, doc.lng) > MAX_DISTANCE_M) return null;
+  if (normalizeName(doc.photoCheckedName) !== normalizeName(name) || !normalizeName(name)) return null;
+  const age = Date.now() - doc.photoCheckedAt;
+  if (doc.photoMatch === 'none') return age < noneMs ? 'none' : null;
+  if (doc.photoMatch === 'strict' && doc.photoPlaceId) return age < strictMs ? 'strict' : null;
+  return null;
 }
 
 export async function deletePlaceId(key) {
@@ -166,7 +199,8 @@ export function sameLandmark(doc, name, lat, lng) {
 
 // How a stored 'ok' place ID was found, written on every new doc: 'strict'
 // (Google's name passed namesMatch; matchedName is Google's name), 'hinted'
-// (the landmark's own Google name) or 'known' (ratingSourceIds.json).
+// (the landmark's own Google name) or 'known' (ratingSourceIds.json). The
+// rating matcher writes 'rating', which is not enough for a photo.
 export const STRICT_MATCHES = new Set(['strict', 'hinted', 'known']);
 
 // Whether a stored 'ok' place ID came from a strict match (2026-12-11). Docs

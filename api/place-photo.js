@@ -18,6 +18,8 @@ import {
   fetchPlaceDetailsPhotos,
   textSearchMatch,
   strictlyMatched,
+  writePhotoVerdict,
+  photoVerdictFor,
   NO_MATCH_VERSION,
 } from './_lib/placeLookup.js';
 
@@ -111,23 +113,32 @@ async function handler(req, res) {
     const cached = cacheKey ? await readPlaceId(cacheKey) : null;
     const hint = googleMatchFor(req.query?.region, req.query?.id, name);
     const trusted = cached && sameLandmark(cached, name, lat, lng);
-    // An 'ok' ID is used only if it came from a strict match (a doc from the
-    // removed loose second try is looked up again and replaced).
+    // An 'ok' ID is used for a photo only if it came from a strict match.
     const trustedId = trusted && cached.status === 'ok' && cached.placeId && strictlyMatched(cached, name);
+    // Any other stored 'ok' ID (a rating match, catalogRatingMatch.js, or an
+    // older doc that may be from the removed loose try) is KEPT: ratings use
+    // it. Its photo is checked strictly on its own and the verdict stored
+    // beside it (photoMatch), never replacing or removing the ID.
+    const keptId = !trustedId && cached?.status === 'ok' && !!cached.placeId;
+    const verdict = keptId ? photoVerdictFor(cached, name, lat, lng, { noneMs: PLACE_ID_NO_MATCH_RETRY_MS, strictMs: PLACE_ID_REFRESH_MS }) : null;
+    const storedId = trustedId ? cached.placeId : verdict === 'strict' ? cached.photoPlaceId : null;
     let placeId = null;
     let photo = null;
 
-    if (trustedId) {
+    if (storedId) {
       // Place Details with the photos field only = the free "IDs Only" SKU.
-      const details = await fetchPlaceDetailsPhotos(cached.placeId, apiKey);
+      const details = await fetchPlaceDetailsPhotos(storedId, apiKey);
       if (details.ok) {
-        placeId = cached.placeId;
+        placeId = storedId;
         photo = details.photo;
         // Past the refresh window: this free call just re-verified the ID.
-        if (!isFresh(cached, PLACE_ID_REFRESH_MS)) await writePlaceId(cacheKey, cached);
-      } else if (details.stale) {
+        if (trustedId && !isFresh(cached, PLACE_ID_REFRESH_MS)) await writePlaceId(cacheKey, cached);
+      } else if (details.stale && trustedId) {
         console.warn(`place-photo: stored place ID for ${cacheKey} is obsolete; re-searching once`);
         await deletePlaceId(cacheKey);
+      } else if (details.stale) {
+        // The photo's own ID went stale; the kept ID stays. Search again.
+        console.warn(`place-photo: photo place ID for ${cacheKey} is obsolete; re-searching once`);
       } else {
         logFailure('photo lookup', `Google status ${details.status}`, cacheKey);
         fail();
@@ -162,6 +173,12 @@ async function handler(req, res) {
       noPhoto();
       return;
     }
+    // A kept ID whose strict photo check found nothing within the same
+    // window: no photo, and no search on every view.
+    if (!placeId && verdict === 'none') {
+      noPhoto();
+      return;
+    }
 
     if (!placeId) {
       step = 'search';
@@ -175,13 +192,17 @@ async function handler(req, res) {
       // 2026-12-11): a nearby place sharing a word or two ("Coral Gables ...")
       // is not this place, and its photo would be the wrong one.
       if (!found.match) {
-        if (cacheKey) await writePlaceId(cacheKey, { status: 'no-match', placeId: null, matchedName: name.slice(0, 200), lat, lng, ...(hint ? { hinted: true } : {}), v: NO_MATCH_VERSION });
+        if (cacheKey && keptId) await writePhotoVerdict(cacheKey, { photoMatch: 'none', photoCheckedName: name.slice(0, 200) });
+        else if (cacheKey) await writePlaceId(cacheKey, { status: 'no-match', placeId: null, matchedName: name.slice(0, 200), lat, lng, ...(hint ? { hinted: true } : {}), v: NO_MATCH_VERSION });
         noPhoto();
         return;
       }
       placeId = found.match.id || null;
       photo = found.match.photos[0];
-      if (cacheKey && placeId) {
+      if (cacheKey && placeId && keptId) {
+        // The kept ID stays (ratings); the photo's own ID goes beside it.
+        await writePhotoVerdict(cacheKey, { photoMatch: 'strict', photoPlaceId: placeId, photoCheckedName: name.slice(0, 200) });
+      } else if (cacheKey && placeId) {
         // A hinted match is stored under the catalog name, so the next view
         // trusts it (sameLandmark compares names).
         const matchedName = hint ? name : String(found.match.displayName?.text || '');

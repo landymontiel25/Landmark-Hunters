@@ -17,9 +17,11 @@ const fakeDb = {
         const d = store.get(`${c}/${id}`);
         return { exists: !!d, data: () => d };
       },
-      set: async (d) => {
+      set: async (d, opts) => {
         if (adminMode === 'broken') throw new Error('firestore down');
-        store.set(`${c}/${id}`, { ...d, verifiedAt: { toMillis: () => Date.now() } });
+        // A merge (writePhotoVerdict) keeps the rest of the doc, verifiedAt included.
+        if (opts?.merge) store.set(`${c}/${id}`, { ...store.get(`${c}/${id}`), ...d });
+        else store.set(`${c}/${id}`, { ...d, verifiedAt: { toMillis: () => Date.now() } });
       },
       delete: async () => void store.delete(`${c}/${id}`),
     }),
@@ -220,27 +222,34 @@ describe('place-ID cache', () => {
   });
 
   // Docs from before 2026-12-11 have no `match`. One that may come from the
-  // removed loose second try (it stored the request's own name) is looked up
-  // again strictly; one holding Google's own name, or a hinted one, is kept.
+  // removed loose second try (it stored the request's own name) gets a strict
+  // photo check of its own; one holding Google's own name, or a hinted one,
+  // is trusted. Either way the stored ID is never replaced or removed: the
+  // ratings use it (catalogRatingMatch.js).
   describe('stored IDs from before the strict-only rule', () => {
-    it('re-checks an old doc that stored the request name: strict search, rewritten', async () => {
+    it("checks an old doc that stored the request name strictly, keeping its ID and storing the photo's beside it", async () => {
       store.set(KEY, seeded({ match: undefined, placeId: 'ChIJloose' }));
       mockApi();
       const r = await call(CQ);
       expect(calls('/v1/places/')).toHaveLength(0);
       expect(calls('searchText')).toHaveLength(1);
       expect(r.json.url).toBe(PHOTO_URI);
-      expect(store.get(KEY)).toMatchObject({ status: 'ok', placeId: 'ChIJnew', match: 'strict' });
+      expect(store.get(KEY)).toMatchObject({ status: 'ok', placeId: 'ChIJloose', photoMatch: 'strict', photoPlaceId: 'ChIJnew' });
+      // The next view uses the photo's own ID, with no search.
+      mockApi();
+      expect((await call(CQ)).json.url).toBe(PHOTO_URI);
+      expect(calls('searchText')).toHaveLength(0);
+      expect(calls('/v1/places/')[0][0]).toContain('/v1/places/ChIJnew');
     });
 
-    it('an old loose ID the strict search cannot confirm is replaced by a no-match', async () => {
+    it('an old loose ID the strict search cannot confirm serves no photo but keeps its ID', async () => {
       store.set(KEY, seeded({ match: undefined, placeId: 'ChIJloose', matchedName: 'Coral Gables Garden Club Park' }));
       mockApi({ places: [place({ displayName: { text: 'Coral Gables Museum' } })] });
       const r = await call({ ...CQ, name: 'Coral Gables Garden Club Park' });
       expect(r.json).toEqual({ url: null, attributions: [] });
       expect(calls('/v1/places/')).toHaveLength(0);
       expect(calls('/media')).toHaveLength(0);
-      expect(store.get(KEY)).toMatchObject({ status: 'no-match', placeId: null });
+      expect(store.get(KEY)).toMatchObject({ status: 'ok', placeId: 'ChIJloose', photoMatch: 'none', photoPlaceId: null });
     });
 
     it("keeps an old doc holding Google's own name (it passed namesMatch), or a hinted one", async () => {
@@ -255,11 +264,74 @@ describe('place-ID cache', () => {
       expect(calls('searchText')).toHaveLength(0);
     });
 
-    it('an old doc with an unknown match kind is never trusted', async () => {
+    it('an old doc with an unknown match kind is never trusted for a photo', async () => {
       store.set(KEY, seeded({ match: 'loose' }));
       mockApi();
       await call(CQ);
       expect(calls('searchText')).toHaveLength(1);
+      expect(store.get(KEY)).toMatchObject({ placeId: 'ChIJold', match: 'loose', photoPlaceId: 'ChIJnew' });
+    });
+  });
+
+  // catalogRatingMatch.js stores the IDs Google ratings use, matched more
+  // loosely than a photo may be (an area up to a kilometer or more off).
+  // The photo route checks those strictly on its own and never downgrades
+  // the doc, or a landmark's Google rating would vanish for 30 days.
+  describe("a rating match's stored ID (match: 'rating')", () => {
+    const ratingDoc = () => seeded({ placeId: 'ChIJrating', match: 'rating', matchedName: 'Liberty Bell Center' });
+
+    it('survives a failed strict photo check: no photo, ID kept for the ratings, no search again within the window', async () => {
+      store.set(KEY, ratingDoc());
+      // Google's place sits 400 m off: fine for a rating, too far for a photo.
+      mockApi({ places: [place({ id: 'ChIJrating', location: { latitude: 39.9532, longitude: -75.1503 } })] });
+      const r = await call(CQ);
+      expect(r.json).toEqual({ url: null, attributions: [] });
+      expect(calls('/v1/places/')).toHaveLength(0);
+      expect(calls('/media')).toHaveLength(0);
+      expect(store.get(KEY)).toMatchObject({ status: 'ok', placeId: 'ChIJrating', match: 'rating', photoMatch: 'none' });
+
+      // The ratings still find their ID.
+      const { catalogGooglePlaceId } = await import('./_lib/catalogRatingMatch.js');
+      const search = vi.fn();
+      const id = await catalogGooglePlaceId({ region: 'sf', id: 'lm1', name: CQ.name, lat: 39.9496, lng: -75.1503 }, { read: async () => store.get(KEY), write: vi.fn(), search });
+      expect(id).toBe('ChIJrating');
+      expect(search).not.toHaveBeenCalled();
+
+      // Within the 30-day window: no photo and no Google call at all.
+      mockApi();
+      expect((await call(CQ)).json).toEqual({ url: null, attributions: [] });
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+
+      // Past it: one strict search again, ID still kept.
+      store.set(KEY, { ...store.get(KEY), photoCheckedAt: Date.now() - 31 * DAY });
+      mockApi();
+      expect((await call(CQ)).json.url).toBe(PHOTO_URI);
+      expect(calls('searchText')).toHaveLength(1);
+      expect(store.get(KEY)).toMatchObject({ placeId: 'ChIJrating', match: 'rating', photoMatch: 'strict', photoPlaceId: 'ChIJnew' });
+    });
+
+    it('never serves a photo from the rating ID itself, only after the strict check passes', async () => {
+      store.set(KEY, ratingDoc());
+      mockApi({ places: [] });
+      expect((await call(CQ)).json.url).toBeNull();
+      expect(calls('/v1/places/')).toHaveLength(0);
+      expect(store.get(KEY).placeId).toBe('ChIJrating');
+    });
+
+    it("a hinted rating match is the landmark's own Google listing: its photo is used", async () => {
+      store.set(KEY, seeded({ placeId: 'ChIJhint', match: 'hinted', hinted: true }));
+      mockApi();
+      expect((await call(CQ)).json.url).toBe(PHOTO_URI);
+      expect(calls('searchText')).toHaveLength(0);
+      expect(calls('/v1/places/')[0][0]).toContain('/v1/places/ChIJhint');
+    });
+
+    it("a stored verdict only answers the name that was searched", async () => {
+      store.set(KEY, { ...ratingDoc(), photoMatch: 'none', photoPlaceId: null, photoCheckedName: 'zzzz junk', photoCheckedAt: Date.now() });
+      mockApi();
+      expect((await call(CQ)).json.url).toBe(PHOTO_URI);
+      expect(calls('searchText')).toHaveLength(1);
+      expect(store.get(KEY).placeId).toBe('ChIJrating');
     });
   });
 
