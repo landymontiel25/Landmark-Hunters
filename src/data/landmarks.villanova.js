@@ -18,7 +18,7 @@ export const VILLANOVA_LANDMARKS = [
   {
     id: 'the-villanova-grotto',
     popularity: 9, // 23449 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
-    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Villanova%20Church.jpg?width=1200'],
+    images: [],
     name: 'The Villanova Grotto',
     region: 'villanova',
     lat: 40.03608,
@@ -95,7 +95,7 @@ export const VILLANOVA_LANDMARKS = [
   {
     id: 'falvey-memorial-library',
     popularity: 1, // 0 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
-    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Villanova%20Old%20Falvey.JPG?width=1200', 'https://commons.wikimedia.org/wiki/Special:FilePath/Villanova%20alumni%20hall.JPG?width=1200', 'https://commons.wikimedia.org/wiki/Special:FilePath/VillanovaMonastery.jpg?width=1200'],
+    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Villanova%20Old%20Falvey.JPG?width=1200'],
     name: 'Falvey Memorial Library',
     region: 'villanova',
     lat: 40.03726,
@@ -413,7 +413,7 @@ export const VILLANOVA_LANDMARKS = [
   {
     id: 'villanova-stadium',
     popularity: 9, // 23787 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
-    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Villanova%20Church.jpg?width=1200'],
+    images: [],
     name: 'Villanova Stadium',
     region: 'villanova',
     lat: 40.0330,
