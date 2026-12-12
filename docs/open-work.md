@@ -109,7 +109,11 @@ the PR that finishes it.
   `placeId` for the Google ratings; the photo route checks it strictly on
   its own and stores only a verdict beside it (`photoMatch`, 30-day retry
   for `none`, 365 days for `strict`). The route deletes or writes a no-match
-  only over its own docs, and the ratings ignore its no-match docs. Each
+  only over its own docs, the ratings ignore its no-match docs, and neither
+  writer replaces the other's no-match (each carries the photo verdict), so
+  an unmatched landmark costs at most one Text Search per writer per window.
+  Known limitations (one verdict slot per doc; a kept doc's obsolete
+  `placeId` stays) are in docs/photos.md. Each
   older doc costs one Text Search once, under the daily quota. `src/lib/commonsMatch.js`
   (`matchEvidence`) now takes a file only when it names the place exactly
   and is geotagged within 150 m, or, with no geotag, its title or

@@ -170,6 +170,39 @@ describe('place-ID cache', () => {
     expect(id).toBe('ChIJrate');
   });
 
+  // Neither writer replaces the other's no-match, or they would undo each
+  // other and pay for a Text Search on every visit (2026-12-11).
+  describe('photo and rating lookups on a landmark Google has no match for', () => {
+    const lm = { region: 'sf', id: 'lm1', name: CQ.name, lat: 39.9496, lng: -75.1503, categories: ['food'] };
+    const alternate = async (first) => {
+      const { catalogGooglePlaceId } = await import('./_lib/catalogRatingMatch.js');
+      const ratingSearch = vi.fn(async () => []);
+      mockApi({ places: [] });
+      const photo = async () => expect((await call(CQ)).json.url).toBeNull();
+      const rating = async () => expect(await catalogGooglePlaceId(lm, { search: ratingSearch })).toBeNull();
+      const steps = first === 'photo' ? [photo, rating] : [rating, photo];
+      for (let i = 0; i < 4; i++) for (const step of steps) await step();
+      return { photoSearches: calls('searchText').length, ratingSearches: ratingSearch.mock.calls.length };
+    };
+
+    it('photo first: at most one Text Search per writer in the window', async () => {
+      expect(await alternate('photo')).toEqual({ photoSearches: 1, ratingSearches: 1 });
+      expect(store.get(KEY)).toMatchObject({ status: 'no-match', origin: 'rating', photoMatch: 'none', photoCheckedName: CQ.name });
+    });
+
+    it('rating first: at most one Text Search per writer in the window', async () => {
+      expect(await alternate('rating')).toEqual({ photoSearches: 1, ratingSearches: 1 });
+      expect(store.get(KEY)).toMatchObject({ status: 'no-match', origin: 'rating', photoMatch: 'none' });
+    });
+
+    it("a backfill no-match (v: 2, origin 'photo') is not searched again by the photo route", async () => {
+      store.set(KEY, { status: 'no-match', placeId: null, matchedName: CQ.name, lat: 39.9496, lng: -75.1503, v: 2, origin: 'photo', verifiedAt: { toMillis: () => Date.now() } });
+      mockApi();
+      expect((await call(CQ)).json.url).toBeNull();
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+    });
+  });
+
   it('a transient Place Details failure answers 502 and keeps the stored ID', async () => {
     store.set(KEY, seeded());
     mockApi({ detailsStatus: 500 });
@@ -408,6 +441,29 @@ describe('place-ID cache', () => {
       expect(photoVerdictFor(doc, CQ.name, 39.9496, -75.1503, opts)).toBe('none');
       expect(photoVerdictFor(doc, CQ.name, 39.9496, -75.1503, { ...opts, hinted: true })).toBeNull();
       expect(photoVerdictFor({ ...doc, photoHinted: true }, CQ.name, 39.9496, -75.1503, { ...opts, hinted: true })).toBe('none');
+    });
+
+    // A rating 'hinted' doc is used directly, but it isn't the photo route's
+    // to delete: after a 404 the verdict beside it is what later views read.
+    it('a 404 on a rating hinted doc stores a verdict, and the next view makes no new search', async () => {
+      store.set(KEY, seeded({ placeId: 'ChIJdead', match: 'hinted', hinted: true, origin: 'rating', matchedName: CQ.name }));
+      mockApi({ detailsStatus: 404, places: [] });
+      expect((await call(CQ)).json.url).toBeNull();
+      expect(calls('/v1/places/')[0][0]).toContain('/v1/places/ChIJdead');
+      expect(calls('searchText')).toHaveLength(1);
+      expect(store.get(KEY)).toMatchObject({ status: 'ok', placeId: 'ChIJdead', match: 'hinted', origin: 'rating', photoMatch: 'none' });
+      mockApi();
+      expect((await call(CQ)).json.url).toBeNull();
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+      // Found by the strict search instead: the next view uses that ID, not the dead one.
+      store.set(KEY, seeded({ placeId: 'ChIJdead', match: 'hinted', hinted: true, origin: 'rating', matchedName: CQ.name }));
+      mockApi({ detailsStatus: 404 });
+      await call(CQ);
+      expect(store.get(KEY)).toMatchObject({ placeId: 'ChIJdead', photoMatch: 'strict', photoPlaceId: 'ChIJnew' });
+      mockApi();
+      expect((await call(CQ)).json.url).toBe(PHOTO_URI);
+      expect(calls('searchText')).toHaveLength(0);
+      expect(calls('/v1/places/').map(([u]) => String(u))).toEqual([expect.stringContaining('/v1/places/ChIJnew')]);
     });
 
     it("a stored verdict only answers the name that was searched", async () => {
