@@ -7,8 +7,8 @@ export const PHOTO_FADE_MS = 200;
 
 /**
  * Swaps a tile's photo without an empty frame (2026-12-08). The tile shows
- * the best photo it has now (say the street fallback); when a better one
- * arrives (Google's), the one on screen stays while the new one loads hidden
+ * the best photo it has now; when a better one arrives (say the viewer's own
+ * check-in photo), the one on screen stays while the new one loads hidden
  * over it (`incoming`), then the new one fades in (`entering`) and takes
  * over. A photo that never loaded on screen is simply replaced.
  *

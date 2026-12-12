@@ -151,8 +151,8 @@ describe('place-photo route', () => {
     mockGoogle([place({ displayName: { text: 'Liberty Gift Shop' } })]);
     let r = await call(Q);
     expect(r.json).toEqual({ url: null, attributions: [] });
-    // The strict search and the loose second try (both turn it down), and no paid photo call.
-    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
+    // One strict search (no looser second try), and no paid photo call.
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
     expect(globalThis.fetch.mock.calls.every(([u]) => u.includes('places:searchText'))).toBe(true);
 
     mockGoogle([place({ location: { latitude: 40.5, longitude: -75.1503 } })]);
@@ -162,6 +162,20 @@ describe('place-photo route', () => {
     mockGoogle([place({ photos: [] })]);
     r = await call(Q);
     expect(r.json.url).toBeNull();
+  });
+
+  // Owner, 2026-12-11: a nearby place that shares only the area's words, or
+  // a word or two, is a different place; its photo is never shown.
+  it('rejects a nearby place sharing only area words, with no looser second try', async () => {
+    const near = (text) => place({ displayName: { text }, location: { latitude: 39.9497, longitude: -75.1504 } });
+    mockGoogle([near('Coral Gables Museum'), near('Coral Gables'), near('Coral Gables Garden Center')]);
+    const r = await call({ ...Q, name: 'Coral Gables Garden Club Park' });
+    expect(r.json).toEqual({ url: null, attributions: [] });
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+    // A Google name that adds a word is not taken either ("Morgan's" / "Morgans Restaurant Wynwood").
+    mockGoogle([near('Morgans Restaurant Wynwood')]);
+    expect((await call({ ...Q, name: "Morgan's" })).json.url).toBeNull();
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
   });
 
   it('picks the first good match among candidates', async () => {

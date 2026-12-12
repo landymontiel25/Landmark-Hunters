@@ -153,7 +153,7 @@ describe('prefetching the whole list (2026-12-08)', () => {
     releasePlacePhoto(onScreen);
   });
 
-  it('fetches and decodes the photo each of the first places shows first: stored, else the street fallback', async () => {
+  it('fetches and decodes the stored photo each of the first places shows first, never a street photo', async () => {
     const made = [];
     globalThis.Image = class {
       constructor() {
@@ -172,10 +172,12 @@ describe('prefetching the whole list (2026-12-08)', () => {
       ],
       { preload: 2 }
     );
-    expect(made.map((i) => i.src)).toEqual(['own.jpg', 'street.jpg']);
+    // Place 2's leftover street photo (fallbackImage) is never preloaded
+    // (owner, 2026-12-11); its tile waits for Google.
+    expect(made.map((i) => i.src)).toEqual(['own.jpg']);
     // Once is enough.
     prefetchPlacePhotos([{ ...place(1), images: ['own.jpg'] }], { preload: 2 });
-    expect(made).toHaveLength(2);
+    expect(made).toHaveLength(1);
   });
 
   it('preloads a Wikimedia original through FilePath, the URL its tile loads', async () => {
@@ -190,7 +192,7 @@ describe('prefetching the whole list (2026-12-08)', () => {
     };
     const { prefetchPlacePhotos } = await import('./placePhoto');
     const original = 'https://upload.wikimedia.org/wikipedia/commons/a/ab/Paradise_Park.jpg';
-    prefetchPlacePhotos([{ ...place(1), images: [original] }, { ...place(2), fallbackImage: original }], { preload: 2 });
+    prefetchPlacePhotos([{ ...place(1), images: [original] }, { ...place(2), images: [original] }], { preload: 2 });
     expect(made.map((i) => i.src)).toEqual(['https://commons.wikimedia.org/wiki/Special:FilePath/Paradise_Park.jpg?width=1200']);
   });
 
@@ -209,8 +211,8 @@ describe('prefetching the whole list (2026-12-08)', () => {
     await flush();
     // 8 on their way, 4 queued.
     expect(calls).toHaveLength(8);
-    prefetchPlacePhotos([{ ...place(1), fallbackImage: 'street.jpg' }], { preload: 1, lookup: false });
-    expect(made.map((i) => i.src)).toEqual(['street.jpg']);
+    prefetchPlacePhotos([{ ...place(1), images: ['own.jpg'] }, place(2)], { preload: 2, lookup: false });
+    expect(made.map((i) => i.src)).toEqual(['own.jpg']);
     hold = false;
     while (waiting.length) waiting.shift()();
     await new Promise((r) => setTimeout(r, 0));

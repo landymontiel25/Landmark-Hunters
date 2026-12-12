@@ -15,12 +15,21 @@
 // Safe to re-run: places already found are skipped, so an interrupted run
 // resumes. Owner's rule: every region's run stays within its own pack
 // files; nothing here touches another region's places.
+//
+// A photo is only chosen when the file names THIS place exactly AND is
+// geotagged within 150 m, or, with no geotag, its title or description names
+// the place exactly (and the file names the place's area too, so a namesake
+// elsewhere is never taken). Naming the area alone, or being taken nearby
+// alone, is never enough (owner, 2026-12-11; matchEvidence in
+// src/lib/commonsMatch.js). Otherwise the place is left for Google. Review
+// every match by eye before applying: it is mandatory (docs/photos.md).
 import fs from 'node:fs';
 import path from 'node:path';
-import { toCandidate, scoreCandidate, pickBest, resultFor, localEnough } from '../src/lib/commonsMatch.js';
+import { toCandidate, scoreCandidate, pickBest, resultFor, NEAR_METERS } from '../src/lib/commonsMatch.js';
 
-// Pack folder -> the area words Commons text must contain when a file has
-// no geotag (scripts/osm-import/regions.js's IMPORT_REGIONS[*].area).
+// Pack folder -> the area words Commons text must also contain when a file
+// is matched by name with no geotag (scripts/osm-import/regions.js's
+// IMPORT_REGIONS[*].area). Never enough on its own.
 const AREA = {
   miami:
     /\b(miami|coral gables|key biscayne|coconut grove|little havana|wynwood|brickell|south beach|virginia key|pinecrest|doral|hialeah|westchester|kendall|sweetwater|dade|biscayne)\b/,
@@ -72,12 +81,14 @@ async function candidatesFor(l) {
   const geo = await api({ action: 'query', generator: 'geosearch', ggscoord: `${l.lat}|${l.lng}`, ggsradius: '150', ggsnamespace: '6', ggslimit: '30', ...IMAGEINFO });
   const search = await api({ action: 'query', generator: 'search', gsrsearch: `"${l.name}"`, gsrnamespace: '6', gsrlimit: '10', ...IMAGEINFO });
   const out = new Map();
-  for (const [res, isGeo] of [[geo, true], [search, false]]) {
+  for (const res of [geo, search]) {
     for (const page of Object.values(res.query?.pages || {})) {
       const c = toCandidate(page);
       if (!c) continue;
+      // Any geotag counts, from either lookup: a name search hit taken far
+      // away is another place's photo (matchEvidence rejects it).
       const co = page.coordinates?.[0];
-      const dist = isGeo && co ? meters(l.lat, l.lng, co.lat, co.lon) : null;
+      const dist = co ? meters(l.lat, l.lng, co.lat, co.lon) : null;
       const prev = out.get(page.title);
       if (!prev || (dist != null && (prev.near == null || dist < prev.near))) out.set(page.title, { candidate: c, near: dist });
     }
@@ -113,9 +124,7 @@ for (const p of queue) {
   let result;
   try {
     const cands = await candidatesFor(p);
-    const scored = cands
-      .filter((c) => localEnough(p, c.candidate, c.near, area))
-      .map((c) => ({ candidate: c.candidate, near: c.near != null && c.near <= 150, score: scoreCandidate(p, c.candidate, c.near) }));
+    const scored = cands.map((c) => ({ candidate: c.candidate, near: c.near != null && c.near <= NEAR_METERS, score: scoreCandidate(p, c.candidate, c.near, area) }));
     result = resultFor({ ...p, region }, pickBest(p, scored));
     if (result.status === 'found') result.near = undefined;
     result.file = p._file;

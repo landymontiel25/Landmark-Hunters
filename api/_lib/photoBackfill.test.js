@@ -35,7 +35,9 @@ describe('photo backfill', () => {
     const r = await run(LANDMARKS.slice(0, 2), search);
     expect(r).toMatchObject({ total: 2, remaining: 0, done: true, saved: { ok: 1, noMatch: 1 }, stopped: null });
     expect(store.get('r__l0')).toMatchObject({ status: 'ok', placeId: 'ChIJ1' });
-    expect(store.get('r__l1')).toMatchObject({ status: 'no-match', placeId: null });
+    // The same marker the photo route trusts (v: 2, origin 'photo'), so a
+    // tile doesn't search it again.
+    expect(store.get('r__l1')).toMatchObject({ status: 'no-match', placeId: null, v: 2, origin: 'photo' });
     expect(JSON.stringify([...store.values()])).not.toContain('photos/y'); // no photo name stored
   });
 

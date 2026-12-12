@@ -1,5 +1,7 @@
-// Pure helpers for scripts/find-commons-photos.mjs: decide whether a Wikimedia
-// Commons file is a free-licensed photo of one specific landmark. Also used by
+// Pure helpers for scripts/find-commons-photos.mjs and find-pack-photos.mjs:
+// decide whether a Wikimedia Commons file is a free-licensed photo of one
+// specific landmark (matchEvidence). Every match is still reviewed by eye
+// before it is applied (docs/photos.md). Also used by
 // scripts/backfill-commons-credits.mjs to credit photos already in use.
 
 const STOP = new Set(['the', 'a', 'an', 'of', 'and', 'at', 'in', 'on', 'de', 'la', 'le', 'el', 'los', 'las', 'di', 'del', 'der', 'die', 'das', 'les']);
@@ -119,34 +121,62 @@ export function toCandidate(page) {
     pageUrl,
     text: norm([title.replace(/^File:/, ''), stripHtml(meta.ObjectName?.value), stripHtml(meta.ImageDescription?.value), stripHtml(meta.Categories?.value)].join(' ')),
     titleNorm: norm(title.replace(/^File:|\.[a-z]+$/gi, '')),
+    // The file's own words about what it shows (its object name and
+    // description), and its categories, kept apart: only a geotagged file
+    // may be matched by a category (matchEvidence).
+    descNorm: norm([stripHtml(meta.ObjectName?.value), stripHtml(meta.ImageDescription?.value)].join(' ')),
+    catNorm: norm(stripHtml(meta.Categories?.value)),
   };
 }
 
-// Score a candidate for a landmark; <= 0 means "not this place".
-// nearMeters: distance of a geosearch hit from the landmark (null if not one).
-export function scoreCandidate(landmark, c, nearMeters) {
-  const tokens = nameTokens(landmark.name);
-  if (!tokens.length) return 0;
-  const hit = tokens.filter((t) => c.text.split(' ').includes(t)).length;
-  const share = hit / tokens.length;
-  const inTitle = c.titleNorm.includes(norm(landmark.name));
-  // Every distinctive word of the name must appear (title, description or
-  // categories); a lone one-word name needs 6+ letters so "Hall" never matches.
-  if (share < 1) return 0;
-  if (tokens.length === 1 && tokens[0].length < 6) return 0;
-  const near = nearMeters != null && nearMeters <= 150;
-  if (!inTitle && !near) return 0; // text match alone, with no location evidence, is too weak
-  return 10 + (inTitle ? 6 : 0) + (near ? 4 : 0) + Math.min(3, c.width / 1500);
+// The furthest a geotagged file may have been taken from the place.
+export const NEAR_METERS = 150;
+
+// True when normalized text names the place exactly: every distinctive word
+// of its name, in order and next to each other ("Coral Gables Garden Club
+// Park" is not named by a file about Coral Gables, a garden or a club).
+export function namesExactly(name, text) {
+  const want = nameTokens(name);
+  if (!want.length) return false;
+  const have = String(text || '').split(' ').filter((t) => t && !STOP.has(t));
+  for (let i = 0; i + want.length <= have.length; i++) if (want.every((t, j) => have[i + j] === t)) return true;
+  return false;
 }
 
-// Extra guard for bulk-imported places, whose names are often short or
-// generic ("Cinema 6", "Vossen"): the photo must be geotagged within 150 m,
-// or the file must name the area; a one-word name needs the geotag.
-export function localEnough(landmark, c, nearMeters, area) {
-  const near = nearMeters != null && nearMeters <= 150;
-  if (near) return true;
-  if (nameTokens(landmark.name).length < 2) return false;
-  return area.test(c.text);
+// How a file shows it is a photo of THIS place, or null when it doesn't
+// (owner, 2026-12-11: a photo that only names the area, or was only taken
+// near the place, is never taken):
+//   'geotag' - geotagged within NEAR_METERS and its title, description or
+//              categories name the place exactly;
+//   'name'   - not geotagged, its title or description names the place
+//              exactly (categories alone are not enough), and the file also
+//              names the place's area (`area`, a regex on normalized text),
+//              so a namesake elsewhere (Campus Corner in Norman, Oklahoma, for
+//              Villanova's) is never taken. The area is never enough alone.
+// A file geotagged further away is never this place's photo. A one-word name
+// ("Vossen", "Hall") needs 6+ letters and the geotag.
+// meters: the file's distance from the place, or null if it has no geotag.
+// area: the place's area words; without one, only a geotagged file counts.
+export function matchEvidence(landmark, c, meters, area = null) {
+  const tokens = nameTokens(landmark.name);
+  if (!tokens.length) return null;
+  const geotagged = meters != null && Number.isFinite(meters);
+  if (geotagged && meters > NEAR_METERS) return null;
+  if (tokens.length === 1 && (tokens[0].length < 6 || !geotagged)) return null;
+  const inOwnWords = namesExactly(landmark.name, c.titleNorm) || namesExactly(landmark.name, c.descNorm);
+  if (geotagged) return inOwnWords || namesExactly(landmark.name, c.catNorm) ? 'geotag' : null;
+  return inOwnWords && !!area && area.test(c.text) ? 'name' : null;
+}
+
+// Score a candidate for a landmark; <= 0 means "not this place" (see
+// matchEvidence for what is accepted). meters: the file's distance from the
+// landmark if it is geotagged (from any lookup, not only a geosearch), else
+// null. area: as for matchEvidence.
+export function scoreCandidate(landmark, c, meters, area = null) {
+  const evidence = matchEvidence(landmark, c, meters, area);
+  if (!evidence) return 0;
+  const inTitle = namesExactly(landmark.name, c.titleNorm);
+  return 10 + (inTitle ? 6 : 0) + (evidence === 'geotag' ? 4 : 0) + Math.min(3, c.width / 1500);
 }
 
 export function pickBest(landmark, scored) {
@@ -171,6 +201,8 @@ export function resultFor(landmark, best) {
     license: c.license,
     licenseUrl: c.licenseUrl,
     confidence: best.score >= 20 ? 'high' : 'medium',
-    why: `name words match the file${best.near ? ' and it was taken within 150 m' : ''}`,
+    // A name-only match (no geotag) may be another branch of a chain or
+    // another place of the same name: the by-eye review checks it.
+    why: best.near ? `the file names this place and was taken within ${NEAR_METERS} m` : 'the file names this place exactly but has no geotag: check it is this place, not a namesake',
   };
 }

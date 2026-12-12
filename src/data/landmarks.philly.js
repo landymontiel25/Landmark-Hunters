@@ -192,7 +192,6 @@ export const PHILLY_LANDMARKS = [
   },
   {
     id: 'appleford-estate',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Joseph_Sinnott_Mansion%2C_Rathalla.jpg?width=1200',
     popularity: 1, // 0 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
     name: 'Appleford Estate',
     region: 'philly',
@@ -360,7 +359,6 @@ export const PHILLY_LANDMARKS = [
   },
   {
     id: 'ardmore-music-hall',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Ardmore_Schauffele_Plaza.jpg?width=1200',
     popularity: 1, // 0 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
     name: 'Ardmore Music Hall',
     region: 'philly',
@@ -843,7 +841,6 @@ export const PHILLY_LANDMARKS = [
     id: 'hilton-garden-inn-newtown-square',
     popularity: 3,
     images: [],
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Square_Tavern_Newtown.JPG?width=1200',
     name: 'Hilton Garden Inn Newtown Square Radnor',
     region: 'philly',
     lat: 39.9879,
@@ -859,7 +856,6 @@ export const PHILLY_LANDMARKS = [
   },
   {
     id: 'f1-arcade-philadelphia',
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Clock_tower_on_Philadelphia_City_Hall_(50816189051).png?width=1200',
     popularity: 5, // no Wikipedia page; based on press coverage as the world's largest F1 Arcade location
     name: 'F1 Arcade Philadelphia',
     region: 'philly',
@@ -924,7 +920,6 @@ export const PHILLY_LANDMARKS = [
     neighborhood: "Old City",
     firstTimerPriority: "Medium",
     images: [],
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Market_street._Philadelphia_-_panoramio_-_4net_(4).jpg?width=1200',
     name: "The Franklin Fountain",
     region: 'philly',
     lat: 39.949652,
@@ -1077,7 +1072,6 @@ export const PHILLY_LANDMARKS = [
     neighborhood: "Avenue of the Arts",
     firstTimerPriority: "Low",
     images: [],
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Below_Chestnut_%26_Broad.jpg?width=1200',
     name: "Philadelphia Film Center",
     region: 'philly',
     lat: 39.950817,
@@ -1097,7 +1091,6 @@ export const PHILLY_LANDMARKS = [
     cost: "$$$",
     neighborhood: "Center City",
     images: [],
-    fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Wanamaker_Building%2C_Macy%27s_Center_City_Philadelphia%2C_February_2024_2.jpg?width=1200',
     name: "Fogo de Chão",
     region: 'philly',
     lat: 39.9508621,

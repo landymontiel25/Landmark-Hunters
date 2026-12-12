@@ -24,7 +24,7 @@ const MAX_CONCURRENT = 8;
 const PAUSE_MS = 60_000;
 // Lookups queued during a pause this short wait it out and then run; a longer
 // one (the server's daily cap) answers "no photo for now" at once, so tiles
-// settle on their stored or street photo instead of waiting an hour.
+// settle on their stored photo or "No photo yet" instead of waiting an hour.
 const HOLD_MAX_MS = 90_000;
 // Times one lookup is asked again after running into a pause.
 const MAX_HELD = 1;
@@ -330,9 +330,8 @@ export function promotePlacePhoto(l) {
 // Special:FilePath, as LandmarkThumb does (usePhotoAttempts).
 function firstImage(l) {
   if (l.images?.[0]) return displayPhotoUrl(l.images[0]);
-  const google = peekPlacePhoto(l)?.url;
-  if (google) return google;
-  return l.fallbackImage ? displayPhotoUrl(l.fallbackImage) : null;
+  // Never a street or neighborhood photo (owner, 2026-12-11).
+  return peekPlacePhoto(l)?.url || null;
 }
 
 function preload(src) {
@@ -350,8 +349,7 @@ function preload(src) {
 // for places the list no longer shows are dropped, and the rest run in the
 // new order. Places with their own stored photo never cost a lookup. The
 // first `preload` places also have the photo their tile shows first (stored,
-// else a Google photo already known, else the street fallback) fetched and
-// decoded now. Google results stay in this module's memory (Google's terms).
+// else a Google photo already known) fetched and decoded now. Google results stay in this module's memory (Google's terms).
 // lookup (true, false, or a test per place) decides which places may start a
 // Google lookup; the rest are only preloaded, and their queued list lookups
 // are dropped like those of places the list no longer shows (2026-12-08: the

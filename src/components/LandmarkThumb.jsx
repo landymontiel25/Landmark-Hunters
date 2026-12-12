@@ -23,18 +23,13 @@ import { usePhotoAttempts } from '../lib/usePhotoAttempts';
 // A landmark with no photo left to show (none stored, or every one failed)
 // asks for a Google Places photo as soon as it renders (see docs/photos.md),
 // shown with its required "Photo: <author> via Google Maps" credit. Until it
-// arrives (or when Google is paused or has none), the landmark's
-// `fallbackImage` shows: an openly licensed photo of the street around it,
-// credited the same way, so the tile is never blank; a Google photo that
-// arrives later fades in over it. A stored Wikimedia Commons photo with a
-// known author and license (imageCredits.js, or the landmark's own
-// imageCredits) carries the same "Photo: <author>, <license>" credit as the
-// postcard, as a small (c) badge on tiny tiles. Only a landmark with nothing
-// stored and no street fallback shimmers while Google is asked, and says
-// "No photo yet" if Google has none. The street photo says what it is:
-// "Street near <name>" to a screen reader, and "Nearby view · " ahead of its
-// credit, or a small "Nearby" pill where the credit is only a badge; tiles
-// under 96px say it only in their alt text.
+// arrives the tile shimmers, and says "No photo yet" if Google has none.
+// Never a photo of the street or neighborhood around the place (owner,
+// 2026-12-11: every photo must show the place itself; the old
+// `fallbackImage` street photos are gone and never rendered). A stored
+// Wikimedia Commons photo with a known author and license (imageCredits.js,
+// or the landmark's own imageCredits) carries the same "Photo: <author>,
+// <license>" credit as the postcard, as a small (c) badge on tiny tiles.
 // priority: a first-screen tile; its photo loads at once, at high priority.
 // creditPlacement="badge-top" is for tiles that lay their own text over the
 // photo's bottom edge (the plan builder's city tiles): the Commons credit is
@@ -54,8 +49,6 @@ export default function LandmarkThumb(props) {
 const STUCK_MS = 12000;
 // No IntersectionObserver (old browsers, tests): every photo counts as on screen.
 const NO_IO = typeof IntersectionObserver === 'undefined';
-// Smallest tile that shows the "Nearby" cue on a street fallback photo.
-const NEARBY_MIN = 96;
 
 function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 'strip', priority = false }) {
   const attempts = usePhotoAttempts();
@@ -82,20 +75,16 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
   const style = { width: w, height: h };
   const fail = (src) => attempts.fail(src, attempts.urlFor(src));
 
-  // The best photo there is right now (2026-12-08): stored, else Google's,
-  // else the street around it, shown while Google is still being asked (or
-  // is paused, or found nothing). A Google photo that arrives later swaps in
-  // over it (usePhotoSwap), so the tile is never blank while it waits.
-  const fallback = landmark.fallbackImage;
-  const fallbackOk = !!fallback && !attempts.isFailed(fallback);
+  // The best photo there is right now: stored, else Google's. A better one
+  // that arrives later swaps in over it (usePhotoSwap) without a blank frame.
+  // Never a street or neighborhood photo (owner, 2026-12-11).
   const googleUrl = !image && place.photo ? place.photo.url : null;
-  const target = image || googleUrl || (fallbackOk ? fallback : null);
-  const usable = (src) => !attempts.isFailed(src) && (stored.includes(src) || src === googleUrl || (src === fallback && fallbackOk));
+  const target = image || googleUrl;
+  const usable = (src) => !attempts.isFailed(src) && (stored.includes(src) || src === googleUrl);
   const swap = usePhotoSwap(placePhotoKey(landmark) || landmark.id || landmark.name, target, usable);
   const shown = swap.shown;
   const isGoogle = !!shown && shown === googleUrl;
-  const isFallback = !!shown && !isGoogle && shown === fallback && !stored.includes(shown);
-  // The photo the stall timer watches: a stored one or the street fallback.
+  // The photo the stall timer watches: a stored one.
   const watched = isGoogle ? null : shown;
   // The URL it is loading now: a retry through FilePath restarts the timer.
   const watchedUrl = watched ? attempts.urlFor(watched) : null;
@@ -123,8 +112,8 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
   }, [imgNode, watched, priority]);
 
   // A photo on screen still loading after 12 s (a stalled host) gives way to
-  // its FilePath retry, then the next one, then Google's or the street
-  // fallback, so a row is never a blank box (owner, 2026-11-14).
+  // its FilePath retry, then the next one, then Google's, so a row is never
+  // a blank box (owner, 2026-11-14).
   useEffect(() => {
     if (!watched || loaded === watched || (!NO_IO && !priority && onScreen !== watched)) return undefined;
     const t = setTimeout(() => attempts.fail(watched, watchedUrl), STUCK_MS);
@@ -160,23 +149,16 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
     />
   );
 
-  // A stored Commons photo, or the street fallback (nearby), with its credit.
-  const credited = (src, img, nearby = false) => {
+  // A stored Commons photo with its credit.
+  const credited = (src, img) => {
     const credit = commonsCreditFor(landmark, src);
     // A tile with its own text over the bottom edge wears only the (c) badge.
     const badgeTop = creditPlacement === 'badge-top';
-    // The credit strip says "Nearby view"; where there's no strip, a pill does.
-    const pill = nearby && w >= NEARBY_MIN && (!credit || badgeTop || w < 160);
-    if (!credit && !pill && !incoming) return img;
+    if (!credit && !incoming) return img;
     return (
       <span className="landmark-thumb-wrap" style={style}>
         {img}
         {incoming}
-        {pill && (
-          <span className="photo-nearby-pill" aria-hidden="true">
-            Nearby
-          </span>
-        )}
         {credit &&
           (badgeTop ? (
             <CommonsCredit credit={credit} compact className="landmark-thumb-credit-top" />
@@ -187,14 +169,7 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
               {/* A strip over the photo's bottom edge; where a screen shrinks a
                   big thumb to a small circle (route steps), the (c) badge
                   stands in for it (theme.css). */}
-              {nearby ? (
-                <span className="place-photo-credit landmark-thumb-credit">
-                  {'Nearby view · '}
-                  <CommonsCredit credit={credit} className="place-photo-credit-inline" />
-                </span>
-              ) : (
-                <CommonsCredit credit={credit} className="landmark-thumb-credit" />
-              )}
+              <CommonsCredit credit={credit} className="landmark-thumb-credit" />
               <CommonsCredit credit={credit} compact className="landmark-thumb-credit-badge" />
             </>
           ))}
@@ -232,7 +207,7 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
       <img
         ref={setImgNode}
         src={attempts.urlFor(shown)}
-        alt={isFallback ? `Street near ${landmark.name}` : landmark.name}
+        alt={landmark.name}
         className={`landmark-thumb ${loaded === shown ? '' : 'img-loading'}`}
         style={style}
         loading={loading}
@@ -242,15 +217,13 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
         height={h}
         onLoad={() => onShownLoad(shown)}
         onError={() => fail(shown)}
-      />,
-      isFallback
+      />
     );
   }
 
   // No category icon, ever (owner, 2026-11-16): a quiet shimmer while the
   // photo is on its way, and only when there's nothing at all to show (no
-  // stored photo, no street fallback) and Google has none either, a plain
-  // "No photo yet". The shimmer stops once Google has answered, even while
+  // stored photo) and Google has none either, a plain "No photo yet". The shimmer stops once Google has answered, even while
   // a retry after a pause is due (2026-12-08: a tile waiting out Google's
   // daily cap shimmered for hours); a photo it finds later still shows.
   const none = place.missing || place.answered || !placePhotoKey(landmark);

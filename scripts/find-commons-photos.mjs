@@ -8,27 +8,32 @@
 //                                                        # (--region philly for another import region)
 // Then review the diff (git diff) before committing. Safe to re-run: landmarks
 // already found in the output file are skipped, so an interrupted run resumes.
-// A photo is only chosen when the file name/description/categories contain the
-// landmark's distinctive name words AND (the name is in the file title OR the
-// photo was taken within 150 m). Otherwise the landmark is left without one.
+// A photo is only chosen when the file names THIS place exactly AND is
+// geotagged within 150 m, or, with no geotag, its title or description names
+// the place exactly (and the file names the place's area too, so a namesake
+// elsewhere is never taken). Naming the area alone, or being taken nearby
+// alone, is never enough (owner, 2026-12-11; matchEvidence in
+// src/lib/commonsMatch.js). Otherwise the place is left for Google. Review
+// every match by eye before applying: it is mandatory (docs/photos.md).
 import fs from 'node:fs';
 import path from 'node:path';
 import { ALL_LANDMARKS } from '../src/data/regions.js';
-import { toCandidate, scoreCandidate, pickBest, resultFor, localEnough } from '../src/lib/commonsMatch.js';
+import { toCandidate, scoreCandidate, pickBest, resultFor, NEAR_METERS } from '../src/lib/commonsMatch.js';
 import { regionFromArgs } from './osm-import/regions.js';
 import { commonsApi as api } from './commons-api.mjs';
 
 // --places <file.json>: run over those places (the OSM import's staged list)
 // instead of the catalog's photo-less landmarks. Imported places must also
-// be shown to be in their import region's area (osm-import/regions.js).
+// name their import region's area when matched without a geotag
+// (osm-import/regions.js).
 const args = process.argv.slice(2);
 const AREA = regionFromArgs(args).area;
 const placesArg = args.indexOf('--places');
 const placesFile = placesArg >= 0 ? args.splice(placesArg, 2)[1] : null;
 const outDir = args[0] || 'out';
-// Catalog landmarks get the same location guard as imported places
-// (owner, 2026-11-16): a file matched by its title alone must also name the
-// landmark's area, or be geotagged within 150 m. Without it "Campus Corner"
+// Catalog landmarks get the same namesake guard as imported places
+// (owner, 2026-11-16): a file matched by its name with no geotag must also
+// name the landmark's area. It is never enough on its own (2026-12-11). Without it "Campus Corner"
 // (Villanova) took a photo of Campus Corner in Norman, Oklahoma, and
 // Villanova's halls took Harvard's and Seattle's. Text is normalized
 // (lowercase, no accents or punctuation) before it's tested.
@@ -51,7 +56,7 @@ const CATALOG_AREA = {
   paris: /\b(paris)\b/,
   switzerland: /\b(switzerland|schweiz|suisse|svizzera|kandersteg|bern|zurich|geneve|geneva|genf|basel|luzern|lucerne|interlaken|zermatt|lausanne)\b/,
 };
-// No area words (Formula 1 circuits are worldwide): only a nearby geotag counts.
+// No area words (Formula 1 circuits are worldwide): only a geotagged file counts.
 const NOWHERE = /(?!)/;
 fs.mkdirSync(outDir, { recursive: true });
 const outFile = path.join(outDir, 'commons.found.json');
@@ -63,17 +68,19 @@ const meters = (a, b, c, d) => {
 const IMAGEINFO = { prop: 'imageinfo|coordinates', iiprop: 'url|extmetadata|size|mime', colimit: 'max' };
 
 // Two requests per landmark: files geotagged within 150 m, and files whose
-// text has the exact name, each returned with its image details.
+// text has the exact name, each returned with its image details and geotag.
 async function candidatesFor(l) {
   const geo = await api({ action: 'query', generator: 'geosearch', ggscoord: `${l.lat}|${l.lng}`, ggsradius: '150', ggsnamespace: '6', ggslimit: '30', ...IMAGEINFO });
   const search = await api({ action: 'query', generator: 'search', gsrsearch: `"${l.name}"`, gsrnamespace: '6', gsrlimit: '10', ...IMAGEINFO });
   const out = new Map();
-  for (const [res, isGeo] of [[geo, true], [search, false]]) {
+  for (const res of [geo, search]) {
     for (const page of Object.values(res.query?.pages || {})) {
       const c = toCandidate(page);
       if (!c) continue;
+      // Any geotag counts, from either lookup: a name search hit taken far
+      // away is another place's photo (matchEvidence rejects it).
       const co = page.coordinates?.[0];
-      const dist = isGeo && co ? meters(l.lat, l.lng, co.lat, co.lon) : null;
+      const dist = co ? meters(l.lat, l.lng, co.lat, co.lon) : null;
       const prev = out.get(page.title);
       if (!prev || (dist != null && (prev.near == null || dist < prev.near))) out.set(page.title, { candidate: c, near: dist });
     }
@@ -105,9 +112,8 @@ async function findOne(l) {
   let result;
   try {
     const cands = await candidatesFor(l);
-    const scored = cands
-      .filter((c) => localEnough(l, c.candidate, c.near, placesFile ? AREA : CATALOG_AREA[l.region] || NOWHERE))
-      .map((c) => ({ candidate: c.candidate, near: c.near != null && c.near <= 150, score: scoreCandidate(l, c.candidate, c.near) }));
+    const area = placesFile ? AREA : CATALOG_AREA[l.region] || NOWHERE;
+    const scored = cands.map((c) => ({ candidate: c.candidate, near: c.near != null && c.near <= NEAR_METERS, score: scoreCandidate(l, c.candidate, c.near, area) }));
     result = resultFor(l, pickBest(l, scored));
     if (result.status === 'found') result.near = undefined;
   } catch (e) {

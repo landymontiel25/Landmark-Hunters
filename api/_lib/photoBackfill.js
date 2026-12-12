@@ -1,7 +1,7 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import { isTimeoutError } from './upstream.js';
 import { PLACE_ID_NO_MATCH_RETRY_MS } from './placeIdConstants.js';
-import { isFresh, logFailure, placeIdKey, readPlaceId, textSearchMatch, writePlaceId } from './placeLookup.js';
+import { isFresh, logFailure, placeIdKey, readPlaceId, textSearchMatch, writePlaceId, PHOTO_ORIGIN, NO_MATCH_VERSION } from './placeLookup.js';
 import {
   PHOTO_BACKFILL_BATCH,
   PHOTO_BACKFILL_BUDGET_MS,
@@ -94,7 +94,7 @@ export async function runPhotoBackfill(
     }
     streak = 0;
     if (!found.match) {
-      await writePlaceId(key, { status: 'no-match', placeId: null, matchedName: String(l.name || '').slice(0, 200), lat: Number(l.lat), lng: Number(l.lng) });
+      await writePlaceId(key, { status: 'no-match', placeId: null, matchedName: String(l.name || '').slice(0, 200), lat: Number(l.lat), lng: Number(l.lng), v: NO_MATCH_VERSION, origin: PHOTO_ORIGIN });
       out.noMatch += 1;
     } else {
       await writePlaceId(key, {
@@ -103,6 +103,9 @@ export async function runPhotoBackfill(
         matchedName: String(found.match.displayName?.text || '').slice(0, 200),
         lat: Number(l.lat),
         lng: Number(l.lng),
+        // Strict namesMatch within 250 m only (textSearchMatch, no loose try).
+        match: 'strict',
+        origin: PHOTO_ORIGIN,
       });
       out.matched += 1;
     }
