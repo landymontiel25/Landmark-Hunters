@@ -240,6 +240,17 @@ the PR that finishes it.
     restaurant; it is a wings/sports bar.
   - `pack:miami:osm-n4232482001` (category): Clay Hotel tagged café; it is
     a hotel.
+- **Abacos audit (2026-12-11, wrong photos out; no photo added):** every
+  stored photo of the Abacos catalog (`landmarks.abacos.js`) was reviewed by
+  eye. WRONG and UNSURE photos came off their place with their credits;
+  places left with none are in `photoless.json` ("Photo audit 2026-12-11:
+  ..."). Replacements come in a later PR after a by-eye review.
+
+  | City | Checked | OK | Wrong | Unsure | Photos removed | Now photo-less |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Abacos | 14 | 11 | 2 | 1 | 3 | 2 (joes-studio, great-guana-cay-atlantic-beach) |
+
+  No shared-photo groups were left for Abacos. No place-level flags.
 
 ## City picker flicker in onboarding (2026-12-10)
 
