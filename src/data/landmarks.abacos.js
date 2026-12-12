@@ -313,7 +313,7 @@ const PLACES = [
   },
   {
     id: 'joes-studio',
-    images: ["https://commons.wikimedia.org/wiki/Special:FilePath/AbacoDinghy-1024px.jpg?width=1200"],
+    images: [],
     name: "Joe's Studio",
     neighborhood: 'Man-O-War Cay',
     lat: 26.5961889,
@@ -358,7 +358,7 @@ const PLACES = [
   },
   {
     id: 'great-guana-cay-atlantic-beach',
-    images: ["https://commons.wikimedia.org/wiki/Special:FilePath/Great_Guana_Cay.jpg?width=1200"],
+    images: [],
     name: 'Great Guana Cay Atlantic beach',
     neighborhood: 'Great Guana Cay',
     lat: 26.6784722,
@@ -439,7 +439,7 @@ const PLACES = [
   },
   {
     id: 'new-plymouth',
-    images: ["https://commons.wikimedia.org/wiki/Special:FilePath/Bahamas_1989_(412)_Abaco_New_Plymouth%2C_Green_Turtle_Cay_(24783694356).jpg?width=1200","https://commons.wikimedia.org/wiki/Special:FilePath/Bahamas_1989_(405)_Abaco_New_Plymouth%2C_Green_Turtle_Cay_(24789367235).jpg?width=1200"],
+    images: ["https://commons.wikimedia.org/wiki/Special:FilePath/Bahamas_1989_(412)_Abaco_New_Plymouth%2C_Green_Turtle_Cay_(24783694356).jpg?width=1200"],
     name: 'New Plymouth',
     neighborhood: 'Green Turtle Cay',
     lat: 26.7583146,
