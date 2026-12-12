@@ -192,6 +192,46 @@ the PR that finishes it.
   - `catalog:villanova:kennedy-hall` (name): the id says kennedy-hall but the
     name is Vic Maggitti Hall (built on the former Kennedy Hall site); its
     photo is a non-Commons image with no Commons metadata.
+- **Miami audit (2026-12-11, wrong photos out; no photo added):** every
+  stored photo of the Miami region (catalog `landmarks.miami.js`,
+  `landmarks.coralgables.js`, `landmarks.keybiscayne.js`, and the Miami
+  packs) was reviewed by eye in four batches. WRONG and UNSURE photos came
+  off their place with their credits; places left with none are in
+  `photoless.json` ("Photo audit 2026-12-11: ..."). Replacements come in a
+  later PR after a by-eye review. Fewer photos changed which stops the
+  onboarding days pick, so `scripts/build-onboarding-routes.mjs` was re-run
+  (`onboardingRoutes.json`).
+
+  | City | Checked | OK | Wrong | Unsure | Photos removed | Now photo-less |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Miami (incl. Coral Gables, Key Biscayne) | 413 | 255 | 125 | 33 | 158 (117 catalog, 41 packs) | 57 (16 catalog, 41 packs) |
+
+  Six shared-photo groups were resolved and left `photoDupes.pending.json`.
+  Two stay there because the review marked the photo right for both places;
+  a person has to pick one: `Crandon_Beach.jpg` (`catalog:miami:crandon-park`
+  and the pack's Crandon Beach `pack:miami:osm-w300186528`) and
+  `El_Palacio_de_los_Jugos_-_May_2021_Coral_Terrace.jpg`
+  (`catalog:miami:el-palacio-de-los-jugos` and
+  `pack:miami:osm-n6059013271`, a different branch's coordinates).
+
+  Flagged, not changed (place-level problems seen during the review):
+  - `catalog:miami:calle-ocho` (location): 25.766425,-80.193117 is SW 8th St
+    at Brickell Ave, not Little Havana (core around -80.215 to -80.22).
+  - `catalog:miami:boaters-grill` (location): same coordinates as No Name
+    Harbor; plausible but not distinct.
+  - `catalog:miami:rubell-museum` (photos): coordinates fit the Allapattah
+    site; the old photos showed the former Wynwood building.
+  - `pack:miami:osm-n13767195648` (location): Versailles coordinates are
+    near MIA airport, not the Versailles on SW 8th St; likely the airport
+    outlet.
+  - `pack:miami:osm-n4661308690` (category): El Nuevo Siglo is a
+    supermarket/cafeteria, not an international restaurant.
+  - `pack:miami:osm-n12158613704` (category): Half Moon Empanadas tagged
+    crêpe restaurant.
+  - `pack:miami:osm-n1707834630` (category): Hooters tagged burger
+    restaurant; it is a wings/sports bar.
+  - `pack:miami:osm-n4232482001` (category): Clay Hotel tagged café; it is
+    a hotel.
 
 ## City picker flicker in onboarding (2026-12-10)
 

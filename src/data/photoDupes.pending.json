@@ -37,10 +37,6 @@
     "catalog:el-escorial:pico-de-abantos",
     "catalog:el-escorial:pinar-de-abantos"
   ],
-  "commons:american_airlines_arena,_miami,_fl,_jjron_29.03.2012.jpg": [
-    "catalog:miami:kaseya-center",
-    "catalog:miami:miami-design-district"
-  ],
   "commons:apple_struddle_with_pistachio_gelato.jpg": [
     "catalog:milan:gelateria-la-romana-monza",
     "catalog:milan:gelateria-marghera"
@@ -83,10 +79,6 @@
     "catalog:cape-town:bo-kaap",
     "catalog:cape-town:bo-kaap-museum"
   ],
-  "commons:bill_baggs_sp_cape_florida_lighthouse01.jpg": [
-    "catalog:miami:bill-baggs-park",
-    "catalog:miami:cape-florida-lighthouse"
-  ],
   "commons:birds_eye_view_on_the_bo-kaap.jpg": [
     "catalog:cape-town:bo-kaap",
     "catalog:cape-town:bo-kaap-museum"
@@ -110,10 +102,6 @@
   "commons:broletto-est.jpg": [
     "catalog:lake-como:como-historic-center",
     "catalog:lake-como:gelab-gelateria"
-  ],
-  "commons:buckminster_fuller's_fly's_eye_dome.jpg": [
-    "catalog:miami:institute-of-contemporary-art-miami",
-    "catalog:miami:miami-design-district"
   ],
   "commons:camps_bay_(cape_town)_banner_beach_panorama.jpg": [
     "catalog:cape-town:camps-bay-beach",
@@ -145,10 +133,6 @@
   "commons:crandon_beach.jpg": [
     "catalog:miami:crandon-park",
     "pack:miami:osm-w300186528"
-  ],
-  "commons:crandon_park_beach,_fl.jpg": [
-    "catalog:miami:crandon-park",
-    "pack:miami:osm-w314873704"
   ],
   "commons:el_palacio_de_los_jugos_-_may_2021_coral_terrace.jpg": [
     "catalog:miami:el-palacio-de-los-jugos",
@@ -240,10 +224,6 @@
   "commons:mercado_de_abastos_-_aranjuez_-_panoramio.jpg": [
     "catalog:aranjuez:freson-de-aranjuez",
     "catalog:aranjuez:mercado-de-abastos-aranjuez"
-  ],
-  "commons:miami_circle_artifacts_-_historymiami_-_img_8118.jpg": [
-    "catalog:miami:historymiami-museum",
-    "catalog:miami:miami-circle-national-historic-landmark"
   ],
   "commons:milan_cathedral_from_piazza_del_duomo.jpg": [
     "catalog:milan:duomo-di-milano",
@@ -369,10 +349,6 @@
   "commons:signal_hill_and_ferris_wheel_from_victoria_wharf_balcony,_cape_town.jpg": [
     "catalog:cape-town:cape-wheel",
     "catalog:cape-town:va-waterfront"
-  ],
-  "commons:sunset_at_boater's_grill_-_panoramio.jpg": [
-    "catalog:miami:boaters-grill",
-    "catalog:miami:no-name-harbor"
   ],
   "commons:the_holy_roman_emperor_charles_v_(1500–1558),_by_juan_pantoja_de_la_cruz_(museo_del_prado,_madrid).jpg": [
     "catalog:el-escorial:museos-monasterio",
