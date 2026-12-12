@@ -152,10 +152,6 @@
     "catalog:milan:pasticceria-marchesi-1824",
     "catalog:milan:ristorante-cracco"
   ],
-  "commons:garden_court_at_the_palace_hotel,_san_francisco_1.jpg": [
-    "catalog:san-francisco:palace-hotel",
-    "pack:san-francisco:osm-n4343745977"
-  ],
   "commons:grootconstantiahomestead.jpg": [
     "catalog:cape-town:groot-constantia",
     "catalog:cape-town:jonkershuis-constantia"
@@ -268,10 +264,6 @@
   "commons:photographing_food.jpg": [
     "catalog:aranjuez:aguatinta-restaurant",
     "catalog:aranjuez:almibar-restaurant"
-  ],
-  "commons:salesforce_tower_from_ina_coolbrith_park-01445.jpg": [
-    "catalog:san-francisco:salesforce-hq",
-    "catalog:san-francisco:salesforce-tower"
   ],
   "commons:san_lorenzo_de_el_escorial_(47956830233).jpg": [
     "catalog:el-escorial:palacio-felipe-ii",

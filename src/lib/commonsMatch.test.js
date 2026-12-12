@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
 import { toCandidate, scoreCandidate, pickBest, resultFor, licenseOk, matchEvidence, namesExactly } from './commonsMatch';
 
 const page = (over = {}) => ({
@@ -84,6 +85,10 @@ describe('commons matching', () => {
     expect(matchEvidence(lm, c, 200, AREA)).toBeNull();
     expect(namesExactly('The Corr Hall', 'corr hall villanova')).toBe(true);
     expect(namesExactly('Corr Hall', 'hall corr')).toBe(false);
+  });
+
+  it("the photo finders' area words never contain an apostrophe (norm strips them, so \"fisherman's\" could never match)", () => {
+    for (const f of ['scripts/find-pack-photos.mjs', 'scripts/find-commons-photos.mjs']) expect(fs.readFileSync(f, 'utf8').match(/\/\\b\([^/]*['’][^/]*\)\\b\//g), f).toBeNull();
   });
 
   it('builds a Special:FilePath result with credit fields', () => {

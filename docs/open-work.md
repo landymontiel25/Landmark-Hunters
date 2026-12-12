@@ -285,6 +285,42 @@ the PR that finishes it.
     hotel/apartment building, categorized as a café.
   - `pack:philly:osm-w246698955` (category): Merion Tribute House is a
     building/event venue, not a monument.
+- **San Francisco audit (2026-12-11, wrong photos out; no photo added):**
+  every stored photo of the San Francisco catalog
+  (`landmarks.sanfrancisco.js`) and the San Francisco packs was reviewed by
+  eye in four batches. WRONG and UNSURE photos came off their place with
+  their credits; places left with none are in `photoless.json` ("Photo
+  audit 2026-12-11: ..."). Replacements come in a later PR after a by-eye
+  review.
+
+  | City | Checked | OK | Wrong | Unsure | Photos removed | Now photo-less |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | San Francisco | 256 | 190 | 51 | 15 | 67 (25 catalog, 42 packs) | 47 (6 catalog, 41 packs) |
+
+  Two shared-photo groups were resolved and left `photoDupes.pending.json`.
+  `Garden_Court_at_the_Palace_Hotel,_San_Francisco_1.jpg` was marked right
+  for both `catalog:san-francisco:palace-hotel` and the pack's Garden Court
+  restaurant (`pack:san-francisco:osm-n4343745977`); it shows the Garden
+  Court dining room, so it stays on the restaurant and came off the hotel
+  (which keeps its exterior photo). The Salesforce Tower photo from Ina
+  Coolbrith Park stays only on `salesforce-tower` (WRONG on `salesforce-hq`).
+
+  Flagged, not changed (place-level problems seen during the review):
+  - `catalog:san-francisco:salesforce-hq` (location): a duplicate of
+    salesforce-tower, with identical coordinates; the HQ is inside the tower.
+  - `catalog:san-francisco:reddit-hq` (location): coordinates are near
+    Market/New Montgomery, about 2 km from 1455 Market in the photo; verify
+    Reddit's current HQ address.
+  - `catalog:san-francisco:corgi-cafe` (location): the photo says Church and
+    Market (about 37.768,-122.429), but the coordinates are downtown near
+    Kearny/Sutter, about 3 km off.
+  - `pack:san-francisco:osm-n4534900789` (category): Rich Table is a
+    Californian/New American restaurant, not Italian.
+
+  Also fixed: `scripts/find-pack-photos.mjs`'s San Francisco area words had
+  "fisherman's wharf", which could never match because `norm` strips
+  apostrophes from Commons text; it is "fishermans wharf" now, as in
+  `find-commons-photos.mjs` (`commonsMatch.test.js` checks both lists).
 
 ## City picker flicker in onboarding (2026-12-10)
 
