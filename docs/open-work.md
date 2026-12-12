@@ -396,6 +396,19 @@ the PR that finishes it.
     0.8 km west of the memorial (about -33.9525, 18.4683).
   - `catalog:cape-town:hout-bay` (category): a bay and harbour town tagged
     history-culture; parks-nature fits better.
+- **F1 circuits audit (2026-12-11, wrong photos out; no photo added):**
+  every stored photo of the F1 circuits catalog (`landmarks.f1.js`, region
+  `f1-circuits`; no packs) was reviewed by eye. The WRONG photo (an indoor
+  room at Circuit de Barcelona-Catalunya) and the UNSURE one (a satellite
+  view of central Baku with no track visible, on baku-city-circuit) came off
+  with their credits; both places are now in `photoless.json`.
+  Replacements come in a later PR after a by-eye review.
+
+  | City | Checked | OK | Wrong | Unsure | Photos removed | Now photo-less |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | F1 circuits | 18 | 16 | 1 | 1 | 2 | 2 |
+
+  No shared-photo groups, no conflicts, no place-level flags.
 
 ## City picker flicker in onboarding (2026-12-10)
 
