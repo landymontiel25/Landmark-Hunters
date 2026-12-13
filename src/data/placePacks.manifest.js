@@ -25,7 +25,7 @@ export const PLACE_PACKS = [
   {
     "region": "miami",
     "category": "history-culture",
-    "file": "places/miami/history-culture.78d0ee6c11.json",
+    "file": "places/miami/history-culture.7469a0e8aa.json",
     "count": 33
   },
   {
@@ -37,7 +37,7 @@ export const PLACE_PACKS = [
   {
     "region": "miami",
     "category": "parks-nature",
-    "file": "places/miami/parks-nature.a04e679190.json",
+    "file": "places/miami/parks-nature.fa8c825732.json",
     "count": 142
   },
   {
@@ -61,13 +61,13 @@ export const PLACE_PACKS = [
   {
     "region": "philly",
     "category": "art-museums",
-    "file": "places/philly/art-museums.8581b43dd8.json",
+    "file": "places/philly/art-museums.5d36015bf0.json",
     "count": 108
   },
   {
     "region": "philly",
     "category": "entertainment",
-    "file": "places/philly/entertainment.745cbfcbe4.json",
+    "file": "places/philly/entertainment.79d1c99b1d.json",
     "count": 58
   },
   {
@@ -79,7 +79,7 @@ export const PLACE_PACKS = [
   {
     "region": "philly",
     "category": "history-culture",
-    "file": "places/philly/history-culture.7e886582fa.json",
+    "file": "places/philly/history-culture.86a1123f14.json",
     "count": 137
   },
   {
@@ -97,7 +97,7 @@ export const PLACE_PACKS = [
   {
     "region": "philly",
     "category": "parks-nature",
-    "file": "places/philly/parks-nature.899089e6b1.json",
+    "file": "places/philly/parks-nature.d0d65539a3.json",
     "count": 122
   },
   {
@@ -139,7 +139,7 @@ export const PLACE_PACKS = [
   {
     "region": "silicon-valley",
     "category": "art-museums",
-    "file": "places/silicon-valley/art-museums.1ca6032258.json",
+    "file": "places/silicon-valley/art-museums.dcd9d55e84.json",
     "count": 11
   },
   {
@@ -175,13 +175,13 @@ export const PLACE_PACKS = [
   {
     "region": "san-francisco",
     "category": "entertainment",
-    "file": "places/san-francisco/entertainment.38fc444ec7.json",
+    "file": "places/san-francisco/entertainment.5fd23dfb6a.json",
     "count": 13
   },
   {
     "region": "san-francisco",
     "category": "food",
-    "file": "places/san-francisco/food.fddc569275.json",
+    "file": "places/san-francisco/food.7a61f4512b.json",
     "count": 211
   },
   {
@@ -199,7 +199,7 @@ export const PLACE_PACKS = [
   {
     "region": "san-francisco",
     "category": "parks-nature",
-    "file": "places/san-francisco/parks-nature.49e7830fb0.json",
+    "file": "places/san-francisco/parks-nature.ff6a225630.json",
     "count": 15
   }
 ];

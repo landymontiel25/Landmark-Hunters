@@ -2007,7 +2007,10 @@ export const MILAN_LANDMARKS = [
     firstTimerPriority: "Low",
     neighborhood: "Porta Romana",
     cost: "$$",
-    images: [],
+    images: [
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Festa%20dei%20Giusti%20al%20Teatro%20Parenti%20di%20Milano.jpg?width=1200",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Carta%20delle%20responsabilit%C3%A0%20Gariwo.jpg?width=1200",
+    ],
     name: "Teatro Franco Parenti",
     region: 'milan',
     lat: 45.4541446,

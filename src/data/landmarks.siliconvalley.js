@@ -1965,7 +1965,9 @@ export const SILICONVALLEY_LANDMARKS = [
     cost: "$$",
     neighborhood: "Downtown San Jose",
     firstTimerPriority: "Low",
-    images: [],
+    images: [
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Netroots%20Nation%202013%20-%20Rogers%2C%20Varnum%2C%20and%20Wahls.jpg?width=1200",
+    ],
     name: "Original Joe's San Jose",
     region: 'silicon-valley',
     lat: 37.331186,
