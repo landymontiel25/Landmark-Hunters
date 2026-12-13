@@ -1215,6 +1215,12 @@ const PLACES = [
     lat: 40.71272,
     lng: -111.5613,
     checkInRadiusMeters: 300,
+    images: [
+      'https://commons.wikimedia.org/wiki/Special:FilePath/Utah%20Olympic%20Park%20%2839134317800%29.jpg?width=1200',
+      'https://commons.wikimedia.org/wiki/Special:FilePath/Utah%20Olympic%20Park%20%2840235368574%29.jpg?width=1200',
+      'https://commons.wikimedia.org/wiki/Special:FilePath/Utah%20Olympic%20Park%20%2826071181357%29.jpg?width=1200',
+      'https://commons.wikimedia.org/wiki/Special:FilePath/Utah%20Olympic%20Park%20%2840902138522%29.jpg?width=1200',
+    ],
     summary: 'A 2002 Olympic Winter Games venue with museums and a bobsled track.',
     ...sourced([
       ['Utah Olympic Park was a venue of the 2002 Olympic Winter Games.', UOP_WIKI],

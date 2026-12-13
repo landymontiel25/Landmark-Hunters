@@ -1298,7 +1298,9 @@ export const MIAMI_LANDMARKS_BASE = [
     cost: 'Free',
     neighborhood: 'Aventura',
     firstTimerPriority: 'Medium',
-    images: [],
+    images: [
+      'https://commons.wikimedia.org/wiki/Special:FilePath/Aventura%20Mall%20second%20floor%20entrance%20near%20Macy%27s.jpeg?width=1200',
+    ],
     name: 'Aventura Mall',
     region: 'miami',
     lat: 25.956946,

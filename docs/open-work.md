@@ -563,6 +563,46 @@ the PR that finishes it.
 
   No shared-photo groups, no conflicts, no place-level flags.
 
+- **Photo replacements (2026-12-13):** for nine cities (Frankfurt, Madrid,
+  Miami, Milan, Park City, Philadelphia, San Francisco, Silicon Valley,
+  Switzerland; Villanova had no candidates), every Commons candidate found
+  for a `photoless.json` place was reviewed by eye and only the APPROVEd
+  ones were added, each with its credit (`imageCredits.js` for catalog
+  places, inline `imageCredits` for packs). 30 places gained at least one
+  photo and came off `photoless.json`. Three places had more approved
+  candidates than the 4-photo cap and were capped to 4 well-spread ones:
+
+  | City | Candidates approved | Places now with a photo | Capped from |
+  | --- | --- | --- | --- |
+  | Frankfurt | 1 | 1 | - |
+  | Madrid | 0 | 0 | - |
+  | Miami | 6 | 6 | - |
+  | Milan | 2 | 1 | - |
+  | Park City | 15 | 1 (Utah Olympic Park) | capped from 15 to 4 |
+  | Philadelphia | 35 | 14 | Carpenters' Hall capped from 9 to 4, Franklin Square capped from 11 to 4 |
+  | San Francisco | 5 | 3 | - |
+  | Silicon Valley | 2 | 2 | - |
+  | Switzerland | 9 | 4 | - |
+
+  Dropped (capped) files, all REJECTed on nothing but the 4-photo limit:
+  Carpenters' Hall (`pack:philly:osm-w261314259`) kept the front facade, the
+  cupola close-up, the courtyard entrance and the historic B&W facade;
+  dropped the panoramio front view, the second Reading Tom park view,
+  CarpentersHall01, the 2015 evening view and the Bestbudbrian front view
+  (all near-duplicate front-on shots). Franklin Square
+  (`pack:philly:osm-w705322048`) kept the general park/fountain/carousel
+  view, the mini-golf (Independence Hall replica), one carousel figure and
+  the fire department memorial; dropped the NRHP plaque, the burial plaque,
+  two more carousel figures and three more carousel/fountain wide shots
+  (duplicating the kept angles). Utah Olympic Park
+  (`catalog:park-city:utah-olympic-park`) kept an overview (pool, ski jumps,
+  Psicobloc wall together), the bobsled/luge track, the entrance with the
+  ski-jump towers and the zipline/ropes course tower; dropped the other 11
+  (mostly more ski-jump-tower and bobsled-track shots of the same features).
+  No new shared-photo groups; `photoDupes.pending.json` untouched. Ran
+  `node scripts/rehash-packs.mjs` for the touched packs (miami, philly,
+  san-francisco, silicon-valley).
+
 ## City picker flicker in onboarding (2026-12-10)
 
 - **Cause:** the where-am-i row (`WhereAmI.jsx`) sits in the page above

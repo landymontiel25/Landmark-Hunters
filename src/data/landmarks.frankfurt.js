@@ -608,7 +608,9 @@ export const FRANKFURT_LANDMARKS = [
     cost: '$$',
     neighborhood: 'Innenstadt',
     firstTimerPriority: 'Low',
-    images: [],
+    images: [
+      'https://commons.wikimedia.org/wiki/Special:FilePath/Jazzkeller-ffm004.jpg?width=1200',
+    ],
     name: 'Jazzkeller Frankfurt',
     region: 'frankfurt',
     lat: 50.1143654,
