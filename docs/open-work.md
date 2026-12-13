@@ -550,6 +550,18 @@ the PR that finishes it.
   removed: the Battery Park/Staten Island Ferry NARA photo was WRONG for
   `staten-island-ferry` (the boat shown is the Circle Line, not the ferry)
   and stays only on `the-battery`. No conflicts, no place-level flags.
+- **Switzerland audit (2026-12-13, wrong photos out; no photo added):**
+  every stored photo of the Switzerland catalog (`landmarks.switzerland.js`;
+  no packs) was reviewed by eye. The 2 WRONG and 1 UNSURE photos came off
+  with their credits; each was its place's only photo, so `bear-park-bern`,
+  `pilatus-kulm` and `swiss-museum-of-transport` are now in
+  `photoless.json`. Replacements come in a later PR after a by-eye review.
+
+  | City | Checked | OK | Wrong | Unsure | Photos removed | Now photo-less |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Switzerland | 58 | 55 | 2 | 1 | 3 | 3 |
+
+  No shared-photo groups, no conflicts, no place-level flags.
 
 ## City picker flicker in onboarding (2026-12-10)
 
