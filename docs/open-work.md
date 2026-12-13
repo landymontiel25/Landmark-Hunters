@@ -535,6 +535,21 @@ the PR that finishes it.
   | Paris | 51 | 48 | 1 | 2 | 3 | 3 |
 
   No shared-photo groups, no conflicts, no place-level flags.
+- **NYC audit (2026-12-13, wrong photos out; no photo added):** every
+  stored photo of the NYC catalog (`landmarks.nyc.js`; no packs) was
+  reviewed by eye in two batches. WRONG and UNSURE photos came off their
+  place with their credits; places left with none are in `photoless.json`
+  ("Photo audit 2026-12-11: ..."). Replacements come in a later PR after a
+  by-eye review.
+
+  | City | Checked | OK | Wrong | Unsure | Photos removed | Now photo-less |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | NYC | 411 | 268 | 123 | 20 | 143 | 2 (birdland-jazz-club, raos) |
+
+  The 1 pending NYC group in `photoDupes.pending.json` was resolved and
+  removed: the Battery Park/Staten Island Ferry NARA photo was WRONG for
+  `staten-island-ferry` (the boat shown is the Circle Line, not the ferry)
+  and stays only on `the-battery`. No conflicts, no place-level flags.
 
 ## City picker flicker in onboarding (2026-12-10)
 
