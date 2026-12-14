@@ -43,4 +43,56 @@ describe('PlanMap', () => {
     expect(lines.at(-1)).toEqual([[at.lat, at.lng], [at.lat, at.lng], [40.7, -111.5]]);
     act(() => root.unmount());
   });
+
+  // Owner, 2026-12-14: a start you entered is pin 1 and the line begins
+  // there; the landmarks are 2 on. Waldorf Astoria Park City (an approximate
+  // point) and real Park City landmarks.
+  const WALDORF = { name: 'Waldorf Astoria Park City', lat: 40.6869, lng: -111.5478 };
+  const PARK_CITY = [
+    { id: 'mcpolin-farm', name: 'McPolin Farm', lat: 40.677228, lng: -111.527224 },
+    { id: 'historic-main-street-park-city', name: 'Historic Main Street', lat: 40.645746, lng: -111.497007 },
+    { id: 'riverhorse-on-main', name: 'Riverhorse on Main', lat: 40.64474, lng: -111.4962 },
+    { id: 'the-hirsch-goldener-hirsch', name: 'The Hirsch, Goldener Hirsch', lat: 40.6225, lng: -111.48889 },
+  ];
+  const draw = (props) => {
+    markers.length = 0;
+    lines.length = 0;
+    const el = document.createElement('div');
+    const root = createRoot(el);
+    act(() => root.render(<PlanMap {...props} />));
+    act(() => root.unmount());
+    return el;
+  };
+
+  it('with a start: pin 1 is the start, the landmarks are 2 to 5, and the line begins at the start', () => {
+    draw({ stops: PARK_CITY, start: WALDORF });
+    expect(markers.map((m) => m.title)).toEqual([
+      '1. Waldorf Astoria Park City',
+      '2. McPolin Farm',
+      '3. Historic Main Street',
+      '4. Riverhorse on Main',
+      '5. The Hirsch, Goldener Hirsch',
+    ]);
+    expect(markers[0].position).toEqual([WALDORF.lat, WALDORF.lng]);
+    expect(lines.at(-1)[0]).toEqual([WALDORF.lat, WALDORF.lng]);
+    expect(lines.at(-1)).toHaveLength(5);
+  });
+
+  it('with no start: the landmarks are 1 to 4 and the line begins at the first', () => {
+    draw({ stops: PARK_CITY });
+    expect(markers.map((m) => m.title)).toEqual([
+      '1. McPolin Farm',
+      '2. Historic Main Street',
+      '3. Riverhorse on Main',
+      '4. The Hirsch, Goldener Hirsch',
+    ]);
+    expect(lines.at(-1)[0]).toEqual([PARK_CITY[0].lat, PARK_CITY[0].lng]);
+  });
+
+  it('a start more than 80 km away keeps the landmarks at 2 on, with no pin or line to it', () => {
+    draw({ stops: PARK_CITY, start: { name: 'Home', lat: 39.9526, lng: -75.1652 } });
+    expect(markers.map((m) => m.title)[0]).toBe('2. McPolin Farm');
+    expect(markers).toHaveLength(4);
+    expect(lines.at(-1)[0]).toEqual([PARK_CITY[0].lat, PARK_CITY[0].lng]);
+  });
 });

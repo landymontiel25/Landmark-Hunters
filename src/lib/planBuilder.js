@@ -10,6 +10,7 @@ import { hasPhoto } from './nearbyPicks';
 import { distanceMeters } from './geo';
 import { annotateRoute, buildNearestNeighborRoute } from './routing';
 import { legMinutes, travelModesFor } from './travelModes';
+import { orderedStops } from './orderedStops';
 
 // The builder's four screens, in order. The Itinerary + adds a fifth, the
 // check-in (PlanBuilder withCheckin); onboarding has its own.
@@ -66,6 +67,8 @@ export function recommendedLandmarks(city, categoryIds = [], { limit = 12, landm
   });
 }
 
+const isPoint = (p) => Number.isFinite(p?.lat) && Number.isFinite(p?.lng);
+
 // When the plan starts: the next half hour (never before 9:00 AM), or
 // 9:00 AM tomorrow once it's 3 PM or later.
 export function nextStartTime(now = new Date()) {
@@ -96,25 +99,29 @@ export function durationLabel(minutes) {
   return `${h} h`;
 }
 
-// How the plan gets between stops ("walk" when every leg is short).
-export const tripTravelMode = (stops) => travelModesFor({ stops }).suggested;
+// How the plan gets between stops ("walk" when every leg is short). With a
+// start you entered, its leg to the first stop counts too.
+export const tripTravelMode = (stops, start = null) => travelModesFor({ origin: isPoint(start) ? start : null, stops }).suggested;
 
 const FIVE_MIN = 5 * 60000;
 const roundUpTo5 = (ms) => Math.ceil(ms / FIVE_MIN) * FIVE_MIN;
 
 // Each stop's start time, in visit order: the last stop's visit, then the
-// travel to this one, rounded up to the next 5 minutes.
-export function buildSchedule(stops = [], { startAt = nextStartTime() } = {}) {
+// travel to this one, rounded up to the next 5 minutes. With a start you
+// entered ({ lat, lng }), you leave it at startAt and the first stop is the
+// travel from there; else the first stop starts at startAt.
+export function buildSchedule(stops = [], { startAt = nextStartTime(), start = null } = {}) {
   if (!stops.length) return [];
-  const mode = tripTravelMode(stops);
-  const legs = annotateRoute(stops[0], stops);
+  const from = isPoint(start) ? start : null;
+  const mode = tripTravelMode(stops, from);
+  const legs = annotateRoute(from || stops[0], stops);
   let cursor = new Date(startAt).getTime();
   return stops.map((s, i) => {
-    const travel = i === 0 ? 0 : legMinutes(legs[i].distanceFromPrevMeters, mode);
-    const start = i === 0 ? cursor : roundUpTo5(cursor + travel * 60000);
+    const travel = i === 0 && !from ? 0 : legMinutes(legs[i].distanceFromPrevMeters, mode);
+    const begin = i === 0 && !from ? cursor : roundUpTo5(cursor + travel * 60000);
     const minutes = Number(s.typicalMinutes) || DEFAULT_VISIT_MINUTES;
-    cursor = start + minutes * 60000;
-    const at = new Date(start);
+    cursor = begin + minutes * 60000;
+    const at = new Date(begin);
     return { id: s.id, start: at.toISOString(), startLabel: timeLabel(at), minutes, travelMinutesFromPrev: travel };
   });
 }
@@ -125,7 +132,6 @@ export const tripName = (mode, cityLabel) => (mode === 'itinerary' ? `${cityLabe
 // With an origin ({ lat, lng }: where you are, or the start you chose), the
 // pick nearest it comes first instead, then nearest next. (The route's 2-opt
 // pass can move the stop next to the origin, so the nearest is set first.)
-const isPoint = (p) => Number.isFinite(p?.lat) && Number.isFinite(p?.lng);
 function orderPicks(picks, origin) {
   if (isPoint(origin)) {
     const away = (l) => distanceMeters(origin.lat, origin.lng, l.lat, l.lng);
@@ -145,8 +151,13 @@ export function isNearTrip(point, picks = [], meters = NEAR_TRIP_METERS) {
   return picks.some((l) => isPoint(l) && distanceMeters(point.lat, point.lng, l.lat, l.lng) <= meters);
 }
 
-export function buildTrip({ mode, city, categoryIds = [], picks = [], startAt = nextStartTime(), origin = null }) {
-  const ordered = orderPicks(picks, origin);
+// start: the starting point you entered ({ name, lat, lng }), or null. It
+// orders the stops like origin does (and wins over it), and it's stop 1 of
+// the plan (lib/orderedStops.js): trip.start, with the time you leave it.
+// trip.stops stay the landmarks only, so saving and the check-in are the same.
+export function buildTrip({ mode, city, categoryIds = [], picks = [], startAt = nextStartTime(), origin = null, start = null }) {
+  const from = isPoint(start) ? start : null;
+  const ordered = orderPicks(picks, from || origin);
   const stops = ordered.map((l) => ({
     id: l.id,
     regionId: regionOf(l),
@@ -156,24 +167,37 @@ export function buildTrip({ mode, city, categoryIds = [], picks = [], startAt = 
     image: (l.images || []).find(Boolean) || l.image || null,
     typicalMinutes: Number(l.typicalMinutes) || DEFAULT_VISIT_MINUTES,
   }));
-  const schedule = buildSchedule(stops, { startAt });
+  const schedule = buildSchedule(stops, { startAt, start: from });
   const last = schedule[schedule.length - 1];
-  const totalMinutes = last ? Math.round((new Date(last.start) - new Date(schedule[0].start)) / 60000) + last.minutes : 0;
+  const leave = new Date(from ? startAt : schedule[0]?.start || startAt);
+  const totalMinutes = last ? Math.round((new Date(last.start) - leave) / 60000) + last.minutes : 0;
   return {
     cityId: city.id,
     regionId: stops[0]?.regionId || city.regions[0],
     cityLabel: city.label,
     name: tripName(mode, city.label),
     categoryIds: [...categoryIds],
+    start: from ? { name: start.name || 'Your starting point', lat: from.lat, lng: from.lng, startLabel: timeLabel(leave) } : null,
     stops,
     schedule,
     totalMinutes,
+    travelMode: tripTravelMode(stops, from),
   };
 }
 
-// "1 day · 4 stops · ~6 hours".
+// The plan's numbered list: the start you entered as 1, then the stops,
+// each with the travel to it (lib/orderedStops.js).
+export const planStops = (trip) =>
+  orderedStops(
+    trip?.start || null,
+    trip?.stops || [],
+    (trip?.schedule || []).map((s) => s.travelMinutesFromPrev)
+  );
+
+// "1 day · 5 stops · ~6 hours". A start you entered is one of the stops, and
+// the time runs from leaving it to the end of the last visit.
 export function planSummary(trip) {
-  const n = trip?.stops?.length || 0;
+  const n = planStops(trip).count;
   const total = trip?.totalMinutes || 0;
   const days = Math.max(1, Math.ceil(total / (12 * 60)));
   const hours = Math.round(total / 60);

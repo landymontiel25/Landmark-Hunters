@@ -2576,6 +2576,20 @@ location when you're within 50 km of a pick (`NEAR_TRIP_METERS`,
 it asks "Where are you starting from?" (`LocationAutocomplete`) and orders
 from that, keeping the usual order until one's chosen.
 
+Done 2026-12-14: a starting point you entered is stop 1 (owner): number 1
+in the plan's list (onboarding, Test tab, Itinerary +), pin 1 on its map
+and the line's first point, with the landmarks numbered from 2, the first
+travel time from it, and the header's stop count and total time counting
+it. The saved Itinerary does the same with its saved start
+(`trip.startingLocation`/`startingCoords`), which now wins over live GPS
+for the order and the first leg; the My Itineraries card counts it too. One
+helper numbers all of them (`src/lib/orderedStops.js`); `trip.stops` stay
+landmarks only and the start rides in `trip.start`. GPS alone stays the
+unnumbered START pin. Open: the planner's start isn't saved into the
+Itinerary's start (the saved trip only keeps landmark ids), and the
+Itinerary's start is one for every city, so a start in another city shows
+as stop 1 (no pin past 80 km) with a long first leg.
+
 The Test tab's Official Onboarding now goes on after Done into a coach
 preview (`src/screens/LabCoachPreview.jsx`, "See the map" on the end card):
 the coach's stage is in memory only, a drawn tab bar with the ring on

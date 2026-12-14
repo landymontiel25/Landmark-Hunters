@@ -15,7 +15,7 @@ import TrialOfferScreen from '../components/monetization/TrialOfferScreen';
 import PushReminderScreen from '../components/monetization/PushReminderScreen';
 import PaywallScreen from '../components/monetization/PaywallScreen';
 import { tripPassFor } from '../lib/purchases';
-import { planSummary, durationLabel } from '../lib/planBuilder';
+import { planStops, planSummary, durationLabel } from '../lib/planBuilder';
 import { useFitToScreen } from '../lib/useFitToScreen';
 import { HEARD_FROM, cleanHeardFromOther } from '../lib/heardFromOptions';
 import { OO_TABS, PLAN_OO_IDS, PLAN_TO_OO, PRO_OO_IDS, SAY, cityById, cityName, emphasizeEveryTime } from './officialOnboardingSteps';
@@ -132,16 +132,21 @@ function Commit({ mode, trip, onNext, onBack }) {
         {SAY.commit(city)}
         {mode === 'real' ? ` ${trip.addedTo ? SAY.commitAdded(trip.addedTo) : SAY.commitSaved}` : ''}
       </MaprLine>
+      {/* A start you entered is 1 here too, as on the plan (owner, 2026-12-14). */}
       <ol className="oof-stops" aria-label={trip.name}>
-        {trip.stops.map((s, i) => (
-          <li key={s.id} className="oof-stop">
-            <span className="oof-stop-num">{i + 1}</span>
+        {planStops(trip).entries.map((e) => (
+          <li key={e.key} className="oof-stop">
+            <span className="oof-stop-num">{e.n}</span>
             <span className="oof-stop-text">
-              <span className="oof-stop-name">{s.name}</span>
-              {trip.schedule?.[i] && (
-                <span className="oof-stop-meta">
-                  {trip.schedule[i].startLabel} · {durationLabel(trip.schedule[i].minutes)}
-                </span>
+              <span className="oof-stop-name">{e.kind === 'start' ? e.name : e.stop.name}</span>
+              {e.kind === 'start' ? (
+                <span className="oof-stop-meta">Starting point · {trip.start.startLabel}</span>
+              ) : (
+                trip.schedule?.[e.index] && (
+                  <span className="oof-stop-meta">
+                    {trip.schedule[e.index].startLabel} · {durationLabel(trip.schedule[e.index].minutes)}
+                  </span>
+                )
               )}
             </span>
           </li>

@@ -95,6 +95,8 @@ describe('APP_HELP stays in sync with code constants', () => {
     expect(APP_HELP).toContain('or close the planner with its X; it never blocks anything');
     expect(APP_HELP).toContain('"This is where you can continue to make your own trip/itineraries."');
     expect(APP_HELP).toContain('"Where are you starting from?"');
+    expect(APP_HELP).toContain('A starting point you pick is stop 1: number 1 in the plan\'s list and pin 1 on its map');
+    expect(APP_HELP).toContain('the landmarks are numbered from 2');
     expect(APP_HELP).not.toContain('a "Build a trip" label');
     expect(APP_HELP).not.toContain('leads with "🧭 Plan a trip with Mapr"');
     expect(APP_HELP).not.toContain('"Create New Trip" sits under it');

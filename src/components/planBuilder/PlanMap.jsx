@@ -2,12 +2,16 @@ import { useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Polyline, useMap } from 'react-leaflet';
 import L from '../../lib/leafletGuards';
 import { fanOutStops } from '../../lib/fanOutPins';
+import { orderedStops, startOnMap } from '../../lib/orderedStops';
 import 'leaflet/dist/leaflet.css';
 
 // The plan's map: numbered pins in visit order and the line between them.
 // The same pattern as the Itinerary's map (screens/Itinerary.jsx:
-// ItineraryMap), without directions or a start point, since the plan
-// isn't saved yet.
+// ItineraryMap), without directions, since the plan isn't saved yet. A
+// start you entered is pin 1 and the line begins there (owner, 2026-12-14);
+// the stops count on from 2 (lib/orderedStops.js). A start more than 80 km
+// from every stop keeps its number in the list but has no pin or line, so
+// the map stays on the stops.
 
 // Satellite basemap with the place-labels overlay, as on the Itinerary.
 const SAT_TILE = {
@@ -55,11 +59,14 @@ function FitRoute({ points }) {
   return null;
 }
 
-export default function PlanMap({ stops = [] }) {
-  const points = stops.map((s) => [s.lat, s.lng]);
-  const fan = fanOutStops(stops);
+export default function PlanMap({ stops = [], start = null }) {
+  const { entries } = orderedStops(start, stops);
+  const shown = entries.filter((e) => e.kind === 'stop' || startOnMap(start, stops));
+  const pins = shown.map((e) => (e.kind === 'start' ? { id: 'start', name: e.name, lat: e.lat, lng: e.lng, n: e.n } : { ...e.stop, n: e.n }));
+  const points = pins.map((s) => [s.lat, s.lng]);
+  const fan = fanOutStops(pins);
   return (
-    <div className="pb-map" role="img" aria-label={`Map of ${stops.length} ${stops.length === 1 ? 'stop' : 'stops'} in visit order`}>
+    <div className="pb-map" role="img" aria-label={`Map of ${entries.length} ${entries.length === 1 ? 'stop' : 'stops'} in visit order`}>
       <MapContainer center={points[0] || [25.77, -80.19]} zoom={13} scrollWheelZoom={false} style={{ height: '100%', width: '100%' }}>
         <FitRoute points={points} />
         <TileLayer url={SAT_TILE.url} attribution={SAT_TILE.attribution} />
@@ -70,9 +77,9 @@ export default function PlanMap({ stops = [] }) {
             <Polyline positions={points} pathOptions={{ color: ROUTE_BLUE, weight: 4, opacity: 0.95 }} />
           </>
         )}
-        {stops.map((s, i) => (
+        {pins.map((s, i) => (
           // Earlier stops sit on top, so pin 1 is never hidden under pin 2.
-          <Marker key={s.id} position={[s.lat, s.lng]} icon={numberedIcon(i + 1, fan[i])} title={`${i + 1}. ${s.name}`} zIndexOffset={(stops.length - i) * 100} />
+          <Marker key={s.id} position={[s.lat, s.lng]} icon={numberedIcon(s.n, fan[i])} title={`${s.n}. ${s.name}`} zIndexOffset={(pins.length - i) * 100} />
         ))}
       </MapContainer>
     </div>
