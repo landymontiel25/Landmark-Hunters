@@ -13,7 +13,9 @@ import {
   durationLabel,
   cityCover,
   planCityFor,
+  planStops,
 } from './planBuilder';
+import { ALL_LANDMARKS } from '../data/regions';
 import { CITIES } from '../screens/officialOnboardingSteps';
 
 const IMG = 'https://example.com/a.jpg';
@@ -153,6 +155,110 @@ describe('planSummary', () => {
     expect(planSummary({ stops: [1, 2, 3, 4], totalMinutes: 360 })).toBe('1 day · 4 stops · ~6 hours');
     expect(planSummary({ stops: [1], totalMinutes: 60 })).toBe('1 day · 1 stop · ~1 hour');
     expect(planSummary({ stops: [1, 2], totalMinutes: 40 })).toBe('1 day · 2 stops · ~40 min');
+  });
+});
+
+// Owner, 2026-12-14: a starting point you entered is stop 1, and the
+// landmarks count on from 2. Waldorf Astoria Park City (Canyons Village; the
+// point is approximate, it isn't a catalog place) and four real Park City
+// landmarks.
+describe('a start you entered (Park City)', () => {
+  const WALDORF = { name: 'Waldorf Astoria Park City', lat: 40.6869, lng: -111.5478 };
+  const IDS = ['the-hirsch-goldener-hirsch', 'riverhorse-on-main', 'historic-main-street-park-city', 'mcpolin-farm'];
+  const picks = IDS.map((id) => ALL_LANDMARKS.find((l) => l.id === id));
+  const city = planCityFor('park-city');
+  const startAt = new Date(2026, 11, 14, 9, 0);
+
+  it('orders from the start, and numbers it 1 with the landmarks from 2', () => {
+    expect(picks.every(Boolean)).toBe(true);
+    const trip = buildTrip({ mode: 'itinerary', city, picks, startAt, start: WALDORF });
+    expect(trip.stops.map((s) => s.id)).toEqual(['mcpolin-farm', 'historic-main-street-park-city', 'riverhorse-on-main', 'the-hirsch-goldener-hirsch']);
+    // trip.stops stay the landmarks; the start rides alongside.
+    expect(trip.start).toMatchObject({ name: 'Waldorf Astoria Park City', lat: WALDORF.lat, lng: WALDORF.lng, startLabel: '9:00 AM' });
+    const { entries, count } = planStops(trip);
+    expect(entries.map((e) => `${e.n} ${e.kind === 'start' ? e.name : e.stop.name}`)).toEqual([
+      '1 Waldorf Astoria Park City',
+      '2 McPolin Farm',
+      '3 Historic Main Street',
+      '4 Riverhorse on Main',
+      '5 The Hirsch, Goldener Hirsch',
+    ]);
+    expect(count).toBe(5);
+  });
+
+  it('times the drive from the start to the first landmark, and the total runs from leaving the start', () => {
+    const trip = buildTrip({ mode: 'itinerary', city, picks, startAt, start: WALDORF });
+    expect(trip.travelMode).toBe('car');
+    expect(trip.schedule[0].travelMinutesFromPrev).toBeGreaterThan(0);
+    const first = new Date(trip.schedule[0].start);
+    expect(first.getTime()).toBeGreaterThan(startAt.getTime());
+    expect(first.getMinutes() % 5).toBe(0);
+    const last = trip.schedule.at(-1);
+    expect(trip.totalMinutes).toBe(Math.round((new Date(last.start) - startAt) / 60000) + last.minutes);
+    // Every leg (the start's one too) is on the numbered list.
+    expect(planStops(trip).entries.slice(1).map((e) => e.legMinutes)).toEqual(trip.schedule.map((s) => s.travelMinutesFromPrev));
+    const hours = Math.round(trip.totalMinutes / 60);
+    expect(planSummary(trip)).toBe(`1 day · 5 stops · ~${hours} ${hours === 1 ? 'hour' : 'hours'}`);
+  });
+
+  it('with no start, the numbering and the first stop are as before', () => {
+    const trip = buildTrip({ mode: 'itinerary', city, picks, startAt });
+    expect(trip.start).toBeNull();
+    expect(trip.schedule[0]).toMatchObject({ startLabel: '9:00 AM', travelMinutesFromPrev: 0 });
+    expect(planStops(trip).entries.map((e) => e.n)).toEqual([1, 2, 3, 4]);
+    expect(planSummary(trip)).toMatch(/ · 4 stops · /);
+  });
+
+  it('a start more than 80 km away orders the trip but is not a stop: no trip.start, landmarks from 1, no first leg', () => {
+    const home = { name: 'Home', lat: 39.9526, lng: -75.1652 };
+    const trip = buildTrip({ mode: 'itinerary', city, picks, startAt, start: home });
+    expect(trip.start).toBeNull();
+    expect(trip.schedule[0]).toMatchObject({ startLabel: '9:00 AM', travelMinutesFromPrev: 0 });
+    expect(planStops(trip).entries.map((e) => e.n)).toEqual([1, 2, 3, 4]);
+    expect(planSummary(trip)).toMatch(/ · 4 stops · /);
+    const plain = buildTrip({ mode: 'itinerary', city, picks, startAt });
+    expect(trip.totalMinutes).toBeLessThan(12 * 60);
+    expect(trip.stops).toHaveLength(plain.stops.length);
+  });
+
+  const actionsFor = (state = {}) => ({ trip: { byRegion: {}, placesByRegion: {}, ...state }, setRegionSelection: vi.fn(), renameItinerary: vi.fn(), updateTrip: vi.fn() });
+
+  it('saving the trip saves its start for its own city only, never the shared start', () => {
+    const trip = buildTrip({ mode: 'itinerary', city, picks, startAt, start: WALDORF });
+    const miami = { name: 'Miami hotel', lat: 25.77, lng: -80.19 };
+    const actions = actionsFor({ startsByRegion: { miami } });
+    saveTripToItinerary(actions, trip);
+    expect(actions.updateTrip).toHaveBeenCalledTimes(1);
+    expect(actions.updateTrip).toHaveBeenCalledWith({
+      startsByRegion: { miami, 'park-city': { name: 'Waldorf Astoria Park City', lat: WALDORF.lat, lng: WALDORF.lng } },
+    });
+    expect(actions.setRegionSelection).toHaveBeenCalledWith('park-city', trip.stops.map((s) => s.id));
+  });
+
+  it('with no start entered (or only a location fix, or a far start), the city is marked as having none', () => {
+    for (const trip of [
+      buildTrip({ mode: 'itinerary', city, picks, startAt }),
+      buildTrip({ mode: 'itinerary', city, picks, startAt, origin: WALDORF }),
+      buildTrip({ mode: 'itinerary', city, picks, startAt, start: { name: 'Home', lat: 39.9526, lng: -75.1652 } }),
+    ]) {
+      const actions = actionsFor();
+      saveTripToItinerary(actions, trip);
+      expect(actions.updateTrip).toHaveBeenCalledWith({ startsByRegion: { 'park-city': null } });
+    }
+  });
+
+  it('a trip with no start added to a city that already has a planned start keeps that start', () => {
+    const had = { name: 'Waldorf Astoria Park City', ...WALDORF };
+    const actions = actionsFor({ startsByRegion: { 'park-city': had } });
+    saveTripToItinerary(actions, buildTrip({ mode: 'itinerary', city, picks, startAt }));
+    expect(actions.updateTrip).toHaveBeenCalledWith({ startsByRegion: { 'park-city': had } });
+  });
+
+  it('a location fix (origin) orders the trip but is not a numbered stop', () => {
+    const trip = buildTrip({ mode: 'itinerary', city, picks, startAt, origin: WALDORF });
+    expect(trip.start).toBeNull();
+    expect(trip.stops[0].id).toBe('mcpolin-farm');
+    expect(planStops(trip).count).toBe(4);
   });
 });
 

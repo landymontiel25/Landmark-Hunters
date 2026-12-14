@@ -176,7 +176,7 @@ export default function TripSetup() {
 
   const selectRegion = (region) => {
     if (region.id === trip.activeRegion) return;
-    updateTrip({ activeRegion: region.id, startingLocation: '', startingCoords: null });
+    updateTrip({ activeRegion: region.id, startingLocation: '', startingCoords: null, startingSource: null });
   };
 
   const activeRegion = getRegion(trip.activeRegion) || { name: '' };
@@ -252,11 +252,12 @@ export default function TripSetup() {
           id="start"
           placeholder="Or type an address, hotel, etc."
           value={trip.startingLocation}
-          onChange={(text) => updateTrip({ startingLocation: text, startingCoords: null })}
+          onChange={(text) => updateTrip({ startingLocation: text, startingCoords: null, startingSource: 'entered' })}
           onSelect={(s) =>
             updateTrip({
               startingLocation: s.primary,
               startingCoords: { lat: s.lat, lng: s.lng },
+              startingSource: 'entered',
               activeRegion: nearestRegionId(s.lat, s.lng),
             })
           }

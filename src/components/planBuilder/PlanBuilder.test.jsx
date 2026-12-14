@@ -14,7 +14,13 @@ vi.mock('../LandmarkThumb', () => ({
     </span>
   ),
 }));
-vi.mock('./PlanMap', () => ({ default: ({ stops }) => <div data-testid="plan-map">{stops.length} pins</div> }));
+vi.mock('./PlanMap', () => ({
+  default: ({ stops, start }) => (
+    <div data-testid="plan-map" data-start={start?.name || ''}>
+      {stops.length} pins
+    </div>
+  ),
+}));
 // Where you are (GeoContext): no fix unless a test sets one.
 const geo = vi.hoisted(() => ({ coords: null, loading: false }));
 vi.mock('../../lib/GeoContext', () => ({ useGeo: () => geo }));
@@ -480,10 +486,11 @@ describe('PlanBuilder', () => {
     expect($('#pb-start')).not.toBeNull();
     expect($$('.pb-stop-name').map((n) => n.textContent)).toEqual(usual);
 
-    // Start next to the stop that's second today: it moves to first.
+    // Start next to the stop that's second today: it moves to first, after
+    // the start itself (stop 1).
     const other = options.slice(0, 2).find((l) => l.name === usual[1]);
     await act(async () => auto.last.onSelect({ primary: 'My hotel', lat: other.lat, lng: other.lng, how: 'tap' }));
-    expect($$('.pb-stop-name').map((n) => n.textContent)).toEqual([usual[1], usual[0]]);
+    expect($$('.pb-stop-name').map((n) => n.textContent)).toEqual(['My hotel', usual[1], usual[0]]);
     expect($('#pb-start').value).toBe('My hotel');
     await click(startVisit());
     expect(onStart.mock.calls[0][0].stops[0].id).toBe(other.id);
@@ -501,7 +508,42 @@ describe('PlanBuilder', () => {
     expect($$('.pb-stop-name').map((n) => n.textContent)).toEqual(usual);
     const other = options.slice(0, 2).find((l) => l.name === usual[1]);
     await act(async () => auto.last.onSelect({ primary: 'My hotel', lat: other.lat, lng: other.lng, how: 'tap' }));
-    expect($('.pb-stop-name').textContent).toBe(usual[1]);
+    expect($$('.pb-stop-name').map((n) => n.textContent).slice(0, 2)).toEqual(['My hotel', usual[1]]);
+  });
+
+  // Owner, 2026-12-14: a start you entered is stop 1, the landmarks count on
+  // from 2, and the header counts it.
+  it('a start you picked is stop 1 in the list and on the map, and the header counts it', async () => {
+    const { categoriesFor, planCityFor, recommendedLandmarks } = await import('../../lib/planBuilder');
+    const miami = planCityFor('miami');
+    const options = recommendedLandmarks(miami, [categoriesFor(miami)[0].id]);
+    const { onStart } = await render();
+    await toPlan();
+    // No start yet: the landmarks are 1 and 2.
+    expect($$('.pb-stop-num').map((n) => n.textContent)).toEqual(['1', '2']);
+    expect($('.pb-summary').textContent).toMatch(/ · 2 stops · /);
+    expect($('[data-testid="plan-map"]').dataset.start).toBe('');
+    expect($('.pb-stop-start')).toBeNull();
+
+    // A start about 2 km from the first pick.
+    await act(async () => auto.last.onSelect({ primary: 'My hotel', lat: options[0].lat + 0.018, lng: options[0].lng, how: 'tap' }));
+    expect($$('.pb-stop-num').map((n) => n.textContent)).toEqual(['1', '2', '3']);
+    expect($('.pb-stop-start .pb-stop-name').textContent).toBe('My hotel');
+    expect($('.pb-stop-start .pb-stop-time').textContent).toMatch(/^Starting point · \d{1,2}:\d\d (AM|PM)$/);
+    expect($('.pb-summary').textContent).toMatch(/ · 3 stops · /);
+    expect($('[data-testid="plan-map"]').dataset.start).toBe('My hotel');
+    // The travel from the start to the first landmark sits between 1 and 2.
+    const rows = $$('.pb-stops > li');
+    expect(rows[0].className).toContain('pb-stop-start');
+    expect(rows[1].className).toBe('pb-leg');
+    expect(rows[1].textContent).toMatch(/min/);
+
+    await click(startVisit());
+    const trip = onStart.mock.calls[0][0];
+    expect(trip.start).toMatchObject({ name: 'My hotel', lat: options[0].lat + 0.018, lng: options[0].lng });
+    // The saved stops stay the landmarks only.
+    expect(trip.stops).toHaveLength(2);
+    expect(trip.schedule[0].travelMinutesFromPrev).toBeGreaterThan(0);
   });
 
   it('shows no start field while the location is still loading', async () => {

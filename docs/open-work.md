@@ -2576,6 +2576,27 @@ location when you're within 50 km of a pick (`NEAR_TRIP_METERS`,
 it asks "Where are you starting from?" (`LocationAutocomplete`) and orders
 from that, keeping the usual order until one's chosen.
 
+Done 2026-12-14: a starting point you entered is stop 1 (owner): number 1
+in the plan's list (onboarding, Test tab, Itinerary +), pin 1 on its map
+and the line's first point, with the landmarks numbered from 2, the first
+travel time from it, and the header's stop count and total time counting
+it. The saved Itinerary does the same with its saved start
+(`trip.startingLocation`/`startingCoords`), which now wins over live GPS
+for the order and the first leg; the My Itineraries card counts it too. One
+helper numbers all of them (`src/lib/orderedStops.js`); `trip.stops` stay
+landmarks only and the start rides in `trip.start`. GPS alone stays the
+unnumbered START pin. A start counts only within 80 km of the trip's stops
+(`START_ON_MAP_KM`, in the helper): farther, as a home address in another
+city, it's no stop and everything is as before. Only an entered start
+counts: `trip.startingSource` ('entered' | 'gps' | 'home', older saves read
+by `src/lib/startSource.js`) keeps "Use My Current Location" and the home
+prefill unnumbered. "Start Your Visit" saves an entered start for its own
+cities only (`trip.startsByRegion`, from `saveTripToItinerary`), never the
+shared start; a trip planned with none marks its city null so another
+start never becomes its stop 1. The lab saves nothing. Known edge: a city
+marked by a planned trip ignores a shared start typed later in Trip Setup. The My Itineraries card's "about X at the stops" stays visit time
+only, by its words.
+
 The Test tab's Official Onboarding now goes on after Done into a coach
 preview (`src/screens/LabCoachPreview.jsx`, "See the map" on the end card):
 the coach's stage is in memory only, a drawn tab bar with the ring on

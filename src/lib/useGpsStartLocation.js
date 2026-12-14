@@ -4,7 +4,9 @@ import { useGeo } from './GeoContext';
 import { nearestRegionId } from './geo';
 import { reverseAddress } from './geocode';
 
-export const CURRENT_LOCATION_LABEL = 'Your Current Location';
+import { CURRENT_LOCATION_LABEL } from './startSource';
+
+export { CURRENT_LOCATION_LABEL };
 
 // "Use My Current Location" for a trip's starting point (TripPlannerCard,
 // TripSetup). Applies the GPS fix instantly under a placeholder label, then
@@ -26,6 +28,7 @@ export function useGpsStartLocation() {
     updateTrip({
       startingLocation: CURRENT_LOCATION_LABEL,
       startingCoords: { lat, lng },
+      startingSource: 'gps',
       activeRegion: nearestRegionId(lat, lng),
     });
     reverseAddress(lat, lng).then((address) => {

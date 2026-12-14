@@ -23,9 +23,9 @@ import {
   isNearTrip,
   nextStartTime,
   planCityFor,
+  planStops,
   planSummary,
   recommendedLandmarks,
-  tripTravelMode,
 } from '../../lib/planBuilder';
 import './PlanBuilder.css';
 
@@ -59,6 +59,8 @@ import './PlanBuilder.css';
 // While the fix is still loading the question waits, but only for a few
 // seconds on the plan: an unanswered location prompt can keep it loading for
 // good. A near fix that lands later still wins unless you've picked a start.
+// A start you picked is stop 1 of the plan, in the list and on the map
+// (owner, 2026-12-14), and the stops count on from 2; the fix never is.
 
 // Leaflet only loads once someone reaches the plan.
 const PlanMap = lazy(() => import('./PlanMap'));
@@ -166,15 +168,22 @@ export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStar
   const hasFix = isNearTrip(coords, picks);
   const gpsLat = hasFix ? roundCoord(coords.lat) : null;
   const gpsLng = hasFix ? roundCoord(coords.lng) : null;
-  // A start you chose wins over the fix; else where you are; else none.
-  const originLat = startFrom ? startFrom.lat : gpsLat;
-  const originLng = startFrom ? startFrom.lng : gpsLng;
+  // A start you chose wins over the fix (and is stop 1); else where you
+  // are; else none.
   const trip = useMemo(
     () =>
       stepId === 'plan' && city
-        ? buildTrip({ mode, city, categoryIds, picks, startAt: startAt || nextStartTime(), origin: originLat == null ? null : { lat: originLat, lng: originLng } })
+        ? buildTrip({
+            mode,
+            city,
+            categoryIds,
+            picks,
+            startAt: startAt || nextStartTime(),
+            origin: gpsLat == null ? null : { lat: gpsLat, lng: gpsLng },
+            start: startFrom,
+          })
         : null,
-    [stepId, mode, city, categoryIds, picks, startAt, originLat, originLng]
+    [stepId, mode, city, categoryIds, picks, startAt, gpsLat, gpsLng, startFrom]
   );
   useEffect(() => {
     if (stepId !== 'plan' || !locating || hasFix || waitedForFix) return undefined;
@@ -213,7 +222,8 @@ export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStar
   const goBackBtn = onGoBack ? (step > 0 ? goBack : onGoBack) : null;
 
   const where = city?.label || '';
-  const travelBy = tripTravelMode(trip?.stops || []);
+  const travelBy = trip?.travelMode;
+  const numbered = planStops(trip);
 
   return (
     <div className="pb" data-mode={mode} ref={rootRef}>
@@ -388,26 +398,38 @@ export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStar
                   onSelect={(s) => {
                     if (!Number.isFinite(s?.lat) || !Number.isFinite(s?.lng)) return;
                     setStartText(s.primary || '');
-                    setStartFrom({ lat: s.lat, lng: s.lng });
+                    setStartFrom({ name: s.primary || 'Your starting point', lat: s.lat, lng: s.lng });
                   }}
                 />
               </div>
             )}
             <Suspense fallback={<div className="pb-map pb-map-loading" aria-hidden="true" />}>
-              <PlanMap stops={trip.stops} />
+              <PlanMap stops={trip.stops} start={trip.start} />
             </Suspense>
             <ol className="pb-stops">
-              {trip.stops.map((s, i) => {
-                const at = trip.schedule[i];
+              {numbered.entries.map((e) => {
+                if (e.kind === 'start') {
+                  return (
+                    <li key={e.key} className="pb-stop pb-stop-start">
+                      <span className="pb-stop-num">{e.n}</span>
+                      <span className="pb-stop-text">
+                        <span className="pb-stop-name">{e.name}</span>
+                        <span className="pb-stop-time">Starting point · {trip.start.startLabel}</span>
+                      </span>
+                    </li>
+                  );
+                }
+                const s = e.stop;
+                const at = trip.schedule[e.index];
                 return (
-                  <Fragment key={s.id}>
-                    {i > 0 && at.travelMinutesFromPrev > 0 && (
+                  <Fragment key={e.key}>
+                    {e.legMinutes > 0 && (
                       <li className="pb-leg" aria-hidden="true">
-                        {legLabel(at.travelMinutesFromPrev, travelBy)}
+                        {legLabel(e.legMinutes, travelBy)}
                       </li>
                     )}
                     <li className="pb-stop">
-                      <span className="pb-stop-num">{i + 1}</span>
+                      <span className="pb-stop-num">{e.n}</span>
                       <span className="pb-stop-text">
                         <span className="pb-stop-name">{s.name}</span>
                         <span className="pb-stop-time">
