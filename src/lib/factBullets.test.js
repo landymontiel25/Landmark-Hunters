@@ -257,7 +257,10 @@ describe('bulletText: the name is not the subject', () => {
       'It sits on Biscayne Bay.',
     ])
       expect(t(f, lm)).toBe(f);
-    expect(t('The Village Pub in Woodside opened in 2001.', { name: 'The Village Pub' })).toBe('The Village Pub in Woodside opened in 2001.');
+    // A different thing named after the place keeps its subject.
+    expect(t('The Golden Gate Bridge Welcome Center stands on the San Francisco side.', { name: 'Golden Gate Bridge' })).toBe(
+      'The Golden Gate Bridge Welcome Center stands on the San Francisco side.'
+    );
     expect(t('A fact.', {})).toBe('A fact.');
   });
 
@@ -286,10 +289,97 @@ describe('bulletText: the name is not the subject', () => {
     for (const b of factBullets(lm)) expect(startsWithName(b, lm.name)).toBe(false);
   });
 
-  it('startsWithName spots the name as subject only', () => {
+  it('startsWithName is a literal check: any name form, then a word break', () => {
     expect(startsWithName('Vizcaya opened in 1916.', 'Vizcaya')).toBe(true);
     expect(startsWithName("Vizcaya's gardens", 'Vizcaya')).toBe(true);
-    expect(startsWithName('The Vizcaya estate is huge.', 'Vizcaya')).toBe(false);
+    expect(startsWithName('The Vizcaya estate is huge.', 'Vizcaya')).toBe(true);
+    expect(startsWithName("Vizcaya Museum and Gardens' rooms", 'Vizcaya Museum and Gardens')).toBe(true);
+    expect(startsWithName('Historic Main Street can be reached on foot.', 'Historic Main Street')).toBe(true);
+    expect(startsWithName('Cape Town City Hall no longer houses offices.', 'Cape Town City Hall')).toBe(true);
+    expect(startsWithName('The de Young Museum in Golden Gate Park is named for him.', 'De Young Museum')).toBe(true);
+    expect(startsWithName('Vizcayan stone lines the paths.', 'Vizcaya')).toBe(false);
     expect(startsWithName('Opened in 1916.', 'Vizcaya')).toBe(false);
+  });
+});
+
+// Reviewer pass (coordinator, 2026-12-14): one test per reported example.
+describe('bulletText: review fixes', () => {
+  const t = (fact, name, extra = {}) => bulletText(fact, { name, ...extra });
+
+  it('reads a verb as the verb, not as a part ("features works")', () => {
+    expect(t('Rubell Museum features works by Kara Walker, Yayoi Kusama, and more.', 'Rubell Museum')).toBe('Features works by Kara Walker, Yayoi Kusama, and more.');
+    expect(t('Bayfront Park features include the Pepper musical fountain.', 'Bayfront Park')).toBe('Its features include the Pepper musical fountain.');
+  });
+
+  it('treats a noun for the place itself as the place ("The First Time run leads")', () => {
+    expect(t('The First Time run leads from the top of the First Time chair to Turtle Trail.', 'First Time')).toBe(
+      'Leads from the top of the First Time chair to Turtle Trail.'
+    );
+    expect(t('La Colombe restaurant in Constantia is located on the Silvermist Estate.', 'La Colombe')).toBe(
+      'In Constantia, it is located on the Silvermist Estate.'
+    );
+  });
+
+  it('keeps the possessor of a plural part ("Its murals")', () => {
+    expect(t('The Coit Tower murals depict aspects of life in California and drew controversy for their leftist political themes.', 'Coit Tower')).toBe(
+      'Its murals depict aspects of life in California and drew controversy for their leftist political themes.'
+    );
+    expect(t('Klekotka Hall apartments house four upperclassmen each, with a living room, kitchen and two bedrooms.', 'Klekotka Hall')).toBe(
+      'Its apartments house four upperclassmen each, with a living room, kitchen and two bedrooms.'
+    );
+    expect(t('Reading Terminal Market vendor stalls fill the ground floor of the former train shed.', 'Reading Terminal Market')).toBe(
+      'Its vendor stalls fill the ground floor of the former train shed.'
+    );
+  });
+
+  it('keeps "It is/was" when a second verb follows "and"', () => {
+    expect(t('The Almudena Cathedral is the seat of the Archdiocese of Madrid and stands opposite the Royal Palace.', 'Almudena Cathedral')).toBe(
+      'It is the seat of the Archdiocese of Madrid and stands opposite the Royal Palace.'
+    );
+    expect(t('Piazza del Duomo is the main square of Milan and marks the center of the city.', 'Piazza del Duomo')).toBe(
+      'It is the main square of Milan and marks the center of the city.'
+    );
+    expect(t('The Castle of Good Hope is a provincial heritage site and houses the Castle Military Museum.', 'Castle of Good Hope')).toBe(
+      'It is a provincial heritage site and houses the Castle Military Museum.'
+    );
+    expect(
+      t('The United Nations Headquarters was completed in 1952 and occupies 17 to 18 acres beside the East River in Turtle Bay.', 'United Nations Headquarters')
+    ).toBe('It was completed in 1952 and occupies 17 to 18 acres beside the East River in Turtle Bay.');
+    // A list of nouns after "and" isn't a second verb.
+    expect(t('Miracle Mile is lined with shops, restaurants, and arts institutions.', 'Miracle Mile')).toBe('Lined with shops, restaurants, and arts institutions.');
+  });
+
+  it("handles s' possessives, modals and no longer", () => {
+    expect(t("Vizcaya Museum and Gardens' rooms display antiques.", 'Vizcaya Museum and Gardens')).toBe('Its rooms display antiques.');
+    expect(t('The Greenway del Lago di Como can be walked in one outing.', 'Greenway del Lago di Como')).toBe('It can be walked in one outing.');
+    expect(t("The Transamerica Pyramid no longer houses Transamerica Corporation headquarters but still appears in the company's logo.", 'Transamerica Pyramid')).toBe(
+      "It no longer houses Transamerica Corporation headquarters but still appears in the company's logo."
+    );
+  });
+
+  it('moves a place phrase after the name to the front, keeping every word', () => {
+    expect(t('The de Young Museum in Golden Gate Park is named for early San Francisco newspaperman M. H. de Young.', 'De Young Museum')).toBe(
+      'In Golden Gate Park, it is named for early San Francisco newspaperman M. H. de Young.'
+    );
+    expect(t("St George's Cathedral in Cape Town was designed by Sir Herbert Baker.", "St George's Cathedral")).toBe('In Cape Town, it was designed by Sir Herbert Baker.');
+    expect(t('The Painted Ladies on Steiner Street stand across from Alamo Square park.', 'Painted Ladies')).toBe('On Steiner Street, they stand across from Alamo Square park.');
+    expect(t('Elmwood Park Zoo in Norristown officially opened in 1924.', 'Elmwood Park Zoo')).toBe('In Norristown, it officially opened in 1924.');
+    // "of Harlem" has no natural place once the name goes: unchanged.
+    expect(t("Sylvia's Restaurant of Harlem is often called Sylvia's Soul Food.", "Sylvia's Restaurant")).toBe("Sylvia's Restaurant of Harlem is often called Sylvia's Soul Food.");
+  });
+
+  it('uses They for a plural-looking name before a plain verb', () => {
+    expect(t('The Filbert Steps pass through the Grace Marchant Garden.', 'Filbert Steps')).toBe('They pass through the Grace Marchant Garden.');
+  });
+
+  it("drops the place's own city after the name", () => {
+    expect(t('Alcatraz Milano operates both as a live concert hall and as a nightclub.', 'Alcatraz', { regionId: 'milan' })).toBe(
+      'Operates both as a live concert hall and as a nightclub.'
+    );
+    expect(t('The Civico Museo Archeologico di Milano has its main entrance on Corso Magenta.', 'Civico Museo Archeologico', { regionId: 'milan' })).toBe(
+      'Has its main entrance on Corso Magenta.'
+    );
+    // Another city stays.
+    expect(t('Alcatraz Milano operates as a nightclub.', 'Alcatraz', { regionId: 'miami' })).toBe('Alcatraz Milano operates as a nightclub.');
   });
 });
