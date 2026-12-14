@@ -115,6 +115,7 @@ export const TOWN_GUIDE_PLACES = [
     // OpenStreetMap way 227961385.
     lat: 40.643251,
     lng: -111.495332,
+    googleMatch: { name: 'Java Cow', withinMeters: 300 },
     summary: 'A Main Street café making its own ice cream, beside the Banksy.',
     ...sourced([
       ['Java Cow Café & Bakery serves homemade ice cream, crêpes and waffles right next to the Banksy, per the Park City winter city guide.', CITY_GUIDE],
@@ -175,6 +176,7 @@ export const TOWN_GUIDE_PLACES = [
     // OpenStreetMap node 1201228713, the old train station.
     lat: 40.646708,
     lng: -111.497416,
+    googleMatch: { name: 'Le Depot Brasserie', withinMeters: 300 },
     summary: "A French restaurant in Park City's old train station.",
     ...sourced([
       ["Le Depot is a French restaurant in the town's old train station, per the Park City winter city guide.", CITY_GUIDE],
@@ -259,6 +261,7 @@ export const TOWN_GUIDE_PLACES = [
     // OpenStreetMap way 227967880.
     lat: 40.642951,
     lng: -111.49568,
+    googleMatch: { name: 'Burns Cowboy Shop', withinMeters: 300 },
     summary: 'A Main Street shop for Utah-made cowboy hats and boots.',
     ...sourced([
       ['Burns Cowboy Shop sells cowboy hats and boots made in Utah, per the Park City winter city guide.', CITY_GUIDE],

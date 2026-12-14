@@ -592,6 +592,7 @@ const PLACES = [
     neighborhood: 'Deer Valley',
     lat: 40.62239,
     lng: -111.49147,
+    googleMatch: { name: 'Glitretind', withinMeters: 400 },
     summary: "Stein Eriksen Lodge's mid-mountain dining room.",
     ...sourced([
       ["Glitretind is the dining room at Stein Eriksen Lodge in Deer Valley's Silver Lake area.", MOVINGUTAH_DINING],
@@ -1195,6 +1196,8 @@ const PLACES = [
     // OpenStreetMap's Guardsman Pass summit (mountain_pass, node 3087386549).
     lat: 40.606735,
     lng: -111.554929,
+    // Google's overlook listing may sit off the pass summit pinned here.
+    googleMatch: { name: 'Guardsmans Pass Overlook', withinMeters: 1500 },
     summary: 'A high mountain pass on the Wasatch Crest.',
     ...sourced([
       ['Guardsman Pass crosses the Wasatch Mountains at an elevation of 9,717 feet.', GUARDSMAN_WIKI],
@@ -1441,6 +1444,8 @@ const PLACES = [
     neighborhood: 'Mountain Village',
     lat: 40.65165,
     lng: -111.50616,
+    // Google may list the lodge the sleighs ride up to, not this base.
+    googleMatch: { name: 'Snowed Inn Sleigh', withinMeters: 1500 },
     summary: 'A horse-drawn sleigh ride up to a lodge dinner.',
     ...sourced([
       ["Snowed Inn Sleigh Company's horse-drawn sleighs carry guests up the slopes of Park City Mountain to its lodge for western-style dining with live music.", SNOWED_INN],
@@ -1461,6 +1466,8 @@ const PLACES = [
     // The resort-base meeting point; the yurt itself is up the mountain.
     lat: 40.65191,
     lng: -111.50684,
+    // Google may list the yurt up the mountain, not this base meeting point.
+    googleMatch: { name: 'The Viking Yurt', withinMeters: 3000 },
     checkInRadiusMeters: 200,
     summary: 'A Nordic dinner in a yurt on the mountain.',
     ...sourced([
