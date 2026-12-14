@@ -2,6 +2,7 @@ import { queueCheckinPhoto, PHOTO_QUEUED_MESSAGE, RATING_PHOTO_QUEUED_MESSAGE } 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { goBack } from '../lib/goBack';
+import { bulletText } from '../lib/factBullets';
 import { canonicalLandmarkId, getLandmark, getRegion, INTERESTS, legacyLandmarkIds } from '../data/regions';
 import { getCustomLandmark, reportCustomLandmark, deleteCustomLandmark } from '../lib/customLandmarks';
 import { ensurePlacePacks, isPlacePackId, usePlacePacksVersion } from '../lib/placePacks';
@@ -1167,7 +1168,10 @@ function LandmarkDetailBody() {
         <ul style={{ paddingLeft: 20, margin: 0 }}>
           {(factsExpanded ? landmark.facts : landmark.facts.slice(0, FACTS_PREVIEW)).map((f, i) => (
             <li key={i} style={{ marginBottom: 8, lineHeight: 1.5 }}>
-              {f}
+              {/* Without the place's name as its subject: it's the page title
+                  (owner, 2026-12-14). The source link still keys off the
+                  stored fact. */}
+              {bulletText(f, landmark)}
               {landmark.factSources?.[f] && (
                 <>
                   {' '}

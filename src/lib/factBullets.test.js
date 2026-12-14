@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { factBullets, isCleanFact } from './factBullets';
+import { factBullets, isCleanFact, bulletText, startsWithName } from './factBullets';
 
 const FULL = {
   facts: [
@@ -142,5 +142,124 @@ describe('factBullets (owner, 2026-12-09)', () => {
       factSources: { 'Sourced one.': 'https://a.example', 'Sourced two.': 'https://b.example' },
     };
     expect(factBullets(lm)).toEqual(['Sourced one.', 'Sourced two.', 'A plain fact.', 'Another plain fact.']);
+  });
+});
+
+// Owner, 2026-12-14: the name is the card's title, so a bullet doesn't open
+// with it. Display only: the stored fact is unchanged.
+describe('bulletText: the name is not the subject', () => {
+  const BAGGS = { name: 'Bill Baggs Cape Florida State Park' };
+  const JOES = { name: "Joe's Stone Crab" };
+  const t = (fact, lm) => bulletText(fact, lm);
+
+  it('drops the subject from Bill Baggs and Joe’s facts', () => {
+    expect(t('Bill Baggs Cape Florida State Park covers about 400 acres at the southern end of Key Biscayne.', BAGGS)).toBe(
+      'Covers about 400 acres at the southern end of Key Biscayne.'
+    );
+    expect(t('Bill Baggs Cape Florida State Park is named for Bill Baggs, editor of The Miami News from 1957 until his death in 1969.', BAGGS)).toBe(
+      'Named for Bill Baggs, editor of The Miami News from 1957 until his death in 1969.'
+    );
+    expect(t('Bill Baggs Cape Florida State Park is home to the historic Cape Florida Lighthouse.', BAGGS)).toBe('Home to the historic Cape Florida Lighthouse.');
+    expect(t("Joe's Stone Crab is located in the South of Fifth neighborhood.", JOES)).toBe('Located in the South of Fifth neighborhood.');
+    // Curly apostrophe in the fact, straight in the name.
+    expect(t('Joe’s Stone Crab is a seafood restaurant.', JOES)).toBe('A seafood restaurant.');
+  });
+
+  it('handles each lead: named, home, located, sits, past participles, is a/an/the, verbs', () => {
+    const lm = { name: 'Vizcaya' };
+    expect(t('Vizcaya is named after a Basque province.', lm)).toBe('Named after a Basque province.');
+    expect(t('Vizcaya sits on Biscayne Bay.', lm)).toBe('Sits on Biscayne Bay.');
+    expect(t('Vizcaya was built between 1914 and 1922.', lm)).toBe('Built between 1914 and 1922.');
+    expect(t('Vizcaya was designed by F. Burrall Hoffman.', lm)).toBe('Designed by F. Burrall Hoffman.');
+    expect(t('Vizcaya was founded as a winter home.', lm)).toBe('Founded as a winter home.');
+    expect(t('Vizcaya is also known as the Deering Estate.', lm)).toBe('Also known as the Deering Estate.');
+    expect(t('Vizcaya is an estate with formal gardens.', lm)).toBe('An estate with formal gardens.');
+    expect(t('Vizcaya is the former winter home of James Deering.', lm)).toBe('The former winter home of James Deering.');
+    expect(t('Vizcaya opened in 1916 on the bay.', lm)).toBe('Opened in 1916 on the bay.');
+    expect(t('Vizcaya has 34 decorated rooms.', lm)).toBe('Has 34 decorated rooms.');
+    expect(t('Vizcaya offers guided tours of the house.', lm)).toBe('Offers guided tours of the house.');
+    expect(t('Vizcaya features a stone barge in the bay.', lm)).toBe('Features a stone barge in the bay.');
+    // Past tense "was a" keeps its tense, so it becomes "It was".
+    expect(t('Vizcaya was a private home until 1952.', lm)).toBe('It was a private home until 1952.');
+    // A second verb joined by "and" keeps the subject as It.
+    expect(t('Vizcaya was completed in 1922 and was named a landmark in 1994.', lm)).toBe('It was completed in 1922 and was named a landmark in 1994.');
+    // "is" before anything else keeps the verb with "It".
+    expect(t('Vizcaya is wheelchair accessible.', lm)).toBe('It is wheelchair accessible.');
+  });
+
+  it("turns a possessive into Its, and a part of the place into Its part", () => {
+    const lm = { name: 'The Biltmore Hotel' };
+    expect(t("The Biltmore Hotel's tower was modeled on the Giralda in Seville.", lm)).toBe('Its tower was modeled on the Giralda in Seville.');
+    expect(t('Robben Island tours include a visit to the prison.', { name: 'Robben Island' })).toBe('Its tours include a visit to the prison.');
+  });
+
+  it('matches the name with or without a leading The, and without a trailing (suffix)', () => {
+    expect(t('The Transamerica Pyramid stands on the site of the Montgomery Block.', { name: 'Transamerica Pyramid' })).toBe(
+      'Stands on the site of the Montgomery Block.'
+    );
+    expect(t('Presidio holds the Walt Disney Family Museum.', { name: 'The Presidio' })).toBe('Holds the Walt Disney Family Museum.');
+    expect(t('Milan Cathedral took nearly six centuries to complete.', { name: 'Milan Cathedral (Duomo di Milano)' })).toBe(
+      'Took nearly six centuries to complete.'
+    );
+  });
+
+  it('moves an appositive to the front, with it or they after it', () => {
+    expect(t('Pier 39, developed by entrepreneur Warren Simmons, opened on October 4, 1978.', { name: 'Pier 39' })).toBe(
+      'Developed by entrepreneur Warren Simmons, it opened on October 4, 1978.'
+    );
+    expect(t('The Twin Peaks, known as Eureka and Noe, rise to about 925 feet.', { name: 'Twin Peaks' })).toBe(
+      'Known as Eureka and Noe, they rise to about 925 feet.'
+    );
+    expect(t('The Galleria, or GAM, is a modern art museum in Milan.', { name: 'Galleria' })).toBe('It, or GAM, is a modern art museum in Milan.');
+  });
+
+  it('uses They for a plural name when the verb shows it', () => {
+    const lm = { name: 'Twelve Apostles' };
+    expect(t('The Twelve Apostles lie on the Atlantic side of the range.', lm)).toBe('They lie on the Atlantic side of the range.');
+    expect(t('The Twelve Apostles are known in Afrikaans as the Gewelberge.', lm)).toBe('Known in Afrikaans as the Gewelberge.');
+  });
+
+  it('leaves a fact alone when the name is not its subject', () => {
+    const lm = { name: 'Vizcaya' };
+    for (const f of [
+      'James Deering built Vizcaya as a winter home.',
+      'In 1952 Vizcaya became a museum.',
+      'Vizcaya Village sits across the road.',
+      'Vizcayan stone lines the paths.',
+      'It sits on Biscayne Bay.',
+    ])
+      expect(t(f, lm)).toBe(f);
+    expect(t('The Village Pub in Woodside opened in 2001.', { name: 'The Village Pub' })).toBe('The Village Pub in Woodside opened in 2001.');
+    expect(t('A fact.', {})).toBe('A fact.');
+  });
+
+  it('never leaves a bullet under 3 words: It first, then the fact as written', () => {
+    const lm = { name: "Ben's Pizza" };
+    expect(t("Ben's Pizza serves pizza.", lm)).toBe('It serves pizza.');
+    expect(t('Ben’s Pizza has Wi-Fi.', lm)).toBe('It has Wi-Fi.');
+    expect(t("Ben's Pizza.", lm)).toBe("Ben's Pizza.");
+    expect(t("Ben's Pizza closed.", lm)).toBe("Ben's Pizza closed.");
+  });
+
+  it('applies to factBullets, keeps sourced-first by the stored text, and re-checks the copy rules', () => {
+    const lm = {
+      name: 'Bill Baggs Cape Florida State Park',
+      facts: [
+        'Bill Baggs Cape Florida State Park covers about 400 acres.',
+        'Bill Baggs Cape Florida State Park is home to the Cape Florida Lighthouse.',
+        // An address once the name is gone: skipped like any address line.
+        'Bill Baggs Cape Florida State Park is located at 1200 Crandon Blvd.',
+      ],
+      factSources: { 'Bill Baggs Cape Florida State Park is home to the Cape Florida Lighthouse.': 'https://example.com' },
+    };
+    expect(factBullets(lm)).toEqual(['Home to the Cape Florida Lighthouse.', 'Covers about 400 acres.']);
+    for (const b of factBullets(lm)) expect(startsWithName(b, lm.name)).toBe(false);
+  });
+
+  it('startsWithName spots the name as subject only', () => {
+    expect(startsWithName('Vizcaya opened in 1916.', 'Vizcaya')).toBe(true);
+    expect(startsWithName("Vizcaya's gardens", 'Vizcaya')).toBe(true);
+    expect(startsWithName('The Vizcaya estate is huge.', 'Vizcaya')).toBe(false);
+    expect(startsWithName('Opened in 1916.', 'Vizcaya')).toBe(false);
   });
 });
