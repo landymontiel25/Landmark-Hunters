@@ -9,11 +9,15 @@ import { authHeaders } from './apiAuth';
 // long list never floods the network, and a 401/429/503 pauses new calls
 // for a minute.
 //
-// Since 2026-12-14 a failure is never final while it may pass (owner: users
-// never see an error where a rating goes). A lookup that lands in a pause
-// waits it out and then asks; one that gets a non-2xx or a network error is
-// asked again after a short backoff, at most MAX_ATTEMPTS times in all. Only
-// then does it resolve as failed, which every surface shows as nothing.
+// Since 2026-12-14 a failure is not final while it may pass soon (owner:
+// users never see an error where a rating goes). A lookup that lands in a
+// pause waits it out and then asks; one that gets another non-2xx or a
+// network error is asked once more after RETRY_DELAY_MS (MAX_RETRIES, kept
+// to one so a bad minute never bursts against the server's 300 calls per 10
+// minutes). No wait ever runs past MAX_WAIT_MS from when the lookup was
+// asked for, so a placeholder never shimmers for long: a retry or a pause
+// that would end later resolves as failed at once, which every surface
+// shows as nothing (and the next view asks again).
 
 // 24 at once: Top Landmarks looks up a whole city (up to 120 places) on its
 // first open, so twice the old 12 halves the wait for its order.
@@ -24,13 +28,14 @@ export const LOOKUP_DELAY_MS = 500;
 const MAX_CONCURRENT = 24;
 const PAUSE_MS = 60 * 1000;
 const PAUSE_STATUSES = [401, 429, 503];
-// Calls per lookup before it gives up, and the first backoff (doubled each
-// time: 2 s, then 4 s). A pause waits until it ends instead.
-export const MAX_ATTEMPTS = 3;
-export const RETRY_BASE_MS = 2000;
-// A lookup may land in a pause this many times before it gives up (each
-// pause ends with other lookups asking, so this is only a safety net).
-const MAX_PAUSE_WAITS = 5;
+// Retries after a 5xx (other than 503) or a network error, and the wait
+// before one. A 401/429/503 waits out the pause instead.
+export const MAX_RETRIES = 1;
+export const RETRY_DELAY_MS = 2000;
+// The longest a lookup waits on retries and pauses, from when it was asked.
+export const MAX_WAIT_MS = 20 * 1000;
+// A lookup may wait out a pause this many times before it gives up.
+const MAX_PAUSE_WAITS = 2;
 
 // Who goes first when more than MAX_CONCURRENT are waiting (owner,
 // 2026-12-08: the page on screen must never queue behind other work). The
@@ -158,26 +163,31 @@ export function loadLandmarkRatings(landmark, { detail = false, fetchImpl = fetc
     claim(shared.job, priority, signal);
     return shared.promise;
   }
-  const job = { key, priority, seq: (seq += 1), kept: false, waiters: 0, attempts: 0, pauseWaits: 0, timer: null };
+  const job = { key, priority, seq: (seq += 1), kept: false, waiters: 0, retries: 0, pauseWaits: 0, timer: null, deadline: Date.now() + MAX_WAIT_MS };
   const promise = new Promise((resolve) => {
     job.resolve = resolve;
   });
-  // A try that failed for a reason that may pass: ask again after `ms`, or
-  // give up once MAX_ATTEMPTS calls failed.
-  const retry = (ms) => {
-    job.attempts += 1;
-    // Nobody wants it any more (every page that asked moved on): stop here.
-    if (job.attempts >= MAX_ATTEMPTS || (!job.kept && job.waiters <= 0)) return job.resolve(FAILED);
-    later(job, Math.max(ms, RETRY_BASE_MS * 2 ** (job.attempts - 1)));
+  // Ask again after `ms`, unless nobody wants it any more (every page that
+  // asked moved on) or that would run past its deadline: then it's failed.
+  const again = (ms) => {
+    if ((!job.kept && job.waiters <= 0) || Date.now() + ms > job.deadline) return job.resolve(FAILED);
+    later(job, ms);
+  };
+  // Paused after a 401/429/503: places already answered still show
+  // (remembered, above); the rest wait out the pause, then ask.
+  const waitOutPause = () => {
+    job.pauseWaits += 1;
+    if (job.pauseWaits > MAX_PAUSE_WAITS) return job.resolve(FAILED);
+    again(pausedUntil - Date.now());
+  };
+  // A 5xx or a network error: asked once more.
+  const retry = () => {
+    job.retries += 1;
+    if (job.retries > MAX_RETRIES) return job.resolve(FAILED);
+    again(RETRY_DELAY_MS);
   };
   job.run = async () => {
-    // Paused after a 401/429/503: places already answered still show
-    // (remembered, above); the rest wait out the pause, then ask.
-    if (Date.now() < pausedUntil) {
-      job.pauseWaits += 1;
-      if (job.pauseWaits > MAX_PAUSE_WAITS) return job.resolve(FAILED);
-      return later(job, pausedUntil - Date.now());
-    }
+    if (Date.now() < pausedUntil) return waitOutPause();
     try {
       const headers = await authHeaders();
       if (!headers.Authorization) return job.resolve(SIGNED_OUT); // signed out: nothing asked
@@ -188,9 +198,9 @@ export function loadLandmarkRatings(landmark, { detail = false, fetchImpl = fetc
       const r = await fetchImpl(`${API_BASE}/api/landmark-ratings?${qs}`, { headers });
       if (PAUSE_STATUSES.includes(r.status)) {
         pausedUntil = Date.now() + PAUSE_MS;
-        return retry(PAUSE_MS);
+        return waitOutPause();
       }
-      if (!r.ok) return retry(0);
+      if (!r.ok) return retry();
       const body = await r.json().catch(() => null);
       const answer = {
         google: body?.sources?.google || null,
@@ -204,7 +214,7 @@ export function loadLandmarkRatings(landmark, { detail = false, fetchImpl = fetc
       if (answer.google || answer.googleNoRating) remembered.set(key, answer);
       job.resolve(answer);
     } catch {
-      retry(0);
+      retry();
     }
   };
   const done = promise.finally(() => {

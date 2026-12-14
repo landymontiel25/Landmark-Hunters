@@ -23,10 +23,9 @@ export const RATINGS_FLAGS = {
   landmarkHunters: true,
 };
 
-// The one empty state wherever ratings show: a card, a search result, the
-// rating under a landmark's title and its Ratings section (owner, 2026-12-08:
-// never a blank or a vanishing section).
-export const NO_RATINGS_TEXT = 'No ratings yet';
+// No empty-state text wherever ratings show (owner, 2026-12-14): a card, a
+// search result, the rating under a landmark's title and its Ratings
+// section show nothing when there is no rating ("No ratings yet" is gone).
 // Google's line always pairs the rating with its review count, and the
 // Landmark Hunters average stays a separate line (GoogleRatingLine.jsx).
 // When Google has no rating, or its lookup failed, the line shows nothing

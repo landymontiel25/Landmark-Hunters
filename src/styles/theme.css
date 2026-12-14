@@ -7909,10 +7909,9 @@ html[data-theme] body .route-step .card.it-stop .it-stop-photo .landmark-thumb-w
   gap: 4px;
   flex-wrap: wrap;
 }
-/* "No Google reviews yet" and "Sign in to see Google reviews"
-   (GoogleRatingLine on every surface, and RatingsSection) and "No ratings
-   yet" (RatingsSection; a card with Google's switch off): no rating to
-   show. Quieter than a real rating. */
+/* "Sign in to see Google reviews" (GoogleRatingLine on every surface, and
+   RatingsSection): no rating to show. Quieter than a real rating. (Since
+   2026-12-14 there is no empty or error text; this is the only one.) */
 .ratings-none {
   color: var(--color-parchment-dim);
   font-weight: 500;

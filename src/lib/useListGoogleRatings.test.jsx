@@ -93,7 +93,7 @@ describe('useListGoogleRatings', () => {
     expect(lineFor(c)).toEqual({ status: 'done', google: RATED.google });
   });
 
-  it('a failed or paused lookup says it couldn\'t load, never "No Google reviews yet"', async () => {
+  it('a failed or paused lookup is marked failed (the line shows nothing)', async () => {
     const a = lm('a');
     await render([a]);
     await tick();

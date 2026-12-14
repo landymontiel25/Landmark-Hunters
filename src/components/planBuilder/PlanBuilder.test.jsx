@@ -613,12 +613,12 @@ describe('PlanBuilder', () => {
     expect($('.pb-lead')).toBeNull();
   });
 
-  it('Google\'s line on every pick, its summary and the plan\'s stops: rating and review count, or "No Google reviews yet", all at once', async () => {
+  it('Google\'s line on every pick, its summary and the plan\'s stops: rating and review count, or nothing when Google has none, all at once', async () => {
     const { _resetTopRatings } = await import('../../lib/useTopRatings');
     _resetTopRatings();
     const rated = (l) => l.name.length % 2 === 0;
     google.rate = (l) => (rated(l) ? { google: { rating: 4.62, count: 2340 }, googleNoRating: false } : { google: null, googleNoRating: true });
-    const expected = (name) => (rated({ name }) ? '⭐ 4.6 (2,340 reviews) Google Maps' : 'No Google reviews yet');
+    const expected = (name) => (rated({ name }) ? '⭐ 4.6 (2,340 reviews) Google Maps' : null);
     // Google's answers wait for the test, so the placeholders are there to see
     // however fast or slow the run is.
     let answer;
@@ -643,20 +643,20 @@ describe('PlanBuilder', () => {
     await act(async () => answer());
     // Every line turns at once, when the last answer is in.
     const lines = await waitFor(() => {
-      const now = rows.map((r) => [r.querySelector('.pb-pick-name').textContent, r.querySelector('.pb-pick-rating').textContent]);
+      const now = rows.map((r) => [r.querySelector('.pb-pick-name').textContent, r.querySelector('.pb-pick-rating')?.textContent ?? null]);
       now.forEach(([name, line]) => expect(line).toBe(expected(name)));
       return now;
     });
     // One lookup per option, for the whole list at once.
     expect(google.calls).toHaveLength(rows.length);
     expect(new Set(google.calls).size).toBe(rows.length);
-    expect(lines.some(([, line]) => line.startsWith('⭐'))).toBe(true);
-    expect(lines.some(([, line]) => line === 'No Google reviews yet')).toBe(true);
+    expect(lines.some(([, line]) => line?.startsWith('⭐'))).toBe(true);
+    expect(lines.some(([, line]) => line === null)).toBe(true);
 
     // The quick summary shows the same line, with no second lookup.
     await click(rows[0].querySelector('.pb-pick-open'));
     const dialog = document.querySelector('[role="dialog"]');
-    expect(dialog.querySelector('.pb-sheet-rating').textContent).toBe(expected(rows[0].querySelector('.pb-pick-name').textContent));
+    expect(dialog.querySelector('.pb-sheet-rating')?.textContent ?? null).toBe(expected(rows[0].querySelector('.pb-pick-name').textContent));
     await click([...dialog.querySelectorAll('button')].find((b) => b.textContent === 'Close'));
 
     // The plan's stops too, still no second lookup.
@@ -669,7 +669,7 @@ describe('PlanBuilder', () => {
     });
     const stops = $$('.pb-stop');
     expect(stops).toHaveLength(2);
-    stops.forEach((st) => expect(st.querySelector('.pb-stop-rating').textContent).toBe(expected(st.querySelector('.pb-stop-name').textContent)));
+    stops.forEach((st) => expect(st.querySelector('.pb-stop-rating')?.textContent ?? null).toBe(expected(st.querySelector('.pb-stop-name').textContent)));
     expect(google.calls).toHaveLength(calls);
   });
 

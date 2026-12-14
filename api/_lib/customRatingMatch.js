@@ -35,11 +35,12 @@ export async function searchGoogleText(l, { apiKey = process.env.GOOGLE_PLACES_A
   return (data.places || []).map((p) => ({ id: p.id, name: p.displayName?.text, lat: p.location?.latitude, lng: p.location?.longitude }));
 }
 
-// A failed Text Search as an error carrying Google's HTTP status (`status`)
-// and the start of its error body, for the logs (never the key).
+// A failed Text Search as an error carrying Google's HTTP status (`status`);
+// its message reads "google search 429 RESOURCE_EXHAUSTED: Quota exceeded…"
+// (googleErrorDetail), for the logs (never the key).
 export async function googleSearchError(r) {
   const snippet = await googleErrorSnippet(r);
-  const e = new Error(`google search ${r.status}${snippet ? `: ${snippet}` : ''}`);
+  const e = new Error(`google search ${r.status}${snippet ? ` ${snippet}` : ''}`);
   e.status = r.status;
   return e;
 }

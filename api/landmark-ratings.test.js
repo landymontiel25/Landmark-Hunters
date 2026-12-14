@@ -176,7 +176,21 @@ describe('api/landmark-ratings', () => {
 
   it('a 429 from Text Search: a search-failed marker, a 200 the app shows as nothing, and the real status in the log, never the key', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    search = async () => json({ error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'Quota exceeded for SearchTextRequest per day' } }, 429);
+    // Google's real 429 body: the status word comes after a long message and
+    // a details array, so a raw first-200-characters cut would miss it.
+    const LONG_429 = {
+      error: {
+        code: 429,
+        message:
+          "Quota exceeded for quota metric 'SearchTextRequest' and limit 'SearchTextRequest per day' of service 'places.googleapis.com' for consumer 'project_number:123456789012'.",
+        status: 'RESOURCE_EXHAUSTED',
+        details: [
+          { '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason: 'RATE_LIMIT_EXCEEDED', domain: 'googleapis.com', metadata: { quota_limit: 'SearchTextRequestPerDayPerProject', quota_metric: 'places.googleapis.com/search_text_requests', service: 'places.googleapis.com', consumer: 'projects/123456789012', quota_limit_value: '100' } },
+          { '@type': 'type.googleapis.com/google.rpc.Help', links: [{ description: 'Request a higher quota limit.', url: 'https://cloud.google.com/docs/quotas/help/request_increase' }] },
+        ],
+      },
+    };
+    search = async () => json(LONG_429, 429);
     const markFailed = vi.fn(async () => {});
     const write = vi.fn(async () => {});
     _setCatalogLookup((l) => catalogGooglePlaceId(l, { read: async () => null, write, markFailed }));
@@ -189,8 +203,9 @@ describe('api/landmark-ratings', () => {
       expect(markFailed).toHaveBeenCalledWith('miami__new-cafe', expect.objectContaining({ create: true }));
       expect(write).not.toHaveBeenCalled();
       const line = warn.mock.calls.map((c) => c.join(' ')).find((l) => l.includes('catalog match failed'));
-      expect(line).toContain('429');
-      expect(line).toContain('RESOURCE_EXHAUSTED');
+      expect(line).toContain('google search 429 RESOURCE_EXHAUSTED: Quota exceeded for quota metric');
+      expect(line).not.toContain('details');
+      expect(line.length).toBeLessThan(400);
       expect(warn.mock.calls.flat().join(' ')).not.toContain('g-secret-key');
     } finally {
       warn.mockRestore();

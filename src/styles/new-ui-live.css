@@ -1443,7 +1443,8 @@ html[data-theme] body .route-step .card.it-stop .it-stop-photo .landmark-thumb-f
   place-items: center;
 }
 /* The name, then Google's line under it (GoogleRatingLine: "⭐ 4.6 (2,340
-   reviews) Google Maps" or "No Google reviews yet"; owner, 2026-12-08). */
+   reviews) Google Maps", or nothing when Google has none; owner,
+   2026-12-08, 2026-12-14). */
 html[data-theme] body .route-step .card.it-stop .it-stop-head {
   display: flex;
   flex-direction: column;
@@ -1744,9 +1745,10 @@ html body[data-apple='landmarks'] .aps-live .lm-card-photo > .lr-thumb-btn {
 
 /* Landmarks list: the distance on the first meta line, then Rate and the
    ratings on the line below (owner, 2026-11-15): Google's, the Landmark
-   Hunters average, a placeholder, "No Google reviews yet" or "Sign in to
-   see Google reviews" (2026-12-08), so the line is never empty now; the
-   :empty rule is only a guard. */
+   Hunters average, a placeholder or "Sign in to see Google reviews"
+   (2026-12-08). Since 2026-12-14 the ratings part is empty for a place
+   with none of these (Rate still shows); the :empty rule is only a
+   guard. */
 html body[data-apple='landmarks'] .aps-live .lm-card .lr-meta .distance-tag {
   font-weight: 600;
 }

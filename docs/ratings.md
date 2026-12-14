@@ -71,10 +71,13 @@ note on how reviews are ordered.
   with no call.
 - **Failed or paused lookups (2026-12-14).** A lookup that lands in a pause
   (after a 401/429/503) waits it out and then asks; one that gets another
-  non-2xx or a network error is asked again after 2 s, then 4 s
-  (`MAX_ATTEMPTS` 3, `RETRY_BASE_MS` in `src/lib/landmarkRatings.js`). Only
-  when every try failed does it resolve as `{ google: null, failed: true }`,
-  which every surface shows as nothing. A failure is never remembered, so
+  5xx or a network error is asked once more after 2 s (`MAX_RETRIES` 1,
+  `RETRY_DELAY_MS` in `src/lib/landmarkRatings.js`; one, so a bad minute
+  doesn't burst against the 300-calls-per-10-minutes limit). No wait runs
+  past `MAX_WAIT_MS` (20 s) from when the lookup was asked, so a placeholder
+  never shimmers longer: a retry or pause that would end later resolves as
+  `{ google: null, failed: true }` at once, which every surface shows as
+  nothing. A failure is never remembered, so
   the next view asks again. Places already answered this session still show
   during a pause (answers are kept in memory only, as before), and a card
   reuses a rating the place's page already loaded.
@@ -184,7 +187,7 @@ queued as failed.
   nothing on every surface (`GoogleRatingLine` renders nothing for it); the
   real rating with its review count is unchanged.
 - **The app tries again.** A pause or a transient error is waited out and
-  retried with backoff, up to 3 tries (see "Failed or paused lookups").
+  retried, bounded to 20 s (see "Failed or paused lookups").
 - **No search for ski runs.** A ski run (`skiRun`, `parkCityGroup: 'Run'`)
   with no known ID is answered `googleNoRating: true` with no search
   (`cannotHaveGoogleListing` in `api/landmark-ratings.js`): Google Maps has
@@ -196,13 +199,19 @@ queued as failed.
   only `failedAt` into the doc that's there (its status and photo verdict
   stay). The rating doesn't search for the place again for 6 hours
   (`SEARCH_FAILED_RETRY_MS` in `api/_lib/placeIdConstants.js`), and it
-  waits out a `'search-failed'` doc the photo route wrote the same way. A
+  waits out any doc with a fresh `failedAt` the same way, whichever writer
+  marked it (the cap is shared). `markSearchFailed` and
+  `SEARCH_FAILED_RETRY_MS` are the one helper and constant for this. A
   photo verdict on the doc (`photoMatch`, `'search-failed'` included) is
   carried over whenever the rating rewrites it. The next real verdict
   replaces the mark. Meanwhile the endpoint answers `googleNoRating: false`
   with no rating, which the app shows as nothing and doesn't remember.
 - **Real errors in the logs.** `landmark-ratings:` lines carry Google's
-  HTTP status and the start of its error body.
+  HTTP status, its status word from the error JSON (`error.status`, e.g.
+  `RESOURCE_EXHAUSTED`) and the start of its message (`googleErrorDetail`
+  in `api/_lib/ratingSources.js`).
+- **No "No ratings yet" either.** A card with Google's switch off and no
+  Landmark Hunters average shows nothing.
 
 **Owner action recommended:** raise the Places API (New) **SearchTextRequest**
 daily cap in the Cloud console (APIs & Services, Places API (New), Quotas;

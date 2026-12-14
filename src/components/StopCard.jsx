@@ -12,7 +12,8 @@ import { safeHref } from '../lib/safeHref';
 
 // One stop on an itinerary (owner, 2026-11-14, 2026-11-15). In this order:
 // a big photo; the name with Google's line under it ("⭐ 4.6 (2,340 reviews)
-// Google Maps", or "No Google reviews yet"; owner, 2026-12-08); a super
+// Google Maps", or nothing when Google has none; owner, 2026-12-08,
+// 2026-12-14); a super
 // short description; the buttons (Get directions,
 // Check in; Book now removed, owner 2026-11-16); then "Show more". Show more
 // opens, top first: Free or Needs a ticket, "Time Spent: ~x hr/min",
@@ -23,8 +24,8 @@ import { safeHref } from '../lib/safeHref';
 // Remove from trip.
 
 // Google's line under the name (GoogleRatingLine: the rating with its review
-// count and Google's credit, a placeholder while it loads, or "No Google
-// reviews yet"; never a made-up number). A place found on the web has no
+// count and Google's credit, a placeholder while it loads, or nothing when
+// Google has none or its lookup failed; never a made-up number). A place found on the web has no
 // catalog entry to look up, so it has no line.
 function StopRating({ stop }) {
   return <LandmarkGoogleRatingLine landmark={stop} enabled={!stop.external} className="it-stop-rating" />;

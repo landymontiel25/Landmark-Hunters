@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { useLandmarkRatings } from '../../lib/useLandmarkRatings';
-import { RATINGS_FLAGS, NO_RATINGS_TEXT, communityLabel, formatCommunity, hasCommunity, hasRating } from '../../lib/ratingSources';
+import { RATINGS_FLAGS, communityLabel, formatCommunity, hasCommunity, hasRating } from '../../lib/ratingSources';
 import GoogleRatingLine from './GoogleRatingLine';
 
 // A landmark card's ratings, as tags in the card's meta row (owner,
@@ -17,7 +17,8 @@ import GoogleRatingLine from './GoogleRatingLine';
 // - The app's own: "⭐ 4.3 · 12 Landmark Hunters ratings" (`community`, the
 //   landmark_ratings { avg, count } from RatingsContext; no network call),
 //   its own tag beside Google's.
-// - With Google's switch off and no average: "No ratings yet".
+// - With Google's switch off and no average: nothing (owner, 2026-12-14; it
+//   was "No ratings yet").
 // `fetchOwn: false` (the Landmarks list): the card never looks itself up, it
 // only shows what the list preloaded for the current and next page.
 // `preloaded`: sources the list already fetched, shown as-is with no second call.
@@ -42,11 +43,6 @@ function RatingsCardLine({ landmark, community = null, pending = false, flags = 
       {lh && (
         <span className="tag rating-tag ratings-chip-lh" data-source="landmarkHunters" role="img" aria-label={communityLabel(lh)}>
           {'⭐'} {formatCommunity(lh)}
-        </span>
-      )}
-      {!googleOn && !lh && (
-        <span className="tag rating-tag ratings-none" data-source="none">
-          {NO_RATINGS_TEXT}
         </span>
       )}
     </span>

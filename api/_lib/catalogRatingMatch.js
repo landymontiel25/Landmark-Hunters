@@ -26,8 +26,8 @@ import { distanceMeters, namesMatch } from './placeLookup.js';
 // (markSearchFailed) and throws; for SEARCH_FAILED_RETRY_MS after that the
 // lookup throws SearchUnavailableError without searching (2026-12-14:
 // before, every view of every unmatched place searched again and kept the
-// cap used up all day). A 'search-failed' doc the photo route wrote (same
-// shape, origin 'photo') is waited out the same way: the cap is shared. A
+// cap used up all day). Any doc with a fresh `failedAt` is waited out the
+// same way, whichever writer marked it (`origin`): the cap is shared. A
 // photo verdict on the doc (photoMatch, 'search-failed' included) is carried
 // into any doc this writes, never read here.
 

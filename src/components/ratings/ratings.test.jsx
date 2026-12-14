@@ -254,14 +254,15 @@ describe('RatingsCardLine (Landmarks card and search result, owner 2026-12-08)',
     for (const c of answered.classList) expect(pending.classList.contains(c)).toBe(true);
   });
 
-  it('with Google\'s switch off: the community average, else "No ratings yet", never a lookup', async () => {
+  it('with Google\'s switch off: the community average, else nothing, never a lookup', async () => {
     hookState = { ref: () => {}, status: 'off', sources: null };
     await render(<RatingsCardLine landmark={landmark} community={LH} flags={{ cardLine: false, landmarkHunters: true }} />);
     expect(lastOpts.enabled).toBe(false);
     expect(sourcesShown()).toEqual(['landmarkHunters']);
     fresh();
     await render(<RatingsCardLine landmark={landmark} flags={{ cardLine: false, landmarkHunters: true }} />);
-    expect(sourcesShown()).toEqual(['none']);
+    expect(sourcesShown()).toEqual([]);
+    expect(container.textContent).toBe('');
   });
 
   it('keeps the community tag off while its flag is off', async () => {

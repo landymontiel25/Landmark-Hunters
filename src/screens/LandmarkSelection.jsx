@@ -349,8 +349,8 @@ const LandmarkRow = memo(function LandmarkRow({
           </button>
           {/* Every card, signed in or out (owner, 2026-12-08): Google's rating
               with its review count (signed in; the list looks it up), a
-              placeholder while it's on its way, or "No Google reviews yet";
-              signed out, "Sign in to see Google reviews". The Landmark
+              placeholder while it's on its way, or nothing when Google has
+              none (2026-12-14); signed out, "Sign in to see Google reviews". The Landmark
               Hunters average shows beside it either way. While a saved
               sign-in is still being restored, the placeholder shows, not
               the sign-in text. */}

@@ -45,6 +45,36 @@ the PR that finishes it.
 - **Season end:** after April 19, 2027 the city guide's values are a past
   season. Replace it with the next edition or retire it then.
 - **Not checked:** a live Mapr answer on a phone.
+## Google ratings that wouldn't load (2026-12-14, NOT verified live)
+
+- **What shipped:** branch `fix/google-ratings-always-load` (docs/ratings.md,
+  "Ratings that wouldn't load"). A failed or missing Google rating shows
+  nothing. The app retries within 20 s. Ski runs skip Google. A Text Search
+  that Google refuses with a 429 or 5xx is marked and not tried again for 6
+  hours (`markSearchFailed`, `SEARCH_FAILED_RETRY_MS`).
+- **Owner action:** raise the Places API (New) **SearchTextRequest** daily
+  cap in the Cloud console (APIs & Services, Places API (New), Quotas). It is
+  100 a day (docs/photos.md "Owner setup"), and every place with no known
+  Google ID spends one search the first time it is looked up.
+- **Places still without a known Google ID** (`src/data/ratingSourceIds.json`,
+  after the 2026-12-14 seed), 430 of 3,625. 23 of them are Park City ski runs,
+  which never search now, so **407 can still search**: philly 119, miami
+  117, park-city 57 (23 runs), silicon-valley 38, el-escorial 18,
+  san-francisco 12, milan 11, lake-como 10, abacos 8, villanova 8,
+  aranjuez 7, cape-town 7, switzerland 6, nyc 4, frankfurt 4, madrid 3,
+  f1-circuits 1. Seeding their IDs
+  (`scripts/match-rating-sources.mjs`, or more verified IDs from production
+  `place_ids`) takes them off the cap.
+- **Seed entry to remove:** `miami/osm-n358709946` (Brickell Plaza Mini Park)
+  has the same Google ID as `miami/brickell-city-centre`, 300 m away, and the
+  names don't match. The implementer's edit to `ratingSourceIds.json` was
+  blocked; it still needs removing.
+- **Images branch:** `fix/images-load-and-coverage` will be rebased onto
+  this one and reuse `markSearchFailed` and `SEARCH_FAILED_RETRY_MS`
+  (`api/_lib/placeLookup.js`, `api/_lib/placeIdConstants.js`) for its own
+  failed searches, dropping its duplicate.
+- **Not checked:** live Vercel logs of a real 429 line, and the screens on a
+  phone in light and dark mode.
 
 ## Park City ski guide (2026-12-14, NOT verified live)
 

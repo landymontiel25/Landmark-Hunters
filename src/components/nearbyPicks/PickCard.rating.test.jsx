@@ -42,7 +42,8 @@ const flush = () =>
 const pick = (over) => toPick({ id: 'x', regionId: 'miami', name: 'Place X', lat: 25, lng: -80, categories: ['history-culture'], distanceMeters: 480, image: 'x.jpg', ...over });
 
 // Owner, 2026-12-08: a pick shows Google's rating with its review count,
-// labeled Google, or "No Google reviews yet"; never "(23,757)" alone.
+// labeled Google; never "(23,757)" alone. Since 2026-12-14, nothing when
+// Google has none.
 describe('Google\'s line on a pick', () => {
   it('a card and a row show the rating with "reviews" and Google\'s credit', async () => {
     const rating = { status: 'done', google: { rating: 4.62, count: 23757 } };
@@ -58,16 +59,20 @@ describe('Google\'s line on a pick', () => {
     expect(container.querySelector('.mpp-row-rating').textContent).toBe('⭐ 4.6 (23,757 reviews) Google Maps');
   });
 
-  it('the same empty state on a card and a row, and a placeholder while the list looks up', async () => {
-    await render(<PickCard pick={pick()} rating={{ status: 'done', google: null }} />);
-    expect(container.querySelector('.mpp-card-rating').textContent).toBe('No Google reviews yet');
-    container.remove();
-    await render(
-      <ul>
-        <PickRow pick={pick()} rating={{ status: 'done', google: null }} />
-      </ul>
-    );
-    expect(container.querySelector('.mpp-row-rating').textContent).toBe('No Google reviews yet');
+  it('nothing on a card or a row when Google has none or the lookup failed, and a placeholder while the list looks up', async () => {
+    for (const status of ['done', 'failed']) {
+      await render(<PickCard pick={pick()} rating={{ status, google: null }} />);
+      expect(container.querySelector('.mpp-card-rating')).toBeNull();
+      container.remove();
+      await render(
+        <ul>
+          <PickRow pick={pick()} rating={{ status, google: null }} />
+        </ul>
+      );
+      expect(container.querySelector('.mpp-row-rating')).toBeNull();
+      expect(container.textContent).not.toContain('No Google reviews yet');
+      container.remove();
+    }
     container.remove();
     await render(<PickCard pick={pick()} rating={{ status: 'loading', google: null }} />);
     expect(container.querySelector('.mpp-card-rating[data-source="pending"] .skeleton')).toBeTruthy();
@@ -86,14 +91,14 @@ describe('Google\'s line on a pick', () => {
     expect([...container.querySelectorAll('.mpp-row-rating')].map((n) => n.textContent)).toEqual(['Sign in to see Google reviews']);
   });
 
-  it('a list (the meal card) looks its picks up at once and fills every row', async () => {
+  it('a list (the meal card) looks its picks up at once: the rated row shows its line, the other none', async () => {
     answers.map.a = { google: { rating: 4.4, count: 1 }, googleNoRating: false };
     const places = [pick({ id: 'a', name: 'A' }), pick({ id: 'b', name: 'B' })];
     await render(<MealCard places={places} />);
     await flush();
     await flush();
-    const lines = [...container.querySelectorAll('.mpp-row-rating')].map((n) => n.textContent);
-    expect(lines).toEqual(['⭐ 4.4 (1 review) Google Maps', 'No Google reviews yet']);
+    const lines = [...container.querySelectorAll('.mpp-row')].map((n) => n.querySelector('.mpp-row-rating')?.textContent ?? null);
+    expect(lines).toEqual(['⭐ 4.4 (1 review) Google Maps', null]);
     expect([...answers.calls].sort()).toEqual(['a', 'b']);
   });
 });
