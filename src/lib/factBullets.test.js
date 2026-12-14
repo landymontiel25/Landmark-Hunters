@@ -210,7 +210,35 @@ describe('bulletText: the name is not the subject', () => {
     expect(t('The Twin Peaks, known as Eureka and Noe, rise to about 925 feet.', { name: 'Twin Peaks' })).toBe(
       'Known as Eureka and Noe, they rise to about 925 feet.'
     );
-    expect(t('The Galleria, or GAM, is a modern art museum in Milan.', { name: 'Galleria' })).toBe('It, or GAM, is a modern art museum in Milan.');
+    expect(t("The Galleria d'Arte Moderna, or GAM, is a modern art museum in Milan.", { name: "Galleria d'Arte Moderna" })).toBe(
+      'It (GAM) is a modern art museum in Milan.'
+    );
+    expect(
+      t('The Quadrilatero della moda, literally fashion square, is a luxury shopping district in the center of Milan.', { name: 'Quadrilatero della Moda' })
+    ).toBe('Literally fashion square, it is a luxury shopping district in the center of Milan.');
+  });
+
+  it('makes a noun-phrase appositive "It is ... and", keeping the main verb (coordinator, 2026-12-14)', () => {
+    const cases = [
+      [
+        'Salesforce Park',
+        "Salesforce Park, the transit center's rooftop park, includes an amphitheater, a restaurant and water features.",
+        "It is the transit center's rooftop park and includes an amphitheater, a restaurant and water features.",
+      ],
+      ['MUDEC (Museo delle Culture)', 'MUDEC, the Museo delle Culture, stands on Via Tortona in Milan.', 'It is the Museo delle Culture and stands on Via Tortona in Milan.'],
+      ['MUDEC (Museo delle Culture)', "MUDEC, Milan's Museo delle Culture, opened in 2015.", "It is Milan's Museo delle Culture and opened in 2015."],
+      [
+        'New Plymouth',
+        'New Plymouth, the main settlement on Green Turtle Cay, was founded in the 18th century.',
+        'It is the main settlement on Green Turtle Cay and was founded in the 18th century.',
+      ],
+      [
+        'Kunstmuseum Bern',
+        'The Kunstmuseum Bern, the museum of fine arts of Bern, was established in 1879.',
+        'It is the museum of fine arts of Bern and was established in 1879.',
+      ],
+    ];
+    for (const [name, fact, shown] of cases) expect(t(fact, { name })).toBe(shown);
   });
 
   it('uses They for a plural name when the verb shows it', () => {
@@ -241,18 +269,20 @@ describe('bulletText: the name is not the subject', () => {
     expect(t("Ben's Pizza closed.", lm)).toBe("Ben's Pizza closed.");
   });
 
-  it('applies to factBullets, keeps sourced-first by the stored text, and re-checks the copy rules', () => {
+  it('applies to factBullets, keeps sourced-first by the stored text, and never hides a fact', () => {
     const lm = {
       name: 'Bill Baggs Cape Florida State Park',
       facts: [
         'Bill Baggs Cape Florida State Park covers about 400 acres.',
         'Bill Baggs Cape Florida State Park is home to the Cape Florida Lighthouse.',
-        // An address once the name is gone: skipped like any address line.
-        'Bill Baggs Cape Florida State Park is located at 1200 Crandon Blvd.',
+        // Shown on the stored text's merits: the rewrite only rewords.
+        'Reading Terminal Market stands at 12th and Arch Streets.',
       ],
       factSources: { 'Bill Baggs Cape Florida State Park is home to the Cape Florida Lighthouse.': 'https://example.com' },
     };
-    expect(factBullets(lm)).toEqual(['Home to the Cape Florida Lighthouse.', 'Covers about 400 acres.']);
+    expect(factBullets(lm)).toEqual(['Home to the Cape Florida Lighthouse.', 'Covers about 400 acres.', 'Reading Terminal Market stands at 12th and Arch Streets.']);
+    const rtm = { name: 'Reading Terminal Market', facts: ['Reading Terminal Market stands at 12th and Arch Streets.'] };
+    expect(factBullets(rtm)).toEqual(['Stands at 12th and Arch Streets.']);
     for (const b of factBullets(lm)) expect(startsWithName(b, lm.name)).toBe(false);
   });
 

@@ -105,11 +105,10 @@ export function factBullets(landmark, { max = 5 } = {}) {
     const key = text.toLowerCase().replace(/\s+/g, ' ');
     if (seen.has(key)) continue;
     seen.add(key);
-    // Shown without the name as its subject (bulletText); the rewritten
-    // line must pass the copy rules too ("Located at 11 Main St").
-    const shown = bulletText(text, landmark);
-    if (shown !== text && !isCleanFact(shown)) continue;
-    (sources[raw] || sources[text] ? sourced : rest).push(shown);
+    // Shown without the name as its subject (bulletText). The rewrite only
+    // rewords: which facts show is decided on the stored text (owner, keep
+    // every fact).
+    (sources[raw] || sources[text] ? sourced : rest).push(bulletText(text, landmark));
   }
   return [...sourced, ...rest].slice(0, max);
 }
@@ -201,6 +200,8 @@ function rewrite(rest) {
   let m = rest.match(/^['’]s\s+(.*)$/s);
   if (m) return ['Its ' + m[1]];
   // "X, designed by Y, opened in 1978." -> "Designed by Y, it opened in 1978."
+  // "X, the main settlement, was founded ..." -> "It is the main settlement
+  // and was founded ...".
   if (/^,\s/.test(rest)) {
     // The appositive ends at the first comma followed by a verb; with no
     // verb found the fact isn't rewritten.
@@ -213,8 +214,14 @@ function rewrite(rest) {
       while (ADVERB.has(tokens[i]) && i < tokens.length - 1) i++;
       if (!/^[a-z]/.test(tokens[i]) || !(BE.test(tokens[i]) || isVerb(tokens[i]))) continue;
       const pron = /^(?:are|were|have)$/.test(tokens[i]) || (PLURAL_VERB.has(tokens[i]) && !/s$/.test(tokens[i])) ? 'they' : 'it';
-      // "X, or GAM, is ..." -> "It, or GAM, is ...": "Or GAM, it is" reads wrong.
-      if (/^(?:or|and)\s/.test(lead)) return [`${cap(pron)}, ${lead}, ${tail}`];
+      // "X, or GAM, is ..." -> "It (GAM) is ...": "Or GAM, it is" reads wrong.
+      if (/^or\s/.test(lead)) return [`${cap(pron)} (${lead.replace(/^or\s+/, '')}) ${tail}`];
+      if (/^and\s/.test(lead)) return [`${cap(pron)}, ${lead}, ${tail}`];
+      // A noun phrase ("the transit center's rooftop park", "Milan's Museo
+      // delle Culture", "a garden beside ...") describes the place now:
+      // "It is the transit center's rooftop park and includes ...". The main
+      // verb stays as written.
+      if (/^(?:the|a|an)\s|^[\p{L}\p{N}.&-]+['’]s\s/iu.test(lead)) return [`${cap(pron)} ${pron === 'they' ? 'are' : 'is'} ${lead} and ${tail}`];
       return [`${cap(lead)}, ${pron} ${tail}`];
     }
     return null;

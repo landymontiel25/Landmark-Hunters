@@ -34,6 +34,18 @@ describe('fact bullets do not repeat the place name', () => {
     expect(bad).toEqual([]);
   });
 
+  // Owner: keep every fact, reword only. The rewrite never changes which
+  // facts a card shows, so the count matches the stored text's.
+  it('the rewrite never hides a fact (same number of bullets with and without it)', () => {
+    const bad = [];
+    for (const { key, place } of places) {
+      const shown = factBullets(place, { max: Infinity }).length;
+      const raw = factBullets({ facts: place.facts, factSources: place.factSources }, { max: Infinity }).length;
+      if (shown !== raw) bad.push(`${key}: ${shown} vs ${raw}`);
+    }
+    expect(bad).toEqual([]);
+  });
+
   it("no fact on a place's page opens with the name (bulletText)", () => {
     const bad = [];
     for (const { key, place } of places) {
