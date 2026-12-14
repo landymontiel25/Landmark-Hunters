@@ -60,6 +60,8 @@ import {
   VISITPC_TOWN_LIFT,
   osmWay,
 } from './landmarks.parkcity.ski.js';
+import { buildVillagePlaces } from './landmarks.parkcity.villages.js';
+import { TOWN_GUIDE_PLACES, CITY_GUIDE as WINTER_CITY_GUIDE } from './landmarks.parkcity.town.js';
 
 const CASAGO_TOWN_LIFT = 'https://casago.com/park-city/things-to-do/town-lift-plaza/';
 const DV_GETTING_HERE = 'https://www.deervalley.com/plan-your-trip/getting-here';
@@ -152,6 +154,10 @@ const TUPELO_OUR_STORY = 'https://www.tupeloparkcity.com/our-story';
 const HIGHWEST_ABOUT = 'https://highwest.com/pages/about-us';
 const PCHISTORY_ABOUT = 'https://parkcityhistory.org/about/';
 const TOWNLIFT_CABRIOLET = 'https://townlift.com/2026/03/last-call-for-the-cabriolet/';
+// Sources added with the winter city guide (2026-12-14): the guide PDF
+// (WINTER_CITY_GUIDE, imported above as landmarks.parkcity.town.js's
+// CITY_GUIDE) and Handle's own About page.
+const HANDLE_ABOUT = 'https://www.handleparkcity.com/new-page-1';
 
 // facts as [text, source url] pairs -> facts[] + factSources{}
 const sourced = (pairs) => ({ facts: pairs.map(([f]) => f), factSources: Object.fromEntries(pairs) });
@@ -265,6 +271,10 @@ const PLACES = [
       ['The Town Lift carries 1,800 skiers per hour.', SKIRESORT_LIFTS],
       ['The Town Lift follows roughly the same path as the Silver King Aerial Tramway that once carried ore.', VISITPC_TOWN_LIFT],
       ['The Town Lift is mapped on OpenStreetMap as a chairlift.', osmWay(10159691)],
+      ["The old metal towers on the hill along the Town Lift held the cables of the Silver King mine's aerial tramway, per the Park City winter city guide.", WINTER_CITY_GUIDE],
+      ['From 1901, buckets on the Silver King tramway cables beside the Town Lift carried silver ore down the hill, per the Park City winter city guide.', WINTER_CITY_GUIDE],
+      ['The Silver King tramway beside the Town Lift had 39 towers and 80 buckets, each holding about 800 pounds of rock, per the Park City winter city guide.', WINTER_CITY_GUIDE],
+      ["A helicopter set the Town Lift's 32 towers in place, and the Town Lift did not reuse the old Silver King towers, per the Park City winter city guide.", WINTER_CITY_GUIDE],
     ]),
     lift: {
       type: 'chair',
@@ -388,6 +398,9 @@ const PLACES = [
       ['The Egyptian Theatre was renamed the Silver Wheel Theatre in 1963.', EGYPTIAN_WIKI],
       ['The Egyptian Theatre reopened on February 14, 1998, after a reconstruction backed by the Save our Stage community group.', EGYPTIAN_WIKI],
       ["Seattle Egyptologist C.R. Berg advised on the Egyptian Theatre's theme, with lotus leaves, scarabs and hieroglyphics.", EGYPTIAN_WIKI],
+      ["The Egyptian Theatre's Egyptian designs were chosen after King Tut's tomb was found in 1922, per the Park City winter city guide.", WINTER_CITY_GUIDE],
+      ['A Banksy called "Dirty Rat," a rat wearing 3D glasses painted in 2010, is on the north wall of the Egyptian Theatre behind bulletproof glass, per the Park City winter city guide.', WINTER_CITY_GUIDE],
+      ['A tunnel under Main Street connects the Egyptian Theatre to its studios across the road, per the Park City winter city guide.', WINTER_CITY_GUIDE],
     ]),
     free: false,
     typicalMinutes: 120,
@@ -401,7 +414,13 @@ const PLACES = [
     lat: 40.643341,
     lng: -111.495803,
     summary: 'A small plaza and stage on Main Street.',
-    ...sourced([]),
+    ...sourced([
+      ["A bronze miner statue stands in Miner's Park, halfway up Park City's Main Street just above the No Name Saloon, per the Park City winter city guide.", WINTER_CITY_GUIDE],
+      ["The statue in Miner's Park shows an engineer studying a rock core sample, not a miner with a pick, per the Park City winter city guide.", WINTER_CITY_GUIDE],
+      ["The core drill behind the sample held by the Miner's Park statue could reach rock 1,000 feet away, per the Park City winter city guide.", WINTER_CITY_GUIDE],
+      ["The Miner's Park statue was installed on September 5, 1999, to honor the miners who built Park City, per the Park City winter city guide.", WINTER_CITY_GUIDE],
+      ["The face of the Miner's Park statue is modeled on Jim Ivers III, whose grandfather helped start the Silver King mining company, per the Park City winter city guide.", WINTER_CITY_GUIDE],
+    ]),
     free: true,
     typicalMinutes: 20,
   }),
@@ -454,6 +473,8 @@ const PLACES = [
       ["Riverhorse on Main's atrium and patio look out over Historic Main Street and the mountains.", VISITPC_MAIN_DINING],
       ['Riverhorse on Main cooks with local organic vegetables, local lamb and wild game.', VISITPC_MAIN_DINING],
       ['Riverhorse on Main serves an eclectic American menu that rotates with the seasons.', MOVINGUTAH_DINING],
+      ["Riverhorse on Main's menu includes buffalo steak, per the Park City winter city guide.", WINTER_CITY_GUIDE],
+      ['Riverhorse on Main has live music, per the Park City winter city guide.', WINTER_CITY_GUIDE],
     ]),
     free: false,
     typicalMinutes: 90,
@@ -470,6 +491,9 @@ const PLACES = [
     ...sourced([
       ["Handle's kitchen cooks seasonal American food from local and regional ingredients.", MOVINGUTAH_DINING],
       ["Handle opened in 2014 on Heber Avenue, one short block off Park City's Main Street.", MOVINGUTAH_DINING],
+      ['Handle serves creative seasonal plates and cocktails, per the Park City winter city guide.', WINTER_CITY_GUIDE],
+      ["Handle's menu is mostly American small plates, with cocktails both old and new.", HANDLE_ABOUT],
+      ['Handle takes its name from "handle," a word for a name.', HANDLE_ABOUT],
     ]),
     free: false,
     typicalMinutes: 90,
@@ -489,6 +513,7 @@ const PLACES = [
       ['Firewood on Main cooks over woods such as cedar, cherry and maple to flavor its dishes.', VISITPC_MAIN_DINING],
       ['Firewood on Main pairs wood-fired cooking with turn-of-the-century industrial decor.', FIREWOOD_HOME],
       ["A bar called Nickel sits downstairs from Firewood on Park City's Main Street.", MOVINGUTAH_DINING],
+      ['The Nickel Bar downstairs from Firewood on Main is covered in real nickel coins, per the Park City winter city guide.', WINTER_CITY_GUIDE],
     ]),
     free: false,
     typicalMinutes: 90,
@@ -506,6 +531,8 @@ const PLACES = [
       ["The Eating Establishment has served diners on Park City's Main Street since 1972.", MOVINGUTAH_DINING],
       ["The Eating Establishment's menu includes huevos rancheros, eggs Benedict and chicken fried steak.", VISITPC_MAIN_DINING],
       ['The Eating Establishment makes its burgers with half-pound patties of Wagyu and grass-fed beef.', EATING_ESTABLISHMENT_HOME],
+      ['The Eating Establishment serves home-style food, with ribs on its later menu, per the Park City winter city guide.', WINTER_CITY_GUIDE],
+      ['The Eating Establishment welcomes families with kids, per the Park City winter city guide.', WINTER_CITY_GUIDE],
     ]),
     free: false,
     typicalMinutes: 60,
@@ -549,6 +576,7 @@ const PLACES = [
       ['The Ellsworth J. Beggs house beside High West Saloon is on the National Register of Historic Places.', HIGH_WEST_WIKI],
       ['High West distills its whiskey in Wanship, not at the Park Avenue saloon in Park City.', MOVINGUTAH_DINING],
       ["High West Saloon sits at the bottom of the Quittin' Time ski run next to the Town Lift.", HIGHWEST_ABOUT],
+      ['High West Distillery & Saloon lights a fire outside on cold nights, per the Park City winter city guide.', WINTER_CITY_GUIDE],
     ]),
     free: false,
     typicalMinutes: 90,
@@ -657,6 +685,7 @@ const PLACES = [
       ['The Bridge Cafe & Grill sits at the bottom of the Town Lift on Main Street, with ski-in, ski-out access to its front door in winter.', THEBRIDGECAFEANDGRILL_HOME],
       ['The Bridge Cafe & Grill was opened in 2008 by Emerson Oliveira and is named for the ski bridge beside it at the Town Lift.', PARKRECORD_BRIDGE_CAFE],
       ["The Bridge Cafe & Grill has a full bar that serves the caipirinha, Brazil's national cocktail, along with local Utah beers.", THEBRIDGECAFEANDGRILL_HOME],
+      ["The Bridge Cafe & Grill's deck sits next to the Town Lift, and its menu runs from burgers to Brazilian food, per the Park City winter city guide.", WINTER_CITY_GUIDE],
     ]),
     free: false,
     typicalMinutes: 60,
@@ -854,6 +883,7 @@ const PLACES = [
       ['Yuki Yama Sushi is located in Old Town on Main Street in Park City.', YUKIYAMASUSHI_ABOUT],
       ["Yuki Yama Sushi's menu combines traditional Japanese sushi and noodle dishes with modern sashimi plates and hot dishes.", YUKIYAMASUSHI_ABOUT],
       ['Yuki Yama Sushi offers seating at a sushi bar, a first floor dining room, a traditional tatami room and an upstairs dining room.', YUKIYAMASUSHI_ABOUT],
+      ['Yuki Yama Sushi pours a long list of sake, the Japanese rice wine, per the Park City winter city guide.', WINTER_CITY_GUIDE],
     ]),
     free: false,
     typicalMinutes: 90,
@@ -1056,6 +1086,8 @@ const PLACES = [
       ['Grappa serves rustic Italian cuisine at the top of Historic Main Street in Park City.', GRAPPARESTAURANT_HOME],
       ['Grappa was opened in 1993 by founder Chef Bill White in a building that formerly operated as a bed and breakfast.', FEMALEFOODIE_PC],
       ["Grappa's interior evokes a rustic Italian farmhouse with terrazzo tile, rough-sawn wooden beams and a grapevine motif.", GRAPPARESTAURANT_HOME],
+      ["Grappa occupies an old three-story house on Park City's Main Street, per the Park City winter city guide.", WINTER_CITY_GUIDE],
+      ['Grappa keeps a large wine list, per the Park City winter city guide.', WINTER_CITY_GUIDE],
     ]),
     free: false,
     typicalMinutes: 90,
@@ -1282,6 +1314,11 @@ const PLACES = [
       ['The Park City Museum displays a refurbished 1926 fire engine.', VISITUTAH_ARTS],
       ['The Park City Museum shows a seat from the mine train that once carried skiers into the mountain.', HPCA_HISTORY],
       ["Park City Museum's City Hall building kept its front facade and Territorial Jail through the Great Fire of 1898.", PCHISTORY_ABOUT],
+      ["Visitors to the Park City Museum can sit in a real car from the skier's subway, the mine train that carried skiers about 3 miles into the mountain from 1963 to 1969, per the Park City winter city guide.", WINTER_CITY_GUIDE],
+      ['After the mine train ride shown at the Park City Museum, a mine elevator lifted skiers more than 1,700 feet up to the snow, per the Park City winter city guide.', WINTER_CITY_GUIDE],
+      ['The Park City Historic Mine Route, a 7-mile walking loop with 24 stops about the old mines, starts at the Park City Museum, per the Park City winter city guide.', WINTER_CITY_GUIDE],
+      ["The Park City Museum's building gained a whistle tower on its roof in 1901, per the Park City winter city guide.", WINTER_CITY_GUIDE],
+      ['The Park City Museum keeps its rooms cold, especially the basement jail, to protect its old objects, per the Park City winter city guide.', WINTER_CITY_GUIDE],
     ]),
     free: false,
     typicalMinutes: 75,
@@ -1407,6 +1444,8 @@ const PLACES = [
       ["Snowed Inn Sleigh Company's horse-drawn sleighs carry guests up the slopes of Park City Mountain to its lodge for western-style dining with live music.", SNOWED_INN],
       ['Snowed Inn Sleigh Company offers horse-drawn sleigh rides with or without dinner.', SNOWED_INN],
       ["Snowed Inn Sleigh Company's lodge sits on the slopes of Park City Mountain Resort.", SNOWED_INN],
+      ["Snowed Inn Sleigh Company's sleighs leave from the bottom of the PayDay lift at Mountain Village, per the Park City winter city guide.", WINTER_CITY_GUIDE],
+      ["Snowed Inn Sleigh Company's horse-drawn sleighs are guided by a cowboy.", SNOWED_INN],
     ]),
     free: false,
     typicalMinutes: 180,
@@ -1427,6 +1466,8 @@ const PLACES = [
       ['The sleigh to the Viking Yurt climbs about 1,800 vertical feet in roughly 25 minutes.', MOVINGUTAH_DINING],
       ["The Viking Yurt's menu draws on European flavors and local, seasonal ingredients.", VIKING_YURT_HOME],
       ['The Viking Yurt has a baby grand piano, and a classical pianist plays during dinner.', VIKING_YURT_HOME],
+      ['Guests set out for the Viking Yurt dinner from Mountain Village, the Park City Mountain base next to town, per the Park City winter city guide.', WINTER_CITY_GUIDE],
+      ['The Viking Yurt serves one seating per evening for up to 40 guests.', VIKING_YURT_HOME],
     ]),
     free: false,
     typicalMinutes: 240,
@@ -1451,8 +1492,15 @@ const PLACES = [
 ];
 
 // The ski guide's runs, lifts and lodges (2026-12-14) come after the
-// owner's places.
-export const PARK_CITY_LANDMARKS_BASE = [...PLACES, ...buildSkiPlaces({ place, sourced })];
+// owner's places, then the winter city guide's Mountain Village and Canyons
+// Village places (2026-12-14, landmarks.parkcity.villages.js) and its Main
+// Street and Pinebrook places (landmarks.parkcity.town.js).
+export const PARK_CITY_LANDMARKS_BASE = [
+  ...PLACES,
+  ...buildSkiPlaces({ place, sourced }),
+  ...buildVillagePlaces({ place, sourced }),
+  ...TOWN_GUIDE_PLACES,
+];
 
 // `mission` (owner, 2026-12-14): every new and enriched ski guide place has
 // one, from src/data/missions.parkcity.js (scripts/apply-parkcity-missions.mjs).

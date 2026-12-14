@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PARK_CITY_LANDMARKS as ALL } from './landmarks.parkcity.js';
-import { SKI_GUIDE } from './landmarks.parkcity.ski.js';
+import { SKI_GUIDE, buildSkiPlaces } from './landmarks.parkcity.ski.js';
+import { buildVillagePlaces } from './landmarks.parkcity.villages.js';
+import { TOWN_GUIDE_PLACES } from './landmarks.parkcity.town.js';
 import { IMAGE_CREDITS } from './imageCredits.js';
 import PHOTOLESS from './photoless.json';
 import { fanOutPins } from '../lib/fanOutPins';
@@ -63,6 +65,8 @@ const LIFTS = [
   ['high-meadow-express-canyons', 'High Meadow Express', 'chair', 40.677345, -111.577988],
   ['9990-express-canyons', '9990 Express', 'chair', 40.663438, -111.57723],
   ['hot-shot-carpet-canyons', 'Hot Shot Carpet', 'carpet', 40.67856, -111.578197],
+  // The winter city guide's lift (2026-12-14, landmarks.parkcity.villages.js).
+  ['orange-bubble-express-canyons', 'Orange Bubble Express', 'chair', 40.686934, -111.557052],
 ];
 
 // The guide's ten Landmarks to Hunt (pages 11 and 12), by place id, at the
@@ -92,7 +96,14 @@ const ENRICHED = [
   'park-city-museum',
   'utah-olympic-park',
 ];
-const NEW_IDS = ALL.slice(64).map((l) => l.id);
+// The ski guide's own places, by the ski file's ids (the places only, so a
+// stub `place` and `sourced` do).
+const idsOf = (build) => build({ place: (p) => p, sourced: () => ({}) }).map((p) => p.id);
+const NEW_IDS = idsOf(buildSkiPlaces);
+// The winter city guide's new places (2026-12-14): its villages and town
+// files. They carry missions and photoless entries like the ski guide's,
+// and none of either guide's day-specific status.
+const CITY_GUIDE_IDS = [...idsOf(buildVillagePlaces), ...TOWN_GUIDE_PLACES.map((l) => l.id)];
 
 // Runs and lifts under the 5-fact floor (the same entries as SHORT in
 // parkcityFacts.test.js, with the reason there).
@@ -111,6 +122,12 @@ const byId = (id) => ALL.find((l) => l.id === id);
 const levelWords = { green: /\bgreen beginner\b/, blue: /\bblue intermediate\b/, black: /\bblack advanced\b/, 'double-black': /\bdouble black expert\b/ };
 
 describe('Park City ski guide places', () => {
+  it("reads the ski guide's 44 places and the city guide's 44 from their files", () => {
+    expect([NEW_IDS.length, CITY_GUIDE_IDS.length]).toEqual([44, 44]);
+    expect(ALL.slice(64, 108).map((l) => l.id)).toEqual(NEW_IDS);
+    expect(ALL.slice(108).map((l) => l.id)).toEqual(CITY_GUIDE_IDS);
+  });
+
   it('uses the production https URL of the guide PDF for every guide fact', () => {
     expect(SKI_GUIDE).toBe('https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf');
     const guideFacts = ALL.flatMap((l) => l.facts.filter((f) => l.factSources[f] === SKI_GUIDE));
@@ -222,8 +239,10 @@ describe('Park City ski guide places', () => {
       expect([id, l.lat, l.lng]).toEqual([id, lat, lng]);
       expect([id, l.facts.some((f) => l.factSources[f] === SKI_GUIDE)]).toEqual([id, true]);
     }
-    // Miners Camp is the mountain lodge, not Miner's Park on Main Street.
-    expect(byId('miners-park-park-city').facts).toEqual([]);
+    // Miners Camp is the mountain lodge, not Miner's Park on Main Street:
+    // Miner's Park has the city guide's facts, never the ski guide's.
+    const mp = byId('miners-park-park-city');
+    expect(mp.facts.filter((f) => mp.factSources[f] === SKI_GUIDE)).toEqual([]);
   });
 
   it('gives every new and enriched place guide facts, and every run and lift 5 facts or a SHORT entry', () => {
@@ -248,7 +267,7 @@ describe('Park City ski guide places', () => {
       ...l.facts.filter((f) => !onlyGuide || l.factSources[f] === SKI_GUIDE),
     ];
     for (const l of ALL) {
-      const isNew = NEW_IDS.includes(l.id);
+      const isNew = NEW_IDS.includes(l.id) || CITY_GUIDE_IDS.includes(l.id);
       for (const s of lines(l, !isNew)) if (s && DATED.test(s)) bad.push(`${l.id}: ${s}`);
     }
     expect(bad).toEqual([]);
@@ -264,7 +283,7 @@ describe('Park City ski guide places', () => {
   });
 
   it('credits every stored photo and lists every new place with none as photoless', () => {
-    for (const id of [...NEW_IDS, ...ENRICHED]) {
+    for (const id of [...NEW_IDS, ...ENRICHED, ...CITY_GUIDE_IDS]) {
       const l = byId(id);
       const key = `catalog:park-city:${id}`;
       if (l.images.length) {
@@ -295,7 +314,7 @@ describe('Park City ski guide places', () => {
   // Missions (scripts/missions/parkcity.json, applied by
   // scripts/apply-parkcity-missions.mjs).
   it('gives every new and enriched place a mission, photo for runs and lifts', () => {
-    const want = [...NEW_IDS, ...ENRICHED];
+    const want = [...NEW_IDS, ...ENRICHED, ...CITY_GUIDE_IDS];
     expect(Object.keys(AUTHORED).sort()).toEqual([...want].sort());
     for (const id of want) {
       const m = byId(id).mission;
@@ -316,7 +335,7 @@ describe('Park City ski guide places', () => {
   });
 
   it('keeps trivia answers server-side only, never in client data', () => {
-    const trivia = [...NEW_IDS, ...ENRICHED].filter((id) => byId(id).mission.type === 'trivia');
+    const trivia = [...NEW_IDS, ...ENRICHED, ...CITY_GUIDE_IDS].filter((id) => byId(id).mission.type === 'trivia');
     expect(trivia.length).toBeGreaterThan(0);
     for (const id of trivia) {
       const l = byId(id);

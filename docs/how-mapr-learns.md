@@ -86,3 +86,40 @@ review transaction (rate, edit comment, delete) and by the tap handler.
 - Comments saved before this change were never counted and are not replayed.
 - `rebuildTagScores` (one-time replay for old score versions) does not know
   about comments or place scores; the version is not bumped.
+
+## Park City guides (2026-12-14)
+
+Every guide PDF the owner hands over goes into Mapr's knowledge. Park City has
+two, both read by Mapr chat (`api/plan-ai.js`) whenever a chat is about Park
+City (`asksAboutParkCity` in `api/_lib/parkCityGuideAsk.js`):
+
+- **Ski guide**, December 12, 2026 edition: `public/guides/Park-City-Canyons-2026-Ski-Guide.pdf`,
+  its text in `.txt` next to it and in `api/_lib/parkCityGuide.js`. For runs,
+  lifts, lodges and anything on the mountain.
+- **City guide**, Winter 2026-27 edition: `public/guides/Park-City-Winter-2026-27-City-Guide.pdf`,
+  its text in `.txt` next to it and in `api/_lib/parkCityTownGuide.js`. For the
+  town: Main Street, restaurants and après-ski, shops, history, hidden gems,
+  getting around, parking and the holiday calendar.
+
+Each `.txt` must stay byte-identical to its module's text (a test checks it).
+Both guides go in one cached system block (`PARK_CITY_GUIDES`), each under its
+own title and edition, so the request stays at four cache markers.
+
+- **Precedence:** the guides first. Mapr doesn't web search what they cover;
+  web search is only for what neither covers. When a guide and the web
+  disagree the guide wins, except for live conditions and seasonal values.
+- **Seasonal guardrail:** the ski guide's snow, open lifts and weather are
+  December 12, 2026 values. The city guide's hours, prices, parking fees and
+  times, bus, trolley and Skyway times, event dates, open or closed status and
+  "new this winter" items are Winter 2026-27 values. Neither is ever said as
+  today's without a live check (place_hours for today's hours, web_search for
+  snow, lifts, prices, parking and events; asking for those "today" forces the
+  search). After the reply, `datedAsCurrent` / `fixDatedConditions` catch a
+  guide value said as today's (they take out "today" and add a note in Mapr's
+  voice) and a city guide date that's already gone by said as coming up.
+- **Names:** distinctive names (Town Lift, No Name Saloon, Viking Yurt,
+  Banksy on Main) bring the guides in on their own; names used elsewhere
+  (Egyptian Theatre, Banksy, Pendry, Main Street) need a second Park City
+  name or ski talk; everyday words (The Farm, Handle, Edge, Grappa) need
+  another Park City name next to them, and catalog places with those names
+  don't pull a chat to Park City by themselves.

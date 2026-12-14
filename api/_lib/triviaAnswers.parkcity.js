@@ -14,5 +14,22 @@ export const PARK_CITY_TRIVIA_ANSWERS = {
  "mid-mountain-lodge-park-city": 2,
  "red-pine-lodge-canyons": 1,
  "summit-house-park-city": 2,
- "grand-summit-hotel-canyons": 0
+ "grand-summit-hotel-canyons": 0,
+ "mountain-coaster-park-city": 2,
+ "harvest-at-the-base": 1,
+ "pig-pen-saloon": 2,
+ "baja-cantina-park-city": 1,
+ "canyons-village-forum": 2,
+ "ski-beach-canyons": 0,
+ "kita-pendry-park-city": 0,
+ "drafts-burger-bar": 2,
+ "westgate-park-city": 1,
+ "edge-steakhouse-park-city": 1,
+ "no-name-saloon": 3,
+ "le-depot-park-city": 1,
+ "dollys-bookstore": 1,
+ "mountain-town-olive-oil": 1,
+ "burns-cowboy-shop": 0,
+ "pantheon-of-muses": 2,
+ "ecker-hill-ski-jump": 1
 };

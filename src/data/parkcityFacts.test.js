@@ -3,8 +3,9 @@ import { PARK_CITY_LANDMARKS as ALL } from './landmarks.parkcity.js';
 import { checkPlace } from './factRules.js';
 
 // Park City facts pass (owner, 2026-12-09): every Park City place, the
-// owner's 34, the 30 restaurants added 2026-12-08 and the 44 ski guide
-// places added 2026-12-14, shows plain facts that
+// owner's 34, the 30 restaurants added 2026-12-08, the 44 ski guide
+// places added 2026-12-14 and the winter city guide's 44 (2026-12-14), shows
+// plain facts that
 // name the place, each citing the https page that states it. The rules are
 // the shared ones (src/data/factRules.js); this file keeps Park City's own
 // floor and checks.
@@ -14,25 +15,18 @@ import { checkPlace } from './factRules.js';
 const SHORT = {
   // The owner's 34 (re-checked 2026-12-09).
   'woodward-park-city': [4, 'the "for all ages" wording went and a line that restated the summary was dropped'],
-  'miners-park-park-city': [0, 'no source confirmed its Holiday Lights line; no other source found'],
   'washington-school-house': [3, 'the National Register listing and the hotel site give three'],
   'bogan-boarding-house': [2, 'Wikipedia gives two; the "few surviving" lines were unconfirmed'],
-  'riverhorse-on-main': [4, 'a second patio line was dropped as a duplicate'],
-  'handle-park-city': [2, 'the Michelin line was dropped under the rules (awards); one source covers it'],
-  'the-eating-establishment': [3, 'two dining guides and its own site give three'],
   'red-banjo-pizza': [3, 'one dining guide gives three'],
   'glitretind-stein-eriksen': [2, 'only lines about the restaurant stay; the lodge history lines went'],
   'lookout-cabin-park-city': [0, "Park City Mountain's page no longer confirms either line; no other source found"],
   'round-valley-quinns-junction': [2, 'one December guide gives two'],
   'kimball-art-center': [3, 'the free-admission line was dropped under the rules (price)'],
   'resort-center-ice-rink': [1, 'only the Park City Magazine line was confirmed'],
-  'snowed-inn-sleigh-company': [3, 'the blankets and private-parties lines were dropped (padding)'],
-  'viking-yurt': [4, 'the "fine dining experience" line was dropped (marketing)'],
   'fireside-dining-empire-canyon': [3, 'the repeated four-course lines were dropped (padding)'],
   // The 30 restaurants (2026-12-08): lines dropped under the shared rules.
   'nosh-park-city': [2, "owner-line drops: the founders' biography and the chef's past restaurants"],
   'big-dipper-park-city': [3, 'other-location and building-owner lines dropped'],
-  'the-bridge-cafe-and-grill': [4, 'its sources give four'],
   five5eeds: [4, 'owner-line drops: its owner and his other restaurants'],
   'ruths-chris-park-city': [2, 'chain-history lines dropped (Ruth Fertel, New Orleans)'],
   'sterling-steak-and-lounge': [3, 'owner-line drops: its owners and their careers'],
@@ -52,7 +46,6 @@ const SHORT = {
   davanzas: [3, 'owner-line drop: "family owned and operated"'],
   'fuego-bistro-and-pizzeria': [4, 'its own site gives four'],
   'freshies-lobster-park-city': [3, 'owner-line drop and other-locations drop'],
-  'grappa-park-city': [3, 'parent-company line dropped (chain)'],
   'bartolos-park-city': [1, 'owner, other-location and family-recipe lines dropped; a line that restated the summary went'],
   'purple-sage-park-city': [4, 'its sources give four'],
   'cortona-park-city': [4, "owner-line drop: its owners' names"],
@@ -63,6 +56,8 @@ const SHORT = {
   'snow-dancer-canyons': [4, 'the guide names it only among the Saddleback blues; USGS reads 9,105 ft at its top point against the owner\'s 9,127, so no top elevation fact'],
   'ecstasy-canyons': [4, 'not yet confirmed on the official trail map; the guide names it only among the Saddleback blacks'],
   'hot-shot-carpet-canyons': [4, 'its exact position and name on the map are unconfirmed (no OpenStreetMap element named for it), so no map or elevation fact'],
+  // The winter city guide's places (2026-12-14).
+  'bluebird-apres-cafe': [4, 'the guide gives four distinct lines (deck, slope, mac and cheese bowl, après-ski stop); no web page names it'],
 };
 
 // "First Time" is the name of a run and a lift at Mountain Village, not a
@@ -70,8 +65,8 @@ const SHORT = {
 const withoutFirstTime = (s) => s.replace(/\bFirst Time\b/g, '');
 
 describe('Park City facts', () => {
-  it('checks every Park City place, the owner\'s 34, the 30 restaurants and the 44 ski guide places', () => {
-    expect(ALL).toHaveLength(108);
+  it('checks every Park City place, the owner\'s 34, the 30 restaurants, the 44 ski guide places and the 44 city guide places', () => {
+    expect(ALL).toHaveLength(152);
   });
 
   it('keeps every place to the shared fact rules: facts, summaries and tips', () => {
