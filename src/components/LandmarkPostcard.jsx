@@ -44,7 +44,8 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
   const images = allImages.length ? allImages : null;
   // No photo of its own, or every one of them failed to load -> lazily try a
   // Google Places photo.
-  const place = usePlacePhoto(landmark, { enabled: !images });
+  // The landmark page's photo (lg) asks first, ahead of any list prefetch.
+  const place = usePlacePhoto(landmark, { enabled: !images, priority: size === 'lg' });
   const gallery = !!images && swipeable && images.length > 1;
   // The best photo there is right now: stored, else Google's; a better one
   // swaps in without a blank frame.

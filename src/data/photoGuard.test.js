@@ -14,6 +14,14 @@
 //       with a reviewed reason.
 //   (c) no place carries `fallbackImage`, the street/neighborhood photo that
 //       used to stand in for the place. It is gone for good.
+//   (d) every catalog landmark has a photo source the app can show without
+//       a Text Search (2026-12-14): a stored image, or a verified Google
+//       place ID in ratingSourceIds.json (its Google photo then comes from a
+//       free Place Details call, docs/photos.md). A reason in photoless.json
+//       is no escape: Text Search is capped at 100 a day, and places that
+//       depend on it go blank once the cap is spent. Places with neither when
+//       this rule came in are in photoGuard.pending.json, which may only
+//       shrink and must be empty for Park City.
 //
 // Keys are "<source>:<city>:<id>": source is catalog or pack, city the app
 // region id (regions.js), id the place's id. docs/photos.md has the process.
@@ -30,6 +38,19 @@ import PHOTOLESS from './photoless.json';
 // here, and on any entry that no longer matches the data (fixed, or changed),
 // so a fix must also delete (or narrow) its entry.
 import PENDING_DUPES from './photoDupes.pending.json';
+import RATING_SOURCE_IDS from './ratingSourceIds.json';
+// Catalog landmarks with neither a stored image nor a verified Google place
+// ID when rule (d) came in (2026-12-14), keyed like everything here. It may
+// only shrink: a place not on it fails, and so does a listed place that has
+// a source now. Park City's must all be fixed before merge.
+import PENDING_SOURCELESS from './photoGuard.pending.json';
+
+// Regions where no catalog landmark may be left without a photo source, even
+// one on the pending list.
+const SOURCE_REQUIRED_REGIONS = ['park-city'];
+
+// A Google place ID as Google writes them (ChIJ..., GhIJ..., Ei...).
+const verifiedPlaceId = (pid) => typeof pid === 'string' && /^[A-Za-z0-9_-]{20,}$/.test(pid);
 
 // One stored image -> the file it shows. Commons URLs in any shape (FilePath,
 // upload, thumb) name the same file; anything else is its host and path.
@@ -44,8 +65,9 @@ function photoKey(url) {
   }
 }
 
+const catalog = ALL_LANDMARKS.map((l) => ({ key: `catalog:${l.regionId}:${l.id}`, place: l }));
 const places = [
-  ...ALL_LANDMARKS.map((l) => ({ key: `catalog:${l.regionId}:${l.id}`, place: l })),
+  ...catalog,
   ...PLACE_PACKS.flatMap((p) =>
     JSON.parse(fs.readFileSync(path.join('public', p.file), 'utf8')).map((l) => ({ key: `pack:${l.region}:${l.id}`, place: l }))
   ),
@@ -116,5 +138,35 @@ describe('photo guard', () => {
       if (typeof reason !== 'string' || !reason.trim()) problems.push(`src/data/photoless.json: ${key} needs a reason (why no correct free photo could be sourced).`);
     }
     expect(problems).toEqual([]);
+  });
+
+  // (d) A stored image, or a verified Google place ID (ratingSourceIds.json).
+  const sourceless = catalog
+    .filter(({ place }) => !(place.images || []).some(Boolean) && !verifiedPlaceId(RATING_SOURCE_IDS[`${place.regionId}/${place.id}`]?.googlePlaceId))
+    .map(({ key, place }) => ({ key, name: place.name }));
+  const sourcelessKeys = new Set(sourceless.map((p) => p.key));
+
+  it('every catalog landmark has a stored photo or a verified Google place ID (pending list may only shrink)', () => {
+    const problems = [];
+    const pending = new Set(PENDING_SOURCELESS);
+    for (const { key, name } of sourceless) {
+      if (!pending.has(key))
+        problems.push(
+          `${key} (${name}) has no stored photo and no verified Google place ID. Add a free-licensed Commons photo of this exact place (docs/photos.md, reviewed by eye), or its Google place ID as "${key.split(':').slice(1).join('/')}": { "googlePlaceId": "..." } in src/data/ratingSourceIds.json. A photoless.json reason is not enough, and do not add it to photoGuard.pending.json.`
+        );
+    }
+    for (const key of PENDING_SOURCELESS) {
+      if (!sourcelessKeys.has(key)) problems.push(`src/data/photoGuard.pending.json lists ${key}, which has a stored photo or a verified Google place ID now (or is not a place any more). Remove it.`);
+    }
+    if (pending.size !== PENDING_SOURCELESS.length) problems.push('src/data/photoGuard.pending.json lists a place twice.');
+    expect(problems).toEqual([]);
+  });
+
+  it.each(SOURCE_REQUIRED_REGIONS)('%s: no catalog landmark is left without a photo source, pending list included', (region) => {
+    const left = PENDING_SOURCELESS.filter((key) => key.startsWith(`catalog:${region}:`));
+    expect(
+      left,
+      `${left.length} ${region} landmarks have no stored photo and no verified Google place ID. Give each one (docs/photos.md) and remove it from src/data/photoGuard.pending.json.`
+    ).toEqual([]);
   });
 });

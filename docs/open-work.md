@@ -71,6 +71,18 @@ the PR that finishes it.
   failed searches, dropping its duplicate.
 - **Not checked:** live Vercel logs of a real 429 line, and the screens on a
   phone in light and dark mode.
+## Blank photo tiles: client cache fix and photo source guard (2026-12-14, NOT verified live)
+
+- **What:** `docs/photos.md` "Blank tiles in Park City". The client keeps
+  only a definite "no photo", one place's failure no longer pauses or blanks
+  others, a failed Text Search leaves a 6-hour `search-failed` marker, and
+  the photo guard requires every catalog landmark to have a stored photo or
+  a verified Google place ID.
+- **Left to do:** `src/data/photoGuard.pending.json` lists 166 catalog
+  places with neither (Park City 69). It must be empty for Park City before
+  this merges (the guard fails until then); the others shrink as each city
+  gets photos or place IDs.
+- **Owner:** raise the `SearchTextRequest` daily cap (100 now).
 
 ## Park City ski guide (2026-12-14, NOT verified live)
 

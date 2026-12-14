@@ -188,9 +188,11 @@ describe('LandmarkThumb Google photo fallback', () => {
       await act(async () => vi.advanceTimersByTime(30_000));
       expect(container.querySelector('.is-pending')).toBeTruthy();
       expect(container.textContent).not.toContain('No photo yet');
-      for (let i = 0; i < 4; i++) await pastPause();
+      for (let i = 0; i < 6; i++) await pastPause();
       const asked = fetchMock.mock.calls.length;
-      expect(asked).toBeLessThanOrEqual(4);
+      // The tile's own retry plus the module asking again after each pause
+      // (at most MAX_REQUEUES times, 2026-12-14): bounded, never a storm.
+      expect(asked).toBeLessThanOrEqual(6);
       expect(container.querySelector('.is-none')).toBeTruthy();
       expect(container.textContent).toContain('No photo yet');
       // No more retries after that.

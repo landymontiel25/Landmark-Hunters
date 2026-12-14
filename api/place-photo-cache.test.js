@@ -283,13 +283,13 @@ describe('place-ID cache', () => {
   it('a no-match is stored and suppresses re-search until its retry window passes', async () => {
     mockApi({ places: [place({ displayName: { text: 'Liberty Gift Shop' } })] });
     let r = await call(CQ);
-    expect(r.json).toEqual({ url: null, attributions: [] });
+    expect(r.json).toEqual({ url: null, attributions: [], none: true });
     expect(store.get(KEY)).toMatchObject({ status: 'no-match', placeId: null, v: 2 });
     // One strict search; there is no looser second try.
     expect(calls('searchText')).toHaveLength(1);
 
     r = await call(CQ);
-    expect(r.json).toEqual({ url: null, attributions: [] });
+    expect(r.json).toEqual({ url: null, attributions: [], none: true });
     expect(globalThis.fetch).toHaveBeenCalledTimes(1); // the second request made no Google call
 
     store.set(KEY, { ...store.get(KEY), verifiedAt: { toMillis: () => Date.now() - 31 * DAY } });
@@ -363,7 +363,7 @@ describe('place-ID cache', () => {
       store.set(KEY, seeded({ match: undefined, placeId: 'ChIJloose', matchedName: 'Coral Gables Garden Club Park' }));
       mockApi({ places: [place({ displayName: { text: 'Coral Gables Museum' } })] });
       const r = await call({ ...CQ, name: 'Coral Gables Garden Club Park' });
-      expect(r.json).toEqual({ url: null, attributions: [] });
+      expect(r.json).toEqual({ url: null, attributions: [], none: true });
       expect(calls('/v1/places/')).toHaveLength(0);
       expect(calls('/media')).toHaveLength(0);
       expect(store.get(KEY)).toMatchObject({ status: 'ok', placeId: 'ChIJloose', photoMatch: 'none', photoPlaceId: null });
@@ -417,7 +417,7 @@ describe('place-ID cache', () => {
       // Google's place sits 400 m off: fine for a rating, too far for a photo.
       mockApi({ places: [place({ id: 'ChIJrating', location: { latitude: 39.9532, longitude: -75.1503 } })] });
       const r = await call(CQ);
-      expect(r.json).toEqual({ url: null, attributions: [] });
+      expect(r.json).toEqual({ url: null, attributions: [], none: true });
       expect(calls('/v1/places/')).toHaveLength(0);
       expect(calls('/media')).toHaveLength(0);
       expect(store.get(KEY)).toMatchObject({ status: 'ok', placeId: 'ChIJrating', match: 'rating', photoMatch: 'none' });
@@ -431,7 +431,7 @@ describe('place-ID cache', () => {
 
       // Within the 30-day window: no photo and no Google call at all.
       mockApi();
-      expect((await call(CQ)).json).toEqual({ url: null, attributions: [] });
+      expect((await call(CQ)).json).toEqual({ url: null, attributions: [], none: true });
       expect(globalThis.fetch).not.toHaveBeenCalled();
 
       // Past it: one strict search again, ID still kept.
@@ -621,6 +621,99 @@ describe('place-ID cache', () => {
       expect(calls('searchText')).toHaveLength(1);
       expect(calls('/v1/places/')).toHaveLength(0);
       expect(store.get(KEY).placeId).toBe('ChIJnew');
+    });
+  });
+
+  // 2026-12-14: Google caps Text Search at 100 a day. A search failing with
+  // a 429/5xx answers 503 'search-unavailable' for that place only, and
+  // leaves a marker so the place isn't searched again (burning the cap) on
+  // every view for SEARCH_FAILED_RETRY_MS.
+  describe("a failed Text Search ('search-failed' marker)", () => {
+    const SIX_H = 6 * 60 * 60 * 1000;
+    const capped = (status = 429) => {
+      globalThis.fetch = vi.fn(async (url) => {
+        const u = String(url);
+        if (u.includes('searchText')) return { ok: false, status, json: async () => ({ error: { code: status, status: 'RESOURCE_EXHAUSTED', message: 'Quota exceeded' } }) };
+        if (u.includes('/media')) return { ok: true, status: 200, json: async () => ({ photoUri: PHOTO_URI }) };
+        if (u.includes('/v1/places/')) return { ok: true, status: 200, json: async () => ({ photos: PHOTOS }) };
+        throw new Error(`unexpected ${u}`);
+      });
+    };
+
+    it('answers 503 search-unavailable, uncached, writes the marker and logs the real Google status', async () => {
+      capped();
+      const headers = {};
+      let status;
+      let json;
+      const res = { setHeader: (k, v) => void (headers[k] = v), status(s) { status = s; return this; }, json(j) { json = j; } };
+      verify.mockResolvedValue({ uid: `c${n++}` });
+      await handler({ method: 'GET', query: CQ, headers: {} }, res);
+      expect(status).toBe(503);
+      expect(json.code).toBe('search-unavailable');
+      expect(headers['Cache-Control']).toBe('no-store');
+      const doc = store.get(KEY);
+      expect(doc).toMatchObject({ status: 'search-failed', placeId: null, matchedName: CQ.name, origin: 'photo' });
+      expect(doc.failedAt).toBeGreaterThan(Date.now() - 5000);
+      const lines = console.warn.mock.calls.map((c) => String(c[0]));
+      expect(lines.some((l) => l.includes('search failed (Google status 429 RESOURCE_EXHAUSTED) for sf__lm1'))).toBe(true);
+      expect(lines.join('\n')).not.toContain('Quota exceeded');
+    });
+
+    it('a 5xx marks it too; a 403 does not (502 upstream as before)', async () => {
+      capped(500);
+      expect((await call(CQ)).status).toBe(503);
+      expect(store.get(KEY).status).toBe('search-failed');
+      store.clear();
+      capped(403);
+      const r = await call(CQ);
+      expect(r.status).toBe(502);
+      expect(r.json.code).toBe('upstream');
+      expect(store.get(KEY)).toBeUndefined();
+    });
+
+    it('no new search while the marker is fresh; searched again after 6 hours', async () => {
+      store.set(KEY, { status: 'search-failed', failedAt: Date.now() - SIX_H + 60_000, placeId: null, matchedName: CQ.name, lat: 39.9496, lng: -75.1503, origin: 'photo' });
+      mockApi();
+      const r = await call(CQ);
+      expect(r.status).toBe(503);
+      expect(r.json.code).toBe('search-unavailable');
+      expect(calls('searchText')).toHaveLength(0);
+      store.get(KEY).failedAt = Date.now() - SIX_H - 1;
+      expect((await call(CQ)).json.url).toBe(PHOTO_URI);
+      expect(calls('searchText')).toHaveLength(1);
+      expect(store.get(KEY)).toMatchObject({ status: 'ok', placeId: 'ChIJnew' });
+    });
+
+    it("honors catalogRatingMatch's marker (no name on it) the same way", async () => {
+      store.set(KEY, { status: 'search-failed', failedAt: Date.now() });
+      mockApi();
+      expect((await call(CQ)).status).toBe(503);
+      expect(calls('searchText')).toHaveLength(0);
+    });
+
+    it('a marker for a different (junk) name does not hold back the real landmark', async () => {
+      store.set(KEY, { status: 'search-failed', failedAt: Date.now(), placeId: null, matchedName: 'Junk', lat: 39.9496, lng: -75.1503, origin: 'photo' });
+      mockApi();
+      expect((await call(CQ)).json.url).toBe(PHOTO_URI);
+    });
+
+    it('a known place ID still serves its photo past a fresh marker (no search)', async () => {
+      _setKnownPlaceIds({ 'sf/lm1': { googlePlaceId: 'ChIJknown' } });
+      store.set(KEY, { status: 'search-failed', failedAt: Date.now(), placeId: null, matchedName: CQ.name, lat: 39.9496, lng: -75.1503, origin: 'photo' });
+      mockApi();
+      expect((await call(CQ)).json.url).toBe(PHOTO_URI);
+      expect(calls('searchText')).toHaveLength(0);
+    });
+
+    it("a kept rating ID keeps its status and ID: the marker goes beside it as a verdict", async () => {
+      store.set(KEY, seeded({ placeId: 'ChIJrating', match: 'rating', origin: 'rating' }));
+      capped();
+      expect((await call(CQ)).status).toBe(503);
+      expect(store.get(KEY)).toMatchObject({ status: 'ok', placeId: 'ChIJrating', match: 'rating', photoMatch: 'search-failed', photoCheckedName: CQ.name });
+      // Within the window: no search, still 503.
+      mockApi();
+      expect((await call(CQ)).status).toBe(503);
+      expect(calls('searchText')).toHaveLength(0);
     });
   });
 });

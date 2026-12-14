@@ -60,7 +60,7 @@ describe('placePhoto (owner, 2026-11-16)', () => {
     expect(calls).toEqual(['Place 5', 'Place 5']);
   });
 
-  it('a daily-limit 429 pauses until the next hour and answers waiting lookups "no photo for now" at once', async () => {
+  it('a daily-limit 429 pauses until the next hour, answers waiting lookups "no photo for now" at once, and asks again when it ends', async () => {
     vi.useFakeTimers();
     // Local time: "the next hour" is local, so a UTC instant is off by
     // 30 minutes in a half-hour time zone.
@@ -72,9 +72,13 @@ describe('placePhoto (owner, 2026-11-16)', () => {
     expect(placePhotoRetryInMs()).toBe(50 * 60_000);
     expect(await loadPlacePhoto(place(7))).toBeNull();
     expect(spy).toHaveBeenCalledTimes(1);
-    // "No photo" holds only until the pause ends.
+    // "No photo" holds only until the pause ends; then both are asked again
+    // on their own (2026-12-14), never left blank.
     await vi.advanceTimersByTimeAsync(50 * 60_000 + 1000);
-    expect(peekPlacePhoto(place(7))).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(spy).toHaveBeenCalledTimes(3);
+    expect(peekPlacePhoto(place(6))).toEqual({ url: 'https://photo.example/x.jpg', attributions: [] });
+    expect(peekPlacePhoto(place(7))).toEqual({ url: 'https://photo.example/x.jpg', attributions: [] });
     spy.mockRestore();
   });
 });

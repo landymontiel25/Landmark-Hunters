@@ -21,6 +21,9 @@ import {
   writePhotoVerdict,
   clearPhotoVerdict,
   photoVerdictFor,
+  writeSearchFailed,
+  searchFailedFresh,
+  googleStatusText,
   PHOTO_ORIGIN,
   NO_MATCH_VERSION,
 } from './_lib/placeLookup.js';
@@ -104,12 +107,24 @@ async function handler(req, res) {
 
   const apiKey = process.env.GOOGLE_PLACES_API_KEY;
   const cacheKey = placeIdKey(req.query?.region, req.query?.id);
-  const fail = () => res.status(502).json({ error: 'Could not look up a photo.' });
+  // Failures say whose they are (2026-12-14). 502 'upstream': this place's
+  // lookup failed this time (a Google 5xx, a timeout); worth asking again
+  // soon. 503 'search-unavailable': this place needs a Text Search and none
+  // can run now (Google's daily SearchTextRequest cap, or a recent failure's
+  // marker); other places, a known place ID's included, are unaffected, so
+  // the client never pauses everything over it. Neither is a "no photo", and
+  // neither is cached anywhere. Only a 200 with `none: true` is a definite
+  // "no photo".
+  const fail = () => res.status(502).json({ error: 'Could not look up a photo.', code: 'upstream' });
+  const searchUnavailable = () => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(503).json({ error: 'Photo search is unavailable for this place right now.', code: 'search-unavailable' });
+  };
   let step = 'photo lookup'; // which Google call the catch below was in
   const noPhoto = () => {
     // A confident "no photo" is cacheable too -- saves paying again.
     res.setHeader('Cache-Control', EDGE_CACHE);
-    res.status(200).json({ url: null, attributions: [] });
+    res.status(200).json({ url: null, attributions: [], none: true });
   };
   try {
     const cached = cacheKey ? await readPlaceId(cacheKey) : null;
@@ -164,7 +179,7 @@ async function handler(req, res) {
         kept = true;
         verdict = null;
       } else {
-        logFailure('photo lookup', `Google status ${details.status}`, cacheKey);
+        logFailure('photo lookup', `Google status ${googleStatusText(details)}`, cacheKey);
         fail();
         return;
       }
@@ -187,7 +202,7 @@ async function handler(req, res) {
       } else if (details.stale) {
         console.warn(`place-photo: known place ID for ${req.query?.region}/${req.query?.id} is obsolete; searching`);
       } else if (!details.ok) {
-        logFailure('photo lookup', `Google status ${details.status}`, cacheKey);
+        logFailure('photo lookup', `Google status ${googleStatusText(details)}`, cacheKey);
         fail();
         return;
       }
@@ -207,11 +222,30 @@ async function handler(req, res) {
       return;
     }
 
+    // A recent Text Search for this place failed (a Google 429/5xx, most
+    // often the daily SearchTextRequest cap): no new one before failedAt +
+    // SEARCH_FAILED_RETRY_MS, so one failing place can't burn the cap again
+    // on every view. Our own marker, catalogRatingMatch.js's, or the verdict
+    // beside a kept doc.
+    if (!placeId && (verdict === 'search-failed' || searchFailedFresh(cached, name, lat, lng))) {
+      searchUnavailable();
+      return;
+    }
+
     if (!placeId) {
       step = 'search';
       const found = await textSearchMatch(name, lat, lng, apiKey, hint);
       if (found.error) {
-        logFailure('search', `Google status ${found.status}`, cacheKey);
+        logFailure('search', `Google status ${googleStatusText(found)}`, cacheKey);
+        if (found.status === 429 || found.status >= 500) {
+          // Mark it, so the next views wait out SEARCH_FAILED_RETRY_MS. A kept
+          // doc keeps its status and ID (the ratings use it): the marker goes
+          // beside it as a verdict.
+          if (cacheKey && kept) await writePhotoVerdict(cacheKey, { photoMatch: 'search-failed', photoCheckedName: name.slice(0, 200), photoHinted: !!hint });
+          else if (cacheKey && !okDoc) await writeSearchFailed(cacheKey, { matchedName: name.slice(0, 200), lat, lng, hinted: !!hint });
+          searchUnavailable();
+          return;
+        }
         fail();
         return;
       }

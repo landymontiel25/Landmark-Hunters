@@ -23,3 +23,11 @@ export const PLACE_ID_COLLECTION = 'place_ids';
 
 // Never let a slow Firestore stall the photo request.
 export const PLACE_ID_FIRESTORE_TIMEOUT_MS = 3000;
+
+// A Text Search that failed with a Google 429/5xx (most often the daily
+// SearchTextRequest cap, 100/day) leaves a 'search-failed' marker
+// ({ status: 'search-failed', failedAt: <ms> }, or a photoMatch
+// 'search-failed' verdict beside a kept doc) so that place isn't searched
+// again on every view: no new search before failedAt + this (2026-12-14).
+// The same shape catalogRatingMatch.js writes for its own failed searches.
+export const SEARCH_FAILED_RETRY_MS = 6 * 60 * 60 * 1000;
