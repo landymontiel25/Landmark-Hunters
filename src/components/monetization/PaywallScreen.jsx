@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import CloseButton from '../planBuilder/CloseButton';
+import { GoBackRow } from '../GoBack';
 import { NO_PRODUCTS_MESSAGE, PRODUCT_IDS, loadProducts, purchase, restorePurchases } from '../../lib/purchases';
 import { APP_URL } from '../../lib/itineraryShare';
 import '../../screens/OfficialOnboardingFlow.css';
@@ -23,6 +24,8 @@ import './Monetization.css';
 //                          loaded, ok true), so the trial words never
 //                          change under the user
 //   onClose()              the X
+//   onGoBack()             onboarding's Go Back (2026-12-14), left of the
+//                          gold action; off while a purchase or restore runs
 //   onPurchased({ plan })  bought ('monthly', 'annual', 'tripPass') or
 //                          restored (plan 'restore')
 //   lab                    the Test tab: nothing is bought or restored
@@ -84,6 +87,7 @@ export default function PaywallScreen({
   tripEndsAt = null,
   initialProducts = null,
   onClose,
+  onGoBack = null,
   onPurchased,
   lab = false,
   loadProductsFn = loadProducts,
@@ -255,9 +259,11 @@ export default function PaywallScreen({
       </div>
       <div className="mz-pay">
         <p className="mz-subtext">{action.sub}</p>
-        <button type="button" className="oof-primary" disabled={busy} aria-busy={busy || undefined} onClick={buy}>
-          {action.button}
-        </button>
+        <GoBackRow onBack={onGoBack} disabled={busy}>
+          <button type="button" className="oof-primary" disabled={busy} aria-busy={busy || undefined} onClick={buy}>
+            {action.button}
+          </button>
+        </GoBackRow>
         {msg &&
           (msg.alert ? (
             <p className="mz-msg" role="alert">

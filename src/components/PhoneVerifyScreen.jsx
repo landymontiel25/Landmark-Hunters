@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { confirmPhoneCode, normalizePhone, phoneErrorKind, phoneErrorMessage, sendPhoneCode } from '../lib/phoneVerify';
+import { GoBackRow } from './GoBack';
 import './PhoneVerifyScreen.css';
 
 // "Verify your number": a brand-new account confirms its phone (Firebase
@@ -9,6 +10,8 @@ import './PhoneVerifyScreen.css';
 // onVerified. Two steps: the number and "Send code", then the 6-digit code
 // and "Verify", with "Resend code" and "Change number". Every error shows
 // inline in plain words and nothing here throws.
+// onGoBack (onboarding, 2026-12-14): Go Back, left of the main button, to
+// the step before sign-up. Still no skip: forward again, this screen again.
 
 // The web path's invisible reCAPTCHA renders into this (sendPhoneCode).
 export const PHONE_RECAPTCHA_ID = 'phone-verify-recaptcha';
@@ -34,7 +37,7 @@ const messageOf = (kind) => {
   }
 };
 
-export default function PhoneVerifyScreen({ onVerified }) {
+export default function PhoneVerifyScreen({ onVerified, onGoBack = null }) {
   const [phase, setPhase] = useState('phone'); // phone | code
   const [phone, setPhone] = useState('');
   // The number the code went to (E.164), for "Resend code".
@@ -140,9 +143,11 @@ export default function PhoneVerifyScreen({ onVerified }) {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
             />
-            <button type="submit" className="pv-primary" disabled={busy || !phone.trim()} aria-busy={busy || undefined}>
-              Send code
-            </button>
+            <GoBackRow onBack={onGoBack} disabled={busy} className="pv-row">
+              <button type="submit" className="pv-primary" disabled={busy || !phone.trim()} aria-busy={busy || undefined}>
+                Send code
+              </button>
+            </GoBackRow>
           </form>
         ) : (
           <form
@@ -167,9 +172,11 @@ export default function PhoneVerifyScreen({ onVerified }) {
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
             />
-            <button type="submit" className="pv-primary" disabled={busy || code.length !== 6} aria-busy={busy || undefined}>
-              Verify
-            </button>
+            <GoBackRow onBack={onGoBack} disabled={busy} className="pv-row">
+              <button type="submit" className="pv-primary" disabled={busy || code.length !== 6} aria-busy={busy || undefined}>
+                Verify
+              </button>
+            </GoBackRow>
             <div className="pv-links">
               <button type="button" className="pv-link" disabled={busy} onClick={() => send(sentTo)}>
                 Resend code

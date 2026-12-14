@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import CloseButton from '../planBuilder/CloseButton';
+import { GoBackRow } from '../GoBack';
 import { requestPushPermission } from '../../lib/pushNotifications';
 import '../../screens/OfficialOnboardingFlow.css';
 import './Monetization.css';
@@ -9,6 +10,8 @@ import './Monetization.css';
 // gold action. A refusal or a failed prompt still moves on.
 //   onContinue({ granted })  after "Enable notifications"
 //   onClose()                the X or "Not now"
+//   onGoBack()               onboarding's Go Back (2026-12-14), left of the
+//                            gold action; off while the prompt is up
 //   requestPermission        the system prompt (tests pass their own)
 //   lab                      the Test tab: no real prompt, granted false
 function Bell() {
@@ -27,7 +30,7 @@ function Bell() {
   );
 }
 
-export default function PushReminderScreen({ onContinue, onClose, requestPermission = requestPushPermission, lab = false }) {
+export default function PushReminderScreen({ onContinue, onClose, onGoBack = null, requestPermission = requestPushPermission, lab = false }) {
   const [busy, setBusy] = useState(false);
   const mounted = useRef(true);
   useEffect(() => {
@@ -67,9 +70,11 @@ export default function PushReminderScreen({ onContinue, onClose, requestPermiss
         <p className="mz-body">We'll remind you 2 days before your trial ends, so you can decide with time to spare.</p>
       </div>
       <div className="oof-foot mz-foot">
-        <button type="button" className="oof-primary" disabled={busy} aria-busy={busy || undefined} onClick={enable}>
-          Enable notifications
-        </button>
+        <GoBackRow onBack={onGoBack} disabled={busy}>
+          <button type="button" className="oof-primary" disabled={busy} aria-busy={busy || undefined} onClick={enable}>
+            Enable notifications
+          </button>
+        </GoBackRow>
         <button type="button" className="oof-secondary" onClick={() => onClose?.()}>
           Not now
         </button>

@@ -46,11 +46,18 @@ const TRIP = {
 
 // The planner (its own tests: components/planBuilder) as a stand-in that
 // reports its screens and starts the visit.
+const PLAN_IDS = ['city', 'categories', 'pick', 'plan'];
 function FakePlanBuilder(props) {
-  const { mode, onStepChange, onStart } = props;
+  const { mode, onStart } = props;
   plannerProps(props);
+  const onStepChange = (id) => {
+    props.onStepChange?.(id);
+    props.onStateChange?.({ step: PLAN_IDS.indexOf(id) });
+  };
+  // Opened again with its kept choices (initialState), on the step it was
+  // left on, like the real one.
   useEffect(() => {
-    onStepChange?.(props.initialCityId ? 'categories' : 'city');
+    onStepChange(props.initialState ? PLAN_IDS[props.initialState.step] : props.initialCityId ? 'categories' : 'city');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
@@ -1168,14 +1175,18 @@ describe('Official Onboarding: Go Back (Test tab, owner 2026-12-11)', () => {
     expect(el.textContent).toContain('Go Back: City \u{2192} Problem + solution');
   });
 
-  it('the check-in has none; the summary goes back to the pretend win, kept', async () => {
+  it('the check-in goes back to the plan; the summary goes back to the pretend win, kept', async () => {
     const el = await render();
     await click(el.querySelector('.fr-toggle input'));
     await toCheckin(el);
-    expect(goBack(el)).toBeUndefined();
+    expect(rowOf(el)).toEqual(['Go Back', 'Not there yet']);
+    await click(goBack(el));
+    expect(active(el)).toBe('5. Your First Trip');
+    expect(el.textContent).toContain('Go Back: First check-in \u{2192} Your First Trip');
+    await click(button(el, 'Start Your Visit'));
     await click(button(el, 'Check in'));
     expect(el.textContent).toContain('Checked In!');
-    expect(goBack(el)).toBeUndefined();
+    expect(rowOf(el)).toEqual(['Go Back', 'Compete on the Leaderboard']);
     await click(button(el, 'Compete on the Leaderboard'));
     await click(button(el, 'Not now'));
     expect(rowOf(el)).toEqual(['Go Back', 'Next']);
@@ -1185,7 +1196,7 @@ describe('Official Onboarding: Go Back (Test tab, owner 2026-12-11)', () => {
     expect(el.querySelector('.oof-points').textContent).toBe('+100 Points');
   });
 
-  it('sign-up, hometown and "How did you hear" each go back one screen with their state kept; none on the tour\'s first tab or Mapr Pro', async () => {
+  it('sign-up, hometown, "How did you hear" and Mapr Pro each go back one screen with their state kept', async () => {
     const el = await render();
     await toCheckin(el);
     await click(button(el, 'Not there yet'));
@@ -1197,9 +1208,27 @@ describe('Official Onboarding: Go Back (Test tab, owner 2026-12-11)', () => {
     expect(active(el)).toBe('7. Summary');
     await click(next(el));
     for (let i = 0; i < 50 && !button(el, 'Sign up with Google'); i += 1) await act(() => new Promise((r) => setTimeout(r, 10)));
+    // The pretend form's words survive Go Back (never the password).
+    await act(async () => {
+      const input = el.querySelector('#lab-name');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'Ana');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await click(goBack(el));
+    await click(next(el));
+    for (let i = 0; i < 50 && !button(el, 'Sign up with Google'); i += 1) await act(() => new Promise((r) => setTimeout(r, 10)));
+    expect(el.querySelector('#lab-name').value).toBe('Ana');
+    expect(el.querySelector('#lab-password').value).toBe('');
     await click(button(el, 'Sign up with Google'));
     for (let i = 0; i < 50 && !el.textContent.includes('Tab 1 of 5'); i += 1) await act(() => new Promise((r) => setTimeout(r, 10)));
-    expect(goBack(el)).toBeUndefined();
+    // The tour's first tab: back to the pretend form, its words kept.
+    expect(rowOf(el)).toEqual(['Go Back', 'Next tab']);
+    await click(goBack(el));
+    for (let i = 0; i < 50 && !button(el, 'Sign up with Google'); i += 1) await act(() => new Promise((r) => setTimeout(r, 10)));
+    expect(active(el)).toBe('8. Sign up');
+    expect(el.querySelector('#lab-name').value).toBe('Ana');
+    await click(button(el, 'Sign up with Google'));
+    for (let i = 0; i < 50 && !el.textContent.includes('Tab 1 of 5'); i += 1) await act(() => new Promise((r) => setTimeout(r, 10)));
     for (let i = 0; i < 4; i += 1) await click(button(el, 'Next tab'));
     await click(button(el, 'Finish'));
     expect(bubbles(el)).toBe('Start your journey now!');
@@ -1228,13 +1257,172 @@ describe('Official Onboarding: Go Back (Test tab, owner 2026-12-11)', () => {
     expect(el.textContent).toContain('How did you hear about Landmark Hunters?');
     await click(button(el, 'Skip'));
     expect(trialScreen(el)).toBeTruthy();
-    expect(goBack(el)).toBeUndefined();
+    // Mapr Pro: Go Back left of each gold action, one screen back.
+    expect(rowOf(el)).toEqual(['Go Back', 'Start my free trial']);
+    await click(goBack(el));
+    expect(active(el)).toBe('10. How did you hear');
+    await click(button(el, 'Skip'));
     await click(button(el, 'Start my free trial'));
-    expect(goBack(el)).toBeUndefined();
+    expect(rowOf(el)).toEqual(['Go Back', 'Enable notifications']);
+    await click(goBack(el));
+    expect(active(el)).toBe('11. Free trial');
+    await click(button(el, 'Start my free trial'));
     await click(button(el, 'Enable notifications'));
     expect(el.querySelector('.mz-paywall')).toBeTruthy();
-    expect(goBack(el)).toBeUndefined();
+    expect(rowOf(el)).toEqual(['Go Back', 'Try free and subscribe']);
+    await click(goBack(el));
+    expect(active(el)).toBe('12. Trial reminder');
+    await click(button(el, 'Enable notifications'));
+    // The end card goes back to the plans.
+    await click(button(el, 'Next step'));
+    expect(doneCard(el)).not.toBeNull();
+    expect(rowOf(el)).toEqual(['Go Back', 'See the map']);
+    await click(goBack(el));
+    expect(active(el)).toBe('13. Mapr Pro plans');
     expect(el.textContent).not.toContain('\u{2014}');
+    expect(firestoreWrites).not.toHaveBeenCalled();
+  });
+});
+
+// The guard (owner, 2026-12-14), as in the real flow's tests: every step of
+// the Test tab's simulation but the first, the end card too, has a Go Back
+// that lands on the step before, and going back and forward keeps what was
+// picked. Walked over the lab's own step list with the real planner.
+describe('Official Onboarding: Go Back on every step (guard)', () => {
+  // Steps where Go Back can't exist, each with its reason. Keep it empty.
+  const NO_GO_BACK = [];
+  const goBack = (el) => [...el.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Go Back');
+  const settle = () => act(() => new Promise((r) => setTimeout(r, 0)));
+  const until = async (ok) => {
+    for (let i = 0; i < 100 && !ok(); i += 1) await act(() => new Promise((r) => setTimeout(r, 10)));
+  };
+  const MOCKS = ['../components/planBuilder/PlanMap', '../lib/landmarkRatings', '../components/LocationAutocomplete', '../components/LandmarkThumb', '../lib/smartSearch'];
+  afterEach(() => {
+    for (const m of MOCKS) vi.doUnmock(m);
+  });
+  async function renderReal() {
+    vi.doUnmock('../components/planBuilder/PlanBuilder');
+    vi.doMock('../components/planBuilder/PlanMap', () => ({ default: ({ stops }) => <div className="plan-map">{stops.length} pins</div> }));
+    vi.doMock('../lib/landmarkRatings', () => ({ LOOKUP_DELAY_MS: 0, loadLandmarkRatings: async () => ({ google: null, googleNoRating: true }) }));
+    vi.doMock('../components/LocationAutocomplete', () => ({ default: (p) => <input id={p.id} name={p.name} value={p.value} onChange={(e) => p.onChange(e.target.value)} /> }));
+    vi.doMock('../components/LandmarkThumb', () => ({ default: ({ landmark }) => <span className="thumb">{landmark?.name}</span> }));
+    vi.doMock('../lib/smartSearch', () => ({ useSmartCitySearch: () => ({ cities: [], loading: false }) }));
+    const el = await render({ planner: false });
+    await settle();
+    return el;
+  }
+  // The step showing, by the controls' highlighted step; past them, 'done'.
+  const current = (el) => {
+    if (doneCard(el)) return 'done';
+    const label = el.querySelector('.lab-step.active')?.textContent || '';
+    return STEPS[Number(label.split('.')[0]) - 1];
+  };
+  let STEPS = [];
+  const pressed = (el) => [...el.querySelectorAll('.pb-cat[aria-pressed="true"]')].map((b) => b.textContent);
+  const checked = (el) => [...el.querySelectorAll('.pb-pick-check[aria-checked="true"]')].map((b) => b.getAttribute('aria-label'));
+  const planStops = (el) => [...el.querySelectorAll('.pb-stop')].map((li) => li.textContent);
+
+  async function forward(el, id) {
+    if (id === 'intro') {
+      for (let i = 0; i < 3 && current(el) === 'intro'; i += 1) await click(pitchNext(el));
+    } else if (id === 'city') await click([...el.querySelectorAll('.pb-city')].find((b) => b.textContent.includes('Miami')));
+    else if (id === 'categories') {
+      if (!pressed(el).length) await click(el.querySelector('.pb-cat'));
+      await click(el.querySelector('.pb-next'));
+    } else if (id === 'reflect') {
+      if (!checked(el).length) for (const b of [...el.querySelectorAll('.pb-pick-check')].slice(0, 2)) await click(b);
+      await click(el.querySelector('.pb-next'));
+      await settle();
+    } else if (id === 'route') await click(button(el, 'Start Your Visit'));
+    else if (id === 'checkin') await click(button(el, 'Not there yet'));
+    else if (id === 'commit') await click(next(el));
+    else if (id === 'signup') {
+      for (let i = 0; i < 40 && current(el) === 'signup'; i += 1) {
+        if (button(el, 'Sign up with Google')) await click(button(el, 'Sign up with Google'));
+        else if (button(el, 'Next tab')) await click(button(el, 'Next tab'));
+        else if (button(el, 'Finish')) await click(button(el, 'Finish'));
+        else await act(() => new Promise((r) => setTimeout(r, 10)));
+      }
+    } else if (id === 'home') {
+      if (!cityInput(el).value) await pickCity(el, 'Miami');
+      await click(button(el, 'Finish'));
+    } else if (id === 'heard') await click(button(el, 'Skip'));
+    else if (id === 'proTrial') await click(button(el, 'Start my free trial'));
+    else if (id === 'proPush') await click(button(el, 'Enable notifications'));
+    // The lab's plans buy nothing: the controls' Next step is the way on.
+    else if (id === 'proPaywall') await click(button(el, 'Next step'));
+    await settle();
+  }
+
+  it('walks every step and the end card: none on the first, every other one goes back to the step before and forward again', async () => {
+    const { flowSteps } = await import('./officialOnboardingSteps');
+    STEPS = flowSteps({ withSignup: true, withProOffer: true, withProPush: true });
+    const walk = [...STEPS, 'done'];
+    const el = await renderReal();
+    for (let i = 0; i < walk.length; i += 1) {
+      const id = walk[i];
+      expect(current(el), `on ${id}`).toBe(id);
+      await until(() => !!goBack(el) || i === 0);
+      if (i === 0 || NO_GO_BACK.includes(id)) {
+        expect(goBack(el), id).toBeUndefined();
+      } else {
+        expect(goBack(el), `Go Back on ${id}`).toBeTruthy();
+        await click(goBack(el));
+        await settle();
+        expect(current(el), `Go Back from ${id}`).toBe(walk[i - 1]);
+        await until(() => walk[i - 1] !== 'signup' || !!button(el, 'Finish'));
+        await forward(el, walk[i - 1]);
+        expect(current(el), `forward again to ${id}`).toBe(id);
+      }
+      if (i < walk.length - 1) await forward(el, id);
+    }
+    expect(firestoreWrites).not.toHaveBeenCalled();
+  });
+
+  it("the planner's city, categories, picks and start time survive Go Back to the pitch and from the check-in, and a jump starts it fresh", async () => {
+    const { flowSteps } = await import('./officialOnboardingSteps');
+    STEPS = flowSteps({ withSignup: true, withProOffer: true, withProPush: true });
+    const el = await renderReal();
+    for (let i = 0; i < 3; i += 1) await click(pitchNext(el));
+    await forward(el, 'city');
+    const cats = [...el.querySelectorAll('.pb-cat')];
+    await click(cats[0]);
+    await click(cats[1]);
+    const pickedCats = pressed(el);
+    await click(el.querySelector('.pb-next'));
+    const boxes = [...el.querySelectorAll('.pb-pick-check')];
+    await click(boxes[1]);
+    await click(boxes[2]);
+    const picks = checked(el);
+    await click(el.querySelector('.pb-next'));
+    await settle();
+    const stops = planStops(el);
+    expect(stops).toHaveLength(2);
+    await click(button(el, 'Start Your Visit'));
+    expect(current(el)).toBe('checkin');
+    await click(goBack(el));
+    await settle();
+    expect(current(el)).toBe('route');
+    expect(planStops(el)).toEqual(stops);
+    for (const to of ['reflect', 'categories', 'city', 'intro']) {
+      await click(goBack(el));
+      await settle();
+      expect(current(el)).toBe(to);
+    }
+    await click(pitchNext(el));
+    await forward(el, 'city');
+    expect(pressed(el)).toEqual(pickedCats);
+    await click(el.querySelector('.pb-next'));
+    expect(checked(el)).toEqual(picks);
+    await click(el.querySelector('.pb-next'));
+    await settle();
+    expect(planStops(el)).toEqual(stops);
+    // The controls' jump into the planner starts it again (on the trip's
+    // city), nothing else kept.
+    await click(stepButton(el, '3. Categories'));
+    await settle();
+    expect(current(el)).toBe('categories');
+    expect(pressed(el)).toEqual([]);
     expect(firestoreWrites).not.toHaveBeenCalled();
   });
 });

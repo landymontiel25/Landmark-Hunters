@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
@@ -19,11 +19,14 @@ const GOOGLE_SIGN_IN_AVAILABLE = !Capacitor.isNativePlatform();
 // their guest progress wasn't carried over (see AuthContext).
 // onGoBack: onboarding's Go Back, left of the form's main button (none on
 // Profile).
-export default function SignInForm({ onSignedUp, onSwitchedToExisting, initialMode = 'signin', onGoBack = null }) {
+// draft, onDraft (onboarding, 2026-12-14): what's typed so far (mode, name,
+// email, the age box; never the password), reported as it changes and
+// filled back in, so Go Back and forward again keeps it.
+export default function SignInForm({ onSignedUp, onSwitchedToExisting, initialMode = 'signin', onGoBack = null, draft = null, onDraft }) {
   const { signUpEmail, signInEmail, signInWithGoogle, resetPassword } = useAuth();
-  const [mode, setMode] = useState(initialMode);
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState(() => readPersisted(LAST_EMAIL_KEY) || '');
+  const [mode, setMode] = useState(() => draft?.mode || initialMode);
+  const [name, setName] = useState(() => draft?.name || '');
+  const [email, setEmail] = useState(() => draft?.email || readPersisted(LAST_EMAIL_KEY) || '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -33,7 +36,10 @@ export default function SignInForm({ onSignedUp, onSwitchedToExisting, initialMo
   // account outside COPPA's "actual knowledge" standard -- the checkbox
   // itself is `required` too, so a browser blocks submission before this
   // check ever runs for anyone who just left it unticked.
-  const [ageConfirmed, setAgeConfirmed] = useState(false);
+  const [ageConfirmed, setAgeConfirmed] = useState(() => draft?.ageConfirmed === true);
+  useEffect(() => {
+    onDraft?.({ mode, name, email, ageConfirmed });
+  }, [mode, name, email, ageConfirmed, onDraft]);
 
   const handleEmailSubmit = async (e) => {
     e.preventDefault();

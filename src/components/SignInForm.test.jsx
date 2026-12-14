@@ -134,3 +134,28 @@ describe('SignInForm Go Back (onboarding, 2026-12-11)', () => {
     expect(onGoBack).toHaveBeenCalledTimes(1);
   });
 });
+
+// Onboarding keeps what's typed across Go Back (2026-12-14): the draft is
+// reported as it changes and filled back in, never the password.
+describe('SignInForm draft (onboarding Go Back)', () => {
+  it('reports the name, email, mode and age box, never the password, and opens with them', async () => {
+    const onDraft = vi.fn();
+    await renderForm(vi.fn(), { props: { initialMode: 'signup', onDraft } });
+    await act(async () => {
+      type(container.querySelector('#name'), 'Ann');
+      type(container.querySelector('#email'), 'a@b.co');
+      type(container.querySelector('#password'), 'pw123456');
+      container.querySelector('input[name="age-confirmed"]').click();
+    });
+    const draft = onDraft.mock.calls.at(-1)[0];
+    expect(draft).toEqual({ mode: 'signup', name: 'Ann', email: 'a@b.co', ageConfirmed: true });
+    expect(JSON.stringify(onDraft.mock.calls)).not.toContain('pw123456');
+    container.remove();
+    vi.resetModules();
+    await renderForm(vi.fn(), { props: { initialMode: 'signup', draft } });
+    expect(container.querySelector('#name').value).toBe('Ann');
+    expect(container.querySelector('#email').value).toBe('a@b.co');
+    expect(container.querySelector('#password').value).toBe('');
+    expect(container.querySelector('input[name="age-confirmed"]').checked).toBe(true);
+  });
+});

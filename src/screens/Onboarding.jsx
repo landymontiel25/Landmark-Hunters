@@ -222,15 +222,40 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
     navigate(to);
   };
 
+  // The Itinerary as it was before this run's first "Start Your Visit".
+  // Go Back from the check-in and "Start Your Visit" again (2026-12-14)
+  // reads it: the summary names what it would have the first time, and the
+  // stops the last start added that this plan dropped come off again
+  // (never ones the Itinerary already had).
+  const beforeStart = useRef(null);
+
   // "Start Your Visit": the trip, its categories and its landmarks.
   const startTrip = (picked) => {
+    if (!beforeStart.current) beforeStart.current = tripActions.trip;
+    const before = beforeStart.current;
+    let state = tripActions.trip;
+    if (trip?.stops?.length) {
+      const keep = new Set(picked.stops.map((s) => s.id));
+      const last = new Set(trip.stops.map((s) => s.id));
+      const byRegion = { ...state.byRegion };
+      for (const r of new Set(trip.stops.map((s) => s.regionId))) {
+        const had = before.byRegion?.[r] || [];
+        const now = byRegion[r] || [];
+        const left = now.filter((id) => had.includes(id) || keep.has(id) || !last.has(id));
+        if (left.length === now.length) continue;
+        tripActions.setRegionSelection(r, left);
+        if (left.length) byRegion[r] = left;
+        else delete byRegion[r];
+      }
+      state = { ...state, byRegion };
+    }
     // A city that already has an itinerary gets the stops added to it:
     // remember its name, so the summary says where they went.
     const region = picked.regionId;
-    const had = tripActions.trip.byRegion?.[region]?.length || tripActions.trip.placesByRegion?.[region]?.length;
-    const t = had ? { ...picked, addedTo: tripActions.itineraryName?.(region) || tripActions.trip.itineraryNames?.[region] || picked.cityLabel } : picked;
+    const had = before.byRegion?.[region]?.length || before.placesByRegion?.[region]?.length;
+    const t = had ? { ...picked, addedTo: tripActions.itineraryName?.(region) || before.itineraryNames?.[region] || picked.cityLabel } : picked;
     setTrip(t);
-    saveTripToItinerary(tripActions, t);
+    saveTripToItinerary({ ...tripActions, trip: state }, t);
     // Adds only; never removes. A Set, because each toggle flips it.
     for (const tag of new Set(t.categoryIds)) {
       if (INTEREST_IDS.has(tag) && !tripActions.trip.savedInterests.includes(tag)) tripActions.toggleSavedInterest(tag);

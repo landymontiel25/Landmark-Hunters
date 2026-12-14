@@ -126,6 +126,14 @@ html[data-theme='dark'] .pv {
   cursor: pointer;
   transition: transform 220ms var(--pv-ease), opacity 200ms var(--pv-ease);
 }
+/* With onboarding's Go Back beside it (GoBack.jsx): the row takes the
+   button's top margin, so both stay the same height. */
+.pv-row {
+  margin-top: 16px;
+}
+.pv-row > .pv-primary {
+  margin-top: 0;
+}
 .pv-primary {
   border: none;
   background: var(--pv-gold);

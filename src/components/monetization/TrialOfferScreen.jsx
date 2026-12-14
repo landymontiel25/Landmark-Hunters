@@ -1,4 +1,5 @@
 import CloseButton from '../planBuilder/CloseButton';
+import { GoBackRow } from '../GoBack';
 import '../../screens/OfficialOnboardingFlow.css';
 import './Monetization.css';
 
@@ -8,13 +9,14 @@ import './Monetization.css';
 // between them. Saves nothing; the host decides what each choice does.
 //   onContinue()  "Start my free trial"
 //   onClose()     the X or "Not now"
+//   onGoBack()    onboarding's Go Back (2026-12-14), left of the gold action
 const STEPS = [
   { when: 'Today', text: 'You get full access right away.' },
   { when: 'Day 5', text: "We'll remind you before your trial ends." },
   { when: 'Day 7', text: "Your plan starts. Cancel before then and you won't pay." },
 ];
 
-export default function TrialOfferScreen({ onContinue, onClose }) {
+export default function TrialOfferScreen({ onContinue, onClose, onGoBack = null }) {
   return (
     <div className="oof oof-fit mz mz-trial">
       <div className="oof-top">
@@ -42,9 +44,11 @@ export default function TrialOfferScreen({ onContinue, onClose }) {
         </p>
       </div>
       <div className="oof-foot mz-foot">
-        <button type="button" className="oof-primary" onClick={() => onContinue?.()}>
-          Start my free trial
-        </button>
+        <GoBackRow onBack={onGoBack}>
+          <button type="button" className="oof-primary" onClick={() => onContinue?.()}>
+            Start my free trial
+          </button>
+        </GoBackRow>
         <button type="button" className="oof-secondary" onClick={() => onClose?.()}>
           Not now
         </button>
