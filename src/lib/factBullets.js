@@ -165,6 +165,9 @@ const PLURAL_PART = new Set(
 // Nouns that are also verbs ("Rubell Museum features works by ..."): read as
 // the noun only when a clear plural verb follows ("features include").
 const AMBIG = new Set('features exhibits tours runs works programs offerings shows walks rides stores shops boats lifts courts walls lanes fields menus classes'.split(' '));
+// Words for a kind of place before a word for a place: "apartment
+// building", "concert hall", "art museum".
+const TYPE_WORD = new Set('apartment museum concert art music office hotel restaurant theater theatre opera symphony arts'.split(' '));
 // Nouns ending in -s that take either verb: "Its headquarters was opened".
 const EITHER = new Set('headquarters series premises species grounds'.split(' '));
 // A noun for the place itself: "The First Time run leads ..." is "It leads
@@ -215,7 +218,7 @@ const isSingVerb = (w) => lower(w) && (/^(?:is|was|has|had)$/.test(w) || MODAL.t
 // The verb after a plural subject, strictly: "are", "include", "opened".
 const isPlurVerb = (w) => lower(w) && (/^(?:are|were|have|had)$/.test(w) || MODAL.test(w) || PAST.has(w) || isEd(w) || PLURAL_VERB.has(w));
 // Any base form: "depict", "fill". Only after a noun known to be plural.
-const isBaseForm = (w) => lower(w) && /^[a-z-]+$/.test(w) && !/(?:s|ly)$/.test(w) && !FUNC.has(w) && !ADVERB.has(w) && !isEd(w) && !PAST.has(w) && !MODAL.test(w);
+const isBaseForm = (w) => lower(w) && /^[a-z-]+$/.test(w) && !/(?:s|ly)$/.test(w) && !FUNC.has(w) && !ADVERB.has(w) && !isEd(w) && !PAST.has(w) && !MODAL.test(w) && !BE.test(w) && !/^(?:have|had)$/.test(w);
 const isVerb = (w) => /^(?:has|have|had)$/.test(w) || PAST.has(w) || PLURAL_VERB.has(w) || isEd(w) || isSVerb(w);
 // A word that can be part of a noun phrase: "penguin colony", "wine cellar".
 const nounish = (w) =>
@@ -238,7 +241,7 @@ const JOINED = (after) =>
 // Rewrites what follows the name. Returns [preferred, fallback] or null when
 // the fact doesn't open with the name as its subject. `plural`: the name
 // looks plural ("Filbert Steps").
-function rewrite(rest, plural) {
+function rewrite(rest, plural, region = '') {
   // "X's gardens ..." / "Vizcaya Museum and Gardens' rooms ..." -> "Its ..."
   let m = rest.match(/^['’]s\s+(.*)$/s) || rest.match(/^['’]\s+(.*)$/s);
   if (m) return ['Its ' + m[1]];
@@ -281,8 +284,8 @@ function rewrite(rest, plural) {
   // reached ..." -> "It can be reached ...".
   if ((first === 'no' && tokens[1] === 'longer') || MODAL.test(first)) return [`${plural ? 'They' : 'It'} ${body}`];
 
-  // "The de Young Museum in Golden Gate Park is named for ..." -> "In Golden
-  // Gate Park, it is named for ...". The place phrase runs to the first verb.
+  // "The de Young Museum in Golden Gate Park is named for ...": the place
+  // phrase runs to the first verb.
   if (/^(?:in|on|at|near)$/.test(first)) {
     for (let v = 2; v < Math.min(tokens.length, 10); v++) {
       const w = tokens[v - 1];
@@ -293,8 +296,14 @@ function rewrite(rest, plural) {
       const verb = BE.test(t) || isSingVerb(t) || isPlurVerb(t) || (t === 'no' && tokens[v + 1] === 'longer') || (plural && isBaseForm(t) && !nounish(tokens[v + 1]));
       if (!lower(t) || !verb || FUNC.has(t) && t !== 'no') continue;
       const phrase = tokens.slice(0, v).join(' ');
+      const tail = tokens.slice(v).join(' ');
+      // The place's own city adds nothing under its name: "St George's
+      // Cathedral in Cape Town was designed by ..." -> "Designed by ...".
+      if (ownCity(tokens.slice(1, v), region)) return rewrite(' ' + tail, plural, region);
+      // Anywhere else stays, as "It is in X and ...": "It is in Golden Gate
+      // Park and is named for ...", "They are on Steiner Street and stand ...".
       const pron = plural ? (/^(?:is|was|has)$/.test(t) || isSVerb(t) ? 'it' : 'they') : they(t) ? 'they' : 'it';
-      return [`${cap(phrase)}, ${pron} ${tokens.slice(v).join(' ')}`];
+      return [`${pron === 'they' ? 'They are' : 'It is'} ${phrase} and ${tail}`];
     }
     return null;
   }
@@ -319,7 +328,7 @@ function rewrite(rest, plural) {
         const after = tokens.slice(h + 1).join(' ');
         const c = [...after.matchAll(/,\s+([a-z]+)/g)].find((x) => BE.test(x[1]) || isVerb(x[1]));
         if (!c) break;
-        if (self && h === 0) return rewrite(', ' + after, false);
+        if (self && h === 0) return rewrite(', ' + after, false, region);
         return ['Its ' + body];
       }
       // "La Colombe restaurant in Constantia is located ..." -> "In
@@ -329,7 +338,7 @@ function rewrite(rest, plural) {
       if (/^(?:in|on|at|near|from|by|beside|along|of)$/.test(tokens[h + 1]) && !verbLike && tokens[h + 2] !== 'large') {
         const k = tokens.findIndex((t, x) => x > h + 2 && x < h + 12 && (BE.test(t) || isSingVerb(t) || /^(?:are|were|have)$/.test(t)) && !/[,;:]/.test(tokens.slice(h + 1, x).join(' ')));
         if (k < 0) break;
-        if (self && h === 0 && /^(?:in|on|at|near)$/.test(tokens[h + 1])) return rewrite(' ' + tokens.slice(h + 1).join(' '), false);
+        if (self && h === 0 && /^(?:in|on|at|near)$/.test(tokens[h + 1])) return rewrite(' ' + tokens.slice(h + 1).join(' '), false, region);
         return ['Its ' + body];
       }
       let v = h + 1;
@@ -345,7 +354,10 @@ function rewrite(rest, plural) {
       // A plural word that isn't a noun here is the verb: "offers tram tours".
       if (!isNoun && pluralHead) break;
       if (!isNoun) continue;
-      if (self && h === 0) return rewrite(' ' + tokens.slice(h + 1).join(' '), false);
+      // "The Dakota apartment building", "The Fondation Louis Vuitton art
+      // museum": a kind of place plus a word for a place is the place too.
+      const selfPair = h === 1 && TYPE_WORD.has(tokens[0]) && (SELF.has(head) || /^(?:hall|centre|center|house)$/.test(head));
+      if ((self && h === 0) || selfPair) return rewrite(' ' + tokens.slice(h + 1).join(' '), false, region);
       return ['Its ' + body];
     }
   }
@@ -390,13 +402,21 @@ function looksPlural(matched) {
 
 // "Alcatraz Milano", "Civico Museo Archeologico di Milano": the name with its
 // city after it. The city is the place's region ("milan"), so it isn't news.
+const regionOf = (landmark) => String(landmark?.regionId || landmark?.region || '').replace(/[^a-z]/gi, '').toLowerCase();
+
+// True when the words name the place's own region: "Cape Town" for
+// cape-town, "Milano" for milan, "Philadelphia" for philly, "Como" for
+// lake-como. Every word capitalised, three at most.
+function ownCity(ws, region) {
+  if (region.length < 4 || !ws.length || ws.length > 3 || !ws.every((w) => /^\p{Lu}[\p{L}]+$/u.test(w))) return false;
+  const letters = ws.join('').normalize('NFD').replace(/[^a-z]/gi, '').toLowerCase();
+  if (letters.length < 4) return false;
+  return letters === region || region.endsWith(letters) || (ws.length <= 2 && letters.slice(0, 4) === region.slice(0, 4));
+}
+
 function citySuffix(rest, landmark) {
-  const region = String(landmark?.regionId || landmark?.region || '').replace(/[^a-z]/gi, '').toLowerCase();
-  if (region.length < 4) return '';
   const m = rest.match(/^\s+(?:(?:di|de|del|of)\s+)?(\p{Lu}[\p{L}]+)(?=['’]s\s|\s+[a-z])/u);
-  if (!m) return '';
-  const word = m[1].normalize('NFD').replace(/[^a-z]/gi, '').toLowerCase();
-  return word.slice(0, 4) === region.slice(0, 4) ? m[0] : '';
+  return m && ownCity([m[1]], regionOf(landmark)) ? m[0] : '';
 }
 
 // The fact as a bullet under the place's name. Falls back to the fact as
@@ -409,6 +429,6 @@ export function bulletText(fact, landmark) {
   if (!m) return text;
   let rest = text.slice(m[0].length);
   rest = rest.slice(citySuffix(rest, landmark).length);
-  const options = rewrite(rest, looksPlural(m[0])) || [];
+  const options = rewrite(rest, looksPlural(m[0]), regionOf(landmark)) || [];
   return options.find((o) => words(o) >= 3) || text;
 }

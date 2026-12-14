@@ -311,12 +311,22 @@ describe('bulletText: review fixes', () => {
     expect(t('Bayfront Park features include the Pepper musical fountain.', 'Bayfront Park')).toBe('Its features include the Pepper musical fountain.');
   });
 
+  it('treats a two-word name for the kind of place as the place itself', () => {
+    expect(t('The Dakota apartment building was completed in October 1884.', 'The Dakota')).toBe('Completed in October 1884.');
+    expect(t('The Fondation Louis Vuitton art museum opened on 20 October 2014.', 'Fondation Louis Vuitton')).toBe('Opened on 20 October 2014.');
+    expect(t('The KKL Luzern concert hall was designed by acoustician Russell Johnson.', 'KKL Luzern')).toBe('Designed by acoustician Russell Johnson.');
+    // A part that isn't the place keeps Its.
+    expect(t('The Matadero Madrid slaughterhouse complex was built between 1911 and 1925.', 'Matadero Madrid')).toBe(
+      'Its slaughterhouse complex was built between 1911 and 1925.'
+    );
+  });
+
   it('treats a noun for the place itself as the place ("The First Time run leads")', () => {
     expect(t('The First Time run leads from the top of the First Time chair to Turtle Trail.', 'First Time')).toBe(
       'Leads from the top of the First Time chair to Turtle Trail.'
     );
     expect(t('La Colombe restaurant in Constantia is located on the Silvermist Estate.', 'La Colombe')).toBe(
-      'In Constantia, it is located on the Silvermist Estate.'
+      'It is in Constantia and is located on the Silvermist Estate.'
     );
   });
 
@@ -357,13 +367,33 @@ describe('bulletText: review fixes', () => {
     );
   });
 
-  it('moves a place phrase after the name to the front, keeping every word', () => {
+  it('keeps a place phrase after the name as "It is in X and ...", every word kept', () => {
     expect(t('The de Young Museum in Golden Gate Park is named for early San Francisco newspaperman M. H. de Young.', 'De Young Museum')).toBe(
-      'In Golden Gate Park, it is named for early San Francisco newspaperman M. H. de Young.'
+      'It is in Golden Gate Park and is named for early San Francisco newspaperman M. H. de Young.'
     );
-    expect(t("St George's Cathedral in Cape Town was designed by Sir Herbert Baker.", "St George's Cathedral")).toBe('In Cape Town, it was designed by Sir Herbert Baker.');
-    expect(t('The Painted Ladies on Steiner Street stand across from Alamo Square park.', 'Painted Ladies')).toBe('On Steiner Street, they stand across from Alamo Square park.');
-    expect(t('Elmwood Park Zoo in Norristown officially opened in 1924.', 'Elmwood Park Zoo')).toBe('In Norristown, it officially opened in 1924.');
+    expect(t('The Painted Ladies on Steiner Street stand across from Alamo Square park.', 'Painted Ladies')).toBe('They are on Steiner Street and stand across from Alamo Square park.');
+    expect(t('Elmwood Park Zoo in Norristown officially opened in 1924.', 'Elmwood Park Zoo')).toBe('It is in Norristown and officially opened in 1924.');
+    // Not the place's own city: Bern is in the switzerland region.
+    expect(t('The Rosengarten in Bern has been a public park since 1913.', 'Rosengarten', { regionId: 'switzerland' })).toBe(
+      'It is in Bern and has been a public park since 1913.'
+    );
+  });
+
+  it("drops a place phrase that is the place's own city", () => {
+    expect(t("St George's Cathedral in Cape Town was designed by Sir Herbert Baker.", "St George's Cathedral", { regionId: 'cape-town' })).toBe(
+      'Designed by Sir Herbert Baker.'
+    );
+    expect(t('The Plaza Mayor in Madrid hosts a Christmas market.', 'Plaza Mayor', { regionId: 'madrid' })).toBe('Hosts a Christmas market.');
+    expect(t('The Museo della Seta in Como traces the whole silk production process.', 'Museo della Seta', { regionId: 'lake-como' })).toBe(
+      'Traces the whole silk production process.'
+    );
+    expect(t('The Sabatini Gardens in Madrid are adorned with a pool, statues, and fountains.', 'Sabatini Gardens', { regionId: 'madrid' })).toBe(
+      'Adorned with a pool, statues, and fountains.'
+    );
+    // Without a region the city stays.
+    expect(t("St George's Cathedral in Cape Town was designed by Sir Herbert Baker.", "St George's Cathedral")).toBe(
+      'It is in Cape Town and was designed by Sir Herbert Baker.'
+    );
     // "of Harlem" has no natural place once the name goes: unchanged.
     expect(t("Sylvia's Restaurant of Harlem is often called Sylvia's Soul Food.", "Sylvia's Restaurant")).toBe("Sylvia's Restaurant of Harlem is often called Sylvia's Soul Food.");
   });
