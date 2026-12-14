@@ -4,6 +4,8 @@ import { ALL_LANDMARKS, getRegion, REGIONS } from '../src/data/regions.js';
 import { findLookedUp, lookedUpPlaces, lookedUpNamedIn } from './_lib/lookedUpPlaces.js';
 import { guardAiRequest } from './_lib/aiGuard.js';
 import { APP_HELP } from './_lib/appHelp.js';
+import { PARK_CITY_GUIDE } from './_lib/parkCityGuide.js';
+import { asksAboutParkCity, asksLiveConditions, datedAsCurrent, fixDatedConditions, mentionsSkiTerrain, namedSkiPlacesOk, parkCityRules } from './_lib/parkCityGuideAsk.js';
 import { TIME_SLOTS, WEEKEND_NIGHT_BOOSTS, timeSlotFor } from '../src/lib/tagScores.js';
 import { withCors } from './_lib/cors.js';
 import { chatRanking, CHAT_NEAR_KM } from './_lib/maprChatRanking.js';
@@ -252,7 +254,7 @@ export function placeQuestionTarget(text, places = []) {
   const m = /^About (.+?)(?: in [^:]{1,60})?: \S/.exec(t);
   if (m) return m[1].trim();
   if (!/\?\s*$/.test(t) || ASKS_FOR_OTHERS.test(t)) return null;
-  const hits = placesNamedIn(t, places, { limit: 3 });
+  const hits = placesNamedIn(t, namedSkiPlacesOk(places, t), { limit: 3 });
   return hits.length && hits.every((l) => samePlace(l.name, hits[0].name)) ? hits[0].name : null;
 }
 // Sentences with their trailing space, never split inside "9 a.m." or "St." (splitSentences).
@@ -323,7 +325,8 @@ export function focusRegionIds(text, curated = [], location = null, { nearKm = 1
     const names = [r.name, r.city, ...(r.searchNames || [])].filter((n) => typeof n === 'string' && n.length >= 4).map((n) => normName(n));
     if (names.some((n) => n && hay.includes(` ${n} `))) ids.add(r.id);
   }
-  for (const l of placesNamedIn(text, curated, { limit: 6 })) ids.add(l.regionId);
+  // A Park City run or lift named Black Forest or Belmont only with ski talk.
+  for (const l of placesNamedIn(text, namedSkiPlacesOk(curated, text), { limit: 6 })) ids.add(l.regionId);
   const lat = Number(location?.lat);
   const lng = Number(location?.lng);
   if (location && Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0)) {
@@ -627,6 +630,9 @@ async function handler(req, res) {
     const recentAsk = turns.filter((t) => t.role === 'user').slice(-3).map((t) => t.content).join('\n');
     const focus = regions.length ? uniqueRegionIds : focusRegionIds(recentAsk, curated, body.location);
     const aboutTheApp = ABOUT_THE_APP.test(recentAsk);
+    // The Park City ski guide (api/_lib/parkCityGuide.js) when the chat is
+    // about Park City or names one of its runs, lifts or lodges.
+    const aboutParkCity = asksAboutParkCity(recentAsk, { focus });
     const pool = regions.length ? curated.filter((l) => uniqueRegionIds.includes(l.regionId)) : focus.length ? curated.filter((l) => focus.includes(l.regionId)) : curated;
 
     const validIds = new Set(pool.map((l) => `${l.regionId}/${l.id}`));
@@ -905,6 +911,10 @@ async function handler(req, res) {
     const mustRoute = asksDistanceOrTime(lastText);
     // "Is X open?": look the real hours up first.
     const mustHours = !mustRoute && asksHours(lastText);
+    // Park City snow, open lifts or weather now: the guide's are December
+    // 12, 2026's, so the first round must search the live ones. "Is <a
+    // restaurant> open?" with no ski word still goes to place_hours.
+    const mustLive = aboutParkCity && !mustRoute && asksLiveConditions(lastText) && (!mustHours || mentionsSkiTerrain(lastText));
     const convo = [...turns];
     const usageTotal = {};
     // Each model's usage priced at its own rate.
@@ -973,6 +983,8 @@ async function handler(req, res) {
         { type: 'text', text: INSTRUCTIONS, cache_control: { type: 'ephemeral' } },
         // The app guide (~34,000 tokens) only when the chat is about the app.
         ...(aboutTheApp ? [{ type: 'text', text: APP_HELP, cache_control: { type: 'ephemeral' } }] : []),
+        // The Park City ski guide (~7,000 tokens) only when the chat is about Park City.
+        ...(aboutParkCity ? [{ type: 'text', text: PARK_CITY_GUIDE, cache_control: { type: 'ephemeral' } }] : []),
         { type: 'text', text: catalog, cache_control: { type: 'ephemeral' } },
         ...(profile ? [{ type: 'text', text: profile }] : []),
         ...(ranking ? [{ type: 'text', text: ranking.text }] : []),
@@ -989,6 +1001,8 @@ async function handler(req, res) {
               },
             ]
           : []),
+        // Today's date changes daily, so the guide's rules stay out of the cache.
+        ...(aboutParkCity ? [{ type: 'text', text: parkCityRules() }] : []),
       ],
       // Lets the AI look beyond our own catalog -- uncapped, so a request that
       // genuinely needs several searches isn't cut off. The client shows a
@@ -1040,7 +1054,7 @@ async function handler(req, res) {
       locationOff: !near && toolResults.some((t) => /location isn't available/.test(t.out?.error || '')),
     });
 
-    let msg = await ask(mustRoute ? 'route_between' : mustHours ? 'place_hours' : null);
+    let msg = await ask(mustRoute ? 'route_between' : mustLive ? 'web_search' : mustHours ? 'place_hours' : null);
     addUsage(msg.usage);
     msg = await runTools(msg);
     // The reply states a distance, a travel time or hours it never looked
@@ -1165,7 +1179,9 @@ async function handler(req, res) {
     } catch {
       // No places come with it, so no search narration or "Perfect!" either.
       const plain = withoutUnbacked(noCiteTags(unparsedReply(raw)), [], { claimsOk: false }).replace(/^(?:perfect|great|got it|okay|ok)[!.,]\s*/i, '');
-      const fallback = linkAddresses(remapAddressTokens(guardReply(conciseReply(noDashes(plain), lastText), evidence).reply, []), []);
+      const guarded = guardReply(conciseReply(noDashes(plain), lastText), evidence).reply;
+      const dated = aboutParkCity && !searchesRun() && datedAsCurrent(guarded) ? fixDatedConditions(guarded) : guarded;
+      const fallback = linkAddresses(remapAddressTokens(dated, []), []);
       res.status(200).json({ reply: fallback || 'Lost my train of thought there. Try that again?', stops: [], cost: costUsd, timing: { ...timing, totalMs: Date.now() - t0 } });
       return;
     }
@@ -1254,7 +1270,7 @@ async function handler(req, res) {
         if (!have(l)) stops.push(catalogStop(l, ''));
       }
       if (!stops.length && ASKS_FOR_LANDMARK.test(lastText)) {
-        const [l] = placesNamedIn(lastText, regions.length ? pool : [...curated, ...named], { near, limit: 1 });
+        const [l] = placesNamedIn(lastText, namedSkiPlacesOk(regions.length ? pool : [...curated, ...named], lastText), { near, limit: 1 });
         if (l) stops.push(catalogStop(l, ''));
       }
     }
@@ -1337,6 +1353,9 @@ async function handler(req, res) {
     }
 
     if (placeTarget) replyText = withoutPlaces(replyText, placeTarget, { others: otherPlaces, places: ALL_LANDMARKS });
+    // The guide's December 12, 2026 snow and lift numbers said as today's:
+    // dated, never passed off as current. A reply a search backed is left alone.
+    if (aboutParkCity && !searchesRun() && datedAsCurrent(replyText)) replyText = fixDatedConditions(replyText);
     // Nothing unbacked reaches the traveler: no sentence about a place the
     // search didn't find, no claim of a search that didn't run.
     if (unbacked.length || (!searchesRun() && SAYS_SEARCHED.test(replyText))) {

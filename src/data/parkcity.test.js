@@ -14,15 +14,20 @@ import { checkPlace } from './factRules.js';
 // 30 restaurants added 2026-12-08 after the owner's Eating group (64 in all),
 // the owner's coordinates. Three were far from OpenStreetMap's point and use
 // OSM's instead (owner's call, 2026-12-01), and Guardsman Pass is OSM's pass
-// summit (the owner's table had no verified point for it).
+// summit (the owner's table had no verified point for it). The ski guide
+// (2026-12-14) moved seven of them to the owner's verified OpenStreetMap
+// pins (Mountain Village, Canyons Village, Town Lift, Historic Main Street,
+// High West, Park City Museum, Utah Olympic Park; Town Lift Plaza became
+// the Town Lift) and added 44 places after them: 23 runs, 16 lifts and 5
+// lodges (108 in all; parkcitySki.test.js checks them in detail).
 const TABLE = [
-  ['Park City Mountain Resort, Mountain Village', 'Ski', 40.6514, -111.50596],
-  ['Canyons Village at Park City Mountain', 'Ski', 40.68506, -111.55649],
-  ['Town Lift Plaza', 'Ski', 40.647881, -111.498592],
+  ['Park City Mountain Resort, Mountain Village', 'Ski', 40.650824, -111.50796], // OSM, ski guide
+  ['Canyons Village at Park City Mountain', 'Ski', 40.685397, -111.556316], // OSM, ski guide
+  ['Town Lift', 'Ski', 40.647391, -111.498492], // OSM, ski guide
   ['Deer Valley Resort, Snow Park Lodge', 'Ski', 40.637292, -111.478334], // OSM
   ['Deer Valley East Village', 'Ski', 40.63612, -111.45155],
   ['Woodward Park City', 'Ski', 40.75457, -111.58539],
-  ['Historic Main Street', 'Main Street', 40.64475, -111.49627],
+  ['Historic Main Street', 'Main Street', 40.645746, -111.497007], // OSM, ski guide
   ['Egyptian Theatre', 'Main Street', 40.642529, -111.495024],
   ["Miner's Park", 'Main Street', 40.643341, -111.495803],
   ['Washington School House', 'Main Street', 40.64458, -111.49749],
@@ -32,7 +37,7 @@ const TABLE = [
   ['Firewood on Main', 'Eating', 40.64218, -111.49465],
   ['The Eating Establishment', 'Eating', 40.64222, -111.49526],
   ['Red Banjo Pizza', 'Eating', 40.64238, -111.49488],
-  ['High West Distillery & Saloon', 'Eating', 40.646661, -111.498524],
+  ['High West Distillery & Saloon', 'Eating', 40.646576, -111.498673], // OSM, ski guide
   ['Glitretind Restaurant, Stein Eriksen Lodge', 'Eating', 40.62239, -111.49147],
   ['Royal Street Café, Silver Lake Lodge', 'Eating', 40.62306, -111.48858],
   ['Lookout Cabin', 'Eating', 40.683255, -111.575235],
@@ -73,8 +78,8 @@ const TABLE = [
   ['Jordanelle State Park, Hailstone', 'Viewpoint', 40.619964, -111.409709],
   ["Round Valley, Quinn's Junction Trailhead", 'Viewpoint', 40.67942, -111.47004],
   ['Swaner Preserve & EcoCenter', 'Viewpoint', 40.721755, -111.537981],
-  ['Park City Museum', 'Museum', 40.644602, -111.49607], // OSM
-  ['Utah Olympic Park', 'Museum', 40.71272, -111.5613],
+  ['Park City Museum', 'Museum', 40.644603, -111.49607], // OSM
+  ['Utah Olympic Park', 'Museum', 40.712398, -111.561888], // OSM, ski guide
   ['Alf Engen Ski Museum', 'Museum', 40.71272, -111.5613],
   ['Kimball Art Center', 'Museum', 40.660523, -111.504051],
   ['Resort Center Ice Skating Rink', 'Winter', 40.65236, -111.50741],
@@ -82,19 +87,70 @@ const TABLE = [
   ['Snowed Inn Sleigh Company', 'Winter', 40.65165, -111.50616],
   ['The Viking Yurt', 'Winter', 40.65191, -111.50684],
   ['Fireside Dining, Empire Canyon Lodge', 'Winter', 40.6152, -111.50994],
+  // The ski guide's places (2026-12-14): runs, lifts, then the lodges and
+  // the Grand Summit Hotel, at the owner's verified OpenStreetMap points.
+  ['Turtle Trail', 'Run', 40.646952, -111.510417],
+  ['First Time', 'Run', 40.653573, -111.509468],
+  ['Homerun', 'Run', 40.653489, -111.509358],
+  ['Bonanza', 'Run', 40.631366, -111.513184],
+  ['Bonanza Access', 'Run', 40.6313, -111.513452],
+  ['Shortline', 'Run', 40.623343, -111.521493],
+  ['Flat Iron', 'Run', 40.62808, -111.516065],
+  ['Mellow Moose', 'Run', 40.677952, -111.578483],
+  ["Jonesy's", 'Run', 40.631366, -111.513184],
+  ['Muckers', 'Run', 40.626103, -111.520474],
+  ['Powder Monkey', 'Run', 40.623222, -111.521299],
+  ['Mid-Mountain Meadows', 'Run', 40.623244, -111.524815],
+  ['Kokopelli', 'Run', 40.679949, -111.587947],
+  ['Mainline', 'Run', 40.677952, -111.578483],
+  ['Snow Dancer', 'Run', 40.677791, -111.581095],
+  ['Waterfall', 'Run', 40.643122, -111.510878],
+  ["McConkey's Bowl", 'Run', 40.612389, -111.533992],
+  ['Blueslip Bowl', 'Run', 40.623082, -111.530018],
+  ['Black Forest', 'Run', 40.621986, -111.523181],
+  ['Tycoon', 'Run', 40.623222, -111.521299],
+  ['Belmont', 'Run', 40.626103, -111.520474],
+  ['The Pines', 'Run', 40.678809, -111.591407],
+  ['Ecstasy', 'Run', 40.674835, -111.593128],
+  ['First Time Lift', 'Lift', 40.653573, -111.509468],
+  ['PayDay Express', 'Lift', 40.650824, -111.50796],
+  ['Tommyknocker Carpet', 'Lift', 40.653573, -111.509468],
+  ['Bonanza Express', 'Lift', 40.6313, -111.513452],
+  ["McConkey's Express", 'Lift', 40.623104, -111.521434],
+  ['Thaynes', 'Lift', 40.626658, -111.539226],
+  ['Silverlode Express', 'Lift', 40.640711, -111.528278],
+  ['Pioneer', 'Lift', 40.623608, -111.520262],
+  ['Quicksilver Gondola', 'Lift', 40.641361, -111.528714],
+  ['Canyons Village Skyway', 'Lift', 40.685397, -111.556316],
+  ['Red Pine Gondola', 'Lift', 40.685532, -111.556883],
+  ['Sunrise Gondola', 'Lift', 40.68325, -111.556494],
+  ['Saddleback Express', 'Lift', 40.677048, -111.578016],
+  ['High Meadow Express', 'Lift', 40.677345, -111.577988],
+  ['9990 Express', 'Lift', 40.663438, -111.57723],
+  ['Hot Shot Carpet', 'Lift', 40.67856, -111.578197],
+  ['Miners Camp', 'Eating', 40.641757, -111.5283],
+  ['Mid-Mountain Lodge', 'Eating', 40.623693, -111.523664],
+  ['Red Pine Lodge', 'Eating', 40.677894, -111.577312],
+  ['Summit House', 'Eating', 40.624578, -111.530855],
+  ['Grand Summit Hotel', 'Ski', 40.686123, -111.555995],
 ];
 const byName = (n) => PARK_CITY_LANDMARKS.find((l) => l.name === n);
 const SKI_AREAS = TABLE.slice(0, 6).map(([n]) => n);
 // The 30 restaurants added 2026-12-08: the rows after Lookout Cabin.
 const NEW_RESTAURANTS = TABLE.slice(20, 50).map(([n]) => n);
+// The ski guide's runs and lifts: ski areas too.
+const SKI_GUIDE_RUNS_LIFTS = TABLE.filter(([, g]) => g === 'Run' || g === 'Lift').map(([n]) => n);
+// The guide's run Powder Monkey is a name, not a snow report: the one
+// proper name the "no powder" rule lets through.
+const withoutRunNames = (text) => text.replace(/\bPowder Monkey\b/g, '');
 
 describe('Park City', () => {
-  it("lists the 64 places in order, one pin each, at the listed coordinates", () => {
+  it("lists the 108 places in order, one pin each, at the listed coordinates", () => {
     expect(PARK_CITY_LANDMARKS.map((l) => l.name)).toEqual(TABLE.map(([n]) => n));
     for (const [name, , lat, lng] of TABLE) expect([name, byName(name).lat, byName(name).lng]).toEqual([name, lat, lng]);
-    expect(new Set(PARK_CITY_LANDMARKS.map((l) => l.id)).size).toBe(64);
+    expect(new Set(PARK_CITY_LANDMARKS.map((l) => l.id)).size).toBe(108);
     // On the map: every one is in the app-wide catalog under Park City.
-    expect(ALL_LANDMARKS.filter((l) => l.regionId === 'park-city')).toHaveLength(64);
+    expect(ALL_LANDMARKS.filter((l) => l.regionId === 'park-city')).toHaveLength(108);
   });
 
   it('is a city like the others: picker, onboarding, time zone, map area', () => {
@@ -113,7 +169,7 @@ describe('Park City', () => {
 
   it("files each of the owner's groups under one app category, and the filter finds exactly them", () => {
     const expected = {
-      sports: TABLE.filter(([, g]) => g === 'Ski'),
+      sports: TABLE.filter(([, g]) => g === 'Ski' || g === 'Run' || g === 'Lift'),
       'history-culture': TABLE.filter(([, g]) => g === 'Main Street' || g === 'Museum'),
       food: TABLE.filter(([, g]) => g === 'Eating'),
       'parks-nature': TABLE.filter(([, g]) => g === 'Viewpoint'),
@@ -127,8 +183,8 @@ describe('Park City', () => {
     for (const [name, group] of TABLE) expect(byName(name).parkCityGroup).toBe(group);
   });
 
-  it('flags only the six ski areas as ski, never Utah Olympic Park, and tags Woodward ski + tubing', () => {
-    expect(PARK_CITY_LANDMARKS.filter((l) => l.ski === true).map((l) => l.name)).toEqual(SKI_AREAS);
+  it('flags only the six ski areas and the ski guide runs and lifts as ski, never Utah Olympic Park, and tags Woodward ski + tubing', () => {
+    expect(PARK_CITY_LANDMARKS.filter((l) => l.ski === true).map((l) => l.name)).toEqual([...SKI_AREAS, ...SKI_GUIDE_RUNS_LIFTS]);
     for (const l of PARK_CITY_LANDMARKS) expect(typeof l.ski).toBe('boolean');
     const uop = byName('Utah Olympic Park');
     expect(uop.ski).toBe(false);
@@ -138,12 +194,19 @@ describe('Park City', () => {
     expect(woodward).toHaveLength(1);
     expect(woodward[0].tags).toEqual(['ski', 'tubing']);
     for (const n of SKI_AREAS) expect(byName(n).tags).toContain('ski');
-    expect(PARK_CITY_LANDMARKS.filter((l) => l.tags.includes('ski')).map((l) => l.name)).toEqual(SKI_AREAS);
+    expect(PARK_CITY_LANDMARKS.filter((l) => l.tags.includes('ski')).map((l) => l.name)).toEqual([...SKI_AREAS, ...SKI_GUIDE_RUNS_LIFTS]);
+    // The Grand Summit Hotel is ski-in, ski-out lodging, not a ski area.
+    expect(byName('Grand Summit Hotel').ski).toBe(false);
     expect(Object.fromEntries(PARK_CITY_LANDMARKS.filter((l) => l.skiAccess).map((l) => [l.name, l.skiAccess]))).toEqual({
       'High West Distillery & Saloon': 'ski-in-ski-out',
       'Glitretind Restaurant, Stein Eriksen Lodge': 'ski-in-ski-out',
       'Royal Street Café, Silver Lake Lodge': 'ski-in-ski-out',
       'Lookout Cabin': 'lift-only',
+      'Miners Camp': 'lift-only',
+      'Mid-Mountain Lodge': 'lift-only',
+      'Red Pine Lodge': 'lift-only',
+      'Summit House': 'lift-only',
+      'Grand Summit Hotel': 'ski-in-ski-out',
     });
   });
 
@@ -160,7 +223,7 @@ describe('Park City', () => {
     const places = PARK_CITY_LANDMARKS.map((l) => ({ ...l, regionId: 'park-city' }));
     const christmas = rankPlaces({ places, now: new Date(2026, 11, 25, 12).getTime() }).ranked.map((p) => p.id);
     expect(christmas).not.toContain('guardsman-pass-overlook');
-    expect(christmas).toHaveLength(63);
+    expect(christmas).toHaveLength(107);
     const july = rankPlaces({ places, now: new Date(2027, 6, 4, 12).getTime() }).ranked.map((p) => p.id);
     expect(july).toContain('guardsman-pass-overlook');
     // No other Park City place is closed for the season.
@@ -169,7 +232,7 @@ describe('Park City', () => {
 
   it('links every Park City food place to its Google place ID, and stores no Google rating', () => {
     const food = PARK_CITY_LANDMARKS.filter((l) => l.categories.includes('food'));
-    expect(food).toHaveLength(39);
+    expect(food).toHaveLength(43);
     const missing = NEW_RESTAURANTS.filter((n) => !RATING_SOURCE_IDS[`park-city/${byName(n).id}`]?.googlePlaceId);
     expect(missing).toEqual([]);
     for (const n of NEW_RESTAURANTS) expect(RATING_SOURCE_IDS[`park-city/${byName(n).id}`].googlePlaceId).toMatch(/^ChIJ/);
@@ -214,7 +277,13 @@ describe('Park City', () => {
     const text = JSON.stringify(PARK_CITY_LANDMARKS.map(({ name, summary, facts }) => ({ name, summary, facts })));
     expect(text).not.toMatch(/—/);
     expect(text).not.toMatch(/\b(best|famous|iconic|must-see|hidden gem|amazing|largest|oldest|longest|only)\b/i);
-    expect(text).not.toMatch(/\bruns? (are |is )?open|\b\d+ (of \d+ )?(runs|trails|lifts)\b|\bopen (now|today)\b|\blive now\b|\bsnow (is|report)|\bpowder\b|\bopens? (on|dec)/i);
+    expect(withoutRunNames(text)).not.toMatch(/\bruns? (are |is )?open|\b\d+ (of \d+ )?(runs|trails|lifts)\b|\bopen (now|today)\b|\blive now\b|\bsnow (is|report)|\bpowder\b|\bopens? (on|dec)/i);
     expect(text).not.toMatch(/350/);
+  });
+
+  it('lets through only the run name Powder Monkey under the "no powder" rule', () => {
+    expect(withoutRunNames('Powder Monkey is a blue run.')).not.toMatch(/\bpowder\b/i);
+    for (const s of ['A powder day on McConkey\'s.', 'Powder fell overnight.', 'The Powder Monkeys bowl.', 'powder monkey'])
+      expect([s, /\bpowder\b/i.test(withoutRunNames(s))]).toEqual([s, true]);
   });
 });

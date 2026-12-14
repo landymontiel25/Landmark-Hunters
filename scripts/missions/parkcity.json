@@ -1,0 +1,350 @@
+{
+ "9990-express-canyons": {
+  "type": "photo",
+  "text": "Take a photo of the 9990 Express base terminal."
+ },
+ "belmont-park-city": {
+  "type": "photo",
+  "text": "Take a photo looking up Belmont from where it meets Bonanza, standing at the side of the trail."
+ },
+ "black-forest-park-city": {
+  "type": "photo",
+  "text": "Take a photo looking up into Black Forest from where it meets Powder Monkey, standing at the side of the trail. You don't need to ski the trees to get this one."
+ },
+ "blueslip-bowl-park-city": {
+  "type": "photo",
+  "text": "Take a photo looking up toward Blueslip Bowl from where it comes out, standing at the side of the trail. You don't need to ski the bowl to get this one."
+ },
+ "bonanza-access-park-city": {
+  "type": "photo",
+  "text": "Take a photo of the Bonanza Access sign or the view back up Bonanza Access from the Bonanza Express base."
+ },
+ "bonanza-express-park-city": {
+  "type": "photo",
+  "text": "Take a photo of the Bonanza Express base terminal."
+ },
+ "bonanza-run-park-city": {
+  "type": "photo",
+  "text": "Take a photo of the Bonanza trail sign or the view up Bonanza from the Bonanza Express base."
+ },
+ "canyons-village-park-city": {
+  "type": "trivia",
+  "text": "Find out what this resort was first called.",
+  "question": "What was the resort at Canyons Village first called, in 1968?",
+  "options": [
+   "Wolf Mountain",
+   "The Canyons",
+   "Park City West",
+   "Iron Mountain"
+  ],
+  "answer": 2,
+  "fact": "The resort at Canyons Village opened as Park City West in 1968 and was renamed ParkWest in 1975.",
+  "source": "https://en.wikipedia.org/wiki/Canyons_Village_at_Park_City"
+ },
+ "canyons-village-skyway": {
+  "type": "photo",
+  "text": "Take a photo of a Skyway gondola cabin at the Canyons Village Forum station."
+ },
+ "ecstasy-canyons": {
+  "type": "photo",
+  "text": "Take a photo of the Ecstasy trail sign at the top of Saddleback Express, once you are clear of the lift. You don't need to ski it to get this one."
+ },
+ "first-time-lift-park-city": {
+  "type": "photo",
+  "text": "Take a photo of the First Time Lift base terminal at Mountain Village."
+ },
+ "first-time-run-park-city": {
+  "type": "photo",
+  "text": "Take a photo of the First Time run sign or the view up the First Time run from the First Time chair base."
+ },
+ "flat-iron-park-city": {
+  "type": "photo",
+  "text": "Take a photo looking down Flat Iron from the side of the run."
+ },
+ "grand-summit-hotel-canyons": {
+  "type": "trivia",
+  "text": "Find out where to eat inside the Grand Summit Hotel.",
+  "question": "Which of these restaurants is inside the Grand Summit Hotel?",
+  "options": [
+   "Red Tail Grill",
+   "Riverhorse on Main",
+   "Firewood",
+   "Handle"
+  ],
+  "answer": 0,
+  "fact": "Grand Summit Hotel houses restaurants called The Farm, Red Tail Grill and First Tracks Cafe.",
+  "source": "https://www.skiutah.com/members/grand-summit-hotel/"
+ },
+ "high-meadow-express-canyons": {
+  "type": "photo",
+  "text": "Take a photo of the High Meadow Express base terminal by Red Pine Lodge."
+ },
+ "high-west-saloon": {
+  "type": "trivia",
+  "text": "Find out where the whiskey poured here is made.",
+  "question": "In which town does High West distill its whiskey?",
+  "options": [
+   "Heber City",
+   "Kamas",
+   "Wanship",
+   "Ogden"
+  ],
+  "answer": 2,
+  "fact": "High West distills its whiskey in Wanship, not at the Park Avenue saloon in Park City.",
+  "source": "https://www.movingutah.com/local/wasatch-back/park-city/restaurants/"
+ },
+ "historic-main-street-park-city": {
+  "type": "trivia",
+  "text": "Find out what shaped the street's brick storefronts.",
+  "question": "Main Street's historic buildings all went up after a fire in which year?",
+  "options": [
+   "1872",
+   "1898",
+   "1911",
+   "1923"
+  ],
+  "answer": 1,
+  "fact": "The buildings of the Park City Main Street Historic District all went up after the fire of June 19, 1898.",
+  "source": "https://en.wikipedia.org/wiki/Park_City_Main_Street_Historic_District"
+ },
+ "homerun-park-city": {
+  "type": "photo",
+  "text": "Take a photo of the Homerun sign or the view up Homerun from where it ends at the Mountain Village base."
+ },
+ "hot-shot-carpet-canyons": {
+  "type": "photo",
+  "text": "Take a photo of the Hot Shot Carpet from beside the Canyons learning area."
+ },
+ "jonesys-park-city": {
+  "type": "photo",
+  "text": "Take a photo of the Jonesy's trail sign or the view up Jonesy's from the Bonanza Express base."
+ },
+ "kokopelli-canyons": {
+  "type": "photo",
+  "text": "Take a photo looking down Kokopelli from the side of the run."
+ },
+ "mainline-canyons": {
+  "type": "photo",
+  "text": "Take a photo of the Mainline trail sign or the view up Mainline from its bottom by Red Pine Lodge."
+ },
+ "mcconkeys-bowl-park-city": {
+  "type": "photo",
+  "text": "Take a photo of the McConkey's Bowl entry sign at the top of McConkey's Express, once you are clear of the lift. Only ride up if that terrain fits your level, and you don't need to ski the bowl."
+ },
+ "mcconkeys-express-park-city": {
+  "type": "photo",
+  "text": "Take a photo of the McConkey's Express base terminal."
+ },
+ "mcpolin-farm": {
+  "type": "trivia",
+  "text": "Find out when the White Barn made the history books.",
+  "question": "In what year was McPolin Farmstead listed on the National Register of Historic Places?",
+  "options": [
+   "1979",
+   "1991",
+   "2003",
+   "2012"
+  ],
+  "answer": 2,
+  "fact": "McPolin Farmstead was listed on the National Register of Historic Places in 2003.",
+  "source": "https://en.wikipedia.org/wiki/McPolin_Farmstead"
+ },
+ "mellow-moose-canyons": {
+  "type": "photo",
+  "text": "Take a photo of the Mellow Moose trail sign or the view up Mellow Moose from its bottom by Red Pine Lodge."
+ },
+ "mid-mountain-lodge-park-city": {
+  "type": "trivia",
+  "text": "Find out how this old mine boarding house got up the mountain.",
+  "question": "How many bulldozers moved Mid-Mountain Lodge up the mountain in 1987?",
+  "options": [
+   "Three",
+   "Five",
+   "Seven",
+   "Twelve"
+  ],
+  "answer": 2,
+  "fact": "Mid-Mountain Lodge was pushed and pulled more than half a mile up the mountain by seven bulldozers in 1987.",
+  "source": "https://www.everettpotter.com/2020/03/park-city-mountain-resort-transforms-its-historic-mid-mountain-lodge/"
+ },
+ "mid-mountain-meadows-park-city": {
+  "type": "photo",
+  "text": "Take a photo looking down Mid-Mountain Meadows from the side of the run."
+ },
+ "miners-camp-park-city": {
+  "type": "trivia",
+  "text": "Find the pub inside Miners Camp.",
+  "question": "What is the pub inside Miners Camp called?",
+  "options": [
+   "Silver King Tap",
+   "PickAxe Pub",
+   "Ore Cart Saloon",
+   "Lode Line Lounge"
+  ],
+  "answer": 1,
+  "fact": "Miners Camp contains a pub called the PickAxe Pub.",
+  "source": "https://www.parkcitymountain.com/explore-the-resort/during-your-stay/dining/miners-camp.aspx"
+ },
+ "muckers-park-city": {
+  "type": "photo",
+  "text": "Take a photo of the Muckers trail sign where it meets Bonanza, from the side of the trail."
+ },
+ "park-city-mountain-village": {
+  "type": "trivia",
+  "text": "Find out what this resort was first called.",
+  "question": "What was Park City Mountain Resort called when skiers first came in 1963?",
+  "options": [
+   "Silver King",
+   "Treasure Mountain",
+   "ParkWest",
+   "Wolf Mountain"
+  ],
+  "answer": 1,
+  "fact": "Park City Mountain Resort opened on December 21, 1963, as Treasure Mountain, built by United Park City Mines.",
+  "source": "https://en.wikipedia.org/wiki/Park_City_Mountain_Resort"
+ },
+ "park-city-museum": {
+  "type": "trivia",
+  "text": "Find the restored 1926 vehicle on show at the museum.",
+  "question": "What refurbished 1926 vehicle does the Park City Museum display?",
+  "options": [
+   "A fire engine",
+   "A mine locomotive",
+   "A snowcat",
+   "A ski patrol sled"
+  ],
+  "answer": 0,
+  "fact": "The Park City Museum displays a refurbished 1926 fire engine.",
+  "source": "https://www.visitutah.com/articles/artistic-attractions-of-park-city"
+ },
+ "payday-express-park-city": {
+  "type": "photo",
+  "text": "Take a photo of the PayDay Express base terminal."
+ },
+ "pioneer-lift-park-city": {
+  "type": "photo",
+  "text": "Take a photo of the Pioneer lift base terminal."
+ },
+ "powder-monkey-park-city": {
+  "type": "photo",
+  "text": "Take a photo of the Powder Monkey trail sign or the view up Powder Monkey from the McConkey's base."
+ },
+ "quicksilver-gondola-park-city": {
+  "type": "trivia",
+  "text": "Find out when this gondola made one resort out of two.",
+  "question": "In what year did the Quicksilver Gondola join the Park City and Canyons sides into one resort?",
+  "options": [
+   "2009",
+   "2012",
+   "2015",
+   "2018"
+  ],
+  "answer": 2,
+  "fact": "Quicksilver Gondola joined the Park City and Canyons sides into one resort in 2015, per the Park City ski guide.",
+  "source": "https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf"
+ },
+ "red-pine-gondola": {
+  "type": "photo",
+  "text": "Take a photo of a Red Pine Gondola cabin at its Canyons Village base station."
+ },
+ "red-pine-lodge-canyons": {
+  "type": "trivia",
+  "text": "Find out what's on the menu at Red Pine Lodge.",
+  "question": "Which two kinds of food does Red Pine Lodge serve?",
+  "options": [
+   "Mexican and Thai",
+   "American and Italian",
+   "French and Greek",
+   "Japanese and Korean"
+  ],
+  "answer": 1,
+  "fact": "Red Pine Lodge serves American and Italian food.",
+  "source": "https://www.parkcitymountain.com/explore-the-resort/during-your-stay/dining/red-pine-lodge.aspx"
+ },
+ "saddleback-express-canyons": {
+  "type": "photo",
+  "text": "Take a photo of the Saddleback Express base terminal."
+ },
+ "shortline-park-city": {
+  "type": "photo",
+  "text": "Take a photo of the Shortline trail sign or the view up Shortline from the McConkey's Express base."
+ },
+ "silverlode-express-park-city": {
+  "type": "photo",
+  "text": "Take a photo of the Silverlode Express base terminal."
+ },
+ "snow-dancer-canyons": {
+  "type": "photo",
+  "text": "Take a photo looking up Snow Dancer from the side of the run."
+ },
+ "summit-house-park-city": {
+  "type": "trivia",
+  "text": "Find out which lift brings you up to Summit House.",
+  "question": "Summit House sits at the top of which lift?",
+  "options": [
+   "PayDay Express",
+   "Silverlode Express",
+   "Bonanza Express",
+   "Pioneer"
+  ],
+  "answer": 2,
+  "fact": "Summit House sits at the top of Bonanza Express, per the Park City ski guide.",
+  "source": "https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf"
+ },
+ "sunrise-gondola-canyons": {
+  "type": "photo",
+  "text": "Take a photo of a Sunrise Gondola cabin at its Canyons Village base station."
+ },
+ "thaynes-lift-park-city": {
+  "type": "photo",
+  "text": "Take a photo of the Thaynes lift base terminal in Thaynes Canyon."
+ },
+ "the-pines-canyons": {
+  "type": "photo",
+  "text": "Take a photo looking up The Pines from its bottom, standing at the side of the trail. You don't need to ski it to get this one."
+ },
+ "tommyknocker-carpet-park-city": {
+  "type": "photo",
+  "text": "Take a photo of the Tommyknocker Carpet from beside its bottom end."
+ },
+ "town-lift-plaza": {
+  "type": "trivia",
+  "text": "Find out when Main Street got its own lift.",
+  "question": "In what year did the Town Lift connect Main Street to the ski mountain?",
+  "options": [
+   "1963",
+   "1975",
+   "1985",
+   "1998"
+  ],
+  "answer": 2,
+  "fact": "In 1985, the Town Lift connected Park City's Main Street to the ski mountain.",
+  "source": "https://historicparkcityutah.com/history"
+ },
+ "turtle-trail-park-city": {
+  "type": "photo",
+  "text": "Take a photo looking down Turtle Trail from the side of the run."
+ },
+ "tycoon-park-city": {
+  "type": "photo",
+  "text": "Take a photo of the Tycoon trail sign or the view up Tycoon from the McConkey's base."
+ },
+ "utah-olympic-park": {
+  "type": "trivia",
+  "text": "Find out which skier the park's ski museum is named for.",
+  "question": "Which ski museum is inside Utah Olympic Park?",
+  "options": [
+   "Stein Eriksen Ski Museum",
+   "Alf Engen Ski Museum",
+   "Warren Miller Ski Museum",
+   "Picabo Street Ski Museum"
+  ],
+  "answer": 1,
+  "fact": "Utah Olympic Park houses the Alf Engen Ski Museum and the Eccles Salt Lake 2002 Olympic Winter Games Museum inside the Joe Quinney Winter Sports Center.",
+  "source": "https://en.wikipedia.org/wiki/Utah_Olympic_Park"
+ },
+ "waterfall-park-city": {
+  "type": "photo",
+  "text": "Take a photo looking up Waterfall from where it meets Homerun, standing at the side of the trail. You can take it from Homerun without skiing Waterfall."
+ }
+}

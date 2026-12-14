@@ -20,10 +20,12 @@ describe('landmark catalog', () => {
 
   // A hotel is not a restaurant: the Test tab's "Something to eat" mood is
   // every Food landmark, so a lodging filed under Food shows up as dinner.
-  // These are real restaurants (a hotel's restaurant, a roadside burger inn).
+  // These are real restaurants (a hotel's restaurant, a roadside burger inn,
+  // and Park City Mountain's on-mountain ski lodges, which serve food and
+  // have no rooms).
   it('never files lodging under Food (except restaurants with a hotel/inn in the name)', () => {
     const LODGING = /\b(hotel|inn|motel|hostel|resort|lodge|suites)\b/i;
-    const RESTAURANTS_IN_HOTELS = new Set(['hotel-ristorante-la-darsena', 'derby-grill-monza', 'alpine-inn-zotts-rossottis', 'hope-town-inn-marina', 'abaco-inn', 'abaco-beach-resort', 'firefly-sunset-resort', 'glitretind-stein-eriksen', 'royal-street-cafe']);
+    const RESTAURANTS_IN_HOTELS = new Set(['hotel-ristorante-la-darsena', 'derby-grill-monza', 'alpine-inn-zotts-rossottis', 'hope-town-inn-marina', 'abaco-inn', 'abaco-beach-resort', 'firefly-sunset-resort', 'glitretind-stein-eriksen', 'royal-street-cafe', 'mid-mountain-lodge-park-city', 'red-pine-lodge-canyons']);
     const bad = ALL_LANDMARKS.filter(
       (l) => l.categories[0] === 'food' && LODGING.test(l.name) && !RESTAURANTS_IN_HOTELS.has(l.id)
     );

@@ -42,6 +42,25 @@
 // Egyptian Theatre keeps no Sundance line (no source dates its festival
 // years). Places under 5 facts are listed, with the reason, in
 // parkcityFacts.test.js.
+//
+// Ski guide (2026-12-14): the runs, lifts and on-mountain lodges of the
+// Landmark Hunters Park City ski guide are appended after these places
+// (landmarks.parkcity.ski.js, groups Run and Lift, both Sports). Ten of the
+// places here gain the guide's facts (SKI_GUIDE) and the owner's verified
+// OpenStreetMap pins (2026-12-13): Mountain Village and Canyons Village
+// bases, Town Lift (now the lift itself, at its base terminal), Historic
+// Main Street, Park City Museum, High West Saloon, Utah Olympic Park and
+// McPolin Farm.
+import { PARK_CITY_MISSIONS } from './missions.parkcity.js';
+import {
+  buildSkiPlaces,
+  SKI_GUIDE,
+  SKIRESORT_LIFTS,
+  PCM_WIKI,
+  VISITPC_TOWN_LIFT,
+  osmWay,
+} from './landmarks.parkcity.ski.js';
+
 const CASAGO_TOWN_LIFT = 'https://casago.com/park-city/things-to-do/town-lift-plaza/';
 const DV_GETTING_HERE = 'https://www.deervalley.com/plan-your-trip/getting-here';
 const VISITUTAH_TUBING = 'https://www.visitutah.com/things-to-do/snow-tubing-sledding';
@@ -129,6 +148,10 @@ const CASAGO_CORTONA = 'https://casago.com/park-city/restaurants/cortona/';
 const CORTONAPARKCITY_HOME = 'https://cortonaparkcity.com/';
 const AUBERGE_HIRSCH_DINE = 'https://auberge.com/goldener-hirsch/dine/';
 const TUPELO_OUR_STORY = 'https://www.tupeloparkcity.com/our-story';
+// Sources added with the ski guide (2026-12-14).
+const HIGHWEST_ABOUT = 'https://highwest.com/pages/about-us';
+const PCHISTORY_ABOUT = 'https://parkcityhistory.org/about/';
+const TOWNLIFT_CABRIOLET = 'https://townlift.com/2026/03/last-call-for-the-cabriolet/';
 
 // facts as [text, source url] pairs -> facts[] + factSources{}
 const sourced = (pairs) => ({ facts: pairs.map(([f]) => f), factSources: Object.fromEntries(pairs) });
@@ -141,6 +164,9 @@ const CATEGORY = {
   Viewpoint: 'parks-nature',
   Museum: 'history-culture',
   Winter: 'attractions',
+  // Ski guide runs and lifts (2026-12-14).
+  Run: 'sports',
+  Lift: 'sports',
 };
 
 const place = ({ group, ski = false, skiAccess = null, tags = [], ...rest }) => ({
@@ -165,11 +191,16 @@ const PLACES = [
     ski: true,
     address: '1345 Lowell Ave, Park City, UT',
     neighborhood: 'Mountain Village',
-    lat: 40.6514,
-    lng: -111.50596,
+    // The PayDay Express base (OpenStreetMap way 31773248), the ski guide's
+    // start point (owner, 2026-12-13); the owner's earlier point was 181 m
+    // east.
+    lat: 40.650824,
+    lng: -111.50796,
     checkInRadiusMeters: 250,
     summary: "Park City Mountain's base area in town.",
     ...sourced([
+      ['Mountain Village is the starting point of all three five-run plans in the Park City ski guide.', SKI_GUIDE],
+      ['Mountain Village is the base of the First Time chair, PayDay Express and Tommyknocker Carpet, per the Park City ski guide.', SKI_GUIDE],
       ['In 2015, the new Quicksilver gondola linked Park City Mountain Resort with neighboring Canyons Resort.', PCMR_WIKI],
       ['Park City Mountain Resort opened on December 21, 1963, as Treasure Mountain, built by United Park City Mines.', PCMR_WIKI],
       ['Early Treasure Mountain skiers rode a mine train nearly 2.5 miles into the Spiro Tunnel, then a hoist to the surface.', PCMR_WIKI],
@@ -186,37 +217,62 @@ const PLACES = [
     ski: true,
     address: '4000 Canyons Resort Dr, Park City, UT',
     neighborhood: 'Canyons Village',
-    lat: 40.68506,
-    lng: -111.55649,
+    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Canyons_Resort_Park_City_6.jpg?width=1200'],
+    // The Forum plaza at the Skyway's upper terminal (OpenStreetMap way
+    // 1589918048, owner, 2026-12-13); the earlier point was 40 m south.
+    lat: 40.685397,
+    lng: -111.556316,
     checkInRadiusMeters: 250,
     summary: "Park City Mountain's second base area.",
     ...sourced([
+      ['Canyons Village holds the Forum plaza, the Grand Summit Hotel, shops, rentals and restaurants, per the Park City ski guide.', SKI_GUIDE],
+      ['Canyons Village is a place to rent gear, eat and start a ski day on the Canyons side, per the Park City ski guide.', SKI_GUIDE],
+      ['Canyons Village can be reached by car or on the Park City bus, with the Skyway gondola linking the lower parking area to the Forum, per the Park City ski guide.', SKI_GUIDE],
       ['Canyons Village at Park City is the former Canyons Resort base, renamed when it merged with Park City Mountain in 2015.', CANYONS_WIKI],
       ['The resort at Canyons Village opened as Park City West in 1968 and was renamed ParkWest in 1975.', CANYONS_WIKI],
       ['The resort at Canyons Village was called Wolf Mountain from 1995 and became The Canyons in 1997.', CANYONS_WIKI],
       ['The Orange Bubble Express chairlift, installed at Canyons in 2010, has heated seats.', CANYONS_WIKI],
       ['Canyons Village sits about four miles from Main Street in Park City, along State Route 224.', CANYONS_WIKI],
+      ['Canyons Village was served for nearly three decades by the Cabriolet lift, which made its final run in March 2026.', TOWNLIFT_CABRIOLET],
     ]),
     free: false,
     typicalMinutes: 240,
   }),
+  // The Town Lift itself (ski guide, 2026-12-14): its summary and most of
+  // its facts were always about the lift, so it is named for it and pinned
+  // at its base terminal (OpenStreetMap way 10159691), 55 m south of the
+  // plaza point. The id stays.
   place({
     id: 'town-lift-plaza',
-    name: 'Town Lift Plaza',
+    name: 'Town Lift',
+    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Town_Lift,_Park_City_2017.jpg?width=1200'],
     group: 'Ski',
     ski: true,
     address: '825 Main St, Park City, UT',
     neighborhood: 'Main Street',
-    lat: 40.647881,
-    lng: -111.498592,
+    lat: 40.647391,
+    lng: -111.498492,
     summary: 'The lift up the mountain from Main Street.',
     ...sourced([
+      ['The Park City ski guide describes the Town Lift as a chairlift up the mountain that starts at the bottom of Main Street.', SKI_GUIDE],
       ['The Town Lift at Town Lift Plaza carries riders from the bottom of Main Street up to historic mine buildings.', HPCA_HISTORY],
       ['Town Lift Plaza sits in the Park City Main Street Historic District, among bars and boutiques.', CASAGO_TOWN_LIFT],
       ["In 1985, the Town Lift connected Park City's Main Street to the ski mountain.", HPCA_HISTORY],
       ['The Bridge Cafe and Grill stands a few steps from the Town Lift at Town Lift Plaza.', CASAGO_TOWN_LIFT],
       ['Hikers and cyclists ride the Town Lift from Town Lift Plaza into the Wasatch Range.', CASAGO_TOWN_LIFT],
+      ['The Town Lift is a CTEC fixed-grip triple chairlift built in 1985.', PCM_WIKI],
+      ['The Town Lift rises 1,232 vertical feet over a length of 6,665 feet.', PCM_WIKI],
+      ['The Town Lift carries 1,800 skiers per hour.', SKIRESORT_LIFTS],
+      ['The Town Lift follows roughly the same path as the Silver King Aerial Tramway that once carried ore.', VISITPC_TOWN_LIFT],
+      ['The Town Lift is mapped on OpenStreetMap as a chairlift.', osmWay(10159691)],
     ]),
+    lift: {
+      type: 'chair',
+      top: { lat: 40.632687, lng: -111.51156, elevFt: 8170 },
+      baseElevFt: 6991,
+      osmWay: osmWay(10159691),
+      note: 'Base at the bottom of Main Street by High West.',
+    },
     free: false,
     typicalMinutes: 120,
   }),
@@ -293,17 +349,25 @@ const PLACES = [
     group: 'Main Street',
     address: 'Main St, Park City, UT',
     neighborhood: 'Old Town',
-    // A seven-block district: the pin sits mid-Main, the radius covers it.
-    lat: 40.64475,
-    lng: -111.49627,
+    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/2019_Park_City,_Utah_01.jpg?width=1200'],
+    // A seven-block district; the radius covers it. The pin is on
+    // OpenStreetMap's Main Street (way 1468081829, owner, 2026-12-13), 127 m
+    // north of the earlier mid-Main point.
+    lat: 40.645746,
+    lng: -111.497007,
     checkInRadiusMeters: 450,
     summary: "Park City's historic main street, from its silver-mining days.",
     ...sourced([
+      ["Historic Main Street is Park City's old silver-mining main street, now lined with restaurants, bars, galleries and shops, per the Park City ski guide.", SKI_GUIDE],
+      ['Historic Main Street is a place to stroll, eat or have an après drink, browse galleries and photograph the historic brick storefronts, per the Park City ski guide.', SKI_GUIDE],
+      ['Historic Main Street can be reached on foot, by car or on the Park City bus, per the Park City ski guide.', SKI_GUIDE],
+      ['Historic Main Street has the Town Lift, a chairlift up the mountain, at its bottom end, per the Park City ski guide.', SKI_GUIDE],
       ['Park City, home of Historic Main Street, began as a silver mining town before it became a ski resort town.', VISITUTAH_ARTS],
       ['The buildings of the Park City Main Street Historic District all went up after the fire of June 19, 1898.', MAIN_STREET_DISTRICT_WIKI],
       ['The Park City Main Street Historic District was listed on the National Register of Historic Places on March 26, 1979.', MAIN_STREET_DISTRICT_WIKI],
       ["Buildings along Park City's Historic Main Street show Queen Anne, Mission Revival and Victorian styles.", MAIN_STREET_DISTRICT_WIKI],
       ["Swede Alley and China Bridge, near Historic Main Street, are named for Park City's early mine workers.", VISITUTAH_ARTS],
+      ['Historic Main Street was connected directly to Park City Ski Area by the Town Lift in 1985.', VISITPC_TOWN_LIFT],
     ]),
     free: true,
     typicalMinutes: 90,
@@ -470,14 +534,21 @@ const PLACES = [
     skiAccess: 'ski-in-ski-out',
     address: '703 Park Ave, Park City, UT',
     neighborhood: 'Old Town',
-    lat: 40.646661,
-    lng: -111.498524,
+    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/HighWestSkiers.jpg?width=1200'],
+    // OpenStreetMap's High West Saloon (way 242541174, owner, 2026-12-13),
+    // 16 m from the earlier point.
+    lat: 40.646576,
+    lng: -111.498673,
     summary: 'A ski-in whiskey saloon in Old Town.',
     ...sourced([
+      ['High West Saloon sits at the foot of Main Street, next to the Town Lift, per the Park City ski guide.', SKI_GUIDE],
+      ['High West Saloon is a place for a meal or a whiskey to warm up after skiing, per the Park City ski guide.', SKI_GUIDE],
+      ['High West Saloon can be reached on foot from Main Street, per the Park City ski guide.', SKI_GUIDE],
       ['High West Saloon on Park Avenue pours house whiskeys, cocktails and flights with mountain food for guests 21 and over.', MOVINGUTAH_DINING],
       ['High West Saloon occupies an old livery stable called The National Garage and the 1907 Ellsworth J. Beggs house.', HIGH_WEST_WIKI],
       ['The Ellsworth J. Beggs house beside High West Saloon is on the National Register of Historic Places.', HIGH_WEST_WIKI],
       ['High West distills its whiskey in Wanship, not at the Park Avenue saloon in Park City.', MOVINGUTAH_DINING],
+      ["High West Saloon sits at the bottom of the Quittin' Time ski run next to the Town Lift.", HIGHWEST_ABOUT],
     ]),
     free: false,
     typicalMinutes: 90,
@@ -1109,6 +1180,7 @@ const PLACES = [
     group: 'Viewpoint',
     address: '3000 UT-224, Park City, UT',
     neighborhood: 'SR-224 corridor',
+    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/McPolin_Farmstead_Park_City_Utah.jpeg?width=1200'],
     // OpenStreetMap's McPolin Barn (way 707072442); the owner's point was
     // 610 m east of it.
     lat: 40.677228,
@@ -1116,6 +1188,9 @@ const PLACES = [
     checkInRadiusMeters: 250,
     summary: 'A historic white barn and farmstead on the drive into town.',
     ...sourced([
+      ['McPolin Farm is a white barn and early-1900s farmstead at the entrance to Park City, per the Park City ski guide.', SKI_GUIDE],
+      ['McPolin Farm is a stop for photos and a walk in the open space, per the Park City ski guide.', SKI_GUIDE],
+      ['McPolin Farm sits on SR-224, between Mountain Village and Canyons Village, per the Park City ski guide.', SKI_GUIDE],
       ['McPolin Farmstead lies on the northern edge of Park City, on the west side of Highway 224.', MCPOLIN_WIKI],
       ["McPolin Farmstead's buildings date from about 1921 and later, including the dairy barn called the White Barn.", MCPOLIN_WIKI],
       ['The White Barn at McPolin Farmstead covers a footprint of about 100 by 35 feet.', MCPOLIN_WIKI],
@@ -1190,18 +1265,23 @@ const PLACES = [
     group: 'Museum',
     address: '528 Main St, Park City, UT',
     neighborhood: 'Main Street',
+    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Park_City_Museum_in_Park_City_Utah.JPG?width=1200'],
     // OpenStreetMap's Park City Museum (way 227960352); the owner's point
     // was 170 m south, by Miner's Park.
-    lat: 40.644602,
+    lat: 40.644603,
     lng: -111.49607,
     summary: 'Silver-mining to ski-town history on Main Street.',
     ...sourced([
+      ["Park City Museum is the town's history museum, inside the 1885 City Hall on Main Street, per the Park City ski guide.", SKI_GUIDE],
+      ['Park City Museum shows mining and ski exhibits and the old territorial jail in the basement, per the Park City ski guide.', SKI_GUIDE],
+      ['Park City Museum can be reached on foot from anywhere on Main Street, per the Park City ski guide.', SKI_GUIDE],
       ['In February 2026, the Park City Museum became a Smithsonian Affiliate.', PCSC_MUSEUMS],
       ["The Park City Museum's interactive exhibits explore the region's mining past and the Skier Subway.", PCSC_MUSEUMS],
       ['The Park City Museum keeps the original territorial jail in the basement of the old City Hall.', PCSC_MUSEUMS],
       ['The Park City Museum on Main Street occupies a building that once housed City Hall.', VISITUTAH_ARTS],
       ['The Park City Museum displays a refurbished 1926 fire engine.', VISITUTAH_ARTS],
       ['The Park City Museum shows a seat from the mine train that once carried skiers into the mountain.', HPCA_HISTORY],
+      ["Park City Museum's City Hall building kept its front facade and Territorial Jail through the Great Fire of 1898.", PCHISTORY_ABOUT],
     ]),
     free: false,
     typicalMinutes: 75,
@@ -1212,8 +1292,11 @@ const PLACES = [
     group: 'Museum',
     address: '3419 Olympic Pkwy, Park City, UT',
     neighborhood: 'Olympic Park',
-    lat: 40.71272,
-    lng: -111.5613,
+    // OpenStreetMap's Utah Olympic Park (node 4029503397, owner,
+    // 2026-12-13), 61 m from the earlier point (which the Alf Engen Ski
+    // Museum keeps).
+    lat: 40.712398,
+    lng: -111.561888,
     checkInRadiusMeters: 300,
     images: [
       'https://commons.wikimedia.org/wiki/Special:FilePath/Utah%20Olympic%20Park%20%2839134317800%29.jpg?width=1200',
@@ -1223,12 +1306,16 @@ const PLACES = [
     ],
     summary: 'A 2002 Olympic Winter Games venue with museums and a bobsled track.',
     ...sourced([
+      ['Utah Olympic Park was the 2002 Olympic ski-jumping, bobsled, luge and skeleton venue, where athletes still train, per the Park City ski guide.', SKI_GUIDE],
+      ['Utah Olympic Park is a place to see the ski-jump ramps, walk the grounds and visit the Alf Engen Ski Museum and the 2002 Olympic museum, per the Park City ski guide.', SKI_GUIDE],
+      ['Utah Olympic Park can be reached by car or bus on SR-224, per the Park City ski guide.', SKI_GUIDE],
       ['Utah Olympic Park was a venue of the 2002 Olympic Winter Games.', UOP_WIKI],
       ['Visitors to Utah Olympic Park can ride the bobsled track, see freestyle shows, visit the museums and ride the zip line.', THETRAVEL_PC],
       ['In 2002, Utah Olympic Park hosted bobsleigh, skeleton, luge, ski jumping and Nordic combined events.', UOP_WIKI],
       ['Construction of Utah Olympic Park began after a groundbreaking ceremony on May 29, 1991.', UOP_WIKI],
       ['The bobsled and luge track at Utah Olympic Park was completed on December 28, 1996.', UOP_WIKI],
       ['The Utah Winter Sports Park took the name Utah Olympic Park in spring 2000.', UOP_WIKI],
+      ['Utah Olympic Park houses the Alf Engen Ski Museum and the Eccles Salt Lake 2002 Olympic Winter Games Museum inside the Joe Quinney Winter Sports Center.', UOP_WIKI],
     ]),
     free: false,
     typicalMinutes: 120,
@@ -1239,7 +1326,7 @@ const PLACES = [
     group: 'Museum',
     address: '3419 Olympic Pkwy, Park City, UT',
     neighborhood: 'Olympic Park',
-    // Same point as Utah Olympic Park: the museum is inside the same complex.
+    // Keeps the earlier Utah Olympic Park point: the museum is inside the same complex.
     lat: 40.71272,
     lng: -111.5613,
     checkInRadiusMeters: 300,
@@ -1363,4 +1450,10 @@ const PLACES = [
   }),
 ];
 
-export const PARK_CITY_LANDMARKS = PLACES;
+// The ski guide's runs, lifts and lodges (2026-12-14) come after the
+// owner's places.
+export const PARK_CITY_LANDMARKS_BASE = [...PLACES, ...buildSkiPlaces({ place, sourced })];
+
+// `mission` (owner, 2026-12-14): every new and enriched ski guide place has
+// one, from src/data/missions.parkcity.js (scripts/apply-parkcity-missions.mjs).
+export const PARK_CITY_LANDMARKS = PARK_CITY_LANDMARKS_BASE.map((l) => (PARK_CITY_MISSIONS[l.id] ? { ...l, mission: PARK_CITY_MISSIONS[l.id] } : l));

@@ -3,6 +3,30 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Park City ski guide (2026-12-14, NOT verified live)
+
+- **What:** the Park City ski guide, December 12, 2026 edition. It lives at
+  `public/guides/` and `api/_lib/parkCityGuide.js`.
+- **Google Place IDs still needed:** Miners Camp, Mid-Mountain Lodge, Red
+  Pine Lodge, Summit House and Grand Summit Hotel (and check High West
+  Saloon). Run `GOOGLE_PLACES_API_KEY=... node
+  scripts/match-rating-sources.mjs --region=park-city --dry-run`; the API key
+  was not available to the agent.
+- **Not yet confirmed on the official trail map:** Ecstasy, Tommyknocker
+  Carpet and Hot Shot Carpet (the resort site blocked automated fetch).
+- **Derived pins:** Bonanza Access and McConkey's Bowl have no OSM piste, so
+  their pins are derived.
+- **Places with 4 facts (need a fifth):** first-time-run-park-city,
+  snow-dancer-canyons, ecstasy-canyons, hot-shot-carpet-canyons.
+- **Photos:** most runs, lifts and lodges have none.
+- **Mid-Mountain Lodge year conflict:** the guide says 1898, the resort page
+  says built 1896. Settle on a sourced year.
+- **Not checked:** a live Mapr answer on a phone.
+- **Onboarding:** the onboarding day builder can now pick Quicksilver Gondola
+  and route a car to an on-mountain terminal; a one-line filter in `buildDay`
+  (`src/screens/officialOnboardingSteps.js`) excluding `skiRun`, `lift` and
+  lift-only places would fix it. Left out of this PR's scope.
+
 ## Phone verification at sign-up turned off (2026-12-11)
 
 - **Why:** the owner is testing onboarding with fake accounts: any email +
