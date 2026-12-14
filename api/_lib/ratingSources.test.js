@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { normalizeGoogle, GOOGLE_MAX_SNIPPETS } from './ratingSources.js';
+import { normalizeGoogle, GOOGLE_MAX_SNIPPETS, googleErrorDetail, GOOGLE_ERROR_MESSAGE_CHARS } from './ratingSources.js';
 
 describe('normalizeGoogle', () => {
   it('keeps author attribution and trims long reviews', () => {
@@ -52,5 +52,20 @@ describe('normalizeGoogle', () => {
   });
   it('drops non-https links', () => {
     expect(normalizeGoogle({ rating: 4, userRatingCount: 3, googleMapsUri: 'javascript:alert(1)' })).toBeNull();
+  });
+});
+
+describe('googleErrorDetail (the log line for a failed Google call)', () => {
+  it("puts Google's status word first, then the start of its message", () => {
+    const body = JSON.stringify({ error: { code: 429, message: 'x'.repeat(500), status: 'RESOURCE_EXHAUSTED', details: [{ reason: 'RATE_LIMIT_EXCEEDED' }] } });
+    const d = googleErrorDetail(body);
+    expect(d.startsWith('RESOURCE_EXHAUSTED: x')).toBe(true);
+    expect(d.length).toBe('RESOURCE_EXHAUSTED: '.length + GOOGLE_ERROR_MESSAGE_CHARS);
+  });
+  it('copes with no message, no status, or a body that is not JSON', () => {
+    expect(googleErrorDetail(JSON.stringify({ error: { code: 403, status: 'PERMISSION_DENIED' } }))).toBe('PERMISSION_DENIED');
+    expect(googleErrorDetail(JSON.stringify({ error: { message: 'Bad  request\n here' } }))).toBe('Bad request here');
+    expect(googleErrorDetail('<html>502 Bad Gateway</html>')).toBe('<html>502 Bad Gateway</html>');
+    expect(googleErrorDetail('')).toBe('');
   });
 });

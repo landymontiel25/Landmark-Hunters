@@ -213,13 +213,13 @@ describe('Landmarks tab', () => {
   }, 60000);
 
   // Owner, 2026-12-08 (replaces 2026-11-08's "Google only"): every card shows
-  // a rating line: Google's (or "No Google reviews yet"), the Landmark Hunters
-  // average with its count beside it, and a placeholder while Google's is on
-  // its way.
+  // Google's rating, the Landmark Hunters average with its count beside it,
+  // and a placeholder while Google's is on its way. Since 2026-12-14 a card
+  // shows nothing for Google when it has none or the lookup failed.
   const lines = () => [...el.querySelectorAll('.landmark-row')].map((r) => r.querySelector('.ratings-inline'));
   const shown = (line) => [...line.querySelectorAll('[data-source]')].map((n) => n.dataset.source);
 
-  it('every card shows Google\'s rating or "No Google reviews yet", and the Landmark Hunters average', async () => {
+  it('every card shows Google\'s rating when it has one, and the Landmark Hunters average', async () => {
     const { ALL_LANDMARKS } = await import('../data/regions');
     const ratings = Object.fromEntries(ALL_LANDMARKS.filter((_, i) => i % 2 === 0).map((l) => [l.id, { avg: 4.2, count: 3 }]));
     const google = (l) => (l.name.length % 3 === 0 ? { google: { rating: 4.6, count: 120, url: 'https://maps.google.com/?cid=1' }, googleNoRating: false } : { google: null, googleNoRating: true });
@@ -228,8 +228,8 @@ describe('Landmarks tab', () => {
     expect(all).toHaveLength(25);
     all.forEach((line) => {
       expect(line).toBeTruthy();
-      expect(shown(line).length).toBeGreaterThan(0);
       expect(shown(line)).not.toContain('pending');
+      expect(line.textContent).not.toContain('No Google reviews yet');
     });
     const flat = all.flatMap(shown);
     expect(flat).toContain('landmarkHunters');
@@ -243,15 +243,15 @@ describe('Landmarks tab', () => {
     expect(card.querySelector('.lr-rate-row .ratings-inline')).toBeTruthy();
   }, 60000);
 
-  it('a card says "No Google reviews yet" when Google has none, "Google Maps rating couldn\'t load" when the lookup failed, and a pending lookup shows a placeholder', async () => {
+  it('a card shows nothing for Google when it has none or the lookup failed (owner, 2026-12-14), and a pending lookup shows a placeholder', async () => {
     await renderIt({ realCardLine: true, pageAnswer: () => ({ google: null, googleNoRating: true }) });
-    lines().forEach((line) => expect(line.textContent).toBe('No Google reviews yet'));
+    lines().forEach((line) => expect(line.textContent).toBe(''));
     el.remove();
     vi.resetModules();
     await renderIt({ realCardLine: true, pageAnswer: () => ({ google: null, googleNoRating: false, failed: true }) });
     lines().forEach((line) => {
-      expect(line.textContent).toBe("Google Maps rating couldn't load");
-      expect(shown(line)).toEqual(['failed']);
+      expect(line.textContent).toBe('');
+      expect(shown(line)).toEqual([]);
     });
     el.remove();
     vi.resetModules();
@@ -310,7 +310,7 @@ describe('Landmarks tab', () => {
     // Typing waits, so only the results you stop on are looked up.
     expect(last.opts.delayMs).toBe(500);
     expect(lines().length).toBeGreaterThan(0);
-    lines().forEach((line) => expect(line.textContent).toBe('No Google reviews yet'));
+    lines().forEach((line) => expect(line.textContent).toBe(''));
   }, 60000);
 
   it('For Me on the Test tab: the same list, For Me locked on, no subtabs', async () => {

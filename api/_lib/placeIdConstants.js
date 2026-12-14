@@ -12,6 +12,12 @@ export const PLACE_ID_REFRESH_MS = 365 * DAY_MS;
 // because Google's data (and our catalog's coordinates) improve over time.
 export const PLACE_ID_NO_MATCH_RETRY_MS = 30 * DAY_MS;
 
+// A Text Search that failed with a 429 or 5xx (the daily SearchTextRequest
+// cap, docs/photos.md "Owner setup") is not tried again for this long, so one
+// exhausted day doesn't spend every view on a search that can't work
+// (catalogRatingMatch.js, 2026-12-14).
+export const SEARCH_FAILED_RETRY_MS = 6 * 60 * 60 * 1000;
+
 // Firestore collection (Admin SDK only; rules deny all client access).
 export const PLACE_ID_COLLECTION = 'place_ids';
 

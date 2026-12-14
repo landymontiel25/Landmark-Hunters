@@ -33,9 +33,10 @@ describe('LandmarkSummarySheet: Google\'s line', () => {
     expect(line.previousElementSibling.classList.contains('pb-sheet-name')).toBe(true);
   });
 
-  it('says "No Google reviews yet" when Google has none, and holds a placeholder while it loads', async () => {
+  it('shows no line when Google has none (owner, 2026-12-14), and holds a placeholder while it loads', async () => {
     let dialog = await render({ status: 'done', google: null });
-    expect(dialog.querySelector('.pb-sheet-rating').textContent).toBe('No Google reviews yet');
+    expect(dialog.querySelector('.pb-sheet-rating')).toBeNull();
+    expect(dialog.textContent).not.toContain('No Google reviews yet');
     act(() => root.unmount());
     container.remove();
     dialog = await render({ status: 'loading', google: null });

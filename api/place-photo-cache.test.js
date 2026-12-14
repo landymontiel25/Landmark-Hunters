@@ -23,6 +23,11 @@ const fakeDb = {
         if (opts?.merge) store.set(`${c}/${id}`, { ...store.get(`${c}/${id}`), ...d });
         else store.set(`${c}/${id}`, { ...d, verifiedAt: { toMillis: () => Date.now() } });
       },
+      // markSearchFailed creates its doc only when there is none.
+      create: async (d) => {
+        if (store.has(`${c}/${id}`)) throw new Error('ALREADY_EXISTS');
+        store.set(`${c}/${id}`, d);
+      },
       delete: async () => void store.delete(`${c}/${id}`),
     }),
   }),
@@ -168,6 +173,70 @@ describe('place-ID cache', () => {
     const id = await catalogGooglePlaceId({ region: 'sf', id: 'lm1', name: CQ.name, lat: 39.9496, lng: -75.1503, categories: ['history-culture'] }, { read: async () => store.get(KEY), write: vi.fn(), search });
     expect(search).toHaveBeenCalled();
     expect(id).toBe('ChIJrate');
+  });
+
+  // 2026-12-14: a rating search Google refuses (the daily SearchTextRequest
+  // cap) leaves a marker the rating waits out; every other reader ignores it.
+  describe('a rating search that failed with a 429', () => {
+    const lm = { region: 'sf', id: 'lm1', name: CQ.name, lat: 39.9496, lng: -75.1503, categories: ['history-culture'] };
+    const quota = () => {
+      const e = new Error('google search 429: RESOURCE_EXHAUSTED');
+      e.status = 429;
+      return e;
+    };
+
+    it("writes a 'search-failed' marker, waits it out without searching, and the photo route ignores it", async () => {
+      const { catalogGooglePlaceId, SearchUnavailableError } = await import('./_lib/catalogRatingMatch.js');
+      const failing = vi.fn(async () => {
+        throw quota();
+      });
+      await expect(catalogGooglePlaceId(lm, { search: failing })).rejects.toThrow('429');
+      expect(store.get(KEY)).toMatchObject({ status: 'search-failed', placeId: null, origin: 'rating' });
+      expect(Number.isFinite(store.get(KEY).failedAt)).toBe(true);
+      // The next views wait: no Google call at all.
+      const again = vi.fn(async () => [{ id: 'ChIJrate', name: CQ.name, lat: 39.9496, lng: -75.1503 }]);
+      await expect(catalogGooglePlaceId(lm, { search: again })).rejects.toBeInstanceOf(SearchUnavailableError);
+      expect(again).not.toHaveBeenCalled();
+      // Past the wait, it searches again.
+      store.set(KEY, { ...store.get(KEY), failedAt: Date.now() - 7 * 60 * 60 * 1000 });
+      expect(await catalogGooglePlaceId(lm, { search: again })).toBe('ChIJrate');
+      expect(store.get(KEY)).toMatchObject({ status: 'ok', placeId: 'ChIJrate' });
+      expect(store.get(KEY).failedAt).toBeUndefined();
+    });
+
+    it('the photo route treats the marker as no doc: it searches, serves the photo and stores its ID', async () => {
+      const { catalogGooglePlaceId } = await import('./_lib/catalogRatingMatch.js');
+      await expect(catalogGooglePlaceId(lm, { search: async () => { throw quota(); } })).rejects.toThrow('429');
+      mockApi();
+      expect((await call(CQ)).json.url).toBe(PHOTO_URI);
+      expect(calls('searchText')).toHaveLength(1);
+      expect(store.get(KEY)).toMatchObject({ status: 'ok', placeId: 'ChIJnew', origin: 'photo' });
+      // And the rating reads that ID with no search.
+      const search = vi.fn();
+      expect(await catalogGooglePlaceId(lm, { search })).toBe('ChIJnew');
+      expect(search).not.toHaveBeenCalled();
+    });
+
+    it("on another writer's doc only the mark is added: its status and photo verdict stay", async () => {
+      const { catalogGooglePlaceId } = await import('./_lib/catalogRatingMatch.js');
+      const photoNoMatch = { status: 'no-match', placeId: null, matchedName: CQ.name, lat: 39.9496, lng: -75.1503, v: 2, origin: 'photo', verifiedAt: { toMillis: () => Date.now() } };
+      store.set(KEY, photoNoMatch);
+      await expect(catalogGooglePlaceId(lm, { search: async () => { throw quota(); } })).rejects.toThrow('429');
+      expect(store.get(KEY)).toMatchObject({ status: 'no-match', origin: 'photo', v: 2 });
+      expect(Number.isFinite(store.get(KEY).failedAt)).toBe(true);
+      // The photo route still trusts its own no-match: no search.
+      mockApi();
+      expect((await call(CQ)).json.url).toBeNull();
+      expect(calls('searchText')).toHaveLength(0);
+    });
+
+    it('a 400 is not a quota: no marker', async () => {
+      const { catalogGooglePlaceId } = await import('./_lib/catalogRatingMatch.js');
+      const bad = new Error('google search 400');
+      bad.status = 400;
+      await expect(catalogGooglePlaceId(lm, { search: async () => { throw bad; } })).rejects.toThrow('400');
+      expect(store.get(KEY)).toBeUndefined();
+    });
   });
 
   // Neither writer replaces the other's no-match, or they would undo each

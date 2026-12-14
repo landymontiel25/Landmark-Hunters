@@ -23,22 +23,16 @@ export const RATINGS_FLAGS = {
   landmarkHunters: true,
 };
 
-// The one empty state wherever ratings show: a card, a search result, the
-// rating under a landmark's title and its Ratings section (owner, 2026-12-08:
-// never a blank or a vanishing section).
-export const NO_RATINGS_TEXT = 'No ratings yet';
-// The one empty state of Google's line wherever a landmark shows (owner,
-// 2026-12-08): Google has no rating for the place, or its lookup gave none.
+// No empty-state text wherever ratings show (owner, 2026-12-14): a card, a
+// search result, the rating under a landmark's title and its Ratings
+// section show nothing when there is no rating ("No ratings yet" is gone).
 // Google's line always pairs the rating with its review count, and the
 // Landmark Hunters average stays a separate line (GoogleRatingLine.jsx).
-export const GOOGLE_EMPTY_TEXT = 'No Google reviews yet';
+// When Google has no rating, or its lookup failed, the line shows nothing
+// (owner, 2026-12-14: no empty-state or error text where a rating goes).
 // Google's line when you're signed out: no lookup is made, so it can't say
 // Google has none (2026-12-08).
 export const GOOGLE_SIGNED_OUT_TEXT = 'Sign in to see Google reviews';
-// Google's line when its lookup failed or was paused (a 401/429/503, a
-// network error, or no answer in time), on every surface: it can't say
-// Google has none.
-export const GOOGLE_FAILED_TEXT = "Google Maps rating couldn't load";
 
 // Review excerpts on a landmark page (GoogleReviewExcerpts): the server sends
 // the newest 3 (GOOGLE_MAX_SNIPPETS in api/_lib/ratingSources.js).
@@ -97,7 +91,7 @@ export const hasRating = (r) => !!r && Number.isFinite(r.rating) && Number.isFin
 // useLandmarkRatings' result ({ status, sources }) as GoogleRatingLine's
 // props: { status, google }, google only when it has a rating and a count.
 // status 'signedOut' when no lookup was made because you're signed out,
-// 'failed' when the lookup failed or was paused.
+// 'failed' when the lookup failed (GoogleRatingLine shows nothing for it).
 export function googleLineProps(result) {
   if (!result || result.status === 'off') return { status: 'off', google: null };
   if (result.status !== 'done') return { status: result.status || 'loading', google: null };

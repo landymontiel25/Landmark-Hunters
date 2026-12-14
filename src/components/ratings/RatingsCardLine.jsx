@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { useLandmarkRatings } from '../../lib/useLandmarkRatings';
-import { RATINGS_FLAGS, NO_RATINGS_TEXT, communityLabel, formatCommunity, hasCommunity, hasRating } from '../../lib/ratingSources';
+import { RATINGS_FLAGS, communityLabel, formatCommunity, hasCommunity, hasRating } from '../../lib/ratingSources';
 import GoogleRatingLine from './GoogleRatingLine';
 
 // A landmark card's ratings, as tags in the card's meta row (owner,
@@ -10,14 +10,15 @@ import GoogleRatingLine from './GoogleRatingLine';
 //   (Google's content set apart from other content); a small placeholder
 //   while it's on its way (`pending`, or this card's own lookup), never a
 //   blank, in the same tag box as the answer so nothing moves when it
-//   lands; "No Google reviews yet" when Google has none; "Google Maps
-//   rating couldn't load" when the lookup failed or was paused; "Sign in to
-//   see Google reviews" when you're signed out (`signedOut`, or a lookup
-//   that wasn't made for that reason).
+//   lands; nothing when Google has none or the lookup failed (owner,
+//   2026-12-14: never an error or empty-state line); "Sign in to see Google
+//   reviews" when you're signed out (`signedOut`, or a lookup that wasn't
+//   made for that reason).
 // - The app's own: "⭐ 4.3 · 12 Landmark Hunters ratings" (`community`, the
 //   landmark_ratings { avg, count } from RatingsContext; no network call),
 //   its own tag beside Google's.
-// - With Google's switch off and no average: "No ratings yet".
+// - With Google's switch off and no average: nothing (owner, 2026-12-14; it
+//   was "No ratings yet").
 // `fetchOwn: false` (the Landmarks list): the card never looks itself up, it
 // only shows what the list preloaded for the current and next page.
 // `preloaded`: sources the list already fetched, shown as-is with no second call.
@@ -42,11 +43,6 @@ function RatingsCardLine({ landmark, community = null, pending = false, flags = 
       {lh && (
         <span className="tag rating-tag ratings-chip-lh" data-source="landmarkHunters" role="img" aria-label={communityLabel(lh)}>
           {'⭐'} {formatCommunity(lh)}
-        </span>
-      )}
-      {!googleOn && !lh && (
-        <span className="tag rating-tag ratings-none" data-source="none">
-          {NO_RATINGS_TEXT}
         </span>
       )}
     </span>

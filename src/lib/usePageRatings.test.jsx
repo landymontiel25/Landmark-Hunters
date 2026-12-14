@@ -75,7 +75,7 @@ describe('usePageRatings', () => {
     expect(latest).toEqual({});
   });
 
-  it('keeps a failed or paused answer too, so the card settles on "No ratings yet" or the community average (owner, 2026-12-08)', async () => {
+  it('keeps a failed or paused answer too, so the card settles (on nothing for Google, or the community average) instead of waiting forever', async () => {
     answers.a = g(4.0, 10);
     answers.b = { google: null, googleNoRating: false, failed: true };
     await mount({ current: [lm('a'), lm('b'), lm('c')], next: [] });

@@ -6,7 +6,8 @@ vi.mock('./_lib/usageQuota.js', async (orig) => ({ ...(await orig()), takeDailyQ
 vi.mock('./_lib/verifyAuth.js', () => ({ verifyIdToken: async () => (signedIn ? { uid: 'me' } : null) }));
 vi.mock('./_lib/rateLimit.js', () => ({ isRateLimited: () => false }));
 
-const { default: handler, _setRatingIds, _setCustomLookup, _setCatalogLookup } = await import('./landmark-ratings.js');
+const { default: handler, _setRatingIds, _setCustomLookup, _setCatalogLookup, cannotHaveGoogleListing } = await import('./landmark-ratings.js');
+const { catalogGooglePlaceId } = await import('./_lib/catalogRatingMatch.js');
 
 const GOOGLE_OK = {
   rating: 4.7,
@@ -24,8 +25,10 @@ const GOOGLE_OK = {
 };
 const json = (body, status = 200) => ({ ok: status < 400, status, json: async () => body, text: async () => JSON.stringify(body) });
 let google;
+let search = async () => json({ places: [] });
 const fetchMock = vi.fn(async (url) => {
   const u = String(url);
+  if (u.includes('places:searchText')) return search();
   if (u.includes('places.googleapis.com')) return google();
   throw new Error(`unexpected ${u}`);
 });
@@ -42,6 +45,7 @@ beforeEach(() => {
   _setRatingIds({ 'philly/liberty-bell-center': { googlePlaceId: 'ChIJabc' } });
   _setCatalogLookup(async () => null);
   google = async () => json(GOOGLE_OK);
+  search = async () => json({ places: [] });
   vi.stubGlobal('fetch', fetchMock);
   fetchMock.mockClear();
 });
@@ -139,6 +143,87 @@ describe('api/landmark-ratings', () => {
       throw new Error('google search 503');
     });
     expect((await call({ region: 'custom', id: 'custom-1-a' })).body.googleNoRating).toBe(false);
+  });
+
+  // 2026-12-14: Google Maps has no listing for a ski run, and searching for
+  // one spent the daily Text Search cap the lifts and restaurants need.
+  it('a ski run with no known ID is answered "no Google rating" without any search', async () => {
+    const lookup = vi.fn(async () => 'ChIJrun');
+    _setCatalogLookup(lookup);
+    const { code, body } = await call({ region: 'park-city', id: 'blueslip-bowl-park-city', name: 'Blueslip Bowl', lat: '40.623082', lng: '-111.530018' });
+    expect(code).toBe(200);
+    expect(lookup).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(body.sources.google).toBeNull();
+    expect(body.googleNoRating).toBe(true);
+  });
+
+  it('a lift still looks itself up', async () => {
+    const lookup = vi.fn(async () => 'ChIJlift');
+    _setCatalogLookup(lookup);
+    const { body } = await call({ region: 'park-city', id: 'mcconkeys-express-park-city', name: "McConkey's Express", lat: '40.62', lng: '-111.53' });
+    expect(lookup).toHaveBeenCalled();
+    expect(body.sources.google).toMatchObject({ rating: 4.7, count: 1234 });
+  });
+
+  it('cannotHaveGoogleListing: runs only', () => {
+    expect(cannotHaveGoogleListing({ skiRun: { level: 'green' } })).toBe(true);
+    expect(cannotHaveGoogleListing({ parkCityGroup: 'Run' })).toBe(true);
+    expect(cannotHaveGoogleListing({ parkCityGroup: 'Lift', lift: {} })).toBe(false);
+    expect(cannotHaveGoogleListing({ parkCityGroup: 'Eating' })).toBe(false);
+    expect(cannotHaveGoogleListing(null)).toBe(false);
+  });
+
+  it('a 429 from Text Search: a search-failed marker, a 200 the app shows as nothing, and the real status in the log, never the key', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    // Google's real 429 body: the status word comes after a long message and
+    // a details array, so a raw first-200-characters cut would miss it.
+    const LONG_429 = {
+      error: {
+        code: 429,
+        message:
+          "Quota exceeded for quota metric 'SearchTextRequest' and limit 'SearchTextRequest per day' of service 'places.googleapis.com' for consumer 'project_number:123456789012'.",
+        status: 'RESOURCE_EXHAUSTED',
+        details: [
+          { '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason: 'RATE_LIMIT_EXCEEDED', domain: 'googleapis.com', metadata: { quota_limit: 'SearchTextRequestPerDayPerProject', quota_metric: 'places.googleapis.com/search_text_requests', service: 'places.googleapis.com', consumer: 'projects/123456789012', quota_limit_value: '100' } },
+          { '@type': 'type.googleapis.com/google.rpc.Help', links: [{ description: 'Request a higher quota limit.', url: 'https://cloud.google.com/docs/quotas/help/request_increase' }] },
+        ],
+      },
+    };
+    search = async () => json(LONG_429, 429);
+    const markFailed = vi.fn(async () => {});
+    const write = vi.fn(async () => {});
+    _setCatalogLookup((l) => catalogGooglePlaceId(l, { read: async () => null, write, markFailed }));
+    try {
+      const { code, body } = await call({ region: 'miami', id: 'new-cafe', name: 'New Cafe', lat: '25.78', lng: '-80.13' });
+      expect(code).toBe(200);
+      expect(body.sources.google).toBeNull();
+      // Not "no rating": the app shows nothing and asks again on a later view.
+      expect(body.googleNoRating).toBe(false);
+      expect(markFailed).toHaveBeenCalledWith('miami__new-cafe', expect.objectContaining({ create: true }));
+      expect(write).not.toHaveBeenCalled();
+      const line = warn.mock.calls.map((c) => c.join(' ')).find((l) => l.includes('catalog match failed'));
+      expect(line).toContain('google search 429 RESOURCE_EXHAUSTED: Quota exceeded for quota metric');
+      expect(line).not.toContain('details');
+      expect(line.length).toBeLessThan(400);
+      expect(warn.mock.calls.flat().join(' ')).not.toContain('g-secret-key');
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("Google's Place Details error is logged with its status and body", async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    google = async () => json({ error: { code: 403, status: 'PERMISSION_DENIED' } }, 403);
+    try {
+      await call({ region: 'philly', id: 'liberty-bell-center' });
+      const line = warn.mock.calls.map((c) => c.join(' ')).find((l) => l.includes('google failed'));
+      expect(line).toContain('403');
+      expect(line).toContain('PERMISSION_DENIED');
+      expect(line).not.toContain('g-secret-key');
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it('needs sign-in, and rejects a bad landmark id', async () => {

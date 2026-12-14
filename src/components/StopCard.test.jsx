@@ -82,17 +82,17 @@ describe('Itinerary stop card (owner, 2026-11-14)', () => {
     expect(onRemove).toHaveBeenCalledOnce();
   });
 
-  it('says "No Google reviews yet" when Google has no rating, and that it couldn\'t load when the lookup failed, never "New" or a blank', async () => {
+  it('shows nothing for Google when it has no rating or the lookup failed, never "New" or an error line (owner, 2026-12-14)', async () => {
     load.mockImplementation((l, o) => Promise.resolve(o?.detail ? { google: null } : { google: null, googleNoRating: true }));
     let { el } = await render();
     await act(async () => {});
-    expect(el.querySelector('.it-stop-rating').textContent).toBe('No Google reviews yet');
+    expect(el.querySelector('.it-stop-rating')).toBeNull();
     container.remove();
     load.mockImplementation(() => Promise.resolve({ google: null, googleNoRating: false, failed: true }));
     ({ el } = await render());
     await act(async () => {});
-    expect(el.querySelector('.it-stop-rating').textContent).toBe("Google Maps rating couldn't load");
-    expect(el.querySelector('.it-stop-rating').dataset.source).toBe('failed');
+    expect(el.querySelector('.it-stop-rating')).toBeNull();
+    expect(el.textContent).not.toMatch(/couldn.t load|could not load|failed to load|No Google reviews yet/i);
   });
 
   it('holds the line with a placeholder while Google loads, and has no line for a place found on the web', async () => {
@@ -107,7 +107,7 @@ describe('Itinerary stop card (owner, 2026-11-14)', () => {
 
   // Owner, 2026-12-08: Show more's Ratings section always shows, with the
   // Landmark Hunters average the trip screen passes in.
-  it('Show more\'s Ratings section shows the Landmark Hunters average, or Google\'s empty line, never a blank', async () => {
+  it('Show more\'s Ratings section shows the Landmark Hunters average, and no section at all when there is nothing to show (owner, 2026-12-14)', async () => {
     load.mockImplementation(() => Promise.resolve({ google: null, googleNoRating: true }));
     let { el } = await render(STOP, { community: { avg: 4.5, count: 6 } });
     await act(async () => el.querySelector('.it-stop-more').click());
@@ -117,10 +117,9 @@ describe('Itinerary stop card (owner, 2026-11-14)', () => {
     ({ el } = await render());
     await act(async () => el.querySelector('.it-stop-more').click());
     await act(async () => {});
-    // No average: Google's answer still shows ("No ratings yet" is only for
-    // a section with no Google answer at all; RatingsSection).
-    expect(el.querySelector('.ratings-section [data-source="landmarkHunters"]')).toBeNull();
-    expect(el.querySelector('.ratings-section .ratings-google-empty').textContent).toBe('No Google reviews yet');
+    // No average and Google has none: nothing, not an empty line.
+    expect(el.querySelector('.ratings-section')).toBeNull();
+    expect(el.textContent).not.toContain('No Google reviews yet');
   });
 
   it('says Free or Needs a ticket, never "costs money" or a price, and Time Spent: ~x', () => {

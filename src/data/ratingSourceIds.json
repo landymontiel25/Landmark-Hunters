@@ -1,4 +1,76 @@
 {
+  "abacos/abaco-beach-resort": {
+    "googlePlaceId": "ChIJETiu7vCCJIkRO73N8jSKtmg"
+  },
+  "abacos/abaco-inn": {
+    "googlePlaceId": "ChIJR_gTZF6dJIkRvWvO6a7kNZE"
+  },
+  "abacos/albert-lowe-museum": {
+    "googlePlaceId": "ChIJRXtsvOOEI4kRf8Ap9X6Cl6M"
+  },
+  "abacos/albury-brothers-boatbuilding": {
+    "googlePlaceId": "ChIJE0P2vrViI4kR1CT9_vI_GuA"
+  },
+  "abacos/alburys-sail-shop": {
+    "googlePlaceId": "ChIJQR_uebViI4kR-vVVk7Z-UMA"
+  },
+  "abacos/bluff-house": {
+    "googlePlaceId": "ChIJiQ1_tyWFI4kRdp13YAzHcPE"
+  },
+  "abacos/byrle-patterson-memorial-garden": {
+    "googlePlaceId": "ChIJ5amYPgCdJIkRRkjoYRoqqO8"
+  },
+  "abacos/coco-bay": {
+    "googlePlaceId": "ChIJf_1C-RWFI4kRxpspFv96hi0"
+  },
+  "abacos/elbow-reef-lighthouse": {
+    "googlePlaceId": "ChIJERFXM6SdJIkR3Bc98by_eHE"
+  },
+  "abacos/firefly-sunset-resort": {
+    "googlePlaceId": "ChIJCw-n5_2cJIkRDCjq2YUTUi8"
+  },
+  "abacos/fowl-cays-national-park": {
+    "googlePlaceId": "ChIJ_5trj-N8I4kRE0RhtKqvuLU"
+  },
+  "abacos/gillam-bay": {
+    "googlePlaceId": "ChIJKw39Q-6EI4kRuPlC9ZsK94o"
+  },
+  "abacos/grabbers": {
+    "googlePlaceId": "ChIJrStv4K9-I4kRCcBqJbv2aFc"
+  },
+  "abacos/great-guana-cay-atlantic-beach": {
+    "googlePlaceId": "ChIJleRGKa9-I4kR_6imjm8ZqDQ"
+  },
+  "abacos/great-guana-cay-settlement": {
+    "googlePlaceId": "ChIJIY5cAbR-I4kRviAqLBPdxHQ"
+  },
+  "abacos/hope-town-harbour": {
+    "googlePlaceId": "ChIJHTGp9qadJIkRzSL759zR0nI"
+  },
+  "abacos/hope-town-inn-marina": {
+    "googlePlaceId": "ChIJleSJqaedJIkRSBIAj0cI-hc"
+  },
+  "abacos/joes-studio": {
+    "googlePlaceId": "ChIJ3ejKl7ViI4kRLZRHAj1-Pt0"
+  },
+  "abacos/loyalist-memorial-sculpture-garden": {
+    "googlePlaceId": "ChIJHSlZXA-FI4kRPV8k9-h7UFQ"
+  },
+  "abacos/nippers": {
+    "googlePlaceId": "ChIJ1Qe0765-I4kRRFZ6txEn-W4"
+  },
+  "abacos/powell-cay": {
+    "googlePlaceId": "ChIJs7rUtgWUI4kRFYp_J-nu72M"
+  },
+  "abacos/tahiti-beach": {
+    "googlePlaceId": "ChIJT0RAApWcJIkRxrpfoOH9Kl4"
+  },
+  "abacos/tranquil-turtle-beach-bar": {
+    "googlePlaceId": "ChIJlbwSPPSFI4kRmqpoopJlMOI"
+  },
+  "abacos/wyannie-malone-historical-museum": {
+    "googlePlaceId": "ChIJlbYWyqWdJIkRgI3A4bBG1Uk"
+  },
   "aranjuez/aguatinta-restaurant": {
     "googlePlaceId": "ChIJW80BlL0FQg0RvdTqz1T-ttA"
   },
@@ -902,6 +974,9 @@
   "madrid/madrid-rio": {
     "googlePlaceId": "ChIJcUwpSw4nQg0RU_iJ8kfiBcU"
   },
+  "madrid/madring": {
+    "googlePlaceId": "ChIJSSmiWAAvQg0Re6VOXHpb5TY"
+  },
   "madrid/maison-glacee": {
     "googlePlaceId": "ChIJFadWanopQg0RXzfgRGyO4kg"
   },
@@ -1100,11 +1175,20 @@
   "miami/ancient-spanish-monastery": {
     "googlePlaceId": "ChIJv-QSpLqt2YgR7Da-jhWuV2o"
   },
+  "miami/arch-creek-park": {
+    "googlePlaceId": "ChIJW2Mvdoyt2YgR-dpbjVui0RQ"
+  },
+  "miami/aventura-mall": {
+    "googlePlaceId": "ChIJFdmwIfas2YgR-_QNr2_AO_c"
+  },
   "miami/azucar-ice-cream-little-havana": {
     "googlePlaceId": "ChIJJcjMuPC22YgR6qCdc4fpZ0I"
   },
   "miami/bacardi-building-youngarts": {
     "googlePlaceId": "ChIJt2yjjqm22YgRwJAS1tbbkYM"
+  },
+  "miami/bal-harbour-shops": {
+    "googlePlaceId": "ChIJfbGFlZ6y2YgR7CYFiAeb9QE"
   },
   "miami/ball-and-chain": {
     "googlePlaceId": "ChIJe4rXvvC22YgRpjGQg1PlJmM"
@@ -1126,6 +1210,9 @@
   },
   "miami/biltmore-golf-course": {
     "googlePlaceId": "ChIJN_mHKiC42YgRKgpoT84Yack"
+  },
+  "miami/biscayne-bay-boat-cruise": {
+    "googlePlaceId": "ChIJY_ZCYbu12YgRtqEEV53k11s"
   },
   "miami/biscayne-national-park": {
     "googlePlaceId": "ChIJK4Wkv7jb2YgRv7LTOSIRIRI"
@@ -1166,6 +1253,9 @@
   "miami/cape-florida-lighthouse": {
     "googlePlaceId": "ChIJSWdN2E3K2YgRHdwe2DVru2A"
   },
+  "miami/church-of-the-little-flower": {
+    "googlePlaceId": "ChIJdxRFUiG42YgRbdeL1P136pg"
+  },
   "miami/churchills-pub": {
     "googlePlaceId": "ChIJgeJwFl6x2YgR5_eN0kqVnso"
   },
@@ -1196,6 +1286,9 @@
   "miami/crandon-park-tennis-center": {
     "googlePlaceId": "ChIJsx_uwom12YgRTgFJATN-1xc"
   },
+  "miami/cubaocho": {
+    "googlePlaceId": "ChIJ9XMMw_C22YgR88_owccBXfo"
+  },
   "miami/deering-estate": {
     "googlePlaceId": "ChIJz5n5t9jF2YgRjza5I32Cz3w"
   },
@@ -1220,8 +1313,14 @@
   "miami/everglades-national-park": {
     "googlePlaceId": "ChIJ2wVsejCo0IgRlzEvdlY-4A8"
   },
+  "miami/faena-theater": {
+    "googlePlaceId": "ChIJeXuV_Gaz2YgRiPwJIhR7NK8"
+  },
   "miami/fairchild-tropical-botanic-garden": {
     "googlePlaceId": "ChIJu_e4BnTI2YgREAOg3GxMK8g"
+  },
+  "miami/fontainebleau-miami-beach": {
+    "googlePlaceId": "ChIJa9H1aRWz2YgRViJgfHukwNg"
   },
   "miami/freedom-tower": {
     "googlePlaceId": "ChIJQYc31KG22YgRSGPrHL_dpiQ"
@@ -1267,6 +1366,9 @@
   },
   "miami/hillstone-restaurant": {
     "googlePlaceId": "ChIJwTATX5e32YgRNCr4N3Sw1yg"
+  },
+  "miami/historic-hampton-house": {
+    "googlePlaceId": "ChIJixrzU9-w2YgRybupVdVnXbc"
   },
   "miami/historymiami-museum": {
     "googlePlaceId": "ChIJg8qVGJq22YgRgnRfn3-HvOY"
@@ -1355,6 +1457,12 @@
   "miami/merrick-house": {
     "googlePlaceId": "ChIJi4dojYi32YgR3IB4PvqGuTs"
   },
+  "miami/miami-beach-art-deco-historic-district": {
+    "googlePlaceId": "ChIJedPTTwC12YgROC9wu3oZdAw"
+  },
+  "miami/miami-beach-bandshell": {
+    "googlePlaceId": "ChIJ9bclqMKy2YgRr00sETb0tIU"
+  },
   "miami/miami-beach-boardwalk": {
     "googlePlaceId": "ChIJAbRY_GGz2YgRqSa_i75G6mk"
   },
@@ -1394,11 +1502,23 @@
   "miami/museum-of-graffiti": {
     "googlePlaceId": "ChIJLak3qiC32YgRLgUwpvrqlzc"
   },
+  "miami/museum-of-sex-miami": {
+    "googlePlaceId": "ChIJW3Yjqt632YgRmYAjvoL8OAY"
+  },
+  "miami/new-world-center": {
+    "googlePlaceId": "ChIJGSSuBIW02YgRF32aw7i-qTY"
+  },
+  "miami/newport-fishing-pier": {
+    "googlePlaceId": "ChIJLajkdxit2YgRXvvRh0dxkag"
+  },
   "miami/news-cafe": {
     "googlePlaceId": "ChIJx-r_mZK02YgRkb5R4DklTs4"
   },
   "miami/no-name-harbor": {
     "googlePlaceId": "ChIJ9yJAG0fK2YgRkYhcHH-ABYA"
+  },
+  "miami/north-beach-oceanside-park": {
+    "googlePlaceId": "ChIJGxd5HsCy2YgR6OWONdwRdmk"
   },
   "miami/nu-stadium-miami-freedom-park": {
     "googlePlaceId": "ChIJ170WVQC32YgRcdE9FVf-jAg"
@@ -1513,6 +1633,9 @@
   },
   "miami/osm-n10111847374": {
     "googlePlaceId": "ChIJUbeSK4O22YgRuRkvSxQALoI"
+  },
+  "miami/osm-n10119104371": {
+    "googlePlaceId": "ChIJu8HvQwC32YgRzJ3OENEN2ko"
   },
   "miami/osm-n10138428303": {
     "googlePlaceId": "ChIJ-UTk_lO32YgRdMR8p8e_1LU"
@@ -2153,6 +2276,9 @@
   "miami/osm-n358729231": {
     "googlePlaceId": "ChIJlSH1U8i32YgRX0YFYrfU0QQ"
   },
+  "miami/osm-n358729233": {
+    "googlePlaceId": "ChIJa4-rRcG32YgRkixRvgyva7I"
+  },
   "miami/osm-n358729861": {
     "googlePlaceId": "ChIJVVUVpmO42YgR-fdFySTB2hk"
   },
@@ -2480,6 +2606,9 @@
   "miami/osm-n5898892283": {
     "googlePlaceId": "ChIJN-0IvIm02YgRaIb0KcOyvaw"
   },
+  "miami/osm-n5901147212": {
+    "googlePlaceId": "ChIJ0QUxbSe42YgRjw-PIjLEHkY"
+  },
   "miami/osm-n5902548468": {
     "googlePlaceId": "ChIJu1JITpO32YgRYCOyorw2AFs"
   },
@@ -2494,6 +2623,9 @@
   },
   "miami/osm-n5903100396": {
     "googlePlaceId": "ChIJTyXzB1i32YgRl19JJpT6xrE"
+  },
+  "miami/osm-n5903100399": {
+    "googlePlaceId": "ChIJt3wRBFi32YgRnxVFfIkos8E"
   },
   "miami/osm-n5903100401": {
     "googlePlaceId": "ChIJI6USnzK52YgRiTDtAdVrNdo"
@@ -2603,6 +2735,9 @@
   "miami/osm-n6029584496": {
     "googlePlaceId": "ChIJz2INa6fH2YgRsr2-thP3TEU"
   },
+  "miami/osm-n6030985494": {
+    "googlePlaceId": "ChIJVa4Nu4W02YgR_dgRrs1x3Yg"
+  },
   "miami/osm-n6030985759": {
     "googlePlaceId": "ChIJPRVG8Tm12YgRITJf3YWoD9Y"
   },
@@ -2704,6 +2839,9 @@
   },
   "miami/osm-n6091331640": {
     "googlePlaceId": "ChIJxWXNtnC32YgRSjtndHSzTQM"
+  },
+  "miami/osm-n6091344318": {
+    "googlePlaceId": "ChIJ5SpC_6222YgR6dLl1UN2ZLI"
   },
   "miami/osm-n6091344845": {
     "googlePlaceId": "ChIJh_Hl1xO32YgR3q6rdlGBQKA"
@@ -2855,6 +2993,9 @@
   "miami/osm-n7134733373": {
     "googlePlaceId": "ChIJ11s22YW02YgR5d625giZ-p4"
   },
+  "miami/osm-n7141713784": {
+    "googlePlaceId": "ChIJgQBMR4S02YgRn0HT243JxEI"
+  },
   "miami/osm-n7144016024": {
     "googlePlaceId": "ChIJB06wtLa12YgRBktmNKKffNE"
   },
@@ -2987,6 +3128,9 @@
   "miami/osm-n9397956308": {
     "googlePlaceId": "ChIJEVBVu6PH2YgRN9smdPQxrck"
   },
+  "miami/osm-n9397968961": {
+    "googlePlaceId": "ChIJq6qqqlrG2YgRCBQ2pa4uDV4"
+  },
   "miami/osm-n9397973765": {
     "googlePlaceId": "ChIJC5K5yKbH2YgR2_-NIPJI8bU"
   },
@@ -3034,6 +3178,12 @@
   },
   "miami/osm-n9882027534": {
     "googlePlaceId": "ChIJVTbnEp622YgRZc7u_HAEBW4"
+  },
+  "miami/osm-n9934299819": {
+    "googlePlaceId": "ChIJ_15vYF-32YgRNIEk_a8HkYA"
+  },
+  "miami/osm-n9934299830": {
+    "googlePlaceId": "ChIJ_15vYF-32YgRNIEk_a8HkYA"
   },
   "miami/osm-n9982807519": {
     "googlePlaceId": "ChIJA0eGsZ-12YgR0Z4Dm5b1J6I"
@@ -3232,6 +3382,9 @@
   },
   "miami/osm-w237024262": {
     "googlePlaceId": "ChIJr5UTg_zH2YgRan4bQG1TZBc"
+  },
+  "miami/osm-w23874184": {
+    "googlePlaceId": "ChIJJ_V6lWW02YgRUWBNYk3XPxE"
   },
   "miami/osm-w255402011": {
     "googlePlaceId": "ChIJm5zNqo602YgRAQm-9FsrA1E"
@@ -3542,6 +3695,9 @@
   "miami/osm-w561127145": {
     "googlePlaceId": "ChIJa9yE5Se52YgRmEX8TcRJnz8"
   },
+  "miami/osm-w564987068": {
+    "googlePlaceId": "ChIJURNvKYW02YgRN4ZUtXySLUk"
+  },
   "miami/osm-w589360337": {
     "googlePlaceId": "ChIJoZzfS4a02YgRcJSAqanU70A"
   },
@@ -3641,6 +3797,9 @@
   "miami/osm-w865501557": {
     "googlePlaceId": "ChIJcWeYQ3G32YgRVHNAeTgcArQ"
   },
+  "miami/osm-w955510747": {
+    "googlePlaceId": "ChIJI9EmGAK42YgRJfXaEX7hl00"
+  },
   "miami/osm-w960715591": {
     "googlePlaceId": "ChIJK69z3qO22YgROBJC2vDIXAI"
   },
@@ -3707,6 +3866,9 @@
   "miami/superblue-miami": {
     "googlePlaceId": "ChIJqU2oA4m32YgRYwF5JdM4I38"
   },
+  "miami/surfside-beach": {
+    "googlePlaceId": "ChIJVeX_Cpiy2YgRQWAs09gM31w"
+  },
   "miami/the-barnacle-historic-state-park": {
     "googlePlaceId": "ChIJWUrQV8W32YgRsIjdBURU4_Q"
   },
@@ -3754,6 +3916,12 @@
   },
   "miami/watsco-center": {
     "googlePlaceId": "ChIJPcF_nP_H2YgRIvxA-gs23KI"
+  },
+  "miami/wings-over-miami": {
+    "googlePlaceId": "ChIJDYWoVevB2YgRXaoiHmFZb9Y"
+  },
+  "miami/world-erotic-art-museum": {
+    "googlePlaceId": "ChIJ6XjiG4602YgR8YJxcwlOYck"
   },
   "miami/wynwood": {
     "googlePlaceId": "ChIJcdFMSK222YgR6Qvhw20FP0c"
@@ -4109,6 +4277,9 @@
   "nyc/brooklyn-museum": {
     "googlePlaceId": "ChIJyTmcRApbwokR-oXJRqpVI8Y"
   },
+  "nyc/bryant-park": {
+    "googlePlaceId": "ChIJvbGg56pZwokRp_E3JbivnLQ"
+  },
   "nyc/carbone": {
     "googlePlaceId": "ChIJmSvG_ZFZwokRTOFeiLXzkmA"
   },
@@ -4264,6 +4435,9 @@
   },
   "nyc/new-york-city-hall": {
     "googlePlaceId": "ChIJs--MqP1YwokRBwAhjXWIHn8"
+  },
+  "nyc/new-york-public-library": {
+    "googlePlaceId": "ChIJ_1m2RABZwokRrLxg8StAANU"
   },
   "nyc/nom-wah-tea-parlor": {
     "googlePlaceId": "ChIJqwvF8CZawokRwi6ijQhRGD0"
@@ -4550,6 +4724,12 @@
   "paris/tuileries-garden": {
     "googlePlaceId": "ChIJAQAAMCxu5kcRx--_4QnbGcI"
   },
+  "park-city/9990-express-canyons": {
+    "googlePlaceId": "ChIJG4hpzOFvUocRWER6iTjiuz8"
+  },
+  "park-city/alf-engen-ski-museum": {
+    "googlePlaceId": "ChIJyY4wSb1yUocRHnV7CzzWk3o"
+  },
   "park-city/baan-thai-park-city": {
     "googlePlaceId": "ChIJG7Ef_mNzUocRturJ6t6SoBI"
   },
@@ -4565,6 +4745,9 @@
   "park-city/butchers-chop-house": {
     "googlePlaceId": "ChIJnX-rt6JyUocR_K3XerOkO60"
   },
+  "park-city/canyons-village-park-city": {
+    "googlePlaceId": "ChIJu7YYrjVsUocRdjzQZAb0pEg"
+  },
   "park-city/cortona-park-city": {
     "googlePlaceId": "ChIJy8jz-XVsUocRWKdkRxPN64o"
   },
@@ -4573,6 +4756,15 @@
   },
   "park-city/davanzas": {
     "googlePlaceId": "ChIJRTBlsqJyUocRf3MiJFy5lFk"
+  },
+  "park-city/deer-valley-snow-park-lodge": {
+    "googlePlaceId": "ChIJN0TkCctyUocR96LM4yuC21s"
+  },
+  "park-city/egyptian-theatre-park-city": {
+    "googlePlaceId": "ChIJBdsZkJVJUocRUda6xbedh-Y"
+  },
+  "park-city/firewood-on-main": {
+    "googlePlaceId": "ChIJKa0iF2dtUocRedkoxmaw6p0"
   },
   "park-city/five5eeds": {
     "googlePlaceId": "ChIJuxSyFGVtUocRy6tFCsJPQ9c"
@@ -4586,11 +4778,23 @@
   "park-city/fuego-bistro-and-pizzeria": {
     "googlePlaceId": "ChIJS-mcVlxtUocR-5lyFqx56Gs"
   },
+  "park-city/grand-summit-hotel-canyons": {
+    "googlePlaceId": "ChIJMVFWfTRsUocR5pil2nATN-M"
+  },
   "park-city/grappa-park-city": {
     "googlePlaceId": "ChIJ_bOwxL5yUocR4DYHnb7i0ig"
   },
+  "park-city/handle-park-city": {
+    "googlePlaceId": "ChIJTzfRL71yUocRRhU9NiYr6Rg"
+  },
   "park-city/hearth-and-hill-park-city": {
     "googlePlaceId": "ChIJpe27C8ttUocRxa53bn9R0wY"
+  },
+  "park-city/high-west-saloon": {
+    "googlePlaceId": "ChIJxaZn1RTzUocR-K5XZCz5uzE"
+  },
+  "park-city/historic-main-street-park-city": {
+    "googlePlaceId": "ChIJk_IX1FxzUocRBTbGlbAOdFk"
   },
   "park-city/kaneo-park-city": {
     "googlePlaceId": "ChIJoQbmJwtzUocRsGT7ZyKcTWo"
@@ -4601,14 +4805,35 @@
   "park-city/matilda-park-city": {
     "googlePlaceId": "ChIJfWAENSBtUocRXYau7nhs5R0"
   },
+  "park-city/miners-park-park-city": {
+    "googlePlaceId": "ChIJP3dySrxyUocRr9TIYfKUhbI"
+  },
   "park-city/nelson-cottage-high-west": {
     "googlePlaceId": "ChIJHZaATb1yUocR4EU4jeAc_iE"
   },
   "park-city/nosh-park-city": {
     "googlePlaceId": "ChIJtbw--4ltUocRSnSkyq5Rzfc"
   },
+  "park-city/park-city-ice-arena": {
+    "googlePlaceId": "ChIJ8xOqA7YSUocRUNDuotKJsU0"
+  },
+  "park-city/park-city-mountain-village": {
+    "googlePlaceId": "ChIJbzc-mRlzUocRdhtblZBr3lo"
+  },
+  "park-city/park-city-museum": {
+    "googlePlaceId": "ChIJ2yStAb1yUocRWbRCrR4OVdk"
+  },
   "park-city/purple-sage-park-city": {
     "googlePlaceId": "ChIJ4zdiT7xyUocRRqdMUzz8T0w"
+  },
+  "park-city/red-banjo-pizza": {
+    "googlePlaceId": "ChIJGUADIbxyUocR3o1ZKhTB87A"
+  },
+  "park-city/resort-center-ice-rink": {
+    "googlePlaceId": "ChIJr4xthGJtUocRCMql5DuV6EY"
+  },
+  "park-city/riverhorse-on-main": {
+    "googlePlaceId": "ChIJ_XsyI71yUocRTsbNWc1ood8"
   },
   "park-city/ruths-chris-park-city": {
     "googlePlaceId": "ChIJcd46xHptUocRMSRXps1NRes"
@@ -4625,8 +4850,14 @@
   "park-city/the-bridge-cafe-and-grill": {
     "googlePlaceId": "ChIJrQFymKJyUocRG7x9CRSIyKw"
   },
+  "park-city/the-eating-establishment": {
+    "googlePlaceId": "ChIJ7ZMFJ7xyUocR4qPojuLldBs"
+  },
   "park-city/the-hirsch-goldener-hirsch": {
     "googlePlaceId": "ChIJQSUELYZzUocRSNMA9Qr_u0E"
+  },
+  "park-city/town-lift-plaza": {
+    "googlePlaceId": "ChIJU91goqJyUocRU89vlrdnJ7s"
   },
   "park-city/tupelo-park-city": {
     "googlePlaceId": "ChIJoWd1PmRtUocRXhzZKXQfqiE"
@@ -4634,8 +4865,14 @@
   "park-city/twisted-fern": {
     "googlePlaceId": "ChIJ-W6xqGVtUocRo_444_5s7P8"
   },
+  "park-city/utah-olympic-park": {
+    "googlePlaceId": "ChIJv0kuJgVsUocRhFXwW7C7DYs"
+  },
   "park-city/vessel-kitchen-park-city": {
     "googlePlaceId": "ChIJZfua7nVsUocR8oJ9W0V1DQU"
+  },
+  "park-city/washington-school-house": {
+    "googlePlaceId": "ChIJHxj9DL1yUocRzQnzJnAEVQ4"
   },
   "park-city/yuki-yama-sushi": {
     "googlePlaceId": "ChIJ97fKPL1yUocRqAACv0Qa0PU"
@@ -4705,6 +4942,9 @@
   },
   "philly/kimmel-center": {
     "googlePlaceId": "ChIJfWCzLwnGxokROy6ZBUPSLE4"
+  },
+  "philly/king-of-prussia-mall": {
+    "googlePlaceId": "ChIJZYcLs0qUxokRpUJlhi2gxiE"
   },
   "philly/liberty-bell-center": {
     "googlePlaceId": "ChIJo9mN1XTJxokRXw7NyvRIrB8"
@@ -6992,6 +7232,9 @@
   "philly/osm-w789938262": {
     "googlePlaceId": "ChIJ4SsrJu6-xokRCIlBtCDVFns"
   },
+  "philly/osm-w791958594": {
+    "googlePlaceId": "ChIJp2_d5M6_xokRmbMN1B56xsQ"
+  },
   "philly/osm-w791961115": {
     "googlePlaceId": "ChIJt4jMLH_AxokRGLTYTbLsxaQ"
   },
@@ -7082,6 +7325,9 @@
   "philly/osm-w966635306": {
     "googlePlaceId": "ChIJ4a3gLWXIxokRXY5Ce_zKBbE"
   },
+  "philly/osm-w986779013": {
+    "googlePlaceId": "ChIJV41HK_2_xokRnMU0Idy1yso"
+  },
   "philly/osm-w988541362": {
     "googlePlaceId": "ChIJc_ABK2G-xokRVVrQ0ZZOb9c"
   },
@@ -7153,6 +7399,9 @@
   },
   "philly/wayne-art-center": {
     "googlePlaceId": "ChIJVy28bN-UxokRqqH_pL4Uktw"
+  },
+  "philly/wayne-historic-district": {
+    "googlePlaceId": "ChIJp6lWEyaVxokRp5b6HEYyCzg"
   },
   "philly/william-h-gray-iii-30th-street-station": {
     "googlePlaceId": "ChIJKxHG307GxokRP23dRyxLy64"
@@ -8477,6 +8726,9 @@
   "silicon-valley/apple-park-visitor-center": {
     "googlePlaceId": "ChIJ0aPn18W1j4ARgC9zTSPeQRc"
   },
+  "silicon-valley/applied-materials-hq": {
+    "googlePlaceId": "ChIJz3dtVfDJj4AR2qMjp_Z7v68"
+  },
   "silicon-valley/bucks-of-woodside": {
     "googlePlaceId": "ChIJs3uv7H-vj4AR3FtuDCNG_8g"
   },
@@ -8963,6 +9215,9 @@
   "silicon-valley/stanford-dish-trail": {
     "googlePlaceId": "ChIJEXQkA8u6j4ARsxkfG-OQ29s"
   },
+  "silicon-valley/stanford-main-quad-hoover-tower": {
+    "googlePlaceId": "ChIJVyIjdSq7j4ARZt4ceg3_8EM"
+  },
   "silicon-valley/stanford-stadium": {
     "googlePlaceId": "ChIJM1VVVSm7j4AR7l0mAlv7LnI"
   },
@@ -9191,6 +9446,9 @@
   "villanova/connelly-center": {
     "googlePlaceId": "ChIJQ2NaaeK_xokRxsWp0ii-AWA"
   },
+  "villanova/corr-hall-arch": {
+    "googlePlaceId": "ChIJC6KBoFiVxokR7Yzn8nbgNZc"
+  },
   "villanova/donahue-hall": {
     "googlePlaceId": "ChIJMzIJxleVxokRGrgScSR-sKk"
   },
@@ -9236,6 +9494,9 @@
   "villanova/kellys-taproom": {
     "googlePlaceId": "ChIJUSgopfa_xokRIJ1Ui1STDWo"
   },
+  "villanova/kennedy-hall": {
+    "googlePlaceId": "ChIJDfjRvFmVxokRGarr10V_0bs"
+  },
   "villanova/klekotka-hall": {
     "googlePlaceId": "ChIJUUzNnl-VxokRs7EfPvXwyqA"
   },
@@ -9244,6 +9505,9 @@
   },
   "villanova/mendel-field": {
     "googlePlaceId": "ChIJrV0i0FiVxokRcIaBpVNXZiw"
+  },
+  "villanova/mendel-hall": {
+    "googlePlaceId": "ChIJlQVhNF-VxokRU7W7zHVXbv4"
   },
   "villanova/moulden-hall": {
     "googlePlaceId": "ChIJB0MJvF-VxokRUNveI6VZhKc"
@@ -9266,6 +9530,9 @@
   "villanova/osm-n5705646781": {
     "googlePlaceId": "ChIJYfVBI1uVxokRuMihVnADmoA"
   },
+  "villanova/osm-w22173363": {
+    "googlePlaceId": "ChIJDw5Ma16VxokRgvcxEggMxpo"
+  },
   "villanova/riley-ellipse": {
     "googlePlaceId": "ChIJ7b9iZAC_xokRS8Coy0b9_XQ"
   },
@@ -9278,6 +9545,9 @@
   "villanova/st-clare-hall": {
     "googlePlaceId": "ChIJEYr_M16VxokRRdAkfhjzfO4"
   },
+  "villanova/st-marys-hall": {
+    "googlePlaceId": "ChIJ256HKeC_xokRD_tYh7x0uZk"
+  },
   "villanova/st-monica-hall": {
     "googlePlaceId": "ChIJHQ9UQ_2_xokRDW5XbZ6iozA"
   },
@@ -9289,6 +9559,9 @@
   },
   "villanova/sullivan-hall": {
     "googlePlaceId": "ChIJ5aglUOK_xokRcAe_QiNunRI"
+  },
+  "villanova/the-awakening-the-oreo": {
+    "googlePlaceId": "ChIJc7qVOAC_xokRrVbZP4kfVgo"
   },
   "villanova/the-grog-grill": {
     "googlePlaceId": "ChIJ5SMb-_S_xokR6kIlzMwUsEU"

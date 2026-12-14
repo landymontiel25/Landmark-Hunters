@@ -3,7 +3,7 @@ import { guardAiRequest } from './_lib/aiGuard.js';
 import { withCors } from './_lib/cors.js';
 import { FETCHERS } from './_lib/ratingSources.js';
 import { CUSTOM_ID_PREFIX, customGooglePlaceId } from './_lib/customRatingMatch.js';
-import { catalogGooglePlaceId } from './_lib/catalogRatingMatch.js';
+import { catalogGooglePlaceId, SearchUnavailableError } from './_lib/catalogRatingMatch.js';
 import { adminDb } from './_lib/firebaseAdmin.js';
 import { OUTSIDE_SOURCES, ratingKey } from '../src/lib/ratingSources.js';
 import { canonicalRegionId, getLandmark } from '../src/data/regions.js';
@@ -58,6 +58,19 @@ export const _setCatalogLookup = (fn) => {
   catalogLookup = fn;
 };
 
+// A place Google has no listing for by its nature: a ski run (2026-12-14).
+// Without a known ID it is answered googleNoRating with no Text Search, so
+// Park City's runs don't spend the daily SearchTextRequest cap (docs/photos.md
+// "Owner setup") the lifts, lodges and restaurants need. Lifts still look up.
+export function cannotHaveGoogleListing(landmark) {
+  return !!landmark && (!!landmark.skiRun || landmark.parkCityGroup === 'Run');
+}
+
+// The error of a failed lookup as one log line: Google's HTTP status and the
+// start of its error body (customRatingMatch.js googleSearchError), or the
+// error's name. Never the key.
+const why = (e) => String(e?.message || e?.name || 'error').slice(0, 300);
+
 const ID_FIELD = { google: 'googlePlaceId' };
 const SAFE = /^[A-Za-z0-9_.:-]{1,100}$/;
 
@@ -86,15 +99,16 @@ async function handler(req, res) {
       if (googlePlaceId) ids = { ...ids, googlePlaceId };
     } catch (e) {
       customLookupFailed = true;
-      console.warn(`landmark-ratings: custom match failed (${e?.message || 'error'})`);
+      console.warn(`landmark-ratings: custom match failed for ${id} (${why(e)})`);
     }
   }
 
-  if (!ids.googlePlaceId && !id.startsWith(CUSTOM_ID_PREFIX)) {
+  const canonical = canonicalRegionId(region);
+  const catalogEntry = id.startsWith(CUSTOM_ID_PREFIX) ? null : getLandmark(canonical, id);
+  if (!ids.googlePlaceId && !id.startsWith(CUSTOM_ID_PREFIX) && !cannotHaveGoogleListing(catalogEntry)) {
     const name = String(req.query?.name || '').slice(0, 200);
     const lat = Number(req.query?.lat);
     const lng = Number(req.query?.lng);
-    const canonical = canonicalRegionId(region);
     try {
       const googlePlaceId = await catalogLookup({
         region: canonical,
@@ -102,12 +116,16 @@ async function handler(req, res) {
         name,
         lat,
         lng,
-        categories: getLandmark(canonical, id)?.categories || [],
+        categories: catalogEntry?.categories || [],
       });
       if (googlePlaceId) ids = { ...ids, googlePlaceId };
     } catch (e) {
+      // Either way the app shows nothing for Google and asks again on a
+      // later view; a search waiting out a failed one (SearchUnavailableError)
+      // made no Google call.
       customLookupFailed = true;
-      console.warn(`landmark-ratings: catalog match failed (${e?.message || 'error'})`);
+      if (e instanceof SearchUnavailableError) console.warn(`landmark-ratings: catalog match skipped for ${canonical}/${id} (search failed recently, waiting)`);
+      else console.warn(`landmark-ratings: catalog match failed for ${canonical}/${id} (${why(e)})`);
     }
   }
 
@@ -117,15 +135,15 @@ async function handler(req, res) {
   const sources = {};
   OUTSIDE_SOURCES.forEach((s, i) => {
     const r = results[i];
-    if (r.status === 'rejected') console.warn(`landmark-ratings: ${s} failed (${r.reason?.name || 'error'})`);
+    if (r.status === 'rejected') console.warn(`landmark-ratings: ${s} failed for ${canonical}/${id} (${why(r.reason)})`);
     sources[s] = r.status === 'fulfilled' ? r.value || null : null;
   });
 
   // True only when Google has nothing to show for this place: we have no
-  // Google listing for it, or the listing has no rating. A failed lookup
-  // leaves it false; the app then marks the answer failed and says "Google
-  // Maps rating couldn't load" (GOOGLE_FAILED_TEXT), never "No Google
-  // reviews yet" because Google was slow.
+  // Google listing for it (a ski run among them), or the listing has no
+  // rating. A failed lookup leaves it false; the app then marks the answer
+  // failed, shows nothing and doesn't remember it, so a later view asks
+  // again (2026-12-14: never an error line).
   const g = results[OUTSIDE_SOURCES.indexOf('google')];
   const googleNoRating = !customLookupFailed && (!ids.googlePlaceId || (g.status === 'fulfilled' && !g.value));
 

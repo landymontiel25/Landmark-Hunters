@@ -14,7 +14,7 @@ import GoogleRatingLine from '../ratings/GoogleRatingLine';
 
 // Google's line on a pick, on its own line under the meta: "⭐ 4.6 (2,340
 // reviews) Google Maps", a placeholder while the list's lookup is on its way,
-// or "No Google reviews yet" (owner, 2026-12-08). `rating` is the list's
+// or nothing when Google has none (owner, 2026-12-08, 2026-12-14). `rating` is the list's
 // answer for this pick (useListGoogleRatings: one lookup per list, never per
 // card); without one, the Google answer the pick already carries (Highest
 // rated), else no line.

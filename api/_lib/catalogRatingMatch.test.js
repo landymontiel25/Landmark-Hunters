@@ -1,9 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
-import { catalogGooglePlaceId } from './catalogRatingMatch.js';
+import { catalogGooglePlaceId, SearchUnavailableError } from './catalogRatingMatch.js';
 
 const art = { region: 'miami', id: 'art-deco', name: 'Art Deco Historic District and Ocean Drive', lat: 25.7825, lng: -80.1301, categories: ['history-culture'] };
 const cand = (over) => ({ id: 'ChIJart', name: 'Art Deco Historic District', lat: 25.7825, lng: -80.1301, ...over });
-const deps = (over = {}) => ({ read: vi.fn(async () => null), write: vi.fn(async () => {}), search: vi.fn(async () => [cand()]), ...over });
+const deps = (over = {}) => ({ read: vi.fn(async () => null), write: vi.fn(async () => {}), markFailed: vi.fn(async () => {}), search: vi.fn(async () => [cand()]), ...over });
+const googleError = (status) => Object.assign(new Error(`google search ${status}`), { status });
 
 describe('catalogGooglePlaceId', () => {
   it('uses the stored place ID without searching', async () => {
@@ -58,6 +59,56 @@ describe('catalogGooglePlaceId', () => {
     expect(await catalogGooglePlaceId({ ...art, name: '' }, deps())).toBeNull();
     expect(await catalogGooglePlaceId({ ...art, lat: NaN }, deps())).toBeNull();
     await expect(catalogGooglePlaceId(art, deps({ search: vi.fn(async () => { throw new Error('google search 503'); }) }))).rejects.toThrow('503');
+  });
+
+  // 2026-12-14: a search Google refuses with a 429 or 5xx is marked and not
+  // tried again for 6 hours, so one exhausted day stops costing every view.
+  it('marks a 429 or 5xx search and rethrows; a 400 is not marked', async () => {
+    for (const status of [429, 500, 503]) {
+      const d = deps({ search: vi.fn(async () => { throw googleError(status); }) });
+      await expect(catalogGooglePlaceId(art, d)).rejects.toThrow(String(status));
+      expect(d.markFailed).toHaveBeenCalledWith('miami__art-deco', expect.objectContaining({ create: true, matchedName: art.name, lat: art.lat, lng: art.lng }));
+      expect(d.write).not.toHaveBeenCalled();
+    }
+    const d = deps({ search: vi.fn(async () => { throw googleError(400); }) });
+    await expect(catalogGooglePlaceId(art, d)).rejects.toThrow('400');
+    expect(d.markFailed).not.toHaveBeenCalled();
+  });
+
+  it('on an existing doc the mark is added to it, not a new doc', async () => {
+    const d = deps({ read: vi.fn(async () => ({ status: 'no-match', origin: 'photo', v: 2, verifiedAt: Date.now() })), search: vi.fn(async () => { throw googleError(429); }) });
+    await expect(catalogGooglePlaceId(art, d)).rejects.toThrow('429');
+    expect(d.markFailed).toHaveBeenCalledWith('miami__art-deco', expect.objectContaining({ create: false }));
+  });
+
+  it('waits 6 hours after a failed search without searching, then searches again', async () => {
+    const t = 1_800_000_000_000;
+    const marked = (ago) => deps({ read: vi.fn(async () => ({ status: 'search-failed', placeId: null, failedAt: t - ago })), now: () => t });
+    const waiting = marked(60 * 60 * 1000);
+    await expect(catalogGooglePlaceId(art, waiting)).rejects.toBeInstanceOf(SearchUnavailableError);
+    expect(waiting.search).not.toHaveBeenCalled();
+    const later = marked(7 * 60 * 60 * 1000);
+    expect(await catalogGooglePlaceId(art, later)).toBe('ChIJart');
+  });
+
+  it("waits out a 'search-failed' doc the photo route wrote (failedAt as ms or a Timestamp)", async () => {
+    const t = 1_800_000_000_000;
+    for (const failedAt of [t - 1000, { toMillis: () => t - 1000 }]) {
+      const d = deps({ read: vi.fn(async () => ({ status: 'search-failed', failedAt, placeId: null, matchedName: art.name, lat: art.lat, lng: art.lng, origin: 'photo' })), now: () => t });
+      await expect(catalogGooglePlaceId(art, d)).rejects.toBeInstanceOf(SearchUnavailableError);
+      expect(d.search).not.toHaveBeenCalled();
+    }
+  });
+
+  it("keeps the photo route's photoMatch 'search-failed' when it rewrites the doc", async () => {
+    const d = deps({ read: vi.fn(async () => ({ status: 'no-match', origin: 'rating', verifiedAt: Date.now() - 40 * 24 * 60 * 60 * 1000, photoMatch: 'search-failed', photoCheckedAt: 123 })) });
+    expect(await catalogGooglePlaceId(art, d)).toBe('ChIJart');
+    expect(d.write).toHaveBeenCalledWith('miami__art-deco', expect.objectContaining({ status: 'ok', placeId: 'ChIJart', photoMatch: 'search-failed', photoCheckedAt: 123 }));
+  });
+
+  it('a stored ID wins over a mark', async () => {
+    const d = deps({ read: vi.fn(async () => ({ status: 'ok', placeId: 'ChIJstored', failedAt: Date.now() })) });
+    expect(await catalogGooglePlaceId(art, d)).toBe('ChIJstored');
   });
 
   describe('a landmark with its own Google name (googleMatch)', () => {

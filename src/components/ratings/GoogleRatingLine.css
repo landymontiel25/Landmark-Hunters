@@ -1,6 +1,7 @@
 /* Google's line for a landmark (GoogleRatingLine.jsx): "⭐ 4.6 (2,340
-   reviews) Google Maps", its placeholder, or "No Google reviews yet". The
-   three states take the same height, so the line never pops in or out. The
+   reviews) Google Maps", its placeholder, or "Sign in to see Google
+   reviews" (nothing at all when Google has none, 2026-12-14). Those three
+   take the same height, so the placeholder never jumps when it lands. The
    size comes from where it sits, except compact (meta 13/18). */
 .google-rating-line {
   display: flex;

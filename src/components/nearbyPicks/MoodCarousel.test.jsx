@@ -84,7 +84,7 @@ describe('MoodCarousel', () => {
     expect(names.some((n) => n.includes('near-cafe'))).toBe(false);
   });
 
-  it('Highest rated goes by Google reviews, weighted by how many there are', async () => {
+  it('Highest rated goes by Google reviews, weighted by how many there are; a place with none comes last and shows no line', async () => {
     const mk = (id, d) => ({ id, region: 'miami', regionId: 'miami', name: id, lat: 25.76, lng: -80.19, categories: ['history-culture'], distanceMeters: d, image: null });
     const pool = [mk('closest', 100), mk('few-reviews', 200), mk('many-reviews', 300), mk('no-google', 50)];
     Object.assign(googleAnswers, {
@@ -98,23 +98,24 @@ describe('MoodCarousel', () => {
     await settle();
     const names = [...el.querySelectorAll('.mpp-card-name')].map((c) => c.textContent);
     expect(names).toEqual(['many-reviews', 'few-reviews', 'closest', 'no-google']);
-    // Google's line on each card: the rating with its review count, or the
-    // one empty state (owner, 2026-12-08).
-    const lines = [...el.querySelectorAll('.mpp-card-rating')].map((c) => c.textContent);
+    // Google's line on each card: the rating with its review count, or
+    // nothing when Google has none (owner, 2026-12-14).
+    const lines = [...el.querySelectorAll('.mpp-card')].map((c) => c.querySelector('.mpp-card-rating')?.textContent ?? null);
     expect(lines[0]).toBe('⭐ 4.7 (5,000 reviews) Google Maps');
     expect(lines[1]).toBe('⭐ 5.0 (2 reviews) Google Maps');
-    expect(lines[3]).toBe('No Google reviews yet');
+    expect(lines[3]).toBeNull();
+    expect(el.textContent).not.toContain('No Google reviews yet');
     for (const k of Object.keys(googleAnswers)) delete googleAnswers[k];
   });
 
-  it('fills Google\'s line on every sort, not just Highest rated', async () => {
+  it('fills Google\'s line on every sort, not just Highest rated, and shows nothing for a place Google has none for', async () => {
     const mk = (id, d) => ({ id, region: 'miami', regionId: 'miami', name: id, lat: 25.76, lng: -80.19, categories: ['food'], distanceMeters: d, image: null });
     const pool = [mk('cafe-a', 100), mk('cafe-b', 200)];
     Object.assign(googleAnswers, { 'cafe-a': { rating: 4.4, count: 1 } });
     const el = await render({ pool, moods: TEST_MOODS, initialMood: 'eat', initialSort: 'closest' });
     await settle();
-    const lines = [...el.querySelectorAll('.mpp-card-rating')].map((c) => c.textContent);
-    expect(lines).toEqual(['⭐ 4.4 (1 review) Google Maps', 'No Google reviews yet']);
+    const lines = [...el.querySelectorAll('.mpp-card')].map((c) => c.querySelector('.mpp-card-rating')?.textContent ?? null);
+    expect(lines).toEqual(['⭐ 4.4 (1 review) Google Maps', null]);
     for (const k of Object.keys(googleAnswers)) delete googleAnswers[k];
   });
 

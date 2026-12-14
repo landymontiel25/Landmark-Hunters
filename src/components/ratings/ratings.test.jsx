@@ -73,14 +73,10 @@ describe('RatingsSection (detail screen)', () => {
     expect(container.querySelector('a.ratings-author').href).toBe('https://www.google.com/maps/contrib/1');
   });
 
-  it('never vanishes: "No Google reviews yet", as on every other surface, when Google has none (owner, 2026-12-08)', async () => {
+  it('shows nothing when Google has none and there is no community row (owner, 2026-12-14)', async () => {
     hookState = done({ google: null, googleNoRating: true });
     await render(<RatingsSection landmark={landmark} flags={FLAGS_ON} />);
-    expect(container.querySelector('.ratings-section h3').textContent).toBe('Ratings');
-    expect(container.querySelector('.ratings-section').getAttribute('aria-busy')).toBeNull();
-    expect(container.querySelector('.ratings-google-empty[data-source="none"]').textContent).toBe('No Google reviews yet');
-    expect(container.querySelector('.ratings-empty')).toBeNull();
-    expect(rows()).toEqual([]);
+    expect(container.innerHTML).toBe('');
   });
 
   it('signed out: "Sign in to see Google reviews", never "No Google reviews yet", beside the community row', async () => {
@@ -91,28 +87,23 @@ describe('RatingsSection (detail screen)', () => {
     expect(rows()).toEqual(['landmarkHunters']);
   });
 
-  it('"No ratings yet" only when there is no Google answer to show and no community row', async () => {
+  it('shows nothing when there is no lookup and no community row', async () => {
     hookState = { ref: () => {}, status: 'off', sources: null };
     await render(<RatingsSection landmark={landmark} flags={FLAGS_ON} />);
-    expect(container.querySelector('.ratings-empty').textContent).toBe('No ratings yet');
-    expect(container.querySelector('.ratings-google-empty')).toBeNull();
+    expect(container.innerHTML).toBe('');
   });
 
-  it('says Google couldn\'t load when the lookup failed, and still shows the section', async () => {
+  it('a failed lookup shows only the community row, never an error line (owner, 2026-12-14)', async () => {
     hookState = done({ google: null, googleNoRating: false, failed: true });
     await render(<RatingsSection landmark={landmark} lhAgg={LH} flags={FLAGS_ON} />);
     expect(rows()).toEqual(['landmarkHunters']);
-    expect(container.textContent).toContain("Google Maps ratings couldn't load.");
-    expect(container.querySelector('.ratings-empty')).toBeNull();
+    expect(container.textContent).not.toMatch(/couldn.t load|could not load|failed to load|No Google reviews yet/i);
   });
 
-  it('a failed lookup with no community rating shows only the failure note, not "No ratings yet"', async () => {
+  it('a failed lookup with no community rating shows nothing at all', async () => {
     hookState = done({ google: null, googleNoRating: false, failed: true });
     await render(<RatingsSection landmark={landmark} flags={FLAGS_ON} />);
-    expect(container.querySelector('.ratings-section h3').textContent).toBe('Ratings');
-    expect(container.querySelector('.ratings-failed').textContent).toBe("Google Maps ratings couldn't load. Try again later.");
-    expect(container.textContent).not.toContain('No ratings yet');
-    expect(container.textContent).not.toContain('No Google reviews yet');
+    expect(container.innerHTML).toBe('');
   });
 
   it('shows the Landmark Hunters row next to Google\'s, out of 5 with its count', async () => {
@@ -130,13 +121,13 @@ describe('RatingsSection (detail screen)', () => {
     expect(label.querySelector('[aria-hidden="true"]')).toBeNull();
   });
 
-  it('shows "No Google reviews yet" and the community row when Google has none', async () => {
+  it('shows only the community row when Google has none', async () => {
     hookState = done({ google: null, googleNoRating: true });
     await render(<RatingsSection landmark={landmark} lhAgg={{ avg: 5, count: 1 }} flags={FLAGS_ON} />);
     expect(rows()).toEqual(['landmarkHunters']);
     expect(container.textContent).toContain('(1 rating)');
-    expect(container.querySelector('.ratings-google-empty').textContent).toBe('No Google reviews yet');
-    expect(container.querySelector('.ratings-empty')).toBeNull();
+    expect(container.querySelector('.ratings-google-empty')).toBeNull();
+    expect(container.textContent).not.toContain('No Google reviews yet');
   });
 
   it('shows the community row while Google loads', async () => {
@@ -229,28 +220,27 @@ describe('RatingsCardLine (Landmarks card and search result, owner 2026-12-08)',
     expect(lh.querySelector('[aria-label="Google Maps"], .gmp-attribution')).toBeNull();
   });
 
-  it('says "No Google reviews yet" beside the community average when Google has none, and that it couldn\'t load when the lookup failed', async () => {
+  it('shows only the community average when Google has none or its lookup failed (owner, 2026-12-14)', async () => {
     hookState = done({ google: null, googleNoRating: true });
     await render(<RatingsCardLine landmark={landmark} community={{ avg: 3, count: 1 }} flags={FLAGS_ON} />);
-    expect(sourcesShown()).toEqual(['none', 'landmarkHunters']);
-    expect(container.textContent).toBe('No Google reviews yet⭐ 3.0 · 1 Landmark Hunters rating');
+    expect(sourcesShown()).toEqual(['landmarkHunters']);
+    expect(container.textContent).toBe('⭐ 3.0 · 1 Landmark Hunters rating');
     fresh();
     hookState = done({ google: null, googleNoRating: false, failed: true });
     await render(<RatingsCardLine landmark={landmark} community={{ avg: 3, count: 1 }} flags={FLAGS_ON} />);
-    expect(sourcesShown()).toEqual(['failed', 'landmarkHunters']);
-    expect(container.textContent).toBe("Google Maps rating couldn't load⭐ 3.0 · 1 Landmark Hunters rating");
+    expect(sourcesShown()).toEqual(['landmarkHunters']);
+    expect(container.textContent).toBe('⭐ 3.0 · 1 Landmark Hunters rating');
   });
 
-  it('says "No Google reviews yet" when there is neither; a failed lookup says it couldn\'t load', async () => {
+  it('shows nothing when there is neither, a failed lookup included', async () => {
     hookState = done({ google: null, googleNoRating: true });
     await render(<RatingsCardLine landmark={landmark} community={{ avg: 0, count: 0 }} flags={FLAGS_ON} />);
-    expect(container.querySelector('.ratings-none').textContent).toBe('No Google reviews yet');
+    expect(container.textContent).toBe('');
     fresh();
     hookState = done({ google: null, googleNoRating: false, failed: true });
     await render(<RatingsCardLine landmark={landmark} flags={FLAGS_ON} />);
-    expect(sourcesShown()).toEqual(['failed']);
-    expect(container.textContent).toBe("Google Maps rating couldn't load");
-    expect(container.textContent).not.toContain('No Google reviews yet');
+    expect(sourcesShown()).toEqual([]);
+    expect(container.textContent).toBe('');
   });
 
   it("the placeholder wears the answered tag's box, so nothing moves when the rating lands", async () => {
@@ -264,20 +254,21 @@ describe('RatingsCardLine (Landmarks card and search result, owner 2026-12-08)',
     for (const c of answered.classList) expect(pending.classList.contains(c)).toBe(true);
   });
 
-  it('with Google\'s switch off: the community average, else "No ratings yet", never a lookup', async () => {
+  it('with Google\'s switch off: the community average, else nothing, never a lookup', async () => {
     hookState = { ref: () => {}, status: 'off', sources: null };
     await render(<RatingsCardLine landmark={landmark} community={LH} flags={{ cardLine: false, landmarkHunters: true }} />);
     expect(lastOpts.enabled).toBe(false);
     expect(sourcesShown()).toEqual(['landmarkHunters']);
     fresh();
     await render(<RatingsCardLine landmark={landmark} flags={{ cardLine: false, landmarkHunters: true }} />);
-    expect(sourcesShown()).toEqual(['none']);
+    expect(sourcesShown()).toEqual([]);
+    expect(container.textContent).toBe('');
   });
 
   it('keeps the community tag off while its flag is off', async () => {
-    hookState = done({ google: null, googleNoRating: true });
+    hookState = done({ google: GOOGLE });
     await render(<RatingsCardLine landmark={landmark} community={LH} flags={FLAGS_OFF} />);
-    expect(sourcesShown()).toEqual(['none']);
+    expect(sourcesShown()).toEqual(['google']);
   });
 });
 
@@ -312,10 +303,10 @@ describe('RatingsCardLine: fetchOwn false (Landmarks list, owner 2026-11-10)', (
     expect(lastOpts.enabled).toBe(false);
   });
 
-  it('no lookup pending and not signed out: "No Google reviews yet"', async () => {
+  it('no lookup pending and not signed out: nothing (owner, 2026-12-14)', async () => {
     hookState = { ref: () => {}, status: 'off', sources: null };
     await render(<RatingsCardLine landmark={landmark} flags={FLAGS_ON} fetchOwn={false} />);
-    expect(container.textContent).toBe('No Google reviews yet');
+    expect(container.textContent).toBe('');
   });
 });
 
@@ -347,22 +338,21 @@ describe('HeaderRating (under the landmark title)', () => {
     expect(named('Rated 4.0 out of 5 by 2 Landmark Hunters')).toBe(container.querySelector('[data-source="landmarkHunters"]'));
     expect(container.textContent).not.toContain('No ratings yet');
   });
-  it('shows "No Google reviews yet" and the community average when Google has none (owner, 2026-12-08)', async () => {
+  it('shows only the community average when Google has none (owner, 2026-12-14)', async () => {
     await render(<HeaderRating outside={done({ google: null, googleNoRating: true })} agg={{ avg: 4.8, count: 9 }} flags={FLAGS_ON} />);
-    expect(container.textContent).toContain('4.8 · 9 Landmark Hunters ratings');
-    expect(container.querySelector('[data-source="none"]').textContent).toBe('No Google reviews yet');
-    expect(container.querySelector('[data-source="google"]')).toBeNull();
+    expect(container.textContent).toBe('⭐4.8 · 9 Landmark Hunters ratings');
+    expect(container.querySelector('.google-rating-line')).toBeNull();
   });
-  it('says "No Google reviews yet" when there is neither, and that Google couldn\'t load when the lookup failed', async () => {
+  it('shows nothing for Google when it has none or its lookup failed, never an error line', async () => {
     await render(<HeaderRating outside={done({ google: null, googleNoRating: true })} agg={null} flags={FLAGS_ON} />);
-    expect(container.textContent).toBe('No Google reviews yet');
+    expect(container.textContent).toBe('');
     fresh();
     await render(<HeaderRating outside={done({ google: null, googleNoRating: false, failed: true })} agg={{ avg: 0, count: 0 }} flags={FLAGS_ON} />);
-    expect(container.textContent).toBe("Google Maps rating couldn't load");
+    expect(container.textContent).toBe('');
     fresh();
-    // With a community average, that shows beside it.
+    // With a community average, only that shows.
     await render(<HeaderRating outside={done({ google: null, googleNoRating: false, failed: true })} agg={LH} flags={FLAGS_ON} />);
-    expect(container.textContent).toBe("Google Maps rating couldn't load⭐4.2 · 7 Landmark Hunters ratings");
+    expect(container.textContent).toBe('⭐4.2 · 7 Landmark Hunters ratings');
   });
   it('a landmark with no lookup (status off, e.g. no region) shows nothing for Google', async () => {
     await render(<HeaderRating outside={{ status: 'off', sources: null }} agg={null} flags={FLAGS_ON} />);
@@ -393,14 +383,13 @@ describe('MapPopupRating (pin popup on the Google map)', () => {
     expect(lastOpts.lazy).toBe(false);
   });
 
-  it('says "No Google reviews yet" when Google has no rating, or its lookup gave none', async () => {
-    hookState = done({ google: null, googleNoRating: true });
-    await render(<MapPopupRating landmark={landmark} />);
-    expect(container.textContent).toBe('No Google reviews yet');
-    fresh();
-    hookState = done({ google: null });
-    await render(<MapPopupRating landmark={landmark} />);
-    expect(container.textContent).toBe('No Google reviews yet');
+  it('shows nothing when Google has no rating, its lookup gave none, or it failed', async () => {
+    for (const sources of [{ google: null, googleNoRating: true }, { google: null }, { google: null, googleNoRating: false, failed: true }]) {
+      hookState = done(sources);
+      await render(<MapPopupRating landmark={landmark} />);
+      expect(container.innerHTML).toBe('');
+      fresh();
+    }
   });
 
   it('signed out: "Sign in to see Google reviews"', async () => {
