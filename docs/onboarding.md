@@ -113,7 +113,8 @@ The 10 steps, in `OO_STEPS` order:
 
 A new email account verifies its email first. The step (and the trip) are
 saved in `onboardingProgress` as they change, with `startedAsGuest`,
-`signupPhase` (form, tour, photo) and `winPoints` for a guest run, so a
+`signupPhase` (form, tour, photo), `winPoints` and `win` (this run's first
+check-in) and `itinerary` (what "Start Your Visit" added) for a guest run, so a
 restart after linking keeps the sign-up step and its place, and never shows
 the email gate. The flow also stays mounted while the profile reloads after
 linking (`Onboarding.jsx` keepFlow); a saved check-in or summary
@@ -137,12 +138,20 @@ goes to the step before (`flowSteps` order) with what was picked kept:
 - the check-in (its first stop, "Checked In!", and the no-trip screen): the
   plan. Navigation only, the check-in itself is unchanged. "Start Your
   Visit" again hands the new trip over: the real flow saves it again, takes
-  off the itinerary the stops the last start added and this plan dropped
-  (never ones it already had), and the summary still names what it named
-  the first time. A win already made shows "Checked In!" again, never a
-  second check-in. The review ask goes back to "Checked In!".
-- the summary: the check-in, its win kept. After a restart that lost the
-  win from memory (`winPoints` held), the check-in opens fresh.
+  off the itinerary the stops this run added and this plan dropped (never
+  ones it already had), drops a name this run gave a city the plan no
+  longer uses, and the summary still names the itinerary the stops joined.
+  What this run added is kept in the progress (`itinerary`: `added`, a list
+  of `{ regionId, ids }`, and `named`, the cities it named), so this holds
+  after a restart too (the planner itself starts again on the trip's city
+  then). Saved interests stay add-only. A win already made shows "Checked
+  In!" again, never a second check-in. The review ask goes back to
+  "Checked In!".
+- the summary: the check-in, its win kept. The progress keeps the win
+  itself (`win`: the place's id, name and city, and the points), so after a
+  restart it's "Checked In!" again too; a run saved with only `winPoints`
+  shows "Checked In!" with those points. The first win stands: a later one
+  never replaces it or lowers the points.
 - the sign-up form: the summary, with what was typed kept (name, email, the
   age box; never the password). The phone check (when
   `PHONE_VERIFY_AT_SIGNUP` is on): the summary too, and forward again it's

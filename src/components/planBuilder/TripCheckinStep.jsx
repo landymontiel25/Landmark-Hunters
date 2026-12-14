@@ -283,7 +283,7 @@ export default function TripCheckinStep({
         <h1 className="oof-title" ref={titleRef} tabIndex={-1}>
           {SAY.checkinWin}
         </h1>
-        <p className="oof-win-place">{win.place.name}</p>
+        {win.place?.name && <p className="oof-win-place">{win.place.name}</p>}
         {win.points > 0 && <p className="oof-points">+{win.points} Points</p>}
         <Ranks uid={uid} guest={guest} first={first} lab={mode === 'lab'} regionId={win.place.regionId || win.place.region || trip.regionId} cityLabel={city} />
         <div className="oof-foot">

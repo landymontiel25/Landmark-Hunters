@@ -104,6 +104,8 @@ const PAST_BUDARE = { lat: 25.76045, lng: -80.2101, accuracy: 10 };
 // Opened again with its kept choices (initialState), on the step it was
 // left on, like the real one.
 const PLAN_IDS = ['city', 'categories', 'pick', 'plan'];
+// The trip "Start Your Visit" hands over; a test can plan another one.
+const plannerTrip = { current: null };
 function FakePlanBuilder({ mode, initialCityId, initialState, onStateChange, onStepChange: reportStep, onStart, onClose, onGoBack }) {
   const onStepChange = (id) => {
     reportStep?.(id);
@@ -123,7 +125,7 @@ function FakePlanBuilder({ mode, initialCityId, initialState, onStateChange, onS
           PLAN {id}
         </button>
       ))}
-      <button type="button" onClick={() => onStart(TRIP)}>
+      <button type="button" onClick={() => onStart(plannerTrip.current || TRIP)}>
         Start Your Visit
       </button>
       {onClose && <button type="button" className="pb-close" aria-label="Close" onClick={onClose} />}
@@ -1909,24 +1911,114 @@ describe('Onboarding: Go Back (owner, 2026-12-11)', () => {
     expect(checkinStore.state.checkIn).toHaveBeenCalledTimes(1);
   });
 
-  it('restarted on the summary: Go Back opens the check-in, fresh when the win is gone from memory', async () => {
-    const atSummary = (winPoints) => ({ onboardingSource: 'signup', onboardingProgress: { version: ONBOARDING_VERSION, step: 'commit', trip: TRIP, winPoints } });
-    let el = await renderFlow({ profile: atSummary(100), isNew: true, coords: AT_STOP_A });
-    expect(el.textContent).toContain('We built your Miami day around you.');
+  it('restarted on the summary after a win: Go Back shows the saved win, never a second check-in; without a win, the check-in', async () => {
+    const atSummary = (extra) => ({ onboardingSource: 'signup', onboardingProgress: { version: ONBOARDING_VERSION, step: 'commit', trip: TRIP, ...extra } });
+    const restart = async (extra) => {
+      if (root) {
+        act(() => root.unmount());
+        root = null;
+        container.remove();
+        vi.resetModules();
+      }
+      return renderFlow({ profile: atSummary(extra), isNew: true, coords: AT_STOP_A });
+    };
+    // A run that checked in: the progress keeps the win itself.
+    const el = await restart({});
     await click(goBack(el));
+    await click(button(el, 'Check In'));
+    await postCheckin('stop-a');
+    const kept = saved.progress.mock.calls.at(-1)[1];
+    expect(kept).toMatchObject({ step: 'checkin', winPoints: 100, win: { place: { id: 'stop-a', name: 'Stop A', regionId: 'miami' }, points: 100 } });
+    // Restarted on the summary with it: "Checked In!" with the place and
+    // the points, no Check In button.
+    let again = await restart({ winPoints: 100, win: kept.win });
+    expect(again.textContent).toContain('We built your Miami day around you.');
+    await click(goBack(again));
     expect(lastStep()).toBe('checkin');
-    expect(el.textContent).toContain('Your first check-in');
-    act(() => root.unmount());
-    container.remove();
-    vi.resetModules();
-    act(() => root.unmount());
-    container.remove();
-    vi.resetModules();
-    el = await renderFlow({ profile: atSummary(0), isNew: true, coords: AT_STOP_A });
-    expect(el.textContent).toContain('We built your Miami day around you.');
-    await click(goBack(el));
+    expect(again.textContent).toContain('Checked In!');
+    expect(again.querySelector('.oof-win-place').textContent).toBe('Stop A');
+    expect(again.querySelector('.oof-points').textContent).toBe('+100 Points');
+    expect(button(again, 'Check In')).toBeFalsy();
+    // A run saved before the win itself was kept: its points, still no
+    // second check-in.
+    again = await restart({ winPoints: 100 });
+    await click(goBack(again));
+    expect(again.textContent).toContain('Checked In!');
+    expect(again.querySelector('.oof-points').textContent).toBe('+100 Points');
+    expect(button(again, 'Check In')).toBeFalsy();
+    // No win: the check-in itself.
+    again = await restart({ winPoints: 0 });
+    await click(goBack(again));
     expect(lastStep()).toBe('checkin');
-    expect(el.textContent).toContain('Your first check-in');
+    expect(again.textContent).toContain('Your first check-in');
+  });
+
+  it('resumed on the check-in after a win with only its points saved: "Checked In!", no check-in that could pay 0 over it', async () => {
+    const el = await renderFlow({ profile: { onboardingSource: 'signup', onboardingProgress: { version: ONBOARDING_VERSION, step: 'checkin', trip: TRIP, winPoints: 100 } }, isNew: true, coords: AT_STOP_A });
+    // Only the points were saved (an older run): the Check In shows on
+    // "Checked In!" already, so nothing new is asked for.
+    expect(el.textContent).toContain('Checked In!');
+    expect(button(el, 'Check In')).toBeFalsy();
+    expect(saved.progress.mock.calls.some((c) => c[1].winPoints === 0)).toBe(false);
+  });
+
+  // "Start Your Visit" again after Go Back (2026-12-14): only what this run
+  // added comes off, after a restart too (the progress keeps it).
+  describe('re-planning after Go Back from the check-in', () => {
+    const stop = (id, regionId = 'miami') => ({ ...TRIP.stops[0], id, regionId, name: id });
+    const tripWith = (stops, cityLabel = 'Miami') => ({ ...TRIP, regionId: stops[0].regionId, cityId: stops[0].regionId, cityLabel, name: `Your First Trip · ${cityLabel}`, stops, schedule: stops.map((x) => ({ ...TRIP.schedule[0], id: x.id })) });
+    // The Itinerary, live: the flow's writes land in it.
+    const liveItinerary = (byRegion = {}, itineraryNames = {}) => {
+      tripActions.setRegionSelection.mockImplementation((r, ids) => {
+        if (ids.length) byRegion[r] = ids;
+        else delete byRegion[r];
+      });
+      tripActions.renameItinerary.mockImplementation((r, name) => {
+        if (name) itineraryNames[r] = name;
+        else delete itineraryNames[r];
+      });
+      return { byRegion, itineraryNames };
+    };
+    // The last itinerary record saved (merged into the progress).
+    const savedItinerary = () => saved.progress.mock.calls.filter((c) => c[1].itinerary).at(-1)?.[1].itinerary;
+    afterEach(() => {
+      plannerTrip.current = null;
+      tripActions.setRegionSelection.mockReset();
+      tripActions.renameItinerary.mockReset();
+    });
+
+    it('after a restart: the dropped stop comes off, a stop the Itinerary had stays, and the summary still names the itinerary it joined', async () => {
+      const itinerary = liveItinerary({ miami: ['old', 'stop-a', 'stop-b'] }, { miami: 'My Miami' });
+      const progress = { version: ONBOARDING_VERSION, step: 'checkin', trip: { ...TRIP, addedTo: 'My Miami' }, itinerary: { added: [{ regionId: 'miami', ids: ['stop-a', 'stop-b'] }], named: [] } };
+      const el = await renderFlow({ profile: { onboardingSource: 'signup', onboardingProgress: progress }, isNew: true, itinerary: { ...itinerary } });
+      // The planner starts again on the trip's city (its choices live in
+      // memory only), and "Start Your Visit" hands over the new plan.
+      await click(goBack(el));
+      expect(el.textContent).toContain('PLANNER mode:onboarding city:miami');
+      plannerTrip.current = tripWith([stop('stop-a'), stop('stop-c')]);
+      await click(button(el, 'Start Your Visit'));
+      expect(itinerary.byRegion.miami).toEqual(['old', 'stop-a', 'stop-c']);
+      expect(tripActions.renameItinerary).not.toHaveBeenCalled();
+      expect(savedItinerary()).toEqual({ added: [{ regionId: 'miami', ids: ['stop-a', 'stop-c'] }], named: [] });
+      await click(button(el, 'Not there yet'));
+      expect(el.textContent).toContain('I added its stops to your My Miami itinerary.');
+    });
+
+    it("another city: the first city's stops and the name this run gave it go, the new city gets its own", async () => {
+      const itinerary = liveItinerary();
+      const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true, itinerary: { ...itinerary } });
+      await toCheckin(el);
+      expect(itinerary.byRegion.miami).toEqual(['stop-a', 'stop-b']);
+      expect(itinerary.itineraryNames.miami).toBe('Your First Trip · Miami');
+      await click(goBack(el));
+      plannerTrip.current = tripWith([stop('p1', 'philly')], 'Villanova / Philly');
+      await click(button(el, 'Start Your Visit'));
+      expect(itinerary.byRegion).toEqual({ philly: ['p1'] });
+      expect(itinerary.itineraryNames).toEqual({ philly: 'Your First Trip · Villanova / Philly' });
+      expect(savedItinerary()).toEqual({ added: [{ regionId: 'philly', ids: ['p1'] }], named: ['philly'] });
+      await click(button(el, 'Not there yet'));
+      expect(el.textContent).not.toContain('I added its stops');
+    });
   });
 
   it('"Not there yet", then Go Back from the summary: the check-in again', async () => {

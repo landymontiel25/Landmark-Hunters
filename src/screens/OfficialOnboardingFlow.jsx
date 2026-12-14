@@ -56,6 +56,11 @@ import './OfficialOnboardingFlow.css';
 //                   coach (LabCoachPreview; the step 'coach' shows nothing
 //                   here)
 //   note(text)      the lab's log (real: nothing)
+//   winPoints, savedWin  real flow: this run's first check-in as the
+//                   progress keeps it (its points; the win itself,
+//                   { place: { id, name, regionId }, points }), so after a
+//                   restart Go Back from the summary shows "Checked In!"
+//                   again, never a second check-in
 //   onProOfferShown()  the real flow reached its first Mapr Pro screen:
 //                   called once a run (the host marks it seen). The lab's
 //                   is never called.
@@ -420,6 +425,7 @@ function FlowStep({
   onSeeMap,
   planKey = 0,
   winPoints = 0,
+  savedWin = null,
   signupPhase = null,
   onSignupPhase,
   onWon,
@@ -431,7 +437,8 @@ function FlowStep({
 }) {
   const lab = mode === 'lab';
   // What the lab's end card lists; the real flow saves as it goes instead.
-  const [result, setResult] = useState({ win: null, home: null, heard: null });
+  // A real run's saved win (savedWin, from the progress) is this run's win.
+  const [result, setResult] = useState(() => ({ win: savedWin, home: null, heard: null }));
   const [home, setHome] = useState(null);
   // A picked city that isn't in the app yet ({ cityKey, cityLabel, country }).
   const [homeRequest, setHomeRequest] = useState(null);
@@ -533,12 +540,14 @@ function FlowStep({
         first
         showReviewAsk
         note={note}
-        // This run's win, back from the summary or after Go Back to the plan
-        // and "Start Your Visit" again: "Checked In!" again, never a second
-        // check-in asked for.
-        initialWin={result.win}
+        // This run's win, back from the summary (after a restart too: the
+        // progress keeps it) or after Go Back to the plan and "Start Your
+        // Visit" again: "Checked In!" again, never a second check-in asked
+        // for. A run saved before the win itself was kept has only its
+        // points: "Checked In!" with those.
+        initialWin={result.win || (winPoints > 0 ? { place: { id: null, name: '', regionId: trip?.regionId || null }, points: winPoints } : null)}
         onWon={(win) => {
-          setResult((r) => ({ ...r, win }));
+          setResult((r) => (r.win ? r : { ...r, win }));
           onWon?.(win);
         }}
         onDone={({ why }) => go('commit', why)}
@@ -559,9 +568,8 @@ function FlowStep({
   }
 
   if (step === 'commit') {
-    // A win this run that isn't in memory (the app restarted on the
-    // summary: the host still holds its points): Go Back opens the check-in
-    // fresh.
+    // Go Back: the check-in, on "Checked In!" when this run won (kept in
+    // memory and, in the real flow, in the progress).
     return <Commit mode={mode} trip={trip} onBack={back} onNext={(target, why) => (target ? go(target, why) : next(why))} />;
   }
 
