@@ -21,7 +21,11 @@
 //       is no escape: Text Search is capped at 100 a day, and places that
 //       depend on it go blank once the cap is spent. Places with neither when
 //       this rule came in are in photoGuard.pending.json, which may only
-//       shrink and must be empty for Park City.
+//       shrink and must be empty for Park City. A ski run that shows its
+//       lift's photo (`photoFrom`, src/lib/photoFrom.js) is covered when that
+//       lift is; photoFrom must name a catalog place in the same region that
+//       doesn't borrow in turn. A borrowed photo is never a shared photo for
+//       (a): the run stores no image, it points at the lift.
 //
 // Keys are "<source>:<city>:<id>": source is catalog or pack, city the app
 // region id (regions.js), id the place's id. docs/photos.md has the process.
@@ -140,10 +144,32 @@ describe('photo guard', () => {
     expect(problems).toEqual([]);
   });
 
-  // (d) A stored image, or a verified Google place ID (ratingSourceIds.json).
-  const sourceless = catalog
-    .filter(({ place }) => !(place.images || []).some(Boolean) && !verifiedPlaceId(RATING_SOURCE_IDS[`${place.regionId}/${place.id}`]?.googlePlaceId))
-    .map(({ key, place }) => ({ key, name: place.name }));
+  // (d) A stored image, or a verified Google place ID (ratingSourceIds.json),
+  // its own or, for a run with photoFrom, its lift's.
+  const catalogByKey = new Map(catalog.map(({ key, place }) => [key, place]));
+  const ownSource = (place) => (place.images || []).some(Boolean) || verifiedPlaceId(RATING_SOURCE_IDS[`${place.regionId}/${place.id}`]?.googlePlaceId);
+  const lenderOf = (place) => (place.photoFrom ? catalogByKey.get(`catalog:${place.regionId}:${place.photoFrom}`) || null : null);
+  const hasSource = (place) => ownSource(place) || (!!lenderOf(place) && !lenderOf(place).photoFrom && ownSource(lenderOf(place)));
+  const sourceless = catalog.filter(({ place }) => !hasSource(place)).map(({ key, place }) => ({ key, name: place.name }));
+
+  it('photoFrom names a catalog place in the same region that has no photoFrom of its own', () => {
+    const problems = [];
+    for (const { key, place } of catalog) {
+      if (place.photoFrom === undefined) continue;
+      const lender = lenderOf(place);
+      if (typeof place.photoFrom !== 'string' || !lender) problems.push(`${key} (${place.name}): photoFrom "${place.photoFrom}" is not a ${place.regionId} catalog place.`);
+      else if (lender.photoFrom) problems.push(`${key} (${place.name}): photoFrom "${place.photoFrom}" borrows its photo too; point at the place the photo shows.`);
+      else if (lender.id === place.id) problems.push(`${key} (${place.name}): photoFrom points at itself.`);
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it('every ski run shows its lift: photoFrom on each run, pointing at a lift', () => {
+    const runs = catalog.filter(({ place }) => place.skiRun);
+    expect(runs.length).toBeGreaterThan(0);
+    const bad = runs.filter(({ place }) => !lenderOf(place)?.lift).map(({ key }) => key);
+    expect(bad).toEqual([]);
+  });
   const sourcelessKeys = new Set(sourceless.map((p) => p.key));
 
   it('every catalog landmark has a stored photo or a verified Google place ID (pending list may only shrink)', () => {

@@ -21,7 +21,7 @@ import {
   writePhotoVerdict,
   clearPhotoVerdict,
   photoVerdictFor,
-  writeSearchFailed,
+  markSearchFailed,
   searchFailedFresh,
   googleStatusText,
   PHOTO_ORIGIN,
@@ -225,8 +225,8 @@ async function handler(req, res) {
     // A recent Text Search for this place failed (a Google 429/5xx, most
     // often the daily SearchTextRequest cap): no new one before failedAt +
     // SEARCH_FAILED_RETRY_MS, so one failing place can't burn the cap again
-    // on every view. Our own marker, catalogRatingMatch.js's, or the verdict
-    // beside a kept doc.
+    // on every view. Whichever writer marked it (the cap is shared), or an
+    // older photoMatch 'search-failed' verdict beside a kept doc.
     if (!placeId && (verdict === 'search-failed' || searchFailedFresh(cached, name, lat, lng))) {
       searchUnavailable();
       return;
@@ -238,11 +238,11 @@ async function handler(req, res) {
       if (found.error) {
         logFailure('search', `Google status ${googleStatusText(found)}`, cacheKey);
         if (found.status === 429 || found.status >= 500) {
-          // Mark it, so the next views wait out SEARCH_FAILED_RETRY_MS. A kept
-          // doc keeps its status and ID (the ratings use it): the marker goes
-          // beside it as a verdict.
-          if (cacheKey && kept) await writePhotoVerdict(cacheKey, { photoMatch: 'search-failed', photoCheckedName: name.slice(0, 200), photoHinted: !!hint });
-          else if (cacheKey && !okDoc) await writeSearchFailed(cacheKey, { matchedName: name.slice(0, 200), lat, lng, hinted: !!hint });
+          // Mark it (markSearchFailed, shared with catalogRatingMatch.js), so
+          // the next views, and the rating, wait out SEARCH_FAILED_RETRY_MS:
+          // a 'search-failed' doc where there is none, else only `failedAt`
+          // merged in, so a doc's status, ID and verdict stay.
+          if (cacheKey) await markSearchFailed(cacheKey, { create: true, matchedName: name.slice(0, 200), lat, lng, origin: PHOTO_ORIGIN });
           searchUnavailable();
           return;
         }

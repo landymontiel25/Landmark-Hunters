@@ -77,7 +77,12 @@ const PC = { address: 'Park City Mountain, Park City, UT', neighborhood: 'Park C
 const CANYONS = { address: 'Canyons Village, Park City Mountain, Park City, UT', neighborhood: 'Canyons Village' };
 
 export function buildSkiPlaces({ place, sourced }) {
-  const run = ({ level, lifts, top, pinElevFt, osmWay: way, sections, guidePlan, note, flag, ...rest }) =>
+  // photoFrom (owner, 2026-12-14): a run shows the photo of the lift that
+  // serves it (its first listed lift; a run with no lift names one by hand),
+  // captioned with the lift's name so it never passes for the run itself
+  // (src/lib/photoFrom.js). A run's own stored photo, if it ever has one,
+  // comes first.
+  const run = ({ level, lifts, photoFrom, top, pinElevFt, osmWay: way, sections, guidePlan, note, flag, ...rest }) =>
     place({
       group: 'Run',
       ski: true,
@@ -85,6 +90,7 @@ export function buildSkiPlaces({ place, sourced }) {
       free: false,
       typicalMinutes: 20,
       ...rest,
+      photoFrom: photoFrom || lifts[0],
       skiRun: {
         level,
         lifts,
@@ -416,6 +422,8 @@ export function buildSkiPlaces({ place, sourced }) {
       ]),
       level: 'blue',
       lifts: [],
+      // No lift of its own: it starts at the bottom of McConkey's Express.
+      photoFrom: LIFT.mcconkeys,
       top: { lat: 40.626012, lng: -111.526387, elevFt: 9047 },
       pinElevFt: 8689,
       osmWay: 693627319,

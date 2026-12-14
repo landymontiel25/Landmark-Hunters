@@ -78,8 +78,10 @@ the PR that finishes it.
   others, a failed Text Search leaves a 6-hour `search-failed` marker, and
   the photo guard requires every catalog landmark to have a stored photo or
   a verified Google place ID.
-- **Left to do:** `src/data/photoGuard.pending.json` lists 166 catalog
-  places with neither (Park City 69). It must be empty for Park City before
+- **Left to do:** `src/data/photoGuard.pending.json` lists 152 catalog
+  places with neither (Park City 95, the 44 city guide places included;
+  ski runs count as covered once their lift has a source, `photoFrom`).
+  It must be empty for Park City before
   this merges (the guard fails until then); the others shrink as each city
   gets photos or place IDs.
 - **Owner:** raise the `SearchTextRequest` daily cap (100 now).

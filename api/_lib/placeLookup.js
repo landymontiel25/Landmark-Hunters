@@ -143,8 +143,8 @@ export async function writePlaceId(
 
 // A rating search that failed with a 429 or 5xx (catalogRatingMatch.js):
 // with no doc yet, one is created as { status: 'search-failed', failedAt,
-// placeId: null, matchedName, lat, lng, origin: 'rating' } (the same shape
-// the photo route writes for its own failed search, origin 'photo'); a doc
+// placeId: null, matchedName, lat, lng, origin } (origin 'rating', or
+// 'photo' when the photo route's search failed: one helper, one shape); a doc
 // whose status means something to the photo route and the backfill ('ok',
 // 'no-match') is never given a 'search-failed' status. Created only if it
 // still doesn't exist, so a doc the read missed (Firestore slow) is never
@@ -152,13 +152,13 @@ export async function writePlaceId(
 // rating waits SEARCH_FAILED_RETRY_MS before searching again and nothing
 // else on it changes. The next real verdict (writePlaceId, a full set)
 // clears it.
-export async function markSearchFailed(key, { create = false, matchedName = null, lat = null, lng = null, now = Date.now() } = {}) {
+export async function markSearchFailed(key, { create = false, matchedName = null, lat = null, lng = null, origin = 'rating', now = Date.now() } = {}) {
   const ref = placeIdDoc(key);
   if (!ref) return;
   try {
     if (create) {
       try {
-        await withTimeout(ref.create({ status: 'search-failed', placeId: null, matchedName, lat, lng, origin: 'rating', failedAt: now }));
+        await withTimeout(ref.create({ status: 'search-failed', placeId: null, matchedName, lat, lng, origin, failedAt: now }));
         return;
       } catch {
         // It exists after all: mark it as below.
@@ -220,36 +220,18 @@ export function photoVerdictFor(doc, name, lat, lng, { noneMs, strictMs, hinted 
   return null;
 }
 
-// A Text Search for this place failed with a Google 429/5xx (2026-12-14).
-// A doc the route may replace gets the marker as its status:
-// { status: 'search-failed', failedAt: <ms>, placeId: null, ... }, the same
-// shape catalogRatingMatch.js writes; no place ID yet, and no new search
-// before failedAt + SEARCH_FAILED_RETRY_MS. A kept doc (an 'ok' rating ID,
-// another writer's no-match) keeps its status: the marker goes beside it as
-// a photoMatch 'search-failed' verdict (writePhotoVerdict).
-export async function writeSearchFailed(key, { matchedName, lat, lng, hinted = false }) {
-  const ref = placeIdDoc(key);
-  if (!ref) return;
-  try {
-    await withTimeout(
-      ref.set({
-        status: 'search-failed', failedAt: Date.now(), placeId: null, matchedName, lat, lng,
-        verifiedAt: FieldValue.serverTimestamp(), source: 'text-search', origin: 'photo', ...(hinted ? { hinted: true } : {}),
-      })
-    );
-  } catch (e) {
-    console.warn(`place-photo: place-ID cache write failed for ${key}: ${e?.message || e}`);
-  }
-}
-
-// A 'search-failed' marker still inside its window: don't search yet. Honors
-// another writer's marker (catalogRatingMatch.js) too, which may carry no
-// name or spot; one that does only answers that name, near that spot, so a
-// request with a junk name can't hold back the real landmark.
+// A fresh `failedAt` mark (markSearchFailed, by either writer: Google's
+// Text Search cap is shared): no search for this place before failedAt +
+// SEARCH_FAILED_RETRY_MS (2026-12-14). A 'search-failed' doc that names the
+// place it was searched for only answers that name, near that spot, so a
+// request with a junk name can't hold back the real landmark; a mark merged
+// onto any other doc (an 'ok' rating ID, a no-match) is honored as it is,
+// as catalogRatingMatch.js does. failedAt is ms or a Firestore Timestamp.
 export function searchFailedFresh(doc, name, lat, lng) {
-  if (doc?.status !== 'search-failed' || !Number.isFinite(doc.failedAt)) return false;
-  if (Date.now() - doc.failedAt >= SEARCH_FAILED_RETRY_MS) return false;
-  if (doc.matchedName == null) return true;
+  const v = doc?.failedAt;
+  const failedAt = typeof v?.toMillis === 'function' ? v.toMillis() : v;
+  if (!Number.isFinite(failedAt) || Date.now() - failedAt >= SEARCH_FAILED_RETRY_MS) return false;
+  if (doc.status !== 'search-failed' || doc.matchedName == null) return true;
   if (normalizeName(doc.matchedName) !== normalizeName(name)) return false;
   return !Number.isFinite(doc.lat) || !Number.isFinite(doc.lng) || distanceMeters(lat, lng, doc.lat, doc.lng) <= MAX_DISTANCE_M;
 }

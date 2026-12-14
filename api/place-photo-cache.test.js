@@ -176,7 +176,8 @@ describe('place-ID cache', () => {
   });
 
   // 2026-12-14: a rating search Google refuses (the daily SearchTextRequest
-  // cap) leaves a marker the rating waits out; every other reader ignores it.
+  // cap) leaves a marker the rating and the photo route wait out (the cap is
+  // shared); the backfill ignores it.
   describe('a rating search that failed with a 429', () => {
     const lm = { region: 'sf', id: 'lm1', name: CQ.name, lat: 39.9496, lng: -75.1503, categories: ['history-culture'] };
     const quota = () => {
@@ -185,7 +186,7 @@ describe('place-ID cache', () => {
       return e;
     };
 
-    it("writes a 'search-failed' marker, waits it out without searching, and the photo route ignores it", async () => {
+    it("writes a 'search-failed' marker and waits it out without searching", async () => {
       const { catalogGooglePlaceId, SearchUnavailableError } = await import('./_lib/catalogRatingMatch.js');
       const failing = vi.fn(async () => {
         throw quota();
@@ -204,10 +205,16 @@ describe('place-ID cache', () => {
       expect(store.get(KEY).failedAt).toBeUndefined();
     });
 
-    it('the photo route treats the marker as no doc: it searches, serves the photo and stores its ID', async () => {
+    it('the photo route honors a fresh marker (no search within 6 h, 503 search-unavailable), then searches, serves the photo and stores its ID', async () => {
       const { catalogGooglePlaceId } = await import('./_lib/catalogRatingMatch.js');
       await expect(catalogGooglePlaceId(lm, { search: async () => { throw quota(); } })).rejects.toThrow('429');
       mockApi();
+      const waiting = await call(CQ);
+      expect(waiting.status).toBe(503);
+      expect(waiting.json.code).toBe('search-unavailable');
+      expect(calls('searchText')).toHaveLength(0);
+      // Past the wait it searches.
+      store.set(KEY, { ...store.get(KEY), failedAt: Date.now() - 7 * 60 * 60 * 1000 });
       expect((await call(CQ)).json.url).toBe(PHOTO_URI);
       expect(calls('searchText')).toHaveLength(1);
       expect(store.get(KEY)).toMatchObject({ status: 'ok', placeId: 'ChIJnew', origin: 'photo' });
@@ -705,11 +712,27 @@ describe('place-ID cache', () => {
       expect(calls('searchText')).toHaveLength(0);
     });
 
-    it("a kept rating ID keeps its status and ID: the marker goes beside it as a verdict", async () => {
+    it("a rating's mark merged onto its own no-match is waited out too (failedAt as a Timestamp)", async () => {
+      store.set(KEY, { status: 'no-match', placeId: null, matchedName: CQ.name, lat: 39.9496, lng: -75.1503, origin: 'rating', verifiedAt: { toMillis: () => Date.now() - 40 * DAY }, failedAt: { toMillis: () => Date.now() - 1000 } });
+      mockApi();
+      expect((await call(CQ)).status).toBe(503);
+      expect(calls('searchText')).toHaveLength(0);
+    });
+
+    it("an older photoMatch 'search-failed' verdict beside a kept doc is honored", async () => {
+      store.set(KEY, seeded({ placeId: 'ChIJrating', match: 'rating', origin: 'rating', photoMatch: 'search-failed', photoPlaceId: null, photoCheckedName: CQ.name, photoCheckedAt: Date.now() - 1000 }));
+      mockApi();
+      expect((await call(CQ)).status).toBe(503);
+      expect(calls('searchText')).toHaveLength(0);
+    });
+
+    it('a kept rating ID keeps its status and ID: only failedAt is merged in', async () => {
       store.set(KEY, seeded({ placeId: 'ChIJrating', match: 'rating', origin: 'rating' }));
       capped();
       expect((await call(CQ)).status).toBe(503);
-      expect(store.get(KEY)).toMatchObject({ status: 'ok', placeId: 'ChIJrating', match: 'rating', photoMatch: 'search-failed', photoCheckedName: CQ.name });
+      expect(store.get(KEY)).toMatchObject({ status: 'ok', placeId: 'ChIJrating', match: 'rating', origin: 'rating' });
+      expect(store.get(KEY).failedAt).toBeGreaterThan(Date.now() - 5000);
+      expect(store.get(KEY).photoMatch).toBeUndefined();
       // Within the window: no search, still 503.
       mockApi();
       expect((await call(CQ)).status).toBe(503);
