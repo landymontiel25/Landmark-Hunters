@@ -322,5 +322,317 @@ export const PARK_CITY_MISSIONS = {
    "Handle"
   ],
   "source": "https://www.skiutah.com/members/grand-summit-hotel/"
+ },
+ "mountain-village-plaza-eagle-statue": {
+  "type": "photo",
+  "text": "Take a photo of the Eagle Statue on Mountain Village Plaza."
+ },
+ "legacy-lodge-park-city": {
+  "type": "photo",
+  "text": "Take a photo of the Live Like Sam mural on the outside of Legacy Lodge."
+ },
+ "legends-bar-and-grill-park-city": {
+  "type": "photo",
+  "text": "Take a photo of the Legends Bar & Grill sign inside Legacy Lodge."
+ },
+ "jupiter-java-park-city": {
+  "type": "photo",
+  "text": "Take a photo of your coffee at the Jupiter Java counter in Legacy Lodge."
+ },
+ "mountain-coaster-park-city": {
+  "type": "trivia",
+  "text": "Find out how much track the Mountain Coaster runs on.",
+  "question": "About how far does the Mountain Coaster twist through the mountain?",
+  "options": [
+   "A quarter of a mile",
+   "Half a mile",
+   "More than a mile",
+   "Five miles"
+  ],
+  "source": "https://www.parkrecord.com/2026/07/01/peak-season/"
+ },
+ "flying-eagle-zipline-park-city": {
+  "type": "photo",
+  "text": "Take a photo of a rider on the Flying Eagle Zipline from the ground at Mountain Village."
+ },
+ "harvest-at-the-base": {
+  "type": "trivia",
+  "text": "Find out what kind of cooking Harvest at the Base serves.",
+  "question": "What style of food does Harvest at the Base serve?",
+  "options": [
+   "Thai",
+   "Australian-style",
+   "French",
+   "Mexican"
+  ],
+  "source": "https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf"
+ },
+ "pig-pen-saloon": {
+  "type": "trivia",
+  "text": "Find out how Pig Pen Saloon got its name.",
+  "question": "Pig Pen Saloon is named for a pig pen that once fed the workers of which mine?",
+  "options": [
+   "Ontario Mine",
+   "Daly West Mine",
+   "Silver King Mine",
+   "Judge Mine"
+  ],
+  "source": "https://www.parkrecord.com/2025/03/28/chamber-snow-day-unearths-park-citys-mining-history/"
+ },
+ "corner-store-pub-and-grill": {
+  "type": "photo",
+  "text": "Take a photo of The Corner Store Pub & Grill sign in the center of Mountain Village."
+ },
+ "baja-cantina-park-city": {
+  "type": "trivia",
+  "text": "Find out how long Baja Cantina has been serving Park City.",
+  "question": "Since what year has Baja Cantina served California-Mexican food in Park City?",
+  "options": [
+   "1971",
+   "1983",
+   "1995",
+   "2004"
+  ],
+  "source": "https://www.bajaparkcity.com/"
+ },
+ "bluebird-apres-cafe": {
+  "type": "photo",
+  "text": "Take a photo of the deck at Bluebird Après Café, with the slope behind it."
+ },
+ "canyons-village-forum": {
+  "type": "trivia",
+  "text": "Find out what the Forum's little orange donuts are called.",
+  "question": "What are the small donuts handed out at the Canyons Village Forum called?",
+  "options": [
+   "Powder Puffs",
+   "Gondola Rings",
+   "Orange Bubble Bites",
+   "Summit Sprinkles"
+  ],
+  "source": "https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf"
+ },
+ "ski-beach-canyons": {
+  "type": "trivia",
+  "text": "Find out how Ski Beach came to be.",
+  "question": "Ski Beach was created in 2010 when the base terminal of which gondola moved?",
+  "options": [
+   "Red Pine Gondola",
+   "Sunrise Gondola",
+   "Quicksilver Gondola",
+   "Canyons Village Skyway"
+  ],
+  "source": "https://en.wikipedia.org/wiki/Canyons_Village_at_Park_City"
+ },
+ "orange-bubble-express-canyons": {
+  "type": "photo",
+  "text": "Take a photo of an Orange Bubble Express chair with its orange bubble cover, from Ski Beach."
+ },
+ "umbrella-bar-canyons": {
+  "type": "photo",
+  "text": "Take a photo of the Umbrella Bar's umbrellas and fire pits from the Canyons Village Forum."
+ },
+ "pendry-park-city": {
+  "type": "photo",
+  "text": "Take a photo of Pendry Park City from the base of the Sunrise Gondola."
+ },
+ "apres-pendry": {
+  "type": "photo",
+  "text": "Take a photo of the fireplace in the Après Pendry lounge."
+ },
+ "dos-olas-cantina": {
+  "type": "photo",
+  "text": "Take a photo of the Dos Olas Cantina sign by the Sunrise Gondola."
+ },
+ "kita-pendry-park-city": {
+  "type": "trivia",
+  "text": "Find out what the name KITA means.",
+  "question": "The name KITA is Japanese for which direction?",
+  "options": [
+   "North",
+   "South",
+   "East",
+   "West"
+  ],
+  "source": "https://cvma.com/village-directory/"
+ },
+ "drafts-burger-bar": {
+  "type": "trivia",
+  "text": "Find out how many beers Drafts Burger Bar pours.",
+  "question": "About how many beers does Drafts Burger Bar serve?",
+  "options": [
+   "Around 10",
+   "Around 25",
+   "More than 50",
+   "More than 200"
+  ],
+  "source": "https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf"
+ },
+ "westgate-park-city": {
+  "type": "trivia",
+  "text": "Find out when Westgate Park City was built.",
+  "question": "In what year was Westgate Park City Resort & Spa built?",
+  "options": [
+   "1996",
+   "2002",
+   "2010",
+   "2015"
+  ],
+  "source": "https://www.westgateresorts.com/hotels/utah/park-city/westgate-park-city-resort/"
+ },
+ "the-farm-canyons": {
+  "type": "photo",
+  "text": "Take a photo of Ski Beach from The Farm's terrace."
+ },
+ "red-tail-grill-canyons": {
+  "type": "photo",
+  "text": "Take a photo of the fire hearth on the Red Tail Grill terrace."
+ },
+ "murdocks-cafe-pizzeria": {
+  "type": "photo",
+  "text": "Take a photo of the Murdock's Café & Pizzeria counter in the Canyons Village Forum."
+ },
+ "edge-steakhouse-park-city": {
+  "type": "trivia",
+  "text": "Find out where some Edge Steakhouse diners sit.",
+  "question": "Edge Steakhouse sets some of its tables inside what?",
+  "options": [
+   "Gondola cabins",
+   "Igloos",
+   "Yurts",
+   "Train cars"
+  ],
+  "source": "https://www.westgateresorts.com/hotels/utah/park-city/westgate-park-city-resort/"
+ },
+ "build-a-bear-workshop-canyons": {
+  "type": "photo",
+  "text": "Take a photo of the Build-A-Bear Workshop storefront in Canyons Village."
+ },
+ "no-name-saloon": {
+  "type": "trivia",
+  "text": "Find out how the No Name Saloon got its name.",
+  "question": "No Name Saloon took its name after a lawsuit over which earlier bar name?",
+  "options": [
+   "The Silver Dollar",
+   "The Red Dog",
+   "The Wagon Wheel",
+   "The Alamo"
+  ],
+  "source": "https://historicparkcityutah.com/directory/no-name-saloon"
+ },
+ "java-cow-cafe-bakery": {
+  "type": "photo",
+  "text": "Take a photo of a scoop of Java Cow's homemade ice cream."
+ },
+ "old-town-cellars": {
+  "type": "photo",
+  "text": "Take a photo of the Old Town Cellars sign on Main Street."
+ },
+ "alpine-distilling-social-club": {
+  "type": "photo",
+  "text": "Take a photo of the Alpine Distilling Social Aid & Pleasure Club sign on Main Street."
+ },
+ "le-depot-park-city": {
+  "type": "trivia",
+  "text": "Find out how old Le Depot's train station is.",
+  "question": "In what year was the Union Pacific depot that houses Le Depot built?",
+  "options": [
+   "1868",
+   "1886",
+   "1912",
+   "1926"
+  ],
+  "source": "https://parkcityhistory.org/a-brief-history-of-park-citys-passenger-trains/"
+ },
+ "dollys-bookstore": {
+  "type": "trivia",
+  "text": "Find out how long Dolly's has sold books on Main Street.",
+  "question": "Since what year has Dolly's Bookstore sold books on Historic Main Street?",
+  "options": [
+   "1958",
+   "1972",
+   "1985",
+   "1999"
+  ],
+  "source": "https://dollysbookstore.com/about-us"
+ },
+ "atticus-coffee-teahouse": {
+  "type": "photo",
+  "text": "Take a photo of the book shelves at Atticus Coffee & Teahouse."
+ },
+ "mountain-town-olive-oil": {
+  "type": "trivia",
+  "text": "Find out how many flavors line the barrels here.",
+  "question": "About how many flavors of olive oil and balsamic vinegar does Mountain Town Olive Oil Co stock?",
+  "options": [
+   "Over 10",
+   "Over 40",
+   "Over 100",
+   "Over 400"
+  ],
+  "source": "https://historicparkcityutah.com/directory/mountain-town-olive-oil"
+ },
+ "burns-cowboy-shop": {
+  "type": "trivia",
+  "text": "Find out how far back the Burns name goes.",
+  "question": "In what year was Burns Saddlery, the maker behind Burns Cowboy Shop, founded?",
+  "options": [
+   "1876",
+   "1902",
+   "1931",
+   "1958"
+  ],
+  "source": "https://burnssaddlery.com/pages/our-story"
+ },
+ "summit-gallery-park-city": {
+  "type": "photo",
+  "text": "Take a photo of the Summit Gallery storefront on Main Street."
+ },
+ "trove-gallery-park-city": {
+  "type": "photo",
+  "text": "Take a photo of the candy bowl at Trove Gallery."
+ },
+ "montgomery-lee-fine-art": {
+  "type": "photo",
+  "text": "Take a photo of a bronze sculpture at Montgomery-Lee Fine Art."
+ },
+ "gallery-mar-park-city": {
+  "type": "photo",
+  "text": "Take a photo of the Gallery MAR storefront on Main Street."
+ },
+ "banksy-camera-man-and-flower": {
+  "type": "photo",
+  "text": "Take a photo of Banksy's Camera Man and Flower behind its glass, in the alley next to Java Cow."
+ },
+ "franz-the-bear": {
+  "type": "photo",
+  "text": "Take a photo with Franz the Bear on his bench."
+ },
+ "pantheon-of-muses": {
+  "type": "trivia",
+  "text": "Count the Muses outside the transit center.",
+  "question": "How many sculptures make up A Pantheon of Muses?",
+  "options": [
+   "Five",
+   "Seven",
+   "Nine",
+   "Twelve"
+  ],
+  "source": "https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf"
+ },
+ "snowglobe-stroll": {
+  "type": "photo",
+  "text": "Take a photo of a Snowglobe Stroll snow globe lit up on Main Street."
+ },
+ "ecker-hill-ski-jump": {
+  "type": "trivia",
+  "text": "Find out when skiers first flew off Ecker Hill.",
+  "question": "In what year was the Ecker Hill ski jump built?",
+  "options": [
+   "1912",
+   "1928",
+   "1949",
+   "1964"
+  ],
+  "source": "https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf"
  }
 };

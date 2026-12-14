@@ -3,6 +3,36 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Park City city guide places (2026-12-14)
+
+- **What:** the winter city guide's places in the catalog. 44 added
+  (`src/data/landmarks.parkcity.villages.js`: 26 in Mountain Village and
+  Canyons Village; `src/data/landmarks.parkcity.town.js`: 18 on Main Street
+  and at Ecker Hill), 15 existing places enriched in place with guide facts
+  (`src/data/parkcityEnrich.test.js`), 13 duplicates of existing places
+  avoided. Park City has 152 places.
+- **Unverified pins (8):** Mountain Village Plaza & Eagle Statue, Flying
+  Eagle Zipline, Bluebird Après Café, Canyons Village Forum, Ski Beach,
+  Murdock's Café & Pizzeria, Build-A-Bear Workshop and A Pantheon of Muses
+  carry a `pinNote` (DERIVED or UNVERIFIED). Check each against the resort
+  map or an official listing before the note comes off.
+- **Owner's table disagreements:** the Viking Yurt table point is wrong; the
+  existing Mountain Village pin is kept. Snowed Inn: the existing base pin is
+  kept; the table's point is the on-mountain lodge (OSM way 963534635), owner
+  to decide. The Flying Eagle Zipline table's OSM ref is really Snowed Inn's
+  building. Handle (20 m off), Grappa (86 m), Yuki Yama (73 m) and the Bridge
+  Cafe (36 m) keep their existing pins.
+- **Bluebird Après Café has 4 facts:** the guide gives four distinct lines
+  and no web page names it. Needs a fifth sourced fact.
+- **Banksy "must check in":** `firstTimerPriority: 'High'` is set on Camera
+  Man and Flower, but no app code reads `firstTimerPriority` (the only
+  ordering field is the hand-typed `popularity` the owner turned down on
+  2026-11-06). Surfacing it is the owner's decision. Mapr chat already has
+  the guide's MUST CHECK IN text.
+- **Photos and Google place IDs:** all 44 are pending (in
+  `src/data/photoless.json` as "City guide 2026-12-14, photo pending"); to
+  come in the images PR.
+
 ## Park City city guide in Mapr (2026-12-14, NOT verified live)
 
 - **What:** the owner's "Park City, Utah, Winter Edition" city guide (Winter
