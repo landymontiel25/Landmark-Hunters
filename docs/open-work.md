@@ -3,6 +3,19 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Park City city guide in Mapr (2026-12-14, NOT verified live)
+
+- **What:** the owner's "Park City, Utah, Winter Edition" city guide (Winter
+  2026-27, 17 pages) is in Mapr's knowledge next to the ski guide:
+  `public/guides/Park-City-Winter-2026-27-City-Guide.pdf` and `.txt`,
+  `api/_lib/parkCityTownGuide.js`. How it's read: `docs/how-mapr-learns.md`,
+  "Park City guides".
+- **Extracted with macOS PDFKit** (no pdftotext). Tables were checked against
+  page images and written as rows; icons dropped, four written as words.
+- **Season end:** after April 19, 2027 the city guide's values are a past
+  season. Replace it with the next edition or retire it then.
+- **Not checked:** a live Mapr answer on a phone.
+
 ## Park City ski guide (2026-12-14, NOT verified live)
 
 - **What:** the Park City ski guide, December 12, 2026 edition. It lives at
