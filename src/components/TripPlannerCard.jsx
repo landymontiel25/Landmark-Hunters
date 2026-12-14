@@ -318,12 +318,13 @@ export default function TripPlannerCard({ regions, onSetRegions, onToggleRegion,
                 value={trip.startingLocation}
                 onChange={(text) => {
                   setAddressMissing(false);
-                  updateTrip({ startingLocation: text, startingCoords: null });
+                  updateTrip({ startingLocation: text, startingCoords: null, startingSource: 'entered' });
                 }}
                 onSelect={(s) =>
                   updateTrip({
                     startingLocation: s.primary,
                     startingCoords: { lat: s.lat, lng: s.lng },
+                    startingSource: 'entered',
                     activeRegion: nearestRegionId(s.lat, s.lng),
                   })
                 }

@@ -6,6 +6,16 @@ const STORAGE_KEY = 'landmarkhunters.trip.v1';
 const DEFAULT_TRIP = {
   startingLocation: '',
   startingCoords: null,
+  // Where startingLocation came from: 'entered' (typed or picked), 'gps'
+  // ("Use My Current Location") or 'home' (filled in from your saved home).
+  // Only an entered start is a numbered stop on an itinerary
+  // (lib/orderedStops.js startSource). Older saves have none.
+  startingSource: null,
+  // { [regionId]: { name, lat, lng } | null } -- the start a trip planner
+  // trip was built from, for that city's itinerary only (saveTripToItinerary
+  // in lib/planBuilder.js). null: the trip was planned with no start, so
+  // the shared start above isn't used there either.
+  startsByRegion: {},
   activeRegion: null, // city currently being browsed (Setup / Landmarks context)
   // True once you've picked a city on Landmarks yourself -- from then on GPS
   // no longer overrides activeRegion when you come back to that screen.
@@ -87,6 +97,7 @@ function loadTrip() {
     t.itineraryNames = mergeRegions(t.itineraryNames, (a) => a);
     t.placesByRegion = mergeRegions(t.placesByRegion, (a, b) => (Array.isArray(a) && Array.isArray(b) ? [...a, ...b] : a));
     t.itineraryStatus = mergeRegions(t.itineraryStatus, (a) => a);
+    t.startsByRegion = mergeRegions(t.startsByRegion, (a) => a);
     t.savedForLater = (Array.isArray(t.savedForLater) ? t.savedForLater : [])
       .filter((s) => s && s.regionId && s.id)
       .map((s) => ({ ...s, regionId: canonicalRegionId(s.regionId), id: canonicalLandmarkId(s.id, canonicalRegionId(s.regionId)) }));

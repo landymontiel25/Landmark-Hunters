@@ -32,6 +32,7 @@ import { geocodeLocation } from '../lib/geocode';
 import { usePlacePacksVersion } from '../lib/placePacks';
 import { distanceMeters } from '../lib/geo';
 import { numberedStart, orderedStops, startOnMap } from '../lib/orderedStops';
+import { startSource } from '../lib/startSource';
 import { matchesSearch } from '../lib/search';
 import {
   orderStops,
@@ -149,8 +150,11 @@ function ItineraryMap({ origin, start = null, stops, onDetails, onInApp, navPoin
   ];
 
   const navigating = navPoints?.length > 1;
-  // Stops at one point fan apart so each numbered pin can be tapped.
-  const stopFan = fanOutStops(stops);
+  // Stops at one point fan apart so each numbered pin can be tapped; a start
+  // at a stop's point (a hotel that's also a stop) fans out with them.
+  const fanned = fanOutStops(showOrigin && start ? [start, ...stops] : stops);
+  const startFan = showOrigin && start ? fanned[0] : null;
+  const stopFan = showOrigin && start ? fanned.slice(1) : fanned;
 
   return (
     <div className={`itinerary-map ${navigating ? 'navigating' : ''}`}>
@@ -191,7 +195,7 @@ function ItineraryMap({ origin, start = null, stops, onDetails, onInApp, navPoin
 
         {showOrigin &&
           (start ? (
-            <Marker position={[start.lat, start.lng]} icon={numberedIcon(1)} zIndexOffset={(stops.length + 1) * 100}>
+            <Marker position={[start.lat, start.lng]} icon={numberedIcon(1, startFan)} zIndexOffset={(stops.length + 1) * 100}>
               <Popup>
                 <div className="map-popup">
                   <h4>1. {start.name}</h4>
@@ -535,7 +539,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
 
     if (trip.startingCoords) {
       setOrigin(trip.startingCoords);
-      setStartPoint(trip.startingCoords);
+      setStartPoint(null);
       setGeocoding(false);
       return;
     }
@@ -584,10 +588,27 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   // not on every GPS jitter (which made the screen flicker and re-sort).
   // A starting point you entered, near this trip's stops, wins over live GPS
   // (owner, 2026-12-14): it's stop 1, so the route and the first leg run from
-  // it. Farther (a home address in another city), or not found, it isn't a
-  // stop and everything runs as before.
-  const startName = (trip.startingLocation || '').trim() || 'Your starting point';
-  const stopStart = numberedStart(startPoint && { name: startName, lat: startPoint.lat, lng: startPoint.lng }, selectedLandmarks);
+  // it. Farther (a home address in another city), not found, or from GPS or
+  // your saved home (lib/startSource.js), it isn't a stop and everything runs
+  // as before.
+  // The shared start, when you typed or picked it. Its name always travels
+  // with its own point: a typed address counts once it's found, under the
+  // words it was found for, so stop 1 never shows a new address at the old
+  // spot.
+  const sharedStart = (() => {
+    if (startSource(trip) !== 'entered') return null;
+    const name = (trip.startingLocation || '').trim() || 'Your starting point';
+    if (trip.startingCoords) return { name, lat: trip.startingCoords.lat, lng: trip.startingCoords.lng };
+    if (startPoint && startPoint.text === trip.startingLocation) return { name, lat: startPoint.lat, lng: startPoint.lng };
+    return null;
+  })();
+  // A city's start: the one its planned trip was built from (startsByRegion;
+  // null when it was planned with none), else the shared one.
+  const enteredStartFor = (rid) => {
+    const own = trip.startsByRegion || {};
+    return Object.prototype.hasOwnProperty.call(own, rid) ? own[rid] || null : sharedStart;
+  };
+  const stopStart = region ? numberedStart(enteredStartFor(region.id), selectedLandmarks) : null;
   const liveOrigin = stopStart || coords || origin;
   const originKey = liveOrigin ? `${liveOrigin.lat.toFixed(3)},${liveOrigin.lng.toFixed(3)}` : 'none';
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -668,9 +689,6 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   // the stops count on from 2.
   const numbered = orderedStops(stopStart, orderedRoute, orderedRoute.map((st) => st.travelMinutesFromPrev));
   const startEntry = numbered.offset ? numbered.entries[0] : null;
-  // The same start on a My Itineraries card: the saved point, or the one
-  // found for the same address, counted when it's near that trip's stops.
-  const savedStartPoint = trip.startingCoords || (startPoint && startPoint.text === trip.startingLocation ? startPoint : null);
 
   // Deletes this city's itinerary (stops, Mapr places, name) with an Undo.
   const deleteItinerary = () => {
@@ -1055,9 +1073,10 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
             const extra = trip.placesByRegion?.[rid] || [];
             // A starting point you entered, near this trip, is its stop 1, as
             // inside.
-            const near = numberedStart(savedStartPoint, [...stops, ...extra]);
+            // Its name leads the place names, so the count and the names agree.
+            const near = numberedStart(enteredStartFor(rid), [...stops, ...extra]);
             const count = catalogIdsFor(rid).length + extra.length + (near ? 1 : 0);
-            const placeNames = [...stops.map((l) => l.name), ...extra.map((p) => p.name)];
+            const placeNames = [...(near ? [near.name] : []), ...stops.map((l) => l.name), ...extra.map((p) => p.name)];
             const minutes = stops.reduce((n, l) => n + (l.typicalMinutes ?? 15), 0) + extra.length * 45;
             return (
               <button key={rid} type="button" className="card itin-city-card" onClick={() => setOpenRegion(rid)}>

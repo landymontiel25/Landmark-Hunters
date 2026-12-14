@@ -55,7 +55,7 @@ vi.mock('react-leaflet', () => {
       return null;
     },
     Marker: ({ position, icon, children }) => {
-      h.markers.push({ position, html: icon.options.html });
+      h.markers.push({ position, html: icon.options.html, anchor: icon.options.iconAnchor });
       return <div className="stub-marker">{children}</div>;
     },
   };
@@ -76,9 +76,9 @@ afterEach(() => {
 
 // before: rendered inside the trip store ahead of the tab (it may write to
 // the store as it mounts).
-async function render(trip, before = null) {
+async function render(trip, before = null, open = 'park-city') {
   localStorage.setItem('landmarkhunters.trip.v1', JSON.stringify({ byRegion: { 'park-city': IDS }, ...trip }));
-  localStorage.setItem('lh.draft.v1.itinerary.openRegion', JSON.stringify({ v: 'park-city', t: Date.now() }));
+  if (open) localStorage.setItem('lh.draft.v1.itinerary.openRegion', JSON.stringify({ v: open, t: Date.now() }));
   const { default: Itinerary } = await import('./Itinerary.jsx');
   const { TripProvider } = await import('../lib/TripContext');
   container = document.createElement('div');
@@ -168,40 +168,96 @@ describe('Itinerary: a starting point you entered is stop 1', () => {
     expect(el.querySelector('.itin-city-card .itin-card-times').textContent).toMatch(/^4 stops/);
   }, 60000);
 
-  it('a trip built from Waldorf Astoria Park City and saved opens with the Waldorf as stop 1', async () => {
-    const { buildTrip, planCityFor, saveTripToItinerary } = await import('../lib/planBuilder');
-    const { ALL_LANDMARKS } = await import('../data/regions');
+  // Saves `built` through the real store as the tab mounts.
+  async function saver(built) {
+    const { saveTripToItinerary } = await import('../lib/planBuilder');
     const { useTrip } = await import('../lib/TripContext');
     const { useEffect } = await import('react');
-    const built = buildTrip({
-      mode: 'itinerary',
-      city: planCityFor('park-city'),
-      picks: IDS.map((id) => ALL_LANDMARKS.find((l) => l.id === id)),
-      start: { name: 'Waldorf Astoria Park City', ...WALDORF },
-    });
-    function Save() {
+    return function Save() {
       const actions = useTrip();
       useEffect(() => {
         saveTripToItinerary(actions, built);
         // eslint-disable-next-line react-hooks/exhaustive-deps
       }, []);
       return null;
-    }
-    const el = await render({ byRegion: {} }, <Save />);
-    await act(async () => {
+    };
+  }
+  async function parkCityTrip(start) {
+    const { buildTrip, planCityFor } = await import('../lib/planBuilder');
+    const { ALL_LANDMARKS } = await import('../data/regions');
+    return buildTrip({ mode: 'itinerary', city: planCityFor('park-city'), picks: IDS.map((id) => ALL_LANDMARKS.find((l) => l.id === id)), start });
+  }
+  const settle = () =>
+    act(async () => {
       await new Promise((r) => setTimeout(r, 0));
     });
+
+  it('a trip built from Waldorf Astoria Park City and saved opens with the Waldorf as stop 1', async () => {
+    const Save = await saver(await parkCityTrip({ name: 'Waldorf Astoria Park City', ...WALDORF }));
+    const el = await render({ byRegion: {} }, <Save />);
+    await settle();
     const saved = JSON.parse(localStorage.getItem('landmarkhunters.trip.v1'));
-    expect(saved.startingLocation).toBe('Waldorf Astoria Park City');
-    expect(saved.startingCoords).toEqual(WALDORF);
+    expect(saved.startsByRegion['park-city']).toEqual({ name: 'Waldorf Astoria Park City', ...WALDORF });
     expect(numbers()).toEqual(['1', '2', '3', '4', '5']);
     expect(names()).toEqual(['Waldorf Astoria Park City', 'McPolin Farm', 'Historic Main Street', 'Riverhorse on Main', 'The Hirsch, Goldener Hirsch']);
     expect(el.querySelector('p.nl-label').textContent).toBe('Park City · 5 stops');
+  }, 60000);
+
+  it('saving the Park City trip from the Waldorf leaves a Miami itinerary and the shared start alone', async () => {
+    const miamiStart = { startingLocation: 'Miami hotel', startingCoords: { lat: 25.7617, lng: -80.1918 }, startingSource: 'entered' };
+    const Save = await saver(await parkCityTrip({ name: 'Waldorf Astoria Park City', ...WALDORF }));
+    const el = await render({ byRegion: { miami: ['vizcaya-museum-and-gardens'] }, ...miamiStart }, <Save />, 'miami');
+    await settle();
+    const saved = JSON.parse(localStorage.getItem('landmarkhunters.trip.v1'));
+    expect(saved).toMatchObject(miamiStart);
+    expect(saved.startsByRegion).toEqual({ 'park-city': { name: 'Waldorf Astoria Park City', ...WALDORF } });
+    // Miami still opens from its own start.
+    expect(names()[0]).toBe('Miami hotel');
+    expect(el.querySelector('p.nl-label').textContent).toMatch(/^Miami · \d+ stops?$/);
+  }, 60000);
+
+  it('a Park City plan saved with no start opens with the landmarks from 1, even with a shared start near Park City', async () => {
+    const Save = await saver(await parkCityTrip(null));
+    const el = await render(
+      { byRegion: {}, startingLocation: 'Waldorf Astoria Park City', startingCoords: WALDORF, startingSource: 'entered' },
+      <Save />
+    );
+    await settle();
+    expect(numbers()).toEqual(['1', '2', '3', '4']);
+    expect($$('.route-step-start')).toHaveLength(0);
+    expect(el.querySelector('p.nl-label').textContent).toBe('Park City · 4 stops');
+  }, 60000);
+
+  it.each([
+    ['"Use My Current Location"', { startingLocation: '2100 Frostwood Dr, Park City', startingCoords: WALDORF, startingSource: 'gps' }],
+    ['an older GPS start (its label, no source)', { startingLocation: 'Your Current Location', startingCoords: WALDORF }],
+    ['your saved home', { startingLocation: '2100 Frostwood Dr, Park City', startingCoords: WALDORF, startingSource: 'home' }],
+  ])('a start from %s is not numbered: landmarks 1 to 4 and the START pin, as before', async (_label, start) => {
+    const el = await render(start);
+    expect(numbers()).toEqual(['1', '2', '3', '4']);
+    expect($$('.route-step-start')).toHaveLength(0);
+    expect(el.querySelector('p.nl-label').textContent).toBe('Park City · 4 stops');
+    await openMap();
+    expect(pinNumbers()).toEqual(['START', '1', '2', '3', '4']);
+  }, 60000);
+
+  it('a start at a landmark\'s point fans out with it, so pin 1 does not hide pin 2', async () => {
+    const mcpolin = { lat: 40.677228, lng: -111.527224 };
+    await render({ startingLocation: 'McPolin Farm parking', startingCoords: mcpolin, startingSource: 'entered' });
+    await openMap();
+    expect(pinNumbers().slice(0, 2)).toEqual(['1', '2']);
+    const [one, two] = h.markers;
+    expect(one.position).toEqual([mcpolin.lat, mcpolin.lng]);
+    expect(two.position).toEqual([mcpolin.lat, mcpolin.lng]);
+    expect(one.anchor).not.toEqual(two.anchor);
   }, 60000);
 
   it('the My Itineraries card counts the start too', async () => {
     const el = await render({ startingLocation: 'Waldorf Astoria Park City', startingCoords: WALDORF });
     await act(async () => $$('button').find((b) => b.textContent.includes('My Itineraries')).click());
     expect(el.querySelector('.itin-city-card .itin-card-times').textContent).toMatch(/^5 stops/);
+    // Five stops, five names, the start first.
+    const places = el.querySelector('.itin-city-card .itin-card-places').textContent;
+    expect(places).toBe('Waldorf Astoria Park City, The Hirsch, Goldener Hirsch, Riverhorse on Main +2');
   }, 60000);
 });

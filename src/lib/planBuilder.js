@@ -224,12 +224,18 @@ export function saveTripToItinerary(tripActions, trip) {
   const order = [...byRegion.keys()].filter((r) => r !== main);
   if (byRegion.has(main)) order.push(main);
   const state = tripActions.trip || {};
-  // A start you entered (trip.start: only an entered one, near the stops,
-  // never where you are) becomes the Itinerary's starting point, so the
-  // saved trip opens with it as stop 1 too.
-  if (isPoint(trip.start)) {
-    tripActions.updateTrip?.({ startingLocation: trip.start.name, startingCoords: { lat: trip.start.lat, lng: trip.start.lng } });
+  // The start you entered (trip.start: only an entered one, near the stops,
+  // never where you are) becomes the start of this trip's cities' itineraries
+  // only (TripContext's startsByRegion), so the saved trip opens with it as
+  // stop 1 and no other city's start changes. A trip with no start marks its
+  // new cities as having none, so another trip's start never turns up as
+  // their stop 1; a city that already had a planned start keeps it.
+  const starts = { ...(state.startsByRegion || {}) };
+  for (const regionId of order) {
+    if (isPoint(trip.start)) starts[regionId] = { name: trip.start.name, lat: trip.start.lat, lng: trip.start.lng };
+    else if (!(regionId in starts)) starts[regionId] = null;
   }
+  tripActions.updateTrip?.({ startsByRegion: starts });
   for (const regionId of order) {
     const had = state.byRegion?.[regionId] || [];
     const hadPlaces = state.placesByRegion?.[regionId] || [];

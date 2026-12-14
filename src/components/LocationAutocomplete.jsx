@@ -258,6 +258,7 @@ export function HomeStartPrefill() {
     updateTrip({
       startingLocation: homeLabel,
       startingCoords: { lat: home.lat, lng: home.lng },
+      startingSource: 'home',
       activeRegion: trip.activeRegion || homeRegion,
     });
     setPrefilled(true);
@@ -281,7 +282,7 @@ export function HomeStartPrefill() {
         type="button"
         onClick={() => {
           setPrefilled(false);
-          updateTrip({ startingLocation: '', startingCoords: null, homeStartSkipped: true });
+          updateTrip({ startingLocation: '', startingCoords: null, startingSource: null, homeStartSkipped: true });
         }}
       >
         Clear

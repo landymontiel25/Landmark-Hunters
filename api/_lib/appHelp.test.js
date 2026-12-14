@@ -98,6 +98,7 @@ describe('APP_HELP stays in sync with code constants', () => {
     expect(APP_HELP).toContain('A starting point you pick is stop 1: number 1 in the plan\'s list and pin 1 on its map');
     expect(APP_HELP).toContain('the landmarks are numbered from 2');
     expect(APP_HELP).toContain('more than about 80 km from every stop');
+    expect(APP_HELP).toContain('"Use My Current Location" or filled in from your saved home is never a numbered stop');
     expect(APP_HELP).not.toContain('a "Build a trip" label');
     expect(APP_HELP).not.toContain('leads with "🧭 Plan a trip with Mapr"');
     expect(APP_HELP).not.toContain('"Create New Trip" sits under it');

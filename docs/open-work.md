@@ -2587,10 +2587,14 @@ helper numbers all of them (`src/lib/orderedStops.js`); `trip.stops` stay
 landmarks only and the start rides in `trip.start`. GPS alone stays the
 unnumbered START pin. A start counts only within 80 km of the trip's stops
 (`START_ON_MAP_KM`, in the helper): farther, as a home address in another
-city, it's no stop and everything is as before. "Start Your Visit" saves an
-entered start into the Itinerary's start (`saveTripToItinerary` ->
-`updateTrip`), so the saved trip opens with it as stop 1; the lab saves
-nothing. The My Itineraries card's "about X at the stops" stays visit time
+city, it's no stop and everything is as before. Only an entered start
+counts: `trip.startingSource` ('entered' | 'gps' | 'home', older saves read
+by `src/lib/startSource.js`) keeps "Use My Current Location" and the home
+prefill unnumbered. "Start Your Visit" saves an entered start for its own
+cities only (`trip.startsByRegion`, from `saveTripToItinerary`), never the
+shared start; a trip planned with none marks its city null so another
+start never becomes its stop 1. The lab saves nothing. Known edge: a city
+marked by a planned trip ignores a shared start typed later in Trip Setup. The My Itineraries card's "about X at the stops" stays visit time
 only, by its words.
 
 The Test tab's Official Onboarding now goes on after Done into a coach

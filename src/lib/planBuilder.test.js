@@ -221,24 +221,37 @@ describe('a start you entered (Park City)', () => {
     expect(trip.stops).toHaveLength(plain.stops.length);
   });
 
-  it('saving the trip saves its start as the Itinerary\'s starting point', () => {
+  const actionsFor = (state = {}) => ({ trip: { byRegion: {}, placesByRegion: {}, ...state }, setRegionSelection: vi.fn(), renameItinerary: vi.fn(), updateTrip: vi.fn() });
+
+  it('saving the trip saves its start for its own city only, never the shared start', () => {
     const trip = buildTrip({ mode: 'itinerary', city, picks, startAt, start: WALDORF });
-    const actions = { trip: { byRegion: {}, placesByRegion: {} }, setRegionSelection: vi.fn(), renameItinerary: vi.fn(), updateTrip: vi.fn() };
+    const miami = { name: 'Miami hotel', lat: 25.77, lng: -80.19 };
+    const actions = actionsFor({ startsByRegion: { miami } });
     saveTripToItinerary(actions, trip);
-    expect(actions.updateTrip).toHaveBeenCalledWith({ startingLocation: 'Waldorf Astoria Park City', startingCoords: { lat: WALDORF.lat, lng: WALDORF.lng } });
+    expect(actions.updateTrip).toHaveBeenCalledTimes(1);
+    expect(actions.updateTrip).toHaveBeenCalledWith({
+      startsByRegion: { miami, 'park-city': { name: 'Waldorf Astoria Park City', lat: WALDORF.lat, lng: WALDORF.lng } },
+    });
     expect(actions.setRegionSelection).toHaveBeenCalledWith('park-city', trip.stops.map((s) => s.id));
   });
 
-  it('with no start entered (or only a location fix, or a far start), saving leaves the starting point alone', () => {
+  it('with no start entered (or only a location fix, or a far start), the city is marked as having none', () => {
     for (const trip of [
       buildTrip({ mode: 'itinerary', city, picks, startAt }),
       buildTrip({ mode: 'itinerary', city, picks, startAt, origin: WALDORF }),
       buildTrip({ mode: 'itinerary', city, picks, startAt, start: { name: 'Home', lat: 39.9526, lng: -75.1652 } }),
     ]) {
-      const actions = { trip: { byRegion: {}, placesByRegion: {} }, setRegionSelection: vi.fn(), renameItinerary: vi.fn(), updateTrip: vi.fn() };
+      const actions = actionsFor();
       saveTripToItinerary(actions, trip);
-      expect(actions.updateTrip).not.toHaveBeenCalled();
+      expect(actions.updateTrip).toHaveBeenCalledWith({ startsByRegion: { 'park-city': null } });
     }
+  });
+
+  it('a trip with no start added to a city that already has a planned start keeps that start', () => {
+    const had = { name: 'Waldorf Astoria Park City', ...WALDORF };
+    const actions = actionsFor({ startsByRegion: { 'park-city': had } });
+    saveTripToItinerary(actions, buildTrip({ mode: 'itinerary', city, picks, startAt }));
+    expect(actions.updateTrip).toHaveBeenCalledWith({ startsByRegion: { 'park-city': had } });
   });
 
   it('a location fix (origin) orders the trip but is not a numbered stop', () => {
