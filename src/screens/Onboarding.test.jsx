@@ -393,6 +393,25 @@ describe('Onboarding: the planner-first flow (real)', () => {
     expect(css).toMatch(/body\.onboarding-open \.oo-step-logo,\s*\.oof-full \.oo-step-logo \{\s*--oo-avail-h: calc\(100dvh - var\(--oo-pad-top\) - var\(--oo-pad-bottom\) - var\(--oo-logo-h\)\);/);
   });
 
+  // About 30% bigger for the brand (owner, 2026-12-14): the pin 31, the
+  // name 14/18 bold, and the row 47 (4 + 31 + 12), so the step's room
+  // shrinks by just the extra height. One CSS file for the real flow and
+  // the Test tab's lab, so this covers both.
+  it('keeps the onboarding logo at its bigger brand size', () => {
+    const css = readFileSync('src/screens/OfficialOnboardingFlow.css', 'utf8');
+    const rule = (sel) => css.match(new RegExp(`(?:^|\\n)${sel.replace(/\./g, '\\.')} \\{([^}]*)\\}`))?.[1] ?? '';
+    expect(rule('.oo-fit')).toMatch(/--oo-logo-h: 47px;/);
+    expect(rule('.oo-logo')).toMatch(/gap: 10px;/);
+    expect(rule('.oo-logo')).toMatch(/height: var\(--oo-logo-h\);/);
+    expect(rule('.oo-logo')).toMatch(/padding: 4px 16px 12px;/);
+    expect(rule('.oo-logo')).toMatch(/font-family: 'Inter', system-ui/);
+    expect(rule('.oo-logo-mark')).toMatch(/height: 31px;/);
+    expect(rule('.oo-logo-word')).toMatch(/font-size: 14px;/);
+    expect(rule('.oo-logo-word')).toMatch(/line-height: 18px;/);
+    expect(rule('.oo-logo-word')).toMatch(/font-weight: 700;/);
+    expect(rule('.oo-logo-word')).toMatch(/text-transform: uppercase;/);
+  });
+
   it('uses the trip planner for steps 2 to 5, saving each screen as the matching step', async () => {
     const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
     expect(el.textContent).toContain('PITCH STEP');
