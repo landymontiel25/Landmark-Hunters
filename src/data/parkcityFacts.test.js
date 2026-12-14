@@ -3,7 +3,8 @@ import { PARK_CITY_LANDMARKS as ALL } from './landmarks.parkcity.js';
 import { checkPlace } from './factRules.js';
 
 // Park City facts pass (owner, 2026-12-09): every Park City place, the
-// owner's 34 and the 30 restaurants added 2026-12-08, shows plain facts that
+// owner's 34, the 30 restaurants added 2026-12-08 and the 44 ski guide
+// places added 2026-12-14, shows plain facts that
 // name the place, each citing the https page that states it. The rules are
 // the shared ones (src/data/factRules.js); this file keeps Park City's own
 // floor and checks.
@@ -20,7 +21,6 @@ const SHORT = {
   'handle-park-city': [2, 'the Michelin line was dropped under the rules (awards); one source covers it'],
   'the-eating-establishment': [3, 'two dining guides and its own site give three'],
   'red-banjo-pizza': [3, 'one dining guide gives three'],
-  'high-west-saloon': [4, 'the small-batch pot still line was dropped (marketing)'],
   'glitretind-stein-eriksen': [2, 'only lines about the restaurant stay; the lodge history lines went'],
   'lookout-cabin-park-city': [0, "Park City Mountain's page no longer confirms either line; no other source found"],
   'round-valley-quinns-junction': [2, 'one December guide gives two'],
@@ -58,11 +58,20 @@ const SHORT = {
   'cortona-park-city': [4, "owner-line drop: its owners' names"],
   'the-hirsch-goldener-hirsch': [2, 'wine director and "signature dishes" lines dropped'],
   'tupelo-park-city': [2, 'chef-owner and James Beard lines dropped; a line that restated the summary went'],
+  // The ski guide places (2026-12-14).
+  'first-time-run-park-city': [4, 'the guide names the run only as the start of Turtle Trail; OpenStreetMap and two USGS elevations give the rest'],
+  'snow-dancer-canyons': [4, 'the guide names it only among the Saddleback blues; USGS reads 9,105 ft at its top point against the owner\'s 9,127, so no top elevation fact'],
+  'ecstasy-canyons': [4, 'not yet confirmed on the official trail map; the guide names it only among the Saddleback blacks'],
+  'hot-shot-carpet-canyons': [4, 'its exact position and name on the map are unconfirmed (no OpenStreetMap element named for it), so no map or elevation fact'],
 };
 
+// "First Time" is the name of a run and a lift at Mountain Village, not a
+// "first" claim: the one proper name the summary rule lets through.
+const withoutFirstTime = (s) => s.replace(/\bFirst Time\b/g, '');
+
 describe('Park City facts', () => {
-  it('checks every Park City place, the owner\'s 34 and the 30 restaurants', () => {
-    expect(ALL).toHaveLength(64);
+  it('checks every Park City place, the owner\'s 34, the 30 restaurants and the 44 ski guide places', () => {
+    expect(ALL).toHaveLength(108);
   });
 
   it('keeps every place to the shared fact rules: facts, summaries and tips', () => {
@@ -103,7 +112,13 @@ describe('Park City facts', () => {
     const bad = [];
     for (const l of ALL)
       for (const [k, s] of [['summary', l.summary], ['tip', l.tip]])
-        if (s && /\bfree\b|\bfirst\b|[–—]/i.test(s)) bad.push(`${l.id} ${k}: ${s}`);
+        if (s && /\bfree\b|\bfirst\b|[–—]/i.test(withoutFirstTime(s))) bad.push(`${l.id} ${k}: ${s}`);
     expect(bad).toEqual([]);
+  });
+
+  it('lets through only the name "First Time" under the summary "first" rule', () => {
+    expect(withoutFirstTime('A green run off the First Time chair.')).not.toMatch(/\bfirst\b/i);
+    for (const s of ['The first ski lift in town.', 'A lift for first-timers.', 'first time skiers', 'First Timers Corner'])
+      expect([s, /\bfirst\b/i.test(withoutFirstTime(s))]).toEqual([s, true]);
   });
 });
