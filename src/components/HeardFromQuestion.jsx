@@ -11,16 +11,19 @@ import { GoBackRow } from './GoBack';
 //   onAnswer('other', text)   Other, then Save (text may be empty)
 //   onSkip()                  Skip, always there, Other's box open or not
 //   onGoBack()                optional: Go Back, left of Skip (onboarding)
-export default function HeardFromQuestion({ onAnswer, onSkip, onGoBack = null }) {
-  const [otherOpen, setOtherOpen] = useState(false);
-  const [otherText, setOtherText] = useState('');
+//   initialAnswer             optional { id, other }: the answer given before
+//                             (onboarding's Go Back from the next screen),
+//                             shown picked, Other's box open with its words
+export default function HeardFromQuestion({ onAnswer, onSkip, onGoBack = null, initialAnswer = null }) {
+  const [otherOpen, setOtherOpen] = useState(initialAnswer?.id === 'other');
+  const [otherText, setOtherText] = useState(initialAnswer?.id === 'other' ? initialAnswer.other || '' : '');
   return (
     <div className="lab-center nav-clear heard-from">
       <h1 className="screen-title">How did you hear about Landmark Hunters?</h1>
       <p className="screen-subtitle">One tap. It's optional.</p>
       <div className="chip-grid heard-from-options" role="group" aria-label="How did you hear about Landmark Hunters?">
         {HEARD_FROM.map((o) => {
-          const on = o.id === 'other' && otherOpen;
+          const on = o.id === 'other' ? otherOpen : o.id === initialAnswer?.id;
           return (
             <button
               key={o.id}

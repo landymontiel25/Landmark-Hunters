@@ -90,3 +90,22 @@ describe('"How did you hear about Landmark Hunters?" icons', () => {
     expect(el.querySelectorAll('.heard-from-option img, .heard-from-option image, .heard-from-option use')).toHaveLength(0);
   });
 });
+
+// Onboarding's Go Back from the next screen (2026-12-14): the answer given
+// shows again, Other's box open with its words.
+describe('HeardFromQuestion: the answer given before', () => {
+  const show = async (initialAnswer) => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    await act(async () => createRoot(container).render(<HeardFromQuestion onAnswer={() => {}} onSkip={() => {}} initialAnswer={initialAnswer} />));
+    return container;
+  };
+  it('marks a one-tap answer picked', async () => {
+    const el = await show({ id: 'instagram', other: '' });
+    expect(pills(el).filter((p) => p.getAttribute('aria-pressed') === 'true').map((p) => p.textContent)).toEqual(['Instagram']);
+  });
+  it('opens Other with its words', async () => {
+    const el = await show({ id: 'other', other: 'A podcast' });
+    expect(el.querySelector('.heard-from-other-input').value).toBe('A podcast');
+  });
+});

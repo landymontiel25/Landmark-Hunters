@@ -56,6 +56,35 @@ import { setPushNotificationsEnabled } from '../lib/friends';
 // says so.
 const INTEREST_IDS = new Set(INTERESTS.map((i) => i.id));
 
+// The progress's record of what "Start Your Visit" put in the Itinerary:
+// { added: [{ regionId, ids }], named: [regionId] }. In memory, added is
+// { [regionId]: ids }.
+function plannedFrom(saved) {
+  const added = {};
+  for (const e of Array.isArray(saved?.added) ? saved.added : []) {
+    if (e && typeof e.regionId === 'string' && Array.isArray(e.ids)) added[e.regionId] = e.ids.filter((id) => typeof id === 'string');
+  }
+  const named = Array.isArray(saved?.named) ? saved.named.filter((r) => typeof r === 'string') : [];
+  return { added, named };
+}
+const plannedToSave = ({ added, named }) => ({
+  added: Object.entries(added)
+    .filter(([, ids]) => ids.length)
+    .map(([regionId, ids]) => ({ regionId, ids })),
+  named,
+});
+
+// This run's first check-in, as the progress keeps it: the place's id, name
+// and city and the points, all "Checked In!" needs to show it again.
+const winToSave = (w) => ({
+  place: { id: w.place?.id ?? null, name: w.place?.name || '', regionId: w.place?.regionId || w.place?.region || null },
+  points: Number(w.points) || 0,
+});
+function winFrom(saved) {
+  if (!saved?.place || typeof saved.place !== 'object') return null;
+  return { place: { id: saved.place.id ?? null, name: String(saved.place.name || ''), regionId: saved.place.regionId || null }, points: Number(saved.points) || 0 };
+}
+
 export default function Onboarding({ isNew: isNewProp, onExit }) {
   const { user, isGuest, loading: authLoading, firebaseEnabled, startGuest } = useAuth();
   const { myProfile, profileFresh, reload } = useFriends();
@@ -206,6 +235,9 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
   // This run's first check-in points (earned, or held for a guest) and the
   // sign-up sub-step, kept with the progress for a restart.
   const [winPoints, setWinPoints] = useState(() => Number(progress?.winPoints) || 0);
+  // The win itself (2026-12-14): after a restart, Go Back from the summary
+  // shows "Checked In!" with it, never a second check-in.
+  const [win, setWin] = useState(() => winFrom(progress?.win));
   const save = (patch) =>
     saveOnboardingProgress(user.uid, { ...(guestFlow ? { startedAsGuest: true } : {}), ...(trip ? { trip } : {}), ...patch }).catch(() => {});
   const goTo = (id, patch = {}) => {
@@ -222,15 +254,60 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
     navigate(to);
   };
 
+  // What this run's "Start Your Visit" put in the Itinerary (2026-12-14):
+  // the stops it added that weren't there already, by city, and the cities
+  // it named. Saved with the progress (arrays, so a save replaces them
+  // whole), so "Start Your Visit" again after Go Back, even after a
+  // restart, takes back only its own: the stops this plan dropped come off
+  // (never ones the Itinerary already had), a name it gave a city the plan
+  // left empty goes, and the summary names what it named the first time.
+  const [planned, setPlanned] = useState(() => plannedFrom(progress?.itinerary));
+
   // "Start Your Visit": the trip, its categories and its landmarks.
   const startTrip = (picked) => {
-    // A city that already has an itinerary gets the stops added to it:
-    // remember its name, so the summary says where they went.
+    const keep = new Set(picked.stops.map((s) => s.id));
+    const regions = new Set(picked.stops.map((s) => s.regionId));
+    const start = tripActions.trip;
+    const byRegion = { ...start.byRegion };
+    const itineraryNames = { ...start.itineraryNames };
+    const placesIn = (r) => start.placesByRegion?.[r]?.length || 0;
+    const kept = {};
+    for (const [r, ids] of Object.entries(planned.added)) {
+      kept[r] = ids.filter((id) => keep.has(id));
+      const now = byRegion[r] || [];
+      const left = now.filter((id) => keep.has(id) || !ids.includes(id));
+      if (left.length === now.length) continue;
+      tripActions.setRegionSelection(r, left);
+      if (left.length) byRegion[r] = left;
+      else delete byRegion[r];
+    }
+    const named = planned.named.filter((r) => {
+      if (regions.has(r) || byRegion[r]?.length || placesIn(r)) return true;
+      tripActions.renameItinerary(r, '');
+      delete itineraryNames[r];
+      return false;
+    });
+    const state = { ...start, byRegion, itineraryNames };
+    // A city that already had an itinerary (not one this run made) gets
+    // the stops added to it: remember its name, so the summary says where
+    // they went.
     const region = picked.regionId;
-    const had = tripActions.trip.byRegion?.[region]?.length || tripActions.trip.placesByRegion?.[region]?.length;
-    const t = had ? { ...picked, addedTo: tripActions.itineraryName?.(region) || tripActions.trip.itineraryNames?.[region] || picked.cityLabel } : picked;
+    const own = planned.added[region] || [];
+    const had = !planned.named.includes(region) && ((start.byRegion?.[region] || []).some((id) => !own.includes(id)) || placesIn(region));
+    const t = had ? { ...picked, addedTo: tripActions.itineraryName?.(region) || start.itineraryNames?.[region] || picked.cityLabel } : picked;
+    // What this start adds, and the cities it names (saveTripToItinerary
+    // names a city with nothing in it).
+    const added = { ...kept };
+    for (const r of regions) {
+      const there = byRegion[r] || [];
+      const fresh = picked.stops.filter((s) => s.regionId === r && !there.includes(s.id)).map((s) => s.id);
+      added[r] = [...new Set([...(kept[r] || []), ...fresh])];
+      if (!there.length && !placesIn(r) && !named.includes(r)) named.push(r);
+    }
+    const next = { added, named };
+    setPlanned(next);
     setTrip(t);
-    saveTripToItinerary(tripActions, t);
+    saveTripToItinerary({ ...tripActions, trip: state }, t);
     // Adds only; never removes. A Set, because each toggle flips it.
     for (const tag of new Set(t.categoryIds)) {
       if (INTEREST_IDS.has(tag) && !tripActions.trip.savedInterests.includes(tag)) tripActions.toggleSavedInterest(tag);
@@ -239,7 +316,7 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
     // planned, not visited, so they never become onboarding places (Mapr
     // reads those as known visits).
     saveOnboardingCategories(user.uid, profile, t.categoryIds).catch(() => {});
-    save({ step: 'checkin', trip: t });
+    save({ step: 'checkin', trip: t, itinerary: plannedToSave(next) });
   };
 
   // After "How did you hear", or the X on the planner or the check-in: the
@@ -334,9 +411,16 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
             : null
         }
         winPoints={winPoints}
+        savedWin={win}
+        // The first win stands: a later one (a repeat paying 0) never
+        // replaces it or lowers the points.
         onWon={(w) => {
-          setWinPoints(w.points || 0);
-          save({ step: 'checkin', winPoints: w.points || 0 });
+          if (win) return;
+          const got = winToSave(w);
+          const kept = { ...got, points: Math.max(winPoints, got.points) };
+          setWin(kept);
+          setWinPoints(kept.points);
+          save({ step: 'checkin', winPoints: kept.points, win: kept });
         }}
         signupPhase={progress?.signupPhase || null}
         onSignupPhase={(phase) => save({ step: 'signup', signupPhase: phase, winPoints })}

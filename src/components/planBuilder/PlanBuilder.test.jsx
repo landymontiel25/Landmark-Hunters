@@ -694,3 +694,45 @@ describe('PlanBuilder', () => {
     }
   });
 });
+
+// Onboarding's Go Back unmounts the builder (2026-12-14): it reports its
+// choices and, opened again with them, picks up where it was.
+describe('PlanBuilder: kept choices (initialState, onStateChange)', () => {
+  it('reports city, step, categories, picks and start time, and reopens on the plan with the same trip', async () => {
+    const onStateChange = vi.fn();
+    await render({ onStateChange });
+    await toPlan();
+    const state = onStateChange.mock.calls.at(-1)[0];
+    expect(state.city.id).toBe('miami');
+    expect(state.step).toBe(3);
+    expect(state.categoryIds).toHaveLength(1);
+    expect(state.pickedIds).toHaveLength(2);
+    expect(Number.isFinite(new Date(state.startAt).getTime())).toBe(true);
+    const stops = $$('.pb-stop').map((li) => li.textContent);
+    expect(stops).toHaveLength(2);
+    act(() => root.unmount());
+    container.remove();
+    const again = await render({ initialState: state });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(again.onStepChange).toHaveBeenCalledWith('plan');
+    expect($$('.pb-stop').map((li) => li.textContent)).toEqual(stops);
+    // Back a step: the picks still ticked.
+    await click($('.pb-back'));
+    expect($$('[role="checkbox"][aria-checked="true"]')).toHaveLength(2);
+  });
+
+  it('reopened on an earlier step (the city), the choices stay for the same city', async () => {
+    const onStateChange = vi.fn();
+    await render({ onStateChange });
+    await toPick();
+    const state = { ...onStateChange.mock.calls.at(-1)[0], step: 0 };
+    act(() => root.unmount());
+    container.remove();
+    await render({ initialState: state });
+    expect(title()).toBe('Where are you going?');
+    await click($$('.pb-city').find((b) => b.textContent.includes('Miami')));
+    expect($$('.pb-cat[aria-pressed="true"]')).toHaveLength(1);
+  });
+});

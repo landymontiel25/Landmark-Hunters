@@ -60,7 +60,7 @@ The 10 steps, in `OO_STEPS` order:
 8. **signup**: guests only (iPhone first run), kept as it was: Mapr's "Save
    your 100 points + your day", the "every time" line, the form (the real
    SignInForm; the lab's pretend one), the tour of every tab (`OO_TABS`,
-   with Back from the second tab on) and the closing photo. The real flow
+   with Go Back on every tab) and the closing photo. The real flow
    says only what's true for the run: the points line names the points
    earned or held (none: "Save your day."). The tour's Profile line, lab
    and real, says "You're at {points} already" only at 100 points or more,
@@ -113,27 +113,64 @@ The 10 steps, in `OO_STEPS` order:
 
 A new email account verifies its email first. The step (and the trip) are
 saved in `onboardingProgress` as they change, with `startedAsGuest`,
-`signupPhase` (form, tour, photo) and `winPoints` for a guest run, so a
+`signupPhase` (form, tour, photo), `winPoints` and `win` (this run's first
+check-in) and `itinerary` (what "Start Your Visit" added) for a guest run, so a
 restart after linking keeps the sign-up step and its place, and never shows
 the email gate. The flow also stays mounted while the profile reloads after
 linking (`Onboarding.jsx` keepFlow); a saved check-in or summary
 step without a trip starts the planner again (`resumeStep`).
 
-**Go Back** (2026-12-11, `src/components/GoBack.jsx`): every screen but
-the first has a secondary "Go Back" left of its main button (Apple HIG:
-equal height, 44 pt at least; on the planner's city screen, which has no
-main button, it sits alone in the foot). It goes to the previous screen with
-its state kept: the pitch's previous screen (from the planner, its last
-one), the planner's previous step (the same as Back up top), the check-in's
-win (from the summary), the sign-up's form or closing photo (from the
-hometown), the tour's last tab (from the photo), the hometown pick (from
-"How did you hear"). None where going back can't undo what's done: the
-check-in (the trip is already saved), the tour's first tab and the phone
-check (the account exists), "I'll remember it" (the hometown is saved) and
-Mapr Pro's screens. Nor on a summary reopened after a restart when the run
-won points (`winPoints`) but the win isn't in memory: going back would offer
-the check-in again. Go Back on the sign-up form is off while it's busy. The
-lab logs it as "Go Back".
+**Go Back** (2026-12-11, everywhere since 2026-12-14,
+`src/components/GoBack.jsx`): every screen but the first (the pitch's first
+screen) has a secondary "Go Back" left of its main button (Apple HIG: equal
+height, 44 pt at least; on the planner's city screen, which has no main
+button, it sits alone in the foot; on the check-in, left of "Not there
+yet"). It adds no height, so every screen still fits with no scrolling. It
+goes to the step before (`flowSteps` order) with what was picked kept:
+
+- the pitch's screens: the screen before; the planner's city screen: the
+  pitch's last screen.
+- the planner's screens: its step before (the same as Back up top). The
+  planner's choices (city, categories, picks, start time, start place) live
+  in the flow (`PlanBuilder` `initialState` / `onStateChange`, the flow's
+  `plan` state), so the planner opens again as it was left after Go Back
+  to the pitch or from the check-in. The lab's step jumps start it fresh.
+- the check-in (its first stop, "Checked In!", and the no-trip screen): the
+  plan. Navigation only, the check-in itself is unchanged. "Start Your
+  Visit" again hands the new trip over: the real flow saves it again, takes
+  off the itinerary the stops this run added and this plan dropped (never
+  ones it already had), drops a name this run gave a city the plan no
+  longer uses, and the summary still names the itinerary the stops joined.
+  What this run added is kept in the progress (`itinerary`: `added`, a list
+  of `{ regionId, ids }`, and `named`, the cities it named), so this holds
+  after a restart too (the planner itself starts again on the trip's city
+  then). Saved interests stay add-only. A win already made shows "Checked
+  In!" again, never a second check-in. The review ask goes back to
+  "Checked In!".
+- the summary: the check-in, its win kept. The progress keeps the win
+  itself (`win`: the place's id, name and city, and the points), so after a
+  restart it's "Checked In!" again too; a run saved with only `winPoints`
+  shows "Checked In!" with those points. The first win stands: a later one
+  never replaces it or lowers the points.
+- the sign-up form: the summary, with what was typed kept (name, email, the
+  age box; never the password). The phone check (when
+  `PHONE_VERIFY_AT_SIGNUP` is on): the summary too, and forward again it's
+  asked again, still no skip. The tour: the tab before; from its first tab,
+  the form in the lab, and in the real flow (the account is made) the
+  summary, then forward the tour from its first tab. The closing photo:
+  the tour's last tab.
+- the hometown: the sign-up's closing photo (a guest) or the summary.
+  "I'll remember it": the hometown question, the city still picked (Finish
+  saves it again).
+- "How did you hear": the hometown, as it was left. Mapr Pro's screens: the
+  screen before, off while a prompt or purchase runs (nothing about the
+  purchase or the plans changes). The lab's end card: the plans.
+
+Go Back on the sign-up form is off while it's busy. The lab logs it as "Go
+Back". The guard tests (`Onboarding.test.jsx` and
+`OfficialOnboardingLab.test.jsx`, "Go Back on every step") walk every step
+in `flowSteps` and fail when one has no Go Back or it lands anywhere but the
+step before; their allow-list of exceptions is empty.
 
 Location is While Using only: onboarding never asks for Always
 (`ALWAYS_LOCATION_ON` is off).

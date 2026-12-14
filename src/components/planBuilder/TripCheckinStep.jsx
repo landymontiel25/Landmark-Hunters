@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { MaprLine } from '../NewUI';
 import CheckInButton from '../CheckInButton';
 import CloseButton from './CloseButton';
+import { GoBackRow } from '../GoBack';
 import { useGeo } from '../../lib/GeoContext';
 import { useUnits, formatDistance } from '../../lib/UnitsContext';
 import { useCheckIn } from '../../lib/useCheckIn';
@@ -39,6 +40,10 @@ import '../../screens/OfficialOnboardingFlow.css';
 //   onOpenDirections(trip)  the host's own directions (the Itinerary opens
 //                   the Map); without it, a Google Maps link
 //   note(text)      the lab's log
+//   onGoBack()      onboarding only (owner, 2026-12-14): Go Back, left of
+//                   the foot's first button, back to the planner's plan.
+//                   Navigation only: the check-in itself is unchanged.
+//                   The review ask's goes back to "Checked In!" instead.
 //   onClose()       onboarding only: the builder's X, top right on every
 //                   phase, in a bar like the builder's (the Itinerary's
 //                   check-in sits under the builder's own bar instead)
@@ -214,6 +219,7 @@ export default function TripCheckinStep({
   onOpenDirections,
   note = () => {},
   onClose,
+  onGoBack = null,
   className = '',
   titleRef,
 }) {
@@ -263,7 +269,9 @@ export default function TripCheckinStep({
           {title}
         </h1>
         <MaprLine>Plan your first trip and I'll take you to its first stop.</MaprLine>
-        <Primary onClick={() => onPlanTrip?.('No trip yet: back to the planner')}>Plan my trip</Primary>
+        <GoBackRow onBack={onGoBack}>
+          <Primary onClick={() => onPlanTrip?.('No trip yet: back to the planner')}>Plan my trip</Primary>
+        </GoBackRow>
       </div>
     );
   }
@@ -275,19 +283,21 @@ export default function TripCheckinStep({
         <h1 className="oof-title" ref={titleRef} tabIndex={-1}>
           {SAY.checkinWin}
         </h1>
-        <p className="oof-win-place">{win.place.name}</p>
+        {win.place?.name && <p className="oof-win-place">{win.place.name}</p>}
         {win.points > 0 && <p className="oof-points">+{win.points} Points</p>}
         <Ranks uid={uid} guest={guest} first={first} lab={mode === 'lab'} regionId={win.place.regionId || win.place.region || trip.regionId} cityLabel={city} />
         <div className="oof-foot">
-          <Primary
-            onClick={() => {
-              note('Compete on the Leaderboard');
-              if (showReviewAsk) setPhase('review');
-              else onDone?.({ win, why: 'Compete on the Leaderboard', leaderboard: true });
-            }}
-          >
-            {SAY.compete}
-          </Primary>
+          <GoBackRow onBack={onGoBack}>
+            <Primary
+              onClick={() => {
+                note('Compete on the Leaderboard');
+                if (showReviewAsk) setPhase('review');
+                else onDone?.({ win, why: 'Compete on the Leaderboard', leaderboard: true });
+              }}
+            >
+              {SAY.compete}
+            </Primary>
+          </GoBackRow>
           {!showReviewAsk && <Secondary onClick={() => onDone?.({ win, why: 'Done', leaderboard: false })}>Done</Secondary>}
         </div>
       </div>
@@ -300,6 +310,14 @@ export default function TripCheckinStep({
     // there's no prompt: the lab says what would happen, the real flow
     // just goes on.
     const done = (why) => onDone?.({ win, why, leaderboard: false });
+    // Go Back (onboarding): "Checked In!" again, the win kept.
+    const backToWin = onGoBack
+      ? () => {
+          note('Go Back: Checked In!');
+          setReviewed(null);
+          setPhase('won');
+        }
+      : null;
     const ask = async () => {
       const r = await requestAppReview();
       note(r.shown ? "Asked Apple's review prompt (Apple decides if it shows)" : `Leave a review: Apple's prompt would open here (${r.reason === 'web' ? 'not on the web' : 'not available'})`);
@@ -317,10 +335,14 @@ export default function TripCheckinStep({
         )}
         <div className="oof-foot">
           {reviewed ? (
-            <Primary onClick={() => done('After the review ask')}>Next</Primary>
+            <GoBackRow onBack={backToWin}>
+              <Primary onClick={() => done('After the review ask')}>Next</Primary>
+            </GoBackRow>
           ) : (
             <>
-              <Primary onClick={ask}>Leave a review</Primary>
+              <GoBackRow onBack={backToWin}>
+                <Primary onClick={ask}>Leave a review</Primary>
+              </GoBackRow>
               <Secondary onClick={() => done('Not now on the review ask')}>Not now</Secondary>
             </>
           )}
@@ -362,7 +384,9 @@ export default function TripCheckinStep({
       </div>
       {mode === 'real' ? <RealCheckinAction target={target} onWin={handleWin} /> : target && <LabCheckinAction target={target} onWin={handleWin} />}
       <div className="oof-foot">
-        <Secondary onClick={() => onSkip?.(`Not there yet; ${firstStop.name} waits in the trip`)}>Not there yet</Secondary>
+        <GoBackRow onBack={onGoBack}>
+          <Secondary onClick={() => onSkip?.(`Not there yet; ${firstStop.name} waits in the trip`)}>Not there yet</Secondary>
+        </GoBackRow>
       </div>
     </div>
   );

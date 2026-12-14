@@ -4,7 +4,7 @@ import ErrorBoundary from '../components/ErrorBoundary';
 import { MaprBubble, MaprSays } from '../components/MaprTutorial';
 import { SAY, TABS } from './signupTutorialSteps';
 import { TAB_SCREENS } from './tutorialTabScreens';
-import { GoBackRow } from '../components/GoBack';
+import { GoBackButton, GoBackRow } from '../components/GoBack';
 
 // The Tutorial's explain-only steps (Test tab, screens/OnboardingLab): a
 // small drawn phone screen plus Mapr's bubbles, for steps the sandbox can't
@@ -114,7 +114,10 @@ export function TabScreen({ stop, live = false }) {
 // Itinerary only); every other tutorial shows all five.
 // initialTab: open on another tab (onboarding's Go Back from the closing
 // photo lands on the last one).
-export function TutorialTabs({ onDone, stops = TABS, initialTab = 0 }) {
+// onGoBack (onboarding, 2026-12-14): Go Back on every tab, left of Next:
+// the tab before, and on the first tab the screen before the tour.
+// Without it, Back from the second tab on, as before.
+export function TutorialTabs({ onDone, stops = TABS, initialTab = 0, onGoBack = null }) {
   const [i, setI] = useState(() => Math.min(Math.max(0, initialTab), stops.length - 1));
   const stop = stops[i];
   const last = i === stops.length - 1;
@@ -142,10 +145,10 @@ export function TutorialTabs({ onDone, stops = TABS, initialTab = 0 }) {
       </Phone>
       {stop.live && stop.tryIt && <p className="tut-try">{stop.tryIt}</p>}
       <MaprBubble>{stop.say}</MaprBubble>
-      {/* Back to the previous tab; none on the first, since the step
-          before the tour (sign-up) can't be undone. */}
+      {/* Back to the previous tab; without onGoBack none on the first. */}
       <div className="tut-row">
-        {i > 0 && (
+        {onGoBack && <GoBackButton onClick={i > 0 ? () => setI(i - 1) : onGoBack} />}
+        {!onGoBack && i > 0 && (
           <button type="button" className="btn tut-back" onClick={() => setI(i - 1)}>
             <span aria-hidden="true">{'\u{2190}'}</span> Back
           </button>

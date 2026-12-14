@@ -45,6 +45,12 @@ import './PlanBuilder.css';
 // previous step, the same as Back up top; on the city step it calls
 // onGoBack, the host's previous screen. Without it, no Go Back.
 //
+// initialState, onStateChange (onboarding, 2026-12-14): the builder's
+// choices (city, step, categories, picks, start time, start place) are
+// reported as they change, and a builder opened again with them picks up
+// where it was. Onboarding's Go Back from the pitch or the check-in
+// unmounts it, and the traveler's picks must survive that.
+//
 // lead (the Itinerary, 2026-12-07): an optional short line above "Where are
 // you going?" on the city screen.
 //
@@ -114,20 +120,37 @@ const roundCoord = (n) => Math.round(n * 1000) / 1000;
 // How long the plan waits on a loading fix before asking where you start.
 const START_GRACE_MS = 4000;
 
-export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStart, onClose, onGoBack, onStepChange, withCheckin = false, checkinProps = {}, lead }) {
+export default function PlanBuilder({
+  mode = 'onboarding',
+  initialCityId,
+  initialState = null,
+  onStateChange,
+  onStart,
+  onClose,
+  onGoBack,
+  onStepChange,
+  withCheckin = false,
+  checkinProps = {},
+  lead,
+}) {
   const catalog = usePlacePacksVersion();
   const { coords, loading: locating } = useGeo();
   const steps = withCheckin ? CHECKIN_STEPS : PLAN_STEPS;
-  const [city, setCity] = useState(() => startCity(initialCityId));
-  const [step, setStep] = useState(() => (startCity(initialCityId) ? 1 : 0));
-  const [categoryIds, setCategoryIds] = useState([]);
-  const [pickedIds, setPickedIds] = useState([]);
-  const [startAt, setStartAt] = useState(null);
+  // Opened again with its earlier choices (initialState): as it was left,
+  // on the step the host asks for. Never past the plan.
+  const kept = initialState;
+  const [city, setCity] = useState(() => (kept ? kept.city || null : startCity(initialCityId)));
+  const [step, setStep] = useState(() =>
+    kept ? (kept.city ? Math.min(Math.max(0, kept.step || 0), PLAN_STEPS.length - 1) : 0) : startCity(initialCityId) ? 1 : 0
+  );
+  const [categoryIds, setCategoryIds] = useState(() => kept?.categoryIds || []);
+  const [pickedIds, setPickedIds] = useState(() => kept?.pickedIds || []);
+  const [startAt, setStartAt] = useState(() => kept?.startAt || null);
   // The landmark whose quick summary is open (pick step).
   const [peekId, setPeekId] = useState(null);
   // With no location: where you said you're starting from.
-  const [startText, setStartText] = useState('');
-  const [startFrom, setStartFrom] = useState(null);
+  const [startText, setStartText] = useState(() => kept?.startText || '');
+  const [startFrom, setStartFrom] = useState(() => kept?.startFrom || null);
   // The plan waited out the grace period with the fix still loading.
   const [waitedForFix, setWaitedForFix] = useState(false);
   // The trip "Start Your Visit" handed over, for the check-in step.
@@ -140,6 +163,15 @@ export default function PlanBuilder({ mode = 'onboarding', initialCityId, onStar
   const mounted = useRef(false);
   const stepChange = useRef(onStepChange);
   stepChange.current = onStepChange;
+  const stateChange = useRef(onStateChange);
+  stateChange.current = onStateChange;
+
+  // The choices, for the host to keep (initialState next time). Only the
+  // builder's own four steps: the Itinerary's check-in isn't a choice.
+  useEffect(() => {
+    if (step >= PLAN_STEPS.length) return;
+    stateChange.current?.({ city, step, categoryIds, pickedIds, startAt, startText, startFrom });
+  }, [city, step, categoryIds, pickedIds, startAt, startText, startFrom]);
 
   useEffect(() => {
     stepChange.current?.(stepId);
