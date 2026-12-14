@@ -246,19 +246,33 @@ export function TripProvider({ children }) {
       return { ...t, itineraryNames };
     });
 
-  // Removes a city's itinerary entirely (stops, places and its name) --
-  // used when it's turned into a group trip.
+  // Removes a city's itinerary entirely (stops, places, its name and the
+  // start its planned trip was built from) -- used when it's deleted or
+  // turned into a group trip.
   const removeItinerary = (regionId) =>
     setTrip((t) => {
       const byRegion = { ...t.byRegion };
       const placesByRegion = { ...t.placesByRegion };
       const itineraryNames = { ...t.itineraryNames };
       const itineraryStatus = { ...t.itineraryStatus };
+      const startsByRegion = { ...t.startsByRegion };
       delete byRegion[regionId];
       delete placesByRegion[regionId];
       delete itineraryNames[regionId];
       delete itineraryStatus[regionId];
-      return { ...t, byRegion, placesByRegion, itineraryNames, itineraryStatus };
+      delete startsByRegion[regionId];
+      return { ...t, byRegion, placesByRegion, itineraryNames, itineraryStatus, startsByRegion };
+    });
+
+  // A city's planned start (startsByRegion): { name, lat, lng }, or null for
+  // "planned with none"; undefined takes the entry away. Undo of a delete
+  // puts it back with this.
+  const setRegionStart = (regionId, start) =>
+    setTrip((t) => {
+      const startsByRegion = { ...t.startsByRegion };
+      if (start === undefined) delete startsByRegion[regionId];
+      else startsByRegion[regionId] = start;
+      return { ...t, startsByRegion };
     });
 
   // 'past' | 'current' to move an itinerary by hand; null goes back to automatic.
@@ -347,6 +361,7 @@ export function TripProvider({ children }) {
         removePlace,
         renameItinerary,
         removeItinerary,
+        setRegionStart,
         setItineraryStatus,
         itineraryName,
         setRegionSelection,

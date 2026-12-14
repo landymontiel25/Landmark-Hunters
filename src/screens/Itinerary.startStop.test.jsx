@@ -6,8 +6,9 @@
 // and four real Park City landmarks.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
-import { act } from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { act, useEffect } from 'react';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import { useTrip } from '../lib/TripContext';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -16,7 +17,12 @@ const h = vi.hoisted(() => {
   return {
     auth: { user, firebaseEnabled: true, loading: false },
     favorites: { favorites: [], ready: true, signedIn: true },
-    toast: { show: () => 0, dismiss: () => {} },
+    toast: { show: (_msg, opts) => ((h.lastToast = opts), 0), dismiss: () => {} },
+    lastToast: null,
+    loc: null,
+    actions: null,
+    // Addresses the geocoder finds; any other one never answers.
+    found: {},
     geo: { coords: null, refresh: () => {}, refreshing: false },
     checkIn: { user, firebaseEnabled: true, claimedMap: {}, checkingIn: null, checkIn: () => {} },
     friends: { myUsername: 'me', myProfile: null },
@@ -40,7 +46,31 @@ vi.mock('../lib/groupTrips', () => ({ listMyGroupTrips: async () => [], listMyGr
 vi.mock('../lib/customLandmarks', () => ({ getCustomLandmarks: async () => [] }));
 vi.mock('../components/StopCard', () => ({ default: ({ stop }) => <div className="card it-stop stub-stop">{stop.name}</div> }));
 // No road-time lookups: the straight-line estimates stay.
-vi.mock('../lib/routing', async (orig) => ({ ...(await orig()), enhanceRouteWithDrivingTimes: (_o, route) => Promise.resolve(route) }));
+vi.mock('../lib/routing', async (orig) => ({
+  ...(await orig()),
+  enhanceRouteWithDrivingTimes: (_o, route) => Promise.resolve(route),
+  routeFor: async () => ({ points: [], steps: [] }),
+}));
+vi.mock('../lib/geocode', async (orig) => ({
+  ...(await orig()),
+  geocodeLocation: (text) => (h.found[text] ? Promise.resolve(h.found[text]) : new Promise(() => {})),
+}));
+// The in-app directions and the turn-by-turn panel, down to the buttons
+// that start a trip on the Map.
+vi.mock('../components/DirectionsButton', () => ({
+  default: ({ name, onInApp }) => (
+    <button type="button" className="stub-directions" data-name={name} onClick={() => onInApp?.()}>
+      Directions to {name}
+    </button>
+  ),
+}));
+vi.mock('../components/TurnByTurnPanel', () => ({
+  default: ({ onStart }) => (
+    <button type="button" className="stub-nav-start" onClick={onStart}>
+      Start
+    </button>
+  ),
+}));
 // Leaflet doesn't draw in jsdom: each Marker records its point and label.
 vi.mock('react-leaflet', () => {
   const Stub = ({ children }) => <div>{children}</div>;
@@ -72,7 +102,21 @@ afterEach(() => {
   container?.remove();
   localStorage.clear();
   h.geo.coords = null;
+  h.lastToast = null;
+  h.loc = null;
+  h.actions = null;
+  h.found = {};
 });
+
+// Where the tab sent you (the Map's directions) and the trip store's actions.
+function Probe() {
+  const loc = useLocation();
+  h.actions = useTrip();
+  useEffect(() => {
+    h.loc = loc;
+  }, [loc]);
+  return null;
+}
 
 // before: rendered inside the trip store ahead of the tab (it may write to
 // the store as it mounts).
@@ -87,6 +131,7 @@ async function render(trip, before = null, open = 'park-city') {
     (root = createRoot(container)).render(
       <MemoryRouter initialEntries={['/itinerary']}>
         <TripProvider>
+          <Probe />
           {before}
           <Itinerary />
         </TripProvider>
@@ -259,5 +304,79 @@ describe('Itinerary: a starting point you entered is stop 1', () => {
     // Five stops, five names, the start first.
     const places = el.querySelector('.itin-city-card .itin-card-places').textContent;
     expect(places).toBe('Waldorf Astoria Park City, The Hirsch, Goldener Hirsch, Riverhorse on Main +2');
+  }, 60000);
+
+  it('Start trip numbers the Map\'s stops as the list does: with the Waldorf as 1, McPolin Farm is 2', async () => {
+    h.geo.coords = WALDORF;
+    await render({ startingLocation: 'Waldorf Astoria Park City', startingCoords: WALDORF, startingSource: 'entered' });
+    await openMap();
+    await act(async () => $$('.stub-directions').find((b) => b.dataset.name === 'McPolin Farm').click());
+    await act(async () => $$('.stub-nav-start')[0].click());
+    expect(h.loc.state.directionsTo).toMatchObject({ name: 'McPolin Farm', n: 2 });
+    expect(h.loc.state.directionsQueue.map((st) => `${st.n} ${st.name}`)).toEqual([
+      '3 Historic Main Street',
+      '4 Riverhorse on Main',
+      '5 The Hirsch, Goldener Hirsch',
+    ]);
+  }, 60000);
+
+  it('Start trip with no start: the Map\'s stops are 1 on, as before', async () => {
+    h.geo.coords = WALDORF;
+    await render({});
+    await openMap();
+    await act(async () => $$('.stub-directions').find((b) => b.dataset.name === 'McPolin Farm').click());
+    await act(async () => $$('.stub-nav-start')[0].click());
+    expect(h.loc.state.directionsTo).toMatchObject({ name: 'McPolin Farm', n: 1 });
+    expect(h.loc.state.directionsQueue.map((st) => st.n)).toEqual([2, 3, 4]);
+  }, 60000);
+
+  it('deleting the itinerary drops its planned start: planned again with none, the landmarks are 1 on; Undo puts it back', async () => {
+    const Save = await saver(await parkCityTrip({ name: 'Waldorf Astoria Park City', ...WALDORF }));
+    await render({ byRegion: {} }, <Save />);
+    await settle();
+    expect(numbers()[0]).toBe('1');
+    expect(names()[0]).toBe('Waldorf Astoria Park City');
+
+    await act(async () => $$('button').find((b) => b.textContent.includes('Delete Itinerary')).click());
+    await act(async () => $$('.modal-card button').find((b) => b.textContent.trim() === 'Delete').click());
+    let saved = JSON.parse(localStorage.getItem('landmarkhunters.trip.v1'));
+    expect(saved.byRegion['park-city']).toBeUndefined();
+    expect('park-city' in saved.startsByRegion).toBe(false);
+
+    // Undo brings the start back with the stops.
+    await act(async () => h.lastToast.onAction());
+    saved = JSON.parse(localStorage.getItem('landmarkhunters.trip.v1'));
+    expect(saved.startsByRegion['park-city']).toEqual({ name: 'Waldorf Astoria Park City', ...WALDORF });
+    expect(names()[0]).toBe('Waldorf Astoria Park City');
+
+    // Delete again, then plan Park City again with no start.
+    await act(async () => $$('button').find((b) => b.textContent.includes('Delete Itinerary')).click());
+    await act(async () => $$('.modal-card button').find((b) => b.textContent.trim() === 'Delete').click());
+    const afterDelete = JSON.parse(localStorage.getItem('landmarkhunters.trip.v1'));
+    act(() => root.unmount());
+    root = null;
+    container.remove();
+    const Again = await saver(await parkCityTrip(null));
+    const el = await render(afterDelete, <Again />);
+    await settle();
+    expect(numbers()).toEqual(['1', '2', '3', '4']);
+    expect(names()[0]).toBe('McPolin Farm');
+    expect(el.querySelector('p.nl-label').textContent).toBe('Park City · 4 stops');
+  }, 60000);
+
+  it('a typed start is stop 1 only under the words it was found for: a new address still being looked up is not', async () => {
+    h.found['Waldorf Astoria Park City'] = WALDORF;
+    await render({ startingLocation: 'Waldorf Astoria Park City', startingCoords: null, startingSource: 'entered' });
+    await settle();
+    expect(names()[0]).toBe('Waldorf Astoria Park City');
+    expect(numbers()).toEqual(['1', '2', '3', '4', '5']);
+
+    // A new address (never found here): not stop 1 at the Waldorf's point.
+    await act(async () => h.actions.updateTrip({ startingLocation: 'Somewhere new', startingCoords: null, startingSource: 'entered' }));
+    await settle();
+    expect($$('.route-step-start')).toHaveLength(0);
+    expect(numbers()).toEqual(['1', '2', '3', '4']);
+    expect(names()).not.toContain('Somewhere new');
+    expect(names()).not.toContain('Waldorf Astoria Park City');
   }, 60000);
 });

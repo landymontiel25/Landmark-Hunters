@@ -9,7 +9,7 @@ import L from '../lib/leafletGuards';
 import 'leaflet/dist/leaflet.css';
 import { useTrip } from '../lib/TripContext';
 import { useAuth } from '../lib/AuthContext';
-import { saveTripToItinerary } from '../lib/planBuilder';
+import { planStops, saveTripToItinerary } from '../lib/planBuilder';
 import { coachBuiltTrip, coachDismissedBuilder, coachOpenedItinerary, useItineraryCoach } from '../lib/itineraryCoach';
 import { PlusCoachHint, PlusCoachRing } from '../components/itineraryCoach/CoachVisuals';
 import { useGeo } from '../lib/GeoContext';
@@ -287,6 +287,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     renameItinerary,
     removePlace,
     removeItinerary,
+    setRegionStart,
     addPlace,
     setItineraryStatus,
     reorderLandmarks,
@@ -698,6 +699,9 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     const places = [...(trip.placesByRegion?.[rid] || [])];
     const customName = trip.itineraryNames?.[rid] || '';
     const manualStatus = trip.itineraryStatus?.[rid] || null; // a manual Past/Current move
+    // The start its planned trip was built from (or its "none"), so a new
+    // trip here never inherits it, and Undo puts it back.
+    const plannedStart = trip.startsByRegion?.[rid];
     removeItinerary(rid);
     setConfirmDelete(false);
     setOpenRegion(null);
@@ -708,6 +712,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
         places.forEach((pl) => addPlace(rid, pl));
         if (customName) renameItinerary(rid, customName);
         if (manualStatus) setItineraryStatus(rid, manualStatus);
+        if (plannedStart !== undefined) setRegionStart(rid, plannedStart);
         setOpenRegion(rid);
       },
     });
@@ -715,16 +720,16 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
 
   // Live navigation on the full-screen Map through the stops still to go,
   // in list order; each arrival offers the next one.
-  // n: the stop's number on the itinerary, shown on its pin on the Map.
+  // n: the stop's number on the itinerary, shown on its pin on the Map: the
+  // same as the list's, so with a start you entered (stop 1, not drawn
+  // there: directions run from where you are) the landmarks are 2 on.
   // mode: the way you picked to get around, routed that way on the Map.
-  // list/how: a trip built with + passes its own stops and travel mode.
-  const toNavStop = (s, list = displayRoute, how = mode) => ({
-    name: s.name,
-    lat: s.lat,
-    lng: s.lng,
-    mode: how,
-    n: list.findIndex((x) => x.id === s.id) + 1 || undefined,
-  });
+  // list/how/offset: a trip built with + passes its own stops, travel mode
+  // and numbering.
+  const toNavStop = (s, list = displayRoute, how = mode, offset = numbered.offset) => {
+    const i = list.findIndex((x) => x.id === s.id);
+    return { name: s.name, lat: s.lat, lng: s.lng, mode: how, n: i >= 0 ? i + 1 + offset : undefined };
+  };
   const startTrip = (fromStop) => {
     const pending = displayRoute.filter((s) => !claimedMap[s.id]);
     const list = fromStop
@@ -734,7 +739,8 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
       : displayRoute;
     if (!list.length) return;
     navigate('/', {
-      state: { directionsTo: toNavStop(list[0]), directionsQueue: list.slice(1).map(toNavStop), startNav: true },
+      // (s) => ..., not .map(toNavStop): map's index would land in `list`.
+      state: { directionsTo: toNavStop(list[0]), directionsQueue: list.slice(1).map((s) => toNavStop(s)), startNav: true },
     });
   };
   // Start Your Visit in the + planner: save the trip as this city's
@@ -752,10 +758,11 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     const stops = (built?.stops || []).filter((s) => Number.isFinite(s.lat) && Number.isFinite(s.lng));
     if (!stops.length) return;
     const how = effectiveMode(null, travelModesFor({ origin: coords, stops }));
+    const { offset } = planStops(built);
     navigate('/', {
       state: {
-        directionsTo: toNavStop(stops[0], stops, how),
-        directionsQueue: stops.slice(1).map((s) => toNavStop(s, stops, how)),
+        directionsTo: toNavStop(stops[0], stops, how, offset),
+        directionsQueue: stops.slice(1).map((s) => toNavStop(s, stops, how, offset)),
         startNav: true,
       },
     });
