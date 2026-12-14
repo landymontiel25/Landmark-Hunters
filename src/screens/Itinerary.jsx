@@ -1114,7 +1114,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           {user ? (
             <button type="button" className="member-add-row" onClick={() => setShowAddMember(true)} disabled={converting}>
               <AddSquareIcon />
-              {converting ? 'Adding…' : 'Add a user'}
+              {converting ? 'Adding…' : 'Add a friend'}
             </button>
           ) : (
             <p className="screen-subtitle" style={{ margin: '10px 0 0' }}>

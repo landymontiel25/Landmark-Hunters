@@ -1,4 +1,4 @@
-// The "add a user" icon on an itinerary's Members card: a rounded square
+// The "add a friend" icon on an itinerary's Members card: a rounded square
 // with a plus in it, drawn in the text color.
 export default function AddSquareIcon() {
   return (
