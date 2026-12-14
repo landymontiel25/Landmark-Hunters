@@ -544,22 +544,23 @@ body.onboarding-open .oof-signup .oo-hook-photo img,
 }
 
 /* ---------- The logo over every step (owner, 2026-12-11) ---------- */
-/* The gold pin (public/logo.png) and the name beside it in capitals, in
-   the Label type (11/14, 600, 0.08em). One 40 pt row at the top of the
-   step: 4 above, the 24 pt pin, and 12 below, the section heading to
-   content gap, so the first bubble or title never touches it. The pin is
-   the brand mark, so it keeps its own gold; the name is black (white in
-   dark mode). Where the flow runs full screen the step below it gets the
+/* The gold pin (public/logo.png) and the name beside it in capitals,
+   Inter 14/18 bold (700), 0.08em, 10 apart. About 30% bigger than the
+   Label type it started in, for the brand (owner, 2026-12-14). One 47 pt
+   row at the top of the step: 4 above, the 31 pt pin, and 12 below, the
+   section heading to content gap, so the first bubble or title never
+   touches it. The pin is the brand mark, so it keeps its own gold; the
+   name is black (white in dark mode). Where the flow runs full screen the step below it gets the
    screen less this row as its room (--oo-avail-h), so the steps' own
    one-screen layouts still fit without scrolling. */
 .oo-fit {
-  --oo-logo-h: 40px;
+  --oo-logo-h: 47px;
 }
 .oo-logo {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
   height: var(--oo-logo-h);
   box-sizing: border-box;
   padding: 4px 16px 12px;
@@ -573,13 +574,13 @@ html[data-theme='dark'] .oo-logo {
 .oo-logo-mark {
   display: block;
   width: auto;
-  height: 24px;
+  height: 31px;
   flex-shrink: 0;
 }
 .oo-logo-word {
-  font-size: 11px;
-  line-height: 14px;
-  font-weight: 600;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;

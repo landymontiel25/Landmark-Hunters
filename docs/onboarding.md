@@ -12,10 +12,12 @@ Official Onboarding (`src/screens/OfficialOnboardingLab.jsx`, `mode: 'lab'`,
 which saves nothing). Words and steps: `src/screens/officialOnboardingSteps.js`.
 
 Every step shows the Landmark Hunters logo (the gold pin, `public/logo.png`,
-and the name in capitals) in a 40 pt row at its top (`OnboardingLogo` in
-`OfficialOnboardingFlow.jsx`, 2026-12-11), lab and real. Where the flow runs
-full screen the step's room (`--oo-avail-h`) is the screen less that row,
-so the steps still fit with no scrolling. Not on "Verify your number" (its
+and the name in capitals) in a 47 pt row at its top (`OnboardingLogo` in
+`OfficialOnboardingFlow.jsx`, 2026-12-11), lab and real. Made about 30%
+bigger for the brand on 2026-12-14: the pin 31 pt (was 24), the name Inter
+14/18 bold (was 11/14, 600), 10 pt between them (was 8), the row 47 pt
+(was 40). Where the flow runs full screen the step's room (`--oo-avail-h`)
+is the screen less that row, so the steps still fit with no scrolling. Not on "Verify your number" (its
 own full-screen sheet) or the lab's coach preview.
 
 The 10 steps, in `OO_STEPS` order:
