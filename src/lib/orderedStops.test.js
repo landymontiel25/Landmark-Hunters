@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { orderedStops, startOnMap } from './orderedStops';
+import { numberedStart, orderedStops, startOnMap } from './orderedStops';
 
 const A = { id: 'a', name: 'A', lat: 40.677, lng: -111.527, typicalMinutes: 60 };
 const B = { id: 'b', name: 'B', lat: 40.646, lng: -111.497, typicalMinutes: 30 };
@@ -33,12 +33,23 @@ describe('orderedStops', () => {
     expect(r.totalMinutes).toBe(99);
   });
 
-  it('a start with no point (an address not found) is still 1, with no leg to the first stop', () => {
-    const r = orderedStops({ name: 'Somewhere' }, [A], [null]);
+  it('a start more than 80 km from every stop is not a stop: the stops count from 1, the count and total leave it out', () => {
+    // A home address in Philadelphia, filled in from the profile, on a Park
+    // City trip: its leg would be a cross-country drive.
+    const r = orderedStops({ name: 'Home', lat: 39.9526, lng: -75.1652 }, [A, B], [2500, 9]);
     expect(r.entries.map((e) => [e.kind, e.n, e.legMinutes])).toEqual([
-      ['start', 1, null],
-      ['stop', 2, null],
+      ['stop', 1, null],
+      ['stop', 2, 9],
     ]);
+    expect(r.offset).toBe(0);
+    expect(r.count).toBe(2);
+    expect(r.totalMinutes).toBe(99);
+  });
+
+  it('a start with no point (an address not found) is not a stop either', () => {
+    const r = orderedStops({ name: 'Somewhere' }, [A], [12]);
+    expect(r.entries.map((e) => [e.kind, e.n, e.legMinutes])).toEqual([['stop', 1, null]]);
+    expect(r.count).toBe(1);
     expect(r.totalMinutes).toBe(60);
   });
 
@@ -47,8 +58,9 @@ describe('orderedStops', () => {
     expect(orderedStops(null, [A, B], [], { visitMinutes: () => 10 }).totalMinutes).toBe(20);
   });
 
-  it('is empty without stops or a start', () => {
+  it('is empty without stops, even with a start', () => {
     expect(orderedStops(null, [])).toEqual({ entries: [], offset: 0, count: 0, totalMinutes: 0 });
+    expect(orderedStops(START, [])).toEqual({ entries: [], offset: 0, count: 0, totalMinutes: 0 });
   });
 });
 
@@ -59,5 +71,12 @@ describe('startOnMap', () => {
     expect(startOnMap({ name: 'Home', lat: 39.9526, lng: -75.1652 }, [A, B])).toBe(false);
     expect(startOnMap({ name: 'Somewhere' }, [A])).toBe(false);
     expect(startOnMap(null, [A])).toBe(false);
+    expect(startOnMap(START, [])).toBe(false);
+  });
+
+  it('numberedStart: the start when it counts, else null', () => {
+    expect(numberedStart(START, [A])).toBe(START);
+    expect(numberedStart({ name: 'Home', lat: 39.9526, lng: -75.1652 }, [A])).toBeNull();
+    expect(numberedStart(null, [A])).toBeNull();
   });
 });

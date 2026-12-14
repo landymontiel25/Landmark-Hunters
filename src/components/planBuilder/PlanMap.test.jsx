@@ -89,9 +89,14 @@ describe('PlanMap', () => {
     expect(lines.at(-1)[0]).toEqual([PARK_CITY[0].lat, PARK_CITY[0].lng]);
   });
 
-  it('a start more than 80 km away keeps the landmarks at 2 on, with no pin or line to it', () => {
+  it('a start more than 80 km away is not a stop: no pin or line to it, and the landmarks are 1 to 4', () => {
     draw({ stops: PARK_CITY, start: { name: 'Home', lat: 39.9526, lng: -75.1652 } });
-    expect(markers.map((m) => m.title)[0]).toBe('2. McPolin Farm');
+    expect(markers.map((m) => m.title)).toEqual([
+      '1. McPolin Farm',
+      '2. Historic Main Street',
+      '3. Riverhorse on Main',
+      '4. The Hirsch, Goldener Hirsch',
+    ]);
     expect(markers).toHaveLength(4);
     expect(lines.at(-1)[0]).toEqual([PARK_CITY[0].lat, PARK_CITY[0].lng]);
   });

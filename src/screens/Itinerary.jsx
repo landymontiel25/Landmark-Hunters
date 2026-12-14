@@ -31,7 +31,7 @@ import { getCustomLandmarks } from '../lib/customLandmarks';
 import { geocodeLocation } from '../lib/geocode';
 import { usePlacePacksVersion } from '../lib/placePacks';
 import { distanceMeters } from '../lib/geo';
-import { orderedStops, startOnMap } from '../lib/orderedStops';
+import { numberedStart, orderedStops, startOnMap } from '../lib/orderedStops';
 import { matchesSearch } from '../lib/search';
 import {
   orderStops,
@@ -127,16 +127,15 @@ function FitRoute({ points }) {
   return null;
 }
 
-// start: the starting point you entered (lib/orderedStops.js), or null. It's
-// pin 1 and the stops count on from 2 (owner, 2026-12-14); with none, the
-// origin (where you are) is the unnumbered START pin and the stops count
-// from 1.
+// start: the starting point you entered when it's a stop (near the stops,
+// lib/orderedStops.js), or null. It's pin 1 and the stops count on from 2
+// (owner, 2026-12-14); with none, the origin (where you are) is the
+// unnumbered START pin and the stops count from 1.
 function ItineraryMap({ origin, start = null, stops, onDetails, onInApp, navPoints, navStopId, me }) {
   // Only put the START point on the map when it's actually near the city you're
   // viewing (same metro). If you're 1,000 miles away, including it would draw a
   // long line across states and zoom the map out to the whole coast — so we drop
-  // it and just show the city's stops. An entered start keeps its number 1 in
-  // the list either way.
+  // it and just show the city's stops.
   const nearestStopKm =
     origin && stops.length
       ? Math.min(...stops.map((s) => distanceMeters(origin.lat, origin.lng, s.lat, s.lng))) / 1000
@@ -337,8 +336,8 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   }, [openReg]);
 
   const [origin, setOrigin] = useState(null);
-  // The starting point you entered, found on the map (null while it's being
-  // looked up or when the address can't be found).
+  // The starting point you entered, found on the map, with the address it's
+  // for (null while it's being looked up or when it can't be found).
   const [startPoint, setStartPoint] = useState(null);
   const [geocoding, setGeocoding] = useState(true);
   const [view, setView] = useState('list'); // 'list' | 'map'
@@ -551,7 +550,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           if (!cancelled) {
             geocodedRegionRef.current = region.id;
             setOrigin(geocoded || region.center);
-            setStartPoint(geocoded || null);
+            setStartPoint(geocoded ? { lat: geocoded.lat, lng: geocoded.lng, text: trip.startingLocation } : null);
             setGeocoding(false);
           }
         });
@@ -583,10 +582,13 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   // hold for whichever sort is picked.
   // Quantize to ~100m so the order/route only recomputes when you actually move,
   // not on every GPS jitter (which made the screen flicker and re-sort).
-  // A starting point you entered wins over live GPS (owner, 2026-12-14): it's
-  // stop 1, so the route and the first leg run from it.
-  const enteredStart = !!(trip.startingCoords || (trip.startingLocation || '').trim());
-  const liveOrigin = (enteredStart && startPoint) || coords || origin;
+  // A starting point you entered, near this trip's stops, wins over live GPS
+  // (owner, 2026-12-14): it's stop 1, so the route and the first leg run from
+  // it. Farther (a home address in another city), or not found, it isn't a
+  // stop and everything runs as before.
+  const startName = (trip.startingLocation || '').trim() || 'Your starting point';
+  const stopStart = numberedStart(startPoint && { name: startName, lat: startPoint.lat, lng: startPoint.lng }, selectedLandmarks);
+  const liveOrigin = stopStart || coords || origin;
   const originKey = liveOrigin ? `${liveOrigin.lat.toFixed(3)},${liveOrigin.lng.toFixed(3)}` : 'none';
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const routeOrigin = useMemo(() => liveOrigin, [originKey]);
@@ -661,17 +663,14 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     if (region) reorderLandmarks(region.id, newIds);
   });
   const orderedRoute = dragOrder.map((id) => stopsById[id]).filter(Boolean);
-  // The numbered list (lib/orderedStops.js): a starting point you entered is
-  // stop 1 in the list, the header's count and pin 1, and the stops count on
-  // from 2. An address that can't be found keeps its number, with no leg.
-  const startEntry = enteredStart && orderedRoute.length
-    ? { name: (trip.startingLocation || '').trim() || 'Your starting point', lat: startPoint?.lat, lng: startPoint?.lng }
-    : null;
-  const numbered = orderedStops(
-    startEntry,
-    orderedRoute,
-    orderedRoute.map((st, i) => (i === 0 && !startPoint ? null : st.travelMinutesFromPrev))
-  );
+  // The numbered list (lib/orderedStops.js): a starting point you entered,
+  // near the stops, is stop 1 in the list, the header's count and pin 1, and
+  // the stops count on from 2.
+  const numbered = orderedStops(stopStart, orderedRoute, orderedRoute.map((st) => st.travelMinutesFromPrev));
+  const startEntry = numbered.offset ? numbered.entries[0] : null;
+  // The same start on a My Itineraries card: the saved point, or the one
+  // found for the same address, counted when it's near that trip's stops.
+  const savedStartPoint = trip.startingCoords || (startPoint && startPoint.text === trip.startingLocation ? startPoint : null);
 
   // Deletes this city's itinerary (stops, Mapr places, name) with an Undo.
   const deleteItinerary = () => {
@@ -1048,15 +1047,16 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           )}
           {tabSolo.map((rid) => {
             const r = getRegion(rid);
-            const places = catalogIdsFor(rid).length + (trip.placesByRegion?.[rid] || []).length;
-            // A starting point you entered is stop 1 of every trip, as inside.
-            const count = places + (enteredStart && places > 0 ? 1 : 0);
             const named = itineraryName(rid);
             // The trip's real places and the time they take (typical visit
             // length per place; Mapr-found places count 45 min).
             const byId = new Map([...(r?.landmarks || []), ...customLms.filter((l) => l.region === rid)].map((l) => [l.id, l]));
             const stops = catalogIdsFor(rid).map((id) => byId.get(id)).filter(Boolean);
             const extra = trip.placesByRegion?.[rid] || [];
+            // A starting point you entered, near this trip, is its stop 1, as
+            // inside.
+            const near = numberedStart(savedStartPoint, [...stops, ...extra]);
+            const count = catalogIdsFor(rid).length + extra.length + (near ? 1 : 0);
             const placeNames = [...stops.map((l) => l.name), ...extra.map((p) => p.name)];
             const minutes = stops.reduce((n, l) => n + (l.typicalMinutes ?? 15), 0) + extra.length * 45;
             return (
@@ -1124,7 +1124,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           {itineraryName(region.id) !== region.name ? `${region.name} · ` : ''}
           {itinerarySortLabel(sort)}
           {sort !== 'custom'
-            ? ` from ${startEntry && startPoint ? startEntry.name : coords ? 'your current location' : trip.startingLocation || 'your starting point'}`
+            ? ` from ${startEntry ? startEntry.name : coords ? 'your current location' : trip.startingLocation || 'your starting point'}`
             : ''}{' '}
           · {numbered.count} stop{numbered.count === 1 ? '' : 's'}
         </p>
@@ -1302,9 +1302,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
                 zIndex: draggingId === stop.id ? 20 : 1,
               }}
             >
-              {/* With a start you entered, its leg shows however far it is;
-                  from where you are, only within 80 km. */}
-              {(idx > 0 || (startEntry ? !!startPoint : stop.distanceFromPrevMeters <= 80000)) && (
+              {(idx > 0 || stop.distanceFromPrevMeters <= 80000) && (
                 <div className="route-travel">
                   {legLabel(stop.travelMinutesFromPrev || 1, mode)} ·{' '}
                   {formatDistance(stop.distanceFromPrevMeters, units)}{' '}

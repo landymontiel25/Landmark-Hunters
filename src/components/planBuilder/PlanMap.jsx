@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Polyline, useMap } from 'react-leaflet';
 import L from '../../lib/leafletGuards';
 import { fanOutStops } from '../../lib/fanOutPins';
-import { orderedStops, startOnMap } from '../../lib/orderedStops';
+import { orderedStops } from '../../lib/orderedStops';
 import 'leaflet/dist/leaflet.css';
 
 // The plan's map: numbered pins in visit order and the line between them.
@@ -10,8 +10,8 @@ import 'leaflet/dist/leaflet.css';
 // ItineraryMap), without directions, since the plan isn't saved yet. A
 // start you entered is pin 1 and the line begins there (owner, 2026-12-14);
 // the stops count on from 2 (lib/orderedStops.js). A start more than 80 km
-// from every stop keeps its number in the list but has no pin or line, so
-// the map stays on the stops.
+// from every stop isn't a stop: no pin or line, and the stops count from 1,
+// as in the list.
 
 // Satellite basemap with the place-labels overlay, as on the Itinerary.
 const SAT_TILE = {
@@ -61,8 +61,7 @@ function FitRoute({ points }) {
 
 export default function PlanMap({ stops = [], start = null }) {
   const { entries } = orderedStops(start, stops);
-  const shown = entries.filter((e) => e.kind === 'stop' || startOnMap(start, stops));
-  const pins = shown.map((e) => (e.kind === 'start' ? { id: 'start', name: e.name, lat: e.lat, lng: e.lng, n: e.n } : { ...e.stop, n: e.n }));
+  const pins = entries.map((e) => (e.kind === 'start' ? { id: 'start', name: e.name, lat: e.lat, lng: e.lng, n: e.n } : { ...e.stop, n: e.n }));
   const points = pins.map((s) => [s.lat, s.lng]);
   const fan = fanOutStops(pins);
   return (

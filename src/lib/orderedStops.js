@@ -9,8 +9,14 @@ import { distanceMeters } from './geo';
 // disagree. A location fix alone is not an entered start: it stays the
 // unnumbered "you" origin.
 //
-// start: { name, lat, lng } or null (lat/lng may be missing when an address
-//   couldn't be found: it's still stop 1, with no pin and no leg).
+// A start counts only when it's near the stops: within START_ON_MAP_KM of
+// one of them (startOnMap). Farther (a home address in another city, filled
+// in from the profile), or with no point (an address that couldn't be
+// found), it isn't a stop at all: no row, no pin, no leg, the stops count
+// from 1 and the total leaves the trip out, exactly as before the start was
+// numbered.
+//
+// entered: the start you entered, { name, lat, lng }, or null.
 // stops: the landmark stops in visit order.
 // legs: minutes to each landmark stop from the point before it; legs[0] is
 //   from the start (ignored with no start). null or missing = not known.
@@ -23,7 +29,8 @@ import { distanceMeters } from './geo';
 const DEFAULT_VISIT_MINUTES = 45;
 const visitOf = (s) => Number(s?.minutes ?? s?.typicalMinutes) || DEFAULT_VISIT_MINUTES;
 
-export function orderedStops(start, stops = [], legs = [], { visitMinutes = visitOf } = {}) {
+export function orderedStops(entered, stops = [], legs = [], { visitMinutes = visitOf } = {}) {
+  const start = startOnMap(entered, stops) ? entered : null;
   const offset = start ? 1 : 0;
   const entries = [];
   if (start) entries.push({ kind: 'start', key: 'start', n: 1, name: start.name, lat: start.lat, lng: start.lng, legMinutes: null });
@@ -37,13 +44,15 @@ export function orderedStops(start, stops = [], legs = [], { visitMinutes = visi
   return { entries, offset, count: entries.length, totalMinutes };
 }
 
-// The route line and the map's frame take the start in only when it's near
-// the stops (same metro): farther, a line across states would zoom the map
-// out to the whole coast. The list still numbers it 1 either way.
+// A start is a stop (and on the map) only near the stops (same metro):
+// farther, a line across states would zoom the map out to the whole coast
+// and its leg would swamp the trip's time.
 export const START_ON_MAP_KM = 80;
 const isPoint = (p) => Number.isFinite(p?.lat) && Number.isFinite(p?.lng);
 export function startOnMap(start, stops = []) {
   if (!isPoint(start)) return false;
-  const near = stops.filter(isPoint).map((s) => distanceMeters(start.lat, start.lng, s.lat, s.lng));
-  return near.length ? Math.min(...near) / 1000 <= START_ON_MAP_KM : true;
+  return stops.some((s) => isPoint(s) && distanceMeters(start.lat, start.lng, s.lat, s.lng) / 1000 <= START_ON_MAP_KM);
 }
+
+// The start as a numbered stop, or null when it doesn't count (see above).
+export const numberedStart = (start, stops = []) => (startOnMap(start, stops) ? start : null);

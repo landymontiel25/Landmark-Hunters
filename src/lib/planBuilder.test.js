@@ -209,6 +209,38 @@ describe('a start you entered (Park City)', () => {
     expect(planSummary(trip)).toMatch(/ · 4 stops · /);
   });
 
+  it('a start more than 80 km away orders the trip but is not a stop: no trip.start, landmarks from 1, no first leg', () => {
+    const home = { name: 'Home', lat: 39.9526, lng: -75.1652 };
+    const trip = buildTrip({ mode: 'itinerary', city, picks, startAt, start: home });
+    expect(trip.start).toBeNull();
+    expect(trip.schedule[0]).toMatchObject({ startLabel: '9:00 AM', travelMinutesFromPrev: 0 });
+    expect(planStops(trip).entries.map((e) => e.n)).toEqual([1, 2, 3, 4]);
+    expect(planSummary(trip)).toMatch(/ · 4 stops · /);
+    const plain = buildTrip({ mode: 'itinerary', city, picks, startAt });
+    expect(trip.totalMinutes).toBeLessThan(12 * 60);
+    expect(trip.stops).toHaveLength(plain.stops.length);
+  });
+
+  it('saving the trip saves its start as the Itinerary\'s starting point', () => {
+    const trip = buildTrip({ mode: 'itinerary', city, picks, startAt, start: WALDORF });
+    const actions = { trip: { byRegion: {}, placesByRegion: {} }, setRegionSelection: vi.fn(), renameItinerary: vi.fn(), updateTrip: vi.fn() };
+    saveTripToItinerary(actions, trip);
+    expect(actions.updateTrip).toHaveBeenCalledWith({ startingLocation: 'Waldorf Astoria Park City', startingCoords: { lat: WALDORF.lat, lng: WALDORF.lng } });
+    expect(actions.setRegionSelection).toHaveBeenCalledWith('park-city', trip.stops.map((s) => s.id));
+  });
+
+  it('with no start entered (or only a location fix, or a far start), saving leaves the starting point alone', () => {
+    for (const trip of [
+      buildTrip({ mode: 'itinerary', city, picks, startAt }),
+      buildTrip({ mode: 'itinerary', city, picks, startAt, origin: WALDORF }),
+      buildTrip({ mode: 'itinerary', city, picks, startAt, start: { name: 'Home', lat: 39.9526, lng: -75.1652 } }),
+    ]) {
+      const actions = { trip: { byRegion: {}, placesByRegion: {} }, setRegionSelection: vi.fn(), renameItinerary: vi.fn(), updateTrip: vi.fn() };
+      saveTripToItinerary(actions, trip);
+      expect(actions.updateTrip).not.toHaveBeenCalled();
+    }
+  });
+
   it('a location fix (origin) orders the trip but is not a numbered stop', () => {
     const trip = buildTrip({ mode: 'itinerary', city, picks, startAt, origin: WALDORF });
     expect(trip.start).toBeNull();

@@ -10,7 +10,7 @@ import { hasPhoto } from './nearbyPicks';
 import { distanceMeters } from './geo';
 import { annotateRoute, buildNearestNeighborRoute } from './routing';
 import { legMinutes, travelModesFor } from './travelModes';
-import { orderedStops } from './orderedStops';
+import { numberedStart, orderedStops } from './orderedStops';
 
 // The builder's four screens, in order. The Itinerary + adds a fifth, the
 // check-in (PlanBuilder withCheckin); onboarding has its own.
@@ -152,12 +152,14 @@ export function isNearTrip(point, picks = [], meters = NEAR_TRIP_METERS) {
 }
 
 // start: the starting point you entered ({ name, lat, lng }), or null. It
-// orders the stops like origin does (and wins over it), and it's stop 1 of
-// the plan (lib/orderedStops.js): trip.start, with the time you leave it.
-// trip.stops stay the landmarks only, so saving and the check-in are the same.
+// orders the stops like origin does (and wins over it). Within 80 km of a
+// pick it's also stop 1 of the plan (lib/orderedStops.js): trip.start, with
+// the time you leave it, and the first leg runs from it. Farther, it only
+// orders the stops, as before. trip.stops stay the landmarks only, so the
+// check-in is the same.
 export function buildTrip({ mode, city, categoryIds = [], picks = [], startAt = nextStartTime(), origin = null, start = null }) {
-  const from = isPoint(start) ? start : null;
-  const ordered = orderPicks(picks, from || origin);
+  const from = numberedStart(start, picks);
+  const ordered = orderPicks(picks, isPoint(start) ? start : origin);
   const stops = ordered.map((l) => ({
     id: l.id,
     regionId: regionOf(l),
@@ -206,7 +208,7 @@ export function planSummary(trip) {
 }
 
 // Saves the trip into the itinerary (TripContext: its `trip` state,
-// setRegionSelection and renameItinerary). Never loses a stop: a city that
+// setRegionSelection, renameItinerary and updateTrip). Never loses a stop: a city that
 // already has an itinerary keeps its stops in their order and its name, and
 // the trip's new stops go on the end. An empty city gets the trip's stops in
 // visit order and the trip's name. A trip over two app cities (Villanova
@@ -222,6 +224,12 @@ export function saveTripToItinerary(tripActions, trip) {
   const order = [...byRegion.keys()].filter((r) => r !== main);
   if (byRegion.has(main)) order.push(main);
   const state = tripActions.trip || {};
+  // A start you entered (trip.start: only an entered one, near the stops,
+  // never where you are) becomes the Itinerary's starting point, so the
+  // saved trip opens with it as stop 1 too.
+  if (isPoint(trip.start)) {
+    tripActions.updateTrip?.({ startingLocation: trip.start.name, startingCoords: { lat: trip.start.lat, lng: trip.start.lng } });
+  }
   for (const regionId of order) {
     const had = state.byRegion?.[regionId] || [];
     const hadPlaces = state.placesByRegion?.[regionId] || [];

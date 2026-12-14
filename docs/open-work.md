@@ -2585,10 +2585,13 @@ it. The saved Itinerary does the same with its saved start
 for the order and the first leg; the My Itineraries card counts it too. One
 helper numbers all of them (`src/lib/orderedStops.js`); `trip.stops` stay
 landmarks only and the start rides in `trip.start`. GPS alone stays the
-unnumbered START pin. Open: the planner's start isn't saved into the
-Itinerary's start (the saved trip only keeps landmark ids), and the
-Itinerary's start is one for every city, so a start in another city shows
-as stop 1 (no pin past 80 km) with a long first leg.
+unnumbered START pin. A start counts only within 80 km of the trip's stops
+(`START_ON_MAP_KM`, in the helper): farther, as a home address in another
+city, it's no stop and everything is as before. "Start Your Visit" saves an
+entered start into the Itinerary's start (`saveTripToItinerary` ->
+`updateTrip`), so the saved trip opens with it as stop 1; the lab saves
+nothing. The My Itineraries card's "about X at the stops" stays visit time
+only, by its words.
 
 The Test tab's Official Onboarding now goes on after Done into a coach
 preview (`src/screens/LabCoachPreview.jsx`, "See the map" on the end card):
