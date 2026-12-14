@@ -109,7 +109,7 @@ afterEach(async () => {
   container = null;
 });
 
-async function mountPage() {
+async function mountPage(id = 'osm-n424242') {
   const { default: LandmarkDetail } = await import('./LandmarkDetail.jsx');
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -117,7 +117,7 @@ async function mountPage() {
   roots.push(root);
   await act(async () => {
     root.render(
-      <MemoryRouter initialEntries={['/landmarks/miami/osm-n424242']}>
+      <MemoryRouter initialEntries={[`/landmarks/miami/${id}`]}>
         <Routes>
           <Route path="/landmarks/:region/:id" element={<LandmarkDetail />} />
           <Route path="/landmarks" element={<p>PLACES LIST</p>} />
@@ -156,14 +156,45 @@ describe('imported place page', () => {
     const c = await mountPage();
     expect(c.textContent).toMatch(/Fixture Cuban Kitchen/);
     expect(c.textContent).toMatch(/Cuban restaurant on Southwest 8th Street/);
-    expect(c.textContent).toMatch(/Fixture Cuban Kitchen serves Cuban food\./);
-    expect(c.textContent).toMatch(/Fixture Cuban Kitchen has outdoor seating\./);
+    // The facts drop the name as their subject: it's the page title.
+    expect(c.textContent).toMatch(/Serves Cuban food\./);
+    expect(c.textContent).toMatch(/Has outdoor seating\./);
+    expect(c.textContent).not.toMatch(/Fixture Cuban Kitchen (serves|has)/);
     expect(c.textContent).toMatch(/OpenStreetMap contributors/);
     expect(c.querySelector('a[href="https://www.openstreetmap.org/node/424242"]')).toBeTruthy();
     expect(c.textContent).toMatch(/Rate this place/);
     expect(c.textContent).toMatch(/Do you like Cuban food\?/);
     expect(c.textContent).not.toMatch(/Needs a ticket/);
     expect(getCustomLandmark).not.toHaveBeenCalled();
+  });
+
+  // Owner, 2026-12-14: Quick Facts don't repeat the name (the page title) as
+  // their subject. The source link still comes from the stored fact.
+  it("shows the facts without the place's name as their subject", async () => {
+    packs.ok = true;
+    // Its own id: the catalog keeps the first place registered under one.
+    packs.place = {
+      ...place,
+      id: 'osm-n424243',
+      facts: [
+        'Fixture Cuban Kitchen is home to a domino table.',
+        "Fixture Cuban Kitchen's patio faces Calle Ocho.",
+        'Fixture Cuban Kitchen opened in 1999 on Southwest 8th Street.',
+        'Regulars say Fixture Cuban Kitchen pours a strong cafecito.',
+      ],
+      factSources: { 'Fixture Cuban Kitchen is home to a domino table.': 'https://example.com/dominoes' },
+    };
+    const c = await mountPage('osm-n424243');
+    const section = [...c.querySelectorAll('.section')].find((s) => s.querySelector('h3')?.textContent === 'Quick Facts');
+    const items = [...section.querySelectorAll('li')];
+    expect(items.map((li) => li.firstChild.textContent)).toEqual([
+      'Home to a domino table.',
+      'Its patio faces Calle Ocho.',
+      'Opened in 1999 on Southwest 8th Street.',
+      'Regulars say Fixture Cuban Kitchen pours a strong cafecito.',
+    ]);
+    for (const li of items) expect(li.textContent).not.toMatch(/^Fixture Cuban Kitchen/);
+    expect(items[0].querySelector('a.fact-source').getAttribute('href')).toBe('https://example.com/dominoes');
   });
 
   // Found by the app simulation: opened from a shared link (the first page
