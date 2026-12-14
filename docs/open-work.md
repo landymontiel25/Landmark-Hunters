@@ -65,10 +65,6 @@ the PR that finishes it.
   f1-circuits 1. Seeding their IDs
   (`scripts/match-rating-sources.mjs`, or more verified IDs from production
   `place_ids`) takes them off the cap.
-- **Seed entry to remove:** `miami/osm-n358709946` (Brickell Plaza Mini Park)
-  has the same Google ID as `miami/brickell-city-centre`, 300 m away, and the
-  names don't match. The implementer's edit to `ratingSourceIds.json` was
-  blocked; it still needs removing.
 - **Images branch:** `fix/images-load-and-coverage` will be rebased onto
   this one and reuse `markSearchFailed` and `SEARCH_FAILED_RETRY_MS`
   (`api/_lib/placeLookup.js`, `api/_lib/placeIdConstants.js`) for its own
