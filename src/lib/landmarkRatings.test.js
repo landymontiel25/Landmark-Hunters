@@ -1,17 +1,33 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 let headers = { Authorization: 'Bearer t' };
 vi.mock('./apiAuth', () => ({ authHeaders: async () => headers }));
 vi.mock('./apiBase', () => ({ API_BASE: '' }));
 
-const { loadLandmarkRatings, _resetLandmarkRatings, RATING_PRIORITY } = await import('./landmarkRatings');
+const { loadLandmarkRatings, _resetLandmarkRatings, RATING_PRIORITY, MAX_ATTEMPTS } = await import('./landmarkRatings');
 const lm = { id: 'liberty-bell-center', regionId: 'philly' };
 const ok = (sources) => vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ sources }) }));
 
 beforeEach(() => {
+  vi.useRealTimers();
   headers = { Authorization: 'Bearer t' };
   _resetLandmarkRatings();
 });
+afterEach(() => {
+  _resetLandmarkRatings();
+  vi.useRealTimers();
+});
+// Runs every retry and pause timer until `promise` settles.
+async function settle(promise) {
+  let done = false;
+  let value;
+  promise.then((v) => {
+    done = true;
+    value = v;
+  });
+  for (let i = 0; i < 50 && !done; i++) await vi.advanceTimersByTimeAsync(30 * 1000);
+  return value;
+}
 
 describe('loadLandmarkRatings', () => {
   it('shares one request between two rows for the same landmark', async () => {
@@ -34,26 +50,88 @@ describe('loadLandmarkRatings', () => {
     await loadLandmarkRatings(lm, { fetchImpl });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
-  it('signed out resolves to no data marked signedOut (nothing asked); a server error or a network error resolve to no data marked failed', async () => {
+  it('signed out resolves to no data marked signedOut (nothing asked); a server error or a network error resolve to no data marked failed once every try failed', async () => {
     headers = {};
     const fetchImpl = ok({ google: { rating: 4 } });
     expect(await loadLandmarkRatings(lm, { fetchImpl })).toEqual({ google: null, googleNoRating: false, signedOut: true });
     expect(fetchImpl).not.toHaveBeenCalled();
     headers = { Authorization: 'Bearer t' };
+    vi.useFakeTimers();
     const failed = { google: null, googleNoRating: false, failed: true };
-    expect(await loadLandmarkRatings(lm, { fetchImpl: vi.fn(async () => ({ ok: false, status: 500 })) })).toEqual(failed);
-    expect(await loadLandmarkRatings(lm, { detail: true, fetchImpl: vi.fn(async () => { throw new Error('offline'); }) })).toEqual(failed);
-    // The server answered, but Google's lookup failed on its side.
-    expect(await loadLandmarkRatings(lm, { fetchImpl: ok({ google: null }) })).toEqual(failed);
+    const server = vi.fn(async () => ({ ok: false, status: 500 }));
+    expect(await settle(loadLandmarkRatings(lm, { fetchImpl: server }))).toEqual(failed);
+    expect(server).toHaveBeenCalledTimes(MAX_ATTEMPTS);
+    const offline = vi.fn(async () => {
+      throw new Error('offline');
+    });
+    expect(await settle(loadLandmarkRatings(lm, { detail: true, fetchImpl: offline }))).toEqual(failed);
+    expect(offline).toHaveBeenCalledTimes(MAX_ATTEMPTS);
+    // The server answered, but Google's lookup failed on its side: not asked
+    // again now (the server waits out a failed search), and not remembered.
+    const empty = ok({ google: null });
+    expect(await settle(loadLandmarkRatings(lm, { fetchImpl: empty }))).toEqual(failed);
+    expect(empty).toHaveBeenCalledTimes(1);
   });
-  it('a pause after a 429 never blanks a place already answered; the rest resolve as failed', async () => {
+  it('a 500 or a network error is asked again after a backoff, and the real answer shows (2026-12-14)', async () => {
+    vi.useFakeTimers();
+    let calls = 0;
+    const fetchImpl = vi.fn(async () => {
+      calls += 1;
+      if (calls === 1) throw new Error('offline');
+      if (calls === 2) return { ok: false, status: 502 };
+      return { ok: true, status: 200, json: async () => ({ sources: { google: { rating: 4.2, count: 8 } } }) };
+    });
+    const answer = await settle(loadLandmarkRatings(lm, { fetchImpl }));
+    expect(answer.google.rating).toBe(4.2);
+    expect(answer.failed).toBeUndefined();
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+  it('a pause after a 429 never blanks a place already answered; the rest wait it out and then ask, never resolving as failed meanwhile (2026-12-14)', async () => {
+    vi.useFakeTimers();
     const other = { id: 'independence-hall', regionId: 'philly' };
     await loadLandmarkRatings(lm, { fetchImpl: ok({ google: { rating: 4.5, count: 10 } }) });
-    await loadLandmarkRatings(other, { fetchImpl: vi.fn(async () => ({ ok: false, status: 429 })) });
+    let limited = true;
+    const otherFetch = vi.fn(async () => (limited ? { ok: false, status: 429 } : { ok: true, status: 200, json: async () => ({ sources: { google: { rating: 3.9, count: 5 } } }) }));
+    const first = loadLandmarkRatings(other, { fetchImpl: otherFetch });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(otherFetch).toHaveBeenCalledTimes(1);
     const fetchImpl = ok({ google: { rating: 3, count: 2 } });
     expect((await loadLandmarkRatings(lm, { fetchImpl })).google.rating).toBe(4.5);
-    expect(await loadLandmarkRatings({ id: 'x', regionId: 'philly' }, { fetchImpl })).toEqual({ google: null, googleNoRating: false, failed: true });
+    // Asked during the pause: it waits instead of failing.
+    let queued = null;
+    loadLandmarkRatings({ id: 'x', regionId: 'philly' }, { fetchImpl }).then((v) => {
+      queued = v;
+    });
+    await vi.advanceTimersByTimeAsync(30 * 1000);
+    expect(queued).toBeNull();
     expect(fetchImpl).not.toHaveBeenCalled();
+    // The pause ends: both ask, and get real answers.
+    limited = false;
+    await vi.advanceTimersByTimeAsync(31 * 1000);
+    expect(queued?.google.rating).toBe(3);
+    expect((await first).google.rating).toBe(3.9);
+    expect(otherFetch).toHaveBeenCalledTimes(2);
+  });
+  it('gives up as failed after MAX_ATTEMPTS calls that keep hitting 429, and is asked fresh on the next view', async () => {
+    vi.useFakeTimers();
+    const limited = vi.fn(async () => ({ ok: false, status: 429 }));
+    expect((await settle(loadLandmarkRatings(lm, { fetchImpl: limited }))).failed).toBe(true);
+    expect(limited).toHaveBeenCalledTimes(MAX_ATTEMPTS);
+    await vi.advanceTimersByTimeAsync(61 * 1000); // the last pause ends
+    const fetchImpl = ok({ google: { rating: 4, count: 3 } });
+    expect((await loadLandmarkRatings(lm, { fetchImpl })).google.rating).toBe(4);
+  });
+  it('a page you leave drops its lookup while it waits to be asked again', async () => {
+    vi.useFakeTimers();
+    const ctrl = new AbortController();
+    const fetchImpl = vi.fn(async () => ({ ok: false, status: 500 }));
+    const left = loadLandmarkRatings(lm, { fetchImpl, signal: ctrl.signal, priority: RATING_PRIORITY.page });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    ctrl.abort();
+    expect((await left).failed).toBe(true);
+    await vi.advanceTimersByTimeAsync(60 * 1000);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
   it('a card reuses the rating the place\'s page already loaded', async () => {
     await loadLandmarkRatings(lm, { detail: true, fetchImpl: ok({ google: { rating: 4.1, count: 9, snippets: [] } }) });

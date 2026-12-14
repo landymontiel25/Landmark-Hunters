@@ -1,7 +1,7 @@
 import { classifyMatch } from './ratingMatch.js';
-import { searchGoogleText } from './customRatingMatch.js';
-import { readPlaceId, writePlaceId, placeIdKey, isFresh, verifiedMs, PHOTO_ORIGIN } from './placeLookup.js';
-import { PLACE_ID_NO_MATCH_RETRY_MS } from './placeIdConstants.js';
+import { searchGoogleText, isRetryableSearchError } from './customRatingMatch.js';
+import { readPlaceId, writePlaceId, markSearchFailed, placeIdKey, isFresh, verifiedMs, PHOTO_ORIGIN } from './placeLookup.js';
+import { PLACE_ID_NO_MATCH_RETRY_MS, SEARCH_FAILED_RETRY_MS } from './placeIdConstants.js';
 import { placeTypeFor } from '../../src/lib/presence.js';
 import { googleMatchFor } from './googleMatchHint.js';
 import { distanceMeters, namesMatch } from './placeLookup.js';
@@ -20,12 +20,29 @@ import { distanceMeters, namesMatch } from './placeLookup.js';
 // A district or park (an "area") whose single Google match shares its name
 // but sits farther off than the sure radius is accepted too: an area's pin
 // is rarely at the spot Google puts it. Any other place needs a sure match.
+//
+// A search Google refuses with a 429 or 5xx (the daily SearchTextRequest cap,
+// docs/photos.md "Owner setup") leaves a `failedAt` mark on the doc
+// (markSearchFailed) and throws; for SEARCH_FAILED_RETRY_MS after that the
+// lookup throws SearchUnavailableError without searching (2026-12-14:
+// before, every view of every unmatched place searched again and kept the
+// cap used up all day). A 'search-failed' doc the photo route wrote (same
+// shape, origin 'photo') is waited out the same way: the cap is shared. A
+// photo verdict on the doc (photoMatch, 'search-failed' included) is carried
+// into any doc this writes, never read here.
+
+export class SearchUnavailableError extends Error {
+  constructor(message = 'google search waiting after a failed search') {
+    super(message);
+    this.name = 'SearchUnavailableError';
+  }
+}
 
 const REVIEW_NAME_MATCH = /^name matches but/;
 
 export async function catalogGooglePlaceId(
   { region, id, name, lat, lng, categories = [] },
-  { read = readPlaceId, write = writePlaceId, search = searchGoogleText } = {}
+  { read = readPlaceId, write = writePlaceId, search: rawSearch = searchGoogleText, markFailed = markSearchFailed, now = Date.now } = {}
 ) {
   const key = placeIdKey(region, id);
   if (!key) return null;
@@ -38,8 +55,20 @@ export async function catalogGooglePlaceId(
   const photoNoMatch = doc?.origin === PHOTO_ORIGIN || doc?.v != null;
   if (doc?.status === 'no-match' && !photoNoMatch && (!hint || doc.hinted) && isFresh(doc, PLACE_ID_NO_MATCH_RETRY_MS)) return null;
   if (typeof name !== 'string' || !name.trim() || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  const failedAt = msOf(doc?.failedAt);
+  if (failedAt != null && now() - failedAt < SEARCH_FAILED_RETRY_MS) throw new SearchUnavailableError();
 
   const landmark = { name: name.trim().slice(0, 200), lat, lng, categories };
+  // Google refused the search (quota or outage): mark it and rethrow, so the
+  // next views wait instead of searching again.
+  const search = async (l) => {
+    try {
+      return await rawSearch(l);
+    } catch (e) {
+      if (isRetryableSearchError(e)) await markFailed(key, { create: !doc, matchedName: landmark.name, lat, lng, now: now() });
+      throw e;
+    }
+  };
   // The photo route's answer stays with the doc this writes (2026-12-11):
   // its verdict, or its own no-match turned into one, so the photo route
   // doesn't search again for a doc it no longer wrote (place-photo.js).
@@ -68,6 +97,14 @@ export async function catalogGooglePlaceId(
       : { status: 'no-match', placeId: null, matchedName: landmark.name, lat, lng, origin: 'rating', ...verdict }
   );
   return found ? String(found.id) : null;
+}
+
+// A stored time as ms: a number, a Firestore Timestamp or a Date.
+function msOf(v) {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  if (typeof v?.toMillis === 'function') return v.toMillis();
+  if (v instanceof Date) return v.getTime();
+  return null;
 }
 
 // The photo fields to carry into the doc the rating writes: a photo verdict

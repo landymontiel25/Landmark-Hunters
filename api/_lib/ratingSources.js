@@ -70,6 +70,17 @@ export function normalizeGoogle(data, { detail = false } = {}) {
   return { rating, count, url, snippets };
 }
 
+// The start of a failed Google response's body, one line, for the logs
+// (Google's error JSON says which quota or rule failed). Never the key:
+// Google's error bodies don't echo it, and no request is logged.
+export async function googleErrorSnippet(r) {
+  try {
+    return String(await r.text()).replace(/\s+/g, ' ').trim().slice(0, 200);
+  } catch {
+    return '';
+  }
+}
+
 export async function fetchGoogle(placeId, { detail = false, apiKey = process.env.GOOGLE_PLACES_API_KEY, fetchImpl = fetch } = {}) {
   if (!placeId) return null;
   // Errors throw, so null always means "Google has no rating for this place"
@@ -79,7 +90,12 @@ export async function fetchGoogle(placeId, { detail = false, apiKey = process.en
     signal: timeoutSignal(RATINGS_TIMEOUT_MS),
     headers: { 'X-Goog-Api-Key': apiKey, 'X-Goog-FieldMask': detail ? GOOGLE_DETAIL_FIELDS : GOOGLE_CARD_FIELDS },
   });
-  if (!r.ok) throw new Error(`google ${r.status}`);
+  if (!r.ok) {
+    const snippet = await googleErrorSnippet(r);
+    const e = new Error(`google ${r.status}${snippet ? `: ${snippet}` : ''}`);
+    e.status = r.status;
+    throw e;
+  }
   return normalizeGoogle(await r.json(), { detail });
 }
 

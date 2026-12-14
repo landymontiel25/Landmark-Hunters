@@ -31,8 +31,8 @@ export const ratingKey = (l) => `${l.regionId ?? l.region}/${l.id}`;
 // current / next: the landmarks on this page and on the next one (items that
 // are not places, like a divider, are skipped). Returns { [region/id]: sources }.
 // Every answer is kept, a failed or paused one too (`failed: true`), so each
-// card settles on a rating or "No Google reviews yet" instead of waiting forever
-// (owner, 2026-12-08). Rows never look themselves up, so nothing is lost:
+// card settles on a rating or on nothing instead of waiting forever (owner,
+// 2026-12-08; nothing, not an empty or error line, since 2026-12-14). Rows never look themselves up, so nothing is lost:
 // leaving the page and coming back asks again. delayMs: wait this long
 // first, and ask nothing if the page changes inside it (a search passes
 // LOOKUP_DELAY_MS, so only the results you stop typing on are looked up).

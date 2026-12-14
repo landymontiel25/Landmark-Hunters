@@ -141,6 +141,35 @@ export async function writePlaceId(
   }
 }
 
+// A rating search that failed with a 429 or 5xx (catalogRatingMatch.js):
+// with no doc yet, one is created as { status: 'search-failed', failedAt,
+// placeId: null, matchedName, lat, lng, origin: 'rating' } (the same shape
+// the photo route writes for its own failed search, origin 'photo'); a doc
+// whose status means something to the photo route and the backfill ('ok',
+// 'no-match') is never given a 'search-failed' status. Created only if it
+// still doesn't exist, so a doc the read missed (Firestore slow) is never
+// overwritten. On an existing doc only `failedAt` (ms) is merged in, so the
+// rating waits SEARCH_FAILED_RETRY_MS before searching again and nothing
+// else on it changes. The next real verdict (writePlaceId, a full set)
+// clears it.
+export async function markSearchFailed(key, { create = false, matchedName = null, lat = null, lng = null, now = Date.now() } = {}) {
+  const ref = placeIdDoc(key);
+  if (!ref) return;
+  try {
+    if (create) {
+      try {
+        await withTimeout(ref.create({ status: 'search-failed', placeId: null, matchedName, lat, lng, origin: 'rating', failedAt: now }));
+        return;
+      } catch {
+        // It exists after all: mark it as below.
+      }
+    }
+    await withTimeout(ref.set({ failedAt: now }, { merge: true }));
+  } catch (e) {
+    console.warn(`place-photo: place-ID cache write failed for ${key}: ${e?.message || e}`);
+  }
+}
+
 // The photo route's own verdict on an 'ok' doc whose ID it does not trust
 // for a photo (a rating match, or an older doc that may be from the removed
 // loose try): merged into the doc, never touching placeId, status or match,

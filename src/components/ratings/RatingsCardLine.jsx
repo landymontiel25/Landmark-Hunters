@@ -10,10 +10,10 @@ import GoogleRatingLine from './GoogleRatingLine';
 //   (Google's content set apart from other content); a small placeholder
 //   while it's on its way (`pending`, or this card's own lookup), never a
 //   blank, in the same tag box as the answer so nothing moves when it
-//   lands; "No Google reviews yet" when Google has none; "Google Maps
-//   rating couldn't load" when the lookup failed or was paused; "Sign in to
-//   see Google reviews" when you're signed out (`signedOut`, or a lookup
-//   that wasn't made for that reason).
+//   lands; nothing when Google has none or the lookup failed (owner,
+//   2026-12-14: never an error or empty-state line); "Sign in to see Google
+//   reviews" when you're signed out (`signedOut`, or a lookup that wasn't
+//   made for that reason).
 // - The app's own: "⭐ 4.3 · 12 Landmark Hunters ratings" (`community`, the
 //   landmark_ratings { avg, count } from RatingsContext; no network call),
 //   its own tag beside Google's.

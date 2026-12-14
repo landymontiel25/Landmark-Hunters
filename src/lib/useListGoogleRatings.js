@@ -11,9 +11,9 @@ import { RATINGS_FLAGS, googleAnswerProps } from './ratingSources';
 // Returns lineFor(place): { status, google } for GoogleRatingLine. status
 // 'off' when the cards' ratings switch is off (RATINGS_FLAGS.cardLine) or
 // the place can't be looked up; 'signedOut' when nothing was asked because
-// you're signed out; 'failed' when the lookup failed or was paused, or had
-// no answer by the end of the wait (a placeholder never stays forever; an
-// answer that lands later still replaces it).
+// you're signed out; 'failed' (the line shows nothing) when the lookup
+// failed, or had no answer by the end of the wait (a placeholder never stays
+// forever; an answer that lands later still replaces it).
 export function useListGoogleRatings(list, { enabled = true, flags = RATINGS_FLAGS } = {}) {
   const on = enabled && flags.cardLine;
   const { google, live, ready } = useTopRatings(list || [], on);

@@ -8,7 +8,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 vi.mock('./useImageAvailable', () => ({ useImageAvailable: () => 'missing' }));
 
 import GoogleRatingLine from './GoogleRatingLine';
-import { GOOGLE_EMPTY_TEXT, GOOGLE_SIGNED_OUT_TEXT, googleLineProps } from '../../lib/ratingSources';
+import { GOOGLE_SIGNED_OUT_TEXT, googleLineProps } from '../../lib/ratingSources';
 
 let container;
 afterEach(() => container?.remove());
@@ -21,7 +21,8 @@ async function render(ui) {
 const line = () => container.querySelector('.google-rating-line');
 
 // Owner, 2026-12-08: everywhere a landmark shows, Google's rating with its
-// review count, labeled Google; one empty state; a placeholder, never a blank.
+// review count, labeled Google; a placeholder while it loads. Owner,
+// 2026-12-14: no rating or a failed lookup shows nothing, never a line.
 describe('GoogleRatingLine', () => {
   it('shows the rating with its review count and Google\'s credit', async () => {
     await render(<GoogleRatingLine status="done" google={{ rating: 4.62, count: 2340 }} />);
@@ -35,15 +36,17 @@ describe('GoogleRatingLine', () => {
     expect(line().textContent).toBe('⭐ 5.0 (1 review) Google Maps');
   });
 
-  it('never shows a rating without its count: no rating, a zero count or no answer is the one empty state', async () => {
+  it('never shows a rating without its count: no rating, a zero count or no answer shows nothing', async () => {
     for (const google of [null, { rating: 4.5, count: 0 }, { rating: 4.5 }, { count: 12 }]) {
       await render(<GoogleRatingLine status="done" google={google} />);
-      expect(line().textContent).toBe('No Google reviews yet');
-      expect(line().dataset.source).toBe('none');
-      expect(line().classList.contains('ratings-none')).toBe(true);
+      expect(container.innerHTML).toBe('');
       container.remove();
     }
-    expect(GOOGLE_EMPTY_TEXT).toBe('No Google reviews yet');
+  });
+
+  it('a failed lookup shows nothing, never an error line (owner, 2026-12-14)', async () => {
+    await render(<GoogleRatingLine status="failed" google={null} />);
+    expect(container.innerHTML).toBe('');
   });
 
   it('signed out (nothing asked): "Sign in to see Google reviews", never the empty state', async () => {
@@ -75,7 +78,7 @@ describe('GoogleRatingLine', () => {
     await render(<GoogleRatingLine status="off" />);
     expect(container.innerHTML).toBe('');
     container.remove();
-    await render(<GoogleRatingLine as="p" status="done" google={null} />);
+    await render(<GoogleRatingLine as="p" status="signedOut" google={null} />);
     expect(line().tagName).toBe('P');
   });
 

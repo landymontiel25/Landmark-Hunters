@@ -8,6 +8,12 @@ import { authHeaders } from './apiAuth';
 // rows for the same landmark make one call). At most 24 run at once so a
 // long list never floods the network, and a 401/429/503 pauses new calls
 // for a minute.
+//
+// Since 2026-12-14 a failure is never final while it may pass (owner: users
+// never see an error where a rating goes). A lookup that lands in a pause
+// waits it out and then asks; one that gets a non-2xx or a network error is
+// asked again after a short backoff, at most MAX_ATTEMPTS times in all. Only
+// then does it resolve as failed, which every surface shows as nothing.
 
 // 24 at once: Top Landmarks looks up a whole city (up to 120 places) on its
 // first open, so twice the old 12 halves the wait for its order.
@@ -17,6 +23,14 @@ import { authHeaders } from './apiAuth';
 export const LOOKUP_DELAY_MS = 500;
 const MAX_CONCURRENT = 24;
 const PAUSE_MS = 60 * 1000;
+const PAUSE_STATUSES = [401, 429, 503];
+// Calls per lookup before it gives up, and the first backoff (doubled each
+// time: 2 s, then 4 s). A pause waits until it ends instead.
+export const MAX_ATTEMPTS = 3;
+export const RETRY_BASE_MS = 2000;
+// A lookup may land in a pause this many times before it gives up (each
+// pause ends with other lookups asking, so this is only a safety net).
+const MAX_PAUSE_WAITS = 5;
 
 // Who goes first when more than MAX_CONCURRENT are waiting (owner,
 // 2026-12-08: the page on screen must never queue behind other work). The
@@ -35,6 +49,7 @@ const inFlight = new Map(); // key -> { promise, job }
 const remembered = new Map();
 let active = 0;
 const queue = []; // jobs not started yet, most urgent first
+const waiting = new Set(); // jobs waiting out a pause or a backoff
 let pausedUntil = 0;
 let seq = 0;
 
@@ -48,6 +63,25 @@ function unqueue(job) {
   const i = queue.indexOf(job);
   if (i < 0) return false;
   queue.splice(i, 1);
+  return true;
+}
+// Back in the queue after `ms` (a pause or a backoff); it keeps its place
+// among lookups of the same priority.
+function later(job, ms) {
+  waiting.add(job);
+  job.timer = setTimeout(() => {
+    job.timer = null;
+    waiting.delete(job);
+    enqueue(job);
+    pump();
+  }, Math.max(0, ms));
+}
+// Stops a lookup that is waiting to be asked again. True when it was.
+function unwait(job) {
+  if (!job.timer) return false;
+  clearTimeout(job.timer);
+  job.timer = null;
+  waiting.delete(job);
   return true;
 }
 
@@ -71,6 +105,8 @@ function claim(job, priority, signal) {
   if (priority < job.priority && unqueue(job)) {
     job.priority = priority;
     enqueue(job);
+  } else if (priority < job.priority && job.timer) {
+    job.priority = priority; // goes back in at the new priority
   }
   if (!signal) {
     job.kept = true;
@@ -81,7 +117,7 @@ function claim(job, priority, signal) {
     'abort',
     () => {
       job.waiters -= 1;
-      if (job.kept || job.waiters > 0 || !unqueue(job)) return;
+      if (job.kept || job.waiters > 0 || !(unqueue(job) || unwait(job))) return;
       if (inFlight.get(job.key)?.job === job) inFlight.delete(job.key);
       job.resolve(FAILED);
     },
@@ -90,8 +126,9 @@ function claim(job, priority, signal) {
 }
 
 const EMPTY = { google: null, googleNoRating: false };
-// A lookup that failed or was paused: no Google answer, and the screen may
-// say it couldn't load (owner, 2026-12-08: an answer, never a blank).
+// A lookup that gave up (every try failed) or was dropped: no Google answer.
+// Every surface shows nothing for it (owner, 2026-12-14: never an error
+// line), and it is never remembered, so the next view asks again.
 const FAILED = { google: null, googleNoRating: false, failed: true };
 // Signed out: no lookup is made, so no surface may say Google has none; they
 // say "Sign in to see Google reviews" instead (GOOGLE_SIGNED_OUT_TEXT).
@@ -100,7 +137,8 @@ export const SIGNED_OUT = { google: null, googleNoRating: false, signedOut: true
 // Resolves to { google } (a result or null) plus
 // googleNoRating (true only when the server says Google has no rating for the
 // place; any failure leaves it false) and `failed` (true when the lookup
-// failed or was paused; signed out it's false) and `signedOut` (true when
+// gave up after its tries, or the server answered without Google's; signed
+// out it's false) and `signedOut` (true when
 // nothing was asked because you're signed out). Never throws. `priority`
 // (RATING_PRIORITY) orders it among lookups still waiting; `signal` (an
 // AbortSignal) lets a caller that moved on drop it before it starts.
@@ -120,15 +158,27 @@ export function loadLandmarkRatings(landmark, { detail = false, fetchImpl = fetc
     claim(shared.job, priority, signal);
     return shared.promise;
   }
-  const job = { key, priority, seq: (seq += 1), kept: false, waiters: 0 };
+  const job = { key, priority, seq: (seq += 1), kept: false, waiters: 0, attempts: 0, pauseWaits: 0, timer: null };
   const promise = new Promise((resolve) => {
     job.resolve = resolve;
   });
+  // A try that failed for a reason that may pass: ask again after `ms`, or
+  // give up once MAX_ATTEMPTS calls failed.
+  const retry = (ms) => {
+    job.attempts += 1;
+    // Nobody wants it any more (every page that asked moved on): stop here.
+    if (job.attempts >= MAX_ATTEMPTS || (!job.kept && job.waiters <= 0)) return job.resolve(FAILED);
+    later(job, Math.max(ms, RETRY_BASE_MS * 2 ** (job.attempts - 1)));
+  };
   job.run = async () => {
+    // Paused after a 401/429/503: places already answered still show
+    // (remembered, above); the rest wait out the pause, then ask.
+    if (Date.now() < pausedUntil) {
+      job.pauseWaits += 1;
+      if (job.pauseWaits > MAX_PAUSE_WAITS) return job.resolve(FAILED);
+      return later(job, pausedUntil - Date.now());
+    }
     try {
-      // Paused after a 401/429/503: places already answered still show
-      // (remembered, above); the rest resolve as failed, not blank.
-      if (Date.now() < pausedUntil) return job.resolve(FAILED);
       const headers = await authHeaders();
       if (!headers.Authorization) return job.resolve(SIGNED_OUT); // signed out: nothing asked
       // The name and spot let the server match a landmark it has no Google ID
@@ -136,19 +186,25 @@ export function loadLandmarkRatings(landmark, { detail = false, fetchImpl = fetc
       const where = Number.isFinite(landmark.lat) && Number.isFinite(landmark.lng) && landmark.name ? { name: landmark.name, lat: String(landmark.lat), lng: String(landmark.lng) } : {};
       const qs = new URLSearchParams({ region, id, ...where, ...(detail ? { detail: '1' } : {}) });
       const r = await fetchImpl(`${API_BASE}/api/landmark-ratings?${qs}`, { headers });
-      if ([401, 429, 503].includes(r.status)) pausedUntil = Date.now() + PAUSE_MS;
-      if (!r.ok) return job.resolve(FAILED);
+      if (PAUSE_STATUSES.includes(r.status)) {
+        pausedUntil = Date.now() + PAUSE_MS;
+        return retry(PAUSE_MS);
+      }
+      if (!r.ok) return retry(0);
       const body = await r.json().catch(() => null);
       const answer = {
         google: body?.sources?.google || null,
         googleNoRating: body?.googleNoRating === true,
       };
-      // The server answered but Google's lookup failed (docs/ratings.md).
+      // The server answered but Google's lookup failed on its side
+      // (docs/ratings.md). Not asked again here: the server already waits
+      // out a failed Google search (api/_lib/catalogRatingMatch.js), and the
+      // next view asks again since it isn't remembered.
       if (!answer.google && !answer.googleNoRating) answer.failed = true;
       if (answer.google || answer.googleNoRating) remembered.set(key, answer);
       job.resolve(answer);
     } catch {
-      job.resolve(FAILED);
+      retry(0);
     }
   };
   const done = promise.finally(() => {
@@ -166,6 +222,8 @@ export function _resetLandmarkRatings() {
   inFlight.clear();
   remembered.clear();
   queue.length = 0;
+  for (const job of waiting) clearTimeout(job.timer);
+  waiting.clear();
   active = 0;
   pausedUntil = 0;
   seq = 0;

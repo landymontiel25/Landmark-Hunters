@@ -252,14 +252,13 @@ describe('landmark page rating section', () => {
 describe('landmark page Ratings section', () => {
   const section = (c) => [...c.querySelectorAll('.ratings-section')].find((n) => n.querySelector('h3')?.textContent === 'Ratings');
 
-  it('never vanishes: "No Google reviews yet", the same as every surface, when neither Google nor Landmark Hunters has one', async () => {
+  it('shows nothing, no section and no line under the title, when neither Google nor Landmark Hunters has one (owner, 2026-12-14)', async () => {
     outsideLoad.answer = { google: null, googleNoRating: true };
     const c = await mountPage();
     await act(async () => {});
-    expect(section(c)).toBeTruthy();
-    expect(section(c).querySelector('.ratings-google-empty').textContent).toBe('No Google reviews yet');
-    // Under the title, Google's line says so (owner, 2026-12-08).
-    expect(c.querySelector('.header-google-rating.ratings-none').textContent).toBe('No Google reviews yet');
+    expect(section(c)).toBeFalsy();
+    expect(c.querySelector('.header-google-rating')).toBeNull();
+    expect(c.textContent).not.toContain('No Google reviews yet');
   });
 
   it('shows the Landmark Hunters average with its count, under the title and in the section', async () => {
@@ -270,7 +269,7 @@ describe('landmark page Ratings section', () => {
       const c = await mountPage();
       await act(async () => {});
       expect(section(c).querySelector('[data-source="landmarkHunters"]').textContent).toContain('(8 ratings)');
-      expect(section(c).textContent).toContain("Google Maps ratings couldn't load.");
+      expect(section(c).textContent).not.toMatch(/couldn.t load|could not load|failed to load/i);
       expect(c.querySelector('.header-lh-rating').textContent).toContain('4.5 · 8 Landmark Hunters ratings');
       expect(c.querySelector('.header-lh-rating[role="img"]').getAttribute('aria-label')).toBe('Rated 4.5 out of 5 by 8 Landmark Hunters');
     } finally {
@@ -305,12 +304,12 @@ describe('landmark page Ratings section', () => {
     expect(c.textContent).not.toContain('No Google reviews yet');
   });
 
-  it('a failed Google lookup with no community rating says so, never "No ratings yet"', async () => {
+  it('a failed Google lookup with no community rating shows nothing, never an error line (owner, 2026-12-14)', async () => {
     outsideLoad.answer = { google: null, googleNoRating: false, failed: true };
     const c = await mountPage();
     await act(async () => {});
-    expect(section(c).querySelector('.ratings-failed')).toBeTruthy();
-    expect(section(c).querySelector('.ratings-empty')).toBeNull();
-    expect(c.querySelector('.header-google-rating.ratings-none').textContent).toBe("Google Maps rating couldn't load");
+    expect(section(c)).toBeFalsy();
+    expect(c.querySelector('.header-google-rating')).toBeNull();
+    expect(c.textContent).not.toMatch(/couldn.t load|could not load|failed to load/i);
   });
 });
