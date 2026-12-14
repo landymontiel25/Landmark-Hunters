@@ -11,6 +11,9 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { useTrip } from '../lib/TripContext';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+// jsdom has no scrollIntoView; directions scroll the map into view on the
+// next frame, which can land after a test.
+Element.prototype.scrollIntoView = Element.prototype.scrollIntoView || (() => {});
 
 const h = vi.hoisted(() => {
   const user = { uid: 'me' };
