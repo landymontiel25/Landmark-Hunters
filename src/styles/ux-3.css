@@ -277,7 +277,7 @@ button.back-sticky,
   color: var(--text-primary);
 }
 
-/* Members card: the add-a-user row leads with a rounded-square plus icon. */
+/* Members card: the add-a-friend row leads with a rounded-square plus icon. */
 .member-add-row {
   gap: 10px;
 }

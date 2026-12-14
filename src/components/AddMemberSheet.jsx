@@ -8,7 +8,7 @@ import { friendlyError } from '../lib/friendlyError';
 import ErrorNotice from './ErrorNotice';
 import { SkeletonList } from './Skeleton';
 
-// "Add a user" for an itinerary: search anyone by username, or tap one of
+// "Add a friend" for an itinerary: search anyone by username, or tap one of
 // your friends. onPick({ uid, name }) does the actual adding.
 export default function AddMemberSheet({
   title = 'Add someone',

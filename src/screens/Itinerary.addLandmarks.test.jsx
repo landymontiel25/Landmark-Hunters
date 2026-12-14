@@ -168,6 +168,14 @@ describe('Itinerary: Add landmarks', () => {
     expect(stopLabel(el)).toMatch(/^Paris · /);
   }, 60000);
 
+  // Owner, 2026-12-14: the Members card's add row reads "Add a friend".
+  it('the Members card add button reads "Add a friend"', async () => {
+    const el = await render();
+    const add = el.querySelector('.member-add-row');
+    expect(add).toBeTruthy();
+    expect(add.textContent.trim()).toBe('Add a friend');
+  }, 60000);
+
   it('ignores a trip city that is not a city', async () => {
     const { default: LandmarkSelection } = await import('./LandmarkSelection.jsx');
     const { TripProvider } = await import('../lib/TripContext');

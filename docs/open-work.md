@@ -5250,7 +5250,7 @@ ItineraryTutorialLab.jsx and itineraryTutorialSteps.js): was a Test tab sub-tab.
 first-visit sheet over the real Itinerary tab asks "Want to learn how to
 make an itinerary?" (Show me / Skip), then 6 steps: start a trip (Use Mapr
 or Create New Trip), add places (bookmark, or ask Mapr), order stops (Edit
-List), go (Start Trip, Share), plan with friends (Add a user, live
+List), go (Start Trip, Share), plan with friends (Add a friend, live
 location), Past. Not wired into the real Itinerary tab yet: it would need a
 "seen" flag per account so it shows only the first time.
 
