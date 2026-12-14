@@ -688,6 +688,7 @@ export function buildSkiPlaces({ place, sourced }) {
     lift({
       id: LIFT.firstTime,
       name: 'First Time Lift',
+      images: ['https://commons.wikimedia.org/wiki/Special:FilePath/First_Time_Lift_Park_City_July_26_2016_by_Don_Ramey_Logan.jpg?width=1200'],
       ...PC,
       neighborhood: 'Mountain Village',
       // OSM aerialway (way 31773201, "First Time Lift"); base terminal.
@@ -1160,6 +1161,7 @@ export function buildSkiPlaces({ place, sourced }) {
     place({
       id: 'grand-summit-hotel-canyons',
       name: 'Grand Summit Hotel',
+      images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Grandsummit.jpg?width=1200'],
       group: 'Ski',
       skiAccess: 'ski-in-ski-out',
       address: '4000 Canyons Resort Dr, Park City, UT',

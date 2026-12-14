@@ -427,6 +427,7 @@ const PLACES = [
   place({
     id: 'washington-school-house',
     name: 'Washington School House',
+    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Washington_School_Park_City_Utah.jpeg?width=1200'],
     group: 'Main Street',
     address: '543 Park Ave, Park City, UT',
     neighborhood: 'Old Town',
@@ -444,6 +445,7 @@ const PLACES = [
   place({
     id: 'bogan-boarding-house',
     name: 'Bogan Boarding House',
+    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Bogan_Boarding_House_Park_City_Utah.jpeg?width=1200'],
     group: 'Main Street',
     address: '221 Main St, Park City, UT',
     neighborhood: 'Main Street',
