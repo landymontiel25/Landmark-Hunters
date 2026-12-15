@@ -43,7 +43,7 @@ describe('AlertSettings', () => {
     await mount();
     expect(container.querySelectorAll('input[role="switch"]')).toHaveLength(NOTIFICATION_TYPE_IDS.length);
     for (const t of NOTIFICATION_TYPE_IDS) expect(switchFor(t).checked).toBe(t !== 'levelUp');
-    expect(container.textContent).toContain("Off stops the push. You'll still find it in Notifications");
+    expect(container.textContent).toContain("Turn a type off and you won't get it as a push or in Notifications.");
   });
 
   it.each(['cityArrived', 'offlineCheckinPaid', 'streakPartner', 'followTip'])('turning %s off saves it, and on again', async (type) => {

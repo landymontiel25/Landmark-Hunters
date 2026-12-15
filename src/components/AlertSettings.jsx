@@ -5,10 +5,9 @@ import { SettingsGroup, SwitchRow } from './settings/SettingsList';
 
 // Settings → Notifications: one switch per notification type
 // (NOTIFICATION_TYPES), grouped by what it's about (NOTIFICATION_SECTIONS).
-// Off stops that type's push (the server checks it in sendPushToUser); it
-// still shows in Notifications in the app. Pushes also need Push
-// Notifications on.
-const SWITCHES_FOOTER = "Off stops the push. You'll still find it in Notifications, except Helpful marks and your streak partner, which turn off completely.";
+// Off means no push and no row in Notifications (the server checks it).
+// Pushes also need Push Notifications on.
+const SWITCHES_FOOTER = "Turn a type off and you won't get it as a push or in Notifications.";
 
 export default function AlertSettings({ uid, toast = null }) {
   const [prefs, setPrefs] = useState(null);

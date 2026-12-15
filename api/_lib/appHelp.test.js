@@ -84,7 +84,7 @@ describe('APP_HELP stays in sync with code constants', () => {
   it('names every notification switch and its section, and what off means', () => {
     for (const t of NOTIFICATION_TYPE_IDS) expect(APP_HELP).toContain(NOTIFICATION_TYPES[t].label);
     for (const s of NOTIFICATION_SECTIONS) expect(APP_HELP).toContain(s.label);
-    expect(APP_HELP).toContain('Off stops that kind\'s push, and you still find it in Notifications in the app');
+    expect(APP_HELP).toContain("Turn one off and you won't get it as a push or in Notifications.");
   });
   it('describes the feed and where it shows', () => {
     expect(APP_HELP).toContain("Mapr thinks you'd like");

@@ -4,7 +4,7 @@
 // false.
 export const ALERT_GROUPS = {
   tipWent: { label: 'People went because of your tip', help: 'Push, at most once a day.' },
-  tipHelpful: { label: 'Helpful marks on your tips', help: 'In the app only.', inAppOnly: true },
+  tipHelpful: { label: 'Helpful marks on your tips', help: 'In the app only.' },
   levelUp: { label: 'A new level in a city', help: 'Push.' },
   newFollower: { label: 'New followers', help: 'In the app; a push for your first 10.' },
   followTip: { label: 'Tips from people you follow', help: 'Push, at most 2 a day, in cities you have been to.' },
@@ -22,10 +22,9 @@ export const NEARBY_FIND_MILES = 1;
 // lists the same keys. The server checks it in one place: sendPushToUser's
 // `pref` (api/_lib/push.js).
 //
-// Off stops the push. The row in the app's Notifications list is still
-// written, so nothing is lost, except for Helpful marks, which never push:
-// their switch keeps them out of the list. The streak partner one is a push
-// only, so off means nothing at all.
+// Off means off: no push and no row in the app's Notifications list (the
+// senders that write a row check notificationOn in
+// api/_lib/notificationPrefs.js first).
 export const NOTIFICATION_TYPES = {
   ...ALERT_GROUPS,
   cityArrived: { label: 'Your city was added', help: 'Push, once, when a city you asked for is added.' },

@@ -9,6 +9,7 @@ import { userDayKey } from './_lib/streakClock.js';
 import { payVerifiedCheckin, homeOf, isNearHome } from './_lib/checkinPayout.js';
 import { isPro } from './_lib/entitlements.js';
 import { sendPushToUser } from './_lib/push.js';
+import { notificationOn } from './_lib/notificationPrefs.js';
 import { photoShowsPlace } from './_lib/photoCheck.js';
 import { guardPhoto, isOwnPlacePhoto } from './_lib/photoGuard.js';
 import { takeDailyQuota } from './_lib/usageQuota.js';
@@ -65,13 +66,13 @@ async function photoPasses(db, { uid, landmarkId, photoURL, place }) {
 }
 
 // The notice for an offline check-in that synced and was verified: an inbox
-// row (notifications/, the app's list) and a push to their devices, unless
-// they turned off offlineCheckinPaid in Settings (the row is written either
-// way). The points are named only when it paid (check-in points are paid
+// row (notifications/, the app's list) and a push to their devices, or
+// neither when they turned off offlineCheckinPaid in Settings. The points are named only when it paid (check-in points are paid
 // once per account, checkinPayout.js), like the celebration on the phone.
 export const offlinePaidMessage = (name, awarded) =>
   awarded > 0 ? `Your offline check-in at ${name} synced and it's verified. +${awarded} points.` : `Your offline check-in at ${name} synced and it's verified.`;
 export async function notifyOfflinePaid(db, uid, { name, awarded, landmarkId, region }, { push = sendPushToUser } = {}) {
+  if (!(await notificationOn(db, uid, 'offlineCheckinPaid'))) return;
   const message = offlinePaidMessage(name, awarded);
   await db.collection('notifications').add({ uid, type: 'offline_checkin_paid', message, read: false, createdAt: FieldValue.serverTimestamp(), createdAtMs: Date.now(), landmarkId, ...(region ? { region } : {}) });
   await push(uid, { title: 'Check-in synced', body: message, data: { type: 'offline_checkin_paid', landmarkId, region: region || '' }, pref: 'offlineCheckinPaid' }).catch(() => null);

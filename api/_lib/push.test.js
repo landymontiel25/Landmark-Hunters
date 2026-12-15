@@ -143,48 +143,58 @@ describe('sendPushToUser and the switches', () => {
   });
 });
 
-describe('each sender, with its switch off: still in the app, no push', () => {
+describe('each sender: off means no push and no Notifications row; on means both', () => {
+  const austinReq = { 'city_requests/u1': { uid: 'u1', cityKey: 'austin-us', cityLabel: 'Austin, Texas' } };
+  const austin = { id: 'austin', name: 'Austin', city: 'Austin', state: 'Texas', country: 'USA', tagline: '', landmarks: [] };
+
   it('city arrived (cityArrived)', async () => {
-    const austin = { id: 'austin', name: 'Austin', city: 'Austin', state: 'Texas', country: 'USA', tagline: '', landmarks: [] };
-    db = fakeDb({ ...user('u1', { cityArrived: false }), 'city_requests/u1': { uid: 'u1', cityKey: 'austin-us', cityLabel: 'Austin, Texas' } });
-    expect(await runCityArrivals(db, { nowMs: NOW, regions: [austin] })).toMatchObject({ notified: 1, pushed: 0 });
-    expect(inbox('u1').map((n) => n.type)).toEqual(['city_arrived']);
+    db = fakeDb({ ...user('u1', { cityArrived: false }), ...austinReq });
+    expect(await runCityArrivals(db, { nowMs: NOW, regions: [austin] })).toMatchObject({ notified: 0, pushed: 0 });
+    expect(inbox('u1')).toHaveLength(0);
     expect(sends).toHaveLength(0);
-    // Control: on, the same run pushes.
-    db = fakeDb({ ...user('u1'), 'city_requests/u1': { uid: 'u1', cityKey: 'austin-us', cityLabel: 'Austin, Texas' } });
+    // Settled, so it doesn't come back later.
+    expect(db.docs['city_requests/u1']).toMatchObject({ notifiedAtMs: NOW, region: 'austin' });
+    db = fakeDb({ ...user('u1'), ...austinReq });
     expect(await runCityArrivals(db, { nowMs: NOW, regions: [austin] })).toMatchObject({ notified: 1, pushed: 1 });
+    expect(inbox('u1').map((n) => n.type)).toEqual(['city_arrived']);
+    expect(sends).toHaveLength(1);
   });
 
   it('offline check-in synced (offlineCheckinPaid)', async () => {
     db = fakeDb(user('u6', { offlineCheckinPaid: false }));
     await notifyOfflinePaid(db, 'u6', { name: 'Hope Town', awarded: 100, landmarkId: 'hope-town', region: 'abacos' });
-    expect(inbox('u6').map((n) => n.type)).toEqual(['offline_checkin_paid']);
+    expect(inbox('u6')).toHaveLength(0);
     expect(sends).toHaveLength(0);
     db = fakeDb(user('u6'));
     await notifyOfflinePaid(db, 'u6', { name: 'Hope Town', awarded: 100, landmarkId: 'hope-town', region: 'abacos' });
+    expect(inbox('u6').map((n) => n.type)).toEqual(['offline_checkin_paid']);
     expect(sends).toHaveLength(1);
   });
 
-  it('streak partner finished (streakPartner)', async () => {
+  it('streak partner finished (streakPartner): a push only, no row either way', async () => {
     // close-streak-day.js sends it with pref 'streakPartner' (the guard
     // above); streakEndpoints.test.js checks the call itself.
+    const partner = { title: 'x', body: 'y', data: { type: 'streak-partner-done' }, pref: 'streakPartner' };
     db = fakeDb(user('you', { streakPartner: false }));
-    expect((await sendPushToUser('you', { title: 'x', body: 'y', data: { type: 'streak-partner-done' }, pref: 'streakPartner' })).sent).toBe(0);
+    expect((await sendPushToUser('you', partner)).sent).toBe(0);
+    db = fakeDb(user('you'));
+    expect((await sendPushToUser('you', partner)).sent).toBe(1);
   });
 
   it.each(['tipWent', 'levelUp', 'newFollower', 'followTip', 'nearbyFind'])('discovery alert %s', async (group) => {
     db = fakeDb(user('fin', { [group]: false }));
-    expect(await sendAlert(db, 'fin', group, { message: 'Hi.', push: true, nowMs: NOW })).toBe(true);
-    expect(inbox('fin').map((n) => n.type)).toEqual([`discovery_${group}`]);
+    expect(await sendAlert(db, 'fin', group, { message: 'Hi.', push: true, nowMs: NOW })).toBe(false);
+    expect(inbox('fin')).toHaveLength(0);
     expect(sends).toHaveLength(0);
     db = fakeDb(user('fin'));
-    await sendAlert(db, 'fin', group, { message: 'Hi.', push: true, nowMs: NOW });
+    expect(await sendAlert(db, 'fin', group, { message: 'Hi.', push: true, nowMs: NOW })).toBe(true);
+    expect(inbox('fin').map((n) => n.type)).toEqual([`discovery_${group}`]);
     expect(sends).toHaveLength(1);
   });
 
-  it('Helpful marks never push, so their switch keeps them out of the list', async () => {
-    db = fakeDb(user('fin', { tipHelpful: false }));
+  it('Helpful marks (tipHelpful): in the app only, so off means no row', async () => {
     const helpful = { finderUid: 'fin', actorUid: 'a', tipId: 'fin_bell', landmarkId: 'liberty-bell', region: 'philly', kind: 'helpful' };
+    db = fakeDb(user('fin', { tipHelpful: false }));
     await nightlyAlerts(db, { events: [helpful], nowMs: NOW });
     expect(inbox('fin')).toHaveLength(0);
     db = fakeDb(user('fin'));

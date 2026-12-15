@@ -2,6 +2,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { PICKABLE_REGIONS } from '../../src/data/regions.js';
 import { CITY_ARRIVED_MESSAGE, regionForCityRequest } from '../../src/lib/cityArrival.js';
 import { sendPushToUser } from './push.js';
+import { notificationOn } from './notificationPrefs.js';
 
 // "Your city has been added" (onboarding's hometown step, 2026-12-07). A
 // person whose hometown isn't in the app leaves a request at
@@ -12,11 +13,11 @@ import { sendPushToUser } from './push.js';
 // CITY_ARRIVED_MESSAGE, and the request is marked notifiedAt in the same
 // transaction as the row, so it never sends twice.
 //
-// The push follows the cityArrived switch in notificationPrefs (owner,
-// 2026-12-15: every notification type can be turned off; before that this
-// one had no switch because the person asked for it) and their device-wide
-// push setting, both checked in sendPushToUser. The inbox row is written
-// either way.
+// Follows the cityArrived switch in notificationPrefs (owner, 2026-12-15:
+// every notification type can be turned off; before that this one had no
+// switch because the person asked for it). Off: no inbox row and no push,
+// and the request is still marked notifiedAt so it's settled. The push
+// also follows their device-wide push setting (sendPushToUser).
 //
 // Matching is regionForCityRequest (src/lib/cityArrival.js), the same
 // function the hometown step uses, so the two never disagree.
@@ -34,17 +35,18 @@ export async function runCityArrivals(db, { nowMs = Date.now(), regions = PICKAB
     // The doc id is the uid (firestore.rules makes req.uid equal it).
     const uid = d.id;
     try {
+      const on = await notificationOn(db, uid, 'cityArrived');
       // Re-read inside the transaction: another run may have told them,
       // or they may have asked for a different city since.
       const told = await db.runTransaction(async (tx) => {
         const cur = await tx.get(d.ref);
         const now = cur.exists ? cur.data() || {} : null;
         if (!now || now.notifiedAt || now.cityKey !== req.cityKey || now.cityLabel !== req.cityLabel) return false;
-        tx.set(db.collection('notifications').doc(), { uid, type: 'city_arrived', message: CITY_ARRIVED_MESSAGE, read: false, createdAt: FieldValue.serverTimestamp(), createdAtMs: nowMs, region: region.id });
+        if (on) tx.set(db.collection('notifications').doc(), { uid, type: 'city_arrived', message: CITY_ARRIVED_MESSAGE, read: false, createdAt: FieldValue.serverTimestamp(), createdAtMs: nowMs, region: region.id });
         tx.update(d.ref, { notifiedAt: FieldValue.serverTimestamp(), notifiedAtMs: nowMs, region: region.id });
         return true;
       });
-      if (!told) continue;
+      if (!told || !on) continue;
       out.notified++;
       const sent = await push(uid, { title: 'Landmark Hunters', body: CITY_ARRIVED_MESSAGE, data: { type: 'city_arrived', region: region.id }, pref: 'cityArrived' }).catch(() => null);
       if (sent?.sent > 0) out.pushed++;
