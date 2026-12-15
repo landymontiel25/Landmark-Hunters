@@ -2,6 +2,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -139,6 +141,35 @@ describe('photo reveal: once per element and URL, only on screen', () => {
     expect(opts.duration).toBe(m.PHOTO_FADE_MS);
   });
 
+  it('a photo that is its own tap target fades, never clipped', async () => {
+    const m = await load();
+    const el = img();
+    m.watchForReveal(el);
+    onScreen(el);
+    expect(m.revealPhoto(el, 'hero.jpg', { tappable: true })).toBe('soft');
+    const [frames, opts] = el.animate.mock.calls[0];
+    expect(frames.every((f) => f.clipPath === undefined)).toBe(true);
+    expect(opts.duration).toBe(m.PHOTO_REVEAL_MS);
+  });
+
+  it('a wrapper that is the photo box shows the loading tint while the wipe runs', async () => {
+    const m = await load();
+    const wrap = document.createElement('span');
+    wrap.className = 'landmark-thumb-wrap';
+    document.body.appendChild(wrap);
+    const el = document.createElement('img');
+    const anim = {};
+    el.animate = vi.fn(() => anim);
+    wrap.appendChild(el);
+    m.watchForReveal(el);
+    onScreen(el);
+    expect(m.revealPhoto(el, 'w.jpg')).toBe('wipe');
+    expect(wrap.classList.contains('photo-reveal-under')).toBe(true);
+    anim.onfinish();
+    expect(wrap.classList.contains('photo-reveal-under')).toBe(false);
+    expect(wrap.getAttribute('style') || '').not.toMatch(/--photo-reveal-r/);
+  });
+
   it(`wipes at most ${6} photos at a time; the rest just appear`, async () => {
     const m = await load();
     const anims = [];
@@ -232,7 +263,7 @@ describe('list cards: first appearance only', () => {
     vi.useFakeTimers();
     const m = await load();
     const { container, root, classes, rerender } = await mount(m, { items: keys });
-    expect(classes().filter((c) => c === 'mask-reveal-card')).toHaveLength(6);
+    expect(classes().filter((c) => c === 'mask-reveal-cover')).toHaveLength(6);
     expect(container.querySelector('[data-k="c"]').style.getPropertyValue('--reveal-i')).toBe('2');
     expect(container.querySelector('[data-k="g"]').className).toBe('');
     // A filter after the entrance: no class, so nothing replays.
@@ -243,6 +274,40 @@ describe('list cards: first appearance only', () => {
     // Back to the list (a fresh mount): already had its entrance.
     const again = await mount(m, { items: keys });
     expect(again.classes().every((c) => c === '')).toBe(true);
+  });
+
+  it('the card itself never gets a clip or pointer-events change: only a cover over it moves', async () => {
+    vi.useFakeTimers();
+    const m = await load();
+    const { container } = await mount(m, { items: keys });
+    const li = container.querySelector('[data-k="a"]');
+    expect(li.style.clipPath).toBe('');
+    expect(li.style.pointerEvents).toBe('');
+    expect([...li.style].filter((p) => p !== '--reveal-i')).toEqual([]);
+    // The stylesheet: the card's own rules set no clip-path, pointer-events,
+    // opacity or transform; the cover (::after) is pointer-events none and
+    // moves by transform only.
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/motion-reveal.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sel, body]) => ({ sel: sel.trim(), body }));
+    const card = rules.filter((r) => /\.mask-reveal-cover\)?$/.test(r.sel));
+    expect(card.length).toBeGreaterThan(0);
+    for (const r of card) expect(r.body).not.toMatch(/clip-path|pointer-events|opacity|transform|animation/);
+    const cover = rules.find((r) => r.sel === '.mask-reveal-cover::after');
+    expect(cover.body).toMatch(/pointer-events:\s*none/);
+    expect(cover.body).not.toMatch(/clip-path/);
+    expect(css).toMatch(/@keyframes mask-reveal-cover\s*\{\s*from\s*\{\s*transform: scaleY\(1\);\s*\}\s*to\s*\{\s*transform: scaleY\(0\);\s*\}/);
+  });
+
+  it("a list a cover can't match (Mapr) fades the card instead", async () => {
+    vi.useFakeTimers();
+    const m = await load();
+    function Faded() {
+      const cardReveal = m.useListReveal()('mapr', ['x'], { look: 'fade' });
+      return <i className={cardReveal('x')?.className} />;
+    }
+    const container = document.createElement('div');
+    await act(async () => createRoot(container).render(<Faded />));
+    expect(container.querySelector('i').className).toBe('mask-reveal-fade');
   });
 
   it('a list returned to (listReturn) starts without the wipe', async () => {

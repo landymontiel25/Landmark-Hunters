@@ -1,27 +1,67 @@
 /* Reveal with a mask (principle 5, design language §8; src/lib/maskReveal.js).
    A top-to-bottom wipe makes a first appearance an entrance. Decoration only:
-   the element is laid out, readable and tappable from the first frame, and
-   only clip-path and opacity move. Photos wipe in from JS (WAAPI). */
+   the element is laid out, readable and tappable from the first frame.
+   Photos wipe in from JS (WAAPI). */
 
 /* List cards: the first six cards of a list's first appearance, 200 ms each,
-   30 ms apart. The clip reaches past the card on three sides so its shadow
-   is never cut off and nothing pops when the wipe ends. */
-.mask-reveal-card {
-  animation: mask-reveal-card 200ms cubic-bezier(0.2, 0, 0, 1) both;
+   30 ms apart. The card itself is never clipped and keeps its pointer
+   events: a cover the color of the list's surface sits over it
+   (pointer-events: none) and shrinks to its bottom edge, so the card shows
+   top first. Transform only. The cover reaches a little past the card for
+   its border and shadow; isolation keeps it above the card's own layers
+   and below everything outside the card. */
+.mask-reveal-cover {
+  isolation: isolate;
+}
+:where(.mask-reveal-cover) {
+  position: relative;
+}
+.mask-reveal-cover::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  z-index: 5;
+  pointer-events: none;
+  background: var(--ap-bg, var(--bg-primary, #ffffff));
+  transform-origin: 50% 100%;
+  transform: scaleY(0);
+  animation: mask-reveal-cover 200ms cubic-bezier(0.2, 0, 0, 1) both;
   animation-delay: calc(var(--reveal-i, 0) * 30ms);
 }
-@keyframes mask-reveal-card {
+@keyframes mask-reveal-cover {
   from {
-    clip-path: inset(-24px -24px 100% -24px);
+    transform: scaleY(1);
   }
   to {
-    clip-path: inset(-24px);
+    transform: scaleY(0);
   }
+}
+
+/* Where a cover can't match what's behind the card (Mapr's cards sit in a
+   chat bubble): opacity only, same timing. */
+.mask-reveal-fade {
+  animation: mask-reveal-fade 200ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation-delay: calc(var(--reveal-i, 0) * 30ms);
+}
+@keyframes mask-reveal-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A photo wiping in over a wrapper that is exactly its box (LandmarkThumb's
+   .landmark-thumb-wrap, PickPhoto's .place-photo-host): the wrapper wears
+   the loading tint for those 260 ms, so the part not yet revealed still
+   reads as loading. Background only. */
+.photo-reveal-under {
+  border-radius: var(--photo-reveal-r, 0);
+  background: rgba(201, 151, 26, 0.14);
 }
 
 /* Onboarding: each step's main picture wipes in, 260 ms, instead of
-   popping. Same overscan so the card's shadow stays whole. The pitch card
-   (.onb-pitch-card, OnboardingPitch.css) uses the same keyframes. */
+   popping. The clip reaches past the picture so its shadow stays whole.
+   The pitch card (.onb-pitch-card, OnboardingPitch.css) uses the same
+   keyframes. Neither is a tap target. */
 .oo-hook-photo {
   animation: mask-reveal-hero 260ms cubic-bezier(0.2, 0, 0, 1) both;
 }
@@ -36,9 +76,13 @@
   }
 }
 
-/* Reduce Motion: no wipe. Cards and onboarding pictures are simply there. */
+/* Reduce Motion: no wipe, no cover. Cards and onboarding pictures are
+   simply there. */
 @media (prefers-reduced-motion: reduce) {
-  .mask-reveal-card,
+  .mask-reveal-cover::after {
+    content: none;
+  }
+  .mask-reveal-fade,
   .oo-hook-photo {
     animation: none;
   }

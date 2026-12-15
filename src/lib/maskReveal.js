@@ -4,11 +4,14 @@ import { prefersReducedMotion } from './fluidSpring';
 // Reveal with a mask (design language §8, principle 5): a top-to-bottom
 // wipe turns a photo or a card arriving into an entrance. It's decoration,
 // never a gate: the element is there and tappable from the first frame,
-// nothing waits for the wipe, and it runs once. Transform-free: only
-// clip-path and opacity move, never layout.
+// nothing waits for the wipe, and it runs once. Never layout: photos move
+// clip-path and opacity, cards only a cover's transform.
 
 // Photos: the first time a photo loads on screen, 260 ms ease-out, opacity
 // 0.6 to 1 under the wipe. Reduced motion: a 150 ms opacity fade instead.
+// A photo that is itself the tap target (the postcard hero opens the
+// lightbox) only fades over 260 ms: a clip would leave its unrevealed part
+// untappable for that long, and a reveal never gates a tap.
 export const PHOTO_REVEAL_MS = 260;
 export const PHOTO_FADE_MS = 150;
 const EASE_OUT = 'cubic-bezier(0.2, 0, 0, 1)';
@@ -16,7 +19,8 @@ const EASE_OUT = 'cubic-bezier(0.2, 0, 0, 1)';
 export const MAX_WIPES = 6;
 
 // List cards: the first few cards of a list's first appearance, 200 ms
-// each, 30 ms apart (motion-reveal.css).
+// each, 30 ms apart (motion-reveal.css): a cover over the card shrinks
+// away top first, never a clip on the card.
 export const CARD_LIMIT = 6;
 export const CARD_REVEAL_MS = 200;
 export const CARD_STAGGER_MS = 30;
@@ -71,17 +75,18 @@ function cornerRadius(el) {
   }
 }
 
-// Decides how a photo that just loaded comes in: 'wipe', 'fade' (reduced
-// motion), or null (appears as is). Once per element and once per photo URL:
+// Decides how a photo that just loaded comes in: 'wipe', 'soft' (a tappable
+// photo: opacity only), 'fade' (reduced motion), or null (appears as is). Once per element and once per photo URL:
 // a swap on the same tile, a retry, or the same photo seen again after
 // coming back to a list never replays it. Only photos on screen at load.
-export function photoRevealMode(el, src) {
+export function photoRevealMode(el, src, { tappable = false } = {}) {
   if (!el) return null;
   const seen = revealedEls.has(el) || (src && revealedUrls.has(src));
   revealedEls.add(el);
   if (src) revealedUrls.add(src);
   if (seen || !visibleEls.has(el)) return null;
   if (prefersReducedMotion()) return 'fade';
+  if (tappable) return 'soft';
   return wiping < MAX_WIPES ? 'wipe' : null;
 }
 
@@ -91,17 +96,29 @@ export function markPhotoSeen(src) {
   if (src) revealedUrls.add(src);
 }
 
+// Wrappers that are exactly the photo's box: while the wipe runs they show
+// the loading tint (motion-reveal.css), so the part not yet revealed still
+// reads as loading, not bare surface. A bare <img> has none: it shows what
+// is behind it for those 260 ms.
+const UNDER = '.landmark-thumb-wrap, .place-photo-host';
+
 // Call from a photo's onLoad. Runs the reveal on the element itself
 // (WAAPI, so the reduced-motion path is explicit and nothing is left on
-// the element afterwards).
-export function revealPhoto(el, src) {
-  const mode = photoRevealMode(el, src);
+// the element afterwards). tappable: the photo is its own tap target.
+export function revealPhoto(el, src, opts) {
+  const mode = photoRevealMode(el, src, opts);
   if (!mode || typeof el.animate !== 'function') return null;
-  if (mode === 'fade') {
-    el.animate([{ opacity: 0.6 }, { opacity: 1 }], { duration: PHOTO_FADE_MS, easing: 'linear' });
+  if (mode === 'fade' || mode === 'soft') {
+    const soft = mode === 'soft';
+    el.animate([{ opacity: 0.6 }, { opacity: 1 }], { duration: soft ? PHOTO_REVEAL_MS : PHOTO_FADE_MS, easing: soft ? EASE_OUT : 'linear' });
     return mode;
   }
   const round = cornerRadius(el);
+  const under = el.parentElement?.matches?.(UNDER) ? el.parentElement : null;
+  if (under) {
+    under.style.setProperty('--photo-reveal-r', getComputedStyle(el).borderRadius || '0px');
+    under.classList.add('photo-reveal-under');
+  }
   wiping += 1;
   const anim = el.animate(
     [
@@ -115,6 +132,10 @@ export function revealPhoto(el, src) {
     if (done) return;
     done = true;
     wiping -= 1;
+    if (under) {
+      under.classList.remove('photo-reveal-under');
+      under.style.removeProperty('--photo-reveal-r');
+    }
   };
   if (anim) {
     anim.onfinish = finish;
@@ -157,20 +178,25 @@ const NO_REVEAL = () => null;
  *   const cardReveal = reveal('landmarks', keys, { skip: !!returned });
  *   const r = cardReveal(key); // { className, style } to wipe in, or null
  * Merge r.className and r.style onto the card's outer element.
+ * The card itself never changes: a cover the color of the list's surface
+ * (its ::after, pointer-events none) shrinks off it, transform only, so it
+ * is tappable everywhere from the first frame. look: 'fade' for a list
+ * whose surface a cover can't match (Mapr's cards sit in a chat bubble):
+ * the card's opacity only.
  * A list waits at most LIST_WAIT_MS after the screen mounts to show its
  * first cards (pass wait: Infinity for one that arrives later by design,
  * like a fresh Mapr answer). Skip it when coming back to the list.
  */
 export function useListReveal() {
   const [mountedAt] = useState(() => Date.now());
-  return (listId, keys, { skip = false, wait = LIST_WAIT_MS } = {}) => {
+  return (listId, keys, { skip = false, wait = LIST_WAIT_MS, look = 'cover' } = {}) => {
     const now = Date.now();
     const late = now - mountedAt > wait;
     const order = claimListReveal(listId, keys, { now, skip: skip || late });
     if (!order) return NO_REVEAL;
     return (key) => {
       const i = order.get(key);
-      return i == null ? null : { className: 'mask-reveal-card', style: { '--reveal-i': i } };
+      return i == null ? null : { className: look === 'fade' ? 'mask-reveal-fade' : 'mask-reveal-cover', style: { '--reveal-i': i } };
     };
   };
 }

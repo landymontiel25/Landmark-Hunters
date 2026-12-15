@@ -38,7 +38,8 @@ import { markPhotoSeen, revealPhoto, watchForReveal } from '../lib/maskReveal';
 //
 // The hero photo wipes in from the top the first time it loads on screen
 // (maskReveal.js, 260 ms); a swap keeps its crossfade, a gallery's other
-// slides and a photo that loads off screen just appear.
+// slides and a photo that loads off screen just appear. A hero that opens
+// the lightbox fades in instead, so every part of it takes the tap.
 export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', swipeable = false, myPhotos, onImageClick }) {
   // The landmark page's photo (lg) fills the width up to 640px by 460px
   // (owner, 2026-10-18: "make the picture bigger"). A phone can't go wider,
@@ -94,7 +95,7 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
     src: attempts.urlFor(src),
     className: `postcard-photo ${loaded.has(src) ? '' : 'img-loading'}`,
     onLoad: (e) => {
-      revealPhoto(e.currentTarget, src);
+      revealPhoto(e.currentTarget, src, { tappable: !!onImageClick });
       setLoaded((cur) => new Set(cur).add(src));
       swap.onShownLoad(src);
     },
@@ -141,7 +142,7 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
         {...loadAttrs}
         referrerPolicy="no-referrer"
         onLoad={(e) => {
-          revealPhoto(e.currentTarget, place.photo.url);
+          revealPhoto(e.currentTarget, place.photo.url, { tappable: !!onImageClick });
           swap.onShownLoad(place.photo.url);
         }}
         onClick={onImageClick ? () => onImageClick(place.photo.url) : undefined}

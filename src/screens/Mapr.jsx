@@ -230,8 +230,9 @@ export default function Mapr() {
   // setId -> how its picks are logged. Planner replies carry
   // { source: 'trip-planner', pickType, rankedIds }; plain chat is null.
   const liveSets = useRef(new Map());
-  // A fresh answer's place cards wipe in, first six, once (maskReveal.js);
-  // a chat restored from before, a re-sort or a re-render never replays it.
+  // A fresh answer's place cards come in, first six, once (maskReveal.js):
+  // opacity only, since they sit in a chat bubble no cover could match. A
+  // chat restored from before, a re-sort or a re-render never replays it.
   const listReveal = useListReveal();
   const logChat = useShownLogger({ uid: user?.uid, profile: myProfile, surface: 'chat', source: 'chat' });
   const logPlanner = useShownLogger({ uid: user?.uid, profile: myProfile, surface: 'mapr-tab', source: 'trip-planner' });
@@ -1170,7 +1171,7 @@ export default function Mapr() {
                 const cardReveal = listReveal(
                   `mapr:${m.setId || m.id}`,
                   entries.map(({ idx }) => `${m.id}-${idx}`),
-                  { skip: !m.setId || !liveSets.current.has(m.setId), wait: Infinity }
+                  { skip: !m.setId || !liveSets.current.has(m.setId), wait: Infinity, look: 'fade' }
                 );
                 return (
                 <div className="chatlab-stops">
