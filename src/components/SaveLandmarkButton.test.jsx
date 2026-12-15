@@ -38,6 +38,7 @@ import { TripProvider, useTrip } from '../lib/TripContext';
 import SaveLandmarkButton, { ItinerarySheet } from './SaveLandmarkButton';
 import { FavoritesProvider } from '../lib/FavoritesContext';
 import { MemoryRouter } from 'react-router-dom';
+import { glassSheetKit } from '../lib/glassSheetTestKit';
 
 let container;
 let root;
@@ -93,7 +94,8 @@ describe('SaveLandmarkButton', () => {
     expect(tripRef.savedForLater).toEqual([]);
     const done = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Done');
     await act(async () => done.click());
-    expect(document.body.textContent).not.toContain('Add it to an itinerary');
+    // It slides away first (glass sheet), then closes.
+    await vi.waitFor(() => expect(document.body.textContent).not.toContain('Add it to an itinerary'));
   });
 
   it('icons crossfade between states: bookmark, Favorites tab and row marks', async () => {
@@ -201,5 +203,73 @@ describe('SaveLandmarkButton', () => {
 
     await act(async () => rows[1].click());
     expect(tripRef.placesByRegion['san-francisco']).toBeUndefined();
+  });
+});
+
+// Principle 4: the save sheet is a glass sheet now. Same rows and Done; a
+// swipe down closes it, a short one springs back, a pull up rubber-bands.
+describe('SaveLandmarkButton sheet motion', () => {
+  const k = glassSheetKit();
+  const landmark = { id: 'vizcaya', name: 'Vizcaya', lat: 25.7, lng: -80.2 };
+  const mount = async () => {
+    k.install();
+    h.user = null;
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () =>
+      root.render(
+        <MemoryRouter>
+          <TripProvider>
+            <FavoritesProvider>
+              <SaveLandmarkButton landmark={landmark} regionId="miami" />
+            </FavoritesProvider>
+          </TripProvider>
+        </MemoryRouter>
+      )
+    );
+    await act(async () => container.querySelector('button[aria-haspopup="dialog"]').click());
+    await k.tick(120);
+  };
+  afterEach(() => k.uninstall());
+  const sheet = () => document.querySelector('[role="dialog"][aria-label="Add it to an itinerary"]');
+  const done = () => [...document.querySelectorAll('.save-sheet-actions button')].find((b) => b.textContent === 'Done');
+
+  it('is a glass sheet with the same tabs, rows and Done', async () => {
+    await mount();
+    expect(sheet().classList.contains('glass-sheet')).toBe(true);
+    expect(sheet().classList.contains('save-sheet')).toBe(true);
+    expect(k.backdrop().classList.contains('save-sheet-backdrop')).toBe(true);
+    expect([...document.querySelectorAll('[role="tab"]')].map((t) => t.textContent)).toEqual([expect.stringContaining('Itinerary'), expect.stringContaining('Favorites')]);
+    expect(document.querySelectorAll('.save-sheet-row').length).toBeGreaterThan(0);
+    expect(done()).toBeTruthy();
+  });
+
+  it('a drag down past half closes it', async () => {
+    await mount();
+    await k.drag(260, 600);
+    await k.tick(120);
+    expect(sheet()).toBeNull();
+  });
+
+  it('a short drag springs back; a pull up rubber-bands', async () => {
+    await mount();
+    await k.drag(60, 600);
+    await k.tick(120);
+    expect(sheet()).toBeTruthy();
+    expect(k.card().style.transform).toBe('');
+    const y = await k.pullUp(200);
+    expect(y).toBeLessThan(0);
+    expect(Math.abs(y)).toBeLessThan(200);
+    await k.tick(120);
+    expect(sheet()).toBeTruthy();
+  });
+
+  it('Done slides it away, then closes it', async () => {
+    await mount();
+    await act(async () => done().click());
+    expect(k.backdrop().classList.contains('is-closing')).toBe(true);
+    await k.tick(120);
+    expect(sheet()).toBeNull();
   });
 });

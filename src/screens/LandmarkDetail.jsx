@@ -61,6 +61,7 @@ import DirectionsButton from '../components/DirectionsButton';
 import { success as hapticSuccess } from '../lib/haptics';
 import ShareLandmarkButton from '../components/ShareLandmarkButton';
 import SaveLandmarkButton, { ItinerarySheet } from '../components/SaveLandmarkButton';
+import { useReopenKey } from '../lib/glassMotion';
 import PhotoOfferCard from '../components/PhotoOfferCard';
 import FavoriteNoteCard from '../components/FavoriteNoteCard';
 import { useConfirm } from '../components/ConfirmSheet';
@@ -319,6 +320,8 @@ function LandmarkDetailBody() {
   const [deletingCustom, setDeletingCustom] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [itineraryPickerOpen, setItineraryPickerOpen] = useState(false);
+  // A tap while the picker is still sliding out opens a fresh one.
+  const [pickerKey, reopenPicker] = useReopenKey();
   const [aiQuestion, setAiQuestion] = useState('');
 
   // Questions go to Mapr (the app's one assistant): it opens the chat with
@@ -1399,13 +1402,16 @@ function LandmarkDetailBody() {
       <button
         type="button"
         className={`btn btn-block ${onAnyItinerary ? 'btn-success' : 'btn-primary'}`}
-        onClick={() => setItineraryPickerOpen(true)}
+        onClick={() => {
+          setItineraryPickerOpen(true);
+          reopenPicker();
+        }}
         style={{ marginBottom: 12 }}
       >
         {onAnyItinerary ? '✓ Added to Itinerary' : 'Add to Itinerary'}
       </button>
       {itineraryPickerOpen && (
-        <ItinerarySheet landmark={landmark} regionId={regionId} onClose={() => setItineraryPickerOpen(false)} />
+        <ItinerarySheet key={pickerKey} landmark={landmark} regionId={regionId} onClose={() => setItineraryPickerOpen(false)} />
       )}
 
 

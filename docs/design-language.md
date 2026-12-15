@@ -323,6 +323,17 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   content (`src/lib/useSheetDrag.js`): 1:1, rubber-band upward, and the
   projected point decides close (past half the sheet) or spring back.
   `will-change` only while moving. Reduced motion: a 150 ms opacity fade.
+  An old modal sheet moves onto it by wrapping its content in
+  `src/components/GlassSheet.jsx` (the save sheet, Quick Rate, Mapr's
+  Explorer Profile); `locked` while it saves. Centered confirm dialogs and
+  side panels stay as they are.
+- **Nothing slams into a wall:** past an edge, things follow the finger less
+  and less (`rubberband` in `src/lib/fluidSpring.js`, constant 0.55) and
+  spring back: sheets pulled up, swipe rows past their last button, the
+  photo viewer's pan and zoom. Scrolling lists and scroll-snap carousels
+  use the native iOS bounce, so no JS rubber band there; an inner scroller
+  uses `overscroll-behavior: contain` (keeps its own bounce, stops the
+  chain), never `none` (which kills the bounce).
 - **Mapr:** the spark turns a quarter and settles once when Mapr starts
   speaking (600 ms). It never loops forever. While Mapr is thinking, the spark
   pulses softly (opacity 0.5 to 1, 1.2 s) and stops the moment the answer

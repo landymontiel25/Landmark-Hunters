@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { createPortal } from 'react-dom';
+import GlassSheet from './GlassSheet';
+import { useReopenKey } from '../lib/glassMotion';
 import { useAuth } from '../lib/AuthContext';
 import { useFriends } from '../lib/FriendsContext';
 import { useRatings } from '../lib/RatingsContext';
@@ -27,6 +28,8 @@ export default function QuickRateButton({ landmark }) {
   const { myUsername } = useFriends();
   const { myReviews, reload: reloadRatings } = useRatings();
   const [open, setOpen] = useState(false);
+  // A tap while the sheet is still sliding out opens a fresh one.
+  const [sheetKey, reopen] = useReopenKey();
   const [rating, setRating] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
@@ -49,6 +52,7 @@ export default function QuickRateButton({ landmark }) {
     setError(null);
     setRating(null);
     setOpen(true);
+    reopen();
   };
 
   const close = () => {
@@ -101,10 +105,13 @@ export default function QuickRateButton({ landmark }) {
         <IconSwap state={mine ? 'rated' : 'rate'} icons={{ rate: '\u{2B50}', rated: '\u{2713}' }} />
         {mine ? ' Rated \u{00B7} Edit' : ' Rate'}
       </button>
-      {open &&
-        createPortal(
-          <div className="modal-backdrop" onClick={close}>
-            <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+      {open && (
+        // Glass sheet: Cancel, the backdrop, Escape or a swipe down slide it
+        // away before close; a pull up past the top rubber-bands. Nothing
+        // closes it while it saves.
+        <GlassSheet key={sheetKey} onClose={close} locked={saving} onClick={(e) => e.stopPropagation()}>
+          {(dismiss) => (
+            <>
               {disagreementNode}
               <h3 style={{ marginTop: 0 }}>
                 {'\u{2B50}'} {mine ? 'Edit your rating' : 'Rate'} {mine ? 'of ' : ''}
@@ -134,14 +141,14 @@ export default function QuickRateButton({ landmark }) {
                 <button className="btn btn-primary btn-block" disabled={saving || !rating} aria-busy={saving} onClick={save}>
                   {saving ? 'Saving…' : mine ? 'Save changes' : 'Save rating'}
                 </button>
-                <button className="btn btn-ghost" onClick={close} disabled={saving}>
+                <button className="btn btn-ghost" onClick={() => dismiss()} disabled={saving}>
                   Cancel
                 </button>
               </div>
-            </div>
-          </div>,
-          document.body
-        )}
+            </>
+          )}
+        </GlassSheet>
+      )}
     </>
   );
 }

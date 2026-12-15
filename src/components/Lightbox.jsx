@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import PlacePhotoCredit from './PlacePhotoCredit';
 import CommonsCredit from './CommonsCredit';
+import { rubberband } from '../lib/fluidSpring';
 
 // Full-screen photo viewer: solid black, above everything (header and nav
 // hidden), and the page behind it can't scroll while it's open. Pinch to zoom
@@ -19,13 +20,13 @@ const DOUBLE_TAP_MS = 300;
 const TAP_SLOP = 10;
 
 // Past a bound the photo follows the fingers less and less (Apple's rubber
-// band), so the edge reads as "nothing more here", not a hard stop.
+// band, the shared fluidSpring curve), so the edge reads as "nothing more
+// here", not a hard stop.
 function rubber(value, min, max, dim) {
-  if (value < min) return min - band(min - value, dim);
-  if (value > max) return max + band(value - max, dim);
+  if (value < min) return min - rubberband(min - value, dim);
+  if (value > max) return max + rubberband(value - max, dim);
   return value;
 }
-const band = (over, dim) => (over * dim * 0.55) / (dim + 0.55 * over);
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -138,7 +139,7 @@ export default function Lightbox({ src, alt = 'Photo', credit = null, commonsCre
       const my = (a.y + b.y) / 2;
       // Softly resists past 1x and MAX_ZOOM instead of stopping dead.
       const raw = st.view.s * (dist / st.dist);
-      const s = raw < 1 ? 1 - band(1 - raw, 1) : raw > MAX_ZOOM ? MAX_ZOOM + band(raw - MAX_ZOOM, MAX_ZOOM) : raw;
+      const s = raw < 1 ? 1 - rubberband(1 - raw, 1) : raw > MAX_ZOOM ? MAX_ZOOM + rubberband(raw - MAX_ZOOM, MAX_ZOOM) : raw;
       const z = zoomAround(s, st.mx, st.my, st.view);
       g.moved = true;
       setView({ s, x: z.x + (mx - st.mx), y: z.y + (my - st.my), settling: false });
