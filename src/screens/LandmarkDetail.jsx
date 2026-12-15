@@ -40,6 +40,7 @@ import RatingFlow from '../components/RatingFlow';
 import { RATING_QUEUED_MESSAGE, RATING_QUEUED_PHOTOS_MESSAGE, RATING_QUEUED_WITH_PHOTOS_MESSAGE } from '../lib/ratingQueue';
 import MyCommentEditor from '../components/MyCommentEditor';
 import LandmarkPostcard from '../components/LandmarkPostcard';
+import { useHeroTarget } from '../lib/viewTransition';
 import Lightbox from '../components/Lightbox';
 import { commonsCreditFor } from '../components/CommonsCredit';
 import ReviewReplies from '../components/ReviewReplies';
@@ -143,6 +144,9 @@ export default function LandmarkDetail() {
 function LandmarkDetailBody() {
   const { region: regionId, id } = useParams();
   const navigate = useNavigate();
+  // A card's photo that was tapped grows into this one (viewTransition.js).
+  const heroRef = useRef(null);
+  useHeroTarget(heroRef);
   // Set when you arrived from a check-ins gallery: the gallery's full order
   // plus this landmark's position in it, so the header can offer ‹ › to
   // step through your check-ins one by one.
@@ -323,6 +327,13 @@ function LandmarkDetailBody() {
   const [landmarkReported, setLandmarkReported] = useState(false);
   const [factsExpanded, setFactsExpanded] = useState(false);
   const [lightboxSrc, setLightboxSrc] = useState(null);
+  // The thumbnail it was opened from: the photo grows out of it and flies
+  // back into it (Lightbox).
+  const [lightboxOrigin, setLightboxOrigin] = useState(null);
+  const openPhoto = (url, el) => {
+    setLightboxOrigin(el || null);
+    setLightboxSrc(url);
+  };
   const [deletingCustom, setDeletingCustom] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [itineraryPickerOpen, setItineraryPickerOpen] = useState(false);
@@ -1053,7 +1064,7 @@ function LandmarkDetailBody() {
         </div>
       </div>
 
-      <LandmarkPostcard key={`postcard-${photoRev}`} landmark={landmark} size="lg" swipeable myPhotos={myPhotos} onImageClick={setLightboxSrc} />
+      <LandmarkPostcard key={`postcard-${photoRev}`} landmark={landmark} size="lg" swipeable myPhotos={myPhotos} onImageClick={openPhoto} heroRef={heroRef} />
 
       {offerUrl && (
         <PhotoOfferCard
@@ -1437,7 +1448,7 @@ function LandmarkDetailBody() {
                     alt="Your photo"
                     loading="lazy"
                     decoding="async"
-                    onClick={() => setLightboxSrc(url)}
+                    onClick={(e) => openPhoto(url, e.currentTarget)}
                     style={{ width: 92, height: 92, objectFit: 'cover', borderRadius: 10, display: 'block', cursor: 'pointer' }}
                   />
                   <button
@@ -1652,7 +1663,7 @@ function LandmarkDetailBody() {
                           loading="lazy"
                           decoding="async"
                           style={{ cursor: 'zoom-in', maxWidth: photos.length > 1 ? '31%' : '100%' }}
-                          onClick={() => setLightboxSrc(u)}
+                          onClick={(e) => openPhoto(u, e.currentTarget)}
                         />
                       ))}
                     </div>
@@ -1689,7 +1700,7 @@ function LandmarkDetailBody() {
         </div>
       )}
 
-      <Lightbox src={lightboxSrc} alt="Visit photo" commonsCredit={commonsCreditFor(landmark, lightboxSrc)} onClose={() => setLightboxSrc(null)} />
+      <Lightbox src={lightboxSrc} alt="Visit photo" commonsCredit={commonsCreditFor(landmark, lightboxSrc)} origin={lightboxOrigin} onClose={() => setLightboxSrc(null)} />
     </div>
   );
 }

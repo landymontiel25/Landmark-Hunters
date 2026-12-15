@@ -70,6 +70,7 @@ import { safeHref } from '../lib/safeHref';
 import { fanOutStops } from '../lib/fanOutPins';
 import { useReopenKey } from '../lib/glassMotion';
 import { scrollBehavior } from '../lib/scrollMotion';
+import { navigateWithTransition } from '../lib/viewTransition';
 
 const ROUTE_BLUE = '#2b7fff';
 // Turn-by-turn's actual route, once directions are up -- distinct from the
@@ -1511,7 +1512,11 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
                     onOpen={
                       stop.external && !stop.landmarkId
                         ? undefined
-                        : () => navigate(stop.external ? `/landmarks/${stop.fromRegion}/${stop.landmarkId}` : `/landmarks/${region.id}/${stop.id}`)
+                        : (e) =>
+                            // The stop's photo grows into the page's (viewTransition.js).
+                            navigateWithTransition(navigate, stop.external ? `/landmarks/${stop.fromRegion}/${stop.landmarkId}` : `/landmarks/${region.id}/${stop.id}`, {
+                              el: e?.currentTarget?.closest?.('.it-stop')?.querySelector('.it-stop-photo'),
+                            })
                     }
                     onDirectionsInApp={() => startNav(stop)}
                     onRemove={() => setPendingRemove(stop)}

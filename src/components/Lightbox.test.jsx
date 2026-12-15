@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import Lightbox from './Lightbox';
+import Lightbox, { flipTransform, mixView, rectOnScreen, viewTransform } from './Lightbox';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 window.scrollTo = () => {};
@@ -88,5 +88,116 @@ describe('Lightbox', () => {
     expect(lines[0].textContent).toContain('Joe Smith');
     expect(lines[0].textContent).toContain('via Google Maps');
     expect(document.body.textContent).not.toContain('Ann Lee');
+  });
+});
+
+describe('Lightbox grows out of its thumbnail', () => {
+  it('flipTransform puts the photo over the thumbnail, cover-sized', () => {
+    // A 100x100 thumb at (20, 40); the photo laid out 300x200 at (45, 300).
+    const t = flipTransform({ left: 20, top: 40, width: 100, height: 100 }, { left: 45, top: 300, width: 300, height: 200 });
+    expect(t.x).toBe(70 - 195);
+    expect(t.y).toBe(90 - 400);
+    // Cover: the photo's short side matches the thumb (200 * 0.5 = 100).
+    expect(t.s).toBe(0.5);
+    expect(flipTransform(null, { left: 0, top: 0, width: 1, height: 1 })).toBe(null);
+    expect(flipTransform({ left: 0, top: 0, width: 10, height: 10 }, { left: 0, top: 0, width: 0, height: 0 })).toBe(null);
+  });
+
+  it('mixView runs from the thumbnail to the centered photo', () => {
+    const a = { x: -100, y: 50, s: 0.5 };
+    const b = { x: 0, y: 0, s: 1 };
+    expect(mixView(a, b, 0)).toEqual(a);
+    expect(mixView(a, b, 1)).toEqual(b);
+    expect(mixView(a, b, 0.5)).toEqual({ x: -50, y: 25, s: 0.75 });
+    expect(viewTransform(b)).toBe('translate3d(0px, 0px, 0) scale(1)');
+  });
+
+  it('rectOnScreen: only a thumbnail still in view gets the photo back', () => {
+    expect(rectOnScreen({ left: 10, top: 10, width: 50, height: 50 }, 390, 844)).toBe(true);
+    expect(rectOnScreen({ left: 10, top: -80, width: 50, height: 50 }, 390, 844)).toBe(false);
+    expect(rectOnScreen({ left: 10, top: 900, width: 50, height: 50 }, 390, 844)).toBe(false);
+    expect(rectOnScreen(null, 390, 844)).toBe(false);
+  });
+
+  describe('with a measurable layout', () => {
+    let restore;
+    afterEach(() => restore?.());
+    const sizeImages = () => {
+      const w = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
+      const h = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
+      Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get() { return this.tagName === 'IMG' ? 300 : 0; } });
+      Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get() { return this.tagName === 'IMG' ? 200 : 0; } });
+      const r = HTMLElement.prototype.getBoundingClientRect;
+      HTMLElement.prototype.getBoundingClientRect = function () {
+        return this.classList.contains('lightbox-stage') ? { left: 0, top: 0, width: 390, height: 800 } : r.call(this);
+      };
+      restore = () => {
+        Object.defineProperty(HTMLElement.prototype, 'offsetWidth', w);
+        Object.defineProperty(HTMLElement.prototype, 'offsetHeight', h);
+        HTMLElement.prototype.getBoundingClientRect = r;
+        delete window.matchMedia;
+      };
+    };
+
+    it('starts the photo exactly over the thumbnail, with nothing behind it yet', async () => {
+      sizeImages();
+      const host = document.createElement('div');
+      document.body.appendChild(host);
+      root = createRoot(host);
+      const origin = { left: 20, top: 40, width: 100, height: 100 };
+      await act(async () => root.render(<Lightbox src="https://example.com/a.jpg" origin={origin} onClose={() => {}} />));
+      const img = document.querySelector('.lightbox-stage img');
+      // Synchronously after mount, before any frame: the FLIP start.
+      const t = flipTransform(origin, { left: 45, top: 300, width: 300, height: 200 });
+      expect(img.style.transform).toBe(viewTransform(t));
+      expect(document.querySelector('.lightbox').style.getPropertyValue('--lb-p')).toBe('0');
+    });
+
+    it('Reduce Motion: no flight, a short opacity crossfade in and out', async () => {
+      sizeImages();
+      window.matchMedia = vi.fn(() => ({ matches: true }));
+      const animations = [];
+      const animate = vi.fn(function (frames, opts) {
+        const a = { frames, opts, onfinish: null, cancel: vi.fn() };
+        animations.push(a);
+        return a;
+      });
+      HTMLElement.prototype.animate = animate;
+      try {
+        const host = document.createElement('div');
+        document.body.appendChild(host);
+        root = createRoot(host);
+        const origin = { left: 20, top: 40, width: 100, height: 100 };
+        await act(async () => root.render(<Lightbox src="https://example.com/a.jpg" origin={origin} onClose={() => {}} />));
+        const img = document.querySelector('.lightbox-stage img');
+        expect(img.style.transform).toBe('translate3d(0px, 0px, 0) scale(1)');
+        expect(animations[0].frames).toEqual([{ opacity: 0 }, { opacity: 1 }]);
+        expect(animations[0].opts.duration).toBe(150);
+        await act(async () => root.render(<Lightbox src={null} origin={origin} onClose={() => {}} />));
+        // Still there, fading, and it takes no taps.
+        expect(document.querySelector('.lightbox.is-closing')).not.toBe(null);
+        expect(animations[1].frames).toEqual([{ opacity: 1 }, { opacity: 0 }]);
+        await act(async () => animations[1].onfinish());
+        expect(document.querySelector('.lightbox')).toBe(null);
+      } finally {
+        delete HTMLElement.prototype.animate;
+      }
+    });
+  });
+
+  it('closing leaves the page usable at once and calls onClose once', async () => {
+    const { onClose } = await open();
+    await act(async () => document.querySelector('.lightbox-close').click());
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await act(async () => root.render(<Lightbox src={null} alt="A place" onClose={onClose} />));
+    expect(document.body.classList.contains('lightbox-open')).toBe(false);
+    const ghost = document.querySelector('.lightbox');
+    // On its way out (no thumbnail: a fade) it's ignored by touch and by
+    // screen readers, then it's gone.
+    expect(ghost.classList.contains('is-closing')).toBe(true);
+    expect(ghost.getAttribute('aria-hidden')).toBe('true');
+    await act(async () => new Promise((r) => setTimeout(r, 1200)));
+    expect(document.querySelector('.lightbox')).toBe(null);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

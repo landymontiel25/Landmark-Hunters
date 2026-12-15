@@ -33,6 +33,7 @@ import { getMapView, nearestPickableCity, setMapView } from '../lib/nearestCity'
 import DirectionsButton from '../components/DirectionsButton';
 import LandmarkThumb from '../components/LandmarkThumb';
 import Lightbox from '../components/Lightbox';
+import { navigateWithTransition } from '../lib/viewTransition';
 import { commonsCreditFor } from '../components/CommonsCredit';
 import ShareLandmarkButton from '../components/ShareLandmarkButton';
 import SaveLandmarkButton from '../components/SaveLandmarkButton';
@@ -280,6 +281,8 @@ const LandmarkRow = memo(function LandmarkRow({
   reveal,
 }) {
   const toggle = () => onToggle(l);
+  // Opening the page grows this card's photo into the page's (viewTransition.js).
+  const openPage = (e) => onInfo(l, e?.currentTarget?.closest('.lm-card')?.querySelector('.lr-thumb-btn'));
   const [menuOpen, setMenuOpen] = useState(false);
   const thumb = <LandmarkThumb landmark={l} myPhoto={photo} size={ROW_THUMB} priority={priority} />;
   return (
@@ -296,11 +299,12 @@ const LandmarkRow = memo(function LandmarkRow({
         <button
           type="button"
           className="lr-thumb-btn"
-          onClick={() => {
+          onClick={(e) => {
             const google = !photo && !l.images?.[0] ? peekPlacePhoto(l) : null;
             const src = photo || l.images?.[0] || google?.url;
-            if (src) onOpenPhoto({ src, alt: l.name, credit: google || null, commonsCredit: commonsCreditFor(l, src) });
-            else onInfo(l);
+            // origin: the photo grows out of this thumbnail (Lightbox).
+            if (src) onOpenPhoto({ src, alt: l.name, credit: google || null, commonsCredit: commonsCreditFor(l, src), origin: e.currentTarget });
+            else openPage(e);
           }}
           aria-label={`View photo of ${l.name}`}
         >
@@ -328,7 +332,7 @@ const LandmarkRow = memo(function LandmarkRow({
       {/* New UI (owner, 2026-11-14): a tap on the row opens the place, the
           circle adds it to the trip, and every action sits behind "...". */}
       {/* data-haptic: a light tap in the iOS app (haptics.js). */}
-      <div className="lr-main" data-haptic onClick={() => onInfo(l)}>
+      <div className="lr-main" data-haptic onClick={openPage}>
         <h4>
           <span className="lr-category-icons">{l.categories.map((c) => ((c === 'sports' || c === 'stadiums') && sportIconFor(l)) || CATEGORY_ICON[c]).join('')}</span>
           {l.name}
@@ -360,7 +364,7 @@ const LandmarkRow = memo(function LandmarkRow({
             aria-label={`Info for ${l.name}`}
             onClick={(e) => {
               e.stopPropagation();
-              onInfo(l);
+              openPage(e);
             }}
           >
             Info
@@ -405,7 +409,7 @@ const LandmarkRow = memo(function LandmarkRow({
       )}
       {menuOpen && (
       <div className="lr-actions">
-        <button type="button" className="btn btn-ghost btn-tight" onClick={() => onInfo(l)}>
+        <button type="button" className="btn btn-ghost btn-tight" onClick={openPage}>
           Info
         </button>
         <DirectionsButton place={l} name={l.name} lat={l.lat} lng={l.lng} className="btn btn-ghost btn-tight" />
@@ -808,11 +812,11 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
     latest.current.toggleLandmark(landmark.id, landmark.regionId);
   }, []);
   const stableCheckIn = useCallback((landmark) => latest.current.checkIn(landmark), []);
-  const stableInfo = useCallback((landmark) => {
+  const stableInfo = useCallback((landmark, photoEl) => {
     const { cityFilter: city, shownPage: page } = latest.current;
     latest.current.rememberSearch(latest.current.search);
     if (!latest.current.forMeLab) saveListReturn('landmarks', { y: window.scrollY, city, page, picked: cityPickedByHand.current });
-    latest.current.navigate(`/landmarks/${landmark.regionId}/${landmark.id}`);
+    navigateWithTransition(latest.current.navigate, `/landmarks/${landmark.regionId}/${landmark.id}`, { el: photoEl });
   }, []);
 
   // AI fallback when the word search finds little (catalog searched on the
@@ -1306,7 +1310,7 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
           </div>
         </>
       )}
-      <Lightbox src={lightbox?.src} alt={lightbox?.alt} credit={lightbox?.credit} commonsCredit={lightbox?.commonsCredit} onClose={() => setLightbox(null)} />
+      <Lightbox src={lightbox?.src} alt={lightbox?.alt} credit={lightbox?.credit} commonsCredit={lightbox?.commonsCredit} origin={lightbox?.origin} onClose={() => setLightbox(null)} />
     </div>
   );
 }

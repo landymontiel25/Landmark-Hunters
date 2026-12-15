@@ -66,6 +66,7 @@ import { useGoogleTiles, googleTileUrl } from '../lib/googleTiles';
 import GoogleMapAttribution from '../components/GoogleMapAttribution';
 import MapPopupRating from '../components/ratings/MapPopupRating';
 import { MallStoresLine } from '../components/MallStores';
+import { navigateWithTransition } from '../lib/viewTransition';
 import { PICKS_SHEET_H, distanceUnitLabel, optionToMiles } from '../lib/nearbyPicks';
 
 
@@ -128,6 +129,9 @@ const landmarkAtPath = (path) => {
   const m = /^\/landmarks\/([^/]+)\/([^/]+)$/.exec(path || '');
   return m ? ALL_LANDMARKS.find((l) => l.regionId === m[1] && l.id === m[2]) || null : null;
 };
+// The photo on a pin's popup card, from any tap inside the card.
+const popupPhoto = (e) => e?.currentTarget?.closest?.('.map-popup')?.querySelector('.map-popup-photo') || null;
+
 function PinPopup({ name, landmark, onOpen, onOpenChange }) {
   return (
     <Popup eventHandlers={onOpenChange ? { add: () => onOpenChange(true), remove: () => onOpenChange(false) } : undefined}>
@@ -479,7 +483,9 @@ export default function MapExplore({ experiments = false }) {
   // Tapping a landmark pin opens its page; its "Back to map" comes back to
   // exactly this view (InitialView restoreView). `state` adds to the page's
   // router state (a mall's "{n} stores" line opens it at its Stores).
-  const openFromMap = (path, state) => {
+  // photoEl (the card's photo, if the tap came from it) grows into the
+  // page's photo (viewTransition.js).
+  const openFromMap = (path, state, photoEl) => {
     const m = mapRef.current;
     try {
       if (m) {
@@ -490,9 +496,13 @@ export default function MapExplore({ experiments = false }) {
       /* private mode: it just opens where the map normally does */
     }
     // Opening the page closes the card, so the map's header, sheet and tab
-    // bar are back when the traveler returns.
-    m?.closePopup();
-    navigate(path, { state: { fromMap: true, ...state } });
+    // bar are back when the traveler returns. Closed in the same step as the
+    // navigate, after the card's photo has been captured for the morph.
+    const go = (to, opts) => {
+      m?.closePopup();
+      navigate(to, opts);
+    };
+    navigateWithTransition(go, path, { el: photoEl, options: { state: { fromMap: true, ...state } } });
   };
   // A card open on this screen hides everything else over the map; leaving
   // the screen (or closing the card) brings it all back.
@@ -1279,11 +1289,11 @@ export default function MapExplore({ experiments = false }) {
         // A pin tap opens the square popup card (owner, 2026-11-23: back
         // again); the card or its photo opens the full page, and that page's
         // "Back to map" returns to this same spot and zoom (openFromMap).
-        const goToDetails = () => openFromMap(`/landmarks/${l.regionId}/${l.id}`);
+        const goToDetails = (e) => openFromMap(`/landmarks/${l.regionId}/${l.id}`, undefined, popupPhoto(e));
         // A tap on the card itself (not on one of its buttons or links).
         const cardTap = (e) => {
           if (e.target.closest('button, a, input, select, textarea, [role="button"]')) return;
-          goToDetails();
+          goToDetails(e);
         };
         const savedPos = savedOverrides[`${l.regionId}/${l.id}`];
         const position = savedPos
@@ -1310,9 +1320,10 @@ export default function MapExplore({ experiments = false }) {
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
-                      goToDetails();
+                      goToDetails(e);
                     }
                   }}
+                  className="map-popup-photo"
                   style={{ cursor: 'pointer' }}
                   title="Tap for details"
                 >
@@ -1415,7 +1426,7 @@ export default function MapExplore({ experiments = false }) {
         };
         const isSelected = getRegionSelection(l.region).includes(l.id);
         const isClaimed = !!claimedMap[l.id];
-        const goToDetails = () => navigate(`/landmarks/${l.region}/${l.id}`);
+        const goToDetails = (e) => navigateWithTransition(navigate, `/landmarks/${l.region}/${l.id}`, { el: popupPhoto(e) });
         return (
           <Marker
             key={l.docId}
@@ -1440,9 +1451,10 @@ export default function MapExplore({ experiments = false }) {
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
-                      goToDetails();
+                      goToDetails(e);
                     }
                   }}
+                  className="map-popup-photo"
                   style={{ cursor: 'pointer' }}
                   title="Tap for details"
                 >

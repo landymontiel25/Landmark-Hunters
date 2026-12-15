@@ -128,7 +128,7 @@ describe('LandmarkPostcard', () => {
       expect(container.querySelector('img').getAttribute('src')).toBe(`${FP}Ruth_Bryan_Owen_Waterway_Park.jpg?width=1200`);
       expect(container.querySelector('.place-photo-credit').textContent).toBe('Photo: Jane Doe, CC BY 4.0');
       await act(async () => container.querySelector('img').click());
-      expect(open).toHaveBeenCalledWith(ORIGINAL);
+      expect(open).toHaveBeenCalledWith(ORIGINAL, container.querySelector('img'));
     });
 
     it('retries a failing thumb once via FilePath (name decoded), then moves on', async () => {
