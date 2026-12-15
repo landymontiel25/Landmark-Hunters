@@ -286,6 +286,7 @@ const LandmarkRow = memo(function LandmarkRow({
     <div
       className={`landmark-row lm-card ${isSelected ? 'selected' : ''} ${claimedMap[l.id] ? 'visited' : ''} ${reveal?.className || ''}`}
       style={reveal?.style}
+      onAnimationEnd={reveal?.onAnimationEnd}
     >
       <div className="lm-card-photo">
         {/* Tap the photo for it full-screen, pinch to zoom (owner,

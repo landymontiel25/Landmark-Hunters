@@ -80,6 +80,19 @@ describe('photo reveal: once per element and URL, only on screen', () => {
     expect(el.animate).toHaveBeenCalledTimes(1);
   });
 
+  it("the wipe's moving edge is square; the photo's corners come back as it lands", async () => {
+    const m = await load();
+    const el = img();
+    for (const c of ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft']) el.style[`border${c}Radius`] = '12px';
+    m.watchForReveal(el);
+    onScreen(el);
+    m.revealPhoto(el, 'r.jpg');
+    const [frames] = el.animate.mock.calls[0];
+    expect(frames[0].clipPath).toBe('inset(0 0 100% 0 round 12px 12px 0px 0px)');
+    expect(frames.at(-2).clipPath).toBe('inset(0 round 12px 12px 0px 0px)');
+    expect(frames.at(-1).clipPath).toBe('inset(0 round 12px 12px 12px 12px)');
+  });
+
   it('never wipes the same photo twice, even in a new element (back to a list)', async () => {
     const m = await load();
     const first = img();
@@ -201,8 +214,8 @@ describe('list cards: first appearance only', () => {
 
   it('orders the first six cards of the first appearance', async () => {
     const m = await load();
-    const order = m.claimListReveal('list', keys, { now: 0, reduced: false });
-    expect([...order.entries()]).toEqual([
+    const claim = m.claimListReveal('list', keys, { now: 0, reduced: false });
+    expect([...claim.order.entries()]).toEqual([
       ['a', 0],
       ['b', 1],
       ['c', 2],
@@ -245,7 +258,7 @@ describe('list cards: first appearance only', () => {
       <ul>
         {items.map((k) => {
           const r = cardReveal(k);
-          return <li key={k} data-k={k} className={r?.className} style={r?.style} />;
+          return <li key={k} data-k={k} className={r?.className} style={r?.style} onAnimationEnd={r?.onAnimationEnd} />;
         })}
       </ul>
     );
@@ -274,6 +287,54 @@ describe('list cards: first appearance only', () => {
     // Back to the list (a fresh mount): already had its entrance.
     const again = await mount(m, { items: keys });
     expect(again.classes().every((c) => c === '')).toBe(true);
+  });
+
+  // jsdom has no AnimationEvent, so React listens for the prefixed name
+  // there: send both (the handler is idempotent).
+  const animationEnd = (el, animationName, target = el) => {
+    for (const type of ['animationend', 'webkitAnimationEnd']) {
+      const e = new Event(type, { bubbles: true });
+      Object.defineProperty(e, 'animationName', { value: animationName });
+      act(() => target.dispatchEvent(e));
+    }
+  };
+
+  it("keeps each card's class until its own animation ends, however late the cards paint", async () => {
+    vi.useFakeTimers();
+    const m = await load();
+    const { container, classes, rerender } = await mount(m, { items: keys });
+    // The cards paint 500 ms after the list first had rows (a skeleton, the
+    // screen's chunk): their covers are only now running. The class stays.
+    await act(async () => vi.advanceTimersByTime(500));
+    await rerender({ items: keys });
+    expect(classes().filter((c) => c === 'mask-reveal-cover')).toHaveLength(6);
+    // Card a's cover ends: its class goes at once and stays gone.
+    const a = container.querySelector('[data-k="a"]');
+    animationEnd(a, 'mask-reveal-cover');
+    expect(a.className).toBe('');
+    await rerender({ items: keys });
+    expect(a.className).toBe('');
+    expect(container.querySelector('[data-k="b"]').className).toBe('mask-reveal-cover');
+    // Another animation ending (a child's, or another name) doesn't end it.
+    const b = container.querySelector('[data-k="b"]');
+    const child = document.createElement('span');
+    b.appendChild(child);
+    animationEnd(b, 'mask-reveal-cover', child);
+    animationEnd(b, 'photo-tile-shimmer');
+    expect(b.className).toBe('mask-reveal-cover');
+    // The rest end; a filter or sort after that never brings the class back.
+    for (const k of ['b', 'c', 'd', 'e', 'f']) animationEnd(container.querySelector(`[data-k="${k}"]`), 'mask-reveal-cover');
+    await rerender({ items: [...keys].reverse() });
+    expect(classes().every((c) => c === '')).toBe(true);
+  });
+
+  it('a card whose animation never runs (off screen) loses the class at the ceiling', async () => {
+    vi.useFakeTimers();
+    const m = await load();
+    const { classes, rerender } = await mount(m, { items: keys });
+    await act(async () => vi.advanceTimersByTime(m.CARD_WINDOW_MS + 1));
+    await rerender({ items: keys });
+    expect(classes().every((c) => c === '')).toBe(true);
   });
 
   it('the card itself never gets a clip or pointer-events change: only a cover over it moves', async () => {

@@ -1225,6 +1225,7 @@ export default function Mapr() {
                         key={`${m.id}-${idx}`}
                         className={`chatlab-stop-card ${cardReveal(`${m.id}-${idx}`)?.className || ''}`}
                         style={cardReveal(`${m.id}-${idx}`)?.style}
+                        onAnimationEnd={cardReveal(`${m.id}-${idx}`)?.onAnimationEnd}
                         onSeen={() => logStopShown(m, idx, stop)}
                       >
                         <button

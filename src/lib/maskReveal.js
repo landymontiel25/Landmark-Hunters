@@ -24,9 +24,14 @@ export const MAX_WIPES = 6;
 export const CARD_LIMIT = 6;
 export const CARD_REVEAL_MS = 200;
 export const CARD_STAGGER_MS = 30;
-// A card keeps its reveal class only this long after the list first showed,
-// so a later re-render that moves it (sort, filter) never replays it.
-export const CARD_WINDOW_MS = CARD_REVEAL_MS + CARD_STAGGER_MS * (CARD_LIMIT - 1) + 50;
+// A card keeps its reveal class until its own animation ends, then never gets it back, so a later re-render that
+// moves it (sort, filter) never replays it. The cards often paint a few
+// hundred ms after the list first has rows (the screen's chunk, a
+// skeleton), so the class isn't on a clock from then. A safety ceiling
+// drops it from any card whose animation never ran (an off-screen card
+// under content-visibility: auto never animates).
+export const CARD_WINDOW_MS = 1500;
+const OUR_ANIMATIONS = new Set(['mask-reveal-cover', 'mask-reveal-fade']);
 // A list that takes longer than this to fill in after its screen mounts
 // (slow data) just appears.
 export const LIST_WAIT_MS = 1500;
@@ -64,14 +69,17 @@ export function watchForReveal(el) {
   };
 }
 
-// The rounded corners of the element, for the clip's own corners.
+// The rounded corners of the element, for the clip's own corners:
+// [while moving, at rest]. The moving bottom edge stays square (bottom
+// corners 0) and takes the photo's corners only as it lands.
 function cornerRadius(el) {
   try {
     const cs = getComputedStyle(el);
-    const r = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius];
-    return r.every((v) => !v || v === '0px') ? '' : ` round ${r.map((v) => v || '0px').join(' ')}`;
+    const r = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius].map((v) => v || '0px');
+    if (r.every((v) => !parseFloat(v))) return ['', ''];
+    return [` round ${r[0]} ${r[1]} 0px 0px`, ` round ${r.join(' ')}`];
   } catch {
-    return '';
+    return ['', ''];
   }
 }
 
@@ -113,7 +121,7 @@ export function revealPhoto(el, src, opts) {
     el.animate([{ opacity: 0.6 }, { opacity: 1 }], { duration: soft ? PHOTO_REVEAL_MS : PHOTO_FADE_MS, easing: soft ? EASE_OUT : 'linear' });
     return mode;
   }
-  const round = cornerRadius(el);
+  const [moving, rest] = cornerRadius(el);
   const under = el.parentElement?.matches?.(UNDER) ? el.parentElement : null;
   if (under) {
     under.style.setProperty('--photo-reveal-r', getComputedStyle(el).borderRadius || '0px');
@@ -122,8 +130,9 @@ export function revealPhoto(el, src, opts) {
   wiping += 1;
   const anim = el.animate(
     [
-      { clipPath: `inset(0 0 100% 0${round})`, opacity: 0.6 },
-      { clipPath: `inset(0${round})`, opacity: 1 },
+      { clipPath: `inset(0 0 100% 0${moving})`, opacity: 0.6 },
+      { clipPath: `inset(0${moving})`, opacity: 1, offset: 0.98 },
+      { clipPath: `inset(0${rest})`, opacity: 1 },
     ],
     { duration: PHOTO_REVEAL_MS, easing: EASE_OUT }
   );
@@ -150,17 +159,34 @@ export function revealPhoto(el, src, opts) {
 // a list (a remount, Back, a sub-tab and back) never replays it.
 const claimedLists = new Map();
 
-// Pure core of useListReveal, exported for tests. Returns the reveal order
-// of the first CARD_LIMIT keys the first time a list shows with any, or
-// null. Later calls for the same list return the same order until
-// CARD_WINDOW_MS has passed, then null.
+// Pure core of useListReveal, exported for tests. The first time a list
+// shows with any keys it claims its entrance: { order, done } with the
+// reveal order of the first CARD_LIMIT keys, or null (skip, reduced
+// motion). Later calls return the same claim until CARD_WINDOW_MS has
+// passed, then null. done holds the cards whose animation has ended.
 export function claimListReveal(listId, keys, { now = Date.now(), skip = false, reduced = prefersReducedMotion() } = {}) {
   const claim = claimedLists.get(listId);
-  if (claim) return claim.order && now < claim.until ? claim.order : null;
+  if (claim) return claim.order && now < claim.until ? claim : null;
   if (!keys.length) return null;
   const order = skip || reduced ? null : new Map(keys.slice(0, CARD_LIMIT).map((k, i) => [k, i]));
-  claimedLists.set(listId, { order, until: now + CARD_WINDOW_MS });
-  return order;
+  const fresh = { order, done: new Set(), until: now + CARD_WINDOW_MS };
+  claimedLists.set(listId, fresh);
+  return order ? fresh : null;
+}
+
+// The class a card wears while its entrance runs, or null: never again once
+// its animation has ended.
+export function cardRevealClass(claim, key, look = 'cover') {
+  if (!claim || claim.done.has(key) || !claim.order.has(key)) return null;
+  return look === 'fade' ? 'mask-reveal-fade' : 'mask-reveal-cover';
+}
+
+// The card's animationend (a cover's ::after bubbles to the card): marks it done and takes the class off at once, so the next
+// render leaves it off too.
+export function endCardReveal(claim, key, e) {
+  if (!OUR_ANIMATIONS.has(e?.animationName) || e.target !== e.currentTarget) return;
+  claim.done.add(key);
+  e.currentTarget.classList.remove('mask-reveal-cover', 'mask-reveal-fade');
 }
 
 // Test-only: forget every list and photo reveal.
@@ -176,8 +202,9 @@ const NO_REVEAL = () => null;
  * The first-appearance wipe for list cards. Call once per screen:
  *   const reveal = useListReveal();
  *   const cardReveal = reveal('landmarks', keys, { skip: !!returned });
- *   const r = cardReveal(key); // { className, style } to wipe in, or null
- * Merge r.className and r.style onto the card's outer element.
+ *   const r = cardReveal(key); // { className, style, onAnimationEnd } or null
+ * Spread r onto the card's outer element (merge className and style).
+ * The class stays until that card's own animation ends.
  * The card itself never changes: a cover the color of the list's surface
  * (its ::after, pointer-events none) shrinks off it, transform only, so it
  * is tappable everywhere from the first frame. look: 'fade' for a list
@@ -192,11 +219,15 @@ export function useListReveal() {
   return (listId, keys, { skip = false, wait = LIST_WAIT_MS, look = 'cover' } = {}) => {
     const now = Date.now();
     const late = now - mountedAt > wait;
-    const order = claimListReveal(listId, keys, { now, skip: skip || late });
-    if (!order) return NO_REVEAL;
+    const claim = claimListReveal(listId, keys, { now, skip: skip || late });
+    if (!claim) return NO_REVEAL;
     return (key) => {
-      const i = order.get(key);
-      return i == null ? null : { className: look === 'fade' ? 'mask-reveal-fade' : 'mask-reveal-cover', style: { '--reveal-i': i } };
+      const className = cardRevealClass(claim, key, look);
+      if (!className) return null;
+      const end = (e) => endCardReveal(claim, key, e);
+      // React has no animationcancel prop: a cancelled one is caught by the
+      // ceiling (CARD_WINDOW_MS).
+      return { className, style: { '--reveal-i': claim.order.get(key) }, onAnimationEnd: end };
     };
   };
 }

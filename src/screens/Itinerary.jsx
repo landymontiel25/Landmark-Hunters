@@ -1157,6 +1157,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
                   type="button"
                   className={`card itin-city-card ${cardReveal(`g:${t.id}`)?.className || ''}`}
                   style={cardReveal(`g:${t.id}`)?.style}
+                  onAnimationEnd={cardReveal(`g:${t.id}`)?.onAnimationEnd}
                   onClick={() => {
                     rememberSearch();
                     navigate(`/group/${t.id}`);
@@ -1213,14 +1214,14 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
             return (
               <SwipeableRow
                 key={rid}
-                className={cardReveal(`s:${rid}`)?.className}
-                style={{ marginBottom: 12, '--swipe-radius': '14px', ...cardReveal(`s:${rid}`)?.style }}
+                style={{ marginBottom: 12, '--swipe-radius': '14px' }}
                 actions={[{ label: 'Delete', tone: 'destructive', onAction: () => setConfirmDelete(rid) }]}
               >
                 <button
                   type="button"
-                  className="card itin-city-card"
-                  style={{ margin: 0 }}
+                  className={`card itin-city-card ${cardReveal(`s:${rid}`)?.className || ''}`}
+                  style={{ margin: 0, ...cardReveal(`s:${rid}`)?.style }}
+                  onAnimationEnd={cardReveal(`s:${rid}`)?.onAnimationEnd}
                   onClick={() => {
                     rememberSearch();
                     setOpenRegion(rid);

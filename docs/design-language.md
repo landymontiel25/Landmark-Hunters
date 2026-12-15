@@ -362,8 +362,9 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   tappable everywhere from the first frame and nothing waits for it.
   - *Photos* (LandmarkThumb, the LandmarkPostcard hero, Mapr's pick
     photos): the first time a photo loads on screen, 260 ms ease-out
-    (`cubic-bezier(0.2, 0, 0, 1)`), clip-path inset from the bottom with
-    the photo's corners, opacity 0.6 to 1. At most six at a time. Once per
+    (`cubic-bezier(0.2, 0, 0, 1)`), clip-path inset from the bottom (the
+    moving edge square, the photo's corners back as it lands), opacity
+    0.6 to 1. At most six at a time. Once per
     element and per photo URL; one that loads off screen just appears; a
     swap keeps its 200 ms crossfade. Where the photo sits in a wrapper the
     size of its box, the wrapper shows the loading tint while it wipes. A
@@ -374,7 +375,9 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
     six cards of a list's first appearance. The card is never clipped: a
     cover in the list's surface color (`::after`, pointer-events none)
     shrinks to the card's bottom edge, transform only, 200 ms, 30 ms
-    apart. A fresh Mapr answer's cards sit in a chat bubble no cover can
+    apart. Each card keeps the cover until its own animation ends (so
+    cards that paint late still play it whole), then never again; one
+    whose animation never runs (off screen) drops it after 1.5 s. A fresh Mapr answer's cards sit in a chat bubble no cover can
     match, so they fade in instead (opacity, same timing). Once a session
     per list; never on Back to the list, a filter, a sort, a page or a
     re-render, and a list that takes longer than 1.5 s to fill just
