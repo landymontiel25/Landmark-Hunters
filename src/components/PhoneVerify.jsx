@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { onEnterAdvance } from '../lib/useEnterAdvance';
 import { confirmPhoneCode, normalizePhone, phoneErrorKind, phoneErrorMessage, sendPhoneCode } from '../lib/phoneVerify';
 
 // Links a phone number to the signed-in account (Firebase phone sign-in),
@@ -47,8 +48,19 @@ export default function PhoneVerify({ onDone }) {
     }
   };
 
+  // A form so Return sends the number, then checks the code (item 18).
   return (
-    <div className="rf-phone">
+    <form
+      className="rf-phone"
+      noValidate
+      onKeyDown={onEnterAdvance}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (busy) return;
+        if (step === 'number') send();
+        else if (code.trim().length >= 6) confirm();
+      }}
+    >
       {step === 'number' ? (
         <>
           <label className="rf-phone-label" htmlFor={`${boxId.current}-n`}>
@@ -60,11 +72,12 @@ export default function PhoneVerify({ onDone }) {
             type="tel"
             inputMode="tel"
             autoComplete="tel"
+            enterKeyHint="send"
             placeholder="+1 305 555 0100"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
           />
-          <button type="button" className="rf-btn rf-btn-primary" disabled={busy} onClick={send}>
+          <button type="submit" className="rf-btn rf-btn-primary" disabled={busy}>
             {busy ? 'Sending…' : 'Text me a code'}
           </button>
         </>
@@ -78,11 +91,12 @@ export default function PhoneVerify({ onDone }) {
             className="rf-phone-input"
             inputMode="numeric"
             autoComplete="one-time-code"
+            enterKeyHint="done"
             maxLength={6}
             value={code}
             onChange={(e) => setCode(e.target.value)}
           />
-          <button type="button" className="rf-btn rf-btn-primary" disabled={busy || code.trim().length < 6} onClick={confirm}>
+          <button type="submit" className="rf-btn rf-btn-primary" disabled={busy || code.trim().length < 6}>
             {busy ? 'Checking…' : 'Verify'}
           </button>
         </>
@@ -93,6 +107,6 @@ export default function PhoneVerify({ onDone }) {
         </p>
       )}
       <div id={boxId.current} />
-    </div>
+    </form>
   );
 }

@@ -27,6 +27,7 @@ import {
 } from '../lib/editProfile';
 import { PICKABLE_INTERESTS } from '../data/regions';
 import { CITIES, OTHER_CITIES } from './officialOnboardingSteps';
+import { onEnterAdvance } from '../lib/useEnterAdvance';
 import './EditProfile.css';
 
 // How long the @handle waits after the last keystroke before asking if it's free.
@@ -96,14 +97,15 @@ function EditProfileForm({ user, myProfile, setUsername, onDone }) {
   return <Form user={user} pub={pub} myProfile={myProfile} setUsername={setUsername} onDone={onDone} />;
 }
 
-function TopBar({ onCancel, onSave, canSave, saving }) {
+// Save is the form's submit button, so Return on the last field saves too.
+function TopBar({ onCancel, canSave, saving }) {
   return (
     <header className="ep-bar">
       <button type="button" className="ep-bar-btn" onClick={onCancel} disabled={saving}>
         Cancel
       </button>
       <h1 className="ep-bar-title">Edit profile</h1>
-      <button type="button" className="ep-bar-btn ep-bar-save" onClick={onSave} disabled={!canSave}>
+      <button type="submit" className="ep-bar-btn ep-bar-save" disabled={!canSave}>
         {saving ? 'Saving…' : 'Save'}
       </button>
     </header>
@@ -215,9 +217,21 @@ function Form({ user, pub, myProfile, setUsername, onDone }) {
   const togglePref = (id) =>
     set('travelPrefs')(details.travelPrefs.includes(id) ? details.travelPrefs.filter((x) => x !== id) : [...details.travelPrefs, id]);
 
+  // Return walks name -> @handle -> bio (where it's a new line) -> link ->
+  // home city, and on the last one saves (item 18). noValidate: the link's
+  // own check (linkProblem) takes a bare "yoursite.com", the browser's
+  // type="url" check wouldn't.
   return (
-    <div className="ep nav-clear">
-      <TopBar onCancel={onDone} onSave={save} canSave={canSave} saving={saving} />
+    <form
+      className="ep nav-clear"
+      noValidate
+      onKeyDown={onEnterAdvance}
+      onSubmit={(e) => {
+        e.preventDefault();
+        save();
+      }}
+    >
+      <TopBar onCancel={onDone} canSave={canSave} saving={saving} />
 
       <div className="ep-avatar-wrap">
         <button
@@ -244,6 +258,8 @@ function Form({ user, pub, myProfile, setUsername, onDone }) {
             value={details.displayName}
             maxLength={DISPLAY_NAME_MAX}
             autoComplete="name"
+            autoCapitalize="words"
+            enterKeyHint="next"
             onChange={(e) => set('displayName')(e.target.value)}
           />
         </Field>
@@ -273,6 +289,8 @@ function Form({ user, pub, myProfile, setUsername, onDone }) {
             className="ep-input"
             type="url"
             inputMode="url"
+            autoComplete="url"
+            enterKeyHint="next"
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
@@ -316,7 +334,7 @@ function Form({ user, pub, myProfile, setUsername, onDone }) {
           {saveError}
         </p>
       )}
-    </div>
+    </form>
   );
 }
 
@@ -390,6 +408,7 @@ function HandleField({ handle, locked, state, onChange }) {
           autoCapitalize="none"
           autoCorrect="off"
           autoComplete="username"
+          enterKeyHint="next"
           spellCheck={false}
           onChange={(e) => onChange(e.target.value)}
         />

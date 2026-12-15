@@ -10,6 +10,7 @@ import { readPersisted, writePersisted } from '../lib/usePersistentState';
 // password itself -- that's the browser's/OS's job.
 import { LAST_EMAIL_KEY } from '../lib/lastSignInEmail';
 import { GoBackRow } from './GoBack';
+import { onEnterAdvance } from '../lib/useEnterAdvance';
 
 // Google sign-in uses a popup, which the iOS web view can't open.
 const GOOGLE_SIGN_IN_AVAILABLE = !Capacitor.isNativePlatform();
@@ -121,7 +122,8 @@ export default function SignInForm({ onSignedUp, onSwitchedToExisting, initialMo
           : 'Sign in to check in, rate places, add friends, and hit the leaderboard.'}
       </p>
 
-      <form onSubmit={handleEmailSubmit}>
+      {/* Return walks name -> email -> password, then submits (item 18). */}
+      <form onSubmit={handleEmailSubmit} onKeyDown={onEnterAdvance}>
         {mode === 'signup' && (
           <div className="field">
             <label htmlFor="name">Display Name</label>
@@ -167,7 +169,7 @@ export default function SignInForm({ onSignedUp, onSwitchedToExisting, initialMo
               autoCorrect="off"
               spellCheck="false"
               autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-              enterKeyHint={mode === 'signup' ? 'next' : 'go'}
+              enterKeyHint="go"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required

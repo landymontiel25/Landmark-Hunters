@@ -23,6 +23,7 @@ import { friendlyError, fetchJson, isOffline } from '../lib/friendlyError';
 import { clearPersisted } from '../lib/usePersistentState';
 import { reverseGeocodePlace } from '../lib/placeLookup';
 import { API_BASE } from '../lib/apiBase';
+import { onEnterAdvance } from '../lib/useEnterAdvance';
 import { appCheckHeaders } from '../lib/appCheck';
 
 // Our own plain-language messages (and the AI's "reason"), which
@@ -344,8 +345,11 @@ export default function AddLandmark() {
     }
   };
 
+  // Return on Name moves on to Category instead of doing nothing (item 18).
+  // The address and category boxes keep Return as search, and the fact box
+  // as "add this fact". No form here, so nothing submits on its own.
   return (
-    <div>
+    <div onKeyDown={onEnterAdvance}>
       <button className="btn btn-ghost btn-sm back-sticky" onClick={() => goBack(navigate, location)} style={{ marginBottom: 16 }}>
         {'← Back'}
       </button>

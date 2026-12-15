@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { confirmPhoneCode, normalizePhone, phoneErrorKind, phoneErrorMessage, sendPhoneCode } from '../lib/phoneVerify';
 import { GoBackRow } from './GoBack';
+import { onEnterAdvance } from '../lib/useEnterAdvance';
 import './PhoneVerifyScreen.css';
 
 // "Verify your number": a brand-new account confirms its phone (Firebase
@@ -125,6 +126,7 @@ export default function PhoneVerifyScreen({ onVerified, onGoBack = null }) {
           <form
             className="pv-form"
             noValidate
+            onKeyDown={onEnterAdvance}
             onSubmit={(e) => {
               e.preventDefault();
               send(phone);
@@ -139,6 +141,7 @@ export default function PhoneVerifyScreen({ onVerified, onGoBack = null }) {
               type="tel"
               inputMode="tel"
               autoComplete="tel"
+              enterKeyHint="send"
               placeholder="+1 305 555 0100"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
@@ -153,6 +156,7 @@ export default function PhoneVerifyScreen({ onVerified, onGoBack = null }) {
           <form
             className="pv-form"
             noValidate
+            onKeyDown={onEnterAdvance}
             onSubmit={(e) => {
               e.preventDefault();
               if (code.length === 6) verify();
@@ -168,6 +172,7 @@ export default function PhoneVerifyScreen({ onVerified, onGoBack = null }) {
               type="text"
               inputMode="numeric"
               autoComplete="one-time-code"
+              enterKeyHint="done"
               maxLength={6}
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}

@@ -239,3 +239,42 @@ describe('PhoneVerifyScreen', () => {
     expect(el.querySelector('[role="alert"]').textContent).toBe(MESSAGES['send-failed']);
   });
 });
+
+// The keyboard's Return key (item 18): "Send" on the number, "Done" on the
+// code, and Return does what the button would.
+describe('PhoneVerifyScreen Return key', () => {
+  const pressEnter = async (input) => {
+    input.focus();
+    await act(async () => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    });
+  };
+
+  it('labels the number\'s key "send" and the code\'s "done", keeping their keyboards', async () => {
+    const el = await render();
+    const tel = el.querySelector('#pv-phone');
+    expect(tel.getAttribute('enterkeyhint')).toBe('send');
+    expect(tel.getAttribute('inputmode')).toBe('tel');
+    expect(tel.getAttribute('autocomplete')).toBe('tel');
+    await sendTo(el);
+    const code = el.querySelector('#pv-code');
+    expect(code.getAttribute('enterkeyhint')).toBe('done');
+    expect(code.getAttribute('inputmode')).toBe('numeric');
+    expect(code.getAttribute('autocomplete')).toBe('one-time-code');
+  });
+
+  it('Return on the number sends the code, and Return on a full code verifies it', async () => {
+    const onVerified = vi.fn();
+    const el = await render({ onVerified });
+    await act(async () => type(el.querySelector('#pv-phone'), '305 555 0100'));
+    await pressEnter(el.querySelector('#pv-phone'));
+    expect(phone.sendPhoneCode).toHaveBeenCalledWith('+13055550100', { recaptchaContainerId: 'phone-verify-recaptcha' });
+    await act(async () => type(el.querySelector('#pv-code'), '123'));
+    await pressEnter(el.querySelector('#pv-code'));
+    expect(phone.confirmPhoneCode).not.toHaveBeenCalled();
+    await act(async () => type(el.querySelector('#pv-code'), '123456'));
+    await pressEnter(el.querySelector('#pv-code'));
+    expect(phone.confirmPhoneCode).toHaveBeenCalledWith('vid-1', '123456');
+    expect(onVerified).toHaveBeenCalledTimes(1);
+  });
+});
