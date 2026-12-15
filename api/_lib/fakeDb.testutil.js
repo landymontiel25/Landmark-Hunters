@@ -1,8 +1,8 @@
 // An in-memory stand-in for the firebase-admin Firestore API, for endpoint
 // tests (not a route: api/loadRoutes.test.js only imports api/*.js). Covers
 // what the tip, follow and nightly code uses: doc get/set/update/delete,
-// where/limit queries, collection groups, batches and transactions,
-// recursiveDelete / listDocuments, and the FieldValue sentinels from
+// where/limit/count queries, collection groups, batches and transactions,
+// recursiveDelete / listDocuments / listCollections, and the FieldValue sentinels from
 // fakeFieldValue below.
 //
 //   const db = fakeDb();           db.docs is { 'tips/a_b': {...} }
@@ -127,6 +127,12 @@ export function fakeDb(initial = {}) {
         delete docs[path];
       },
       collection: (n) => collection(`${path}/${n}`),
+      // Subcollections that hold at least one doc, like the Admin SDK.
+      listCollections: async () => {
+        const depth = path.split('/').length;
+        const names = new Set(Object.keys(docs).filter((p) => p.startsWith(`${path}/`)).map((p) => p.split('/')[depth]));
+        return [...names].map((n) => collection(`${path}/${n}`));
+      },
     };
   }
   function setDoc(path, data, opts = {}) {
@@ -145,6 +151,11 @@ export function fakeDb(initial = {}) {
       orderBy: (f, dir = 'asc') => query(prefix, filters, lim, group, [typeof f === 'string' ? f : '__id__', dir]),
       startAfter: () => q,
       select: () => q,
+      // Aggregate count, like query.count().get() in the Admin SDK.
+      count: () => ({ get: async () => {
+        const n = (await q.get()).size;
+        return { data: () => ({ count: n }) };
+      } }),
       get: async () => {
         let paths = Object.keys(docs).filter((p) => {
           const parts = p.split('/');
@@ -170,11 +181,13 @@ export function fakeDb(initial = {}) {
     return q;
   }
   function collection(name) {
-    const listDocuments = async () =>
-      Object.keys(docs)
-        .filter((p) => p.startsWith(`${name}/`) && p.split('/').length === name.split('/').length + 1)
-        .map(ref);
-    return { ...query(name), listDocuments, doc: (id) => ref(`${name}/${id ?? `auto${Math.random().toString(36).slice(2, 10)}`}`), add: async (data) => {
+    // Every id with a doc of its own or under it, like the Admin SDK.
+    const listDocuments = async () => {
+      const depth = name.split('/').length;
+      const ids = new Set(Object.keys(docs).filter((p) => p.startsWith(`${name}/`)).map((p) => p.split('/')[depth]));
+      return [...ids].map((id) => ref(`${name}/${id}`));
+    };
+    return { ...query(name), id: name.split('/').pop(), listDocuments, doc: (id) => ref(`${name}/${id ?? `auto${Math.random().toString(36).slice(2, 10)}`}`), add: async (data) => {
       const id = `auto${Object.keys(docs).length}_${Math.random().toString(36).slice(2, 8)}`;
       setDoc(`${name}/${id}`, data);
       return ref(`${name}/${id}`);

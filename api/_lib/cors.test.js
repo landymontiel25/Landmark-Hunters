@@ -37,4 +37,18 @@ describe('withCors', () => {
     await withCors(vi.fn())({ method: 'POST', headers: { origin: 'https://evil.example' } }, res);
     expect(res.headers['Access-Control-Allow-Origin']).toBeUndefined();
   });
+
+  it('exposes the headers a route asks for (a download name), only to allowed origins', async () => {
+    const wrapped = withCors(vi.fn(), { exposeHeaders: ['Content-Disposition'] });
+    const res = mockRes();
+    await wrapped({ method: 'GET', headers: { origin: 'capacitor://localhost' } }, res);
+    expect(res.headers['Access-Control-Expose-Headers']).toBe('Content-Disposition');
+    const other = mockRes();
+    await wrapped({ method: 'GET', headers: { origin: 'https://evil.example' } }, other);
+    expect(other.headers['Access-Control-Expose-Headers']).toBeUndefined();
+    const plainRes = mockRes();
+    await withCors(vi.fn())({ method: 'GET', headers: { origin: 'capacitor://localhost' } }, plainRes);
+    expect(plainRes.headers['Access-Control-Expose-Headers']).toBeUndefined();
+  });
 });
+

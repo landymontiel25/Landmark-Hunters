@@ -1,0 +1,60 @@
+// What an account owns in Firestore, by where it lives: one list for the
+// account deletion wipe (accountWipe.js) and the "Export my data" download
+// (api/account-export.js), so the two can't drift (owner, 2026-12-15). A
+// collection added here is wiped AND exported, unless EXPORT_SKIP below
+// says why the export leaves it out.
+//
+// The collections each one handles step by step (users, usernames,
+// checkins, reviews, tips, follows, streaks, streak_day_payouts,
+// group_trips, mapr_chats, mapr_projects, custom_landmarks) aren't listed
+// here: they need more than a delete or a copy.
+
+// Docs whose id is the uid.
+export const BY_ID = ['mapr_neighbors', 'mapr_user_models', 'admin_settings', 'alert_log', 'checkin_payouts', 'follow_log', 'notify_gates', 'onboarding_payouts', 'presence_state', 'referral_stats', 'reputation', 'reputation_scores', 'tip_post_log', 'referrals', 'entitlements', 'mapr_taste', 'city_requests'];
+// [collection, field holding the uid].
+export const BY_FIELD = [
+  ['leaderboard_entries', 'userId'],
+  ['pick_feedback', 'userId'],
+  ['planning_events', 'userId'],
+  ['recommendation_log', 'userId'],
+  ['mission_answers', 'userId'],
+  ['checkin_place_payouts', 'userId'],
+  ['mission_photos', 'userId'],
+  ['photo_bonuses', 'userId'],
+  ['community_photo_bonuses', 'userId'],
+  ['landmark_bonuses', 'userId'],
+  ['bug_reports', 'userId'],
+  ['feature_requests', 'userId'],
+  ['notifications', 'uid'],
+  ['save_errors', 'uid'],
+  ['friend_requests', 'from'],
+  ['friend_requests', 'to'],
+  ['friend_edges', 'owner'],
+  ['friend_edges', 'friend'],
+  ['blocks', 'blockerUid'],
+  ['blocks', 'blockedUid'],
+  ['community_photos', 'photoUid'],
+  ['shared_itineraries', 'ownerUid'],
+];
+// Ids that start with "{uid}_".
+export const BY_ID_PREFIX = ['photo_bonus_days', 'follow_alerted', 'offline_checkins', 'offline_checkin_days'];
+// Storage folders whose files are named {uid}.jpg or {uid}_{n}.jpg.
+export const PHOTO_FOLDERS = ['checkin_photos', 'review_photos', 'landmark_photos'];
+
+// Storage folders holding {folder}/{uid}/..., every file in them the
+// account's: account_exports is a big "Export my data" file
+// (api/account-export.js).
+export const UID_FOLDERS = ['account_exports'];
+
+export const OWNED_DATA = { BY_ID, BY_FIELD, BY_ID_PREFIX, PHOTO_FOLDERS, UID_FOLDERS };
+
+// Wiped but not exported, and why. Keys are a collection (BY_ID,
+// BY_ID_PREFIX) or "collection.field" (BY_FIELD). Everything else in the
+// lists above is exported.
+export const EXPORT_SKIP = {
+  mapr_neighbors: 'a list of other people (taste neighbors), not your data',
+  follow_alerted: "a server log of follow alerts, keyed by the other person's uid",
+  'friend_edges.friend': "the other person's copy of a friendship (yours is friend_edges.owner)",
+  'blocks.blockedUid': 'would show who blocked you',
+  reputation_scores: 'server-only points the app never shows (firestore.rules, reputation_scores)',
+};

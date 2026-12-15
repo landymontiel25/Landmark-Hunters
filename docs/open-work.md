@@ -202,6 +202,32 @@ the PR that finishes it.
   No app code change is needed: `scene(_:continue:)` already hands the link
   to Capacitor, which sends it to `appUrlOpen`.
 - **Not checked:** a phone (custom scheme and cold start) and the live site.
+## Export my data (2026-12-15, NOT verified live)
+
+- **What:** Settings > Account > "Export my data" downloads one JSON file of
+  the account's own data (`api/account-export.js`,
+  `api/_lib/accountExport.js`, `src/lib/exportData.js`). What's wiped and
+  what's exported come from one list, `api/_lib/ownedData.js`; a collection
+  added there is exported unless `EXPORT_SKIP` says why not
+  (`api/account-export.test.js` fails otherwise).
+- **Index:** your replies on other people's ratings need the new
+  `replies.uid` collection-group index (`firestore.indexes.json`). Until it
+  builds, the file leaves them out and says so in `leftOut`.
+- **Big files:** an export over 4 MB (Vercel caps a response at 4.5 MB)
+  goes to Storage at `account_exports/{uid}/` and the app gets a 15-minute
+  signed link (signed with the service account's own key, no extra role).
+  Each big export replaces the last, and the account wipe deletes the
+  folder.
+- **Owner step, not done:** add a Storage lifecycle rule that deletes
+  `account_exports/` objects after 1 day, so a big export doesn't sit in
+  the bucket until the next one. Google Cloud console > Cloud Storage >
+  the app's bucket > Lifecycle > Add a rule: Delete object, Age 1 day,
+  object name prefix `account_exports/`. (Or `gsutil lifecycle set` with
+  `{"rule":[{"action":{"type":"Delete"},"condition":{"age":1,"matchesPrefix":["account_exports/"]}}]}`.)
+- **Profile depth:** the export reads `users/{uid}` and each subcollection
+  under it with one query each. Docs inside those subcollections aren't
+  searched for deeper ones (firestore.rules has none); a deeper one added
+  later needs adding to `profileTree` in `api/_lib/accountExport.js`.
 
 ## Park City city guide places (2026-12-14)
 

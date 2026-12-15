@@ -61,6 +61,9 @@ export const DAILY_QUOTAS = {
   // Google route matrix call of up to 25 places per request, so 60 a day is
   // up to 1,500 places per account. Boat distances are free and not counted.
   'route-distances': { user: 60, anon: 20, global: 2000, env: 'ROUTE_DISTANCES_DAILY_GLOBAL_CAP' },
+  // "Export my data" (api/account-export.js): reads every doc an account
+  // owns, so 3 a day per account (owner, 2026-12-15).
+  'account-export': { user: 3, global: 5000, env: 'ACCOUNT_EXPORT_DAILY_GLOBAL_CAP' },
 };
 
 export function globalCap(scope, env = process.env) {
@@ -135,6 +138,35 @@ export async function takeDailyQuota(scope, { uid, ip, db = null, now = Date.now
       /* logging must never break a reply */
     }
     return { ok: false, reason: 'unavailable' };
+  }
+}
+
+/**
+ * Gives back one call taken by takeDailyQuota, for work that failed on our
+ * side (an export that errored shouldn't use up one of the day's 3). The
+ * caller's count never goes below 0. Best effort: never throws.
+ */
+export async function releaseDailyQuota(scope, { uid, ip, db = null, now = Date.now() } = {}) {
+  if (!DAILY_QUOTAS[scope]) throw new Error(`Unknown quota scope: ${scope}`);
+  try {
+    const store = db || adminDb();
+    const day = quotaDay(now);
+    const caller = uid ? `uid-${uid}` : `ip-${ip || 'unknown'}`;
+    const ref = store.collection(QUOTA_COLLECTION).doc(`${day}_${scope}_${safeId(caller)}`);
+    await withTimeout(
+      store.runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        const count = Number(snap.exists ? snap.data()?.count : 0) || 0;
+        if (count > 0) tx.set(ref, { count: count - 1 }, { merge: true });
+      })
+    );
+    await withTimeout(store.collection(QUOTA_COLLECTION).doc(`${day}_${scope}_all`).set({ count: FieldValue.increment(-1) }, { merge: true }));
+    const cached = globalCache.get(`${day}_${scope}`);
+    if (cached && cached.local > 0) cached.local -= 1;
+    return true;
+  } catch (e) {
+    console.warn(JSON.stringify({ type: 'usage_quota_release_error', scope, error: String(e?.message || e).slice(0, 200) }));
+    return false;
   }
 }
 
