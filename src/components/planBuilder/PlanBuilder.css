@@ -256,6 +256,21 @@ html[data-theme='dark'] .pb {
   font-size: 20px;
   line-height: 1;
 }
+/* At a large iPhone text size a long label (Attractions, Shopping) no
+   longer fits beside its icon in half the row: it drops onto its own line
+   under the icon, whole, instead of running past the pill's edge (item 11,
+   2026-12-15). At the default size every label fits beside its icon, so
+   nothing moves. */
+.pb-cat {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.pb-cat-label {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
 
 /* ---------- Pick ---------- */
 .pb-picks {
@@ -766,7 +781,8 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
 /* Categories. */
 .oof-plan .pb-cat {
   min-height: 48px;
-  padding: 0 12px;
+  /* 8px top and bottom only shows when a label drops under its icon. */
+  padding: 8px 12px;
   border-radius: 12px;
 }
 
