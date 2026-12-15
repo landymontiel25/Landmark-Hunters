@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import MaprTabIcon from './MaprTabIcon';
 import { useAuth } from '../lib/AuthContext';
 import { isAdmin } from '../lib/admins';
 import { useFeedCity } from '../lib/useFeedGate';
 import { useItineraryCoach } from '../lib/itineraryCoach';
 import { TabCoachRing } from './itineraryCoach/CoachVisuals';
+import useSlidingPill from '../lib/useSlidingPill';
 
 // 5 tabs -- Setup is no longer one of them (trips are built with the +
 // on the Itinerary tab now). Mapr sits dead center: it's the app's home
@@ -28,24 +29,39 @@ const FEED_TAB = { to: '/feed', label: 'Feed', icon: '\u{1F4F0}' };
 // Only the owner's account sees it (owner, 2026-11-14: back in the bar).
 const TEST_TAB = { to: '/test', label: 'Test', icon: '\u{1F9EA}' };
 
+// The active-tab highlight is one pill that springs from tab to tab
+// (docs/design-language.md §8). While it travels it stretches toward the
+// next tab, at most 35% wider, and is back to its own width as it lands
+// (owner's stretch-then-snap, an exception to "no overshoot"). The lead
+// stays under 1/omega for the 0.32 s spring so the leading edge never runs
+// past the tab it is going to.
+const PILL_STRETCH = { max: 0.35, lead: 0.035 };
+
 // Plain-anchor stand-in, shown by App's boundary if BottomNav itself crashes:
 // without it the user has no way off the current screen except a reload.
 // Uses hash links so it needs nothing from the router or any context.
 export function BottomNavFallback() {
   return (
     <nav className="bottom-nav" aria-label="Main">
-      {NAV_ITEMS.map((item) => (
-        <a key={item.to} href={`#${item.to}`}>
-          <span className="nav-icon" aria-hidden="true">{item.icon}</span>
-          <span>{item.label}</span>
-        </a>
-      ))}
+      {/* Same track as the real bar so it lays out the same; no pill,
+          since nothing here knows which tab is open. */}
+      <div className="bottom-nav-track">
+        {NAV_ITEMS.map((item) => (
+          <a key={item.to} href={`#${item.to}`}>
+            <span className="nav-icon" aria-hidden="true">{item.icon}</span>
+            <span>{item.label}</span>
+          </a>
+        ))}
+      </div>
     </nav>
   );
 }
 
 export default function BottomNav() {
   const navRef = useRef(null);
+  const trackRef = useRef(null);
+  const pillRef = useRef(null);
+  const { pathname } = useLocation();
   const { user } = useAuth();
   const feedCity = useFeedCity();
   const base = feedCity ? [FEED_TAB, ...NAV_ITEMS] : NAV_ITEMS;
@@ -54,6 +70,14 @@ export default function BottomNav() {
   // pulses around the Itinerary icon until the tab is opened. Decorative
   // only; it never blocks a tap.
   const coachStage = useItineraryCoach(user?.uid);
+  // Keyed off the route: the link navigates on tap as always, and the pill
+  // follows whichever NavLink React Router marked active. A tab added or
+  // removed (Feed, Test) jumps it into place instead of sliding.
+  useSlidingPill(trackRef, pillRef, pathname, {
+    selector: 'a.active',
+    layoutKey: tabs.map((t) => t.to).join('|'),
+    stretch: PILL_STRETCH,
+  });
 
   // If the page is zoomed anyway (pinch), position: fixed sticks to the
   // unzoomed layout viewport on iOS and the bar lands mid-screen. The
@@ -86,21 +110,26 @@ export default function BottomNav() {
 
   return (
     <nav className="bottom-nav" ref={navRef} aria-label="Main">
-      {tabs.map((item) => (
-        <NavLink
-          key={item.to}
-          to={item.to}
-          end={item.end}
-          data-tab={item.tab}
-          className={({ isActive }) => (isActive ? 'active' : '')}
-        >
-          <span className="nav-icon" aria-hidden="true">
-            {item.icon}
-            {item.tab === 'itinerary' && coachStage === 'tab' && <TabCoachRing />}
-          </span>
-          <span>{item.label}</span>
-        </NavLink>
-      ))}
+      {/* The nav itself carries the pinch-zoom transform above, so every
+          animated transform lives on children of this track. */}
+      <div className="bottom-nav-track" ref={trackRef}>
+        <span className="bottom-nav-pill" ref={pillRef} aria-hidden="true" />
+        {tabs.map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.end}
+            data-tab={item.tab}
+            className={({ isActive }) => (isActive ? 'active' : '')}
+          >
+            <span className="nav-icon" aria-hidden="true">
+              {item.icon}
+              {item.tab === 'itinerary' && coachStage === 'tab' && <TabCoachRing />}
+            </span>
+            <span>{item.label}</span>
+          </NavLink>
+        ))}
+      </div>
     </nav>
   );
 }

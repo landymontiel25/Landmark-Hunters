@@ -18,6 +18,16 @@ the PR that finishes it.
   (`src/lib/soloStreaks.js`, `api/_lib/closeSoloStreakDay.js`), fix the
   wrong APP_HELP line, and add streaks to the Help ratings answer if it
   applies.
+## Tab bar pill: stretch then snap (2026-12-15, NOT verified on a phone)
+
+- **What:** the bottom tab bar's active highlight is one pill
+  (`.bottom-nav-pill` in `.bottom-nav-track`) that springs to the tapped
+  tab, stretching toward it on the way and snapping back as it lands
+  (`src/lib/useSlidingPill.js`, shared with the New UI lab). The owner's
+  exception to "no overshoot" is written in `docs/design-language.md` §8.
+- **Left to do:** check it on an iPhone in light and dark mode, with
+  reduced motion on, and with a pinch-zoomed page. Item 22 (a press
+  "bend" on the same bar) builds on `.bottom-nav-track`.
 
 ## Park City city guide places (2026-12-14)
 

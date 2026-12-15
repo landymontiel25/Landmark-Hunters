@@ -2545,6 +2545,17 @@ button.header-streak {
   -webkit-backface-visibility: hidden;
 }
 
+/* The tabs sit in an inner track so anything animated (the sliding
+   active pill) transforms a child, never the fixed nav, which carries
+   BottomNav's pinch-zoom transform. */
+.bottom-nav-track {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-width: 0;
+}
+
 .bottom-nav a {
   flex: 1;
   display: flex;

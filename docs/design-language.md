@@ -234,8 +234,9 @@ Quiet means still. Mapr is the only thing that moves on its own. What does
 move follows Apple's motion rules (WWDC 2018 "Designing Fluid Interfaces",
 the apple-motion skill; owner, 2026-11-14): it answers on touch-down, it is
 a spring that starts from wherever things are on screen, and it can be
-grabbed and reversed mid-flight. Springs live in `src/screens/newUISpring.js`
-(damping ratio 1 = no overshoot, response in seconds).
+grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
+(damping ratio 1 = no overshoot, response in seconds; the old path
+`src/screens/newUISpring.js` re-exports it).
 
 - **Press:** on touch-down, scale to 0.96 in 90 ms; back in 220 ms. A list
   row highlights at once and fades out on release.
@@ -243,6 +244,16 @@ grabbed and reversed mid-flight. Springs live in `src/screens/newUISpring.js`
   color and background only.
 - **Selection pills** (tab bar, segmented control): the pill springs to the
   choice (damping 1, response 0.32). A second tap mid-slide retargets it.
+  One shared hook, `src/lib/useSlidingPill.js`, for the lab and the live
+  bottom tab bar.
+- **Tab bar pill, stretch then snap (owner exception, 2026-12-15):** in the
+  live bottom tab bar the active pill stretches toward the next tab while
+  it travels (scaleX from its trailing edge, sized from the spring's speed,
+  at most 35% wider) and snaps back to its own width as it lands. This is
+  the one deliberate exception to "no overshoot"; the slide itself stays
+  critically damped and the leading edge never passes the tab. The tap
+  navigates at once; the pill never delays it. Reduced motion: it moves
+  instantly, no stretch.
 - **Tab switch:** instant, as on iOS. Each tab keeps its own screen, scroll
   and stack.
 - **Push and back:** the new screen springs in from the right (damping 1,
