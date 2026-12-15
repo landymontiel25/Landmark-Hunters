@@ -20,6 +20,20 @@ import LandmarkPostcard, { CommonsCredit } from './LandmarkPostcard';
 let container;
 afterEach(() => document.body.removeChild(container));
 
+describe('LandmarkPostcard as a view-transition hero', () => {
+  it('tells the waiting transition once it is in the DOM with the name', async () => {
+    const vt = await import('../lib/viewTransition');
+    const done = vi.fn();
+    vt.waitForHero(vt.HERO_NAME).then(done);
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    const lm = { id: 'h', name: 'H', categories: [], images: ['a.jpg'] };
+    await act(async () => createRoot(container).render(<LandmarkPostcard landmark={lm} size="lg" heroName={vt.HERO_NAME} />));
+    expect(done).toHaveBeenCalledTimes(1);
+    vt.resetViewTransitionState();
+  });
+});
+
 describe('LandmarkPostcard', () => {
   it('keeps the active dot in range when the last photo fails to load', async () => {
     container = document.createElement('div');
@@ -128,7 +142,7 @@ describe('LandmarkPostcard', () => {
       expect(container.querySelector('img').getAttribute('src')).toBe(`${FP}Ruth_Bryan_Owen_Waterway_Park.jpg?width=1200`);
       expect(container.querySelector('.place-photo-credit').textContent).toBe('Photo: Jane Doe, CC BY 4.0');
       await act(async () => container.querySelector('img').click());
-      expect(open).toHaveBeenCalledWith(ORIGINAL);
+      expect(open).toHaveBeenCalledWith(ORIGINAL, container.querySelector('img'));
     });
 
     it('retries a failing thumb once via FilePath (name decoded), then moves on', async () => {

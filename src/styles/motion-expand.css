@@ -1,0 +1,61 @@
+/* Principle 2, expand the same element (design-language §8).
+   Landmark card -> landmark page: the tapped photo (view-transition-name
+   lm-hero, set by src/lib/viewTransition.js only while it runs) grows into
+   the page's hero photo. A critically damped spring (damping 1, response
+   0.24, settled in ~320 ms), sampled into linear() by src/lib/spring.js;
+   browsers without linear() get the close cubic-bezier. The rest of the
+   page crossfades in 180 ms. */
+::view-transition-group(lm-hero) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  animation-timing-function: linear(0, 0.1, 0.2876, 0.4736, 0.6273, 0.7438, 0.8276, 0.8858, 0.9254, 0.9517, 0.969, 0.9803, 0.9875, 0.9921, 0.9951, 0.9969, 1);
+}
+/* The card's square crop and the page's wide photo differ in shape: fill
+   the moving box and crop, instead of stretching either one. */
+::view-transition-old(lm-hero),
+::view-transition-new(lm-hero) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  overflow: clip;
+  animation-duration: 180ms;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+}
+/* The root crossfade already fades the new page in; its own page-in fade
+   would fade it twice. */
+html.vt-expand .app-main {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Lightbox grows out of its thumbnail (Lightbox.jsx): the black behind it,
+   the Close button and the credit line follow the same spring as the
+   photo, through --lb-p (0 closed, 1 open). Opacity only. */
+body .lightbox {
+  background: transparent;
+}
+.lightbox-backdrop {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: var(--lb-p, 1);
+}
+.lightbox .lightbox-close,
+.lightbox .lightbox-credit,
+.lightbox .lightbox-error {
+  opacity: var(--lb-p, 1);
+}
+/* Closing: on its way back to the thumbnail, it never takes a tap. */
+.lightbox.is-closing,
+.lightbox.is-closing * {
+  pointer-events: none;
+}

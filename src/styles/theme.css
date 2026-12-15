@@ -4015,10 +4015,10 @@ button.header-streak {
    only the crosshair reticle and Cancel/Done controls stay on screen. */
 body.pin-placing .app-header,
 body.pin-placing .where-am-i-row,
-body.lightbox-open .where-am-i-row,
+body.lightbox-covered .where-am-i-row,
 body.pin-placing .bottom-nav,
-body.lightbox-open .app-header,
-body.lightbox-open .bottom-nav {
+body.lightbox-covered .app-header,
+body.lightbox-covered .bottom-nav {
   display: none;
 }
 

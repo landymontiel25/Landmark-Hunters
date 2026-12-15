@@ -10,6 +10,7 @@ import './styles/apple-live.css';
 import './styles/new-ui-live.css';
 import './styles/motion-pulse.css';
 import './styles/motion-reveal.css';
+import './styles/motion-expand.css';
 import App from './App.jsx';
 import ErrorBoundary from './components/ErrorBoundary';
 import { capturePendingReferralFromUrl, routeReferralLinkToSignup } from './lib/referrals';

@@ -1,8 +1,9 @@
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
 import { usePlacePhoto } from '../lib/usePlacePhoto';
 import { usePhotoSwap } from '../lib/usePhotoSwap';
 import PlacePhotoCredit from './PlacePhotoCredit';
 import CommonsCredit, { commonsCreditFor as creditFor } from './CommonsCredit';
+import { heroMounted } from '../lib/viewTransition';
 import { placePhotoKey } from '../lib/placePhoto';
 import { usePhotoAttempts } from '../lib/usePhotoAttempts';
 import { photoFromPlace, photoFromSubject } from '../lib/photoFrom';
@@ -40,7 +41,13 @@ import { markPhotoSeen, revealPhoto, watchForReveal } from '../lib/maskReveal';
 // (maskReveal.js, 260 ms); a swap keeps its crossfade, a gallery's other
 // slides and a photo that loads off screen just appear. A hero that opens
 // the lightbox fades in instead, so every part of it takes the tap.
-export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', swipeable = false, myPhotos, onImageClick }) {
+export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', swipeable = false, myPhotos, onImageClick, heroName }) {
+  // Committed with the name: the view transition may capture the new
+  // screen now (viewTransition.js waits for this).
+  const heroElRef = useRef(null);
+  useLayoutEffect(() => {
+    if (heroName && heroElRef.current) heroMounted(heroName);
+  }, [heroName]);
   // The landmark page's photo (lg) fills the width up to 640px by 460px
   // (owner, 2026-10-18: "make the picture bigger"). A phone can't go wider,
   // so there it grows taller instead (0.9 of its width).
@@ -120,7 +127,7 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
               {...imgProps(src)}
               style={{ width: dims.width, height: dims.height, cursor: onImageClick ? 'zoom-in' : undefined }}
               {...(i === 0 ? loadAttrs : { loading: 'lazy' })}
-              onClick={onImageClick ? () => onImageClick(src) : undefined}
+              onClick={onImageClick ? (e) => onImageClick(src, e.currentTarget) : undefined}
             />
           ))}
         </div>
@@ -145,7 +152,7 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
           revealPhoto(e.currentTarget, place.photo.url, { tappable: !!onImageClick });
           swap.onShownLoad(place.photo.url);
         }}
-        onClick={onImageClick ? () => onImageClick(place.photo.url) : undefined}
+        onClick={onImageClick ? (e) => onImageClick(place.photo.url, e.currentTarget) : undefined}
         onError={place.onError}
       />
     );
@@ -157,7 +164,7 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
         {...imgProps(shown)}
         style={{ width: dims.width, height: dims.height, cursor: onImageClick ? 'zoom-in' : undefined }}
         {...loadAttrs}
-        onClick={onImageClick ? () => onImageClick(shown) : undefined}
+        onClick={onImageClick ? (e) => onImageClick(shown, e.currentTarget) : undefined}
       />
     );
   } else {
@@ -209,7 +216,8 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
   }
 
   return (
-    <div className={`postcard ${rotate === 'r' ? 'rot-r' : ''}`}>
+    // heroName: the view-transition-name a tapped card's photo grows into.
+    <div ref={heroElRef} className={`postcard ${rotate === 'r' ? 'rot-r' : ''}`} style={heroName ? { viewTransitionName: heroName } : undefined}>
       {body}
       {isStored && size !== 'sm' && creditFor(source, gallery ? images[shownIdx] : shown) && (
         <CommonsCredit credit={creditFor(source, gallery ? images[shownIdx] : shown)} subject={borrowed(gallery ? images[shownIdx] : shown)} className="place-photo-credit-caption" />

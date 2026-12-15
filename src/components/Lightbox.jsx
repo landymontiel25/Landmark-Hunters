@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import PlacePhotoCredit from './PlacePhotoCredit';
 import CommonsCredit from './CommonsCredit';
-import { rubberband } from '../lib/fluidSpring';
+import { Spring, SPRING, prefersReducedMotion, rubberband } from '../lib/fluidSpring';
+import { closeTarget, flipClip, flipTransform, mixView, viewTransform } from '../lib/lightboxFlip';
 
 // Full-screen photo viewer: solid black, above everything (header and nav
 // hidden), and the page behind it can't scroll while it's open. Pinch to zoom
@@ -12,6 +13,14 @@ import { rubberband } from '../lib/fluidSpring';
 // "via Google Maps" line has to show wherever the photo does);
 // `commonsCredit` is a stored Wikimedia Commons photo's credit (CommonsCredit),
 // shown as its "Photo: <author>, <license>" line.
+//
+// It opens by growing out of the thumbnail that was tapped (`origin`: that
+// element, or a DOMRect) and closes by flying back into it if it's still on
+// screen, else it fades (design-language §8, "Expand the same element").
+// One spring (damping 1, response 0.34) carries the photo and the black
+// behind it; a close or reopen mid-flight turns it around from where it is.
+// Closing never blocks a tap: the page is back at once and the photo on its
+// way home takes no touches. Reduce Motion: a 150 ms opacity crossfade.
 
 export const MAX_ZOOM = 5;
 const DOUBLE_TAP_ZOOM = 2.5;
@@ -28,9 +37,19 @@ function rubber(value, min, max, dim) {
   return value;
 }
 
+const FADE_MS = 150;
+
+// Where the thumbnail is now: an element is measured each time (it may have
+// moved or left the page), a rect is taken as given.
+function originRect(origin) {
+  if (!origin) return null;
+  if (typeof origin.getBoundingClientRect === 'function') return origin.isConnected === false ? null : origin.getBoundingClientRect();
+  return origin;
+}
+
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-export default function Lightbox({ src, alt = 'Photo', credit = null, commonsCredit = null, onClose }) {
+export default function Lightbox({ src, alt = 'Photo', credit = null, commonsCredit = null, origin = null, onClose }) {
   // A photo that can't load says so in words instead of a broken-image icon
   // on a black screen.
   const [failedSrc, setFailedSrc] = useState(null);
@@ -51,6 +70,10 @@ export default function Lightbox({ src, alt = 'Photo', credit = null, commonsCre
 
   // Lock the page: iOS ignores overflow:hidden on body, so pin the body
   // in place at the current scroll offset and put it back on close.
+  // ('lightbox-open' says a lightbox is up, for modalA11y. The header and tab
+  // bar are hidden by 'lightbox-covered' instead, only while the photo fully
+  // covers the page: hiding the sticky header reflows the page 76 px, which
+  // the flight to and from the thumbnail must never see.)
   useEffect(() => {
     if (!src) return;
     const y = window.scrollY;
@@ -67,20 +90,153 @@ export default function Lightbox({ src, alt = 'Photo', credit = null, commonsCre
       document.body.style.top = top;
       document.body.style.width = width;
       document.body.style.overflow = overflow;
-      document.body.classList.remove('lightbox-open');
+      document.body.classList.remove('lightbox-open', 'lightbox-covered');
       window.removeEventListener('keydown', onKey);
       window.scrollTo(0, y);
     };
   }, [src]);
 
-  // A new photo starts unzoomed.
+  // What's on screen: the open photo, or one on its way back after src went
+  // away (closing). Its words and thumbnail are kept for the trip home.
+  const last = useRef({ alt, credit, commonsCredit, origin });
+  if (src) last.current = { alt, credit, commonsCredit, origin };
   const [shownSrc, setShownSrc] = useState(src);
-  if (src !== shownSrc) {
+  const [closing, setClosing] = useState(false);
+  if (src && src !== shownSrc) {
+    // A new photo starts unzoomed.
     setShownSrc(src);
     setView({ s: 1, x: 0, y: 0, settling: false });
+    setClosing(false);
+  } else if (src && closing) {
+    // Opened again on its way out: it turns around.
+    setClosing(false);
+  } else if (!src && shownSrc && !closing) {
+    setClosing(true);
   }
 
-  if (!src) return null;
+  const rootRef = useRef(null);
+  // The open/close flight: p 0 (at the thumbnail, nothing behind) to 1
+  // (centered, black behind). from: the photo's place at p 0 (null: no
+  // thumbnail to grow from, so it fades); end: its place at p 1.
+  // clip: flipClip for `from`. open: heading for (or at) p 1.
+  const flight = useRef({ p: 1, from: null, clip: null, end: { x: 0, y: 0, s: 1 }, spring: null, waiting: false, fade: null, open: false });
+  const setFrom = (thumb, layout, target) => {
+    const f = flight.current;
+    f.from = target;
+    f.clip = target ? flipClip(thumb, layout, target.s) : null;
+  };
+  const cover = (on) => document.body.classList.toggle('lightbox-covered', on);
+  const paint = (p) => {
+    const f = flight.current;
+    f.p = p;
+    const k = Math.min(1, Math.max(0, p));
+    rootRef.current?.style.setProperty('--lb-p', String(k));
+    if (k >= 1 && f.open) cover(true);
+    const img = imgRef.current;
+    if (!img) return;
+    img.style.transform = viewTransform(f.from ? mixView(f.from, f.end, p) : f.end);
+    img.style.opacity = f.from || k >= 1 ? '' : String(k);
+    img.style.clipPath = f.from && f.clip && k < 1 ? `inset(${f.clip.y * (1 - k)}px ${f.clip.x * (1 - k)}px)` : '';
+  };
+  const springFor = () => {
+    const f = flight.current;
+    if (!f.spring) f.spring = new Spring(f.p, paint);
+    return f.spring;
+  };
+  // The photo's laid-out (untransformed) rect: centered on the stage.
+  const layoutRect = () => {
+    const img = imgRef.current;
+    const stage = stageRef.current;
+    if (!img || !stage || !img.offsetWidth || !img.offsetHeight) return null;
+    const r = stage.getBoundingClientRect();
+    const w = img.offsetWidth;
+    const h = img.offsetHeight;
+    return { left: r.left + r.width / 2 - w / 2, top: r.top + r.height / 2 - h / 2, width: w, height: h };
+  };
+  const finishClose = () => {
+    flight.current.fade = null;
+    setShownSrc(null);
+    setClosing(false);
+  };
+  // The photo's size is known once it has loaded: grow it from the
+  // thumbnail if the flight is still early enough to show it.
+  const onImgLoad = () => {
+    const f = flight.current;
+    if (!f.waiting) return;
+    f.waiting = false;
+    if (f.p < 0.5) {
+      const thumb = originRect(last.current.origin);
+      const layout = layoutRect();
+      setFrom(thumb, layout, flipTransform(thumb, layout));
+      paint(f.p);
+    }
+  };
+
+  // Open (src arrives), close (src goes) and turning around mid-flight.
+  useLayoutEffect(() => {
+    const f = flight.current;
+    const root = rootRef.current;
+    f.open = !!src;
+    // Closing: the page goes back to the layout the thumbnail was measured
+    // in before anything is measured again.
+    if (!src) cover(false);
+    if (prefersReducedMotion()) {
+      f.spring?.stop();
+      setFrom(null, null, null);
+      f.fade?.cancel?.();
+      f.fade = null;
+      if (src) {
+        // The header hides once the fade has covered the page.
+        f.open = false;
+        paint(1);
+        f.open = true;
+        const a = root?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, easing: 'ease-out' });
+        if (a) a.onfinish = () => f.open && cover(true);
+        else cover(true);
+      } else if (root && typeof root.animate === 'function') {
+        const a = root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_MS, easing: 'ease-out', fill: 'forwards' });
+        f.fade = a;
+        a.onfinish = () => f.fade === a && finishClose();
+      } else if (root) {
+        finishClose();
+      }
+      return;
+    }
+    if (!root) return;
+    const spring = springFor();
+    if (src) {
+      if (f.p >= 1 || !f.spring.frame) {
+        // A fresh open: from the thumbnail if the photo has a size yet,
+        // else as soon as it loads.
+        f.end = { x: 0, y: 0, s: 1 };
+        const to = layoutRect();
+        const thumb = originRect(last.current.origin);
+        setFrom(thumb, to, flipTransform(thumb, to));
+        f.waiting = !to;
+        spring.set(0);
+      }
+      spring.to(1, { ...SPRING.sheet, done: () => paint(1) });
+    } else {
+      // Back into the thumbnail if it's on screen, else fade where it is.
+      f.waiting = false;
+      f.end = { x: viewRef.current.x, y: viewRef.current.y, s: viewRef.current.s };
+      const thumb = originRect(last.current.origin);
+      const layout = layoutRect();
+      setFrom(thumb, layout, closeTarget(thumb, layout, window.innerWidth, window.innerHeight));
+      spring.to(0, { ...SPRING.sheet, done: finishClose });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [src]);
+  useEffect(
+    () => () => {
+      flight.current.spring?.stop();
+      document.body.classList.remove('lightbox-covered');
+    },
+    []
+  );
+
+  if (!shownSrc) return null;
+  const cur = src ? { src, alt, credit, commonsCredit } : { src: shownSrc, ...last.current };
 
   // How far the photo may move at scale s: half of how much it overflows the
   // screen on each axis (0 when it fits).
@@ -110,6 +266,12 @@ export default function Lightbox({ src, alt = 'Photo', credit = null, commonsCre
   };
 
   const onPointerDown = (e) => {
+    // A touch while it's still growing lands it, so the fingers get the photo.
+    const f = flight.current;
+    if (f.spring?.frame != null && src) {
+      f.spring.set(1);
+      paint(1);
+    }
     const g = gesture.current;
     // No pointer capture: the stage already fills the screen, and capture
     // would retarget a tap on the photo to the stage (which closes it).
@@ -198,7 +360,15 @@ export default function Lightbox({ src, alt = 'Photo', credit = null, commonsCre
 
   const zoomed = view.s > 1.01;
   return createPortal(
-    <div className={`lightbox ${zoomed ? 'is-zoomed' : ''}`} role="dialog" aria-modal="true" aria-label={alt}>
+    <div
+      ref={rootRef}
+      className={`lightbox ${zoomed ? 'is-zoomed' : ''} ${closing ? 'is-closing' : ''}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label={cur.alt}
+      aria-hidden={closing || undefined}
+    >
+      <div className="lightbox-backdrop" aria-hidden="true" />
       <div
         ref={stageRef}
         className="lightbox-stage"
@@ -209,7 +379,7 @@ export default function Lightbox({ src, alt = 'Photo', credit = null, commonsCre
         onPointerCancel={onPointerUp}
         onTouchMove={(e) => e.preventDefault()}
       >
-        {failedSrc === src ? (
+        {failedSrc === cur.src ? (
           <div className="lightbox-error" role="alert">
             <p>{'\u{1F4F7}'} This photo couldn't load. Check your connection and try again.</p>
             <button
@@ -227,19 +397,20 @@ export default function Lightbox({ src, alt = 'Photo', credit = null, commonsCre
           <img
             key={loadAttempt}
             ref={imgRef}
-            src={src}
-            alt={alt}
+            src={cur.src}
+            alt={cur.alt}
             draggable={false}
             referrerPolicy="no-referrer"
             className={view.settling ? 'is-settling' : ''}
             style={{ transform: `translate3d(${view.x}px, ${view.y}px, 0) scale(${view.s})` }}
-            onError={() => setFailedSrc(src)}
+            onLoad={onImgLoad}
+            onError={() => setFailedSrc(cur.src)}
             onTransitionEnd={() => viewRef.current.settling && setView((v) => ({ ...v, settling: false }))}
           />
         )}
       </div>
-      {credit && <PlacePhotoCredit photo={credit} className="lightbox-credit" />}
-      {!credit && commonsCredit && <CommonsCredit credit={commonsCredit} className="lightbox-credit" />}
+      {cur.credit && <PlacePhotoCredit photo={cur.credit} className="lightbox-credit" />}
+      {!cur.credit && cur.commonsCredit && <CommonsCredit credit={cur.commonsCredit} className="lightbox-credit" />}
       <button type="button" className="lightbox-close" onClick={onClose} aria-label="Close">
         {'\u{2715}'}
       </button>
