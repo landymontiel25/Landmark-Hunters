@@ -553,7 +553,7 @@ export default function Settings() {
             <SettingsGroup
               footer={
                 <>
-                  {bgLocationErr && <ErrorNotice compact message={bgLocationErr} />}
+                  {bgLocationErr && <ErrorNotice compact message={bgLocationErr} onRetry={toggleBackgroundLocation} />}
                   <p>
                     {backgroundLocationEnabled
                       ? "Mapr keeps learning your location even with the app closed, so it's already building picks for a new city the moment you land there, not just once you open the app. Uses iOS's \"Always\" location permission and some extra battery."
@@ -576,7 +576,7 @@ export default function Settings() {
           <SettingsGroup
             footer={
               <>
-                {pushErr && <ErrorNotice compact message={pushErr} />}
+                {pushErr && <ErrorNotice compact message={pushErr} onRetry={togglePushNotifications} />}
                 <p>
                   {pushNotificationsEnabled
                     ? 'Landmark Hunters can notify you even when the app is closed.'

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useFavorites } from '../lib/FavoritesContext';
 import { useToast } from '../lib/ToastContext';
 import { FAVORITE_NOTE_MAX } from '../lib/favorites';
@@ -11,6 +11,8 @@ export default function FavoriteNoteCard({ regionId, landmarkId }) {
   const fav = getFavorite(regionId, landmarkId);
   const [draft, setDraft] = useState(null);
   const [busy, setBusy] = useState(false);
+  // The latest save (with what's typed now), for the failure toast's Try again.
+  const saveRef = useRef(null);
   if (!fav) return null;
   const note = draft ?? fav.note ?? '';
   const dirty = draft !== null && draft !== (fav.note || '');
@@ -22,11 +24,12 @@ export default function FavoriteNoteCard({ regionId, landmarkId }) {
       setDraft(null);
       toast?.show('Note saved.', { tone: 'success', durationMs: 2000 });
     } catch {
-      toast?.show("Couldn't save your note. Try again.");
+      toast?.show("Couldn't save your note.", { actionLabel: 'Try again', onAction: () => saveRef.current?.() });
     } finally {
       setBusy(false);
     }
   };
+  saveRef.current = save;
 
   return (
     <div className="card section favorite-note" style={{ marginBottom: 16 }}>

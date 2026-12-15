@@ -4,6 +4,7 @@ import { useAuth } from '../lib/AuthContext';
 import { useMaprChat } from '../lib/MaprChatContext';
 import { useToast } from '../lib/ToastContext';
 import { friendlyError } from '../lib/friendlyError';
+import ErrorNotice from './ErrorNotice';
 import { matchesSearch } from '../lib/search';
 import { INSTRUCTIONS_MAX } from '../lib/maprChats';
 import AddMemberSheet from './AddMemberSheet';
@@ -285,7 +286,7 @@ export function ProjectEditor({ project, onClose }) {
 // other chats -- the same shape as Claude's sidebar.
 export default function MaprChatsPanel({ onClose }) {
   const { user } = useAuth();
-  const { chats, projects, activeChat, openChat, newChat, syncError } = useMaprChat();
+  const { chats, projects, activeChat, openChat, newChat, syncError, retrySync } = useMaprChat();
   const [q, setQ] = useState('');
   const [editing, setEditing] = useState(null); // project object, or 'new'
   const [openProjects, setOpenProjects] = useState(() => new Set(activeChat.projectId ? [activeChat.projectId] : []));
@@ -343,9 +344,11 @@ export default function MaprChatsPanel({ onClose }) {
           onChange={(e) => setQ(e.target.value)}
         />
         {syncError && (
-          <p className="screen-subtitle" style={{ color: 'var(--danger)' }}>
-            {friendlyError(syncError, "Couldn't sync your chats. They're safe on this device for now.")}
-          </p>
+          <ErrorNotice
+            compact
+            message={friendlyError(syncError, "Couldn't sync your chats. They're safe on this device for now.")}
+            onRetry={retrySync}
+          />
         )}
 
         {projects.length > 0 && <div className="mapr-chats-section">Projects</div>}

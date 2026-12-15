@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { goBack } from '../lib/goBack';
 import { useAuth } from '../lib/AuthContext';
@@ -67,6 +67,8 @@ export default function FriendProfile() {
   // once a friend request is out (just now, or already pending).
   const [rel, setRel] = useState({ uid: null, following: null, delta: 0, sent: false });
   const [followBusy, setFollowBusy] = useState(false);
+  // The latest relationship and actions, for a failure toast's Try again.
+  const latestRef = useRef(null);
   const period = periodNow();
   const myUid = user?.uid || null;
   const isFriend = friendUids.has(uid);
@@ -141,6 +143,10 @@ export default function FriendProfile() {
 
   const onRemove = async () => {
     if (!(await confirm({ title: `Remove ${name}?`, body: "You'll stop seeing each other's friends-only check-ins. You can send a new friend request later.", confirmLabel: 'Remove friend' }))) return;
+    await doRemove();
+  };
+  // Already confirmed: Try again re-sends it without asking again.
+  const doRemove = async () => {
     setBusy(true);
     try {
       await removeFriend(uid);
@@ -149,7 +155,7 @@ export default function FriendProfile() {
       navigate('/profile', { replace: true });
     } catch (e) {
       setBusy(false);
-      toast.show(friendlyError(e, `Couldn't remove ${name}. Try again.`));
+      toast.show(friendlyError(e, `Couldn't remove ${name}.`), { actionLabel: 'Try again', onAction: doRemove });
     }
   };
 
@@ -158,6 +164,9 @@ export default function FriendProfile() {
       ? ["They won't be able to see your reviews or send you friend requests, and this ends your friendship.", 'You can unblock them from Profile.']
       : ["They won't be able to see your reviews or send you friend requests.", 'You can unblock them from Profile.'];
     if (!(await confirm({ title: `Block ${name}?`, body, confirmLabel: 'Block' }))) return;
+    await doBlock();
+  };
+  const doBlock = async () => {
     setBusy(true);
     try {
       await blockUser(myUid, uid, state.profile?.username || null);
@@ -169,7 +178,7 @@ export default function FriendProfile() {
       navigate('/profile', { replace: true });
     } catch (e) {
       setBusy(false);
-      toast.show(friendlyError(e, `Couldn't block ${name}. Try again.`));
+      toast.show(friendlyError(e, `Couldn't block ${name}.`), { actionLabel: 'Try again', onAction: doBlock });
     }
   };
 
@@ -184,7 +193,11 @@ export default function FriendProfile() {
       await (next ? followUser(uid) : unfollowUser(uid));
     } catch (e) {
       patchRel((r) => ({ following: !next, delta: r.delta + (next ? -1 : 1) }));
-      toast.show(e?.userMessage || (next ? "Couldn't follow. Try again." : "Couldn't unfollow. Try again."));
+      toast.show(e?.userMessage || (next ? "Couldn't follow." : "Couldn't unfollow."), {
+        actionLabel: 'Try again',
+        // Only if nothing changed since: it re-sends the same follow or unfollow.
+        onAction: () => latestRef.current?.following === !next && latestRef.current.onFollow(),
+      });
     } finally {
       setFollowBusy(false);
     }
@@ -199,9 +212,13 @@ export default function FriendProfile() {
       await sendFriendRequest({ uid: myUid, username: myUsername, displayName: user.displayName, email: user.email }, { uid, ...state.profile });
     } catch (e) {
       patchRel(() => ({ sent: false }));
-      toast.show(friendlyError(e, `Couldn't send a friend request to ${name}.`));
+      toast.show(friendlyError(e, `Couldn't send a friend request to ${name}.`), {
+        actionLabel: 'Try again',
+        onAction: () => latestRef.current?.onAddFriend(),
+      });
     }
   };
+  latestRef.current = { following: relNow.following, onFollow, onAddFriend };
 
   const backButton = (
     <button type="button" className="btn btn-ghost btn-block back-sticky" style={{ marginBottom: 24 }} onClick={back}>

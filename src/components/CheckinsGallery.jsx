@@ -58,6 +58,8 @@ export default function CheckinsGallery({ user, claimedMap, navigate, totalPoint
   const [editValue, setEditValue] = useState('');
   const [editSaving, setEditSaving] = useState(false);
   const [editError, setEditError] = useState('');
+  // Set when the save itself failed (not a bad date), so Try again re-sends it.
+  const [editSaveFailed, setEditSaveFailed] = useState(false);
 
   const startEdit = (it) => {
     // Grid tiles have no room for the inline date/time editor -- hand off
@@ -78,11 +80,13 @@ export default function CheckinsGallery({ user, claimedMap, navigate, totalPoint
     // get back to the real instant.
     const date = fromZonedInputValue(editValue, regionTimezone(it.regionId, it.lng));
     if (Number.isNaN(date.getTime())) {
+      setEditSaveFailed(false);
       setEditError('Invalid date/time.');
       return;
     }
     setEditSaving(true);
     setEditError('');
+    setEditSaveFailed(false);
     try {
       await updateCheckinTimestamp(it.id, date);
       const seconds = Math.floor(date.getTime() / 1000);
@@ -91,7 +95,8 @@ export default function CheckinsGallery({ user, claimedMap, navigate, totalPoint
       );
       setEditingId(null);
     } catch (e) {
-      setEditError(friendlyError(e, "Couldn't save the new date. Try again."));
+      setEditSaveFailed(true);
+      setEditError(friendlyError(e, "Couldn't save the new date."));
     } finally {
       setEditSaving(false);
     }
@@ -320,11 +325,14 @@ export default function CheckinsGallery({ user, claimedMap, navigate, totalPoint
             <button type="button" className="btn btn-ghost btn-sm" disabled={editSaving} onClick={cancelEdit}>
               Cancel
             </button>
-            {editError && (
-              <span className="tag tag-error" style={{ fontSize: '0.7rem' }}>
-                {editError}
-              </span>
-            )}
+            {editError &&
+              (editSaveFailed ? (
+                <ErrorNotice compact message={editError} onRetry={editSaving ? undefined : () => saveEdit(it)} />
+              ) : (
+                <span className="tag tag-error" style={{ fontSize: '0.7rem' }}>
+                  {editError}
+                </span>
+              ))}
           </div>
         ) : (
           <div className="checkin-sub" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

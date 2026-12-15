@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { listFriends } from '../lib/friends';
+import ErrorNotice from './ErrorNotice';
 
 // The rating form's "@ Tag a friend" button (owner, 2026-10-18): tap it for
 // a dropdown of your friends; each one you tap is tagged (a chip, and
@@ -9,18 +10,20 @@ export default function TagFriendsPicker({ uid, tagged = [], onChange }) {
   const [open, setOpen] = useState(false);
   const [friends, setFriends] = useState(null); // null = not loaded yet
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const boxRef = useRef(null);
 
   useEffect(() => {
     if (!open || !uid || friends) return undefined;
     let cancelled = false;
+    setFailed(false);
     listFriends(uid)
       .then((list) => !cancelled && setFriends(list.map((f) => ({ uid: f.friend, name: f.friendName || 'friend' }))))
       .catch(() => !cancelled && setFailed(true));
     return () => {
       cancelled = true;
     };
-  }, [open, uid, friends]);
+  }, [open, uid, friends, attempt]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -51,7 +54,7 @@ export default function TagFriendsPicker({ uid, tagged = [], onChange }) {
       {open && (
         <div className="tag-friends-menu" role="listbox" aria-label="Your friends">
           {failed ? (
-            <div className="tag-friends-empty">Couldn't load your friends. Try again in a moment.</div>
+            <ErrorNotice compact message="Couldn't load your friends." onRetry={() => setAttempt((n) => n + 1)} />
           ) : friends === null ? (
             <div className="tag-friends-empty">Loading your friends…</div>
           ) : !friends.length ? (

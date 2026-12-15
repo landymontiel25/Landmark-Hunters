@@ -47,7 +47,28 @@
 
 .lightbox-error {
   color: #fff;
-  opacity: 0.8;
   text-align: center;
   padding: 0 24px;
+}
+
+.lightbox-error p {
+  margin: 0 0 14px;
+  /* Set here, not inherited: the light theme's paragraph color would win
+     and put black text on the viewer's black. */
+  color: #fff;
+  opacity: 0.8;
+}
+
+/* White on the viewer's black, in both themes. */
+.lightbox-retry {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
 }

@@ -196,14 +196,21 @@ export default function GroupTrip() {
   latestIds.current = { landmarkIds: landmarkIdsSafe, pending: pendingLandmarks };
   const fullOrder = (ids) =>
     withUnshownIds(ids, latestIds.current.landmarkIds, (id) => latestIds.current.pending[id] === false);
+  // The order last sent: a failed save's Try again re-sends its order only
+  // while no newer one has been sent since.
+  const lastOrderRef = useRef(null);
+  const saveOrder = (ids, failMessage) => {
+    lastOrderRef.current = ids;
+    const send = () =>
+      reorderGroupLandmarks(trip, ids).catch((e) =>
+        toast.show(friendlyError(e, failMessage), { actionLabel: 'Try again', onAction: () => lastOrderRef.current === ids && send() })
+      );
+    send();
+  };
   const { order: dragOrder, registerNode, startDrag, keyReorder, draggingId, dragY, shifts } = useDragReorder(stopIds, (newIds) => {
     // A refused/dropped write used to vanish silently, leaving the new order
     // on screen for you while everyone else (and a reopen) still had the old one.
-    if (trip) {
-      reorderGroupLandmarks(trip, fullOrder(newIds)).catch((e) =>
-        toast.show(friendlyError(e, "Couldn't save the new order. Try again."))
-      );
-    }
+    if (trip) saveOrder(fullOrder(newIds), "Couldn't save the new order.");
   });
   const orderedRoute = dragOrder.map((id) => stopsById[id]).filter(Boolean);
 
@@ -446,11 +453,7 @@ export default function GroupTrip() {
                     setSortPref('custom');
                     setEditing(false);
                   } else {
-                    if (trip) {
-                      reorderGroupLandmarks(trip, fullOrder(orderedRoute.map((s) => s.id))).catch((e) =>
-                        toast.show(friendlyError(e, "Couldn't save your list order. Try again."))
-                      );
-                    }
+                    if (trip) saveOrder(fullOrder(orderedRoute.map((s) => s.id)), "Couldn't save your list order.");
                     setEditing(true);
                   }
                 }}

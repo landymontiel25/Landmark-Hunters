@@ -15,6 +15,7 @@ import { useTodayKey } from '../lib/useTodayKey';
 import { useOptionalBadges } from '../lib/BadgesContext';
 import { msUntilStreakLapse, displayStreakCount, isDayHeld, PICKS_STREAK_THRESHOLD } from '../lib/streaks';
 import { Skeleton } from './Skeleton';
+import ErrorNotice from './ErrorNotice';
 import { useInStreakWarningWindow } from '../lib/useStreakWarning';
 
 function formatLeft(ms) {
@@ -323,6 +324,7 @@ function StandingsBadge() {
   // { uid, period, entries, me: { points, rank } } -- tagged so another
   // account's or period's numbers never show while the next ones load.
   const [board, setBoard] = useState(null);
+  const [boardAttempt, setBoardAttempt] = useState(0);
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const uid = user?.uid;
@@ -352,7 +354,7 @@ function StandingsBadge() {
       cancelled = true;
       unsub();
     };
-  }, [firebaseEnabled, uid, period]);
+  }, [firebaseEnabled, uid, period, boardAttempt]);
 
   if (!firebaseEnabled || !user) return null;
 
@@ -391,7 +393,14 @@ function StandingsBadge() {
               <Skeleton className="skeleton-inline" width={140} height={14} />
             </div>
           ) : current.failed ? (
-            <div>Couldn&apos;t load the standings. Try again in a moment.</div>
+            <ErrorNotice
+              compact
+              message="Couldn't load the standings."
+              onRetry={() => {
+                setBoard(null);
+                setBoardAttempt((n) => n + 1);
+              }}
+            />
           ) : (
             <>
               <div className="standings-me">
@@ -458,6 +467,7 @@ function ProfileMenu() {
   const { adminMode, canUseAdminMode } = useAdminMode();
   const navigate = useNavigate();
   const [me, setMe] = useState(null); // { points, rank } for the current week
+  const [meAttempt, setMeAttempt] = useState(0);
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -490,7 +500,7 @@ function ProfileMenu() {
       cancelled = true;
       unsub();
     };
-  }, [firebaseEnabled, user]);
+  }, [firebaseEnabled, user, meAttempt]);
 
   useEffect(() => {
     if (!firebaseEnabled || !user) {
@@ -543,9 +553,13 @@ function ProfileMenu() {
               <div className="points-popover-joined">This Week</div>
               {/* Before the weekly board's first snapshot, "— · 0 pts" would read
                   as a real (and discouraging) answer -- show a placeholder instead. */}
-              {me ? (
+              {me?.failed ? (
+                <div className="points-popover-error">
+                  <ErrorNotice compact message="Couldn't load this week's rank." onRetry={() => setMeAttempt((n) => n + 1)} />
+                </div>
+              ) : me ? (
                 <div>
-                  {'\u{1F3C6}'} {me.failed ? "Couldn't load this week's rank" : <>{me.rank ? `#${me.rank}` : '—'} {'·'} {me.points.toLocaleString()} pts</>}
+                  {'\u{1F3C6}'} {me.rank ? `#${me.rank}` : '—'} {'·'} {me.points.toLocaleString()} pts
                 </div>
               ) : (
                 <div role="status" aria-live="polite" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

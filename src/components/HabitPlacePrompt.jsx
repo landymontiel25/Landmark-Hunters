@@ -18,6 +18,7 @@ import {
   markClusterAdded,
   dismissCluster,
 } from '../lib/habitTracking';
+import ErrorNotice from './ErrorNotice';
 
 const RECORD_THROTTLE_MS = 60 * 1000; // one GPS fix folded in per minute is plenty for daily-habit clustering
 const ALREADY_TRACKED_RADIUS_METERS = 80;
@@ -213,9 +214,7 @@ export default function HabitPlacePrompt() {
               No thanks
             </button>
             {relatedError && (
-              <p className="screen-subtitle" style={{ marginTop: 8 }}>
-                Couldn't add that one -- you can still find it and add it from the map.
-              </p>
+              <ErrorNotice compact message="Couldn't add that one. You can also find it and add it from the map." onRetry={addRelatedStop} />
             )}
           </div>
         )}

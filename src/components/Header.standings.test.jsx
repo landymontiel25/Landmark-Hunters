@@ -8,7 +8,8 @@ import { MemoryRouter } from 'react-router-dom';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-const { boards, asked, auth } = vi.hoisted(() => ({
+const { boards, asked, auth, fail } = vi.hoisted(() => ({
+  fail: { on: false },
   // One stable object, like the real AuthContext (a new one each render
   // re-runs every effect keyed on user).
   auth: { user: { uid: 'me' }, firebaseEnabled: true },
@@ -32,9 +33,10 @@ vi.mock('../lib/soloStreaks', () => ({
   subscribeMySoloStreak: () => () => {},
 }));
 vi.mock('../lib/leaderboard', () => ({
-  subscribeLeaderboard: (period, onData) => {
+  subscribeLeaderboard: (period, onData, _limit, onError) => {
     asked.push(period);
-    onData(boards[period] || []);
+    if (fail.on) onError?.(new Error('offline'));
+    else onData(boards[period] || []);
     return () => {};
   },
   rankOf: (entries, idx) => entries.findIndex((x) => x.points === entries[idx].points) + 1,
@@ -70,5 +72,45 @@ describe('Header standings badge', () => {
     expect(badge.textContent).toContain('900');
     const { readPersisted } = await import('../lib/usePersistentState');
     expect(readPersisted('leaderboard.period')).toBe('monthly');
+  });
+
+  it('standings that failed to load have Try again, which reads the board again', async () => {
+    // The first test's popover (a portal on body) is still there.
+    document.body.innerHTML = '';
+    fail.on = true;
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    await act(async () => createRoot(container).render(<MemoryRouter><Header /></MemoryRouter>));
+    await act(async () => container.querySelector('.header-standings').click());
+    const pop = document.querySelector('.standings-pop');
+    expect(pop.textContent).toContain("Couldn't load the standings");
+    fail.on = false;
+    const before = asked.length;
+    const retry = [...pop.querySelectorAll('button')].find((b) => /try again/i.test(b.textContent));
+    await act(async () => retry.click());
+    expect(asked.length).toBeGreaterThan(before);
+    expect(document.querySelector('.standings-pop').textContent).not.toContain("Couldn't load the standings");
+    expect(document.querySelector('.standings-pop .standings-me-rank')).toBeTruthy();
+  });
+
+  it("the profile menu's This Week rank error sits in its own cell, compact, with Try again", async () => {
+    document.body.innerHTML = '';
+    fail.on = true;
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    await act(async () => createRoot(container).render(<MemoryRouter><Header /></MemoryRouter>));
+    await act(async () => container.querySelector('.profile-menu-trigger').click());
+    const cell = document.querySelector('.profile-menu .points-popover .points-popover-error');
+    expect(cell).toBeTruthy();
+    const notice = cell.querySelector('.error-notice');
+    expect(notice.classList.contains('error-notice-compact')).toBe(true);
+    expect(notice.textContent).toContain("Couldn't load this week's rank.");
+    // The rest of the menu is still there beside it.
+    expect(document.querySelector('.points-popover-joined').textContent).toBe('This Week');
+    fail.on = false;
+    const before = asked.length;
+    await act(async () => cell.querySelector('.error-notice-retry').click());
+    expect(asked.length).toBeGreaterThan(before);
+    expect(document.querySelector('.points-popover-error')).toBeNull();
   });
 });

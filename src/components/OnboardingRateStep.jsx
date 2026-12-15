@@ -37,6 +37,8 @@ export default function OnboardingRateStep({ lovedTags = [], onDone, onLater }) 
   const [skipped, setSkipped] = useState([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  // The tier whose save failed, so Try again re-sends that same rating.
+  const [failedTier, setFailedTier] = useState(null);
   // Whether the account was already at the bar when ratings first loaded.
   const [alreadyDone, setAlreadyDone] = useState(null);
 
@@ -87,6 +89,7 @@ export default function OnboardingRateStep({ lovedTags = [], onDone, onLater }) 
       hapticSuccess();
       reload().catch(() => {});
     } catch (e) {
+      setFailedTier(tier);
       setError(e);
     } finally {
       setSaving(false);
@@ -156,7 +159,13 @@ export default function OnboardingRateStep({ lovedTags = [], onDone, onLater }) 
         </p>
       )}
 
-      {error && <ErrorNotice compact message={friendlyError(error, "Couldn't save that. Try again.")} />}
+      {error && (
+        <ErrorNotice
+          compact
+          message={friendlyError(error, "Couldn't save that. Try again.")}
+          onRetry={failedTier ? () => rate(failedTier) : undefined}
+        />
+      )}
 
       {place && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>

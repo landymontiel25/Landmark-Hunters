@@ -41,6 +41,9 @@ import { success as hapticSuccess } from '../lib/haptics';
 // A guest's check-in (iPhone app, before sign-up) is verified but its points
 // are held until the account is created (api/verify-checkin.js answers
 // held: true), so the panel says that instead of "+N pts".
+// A background upload that failed for good (shown with Try again).
+const photosFailedMessage = (n) =>
+  n > 1 ? "Some photos couldn't upload. Try again, or add them from the landmark page." : "Your photo couldn't upload. Try again, or add it from the landmark page.";
 const heldPointsMessage = (n) => `Your ${n} points are waiting — they're added when you create your account.`;
 
 export default function CheckInReview() {
@@ -72,6 +75,14 @@ export default function CheckInReview() {
   // A tip is being shared: the sheet stays open until it answers.
   const [tipBusy, setTipBusy] = useState(false);
   const [msg, setMsg] = useState(null);
+  // { msg, retry }: a message that's a failure shows Try again, but only
+  // while it's still the one on screen.
+  const [msgRetry, setMsgRetry] = useState(null);
+  const failMsg = (m, retry) => {
+    setMsg(m);
+    setMsgRetry({ msg: m, retry });
+  };
+  const retryFor = (m) => (msgRetry && msgRetry.msg === m ? msgRetry.retry : null);
   // The check-in write itself failed: shown with Try again, and everything
   // you picked (rating, comment, photos) stays in the form.
   const [postError, setPostError] = useState(null);
@@ -187,13 +198,37 @@ export default function CheckInReview() {
     try {
       f = await pickPhoto();
     } catch (e) {
-      setMsg(friendlyError(e, "Couldn't use that photo. Try another one."));
+      failMsg(friendlyError(e, "Couldn't use that photo. Try again, or pick another one."), onPhoto);
       return;
     }
     if (f && photoFiles.length < 3) {
       setPhotoFiles((prev) => (prev.length < 3 ? [...prev, f] : prev));
       setPhotoPreviews((prev) => (prev.length < 3 ? [...prev, makePreview(f)] : prev));
     }
+  };
+  // Puts photos on the check-in doc, one after another. No connection: each
+  // waits on this phone and uploads on its own. Returns what didn't go.
+  const attachPhotos = async (checkIn, files) => {
+    const failed = [];
+    let queued = false;
+    for (const f of files) {
+      try {
+        await attachCheckinPhoto(user.uid, checkIn.id, f);
+      } catch (err) {
+        if (!err?.userMessage && (await queueCheckinPhoto({ userId: user.uid, landmarkId: checkIn.id, landmarkName: checkIn.name, file: f }).catch(() => null))) queued = true;
+        else failed.push(f);
+      }
+    }
+    return { failed, queued };
+  };
+  // Try again on "couldn't upload": sends just the photos that failed.
+  const retryPhotos = async (checkIn, files) => {
+    setMsg(null);
+    const { failed, queued } = await attachPhotos(checkIn, files);
+    await reloadMyPhotos().catch(() => {});
+    if (currentCheckIn.current !== checkIn) return;
+    if (failed.length) failMsg(photosFailedMessage(failed.length), () => retryPhotos(checkIn, failed));
+    else setMsg(queued ? PHOTO_QUEUED_MESSAGE : files.length > 1 ? 'Your photos are added.' : 'Your photo is added.');
   };
   const removePhoto = (i) => {
     releasePreview(photoPreviews[i]);
@@ -265,8 +300,10 @@ export default function CheckInReview() {
     const thisCheckIn = justCheckedIn;
     // A place's own bonus (the Alhambra Water Tower's 1,000), once per account.
     if (!ratingOnly) claimLandmarkBonusAndTell(thisCheckIn, toast);
-    const setBgMsg = (m) => {
-      if (currentCheckIn.current === thisCheckIn) setMsg(m);
+    const setBgMsg = (m, retry) => {
+      if (currentCheckIn.current !== thisCheckIn) return;
+      if (retry) failMsg(m, retry);
+      else setMsg(m);
     };
 
     if (rateable) {
@@ -291,17 +328,8 @@ export default function CheckInReview() {
         .catch(async (e) => {
           if (!photoFiles.length || !/holds up to|the most it can hold/.test(String(e?.message || ''))) throw e;
           const res = await save([]);
-          let photoFailed = false;
-          let photoQueued = false;
-          for (const f of photoFiles) {
-            try {
-              await attachCheckinPhoto(user.uid, justCheckedIn.id, f);
-            } catch (err) {
-              if (!err?.userMessage && (await queueCheckinPhoto({ userId: user.uid, landmarkId: justCheckedIn.id, landmarkName: justCheckedIn.name, file: f }).catch(() => null))) photoQueued = true;
-              else photoFailed = true;
-            }
-          }
-          return { ...res, photoFailed, photoQueued: photoQueued || res.photoQueued };
+          const { failed, queued: photoQueued } = await attachPhotos(thisCheckIn, photoFiles);
+          return { ...res, photoFailed: failed.length > 0, failedPhotos: failed, photoQueued: photoQueued || res.photoQueued };
         })
         .then(async (res) => {
           if (res?.queued) {
@@ -317,7 +345,7 @@ export default function CheckInReview() {
           unmarkDraftSubmitting(draftKey);
           await Promise.all([reloadRatings(), reloadMyPhotos()]).catch(() => {});
           if (res?.photoQueued) setBgMsg(PHOTO_QUEUED_MESSAGE);
-          else if (res?.photoFailed) setBgMsg("Your photo couldn't upload. You can add it again from the landmark page.");
+          else if (res?.photoFailed) setBgMsg(photosFailedMessage(res.failedPhotos.length), () => retryPhotos(thisCheckIn, res.failedPhotos));
           else if (photoFiles.length && !ratingOnly) askPhotoBonus(justCheckedIn.id);
         })
         .catch(async (e) => {
@@ -336,19 +364,10 @@ export default function CheckInReview() {
       // No rating here, so the photo lives on the check-in doc instead.
       // Every photo picked, one after another -- not just the first.
       (async () => {
-        let failed = false;
-        let queued = false;
-        for (const f of photoFiles) {
-          try {
-            await attachCheckinPhoto(user.uid, justCheckedIn.id, f);
-          } catch (err) {
-            // No connection: it waits on this phone and uploads on its own.
-            if (!err?.userMessage && (await queueCheckinPhoto({ userId: user.uid, landmarkId: justCheckedIn.id, landmarkName: justCheckedIn.name, file: f }).catch(() => null))) queued = true;
-            else failed = true;
-          }
-        }
+        const { failed: failedPhotos, queued } = await attachPhotos(thisCheckIn, photoFiles);
+        const failed = failedPhotos.length > 0;
         await reloadMyPhotos().catch(() => {});
-        if (failed) setBgMsg("Some photos couldn't upload. You can add them again from the landmark page.");
+        if (failed) setBgMsg(photosFailedMessage(failedPhotos.length), () => retryPhotos(thisCheckIn, failedPhotos));
         else if (queued) setBgMsg(PHOTO_QUEUED_MESSAGE);
         if (!ratingOnly && (!failed || photoFiles.length > 1)) askPhotoBonus(justCheckedIn.id);
       })();
@@ -406,11 +425,14 @@ export default function CheckInReview() {
                 {presenceLabel(presenceResult)}
               </p>
             )}
-            {msg && (
-              <p className="screen-subtitle" style={{ marginTop: 8, marginBottom: 0 }}>
-                {msg}
-              </p>
-            )}
+            {msg &&
+              (retryFor(msg) ? (
+                <ErrorNotice compact message={msg} onRetry={retryFor(msg)} />
+              ) : (
+                <p className="screen-subtitle" style={{ marginTop: 8, marginBottom: 0 }}>
+                  {msg}
+                </p>
+              ))}
             {/* The place's mission (the Abacos), unlocked now that the check-in posted,
                 and right away for one saved offline too (it ships with the app;
                 the answer is checked once the check-in syncs). */}
@@ -519,11 +541,14 @@ export default function CheckInReview() {
               </div>
             )}
 
-            {msg && (
-              <p className="screen-subtitle" style={{ marginTop: 8, marginBottom: 0 }}>
-                {msg}
-              </p>
-            )}
+            {msg &&
+              (retryFor(msg) ? (
+                <ErrorNotice compact message={msg} onRetry={retryFor(msg)} />
+              ) : (
+                <p className="screen-subtitle" style={{ marginTop: 8, marginBottom: 0 }}>
+                  {msg}
+                </p>
+              ))}
             {!ratingOnly && isOffline() && (
               <p className="screen-subtitle offline-checkin-hint" role="note" style={{ marginTop: 8, marginBottom: 0 }}>
                 {OFFLINE_HINT}
@@ -532,7 +557,7 @@ export default function CheckInReview() {
             {postError && (
               <ErrorNotice
                 compact
-                message={friendlyError(postError, "Couldn't check in. Nothing was counted — try again.")}
+                message={friendlyError(postError, "Couldn't check in. Nothing was counted. Try again.")}
                 onRetry={submit}
               />
             )}

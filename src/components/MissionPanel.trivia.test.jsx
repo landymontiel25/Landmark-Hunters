@@ -64,4 +64,17 @@ describe('trivia answer feedback (owner, 2026-11-23, 2026-11-25)', () => {
     expect(el.querySelector('.is-right')).toBeNull();
     expect(el.textContent).toContain('Not this time. One answer per place.');
   });
+  it("an answer that couldn't be checked has Try again, which sends the same answer", async () => {
+    server = null;
+    submitMissionAnswer.mockReset();
+    submitMissionAnswer.mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ correct: true, awarded: 10, answer: 1, picked: 1 });
+    const el = await render();
+    await act(async () => opts(el)[1].click());
+    expect(el.textContent).toContain("Couldn't check your answer");
+    const retry = [...el.querySelectorAll('button')].find((b) => /try again/i.test(b.textContent));
+    await act(async () => retry.click());
+    expect(submitMissionAnswer).toHaveBeenCalledTimes(2);
+    expect(submitMissionAnswer.mock.calls[1][1]).toBe(1);
+    expect(opts(el)[1].className).toContain('is-right');
+  });
 });

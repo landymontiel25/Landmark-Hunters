@@ -208,4 +208,32 @@ describe('Mapr chats', () => {
     await wait();
     expect(docs.get(id).messages.at(-1).text).toBe('Answer two');
   });
+
+  it("retrySync sends the open chat's failed save again and clears the error", async () => {
+    store.saveChat.mockRejectedValueOnce(new Error('offline'));
+    await say('Saved later');
+    await wait();
+    expect(ctx.syncError).toBeTruthy();
+    expect(docs.size).toBe(0);
+    await act(() => ctx.retrySync());
+    await wait();
+    expect(store.saveChat).toHaveBeenCalledTimes(2);
+    expect(ctx.syncError).toBe(null);
+    expect([...docs.values()][0].messages.at(-1).text).toBe('Saved later');
+  });
+
+  it("retrySync re-sends a failed write to a chat that isn't on screen", async () => {
+    await say('Where should I eat?');
+    await wait();
+    const asked = ctx.activeChat.id;
+    await act(() => ctx.newChat());
+    store.saveChatMessages.mockRejectedValueOnce(new Error('offline'));
+    await act(() => ctx.setMessagesFor(asked, (cur) => [...cur, { role: 'assistant', text: 'Try Dunkin' }]));
+    await wait(50);
+    expect(ctx.syncError).toBeTruthy();
+    await act(() => ctx.retrySync());
+    await wait(50);
+    expect(docs.get(asked).messages.at(-1).text).toBe('Try Dunkin');
+    expect(ctx.syncError).toBe(null);
+  });
 });

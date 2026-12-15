@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 
@@ -45,5 +45,62 @@ describe('AvatarEditor', () => {
     expect(onClose).toHaveBeenCalled();
     expect(removeAvatar).not.toHaveBeenCalled();
     expect(saveAvatar).not.toHaveBeenCalled();
+  });
+
+  describe('Try again', () => {
+    // jsdom has no image decoding or canvas: a stand-in Image that fails the
+    // first time when told to, and a canvas that hands back a blob.
+    const images = { failNext: false };
+    const RealImage = globalThis.Image;
+    beforeAll(() => {
+      globalThis.Image = class {
+        naturalWidth = 400;
+        naturalHeight = 300;
+        set src(v) {
+          const fail = images.failNext;
+          images.failNext = false;
+          setTimeout(() => (fail ? this.onerror?.() : this.onload?.()), 0);
+        }
+      };
+      URL.createObjectURL = () => 'blob:pic';
+      URL.revokeObjectURL = () => {};
+      HTMLCanvasElement.prototype.getContext = () => ({ drawImage: () => {} });
+      HTMLCanvasElement.prototype.toBlob = (cb) => cb(new Blob(['jpeg'], { type: 'image/jpeg' }));
+    });
+    afterAll(() => {
+      globalThis.Image = RealImage;
+    });
+    const pick = async () => {
+      const input = document.body.querySelectorAll('input[type=file]')[1];
+      const file = new File(['x'], 'me.jpg', { type: 'image/jpeg' });
+      Object.defineProperty(input, 'files', { value: [file], configurable: true });
+      await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })));
+      await act(async () => new Promise((r) => setTimeout(r, 5)));
+    };
+    const tryAgain = () => [...document.body.querySelectorAll('button')].find((b) => /try again/i.test(b.textContent));
+
+    it('a photo that failed to open opens again', async () => {
+      images.failNext = true;
+      await render();
+      await pick();
+      expect(document.body.textContent).toContain("Couldn't open that photo");
+      await act(async () => tryAgain().click());
+      await act(async () => new Promise((r) => setTimeout(r, 5)));
+      expect(document.body.textContent).toContain('Move and zoom');
+      expect(document.body.textContent).not.toContain("Couldn't open that photo");
+    });
+
+    it("a picture that didn't save is sent again", async () => {
+      saveAvatar.mockRejectedValueOnce(new Error('offline')).mockResolvedValue('https://x/a.jpg');
+      const onSaved = vi.fn();
+      await render({ onSaved });
+      await pick();
+      await act(async () => button('Save').click());
+      expect(document.body.textContent).toContain("Couldn't save your picture");
+      await act(async () => tryAgain().click());
+      expect(saveAvatar).toHaveBeenCalledTimes(2);
+      expect(saveAvatar.mock.calls[1][0]).toBe('u1');
+      expect(onSaved).toHaveBeenCalledWith('https://x/a.jpg');
+    });
   });
 });

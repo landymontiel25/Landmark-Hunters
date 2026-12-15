@@ -4,6 +4,7 @@ import { useAuth } from '../lib/AuthContext';
 import { useFriends } from '../lib/FriendsContext';
 import AvatarEditor from '../components/AvatarEditor';
 import UserAvatar from '../components/UserAvatar';
+import ErrorNotice from '../components/ErrorNotice';
 import { removeAvatar, saveAvatar } from '../lib/avatar';
 import {
   getUserProfile,
@@ -126,6 +127,8 @@ function Form({ user, pub, myProfile, setUsername, onDone }) {
   // the field shows is worked out from these and what's typed now.
   const [lookup, setLookup] = useState(null);
   const [claimError, setClaimError] = useState(null);
+  // Bumped by the name check's Try again, to look the same name up again.
+  const [checkAttempt, setCheckAttempt] = useState(0);
   const shapeProblem = handleChanged ? usernameProblem(handle) : '';
   let handleState;
   if (!handleChanged) handleState = { status: 'idle', suggestions: [] };
@@ -156,7 +159,7 @@ function Form({ user, pub, myProfile, setUsername, onDone }) {
       live = false;
       clearTimeout(timer);
     };
-  }, [handle, handleChanged, shapeProblem, user.uid]);
+  }, [handle, handleChanged, shapeProblem, user.uid, checkAttempt]);
 
   // The picture waits for Save like everything else: undefined is no change,
   // null is "remove it", { blob, url } is a new one (url previews it here).
@@ -269,6 +272,10 @@ function Form({ user, pub, myProfile, setUsername, onDone }) {
           locked={unlock}
           state={handleState}
           onChange={(v) => setHandle(normalizeUsername(v).replace(/\s/g, ''))}
+          onRetryCheck={() => {
+            setLookup(null);
+            setCheckAttempt((n) => n + 1);
+          }}
         />
 
         <Field id="ep-bio" label="Bio" error={problems.bio} counter={`${details.bio.length}/${BIO_MAX}`}>
@@ -365,7 +372,7 @@ function Field({ id, label, error, hint, counter, children }) {
   );
 }
 
-function HandleField({ handle, locked, state, onChange }) {
+function HandleField({ handle, locked, state, onChange, onRetryCheck }) {
   let note = null;
   if (locked) {
     note = <span className="ep-hint">You can change this again on {formatUnlockDate(locked)}.</span>;
@@ -386,7 +393,7 @@ function HandleField({ handle, locked, state, onChange }) {
       </span>
     );
   } else if (state.status === 'error') {
-    note = <span className="ep-error">Couldn't check that name. Check your connection.</span>;
+    note = <ErrorNotice compact message="Couldn't check that name. Check your connection." onRetry={onRetryCheck} />;
   } else {
     note = <span className="ep-hint">You can change it once every {USERNAME_COOLDOWN_DAYS} days.</span>;
   }

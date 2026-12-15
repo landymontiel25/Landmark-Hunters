@@ -22,6 +22,8 @@ export default function FollowButton({ uid, profile: given = null, compact = fal
   const [following, setFollowing] = useState(null); // null = not known yet
   const [busy, setBusy] = useState(false);
   const [count, setCount] = useState(null);
+  // The latest state and toggle, for the failure toast's Try again.
+  const latestRef = useRef(null);
   const isMe = user?.uid === uid;
 
   useEffect(() => {
@@ -101,11 +103,16 @@ export default function FollowButton({ uid, profile: given = null, compact = fal
     } catch (e) {
       setFollowing(!next);
       setCount((c) => Math.max(0, c + (next ? -1 : 1)));
-      toast?.show?.(e?.userMessage || (next ? "Couldn't follow. Try again." : "Couldn't unfollow. Try again."));
+      toast?.show?.(e?.userMessage || (next ? "Couldn't follow." : "Couldn't unfollow."), {
+        actionLabel: 'Try again',
+        // Only if nothing changed since: it re-sends the same follow or unfollow.
+        onAction: () => latestRef.current?.following === !next && latestRef.current.toggle(),
+      });
     } finally {
       setBusy(false);
     }
   };
+  latestRef.current = { following, toggle };
 
   return (
     <span className="follow-row" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>

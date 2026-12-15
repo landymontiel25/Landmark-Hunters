@@ -234,6 +234,16 @@ describe('MyStreaks', () => {
     expect(container.textContent).toMatch(/couldn't load today's ratings/i);
   });
 
+  it("Try again on today's ratings subscribes again", async () => {
+    entriesShouldError = true;
+    await openStreak();
+    entriesShouldError = false;
+    const retry = [...container.querySelectorAll('button')].find((b) => /try again/i.test(b.textContent));
+    await act(async () => retry.click());
+    expect(container.textContent).not.toMatch(/couldn't load today's ratings/i);
+    expect(entriesListener).toBeTruthy();
+  });
+
   it('lets you tap a card to see the landmark itself', async () => {
     await openStreak();
     const main = container.querySelector('.mapr-pick-main');
