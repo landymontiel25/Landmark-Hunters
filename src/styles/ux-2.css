@@ -53,6 +53,9 @@
 
 .lightbox-error p {
   margin: 0 0 14px;
+  /* Set here, not inherited: the light theme's paragraph color would win
+     and put black text on the viewer's black. */
+  color: #fff;
   opacity: 0.8;
 }
 

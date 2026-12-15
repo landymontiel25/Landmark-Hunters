@@ -554,7 +554,9 @@ function ProfileMenu() {
               {/* Before the weekly board's first snapshot, "— · 0 pts" would read
                   as a real (and discouraging) answer -- show a placeholder instead. */}
               {me?.failed ? (
-                <ErrorNotice compact message="Couldn't load this week's rank." onRetry={() => setMeAttempt((n) => n + 1)} />
+                <div className="points-popover-error">
+                  <ErrorNotice compact message="Couldn't load this week's rank." onRetry={() => setMeAttempt((n) => n + 1)} />
+                </div>
               ) : me ? (
                 <div>
                   {'\u{1F3C6}'} {me.rank ? `#${me.rank}` : '—'} {'·'} {me.points.toLocaleString()} pts

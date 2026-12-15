@@ -2363,6 +2363,38 @@ button.header-streak {
   color: var(--text-primary);
 }
 
+/* The profile menu never runs past the screen's edge. */
+.profile-menu .points-popover {
+  max-width: calc(100vw - 24px);
+}
+/* "Couldn't load this week's rank" with Try again, inside the menu's This
+   Week cell: it wraps to the cell's width (text, then the button below)
+   instead of stretching the one-line popover off the left of the screen. */
+.points-popover-error {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+}
+.points-popover-error .error-notice {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  margin: 4px 0 0;
+  padding: 8px 10px;
+}
+/* The cell already leads with the trophy. */
+.points-popover-error .error-notice-icon {
+  display: none;
+}
+.points-popover-error .error-notice-text {
+  min-width: 0;
+  font-size: 0.8rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
 /* Same floating-popover language as .points-popover, but for wrapping
    paragraph/list content instead of a one-line stat -- anchored under the
    Profile "day streak" stat tile specifically, not the whole stats row. */

@@ -92,4 +92,25 @@ describe('Header standings badge', () => {
     expect(document.querySelector('.standings-pop').textContent).not.toContain("Couldn't load the standings");
     expect(document.querySelector('.standings-pop .standings-me-rank')).toBeTruthy();
   });
+
+  it("the profile menu's This Week rank error sits in its own cell, compact, with Try again", async () => {
+    document.body.innerHTML = '';
+    fail.on = true;
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    await act(async () => createRoot(container).render(<MemoryRouter><Header /></MemoryRouter>));
+    await act(async () => container.querySelector('.profile-menu-trigger').click());
+    const cell = document.querySelector('.profile-menu .points-popover .points-popover-error');
+    expect(cell).toBeTruthy();
+    const notice = cell.querySelector('.error-notice');
+    expect(notice.classList.contains('error-notice-compact')).toBe(true);
+    expect(notice.textContent).toContain("Couldn't load this week's rank.");
+    // The rest of the menu is still there beside it.
+    expect(document.querySelector('.points-popover-joined').textContent).toBe('This Week');
+    fail.on = false;
+    const before = asked.length;
+    await act(async () => cell.querySelector('.error-notice-retry').click());
+    expect(asked.length).toBeGreaterThan(before);
+    expect(document.querySelector('.points-popover-error')).toBeNull();
+  });
 });
