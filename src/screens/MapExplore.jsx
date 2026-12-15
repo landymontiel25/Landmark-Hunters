@@ -29,6 +29,7 @@ import { useAdminMode } from '../lib/AdminModeContext';
 import { useLandmarkEdits } from '../lib/LandmarkEditsContext';
 import MapCategoryBar, { passesMapCategories } from '../components/MapCategoryBar';
 import { setMapCardOpen, cardPanPadding } from '../lib/mapCardFocus';
+import { flyMap, mapAnimate } from '../lib/mapMotion';
 import MapDrawOverlay from '../components/MapDrawOverlay';
 import { inArea } from '../lib/cityScope';
 import { setMapView } from '../lib/nearestCity';
@@ -359,7 +360,7 @@ function LocateControl({ coords, radiusMiles, locationOff, onRetry }) {
       disabled={!coords && !locationOff}
       title={label}
       aria-label={label}
-      onClick={() => (coords ? map.flyTo([coords.lat, coords.lng], zoomForRadiusMiles(map, coords.lat, radiusMiles)) : onRetry?.())}
+      onClick={() => (coords ? flyMap(map, [coords.lat, coords.lng], zoomForRadiusMiles(map, coords.lat, radiusMiles)) : onRetry?.())}
     >
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z" transform="rotate(45 12 12)" />
@@ -428,7 +429,7 @@ function FollowUser({ pos, following, onUserPan }) {
   useMapEvents({ dragstart: onUserPan });
   useEffect(() => {
     if (!following || !pos) return;
-    map.setView([pos.lat, pos.lng], Math.max(map.getZoom(), 17), { animate: true });
+    map.setView([pos.lat, pos.lng], Math.max(map.getZoom(), 17), { animate: mapAnimate() });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, pos?.lat, pos?.lng, following]);
   return null;
@@ -1075,7 +1076,7 @@ export default function MapExplore({ experiments = false }) {
     setRadiusMiles(n);
     const miles = optionToMiles(n, units);
     if (coords && mapRef.current) {
-      mapRef.current.flyTo([coords.lat, coords.lng], zoomForRadiusMiles(mapRef.current, coords.lat, miles));
+      flyMap(mapRef.current, [coords.lat, coords.lng], zoomForRadiusMiles(mapRef.current, coords.lat, miles));
     }
   };
 
@@ -1199,7 +1200,7 @@ export default function MapExplore({ experiments = false }) {
         if (area || result.radius) setAreaFlash({ ...result, area, at: Date.now() });
       });
     }
-    map?.flyTo([result.lat, result.lng], result.zoom);
+    flyMap(map, [result.lat, result.lng], result.zoom);
   };
 
   const toggleSearch = () => {

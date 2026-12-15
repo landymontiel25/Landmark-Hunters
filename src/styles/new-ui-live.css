@@ -145,7 +145,9 @@ html[data-theme] body .bottom-nav a {
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
-  transition: color 200ms cubic-bezier(0.2, 0, 0, 1);
+  /* Tab switch is instant (§8, frequency of use): the label and icon
+     color change at once, no fade. */
+  transition: none;
 }
 /* The active tab keeps its gold text and icon; its highlight is the one
    sliding pill below, not a background of its own. */
@@ -282,7 +284,8 @@ html body[data-apple='landmarks'] .aps .lm-sort-tabs .tab-btn {
   font-weight: 600;
   line-height: 1.15;
   white-space: normal;
-  transition: background 200ms cubic-bezier(0.2, 0, 0, 1);
+  /* Tapped constantly: 100 ms, near-instant (frequency of use). */
+  transition: background 100ms cubic-bezier(0.2, 0, 0, 1);
 }
 html body[data-apple='landmarks'] .aps .lm-subtab.on,
 html body[data-apple='landmarks'] .aps .lm-sort-tabs .tab-btn.active {
@@ -1665,7 +1668,8 @@ html[data-theme] body .route-step .card.it-stop .it-stop-more svg {
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: transform 320ms cubic-bezier(0.2, 0, 0, 1);
+  /* 200 ms: a daily action, small and quick (frequency of use). */
+  transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 html[data-theme] body .route-step .card.it-stop .it-stop-more[aria-expanded='true'] svg {
   transform: rotate(180deg);
@@ -1675,7 +1679,7 @@ html[data-theme] body .route-step .card.it-stop .it-stop-panel {
   display: grid;
   grid-template-rows: 0fr;
   margin-top: -12px;
-  transition: grid-template-rows 320ms cubic-bezier(0.2, 0, 0, 1);
+  transition: grid-template-rows 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 html[data-theme] body .route-step .card.it-stop .it-stop-panel[data-open] {
   grid-template-rows: 1fr;
@@ -2301,7 +2305,9 @@ html[data-theme] body .map-cat-bar.needs-pick-loud .map-cat-chip.map-cat-all {
   border-color: var(--gold);
   background: var(--gold);
   color: var(--gold-ink);
-  animation: map-cat-pulse-loud 1.1s ease-in-out infinite;
+  /* Three pulses, then it holds still in gold: the callout keeps saying
+     what to do, and nothing on screen loops forever. */
+  animation: map-cat-pulse-loud 1.1s ease-in-out 3;
 }
 @keyframes map-cat-pulse-loud {
   0%, 100% { box-shadow: 0 0 0 0 var(--nl-gold-soft), 0 0 0 0 rgba(201, 151, 26, 0.45); }

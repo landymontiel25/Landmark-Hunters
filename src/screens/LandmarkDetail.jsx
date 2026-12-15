@@ -82,6 +82,7 @@ import { isRealCheckin } from '../lib/realCheckin';
 import { clearPersisted } from '../lib/usePersistentState';
 import { useDisagreementAsk } from '../lib/useDisagreementAsk';
 import { safeHref } from '../lib/safeHref';
+import { scrollBehavior } from '../lib/scrollMotion';
 
 const CATEGORY_LABEL = Object.fromEntries(INTERESTS.map((i) => [i.id, i.label]));
 
@@ -516,7 +517,7 @@ function LandmarkDetailBody() {
 
   useEffect(() => {
     if (!focusReviewId || reviewsStatus !== 'ready') return;
-    document.getElementById(`review-${focusReviewId}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    document.getElementById(`review-${focusReviewId}`)?.scrollIntoView({ block: 'center', behavior: scrollBehavior() });
   }, [focusReviewId, reviewsStatus]);
 
   // Once per visit: keyed on the history entry, so a late landmark edit or
@@ -529,7 +530,7 @@ function LandmarkDetailBody() {
     const el = document.getElementById('mall-stores');
     if (!el) return;
     STORES_FOCUSED.add(location.key);
-    el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    el.scrollIntoView({ block: 'start', behavior: scrollBehavior() });
     storesRecheck.current = setTimeout(() => {
       if (!el.isConnected) return;
       const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;

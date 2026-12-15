@@ -68,6 +68,7 @@ import { MaprLine, ProgressRing, TripPhotos } from '../components/NewUI';
 import { safeHref } from '../lib/safeHref';
 import { fanOutStops } from '../lib/fanOutPins';
 import { useReopenKey } from '../lib/glassMotion';
+import { scrollBehavior } from '../lib/scrollMotion';
 
 const ROUTE_BLUE = '#2b7fff';
 // Turn-by-turn's actual route, once directions are up -- distinct from the
@@ -929,7 +930,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     const near = (p) => p && distanceMeters(p.lat, p.lng, stop.lat, stop.lng) <= 80000;
     const from = near(coords) ? coords : idx > 0 ? displayRoute[idx - 1] : near(routeOrigin) ? routeOrigin : null;
     setView('map');
-    requestAnimationFrame(() => mapRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }));
+    requestAnimationFrame(() => mapRef.current?.scrollIntoView?.({ behavior: scrollBehavior(), block: 'start' }));
     if (!from) {
       setNav({ stop, loading: false, data: null, error: `You're far from ${stop.name} right now. Directions start once you're in town, or pick a later stop to get the leg from the stop before it.` });
       return;

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { slideGrownSheet } from '../../lib/sheetGrow';
 import TravelDistance from '../TravelDistance';
 import { useNavigate } from 'react-router-dom';
 import { PICKS_SHOWN, ratePlacesText, SHEET_PICKS, distanceUnitLabel, PICKS_SHEET_H } from '../../lib/nearbyPicks';
@@ -75,6 +76,21 @@ export default function PicksBottomSheet({
   const [dragH, setDragH] = useState(null);
   const dragging = dragH != null;
   const hasPeek = moodFirst && !!onPeekChange;
+  // Height changes land at once; a sheet that grew slides up into place
+  // (transform only, src/lib/sheetGrow.js). Measured after every render, so
+  // a drag release slides only the rest of the way from the finger.
+  const lastH = useRef(0);
+  const growAnim = useRef(null);
+  useLayoutEffect(() => {
+    const el = sheetRef.current;
+    if (!el) return;
+    const h = el.offsetHeight;
+    if (!dragging && h !== lastH.current) {
+      growAnim.current?.cancel();
+      growAnim.current = slideGrownSheet(el, lastH.current, h);
+    }
+    lastH.current = h;
+  });
   const heightBounds = () => ({ min: PICKS_SHEET_H.minimized, max: Math.max(PICKS_SHEET_H.minimized + 1, Math.round((typeof window !== 'undefined' ? window.innerHeight : 800) * 0.5)) });
 
   // The cards actually on screen (1-based rank = position in the set). Nothing
@@ -102,6 +118,7 @@ export default function PicksBottomSheet({
   // One drag, from the grip or (pulling down) from the top of the list:
   // begin at a y, follow it, settle where it ends.
   const beginDrag = (y) => {
+    growAnim.current?.cancel(); // grabbed mid-slide: the finger takes over
     startY.current = y;
     startT.current = Date.now();
     startH.current = sheetRef.current?.offsetHeight || (minimized ? heightBounds().min : heightBounds().max);

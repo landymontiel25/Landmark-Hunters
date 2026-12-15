@@ -2199,7 +2199,7 @@ img {
 }
 
 /* First visit (owner, 2026-11-09): nothing is chosen, so the prompt over the
-   bar says to pick, and the bar pulses until a choice is made. */
+   bar says to pick, and Select All pulses three times. */
 .map-cat-prompt {
   margin: 0 0 6px;
   font-size: 0.85rem;
@@ -2212,7 +2212,8 @@ img {
 }
 .map-cat-bar.needs-pick .map-cat-chip.map-cat-all {
   border-color: var(--mapr-blue);
-  animation: map-cat-pulse 1.6s ease-in-out infinite;
+  /* Three pulses, then still (frequency of use: no endless loops). */
+  animation: map-cat-pulse 1.6s ease-in-out 3;
 }
 @keyframes map-cat-pulse {
   0%, 100% { box-shadow: 0 0 0 0 var(--mapr-blue-soft); }

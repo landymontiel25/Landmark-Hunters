@@ -5,9 +5,10 @@ import { springEasing, supportsLinearEasing } from '../lib/spring';
 
 // Select All's one-time zoom (owner, 2026-11-22): when the Map opens with
 // no landmarks showing, the button grows really big, holds a beat, then
-// springs back to its size; the pulse carries on until it's tapped. It
-// plays on every Map open until Select All has been used once, then never
-// again. A copy of the button does the zoom over everything (the bar
+// springs back to its size; the chip then pulses three times. On its own
+// it plays once per install (frequency of use: a big move is for a rare
+// moment, not every Map open), and never after Select All has been used.
+// A tap on the map while nothing is picked still replays it. A copy of the button does the zoom over everything (the bar
 // scrolls and would clip the real one); taps go through to the real button.
 const USED_KEY = 'lh.selectAllUsed';
 export function selectAllUsed() {
@@ -24,8 +25,36 @@ function markSelectAllUsed() {
     /* private mode: it just plays again next time */
   }
 }
-const ZOOM_DELAY_MS = 500; // let the Map and sheet settle first
-const ZOOM_HOLD_MS = 450;
+const ZOOM_DELAY_MS = 0; // no wait before it starts
+const ZOOM_HOLD_MS = 150;
+// Set the first time the zoom plays by itself; it never plays by itself again.
+const SEEN_KEY = 'lh.selectAllZoomSeen';
+export function selectAllZoomSeen() {
+  try {
+    return localStorage.getItem(SEEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+function markSelectAllZoomSeen() {
+  try {
+    localStorage.setItem(SEEN_KEY, '1');
+  } catch {
+    /* private mode: it may play again next time */
+  }
+}
+
+// Whether the zoom plays. Pure, for the tests. openedEmpty: the Map opened
+// with nothing picked and it hasn't played this open. nudged: a tap on the
+// map while nothing is picked. force: a landmark is showing but can't be
+// tapped. used: Select All was used before. seen: it has played by itself
+// on this install.
+export function shouldPlaySelectAllZoom({ needsPick, openedEmpty, nudged, force, used, seen, reduced }) {
+  if (!needsPick || reduced) return false;
+  if (!force && used) return false;
+  if (nudged) return true;
+  return openedEmpty && !seen;
+}
 const GROW = { damping: 1, response: 0.35 };
 const SETTLE = { damping: 0.6, response: 0.5 }; // the spring back, with a little bounce
 const SPRING_FALLBACK = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
@@ -53,8 +82,17 @@ function useSelectAllZoom(btnRef, needsPick, { force = false, nudge = 0 } = {}) 
   useEffect(() => {
     const nudged = nudge !== lastNudge.current;
     lastNudge.current = nudge;
-    if (!needsPick || (!openedEmpty.current && !nudged) || (!force && selectAllUsed())) return undefined;
-    if (typeof window === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    if (typeof window === 'undefined') return undefined;
+    const play = shouldPlaySelectAllZoom({
+      needsPick,
+      openedEmpty: openedEmpty.current,
+      nudged,
+      force,
+      used: !force && selectAllUsed(),
+      seen: selectAllZoomSeen(),
+      reduced: !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+    });
+    if (!play) return undefined;
     let clone = null;
     let anim = null;
     let stopped = false;
@@ -69,6 +107,7 @@ function useSelectAllZoom(btnRef, needsPick, { force = false, nudge = 0 } = {}) 
       const r = btn.getBoundingClientRect();
       if (!r.width || r.bottom < 0 || r.top > window.innerHeight) return;
       openedEmpty.current = false; // once per Map open
+      if (!nudged) markSelectAllZoomSeen(); // and on its own, once per install
       document.querySelectorAll('.map-cat-all-zoom').forEach((n) => n.remove());
       clone = btn.cloneNode(true);
       clone.removeAttribute('aria-pressed');
