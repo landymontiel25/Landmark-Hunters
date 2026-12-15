@@ -14,6 +14,13 @@ import { displayPhotoUrl } from './commonsFilePath';
 // content: a place's shared community photo (our own Firebase Storage URL)
 // and "this place has no photo" answers, so reopening the list doesn't ask
 // again for those.
+//
+// Only a definite "no photo" is ever kept (2026-12-14): the server's 200
+// with `none: true` (no strict match, or a match with no photos). An error,
+// a timeout, a pause, a 429/502/503 or a place whose search can't run now
+// ('search-unavailable', Google's daily Text Search cap) is never kept and
+// never stays for long: before, those answers could leave tiles blank for
+// hours even for places whose Google place ID is known (Park City, Handle).
 
 const SUCCESS_TTL_MS = 2 * 60 * 60 * 1000;
 const FAILURE_TTL_MS = 5 * 60 * 1000;
@@ -28,9 +35,20 @@ const PAUSE_MS = 60_000;
 const HOLD_MAX_MS = 90_000;
 // Times one lookup is asked again after running into a pause.
 const MAX_HELD = 1;
+// A lookup that failed for this place alone (a 502, a 5xx, a timeout, the
+// network) is asked again after these waits, then answers "no photo for now"
+// for FAILURE_TTL_MS. It never pauses other places.
+const RETRY_BACKOFF_MS = [1_000, 4_000];
+// A long pause (the server's daily cap) answers queued lookups "not now" so
+// tiles stop shimmering, then asks for them again once it ends: at most this
+// many times per place, each pause a longer wait than the last.
+const MAX_REQUEUES = 2;
 
-// Kept on this device between visits (see the terms note above).
-const STORE_KEY = 'lh.placePhoto.v1';
+// Kept on this device between visits (see the terms note above). v2 since
+// 2026-12-14: v1 could hold "no photo" answers from failed lookups, so it is
+// dropped unread.
+const STORE_KEY = 'lh.placePhoto.v2';
+const OLD_STORE_KEYS = ['lh.placePhoto.v1'];
 const KEEP_COMMUNITY_MS = 7 * 24 * 60 * 60 * 1000;
 const KEEP_NONE_MS = 6 * 60 * 60 * 1000;
 const STORE_MAX = 3000;
@@ -43,6 +61,15 @@ let pausedUntil = 0;
 let resumeTimer = null;
 let saveTimer = null;
 const preloaded = new Set();
+// key -> when this place's own failed lookup may be asked again (the hook's
+// retry reads it through placePhotoRetryInMs(l)).
+const retryAt = new Map();
+// key -> landmark: lookups a long pause answered "not now", asked again
+// when it ends; key -> how many times that happened (MAX_REQUEUES).
+const held = new Map();
+const requeues = new Map();
+let requeueTimer = null;
+const backoffTimers = new Set();
 
 export function placePhotoKey(l) {
   const lat = Number(l?.lat);
@@ -63,6 +90,13 @@ function storage() {
 function hydrate() {
   const s = storage();
   if (!s) return;
+  for (const old of OLD_STORE_KEYS) {
+    try {
+      s.removeItem(old);
+    } catch {
+      /* blocked storage: nothing to purge */
+    }
+  }
   try {
     const saved = JSON.parse(s.getItem(STORE_KEY) || '{}');
     const now = Date.now();
@@ -141,9 +175,15 @@ export function peekPlacePhoto(l) {
 // the Landmarks list showed an icon until you opened the place (owner,
 // 2026-11-16).
 const untilResume = () => Math.max(1000, pausedUntil - Date.now() + 500);
-/** ms until paused lookups resume (0 when not paused). */
-export function placePhotoRetryInMs() {
-  return Math.max(0, pausedUntil - Date.now());
+/**
+ * ms until paused lookups resume (0 when not paused). Given a place, also
+ * the wait before its own failed lookup may be asked again.
+ */
+export function placePhotoRetryInMs(l) {
+  const now = Date.now();
+  const key = l ? placePhotoKey(l) : null;
+  const own = key ? (retryAt.get(key) || 0) - now : 0;
+  return Math.max(0, pausedUntil - now, own);
 }
 
 // The server's daily cap won't lift in a minute: wait for the next hour.
@@ -170,18 +210,28 @@ async function request(l) {
     // so a CDN answer cached from before it had one isn't reused.
     if (l.googleMatch) q.set('hint', '1');
     const data = await fetchJson(`${API_BASE}/api/place-photo?${q}`, { headers });
-    // No photo: kept on this device for a few hours (not Google content).
-    if (!data?.url || !/^https:\/\//.test(data.url)) return { value: null, ttl: SUCCESS_TTL_MS, keep: KEEP_NONE_MS };
-    const attributions = (Array.isArray(data.attributions) ? data.attributions : []).filter((a) => a?.name);
-    return { value: { url: data.url, attributions }, ttl: SUCCESS_TTL_MS };
+    if (data?.url && /^https:\/\//.test(data.url)) {
+      const attributions = (Array.isArray(data.attributions) ? data.attributions : []).filter((a) => a?.name);
+      return { value: { url: data.url, attributions }, ttl: SUCCESS_TTL_MS };
+    }
+    // A definite "no photo" (none: true): kept on this device for a few
+    // hours (not Google content). Anything else without a URL (an older
+    // edge-cached answer) is only remembered for this session.
+    if (data?.none === true && data.url === null) return { value: null, ttl: SUCCESS_TTL_MS, keep: KEEP_NONE_MS };
+    return { value: null, ttl: FAILURE_TTL_MS };
   } catch (e) {
+    // This place's search can't run now (Google's daily Text Search cap):
+    // its own "not now", never a pause for everyone, never kept.
+    if (e?.status === 503 && e?.code === 'search-unavailable') return { value: null, ttl: FAILURE_TTL_MS, failed: true };
     // Back off entirely on auth/rate-limit/unconfigured so a long list can't storm the API.
     if ([401, 429, 503].includes(e?.status)) {
       const until = e?.code === 'daily-limit' ? nextHour() : Date.now() + PAUSE_MS;
       pausedUntil = Math.max(pausedUntil, until);
       return { paused: true };
     }
-    return { value: null, ttl: FAILURE_TTL_MS };
+    // Anything else (502, a timeout, the network) failed for this place
+    // alone: asked again shortly (RETRY_BACKOFF_MS).
+    return { transient: true };
   }
 }
 
@@ -216,17 +266,74 @@ function finish(job, r) {
   job.done = true;
   const out = r?.value ?? null;
   if (cache.get(job.key)?.job === job) {
-    cache.set(job.key, { value: out, expires: Date.now() + (r?.ttl ?? FAILURE_TTL_MS) });
+    cache.set(job.key, { value: out, expires: Date.now() + (r?.ttl ?? FAILURE_TTL_MS), ...(r?.notNow ? { notNow: true } : {}) });
+    // Only a definite answer is kept (r.keep); a failure never is.
     keep(job.key, out, r?.keep);
+    if (r?.failed) retryAt.set(job.key, Date.now() + (r?.ttl ?? FAILURE_TTL_MS));
+    else retryAt.delete(job.key);
   }
   job.resolve(out);
+}
+
+// A long pause answered this lookup "not now": remember it, to ask again
+// once the pause ends (bounded per place by MAX_REQUEUES).
+function hold(job) {
+  const n = (requeues.get(job.key) ?? 0) + 1;
+  if (n > MAX_REQUEUES) return;
+  requeues.set(job.key, n);
+  held.set(job.key, job.l);
+  scheduleRequeue();
+}
+
+function scheduleRequeue() {
+  if (requeueTimer || !held.size) return;
+  requeueTimer = setTimeout(() => {
+    requeueTimer = null;
+    if (Date.now() < pausedUntil) {
+      scheduleRequeue();
+      return;
+    }
+    const due = [...held];
+    held.clear();
+    for (const [key, l] of due) {
+      const hit = cache.get(key);
+      // Only a place still answered "not now" (nothing found since, no
+      // lookup running) is asked again.
+      if (hit && !hit.notNow) continue;
+      cache.delete(key);
+      lookup(l, 'list');
+    }
+  }, Math.max(0, pausedUntil - Date.now()) + 1_000);
+}
+
+// A lookup that failed for this place alone waits a moment, then goes back
+// to the front of the queue; once its retries are used it answers "no photo
+// for now" (never kept, asked again after FAILURE_TTL_MS).
+function retryLater(job) {
+  const wait = RETRY_BACKOFF_MS[job.fails];
+  if (wait === undefined) {
+    finish(job, { value: null, ttl: FAILURE_TTL_MS, failed: true });
+    return;
+  }
+  job.fails += 1;
+  const t = setTimeout(() => {
+    backoffTimers.delete(t);
+    if (job.done) return;
+    queue.unshift(job);
+    pump();
+  }, wait);
+  backoffTimers.add(t);
 }
 
 function pump() {
   const wait = pausedUntil - Date.now();
   if (wait > 0) {
     if (wait > HOLD_MAX_MS) {
-      for (const job of queue.splice(0)) finish(job, { value: null, ttl: untilResume() });
+      // Tiles stop shimmering now; each place is asked again when it ends.
+      for (const job of queue.splice(0)) {
+        finish(job, { value: null, ttl: untilResume(), notNow: true });
+        hold(job);
+      }
     } else if (!resumeTimer) {
       // Resume promptly: the held lookups run the moment the pause ends.
       resumeTimer = setTimeout(() => {
@@ -247,8 +354,13 @@ function pump() {
           if (r?.paused && job.tries < MAX_HELD && placePhotoRetryInMs() <= HOLD_MAX_MS) {
             job.tries += 1;
             queue.unshift(job);
+          } else if (r?.paused) {
+            finish(job, { value: null, ttl: untilResume(), notNow: true });
+            hold(job);
+          } else if (r?.transient) {
+            retryLater(job);
           } else {
-            finish(job, r?.paused ? { value: null, ttl: untilResume() } : r);
+            finish(job, r);
           }
         },
         () => finish(job, { value: null, ttl: FAILURE_TTL_MS })
@@ -274,7 +386,7 @@ function lookup(l, mode) {
   }
   const cached = peekPlacePhoto(l);
   if (cached !== undefined) return Promise.resolve(cached);
-  const job = { key, l, tries: 0, pins: 0, kept: false, listed: false, done: false, community: null };
+  const job = { key, l, tries: 0, fails: 0, pins: 0, kept: false, listed: false, done: false, community: null };
   const promise = new Promise((resolve) => {
     job.resolve = resolve;
   });
@@ -383,8 +495,15 @@ export function resetPlacePhotoCache() {
   queue.length = 0;
   pausedUntil = 0;
   preloaded.clear();
+  retryAt.clear();
+  held.clear();
+  requeues.clear();
   clearTimeout(resumeTimer);
   resumeTimer = null;
+  clearTimeout(requeueTimer);
+  requeueTimer = null;
+  for (const t of backoffTimers) clearTimeout(t);
+  backoffTimers.clear();
   clearTimeout(saveTimer);
   saveTimer = null;
   try {

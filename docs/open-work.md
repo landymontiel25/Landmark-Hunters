@@ -71,6 +71,34 @@ the PR that finishes it.
   failed searches, dropping its duplicate.
 - **Not checked:** live Vercel logs of a real 429 line, and the screens on a
   phone in light and dark mode.
+## Blank photo tiles: client cache fix and photo source guard (2026-12-14, NOT verified live)
+
+- **What:** `docs/photos.md` "Blank tiles in Park City". The client keeps
+  only a definite "no photo", one place's failure no longer pauses or blanks
+  others, a failed Text Search leaves a 6-hour `search-failed` marker, and
+  the photo guard requires every catalog landmark to have a stored photo or
+  a verified Google place ID.
+- **Left to do:** `src/data/photoGuard.pending.json` lists 95 catalog
+  places with neither a stored photo nor a verified Google place ID. The
+  owner decided (2026-12-14) to ship with them listed; the list may only
+  shrink, Park City included. Full list by region and reason in
+  `docs/photos.md` ("Places still without a photo source").
+  - Park City (40). No Google listing and no Commons photo: lifts Bonanza
+    Express, McConkey's Express, Silverlode Express, Pioneer, Thaynes (its
+    Google match was the Thaynes mine), Tommyknocker Carpet, Hot Shot
+    Carpet, Canyons Village Skyway; the 13 runs served by Bonanza Express
+    and McConkey's Express (covered once those lifts have a source); Mountain
+    Village Plaza & Eagle Statue, Canyons Village Forum, Ski Beach,
+    Build-A-Bear Workshop, A Pantheon of Muses, Snowglobe Stroll, Flying
+    Eagle Zipline, Deer Valley East Village, Jordanelle State Park
+    Hailstone. Awaiting a new lookup with name hints: Le Depot, Java Cow,
+    Glitretind, Guardsman Pass Overlook, The Farm, The Viking Yurt, Burns
+    Cowboy Shop, Snowed Inn Sleigh Company. Google matched the building,
+    not the place: Royal Street Café, Fireside Dining.
+  - Other regions (55): Silicon Valley 21, El Escorial 7, Abacos 4,
+    San Francisco 4, Aranjuez 3, Milan 3, Cape Town 2, Lake Como 2,
+    Madrid 2, Miami 2, Philly 2, Villanova 2, Switzerland 1.
+- **Owner:** raise the `SearchTextRequest` daily cap (100 now).
 
 ## Park City ski guide (2026-12-14, NOT verified live)
 

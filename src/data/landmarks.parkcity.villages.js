@@ -529,6 +529,7 @@ export function buildVillagePlaces({ place, sourced }) {
       // Hotel.
       lat: 40.685705,
       lng: -111.556474,
+      googleMatch: { name: 'The Farm', withinMeters: 300 },
       checkInRadiusMeters: 60,
       summary: 'A slope-side restaurant in Canyons Village with a terrace over Ski Beach.',
       ...sourced([

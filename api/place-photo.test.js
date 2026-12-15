@@ -150,7 +150,7 @@ describe('place-photo route', () => {
   it('never returns a weakly matching or distant place photo', async () => {
     mockGoogle([place({ displayName: { text: 'Liberty Gift Shop' } })]);
     let r = await call(Q);
-    expect(r.json).toEqual({ url: null, attributions: [] });
+    expect(r.json).toEqual({ url: null, attributions: [], none: true });
     // One strict search (no looser second try), and no paid photo call.
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
     expect(globalThis.fetch.mock.calls.every(([u]) => u.includes('places:searchText'))).toBe(true);
@@ -170,7 +170,7 @@ describe('place-photo route', () => {
     const near = (text) => place({ displayName: { text }, location: { latitude: 39.9497, longitude: -75.1504 } });
     mockGoogle([near('Coral Gables Museum'), near('Coral Gables'), near('Coral Gables Garden Center')]);
     const r = await call({ ...Q, name: 'Coral Gables Garden Club Park' });
-    expect(r.json).toEqual({ url: null, attributions: [] });
+    expect(r.json).toEqual({ url: null, attributions: [], none: true });
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
     // A Google name that adds a word is not taken either ("Morgan's" / "Morgans Restaurant Wynwood").
     mockGoogle([near('Morgans Restaurant Wynwood')]);

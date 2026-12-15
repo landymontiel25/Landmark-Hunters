@@ -55,6 +55,7 @@ const CATALOG_AREA = {
   frankfurt: /\b(frankfurt)\b/,
   paris: /\b(paris)\b/,
   switzerland: /\b(switzerland|schweiz|suisse|svizzera|kandersteg|bern|zurich|geneve|geneva|genf|basel|luzern|lucerne|interlaken|zermatt|lausanne)\b/,
+  'park-city': /\b(park city|deer valley|canyons village|canyons resort|kimball junction|snyderville|summit county utah|jordanelle|empire canyon|silver lake village)\b/,
 };
 // No area words (Formula 1 circuits are worldwide): only a geotagged file counts.
 const NOWHERE = /(?!)/;

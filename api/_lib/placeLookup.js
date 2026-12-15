@@ -2,7 +2,7 @@ import { timeoutSignal } from './upstream.js';
 import { haversineMeters } from '../../src/lib/haversine.js';
 import { adminDb } from './firebaseAdmin.js';
 import { FieldValue } from 'firebase-admin/firestore';
-import { PLACE_ID_COLLECTION, PLACE_ID_FIRESTORE_TIMEOUT_MS } from './placeIdConstants.js';
+import { PLACE_ID_COLLECTION, PLACE_ID_FIRESTORE_TIMEOUT_MS, SEARCH_FAILED_RETRY_MS } from './placeIdConstants.js';
 
 // Shared by api/place-photo.js (a tile's runtime lookup) and the admin photo
 // backfill (api/_lib/photoBackfill.js): the same strict Google place matching
@@ -143,8 +143,8 @@ export async function writePlaceId(
 
 // A rating search that failed with a 429 or 5xx (catalogRatingMatch.js):
 // with no doc yet, one is created as { status: 'search-failed', failedAt,
-// placeId: null, matchedName, lat, lng, origin: 'rating' } (the same shape
-// the photo route writes for its own failed search, origin 'photo'); a doc
+// placeId: null, matchedName, lat, lng, origin } (origin 'rating', or
+// 'photo' when the photo route's search failed: one helper, one shape); a doc
 // whose status means something to the photo route and the backfill ('ok',
 // 'no-match') is never given a 'search-failed' status. Created only if it
 // still doesn't exist, so a doc the read missed (Firestore slow) is never
@@ -152,13 +152,13 @@ export async function writePlaceId(
 // rating waits SEARCH_FAILED_RETRY_MS before searching again and nothing
 // else on it changes. The next real verdict (writePlaceId, a full set)
 // clears it.
-export async function markSearchFailed(key, { create = false, matchedName = null, lat = null, lng = null, now = Date.now() } = {}) {
+export async function markSearchFailed(key, { create = false, matchedName = null, lat = null, lng = null, origin = 'rating', now = Date.now() } = {}) {
   const ref = placeIdDoc(key);
   if (!ref) return;
   try {
     if (create) {
       try {
-        await withTimeout(ref.create({ status: 'search-failed', placeId: null, matchedName, lat, lng, origin: 'rating', failedAt: now }));
+        await withTimeout(ref.create({ status: 'search-failed', placeId: null, matchedName, lat, lng, origin, failedAt: now }));
         return;
       } catch {
         // It exists after all: mark it as below.
@@ -175,6 +175,8 @@ export async function markSearchFailed(key, { create = false, matchedName = null
 // loose try): merged into the doc, never touching placeId, status or match,
 // so the ID keeps working for ratings (catalogRatingMatch.js).
 //   photoMatch: 'strict' (a strict Text Search found photoPlaceId) | 'none'
+//     | 'search-failed' (the search failed with a Google 429/5xx; searched
+//     again after SEARCH_FAILED_RETRY_MS)
 //   photoCheckedName: the name that was searched; the verdict holds only for it
 //   photoCheckedAt: ms since epoch
 //   photoHinted: the search used the landmark's own Google name
@@ -204,7 +206,8 @@ export async function clearPhotoVerdict(key) {
 
 // The stored photo verdict on a kept 'ok' doc, if it still answers this
 // request: same name searched, same spot, and young enough ('none' for
-// noneMs, like a no-match; 'strict' for strictMs, like a stored ID).
+// noneMs, like a no-match; 'strict' for strictMs, like a stored ID;
+// 'search-failed' for SEARCH_FAILED_RETRY_MS).
 // hinted: the landmark has its own Google name now.
 export function photoVerdictFor(doc, name, lat, lng, { noneMs, strictMs, hinted = false }) {
   if (!doc?.photoMatch || !Number.isFinite(doc.photoCheckedAt)) return null;
@@ -213,7 +216,24 @@ export function photoVerdictFor(doc, name, lat, lng, { noneMs, strictMs, hinted 
   const age = Date.now() - doc.photoCheckedAt;
   if (doc.photoMatch === 'none') return age < noneMs && (!hinted || doc.photoHinted) ? 'none' : null;
   if (doc.photoMatch === 'strict' && doc.photoPlaceId) return age < strictMs ? 'strict' : null;
+  if (doc.photoMatch === 'search-failed') return age < SEARCH_FAILED_RETRY_MS ? 'search-failed' : null;
   return null;
+}
+
+// A fresh `failedAt` mark (markSearchFailed, by either writer: Google's
+// Text Search cap is shared): no search for this place before failedAt +
+// SEARCH_FAILED_RETRY_MS (2026-12-14). A 'search-failed' doc that names the
+// place it was searched for only answers that name, near that spot, so a
+// request with a junk name can't hold back the real landmark; a mark merged
+// onto any other doc (an 'ok' rating ID, a no-match) is honored as it is,
+// as catalogRatingMatch.js does. failedAt is ms or a Firestore Timestamp.
+export function searchFailedFresh(doc, name, lat, lng) {
+  const v = doc?.failedAt;
+  const failedAt = typeof v?.toMillis === 'function' ? v.toMillis() : v;
+  if (!Number.isFinite(failedAt) || Date.now() - failedAt >= SEARCH_FAILED_RETRY_MS) return false;
+  if (doc.status !== 'search-failed' || doc.matchedName == null) return true;
+  if (normalizeName(doc.matchedName) !== normalizeName(name)) return false;
+  return !Number.isFinite(doc.lat) || !Number.isFinite(doc.lng) || distanceMeters(lat, lng, doc.lat, doc.lng) <= MAX_DISTANCE_M;
 }
 
 export async function deletePlaceId(key) {
@@ -272,11 +292,25 @@ export function strictlyMatched(doc) {
 export const PHOTO_ORIGIN = 'photo';
 
 // One short line per failed Google step, so a 502 can be diagnosed from
-// Vercel's Logs. Step + HTTP status (or error name) + the landmark's cache key
-// only: never the API key, the request headers or any response body.
+// Vercel's Logs. Step + HTTP status (or error name) + Google's own status
+// word (RESOURCE_EXHAUSTED for a spent daily cap) + the landmark's cache key
+// only: never the API key, the request headers or the rest of the body.
 export function logFailure(step, detail, key) {
   console.warn(`place-photo: ${step} failed (${detail})${key ? ` for ${key}` : ''}`);
 }
+
+// Google's status word from an error reply ({ error: { status } }), or ''.
+export async function googleErrorStatus(r) {
+  try {
+    const word = (await r.json())?.error?.status;
+    return typeof word === 'string' && /^[A-Z_]{1,40}$/.test(word) ? word : '';
+  } catch {
+    return '';
+  }
+}
+
+// "429 RESOURCE_EXHAUSTED", or just "429".
+export const googleStatusText = (found) => [found?.status, found?.googleStatus].filter(Boolean).join(' ');
 
 export async function fetchPlaceDetailsPhotos(placeId, apiKey) {
   const r = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}`, {
@@ -285,7 +319,7 @@ export async function fetchPlaceDetailsPhotos(placeId, apiKey) {
   });
   // 404 NOT_FOUND = obsolete ID; 400 = malformed/invalid ID.
   if (r.status === 404 || r.status === 400) return { ok: false, stale: true };
-  if (!r.ok) return { ok: false, stale: false, status: r.status };
+  if (!r.ok) return { ok: false, stale: false, status: r.status, googleStatus: await googleErrorStatus(r) };
   const data = await r.json();
   return { ok: true, photo: data?.photos?.[0] || null };
 }
@@ -310,7 +344,7 @@ export async function textSearchMatch(name, lat, lng, apiKey, hint = null) {
       locationBias: { circle: { center: { latitude: lat, longitude: lng }, radius: Math.max(SEARCH_RADIUS_M, maxDistance) } },
     }),
   });
-  if (!search.ok) return { error: true, status: search.status };
+  if (!search.ok) return { error: true, status: search.status, googleStatus: await googleErrorStatus(search) };
   const data = await search.json();
   const match = (data.places || []).find(
     (p) =>

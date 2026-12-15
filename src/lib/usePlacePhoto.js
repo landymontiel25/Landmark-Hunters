@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { forgetPlacePhoto, loadPlacePhoto, peekPlacePhoto, placePhotoKey, placePhotoRetryInMs, promotePlacePhoto, releasePlacePhoto } from './placePhoto';
 
-// How many times a tile asks again after lookups were paused (401/429/503).
+// How many times a tile asks again after lookups were paused (401/429/503),
+// or after its own lookup failed (a 502, a timeout, a search that can't run
+// now; 2026-12-14).
 // Google can stay paused for good (daily cap hit, no API key, App Check
 // failing): after this many retries a "no photo" while paused counts as
 // final for now, and the tile says "No photo yet"; a Google photo found by a
@@ -20,6 +22,10 @@ const MAX_PAUSE_RETRIES = 1;
  * lookup: false never starts a Google lookup (dense lists of imported
  * places); it still shows a photo already fetched this session.
  *
+ * priority: the photo is the first thing on screen (the landmark page's
+ * hero): its lookup goes to the front of the queue at once, ahead of the
+ * list's prefetch, without waiting for the tile to be seen.
+ *
  * Returns { ref, photo, missing, answered, onError }: photo is
  * {url, attributions} or null. `missing` is true once the lookup has finished
  * and found nothing (or its photo failed to load); it stays false while the
@@ -28,7 +34,7 @@ const MAX_PAUSE_RETRIES = 1;
  * a retry still due included, so a tile can stop shimmering (2026-12-08).
  * Call onError from the <img> so a dead URL drops back to the placeholder.
  */
-export function usePlacePhoto(landmark, { enabled = true, lookup = true } = {}) {
+export function usePlacePhoto(landmark, { enabled = true, lookup = true, priority = false } = {}) {
   const key = placePhotoKey(landmark);
   const active = enabled && lookup && !!key;
   const [node, setNode] = useState(null);
@@ -66,7 +72,7 @@ export function usePlacePhoto(landmark, { enabled = true, lookup = true } = {}) 
     let retry = null;
     const settle = (photo) => {
       if (cancelled) return;
-      const wait = !photo && retries < MAX_PAUSE_RETRIES && placePhotoRetryInMs();
+      const wait = !photo && retries < MAX_PAUSE_RETRIES && placePhotoRetryInMs(landmark);
       // A "no photo" while lookups are paused isn't final: it is asked again
       // once they resume. Once the retries are used up it is.
       setState({ key, photo, retry: !!wait });
@@ -81,6 +87,7 @@ export function usePlacePhoto(landmark, { enabled = true, lookup = true } = {}) 
       };
     }
     loadPlacePhoto(landmark, { tile: true }).then(settle);
+    if (priority) promotePlacePhoto(landmark);
     return () => {
       cancelled = true;
       clearTimeout(retry);

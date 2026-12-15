@@ -14,6 +14,19 @@
 //       with a reviewed reason.
 //   (c) no place carries `fallbackImage`, the street/neighborhood photo that
 //       used to stand in for the place. It is gone for good.
+//   (d) every catalog landmark has a photo source the app can show without
+//       a Text Search (2026-12-14): a stored image, or a verified Google
+//       place ID in ratingSourceIds.json (its Google photo then comes from a
+//       free Place Details call, docs/photos.md). A reason in photoless.json
+//       is no escape: Text Search is capped at 100 a day, and places that
+//       depend on it go blank once the cap is spent. Places with neither are
+//       in photoGuard.pending.json, every region alike (Park City included):
+//       it may only shrink. docs/photos.md lists them by region, with why
+//       each has no allowed source yet. A ski run that shows its
+//       lift's photo (`photoFrom`, src/lib/photoFrom.js) is covered when that
+//       lift is; photoFrom must name a catalog place in the same region that
+//       doesn't borrow in turn. A borrowed photo is never a shared photo for
+//       (a): the run stores no image, it points at the lift.
 //
 // Keys are "<source>:<city>:<id>": source is catalog or pack, city the app
 // region id (regions.js), id the place's id. docs/photos.md has the process.
@@ -30,6 +43,16 @@ import PHOTOLESS from './photoless.json';
 // here, and on any entry that no longer matches the data (fixed, or changed),
 // so a fix must also delete (or narrow) its entry.
 import PENDING_DUPES from './photoDupes.pending.json';
+import RATING_SOURCE_IDS from './ratingSourceIds.json';
+// Catalog landmarks with neither a stored image nor a verified Google place
+// ID (rule (d), 2026-12-14), keyed like everything here. It may only shrink:
+// a place not on it fails, and so does a listed place that has a source now,
+// or one listed twice. The list, by region and reason, is in docs/photos.md
+// ("Photo guard").
+import PENDING_SOURCELESS from './photoGuard.pending.json';
+
+// A Google place ID as Google writes them (ChIJ..., GhIJ..., Ei...).
+const verifiedPlaceId = (pid) => typeof pid === 'string' && /^[A-Za-z0-9_-]{20,}$/.test(pid);
 
 // One stored image -> the file it shows. Commons URLs in any shape (FilePath,
 // upload, thumb) name the same file; anything else is its host and path.
@@ -44,8 +67,9 @@ function photoKey(url) {
   }
 }
 
+const catalog = ALL_LANDMARKS.map((l) => ({ key: `catalog:${l.regionId}:${l.id}`, place: l }));
 const places = [
-  ...ALL_LANDMARKS.map((l) => ({ key: `catalog:${l.regionId}:${l.id}`, place: l })),
+  ...catalog,
   ...PLACE_PACKS.flatMap((p) =>
     JSON.parse(fs.readFileSync(path.join('public', p.file), 'utf8')).map((l) => ({ key: `pack:${l.region}:${l.id}`, place: l }))
   ),
@@ -117,4 +141,94 @@ describe('photo guard', () => {
     }
     expect(problems).toEqual([]);
   });
+
+  const { lenderOf, sourceless } = sourceCheck(catalog, RATING_SOURCE_IDS);
+
+  it('photoFrom names a catalog place in the same region that has no photoFrom of its own', () => {
+    const problems = [];
+    for (const { key, place } of catalog) {
+      if (place.photoFrom === undefined) continue;
+      const lender = lenderOf(place);
+      if (typeof place.photoFrom !== 'string' || !lender) problems.push(`${key} (${place.name}): photoFrom "${place.photoFrom}" is not a ${place.regionId} catalog place.`);
+      else if (lender.photoFrom) problems.push(`${key} (${place.name}): photoFrom "${place.photoFrom}" borrows its photo too; point at the place the photo shows.`);
+      else if (lender.id === place.id) problems.push(`${key} (${place.name}): photoFrom points at itself.`);
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it('every ski run shows its lift: photoFrom on each run, pointing at a lift', () => {
+    const runs = catalog.filter(({ place }) => place.skiRun);
+    expect(runs.length).toBeGreaterThan(0);
+    const bad = runs.filter(({ place }) => !lenderOf(place)?.lift).map(({ key }) => key);
+    expect(bad).toEqual([]);
+  });
+
+  it('every catalog landmark has a stored photo or a verified Google place ID (pending list may only shrink)', () => {
+    expect(pendingProblems(sourceless, PENDING_SOURCELESS)).toEqual([]);
+  });
+
+  // The rule itself, on made-up places, so a regression in it can't hide
+  // behind the real data.
+  describe('rule (d) on made-up places', () => {
+    const fake = (id, over = {}) => ({ key: `catalog:testville:${id}`, place: { id, regionId: 'testville', name: id, images: [], ...over } });
+    const ids = { 'testville/known': { googlePlaceId: 'ChIJ0123456789abcdefghij' }, 'testville/bad-id': { googlePlaceId: 'x' } };
+    const world = [
+      fake('stored', { images: ['https://example.com/a.jpg'] }),
+      fake('known'),
+      fake('bad-id'),
+      fake('lift', { images: ['https://example.com/lift.jpg'] }),
+      fake('run', { photoFrom: 'lift' }),
+      fake('run-dead-lift', { photoFrom: 'nowhere' }),
+      fake('brand-new'),
+    ];
+    const { sourceless: none } = sourceCheck(world, ids);
+    const keys = none.map((p) => p.key);
+
+    it('a stored image, a verified place ID, or a lift with a source counts; nothing else does', () => {
+      expect(keys).toEqual(['catalog:testville:bad-id', 'catalog:testville:run-dead-lift', 'catalog:testville:brand-new']);
+    });
+
+    it('a brand-new place with no image and no ID fails, even with the others pending', () => {
+      const problems = pendingProblems(none, ['catalog:testville:bad-id', 'catalog:testville:run-dead-lift']);
+      expect(problems).toHaveLength(1);
+      expect(problems[0]).toContain('catalog:testville:brand-new');
+    });
+
+    it('a listed place that has a source now, or one listed twice, fails too', () => {
+      const all = ['catalog:testville:bad-id', 'catalog:testville:run-dead-lift', 'catalog:testville:brand-new'];
+      expect(pendingProblems(none, [...all, 'catalog:testville:known'])).toEqual([expect.stringContaining('lists catalog:testville:known')]);
+      expect(pendingProblems(none, [...all, all[0]])).toEqual(['src/data/photoGuard.pending.json lists a place twice.']);
+      expect(pendingProblems(none, all)).toEqual([]);
+    });
+  });
 });
+
+// (d): which catalog places have no photo source. A stored image, or a
+// verified Google place ID (ratingSourceIds.json), its own or, for a run
+// with photoFrom, its lift's.
+function sourceCheck(catalogPlaces, ratingIds) {
+  const byKey = new Map(catalogPlaces.map(({ key, place }) => [key, place]));
+  const ownSource = (place) => (place.images || []).some(Boolean) || verifiedPlaceId(ratingIds[`${place.regionId}/${place.id}`]?.googlePlaceId);
+  const lenderOf = (place) => (place.photoFrom ? byKey.get(`catalog:${place.regionId}:${place.photoFrom}`) || null : null);
+  const hasSource = (place) => ownSource(place) || (!!lenderOf(place) && !lenderOf(place).photoFrom && ownSource(lenderOf(place)));
+  return { lenderOf, sourceless: catalogPlaces.filter(({ place }) => !hasSource(place)).map(({ key, place }) => ({ key, name: place.name })) };
+}
+
+// What's wrong with the pending list for these sourceless places: a place
+// not on it, a listed place that has a source now, a place listed twice.
+function pendingProblems(sourceless, pendingList) {
+  const problems = [];
+  const pending = new Set(pendingList);
+  const sourcelessKeys = new Set(sourceless.map((p) => p.key));
+  for (const { key, name } of sourceless) {
+    if (!pending.has(key))
+      problems.push(
+        `${key} (${name}) has no stored photo and no verified Google place ID. Add a free-licensed Commons photo of this exact place (docs/photos.md, reviewed by eye), or its Google place ID as "${key.split(':').slice(1).join('/')}": { "googlePlaceId": "..." } in src/data/ratingSourceIds.json. A photoless.json reason is not enough, and do not add it to photoGuard.pending.json.`
+      );
+  }
+  for (const key of pending) {
+    if (!sourcelessKeys.has(key)) problems.push(`src/data/photoGuard.pending.json lists ${key}, which has a stored photo or a verified Google place ID now (or is not a place any more). Remove it.`);
+  }
+  if (pending.size !== pendingList.length) problems.push('src/data/photoGuard.pending.json lists a place twice.');
+  return problems;
+}

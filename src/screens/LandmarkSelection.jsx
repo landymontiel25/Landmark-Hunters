@@ -4,6 +4,7 @@ import { usePageRatings, ratingKey } from '../lib/usePageRatings';
 import { useTopRatings, TOP_RANK_MAX } from '../lib/useTopRatings';
 import { LOOKUP_DELAY_MS } from '../lib/landmarkRatings';
 import { peekPlacePhoto, prefetchPlacePhotos } from '../lib/placePhoto';
+import { photoFromPlace } from '../lib/photoFrom';
 import { reorderByReviews } from '../lib/topRated';
 import { RATINGS_FLAGS } from '../lib/ratingSources';
 import { topLandmarksOrder, isRestaurantOrMall } from '../lib/topRated';
@@ -871,7 +872,12 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
   // up this one.
   const photoRows = useMemo(() => {
     const start = shownPage * PAGE_SIZE;
-    return allRows.slice(start, start + PHOTO_LOOKUP_PAGES * PAGE_SIZE).filter((l) => l && l !== MORE_TAB && l !== SMART_DIVIDER && l.id && l.name);
+    // A ski run with no photo of its own shows its lift's (photoFrom): the
+    // lift's photo is what gets preloaded or looked up, never the run's.
+    return allRows
+      .slice(start, start + PHOTO_LOOKUP_PAGES * PAGE_SIZE)
+      .filter((l) => l && l !== MORE_TAB && l !== SMART_DIVIDER && l.id && l.name)
+      .map((l) => photoFromPlace(l) || l);
   }, [allRows, shownPage]);
   // Google lookups wait until the list knows its city: at once for a city
   // (or a city picked by hand, "All cities" included), else after
