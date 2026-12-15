@@ -17,6 +17,7 @@ import { matchesSearch } from '../lib/search';
 import { createGroupTrip, MAX_GROUP_MEMBERS } from '../lib/groupTrips';
 import AddMemberSheet from '../components/AddMemberSheet';
 import { showTopLandmarks } from '../lib/landmarksSort';
+import { useReopenKey } from '../lib/glassMotion';
 import LocationAutocomplete, { HomeStartPrefill } from '../components/LocationAutocomplete';
 import AddInterestChip from '../components/AddInterestChip';
 import RegionSearch from '../components/RegionSearch';
@@ -130,6 +131,9 @@ export default function TripSetup() {
   // the friends ticked above. The trip needs at least one person besides you.
   const [extraPeople, setExtraPeople] = useState([]);
   const [addingPerson, setAddingPerson] = useState(false);
+  // A fresh sheet on every open, so a tap during the last one's slide-out
+  // opens it instead of being lost (lib/glassMotion.js).
+  const [addSheetKey, reopenAddSheet] = useReopenKey();
 
   const loadFriends = () => {
     if (!user) return;
@@ -391,7 +395,15 @@ export default function TripSetup() {
                 </button>
               </div>
             ))}
-            <button type="button" className="btn btn-ghost btn-block" onClick={() => setAddingPerson(true)} disabled={sharedWith.length >= MAX_GROUP_MEMBERS - 1}>
+            <button
+              type="button"
+              className="btn btn-ghost btn-block"
+              onClick={() => {
+                setAddingPerson(true);
+                reopenAddSheet();
+              }}
+              disabled={sharedWith.length >= MAX_GROUP_MEMBERS - 1}
+            >
               {'\u{2795}'} Add a person
             </button>
             {needsPerson && (
@@ -403,6 +415,7 @@ export default function TripSetup() {
         )}
         {addingPerson && (
           <AddMemberSheet
+            key={addSheetKey}
             title="Add someone to share this trip with"
             excludeUids={[user?.uid, ...sharedWith.map((p) => p.uid)].filter(Boolean)}
             alreadyText="They're already on this trip."

@@ -8,17 +8,20 @@ import { act, useState } from 'react';
 import ConfirmSheet, { useConfirm } from '../components/ConfirmSheet';
 import { installModalA11y } from './modalA11y';
 import { dragOffset, settleSheet } from './useSheetDrag';
+import { useReopenKey } from './glassMotion';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let queue = [];
 let now = 0;
+// Frames are [id, fn]; a cancelled frame never runs, as in a browser.
+let nextId = 0;
 const tick = (n = 1) =>
   act(() => {
     for (let i = 0; i < n; i++) {
       now += 1000 / 60;
       const run = queue.splice(0);
-      for (const fn of run) fn(now);
+      for (const [, fn] of run) fn(now);
     }
   });
 function reducedMotion(on) {
@@ -31,8 +34,13 @@ let clock = 0;
 beforeEach(() => {
   queue = [];
   clock = 0;
-  vi.stubGlobal('requestAnimationFrame', (fn) => queue.push(fn));
-  vi.stubGlobal('cancelAnimationFrame', () => {});
+  vi.stubGlobal('requestAnimationFrame', (fn) => {
+    queue.push([++nextId, fn]);
+    return nextId;
+  });
+  vi.stubGlobal('cancelAnimationFrame', (id) => {
+    queue = queue.filter(([i]) => i !== id);
+  });
   // The drag's velocity comes from performance.now(): the test sets the clock.
   vi.spyOn(performance, 'now').mockImplementation(() => clock);
   reducedMotion(false);
@@ -280,6 +288,61 @@ describe('a sheet that opens while another slides out', () => {
     } finally {
       off();
     }
+  });
+});
+
+describe('useReopenKey: a re-tap on the opener during the exit', () => {
+  // The same shape as the AddMemberSheet call sites: a boolean, a key.
+  function Opener({ onClose }) {
+    const [open, setOpen] = useState(false);
+    const [key, reopen] = useReopenKey();
+    return (
+      <>
+        <button
+          type="button"
+          id="opener"
+          onClick={() => {
+            setOpen(true);
+            reopen();
+          }}
+        >
+          Add someone
+        </button>
+        {open && (
+          <ConfirmSheet
+            key={key}
+            title="Add someone"
+            body="B"
+            onConfirm={() => {}}
+            onCancel={() => {
+              onClose();
+              setOpen(false);
+            }}
+          />
+        )}
+      </>
+    );
+  }
+
+  it('opens a fresh sheet; the leaving one never closes it', async () => {
+    const onClose = vi.fn();
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => root.render(<Opener onClose={onClose} />));
+    const opener = container.querySelector('#opener');
+    await act(async () => opener.click());
+    await tick(120);
+    await act(async () => backdrop().click());
+    expect(document.querySelectorAll('[role="alertdialog"]')).toHaveLength(0);
+    await tick(4); // mid-exit
+    await act(async () => opener.click());
+    expect(document.querySelectorAll('[role="alertdialog"]')).toHaveLength(1);
+    expect(document.querySelectorAll('.modal-backdrop')).toHaveLength(1);
+    await tick(120);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(document.querySelectorAll('[role="alertdialog"]')).toHaveLength(1);
+    expect(card().style.transform).toBe('');
   });
 });
 

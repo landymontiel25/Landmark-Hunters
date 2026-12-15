@@ -11,6 +11,7 @@ import GoogleRatingLine from '../ratings/GoogleRatingLine';
 import { useGeo } from '../../lib/GeoContext';
 import { usePlacePacksVersion } from '../../lib/placePacks';
 import { useListGoogleRatings } from '../../lib/useListGoogleRatings';
+import { useReopenKey } from '../../lib/glassMotion';
 import { legLabel } from '../../lib/travelModes';
 import { cityById } from '../../screens/officialOnboardingSteps';
 import {
@@ -148,6 +149,9 @@ export default function PlanBuilder({
   const [startAt, setStartAt] = useState(() => kept?.startAt || null);
   // The landmark whose quick summary is open (pick step).
   const [peekId, setPeekId] = useState(null);
+  // A fresh summary sheet on every open, so a tap during the last one's
+  // slide-out opens it instead of being lost (lib/glassMotion.js).
+  const [peekKey, reopenPeek] = useReopenKey();
   // With no location: where you said you're starting from.
   const [startText, setStartText] = useState(() => kept?.startText || '');
   const [startFrom, setStartFrom] = useState(() => kept?.startFrom || null);
@@ -361,7 +365,15 @@ export default function PlanBuilder({
                   return (
                     <li key={l.id} className="pb-pick">
                       {/* The row opens the quick summary; the box picks. */}
-                      <button type="button" className="pb-pick-open" aria-haspopup="dialog" onClick={() => setPeekId(l.id)}>
+                      <button
+                        type="button"
+                        className="pb-pick-open"
+                        aria-haspopup="dialog"
+                        onClick={() => {
+                          setPeekId(l.id);
+                          reopenPeek();
+                        }}
+                      >
                         <span className="pb-pick-photo" aria-hidden="true">
                           <LandmarkThumb landmark={l} size={56} />
                         </span>
@@ -394,6 +406,7 @@ export default function PlanBuilder({
             )}
             {peek && (
               <LandmarkSummarySheet
+                key={`${peek.id}:${peekKey}`}
                 landmark={peek}
                 rating={lineFor(peek)}
                 picked={pickedIds.includes(peek.id)}

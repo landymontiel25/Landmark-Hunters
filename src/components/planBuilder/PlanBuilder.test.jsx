@@ -465,6 +465,33 @@ describe('PlanBuilder', () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
+  it('a tap on a row while the summary is still sliding out opens it, and stays open', async () => {
+    await render();
+    await toPick();
+    const rows = [...document.querySelectorAll('.pb-pick')];
+    const nameOf = (r) => r.querySelector('.pb-pick-name').textContent;
+    const shown = () => document.querySelectorAll('[role="dialog"]');
+    const closeBtn = () => [...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent === 'Close');
+
+    // The same row, re-tapped mid-exit.
+    await click(rows[0].querySelector('.pb-pick-open'));
+    await click(closeBtn());
+    expect(shown()).toHaveLength(0);
+    await click(rows[0].querySelector('.pb-pick-open'));
+    expect(shown()).toHaveLength(1);
+    await sheetGone();
+    expect(shown()).toHaveLength(1);
+    expect(shown()[0].textContent).toContain(nameOf(rows[0]));
+    expect(document.querySelectorAll('.modal-backdrop')).toHaveLength(1);
+
+    // Another row, tapped mid-exit.
+    await click(closeBtn());
+    await click(rows[1].querySelector('.pb-pick-open'));
+    await sheetGone();
+    expect(shown()).toHaveLength(1);
+    expect(shown()[0].textContent).toContain(nameOf(rows[1]));
+  });
+
   it('with a location fix, the first stop is the pick nearest you, and no start field', async () => {
     const { categoriesFor, planCityFor, recommendedLandmarks } = await import('../../lib/planBuilder');
     const miami = planCityFor('miami');

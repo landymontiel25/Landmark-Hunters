@@ -7,6 +7,7 @@ import { friendlyError } from '../lib/friendlyError';
 import ErrorNotice from './ErrorNotice';
 import { matchesSearch } from '../lib/search';
 import { INSTRUCTIONS_MAX } from '../lib/maprChats';
+import { useReopenKey } from '../lib/glassMotion';
 import AddMemberSheet from './AddMemberSheet';
 import SwipeableRow from './SwipeableRow';
 
@@ -159,6 +160,9 @@ export function ProjectEditor({ project, onClose }) {
   const [instructions, setInstructions] = useState(project?.instructions || '');
   const [saving, setSaving] = useState(false);
   const [sharing, setSharing] = useState(false);
+  // A fresh sheet on every open, so a tap during the last one's slide-out
+  // opens it instead of being lost (lib/glassMotion.js).
+  const [shareSheetKey, reopenShareSheet] = useReopenKey();
   const [current, setCurrent] = useState(project);
   const isOwner = !current || current.ownerUid === user?.uid;
 
@@ -234,7 +238,15 @@ export function ProjectEditor({ project, onClose }) {
               </div>
             ))}
             {isOwner && (
-              <button type="button" className="btn btn-ghost btn-block" style={{ marginTop: 8 }} onClick={() => setSharing(true)}>
+              <button
+                type="button"
+                className="btn btn-ghost btn-block"
+                style={{ marginTop: 8 }}
+                onClick={() => {
+                  setSharing(true);
+                  reopenShareSheet();
+                }}
+              >
                 {'\u{1F465}'} Share with a friend
               </button>
             )}
@@ -268,6 +280,7 @@ export function ProjectEditor({ project, onClose }) {
       </div>
       {sharing && current && (
         <AddMemberSheet
+          key={shareSheetKey}
           title={`Share "${current.name}"`}
           excludeUids={current.memberUids}
           alreadyText="They're already in this project."

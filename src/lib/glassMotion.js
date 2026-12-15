@@ -114,6 +114,18 @@ export function useGlassPopover(open) {
   return { mounted, closing: mounted && !open, ref };
 }
 
+// A key for a glass sheet's call site, bumped on every open. A tap on the
+// opener while the sheet is still sliding out then mounts a fresh sheet
+// (the leaving one unmounts and its late onClose never runs) instead of the
+// tap being lost to a state that is already "open".
+//   const [sheetKey, reopen] = useReopenKey();
+//   onClick={() => { setOpen(true); reopen(); }}  ...  <Sheet key={sheetKey} />
+export function useReopenKey() {
+  const [key, setKey] = useState(0);
+  const bump = useCallback(() => setKey((k) => k + 1), []);
+  return [key, bump];
+}
+
 // A modal sheet that slides up from the bottom edge, swipes down to close,
 // and slides back down before it tells its parent to unmount it.
 //   const { backdropRef, cardRef, scrimRef, dismiss, grabberProps, bodyProps } = useGlassSheet(onClose);
