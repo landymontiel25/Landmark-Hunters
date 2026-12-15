@@ -327,6 +327,19 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     builtAtKey.current = routeKey;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeKey]);
+  // Arriving at /itinerary?city=<region> (a Spotlight result,
+  // landmarkhunters://itinerary?city=..., src/lib/deepLinks.js) opens that
+  // city's itinerary once, if you have one there.
+  const routeSearch = useLocation().search;
+  useEffect(() => {
+    const city = getRegion(new URLSearchParams(routeSearch).get('city'))?.id;
+    if (city && myRegions.includes(city)) {
+      setBuilding(false);
+      setOpenSaved(false);
+      setOpenRegion(city);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeKey]);
   const coachStage = useItineraryCoach(user?.uid);
   const [openSaved, setOpenSaved] = useState(false);
   const openReg = openRegion && myRegions.includes(openRegion) ? openRegion : null;
@@ -1486,6 +1499,8 @@ export default function Itinerary() {
   // opens that sub-tab once.
   useEffect(() => {
     if (location.state?.section === 'favorites') setSection('favorites');
+    // A city's itinerary link (?city=) lands on the itineraries, not Favorites.
+    else if (new URLSearchParams(location.search).get('city')) setSection('itineraries');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.key]);
   const { favorites } = useFavorites();

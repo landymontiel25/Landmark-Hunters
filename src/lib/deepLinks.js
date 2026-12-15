@@ -68,6 +68,13 @@ export function parseAppLink(url) {
       const fromHash = routeForHash(rest.slice(hashAt));
       if (fromHash) return fromHash;
     }
+    const path = rest.replace(/^\/+/, '').split(/[?#]/)[0].replace(/\/+$/, '').toLowerCase();
+    // landmarkhunters://itinerary?city=<region> opens that city's itinerary.
+    if (path === 'itinerary') {
+      const city = new URLSearchParams(rest.split('?')[1]?.split('#')[0] || '').get('city');
+      if (city && REGION_RE.test(city)) return `/itinerary?city=${city}`;
+    }
+    if (Object.hasOwn(SCREEN_ROUTES, path)) return SCREEN_ROUTES[path];
     return routeForPath(`/${rest.replace(/^\/+/, '')}`);
   }
   let parsed;
@@ -79,6 +86,29 @@ export function parseAppLink(url) {
   if (!/^https?:$/.test(parsed.protocol) || !SITE_HOSTS.has(parsed.hostname.toLowerCase())) return null;
   if (parsed.hash && parsed.hash !== '#' && parsed.hash !== '#/') return routeForHash(parsed.hash);
   return routeForPath(parsed.pathname);
+}
+
+// The app's own screens by a one-word landmarkhunters:// link
+// (landmarkhunters://settings), for iPhone Spotlight (src/lib/spotlight.js,
+// item 19). Scheme links only: the website has no such paths. Help is Mapr,
+// same as Settings' Help row.
+export const SCREEN_ROUTES = {
+  map: '/',
+  landmarks: '/landmarks',
+  mapr: '/mapr',
+  itinerary: '/itinerary',
+  favorites: '/favorites',
+  profile: '/profile',
+  settings: '/settings',
+  help: '/mapr',
+};
+
+export const buildScreenLink = (screen) => `${APP_SCHEME}://${screen}`;
+
+export const buildAppItineraryLink = (regionId) => `${APP_SCHEME}://itinerary?city=${encodeURIComponent(regionId)}`;
+
+export function buildAppLandmarkLink(regionId, landmarkId) {
+  return `${APP_SCHEME}://l/${encodeURIComponent(regionId)}/${encodeURIComponent(landmarkId)}`;
 }
 
 const enc = encodeURIComponent;

@@ -40,6 +40,7 @@ import { useBackgroundLocationSync } from './lib/useBackgroundLocationSync';
 import { usePushNotificationsSync } from './lib/usePushNotificationsSync';
 import { useOnboardingNotice } from './lib/useOnboardingNotice';
 import { useTripAccountGuard } from './lib/tripAccountGuard';
+import { useSpotlightSync } from './lib/useSpotlightSync';
 import { installModalA11y } from './lib/modalA11y';
 import { useDocumentTitle } from './lib/useDocumentTitle';
 import { shouldResetScroll } from './lib/scrollReset';
@@ -61,6 +62,13 @@ function PushNotificationsSync() {
 // (or nobody) is signed in than the one that built it.
 function TripAccountGuard() {
   useTripAccountGuard();
+  return null;
+}
+
+// Renders nothing -- keeps iPhone Spotlight's landmarks, itineraries and
+// favorites in step (src/lib/spotlight.js). Nothing on the web.
+function SpotlightSync() {
+  useSpotlightSync();
   return null;
 }
 
@@ -292,6 +300,7 @@ export default function App() {
           <BackgroundLocationSync />
           <PushNotificationsSync />
           <Soft><OutboxSync /></Soft>
+          <Soft><SpotlightSync /></Soft>
           <OnboardingNoticeSync />
           <Soft><GlobalTasteSync /></Soft>
           <Soft><LiveLocationSharer /></Soft>

@@ -117,6 +117,37 @@ the PR that finishes it.
   in light and dark mode, that taps never miss, that a drag starting on the
   bar still scrolls the page, and that it is off with reduced motion and
   behaves with a pinch-zoomed page.
+## iPhone Spotlight (2026-12-15, item 19, NOT verified on a phone)
+
+- **What shipped:** `ios/App/App/SpotlightPlugin.swift` (local plugin `Spotlight`,
+  registered in `MainViewController.swift`; methods `index`, `removeDomain`,
+  `removeAll`) puts items in `CSSearchableIndex` under the domains `screen`,
+  `landmark`, `itinerary` and `favorite`. Each item's uniqueIdentifier is
+  `<domain>|<landmarkhunters:// url>`; `SceneDelegate.swift` opens that url
+  through `ApplicationDelegateProxy` when a result is tapped (warm start, and
+  cold start once `capacitorViewDidAppear` fires plus 0.3 s), so JS
+  `appUrlOpen` routes it (`installNativeDeepLinks`). Other user activities
+  still go to `SceneDelegateProxy`. No new entitlements.
+- **JS:** `src/lib/spotlight.js` builds the items (key screens always; the
+  browsed city's catalog, else the nearest city by GPS, first 200 in catalog
+  order; signed in with a real account, not a guest: own itineraries and
+  favorites) and syncs only domains whose hash in localStorage
+  (`lh-spotlight.<domain>`) changed. `src/lib/useSpotlightSync.js` (mounted as
+  `SpotlightSync` in `App.jsx`) runs it 2 s after the last change. Sign-out
+  (`signOutUser`) removes `itinerary` and `favorite`; account deletion calls
+  `removeAll`. Screen links: `landmarkhunters://map|landmarks|mapr|itinerary|
+  favorites|profile|settings|help` (`SCREEN_ROUTES` in `deepLinks.js`,
+  scheme only; Help opens Mapr like Settings' Help row). A parallel branch
+  (feat/icon-shortcuts-2) adds `mapr`, `itinerary` and `plan` to
+  `parseAppLink` too: the same names, so merging keeps one of each.
+- **Itinerary results** link to `landmarkhunters://itinerary?city=<id>`,
+  which `parseAppLink` routes to `/itinerary?city=<id>`; `Itinerary.jsx` then
+  switches to the itineraries section and opens that city (if you have an
+  itinerary there; otherwise the overview).
+- **Not built:** group trips aren't indexed.
+- **Not checked:** a phone or simulator (search, tap warm and cold, sign-out
+  removal). Only a simulator compile check was run.
+
 ## Links that open the right screen (2026-12-15, universal links NOT on yet)
 
 - **What shipped (item 8):** share URLs `https://landmarkhunters.com/l/<region>/<id>`

@@ -48,6 +48,22 @@ describe('parseAppLink', () => {
     expect(parseAppLink('LandmarkHunters://shared/AbC123')).toBe('/shared/AbC123');
   });
 
+  it('opens the key screens by a one-word scheme link (Spotlight, item 19), and only from the scheme', () => {
+    expect(parseAppLink('landmarkhunters://map')).toBe('/');
+    expect(parseAppLink('landmarkhunters://landmarks')).toBe('/landmarks');
+    expect(parseAppLink('landmarkhunters://settings/')).toBe('/settings');
+    expect(parseAppLink('landmarkhunters:///profile')).toBe('/profile');
+    expect(parseAppLink('landmarkhunters://help')).toBe('/mapr');
+    expect(parseAppLink('landmarkhunters://itinerary')).toBe('/itinerary');
+    expect(parseAppLink('landmarkhunters://mapr')).toBe('/mapr');
+    expect(parseAppLink('landmarkhunters://itinerary?city=miami')).toBe('/itinerary?city=miami');
+    expect(parseAppLink('landmarkhunters:///itinerary/?city=san-francisco')).toBe('/itinerary?city=san-francisco');
+    expect(parseAppLink('landmarkhunters://itinerary?city=..%2Fx')).toBe('/itinerary');
+    expect(parseAppLink('landmarkhunters://itinerary?city=Bad%20City')).toBe('/itinerary');
+    expect(parseAppLink('landmarkhunters://constructor')).toBeNull();
+    expect(parseAppLink('https://landmarkhunters.com/settings')).toBeNull();
+  });
+
   it('turns down anything else', () => {
     for (const junk of [
       null,

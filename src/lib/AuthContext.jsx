@@ -30,6 +30,7 @@ import { touchLastActive } from './friends';
 import { recordOpenDay } from './openDays';
 import { markNewSignup } from './onboardingSave';
 import { cleanUpPushOnSignOut } from './pushSignOut';
+import { clearOwnSpotlight, clearAllSpotlight } from './spotlight';
 import { releaseGuestPayouts, markGuestPayoutsPending, guestPayoutsPending, hasHeldCheckins } from './guestPayouts';
 
 const AuthContext = createContext(null);
@@ -367,6 +368,8 @@ export function AuthProvider({ children }) {
     await cleanUpPushOnSignOut(uid);
     await signOut(auth);
     clearSensitiveLocalStorage(uid);
+    // Your itineraries and favorites leave iPhone Spotlight (item 19).
+    await clearOwnSpotlight();
   };
 
   // Requires a password because Firebase rejects deleteUser on a session
@@ -403,6 +406,7 @@ export function AuthProvider({ children }) {
         else await signOut(auth);
       }
       clearLocalAccountStorage(current.uid);
+      await clearAllSpotlight();
       return;
     }
     const providers = (current.providerData || []).map((p) => p.providerId);
@@ -427,6 +431,8 @@ export function AuthProvider({ children }) {
     await deleteAccountData(current.uid);
     await deleteUser(current);
     clearLocalAccountStorage(current.uid);
+    // Everything the app put in iPhone Spotlight goes with the account.
+    await clearAllSpotlight();
   };
 
   const changePassword = async (currentPassword, newPassword) => {

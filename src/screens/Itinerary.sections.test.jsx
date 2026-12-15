@@ -103,6 +103,27 @@ describe('Itinerary sub-tabs', () => {
     expect(el.textContent).toContain('Vizcaya');
   });
 
+  // Item 19: a Spotlight itinerary result (landmarkhunters://itinerary?city=)
+  // opens that city's itinerary, even from the Favorites sub-tab.
+  it('/itinerary?city=<region> opens that city\'s itinerary', async () => {
+    // Last left on Favorites (usePersistentState's stored form).
+    localStorage.setItem('lh.draft.v1.itinerary.section', JSON.stringify({ v: 'favorites', t: Date.now() }));
+    localStorage.setItem(
+      'landmarkhunters.trip.v1',
+      JSON.stringify({ itineraryNames: { miami: 'Miami weekend', paris: 'Paris week' } })
+    );
+    const el = await render('/itinerary?city=paris');
+    expect(el.textContent).toContain('My Itineraries');
+    expect(el.textContent).toContain('Paris week');
+    expect(el.textContent).not.toContain('Miami weekend');
+  });
+
+  it('a ?city= you have no itinerary for leaves the overview', async () => {
+    localStorage.setItem('landmarkhunters.trip.v1', JSON.stringify({ itineraryNames: { miami: 'Miami weekend' } }));
+    const el = await render('/itinerary?city=paris');
+    expect(el.textContent).toContain('1 itinerary planned');
+  });
+
   // Owner, 2026-12-07: no em dash in the Current list's subtitle.
   it.each([
     [{ miami: 'Miami weekend' }, '1 itinerary planned. Tap one to see its route.'],
