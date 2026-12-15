@@ -48,7 +48,7 @@ html[data-theme='dark'] .pv {
 .pv-title {
   margin: 0;
   font-size: 32px;
-  line-height: 38px;
+  line-height: 1.188;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
@@ -56,7 +56,7 @@ html[data-theme='dark'] .pv {
 .pv-text {
   margin: 12px 0 28px;
   font-size: 15px;
-  line-height: 22px;
+  line-height: 1.467;
 }
 
 .pv-form {
@@ -68,7 +68,7 @@ html[data-theme='dark'] .pv {
   display: block;
   margin: 0 0 8px;
   font-size: 11px;
-  line-height: 14px;
+  line-height: 1.273;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -77,7 +77,7 @@ html[data-theme='dark'] .pv {
 .pv-sent {
   margin: 0 0 8px;
   font-size: 13px;
-  line-height: 18px;
+  line-height: 1.385;
 }
 
 /* 16 px so iOS doesn't zoom the page on focus. */
@@ -91,7 +91,7 @@ html[data-theme='dark'] .pv {
   color: var(--pv-text);
   font: inherit;
   font-size: 16px;
-  line-height: 22px;
+  line-height: 1.375;
   transition: border-color 200ms var(--pv-ease);
 }
 .pv-input:focus {
@@ -121,7 +121,7 @@ html[data-theme='dark'] .pv {
   border-radius: 999px;
   font: inherit;
   font-size: 15px;
-  line-height: 20px;
+  line-height: 1.333;
   font-weight: 600;
   cursor: pointer;
   transition: transform 220ms var(--pv-ease), opacity 200ms var(--pv-ease);
@@ -170,7 +170,7 @@ html[data-theme='dark'] .pv {
   color: var(--pv-text);
   font: inherit;
   font-size: 15px;
-  line-height: 20px;
+  line-height: 1.333;
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -187,7 +187,7 @@ html[data-theme='dark'] .pv {
 .pv-error {
   margin: 16px 0 0;
   font-size: 15px;
-  line-height: 22px;
+  line-height: 1.467;
 }
 
 /* The invisible reCAPTCHA's host (web only): takes no room on screen. */

@@ -276,6 +276,27 @@ the PR that finishes it.
   under it with one query each. Docs inside those subcollections aren't
   searched for deeper ones (firestore.rules has none); a deeper one added
   later needs adding to `profileTree` in `api/_lib/accountExport.js`.
+## Text size follows the iPhone (item 11, 2026-12-15, NOT verified on a device)
+
+- **What:** the iOS app reads the iPhone's Text Size with
+  `@capacitor/text-zoom` at startup and on every return to the app
+  (`src/lib/textZoom.js`) and applies it, clamped to 0.8..1.6 (AX1 is 1.65,
+  AX5 about 3.1). The web viewport dropped `maximum-scale`, so browser and
+  pinch zoom work; inputs stay 16px on iOS so focusing one never zooms.
+  `html` has `text-size-adjust: 100%`. The tab bar opts out
+  (`text-size-adjust: 100%` on `.bottom-nav`), as iOS tab bars do.
+- **Layout:** 163 px line-heights became the same ratio unitless (no change
+  at the default size), so wrapped lines no longer overlap at large sizes.
+  Targeted fixes in the "Large text" block at the end of
+  `src/styles/new-ui-live.css` (Landmarks segmented controls, full-width
+  buttons, the Mapr top bar).
+- **Checked:** signed out, in mobile Chromium at 1.6x (which applies
+  `-webkit-text-size-adjust` as iOS does): Map, Landmarks list and detail,
+  Itinerary, Mapr home, Profile sign-in, Settings.
+- **Not checked:** signed-in screens (Profile, a trip's stops, Mapr chat
+  replies, the check-in sheet, the Map's picks sheet), the onboarding steps
+  (their fit-to-screen zoom should absorb it; textZoom sends a resize when
+  the size changes), and a real iPhone at each Text Size.
 
 ## Park City city guide places (2026-12-14)
 

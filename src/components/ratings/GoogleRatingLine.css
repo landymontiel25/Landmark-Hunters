@@ -36,7 +36,7 @@
   flex-wrap: nowrap;
   overflow: hidden;
   font-size: 13px;
-  line-height: 18px;
+  line-height: 1.385;
 }
 .google-rating-line-compact .ratings-count,
 .google-rating-line-compact .google-rating-text {

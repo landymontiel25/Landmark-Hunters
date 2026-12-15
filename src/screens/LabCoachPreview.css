@@ -71,7 +71,7 @@
 .lcp-screen-title {
   margin: 0;
   font-size: 22px;
-  line-height: 28px;
+  line-height: 1.273;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
@@ -84,7 +84,7 @@
   padding: 14px 0;
   border-bottom: 1px solid var(--oof-line);
   font-size: 16px;
-  line-height: 22px;
+  line-height: 1.375;
   font-weight: 600;
 }
 
@@ -109,7 +109,7 @@
   color: var(--oof-text);
   font: inherit;
   font-size: 11px;
-  line-height: 14px;
+  line-height: 1.273;
   cursor: pointer;
 }
 .lcp-tab.active {
@@ -121,7 +121,7 @@
   place-items: center;
   min-height: 24px;
   font-size: 20px;
-  line-height: 24px;
+  line-height: 1.2;
 }
 
 /* The planner inside the phone. */
