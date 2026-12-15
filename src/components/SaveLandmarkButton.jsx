@@ -10,6 +10,7 @@ import GlassSheet from './GlassSheet';
 import { useReopenKey } from '../lib/glassMotion';
 import { addGroupPlace, listMyGroupTrips, removeGroupPlace, toggleGroupLandmark } from '../lib/groupTrips';
 import IconSwap from './IconSwap';
+import '../styles/motion-respond.css';
 
 // The bookmark, outlined until the place is saved, then filled.
 export function BookmarkIcon({ filled = false, size = 20 }) {
@@ -32,11 +33,22 @@ export function BookmarkIcon({ filled = false, size = 20 }) {
 // for later before that list was replaced by favorites).
 export default function SaveLandmarkButton({ landmark, regionId, className = 'share-icon-btn' }) {
   const { isSavedForLater } = useTrip();
-  const { isFavorite } = useFavorites();
+  const { isFavorite, isPending } = useFavorites();
   const [open, setOpen] = useState(false);
   // A tap while the sheet is still sliding out opens a fresh one.
   const [sheetKey, reopen] = useReopenKey();
   const saved = isFavorite(regionId, landmark.id) || isSavedForLater(regionId, landmark.id);
+  // A favorite save or remove still on its way: the fill shows at once, dimmed.
+  const pending = isPending(regionId, landmark.id);
+  // Never "Saved" to a screen reader before the server has it.
+  const favOn = isFavorite(regionId, landmark.id);
+  const label = pending
+    ? favOn
+      ? `Saving ${landmark.name} to your favorites…`
+      : `Removing ${landmark.name} from your favorites…`
+    : saved
+      ? `Saved. Change how ${landmark.name} is saved`
+      : `Save ${landmark.name}`;
 
   const onClick = (e) => {
     e?.stopPropagation?.();
@@ -49,10 +61,11 @@ export default function SaveLandmarkButton({ landmark, regionId, className = 'sh
       <button
         type="button"
         className={`${className} ${saved ? 'is-saved' : ''}`}
+        data-pending={pending || undefined}
         onClick={onClick}
         aria-haspopup="dialog"
-        aria-label={saved ? `Saved. Change how ${landmark.name} is saved` : `Save ${landmark.name}`}
-        title={saved ? 'Saved' : 'Save'}
+        aria-label={label}
+        title={pending ? 'Saving…' : saved ? 'Saved' : 'Save'}
       >
         <IconSwap
           decorative
@@ -151,9 +164,13 @@ function SaveSheet({ landmark, regionId, onClose }) {
 // pizza, ask for the garlic knots") that shows under it on its page and in
 // Itinerary > Favorites.
 function FavoriteSection({ landmark, regionId }) {
-  const { signedIn, isFavorite, getFavorite, add, remove, setNote } = useFavorites();
+  const { signedIn, isFavorite, isPending, getFavorite, add, remove, setNote } = useFavorites();
   const toast = useToast();
+  // Optimistic (FavoritesContext): the row flips the moment it's tapped and
+  // its mark stays dimmed until the save lands. It stays tappable, so a
+  // second tap simply changes it back.
   const on = isFavorite(regionId, landmark.id);
+  const pending = isPending(regionId, landmark.id);
   const saved = getFavorite(regionId, landmark.id);
   const [draft, setDraft] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -163,23 +180,22 @@ function FavoriteSection({ landmark, regionId }) {
   const dirty = on && draft !== null && draft !== (saved?.note || '');
 
   const toggle = async () => {
-    setBusy(true);
+    const wasOn = on;
     try {
-      if (on) {
+      if (wasOn) {
         await remove(regionId, landmark.id);
+        // After it lands, as before: a refused remove keeps a typed note.
         setDraft(null);
       } else {
         await add({ region: regionId, id: landmark.id, name: landmark.name, lat: landmark.lat, lng: landmark.lng, note: draft || '' });
       }
     } catch {
-      const wasOn = on;
-      toast?.show(`Couldn't ${on ? 'remove' : 'save'} ${landmark.name}.`, {
+      // Rolled back already (the overlay dropped): it reads as the server has it.
+      toast?.show(`Couldn't ${wasOn ? 'remove' : 'save'} ${landmark.name}.`, {
         actionLabel: 'Try again',
         // Only if it's still as it was: it re-sends the same save or remove.
         onAction: () => latestRef.current?.on === wasOn && latestRef.current.toggle(),
       });
-    } finally {
-      setBusy(false);
     }
   };
   const saveNote = async () => {
@@ -207,9 +223,10 @@ function FavoriteSection({ landmark, regionId }) {
   }
   return (
     <div className="save-sheet-fav">
-      <button type="button" className={`save-sheet-row ${on ? 'on' : ''}`} disabled={busy} onClick={toggle}>
+      <button type="button" className={`save-sheet-row ${on ? 'on' : ''}`} data-pending={pending || undefined} disabled={busy} onClick={toggle}>
         <span>
           {'\u{2B50}'} {on ? 'In your Favorites' : 'Add to Favorites'}
+          {pending && <span className="visually-hidden"> (saving)</span>}
           <span className="save-sheet-row-sub">Find it again anywhere, with a note</span>
         </span>
         <span className="save-sheet-mark">

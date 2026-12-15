@@ -7,7 +7,10 @@ import { MemoryRouter } from 'react-router-dom';
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let container;
+let roots = [];
 afterEach(() => {
+  roots.forEach((r) => act(() => r.unmount()));
+  roots = [];
   container?.remove();
   vi.resetModules();
 });
@@ -43,7 +46,7 @@ async function renderHeader({ notifications = [], requests = [], signOutUser = v
   container = document.createElement('div');
   document.body.appendChild(container);
   await act(async () =>
-    createRoot(container).render(
+    roots[roots.push(createRoot(container)) - 1].render(
       <MemoryRouter>
         <Header />
       </MemoryRouter>
@@ -105,10 +108,11 @@ describe('Header account menu layout', () => {
     await open(el);
     await act(async () => btn(el, 'Sign Out').click());
     expect(signOutUser).toHaveBeenCalledTimes(1);
-    // It slides back into the pill, then unmounts (lib/glassMotion.js).
-    expect(el.querySelector('.points-popover.is-closing')).toBeTruthy();
-    await act(() => new Promise((r) => setTimeout(r, 800)));
-    expect(el.querySelector('.points-popover')).toBeNull();
+    // It slides back into the pill, then unmounts (lib/glassMotion.js). On a
+    // busy machine the slide can already be over by now, so: never still
+    // open, and gone well within the 700 ms exit fallback (EXIT_FALLBACK_MS).
+    expect(el.querySelector('.points-popover:not(.is-closing)')).toBeNull();
+    await vi.waitFor(() => expect(el.querySelector('.points-popover')).toBeNull(), { timeout: 2000, interval: 50 });
   });
 
   it('clears as soon as the list marks them read (owner, 2026-11-25)', async () => {

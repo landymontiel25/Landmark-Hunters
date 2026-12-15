@@ -204,6 +204,84 @@ describe('SaveLandmarkButton', () => {
     await act(async () => rows[1].click());
     expect(tripRef.placesByRegion['san-francisco']).toBeUndefined();
   });
+
+  // Principle 9: the favorite row answers the tap itself, not the server.
+  it('Add to Favorites flips the row and the bookmark at once, dimmed until saved, and rolls back when refused', async () => {
+    h.user = { uid: 'me' };
+    h.rows = [];
+    h.addFavorite.mockClear();
+    h.toastShow.mockClear();
+    let refuse;
+    h.addFavorite.mockImplementationOnce(() => new Promise((_, rej) => (refuse = rej)));
+    await mount(<SaveLandmarkButton landmark={landmark} regionId="miami" />);
+    await act(async () => bookmark().click());
+    await act(async () => tab('Favorites').click());
+    await act(async () => row('Add to Favorites').click());
+    // Before the server answers: shown saved, pending, still tappable.
+    const fav = row('In your Favorites');
+    expect(fav.className).toContain('on');
+    expect(fav.hasAttribute('data-pending')).toBe(true);
+    expect(fav.disabled).toBe(false);
+    expect(fav.querySelector('.icon-swap').dataset.state).toBe('on');
+    expect(bookmark().className).toContain('is-saved');
+    expect(bookmark().hasAttribute('data-pending')).toBe(true);
+    // A screen reader hears it's saving, never "Saved" yet.
+    expect(bookmark().getAttribute('aria-label')).toBe('Saving Vizcaya to your favorites…');
+    expect(fav.textContent).toContain('(saving)');
+    // Refused: back to not saved, nothing pending, and the toast offers Try again.
+    await act(async () => refuse(new Error('offline')));
+    expect(row('Add to Favorites').className).not.toContain(' on');
+    expect(row('Add to Favorites').hasAttribute('data-pending')).toBe(false);
+    expect(bookmark().className).not.toContain('is-saved');
+    expect(bookmark().hasAttribute('data-pending')).toBe(false);
+    expect(bookmark().getAttribute('aria-label')).toBe('Save Vizcaya');
+    expect(row('Add to Favorites').textContent).not.toContain('(saving)');
+    expect(h.toastShow.mock.calls.at(-1)[0]).toBe("Couldn't save Vizcaya.");
+    // Try again sends the same save, shown at once again.
+    await act(async () => h.toastShow.mock.calls.at(-1)[1].onAction());
+    expect(h.addFavorite).toHaveBeenCalledTimes(2);
+    expect(h.addFavorite.mock.calls[1]).toEqual(h.addFavorite.mock.calls[0]);
+    expect(row('In your Favorites').hasAttribute('data-pending')).toBe(false);
+  });
+
+  it('a second tap while saving changes it straight back', async () => {
+    h.user = { uid: 'me' };
+    h.rows = [];
+    h.addFavorite.mockClear();
+    h.removeFavorite.mockClear();
+    h.addFavorite.mockImplementationOnce(() => new Promise(() => {}));
+    await mount(<SaveLandmarkButton landmark={landmark} regionId="miami" />);
+    await act(async () => bookmark().click());
+    await act(async () => tab('Favorites').click());
+    await act(async () => row('Add to Favorites').click());
+    await act(async () => row('In your Favorites').click());
+    expect(h.removeFavorite).toHaveBeenCalledWith('me', 'miami', 'vizcaya');
+    // The remove (the newest tap) landed; the save still hanging can't undo it.
+    expect(row('Add to Favorites').hasAttribute('data-pending')).toBe(false);
+    expect(bookmark().className).not.toContain('is-saved');
+  });
+  it('a refused remove keeps a note typed but not yet saved, and says Removing while pending', async () => {
+    h.user = { uid: 'me' };
+    h.rows = [{ region: 'miami', id: 'vizcaya', name: 'Vizcaya', lat: 25.7, lng: -80.2, note: 'Go at sunset', savedAt: 1 }];
+    h.toastShow.mockClear();
+    let refuse;
+    h.removeFavorite.mockImplementationOnce(() => new Promise((_, rej) => (refuse = rej)));
+    await mount(<SaveLandmarkButton landmark={landmark} regionId="miami" />);
+    await act(async () => bookmark().click());
+    await act(async () => tab('Favorites').click());
+    const box = () => document.querySelector('textarea');
+    await act(async () => {
+      const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+      set.call(box(), 'Go at sunset, bring cash');
+      box().dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => row('In your Favorites').click());
+    expect(bookmark().getAttribute('aria-label')).toBe('Removing Vizcaya from your favorites…');
+    await act(async () => refuse(new Error('offline')));
+    expect(row('In your Favorites')).toBeTruthy();
+    expect(box().value).toBe('Go at sunset, bring cash');
+    expect(h.toastShow.mock.calls.at(-1)[0]).toBe("Couldn't remove Vizcaya.");
+  });
 });
 
 // Principle 4: the save sheet is a glass sheet now. Same rows and Done; a

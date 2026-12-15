@@ -573,3 +573,9 @@ export function diversityHint(reviews) {
     .map(categoryLabel)
     .join(' or ')} spot next. Mapr learns faster from variety than from more of the same.`;
 }
+
+// A saved rating in RatingFlow's draft shape (every field present), for
+// writing it back as the draft or marking it as the draft being submitted.
+export function ratingAsDraft(rating) {
+  return { highlights: [], lovedOrder: [], dislikedOrder: [], comment: '', visitFrequency: null, wouldReturn: null, tagged: [], ...rating };
+}

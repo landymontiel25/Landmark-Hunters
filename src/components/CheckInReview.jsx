@@ -16,11 +16,13 @@ import { claimPhotoBonusAndTell, photoButtonLabel, usePhotoBonusOpen } from '../
 import { claimLandmarkBonusAndTell } from '../lib/landmarkBonus';
 import { useToast } from '../lib/ToastContext';
 import { pickPhoto } from '../lib/imageUtils';
-import { isRateable, diversityHint } from '../lib/ratingFlow';
+import { isRateable, diversityHint, ratingAsDraft } from '../lib/ratingFlow';
 import RatingFlow from './RatingFlow';
 import TipComposer from './tips/TipComposer';
 import { hasMyTip } from '../lib/tipCheckin';
 import { useDisagreementAsk } from '../lib/useDisagreementAsk';
+import { useStagedLabel } from '../lib/useStagedLabel';
+import { postingStages } from '../lib/postingStages';
 import CheckInBlast from './CheckInBlast';
 import { useGeo } from '../lib/GeoContext';
 import { presenceLabel } from '../lib/presence';
@@ -73,6 +75,12 @@ export default function CheckInReview() {
   const [photoFiles, setPhotoFiles] = useState([]);
   const [photoPreviews, setPhotoPreviews] = useState([]);
   const [saving, setSaving] = useState(false);
+  // Post waits on the server (points are server-verified, so nothing shows
+  // as checked in before it answers). The button says "Posting…" the moment
+  // it's tapped and, once the check-in itself is on its way, what it's
+  // waiting on (principle 9: anything over 400 ms shows words).
+  const [posting, setPosting] = useState(false);
+  const postingLabel = useStagedLabel(saving && posting, postingStages({ ratingOnly, offline: isOffline() }));
   const [offlineSaved, setOfflineSaved] = useState(false);
   // 'offer' | 'open' | 'done': the "Share a tip for others?" step after a verified visit.
   const [tipState, setTipState] = useState('offer');
@@ -266,6 +274,7 @@ export default function CheckInReview() {
       ? await askDisagreement({ userId: user.uid, landmark: justCheckedIn, tier: rating.tier, comment: rating.comment })
       : undefined;
     let result;
+    setPosting(true);
     try {
       // The server stays the gate here: nothing reads as "checked in" (and
       // no points show) until this resolves, so a refused or failed claim
@@ -277,12 +286,14 @@ export default function CheckInReview() {
         : null;
       result = await commitCheckIn(coords, { review: offlineReview, photos: photoFiles });
     } catch (e) {
+      setPosting(false);
       // The check-in write itself failed -- no points awarded, nothing to
       // show as posted.
       setPostError(e);
       setSaving(false);
       return;
     }
+    setPosting(false);
     if (result?.queuedOffline) {
       if (rateable) clearPersisted(draftKey);
       // Saved on this phone counts: it syncs on its own.
@@ -322,7 +333,7 @@ export default function CheckInReview() {
       // The draft stays in storage until the save lands (so a failure keeps
       // it), but is flagged so the landmark page doesn't call it "restored"
       // while this is still uploading.
-      markDraftSubmitting(draftKey);
+      const draftMark = markDraftSubmitting(draftKey, ratingAsDraft(rating));
       const reviewArgs = {
         userId: user.uid,
         userName: myUsername || user.displayName || 'Explorer',
@@ -347,21 +358,21 @@ export default function CheckInReview() {
           if (res?.queued) {
             // Waiting on this phone; the draft stays so the landmark page
             // shows it until the queue sends it.
-            unmarkDraftSubmitting(draftKey);
+            unmarkDraftSubmitting(draftKey, draftMark);
             setBgMsg(res.photoQueued ? RATING_QUEUED_WITH_PHOTOS_MESSAGE : res.photosDropped ? RATING_QUEUED_PHOTOS_MESSAGE : RATING_QUEUED_MESSAGE);
             return;
           }
           // Saved -- the in-progress copy on this device isn't needed. (On
           // failure it's kept, so the landmark page reopens with it.)
           clearPersisted(draftKey);
-          unmarkDraftSubmitting(draftKey);
+          unmarkDraftSubmitting(draftKey, draftMark);
           await Promise.all([reloadRatings(), reloadMyPhotos()]).catch(() => {});
           if (res?.photoQueued) setBgMsg(PHOTO_QUEUED_MESSAGE);
           else if (res?.photoFailed) setBgMsg(photosFailedMessage(res.failedPhotos.length), () => retryPhotos(thisCheckIn, res.failedPhotos));
           else if (photoFiles.length && !ratingOnly) askPhotoBonus(justCheckedIn.id);
         })
         .catch(async (e) => {
-          unmarkDraftSubmitting(draftKey);
+          unmarkDraftSubmitting(draftKey, draftMark);
           // Only a mistake the person has to fix gets here; it says what to
           // change. Anything else is kept on this phone like any failed save.
           if (e?.userMessage) {
@@ -613,7 +624,7 @@ export default function CheckInReview() {
                 aria-busy={saving}
                 onClick={submit}
               >
-                {saving ? 'Posting…' : rateable ? 'Post' : 'Confirm check-in \u{2713}'}
+                {saving ? postingLabel || 'Posting…' : rateable ? 'Post' : 'Confirm check-in \u{2713}'}
               </button>
               <button className="btn btn-ghost" onClick={close} disabled={saving}>
                 Cancel
