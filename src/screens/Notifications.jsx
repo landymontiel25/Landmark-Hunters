@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
 import { useFriends } from '../lib/FriendsContext';
 import { acceptRequest, declineRequest, requestKey } from '../lib/friends';
-import { subscribeMyNotifications, markNotificationRead, markNotificationsRead } from '../lib/notifications';
+import { subscribeMyNotifications, markNotificationRead, markNotificationsRead, deleteNotification, restoreNotification } from '../lib/notifications';
 import { noticeAge, noticeParts } from '../lib/noticeFormat';
 import { ALL_LANDMARKS } from '../data/regions';
 import { useToast, runOptimistic } from '../lib/ToastContext';
@@ -11,6 +11,8 @@ import { friendlyError } from '../lib/friendlyError';
 import { onboardingStatus } from '../lib/onboardingVersion';
 import { SkeletonList } from '../components/Skeleton';
 import ErrorNotice from '../components/ErrorNotice';
+import SwipeableRow from '../components/SwipeableRow';
+import { useConfirm } from '../components/ConfirmSheet';
 import { subscribeMySoloStreak } from '../lib/soloStreaks';
 import { useVisibleInterval } from '../lib/useVisibleInterval';
 import { msUntilStreakLapse, dayKey, isDayHeld } from '../lib/streaks';
@@ -87,6 +89,9 @@ export default function Notifications() {
   // live listener / FriendsContext reload catch up behind them.
   const [answeredIds, setAnsweredIds] = useState(() => new Set());
   const [readIds, setReadIds] = useState(() => new Set());
+  // Notices you just deleted, gone at once while the delete saves.
+  const [deletedIds, setDeletedIds] = useState(() => new Set());
+  const { confirm, node: confirmNode } = useConfirm();
 
   useEffect(() => {
     if (authLoading) return;
@@ -206,6 +211,38 @@ export default function Notifications() {
     }
   };
 
+  // Swipe left, Delete (owner, 2026-12-15): asks first, then it's gone with
+  // an Undo that puts it back.
+  const removeItem = async (n) => {
+    const ok = await confirm({
+      title: 'Delete this notification?',
+      body: 'It comes off your list. You can undo it right after.',
+      confirmLabel: 'Delete',
+      cancelLabel: 'Keep it',
+    });
+    if (!ok) return;
+    const done = await runOptimistic({
+      apply: () => toggleIn(setDeletedIds, n.id, true),
+      commit: async () => {
+        await deleteNotification(n.id);
+        return true;
+      },
+      rollback: () => toggleIn(setDeletedIds, n.id, false),
+      toast,
+      errorMessage: friendlyError(null, "Couldn't delete that notification, so it's back."),
+      retry: () => removeItem(n),
+    });
+    if (!done) return;
+    toast.show('Notification deleted.', {
+      tone: 'info',
+      actionLabel: 'Undo',
+      onAction: () =>
+        restoreNotification(n)
+          .then(() => toggleIn(setDeletedIds, n.id, false))
+          .catch((e) => toast.show(friendlyError(e, "Couldn't bring that notification back."), { tone: 'error' })),
+    });
+  };
+
   const answer = (r, accept) =>
     runOptimistic({
       apply: () => toggleIn(setAnsweredIds, requestKey(r), true),
@@ -226,7 +263,7 @@ export default function Notifications() {
 
   const visibleRequests = requests.filter((r) => !answeredIds.has(requestKey(r)));
   const loaded = items !== null;
-  const shownItems = (items || []).map((n) => (readIds.has(n.id) ? { ...n, read: true } : n));
+  const shownItems = (items || []).filter((n) => !deletedIds.has(n.id)).map((n) => (readIds.has(n.id) ? { ...n, read: true } : n));
   const groupInvites = shownItems.filter((n) => n.type === 'group_invite');
   const otherUpdates = shownItems.filter((n) => n.type !== 'group_invite');
   // "All caught up" only once the feed actually loaded -- never as a stand-in
@@ -240,20 +277,27 @@ export default function Notifications() {
     const fresh = newIds.has(n.id) || !n.read;
     return (
       <li key={n.id} className={`notif-row${fresh ? ' is-new' : ''}`}>
-        <button type="button" className="notif-row-main" onClick={() => openItem(n)}>
-          <span className="notif-icon" aria-hidden="true">
-            {icon}
-          </span>
-          <span className="notif-text">
-            <span className="notif-message">{text}</span>
-            <span className="notif-meta">
-              {fresh && <span className="notif-new">New</span>}
-              {noticeAge(n)}
+        {/* No other Delete on the row, so the swipe's button stays
+            reachable by keyboard and VoiceOver. */}
+        <SwipeableRow
+          accessibleActions
+          actions={[{ label: 'Delete', tone: 'destructive', ariaLabel: `Delete notification: ${text}`, onAction: () => removeItem(n) }]}
+        >
+          <button type="button" className="notif-row-main" onClick={() => openItem(n)}>
+            <span className="notif-icon" aria-hidden="true">
+              {icon}
             </span>
-          </span>
-          {children}
-          {fresh && <span className="notif-dot" aria-label="New" />}
-        </button>
+            <span className="notif-text">
+              <span className="notif-message">{text}</span>
+              <span className="notif-meta">
+                {fresh && <span className="notif-new">New</span>}
+                {noticeAge(n)}
+              </span>
+            </span>
+            {children}
+            {fresh && <span className="notif-dot" aria-label="New" />}
+          </button>
+        </SwipeableRow>
       </li>
     );
   };
@@ -330,6 +374,7 @@ export default function Notifications() {
           </ul>
         </section>
       )}
+      {confirmNode}
     </div>
   );
 }

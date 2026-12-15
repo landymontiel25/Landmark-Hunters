@@ -1,0 +1,96 @@
+/* Swipe actions on a list row (SwipeableRow.jsx). The row's content slides
+   left with its buttons riding on its right edge, so nothing is drawn
+   behind the row and only the transform moves. Red for what removes
+   something, neutral gray for what doesn't (gold stays for Mapr, the main
+   action and progress: docs/design-language.md section 3). */
+.swipe-row {
+  --swipe-destructive: #ff453a;
+  --swipe-neutral: #48484a;
+  position: relative;
+  /* Vertical drags are the page's scroll; sideways ones are the swipe. */
+  touch-action: pan-y;
+  border-radius: var(--swipe-radius, 0);
+}
+[data-theme='light'] .swipe-row {
+  --swipe-destructive: #ff3b30;
+  --swipe-neutral: #636366;
+}
+@media (prefers-contrast: more) {
+  .swipe-row {
+    --swipe-destructive: #ff6961;
+  }
+  [data-theme='light'] .swipe-row {
+    --swipe-destructive: #d70015;
+  }
+}
+/* Clipped only while it's out, so menus inside a shut row still overflow. */
+.swipe-row.is-active {
+  overflow: hidden;
+}
+.swipe-row-content {
+  position: relative;
+}
+.swipe-row.is-dragging,
+.swipe-row.is-dragging * {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.swipe-row a,
+.swipe-row img {
+  -webkit-user-drag: none;
+}
+
+/* The buttons, past the row's right edge. The first (full-swipe) action is
+   the outermost and stretches, so a long swipe fills with its color. */
+.swipe-row-actions {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  display: flex;
+  flex-direction: row-reverse;
+  width: max(100%, var(--swipe-reveal, 80px));
+}
+.swipe-row:not(.is-active) .swipe-row-actions {
+  opacity: 0;
+  pointer-events: none;
+}
+.swipe-row-action {
+  display: flex;
+  flex: 0 0 80px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: #ffffff;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.swipe-row-action-full {
+  flex: 1 0 80px;
+  justify-content: flex-start;
+}
+.swipe-row-action-label {
+  width: 80px;
+  text-align: center;
+}
+.swipe-row-destructive {
+  background: var(--swipe-destructive);
+}
+.swipe-row-neutral {
+  background: var(--swipe-neutral);
+}
+/* Past the full-swipe line: the first action takes the whole space. */
+.swipe-row.is-armed .swipe-row-action:not(.swipe-row-action-full) {
+  visibility: hidden;
+}
+.swipe-row-action:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: -4px;
+}

@@ -1,4 +1,4 @@
-import { doc, addDoc, updateDoc, onSnapshot, collection, query, where, serverTimestamp, runTransaction, increment, writeBatch } from 'firebase/firestore';
+import { doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, query, where, serverTimestamp, runTransaction, increment, writeBatch } from 'firebase/firestore';
 import { db, auth } from './firebase';
 
 // In-app notifications -- the part of item i2 this project can actually
@@ -76,4 +76,15 @@ export async function markNotificationsRead(ids = []) {
     for (const id of list.slice(i, i + 450)) batch.update(doc(db, 'notifications', id), { read: true });
     await batch.commit();
   }
+}
+
+// Swipe a notice away (firestore.rules lets you delete your own). Undo puts
+// the same document back under its id: a notice to yourself is a plain
+// write, whoever sent it.
+export async function deleteNotification(id) {
+  await deleteDoc(doc(db, 'notifications', id));
+}
+
+export async function restoreNotification({ id, ...data }) {
+  await setDoc(doc(db, 'notifications', id), data);
 }

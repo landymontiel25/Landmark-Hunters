@@ -8,6 +8,7 @@ import ErrorNotice from './ErrorNotice';
 import { matchesSearch } from '../lib/search';
 import { INSTRUCTIONS_MAX } from '../lib/maprChats';
 import AddMemberSheet from './AddMemberSheet';
+import SwipeableRow from './SwipeableRow';
 
 const ago = (ms) => {
   const m = Math.round((Date.now() - ms) / 60000);
@@ -19,9 +20,10 @@ const ago = (ms) => {
   return d < 7 ? `${d}d ago` : new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 };
 
-// One chat row: tap to open; ⋯ for rename / move / archive. Chats are
-// permanent (owner, 2026-11-23): there's no delete, only archive, which
-// hides the chat from your list and can be undone.
+// One chat row: tap to open; ⋯ for rename / move / archive, or swipe left
+// to archive. Chats are permanent (owner, 2026-11-23): there's no delete,
+// only archive, which hides the chat from your list and can be undone, so
+// it needs no confirm.
 function ChatRow({ chat, active, projects, isMine, archived, onOpen }) {
   const { renameChat, archiveChat, moveChat } = useMaprChat();
   const toast = useToast();
@@ -58,6 +60,16 @@ function ChatRow({ chat, active, projects, isMine, archived, onOpen }) {
     }
   };
 
+  const archive = () =>
+    run(async () => {
+      await archiveChat(chat.id, true);
+      toast.show("Chat archived. It's under Archived.", {
+        tone: 'info',
+        actionLabel: 'Undo',
+        onAction: () => archiveChat(chat.id, false).catch((e) => toast.show(friendlyError(e, "Couldn't unarchive that chat."), { tone: 'error' })),
+      });
+    }, "Couldn't archive that chat.");
+
   if (renaming) {
     return (
       <form
@@ -81,66 +93,59 @@ function ChatRow({ chat, active, projects, isMine, archived, onOpen }) {
   }
 
   return (
-    <div className={`mapr-chat-row ${active ? 'active' : ''}`} ref={rowRef}>
-      <button type="button" className="mapr-chat-open" onClick={() => onOpen(chat.id)}>
-        <span className="mapr-chat-title">{chat.title}</span>
-        <span className="mapr-chat-when">{chat.updatedAt ? ago(chat.updatedAt) : 'not sent yet'}</span>
-      </button>
-      <button type="button" className="mapr-chat-more" aria-label={`Options for ${chat.title}`} aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
-        {'\u{22EF}'}
-      </button>
-      {menu && (
-        <div className="mapr-chat-menu" role="menu">
-          <button type="button" role="menuitem" onClick={() => { setMenu(false); setTitle(chat.title); setRenaming(true); }}>
-            {'\u{270F}\u{FE0F}'} Rename
-          </button>
-          {isMine &&
-            projects
-              .filter((p) => p.id !== chat.projectId)
-              .map((p) => (
-                <button key={p.id} type="button" role="menuitem" onClick={() => run(() => moveChat(chat.id, p.id), "Couldn't move that chat.")}>
-                  {'\u{1F4C1}'} Move to {p.name}
-                </button>
-              ))}
-          {isMine && chat.projectId && (
-            <button type="button" role="menuitem" onClick={() => run(() => moveChat(chat.id, null), "Couldn't move that chat.")}>
-              {'\u{21A9}\u{FE0F}'} Remove from project
+    <SwipeableRow
+      disabled={archived || menu}
+      style={{ '--swipe-radius': '10px' }}
+      actions={[{ label: 'Archive', tone: 'neutral', onAction: archive }]}
+    >
+      <div className={`mapr-chat-row ${active ? 'active' : ''}`} ref={rowRef}>
+        <button type="button" className="mapr-chat-open" onClick={() => onOpen(chat.id)}>
+          <span className="mapr-chat-title">{chat.title}</span>
+          <span className="mapr-chat-when">{chat.updatedAt ? ago(chat.updatedAt) : 'not sent yet'}</span>
+        </button>
+        <button type="button" className="mapr-chat-more" aria-label={`Options for ${chat.title}`} aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
+          {'\u{22EF}'}
+        </button>
+        {menu && (
+          <div className="mapr-chat-menu" role="menu">
+            <button type="button" role="menuitem" onClick={() => { setMenu(false); setTitle(chat.title); setRenaming(true); }}>
+              {'\u{270F}\u{FE0F}'} Rename
             </button>
-          )}
-          {archived ? (
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() =>
-                run(async () => {
-                  await archiveChat(chat.id, false);
-                  toast.show('Chat unarchived.', { tone: 'success', durationMs: 2500 });
-                }, "Couldn't unarchive that chat.")
-              }
-            >
-              {'\u{1F4E4}'} Unarchive
-            </button>
-          ) : (
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() =>
-                run(async () => {
-                  await archiveChat(chat.id, true);
-                  toast.show("Chat archived. It's under Archived.", {
-                    tone: 'info',
-                    actionLabel: 'Undo',
-                    onAction: () => archiveChat(chat.id, false).catch((e) => toast.show(friendlyError(e, "Couldn't unarchive that chat."), { tone: 'error' })),
-                  });
-                }, "Couldn't archive that chat.")
-              }
-            >
-              {'\u{1F4E5}'} Archive
-            </button>
-          )}
-        </div>
-      )}
-    </div>
+            {isMine &&
+              projects
+                .filter((p) => p.id !== chat.projectId)
+                .map((p) => (
+                  <button key={p.id} type="button" role="menuitem" onClick={() => run(() => moveChat(chat.id, p.id), "Couldn't move that chat.")}>
+                    {'\u{1F4C1}'} Move to {p.name}
+                  </button>
+                ))}
+            {isMine && chat.projectId && (
+              <button type="button" role="menuitem" onClick={() => run(() => moveChat(chat.id, null), "Couldn't move that chat.")}>
+                {'\u{21A9}\u{FE0F}'} Remove from project
+              </button>
+            )}
+            {archived ? (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() =>
+                  run(async () => {
+                    await archiveChat(chat.id, false);
+                    toast.show('Chat unarchived.', { tone: 'success', durationMs: 2500 });
+                  }, "Couldn't unarchive that chat.")
+                }
+              >
+                {'\u{1F4E4}'} Unarchive
+              </button>
+            ) : (
+              <button type="button" role="menuitem" onClick={archive}>
+                {'\u{1F4E5}'} Archive
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </SwipeableRow>
   );
 }
 

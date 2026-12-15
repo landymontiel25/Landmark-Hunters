@@ -25,6 +25,7 @@ vi.mock('../lib/ToastContext', () => ({ useToast: () => h.toast }));
 vi.mock('../components/DirectionsButton', () => ({ default: ({ children }) => <button type="button">{children}</button> }));
 
 import FavoritesList from './FavoritesList';
+import { swipe, setReducedMotion } from './swipeTestUtils';
 
 let container;
 afterEach(() => container?.remove());
@@ -40,6 +41,9 @@ async function render() {
   );
 }
 const button = (text) => [...container.querySelectorAll('button')].find((b) => b.textContent.includes(text));
+// The confirm sheet is portaled to the body.
+const sheetButton = (text) => [...document.querySelectorAll('[role="alertdialog"] button')].find((b) => b.textContent.trim() === text);
+const rowOf = (name) => [...container.querySelectorAll('.swipe-row')].find((r) => r.textContent.includes(name));
 
 describe('Favorites list', () => {
   it('lists each place with your note, grouped by city, and searches notes', async () => {
@@ -79,9 +83,49 @@ describe('Favorites list', () => {
     await act(async () => button('Save note').click());
     expect(h.fav.setNote).toHaveBeenCalledTimes(1);
     expect(h.fav.setNote.mock.calls[0][2]).toBe('New note');
+    // Remove asks first (owner, 2026-12-15), then Undo.
     await act(async () => container.querySelector('button[aria-label^="Remove"]').click());
+    expect(h.fav.remove).not.toHaveBeenCalled();
+    await act(async () => sheetButton('Remove').click());
     expect(h.fav.remove).toHaveBeenCalledTimes(1);
     expect(h.toast.show).toHaveBeenCalledWith(expect.stringContaining('Removed'), expect.objectContaining({ actionLabel: 'Undo' }));
+  });
+
+  it('swipe left on a place: Remove asks first, Keep it leaves it, Remove takes it off with Undo', async () => {
+    h.fav.remove.mockClear();
+    h.fav.add.mockClear();
+    h.toast.show.mockClear();
+    setReducedMotion(false);
+    await render();
+    vi.useFakeTimers();
+    try {
+      await swipe(rowOf('Vizcaya').querySelector('.favorite-note-text'), { dx: -240 });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(document.querySelector('[role="alertdialog"]').getAttribute('aria-label')).toBe('Remove from Favorites?');
+    await act(async () => sheetButton('Keep it').click());
+    expect(h.fav.remove).not.toHaveBeenCalled();
+
+    vi.useFakeTimers();
+    try {
+      await swipe(rowOf('Vizcaya').querySelector('.favorite-note-text'), { dx: -240 });
+    } finally {
+      vi.useRealTimers();
+    }
+    await act(async () => sheetButton('Remove').click());
+    expect(h.fav.remove).toHaveBeenCalledWith('miami', 'vizcaya');
+    const [, opts] = h.toast.show.mock.calls.at(-1);
+    expect(opts.actionLabel).toBe('Undo');
+    await act(async () => opts.onAction());
+    expect(h.fav.add).toHaveBeenCalledWith(expect.objectContaining({ region: 'miami', id: 'vizcaya', note: 'Go at sunset' }));
+  });
+
+  it('no swipe while a note is being edited', async () => {
+    h.fav.remove.mockClear();
+    await render();
+    await act(async () => button('Edit note').click());
+    expect(rowOf('Vizcaya').querySelector('.swipe-row-actions')).toBeNull();
   });
 
   it('asks you to sign in when signed out', async () => {

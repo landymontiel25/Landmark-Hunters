@@ -5,6 +5,8 @@ import { useToast } from '../lib/ToastContext';
 import { getRegion } from '../data/regions';
 import { FAVORITE_NOTE_MAX } from '../lib/favorites';
 import DirectionsButton from './DirectionsButton';
+import SwipeableRow from './SwipeableRow';
+import { useConfirm } from './ConfirmSheet';
 
 const cityOf = (f) => getRegion(f.region)?.name || 'Other places';
 
@@ -18,6 +20,7 @@ export default function FavoritesList() {
   const [city, setCity] = useState('all');
   const [sort, setSort] = useState('newest');
   const [editing, setEditing] = useState(null); // { key, text }
+  const { confirm, node: confirmNode } = useConfirm();
 
   const cities = useMemo(() => {
     const counts = new Map();
@@ -48,7 +51,15 @@ export default function FavoritesList() {
       toast?.show("Couldn't save your note. Try again.");
     }
   };
+  // Remove (the button, or a swipe left): asks first, then Undo.
   const drop = async (f) => {
+    const ok = await confirm({
+      title: 'Remove from Favorites?',
+      body: `${f.name} and your note come off your Favorites. You can undo it right after.`,
+      confirmLabel: 'Remove',
+      cancelLabel: 'Keep it',
+    });
+    if (!ok) return;
     try {
       await remove(f.region, f.id);
       toast?.show(`Removed ${f.name} from Favorites.`, {
@@ -116,53 +127,61 @@ export default function FavoritesList() {
                 const key = `${f.region}__${f.id}`;
                 const isEditing = editing?.key === key;
                 return (
-                  <div key={key} className="card favorite-row">
-                    <Link to={`/landmarks/${f.region}/${f.id}`} className="saved-row-name">
-                      {f.name}
-                    </Link>
-                    {isEditing ? (
-                      <>
-                        <textarea
-                          className="rating-comment"
-                          aria-label={`Your note about ${f.name}`}
-                          rows={3}
-                          maxLength={FAVORITE_NOTE_MAX}
-                          value={editing.text}
-                          onChange={(e) => setEditing({ key, text: e.target.value })}
-                          style={{ width: '100%', resize: 'vertical', margin: '8px 0' }}
-                        />
-                        <div className="saved-row-actions">
-                          <button type="button" className="btn btn-primary btn-sm" onClick={() => saveNote(f, editing.text)}>
-                            Save note
-                          </button>
-                          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing(null)}>
-                            Cancel
-                          </button>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        {f.note ? <p className="favorite-note-text">{f.note}</p> : <p className="favorite-note-text favorite-note-empty">No note yet.</p>}
-                        <div className="saved-row-actions">
-                          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing({ key, text: f.note || '' })}>
-                            {f.note ? 'Edit note' : 'Add note'}
-                          </button>
-                          {Number.isFinite(f.lat) && Number.isFinite(f.lng) && (
-                            <DirectionsButton place={f} name={f.name} lat={f.lat} lng={f.lng} className="btn btn-ghost btn-sm">
-                              {'\u{1F9ED}'} Directions
-                            </DirectionsButton>
-                          )}
-                          <button type="button" className="btn btn-ghost btn-sm" aria-label={`Remove ${f.name} from favorites`} onClick={() => drop(f)}>
-                            Remove
-                          </button>
-                        </div>
-                      </>
-                    )}
-                  </div>
+                  <SwipeableRow
+                    key={key}
+                    disabled={isEditing}
+                    style={{ marginBottom: 10, '--swipe-radius': 'var(--radius-md)' }}
+                    actions={[{ label: 'Remove', tone: 'destructive', onAction: () => drop(f) }]}
+                  >
+                    <div className="card favorite-row" style={{ marginBottom: 0 }}>
+                      <Link to={`/landmarks/${f.region}/${f.id}`} className="saved-row-name">
+                        {f.name}
+                      </Link>
+                      {isEditing ? (
+                        <>
+                          <textarea
+                            className="rating-comment"
+                            aria-label={`Your note about ${f.name}`}
+                            rows={3}
+                            maxLength={FAVORITE_NOTE_MAX}
+                            value={editing.text}
+                            onChange={(e) => setEditing({ key, text: e.target.value })}
+                            style={{ width: '100%', resize: 'vertical', margin: '8px 0' }}
+                          />
+                          <div className="saved-row-actions">
+                            <button type="button" className="btn btn-primary btn-sm" onClick={() => saveNote(f, editing.text)}>
+                              Save note
+                            </button>
+                            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing(null)}>
+                              Cancel
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          {f.note ? <p className="favorite-note-text">{f.note}</p> : <p className="favorite-note-text favorite-note-empty">No note yet.</p>}
+                          <div className="saved-row-actions">
+                            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing({ key, text: f.note || '' })}>
+                              {f.note ? 'Edit note' : 'Add note'}
+                            </button>
+                            {Number.isFinite(f.lat) && Number.isFinite(f.lng) && (
+                              <DirectionsButton place={f} name={f.name} lat={f.lat} lng={f.lng} className="btn btn-ghost btn-sm">
+                                {'\u{1F9ED}'} Directions
+                              </DirectionsButton>
+                            )}
+                            <button type="button" className="btn btn-ghost btn-sm" aria-label={`Remove ${f.name} from favorites`} onClick={() => drop(f)}>
+                              Remove
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </SwipeableRow>
                 );
               })}
             </div>
           ))}
+      {confirmNode}
     </div>
   );
 }

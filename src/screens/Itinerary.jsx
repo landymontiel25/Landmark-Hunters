@@ -18,6 +18,7 @@ import { useFriends } from '../lib/FriendsContext';
 import { useMyPhotos } from '../lib/MyPhotosContext';
 import StopCard from '../components/StopCard';
 import { DragHandle, RemoveStopButton } from '../components/EditListControls';
+import SwipeableRow from '../components/SwipeableRow';
 import ItinerarySort, { itinerarySortLabel, normalizeItinerarySort } from '../components/ItinerarySort';
 import TravelModePicker from '../components/TravelModePicker';
 import { useBoatLegs } from '../lib/useBoatLegs';
@@ -362,7 +363,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   const [editing, setEditing] = useState(false);
   const sort = editing ? 'custom' : sortPref;
   const [pendingRemove, setPendingRemove] = useState(null); // stop awaiting delete confirmation
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(null); // the city whose itinerary awaits delete confirmation
   const [showRecap, setShowRecap] = useState(false);
   const [groupTrips, setGroupTrips] = useState([]);
   // Kept apart from "no group trips": a failed load must not look like
@@ -693,9 +694,10 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   const numbered = orderedStops(stopStart, orderedRoute, orderedRoute.map((st) => st.travelMinutesFromPrev));
   const startEntry = numbered.offset ? numbered.entries[0] : null;
 
-  // Deletes this city's itinerary (stops, Mapr places, name) with an Undo.
-  const deleteItinerary = () => {
-    const rid = region.id;
+  // Deletes a city's itinerary (stops, Mapr places, name) with an Undo,
+  // from its own page or by a swipe on its card in My Itineraries.
+  const deleteItinerary = (rid) => {
+    const wasOpen = rid === openReg;
     const name = itineraryName(rid);
     const landmarks = [...(trip.byRegion[rid] || [])];
     const places = [...(trip.placesByRegion?.[rid] || [])];
@@ -705,8 +707,8 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     // trip here never inherits it, and Undo puts it back.
     const plannedStart = trip.startsByRegion?.[rid];
     removeItinerary(rid);
-    setConfirmDelete(false);
-    setOpenRegion(null);
+    setConfirmDelete(null);
+    if (wasOpen) setOpenRegion(null);
     toast.show(`Deleted ${name}.`, {
       actionLabel: 'Undo',
       onAction: () => {
@@ -715,7 +717,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
         if (customName) renameItinerary(rid, customName);
         if (manualStatus) setItineraryStatus(rid, manualStatus);
         if (plannedStart !== undefined) setRegionStart(rid, plannedStart);
-        setOpenRegion(rid);
+        if (wasOpen) setOpenRegion(rid);
       },
     });
   };
@@ -922,6 +924,34 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     statusOverrides[key] === 'past' ? 'moved to Past' : `\u{2705} all ${(landmarkIds || []).length} visited`;
   const openPhase = openReg ? soloPhase(openReg) : null;
 
+  // "Delete this itinerary?", from the Delete Itinerary button or a swipe
+  // on its card in the overview.
+  const deleteCount =
+    confirmDelete == null
+      ? 0
+      : confirmDelete === openReg
+        ? displayRoute.length
+        : catalogIdsFor(confirmDelete).length + (trip.placesByRegion?.[confirmDelete] || []).length;
+  const deleteDialog = confirmDelete != null && (
+    <div className="modal-backdrop" onClick={() => setConfirmDelete(null)}>
+      <div className="modal-card" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+        <h3 style={{ marginTop: 0 }}>{'\u{1F5D1}\u{FE0F}'} Delete this itinerary?</h3>
+        <p className="screen-subtitle" style={{ marginTop: 0 }}>
+          <strong>{itineraryName(confirmDelete)}</strong> and its {deleteCount} stop{deleteCount === 1 ? '' : 's'} will be removed. Your
+          check-ins and ratings stay.
+        </p>
+        <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+          <button className="btn btn-ghost btn-block" onClick={() => setConfirmDelete(null)}>
+            Keep it
+          </button>
+          <button className="btn btn-danger btn-block" onClick={() => deleteItinerary(confirmDelete)}>
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
   // Each state of the tab (loading, error, empty, overview, a city's route).
   // The planner renders beside it, outside these branches, so saving a
   // first trip (empty to overview) doesn't remount it mid-flow.
@@ -1105,32 +1135,41 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
             const count = catalogIdsFor(rid).length + extra.length + (near ? 1 : 0);
             const placeNames = [...(near ? [near.name] : []), ...stops.map((l) => l.name), ...extra.map((p) => p.name)];
             const minutes = stops.reduce((n, l) => n + (l.typicalMinutes ?? 15), 0) + extra.length * 45;
+            // Swipe left to delete (owner, 2026-12-15): the same confirm and
+            // Undo as Delete Itinerary inside, which stays as the button.
             return (
-              <button
+              <SwipeableRow
                 key={rid}
-                type="button"
-                className="card itin-city-card"
-                onClick={() => {
-                  rememberSearch();
-                  setOpenRegion(rid);
-                }}
+                style={{ marginBottom: 12, '--swipe-radius': '14px' }}
+                actions={[{ label: 'Delete', tone: 'destructive', onAction: () => setConfirmDelete(rid) }]}
               >
-                <TripPhotos places={stops} />
-                <div style={{ textAlign: 'left' }}>
-                  <h3 style={{ margin: 0 }}>{named}</h3>
-                  <ItinWhere region={r} />
-                  {/* One meta line (owner, 2026-11-14): stops · time · past. */}
-                  <p className="itin-card-times">
-                    {count} stop{count !== 1 ? 's' : ''}
-                    {minutes > 0 ? ` · about ${fmtVisitMinutes(minutes)}` : ''}
-                    {soloPhase(rid) === 'past' ? ` · ${pastLabel(rid, catalogIdsFor(rid))}` : ''}
-                  </p>
-                  {placeNames.length > 0 && <p className="itin-card-places">{placeSummary(placeNames)}</p>}
-                </div>
-                <span className="itin-city-arrow">{'→'}</span>
-              </button>
+                <button
+                  type="button"
+                  className="card itin-city-card"
+                  style={{ margin: 0 }}
+                  onClick={() => {
+                    rememberSearch();
+                    setOpenRegion(rid);
+                  }}
+                >
+                  <TripPhotos places={stops} />
+                  <div style={{ textAlign: 'left' }}>
+                    <h3 style={{ margin: 0 }}>{named}</h3>
+                    <ItinWhere region={r} />
+                    {/* One meta line (owner, 2026-11-14): stops · time · past. */}
+                    <p className="itin-card-times">
+                      {count} stop{count !== 1 ? 's' : ''}
+                      {minutes > 0 ? ` · about ${fmtVisitMinutes(minutes)}` : ''}
+                      {soloPhase(rid) === 'past' ? ` · ${pastLabel(rid, catalogIdsFor(rid))}` : ''}
+                    </p>
+                    {placeNames.length > 0 && <p className="itin-card-places">{placeSummary(placeNames)}</p>}
+                  </div>
+                  <span className="itin-city-arrow">{'→'}</span>
+                </button>
+              </SwipeableRow>
             );
           })}
+          {deleteDialog}
         </div>
       );
     }
@@ -1363,31 +1402,38 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
                   {idx === 0 ? (startEntry ? 'from your starting point' : 'from you') : 'from the last stop'}
                 </div>
               )}
-              <div className={`route-step ${editing ? 'route-step-editing' : ''} ${draggingId === stop.id ? 'dragging' : ''}`}>
-                {/* Edit List: remove on the left, drag handle on the right. */}
-                {editing ? (
-                  <RemoveStopButton name={stop.name} onClick={() => setPendingRemove(stop)} />
-                ) : sort === 'custom' ? (
-                  <DragHandle name={stop.name} onPointerDown={startDrag(stop.id)} onKeyDown={keyReorder(stop.id)} />
-                ) : (
-                  <div className={`route-num ${claimedMap[stop.id] ? 'found' : ''}`}>{idx + 1 + numbered.offset}</div>
-                )}
-                <StopCard
-                  stop={stop}
-                  community={ratings[stop.id]}
-                  visited={!!claimedMap[stop.id]}
-                  photo={myPhotos[stop.id]?.[0]}
-                  onOpen={
-                    stop.external && !stop.landmarkId
-                      ? undefined
-                      : () => navigate(stop.external ? `/landmarks/${stop.fromRegion}/${stop.landmarkId}` : `/landmarks/${region.id}/${stop.id}`)
-                  }
-                  onDirectionsInApp={() => startNav(stop)}
-                  onRemove={() => setPendingRemove(stop)}
-                  checkIn={{ user, firebaseEnabled, claimedMap, checkingIn, onCheckIn: checkIn }}
-                />
-                {editing && <DragHandle className="drag-handle-end" name={stop.name} onPointerDown={startDrag(stop.id)} onKeyDown={keyReorder(stop.id)} />}
-              </div>
+              {/* Swipe left to remove (owner, 2026-12-15), through the same
+                  confirm as Remove; off in Edit List, which has its own. */}
+              <SwipeableRow
+                disabled={editing || draggingId != null}
+                actions={[{ label: 'Remove', tone: 'destructive', onAction: () => setPendingRemove(stop) }]}
+              >
+                <div className={`route-step ${editing ? 'route-step-editing' : ''} ${draggingId === stop.id ? 'dragging' : ''}`}>
+                  {/* Edit List: remove on the left, drag handle on the right. */}
+                  {editing ? (
+                    <RemoveStopButton name={stop.name} onClick={() => setPendingRemove(stop)} />
+                  ) : sort === 'custom' ? (
+                    <DragHandle name={stop.name} onPointerDown={startDrag(stop.id)} onKeyDown={keyReorder(stop.id)} />
+                  ) : (
+                    <div className={`route-num ${claimedMap[stop.id] ? 'found' : ''}`}>{idx + 1 + numbered.offset}</div>
+                  )}
+                  <StopCard
+                    stop={stop}
+                    community={ratings[stop.id]}
+                    visited={!!claimedMap[stop.id]}
+                    photo={myPhotos[stop.id]?.[0]}
+                    onOpen={
+                      stop.external && !stop.landmarkId
+                        ? undefined
+                        : () => navigate(stop.external ? `/landmarks/${stop.fromRegion}/${stop.landmarkId}` : `/landmarks/${region.id}/${stop.id}`)
+                    }
+                    onDirectionsInApp={() => startNav(stop)}
+                    onRemove={() => setPendingRemove(stop)}
+                    checkIn={{ user, firebaseEnabled, claimedMap, checkingIn, onCheckIn: checkIn }}
+                  />
+                  {editing && <DragHandle className="drag-handle-end" name={stop.name} onPointerDown={startDrag(stop.id)} onKeyDown={keyReorder(stop.id)} />}
+                </div>
+              </SwipeableRow>
             </div>
           ))}
         </div>
@@ -1411,29 +1457,11 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           {openPhase === 'past' ? 'Move back to Current' : 'Move to Past'}
         </button>
 
-        <button type="button" className="btn btn-danger btn-block" style={{ marginTop: 12 }} onClick={() => setConfirmDelete(true)}>
+        <button type="button" className="btn btn-danger btn-block" style={{ marginTop: 12 }} onClick={() => setConfirmDelete(region.id)}>
           {'\u{1F5D1}\u{FE0F}'} Delete Itinerary
         </button>
 
-        {confirmDelete && (
-          <div className="modal-backdrop" onClick={() => setConfirmDelete(false)}>
-            <div className="modal-card" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-              <h3 style={{ marginTop: 0 }}>{'\u{1F5D1}\u{FE0F}'} Delete this itinerary?</h3>
-              <p className="screen-subtitle" style={{ marginTop: 0 }}>
-                <strong>{itineraryName(region.id)}</strong> and its {displayRoute.length} stop{displayRoute.length === 1 ? '' : 's'} will
-                be removed. Your check-ins and ratings stay.
-              </p>
-              <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
-                <button className="btn btn-ghost btn-block" onClick={() => setConfirmDelete(false)}>
-                  Keep it
-                </button>
-                <button className="btn btn-danger btn-block" onClick={deleteItinerary}>
-                  Delete
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        {deleteDialog}
 
         {pendingRemove && (
           <div className="modal-backdrop" onClick={() => setPendingRemove(null)}>
