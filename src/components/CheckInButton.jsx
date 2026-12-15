@@ -62,7 +62,7 @@ export default function CheckInButton({ landmark, user, firebaseEnabled, claimed
   return (
     <button
       type="button"
-      className={`btn btn-sm ${alreadyVisited ? 'btn-success' : 'btn-primary'} ${busy ? 'is-busy' : ''} ${className}`}
+      className={`btn btn-sm checkin-btn ${alreadyVisited ? 'btn-success' : 'btn-primary'} ${busy ? 'is-busy' : ''} ${className}`}
       disabled={!user || busy || noLocation || tooFar}
       aria-busy={busy}
       title={!user ? 'Sign in to check in' : tooFar ? `You need to be within ${radius}m of this spot` : 'Check in'}

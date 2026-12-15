@@ -666,7 +666,7 @@ export default function Header() {
     <header className="app-header">
       {/* Logo only -- the wordmark next to it used to crowd this pill on
           narrow phones, and the mark alone is identifiable enough. */}
-      <Link to="/" aria-label="Landmark Hunters" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
+      <Link to="/" className="app-header-logo" aria-label="Landmark Hunters" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
         <img src="/logo.png" alt="Landmark Hunters" className="brand-mark" />
       </Link>
       <div className="app-header-center" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>

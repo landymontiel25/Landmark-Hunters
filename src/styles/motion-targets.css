@@ -1,0 +1,254 @@
+/* =====================================================================
+   Tap targets (UI feel, principle 8: Fitts's law). Everything you can tap
+   gets at least a 44 x 44 pt hit area. design-language.md §5.
+
+   The technique: the control keeps its look, and an invisible ::after
+   (position: absolute, negative inset) on the control itself grows what
+   a finger can hit. Nothing reflows, and a tap on the overlay is a tap on
+   the button (a pseudo-element hit-tests as its element). Rules:
+   - The overlay is placed from the padding box, so a 1px border eats 1px
+     of each inset: a 30px control with a border needs -8px, not -7px.
+   - Where two controls sit side by side, each overlay takes half the gap,
+     never more, so neither steals the other's taps.
+   - An overlay can't grow past a parent with overflow: hidden; there the
+     control (or its group) grows visibly instead, and that's listed below.
+   - Only the few primary actions that looked too small grow visibly.
+   Selectors start with `html` so they win over component CSS that loads
+   after this file (MaprHome.css, Settings.css and friends).
+   ===================================================================== */
+
+/* ---------- Header (every screen) ---------- */
+
+/* The logo (a link home), 26 x 34. Left to the header's edge, right only
+   half the 8px gap to the badges beside it. */
+html .app-header-logo {
+  position: relative;
+}
+html .app-header-logo::after {
+  content: '';
+  position: absolute;
+  inset: -5px -4px -5px -14px;
+}
+/* "Sign in", 64 x 28 on most screens (34 tall on the Apple tabs). The
+   base .score-chip overlay (ux-3.css) left it 42 tall. */
+html .score-chip-join::after {
+  inset: -10px -6px;
+}
+/* A guest's streak and standings pills, 29 and 27 tall, 6px apart: the
+   base overlay (ux-3.css) left them 41-43 tall and overlapping. */
+html .header-streak::after {
+  inset: -10px -3px;
+}
+
+/* The "where I am" pill under the header, 36 tall. Up to the header's
+   edge; down 4px of the 6px gap to whatever sits under it (the check-in
+   button, or a place page's stuck top bar, whose Save and Share overlays
+   take the last 2px). */
+html .where-am-i {
+  position: relative;
+}
+html .where-am-i::after {
+  content: '';
+  position: absolute;
+  inset: -5px 0;
+}
+/* Its "Check in here" is a primary action, and its own overflow: hidden
+   (the ellipsis) clips any overlay: 36 -> 44, visibly. */
+html .where-am-i-checkin {
+  min-height: 44px;
+}
+
+/* ---------- A place's page and cards ---------- */
+
+/* Save and Share, 36 x 36 (34 on cards), 6px apart. Each grows 7px
+   outward and 3px toward its neighbour (half the gap); 2px up (the
+   where-am-i pill's overlay is 6px above when the bar sticks) and 6px
+   down. */
+html .share-icon-btn {
+  position: relative;
+}
+html .share-icon-btn::after {
+  content: '';
+  position: absolute;
+  inset: -3px -8px -7px;
+}
+html .share-icon-btn:has(+ *)::after {
+  right: -4px;
+}
+html * + .share-icon-btn::after {
+  left: -4px;
+}
+/* Check In (or "Sign in to Check In") under a place's tags and in the
+   map's pin popup: the page's main action, 36 -> 44, visibly. */
+html .checkin-btn.btn-block {
+  min-height: 44px;
+}
+
+/* ---------- Itinerary ---------- */
+
+/* "Sign in to plan this with friends": a 48 x 19 text link. Only plain
+   text sits around it, so the overlay can't take anyone else's tap. */
+html .it-signin-link {
+  position: relative;
+}
+html .it-signin-link::after {
+  content: '';
+  position: absolute;
+  inset: -13px -8px;
+}
+/* The pencil beside the itinerary's name, 34 x 34. */
+html .rename-btn {
+  position: relative;
+}
+html .rename-btn::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+/* Edit List: the red minus (left of the stop) and the drag handle (right),
+   30 x 30, 13px from the card. Only the empty gap is taken, never the
+   card. The row clips at the handle's right, so the handle reaches
+   further toward the card. Its overlay keeps touch-action: none, so a
+   drag that starts on it is still a drag, not a page scroll. */
+html .remove-dash,
+html .drag-handle {
+  position: relative;
+}
+html .remove-dash::after {
+  content: '';
+  position: absolute;
+  inset: -7px -8px -7px -7px;
+}
+html .drag-handle::after {
+  content: '';
+  position: absolute;
+  inset: -8px -8px -8px -10px;
+  touch-action: none;
+}
+
+/* ---------- Landmarks tab ---------- */
+
+/* The picked places' trash buttons, 30 x 30 inside 40-tall rows 6px
+   apart: each overlay takes 3px of the gap above and below. */
+html .plan-bar-trash {
+  position: relative;
+}
+html .plan-bar-trash::after {
+  content: '';
+  position: absolute;
+  inset: -7px -5px -7px -9px;
+}
+/* The list scrolls (overflow), which would clip the first row's overlay
+   at the top and the last row's at the bottom: 3px of room each end,
+   taken back by the margin, so the bar looks the same. */
+html .plan-bar-list {
+  padding: 3px 0;
+  margin: -3px 0;
+  max-height: 124px;
+}
+
+/* Landmarks | Neighborhoods and the sorts (Popular, Near Me, Checked in):
+   segmented controls whose track clips (overflow: hidden), so an overlay
+   can't reach past it. Each segment grows 34 -> 38 visibly (the track
+   grows 4px) and its overlay fills the track's 3px padding: 44 tall. */
+html body[data-apple='landmarks'] .aps .lm-subtab,
+html body[data-apple='landmarks'] .aps .lm-sort-tabs .tab-btn {
+  position: relative;
+  min-height: 38px;
+}
+html body[data-apple='landmarks'] .aps .lm-subtab::after,
+html body[data-apple='landmarks'] .aps .lm-sort-tabs .tab-btn::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  right: 0;
+  bottom: -4px;
+  left: 0;
+  height: auto;
+  transform: none;
+}
+
+/* ---------- Map ---------- */
+
+/* Zoom radius, a <select> (no ::after on a form control): 40 -> 44,
+   visibly, the base size from theme.css. It floats over the map. */
+html body[data-apple] .map-fullscreen .radius-select {
+  height: 44px;
+}
+/* A pin popup's x, Leaflet's 24 x 24. Past the popup's corner the overlay
+   only covers map, where a tap closes the popup anyway. */
+html .leaflet-container a.leaflet-popup-close-button::after {
+  content: '';
+  position: absolute;
+  inset: -10px;
+}
+
+/* ---------- Mapr ---------- */
+
+/* Send, 39 x 39, in the 60-tall ask field. */
+html .mui-send {
+  position: relative;
+}
+html .mui-send::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+/* City and profile, 30 and 29 tall, 7px apart. The profile button's own
+   overflow: hidden clipped its overlay; the photo inside clips itself
+   (.user-avatar, round), so it can let go. */
+html .mui-avatar {
+  overflow: visible;
+}
+html .mui-city::after {
+  inset: -8px -3px;
+}
+html .mui-avatar::after {
+  inset: -8px -15px -10px -3px;
+}
+/* The prompt chips, 33 tall in rows 9px apart: no room for a 44 overlay
+   without overlapping the next row. The rows move 3px apart (9 -> 12) and
+   each overlay takes half: 45 tall. */
+html .mui-chips {
+  gap: 12px;
+}
+html .mui-chip::after {
+  inset: -7px 0;
+}
+/* "See all", 13 tall, 9px above the cards: the overlay reaches up into
+   the empty space under the chips, not down onto the cards. */
+html .mui-see-all::after {
+  inset: -22px -8px -9px;
+}
+
+/* ---------- Profile and Settings ---------- */
+
+/* "Privacy Policy & Terms of Service" under the sign-in form, 15 tall,
+   18px below the last button. */
+html .signin-legal-link {
+  position: relative;
+}
+html .signin-legal-link::after {
+  content: '';
+  position: absolute;
+  inset: -15px 0;
+}
+/* Itinerary Members: "Add a friend", 37 tall, the card's last row. */
+html .member-add-row {
+  position: relative;
+}
+html .member-add-row::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 -8px;
+}
+/* Units (Automatic | Imperial | Metric), 40 tall in a 2px-padded track,
+   2px apart: overlays grow up and down only. */
+html .st-seg-btn {
+  position: relative;
+}
+html .st-seg-btn::after {
+  content: '';
+  position: absolute;
+  inset: -3px 0;
+}
