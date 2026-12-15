@@ -6,6 +6,9 @@ import { act } from 'react';
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 afterEach(() => {
+  // The Apple tests' native mocks must not leak into the next test.
+  vi.doUnmock('@capacitor/core');
+  vi.doUnmock('@capacitor-firebase/authentication');
   vi.resetModules();
   vi.clearAllMocks();
   localStorage.clear();
@@ -574,5 +577,277 @@ describe('guest accounts', () => {
     expect(linkWithPopup).not.toHaveBeenCalled();
     expect(result).toEqual({ user: u, isNewUser: true });
     expect(markNewSignup).toHaveBeenCalledWith('N');
+  });
+});
+
+// Sign in with Apple (behind SIGN_IN_WITH_APPLE, off until Apple and Firebase
+// are set up). Native: the plugin's ID token and raw nonce, signed in through
+// the JS SDK. Web: the Apple popup.
+describe('signInWithApple', () => {
+  const appleCred = { providerId: 'apple.com', idToken: 'idt', rawNonce: 'raw' };
+  const makeOAuth = ({ fromError = null } = {}) => {
+    const credential = vi.fn(() => appleCred);
+    const scopes = [];
+    class OAuthProvider {
+      constructor(id) {
+        this.providerId = id;
+        this.scopes = scopes;
+      }
+      addScope(s) {
+        scopes.push(s);
+      }
+      credential(opts) {
+        return credential(opts);
+      }
+      static credentialFromError() {
+        return fromError;
+      }
+    }
+    return { OAuthProvider, credential, scopes };
+  };
+  const nativeExtra = (signInWithApple) => ({
+    '@capacitor/core': { Capacitor: { isNativePlatform: () => true, isPluginAvailable: () => true } },
+    '@capacitor-firebase/authentication': { FirebaseAuthentication: { signInWithApple } },
+  });
+  const pluginResult = (displayName = null) => ({ user: displayName ? { displayName } : null, credential: { providerId: 'apple.com', idToken: 'idt', nonce: 'raw' } });
+
+  it('native: the plugin skips native auth, the JS SDK signs in with its ID token and raw nonce', async () => {
+    const markNewSignup = vi.fn(async () => {});
+    const { OAuthProvider, credential } = makeOAuth();
+    const plugin = vi.fn(async () => pluginResult('Ann Lee'));
+    const u = { uid: 'N', displayName: null };
+    const signInWithCredential = vi.fn(async () => ({ user: u }));
+    const updateProfile = vi.fn(async () => {});
+    const signInWithPopup = vi.fn();
+    const { probe, calls } = await setup(
+      { OAuthProvider, signInWithCredential, signInWithPopup, updateProfile, getAdditionalUserInfo: () => ({ isNewUser: true }) },
+      { ...nativeExtra(plugin), './onboardingSave': { markNewSignup } }
+    );
+    let result;
+    await act(async () => {
+      result = await probe.ctx.signInWithApple();
+    });
+    expect(plugin).toHaveBeenCalledWith({ skipNativeAuth: true });
+    expect(credential).toHaveBeenCalledWith({ idToken: 'idt', rawNonce: 'raw' });
+    expect(signInWithCredential).toHaveBeenCalledWith(expect.anything(), appleCred);
+    expect(signInWithPopup).not.toHaveBeenCalled();
+    expect(result).toEqual({ user: u, isNewUser: true });
+    expect(markNewSignup).toHaveBeenCalledWith('N');
+    // Apple hands the name over on the first sign-in only.
+    expect(updateProfile).toHaveBeenCalledWith(u, { displayName: 'Ann Lee' });
+    expect(calls.recordReferralIfPending).toHaveBeenCalledWith(u);
+  });
+
+  it('native: a guest is linked with the Apple credential, keeping the uid', async () => {
+    const { OAuthProvider } = makeOAuth();
+    const linkWithCredential = vi.fn(async (u) => {
+      u.isAnonymous = false;
+      return { user: u };
+    });
+    const signInWithCredential = vi.fn();
+    const { probe, signIn, calls } = await setup({ OAuthProvider, linkWithCredential, signInWithCredential }, nativeExtra(vi.fn(async () => pluginResult())));
+    const guest = { uid: 'G', isAnonymous: true };
+    await signIn(guest);
+    let result;
+    await act(async () => {
+      result = await probe.ctx.signInWithApple();
+    });
+    expect(linkWithCredential).toHaveBeenCalledWith(guest, appleCred);
+    expect(signInWithCredential).not.toHaveBeenCalled();
+    expect(result).toEqual({ user: guest, isNewUser: true });
+    expect(calls.releaseGuestPayouts).toHaveBeenCalledTimes(1);
+    expect(calls.recordReferralIfPending).toHaveBeenCalledWith(guest);
+    expect(probe.ctx.isGuest).toBe(false);
+  });
+
+  it('native: an Apple ID that is already an account signs into it with the credential from the error', async () => {
+    const fresh = { providerId: 'apple.com', fromError: true };
+    const { OAuthProvider } = makeOAuth({ fromError: fresh });
+    const existing = { uid: 'E', isAnonymous: false };
+    const signInWithCredential = vi.fn(async () => ({ user: existing }));
+    const { probe, signIn, calls } = await setup(
+      {
+        OAuthProvider,
+        signInWithCredential,
+        linkWithCredential: async () => {
+          throw Object.assign(new Error('in use'), { code: 'auth/credential-already-in-use' });
+        },
+      },
+      nativeExtra(vi.fn(async () => pluginResult()))
+    );
+    await signIn({ uid: 'G', isAnonymous: true });
+    let result;
+    await act(async () => {
+      result = await probe.ctx.signInWithApple();
+    });
+    expect(signInWithCredential).toHaveBeenCalledWith(expect.anything(), fresh);
+    expect(result).toEqual({ user: existing, isNewUser: false, switchedToExisting: true });
+    expect(calls.clearLocalAccountStorage).toHaveBeenCalledWith('G');
+    expect(calls.releaseGuestPayouts).not.toHaveBeenCalled();
+    expect(calls.recordReferralIfPending).not.toHaveBeenCalled();
+  });
+
+  it('native: a cancelled Apple sheet comes back as apple/cancelled', async () => {
+    const { OAuthProvider } = makeOAuth();
+    const plugin = vi.fn(async () => {
+      throw new Error('The operation couldn’t be completed. (com.apple.AuthenticationServices.AuthorizationError error 1001.)');
+    });
+    const signInWithCredential = vi.fn();
+    const { probe } = await setup({ OAuthProvider, signInWithCredential }, nativeExtra(plugin));
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let caught;
+    await act(async () => {
+      caught = await probe.ctx.signInWithApple().catch((e) => e);
+    });
+    errSpy.mockRestore();
+    expect(caught.code).toBe('apple/cancelled');
+    expect(signInWithCredential).not.toHaveBeenCalled();
+  });
+
+  it('native: the provider not set up in the plugin comes back as apple/not-configured', async () => {
+    const { OAuthProvider } = makeOAuth();
+    const plugin = vi.fn(async () => {
+      throw new Error('Apple provider is not enabled. Make sure that the provider is enabled in the Capacitor Configuration file.');
+    });
+    const { probe } = await setup({ OAuthProvider }, nativeExtra(plugin));
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let caught;
+    await act(async () => {
+      caught = await probe.ctx.signInWithApple().catch((e) => e);
+    });
+    errSpy.mockRestore();
+    expect(caught.code).toBe('apple/not-configured');
+  });
+
+  it('web: the Apple popup asks for email and name', async () => {
+    const { OAuthProvider, scopes } = makeOAuth();
+    const u = { uid: 'W' };
+    const signInWithPopup = vi.fn(async () => ({ user: u }));
+    const linkWithPopup = vi.fn();
+    const { probe } = await setup({ OAuthProvider, signInWithPopup, linkWithPopup, getAdditionalUserInfo: () => ({ isNewUser: false }) });
+    let result;
+    await act(async () => {
+      result = await probe.ctx.signInWithApple();
+    });
+    expect(signInWithPopup.mock.calls[0][1].providerId).toBe('apple.com');
+    expect(scopes).toEqual(['email', 'name']);
+    expect(linkWithPopup).not.toHaveBeenCalled();
+    expect(result).toEqual({ user: u, isNewUser: false });
+  });
+
+  it('web: a guest links with the popup; an Apple ID already in use signs into that account', async () => {
+    const existingCred = { providerId: 'apple.com' };
+    const { OAuthProvider } = makeOAuth({ fromError: existingCred });
+    const guest = { uid: 'G', isAnonymous: true };
+    const linkWithPopup = vi.fn(async (g, provider) => {
+      expect(provider.providerId).toBe('apple.com');
+      g.isAnonymous = false;
+      return { user: g };
+    });
+    const { probe, signIn, calls } = await setup({ OAuthProvider, linkWithPopup });
+    await signIn(guest);
+    let result;
+    await act(async () => {
+      result = await probe.ctx.signInWithApple();
+    });
+    expect(linkWithPopup.mock.calls[0][0]).toBe(guest);
+    expect(result).toEqual({ user: guest, isNewUser: true });
+    expect(calls.releaseGuestPayouts).toHaveBeenCalledTimes(1);
+
+    vi.resetModules();
+    const existing = { uid: 'E' };
+    const signInWithCredential = vi.fn(async () => ({ user: existing }));
+    const second = await setup({
+      OAuthProvider,
+      signInWithCredential,
+      linkWithPopup: async () => {
+        throw Object.assign(new Error('in use'), { code: 'auth/credential-already-in-use' });
+      },
+    });
+    await second.signIn({ uid: 'G2', isAnonymous: true });
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await act(async () => {
+      result = await second.probe.ctx.signInWithApple();
+    });
+    errSpy.mockRestore();
+    expect(signInWithCredential).toHaveBeenCalledWith(expect.anything(), existingCred);
+    expect(result).toEqual({ user: existing, isNewUser: false, switchedToExisting: true });
+    expect(second.calls.clearLocalAccountStorage).toHaveBeenCalledWith('G2');
+  });
+
+  it('web: a closed popup and a disabled provider map to friendly codes', async () => {
+    const { OAuthProvider } = makeOAuth();
+    const signInWithPopup = vi
+      .fn()
+      .mockRejectedValueOnce(Object.assign(new Error('closed'), { code: 'auth/popup-closed-by-user' }))
+      .mockRejectedValueOnce(Object.assign(new Error('off'), { code: 'auth/operation-not-allowed' }));
+    const { probe } = await setup({ OAuthProvider, signInWithPopup });
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const codes = [];
+    for (let i = 0; i < 2; i++) {
+      await act(async () => {
+        codes.push((await probe.ctx.signInWithApple().catch((e) => e)).code);
+      });
+    }
+    errSpy.mockRestore();
+    expect(codes).toEqual(['apple/cancelled', 'apple/not-configured']);
+  });
+});
+
+describe('deleteAccount for an Apple account', () => {
+  const appleUser = (providers = ['apple.com']) => ({ uid: 'A', isAnonymous: false, email: 'x@privaterelay.appleid.com', providerData: providers.map((providerId) => ({ providerId })), getIdToken: vi.fn(async () => 't') });
+  class OAuthProvider {
+    constructor(id) {
+      this.providerId = id;
+    }
+    addScope() {}
+    credential(opts) {
+      return { providerId: this.providerId, ...opts };
+    }
+  }
+
+  it('web: reauthenticates with the Apple popup, then wipes and deletes', async () => {
+    const reauthenticateWithPopup = vi.fn(async () => {});
+    const reauthenticateWithCredential = vi.fn();
+    const deleteUser = vi.fn(async () => {});
+    const { probe, signIn, calls } = await setup({ OAuthProvider, reauthenticateWithPopup, reauthenticateWithCredential, deleteUser });
+    const u = appleUser();
+    await signIn(u);
+    await act(async () => probe.ctx.deleteAccount());
+    expect(reauthenticateWithPopup).toHaveBeenCalledTimes(1);
+    expect(reauthenticateWithPopup.mock.calls[0][1].providerId).toBe('apple.com');
+    expect(reauthenticateWithCredential).not.toHaveBeenCalled();
+    expect(calls.deleteAccountData).toHaveBeenCalledWith('A');
+    expect(deleteUser).toHaveBeenCalledWith(u);
+    expect(calls.clearLocalAccountStorage).toHaveBeenCalledWith('A');
+  });
+
+  it('native: reauthenticates with a fresh Apple credential from the sheet', async () => {
+    const plugin = vi.fn(async () => ({ credential: { idToken: 'idt2', nonce: 'raw2' } }));
+    const reauthenticateWithPopup = vi.fn();
+    const reauthenticateWithCredential = vi.fn(async () => {});
+    const deleteUser = vi.fn(async () => {});
+    const { probe, signIn } = await setup(
+      { OAuthProvider, reauthenticateWithPopup, reauthenticateWithCredential, deleteUser },
+      {
+        '@capacitor/core': { Capacitor: { isNativePlatform: () => true, isPluginAvailable: () => true } },
+        '@capacitor-firebase/authentication': { FirebaseAuthentication: { signInWithApple: plugin } },
+      }
+    );
+    const u = appleUser(['apple.com', 'google.com']);
+    await signIn(u);
+    await act(async () => probe.ctx.deleteAccount());
+    expect(plugin).toHaveBeenCalledWith({ skipNativeAuth: true });
+    expect(reauthenticateWithCredential).toHaveBeenCalledWith(u, { providerId: 'apple.com', idToken: 'idt2', rawNonce: 'raw2' });
+    expect(reauthenticateWithPopup).not.toHaveBeenCalled();
+    expect(deleteUser).toHaveBeenCalledWith(u);
+  });
+
+  it('web: an account with Google and Apple still reauthenticates with Google', async () => {
+    const reauthenticateWithPopup = vi.fn(async () => {});
+    const { probe, signIn } = await setup({ OAuthProvider, reauthenticateWithPopup, GoogleAuthProvider: class { providerId = 'google.com'; } });
+    await signIn(appleUser(['google.com', 'apple.com']));
+    await act(async () => probe.ctx.deleteAccount());
+    expect(reauthenticateWithPopup.mock.calls[0][1].providerId).toBe('google.com');
   });
 });

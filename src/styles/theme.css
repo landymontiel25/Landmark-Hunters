@@ -8473,3 +8473,54 @@ html[data-theme] body .route-step .card.it-stop .it-stop-photo .landmark-thumb-w
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* Sign in with Apple (SignInForm, behind SIGN_IN_WITH_APPLE). Apple's
+   button rules, not ours: black with white text and logo in light mode,
+   white with black in dark mode, the system font, the Apple logo left of
+   the title, no gold and no hover tint. Full pill like every other button,
+   44 pt tall. Press: scale 0.96 on touch-down, back on release. */
+.apple-signin-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 20px;
+  border-radius: var(--radius-pill);
+  border: 1px solid #ffffff;
+  background: #ffffff;
+  color: #000000;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: 0;
+  cursor: pointer;
+  transition: transform 0.22s cubic-bezier(0.2, 0, 0, 1);
+}
+.apple-signin-btn:active:not(:disabled) {
+  transform: scale(0.96);
+  transition-duration: 0.09s;
+}
+.apple-signin-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.apple-signin-btn svg {
+  width: 17px;
+  height: 20px;
+  flex: none;
+  fill: currentColor;
+}
+[data-theme='light'] .apple-signin-btn {
+  border-color: #000000;
+  background: #000000;
+  color: #ffffff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .apple-signin-btn,
+  .apple-signin-btn:active:not(:disabled) {
+    transition: none;
+    transform: none;
+  }
+}

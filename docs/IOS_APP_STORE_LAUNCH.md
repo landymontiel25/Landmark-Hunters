@@ -201,6 +201,13 @@ Firebase console > Authentication > Sign-in method > Apple, and a button in
 Decide before the first submission; it cannot be added after rejection without
 another review cycle.
 
+**Status (2026-12-15):** the code is built and off (`SIGN_IN_WITH_APPLE` in
+`src/lib/featureFlags.js`): native sheet through
+`@capacitor-firebase/authentication`, web popup, guest linking and the Apple
+reauth before Delete Account. The owner steps (Apple Developer, Firebase
+console) and the switch-on changes are in `docs/open-work.md`, "Sign in with
+Apple".
+
 ### 8.2 Privacy policy must match what the app does (needs a fix)
 `src/screens/Legal.jsx` currently says location "is only read while you're using
 the app". The app asks for "Always" and includes a background-geolocation plugin,

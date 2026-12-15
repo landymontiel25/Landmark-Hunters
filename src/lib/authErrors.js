@@ -18,6 +18,12 @@ const MESSAGES = {
   'auth/operation-not-supported-in-this-environment': 'Google Sign-In is not available in this browser. Try using a different browser or device.',
   'auth/timeout': "Sign-in is taking too long. Check your connection and try again.",
   'auth/internal-error': 'Something went wrong on our end. Try again in a moment.',
+  'auth/account-exists-with-different-credential': 'An account already uses that email. Sign in the way you did before (email or Google).',
+  // Sign in with Apple (AuthContext's signInWithApple turns plugin and
+  // Firebase errors into these).
+  'apple/cancelled': 'Sign in with Apple was cancelled before it finished. Try again.',
+  'apple/popup-blocked': 'Your browser blocked the Apple sign-in window. Allow pop-ups for this site and try again.',
+  'apple/not-configured': "Sign in with Apple isn't available yet. Use email instead.",
 };
 
 // Never shows Firebase's own "Firebase: Error (auth/...)" text -- an

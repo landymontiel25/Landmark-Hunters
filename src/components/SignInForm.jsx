@@ -9,11 +9,22 @@ import { readPersisted, writePersisted } from '../lib/usePersistentState';
 // typing a password (or letting the password manager fill it). Never the
 // password itself -- that's the browser's/OS's job.
 import { LAST_EMAIL_KEY } from '../lib/lastSignInEmail';
+import { SIGN_IN_WITH_APPLE } from '../lib/featureFlags';
 import { GoBackRow } from './GoBack';
 import { onEnterAdvance } from '../lib/useEnterAdvance';
 
 // Google sign-in uses a popup, which the iOS web view can't open.
 const GOOGLE_SIGN_IN_AVAILABLE = !Capacitor.isNativePlatform();
+
+// Apple's logo for the Sign in with Apple button (Apple's own glyph, drawn
+// in the button's text color).
+function AppleLogo() {
+  return (
+    <svg viewBox="0 0 17 20" aria-hidden="true" focusable="false">
+      <path d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2.1-.9-3.4-.9C3.5 4.8 1.9 5.8 1 7.4c-1.9 3.2-.5 8 1.3 10.6.9 1.3 1.9 2.7 3.3 2.6 1.3-.1 1.8-.8 3.4-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.2-2.6 1-1.5 1.4-2.9 1.4-3-.1 0-2.8-1.1-2.9-4.4zM11.5 3c.7-.9 1.2-2.1 1.1-3.3-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.2 1.1.1 2.3-.6 3-1.5z" />
+    </svg>
+  );
+}
 
 // onSwitchedToExisting: a guest signing up with an email or Google account
 // that already has an account here was signed into that account instead, so
@@ -24,7 +35,7 @@ const GOOGLE_SIGN_IN_AVAILABLE = !Capacitor.isNativePlatform();
 // email, the age box; never the password), reported as it changes and
 // filled back in, so Go Back and forward again keeps it.
 export default function SignInForm({ onSignedUp, onSwitchedToExisting, initialMode = 'signin', onGoBack = null, draft = null, onDraft }) {
-  const { signUpEmail, signInEmail, signInWithGoogle, resetPassword } = useAuth();
+  const { signUpEmail, signInEmail, signInWithGoogle, signInWithApple, resetPassword } = useAuth();
   const [mode, setMode] = useState(() => draft?.mode || initialMode);
   const [name, setName] = useState(() => draft?.name || '');
   const [email, setEmail] = useState(() => draft?.email || readPersisted(LAST_EMAIL_KEY) || '');
@@ -102,6 +113,23 @@ export default function SignInForm({ onSignedUp, onSwitchedToExisting, initialMo
       // Only a brand-new Google account starts onboarding; signing back in
       // to an existing one just signs in.
       const { isNewUser, switchedToExisting } = await signInWithGoogle();
+      if (switchedToExisting) onSwitchedToExisting?.();
+      else if (isNewUser) onSignedUp?.();
+    } catch (err) {
+      setError(authErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Same as Google: a new account starts onboarding, signing back in just
+  // signs in, and a guest whose Apple ID already has an account switches.
+  const handleAppleSignIn = async () => {
+    setError('');
+    setResetSent(false);
+    setBusy(true);
+    try {
+      const { isNewUser, switchedToExisting } = await signInWithApple();
       if (switchedToExisting) onSwitchedToExisting?.();
       else if (isNewUser) onSignedUp?.();
     } catch (err) {
@@ -245,7 +273,7 @@ export default function SignInForm({ onSignedUp, onSwitchedToExisting, initialMo
         </GoBackRow>
       </form>
 
-      {GOOGLE_SIGN_IN_AVAILABLE && (
+      {(GOOGLE_SIGN_IN_AVAILABLE || SIGN_IN_WITH_APPLE) && (
         <>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '16px 0', opacity: 0.5 }}>
             <div style={{ flex: 1, height: '1px', background: 'currentColor' }} />
@@ -253,16 +281,31 @@ export default function SignInForm({ onSignedUp, onSwitchedToExisting, initialMo
             <div style={{ flex: 1, height: '1px', background: 'currentColor' }} />
           </div>
 
-          <button
-            type="button"
-            className="btn btn-ghost btn-block"
-            onClick={handleGoogleSignIn}
-            disabled={busy}
-            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
-          >
-            <span style={{ fontSize: '1.2rem' }}>🔐</span>
-            Sign {mode === 'signup' ? 'up' : 'in'} with Google
-          </button>
+          {/* Sign in with Apple, first and as prominent as any other option
+              (App Store guideline 4.8). Only while the switch is on. */}
+          {SIGN_IN_WITH_APPLE && (
+            <button type="button" className="apple-signin-btn" onClick={handleAppleSignIn} disabled={busy}>
+              <AppleLogo />
+              {mode === 'signup' ? 'Continue with Apple' : 'Sign in with Apple'}
+            </button>
+          )}
+
+          {GOOGLE_SIGN_IN_AVAILABLE && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-block"
+              onClick={handleGoogleSignIn}
+              disabled={busy}
+              style={
+                SIGN_IN_WITH_APPLE
+                  ? { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12 }
+                  : { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }
+              }
+            >
+              <span style={{ fontSize: '1.2rem' }}>🔐</span>
+              Sign {mode === 'signup' ? 'up' : 'in'} with Google
+            </button>
+          )}
         </>
       )}
 

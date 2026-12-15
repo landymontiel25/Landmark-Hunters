@@ -6,6 +6,15 @@
 // off.
 export const TURNED_OFF = [
   {
+    name: 'Sign in with Apple',
+    hides: 'The "Sign in with Apple" / "Continue with Apple" button on the sign-in and sign-up form (onboarding and Profile), on the web and in the iPhone app. The form looks exactly as it did before the button was built.',
+    keeps: 'Google (web), email and password, phone and guest sign-in work as before. The Apple sign-in code (native sheet and web popup, guest linking, the Apple reauth before Delete Account) stays in AuthContext. It is off because Apple Developer and Firebase aren\'t set up for it yet; turning it on also needs "apple.com" in capacitor.config.json and the Sign in with Apple entitlement (docs/open-work.md, "Sign in with Apple").',
+    since: '2026-12-15',
+    pr: 1004,
+    file: 'src/lib/featureFlags.js',
+    check: 'SIGN_IN_WITH_APPLE = false',
+  },
+  {
     name: 'Phone verification at sign-up ("Verify your number")',
     hides: 'The "Verify your number" screen after sign-up: no phone number field, no text-message code, no reCAPTCHA. Any email and password signs up and goes through onboarding to the map, and accounts that were sitting on the phone screen go straight on.',
     keeps: 'The phone screen and Firebase phone auth code stay. The "Verified visit" badge on ratings still shows (it comes from verified check-ins, not phone numbers), and the referral bonus still needs a verified number to pay. No database rule ever needed a number, so nothing there changed. Turning it back on: set the switch to true (docs/open-work.md).',
