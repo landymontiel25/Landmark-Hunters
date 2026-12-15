@@ -74,7 +74,7 @@
   color: #ffffff;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   font-size: 15px;
-  line-height: 20px;
+  line-height: 1.333;
   font-weight: 600;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
