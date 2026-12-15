@@ -2,6 +2,8 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
+import { createPortal } from 'react-dom';
+import { readFileSync } from 'node:fs';
 import SwipeableRow from './SwipeableRow';
 import { swipe, setReducedMotion } from './swipeTestUtils';
 
@@ -201,5 +203,56 @@ describe('SwipeableRow', () => {
     await swipe(main(), { dx: -220 });
     expect(onAction).not.toHaveBeenCalled();
     expect(container.querySelector('.swipe-row-actions')).toBeNull();
+  });
+
+  // Tester, 2026-12-15: the buttons wait past the row's right edge; unclipped,
+  // shut rows widened the page to 672 px on a 390 px phone.
+  it("a shut row's buttons never widen the page: the row is always clipped", async () => {
+    const css = readFileSync('src/components/SwipeableRow.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const rule = (sel) => css.match(new RegExp(`(^|\\n)${sel.replace(/\./g, '\\.')}\\s*\\{([^}]*)\\}`, 'g')).join('\n');
+    // The bare .swipe-row rule clips (clip, with hidden as the fallback),
+    // not only .swipe-row.is-active.
+    expect(rule('.swipe-row')).toMatch(/overflow:\s*clip/);
+    expect(rule('.swipe-row')).toMatch(/overflow:\s*hidden/);
+    expect(css).not.toMatch(/\.swipe-row\.is-active\s*\{[^}]*overflow/);
+    // Only a row with its swipe off (no buttons rendered) may overflow.
+    expect(rule('.swipe-row.swipe-row-off')).toMatch(/overflow:\s*visible/);
+    await render(<Row disabled />);
+    expect(container.querySelector('.swipe-row').classList.contains('swipe-row-off')).toBe(true);
+    expect(container.querySelector('.swipe-row-actions')).toBeNull();
+    act(() => root.unmount());
+    container.remove();
+    await render(<Row />);
+    expect(container.querySelector('.swipe-row').classList.contains('swipe-row-off')).toBe(false);
+  });
+
+  it('at rest it sits exactly at 0: no transform left behind', async () => {
+    await render(<Row />);
+    await swipe(main(), { dx: -70, ms: 600 });
+    await rest();
+    await act(async () => vi.advanceTimersByTime(1));
+    await act(async () => main().click());
+    // Most of the way home; under half a pixel off counts as home.
+    for (let i = 0; i < 200 && shift(); i++) await act(async () => vi.advanceTimersByTime(16));
+    expect(shift()).toBe('');
+    expect(container.querySelector('.swipe-row').classList.contains('is-active')).toBe(false);
+  });
+
+  it("a drag inside a sheet a row's button opened (a portal) doesn't swipe the row", async () => {
+    const onAction = vi.fn();
+    const sheet = document.createElement('div');
+    document.body.appendChild(sheet);
+    await render(
+      <SwipeableRow actions={[{ label: 'Delete', tone: 'destructive', onAction }]}>
+        <button type="button" className="row-main">
+          Row
+        </button>
+        {createPortal(<p className="in-sheet">Sheet</p>, sheet)}
+      </SwipeableRow>
+    );
+    await swipe(sheet.querySelector('.in-sheet'), { dx: -220 });
+    expect(onAction).not.toHaveBeenCalled();
+    expect(shift()).toBe('');
+    sheet.remove();
   });
 });

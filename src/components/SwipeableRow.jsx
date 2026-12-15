@@ -44,10 +44,12 @@ export default function SwipeableRow({ actions = [], disabled = false, accessibl
   const reveal = ACTION_W * actions.length;
   const off = disabled || !actions.length;
 
+  // Under half a pixel from shut is shut: no transform left behind at rest.
   const paint = (v) => {
+    const x = Math.abs(v) < 0.5 ? 0 : v;
     const content = contentRef.current;
-    if (content) content.style.transform = v ? `translate3d(${v}px, 0, 0)` : '';
-    rootRef.current?.classList.toggle('is-active', v !== 0);
+    if (content) content.style.transform = x ? `translate3d(${x}px, 0, 0)` : '';
+    rootRef.current?.classList.toggle('is-active', x !== 0);
   };
   const springOf = () => {
     if (!spring.current) spring.current = new Spring(0, paint);
@@ -106,14 +108,18 @@ export default function SwipeableRow({ actions = [], disabled = false, accessibl
   // Let go without a swipe: a spring that was caught mid-flight carries on
   // to where it was going.
   const resume = () => {
-    const v = springOf().value;
-    if (v !== 0 && v !== -reveal) settle(open ? -reveal : 0);
+    const s = springOf();
+    const to = open ? -reveal : 0;
+    if (s.value !== to) settle(to);
   };
 
   const onPointerDown = (e) => {
     if (off) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (e.target.closest?.(IGNORE)) return;
+    // Events from a portal (a sheet a row's button opened) bubble through
+    // React to here, but they aren't on the row.
+    if (!rootRef.current?.contains(e.target)) return;
     const s = springOf();
     // Grabbed mid-flight: it stops where it is, and the finger takes it.
     s.stop();
@@ -188,6 +194,7 @@ export default function SwipeableRow({ actions = [], disabled = false, accessibl
 
   // A tap on an open row closes it instead of opening the row.
   const onClickCapture = (e) => {
+    if (!rootRef.current?.contains(e.target)) return;
     const onAction = actionsRef.current?.contains(e.target);
     if (swallowClick.current) {
       swallowClick.current = false;
@@ -207,7 +214,7 @@ export default function SwipeableRow({ actions = [], disabled = false, accessibl
   return (
     <div
       ref={rootRef}
-      className={`swipe-row ${className}`.trim()}
+      className={`swipe-row${off ? ' swipe-row-off' : ''} ${className}`.trim()}
       style={{ ...style, '--swipe-reveal': `${reveal}px` }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -231,6 +238,8 @@ export default function SwipeableRow({ actions = [], disabled = false, accessibl
                 tabIndex={reachable ? 0 : -1}
                 onClick={() => run(a)}
                 onFocus={() => {
+                  // A clip never scrolls, but undo it if a browser did.
+                  if (rootRef.current) rootRef.current.scrollLeft = 0;
                   if (accessibleActions && !open) settle(-reveal);
                 }}
               >

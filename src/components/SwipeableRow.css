@@ -23,9 +23,16 @@
     --swipe-destructive: #d70015;
   }
 }
-/* Clipped only while it's out, so menus inside a shut row still overflow. */
-.swipe-row.is-active {
+/* Always clipped: the buttons wait past the row's right edge, and unclipped
+   they'd widen the page. clip, not hidden, so focusing a button never
+   scrolls the row. A row with its swipe off (a menu open in it, say) lets
+   its content overflow again. */
+.swipe-row {
   overflow: hidden;
+  overflow: clip;
+}
+.swipe-row.swipe-row-off {
+  overflow: visible;
 }
 .swipe-row-content {
   position: relative;
