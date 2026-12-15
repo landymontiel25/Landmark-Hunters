@@ -12,7 +12,9 @@
   border-radius: 28px;
   background: #ffffff;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-  animation: onb-pitch-in 0.25s ease-out;
+  /* Fades in, no clip: screen 3's card holds the live map, and a reveal
+     never gates a touch (mask-reveal-fade-in, styles/motion-reveal.css). */
+  animation: mask-reveal-fade-in 260ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 [data-theme='dark'] .onb-pitch-card {
   border-color: #242424;
@@ -22,12 +24,6 @@
    the map keep white). */
 [data-theme='dark'] .onb-pitch-card.onb-pitch-vector {
   background: #000000;
-}
-@keyframes onb-pitch-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .onb-pitch-card {

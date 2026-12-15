@@ -60,6 +60,7 @@ import { useToast } from '../lib/ToastContext';
 import { API_BASE } from '../lib/apiBase';
 import { tasteContextFor, normalizeRequestFor } from '../lib/requestFor';
 import { safeHref } from '../lib/safeHref';
+import { useListReveal } from '../lib/maskReveal';
 
 // "You haven't told Mapr what you like yet" nudge -- shown once (per
 // device/account) until either dismissed outright or satisfied by actually
@@ -229,6 +230,10 @@ export default function Mapr() {
   // setId -> how its picks are logged. Planner replies carry
   // { source: 'trip-planner', pickType, rankedIds }; plain chat is null.
   const liveSets = useRef(new Map());
+  // A fresh answer's place cards come in, first six, once (maskReveal.js):
+  // opacity only, since they sit in a chat bubble no cover could match. A
+  // chat restored from before, a re-sort or a re-render never replays it.
+  const listReveal = useListReveal();
   const logChat = useShownLogger({ uid: user?.uid, profile: myProfile, surface: 'chat', source: 'chat' });
   const logPlanner = useShownLogger({ uid: user?.uid, profile: myProfile, surface: 'mapr-tab', source: 'trip-planner' });
   const logStopShown = (m, idx, stop) => {
@@ -1163,6 +1168,11 @@ export default function Mapr() {
                 if (sortBy === 'closest') entries.sort((a, b) => far(a) - far(b) || a.idx - b.idx);
                 if (sortBy === 'rated') entries.sort((a, b) => (b.stars ?? -1) - (a.stars ?? -1) || far(a) - far(b));
                 const canSort = m.stops.length > 1;
+                const cardReveal = listReveal(
+                  `mapr:${m.setId || m.id}`,
+                  entries.map(({ idx }) => `${m.id}-${idx}`),
+                  { skip: !m.setId || !liveSets.current.has(m.setId), wait: Infinity, look: 'fade' }
+                );
                 return (
                 <div className="chatlab-stops">
                   {canSort && (
@@ -1211,7 +1221,13 @@ export default function Mapr() {
                     if (id && pickVotes.removed.has(id)) return null;
 
                     return (
-                      <OnScreen key={`${m.id}-${idx}`} className="chatlab-stop-card" onSeen={() => logStopShown(m, idx, stop)}>
+                      <OnScreen
+                        key={`${m.id}-${idx}`}
+                        className={`chatlab-stop-card ${cardReveal(`${m.id}-${idx}`)?.className || ''}`}
+                        style={cardReveal(`${m.id}-${idx}`)?.style}
+                        onAnimationEnd={cardReveal(`${m.id}-${idx}`)?.onAnimationEnd}
+                        onSeen={() => logStopShown(m, idx, stop)}
+                      >
                         <button
                           type="button"
                           className="chatlab-stop-card-main"

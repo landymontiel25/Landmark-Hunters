@@ -356,6 +356,37 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   circle around the ring (`--stage-coach-dim`, a radial gradient, no mask
   or blur), hidden while anything else holds the stage; it never animates.
   Reduced motion: the dim only, nothing scales.
+- **Reveal with a mask** (`src/lib/maskReveal.js`, `src/styles/motion-reveal.css`;
+  2026-12-15): a first appearance is an entrance, a top-to-bottom wipe and
+  nothing else. Decoration, never a gate: the element is laid out and
+  tappable everywhere from the first frame and nothing waits for it.
+  - *Photos* (LandmarkThumb, the LandmarkPostcard hero, Mapr's pick
+    photos): the first time a photo loads on screen, 260 ms ease-out
+    (`cubic-bezier(0.2, 0, 0, 1)`), clip-path inset from the bottom (the
+    moving edge square, the photo's corners back as it lands), opacity
+    0.6 to 1. At most six at a time. Once per
+    element and per photo URL; one that loads off screen just appears; a
+    swap keeps its 200 ms crossfade. Where the photo sits in a wrapper the
+    size of its box, the wrapper shows the loading tint while it wipes. A
+    photo that is its own tap target (the postcard hero that opens the
+    lightbox) only fades, 0.6 to 1 over 260 ms, so no part of it is ever
+    untappable.
+  - *List cards* (the Landmarks list, the Itineraries overview): the first
+    six cards of a list's first appearance. The card is never clipped: a
+    cover in the list's surface color (`::after`, pointer-events none)
+    shrinks to the card's bottom edge, transform only, 200 ms, 30 ms
+    apart. Each card keeps the cover until its own animation ends (so
+    cards that paint late still play it whole), then never again; one
+    whose animation never runs (off screen) drops it after 1.5 s. A fresh Mapr answer's cards sit in a chat bubble no cover can
+    match, so they fade in instead (opacity, same timing). Once a session
+    per list; never on Back to the list, a filter, a sort, a page or a
+    re-render, and a list that takes longer than 1.5 s to fill just
+    appears.
+  - *Onboarding:* the closing photo wipes in over 260 ms instead of
+    popping. The pitch card holds the live map on screen 3, so it only
+    fades (opacity 0.6 to 1, 260 ms ease-out, no clip).
+  - Reduced motion: photos fade from 0.6 to 1 over 150 ms; cards and
+    onboarding pictures are simply there.
 - **Mapr:** the spark turns a quarter and settles once when Mapr starts
   speaking (600 ms). It never loops forever. While Mapr is thinking, the spark
   pulses softly (opacity 0.5 to 1, 1.2 s) and stops the moment the answer

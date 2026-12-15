@@ -7,6 +7,7 @@ import { isPermanentlyClosed } from '../lib/closedPlace';
 import { placePhotoKey } from '../lib/placePhoto';
 import { usePhotoAttempts } from '../lib/usePhotoAttempts';
 import { photoFromPlace, photoFromSubject } from '../lib/photoFrom';
+import { markPhotoSeen, revealPhoto, watchForReveal } from '../lib/maskReveal';
 
 // Compact, non-swipeable thumbnail for dense contexts (list rows, itinerary
 // stops, map popups) where the decorative postcard frame doesn't fit.
@@ -40,6 +41,9 @@ import { photoFromPlace, photoFromSubject } from '../lib/photoFrom';
 // 2026-12-14), stored or Google's, credited "Photo: <lift> lift, by ..."
 // (a caption, or the (c) badge's title on small tiles) and with the lift
 // named in its alt text, so it never passes for the run.
+// The first time a photo loads on screen it wipes in from the top
+// (maskReveal.js, 260 ms); a swap keeps its crossfade, and a photo that
+// loads off screen just appears.
 export default function LandmarkThumb(props) {
   if (!isPermanentlyClosed(props.landmark)) return <Thumb {...props} />;
   return (
@@ -80,6 +84,8 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
     // place.ref is a state setter: stable
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [imgNode]);
+  // On screen or not, for the first-load wipe.
+  useEffect(() => watchForReveal(imgNode), [imgNode]);
   const w = width ?? size;
   const h = height ?? size;
   const style = { width: w, height: h };
@@ -135,7 +141,8 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
   const alt = (src) => (subject && src !== myPhoto ? `${subject}, which serves ${landmark.name}` : landmark.name);
   const loading = priority ? 'eager' : 'lazy';
   const fetchPriority = priority ? 'high' : undefined;
-  const onShownLoad = (src) => {
+  const onShownLoad = (src, e) => {
+    revealPhoto(e?.currentTarget, src);
     setLoaded(src);
     swap.onShownLoad(src);
   };
@@ -155,7 +162,10 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
       width={w}
       height={h}
       referrerPolicy={swap.incoming === googleUrl ? 'no-referrer' : undefined}
-      onLoad={swap.onIncomingLoad}
+      onLoad={() => {
+        markPhotoSeen(swap.incoming);
+        swap.onIncomingLoad();
+      }}
       onError={() => (swap.incoming === googleUrl ? place.onError() : fail(swap.incoming))}
     />
   );
@@ -206,7 +216,7 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
           width={w}
           height={h}
           referrerPolicy="no-referrer"
-          onLoad={() => onShownLoad(place.photo.url)}
+          onLoad={(e) => onShownLoad(place.photo.url, e)}
           onError={place.onError}
         />
         {incoming}
@@ -229,7 +239,7 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
         decoding="async"
         width={w}
         height={h}
-        onLoad={() => onShownLoad(shown)}
+        onLoad={(e) => onShownLoad(shown, e)}
         onError={() => fail(shown)}
       />
     );

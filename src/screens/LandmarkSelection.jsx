@@ -14,6 +14,7 @@ import { isCommunityFind } from '../lib/communityLabels';
 import { sportIconFor } from '../lib/landmarkVisuals';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { restoreScroll, saveListReturn, takeListReturn } from '../lib/listReturn';
+import { useListReveal } from '../lib/maskReveal';
 import { useTrip } from '../lib/TripContext';
 import { useGeo } from '../lib/GeoContext';
 import { useMyPhotos } from '../lib/MyPhotosContext';
@@ -276,12 +277,17 @@ const LandmarkRow = memo(function LandmarkRow({
   community,
   myReview,
   priority,
+  reveal,
 }) {
   const toggle = () => onToggle(l);
   const [menuOpen, setMenuOpen] = useState(false);
   const thumb = <LandmarkThumb landmark={l} myPhoto={photo} size={ROW_THUMB} priority={priority} />;
   return (
-    <div className={`landmark-row lm-card ${isSelected ? 'selected' : ''} ${claimedMap[l.id] ? 'visited' : ''}`}>
+    <div
+      className={`landmark-row lm-card ${isSelected ? 'selected' : ''} ${claimedMap[l.id] ? 'visited' : ''} ${reveal?.className || ''}`}
+      style={reveal?.style}
+      onAnimationEnd={reveal?.onAnimationEnd}
+    >
       <div className="lm-card-photo">
         {/* Tap the photo for it full-screen, pinch to zoom (owner,
             2026-11-18). A Google photo opens too, with its credit, and a
@@ -915,6 +921,14 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
     prefetchPlacePhotos(photoRows, { preload: 2 * PAGE_SIZE, lookup: scopeSettled && ((l) => inScope(l, scope)) });
   }, [photoRows, scopeSettled, scope]);
   const firstScreen = useMemo(() => new Set(pageRows.filter((l) => l !== MORE_TAB && l !== SMART_DIVIDER).slice(0, FIRST_SCREEN)), [pageRows]);
+  // The list's first appearance: its first cards wipe in (maskReveal.js).
+  // Once a session, never on Back to the list, a filter, a sort or a page.
+  const listReveal = useListReveal();
+  const cardReveal = listReveal(
+    'landmarks',
+    pageRows.filter((l) => l !== MORE_TAB && l !== SMART_DIVIDER).map((l) => `${l.regionId}-${l.id}`),
+    { skip: !!returned }
+  );
   const goToPage = (n) => {
     setPage(n);
     window.scrollTo({ top: 0 });
@@ -983,6 +997,7 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
         community={ratings[l.id]}
         myReview={myReviews?.[l.id]}
         priority={firstScreen.has(l)}
+        reveal={cardReveal(`${l.regionId}-${l.id}`)}
         distanceOrigin={coords || null}
         user={user}
         firebaseEnabled={firebaseEnabled}

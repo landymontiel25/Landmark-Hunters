@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import TravelDistance from '../TravelDistance';
 import { foundByLine } from '../../lib/communityLabels';
 import { createPortal } from 'react-dom';
@@ -11,6 +11,7 @@ import PlacePhotoCredit from '../PlacePhotoCredit';
 import CommonsCredit, { commonsCreditFor } from '../CommonsCredit';
 import { admissionText } from '../AdmissionTag';
 import GoogleRatingLine from '../ratings/GoogleRatingLine';
+import { revealPhoto, watchForReveal } from '../../lib/maskReveal';
 
 // Google's line on a pick, on its own line under the meta: "⭐ 4.6 (2,340
 // reviews) Google Maps", a placeholder while the list's lookup is on its way,
@@ -50,12 +51,16 @@ export function ChainLabel({ chain }) {
 // A stored Wikimedia Commons photo carries its "Photo: <author>, <license>"
 // credit as LandmarkThumb does: a strip along the card's wide photo, the (c)
 // badge on a row's small one. Its links stop the tap from reaching the card.
+// The first time a photo loads on screen it wipes in from the top
+// (maskReveal.js); one that loads off screen just appears.
 export function PickPhoto({ pick, className }) {
   const [failed, setFailed] = useState(null);
+  const [node, setNode] = useState(null);
+  useEffect(() => watchForReveal(node), [node]);
   const place = usePlacePhoto(pick, { enabled: !pick.image || failed === pick.image });
   if (pick.image && failed !== pick.image) {
     const credit = commonsCreditFor(pick, pick.image);
-    const img = <img className={credit ? undefined : className} src={pick.image} alt="" loading="lazy" decoding="async" onError={() => setFailed(pick.image)} />;
+    const img = <img ref={setNode} className={credit ? undefined : className} src={pick.image} alt="" loading="lazy" decoding="async" onLoad={(e) => revealPhoto(e.currentTarget, pick.image)} onError={() => setFailed(pick.image)} />;
     if (!credit) return img;
     const wide = className.includes('card');
     return (
@@ -68,7 +73,7 @@ export function PickPhoto({ pick, className }) {
   if (place.photo) {
     return (
       <span className={`${className} place-photo-host`}>
-        <img src={place.photo.url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={place.onError} />
+        <img ref={setNode} src={place.photo.url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onLoad={(e) => revealPhoto(e.currentTarget, place.photo.url)} onError={place.onError} />
         <PlacePhotoCredit photo={place.photo} compact />
       </span>
     );
