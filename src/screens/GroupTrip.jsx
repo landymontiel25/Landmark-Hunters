@@ -40,6 +40,7 @@ import ErrorNotice from '../components/ErrorNotice';
 import AddSquareIcon from '../components/AddSquareIcon';
 import LiveLocationCard from '../components/LiveLocationCard';
 import { itineraryShareText, routeMode, shareItinerary } from '../lib/itineraryShare';
+import { useReopenKey } from '../lib/glassMotion';
 import { Skeleton, SkeletonList } from '../components/Skeleton';
 import ItinerarySort, { normalizeItinerarySort } from '../components/ItinerarySort';
 
@@ -89,6 +90,9 @@ export default function GroupTrip() {
   const [loadError, setLoadError] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const [showAdd, setShowAdd] = useState(false);
+  // A fresh sheet on every open, so a tap during the last one's slide-out
+  // opens it instead of being lost (lib/glassMotion.js).
+  const [addSheetKey, reopenAddSheet] = useReopenKey();
   const scrolledBack = useRef(false);
   // The scroll retry outlives later re-runs of the effect below; it's
   // cancelled on unmount.
@@ -405,13 +409,21 @@ export default function GroupTrip() {
             This trip is full: a group trip fits up to {MAX_GROUP_MEMBERS} people.
           </p>
         ) : (
-          <button type="button" className="member-add-row" onClick={() => setShowAdd(true)}>
+          <button
+            type="button"
+            className="member-add-row"
+            onClick={() => {
+              setShowAdd(true);
+              reopenAddSheet();
+            }}
+          >
             <AddSquareIcon />
             Invite a friend
           </button>
         )}
         {showAdd && (
           <AddMemberSheet
+            key={addSheetKey}
             title={`Invite a friend to ${trip.name}`}
             excludeUids={[...memberUids, ...invitedUids]}
             onPick={(m) => addMember(m)}

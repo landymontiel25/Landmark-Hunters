@@ -17,6 +17,7 @@ import { msUntilStreakLapse, displayStreakCount, isDayHeld, PICKS_STREAK_THRESHO
 import { Skeleton } from './Skeleton';
 import ErrorNotice from './ErrorNotice';
 import { useInStreakWarningWindow } from '../lib/useStreakWarning';
+import { useGlassPopover } from '../lib/glassMotion';
 
 function formatLeft(ms) {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -510,18 +511,45 @@ function ProfileMenu() {
     return subscribeMyNotifications(user.uid, (items) => setUnread(items.filter((n) => !n.read).length));
   }, [firebaseEnabled, user]);
 
+  // The menu is a glass panel that grows out of the pill and shrinks back
+  // into it, staying mounted while it leaves (lib/glassMotion.js).
+  const { mounted, closing, ref: panelRef } = useGlassPopover(open);
+  const triggerRef = useRef(null);
+
   useEffect(() => {
-    function handleClickOutside(e) {
+    // pointerdown covers mouse, touch and pen; touchstart covers WebViews
+    // that still send no pointer events.
+    function handleOutside(e) {
       if (ref.current && !ref.current.contains(e.target)) setOpen(false);
     }
     const handleKey = (e) => e.key === 'Escape' && setOpen(false);
-    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('pointerdown', handleOutside);
+    document.addEventListener('touchstart', handleOutside, { passive: true });
     document.addEventListener('keydown', handleKey);
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('pointerdown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
       document.removeEventListener('keydown', handleKey);
     };
   }, []);
+
+  // Grow from the pill: the panel's right edge lines up with the trigger's,
+  // so the trigger's middle is half its width in from the right. Focus moves
+  // into the menu on open and back to the pill when it closes from inside
+  // (an item, Escape); a tap elsewhere keeps focus where it went.
+  const wasOpen = useRef(false);
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (open && !wasOpen.current && panel) {
+      const w = triggerRef.current?.offsetWidth || 0;
+      panel.style.transformOrigin = `calc(100% - ${Math.round(w / 2)}px) 0`;
+      panel.focus({ preventScroll: true });
+    } else if (!open && wasOpen.current) {
+      const active = document.activeElement;
+      if (!active || active === document.body || panel?.contains(active)) triggerRef.current?.focus({ preventScroll: true });
+    }
+    wasOpen.current = open;
+  }, [open, panelRef]);
 
   if (!firebaseEnabled) return null;
 
@@ -539,17 +567,19 @@ function ProfileMenu() {
 
   return (
     <div className="profile-menu" ref={ref}>
-      <button type="button" className="score-chip profile-menu-trigger" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <button type="button" ref={triggerRef} className="score-chip profile-menu-trigger" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <span className="score-chip-pts">{name}</span>
         <span className="profile-menu-caret">{'▾'}</span>
       </button>
       {/* Also on the username pill itself, so a new notification shows without
           opening the menu. */}
       <CountBadge count={notificationCount} />
-      {open && (
-        <div className="points-popover">
-          <div className="points-popover-top">
-            <div style={{ flex: 1, minWidth: 0 }}>
+      {mounted && (
+        <div ref={panelRef} className={`points-popover glass-surface glass-popover${closing ? ' is-closing' : ''}`} tabIndex={-1}>
+          {/* has-error: the rank error takes the whole first row, and
+              Notifications moves under it. */}
+          <div className={`points-popover-top${me?.failed ? ' has-error' : ''}`}>
+            <div className="points-popover-week">
               <div className="points-popover-joined">This Week</div>
               {/* Before the weekly board's first snapshot, "— · 0 pts" would read
                   as a real (and discouraging) answer -- show a placeholder instead. */}

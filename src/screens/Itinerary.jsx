@@ -67,6 +67,7 @@ import { fmtVisitMinutes, placeSummary } from '../lib/itineraryCard';
 import { MaprLine, ProgressRing, TripPhotos } from '../components/NewUI';
 import { safeHref } from '../lib/safeHref';
 import { fanOutStops } from '../lib/fanOutPins';
+import { useReopenKey } from '../lib/glassMotion';
 
 const ROUTE_BLUE = '#2b7fff';
 // Turn-by-turn's actual route, once directions are up -- distinct from the
@@ -299,6 +300,9 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     reorderLandmarks,
   } = tripActions;
   const [showAddMember, setShowAddMember] = useState(false);
+  // A fresh sheet on every open, so a tap during the last one's slide-out
+  // opens it instead of being lost (lib/glassMotion.js).
+  const [addSheetKey, reopenAddSheet] = useReopenKey();
   const { coords } = useGeo();
   const { user, firebaseEnabled, claimedMap, checkingIn, checkIn } = useCheckIn();
   const { myUsername } = useFriends();
@@ -1294,7 +1298,15 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
             <span>{user ? `${myUsername || user.displayName || 'You'} (you)` : 'You'}</span>
           </div>
           {user ? (
-            <button type="button" className="member-add-row" onClick={() => setShowAddMember(true)} disabled={converting}>
+            <button
+              type="button"
+              className="member-add-row"
+              onClick={() => {
+                setShowAddMember(true);
+                reopenAddSheet();
+              }}
+              disabled={converting}
+            >
               <AddSquareIcon />
               {converting ? 'Adding…' : 'Add a friend'}
             </button>
@@ -1305,6 +1317,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           )}
           {showAddMember && (
             <AddMemberSheet
+              key={addSheetKey}
               title={`Add someone to ${itineraryName(region.id)}`}
               excludeUids={user ? [user.uid] : []}
               onPick={convertToGroup}

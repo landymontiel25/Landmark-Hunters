@@ -105,6 +105,9 @@ describe('Header account menu layout', () => {
     await open(el);
     await act(async () => btn(el, 'Sign Out').click());
     expect(signOutUser).toHaveBeenCalledTimes(1);
+    // It slides back into the pill, then unmounts (lib/glassMotion.js).
+    expect(el.querySelector('.points-popover.is-closing')).toBeTruthy();
+    await act(() => new Promise((r) => setTimeout(r, 800)));
     expect(el.querySelector('.points-popover')).toBeNull();
   });
 

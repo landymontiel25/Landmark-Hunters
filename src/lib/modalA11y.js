@@ -80,7 +80,10 @@ export function installModalA11y(doc = document) {
   };
 
   const onKey = (e) => {
-    const top = stack[stack.length - 1];
+    // A sheet sliding out (data-closing, lib/glassMotion.js) is not a dialog
+    // anymore: Escape and Tab go to the open one under or over it.
+    let top = null;
+    for (let i = stack.length - 1; i >= 0 && !top; i--) if (!stack[i].backdrop.hasAttribute('data-closing')) top = stack[i];
     if (!top || e.defaultPrevented) return;
     if (e.key === 'Escape') {
       // Don't close a modal mid-IME or behind the lightbox (which closes

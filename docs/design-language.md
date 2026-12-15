@@ -228,6 +228,30 @@ Only things that float over other things get a shadow: a sheet over a map, a
 floating button. Shadow: `0 8px 24px rgba(0,0,0,0.08)` in light mode, none in
 dark mode (use the border instead).
 
+### Glass (short-lived surfaces only)
+
+Frosted glass is for surfaces that open over the page and go away again:
+the account menu (the @username pill's panel) and the modal sheets
+(`.glass-surface`, with `.glass-sheet` on a sheet). The page behind stays
+visible, blurred. Never on anything that is always on screen (the tab bar,
+the header, map controls): blur costs the map its frame rate, so it stays
+off everywhere else (`--glass-blur: none` in `theme.css`). Owner item 21,
+2026-12-15.
+
+- Tokens (`src/styles/new-ui-live.css`): `--nl-glass-bg` (light
+  `rgba(255,255,255,0.72)`, dark `rgba(28,28,30,0.72)`), `--nl-glass-blur`
+  (`blur(20px) saturate(180%)`), `--nl-glass-edge` (a light hairline),
+  `--nl-glass-shadow`, and `--nl-glass-scrim` for the plain dim behind a
+  sheet.
+- One translucent layer: never glass on glass, and never a blurred
+  full-screen layer (the scrim behind a sheet is a dim, not a blur).
+- Text on glass is `--nl-text`, full contrast; no gray text on it.
+- The blur radius never animates. The surface moves with transform and
+  opacity only (section 8).
+- Reduced transparency, increased contrast, or a browser without
+  `backdrop-filter`: a solid `--nl-bg` surface, no blur. Increased contrast
+  also darkens the edge.
+
 ## 8. Motion
 
 Quiet means still. Mapr is the only thing that moves on its own. What does
@@ -280,6 +304,16 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   to close. Drag 1:1, rubber-band past the top, land on the detent nearest
   the projected point. No overshoot (damping 1, response 0.34) unless the
   sheet was flicked (0.8 / 0.3).
+- **Glass menu and sheets** (`src/lib/glassMotion.js`): the account menu
+  grows out of its pill (transform-origin at the trigger) and shrinks back
+  into it; a modal sheet slides up from the bottom edge and back down. Both
+  leave along the path they came in, stay mounted until they are gone, and
+  reverse mid-flight from where they are (damping 1, response 0.34). A tap
+  outside (pointer or touch), Escape, or the sheet's close button dismisses
+  them; a sheet also swipes down from its grabber or from the top of its
+  content (`src/lib/useSheetDrag.js`): 1:1, rubber-band upward, and the
+  projected point decides close (past half the sheet) or spring back.
+  `will-change` only while moving. Reduced motion: a 150 ms opacity fade.
 - **Mapr:** the spark turns a quarter and settles once when Mapr starts
   speaking (600 ms). It never loops forever. While Mapr is thinking, the spark
   pulses softly (opacity 0.5 to 1, 1.2 s) and stops the moment the answer

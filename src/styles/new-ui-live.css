@@ -65,6 +65,14 @@ html[data-theme] {
   --nl-gold-soft: rgba(212, 164, 42, 0.16);
   --nl-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
   --nui-gold: #d4a42a;
+  /* Glass, for short-lived surfaces only (the account menu and modal
+     sheets; design-language.md section 7). Never the tab bar or header. */
+  --nl-glass-bg: rgba(28, 28, 30, 0.72);
+  --nl-glass-blur: blur(20px) saturate(180%);
+  --nl-glass-edge: rgba(255, 255, 255, 0.14);
+  --nl-glass-edge-strong: rgba(255, 255, 255, 0.5);
+  --nl-glass-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.6);
+  --nl-glass-scrim: rgba(0, 0, 0, 0.4);
 }
 html[data-theme='light'] {
   --nl-bg: #ffffff;
@@ -74,6 +82,11 @@ html[data-theme='light'] {
   --nl-gold-soft: rgba(201, 151, 26, 0.12);
   --nl-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
   --nui-gold: #c9971a;
+  --nl-glass-bg: rgba(255, 255, 255, 0.72);
+  --nl-glass-edge: rgba(255, 255, 255, 0.7);
+  --nl-glass-edge-strong: rgba(0, 0, 0, 0.45);
+  --nl-glass-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 8px 24px rgba(0, 0, 0, 0.08);
+  --nl-glass-scrim: rgba(0, 0, 0, 0.2);
 }
 
 html[data-theme] body .app-header {
@@ -3157,5 +3170,94 @@ body.itin-building .toast-stack {
   .itin-plus:active {
     transition: none;
     transform: none;
+  }
+}
+
+/* ---------- Glass: the account menu and modal sheets (item 21) ----------
+   Short-lived surfaces only (design-language.md section 7): the content
+   behind shows through, blurred. One translucent layer, never glass on
+   glass, never a blurred full-screen layer (the scrim behind a sheet is a
+   plain dim), and the blur radius never animates: lib/glassMotion.js moves
+   them with transform and opacity only. Text on glass is the full-contrast
+   --nl-text. */
+html[data-theme] body .glass-surface,
+html[data-theme] body .modal-backdrop > .modal-card.glass-surface {
+  background: var(--nl-glass-bg);
+  -webkit-backdrop-filter: var(--nl-glass-blur);
+  backdrop-filter: var(--nl-glass-blur);
+  border: 1px solid var(--nl-glass-edge);
+  box-shadow: var(--nl-glass-shadow);
+  color: var(--nl-text);
+}
+html[data-theme] body .glass-surface .screen-subtitle,
+html[data-theme] body .glass-surface .profile-menu-caret {
+  color: var(--nl-text);
+}
+html[data-theme] body .glass-popover:focus {
+  outline: none;
+}
+/* While it leaves, taps go through to whatever is under it. */
+html[data-theme] body .glass-popover.is-closing,
+html[data-theme] body .modal-backdrop.glass-backdrop.is-closing {
+  pointer-events: none;
+}
+/* The sheet: the spring moves it, so no CSS entrance; a swipe down at the
+   top of its content pulls it rather than chaining to the page. */
+html[data-theme] body .modal-backdrop > .modal-card.glass-sheet {
+  animation: none;
+  overscroll-behavior: contain;
+}
+html[data-theme] body .modal-backdrop.glass-backdrop {
+  background: transparent;
+}
+.glass-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--nl-glass-scrim);
+}
+/* The grabber: a 36 x 5 pill in a strip the width of the sheet, which
+   tracks a drag 1:1 (lib/useSheetDrag.js). */
+.glass-grabber {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  height: 20px;
+  margin: -12px 0 4px;
+  padding-top: 4px;
+  touch-action: none;
+  cursor: grab;
+}
+.glass-grabber::before {
+  content: '';
+  width: 36px;
+  height: 5px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.3;
+}
+.glass-grabber:active {
+  cursor: grabbing;
+}
+/* No backdrop-filter support, reduced transparency, or more contrast: a
+   solid page-color surface, no blur. More contrast also darkens the edge. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html[data-theme] body .glass-surface,
+  html[data-theme] body .modal-backdrop > .modal-card.glass-surface {
+    background: var(--nl-bg);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html[data-theme] body .glass-surface,
+  html[data-theme] body .modal-backdrop > .modal-card.glass-surface {
+    background: var(--nl-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-contrast: more) {
+  html[data-theme] body .glass-surface,
+  html[data-theme] body .modal-backdrop > .modal-card.glass-surface {
+    border-color: var(--nl-glass-edge-strong);
   }
 }

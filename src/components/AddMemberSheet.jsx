@@ -7,6 +7,7 @@ import { findUserByUsername, listFriends } from '../lib/friends';
 import { friendlyError } from '../lib/friendlyError';
 import ErrorNotice from './ErrorNotice';
 import { SkeletonList } from './Skeleton';
+import { useGlassSheet } from '../lib/glassMotion';
 
 // "Add a friend" for an itinerary: search anyone by username, or tap one of
 // your friends. onPick({ uid, name }) does the actual adding.
@@ -77,9 +78,14 @@ export default function AddMemberSheet({
   const noFriends = friendsKnown && friendUids.size === 0;
   const available = (friends || []).filter((f) => !excludeUids.includes(f.friend));
 
+  // Glass sheet: slides up, and the backdrop, Escape, Done or a swipe down
+  // slide it back down before onClose (lib/glassMotion.js).
+  const { backdropRef, cardRef, scrimRef, dismiss, grabberProps, bodyProps } = useGlassSheet(onClose);
+
   return createPortal(
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+    <div ref={backdropRef} className="modal-backdrop glass-backdrop" onClick={() => dismiss()}>
+      <div ref={cardRef} className="modal-card glass-surface glass-sheet" onClick={(e) => e.stopPropagation()} {...bodyProps}>
+        <div className="glass-grabber" aria-hidden="true" {...grabberProps} />
         <h3 style={{ marginTop: 0 }}>
           {'\u{2795}'} {title}
         </h3>
@@ -135,10 +141,11 @@ export default function AddMemberSheet({
             </button>
           </div>
         ))}
-        <button type="button" className="btn btn-ghost btn-block" style={{ marginTop: 14 }} onClick={onClose}>
+        <button type="button" className="btn btn-ghost btn-block" style={{ marginTop: 14 }} onClick={() => dismiss()}>
           Done
         </button>
       </div>
+      <div ref={scrimRef} className="glass-scrim" aria-hidden="true" />
     </div>,
     document.body
   );
