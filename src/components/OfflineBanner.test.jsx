@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import OfflineBanner from './OfflineBanner';
+import OfflineBanner, { OFFLINE_BANNER_TEXT } from './OfflineBanner';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -36,6 +36,21 @@ describe('OfflineBanner', () => {
     expect(banner.style.position).toBe('sticky');
     expect(Number(banner.style.zIndex)).toBeGreaterThan(1000);
     expect(document.documentElement.style.getPropertyValue('--offline-h')).toBe('48px');
+  });
+
+  it('offline: says the phone is offline and what still works, calmly', () => {
+    vi.stubGlobal('navigator', { ...navigator, onLine: false });
+    mount();
+    const banner = host.querySelector('[role=status]');
+    expect(banner.textContent).toBe("You're offline. Check-ins still save and sync when you're back online.");
+    expect(banner.textContent).toBe(OFFLINE_BANNER_TEXT);
+    // No em dashes and no emoji in the copy.
+    expect(banner.textContent).not.toMatch(/\u2014/);
+    expect(banner.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
+    // Informational, not an error: theme tokens that work in light and dark.
+    expect(banner.getAttribute('style')).not.toMatch(/color-error/);
+    expect(banner.style.background).toBe('var(--color-bg-raised)');
+    expect(banner.style.color).toBe('var(--text-primary)');
   });
 
   it('back online: the banner and --offline-h go away', () => {
