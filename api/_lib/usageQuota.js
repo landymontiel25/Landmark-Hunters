@@ -61,6 +61,9 @@ export const DAILY_QUOTAS = {
   // Google route matrix call of up to 25 places per request, so 60 a day is
   // up to 1,500 places per account. Boat distances are free and not counted.
   'route-distances': { user: 60, anon: 20, global: 2000, env: 'ROUTE_DISTANCES_DAILY_GLOBAL_CAP' },
+  // "Export my data" (api/account-export.js): reads every doc an account
+  // owns, so 3 a day per account (owner, 2026-12-15).
+  'account-export': { user: 3, global: 5000, env: 'ACCOUNT_EXPORT_DAILY_GLOBAL_CAP' },
 };
 
 export function globalCap(scope, env = process.env) {

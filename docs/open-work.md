@@ -195,6 +195,25 @@ the PR that finishes it.
   No app code change is needed: `scene(_:continue:)` already hands the link
   to Capacitor, which sends it to `appUrlOpen`.
 - **Not checked:** a phone (custom scheme and cold start) and the live site.
+## Export my data (2026-12-15, NOT verified live)
+
+- **What:** Settings > Account > "Export my data" downloads one JSON file of
+  the account's own data (`api/account-export.js`,
+  `api/_lib/accountExport.js`, `src/lib/exportData.js`). What's wiped and
+  what's exported come from one list, `api/_lib/ownedData.js`; a collection
+  added there is exported unless `EXPORT_SKIP` says why not
+  (`api/account-export.test.js` fails otherwise).
+- **Native share:** the iPhone branch loads `@capacitor/filesystem` and
+  `@capacitor/share` with hidden dynamic imports, since those plugins come
+  in `chore/capacitor-plugins`. After that merges, change the two specifiers
+  in `src/lib/exportData.js` to plain `import('@capacitor/filesystem')` /
+  `import('@capacitor/share')` so the bundler includes them; until then the
+  iPhone app shows "Couldn't save the file."
+- **Index:** your replies on other people's ratings need the new
+  `replies.uid` collection-group index (`firestore.indexes.json`). Until it
+  builds, the file leaves them out and says so in `leftOut`.
+- **Size:** Vercel caps a response at about 4.5 MB. An account with many
+  long Mapr chats could pass that; nothing handles it yet.
 
 ## Park City city guide places (2026-12-14)
 

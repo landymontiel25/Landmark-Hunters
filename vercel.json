@@ -52,6 +52,9 @@
     },
     "api/mission-answer.js": {
       "includeFiles": "public/places/**"
+    },
+    "api/account-export.js": {
+      "maxDuration": 60
     }
   },
   "rewrites": [

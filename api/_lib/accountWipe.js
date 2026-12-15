@@ -1,6 +1,7 @@
 import { FieldValue, FieldPath } from 'firebase-admin/firestore';
 import { deleteMyFollows } from './follows.js';
 import { deleteMine as deleteMyTips } from '../post-tip.js';
+import { BY_ID, BY_FIELD, BY_ID_PREFIX, PHOTO_FOLDERS } from './ownedData.js';
 
 // Everything an account owns, removed on the server when the account is
 // deleted (owner, 2026-11-23, App Store rule 5.1.1(v)). The app's own wipe
@@ -18,35 +19,8 @@ import { deleteMine as deleteMyTips } from '../post-tip.js';
 // are deleted instead: a guest was never on a leaderboard.
 
 const CHUNK = 400;
-const BY_ID = ['mapr_neighbors', 'mapr_user_models', 'admin_settings', 'alert_log', 'checkin_payouts', 'follow_log', 'notify_gates', 'onboarding_payouts', 'presence_state', 'referral_stats', 'reputation', 'reputation_scores', 'tip_post_log', 'referrals', 'entitlements', 'mapr_taste', 'city_requests'];
-const BY_FIELD = [
-  ['leaderboard_entries', 'userId'],
-  ['pick_feedback', 'userId'],
-  ['planning_events', 'userId'],
-  ['recommendation_log', 'userId'],
-  ['mission_answers', 'userId'],
-  ['checkin_place_payouts', 'userId'],
-  ['mission_photos', 'userId'],
-  ['photo_bonuses', 'userId'],
-  ['community_photo_bonuses', 'userId'],
-  ['landmark_bonuses', 'userId'],
-  ['bug_reports', 'userId'],
-  ['feature_requests', 'userId'],
-  ['notifications', 'uid'],
-  ['save_errors', 'uid'],
-  ['friend_requests', 'from'],
-  ['friend_requests', 'to'],
-  ['friend_edges', 'owner'],
-  ['friend_edges', 'friend'],
-  ['blocks', 'blockerUid'],
-  ['blocks', 'blockedUid'],
-  ['community_photos', 'photoUid'],
-  ['shared_itineraries', 'ownerUid'],
-];
-// Ids that start with "{uid}_".
-const BY_ID_PREFIX = ['photo_bonus_days', 'follow_alerted', 'offline_checkins', 'offline_checkin_days'];
-// Storage folders whose files are named {uid}.jpg or {uid}_{n}.jpg.
-const PHOTO_FOLDERS = ['checkin_photos', 'review_photos', 'landmark_photos'];
+// What to remove: the list shared with the data export (ownedData.js).
+export { OWNED_DATA } from './ownedData.js';
 
 async function deleteRefs(db, refs) {
   for (let i = 0; i < refs.length; i += CHUNK) {

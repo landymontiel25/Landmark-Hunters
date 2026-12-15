@@ -15,7 +15,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-async function renderSettings({ signedOut = false, providers = ['password'], isGuest = false, canUseAdminMode = false, resetPassword = vi.fn(async () => {}), native = false, friendsApi = null, alwaysLocation = false } = {}) {
+async function renderSettings({ signedOut = false, providers = ['password'], isGuest = false, canUseAdminMode = false, resetPassword = vi.fn(async () => {}), native = false, friendsApi = null, alwaysLocation = false, exportMyData = vi.fn(async () => ({ filename: 'f.json', via: 'download' })) } = {}) {
   const user = signedOut
     ? null
     : isGuest
@@ -54,6 +54,7 @@ async function renderSettings({ signedOut = false, providers = ['password'], isG
   vi.doMock('../lib/alertPrefs', () => ({ getAlertPrefs: async () => ({}), setAlertPref: vi.fn(async () => {}) }));
   vi.doMock('../components/LocationAutocomplete', () => ({ default: () => <div /> }));
   vi.doMock('../components/PreferenceChips', () => ({ default: () => <div /> }));
+  vi.doMock('../lib/exportData', () => ({ exportMyData }));
   vi.doMock('../components/SafetyList', () => ({ default: () => <div className="card section">Blocked &amp; Reported</div> }));
   if (alwaysLocation) {
     vi.doMock('../lib/featureFlags', async () => ({ ...(await vi.importActual('../lib/featureFlags')), ALWAYS_LOCATION_ON: true }));
@@ -278,5 +279,47 @@ describe('Settings layout', () => {
     await renderSettings({ native: true });
     expect(rowByTitle('Haptics').querySelector('input').checked).toBe(false);
     localStorage.removeItem('lh.haptics');
+  });
+});
+
+describe('Export my data (Account)', () => {
+  it("sits in Account above Delete Account, says what's in the file, and downloads it", async () => {
+    const exportMyData = vi.fn(async () => ({ filename: 'landmark-hunters-export-2026-12-15.json', via: 'download' }));
+    await renderSettings({ exportMyData });
+    const titles = rowTitles(section('account'));
+    expect(titles.indexOf('Export my data')).toBeGreaterThan(-1);
+    expect(titles.indexOf('Export my data')).toBeLessThan(titles.indexOf('Delete Account'));
+    expect(section('account').textContent).toContain('profile, check-ins, ratings, trips, Mapr chats and points');
+    await act(async () => rowByTitle('Export my data').click());
+    expect(exportMyData).toHaveBeenCalledTimes(1);
+    expect(section('account').textContent).toContain('Downloaded landmark-hunters-export-2026-12-15.json.');
+  });
+
+  it('shows a loading state while the file is made, and ignores a second tap', async () => {
+    let finish;
+    const exportMyData = vi.fn(() => new Promise((r) => (finish = r)));
+    await renderSettings({ exportMyData });
+    await act(async () => rowByTitle('Export my data').click());
+    const busy = rowByTitle('Preparing your file…');
+    expect(busy.disabled).toBe(true);
+    await act(async () => busy.click());
+    expect(exportMyData).toHaveBeenCalledTimes(1);
+    await act(async () => finish({ filename: 'f.json', via: 'share' }));
+    expect(rowByTitle('Export my data').disabled).toBe(false);
+  });
+
+  it('a failure shows its message with Retry, and Retry runs it again', async () => {
+    const exportMyData = vi
+      .fn()
+      .mockRejectedValueOnce(Object.assign(new Error('x'), { userMessage: "You've exported your data 3 times today. Try again tomorrow." }))
+      .mockResolvedValueOnce({ filename: 'f.json', via: 'download' });
+    await renderSettings({ exportMyData });
+    await act(async () => rowByTitle('Export my data').click());
+    const alert = section('account').querySelector('[role="alert"]');
+    expect(alert.textContent).toContain('Try again tomorrow');
+    const retry = [...alert.querySelectorAll('button')].find((b) => b.textContent.includes('Retry'));
+    await act(async () => retry.click());
+    expect(exportMyData).toHaveBeenCalledTimes(2);
+    expect(section('account').querySelector('[role="alert"]')).toBeNull();
   });
 });

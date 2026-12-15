@@ -36,6 +36,7 @@ import { SettingsSection, SettingsGroup, LinkRow, ButtonRow, ValueRow, SwitchRow
 import { EDIT_PROFILE_PATH } from '../lib/routes';
 import { Capacitor } from '@capacitor/core';
 import { useHapticsSetting } from '../lib/haptics';
+import { exportMyData } from '../lib/exportData';
 import './Settings.css';
 
 const PROVIDER_NAMES = { password: 'Email and password', 'google.com': 'Google', 'apple.com': 'Apple' };
@@ -156,6 +157,27 @@ export default function Settings() {
   const hasPasswordLogin = (user?.providerData || []).some((p) => p.providerId === 'password');
 
   useEffect(() => () => clearTimeout(passwordTimerRef.current), []);
+
+  // Export my data (api/account-export.js): one file of this account's own
+  // data, downloaded on the web and shared from the iPhone app.
+  const [exportBusy, setExportBusy] = useState(false);
+  const [exportErr, setExportErr] = useState(null);
+  const [exportDone, setExportDone] = useState(null);
+  const runExport = async () => {
+    if (exportBusy) return;
+    setExportBusy(true);
+    setExportErr(null);
+    setExportDone(null);
+    try {
+      const { filename, via } = await exportMyData();
+      if (via === 'download') setExportDone(`Downloaded ${filename}.`);
+      else if (via === 'share') setExportDone('Your file is ready.');
+    } catch (e) {
+      setExportErr(e?.userMessage || "Couldn't export your data. Try again.");
+    } finally {
+      setExportBusy(false);
+    }
+  };
 
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteText, setDeleteText] = useState('');
@@ -517,6 +539,24 @@ export default function Settings() {
                 onSelect={pickHome}
               />
             </BlockRow>
+          </SettingsGroup>
+          <SettingsGroup
+            footer={
+              <>
+                <p>
+                  A file with your profile, check-ins, ratings, trips, Mapr chats and points. Only your data: other people
+                  show up as a username at most.
+                </p>
+                {exportDone && <p role="status">{exportDone}</p>}
+                {exportErr && <ErrorNotice compact message={exportErr} onRetry={runExport} retryLabel="Retry" />}
+              </>
+            }
+          >
+            <ButtonRow
+              title={exportBusy ? 'Preparing your file…' : 'Export my data'}
+              disabled={exportBusy}
+              onClick={runExport}
+            />
           </SettingsGroup>
           <SettingsGroup>
             {joined && <ValueRow title="Joined" value={joined} />}
