@@ -5159,7 +5159,10 @@ from Itinerary) sits under the design. The Test
 tab's Mapr slot now links to the live tab. Landmarks, Itinerary and
 Profile show "Not designed yet" until the owner sends those mockups.
 
-Still open: no haptics (the app has no Capacitor Haptics plugin yet). Map
+Haptics shipped (2026-12-15, `src/lib/haptics.js`): one click listener
+gives a light tap on buttons, tabs, rows and switches in the iOS app, and a
+check-in or saved rating gives a success buzz; Settings has a Haptics
+switch (iOS app only). Still open: Map
 is still Test-tab only; once the owner approves a screen, move it into the
 real tab (and update `APP_HELP`).
 

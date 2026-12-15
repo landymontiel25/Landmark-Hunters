@@ -97,6 +97,9 @@ vi.mock('../lib/reviews', () => ({
   MAX_REVIEW_PHOTOS: 3,
 }));
 
+const hapticSuccess = vi.hoisted(() => vi.fn());
+vi.mock('../lib/haptics', () => ({ success: () => hapticSuccess() }));
+
 vi.setConfig({ testTimeout: 60000 });
 let container;
 beforeEach(() => {
@@ -190,6 +193,25 @@ describe('landmark page rating section', () => {
     const save = btn(c, /Update Rating/);
     expect(save).toBeTruthy();
     expect(save.disabled).toBe(false);
+  });
+
+  it('gives one success buzz when the rating saves, none when it fails', async () => {
+    claimed = { 'south-beach': true };
+    hapticSuccess.mockClear();
+    submitReview.mockResolvedValue({ photoURLs: [] });
+    const c = await mountPage();
+    await click(btn(c, /Update Rating/));
+    expect(btn(c, /Rating updated/)).toBeTruthy();
+    expect(hapticSuccess).toHaveBeenCalledOnce();
+
+    hapticSuccess.mockClear();
+    submitReview.mockRejectedValue(Object.assign(new Error('nope'), { userMessage: 'Try again.' }));
+    document.body.removeChild(container);
+    const c2 = await mountPage();
+    await click(btn(c2, /Update Rating/));
+    expect(submitReview).toHaveBeenCalledTimes(2);
+    expect(hapticSuccess).not.toHaveBeenCalled();
+    container = c2;
   });
 
   it('keeps the photo cap when re-reading your review fails after a save', async () => {

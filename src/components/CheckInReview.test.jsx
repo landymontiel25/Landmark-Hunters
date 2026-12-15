@@ -40,6 +40,8 @@ vi.mock('./CheckInBlast', async () => {
 vi.mock('./tips/TipComposer', () => ({ default: () => <div>TIP COMPOSER</div> }));
 const tipHere = vi.hoisted(() => ({ has: false }));
 vi.mock('../lib/tipCheckin', () => ({ hasMyTip: async () => tipHere.has }));
+const hapticSuccess = vi.hoisted(() => vi.fn());
+vi.mock('../lib/haptics', () => ({ success: () => hapticSuccess() }));
 
 import CheckInReview from './CheckInReview';
 import { submitReview } from '../lib/reviews';
@@ -228,5 +230,43 @@ describe('CheckInReview for a guest whose points are held until sign-up', () => 
     expect(c.textContent).toContain('+100 pts');
     expect(c.textContent).not.toContain('points are waiting');
     checkInState.celebration = null;
+  });
+});
+
+describe('CheckInReview success haptic', () => {
+  const post = async (commitCheckIn) => {
+    hapticSuccess.mockClear();
+    submitReview.mockImplementation(async () => ({}));
+    checkInState.justCheckedIn = { id: 'lm1', name: 'Test Cafe', region: 'r', categories: ['food'] };
+    checkInState.checkInOptions = { ratingOnly: false, requireComment: false, initialTier: 'highly-recommend' };
+    checkInState.claimedMap = {};
+    checkInState.celebration = null;
+    checkInState.commitCheckIn = commitCheckIn;
+    ratingsState.myReviews = {};
+    const c = document.createElement('div');
+    document.body.appendChild(c);
+    await act(async () => createRoot(c).render(<CheckInReview />));
+    await act(async () => [...c.querySelectorAll('button')].find((b) => b.textContent === 'Post').click());
+    await act(async () => {});
+    return c;
+  };
+
+  it('buzzes once when the check-in posts, not again when its rating saves', async () => {
+    await post(async () => ({ claimed: true }));
+    expect(submitReview).toHaveBeenCalled();
+    expect(hapticSuccess).toHaveBeenCalledOnce();
+  });
+
+  it('buzzes once when the check-in is saved offline', async () => {
+    await post(async () => ({ queuedOffline: true }));
+    expect(hapticSuccess).toHaveBeenCalledOnce();
+  });
+
+  it("doesn't buzz when the check-in fails", async () => {
+    const c = await post(async () => {
+      throw new Error('denied');
+    });
+    expect(c.textContent).toContain('Post');
+    expect(hapticSuccess).not.toHaveBeenCalled();
   });
 });

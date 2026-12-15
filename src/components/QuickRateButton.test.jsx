@@ -12,6 +12,8 @@ vi.mock('../lib/AuthContext', () => ({ useAuth: () => authState }));
 vi.mock('../lib/FriendsContext', () => ({ useFriends: () => ({ myUsername: 'me' }) }));
 vi.mock('../lib/RatingsContext', () => ({ useRatings: () => ratingsState }));
 vi.mock('../lib/reviews', () => ({ submitReview: (...a) => submitReview(...a), ratingDraftKey: () => null }));
+const hapticSuccess = vi.fn();
+vi.mock('../lib/haptics', () => ({ success: () => hapticSuccess() }));
 
 import QuickRateButton from './QuickRateButton';
 
@@ -36,5 +38,24 @@ describe('QuickRateButton', () => {
       expect.objectContaining({ userId: 'me', landmark, rating: expect.objectContaining({ tier: 'worth-trying' }) }),
       { source: 'quick-rate' }
     );
+    // One success buzz for the saved rating.
+    expect(hapticSuccess).toHaveBeenCalledOnce();
+  });
+
+  it('gives no success buzz when the save fails', async () => {
+    hapticSuccess.mockClear();
+    submitReview.mockRejectedValueOnce(Object.assign(new Error('nope'), { userMessage: 'Try again.' }));
+    document.body.innerHTML = '';
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    await act(async () => createRoot(container).render(<QuickRateButton landmark={landmark} />));
+    await act(async () => container.querySelector('.quick-rate-btn').click());
+    await act(async () =>
+      [...document.body.querySelectorAll('.rating-tier')].find((b) => b.textContent.includes('Ok')).click()
+    );
+    await act(async () => [...document.body.querySelectorAll('button')].find((b) => b.textContent === 'Save rating').click());
+    expect(submitReview).toHaveBeenCalledOnce();
+    expect(document.body.textContent).toContain('Try again');
+    expect(hapticSuccess).not.toHaveBeenCalled();
   });
 });
