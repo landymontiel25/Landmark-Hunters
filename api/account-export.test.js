@@ -31,7 +31,7 @@ function seed() {
     [`users/${ANN}`]: { uid: ANN, username: 'ann', displayName: 'Ann', pushTokens: ['annToken1'], createdAt: ts('2026-01-02T03:04:05.000Z') },
     [`users/${ANN}/private/main`]: { email: 'ann@example.com', homeAddress: '1 Ann St', pushTokens: ['annToken2'] },
     [`users/${ANN}/favorites/miami__vizcaya`]: { region: 'miami', id: 'vizcaya', name: 'Vizcaya' },
-    [`users/${ANN}/taste_history/h1/deep/d1`]: { note: 'nested two levels down' },
+    [`users/${ANN}/taste_history/h1`]: { note: 'a taste note' },
     'usernames/ann': { uid: ANN },
     [`checkins/${ANN}_a`]: { userId: ANN, userName: 'Ann', landmarkId: 'a', points: 100, createdAt: ts('2026-02-01T00:00:00.000Z') },
     [`checkins/${ANN}_a/proof/main`]: { uid: ANN, lat: 1, lng: 2, accuracy: 5, fixAtMs: 9, mocked: false },
@@ -67,7 +67,7 @@ function seed() {
     [`follow_alerted/${ANN}_${BOB}`]: { at: 1 },
     [`tips/${ANN}_a`]: { authorUid: ANN, text: 'Ann tip' },
     [`tip_reactions/${ANN}_${BOB}_b`]: { uid: ANN, tipId: `${BOB}_b`, helpful: true },
-    'custom_landmarks/l1': { createdBy: ANN, name: 'Ann spot' },
+    'custom_landmarks/l1': { createdBy: ANN, name: 'Ann spot', reportedBy: [BOB, 'uidCy'] },
     'photo_hashes/h1': { uid: ANN },
     'referral_phones/p1': { uid: ANN },
     // Bob, everywhere Ann has something
@@ -83,6 +83,10 @@ function seed() {
     [`photo_bonus_days/${BOB}_2026-12-1`]: { note: SECRET },
     [`tips/${BOB}_b`]: { authorUid: BOB, text: SECRET },
     [`mapr_neighbors/${BOB}`]: { global: [ANN], note: SECRET },
+    'custom_landmarks/l2': { createdBy: BOB, name: SECRET, reportedBy: [ANN] },
+    [`tip_reactions/${BOB}_${ANN}_a`]: { uid: BOB, tipId: `${ANN}_a`, note: SECRET },
+    'group_trips/t2': { ownerUid: BOB, memberUids: [BOB], name: SECRET, invitedUids: [] },
+    'mapr_projects/p2': { ownerUid: BOB, memberUids: [BOB], name: SECRET, instructions: SECRET },
   });
 }
 
@@ -117,7 +121,7 @@ function pathsWith(value, needle, path = '', out = []) {
   return out;
 }
 
-const call = async (method = 'GET') => {
+const call = async (method = 'GET', extraHeaders = {}) => {
   const headers = {};
   const res = {
     setHeader: (k, v) => {
@@ -128,9 +132,9 @@ const call = async (method = 'GET') => {
     send: vi.fn(() => res),
     end: vi.fn(() => res),
   };
-  await handler({ method, headers: { authorization: 'Bearer t' } }, res);
+  await handler({ method, headers: { authorization: 'Bearer t', ...extraHeaders } }, res);
   const sent = res.send.mock.calls[0]?.[0];
-  return { code: res.status.mock.calls[0]?.[0], headers, body: sent ? JSON.parse(sent) : res.json.mock.calls[0]?.[0] };
+  return { code: res.status.mock.calls[0]?.[0], headers, raw: sent, body: sent ? JSON.parse(sent) : res.json.mock.calls[0]?.[0] };
 };
 
 // A Storage bucket in memory: files by path, with what save and
@@ -166,7 +170,7 @@ describe("export holds only the caller's data", () => {
     const subs = out.profile._subcollections;
     expect(subs.private[0]).toMatchObject({ _id: 'main', email: 'ann@example.com', homeAddress: '1 Ann St' });
     expect(subs.favorites[0]).toMatchObject({ name: 'Vizcaya' });
-    expect(subs.taste_history[0]._subcollections.deep[0]).toMatchObject({ note: 'nested two levels down' });
+    expect(subs.taste_history).toEqual([{ _id: 'h1', note: 'a taste note' }]);
     expect(out.username).toEqual({ _id: 'ann', uid: ANN });
     expect(out.checkins).toEqual([expect.objectContaining({ _id: `${ANN}_a`, points: 100, createdAt: '2026-02-01T00:00:00.000Z', proof: [{ _id: 'main', lat: 1, lng: 2, accuracy: 5, fixAtMs: 9 }] })]);
     expect(out.ratings).toEqual([expect.objectContaining({ comment: 'Ann liked it', reportCount: 1, repliesFromOthers: 1, yourReplies: [expect.objectContaining({ text: 'thanks' })] })]);
@@ -189,7 +193,12 @@ describe("export holds only the caller's data", () => {
     expect(out.entitlements).toEqual({ _id: ANN, pro: false });
     expect(out.photo_bonus_days).toEqual([{ _id: `${ANN}_2026-12-1`, count: 1 }]);
     expect(out.tips).toEqual([expect.objectContaining({ text: 'Ann tip' })]);
-    expect(out.custom_landmarks).toEqual([expect.objectContaining({ name: 'Ann spot' })]);
+    // Who reported Ann's landmark is a count, never their uids.
+    expect(out.custom_landmarks).toEqual([{ _id: 'l1', createdBy: ANN, name: 'Ann spot', reportCount: 2 }]);
+    expect(out.tip_reactions).toHaveLength(1);
+    expect(out.group_trips).toHaveLength(1);
+    expect(out.mapr_projects).toHaveLength(1);
+    expect(out.reputation_scores).toBeUndefined();
   });
 
   it("has nothing of Bob's: his uid only where a person is named, and none of his data", async () => {
@@ -217,8 +226,8 @@ describe("export holds only the caller's data", () => {
     const out = await buildAccountExport(db, ANN);
     db.collectionGroup = group;
     expect(out.ratingReplies).toEqual([]);
-    expect(out.leftOut.join(' ')).toMatch(/replies on other people's ratings/);
-    expect(out.ratings).toHaveLength(1);
+    expect(out.leftOut.join(' ')).toMatch(/Your replies couldn't be read/);
+    expect(out.ratings).toEqual([expect.objectContaining({ yourReplies: [], repliesFromOthers: 1 })]);
   });
 });
 
@@ -253,6 +262,47 @@ describe('export and wipe share one owned-data list', () => {
   });
 });
 
+// The collections the wipe handles step by step (accountWipe.js), not
+// through the shared list: each must reach the export too, and be gone
+// (or scrubbed) after the wipe. [path, doc] for Ann, and the export key.
+const STEP_BY_STEP = [
+  [`users/${ANN}`, { username: 'ann' }, 'profile'],
+  ['usernames/ann', { uid: ANN }, 'username'],
+  [`checkins/${ANN}_a`, { userId: ANN, userName: 'Ann' }, 'checkins'],
+  [`reviews/${ANN}_a`, { userId: ANN }, 'ratings'],
+  [`streaks/${ANN}`, { mode: 'solo', memberIds: [ANN] }, 'streaks'],
+  [`streak_day_payouts/${ANN}_d1`, { memberIds: [ANN] }, 'streak_day_payouts'],
+  ['group_trips/t9', { ownerUid: ANN, memberUids: [ANN] }, 'group_trips'],
+  ['mapr_chats/c9', { ownerUid: ANN, memberUids: [ANN], messagesJson: '[]' }, 'mapr_chats'],
+  ['mapr_projects/p9', { ownerUid: ANN, memberUids: [ANN] }, 'mapr_projects'],
+  ['custom_landmarks/l9', { createdBy: ANN }, 'custom_landmarks'],
+  [`tips/${ANN}_a`, { authorUid: ANN }, 'tips'],
+  [`follows/${ANN}_x`, { followerUid: ANN, followeeUid: 'x' }, 'follows.following'],
+];
+
+describe('the collections the wipe handles step by step', () => {
+  it('are all in the export, and all gone (check-ins scrubbed) after the wipe', async () => {
+    const docs = Object.fromEntries(STEP_BY_STEP.map(([p, d]) => [p, d]));
+    const out = await buildAccountExport(fakeDb(docs), ANN);
+    for (const [, , key] of STEP_BY_STEP) {
+      const v = key.split('.').reduce((o, k) => o?.[k], out);
+      expect(Array.isArray(v) ? v.length : v, key).toBeTruthy();
+    }
+    const wiped = fakeDb(docs);
+    const { wipeAccountData } = await import('./_lib/accountWipe.js');
+    const { deleteMyFollows } = await import('./_lib/follows.js');
+    const r = await wipeAccountData(wiped, ANN, { tips: async (d) => {
+      await d.collection('tips').doc(`${ANN}_a`).delete();
+      return [200, { tips: 1 }];
+    }, follows: deleteMyFollows });
+    expect(r.errors).toEqual([]);
+    for (const [p] of STEP_BY_STEP) {
+      if (p.startsWith('checkins/')) expect(wiped.docs[p]).toMatchObject({ userName: 'Deleted User' });
+      else expect(wiped.docs[p], p).toBeUndefined();
+    }
+  });
+});
+
 describe('api/account-export', () => {
   it('signed out: 401, no data', async () => {
     account = null;
@@ -272,6 +322,27 @@ describe('api/account-export', () => {
     expect(r.headers['content-disposition']).toMatch(/^attachment; filename="landmark-hunters-export-\d{4}-\d{2}-\d{2}\.json"$/);
     expect(r.headers['cache-control']).toBe('no-store');
     expect(r.body).toMatchObject({ uid: ANN, profile: { username: 'ann' } });
+    // Compact: no indent.
+    expect(r.raw).not.toMatch(/\n/);
+  });
+
+  it('from the iPhone app (cross-origin), the file name header is readable', async () => {
+    const r = await call('GET', { origin: 'capacitor://localhost' });
+    expect(r.headers['access-control-expose-headers']).toBe('Content-Disposition');
+  });
+
+  it('a failed export gives back its count: 3 more still work the same day', async () => {
+    const collection = db.collection;
+    db.collection = (name) => {
+      if (name === 'checkins') throw new Error('down');
+      return collection(name);
+    };
+    expect((await call()).code).toBe(500);
+    db.collection = collection;
+    for (let i = 0; i < EXPORTS_PER_DAY; i++) expect((await call()).code).toBe(200);
+    expect((await call()).code).toBe(429);
+    resetRateLimitsForTests();
+    expect((await call()).code).toBe(429); // the shared daily count too
   });
 
   it(`${EXPORTS_PER_DAY} a day per account; the next is refused`, async () => {

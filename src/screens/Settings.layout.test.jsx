@@ -290,6 +290,7 @@ describe('Export my data (Account)', () => {
     expect(titles.indexOf('Export my data')).toBeGreaterThan(-1);
     expect(titles.indexOf('Export my data')).toBeLessThan(titles.indexOf('Delete Account'));
     expect(section('account').textContent).toContain('profile, check-ins, ratings, trips, Mapr chats and points');
+    expect(section('account').textContent).toContain('Other people only appear as a username');
     await act(async () => rowByTitle('Export my data').click());
     expect(exportMyData).toHaveBeenCalledTimes(1);
     expect(section('account').textContent).toContain('Downloaded landmark-hunters-export-2026-12-15.json.');

@@ -11,8 +11,9 @@ vi.mock('./apiBase', () => ({ API_BASE: '' }));
 const httpGet = vi.fn(async () => ({ status: 200, data: '{"uid":"u1","big":true}' }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false }, CapacitorHttp: { get: (...a) => httpGet(...a) } }));
 const writeFile = vi.fn(async () => ({ uri: 'file:///cache/landmark-hunters-export-2026-12-15.json' }));
+const deleteFile = vi.fn(async () => {});
 const share = vi.fn(async () => ({}));
-vi.mock('@capacitor/filesystem', () => ({ Filesystem: { writeFile: (...a) => writeFile(...a) }, Directory: { Cache: 'CACHE' }, Encoding: { UTF8: 'utf8' } }));
+vi.mock('@capacitor/filesystem', () => ({ Filesystem: { writeFile: (...a) => writeFile(...a), deleteFile: (...a) => deleteFile(...a) }, Directory: { Cache: 'CACHE' }, Encoding: { UTF8: 'utf8' } }));
 vi.mock('@capacitor/share', () => ({ Share: { share: (...a) => share(...a) } }));
 const { exportMyData, exportFileName, loadNativePlugins, EXPORT_LINK_TYPE } = await import('./exportData.js');
 
@@ -38,6 +39,7 @@ const linkResponse = () => ({
 beforeEach(() => {
   httpGet.mockClear();
   writeFile.mockClear();
+  deleteFile.mockClear();
   share.mockReset();
   share.mockImplementation(async () => ({}));
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -77,13 +79,25 @@ describe('exportMyData', () => {
     expect(writeFile).toHaveBeenCalledWith({ path: FILE, data: '{"uid":"u1"}', directory: 'CACHE', encoding: 'utf8' });
     expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: 'file:///cache/landmark-hunters-export-2026-12-15.json' }));
     expect(out).toEqual({ filename: FILE, via: 'share' });
+    // The cache copy goes once the sheet closes.
+    expect(deleteFile).toHaveBeenCalledWith({ path: FILE, directory: 'CACHE' });
+    expect(deleteFile.mock.invocationCallOrder[0]).toBeGreaterThan(share.mock.invocationCallOrder[0]);
   });
 
-  it('native: closing the share sheet is not an error', async () => {
+  it('native: closing the share sheet is not an error, and the cache copy still goes', async () => {
     share.mockImplementation(async () => {
       throw new Error('Share canceled');
     });
     expect(await exportMyData({ fetchImpl: async () => okResponse(), native: true, now: NOW })).toEqual({ filename: FILE, via: 'cancelled' });
+    expect(deleteFile).toHaveBeenCalledTimes(1);
+  });
+
+  it('native: a failed share deletes the cache copy too', async () => {
+    share.mockImplementation(async () => {
+      throw new Error('boom');
+    });
+    await expect(exportMyData({ fetchImpl: async () => okResponse(), native: true, now: NOW })).rejects.toMatchObject({ userMessage: "Couldn't save the file. Try again." });
+    expect(deleteFile).toHaveBeenCalledTimes(1);
   });
 
   it('native: a plugin that fails says so in plain words', async () => {

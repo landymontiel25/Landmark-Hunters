@@ -208,11 +208,19 @@ the PR that finishes it.
   builds, the file leaves them out and says so in `leftOut`.
 - **Big files:** an export over 4 MB (Vercel caps a response at 4.5 MB)
   goes to Storage at `account_exports/{uid}/` and the app gets a 15-minute
-  signed link. Needs the service account to be able to sign URLs (it signs
-  with its own private key, so no extra role). Each big export replaces the
-  last; the folder isn't cleaned on a timer, only by the next export or the
-  account wipe. A Storage lifecycle rule (delete after 1 day) on that
-  prefix would tidy it; owner step, not done.
+  signed link (signed with the service account's own key, no extra role).
+  Each big export replaces the last, and the account wipe deletes the
+  folder.
+- **Owner step, not done:** add a Storage lifecycle rule that deletes
+  `account_exports/` objects after 1 day, so a big export doesn't sit in
+  the bucket until the next one. Google Cloud console > Cloud Storage >
+  the app's bucket > Lifecycle > Add a rule: Delete object, Age 1 day,
+  object name prefix `account_exports/`. (Or `gsutil lifecycle set` with
+  `{"rule":[{"action":{"type":"Delete"},"condition":{"age":1,"matchesPrefix":["account_exports/"]}}]}`.)
+- **Profile depth:** the export reads `users/{uid}` and each subcollection
+  under it with one query each. Docs inside those subcollections aren't
+  searched for deeper ones (firestore.rules has none); a deeper one added
+  later needs adding to `profileTree` in `api/_lib/accountExport.js`.
 
 ## Park City city guide places (2026-12-14)
 

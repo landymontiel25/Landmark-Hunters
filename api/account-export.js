@@ -1,6 +1,6 @@
 import { verifyIdToken } from './_lib/verifyAuth.js';
-import { isRateLimited } from './_lib/rateLimit.js';
-import { takeDailyQuota, quotaMessage } from './_lib/usageQuota.js';
+import { isRateLimited, refundRateLimit } from './_lib/rateLimit.js';
+import { takeDailyQuota, releaseDailyQuota, quotaMessage } from './_lib/usageQuota.js';
 import { adminDb, adminBucket } from './_lib/firebaseAdmin.js';
 import { withCors } from './_lib/cors.js';
 import { buildAccountExport, exportFileName, saveLargeExport, MAX_INLINE_BYTES } from './_lib/accountExport.js';
@@ -13,6 +13,9 @@ import { buildAccountExport, exportFileName, saveLargeExport, MAX_INLINE_BYTES }
 // Reads every doc the account owns, so 3 a day per account: the in-memory
 // limiter for bursts on one instance, and the shared daily quota
 // (usageQuota.js, 'account-export') across all of them.
+//
+// An export that fails on our side gives both counts back, so a failure
+// doesn't use up one of the day's 3.
 //
 // A file over MAX_INLINE_BYTES (Vercel caps a response at 4.5 MB) goes to
 // Storage and the answer is a 15-minute signed link instead, typed
@@ -34,17 +37,23 @@ async function handler(req, res) {
   if (isRateLimited(req, 'account-export', { limit: EXPORTS_PER_DAY, windowMs: DAY_MS, id: account.uid })) {
     return send(res, 429, { error: TOO_MANY });
   }
+  let db = null;
+  let counted = false;
   try {
-    const db = adminDb();
+    db = adminDb();
     const quota = await takeDailyQuota('account-export', { uid: account.uid, db });
     if (!quota.ok) {
+      refundRateLimit(req, 'account-export', { id: account.uid });
       if (quota.reason === 'user') return send(res, 429, { error: TOO_MANY });
       return send(res, quota.reason === 'unavailable' ? 503 : 429, { error: quotaMessage(quota.reason, 'Export') });
     }
+    counted = true;
     const now = new Date();
     const data = await buildAccountExport(db, account.uid, { now });
     const filename = exportFileName(now);
-    const json = JSON.stringify(data, null, 2);
+    // No indent: a big account's file is several MB, and indenting it
+    // costs memory and bytes for nothing a JSON viewer can't redo.
+    const json = JSON.stringify(data);
     res.setHeader('Cache-Control', 'no-store');
     if (Buffer.byteLength(json) > MAX_INLINE_BYTES) {
       const bucket = await adminBucket();
@@ -58,8 +67,12 @@ async function handler(req, res) {
     return res.status(200).send(json);
   } catch (e) {
     console.error('[account-export] failed', e?.message || e);
+    refundRateLimit(req, 'account-export', { id: account.uid });
+    if (counted) await releaseDailyQuota('account-export', { uid: account.uid, db });
     return send(res, 500, { error: "Couldn't export your data. Try again." });
   }
 }
 
-export default withCors(handler);
+// The app reads the file name from Content-Disposition, cross-origin in
+// the iPhone app.
+export default withCors(handler, { exposeHeaders: ['Content-Disposition'] });

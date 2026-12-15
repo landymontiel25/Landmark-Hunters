@@ -58,23 +58,24 @@ export function downloadUrl(url, filename) {
 async function nativeGetText(url) {
   const r = await CapacitorHttp.get({ url, responseType: 'text' });
   if (r.status < 200 || r.status >= 300) throw new Error(`export link ${r.status}`);
-  return typeof r.data === 'string' ? r.data : JSON.stringify(r.data, null, 2);
+  return typeof r.data === 'string' ? r.data : JSON.stringify(r.data);
 }
 
+// The copy in the app's cache is deleted once the share sheet closes
+// (shared or not): the file holds personal data, and wherever it was
+// saved or sent has its own copy.
 async function shareFile(text, filename, plugins) {
   const { Filesystem, Directory, Encoding, Share } = await plugins();
-  const { uri } = await Filesystem.writeFile({
-    path: filename,
-    data: text,
-    directory: Directory?.Cache ?? 'CACHE',
-    encoding: Encoding?.UTF8 ?? 'utf8',
-  });
+  const directory = Directory?.Cache ?? 'CACHE';
+  const { uri } = await Filesystem.writeFile({ path: filename, data: text, directory, encoding: Encoding?.UTF8 ?? 'utf8' });
   try {
     await Share.share({ title: 'Your Landmark Hunters data', url: uri, dialogTitle: 'Save your data' });
   } catch (e) {
-    // Closing the share sheet isn't a failure: the file is ready to share again.
+    // Closing the share sheet isn't a failure: Export can run again.
     if (/cancel/i.test(e?.message || '')) return false;
     throw e;
+  } finally {
+    await Filesystem.deleteFile({ path: filename, directory }).catch((e) => console.error('Export cache delete failed:', e?.message || e));
   }
   return true;
 }

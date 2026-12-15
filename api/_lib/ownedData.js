@@ -56,4 +56,5 @@ export const EXPORT_SKIP = {
   follow_alerted: "a server log of follow alerts, keyed by the other person's uid",
   'friend_edges.friend': "the other person's copy of a friendship (yours is friend_edges.owner)",
   'blocks.blockedUid': 'would show who blocked you',
+  reputation_scores: 'server-only points the app never shows (firestore.rules, reputation_scores)',
 };

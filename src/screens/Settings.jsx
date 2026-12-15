@@ -544,8 +544,8 @@ export default function Settings() {
             footer={
               <>
                 <p>
-                  A file with your profile, check-ins, ratings, trips, Mapr chats and points. Only your data: other people
-                  show up as a username at most.
+                  A file with your profile, check-ins, ratings, trips, Mapr chats and points. Other people only appear as a
+                  username, except what they added to things you own, like a shared trip or Mapr chat.
                 </p>
                 {exportDone && <p role="status">{exportDone}</p>}
                 {exportErr && <ErrorNotice compact message={exportErr} onRetry={runExport} retryLabel="Retry" />}

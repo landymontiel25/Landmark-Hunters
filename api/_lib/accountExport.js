@@ -49,18 +49,41 @@ const row = (d, fields = d.data()) => ({ _id: d.id, ...plain(fields) });
 const omit = (data, keys) => Object.fromEntries(Object.entries(data || {}).filter(([k]) => !keys.includes(k)));
 const docsWhere = async (db, col, field, op, value) => (await db.collection(col).where(field, op, value).get()).docs;
 
-// A doc and every subcollection under it, all the way down. listDocuments
-// also finds ids that hold only subcollections.
-async function tree(ref) {
-  const snap = await ref.get();
+// Runs fn over items, at most `limit` at a time, results in order.
+export async function mapLimit(items, limit, fn) {
+  const out = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i], i);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+const READ_LIMIT = 8;
+
+// getAll in chunks of 100 (one round trip each), snapshots in order.
+async function getAllChunked(db, refs) {
+  const chunks = [];
+  for (let i = 0; i < refs.length; i += 100) chunks.push(refs.slice(i, i + 100));
+  return (await mapLimit(chunks, READ_LIMIT, (c) => db.getAll(...c))).flat();
+}
+
+// users/{uid} and each of its subcollections, one query per subcollection
+// (place_scores can run to thousands of docs). The app's subcollections
+// under a profile are all one level deep (firestore.rules matches nothing
+// deeper), so docs inside them aren't searched for more.
+async function profileTree(ref) {
+  const [snap, cols] = await Promise.all([ref.get(), ref.listCollections()]);
   const node = { _id: ref.id, ...(snap.exists ? plain(snap.data()) : {}) };
-  const cols = typeof ref.listCollections === 'function' ? await ref.listCollections() : [];
   if (cols.length) {
     node._subcollections = {};
-    for (const col of cols) {
-      const refs = await col.listDocuments();
-      node._subcollections[col.id] = await Promise.all(refs.map(tree));
-    }
+    const lists = await mapLimit(cols, READ_LIMIT, async (col) => (await col.get()).docs.map((d) => row(d)));
+    cols.forEach((col, i) => {
+      node._subcollections[col.id] = lists[i];
+    });
   }
   return node;
 }
@@ -97,7 +120,7 @@ export async function buildAccountExport(db, uid, { now = new Date() } = {}) {
   const userRef = db.collection('users').doc(uid);
   const [profile, checkins, reviews, myReplies, trips, ownChats, seenChats, projects, streaks, streakPayouts, customLandmarks, tips, tipMarks, following, followers] =
     await Promise.all([
-      tree(userRef),
+      profileTree(userRef),
       docsWhere(db, 'checkins', 'userId', '==', uid),
       docsWhere(db, 'reviews', 'userId', '==', uid),
       // Needs the replies.uid collection-group index (firestore.indexes.json).
@@ -131,39 +154,42 @@ export async function buildAccountExport(db, uid, { now = new Date() } = {}) {
   out.username = nameDoc?.exists && nameDoc.data().uid === uid ? row(nameDoc) : null;
 
   // Check-ins, each with the GPS fix behind it (only the fix, not the
-  // server's checks on it).
-  out.checkins = await Promise.all(
-    checkins.map(async (d) => {
-      const proof = (await d.ref.collection('proof').get()).docs.map((p) => row(p, Object.fromEntries(PROOF_FIELDS.filter((k) => k in p.data()).map((k) => [k, p.data()[k]]))));
-      return { ...row(d), ...(proof.length ? { proof } : {}) };
-    })
-  );
+  // server's checks on it). The fix is always proof/main, so one getAll
+  // per hundred check-ins.
+  const proofs = await getAllChunked(db, checkins.map((d) => d.ref.collection('proof').doc('main')));
+  out.checkins = checkins.map((d, i) => {
+    const p = proofs[i];
+    const fix = p?.exists ? row(p, Object.fromEntries(PROOF_FIELDS.filter((k) => k in p.data()).map((k) => [k, p.data()[k]]))) : null;
+    return { ...row(d), ...(fix ? { proof: [fix] } : {}) };
+  });
 
-  // Ratings: yours in full; who reported one becomes a count, and replies
-  // are yours in full, other people's as a count.
-  out.ratings = await Promise.all(
-    reviews.map(async (d) => {
-      const x = d.data();
-      const replies = (await d.ref.collection('replies').get()).docs;
-      return {
-        ...row(d, omit(x, ['reportedBy'])),
-        reportCount: Array.isArray(x.reportedBy) ? x.reportedBy.length : 0,
-        yourReplies: replies.filter((r) => r.data().uid === uid).map((r) => row(r)),
-        repliesFromOthers: replies.filter((r) => r.data().uid !== uid).length,
-      };
-    })
-  );
+  // Ratings: yours in full; who reported one becomes a count. Your replies
+  // come from the one replies.uid query above; other people's are a count
+  // (an aggregate, no reply is read).
+  const repliesByReview = new Map();
+  for (const r of myReplies || []) {
+    const parent = r.ref.parent?.parent?.path;
+    if (parent) repliesByReview.set(parent, [...(repliesByReview.get(parent) || []), r]);
+  }
+  const otherCounts = await mapLimit(reviews, READ_LIMIT, async (d) => (await d.ref.collection('replies').where('uid', '!=', uid).count().get()).data().count);
+  out.ratings = reviews.map((d, i) => {
+    const x = d.data();
+    return {
+      ...row(d, omit(x, ['reportedBy'])),
+      reportCount: Array.isArray(x.reportedBy) ? x.reportedBy.length : 0,
+      yourReplies: (repliesByReview.get(d.ref.path) || []).map((r) => row(r)),
+      repliesFromOthers: otherCounts[i],
+    };
+  });
   // Your replies on other people's ratings: the place and your words.
-  if (!myReplies) out.leftOut.push("Your replies on other people's ratings couldn't be read this time. Try again later to include them.");
-  out.ratingReplies = await Promise.all(
-    (myReplies || [])
-      .filter((r) => r.ref.parent?.parent?.path && !reviews.some((v) => v.ref.path === r.ref.parent.parent.path))
-      .map(async (r) => {
-        const parent = await r.ref.parent.parent.get();
-        const p = parent.exists ? parent.data() : {};
-        return { ...row(r, omit(r.data(), ['uid'])), landmarkId: p.landmarkId ?? null, landmarkName: p.landmarkName ?? null };
-      })
-  );
+  if (!myReplies) out.leftOut.push("Your replies couldn't be read this time. Try again later to include them.");
+  const ownReviews = new Set(reviews.map((v) => v.ref.path));
+  const elsewhere = (myReplies || []).filter((r) => r.ref.parent?.parent?.path && !ownReviews.has(r.ref.parent.parent.path));
+  const parents = await getAllChunked(db, elsewhere.map((r) => r.ref.parent.parent));
+  out.ratingReplies = elsewhere.map((r, i) => {
+    const p = parents[i]?.exists ? parents[i].data() : {};
+    return { ...row(r, omit(r.data(), ['uid'])), landmarkId: p.landmarkId ?? null, landmarkName: p.landmarkName ?? null };
+  });
 
   const otherUids = [
     ...trips.flatMap((d) => d.data().memberUids || []),
@@ -190,18 +216,17 @@ export async function buildAccountExport(db, uid, { now = new Date() } = {}) {
   const since = (d) => plain(d.data().createdAt ?? null);
 
   // Shared trips: the trip, and who else is in it as uid and username.
-  out.group_trips = await Promise.all(
-    trips.map(async (d) => {
-      const x = d.data();
-      const mine = await d.ref.collection('live_locations').doc(uid).get();
-      return {
-        ...row(d, omit(x, ['ownerUid', 'memberUids', 'memberNames', 'invitedUids', 'invitedNames'])),
-        youOwnIt: x.ownerUid === uid,
-        otherMembers: others(x.memberUids),
-        ...(mine.exists ? { yourLiveLocation: row(mine) } : {}),
-      };
-    })
-  );
+  const liveFixes = await getAllChunked(db, trips.map((d) => d.ref.collection('live_locations').doc(uid)));
+  out.group_trips = trips.map((d, i) => {
+    const x = d.data();
+    const mine = liveFixes[i];
+    return {
+      ...row(d, omit(x, ['ownerUid', 'memberUids', 'memberNames', 'invitedUids', 'invitedNames'])),
+      youOwnIt: x.ownerUid === uid,
+      otherMembers: others(x.memberUids),
+      ...(mine?.exists ? { yourLiveLocation: row(mine) } : {}),
+    };
+  });
 
   // Mapr: your chats in full. A chat someone else owns in a project you
   // share is theirs (its messages don't say who wrote which), so a count.
@@ -228,20 +253,24 @@ export async function buildAccountExport(db, uid, { now = new Date() } = {}) {
 
   // Streaks: the streak, your partner as uid and username, and your own
   // answers for each day (never your partner's).
-  out.streaks = await Promise.all(
-    streaks.map(async (d) => {
-      const x = d.data();
-      const days = await d.ref.collection('days').listDocuments();
-      const entries = (await Promise.all(days.map((day) => day.collection('entries').doc(uid).get()))).filter((e) => e.exists);
-      return {
-        ...row(d, omit(x, ['memberIds', 'memberNames'])),
-        partners: others(x.memberIds),
-        yourDays: entries.map((e) => ({ dayId: e.ref.parent.parent.id, ...row(e) })),
-      };
-    })
-  );
+  // One listing of day ids per streak, then your entry for every day in
+  // getAll batches.
+  out.streaks = await mapLimit(streaks, READ_LIMIT, async (d) => {
+    const x = d.data();
+    const days = await d.ref.collection('days').listDocuments();
+    const entries = (await getAllChunked(db, days.map((day) => day.collection('entries').doc(uid)))).filter((e) => e.exists);
+    return {
+      ...row(d, omit(x, ['memberIds', 'memberNames'])),
+      partners: others(x.memberIds),
+      yourDays: entries.map((e) => ({ dayId: e.ref.parent.parent.id, ...row(e) })),
+    };
+  });
   out.streak_day_payouts = streakPayouts.map((d) => row(d, omit(d.data(), ['memberIds'])));
-  out.custom_landmarks = customLandmarks.map((d) => row(d));
+  // Who reported a landmark you added becomes a count, as on ratings.
+  out.custom_landmarks = customLandmarks.map((d) => ({
+    ...row(d, omit(d.data(), ['reportedBy'])),
+    reportCount: Array.isArray(d.data().reportedBy) ? d.data().reportedBy.length : 0,
+  }));
   out.tips = tips.map((d) => row(d));
   out.tip_reactions = tipMarks.map((d) => row(d));
 
@@ -264,7 +293,7 @@ export async function buildAccountExport(db, uid, { now = new Date() } = {}) {
     out[col] = [...(out[col] || []), ...byField[`${col}.${field}`].map((d) => row(d))];
   }
   const byId = BY_ID.filter((c) => !EXPORT_SKIP[c]);
-  const idSnaps = await db.getAll(...byId.map((c) => db.collection(c).doc(uid)));
+  const idSnaps = await getAllChunked(db, byId.map((c) => db.collection(c).doc(uid)));
   byId.forEach((c, i) => {
     out[c] = idSnaps[i]?.exists ? row(idSnaps[i]) : null;
   });

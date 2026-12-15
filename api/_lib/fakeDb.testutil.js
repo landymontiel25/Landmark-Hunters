@@ -1,7 +1,7 @@
 // An in-memory stand-in for the firebase-admin Firestore API, for endpoint
 // tests (not a route: api/loadRoutes.test.js only imports api/*.js). Covers
 // what the tip, follow and nightly code uses: doc get/set/update/delete,
-// where/limit queries, collection groups, batches and transactions,
+// where/limit/count queries, collection groups, batches and transactions,
 // recursiveDelete / listDocuments / listCollections, and the FieldValue sentinels from
 // fakeFieldValue below.
 //
@@ -151,6 +151,11 @@ export function fakeDb(initial = {}) {
       orderBy: (f, dir = 'asc') => query(prefix, filters, lim, group, [typeof f === 'string' ? f : '__id__', dir]),
       startAfter: () => q,
       select: () => q,
+      // Aggregate count, like query.count().get() in the Admin SDK.
+      count: () => ({ get: async () => {
+        const n = (await q.get()).size;
+        return { data: () => ({ count: n }) };
+      } }),
       get: async () => {
         let paths = Object.keys(docs).filter((p) => {
           const parts = p.split('/');

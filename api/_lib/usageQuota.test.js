@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fakeDb, fakeFieldValue, fakeFieldPath } from './fakeDb.testutil.js';
 
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: fakeFieldValue, FieldPath: fakeFieldPath }));
-const { takeDailyQuota, globalCap, quotaMessage, resetGlobalCacheForTests, QUOTA_COLLECTION } = await import('./usageQuota.js');
+const { takeDailyQuota, releaseDailyQuota, globalCap, quotaMessage, resetGlobalCacheForTests, QUOTA_COLLECTION } = await import('./usageQuota.js');
 
 const NOW = Date.parse('2026-10-30T18:00:00Z'); // 11 AM Pacific, Oct 30
 const env = {};
@@ -56,5 +56,26 @@ describe('daily usage quota', () => {
   it('words the two limits differently', () => {
     expect(quotaMessage('user', 'Mapr')).toMatch(/today's limit for mapr/);
     expect(quotaMessage('global', 'Mapr')).toMatch(/paused for everyone/);
+  });
+});
+
+describe('releaseDailyQuota (a call that failed on our side)', () => {
+  it('gives one call back to the caller and the global count, never below 0', async () => {
+    const db = fakeDb();
+    for (let i = 0; i < 3; i++) expect((await takeDailyQuota('account-export', { uid: 'u1', db, now: NOW, env })).ok).toBe(true);
+    expect((await takeDailyQuota('account-export', { uid: 'u1', db, now: NOW, env })).ok).toBe(false);
+    expect(await releaseDailyQuota('account-export', { uid: 'u1', db, now: NOW })).toBe(true);
+    expect(db.docs[`${QUOTA_COLLECTION}/2026-10-30_account-export_uid-u1`].count).toBe(2);
+    expect(db.docs[`${QUOTA_COLLECTION}/2026-10-30_account-export_all`].count).toBe(2);
+    expect((await takeDailyQuota('account-export', { uid: 'u1', db, now: NOW, env })).ok).toBe(true);
+    const fresh = fakeDb();
+    await releaseDailyQuota('account-export', { uid: 'u2', db: fresh, now: NOW });
+    expect(fresh.docs[`${QUOTA_COLLECTION}/2026-10-30_account-export_uid-u2`]).toBeUndefined();
+  });
+
+  it('never throws when Firestore fails', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const broken = { collection: () => { throw new Error('down'); } };
+    expect(await releaseDailyQuota('account-export', { uid: 'u1', db: broken, now: NOW })).toBe(false);
   });
 });

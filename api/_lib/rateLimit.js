@@ -25,6 +25,13 @@ export function isRateLimited(req, key, { limit, windowMs, id }) {
   return hit(`${key}:${id ? `uid:${id}` : clientIp(req)}`, windowMs) > limit;
 }
 
+/** Takes back one request isRateLimited counted, for work that failed on
+ * our side. */
+export function refundRateLimit(req, key, { id } = {}) {
+  const entry = buckets.get(`${key}:${id ? `uid:${id}` : clientIp(req)}`);
+  if (entry && entry.count > 0) entry.count -= 1;
+}
+
 // Counts one request in a fixed window and returns the count so far.
 function hit(bucketKey, windowMs) {
   const now = Date.now();
