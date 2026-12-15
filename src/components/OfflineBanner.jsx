@@ -8,6 +8,13 @@ import { useOnlineStatus } from '../lib/useOnlineStatus';
 // own sticky top) add it, so the header and everything placed under it
 // moves down by exactly the banner. Found by the app simulation
 // (docs/app-sim-results.md).
+//
+// Calm and informational, not an error: theme tokens (a quiet raised surface,
+// the normal text color, a hairline) so it reads in light and dark mode
+// (docs/design-language.md). The copy says what still works offline; free
+// accounts have a daily offline check-in limit, so it doesn't promise more.
+export const OFFLINE_BANNER_TEXT = "You're offline. Check-ins still save and sync when you're back online.";
+
 export default function OfflineBanner() {
   const online = useOnlineStatus();
   const ref = useRef(null);
@@ -36,15 +43,16 @@ export default function OfflineBanner() {
         position: 'sticky',
         top: 0,
         zIndex: 1150,
-        background: 'var(--color-error, #b3503f)',
-        color: '#fff',
+        background: 'var(--color-bg-raised)',
+        color: 'var(--text-primary)',
+        borderBottom: '1px solid var(--color-border)',
         textAlign: 'center',
         fontSize: '0.82rem',
-        fontWeight: 600,
-        padding: '8px 12px',
+        fontWeight: 500,
+        padding: '8px 16px',
       }}
     >
-      {'\u{1F4F6}'} You're offline — some lists may look empty or out of date until you're back online.
+      {OFFLINE_BANNER_TEXT}
     </div>
   );
 }
