@@ -7,6 +7,7 @@ import { submitReview, ratingDraftKey } from '../lib/reviews';
 import { clearPersisted } from '../lib/usePersistentState';
 import { friendlyError } from '../lib/friendlyError';
 import ErrorNotice from './ErrorNotice';
+import IconSwap from './IconSwap';
 import { isRateable } from '../lib/ratingFlow';
 import RatingFlow from './RatingFlow';
 import { initialRating } from './initialRating';
@@ -97,7 +98,8 @@ export default function QuickRateButton({ landmark }) {
         className={`btn btn-ghost btn-tight quick-rate-btn ${mine ? 'rated' : ''}`}
         onClick={openModal}
       >
-        {mine ? '\u{2713} Rated \u{00B7} Edit' : '\u{2B50} Rate'}
+        <IconSwap state={mine ? 'rated' : 'rate'} icons={{ rate: '\u{2B50}', rated: '\u{2713}' }} />
+        {mine ? ' Rated \u{00B7} Edit' : ' Rate'}
       </button>
       {open &&
         createPortal(

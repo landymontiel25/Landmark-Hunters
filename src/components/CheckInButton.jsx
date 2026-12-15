@@ -1,6 +1,7 @@
 import { useGeo } from '../lib/GeoContext';
 import { checkinBlockReason, radiusFor } from '../lib/checkinRules';
 import { checksInAnywhere } from '../lib/admins';
+import IconSwap from './IconSwap';
 
 // Opens the rate + post prompt (CheckInReview) — the check-in itself isn't
 // registered until Post is tapped there. Gated on GPS: you must be within
@@ -38,8 +39,12 @@ export default function CheckInButton({ landmark, user, firebaseEnabled, claimed
 
   // While the server confirms the claim, say so in words (not a bare
   // "…") -- the server is still what decides whether it counted.
+  // The pin and the hourglass are one IconSwap, so going busy and back
+  // crossfades the icon; the words still change at once.
+  const ready = user && !noLocation && !tooFar;
+  const icon = busy ? 'busy' : ready && !plain ? 'pin' : null;
   const label = busy
-    ? '\u{23F3} Checking in…'
+    ? 'Checking in…'
     : !user
     ? 'Sign in to Check In'
     : noLocation
@@ -51,8 +56,8 @@ export default function CheckInButton({ landmark, user, firebaseEnabled, claimed
       ? 'Check in again'
       : 'Check in'
     : alreadyVisited
-    ? `\u{1F4CD} Check In Again`
-    : "\u{1F4CD} Check In";
+    ? 'Check In Again'
+    : 'Check In';
 
   return (
     <button
@@ -63,7 +68,13 @@ export default function CheckInButton({ landmark, user, firebaseEnabled, claimed
       title={!user ? 'Sign in to check in' : tooFar ? `You need to be within ${radius}m of this spot` : 'Check in'}
       onClick={handleClick}
     >
-      {label}
+      {icon ? (
+        <>
+          <IconSwap state={icon} icons={{ pin: '\u{1F4CD}', busy: '\u{23F3}' }} /> {label}
+        </>
+      ) : (
+        label
+      )}
     </button>
   );
 }

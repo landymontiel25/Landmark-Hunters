@@ -96,6 +96,31 @@ describe('SaveLandmarkButton', () => {
     expect(document.body.textContent).not.toContain('Add it to an itinerary');
   });
 
+  it('icons crossfade between states: bookmark, Favorites tab and row marks', async () => {
+    h.user = { uid: 'me' };
+    h.rows = [{ region: 'miami', id: 'vizcaya', name: 'Vizcaya', lat: 25.7, lng: -80.2, note: '', savedAt: 1 }];
+    await mount(<SaveLandmarkButton landmark={landmark} regionId="miami" />);
+    // Saved: the filled bookmark shows, hidden from assistive tech; the name
+    // still comes from the button's aria-label.
+    const swap = bookmark().querySelector('.icon-swap');
+    expect(swap.dataset.state).toBe('filled');
+    expect(swap.getAttribute('aria-hidden')).toBe('true');
+    expect(bookmark().getAttribute('aria-label')).toBe('Saved. Change how Vizcaya is saved');
+    await act(async () => bookmark().click());
+    // The Favorites tab shows the check; the star sits hidden behind it.
+    const favSwap = tab('Favorites').querySelector('.icon-swap');
+    expect(favSwap.dataset.state).toBe('on');
+    expect(favSwap.querySelector('[data-active="true"]').textContent).toBe('\u{2705}');
+    expect(favSwap.querySelector('[data-active="false"]').getAttribute('aria-hidden')).toBe('true');
+    // An itinerary row's + crossfades to a check when tapped.
+    const start = row('Start a Miami itinerary');
+    expect(start.querySelector('.icon-swap').dataset.state).toBe('off');
+    await act(async () => start.click());
+    expect(tripRef.byRegion.miami).toEqual(['vizcaya']);
+    const mark = row('Miami').querySelector('.icon-swap');
+    expect(mark.dataset.state).toBe('on');
+  });
+
   it('signed in: Add to Favorites saves the place', async () => {
     h.user = { uid: 'me' };
     h.rows = [];
