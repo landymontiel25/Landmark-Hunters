@@ -666,13 +666,13 @@ export default function Settings() {
       </SettingsSection>
 
       <SettingsSection id="help" title="Help and about">
-        {signedIn && (
-          <SettingsGroup>
-            <LinkRow to="/help" title="Help" detail="Common questions, contact support and Ask Mapr." />
-            <LinkRow to="/request-feature" title="Request a Feature" />
-            <LinkRow to="/report-bug" title="Report a Bug" />
-          </SettingsGroup>
-        )}
+        {/* Help and Report a Bug show signed out too: someone who can't sign
+            in needs them most. Request a Feature stays signed-in only. */}
+        <SettingsGroup>
+          <LinkRow to="/help" title="Help" detail="Common questions, contact support and Ask Mapr." />
+          {signedIn && <LinkRow to="/request-feature" title="Request a Feature" />}
+          <LinkRow to="/report-bug" title="Report a Bug" />
+        </SettingsGroup>
         <SettingsGroup>
           <LinkRow to="/legal?section=terms" title="Terms of Service" />
           <LinkRow to="/legal?section=privacy" title="Privacy Policy" />
