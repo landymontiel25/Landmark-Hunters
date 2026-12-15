@@ -1,0 +1,15 @@
+/* Respond in under 400 ms (principle 9, design-language §8 "Optimistic
+   actions"). A save that shows before the server confirms it (a favorite, a
+   quick rating) marks its icon as pending: the icon sits at half opacity
+   until the write lands, then comes back to full. No spinner, nothing else
+   dims, and the button stays tappable. Opacity only; reduced motion gets the
+   global near-instant transition from theme.css, which is fine for a dim. */
+.save-sheet-mark,
+button > .icon-swap {
+  transition: opacity 160ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.save-sheet-row[data-pending] .save-sheet-mark,
+button[data-pending] > .icon-swap {
+  opacity: 0.5;
+}

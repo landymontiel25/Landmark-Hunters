@@ -8,10 +8,16 @@ import { act } from 'react';
 const authState = { user: { uid: 'me' }, firebaseEnabled: true };
 const ratingsState = { myReviews: {}, reload: async () => {} };
 const submitReview = vi.fn(async () => ({}));
+// The "What happened?" check before a save (useDisagreementAsk).
+const disagreement = { preview: async () => ({ needsAsk: false }) };
 vi.mock('../lib/AuthContext', () => ({ useAuth: () => authState }));
 vi.mock('../lib/FriendsContext', () => ({ useFriends: () => ({ myUsername: 'me' }) }));
 vi.mock('../lib/RatingsContext', () => ({ useRatings: () => ratingsState }));
-vi.mock('../lib/reviews', () => ({ submitReview: (...a) => submitReview(...a), ratingDraftKey: () => null }));
+vi.mock('../lib/reviews', () => ({
+  submitReview: (...a) => submitReview(...a),
+  previewDisagreement: (...a) => disagreement.preview(...a),
+  ratingDraftKey: () => null,
+}));
 const hapticSuccess = vi.fn();
 vi.mock('../lib/haptics', () => ({ success: () => hapticSuccess() }));
 
@@ -24,7 +30,8 @@ describe('QuickRateButton', () => {
   it('offers rating without a check-in and saves a tier-only rating', async () => {
     const container = document.createElement('div');
     document.body.appendChild(container);
-    await act(async () => createRoot(container).render(<QuickRateButton landmark={landmark} />));
+    const root = createRoot(container);
+    await act(async () => root.render(<QuickRateButton landmark={landmark} />));
     const pill = container.querySelector('.quick-rate-btn');
     expect(pill).toBeTruthy();
     await act(async () => pill.click());
@@ -41,6 +48,7 @@ describe('QuickRateButton', () => {
     );
     // One success buzz for the saved rating.
     expect(hapticSuccess).toHaveBeenCalledOnce();
+    act(() => root.unmount());
   });
 
   it('gives no success buzz when the save fails', async () => {
@@ -49,15 +57,18 @@ describe('QuickRateButton', () => {
     document.body.innerHTML = '';
     const container = document.createElement('div');
     document.body.appendChild(container);
-    await act(async () => createRoot(container).render(<QuickRateButton landmark={landmark} />));
+    const root = createRoot(container);
+    await act(async () => root.render(<QuickRateButton landmark={landmark} />));
     await act(async () => container.querySelector('.quick-rate-btn').click());
     await act(async () =>
       [...document.body.querySelectorAll('.rating-tier')].find((b) => b.textContent.includes('Ok')).click()
     );
     await act(async () => [...document.body.querySelectorAll('button')].find((b) => b.textContent === 'Save rating').click());
     expect(submitReview).toHaveBeenCalledOnce();
-    expect(document.body.textContent).toContain('Try again');
+    // Rolled back (its toast and Try again: QuickRateButton.respond.test.jsx).
+    expect(container.querySelector('.quick-rate-btn').textContent).not.toContain('Rated');
     expect(hapticSuccess).not.toHaveBeenCalled();
+    act(() => root.unmount());
   });
   it('crossfades the star to a check once rated; the words still change', async () => {
     document.body.innerHTML = '';
@@ -144,9 +155,12 @@ describe('QuickRateButton sheet motion', () => {
     expect(shown()).toBe(false);
   });
 
+  // Saving holds the sheet only while the "What happened?" check runs; once
+  // it's through, the save goes on optimistically and the sheet slides away
+  // (QuickRateButton.respond.test.jsx).
   it('while saving, a drag or the backdrop does not close it', async () => {
     let finish;
-    submitReview.mockImplementationOnce(() => new Promise((r) => (finish = r)));
+    disagreement.preview = () => new Promise((r) => (finish = r));
     await open();
     await act(async () => [...document.body.querySelectorAll('.rating-tier')].find((b) => b.textContent.includes('Ok')).click());
     await act(async () => button('Save rating').click());
@@ -156,7 +170,11 @@ describe('QuickRateButton sheet motion', () => {
     await k.tick(120);
     expect(k.backdrop().classList.contains('is-closing')).toBe(false);
     expect(shown()).toBe(true);
-    await act(async () => finish({}));
+    await act(async () => finish({ needsAsk: false }));
+    disagreement.preview = async () => ({ needsAsk: false });
+    expect(k.backdrop().classList.contains('is-closing')).toBe(true);
+    await k.tick(120);
+    expect(shown()).toBe(false);
   });
 });
 
@@ -167,6 +185,10 @@ describe('QuickRateButton success pulse', () => {
   // element took the success pulse (scale keyframes).
   const pulsed = [];
   let had;
+  // Unmounted after each test: a sheet still sliding away must not outlive
+  // the next test's cleared page.
+  let roots = [];
+  const mount = (el) => roots[roots.push(createRoot(el)) - 1];
   beforeEach(() => {
     had = Element.prototype.animate;
     Element.prototype.animate = function animate(keyframes) {
@@ -179,6 +201,8 @@ describe('QuickRateButton success pulse', () => {
     ratingsState.myReviews = {};
   });
   afterEach(() => {
+    roots.forEach((r) => act(() => r.unmount()));
+    roots = [];
     Element.prototype.animate = had;
     ratingsState.myReviews = {};
   });
@@ -197,7 +221,7 @@ describe('QuickRateButton success pulse', () => {
     });
     const container = document.createElement('div');
     document.body.appendChild(container);
-    await act(async () => createRoot(container).render(<QuickRateButton landmark={landmark} />));
+    await act(async () => mount(container).render(<QuickRateButton landmark={landmark} />));
     await rateOk(container);
     const pill = container.querySelector('.quick-rate-btn');
     expect(pill.textContent).toContain('Rated');
@@ -208,7 +232,7 @@ describe('QuickRateButton success pulse', () => {
     pulsed.length = 0;
     const other = document.createElement('div');
     document.body.appendChild(other);
-    await act(async () => createRoot(other).render(<QuickRateButton landmark={landmark} />));
+    await act(async () => mount(other).render(<QuickRateButton landmark={landmark} />));
     expect(pulsed).toHaveLength(0);
   });
 
@@ -216,7 +240,7 @@ describe('QuickRateButton success pulse', () => {
     submitReview.mockRejectedValueOnce(new Error('nope'));
     const container = document.createElement('div');
     document.body.appendChild(container);
-    await act(async () => createRoot(container).render(<QuickRateButton landmark={landmark} />));
+    await act(async () => mount(container).render(<QuickRateButton landmark={landmark} />));
     await rateOk(container);
     expect(pulsed).toHaveLength(0);
   });

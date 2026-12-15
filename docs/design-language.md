@@ -387,6 +387,30 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
     fades (opacity 0.6 to 1, 260 ms ease-out, no clip).
   - Reduced motion: photos fade from 0.6 to 1 over 150 ms; cards and
     onboarding pictures are simply there.
+- **Optimistic actions** (principle 9, respond in under 400 ms): every tap
+  answers in the same frame. A save the server only stores shows as done
+  at once and reconciles. Favorites (`FavoritesContext`, so the bookmark,
+  the Save sheet and the Favorites list agree) and the quick Rate pill's
+  rating work this way since 2026-12-15; a group-trip toggle, Follow and
+  the alert switches already did. While pending its icon sits at half
+  opacity (`data-pending`, `src/styles/motion-respond.css`, 160 ms
+  ease-out, no spinner, still tappable) and a screen reader hears that it's
+  saving ("Saving X to your favorites…", "(saving)"), never "Saved". The
+  server's yes makes it final; a refusal rolls it back to what the server
+  has, with a toast whose Try again re-sends the same write (or reopens
+  the sheet with the picks when only the person can fix it). Only the
+  newest tap on a thing may settle or roll it back. A rating the server
+  keeps refusing is retried for about 13 s and then kept on the phone
+  (ratingQueue.js): the pill stays pending that whole time, then goes back
+  to what's on file with the "saved on this phone" message, never Rated.
+  A question the person must answer first (the "What happened?"
+  re-rating prompt) is never skipped: the sheet stays and says "Saving…"
+  until it's answered. Anything the server decides (check-in points,
+  "Checked in!") is never shown before it answers: the button goes busy
+  with words at once and, past 400 ms, says what it's waiting on
+  (`src/lib/useStagedLabel.js`: "Posting…", then "Checking you're here…",
+  "Almost there…"). Never a bare spinner over 400 ms. Offline queues
+  behave as before. Reduced motion: the dim is near instant (global rule).
 - **Mapr:** the spark turns a quarter and settles once when Mapr starts
   speaking (600 ms). It never loops forever. While Mapr is thinking, the spark
   pulses softly (opacity 0.5 to 1, 1.2 s) and stops the moment the answer

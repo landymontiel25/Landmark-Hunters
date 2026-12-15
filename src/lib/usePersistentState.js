@@ -54,15 +54,55 @@ export function writePersisted(key, value) {
 // A draft whose submit is still in flight (slow network). The stored copy is
 // kept until the submit succeeds -- so a failure never loses it -- but screens
 // that mount meanwhile must not present it as an "unsaved draft restored".
-const submitting = new Set();
-export function markDraftSubmitting(key) {
-  if (key) submitting.add(key);
+// Marks are counted per key, one per owner: markDraftSubmitting returns a
+// token and unmarkDraftSubmitting(key, token) removes only that one, so two
+// screens submitting the same draft (Quick Rate, a check-in's background
+// rating save) never release each other. Each mark can carry the draft it
+// submitted: while it's in flight, a debounced write of that same draft is
+// skipped (it would bring back a copy the save just cleared), but a
+// genuinely new edit still saves.
+const submitting = new Map(); // key -> Map(token -> normalized draft | null)
+
+// Same draft regardless of key order or surrounding spaces in text.
+function sameDraftForm(value) {
+  const norm = (v) => {
+    if (typeof v === 'string') return v.trim();
+    if (Array.isArray(v)) return v.map(norm);
+    if (v && typeof v === 'object') return Object.fromEntries(Object.keys(v).sort().map((k) => [k, norm(v[k])]));
+    return v;
+  };
+  try {
+    return JSON.stringify(norm(value));
+  } catch {
+    return null;
+  }
 }
-export function unmarkDraftSubmitting(key) {
-  submitting.delete(key);
+
+export function markDraftSubmitting(key, submittedDraft) {
+  if (!key) return null;
+  const token = {};
+  if (!submitting.has(key)) submitting.set(key, new Map());
+  submitting.get(key).set(token, submittedDraft === undefined ? null : sameDraftForm(submittedDraft));
+  return token;
+}
+// With a token: that mark only. Without one: every mark on the key.
+export function unmarkDraftSubmitting(key, token) {
+  const marks = submitting.get(key);
+  if (!marks) return;
+  if (token === undefined) marks.clear();
+  else marks.delete(token);
+  if (!marks.size) submitting.delete(key);
 }
 export function isDraftSubmitting(key) {
-  return !!key && submitting.has(key);
+  return !!key && !!submitting.get(key)?.size;
+}
+// Is `value` the very draft a submit in flight sent?
+export function isSubmittedDraft(key, value) {
+  const marks = key ? submitting.get(key) : null;
+  if (!marks?.size) return false;
+  const form = sameDraftForm(value);
+  for (const v of marks.values()) if (v !== null && v === form) return true;
+  return false;
 }
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
@@ -90,6 +130,10 @@ export function usePersistentState(key, initial, { ttlMs = WEEK, isEmpty } = {})
     if (!key) return undefined;
     const t = setTimeout(() => {
       const empty = isEmpty ? isEmpty(value) : value === '' || value == null;
+      // A submit in flight owns the stored copy: a late write of the draft
+      // it sent would bring back a copy the save just cleared, and a clear
+      // would lose what a failed save needs. A new edit still saves.
+      if (empty ? isDraftSubmitting(key) : isSubmittedDraft(key, value)) return;
       if (empty) clearPersisted(key);
       else write(key, value);
     }, 250);

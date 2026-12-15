@@ -105,8 +105,10 @@ export default function ShareImageSheet({ getImage, share = {}, onClose }) {
             className={`btn btn-block ${i === 0 ? 'btn-primary' : 'btn-ghost'}`}
             onClick={() => sendStory(t)}
             disabled={!blob || !!busy}
+            aria-busy={busy === t || undefined}
           >
-            {STORY_TARGETS[t]}
+            {/* Words, not a bare wait, while the app or share sheet opens. */}
+            {busy === t ? 'Opening…' : STORY_TARGETS[t]}
           </button>
         ))}
         <button
@@ -116,7 +118,7 @@ export default function ShareImageSheet({ getImage, share = {}, onClose }) {
           disabled={!blob || !!busy}
           aria-busy={busy === 'image'}
         >
-          Share image
+          {busy === 'image' ? 'Opening share sheet…' : 'Share image'}
         </button>
         {note && (
           <p className="screen-subtitle share-image-note" role="status">
