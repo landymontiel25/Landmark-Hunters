@@ -27,6 +27,7 @@ vi.mock('../lib/MyPhotosContext', () => ({ useMyPhotos: () => photosState }));
 vi.mock('../lib/reviews', () => ({ submitReview: vi.fn(), ratingDraftKey: () => null }));
 vi.mock('../lib/leaderboard', () => ({ attachCheckinPhoto: vi.fn() }));
 vi.mock('../lib/imageUtils', () => ({ pickPhoto: vi.fn() }));
+vi.mock('../lib/photoBonus', async (orig) => ({ ...(await orig()), claimPhotoBonusAndTell: vi.fn(async () => null) }));
 vi.mock('./CheckInBlast', async () => {
   const { useEffect } = await import('react');
   function FakeBlast({ onDone }) {
@@ -46,6 +47,7 @@ vi.mock('../lib/haptics', () => ({ success: () => hapticSuccess() }));
 import CheckInReview from './CheckInReview';
 import { submitReview } from '../lib/reviews';
 import { pickPhoto } from '../lib/imageUtils';
+import { attachCheckinPhoto } from '../lib/leaderboard';
 
 describe('CheckInReview with a pre-picked tier (Mapr "How was it?")', () => {
   it('leaves Post enabled when the tier is already selected', async () => {
@@ -149,6 +151,45 @@ describe('CheckInReview photo picker errors', () => {
     const retry = [...container.querySelectorAll('button')].find((b) => /try again/i.test(b.textContent));
     await act(async () => retry.click());
     expect(pickPhoto).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('CheckInReview background photo upload errors', () => {
+  it('Try again uploads only the photos that failed', async () => {
+    URL.createObjectURL = () => 'blob:x';
+    URL.revokeObjectURL = () => {};
+    const ok = new File(['a'], 'ok.jpg', { type: 'image/jpeg' });
+    const bad = new File(['b'], 'bad.jpg', { type: 'image/jpeg' });
+    pickPhoto.mockReset();
+    pickPhoto.mockResolvedValueOnce(ok).mockResolvedValueOnce(bad);
+    attachCheckinPhoto.mockReset();
+    // The second photo is refused once (a reason, so it isn't queued), then goes.
+    let badTries = 0;
+    attachCheckinPhoto.mockImplementation(async (uid, id, f) => {
+      if (f === bad && badTries++ === 0) throw Object.assign(new Error('x'), { userMessage: 'Too big.' });
+      return 'https://photo';
+    });
+    checkInState.justCheckedIn = { id: 'lmU', name: 'Place U', region: 'r', categories: [] };
+    checkInState.checkInOptions = { ratingOnly: false, requireComment: false };
+    checkInState.commitCheckIn = async () => ({ claimed: true });
+    checkInState.presenceResult = null;
+    ratingsState.myReviews = {};
+    photosState.reload = async () => {};
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    await act(async () => createRoot(container).render(<CheckInReview />));
+    const add = () => [...container.querySelectorAll('button')].find((b) => b.textContent.includes('Add photo'));
+    await act(async () => add().click());
+    await act(async () => add().click());
+    await act(async () => [...container.querySelectorAll('button')].find((b) => b.textContent.startsWith('Confirm check-in')).click());
+    await act(async () => {});
+    expect(container.textContent).toContain("Your photo couldn't upload");
+    expect(attachCheckinPhoto).toHaveBeenCalledTimes(2);
+    const retry = [...container.querySelectorAll('button')].find((b) => /try again/i.test(b.textContent));
+    await act(async () => retry.click());
+    expect(attachCheckinPhoto).toHaveBeenCalledTimes(3);
+    expect(attachCheckinPhoto.mock.calls[2]).toEqual(['me', 'lmU', bad]);
+    expect(container.textContent).toContain('Your photo is added.');
   });
 });
 

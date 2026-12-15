@@ -557,7 +557,7 @@ export default function CheckInReview() {
             {postError && (
               <ErrorNotice
                 compact
-                message={friendlyError(postError, "Couldn't check in. Nothing was counted — try again.")}
+                message={friendlyError(postError, "Couldn't check in. Nothing was counted. Try again.")}
                 onRetry={submit}
               />
             )}

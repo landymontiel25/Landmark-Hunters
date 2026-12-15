@@ -24,14 +24,18 @@ vi.mock('../lib/reviews', () => ({
   saveMyComment: vi.fn(),
 }));
 vi.mock('../lib/AuthContext', () => ({ useAuth: () => ({ user: { uid: 'me' } }) }));
-vi.mock('../lib/AdminModeContext', () => ({ useAdminMode: () => ({ adminMode: false }) }));
+const admin = vi.hoisted(() => ({ on: false }));
+vi.mock('../lib/AdminModeContext', () => ({ useAdminMode: () => ({ adminMode: admin.on }) }));
+vi.mock('../lib/admins', async (orig) => ({ ...(await orig()), isAdmin: () => admin.on }));
 
 import CheckinsGallery from './CheckinsGallery';
+import { updateCheckinTimestamp } from '../lib/leaderboard';
 
 let container;
 afterEach(() => {
   document.body.removeChild(container);
   extra.length = 0;
+  admin.on = false;
 });
 
 async function mount(totalPoints = 300, layout = 'list') {
@@ -168,5 +172,25 @@ describe('My Memories default view', () => {
     await act(async () => new Promise((r) => setTimeout(r, 0)));
     expect(container.querySelectorAll('.checkin-tile')).toHaveLength(3);
     expect(container.querySelector('.checkin-row')).toBeNull();
+  });
+});
+
+describe('Admin date edit', () => {
+  it("a new date that didn't save has Try again, which sends the same date again", async () => {
+    admin.on = true;
+    updateCheckinTimestamp.mockReset();
+    updateCheckinTimestamp.mockRejectedValueOnce(new Error('offline')).mockResolvedValue();
+    await mount();
+    const edit = [...container.querySelectorAll('button')].find((b) => b.textContent.includes('Edit date'));
+    await act(async () => edit.click());
+    const save = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Save');
+    await act(async () => save.click());
+    expect(container.textContent).toContain("Couldn't save the new date");
+    const retry = [...container.querySelectorAll('button')].find((b) => /try again/i.test(b.textContent));
+    await act(async () => retry.click());
+    expect(updateCheckinTimestamp).toHaveBeenCalledTimes(2);
+    expect(updateCheckinTimestamp.mock.calls[1][0]).toBe(updateCheckinTimestamp.mock.calls[0][0]);
+    expect(updateCheckinTimestamp.mock.calls[1][1].getTime()).toBe(updateCheckinTimestamp.mock.calls[0][1].getTime());
+    expect(container.textContent).not.toContain("Couldn't save the new date");
   });
 });

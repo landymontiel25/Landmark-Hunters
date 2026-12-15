@@ -77,6 +77,40 @@ describe('Try again re-runs the failed load or save', () => {
     expect(again).not.toBe(img);
   });
 
+  it("MissionPanel: a photo that passed but didn't save is sent again, with no reshoot", async () => {
+    const shot = { file: new File(['x'], 'm.jpg'), photo: {}, fileTime: Date.now(), device: null };
+    const takeMissionPhoto = vi.fn(async () => shot);
+    const queueMissionPhoto = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue();
+    vi.doMock('../lib/AuthContext', () => ({ useAuth: () => ({ user: { uid: 'u1' } }) }));
+    vi.doMock('../lib/missionPhoto', () => ({ takeMissionPhoto, checkMissionPhoto: () => ({ ok: true }) }));
+    vi.doMock('../lib/missionPhotoQueue', () => ({ queueMissionPhoto, missionPhotoState: () => null, MISSION_PHOTO_EVENT: 'x-mission-photo' }));
+    vi.doMock('../lib/missions', async () => ({ ...(await vi.importActual('../lib/missions')), loadServerMission: async () => null }));
+    const { default: MissionPanel } = await import('./MissionPanel.jsx');
+    const landmark = { id: 'm1', name: 'Marina', region: 'abacos', mission: { type: 'photo', text: 'Photograph the marina.' } };
+    await mount(<MissionPanel landmark={landmark} checkedIn />);
+    await click(button('Take mission photo'));
+    expect(document.body.textContent).toContain("Couldn't use that photo");
+    await click(tryAgain());
+    expect(takeMissionPhoto).toHaveBeenCalledTimes(1);
+    expect(queueMissionPhoto).toHaveBeenCalledTimes(2);
+    expect(queueMissionPhoto.mock.calls[1][0].file).toBe(shot.file);
+    expect(document.body.textContent).not.toContain("Couldn't use that photo");
+  });
+
+  it("MissionPanel: a camera that couldn't open opens again", async () => {
+    const takeMissionPhoto = vi.fn().mockRejectedValueOnce(new Error('camera')).mockResolvedValue(null);
+    vi.doMock('../lib/AuthContext', () => ({ useAuth: () => ({ user: { uid: 'u1' } }) }));
+    vi.doMock('../lib/missionPhoto', () => ({ takeMissionPhoto, checkMissionPhoto: () => ({ ok: true }) }));
+    vi.doMock('../lib/missionPhotoQueue', () => ({ queueMissionPhoto: vi.fn(), missionPhotoState: () => null, MISSION_PHOTO_EVENT: 'x-mission-photo' }));
+    vi.doMock('../lib/missions', async () => ({ ...(await vi.importActual('../lib/missions')), loadServerMission: async () => null }));
+    const { default: MissionPanel } = await import('./MissionPanel.jsx');
+    const landmark = { id: 'm2', name: 'Marina', region: 'abacos', mission: { type: 'photo', text: 'Photograph the marina.' } };
+    await mount(<MissionPanel landmark={landmark} checkedIn />);
+    await click(button('Take mission photo'));
+    await click(tryAgain());
+    expect(takeMissionPhoto).toHaveBeenCalledTimes(2);
+  });
+
   it('LocationAlwaysStep: a failed save is sent again', async () => {
     const setBackgroundLocationEnabled = vi.fn().mockRejectedValueOnce(new Error('x')).mockResolvedValue();
     vi.doMock('../lib/AuthContext', () => ({ useAuth: () => ({ user: { uid: 'u1' } }) }));

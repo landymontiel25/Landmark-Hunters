@@ -15,7 +15,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-async function renderSettings({ signedOut = false, providers = ['password'], isGuest = false, canUseAdminMode = false, resetPassword = vi.fn(async () => {}), native = false, friendsApi = null } = {}) {
+async function renderSettings({ signedOut = false, providers = ['password'], isGuest = false, canUseAdminMode = false, resetPassword = vi.fn(async () => {}), native = false, friendsApi = null, alwaysLocation = false } = {}) {
   const user = signedOut
     ? null
     : isGuest
@@ -55,6 +55,10 @@ async function renderSettings({ signedOut = false, providers = ['password'], isG
   vi.doMock('../components/LocationAutocomplete', () => ({ default: () => <div /> }));
   vi.doMock('../components/PreferenceChips', () => ({ default: () => <div /> }));
   vi.doMock('../components/SafetyList', () => ({ default: () => <div className="card section">Blocked &amp; Reported</div> }));
+  if (alwaysLocation) {
+    vi.doMock('../lib/featureFlags', async () => ({ ...(await vi.importActual('../lib/featureFlags')), ALWAYS_LOCATION_ON: true }));
+    vi.doMock('../lib/backgroundLocation', async () => ({ ...(await vi.importActual('../lib/backgroundLocation')), requestAlwaysPermission: async () => true }));
+  }
   if (friendsApi) {
     vi.doMock('../lib/friends', async () => ({ ...(await vi.importActual('../lib/friends')), ...friendsApi }));
     vi.doMock('../lib/pushNotifications', async () => ({
@@ -95,6 +99,19 @@ async function type(el, value) {
 }
 
 describe('Settings layout', () => {
+  it("a Background Location switch that didn't save has Try again, which turns it on again", async () => {
+    const setBackgroundLocationEnabled = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue();
+    await renderSettings({ friendsApi: { setBackgroundLocationEnabled }, alwaysLocation: true });
+    const sw = rowByTitle('Background Location').querySelector('input[role=switch]');
+    await act(async () => sw.click());
+    expect(document.body.textContent).toContain("Couldn't turn on background location");
+    const retry = [...document.querySelectorAll('button')].find((b) => /try again/i.test(b.textContent));
+    await act(async () => retry.click());
+    expect(setBackgroundLocationEnabled).toHaveBeenCalledTimes(2);
+    expect(setBackgroundLocationEnabled.mock.calls[1]).toEqual(['u1', true]);
+    expect(document.body.textContent).not.toContain("Couldn't turn on background location");
+  });
+
   it("a Push Notifications switch that didn't save has Try again, which turns it on again", async () => {
     const setPushNotificationsEnabled = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue();
     await renderSettings({ friendsApi: { setPushNotificationsEnabled } });
