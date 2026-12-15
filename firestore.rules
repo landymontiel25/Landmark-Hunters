@@ -526,15 +526,19 @@ service cloud.firestore {
     }
     // Owner-only. The server (firebase-admin) bypasses rules, so push
     // sending reads tokens from here too.
+    // The notification switches: NOTIFICATION_TYPE_IDS in src/lib/alerts.js.
     function notificationPrefsOk(p) {
       return p is map
-        && p.keys().hasOnly(['tipWent', 'tipHelpful', 'levelUp', 'newFollower', 'followTip', 'nearbyFind'])
+        && p.keys().hasOnly(['tipWent', 'tipHelpful', 'levelUp', 'newFollower', 'followTip', 'nearbyFind', 'cityArrived', 'offlineCheckinPaid', 'streakPartner'])
         && (!('tipWent' in p) || p.tipWent is bool)
         && (!('tipHelpful' in p) || p.tipHelpful is bool)
         && (!('levelUp' in p) || p.levelUp is bool)
         && (!('newFollower' in p) || p.newFollower is bool)
         && (!('followTip' in p) || p.followTip is bool)
-        && (!('nearbyFind' in p) || p.nearbyFind is bool);
+        && (!('nearbyFind' in p) || p.nearbyFind is bool)
+        && (!('cityArrived' in p) || p.cityArrived is bool)
+        && (!('offlineCheckinPaid' in p) || p.offlineCheckinPaid is bool)
+        && (!('streakPartner' in p) || p.streakPartner is bool);
     }
     match /users/{uid}/private/{docId} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
@@ -562,7 +566,7 @@ service cloud.firestore {
         // Mapr Pro screens shown once after onboarding (src/lib/monetizationOnboarding.js).
         && (!('monetizationOnboardingSeen' in request.resource.data) || request.resource.data.monetizationOnboardingSeen is bool)
         && (!('email' in request.resource.data) || request.resource.data.email == request.auth.token.email.lower())
-        // Discovery alert switches (Phase 5): known groups, true or false.
+        // Notification switches (Settings → Notifications): known types, true or false.
         && (!('notificationPrefs' in request.resource.data) || notificationPrefsOk(request.resource.data.notificationPrefs));
     }
     // Mapr's per-place score for one user (src/lib/maprLearning.js): the

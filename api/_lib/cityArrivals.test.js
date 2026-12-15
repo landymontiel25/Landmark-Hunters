@@ -20,7 +20,7 @@ describe('runCityArrivals', () => {
     expect(await runCityArrivals(db, { nowMs: NOW, regions: [paris, austin], push })).toEqual({ open: 1, matched: 1, notified: 1, pushed: 1 });
     expect(notices(db)).toEqual([{ uid: 'u1', type: 'city_arrived', message: MESSAGE, read: false, createdAt: expect.anything(), createdAtMs: NOW, region: 'austin' }]);
     expect(push).toHaveBeenCalledOnce();
-    expect(push).toHaveBeenCalledWith('u1', { title: 'Landmark Hunters', body: MESSAGE, data: { type: 'city_arrived', region: 'austin' } });
+    expect(push).toHaveBeenCalledWith('u1', { title: 'Landmark Hunters', body: MESSAGE, data: { type: 'city_arrived', region: 'austin' }, pref: 'cityArrived' });
     expect(db.docs['city_requests/u1']).toMatchObject({ notifiedAtMs: NOW, region: 'austin' });
     expect(db.docs['city_requests/u1'].notifiedAt).toBeDefined();
     // The next night: nothing again.

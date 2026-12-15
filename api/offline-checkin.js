@@ -65,15 +65,16 @@ async function photoPasses(db, { uid, landmarkId, photoURL, place }) {
 }
 
 // The notice for an offline check-in that synced and was verified: an inbox
-// row (notifications/, the app's list) and a push to their devices. The
-// points are named only when it paid (check-in points are paid once per
-// account, checkinPayout.js), like the celebration on the phone.
+// row (notifications/, the app's list) and a push to their devices, unless
+// they turned off offlineCheckinPaid in Settings (the row is written either
+// way). The points are named only when it paid (check-in points are paid
+// once per account, checkinPayout.js), like the celebration on the phone.
 export const offlinePaidMessage = (name, awarded) =>
   awarded > 0 ? `Your offline check-in at ${name} synced and it's verified. +${awarded} points.` : `Your offline check-in at ${name} synced and it's verified.`;
 export async function notifyOfflinePaid(db, uid, { name, awarded, landmarkId, region }, { push = sendPushToUser } = {}) {
   const message = offlinePaidMessage(name, awarded);
   await db.collection('notifications').add({ uid, type: 'offline_checkin_paid', message, read: false, createdAt: FieldValue.serverTimestamp(), createdAtMs: Date.now(), landmarkId, ...(region ? { region } : {}) });
-  await push(uid, { title: 'Check-in synced', body: message, data: { type: 'offline_checkin_paid', landmarkId, region: region || '' } }).catch(() => null);
+  await push(uid, { title: 'Check-in synced', body: message, data: { type: 'offline_checkin_paid', landmarkId, region: region || '' }, pref: 'offlineCheckinPaid' }).catch(() => null);
 }
 
 export async function syncOfflineCheckin(db, uid, body, { nowMs = Date.now(), pro = isPro, photoCheck = photoPasses, pay = payVerifiedCheckin, radiusOn = CHECKIN_RADIUS_ON, notify = notifyOfflinePaid } = {}) {

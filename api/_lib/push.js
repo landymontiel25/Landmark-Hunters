@@ -1,5 +1,6 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import { adminMessaging, adminDb } from './firebaseAdmin.js';
+import { NOTIFICATION_TYPES, alertOn } from '../../src/lib/alerts.js';
 
 const DEAD_TOKEN_CODES = new Set(['messaging/registration-token-not-registered', 'messaging/invalid-registration-token']);
 
@@ -11,7 +12,15 @@ const DEAD_TOKEN_CODES = new Set(['messaging/registration-token-not-registered',
 // return value entirely. Callers that need to know whether anything
 // actually went out (api/push-test.js's "did this work?" button) get a
 // {sent, reason} they can show to a person.
-export async function sendPushToUser(uid, { title, body, data = {} }) {
+//
+// `pref` is the notification type's switch (NOTIFICATION_TYPES in
+// src/lib/alerts.js): the push is skipped when the person turned that type
+// off in Settings → Notifications. Every sender passes one; only the test
+// pushes (push-test.js, admin-test-push.js) leave it out, and push.test.js
+// fails if any other call site does. An unknown key sends nothing, so a
+// typo can't bypass a switch.
+export async function sendPushToUser(uid, { title, body, data = {}, pref } = {}) {
+  if (pref !== undefined && !NOTIFICATION_TYPES[pref]) return { sent: 0, reason: 'unknown-pref' };
   let db;
   try {
     db = adminDb();
@@ -29,6 +38,7 @@ export async function sendPushToUser(uid, { title, body, data = {} }) {
   }
   const profile = snap.data() || {};
   if (!profile.pushNotificationsEnabled) return { sent: 0, reason: 'disabled' };
+  if (pref !== undefined && !alertOn(privSnap.data()?.notificationPrefs, pref)) return { sent: 0, reason: 'type-off' };
   const tokens = Object.keys({ ...(profile.pushTokens || {}), ...(privSnap.data()?.pushTokens || {}) });
   if (!tokens.length) return { sent: 0, reason: 'no-devices' };
 

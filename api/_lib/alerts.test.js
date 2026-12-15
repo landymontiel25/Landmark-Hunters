@@ -24,11 +24,12 @@ describe('nightlyAlerts', () => {
     expect(inbox(db, 'fin')[0].message).toMatch(/^2 people went to .+ because of your tip\.$/);
     expect(pushes).toHaveLength(1);
   });
-  it('helpful is in-app only; a switched-off group sends nothing', async () => {
+  it('helpful is in-app only; a switched-off group still lists, and its push carries the switch', async () => {
     const db = fakeDb({ 'users/fin/private/main': { notificationPrefs: { levelUp: false } } });
     await nightlyAlerts(db, { events: [{ ...went('a'), kind: 'helpful' }], levelUps: [{ uid: 'fin', region: 'philly', level: 'Local' }], nowMs: NOW });
-    expect(inbox(db, 'fin').map((n) => n.type)).toEqual(['discovery_tipHelpful']);
-    expect(pushes).toHaveLength(0);
+    expect(inbox(db, 'fin').map((n) => n.type)).toEqual(['discovery_tipHelpful', 'discovery_levelUp']);
+    // sendPushToUser skips it for the switch (push.test.js).
+    expect(pushes.map((p) => p.pref)).toEqual(['levelUp']);
   });
   it('level up pushes once per level and city', async () => {
     const db = fakeDb({});

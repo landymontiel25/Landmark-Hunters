@@ -12,7 +12,9 @@ import { activeUsers } from '../../src/lib/community.js';
 // Discovery alerts (docs/discovery-network-plan.md, Phase 5). All written
 // by the server into notifications/ (the app's own inbox), with a push for
 // the groups that push. Each group follows its switch in
-// users/{uid}/private/main.notificationPrefs (all on by default).
+// users/{uid}/private/main.notificationPrefs (all on by default): off stops
+// the push (sendPushToUser's pref check) and the inbox row is still
+// written, except tipHelpful, which never pushes, so off keeps its row out.
 //   tipWent     people went because of your tip      push, once a day
 //   tipHelpful  new Helpful marks on your tips        in-app only
 //   levelUp     a new level in a city                 push
@@ -37,13 +39,14 @@ async function prefsOf(db, uid) {
   return s?.exists ? s.data()?.notificationPrefs || {} : {};
 }
 
-// One alert: the inbox row, then a push when asked. Returns true if sent.
+// One alert: the inbox row, then a push when asked (skipped by
+// sendPushToUser when the group's switch is off). Returns true if the row
+// was written.
 export async function sendAlert(db, uid, group, { message, title = 'Landmark Hunters', push = false, landmarkId = null, region = null, nowMs = Date.now(), prefs = null }) {
   if (!ALERT_GROUPS[group]) return false;
-  const p = prefs || (await prefsOf(db, uid));
-  if (!alertOn(p, group)) return false;
+  if (ALERT_GROUPS[group].inAppOnly && !alertOn(prefs || (await prefsOf(db, uid)), group)) return false;
   await db.collection('notifications').add({ uid, type: `discovery_${group}`, message, read: false, createdAt: FieldValue.serverTimestamp(), createdAtMs: nowMs, ...(landmarkId ? { landmarkId } : {}), ...(region ? { region } : {}) });
-  if (push) await sendPushToUser(uid, { title, body: message, data: { type: `discovery_${group}`, ...(landmarkId ? { landmarkId } : {}) } }).catch(() => null);
+  if (push) await sendPushToUser(uid, { title, body: message, data: { type: `discovery_${group}`, ...(landmarkId ? { landmarkId } : {}) }, pref: group }).catch(() => null);
   return true;
 }
 
@@ -187,7 +190,6 @@ export async function nearbyFindAlerts(db, ds, { nowMs = Date.now(), reputation 
 // by Mapr's shared pipeline (maprRank/surfaces.js rankPlaces: taste, kind
 // of place, rating aspects, distance), the best one that fits their taste.
 async function nearbyFor(db, { uid, p, loc, finds, rated, blocked = new Set(), week, nowMs, profile, myReviews = {}, models = null }) {
-  if (!alertOn(p.data().notificationPrefs || {}, 'nearbyFind')) return false;
   const near = finds.filter((f) => f.t.authorUid !== uid && !blocked.has(`${uid}_${f.t.authorUid}`) && !rated.has(`${uid}|${f.l.id}`) && haversineKm(loc.lat, loc.lng, f.l.lat, f.l.lng) <= NEARBY_FIND_MILES * 1.609);
   if (!near.length || !profile) return false;
   const byKey = new Map(near.map((f) => [`${f.region}/${f.l.id}`, f]));
@@ -196,7 +198,7 @@ async function nearbyFor(db, { uid, p, loc, finds, rated, blocked = new Set(), w
   const liked = top ? byKey.get(`${top.regionId}/${top.id}`) : null;
   if (!liked) return false;
   const level = liked.level === 'Insider' ? 'An Insider' : 'A Trusted';
-  const ok = await sendAlert(db, uid, 'nearbyFind', { message: `${level} find near you: ${liked.l.name}. ${liked.t.authorName || 'A discoverer'} shared a tip after a verified visit.`, push: true, landmarkId: liked.l.id, region: liked.region, nowMs, prefs: p.data().notificationPrefs || {} });
+  const ok = await sendAlert(db, uid, 'nearbyFind', { message: `${level} find near you: ${liked.l.name}. ${liked.t.authorName || 'A discoverer'} shared a tip after a verified visit.`, push: true, landmarkId: liked.l.id, region: liked.region, nowMs });
   if (ok) await db.collection('alert_log').doc(uid).set({ nearbyWeek: week }, { merge: true });
   return ok;
 }

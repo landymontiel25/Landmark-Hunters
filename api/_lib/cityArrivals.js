@@ -12,9 +12,11 @@ import { sendPushToUser } from './push.js';
 // CITY_ARRIVED_MESSAGE, and the request is marked notifiedAt in the same
 // transaction as the row, so it never sends twice.
 //
-// No notificationPrefs switch: the person asked for this one notice
-// themselves. The push still follows their device-wide push setting
-// (sendPushToUser skips anyone with pushNotificationsEnabled off).
+// The push follows the cityArrived switch in notificationPrefs (owner,
+// 2026-12-15: every notification type can be turned off; before that this
+// one had no switch because the person asked for it) and their device-wide
+// push setting, both checked in sendPushToUser. The inbox row is written
+// either way.
 //
 // Matching is regionForCityRequest (src/lib/cityArrival.js), the same
 // function the hometown step uses, so the two never disagree.
@@ -44,7 +46,7 @@ export async function runCityArrivals(db, { nowMs = Date.now(), regions = PICKAB
       });
       if (!told) continue;
       out.notified++;
-      const sent = await push(uid, { title: 'Landmark Hunters', body: CITY_ARRIVED_MESSAGE, data: { type: 'city_arrived', region: region.id } }).catch(() => null);
+      const sent = await push(uid, { title: 'Landmark Hunters', body: CITY_ARRIVED_MESSAGE, data: { type: 'city_arrived', region: region.id }, pref: 'cityArrived' }).catch(() => null);
       if (sent?.sent > 0) out.pushed++;
     } catch (e) {
       console.error('city arrival failed:', e?.message || e);

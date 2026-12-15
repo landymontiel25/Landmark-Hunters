@@ -1,16 +1,14 @@
 import { useEffect, useState } from 'react';
-import { ALERT_GROUPS, alertOn } from '../lib/alerts';
+import { NOTIFICATION_SECTIONS, NOTIFICATION_TYPES, alertOn } from '../lib/alerts';
 import { getAlertPrefs, setAlertPref } from '../lib/alertPrefs';
 import { SettingsGroup, SwitchRow } from './settings/SettingsList';
 
-// Settings → Notifications (Phase 5 discovery alerts): one switch per group,
-// split into what other people do (Social) and what you do (Game). Pushes
-// also need Push Notifications on; in-app alerts show in Notifications
-// either way.
-const ALERT_SECTIONS = [
-  { label: 'Social', groups: ['newFollower', 'followTip', 'tipWent', 'tipHelpful'] },
-  { label: 'Game', groups: ['nearbyFind', 'levelUp'] },
-];
+// Settings → Notifications: one switch per notification type
+// (NOTIFICATION_TYPES), grouped by what it's about (NOTIFICATION_SECTIONS).
+// Off stops that type's push (the server checks it in sendPushToUser); it
+// still shows in Notifications in the app. Pushes also need Push
+// Notifications on.
+const SWITCHES_FOOTER = "Off stops the push. You'll still find it in Notifications, except Helpful marks and your streak partner, which turn off completely.";
 
 export default function AlertSettings({ uid, toast = null }) {
   const [prefs, setPrefs] = useState(null);
@@ -37,13 +35,13 @@ export default function AlertSettings({ uid, toast = null }) {
       toast?.show?.("Couldn't save that. Try again.");
     }
   };
-  return ALERT_SECTIONS.map((s) => (
-    <SettingsGroup key={s.label} label={s.label}>
-      {s.groups.map((g) => (
+  return NOTIFICATION_SECTIONS.map((s, i) => (
+    <SettingsGroup key={s.label} label={s.label} footer={i === NOTIFICATION_SECTIONS.length - 1 ? <p>{SWITCHES_FOOTER}</p> : null}>
+      {s.types.map((g) => (
         <SwitchRow
           key={g}
-          title={ALERT_GROUPS[g].label}
-          detail={ALERT_GROUPS[g].help}
+          title={NOTIFICATION_TYPES[g].label}
+          detail={NOTIFICATION_TYPES[g].help}
           checked={alertOn(prefs, g)}
           onChange={() => toggle(g)}
         />

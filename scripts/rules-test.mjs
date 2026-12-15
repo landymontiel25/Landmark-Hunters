@@ -1391,6 +1391,14 @@ await t('notificationPrefs: the owner saves known switches as true or false; not
   await assertFails(setDoc(doc(as('ann'), 'users/ann/private/main'), { notificationPrefs: { spamMe: true } }, { merge: true }));
   await assertFails(setDoc(doc(as('bob'), 'users/ann/private/main'), { notificationPrefs: { tipWent: true } }, { merge: true }));
 });
+await t('notificationPrefs: the city, offline check-in and streak partner switches save as true or false', async () => {
+  await assertSucceeds(setDoc(doc(as('ann'), 'users/ann/private/main'), { notificationPrefs: { cityArrived: false, offlineCheckinPaid: true, streakPartner: false } }, { merge: true }));
+  for (const k of ['cityArrived', 'offlineCheckinPaid', 'streakPartner']) {
+    await assertFails(setDoc(doc(as('ann'), 'users/ann/private/main'), { notificationPrefs: { [k]: 'off' } }, { merge: true }));
+    await assertFails(setDoc(doc(as('bob'), 'users/ann/private/main'), { notificationPrefs: { [k]: false } }, { merge: true }));
+  }
+  await assertFails(setDoc(doc(as('ann'), 'users/ann/private/main'), { notificationPrefs: { streakPartnr: false } }, { merge: true }));
+});
 await t('alert_log and follow_alerted: server only', async () => {
   await assertFails(getDoc(doc(as('ann'), 'follow_alerted/ann_bob')));
   await assertFails(setDoc(doc(as('ann'), 'follow_alerted/ann_bob'), { at: 1 }));

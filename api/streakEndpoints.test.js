@@ -15,6 +15,7 @@ let payoutDocs = {};
 // Extra pair docs by path (e.g. a legacy reversed duplicate, streaks/you_me).
 let otherStreaks = {};
 const award = vi.fn(async () => {});
+const partnerPush = vi.hoisted(() => vi.fn(async () => ({ sent: 1 })));
 
 function ref(path) {
   return {
@@ -57,6 +58,7 @@ vi.mock('./_lib/rateLimit.js', () => ({ isRateLimited: () => false }));
 vi.mock('./_lib/firebaseAdmin.js', () => ({ adminDb: () => fakeDb }));
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { serverTimestamp: () => 'ts', delete: () => 'del' } }));
 vi.mock('../src/lib/sharedDeck.js', () => ({ pickDailyCardIds: () => ['a', 'b', 'c'] }));
+vi.mock('./_lib/push.js', () => ({ sendPushToUser: partnerPush }));
 // The streak endpoints pay inside their close transaction: `award` records
 // each member's payout (db, uid, name, points, dayId).
 vi.mock('./_lib/leaderboardPoints.js', () => ({
@@ -388,6 +390,9 @@ describe('dual streak fixes', () => {
     expect(out.closed).toBe(true);
     expect(out.scores).toEqual({ me: 2, you: 3 });
     expect(dayDocs[`streaks/me/days/${utcToday()}`]).toMatchObject({ cards: ['a', 'b', 'c'], scores: { me: 2, you: 3 } });
+    // The partner hears about it, under their "Your streak partner
+    // finished" switch (push.test.js: off sends nothing).
+    expect(partnerPush).toHaveBeenCalledWith('you', expect.objectContaining({ data: { type: 'streak-partner-done', pairId: 'me' }, pref: 'streakPartner' }));
   });
 
   it('answers that are not real verdicts (numbers, made-up ids) never count', async () => {
