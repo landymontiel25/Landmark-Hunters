@@ -26,6 +26,7 @@ vi.mock('../lib/leaderboard', () => ({ subscribeLeaderboard: () => () => {}, ran
 vi.mock('../lib/notifications', () => ({ subscribeMyNotifications: () => () => {} }));
 
 import Header from './Header';
+import { resetFocusStage } from '../lib/focusStage';
 
 globalThis.__me = { uid: 'me' };
 
@@ -57,6 +58,7 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   vi.unstubAllGlobals();
+  resetFocusStage();
 });
 
 function Where() {
@@ -157,6 +159,26 @@ describe('Account menu: glass, slide, dismiss', () => {
     expect(Number(panel().style.opacity || 1)).toBeGreaterThan(mid * 0.5);
     await tick(80);
     expect(panel().style.opacity).toBe('');
+  });
+
+  it('stages the focus: a light dim under it and the page steps back, until it starts to leave', async () => {
+    await render();
+    expect(document.body.classList.contains('stage-on')).toBe(false);
+    await open();
+    const dim = container.querySelector('.stage-dim-light');
+    expect(dim).toBeTruthy();
+    expect(dim.getAttribute('aria-hidden')).toBe('true');
+    // Under the panel in the DOM (and z-index 29 vs 30 in motion-focus.css).
+    expect(dim.nextElementSibling).toBe(panel());
+    expect(document.body.classList.contains('stage-on')).toBe(true);
+    await tick(80);
+    // A tap on the page closes it as before; the dim fades with the panel.
+    await act(async () => document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })));
+    expect(trigger().getAttribute('aria-expanded')).toBe('false');
+    expect(container.querySelector('.stage-dim-light').classList.contains('is-closing')).toBe(true);
+    expect(document.body.classList.contains('stage-on')).toBe(false);
+    await tick(80);
+    expect(container.querySelector('.stage-dim-light')).toBeNull();
   });
 
   it('reduced motion: a short opacity fade, nothing slides or scales', async () => {

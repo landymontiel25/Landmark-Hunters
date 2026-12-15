@@ -72,7 +72,8 @@ html[data-theme] {
   --nl-glass-edge: rgba(255, 255, 255, 0.14);
   --nl-glass-edge-strong: rgba(255, 255, 255, 0.5);
   --nl-glass-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.6);
-  --nl-glass-scrim: rgba(0, 0, 0, 0.4);
+  /* The same dim as every other overlay (styles/motion-focus.css). */
+  --nl-glass-scrim: var(--stage-dim);
 }
 html[data-theme='light'] {
   --nl-bg: #ffffff;
@@ -86,7 +87,8 @@ html[data-theme='light'] {
   --nl-glass-edge: rgba(255, 255, 255, 0.7);
   --nl-glass-edge-strong: rgba(0, 0, 0, 0.45);
   --nl-glass-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 8px 24px rgba(0, 0, 0, 0.08);
-  --nl-glass-scrim: rgba(0, 0, 0, 0.2);
+  /* The same dim as every other overlay (styles/motion-focus.css). */
+  --nl-glass-scrim: var(--stage-dim);
 }
 
 html[data-theme] body .app-header {

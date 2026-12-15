@@ -3539,7 +3539,8 @@ button.header-streak {
   position: fixed;
   inset: 0;
   z-index: 3000;
-  background: rgba(0, 0, 0, 0.55);
+  /* One dim behind every overlay (styles/motion-focus.css). */
+  background: var(--stage-dim, rgba(0, 0, 0, 0.55));
   display: flex;
   align-items: center;
   justify-content: center;

@@ -42,6 +42,8 @@ import { useOnboardingNotice } from './lib/useOnboardingNotice';
 import { useTripAccountGuard } from './lib/tripAccountGuard';
 import { useSpotlightSync } from './lib/useSpotlightSync';
 import { installModalA11y } from './lib/modalA11y';
+import { installFocusStage } from './lib/focusStage';
+import './styles/motion-focus.css';
 import { useDocumentTitle } from './lib/useDocumentTitle';
 import { shouldResetScroll } from './lib/scrollReset';
 import { appleScreenFor } from './lib/appleRoutes';
@@ -276,6 +278,8 @@ function AppleRouteSync() {
 export default function App() {
   useEffect(() => prefetchScreens(), []);
   useEffect(() => installModalA11y(), []);
+  // Every sheet, dialog and celebration steps the page back (lib/focusStage.js).
+  useEffect(() => installFocusStage(), []);
   return (
     <ToastProvider>
     <AuthProvider>

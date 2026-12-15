@@ -828,7 +828,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
               <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" />
             </svg>
-            {coachOnPlus && <PlusCoachRing />}
+            {coachOnPlus && <PlusCoachRing spotlight />}
           </button>
           {coachOnPlus && <PlusCoachHint />}
         </span>
