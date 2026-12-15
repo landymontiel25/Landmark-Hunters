@@ -42,22 +42,35 @@ export function downloadBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-// A big export's signed Storage link: the URL itself answers with
-// Content-Disposition: attachment, so following it downloads the file.
+// A big export's signed Storage link, when the bucket won't let the page
+// fetch it (CORS): opened in a new tab, never this one, and the link itself
+// answers with Content-Disposition: attachment, so it downloads.
 export function downloadUrl(url, filename) {
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
-  a.rel = 'noopener';
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
   document.body.appendChild(a);
   a.click();
   a.remove();
 }
 
+// Only two answers are a success: the file itself (application/json) or
+// the link to a big one (EXPORT_LINK_TYPE). Anything else with a 200 (a
+// host's HTML or JS page, a proxy's error) is refused: saving it as the
+// file, or following it, once left the page blank.
+const PREPARE_FAILED = "Couldn't prepare your file. Try again.";
+const failed = (why) => Object.assign(new Error(why), { userMessage: PREPARE_FAILED });
+const typeOf = (r) => (r.headers?.get?.('Content-Type') || '').toLowerCase();
+const isJsonFile = (r) => /^application\/json\s*(;|$)/.test(typeOf(r));
+
 // Native GET of the signed link (CapacitorHttp skips the WebView's CORS).
 async function nativeGetText(url) {
   const r = await CapacitorHttp.get({ url, responseType: 'text' });
   if (r.status < 200 || r.status >= 300) throw new Error(`export link ${r.status}`);
+  const type = Object.entries(r.headers || {}).find(([k]) => k.toLowerCase() === 'content-type')?.[1] || '';
+  if (!/^application\/json\s*(;|$)/i.test(type)) throw new Error(`export link answered ${type || 'no content type'}`);
   return typeof r.data === 'string' ? r.data : JSON.stringify(r.data);
 }
 
@@ -102,13 +115,28 @@ export async function exportMyData({
     const out = await r.json().catch(() => ({}));
     throw Object.assign(new Error(out.error || `export ${r.status}`), { status: r.status, userMessage: out.error || "Couldn't export your data. Try again." });
   }
-  const isLink = (r.headers?.get?.('Content-Type') || '').startsWith(EXPORT_LINK_TYPE);
-  const link = isLink ? await r.json() : null;
-  if (isLink && typeof link?.url !== 'string') throw Object.assign(new Error('export link missing'), { userMessage: "Couldn't export your data. Try again." });
+  const isLink = typeOf(r).startsWith(EXPORT_LINK_TYPE);
+  if (!isLink && !isJsonFile(r)) throw failed(`export answered ${typeOf(r) || 'no content type'}`);
+  const link = isLink ? await r.json().catch(() => null) : null;
+  // A link is only ever an https URL (never javascript: or a page path).
+  if (isLink && !/^https:\/\//.test(link?.url || '')) throw failed('export link missing');
   const filename = link?.filename || fileNameFrom(r, now);
   if (!native) {
-    if (link) openUrl(link.url, filename);
-    else download(await r.blob(), filename);
+    if (!link) {
+      download(await r.blob(), filename);
+      return { filename, via: 'download' };
+    }
+    // The big file: fetched into a blob and saved like a small one. A
+    // bucket that refuses the page (CORS) gets the link in a new tab.
+    let big = null;
+    try {
+      big = await fetchImpl(link.url, { cache: 'no-store' });
+    } catch {
+      openUrl(link.url, filename);
+      return { filename, via: 'download' };
+    }
+    if (!big.ok || !isJsonFile(big)) throw failed(`export link answered ${big.status} ${typeOf(big)}`);
+    download(await big.blob(), filename);
     return { filename, via: 'download' };
   }
   try {
