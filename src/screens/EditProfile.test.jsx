@@ -232,3 +232,58 @@ describe('Edit Profile', () => {
     expect($('#ep-name')).toBeNull();
   });
 });
+
+// The keyboard's Next / Return key (item 18).
+describe('Edit Profile Return key', () => {
+  const pressEnter = async (el) => {
+    el.focus();
+    const e = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    await act(async () => {
+      el.dispatchEvent(e);
+    });
+    return e;
+  };
+
+  it('walks name -> @handle -> bio, where Return stays a new line', async () => {
+    const { saveProfileDetails } = await render();
+    expect($('#ep-name').getAttribute('enterkeyhint')).toBe('next');
+    expect($('#ep-handle').getAttribute('autocomplete')).toBe('username');
+    expect($('#ep-link').getAttribute('inputmode')).toBe('url');
+    expect($('#ep-link').getAttribute('autocomplete')).toBe('url');
+    await type($('#ep-name'), 'Ann Lee');
+    await pressEnter($('#ep-name'));
+    expect(document.activeElement).toBe($('#ep-handle'));
+    await pressEnter($('#ep-handle'));
+    expect(document.activeElement).toBe($('#ep-bio'));
+    const inBio = await pressEnter($('#ep-bio'));
+    expect(inBio.defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe($('#ep-bio'));
+    expect(saveProfileDetails).not.toHaveBeenCalled();
+  });
+
+  it('walks link -> home city, and Return on the last field saves', async () => {
+    const { saveProfileDetails } = await render();
+    await type($('#ep-link'), 'annlee.com');
+    await pressEnter($('#ep-link'));
+    expect(document.activeElement).toBe($('#ep-city'));
+    expect(saveProfileDetails).not.toHaveBeenCalled();
+    await pressEnter($('#ep-city'));
+    expect(saveProfileDetails).toHaveBeenCalledWith('u1', { link: 'https://annlee.com' });
+    expect(container.textContent).toContain('profile page');
+  });
+
+  it('skips a locked @handle, and saves nothing while there is nothing to save', async () => {
+    const { saveProfileDetails } = await render({ pub: { ...PUB, usernameChangedAt: { toMillis: () => Date.now() - DAY } } });
+    await pressEnter($('#ep-name'));
+    expect(document.activeElement).toBe($('#ep-bio'));
+    await pressEnter($('#ep-city'));
+    expect(saveProfileDetails).not.toHaveBeenCalled();
+  });
+
+  it('keeps the link check: a bad link blocks Return from saving', async () => {
+    const { saveProfileDetails } = await render();
+    await type($('#ep-link'), 'not a link');
+    await pressEnter($('#ep-city'));
+    expect(saveProfileDetails).not.toHaveBeenCalled();
+  });
+});

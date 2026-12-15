@@ -10,6 +10,7 @@ import { friendlyError } from '../lib/friendlyError';
 import { usePersistentState, readPersisted, writePersisted, clearPersisted } from '../lib/usePersistentState';
 import { SkeletonCard } from '../components/Skeleton';
 import ErrorNotice from '../components/ErrorNotice';
+import { onEnterAdvance } from '../lib/useEnterAdvance';
 
 const EMPTY_DRAFT = { title: '', description: '', steps: '' };
 const draftIsEmpty = (d) => !d || (!d.title?.trim() && !d.description?.trim() && !d.steps?.trim());
@@ -144,7 +145,10 @@ function ReportForm({ user, onSubmit }) {
   };
 
   return (
+    // Return on the title moves on to the next box instead of sending a
+    // half-written form; the boxes below keep Return as a new line (item 18).
     <form
+      onKeyDown={onEnterAdvance}
       onSubmit={(e) => {
         e.preventDefault();
         submit();

@@ -159,3 +159,73 @@ describe('SignInForm draft (onboarding Go Back)', () => {
     expect(container.querySelector('input[name="age-confirmed"]').checked).toBe(true);
   });
 });
+
+// The keyboard's Next / Return key (item 18): Return moves to the next field
+// and submits from the password, instead of submitting a half-filled form.
+describe('SignInForm Return key', () => {
+  const $ = (sel) => container.querySelector(sel);
+  const pressEnter = async (el) => {
+    el.focus();
+    const e = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    await act(async () => {
+      el.dispatchEvent(e);
+    });
+    return e;
+  };
+
+  it('sign-in: Enter on email focuses the password and sends nothing', async () => {
+    const signInEmail = vi.fn(async () => {});
+    await renderForm(signInEmail);
+    await act(async () => type($('#email'), 'a@b.co'));
+    const e = await pressEnter($('#email'));
+    expect(e.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe($('#password'));
+    expect(signInEmail).not.toHaveBeenCalled();
+    expect($('#password').getAttribute('enterkeyhint')).toBe('go');
+  });
+
+  it('sign-in: Enter on the password signs in', async () => {
+    const signInEmail = vi.fn(async () => {});
+    await renderForm(signInEmail);
+    await act(async () => {
+      type($('#email'), 'a@b.co');
+      type($('#password'), 'pw123456');
+    });
+    await pressEnter($('#password'));
+    expect(signInEmail).toHaveBeenCalledWith('a@b.co', 'pw123456');
+  });
+
+  it('sign-up: Enter walks name -> email -> password, then creates the account', async () => {
+    const signUpEmail = vi.fn(async () => ({ user: { uid: 'G' }, switchedToExisting: false }));
+    await renderForm(vi.fn(), { signUpEmail, props: { initialMode: 'signup' } });
+    expect($('#name').getAttribute('enterkeyhint')).toBe('next');
+    expect($('#email').getAttribute('enterkeyhint')).toBe('next');
+    expect($('#password').getAttribute('enterkeyhint')).toBe('go');
+    expect($('#password').getAttribute('autocomplete')).toBe('new-password');
+    await act(async () => {
+      type($('#name'), 'Ann');
+      type($('#email'), 'a@b.co');
+      type($('#password'), 'pw123456');
+      $('input[name="age-confirmed"]').click();
+    });
+    await pressEnter($('#name'));
+    expect(document.activeElement).toBe($('#email'));
+    await pressEnter($('#email'));
+    expect(document.activeElement).toBe($('#password'));
+    expect(signUpEmail).not.toHaveBeenCalled();
+    await pressEnter($('#password'));
+    expect(signUpEmail).toHaveBeenCalledWith('a@b.co', 'pw123456', 'Ann');
+  });
+
+  it('sign-up: Enter on the password keeps the age box required', async () => {
+    const signUpEmail = vi.fn(async () => ({ user: { uid: 'G' }, switchedToExisting: false }));
+    await renderForm(vi.fn(), { signUpEmail, props: { initialMode: 'signup' } });
+    await act(async () => {
+      type($('#name'), 'Ann');
+      type($('#email'), 'a@b.co');
+      type($('#password'), 'pw123456');
+    });
+    await pressEnter($('#password'));
+    expect(signUpEmail).not.toHaveBeenCalled();
+  });
+});
