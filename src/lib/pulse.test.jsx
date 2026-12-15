@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 import { createRoot } from 'react-dom/client';
-import { act, useRef } from 'react';
+import { act, useMemo } from 'react';
 import { pulse, usePulseOnChange, PULSE_REDUCED_MS } from './pulse';
 
 function fakeEl() {
@@ -80,8 +80,7 @@ describe('pulse', () => {
 
 describe('usePulseOnChange', () => {
   function Probe({ on, el, onMount }) {
-    const ref = useRef(el);
-    ref.current = el;
+    const ref = useMemo(() => ({ current: el }), [el]);
     usePulseOnChange(ref, on, { onMount });
     return null;
   }

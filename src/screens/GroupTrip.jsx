@@ -102,7 +102,7 @@ export default function GroupTrip() {
     if (!el) return; // Not in yet: the next update runs this again.
     pulse(el, { scale: 1.03 });
     setJustInvited(null);
-  });
+  }, [justInvited, trip]);
   // A fresh sheet on every open, so a tap during the last one's slide-out
   // opens it instead of being lost (lib/glassMotion.js).
   const [addSheetKey, reopenAddSheet] = useReopenKey();
