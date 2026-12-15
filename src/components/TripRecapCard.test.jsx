@@ -12,7 +12,7 @@ const shareLink = vi.hoisted(() => vi.fn(async () => ({ method: 'web' })));
 vi.mock('../lib/share', () => ({ shareLink }));
 const img = vi.hoisted(() => ({
   createShareImage: vi.fn(async () => new Blob(['png'], { type: 'image/png' })),
-  placePhotoUrls: vi.fn(async (l) => (l?.images?.[0] ? [l.images[0]] : [])),
+  storedPhoto: vi.fn((l) => (l?.images?.[0] ? { urls: [l.images[0]], credit: { author: 'Ana', license: 'CC BY 4.0' } } : null)),
 }));
 vi.mock('../lib/shareImage', () => img);
 
@@ -74,17 +74,16 @@ describe('TripRecapCard share', () => {
 });
 
 describe('TripRecapCard share image (item 20)', () => {
-  it('opens the sheet with the trip, its real stop counts and the first visited stop\'s photo', async () => {
+  it('opens the sheet with the trip, its real stop counts and the first visited stop with a stored photo', async () => {
     URL.createObjectURL = vi.fn(() => 'blob:preview');
     URL.revokeObjectURL = vi.fn();
-    const visited = [{ id: 'vizcaya', name: 'Vizcaya', images: ['https://upload.example/vizcaya.jpg'] }, VISITED[1]];
+    const visited = [VISITED[1], { id: 'vizcaya', name: 'Vizcaya', images: ['https://upload.example/vizcaya.jpg'] }];
     await render({ visitedLandmarks: visited, stopCount: 5 });
     const open = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Share image');
     await act(async () => open.click());
     await act(async () => {});
-    expect(img.placePhotoUrls).toHaveBeenCalledWith(visited[0]);
     expect(img.createShareImage).toHaveBeenCalledWith(
-      expect.objectContaining({ variant: 'trip', title: 'Miami', visited: 2, stops: 5, photoUrls: ['https://upload.example/vizcaya.jpg'] })
+      expect.objectContaining({ variant: 'trip', title: 'Miami', visited: 2, stops: 5, photo: { urls: ['https://upload.example/vizcaya.jpg'], credit: { author: 'Ana', license: 'CC BY 4.0' } } })
     );
     // No points figure on a trip (see TripRecapCard).
     expect(img.createShareImage.mock.calls[0][0].points).toBeUndefined();

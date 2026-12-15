@@ -1,12 +1,15 @@
 import { displayPhotoUrl } from './commonsFilePath';
-import { loadPlacePhoto, peekPlacePhoto } from './placePhoto';
+import { commonsCreditFor } from '../components/CommonsCredit';
 
 // The share image (item 20, 2026-12-15): a 1080 x 1920 story-format PNG for
 // a finished trip, a check-in or your profile, drawn on a canvas (no new
-// dependencies). The background is the place's real photo: its stored image
-// or the place-photo lookup's URL, never anything made up. A photo that
-// won't load, or loads without CORS and would taint the canvas, gives way to
-// a dark branded gradient. Over it: a dark gradient for legibility, white
+// dependencies). The background is the place's own stored photo (Wikimedia
+// Commons and the like), only one whose author and license are on file, and
+// the image then carries its "Photo: <author>, <license>" credit. Never a
+// Google Places photo: Google's terms don't allow sending those out of the
+// app (decision, 2026-12-15). No credited stored photo, or one that won't
+// load or would taint the canvas (no CORS): a dark branded gradient instead,
+// with no credit line. Over the photo: a dark gradient for legibility, white
 // text (design-language: text on a photo is white on a dark gradient), the
 // LH logo and the wordmark. Every number on it is one the caller passes in;
 // a value that's missing leaves its line out, never a guess.
@@ -26,10 +29,18 @@ const LOGO_TOP = 200;
 const LOGO_SIZE = 104;
 const BLOCK_BOTTOM = 1560;
 const FOOTER_BASELINE = 1700;
+const CREDIT_FONT_SIZE = 28;
+const CREDIT_LINE = 36;
 const TEXT_WIDTH = STORY_WIDTH - SIDE * 2;
 const PHOTO_TIMEOUT_MS = 8000;
 
 const KICKER = { trip: 'Trip', checkin: 'Checked in', profile: 'Explorer' };
+
+/** "Photo: <author>, <license>" for a stored photo's credit (as CommonsCredit words it), or null. */
+export function photoCreditText(credit) {
+  if (!credit) return null;
+  return `Photo: ${credit.author || 'Wikimedia Commons'}${credit.license ? `, ${credit.license}` : ''}`;
+}
 
 const isCount = (n) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 const plural = (n, one, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
@@ -98,7 +109,9 @@ export function wrapLines(text, maxWidth, measure, maxLines = 3) {
 /**
  * Where everything goes, before anything is drawn (kept apart from the
  * canvas so it can be tested). `data`:
- *   { variant: 'trip' | 'checkin' | 'profile', title, photoUrls?, date?, ...stats }
+ *   { variant: 'trip' | 'checkin' | 'profile', title, photo?, date?, ...stats }
+ * photo: { urls, credit } from storedPhoto(); its credit is laid out under
+ * the text. Plan again without it when the photo isn't drawn.
  * `measure(font, text)` returns a width in px.
  */
 export function storyPlan(data, measure) {
@@ -120,18 +133,28 @@ export function storyPlan(data, measure) {
   const date = formatStoryDate(data?.date);
   if (date) block.push({ text: date, font: font(400, 38), lineHeight: 52, gapBefore: 12 });
 
+  // The photo's credit, small but legible, right under the block (up to 3 lines).
+  const creditText = photoCreditText(data?.photo?.credit);
+  const creditFont = font(500, CREDIT_FONT_SIZE);
+  const creditLines = creditText ? wrapLines(creditText, TEXT_WIDTH, width(creditFont), 3) : [];
+  if (creditLines.length) {
+    block.push({ text: creditLines[0], font: creditFont, lineHeight: CREDIT_LINE, gapBefore: 24, credit: true });
+    for (const t of creditLines.slice(1)) block.push({ text: t, font: creditFont, lineHeight: CREDIT_LINE, credit: true });
+  }
+
   const height = block.reduce((h, l) => h + (l.gapBefore || 0) + l.lineHeight + (l.gapAfter || 0), 0);
   let y = BLOCK_BOTTOM - height;
   for (const l of block) {
     y += l.gapBefore || 0;
     // Baseline about 0.78 of the way down the line box.
-    texts.push({ text: l.text, x: SIDE, y: Math.round(y + l.lineHeight * 0.78), font: l.font, ...(l.letterSpacing ? { letterSpacing: l.letterSpacing } : {}) });
+    texts.push({ text: l.text, x: SIDE, y: Math.round(y + l.lineHeight * 0.78), font: l.font, ...(l.letterSpacing ? { letterSpacing: l.letterSpacing } : {}), ...(l.credit ? { credit: true } : {}) });
     y += l.lineHeight + (l.gapAfter || 0);
   }
 
   texts.push({ text: SITE_LABEL, x: SIDE, y: FOOTER_BASELINE, font: font(500, 34) });
 
-  const photoUrls = [...new Set((data?.photoUrls || []).filter((u) => typeof u === 'string' && u))];
+  // A photo is only drawn with its credit.
+  const photoUrls = creditLines.length ? [...new Set((data.photo.urls || []).filter((u) => typeof u === 'string' && u))] : [];
   return {
     width: STORY_WIDTH,
     height: STORY_HEIGHT,
@@ -143,17 +166,19 @@ export function storyPlan(data, measure) {
 }
 
 /**
- * The photo URLs to try for a place, best first: its stored photo (through
- * Special:FilePath, as the tiles load it, then the original), else the
- * place-photo lookup's answer. Empty when the place has no real photo.
+ * The place's own stored photo for the share image: { urls, credit } (urls
+ * to try, best first: through Special:FilePath as the tiles load it, then
+ * the original), or null. Only a stored photo whose author and license are
+ * on file (IMAGE_CREDITS or the place's own imageCredits), since it has to
+ * be credited on the image. Never a Google Places photo (Google's terms), so
+ * no lookup is ever made.
  */
-export async function placePhotoUrls(landmark, { lookup = true } = {}) {
-  if (!landmark) return [];
-  const stored = landmark.images?.[0] || landmark.image || null;
-  if (stored) return [...new Set([displayPhotoUrl(stored), stored].filter(Boolean))];
-  let photo = peekPlacePhoto(landmark);
-  if (photo === undefined && lookup) photo = await loadPlacePhoto(landmark).catch(() => null);
-  return photo?.url ? [photo.url] : [];
+export function storedPhoto(landmark) {
+  const stored = landmark?.images?.[0] || null;
+  if (!stored) return null;
+  const credit = commonsCreditFor(landmark, stored);
+  if (!credit) return null;
+  return { urls: [...new Set([displayPhotoUrl(stored), stored].filter(Boolean))], credit };
 }
 
 function browserCanvas(w, h) {
@@ -270,10 +295,13 @@ export async function renderStory(data, deps = {}) {
   const canvas = createCanvas(STORY_WIDTH, STORY_HEIGHT);
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error("Couldn't make the image on this device.");
-  const plan = storyPlan(data, (f, t) => {
+  const measure = (f, t) => {
     ctx.font = f;
     return ctx.measureText(t).width;
-  });
+  };
+  let plan = storyPlan(data, measure);
+  // Without the photo, no credit line: laid out again without it.
+  const planWithoutPhoto = () => storyPlan({ ...data, photo: null }, measure);
 
   const logoP = loadImage(LOGO_SRC).catch(() => null);
   let photo = null;
@@ -283,6 +311,7 @@ export async function renderStory(data, deps = {}) {
   }
   const logo = await logoP;
 
+  if (!photo && plan.photoUrls.length) plan = planWithoutPhoto();
   let usedPhoto = drawStory(ctx, plan, { photo, logo });
   let blob = await canvasToBlob(canvas).catch((e) => {
     if (!usedPhoto) throw e;
@@ -290,6 +319,7 @@ export async function renderStory(data, deps = {}) {
   });
   if (!blob) {
     // The photo tainted the canvas after all: the gradient card instead.
+    plan = planWithoutPhoto();
     usedPhoto = drawStory(ctx, plan, { photo: null, logo });
     blob = await canvasToBlob(canvas);
   }

@@ -153,21 +153,21 @@ the PR that finishes it.
   (`TripRecapCard.jsx`), the "Checked in!" panel (`CheckInReview.jsx`),
   Profile and My Explorer Profile (`profile/ShareProfileImageButton.jsx`).
   `src/lib/shareImage.js` draws a 1080 x 1920 PNG on a canvas (the place's
-  real photo, else a dark gradient card; white text, logo, wordmark);
+  own stored photo with its "Photo: <author>, <license>" credit drawn on
+  it, else a dark gradient card; white text, logo, wordmark);
   `ShareImageSheet.jsx` previews it; `src/lib/shareStories.js` `shareImage`
   sends it (iPhone: a cache file through `@capacitor/share`, deleted after;
   web: Web Share with the file, else a download plus `shareLink`).
+- **Which photos (decision, 2026-12-15):** only a place's stored photo
+  (`images[0]`, Wikimedia Commons and the like) whose author and license are
+  on file (`IMAGE_CREDITS` or the place's `imageCredits`), credited on the
+  image. Never a Google Places photo (Google Maps Platform terms don't allow
+  sending Places content out of the app) and never a community photo; those
+  places, and stored photos with no credit on file, get the gradient card.
 - **Photo CORS:** the image only uses a photo that loads with
-  `crossOrigin='anonymous'`. A host that doesn't send CORS headers gives the
-  gradient card instead. Not checked live which of our photo hosts
-  (Special:FilePath redirects, Google photo URLs, Firebase Storage community
-  photos) allow it.
-- **Google photo terms, to check:** a place with no stored photo uses the
-  Google Places photo the app found. Putting it in a shared image may go
-  past what Google's terms allow for Places photos (display with
-  attribution, no caching). If it does, drop the `loadPlacePhoto` /
-  `peekPlacePhoto` branch in `placePhotoUrls` (shareImage.js) so those
-  places get the gradient card.
+  `crossOrigin='anonymous'`; anything else gives the gradient card. Not
+  checked live whether Commons' Special:FilePath redirect keeps CORS (the
+  original upload.wikimedia.org URL is tried next).
 - **Direct Stories buttons: owner steps.** Built but off
   (`STORIES_DIRECT = false` in `src/lib/featureFlags.js`; on the Test tab's
   Planner launch list). The native half is in the build:

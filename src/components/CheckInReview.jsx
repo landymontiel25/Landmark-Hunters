@@ -31,7 +31,7 @@ import { OFFLINE_HINT, OFFLINE_SAVED_MESSAGE } from '../lib/offlineCheckins';
 import { success as hapticSuccess } from '../lib/haptics';
 import { getRegion } from '../data/regions';
 import { buildLandmarkLink } from '../lib/deepLinks';
-import { createShareImage, placePhotoUrls } from '../lib/shareImage';
+import { createShareImage, storedPhoto } from '../lib/shareImage';
 import ShareImageSheet from './ShareImageSheet';
 
 // Pops up the moment "Check In" is tapped -- nothing is claimed yet. Tapping
@@ -467,8 +467,9 @@ export default function CheckInReview() {
                 )}
               </div>
             )}
-            {/* The story-format image (item 20): the place's photo, its name
-                and the points this check-in paid (none shown when it paid none). */}
+            {/* The story-format image (item 20): the place's own stored photo
+                with its credit (never Google's), its name and the points this
+                check-in paid (none shown when it paid none). */}
             {!ratingOnly && !offlineSaved && (
               <button type="button" className="btn btn-ghost btn-block" style={{ marginTop: 12 }} onClick={() => setImageOpen(true)} disabled={tipBusy}>
                 Share image
@@ -479,14 +480,14 @@ export default function CheckInReview() {
               const regionId = place.regionId ?? place.region;
               return (
                 <ShareImageSheet
-                  getImage={async () =>
+                  getImage={() =>
                     createShareImage({
                       variant: 'checkin',
                       title: place.name,
                       points: celebration?.points > 0 ? celebration.points : undefined,
                       city: getRegion(regionId)?.name,
                       date: postedAt || Date.now(),
-                      photoUrls: await placePhotoUrls(place),
+                      photo: storedPhoto(place),
                     })
                   }
                   share={{

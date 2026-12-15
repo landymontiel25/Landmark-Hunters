@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { shareLink } from '../lib/share';
-import { createShareImage, placePhotoUrls } from '../lib/shareImage';
+import { createShareImage, storedPhoto } from '../lib/shareImage';
 import ShareImageSheet from './ShareImageSheet';
 
 // A shareable "wrapped"-style summary of one city's trip so far: how many
@@ -80,9 +80,9 @@ export default function TripRecapCard({ regionName, visitedLandmarks, stopCount,
         <button className="btn btn-primary btn-block" style={{ marginTop: 16 }} onClick={share} disabled={sharing}>
           {'\u{1F4E4}'} Share
         </button>
-        {/* The story-format image (item 20): the first visited stop's photo,
-            the trip, its stops. Still no points figure (see above). Once a stop's
-            been visited. */}
+        {/* The story-format image (item 20): the first visited stop with a
+            credited stored photo (never Google's), the trip, its stops.
+            Still no points figure (see above). Once a stop's been visited. */}
         {visitedLandmarks.length > 0 && (
           <button type="button" className="btn btn-ghost btn-block" style={{ marginTop: 8 }} onClick={() => setImageOpen(true)}>
             Share image
@@ -90,14 +90,14 @@ export default function TripRecapCard({ regionName, visitedLandmarks, stopCount,
         )}
         {imageOpen && (
           <ShareImageSheet
-            getImage={async () =>
+            getImage={() =>
               createShareImage({
                 variant: 'trip',
                 title: regionName,
                 visited: visitedLandmarks.length,
                 stops: stopCount,
                 date: new Date(),
-                photoUrls: await placePhotoUrls(visitedLandmarks[0]),
+                photo: visitedLandmarks.map(storedPhoto).find(Boolean) || null,
               })
             }
             share={{

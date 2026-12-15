@@ -1,15 +1,19 @@
 // @vitest-environment jsdom
 // The share image (item 20): a 1080 x 1920 PNG with only the real data it's
-// given, the place's real photo when it loads with CORS, else the gradient.
+// given, the place's own stored photo (credited on the image) when it loads
+// with CORS, else the gradient. Never a Google Places photo.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const h = vi.hoisted(() => ({ peek: undefined, load: null }));
+// Any use of the Google photo lookup fails the test.
+const google = vi.hoisted(() => ({ peek: vi.fn(), load: vi.fn() }));
 vi.mock('./placePhoto', () => ({
-  peekPlacePhoto: () => h.peek,
-  loadPlacePhoto: (...a) => h.load(...a),
+  peekPlacePhoto: (...a) => google.peek(...a),
+  loadPlacePhoto: (...a) => google.load(...a),
+  placePhotoKey: () => null,
 }));
 
-import { createShareImage, placePhotoUrls, renderStory, storyPlan, storyStatLines, wrapLines, LOGO_SRC, STORY_HEIGHT, STORY_WIDTH } from './shareImage';
+import { createShareImage, photoCreditText, renderStory, storedPhoto, storyPlan, storyStatLines, wrapLines, LOGO_SRC, STORY_HEIGHT, STORY_WIDTH } from './shareImage';
+import { IMAGE_CREDITS } from '../data/imageCredits';
 
 // A canvas stand-in: records what's drawn, measures 20 px per character.
 function fakeCanvas({ taintOnFirstExport = false } = {}) {
@@ -60,9 +64,13 @@ function deps({ photo = 'ok', taint = false } = {}) {
 const measure = (_font, t) => String(t).length * 20;
 const textsOf = (plan) => plan.texts.map((t) => t.text);
 
+const CREDIT = { author: 'Ana Pérez', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', pageUrl: 'https://commons.wikimedia.org/wiki/File:Vizcaya.jpg' };
+const PHOTO = { urls: ['https://upload.example/vizcaya.jpg'], credit: CREDIT };
+const CREDIT_LINE = 'Photo: Ana Pérez, CC BY-SA 4.0';
+
 beforeEach(() => {
-  h.peek = undefined;
-  h.load = vi.fn(async () => null);
+  google.peek.mockClear();
+  google.load.mockClear();
 });
 
 describe('storyPlan', () => {
@@ -107,8 +115,36 @@ describe('storyPlan', () => {
     for (const t of plan.texts.slice(1, -1)) expect(t.y).toBeLessThan(footer.y);
   });
 
-  it('keeps only real photo URLs', () => {
-    expect(storyPlan({ title: 'x', photoUrls: ['https://a/1.jpg', '', null, 'https://a/1.jpg'] }, measure).photoUrls).toEqual(['https://a/1.jpg']);
+  it('keeps only real photo URLs, and only for a credited photo', () => {
+    expect(storyPlan({ title: 'x', photo: { urls: ['https://a/1.jpg', '', null, 'https://a/1.jpg'], credit: CREDIT } }, measure).photoUrls).toEqual(['https://a/1.jpg']);
+    expect(storyPlan({ title: 'x', photo: { urls: ['https://a/1.jpg'], credit: null } }, measure).photoUrls).toEqual([]);
+  });
+
+  it("lays out the photo's credit under the text, above the footer", () => {
+    const plan = storyPlan({ variant: 'checkin', title: 'Vizcaya', points: 100, photo: PHOTO }, measure);
+    const credit = plan.texts.filter((t) => t.credit);
+    expect(credit.map((t) => t.text)).toEqual([CREDIT_LINE]);
+    const footer = plan.texts[plan.texts.length - 1];
+    const points = plan.texts.find((t) => t.text === '+100 points');
+    expect(credit[0].y).toBeGreaterThan(points.y);
+    expect(credit[0].y).toBeLessThan(footer.y);
+    // Legible: 28 px on a 1080 px wide story.
+    expect(credit[0].font).toMatch(/28px/);
+  });
+
+  it('a long credit wraps whole, up to three lines', () => {
+    const long = { ...CREDIT, author: 'A photographer with a very long name and a studio name after it, and more' };
+    const plan = storyPlan({ title: 'x', photo: { urls: ['u'], credit: long } }, measure);
+    const credit = plan.texts.filter((t) => t.credit);
+    expect(credit.length).toBeGreaterThan(1);
+    expect(credit.length).toBeLessThanOrEqual(3);
+    for (const t of credit) expect(measure(t.font, t.text)).toBeLessThanOrEqual(STORY_WIDTH - 80 * 2);
+  });
+
+  it('words the credit as the app does', () => {
+    expect(photoCreditText(CREDIT)).toBe(CREDIT_LINE);
+    expect(photoCreditText({ author: '', license: 'Public domain' })).toBe('Photo: Wikimedia Commons, Public domain');
+    expect(photoCreditText(null)).toBeNull();
   });
 });
 
@@ -126,7 +162,7 @@ describe('wrapLines', () => {
 describe('renderStory', () => {
   it('builds a 1080 x 1920 PNG over the place photo, asked for with CORS', async () => {
     const { fake, logoImg, d } = deps();
-    const { blob, usedPhoto } = await renderStory({ variant: 'checkin', title: 'Vizcaya', points: 100, photoUrls: ['https://upload.example/vizcaya.jpg'] }, d);
+    const { blob, usedPhoto } = await renderStory({ variant: 'checkin', title: 'Vizcaya', points: 100, photo: PHOTO }, d);
     expect(d.createCanvas).toHaveBeenCalledWith(STORY_WIDTH, STORY_HEIGHT);
     expect(fake.canvas.width).toBe(1080);
     expect(fake.canvas.height).toBe(1920);
@@ -144,12 +180,16 @@ describe('renderStory', () => {
     const texts = fake.calls.filter((c) => c.op === 'fillText');
     expect(new Set(texts.map((t) => t.fillStyle))).toEqual(new Set(['#FFFFFF']));
     expect(texts.map((t) => t.text)).toEqual(expect.arrayContaining(['Vizcaya', '+100 points', 'Landmark Hunters']));
+    // The stored photo is credited on the image.
+    expect(texts.map((t) => t.text)).toContain(CREDIT_LINE);
   });
 
   it('falls back to the gradient card when the photo fails to load', async () => {
     const { fake, logoImg, d } = deps({ photo: 'fail' });
-    const { blob, usedPhoto } = await renderStory({ variant: 'checkin', title: 'Vizcaya', photoUrls: ['https://a/1.jpg', 'https://a/2.jpg'] }, d);
+    const { blob, usedPhoto } = await renderStory({ variant: 'checkin', title: 'Vizcaya', photo: { urls: ['https://a/1.jpg', 'https://a/2.jpg'], credit: CREDIT } }, d);
     expect(usedPhoto).toBe(false);
+    // No photo, no credit line.
+    expect(fake.calls.filter((c) => c.op === 'fillText').map((c) => c.text)).not.toContain(CREDIT_LINE);
     expect(blob.type).toBe('image/png');
     // Both candidates tried, then nothing but the logo drawn as an image.
     expect(d.loadImage).toHaveBeenCalledWith('https://a/2.jpg', { crossOrigin: true });
@@ -159,10 +199,11 @@ describe('renderStory', () => {
 
   it('redraws with the gradient when the photo taints the canvas', async () => {
     const { fake, d } = deps({ taint: true });
-    const { blob, usedPhoto } = await renderStory({ variant: 'checkin', title: 'Vizcaya', photoUrls: ['https://no-cors.example/p.jpg'] }, d);
+    const { blob, usedPhoto, plan } = await renderStory({ variant: 'checkin', title: 'Vizcaya', photo: { urls: ['https://no-cors.example/p.jpg'], credit: CREDIT } }, d);
     expect(usedPhoto).toBe(false);
     expect(blob.type).toBe('image/png');
     expect(fake.canvas.toBlob).toHaveBeenCalledTimes(2);
+    expect(plan.texts.some((t) => t.credit)).toBe(false);
   });
 
   it('never loads a photo it was not given (the profile card)', async () => {
@@ -173,23 +214,36 @@ describe('renderStory', () => {
   });
 });
 
-describe('placePhotoUrls', () => {
-  it("a stored photo first (as the tiles load it, then the original)", async () => {
+describe('storedPhoto', () => {
+  it("a stored photo with its credit on file (as the tiles load it, then the original)", () => {
     const src = 'https://upload.wikimedia.org/wikipedia/commons/a/ab/Vizcaya.jpg';
-    const urls = await placePhotoUrls({ name: 'Vizcaya', images: [src] });
-    expect(urls[urls.length - 1]).toBe(src);
-    expect(urls[0]).toMatch(/Special:FilePath/);
-    expect(h.load).not.toHaveBeenCalled();
+    const photo = storedPhoto({ name: 'Vizcaya', images: [src], imageCredits: { [src]: CREDIT } });
+    expect(photo.credit).toEqual(CREDIT);
+    expect(photo.urls[photo.urls.length - 1]).toBe(src);
+    expect(photo.urls[0]).toMatch(/Special:FilePath/);
   });
 
-  it("else the place-photo lookup's photo, else nothing", async () => {
-    h.peek = { url: 'https://photos.example/known.jpg' };
-    expect(await placePhotoUrls({ name: 'A', lat: 1, lng: 2 })).toEqual(['https://photos.example/known.jpg']);
-    h.peek = undefined;
-    h.load = vi.fn(async () => ({ url: 'https://photos.example/looked-up.jpg' }));
-    expect(await placePhotoUrls({ name: 'B', lat: 1, lng: 2 })).toEqual(['https://photos.example/looked-up.jpg']);
-    h.peek = null; // a definite "no photo"
-    expect(await placePhotoUrls({ name: 'C', lat: 1, lng: 2 })).toEqual([]);
-    expect(await placePhotoUrls(null)).toEqual([]);
+  it("reads the catalog's credits (IMAGE_CREDITS)", () => {
+    const [src, credit] = Object.entries(IMAGE_CREDITS)[0];
+    expect(storedPhoto({ name: 'x', images: [src] })).toEqual({ urls: [src], credit });
+  });
+
+  it('no stored photo, or one with no credit on file: nothing (the gradient card)', () => {
+    expect(storedPhoto({ name: 'B', lat: 1, lng: 2 })).toBeNull();
+    expect(storedPhoto({ name: 'C', images: ['https://example.com/uncredited.jpg'] })).toBeNull();
+    expect(storedPhoto(null)).toBeNull();
+  });
+
+  it('never asks for, or uses, a Google Places photo', async () => {
+    google.peek.mockReturnValue({ url: 'https://lh3.googleusercontent.com/places/abc' });
+    google.load.mockResolvedValue({ url: 'https://lh3.googleusercontent.com/places/abc' });
+    const place = { name: 'No stored photo', lat: 25.74, lng: -80.21 };
+    expect(storedPhoto(place)).toBeNull();
+    const { d } = deps();
+    await renderStory({ variant: 'checkin', title: place.name, photo: storedPhoto(place) }, d);
+    expect(google.peek).not.toHaveBeenCalled();
+    expect(google.load).not.toHaveBeenCalled();
+    expect(d.loadImage.mock.calls.map((c) => c[0])).toEqual([LOGO_SRC]);
+    expect(d.loadImage.mock.calls.some((c) => /google/.test(c[0]))).toBe(false);
   });
 });
