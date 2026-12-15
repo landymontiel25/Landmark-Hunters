@@ -1,9 +1,33 @@
+import { execSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { defineConfig, configDefaults } from 'vitest/config'
 import react from '@vitejs/plugin-react'
+
+// The web build's version and build, read from the real build rather than
+// typed by hand (src/lib/appVersion.js shows them in Settings). The build is
+// the short commit: Vercel's VERCEL_GIT_COMMIT_SHA, else the local git HEAD,
+// else 'dev' (no git, e.g. a tarball build).
+function buildSha() {
+  const vercel = process.env.VERCEL_GIT_COMMIT_SHA
+  if (vercel) return vercel.slice(0, 7)
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() || 'dev'
+  } catch {
+    return 'dev'
+  }
+}
+
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  // Vitest reads this same config, so tests see the same globals.
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    __APP_BUILD__: JSON.stringify(buildSha()),
+    __APP_BUILD_DATE__: JSON.stringify(new Date().toISOString()),
+  },
   test: {
     // Agent/worktree copies of the repo live under .claude/; they are not part
     // of this project's suite.

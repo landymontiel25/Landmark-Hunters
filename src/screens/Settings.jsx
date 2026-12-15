@@ -31,7 +31,7 @@ import { useToast, runOptimistic } from '../lib/ToastContext';
 import { friendlyError } from '../lib/friendlyError';
 import { usePersistentState, readPersisted } from '../lib/usePersistentState';
 import { API_BASE } from '../lib/apiBase';
-import { version as APP_VERSION } from '../../package.json';
+import { getAppVersion, initialAppVersion, formatAppVersion } from '../lib/appVersion';
 import { SettingsSection, SettingsGroup, LinkRow, ButtonRow, ValueRow, SwitchRow, BlockRow } from '../components/settings/SettingsList';
 import { EDIT_PROFILE_PATH } from '../lib/routes';
 import { Capacitor } from '@capacitor/core';
@@ -89,6 +89,16 @@ export default function Settings() {
     useAuth();
   const { myProfile, reload: reloadFriends } = useFriends();
   const { theme, toggleTheme } = useTheme();
+  // The real build's version: the installed bundle in the app, the build-time
+  // values on the web (src/lib/appVersion.js).
+  const [appVersion, setAppVersion] = useState(initialAppVersion);
+  useEffect(() => {
+    let live = true;
+    getAppVersion().then((v) => live && setAppVersion(v));
+    return () => {
+      live = false;
+    };
+  }, []);
   const { units, mode, setMode, autoCountry } = useUnits();
   // Only the iOS app can vibrate, so the switch shows only there.
   const [hapticsOn, setHapticsOn] = useHapticsSetting();
@@ -686,7 +696,7 @@ export default function Settings() {
         <SettingsGroup>
           <LinkRow to="/legal?section=terms" title="Terms of Service" />
           <LinkRow to="/legal?section=privacy" title="Privacy Policy" />
-          <ValueRow title="Version" value={APP_VERSION} />
+          <ValueRow title="Version" value={appVersion ? formatAppVersion(appVersion) : '…'} />
         </SettingsGroup>
         {canUseAdminMode && (
           <SettingsGroup

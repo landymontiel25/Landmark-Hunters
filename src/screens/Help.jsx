@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import { goBack } from '../lib/goBack';
 import { useAuth } from '../lib/AuthContext';
 import { CONTACT_EMAIL, supportMailto } from '../lib/support';
-import { version as APP_VERSION } from '../../package.json';
+import { getAppVersion, initialAppVersion, versionWithBuild } from '../lib/appVersion';
 import { SettingsSection, SettingsGroup, LinkRow } from '../components/settings/SettingsList';
 import { HELP_FAQ } from './helpFaq';
 import './Settings.css';
@@ -65,7 +65,18 @@ export default function Help() {
       return next;
     });
 
-  const mailto = supportMailto({ version: APP_VERSION, platform: platformName(), uid: user?.uid });
+  // The real build's version and build (src/lib/appVersion.js), so a support
+  // email names the exact build. In the app it lands a moment after open.
+  const [appVersion, setAppVersion] = useState(initialAppVersion);
+  useEffect(() => {
+    let live = true;
+    getAppVersion().then((v) => live && setAppVersion(v));
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const mailto = supportMailto({ version: versionWithBuild(appVersion), platform: platformName(), uid: user?.uid });
 
   return (
     <div className="st help">
