@@ -58,6 +58,7 @@ import { MallStoresSection } from '../components/MallStores';
 // place. Tips are still written after a verified check-in.
 const SHOW_TIPS_SECTION = false;
 import DirectionsButton from '../components/DirectionsButton';
+import { success as hapticSuccess } from '../lib/haptics';
 import ShareLandmarkButton from '../components/ShareLandmarkButton';
 import SaveLandmarkButton, { ItinerarySheet } from '../components/SaveLandmarkButton';
 import PhotoOfferCard from '../components/PhotoOfferCard';
@@ -673,6 +674,7 @@ function LandmarkDetailBody() {
       // Kept on this phone and sent again on its own (ratingQueue.js). The
       // form and draft stay as they are until it lands.
       setSaving(false);
+      hapticSuccess();
       setSaveMsg(res.photoQueued ? RATING_QUEUED_WITH_PHOTOS_MESSAGE : res.photosDropped ? RATING_QUEUED_PHOTOS_MESSAGE : RATING_QUEUED_MESSAGE);
       return;
     }
@@ -682,6 +684,7 @@ function LandmarkDetailBody() {
     setPhotoPreviews([]);
     setJustEdited(wasEdit);
     setSubmitted(true);
+    hapticSuccess();
     // A photo that didn't upload waits on this phone and goes up on its own
     // (photoQueue.js): nothing to try again.
     setSaveMsg(res?.photoQueued ? RATING_PHOTO_QUEUED_MESSAGE : res?.photoFailed ? "Rating saved, but your photo couldn't upload. Photos must be under 8 MB." : null);

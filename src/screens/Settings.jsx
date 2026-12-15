@@ -34,6 +34,8 @@ import { API_BASE } from '../lib/apiBase';
 import { version as APP_VERSION } from '../../package.json';
 import { SettingsSection, SettingsGroup, LinkRow, ButtonRow, ValueRow, SwitchRow, BlockRow } from '../components/settings/SettingsList';
 import { EDIT_PROFILE_PATH } from '../lib/routes';
+import { Capacitor } from '@capacitor/core';
+import { useHapticsSetting } from '../lib/haptics';
 import './Settings.css';
 
 const PROVIDER_NAMES = { password: 'Email and password', 'google.com': 'Google', 'apple.com': 'Apple' };
@@ -88,6 +90,9 @@ export default function Settings() {
   const { myProfile, reload: reloadFriends } = useFriends();
   const { theme, toggleTheme } = useTheme();
   const { units, mode, setMode, autoCountry } = useUnits();
+  // Only the iOS app can vibrate, so the switch shows only there.
+  const [hapticsOn, setHapticsOn] = useHapticsSetting();
+  const showHaptics = Capacitor.isNativePlatform();
   const { canUseAdminMode } = useAdminMode();
   const toast = useToast();
   const uid = user?.uid;
@@ -612,6 +617,11 @@ export default function Settings() {
         <SettingsGroup label="Appearance" footer={<p>{theme === 'dark' ? 'Dark mode is on.' : 'Light mode is on.'}</p>}>
           <SwitchRow title="Dark Mode" checked={theme === 'dark'} onChange={toggleTheme} />
         </SettingsGroup>
+        {showHaptics && (
+          <SettingsGroup label="Feel">
+            <SwitchRow title="Haptics" detail="Light taps when you press buttons" checked={hapticsOn} onChange={setHapticsOn} />
+          </SettingsGroup>
+        )}
       </SettingsSection>
 
       <SettingsSection id="taste" title="Your taste">

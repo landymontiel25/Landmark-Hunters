@@ -28,6 +28,7 @@ import MissionPanel from './MissionPanel';
 import MissionResult from './MissionResult';
 import { missionFor } from '../lib/missionAnswerQueue';
 import { OFFLINE_HINT, OFFLINE_SAVED_MESSAGE } from '../lib/offlineCheckins';
+import { success as hapticSuccess } from '../lib/haptics';
 
 // Pops up the moment "Check In" is tapped -- nothing is claimed yet. Tapping
 // Post is what actually registers the check-in (via commitCheckIn) and awards
@@ -237,6 +238,8 @@ export default function CheckInReview() {
     }
     if (result?.queuedOffline) {
       if (rateable) clearPersisted(draftKey);
+      // Saved on this phone counts: it syncs on its own.
+      hapticSuccess();
       setOfflineSaved(true);
       setPosted(true);
       setPostedAt(Date.now());
@@ -253,6 +256,8 @@ export default function CheckInReview() {
     // is a bonus save that runs in the background; a failure there shows up
     // as a small note under the already-posted success panel, it never
     // delays or reads as "check-in failed" when it actually succeeded.
+    // One success buzz for the check-in; the rating save below doesn't add another.
+    hapticSuccess();
     setPosted(true);
     setPostedAt(Date.now());
     setBlast(!ratingOnly);

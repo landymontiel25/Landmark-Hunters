@@ -15,7 +15,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-async function renderSettings({ signedOut = false, providers = ['password'], isGuest = false, canUseAdminMode = false, resetPassword = vi.fn(async () => {}) } = {}) {
+async function renderSettings({ signedOut = false, providers = ['password'], isGuest = false, canUseAdminMode = false, resetPassword = vi.fn(async () => {}), native = false } = {}) {
   const user = signedOut
     ? null
     : isGuest
@@ -27,7 +27,7 @@ async function renderSettings({ signedOut = false, providers = ['password'], isG
         metadata: { creationTime: '2026-03-04T12:00:00Z' },
         providerData: providers.map((providerId) => ({ providerId })),
       };
-  vi.doMock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false }, registerPlugin: () => ({}) }));
+  vi.doMock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => native }, registerPlugin: () => ({}) }));
   vi.doMock('../lib/AuthContext', () => ({
     useAuth: () => ({
       user,
@@ -205,5 +205,32 @@ describe('Settings layout', () => {
     expect(rowByTitle('Signed in with').querySelector('.st-value').textContent).toMatch(/Guest/);
     expect(rowByTitle('Email')).toBeUndefined();
     expect(rowTitles(sections().at(-1)).at(-1)).toBe('Sign Out');
+  });
+
+  it('has no Haptics switch on the web, which cannot vibrate', async () => {
+    await renderSettings();
+    expect(rowByTitle('Haptics')).toBeUndefined();
+  });
+
+  it('in the iOS app, the Haptics switch is on by default and remembers being turned off', async () => {
+    localStorage.removeItem('lh.haptics');
+    await renderSettings({ native: true });
+    const row = rowByTitle('Haptics');
+    expect(rowTitles(section('game'))).toContain('Haptics');
+    expect(row.textContent).toContain('Light taps when you press buttons');
+    const input = row.querySelector('input[role="switch"]');
+    expect(input.checked).toBe(true);
+    await act(async () => input.click());
+    expect(input.checked).toBe(false);
+    expect(localStorage.getItem('lh.haptics')).toBe('0');
+    const { hapticsOn } = await import('../lib/haptics');
+    expect(hapticsOn()).toBe(false);
+
+    // Opening Settings again shows it still off.
+    container.remove();
+    document.body.innerHTML = '';
+    await renderSettings({ native: true });
+    expect(rowByTitle('Haptics').querySelector('input').checked).toBe(false);
+    localStorage.removeItem('lh.haptics');
   });
 });

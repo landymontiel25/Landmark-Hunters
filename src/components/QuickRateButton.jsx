@@ -13,6 +13,7 @@ import { initialRating } from './initialRating';
 import { useDisagreementAsk } from '../lib/useDisagreementAsk';
 import { useToast } from '../lib/ToastContext';
 import { RATING_QUEUED_MESSAGE } from '../lib/ratingQueue';
+import { success as hapticSuccess } from '../lib/haptics';
 
 // A "Rate" pill next to a landmark's name (map popup, Landmarks list,
 // itinerary card). Shows for every rateable landmark, checked into or not:
@@ -71,6 +72,7 @@ export default function QuickRateButton({ landmark }) {
         // Kept on this phone and sent again on its own (ratingQueue.js); the
         // draft stays so reopening shows the picks.
         toast.show(RATING_QUEUED_MESSAGE);
+        hapticSuccess();
         setSaving(false);
         setOpen(false);
         return;
@@ -82,6 +84,7 @@ export default function QuickRateButton({ landmark }) {
       return;
     }
     clearPersisted(draftKey);
+    hapticSuccess();
     setSaving(false);
     setOpen(false);
     reloadRatings().catch(() => {});

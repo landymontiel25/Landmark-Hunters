@@ -14,6 +14,7 @@ afterEach(() => {
 
 const submit = vi.fn(async () => {});
 const reload = vi.fn(async () => {});
+const hapticSuccess = vi.fn();
 
 const review = (id) => [id, { landmarkId: id, ratingTier: 'worth-trying' }];
 
@@ -29,6 +30,7 @@ async function renderStep({ myReviews = {}, claimedMap = {}, loaded = true, coor
     useUnits: () => ({ units: 'imperial' }),
   }));
   vi.doMock('../lib/reviews', () => ({ submitReview: submit }));
+  vi.doMock('../lib/haptics', () => ({ success: hapticSuccess }));
   vi.doMock('./LandmarkThumb', () => ({ default: () => null }));
   const { default: Step } = await import('./OnboardingRateStep.jsx');
   container = document.createElement('div');
@@ -66,6 +68,16 @@ describe('OnboardingRateStep', () => {
     expect(arg.landmark.name).toBe(first);
     expect(el.textContent).toContain('1 of 10');
     expect(cardName(el)).not.toBe(first);
+  });
+
+  it('gives a success buzz for each saved rating and none for a failed one', async () => {
+    const { el } = await renderStep();
+    await click(button(el, 'Ok'));
+    expect(hapticSuccess).toHaveBeenCalledTimes(1);
+    submit.mockRejectedValueOnce(new Error('offline'));
+    await click(button(el, 'Ok'));
+    expect(submit).toHaveBeenCalledTimes(2);
+    expect(hapticSuccess).toHaveBeenCalledTimes(1);
   });
 
   it('"Haven\'t been / not sure" skips the place without writing or counting', async () => {

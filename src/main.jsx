@@ -14,6 +14,7 @@ import { capturePendingReferralFromUrl, routeReferralLinkToSignup } from './lib/
 import { registerOfflineServiceWorker } from './lib/offlineMap';
 import { watchForNewVersion } from './lib/versionCheck';
 import { applyStoredTheme } from './lib/useTheme';
+import { installHapticTaps } from './lib/haptics';
 import { ensurePlacePacks } from './lib/placePacks';
 import { isDashboardPath } from './dashboard/isDashboardPath';
 import DashboardRoot from './dashboard/LazyDashboardRoot.jsx';
@@ -33,6 +34,8 @@ if (!onDashboard) {
 }
 registerOfflineServiceWorker();
 watchForNewVersion();
+// A light tap on every button, tab and row in the iOS app (haptics.js).
+if (!onDashboard) installHapticTaps();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

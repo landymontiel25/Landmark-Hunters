@@ -11,6 +11,7 @@ import { TIERS } from '../lib/ratingFlow';
 import { MIN_RATINGS_FOR_PICKS } from '../lib/nearbyPicks';
 import { onboardingRateQueue } from '../lib/onboardingRatePicks';
 import { friendlyError } from '../lib/friendlyError';
+import { success as hapticSuccess } from '../lib/haptics';
 import LandmarkThumb from './LandmarkThumb';
 import ErrorNotice from './ErrorNotice';
 
@@ -83,6 +84,7 @@ export default function OnboardingRateStep({ lovedTags = [], onDone, onLater }) 
         rating: { tier, fromOnboarding: true },
       }, { source: 'onboarding' });
       setAdded((a) => [...a, place.id]);
+      hapticSuccess();
       reload().catch(() => {});
     } catch (e) {
       setError(e);

@@ -257,6 +257,7 @@ export default function FriendsPanel() {
             <div
               key={f.friend}
               className="friend-row"
+              data-haptic
               style={{ cursor: 'pointer' }}
               onClick={() => setOpenFriend({ uid: f.friend, name: f.friendName })}
             >
