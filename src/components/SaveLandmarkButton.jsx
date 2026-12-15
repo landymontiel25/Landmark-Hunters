@@ -8,6 +8,7 @@ import { useFavorites } from '../lib/FavoritesContext';
 import { FAVORITE_NOTE_MAX } from '../lib/favorites';
 import { getRegion } from '../data/regions';
 import { addGroupPlace, listMyGroupTrips, removeGroupPlace, toggleGroupLandmark } from '../lib/groupTrips';
+import IconSwap from './IconSwap';
 
 // The bookmark, outlined until the place is saved, then filled.
 export function BookmarkIcon({ filled = false, size = 20 }) {
@@ -49,7 +50,11 @@ export default function SaveLandmarkButton({ landmark, regionId, className = 'sh
         aria-label={saved ? `Saved. Change how ${landmark.name} is saved` : `Save ${landmark.name}`}
         title={saved ? 'Saved' : 'Save'}
       >
-        <BookmarkIcon filled={saved} />
+        <IconSwap
+          decorative
+          state={saved ? 'filled' : 'outline'}
+          icons={{ outline: <BookmarkIcon />, filled: <BookmarkIcon filled /> }}
+        />
       </button>
       {open && <SaveSheet landmark={landmark} regionId={regionId} onClose={() => setOpen(false)} />}
     </>
@@ -82,7 +87,18 @@ function SaveSheet({ landmark, regionId, onClose }) {
     <div className="tabs save-sheet-tabs" role="tablist" aria-label="How to save">
       {[
         { id: 'itinerary', label: '\u{1F5FA}\u{FE0F} Itinerary' },
-        { id: 'favorites', label: `${isFavorite(regionId, landmark.id) ? '\u{2705}' : '\u{2B50}'} Favorites` },
+        {
+          id: 'favorites',
+          label: (
+            <>
+              <IconSwap
+                state={isFavorite(regionId, landmark.id) ? 'on' : 'off'}
+                icons={{ off: '\u{2B50}', on: '\u{2705}' }}
+              />{' '}
+              Favorites
+            </>
+          ),
+        },
       ].map((t) => (
         <button
           key={t.id}
@@ -192,7 +208,9 @@ function FavoriteSection({ landmark, regionId }) {
           {'\u{2B50}'} {on ? 'In your Favorites' : 'Add to Favorites'}
           <span className="save-sheet-row-sub">Find it again anywhere, with a note</span>
         </span>
-        <span className="save-sheet-mark">{on ? '\u{2713}' : '+'}</span>
+        <span className="save-sheet-mark">
+          <IconSwap state={on ? 'on' : 'off'} icons={{ off: '+', on: '\u{2713}' }} />
+        </span>
       </button>
       <textarea
         className="rating-comment save-sheet-note"
@@ -287,7 +305,9 @@ export function ItinerarySheet({ landmark, regionId, onClose, head, before = nul
         {text}
         {sub && <span className="save-sheet-row-sub">{sub}</span>}
       </span>
-      <span className="save-sheet-mark">{on ? '\u{2713}' : '+'}</span>
+      <span className="save-sheet-mark">
+        <IconSwap state={on ? 'on' : 'off'} icons={{ off: '+', on: '\u{2713}' }} />
+      </span>
     </button>
   );
   const cityName = (rid) => getRegion(rid)?.name || '';

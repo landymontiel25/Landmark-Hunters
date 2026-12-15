@@ -266,6 +266,15 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   row highlights at once and fades out on release.
 - **State change** (chip select): 200 ms `cubic-bezier(0.2, 0, 0, 1)` on
   color and background only.
+- **Icon swap** (`src/components/IconSwap.jsx`, `motion-iconswap.css`): an
+  icon that changes state never pops. Both icons sit stacked in one box, so
+  nothing beside them moves; the old one fades to 0, scales to 0.8 and
+  blurs 3 px while the new one comes in from there, 180 ms ease-out. Blur
+  only on small icons. Nothing animates on first mount. Hidden icons are
+  aria-hidden, so a button's name reads as before. Used on the save
+  bookmark, the save sheet's Favorites tab and row marks, the Rate pill and
+  the check-in button (pin to hourglass). Reduced motion: a 120 ms
+  opacity-only crossfade (it overrides the global 0.01ms rule on purpose).
 - **Selection pills** (tab bar, segmented control): the pill springs to the
   choice (damping 1, response 0.32). A second tap mid-slide retargets it.
   One shared hook, `src/lib/useSlidingPill.js`, for the lab and the live

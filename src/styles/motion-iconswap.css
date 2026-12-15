@@ -1,0 +1,53 @@
+/* Icon swap (principle 3, design-language §8): an icon that changes state
+   crossfades through a brief blur, never pops. Every state is stacked in one
+   grid cell (IconSwap.jsx), so the box keeps one size and nothing shifts.
+   Transitions only run once data-animate is set, after the first change, so
+   nothing animates on mount. Blur stays on these small icons only. */
+.icon-swap {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  line-height: 1;
+}
+
+.icon-swap > .icon-swap-item {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon-swap > .icon-swap-item[data-active='false'] {
+  opacity: 0;
+  transform: scale(0.8);
+  filter: blur(3px);
+}
+
+.icon-swap > .icon-swap-item[data-active='true'] {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+.icon-swap[data-animate] > .icon-swap-item {
+  transition:
+    opacity 180ms cubic-bezier(0, 0, 0.2, 1),
+    transform 180ms cubic-bezier(0, 0, 0.2, 1),
+    filter 180ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+/* Reduced motion: no scale, no blur, a calm 120 ms opacity crossfade. The
+   global rule in theme.css cuts every transition to 0.01ms with !important;
+   this more specific !important wins for the icon swap only, on purpose. */
+@media (prefers-reduced-motion: reduce) {
+  .icon-swap > .icon-swap-item[data-active] {
+    transform: none;
+    filter: none;
+  }
+
+  .icon-swap[data-animate] > .icon-swap-item {
+    transition-property: opacity !important;
+    transition-duration: 120ms !important;
+    transition-timing-function: ease-out !important;
+  }
+}
