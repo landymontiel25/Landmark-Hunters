@@ -206,7 +206,23 @@ A 4 pt grid.
 - Between sections: **28**. Section heading to its content: **12**.
 - Inside a card: **12** (row padding **14** top and bottom).
 - Between cards in a row: **12**. Between chips: **8**.
-- Tap targets at least **44 x 44**.
+- Tap targets at least **44 x 44** (Fitts's law, UI feel principle 8): every
+  button, link, chip and handle, and the main action of a screen big.
+  - Keep the look, grow the hit area: `position: relative` on the control and
+    an empty `::after` with `position: absolute` and a negative `inset`. The
+    overlay is a tap on the control, and nothing reflows. The rules live in
+    `src/styles/motion-targets.css` (ux-3.css and MaprHome.css have older
+    ones for `.btn-sm`, `.score-chip` and Mapr's chips).
+  - The inset counts from the padding box: a control with a 1px border needs
+    1px more (a 30 pt control: `inset: -8px`, not `-7px`).
+  - Two controls side by side each take half the gap, never more, so neither
+    steals the other's taps. Never cover a card, a photo or a scroll area
+    that has its own tap or swipe; a drag handle's overlay keeps
+    `touch-action: none`.
+  - Where a parent clips (`overflow: hidden`, like a segmented control's
+    track) or the control is a form field (`<select>` has no `::after`),
+    grow the control itself to 44. Do that too for a primary action that
+    looks too small (Check In, 36 -> 44).
 - No boxes inside boxes: a section is a heading and content on the white
   page, divided by space or one hairline, not a card around a list of cards.
 
@@ -580,6 +596,8 @@ Use these before making a new one. Each has a class in `NewUILab.css`.
 - [ ] Gold appears only for Mapr, the one main action, and progress.
 - [ ] Inter only; sizes from the type table.
 - [ ] 16 pt gutter, 4 pt grid, pills for every button.
+- [ ] Every tap target hits at least 44 x 44 (an overlay if it looks
+      smaller, §5), without overlapping its neighbours.
 - [ ] Ratings only as Google's line (rating, review count, labeled Google)
       beside the separate Landmark Hunters average (owner, 2026-12-08); no
       prices, hours, opinion words; every fact has a source.

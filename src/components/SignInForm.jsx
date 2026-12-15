@@ -219,6 +219,7 @@ export default function SignInForm({ onSignedUp, onSwitchedToExisting, initialMo
                 cursor: 'pointer',
                 fontSize: '1.1rem',
                 padding: 8,
+                minWidth: 44,
                 color: 'var(--color-parchment-dim)',
               }}
             >
@@ -336,7 +337,7 @@ export default function SignInForm({ onSignedUp, onSwitchedToExisting, initialMo
       </button>
 
       <p style={{ textAlign: 'center', marginTop: 18, fontSize: '0.78rem' }}>
-        <Link to="/legal" style={{ color: 'var(--color-parchment-dim)' }}>
+        <Link to="/legal" className="signin-legal-link" style={{ color: 'var(--color-parchment-dim)' }}>
           Privacy Policy & Terms of Service
         </Link>
       </p>

@@ -1337,7 +1337,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
             </button>
           ) : (
             <p className="screen-subtitle" style={{ margin: '10px 0 0' }}>
-              <Link to="/profile">Sign in</Link> to plan this with friends.
+              <Link to="/profile" className="it-signin-link">Sign in</Link> to plan this with friends.
             </p>
           )}
           {showAddMember && (
