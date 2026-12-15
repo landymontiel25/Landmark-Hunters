@@ -116,12 +116,31 @@ html[data-theme] body .bottom-nav a {
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
-  transition: background 200ms cubic-bezier(0.2, 0, 0, 1), color 200ms cubic-bezier(0.2, 0, 0, 1);
+  transition: color 200ms cubic-bezier(0.2, 0, 0, 1);
 }
+/* The active tab keeps its gold text and icon; its highlight is the one
+   sliding pill below, not a background of its own. */
 html[data-theme] body .bottom-nav a.active {
-  background: var(--nl-gold-soft);
+  background: transparent;
   color: var(--nl-gold-text);
   font-weight: 600;
+}
+html[data-theme] body .bottom-nav-track > a {
+  position: relative;
+  z-index: 1;
+}
+/* One pill under the active tab, sized and moved by useSlidingPill
+   (transform only, springs; docs/design-language.md §8). */
+html[data-theme] body .bottom-nav-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 999px;
+  background: var(--nl-gold-soft);
+  pointer-events: none;
+  transform-origin: left center;
+  will-change: transform;
 }
 /* Every emoji in the same 26 pt box, so they line up and read as one set. */
 html[data-theme] body .bottom-nav .nav-icon {

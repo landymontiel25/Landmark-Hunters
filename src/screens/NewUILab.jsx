@@ -5,6 +5,7 @@ import { NAV_ITEMS } from '../components/BottomNav';
 import { SPRING, Spring, VelocityTracker, project, rubberband } from './newUISpring';
 import './NewUILab.css';
 import { safeHref } from '../lib/safeHref';
+import useSlidingPill from '../lib/useSlidingPill';
 
 // The real Mapr tab, exactly as it is in the app (owner, 2026-11-14).
 const Mapr = lazy(() => import('./Mapr'));
@@ -134,53 +135,8 @@ function ProgressRing({ found, total, size = 56, count = true }) {
   );
 }
 
-// A pill that slides to the selected item ([data-on="true"]) on a
-// critically damped spring. A second tap mid-slide retargets from where
-// the pill is, so it never jumps.
-function useSlidingPill(wrapRef, pillRef, key) {
-  const spring = useRef(null);
-  const place = (animate) => {
-    const wrap = wrapRef.current;
-    const pill = pillRef.current;
-    const on = wrap?.querySelector('[data-on="true"]');
-    if (!pill) return;
-    if (!on) {
-      pill.style.opacity = '0';
-      return;
-    }
-    pill.style.opacity = '';
-    pill.style.width = `${on.offsetWidth}px`;
-    pill.style.height = `${on.offsetHeight}px`;
-    pill.style.top = `${on.offsetTop}px`;
-    if (!spring.current) spring.current = new Spring(on.offsetLeft, (x) => (pill.style.transform = `translateX(${x}px)`));
-    if (animate) spring.current.to(on.offsetLeft, SPRING.tab);
-    else spring.current.set(on.offsetLeft);
-  };
-  const placeRef = useRef(place);
-  useLayoutEffect(() => {
-    placeRef.current = place;
-  });
-  useLayoutEffect(() => {
-    placeRef.current(spring.current != null);
-  }, [key]);
-  // When the control itself changes size (full screen, a hidden tab shown
-  // again), jump the pill into place; a real selection change animates.
-  useEffect(() => {
-    const wrap = wrapRef.current;
-    if (!wrap || typeof ResizeObserver === 'undefined') return undefined;
-    let width = wrap.offsetWidth;
-    const ro = new ResizeObserver(() => {
-      if (wrap.offsetWidth === width) return;
-      width = wrap.offsetWidth;
-      placeRef.current(false);
-    });
-    ro.observe(wrap);
-    return () => {
-      ro.disconnect();
-      spring.current?.stop();
-    };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- refs are stable
-}
+// The sliding selection pill (useSlidingPill) lives in src/lib, shared
+// with the live app's bottom tab bar.
 
 // Segmented control: one choice of a few (HIG: at most about five on
 // iPhone, equal widths, nouns).
