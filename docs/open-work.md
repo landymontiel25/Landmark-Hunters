@@ -147,6 +147,49 @@ the PR that finishes it.
 - **Not built:** group trips aren't indexed.
 - **Not checked:** a phone or simulator (search, tap warm and cold, sign-out
   removal). Only a simulator compile check was run.
+## Share image and Stories (2026-12-15, direct Stories NOT on yet)
+
+- **What shipped (item 20):** a "Share image" button on the Trip Recap card
+  (`TripRecapCard.jsx`), the "Checked in!" panel (`CheckInReview.jsx`),
+  Profile and My Explorer Profile (`profile/ShareProfileImageButton.jsx`).
+  `src/lib/shareImage.js` draws a 1080 x 1920 PNG on a canvas (the place's
+  real photo, else a dark gradient card; white text, logo, wordmark);
+  `ShareImageSheet.jsx` previews it; `src/lib/shareStories.js` `shareImage`
+  sends it (iPhone: a cache file through `@capacitor/share`, deleted after;
+  web: Web Share with the file, else a download plus `shareLink`).
+- **Photo CORS:** the image only uses a photo that loads with
+  `crossOrigin='anonymous'`. A host that doesn't send CORS headers gives the
+  gradient card instead. Not checked live which of our photo hosts
+  (Special:FilePath redirects, Google photo URLs, Firebase Storage community
+  photos) allow it.
+- **Google photo terms, to check:** a place with no stored photo uses the
+  Google Places photo the app found. Putting it in a shared image may go
+  past what Google's terms allow for Places photos (display with
+  attribution, no caching). If it does, drop the `loadPlacePhoto` /
+  `peekPlacePhoto` branch in `placePhotoUrls` (shareImage.js) so those
+  places get the gradient card.
+- **Direct Stories buttons: owner steps.** Built but off
+  (`STORIES_DIRECT = false` in `src/lib/featureFlags.js`; on the Test tab's
+  Planner launch list). The native half is in the build:
+  `ios/App/App/StoriesSharePlugin.swift` (JS name `StoriesShare`, registered
+  in `MainViewController.swift`) and `LSApplicationQueriesSchemes`
+  (`instagram-stories`, `facebook-stories`) in Info.plist. To turn it on:
+  1. developers.facebook.com > My Apps > Create App (type: Business or
+     Consumer, any name, e.g. "Landmark Hunters"). No review is needed just
+     to share to Stories.
+  2. Copy the app's **App ID** (App settings > Basic).
+  3. In the app settings, add the iOS platform with bundle ID
+     `com.landmarkhunters.app`.
+  4. Set `META_APP_ID = '<the App ID>'` and `STORIES_DIRECT = true` in
+     `src/lib/featureFlags.js`, and take the "Share to Instagram Stories and
+     Facebook Stories (direct)" entry off `src/screens/plannerList.js`.
+  5. Build to a phone with Instagram (and Facebook) installed, open a
+     check-in's Share image: the sheet should show "Share to Instagram
+     Stories" (and "Share to Facebook Stories"); tapping it should open the
+     story editor with the picture as the background.
+- **Not checked:** a phone (share sheet with a file, Stories), the website's
+  download path in Safari and Chrome, and screenshots of the sheet in light
+  and dark mode.
 
 ## Links that open the right screen (2026-12-15, universal links NOT on yet)
 

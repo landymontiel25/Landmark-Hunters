@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { shareLink } from '../lib/share';
+import { createShareImage, placePhotoUrls } from '../lib/shareImage';
+import ShareImageSheet from './ShareImageSheet';
 
 // A shareable "wrapped"-style summary of one city's trip so far: how many
 // of the planned stops got visited, and which. No points figure: what a
@@ -7,9 +9,12 @@ import { shareLink } from '../lib/share';
 // "visits x 100" would overstate it.
 // `getLink` (signed in, not a guest): resolves to the trip's share link
 // (landmarkhunters.com/i/<id>), or null; without one it shares just the text.
-export default function TripRecapCard({ regionName, visitedLandmarks, onClose, getLink }) {
+// `stopCount`: how many stops the trip has, for the share image's
+// "3 of 5 stops visited" (item 20); without it the image says "3 stops visited".
+export default function TripRecapCard({ regionName, visitedLandmarks, stopCount, onClose, getLink }) {
   const [shareMsg, setShareMsg] = useState(null);
   const [sharing, setSharing] = useState(false);
+  const [imageOpen, setImageOpen] = useState(false);
   // Messages show inside the card, under its Share button.
   const note = {
     show: (message) => {
@@ -75,6 +80,34 @@ export default function TripRecapCard({ regionName, visitedLandmarks, onClose, g
         <button className="btn btn-primary btn-block" style={{ marginTop: 16 }} onClick={share} disabled={sharing}>
           {'\u{1F4E4}'} Share
         </button>
+        {/* The story-format image (item 20): the first visited stop's photo,
+            the trip, its stops. Still no points figure (see above). Once a stop's
+            been visited. */}
+        {visitedLandmarks.length > 0 && (
+          <button type="button" className="btn btn-ghost btn-block" style={{ marginTop: 8 }} onClick={() => setImageOpen(true)}>
+            Share image
+          </button>
+        )}
+        {imageOpen && (
+          <ShareImageSheet
+            getImage={async () =>
+              createShareImage({
+                variant: 'trip',
+                title: regionName,
+                visited: visitedLandmarks.length,
+                stops: stopCount,
+                date: new Date(),
+                photoUrls: await placePhotoUrls(visitedLandmarks[0]),
+              })
+            }
+            share={{
+              title: 'Landmark Hunters',
+              text: `My ${regionName} trip on Landmark Hunters`,
+              url: getLink ? () => getLink() : undefined,
+            }}
+            onClose={() => setImageOpen(false)}
+          />
+        )}
         {shareMsg && (
           <p className="screen-subtitle" style={{ textAlign: 'center', marginTop: 8, marginBottom: 0 }}>
             {shareMsg}

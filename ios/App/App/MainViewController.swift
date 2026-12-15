@@ -6,5 +6,6 @@ class MainViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(MaprStorePlugin())
         bridge?.registerPluginInstance(SpotlightPlugin())
+        bridge?.registerPluginInstance(StoriesSharePlugin())
     }
 }

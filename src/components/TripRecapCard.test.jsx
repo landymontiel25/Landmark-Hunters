@@ -10,6 +10,11 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const shareLink = vi.hoisted(() => vi.fn(async () => ({ method: 'web' })));
 vi.mock('../lib/share', () => ({ shareLink }));
+const img = vi.hoisted(() => ({
+  createShareImage: vi.fn(async () => new Blob(['png'], { type: 'image/png' })),
+  placePhotoUrls: vi.fn(async (l) => (l?.images?.[0] ? [l.images[0]] : [])),
+}));
+vi.mock('../lib/shareImage', () => img);
 
 import TripRecapCard from './TripRecapCard';
 
@@ -65,5 +70,31 @@ describe('TripRecapCard share', () => {
     const btn = await render();
     await act(async () => btn.click());
     expect(container.textContent).toContain('Copied. Paste it in a text, email or anywhere.');
+  });
+});
+
+describe('TripRecapCard share image (item 20)', () => {
+  it('opens the sheet with the trip, its real stop counts and the first visited stop\'s photo', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:preview');
+    URL.revokeObjectURL = vi.fn();
+    const visited = [{ id: 'vizcaya', name: 'Vizcaya', images: ['https://upload.example/vizcaya.jpg'] }, VISITED[1]];
+    await render({ visitedLandmarks: visited, stopCount: 5 });
+    const open = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Share image');
+    await act(async () => open.click());
+    await act(async () => {});
+    expect(img.placePhotoUrls).toHaveBeenCalledWith(visited[0]);
+    expect(img.createShareImage).toHaveBeenCalledWith(
+      expect.objectContaining({ variant: 'trip', title: 'Miami', visited: 2, stops: 5, photoUrls: ['https://upload.example/vizcaya.jpg'] })
+    );
+    // No points figure on a trip (see TripRecapCard).
+    expect(img.createShareImage.mock.calls[0][0].points).toBeUndefined();
+    const sheet = document.body.querySelector('.share-image-sheet');
+    expect(sheet.querySelector('.share-image-preview')).not.toBeNull();
+    expect([...sheet.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Share image', 'Cancel']);
+  });
+
+  it('has no Share image button before any stop is visited', async () => {
+    await render({ visitedLandmarks: [] });
+    expect([...container.querySelectorAll('button')].some((b) => b.textContent === 'Share image')).toBe(false);
   });
 });
