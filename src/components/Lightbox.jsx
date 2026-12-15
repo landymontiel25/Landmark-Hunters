@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import PlacePhotoCredit from './PlacePhotoCredit';
 import CommonsCredit from './CommonsCredit';
 import { Spring, SPRING, prefersReducedMotion, rubberband } from '../lib/fluidSpring';
+import { closeTarget, flipClip, flipTransform, mixView, viewTransform } from '../lib/lightboxFlip';
 
 // Full-screen photo viewer: solid black, above everything (header and nav
 // hidden), and the page behind it can't scroll while it's open. Pinch to zoom
@@ -35,33 +36,8 @@ function rubber(value, min, max, dim) {
   if (value > max) return max + rubberband(value - max, dim);
   return value;
 }
+
 const FADE_MS = 150;
-
-// FLIP: the translate (of the centers) and the scale that put the photo,
-// laid out at `to`, exactly over the thumbnail at `from`. Cover, not
-// contain: the thumbnail shows a centered crop, so the photo starts at the
-// size where that crop lines up pixel for pixel. Both are { left, top,
-// width, height } in screen px; null when either has no size.
-export function flipTransform(from, to) {
-  if (!from || !to || !(from.width > 0) || !(from.height > 0) || !(to.width > 0) || !(to.height > 0)) return null;
-  return {
-    x: from.left + from.width / 2 - (to.left + to.width / 2),
-    y: from.top + from.height / 2 - (to.top + to.height / 2),
-    s: Math.max(from.width / to.width, from.height / to.height),
-  };
-}
-
-// The photo's place p of the way (0..1) from `a` to `b`.
-export function mixView(a, b, p) {
-  return { x: a.x + (b.x - a.x) * p, y: a.y + (b.y - a.y) * p, s: a.s + (b.s - a.s) * p };
-}
-
-export const viewTransform = (v) => `translate3d(${v.x}px, ${v.y}px, 0) scale(${v.s})`;
-
-// Any part of the rect inside the viewport.
-export function rectOnScreen(r, vw, vh) {
-  return !!r && r.width > 0 && r.height > 0 && r.left < vw && r.top < vh && r.left + r.width > 0 && r.top + r.height > 0;
-}
 
 // Where the thumbnail is now: an element is measured each time (it may have
 // moved or left the page), a rect is taken as given.
@@ -94,6 +70,10 @@ export default function Lightbox({ src, alt = 'Photo', credit = null, commonsCre
 
   // Lock the page: iOS ignores overflow:hidden on body, so pin the body
   // in place at the current scroll offset and put it back on close.
+  // ('lightbox-open' says a lightbox is up, for modalA11y. The header and tab
+  // bar are hidden by 'lightbox-covered' instead, only while the photo fully
+  // covers the page: hiding the sticky header reflows the page 76 px, which
+  // the flight to and from the thumbnail must never see.)
   useEffect(() => {
     if (!src) return;
     const y = window.scrollY;
@@ -110,7 +90,7 @@ export default function Lightbox({ src, alt = 'Photo', credit = null, commonsCre
       document.body.style.top = top;
       document.body.style.width = width;
       document.body.style.overflow = overflow;
-      document.body.classList.remove('lightbox-open');
+      document.body.classList.remove('lightbox-open', 'lightbox-covered');
       window.removeEventListener('keydown', onKey);
       window.scrollTo(0, y);
     };
@@ -138,16 +118,25 @@ export default function Lightbox({ src, alt = 'Photo', credit = null, commonsCre
   // The open/close flight: p 0 (at the thumbnail, nothing behind) to 1
   // (centered, black behind). from: the photo's place at p 0 (null: no
   // thumbnail to grow from, so it fades); end: its place at p 1.
-  const flight = useRef({ p: 1, from: null, end: { x: 0, y: 0, s: 1 }, spring: null, waiting: false, fade: null });
+  // clip: flipClip for `from`. open: heading for (or at) p 1.
+  const flight = useRef({ p: 1, from: null, clip: null, end: { x: 0, y: 0, s: 1 }, spring: null, waiting: false, fade: null, open: false });
+  const setFrom = (thumb, layout, target) => {
+    const f = flight.current;
+    f.from = target;
+    f.clip = target ? flipClip(thumb, layout, target.s) : null;
+  };
+  const cover = (on) => document.body.classList.toggle('lightbox-covered', on);
   const paint = (p) => {
     const f = flight.current;
     f.p = p;
     const k = Math.min(1, Math.max(0, p));
     rootRef.current?.style.setProperty('--lb-p', String(k));
+    if (k >= 1 && f.open) cover(true);
     const img = imgRef.current;
     if (!img) return;
     img.style.transform = viewTransform(f.from ? mixView(f.from, f.end, p) : f.end);
     img.style.opacity = f.from || k >= 1 ? '' : String(k);
+    img.style.clipPath = f.from && f.clip && k < 1 ? `inset(${f.clip.y * (1 - k)}px ${f.clip.x * (1 - k)}px)` : '';
   };
   const springFor = () => {
     const f = flight.current;
@@ -176,7 +165,9 @@ export default function Lightbox({ src, alt = 'Photo', credit = null, commonsCre
     if (!f.waiting) return;
     f.waiting = false;
     if (f.p < 0.5) {
-      f.from = flipTransform(originRect(last.current.origin), layoutRect());
+      const thumb = originRect(last.current.origin);
+      const layout = layoutRect();
+      setFrom(thumb, layout, flipTransform(thumb, layout));
       paint(f.p);
     }
   };
@@ -185,14 +176,23 @@ export default function Lightbox({ src, alt = 'Photo', credit = null, commonsCre
   useLayoutEffect(() => {
     const f = flight.current;
     const root = rootRef.current;
+    f.open = !!src;
+    // Closing: the page goes back to the layout the thumbnail was measured
+    // in before anything is measured again.
+    if (!src) cover(false);
     if (prefersReducedMotion()) {
       f.spring?.stop();
-      f.from = null;
+      setFrom(null, null, null);
       f.fade?.cancel?.();
       f.fade = null;
       if (src) {
+        // The header hides once the fade has covered the page.
+        f.open = false;
         paint(1);
-        root?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, easing: 'ease-out' });
+        f.open = true;
+        const a = root?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, easing: 'ease-out' });
+        if (a) a.onfinish = () => f.open && cover(true);
+        else cover(true);
       } else if (root && typeof root.animate === 'function') {
         const a = root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_MS, easing: 'ease-out', fill: 'forwards' });
         f.fade = a;
@@ -210,7 +210,8 @@ export default function Lightbox({ src, alt = 'Photo', credit = null, commonsCre
         // else as soon as it loads.
         f.end = { x: 0, y: 0, s: 1 };
         const to = layoutRect();
-        f.from = flipTransform(originRect(last.current.origin), to);
+        const thumb = originRect(last.current.origin);
+        setFrom(thumb, to, flipTransform(thumb, to));
         f.waiting = !to;
         spring.set(0);
       }
@@ -219,13 +220,20 @@ export default function Lightbox({ src, alt = 'Photo', credit = null, commonsCre
       // Back into the thumbnail if it's on screen, else fade where it is.
       f.waiting = false;
       f.end = { x: viewRef.current.x, y: viewRef.current.y, s: viewRef.current.s };
-      const r = originRect(last.current.origin);
-      f.from = rectOnScreen(r, window.innerWidth, window.innerHeight) ? flipTransform(r, layoutRect()) : null;
+      const thumb = originRect(last.current.origin);
+      const layout = layoutRect();
+      setFrom(thumb, layout, closeTarget(thumb, layout, window.innerWidth, window.innerHeight));
       spring.to(0, { ...SPRING.sheet, done: finishClose });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src]);
-  useEffect(() => () => flight.current.spring?.stop(), []);
+  useEffect(
+    () => () => {
+      flight.current.spring?.stop();
+      document.body.classList.remove('lightbox-covered');
+    },
+    []
+  );
 
   if (!shownSrc) return null;
   const cur = src ? { src, alt, credit, commonsCredit } : { src: shownSrc, ...last.current };

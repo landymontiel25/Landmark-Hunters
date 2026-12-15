@@ -71,6 +71,7 @@ import { fanOutStops } from '../lib/fanOutPins';
 import { useReopenKey } from '../lib/glassMotion';
 import { scrollBehavior } from '../lib/scrollMotion';
 import { navigateWithTransition } from '../lib/viewTransition';
+import { warmScreen } from '../lib/screenWarm';
 
 const ROUTE_BLUE = '#2b7fff';
 // Turn-by-turn's actual route, once directions are up -- distinct from the
@@ -286,6 +287,8 @@ const routeOrderKey = (route) => route.map((s) => s.id).join('|');
 const wantsPlanner = (search) => new URLSearchParams(search || '').get('plan') === '1';
 
 function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
+  // The landmark page is ready before a card is tapped (screenWarm.js).
+  useEffect(() => warmScreen('landmarkDetail'), []);
   const tripActions = useTrip();
   const {
     trip,

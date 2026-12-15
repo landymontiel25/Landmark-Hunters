@@ -40,7 +40,7 @@ import { markPhotoSeen, revealPhoto, watchForReveal } from '../lib/maskReveal';
 // (maskReveal.js, 260 ms); a swap keeps its crossfade, a gallery's other
 // slides and a photo that loads off screen just appear. A hero that opens
 // the lightbox fades in instead, so every part of it takes the tap.
-export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', swipeable = false, myPhotos, onImageClick, heroRef }) {
+export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', swipeable = false, myPhotos, onImageClick, heroName }) {
   // The landmark page's photo (lg) fills the width up to 640px by 460px
   // (owner, 2026-10-18: "make the picture bigger"). A phone can't go wider,
   // so there it grows taller instead (0.9 of its width).
@@ -209,7 +209,8 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
   }
 
   return (
-    <div ref={heroRef} className={`postcard ${rotate === 'r' ? 'rot-r' : ''}`}>
+    // heroName: the view-transition-name a tapped card's photo grows into.
+    <div className={`postcard ${rotate === 'r' ? 'rot-r' : ''}`} style={heroName ? { viewTransitionName: heroName } : undefined}>
       {body}
       {isStored && size !== 'sm' && creditFor(source, gallery ? images[shownIdx] : shown) && (
         <CommonsCredit credit={creditFor(source, gallery ? images[shownIdx] : shown)} subject={borrowed(gallery ? images[shownIdx] : shown)} className="place-photo-credit-caption" />

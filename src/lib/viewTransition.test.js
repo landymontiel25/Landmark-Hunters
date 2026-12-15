@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { createElement, useRef } from 'react';
+import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { navigateWithTransition, pendingHeroName, useHeroTarget, HERO_NAME, RUNNING_CLASS } from './viewTransition';
+import { navigateWithTransition, pendingHeroName, useHeroName, resetViewTransitionState, HERO_NAME, RUNNING_CLASS, REPEAT_MS } from './viewTransition';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -34,6 +34,8 @@ function fakeTransitions() {
 }
 
 afterEach(() => {
+  resetViewTransitionState();
+  vi.useRealTimers();
   delete document.startViewTransition;
   delete window.matchMedia;
   document.body.innerHTML = '';
@@ -119,14 +121,55 @@ describe('navigateWithTransition', () => {
   });
 });
 
-describe('useHeroTarget', () => {
+describe('a double tap opens the page once', () => {
+  it('ignores a second tap while a transition is in flight', async () => {
+    const t = fakeTransitions();
+    const navigate = vi.fn();
+    const el = card();
+    navigateWithTransition(navigate, '/x', { el });
+    navigateWithTransition(navigate, '/x', { el });
+    expect(document.startViewTransition).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledTimes(1);
+    t.finish();
+    await new Promise((r) => setTimeout(r, 0));
+    // Once it's done, the next tap works again.
+    navigateWithTransition(navigate, '/y', { el });
+    expect(navigate).toHaveBeenCalledTimes(2);
+  });
+
+  it('plain path: the same place twice within the window is one navigate', () => {
+    vi.useFakeTimers();
+    const navigate = vi.fn();
+    navigateWithTransition(navigate, '/x', {});
+    navigateWithTransition(navigate, '/x', {});
+    expect(navigate).toHaveBeenCalledTimes(1);
+    // A different place is a new tap.
+    navigateWithTransition(navigate, '/y', {});
+    expect(navigate).toHaveBeenCalledTimes(2);
+    vi.advanceTimersByTime(REPEAT_MS + 10);
+    navigateWithTransition(navigate, '/y', {});
+    expect(navigate).toHaveBeenCalledTimes(3);
+  });
+
+  it('never stays locked if a transition never reports back', () => {
+    vi.useFakeTimers();
+    fakeTransitions();
+    const navigate = vi.fn();
+    const el = card();
+    navigateWithTransition(navigate, '/x', { el });
+    vi.advanceTimersByTime(2100);
+    navigateWithTransition(navigate, '/y', { el });
+    expect(navigate).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('useHeroName', () => {
   function Hero() {
-    const ref = useRef(null);
-    useHeroTarget(ref);
-    return createElement('div', { ref, id: 'hero' });
+    const name = useHeroName();
+    return createElement('div', { id: 'hero', style: name ? { viewTransitionName: name } : undefined });
   }
 
-  it('takes the name while a transition runs, and lets it go after', async () => {
+  it('renders the name in the same flush as the navigate, and drops it after', async () => {
     const t = fakeTransitions();
     const host = document.createElement('div');
     document.body.appendChild(host);
@@ -135,6 +178,7 @@ describe('useHeroTarget', () => {
     let heroNameAtCapture = null;
     const navigate = () => {
       act(() => root.render(createElement(Hero)));
+      // No effect has to run first: it's in the DOM right away.
       heroNameAtCapture = document.getElementById('hero').style.viewTransitionName;
     };
     navigateWithTransition(navigate, '/x', { el });
@@ -142,7 +186,7 @@ describe('useHeroTarget', () => {
     // Never two elements with the name at once.
     expect(el.style.viewTransitionName).toBe('');
     t.finish();
-    await new Promise((r) => setTimeout(r, 0));
+    await act(async () => new Promise((r) => setTimeout(r, 0)));
     expect(document.getElementById('hero').style.viewTransitionName).toBe('');
     act(() => root.unmount());
   });

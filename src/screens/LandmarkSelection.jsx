@@ -34,6 +34,7 @@ import DirectionsButton from '../components/DirectionsButton';
 import LandmarkThumb from '../components/LandmarkThumb';
 import Lightbox from '../components/Lightbox';
 import { navigateWithTransition } from '../lib/viewTransition';
+import { warmScreen } from '../lib/screenWarm';
 import { commonsCreditFor } from '../components/CommonsCredit';
 import ShareLandmarkButton from '../components/ShareLandmarkButton';
 import SaveLandmarkButton from '../components/SaveLandmarkButton';
@@ -431,6 +432,8 @@ const LandmarkRow = memo(function LandmarkRow({
 // forMeLab: the Test tab's copy (Planner launch), the same list locked on
 // For Me, with no subtabs.
 export default function LandmarkSelection({ forMeLab = false } = {}) {
+  // The landmark page is ready before a card is tapped (screenWarm.js).
+  useEffect(() => warmScreen('landmarkDetail'), []);
   const {
     trip,
     toggleLandmark,

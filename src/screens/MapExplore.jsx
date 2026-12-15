@@ -67,6 +67,7 @@ import GoogleMapAttribution from '../components/GoogleMapAttribution';
 import MapPopupRating from '../components/ratings/MapPopupRating';
 import { MallStoresLine } from '../components/MallStores';
 import { navigateWithTransition } from '../lib/viewTransition';
+import { warmScreen } from '../lib/screenWarm';
 import { PICKS_SHEET_H, distanceUnitLabel, optionToMiles } from '../lib/nearbyPicks';
 
 
@@ -467,6 +468,8 @@ const areaFlashStyle = (kind) => {
 };
 
 export default function MapExplore({ experiments = false }) {
+  // The landmark page is ready before a card is tapped (screenWarm.js).
+  useEffect(() => warmScreen('landmarkDetail'), []);
   const { toggleLandmark, removeLandmark, getRegionSelection, trip, mapFocus, mapFocusPoint, setMapFocusPoint, mapFocusStops, reorderLandmarks } = useTrip();
   const { user, firebaseEnabled, claimedMap, checkingIn, checkIn } = useCheckIn();
   const { adminMode } = useAdminMode();

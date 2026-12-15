@@ -315,24 +315,32 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   the next view, never a hard cut. A landmark card's photo (the list, a map
   pin's card, an itinerary stop) grows into the landmark page's hero photo
   with the View Transitions API (`src/lib/viewTransition.js`:
-  `navigateWithTransition(navigate, to, { el })` and `useHeroTarget(ref)`;
+  `navigateWithTransition(navigate, to, { el })` and `useHeroName()`;
   CSS in `src/styles/motion-expand.css`). Only one element carries the
   `lm-hero` name at a time: the tapped photo while the old screen is
-  captured, the page's postcard while the new one is. The photo's box moves
+  captured, the page's postcard while the new one is. The postcard renders
+  with the name inline, never from an effect (WebKit captures the new
+  screen the moment the navigate's flushSync returns). The list, the map
+  and the itinerary warm the landmark page's lazy screen on mount
+  (`src/lib/screenWarm.js`) so even the first tap has a page to grow into. The photo's box moves
   on a critically damped spring sampled into `linear()` (about 320 ms); the
   rest of the page crossfades in 180 ms and its own page-in fade steps
   aside. Navigation is never delayed (the capture is one frame) and always
   happens exactly once: no support, Reduce Motion, or any error means a
-  plain navigate. Back is the usual fade (the list restores its scroll after
+  plain navigate, and a second tap while a transition runs (or the same
+  place again within 400 ms) is ignored. Back is the usual fade (the list restores its scroll after
   the page is drawn, so a reverse morph would land on the wrong card). A
   photo opened full-screen (Lightbox) grows from its thumbnail by FLIP:
-  the photo starts over the thumbnail (cover-sized, so its crop lines up),
-  one spring (damping 1, response 0.34) carries it to the center and fades
+  the photo starts over the thumbnail (cover-sized, so its crop lines up,
+  and clipped to the thumbnail's box, opening up as it flies), one spring (damping 1, response 0.34) carries it to the center and fades
   the black in behind it. Closing flies it back into the thumbnail if
   that's still on screen, else fades it; the page is usable at once and the
   photo on its way home takes no taps. A close or reopen mid-flight turns
-  around from where it is; a touch while it grows lands it. Reduce Motion:
-  a 150 ms opacity crossfade.
+  around from where it is; a touch while it grows lands it. The header and
+  tab bar hide (`body.lightbox-covered`) only once the photo fully covers
+  the page, and come back before the trip home is measured: hiding the
+  sticky header reflows the page, which would send the photo home to the
+  wrong place. Reduce Motion: a 150 ms opacity crossfade.
 - **Sheets:** a grabber, a medium and a large detent, Cancel and swipe down
   to close. Drag 1:1, rubber-band past the top, land on the detent nearest
   the projected point. No overshoot (damping 1, response 0.34) unless the

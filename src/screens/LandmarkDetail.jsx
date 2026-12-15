@@ -40,7 +40,7 @@ import RatingFlow from '../components/RatingFlow';
 import { RATING_QUEUED_MESSAGE, RATING_QUEUED_PHOTOS_MESSAGE, RATING_QUEUED_WITH_PHOTOS_MESSAGE } from '../lib/ratingQueue';
 import MyCommentEditor from '../components/MyCommentEditor';
 import LandmarkPostcard from '../components/LandmarkPostcard';
-import { useHeroTarget } from '../lib/viewTransition';
+import { useHeroName } from '../lib/viewTransition';
 import Lightbox from '../components/Lightbox';
 import { commonsCreditFor } from '../components/CommonsCredit';
 import ReviewReplies from '../components/ReviewReplies';
@@ -145,8 +145,7 @@ function LandmarkDetailBody() {
   const { region: regionId, id } = useParams();
   const navigate = useNavigate();
   // A card's photo that was tapped grows into this one (viewTransition.js).
-  const heroRef = useRef(null);
-  useHeroTarget(heroRef);
+  const heroName = useHeroName();
   // Set when you arrived from a check-ins gallery: the gallery's full order
   // plus this landmark's position in it, so the header can offer ‹ › to
   // step through your check-ins one by one.
@@ -1064,7 +1063,7 @@ function LandmarkDetailBody() {
         </div>
       </div>
 
-      <LandmarkPostcard key={`postcard-${photoRev}`} landmark={landmark} size="lg" swipeable myPhotos={myPhotos} onImageClick={openPhoto} heroRef={heroRef} />
+      <LandmarkPostcard key={`postcard-${photoRev}`} landmark={landmark} size="lg" swipeable myPhotos={myPhotos} onImageClick={openPhoto} heroName={heroName} />
 
       {offerUrl && (
         <PhotoOfferCard

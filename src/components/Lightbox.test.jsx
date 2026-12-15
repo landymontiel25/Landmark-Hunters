@@ -2,7 +2,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import Lightbox, { flipTransform, mixView, rectOnScreen, viewTransform } from './Lightbox';
+import Lightbox from './Lightbox';
+import { flipTransform, flipClip, closeTarget, mixView, rectOnScreen, viewTransform } from '../lib/lightboxFlip';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 window.scrollTo = () => {};
@@ -119,6 +120,22 @@ describe('Lightbox grows out of its thumbnail', () => {
     expect(rectOnScreen(null, 390, 844)).toBe(false);
   });
 
+  it('flipClip crops the flying photo to the thumbnail box', () => {
+    // A 100x100 thumb over a 300x200 photo at s 0.5: the thumb's box is
+    // 200x200 of the photo's own px, so 50 px off each side, none top/bottom.
+    const from = { left: 20, top: 40, width: 100, height: 100 };
+    const to = { left: 45, top: 300, width: 300, height: 200 };
+    expect(flipClip(from, to, flipTransform(from, to).s)).toEqual({ x: 50, y: 0 });
+    expect(flipClip(null, to, 1)).toBe(null);
+  });
+
+  it('closeTarget flies home only to a thumbnail still on screen', () => {
+    const to = { left: 45, top: 300, width: 300, height: 200 };
+    const thumb = { left: 20, top: 270, width: 100, height: 100 };
+    expect(closeTarget(thumb, to, 390, 844)).toEqual(flipTransform(thumb, to));
+    expect(closeTarget({ ...thumb, top: -200 }, to, 390, 844)).toBe(null);
+  });
+
   describe('with a measurable layout', () => {
     let restore;
     afterEach(() => restore?.());
@@ -151,6 +168,32 @@ describe('Lightbox grows out of its thumbnail', () => {
       const t = flipTransform(origin, { left: 45, top: 300, width: 300, height: 200 });
       expect(img.style.transform).toBe(viewTransform(t));
       expect(document.querySelector('.lightbox').style.getPropertyValue('--lb-p')).toBe('0');
+    });
+
+    it('closes to the thumbnail in the layout it opened from (header back first)', async () => {
+      sizeImages();
+      // The thumb sits 76 px higher whenever the header is hidden, as the
+      // sticky header's display: none does to the page.
+      const thumb = document.createElement('button');
+      document.body.appendChild(thumb);
+      const seen = [];
+      thumb.getBoundingClientRect = () => {
+        const covered = document.body.classList.contains('lightbox-covered');
+        seen.push(covered);
+        return { left: 20, top: covered ? 194 : 270, width: 100, height: 100 };
+      };
+      const host = document.createElement('div');
+      document.body.appendChild(host);
+      root = createRoot(host);
+      await act(async () => root.render(<Lightbox src="https://example.com/a.jpg" origin={thumb} onClose={() => {}} />));
+      // Fully open: now the header may hide.
+      await act(async () => new Promise((r) => setTimeout(r, 1200)));
+      expect(document.body.classList.contains('lightbox-covered')).toBe(true);
+      expect(document.body.classList.contains('lightbox-open')).toBe(true);
+      await act(async () => root.render(<Lightbox src={null} origin={thumb} onClose={() => {}} />));
+      // Measured on open and on close, never with the header hidden.
+      expect(seen).toEqual([false, false]);
+      expect(document.body.classList.contains('lightbox-covered')).toBe(false);
     });
 
     it('Reduce Motion: no flight, a short opacity crossfade in and out', async () => {

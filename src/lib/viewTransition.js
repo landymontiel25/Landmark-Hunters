@@ -5,12 +5,14 @@
 // isn't available; this wraps a plain navigate() instead.
 //
 // One name at a time: only the tapped photo carries it while the old
-// screen is captured, and it moves to the new page's hero (useHeroTarget)
-// while the new screen is captured. Two elements with the same name make
-// the transition throw, so any failure falls back to a plain navigate.
-// Unsupported browsers and Reduce Motion get the plain navigate too.
+// screen is captured, and the new page's hero renders with it (useHeroName,
+// read during render, so it's in the DOM the moment flushSync returns;
+// WebKit captures the new screen right then, and an effect is too late).
+// Two elements with the same name make the transition throw, so any
+// failure falls back to a plain navigate. Unsupported browsers and Reduce
+// Motion get the plain navigate too.
 
-import { useLayoutEffect } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import { prefersReducedMotion } from './fluidSpring';
 
@@ -18,28 +20,50 @@ export const HERO_NAME = 'lm-hero';
 // On <html> while a transition runs: the page's own fade-in steps aside
 // (the root crossfade already does that job).
 export const RUNNING_CLASS = 'vt-expand';
+// A second tap on the same place this soon is the same tap (plain path).
+export const REPEAT_MS = 400;
 
-// The name the incoming page should claim, set only between the old
-// screen's capture and the end of the transition.
+// The name the incoming page should render with, set from the old screen's
+// capture to the end of the transition.
 let pending = null;
-// Elements that took the name on the new page, cleared when it's done.
-const claimed = new Set();
+// Which transition: a hero answers only to the one it was opened by, never
+// to a later one (a page kept mounted on another tab must not take a name).
+let gen = 0;
+// A transition in flight: a second tap is ignored until it's done, or it
+// would cut the first one short and open the page twice.
+let running = false;
+let runToken = null;
+let lastPlain = { to: null, at: 0 };
+// Heroes showing the name, told when it's over.
+const listeners = new Set();
 
 export function pendingHeroName() {
   return pending;
 }
 
-function clearClaimed() {
-  claimed.forEach((el) => {
-    el.style.viewTransitionName = '';
-  });
-  claimed.clear();
+function endPending() {
+  pending = null;
+  listeners.forEach((fn) => fn());
 }
 
+// For tests: forget any transition state.
+export function resetViewTransitionState() {
+  running = false;
+  runToken = null;
+  lastPlain = { to: null, at: 0 };
+  endPending();
+}
+
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
 export function navigateWithTransition(navigate, to, { name = HERO_NAME, el = null, options } = {}) {
+  if (running) return;
   const go = () => (options === undefined ? navigate(to) : navigate(to, options));
   const doc = typeof document !== 'undefined' ? document : null;
   if (!el || !doc || typeof doc.startViewTransition !== 'function' || prefersReducedMotion()) {
+    const t = now();
+    if (lastPlain.to === to && t - lastPlain.at < REPEAT_MS) return;
+    lastPlain = { to, at: t };
     go();
     return;
   }
@@ -50,25 +74,31 @@ export function navigateWithTransition(navigate, to, { name = HERO_NAME, el = nu
     go();
   };
   const reset = () => {
+    running = false;
     el.style.viewTransitionName = '';
-    pending = null;
-    clearClaimed();
+    endPending();
     doc.documentElement.classList.remove(RUNNING_CLASS);
   };
   try {
-    // A transition still running from a quick earlier tap gives up its name.
-    clearClaimed();
+    running = true;
     el.style.viewTransitionName = name;
     doc.documentElement.classList.add(RUNNING_CLASS);
     const t = doc.startViewTransition(() => {
       // The old screen is captured: the name leaves the card (it may stay
-      // mounted on a kept tab) before the hero takes it.
+      // mounted on a kept tab) before the hero renders with it.
       el.style.viewTransitionName = '';
+      gen += 1;
       pending = name;
       flushSync(goOnce);
     });
     // Whatever happens to the animation, the page still opens, once.
     t?.updateCallbackDone?.catch?.(goOnce);
+    // Never stuck: a transition that never reports back frees taps anyway.
+    const token = {};
+    runToken = token;
+    setTimeout(() => {
+      if (runToken === token) running = false;
+    }, 2000);
     const done = t?.finished;
     if (done && typeof done.finally === 'function') done.finally(reset).catch(() => {});
     else reset();
@@ -78,18 +108,17 @@ export function navigateWithTransition(navigate, to, { name = HERO_NAME, el = nu
   }
 }
 
-// The incoming page's hero: takes the pending name for the length of the
-// transition (read on mount, so it's in place when the new screen is
-// captured). ref points at the element that should grow out of the card.
-export function useHeroTarget(ref, name = HERO_NAME) {
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || pending !== name) return undefined;
-    el.style.viewTransitionName = name;
-    claimed.add(el);
-    return () => {
-      el.style.viewTransitionName = '';
-      claimed.delete(el);
-    };
-  }, [ref, name]);
+// The incoming page's hero: the name to render on it (style
+// viewTransitionName) while the transition that opened it runs, else
+// undefined. Read on the first render, inside the navigate's flushSync.
+const subscribe = (fn) => {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+};
+const snapshot = () => (pending ? `${gen}:${pending}` : '');
+
+export function useHeroName(name = HERO_NAME) {
+  const [mine] = useState(() => (pending === name ? snapshot() : null));
+  const current = useSyncExternalStore(subscribe, snapshot, () => '');
+  return mine && current === mine ? name : undefined;
 }

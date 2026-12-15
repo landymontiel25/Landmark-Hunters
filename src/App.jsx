@@ -51,6 +51,7 @@ import { EDIT_PROFILE_PATH } from './lib/routes';
 import AppleSkin from './screens/AppleSkin';
 import WhereAmI from './components/WhereAmI';
 import { flagSet, settleScreenModule, shouldReloadForChunkError } from './lib/chunkReload';
+import { registerScreenWarmer, warmLazy } from './lib/screenWarm';
 
 // Renders nothing -- just needs to sit inside AuthProvider/FriendsProvider to
 // start/stop push registration as the traveler's own saved preference
@@ -154,7 +155,11 @@ const LandmarkSelection = lazyScreen(() => import('./screens/LandmarkSelection')
 const MapExplore = lazyScreen(() => import('./screens/MapExplore'));
 const Feed = lazyScreen(() => import('./screens/Feed'));
 const AddLandmark = lazyScreen(() => import('./screens/AddLandmark'));
-const LandmarkDetail = lazyScreen(() => import('./screens/LandmarkDetail'));
+const loadLandmarkDetail = () => import('./screens/LandmarkDetail');
+const LandmarkDetail = lazyScreen(loadLandmarkDetail);
+// Warmed by the list, the map and the itinerary so a card's first tap opens
+// the page at once and its photo can grow into it (screenWarm.js).
+registerScreenWarmer('landmarkDetail', () => warmLazy(LandmarkDetail, loadLandmarkDetail));
 const Itinerary = lazyScreen(() => import('./screens/Itinerary'));
 const Profile = lazyScreen(() => import('./screens/Profile'));
 const FullLeaderboard = lazyScreen(() => import('./screens/FullLeaderboard'));
