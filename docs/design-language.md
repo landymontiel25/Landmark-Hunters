@@ -356,6 +356,26 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   circle around the ring (`--stage-coach-dim`, a radial gradient, no mask
   or blur), hidden while anything else holds the stage; it never animates.
   Reduced motion: the dim only, nothing scales.
+- **Reveal with a mask** (`src/lib/maskReveal.js`, `src/styles/motion-reveal.css`;
+  2026-12-15): a first appearance is an entrance, a top-to-bottom wipe
+  (clip-path inset from the bottom) and nothing else. Decoration, never a
+  gate: the element is laid out and tappable from the first frame and
+  nothing waits for it. Only clip-path and opacity move, at most six at a
+  time.
+  - *Photos* (LandmarkThumb, the LandmarkPostcard hero, Mapr's pick
+    photos): the first time a photo loads on screen, 260 ms ease-out
+    (`cubic-bezier(0.2, 0, 0, 1)`), opacity 0.6 to 1, the clip keeping the
+    photo's corners. Once per element and per photo URL. One that loads
+    off screen just appears; a swap keeps its 200 ms crossfade.
+  - *List cards* (the Landmarks list, the Itineraries overview, a fresh
+    Mapr answer's place cards): the first six cards of a list's first
+    appearance, 200 ms each, 30 ms apart. Once a session per list; never
+    on Back to the list, a filter, a sort, a page or a re-render, and a
+    list that takes longer than 1.5 s to fill just appears.
+  - *Onboarding:* each step's main picture (the pitch card, the closing
+    photo) wipes in over 260 ms instead of popping.
+  - Reduced motion: photos fade from 0.6 to 1 over 150 ms; cards and
+    onboarding pictures are simply there.
 - **Mapr:** the spark turns a quarter and settles once when Mapr starts
   speaking (600 ms). It never loops forever. While Mapr is thinking, the spark
   pulses softly (opacity 0.5 to 1, 1.2 s) and stops the moment the answer

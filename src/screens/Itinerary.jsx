@@ -28,6 +28,7 @@ import OfflineDownloadButton from '../components/OfflineDownloadButton';
 import { createGroupTrip, listMyGroupTrips, listMyGroupInvites, acceptGroupInvite, declineGroupInvite } from '../lib/groupTrips';
 import { itineraryPhase, groupKey } from '../lib/itineraryStatus';
 import { getRegion } from '../data/regions';
+import { useListReveal } from '../lib/maskReveal';
 import { getCustomLandmarks } from '../lib/customLandmarks';
 import { geocodeLocation } from '../lib/geocode';
 import { usePlacePacksVersion } from '../lib/placePacks';
@@ -983,6 +984,14 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   const groupHits = (g) => matchesSearch(`${g.name} ${regionText(g.regionId)}`, itinQuery);
   const tabSolo = searching ? myRegions.filter(soloHits) : myRegions.filter((rid) => soloPhase(rid) === itinTab);
   const tabGroups = searching ? groupTrips.filter(groupHits) : groupTrips.filter((g) => groupPhase(g) === itinTab);
+  // The overview's first appearance: its first cards wipe in (maskReveal.js).
+  // Once a session: never again on Current/Past, a search, or coming back
+  // from a trip or Favorites.
+  const listReveal = useListReveal();
+  const cardReveal = listReveal(
+    'itineraries',
+    openReg || openSaved ? [] : [...tabGroups.map((g) => `g:${g.id}`), ...tabSolo.map((rid) => `s:${rid}`)]
+  );
   const pastLabel = (key, landmarkIds) =>
     statusOverrides[key] === 'past' ? 'moved to Past' : `\u{2705} all ${(landmarkIds || []).length} visited`;
   const openPhase = openReg ? soloPhase(openReg) : null;
@@ -1146,7 +1155,8 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
                 <button
                   key={t.id}
                   type="button"
-                  className="card itin-city-card"
+                  className={`card itin-city-card ${cardReveal(`g:${t.id}`)?.className || ''}`}
+                  style={cardReveal(`g:${t.id}`)?.style}
                   onClick={() => {
                     rememberSearch();
                     navigate(`/group/${t.id}`);
@@ -1203,7 +1213,8 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
             return (
               <SwipeableRow
                 key={rid}
-                style={{ marginBottom: 12, '--swipe-radius': '14px' }}
+                className={cardReveal(`s:${rid}`)?.className}
+                style={{ marginBottom: 12, '--swipe-radius': '14px', ...cardReveal(`s:${rid}`)?.style }}
                 actions={[{ label: 'Delete', tone: 'destructive', onAction: () => setConfirmDelete(rid) }]}
               >
                 <button

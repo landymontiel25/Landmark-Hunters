@@ -1,0 +1,270 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { createRoot } from 'react-dom/client';
+import { act } from 'react';
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+// A controllable IntersectionObserver: nothing is on screen until we say so.
+let io = null;
+class IO {
+  constructor(cb) {
+    this.cb = cb;
+    this.els = new Set();
+    io = this;
+  }
+  observe(el) {
+    this.els.add(el);
+  }
+  unobserve(el) {
+    this.els.delete(el);
+  }
+  disconnect() {}
+}
+const onScreen = (el, yes = true) => io.cb([{ target: el, isIntersecting: yes }]);
+
+let reduced = false;
+function setReduced(v) {
+  reduced = v;
+}
+
+// The module's photo and list memory is module-wide on purpose (once per
+// session): forgotten between tests. Without IntersectionObserver it needs
+// a fresh copy (its observer is made once).
+async function load({ withIO = true } = {}) {
+  if (!withIO) {
+    vi.resetModules();
+    delete globalThis.IntersectionObserver;
+    return import('./maskReveal');
+  }
+  // Back from a copy without it: a fresh copy that makes its observer again.
+  if (globalThis.IntersectionObserver !== IO) vi.resetModules();
+  globalThis.IntersectionObserver = IO;
+  const m = await import('./maskReveal');
+  m.resetReveals();
+  return m;
+}
+
+function img() {
+  const el = document.createElement('img');
+  el.animate = vi.fn(() => ({}));
+  document.body.appendChild(el);
+  return el;
+}
+
+beforeEach(() => {
+  reduced = false;
+  window.matchMedia = (q) => ({ matches: q.includes('reduce') && reduced, addEventListener() {}, removeEventListener() {} });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('photo reveal: once per element and URL, only on screen', () => {
+  it('wipes a photo that loads on screen, and only the first time', async () => {
+    const m = await load();
+    const el = img();
+    m.watchForReveal(el);
+    onScreen(el);
+    expect(m.revealPhoto(el, 'a.jpg')).toBe('wipe');
+    expect(el.animate).toHaveBeenCalledTimes(1);
+    const [frames, opts] = el.animate.mock.calls[0];
+    expect(frames[0].clipPath).toMatch(/^inset\(0 0 100% 0/);
+    expect(frames[0].opacity).toBe(0.6);
+    expect(frames[1].opacity).toBe(1);
+    expect(opts.duration).toBe(m.PHOTO_REVEAL_MS);
+    // The same tile loading another photo (a swap, a retry): no replay.
+    expect(m.revealPhoto(el, 'b.jpg')).toBeNull();
+    expect(el.animate).toHaveBeenCalledTimes(1);
+  });
+
+  it('never wipes the same photo twice, even in a new element (back to a list)', async () => {
+    const m = await load();
+    const first = img();
+    m.watchForReveal(first);
+    onScreen(first);
+    expect(m.revealPhoto(first, 'a.jpg')).toBe('wipe');
+    const again = img();
+    m.watchForReveal(again);
+    onScreen(again);
+    expect(m.revealPhoto(again, 'a.jpg')).toBeNull();
+  });
+
+  it('a photo that arrived by a swap counts as seen', async () => {
+    const m = await load();
+    m.markPhotoSeen('swapped.jpg');
+    const el = img();
+    m.watchForReveal(el);
+    onScreen(el);
+    expect(m.revealPhoto(el, 'swapped.jpg')).toBeNull();
+  });
+
+  it('a photo that loads off screen just appears, and never wipes later', async () => {
+    const m = await load();
+    const el = img();
+    m.watchForReveal(el);
+    expect(m.revealPhoto(el, 'a.jpg')).toBeNull();
+    expect(el.animate).not.toHaveBeenCalled();
+    // Scrolled into view afterwards: it's already there, nothing replays.
+    onScreen(el);
+    expect(m.revealPhoto(el, 'a.jpg')).toBeNull();
+  });
+
+  it('one that left the screen before loading just appears', async () => {
+    const m = await load();
+    const el = img();
+    m.watchForReveal(el);
+    onScreen(el);
+    onScreen(el, false);
+    expect(m.revealPhoto(el, 'a.jpg')).toBeNull();
+  });
+
+  it('without IntersectionObserver, photos appear as they always did', async () => {
+    const m = await load({ withIO: false });
+    const el = img();
+    m.watchForReveal(el);
+    expect(m.revealPhoto(el, 'a.jpg')).toBeNull();
+    expect(el.animate).not.toHaveBeenCalled();
+  });
+
+  it('Reduce Motion: a short opacity fade, no wipe', async () => {
+    setReduced(true);
+    const m = await load();
+    const el = img();
+    m.watchForReveal(el);
+    onScreen(el);
+    expect(m.revealPhoto(el, 'a.jpg')).toBe('fade');
+    const [frames, opts] = el.animate.mock.calls[0];
+    expect(frames.every((f) => f.clipPath === undefined)).toBe(true);
+    expect(opts.duration).toBe(m.PHOTO_FADE_MS);
+  });
+
+  it(`wipes at most ${6} photos at a time; the rest just appear`, async () => {
+    const m = await load();
+    const anims = [];
+    const els = Array.from({ length: m.MAX_WIPES + 1 }, () => {
+      const el = img();
+      el.animate = vi.fn(() => {
+        const a = {};
+        anims.push(a);
+        return a;
+      });
+      m.watchForReveal(el);
+      onScreen(el);
+      return el;
+    });
+    const modes = els.map((el, i) => m.revealPhoto(el, `p${i}.jpg`));
+    expect(modes.slice(0, m.MAX_WIPES).every((x) => x === 'wipe')).toBe(true);
+    expect(modes.at(-1)).toBeNull();
+    // One finishes: the next photo may wipe again.
+    anims[0].onfinish();
+    const next = img();
+    m.watchForReveal(next);
+    onScreen(next);
+    expect(m.revealPhoto(next, 'next.jpg')).toBe('wipe');
+  });
+});
+
+describe('list cards: first appearance only', () => {
+  const keys = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+
+  it('orders the first six cards of the first appearance', async () => {
+    const m = await load();
+    const order = m.claimListReveal('list', keys, { now: 0, reduced: false });
+    expect([...order.entries()]).toEqual([
+      ['a', 0],
+      ['b', 1],
+      ['c', 2],
+      ['d', 3],
+      ['e', 4],
+      ['f', 5],
+    ]);
+  });
+
+  it('a re-render (filter, sort) inside the window keeps the same order, then nothing', async () => {
+    const m = await load();
+    const first = m.claimListReveal('list', keys, { now: 0, reduced: false });
+    // A filter: other keys now, but the claim stands; nothing new joins.
+    expect(m.claimListReveal('list', ['h', 'g'], { now: 100, reduced: false })).toBe(first);
+    expect(m.claimListReveal('list', keys, { now: m.CARD_WINDOW_MS + 1, reduced: false })).toBeNull();
+  });
+
+  it('waits for the list to have cards before it decides', async () => {
+    const m = await load();
+    expect(m.claimListReveal('list', [], { now: 0, reduced: false })).toBeNull();
+    expect(m.claimListReveal('list', keys, { now: 10, reduced: false })).not.toBeNull();
+  });
+
+  it('coming back to the list (skip) never wipes it, not even later', async () => {
+    const m = await load();
+    expect(m.claimListReveal('list', keys, { now: 0, skip: true, reduced: false })).toBeNull();
+    expect(m.claimListReveal('list', keys, { now: 1, reduced: false })).toBeNull();
+  });
+
+  it('Reduce Motion: no wipe', async () => {
+    const m = await load();
+    expect(m.claimListReveal('list', keys, { now: 0, reduced: true })).toBeNull();
+  });
+
+  // The hook, as the screens use it.
+  function List({ useListReveal, items, skip }) {
+    const reveal = useListReveal();
+    const cardReveal = reveal('screen', items, { skip });
+    return (
+      <ul>
+        {items.map((k) => {
+          const r = cardReveal(k);
+          return <li key={k} data-k={k} className={r?.className} style={r?.style} />;
+        })}
+      </ul>
+    );
+  }
+  async function mount(m, props) {
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    await act(async () => root.render(<List useListReveal={m.useListReveal} {...props} />));
+    const classes = () => [...container.querySelectorAll('li')].map((li) => li.className);
+    const rerender = (p) => act(async () => root.render(<List useListReveal={m.useListReveal} {...p} />));
+    return { container, root, classes, rerender };
+  }
+
+  it('first mount wipes the first six, staggered; a filter after it, a remount, never', async () => {
+    vi.useFakeTimers();
+    const m = await load();
+    const { container, root, classes, rerender } = await mount(m, { items: keys });
+    expect(classes().filter((c) => c === 'mask-reveal-card')).toHaveLength(6);
+    expect(container.querySelector('[data-k="c"]').style.getPropertyValue('--reveal-i')).toBe('2');
+    expect(container.querySelector('[data-k="g"]').className).toBe('');
+    // A filter after the entrance: no class, so nothing replays.
+    await act(async () => vi.advanceTimersByTime(m.CARD_WINDOW_MS + 1));
+    await rerender({ items: ['h', 'a'] });
+    expect(classes()).toEqual(['', '']);
+    await act(async () => root.unmount());
+    // Back to the list (a fresh mount): already had its entrance.
+    const again = await mount(m, { items: keys });
+    expect(again.classes().every((c) => c === '')).toBe(true);
+  });
+
+  it('a list returned to (listReturn) starts without the wipe', async () => {
+    vi.useFakeTimers();
+    const m = await load();
+    const { classes } = await mount(m, { items: keys, skip: true });
+    expect(classes().every((c) => c === '')).toBe(true);
+  });
+
+  it('cards that arrive long after the screen mounted just appear', async () => {
+    vi.useFakeTimers();
+    const m = await load();
+    const { classes, rerender } = await mount(m, { items: [] });
+    await act(async () => vi.advanceTimersByTime(m.LIST_WAIT_MS + 1));
+    await rerender({ items: keys });
+    expect(classes().every((c) => c === '')).toBe(true);
+  });
+
+  it('Reduce Motion: cards are simply there', async () => {
+    setReduced(true);
+    const m = await load();
+    const { classes } = await mount(m, { items: keys });
+    expect(classes().every((c) => c === '')).toBe(true);
+  });
+});

@@ -6,6 +6,7 @@ import CommonsCredit, { commonsCreditFor as creditFor } from './CommonsCredit';
 import { placePhotoKey } from '../lib/placePhoto';
 import { usePhotoAttempts } from '../lib/usePhotoAttempts';
 import { photoFromPlace, photoFromSubject } from '../lib/photoFrom';
+import { markPhotoSeen, revealPhoto, watchForReveal } from '../lib/maskReveal';
 
 // swipeable: renders a horizontal scroll-snap gallery with dot indicators
 // when the landmark has more than one photo. Non-swipeable contexts (list
@@ -34,6 +35,10 @@ import { photoFromPlace, photoFromSubject } from '../lib/photoFrom';
 // A ski run with no photo of its own shows its lift's (`photoFrom`, owner
 // 2026-12-14), stored or Google's, with a caption naming the lift ("Photo:
 // Thaynes lift, by ...") and the lift in its alt text.
+//
+// The hero photo wipes in from the top the first time it loads on screen
+// (maskReveal.js, 260 ms); a swap keeps its crossfade, a gallery's other
+// slides and a photo that loads off screen just appear.
 export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', swipeable = false, myPhotos, onImageClick }) {
   // The landmark page's photo (lg) fills the width up to 640px by 460px
   // (owner, 2026-10-18: "make the picture bigger"). A phone can't go wider,
@@ -70,6 +75,9 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
   // The landmark page's photo (lg) is the first thing on it: loaded at once.
   const eager = size === 'lg';
   const loadAttrs = { loading: eager ? 'eager' : 'lazy', fetchPriority: eager ? 'high' : undefined };
+  // The hero photo's element, watched for being on screen (first-load wipe).
+  const [heroNode, setHeroNode] = useState(null);
+  useEffect(() => watchForReveal(heroNode), [heroNode]);
   const [activeIdx, setActiveIdx] = useState(0);
   const scrollRef = useRef(null);
   // A dropped photo shrinks the set: keep the dot indicator in range and snap
@@ -85,7 +93,8 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
   const imgProps = (src) => ({
     src: attempts.urlFor(src),
     className: `postcard-photo ${loaded.has(src) ? '' : 'img-loading'}`,
-    onLoad: () => {
+    onLoad: (e) => {
+      revealPhoto(e.currentTarget, src);
       setLoaded((cur) => new Set(cur).add(src));
       swap.onShownLoad(src);
     },
@@ -105,6 +114,7 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
           {images.map((src, i) => (
             <img
               key={src}
+              ref={i === 0 ? setHeroNode : undefined}
               alt={altFor(src, `${landmark.name} photo ${i + 1} of ${images.length}`)}
               {...imgProps(src)}
               style={{ width: dims.width, height: dims.height, cursor: onImageClick ? 'zoom-in' : undefined }}
@@ -123,13 +133,17 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
   } else if (isGoogle) {
     body = (
       <img
+        ref={setHeroNode}
         src={place.photo.url}
         alt={altFor(place.photo.url)}
         className="postcard-photo"
         style={{ width: dims.width, height: dims.height, cursor: onImageClick ? 'zoom-in' : undefined }}
         {...loadAttrs}
         referrerPolicy="no-referrer"
-        onLoad={() => swap.onShownLoad(place.photo.url)}
+        onLoad={(e) => {
+          revealPhoto(e.currentTarget, place.photo.url);
+          swap.onShownLoad(place.photo.url);
+        }}
         onClick={onImageClick ? () => onImageClick(place.photo.url) : undefined}
         onError={place.onError}
       />
@@ -137,6 +151,7 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
   } else if (shown) {
     body = (
       <img
+        ref={setHeroNode}
         alt={altFor(shown)}
         {...imgProps(shown)}
         style={{ width: dims.width, height: dims.height, cursor: onImageClick ? 'zoom-in' : undefined }}
@@ -182,7 +197,10 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
           loading="eager"
           decoding="async"
           referrerPolicy={swap.incoming === googleUrl ? 'no-referrer' : undefined}
-          onLoad={swap.onIncomingLoad}
+          onLoad={() => {
+            markPhotoSeen(swap.incoming);
+            swap.onIncomingLoad();
+          }}
           onError={() => (swap.incoming === googleUrl ? place.onError() : attempts.fail(swap.incoming, attempts.urlFor(swap.incoming)))}
         />
       </span>

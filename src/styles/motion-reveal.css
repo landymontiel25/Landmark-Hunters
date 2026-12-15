@@ -1,0 +1,45 @@
+/* Reveal with a mask (principle 5, design language §8; src/lib/maskReveal.js).
+   A top-to-bottom wipe makes a first appearance an entrance. Decoration only:
+   the element is laid out, readable and tappable from the first frame, and
+   only clip-path and opacity move. Photos wipe in from JS (WAAPI). */
+
+/* List cards: the first six cards of a list's first appearance, 200 ms each,
+   30 ms apart. The clip reaches past the card on three sides so its shadow
+   is never cut off and nothing pops when the wipe ends. */
+.mask-reveal-card {
+  animation: mask-reveal-card 200ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation-delay: calc(var(--reveal-i, 0) * 30ms);
+}
+@keyframes mask-reveal-card {
+  from {
+    clip-path: inset(-24px -24px 100% -24px);
+  }
+  to {
+    clip-path: inset(-24px);
+  }
+}
+
+/* Onboarding: each step's main picture wipes in, 260 ms, instead of
+   popping. Same overscan so the card's shadow stays whole. The pitch card
+   (.onb-pitch-card, OnboardingPitch.css) uses the same keyframes. */
+.oo-hook-photo {
+  animation: mask-reveal-hero 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+@keyframes mask-reveal-hero {
+  from {
+    clip-path: inset(-32px -32px 100% -32px);
+    opacity: 0.6;
+  }
+  to {
+    clip-path: inset(-32px);
+    opacity: 1;
+  }
+}
+
+/* Reduce Motion: no wipe. Cards and onboarding pictures are simply there. */
+@media (prefers-reduced-motion: reduce) {
+  .mask-reveal-card,
+  .oo-hook-photo {
+    animation: none;
+  }
+}

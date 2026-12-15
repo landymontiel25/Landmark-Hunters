@@ -1,0 +1,176 @@
+import { useState } from 'react';
+import { prefersReducedMotion } from './fluidSpring';
+
+// Reveal with a mask (design language §8, principle 5): a top-to-bottom
+// wipe turns a photo or a card arriving into an entrance. It's decoration,
+// never a gate: the element is there and tappable from the first frame,
+// nothing waits for the wipe, and it runs once. Transform-free: only
+// clip-path and opacity move, never layout.
+
+// Photos: the first time a photo loads on screen, 260 ms ease-out, opacity
+// 0.6 to 1 under the wipe. Reduced motion: a 150 ms opacity fade instead.
+export const PHOTO_REVEAL_MS = 260;
+export const PHOTO_FADE_MS = 150;
+const EASE_OUT = 'cubic-bezier(0.2, 0, 0, 1)';
+// clip-path isn't composited: never more than this many wiping at once.
+export const MAX_WIPES = 6;
+
+// List cards: the first few cards of a list's first appearance, 200 ms
+// each, 30 ms apart (motion-reveal.css).
+export const CARD_LIMIT = 6;
+export const CARD_REVEAL_MS = 200;
+export const CARD_STAGGER_MS = 30;
+// A card keeps its reveal class only this long after the list first showed,
+// so a later re-render that moves it (sort, filter) never replays it.
+export const CARD_WINDOW_MS = CARD_REVEAL_MS + CARD_STAGGER_MS * (CARD_LIMIT - 1) + 50;
+// A list that takes longer than this to fill in after its screen mounts
+// (slow data) just appears.
+export const LIST_WAIT_MS = 1500;
+
+// ---------- Photos ----------
+
+const revealedEls = new WeakSet();
+const revealedUrls = new Set();
+const visibleEls = new WeakSet();
+let observer;
+let wiping = 0;
+
+function sharedObserver() {
+  if (observer !== undefined) return observer;
+  if (typeof IntersectionObserver === 'undefined') return (observer = null);
+  observer = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (e.isIntersecting) visibleEls.add(e.target);
+      else visibleEls.delete(e.target);
+    }
+  });
+  return observer;
+}
+
+// Tracks whether a photo is on screen, so one that loads below the fold
+// just appears. Returns a cleanup. Without IntersectionObserver nothing
+// counts as on screen: photos appear as they always did.
+export function watchForReveal(el) {
+  const io = el ? sharedObserver() : null;
+  if (!io) return () => {};
+  io.observe(el);
+  return () => {
+    io.unobserve?.(el);
+    visibleEls.delete(el);
+  };
+}
+
+// The rounded corners of the element, for the clip's own corners.
+function cornerRadius(el) {
+  try {
+    const cs = getComputedStyle(el);
+    const r = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius];
+    return r.every((v) => !v || v === '0px') ? '' : ` round ${r.map((v) => v || '0px').join(' ')}`;
+  } catch {
+    return '';
+  }
+}
+
+// Decides how a photo that just loaded comes in: 'wipe', 'fade' (reduced
+// motion), or null (appears as is). Once per element and once per photo URL:
+// a swap on the same tile, a retry, or the same photo seen again after
+// coming back to a list never replays it. Only photos on screen at load.
+export function photoRevealMode(el, src) {
+  if (!el) return null;
+  const seen = revealedEls.has(el) || (src && revealedUrls.has(src));
+  revealedEls.add(el);
+  if (src) revealedUrls.add(src);
+  if (seen || !visibleEls.has(el)) return null;
+  if (prefersReducedMotion()) return 'fade';
+  return wiping < MAX_WIPES ? 'wipe' : null;
+}
+
+// A photo that came in some other way (a swap's crossfade) counts as seen,
+// so the tile showing it afterwards never wipes it in again.
+export function markPhotoSeen(src) {
+  if (src) revealedUrls.add(src);
+}
+
+// Call from a photo's onLoad. Runs the reveal on the element itself
+// (WAAPI, so the reduced-motion path is explicit and nothing is left on
+// the element afterwards).
+export function revealPhoto(el, src) {
+  const mode = photoRevealMode(el, src);
+  if (!mode || typeof el.animate !== 'function') return null;
+  if (mode === 'fade') {
+    el.animate([{ opacity: 0.6 }, { opacity: 1 }], { duration: PHOTO_FADE_MS, easing: 'linear' });
+    return mode;
+  }
+  const round = cornerRadius(el);
+  wiping += 1;
+  const anim = el.animate(
+    [
+      { clipPath: `inset(0 0 100% 0${round})`, opacity: 0.6 },
+      { clipPath: `inset(0${round})`, opacity: 1 },
+    ],
+    { duration: PHOTO_REVEAL_MS, easing: EASE_OUT }
+  );
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    wiping -= 1;
+  };
+  if (anim) {
+    anim.onfinish = finish;
+    anim.oncancel = finish;
+  } else finish();
+  return mode;
+}
+
+// ---------- List cards ----------
+
+// Lists that have had their entrance this session, by name: coming back to
+// a list (a remount, Back, a sub-tab and back) never replays it.
+const claimedLists = new Map();
+
+// Pure core of useListReveal, exported for tests. Returns the reveal order
+// of the first CARD_LIMIT keys the first time a list shows with any, or
+// null. Later calls for the same list return the same order until
+// CARD_WINDOW_MS has passed, then null.
+export function claimListReveal(listId, keys, { now = Date.now(), skip = false, reduced = prefersReducedMotion() } = {}) {
+  const claim = claimedLists.get(listId);
+  if (claim) return claim.order && now < claim.until ? claim.order : null;
+  if (!keys.length) return null;
+  const order = skip || reduced ? null : new Map(keys.slice(0, CARD_LIMIT).map((k, i) => [k, i]));
+  claimedLists.set(listId, { order, until: now + CARD_WINDOW_MS });
+  return order;
+}
+
+// Test-only: forget every list and photo reveal.
+export function resetReveals() {
+  claimedLists.clear();
+  revealedUrls.clear();
+  wiping = 0;
+}
+
+const NO_REVEAL = () => null;
+
+/**
+ * The first-appearance wipe for list cards. Call once per screen:
+ *   const reveal = useListReveal();
+ *   const cardReveal = reveal('landmarks', keys, { skip: !!returned });
+ *   const r = cardReveal(key); // { className, style } to wipe in, or null
+ * Merge r.className and r.style onto the card's outer element.
+ * A list waits at most LIST_WAIT_MS after the screen mounts to show its
+ * first cards (pass wait: Infinity for one that arrives later by design,
+ * like a fresh Mapr answer). Skip it when coming back to the list.
+ */
+export function useListReveal() {
+  const [mountedAt] = useState(() => Date.now());
+  return (listId, keys, { skip = false, wait = LIST_WAIT_MS } = {}) => {
+    const now = Date.now();
+    const late = now - mountedAt > wait;
+    const order = claimListReveal(listId, keys, { now, skip: skip || late });
+    if (!order) return NO_REVEAL;
+    return (key) => {
+      const i = order.get(key);
+      return i == null ? null : { className: 'mask-reveal-card', style: { '--reveal-i': i } };
+    };
+  };
+}
