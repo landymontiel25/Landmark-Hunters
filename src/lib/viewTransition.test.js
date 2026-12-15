@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { navigateWithTransition, pendingHeroName, useHeroName, resetViewTransitionState, HERO_NAME, RUNNING_CLASS, REPEAT_MS } from './viewTransition';
+import { navigateWithTransition, pendingHeroName, useHeroName, heroMounted, waitForHero, resetViewTransitionState, HERO_NAME, HERO_WAIT_MS, RUNNING_CLASS, REPEAT_MS } from './viewTransition';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -20,8 +20,7 @@ function fakeTransitions() {
     seen.push([...document.querySelectorAll('*')].filter((n) => n.style?.viewTransitionName).map((n) => n.id));
     let updateDone;
     try {
-      update();
-      updateDone = Promise.resolve();
+      updateDone = Promise.resolve(update());
     } catch (err) {
       updateDone = Promise.reject(err);
     }
@@ -30,7 +29,7 @@ function fakeTransitions() {
     });
     return { updateCallbackDone: updateDone, finished };
   });
-  return { seen, finish: () => resolveFinished() };
+  return { seen, finish: () => resolveFinished(), updateDone: () => document.startViewTransition.mock.results.at(-1).value.updateCallbackDone };
 }
 
 afterEach(() => {
@@ -160,6 +159,74 @@ describe('a double tap opens the page once', () => {
     vi.advanceTimersByTime(2100);
     navigateWithTransition(navigate, '/y', { el });
     expect(navigate).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('the new screen waits for its hero', () => {
+  it('waitForHero resolves as soon as the hero is in the DOM', async () => {
+    vi.useFakeTimers();
+    const done = vi.fn();
+    waitForHero(HERO_NAME).then(done);
+    await vi.advanceTimersByTimeAsync(20);
+    expect(done).not.toHaveBeenCalled();
+    heroMounted(HERO_NAME);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it('waitForHero gives up after HERO_WAIT_MS (a crossfade, not a hang)', async () => {
+    vi.useFakeTimers();
+    const done = vi.fn();
+    waitForHero(HERO_NAME).then(done);
+    await vi.advanceTimersByTimeAsync(HERO_WAIT_MS - 10);
+    expect(done).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(20);
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it('the update waits for a hero that commits after the navigate (React transition)', async () => {
+    vi.useFakeTimers();
+    const t = fakeTransitions();
+    const navigate = vi.fn();
+    navigateWithTransition(navigate, '/x', { el: card() });
+    const updated = vi.fn();
+    t.updateDone().then(updated);
+    await vi.advanceTimersByTimeAsync(30);
+    expect(updated).not.toHaveBeenCalled();
+    // The router's transition commits the page a little later.
+    heroMounted(HERO_NAME);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(updated).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('a page with no hero still opens, once, after the wait', async () => {
+    vi.useFakeTimers();
+    const t = fakeTransitions();
+    const navigate = vi.fn();
+    navigateWithTransition(navigate, '/x', { el: card() });
+    const updated = vi.fn();
+    t.updateDone().then(updated);
+    await vi.advanceTimersByTimeAsync(HERO_WAIT_MS + 10);
+    expect(updated).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledTimes(1);
+    t.finish();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(pendingHeroName()).toBe(null);
+  });
+
+  it('a hero left over from an earlier transition does not count', async () => {
+    vi.useFakeTimers();
+    heroMounted(HERO_NAME);
+    resetViewTransitionState();
+    const t = fakeTransitions();
+    navigateWithTransition(vi.fn(), '/x', { el: card() });
+    const updated = vi.fn();
+    t.updateDone().then(updated);
+    await vi.advanceTimersByTimeAsync(30);
+    expect(updated).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(HERO_WAIT_MS);
+    expect(updated).toHaveBeenCalledTimes(1);
   });
 });
 

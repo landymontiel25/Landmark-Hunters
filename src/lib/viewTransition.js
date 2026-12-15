@@ -6,8 +6,14 @@
 //
 // One name at a time: only the tapped photo carries it while the old
 // screen is captured, and the new page's hero renders with it (useHeroName,
-// read during render, so it's in the DOM the moment flushSync returns;
-// WebKit captures the new screen right then, and an effect is too late).
+// read during render).
+//
+// HashRouter (React Router 7) applies every navigation inside
+// React.startTransition, so flushSync can't make the new screen render
+// before the update callback returns, and WebKit captures the new screen
+// the moment it does. So the update waits: it resolves when the hero is
+// committed (heroMounted, from the hero's layout effect) or after
+// HERO_WAIT_MS, whichever is first. A timeout is just the crossfade.
 // Two elements with the same name make the transition throw, so any
 // failure falls back to a plain navigate. Unsupported browsers and Reduce
 // Motion get the plain navigate too.
@@ -22,6 +28,8 @@ export const HERO_NAME = 'lm-hero';
 export const RUNNING_CLASS = 'vt-expand';
 // A second tap on the same place this soon is the same tap (plain path).
 export const REPEAT_MS = 400;
+// The longest the new screen's capture waits for its hero.
+export const HERO_WAIT_MS = 200;
 
 // The name the incoming page should render with, set from the old screen's
 // capture to the end of the transition.
@@ -36,6 +44,32 @@ let runToken = null;
 let lastPlain = { to: null, at: 0 };
 // Heroes showing the name, told when it's over.
 const listeners = new Set();
+// The hero committed for this transition, and the update waiting for it.
+let heroShown = null;
+let heroWaiter = null;
+
+// A hero with the name is in the DOM (call from a layout effect).
+export function heroMounted(name) {
+  heroShown = name;
+  if (heroWaiter?.name === name) heroWaiter.done();
+}
+
+// Resolves once the hero is in the DOM, or after `ms` regardless. Never
+// rejects: a page that has no hero (still loading, no photo) crossfades.
+export function waitForHero(name = HERO_NAME, ms = HERO_WAIT_MS) {
+  if (heroShown === name) return Promise.resolve();
+  heroWaiter?.done();
+  return new Promise((resolve) => {
+    const w = { name, done: null };
+    const timer = setTimeout(() => w.done(), ms);
+    w.done = () => {
+      clearTimeout(timer);
+      if (heroWaiter === w) heroWaiter = null;
+      resolve();
+    };
+    heroWaiter = w;
+  });
+}
 
 export function pendingHeroName() {
   return pending;
@@ -43,6 +77,8 @@ export function pendingHeroName() {
 
 function endPending() {
   pending = null;
+  heroShown = null;
+  heroWaiter?.done();
   listeners.forEach((fn) => fn());
 }
 
@@ -88,8 +124,11 @@ export function navigateWithTransition(navigate, to, { name = HERO_NAME, el = nu
       // mounted on a kept tab) before the hero renders with it.
       el.style.viewTransitionName = '';
       gen += 1;
+      heroShown = null;
       pending = name;
       flushSync(goOnce);
+      // The new screen is captured when this settles: once the hero is in.
+      return waitForHero(name);
     });
     // Whatever happens to the animation, the page still opens, once.
     t?.updateCallbackDone?.catch?.(goOnce);

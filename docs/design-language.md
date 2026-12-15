@@ -319,8 +319,11 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   CSS in `src/styles/motion-expand.css`). Only one element carries the
   `lm-hero` name at a time: the tapped photo while the old screen is
   captured, the page's postcard while the new one is. The postcard renders
-  with the name inline, never from an effect (WebKit captures the new
-  screen the moment the navigate's flushSync returns). The list, the map
+  with the name inline. HashRouter applies every navigation inside a React
+  transition, so the new screen isn't drawn when the navigate returns; the
+  update waits until the postcard is committed (its layout effect calls
+  `heroMounted`), at most 200 ms (`HERO_WAIT_MS`), then the new screen is
+  captured. A page with no hero just crossfades after the wait. The list, the map
   and the itinerary warm the landmark page's lazy screen on mount
   (`src/lib/screenWarm.js`) so even the first tap has a page to grow into. The photo's box moves
   on a critically damped spring sampled into `linear()` (about 320 ms); the
