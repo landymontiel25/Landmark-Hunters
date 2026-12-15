@@ -40,7 +40,7 @@ export default function QuickRateButton({ landmark }) {
   // "Rated" after a save of yours, never when ratings merely load.
   const [savedAt, setSavedAt] = useState(null);
   const pillRef = useRef(null);
-  const rated = !!myReviews[landmark?.id]?.ratingTier;
+  const rated = !!myReviews?.[landmark?.id]?.ratingTier;
   usePulseOnChange(pillRef, rated && savedAt ? savedAt : null);
 
   if (!firebaseEnabled || !user || !isRateable(landmark)) return null;
