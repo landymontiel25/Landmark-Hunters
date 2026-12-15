@@ -372,7 +372,9 @@ export default function Mapr() {
   // (a suggested stop finishing its background setup), which used to yank
   // the page to the bottom while you were reading further up.
   useEffect(() => {
-    feedEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    // Instant, not smooth: sends are constant, so the feed just lands at
+    // the newest message (frequency of use, §8).
+    feedEndRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' });
   }, [messages.length, busy, activeChat.id]);
 
   // A place Mapr found on the web isn't checkable-into or directions-ready

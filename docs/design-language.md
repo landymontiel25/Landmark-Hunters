@@ -338,8 +338,40 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   speaking (600 ms). It never loops forever. While Mapr is thinking, the spark
   pulses softly (opacity 0.5 to 1, 1.2 s) and stops the moment the answer
   lands.
+- **Frequency of use (2026-12-15):** the more often something happens, the
+  less it moves. Constant actions (tab switch, scroll, typing, chat sends,
+  map pan, category and sort tabs) are instant or near-instant (0 to
+  100 ms); daily actions are small and quick (200 ms or less); a big move
+  is only for a rare moment (a check-in, a level-up, the first Select All
+  zoom), and even then nothing loops forever: a pulse runs two or three
+  times and stops. The two owner exceptions above (pill stretch, bar bend)
+  stand.
+
+  | What | Before | After |
+  | --- | --- | --- |
+  | Tab label and icon color | 200 ms (150 ms base) | instant |
+  | Header streak flame | 1.6 s flicker, forever | still |
+  | Category and sort tabs (`.tab-btn`) | 150 to 200 ms | 100 ms |
+  | Chat bubble in | 220 ms | 100 ms |
+  | Chat follows new message | smooth scroll | instant |
+  | Picked-for-you sheet height | `height` 280 ms | lands at once; when it grows it slides up 200 ms (transform, `src/lib/sheetGrow.js`); shrinking is instant |
+  | Radius menu above the sheet | `bottom` 280 ms | transform 200 ms |
+  | Locate button above the sheet | `bottom` 280 ms (pinned from the top on the live Map anyway) | instant |
+  | Itinerary stop "more" chevron and panel | 320 ms | 200 ms |
+  | Focused map pin ring, Select All pulse (quiet and loud) | forever | 3 pulses, then still |
+  | Select All zoom | 500 ms wait, 450 ms hold, every Map open until used (about 2.2 s) | no wait, 150 ms hold, once per install on its own (about 1.4 s); a tap on the map with nothing picked still replays it |
+  | Map fly (locate, radius, search result) | Leaflet default, often over 1 s | 0.4 s (`src/lib/mapMotion.js`) |
+  | List rows (`.card`) background and border | 180 ms | instant (the lift/press transform keeps 180 ms) |
+  | Rating slider thumb | 120 ms glide behind the finger | none while dragging; 120 ms for arrow keys |
+  | Check-in blast pin hop, title rainbow | forever | 1 hop up and down, 2 sweeps |
+  | Celebration float, flame | forever | 2 floats, 1 flicker out and back |
+
 - `prefers-reduced-motion: reduce`: springs land at once and nothing slides
-  or turns; color changes stay. Reduced transparency makes the floating tab
+  or turns; color changes stay. The global rule also runs every CSS
+  animation once (`animation-iteration-count: 1`) and turns CSS smooth
+  scrolling off. JS that scrolls or flies asks first: `scrollBehavior()`
+  (`src/lib/scrollMotion.js`) gives `'auto'`, and map flights and the
+  follow-me recenter jump with `animate: false` (`src/lib/mapMotion.js`). Reduced transparency makes the floating tab
   bar solid; increased contrast darkens the hairlines.
 
 ## 9. Mapr, the Character

@@ -81,15 +81,19 @@ export function RatingSlider({ value, onChange }) {
         aria-valuetext={value ? `${value} of 5${SLIDER_PHRASES[value] ? `, ${SLIDER_PHRASES[value]}` : ''}` : 'Not rated'}
         onPointerDown={(e) => {
           dragging.current = true;
+          // The thumb follows the finger with no lag while it's down.
+          e.currentTarget.setAttribute('data-dragging', '');
           e.currentTarget.setPointerCapture?.(e.pointerId);
           fromEvent(e);
         }}
         onPointerMove={(e) => dragging.current && fromEvent(e)}
-        onPointerUp={() => {
+        onPointerUp={(e) => {
           dragging.current = false;
+          e.currentTarget.removeAttribute('data-dragging');
         }}
-        onPointerCancel={() => {
+        onPointerCancel={(e) => {
           dragging.current = false;
+          e.currentTarget.removeAttribute('data-dragging');
         }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowRight' || e.key === 'ArrowUp') onChange(Math.min(5, (value || 2) + 1));

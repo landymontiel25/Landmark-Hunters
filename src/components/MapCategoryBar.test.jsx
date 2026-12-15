@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act, useState } from 'react';
-import MapCategoryBar, { passesMapCategories, zoomTarget, selectAllUsed } from './MapCategoryBar';
+import MapCategoryBar, { passesMapCategories, zoomTarget, selectAllUsed, selectAllZoomSeen, shouldPlaySelectAllZoom } from './MapCategoryBar';
 import { PICKABLE_INTERESTS } from '../data/regions';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -114,6 +114,42 @@ describe('Select All zoom', () => {
     expect(calls[0].el.classList.contains('map-cat-all-zoom')).toBe(true);
     expect(calls[0].el.getAttribute('aria-hidden')).toBe('true');
     expect(calls[0].frames[1].transform).toMatch(/scale\(/);
+  });
+
+  it('starts at once and plays by itself only once per install', async () => {
+    const calls = fakeLayout();
+    await mount();
+    await wait(20);
+    expect(calls).toHaveLength(1);
+    expect(selectAllZoomSeen()).toBe(true);
+    expect(localStorage.getItem('lh.selectAllZoomSeen')).toBe('1');
+    act(() => root.unmount());
+    el.remove();
+    calls.length = 0;
+    await mount(); // a later Map open, Select All still never used
+    await wait(50);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('who plays it: once on its own, nudges replay, never after Select All unless forced, never under Reduce Motion', () => {
+    const base = { needsPick: true, openedEmpty: true, nudged: false, force: false, used: false, seen: false, reduced: false };
+    expect(shouldPlaySelectAllZoom(base)).toBe(true);
+    expect(shouldPlaySelectAllZoom({ ...base, seen: true })).toBe(false);
+    expect(shouldPlaySelectAllZoom({ ...base, seen: true, openedEmpty: false, nudged: true })).toBe(true);
+    expect(shouldPlaySelectAllZoom({ ...base, used: true })).toBe(false);
+    expect(shouldPlaySelectAllZoom({ ...base, used: true, force: true })).toBe(true);
+    expect(shouldPlaySelectAllZoom({ ...base, reduced: true })).toBe(false);
+    expect(shouldPlaySelectAllZoom({ ...base, needsPick: false })).toBe(false);
+    expect(shouldPlaySelectAllZoom({ ...base, openedEmpty: false })).toBe(false);
+  });
+
+  it('a blocked localStorage just plays it (no crash)', () => {
+    const real = Storage.prototype.getItem;
+    Storage.prototype.getItem = () => {
+      throw new Error('blocked');
+    };
+    expect(selectAllZoomSeen()).toBe(false);
+    Storage.prototype.getItem = real;
   });
 
   it('after Select All has been used, never zooms again, and the emphasis stops', async () => {

@@ -69,10 +69,10 @@
   --mpp-max: max(160px, calc(100dvh - var(--header-h) - 184px - var(--nav-h) - 8px));
 }
 
-.map-fullscreen.has-picks .map-fab-bar,
+/* The locate button on the live Map is pinned from the top
+   (apple-live.css), so this `bottom` just changes at once, no glide. */
 .map-fullscreen.has-picks .map-locate-btn {
   bottom: calc(var(--nav-h) + min(var(--mpp-h, 0px), var(--mpp-max, 100dvh)) + 16px);
-  transition: bottom 0.28s var(--ease);
 }
 
 /* With the sheet open at half the screen, the radius menu rose into the
@@ -83,6 +83,11 @@
 .map-fullscreen.has-picks .map-fab-bar {
   left: auto;
   right: 68px;
+  /* It rides above the sheet with a transform, not `bottom` (no layout
+     per frame), 200 ms; same resting spot as before. */
+  bottom: calc(var(--nav-h) + 16px);
+  transform: translateY(calc(-1 * min(var(--mpp-h, 0px), var(--mpp-max, 100dvh))));
+  transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 /* Sideways or on a short screen: the search / add / filter buttons run down the left edge and
@@ -136,7 +141,8 @@ body.pin-placing .map-picks {
   background: var(--bg-elevated);
   border-top: 1px solid var(--border-subtle);
   box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35);
-  transition: height 0.28s var(--ease);
+  /* Height changes land at once; PicksBottomSheet slides a grown sheet up with a
+     transform instead (src/lib/sheetGrow.js). */
 }
 
 .mpp-sheet.expanded {
