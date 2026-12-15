@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../lib/AuthContext';
 import { useFriends } from '../lib/FriendsContext';
 import { useRatings } from '../lib/RatingsContext';
@@ -12,6 +12,7 @@ import { MIN_RATINGS_FOR_PICKS } from '../lib/nearbyPicks';
 import { onboardingRateQueue } from '../lib/onboardingRatePicks';
 import { friendlyError } from '../lib/friendlyError';
 import { success as hapticSuccess } from '../lib/haptics';
+import { usePulseOnChange } from '../lib/pulse';
 import LandmarkThumb from './LandmarkThumb';
 import ErrorNotice from './ErrorNotice';
 
@@ -41,6 +42,10 @@ export default function OnboardingRateStep({ lovedTags = [], onDone, onLater }) 
   const [failedTier, setFailedTier] = useState(null);
   // Whether the account was already at the bar when ratings first loaded.
   const [alreadyDone, setAlreadyDone] = useState(null);
+  // The card moves on to the next place the moment a rating saves, so the
+  // "N of 10" count is what confirms it: it pulses once per saved rating.
+  const countRef = useRef(null);
+  usePulseOnChange(countRef, added.length);
 
   const ratedIds = useMemo(() => {
     const ids = new Set(added);
@@ -130,7 +135,7 @@ export default function OnboardingRateStep({ lovedTags = [], onDone, onLater }) 
         So Mapr can start picking for you. One tap each.
       </p>
       <div className="rating-progress" role="progressbar" aria-valuemin={0} aria-valuemax={MIN_RATINGS_FOR_PICKS} aria-valuenow={count}>
-        <strong>
+        <strong ref={countRef} className="pulse-inline pulse-from-start">
           {count} of {MIN_RATINGS_FOR_PICKS}
         </strong>
         <div className="rating-progress-track">

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 import { createRoot } from 'react-dom/client';
@@ -157,5 +157,67 @@ describe('QuickRateButton sheet motion', () => {
     expect(k.backdrop().classList.contains('is-closing')).toBe(false);
     expect(shown()).toBe(true);
     await act(async () => finish({}));
+  });
+});
+
+// Principle 1: the pill pulses once when it turns to Rated after your own
+// save, never when ratings merely load and never on a failed save.
+describe('QuickRateButton success pulse', () => {
+  // jsdom has no Web Animations API: a spy stands in and records which
+  // element took the success pulse (scale keyframes).
+  const pulsed = [];
+  let had;
+  beforeEach(() => {
+    had = Element.prototype.animate;
+    Element.prototype.animate = function animate(keyframes) {
+      if (keyframes?.some?.((k) => 'scale' in k)) pulsed.push(this);
+      return { cancel() {}, finished: Promise.resolve() };
+    };
+    pulsed.length = 0;
+    hapticSuccess.mockClear();
+    document.body.innerHTML = '';
+    ratingsState.myReviews = {};
+  });
+  afterEach(() => {
+    Element.prototype.animate = had;
+    ratingsState.myReviews = {};
+  });
+  const rateOk = async (container) => {
+    await act(async () => container.querySelector('.quick-rate-btn').click());
+    await act(async () =>
+      [...document.body.querySelectorAll('.rating-tier')].find((b) => b.textContent.includes('Ok')).click()
+    );
+    await act(async () => [...document.body.querySelectorAll('button')].find((b) => b.textContent === 'Save rating').click());
+  };
+
+  it('pulses the pill once when it turns to Rated after a save, not when ratings load', async () => {
+    submitReview.mockImplementationOnce(async () => {
+      ratingsState.myReviews = { lm1: { ratingTier: 'worth-trying' } };
+      return {};
+    });
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    await act(async () => createRoot(container).render(<QuickRateButton landmark={landmark} />));
+    await rateOk(container);
+    const pill = container.querySelector('.quick-rate-btn');
+    expect(pill.textContent).toContain('Rated');
+    expect(pulsed).toEqual([pill]);
+    expect(hapticSuccess).toHaveBeenCalledOnce();
+
+    // A fresh mount over an already-rated place stays still.
+    pulsed.length = 0;
+    const other = document.createElement('div');
+    document.body.appendChild(other);
+    await act(async () => createRoot(other).render(<QuickRateButton landmark={landmark} />));
+    expect(pulsed).toHaveLength(0);
+  });
+
+  it('does not pulse when the save fails', async () => {
+    submitReview.mockRejectedValueOnce(new Error('nope'));
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    await act(async () => createRoot(container).render(<QuickRateButton landmark={landmark} />));
+    await rateOk(container);
+    expect(pulsed).toHaveLength(0);
   });
 });

@@ -100,6 +100,13 @@ vi.mock('../lib/reviews', () => ({
 const hapticSuccess = vi.hoisted(() => vi.fn());
 vi.mock('../lib/haptics', () => ({ success: () => hapticSuccess() }));
 
+// jsdom has no Web Animations API: a spy stands in and records what pulsed.
+const pulsed = [];
+Element.prototype.animate = vi.fn(function animate(keyframes) {
+  if (keyframes?.some?.((k) => 'scale' in k)) pulsed.push(this);
+  return { cancel() {} };
+});
+
 vi.setConfig({ testTimeout: 60000 });
 let container;
 beforeEach(() => {
@@ -198,19 +205,25 @@ describe('landmark page rating section', () => {
   it('gives one success buzz when the rating saves, none when it fails', async () => {
     claimed = { 'south-beach': true };
     hapticSuccess.mockClear();
+    pulsed.length = 0;
     submitReview.mockResolvedValue({ photoURLs: [] });
     const c = await mountPage();
+    expect(pulsed).toHaveLength(0);
     await click(btn(c, /Update Rating/));
     expect(btn(c, /Rating updated/)).toBeTruthy();
     expect(hapticSuccess).toHaveBeenCalledOnce();
+    // The button that now reads "Rating updated!" pulses once.
+    expect(pulsed).toEqual([btn(c, /Rating updated/)]);
 
     hapticSuccess.mockClear();
+    pulsed.length = 0;
     submitReview.mockRejectedValue(Object.assign(new Error('nope'), { userMessage: 'Try again.' }));
     document.body.removeChild(container);
     const c2 = await mountPage();
     await click(btn(c2, /Update Rating/));
     expect(submitReview).toHaveBeenCalledTimes(2);
     expect(hapticSuccess).not.toHaveBeenCalled();
+    expect(pulsed).toHaveLength(0);
     container = c2;
   });
 

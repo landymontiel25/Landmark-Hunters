@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import LandmarkThumb from '../components/LandmarkThumb';
 import ErrorNotice from '../components/ErrorNotice';
@@ -9,6 +9,8 @@ import { getShare } from '../lib/sharedItinerary';
 import { saveTripToItinerary } from '../lib/planBuilder';
 import { writePersisted } from '../lib/usePersistentState';
 import { goBack } from '../lib/goBack';
+import { success as hapticSuccess } from '../lib/haptics';
+import { usePulseOnChange } from '../lib/pulse';
 import { ensurePlacePacks, isPlacePackId, usePlacePacksVersion } from '../lib/placePacks';
 import { getLandmark, getRegion } from '../data/regions';
 import './SharedItinerary.css';
@@ -30,6 +32,10 @@ export default function SharedItinerary() {
   const [state, setState] = useState({ status: 'loading', share: null, error: null });
   const [attempt, setAttempt] = useState(0);
   const [added, setAdded] = useState(false);
+  // The gold button turns to "Open my trip" and pulses once (full width,
+  // so a smaller scale) with the success buzz.
+  const actionRef = useRef(null);
+  usePulseOnChange(actionRef, added, { scale: 1.04 });
   // Imported places arrive with the place packs, after the first screen.
   usePlacePacksVersion();
 
@@ -88,6 +94,7 @@ export default function SharedItinerary() {
     // The Itinerary tab opens on this city.
     writePersisted('itinerary.openRegion', share.regionId);
     setAdded(true);
+    hapticSuccess();
     toast?.show(`Added to your ${region.name} trip.`, { tone: 'success' });
   };
 
@@ -104,11 +111,11 @@ export default function SharedItinerary() {
 
       <div className="shi-actions">
         {added ? (
-          <button type="button" className="shi-primary is-done" onClick={() => navigate('/itinerary')}>
+          <button ref={actionRef} type="button" className="shi-primary is-done" onClick={() => navigate('/itinerary')}>
             Open my trip
           </button>
         ) : (
-          <button type="button" className="shi-primary" onClick={addToMyTrips}>
+          <button ref={actionRef} type="button" className="shi-primary" onClick={addToMyTrips}>
             Add to my trips
           </button>
         )}

@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { shareLink } from '../lib/share';
 import { createShareImage, storedPhoto } from '../lib/shareImage';
 import ShareImageSheet from './ShareImageSheet';
+import { usePulseOnChange } from '../lib/pulse';
 
 // A shareable "wrapped"-style summary of one city's trip so far: how many
 // of the planned stops got visited, and which. No points figure: what a
@@ -15,6 +16,12 @@ export default function TripRecapCard({ regionName, visitedLandmarks, stopCount,
   const [shareMsg, setShareMsg] = useState(null);
   const [sharing, setSharing] = useState(false);
   const [imageOpen, setImageOpen] = useState(false);
+  // A finished trip (every planned stop visited): the visited count pulses
+  // once as the card opens. No buzz: the check-in that finished it already
+  // gave one, and this card opens again from a button any time.
+  const finished = stopCount > 0 && visitedLandmarks.length >= stopCount;
+  const countRef = useRef(null);
+  usePulseOnChange(countRef, finished, { onMount: true });
   // Messages show inside the card, under its Share button.
   const note = {
     show: (message) => {
@@ -65,7 +72,9 @@ export default function TripRecapCard({ regionName, visitedLandmarks, stopCount,
 
           <div style={{ display: 'flex', justifyContent: 'center', gap: 28, marginBottom: 16 }}>
             <div>
-              <div style={{ fontSize: '1.8rem', fontWeight: 700 }}>{visitedLandmarks.length}</div>
+              <div ref={countRef} style={{ fontSize: '1.8rem', fontWeight: 700 }}>
+                {visitedLandmarks.length}
+              </div>
               <div style={{ fontSize: '0.72rem', opacity: 0.7 }}>landmarks visited</div>
             </div>
           </div>

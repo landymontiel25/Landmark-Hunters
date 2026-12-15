@@ -1,0 +1,12 @@
+/* Success pulse (src/lib/pulse.js). A full-width line of left-aligned text
+   grows from its start, so the words don't slide sideways while it pulses.
+   Buttons and chips keep the default center origin. */
+.pulse-from-start {
+  transform-origin: left center;
+}
+
+/* A transform doesn't apply to a plain inline box (a <strong> or <span>):
+   the pulse target becomes inline-block, which lays out the same. */
+.pulse-inline {
+  display: inline-block;
+}

@@ -29,6 +29,7 @@ import MissionResult from './MissionResult';
 import { missionFor } from '../lib/missionAnswerQueue';
 import { OFFLINE_HINT, OFFLINE_SAVED_MESSAGE } from '../lib/offlineCheckins';
 import { success as hapticSuccess } from '../lib/haptics';
+import { usePulseOnChange } from '../lib/pulse';
 import { getRegion } from '../data/regions';
 import { buildLandmarkLink } from '../lib/deepLinks';
 import { createShareImage, storedPhoto } from '../lib/shareImage';
@@ -98,6 +99,10 @@ export default function CheckInReview() {
   // this check-in paid: the account's first one ever).
   const [blast, setBlast] = useState(false);
   const endBlast = useCallback(() => setBlast(false), []);
+  // The "Checked in!" line pulses once when it shows (after the blast, or
+  // at once for a rating or an offline save). The buzz already fired on post.
+  const postedHeadRef = useRef(null);
+  usePulseOnChange(postedHeadRef, posted && !blast ? postedAt : null);
   // The share image sheet (item 20), from the "Checked in!" panel.
   const [imageOpen, setImageOpen] = useState(false);
   // Every preview blob URL made, so they can be released (they otherwise
@@ -413,7 +418,7 @@ export default function CheckInReview() {
           <MissionResult mission={missionFor(justCheckedIn.landmark || justCheckedIn)} result={trivia.result} onDone={clearJustCheckedIn} />
         ) : posted ? (
           <>
-            <h3 style={{ marginTop: 0 }}>
+            <h3 ref={postedHeadRef} className="pulse-from-start" style={{ marginTop: 0 }}>
               {offlineSaved
                 ? `${'\u{1F4E5}'} Saved on your phone`
                 : ratingOnly

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import GlassSheet from './GlassSheet';
 import { useReopenKey } from '../lib/glassMotion';
 import { useAuth } from '../lib/AuthContext';
@@ -16,6 +16,7 @@ import { useDisagreementAsk } from '../lib/useDisagreementAsk';
 import { useToast } from '../lib/ToastContext';
 import { RATING_QUEUED_MESSAGE } from '../lib/ratingQueue';
 import { success as hapticSuccess } from '../lib/haptics';
+import { usePulseOnChange } from '../lib/pulse';
 
 // A "Rate" pill next to a landmark's name (map popup, Landmarks list,
 // itinerary card). Shows for every rateable landmark, checked into or not:
@@ -35,6 +36,12 @@ export default function QuickRateButton({ landmark }) {
   const [error, setError] = useState(null);
   const { ask: askDisagreement, node: disagreementNode } = useDisagreementAsk();
   const toast = useToast();
+  // When a save last landed here. The pill pulses once when it reads
+  // "Rated" after a save of yours, never when ratings merely load.
+  const [savedAt, setSavedAt] = useState(null);
+  const pillRef = useRef(null);
+  const rated = !!myReviews[landmark?.id]?.ratingTier;
+  usePulseOnChange(pillRef, rated && savedAt ? savedAt : null);
 
   if (!firebaseEnabled || !user || !isRateable(landmark)) return null;
   const draftKey = ratingDraftKey(user.uid, landmark.id);
@@ -90,6 +97,7 @@ export default function QuickRateButton({ landmark }) {
     }
     clearPersisted(draftKey);
     hapticSuccess();
+    setSavedAt(Date.now());
     setSaving(false);
     setOpen(false);
     reloadRatings().catch(() => {});
@@ -98,6 +106,7 @@ export default function QuickRateButton({ landmark }) {
   return (
     <>
       <button
+        ref={pillRef}
         type="button"
         className={`btn btn-ghost btn-tight quick-rate-btn ${mine ? 'rated' : ''}`}
         onClick={openModal}

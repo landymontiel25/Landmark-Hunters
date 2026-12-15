@@ -18,6 +18,11 @@ vi.mock('../lib/followsApi', () => ({
   unfollowUser: vi.fn(async () => ({ ok: true })),
 }));
 
+const hapticSuccess = vi.hoisted(() => vi.fn());
+vi.mock('../lib/haptics', () => ({ success: () => hapticSuccess() }));
+const pulse = vi.hoisted(() => vi.fn());
+vi.mock('../lib/pulse', () => ({ pulse: (el) => pulse(el) }));
+
 import FollowButton from './FollowButton';
 
 let container;
@@ -26,6 +31,8 @@ beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   api.following = false;
   api.fail = false;
+  hapticSuccess.mockClear();
+  pulse.mockClear();
   container = document.createElement('div');
   document.body.appendChild(container);
 });
@@ -52,6 +59,18 @@ describe('FollowButton', () => {
     await act(async () => button().click());
     expect(button().textContent).toBe('Following');
     expect(text()).toContain('5 followers');
+    // The follow landed: one buzz, and the button pulses once.
+    expect(hapticSuccess).toHaveBeenCalledOnce();
+    expect(pulse).toHaveBeenCalledOnce();
+    expect(pulse).toHaveBeenCalledWith(button());
+  });
+  it('unfollowing gives no success buzz or pulse', async () => {
+    api.following = true;
+    await mount(<FollowButton uid="x" />);
+    await act(async () => button().click());
+    expect(button().textContent).toBe('Follow');
+    expect(hapticSuccess).not.toHaveBeenCalled();
+    expect(pulse).not.toHaveBeenCalled();
   });
   it('flips back when the server refuses', async () => {
     api.fail = true;
@@ -59,6 +78,8 @@ describe('FollowButton', () => {
     await act(async () => button().click());
     expect(button().textContent).toBe('Follow');
     expect(text()).toContain('4 followers');
+    expect(hapticSuccess).not.toHaveBeenCalled();
+    expect(pulse).not.toHaveBeenCalled();
   });
   it('a private profile shows its count with no button', async () => {
     await mount(<FollowButton uid="x" profile={{ uid: 'x', public: false, followerCount: 1 }} />);

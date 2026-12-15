@@ -6,6 +6,8 @@ import { useToast } from '../lib/ToastContext';
 import { tasteMatchFor } from '../lib/tasteMatch';
 import { getReputation } from '../lib/reputationApi';
 import { levelsOf } from '../lib/reputationLabels';
+import { success as hapticSuccess } from '../lib/haptics';
+import { pulse } from '../lib/pulse';
 
 export const followerLabel = (n) => `${n} ${n === 1 ? 'follower' : 'followers'}`;
 
@@ -24,6 +26,8 @@ export default function FollowButton({ uid, profile: given = null, compact = fal
   const [count, setCount] = useState(null);
   // The latest state and toggle, for the failure toast's Try again.
   const latestRef = useRef(null);
+  // The button, for the success pulse once a follow lands.
+  const btnRef = useRef(null);
   const isMe = user?.uid === uid;
 
   useEffect(() => {
@@ -100,6 +104,12 @@ export default function FollowButton({ uid, profile: given = null, compact = fal
     setCount((c) => Math.max(0, c + (next ? 1 : -1)));
     try {
       await (next ? followUser(uid) : unfollowUser(uid));
+      // The server took the follow: one buzz, and "Following" pulses once.
+      // The flip itself was optimistic, so a refusal never pulses.
+      if (next) {
+        hapticSuccess();
+        pulse(btnRef.current);
+      }
     } catch (e) {
       setFollowing(!next);
       setCount((c) => Math.max(0, c + (next ? -1 : 1)));
@@ -127,6 +137,7 @@ export default function FollowButton({ uid, profile: given = null, compact = fal
       )}
       {canFollow && (
         <button
+          ref={btnRef}
           type="button"
           className={following ? 'btn btn-ghost btn-tight' : 'btn btn-primary btn-tight'}
           disabled={busy || following == null}

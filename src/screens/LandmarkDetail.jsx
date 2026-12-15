@@ -59,6 +59,7 @@ import { MallStoresSection } from '../components/MallStores';
 const SHOW_TIPS_SECTION = false;
 import DirectionsButton from '../components/DirectionsButton';
 import { success as hapticSuccess } from '../lib/haptics';
+import { usePulseOnChange } from '../lib/pulse';
 import ShareLandmarkButton from '../components/ShareLandmarkButton';
 import SaveLandmarkButton, { ItinerarySheet } from '../components/SaveLandmarkButton';
 import { useReopenKey } from '../lib/glassMotion';
@@ -295,6 +296,10 @@ function LandmarkDetailBody() {
   // True right after a successful save: the button itself reads "Rating
   // submitted!" until the user changes something in the flow again.
   const [submitted, setSubmitted] = useState(false);
+  // That button pulses once as it turns to "Rating submitted!" (full width,
+  // so a smaller scale). The buzz fires in handleSubmitReview.
+  const submitBtnRef = useRef(null);
+  usePulseOnChange(submitBtnRef, submitted, { scale: 1.04 });
   // Whether that save was an edit of an existing rating vs. a first-time
   // one -- captured at save time since savedRating itself flips true
   // immediately after ANY save, first-time included.
@@ -1535,6 +1540,7 @@ function LandmarkDetailBody() {
                 </p>
               )}
               <button
+                ref={submitBtnRef}
                 type="button"
                 className="btn btn-primary btn-block"
                 style={{ marginTop: 12 }}
