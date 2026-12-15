@@ -2363,9 +2363,25 @@ button.header-streak {
   color: var(--text-primary);
 }
 
-/* The profile menu never runs past the screen's edge. */
+/* The profile menu never runs past the screen's edge. Its right edge sits
+   about 27px in from the screen's (header margin and padding), so 40px
+   leaves at least 12px on the left at any width. */
 .profile-menu .points-popover {
-  max-width: calc(100vw - 24px);
+  max-width: calc(100vw - 40px);
+}
+/* The This Week cell, beside Notifications. */
+.points-popover-week {
+  flex: 1;
+  min-width: 0;
+}
+/* With the rank error, This Week takes the full first row (the message on
+   about two lines, Try again on one) and Notifications wraps under it,
+   instead of squeezing the error into a narrow column beside it. */
+.points-popover-top.has-error {
+  flex-wrap: wrap;
+}
+.points-popover-top.has-error > .points-popover-week {
+  flex: 1 1 100%;
 }
 /* "Couldn't load this week's rank" with Try again, inside the menu's This
    Week cell: it wraps to the cell's width (text, then the button below)

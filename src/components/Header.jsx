@@ -576,8 +576,10 @@ function ProfileMenu() {
       <CountBadge count={notificationCount} />
       {mounted && (
         <div ref={panelRef} className={`points-popover glass-surface glass-popover${closing ? ' is-closing' : ''}`} tabIndex={-1}>
-          <div className="points-popover-top">
-            <div style={{ flex: 1, minWidth: 0 }}>
+          {/* has-error: the rank error takes the whole first row, and
+              Notifications moves under it. */}
+          <div className={`points-popover-top${me?.failed ? ' has-error' : ''}`}>
+            <div className="points-popover-week">
               <div className="points-popover-joined">This Week</div>
               {/* Before the weekly board's first snapshot, "— · 0 pts" would read
                   as a real (and discouraging) answer -- show a placeholder instead. */}

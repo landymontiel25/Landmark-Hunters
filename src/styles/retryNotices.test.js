@@ -30,7 +30,14 @@ describe('Lightbox "photo couldn\'t load"', () => {
 
 describe("profile menu's This Week rank error", () => {
   it('keeps the menu inside the screen', () => {
-    expect(theme('.profile-menu .points-popover')).toMatch(/max-width:\s*calc\(100vw/);
+    // 40px, not 24: the menu's right edge is ~27px in from the screen's, so
+    // a 24px cap still let wide content cross the left edge by 3px at 390.
+    expect(theme('.profile-menu .points-popover')).toMatch(/max-width:\s*calc\(100vw - 40px\)/);
+  });
+
+  it('gives the error the full first row, with Notifications wrapping under it', () => {
+    expect(theme('.points-popover-top.has-error')).toMatch(/flex-wrap:\s*wrap/);
+    expect(theme('.points-popover-top.has-error > .points-popover-week')).toMatch(/flex:\s*1 1 100%/);
   });
 
   it('wraps inside its cell instead of stretching the one-line popover', () => {
