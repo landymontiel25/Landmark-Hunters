@@ -91,7 +91,9 @@ export function parseAppLink(url) {
 // The app's own screens by a one-word landmarkhunters:// link
 // (landmarkhunters://settings), for iPhone Spotlight (src/lib/spotlight.js,
 // item 19). Scheme links only: the website has no such paths. Help is Mapr,
-// same as Settings' Help row.
+// same as Settings' Help row. The app icon's Home Screen shortcuts
+// (item 10, ios/App/App/Info.plist) use plan, mapr and itinerary; plan
+// opens the Itinerary tab's + planner.
 export const SCREEN_ROUTES = {
   map: '/',
   landmarks: '/landmarks',
@@ -101,6 +103,7 @@ export const SCREEN_ROUTES = {
   profile: '/profile',
   settings: '/settings',
   help: '/mapr',
+  plan: '/itinerary?plan=1',
 };
 
 export const buildScreenLink = (screen) => `${APP_SCHEME}://${screen}`;

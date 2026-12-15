@@ -195,6 +195,22 @@ the PR that finishes it.
 - **Not checked:** a phone (share sheet with a file, Stories), the website's
   download path in Safari and Chrome, and screenshots of the sheet in light
   and dark mode.
+## App icon shortcuts (2026-12-15, NOT checked on a phone yet)
+
+- **What shipped (item 10):** long-pressing the app icon offers "Plan a
+  trip", "Open Mapr" and "My itineraries" (static
+  `UIApplicationShortcutItems` in `ios/App/App/Info.plist`, SF Symbols
+  `map`, `sparkles`, `list.bullet`). Each carries a `landmarkhunters://`
+  link in its userInfo (`plan`, `mapr`, `itinerary`). `SceneDelegate.swift`
+  hands that link to Capacitor's `ApplicationDelegateProxy` (warm: in
+  `windowScene(_:performActionFor:)`; cold: on the bridge's first
+  `capacitorViewDidAppear`), so the App plugin's `appUrlOpen` (kept until
+  the web app listens) and `getLaunchUrl` both carry it. `parseAppLink`
+  maps `plan` to `/itinerary?plan=1` (the Itinerary tab opens the + planner
+  for that), `mapr` to `/mapr`, `itinerary` to `/itinerary`.
+- **Still to do:** try all three on a phone, from a cold start and with the
+  app in the background. Simulator build compiles; nothing was run on a
+  device. No signing or entitlement change was needed.
 
 ## Links that open the right screen (2026-12-15, universal links NOT on yet)
 
