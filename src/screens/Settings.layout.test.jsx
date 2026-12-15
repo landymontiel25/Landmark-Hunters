@@ -63,6 +63,7 @@ async function renderSettings({ providers = ['password'], isGuest = false, canUs
         <Routes>
           <Route path="/settings" element={<Settings />} />
           <Route path="/profile/edit" element={<p>edit profile screen</p>} />
+          <Route path="/help" element={<p>help screen</p>} />
         </Routes>
       </MemoryRouter>
     );
@@ -171,10 +172,18 @@ describe('Settings layout', () => {
     const help = rowTitles(section('help'));
     expect(help).toEqual(['Help', 'Request a Feature', 'Report a Bug', 'Terms of Service', 'Privacy Policy', 'Version', 'Open Admin Mode', 'Sign Out']);
     expect(rowByTitle('Version').querySelector('.st-value').textContent).toBe('1.0.0');
+    expect(rowByTitle('Help').getAttribute('href')).toBe('/help');
     expect(rowByTitle('Terms of Service').getAttribute('href')).toBe('/legal?section=terms');
     expect(rowByTitle('Privacy Policy').getAttribute('href')).toBe('/legal?section=privacy');
     const all = [...document.querySelectorAll('.st-row-title')];
     expect(all.at(-1).textContent).toBe('Sign Out');
+  });
+
+  it('Help opens the Help screen, not Mapr', async () => {
+    await renderSettings();
+    expect(rowByTitle('Help').getAttribute('href')).toBe('/help');
+    await act(async () => rowByTitle('Help').click());
+    expect(document.body.textContent).toContain('help screen');
   });
 
   it('a guest gets no Edit Profile row and is told they are a guest', async () => {

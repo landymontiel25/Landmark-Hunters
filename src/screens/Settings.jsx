@@ -668,7 +668,7 @@ export default function Settings() {
       <SettingsSection id="help" title="Help and about">
         {signedIn && (
           <SettingsGroup>
-            <LinkRow to="/mapr" title="Help" detail="Ask Mapr how anything in the app works." />
+            <LinkRow to="/help" title="Help" detail="Common questions, contact support and Ask Mapr." />
             <LinkRow to="/request-feature" title="Request a Feature" />
             <LinkRow to="/report-bug" title="Report a Bug" />
           </SettingsGroup>

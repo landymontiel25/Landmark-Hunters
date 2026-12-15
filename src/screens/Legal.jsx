@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { goBack } from '../lib/goBack';
+import { CONTACT_EMAIL } from '../lib/support';
 
 const EFFECTIVE_DATE = 'December 8, 2026';
-const CONTACT_EMAIL = 'supportlandmarkhunters@gmail.com';
 
 // The Privacy Policy and Terms of Service (owner, 2026-11-29, for the App
 // Store launch). Keep them in step with the App Privacy answers in App Store

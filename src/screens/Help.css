@@ -1,0 +1,38 @@
+/* Help's common questions (docs/design-language.md): rows in the Settings
+   grouped list (Settings.css), each a question that opens its answer below
+   it. Black and white only; no gold here. */
+
+.help-faq + .help-faq {
+  border-top: 1px solid var(--st-line);
+}
+
+.help-q .st-row-title {
+  font-weight: 600;
+}
+
+.help-chevron {
+  transform: rotate(0deg);
+  transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.help-q[aria-expanded='true'] .help-chevron {
+  transform: rotate(90deg);
+}
+
+.help-a {
+  padding: 0 16px 14px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--st-text);
+}
+.help-a p {
+  margin: 0;
+}
+.help-a p + p {
+  margin-top: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .help-chevron {
+    transition: none;
+  }
+}
