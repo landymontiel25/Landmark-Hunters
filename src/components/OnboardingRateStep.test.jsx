@@ -16,6 +16,13 @@ const submit = vi.fn(async () => {});
 const reload = vi.fn(async () => {});
 const hapticSuccess = vi.fn();
 
+// jsdom has no Web Animations API: a spy stands in and records what pulsed.
+const pulsed = [];
+Element.prototype.animate = function animate() {
+  pulsed.push(this);
+  return { cancel() {} };
+};
+
 const review = (id) => [id, { landmarkId: id, ratingTier: 'worth-trying' }];
 
 async function renderStep({ myReviews = {}, claimedMap = {}, loaded = true, coords = null, onDone = vi.fn(), onLater = vi.fn() } = {}) {
@@ -78,6 +85,20 @@ describe('OnboardingRateStep', () => {
     await click(button(el, 'Ok'));
     expect(submit).toHaveBeenCalledTimes(2);
     expect(hapticSuccess).toHaveBeenCalledTimes(1);
+  });
+
+  it('pulses the "N of 10" count once per saved rating, never for a failed one', async () => {
+    pulsed.length = 0;
+    const { el } = await renderStep();
+    expect(pulsed).toHaveLength(0);
+    await click(button(el, 'Ok'));
+    expect(pulsed).toHaveLength(1);
+    expect(pulsed[0].textContent).toContain('1 of 10');
+    submit.mockRejectedValueOnce(new Error('offline'));
+    await click(button(el, 'Ok'));
+    expect(pulsed).toHaveLength(1);
+    await click(button(el, 'Ok'));
+    expect(pulsed).toHaveLength(2);
   });
 
   it('"Haven\'t been / not sure" skips the place without writing or counting', async () => {

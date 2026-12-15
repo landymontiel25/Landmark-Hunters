@@ -12,6 +12,8 @@ import { SkeletonList } from './Skeleton';
 import { useToast, runOptimistic } from '../lib/ToastContext';
 import { friendlyError, isRetryable } from '../lib/friendlyError';
 import { usePersistentState } from '../lib/usePersistentState';
+import { success as hapticSuccess } from '../lib/haptics';
+import { pulse, usePulseOnChange } from '../lib/pulse';
 
 export default function FriendsPanel() {
   const { user } = useAuth();
@@ -34,6 +36,13 @@ export default function FriendsPanel() {
   const [answeredIds, setAnsweredIds] = useState(() => new Set());
   // { uid, name } | null -- which friend's stats popup is open, if any.
   const [openFriend, setOpenFriend] = useState(null);
+  // For the success pulse: the "request sent" line and each friend's row.
+  const msgRef = useRef(null);
+  const friendRows = useRef(new Map());
+  // When a friend request last went out: its line pulses once after the
+  // render that shows it.
+  const [sentAt, setSentAt] = useState(null);
+  usePulseOnChange(msgRef, sentAt);
 
   const loadFriends = async () => {
     try {
@@ -103,6 +112,9 @@ export default function FriendsPanel() {
         { uid: user.uid, username: myUsername, displayName: user.displayName, email: user.email },
         found
       );
+      // The request went out: one buzz, and its line pulses once.
+      hapticSuccess();
+      setSentAt(Date.now());
     } catch (e) {
       // Put the handle back (unless they've started typing another) and say why.
       setHandle((cur) => cur || typed);
@@ -133,6 +145,10 @@ export default function FriendsPanel() {
         await acceptRequest(r);
         await reload();
         await loadFriends();
+        // A new friend: one buzz, and their row pulses once (full width,
+        // so a smaller scale). A rollback above never gets here.
+        hapticSuccess();
+        pulse(friendRows.current.get(r.from), { scale: 1.03 });
       },
       rollback: () => {
         markAnswered(requestKey(r), false);
@@ -211,7 +227,7 @@ export default function FriendsPanel() {
             </button>
           </form>
           {msg && (
-            <p className="screen-subtitle" style={{ marginTop: 8, marginBottom: 0 }}>
+            <p ref={msgRef} className="screen-subtitle pulse-from-start" style={{ marginTop: 8, marginBottom: 0 }}>
               {msg}
             </p>
           )}
@@ -256,6 +272,7 @@ export default function FriendsPanel() {
           friends.map((f) => (
             <div
               key={f.friend}
+              ref={(el) => (el ? friendRows.current.set(f.friend, el) : friendRows.current.delete(f.friend))}
               className="friend-row"
               data-haptic
               style={{ cursor: 'pointer' }}

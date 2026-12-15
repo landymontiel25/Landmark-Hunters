@@ -388,6 +388,25 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   | Check-in blast pin hop, title rainbow | forever | 1 hop up and down, 2 sweeps |
   | Celebration float, flame | forever | 2 floats, 1 flicker out and back |
 
+- **Success pulse** (`src/lib/pulse.js`, 2026-12-15): the thing that just
+  worked grows to 1.08 and settles back to 1, once, in 360 ms (up with an
+  ease-out in the first 35%, then a soft settle; no overshoot below 1).
+  Never a loop, and it never blocks the next tap. It animates the `scale`
+  property through the Web Animations API, so it composes with a press's
+  own transform; a second pulse on the same element cancels the first.
+  Full-width things (a block button, a list row) use 1.03 to 1.04. Left-
+  aligned text lines take `.pulse-from-start` (grow from their start) and
+  inline text `.pulse-inline` (`src/styles/motion-pulse.css`). Paired with
+  haptics `success()`, fired once per success and only after the save
+  lands, never on an optimistic flip or a failure. Where it's used: the
+  "Checked in!" line, the Rate pill turning to "Rated", the landmark
+  page's "Rating submitted!" button, onboarding's "N of 10" count, the
+  planner's check-in title after Start Your Visit, a shared trip's
+  "Open my trip", Follow turning to "Following", a sent friend request's
+  line, an accepted friend's row, a group trip's new Invited row, and a
+  finished trip's recap count. `usePulseOnChange(ref, trigger)` pulses
+  when `trigger` turns to a new truthy value, never on first mount unless
+  asked. Reduced motion: no scale, a 150 ms opacity dip (1, 0.7, 1).
 - `prefers-reduced-motion: reduce`: springs land at once and nothing slides
   or turns; color changes stay. The global rule also runs every CSS
   animation once (`animation-iteration-count: 1`) and turns CSS smooth

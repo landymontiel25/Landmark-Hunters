@@ -31,6 +31,14 @@ vi.mock('firebase/firestore', () => ({
 vi.mock('../lib/TripContext', () => ({ useTrip: () => h.trip }));
 vi.mock('../lib/ToastContext', () => ({ useToast: () => h.toast }));
 vi.mock('../components/LandmarkThumb', () => ({ default: ({ landmark }) => <img alt={landmark.name} /> }));
+const hapticSuccess = vi.hoisted(() => vi.fn());
+vi.mock('../lib/haptics', () => ({ success: () => hapticSuccess() }));
+// jsdom has no Web Animations API: a spy stands in and records what pulsed.
+const pulsed = vi.hoisted(() => []);
+Element.prototype.animate = function animate() {
+  pulsed.push(this);
+  return { cancel() {} };
+};
 
 import SharedItinerary from './SharedItinerary';
 
@@ -108,8 +116,14 @@ describe('SharedItinerary', () => {
       stopNames: ['Wynwood Walls', 'Art Deco District'],
       start: null,
     };
+    hapticSuccess.mockClear();
+    pulsed.length = 0;
     await render('/shared/s2');
+    expect(pulsed).toHaveLength(0);
     await act(async () => button('Add to my trips').click());
+    // One success buzz, and the button that now reads "Open my trip" pulses once.
+    expect(hapticSuccess).toHaveBeenCalledOnce();
+    expect(pulsed).toEqual([button('Open my trip')]);
     // The city already had Wynwood Walls: it keeps its list, the new stop goes on the end.
     expect(h.trip.setRegionSelection).toHaveBeenCalledWith('miami', ['wynwood-walls', 'miami-beach-art-deco-historic-district']);
     expect(h.trip.renameItinerary).not.toHaveBeenCalled();
@@ -138,8 +152,12 @@ describe('SharedItinerary', () => {
   });
 
   it('a link with no doc says the trip is not available', async () => {
+    hapticSuccess.mockClear();
+    pulsed.length = 0;
     await render('/shared/gone');
     expect(container.textContent).toContain("This trip isn't available");
     expect(button('Add to my trips')).toBeUndefined();
+    expect(hapticSuccess).not.toHaveBeenCalled();
+    expect(pulsed).toHaveLength(0);
   });
 });

@@ -12,6 +12,8 @@ import { useGeo } from '../../lib/GeoContext';
 import { usePlacePacksVersion } from '../../lib/placePacks';
 import { useListGoogleRatings } from '../../lib/useListGoogleRatings';
 import { useReopenKey } from '../../lib/glassMotion';
+import { success as hapticSuccess } from '../../lib/haptics';
+import { usePulseOnChange } from '../../lib/pulse';
 import { legLabel } from '../../lib/travelModes';
 import { cityById } from '../../screens/officialOnboardingSteps';
 import {
@@ -165,6 +167,10 @@ export default function PlanBuilder({
   const rootRef = useRef(null);
   const searchRef = useRef(null);
   const mounted = useRef(false);
+  // Each "Start Your Visit" (the trip is saved): the check-in step's title
+  // pulses once as it shows. Not on a Back and forward without a new start.
+  const [startedAt, setStartedAt] = useState(null);
+  usePulseOnChange(titleRef, startedAt);
   const stepChange = useRef(onStepChange);
   stepChange.current = onStepChange;
   const stateChange = useRef(onStateChange);
@@ -249,8 +255,11 @@ export default function PlanBuilder({
   };
   const startVisit = () => {
     onStart?.(trip);
+    // The trip's saved: one success buzz, here for every host.
+    hapticSuccess();
     if (!withCheckin) return;
     setStarted(trip);
+    setStartedAt(Date.now());
     setStep(PLAN_STEPS.length);
   };
   const goBack = () => setStep((s) => Math.max(0, s - 1));

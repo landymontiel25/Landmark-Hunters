@@ -37,6 +37,8 @@ import { writePersisted, usePersistentState } from '../lib/usePersistentState';
 import { useRatings } from '../lib/RatingsContext';
 import { runOptimistic, useToast } from '../lib/ToastContext';
 import ErrorNotice from '../components/ErrorNotice';
+import { success as hapticSuccess } from '../lib/haptics';
+import { pulse } from '../lib/pulse';
 import AddSquareIcon from '../components/AddSquareIcon';
 import LiveLocationCard from '../components/LiveLocationCard';
 import { itineraryShareText, routeMode, shareItinerary } from '../lib/itineraryShare';
@@ -90,6 +92,17 @@ export default function GroupTrip() {
   const [loadError, setLoadError] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const [showAdd, setShowAdd] = useState(false);
+  // A friend just invited: one buzz when the invite saves, and their
+  // "Invited" row pulses once when the trip's update brings it in.
+  const [justInvited, setJustInvited] = useState(null);
+  const invitedRows = useRef(new Map());
+  useEffect(() => {
+    if (!justInvited) return;
+    const el = invitedRows.current.get(justInvited);
+    if (!el) return; // Not in yet: the next update runs this again.
+    pulse(el, { scale: 1.03 });
+    setJustInvited(null);
+  }, [justInvited, trip]);
   // A fresh sheet on every open, so a tap during the last one's slide-out
   // opens it instead of being lost (lib/glassMotion.js).
   const [addSheetKey, reopenAddSheet] = useReopenKey();
@@ -312,7 +325,12 @@ export default function GroupTrip() {
   // refusal is said out loud, with a way to try again.
   const addMember = (m) =>
     runOptimistic({
-      commit: () => addGroupMember(trip, m.uid, m.name).then(() => toast.show(`Invited ${m.name}. They join ${trip.name} when they accept.`, { tone: 'success', durationMs: 3000 })),
+      commit: () =>
+        addGroupMember(trip, m.uid, m.name).then(() => {
+          hapticSuccess();
+          setJustInvited(m.uid);
+          toast.show(`Invited ${m.name}. They join ${trip.name} when they accept.`, { tone: 'success', durationMs: 3000 });
+        }),
       toast,
       errorMessage: `Couldn't invite ${m.name || 'them'}. Try again.`,
       retry: () => addMember(m),
@@ -396,7 +414,11 @@ export default function GroupTrip() {
           </div>
         ))}
         {invitedUids.map((invitedUid) => (
-          <div key={invitedUid} className="friend-row">
+          <div
+            key={invitedUid}
+            ref={(el) => (el ? invitedRows.current.set(invitedUid, el) : invitedRows.current.delete(invitedUid))}
+            className="friend-row"
+          >
             <span>
               {trip.invitedNames?.[invitedUid] || 'A traveler'}
               <span className="screen-subtitle"> · Invited</span>

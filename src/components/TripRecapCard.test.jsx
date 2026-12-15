@@ -16,6 +16,13 @@ const img = vi.hoisted(() => ({
 }));
 vi.mock('../lib/shareImage', () => img);
 
+// jsdom has no Web Animations API: a spy stands in and records what pulsed.
+const pulsed = vi.hoisted(() => []);
+Element.prototype.animate = function animate() {
+  pulsed.push(this);
+  return { cancel() {} };
+};
+
 import TripRecapCard from './TripRecapCard';
 
 let container;
@@ -95,5 +102,28 @@ describe('TripRecapCard share image (item 20)', () => {
   it('has no Share image button before any stop is visited', async () => {
     await render({ visitedLandmarks: [] });
     expect([...container.querySelectorAll('button')].some((b) => b.textContent === 'Share image')).toBe(false);
+  });
+});
+
+describe('TripRecapCard finished-trip pulse', () => {
+  it('pulses the visited count once as it opens when every stop was visited', async () => {
+    pulsed.length = 0;
+    await render({ stopCount: 2 });
+    expect(pulsed).toHaveLength(1);
+    expect(pulsed[0].textContent).toBe('2');
+    await act(async () => root.render(<TripRecapCard regionName="Miami" visitedLandmarks={VISITED} stopCount={2} onClose={() => {}} />));
+    expect(pulsed).toHaveLength(1);
+  });
+
+  it('stays still for a trip with stops still to go', async () => {
+    pulsed.length = 0;
+    await render({ stopCount: 5 });
+    expect(pulsed).toHaveLength(0);
+  });
+
+  it('stays still without a stop count', async () => {
+    pulsed.length = 0;
+    await render({});
+    expect(pulsed).toHaveLength(0);
   });
 });

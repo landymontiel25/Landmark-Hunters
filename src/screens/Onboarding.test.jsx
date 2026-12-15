@@ -455,6 +455,36 @@ describe('Onboarding: the planner-first flow (real)', () => {
     expect(el.textContent).toContain('Your first check-in');
   });
 
+  it('"Start Your Visit" pulses the check-in title once per start', async () => {
+    // jsdom has no Web Animations API: a spy stands in and records what
+    // the success pulse (scale keyframes) touched.
+    const pulsed = [];
+    const had = Element.prototype.animate;
+    Element.prototype.animate = function animate(keyframes) {
+      if (keyframes?.some?.((k) => 'scale' in k)) pulsed.push(this);
+      return { cancel() {}, finished: Promise.resolve() };
+    };
+    try {
+      const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
+      await click(button(el, 'PITCH NEXT'));
+      await click(button(el, 'PLAN plan'));
+      expect(pulsed).toHaveLength(0);
+      await click(button(el, 'Start Your Visit'));
+      expect(pulsed).toHaveLength(1);
+      expect(pulsed[0].tagName).toBe('H1');
+      expect(pulsed[0].textContent).toContain('Your first check-in');
+      // Back to the plan and Start Your Visit again saves it again: one
+      // more pulse, never two.
+      await click([...el.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Go Back'));
+      expect(lastStep()).toBe('route');
+      expect(pulsed).toHaveLength(1);
+      await click(button(el, 'Start Your Visit'));
+      expect(pulsed).toHaveLength(2);
+    } finally {
+      Element.prototype.animate = had;
+    }
+  });
+
   it('the first check-in shows the first stop on a map with time, distance and directions; "Not there yet" moves on', async () => {
     const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true, coords: { lat: 25.75, lng: -80.05, accuracy: 10 } });
     await toCheckin(el);

@@ -49,12 +49,21 @@ vi.mock('./TripCheckinStep', () => ({
     checkinProps.last = props;
     return (
       <div data-testid="trip-checkin">
-        <h1>Check in</h1>
+        <h1 ref={props.titleRef}>Check in</h1>
         {props.trip?.name} · {props.mode}
       </div>
     );
   },
 }));
+const hapticSuccess = vi.hoisted(() => vi.fn());
+vi.mock('../../lib/haptics', () => ({ success: () => hapticSuccess() }));
+// jsdom has no Web Animations API: a spy stands in and records what pulsed
+// (only the success pulse's scale keyframes, not a sheet's slide).
+const pulsed = vi.hoisted(() => []);
+Element.prototype.animate = function animate(keyframes) {
+  if (keyframes?.some?.((k) => 'scale' in k)) pulsed.push(this);
+  return { cancel() {}, finished: Promise.resolve() };
+};
 
 let container;
 let root;
@@ -62,6 +71,8 @@ afterEach(() => {
   act(() => root?.unmount());
   container?.remove();
   checkinProps.last = null;
+  hapticSuccess.mockClear();
+  pulsed.length = 0;
   geo.coords = null;
   geo.loading = false;
   auto.last = null;
@@ -282,6 +293,17 @@ describe('PlanBuilder', () => {
     expect(container.querySelector('[role="dialog"], [role="alertdialog"]')).toBeNull();
   });
 
+  it('Start Your Visit buzzes once and pulses the check-in title as it shows', async () => {
+    await render({ mode: 'itinerary', withCheckin: true });
+    await toPlan();
+    expect(hapticSuccess).not.toHaveBeenCalled();
+    expect(pulsed).toHaveLength(0);
+    await click(startVisit());
+    expect(hapticSuccess).toHaveBeenCalledTimes(1);
+    expect(pulsed).toHaveLength(1);
+    expect(pulsed[0].textContent).toBe('Check in');
+  });
+
   it('an X before Start Your Visit hands nothing over', async () => {
     const onClose = vi.fn();
     const { onStart } = await render({ onClose });
@@ -289,6 +311,7 @@ describe('PlanBuilder', () => {
     await click($('.pb-close'));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onStart).not.toHaveBeenCalled();
+    expect(hapticSuccess).not.toHaveBeenCalled();
   });
 
   it('without onClose there is no X', async () => {

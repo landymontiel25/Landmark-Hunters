@@ -293,9 +293,17 @@ describe('CheckInReview for a guest whose points are held until sign-up', () => 
   });
 });
 
-describe('CheckInReview success haptic', () => {
+describe('CheckInReview success haptic and pulse', () => {
+  // jsdom has no Web Animations API: a spy stands in, and records which
+  // element pulsed.
+  const pulsed = [];
+  Element.prototype.animate = vi.fn(function animate() {
+    pulsed.push(this);
+    return { cancel() {} };
+  });
   const post = async (commitCheckIn) => {
     hapticSuccess.mockClear();
+    pulsed.length = 0;
     submitReview.mockImplementation(async () => ({}));
     checkInState.justCheckedIn = { id: 'lm1', name: 'Test Cafe', region: 'r', categories: ['food'] };
     checkInState.checkInOptions = { ratingOnly: false, requireComment: false, initialTier: 'highly-recommend' };
@@ -317,6 +325,13 @@ describe('CheckInReview success haptic', () => {
     expect(hapticSuccess).toHaveBeenCalledOnce();
   });
 
+  it('pulses the "Checked in!" line once when it shows', async () => {
+    await post(async () => ({ claimed: true }));
+    expect(pulsed).toHaveLength(1);
+    expect(pulsed[0].tagName).toBe('H3');
+    expect(pulsed[0].textContent).toContain('Checked in!');
+  });
+
   it('buzzes once when the check-in is saved offline', async () => {
     await post(async () => ({ queuedOffline: true }));
     expect(hapticSuccess).toHaveBeenCalledOnce();
@@ -328,5 +343,6 @@ describe('CheckInReview success haptic', () => {
     });
     expect(c.textContent).toContain('Post');
     expect(hapticSuccess).not.toHaveBeenCalled();
+    expect(pulsed).toHaveLength(0);
   });
 });

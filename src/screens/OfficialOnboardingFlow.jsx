@@ -17,6 +17,7 @@ import PaywallScreen from '../components/monetization/PaywallScreen';
 import { tripPassFor } from '../lib/purchases';
 import { planStops, planSummary, durationLabel } from '../lib/planBuilder';
 import { useFitToScreen } from '../lib/useFitToScreen';
+import { usePulseOnChange } from '../lib/pulse';
 import { HEARD_FROM, cleanHeardFromOther } from '../lib/heardFromOptions';
 import { OO_TABS, PLAN_OO_IDS, PLAN_TO_OO, PRO_OO_IDS, SAY, cityById, cityName, emphasizeEveryTime } from './officialOnboardingSteps';
 import './OfficialOnboardingFlow.css';
@@ -444,6 +445,11 @@ function FlowStep({
   // What the lab's end card lists; the real flow saves as it goes instead.
   // A real run's saved win (savedWin, from the progress) is this run's win.
   const [result, setResult] = useState(() => ({ win: savedWin, home: null, heard: null }));
+  // "Start Your Visit" saved the trip (PlanBuilder buzzes): the check-in
+  // step's title pulses once as it shows. Not on a later Go Back to it.
+  const [startedAt, setStartedAt] = useState(null);
+  const checkinTitleRef = useRef(null);
+  usePulseOnChange(checkinTitleRef, startedAt);
   const [home, setHome] = useState(null);
   // A picked city that isn't in the app yet ({ cityKey, cityLabel, country }).
   const [homeRequest, setHomeRequest] = useState(null);
@@ -523,6 +529,7 @@ function FlowStep({
           }}
           onStart={(t) => {
             onTripStart?.(t);
+            setStartedAt(Date.now());
             note(`Start Your Visit: ${t.name}, ${t.stops.length} stops${lab ? ' (not saved)' : ''}`);
             go('checkin', 'Started the visit');
           }}
@@ -537,6 +544,7 @@ function FlowStep({
     return (
       <TripCheckinStep
         className="nav-clear oof-fit"
+        titleRef={checkinTitleRef}
         mode={mode}
         trip={trip}
         uid={uid}
