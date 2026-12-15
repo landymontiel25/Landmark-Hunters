@@ -1693,6 +1693,50 @@ service cloud.firestore {
       }
     }
 
+    // A shared itinerary (src/lib/sharedItinerary.js, item 8, 2026-12-15):
+    // a public, read-only copy of one city's itinerary behind the link
+    // https://landmarkhunters.com/i/{shareId}. Anyone may open one by its id,
+    // signed in or not; only its owner may list theirs (account deletion).
+    // It holds only what the itinerary shows -- title, city, stop ids and
+    // names in order, the start -- and the shape is pinned here: no other
+    // field (no emails, member names or notes), sizes capped. Each stop id
+    // and name is checked through the joined list, since rules can't loop.
+    // Guests can't share (a guest is never public).
+    function sharedItineraryOk() {
+      let d = request.resource.data;
+      let start = d.get('start', null);
+      return d.keys().hasOnly(['ownerUid', 'title', 'regionId', 'stopIds', 'stopNames', 'start', 'createdAt'])
+        && d.keys().hasAll(['ownerUid', 'title', 'regionId', 'stopIds', 'stopNames', 'createdAt'])
+        && d.ownerUid == request.auth.uid
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 80 && plainText(d.title)
+        && d.regionId is string && d.regionId.matches('[a-z0-9][a-z0-9-]{0,59}')
+        && d.stopIds is list && d.stopIds.size() > 0 && d.stopIds.size() <= 50
+        && d.stopNames is list && d.stopNames.size() == d.stopIds.size()
+        && d.stopIds.join('|').matches('[A-Za-z0-9][A-Za-z0-9_.-]{0,119}([|][A-Za-z0-9][A-Za-z0-9_.-]{0,119})*')
+        && d.stopNames.join('|').size() <= 6100 && plainText(d.stopNames.join('|'))
+        && (start == null
+          || (start is map
+            && start.keys().hasOnly(['name', 'lat', 'lng'])
+            && start.keys().hasAll(['name', 'lat', 'lng'])
+            && start.name is string && start.name.size() > 0 && start.name.size() <= 200 && plainText(start.name)
+            && start.lat is number && start.lat >= -90 && start.lat <= 90
+            && start.lng is number && start.lng >= -180 && start.lng <= 180));
+    }
+    match /shared_itineraries/{shareId} {
+      allow get: if true;
+      allow list: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+      allow create: if request.auth != null
+        && !isGuest()
+        && sharedItineraryOk()
+        && request.resource.data.createdAt == request.time;
+      allow update: if request.auth != null
+        && !isGuest()
+        && resource.data.ownerUid == request.auth.uid
+        && sharedItineraryOk()
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+    }
+
     // Pro (owner, 2026-11-24): server-written only (api/_lib/entitlements.js).
     // The account may read its own, so the app knows its offline limit.
     match /entitlements/{uid} {

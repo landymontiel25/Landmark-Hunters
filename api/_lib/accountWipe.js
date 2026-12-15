@@ -41,6 +41,7 @@ const BY_FIELD = [
   ['blocks', 'blockerUid'],
   ['blocks', 'blockedUid'],
   ['community_photos', 'photoUid'],
+  ['shared_itineraries', 'ownerUid'],
 ];
 // Ids that start with "{uid}_".
 const BY_ID_PREFIX = ['photo_bonus_days', 'follow_alerted', 'offline_checkins', 'offline_checkin_days'];

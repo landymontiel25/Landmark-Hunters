@@ -1,0 +1,16 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "BXX99G4L3M.com.landmarkhunters.app",
+        "appIDs": ["BXX99G4L3M.com.landmarkhunters.app"],
+        "paths": ["/l/*", "/i/*"],
+        "components": [
+          { "/": "/l/*", "comment": "A landmark's page" },
+          { "/": "/i/*", "comment": "A shared itinerary" }
+        ]
+      }
+    ]
+  }
+}

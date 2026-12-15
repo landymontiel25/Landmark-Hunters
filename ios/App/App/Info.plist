@@ -28,6 +28,14 @@
 				<string>com.googleusercontent.apps.295564443752-apm78e0ucsvn1ohrehkeq84d6hiul4di</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.landmarkhunters.app.links</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>landmarkhunters</string>
+			</array>
+		</dict>
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>

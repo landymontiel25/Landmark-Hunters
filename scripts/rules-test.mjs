@@ -2423,6 +2423,81 @@ console.log('edit profile: handle shape, 30-day handle cooldown, public profile 
   });
 }
 
+console.log('shared_itineraries: public read, owner-only write, pinned shape');
+{
+  await reset();
+  const share = (uid, extra = {}) => ({
+    ownerUid: uid,
+    title: 'Miami weekend',
+    regionId: 'miami',
+    stopIds: ['vizcaya', 'osm-w113657169'],
+    stopNames: ['Vizcaya Museum', 'Miami International Airport'],
+    start: { name: 'Hotel', lat: 25.77, lng: -80.19 },
+    createdAt: serverTimestamp(),
+    ...extra,
+  });
+  const anon = () => env.unauthenticatedContext().firestore();
+  const guestDb = (uid) => env.authenticatedContext(uid, { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+  await t('the owner creates a share; anyone (even signed out) reads it by id', async () => {
+    await assertSucceeds(setDoc(doc(as('sia'), 'shared_itineraries/s1'), share('sia')));
+    await assertSucceeds(getDoc(doc(anon(), 'shared_itineraries/s1')));
+    await assertSucceeds(getDoc(doc(as('sib'), 'shared_itineraries/s1')));
+    await assertSucceeds(addDoc(collection(as('sia'), 'shared_itineraries'), share('sia', { start: null })));
+    const { start: _start, ...noStart } = share('sia');
+    await assertSucceeds(setDoc(doc(as('sia'), 'shared_itineraries/s2'), noStart));
+  });
+  await t('nobody shares as someone else, signed out, or as a guest', async () => {
+    await assertFails(setDoc(doc(as('sib'), 'shared_itineraries/x1'), share('sia')));
+    await assertFails(setDoc(doc(anon(), 'shared_itineraries/x2'), share('sia')));
+    await assertFails(setDoc(doc(guestDb('sig'), 'shared_itineraries/x3'), share('sig')));
+  });
+  await t('only the owner lists, updates or deletes their shares', async () => {
+    await assertSucceeds(getDocs(query(collection(as('sia'), 'shared_itineraries'), where('ownerUid', '==', 'sia'))));
+    await assertFails(getDocs(query(collection(as('sib'), 'shared_itineraries'), where('ownerUid', '==', 'sia'))));
+    await assertFails(getDocs(collection(anon(), 'shared_itineraries')));
+    await assertFails(updateDoc(doc(as('sib'), 'shared_itineraries/s1'), { title: 'Mine now' }));
+    await assertFails(updateDoc(doc(as('sib'), 'shared_itineraries/s1'), { ownerUid: 'sib' }));
+    await assertFails(deleteDoc(doc(as('sib'), 'shared_itineraries/s1')));
+    await assertFails(deleteDoc(doc(anon(), 'shared_itineraries/s1')));
+    await assertSucceeds(updateDoc(doc(as('sia'), 'shared_itineraries/s1'), { title: 'Miami long weekend' }));
+    await assertFails(updateDoc(doc(as('sia'), 'shared_itineraries/s1'), { ownerUid: 'sib' }));
+    await assertFails(updateDoc(doc(as('sia'), 'shared_itineraries/s1'), { createdAt: Timestamp.fromMillis(0) }));
+    await assertSucceeds(deleteDoc(doc(as('sia'), 'shared_itineraries/s1')));
+  });
+  await t('extra fields (emails, notes, members) are rejected', async () => {
+    await assertFails(setDoc(doc(as('sia'), 'shared_itineraries/e1'), share('sia', { ownerEmail: 'sia@x.com' })));
+    await assertFails(setDoc(doc(as('sia'), 'shared_itineraries/e2'), share('sia', { notes: 'door code 1234' })));
+    await assertFails(setDoc(doc(as('sia'), 'shared_itineraries/e3'), share('sia', { memberUids: ['sia', 'sib'] })));
+    await assertFails(setDoc(doc(as('sia'), 'shared_itineraries/e4'), share('sia', { start: { name: 'Home', lat: 1, lng: 2, address: '1 Main St' } })));
+    await seed((db) => setDoc(doc(db, 'shared_itineraries/e5'), share('sia', { createdAt: Timestamp.fromMillis(1) })));
+    await assertFails(updateDoc(doc(as('sia'), 'shared_itineraries/e5'), { notes: 'x' }));
+  });
+  await t('sizes and shapes are pinned', async () => {
+    const bad = [
+      { title: '' },
+      { title: 'x'.repeat(81) },
+      { title: '<script>x</script>' },
+      { regionId: 'Miami Beach' },
+      { stopIds: [], stopNames: [] },
+      { stopIds: Array(51).fill('a'), stopNames: Array(51).fill('A') },
+      { stopIds: ['vizcaya'], stopNames: ['A', 'B'] },
+      { stopIds: ['viz caya'], stopNames: ['A'] },
+      { stopIds: ['../admin'], stopNames: ['A'] },
+      { stopIds: [42], stopNames: ['A'] },
+      { stopIds: ['a'], stopNames: [{ n: 'A' }] },
+      { stopIds: ['a'], stopNames: ['<img src=x>'] },
+      { stopIds: ['a'], stopNames: ['n'.repeat(6101)] },
+      { start: { name: 'S', lat: 91, lng: 0 } },
+      { start: 'Hotel' },
+      { createdAt: Timestamp.fromMillis(1) },
+    ];
+    for (const [i, extra] of bad.entries()) {
+      await assertFails(setDoc(doc(as('sia'), `shared_itineraries/b${i}`), share('sia', extra)));
+    }
+    await assertSucceeds(setDoc(doc(as('sia'), 'shared_itineraries/ok50'), share('sia', { stopIds: Array(50).fill('a'), stopNames: Array(50).fill('A') })));
+  });
+}
+
 await env.cleanup();
 console.log(failed ? `\n${failed} FAILED` : '\nall passed');
 process.exit(failed ? 1 : 0);
