@@ -1,0 +1,228 @@
+/* A shared itinerary (docs/design-language.md): a white page (black in
+   dark mode), Inter, one gold action (Add to my trips), numbered stops
+   divided by hairlines on the 4 pt grid. */
+
+.shi {
+  --shi-bg: #000000;
+  --shi-surface: #141414;
+  --shi-line: #242424;
+  --shi-text: #f5f5f5;
+  --shi-gold: #d4a42a;
+  --shi-gold-text: #e0b649;
+  --shi-gold-ink: #1a1300;
+  --shi-gold-soft: rgba(212, 164, 42, 0.16);
+  --shi-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  min-height: 100%;
+  padding: 0 16px 120px;
+  background: var(--shi-bg);
+  color: var(--shi-text);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+html[data-theme='light'] .shi {
+  --shi-bg: #ffffff;
+  --shi-surface: #f5f5f5;
+  --shi-line: #ebebeb;
+  --shi-text: #0a0a0a;
+  --shi-gold: #c9971a;
+  --shi-gold-text: #8a6512;
+  --shi-gold-soft: rgba(201, 151, 26, 0.12);
+}
+
+.shi *,
+.shi *::before,
+.shi *::after {
+  box-sizing: border-box;
+}
+
+.shi :is(button, a) {
+  font-family: inherit;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.shi :focus-visible {
+  outline: 2px solid var(--shi-gold);
+  outline-offset: 2px;
+}
+
+.shi-back {
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 200ms var(--shi-ease);
+}
+.shi-back:active {
+  opacity: 0.45;
+  transition-duration: 0ms;
+}
+
+.shi-label {
+  margin: 12px 0 0;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.shi-title {
+  margin: 4px 0 0;
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.shi-meta {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.shi-body {
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* ---------- The one gold action ---------- */
+.shi-actions {
+  margin-top: 16px;
+}
+
+.shi-primary,
+.shi-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 220ms var(--shi-ease), background-color 200ms var(--shi-ease), color 200ms var(--shi-ease);
+}
+.shi-primary:active,
+.shi-btn:active {
+  transform: scale(0.96);
+  transition-duration: 90ms;
+}
+
+.shi .shi-primary {
+  width: 100%;
+  border: none;
+  background: var(--shi-gold);
+  color: var(--shi-gold-ink);
+}
+.shi .shi-primary.is-done {
+  background: var(--shi-gold-soft);
+  color: var(--shi-gold-text);
+}
+
+.shi .shi-btn {
+  margin-top: 20px;
+  border: 1px solid var(--shi-line);
+  background: var(--shi-bg);
+}
+
+/* ---------- Stops ---------- */
+.shi-stops {
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shi-stop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 12px 0;
+}
+.shi-stop + .shi-stop {
+  border-top: 1px solid var(--shi-line);
+}
+
+.shi-num {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: 1.5px solid var(--shi-gold);
+  border-radius: 999px;
+  color: var(--shi-gold-text);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.shi-stop-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  text-decoration: none;
+}
+.shi-stop-link:active {
+  opacity: 0.6;
+}
+
+.shi-thumb {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--shi-surface);
+}
+.shi-thumb :is(.landmark-thumb, .landmark-thumb-wrap, .landmark-thumb-fallback) {
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.shi-stop-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.shi-stop-name {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  overflow-wrap: anywhere;
+}
+
+.shi-stop-meta {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.shi-empty {
+  padding-top: 48px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shi :is(.shi-primary, .shi-btn, .shi-back) {
+    transition: none;
+  }
+  .shi :is(.shi-primary, .shi-btn):active {
+    transform: none;
+  }
+}

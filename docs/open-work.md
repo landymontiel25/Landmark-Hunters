@@ -117,6 +117,53 @@ the PR that finishes it.
   in light and dark mode, that taps never miss, that a drag starting on the
   bar still scrolls the page, and that it is off with reduced motion and
   behaves with a pinch-zoomed page.
+## Links that open the right screen (2026-12-15, universal links NOT on yet)
+
+- **What shipped (item 8):** share URLs `https://landmarkhunters.com/l/<region>/<id>`
+  (a landmark) and `https://landmarkhunters.com/i/<shareId>` (a shared
+  itinerary). `src/lib/deepLinks.js` turns those, old `/#/...` links and
+  `landmarkhunters://...` links into the app's # route. `vercel.json`
+  rewrites `/l/:region/:id` and `/i/:id` to `index.html`; `main.jsx` swaps
+  the path for its # route before the router starts. Shared itineraries are
+  public copies in `shared_itineraries/{shareId}` (`src/lib/sharedItinerary.js`,
+  rules in `firestore.rules`, read-only screen `/shared/:shareId`,
+  `src/screens/SharedItinerary.jsx`, with "Add to my trips"). The iPhone app
+  has the `landmarkhunters` URL scheme (Info.plist) and follows `appUrlOpen`
+  and the launch URL (`installNativeDeepLinks`).
+- **Not built yet (item 4):** the share buttons still send the old
+  `/#/landmarks/...` text; they move to `buildLandmarkLink` /
+  `createShare` + `buildItineraryLink` next. `createShare` needs a real
+  account (the rules refuse guests and signed-out writes), so the button
+  must fall back to the plain-text share for a guest.
+- **Rules tests not run locally** (no Java on the Mac); CI's `rules` job runs
+  `scripts/rules-test.mjs`, including the new `shared_itineraries` block.
+- **Universal links (https links opening the installed app): owner steps.**
+  The website half is done: `public/.well-known/apple-app-site-association`
+  (app `BXX99G4L3M.com.landmarkhunters.app`, paths `/l/*` and `/i/*`) is
+  served as `application/json`. The entitlement was left out on purpose
+  because the nightly build pins a profile without it. To turn them on:
+  1. After this deploys, check
+     `https://landmarkhunters.com/.well-known/apple-app-site-association`
+     loads as JSON with no redirect (and `https://www.landmarkhunters.com/...`
+     too if links use `www`).
+  2. developer.apple.com > Certificates, Identifiers & Profiles > Identifiers
+     > `com.landmarkhunters.app` > tick **Associated Domains** > Save.
+  3. Profiles: regenerate the App Store profile named **LH** (Edit > Save),
+     download it, and set the GitHub secret `IOS_APPSTORE_PROFILE` to its
+     base64 (`base64 -i LH.mobileprovision | pbcopy`). Regenerate the
+     development profile too, for Xcode builds to a phone.
+  4. Then (a code change, ask for it): add `com.apple.developer.associated-domains`
+     = `applinks:landmarkhunters.com` (and `applinks:www.landmarkhunters.com`
+     if links use `www`) to `ios/App/App/App.entitlements`, and add that key
+     to the entitlement loop in `.github/workflows/nightly-testflight.yml`
+     ("Match the entitlements to the App Store profile") so a build whose
+     profile lacks it drops it with a warning instead of failing export.
+  5. Build to a phone, then tap a `https://landmarkhunters.com/l/...` link in
+     Notes or Messages: it should open the app on that landmark. Apple's CDN
+     caches the file, so a fresh install may take a while to pick it up.
+  No app code change is needed: `scene(_:continue:)` already hands the link
+  to Capacitor, which sends it to `appUrlOpen`.
+- **Not checked:** a phone (custom scheme and cold start) and the live site.
 
 ## Park City city guide places (2026-12-14)
 

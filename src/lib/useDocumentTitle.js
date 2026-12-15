@@ -13,6 +13,7 @@ const TITLES = [
   [/^\/(profile|leaderboard|account)/, 'Profile'],
   [/^\/legal/, 'Legal'],
   [/^\/group\//, 'Group trip'],
+  [/^\/shared\//, 'Shared trip'],
   [/^\/settings/, 'Settings'],
   [/^\/stats/, 'Stats'],
   [/^\/checkins/, 'My Memories'],

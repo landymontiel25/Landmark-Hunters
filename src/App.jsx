@@ -150,6 +150,7 @@ const Profile = lazyScreen(() => import('./screens/Profile'));
 const FullLeaderboard = lazyScreen(() => import('./screens/FullLeaderboard'));
 const Legal = lazyScreen(() => import('./screens/Legal'));
 const GroupTrip = lazyScreen(() => import('./screens/GroupTrip'));
+const SharedItinerary = lazyScreen(() => import('./screens/SharedItinerary'));
 const Settings = lazyScreen(() => import('./screens/Settings'));
 const EditProfile = lazyScreen(() => import('./screens/EditProfile'));
 const AdminPanel = lazyScreen(() => import('./screens/AdminPanel'));
@@ -193,6 +194,7 @@ function AppRoutes() {
           <Route path="/account" element={<AppleSkin name="profile"><Profile /></AppleSkin>} />
           <Route path="/legal" element={<Legal />} />
           <Route path="/group/:tripId" element={<GroupTrip />} />
+          <Route path="/shared/:shareId" element={<SharedItinerary />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/admin" element={<AdminPanel />} />
           <Route path="/stats" element={<FullStats />} />
