@@ -1,6 +1,5 @@
 import { useToast } from '../lib/ToastContext';
-import { landmarkShareText } from '../lib/landmarkShare';
-import { buildLandmarkLink } from '../lib/deepLinks';
+import { landmarkShareLink, landmarkShareText } from '../lib/landmarkShare';
 import { shareLink } from '../lib/share';
 
 // The universal share icon: a box with an arrow coming up out of it.
@@ -15,8 +14,8 @@ export function ShareIcon({ size = 20 }) {
 
 // Share on any place: the phone's share sheet (texts, WhatsApp, email...),
 // or its link copied where there is none (lib/share.js). The link
-// (landmarkhunters.com/l/<city>/<id>) opens the place's page. Works for
-// people without the app. `icon` shows just the share icon (place cards, a
+// (landmarkhunters.com/l/<city>/<id>) opens the place's page; with no city
+// to put in it, the text goes alone. Works for people without the app. `icon` shows just the share icon (place cards, a
 // place's page).
 export default function ShareLandmarkButton({ landmark, regionId, icon = false, className, children }) {
   const toast = useToast();
@@ -25,7 +24,7 @@ export default function ShareLandmarkButton({ landmark, regionId, icon = false, 
     return shareLink({
       title: landmark.name,
       text: landmarkShareText(landmark, regionId),
-      url: buildLandmarkLink(regionId, landmark.id),
+      url: landmarkShareLink(landmark, regionId) || undefined,
       toast,
     });
   };

@@ -113,7 +113,12 @@ export function buildAppLandmarkLink(regionId, landmarkId) {
 
 const enc = encodeURIComponent;
 
+// A missing or blank part (a place whose city isn't known) is no link at
+// all: null, never ".../l/undefined/...".
+const part = (v) => (typeof v === 'string' || typeof v === 'number') && String(v).trim() && String(v) !== 'undefined' && String(v) !== 'null';
+
 export function buildLandmarkLink(regionId, landmarkId) {
+  if (!part(regionId) || !part(landmarkId)) return null;
   return `${SITE_URL}/l/${enc(regionId)}/${enc(landmarkId)}`;
 }
 

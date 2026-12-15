@@ -1,5 +1,9 @@
-import { describe, it, expect } from 'vitest';
-import { itineraryShareText } from './itineraryShare';
+import { describe, it, expect, vi } from 'vitest';
+
+const shareLink = vi.hoisted(() => vi.fn(async () => ({ method: 'web' })));
+vi.mock('./share', () => ({ shareLink }));
+
+import { itineraryShareText, shareItinerary } from './itineraryShare';
 
 const stop = (name, lat) => ({ name, lat, lng: -80.2 });
 
@@ -19,5 +23,13 @@ describe('itineraryShareText', () => {
     expect(t).toMatch(/^🗺️ Spring Break \(Miami\)/);
     expect(t).toContain('Route part 1 of 2');
     expect(t).toContain('12. Stop 12');
+  });
+});
+
+describe('shareItinerary (a group trip)', () => {
+  it('sends the text through shareLink, with no link', async () => {
+    const toast = { show: vi.fn() };
+    await shareItinerary({ title: 'Spring Break', text: '1. Vizcaya', toast });
+    expect(shareLink).toHaveBeenCalledWith({ title: 'Spring Break', text: '1. Vizcaya', toast });
   });
 });

@@ -1,4 +1,5 @@
 import { googleMapsMultiStopLegs } from './routing';
+import { shareLink } from './share';
 
 export const APP_URL = 'https://landmarkhunters.com';
 
@@ -15,18 +16,11 @@ export function itineraryShareText({ name, regionName, stops = [], mode = 'drivi
   return lines.join('\n');
 }
 
-// Opens the phone's share sheet (texts, WhatsApp, email...), or copies the
-// text where there is none. Closing the sheet is not an error.
-export async function shareItinerary({ title, text, toast }) {
-  try {
-    if (navigator.share) await navigator.share({ title, text });
-    else {
-      await navigator.clipboard.writeText(text);
-      toast?.show('Copied. Paste it in a text, email or anywhere.', { tone: 'success' });
-    }
-  } catch (e) {
-    if (e?.name !== 'AbortError') toast?.show("Couldn't share that. Try again.");
-  }
+// Shares the text (a group trip's Share) the same way every Share button
+// does (lib/share.js): the phone's share sheet, or the text copied where
+// there is none. Closing the sheet is not an error.
+export function shareItinerary({ title, text, toast }) {
+  return shareLink({ title, text, toast });
 }
 
 // Walking when every leg is short, else driving (same rule as the itinerary's

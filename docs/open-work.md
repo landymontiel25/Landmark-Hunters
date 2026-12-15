@@ -167,10 +167,12 @@ the PR that finishes it.
   copied", else copied by selecting it). A landmark shares
   `buildLandmarkLink`; an open solo itinerary and its Trip Recap make a
   `createShare` copy and share `buildItineraryLink` when signed in (not a
-  guest), else the plain-text list with "Sign in to share a link". Still
-  text-only: a group trip's Share (`GroupTrip.jsx`, `itineraryShare.js`
-  `shareItinerary`), ReferralCard and ShareProfileButton. Each tap makes a
-  new share document (no reuse of an unchanged one yet).
+  guest), else the plain-text list with "Sign in to share a link". A group
+  trip's Share (`itineraryShare.js` `shareItinerary`) sends its text through
+  `shareLink` too (no link yet). A place whose city isn't known shares text
+  only (`buildLandmarkLink` returns null, never `/l/undefined/...`). Not on
+  `shareLink` yet: ReferralCard and ShareProfileButton. Each tap makes a new
+  share document (no reuse of an unchanged one yet).
 - **Rules tests not run locally** (no Java on the Mac); CI's `rules` job runs
   `scripts/rules-test.mjs`, including the new `shared_itineraries` block.
 - **Universal links (https links opening the installed app): owner steps.**
