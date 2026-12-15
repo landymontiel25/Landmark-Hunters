@@ -177,7 +177,8 @@ describe('Settings layout', () => {
     await renderSettings({ canUseAdminMode: true });
     const help = rowTitles(section('help'));
     expect(help).toEqual(['Help', 'Request a Feature', 'Report a Bug', 'Terms of Service', 'Privacy Policy', 'Version', 'Open Admin Mode', 'Sign Out']);
-    expect(rowByTitle('Version').querySelector('.st-value').textContent).toBe('1.0.0');
+    // The web build's real version and commit, from vite.config.js `define`.
+    expect(rowByTitle('Version').querySelector('.st-value').textContent).toBe(`Web 1.0.0 (${__APP_BUILD__})`);
     expect(rowByTitle('Help').getAttribute('href')).toBe('/help');
     expect(rowByTitle('Terms of Service').getAttribute('href')).toBe('/legal?section=terms');
     expect(rowByTitle('Privacy Policy').getAttribute('href')).toBe('/legal?section=privacy');
@@ -197,6 +198,13 @@ describe('Settings layout', () => {
     expect(rowTitles(section('help'))).toEqual(['Help', 'Report a Bug', 'Terms of Service', 'Privacy Policy', 'Version']);
     expect(rowByTitle('Help').getAttribute('href')).toBe('/help');
     expect(rowByTitle('Report a Bug').getAttribute('href')).toBe('/report-bug');
+  });
+
+  it("shows the installed bundle's version and build in the app", async () => {
+    vi.doMock('@capacitor/app', () => ({ App: { getInfo: async () => ({ version: '1.0', build: '202612150300' }) } }));
+    await renderSettings({ native: true });
+    expect(rowByTitle('Version').querySelector('.st-value').textContent).toBe('Version 1.0 (202612150300)');
+    vi.doUnmock('@capacitor/app');
   });
 
   it('a guest gets no Edit Profile row and is told they are a guest', async () => {

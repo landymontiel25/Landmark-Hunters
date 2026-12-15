@@ -5,7 +5,6 @@ import { act } from 'react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { HELP_FAQ } from './helpFaq';
 import { CONTACT_EMAIL, SUPPORT_SUBJECT } from '../lib/support';
-import { version as APP_VERSION } from '../../package.json';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -19,6 +18,7 @@ afterEach(() => {
 
 async function renderHelp({ user = { uid: 'u123', email: 'private@example.com', displayName: 'Pat Private' }, platform = 'ios' } = {}) {
   vi.doMock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => platform !== 'web', getPlatform: () => platform } }));
+  vi.doMock('@capacitor/app', () => ({ App: { getInfo: async () => ({ version: '1.0', build: '202612150300' }) } }));
   vi.doMock('../lib/AuthContext', () => ({ useAuth: () => ({ user }) }));
   const { default: Help } = await import('./Help.jsx');
   container = document.createElement('div');
@@ -77,7 +77,8 @@ describe('Help screen', () => {
     expect(to).toBe(`mailto:${CONTACT_EMAIL}`);
     expect(params.get('subject')).toBe(SUPPORT_SUBJECT);
     const body = params.get('body');
-    expect(body).toContain(`App version: ${APP_VERSION}`);
+    // The installed bundle's version and build, not package.json.
+    expect(body).toContain('App version: 1.0 (202612150300)');
     expect(body).toContain('Platform: ios');
     expect(body).toContain('Account ID: u123');
     // Nothing personal beyond the uid.
@@ -89,6 +90,8 @@ describe('Help screen', () => {
     await renderHelp({ user: null, platform: 'web' });
     const body = mailParams().params.get('body');
     expect(body).toContain('Platform: web');
+    // The web build's version and commit, from vite.config.js `define`.
+    expect(body).toContain(`App version: ${__APP_VERSION__} (${__APP_BUILD__})`);
     expect(body).not.toContain('Account ID');
   });
 
