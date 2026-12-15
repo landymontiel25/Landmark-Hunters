@@ -1,0 +1,90 @@
+/* Stage the focus (UI feel, principle 6; lib/focusStage.js): while a sheet,
+   menu, dialog or celebration is up, everything behind it dims and steps
+   back a little, so the eye goes to one place. One loud thing at a time.
+   Transform and opacity only, no full-screen filter or blur (the map's
+   frame rate, design-language.md section 7). */
+
+/* One dim behind every overlay: .modal-backdrop dialogs and the glass
+   sheets' scrim (--nl-glass-scrim) both use it. A dim, not translucency, so
+   Reduce Transparency and Increase Contrast keep it. */
+:root {
+  --stage-dim: rgba(0, 0, 0, 0.55);
+  /* The account menu's lighter dim (it's a menu, not a dialog). */
+  --stage-dim-light: rgba(0, 0, 0, 0.3);
+  /* A coach mark's soft dim around its clear circle. */
+  --stage-coach-dim: rgba(0, 0, 0, 0.32);
+}
+html[data-theme='light'] {
+  --stage-dim: rgba(0, 0, 0, 0.35);
+  --stage-dim-light: rgba(0, 0, 0, 0.12);
+  --stage-coach-dim: rgba(0, 0, 0, 0.16);
+}
+
+/* The page steps back: 0.985 about the middle of the screen, 200 ms, and
+   back the same way when the last overlay goes (a CSS transition retargets
+   from wherever it is, so a quick open-close never jumps).
+   Never when the overlay lives inside .app-main (stage-keep-main: it would
+   scale too), and never on a screen with position: fixed pieces inside
+   .app-main (the map, a fixed action bar, the trip builder): a transform
+   would re-anchor them to this box (theme.css, .app-main). Those screens
+   keep the dim alone. A browser without :has() skips the rule entirely,
+   which is the safe side. */
+.app-main:not(:has(.map-fullscreen, .fixed-action-bar, .itin-builder, .itin-search, .avatar-sheet-backdrop, .nui-full, .oof-full, .lightbox, .nav-banner, .nav-bottom, .onboarding-banner-fixed, .map-fab-bar, .map-cat-urgent, .map-error-toast, .modal-backdrop, .checkin-blast, .mc-overlay)) {
+  transform-origin: 50% var(--stage-origin-y, 50vh);
+  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+body.stage-on:not(.stage-keep-main):not(.stage-still) .app-main:not(:has(.map-fullscreen, .fixed-action-bar, .itin-builder, .itin-search, .avatar-sheet-backdrop, .nui-full, .oof-full, .lightbox, .nav-banner, .nav-bottom, .onboarding-banner-fixed, .map-fab-bar, .map-cat-urgent, .map-error-toast, .modal-backdrop, .checkin-blast, .mc-overlay)) {
+  transform: scale(0.985);
+}
+/* Reduce Motion: nothing scales, the dim alone (stage-still is the same
+   check made in JS, for a WebView that misses the media query). */
+@media (prefers-reduced-motion: reduce) {
+  body.stage-on .app-main {
+    transform: none !important;
+  }
+}
+
+/* The account menu (Header.jsx ProfileMenu): a light dim under the glass
+   panel, inside the header so it sits over the page, the tab bar and the
+   rest of the header but under the panel (.points-popover, z-index 30).
+   It never takes a tap: a tap outside still closes the menu and lands on
+   what's under it, as before. Fades in 200 ms, out with the panel. */
+.stage-dim-light {
+  position: fixed;
+  inset: 0;
+  z-index: 29;
+  background: var(--stage-dim-light);
+  pointer-events: none;
+  animation: stage-dim-in 200ms cubic-bezier(0.2, 0, 0, 1);
+  transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.stage-dim-light.is-closing {
+  opacity: 0;
+}
+@keyframes stage-dim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A coach mark's spotlight (CoachVisuals.jsx CoachSpotlight): a soft,
+   still dim over the screen with a clear circle around the ring, above the
+   header and the tab bar (22 and 20) and under every dialog. A gradient,
+   not a blur or a mask; it never animates and never takes a tap. Hidden
+   while anything else holds the stage, so there's only one dim. */
+.coach-spotlight {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    transparent 0,
+    transparent 44px,
+    var(--stage-coach-dim) 140px
+  );
+}
+.coach-spotlight[hidden],
+body.stage-on .coach-spotlight {
+  display: none;
+}

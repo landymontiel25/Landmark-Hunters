@@ -133,7 +133,7 @@ export default function BottomNav() {
           >
             <span className="nav-icon" aria-hidden="true">
               {item.icon}
-              {item.tab === 'itinerary' && coachStage === 'tab' && <TabCoachRing />}
+              {item.tab === 'itinerary' && coachStage === 'tab' && <TabCoachRing spotlight />}
             </span>
             <span>{item.label}</span>
           </NavLink>

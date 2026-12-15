@@ -242,7 +242,9 @@ off everywhere else (`--glass-blur: none` in `theme.css`). Owner item 21,
   `rgba(255,255,255,0.72)`, dark `rgba(28,28,30,0.72)`), `--nl-glass-blur`
   (`blur(20px) saturate(180%)`), `--nl-glass-edge` (a light hairline),
   `--nl-glass-shadow`, and `--nl-glass-scrim` for the plain dim behind a
-  sheet.
+  sheet. The scrim is `--stage-dim` (`src/styles/motion-focus.css`), the
+  same dim as every `.modal-backdrop` dialog: light `rgba(0,0,0,0.35)`,
+  dark `rgba(0,0,0,0.55)`.
 - One translucent layer: never glass on glass, and never a blurred
   full-screen layer (the scrim behind a sheet is a dim, not a blur).
 - Text on glass is `--nl-text`, full contrast; no gray text on it.
@@ -334,6 +336,26 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   use the native iOS bounce, so no JS rubber band there; an inner scroller
   uses `overscroll-behavior: contain` (keeps its own bounce, stops the
   chain), never `none` (which kills the bounce).
+- **Stage the focus** (`src/lib/focusStage.js`,
+  `src/styles/motion-focus.css`): one loud thing at a time. While a sheet,
+  dialog, the account menu or a celebration is up, the page behind steps
+  back: one dim (`--stage-dim`) behind every overlay, and `.app-main`
+  scales to 0.985 about the middle of the screen (transform only, 200 ms
+  `cubic-bezier(0.2, 0.8, 0.2, 1)`, back the same way). The stage is
+  ref-counted (`openStage()` returns its release; `useFocusStage(active,
+  ref)`), so nested overlays keep it on until the last one goes, and
+  `<body>` carries `stage-on`. `installFocusStage()` (App.jsx) follows
+  every `.modal-backdrop`, `.checkin-blast` and `.mc-overlay` by itself,
+  and a glass sheet hands the stage back as it starts to slide away. No
+  scale when the overlay lives inside `.app-main` (it would scale too) or
+  the screen has `position: fixed` pieces inside it (the map, a fixed
+  action bar): a transform would re-anchor them, so those keep the dim
+  alone. Never a full-screen filter or blur. The account menu adds a light
+  dim (`--stage-dim-light`) under its panel that never takes a tap. A coach
+  mark (the Itinerary tab and + rings) gets a still, soft dim with a clear
+  circle around the ring (`--stage-coach-dim`, a radial gradient, no mask
+  or blur), hidden while anything else holds the stage; it never animates.
+  Reduced motion: the dim only, nothing scales.
 - **Mapr:** the spark turns a quarter and settles once when Mapr starts
   speaking (600 ms). It never loops forever. While Mapr is thinking, the spark
   pulses softly (opacity 0.5 to 1, 1.2 s) and stops the moment the answer

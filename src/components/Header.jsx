@@ -18,6 +18,7 @@ import { Skeleton } from './Skeleton';
 import ErrorNotice from './ErrorNotice';
 import { useInStreakWarningWindow } from '../lib/useStreakWarning';
 import { useGlassPopover } from '../lib/glassMotion';
+import { useFocusStage } from '../lib/focusStage';
 
 function formatLeft(ms) {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -515,6 +516,10 @@ function ProfileMenu() {
   // into it, staying mounted while it leaves (lib/glassMotion.js).
   const { mounted, closing, ref: panelRef } = useGlassPopover(open);
   const triggerRef = useRef(null);
+  // While it's open the page behind steps back and a light dim sits under
+  // it (lib/focusStage.js); the dim never takes a tap, so a tap outside
+  // closes the menu exactly as before.
+  useFocusStage(mounted && !closing, panelRef);
 
   useEffect(() => {
     // pointerdown covers mouse, touch and pen; touchstart covers WebViews
@@ -574,6 +579,7 @@ function ProfileMenu() {
       {/* Also on the username pill itself, so a new notification shows without
           opening the menu. */}
       <CountBadge count={notificationCount} />
+      {mounted && <span className={`stage-dim-light${closing ? ' is-closing' : ''}`} aria-hidden="true" />}
       {mounted && (
         <div ref={panelRef} className={`points-popover glass-surface glass-popover${closing ? ' is-closing' : ''}`} tabIndex={-1}>
           {/* has-error: the rank error takes the whole first row, and
