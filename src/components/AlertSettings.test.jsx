@@ -62,6 +62,6 @@ describe('AlertSettings', () => {
     await mount({ toast });
     await act(async () => switchFor('cityArrived').click());
     expect(switchFor('cityArrived').checked).toBe(true);
-    expect(toast.show).toHaveBeenCalledWith("Couldn't save that. Try again.");
+    expect(toast.show).toHaveBeenCalledWith("Couldn't save that.", expect.objectContaining({ actionLabel: 'Try again', onAction: expect.any(Function) }));
   });
 });
