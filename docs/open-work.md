@@ -3,6 +3,39 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## UI feel follow-ups (2026-12-15, PRs #1017-#1025, NOT verified on a phone)
+
+- **Check on a real iPhone:** none of the feel is verified by feel. Check
+  the sheet drag and rubber band, the card to page morph in WKWebView, the
+  Lightbox flight, pulses and their haptic pairing, the mask reveal, the
+  stage dim and recede, the icon crossfade, and the 200 ms hero wait.
+- **Quick Rate:** on the phone a permission refusal retries for about 13 s
+  before it queues (existing `submitReview` behavior), and the pill stays
+  pending that whole time. Consider treating permission-denied as an
+  immediate refusal.
+- **Ratings drafts (low):** a successful save clears the stored draft even
+  if a second form stored a newer edit meanwhile (pre-existing on main). An
+  edit that's reverted during an in-flight save can come back as a restored
+  draft if that save fails.
+- **Select All zoom:** it takes about 1.4 s with the owner's springs.
+  Getting it to about 0.8 s needs shorter springs (owner's call).
+- **Picked for you sheet:** its shrink snaps, since a slide-down would show
+  the map under it.
+- **Back navigation:** keeps the plain fade (no reverse morph) because the
+  list's scroll restores after paint.
+- **Morph warming:** the card to page morph's first-open warming uses
+  React.lazy internals (`_init`/`_payload`) in a try/catch. Recheck it on
+  React upgrades.
+- **Onboarding rate step:** `OnboardingRateStep` isn't imported anywhere, so
+  its pulse doesn't show.
+- **Itinerary confirms:** delete itinerary and remove stop are still
+  centered dialogs. They could become glass sheets.
+- **Small tap targets, on purpose:** photo credit links on the photo and map
+  pins. Pre-existing `.btn-sm` overlays overlap by up to 2 px in rows with
+  gaps under 12 px.
+- **User-location dot:** keeps its infinite pulse, since it's a live
+  indicator. It stops under Reduce Motion.
+
 ## APP_HELP disagrees with itself on ratings and streaks (2026-12-15)
 
 - **What:** `api/_lib/appHelp.js` says two different things. The "Rating"
@@ -104,7 +137,6 @@ the PR that finishes it.
      mode: new account, existing account, a guest linking, a guest whose Apple
      ID is already an account, and Delete Account for an Apple account.
 - **Not checked:** nothing live (the provider isn't on). Unit tests only.
-  reduced motion on, and with a pinch-zoomed page.
 
 ## Tab bar press bend (2026-12-15, NOT verified on a phone)
 
