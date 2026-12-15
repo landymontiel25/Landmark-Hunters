@@ -298,6 +298,17 @@ describe('list cards: first appearance only', () => {
     expect(css).toMatch(/@keyframes mask-reveal-cover\s*\{\s*from\s*\{\s*transform: scaleY\(1\);\s*\}\s*to\s*\{\s*transform: scaleY\(0\);\s*\}/);
   });
 
+  it('the onboarding pitch card (live map inside) fades, never clipped; the closing photo wipes', () => {
+    const pitch = readFileSync(resolve(process.cwd(), 'src/components/OnboardingPitch.css'), 'utf8');
+    const card = pitch.match(/\.onb-pitch-card \{([^}]*)\}/)[1];
+    expect(card).toMatch(/animation: mask-reveal-fade-in 260ms/);
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/motion-reveal.css'), 'utf8');
+    const fade = css.match(/@keyframes mask-reveal-fade-in \{([\s\S]*?)\n\}/)[1];
+    expect(fade).toMatch(/opacity/);
+    expect(fade).not.toMatch(/clip-path/);
+    expect(css).toMatch(/\.oo-hook-photo \{\s*animation: mask-reveal-hero/);
+  });
+
   it("a list a cover can't match (Mapr) fades the card instead", async () => {
     vi.useFakeTimers();
     const m = await load();

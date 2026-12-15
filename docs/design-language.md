@@ -379,8 +379,9 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
     per list; never on Back to the list, a filter, a sort, a page or a
     re-render, and a list that takes longer than 1.5 s to fill just
     appears.
-  - *Onboarding:* each step's main picture (the pitch card, the closing
-    photo) wipes in over 260 ms instead of popping.
+  - *Onboarding:* the closing photo wipes in over 260 ms instead of
+    popping. The pitch card holds the live map on screen 3, so it only
+    fades (opacity 0.6 to 1, 260 ms ease-out, no clip).
   - Reduced motion: photos fade from 0.6 to 1 over 150 ms; cards and
     onboarding pictures are simply there.
 - **Mapr:** the spark turns a quarter and settles once when Mapr starts

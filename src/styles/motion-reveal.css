@@ -58,10 +58,10 @@
   background: rgba(201, 151, 26, 0.14);
 }
 
-/* Onboarding: each step's main picture wipes in, 260 ms, instead of
-   popping. The clip reaches past the picture so its shadow stays whole.
-   The pitch card (.onb-pitch-card, OnboardingPitch.css) uses the same
-   keyframes. Neither is a tap target. */
+/* Onboarding: the closing photo wipes in, 260 ms, instead of popping (it
+   isn't interactive). The clip reaches past it so its shadow stays whole.
+   The pitch card (.onb-pitch-card, OnboardingPitch.css) holds the live map
+   on screen 3, so it fades in instead (mask-reveal-fade-in, no clip). */
 .oo-hook-photo {
   animation: mask-reveal-hero 260ms cubic-bezier(0.2, 0, 0, 1) both;
 }
@@ -73,6 +73,12 @@
   to {
     clip-path: inset(-32px);
     opacity: 1;
+  }
+}
+
+@keyframes mask-reveal-fade-in {
+  from {
+    opacity: 0.6;
   }
 }
 
