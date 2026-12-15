@@ -178,3 +178,24 @@ describe('installNativeDeepLinks (iPhone app)', () => {
     expect(window.location.hash).toBe('#/landmarks/miami/vizcaya');
   });
 });
+
+describe('native links never hold anything up', () => {
+  it('a launch URL lookup that never answers still leaves warm links working', async () => {
+    const { App } = await import('@capacitor/app');
+    App.getLaunchUrl.mockImplementationOnce(() => new Promise(() => {}));
+    app.listeners = {};
+    const go = vi.fn();
+    installNativeDeepLinks(go); // not awaited, as main.jsx calls it
+    await vi.waitFor(() => expect(app.listeners.appUrlOpen).toBeTypeOf('function'));
+    expect(App.getLaunchUrl).toHaveBeenCalled();
+    app.listeners.appUrlOpen({ url: 'landmarkhunters://l/miami/vizcaya' });
+    expect(go).toHaveBeenCalledWith('/landmarks/miami/vizcaya');
+  });
+
+  it('leaves the iPhone app\'s own start page (capacitor://localhost/) alone', () => {
+    const history = { replaceState: vi.fn() };
+    expect(rewriteDeepLinkPath({ pathname: '/', search: '' }, history)).toBeNull();
+    expect(rewriteDeepLinkPath({ pathname: '/index.html', search: '' }, history)).toBeNull();
+    expect(history.replaceState).not.toHaveBeenCalled();
+  });
+});

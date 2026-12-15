@@ -41,9 +41,6 @@ registerOfflineServiceWorker();
 watchForNewVersion();
 // A light tap on every button, tab and row in the iOS app (haptics.js).
 if (!onDashboard) installHapticTaps();
-// The iPhone app: landmarkhunters:// links (and https share links, once
-// universal links are on) open their screen, warm or cold start.
-if (!onDashboard && Capacitor.isNativePlatform()) installNativeDeepLinks().catch(() => {});
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
@@ -54,6 +51,12 @@ createRoot(document.getElementById('root')).render(
     </ErrorBoundary>
   </StrictMode>
 );
+
+// The iPhone app: landmarkhunters:// links (and https share links, once
+// universal links are on) open their screen, warm or cold start. Started
+// after the first render and never awaited, so the app's first screen never
+// waits on the native bridge.
+if (!onDashboard && Capacitor.isNativePlatform()) installNativeDeepLinks().catch(() => {});
 
 // Imported places load after the first screen so they never delay it.
 if (!onDashboard) setTimeout(() => ensurePlacePacks().catch(() => {}), 1500);
