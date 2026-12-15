@@ -10,6 +10,8 @@ import { buildItineraryLink } from './deepLinks';
 // and the start it was planned from. No member names or emails, no notes.
 // Each share is a new document; changing the itinerary later doesn't change
 // a link already sent. firestore.rules pins the shape (shared_itineraries).
+// Names are written with spaces collapsed (cleanText): the rules rely on a
+// name never holding two spaces in a row.
 
 export const SHARED_ITINERARIES = 'shared_itineraries';
 export const MAX_SHARED_STOPS = 50;

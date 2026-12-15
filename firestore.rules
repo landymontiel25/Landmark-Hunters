@@ -1712,7 +1712,14 @@ service cloud.firestore {
         && d.regionId is string && d.regionId.matches('[a-z0-9][a-z0-9-]{0,59}')
         && d.stopIds is list && d.stopIds.size() > 0 && d.stopIds.size() <= 50
         && d.stopNames is list && d.stopNames.size() == d.stopIds.size()
+        // join() turns a number or a map into text too, so it alone let
+        // stopIds [42] or stopNames [{...}] through. Splitting the joined
+        // text back must give the very same list: only a list of strings
+        // (with no separator inside) does. Ids never hold '|'; names never
+        // hold two spaces in a row (sharedItinerary.js collapses spaces).
         && d.stopIds.join('|').matches('[A-Za-z0-9][A-Za-z0-9_.-]{0,119}([|][A-Za-z0-9][A-Za-z0-9_.-]{0,119})*')
+        && d.stopIds.join('|').split('[|]') == d.stopIds
+        && d.stopNames.join('  ').split('  ') == d.stopNames
         && d.stopNames.join('|').size() <= 6100 && plainText(d.stopNames.join('|'))
         && (start == null
           || (start is map
