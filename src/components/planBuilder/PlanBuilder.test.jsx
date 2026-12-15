@@ -86,6 +86,8 @@ const $ = (sel) => container.querySelector(sel);
 const $$ = (sel) => [...container.querySelectorAll(sel)];
 const title = () => $('h1').textContent;
 const click = (node) => act(async () => node.click());
+// The summary sheet slides out before it unmounts (lib/glassMotion.js).
+const sheetGone = () => act(() => new Promise((r) => setTimeout(r, 800)));
 const next = () => $('.pb-next');
 const startVisit = () => [...container.querySelectorAll('button')].find((b) => b.textContent === 'Start Your Visit');
 const progress = () => $('[role="progressbar"]');
@@ -446,6 +448,7 @@ describe('PlanBuilder', () => {
 
     // Escape closes it, and focus goes back to the row.
     await act(async () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    await sheetGone();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(document.activeElement).toBe(open);
     expect(box.getAttribute('aria-checked')).toBe('true');
@@ -454,9 +457,11 @@ describe('PlanBuilder', () => {
     // The backdrop and Close close it too.
     await click(open);
     await click(document.querySelector('.modal-backdrop'));
+    await sheetGone();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     await click(open);
     await click([...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent === 'Close'));
+    await sheetGone();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 

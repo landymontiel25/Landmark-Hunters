@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useGlassSheet } from '../lib/glassMotion';
 
 // A warning before something you can't quietly take back (Report, Block).
 // const { confirm, node } = useConfirm();
@@ -28,9 +29,21 @@ export function useConfirm() {
 }
 
 export default function ConfirmSheet({ title, body, confirmLabel = 'Continue', cancelLabel = 'Cancel', danger = true, onConfirm, onCancel }) {
+  // Glass sheet (lib/glassMotion.js): Cancel, the backdrop, Escape or a swipe
+  // down slide it away before onCancel. The confirm button answers at once,
+  // as before.
+  const { backdropRef, cardRef, scrimRef, dismiss, grabberProps, bodyProps } = useGlassSheet(onCancel);
   return createPortal(
-    <div className="modal-backdrop save-sheet-backdrop" onClick={onCancel}>
-      <div className="modal-card save-sheet" role="alertdialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
+    <div ref={backdropRef} className="modal-backdrop save-sheet-backdrop glass-backdrop" onClick={() => dismiss()}>
+      <div
+        ref={cardRef}
+        className="modal-card save-sheet glass-surface glass-sheet"
+        role="alertdialog"
+        aria-label={title}
+        onClick={(e) => e.stopPropagation()}
+        {...bodyProps}
+      >
+        <div className="glass-grabber" aria-hidden="true" {...grabberProps} />
         <h3 style={{ marginTop: 0 }}>
           {'\u{26A0}\u{FE0F}'} {title}
         </h3>
@@ -40,7 +53,7 @@ export default function ConfirmSheet({ title, body, confirmLabel = 'Continue', c
           </p>
         ))}
         <div className="save-sheet-actions">
-          <button type="button" className="btn btn-ghost btn-sm" autoFocus onClick={onCancel}>
+          <button type="button" className="btn btn-ghost btn-sm" autoFocus onClick={() => dismiss()}>
             {cancelLabel}
           </button>
           <button type="button" className={`btn btn-sm ${danger ? 'btn-danger' : 'btn-primary'}`} onClick={onConfirm}>
@@ -48,6 +61,7 @@ export default function ConfirmSheet({ title, body, confirmLabel = 'Continue', c
           </button>
         </div>
       </div>
+      <div ref={scrimRef} className="glass-scrim" aria-hidden="true" />
     </div>,
     document.body
   );

@@ -5,6 +5,7 @@ import { descriptionLine } from '../../lib/stopCard';
 import { factBullets } from '../../lib/factBullets';
 import { durationLabel } from '../../lib/planBuilder';
 import GoogleRatingLine from '../ratings/GoogleRatingLine';
+import { useGlassSheet } from '../../lib/glassMotion';
 
 // The planner's quick look at a landmark (pick step, 2026-12-07): its photo
 // (with its credit), name, Google's rating with its review count (owner,
@@ -22,11 +23,10 @@ const FOCUSABLE = 'a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"]
 
 export default function LandmarkSummarySheet({ landmark, picked, onToggle, onClose, rating = null }) {
   const titleId = useId();
-  const cardRef = useRef(null);
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
+  // Glass sheet (lib/glassMotion.js): Escape, the backdrop, Close or a swipe
+  // down slide it back down, then onClose.
+  const { backdropRef, cardRef, scrimRef, dismiss, grabberProps, bodyProps } = useGlassSheet(onClose);
+  const dismissRef = useRef(dismiss);
 
   useEffect(() => {
     const opener = document.activeElement;
@@ -35,7 +35,7 @@ export default function LandmarkSummarySheet({ landmark, picked, onToggle, onClo
     const onKey = (e) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onCloseRef.current();
+        dismissRef.current();
         return;
       }
       // Tab stays inside the sheet.
@@ -62,16 +62,18 @@ export default function LandmarkSummarySheet({ landmark, picked, onToggle, onClo
   const minutes = Number(landmark.typicalMinutes) || 45;
   const bullets = factBullets(landmark, { min: 3, max: 5 });
   return createPortal(
-    <div className="modal-backdrop pb-sheet-backdrop" onClick={() => onClose()}>
+    <div ref={backdropRef} className="modal-backdrop pb-sheet-backdrop glass-backdrop" onClick={() => dismiss()}>
       <div
         ref={cardRef}
-        className="modal-card pb-sheet"
+        className="modal-card pb-sheet glass-surface glass-sheet"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
+        {...bodyProps}
       >
+        <div className="glass-grabber" aria-hidden="true" {...grabberProps} />
         <div className="pb-sheet-photo">
           <LandmarkThumb landmark={landmark} width="100%" height={180} />
         </div>
@@ -93,11 +95,12 @@ export default function LandmarkSummarySheet({ landmark, picked, onToggle, onClo
           <button type="button" className={picked ? 'pb-secondary' : 'pb-primary'} onClick={onToggle}>
             {picked ? 'Remove from my plan' : 'Add to my plan'}
           </button>
-          <button type="button" className="pb-secondary" onClick={() => onClose()}>
+          <button type="button" className="pb-secondary" onClick={() => dismiss()}>
             Close
           </button>
         </div>
       </div>
+      <div ref={scrimRef} className="glass-scrim" aria-hidden="true" />
     </div>,
     document.body
   );

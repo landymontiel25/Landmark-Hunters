@@ -1,0 +1,231 @@
+// @vitest-environment jsdom
+// Glass sheets (item 21): slide up from the bottom, slide back down before
+// the parent unmounts them, and swipe down to close past the threshold (or
+// spring back short of it). Uses ConfirmSheet, one of the glass sheets.
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { createRoot } from 'react-dom/client';
+import { act, useState } from 'react';
+import ConfirmSheet from '../components/ConfirmSheet';
+import { dragOffset, settleSheet } from './useSheetDrag';
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+let queue = [];
+let now = 0;
+const tick = (n = 1) =>
+  act(() => {
+    for (let i = 0; i < n; i++) {
+      now += 1000 / 60;
+      const run = queue.splice(0);
+      for (const fn of run) fn(now);
+    }
+  });
+function reducedMotion(on) {
+  vi.stubGlobal('matchMedia', (q) => ({ matches: on && q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }));
+}
+
+let container;
+let root;
+let clock = 0;
+beforeEach(() => {
+  queue = [];
+  clock = 0;
+  vi.stubGlobal('requestAnimationFrame', (fn) => queue.push(fn));
+  vi.stubGlobal('cancelAnimationFrame', () => {});
+  // The drag's velocity comes from performance.now(): the test sets the clock.
+  vi.spyOn(performance, 'now').mockImplementation(() => clock);
+  reducedMotion(false);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+let calls;
+function Host() {
+  const [shown, setShown] = useState(true);
+  if (!shown) return <span id="gone" />;
+  return (
+    <ConfirmSheet
+      title="Block them?"
+      body="They won't see your trips."
+      onConfirm={() => {
+        calls.push('confirm');
+        setShown(false);
+      }}
+      onCancel={() => {
+        calls.push('cancel');
+        setShown(false);
+      }}
+    />
+  );
+}
+
+async function render() {
+  calls = [];
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+  await act(async () => root.render(<Host />));
+}
+const card = () => document.querySelector('.modal-card.glass-sheet');
+const backdrop = () => document.querySelector('.modal-backdrop.glass-backdrop');
+const translateY = () => {
+  const m = /translate3d\(0(?:px)?, ([-\d.]+)px/.exec(card().style.transform);
+  return m ? Number(m[1]) : 0;
+};
+const pointer = (el, type, y) => act(async () => el.dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, clientY: y, button: 0 }), { pointerId: 1, pointerType: 'touch' })));
+
+// A drag on the grabber from y=100 down by `by` px, over `ms` ms, in steps.
+async function drag(by, ms) {
+  const grab = document.querySelector('.glass-grabber');
+  await pointer(grab, 'pointerdown', 100);
+  const steps = 10;
+  for (let i = 1; i <= steps; i++) {
+    clock += ms / steps;
+    await pointer(grab, 'pointermove', 100 + (by * i) / steps);
+  }
+  // Held still before letting go, so it's not a flick.
+  if (ms >= 500) clock += 120;
+  await pointer(grab, 'pointerup', 100 + by);
+}
+
+describe('glass sheet motion', () => {
+  it('is glass, and slides up from below on a spring', async () => {
+    await render();
+    expect(card().classList.contains('glass-surface')).toBe(true);
+    // The scrim sits after the card: modalA11y treats the first child as the dialog.
+    expect(backdrop().firstElementChild).toBe(card());
+    expect(backdrop().lastElementChild.classList.contains('glass-scrim')).toBe(true);
+    const start = translateY();
+    expect(start).toBeGreaterThan(100);
+    expect(card().style.willChange).toBe('transform, opacity');
+    await tick(8);
+    expect(translateY()).toBeLessThan(start);
+    expect(translateY()).toBeGreaterThan(0);
+    await tick(120);
+    expect(card().style.transform).toBe('');
+    expect(card().style.willChange).toBe('');
+  });
+
+  it('Cancel slides it down, keeps it mounted while it leaves, then calls onCancel', async () => {
+    await render();
+    await tick(120);
+    const cancel = [...card().querySelectorAll('button')].find((b) => b.textContent === 'Cancel');
+    await act(async () => cancel.click());
+    expect(calls).toEqual([]);
+    expect(card()).toBeTruthy();
+    expect(backdrop().classList.contains('is-closing')).toBe(true);
+    await tick(6);
+    expect(translateY()).toBeGreaterThan(0);
+    expect(calls).toEqual([]);
+    await tick(120);
+    expect(calls).toEqual(['cancel']);
+    expect(card()).toBeNull();
+  });
+
+  it('a tap on the backdrop dismisses it the same way, once', async () => {
+    await render();
+    await tick(120);
+    await act(async () => backdrop().click());
+    await act(async () => backdrop().click());
+    await tick(120);
+    expect(calls).toEqual(['cancel']);
+  });
+
+  it('Confirm still answers at once', async () => {
+    await render();
+    const confirm = [...card().querySelectorAll('button')].find((b) => b.textContent === 'Continue');
+    await act(async () => confirm.click());
+    expect(calls).toEqual(['confirm']);
+    expect(card()).toBeNull();
+  });
+
+  it('a swipe down past half the sheet closes it', async () => {
+    await render();
+    await tick(120);
+    await drag(260, 600);
+    expect(backdrop()?.classList.contains('is-closing')).toBe(true);
+    await tick(120);
+    expect(calls).toEqual(['cancel']);
+  });
+
+  it('tracks the finger 1:1, and a slow short drag springs back', async () => {
+    await render();
+    await tick(120);
+    const grab = document.querySelector('.glass-grabber');
+    await pointer(grab, 'pointerdown', 100);
+    clock += 50;
+    await pointer(grab, 'pointermove', 160);
+    expect(translateY()).toBe(60);
+    clock += 300;
+    await pointer(grab, 'pointermove', 160);
+    await pointer(grab, 'pointerup', 160);
+    expect(backdrop().classList.contains('is-closing')).toBe(false);
+    await tick(120);
+    expect(card().style.transform).toBe('');
+    expect(calls).toEqual([]);
+  });
+
+  it('a short fast flick down closes it', async () => {
+    await render();
+    await tick(120);
+    await drag(80, 40);
+    await tick(120);
+    expect(calls).toEqual(['cancel']);
+  });
+
+  it('rubber-bands upward instead of following past the top', async () => {
+    await render();
+    await tick(120);
+    const grab = document.querySelector('.glass-grabber');
+    await pointer(grab, 'pointerdown', 300);
+    clock += 50;
+    await pointer(grab, 'pointermove', 100);
+    expect(translateY()).toBeLessThan(0);
+    expect(translateY()).toBeGreaterThan(-200);
+    clock += 300;
+    await pointer(grab, 'pointerup', 100);
+    await tick(120);
+    expect(card().style.transform).toBe('');
+    expect(calls).toEqual([]);
+  });
+
+  it('reduced motion: fades, nothing slides', async () => {
+    reducedMotion(true);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      await render();
+      expect(card().style.transform).toBe('');
+      expect(card().style.transition).toMatch(/opacity 150ms/);
+      expect(card().style.opacity).toBe('1');
+      await act(async () => backdrop().click());
+      expect(card().style.opacity).toBe('0');
+      expect(card().style.transform).toBe('');
+      expect(calls).toEqual([]);
+      await act(async () => vi.advanceTimersByTime(160));
+      expect(calls).toEqual(['cancel']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('sheet drag rules', () => {
+  it('drags 1:1 down and rubber-bands up', () => {
+    expect(dragOffset(120, 400)).toBe(120);
+    expect(dragOffset(-100, 400)).toBeLessThan(0);
+    expect(dragOffset(-100, 400)).toBeGreaterThan(-100);
+  });
+
+  it('closes on the projected point, not just the position', () => {
+    expect(settleSheet({ offset: 250, velocity: 0, size: 400 }).close).toBe(true);
+    expect(settleSheet({ offset: 120, velocity: 0, size: 400 }).close).toBe(false);
+    expect(settleSheet({ offset: 60, velocity: 1200, size: 400 }).close).toBe(true);
+    // Dragged far, then flicked back up: springs back.
+    expect(settleSheet({ offset: 250, velocity: -1500, size: 400 }).close).toBe(false);
+    expect(settleSheet({ offset: -20, velocity: 2000, size: 400 }).close).toBe(false);
+  });
+});
