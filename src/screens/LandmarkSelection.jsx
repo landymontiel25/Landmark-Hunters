@@ -50,6 +50,8 @@ import { useLandmarkEdits } from '../lib/LandmarkEditsContext';
 import { matchesSearch, searchScore } from '../lib/search';
 import { useSmartSearch, useSmartCitySearch, landmarkSearchText } from '../lib/smartSearch';
 import SmartSearchLabel from '../components/SmartSearchLabel';
+import RecentSearches, { useFocusWithin } from '../components/RecentSearches';
+import { useRecentSearches } from '../lib/recentSearches';
 import { usePersistentState, useSessionState } from '../lib/usePersistentState';
 import ErrorNotice from '../components/ErrorNotice';
 import Neighborhoods from './Neighborhoods';
@@ -149,6 +151,10 @@ function CityDropdown({ value, onChange }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const boxRef = useRef(null);
+  const inputRef = useRef(null);
+  const { user } = useAuth();
+  // Recent city searches, shown while the field is empty (item 7).
+  const recent = useRecentSearches('cities', user?.uid);
 
   useEffect(() => {
     function handleClickOutside(e) {
@@ -165,6 +171,8 @@ function CityDropdown({ value, onChange }) {
   const selectedLabel = scopeFromKey(value).label;
 
   const choose = (key) => {
+    // Picking a result remembers what was typed.
+    if (term) recent.add(term);
     onChange(key);
     setOpen(false);
     setSearch('');
@@ -191,6 +199,7 @@ function CityDropdown({ value, onChange }) {
       {open && (
         <div className="city-dropdown-panel">
           <input
+            ref={inputRef}
             type="search"
             name="city-search"
             aria-label="Search cities"
@@ -207,6 +216,7 @@ function CityDropdown({ value, onChange }) {
             }}
             autoFocus
           />
+          {!term && <RecentSearches items={recent.items} onPick={setSearch} onRemove={recent.remove} onClear={recent.clear} inputRef={inputRef} />}
           <div className="city-dropdown-list">
             {rows.map(row)}
             <SmartSearchLabel loading={smart.loading} count={smart.cities.length} />
@@ -552,6 +562,12 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
     setActiveCategories((cur) => (cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key]));
   };
   const [search, setSearch] = usePersistentState('landmarks.search', '', { ttlMs: DAY });
+  // Recent searches (item 7): remembered on Enter or when a result is
+  // opened or added, never per keystroke; shown while the field is focused
+  // and empty.
+  const recentSearches = useRecentSearches('landmarks', user?.uid);
+  const [searchFocused, searchFocusProps] = useFocusWithin();
+  const searchInputRef = useRef(null);
   // The tab opens on Popular (owner, 2026-11-10; it opened on no sort before).
   // Tapping Popular again turns it off (A to Z). The choice lasts while the
   // app is open (session state); Play and the Popular Landmarks chip on
@@ -779,11 +795,15 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
   // Row callbacks keep one identity for the life of the screen so the memoized
   // rows (867 of them) skip re-rendering when something unrelated changes.
   const latest = useRef({});
-  latest.current = { toggleLandmark, checkIn, navigate, forMeLab };
-  const stableToggle = useCallback((landmark) => latest.current.toggleLandmark(landmark.id, landmark.regionId), []);
+  latest.current = { toggleLandmark, checkIn, navigate, forMeLab, search, rememberSearch: recentSearches.add };
+  const stableToggle = useCallback((landmark) => {
+    latest.current.rememberSearch(latest.current.search);
+    latest.current.toggleLandmark(landmark.id, landmark.regionId);
+  }, []);
   const stableCheckIn = useCallback((landmark) => latest.current.checkIn(landmark), []);
   const stableInfo = useCallback((landmark) => {
     const { cityFilter: city, shownPage: page } = latest.current;
+    latest.current.rememberSearch(latest.current.search);
     if (!latest.current.forMeLab) saveListReturn('landmarks', { y: window.scrollY, city, page, picked: cityPickedByHand.current });
     latest.current.navigate(`/landmarks/${landmark.regionId}/${landmark.id}`);
   }, []);
@@ -1036,8 +1056,9 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
         </p>
       )}
 
-      <div className="field lm-search-field">
+      <div className="field lm-search-field" {...searchFocusProps}>
         <input
+          ref={searchInputRef}
           type="search"
           name="landmark-search"
           aria-label="Search landmarks"
@@ -1046,7 +1067,13 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
           placeholder="Search places"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') recentSearches.add(search);
+          }}
         />
+        {searchFocused && !search.trim() && (
+          <RecentSearches items={recentSearches.items} onPick={setSearch} onRemove={recentSearches.remove} onClear={recentSearches.clear} inputRef={searchInputRef} />
+        )}
       </div>
 
       {SHOW_ADD_LANDMARK && (

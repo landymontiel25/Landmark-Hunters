@@ -1,0 +1,138 @@
+/* Recent searches (RecentSearches.jsx), shown under a search field that's
+   focused and empty. docs/design-language.md: white (black in dark), Inter,
+   black text, hairlines, 44 pt rows, 14 pt corners. No gold: these are
+   plain list rows. */
+
+.recent-searches {
+  --rs-bg: #ffffff;
+  --rs-surface: #f5f5f5;
+  --rs-line: #ebebeb;
+  --rs-text: #0a0a0a;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 0 8px;
+  border: 1px solid var(--rs-line);
+  border-radius: 14px;
+  background: var(--rs-bg);
+  color: var(--rs-text);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  text-align: left;
+  overflow: hidden;
+}
+html[data-theme='dark'] .recent-searches {
+  --rs-bg: #000000;
+  --rs-surface: #141414;
+  --rs-line: #242424;
+  --rs-text: #f5f5f5;
+}
+
+/* Over the map (MapExplore's search panel), it floats: the float shadow in
+   light mode, the hairline alone in dark. */
+.map-search-panel .recent-searches {
+  margin: 6px 0 0;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+html[data-theme='dark'] .map-search-panel .recent-searches {
+  box-shadow: none;
+}
+/* Inside a field's box or the city picker's panel: a little room above. */
+.lm-search-field .recent-searches,
+.city-dropdown-panel .recent-searches {
+  margin-top: 8px;
+}
+/* The trips field keeps its own 12 px under it. */
+.itin-search-wrap .recent-searches {
+  margin: 0 0 12px;
+}
+
+.recent-searches-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 0 16px;
+  border-bottom: 1px solid var(--rs-line);
+}
+.recent-searches-label {
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.recent-searches-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.recent-searches-row {
+  display: flex;
+  align-items: center;
+}
+.recent-searches-row + .recent-searches-row {
+  border-top: 1px solid var(--rs-line);
+}
+
+.recent-searches-term,
+.recent-searches-remove,
+.recent-searches-clear {
+  min-height: 44px;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--rs-text);
+  font-family: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+/* A row highlights at once on press and fades out on release. */
+.recent-searches-term:active,
+.recent-searches-remove:active,
+.recent-searches-clear:active {
+  background: var(--rs-surface);
+  transition: none;
+}
+.recent-searches-term {
+  flex: 1;
+  min-width: 0;
+  padding: 0 16px;
+  text-align: left;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recent-searches-remove {
+  flex: none;
+  width: 44px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.recent-searches-clear {
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.recent-searches-term:focus-visible,
+.recent-searches-remove:focus-visible,
+.recent-searches-clear:focus-visible {
+  outline: 2px solid var(--rs-text);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recent-searches-term,
+  .recent-searches-remove,
+  .recent-searches-clear {
+    transition: none;
+  }
+}
