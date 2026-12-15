@@ -1,15 +1,9 @@
 import { getRegion } from '../data/regions';
 
 // What a place's Share button sends: readable by anyone, app or not. The
-// place and its city, a line about it, a Google Maps link to it, and its
-// page in the app. In the iOS app the origin is capacitor://localhost, which
-// nobody else can open, so links always use the public site there.
-export function landmarkShareUrl(regionId, id) {
-  const origin =
-    typeof window !== 'undefined' && /^https?:$/.test(window.location.protocol) ? window.location.origin : 'https://landmarkhunters.com';
-  return `${origin}/#/landmarks/${regionId}/${id}`;
-}
-
+// place and its city, a line about it and a Google Maps link to it; the
+// button adds its page's link (buildLandmarkLink in deepLinks.js, always the
+// public site, so it works from the iPhone app too).
 export function landmarkShareText(landmark, regionId) {
   const city = getRegion(regionId)?.name;
   const lines = [`\u{1F4CD} ${landmark.name}${city ? `, ${city}` : ''}`];

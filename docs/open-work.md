@@ -161,11 +161,16 @@ the PR that finishes it.
   `src/screens/SharedItinerary.jsx`, with "Add to my trips"). The iPhone app
   has the `landmarkhunters` URL scheme (Info.plist) and follows `appUrlOpen`
   and the launch URL (`installNativeDeepLinks`).
-- **Not built yet (item 4):** the share buttons still send the old
-  `/#/landmarks/...` text; they move to `buildLandmarkLink` /
-  `createShare` + `buildItineraryLink` next. `createShare` needs a real
-  account (the rules refuse guests and signed-out writes), so the button
-  must fall back to the plain-text share for a guest.
+- **Share buttons (item 4, done 2026-12-15):** every share goes through
+  `src/lib/share.js` `shareLink` (the iPhone app's sheet via
+  `@capacitor/share`, else Web Share, else the link copied with "Link
+  copied", else copied by selecting it). A landmark shares
+  `buildLandmarkLink`; an open solo itinerary and its Trip Recap make a
+  `createShare` copy and share `buildItineraryLink` when signed in (not a
+  guest), else the plain-text list with "Sign in to share a link". Still
+  text-only: a group trip's Share (`GroupTrip.jsx`, `itineraryShare.js`
+  `shareItinerary`), ReferralCard and ShareProfileButton. Each tap makes a
+  new share document (no reuse of an unchanged one yet).
 - **Rules tests not run locally** (no Java on the Mac); CI's `rules` job runs
   `scripts/rules-test.mjs`, including the new `shared_itineraries` block.
 - **Universal links (https links opening the installed app): owner steps.**

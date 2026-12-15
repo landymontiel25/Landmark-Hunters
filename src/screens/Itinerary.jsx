@@ -50,7 +50,10 @@ import { usePersistentState } from '../lib/usePersistentState';
 import { useDragReorder } from '../lib/useDragReorder';
 import { friendlyError } from '../lib/friendlyError';
 import { useToast } from '../lib/ToastContext';
-import { itineraryShareText, routeMode, shareItinerary as shareText } from '../lib/itineraryShare';
+import { itineraryShareText, routeMode } from '../lib/itineraryShare';
+import { shareLink } from '../lib/share';
+import { createShare } from '../lib/sharedItinerary';
+import { buildItineraryLink } from '../lib/deepLinks';
 import AddSquareIcon from '../components/AddSquareIcon';
 import SavedForLater from '../components/SavedForLater';
 import RecentSearches, { useFocusWithin } from '../components/RecentSearches';
@@ -853,14 +856,48 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     if (!stops.length) return;
     navigate('/', { state: { tripRoute: { name: itineraryName(region.id), stops, mode, edit: true, ordered: true, source: { kind: 'solo', regionId: region.id } } } });
   };
-  // Share with anyone, app or not: the stops and a Google Maps route, by the
-  // phone's share sheet (texts, WhatsApp, email...) or copied to paste.
-  const shareItinerary = () =>
-    shareText({
+  // Share with anyone, app or not (lib/share.js: the phone's share sheet,
+  // texts, WhatsApp, email..., or copied to paste). Signed in, it's a link
+  // (landmarkhunters.com/i/<id>) to a read-only copy of this itinerary:
+  // its stops in order and the start it was planned from (startsByRegion
+  // only, never where you are now or your home). A place found on the web
+  // has no page to open, so it stays out. A guest or someone signed out
+  // can't make a public link: they share the stops and a Google Maps route
+  // as text.
+  const canShareLink = !!user && !user.isAnonymous;
+  const makeShareLink = async () => {
+    const shareId = await createShare({
+      ownerUid: user.uid,
       title: itineraryName(region.id),
-      text: itineraryShareText({ name: itineraryName(region.id), regionName: region.name, stops: displayRoute, mode: routeMode(displayRoute) }),
-      toast,
+      regionId: region.id,
+      stops: displayRoute.map((s) => ({ id: s.id, name: s.name, external: !!s.external })),
+      start: trip.startsByRegion?.[region.id] || null,
     });
+    return buildItineraryLink(shareId);
+  };
+  const [sharing, setSharing] = useState(false);
+  const shareItinerary = async () => {
+    if (sharing) return;
+    const title = itineraryName(region.id);
+    const text = itineraryShareText({ name: title, regionName: region.name, stops: displayRoute, mode: routeMode(displayRoute) });
+    if (!canShareLink) {
+      const res = await shareLink({ title, text, toast });
+      if (!res.cancelled && res.method !== 'none') toast.show('Shared as a list. Sign in to share a link.', { tone: 'info' });
+      return;
+    }
+    setSharing(true);
+    try {
+      let url = null;
+      try {
+        url = await makeShareLink();
+      } catch {
+        url = null; // offline, or nothing to share: the list still goes
+      }
+      await shareLink(url ? { title, text: `${title} on Landmark Hunters`, url, toast } : { title, text, toast });
+    } finally {
+      setSharing(false);
+    }
+  };
   const linkStops = displayRoute.filter((s) => !claimedMap[s.id]).length
     ? displayRoute.filter((s) => !claimedMap[s.id])
     : displayRoute;
@@ -1242,6 +1279,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
             regionName={region.name}
             visitedLandmarks={selectedLandmarks.filter((l) => claimedMap[l.id])}
             onClose={() => setShowRecap(false)}
+            getLink={canShareLink ? makeShareLink : undefined}
           />
         )}
 
@@ -1337,7 +1375,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
               <button type="button" className="btn btn-primary" onClick={editRouteOnMap}>
                 Get directions
               </button>
-              <button type="button" className="btn btn-ghost" onClick={shareItinerary}>
+              <button type="button" className="btn btn-ghost" onClick={shareItinerary} disabled={sharing}>
                 Share
               </button>
               {allStopsLinks.map((href, i) => (
