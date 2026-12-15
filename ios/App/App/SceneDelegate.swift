@@ -4,6 +4,8 @@ import FirebaseAuth
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
+    // Waits for the bridge on a cold start from a Home Screen shortcut.
+    private var shortcutObserver: NSObjectProtocol?
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
@@ -34,6 +36,36 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                 }
             }
         }
+
+        // A cold start from a Home Screen shortcut (long-press the app icon,
+        // Info.plist UIApplicationShortcutItems). The App plugin isn't loaded
+        // yet, so wait for the bridge's first viewDidAppear, the same moment
+        // Capacitor replays a cold-start link, then open the shortcut's URL.
+        if let url = Self.url(for: connectionOptions.shortcutItem) {
+            shortcutObserver = NotificationCenter.default.addObserver(forName: .capacitorViewDidAppear, object: nil, queue: .main) { [weak self] _ in
+                if let observer = self?.shortcutObserver {
+                    NotificationCenter.default.removeObserver(observer)
+                    self?.shortcutObserver = nil
+                }
+                Self.openAppLink(url)
+            }
+        }
+    }
+
+    // A Home Screen shortcut while the app is already running.
+    func windowScene(_ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
+        guard let url = Self.url(for: shortcutItem) else {
+            completionHandler(false)
+            return
+        }
+        Self.openAppLink(url)
+        completionHandler(true)
+    }
+
+    // Each shortcut carries its landmarkhunters:// link in its userInfo.
+    private static func url(for shortcutItem: UIApplicationShortcutItem?) -> URL? {
+        guard let link = shortcutItem?.userInfo?["url"] as? String else { return nil }
+        return URL(string: link)
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {

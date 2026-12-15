@@ -64,6 +64,20 @@ describe('parseAppLink', () => {
     expect(parseAppLink('https://landmarkhunters.com/settings')).toBeNull();
   });
 
+  it('reads the app icon shortcuts: plan, mapr and itinerary (item 10)', () => {
+    expect(parseAppLink('landmarkhunters://plan')).toBe('/itinerary?plan=1');
+    expect(parseAppLink('landmarkhunters://mapr')).toBe('/mapr');
+    expect(parseAppLink('landmarkhunters://itinerary')).toBe('/itinerary');
+    expect(parseAppLink('landmarkhunters:///plan')).toBe('/itinerary?plan=1');
+    expect(parseAppLink('landmarkhunters://mapr/')).toBe('/mapr');
+    expect(parseAppLink('LandmarkHunters://Itinerary')).toBe('/itinerary');
+    // Only on the app's own scheme; the website has no /plan path.
+    expect(parseAppLink('https://landmarkhunters.com/plan')).toBeNull();
+    expect(parseAppLink('landmarkhunters://plan/extra')).toBeNull();
+    expect(parseAppLink('landmarkhunters://constructor')).toBeNull();
+    expect(parseAppLink('landmarkhunters://__proto__')).toBeNull();
+  });
+
   it('turns down anything else', () => {
     for (const junk of [
       null,
@@ -185,6 +199,17 @@ describe('installNativeDeepLinks (iPhone app)', () => {
     app.listeners.appUrlOpen({ url: 'https://evil.example.com/i/AbC123' });
     app.listeners.appUrlOpen({});
     expect(go).toHaveBeenCalledTimes(2);
+  });
+
+  it('opens the screen an app icon shortcut names', async () => {
+    const go = vi.fn();
+    await installNativeDeepLinks(go);
+    app.listeners.appUrlOpen({ url: 'landmarkhunters://plan' });
+    expect(go).toHaveBeenLastCalledWith('/itinerary?plan=1');
+    app.listeners.appUrlOpen({ url: 'landmarkhunters://mapr' });
+    expect(go).toHaveBeenLastCalledWith('/mapr');
+    app.listeners.appUrlOpen({ url: 'landmarkhunters://itinerary' });
+    expect(go).toHaveBeenLastCalledWith('/itinerary');
   });
 
   it('opens the launch link on a cold start', async () => {

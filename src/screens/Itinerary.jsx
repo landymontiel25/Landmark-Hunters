@@ -280,6 +280,8 @@ const cardDate = (ts) =>
 // same order, and those shouldn't drop back to estimates.
 const routeOrderKey = (route) => route.map((s) => s.id).join('|');
 
+const wantsPlanner = (search) => new URLSearchParams(search || '').get('plan') === '1';
+
 function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   const tripActions = useTrip();
   const {
@@ -346,6 +348,12 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
       setOpenSaved(false);
       setOpenRegion(city);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeKey]);
+  // /itinerary?plan=1 (the app icon's "Plan a trip" shortcut, item 10)
+  // opens the planner straight away, once per arrival.
+  useEffect(() => {
+    if (wantsPlanner(routeSearch)) setBuilding(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeKey]);
   const coachStage = useItineraryCoach(user?.uid);
@@ -1577,10 +1585,12 @@ export default function Itinerary() {
   const [section, setSection] = usePersistentState('itinerary.section', 'itineraries');
   // Arriving with state { section: 'favorites' } (the /favorites redirect)
   // opens that sub-tab once.
+  // ?plan=1 opens the planner, which lives on the Itineraries side.
   useEffect(() => {
     if (location.state?.section === 'favorites') setSection('favorites');
     // A city's itinerary link (?city=) lands on the itineraries, not Favorites.
     else if (new URLSearchParams(location.search).get('city')) setSection('itineraries');
+    else if (wantsPlanner(location.search)) setSection('itineraries');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.key]);
   const { favorites } = useFavorites();

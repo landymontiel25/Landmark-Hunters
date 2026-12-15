@@ -132,7 +132,7 @@ function Probe() {
 }
 
 // overview: seed one itinerary so the tab opens on its trip list.
-async function render({ overview = false } = {}) {
+async function render({ overview = false, at = '/itinerary' } = {}) {
   if (overview) localStorage.setItem('landmarkhunters.trip.v1', JSON.stringify({ itineraryNames: { miami: 'Miami weekend' } }));
   const { default: Itinerary } = await import('./Itinerary.jsx');
   const { TripProvider } = await import('../lib/TripContext');
@@ -141,7 +141,7 @@ async function render({ overview = false } = {}) {
   root = createRoot(container);
   await act(async () =>
     root.render(
-      <MemoryRouter initialEntries={['/itinerary']}>
+      <MemoryRouter initialEntries={[at]}>
         <TripProvider>
           <Probe />
           <Itinerary />
@@ -410,6 +410,48 @@ describe('Itinerary +: the planner survives the first save', () => {
     await act(async () => h.builderProps.onStart(BUILT));
     expect(document.querySelector('.itin-builder')).not.toBeNull();
     await act(async () => h.navigate('/itinerary', { state: { retake: true } }));
+    expect(document.querySelector('.itin-builder')).toBeNull();
+  });
+});
+
+// Item 10: the app icon's "Plan a trip" shortcut opens landmarkhunters://plan,
+// which lands on /itinerary?plan=1.
+describe('Itinerary: ?plan=1 opens the planner', () => {
+  const settle = () =>
+    act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+
+  it('opens the planner on arrival, in itinerary mode', async () => {
+    await render({ at: '/itinerary?plan=1' });
+    await settle();
+    expect(document.querySelector('.itin-builder [data-testid="plan-builder"]')).not.toBeNull();
+    expect(h.builderProps.mode).toBe('itinerary');
+    await act(async () => h.builderProps.onClose());
+    expect(document.querySelector('.itin-builder')).toBeNull();
+  });
+
+  it('opens it from the Favorites sub-tab too', async () => {
+    await render();
+    await act(async () => h.navigate('/itinerary', { state: { section: 'favorites' } }));
+    expect(document.body.textContent).toContain('Places you loved');
+    await act(async () => h.navigate('/itinerary?plan=1'));
+    await settle();
+    expect(document.querySelector('.itin-builder [data-testid="plan-builder"]')).not.toBeNull();
+  });
+
+  it('opens it when the app is already on the Itinerary', async () => {
+    await render();
+    await settle();
+    expect(document.querySelector('.itin-builder')).toBeNull();
+    await act(async () => h.navigate('/itinerary?plan=1'));
+    await settle();
+    expect(document.querySelector('.itin-builder [data-testid="plan-builder"]')).not.toBeNull();
+  });
+
+  it('a plain /itinerary leaves it closed', async () => {
+    await render();
+    await settle();
     expect(document.querySelector('.itin-builder')).toBeNull();
   });
 });
