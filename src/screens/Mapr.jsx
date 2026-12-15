@@ -28,6 +28,8 @@ import { composeTasteIntro, baselineToSyntheticReviews } from '../lib/tasteQuest
 import { logPlanningEvent } from '../lib/timeSaved';
 import DiscoveryStatsCard from '../components/DiscoveryStatsCard';
 import TasteProfileCard from '../components/TasteProfileCard';
+import GlassSheet from '../components/GlassSheet';
+import { useReopenKey } from '../lib/glassMotion';
 import { useMaprScore } from '../lib/useMaprScore';
 import TasteNudgeCard from '../components/TasteNudgeCard';
 import OnboardingBanner from '../components/OnboardingBanner';
@@ -546,6 +548,8 @@ export default function Mapr() {
   // question ("Ask Mapr about…") goes straight to the chat.
   const [homeOpen, setHomeOpen] = useState(() => !location.state?.ask);
   const [scoreOpen, setScoreOpen] = useState(false);
+  // A tap on the orb while the sheet is still sliding out opens a fresh one.
+  const [scoreKey, reopenScore] = useReopenKey();
   const maprScore = useMaprScore();
   const hasConversation = messages.some((m) => m.role === 'user');
   // Asking from the home while an older chat is open starts a new chat; the
@@ -955,21 +959,29 @@ export default function Mapr() {
           }
           score={maprScore.pct}
           scoreEstimated={maprScore.estimated != null}
-          onOrbTap={() => setScoreOpen(true)}
+          onOrbTap={() => {
+            setScoreOpen(true);
+            reopenScore();
+          }}
         >
           {showPlanner && plannerBlock}
           <DiscoveryStatsCard />
         </MaprHome>
         {chatsOpen && <MaprChatsPanel onClose={() => setChatsOpen(false)} />}
         {scoreOpen && (
-          <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && setScoreOpen(false)}>
-            <div className="modal-card mapr-score-sheet" role="dialog" aria-label="Your Explorer Profile">
-              <TasteProfileCard />
-              <button type="button" className="btn btn-ghost btn-block" onClick={() => setScoreOpen(false)}>
-                Close
-              </button>
-            </div>
-          </div>
+          // Glass sheet: Close, the backdrop, Escape or a swipe down slide it
+          // away; a pull up past the top rubber-bands. In place, not portaled,
+          // as before (it sits in the Mapr screen's theme).
+          <GlassSheet key={scoreKey} onClose={() => setScoreOpen(false)} className="mapr-score-sheet" portal={false} role="dialog" aria-label="Your Explorer Profile">
+            {(dismiss) => (
+              <>
+                <TasteProfileCard />
+                <button type="button" className="btn btn-ghost btn-block" onClick={() => dismiss()}>
+                  Close
+                </button>
+              </>
+            )}
+          </GlassSheet>
         )}
       </div>
     );

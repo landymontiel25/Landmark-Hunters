@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { createPortal } from 'react-dom';
 import { useTrip } from '../lib/TripContext';
 import { useAuth } from '../lib/AuthContext';
 import { useToast } from '../lib/ToastContext';
 import { useFavorites } from '../lib/FavoritesContext';
 import { FAVORITE_NOTE_MAX } from '../lib/favorites';
 import { getRegion } from '../data/regions';
+import GlassSheet from './GlassSheet';
+import { useReopenKey } from '../lib/glassMotion';
 import { addGroupPlace, listMyGroupTrips, removeGroupPlace, toggleGroupLandmark } from '../lib/groupTrips';
 import IconSwap from './IconSwap';
 
@@ -33,11 +34,14 @@ export default function SaveLandmarkButton({ landmark, regionId, className = 'sh
   const { isSavedForLater } = useTrip();
   const { isFavorite } = useFavorites();
   const [open, setOpen] = useState(false);
+  // A tap while the sheet is still sliding out opens a fresh one.
+  const [sheetKey, reopen] = useReopenKey();
   const saved = isFavorite(regionId, landmark.id) || isSavedForLater(regionId, landmark.id);
 
   const onClick = (e) => {
     e?.stopPropagation?.();
     setOpen(true);
+    reopen();
   };
 
   return (
@@ -56,7 +60,7 @@ export default function SaveLandmarkButton({ landmark, regionId, className = 'sh
           icons={{ outline: <BookmarkIcon />, filled: <BookmarkIcon filled /> }}
         />
       </button>
-      {open && <SaveSheet landmark={landmark} regionId={regionId} onClose={() => setOpen(false)} />}
+      {open && <SaveSheet key={sheetKey} landmark={landmark} regionId={regionId} onClose={() => setOpen(false)} />}
     </>
   );
 }
@@ -313,41 +317,44 @@ export function ItinerarySheet({ landmark, regionId, onClose, head, before = nul
   const cityName = (rid) => getRegion(rid)?.name || '';
   const subFor = (rid, name) => (cityName(rid) && cityName(rid) !== name ? cityName(rid) : null);
 
-  return createPortal(
-    <div className="modal-backdrop save-sheet-backdrop" onClick={onClose}>
-      <div className="modal-card save-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={label}>
-        {head && <div className="save-sheet-head">{head}</div>}
-        {before}
-        {replaceList}
-        {!replaceList && <p className="save-sheet-label">{label}</p>}
-        {!replaceList && <div className="save-sheet-list">
-          {/* A pin far from every curated city has no city itinerary to start. */}
-          {(city || hasHere) &&
-            row(
-              'solo-here',
-              hasHere ? itineraryName(regionId) : `Start a ${city?.name || 'new'} itinerary`,
-              hasHere ? subFor(regionId, itineraryName(regionId)) : null,
-              soloOn(regionId),
-              () => toggleSolo(regionId)
+  return (
+    // Glass sheet: Done, the backdrop, Escape or a swipe down slide it away
+    // before onClose; a pull up past the top rubber-bands.
+    <GlassSheet onClose={onClose} backdropClassName="save-sheet-backdrop" className="save-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={label}>
+      {(dismiss) => (
+        <>
+          {head && <div className="save-sheet-head">{head}</div>}
+          {before}
+          {replaceList}
+          {!replaceList && <p className="save-sheet-label">{label}</p>}
+          {!replaceList && <div className="save-sheet-list">
+            {/* A pin far from every curated city has no city itinerary to start. */}
+            {(city || hasHere) &&
+              row(
+                'solo-here',
+                hasHere ? itineraryName(regionId) : `Start a ${city?.name || 'new'} itinerary`,
+                hasHere ? subFor(regionId, itineraryName(regionId)) : null,
+                soloOn(regionId),
+                () => toggleSolo(regionId)
+              )}
+            {sortedGroups
+              .filter((g) => g.regionId === regionId)
+              .map((g) => row(g.id, `\u{1F465} ${g.name}`, subFor(g.regionId, g.name), groupOn(g), () => toggleGroup(g)))}
+            {otherRegions.map((rid) =>
+              row(`solo-${rid}`, itineraryName(rid), subFor(rid, itineraryName(rid)), soloOn(rid), () => toggleSolo(rid))
             )}
-          {sortedGroups
-            .filter((g) => g.regionId === regionId)
-            .map((g) => row(g.id, `\u{1F465} ${g.name}`, subFor(g.regionId, g.name), groupOn(g), () => toggleGroup(g)))}
-          {otherRegions.map((rid) =>
-            row(`solo-${rid}`, itineraryName(rid), subFor(rid, itineraryName(rid)), soloOn(rid), () => toggleSolo(rid))
-          )}
-          {sortedGroups
-            .filter((g) => g.regionId !== regionId)
-            .map((g) => row(g.id, `\u{1F465} ${g.name}`, subFor(g.regionId, g.name), groupOn(g), () => toggleGroup(g)))}
-        </div>}
-        <div className="save-sheet-actions">
-          {secondary}
-          <button type="button" className="btn btn-primary btn-sm" onClick={onClose}>
-            Done
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body
+            {sortedGroups
+              .filter((g) => g.regionId !== regionId)
+              .map((g) => row(g.id, `\u{1F465} ${g.name}`, subFor(g.regionId, g.name), groupOn(g), () => toggleGroup(g)))}
+          </div>}
+          <div className="save-sheet-actions">
+            {secondary}
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => dismiss()}>
+              Done
+            </button>
+          </div>
+        </>
+      )}
+    </GlassSheet>
   );
 }
