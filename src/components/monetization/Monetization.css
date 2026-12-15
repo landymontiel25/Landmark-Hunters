@@ -37,7 +37,7 @@
 
 .mz .oof-title {
   font-size: 30px;
-  line-height: 36px;
+  line-height: 1.2;
 }
 /* Clean Inter headings here, not the serif from the global h1 styles. */
 .mz h1,
@@ -50,7 +50,7 @@
 .mz-body {
   margin: 16px 0 0;
   font-size: 15px;
-  line-height: 22px;
+  line-height: 1.467;
 }
 /* The buttons sit at the bottom of the screen. */
 .mz-foot.oof-foot {
@@ -104,12 +104,12 @@
 }
 .mz-tl-text strong {
   font-size: 15px;
-  line-height: 20px;
+  line-height: 1.333;
   font-weight: 700;
 }
 .mz-tl-text span {
   font-size: 15px;
-  line-height: 20px;
+  line-height: 1.333;
 }
 
 /* ---------- The reminder ask ---------- */
@@ -173,19 +173,19 @@
   align-items: center;
   gap: 8px;
   font-size: 16px;
-  line-height: 20px;
+  line-height: 1.25;
   font-weight: 700;
 }
 .mz-plan-price {
   font-size: 15px;
-  line-height: 20px;
+  line-height: 1.333;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .mz-plan-sub,
 .mz-plan-trial {
   font-size: 13px;
-  line-height: 17px;
+  line-height: 1.308;
 }
 .mz-badge {
   padding: 1px 6px;
@@ -193,14 +193,14 @@
   background: var(--oof-text);
   color: var(--oof-bg);
   font-size: 10px;
-  line-height: 14px;
+  line-height: 1.4;
   font-weight: 700;
   letter-spacing: 0.04em;
 }
 .mz-subtext {
   margin: 12px 0 0;
   font-size: 13px;
-  line-height: 18px;
+  line-height: 1.385;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -217,7 +217,7 @@
 .mz-msg {
   margin: 0;
   font-size: 13px;
-  line-height: 18px;
+  line-height: 1.385;
   text-align: center;
 }
 .mz-trust {
@@ -227,7 +227,7 @@
   gap: 6px;
   margin: 0;
   font-size: 12px;
-  line-height: 16px;
+  line-height: 1.333;
 }
 .mz-trust svg {
   width: 12px;
@@ -236,7 +236,7 @@
 .mz-renew {
   margin: 0;
   font-size: 11px;
-  line-height: 15px;
+  line-height: 1.364;
   text-align: center;
 }
 .mz-links {
@@ -255,7 +255,7 @@
   color: var(--oof-text);
   font: inherit;
   font-size: 12px;
-  line-height: 16px;
+  line-height: 1.333;
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
@@ -274,7 +274,7 @@
 @media (max-height: 700px) {
   .mz .oof-title {
     font-size: 26px;
-    line-height: 31px;
+    line-height: 1.192;
   }
   .mz-body {
     margin-top: 12px;

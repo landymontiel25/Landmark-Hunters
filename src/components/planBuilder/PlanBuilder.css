@@ -102,7 +102,7 @@ html[data-theme='dark'] .pb {
 .pb-title {
   margin: 4px 0 0;
   font-size: 32px;
-  line-height: 38px;
+  line-height: 1.188;
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--pb-text);
@@ -113,7 +113,7 @@ html[data-theme='dark'] .pb {
 .pb-lead {
   margin: 6px 0 0;
   font-size: 15px;
-  line-height: 22px;
+  line-height: 1.467;
   color: var(--pb-text);
 }
 /* The host's short line above "Where are you going?" (lead). */
@@ -123,7 +123,7 @@ html[data-theme='dark'] .pb {
 .pb-summary {
   margin: 2px 0 0;
   font-size: 13px;
-  line-height: 18px;
+  line-height: 1.385;
   color: var(--pb-text);
   font-variant-numeric: tabular-nums;
 }
@@ -202,7 +202,7 @@ html[data-theme='dark'] .pb {
   z-index: 1;
   color: #ffffff;
   font-size: 16px;
-  line-height: 22px;
+  line-height: 1.375;
   font-weight: 600;
   letter-spacing: -0.005em;
 }
@@ -255,6 +255,21 @@ html[data-theme='dark'] .pb {
 .pb-cat-icon {
   font-size: 20px;
   line-height: 1;
+}
+/* At a large iPhone text size a long label (Attractions, Shopping) no
+   longer fits beside its icon in half the row: it drops onto its own line
+   under the icon, whole, instead of running past the pill's edge (item 11,
+   2026-12-15). At the default size every label fits beside its icon, so
+   nothing moves. */
+.pb-cat {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.pb-cat-label {
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 /* ---------- Pick ---------- */
@@ -331,14 +346,14 @@ html[data-theme='dark'] .pb {
 .pb-pick-name,
 .pb-stop-name {
   font-size: 16px;
-  line-height: 22px;
+  line-height: 1.375;
   font-weight: 600;
   letter-spacing: -0.005em;
 }
 .pb-pick-meta,
 .pb-stop-time {
   font-size: 13px;
-  line-height: 18px;
+  line-height: 1.385;
   font-variant-numeric: tabular-nums;
 }
 /* Google's line (GoogleRatingLine, compact) in the text column, under the
@@ -420,7 +435,7 @@ html[data-theme='dark'] .pb {
   padding: 8px 0 8px 40px;
   border-top: 1px solid var(--pb-line);
   font-size: 13px;
-  line-height: 18px;
+  line-height: 1.385;
 }
 
 /* "Where are you starting from?" (no location fix): the app's address
@@ -432,7 +447,7 @@ html[data-theme='dark'] .pb {
   display: block;
   margin: 0 0 8px;
   font-size: 15px;
-  line-height: 22px;
+  line-height: 1.467;
   font-weight: 600;
   color: var(--pb-text);
 }
@@ -485,7 +500,7 @@ html[data-theme='dark'] .pb {
   color: var(--pb-gold-ink);
   font: inherit;
   font-size: 15px;
-  line-height: 20px;
+  line-height: 1.333;
   font-weight: 600;
   cursor: pointer;
   transition: transform 220ms var(--pb-ease), opacity 200ms var(--pb-ease);
@@ -581,7 +596,7 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
   margin: 14px 0 0;
   font-family: inherit;
   font-size: 20px;
-  line-height: 26px;
+  line-height: 1.3;
   font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--pb-text);
@@ -589,19 +604,19 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
 .pb-sheet-rating {
   margin: 6px 0 0;
   font-size: 13px;
-  line-height: 18px;
+  line-height: 1.385;
   color: var(--pb-text);
 }
 .pb-sheet-summary {
   margin: 6px 0 0;
   font-size: 15px;
-  line-height: 22px;
+  line-height: 1.467;
   color: var(--pb-text);
 }
 .pb-sheet-meta {
   margin: 6px 0 0;
   font-size: 13px;
-  line-height: 18px;
+  line-height: 1.385;
   color: var(--pb-text);
   font-variant-numeric: tabular-nums;
 }
@@ -618,7 +633,7 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
   padding: 3px 0 3px 16px;
   color: var(--pb-text);
   font-size: 15px;
-  line-height: 22px;
+  line-height: 1.467;
   overflow-wrap: break-word;
 }
 .pb-sheet-bullets li::before {
@@ -650,7 +665,7 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
   color: var(--pb-text);
   font: inherit;
   font-size: 15px;
-  line-height: 20px;
+  line-height: 1.333;
   font-weight: 600;
   cursor: pointer;
   transition: transform 220ms var(--pb-ease);
@@ -692,13 +707,13 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
 .oof-plan .pb-title {
   margin: 0;
   font-size: 24px;
-  line-height: 28px;
+  line-height: 1.167;
 }
 .oof-plan .pb-sub,
 .oof-plan .pb-where {
   margin: 2px 0 0;
   font-size: 13px;
-  line-height: 18px;
+  line-height: 1.385;
 }
 .oof-plan .pb-summary {
   margin: 0;
@@ -711,7 +726,7 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
 }
 .oof-plan .pb .nl-mapr p {
   font-size: 13px;
-  line-height: 18px;
+  line-height: 1.385;
 }
 .oof-plan .pb .nl-spark {
   margin-top: 1px;
@@ -760,13 +775,14 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
   right: 10px;
   bottom: 6px;
   font-size: 15px;
-  line-height: 20px;
+  line-height: 1.333;
 }
 
 /* Categories. */
 .oof-plan .pb-cat {
   min-height: 48px;
-  padding: 0 12px;
+  /* 8px top and bottom only shows when a label drops under its icon. */
+  padding: 8px 12px;
   border-radius: 12px;
 }
 
@@ -801,13 +817,13 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
 }
 .oof-plan .pb-pick-name {
   font-size: 12px;
-  line-height: 14px;
+  line-height: 1.167;
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 .oof-plan .pb-pick-meta {
   font-size: 11px;
-  line-height: 13px;
+  line-height: 1.182;
 }
 /* In a tile the text column opens up (display: contents) so the row's
    button is a grid: the photo beside the name and time, and Google's line
@@ -844,7 +860,7 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
   grid-area: rating;
   margin-top: 2px;
   font-size: 11px;
-  line-height: 14px;
+  line-height: 1.273;
   min-height: 14px;
 }
 /* The check keeps a 44pt target (HIG) around its 20px box. */
@@ -869,7 +885,7 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
 .oof-plan .pb-start-label {
   margin: 0 0 4px;
   font-size: 13px;
-  line-height: 18px;
+  line-height: 1.385;
 }
 /* Leaflet's box fills the map absolutely, since a flexed height isn't
    one a percentage can resolve against. 132px at least, so both zoom
@@ -895,7 +911,7 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
   max-width: 100%;
   padding: 0 4px;
   font-size: 9px;
-  line-height: 12px;
+  line-height: 1.333;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -928,23 +944,23 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
 }
 .oof-plan .pb-stop-name {
   font-size: 12px;
-  line-height: 15px;
+  line-height: 1.25;
   letter-spacing: 0;
 }
 .oof-plan .pb-stop-time {
   font-size: 11px;
-  line-height: 13px;
+  line-height: 1.182;
 }
 .oof-plan .pb-stop-rating {
   font-size: 11px;
-  line-height: 14px;
+  line-height: 1.273;
   min-height: 14px;
 }
 .oof-plan .pb-leg {
   padding: 0 0 0 26px;
   border-top: none;
   font-size: 11px;
-  line-height: 13px;
+  line-height: 1.182;
   break-inside: avoid;
 }
 

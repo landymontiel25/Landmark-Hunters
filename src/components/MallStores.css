@@ -61,7 +61,7 @@
 .mall-stores-name {
   font-size: 16px;
   font-weight: 600;
-  line-height: 22px;
+  line-height: 1.375;
   color: var(--ap-text, var(--text-primary));
 }
 .mall-stores-tags {
@@ -77,7 +77,7 @@
   background: var(--ms-fill);
   color: var(--ap-text, var(--text-primary));
   font-size: 12px;
-  line-height: 18px;
+  line-height: 1.5;
   white-space: nowrap;
 }
 .mall-stores-empty {

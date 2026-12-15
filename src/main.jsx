@@ -15,6 +15,7 @@ import { registerOfflineServiceWorker } from './lib/offlineMap';
 import { watchForNewVersion } from './lib/versionCheck';
 import { applyStoredTheme } from './lib/useTheme';
 import { installHapticTaps } from './lib/haptics';
+import { startTextZoom } from './lib/textZoom';
 import { ensurePlacePacks } from './lib/placePacks';
 import { isDashboardPath } from './dashboard/isDashboardPath';
 import { installNativeDeepLinks, rewriteDeepLinkPath } from './lib/deepLinks';
@@ -28,6 +29,8 @@ const onDashboard = isDashboardPath(window.location.pathname);
 // Before HashRouter takes over the URL -- ?ref=... lives in the real query
 // string, ahead of the # it routes on.
 applyStoredTheme();
+// The iOS app follows the iPhone's Text Size setting (no-op on the web).
+startTextZoom();
 // A referral link never lands on the dashboard; skip it there so the URL
 // stays /dashboard with no #.
 if (!onDashboard) {

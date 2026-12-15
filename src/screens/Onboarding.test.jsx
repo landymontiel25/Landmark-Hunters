@@ -416,7 +416,8 @@ describe('Onboarding: the planner-first flow (real)', () => {
     expect(rule('.oo-logo')).toMatch(/font-family: 'Inter', system-ui/);
     expect(rule('.oo-logo-mark')).toMatch(/height: 31px;/);
     expect(rule('.oo-logo-word')).toMatch(/font-size: 14px;/);
-    expect(rule('.oo-logo-word')).toMatch(/line-height: 18px;/);
+    // 18px at 14px, unitless so it grows with the iPhone's text size.
+    expect(rule('.oo-logo-word')).toMatch(/line-height: 1.286;/);
     expect(rule('.oo-logo-word')).toMatch(/font-weight: 700;/);
     expect(rule('.oo-logo-word')).toMatch(/text-transform: uppercase;/);
   });

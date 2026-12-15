@@ -45,7 +45,7 @@ body[data-apple]:not([data-apple='map']) {
 /* Large title: Inter 32 / 800, no serif. */
 body[data-apple]:not([data-apple='map']) .aps .screen-title {
   font-size: 32px;
-  line-height: 38px;
+  line-height: 1.188;
   font-weight: 800;
   letter-spacing: -0.02em !important;
 }
@@ -198,6 +198,15 @@ html[data-theme] body .bottom-nav-pill {
   transform-origin: left center;
   will-change: transform;
 }
+/* The tab bar keeps its size at every iPhone Text Size, as iOS's own tab
+   bars do (item 11, 2026-12-15): five labels at 1.6x can't fit one bar, and
+   the icons and labels would run into each other. The iOS app sets the
+   text size on body (src/lib/textZoom.js); this opts the bar out. Browser
+   zoom still scales it with the rest of the page. */
+html[data-theme] body .bottom-nav {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 /* Every emoji in the same 26 pt box, so they line up and read as one set. */
 html[data-theme] body .bottom-nav .nav-icon {
   display: grid;
@@ -215,7 +224,7 @@ html body[data-apple]:not([data-apple='map']) .aps-eyebrow {
 .nl-label {
   margin: 4px 0 0;
   font-size: 11px;
-  line-height: 14px;
+  line-height: 1.273;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -230,7 +239,7 @@ html body[data-apple]:not([data-apple='map']) .aps-eyebrow {
 html body[data-apple='landmarks'] .aps .screen-title {
   margin: 4px 0 0;
   font-size: 32px;
-  line-height: 38px;
+  line-height: 1.188;
   font-weight: 800;
 }
 html body[data-apple='landmarks'] .aps .places-title-row {
@@ -413,7 +422,7 @@ html body[data-apple='landmarks'] .aps-live .lm-card h4 {
   margin: 0;
   color: var(--ap-text);
   font-size: 16px;
-  line-height: 22px;
+  line-height: 1.375;
   font-weight: 600;
   letter-spacing: -0.005em;
 }
@@ -429,7 +438,7 @@ html body[data-apple='landmarks'] .aps-live .lm-card .lr-meta {
   margin-top: 2px;
   color: var(--ap-text);
   font-size: 13px;
-  line-height: 18px;
+  line-height: 1.385;
 }
 html body[data-apple='landmarks'] .aps-live .lm-card .lr-meta .tag {
   padding: 0;
@@ -525,7 +534,7 @@ html body[data-apple='landmarks'] .aps .lm-pager-label {
   color: var(--nl-text);
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   font-size: 15px;
-  line-height: 22px;
+  line-height: 1.467;
   font-weight: 500;
 }
 .nl-spark {
@@ -656,7 +665,7 @@ html body[data-apple]:not([data-apple='map']) .aps .tabs.nl-seg .tab-btn[aria-se
 html body[data-apple='itinerary'] .aps .screen-title {
   margin: 4px 0 12px;
   font-size: 32px;
-  line-height: 38px;
+  line-height: 1.188;
   font-weight: 800;
   letter-spacing: -0.02em !important;
 }
@@ -701,7 +710,7 @@ html body[data-apple='itinerary'] .aps-live .itin-city-card > div {
 }
 html body[data-apple='itinerary'] .aps-live .itin-city-card h3 {
   font-size: 16px;
-  line-height: 22px;
+  line-height: 1.375;
   font-weight: 600;
 }
 html body[data-apple='itinerary'] .aps .itin-city-card p,
@@ -713,7 +722,7 @@ html body[data-apple='itinerary'] .aps-live .itin-card-times {
   overflow: hidden;
   color: var(--ap-text) !important;
   font-size: 13px !important;
-  line-height: 18px;
+  line-height: 1.385;
   font-weight: 400;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -800,7 +809,7 @@ html body[data-apple='itinerary'] .aps-live .route-step .chatlab-stop-globe {
 }
 html body[data-apple='itinerary'] .aps-live .route-step h4 {
   font-size: 16px;
-  line-height: 22px;
+  line-height: 1.375;
   font-weight: 600;
 }
 html body[data-apple='itinerary'] .aps-live .route-step .tag,
@@ -901,6 +910,7 @@ html body[data-apple='profile'] .pf-stat3-icon {
 }
 html body[data-apple='profile'] .pf-stat3-num {
   font-size: 22px;
+  line-height: 1.273;
   font-variant-numeric: tabular-nums;
 }
 html body[data-apple='profile'] .pf-stat3-label {
@@ -920,14 +930,14 @@ html body[data-apple='profile'] .pf-stat3-label {
   margin: 0;
   color: var(--nl-text);
   font-size: 16px;
-  line-height: 22px;
+  line-height: 1.375;
   font-weight: 600;
 }
 .nl-found-sub {
   margin: 0;
   color: var(--nl-text);
   font-size: 13px;
-  line-height: 18px;
+  line-height: 1.385;
 }
 html body[data-apple='profile'] .pf-list {
   margin: 28px 0 0;
@@ -993,7 +1003,7 @@ html[data-theme] body .map-error-toast {
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   font-size: 13px;
-  line-height: 18px;
+  line-height: 1.385;
   font-weight: 500;
   text-align: center;
   white-space: normal;
@@ -1123,7 +1133,7 @@ html body[data-apple='landmarks'] .aps-live .lm-card-more {
 html body[data-apple='profile'] .pf-stat3-sub {
   color: var(--ap-text);
   font-size: 12px;
-  line-height: 16px;
+  line-height: 1.333;
 }
 html body[data-apple='profile'] .pf-stats3 {
   margin-bottom: 10px;
@@ -1132,7 +1142,7 @@ html body[data-apple='profile'] .pf-stats3 {
   margin: 0 0 18px;
   color: var(--ap-text, var(--nl-text));
   font-size: 13px;
-  line-height: 18px;
+  line-height: 1.385;
 }
 
 /* =====================================================================
@@ -1534,7 +1544,7 @@ html[data-theme] body .route-step .card.it-stop .it-stop-head .it-stop-name {
    Google's credit keeps Google's own minimums (theme.css .gmp-attribution). */
 html[data-theme] body .route-step .card.it-stop .it-stop-rating {
   font-size: 13px;
-  line-height: 18px;
+  line-height: 1.385;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
@@ -1544,7 +1554,7 @@ html[data-theme] body .route-step .card.it-stop .it-stop-desc {
   margin: 0;
   color: #616161;
   font-size: 14px;
-  line-height: 20px;
+  line-height: 1.429;
   display: -webkit-box;
   -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
@@ -1566,7 +1576,7 @@ html[data-theme] body .route-step .card.it-stop .it-stop-bullets li {
   padding: 5px 0 5px 16px;
   color: var(--nl-text);
   font-size: 15px;
-  line-height: 22px;
+  line-height: 1.467;
   overflow-wrap: break-word;
 }
 html[data-theme] body .route-step .card.it-stop .it-stop-bullets li::before {
@@ -1582,7 +1592,7 @@ html[data-theme] body .route-step .card.it-stop .it-stop-bullets li::before {
 html[data-theme] body .route-step .card.it-stop .it-stop-name {
   margin: 0;
   font-size: 20px;
-  line-height: 26px;
+  line-height: 1.3;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
@@ -1683,7 +1693,7 @@ html[data-theme] body .route-step .card.it-stop .it-stop-facts li {
   padding: 10px 0;
   border-top: 1px solid var(--nl-line);
   font-size: 15px;
-  line-height: 22px;
+  line-height: 1.467;
 }
 html[data-theme] body .route-step .card.it-stop .ratings-section {
   margin: 0;
@@ -1788,7 +1798,7 @@ html body[data-apple='landmarks'] .aps-live .lm-card .lr-main {
 }
 html body[data-apple='landmarks'] .aps-live .lm-card .lr-main h4 {
   font-size: 18px;
-  line-height: 24px;
+  line-height: 1.333;
 }
 html body[data-apple='landmarks'] .aps-live .lm-card-check {
   grid-column: 2;
@@ -1890,7 +1900,7 @@ html body[data-apple='landmarks'] .aps-live .lm-card .lr-desc {
   margin: 4px 0 0;
   color: var(--ap-text);
   font-size: 14px;
-  line-height: 20px;
+  line-height: 1.429;
 }
 /* Stop card Show more: "Mission:" and what to do. */
 html[data-theme] body .route-step .card.it-stop .it-stop-mission {
@@ -1900,14 +1910,14 @@ html[data-theme] body .route-step .card.it-stop .it-stop-mission {
 html[data-theme] body .route-step .card.it-stop .it-stop-mission h5 {
   margin: 0 0 6px;
   font-size: 15px;
-  line-height: 20px;
+  line-height: 1.333;
   font-weight: 700;
   letter-spacing: -0.005em;
 }
 html[data-theme] body .route-step .card.it-stop .it-stop-mission p {
   margin: 0;
   font-size: 15px;
-  line-height: 22px;
+  line-height: 1.467;
 }
 /* The mission panel: after a check-in posts, and on the landmark page. */
 html[data-theme] body .mission-panel {
@@ -1924,14 +1934,14 @@ html[data-theme] body .section .mission-panel {
 html[data-theme] body .mission-panel .mission-head {
   margin: 0 0 4px;
   font-size: 17px;
-  line-height: 22px;
+  line-height: 1.294;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
 html[data-theme] body .mission-panel p {
   margin: 0 0 8px;
   font-size: 15px;
-  line-height: 22px;
+  line-height: 1.467;
 }
 html[data-theme] body .mission-panel .mission-prompt {
   padding: 10px 12px;
@@ -1955,7 +1965,7 @@ html[data-theme] body .mission-panel .mission-option {
   color: var(--nl-text);
   font: inherit;
   font-size: 15px;
-  line-height: 20px;
+  line-height: 1.333;
   text-align: left;
   cursor: pointer;
   transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
@@ -2081,14 +2091,14 @@ html[data-theme] body .route-step .stop-add-check {
 .rf-title {
   margin: 0 0 4px;
   font-size: 17px;
-  line-height: 22px;
+  line-height: 1.294;
   font-weight: 600;
 }
 .rf-sub,
 .rf-count {
   margin: 0;
   font-size: 13px;
-  line-height: 18px;
+  line-height: 1.385;
   color: var(--ap-text);
 }
 .rf-count {
@@ -2101,7 +2111,7 @@ html[data-theme] body .route-step .stop-add-check {
   border-radius: 999px;
   background: var(--ap-card-2);
   font-size: 14px;
-  line-height: 20px;
+  line-height: 1.429;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2502,7 +2512,7 @@ html[data-theme] body .mc-overlay .mc-title {
   margin: 24px 0 0;
   color: #ffffff;
   font-size: 32px;
-  line-height: 38px;
+  line-height: 1.188;
   font-weight: 800;
   letter-spacing: -0.02em;
   animation: mc-rise 420ms cubic-bezier(0.34, 1.3, 0.64, 1) 760ms both;
@@ -2511,7 +2521,7 @@ html[data-theme] body .mc-overlay .mc-title {
   margin: 6px 0 0;
   color: #ffffff;
   font-size: 15px;
-  line-height: 22px;
+  line-height: 1.467;
   font-weight: 500;
   opacity: 0.85;
   animation: mc-rise 420ms cubic-bezier(0.2, 0, 0, 1) 840ms both;
@@ -2529,7 +2539,7 @@ html[data-theme] body .mc-overlay .mc-title {
   background: #d4a42a;
   color: #1a1300;
   font-size: 17px;
-  line-height: 22px;
+  line-height: 1.294;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   animation: mc-pop 460ms cubic-bezier(0.34, 1.7, 0.64, 1) 980ms both;
@@ -2726,14 +2736,14 @@ html[data-theme] body .admin-row-stack {
 html[data-theme] body .admin-row-title {
   margin: 0;
   font-size: 16px;
-  line-height: 22px;
+  line-height: 1.375;
   font-weight: 600;
   color: var(--nl-text);
 }
 html[data-theme] body .admin-row-detail {
   margin: 2px 0 0;
   font-size: 13px;
-  line-height: 18px;
+  line-height: 1.385;
   color: var(--nl-text);
 }
 html[data-theme] body .admin-row-switch {
@@ -2767,7 +2777,7 @@ html[data-theme] body .announcement-banner-text {
   flex: 1;
   margin: 0;
   font-size: 14px;
-  line-height: 20px;
+  line-height: 1.429;
   font-weight: 500;
 }
 html[data-theme] body .announcement-banner-hide {
@@ -2817,14 +2827,14 @@ html[data-theme] body .notif-screen {
 }
 html[data-theme] body .notif-title {
   font-size: 32px;
-  line-height: 38px;
+  line-height: 1.188;
   font-weight: 800;
   letter-spacing: -0.02em;
   margin: 8px 0 20px;
 }
 html[data-theme] body .notif-empty {
   font-size: 15px;
-  line-height: 22px;
+  line-height: 1.467;
   margin: 8px 0 0;
 }
 html[data-theme] body .notif-section {
@@ -2832,7 +2842,7 @@ html[data-theme] body .notif-section {
 }
 html[data-theme] body .notif-section-label {
   font-size: 11px;
-  line-height: 14px;
+  line-height: 1.273;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -2889,7 +2899,7 @@ html[data-theme] body .notif-text {
 }
 html[data-theme] body .notif-message {
   font-size: 15px;
-  line-height: 22px;
+  line-height: 1.467;
   font-weight: 400;
   overflow-wrap: anywhere;
 }
@@ -2898,7 +2908,7 @@ html[data-theme] body .notif-row.is-new .notif-message {
 }
 html[data-theme] body .notif-meta {
   font-size: 13px;
-  line-height: 18px;
+  line-height: 1.385;
   font-variant-numeric: tabular-nums;
 }
 html[data-theme] body .notif-new {
@@ -2988,7 +2998,7 @@ html[data-theme] body .mission-result-screen {
 html[data-theme] body .mission-result-screen .mission-result-title {
   margin: 0 0 4px;
   font-size: 20px;
-  line-height: 26px;
+  line-height: 1.3;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
@@ -3157,7 +3167,7 @@ body.itin-building .toast-stack {
   white-space: nowrap;
   color: var(--nl-gold-text, #8a6512);
   font-size: 13px;
-  line-height: 18px;
+  line-height: 1.385;
   font-weight: 600;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -3260,4 +3270,53 @@ html[data-theme] body .modal-backdrop.glass-backdrop {
   html[data-theme] body .modal-backdrop > .modal-card.glass-surface {
     border-color: var(--nl-glass-edge-strong);
   }
+}
+
+/* =====================================================================
+   Large text (item 11, 2026-12-15). The iOS app follows the iPhone's
+   Text Size up to 1.6x (src/lib/textZoom.js) and the web follows browser
+   zoom. These let the few fixed-size controls grow with their text instead
+   of clipping it. At the default size nothing here changes the layout.
+   ===================================================================== */
+/* Landmarks | Neighborhoods: each half is at least as wide as its word, so
+   "Neighborhoods" never breaks mid-word; at the default size both halves
+   are still equal. */
+html body[data-apple='landmarks'] .aps .lm-subtab {
+  min-width: max-content;
+}
+/* The sorts: one line while they fit, then each wraps at a space and the
+   pill grows, instead of the labels running into each other. Each is at
+   least as wide as its longest word, so no word is cut. */
+html body[data-apple='landmarks'] .aps .lm-sort-tabs .tab-btn {
+  min-width: min-content;
+  height: auto;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  white-space: normal;
+  line-height: 1.15;
+}
+/* Full-width buttons (Create an account, empty-state actions) grow taller
+   when their label wraps. */
+.aps .btn-block,
+.aps .empty-state .btn {
+  height: auto;
+  min-height: 48px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+/* Mapr: the city pill drops under the name when both don't fit on one
+   line, instead of running off the right edge. */
+.mui-top {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.mui-top-right {
+  margin-left: auto;
+}
+/* Map controls and the map credit (Leaflet) keep their size, like the tab
+   bar: at 1.6x the credit wrapped to three lines and covered a third of the
+   trip planner's map. */
+.leaflet-control-container {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }

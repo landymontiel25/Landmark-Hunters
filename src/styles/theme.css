@@ -135,6 +135,16 @@ body {
   color: var(--color-parchment);
 }
 
+/* Text follows the reader's size (item 11, 2026-12-15). 100% stops iOS from
+   inflating text on its own when the phone turns sideways, without blocking
+   the user's zoom; the iOS app then sets the iPhone's Text Size on body
+   (src/lib/textZoom.js), and the web keeps browser zoom (no maximum-scale
+   in index.html). */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   font-family: var(--font-body);
   min-height: 100vh;
@@ -7895,7 +7905,7 @@ html[data-theme] body .route-step .card.it-stop .it-stop-photo .landmark-thumb-w
   padding: 12px 0;
   border-top: 1px solid var(--border-subtle);
   font-size: 15px;
-  line-height: 22px;
+  line-height: 1.467;
 }
 .ratings-snippet-head,
 .ratings-snippet-foot {
@@ -7904,7 +7914,7 @@ html[data-theme] body .route-step .card.it-stop .it-stop-photo .landmark-thumb-w
   align-items: center;
   gap: 4px 8px;
   font-size: 13px;
-  line-height: 18px;
+  line-height: 1.385;
 }
 .ratings-snippet-stars {
   color: var(--text-primary);

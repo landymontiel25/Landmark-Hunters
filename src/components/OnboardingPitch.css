@@ -128,6 +128,6 @@ body.onboarding-open .onb-pitch .onb-pitch-card,
   font: inherit;
   font-size: 15px;
   font-weight: 600;
-  line-height: 20px;
+  line-height: 1.333;
   cursor: pointer;
 }

@@ -1085,7 +1085,7 @@ body[data-apple='profile'] .aps .screen-title {
   min-height: 28px;
   font-size: 24px;
   font-weight: 800;
-  line-height: 28px;
+  line-height: 1.167;
   color: var(--ap-text);
 }
 .pf-stat3-label {

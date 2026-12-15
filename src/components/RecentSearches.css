@@ -55,7 +55,7 @@ html[data-theme='dark'] .map-search-panel .recent-searches {
 }
 .recent-searches-label {
   font-size: 11px;
-  line-height: 14px;
+  line-height: 1.273;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -103,7 +103,7 @@ html[data-theme='dark'] .map-search-panel .recent-searches {
   padding: 0 16px;
   text-align: left;
   font-size: 15px;
-  line-height: 22px;
+  line-height: 1.467;
   font-weight: 400;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -113,13 +113,13 @@ html[data-theme='dark'] .map-search-panel .recent-searches {
   flex: none;
   width: 44px;
   font-size: 13px;
-  line-height: 18px;
+  line-height: 1.385;
 }
 .recent-searches-clear {
   padding: 0 12px;
   border-radius: 999px;
   font-size: 15px;
-  line-height: 20px;
+  line-height: 1.333;
   font-weight: 600;
 }
 .recent-searches-term:focus-visible,
