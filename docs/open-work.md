@@ -137,7 +137,6 @@ the PR that finishes it.
      mode: new account, existing account, a guest linking, a guest whose Apple
      ID is already an account, and Delete Account for an Apple account.
 - **Not checked:** nothing live (the provider isn't on). Unit tests only.
-  reduced motion on, and with a pinch-zoomed page.
 
 ## Tab bar press bend (2026-12-15, NOT verified on a phone)
 
