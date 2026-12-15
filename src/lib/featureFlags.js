@@ -27,3 +27,14 @@ export const ALWAYS_LOCATION_ON = false;
 // badge and the referral payout's phone check are their own things and still
 // run. Turning it back on: set this to true (docs/open-work.md).
 export const PHONE_VERIFY_AT_SIGNUP = false;
+
+// Sign in with Apple (owner, 2026-12-15). Off until Apple Developer and the
+// Firebase Console are set up for it (docs/open-work.md, "Sign in with
+// Apple"): the provider isn't enabled in Firebase yet, so the button would
+// only fail. Off: SignInForm has no Apple button and renders exactly as
+// before; Google, email, phone and guest sign-in are untouched.
+// AuthContext's signInWithApple (and the Apple reauth in deleteAccount)
+// stay in the code. Turning it on also needs "apple.com" in
+// capacitor.config.json's FirebaseAuthentication providers and the
+// com.apple.developer.applesignin entitlement (same doc).
+export const SIGN_IN_WITH_APPLE = false;

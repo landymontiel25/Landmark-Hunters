@@ -28,6 +28,82 @@ the PR that finishes it.
 - **Left to do:** check it on an iPhone in light and dark mode, with
   reduced motion on, and with a pinch-zoomed page. Item 22 (a press
   "bend" on the same bar) builds on `.bottom-nav-track`.
+## Sign in with Apple, built and off (2026-12-15)
+
+- **What:** Sign in with Apple through Firebase Auth, next to the existing
+  options. `signInWithApple()` in `src/lib/AuthContext.jsx`: in the iPhone app
+  Apple's own sheet through `@capacitor-firebase/authentication`
+  (`signInWithApple({ skipNativeAuth: true })`), whose ID token and raw nonce
+  sign in through the JS SDK (`OAuthProvider('apple.com').credential` then
+  `signInWithCredential`); on the web the Apple popup (scopes email, name). A
+  guest is linked instead (uid and progress carry over); an Apple ID that
+  already has an account signs into it, like Google. Delete Account
+  reauthenticates an Apple account with Apple (the sheet natively, the popup
+  on the web). Errors get their own copy (`apple/cancelled`,
+  `apple/popup-blocked`, `apple/not-configured` in `src/lib/authErrors.js`).
+  The button (`SignInForm.jsx`, `.apple-signin-btn` in `theme.css`) follows
+  Apple's rules: black in light mode, white in dark, the Apple logo, "Sign in
+  with Apple" / "Continue with Apple", above Google.
+- **Switch:** `SIGN_IN_WITH_APPLE = false` in `src/lib/featureFlags.js` (on the
+  Test tab's Planner launch list). Off, the form renders exactly as before
+  (`SignInForm.test.jsx` snapshots, recorded before the button existed), and
+  Google, email, phone and guest sign-in are untouched.
+- **Why off:** the Apple provider isn't enabled in Firebase and the Apple
+  Developer side isn't set up, so the button would only fail.
+- **Not changed yet, on purpose:** `capacitor.config.json` (providers still
+  `["phone"]`) and `ios/App/App/App.entitlements`. Adding the entitlement
+  before the "LH" profile has it gets it stripped (or the export fails) in the
+  nightly build.
+- **`APP_HELP` not updated:** `api/_lib/appHelp.js` doesn't mention Apple, so
+  Mapr doesn't advertise a button nobody can see. Add it when the switch goes
+  on.
+- **Owner steps, Apple Developer** (https://developer.apple.com/account >
+  Certificates, IDs & Profiles):
+  1. **Identifiers** > App IDs > `com.landmarkhunters.app` > tick **Sign in
+     with Apple** (Enable as a primary App ID) > Save.
+  2. **Profiles** > the "LH" App Store profile > Edit > Generate (it now
+     carries Sign in with Apple) > Download. Base64 it
+     (`base64 -i LH.mobileprovision | pbcopy`) and update the GitHub secret
+     `IOS_APPSTORE_PROFILE`.
+  3. **Identifiers** > + > **Services IDs** > identifier
+     `com.landmarkhunters.web` (description "Landmark Hunters web") >
+     Register. Open it, tick **Sign in with Apple** > Configure: primary App
+     ID `com.landmarkhunters.app`; Domains `landmarkhunters.com` and the
+     Firebase auth domain (the value of `VITE_FIREBASE_AUTH_DOMAIN`, e.g.
+     `<project-id>.firebaseapp.com`); Return URL
+     `https://<firebase-auth-domain>/__/auth/handler` (Firebase shows the
+     exact URL on its Apple provider page) > Save.
+  4. **Keys** > + > name "Landmark Hunters Sign in with Apple" > tick **Sign in
+     with Apple** > Configure > primary App ID `com.landmarkhunters.app` >
+     Register. **Download the `.p8` now (once only)** and note the **Key ID**.
+- **Owner steps, Firebase Console:** Authentication > Sign-in method > Add new
+  provider > **Apple** > Enable. Services ID `com.landmarkhunters.web`; under
+  OAuth code flow configuration: Apple Team ID `BXX99G4L3M`, the Key ID, and
+  the `.p8` private key. Save. (Settings > User account linking stays "one
+  account per email"; an Apple email that matches an email or Google account
+  shows "An account already uses that email".)
+- **Then turn it on (one PR):**
+  1. `export const SIGN_IN_WITH_APPLE = true;` in `src/lib/featureFlags.js`,
+     and remove the "Sign in with Apple" entry from `src/screens/plannerList.js`
+     (`plannerList.test.js` fails until you do). Flip the "the switch is off
+     in the code" case in `SignInForm.test.jsx`.
+  2. `capacitor.config.json`: `"providers": ["phone", "apple.com"]` under
+     `FirebaseAuthentication`, then `npx cap sync ios`. The SPM `"Lite"`
+     trait is fine: it only drops the Google and Facebook SDKs; the plugin's
+     Apple handler (`AppleAuthProviderHandler.swift`) uses Apple's own
+     AuthenticationServices and is built with every trait. Check it is still
+     so in the installed plugin version's `Package.swift`.
+  3. `ios/App/App/App.entitlements`: add
+     `<key>com.apple.developer.applesignin</key><array><string>Default</string></array>`.
+  4. `.github/workflows/nightly-testflight.yml`, "Match the entitlements to
+     the App Store profile": add `com.apple.developer.applesignin` to the
+     `for KEY in ...` list, and an export check like the Push one
+     (`grep -q com.apple.developer.applesignin`).
+  5. Add Sign in with Apple to `APP_HELP` (`api/_lib/appHelp.js`).
+  6. Test on a real iPhone (TestFlight) and on the web in light and dark
+     mode: new account, existing account, a guest linking, a guest whose Apple
+     ID is already an account, and Delete Account for an Apple account.
+- **Not checked:** nothing live (the provider isn't on). Unit tests only.
 
 ## Park City city guide places (2026-12-14)
 

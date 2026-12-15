@@ -14,6 +14,7 @@ import {
   deleteUser,
   updatePassword,
   GoogleAuthProvider,
+  OAuthProvider,
   signInWithPopup,
   getAdditionalUserInfo,
   signInAnonymously,
@@ -21,6 +22,7 @@ import {
   linkWithPopup,
   signInWithCredential,
 } from 'firebase/auth';
+import { Capacitor } from '@capacitor/core';
 import { auth, firebaseEnabled } from './firebase';
 import { deleteAccountData, clearLocalAccountStorage, clearSensitiveLocalStorage } from './accountDeletion';
 import { recordReferralIfPending } from './referrals';
@@ -35,6 +37,60 @@ const AuthContext = createContext(null);
 // Linking a guest to a credential another account already owns: the person
 // already has an account, so they're signed into that one instead.
 const ALREADY_IN_USE = ['auth/credential-already-in-use', 'auth/email-already-in-use'];
+
+// Sign in with Apple (SIGN_IN_WITH_APPLE in featureFlags.js; off until the
+// Apple Developer and Firebase setup in docs/open-work.md is done).
+const APPLE = 'apple.com';
+
+function appleError(code, cause) {
+  const err = new Error(cause?.message || code);
+  err.code = code;
+  err.cause = cause;
+  return err;
+}
+
+// Plugin and Firebase errors in, one of a few codes authErrors.js has copy
+// for out. A cancelled sheet or popup, a sign-in Apple or Firebase isn't set
+// up for yet, or anything else unchanged.
+function appleFriendlyError(err) {
+  const code = err?.code || '';
+  const msg = String(err?.message || '');
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request' || /1001|cancel/i.test(msg)) {
+    return appleError('apple/cancelled', err);
+  }
+  if (code === 'auth/popup-blocked') return appleError('apple/popup-blocked', err);
+  if (
+    ['auth/operation-not-allowed', 'auth/invalid-oauth-client-id', 'auth/unauthorized-domain', 'auth/invalid-oauth-provider'].includes(code) ||
+    /not enabled|not implemented/i.test(msg)
+  ) {
+    return appleError('apple/not-configured', err);
+  }
+  return err;
+}
+
+// The iPhone app: Apple's own sheet through @capacitor-firebase/authentication
+// with skipNativeAuth, so the plugin only hands back Apple's ID token and the
+// raw nonce it hashed into the request, and the JS SDK signs in with them
+// (the web SDK's auth state stays the one source of truth, as in
+// phoneVerify.js). Apple sends the name on the first sign-in only.
+async function nativeAppleCredential() {
+  if (!Capacitor.isPluginAvailable?.('FirebaseAuthentication')) {
+    throw appleError('apple/not-configured');
+  }
+  const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication');
+  const result = await FirebaseAuthentication.signInWithApple({ skipNativeAuth: true });
+  const idToken = result?.credential?.idToken;
+  if (!idToken) throw appleError('apple/cancelled');
+  const credential = new OAuthProvider(APPLE).credential({ idToken, rawNonce: result.credential.nonce });
+  return { credential, displayName: result?.user?.displayName || '' };
+}
+
+function appleWebProvider() {
+  const provider = new OAuthProvider(APPLE);
+  provider.addScope('email');
+  provider.addScope('name');
+  return provider;
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -212,6 +268,60 @@ export function AuthProvider({ children }) {
     }
   };
 
+  // Same shape and guest handling as Google: a guest is linked (uid and
+  // progress carry over); an Apple ID that's already an account here signs
+  // into that one instead. Native uses Apple's sheet, the web a popup.
+  const signInWithApple = async () => {
+    const native = Capacitor.isNativePlatform();
+    const guest = auth.currentUser?.isAnonymous ? auth.currentUser : null;
+    try {
+      let nativeCred = null;
+      if (native) nativeCred = await nativeAppleCredential();
+      if (guest) {
+        let result;
+        try {
+          result = native ? await linkWithCredential(guest, nativeCred.credential) : await linkWithPopup(guest, appleWebProvider());
+        } catch (err) {
+          if (!ALREADY_IN_USE.includes(err?.code)) throw err;
+          // Apple's ID token is good once; the error carries the one to use.
+          const existingCred = OAuthProvider.credentialFromError?.(err) || (native ? nativeCred.credential : null);
+          if (!existingCred) throw err;
+          const existing = await signInWithCredential(auth, existingCred);
+          clearLocalAccountStorage(guest.uid);
+          return { user: existing.user, isNewUser: false, switchedToExisting: true };
+        }
+        await saveAppleName(result.user, nativeCred?.displayName);
+        setUser({ ...result.user });
+        releaseGuestPayouts().catch(() => {});
+        recordReferralIfPending(result.user).catch(() => {});
+        return { user: result.user, isNewUser: true };
+      }
+      const result = native ? await signInWithCredential(auth, nativeCred.credential) : await signInWithPopup(auth, appleWebProvider());
+      const isNewUser = !!getAdditionalUserInfo(result)?.isNewUser;
+      if (isNewUser) {
+        markNewSignup(result.user.uid).catch(() => {});
+        await saveAppleName(result.user, nativeCred?.displayName);
+      }
+      recordReferralIfPending(result.user).catch(() => {});
+      return { user: result.user, isNewUser };
+    } catch (err) {
+      console.error('Apple Sign-In error:', err?.code, err?.message);
+      throw appleFriendlyError(err);
+    }
+  };
+
+  // The native sheet hands the name to the plugin, not to Firebase, so it's
+  // saved here when the account has none. Never fails the sign-in.
+  const saveAppleName = async (u, rawName) => {
+    const displayName = (rawName || '').trim().slice(0, 200);
+    if (!displayName || u?.displayName) return;
+    try {
+      await updateProfile(u, { displayName });
+    } catch (err) {
+      console.error('updateProfile after Apple sign-in failed:', err?.code, err?.message);
+    }
+  };
+
   const resetPassword = (email) => sendPasswordResetEmail(auth, email);
 
   const resendVerification = () => sendEmailVerification(auth.currentUser);
@@ -267,6 +377,9 @@ export function AuthProvider({ children }) {
   // reject the cleanup writes.
   // Accounts with no password provider (Google-only) reauthenticate with
   // the Google popup instead, so `password` is only needed when one exists.
+  // An Apple account reauthenticates with Apple: the sheet in the iPhone app
+  // (which can't open popups), the popup on the web unless it also has
+  // Google.
   // A guest (anonymous, owner 2026-12-03) has nothing to reauthenticate
   // with, so it deletes straight away; api/account.js lets a guest's wipe
   // through without a recent sign-in, deletes its check-ins and, once all
@@ -292,10 +405,20 @@ export function AuthProvider({ children }) {
       clearLocalAccountStorage(current.uid);
       return;
     }
-    const hasPassword = (current.providerData || []).some((p) => p.providerId === 'password');
+    const providers = (current.providerData || []).map((p) => p.providerId);
+    const hasPassword = providers.includes('password');
+    const native = Capacitor.isNativePlatform();
+    const useApple = providers.includes(APPLE) && (native || !providers.includes('google.com'));
     if (hasPassword) {
       const cred = EmailAuthProvider.credential(current.email, password);
       await reauthenticateWithCredential(current, cred);
+    } else if (useApple) {
+      try {
+        if (native) await reauthenticateWithCredential(current, (await nativeAppleCredential()).credential);
+        else await reauthenticateWithPopup(current, appleWebProvider());
+      } catch (err) {
+        throw appleFriendlyError(err);
+      }
     } else {
       await reauthenticateWithPopup(current, new GoogleAuthProvider());
     }
@@ -325,6 +448,7 @@ export function AuthProvider({ children }) {
         signUpEmail,
         signInEmail,
         signInWithGoogle,
+        signInWithApple,
         resetPassword,
         resendVerification,
         refreshUser,

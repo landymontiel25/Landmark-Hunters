@@ -229,3 +229,90 @@ describe('SignInForm Return key', () => {
     expect(signUpEmail).not.toHaveBeenCalled();
   });
 });
+
+// Sign in with Apple (SIGN_IN_WITH_APPLE, off until Apple and Firebase are
+// set up). Off, the form is exactly what it was before the button existed:
+// the snapshots were recorded from the form before Apple was added.
+describe('SignInForm Sign in with Apple', () => {
+  const renderWith = async ({ apple = null, native = false, signInWithApple = vi.fn(), props = {} } = {}) => {
+    // The email remembered by an earlier test's sign-in would prefill the field.
+    localStorage.clear();
+    if (apple !== null) {
+      vi.doMock('../lib/featureFlags', async (importOriginal) => ({ ...(await importOriginal()), SIGN_IN_WITH_APPLE: apple }));
+    }
+    vi.doMock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => native } }));
+    vi.doMock('../lib/AuthContext', () => ({
+      useAuth: () => ({ signInEmail: vi.fn(), signUpEmail: vi.fn(), signInWithGoogle: vi.fn(), signInWithApple, resetPassword: vi.fn() }),
+    }));
+    const { default: SignInForm } = await import('./SignInForm.jsx');
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    await act(async () => {
+      createRoot(container).render(
+        <MemoryRouter>
+          <SignInForm {...props} />
+        </MemoryRouter>
+      );
+    });
+  };
+  afterEach(() => {
+    vi.doUnmock('../lib/featureFlags');
+    vi.doUnmock('@capacitor/core');
+  });
+
+  it.each([
+    ['web, sign in', false, 'signin'],
+    ['web, sign up', false, 'signup'],
+    ['iPhone app, sign in', true, 'signin'],
+    ['iPhone app, sign up', true, 'signup'],
+  ])('flag off (%s): no Apple button, the form unchanged', async (_label, native, initialMode) => {
+    await renderWith({ native, props: { initialMode } });
+    expect(container.querySelector('.apple-signin-btn')).toBeNull();
+    expect(container.textContent).not.toContain('Apple');
+    expect(container.innerHTML).toMatchSnapshot();
+  });
+
+  it('the switch is off in the code', async () => {
+    const flags = await import('../lib/featureFlags');
+    expect(flags.SIGN_IN_WITH_APPLE).toBe(false);
+  });
+
+  it.each([
+    [false, 'signin', 'Sign in with Apple'],
+    [false, 'signup', 'Continue with Apple'],
+    [true, 'signin', 'Sign in with Apple'],
+    [true, 'signup', 'Continue with Apple'],
+  ])('flag on (native %s, %s): "%s", above Google, calls signInWithApple', async (native, initialMode, label) => {
+    const signInWithApple = vi.fn(async () => ({ user: { uid: 'A' }, isNewUser: false }));
+    await renderWith({ apple: true, native, signInWithApple, props: { initialMode } });
+    const btn = container.querySelector('button.apple-signin-btn');
+    expect(btn).not.toBeNull();
+    expect(btn.textContent).toBe(label);
+    expect(btn.getAttribute('type')).toBe('button');
+    expect(btn.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    const google = buttonWith('with Google');
+    // The iPhone app has no Google button; on the web Apple sits above it.
+    if (native) expect(google).toBeUndefined();
+    else expect(btn.compareDocumentPosition(google) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await act(async () => btn.click());
+    expect(signInWithApple).toHaveBeenCalledTimes(1);
+  });
+
+  it('flag on: a new Apple account starts onboarding, an existing one reports the switch, errors show friendly copy', async () => {
+    const onSignedUp = vi.fn();
+    const onSwitchedToExisting = vi.fn();
+    const signInWithApple = vi
+      .fn()
+      .mockResolvedValueOnce({ user: { uid: 'N' }, isNewUser: true })
+      .mockResolvedValueOnce({ user: { uid: 'E' }, isNewUser: false, switchedToExisting: true })
+      .mockRejectedValueOnce(Object.assign(new Error('x'), { code: 'apple/cancelled' }));
+    await renderWith({ apple: true, signInWithApple, props: { initialMode: 'signup', onSignedUp, onSwitchedToExisting } });
+    const btn = () => container.querySelector('button.apple-signin-btn');
+    await act(async () => btn().click());
+    expect(onSignedUp).toHaveBeenCalledTimes(1);
+    await act(async () => btn().click());
+    expect(onSwitchedToExisting).toHaveBeenCalledTimes(1);
+    await act(async () => btn().click());
+    expect(container.querySelector('[role="alert"]').textContent).toBe('Sign in with Apple was cancelled before it finished. Try again.');
+  });
+});
