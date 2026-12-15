@@ -10,8 +10,7 @@ export const TURNED_OFF = [
     hides: 'The "Share to Instagram Stories" and "Share to Facebook Stories" buttons on the share image sheet (finished trip, check-in, Profile). The sheet shows one "Share image" button instead.',
     keeps: 'The share image is still made and shared through the phone\'s share sheet, where Instagram and Facebook show up when they\'re installed. The StoriesShare plugin is in the iOS build; turning it on also needs a Meta app ID (docs/open-work.md).',
     since: '2026-12-15',
-    // TODO(manager): this PR's number.
-    pr: 'TODO',
+    pr: 1014,
     file: 'src/lib/featureFlags.js',
     check: 'STORIES_DIRECT = false',
   },
