@@ -20,6 +20,20 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
+
+        // A cold start from a Spotlight result: the web app isn't listening
+        // yet, so open its link once the bridge's view is up (the same
+        // signal Capacitor waits for), a moment later for the JS to load.
+        // appUrlOpen is held until JS listens, and getLaunchUrl sees it too.
+        if let url = connectionOptions.userActivities.lazy.compactMap(SpotlightPlugin.url(forActivity:)).first {
+            var token: NSObjectProtocol?
+            token = NotificationCenter.default.addObserver(forName: .capacitorViewDidAppear, object: nil, queue: .main) { _ in
+                if let token { NotificationCenter.default.removeObserver(token) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    Self.openAppLink(url)
+                }
+            }
+        }
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
@@ -35,6 +49,17 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+        // A tapped Spotlight result (item 19) carries its landmarkhunters://
+        // link in the item's identifier; hand it to Capacitor like any opened
+        // link, so JS appUrlOpen routes to its screen.
+        if let url = SpotlightPlugin.url(forActivity: userActivity) {
+            Self.openAppLink(url)
+            return
+        }
         SceneDelegateProxy.shared.scene(scene, continue: userActivity)
+    }
+
+    private static func openAppLink(_ url: URL) {
+        _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: url, options: [:])
     }
 }
