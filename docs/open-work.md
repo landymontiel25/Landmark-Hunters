@@ -147,6 +147,54 @@ the PR that finishes it.
 - **Not built:** group trips aren't indexed.
 - **Not checked:** a phone or simulator (search, tap warm and cold, sign-out
   removal). Only a simulator compile check was run.
+## Share image and Stories (2026-12-15, direct Stories NOT on yet)
+
+- **What shipped (item 20):** a "Share image" button on the Trip Recap card
+  (`TripRecapCard.jsx`), the "Checked in!" panel (`CheckInReview.jsx`),
+  Profile and My Explorer Profile (`profile/ShareProfileImageButton.jsx`).
+  `src/lib/shareImage.js` draws a 1080 x 1920 PNG on a canvas (the place's
+  own stored photo with its "Photo: <author>, <license>" credit drawn on
+  it, else a dark gradient card; white text, logo, wordmark);
+  `ShareImageSheet.jsx` previews it; `src/lib/shareStories.js` `shareImage`
+  sends it (iPhone: a cache file through `@capacitor/share`, deleted after;
+  web: Web Share with the file, else a download plus `shareLink`).
+- **Which photos (decision, 2026-12-15):** only a place's stored photo
+  (`images[0]`, Wikimedia Commons and the like) whose author and license are
+  on file (`IMAGE_CREDITS` or the place's `imageCredits`), credited on the
+  image. Never a Google Places photo (Google Maps Platform terms don't allow
+  sending Places content out of the app) and never a community photo; those
+  places, and stored photos with no credit on file, get the gradient card.
+- **Photo CORS:** the image only uses a photo that loads with
+  `crossOrigin='anonymous'`; anything else gives the gradient card.
+  Commons' Special:FilePath redirect has no CORS header, so
+  `src/lib/commonsUpload.js` builds the direct upload.wikimedia.org URLs
+  (MD5 path; 1920px then 1280px thumbnails, then the original; SVGs as PNG
+  thumbnails) and FilePath is tried last. Only Wikimedia's standard widths
+  are served (1080px answers 400). Checked live 2026-12-15 with Crandon Park:
+  the thumbnail loads with `access-control-allow-origin: *` and the trip
+  image draws the photo and its credit.
+- **Direct Stories buttons: owner steps.** Built but off
+  (`STORIES_DIRECT = false` in `src/lib/featureFlags.js`; on the Test tab's
+  Planner launch list). The native half is in the build:
+  `ios/App/App/StoriesSharePlugin.swift` (JS name `StoriesShare`, registered
+  in `MainViewController.swift`) and `LSApplicationQueriesSchemes`
+  (`instagram-stories`, `facebook-stories`) in Info.plist. To turn it on:
+  1. developers.facebook.com > My Apps > Create App (type: Business or
+     Consumer, any name, e.g. "Landmark Hunters"). No review is needed just
+     to share to Stories.
+  2. Copy the app's **App ID** (App settings > Basic).
+  3. In the app settings, add the iOS platform with bundle ID
+     `com.landmarkhunters.app`.
+  4. Set `META_APP_ID = '<the App ID>'` and `STORIES_DIRECT = true` in
+     `src/lib/featureFlags.js`, and take the "Share to Instagram Stories and
+     Facebook Stories (direct)" entry off `src/screens/plannerList.js`.
+  5. Build to a phone with Instagram (and Facebook) installed, open a
+     check-in's Share image: the sheet should show "Share to Instagram
+     Stories" (and "Share to Facebook Stories"); tapping it should open the
+     story editor with the picture as the background.
+- **Not checked:** a phone (share sheet with a file, Stories), the website's
+  download path in Safari and Chrome, and screenshots of the sheet in light
+  and dark mode.
 
 ## Links that open the right screen (2026-12-15, universal links NOT on yet)
 

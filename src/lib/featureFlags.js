@@ -38,3 +38,15 @@ export const PHONE_VERIFY_AT_SIGNUP = false;
 // capacitor.config.json's FirebaseAuthentication providers and the
 // com.apple.developer.applesignin entitlement (same doc).
 export const SIGN_IN_WITH_APPLE = false;
+
+// Direct "Share to Instagram Stories" and "Share to Facebook Stories"
+// buttons (item 20, 2026-12-15). Off until the owner has a Meta app: both
+// apps refuse a story without its app ID. Off: the share image goes through
+// the phone's share sheet ("Share image"), where Instagram and Facebook
+// still show up. On (iPhone app only, and only with META_APP_ID set): a
+// button for each app that's installed, through the local StoriesShare
+// plugin (ios/App/App/StoriesSharePlugin.swift). Turning it on: see
+// docs/open-work.md.
+export const STORIES_DIRECT = false;
+// The Meta app ID from developers.facebook.com (a number, as a string).
+export const META_APP_ID = '';

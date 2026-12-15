@@ -21,6 +21,7 @@
 		7A1C0F412F1A000100A1B2C3 /* MaprStorePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0F402F1A000100A1B2C3 /* MaprStorePlugin.swift */; };
 		7A1C0F452F1A000100A1B2C3 /* SpotlightPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0F442F1A000100A1B2C3 /* SpotlightPlugin.swift */; };
 		7A1C0F432F1A000100A1B2C3 /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0F422F1A000100A1B2C3 /* MainViewController.swift */; };
+		7A1C0F472F1A000100A1B2C3 /* StoriesSharePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0F462F1A000100A1B2C3 /* StoriesSharePlugin.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -39,6 +40,7 @@
 		7A1C0F402F1A000100A1B2C3 /* MaprStorePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MaprStorePlugin.swift; sourceTree = "<group>"; };
 		7A1C0F442F1A000100A1B2C3 /* SpotlightPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotlightPlugin.swift; sourceTree = "<group>"; };
 		7A1C0F422F1A000100A1B2C3 /* MainViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
+		7A1C0F462F1A000100A1B2C3 /* StoriesSharePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoriesSharePlugin.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
@@ -78,6 +80,7 @@
 				7A1C0F422F1A000100A1B2C3 /* MainViewController.swift */,
 				7A1C0F402F1A000100A1B2C3 /* MaprStorePlugin.swift */,
 				7A1C0F442F1A000100A1B2C3 /* SpotlightPlugin.swift */,
+				7A1C0F462F1A000100A1B2C3 /* StoriesSharePlugin.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -180,6 +183,7 @@
 				7A1C0F432F1A000100A1B2C3 /* MainViewController.swift in Sources */,
 				7A1C0F412F1A000100A1B2C3 /* MaprStorePlugin.swift in Sources */,
 				7A1C0F452F1A000100A1B2C3 /* SpotlightPlugin.swift in Sources */,
+				7A1C0F472F1A000100A1B2C3 /* StoriesSharePlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

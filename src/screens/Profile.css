@@ -316,6 +316,9 @@ html body .pfx .pf-avatar.pf-avatar-btn,
   width: 100%;
   margin-top: 12px;
 }
+.pfx-btn-wide {
+  grid-column: 1 / -1;
+}
 
 /* Rank, leaderboard and streak chips */
 .pfx-chips {

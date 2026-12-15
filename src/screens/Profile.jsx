@@ -50,6 +50,7 @@ import BadgesGrid from '../components/profile/BadgesGrid';
 import CheckinsLifelog from '../components/profile/CheckinsLifelog';
 import FriendsStrip from '../components/profile/FriendsStrip';
 import ShareProfileButton from '../components/profile/ShareProfileButton';
+import ShareProfileImageButton from '../components/profile/ShareProfileImageButton';
 import { useCheckinRows, visitedPlaces } from '../components/profile/useCheckinRows';
 import { SHOW_PROFILE_BADGES } from '../lib/featureFlags';
 // Edit Profile's own screen (owner, 2026-12-08: never Settings).
@@ -615,6 +616,8 @@ export default function Profile() {
       <>
         <TasteProfileCard />
         <ExplorerProfilePanel />
+        {/* Your story-format image (item 20), as on Profile. */}
+        <ShareProfileImageButton myUsername={myUsername} displayName={myProfile?.displayName || user?.displayName} stats={stats} className="pfx-btn pfx-btn-block" />
       </>
     );
   if (view === 'today') return sectionScreen("Today's landmarks", <>      <MaprLine>{streakNote}</MaprLine>
@@ -888,6 +891,8 @@ export default function Profile() {
           Edit Profile
         </button>
         <ShareProfileButton myUsername={myUsername} />
+        {/* Your story-format image (item 20), across both columns. */}
+        <ShareProfileImageButton myUsername={myUsername} displayName={displayName} stats={stats} className="pfx-btn pfx-btn-wide" />
       </div>
 
       {/* The badge grid has its own switch (featureFlags.js SHOW_PROFILE_BADGES). */}

@@ -29,6 +29,10 @@ import MissionResult from './MissionResult';
 import { missionFor } from '../lib/missionAnswerQueue';
 import { OFFLINE_HINT, OFFLINE_SAVED_MESSAGE } from '../lib/offlineCheckins';
 import { success as hapticSuccess } from '../lib/haptics';
+import { getRegion } from '../data/regions';
+import { buildLandmarkLink } from '../lib/deepLinks';
+import { createShareImage, storedPhoto } from '../lib/shareImage';
+import ShareImageSheet from './ShareImageSheet';
 
 // Pops up the moment "Check In" is tapped -- nothing is claimed yet. Tapping
 // Post is what actually registers the check-in (via commitCheckIn) and awards
@@ -94,6 +98,8 @@ export default function CheckInReview() {
   // this check-in paid: the account's first one ever).
   const [blast, setBlast] = useState(false);
   const endBlast = useCallback(() => setBlast(false), []);
+  // The share image sheet (item 20), from the "Checked in!" panel.
+  const [imageOpen, setImageOpen] = useState(false);
   // Every preview blob URL made, so they can be released (they otherwise
   // hold the full photo in memory until the page closes).
   const previewUrls = useRef(new Set());
@@ -135,6 +141,7 @@ export default function CheckInReview() {
       setPosted(false);
       setOfflineSaved(false);
       setBlast(false);
+      setImageOpen(false);
       setTipState('offer');
       setHasTipHere(null);
     }
@@ -460,6 +467,38 @@ export default function CheckInReview() {
                 )}
               </div>
             )}
+            {/* The story-format image (item 20): the place's own stored photo
+                with its credit (never Google's), its name and the points this
+                check-in paid (none shown when it paid none). */}
+            {!ratingOnly && !offlineSaved && (
+              <button type="button" className="btn btn-ghost btn-block" style={{ marginTop: 12 }} onClick={() => setImageOpen(true)} disabled={tipBusy}>
+                Share image
+              </button>
+            )}
+            {imageOpen && (() => {
+              const place = justCheckedIn.landmark || justCheckedIn;
+              const regionId = place.regionId ?? place.region;
+              return (
+                <ShareImageSheet
+                  getImage={() =>
+                    createShareImage({
+                      variant: 'checkin',
+                      title: place.name,
+                      points: celebration?.points > 0 ? celebration.points : undefined,
+                      city: getRegion(regionId)?.name,
+                      date: postedAt || Date.now(),
+                      photo: storedPhoto(place),
+                    })
+                  }
+                  share={{
+                    title: 'Landmark Hunters',
+                    text: `I checked in at ${place.name} on Landmark Hunters`,
+                    url: regionId && place.id ? buildLandmarkLink(regionId, place.id) : undefined,
+                  }}
+                  onClose={() => setImageOpen(false)}
+                />
+              );
+            })()}
             <button className="btn btn-primary btn-block" style={{ marginTop: 16 }} onClick={close} disabled={tipBusy}>
               Done
             </button>

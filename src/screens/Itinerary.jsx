@@ -1330,6 +1330,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           <TripRecapCard
             regionName={region.name}
             visitedLandmarks={selectedLandmarks.filter((l) => claimedMap[l.id])}
+            stopCount={selectedLandmarks.length}
             onClose={() => setShowRecap(false)}
             getLink={canShareLink ? makeShareLink : undefined}
           />
