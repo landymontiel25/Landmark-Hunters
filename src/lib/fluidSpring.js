@@ -30,6 +30,15 @@ export function prefersReducedMotion() {
   return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 }
 
+// Travel past an edge for every drag that can overshoot one. Rubber band
+// normally; with Reduce Motion there's no rubber band, so it stops hard at
+// the edge (0 travel). In-range drags never come through here: they still
+// follow the finger 1:1.
+export function edgeResist(overshoot, dimension, constant) {
+  if (prefersReducedMotion()) return 0;
+  return rubberband(overshoot, dimension, constant);
+}
+
 const raf = (fn) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : setTimeout(() => fn(Date.now()), 16));
 const caf = (id) => (typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame(id) : clearTimeout(id));
 

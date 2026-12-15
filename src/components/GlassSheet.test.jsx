@@ -8,6 +8,7 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import GlassSheet from './GlassSheet';
 import { glassSheetKit } from '../lib/glassSheetTestKit';
+import { dragOffset } from '../lib/useSheetDrag';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -89,6 +90,23 @@ describe('GlassSheet', () => {
     await k.tick(120);
     expect(k.card().style.transform).toBe('');
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('reduced motion: a pull up stays at the top (no rubber band), a pull down still follows the finger', async () => {
+    k.reducedMotion(true);
+    expect(Math.abs(dragOffset(-120, 600))).toBe(0);
+    expect(dragOffset(80, 600)).toBe(80);
+    const { onClose } = await render();
+    await k.tick(120);
+    expect(await k.pullUp(120)).toBe(0);
+    expect(onClose).not.toHaveBeenCalled();
+    const grab = document.querySelector('.glass-grabber');
+    await k.pointer(grab, 'pointerdown', 100);
+    k.clock += 50;
+    await k.pointer(grab, 'pointermove', 180);
+    expect(k.translateY()).toBe(80);
+    k.clock += 300;
+    await k.pointer(grab, 'pointerup', 180);
   });
 
   it('dismiss() from the content slides it out before onClose', async () => {

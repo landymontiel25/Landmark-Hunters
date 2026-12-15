@@ -89,6 +89,19 @@ describe('SwipeableRow', () => {
     expect(x).toBeGreaterThan(-140);
   });
 
+  it('reduced motion: an over-swipe stops hard at the last button, and a full swipe still runs', async () => {
+    setReducedMotion(true);
+    const onAction = vi.fn();
+    await render(<Row onAction={onAction} />);
+    await swipe(main(), { dx: -50, release: false });
+    expect(shift()).toBe('translate3d(-40px, 0, 0)');
+    await swipe(main(), { dx: -150, release: false, continue: true });
+    expect(shiftPx()).toBe(-80);
+    // The full swipe reads the finger's travel, not the clamped row.
+    await swipe(main(), { dx: -220, continue: true });
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
   it('a vertical drag is a scroll: nothing moves and nothing runs', async () => {
     const onAction = vi.fn();
     const onOpen = vi.fn();

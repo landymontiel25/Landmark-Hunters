@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Spring, VelocityTracker, project, rubberband } from '../screens/newUISpring';
+import { Spring, VelocityTracker, edgeResist, project } from '../screens/newUISpring';
 import './SwipeableRow.css';
 
 // Swipe a row left to show its actions, as in Mail and Messages
 // (docs/design-language.md section 8, the apple-motion rules):
 // - the row follows the finger 1:1 from wherever it was grabbed, even
-//   mid-spring, and rubber-bands past its last button;
+//   mid-spring, and rubber-bands past its last button (stops there with
+//   Reduce Motion; a full swipe still runs, from the finger's travel);
 // - on release the flick's projected landing point decides: past the
 //   full-swipe line it runs the first action, past half the buttons it
 //   stays open, otherwise it springs shut, keeping the finger's speed;
@@ -96,8 +97,8 @@ export default function SwipeableRow({ actions = [], disabled = false, accessibl
   // The full-swipe line: half the row, and well past the buttons.
   const fullAt = (width) => Math.max(reveal + 60, width * 0.5);
   const banded = (raw, width) => {
-    if (raw > 0) return rubberband(raw, width);
-    if (raw < -reveal) return -reveal + rubberband(raw + reveal, width);
+    if (raw > 0) return edgeResist(raw, width);
+    if (raw < -reveal) return -reveal + edgeResist(raw + reveal, width);
     return raw;
   };
 

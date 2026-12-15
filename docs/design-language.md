@@ -381,7 +381,13 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
 - **Nothing slams into a wall:** past an edge, things follow the finger less
   and less (`rubberband` in `src/lib/fluidSpring.js`, constant 0.55) and
   spring back: sheets pulled up, swipe rows past their last button, the
-  photo viewer's pan and zoom. Scrolling lists and scroll-snap carousels
+  photo viewer's pan and zoom. Every one goes through `edgeResist` (same
+  file), never `rubberband` directly. Reduce Motion means no rubber bands:
+  `edgeResist` returns 0, so the drag stops hard at the edge (a sheet pulled
+  up stays put, a swipe row stops at its last button, the photo stops at
+  1x, its max zoom and its pan bounds). In-range drags still follow the
+  finger 1:1, and what a release does (close, full swipe, detent) is
+  unchanged. Scrolling lists and scroll-snap carousels
   use the native iOS bounce, so no JS rubber band there; an inner scroller
   uses `overscroll-behavior: contain` (keeps its own bounce, stops the
   chain), never `none` (which kills the bounce).

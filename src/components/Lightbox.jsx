@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import PlacePhotoCredit from './PlacePhotoCredit';
 import CommonsCredit from './CommonsCredit';
-import { Spring, SPRING, prefersReducedMotion, rubberband } from '../lib/fluidSpring';
+import { Spring, SPRING, edgeResist, prefersReducedMotion } from '../lib/fluidSpring';
 import { closeTarget, flipClip, flipTransform, mixView, viewTransform } from '../lib/lightboxFlip';
 
 // Full-screen photo viewer: solid black, above everything (header and nav
@@ -30,10 +30,10 @@ const TAP_SLOP = 10;
 
 // Past a bound the photo follows the fingers less and less (Apple's rubber
 // band, the shared fluidSpring curve), so the edge reads as "nothing more
-// here", not a hard stop.
+// here", not a hard stop. With Reduce Motion it is a hard stop.
 function rubber(value, min, max, dim) {
-  if (value < min) return min - rubberband(min - value, dim);
-  if (value > max) return max + rubberband(value - max, dim);
+  if (value < min) return min - edgeResist(min - value, dim);
+  if (value > max) return max + edgeResist(value - max, dim);
   return value;
 }
 
@@ -301,7 +301,7 @@ export default function Lightbox({ src, alt = 'Photo', credit = null, commonsCre
       const my = (a.y + b.y) / 2;
       // Softly resists past 1x and MAX_ZOOM instead of stopping dead.
       const raw = st.view.s * (dist / st.dist);
-      const s = raw < 1 ? 1 - rubberband(1 - raw, 1) : raw > MAX_ZOOM ? MAX_ZOOM + rubberband(raw - MAX_ZOOM, MAX_ZOOM) : raw;
+      const s = raw < 1 ? 1 - edgeResist(1 - raw, 1) : raw > MAX_ZOOM ? MAX_ZOOM + edgeResist(raw - MAX_ZOOM, MAX_ZOOM) : raw;
       const z = zoomAround(s, st.mx, st.my, st.view);
       g.moved = true;
       setView({ s, x: z.x + (mx - st.mx), y: z.y + (my - st.my), settling: false });
