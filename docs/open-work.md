@@ -104,6 +104,19 @@ the PR that finishes it.
      mode: new account, existing account, a guest linking, a guest whose Apple
      ID is already an account, and Delete Account for an Apple account.
 - **Not checked:** nothing live (the provider isn't on). Unit tests only.
+  reduced motion on, and with a pinch-zoomed page.
+
+## Tab bar press bend (2026-12-15, NOT verified on a phone)
+
+- **What:** pressing a tab bends the bar's background surface
+  (`.bottom-nav-surface`, behind `.bottom-nav-track`) toward the finger and
+  springs it back on release (`src/lib/useBarBend.js`); the tabs never
+  move. The bar's background, hairline and shadow moved from the nav to
+  that surface. Owner's exception written in `docs/design-language.md` §8.
+- **Left to do:** on an iPhone, check that the bar looks the same at rest
+  in light and dark mode, that taps never miss, that a drag starting on the
+  bar still scrolls the page, and that it is off with reduced motion and
+  behaves with a pinch-zoomed page.
 
 ## Park City city guide places (2026-12-14)
 

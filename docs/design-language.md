@@ -254,6 +254,21 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   critically damped and the leading edge never passes the tab. The tap
   navigates at once; the pill never delays it. Reduced motion: it moves
   instantly, no stretch.
+- **Tab bar press bend (owner exception, 2026-12-15):** pressing a tab
+  makes the live bottom tab bar give under the finger. On touch-down its
+  background surface (`.bottom-nav-surface`, which carries the bar's
+  background, hairline and shadow) scales toward the touch point, at most
+  1.5% wider and 3% shorter from the bottom edge (the top dips about
+  2 px), with the origin at the finger; it follows the finger while held
+  and springs back on release from wherever it is (in: damping 1,
+  response 0.16; out: damping 0.8, response 0.32, the one other place a
+  little give is allowed). Only that surface moves: the tabs, their hit
+  areas and the nav (which carries the pinch-zoom fix) never do, so a tap
+  lands and navigates exactly as before. The pressed tab's icon and label
+  take the usual press (0.96, 90 ms in, 220 ms out). One hook,
+  `src/lib/useBarBend.js`; passive listeners, transform only, will-change
+  only while pressed. Reduced motion: no bend and no scale, the pressed
+  tab dims instead.
 - **Tab switch:** instant, as on iOS. Each tab keeps its own screen, scroll
   and stack.
 - **Push and back:** the new screen springs in from the right (damping 1,
