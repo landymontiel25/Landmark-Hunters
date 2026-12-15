@@ -118,6 +118,13 @@ describe('build links', () => {
   it('encodes what does not belong in a path', () => {
     expect(buildLandmarkLink('miami', 'a/b')).toBe('https://landmarkhunters.com/l/miami/a%2Fb');
   });
+
+  it('makes no landmark link when the city or the id is missing', () => {
+    expect(buildLandmarkLink(undefined, 'vizcaya')).toBeNull();
+    expect(buildLandmarkLink('undefined', 'vizcaya')).toBeNull();
+    expect(buildLandmarkLink('', 'vizcaya')).toBeNull();
+    expect(buildLandmarkLink('miami', null)).toBeNull();
+  });
 });
 
 describe('rewriteDeepLinkPath (website boot)', () => {

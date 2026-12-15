@@ -1,34 +1,42 @@
 import { useState } from 'react';
+import { shareLink } from '../lib/share';
 
 // A shareable "wrapped"-style summary of one city's trip so far: how many
 // of the planned stops got visited, and which. No points figure: what a
 // visit pays depends on the visit number and the day (checkinPayout.js), so
 // "visits x 100" would overstate it.
-export default function TripRecapCard({ regionName, visitedLandmarks, onClose }) {
+// `getLink` (signed in, not a guest): resolves to the trip's share link
+// (landmarkhunters.com/i/<id>), or null; without one it shares just the text.
+export default function TripRecapCard({ regionName, visitedLandmarks, onClose, getLink }) {
   const [shareMsg, setShareMsg] = useState(null);
+  const [sharing, setSharing] = useState(false);
+  // Messages show inside the card, under its Share button.
+  const note = {
+    show: (message) => {
+      setShareMsg(message);
+      setTimeout(() => setShareMsg(null), 4000);
+    },
+  };
 
   const share = async () => {
+    if (sharing) return;
     const names = visitedLandmarks.map((l) => l.name).join(', ');
     const text =
       `\u{1F9ED} My ${regionName} trip on Landmark Hunters: ${visitedLandmarks.length} landmark` +
       `${visitedLandmarks.length !== 1 ? 's' : ''} visited!` +
       (names ? ` (${names})` : '') +
       ` \u{1F3C6}`;
+    setSharing(true);
+    let url = null;
     try {
-      if (navigator.share) {
-        await navigator.share({ title: 'Landmark Hunters', text });
-      } else {
-        await navigator.clipboard.writeText(text);
-        setShareMsg('Copied — paste it anywhere!');
-        setTimeout(() => setShareMsg(null), 4000);
-      }
-    } catch (e) {
-      // Closing the share sheet isn't a failure; anything else (clipboard
-      // blocked, share target crashed) gets a plain note so it isn't silent.
-      if (e?.name !== 'AbortError') {
-        setShareMsg("Couldn't share that. Try again.");
-        setTimeout(() => setShareMsg(null), 4000);
-      }
+      url = getLink ? await getLink() : null;
+    } catch {
+      url = null; // no link (offline, say): the text still goes
+    }
+    try {
+      await shareLink({ title: 'Landmark Hunters', text, url: url || undefined, toast: note });
+    } finally {
+      setSharing(false);
     }
   };
 
@@ -64,7 +72,7 @@ export default function TripRecapCard({ regionName, visitedLandmarks, onClose })
           )}
         </div>
 
-        <button className="btn btn-primary btn-block" style={{ marginTop: 16 }} onClick={share}>
+        <button className="btn btn-primary btn-block" style={{ marginTop: 16 }} onClick={share} disabled={sharing}>
           {'\u{1F4E4}'} Share
         </button>
         {shareMsg && (

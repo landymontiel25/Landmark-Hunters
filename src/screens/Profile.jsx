@@ -59,6 +59,7 @@ import { Skeleton, SkeletonList } from '../components/Skeleton';
 import ErrorNotice from '../components/ErrorNotice';
 import { friendlyError } from '../lib/friendlyError';
 import { usePersistentState } from '../lib/usePersistentState';
+import { shareLink } from '../lib/share';
 
 // The Discoverer and Follows cards are hidden for now (owner, 2026-10-27);
 // flip this to bring them back.
@@ -93,25 +94,17 @@ function InviteButton({ myUsername }) {
       ? `I'm on Landmark Hunters. Come join me! My name is ${myUsername}.`
       : `I'm on Landmark Hunters. Come join me!`;
     const url = myUsername ? `https://landmarkhunters.com/?ref=${myUsername}` : 'https://landmarkhunters.com';
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: 'Landmark Hunters', text, url });
-        return;
-      }
-    } catch {
-      /* user cancelled the share sheet — fall through to clipboard */
-    }
-    try {
-      await navigator.clipboard.writeText(`${text} ${url}`);
+    // The share sheet, or the link copied (lib/share.js); the button itself
+    // says when it copied.
+    const { method } = await shareLink({ title: 'Landmark Hunters', text, url });
+    if (method === 'clipboard' || method === 'select') {
       setCopied(true);
       setTimeout(() => setCopied(false), 2200);
-    } catch {
-      /* clipboard blocked — nothing else to do */
     }
   };
   return (
     <button className="btn btn-primary btn-block" onClick={share}>
-      {copied ? '✓ Invite copied!' : '\u{1F465} Invite Friends'}
+      {copied ? '✓ Link copied' : '\u{1F465} Invite Friends'}
     </button>
   );
 }

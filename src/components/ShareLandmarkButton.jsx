@@ -1,5 +1,6 @@
 import { useToast } from '../lib/ToastContext';
-import { landmarkShareText, landmarkShareUrl } from '../lib/landmarkShare';
+import { landmarkShareLink, landmarkShareText } from '../lib/landmarkShare';
+import { shareLink } from '../lib/share';
 
 // The universal share icon: a box with an arrow coming up out of it.
 export function ShareIcon({ size = 20 }) {
@@ -12,23 +13,20 @@ export function ShareIcon({ size = 20 }) {
 }
 
 // Share on any place: the phone's share sheet (texts, WhatsApp, email...),
-// or the text copied where there is none. Works for people without the app.
-// `icon` shows just the share icon (place cards, a place's page).
+// or its link copied where there is none (lib/share.js). The link
+// (landmarkhunters.com/l/<city>/<id>) opens the place's page; with no city
+// to put in it, the text goes alone. Works for people without the app. `icon` shows just the share icon (place cards, a
+// place's page).
 export default function ShareLandmarkButton({ landmark, regionId, icon = false, className, children }) {
   const toast = useToast();
-  const share = async (e) => {
+  const share = (e) => {
     e?.stopPropagation?.();
-    const text = landmarkShareText(landmark, regionId);
-    const url = landmarkShareUrl(regionId, landmark.id);
-    try {
-      if (navigator.share) await navigator.share({ title: landmark.name, text, url });
-      else {
-        await navigator.clipboard.writeText(`${text}\n${url}`);
-        toast?.show('Copied. Paste it in a text, email or anywhere.', { tone: 'success' });
-      }
-    } catch (err) {
-      if (err?.name !== 'AbortError') toast?.show(`Couldn't share from here. The link: ${url}`);
-    }
+    return shareLink({
+      title: landmark.name,
+      text: landmarkShareText(landmark, regionId),
+      url: landmarkShareLink(landmark, regionId) || undefined,
+      toast,
+    });
   };
   return (
     <button
