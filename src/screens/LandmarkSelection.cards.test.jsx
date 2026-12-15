@@ -171,6 +171,8 @@ describe('Landmarks tab', () => {
     await renderIt();
     const card = el.querySelector('.landmark-row');
     expect(card.querySelector('.lr-actions')).toBeNull();
+    // A plain div, so it's marked for the iOS app's light tap (haptics.js).
+    expect(card.querySelector('.lr-main').hasAttribute('data-haptic')).toBe(true);
     await act(async () => card.querySelector('.lr-main').click());
     expect(toggleLandmark).not.toHaveBeenCalled();
     expect(el.querySelector('.screen-title').textContent).toBe('Landmarks');

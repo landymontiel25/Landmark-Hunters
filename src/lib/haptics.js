@@ -86,8 +86,10 @@ export function success() {
   return run(({ Haptics, NotificationType }) => Haptics.notification({ type: NotificationType.Success }));
 }
 
-// What counts as something you press. A [data-haptic="off"] anywhere above
-// the target opts it (or a whole area) out.
+// What counts as something you press. A list row that's a plain div with
+// an onClick (a landmark row, a friend, a city) needs data-haptic to count.
+// A [data-haptic="off"] anywhere above the target opts it (or a whole
+// area) out.
 const PRESSABLE = [
   'button',
   'a[href]',

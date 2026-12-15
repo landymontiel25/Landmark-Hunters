@@ -321,7 +321,8 @@ const LandmarkRow = memo(function LandmarkRow({
       </div>
       {/* New UI (owner, 2026-11-14): a tap on the row opens the place, the
           circle adds it to the trip, and every action sits behind "...". */}
-      <div className="lr-main" onClick={() => onInfo(l)}>
+      {/* data-haptic: a light tap in the iOS app (haptics.js). */}
+      <div className="lr-main" data-haptic onClick={() => onInfo(l)}>
         <h4>
           <span className="lr-category-icons">{l.categories.map((c) => ((c === 'sports' || c === 'stadiums') && sportIconFor(l)) || CATEGORY_ICON[c]).join('')}</span>
           {l.name}

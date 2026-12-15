@@ -147,6 +147,7 @@ export default function MyMaprRatings() {
         <div
           key={r.landmarkId}
           className="checkin-row"
+          data-haptic
           onClick={() => navigate(`/landmarks/${r.region}/${r.landmarkId}`)}
         >
           <div style={{ flex: 1, minWidth: 0 }}>

@@ -49,6 +49,7 @@ export default function CityList({ cityIds, cityPoints, cityLastVisit, onSelect 
           <div
             key={id}
             className="checkin-row"
+            data-haptic={onSelect ? '' : undefined}
             style={{ cursor: onSelect ? 'pointer' : 'default' }}
             onClick={() => onSelect?.(id)}
           >
