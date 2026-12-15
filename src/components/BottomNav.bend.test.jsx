@@ -8,6 +8,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
+import { readFileSync } from 'node:fs';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -226,6 +227,13 @@ describe('BottomNav press bend', () => {
     pointer('pointerdown', link(el, 'Map'), { x: 150, pointerType: 'mouse', button: 2 });
     tick(30);
     expect(surface(el).style.transform).toBe('');
+  });
+
+  it('the track and links are touch-action: pan-y, so a sideways drag keeps the press and a vertical one still scrolls', () => {
+    const css = readFileSync('src/styles/new-ui-live.css', 'utf8');
+    const rule = /html\[data-theme\] body \.bottom-nav-track,\s*html\[data-theme\] body \.bottom-nav-track > a \{([^}]*)\}/.exec(css);
+    expect(rule).not.toBeNull();
+    expect(rule[1]).toMatch(/touch-action:\s*pan-y;/);
   });
 
   it('the crash fallback keeps the surface so the bar looks the same', () => {

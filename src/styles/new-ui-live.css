@@ -141,6 +141,13 @@ html[data-theme] body .bottom-nav a.active {
   color: var(--nl-gold-text);
   font-weight: 600;
 }
+/* pan-y: a sideways drag along the bar keeps the press (the bend follows
+   the finger) instead of the browser cancelling it as a pan after ~20 px;
+   a vertical drag still scrolls the page. Taps are unaffected. */
+html[data-theme] body .bottom-nav-track,
+html[data-theme] body .bottom-nav-track > a {
+  touch-action: pan-y;
+}
 html[data-theme] body .bottom-nav-track > a {
   position: relative;
   z-index: 1;
