@@ -1,5 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { buildAppLandmarkLink, buildScreenLink } from './deepLinks';
+import { buildAppItineraryLink, buildAppLandmarkLink, buildScreenLink } from './deepLinks';
 
 // iPhone Spotlight (item 19, 2026-12-15): the app's key screens, the current
 // city's public landmarks and, signed in, your own itineraries and favorites
@@ -73,7 +73,7 @@ export function itineraryItems(itineraries) {
     .map((it) => {
       const stops = Number(it.stops) || 0;
       const subtitle = `${it.city || it.name} · ${stops} ${stops === 1 ? 'stop' : 'stops'}`;
-      const url = `${buildScreenLink('itinerary')}?city=${encodeURIComponent(it.regionId)}`;
+      const url = buildAppItineraryLink(it.regionId);
       return item('itinerary', url, it.name || it.city, subtitle, ['itinerary', 'trip', it.city]);
     });
 }

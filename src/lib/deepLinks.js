@@ -69,6 +69,11 @@ export function parseAppLink(url) {
       if (fromHash) return fromHash;
     }
     const path = rest.replace(/^\/+/, '').split(/[?#]/)[0].replace(/\/+$/, '').toLowerCase();
+    // landmarkhunters://itinerary?city=<region> opens that city's itinerary.
+    if (path === 'itinerary') {
+      const city = new URLSearchParams(rest.split('?')[1]?.split('#')[0] || '').get('city');
+      if (city && REGION_RE.test(city)) return `/itinerary?city=${city}`;
+    }
     if (Object.hasOwn(SCREEN_ROUTES, path)) return SCREEN_ROUTES[path];
     return routeForPath(`/${rest.replace(/^\/+/, '')}`);
   }
@@ -99,6 +104,8 @@ export const SCREEN_ROUTES = {
 };
 
 export const buildScreenLink = (screen) => `${APP_SCHEME}://${screen}`;
+
+export const buildAppItineraryLink = (regionId) => `${APP_SCHEME}://itinerary?city=${encodeURIComponent(regionId)}`;
 
 export function buildAppLandmarkLink(regionId, landmarkId) {
   return `${APP_SCHEME}://l/${encodeURIComponent(regionId)}/${encodeURIComponent(landmarkId)}`;

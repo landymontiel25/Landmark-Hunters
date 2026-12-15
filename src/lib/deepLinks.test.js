@@ -54,7 +54,12 @@ describe('parseAppLink', () => {
     expect(parseAppLink('landmarkhunters://settings/')).toBe('/settings');
     expect(parseAppLink('landmarkhunters:///profile')).toBe('/profile');
     expect(parseAppLink('landmarkhunters://help')).toBe('/mapr');
-    expect(parseAppLink('landmarkhunters://itinerary?city=miami')).toBe('/itinerary');
+    expect(parseAppLink('landmarkhunters://itinerary')).toBe('/itinerary');
+    expect(parseAppLink('landmarkhunters://mapr')).toBe('/mapr');
+    expect(parseAppLink('landmarkhunters://itinerary?city=miami')).toBe('/itinerary?city=miami');
+    expect(parseAppLink('landmarkhunters:///itinerary/?city=san-francisco')).toBe('/itinerary?city=san-francisco');
+    expect(parseAppLink('landmarkhunters://itinerary?city=..%2Fx')).toBe('/itinerary');
+    expect(parseAppLink('landmarkhunters://itinerary?city=Bad%20City')).toBe('/itinerary');
     expect(parseAppLink('landmarkhunters://constructor')).toBeNull();
     expect(parseAppLink('https://landmarkhunters.com/settings')).toBeNull();
   });

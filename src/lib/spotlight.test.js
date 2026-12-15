@@ -73,7 +73,8 @@ describe('buildSpotlightItems', () => {
     expect(out.itinerary).toEqual([
       expect.objectContaining({ kind: 'itinerary', title: 'Spring weekend', subtitle: 'Miami · 3 stops' }),
     ]);
-    expect(parseAppLink(out.itinerary[0].url)).toBe('/itinerary');
+    expect(out.itinerary[0].url).toBe('landmarkhunters://itinerary?city=miami');
+    expect(parseAppLink(out.itinerary[0].url)).toBe('/itinerary?city=miami');
 
     expect(out.favorite[0]).toEqual(
       expect.objectContaining({ id: 'favorite|landmarkhunters://l/philly/liberty-bell', title: 'Liberty Bell' })

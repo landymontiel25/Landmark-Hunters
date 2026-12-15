@@ -137,10 +137,14 @@ the PR that finishes it.
   (`signOutUser`) removes `itinerary` and `favorite`; account deletion calls
   `removeAll`. Screen links: `landmarkhunters://map|landmarks|mapr|itinerary|
   favorites|profile|settings|help` (`SCREEN_ROUTES` in `deepLinks.js`,
-  scheme only; Help opens Mapr like Settings' Help row).
-- **Not built:** an itinerary result opens the Itinerary tab, not that city's
-  itinerary (`landmarkhunters://itinerary?city=<id>`; the `?city` is only
-  there to keep each result unique). Group trips aren't indexed.
+  scheme only; Help opens Mapr like Settings' Help row). A parallel branch
+  (feat/icon-shortcuts-2) adds `mapr`, `itinerary` and `plan` to
+  `parseAppLink` too: the same names, so merging keeps one of each.
+- **Itinerary results** link to `landmarkhunters://itinerary?city=<id>`,
+  which `parseAppLink` routes to `/itinerary?city=<id>`; `Itinerary.jsx` then
+  switches to the itineraries section and opens that city (if you have an
+  itinerary there; otherwise the overview).
+- **Not built:** group trips aren't indexed.
 - **Not checked:** a phone or simulator (search, tap warm and cold, sign-out
   removal). Only a simulator compile check was run.
 
