@@ -97,13 +97,29 @@ html[data-theme] body .bottom-nav {
   padding: 6px;
   max-width: 430px;
   margin: 0 auto;
+  /* The look is on .bottom-nav-surface below, so a press can bend it
+     without moving the tabs. The 1px transparent border keeps the
+     layout exactly as it was. */
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+/* The bar's background, hairline and shadow, over the nav's whole box.
+   Decorative: useBarBend scales it toward the finger on press (transform
+   only, docs/design-language.md §8); the tabs above it never move. */
+html[data-theme] body .bottom-nav-surface {
+  position: absolute;
+  inset: -1px;
   background: var(--nl-bg);
   border: 1px solid var(--nl-line);
   border-radius: 999px;
   box-shadow: var(--nl-shadow);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  pointer-events: none;
+  transform-origin: 50% 100%;
 }
 html[data-theme] body .bottom-nav a {
   gap: 2px;
@@ -125,9 +141,36 @@ html[data-theme] body .bottom-nav a.active {
   color: var(--nl-gold-text);
   font-weight: 600;
 }
+/* pan-y: a sideways drag along the bar keeps the press (the bend follows
+   the finger) instead of the browser cancelling it as a pan after ~20 px;
+   a vertical drag still scrolls the page. Taps are unaffected. */
+html[data-theme] body .bottom-nav-track,
+html[data-theme] body .bottom-nav-track > a {
+  touch-action: pan-y;
+}
 html[data-theme] body .bottom-nav-track > a {
   position: relative;
   z-index: 1;
+}
+/* Press: the pressed tab's icon and label (never the link, the hit
+   target) scale to 0.96 in 90 ms and back in 220 ms. data-pressed is set
+   by useBarBend. Reduced motion: a dim instead of a scale. */
+html[data-theme] body .bottom-nav-track > a > span {
+  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+html[data-theme] body .bottom-nav-track > a[data-pressed] > span {
+  transform: scale(0.96);
+  transition-duration: 90ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] body .bottom-nav-track > a > span,
+  html[data-theme] body .bottom-nav-track > a[data-pressed] > span {
+    transform: none;
+    transition: none;
+  }
+  html[data-theme] body .bottom-nav-track > a[data-pressed] {
+    opacity: 0.6;
+  }
 }
 /* One pill under the active tab, sized and moved by useSlidingPill
    (transform only, springs; docs/design-language.md §8). */

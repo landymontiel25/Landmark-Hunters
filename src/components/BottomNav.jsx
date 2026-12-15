@@ -7,6 +7,7 @@ import { useFeedCity } from '../lib/useFeedGate';
 import { useItineraryCoach } from '../lib/itineraryCoach';
 import { TabCoachRing } from './itineraryCoach/CoachVisuals';
 import useSlidingPill from '../lib/useSlidingPill';
+import useBarBend from '../lib/useBarBend';
 
 // 5 tabs -- Setup is no longer one of them (trips are built with the +
 // on the Itinerary tab now). Mapr sits dead center: it's the app's home
@@ -43,6 +44,7 @@ const PILL_STRETCH = { max: 0.35, lead: 0.035 };
 export function BottomNavFallback() {
   return (
     <nav className="bottom-nav" aria-label="Main">
+      <span className="bottom-nav-surface" aria-hidden="true" />
       {/* Same track as the real bar so it lays out the same; no pill,
           since nothing here knows which tab is open. */}
       <div className="bottom-nav-track">
@@ -61,6 +63,7 @@ export default function BottomNav() {
   const navRef = useRef(null);
   const trackRef = useRef(null);
   const pillRef = useRef(null);
+  const surfaceRef = useRef(null);
   const { pathname } = useLocation();
   const { user } = useAuth();
   const feedCity = useFeedCity();
@@ -78,6 +81,9 @@ export default function BottomNav() {
     layoutKey: tabs.map((t) => t.to).join('|'),
     stretch: PILL_STRETCH,
   });
+  // Pressing a tab bends the bar's background toward the finger and
+  // springs it back on release. Only the surface moves, never the links.
+  useBarBend(trackRef, surfaceRef);
 
   // If the page is zoomed anyway (pinch), position: fixed sticks to the
   // unzoomed layout viewport on iOS and the bar lands mid-screen. The
@@ -110,8 +116,11 @@ export default function BottomNav() {
 
   return (
     <nav className="bottom-nav" ref={navRef} aria-label="Main">
-      {/* The nav itself carries the pinch-zoom transform above, so every
-          animated transform lives on children of this track. */}
+      {/* The bar's look (background, hairline, shadow) lives on this
+          surface, which bends on press (useBarBend). The nav itself
+          carries the pinch-zoom transform above, so every animated
+          transform lives on its children. */}
+      <span className="bottom-nav-surface" ref={surfaceRef} aria-hidden="true" />
       <div className="bottom-nav-track" ref={trackRef}>
         <span className="bottom-nav-pill" ref={pillRef} aria-hidden="true" />
         {tabs.map((item) => (
