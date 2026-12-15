@@ -53,6 +53,8 @@ import { useToast } from '../lib/ToastContext';
 import { itineraryShareText, routeMode, shareItinerary as shareText } from '../lib/itineraryShare';
 import AddSquareIcon from '../components/AddSquareIcon';
 import SavedForLater from '../components/SavedForLater';
+import RecentSearches, { useFocusWithin } from '../components/RecentSearches';
+import { useRecentSearches } from '../lib/recentSearches';
 import ErrorNotice from '../components/ErrorNotice';
 import AddMemberSheet from '../components/AddMemberSheet';
 import EditableTitle from '../components/EditableTitle';
@@ -904,6 +906,12 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   // Typing a city searches Current and Past together, by itinerary name,
   // city and country, so a 10-city Europe trip is one search away.
   const [itinQuery, setItinQuery] = useState('');
+  // Recent searches (item 7): remembered on Enter or when a trip is opened
+  // from the results, shown while the field is focused and empty.
+  const recentSearches = useRecentSearches('itineraries', user?.uid);
+  const [itinSearchFocused, itinSearchFocusProps] = useFocusWithin();
+  const itinSearchRef = useRef(null);
+  const rememberSearch = () => recentSearches.add(itinQuery);
   const searching = itinQuery.trim().length > 0;
   const regionText = (rid) => [getRegion(rid)?.name, getRegion(rid)?.country].join(' ');
   const soloHits = (rid) => matchesSearch(`${itineraryName(rid)} ${regionText(rid)}`, itinQuery);
@@ -969,16 +977,25 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
               compact
             />
           )}
-          <input
-            type="search"
-            className="itin-search"
-            aria-label="Search your itineraries"
-            placeholder="Search your trips"
-            autoComplete="off"
-            enterKeyHint="search"
-            value={itinQuery}
-            onChange={(e) => setItinQuery(e.target.value)}
-          />
+          <div className="itin-search-wrap" {...itinSearchFocusProps}>
+            <input
+              ref={itinSearchRef}
+              type="search"
+              className="itin-search"
+              aria-label="Search your itineraries"
+              placeholder="Search your trips"
+              autoComplete="off"
+              enterKeyHint="search"
+              value={itinQuery}
+              onChange={(e) => setItinQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') rememberSearch();
+              }}
+            />
+            {itinSearchFocused && !searching && (
+              <RecentSearches items={recentSearches.items} onPick={setItinQuery} onRemove={recentSearches.remove} onClear={recentSearches.clear} inputRef={itinSearchRef} />
+            )}
+          </div>
           {searching && tabGroups.length + tabSolo.length === 0 && (
             <p className="screen-subtitle">No itinerary matches “{itinQuery.trim()}”.</p>
           )}
@@ -1037,7 +1054,10 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
                   key={t.id}
                   type="button"
                   className="card itin-city-card"
-                  onClick={() => navigate(`/group/${t.id}`)}
+                  onClick={() => {
+                    rememberSearch();
+                    navigate(`/group/${t.id}`);
+                  }}
                 >
                   <TripPhotos places={(() => { const lms = new Map((getRegion(t.regionId)?.landmarks || []).map((l) => [l.id, l])); return (t.landmarkIds || []).map((id) => lms.get(id)).filter(Boolean); })()} />
                   <div style={{ textAlign: 'left' }}>
@@ -1086,7 +1106,15 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
             const placeNames = [...(near ? [near.name] : []), ...stops.map((l) => l.name), ...extra.map((p) => p.name)];
             const minutes = stops.reduce((n, l) => n + (l.typicalMinutes ?? 15), 0) + extra.length * 45;
             return (
-              <button key={rid} type="button" className="card itin-city-card" onClick={() => setOpenRegion(rid)}>
+              <button
+                key={rid}
+                type="button"
+                className="card itin-city-card"
+                onClick={() => {
+                  rememberSearch();
+                  setOpenRegion(rid);
+                }}
+              >
                 <TripPhotos places={stops} />
                 <div style={{ textAlign: 'left' }}>
                   <h3 style={{ margin: 0 }}>{named}</h3>

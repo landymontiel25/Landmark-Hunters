@@ -42,6 +42,8 @@ import ActiveNavOverlay from '../components/ActiveNavOverlay';
 import { prepareRoute, navProgress } from '../lib/navProgress';
 import { useSmartSearch, landmarkSearchText } from '../lib/smartSearch';
 import SmartSearchLabel from '../components/SmartSearchLabel';
+import RecentSearches from '../components/RecentSearches';
+import { useRecentSearches } from '../lib/recentSearches';
 import { routeFor, buildNearestNeighborRoute, googleMapsMultiStopLegs, routeInOrder } from '../lib/routing';
 import { useBoatLegs } from '../lib/useBoatLegs';
 import TravelDistance from '../components/TravelDistance';
@@ -820,6 +822,10 @@ export default function MapExplore({ experiments = false }) {
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  // Recent searches (item 7): remembered on Enter or when a result is
+  // picked, shown while the open search field is empty.
+  const recentSearches = useRecentSearches('map', user?.uid);
+  const searchInputRef = useRef(null);
   // Which categories to plot (owner, 2026-11-07): the Map opens with none
   // and no pins; the bar at the top picks Select All or category emojis.
   // null (nothing yet), 'all', or category ids. Lasts while the app is open
@@ -1167,6 +1173,7 @@ export default function MapExplore({ experiments = false }) {
   }, [smart.ids, searchResults, customLandmarks, savedOverrides]);
 
   const selectSearchResult = (result) => {
+    recentSearches.add(searchTerm);
     setSearchFocus(result);
     setSearchOpen(false);
     setSearchTerm('');
@@ -1999,11 +2006,18 @@ export default function MapExplore({ experiments = false }) {
                 autoComplete="off"
                 enterKeyHint="search"
                 autoFocus
+                ref={searchInputRef}
                 className="map-search-input"
                 placeholder={'\u{1F50D} Search landmarks, states, countries…'}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') recentSearches.add(searchTerm);
+                }}
               />
+              {!searchTerm.trim() && (
+                <RecentSearches items={recentSearches.items} onPick={setSearchTerm} onRemove={recentSearches.remove} onClear={recentSearches.clear} inputRef={searchInputRef} />
+              )}
               {!searchTerm.trim() && coords && (
                 <div className="map-search-results">
                   <div className="map-search-heading">{'\u{1F4E1}'} Nearby now</div>
