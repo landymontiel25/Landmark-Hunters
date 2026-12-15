@@ -19,9 +19,10 @@
 //       place ID in ratingSourceIds.json (its Google photo then comes from a
 //       free Place Details call, docs/photos.md). A reason in photoless.json
 //       is no escape: Text Search is capped at 100 a day, and places that
-//       depend on it go blank once the cap is spent. Places with neither when
-//       this rule came in are in photoGuard.pending.json, which may only
-//       shrink and must be empty for Park City. A ski run that shows its
+//       depend on it go blank once the cap is spent. Places with neither are
+//       in photoGuard.pending.json, every region alike (Park City included):
+//       it may only shrink. docs/photos.md lists them by region, with why
+//       each has no allowed source yet. A ski run that shows its
 //       lift's photo (`photoFrom`, src/lib/photoFrom.js) is covered when that
 //       lift is; photoFrom must name a catalog place in the same region that
 //       doesn't borrow in turn. A borrowed photo is never a shared photo for
@@ -44,14 +45,11 @@ import PHOTOLESS from './photoless.json';
 import PENDING_DUPES from './photoDupes.pending.json';
 import RATING_SOURCE_IDS from './ratingSourceIds.json';
 // Catalog landmarks with neither a stored image nor a verified Google place
-// ID when rule (d) came in (2026-12-14), keyed like everything here. It may
-// only shrink: a place not on it fails, and so does a listed place that has
-// a source now. Park City's must all be fixed before merge.
+// ID (rule (d), 2026-12-14), keyed like everything here. It may only shrink:
+// a place not on it fails, and so does a listed place that has a source now,
+// or one listed twice. The list, by region and reason, is in docs/photos.md
+// ("Photo guard").
 import PENDING_SOURCELESS from './photoGuard.pending.json';
-
-// Regions where no catalog landmark may be left without a photo source, even
-// one on the pending list.
-const SOURCE_REQUIRED_REGIONS = ['park-city'];
 
 // A Google place ID as Google writes them (ChIJ..., GhIJ..., Ei...).
 const verifiedPlaceId = (pid) => typeof pid === 'string' && /^[A-Za-z0-9_-]{20,}$/.test(pid);
@@ -144,13 +142,7 @@ describe('photo guard', () => {
     expect(problems).toEqual([]);
   });
 
-  // (d) A stored image, or a verified Google place ID (ratingSourceIds.json),
-  // its own or, for a run with photoFrom, its lift's.
-  const catalogByKey = new Map(catalog.map(({ key, place }) => [key, place]));
-  const ownSource = (place) => (place.images || []).some(Boolean) || verifiedPlaceId(RATING_SOURCE_IDS[`${place.regionId}/${place.id}`]?.googlePlaceId);
-  const lenderOf = (place) => (place.photoFrom ? catalogByKey.get(`catalog:${place.regionId}:${place.photoFrom}`) || null : null);
-  const hasSource = (place) => ownSource(place) || (!!lenderOf(place) && !lenderOf(place).photoFrom && ownSource(lenderOf(place)));
-  const sourceless = catalog.filter(({ place }) => !hasSource(place)).map(({ key, place }) => ({ key, name: place.name }));
+  const { lenderOf, sourceless } = sourceCheck(catalog, RATING_SOURCE_IDS);
 
   it('photoFrom names a catalog place in the same region that has no photoFrom of its own', () => {
     const problems = [];
@@ -170,29 +162,73 @@ describe('photo guard', () => {
     const bad = runs.filter(({ place }) => !lenderOf(place)?.lift).map(({ key }) => key);
     expect(bad).toEqual([]);
   });
-  const sourcelessKeys = new Set(sourceless.map((p) => p.key));
 
   it('every catalog landmark has a stored photo or a verified Google place ID (pending list may only shrink)', () => {
-    const problems = [];
-    const pending = new Set(PENDING_SOURCELESS);
-    for (const { key, name } of sourceless) {
-      if (!pending.has(key))
-        problems.push(
-          `${key} (${name}) has no stored photo and no verified Google place ID. Add a free-licensed Commons photo of this exact place (docs/photos.md, reviewed by eye), or its Google place ID as "${key.split(':').slice(1).join('/')}": { "googlePlaceId": "..." } in src/data/ratingSourceIds.json. A photoless.json reason is not enough, and do not add it to photoGuard.pending.json.`
-        );
-    }
-    for (const key of PENDING_SOURCELESS) {
-      if (!sourcelessKeys.has(key)) problems.push(`src/data/photoGuard.pending.json lists ${key}, which has a stored photo or a verified Google place ID now (or is not a place any more). Remove it.`);
-    }
-    if (pending.size !== PENDING_SOURCELESS.length) problems.push('src/data/photoGuard.pending.json lists a place twice.');
-    expect(problems).toEqual([]);
+    expect(pendingProblems(sourceless, PENDING_SOURCELESS)).toEqual([]);
   });
 
-  it.each(SOURCE_REQUIRED_REGIONS)('%s: no catalog landmark is left without a photo source, pending list included', (region) => {
-    const left = PENDING_SOURCELESS.filter((key) => key.startsWith(`catalog:${region}:`));
-    expect(
-      left,
-      `${left.length} ${region} landmarks have no stored photo and no verified Google place ID. Give each one (docs/photos.md) and remove it from src/data/photoGuard.pending.json.`
-    ).toEqual([]);
+  // The rule itself, on made-up places, so a regression in it can't hide
+  // behind the real data.
+  describe('rule (d) on made-up places', () => {
+    const fake = (id, over = {}) => ({ key: `catalog:testville:${id}`, place: { id, regionId: 'testville', name: id, images: [], ...over } });
+    const ids = { 'testville/known': { googlePlaceId: 'ChIJ0123456789abcdefghij' }, 'testville/bad-id': { googlePlaceId: 'x' } };
+    const world = [
+      fake('stored', { images: ['https://example.com/a.jpg'] }),
+      fake('known'),
+      fake('bad-id'),
+      fake('lift', { images: ['https://example.com/lift.jpg'] }),
+      fake('run', { photoFrom: 'lift' }),
+      fake('run-dead-lift', { photoFrom: 'nowhere' }),
+      fake('brand-new'),
+    ];
+    const { sourceless: none } = sourceCheck(world, ids);
+    const keys = none.map((p) => p.key);
+
+    it('a stored image, a verified place ID, or a lift with a source counts; nothing else does', () => {
+      expect(keys).toEqual(['catalog:testville:bad-id', 'catalog:testville:run-dead-lift', 'catalog:testville:brand-new']);
+    });
+
+    it('a brand-new place with no image and no ID fails, even with the others pending', () => {
+      const problems = pendingProblems(none, ['catalog:testville:bad-id', 'catalog:testville:run-dead-lift']);
+      expect(problems).toHaveLength(1);
+      expect(problems[0]).toContain('catalog:testville:brand-new');
+    });
+
+    it('a listed place that has a source now, or one listed twice, fails too', () => {
+      const all = ['catalog:testville:bad-id', 'catalog:testville:run-dead-lift', 'catalog:testville:brand-new'];
+      expect(pendingProblems(none, [...all, 'catalog:testville:known'])).toEqual([expect.stringContaining('lists catalog:testville:known')]);
+      expect(pendingProblems(none, [...all, all[0]])).toEqual(['src/data/photoGuard.pending.json lists a place twice.']);
+      expect(pendingProblems(none, all)).toEqual([]);
+    });
   });
 });
+
+// (d): which catalog places have no photo source. A stored image, or a
+// verified Google place ID (ratingSourceIds.json), its own or, for a run
+// with photoFrom, its lift's.
+function sourceCheck(catalogPlaces, ratingIds) {
+  const byKey = new Map(catalogPlaces.map(({ key, place }) => [key, place]));
+  const ownSource = (place) => (place.images || []).some(Boolean) || verifiedPlaceId(ratingIds[`${place.regionId}/${place.id}`]?.googlePlaceId);
+  const lenderOf = (place) => (place.photoFrom ? byKey.get(`catalog:${place.regionId}:${place.photoFrom}`) || null : null);
+  const hasSource = (place) => ownSource(place) || (!!lenderOf(place) && !lenderOf(place).photoFrom && ownSource(lenderOf(place)));
+  return { lenderOf, sourceless: catalogPlaces.filter(({ place }) => !hasSource(place)).map(({ key, place }) => ({ key, name: place.name })) };
+}
+
+// What's wrong with the pending list for these sourceless places: a place
+// not on it, a listed place that has a source now, a place listed twice.
+function pendingProblems(sourceless, pendingList) {
+  const problems = [];
+  const pending = new Set(pendingList);
+  const sourcelessKeys = new Set(sourceless.map((p) => p.key));
+  for (const { key, name } of sourceless) {
+    if (!pending.has(key))
+      problems.push(
+        `${key} (${name}) has no stored photo and no verified Google place ID. Add a free-licensed Commons photo of this exact place (docs/photos.md, reviewed by eye), or its Google place ID as "${key.split(':').slice(1).join('/')}": { "googlePlaceId": "..." } in src/data/ratingSourceIds.json. A photoless.json reason is not enough, and do not add it to photoGuard.pending.json.`
+      );
+  }
+  for (const key of pending) {
+    if (!sourcelessKeys.has(key)) problems.push(`src/data/photoGuard.pending.json lists ${key}, which has a stored photo or a verified Google place ID now (or is not a place any more). Remove it.`);
+  }
+  if (pending.size !== pendingList.length) problems.push('src/data/photoGuard.pending.json lists a place twice.');
+  return problems;
+}

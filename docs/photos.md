@@ -38,9 +38,41 @@ A ski run rarely has a photo of its own, so each run in `src/data/landmarks.park
 - **Two different places share a stored photo** (compared by Commons file name, whatever URL shape stores it, or by URL for anything else). One file can't be a photo of two places. Fix it by giving each place a photo of that exact place, or removing the photo from the wrong ones. `src/data/photoDupes.pending.json` (`{ "<file>": ["<key>", ...] }`) lists the shared photos that existed when the guard was added (94 groups, 236 places), tolerated until the per-city audit fixes them. It may only shrink: a shared photo not on it fails, and so does an entry that no longer matches the data, so a fix also deletes (or narrows) its entry.
 - **A place has no stored photo and isn't in `src/data/photoless.json`** (`{ "<key>": "<reason>" }`). An entry records that no correct free photo of that place could be sourced, so the app uses its no-photo behavior (Google's runtime photo, else "No photo yet"). Add one only after looking. A listed place that gains a photo, or no longer exists, must come off the list. The initial list (2,146 places, every one that lost its street photo) says "Baseline 2026-12-11, not yet audited"; the per-city audit replaces those reasons or adds real photos.
 - **Any place carries `fallbackImage`.**
-- **A catalog landmark has neither a stored photo nor a verified Google place ID** in `src/data/ratingSourceIds.json` (2026-12-14). The Google photo of a known ID is an allowed source (above) and costs no Text Search; a place needing one goes blank once Google's daily Text Search cap is spent, so a `photoless.json` reason is no escape here. `src/data/photoGuard.pending.json` (a list of keys) holds the catalog places with neither: 152 as of 2026-12-14 (Abacos 4, Aranjuez 3, Cape Town 2, El Escorial 7, Lake Como 2, Madrid 2, Miami 3, Milan 4, Park City 95, Philly 2, San Francisco 4, Silicon Valley 21, Switzerland 1, Villanova 2; Park City includes the 44 city guide places). It may only shrink: a place not on it fails, and so does a listed place that has a source now. Park City's entries must all be gone (a separate check fails while any is listed).
+- **A catalog landmark has neither a stored photo nor a verified Google place ID** in `src/data/ratingSourceIds.json` (2026-12-14). The Google photo of a known ID is an allowed source (above) and costs no Text Search; a place needing one goes blank once Google's daily Text Search cap is spent, so a `photoless.json` reason is no escape here. `src/data/photoGuard.pending.json` (a list of keys) holds the catalog places with neither: 95 as of 2026-12-14, listed below. Every region follows the same rule, Park City included: the list may only shrink. A new place with neither fails, and so do a listed place that has a source now and a place listed twice (the guard's own logic is also tested on made-up places).
 
 The test's messages say what to change. `docs/photos-missing.md` lists the same places by city.
+
+### Places still without a photo source (2026-12-14)
+
+`src/data/photoGuard.pending.json`, 95 places. Each one shows Google's photo only if Text Search finds it (capped at 100 a day), else "No photo yet". The owner decided to ship with these listed; each comes off the list when it gets a Commons photo or a verified Google place ID.
+
+**Park City (40), by reason:**
+
+- No Google listing and no free Commons photo (32):
+  - Lifts (8): Bonanza Express, McConkey's Express, Silverlode Express, Pioneer, Thaynes (its only Google match was the Thaynes mine, not the lift, so it was rejected), Tommyknocker Carpet, Hot Shot Carpet, Canyons Village Skyway.
+  - Runs whose lift has no source yet (13; each shows its lift's photo once the lift has one, `photoFrom`): served by Bonanza Express: Homerun, Bonanza, Shortline, Flat Iron, Jonesy's, Muckers, Belmont; served by McConkey's Express: Powder Monkey, Mid-Mountain Meadows, McConkey's Bowl, Blueslip Bowl, Black Forest, Tycoon.
+  - Places (9): Mountain Village Plaza & Eagle Statue, Canyons Village Forum, Ski Beach, Build-A-Bear Workshop (Canyons Village), A Pantheon of Muses, Snowglobe Stroll, Flying Eagle Zipline, Deer Valley East Village, Jordanelle State Park, Hailstone.
+- Awaiting a new lookup with their Google name hints (8): Le Depot, Java Cow Café & Bakery, Glitretind Restaurant, Stein Eriksen Lodge, Guardsman Pass Overlook, The Farm, The Viking Yurt, Burns Cowboy Shop, Snowed Inn Sleigh Company.
+- Google matched the building, not the place, so the ID was dropped (2): Royal Street Café, Silver Lake Lodge; Fireside Dining, Empire Canyon Lodge.
+
+**Other regions (55):**
+
+- Abacos (4): Green Turtle Club, Leonard M. Thompson International Airport, Manjack Cay, Sandy Cay reef.
+- Aranjuez (3): Fresón de Aranjuez (Strawberries), Restaurante Rusiñol, Sala de Porcelana (Porcelain Room).
+- Cape Town (2): Africa Café, Twelve Apostles.
+- El Escorial (7): El Castañar, Fuente de la Reina, Palacio de los Borbones, Pastelería Pontón, Pinar de Abantos, Plaza de la Constitución, Torre-Fortaleza de Campillo.
+- Lake Como (2): Ristorante Barchetta, Tremezzo Waterfront.
+- Madrid (2): Casa Julio, Museo Arqueológico Nacional.
+- Miami (2): Everglades Airboat Tour, Haitian Heritage Museum.
+- Milan (3): Gelateria La Romana (Monza), Monza Banked Oval (Curva Sopraelevata), Naviglio Grande.
+- Philly (2): Anthony Wayne Monument, Laurel Hill West Cemetery.
+- San Francisco (4): Craigslist Origin Apartment, Odeo/Twitter Birthplace, Slack Original HQ, Waymo Depot.
+- Silicon Valley (21): a16z Menlo Park Headquarters, a16z The Quad Expansion, Atari Former HQ, Moffett Park, Center of Santa Clara Valley Plaque, Cisco Original Site, Cromemco Origin, Dolby Labs Early Bay Area Lab, Electronic Arts First Base, GoPro Origin Cottage, IDEO David Kelley Design Origin, Logitech Early US Base, Former Loudcloud/Opsware Office, Nest Labs First Office, Netscape Communications Original HQ, Palo Alto Creamery, Silicon Graphics (SGI) Original Campus, Varian Associates, VM Labs Origin, X.com Early Address, YouTube Garage, Zilog Federico Faggin Origin.
+- Switzerland (1): Pilatus Kulm.
+- Villanova (2): Erin Pub, Rudolph Hall.
+
+**Owner action:** raise the `SearchTextRequest` daily cap (Cloud console, APIs & Services, Places API (New), Quotas; 100 now, at least 500 recommended).
+
 
 ## Google Places photos (the backup)
 
