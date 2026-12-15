@@ -203,17 +203,16 @@ the PR that finishes it.
   what's exported come from one list, `api/_lib/ownedData.js`; a collection
   added there is exported unless `EXPORT_SKIP` says why not
   (`api/account-export.test.js` fails otherwise).
-- **Native share:** the iPhone branch loads `@capacitor/filesystem` and
-  `@capacitor/share` with hidden dynamic imports, since those plugins come
-  in `chore/capacitor-plugins`. After that merges, change the two specifiers
-  in `src/lib/exportData.js` to plain `import('@capacitor/filesystem')` /
-  `import('@capacitor/share')` so the bundler includes them; until then the
-  iPhone app shows "Couldn't save the file."
 - **Index:** your replies on other people's ratings need the new
   `replies.uid` collection-group index (`firestore.indexes.json`). Until it
   builds, the file leaves them out and says so in `leftOut`.
-- **Size:** Vercel caps a response at about 4.5 MB. An account with many
-  long Mapr chats could pass that; nothing handles it yet.
+- **Big files:** an export over 4 MB (Vercel caps a response at 4.5 MB)
+  goes to Storage at `account_exports/{uid}/` and the app gets a 15-minute
+  signed link. Needs the service account to be able to sign URLs (it signs
+  with its own private key, so no extra role). Each big export replaces the
+  last; the folder isn't cleaned on a timer, only by the next export or the
+  account wipe. A Storage lifecycle rule (delete after 1 day) on that
+  prefix would tidy it; owner step, not done.
 
 ## Park City city guide places (2026-12-14)
 

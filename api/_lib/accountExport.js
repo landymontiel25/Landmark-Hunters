@@ -278,3 +278,24 @@ export async function buildAccountExport(db, uid, { now = new Date() } = {}) {
 }
 
 export const exportFileName = (now = new Date()) => `landmark-hunters-export-${now.toISOString().slice(0, 10)}.json`;
+
+// Vercel refuses a response over 4.5 MB. A file bigger than this goes to
+// Storage instead, at account_exports/{uid}/, and the app gets a signed
+// link to it (owner, 2026-12-15). storage.rules lets no client read or
+// write there: the link is the only way in, and it lasts 15 minutes. Each
+// new big export replaces the last, and the account wipe removes the
+// folder (UID_FOLDERS in ownedData.js).
+export const MAX_INLINE_BYTES = 4 * 1024 * 1024;
+export const LINK_TTL_MS = 15 * 60 * 1000;
+
+export async function saveLargeExport(bucket, uid, json, filename, { now = Date.now() } = {}) {
+  const prefix = `account_exports/${uid}/`;
+  const [old] = await bucket.getFiles({ prefix });
+  await Promise.all(old.map((f) => f.delete().catch(() => null)));
+  const file = bucket.file(`${prefix}${filename}`);
+  const disposition = `attachment; filename="${filename}"`;
+  await file.save(json, { resumable: false, contentType: 'application/json; charset=utf-8', metadata: { cacheControl: 'no-store', contentDisposition: disposition } });
+  const expires = now + LINK_TTL_MS;
+  const [url] = await file.getSignedUrl({ version: 'v4', action: 'read', expires, responseDisposition: disposition, responseType: 'application/json' });
+  return { url, filename, expiresAt: new Date(expires).toISOString() };
+}

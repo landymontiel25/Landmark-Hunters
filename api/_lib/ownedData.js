@@ -41,7 +41,12 @@ export const BY_ID_PREFIX = ['photo_bonus_days', 'follow_alerted', 'offline_chec
 // Storage folders whose files are named {uid}.jpg or {uid}_{n}.jpg.
 export const PHOTO_FOLDERS = ['checkin_photos', 'review_photos', 'landmark_photos'];
 
-export const OWNED_DATA = { BY_ID, BY_FIELD, BY_ID_PREFIX, PHOTO_FOLDERS };
+// Storage folders holding {folder}/{uid}/..., every file in them the
+// account's: account_exports is a big "Export my data" file
+// (api/account-export.js).
+export const UID_FOLDERS = ['account_exports'];
+
+export const OWNED_DATA = { BY_ID, BY_FIELD, BY_ID_PREFIX, PHOTO_FOLDERS, UID_FOLDERS };
 
 // Wiped but not exported, and why. Keys are a collection (BY_ID,
 // BY_ID_PREFIX) or "collection.field" (BY_FIELD). Everything else in the

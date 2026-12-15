@@ -1,9 +1,9 @@
 import { verifyIdToken } from './_lib/verifyAuth.js';
 import { isRateLimited } from './_lib/rateLimit.js';
 import { takeDailyQuota, quotaMessage } from './_lib/usageQuota.js';
-import { adminDb } from './_lib/firebaseAdmin.js';
+import { adminDb, adminBucket } from './_lib/firebaseAdmin.js';
 import { withCors } from './_lib/cors.js';
-import { buildAccountExport, exportFileName } from './_lib/accountExport.js';
+import { buildAccountExport, exportFileName, saveLargeExport, MAX_INLINE_BYTES } from './_lib/accountExport.js';
 
 // "Export my data" (Settings, owner 2026-12-15): GET returns everything the
 // signed-in account owns as a JSON file download (api/_lib/accountExport.js
@@ -13,6 +13,11 @@ import { buildAccountExport, exportFileName } from './_lib/accountExport.js';
 // Reads every doc the account owns, so 3 a day per account: the in-memory
 // limiter for bursts on one instance, and the shared daily quota
 // (usageQuota.js, 'account-export') across all of them.
+//
+// A file over MAX_INLINE_BYTES (Vercel caps a response at 4.5 MB) goes to
+// Storage and the answer is a 15-minute signed link instead, typed
+// EXPORT_LINK_TYPE so the app can tell (accountExport.js saveLargeExport).
+export const EXPORT_LINK_TYPE = 'application/vnd.landmark-hunters.export-link+json';
 export const EXPORTS_PER_DAY = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TOO_MANY = "You've exported your data 3 times today. Try again tomorrow.";
@@ -38,10 +43,19 @@ async function handler(req, res) {
     }
     const now = new Date();
     const data = await buildAccountExport(db, account.uid, { now });
-    res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="${exportFileName(now)}"`);
+    const filename = exportFileName(now);
+    const json = JSON.stringify(data, null, 2);
     res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).send(JSON.stringify(data, null, 2));
+    if (Buffer.byteLength(json) > MAX_INLINE_BYTES) {
+      const bucket = await adminBucket();
+      if (!bucket) throw new Error('no storage bucket for a large export');
+      const link = await saveLargeExport(bucket, account.uid, json, filename, { now: now.getTime() });
+      res.setHeader('Content-Type', `${EXPORT_LINK_TYPE}; charset=utf-8`);
+      return res.status(200).send(JSON.stringify(link));
+    }
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    return res.status(200).send(json);
   } catch (e) {
     console.error('[account-export] failed', e?.message || e);
     return send(res, 500, { error: "Couldn't export your data. Try again." });

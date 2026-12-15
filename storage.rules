@@ -99,6 +99,12 @@ service firebase.storage {
       allow create, update: if ownsFile(fileName) && isImageUpload();
       allow delete: if ownsFile(fileName) || isAdmin();
     }
+    // A big "Export my data" file (api/account-export.js): written by the
+    // server, read only through the 15-minute signed link it sends the
+    // owner. No client, not even the owner, reads, lists or writes here.
+    match /account_exports/{uid}/{fileName} {
+      allow read, write: if false;
+    }
     match /landmark_photos/{landmarkId}/{fileName} {
       // get only: no list, so a signed-in user can not enumerate every
       // uploaded photo path (the app only ever opens a known download URL).

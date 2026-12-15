@@ -10,9 +10,11 @@ vi.mock('firebase-admin/firestore', () => ({ FieldValue: fakeFieldValue, FieldPa
 let account = null;
 let db = null;
 vi.mock('./_lib/verifyAuth.js', () => ({ verifyIdToken: async () => account }));
-vi.mock('./_lib/firebaseAdmin.js', () => ({ adminDb: () => db }));
-const { default: handler, EXPORTS_PER_DAY } = await import('./account-export.js');
-const { buildAccountExport, OWNED_DATA: exportOwned } = await import('./_lib/accountExport.js');
+let bucket = null;
+vi.mock('./_lib/firebaseAdmin.js', () => ({ adminDb: () => db, adminBucket: async () => bucket }));
+const { default: handler, EXPORTS_PER_DAY, EXPORT_LINK_TYPE } = await import('./account-export.js');
+const { buildAccountExport, OWNED_DATA: exportOwned, MAX_INLINE_BYTES, LINK_TTL_MS } = await import('./_lib/accountExport.js');
+import { readFileSync } from 'node:fs';
 const { OWNED_DATA: wipeOwned } = await import('./_lib/accountWipe.js');
 const owned = await import('./_lib/ownedData.js');
 const { resetRateLimitsForTests } = await import('./_lib/rateLimit.js');
@@ -131,8 +133,25 @@ const call = async (method = 'GET') => {
   return { code: res.status.mock.calls[0]?.[0], headers, body: sent ? JSON.parse(sent) : res.json.mock.calls[0]?.[0] };
 };
 
+// A Storage bucket in memory: files by path, with what save and
+// getSignedUrl were given.
+function fakeBucket(initial = []) {
+  const files = new Map(initial.map((p) => [p, { saved: 'old' }]));
+  const file = (name) => ({
+    name,
+    save: vi.fn(async (data, opts) => files.set(name, { saved: data, opts })),
+    delete: vi.fn(async () => files.delete(name)),
+    getSignedUrl: vi.fn(async (opts) => {
+      files.get(name).signed = opts;
+      return [`https://storage.example/${name}?sig=1`];
+    }),
+  });
+  return { files, file, getFiles: async ({ prefix }) => [[...files.keys()].filter((k) => k.startsWith(prefix)).map(file)] };
+}
+
 beforeEach(() => {
   account = { uid: ANN, isAnonymous: false };
+  bucket = null;
   db = seed();
   resetRateLimitsForTests();
   resetGlobalCacheForTests();
@@ -283,5 +302,56 @@ describe('api/account-export', () => {
     const r = await call();
     expect(r.code).toBe(500);
     expect(r.body.error).toMatch(/Try again/);
+  });
+});
+
+describe('a file too big for one response (Vercel caps it at 4.5 MB)', () => {
+  const makeBig = () => {
+    db.docs['mapr_chats/c1'].messagesJson = JSON.stringify([{ role: 'user', text: 'x'.repeat(MAX_INLINE_BYTES) }]);
+  };
+
+  it('goes to Storage under account_exports/{uid}/ and the answer is a 15-minute signed link', async () => {
+    makeBig();
+    bucket = fakeBucket([`account_exports/${ANN}/landmark-hunters-export-2026-01-01.json`, `account_exports/${BOB}/keep.json`]);
+    const before = Date.now();
+    const r = await call();
+    expect(r.code).toBe(200);
+    expect(r.headers['content-type']).toMatch(new RegExp(`^${EXPORT_LINK_TYPE.replace(/[.+]/g, '\\$&')}`));
+    expect(r.headers['content-disposition']).toBeUndefined();
+    expect(r.headers['cache-control']).toBe('no-store');
+    const name = r.body.filename;
+    expect(name).toMatch(/^landmark-hunters-export-\d{4}-\d{2}-\d{2}\.json$/);
+    expect(r.body.url).toBe(`https://storage.example/account_exports/${ANN}/${name}?sig=1`);
+    const saved = bucket.files.get(`account_exports/${ANN}/${name}`);
+    expect(JSON.parse(saved.saved)).toMatchObject({ uid: ANN, mapr_chats: [expect.objectContaining({ _id: 'c1' })] });
+    expect(saved.opts).toMatchObject({ contentType: expect.stringMatching(/^application\/json/), resumable: false });
+    expect(saved.signed).toMatchObject({ version: 'v4', action: 'read', responseDisposition: `attachment; filename="${name}"` });
+    expect(saved.signed.expires - before).toBeGreaterThanOrEqual(LINK_TTL_MS - 1000);
+    expect(saved.signed.expires - before).toBeLessThanOrEqual(LINK_TTL_MS + 5000);
+    // The last big export is replaced; nobody else's folder is touched.
+    expect(bucket.files.has(`account_exports/${ANN}/landmark-hunters-export-2026-01-01.json`)).toBe(false);
+    expect(bucket.files.has(`account_exports/${BOB}/keep.json`)).toBe(true);
+  });
+
+  it('with no bucket configured: a 500, not a response Vercel would refuse', async () => {
+    makeBig();
+    expect((await call()).code).toBe(500);
+  });
+
+  it('a normal-size export never touches Storage', async () => {
+    bucket = fakeBucket();
+    expect((await call()).headers['content-type']).toMatch(/^application\/json/);
+    expect(bucket.files.size).toBe(0);
+  });
+
+  it("the app knows the link's content type", () => {
+    expect(readFileSync(new URL('../src/lib/exportData.js', import.meta.url), 'utf8')).toContain(`'${EXPORT_LINK_TYPE}'`);
+  });
+
+  it('storage.rules lets no client read or write account_exports (signed link only)', () => {
+    const rules = readFileSync(new URL('../storage.rules', import.meta.url), 'utf8');
+    const block = /match \/account_exports\/\{uid\}\/\{fileName\} \{([^}]*)\}/.exec(rules);
+    expect(block).not.toBeNull();
+    expect(block[1].replace(/\/\/.*$/gm, '').trim()).toBe('allow read, write: if false;');
   });
 });

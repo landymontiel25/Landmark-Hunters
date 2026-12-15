@@ -1,4 +1,4 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { API_BASE } from './apiBase';
 import { authHeaders } from './apiAuth';
 
@@ -6,17 +6,19 @@ import { authHeaders } from './apiAuth';
 // account's own data from api/account-export.js as one JSON file. On the
 // web it downloads; in the iPhone app it's written to the app's cache and
 // handed to the share sheet (Save to Files, AirDrop, Mail).
+//
+// A file too big for one response (over about 4 MB) comes back as a link
+// instead: the server puts it in Storage and sends a signed URL good for 15
+// minutes (EXPORT_LINK_TYPE). The web opens the link, which downloads it;
+// the app fetches it natively (no CORS) and shares it the same way.
+
+export const EXPORT_LINK_TYPE = 'application/vnd.landmark-hunters.export-link+json';
 
 export const exportFileName = (now = new Date()) => `landmark-hunters-export-${now.toISOString().slice(0, 10)}.json`;
 
-// The two native plugins arrive in their own PR (chore/capacitor-plugins).
-// Until then the names are kept out of the bundler's sight so the web build
-// doesn't need them; after it merges these can become plain
-// import('@capacitor/filesystem') and import('@capacitor/share').
-const FILESYSTEM = '@capacitor/filesystem';
-const SHARE = '@capacitor/share';
+// Loaded only in the iPhone app, when an export is shared.
 export async function loadNativePlugins() {
-  const [fs, share] = await Promise.all([import(/* @vite-ignore */ FILESYSTEM), import(/* @vite-ignore */ SHARE)]);
+  const [fs, share] = await Promise.all([import('@capacitor/filesystem'), import('@capacitor/share')]);
   return { Filesystem: fs.Filesystem, Directory: fs.Directory, Encoding: fs.Encoding, Share: share.Share };
 }
 
@@ -40,11 +42,30 @@ export function downloadBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-async function shareFile(blob, filename, plugins) {
+// A big export's signed Storage link: the URL itself answers with
+// Content-Disposition: attachment, so following it downloads the file.
+export function downloadUrl(url, filename) {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+// Native GET of the signed link (CapacitorHttp skips the WebView's CORS).
+async function nativeGetText(url) {
+  const r = await CapacitorHttp.get({ url, responseType: 'text' });
+  if (r.status < 200 || r.status >= 300) throw new Error(`export link ${r.status}`);
+  return typeof r.data === 'string' ? r.data : JSON.stringify(r.data, null, 2);
+}
+
+async function shareFile(text, filename, plugins) {
   const { Filesystem, Directory, Encoding, Share } = await plugins();
   const { uri } = await Filesystem.writeFile({
     path: filename,
-    data: await blob.text(),
+    data: text,
     directory: Directory?.Cache ?? 'CACHE',
     encoding: Encoding?.UTF8 ?? 'utf8',
   });
@@ -61,7 +82,15 @@ async function shareFile(blob, filename, plugins) {
 /** Fetches the export and saves it (web) or shares it (native). Returns
  * { filename, via: 'download' | 'share' | 'cancelled' }; throws an error
  * with a `userMessage` on any failure. */
-export async function exportMyData({ fetchImpl = fetch, native = Capacitor.isNativePlatform(), plugins = loadNativePlugins, download = downloadBlob, now = new Date() } = {}) {
+export async function exportMyData({
+  fetchImpl = fetch,
+  native = Capacitor.isNativePlatform(),
+  plugins = loadNativePlugins,
+  download = downloadBlob,
+  openUrl = downloadUrl,
+  getText = nativeGetText,
+  now = new Date(),
+} = {}) {
   let r;
   try {
     r = await fetchImpl(`${API_BASE}/api/account-export`, { headers: await authHeaders(), cache: 'no-store' });
@@ -72,14 +101,18 @@ export async function exportMyData({ fetchImpl = fetch, native = Capacitor.isNat
     const out = await r.json().catch(() => ({}));
     throw Object.assign(new Error(out.error || `export ${r.status}`), { status: r.status, userMessage: out.error || "Couldn't export your data. Try again." });
   }
-  const blob = await r.blob();
-  const filename = fileNameFrom(r, now);
+  const isLink = (r.headers?.get?.('Content-Type') || '').startsWith(EXPORT_LINK_TYPE);
+  const link = isLink ? await r.json() : null;
+  if (isLink && typeof link?.url !== 'string') throw Object.assign(new Error('export link missing'), { userMessage: "Couldn't export your data. Try again." });
+  const filename = link?.filename || fileNameFrom(r, now);
   if (!native) {
-    download(blob, filename);
+    if (link) openUrl(link.url, filename);
+    else download(await r.blob(), filename);
     return { filename, via: 'download' };
   }
   try {
-    return { filename, via: (await shareFile(blob, filename, plugins)) ? 'share' : 'cancelled' };
+    const text = link ? await getText(link.url) : await (await r.blob()).text();
+    return { filename, via: (await shareFile(text, filename, plugins)) ? 'share' : 'cancelled' };
   } catch (e) {
     console.error('Export share failed:', e?.message || e);
     throw Object.assign(new Error('export share failed'), { userMessage: "Couldn't save the file. Try again." });

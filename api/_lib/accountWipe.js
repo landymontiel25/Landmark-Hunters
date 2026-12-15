@@ -1,7 +1,7 @@
 import { FieldValue, FieldPath } from 'firebase-admin/firestore';
 import { deleteMyFollows } from './follows.js';
 import { deleteMine as deleteMyTips } from '../post-tip.js';
-import { BY_ID, BY_FIELD, BY_ID_PREFIX, PHOTO_FOLDERS } from './ownedData.js';
+import { BY_ID, BY_FIELD, BY_ID_PREFIX, PHOTO_FOLDERS, UID_FOLDERS } from './ownedData.js';
 
 // Everything an account owns, removed on the server when the account is
 // deleted (owner, 2026-11-23, App Store rule 5.1.1(v)). The app's own wipe
@@ -169,8 +169,9 @@ export async function wipeAccountData(db, uid, { bucket = null, tips = deleteMyT
     return 1;
   });
 
-  // Files: the profile picture, every photo named for this account, and
-  // any photo URL the docs above pointed at.
+  // Files: the profile picture, every photo named for this account, its
+  // own folders (a big data export), and any photo URL the docs above
+  // pointed at.
   if (bucket) {
     await step('storage', async () => {
       let n = 0;
@@ -185,6 +186,10 @@ export async function wipeAccountData(db, uid, { bucket = null, tips = deleteMyT
       await del(bucket.file(`avatars/${uid}.jpg`));
       for (const folder of PHOTO_FOLDERS) {
         const [files] = await bucket.getFiles({ prefix: `${folder}/`, matchGlob: `${folder}/*/${uid}{.jpg,_*.jpg}` });
+        for (const f of files) await del(f);
+      }
+      for (const folder of UID_FOLDERS) {
+        const [files] = await bucket.getFiles({ prefix: `${folder}/${uid}/` });
         for (const f of files) await del(f);
       }
       for (const url of photoUrls) {

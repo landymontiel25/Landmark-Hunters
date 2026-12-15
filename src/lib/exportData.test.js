@@ -1,17 +1,20 @@
 // @vitest-environment jsdom
 // Settings > "Export my data" (src/lib/exportData.js): the web saves the
 // server's file as a download, the iPhone app writes it and opens the share
-// sheet. The two native plugins (@capacitor/filesystem, @capacitor/share)
-// come in their own PR, so they're mocked here.
+// sheet; a big export arrives as a signed Storage link instead. The native
+// plugins (@capacitor/filesystem, @capacitor/share, CapacitorHttp) are
+// mocked here.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('./apiAuth', () => ({ authHeaders: async () => ({ Authorization: 'Bearer tok' }) }));
 vi.mock('./apiBase', () => ({ API_BASE: '' }));
+const httpGet = vi.fn(async () => ({ status: 200, data: '{"uid":"u1","big":true}' }));
+vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false }, CapacitorHttp: { get: (...a) => httpGet(...a) } }));
 const writeFile = vi.fn(async () => ({ uri: 'file:///cache/landmark-hunters-export-2026-12-15.json' }));
 const share = vi.fn(async () => ({}));
 vi.mock('@capacitor/filesystem', () => ({ Filesystem: { writeFile: (...a) => writeFile(...a) }, Directory: { Cache: 'CACHE' }, Encoding: { UTF8: 'utf8' } }));
 vi.mock('@capacitor/share', () => ({ Share: { share: (...a) => share(...a) } }));
-const { exportMyData, exportFileName, loadNativePlugins } = await import('./exportData.js');
+const { exportMyData, exportFileName, loadNativePlugins, EXPORT_LINK_TYPE } = await import('./exportData.js');
 
 const NOW = new Date('2026-12-15T12:00:00Z');
 const FILE = 'landmark-hunters-export-2026-12-15.json';
@@ -20,7 +23,20 @@ const okResponse = (text = '{"uid":"u1"}') => {
   return { ok: true, status: 200, headers: new Headers({ 'Content-Disposition': `attachment; filename="${FILE}"` }), blob: async () => blob, json: async () => JSON.parse(text) };
 };
 
+// A big export: the server answers with a signed Storage link.
+const LINK = 'https://storage.example/account_exports/u1/f.json?sig=1';
+const linkResponse = () => ({
+  ok: true,
+  status: 200,
+  headers: new Headers({ 'Content-Type': `${EXPORT_LINK_TYPE}; charset=utf-8` }),
+  json: async () => ({ url: LINK, filename: FILE, expiresAt: '2026-12-15T12:15:00.000Z' }),
+  blob: vi.fn(async () => {
+    throw new Error('a link response is not the file');
+  }),
+});
+
 beforeEach(() => {
+  httpGet.mockClear();
   writeFile.mockClear();
   share.mockReset();
   share.mockImplementation(async () => ({}));
@@ -100,5 +116,37 @@ describe('exportMyData', () => {
     const p = await loadNativePlugins();
     expect(typeof p.Filesystem.writeFile).toBe('function');
     expect(typeof p.Share.share).toBe('function');
+  });
+
+  it('big export, web: follows the signed link to download (no blob)', async () => {
+    const res = linkResponse();
+    const openUrl = vi.fn();
+    const download = vi.fn();
+    expect(await exportMyData({ fetchImpl: async () => res, native: false, openUrl, download, now: NOW })).toEqual({ filename: FILE, via: 'download' });
+    expect(openUrl).toHaveBeenCalledWith(LINK, FILE);
+    expect(download).not.toHaveBeenCalled();
+    expect(res.blob).not.toHaveBeenCalled();
+  });
+
+  it('big export, web: the real link download clicks a link to the signed URL', async () => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    await exportMyData({ fetchImpl: async () => linkResponse(), native: false, now: NOW });
+    expect(click.mock.contexts[0].href).toBe(LINK);
+    expect(click.mock.contexts[0].download).toBe(FILE);
+    click.mockRestore();
+  });
+
+  it('big export, native: fetches the link natively, writes that file and shares it', async () => {
+    const out = await exportMyData({ fetchImpl: async () => linkResponse(), native: true, now: NOW });
+    expect(httpGet).toHaveBeenCalledWith(expect.objectContaining({ url: LINK }));
+    expect(writeFile).toHaveBeenCalledWith(expect.objectContaining({ path: FILE, data: '{"uid":"u1","big":true}' }));
+    expect(share).toHaveBeenCalledTimes(1);
+    expect(out).toEqual({ filename: FILE, via: 'share' });
+  });
+
+  it('big export, native: a link that has expired or fails says so', async () => {
+    httpGet.mockImplementationOnce(async () => ({ status: 403, data: 'expired' }));
+    await expect(exportMyData({ fetchImpl: async () => linkResponse(), native: true, now: NOW })).rejects.toMatchObject({ userMessage: "Couldn't save the file. Try again." });
+    expect(share).not.toHaveBeenCalled();
   });
 });

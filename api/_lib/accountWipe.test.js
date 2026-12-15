@@ -122,3 +122,19 @@ describe('city request in the wipe (2026-12-07)', () => {
     expect(db.docs['city_requests/bo']).toBeDefined();
   });
 });
+
+describe('Storage in the wipe: a big data export (account_exports/{uid}/, 2026-12-15)', () => {
+  it("deletes the account's export folder, nobody else's", async () => {
+    const files = new Set(['account_exports/ann/landmark-hunters-export-2026-12-15.json', 'account_exports/bo/landmark-hunters-export-2026-12-15.json']);
+    const file = (name) => ({ name, delete: async () => files.delete(name) });
+    const bucket = {
+      name: 'bk',
+      file,
+      getFiles: async ({ prefix, matchGlob }) => [matchGlob ? [] : [...files].filter((f) => f.startsWith(prefix)).map(file)],
+    };
+    const db = memDb({ 'users/ann': { uid: 'ann' } });
+    const out = await wipeAccountData(db, 'ann', { bucket, tips: async () => [200, { tips: 0 }], follows: async () => {} });
+    expect(out.errors).toEqual([]);
+    expect([...files]).toEqual(['account_exports/bo/landmark-hunters-export-2026-12-15.json']);
+  });
+});
