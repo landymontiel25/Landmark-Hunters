@@ -3,6 +3,22 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## APP_HELP disagrees with itself on ratings and streaks (2026-12-15)
+
+- **What:** `api/_lib/appHelp.js` says two different things. The "Rating"
+  entry says a rating made without a check-in "does not count as a visit:
+  not for check-in counts, streaks, the leaderboard, cities". The "Solo
+  Streak" entry says ratings from "the check-in sheet or Rate a Landmark"
+  count toward the day's 3 engagements. Found while writing the Help
+  screen's answers (`src/screens/helpFaq.js`).
+- **Left as is:** APP_HELP's rule text wasn't changed. The Help screen's
+  ratings answer only says a rating without a check-in doesn't count for
+  check-ins, cities or the leaderboard, and says nothing about streaks.
+- **To do:** check which is true in the streak code
+  (`src/lib/soloStreaks.js`, `api/_lib/closeSoloStreakDay.js`), fix the
+  wrong APP_HELP line, and add streaks to the Help ratings answer if it
+  applies.
+
 ## Park City city guide places (2026-12-14)
 
 - **What:** the winter city guide's places in the catalog. 44 added

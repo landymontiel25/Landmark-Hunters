@@ -24,6 +24,7 @@ const TITLES = [
   [/^\/notifications/, 'Notifications'],
   [/^\/request-feature/, 'Request a feature'],
   [/^\/report-bug/, 'Report a bug'],
+  [/^\/help/, 'Help'],
   [/^\/mapr/, 'Mapr'],
   [/^\/onboarding/, 'Welcome'],
 ];
