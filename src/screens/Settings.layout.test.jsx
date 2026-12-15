@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
-import { ALERT_GROUPS, ALERT_GROUP_IDS } from '../lib/alerts';
+import { NOTIFICATION_TYPES, NOTIFICATION_TYPE_IDS } from '../lib/alerts';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -159,14 +159,18 @@ describe('Settings layout', () => {
     expect(document.querySelector('[role="status"]').textContent).toContain('We sent a reset link to a@b.co');
   });
 
-  it('splits notification switches into Social and Game, each alert once', async () => {
+  it('groups the notification switches by what they are about, each type once', async () => {
     await renderSettings();
     const groups = [...section('notifications').querySelectorAll('.st-group')];
     const byLabel = Object.fromEntries(groups.map((g) => [g.querySelector('.st-label')?.textContent, rowTitles(g)]));
     expect(rowTitles(section('notifications'))[0]).toBe('Push Notifications');
-    expect(byLabel.Social).toEqual(['newFollower', 'followTip', 'tipWent', 'tipHelpful'].map((g) => ALERT_GROUPS[g].label));
-    expect(byLabel.Game).toEqual(['nearbyFind', 'levelUp'].map((g) => ALERT_GROUPS[g].label));
-    expect([...byLabel.Social, ...byLabel.Game].sort()).toEqual(ALERT_GROUP_IDS.map((g) => ALERT_GROUPS[g].label).sort());
+    const label = (ids) => ids.map((g) => NOTIFICATION_TYPES[g].label);
+    expect(byLabel['Friend activity']).toEqual(label(['newFollower', 'followTip', 'streakPartner']));
+    expect(byLabel['Your tips']).toEqual(label(['tipWent', 'tipHelpful', 'levelUp']));
+    expect(byLabel['Places and cities']).toEqual(label(['nearbyFind', 'cityArrived']));
+    expect(byLabel['Check-ins']).toEqual(label(['offlineCheckinPaid']));
+    const all = ['Friend activity', 'Your tips', 'Places and cities', 'Check-ins'].flatMap((l) => byLabel[l]);
+    expect(all.sort()).toEqual(label(NOTIFICATION_TYPE_IDS).sort());
   });
 
   it('ends with Sign Out, after Admin Mode, the legal rows and the version', async () => {

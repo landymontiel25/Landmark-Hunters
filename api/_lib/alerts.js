@@ -7,12 +7,14 @@ import { placeKey } from '../../src/lib/maprRank/placeKey.js';
 import { haversineKm } from '../../src/lib/maprRank/distanceDecay.js';
 import { LEVEL_RANK, reachesEveryone } from '../../src/lib/reputation.js';
 import { sendPushToUser } from './push.js';
+import { notificationPrefsOf } from './notificationPrefs.js';
 import { activeUsers } from '../../src/lib/community.js';
 
 // Discovery alerts (docs/discovery-network-plan.md, Phase 5). All written
 // by the server into notifications/ (the app's own inbox), with a push for
 // the groups that push. Each group follows its switch in
-// users/{uid}/private/main.notificationPrefs (all on by default).
+// users/{uid}/private/main.notificationPrefs (all on by default): off means
+// no inbox row and no push (sendPushToUser checks the push again by pref).
 //   tipWent     people went because of your tip      push, once a day
 //   tipHelpful  new Helpful marks on your tips        in-app only
 //   levelUp     a new level in a city                 push
@@ -32,18 +34,14 @@ const weekKey = (ms) => {
 const placeName = (region, id) => getLandmark(canonicalRegionId(region || ''), canonicalLandmarkId(id, canonicalRegionId(region || '')))?.name || 'a place';
 const cityName = (region) => getRegion(region)?.name || region;
 
-async function prefsOf(db, uid) {
-  const s = await db.doc(`users/${uid}/private/main`).get().catch(() => null);
-  return s?.exists ? s.data()?.notificationPrefs || {} : {};
-}
-
-// One alert: the inbox row, then a push when asked. Returns true if sent.
+// One alert: the inbox row, then a push when asked. Nothing at all when the
+// group's switch is off. Returns true if sent.
 export async function sendAlert(db, uid, group, { message, title = 'Landmark Hunters', push = false, landmarkId = null, region = null, nowMs = Date.now(), prefs = null }) {
   if (!ALERT_GROUPS[group]) return false;
-  const p = prefs || (await prefsOf(db, uid));
+  const p = prefs || (await notificationPrefsOf(db, uid));
   if (!alertOn(p, group)) return false;
   await db.collection('notifications').add({ uid, type: `discovery_${group}`, message, read: false, createdAt: FieldValue.serverTimestamp(), createdAtMs: nowMs, ...(landmarkId ? { landmarkId } : {}), ...(region ? { region } : {}) });
-  if (push) await sendPushToUser(uid, { title, body: message, data: { type: `discovery_${group}`, ...(landmarkId ? { landmarkId } : {}) } }).catch(() => null);
+  if (push) await sendPushToUser(uid, { title, body: message, data: { type: `discovery_${group}`, ...(landmarkId ? { landmarkId } : {}) }, pref: group }).catch(() => null);
   return true;
 }
 

@@ -1,9 +1,10 @@
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from './firebase';
-import { ALERT_GROUP_IDS } from './alerts';
+import { NOTIFICATION_TYPE_IDS } from './alerts';
 
-// Your switches for discovery alerts (Phase 5), in the owner-only
-// users/{uid}/private/main.notificationPrefs. Missing means on.
+// Your switches for each notification type (NOTIFICATION_TYPES in
+// alerts.js), in the owner-only users/{uid}/private/main.notificationPrefs.
+// Missing means on.
 const ref = (uid) => doc(db, 'users', uid, 'private', 'main');
 
 export async function getAlertPrefs(uid) {
@@ -14,6 +15,6 @@ export async function getAlertPrefs(uid) {
 }
 
 export async function setAlertPref(uid, group, on) {
-  if (!db || !uid || !ALERT_GROUP_IDS.includes(group)) return;
+  if (!db || !uid || !NOTIFICATION_TYPE_IDS.includes(group)) return;
   await setDoc(ref(uid), { notificationPrefs: { [group]: !!on }, updatedAt: serverTimestamp() }, { merge: true });
 }

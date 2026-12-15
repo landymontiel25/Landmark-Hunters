@@ -167,6 +167,8 @@ async function handler(req, res) {
         title: `\u{1F525} ${myName} finished today's 3`,
         body,
         data: { type: 'streak-partner-done', pairId },
+        // Their "Your streak partner finished" switch in Settings.
+        pref: 'streakPartner',
       }).catch(() => {});
       await streakRef
         .collection('days')

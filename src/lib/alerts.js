@@ -15,4 +15,30 @@ export const FOLLOW_TIP_DAILY_MAX = 2;
 export const FOLLOWER_PUSH_FIRST = 10;
 export const NEARBY_FIND_MILES = 1;
 
+// Every notification type with a switch in Settings → Notifications (owner,
+// 2026-12-15: every type can be turned off). The discovery alerts above,
+// plus the other pushes the server sends. The key is the switch in
+// notificationPrefs (missing means on); firestore.rules notificationPrefsOk
+// lists the same keys. The server checks it in one place: sendPushToUser's
+// `pref` (api/_lib/push.js).
+//
+// Off means off: no push and no row in the app's Notifications list (the
+// senders that write a row check notificationOn in
+// api/_lib/notificationPrefs.js first).
+export const NOTIFICATION_TYPES = {
+  ...ALERT_GROUPS,
+  cityArrived: { label: 'Your city was added', help: 'Push, once, when a city you asked for is added.' },
+  offlineCheckinPaid: { label: 'Offline check-ins synced', help: 'Push, when one syncs and is verified.' },
+  streakPartner: { label: 'Your streak partner finished', help: "Push, when they finish today's 3." },
+};
+export const NOTIFICATION_TYPE_IDS = Object.keys(NOTIFICATION_TYPES);
+
+// The switches in Settings, by what they're about. Each type once.
+export const NOTIFICATION_SECTIONS = [
+  { label: 'Friend activity', types: ['newFollower', 'followTip', 'streakPartner'] },
+  { label: 'Your tips', types: ['tipWent', 'tipHelpful', 'levelUp'] },
+  { label: 'Places and cities', types: ['nearbyFind', 'cityArrived'] },
+  { label: 'Check-ins', types: ['offlineCheckinPaid'] },
+];
+
 export const alertOn = (prefs, group) => !prefs || prefs[group] !== false;

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { FOLLOW_RATE_LIMIT } from './follows.js';
-import { FOLLOW_TIP_DAILY_MAX, FOLLOWER_PUSH_FIRST } from '../../src/lib/alerts.js';
+import { FOLLOW_TIP_DAILY_MAX, FOLLOWER_PUSH_FIRST, NOTIFICATION_SECTIONS, NOTIFICATION_TYPES, NOTIFICATION_TYPE_IDS } from '../../src/lib/alerts.js';
 import { TIP_MAX_CHARS, TIP_MAX_LINKS, TIP_MIN_CHARS, TIP_RATE_LIMIT, TIP_REPORT_HIDE, TIP_CHECKIN_MAX_AGE_DAYS, TIP_TAGS } from '../../src/lib/tips.js';
 import { APP_HELP } from './appHelp.js';
 import { MIN_RATINGS_FOR_PICKS, DEFAULT_DISTANCE_MI } from '../../src/lib/nearbyPicks.js';
@@ -79,7 +79,12 @@ describe('APP_HELP stays in sync with code constants', () => {
   it('describes discovery alerts with the server\'s limits', () => {
     expect(APP_HELP).toContain(`a push for your first ${FOLLOWER_PUSH_FIRST} followers`);
     expect(APP_HELP).toContain(`at most ${FOLLOW_TIP_DAILY_MAX} a day`);
-    expect(APP_HELP).toContain('Settings → Notifications has a switch for each');
+    expect(APP_HELP).toContain('Settings → Notifications has a switch for every kind of notification');
+  });
+  it('names every notification switch and its section, and what off means', () => {
+    for (const t of NOTIFICATION_TYPE_IDS) expect(APP_HELP).toContain(NOTIFICATION_TYPES[t].label);
+    for (const s of NOTIFICATION_SECTIONS) expect(APP_HELP).toContain(s.label);
+    expect(APP_HELP).toContain("Turn one off and you won't get it as a push or in Notifications.");
   });
   it('describes the feed and where it shows', () => {
     expect(APP_HELP).toContain("Mapr thinks you'd like");
