@@ -9,22 +9,30 @@ import { useGlassSheet } from '../lib/glassMotion';
 export function useConfirm() {
   const [ask, setAsk] = useState(null);
   const resolver = useRef(null);
+  const seq = useRef(0);
 
+  // Each ask is its own sheet (key): a new ask while the last one is still
+  // sliding out replaces it at once, and the old one's late close can't
+  // answer or shut the new one. An unanswered earlier ask counts as Cancel.
   const confirm = useCallback(
     (opts) =>
       new Promise((resolve) => {
+        resolver.current?.(false);
         resolver.current = resolve;
-        setAsk(opts);
+        setAsk({ ...opts, id: ++seq.current });
       }),
     []
   );
-  const close = (answer) => {
+  const close = (id, answer) => {
+    if (seq.current !== id) return;
     resolver.current?.(answer);
     resolver.current = null;
     setAsk(null);
   };
 
-  const node = ask ? <ConfirmSheet {...ask} onConfirm={() => close(true)} onCancel={() => close(false)} /> : null;
+  const node = ask ? (
+    <ConfirmSheet key={ask.id} {...ask} onConfirm={() => close(ask.id, true)} onCancel={() => close(ask.id, false)} />
+  ) : null;
   return { confirm, node };
 }
 

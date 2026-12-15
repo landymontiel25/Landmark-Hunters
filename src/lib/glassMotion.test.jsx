@@ -5,7 +5,8 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act, useState } from 'react';
-import ConfirmSheet from '../components/ConfirmSheet';
+import ConfirmSheet, { useConfirm } from '../components/ConfirmSheet';
+import { installModalA11y } from './modalA11y';
 import { dragOffset, settleSheet } from './useSheetDrag';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -209,6 +210,75 @@ describe('glass sheet motion', () => {
       expect(calls).toEqual(['cancel']);
     } finally {
       vi.useRealTimers();
+    }
+  });
+});
+
+describe('a sheet that opens while another slides out', () => {
+  it('useConfirm: cancel A, ask B at once -> only B is a dialog, B has focus, A answered Cancel', async () => {
+    let confirm;
+    function Asker() {
+      const c = useConfirm();
+      confirm = c.confirm;
+      return c.node;
+    }
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => root.render(<Asker />));
+    let a;
+    await act(async () => {
+      a = confirm({ title: 'Report this tip?', body: 'A', confirmLabel: 'Report' });
+    });
+    await tick(120);
+    const cancel = [...document.querySelectorAll('[role="alertdialog"] button')].find((b) => b.textContent === 'Cancel');
+    await act(async () => cancel.click());
+    // Sliding out: already not a dialog, inert, hidden.
+    expect(document.querySelectorAll('[role="alertdialog"]')).toHaveLength(0);
+    expect(backdrop().getAttribute('aria-hidden')).toBe('true');
+    let b;
+    await act(async () => {
+      b = confirm({ title: 'Block @ann?', body: 'B', confirmLabel: 'Block' });
+    });
+    expect(await a).toBe(false);
+    const dialogs = document.querySelectorAll('[role="alertdialog"]');
+    expect(dialogs).toHaveLength(1);
+    expect(dialogs[0].textContent).toContain('Block @ann?');
+    expect(document.querySelectorAll('.modal-backdrop')).toHaveLength(1);
+    expect(dialogs[0].contains(document.activeElement)).toBe(true);
+    // A's exit can no longer answer or close B.
+    await tick(120);
+    expect(document.querySelector('[role="alertdialog"]').textContent).toContain('Block @ann?');
+    const block = [...dialogs[0].querySelectorAll('button')].find((x) => x.textContent === 'Block');
+    await act(async () => block.click());
+    expect(await b).toBe(true);
+  });
+
+  it('separate sheets: the closing one finishes at once, and Escape goes to the open one', async () => {
+    const off = installModalA11y();
+    try {
+      await render();
+      await tick(120);
+      await act(async () => backdrop().click());
+      expect(calls).toEqual([]);
+      const second = document.createElement('div');
+      document.body.appendChild(second);
+      const root2 = createRoot(second);
+      const onCancel2 = vi.fn();
+      await act(async () => root2.render(<ConfirmSheet title="Block @ann?" body="B" onConfirm={() => {}} onCancel={onCancel2} />));
+      // The first one was done the moment the second opened.
+      expect(calls).toEqual(['cancel']);
+      const dialogs = document.querySelectorAll('[role="alertdialog"]');
+      expect(dialogs).toHaveLength(1);
+      expect(dialogs[0].contains(document.activeElement)).toBe(true);
+      await tick(120);
+      await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+      await tick(120);
+      expect(onCancel2).toHaveBeenCalledTimes(1);
+      act(() => root2.unmount());
+      second.remove();
+    } finally {
+      off();
     }
   });
 });

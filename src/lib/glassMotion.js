@@ -21,6 +21,10 @@ function fade(els, to) {
   }
 }
 
+// Sheets sliding out right now. A sheet that opens finishes them at once,
+// so there is only ever one dialog (and the old one never takes focus).
+const closingSheets = new Set();
+
 function hint(els, on) {
   for (const el of els) if (el) el.style.willChange = on ? 'transform, opacity' : '';
 }
@@ -139,6 +143,7 @@ export function useGlassSheet(onClose) {
     const card = cardRef.current;
     if (!card) return undefined;
     const s = m.current;
+    for (const finish of [...closingSheets]) finish();
     s.reduced = prefersReducedMotion();
     // One layout read per open, none per frame.
     const rect = card.getBoundingClientRect();
@@ -162,6 +167,7 @@ export function useGlassSheet(onClose) {
     return () => {
       s.spring?.stop();
       clearTimeout(s.timer);
+      if (s.finish) closingSheets.delete(s.finish);
     };
   }, [paint]);
 
@@ -170,16 +176,33 @@ export function useGlassSheet(onClose) {
     if (s.closing) return;
     s.closing = true;
     const cb = typeof after === 'function' ? after : () => onCloseRef.current?.();
-    // Taps go through to the page while it leaves.
-    backdropRef.current?.classList.add('is-closing');
+    // From the moment it starts leaving it is no longer a dialog: taps go
+    // through to the page, it is inert and hidden from assistive tech, and
+    // modalA11y skips it (data-closing) for Escape and Tab.
+    const backdrop = backdropRef.current;
+    const card = cardRef.current;
+    if (backdrop) {
+      backdrop.classList.add('is-closing');
+      backdrop.setAttribute('data-closing', '');
+      backdrop.setAttribute('aria-hidden', 'true');
+      backdrop.inert = true;
+    }
+    if (card) {
+      card.removeAttribute('role');
+      card.removeAttribute('aria-modal');
+      if (card.contains(document.activeElement)) document.activeElement.blur?.();
+    }
     let called = false;
-    s.finish = () => {
+    const finish = () => {
       if (called) return;
       called = true;
+      closingSheets.delete(finish);
       clearTimeout(s.timer);
       hint([cardRef.current, scrimRef.current], false);
       cb();
     };
+    s.finish = finish;
+    closingSheets.add(finish);
     s.timer = setTimeout(s.finish, EXIT_FALLBACK_MS);
     if (s.reduced || !s.spring) {
       fade([cardRef.current, scrimRef.current], 0);
