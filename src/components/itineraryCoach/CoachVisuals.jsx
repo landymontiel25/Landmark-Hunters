@@ -10,7 +10,7 @@
 // eye goes to it (styles/motion-focus.css). It never takes a tap and hides
 // while a sheet or dialog is up.
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { spotlightCenter } from '../../lib/focusStage';
 
@@ -46,8 +46,6 @@ export function PlusCoachRing({ spotlight = false }) {
 // The dim never animates.
 export function CoachSpotlight({ targetRef }) {
   const ref = useRef(null);
-  const [host, setHost] = useState(null);
-  useEffect(() => setHost(document.body), []);
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -87,10 +85,9 @@ export function CoachSpotlight({ targetRef }) {
       vv?.removeEventListener('resize', soon);
       vv?.removeEventListener('scroll', soon);
     };
-  }, [host, targetRef]);
+  }, [targetRef]);
 
-  if (!host) return null;
-  return createPortal(<div ref={ref} className="coach-spotlight" aria-hidden="true" />, host);
+  return createPortal(<div ref={ref} className="coach-spotlight" aria-hidden="true" />, document.body);
 }
 
 // One small arrow pointing right; CSS turns it to point at the +.

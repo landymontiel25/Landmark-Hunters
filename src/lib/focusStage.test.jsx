@@ -10,6 +10,7 @@ import { act, useRef, useState } from 'react';
 import { installFocusStage, openStage, resetFocusStage, spotlightCenter, stageCount, useFocusStage } from './focusStage';
 import ConfirmSheet from '../components/ConfirmSheet';
 import CheckInBlast from '../components/CheckInBlast';
+import GlassSheet from '../components/GlassSheet';
 import { TabCoachRing, PlusCoachRing } from '../components/itineraryCoach/CoachVisuals';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -223,6 +224,29 @@ describe('focusStage: the DOM watcher', () => {
     await act(async () => root.render(<span />));
     await flush();
     expect(on()).toBe(false);
+  });
+
+  it('a real GlassSheet registers on mount and hands the stage back as it starts to slide away', async () => {
+    let close;
+    await act(async () =>
+      root.render(
+        <GlassSheet onClose={() => {}}>
+          {(dismiss) => {
+            close = dismiss;
+            return <p>Saved</p>;
+          }}
+        </GlassSheet>
+      )
+    );
+    await flush();
+    expect(on()).toBe(true);
+    await act(async () => close());
+    await flush();
+    expect(document.querySelector('.glass-backdrop').hasAttribute('data-closing')).toBe(true);
+    expect(on()).toBe(false);
+    await act(async () => root.render(<span />));
+    await flush();
+    expect(stageCount()).toBe(0);
   });
 
   it('a real CheckInBlast registers on mount and unregisters on unmount', async () => {
