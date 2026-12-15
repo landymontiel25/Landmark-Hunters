@@ -215,17 +215,33 @@ describe('renderStory', () => {
 });
 
 describe('storedPhoto', () => {
-  it("a stored photo with its credit on file (as the tiles load it, then the original)", () => {
-    const src = 'https://upload.wikimedia.org/wikipedia/commons/a/ab/Vizcaya.jpg';
-    const photo = storedPhoto({ name: 'Vizcaya', images: [src], imageCredits: { [src]: CREDIT } });
-    expect(photo.credit).toEqual(CREDIT);
-    expect(photo.urls[photo.urls.length - 1]).toBe(src);
-    expect(photo.urls[0]).toMatch(/Special:FilePath/);
+  it('a stored photo with its credit on file: direct upload.wikimedia.org URLs first, Special:FilePath last', () => {
+    const src = 'https://commons.wikimedia.org/wiki/Special:FilePath/Crandon_Park_Modified.jpg?width=1200';
+    // The catalog has this one's credit (IMAGE_CREDITS comes first).
+    const photo = storedPhoto({ name: 'Crandon Park', images: [src] });
+    expect(photo.credit).toEqual(IMAGE_CREDITS[src]);
+    expect(photo.urls).toEqual([
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Crandon_Park_Modified.jpg/1920px-Crandon_Park_Modified.jpg',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Crandon_Park_Modified.jpg/1280px-Crandon_Park_Modified.jpg',
+      'https://upload.wikimedia.org/wikipedia/commons/c/c9/Crandon_Park_Modified.jpg',
+      src,
+    ]);
+  });
+
+  it('an upload.wikimedia.org original: its thumbnails first, then the original, then Special:FilePath', () => {
+    const src = 'https://upload.wikimedia.org/wikipedia/commons/c/c9/Crandon_Park_Modified.jpg';
+    const photo = storedPhoto({ name: 'Crandon Park', images: [src], imageCredits: { [src]: CREDIT } });
+    expect(photo.urls[0]).toMatch(/\/thumb\/c\/c9\/Crandon_Park_Modified\.jpg\/1920px-/);
+    expect(photo.urls).toContain(src);
+    expect(photo.urls[photo.urls.length - 1]).toMatch(/Special:FilePath/);
   });
 
   it("reads the catalog's credits (IMAGE_CREDITS)", () => {
     const [src, credit] = Object.entries(IMAGE_CREDITS)[0];
-    expect(storedPhoto({ name: 'x', images: [src] })).toEqual({ urls: [src], credit });
+    const photo = storedPhoto({ name: 'x', images: [src] });
+    expect(photo.credit).toEqual(credit);
+    expect(photo.urls[0]).toMatch(/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/thumb\//);
+    expect(photo.urls[photo.urls.length - 1]).toBe(src);
   });
 
   it('no stored photo, or one with no credit on file: nothing (the gradient card)', () => {

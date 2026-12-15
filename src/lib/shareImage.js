@@ -1,4 +1,5 @@
 import { displayPhotoUrl } from './commonsFilePath';
+import { commonsUploadUrls } from './commonsUpload';
 import { commonsCreditFor } from '../components/CommonsCredit';
 
 // The share image (item 20, 2026-12-15): a 1080 x 1920 story-format PNG for
@@ -167,8 +168,10 @@ export function storyPlan(data, measure) {
 
 /**
  * The place's own stored photo for the share image: { urls, credit } (urls
- * to try, best first: through Special:FilePath as the tiles load it, then
- * the original), or null. Only a stored photo whose author and license are
+ * to try, best first: the direct upload.wikimedia.org thumbnails and
+ * original, which send CORS headers (commonsUpload.js), then
+ * Special:FilePath as the tiles load it, whose redirect doesn't, last),
+ * or null. Only a stored photo whose author and license are
  * on file (IMAGE_CREDITS or the place's own imageCredits), since it has to
  * be credited on the image. Never a Google Places photo (Google's terms), so
  * no lookup is ever made.
@@ -178,7 +181,7 @@ export function storedPhoto(landmark) {
   if (!stored) return null;
   const credit = commonsCreditFor(landmark, stored);
   if (!credit) return null;
-  return { urls: [...new Set([displayPhotoUrl(stored), stored].filter(Boolean))], credit };
+  return { urls: [...new Set([...commonsUploadUrls(stored), displayPhotoUrl(stored), stored].filter(Boolean))], credit };
 }
 
 function browserCanvas(w, h) {

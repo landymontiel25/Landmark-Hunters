@@ -165,9 +165,14 @@ the PR that finishes it.
   sending Places content out of the app) and never a community photo; those
   places, and stored photos with no credit on file, get the gradient card.
 - **Photo CORS:** the image only uses a photo that loads with
-  `crossOrigin='anonymous'`; anything else gives the gradient card. Not
-  checked live whether Commons' Special:FilePath redirect keeps CORS (the
-  original upload.wikimedia.org URL is tried next).
+  `crossOrigin='anonymous'`; anything else gives the gradient card.
+  Commons' Special:FilePath redirect has no CORS header, so
+  `src/lib/commonsUpload.js` builds the direct upload.wikimedia.org URLs
+  (MD5 path; 1920px then 1280px thumbnails, then the original; SVGs as PNG
+  thumbnails) and FilePath is tried last. Only Wikimedia's standard widths
+  are served (1080px answers 400). Checked live 2026-12-15 with Crandon Park:
+  the thumbnail loads with `access-control-allow-origin: *` and the trip
+  image draws the photo and its credit.
 - **Direct Stories buttons: owner steps.** Built but off
   (`STORIES_DIRECT = false` in `src/lib/featureFlags.js`; on the Test tab's
   Planner launch list). The native half is in the build:
