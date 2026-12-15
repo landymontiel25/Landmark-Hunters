@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { VelocityTracker, project, rubberband } from '../screens/newUISpring';
+import { VelocityTracker, project, edgeResist } from '../screens/newUISpring';
 
 // Swipe a sheet down to close it, the way the Map tab's picks sheet does
 // (PicksBottomSheet), as one hook any sheet can use. Two ways to grab it:
@@ -8,7 +8,7 @@ import { VelocityTracker, project, rubberband } from '../screens/newUISpring';
 //   bodyProps: pulling down on the sheet's own content while it is scrolled
 //     to the top (touch only; scrolling up works as before).
 // The sheet follows the finger 1:1 (onMove gets the offset, rubber-banded
-// past the top), and on release the flick's projected landing point decides
+// past the top, or held at the top with Reduce Motion), and on release the flick's projected landing point decides
 // (settleSheet): past half the sheet closes, short of it springs back. The
 // release speed goes to onEnd so it carries into the spring.
 
@@ -16,9 +16,9 @@ import { VelocityTracker, project, rubberband } from '../screens/newUISpring';
 const SLOP_PX = 6;
 
 // Where a drag at `offset` (px, + is down) lands on screen: 1:1 downward,
-// soft resistance upward.
+// soft resistance upward (a hard stop at 0 with Reduce Motion).
 export function dragOffset(offset, size) {
-  return offset >= 0 ? offset : rubberband(offset, Math.max(1, size));
+  return offset >= 0 ? offset : edgeResist(offset, Math.max(1, size));
 }
 
 // Close or spring back, from where the sheet is and how fast it was moving

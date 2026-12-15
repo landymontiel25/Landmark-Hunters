@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { Spring, VelocityTracker, project, rubberband } from './newUISpring';
+import { Spring, VelocityTracker, edgeResist, project, rubberband } from './newUISpring';
 
 // Drive requestAnimationFrame by hand, 60 frames a second.
 function frames() {
@@ -95,6 +95,17 @@ describe('newUISpring', () => {
     expect(r).toBeGreaterThan(0);
     expect(r).toBeLessThan(200);
     expect(rubberband(400, 600) - rubberband(200, 600)).toBeLessThan(r);
+  });
+
+  it('edgeResist rubber-bands normally and stops hard at the edge with reduced motion', () => {
+    window.matchMedia = (q) => ({ matches: false, media: q });
+    expect(edgeResist(200, 600)).toBe(rubberband(200, 600));
+    expect(edgeResist(-120, 400)).toBe(rubberband(-120, 400));
+    expect(edgeResist(1.5, 5, 0.3)).toBe(rubberband(1.5, 5, 0.3));
+    window.matchMedia = (q) => ({ matches: q.includes('reduce'), media: q });
+    expect(edgeResist(200, 600)).toBe(0);
+    expect(Math.abs(edgeResist(-120, 400))).toBe(0);
+    delete window.matchMedia;
   });
 
   it('measures pointer speed over the last moves', () => {

@@ -2,7 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { ALL_LANDMARKS, INTERESTS } from '../data/regions';
 import { ensurePlacePacks, usePlacePacksVersion } from '../lib/placePacks';
 import { NAV_ITEMS } from '../components/BottomNav';
-import { SPRING, Spring, VelocityTracker, project, rubberband } from './newUISpring';
+import { SPRING, Spring, VelocityTracker, edgeResist, project } from './newUISpring';
 import './NewUILab.css';
 import { safeHref } from '../lib/safeHref';
 import useSlidingPill from '../lib/useSlidingPill';
@@ -694,7 +694,7 @@ function PlanSheet({ mode, places, onClosed }) {
       d.y0s = motion.value;
     }
     let y = d.y0s + (dy - d.start);
-    if (y < 0) y = rubberband(y, geo.current.h);
+    if (y < 0) y = edgeResist(y, geo.current.h);
     motion.set(y);
   };
   const onPointerUp = (e) => {

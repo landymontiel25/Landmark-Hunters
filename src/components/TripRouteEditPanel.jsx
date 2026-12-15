@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDragReorder } from '../lib/useDragReorder';
-import { Spring, SPRING, project, rubberband } from '../screens/newUISpring';
+import { Spring, SPRING, edgeResist, project } from '../screens/newUISpring';
 import { legColor } from '../lib/tripLegs';
 import { DragHandle } from './EditListControls';
 
@@ -83,8 +83,8 @@ export default function TripRouteEditPanel({ name, stops, ids, onReorder, onSele
     d.moved = true;
     d.samples = [...d.samples.slice(-4), [e.timeStamp, e.clientY]];
     let h = d.start - dy;
-    if (h > d.full) h = d.full + rubberband(h - d.full, d.full || 300);
-    if (h < 0) h = -rubberband(-h, 300);
+    if (h > d.full) h = d.full + edgeResist(h - d.full, d.full || 300);
+    if (h < 0) h = -edgeResist(-h, 300);
     springOf().set(h);
   };
   const onPointerUp = (e) => {
