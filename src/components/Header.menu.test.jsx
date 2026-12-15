@@ -162,18 +162,25 @@ describe('Account menu: glass, slide, dismiss', () => {
   it('reduced motion: a short opacity fade, nothing slides or scales', async () => {
     reducedMotion(true);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    // A Web Animation, not a CSS transition: theme.css's global
+    // reduced-motion rule cuts transitions to 0.01ms, which made it a swap.
+    const animate = vi.fn(() => ({ cancel() {} }));
+    Element.prototype.animate = animate;
     try {
       await render();
       await open();
       expect(panel().style.transform).toBe('');
-      expect(panel().style.transition).toMatch(/opacity 150ms/);
+      expect(panel().style.transition).toBe('');
+      expect(animate).toHaveBeenLastCalledWith([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'linear' });
       expect(panel().style.opacity).toBe('1');
       await act(async () => document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })));
+      expect(animate).toHaveBeenLastCalledWith([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'linear' });
       expect(panel().style.opacity).toBe('0');
       expect(panel().style.transform).toBe('');
       await act(async () => vi.advanceTimersByTime(160));
       expect(panel()).toBeNull();
     } finally {
+      delete Element.prototype.animate;
       vi.useRealTimers();
     }
   });

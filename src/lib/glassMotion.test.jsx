@@ -205,18 +205,31 @@ describe('glass sheet motion', () => {
   it('reduced motion: fades, nothing slides', async () => {
     reducedMotion(true);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    // A Web Animation, so theme.css's global 0.01ms transition rule can't
+    // turn the calm fade into a swap.
+    const seen = [];
+    Element.prototype.animate = function (frames, opts) {
+      seen.push({ el: this, frames, opts });
+      return { cancel() {} };
+    };
     try {
       await render();
+      const scrim = document.querySelector('.glass-scrim');
       expect(card().style.transform).toBe('');
-      expect(card().style.transition).toMatch(/opacity 150ms/);
+      expect(card().style.transition).toBe('');
+      expect(seen.map((a) => a.el)).toEqual([card(), scrim]);
+      expect(seen[0].frames).toEqual([{ opacity: 0 }, { opacity: 1 }]);
+      expect(seen[0].opts).toEqual({ duration: 150, easing: 'linear' });
       expect(card().style.opacity).toBe('1');
       await act(async () => backdrop().click());
+      expect(seen[2].frames).toEqual([{ opacity: 1 }, { opacity: 0 }]);
       expect(card().style.opacity).toBe('0');
       expect(card().style.transform).toBe('');
       expect(calls).toEqual([]);
       await act(async () => vi.advanceTimersByTime(160));
       expect(calls).toEqual(['cancel']);
     } finally {
+      delete Element.prototype.animate;
       vi.useRealTimers();
     }
   });

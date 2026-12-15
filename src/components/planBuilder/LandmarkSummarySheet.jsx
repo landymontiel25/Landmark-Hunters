@@ -25,7 +25,10 @@ export default function LandmarkSummarySheet({ landmark, picked, onToggle, onClo
   const titleId = useId();
   // Glass sheet (lib/glassMotion.js): Escape, the backdrop, Close or a swipe
   // down slide it back down, then onClose.
-  const { backdropRef, cardRef, scrimRef, dismiss, grabberProps, bodyProps } = useGlassSheet(onClose);
+  // The body scrolls and the two buttons stay pinned under it, so Close is
+  // always on screen however many facts the place has.
+  const scrollRef = useRef(null);
+  const { backdropRef, cardRef, scrimRef, dismiss, grabberProps, bodyProps } = useGlassSheet(onClose, { scrollRef });
   const dismissRef = useRef(dismiss);
 
   useEffect(() => {
@@ -74,23 +77,25 @@ export default function LandmarkSummarySheet({ landmark, picked, onToggle, onClo
         {...bodyProps}
       >
         <div className="glass-grabber" aria-hidden="true" {...grabberProps} />
-        <div className="pb-sheet-photo">
-          <LandmarkThumb landmark={landmark} width="100%" height={180} />
+        <div className="pb-sheet-body" ref={scrollRef}>
+          <div className="pb-sheet-photo">
+            <LandmarkThumb landmark={landmark} width="100%" height={180} />
+          </div>
+          <h2 className="pb-sheet-name" id={titleId}>
+            {landmark.name}
+          </h2>
+          {rating && <GoogleRatingLine as="p" className="pb-sheet-rating" status={rating.status} google={rating.google} />}
+          <p className="pb-sheet-summary">{descriptionLine(landmark)}</p>
+          <p className="pb-sheet-meta">Typical visit: ~{durationLabel(minutes)}</p>
+          {/* role="list": Safari drops list semantics when list-style is none. */}
+          {bullets.length > 0 && (
+            <ul className="pb-sheet-bullets" role="list">
+              {bullets.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+          )}
         </div>
-        <h2 className="pb-sheet-name" id={titleId}>
-          {landmark.name}
-        </h2>
-        {rating && <GoogleRatingLine as="p" className="pb-sheet-rating" status={rating.status} google={rating.google} />}
-        <p className="pb-sheet-summary">{descriptionLine(landmark)}</p>
-        <p className="pb-sheet-meta">Typical visit: ~{durationLabel(minutes)}</p>
-        {/* role="list": Safari drops list semantics when list-style is none. */}
-        {bullets.length > 0 && (
-          <ul className="pb-sheet-bullets" role="list">
-            {bullets.map((f) => (
-              <li key={f}>{f}</li>
-            ))}
-          </ul>
-        )}
         <div className="pb-sheet-actions">
           <button type="button" className={picked ? 'pb-secondary' : 'pb-primary'} onClick={onToggle}>
             {picked ? 'Remove from my plan' : 'Add to my plan'}

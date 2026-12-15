@@ -536,6 +536,26 @@ html[data-theme='dark'] .pb-sheet {
 html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
   box-shadow: none;
 }
+/* The body scrolls inside the card's max height; the grabber and the two
+   buttons stay put, so Close is never cut off by the card edge. */
+.modal-backdrop > .modal-card.pb-sheet {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.modal-card.pb-sheet > .glass-grabber,
+.modal-card.pb-sheet > .pb-sheet-actions {
+  flex: none;
+}
+.pb-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Out to the card's edges so the scrollbar and focus rings aren't clipped. */
+  margin: 0 -16px;
+  padding: 0 16px 2px;
+}
 @keyframes pb-sheet-in {
   from {
     opacity: 0;

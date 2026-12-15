@@ -13,11 +13,27 @@ export const FADE_MS = 150;
 // If frames stop (a hidden tab pauses requestAnimationFrame), close anyway.
 export const EXIT_FALLBACK_MS = 700;
 
+// The reduced-motion fade runs on the Web Animations API: the app's global
+// reduced-motion rule (theme.css) cuts every CSS transition to 0.01ms,
+// which would turn this calm fade into a hard swap. Opacity only, from
+// wherever the last fade left it. Without element.animate it just swaps.
+const fades = new WeakMap();
 function fade(els, to) {
   for (const el of els) {
     if (!el) continue;
-    el.style.transition = `opacity ${FADE_MS}ms linear`;
+    const running = fades.get(el);
+    let from = el.style.opacity === '' ? 1 : Number(el.style.opacity);
+    if (running) {
+      from = Number(getComputedStyle(el).opacity);
+      running.cancel();
+    }
     el.style.opacity = String(to);
+    if (typeof el.animate !== 'function') continue;
+    const anim = el.animate([{ opacity: from }, { opacity: to }], { duration: FADE_MS, easing: 'linear' });
+    fades.set(el, anim);
+    const forget = () => fades.get(el) === anim && fades.delete(el);
+    anim.onfinish = forget;
+    anim.oncancel = forget;
   }
 }
 
@@ -63,10 +79,7 @@ export function useGlassPopover(open) {
     if (prefersReducedMotion()) {
       el.style.transform = '';
       if (open) {
-        if (!s.shown) {
-          el.style.opacity = '0';
-          void el.offsetWidth; // one read so the fade has a start
-        }
+        if (!s.shown) el.style.opacity = '0';
         s.shown = true;
         fade([el], 1);
       } else {
@@ -130,7 +143,8 @@ export function useReopenKey() {
 // and slides back down before it tells its parent to unmount it.
 //   const { backdropRef, cardRef, scrimRef, dismiss, grabberProps, bodyProps } = useGlassSheet(onClose);
 //   dismiss() animates out, then calls onClose; dismiss(fn) calls fn instead.
-export function useGlassSheet(onClose) {
+//   Pass { scrollRef } when the content scrolls inside the card, not the card.
+export function useGlassSheet(onClose, { scrollRef } = {}) {
   const backdropRef = useRef(null);
   const cardRef = useRef(null);
   const scrimRef = useRef(null);
@@ -168,7 +182,6 @@ export function useGlassSheet(onClose) {
       s.spring = new Spring(0, paint);
       card.style.opacity = '0';
       if (scrimRef.current) scrimRef.current.style.opacity = '0';
-      void card.offsetWidth; // one read so the fade has a start
       fade([card, scrimRef.current], 1);
     } else {
       s.spring = new Spring(s.travel, paint);
@@ -227,13 +240,13 @@ export function useGlassSheet(onClose) {
   }, []);
 
   const { grabberProps, bodyProps } = useSheetDrag({
-    scrollRef: cardRef,
+    // The pull-down starts only with the content at its top.
+    scrollRef: scrollRef || cardRef,
     onStart: () => {
       const s = m.current;
       if (s.closing || !s.spring) return;
       s.spring.stop(); // grab it mid-flight, from where it is
       s.base = s.spring.value;
-      if (cardRef.current) cardRef.current.style.transition = '';
       hint([cardRef.current, scrimRef.current], true);
     },
     onMove: (dy) => {

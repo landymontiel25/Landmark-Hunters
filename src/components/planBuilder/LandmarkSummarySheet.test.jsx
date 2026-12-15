@@ -54,7 +54,10 @@ describe('LandmarkSummarySheet: fact bullets', () => {
     const ul = dialog.querySelector('.pb-sheet-bullets');
     expect([...ul.querySelectorAll('li')].map((li) => li.textContent)).toEqual(FACTS.slice(0, 5));
     expect(ul.previousElementSibling.classList.contains('pb-sheet-meta')).toBe(true);
-    expect(ul.nextElementSibling.classList.contains('pb-sheet-actions')).toBe(true);
+    // Last in the scrolling body; the buttons are pinned under it.
+    expect(ul.nextElementSibling).toBeNull();
+    expect(ul.parentElement.classList.contains('pb-sheet-body')).toBe(true);
+    expect(ul.parentElement.nextElementSibling.classList.contains('pb-sheet-actions')).toBe(true);
     expect(dialog.querySelector('h3, h4, h5')).toBeNull();
     expect(dialog.textContent).not.toMatch(/why you (need|should) go/i);
   });
