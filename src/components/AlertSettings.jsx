@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NOTIFICATION_SECTIONS, NOTIFICATION_TYPES, alertOn } from '../lib/alerts';
 import { getAlertPrefs, setAlertPref } from '../lib/alertPrefs';
 import { SettingsGroup, SwitchRow } from './settings/SettingsList';
@@ -11,6 +11,8 @@ const SWITCHES_FOOTER = "Turn a type off and you won't get it as a push or in No
 
 export default function AlertSettings({ uid, toast = null }) {
   const [prefs, setPrefs] = useState(null);
+  // The latest prefs and toggle, for the failure toast's Try again.
+  const latestRef = useRef(null);
   useEffect(() => {
     let cancelled = false;
     getAlertPrefs(uid)
@@ -31,9 +33,14 @@ export default function AlertSettings({ uid, toast = null }) {
       await setAlertPref(uid, group, next);
     } catch {
       setPrefs((p) => (p[group] === next ? { ...p, [group]: before } : p));
-      toast?.show?.("Couldn't save that. Try again.");
+      toast?.show?.("Couldn't save that.", {
+        actionLabel: 'Try again',
+        // Only if the switch is still back where it was: it re-sends the same change.
+        onAction: () => latestRef.current && alertOn(latestRef.current.prefs, group) === before && latestRef.current.toggle(group),
+      });
     }
   };
+  latestRef.current = { prefs, toggle };
   return NOTIFICATION_SECTIONS.map((s, i) => (
     <SettingsGroup key={s.label} label={s.label} footer={i === NOTIFICATION_SECTIONS.length - 1 ? <p>{SWITCHES_FOOTER}</p> : null}>
       {s.types.map((g) => (

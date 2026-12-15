@@ -12,6 +12,7 @@ const h = vi.hoisted(() => ({
   addFavorite: vi.fn(async () => {}),
   setFavoriteNote: vi.fn(async () => {}),
   removeFavorite: vi.fn(async () => {}),
+  toastShow: vi.fn(),
 }));
 vi.mock('../lib/AuthContext', () => ({ useAuth: () => ({ user: h.user }) }));
 vi.mock('../lib/favorites', () => ({
@@ -25,7 +26,7 @@ vi.mock('../lib/favorites', () => ({
     return () => {};
   },
 }));
-vi.mock('../lib/ToastContext', () => ({ useToast: () => ({ show: vi.fn() }) }));
+vi.mock('../lib/ToastContext', () => ({ useToast: () => ({ show: h.toastShow }) }));
 vi.mock('../lib/groupTrips', () => ({
   listMyGroupTrips: async () => [],
   toggleGroupLandmark: async () => {},
@@ -105,6 +106,23 @@ describe('SaveLandmarkButton', () => {
     await act(async () => tab('Favorites').click());
     await act(async () => row('Add to Favorites').click());
     expect(h.addFavorite).toHaveBeenCalledWith('me', { region: 'miami', id: 'vizcaya', name: 'Vizcaya', lat: 25.7, lng: -80.2, note: '' });
+  });
+
+  it("Add to Favorites that didn't save offers Try again, which saves it again", async () => {
+    h.user = { uid: 'me' };
+    h.rows = [];
+    h.addFavorite.mockClear();
+    h.addFavorite.mockRejectedValueOnce(new Error('offline'));
+    await mount(<SaveLandmarkButton landmark={landmark} regionId="miami" />);
+    await act(async () => bookmark().click());
+    await act(async () => tab('Favorites').click());
+    await act(async () => row('Add to Favorites').click());
+    const [message, opts] = h.toastShow.mock.calls.at(-1);
+    expect(message).toBe("Couldn't save Vizcaya.");
+    expect(opts.actionLabel).toBe('Try again');
+    await act(async () => opts.onAction());
+    expect(h.addFavorite).toHaveBeenCalledTimes(2);
+    expect(h.addFavorite.mock.calls[1]).toEqual(h.addFavorite.mock.calls[0]);
   });
 
   it('a favorite place fills the bookmark and shows its note, which can be edited', async () => {

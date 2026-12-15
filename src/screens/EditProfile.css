@@ -236,6 +236,12 @@ html[data-theme='light'] .ep {
   line-height: 1.38;
 }
 
+/* The name check's "Couldn't check" notice with its Try again. */
+.ep-foot .error-notice {
+  flex: 1;
+  margin: 0;
+}
+
 .ep-counter {
   flex-shrink: 0;
   margin-left: auto;

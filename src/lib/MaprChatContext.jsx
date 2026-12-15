@@ -121,6 +121,10 @@ export function MaprChatProvider({ children }) {
   const [projects, setProjects] = useState([]);
   const [listLoaded, setListLoaded] = useState(false);
   const [syncError, setSyncError] = useState(null);
+  // Bumped by retrySync: re-subscribes the lists and re-runs the open chat's
+  // save. Writes to other chats that failed wait in failedWritesRef.
+  const [syncAttempt, setSyncAttempt] = useState(0);
+  const failedWritesRef = useRef(new Map());
   const [totalCost, setTotalCost] = useState(0);
   // The chat a reply is in flight for, if any. Never saved: nothing is in
   // flight after a relaunch.
@@ -171,7 +175,7 @@ export function MaprChatProvider({ children }) {
       offChats();
       offProjects();
     };
-  }, [synced, uid]);
+  }, [synced, uid, syncAttempt]);
 
   // A chat that shows up in the synced list again (re-shared into a project)
   // is live: let it save.
@@ -255,7 +259,7 @@ export function MaprChatProvider({ children }) {
         });
     }, 500);
     return () => clearTimeout(t);
-  }, [chat, uid, synced]);
+  }, [chat, uid, synced, syncAttempt]);
 
   useEffect(() => {
     if (!uid) return;
@@ -263,6 +267,17 @@ export function MaprChatProvider({ children }) {
   }, [drafts, uid]);
 
   const setMessages = useCallback((u) => setChat((c) => ({ ...c, messages: resolve(u, c.messages) })), []);
+
+  // A write to a chat that isn't on screen: kept if it fails, so Try again
+  // can send it again.
+  const sendWrite = useCallback((chatId, send) => {
+    send()
+      .then(() => failedWritesRef.current.delete(chatId))
+      .catch((e) => {
+        failedWritesRef.current.set(chatId, send);
+        setSyncError(e);
+      });
+  }, []);
 
   // Writes to a specific chat whether or not it's the one on screen -- a
   // reply that finishes after you switched chats still lands where you
@@ -283,17 +298,26 @@ export function MaprChatProvider({ children }) {
       const messages = resolve(u, base);
       if (snap) snapshotsRef.current[chatId] = { ...snap, messages };
       if (remote) {
-        store
-          .saveChatMessages(uid, chatId, { messages, regionIds: remote.regionIds, rev: Math.max(remote.rev, snap?.rev || 0) + 1 })
-          .catch(setSyncError);
+        sendWrite(chatId, () =>
+          store.saveChatMessages(uid, chatId, { messages, regionIds: remote.regionIds, rev: Math.max(remote.rev, snap?.rev || 0) + 1 })
+        );
       } else if (snap && messages.length > 1) {
         const project = snap.projectId ? projectsRef.current.find((p) => p.id === snap.projectId) : null;
         const title = snap.renamed ? snap.title : store.titleFrom(firstUserText(messages));
-        store.saveChat(uid, { ...snap, messages, title, rev: (snap.rev || 0) + 1 }, project).catch(setSyncError);
+        sendWrite(chatId, () => store.saveChat(uid, { ...snap, messages, title, rev: (snap.rev || 0) + 1 }, project));
       }
     },
-    [setMessages, synced, uid]
+    [setMessages, synced, uid, sendWrite]
   );
+
+  // The chats panel's Try again: everything that failed to sync, again.
+  const retrySync = useCallback(() => {
+    setSyncError(null);
+    const pending = [...failedWritesRef.current.entries()];
+    failedWritesRef.current.clear();
+    for (const [chatId, send] of pending) sendWrite(chatId, send);
+    setSyncAttempt((n) => n + 1);
+  }, [sendWrite]);
 
   const draft = drafts[chat.id] || '';
   const setDraft = useCallback(
@@ -408,6 +432,7 @@ export function MaprChatProvider({ children }) {
         // Multiple chats and projects
         synced,
         syncError,
+        retrySync,
         activeChat: { id: chat.id, title: chat.title, projectId: chat.projectId, ownerUid: chat.ownerUid, saved: chat.saved },
         activeProject,
         chats,

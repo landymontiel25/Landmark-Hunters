@@ -14,6 +14,7 @@ let stats;
 const api = { removeFriend: vi.fn(async () => ({ ok: true })), getFriendSoloStreak: vi.fn(async () => streak) };
 const blockUser = vi.fn(async () => {});
 const reload = vi.fn(async () => {});
+const toastShow = vi.fn();
 const sendFriendRequest = vi.fn(async () => {});
 const follows = { followUser: vi.fn(async () => ({})), unfollowUser: vi.fn(async () => ({})), isFollowing: vi.fn(async () => false) };
 let friendUids;
@@ -21,7 +22,7 @@ let pending;
 
 vi.mock('../lib/AuthContext', () => ({ useAuth: () => ({ user: { uid: 'me' } }) }));
 vi.mock('../lib/FriendsContext', () => ({ useFriends: () => ({ friendUids, friendsKnown: true, reload, myUsername: 'me' }) }));
-vi.mock('../lib/ToastContext', () => ({ useToast: () => ({ show: vi.fn() }) }));
+vi.mock('../lib/ToastContext', () => ({ useToast: () => ({ show: toastShow }) }));
 vi.mock('../lib/friends', () => ({
   getUserProfile: vi.fn(async () => profile),
   hasPendingRequestTo: vi.fn(async () => pending),
@@ -182,6 +183,20 @@ describe('FriendProfile', () => {
     await act(async () => button('Remove friend').click());
     await act(async () => [...document.querySelectorAll('.save-sheet-actions button')].pop().click());
     expect(api.removeFriend).toHaveBeenCalledWith('ann');
+    expect(container.querySelector('.where').textContent).toBe('/profile');
+  });
+
+  it("a failed Remove offers Try again in its toast, which removes again without asking twice", async () => {
+    api.removeFriend.mockRejectedValueOnce(new Error('offline'));
+    await mount();
+    await act(async () => button('Remove friend').click());
+    await act(async () => [...document.querySelectorAll('.save-sheet-actions button')].pop().click());
+    const [message, opts] = toastShow.mock.calls.at(-1);
+    expect(message).toContain("Couldn't remove");
+    expect(opts.actionLabel).toBe('Try again');
+    await act(async () => opts.onAction());
+    expect(api.removeFriend).toHaveBeenCalledTimes(2);
+    expect(document.querySelector('.save-sheet-actions')).toBeNull();
     expect(container.querySelector('.where').textContent).toBe('/profile');
   });
 

@@ -53,7 +53,7 @@ export default function LocationAlwaysStep({ onDone }) {
         Turn this on and Mapr keeps learning even when the app is closed -- so the moment you land somewhere new,
         it's already building picks for that city instead of starting from scratch when you open the app.
       </p>
-      {err && <ErrorNotice compact message={err} />}
+      {err && <ErrorNotice compact message={err} onRetry={enable} />}
       <button type="button" className="btn btn-primary btn-block" onClick={enable} disabled={enabling}>
         {enabling ? 'Enabling…' : 'Always Allow Location'}
       </button>

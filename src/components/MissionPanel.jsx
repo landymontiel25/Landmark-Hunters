@@ -8,6 +8,7 @@ import { friendlyError } from '../lib/friendlyError';
 import { TargetIcon } from './HeadingIcons';
 import MissionComplete from './MissionComplete';
 import { checksInAnywhere } from '../lib/admins';
+import ErrorNotice from './ErrorNotice';
 
 // A landmark's mission (lib/missions.js), shown after a check-in is posted
 // (CheckInReview) and on the landmark page. `checkedInAt` (ms) is this
@@ -39,6 +40,12 @@ export default function MissionPanel({ landmark, checkedInAt = null, checkedIn =
   const [busy, setBusy] = useState(false);
   const [pendingTap, setPendingTap] = useState(null);
   const [note, setNote] = useState(null);
+  // What Try again re-runs for a note that's a failed save or check.
+  const [noteRetry, setNoteRetry] = useState(null);
+  const fail = (message, again) => {
+    setNote(message);
+    setNoteRetry(() => again);
+  };
   // The "Mission completed" moment, shown once when a mission is finished here.
   const [celebrate, setCelebrate] = useState(null);
   const endCelebrate = useCallback(() => setCelebrate(null), []);
@@ -96,11 +103,12 @@ export default function MissionPanel({ landmark, checkedInAt = null, checkedIn =
     if (busy || queued) return;
     if (offline) {
       setBusy(true);
+      setNote(null);
       try {
         await queueMissionAnswer({ uid, landmark, answer: i });
         setQueued({ picked: i, at: Date.now() });
       } catch (e) {
-        setNote(friendlyError(e, "Couldn't save your answer. Try again."));
+        fail(friendlyError(e, "Couldn't save your answer."), () => answer(i));
       } finally {
         setBusy(false);
       }
@@ -118,7 +126,7 @@ export default function MissionPanel({ landmark, checkedInAt = null, checkedIn =
       if (result.correct) setCelebrate({ points: out.awarded || 0 });
       onTrivia?.({ status: 'answered', result });
     } catch (e) {
-      setNote(friendlyError(e, "Couldn't check your answer. Try again."));
+      fail(friendlyError(e, "Couldn't check your answer."), () => answer(i));
       onTrivia?.({ status: 'error' });
     } finally {
       setPendingTap(null);
@@ -133,19 +141,36 @@ export default function MissionPanel({ landmark, checkedInAt = null, checkedIn =
     // Today's check-in starts the visit; after an earlier day's check-in,
     // the visit starts with this tap, so the photo must be taken from here on.
     const visitStart = Number.isFinite(checkedInAt) ? checkedInAt : Date.now();
+    let shot = null;
     try {
-      const shot = await takeMissionPhoto();
+      shot = await takeMissionPhoto();
       if (!shot) return;
       const verdict = checkMissionPhoto({ landmark, checkedInAt: visitStart, photo: shot.photo, fileTime: shot.fileTime, device: shot.device, anywhere: checksInAnywhere(user) });
       if (!verdict.ok) {
-        setNote(verdict.message);
+        fail(verdict.message, null);
         return;
       }
       // Checked against the mission in the background: it carries on after
       // this screen closes, and waits for signal when there's none.
       await queueMissionPhoto({ uid, landmark, file: shot.file });
     } catch (e) {
-      setNote(friendlyError(e, "Couldn't use that photo. Try again."));
+      // A photo that passed but didn't save is sent again as is; one that
+      // couldn't be taken opens the camera again.
+      const file = shot?.file;
+      fail(friendlyError(e, "Couldn't use that photo."), file ? () => requeue(file) : shoot);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const requeue = async (file) => {
+    if (busy) return;
+    setBusy(true);
+    setNote(null);
+    try {
+      await queueMissionPhoto({ uid, landmark, file });
+    } catch (e) {
+      fail(friendlyError(e, "Couldn't use that photo."), () => requeue(file));
     } finally {
       setBusy(false);
     }
@@ -238,6 +263,8 @@ export default function MissionPanel({ landmark, checkedInAt = null, checkedIn =
             <li key={l}>{l}</li>
           ))}
         </ul>
+      ) : shownNote && noteRetry ? (
+        <ErrorNotice compact message={shownNote} onRetry={busy ? undefined : noteRetry} />
       ) : (
         shownNote && (
           <p className="mission-note" role="alert">

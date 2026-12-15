@@ -3,6 +3,7 @@ import { useToast } from '../lib/ToastContext';
 import { friendlyError } from '../lib/friendlyError';
 import { shareCommunityPhoto, rememberPhotoOfferDeclined, claimCommunityPhotoBonus, COMMUNITY_PHOTO_BONUS } from '../lib/communityPhotos';
 import { primePlacePhoto } from '../lib/placePhoto';
+import ErrorNotice from './ErrorNotice';
 
 // "Can we use your photo as the public picture?" A place with no picture of
 // its own (and none Google can match) asks the first user who submits a
@@ -17,6 +18,12 @@ export default function PhotoOfferCard({ landmark, regionId, uid, photoUrl, onDo
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  // What Try again re-runs: the share that failed.
+  const [retry, setRetry] = useState(null);
+  const fail = (message, again) => {
+    setError(message);
+    setRetry(() => again);
+  };
   // "No thanks" first offers the +10 picture; a second "No thanks" ends it.
   const [step, setStep] = useState('offer');
 
@@ -34,7 +41,7 @@ export default function PhotoOfferCard({ landmark, regionId, uid, photoUrl, onDo
       }
       onDone(won);
     } catch (e) {
-      setError(friendlyError(e, "Couldn't share your photo. Try again."));
+      fail(friendlyError(e, "Couldn't share your photo."), yes);
       setBusy(false);
     }
   };
@@ -52,10 +59,29 @@ export default function PhotoOfferCard({ landmark, regionId, uid, photoUrl, onDo
   const another = async () => {
     setBusy(true);
     setError(null);
+    let url = null;
     try {
-      const url = await onTakeAnother();
-      if (!url) return;
-      const won = await shareCommunityPhoto({ region: regionId, id: landmark.id, url, uid });
+      url = await onTakeAnother();
+    } catch (e) {
+      fail(friendlyError(e, "Couldn't use that photo."), another);
+      setBusy(false);
+      return;
+    }
+    if (!url) {
+      setBusy(false);
+      return;
+    }
+    await shareAnother(url);
+  };
+
+  // The new picture is saved by now: a failure here retries the share with
+  // it, without asking for another photo (and, once shared, only the bonus).
+  const shareAnother = async (url, shared = false) => {
+    setBusy(true);
+    setError(null);
+    let won = shared;
+    try {
+      if (!won) won = await shareCommunityPhoto({ region: regionId, id: landmark.id, url, uid });
       if (!won) {
         rememberPhotoOfferDeclined(uid, regionId, landmark.id);
         toast?.show('Someone shared a photo of this place just before you. Thanks anyway!', { tone: 'info', durationMs: 4000 });
@@ -72,7 +98,7 @@ export default function PhotoOfferCard({ landmark, regionId, uid, photoUrl, onDo
       );
       onDone(true);
     } catch (e) {
-      setError(friendlyError(e, "Couldn't use that photo. Try again."));
+      fail(friendlyError(e, "Couldn't use that photo."), () => shareAnother(url, won));
     } finally {
       setBusy(false);
     }
@@ -86,7 +112,7 @@ export default function PhotoOfferCard({ landmark, regionId, uid, photoUrl, onDo
           No problem. Take a picture of {landmark.name} without your face in it, and we'll give you {COMMUNITY_PHOTO_BONUS} extra points
           when it becomes the public picture.
         </p>
-        {error && <p className="tag tag-error" role="alert">{error}</p>}
+        {error && <ErrorNotice compact message={error} onRetry={busy ? undefined : retry} />}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={another}>
             {busy ? 'Sharing…' : `I'll take another picture · +${COMMUNITY_PHOTO_BONUS} pts`}
@@ -113,7 +139,7 @@ export default function PhotoOfferCard({ landmark, regionId, uid, photoUrl, onDo
         decoding="async"
         style={{ width: 120, height: 120, objectFit: 'cover', borderRadius: 10, display: 'block', marginBottom: 12 }}
       />
-      {error && <p className="tag tag-error" role="alert">{error}</p>}
+      {error && <ErrorNotice compact message={error} onRetry={busy ? undefined : retry} />}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={yes}>
           {busy ? 'Sharing…' : 'Yes, use my photo'}

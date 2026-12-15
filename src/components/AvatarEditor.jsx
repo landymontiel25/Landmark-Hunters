@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AVATAR_SIZE, clampOffset, cropRect, removeAvatar, saveAvatar } from '../lib/avatar';
+import ErrorNotice from './ErrorNotice';
 
 const VIEW = 260; // the squircle frame, in screen px
 
@@ -16,6 +17,12 @@ export default function AvatarEditor({ uid, hasPhoto, onClose, onSaved, onStage 
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // What Try again re-runs for the current error (null: nothing to retry).
+  const [retry, setRetry] = useState(null);
+  const fail = (message, again) => {
+    setError(message);
+    setRetry(() => again);
+  };
   const cameraRef = useRef(null);
   const libraryRef = useRef(null);
   const pointers = useRef(new Map());
@@ -31,7 +38,7 @@ export default function AvatarEditor({ uid, hasPhoto, onClose, onSaved, onStage 
   const open = (file) => {
     if (!file) return;
     if (!/^image\//.test(file.type)) {
-      setError('That file is not a photo.');
+      fail('That file is not a photo.', null);
       return;
     }
     const url = URL.createObjectURL(file);
@@ -40,9 +47,9 @@ export default function AvatarEditor({ uid, hasPhoto, onClose, onSaved, onStage 
       setImg({ el, url, width: el.naturalWidth, height: el.naturalHeight });
       setZoom(1);
       setPos({ x: 0, y: 0 });
-      setError('');
+      fail('', null);
     };
-    el.onerror = () => setError("Couldn't open that photo. Try another one.");
+    el.onerror = () => fail("Couldn't open that photo. Try again, or pick another one.", () => open(file));
     el.src = url;
   };
 
@@ -79,7 +86,7 @@ export default function AvatarEditor({ uid, hasPhoto, onClose, onSaved, onStage 
 
   const save = async () => {
     setBusy(true);
-    setError('');
+    fail('', null);
     try {
       const { sx, sy, side } = cropRect(img, VIEW, zoom, pos.x, pos.y);
       const canvas = document.createElement('canvas');
@@ -98,7 +105,7 @@ export default function AvatarEditor({ uid, hasPhoto, onClose, onSaved, onStage 
       onClose();
     } catch (e) {
       console.error('Avatar save failed:', e?.code, e?.message);
-      setError("Couldn't save your picture. Check your connection and try again.");
+      fail("Couldn't save your picture. Check your connection and try again.", save);
       setBusy(false);
     }
   };
@@ -110,12 +117,13 @@ export default function AvatarEditor({ uid, hasPhoto, onClose, onSaved, onStage 
       return;
     }
     setBusy(true);
+    fail('', null);
     try {
       await removeAvatar(uid);
       onSaved?.(null);
       onClose();
     } catch {
-      setError("Couldn't remove it. Try again.");
+      fail("Couldn't remove it.", remove);
       setBusy(false);
     }
   };
@@ -178,11 +186,14 @@ export default function AvatarEditor({ uid, hasPhoto, onClose, onSaved, onStage 
             </button>
           </>
         )}
-        {error && (
-          <p className="avatar-error" role="alert">
-            {error}
-          </p>
-        )}
+        {error &&
+          (retry ? (
+            <ErrorNotice compact message={error} onRetry={busy ? undefined : retry} />
+          ) : (
+            <p className="avatar-error" role="alert">
+              {error}
+            </p>
+          ))}
         {/* The camera (front-facing) and the photo library, as iOS offers them. */}
         <input ref={cameraRef} type="file" accept="image/*" capture="user" hidden onChange={(e) => open(e.target.files?.[0])} />
         <input ref={libraryRef} type="file" accept="image/*" hidden onChange={(e) => open(e.target.files?.[0])} />

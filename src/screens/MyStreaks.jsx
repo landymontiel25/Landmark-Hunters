@@ -43,6 +43,7 @@ import { friendlyError } from '../lib/friendlyError';
 import { useToast } from '../lib/ToastContext';
 import { SkeletonList } from '../components/Skeleton';
 import MaprPickImage from '../components/MaprPickImage';
+import ErrorNotice from '../components/ErrorNotice';
 
 // Same verdict vocabulary every Mapr pick uses --
 // "would you go", not "how was it", since a shared card is often somewhere
@@ -91,7 +92,8 @@ function VoteCard({ streak, landmark, prompt, onVote, onError }) {
       // eslint-disable-next-line no-console -- worth having in the device
       // console if someone needs to debug a save that silently didn't work.
       console.error('Vote failed to save', landmark.id, verdict, e);
-      onError(friendlyError(e, `Couldn't save your vote for ${landmark.name} -- try again.`));
+      // The retry re-sends this same vote (the card may be gone by then).
+      onError({ message: friendlyError(e, `Couldn't save your vote for ${landmark.name}.`), retry: () => vote(verdict) });
     } finally {
       setBusy(false);
     }
@@ -156,13 +158,17 @@ function StreakDetail({ streak, onBack, onLeave }) {
   const [entries, setEntries] = useState({});
   const [freezeBusy, setFreezeBusy] = useState(false);
   const [freezeMsg, setFreezeMsg] = useState(null);
+  const [freezeErr, setFreezeErr] = useState(null);
   const [recoveryBusy, setRecoveryBusy] = useState(false);
   const [recoveryMsg, setRecoveryMsg] = useState(null);
+  const [recoveryErr, setRecoveryErr] = useState(null);
   // TEMPORARY: a one-off correction, not a normal capability -- see
   // api/reset-dual-streak.js's own note. Safe to remove once used.
   const [resetBusy, setResetBusy] = useState(false);
   const [resetMsg, setResetMsg] = useState(null);
+  const [resetErr, setResetErr] = useState(null);
   const [compat, setCompat] = useState(undefined); // undefined = loading
+  const [compatAttempt, setCompatAttempt] = useState(0);
   // Union of both members' REAL check-ins (not votes/ratings) -- the deck
   // skips anywhere either of you has actually been, since the point is
   // discovering places together, not rating somewhere you've already
@@ -183,6 +189,7 @@ function StreakDetail({ streak, onBack, onLeave }) {
   // have saved while this stays stuck showing stale/empty state, which
   // otherwise looks exactly like "nothing was saved" on the next reload.
   const [entriesError, setEntriesError] = useState(null);
+  const [entriesAttempt, setEntriesAttempt] = useState(0);
   // A vote failing to save has no card left to show an inline error on --
   // it's already gone from the row (see VoteCard's note) -- so it lands
   // here instead, above the deck.
@@ -215,7 +222,7 @@ function StreakDetail({ streak, onBack, onLeave }) {
       console.error("Today's streak entries failed to load", e);
       setEntriesError(friendlyError(e, "Couldn't load today's ratings."));
     });
-  }, [streak.id, today]);
+  }, [streak.id, today, entriesAttempt]);
 
   const partnerUid = (streak.memberIds || []).find((uid) => uid !== user.uid);
   const partnerName = streak.memberNames?.[partnerUid] || 'A traveler';
@@ -225,7 +232,7 @@ function StreakDetail({ streak, onBack, onLeave }) {
     computeCompatibility(user.uid, partnerUid)
       .then(setCompat)
       .catch(() => setCompat(null));
-  }, [user.uid, partnerUid]);
+  }, [user.uid, partnerUid, compatAttempt]);
 
   useEffect(() => {
     if (!streak.cityId) return;
@@ -339,11 +346,12 @@ function StreakDetail({ streak, onBack, onLeave }) {
   const handleFreeze = async () => {
     setFreezeBusy(true);
     setFreezeMsg(null);
+    setFreezeErr(null);
     try {
       const r = await spendFreeze(streak.id);
       setFreezeMsg(r.alreadyFrozen ? "Today's already frozen." : `Freeze used -- ${r.freezesLeft} left this month.`);
     } catch (e) {
-      setFreezeMsg(friendlyError(e, "Couldn't use a freeze. Try again."));
+      setFreezeErr(friendlyError(e, "Couldn't use a freeze."));
     } finally {
       setFreezeBusy(false);
     }
@@ -352,11 +360,12 @@ function StreakDetail({ streak, onBack, onLeave }) {
   const handleRecovery = async () => {
     setRecoveryBusy(true);
     setRecoveryMsg(null);
+    setRecoveryErr(null);
     try {
       const r = await completeRecoveryMission(streak.id);
       setRecoveryMsg(r.ok ? `Recovered! Back to a ${r.count}-day streak.` : r.error);
     } catch (e) {
-      setRecoveryMsg(friendlyError(e, "Couldn't complete the recovery mission. Try again."));
+      setRecoveryErr(friendlyError(e, "Couldn't complete the recovery mission."));
     } finally {
       setRecoveryBusy(false);
     }
@@ -367,13 +376,18 @@ function StreakDetail({ streak, onBack, onLeave }) {
       `Reset the current streak with @${partnerName} to 0? This can't be undone (your best streak is kept). Type RESET to confirm.`
     );
     if (typed?.trim().toUpperCase() !== 'RESET') return;
+    await doReset();
+  };
+  // Already confirmed: Try again after a failure re-sends the reset as is.
+  const doReset = async () => {
     setResetBusy(true);
     setResetMsg(null);
+    setResetErr(null);
     try {
       await resetDualStreak(streak.id, 'RESET');
       setResetMsg('Reset to 0.');
     } catch (e) {
-      setResetMsg(friendlyError(e, "Couldn't reset that streak. Try again."));
+      setResetErr(friendlyError(e, "Couldn't reset that streak."));
     } finally {
       setResetBusy(false);
     }
@@ -415,6 +429,7 @@ function StreakDetail({ streak, onBack, onLeave }) {
               {recoveryMsg}
             </p>
           )}
+          {recoveryErr && <ErrorNotice compact message={recoveryErr} onRetry={handleRecovery} />}
         </div>
       )}
 
@@ -422,8 +437,8 @@ function StreakDetail({ streak, onBack, onLeave }) {
         <span>Today's 3 shared landmarks</span>
         <span className="tag" style={{ fontSize: '0.68rem' }}>{region ? region.name : 'Finding your city…'}</span>
       </p>
-      {entriesError && <p className="mapr-pick-error" style={{ margin: '0 0 10px' }}>{'\u{26A0}\u{FE0F}'} {entriesError}</p>}
-      {voteError && <p className="mapr-pick-error" style={{ margin: '0 0 10px' }}>{'\u{26A0}\u{FE0F}'} {voteError}</p>}
+      {entriesError && <ErrorNotice compact message={entriesError} onRetry={() => setEntriesAttempt((n) => n + 1)} />}
+      {voteError && <ErrorNotice compact message={voteError.message} onRetry={voteError.retry} />}
       {!streak.cityId ? (
         <SkeletonList count={1} label="Finding your city" />
       ) : visitedIds === undefined ? (
@@ -512,6 +527,7 @@ function StreakDetail({ streak, onBack, onLeave }) {
           {freezeMsg}
         </p>
       )}
+      {freezeErr && <ErrorNotice compact message={freezeErr} onRetry={handleFreeze} />}
 
       {/* TEMPORARY: a one-off correction, not a normal capability -- see
           api/reset-dual-streak.js's own note. Safe to remove once used. */}
@@ -525,6 +541,7 @@ function StreakDetail({ streak, onBack, onLeave }) {
           {resetMsg}
         </p>
       )}
+      {resetErr && <ErrorNotice compact message={resetErr} onRetry={doReset} />}
 
       <p className="screen-subtitle" style={{ marginBottom: 0 }}>
         {since(streak.createdAt) || 'Just started'}. The day counts once you're both fully rated and guessed on all 3.
@@ -538,9 +555,7 @@ function StreakDetail({ streak, onBack, onLeave }) {
           Loading…
         </p>
       ) : compat === null ? (
-        <p className="screen-subtitle" style={{ margin: 0 }}>
-          Couldn't load a compatibility score right now.
-        </p>
+        <ErrorNotice compact message="Couldn't load a compatibility score right now." onRetry={() => setCompatAttempt((n) => n + 1)} />
       ) : compat.score === null ? (
         <p className="screen-subtitle" style={{ margin: 0 }}>
           Rate {COMPATIBILITY_MIN_SHARED_DISPLAY - compat.sharedCount} more of the same places to unlock a
@@ -616,9 +631,11 @@ function SoloStreakDetail({ streak, onBack, onInvite }) {
   const [entryDay, setEntryDay] = useState(null);
   const [freezeBusy, setFreezeBusy] = useState(false);
   const [freezeMsg, setFreezeMsg] = useState(null);
+  const [freezeErr, setFreezeErr] = useState(null);
   const [visitedIds, setVisitedIds] = useState(undefined);
   const [optimisticRatings, setOptimisticRatings] = useState({});
   const [entriesError, setEntriesError] = useState(null);
+  const [entriesAttempt, setEntriesAttempt] = useState(0);
   const [voteError, setVoteError] = useState(null);
   const [closeMsg, setCloseMsg] = useState(null);
   // Every answer on today's cards also teaches Mapr (pickVotes), like any
@@ -660,7 +677,7 @@ function SoloStreakDetail({ streak, onBack, onInvite }) {
       console.error("Today's solo streak entry failed to load", e);
       setEntriesError(friendlyError(e, "Couldn't load today's ratings."));
     });
-  }, [streak.id, today]);
+  }, [streak.id, today, entriesAttempt]);
 
   useEffect(() => {
     setVisitedIds(undefined);
@@ -743,7 +760,7 @@ function SoloStreakDetail({ streak, onBack, onInvite }) {
       await setSoloStreakCity(streak.id, target, { pinned: !auto });
       pickedCityRef.current = target;
     } catch (e) {
-      setVoteError(friendlyError(e, "Couldn't change the city. Try again."));
+      setVoteError({ message: friendlyError(e, "Couldn't change the city."), retry: () => chooseCity(value) });
     } finally {
       setCityBusy(false);
     }
@@ -827,11 +844,12 @@ function SoloStreakDetail({ streak, onBack, onInvite }) {
   const handleFreeze = async () => {
     setFreezeBusy(true);
     setFreezeMsg(null);
+    setFreezeErr(null);
     try {
       const r = await spendSoloFreeze();
       setFreezeMsg(r.alreadyFrozen ? "Today's already frozen." : `Freeze used -- ${r.freezesLeft} left this month.`);
     } catch (e) {
-      setFreezeMsg(friendlyError(e, "Couldn't use a freeze. Try again."));
+      setFreezeErr(friendlyError(e, "Couldn't use a freeze."));
     } finally {
       setFreezeBusy(false);
     }
@@ -870,8 +888,8 @@ function SoloStreakDetail({ streak, onBack, onInvite }) {
           onChange={chooseCity}
         />
       )}
-      {entriesError && <p className="mapr-pick-error" style={{ margin: '0 0 10px' }}>{'\u{26A0}\u{FE0F}'} {entriesError}</p>}
-      {voteError && <p className="mapr-pick-error" style={{ margin: '0 0 10px' }}>{'\u{26A0}\u{FE0F}'} {voteError}</p>}
+      {entriesError && <ErrorNotice compact message={entriesError} onRetry={() => setEntriesAttempt((n) => n + 1)} />}
+      {voteError && <ErrorNotice compact message={voteError.message} onRetry={voteError.retry} />}
       {!streak.cityId ? (
         <SkeletonList count={1} label="Finding your city" />
       ) : visitedIds === undefined || answered === undefined ? (
@@ -909,6 +927,7 @@ function SoloStreakDetail({ streak, onBack, onInvite }) {
           {freezeMsg}
         </p>
       )}
+      {freezeErr && <ErrorNotice compact message={freezeErr} onRetry={handleFreeze} />}
 
       <div style={{ marginTop: 16, padding: 12, borderRadius: 10, border: '1px dashed var(--border-default)' }}>
         <p style={{ margin: '0 0 8px', fontWeight: 700 }}>{'\u{1F465}'} Add a friend to turn this into a dual streak.</p>
@@ -940,17 +959,21 @@ function StartStreakPicker({ existingPartnerUids, onStarted, onCancel }) {
   const noFriends = friendsKnown && friendUids.size === 0;
   const [friends, setFriends] = useState(null);
   const [loadError, setLoadError] = useState(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [busyUid, setBusyUid] = useState(null);
   const [err, setErr] = useState(null);
+  // The friend whose streak failed to start, for Try again.
+  const [failedPick, setFailedPick] = useState(null);
 
   useEffect(() => {
+    setLoadError(null);
     listFriends(user.uid)
       .then(setFriends)
       .catch((e) => {
         setFriends([]);
         setLoadError(e);
       });
-  }, [user.uid]);
+  }, [user.uid, loadAttempt]);
 
   const pick = async (f) => {
     setBusyUid(f.friend);
@@ -959,7 +982,8 @@ function StartStreakPicker({ existingPartnerUids, onStarted, onCancel }) {
       const s = await startStreakWith({ uid: f.friend, name: f.friendName });
       onStarted(s.id);
     } catch (e) {
-      setErr(friendlyError(e, "Couldn't start a streak. Try again."));
+      setFailedPick(f);
+      setErr(friendlyError(e, "Couldn't start a streak."));
     } finally {
       setBusyUid(null);
     }
@@ -978,9 +1002,14 @@ function StartStreakPicker({ existingPartnerUids, onStarted, onCancel }) {
       ) : friends === null ? (
         <SkeletonList count={3} label="Loading your friends" />
       ) : loadError ? (
-        <p className="screen-subtitle" style={{ margin: 0 }}>
-          {friendlyError(loadError, "Couldn't load your friends.")}
-        </p>
+        <ErrorNotice
+          compact
+          message={friendlyError(loadError, "Couldn't load your friends.")}
+          onRetry={() => {
+            setFriends(null);
+            setLoadAttempt((n) => n + 1);
+          }}
+        />
       ) : friends.length === 0 ? (
         <NoFriendsYet>Add a friend from Profile, then come back here to start a streak together.</NoFriendsYet>
       ) : available.length === 0 ? (
@@ -1002,11 +1031,7 @@ function StartStreakPicker({ existingPartnerUids, onStarted, onCancel }) {
           </button>
         ))
       )}
-      {err && (
-        <p className="screen-subtitle" style={{ marginTop: 8, marginBottom: 0 }}>
-          {err}
-        </p>
-      )}
+      {err && <ErrorNotice compact message={err} onRetry={failedPick ? () => pick(failedPick) : undefined} />}
       <button type="button" className="btn btn-ghost btn-block" style={{ marginTop: 16 }} onClick={onCancel}>
         Cancel
       </button>
@@ -1053,6 +1078,7 @@ export default function MyStreaks() {
   const [picking, setPicking] = useState(false);
   const [soloStreak, setSoloStreak] = useState(null);
   const [soloError, setSoloError] = useState(null);
+  const [soloAttempt, setSoloAttempt] = useState(0);
 
   // Created (and, for anyone with a pre-existing streak, seeded from real
   // history rather than reset to 0) the first time this screen loads for
@@ -1066,6 +1092,7 @@ export default function MyStreaks() {
     // hands it to nobody, so every visit to this screen left a live
     // Firestore listener behind.
     let unsubscribe = null;
+    setSoloError(null);
     const subscribe = () => {
       if (cancelled || unsubscribe) return;
       unsubscribe = subscribeMySoloStreak(user.uid, setSoloStreak, (e) => {
@@ -1088,7 +1115,7 @@ export default function MyStreaks() {
       if (unsubscribe) unsubscribe();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per account, not on every myUsername change
-  }, [firebaseEnabled, user?.uid]);
+  }, [firebaseEnabled, user?.uid, soloAttempt]);
 
   if (!firebaseEnabled || !user) {
     return (
@@ -1112,7 +1139,7 @@ export default function MyStreaks() {
     try {
       await leaveStreak(id);
     } catch (e) {
-      toast?.show(friendlyError(e, "Couldn't leave the streak. Try again."));
+      toast?.show(friendlyError(e, "Couldn't leave the streak."), { actionLabel: 'Try again', onAction: () => handleLeave(id) });
     }
   };
 
@@ -1156,9 +1183,13 @@ export default function MyStreaks() {
       ) : tab === 'solo' ? (
         !soloStreak ? (
           <div className="card section">
-            <p className="screen-subtitle" style={{ margin: 0 }}>
-              {soloError ? soloError : 'Loading your solo streak…'}
-            </p>
+            {soloError ? (
+              <ErrorNotice compact message={soloError} onRetry={() => setSoloAttempt((n) => n + 1)} />
+            ) : (
+              <p className="screen-subtitle" style={{ margin: 0 }}>
+                Loading your solo streak…
+              </p>
+            )}
           </div>
         ) : (
           <SoloStreakDetail streak={soloStreak} onBack={null} onInvite={() => setPicking(true)} />

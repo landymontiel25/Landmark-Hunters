@@ -45,6 +45,7 @@ vi.mock('../lib/haptics', () => ({ success: () => hapticSuccess() }));
 
 import CheckInReview from './CheckInReview';
 import { submitReview } from '../lib/reviews';
+import { pickPhoto } from '../lib/imageUtils';
 
 describe('CheckInReview with a pre-picked tier (Mapr "How was it?")', () => {
   it('leaves Post enabled when the tier is already selected', async () => {
@@ -130,6 +131,24 @@ describe('CheckInReview background save errors', () => {
     await act(async () => rejectSave(new Error('offline')));
     expect(container.textContent).toContain('Place B');
     expect(container.textContent).not.toContain("couldn't save");
+  });
+});
+
+describe('CheckInReview photo picker errors', () => {
+  it("a photo that couldn't be used has Try again, which opens the picker again", async () => {
+    pickPhoto.mockReset();
+    pickPhoto.mockRejectedValueOnce(new Error('denied')).mockResolvedValue(null);
+    checkInState.justCheckedIn = { id: 'lmP', name: 'Place P', region: 'r', categories: ['food'] };
+    checkInState.checkInOptions = { ratingOnly: false, requireComment: false };
+    ratingsState.myReviews = {};
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    await act(async () => createRoot(container).render(<CheckInReview />));
+    await act(async () => [...container.querySelectorAll('button')].find((b) => b.textContent.includes('Add photo')).click());
+    expect(container.textContent).toContain("Couldn't use that photo");
+    const retry = [...container.querySelectorAll('button')].find((b) => /try again/i.test(b.textContent));
+    await act(async () => retry.click());
+    expect(pickPhoto).toHaveBeenCalledTimes(2);
   });
 });
 

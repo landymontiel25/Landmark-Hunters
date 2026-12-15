@@ -19,7 +19,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const PICKED = new Blob(['jpeg'], { type: 'image/jpeg' });
 const PUB = { uid: 'u1', username: 'ann', displayName: 'Ann', bio: '', avatarURL: null, travelPrefs: ['food'] };
 
-async function render({ user = { uid: 'u1', email: 'a@b.co' }, isGuest = false, pub = PUB, taken = new Set(), suggestions = [] } = {}) {
+async function render({ user = { uid: 'u1', email: 'a@b.co' }, isGuest = false, pub = PUB, taken = new Set(), suggestions = [], available = null } = {}) {
   const setUsername = vi.fn(async (name) => name);
   const saveProfileDetails = vi.fn(async () => {});
   const suggestUsernames = vi.fn(async () => suggestions);
@@ -30,7 +30,7 @@ async function render({ user = { uid: 'u1', email: 'a@b.co' }, isGuest = false, 
   vi.doMock('../lib/friends', async () => ({
     ...(await vi.importActual('../lib/friends')),
     getUserProfile: async () => pub,
-    isUsernameAvailable: async (name) => !taken.has(name),
+    isUsernameAvailable: available || (async (name) => !taken.has(name)),
     suggestUsernames,
   }));
   vi.doMock('../lib/editProfile', async () => ({ ...(await vi.importActual('../lib/editProfile')), saveProfileDetails }));
@@ -90,6 +90,20 @@ async function waitForCheck() {
 }
 
 describe('Edit Profile', () => {
+  it("a name check that failed has Try again, which checks the same name again", async () => {
+    const available = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(true);
+    await render({ available });
+    await type($('#ep-handle'), 'annie');
+    await waitForCheck();
+    expect(container.textContent).toContain("Couldn't check that name");
+    const retry = [...container.querySelectorAll('button')].find((b) => /try again/i.test(b.textContent));
+    await click(retry);
+    await waitForCheck();
+    expect(available).toHaveBeenCalledTimes(2);
+    expect(available.mock.calls[1][0]).toBe('annie');
+    expect(container.textContent).toContain('@annie is free.');
+  });
+
   it('shows the fields in order, with Save off until something changes', async () => {
     await render();
     const labels = [...container.querySelectorAll('.ep-label')].map((l) => l.textContent);

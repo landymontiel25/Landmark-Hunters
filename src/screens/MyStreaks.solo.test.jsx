@@ -254,4 +254,29 @@ describe('MyStreaks - solo streak', () => {
     const fresh = pool.slice(-3).map((id) => getRegion('miami').landmarks.find((l) => l.id === id).name);
     expect(names.sort()).toEqual(fresh.sort());
   });
+
+  it('a vote that failed to save has Try again, which sends the same vote again', async () => {
+    submitSoloCardRatingMock.mockRejectedValueOnce(new Error('offline'));
+    await render();
+    const voteBtn = container.querySelector('.mapr-pick-vote.love');
+    await act(async () => voteBtn.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(container.textContent).toContain("Couldn't save your vote");
+    const retry = [...container.querySelectorAll('button')].find((b) => /try again/i.test(b.textContent));
+    await act(async () => retry.click());
+    expect(submitSoloCardRatingMock).toHaveBeenCalledTimes(2);
+    expect(submitSoloCardRatingMock.mock.calls[1]).toEqual(submitSoloCardRatingMock.mock.calls[0]);
+    expect(container.textContent).not.toContain("Couldn't save your vote");
+  });
+
+  it('a freeze that failed has Try again, which spends it again', async () => {
+    spendSoloFreezeMock.mockRejectedValueOnce(new Error('offline'));
+    await render();
+    const freeze = [...container.querySelectorAll('button')].find((b) => b.textContent.includes('Use a Freeze'));
+    await act(async () => freeze.click());
+    expect(container.textContent).toContain("Couldn't use a freeze");
+    const retry = [...container.querySelectorAll('button')].find((b) => /try again/i.test(b.textContent));
+    await act(async () => retry.click());
+    expect(spendSoloFreezeMock).toHaveBeenCalledTimes(2);
+    expect(container.textContent).toContain('Freeze used');
+  });
 });

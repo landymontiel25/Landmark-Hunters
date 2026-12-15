@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useTrip } from '../lib/TripContext';
@@ -137,6 +137,8 @@ function FavoriteSection({ landmark, regionId }) {
   const saved = getFavorite(regionId, landmark.id);
   const [draft, setDraft] = useState(null);
   const [busy, setBusy] = useState(false);
+  // The latest state and saves, for a failure toast's Try again.
+  const latestRef = useRef(null);
   const note = draft ?? saved?.note ?? '';
   const dirty = on && draft !== null && draft !== (saved?.note || '');
 
@@ -150,7 +152,12 @@ function FavoriteSection({ landmark, regionId }) {
         await add({ region: regionId, id: landmark.id, name: landmark.name, lat: landmark.lat, lng: landmark.lng, note: draft || '' });
       }
     } catch {
-      toast?.show(`Couldn't ${on ? 'remove' : 'save'} ${landmark.name}. Try again.`);
+      const wasOn = on;
+      toast?.show(`Couldn't ${on ? 'remove' : 'save'} ${landmark.name}.`, {
+        actionLabel: 'Try again',
+        // Only if it's still as it was: it re-sends the same save or remove.
+        onAction: () => latestRef.current?.on === wasOn && latestRef.current.toggle(),
+      });
     } finally {
       setBusy(false);
     }
@@ -162,11 +169,12 @@ function FavoriteSection({ landmark, regionId }) {
       setDraft(null);
       toast?.show('Note saved.', { tone: 'success', durationMs: 2000 });
     } catch {
-      toast?.show("Couldn't save your note. Try again.");
+      toast?.show("Couldn't save your note.", { actionLabel: 'Try again', onAction: () => latestRef.current?.saveNote() });
     } finally {
       setBusy(false);
     }
   };
+  latestRef.current = { on, toggle, saveNote };
 
   if (!signedIn) {
     return (
@@ -215,6 +223,8 @@ export function ItinerarySheet({ landmark, regionId, onClose, head, before = nul
   const city = getRegion(regionId);
   const place = landmarkAsPlace(landmark, regionId);
   const [groups, setGroups] = useState(null);
+  // The latest groups and toggle, for a failure toast's Try again.
+  const latestRef = useRef(null);
 
   useEffect(() => {
     if (!user?.uid) return undefined;
@@ -258,9 +268,17 @@ export function ItinerarySheet({ landmark, regionId, onClose, head, before = nul
       else await removeGroupPlace(g, place.id);
     } catch {
       setGroups((cur) => cur.map((x) => (x.id === g.id ? g : x)));
-      toast?.show(`Couldn't update ${g.name}. Try again.`);
+      toast?.show(`Couldn't update ${g.name}.`, {
+        actionLabel: 'Try again',
+        // Only if that trip is still as it was: it re-sends the same change.
+        onAction: () => {
+          const cur = latestRef.current?.groups?.find((x) => x.id === g.id);
+          if (cur && groupOn(cur) === !add) latestRef.current.toggleGroup(cur);
+        },
+      });
     }
   };
+  latestRef.current = { groups, toggleGroup };
   const sortedGroups = [...(groups || [])].sort((a, b) => (b.regionId === regionId) - (a.regionId === regionId));
 
   const row = (key, text, sub, on, onClick) => (

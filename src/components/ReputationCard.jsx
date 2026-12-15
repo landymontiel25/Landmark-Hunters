@@ -3,6 +3,7 @@ import { getRegion } from '../data/regions';
 import { fetchReputationBoard, getReputation } from '../lib/reputationApi';
 import { badgeLabel, levelsOf } from '../lib/reputationLabels';
 import { SHOW_BADGES } from '../lib/featureFlags';
+import ErrorNotice from './ErrorNotice';
 
 // Your discoverer levels per city and badges (Phase 4), and the "Trusted
 // in {city}" board for `region`: people ranked by local reputation, with
@@ -12,6 +13,7 @@ export default function ReputationCard({ uid, region = null }) {
   const [rep, setRep] = useState(undefined);
   const [board, setBoard] = useState(null);
   const [boardFailed, setBoardFailed] = useState(false);
+  const [boardAttempt, setBoardAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -32,7 +34,7 @@ export default function ReputationCard({ uid, region = null }) {
     return () => {
       cancelled = true;
     };
-  }, [region]);
+  }, [region, boardAttempt]);
 
   const levels = levelsOf(rep);
   // Hidden for now with the rest of the badges (featureFlags.js).
@@ -60,7 +62,7 @@ export default function ReputationCard({ uid, region = null }) {
       {city && (
         <>
           <h4 style={{ margin: '10px 0 6px' }}>Trusted in {city}</h4>
-          {boardFailed && <p className="muted" style={{ fontSize: 13 }}>Couldn't load the board.</p>}
+          {boardFailed && <ErrorNotice compact message="Couldn't load the board." onRetry={() => setBoardAttempt((n) => n + 1)} />}
           {board?.length === 0 && <p className="muted" style={{ fontSize: 13, margin: 0 }}>No discoverers here yet. Share a tip to be the first.</p>}
           {board?.length > 0 && (
             <ol style={{ margin: 0, paddingLeft: 20 }}>

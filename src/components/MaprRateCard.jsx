@@ -6,6 +6,7 @@ import { useRatings } from '../lib/RatingsContext';
 import { TIERS } from '../lib/ratingFlow';
 import { landmarkForRating } from '../lib/placeLandmarks';
 import { friendlyError } from '../lib/friendlyError';
+import ErrorNotice from './ErrorNotice';
 
 // "How was it?" under a Mapr reply, when you told Mapr you just left a
 // place. One tap on a tier opens the usual rate prompt with that tier
@@ -18,6 +19,8 @@ export default function MaprRateCard({ place }) {
   const { myReviews } = useRatings();
   const [busyTier, setBusyTier] = useState(null);
   const [error, setError] = useState(null);
+  // The tier tapped when opening the rating failed, for Try again.
+  const [failedTier, setFailedTier] = useState(null);
   const [landmarkId, setLandmarkId] = useState(place.id || null);
   // Only a rating saved after this card appeared counts as done -- an older
   // one still gets the chance to update.
@@ -37,7 +40,8 @@ export default function MaprRateCard({ place }) {
       setLandmarkId(landmark.id);
       checkIn(landmark, { ratingOnly: true, requireComment: true, initialTier: tierId });
     } catch (e) {
-      setError(friendlyError(e, `Couldn't open a rating for ${place.name}. Try again.`));
+      setFailedTier(tierId);
+      setError(friendlyError(e, `Couldn't open a rating for ${place.name}.`));
     } finally {
       setBusyTier(null);
     }
@@ -55,7 +59,7 @@ export default function MaprRateCard({ place }) {
           </button>
         ))}
       </div>
-      {error && <p className="mapr-rate-error">{error}</p>}
+      {error && <ErrorNotice compact message={error} onRetry={busyTier || !failedTier ? undefined : () => rate(failedTier)} />}
     </div>
   );
 }

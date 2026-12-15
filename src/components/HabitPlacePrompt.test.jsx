@@ -9,6 +9,7 @@ let coords = { lat: 1, lng: 1 };
 let due = null;
 const reverseGeocodePlace = vi.fn();
 const findRelatedStop = vi.fn();
+const lookupPlace = vi.fn();
 
 vi.mock('../lib/AuthContext', () => ({ useAuth: () => ({ user: { uid: 'u1' } }) }));
 vi.mock('../lib/GeoContext', () => ({ useGeo: () => ({ coords }) }));
@@ -21,7 +22,7 @@ vi.mock('../lib/placeLookup', () => ({
   reverseGeocodePlace: (...a) => reverseGeocodePlace(...a),
   nearestRegionId: () => 'philly',
   placeId: () => 'p',
-  lookupPlace: vi.fn(),
+  lookupPlace: (...a) => lookupPlace(...a),
 }));
 vi.mock('../lib/geo', () => ({ distanceMeters: () => 1e9 }));
 vi.mock('../data/regions', () => ({ ALL_LANDMARKS: [] }));
@@ -47,6 +48,7 @@ afterEach(() => {
   document.body.innerHTML = '';
   reverseGeocodePlace.mockReset();
   findRelatedStop.mockReset();
+  lookupPlace.mockReset();
   due = null;
 });
 
@@ -95,5 +97,18 @@ describe('HabitPlacePrompt', () => {
     await rerender();
     expect(container.textContent).toContain('Gym');
     expect(container.textContent).not.toContain('Shooting Range');
+  });
+
+  it('Try again on a nearby stop that failed to add looks it up again', async () => {
+    findRelatedStop.mockResolvedValue({ name: 'Shooting Range', address: '1 Main St' });
+    lookupPlace.mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ lat: 1, lng: 1 });
+    due = { id: 'R', name: 'Dunkin', lat: 1, lng: 1, days: [1, 2, 3] };
+    await mount();
+    await act(async () => {});
+    await click('Add Shooting Range too');
+    expect(container.textContent).toContain("Couldn't add that one");
+    await click('Try again');
+    expect(lookupPlace).toHaveBeenCalledTimes(2);
+    expect(container.textContent).toContain('Added Shooting Range to your itinerary too');
   });
 });

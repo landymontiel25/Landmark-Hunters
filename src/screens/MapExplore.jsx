@@ -690,8 +690,16 @@ export default function MapExplore({ experiments = false }) {
         return;
       }
       groupOrder.current = ids;
-      reorderGroupLandmarks({ id: src.tripId }, ids).catch((e) => toast.show(friendlyError(e, "Couldn't save the new order. Try again.")));
+      saveGroupOrder(ids);
     };
+    // Try again re-sends this order, unless a newer one (Undo) replaced it.
+    const saveGroupOrder = (ids) =>
+      reorderGroupLandmarks({ id: src.tripId }, ids).catch((e) =>
+        toast.show(friendlyError(e, "Couldn't save the new order."), {
+          actionLabel: 'Try again',
+          onAction: () => groupOrder.current === ids && saveGroupOrder(ids),
+        })
+      );
     write(next, 'custom');
     toast.show(`Saved this order to ${tripRoute.name}.`, {
       tone: 'success',

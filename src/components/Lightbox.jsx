@@ -33,6 +33,8 @@ export default function Lightbox({ src, alt = 'Photo', credit = null, commonsCre
   // A photo that can't load says so in words instead of a broken-image icon
   // on a black screen.
   const [failedSrc, setFailedSrc] = useState(null);
+  // Bumped by Try again: a new key remounts the <img>, so it asks again.
+  const [loadAttempt, setLoadAttempt] = useState(0);
   // Held in a ref so a parent passing a fresh inline onClose each render
   // doesn't tear down and re-lock the page (and jump the scroll) every time.
   const onCloseRef = useRef(onClose);
@@ -207,11 +209,22 @@ export default function Lightbox({ src, alt = 'Photo', credit = null, commonsCre
         onTouchMove={(e) => e.preventDefault()}
       >
         {failedSrc === src ? (
-          <p className="lightbox-error" role="alert">
-            {'\u{1F4F7}'} This photo couldn't load. Check your connection and try again.
-          </p>
+          <div className="lightbox-error" role="alert">
+            <p>{'\u{1F4F7}'} This photo couldn't load. Check your connection and try again.</p>
+            <button
+              type="button"
+              className="lightbox-retry"
+              onClick={() => {
+                setFailedSrc(null);
+                setLoadAttempt((n) => n + 1);
+              }}
+            >
+              Try again
+            </button>
+          </div>
         ) : (
           <img
+            key={loadAttempt}
             ref={imgRef}
             src={src}
             alt={alt}
