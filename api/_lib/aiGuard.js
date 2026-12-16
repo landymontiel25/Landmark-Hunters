@@ -37,7 +37,7 @@ export async function guardAiRequest(req, res, { key, limit, windowMs, account: 
   if (scope) {
     const taken = await quota(scope, { uid: account.uid });
     if (!taken.ok) {
-      res.status(429).json({ code: 'daily-limit', error: quotaMessage(taken.reason, 'Mapr') });
+      res.status(429).json({ code: 'daily-limit', reason: taken.reason, error: quotaMessage(taken.reason, 'Mapr') });
       return null;
     }
   }

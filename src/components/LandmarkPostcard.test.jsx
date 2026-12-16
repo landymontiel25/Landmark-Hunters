@@ -7,6 +7,7 @@ vi.mock('../lib/placePhoto', () => ({
   peekPlacePhoto: () => undefined,
   loadPlacePhoto: (...a) => loadPlacePhoto(...a),
   placePhotoRetryInMs: () => 0,
+  placePhotoFailed: () => false,
   promotePlacePhoto: () => {},
   releasePlacePhoto: () => {},
   forgetPlacePhoto: () => {},

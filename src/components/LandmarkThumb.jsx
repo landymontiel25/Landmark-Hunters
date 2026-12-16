@@ -247,10 +247,11 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
 
   // No category icon, ever (owner, 2026-11-16): a quiet shimmer while the
   // photo is on its way, and only when there's nothing at all to show (no
-  // stored photo) and Google has none either, a plain "No photo yet". The shimmer stops once Google has answered, even while
-  // a retry after a pause is due (2026-12-08: a tile waiting out Google's
-  // daily cap shimmered for hours); a photo it finds later still shows.
-  const none = place.missing || place.answered || !placePhotoKey(source);
+  // stored photo) and Google has none either, a plain "No photo yet".
+  // 2026-12-15: a failure or a pause with a retry still due keeps the
+  // shimmer (a real cap now pauses for minutes, not hours), so a busy
+  // server never reads as "No photo yet".
+  const none = place.missing || !placePhotoKey(source);
   return (
     <div ref={place.ref} className={`landmark-thumb landmark-thumb-fallback photo-tile ${none ? 'is-none' : 'is-pending'}`} style={style}>
       {none && w >= 96 && <span className="no-image-label">No photo yet</span>}

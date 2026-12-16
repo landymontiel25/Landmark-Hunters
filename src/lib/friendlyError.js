@@ -112,6 +112,8 @@ export async function fetchJson(url, options, { timeoutMs = API_TIMEOUT_MS } = {
     else if (res.status === 404) err.userMessage = "That feature isn't available right now. Try again in a moment.";
     else if (res.ok) err.userMessage = 'We got an unexpected reply from the server. Try again in a moment.';
     if (data?.code) err.code = data.code;
+    // Whose limit a 429 'daily-limit' is ('user' | 'global' | 'unavailable').
+    if (typeof data?.reason === 'string') err.reason = data.reason;
     throw err;
   }
   return data;

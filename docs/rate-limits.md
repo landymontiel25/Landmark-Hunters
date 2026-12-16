@@ -41,9 +41,23 @@ midnight Pacific (when Google's quotas reset).
 | google-nearby | places-nearby | 150 | 30 | 5,000 |
 | google-directions | directions | 200 | 40 | 8,000 |
 
-If Firestore is down or `FIREBASE_SERVICE_ACCOUNT` is missing, quotas fail
-closed since 2026-11-23 (the billed call is refused with "isn't available
-right now") and log `usage_quota_error`. Scopes added then: `google-photos`
+Counting (2026-12-15): no transactions. Each count is a `FieldValue.increment`,
+checked against this instance's copy of the doc (re-read at most every 5 s
+per caller, 10 s for the global count) plus what this instance has added
+since; requests that arrive together share one read and one write. Exact
+within an instance; across instances a cap can overshoot by a few calls.
+Before, each call ran a read-then-write transaction on the caller's doc, and
+the app's 8 photo lookups at once aborted one another and were refused.
+A 429 `daily-limit` reply carries `reason` ('user', 'global' or
+'unavailable') so the app pauses only for a real cap.
+
+If Firestore is slow or down or `FIREBASE_SERVICE_ACCOUNT` is missing, a
+`usage_quota_error` line is logged. `google-photos` and `ai-ratings`
+(`failOpen` in `DAILY_QUOTAS`) then serve the call (2026-12-15: every list
+card asks for both; the burst limit still applies, and a count already
+known to be over its cap still blocks). Every other scope fails closed
+since 2026-11-23 (the billed call is refused with "isn't available right
+now"). Scopes added then: `google-photos`
 (api/place-photo.js, now behind guardBilledRequest) and `ai-photo` (the AI
 photo checks behind the photo bonus and photo missions, 30 per account and
 3,000 overall a day).

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { forgetPlacePhoto, loadPlacePhoto, peekPlacePhoto, placePhotoKey, placePhotoRetryInMs, promotePlacePhoto, releasePlacePhoto } from './placePhoto';
+import { forgetPlacePhoto, loadPlacePhoto, peekPlacePhoto, placePhotoFailed, placePhotoKey, placePhotoRetryInMs, promotePlacePhoto, releasePlacePhoto } from './placePhoto';
 
 // How many times a tile asks again after lookups were paused (401/429/503),
 // or after its own lookup failed (a 502, a timeout, a search that can't run
@@ -9,6 +9,12 @@ import { forgetPlacePhoto, loadPlacePhoto, peekPlacePhoto, placePhotoKey, placeP
 // final for now, and the tile says "No photo yet"; a Google photo found by a
 // later retry still swaps in.
 const MAX_PAUSE_RETRIES = 1;
+// A failed lookup (a transient 429/503, a 502, a timeout; not a pause and
+// not a definite none) is asked again whenever placePhoto.js says it may,
+// with no limit (2026-12-15): the tile shows its loading state meanwhile,
+// never "No photo yet", and placePhoto.js spaces the asks out (30 s, 1 min,
+// 2 min... 5 min).
+const MIN_FAILURE_WAIT_MS = 1000;
 
 /**
  * Google (or shared community) photo for a landmark with no image of its
@@ -32,7 +38,9 @@ const MAX_PAUSE_RETRIES = 1;
  * lookup is pending, a retry is due (at most MAX_PAUSE_RETRIES per landmark),
  * or it never runs. `answered` is true once the lookup has answered at all,
  * a retry still due included, so a tile can stop shimmering (2026-12-08).
- * Call onError from the <img> so a dead URL drops back to the placeholder.
+ * Call onError from the <img>: a Google URL that won't load is asked for
+ * once more (2026-12-15: it may have expired), then drops back to the
+ * placeholder.
  */
 export function usePlacePhoto(landmark, { enabled = true, lookup = true, priority = false } = {}) {
   const key = placePhotoKey(landmark);
@@ -42,6 +50,9 @@ export function usePlacePhoto(landmark, { enabled = true, lookup = true, priorit
   // Keyed, so a tile reused for another landmark doesn't start out broken.
   const [broken, setBroken] = useState({ key: null, url: null });
   const brokenUrl = broken.key === key ? broken.url : null;
+  // A Google URL that failed to load: asked for once more per landmark.
+  const [refetch, setRefetch] = useState({ key: null, n: -1 });
+  const refetchN = refetch.key === key ? refetch.n : -1;
 
   // On or near the screen: ask for this one first. A hint only; the answer
   // shows wherever the tile is.
@@ -72,10 +83,12 @@ export function usePlacePhoto(landmark, { enabled = true, lookup = true, priorit
     let retry = null;
     const settle = (photo) => {
       if (cancelled) return;
-      const wait = !photo && retries < MAX_PAUSE_RETRIES && placePhotoRetryInMs(landmark);
+      const failed = !photo && placePhotoFailed(landmark);
+      const wait = failed ? Math.max(MIN_FAILURE_WAIT_MS, placePhotoRetryInMs(landmark)) : !photo && retries < MAX_PAUSE_RETRIES && placePhotoRetryInMs(landmark);
       // A "no photo" while lookups are paused isn't final: it is asked again
-      // once they resume. Once the retries are used up it is.
-      setState({ key, photo, retry: !!wait });
+      // once they resume. Once the retries are used up it is. A failed
+      // lookup is always asked again.
+      setState({ key, n: retries, photo, retry: !!wait });
       if (wait) retry = setTimeout(() => setAttempt({ key, n: retries + 1 }), wait + 600);
     };
     const known = peekPlacePhoto(landmark);
@@ -98,6 +111,8 @@ export function usePlacePhoto(landmark, { enabled = true, lookup = true, priorit
   }, [active, key, attempt]);
 
   const settled = active && state.key === key;
+  // Waiting on the one fetch-again after a URL failed to load.
+  const refetching = refetchN >= 0 && !(settled && state.n >= refetchN);
   // Already in the cache (an earlier tile, the list's prefetch): shown on the
   // first render, before the effect above settles.
   const cached = active && !settled ? peekPlacePhoto(landmark) : undefined;
@@ -105,13 +120,19 @@ export function usePlacePhoto(landmark, { enabled = true, lookup = true, priorit
   const known = enabled && !lookup && key ? peekPlacePhoto(landmark) : null;
   const fetched = settled ? state.photo : cached || null;
   const photo = [fetched, known].find((p) => p && p.url !== brokenUrl) || null;
-  const missing = active && !photo && ((settled ? !state.retry : cached === null) || brokenUrl !== null);
+  const missing = active && !photo && !refetching && ((settled ? !state.retry : cached === null && !placePhotoFailed(landmark)) || brokenUrl !== null);
   const answered = active && (settled || cached !== undefined);
   const onError = () => {
     if (!photo) return;
     setBroken({ key, url: photo.url });
     // A shared photo that was taken down isn't kept for the next visit.
     if (photo.community) forgetPlacePhoto(landmark);
+    else if (active && refetchN < 0 && photo === fetched) {
+      // A Google URL may have expired: drop it and ask once more.
+      forgetPlacePhoto(landmark);
+      setRefetch({ key, n: retries + 1 });
+      setAttempt({ key, n: retries + 1 });
+    }
   };
   return { ref: setNode, photo, missing, answered, onError };
 }

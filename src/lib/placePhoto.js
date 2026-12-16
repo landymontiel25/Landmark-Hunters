@@ -21,14 +21,37 @@ import { displayPhotoUrl } from './commonsFilePath';
 // ('search-unavailable', Google's daily Text Search cap) is never kept and
 // never stays for long: before, those answers could leave tiles blank for
 // hours even for places whose Google place ID is known (Park City, Handle).
+//
+// A transient 429/503 is one request's problem (2026-12-15): the server's
+// daily-quota check could refuse a few of the 8 lookups at once with a 429
+// 'daily-limit' that only meant "Firestore was busy" ('unavailable'), and
+// that paused every photo on the device until the next hour, so the whole
+// Park City list went blank. Now only a real cap (the reply's `reason` is
+// 'user' or 'global') pauses everything, for CAP_PAUSE_MS; anything else is
+// asked again with a short jittered exponential backoff (RATE_BACKOFF_MS),
+// and a place that still fails answers "not yet" (placePhotoFailed), which
+// tiles show as loading and ask again, never as "No photo yet".
 
-const SUCCESS_TTL_MS = 2 * 60 * 60 * 1000;
+// How long a Google photo's URL is reused in memory. Google documents the
+// photoUri only as short-lived, and the edge may hand out a reply up to 4 h
+// old (s-maxage plus stale-while-revalidate in api/place-photo.js), so this
+// stays at 2 h; a URL that fails to load anyway is asked for once more
+// (usePlacePhoto). Never written to the device (Google's terms, above).
+export const GOOGLE_PHOTO_TTL_MS = 2 * 60 * 60 * 1000;
+const SUCCESS_TTL_MS = GOOGLE_PHOTO_TTL_MS;
 const FAILURE_TTL_MS = 5 * 60 * 1000;
+// A place whose lookup failed (not "no photo") is asked again after this
+// wait, doubling per failure in a row up to FAILURE_TTL_MS.
+const FIRST_FAILURE_WAIT_MS = 30_000;
 // 8 at once (was 6): the list asks for every place in it now, in order, and a
 // screen of cards fills in without waiting on a long queue (2026-12-08).
 const MAX_CONCURRENT = 8;
-// A 401/429/503 pauses every lookup for a minute, to protect the quota.
+// A 401 pauses every lookup for a minute.
 const PAUSE_MS = 60_000;
+// The server's real daily cap (429 'daily-limit' with reason 'user' or
+// 'global') pauses every lookup for this long, then they are asked again;
+// not until the next hour (2026-12-15).
+const CAP_PAUSE_MS = 10 * 60_000;
 // Lookups queued during a pause this short wait it out and then run; a longer
 // one (the server's daily cap) answers "no photo for now" at once, so tiles
 // settle on their stored photo or "No photo yet" instead of waiting an hour.
@@ -39,6 +62,10 @@ const MAX_HELD = 1;
 // network) is asked again after these waits, then answers "no photo for now"
 // for FAILURE_TTL_MS. It never pauses other places.
 const RETRY_BACKOFF_MS = [1_000, 4_000];
+// A transient 429/503 (the burst limit, the quota check busy, no code) is
+// asked again after these steps, each jittered to between half and all of
+// it so a list's lookups don't come back at the same moment.
+const RATE_BACKOFF_MS = [1_000, 2_000, 4_000, 8_000];
 // A long pause (the server's daily cap) answers queued lookups "not now" so
 // tiles stop shimmering, then asks for them again once it ends: at most this
 // many times per place, each pause a longer wait than the last.
@@ -70,6 +97,10 @@ const held = new Map();
 const requeues = new Map();
 let requeueTimer = null;
 const backoffTimers = new Set();
+// key -> failures in a row (the wait before asking again doubles).
+const failStreak = new Map();
+
+const jittered = (ms) => Math.round(ms * (0.5 + Math.random() * 0.5));
 
 export function placePhotoKey(l) {
   const lat = Number(l?.lat);
@@ -170,7 +201,14 @@ export function peekPlacePhoto(l) {
   return hit.value;
 }
 
-// While lookups are paused (a 401/429/503), a place's "no photo" is kept only
+/** True when the cached "no photo" is a failed lookup (asked again soon), not a definite none. */
+export function placePhotoFailed(l) {
+  const key = placePhotoKey(l);
+  const hit = key && cache.get(key);
+  return !!(hit && 'value' in hit && hit.failed && hit.expires >= Date.now());
+}
+
+// While lookups are paused (a 401 or a real cap), a place's "no photo" is kept only
 // until the pause ends, then asked again: before, it stuck for 5 minutes and
 // the Landmarks list showed an icon until you opened the place (owner,
 // 2026-11-16).
@@ -186,11 +224,16 @@ export function placePhotoRetryInMs(l) {
   return Math.max(0, pausedUntil - now, own);
 }
 
-// The server's daily cap won't lift in a minute: wait for the next hour.
-function nextHour() {
-  const d = new Date();
-  d.setMinutes(60, 0, 0);
-  return Math.max(d.getTime(), Date.now() + PAUSE_MS);
+// A 429 'daily-limit' is a real cap only when the server says whose:
+// `reason` 'user' or 'global', or, from a server older than that field, its
+// message. 'unavailable' (the quota check couldn't run) is not.
+function capReason(e) {
+  if (e?.reason === 'user' || e?.reason === 'global') return e.reason;
+  if (e?.reason || e?.code !== 'daily-limit') return null;
+  const msg = String(e?.userMessage || e?.message || '');
+  if (/today's limit/i.test(msg)) return 'user';
+  if (/paused for everyone/i.test(msg)) return 'global';
+  return null;
 }
 
 async function request(l) {
@@ -223,12 +266,14 @@ async function request(l) {
     // This place's search can't run now (Google's daily Text Search cap):
     // its own "not now", never a pause for everyone, never kept.
     if (e?.status === 503 && e?.code === 'search-unavailable') return { value: null, ttl: FAILURE_TTL_MS, failed: true };
-    // Back off entirely on auth/rate-limit/unconfigured so a long list can't storm the API.
-    if ([401, 429, 503].includes(e?.status)) {
-      const until = e?.code === 'daily-limit' ? nextHour() : Date.now() + PAUSE_MS;
-      pausedUntil = Math.max(pausedUntil, until);
+    // A real cap, or no sign-in: every lookup waits.
+    if (e?.status === 401 || (e?.status === 429 && capReason(e))) {
+      pausedUntil = Math.max(pausedUntil, Date.now() + (e.status === 401 ? PAUSE_MS : CAP_PAUSE_MS));
       return { paused: true };
     }
+    // Any other 429/503 (the burst limit, the quota check busy, no code):
+    // this request alone is asked again shortly (RATE_BACKOFF_MS).
+    if (e?.status === 429 || e?.status === 503) return { transient: true, limited: true };
     // Anything else (502, a timeout, the network) failed for this place
     // alone: asked again shortly (RETRY_BACKOFF_MS).
     return { transient: true };
@@ -266,10 +311,17 @@ function finish(job, r) {
   job.done = true;
   const out = r?.value ?? null;
   if (cache.get(job.key)?.job === job) {
-    cache.set(job.key, { value: out, expires: Date.now() + (r?.ttl ?? FAILURE_TTL_MS), ...(r?.notNow ? { notNow: true } : {}) });
+    let ttl = r?.ttl ?? FAILURE_TTL_MS;
+    if (r?.failed) {
+      // Failures in a row wait longer each time: 30 s, 1 min, 2 min... 5 min.
+      const n = failStreak.get(job.key) ?? 0;
+      failStreak.set(job.key, n + 1);
+      ttl = Math.min(ttl, FIRST_FAILURE_WAIT_MS * 2 ** n);
+    } else failStreak.delete(job.key);
+    cache.set(job.key, { value: out, expires: Date.now() + ttl, ...(r?.notNow ? { notNow: true } : {}), ...(r?.failed ? { failed: true } : {}) });
     // Only a definite answer is kept (r.keep); a failure never is.
     keep(job.key, out, r?.keep);
-    if (r?.failed) retryAt.set(job.key, Date.now() + (r?.ttl ?? FAILURE_TTL_MS));
+    if (r?.failed) retryAt.set(job.key, Date.now() + ttl);
     else retryAt.delete(job.key);
   }
   job.resolve(out);
@@ -309,13 +361,16 @@ function scheduleRequeue() {
 // A lookup that failed for this place alone waits a moment, then goes back
 // to the front of the queue; once its retries are used it answers "no photo
 // for now" (never kept, asked again after FAILURE_TTL_MS).
-function retryLater(job) {
-  const wait = RETRY_BACKOFF_MS[job.fails];
-  if (wait === undefined) {
+function retryLater(job, limited) {
+  const steps = limited ? RATE_BACKOFF_MS : RETRY_BACKOFF_MS;
+  const n = limited ? job.limited : job.fails;
+  if (n >= steps.length) {
     finish(job, { value: null, ttl: FAILURE_TTL_MS, failed: true });
     return;
   }
-  job.fails += 1;
+  const wait = jittered(steps[n]);
+  if (limited) job.limited += 1;
+  else job.fails += 1;
   const t = setTimeout(() => {
     backoffTimers.delete(t);
     if (job.done) return;
@@ -358,7 +413,7 @@ function pump() {
             finish(job, { value: null, ttl: untilResume(), notNow: true });
             hold(job);
           } else if (r?.transient) {
-            retryLater(job);
+            retryLater(job, r.limited);
           } else {
             finish(job, r);
           }
@@ -386,7 +441,7 @@ function lookup(l, mode) {
   }
   const cached = peekPlacePhoto(l);
   if (cached !== undefined) return Promise.resolve(cached);
-  const job = { key, l, tries: 0, fails: 0, pins: 0, kept: false, listed: false, done: false, community: null };
+  const job = { key, l, tries: 0, fails: 0, limited: 0, pins: 0, kept: false, listed: false, done: false, community: null };
   const promise = new Promise((resolve) => {
     job.resolve = resolve;
   });
@@ -496,6 +551,7 @@ export function resetPlacePhotoCache() {
   pausedUntil = 0;
   preloaded.clear();
   retryAt.clear();
+  failStreak.clear();
   held.clear();
   requeues.clear();
   clearTimeout(resumeTimer);

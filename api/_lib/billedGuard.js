@@ -42,7 +42,9 @@ export async function guardBilledRequest(req, res, { key, scope, what, limit, an
   }
   const taken = await quota(scope, uid ? { uid } : { ip: clientIp(req) });
   if (!taken.ok) {
-    res.status(429).json({ code: 'daily-limit', error: quotaMessage(taken.reason, what) });
+    // `reason` ('user' | 'global' | 'unavailable') lets the app pause only
+    // for a real cap (2026-12-15).
+    res.status(429).json({ code: 'daily-limit', reason: taken.reason, error: quotaMessage(taken.reason, what) });
     return false;
   }
   return true;

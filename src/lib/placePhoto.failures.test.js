@@ -24,7 +24,7 @@ vi.mock('./friendlyError', () => ({
 const place = (id) => ({ id, region: 'park-city', name: `Place ${id}`, lat: 40.64, lng: -111.49 });
 const PHOTO = { url: 'https://lh3.googleusercontent.com/p', attributions: [] };
 const NONE = { url: null, attributions: [], none: true };
-const err = (status, code) => Object.assign(new Error('x'), { status, ...(code ? { code } : {}) });
+const err = (status, code, reason) => Object.assign(new Error('x'), { status, ...(code ? { code } : {}), ...(reason ? { reason } : {}) });
 const fresh = async () => {
   vi.resetModules();
   return import('./placePhoto');
@@ -107,7 +107,7 @@ describe('placePhoto failures are never cached as "no photo" (2026-12-14)', () =
 
   it('a long pause answers queued places "not now" without keeping it, then asks for each again when it ends', async () => {
     vi.setSystemTime(new Date(2026, 11, 14, 15, 10));
-    h.answers = { a: [err(429, 'daily-limit'), PHOTO], b: PHOTO, c: PHOTO };
+    h.answers = { a: [err(429, 'daily-limit', 'user'), PHOTO], b: PHOTO, c: PHOTO };
     const m = await fresh();
     expect(await m.loadPlacePhoto(place('a'))).toBeNull();
     m.prefetchPlacePhotos([place('b'), place('c')]);
@@ -117,7 +117,8 @@ describe('placePhoto failures are never cached as "no photo" (2026-12-14)', () =
     expect(m.peekPlacePhoto(place('b'))).toBeNull();
     await vi.advanceTimersByTimeAsync(1000);
     expect(saved()).toEqual({});
-    await vi.advanceTimersByTimeAsync(50 * 60_000 + 1_000);
+    // A real cap pauses for minutes (2026-12-15), not until the next hour.
+    await vi.advanceTimersByTimeAsync(10 * 60_000 + 1_000);
     for (const id of ['a', 'b', 'c']) expect(m.peekPlacePhoto(place(id))).toEqual(PHOTO);
   });
 });

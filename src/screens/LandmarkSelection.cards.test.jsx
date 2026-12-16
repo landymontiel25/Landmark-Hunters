@@ -329,8 +329,9 @@ describe('Landmarks tab', () => {
   }, 60000);
 
   // 2026-12-08: a photo on every tile the moment the list opens, with
-  // Google lookups capped at the page you're on and the three after it.
-  it('hands the shown page and the next three to the photo lookup in order, re-targeted on paging, and loads the first screen at once', async () => {
+  // Google lookups capped at the page you're on and the two after it
+  // (2026-12-15; three before).
+  it('hands the shown page and the next two to the photo lookup in order, re-targeted on paging, and loads the first screen at once', async () => {
     const prefetch = vi.fn();
     vi.doMock('../lib/placePhoto', async (orig) => ({ ...(await orig()), prefetchPlacePhotos: prefetch }));
     try {
@@ -338,19 +339,19 @@ describe('Landmarks tab', () => {
       const list = prefetch.mock.calls.at(-1)[0];
       // Stored or street photos of this page and the next are decoded now.
       expect(prefetch.mock.calls.at(-1)[1]).toMatchObject({ preload: 50 });
-      // Four pages, not the whole list.
-      expect(list).toHaveLength(100);
+      // Three pages, not the whole list.
+      expect(list).toHaveLength(75);
       expect(list.every((l) => l.id && l.name)).toBe(true);
       const titles = () => [...el.querySelectorAll('.landmark-row h4')].map((h) => h.textContent);
       const shown = titles();
       expect(shown).toHaveLength(25);
       shown.forEach((title, i) => expect(title.endsWith(list[i].name)).toBe(true));
-      // Page 2: the window moves with it (pages 2 to 5).
+      // Page 2: the window moves with it (pages 2 to 4).
       const next = [...el.querySelectorAll('button')].find((b) => /^Next/.test(b.textContent.trim()));
       await act(async () => next.click());
       const moved = prefetch.mock.calls.at(-1)[0];
-      expect(moved).toHaveLength(100);
-      expect(moved.slice(0, 75)).toEqual(list.slice(25));
+      expect(moved).toHaveLength(75);
+      expect(moved.slice(0, 50)).toEqual(list.slice(25));
       titles().forEach((title, i) => expect(title.endsWith(moved[i].name)).toBe(true));
       await act(async () => [...el.querySelectorAll('button')].find((b) => /Previous/.test(b.textContent)).click());
       expect(prefetch.mock.calls.at(-1)[0]).toEqual(list);

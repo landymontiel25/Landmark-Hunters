@@ -37,4 +37,12 @@ describe('billed guard', () => {
     expect(res.body).toMatchObject({ code: 'daily-limit' });
     expect(res.body.error).toMatch(/paused for everyone/);
   });
+
+  it("says which cap it was, so the app pauses only for a real one (2026-12-15)", async () => {
+    for (const reason of ['user', 'global', 'unavailable']) {
+      const res = fakeRes();
+      expect(await guardBilledRequest({ headers: {} }, res, opts({ key: `bg-why-${reason}`, quota: async () => ({ ok: false, reason }) }))).toBe(false);
+      expect(res.body).toMatchObject({ code: 'daily-limit', reason });
+    }
+  });
 });

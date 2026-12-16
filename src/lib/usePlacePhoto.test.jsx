@@ -176,11 +176,12 @@ describe('LandmarkThumb Google photo fallback', () => {
       expect(container.textContent).toContain('No photo yet');
     });
 
-    // Google can stay paused (no API key, App Check failing): the lookup is
-    // held through one pause, then asked once more by the tile, then the
-    // tile stops shimmering and says so.
+    // Google can stay paused (sign-in failing): the lookup is held through
+    // one pause, then asked once more by the tile, then the tile stops
+    // shimmering and says so. (A 429 with no real cap no longer pauses at
+    // all, 2026-12-15: it is retried for its own place.)
     it('gives up when the lookup stays paused, says "No photo yet", and stops asking', async () => {
-      const SLOW = { ok: false, status: 429, json: async () => ({ error: 'slow' }) };
+      const SLOW = { ok: false, status: 401, json: async () => ({ error: 'slow' }) };
       fetchMock.mockResolvedValue(SLOW);
       await render(<LandmarkThumb landmark={lm()} size={140} />);
       await reveal();
@@ -201,15 +202,16 @@ describe('LandmarkThumb Google photo fallback', () => {
       expect(fetchMock).toHaveBeenCalledTimes(asked);
     });
 
-    // The server's daily cap (429 "daily-limit") won't lift in a minute:
-    // lookups stop until the next hour. A leftover street photo
+    // The server's real daily cap (429 "daily-limit", reason 'user' or
+    // 'global') pauses lookups for minutes (2026-12-15; until the next hour
+    // before). A leftover street photo
     // (fallbackImage) is never shown meanwhile (owner, 2026-12-11).
     // The clock is pinned (local time, so any TZ works): "the next hour"
     // depends on the time of day, and an unpinned run in the last few
     // minutes of an hour saw the pause end mid-test (2026-12-09).
     const street = 'https://example.com/street.jpg';
     const dailyLimited = async () => {
-      fetchMock.mockResolvedValue({ ok: false, status: 429, json: async () => ({ error: 'Daily limit', code: 'daily-limit' }) });
+      fetchMock.mockResolvedValue({ ok: false, status: 429, json: async () => ({ error: 'Daily limit', code: 'daily-limit', reason: 'user' }) });
       await render(
         <>
           <LandmarkThumb landmark={lm({ fallbackImage: street })} size={140} />
@@ -220,32 +222,32 @@ describe('LandmarkThumb Google photo fallback', () => {
       await act(async () => container.querySelectorAll('img').forEach((i) => i.dispatchEvent(new Event('load'))));
     };
 
-    it('after a daily-limit 429, stops asking until the next hour and never shows the street photo', async () => {
+    it('after a real daily cap 429, stops asking for minutes and never shows the street photo', async () => {
       vi.setSystemTime(new Date(2026, 0, 1, 10, 10));
       await dailyLimited();
       const asked = fetchMock.mock.calls.length;
       expect(asked).toBeGreaterThan(0);
-      expect(placePhotoRetryInMs()).toBe(50 * 60_000);
+      expect(placePhotoRetryInMs()).toBe(10 * 60_000);
       await act(async () => vi.advanceTimersByTime(5 * 60_000));
       expect(fetchMock).toHaveBeenCalledTimes(asked);
       expect(container.querySelectorAll('img')).toHaveLength(0);
       expect(container.querySelectorAll('.photo-tile')).toHaveLength(2);
     });
 
-    // On purpose at the boundary: a daily limit hit at 10:58 lifts at 11:00,
-    // not an hour later, and lookups start again once it has.
-    it('a daily-limit 429 near the end of an hour pauses only until the top of the hour', async () => {
+    // The pause is the same ten minutes at any time of the hour (a cap hit
+    // at 10:58 lifts at 11:08), and lookups start again once it has.
+    it('a real daily cap 429 pauses for ten minutes, then lookups start again', async () => {
       vi.setSystemTime(new Date(2026, 0, 1, 10, 58));
       await dailyLimited();
       const asked = fetchMock.mock.calls.length;
       expect(asked).toBeGreaterThan(0);
-      expect(placePhotoRetryInMs()).toBe(2 * 60_000);
+      expect(placePhotoRetryInMs()).toBe(10 * 60_000);
       fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => PHOTO });
-      // Still paused just before 11:00.
-      await act(async () => vi.advanceTimersByTime(2 * 60_000 - 1000));
+      // Still paused just before it ends.
+      await act(async () => vi.advanceTimersByTime(10 * 60_000 - 1000));
       expect(fetchMock).toHaveBeenCalledTimes(asked);
       expect(placePhotoRetryInMs()).toBe(1000);
-      // Past 11:00, lookups resume.
+      // Once it has, lookups resume.
       await act(async () => vi.advanceTimersByTime(60_000));
       for (let i = 0; i < 5; i++) await act(async () => {});
       expect(placePhotoRetryInMs()).toBe(0);
@@ -259,6 +261,58 @@ describe('LandmarkThumb Google photo fallback', () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(container.textContent).toContain('No photo yet');
     });
+  });
+
+  // 2026-12-15: a transient failure (the server's quota check busy) is
+  // never shown as "No photo yet"; the tile keeps loading and asks again.
+  describe('a transient failure keeps the tile loading', () => {
+    const BUSY = { ok: false, status: 429, json: async () => ({ code: 'daily-limit', reason: 'unavailable', error: "Photo isn't available right now." }) };
+    beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] }));
+    afterEach(() => vi.useRealTimers());
+    const wait = async (ms) => {
+      for (let t = 0; t < ms; t += 1000) await act(async () => vi.advanceTimersByTime(1000));
+      for (let i = 0; i < 5; i++) await act(async () => {});
+    };
+
+    it('never says "No photo yet" while it retries, and shows the photo a retry finds', async () => {
+      fetchMock.mockResolvedValue(BUSY);
+      await render(<LandmarkThumb landmark={lm()} size={140} />);
+      let seen = false;
+      const mo = new MutationObserver(() => {
+        if (container.textContent.includes('No photo yet')) seen = true;
+      });
+      mo.observe(container, { childList: true, subtree: true, characterData: true });
+      await reveal();
+      // Every backoff step used, and the place answered "not yet".
+      await wait(20_000);
+      expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(5);
+      expect(container.querySelector('.is-pending')).toBeTruthy();
+      fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => PHOTO });
+      await wait(40_000);
+      mo.disconnect();
+      expect(container.querySelector('img').getAttribute('src')).toBe(PHOTO.url);
+      expect(seen).toBe(false);
+    });
+  });
+
+  // 2026-12-15: a cached Google URL that no longer loads is asked for once
+  // more before the tile gives up on it.
+  it('a Google photo that fails to load is fetched once more, and its new URL shows', async () => {
+    const NEW = { ...PHOTO, url: 'https://lh3.googleusercontent.com/new' };
+    fetchMock.mockResolvedValueOnce({ ok: true, status: 200, json: async () => PHOTO });
+    fetchMock.mockResolvedValueOnce({ ok: true, status: 200, json: async () => NEW });
+    await render(<LandmarkThumb landmark={lm()} size={140} />);
+    await reveal();
+    expect(container.querySelector('img').getAttribute('src')).toBe(PHOTO.url);
+    await act(async () => container.querySelector('img').dispatchEvent(new Event('error')));
+    await act(async () => {});
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(container.querySelector('img').getAttribute('src')).toBe(NEW.url);
+    // Only once: a second failure is final.
+    await act(async () => container.querySelector('img').dispatchEvent(new Event('error')));
+    await act(async () => {});
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(container.querySelector('img')).toBeNull();
   });
 
   it('falls back to the placeholder when the photo URL fails to load', async () => {
@@ -332,11 +386,12 @@ describe('loadPlacePhoto', () => {
   });
 
   // A pause holds the queue instead of answering "no photo": once it ends,
-  // the lookups waiting run, and their photos show.
-  it('pauses all requests after a rate-limit response, then runs the waiting ones when it ends', async () => {
+  // the lookups waiting run, and their photos show. (A 401; a 429 with no
+  // real cap only retries its own request since 2026-12-15.)
+  it('pauses all requests after a 401, then runs the waiting ones when it ends', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     try {
-      fetchMock.mockResolvedValueOnce({ ok: false, status: 429, json: async () => ({ error: 'slow' }) });
+      fetchMock.mockResolvedValueOnce({ ok: false, status: 401, json: async () => ({ error: 'slow' }) });
       const r1 = loadPlacePhoto(lm({ name: 'R1' }));
       for (let i = 0; i < 10; i++) await Promise.resolve();
       const r2 = loadPlacePhoto(lm({ name: 'R2' }));
