@@ -123,3 +123,12 @@
 .lm-card .lr-actions .btn-success {
   flex-basis: 100%;
 }
+
+/* The line under the sort buttons when a sort can't run yet (Near Me with
+   no location, Popular signed out). Body text, black (no gray text). */
+.lm-sort-note {
+  margin: 0 0 18px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: inherit;
+}

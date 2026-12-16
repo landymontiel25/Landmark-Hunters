@@ -294,6 +294,25 @@ html body[data-apple='landmarks'] .aps .lm-sort-tabs .tab-btn.active {
   border-color: var(--ap-line);
   background: var(--ap-bg);
   color: var(--ap-text);
+  /* The reference segmented control's lift (NewUILab.css .nui-seg-pill). */
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+/* The selected sort reads as selected by more than a page-color fill,
+   which all but vanishes on the track in both themes (#fff on #f5f5f5 is
+   about 1.09:1; owner, 2026-12-15): unpicked sorts are regular weight, the
+   picked one bold, with a hairline you can see: #767676 in light mode (about
+   4.2:1 on the #f5f5f5 track), #636366 in dark (about 3:1 on #141414). */
+html body[data-apple='landmarks'] .aps .lm-sort-tabs .tab-btn:not(.active) {
+  font-weight: 500;
+}
+html body[data-apple='landmarks'] .aps .lm-sort-tabs .tab-btn.active {
+  font-weight: 700;
+}
+html[data-theme='dark'] body[data-apple='landmarks'] .aps .lm-sort-tabs .tab-btn.active {
+  border-color: #636366;
+}
+html[data-theme='light'] body[data-apple='landmarks'] .aps .lm-sort-tabs .tab-btn.active {
+  border-color: #767676;
 }
 
 /* Search: a quiet pill */

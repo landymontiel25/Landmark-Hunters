@@ -55,6 +55,24 @@ the PR that finishes it.
   stop 1 with no pin while it's looked up.
 - **Kept on purpose:** the 80 km check (`START_ON_MAP_KM`). A home address
   or a start in another city stays off the trip.
+## Sorts that actually sort (2026-12-15, branch fix/sorts-actually-sort)
+
+The owner's 2026-12-15 rule replaced 2026-11-11's "50 nearest, most reviewed
+first": every sort and filter must visibly change the order or the set.
+Near Me is pure nearest first, no sort is A to Z, Popular re-sorts when a
+late Google answer lands, and Mapr chat's Closest and Top rated cards now
+reorder (Closest from GPS or the trip start; Top rated by Google stars).
+
+- **Signed-out Popular still can't rank (owner's call):**
+  `api/landmark-ratings.js` answers 401 signed out, so there are no Google
+  numbers to sort by, and the app's own ratings are ruled out (owner,
+  2026-11-08: Google only). The list says "Sign in to rank by Google
+  reviews. Showing A to Z for now." Making it rank signed out needs either a
+  signed-out ratings path (cost and abuse limits) or a different signal.
+- **For Me (Test tab only):** still re-sorts its first 50 by review count
+  (the 2026-11-11 behavior). Decide whether it keeps that.
+- **Not checked on a phone:** the bolder selected sort segment and the dark
+  hairline (`new-ui-live.css`) need a light and dark screenshot.
 
 ## UI feel follow-ups (2026-12-15, PRs #1017-#1025, NOT verified on a phone)
 

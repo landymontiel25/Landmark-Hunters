@@ -448,7 +448,7 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
     setCustomInterestMatches,
     setCustomInterestEmoji,
   } = useTrip();
-  const { coords } = useGeo();
+  const { coords, error: geoError } = useGeo();
   const { myPhotos } = useMyPhotos();
   const { user, firebaseEnabled, claimedMap, checkingIn, checkIn } = useCheckIn();
   // Firebase still restoring a saved sign-in: `user` is null for a moment,
@@ -700,6 +700,14 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
   // ratings never count).
   const topWanted = sortBy === 'rated' && !!user && !search.trim() && RATINGS_FLAGS.cardLine;
   const top = useTopRatings(filteredLandmarks, topWanted);
+  // Once the first order is in, an answer that lands later (after the
+  // TOP_WAIT_MS wait) moves its place too (owner, 2026-12-15: Popular must
+  // reorder by rating, not freeze at A to Z when Google was slow).
+  // top.live is a new object every render, so the order only re-sorts when
+  // the set of answered places changes.
+  const liveSig = top.ready ? Object.keys(top.live || {}).join('|') : '';
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- top.live: captured by liveSig
+  const topGoogle = useMemo(() => (top.ready ? { ...top.google, ...top.live } : top.google), [top.ready, top.google, liveSig]);
 
   const sortedLandmarks = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -728,6 +736,9 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
           distanceMeters(coords.lat, coords.lng, a.lat, a.lng) - distanceMeters(coords.lat, coords.lng, b.lat, b.lng)
       );
     }
+    // Near Me with no location yet: A to Z, with a line saying why under the
+    // sort buttons, never Popular's order in disguise (owner, 2026-12-15).
+    if (sortBy === 'nearMe') return [...filtered].sort((a, b) => a.name.localeCompare(b.name));
     if (sortBy === 'forMe') {
       const interests = new Set(trip.savedInterests || []);
       const scoresByRegion = new Map();
@@ -771,10 +782,11 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
     }
     // No sort picked: A to Z.
     if (!sortBy) return [...filtered].sort((a, b) => a.name.localeCompare(b.name));
-    // Popular: Google's review count (src/lib/topRated.js). top.google
-    // is empty until the ratings are in, then frozen (one reorder at most).
-    return topLandmarksOrder(filtered, top.google);
-  }, [filteredLandmarks, myProfile, myReviews, maprModels, user, trip.savedInterests, search, sortBy, coords, ratings, top.google]);
+    // Popular: Google's review count (src/lib/topRated.js). Empty until the
+    // first answers are in (or the wait ends), then each later answer moves
+    // its place.
+    return topLandmarksOrder(filtered, topGoogle);
+  }, [filteredLandmarks, myProfile, myReviews, maprModels, user, trip.savedInterests, search, sortBy, coords, ratings, topGoogle]);
 
   // Checked in vs not: an up arrow puts the places you haven't checked into
   // first, a down arrow puts the checked-in ones first, no arrow leaves the
@@ -787,17 +799,13 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
     return [...sortedLandmarks].sort((a, b) => (done(a) - done(b)) * dir);
   }, [sortedLandmarks, checkInOrder, claimedMap, search]);
 
-  // Every sort goes by Google's review count (owner, 2026-11-11), most first.
-  // Google's terms forbid storing the counts and there is no batch lookup, so
-  // the count is only known for the places looked up: the first
-  // TOP_RANK_MAX (50) places of whatever order the sort gives, in the
-  // category picked. Those places are
-  // reordered by review count within their group (all of them with no
-  // Checked in arrow, the checked-in and not-checked-in groups apart with
-  // one), and the rest follow in the sort's own order. Near Me is therefore
-  // "the 50 nearest, most reviewed first". Popular already does this itself;
-  // a search keeps its best-match order. No new lookups beyond page one.
-  const reviewSortWanted = sortBy !== 'rated' && !!user && !search.trim() && RATINGS_FLAGS.cardLine;
+  // Each sort keeps its own order (owner, 2026-12-15, replacing 2026-11-11's
+  // "every sort by review count"): Near Me is nearest first and no sort is A
+  // to Z, so neither is reordered by reviews any more. Only For Me (the Test
+  // tab's copy) still puts its first TOP_RANK_MAX (50) places in review-count
+  // order within their checked-in group; the rest follow in its own order.
+  // A search keeps its best-match order.
+  const reviewSortWanted = sortBy === 'forMe' && !!user && !search.trim() && RATINGS_FLAGS.cardLine;
   const reviewWindow = useMemo(() => baseLandmarks.filter((l) => l && l.id && (l.regionId || l.region)).slice(0, TOP_RANK_MAX), [baseLandmarks]);
   const reviewTop = useTopRatings(reviewWindow, reviewSortWanted);
   const landmarks = useMemo(() => {
@@ -1219,7 +1227,7 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
         )}
       </div>
 
-      <div className="tabs lm-sort-tabs" style={{ marginBottom: sortBy === 'nearMe' && !coords ? 4 : 18 }}>
+      <div className="tabs lm-sort-tabs" style={{ marginBottom: (sortBy === 'nearMe' && !coords) || (sortBy === 'rated' && !user && !authRestoring) ? 4 : 18 }}>
         {(forMeLab ? FOR_ME_ONLY : SORT_OPTIONS).map((s) => (
           <button
             key={s.id}
@@ -1247,8 +1255,15 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
         </button>
       </div>
       {sortBy === 'nearMe' && !coords && (
-        <p style={{ fontSize: '0.78rem', color: 'var(--color-parchment-dim)', marginBottom: 18 }}>
-          Finding what's closest to me…
+        <p className="lm-sort-note" role="status">
+          {geoError ? 'Turn on location to list what is closest. Showing A to Z for now.' : "Finding what's closest to me…"}
+        </p>
+      )}
+      {/* Google's ratings need an account (api/landmark-ratings.js), so
+          signed out Popular can't rank; say so rather than look dead. */}
+      {sortBy === 'rated' && !user && !authRestoring && !search.trim() && RATINGS_FLAGS.cardLine && (
+        <p className="lm-sort-note" role="status">
+          Sign in to rank by Google reviews. Showing A to Z for now.
         </p>
       )}
 
