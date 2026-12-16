@@ -9,6 +9,7 @@ import { getRegion } from '../data/regions';
 import GlassSheet from './GlassSheet';
 import { useReopenKey } from '../lib/glassMotion';
 import { addGroupPlace, listMyGroupTrips, removeGroupPlace, toggleGroupLandmark } from '../lib/groupTrips';
+import { allTripLabels } from '../lib/tripNames';
 import IconSwap from './IconSwap';
 import '../styles/motion-respond.css';
 
@@ -307,7 +308,7 @@ export function ItinerarySheet({ landmark, regionId, onClose, head, before = nul
       else await removeGroupPlace(g, place.id);
     } catch {
       setGroups((cur) => cur.map((x) => (x.id === g.id ? g : x)));
-      toast?.show(`Couldn't update ${g.name}.`, {
+      toast?.show(`Couldn't update ${groupLabel(g)}.`, {
         actionLabel: 'Try again',
         // Only if that trip is still as it was: it re-sends the same change.
         onAction: () => {
@@ -331,6 +332,11 @@ export function ItinerarySheet({ landmark, regionId, onClose, head, before = nul
       </span>
     </button>
   );
+  // Every trip's name as the Itinerary shows it (lib/tripNames.js), over
+  // all your solo and group trips.
+  const labels = allTripLabels(regionsWithItineraries(), itineraryName, groups || []);
+  const soloLabel = (rid) => labels.get(`s:${rid}`) || itineraryName(rid);
+  const groupLabel = (g) => labels.get(`g:${g.id}`) || g.name;
   const cityName = (rid) => getRegion(rid)?.name || '';
   const subFor = (rid, name) => (cityName(rid) && cityName(rid) !== name ? cityName(rid) : null);
 
@@ -349,20 +355,20 @@ export function ItinerarySheet({ landmark, regionId, onClose, head, before = nul
             {(city || hasHere) &&
               row(
                 'solo-here',
-                hasHere ? itineraryName(regionId) : `Start a ${city?.name || 'new'} itinerary`,
-                hasHere ? subFor(regionId, itineraryName(regionId)) : null,
+                hasHere ? soloLabel(regionId) : `Start a ${city?.name || 'new'} itinerary`,
+                hasHere ? subFor(regionId, soloLabel(regionId)) : null,
                 soloOn(regionId),
                 () => toggleSolo(regionId)
               )}
             {sortedGroups
               .filter((g) => g.regionId === regionId)
-              .map((g) => row(g.id, `\u{1F465} ${g.name}`, subFor(g.regionId, g.name), groupOn(g), () => toggleGroup(g)))}
+              .map((g) => row(g.id, `\u{1F465} ${groupLabel(g)}`, subFor(g.regionId, groupLabel(g)), groupOn(g), () => toggleGroup(g)))}
             {otherRegions.map((rid) =>
-              row(`solo-${rid}`, itineraryName(rid), subFor(rid, itineraryName(rid)), soloOn(rid), () => toggleSolo(rid))
+              row(`solo-${rid}`, soloLabel(rid), subFor(rid, soloLabel(rid)), soloOn(rid), () => toggleSolo(rid))
             )}
             {sortedGroups
               .filter((g) => g.regionId !== regionId)
-              .map((g) => row(g.id, `\u{1F465} ${g.name}`, subFor(g.regionId, g.name), groupOn(g), () => toggleGroup(g)))}
+              .map((g) => row(g.id, `\u{1F465} ${groupLabel(g)}`, subFor(g.regionId, groupLabel(g)), groupOn(g), () => toggleGroup(g)))}
           </div>}
           <div className="save-sheet-actions">
             {secondary}

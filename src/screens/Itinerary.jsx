@@ -36,6 +36,7 @@ import { distanceMeters } from '../lib/geo';
 import { numberedStart, orderedStops } from '../lib/orderedStops';
 import { startSource } from '../lib/startSource';
 import { matchesSearch } from '../lib/search';
+import { allTripLabels, groupTripName } from '../lib/tripNames';
 import {
   orderStops,
   orderBySaved,
@@ -452,12 +453,12 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
       else await declineGroupInvite(t, user.uid);
       setGroupInvites((list) => list.filter((x) => x.id !== t.id));
       if (accept) {
-        toast.show(`You joined ${t.name}.`, { tone: 'success', durationMs: 3000 });
+        toast.show(`You joined ${groupTripName(t)}.`, { tone: 'success', durationMs: 3000 });
         loadGroupTrips();
         navigate(`/group/${t.id}`);
       }
     } catch (e) {
-      toast.show(friendlyError(e, accept ? `Couldn't join ${t.name}. Try again.` : `Couldn't decline. Try again.`), {
+      toast.show(friendlyError(e, accept ? `Couldn't join ${groupTripName(t)}. Try again.` : `Couldn't decline. Try again.`), {
         actionLabel: 'Retry',
         onAction: () => answerInvite(t, accept),
       });
@@ -1037,9 +1038,14 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   const searching = itinQuery.trim().length > 0;
   const regionText = (rid) => [getRegion(rid)?.name, getRegion(rid)?.country].join(' ');
   const soloHits = (rid) => matchesSearch(`${itineraryName(rid)} ${regionText(rid)}`, itinQuery);
-  const groupHits = (g) => matchesSearch(`${g.name} ${regionText(g.regionId)}`, itinQuery);
+  const groupHits = (g) => matchesSearch(`${groupTripName(g)} ${regionText(g.regionId)}`, itinQuery);
   const tabSolo = searching ? myRegions.filter(soloHits) : myRegions.filter((rid) => soloPhase(rid) === itinTab);
   const tabGroups = searching ? groupTrips.filter(groupHits) : groupTrips.filter((g) => groupPhase(g) === itinTab);
+  // The names on the cards, worked out over every trip you have (not just
+  // this tab or search), so a trip reads the same everywhere: two that share
+  // a name (a solo and a group trip to Park City) get their date, then a
+  // number (lib/tripNames.js).
+  const cardNames = allTripLabels(myRegions, itineraryName, groupTrips);
   // The overview's first appearance: its first cards wipe in (maskReveal.js).
   // Once a session: never again on Current/Past, a search, or coming back
   // from a trip or Favorites.
@@ -1186,7 +1192,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
               {groupInvites.map((t) => (
                 <div key={t.id} className="friend-row itin-invite-row">
                   <span>
-                    <strong>{t.name}</strong>
+                    <strong>{groupTripName(t)}</strong>
                     <span className="screen-subtitle" style={{ display: 'block', margin: 0 }}>
                       From {t.memberNames?.[t.ownerUid] || 'a friend'}
                       {getRegion(t.regionId)?.name ? ` · ${getRegion(t.regionId).name}` : ''}
@@ -1221,7 +1227,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
                   >
                     <TripPhotos places={(() => { const lms = new Map((getRegion(t.regionId)?.landmarks || []).map((l) => [l.id, l])); return (t.landmarkIds || []).map((id) => lms.get(id)).filter(Boolean); })()} />
                     <div style={{ textAlign: 'left' }}>
-                      <h3 style={{ margin: 0 }}>{t.name}</h3>
+                      <h3 style={{ margin: 0 }}>{cardNames.get(`g:${t.id}`)}</h3>
                       <ItinWhere region={getRegion(t.regionId)} />
                       {cardDate(t.createdAt) && <p className="itin-card-times">Created {cardDate(t.createdAt)}</p>}
                       {(() => {
@@ -1255,7 +1261,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           )}
           {tabSolo.map((rid) => {
             const r = getRegion(rid);
-            const named = itineraryName(rid);
+            const named = cardNames.get(`s:${rid}`) || itineraryName(rid);
             // The trip's real places and the time they take (typical visit
             // length per place; Mapr-found places count 45 min).
             const byId = new Map([...(r?.landmarks || []), ...customLms.filter((l) => l.region === rid)].map((l) => [l.id, l]));
@@ -1349,11 +1355,11 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           {region.name} · {numbered.count} stop{numbered.count === 1 ? '' : 's'}
         </p>
         <div className="nl-title-row">
-          <EditableTitle value={itineraryName(region.id)} onSave={(name) => renameItinerary(region.id, name)} />
+          <EditableTitle value={itineraryName(region.id)} display={cardNames.get(`s:${region.id}`)} onSave={(name) => renameItinerary(region.id, name)} />
           {internalCount > 0 && <ProgressRing found={visitedCount} total={internalCount} />}
         </div>
         <p className="screen-subtitle">
-          {itineraryName(region.id) !== region.name ? `${region.name} · ` : ''}
+          {trip.itineraryNames?.[region.id] && itineraryName(region.id) !== region.name ? `${region.name} · ` : ''}
           {itinerarySortLabel(sort)}
           {sort !== 'custom'
             ? ` from ${startEntry ? startEntry.name : coords ? 'your current location' : trip.startingLocation || 'your starting point'}`

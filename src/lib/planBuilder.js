@@ -12,6 +12,7 @@ import { distanceMeters } from './geo';
 import { annotateRoute, buildNearestNeighborRoute } from './routing';
 import { legMinutes, travelModesFor } from './travelModes';
 import { numberedStart, orderedStops } from './orderedStops';
+import { autoTripName, isAutoTripName } from './tripNames';
 
 // The builder's four screens, in order. The Itinerary + adds a fifth, the
 // check-in (PlanBuilder withCheckin); onboarding has its own.
@@ -131,7 +132,10 @@ export function buildSchedule(stops = [], { startAt = nextStartTime(), start = n
   });
 }
 
-export const tripName = (mode, cityLabel) => (mode === 'itinerary' ? `${cityLabel} trip` : `Your First Trip · ${cityLabel}`);
+// A trip is named for its city, the same in every mode (owner,
+// 2026-12-16): "Park City", no longer "Your First Trip · Park City" or
+// "Park City trip" (lib/tripNames.js). mode stays for the callers.
+export const tripName = (mode, cityLabel) => autoTripName(cityLabel);
 
 // The plan from the picks: the most popular pick first, then nearest next.
 // With an origin ({ lat, lng }: where you are, or the start you chose), the
@@ -216,7 +220,9 @@ export function planSummary(trip) {
 // setRegionSelection, renameItinerary and updateTrip). Never loses a stop: a city that
 // already has an itinerary keeps its stops in their order and its name, and
 // the trip's new stops go on the end. An empty city gets the trip's stops in
-// visit order and the trip's name. A trip over two app cities (Villanova
+// visit order and the trip's name, unless that's the automatic city name
+// (lib/tripNames.js), which is never stored: the name goes, so it shows
+// its own city's name. A trip over two app cities (Villanova
 // and Philly) does the same for each; the main city goes last so it's the
 // one the Itinerary opens on. Returns the main city's region id.
 export function saveTripToItinerary(tripActions, trip) {
@@ -246,7 +252,7 @@ export function saveTripToItinerary(tripActions, trip) {
     const hadPlaces = state.placesByRegion?.[regionId] || [];
     const added = byRegion.get(regionId).filter((id) => !had.includes(id));
     tripActions.setRegionSelection(regionId, [...had, ...added]);
-    if (!had.length && !hadPlaces.length) tripActions.renameItinerary(regionId, trip.name);
+    if (!had.length && !hadPlaces.length) tripActions.renameItinerary(regionId, isAutoTripName(trip.name, regionId) ? '' : trip.name);
   }
   return main;
 }

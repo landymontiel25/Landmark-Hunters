@@ -15,6 +15,7 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { notifyUser } from './notifications';
+import { groupTripName } from './tripNames';
 
 // firestore.rules caps memberUids at 25 (owner included).
 export const MAX_GROUP_MEMBERS = 25;
@@ -65,7 +66,7 @@ export async function createGroupTrip({ ownerUid, ownerName, name, regionId, lan
   for (const m of initialMembers) {
     await notifyUser(m.uid, {
       type: 'group_invite',
-      message: `\u{1F465} ${ownerName || 'A friend'} invited you to a group trip: ${name}`,
+      message: `\u{1F465} ${ownerName || 'A friend'} invited you to a group trip: ${groupTripName({ name, regionId })}`,
       groupTripId: ref.id,
     }).catch(() => {});
   }
@@ -168,7 +169,7 @@ export async function addGroupMember(trip, memberUid, memberName) {
   });
   notifyUser(memberUid, {
     type: 'group_invite',
-    message: `\u{1F465} You were invited to a group trip: ${trip.name}`,
+    message: `\u{1F465} You were invited to a group trip: ${groupTripName(trip)}`,
     groupTripId: trip.id,
   }).catch(() => {});
 }

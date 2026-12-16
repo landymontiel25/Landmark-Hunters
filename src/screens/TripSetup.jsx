@@ -15,6 +15,7 @@ import { classifyInterest } from '../lib/interestClassifier';
 import { listFriends } from '../lib/friends';
 import { matchesSearch } from '../lib/search';
 import { createGroupTrip, MAX_GROUP_MEMBERS } from '../lib/groupTrips';
+import { autoTripName } from '../lib/tripNames';
 import AddMemberSheet from '../components/AddMemberSheet';
 import { showTopLandmarks } from '../lib/landmarksSort';
 import { useReopenKey } from '../lib/glassMotion';
@@ -205,7 +206,8 @@ export default function TripSetup() {
       const id = await createGroupTrip({
         ownerUid: user.uid,
         ownerName: myUsername || user.displayName || 'Explorer',
-        name: `${activeRegion.name} Trip`,
+        // Named for its city (lib/tripNames.js); the Itinerary tells two apart.
+        name: autoTripName(activeRegion),
         regionId: trip.activeRegion,
         initialMembers: sharedWith,
       });

@@ -284,10 +284,10 @@ describe('a start you entered (Park City)', () => {
 });
 
 describe('tripName', () => {
-  it('is "Your First Trip" in onboarding and the lab, "{city} trip" in the itinerary', () => {
-    expect(tripName('onboarding', 'Miami')).toBe('Your First Trip · Miami');
-    expect(tripName('lab', 'Miami')).toBe('Your First Trip · Miami');
-    expect(tripName('itinerary', 'Miami')).toBe('Miami trip');
+  it('is just the city in every mode (owner, 2026-12-16)', () => {
+    expect(tripName('onboarding', 'Park City')).toBe('Park City');
+    expect(tripName('lab', 'Miami')).toBe('Miami');
+    expect(tripName('itinerary', 'Miami')).toBe('Miami');
   });
 });
 
@@ -301,7 +301,7 @@ describe('buildTrip', () => {
   it('starts at the most popular pick and goes nearest first', () => {
     const trip = buildTrip({ mode: 'onboarding', city: MIAMI, categoryIds: ['food'], picks, startAt: new Date(2026, 11, 7, 9, 0) });
     expect(trip.stops.map((s) => s.id)).toEqual(['top', 'near', 'far']);
-    expect(trip).toMatchObject({ cityId: 'miami', regionId: 'miami', cityLabel: 'Miami', name: 'Your First Trip · Miami', categoryIds: ['food'] });
+    expect(trip).toMatchObject({ cityId: 'miami', regionId: 'miami', cityLabel: 'Miami', name: 'Miami', categoryIds: ['food'] });
     expect(trip.stops[0]).toEqual({ id: 'top', regionId: 'miami', name: 'top', lat: 25.77, lng: -80.19, image: IMG, typicalMinutes: 60 });
     expect(trip.schedule.map((s) => s.id)).toEqual(['top', 'near', 'far']);
     const last = trip.schedule[2];
@@ -342,7 +342,7 @@ describe('buildTrip', () => {
   });
 
   it('names an itinerary trip after the city', () => {
-    expect(buildTrip({ mode: 'itinerary', city: MIAMI, categoryIds: [], picks }).name).toBe('Miami trip');
+    expect(buildTrip({ mode: 'itinerary', city: MIAMI, categoryIds: [], picks }).name).toBe('Miami');
   });
 });
 
@@ -353,48 +353,55 @@ describe('saveTripToItinerary', () => {
       setRegionSelection: vi.fn(),
       renameItinerary: vi.fn(),
     };
-    const trip = { regionId: 'miami', name: 'Miami trip', stops: [{ id: 'B', regionId: 'miami' }, { id: 'C', regionId: 'miami' }] };
+    const trip = { regionId: 'miami', name: 'Miami', stops: [{ id: 'B', regionId: 'miami' }, { id: 'C', regionId: 'miami' }] };
     expect(saveTripToItinerary(actions, trip)).toBe('miami');
     expect(actions.setRegionSelection).toHaveBeenCalledWith('miami', ['A', 'B', 'C']);
     expect(actions.renameItinerary).not.toHaveBeenCalled();
   });
 
-  it('an empty city gets the trip order and the trip name', () => {
+  it('an empty city gets the trip order and no stored name: the city name is automatic', () => {
     const actions = { trip: { byRegion: { nyc: ['x'] }, placesByRegion: {}, itineraryNames: {} }, setRegionSelection: vi.fn(), renameItinerary: vi.fn() };
-    const trip = { regionId: 'miami', name: 'Your First Trip · Miami', stops: [{ id: 'C', regionId: 'miami' }, { id: 'B', regionId: 'miami' }] };
+    const trip = { regionId: 'miami', name: 'Miami', stops: [{ id: 'C', regionId: 'miami' }, { id: 'B', regionId: 'miami' }] };
     saveTripToItinerary(actions, trip);
     expect(actions.setRegionSelection).toHaveBeenCalledWith('miami', ['C', 'B']);
-    expect(actions.renameItinerary).toHaveBeenCalledWith('miami', 'Your First Trip · Miami');
+    expect(actions.renameItinerary).toHaveBeenCalledWith('miami', '');
+  });
+
+  it('an empty city keeps a trip name that is not the automatic one', () => {
+    const actions = { trip: { byRegion: {}, placesByRegion: {}, itineraryNames: {} }, setRegionSelection: vi.fn(), renameItinerary: vi.fn() };
+    const trip = { regionId: 'miami', name: 'Beach week', stops: [{ id: 'C', regionId: 'miami' }] };
+    saveTripToItinerary(actions, trip);
+    expect(actions.renameItinerary).toHaveBeenCalledWith('miami', 'Beach week');
   });
 
   it('merges each city of a two-city trip on its own', () => {
     const actions = { trip: { byRegion: { villanova: ['v0'] }, placesByRegion: {}, itineraryNames: {} }, setRegionSelection: vi.fn(), renameItinerary: vi.fn() };
-    const trip = { regionId: 'philly', name: 'Villanova / Philly trip', stops: [{ id: 'p1', regionId: 'philly' }, { id: 'v1', regionId: 'villanova' }] };
+    const trip = { regionId: 'philly', name: 'Villanova / Philly', stops: [{ id: 'p1', regionId: 'philly' }, { id: 'v1', regionId: 'villanova' }] };
     saveTripToItinerary(actions, trip);
     expect(actions.setRegionSelection.mock.calls).toEqual([
       ['villanova', ['v0', 'v1']],
       ['philly', ['p1']],
     ]);
-    expect(actions.renameItinerary.mock.calls).toEqual([['philly', 'Villanova / Philly trip']]);
+    expect(actions.renameItinerary.mock.calls).toEqual([['philly', '']]);
   });
 
-  it('sets the stops in order and names the itinerary', () => {
+  it('sets the stops in order and leaves the automatic name unstored', () => {
     const actions = { setRegionSelection: vi.fn(), renameItinerary: vi.fn() };
-    const trip = { regionId: 'miami', name: 'Miami trip', stops: [{ id: 'b', regionId: 'miami' }, { id: 'a', regionId: 'miami' }] };
+    const trip = { regionId: 'miami', name: 'Miami', stops: [{ id: 'b', regionId: 'miami' }, { id: 'a', regionId: 'miami' }] };
     expect(saveTripToItinerary(actions, trip)).toBe('miami');
     expect(actions.setRegionSelection).toHaveBeenCalledWith('miami', ['b', 'a']);
-    expect(actions.renameItinerary).toHaveBeenCalledWith('miami', 'Miami trip');
+    expect(actions.renameItinerary).toHaveBeenCalledWith('miami', '');
   });
 
   it('splits a trip over two app cities, the main city last so it ends up active', () => {
     const actions = { setRegionSelection: vi.fn(), renameItinerary: vi.fn() };
-    const trip = { regionId: 'philly', name: 'Villanova / Philly trip', stops: [{ id: 'p1', regionId: 'philly' }, { id: 'v1', regionId: 'villanova' }, { id: 'p2', regionId: 'philly' }] };
+    const trip = { regionId: 'philly', name: 'Villanova / Philly', stops: [{ id: 'p1', regionId: 'philly' }, { id: 'v1', regionId: 'villanova' }, { id: 'p2', regionId: 'philly' }] };
     expect(saveTripToItinerary(actions, trip)).toBe('philly');
     expect(actions.setRegionSelection.mock.calls).toEqual([
       ['villanova', ['v1']],
       ['philly', ['p1', 'p2']],
     ]);
-    expect(actions.renameItinerary).toHaveBeenCalledWith('philly', 'Villanova / Philly trip');
-    expect(actions.renameItinerary).toHaveBeenCalledWith('villanova', 'Villanova / Philly trip');
+    expect(actions.renameItinerary).toHaveBeenCalledWith('philly', '');
+    expect(actions.renameItinerary).toHaveBeenCalledWith('villanova', '');
   });
 });

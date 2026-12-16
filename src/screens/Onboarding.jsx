@@ -46,8 +46,8 @@ import { setPushNotificationsEnabled } from '../lib/friends';
 // the Itinerary tab's coach. The step is saved to the account as it changes,
 // so closing the app resumes there.
 //
-// "Start Your Visit" saves the trip as the itinerary ("Your First Trip ·
-// {city}") and the picked categories as saved interests and taste (+10 each,
+// "Start Your Visit" saves the trip as the itinerary (named for its city,
+// lib/tripNames.js; the plan screen's heading still says "Your First Trip") and the picked categories as saved interests and taste (+10 each,
 // like a loved swipe card; saveOnboardingCategories). The picked landmarks
 // are only planned, so they aren't saved as onboarding places (known visits). Reaching the end
 // records ONBOARDING_VERSION, which clears the notification and banner.

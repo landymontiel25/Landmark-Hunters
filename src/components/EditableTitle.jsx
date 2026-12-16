@@ -1,7 +1,9 @@
 import { useState } from 'react';
 
 // ✏️ next to an itinerary's title; tapping it swaps the title for a text box.
-export default function EditableTitle({ value, onSave, prefix = null, label = 'Rename itinerary' }) {
+// display: the title shown, when it isn't the name you edit (a trip's name
+// with its date, "Park City · Dec 16", lib/tripNames.js).
+export default function EditableTitle({ value, display, onSave, prefix = null, label = 'Rename itinerary' }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
 
@@ -9,7 +11,7 @@ export default function EditableTitle({ value, onSave, prefix = null, label = 'R
     return (
       <h1 className="screen-title editable-title">
         {prefix}
-        <span>{value}</span>
+        <span>{display ?? value}</span>
         <button
           type="button"
           className="rename-btn"

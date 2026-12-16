@@ -98,6 +98,52 @@ the PR that finishes it.
   the retired badges as earned.
 - **Open:** screenshot Profile and the Ranks tab at 75 visited, light and
   dark, on a phone; watch a real level-up popup once.
+## Trip names are just the city (2026-12-16, NOT verified on a phone)
+
+- **Rule:** a trip's automatic name is its city (`region.city`), else its
+  state (a region with no city), else its name; the worldwide Formula 1
+  catalog keeps its name (`autoTripName` in `src/lib/tripNames.js`). The
+  planner's `tripName` returns it in every mode; the plan screen's heading
+  ("Your First Trip" in onboarding, "{city} trip" from the Itinerary +,
+  `PlanBuilder.jsx`) is unchanged. The planner city cards moved to
+  `src/data/planCities.js` (re-exported by `officialOnboardingSteps.js`)
+  so lib code reads them without a screen.
+- **Stored names are yours:** an automatic solo name is not stored
+  (`saveTripToItinerary` passes `''`); `itineraryName` falls back to it.
+- **One-time migration** (`TripContext` load, `namesV`, now 2): a save
+  without `namesV` 2 runs `migrateItineraryNames` once, then is marked.
+  It drops a stored name that is "Your First Trip · <anything>" (any
+  case), "<label> trip" for that region's city, name or planner card
+  ("Villanova / Philly"), or the region's city or name. An empty
+  itinerary (no stops or places) exists by its name, so it keeps one, the
+  new automatic name. Anything else stays, and after the marker any name
+  you give, even "Park City Trip", stays. Names that aren't text are
+  dropped on load. Solo names live only in localStorage; nothing syncs
+  them to Firestore (Spotlight reads `itineraryName`).
+- **Group trips:** new ones (TripSetup, Mapr) are created with the city
+  name. Old "<region name> Trip" names stay in Firestore and are shown as
+  the city (`groupTripName`).
+- **Duplicates** (`allTripLabels` over ALL your solo and group trips, so a
+  trip reads the same in every view; `disambiguateTripNames` does the
+  work): names equal in any case each get their date (" · Dec 16": a
+  group trip's `startDate`, else `createdAt`; solo trips have none and
+  keep the plain name); labels still equal are numbered oldest first
+  (undated solo first, then by date, a group trip with no created date
+  yet last, then list order), the first unchanged, then " (2)", " (3)".
+  Used on: the Itinerary cards and the open solo trip's title, the
+  Save-to sheet (`SaveLandmarkButton.jsx`), the group trip page (title,
+  invite, move, remove and delete text, share title, route name; it
+  loads your group trips for this), what Mapr is told
+  (`itinerarySummary`) and Mapr's replies (`findItinerary`'s name). Invite
+  notifications (`groupTrips.js`) use `groupTripName`. Invitations and join toasts use `groupTripName`
+  (the trip isn't yours yet). The editable title still edits the plain
+  name (`EditableTitle` `display`).
+- **Mapr lookup** (`findItinerary`): id, then the shown label, then a
+  plain name (own, old stored name, or city); a plain name a solo and a
+  group trip share means the solo one.
+- **Open:** Switzerland's `city` is Kandersteg, so its trips say
+  "Kandersteg"; change `regions.js` if the owner wants "Switzerland".
+  Check both themes on a phone.
 
 ## Onboarding holds still: GPS drift, offline, forward buttons (2026-12-16, NOT verified on a phone)
 
