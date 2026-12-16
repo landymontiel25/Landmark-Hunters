@@ -397,21 +397,34 @@ function phoneGateOn({ mode, phoneNeeded, steps, step }) {
 // 2026-12-11): the owner's own wordmark file (2026-12-16,
 // public/brand/landmark-hunters-logo.png, used byte for byte; its SHA-256
 // is pinned in onboardingLogo.test.js). It already says the name, so no
-// text beside it. The file has a white background, so it sits in a plate
-// that is white in dark mode (OfficialOnboardingFlow.css). Hidden from
-// VoiceOver, so it isn't read out on every step. Not on "Verify your
+// text beside it. The file has a white background and dark text, so dark
+// mode shows its dark twin instead (public/brand/landmark-hunters-logo-dark.png:
+// black background, light text, the same gold pin; also pinned), on a plate
+// that follows the page, white in light mode and black in dark
+// (OfficialOnboardingFlow.css). Both are in the page and the theme on
+// <html data-theme> picks one, so it switches live with no reload. Hidden
+// from VoiceOver, so it isn't read out on every step. Not on "Verify your
 // number" (a full-screen sheet of its own, PhoneVerifyScreen) or where the
 // step shows nothing (the lab's coach preview has its own screen).
 const ONBOARDING_LOGO_SRC = '/brand/landmark-hunters-logo.png';
+const ONBOARDING_LOGO_DARK_SRC = '/brand/landmark-hunters-logo-dark.png';
 
 function OnboardingLogo() {
   return (
     <div className="oo-logo" aria-hidden="true">
       <span className="oo-logo-plate">
         <img
-          className="oo-logo-mark"
+          className="oo-logo-mark oo-logo-mark-light"
           src={ONBOARDING_LOGO_SRC}
           alt="Landmark Hunters"
+          width="272"
+          height="90"
+          decoding="async"
+        />
+        <img
+          className="oo-logo-mark oo-logo-mark-dark"
+          src={ONBOARDING_LOGO_DARK_SRC}
+          alt=""
           width="272"
           height="90"
           decoding="async"
