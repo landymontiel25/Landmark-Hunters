@@ -25,6 +25,23 @@ the PR that finishes it.
 - **Another city's guide:** add it to `CITY_GUIDES`, teach `guideCityOf` to
   spot the city, and add the name to `CITY_NAMES` in
   `MaprGuideDownloads.jsx`.
+## Photos: quota contention fix (2026-12-15, NOT verified live)
+
+- **What:** `docs/photos.md` "Blank tiles" item 6. The daily-quota check
+  no longer uses transactions and fails open for `google-photos` and
+  `ai-ratings`; the app pauses photos only for a real cap, for 10 minutes,
+  and retries anything else per request.
+- **Check after deploy:** re-run the production burst test (8 and 40 at
+  once from one caller) against `/api/place-photo`; expect no 429s, and no
+  `usage_quota_error` lines under normal load in Vercel Logs.
+- **Not done, needs a decision:** keeping Google photo URLs on the device
+  between visits. Google Maps Platform terms (docs/photos.md) don't allow
+  storing photoUris, and `placePhoto.persist.test.js` enforces it; the
+  in-memory cache stays at 2 h. A compliant option would be our own stored
+  photo (Commons, community) for more places.
+- **Other scopes still fail closed** on a Firestore outage (AI routes,
+  account export, the Google search routes). Widen `failOpen` only by
+  decision.
 
 ## UI feel follow-ups (2026-12-15, PRs #1017-#1025, NOT verified on a phone)
 

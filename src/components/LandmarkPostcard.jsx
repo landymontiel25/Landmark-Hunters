@@ -169,9 +169,9 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
     );
   } else {
     // Only with no stored photo at all: a shimmer while Google is
-    // asked, "No photo yet" once it has answered with none (a retry after a
-    // pause still due included; a photo found then still shows).
-    const none = place.missing || place.answered || !placePhotoKey(source);
+    // asked (a retry still due included, 2026-12-15), "No photo yet" once
+    // it has answered with none; a photo found later still shows.
+    const none = place.missing || !placePhotoKey(source);
     body = (
       <div
         ref={place.ref}

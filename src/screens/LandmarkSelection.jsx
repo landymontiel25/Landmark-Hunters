@@ -4,6 +4,7 @@ import { usePageRatings, ratingKey } from '../lib/usePageRatings';
 import { useTopRatings, TOP_RANK_MAX } from '../lib/useTopRatings';
 import { LOOKUP_DELAY_MS } from '../lib/landmarkRatings';
 import { peekPlacePhoto, prefetchPlacePhotos } from '../lib/placePhoto';
+import { photoLookupRows } from '../lib/photoPageAhead';
 import { photoFromPlace } from '../lib/photoFrom';
 import { reorderByReviews } from '../lib/topRated';
 import { RATINGS_FLAGS } from '../lib/ratingSources';
@@ -250,9 +251,10 @@ const ROW_THUMB = 104;
 // The cards on the first screen of a page load their photos at once, at high
 // priority; the rest load as they near the screen (2026-12-08).
 const FIRST_SCREEN = 6;
-// Pages whose Google photos are looked up ahead: the one you're on and the
-// three after it (manager, 2026-12-08: lookups cost money).
-const PHOTO_LOOKUP_PAGES = 4;
+// Pages whose Google photos are looked up ahead of the one you're on: two
+// (2026-12-15; three before). The page on screen goes first, its first
+// screen of cards at the top (photoPageAhead.js).
+const PHOTO_PAGES_AHEAD = 2;
 // How long an "All cities" list waits for GPS to pick your city before its
 // Google photo lookups start (2026-12-08: the all-cities list shown first
 // spent lookups, and the daily cap, on places in other cities).
@@ -894,7 +896,7 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
   const pageLookups = !!user && RATINGS_FLAGS.cardLine;
   const pageRatings = usePageRatings(pageRows, searching ? NO_ROWS : nextPageRows, pageLookups, { delayMs: searching ? LOOKUP_DELAY_MS : 0 });
   // Every tile's photo is decided as the list loads (2026-12-08): the page
-  // you're on and the PHOTO_LOOKUP_PAGES - 1 after it, exactly as shown
+  // you're on and the PHOTO_PAGES_AHEAD after it, exactly as shown
   // (filtered and sorted), go to the photo lookup in that order, and again
   // whenever you page or the list changes. Not the whole list: each Google
   // lookup costs money and counts against the daily cap (manager, 2026-12-08).
@@ -905,13 +907,14 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
   // showed for a moment (All cities, before GPS picks your city) doesn't hold
   // up this one.
   const photoRows = useMemo(() => {
-    const start = shownPage * PAGE_SIZE;
     // A ski run with no photo of its own shows its lift's (photoFrom): the
     // lift's photo is what gets preloaded or looked up, never the run's.
-    return allRows
-      .slice(start, start + PHOTO_LOOKUP_PAGES * PAGE_SIZE)
-      .filter((l) => l && l !== MORE_TAB && l !== SMART_DIVIDER && l.id && l.name)
-      .map((l) => photoFromPlace(l) || l);
+    return photoLookupRows(allRows, {
+      page: shownPage,
+      pageSize: PAGE_SIZE,
+      pagesAhead: PHOTO_PAGES_AHEAD,
+      isPlace: (l) => !!(l && l !== MORE_TAB && l !== SMART_DIVIDER && l.id && l.name),
+    }).map((l) => photoFromPlace(l) || l);
   }, [allRows, shownPage]);
   // Google lookups wait until the list knows its city: at once for a city
   // (or a city picked by hand, "All cities" included), else after

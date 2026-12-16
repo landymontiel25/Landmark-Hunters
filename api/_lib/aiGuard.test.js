@@ -38,6 +38,6 @@ describe('AI guard', () => {
     const res = fakeRes();
     expect(await guardAiRequest(signedIn, res, { key: 'pick-reasons', limit: 5, windowMs: 1000, quota: async () => ({ ok: false, reason: 'user' }) })).toBeNull();
     expect(res.code).toBe(429);
-    expect(res.body).toMatchObject({ code: 'daily-limit' });
+    expect(res.body).toMatchObject({ code: 'daily-limit', reason: 'user' });
   });
 });

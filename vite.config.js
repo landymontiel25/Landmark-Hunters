@@ -1,7 +1,9 @@
 import { execSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { defineConfig, configDefaults } from 'vitest/config'
+import { loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
+import { checkNativeApiBase } from './scripts/nativeApiBase.mjs'
 
 // The web build's version and build, read from the real build rather than
 // typed by hand (src/lib/appVersion.js shows them in Settings). The build is
@@ -19,8 +21,7 @@ function buildSha() {
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
 
-// https://vite.dev/config/
-export default defineConfig({
+const config = {
   plugins: [react()],
   // Vitest reads this same config, so tests see the same globals.
   define: {
@@ -40,4 +41,12 @@ export default defineConfig({
     // endpoint tests send no App Check token and exercise everything else.
     env: { APP_CHECK_POINTS_MODE: 'monitor' },
   },
+}
+
+// https://vite.dev/config/
+export default defineConfig(({ command, mode }) => {
+  // A native production build (npm run ios:sync) with no API origin fails
+  // here instead of shipping an app whose API calls all fail (2026-12-15).
+  checkNativeApiBase({ command, mode, env: process.env, viteEnv: loadEnv(mode, process.cwd(), 'VITE_') })
+  return config
 })

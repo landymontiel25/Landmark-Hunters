@@ -241,13 +241,15 @@ describe('LandmarkThumb', () => {
       }
     });
 
-    it('stops shimmering once Google has answered with none, a retry still due', async () => {
+    // 2026-12-15: "No photo yet" only for a definite none; an answer with a
+    // retry still due (a failure, a pause) keeps the loading state.
+    it('keeps shimmering while a retry is still due, never "No photo yet"', async () => {
       googleAnswered = true;
       const container = await render({ id: 'g', name: 'G', categories: [], images: [], lat: 25.7, lng: -80.2 });
       googleAnswered = false;
       const tile = container.querySelector('.photo-tile');
-      expect(tile.classList.contains('is-none')).toBe(true);
-      expect(container.textContent).toContain('No photo yet');
+      expect(tile.classList.contains('is-pending')).toBe(true);
+      expect(container.textContent).not.toContain('No photo yet');
     });
   });
 });

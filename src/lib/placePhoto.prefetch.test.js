@@ -43,10 +43,12 @@ describe('placePhoto (owner, 2026-11-16)', () => {
     expect(calls).toHaveLength(2);
   });
 
-  it('after a rate limit, holds the lookup through the pause and asks again the moment it ends', async () => {
+  // A 401 still pauses everything; a 429 with no real cap no longer does
+  // (2026-12-15, placePhoto.transient.test.js).
+  it('after a 401, holds the lookup through the pause and asks again the moment it ends', async () => {
     vi.useFakeTimers();
     const { loadPlacePhoto, placePhotoRetryInMs } = await import('./placePhoto');
-    status = 429;
+    status = 401;
     let got;
     loadPlacePhoto(place(5)).then((p) => (got = p));
     await flush();
@@ -60,21 +62,23 @@ describe('placePhoto (owner, 2026-11-16)', () => {
     expect(calls).toEqual(['Place 5', 'Place 5']);
   });
 
-  it('a daily-limit 429 pauses until the next hour, answers waiting lookups "no photo for now" at once, and asks again when it ends', async () => {
+  // 2026-12-15: a real cap pauses for CAP_PAUSE_MS (10 minutes), no longer
+  // until the next hour.
+  it('a real daily cap 429 pauses for minutes, answers waiting lookups "no photo for now" at once, and asks again when it ends', async () => {
     vi.useFakeTimers();
     // Local time: "the next hour" is local, so a UTC instant is off by
     // 30 minutes in a half-hour time zone.
     vi.setSystemTime(new Date(2026, 11, 8, 15, 10));
     const { loadPlacePhoto, placePhotoRetryInMs, peekPlacePhoto } = await import('./placePhoto');
     const fj = await import('./friendlyError');
-    const spy = vi.spyOn(fj, 'fetchJson').mockRejectedValueOnce(Object.assign(new Error('x'), { status: 429, code: 'daily-limit' }));
+    const spy = vi.spyOn(fj, 'fetchJson').mockRejectedValueOnce(Object.assign(new Error('x'), { status: 429, code: 'daily-limit', reason: 'user' }));
     expect(await loadPlacePhoto(place(6))).toBeNull();
-    expect(placePhotoRetryInMs()).toBe(50 * 60_000);
+    expect(placePhotoRetryInMs()).toBe(10 * 60_000);
     expect(await loadPlacePhoto(place(7))).toBeNull();
     expect(spy).toHaveBeenCalledTimes(1);
     // "No photo" holds only until the pause ends; then both are asked again
     // on their own (2026-12-14), never left blank.
-    await vi.advanceTimersByTimeAsync(50 * 60_000 + 1000);
+    await vi.advanceTimersByTimeAsync(10 * 60_000 + 1000);
     await vi.advanceTimersByTimeAsync(100);
     expect(spy).toHaveBeenCalledTimes(3);
     expect(peekPlacePhoto(place(6))).toEqual({ url: 'https://photo.example/x.jpg', attributions: [] });
