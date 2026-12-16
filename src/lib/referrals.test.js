@@ -31,7 +31,7 @@ vi.mock('./firebase', () => ({ db: {} }));
 vi.mock('./friends', () => ({ findUserByUsername: vi.fn() }));
 vi.mock('./leaderboard', () => ({ addLeaderboardPointsToBatch: vi.fn() }));
 
-const { claimMyReferralBonuses, referralNeed } = await import('./referrals');
+const { claimMyReferralBonuses, countMyReferrals, referralNeed } = await import('./referrals');
 vi.mock('./apiAuth', () => ({ authHeaders: async () => ({}) }));
 vi.mock('./apiBase', () => ({ API_BASE: '' }));
 vi.mock('./streaks', () => ({ dayKey: () => '2026-10-23' }));
@@ -66,5 +66,18 @@ describe('claimMyReferralBonuses (paid by the server since 2026-11-23)', () => {
     expect(referralNeed([{ side: 'referred', paid: true }])).toBe(null);
     expect(referralNeed([])).toBe(null);
   });
-});
 
+  it("the joined count is the server's, which leaves out friends still a guest (2026-12-16)", async () => {
+    const fetchMock = vi.fn(async () => ({ json: async () => ({ ok: true, results: [], joined: 2, paid: 1 }) }));
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await countMyReferrals('u2')).toEqual({ joined: 2, paid: 1 });
+    expect(fetchMock.mock.calls[0][0]).toMatch(/\/api\/referral-claim$/);
+    // Never counted from the phone's own Firestore read.
+    expect(getDocsMock).not.toHaveBeenCalled();
+    fetchMock.mockImplementationOnce(async () => {
+      throw new Error('offline');
+    });
+    expect(await countMyReferrals('u3')).toEqual({ joined: null, paid: null });
+    vi.unstubAllGlobals();
+  });
+});

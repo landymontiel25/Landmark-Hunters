@@ -289,6 +289,14 @@ service cloud.firestore {
       allow read: if request.auth != null && resource.data.userId == request.auth.uid;
       allow write: if false;
     }
+    // The first itinerary bonus (api/_lib/firstItineraryBonus.js, +100 once
+    // for the first trip planned in onboarding; a guest's is held until
+    // sign-up): one doc per account, id = uid, server only. The owner reads
+    // its own, even before it exists (guestPayouts.js asks if one is held).
+    match /first_itinerary_bonuses/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
     // Trivia mission answers (api/_lib/missionAnswer.js): one per account
     // and place, written by the server with the +10 it paid.
     match /mission_answers/{id} {
@@ -440,6 +448,37 @@ service cloud.firestore {
                 && d.travelPrefs.hasOnly(['history-culture', 'food', 'local-life', 'parks-nature', 'stadiums',
                      'formula-1', 'sports', 'airports', 'benches', 'shopping', 'attractions', 'tech', 'campus-life'])));
     }
+    // The first itinerary bonus's kept trip (users/{uid}.firstItineraryTrip,
+    // src/lib/onboardingSave.js endOnboardingFlow; read by
+    // api/_lib/firstItineraryBonus.js): only { stops: [{ id }] }, at most
+    // 50 stops, each id a string of 1 to 200 characters; or removed. Rules
+    // can't loop, so each of the 50 places is checked by index.
+    function bonusStopOk(l, i) {
+      return i >= l.size()
+        || (l[i] is map && l[i].keys().hasOnly(['id']) && l[i].keys().hasAll(['id'])
+            && l[i].id is string && l[i].id.size() >= 1 && l[i].id.size() <= 200);
+    }
+    function bonusStopsOk(l) {
+      return bonusStopOk(l, 0) && bonusStopOk(l, 1) && bonusStopOk(l, 2) && bonusStopOk(l, 3) && bonusStopOk(l, 4)
+        && bonusStopOk(l, 5) && bonusStopOk(l, 6) && bonusStopOk(l, 7) && bonusStopOk(l, 8) && bonusStopOk(l, 9)
+        && bonusStopOk(l, 10) && bonusStopOk(l, 11) && bonusStopOk(l, 12) && bonusStopOk(l, 13) && bonusStopOk(l, 14)
+        && bonusStopOk(l, 15) && bonusStopOk(l, 16) && bonusStopOk(l, 17) && bonusStopOk(l, 18) && bonusStopOk(l, 19)
+        && bonusStopOk(l, 20) && bonusStopOk(l, 21) && bonusStopOk(l, 22) && bonusStopOk(l, 23) && bonusStopOk(l, 24)
+        && bonusStopOk(l, 25) && bonusStopOk(l, 26) && bonusStopOk(l, 27) && bonusStopOk(l, 28) && bonusStopOk(l, 29)
+        && bonusStopOk(l, 30) && bonusStopOk(l, 31) && bonusStopOk(l, 32) && bonusStopOk(l, 33) && bonusStopOk(l, 34)
+        && bonusStopOk(l, 35) && bonusStopOk(l, 36) && bonusStopOk(l, 37) && bonusStopOk(l, 38) && bonusStopOk(l, 39)
+        && bonusStopOk(l, 40) && bonusStopOk(l, 41) && bonusStopOk(l, 42) && bonusStopOk(l, 43) && bonusStopOk(l, 44)
+        && bonusStopOk(l, 45) && bonusStopOk(l, 46) && bonusStopOk(l, 47) && bonusStopOk(l, 48) && bonusStopOk(l, 49);
+    }
+    function firstItineraryTripOk(changed, d) {
+      return !changed.hasAny(['firstItineraryTrip'])
+        || !('firstItineraryTrip' in d)
+        || (d.firstItineraryTrip is map
+            && d.firstItineraryTrip.keys().hasOnly(['stops'])
+            && d.firstItineraryTrip.stops is list
+            && d.firstItineraryTrip.stops.size() <= 50
+            && bonusStopsOk(d.firstItineraryTrip.stops));
+    }
     function profileFieldsOk() {
       let d = request.resource.data;
       let changed = resource == null ? d.keys() : d.diff(resource.data).affectedKeys();
@@ -467,6 +506,7 @@ service cloud.firestore {
             || getAfter(/databases/$(database)/documents/usernames/$(d.username)).data.uid == request.auth.uid)
         && usernameCooldownOk(changed, d)
         && profileDetailsOk(changed, d)
+        && firstItineraryTripOk(changed, d)
         && (!changed.hasAny(['bonusPoints']) || bonusPointsOk(d))
         // createdAt (account creation, for the owner's stats) is written once,
         // as server time, and never changed or removed afterwards.

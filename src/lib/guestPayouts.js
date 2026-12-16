@@ -1,4 +1,4 @@
-import { collection, getDocs, limit, query, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, limit, query, where } from 'firebase/firestore';
 import { API_BASE } from './apiBase';
 import { authHeaders } from './apiAuth';
 import { auth, db } from './firebase';
@@ -35,12 +35,20 @@ export function guestPayoutsPending(uid) {
 }
 
 // Whether any of this account's own check-ins is still held: one doc at
-// most (the rules let an owner list its own check-ins by userId).
+// most (the rules let an owner list its own check-ins by userId). Or its
+// first itinerary bonus (first_itinerary_bonuses/{uid}, held: true), which
+// the same release pays.
 export async function hasHeldCheckins(uid) {
   if (!db || !uid) return false;
   try {
     const snap = await getDocs(query(collection(db, 'checkins'), where('userId', '==', uid), where('payoutHeld', '==', true), limit(1)));
-    return !snap.empty;
+    if (!snap.empty) return true;
+  } catch {
+    /* fall through to the bonus */
+  }
+  try {
+    const bonus = await getDoc(doc(db, 'first_itinerary_bonuses', uid));
+    return bonus.exists() && bonus.data()?.held === true;
   } catch {
     return false;
   }

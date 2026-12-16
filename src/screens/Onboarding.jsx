@@ -27,6 +27,7 @@ import { PRO_OO_IDS, flowSteps, resumeStep } from './officialOnboardingSteps';
 import { markMonetizationOnboardingSeen, monetizationOnboardingOffer } from '../lib/monetizationOnboarding';
 import { hasPushPermission } from '../lib/pushNotifications';
 import { setPushNotificationsEnabled } from '../lib/friends';
+import { CELEBRATE_WAIT_MS, bonusCelebrates, claimFirstItineraryBonus, isFinalBonusAnswer, markFirstItineraryPending } from '../lib/firstItineraryBonus';
 
 // The real onboarding (planner-first, 2026-12-06), run right after sign-up
 // (Profile shows it), on the iPhone app's first
@@ -48,7 +49,10 @@ import { setPushNotificationsEnabled } from '../lib/friends';
 //
 // "Start Your Visit" saves the trip as the itinerary (named for its city,
 // lib/tripNames.js; the plan screen's heading still says "Your First Trip") and the picked categories as saved interests and taste (+10 each,
-// like a loved swipe card; saveOnboardingCategories). The picked landmarks
+// like a loved swipe card; saveOnboardingCategories). The account's first
+// one pays +100 through the server (api/first-itinerary-bonus.js; a guest's
+// is held until sign-up), celebrated (FirstItineraryCelebration, owner
+// 2026-12-16) only when the server says paid or held soon enough. The picked landmarks
 // are only planned, so they aren't saved as onboarding places (known visits). Reaching the end
 // records ONBOARDING_VERSION, which clears the notification and banner.
 // Signing up with an email or Google that already has an account signs into
@@ -176,6 +180,7 @@ export default function Onboarding({ isNew: isNewProp, onExit }) {
 
 function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedToExisting }) {
   const { isGuest } = useAuth();
+  const { myUsername } = useFriends();
   const tripActions = useTrip();
 
   const progress = profile?.onboardingProgress?.version === ONBOARDING_VERSION ? profile.onboardingProgress : null;
@@ -238,8 +243,17 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
   // The win itself (2026-12-14): after a restart, Go Back from the summary
   // shows "Checked In!" with it, never a second check-in.
   const [win, setWin] = useState(() => winFrom(progress?.win));
+  // The first itinerary bonus's claim (see startTrip): done once the server
+  // gave its last word; the in-flight ask; the celebration shown already.
+  const bonus = useRef({ done: progress?.firstItineraryClaimed === true, asking: null, celebrated: false });
   const save = (patch) =>
-    saveOnboardingProgress(user.uid, { ...(guestFlow ? { startedAsGuest: true } : {}), ...(trip ? { trip } : {}), ...patch }).catch(() => {});
+    saveOnboardingProgress(user.uid, {
+      ...(guestFlow ? { startedAsGuest: true } : {}),
+      ...(trip ? { trip } : {}),
+      // The server answered: a restart doesn't ask again.
+      ...(bonus.current.done ? { firstItineraryClaimed: true } : {}),
+      ...patch,
+    }).catch(() => {});
   const goTo = (id, patch = {}) => {
     setStepId(id);
     save({ step: id, ...patch });
@@ -253,6 +267,55 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
     onExit?.();
     navigate(to);
   };
+
+  // The first itinerary bonus (owner, 2026-12-16), decided by the server:
+  // asked after "Start Your Visit" once the trip's save lands (the server
+  // checks the saved trip), until it gives its last word (paid, held,
+  // already, not-eligible; lib/firstItineraryBonus.js isFinalBonusAnswer).
+  // The celebration shows only when that answer is paid or held and comes
+  // within CELEBRATE_WAIT_MS of the tap, and once: a later answer, Go Back
+  // and "Start Your Visit" again, or a restart (the server says 'already')
+  // never shows it. A run whose ask got no last word asks again on the next
+  // entry, without a celebration.
+  const claimBonus = (saving) => {
+    const b = bonus.current;
+    if (b.done) return Promise.resolve(null);
+    if (b.asking) return b.asking;
+    const asking = Promise.resolve(saving)
+      .then(() => claimFirstItineraryBonus())
+      .then((out) => {
+        if (isFinalBonusAnswer(out)) b.done = true;
+        return out;
+      })
+      .catch(() => null)
+      .finally(() => {
+        if (b.asking === asking) b.asking = null;
+      });
+    b.asking = asking;
+    return asking;
+  };
+  useEffect(() => {
+    if (!bonus.current.done && progress?.trip?.stops?.length) claimBonus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // Whether "Start Your Visit" celebrates: true only for a paid or held
+  // answer within the wait, and only once.
+  const celebrationFor = (asking) =>
+    new Promise((resolve) => {
+      let settled = false;
+      const timer = setTimeout(() => {
+        settled = true;
+        resolve(false);
+      }, CELEBRATE_WAIT_MS);
+      asking.then((out) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        const yes = !bonus.current.celebrated && bonusCelebrates(out);
+        if (yes) bonus.current.celebrated = true;
+        resolve(yes);
+      });
+    });
 
   // What this run's "Start Your Visit" put in the Itinerary (2026-12-14):
   // the stops it added that weren't there already, by city, and the cities
@@ -316,7 +379,11 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
     // planned, not visited, so they never become onboarding places (Mapr
     // reads those as known visits).
     saveOnboardingCategories(user.uid, profile, t.categoryIds).catch(() => {});
-    save({ step: 'checkin', trip: t, itinerary: plannedToSave(next) });
+    const saving = save({ step: 'checkin', trip: t, itinerary: plannedToSave(next) });
+    // The first itinerary bonus (see above): the flow shows the celebration
+    // if this resolves true.
+    if (bonus.current.done) return { celebration: Promise.resolve(false) };
+    return { celebration: celebrationFor(claimBonus(saving)) };
   };
 
   // After "How did you hear", or the X on the planner or the check-in: the
@@ -329,7 +396,17 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
     finished.current = true;
     // The iPhone app's first run is over (lib/firstLaunch.js).
     if (guestFlow) markFirstRunDone();
-    endOnboardingFlow(user.uid, { complete: true, isNew })
+    // Ending the flow deletes the saved trip the first itinerary bonus's
+    // server checks, so it waits for the ask in flight (at most its 8 s
+    // timeout). Still no last word: the trip's stops are kept on the account
+    // (firstItineraryTrip) and the next launch asks again (AuthContext).
+    const owed = () => !bonus.current.done && !!trip?.stops?.length;
+    Promise.resolve(bonus.current.asking || (owed() ? claimBonus() : null))
+      .then(() => {
+        if (!owed()) return endOnboardingFlow(user.uid, { complete: true, isNew });
+        markFirstItineraryPending(user.uid);
+        return endOnboardingFlow(user.uid, { complete: true, isNew, keepBonusTrip: trip });
+      })
       .then(() => reload?.())
       .catch(() => {});
     // Every onboarding notice up to the newest one sent (an account told
@@ -398,6 +475,7 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
         onStep={(id) => goTo(id)}
         trip={trip}
         onTripStart={startTrip}
+        username={myUsername || profile?.username || null}
         uid={user.uid}
         guest={!!isGuest}
         onHaveAccount={

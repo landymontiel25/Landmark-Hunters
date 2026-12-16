@@ -1,14 +1,16 @@
-import { doc, setDoc, serverTimestamp, getDocs, collection, query, where } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from './firebase';
 import { findUserByUsername } from './friends';
 import { isFirstRunActive, noteReferralSentToOnboarding } from './firstLaunch';
 // The claim's helpers are imported on demand: this file is reachable from
 // AuthContext (eager, app-wide) via recordReferralIfPending.
 
-// A flat bonus for both sides once a referred friend has verified a phone
-// number and made a verified check-in, paid by the server
-// (api/_lib/referralBonus.js) onto bonusPoints and the boards.
-export const REFERRAL_BONUS_POINTS = 50;
+// Paid by the server (api/_lib/referralBonus.js) onto bonusPoints and the
+// boards once a referred friend's account is genuinely new, has a verified
+// phone number and has made a verified check-in: the referrer gets 100
+// (owner, 2026-12-16; was 50) and the friend 50. Same numbers as the server's.
+export const REFERRER_BONUS_POINTS = 100;
+export const REFERRED_BONUS_POINTS = 50;
 
 const STORAGE_KEY = 'landmarkhunters.pendingReferral';
 
@@ -62,9 +64,12 @@ function takePendingReferral() {
 }
 
 /**
- * Called right after a brand-new account is created. Best-effort -- any
- * failure here (bad/unknown code, no referral pending, offline) should
- * never break signup itself, so every step is guarded.
+ * Called right after a brand-new account is created (a new sign-up, a new
+ * guest, or a guest linking), never for a sign-in to an account that
+ * already existed: the server only pays for a genuinely new account (its
+ * Auth creation time within 10 minutes of this doc's createdAt).
+ * Best-effort -- any failure here (bad/unknown code, no referral pending,
+ * offline) should never break signup itself, so every step is guarded.
  */
 export async function recordReferralIfPending(newUser) {
   if (!db) return;
@@ -91,14 +96,17 @@ export async function recordReferralIfPending(newUser) {
 
 /**
  * Asks the server to pay whatever referral bonuses can pay now
- * (api/referral-claim, anti-farming item 3): the new account needs a
- * verified phone number and a verified check-in, and each referrer is
- * capped. Resolves to the server's per-referral results ([{ side, paid,
- * reason }]) or [] when it can't be reached. Best effort, never throws.
+ * (api/referral-claim, anti-farming item 3): the new account needs to be
+ * genuinely new, with a verified phone number and a verified check-in, and
+ * each referrer is capped. Resolves to { results, joined, paid }: the
+ * server's per-referral results ([{ side, paid, reason }]), how many friends
+ * joined through this account's link and how many of those paid (the server
+ * leaves out friends still a guest; null when it couldn't tell). Empty when
+ * it can't be reached. Best effort, never throws; one call at a time per uid.
  */
 const claimsInFlight = new Map();
-export function claimMyReferralBonuses(uid) {
-  if (!uid) return Promise.resolve([]);
+export function claimMyReferrals(uid) {
+  if (!uid) return Promise.resolve({ results: [], joined: null, paid: null });
   if (claimsInFlight.has(uid)) return claimsInFlight.get(uid);
   const run = (async () => {
     try {
@@ -111,13 +119,23 @@ export function claimMyReferralBonuses(uid) {
         body: JSON.stringify({ dayId: dayKey(new Date()) }),
       });
       const data = await r.json().catch(() => null);
-      return Array.isArray(data?.results) ? data.results : [];
+      const count = (n) => (Number.isFinite(n) ? n : null);
+      return { results: Array.isArray(data?.results) ? data.results : [], joined: count(data?.joined), paid: count(data?.paid) };
     } catch {
-      return [];
+      return { results: [], joined: null, paid: null };
     }
   })().finally(() => claimsInFlight.delete(uid));
   claimsInFlight.set(uid, run);
   return run;
+}
+
+/** The per-referral results only ([] when the server can't be reached).
+ * Overlapping calls share one promise, like claimMyReferrals. */
+const resultsOf = new WeakMap();
+export function claimMyReferralBonuses(uid) {
+  const run = claimMyReferrals(uid);
+  if (!resultsOf.has(run)) resultsOf.set(run, run.then((r) => r.results));
+  return resultsOf.get(run);
 }
 
 // What the referred side still needs, from the server's answer, in words.
@@ -137,18 +155,12 @@ export function referralLink(username) {
 
 /**
  * How many friends signed up through this user's link, and how many of those
- * have paid out (the friend verified their email). Zeros when offline.
+ * have paid out. Decided by the server (api/referral-claim): a friend who's
+ * still a guest doesn't count yet. Nulls when offline or unknown, so
+ * nothing shows a count it doesn't have.
  */
 export async function countMyReferrals(uid) {
-  if (!db || !uid) return { joined: 0, paid: 0 };
-  try {
-    const snap = await getDocs(query(collection(db, 'referrals'), where('referrerUid', '==', uid)));
-    let paid = 0;
-    snap.docs.forEach((d) => {
-      if (d.data().referrerClaimed) paid += 1;
-    });
-    return { joined: snap.docs.length, paid };
-  } catch {
-    return { joined: 0, paid: 0 };
-  }
+  if (!uid) return { joined: null, paid: null };
+  const { joined, paid } = await claimMyReferrals(uid);
+  return { joined, paid };
 }

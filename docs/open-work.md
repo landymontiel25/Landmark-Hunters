@@ -217,6 +217,60 @@ the PR that finishes it.
 - **Left:** check on a phone (light and dark) that the tiles paint at
   once on a repeat visit. A new listed city needs its own cover
   (`cityCovers.test.js` fails without one).
+## First itinerary celebration, +100, and the 100-point share reward (2026-12-16, NOT verified on a phone)
+
+- **What:** after "Start Your Visit" on the first trip planned in
+  onboarding, a full-screen celebration (`src/components/FirstItineraryCelebration.jsx`,
+  words in `firstItineraryCopy.js`): "Congratulations on making your
+  first itinerary", "+100 points", Mapr's share push, "Share my trip"
+  (`src/lib/share.js` with `referralLink(username)`; a guest shares the
+  app's link) and "Not now". A big animation by owner exception
+  (`docs/design-language.md`, Motion); Reduce Motion fades the end state
+  in over 150 ms. A tap on a button before the buttons have faded in
+  (400 ms) only skips the animation.
+- **Points (server):** `api/first-itinerary-bonus.js` (`api/_lib/firstItineraryBonus.js`)
+  pays +100 once per account. It needs an Auth account made from launch
+  on (2026-12-16 00:00 Eastern; older accounts rerunning onboarding, or a
+  hand-written trip, get `not-eligible`, no ledger), a saved trip
+  (`users/{uid}.onboardingProgress.trip`, or `firstItineraryTrip` kept
+  after onboarding ended) of 1 to 50 stops with sane string ids, and
+  creates `first_itinerary_bonuses/{uid}` in the paying transaction
+  (second or concurrent call: `already`). A guest's ledger is
+  `held: true` and `api/release-guest-payouts.js` pays it once after
+  sign-up. Firestore rules: owner read, no client write; rules-test cases
+  added, not run here (needs the emulator). The ledger is in
+  `api/_lib/ownedData.js` (wiped and exported).
+- **When it shows (Onboarding.jsx):** only when the claim (sent once the
+  trip's save lands) answers paid or held within 1.5 s of "Start Your
+  Visit", and once. Without a last word (paid, held, already,
+  not-eligible) the next entry asks again. Finishing waits for the ask
+  (8 s fetch timeout); still unanswered, `endOnboardingFlow` keeps the
+  stop ids in `users/{uid}.firstItineraryTrip`, a device marker is set,
+  and the next app start asks again and then drops it
+  (`retryPendingFirstItineraryBonus`, AuthContext; after 3 'no-trip'
+  answers it gives up). The server drops `firstItineraryTrip` in the bonus
+  transaction on every last word. firestore.rules allow it only as
+  `{ stops: [{ id }] }` (at most 50, ids 1 to 200 characters) or removed.
+  The Test tab's lab shows it once a run and awards nothing.
+- **Referrals:** the referrer now gets 100 per friend (`REFERRER_BONUS_POINTS`,
+  server and client); the friend keeps 50 (`REFERRED_BONUS_POINTS`). New:
+  only a genuinely new account pays (`old-account` when its Auth creation
+  time is more than 10 minutes before `referrals/{uid}.createdAt`, or
+  unknown), so a guest who existed before opening a share link and signs
+  up later doesn't pay the sharer. A self-referral pays nothing (`self`).
+  The app records a referral only for a new account: a new sign-up, a new
+  guest (`startGuest`), or a guest linking; never a Google or Apple
+  sign-in into an account that existed. Friends still a guest are left
+  out of the invite card's "joined" count (now the server's, from
+  `api/referral-claim`; no count line when it's unknown), of that route's
+  50-per-call cap, and of the admin referral coefficient
+  (`api/_lib/statsData.js`, by Auth lookup). The route's work is bounded:
+  paid referrals are only counted, and only the newest 100 unpaid ones are
+  looked up (new composite index on referrals: referrerUid,
+  referrerClaimed, createdAt desc; until it's built the route falls back
+  to the same bound in id order).
+- **Left to do:** check on a phone in light and dark mode (the burst, the
+  headline spring, Reduce Motion), and run `npm run test:rules`.
 
 ## Onboarding holds still: GPS drift, offline, forward buttons (2026-12-16, NOT verified on a phone)
 
@@ -4383,6 +4437,7 @@ Changed in this PR:
 | directions | 30 per min uid, 10 per min IP signed out | google-directions 200 / 40 / 8,000 |
 | ensure-solo-streak | 20 per 10 min, uid | none |
 | feed | 120 per hour, uid | none |
+| first-itinerary-bonus | 10 per 10 min, uid | none |
 | follow | 120 per hour, uid | none |
 | friend-profile | 240 per hour, uid | none |
 | landmark-bonus | 30 per 10 min, uid | none |

@@ -13,11 +13,16 @@ describe('adminAuth', () => {
   });
 
   it('reads account creation times over REST, never loading firebase-admin/auth', async () => {
-    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({ users: [{ localId: 'u1', createdAt: '1700000000000' }] }) }));
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ users: [{ localId: 'u1', createdAt: '1700000000000' }, { localId: 'u2', providerUserInfo: [{ providerId: 'password' }] }] }),
+    }));
     vi.stubGlobal('fetch', fetchMock);
     const { adminAuth } = await import('./firebaseAdmin.js');
     const out = await (await adminAuth()).getUsers([{ uid: 'u1' }]);
-    expect(out.users[0]).toEqual({ uid: 'u1', metadata: { creationTime: new Date(1700000000000).toISOString() }, phoneNumber: null });
+    // A record with no sign-in linked is a guest (referral counts leave it out).
+    expect(out.users[0]).toEqual({ uid: 'u1', metadata: { creationTime: new Date(1700000000000).toISOString() }, phoneNumber: null, isAnonymous: true });
+    expect(out.users[1].isAnonymous).toBe(false);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toContain('/projects/p1/accounts:lookup');
     expect(init.headers.Authorization).toBe('Bearer tok');

@@ -71,6 +71,11 @@ const saved = {
   review: vi.fn(async () => ({ shown: true })),
   ranks: vi.fn(async () => ({ city: 3, global: 41 })),
 };
+// The first itinerary bonus's server answer (lib/firstItineraryBonus.js
+// claimFirstItineraryBonus). By default 'not-eligible' (an account from
+// before launch): a last word, no celebration.
+const NOT_ELIGIBLE = { ok: true, awarded: 0, held: false, already: false, reason: 'not-eligible' };
+const bonusApi = { claim: vi.fn(async () => NOT_ELIGIBLE) };
 // Google's cities for the hometown search, by default none.
 const googleCities = vi.fn(async () => []);
 const tripActions = { setRegionSelection: vi.fn(), renameItinerary: vi.fn(), toggleSavedInterest: vi.fn() };
@@ -247,6 +252,10 @@ async function renderFlow({ user = { uid: 'u', email: 'a@b.co', emailVerified: t
   // The tab tour's live map screen.
   vi.doMock('./tutorialTabScreens', () => ({ TAB_SCREENS: {} }));
   vi.doMock('../lib/useWelcomeBonus', () => ({ useWelcomeBonus: () => ({ saveError: null, retry: () => {} }) }));
+  vi.doMock('../lib/firstItineraryBonus', async () => ({
+    ...(await vi.importActual('../lib/firstItineraryBonus')),
+    claimFirstItineraryBonus: (...a) => bonusApi.claim(...a),
+  }));
   vi.doMock('../lib/heardFrom', async () => ({ ...(await vi.importActual('../lib/heardFrom')), saveHeardFrom: saved.heardFrom }));
   vi.doMock('../lib/homeCity', async () => ({ ...(await vi.importActual('../lib/homeCity')), saveHomeCity: saved.homeCity }));
   vi.doMock('../lib/cityRequests', async () => ({ ...(await vi.importActual('../lib/cityRequests')), saveCityRequest: saved.cityRequest }));
@@ -2362,5 +2371,155 @@ describe('Onboarding: Go Back on every step (guard)', () => {
     expect(lastStep()).toBe('checkin');
     const ids = tripActions.setRegionSelection.mock.calls.map((c) => c[1]);
     expect(ids.at(-1)).toEqual(ids[0]);
+  });
+});
+
+// The first itinerary celebration and bonus (owner, 2026-12-16): the server
+// decides; the celebration shows over the check-in only when it answered
+// paid or held within 1.5 s of "Start Your Visit", and once.
+describe('Onboarding: the first itinerary celebration (real)', () => {
+  const HEADLINE = 'Congratulations on making your first itinerary';
+  const PAID = { ok: true, awarded: 100, held: false, already: false };
+  const celebration = () => document.body.querySelector('[data-testid="first-itinerary-celebration"]');
+  const settle = () => act(async () => {});
+  // The first tap while the buttons fade in only skips; then "Not now".
+  async function notNow() {
+    const c = celebration();
+    await click(c.querySelector('.fic-body'));
+    await click([...c.querySelectorAll('button')].find((b) => b.textContent === 'Not now'));
+  }
+  afterEach(() => {
+    bonusApi.claim.mockReset();
+    bonusApi.claim.mockImplementation(async () => NOT_ELIGIBLE);
+    localStorage.clear();
+  });
+
+  it('paid: celebrates with +100 points once the server says so, after the trip is saved; "Not now" goes on to the check-in', async () => {
+    const order = [];
+    saved.progress.mockImplementation(async (_uid, p) => {
+      if (p.trip) order.push('save');
+    });
+    bonusApi.claim.mockImplementation(async () => {
+      order.push('claim');
+      return PAID;
+    });
+    const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
+    await toCheckin(el);
+    await settle();
+    expect(order.slice(0, 2)).toEqual(['save', 'claim']);
+    const c = celebration();
+    expect(c.querySelector('h1').textContent).toBe(HEADLINE);
+    expect(c.querySelector('.fic-points').textContent).toBe('+100 points');
+    expect([...c.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Share my trip', 'Not now']);
+    expect(el.textContent).toContain('Your first check-in');
+    await notNow();
+    expect(celebration()).toBeNull();
+    expect(el.textContent).toContain('Your first check-in');
+    expect(bonusApi.claim).toHaveBeenCalledTimes(1);
+    // The next save says the server answered, so a restart doesn't ask again.
+    await click(button(el, 'Not there yet'));
+    expect(saved.progress.mock.calls.at(-1)[1]).toMatchObject({ firstItineraryClaimed: true });
+    saved.progress.mockImplementation(async () => {});
+  });
+
+  it('Go Back and "Start Your Visit" again never replays it or asks again', async () => {
+    bonusApi.claim.mockImplementation(async () => PAID);
+    const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
+    await toCheckin(el);
+    await settle();
+    await notNow();
+    await click([...el.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Go Back'));
+    await click(button(el, 'Start Your Visit'));
+    await settle();
+    expect(celebration()).toBeNull();
+    expect(bonusApi.claim).toHaveBeenCalledTimes(1);
+  });
+
+  it("no celebration for 'already', 'not-eligible' or no answer; no answer asks again on the next start", async () => {
+    for (const answer of [{ ok: true, awarded: 0, held: false, already: true }, NOT_ELIGIBLE]) {
+      bonusApi.claim.mockImplementation(async () => answer);
+      const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
+      await toCheckin(el);
+      await settle();
+      expect(celebration()).toBeNull();
+      act(() => root.unmount());
+      root = null;
+      container.remove();
+      vi.resetModules();
+    }
+    bonusApi.claim.mockReset();
+    bonusApi.claim.mockImplementation(async () => null);
+    const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
+    await toCheckin(el);
+    await settle();
+    expect(celebration()).toBeNull();
+    await click([...el.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Go Back'));
+    await click(button(el, 'Start Your Visit'));
+    await settle();
+    expect(bonusApi.claim).toHaveBeenCalledTimes(2);
+  });
+
+  it('an answer later than 1.5 s pays but shows no celebration', async () => {
+    bonusApi.claim.mockImplementation(() => new Promise((r) => setTimeout(() => r(PAID), 1600)));
+    const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
+    await toCheckin(el);
+    await act(() => new Promise((r) => setTimeout(r, 1700)));
+    expect(celebration()).toBeNull();
+    expect(bonusApi.claim).toHaveBeenCalledTimes(1);
+  });
+
+  it('a restart after the server answered never asks or celebrates again', async () => {
+    bonusApi.claim.mockImplementation(async () => PAID);
+    const progress = { version: ONBOARDING_VERSION, step: 'route', trip: TRIP, firstItineraryClaimed: true };
+    const el = await renderFlow({ profile: { onboardingSource: 'signup', onboardingProgress: progress }, isNew: true });
+    await click(button(el, 'Start Your Visit'));
+    await settle();
+    expect(celebration()).toBeNull();
+    expect(bonusApi.claim).not.toHaveBeenCalled();
+  });
+
+  it('a restart before the server answered asks it again on entry, without the celebration', async () => {
+    bonusApi.claim.mockImplementation(async () => PAID);
+    const progress = { version: ONBOARDING_VERSION, step: 'checkin', trip: TRIP };
+    await renderFlow({ profile: { onboardingSource: 'signup', onboardingProgress: progress }, isNew: true });
+    await settle();
+    expect(celebration()).toBeNull();
+    expect(bonusApi.claim).toHaveBeenCalledTimes(1);
+  });
+
+  it('a guest (held): the points wait for sign-up', async () => {
+    bonusApi.claim.mockImplementation(async () => ({ ok: true, awarded: 0, held: true, already: false }));
+    const el = await renderFlow({ user: { uid: 'g', isAnonymous: true, email: null, emailVerified: false }, isGuest: true, firstRunActive: true, profile: { onboardingSource: 'signup' } });
+    await toCheckin(el);
+    await settle();
+    const c = celebration();
+    expect(c.querySelector('h1').textContent).toBe(HEADLINE);
+    expect(c.textContent).toContain("Your 100 points are waiting for you. They're yours once you sign up.");
+  });
+
+  it('finishing waits for the answer before deleting the saved trip', async () => {
+    let answer;
+    bonusApi.claim.mockImplementation(() => new Promise((r) => (answer = r)));
+    const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
+    await toCheckin(el);
+    // The X on the check-in ends onboarding.
+    await click(el.querySelector('.oof-top button[aria-label="Close"]'));
+    await settle();
+    expect(saved.end).not.toHaveBeenCalled();
+    await act(async () => answer(PAID));
+    expect(saved.end).toHaveBeenCalledWith('u', { complete: true, isNew: true });
+  });
+
+  it('no last word by then: the trip is kept for the bonus and the next launch asks again', async () => {
+    bonusApi.claim.mockImplementation(async () => null);
+    const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
+    await toCheckin(el);
+    await settle();
+    await click(el.querySelector('.oof-top button[aria-label="Close"]'));
+    await settle();
+    // One more ask before ending, then the stops are kept.
+    expect(bonusApi.claim).toHaveBeenCalledTimes(2);
+    expect(saved.end).toHaveBeenCalledWith('u', { complete: true, isNew: true, keepBonusTrip: expect.objectContaining({ name: 'Your First Trip · Miami' }) });
+    expect(localStorage.getItem('landmarkhunters.firstItineraryPending.u')).toBe('1');
   });
 });

@@ -10,7 +10,7 @@
 // here: they need more than a delete or a copy.
 
 // Docs whose id is the uid.
-export const BY_ID = ['mapr_neighbors', 'mapr_user_models', 'admin_settings', 'alert_log', 'checkin_payouts', 'follow_log', 'notify_gates', 'onboarding_payouts', 'presence_state', 'referral_stats', 'reputation', 'reputation_scores', 'tip_post_log', 'referrals', 'entitlements', 'mapr_taste', 'city_requests'];
+export const BY_ID = ['mapr_neighbors', 'mapr_user_models', 'admin_settings', 'alert_log', 'checkin_payouts', 'follow_log', 'notify_gates', 'onboarding_payouts', 'first_itinerary_bonuses', 'presence_state', 'referral_stats', 'reputation', 'reputation_scores', 'tip_post_log', 'referrals', 'entitlements', 'mapr_taste', 'city_requests'];
 // [collection, field holding the uid].
 export const BY_FIELD = [
   ['leaderboard_entries', 'userId'],

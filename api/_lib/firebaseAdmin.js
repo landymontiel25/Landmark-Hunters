@@ -1,3 +1,4 @@
+import { accountIsAnonymous } from './verifyAuth.js';
 import { initializeApp, getApps, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 
@@ -66,6 +67,9 @@ export async function adminAuth() {
           // The verified phone number linked to the account, if any (the
           // referral bonus needs one, api/_lib/referralBonus.js).
           phoneNumber: u.phoneNumber || null,
+          // Still a guest (no real sign-in linked): referral counts leave
+          // these out (api/_lib/referralBonus.js anonymousUids).
+          isAnonymous: accountIsAnonymous(u),
         })),
       };
     },

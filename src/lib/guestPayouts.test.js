@@ -2,6 +2,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 let heldDocs = [];
+// The first itinerary bonus's ledger: undefined (none), { held }, or 'boom'.
+let bonusDoc;
 const queries = [];
 vi.mock('./firebase', () => ({ auth: { currentUser: { uid: 'G' } }, db: {} }));
 vi.mock('firebase/firestore', () => ({
@@ -9,6 +11,12 @@ vi.mock('firebase/firestore', () => ({
   where: (f, op, v) => [f, op, v],
   limit: (n) => ['limit', n],
   query: (c, ...parts) => ({ c, parts }),
+  doc: (_db, name, id) => ({ path: `${name}/${id}` }),
+  getDoc: async (ref) => {
+    queries.push(ref);
+    if (bonusDoc === 'boom') throw new Error('offline');
+    return { exists: () => bonusDoc !== undefined, data: () => bonusDoc };
+  },
   getDocs: async (q) => {
     queries.push(q);
     if (heldDocs === 'boom') throw new Error('offline');
@@ -21,7 +29,10 @@ const { releaseGuestPayouts, markGuestPayoutsPending, guestPayoutsPending, hasHe
 
 const reply = (body, ok = true) => vi.fn(async () => ({ ok, json: async () => body }));
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  bonusDoc = undefined;
+});
 
 describe('releaseGuestPayouts', () => {
   it('posts with the sign-in headers and clears the device marker when nothing is left', async () => {
@@ -60,6 +71,17 @@ describe('hasHeldCheckins', () => {
   it('answers false on any failure or with no uid', async () => {
     heldDocs = 'boom';
     expect(await hasHeldCheckins('G')).toBe(false);
+    bonusDoc = 'boom';
+    expect(await hasHeldCheckins('G')).toBe(false);
     expect(await hasHeldCheckins(null)).toBe(false);
+  });
+
+  it('a held first itinerary bonus counts too; a paid one does not', async () => {
+    heldDocs = [];
+    bonusDoc = { userId: 'G', points: 100, held: true };
+    expect(await hasHeldCheckins('G')).toBe(true);
+    expect(queries.at(-1)).toEqual({ path: 'first_itinerary_bonuses/G' });
+    bonusDoc = { userId: 'G', points: 100, held: false };
+    expect(await hasHeldCheckins('G')).toBe(false);
   });
 });

@@ -13,6 +13,7 @@ vi.mock('./_lib/referralClaimRoute.js', () => ({ default: boom }));
 vi.mock('./_lib/communityPhotoBonus.js', () => ({ default: boom }));
 vi.mock('./_lib/landmarkBonus.js', () => ({ default: boom }));
 vi.mock('./_lib/photoBonus.js', () => ({ default: boom }));
+vi.mock('./_lib/firstItineraryBonus.js', () => ({ default: boom }));
 
 const ENTRIES = {
   'mission-answer': () => import('./mission-answer.js'),
@@ -21,6 +22,7 @@ const ENTRIES = {
   'community-photo-bonus': () => import('./community-photo-bonus.js'),
   'landmark-bonus': () => import('./landmark-bonus.js'),
   'photo-bonus': () => import('./photo-bonus.js'),
+  'first-itinerary-bonus': () => import('./first-itinerary-bonus.js'),
 };
 
 function fakeRes() {

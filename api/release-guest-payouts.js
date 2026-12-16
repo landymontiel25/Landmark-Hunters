@@ -7,6 +7,7 @@ import { withCors } from './_lib/cors.js';
 import { toMs } from './_lib/time.js';
 import { userDayKey } from './_lib/streakClock.js';
 import { payVerifiedCheckin, releaseHeldUnpaid } from './_lib/checkinPayout.js';
+import { releaseHeldFirstItineraryBonus } from './_lib/firstItineraryBonus.js';
 
 // Guest accounts (owner, 2026-12-03): a guest's verified check-ins earn
 // nothing until the account is linked to a real sign-in; api/verify-checkin.js
@@ -17,6 +18,12 @@ import { payVerifiedCheckin, releaseHeldUnpaid } from './_lib/checkinPayout.js';
 // verified, oldest first. The release clears `payoutHeld` in the paying
 // transaction, so a repeated or concurrent call pays each one exactly once.
 // A caller that is still a guest is refused.
+//
+// A guest's first itinerary bonus (api/_lib/firstItineraryBonus.js, +100 for
+// planning the first trip in onboarding) is held the same way, on its
+// ledger (first_itinerary_bonuses/{uid}, held: true). It pays here once,
+// after the check-ins, on today's day: the transaction flips held to false
+// as it pays. It counts in `released` and `awarded` like a check-in.
 
 export const RELEASE_RATE_LIMIT = { limit: 10, windowMs: 60 * 60 * 1000 };
 // More than a guest can verify in its first hours (verify-checkin allows 30
@@ -73,6 +80,15 @@ async function handler(req, res) {
         failed += 1;
         console.error('release-guest-payouts: one check-in failed', id, e);
       }
+    }
+    try {
+      const bonus = await releaseHeldFirstItineraryBonus(db, account.uid, await userDayKey(db, account.uid));
+      if (bonus.released) released += 1;
+      awarded += bonus.awarded || 0;
+    } catch (e) {
+      // Still held: the next call tries it again.
+      failed += 1;
+      console.error('release-guest-payouts: the first itinerary bonus failed', e);
     }
     // more: something may still be held (a failure, or a full page), so the
     // app keeps asking on later launches (src/lib/guestPayouts.js).

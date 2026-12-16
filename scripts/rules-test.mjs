@@ -237,6 +237,56 @@ await t('onboarding: deleting and recreating the profile cannot pay the bonus ag
   await assertFails(setDoc(doc(db, 'onboarding_payouts/carl'), { createdAt: serverTimestamp() }));
 });
 
+console.log('first itinerary bonus');
+await reset();
+await seed(async (db) => {
+  await setDoc(doc(db, 'users/fia'), { uid: 'fia', username: 'fia', bonusPoints: 0 });
+  await setDoc(doc(db, 'users/fib'), { uid: 'fib', username: 'fib', bonusPoints: 0 });
+  await setDoc(doc(db, 'first_itinerary_bonuses/fib'), { userId: 'fib', points: 100, held: true });
+});
+await t('the owner reads its own ledger, even before it exists; nobody else does', async () => {
+  await assertSucceeds(getDoc(doc(as('fia'), 'first_itinerary_bonuses/fia')));
+  await assertSucceeds(getDoc(doc(as('fib'), 'first_itinerary_bonuses/fib')));
+  await assertFails(getDoc(doc(as('fia'), 'first_itinerary_bonuses/fib')));
+});
+await t('a client cannot write the first itinerary ledger (create, flip held, delete)', async () => {
+  await assertFails(setDoc(doc(as('fia'), 'first_itinerary_bonuses/fia'), { userId: 'fia', points: 100, held: false, createdAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(as('fib'), 'first_itinerary_bonuses/fib'), { held: false }));
+  await assertFails(deleteDoc(doc(as('fib'), 'first_itinerary_bonuses/fib')));
+});
+await t('exploit: a client cannot pay itself the +100 (bonusPoints, alone or with the ledger)', async () => {
+  const db = as('fia');
+  await assertFails(updateDoc(doc(db, 'users/fia'), { bonusPoints: increment(100) }));
+  const b = writeBatch(db);
+  b.set(doc(db, 'users/fia'), { bonusPoints: increment(100) }, { merge: true });
+  b.set(doc(db, 'first_itinerary_bonuses/fia'), { userId: 'fia', points: 100, held: false, createdAt: serverTimestamp() });
+  await assertFails(b.commit());
+  // A guest releasing its own held bonus by hand.
+  const g = as('fib', { firebase: { sign_in_provider: 'anonymous' } });
+  const b2 = writeBatch(g);
+  b2.set(doc(g, 'users/fib'), { bonusPoints: increment(100) }, { merge: true });
+  b2.update(doc(g, 'first_itinerary_bonuses/fib'), { held: false });
+  await assertFails(b2.commit());
+});
+
+await t('firstItineraryTrip: only { stops: [{ id }] }, at most 50, ids 1..200 chars; removable', async () => {
+  const db = as('fia');
+  const me = doc(db, 'users/fia');
+  const stops = (n, id = (i) => `stop-${i}`) => Array.from({ length: n }, (_, i) => ({ id: id(i) }));
+  await assertSucceeds(updateDoc(me, { firstItineraryTrip: { stops: stops(3) } }));
+  await assertSucceeds(updateDoc(me, { firstItineraryTrip: { stops: stops(50) } }));
+  await assertSucceeds(updateDoc(me, { firstItineraryTrip: deleteField() }));
+  await assertFails(updateDoc(me, { firstItineraryTrip: { stops: stops(51) } }));
+  await assertFails(updateDoc(me, { firstItineraryTrip: { stops: stops(2), name: 'x' } }));
+  await assertFails(updateDoc(me, { firstItineraryTrip: { stops: [{ id: 'a', name: 'extra' }] } }));
+  await assertFails(updateDoc(me, { firstItineraryTrip: { stops: [{ id: '' }] } }));
+  await assertFails(updateDoc(me, { firstItineraryTrip: { stops: [{ id: 'x'.repeat(201) }] } }));
+  await assertFails(updateDoc(me, { firstItineraryTrip: { stops: [{ id: 'a' }, { id: 7 }] } }));
+  await assertFails(updateDoc(me, { firstItineraryTrip: { stops: stops(49).concat([{ name: 'no id' }]) } }));
+  await assertFails(updateDoc(me, { firstItineraryTrip: { stops: ['a'] } }));
+  await assertFails(updateDoc(me, { firstItineraryTrip: 'a' }));
+});
+
 console.log('referrals');
 await reset();
 await seed(async (db) => {

@@ -12,10 +12,18 @@ import { PRESENCE_LIMITS } from '../../src/lib/presence.js';
 import { PHOTO_BONUS_POINTS, PHOTO_BONUSES_PER_DAY } from './photoBonus.js';
 import { CITY_ARRIVED_MESSAGE } from '../../src/lib/cityArrival.js';
 import { SAY } from '../../src/screens/officialOnboardingSteps.js';
+import { REFERRER_BONUS_POINTS, REFERRED_BONUS_POINTS } from './referralBonus.js';
+import { FIRST_ITINERARY_POINTS } from './firstItineraryBonus.js';
+import { FIRST_ITINERARY_COPY } from '../../src/components/firstItineraryCopy.js';
 
 // Mapr answers "how does the app work" from APP_HELP only, so the numbers it
 // quotes must stay tied to the constants the app actually uses.
 describe('APP_HELP stays in sync with code constants', () => {
+  it('quotes the referral split and the first itinerary bonus (2026-12-16)', () => {
+    expect(APP_HELP).toContain(`then you get ${REFERRER_BONUS_POINTS} and your friend gets ${REFERRED_BONUS_POINTS}`);
+    expect(APP_HELP).toContain(`"${FIRST_ITINERARY_COPY.headline}" and "+${FIRST_ITINERARY_POINTS} points"`);
+    expect(APP_HELP).toContain(FIRST_ITINERARY_COPY.maprShare);
+  });
   it('quotes the picks rating threshold', () => {
     expect(APP_HELP).toContain(`It needs ${MIN_RATINGS_FOR_PICKS} ratings`);
     expect(APP_HELP).toContain(`Rate ${MIN_RATINGS_FOR_PICKS} places`);
