@@ -13,6 +13,7 @@ import ForwardReason from '../ForwardReason';
 import { useGeo } from '../../lib/GeoContext';
 import { usePlacePacksVersion } from '../../lib/placePacks';
 import { usePageRatings, ratingKey } from '../../lib/usePageRatings';
+import { TOP_WAIT_MS } from '../../lib/useTopRatings';
 import { LOOKUP_DELAY_MS } from '../../lib/landmarkRatings';
 import { RATINGS_FLAGS, googleAnswerProps } from '../../lib/ratingSources';
 import { filterPicker } from '../../lib/pickerSearch';
@@ -146,15 +147,20 @@ const START_GRACE_MS = 4000;
 // that narrows them by name as you type (lib/pickerSearch.js). A city can
 // have over a thousand, so the cards come PICK_PAGE at a time as you near
 // the end, and Google's line is looked up only for the cards that have come
-// near the screen, each once (usePageRatings), never the whole list. Picks
+// near the screen, each once (usePageRatings), never the whole list. The
+// cards that come near together are one batch, and a batch's lines show
+// together (owner, 2026-12-08: not tile by tile), once every one is
+// answered or TOP_WAIT_MS has passed, as useListGoogleRatings does for a
+// whole list; after that a late answer still lands. Picks
 // are kept by id: a search never drops one, and the trip takes them in the
 // list's order, whatever was searched.
 const PICK_PAGE = 24;
 // How far ahead of the screen a card counts as near (its line is looked
 // up) and the next page is added.
 const PICK_AHEAD = '600px';
-// Onboarding's card photo height, the same on every phone (never scaled).
-const PICK_PHOTO_H = 100;
+// Onboarding's card photo height, the same on every phone (never scaled):
+// 3 rows of cards fit a 390x844 screen once the title scrolls away.
+const PICK_PHOTO_H = 96;
 // No IntersectionObserver (old browsers, tests): every card shown counts as
 // near, and "Show more places" adds the next page.
 const NO_IO = typeof IntersectionObserver === 'undefined';
@@ -215,10 +221,22 @@ export default function PlanBuilder({
   const [peekId, setPeekId] = useState(null);
   // The pick step's search (not kept: Back or Next clears it), how many
   // pages of cards show for this list, and the cards that have come near
-  // the screen (their Google line is looked up).
+  // the screen (their Google line is looked up), in batches: byId is the
+  // card's batch, batches[n] { ids, at } its cards and when they came.
   const [query, setQuery] = useState('');
   const [pageCount, setPageCount] = useState({ key: '', n: 1 });
-  const [nearIds, setNearIds] = useState(() => new Set());
+  const [near, setNear] = useState(() => ({ byId: new Map(), batches: [] }));
+  // The batches whose wait (TOP_WAIT_MS) ran out.
+  const [lateBatches, setLateBatches] = useState(() => new Set());
+  const addNear = (ids) =>
+    setNear((cur) => {
+      const fresh = [...new Set(ids.map(String))].filter((id) => !cur.byId.has(id));
+      if (!fresh.length) return cur;
+      const n = cur.batches.length;
+      const byId = new Map(cur.byId);
+      for (const id of fresh) byId.set(id, n);
+      return { byId, batches: [...cur.batches, { ids: fresh, at: Date.now() }] };
+    });
   // A fresh summary sheet on every open, so a tap during the last one's
   // slide-out opens it instead of being lost (lib/glassMotion.js).
   const [peekKey, reopenPeek] = useReopenKey();
@@ -289,14 +307,14 @@ export default function PlanBuilder({
     if (stepId !== 'pick' || NO_IO || !list) return undefined;
     const io = new IntersectionObserver(
       (entries) => {
-        const near = [];
+        const seen = [];
         let end = false;
         for (const e of entries) {
           if (!e.isIntersecting) continue;
           if (e.target === moreRef.current) end = true;
-          else if (e.target.dataset.pickId) near.push(e.target.dataset.pickId);
+          else if (e.target.dataset.pickId) seen.push(e.target.dataset.pickId);
         }
-        if (near.length) setNearIds((cur) => (near.every((id) => cur.has(id)) ? cur : new Set([...cur, ...near])));
+        if (seen.length) addNear(seen);
         if (end) showMore();
       },
       { root: scrollParent(list), rootMargin: `${PICK_AHEAD} 0px` }
@@ -314,12 +332,37 @@ export default function PlanBuilder({
   // keeps its answer. While you type, only what you stop on is looked up.
   // Nothing is saved (the Test tab's lab mode included): the answers stay
   // in memory.
-  const nearList = useMemo(() => options.filter((l) => nearIds.has(String(l.id))), [options, nearIds]);
-  const ratingList = [...picks, ...(NO_IO ? shownPicks : nearList).filter((l) => !pickedSet.has(l.id))];
+  // Without an observer the cards shown are the batch; the picks always
+  // count (a plan reopened with picks from far down the list).
+  const pickSig = picks.map((l) => l.id).join('|');
+  useEffect(() => {
+    if (stepId !== 'pick' && stepId !== 'plan') return;
+    addNear([...(NO_IO && stepId === 'pick' ? shownPicks : []), ...picks].map((l) => l.id));
+    // shownSig and pickSig capture the cards and the picks.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stepId, shownSig, pickSig]);
+  const nearList = useMemo(() => options.filter((l) => near.byId.has(String(l.id))), [options, near]);
+  const ratingList = [...picks, ...nearList.filter((l) => !pickedSet.has(l.id))];
   const ratingsOn = (stepId === 'pick' || stepId === 'plan') && RATINGS_FLAGS.cardLine;
   const ratings = usePageRatings(ratingList, NO_PLACES, ratingsOn, { delayMs: query ? LOOKUP_DELAY_MS : 0 });
+  // Each batch's wait, counted from when it came near.
+  useEffect(() => {
+    if (!ratingsOn) return undefined;
+    const timers = near.batches.map((b, n) =>
+      lateBatches.has(n) ? null : setTimeout(() => setLateBatches((cur) => new Set(cur).add(n)), Math.max(0, b.at + TOP_WAIT_MS - Date.now()))
+    );
+    return () => timers.forEach((t) => t && clearTimeout(t));
+  }, [ratingsOn, near, lateBatches]);
+  const optionById = useMemo(() => new Map(options.map((l) => [String(l.id), l])), [options]);
+  const answered = (id) => {
+    const l = optionById.get(id);
+    return !l || !(l.regionId ?? l.region) || !!ratings[ratingKey(l)];
+  };
+  const shownBatches = new Set(near.batches.map((b, n) => (lateBatches.has(n) || b.ids.every(answered) ? n : -1)));
   const lineFor = (place) => {
     if (!ratingsOn || !place?.id || !(place.regionId ?? place.region)) return LINE_OFF;
+    // Its batch's lines show together.
+    if (!shownBatches.has(near.byId.get(String(place.id)))) return LINE_LOADING;
     const sources = ratings[ratingKey(place)];
     return sources ? googleAnswerProps(sources) : LINE_LOADING;
   };

@@ -941,6 +941,38 @@ describe('PlanBuilder: every landmark, and the search', () => {
     expect(names()).toEqual(before);
   });
 
+  it("the first cards' Google lines show together, in one render, when the last of their answers is in", async () => {
+    const { _resetTopRatings } = await import('../../lib/useTopRatings');
+    _resetTopRatings();
+    const answers = new Map();
+    google.rate = (l) => new Promise((r) => answers.set(l.id, () => r({ google: { rating: 4.5, count: 120 }, googleNoRating: false })));
+    await render();
+    await toPick();
+    const rows = $$('.pb-pick');
+    await waitFor(() => expect(answers.size).toBe(rows.length));
+    const shown = () => rows.filter((r) => r.querySelector('.pb-pick-rating')?.textContent.startsWith('⭐')).length;
+    // Never some lines and not others, at any commit.
+    const mixed = [];
+    const watch = new MutationObserver(() => {
+      const n = shown();
+      if (n && n !== rows.length) mixed.push(n);
+    });
+    watch.observe(container, { subtree: true, childList: true, characterData: true });
+    const ids = [...answers.keys()];
+    await act(async () => {
+      for (const id of ids.slice(0, -1)) answers.get(id)();
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(shown()).toBe(0);
+    rows.forEach((r) => expect(r.querySelector('.pb-pick-rating[data-source="pending"]')).toBeTruthy());
+    await act(async () => answers.get(ids.at(-1))());
+    await waitFor(() => expect(shown()).toBe(rows.length));
+    watch.disconnect();
+    expect(mixed).toEqual([]);
+  });
+
   it('Next stays off with no picks, searching or not', async () => {
     await render();
     await toPick();
@@ -966,7 +998,7 @@ describe('PlanBuilder: every landmark, and the search', () => {
   it('onboarding (steady) cards ask for the photo across the card; the Itinerary keeps its 56px thumb', async () => {
     await render({ steady: true });
     await toPick();
-    expect($('.pb-pick-photo .thumb').dataset.size).toBe('100%x100');
+    expect($('.pb-pick-photo .thumb').dataset.size).toBe('100%x96');
     act(() => root.unmount());
     container.remove();
     await render();
@@ -983,7 +1015,7 @@ describe('PlanBuilder: every landmark, and the search', () => {
       return css.slice(at, css.indexOf('}', at));
     };
     expect(rule('.oof-plan .pb-picks')).toMatch(/minmax\(160px, 1fr\)/);
-    expect(rule('.oof-plan .pb-pick-photo')).toMatch(/height: 100px/);
+    expect(rule('.oof-plan .pb-pick-photo')).toMatch(/height: 96px/);
     expect(rule('.oof-plan .pb-pick-name')).toMatch(/font-size: 15px/);
     expect(rule('.oof-plan .pb-box')).toMatch(/width: 28px/);
     expect(rule('.oof-plan .pb-pick-check')).toMatch(/width: 48px;\s+height: 48px/);

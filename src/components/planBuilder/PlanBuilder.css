@@ -857,11 +857,13 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
    it) and its body scrolls under the top bar, above Next: the title,
    Mapr's line and the search scroll away with the cards.
    The cards: 2 columns on a phone (3 or more where there's room), each a
-   photo across the card, PICK_PHOTO_H (100px) tall on every phone, then the
+   photo across the card, PICK_PHOTO_H (96px) tall on every phone, then the
    name, time and Google's line. Never smaller than 160px wide: a phone too
    narrow for two of those gets one column. A picked card wears a gold ring
    and the gold-soft fill (a selected chip's colors), and its circle fills
-   gold with the check. Text wraps; nothing is cut at any text size. */
+   gold with the check. Text wraps; nothing is cut at any text size.
+   At 390x844 the body is 563px tall, so once the title scrolls away 3 rows
+   of one-line cards (176px, 12px apart: 552px) fit: 6 cards a screen. */
 .oof-plan .pb[data-step='pick'] {
   height: var(--oo-avail-h, calc(100dvh - 40px));
   min-height: 0;
@@ -917,7 +919,7 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
 .oof-plan .pb-pick-photo {
   display: block;
   width: 100%;
-  height: 100px;
+  height: 96px;
   border-radius: 0;
 }
 /* The base row's 56px thumb rule reaches the photo's own boxes too; here
