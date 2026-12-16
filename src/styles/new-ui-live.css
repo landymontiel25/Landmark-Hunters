@@ -59,6 +59,9 @@ body[data-apple]:not([data-apple='map']) .mpp-section-title {
 /* ---------- 2. Floating header and emoji tab bar, every screen ---------- */
 html[data-theme] {
   --nl-bg: #000000;
+  /* Quiet fill: search fields, chips, and an image's box before its
+     picture loads (design-language.md section 3, --nui-surface). */
+  --nl-surface: #141414;
   --nl-line: #242424;
   --nl-text: #f5f5f5;
   --nl-gold-text: #e0b649;
@@ -77,6 +80,7 @@ html[data-theme] {
 }
 html[data-theme='light'] {
   --nl-bg: #ffffff;
+  --nl-surface: #f5f5f5;
   --nl-line: #ebebeb;
   --nl-text: #0a0a0a;
   --nl-gold-text: #8a6512;
@@ -1009,8 +1013,10 @@ html body[data-apple='profile'] .pf-edit {
 /* =====================================================================
    7. Live Map fixes at phone width (owner, 2026-11-14)
    ===================================================================== */
-/* Location off: a solid dark pill with white text above the sheet and
-   the distance menu, never red text over the satellite map. */
+/* Location off: a solid pill above the sheet and the distance menu, never
+   red text over the satellite map. The theme's surface and text (white
+   with black text in light, black with white text in dark) and a hairline
+   so it holds its edge on any map. */
 html[data-theme] body .map-error-toast {
   left: 50%;
   right: auto;
@@ -1020,10 +1026,10 @@ html[data-theme] body .map-error-toast {
   transform: translateX(-50%);
   margin: 0;
   padding: 10px 16px;
-  border: 0;
+  border: 1px solid var(--nl-line);
   border-radius: 18px;
-  background: #111111;
-  color: #ffffff;
+  background: var(--nl-bg);
+  color: var(--nl-text);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   font-size: 13px;
@@ -1452,7 +1458,8 @@ html body .pf-avatar.pf-avatar-btn {
   margin: 0 auto 14px;
   overflow: hidden;
   border-radius: 28%;
-  background: #111;
+  /* The empty frame before the picture shows: the theme's quiet fill. */
+  background: var(--nl-surface);
   touch-action: none;
   cursor: grab;
   box-shadow: 0 0 0 2px var(--gold, #c9971a);

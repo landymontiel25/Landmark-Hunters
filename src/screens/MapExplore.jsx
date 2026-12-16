@@ -14,6 +14,7 @@ import { descriptionLine } from '../lib/stopCard';
 import { useTrip } from '../lib/TripContext';
 import { useGeo } from '../lib/GeoContext';
 import { useZoomRadius, ZOOM_RADIUS_OPTIONS } from '../lib/useZoomRadius';
+import { useTheme } from '../lib/useTheme';
 import { distanceMeters } from '../lib/geo';
 import { useUnits, formatDistance } from '../lib/UnitsContext';
 import { useCheckIn } from '../lib/useCheckIn';
@@ -482,6 +483,8 @@ export default function MapExplore({ experiments = false }) {
   const navigate = useNavigate();
   const { coords, error: geoError, loading: geoLoading, lastKnown, refresh: refreshGeo } = useGeo();
   const { units } = useUnits();
+  // The street tiles follow the app's Light / Dark live (the phone's, by default).
+  const { theme } = useTheme();
   const mapRef = useRef(null);
   const location = useLocation();
   // Tapping a landmark pin opens its page; its "Back to map" comes back to
@@ -1650,7 +1653,7 @@ export default function MapExplore({ experiments = false }) {
               url={
                 satellite
                   ? TILE_LAYERS.satellite.url
-                  : TILE_LAYERS.street.url.replace('{style}', document.documentElement.dataset.theme === 'light' ? 'light' : 'dark')
+                  : TILE_LAYERS.street.url.replace('{style}', theme === 'light' ? 'light' : 'dark')
               }
             />
           )}

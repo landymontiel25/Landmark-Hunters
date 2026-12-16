@@ -4,6 +4,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { ensurePlacePacks, usePlacePacksVersion } from '../lib/placePacks';
 import { useUnits, formatDistance } from '../lib/UnitsContext';
+import { useTheme } from '../lib/useTheme';
 import { MaprSays } from '../components/MaprTutorial';
 import CitySearch from '../components/CitySearch';
 import { cityOptions, cityRequestFor } from '../lib/citySearch';
@@ -174,8 +175,9 @@ export function BackHome({ data, note, onOpen }) {
 const HOME_STILL = { dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, zoomControl: false };
 const pickIcon = (n) => L.divIcon({ className: 'oo-home-pick', html: `<span>${n}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] });
 // A plain gray map, so the grey pins carry it; the same Esri tile server as the route map.
-const tilesFor = () =>
-  `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'light' ? 'Light' : 'Dark'}_Gray_Base/MapServer/tile/{z}/{y}/{x}`;
+// Follows the app's Light / Dark live (useTheme).
+const tilesFor = (theme) =>
+  `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${theme === 'light' ? 'Light' : 'Dark'}_Gray_Base/MapServer/tile/{z}/{y}/{x}`;
 
 // `visited` (optional): overrides the sample of "been to" places used for the
 // map's gold dots and the shock-stat numbers. An array of landmark ids (the
@@ -185,6 +187,7 @@ const tilesFor = () =>
 export function Hometown({ data, set, coords, note, onDone, visited: visitedOverride, labTitle }) {
   const { units } = useUnits();
   const packs = usePlacePacksVersion();
+  const { theme } = useTheme();
   useEffect(() => {
     ensurePlacePacks();
   }, []);
@@ -218,7 +221,7 @@ export function Hometown({ data, set, coords, note, onDone, visited: visitedOver
         {bounds && (
           <MapContainer key={`${city.id}-${places.length}`} className="oo-home-map" bounds={bounds} boundsOptions={{ padding: [18, 18] }} zoomSnap={0.1} attributionControl={false} {...HOME_STILL}>
             <FitZoomRefresh />
-            <TileLayer url={tilesFor()} maxZoom={16} />
+            <TileLayer url={tilesFor(theme)} maxZoom={16} />
             {/* Grey first, so the gold "been there" dots sit on top. */}
             {[...places.filter((l) => !pickIds.has(l.id) && !seen.has(l.id)), ...visited]
               .map((l) => (

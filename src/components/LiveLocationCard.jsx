@@ -6,6 +6,7 @@ import L from '../lib/leafletGuards';
 import 'leaflet/dist/leaflet.css';
 import { useGeo } from '../lib/GeoContext';
 import { useToast } from '../lib/ToastContext';
+import { useTheme } from '../lib/useTheme';
 import {
   LIVE_SHARE_OPTIONS,
   VIEWING_HEARTBEAT_MS,
@@ -19,7 +20,9 @@ import {
   writeShares,
 } from '../lib/liveLocation';
 
-// Same credit as the street layer on the Map tab (MapExplore TILE_LAYERS.street).
+// Same tiles and credit as the street layer on the Map tab (MapExplore
+// TILE_LAYERS.street): light or dark to match the theme showing.
+const CARTO_URL = 'https://{s}.basemaps.cartocdn.com/{style}_all/{z}/{x}/{y}{r}.png';
 const CARTO_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
 
@@ -57,6 +60,7 @@ function FitAll({ points }) {
 export default function LiveLocationCard({ tripId, uid, myName }) {
   const { coords, error: geoError } = useGeo();
   const toast = useToast();
+  const { theme } = useTheme();
   const [docs, setDocs] = useState([]);
   const [now, setNow] = useState(Date.now());
   const [picking, setPicking] = useState(false);
@@ -158,7 +162,11 @@ export default function LiveLocationCard({ tripId, uid, myName }) {
           <div className="live-map">
             <MapContainer center={points[0]} zoom={14} style={{ height: '100%', width: '100%' }} attributionControl={false}>
               <AttributionControl position="bottomright" prefix={false} />
-              <TileLayer url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" attribution={CARTO_ATTRIBUTION} />
+              <TileLayer
+                key={theme}
+                url={CARTO_URL.replace('{style}', theme === 'light' ? 'light' : 'dark')}
+                attribution={CARTO_ATTRIBUTION}
+              />
               <FitAll points={points} />
               {sharers.map((s) => (
                 <Marker key={s.uid} position={[s.lat, s.lng]} icon={pinFor(s.name, s.uid === uid)}>

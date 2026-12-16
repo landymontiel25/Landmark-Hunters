@@ -243,7 +243,8 @@ body[data-apple] .map-fullscreen .map-search-heading {
   font-family: var(--ap-font);
 }
 
-/* Round dark controls down the right edge: add and locate. */
+/* Round controls down the right edge: add and locate. The theme's card
+   and line (--ap-*), white in light and dark in dark. */
 body[data-apple] .map-fullscreen .map-add-btn,
 body[data-apple] .map-fullscreen .map-locate-btn {
   position: absolute;
@@ -258,12 +259,12 @@ body[data-apple] .map-fullscreen .map-locate-btn {
   justify-content: center;
   padding: 0;
   border-radius: 50%;
-  border: 0.5px solid rgba(255, 255, 255, 0.16);
-  background: rgba(28, 28, 30, 0.92);
+  border: 0.5px solid var(--ap-line);
+  background: var(--ap-card);
   background-image: none;
   backdrop-filter: blur(20px) saturate(160%);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
-  color: #fff;
+  color: var(--ap-text);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
   cursor: pointer;
 }

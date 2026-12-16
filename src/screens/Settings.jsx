@@ -89,7 +89,7 @@ export default function Settings() {
   const { user, isGuest, firebaseEnabled, signOutUser, resendVerification, resetPassword, refreshUser, changePassword, deleteAccount } =
     useAuth();
   const { myProfile, reload: reloadFriends } = useFriends();
-  const { theme, toggleTheme } = useTheme();
+  const { pref: themePref, theme, setPref: setThemePref } = useTheme();
   // The real build's version: the installed bundle in the app, the build-time
   // values on the web (src/lib/appVersion.js).
   const [appVersion, setAppVersion] = useState(initialAppVersion);
@@ -664,8 +664,29 @@ export default function Settings() {
             </div>
           </BlockRow>
         </SettingsGroup>
-        <SettingsGroup label="Appearance" footer={<p>{theme === 'dark' ? 'Dark mode is on.' : 'Light mode is on.'}</p>}>
-          <SwitchRow title="Dark Mode" checked={theme === 'dark'} onChange={toggleTheme} />
+        <SettingsGroup
+          label="Appearance"
+          footer={
+            <p>
+              {themePref === 'system'
+                ? `Follows your phone's Light or Dark setting, now ${theme === 'dark' ? 'Dark' : 'Light'}.`
+                : `Always ${themePref === 'dark' ? 'Dark' : 'Light'}, whatever your phone uses.`}
+            </p>
+          }
+        >
+          <BlockRow>
+            <div className="st-seg" role="group" aria-label="Appearance">
+              {[
+                ['system', 'Match Phone'],
+                ['light', 'Light'],
+                ['dark', 'Dark'],
+              ].map(([p, label]) => (
+                <button key={p} type="button" className="st-seg-btn" aria-pressed={themePref === p} onClick={() => setThemePref(p)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </BlockRow>
         </SettingsGroup>
         {showHaptics && (
           <SettingsGroup label="Feel">

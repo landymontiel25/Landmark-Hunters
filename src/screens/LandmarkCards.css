@@ -23,7 +23,8 @@
   aspect-ratio: 1 / 1;
   border-radius: var(--radius-md);
   overflow: hidden;
-  background: #1a1d26;
+  /* The empty box before the photo loads: the theme's quiet fill. */
+  background: var(--nl-surface, #f5f5f5);
 }
 .lm-card-photo > .lr-thumb-btn,
 .lm-card-photo > div:first-child {

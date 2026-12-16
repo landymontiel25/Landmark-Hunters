@@ -2268,7 +2268,8 @@ img {
   margin: 0 0 16px;
   border-radius: 20px;
   overflow: hidden;
-  background: #1a1300;
+  /* The empty box before the picture loads: the theme's quiet fill. */
+  background: var(--nl-surface, #f5f5f5);
 }
 .oo-hook-photo img {
   display: block;
@@ -2991,7 +2992,8 @@ img {
   border: 1px solid var(--nl-line, #ebebeb);
   border-radius: 14px;
   overflow: hidden;
-  background: #0a0a0a;
+  /* The empty frame while the image is made: the theme's quiet fill. */
+  background: var(--nl-surface, #f5f5f5);
 }
 .share-image-preview {
   display: block;
@@ -3002,7 +3004,7 @@ img {
 .share-image-wait {
   margin: 0;
   padding: 0 16px;
-  color: #f5f5f5;
+  color: var(--nl-text, #0a0a0a);
   font-size: 13px;
   line-height: 18px;
   text-align: center;

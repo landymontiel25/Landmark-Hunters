@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from '../lib/AuthContext';
-import { getInitialTheme } from '../lib/useTheme';
+import { useTheme } from '../lib/useTheme';
 import { loadAccessList, bootstrapIfMissing, normalizeEmail } from './dashboardAccess';
 import { leaveDashboard } from './leaveDashboard';
 import DashboardPage from './DashboardPage.jsx';
@@ -50,7 +50,8 @@ export function DashboardGate() {
 }
 
 export default function DashboardRoot() {
-  const [mode] = useState(getInitialTheme);
+  // Follows the app's Light / Dark live (the phone's, by default).
+  const { theme: mode } = useTheme();
   useEffect(() => {
     document.title = 'Dashboard';
   }, []);

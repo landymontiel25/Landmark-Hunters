@@ -22,10 +22,10 @@
   min-width: 44px;
   min-height: 44px;
   padding: 0 20px;
-  border: 1px solid #ebebeb;
+  border: 1px solid var(--nl-line, #ebebeb);
   border-radius: 999px;
-  background: #ffffff;
-  color: #0a0a0a;
+  background: var(--nl-bg, #ffffff);
+  color: var(--nl-text, #0a0a0a);
   font: inherit;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   font-size: 15px;
@@ -35,11 +35,6 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
-}
-html[data-theme='dark'] .go-back {
-  border-color: #242424;
-  background: #000000;
-  color: #f5f5f5;
 }
 .go-back:disabled {
   opacity: 0.4;
