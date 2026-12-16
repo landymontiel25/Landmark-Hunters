@@ -40,7 +40,6 @@ export default function OnboardingPitch({ onDone, onHaveAccount = null, initialS
       <div key={i} className={`onb-pitch-card ${screen.vector ? 'onb-pitch-vector' : ''}`}>
         <PitchVisual screen={screen} />
       </div>
-      <PageDots at={i} count={PITCH_SCREENS.length} />
       <GoBackRow onBack={i > 0 ? () => setI(i - 1) : null}>
         <button type="button" className="btn btn-primary btn-block fr-tap" onClick={() => (last ? onDone?.() : setI(i + 1))}>
           {screen.button} {'\u{2192}'}
@@ -63,18 +62,6 @@ export function PitchVisual({ screen }) {
   if (screen.image) return <img className={`oo-intro-img ${screen.photo ? 'photo' : ''}`} src={screen.image} alt={screen.alt} width={screen.width} height={screen.height} decoding="async" />;
   if (screen.map) return <IntroMap />;
   return null;
-}
-
-// iOS-style page dots: where you are in the three screens, read out as
-// "Page 1 of 3".
-function PageDots({ at, count }) {
-  return (
-    <div className="onb-pitch-dots" role="img" aria-label={`Page ${at + 1} of ${count}`}>
-      {Array.from({ length: count }, (_, k) => (
-        <span key={k} className={`onb-pitch-dot ${k === at ? 'on' : ''}`} />
-      ))}
-    </div>
-  );
 }
 
 // Screen 3: the real map (satellite, the city's places as pins) with a
