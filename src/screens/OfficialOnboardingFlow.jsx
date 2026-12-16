@@ -372,16 +372,29 @@ function phoneGateOn({ mode, phoneNeeded, steps, step }) {
 }
 
 // The Landmark Hunters logo at the top of every onboarding screen (owner,
-// 2026-12-11): the gold pin (public/logo.png, the header's mark) and the
-// name in capitals beside it. Hidden from VoiceOver, so it isn't read out
-// on every step. Not on "Verify your number" (a full-screen sheet of its
-// own, PhoneVerifyScreen) or where the step shows nothing (the lab's coach
-// preview has its own screen).
+// 2026-12-11): the owner's own wordmark file (2026-12-16,
+// public/brand/landmark-hunters-logo.png, used byte for byte; its SHA-256
+// is pinned in onboardingLogo.test.js). It already says the name, so no
+// text beside it. The file has a white background, so it sits in a plate
+// that is white in dark mode (OfficialOnboardingFlow.css). Hidden from
+// VoiceOver, so it isn't read out on every step. Not on "Verify your
+// number" (a full-screen sheet of its own, PhoneVerifyScreen) or where the
+// step shows nothing (the lab's coach preview has its own screen).
+const ONBOARDING_LOGO_SRC = '/brand/landmark-hunters-logo.png';
+
 function OnboardingLogo() {
   return (
     <div className="oo-logo" aria-hidden="true">
-      <img className="oo-logo-mark" src="/logo.png" alt="" width="186" height="240" decoding="async" />
-      <span className="oo-logo-word">Landmark Hunters</span>
+      <span className="oo-logo-plate">
+        <img
+          className="oo-logo-mark"
+          src={ONBOARDING_LOGO_SRC}
+          alt="Landmark Hunters"
+          width="272"
+          height="90"
+          decoding="async"
+        />
+      </span>
     </div>
   );
 }
