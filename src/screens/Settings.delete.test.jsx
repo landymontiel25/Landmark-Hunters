@@ -44,7 +44,7 @@ async function renderSettings({
     }),
   }));
   vi.doMock('../lib/FriendsContext', () => ({ useFriends: () => ({ myProfile: {}, reload: async () => {} }) }));
-  vi.doMock('../lib/useTheme', () => ({ useTheme: () => ({ theme: 'dark', toggleTheme: () => {} }) }));
+  vi.doMock('../lib/useTheme', () => ({ useTheme: () => ({ pref: 'dark', theme: 'dark', setPref: () => {} }) }));
   vi.doMock('../lib/UnitsContext', () => ({
     useUnits: () => ({ units: 'imperial', mode: 'auto', setMode: () => {}, autoCountry: 'US' }),
     countryName: () => 'United States',

@@ -5,6 +5,7 @@ import { NAV_ITEMS } from '../components/BottomNav';
 import { SPRING, Spring, VelocityTracker, edgeResist, project } from './newUISpring';
 import './NewUILab.css';
 import { safeHref } from '../lib/safeHref';
+import { holdTheme } from '../lib/useTheme';
 import useSlidingPill from '../lib/useSlidingPill';
 
 // The real Mapr tab, exactly as it is in the app (owner, 2026-11-14).
@@ -840,16 +841,19 @@ export default function NewUILab() {
     };
   }, [full, sheet]);
 
-  // The live parts (header, Mapr tab) read the app's theme from
-  // <html data-theme>, so while the New UI is open the page takes the
-  // preview's Light / Dark, and gets its own back when you leave.
+  // The live parts (header, Mapr tab, map tiles) read the app's theme, so
+  // while the New UI is open the page takes the preview's Light / Dark, and
+  // gets its own back when you leave. The hold keeps a phone Light / Dark
+  // switch from overriding the preview; it shows once you leave.
   useEffect(() => {
     const root = document.documentElement;
     const before = root.getAttribute('data-theme');
     root.setAttribute('data-theme', mode);
+    const release = holdTheme(mode);
     return () => {
       if (before == null) root.removeAttribute('data-theme');
       else root.setAttribute('data-theme', before);
+      release();
     };
   }, [mode]);
 
