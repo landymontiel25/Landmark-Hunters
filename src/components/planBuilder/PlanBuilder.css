@@ -439,9 +439,107 @@ html[data-theme='dark'] .pb {
   margin: 0;
   overflow-wrap: break-word;
 }
-.pb-none-clear,
-.pb-more {
+.pb-none-clear {
   margin-top: 12px;
+}
+/* The order (owner, 2026-12-16): Apple's segmented control, the lab's
+   .nui-seg look (a surface pill; the chosen part is the page color with a
+   hairline). Each part is a 44 pt target itself (the track is the pill),
+   and at the largest text sizes a label wraps inside its part. */
+.pb-order {
+  display: flex;
+  gap: 2px;
+  margin: 0 0 8px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--pb-surface);
+}
+.pb-order button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 12px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--pb-text);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.2;
+  font-weight: 500;
+  overflow-wrap: break-word;
+  cursor: pointer;
+  transition: background-color 200ms var(--pb-ease);
+}
+.pb-order button.is-on {
+  background: var(--pb-bg);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 0 0 1px var(--pb-line);
+  font-weight: 600;
+}
+.pb-order button:focus-visible {
+  outline: 2px solid var(--pb-text);
+  outline-offset: 2px;
+}
+/* Why Near Me isn't nearest first (no fix, or far). Empty takes no room. */
+.pb-order-why {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.385;
+  color: var(--pb-text);
+}
+.pb-order-why:empty {
+  display: none;
+}
+/* A new page lands with its top clear of the sticky top bar. */
+.pb-picks {
+  scroll-margin-top: 72px;
+}
+/* The pages, under the list: Previous, the numbers, Next. Every one is a
+   44 pt target; they wrap onto more lines when they don't fit. */
+.pb-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 16px;
+}
+.pb-page {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--pb-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.pb-page.is-on {
+  background: var(--pb-surface);
+  font-weight: 700;
+}
+.pb-page-step {
+  font-weight: 600;
+}
+.pb-page:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.pb-page:active:not(:disabled) {
+  opacity: 0.45;
+}
+.pb-page:focus-visible {
+  outline: 2px solid var(--pb-text);
+  outline-offset: 2px;
+}
+.pb-page-gap {
+  min-width: 20px;
+  text-align: center;
+  color: var(--pb-text);
 }
 
 /* ---------- Plan ---------- */
@@ -882,6 +980,11 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
 }
 .oof-plan .pb-find {
   margin: 0 0 12px;
+}
+/* Onboarding scrolls the step's body, under the top bar: a new page lands
+   right at its top. */
+.oof-plan .pb-body .pb-picks {
+  scroll-margin-top: 12px;
 }
 .oof-plan .pb-picks {
   display: grid;

@@ -786,6 +786,7 @@ describe('PlanBuilder', () => {
       'src/components/itineraryCoach/CoachVisuals.jsx',
       'src/lib/planBuilder.js',
       'src/lib/pickerSearch.js',
+      'src/lib/pickerOrder.js',
       'src/components/GoBack.jsx',
       'src/components/GoBack.css',
     ]) {
@@ -856,20 +857,267 @@ describe('PlanBuilder: every landmark, and the search', () => {
     const miami = planCityFor('miami');
     return recommendedLandmarks(miami, [categoriesFor(miami)[0].id], { limit: Infinity });
   }
-  // Without IntersectionObserver (jsdom) "Show more places" adds each page.
-  async function showAll() {
-    for (let more = $('.pb-more'); more; more = $('.pb-more')) await click(more);
+  const pageBtn = (label) => $$('.pb-pages button').find((x) => x.getAttribute('aria-label') === label);
+  const orderBtn = (label) => $$('.pb-order [role="radio"]').find((x) => x.textContent === label);
+  const why = () => $('.pb-order-why')?.textContent ?? null;
+  // The same builder again with no interaction (a new fix, say): its state stays.
+  async function rerender() {
+    const { default: PlanBuilder } = await import('./PlanBuilder.jsx');
+    await act(async () => root.render(<PlanBuilder mode="onboarding" onStart={() => {}} onStepChange={() => {}} />));
   }
+  const rounded = (p) => ({ lat: Math.round(p.lat * 1000) / 1000, lng: Math.round(p.lng * 1000) / 1000 });
 
-  it('lists more than 12, the recommended ones first, and every one by the end', async () => {
+  it('20 to a page with numbered pages under the list; page 2 is the next 20, and every one by the last page', async () => {
     const all = await everyOption();
-    expect(all.length).toBeGreaterThan(24);
+    expect(all.length).toBeGreaterThan(40);
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    try {
+      await render();
+      await toPick();
+      expect($('.pb-more')).toBeNull();
+      expect(names()).toEqual(all.slice(0, 20).map((l) => l.name));
+      // Previous, 1 2 …, Next, after the list.
+      const nav = $('nav.pb-pages');
+      expect(nav.getAttribute('aria-label')).toBe('Pages');
+      expect($('.pb-picks').compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(nav.firstElementChild.textContent).toBe('Previous');
+      expect(nav.lastElementChild.textContent).toBe('Next');
+      expect(pageBtn('Previous page').disabled).toBe(true);
+      expect(pageBtn('Page 1').getAttribute('aria-current')).toBe('page');
+      await click(pageBtn('Page 2'));
+      expect(names()).toEqual(all.slice(20, 40).map((l) => l.name));
+      expect(pageBtn('Page 2').getAttribute('aria-current')).toBe('page');
+      expect(pageBtn('Page 1').hasAttribute('aria-current')).toBe(false);
+      // The new page starts at the list's top.
+      expect(scrolled).toHaveBeenCalledTimes(1);
+      expect(scrolled.mock.instances[0]).toBe($('.pb-picks'));
+      await click(pageBtn('Previous page'));
+      expect(names()).toEqual(all.slice(0, 20).map((l) => l.name));
+      // Next to the end: every option, once, in order.
+      const seen = [...names()];
+      while (!pageBtn('Next page').disabled) {
+        await click(pageBtn('Next page'));
+        seen.push(...names());
+      }
+      expect(seen).toEqual(all.map((l) => l.name));
+      // A search starts again on page 1.
+      const { filterPicker } = await import('../../lib/pickerSearch');
+      await type('a');
+      expect(names()).toEqual(filterPicker(all, 'a').slice(0, 20).map((l) => l.name));
+    } finally {
+      delete Element.prototype.scrollIntoView;
+    }
+  });
+
+  it('Near Me is the default: with a fix near the city, nearest first, and Mapr says so', async () => {
+    const all = await everyOption();
+    const { orderPicker } = await import('../../lib/pickerOrder');
+    const here = all[all.length - 1];
+    geo.coords = { lat: here.lat + 0.0001, lng: here.lng, accuracy: 10 };
+    const want = orderPicker(all, 'near', { origin: rounded(geo.coords) }).map((l) => l.name);
+    expect(want.slice(0, 20)).not.toEqual(all.slice(0, 20).map((l) => l.name));
     await render();
     await toPick();
-    expect(names().length).toBeGreaterThan(12);
-    expect(names()).toEqual(all.slice(0, names().length).map((l) => l.name));
-    await showAll();
-    expect(names()).toEqual(all.map((l) => l.name));
+    expect($('.pb-order').getAttribute('role')).toBe('radiogroup');
+    expect(orderBtn('Near Me').getAttribute('aria-checked')).toBe('true');
+    expect(orderBtn('Reviews').getAttribute('aria-checked')).toBe('false');
+    expect(names()).toEqual(want.slice(0, 20));
+    expect(names()[0]).toBe(here.name);
+    expect(why()).toBe('');
+    expect($('.nl-mapr').textContent).toContain('I put the places closest to you at the top.');
+    // GPS jitter of a few meters never reshuffles it.
+    geo.coords = { lat: here.lat + 0.0002, lng: here.lng + 0.0001, accuracy: 12 };
+    await rerender();
+    expect(names()).toEqual(want.slice(0, 20));
+  });
+
+  it('Near Me with no fix keeps the recommended order and says why; a far fix says so too; while locating, no line', async () => {
+    const all = await everyOption();
+    const first = all.slice(0, 20).map((l) => l.name);
+    await render();
+    await toPick();
+    expect(names()).toEqual(first);
+    const line = $('.pb-order-why');
+    expect(line.getAttribute('role')).toBe('status');
+    expect(line.textContent).toBe("Location's off, so these are in the recommended order.");
+    expect($('.nl-mapr').textContent).toContain("I put the places I'd start with at the top.");
+    act(() => root.unmount());
+    container.remove();
+    // Philadelphia, planning Miami.
+    geo.coords = { lat: 39.9526, lng: -75.1652, accuracy: 10 };
+    await render();
+    await toPick();
+    expect(names()).toEqual(first);
+    expect(why()).toBe("You're not near Miami, so these are in the recommended order.");
+    act(() => root.unmount());
+    container.remove();
+    geo.coords = null;
+    geo.loading = true;
+    await render();
+    await toPick();
+    expect(names()).toEqual(first);
+    expect(why()).toBe('');
+    for (const t of [first.join(), "Location's off, so these are in the recommended order.", "You're not near Miami, so these are in the recommended order."]) {
+      expect(t).not.toMatch(/[—!]/);
+    }
+  });
+
+  it("Reviews: most Google reviews first (stars break a tie), the rest A to Z after, and back to Near Me", async () => {
+    const { _resetTopRatings, topCandidates } = await import('../../lib/useTopRatings');
+    const { orderPicker } = await import('../../lib/pickerOrder');
+    _resetTopRatings();
+    const all = await everyOption();
+    // Later options have more reviews, so the order turns around.
+    const at = new Map(all.map((l, i) => [l.id, i]));
+    const answer = (l) => ({ google: { rating: 4.5, count: 100 + (at.get(l.id) ?? 0) * 10 }, googleNoRating: false });
+    google.rate = answer;
+    const counts = Object.fromEntries(topCandidates(all).map((l) => [l.id, answer(l)]));
+    const want = orderPicker(all, 'reviews', { google: counts }).map((l) => l.name);
+    expect(want.slice(0, 20)).not.toEqual(all.slice(0, 20).map((l) => l.name));
+    await render();
+    await toPick();
+    await click(orderBtn('Reviews'));
+    expect(orderBtn('Reviews').getAttribute('aria-checked')).toBe('true');
+    await waitFor(() => expect(names()).toEqual(want.slice(0, 20)));
+    expect(why()).toBe('');
+    expect($('.nl-mapr').textContent).toContain('I put the places with the most Google reviews at the top.');
+    await click(orderBtn('Near Me'));
+    expect(names()).toEqual(all.slice(0, 20).map((l) => l.name));
+  });
+
+  it('a late fix before you touch the list puts page 1 nearest first, silently', async () => {
+    const all = await everyOption();
+    const { orderPicker } = await import('../../lib/pickerOrder');
+    geo.loading = true;
+    await render();
+    await toPick();
+    expect(names()).toEqual(all.slice(0, 20).map((l) => l.name));
+    const here = all[all.length - 1];
+    geo.coords = { lat: here.lat, lng: here.lng, accuracy: 10 };
+    geo.loading = false;
+    await rerender();
+    expect(names()).toEqual(orderPicker(all, 'near', { origin: rounded(geo.coords) }).slice(0, 20).map((l) => l.name));
+    expect(why()).toBe('');
+  });
+
+  it('once you use the list, a late fix never reshuffles it or resets the page; tapping Near Me applies it', async () => {
+    const all = await everyOption();
+    const { orderPicker } = await import('../../lib/pickerOrder');
+    await render();
+    await toPick();
+    await click(pageBtn('Page 3'));
+    const third = all.slice(40, 60).map((l) => l.name);
+    expect(names()).toEqual(third);
+    const here = all[0];
+    geo.coords = { lat: here.lat, lng: here.lng, accuracy: 10 };
+    await rerender();
+    expect(pageBtn('Page 3').getAttribute('aria-current')).toBe('page');
+    expect(names()).toEqual(third);
+    expect(why()).toBe("Your location's on now. Tap Near Me to put the closest first.");
+    expect($('.nl-mapr').textContent).toContain("I put the places I'd start with at the top.");
+    // A pick changes nothing either.
+    await click(boxFor(third[0]));
+    expect(names()).toEqual(third);
+    await click(orderBtn('Near Me'));
+    expect(pageBtn('Page 1').getAttribute('aria-current')).toBe('page');
+    expect(names()).toEqual(orderPicker(all, 'near', { origin: rounded(geo.coords) }).slice(0, 20).map((l) => l.name));
+    expect(why()).toBe('');
+    // The pick is still there.
+    expect(next().disabled).toBe(false);
+  });
+
+  it("Reviews that land after you've used the list wait for a tap on Reviews", async () => {
+    const { _resetTopRatings, topCandidates } = await import('../../lib/useTopRatings');
+    const { orderPicker } = await import('../../lib/pickerOrder');
+    _resetTopRatings();
+    const all = await everyOption();
+    const at = new Map(all.map((l, i) => [l.id, i]));
+    const answer = (l) => ({ google: { rating: 4.5, count: 100 + (at.get(l.id) ?? 0) * 10 }, googleNoRating: false });
+    google.rate = answer;
+    let release;
+    google.hold = new Promise((r) => {
+      release = r;
+    });
+    await render();
+    await toPick();
+    await click(orderBtn('Reviews'));
+    expect(why()).toBe("Getting Google's review counts.");
+    await click(pageBtn('Page 2'));
+    const second = all.slice(20, 40).map((l) => l.name);
+    expect(names()).toEqual(second);
+    await act(async () => release());
+    await waitFor(() => expect(why()).toBe("Google's review counts are in. Tap Reviews to sort by them."));
+    expect(names()).toEqual(second);
+    expect(pageBtn('Page 2').getAttribute('aria-current')).toBe('page');
+    await click(orderBtn('Reviews'));
+    const counts = Object.fromEntries(topCandidates(all).map((l) => [l.id, answer(l)]));
+    expect(names()).toEqual(orderPicker(all, 'reviews', { google: counts }).slice(0, 20).map((l) => l.name));
+    expect(why()).toBe('');
+  });
+
+  it('Reviews signed out (Google is never asked): the recommended order, and a line saying to sign in', async () => {
+    const { _resetTopRatings } = await import('../../lib/useTopRatings');
+    _resetTopRatings();
+    const all = await everyOption();
+    google.rate = () => ({ google: null, googleNoRating: false, signedOut: true });
+    await render();
+    await toPick();
+    await click(orderBtn('Reviews'));
+    await waitFor(() => expect(why()).toBe('Sign in to sort by Google reviews, so these are in the recommended order.'));
+    expect($('.pb-order-why').getAttribute('role')).toBe('status');
+    expect(names()).toEqual(all.slice(0, 20).map((l) => l.name));
+    expect($('.nl-mapr').textContent).toContain("I put the places I'd start with at the top.");
+  });
+
+  it('picks survive a page change and an order switch, and the trip keeps the recommended order', async () => {
+    const all = await everyOption();
+    const { onStart } = await render();
+    await toPick();
+    const a = all[25];
+    const b = all[3];
+    await click(pageBtn('Page 2'));
+    await click(boxFor(a.name));
+    await click(pageBtn('Page 1'));
+    expect(boxFor(b.name).getAttribute('aria-checked')).toBe('false');
+    await click(boxFor(b.name));
+    await click(orderBtn('Reviews'));
+    await click(orderBtn('Near Me'));
+    // The order switch went back to page 1.
+    expect(pageBtn('Page 1').getAttribute('aria-current')).toBe('page');
+    expect(boxFor(b.name).getAttribute('aria-checked')).toBe('true');
+    await click(pageBtn('Page 2'));
+    expect(boxFor(a.name).getAttribute('aria-checked')).toBe('true');
+    expect(next().disabled).toBe(false);
+    await click(next());
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    await click(startVisit());
+    const { buildTrip, planCityFor } = await import('../../lib/planBuilder');
+    const usual = buildTrip({ mode: 'onboarding', city: planCityFor('miami'), picks: [b, a] });
+    expect(onStart.mock.calls[0][0].stops.map((st) => st.id)).toEqual(usual.stops.map((st) => st.id));
+  });
+
+  it('the search spans every page, in the order shown', async () => {
+    const all = await everyOption();
+    const { orderPicker } = await import('../../lib/pickerOrder');
+    const { filterPicker } = await import('../../lib/pickerSearch');
+    const here = all[0];
+    geo.coords = { lat: here.lat, lng: here.lng, accuracy: 10 };
+    const shown = orderPicker(all, 'near', { origin: rounded(geo.coords) });
+    // The place farthest away: on the last page.
+    const far = shown[shown.length - 1];
+    const q = far.name;
+    await render();
+    await toPick();
+    await click(pageBtn('Page 2'));
+    expect(names()).not.toContain(far.name);
+    await type(q);
+    const want = filterPicker(shown, q).map((l) => l.name);
+    expect(want.length).toBeLessThanOrEqual(20);
+    expect(names()).toEqual(want);
+    expect(names()).toContain(far.name);
   });
 
   it('the search sits under Mapr\'s line: type="search", labelled, with a placeholder', async () => {

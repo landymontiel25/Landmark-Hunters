@@ -144,6 +144,50 @@ the PR that finishes it.
 - **Open:** Switzerland's `city` is Kandersteg, so its trips say
   "Kandersteg"; change `regions.js` if the owner wants "Switzerland".
   Check both themes on a phone.
+## Planner pick step: Near Me / Reviews order and numbered pages (2026-12-16, NOT verified on a phone)
+
+- **What:** "Pick the landmarks you want to visit." (`PlanBuilder.jsx`, in
+  onboarding, the Itinerary + and the Test tab) has a two-part control
+  above the list: Near Me (default, nearest first from the fix) and
+  Reviews (most Google reviews first, stars break a tie, the unanswered
+  A to Z after; `useTopRatings` + `topLandmarksOrder`). The order is a
+  pure helper, `src/lib/pickerOrder.js` (`orderPicker`, `pageSlice`,
+  `pageCount`, `pageNumbers`). 20 cards a page, with Previous, numbers
+  and Next under the list (replaces the infinite scroll and "Show more
+  places"); a new page scrolls the list's top into view. Page 1 again on a
+  new city, category, search or order. The search spans every page in the
+  order shown. Picks are kept by id and `picks` keep the recommended order,
+  so the trip never depends on the order shown.
+- **No fix:** with location off or a fix more than 50 km from every option
+  (`isNearTrip`), Near Me keeps the recommended order and a `role="status"`
+  line says so ("Your location's off, so these are in my recommended
+  order." / "You're not near <city>, ..."). While locating: recommended,
+  no line. Lines under the control are neutral, not Mapr's ("the
+  recommended order"): the banner is the screen's one Mapr line.
+- **Late fix / late counts:** before you touch the list (a page, a pick, a
+  search), a fix that lands late silently puts page 1 nearest first, and
+  Reviews' counts landing apply too. After that the order shown is held
+  (`hold` in `PlanBuilder.jsx`): nothing reshuffles and the page stays; the
+  line says "Your location's on now. Tap Near Me to put the closest first."
+  or "Google's review counts are in. Tap Reviews to sort by them.", and a
+  tap on the order lets go. Leaving the step lets go too.
+- **Signed out:** Google is never asked (`landmarkRatings.js` SIGNED_OUT),
+  so Reviews keeps the recommended order and says "Sign in to sort by
+  Google reviews, so these are in the recommended order." Guests
+  (anonymous accounts, onboarding) send an ID token and
+  `api/landmark-ratings.js` doesn't refuse them, so they get the counts. The fix is held with `useSteadyOrigin` (250 m) and rounded, so
+  GPS jitter never reshuffles. Mapr's banner names what's on top for the
+  order actually shown.
+- **Ratings:** Google's line is now looked up per page shown (a page is one
+  batch); the IntersectionObserver is gone.
+- **Open: the Reviews cap.** Reviews asks Google for the first
+  `TOP_RANK_MAX` (50) options only (`useTopRatings`, non-imported places
+  first), so in a list over 50 (Park City Food has 65; all five Park City
+  categories together, 130) the rest sit after the ranked ones, A to Z.
+  Widening that cap costs a lookup per place.
+- **To verify on a phone:** the control and page buttons at the largest
+  text size, light and dark, and that a page change lands at the list's
+  top in onboarding (its step body scrolls) and in the Itinerary.
 
 ## Onboarding holds still: GPS drift, offline, forward buttons (2026-12-16, NOT verified on a phone)
 
