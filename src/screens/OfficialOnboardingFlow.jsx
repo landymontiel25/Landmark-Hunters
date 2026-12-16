@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import PlanBuilder from '../components/planBuilder/PlanBuilder';
 import { MaprLine } from '../components/NewUI';
 import { MaprBubble, MaprSays } from '../components/MaprTutorial';
@@ -16,7 +16,9 @@ import PushReminderScreen from '../components/monetization/PushReminderScreen';
 import PaywallScreen from '../components/monetization/PaywallScreen';
 import { tripPassFor } from '../lib/purchases';
 import { planStops, planSummary, durationLabel } from '../lib/planBuilder';
-import { useFitToScreen } from '../lib/useFitToScreen';
+import { FitPhaseContext, useFitPhase, useFitToScreen } from '../lib/useFitToScreen';
+import { preloadOnboardingChunks, signupTourChunk } from '../lib/onboardingChunks';
+import LoadPiece from '../components/LoadPiece';
 import { usePulseOnChange } from '../lib/pulse';
 import { HEARD_FROM, cleanHeardFromOther } from '../lib/heardFromOptions';
 import { OO_TABS, PLAN_OO_IDS, PLAN_TO_OO, PRO_OO_IDS, SAY, cityById, cityName, emphasizeEveryTime } from './officialOnboardingSteps';
@@ -93,15 +95,21 @@ import './OfficialOnboardingFlow.css';
 // hometown question, Mapr Pro's screens to the screen before, and the lab's
 // end card to the last step.
 
-// The lab's pretend sign-up form, only loaded by the Test tab.
-const LabSignUp = lazy(() => import('./SignupTutorialLab').then((m) => ({ default: m.LabSignUp })));
-// The tab tour after sign-up (the Test tab's own piece), loaded when reached.
-const TutorialTabs = lazy(() => import('./SignupTutorialLab').then((m) => ({ default: m.TutorialTabs })));
+// The lab's pretend sign-up form and the tab tour after sign-up (the Test
+// tab's own pieces) come in their own file (signupTourChunk), warmed as
+// onboarding opens. A failed download shows "Try again" in their place
+// (LoadPiece), never a crash.
+const pickLabSignUp = (m) => m.LabSignUp;
+const pickTutorialTabs = (m) => m.TutorialTabs;
 
 // The hometown save's wait. Offline, a Firestore write only settles once the
 // server answers (maybe never), so past this the flow moves on without
 // "I'll remember it"; the write still syncs later, and the line never comes.
+// With no connection at all, it doesn't wait: the write is queued, the
+// screen says so (HOME_OFFLINE) and Next goes on.
 const HOME_SAVE_MS = 5000;
+export const HOME_OFFLINE = "No connection. We'll save this when you're back online.";
+const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 
 function Primary({ children, onClick, disabled = false }) {
   return (
@@ -217,6 +225,8 @@ function SignupStep({ lab, guest, points = 0, initialPhase = null, resumePhase =
     // Never the password.
     onDraft?.({ name: nextForm.name, email: nextForm.email, age: nextForm.age, via: nextForm.via });
   };
+  // Each sub-step is its own screen for the fit-to-screen net.
+  useFitPhase(`signup-${phase}`);
   const signupLines = lab ? SAY.signup : [SAY.signupReal(points)];
   const tabs = tourTabs(points);
   if (phase === 'form') {
@@ -225,19 +235,20 @@ function SignupStep({ lab, guest, points = 0, initialPhase = null, resumePhase =
         <MaprSays lines={signupLines} />
         <MaprBubble>{emphasizeEveryTime(SAY.everyTime[0])}</MaprBubble>
         {lab ? (
-          <Suspense fallback={null}>
-            <LabSignUp
-              googleFirst
-              onGoBack={onGoBack}
-              data={form}
-              set={editForm}
-              onDone={(via) => {
-                editForm({ via });
-                note(`Signed up (${via}, pretend)`);
-                setPhase('tabs');
-              }}
-            />
-          </Suspense>
+          <LoadPiece
+            chunk={signupTourChunk}
+            pick={pickLabSignUp}
+            boxClass="oo-load-box"
+            googleFirst
+            onGoBack={onGoBack}
+            data={form}
+            set={editForm}
+            onDone={(via) => {
+              editForm({ via });
+              note(`Signed up (${via}, pretend)`);
+              setPhase('tabs');
+            }}
+          />
         ) : (
           <SignInForm
             initialMode="signup"
@@ -257,25 +268,26 @@ function SignupStep({ lab, guest, points = 0, initialPhase = null, resumePhase =
   if (phase === 'tabs') {
     return (
       <div>
-        <Suspense fallback={null}>
-          <TutorialTabs
-            stops={tabs}
-            initialTab={tourTab}
-            onGoBack={
-              lab
-                ? () => {
-                    note('Go Back: the sign-up form');
-                    setForm((d) => ({ ...d, password: '' }));
-                    setPhase('form');
-                  }
-                : onGoBack
-            }
-            onDone={() => {
-              note('Finished the tab tour');
-              setPhase('hook');
-            }}
-          />
-        </Suspense>
+        <LoadPiece
+          chunk={signupTourChunk}
+          pick={pickTutorialTabs}
+          boxClass="oo-load-box"
+          stops={tabs}
+          initialTab={tourTab}
+          onGoBack={
+            lab
+              ? () => {
+                  note('Go Back: the sign-up form');
+                  setForm((d) => ({ ...d, password: '' }));
+                  setPhase('form');
+                }
+              : onGoBack
+          }
+          onDone={() => {
+            note('Finished the tab tour');
+            setPhase('hook');
+          }}
+        />
       </div>
     );
   }
@@ -349,16 +361,25 @@ function LabDone({ result, onRestart, onSeeMap, onBack }) {
 // that's still taller than the screen is zoomed to fit (useFitToScreen.js).
 // Elsewhere the probe is 0 tall and nothing changes. The two boxes are
 // always there, so going full screen and back never remounts the step.
+// A step's sub-screens (the check-in's win, sign-up's tour) report
+// themselves (useFitPhase), so each is measured fresh and locked again.
 function FitStep({ watch, children }) {
-  const { boxRef, probeRef, zoom } = useFitToScreen({ watch });
+  const [phase, setPhase] = useState(null);
+  const { boxRef, probeRef, zoom } = useFitToScreen({ watch: `${watch}|${phase ?? ''}` });
   return (
     <div className="oo-fit">
       <div ref={probeRef} className="oo-fit-probe" aria-hidden="true" />
       <div ref={boxRef} className="oo-fit-box" data-fit-zoom={zoom}>
-        {children}
+        <FitPhaseContext.Provider value={setPhase}>{children}</FitPhaseContext.Provider>
       </div>
     </div>
   );
+}
+
+// Marks a sub-screen that has no component of its own to report it.
+function FitPhase({ phase }) {
+  useFitPhase(phase);
+  return null;
 }
 
 // The real flow's "Verify your number" gate: from the sign-up step on, an
@@ -408,6 +429,11 @@ const logoShows = (props) => {
 
 export default function OfficialOnboardingFlow(props) {
   const logo = logoShows(props);
+  // Every piece the flow downloads later (the maps, the tab tour) starts
+  // now, so a later step never waits on the network, or fails offline.
+  useEffect(() => {
+    preloadOnboardingChunks();
+  }, []);
   // The step's own box is always there, logo or not, so the logo coming or
   // going (the phone gate) never remounts the step. With the logo, the
   // step's room (--oo-avail-h) is the screen less the logo's row.
@@ -470,6 +496,9 @@ function FlowStep({
   // tap does nothing), then the city id once it landed.
   const [homeSave, setHomeSave] = useState(null);
   const homeSaving = useRef(false);
+  // Finish with no connection: the save is queued, and the step says so
+  // before Next goes on (the why for the move-on).
+  const [homeOffline, setHomeOffline] = useState(null);
   // Go Back: the step it went back to (that step reopens as it was left),
   // and the sign-up's sub-step, for coming back to it.
   const [backTo, setBackTo] = useState(null);
@@ -630,9 +659,32 @@ function FlowStep({
     // Saved: Mapr's promise, then on.
     // Go Back: the question again, the city still picked (Finish saves it
     // again).
+    if (homeOffline) {
+      return (
+        <div className="oof-gutter">
+          <FitPhase phase="home-offline" />
+          <div className="tut nav-clear">
+            <p className="oo-home-offline" role="status">
+              {HOME_OFFLINE}
+            </p>
+            <GoBackRow
+              onBack={() => {
+                note('Go Back: the hometown question');
+                setHomeOffline(null);
+              }}
+            >
+              <button type="button" className="btn btn-primary btn-block fr-tap" onClick={() => next(homeOffline)}>
+                Next {'\u{2192}'}
+              </button>
+            </GoBackRow>
+          </div>
+        </div>
+      );
+    }
     if (homeSave && homeSave !== 'saving') {
       return (
         <div className="oof-gutter">
+          <FitPhase phase="home-saved" />
           <div className="tut nav-clear">
             <MaprSays lines={SAY.homeSaved} />
             <GoBackRow
@@ -682,6 +734,19 @@ function FlowStep({
               clearTimeout(timer);
               return saved;
             };
+            // No connection: start the save (Firestore queues the write
+            // and sends it once the phone is back online) without waiting
+            // on it, and say so.
+            if (isOffline() && ((homeRequest && onCityRequest && homeRequest.cityKey) || (!homeRequest && onHome))) {
+              const request = homeRequest;
+              const picked = home;
+              setResult((r) => ({ ...r, home: request ? null : picked, homeRequest: request || null }));
+              Promise.resolve()
+                .then(() => (request ? onCityRequest(request) : onHome(picked)))
+                .catch(() => {});
+              setHomeOffline(request ? `Hometown request: ${request.cityLabel} (offline, queued)` : `Hometown: ${cityById(picked)?.label} (offline, queued)`);
+              return;
+            }
             // Not in the app yet: a city request, never the hometown, and
             // on either way (Mapr's reply already said what happens next).
             if (homeRequest) {

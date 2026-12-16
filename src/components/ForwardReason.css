@@ -1,0 +1,12 @@
+/* Why the forward button is off (ForwardReason.jsx): one line of the
+   body's small size right above it, in the text color (no gray text,
+   docs/design-language.md). Its height is kept while it's empty, so the
+   button never moves when the reason comes or goes. */
+.oo-why {
+  margin: 0 0 6px;
+  min-height: 1.385em;
+  font-size: 13px;
+  line-height: 1.385;
+  text-align: center;
+  color: inherit;
+}

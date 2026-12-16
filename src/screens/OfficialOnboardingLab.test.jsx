@@ -86,7 +86,7 @@ function FakePlanBuilder(props) {
   );
 }
 
-async function render({ planner = true } = {}) {
+async function render({ planner = true, firstStopMap = null } = {}) {
   vi.doMock('../lib/appReview', () => ({ requestAppReview: (...a) => review(...a) }));
   vi.doMock('../lib/places', () => ({ searchPlaces: (...a) => googleCities(...a), getPlaceDetails: vi.fn(), makeSessionToken: () => 'session' }));
   vi.doMock('./tutorialTabScreens', () => ({ TAB_SCREENS: {} }));
@@ -94,7 +94,7 @@ async function render({ planner = true } = {}) {
   vi.doMock('../lib/GeoContext', () => ({ useGeo: () => ({ coords: null, loading: false }) }));
   vi.doMock('../lib/UnitsContext', () => ({ useUnits: () => ({ units: 'imperial' }), formatDistance: (m) => `${Math.round(m)} m` }));
   vi.doMock('../lib/onboardingRanks', () => ({ firstWinRanks: async () => ({ city: 2, global: 17 }) }));
-  vi.doMock('../components/OnboardingFirstStopMap', () => ({ default: ({ stops }) => <div className="first-stop-map">{stops.length} stops</div> }));
+  vi.doMock('../components/OnboardingFirstStopMap', firstStopMap || (() => ({ default: ({ stops }) => <div className="first-stop-map">{stops.length} stops</div> })));
   // The lab never checks in for real or saves a trip: these throw if it tries.
   vi.doMock('../lib/useCheckIn', () => ({
     useCheckIn: () => {
@@ -299,12 +299,46 @@ describe('Official Onboarding (Test tab)', () => {
     expect(firestoreWrites).not.toHaveBeenCalled();
   });
 
+  // Offline after load (owner, 2026-12-16): a piece that can't download
+  // used to unmount the whole flow and trap the user. Now it says so in its
+  // own place, with "Try again", and everything else stays.
+  it('a map that fails to download shows "Try again" in its place, keeps the flow on the step, and Try again loads it', async () => {
+    const net = { down: true };
+    const el = await render({
+      firstStopMap: () => {
+        if (net.down) throw new Error('Failed to fetch dynamically imported module');
+        return { default: ({ stops }) => <div className="first-stop-map">{stops.length} stops</div> };
+      },
+    });
+    await toCheckin(el);
+    const failed = () => el.querySelector('.oof-map.oo-load-error');
+    for (let i = 0; i < 300 && !failed(); i += 1) await act(() => new Promise((r) => setTimeout(r, 20)));
+    expect(failed()).not.toBeNull();
+    expect(failed().getAttribute('role')).toBe('alert');
+    expect(failed().textContent).toContain("This part didn't load. Check your connection, then try again.");
+    // The step is all still there, and works.
+    expect(el.querySelector('.oof-title').textContent).toBe('Your first check-in');
+    expect(stepButton(el, '6. First check-in').classList.contains('active')).toBe(true);
+    expect(button(el, 'Not there yet')).toBeTruthy();
+    expect(el.querySelector('.first-stop-map')).toBeNull();
+
+    net.down = false;
+    await click(button(el, 'Try again'));
+    for (let i = 0; i < 100 && !el.querySelector('.first-stop-map'); i += 1) await act(() => new Promise((r) => setTimeout(r, 10)));
+    expect(el.querySelector('.first-stop-map').textContent).toBe('2 stops');
+    expect(failed()).toBeNull();
+    expect(el.querySelector('.oof-title').textContent).toBe('Your first check-in');
+  }, 15000);
+
   it('walks the whole flow with a pretend check-in: +100, ranks, the review ask, the summary, sign-up, hometown, heard, Done', async () => {
     const el = await render();
     await click(el.querySelector('.fr-toggle input'));
     await toCheckin(el);
     expect(el.querySelector('.first-stop-map').textContent).toBe('2 stops');
-    expect(maprLines(el)).toContain("You're at Stop A. Check in now.");
+    // Mapr's line stays put (owner, 2026-12-16); "You're at" is the
+    // check-in's own line under the button.
+    expect(maprLines(el)).toContain('Head to Stop A.');
+    expect(el.querySelector('.oof-checkin-why').textContent).toBe("You're at Stop A. Check in now.");
     // No Always location anywhere: no primer, no pretend iOS dialogs.
     expect(el.textContent).not.toMatch(/\bAlways\b|Allow While Using App|Keep Only While Using/);
     await click(button(el, 'Check in'));
@@ -441,8 +475,12 @@ describe('Official Onboarding (Test tab)', () => {
     // Required: Finish stays off until a city is picked, and there's no Skip.
     expect(button(el, 'Finish').disabled).toBe(true);
     expect(button(el, 'Skip')).toBeFalsy();
+    // While it's off, the reason sits right above it (owner, 2026-12-16).
+    expect(el.querySelector('#oo-home-why').textContent).toBe('Pick your city to finish.');
+    expect(button(el, 'Finish').getAttribute('aria-describedby')).toBe('oo-home-why');
     await pickCity(el, 'Lake Como');
     expect(button(el, 'Finish').disabled).toBe(false);
+    expect(el.querySelector('#oo-home-why').textContent).toBe('');
   });
 
   it("hometown in the lab: a city that isn't in the app shows its reply, saves nothing and moves on", async () => {

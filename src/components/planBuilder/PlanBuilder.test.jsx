@@ -211,6 +211,35 @@ describe('PlanBuilder', () => {
     expect($('[role="progressbar"]').getAttribute('aria-valuenow')).toBe('4');
   });
 
+  // Owner, 2026-12-16: Next works the moment the step's choice is made, and
+  // while it's off the screen says why, right beside it, in a line that's
+  // always there (so it never moves Next).
+  it('Next works the moment a choice is made; while it is off, the reason shows beside it', async () => {
+    await render();
+    await click($$('.pb-city').find((b) => b.textContent.includes('Miami')));
+    const why = () => $('.pb-foot .pb-next-why');
+    const line = why();
+    expect(next().disabled).toBe(true);
+    expect(line.textContent).toBe('Choose at least one to go on.');
+    expect(next().getAttribute('aria-describedby')).toBe(line.id);
+    await click($('.pb-cat'));
+    expect(next().disabled).toBe(false);
+    expect(why()).toBe(line);
+    expect(line.textContent).toBe('');
+    expect(next().style.pointerEvents).not.toBe('none');
+    await click(next());
+
+    expect(next().disabled).toBe(true);
+    expect(why().textContent).toBe('Pick at least one landmark to go on.');
+    await click($$('[role="checkbox"]')[0]);
+    expect(next().disabled).toBe(false);
+    expect(why().textContent).toBe('');
+    // Unpicked again: off, and it says why again.
+    await click($$('[role="checkbox"]')[0]);
+    expect(next().disabled).toBe(true);
+    expect(why().textContent).toBe('Pick at least one landmark to go on.');
+  });
+
   it('Back steps back and keeps what was picked', async () => {
     await render();
     await toPick();

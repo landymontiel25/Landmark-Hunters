@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import CloseButton from '../planBuilder/CloseButton';
 import { GoBackRow } from '../GoBack';
+import ForwardReason from '../ForwardReason';
 import { requestPushPermission } from '../../lib/pushNotifications';
 import '../../screens/OfficialOnboardingFlow.css';
 import './Monetization.css';
@@ -70,8 +71,9 @@ export default function PushReminderScreen({ onContinue, onClose, onGoBack = nul
         <p className="mz-body">We'll remind you 2 days before your trial ends, so you can decide with time to spare.</p>
       </div>
       <div className="oof-foot mz-foot">
+        <ForwardReason id="mz-push-why">{busy ? 'Waiting for your answer to the notifications question.' : ''}</ForwardReason>
         <GoBackRow onBack={onGoBack} disabled={busy}>
-          <button type="button" className="oof-primary" disabled={busy} aria-busy={busy || undefined} onClick={enable}>
+          <button type="button" className="oof-primary" disabled={busy} aria-busy={busy || undefined} aria-describedby={busy ? 'mz-push-why' : undefined} onClick={enable}>
             Enable notifications
           </button>
         </GoBackRow>

@@ -11,6 +11,7 @@ import { readPersisted, writePersisted } from '../lib/usePersistentState';
 import { LAST_EMAIL_KEY } from '../lib/lastSignInEmail';
 import { SIGN_IN_WITH_APPLE } from '../lib/featureFlags';
 import { GoBackRow } from './GoBack';
+import ForwardReason from './ForwardReason';
 import { onEnterAdvance } from '../lib/useEnterAdvance';
 
 // Google sign-in uses a popup, which the iOS web view can't open.
@@ -266,9 +267,12 @@ export default function SignInForm({ onSignedUp, onSwitchedToExisting, initialMo
             .
           </p>
         )}
-        {/* Go Back waits while a sign-up or sign-in is in flight. */}
+        {/* Go Back waits while a sign-up or sign-in is in flight. In
+            onboarding (it has Go Back), why the button is off then sits
+            beside it; its line is always there. */}
+        {onGoBack && <ForwardReason id="signin-why">{busy ? (mode === 'signup' ? 'Creating your account…' : 'One moment…') : ''}</ForwardReason>}
         <GoBackRow onBack={onGoBack} disabled={busy}>
-          <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
+          <button className="btn btn-primary btn-block" type="submit" disabled={busy} aria-describedby={busy && onGoBack ? 'signin-why' : undefined}>
             {mode === 'signup' ? 'Create Account' : 'Sign In'}
           </button>
         </GoBackRow>

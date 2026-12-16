@@ -711,6 +711,40 @@ describe('Onboarding: the planner-first flow (real)', () => {
     }
   });
 
+  // While it waits, Finish says why it's off (owner, 2026-12-16).
+  it('hometown: while the save runs, Finish is off and says it is saving', async () => {
+    let resolve;
+    saved.homeCity.mockImplementationOnce(() => new Promise((r) => (resolve = r)));
+    const el = await renderFlow({ profile: { onboardingProgress: { version: ONBOARDING_VERSION, step: 'home' } }, isNew: false });
+    expect(el.querySelector('#oo-home-why').textContent).toBe('Pick your city to finish.');
+    await pickCity(el, 'Miami');
+    expect(button(el, 'Finish').disabled).toBe(false);
+    await click(button(el, 'Finish'));
+    expect(button(el, 'Finish').disabled).toBe(true);
+    expect(el.querySelector('#oo-home-why').textContent).toBe('Saving your city…');
+    await act(async () => resolve());
+  });
+
+  // No connection at all (owner, 2026-12-16): no 5 s wait with nothing
+  // said. The write is queued (Firestore sends it once back online), the
+  // step says so, and Next goes on.
+  it('hometown with no connection: says it will save when back online, queues the save, and Next goes on', async () => {
+    saved.homeCity.mockImplementationOnce(() => new Promise(() => {}));
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    try {
+      const el = await renderFlow({ profile: { onboardingProgress: { version: ONBOARDING_VERSION, step: 'home' } }, isNew: false });
+      await pickCity(el, 'Miami');
+      await click(button(el, 'Finish'));
+      expect(saved.homeCity).toHaveBeenCalledWith('u', 'miami');
+      expect(el.textContent).toContain("No connection. We'll save this when you're back online.");
+      expect(el.textContent).not.toMatch(/remember/i);
+      await click(button(el, 'Next'));
+      expect(el.textContent).toContain('How did you hear about Landmark Hunters?');
+    } finally {
+      online.mockRestore();
+    }
+  });
+
   it("hometown: a failed save never shows \"I'll remember it\" and still moves on", async () => {
     saved.homeCity.mockImplementationOnce(async () => {
       throw new Error('offline');

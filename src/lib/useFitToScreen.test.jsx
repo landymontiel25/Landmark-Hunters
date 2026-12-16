@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { fitBetween, fitRoom, fitZoom, useFitToScreen } from './useFitToScreen';
+import { FIT_ZOOM_EVENT, fitBetween, fitRoom, fitZoom, useFitToScreen } from './useFitToScreen';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -21,7 +21,7 @@ afterEach(() => {
 // `top` is where the step starts in the page (a banner or notice above it),
 // or a function returning it, read at each measure.
 function mount({ natural, available, top = 0, children = 'step' }) {
-  const seen = { zoom: null, box: null, natural };
+  const seen = { zoom: null, box: null, natural, available, zooms: [] };
   const sizeBox = (el) => {
     if (!el) return;
     Object.defineProperty(el, 'scrollHeight', { configurable: true, get: () => seen.natural });
@@ -35,10 +35,11 @@ function mount({ natural, available, top = 0, children = 'step' }) {
   };
   const sizeProbe = (el) => {
     if (!el) return;
-    el.getBoundingClientRect = () => ({ height: available, width: 0, top: 0, left: 0, right: 0, bottom: available });
+    el.getBoundingClientRect = () => ({ height: seen.available, width: 0, top: 0, left: 0, right: 0, bottom: seen.available });
   };
   function Step() {
     const { boxRef, probeRef, zoom } = useFitToScreen({ watch: 'step' });
+    if (seen.zoom !== zoom) seen.zooms.push(zoom);
     seen.zoom = zoom;
     return (
       <div>
@@ -201,5 +202,79 @@ describe('useFitToScreen', () => {
     expect(raf).not.toHaveBeenCalled();
     seen.box.querySelector('.photo').dispatchEvent(new Event('load'));
     expect(raf).toHaveBeenCalledTimes(1);
+  });
+
+  // Guard (owner, 2026-12-16): once a step has settled its zoom is locked.
+  // Text changing, a list growing or shrinking inside it and a picture
+  // loading never re-zoom it; a real change of the window does.
+  it('after the lock, mutations, picture loads and text changes never change the zoom; a viewport resize re-fits', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'] });
+    try {
+      const seen = mount({
+        natural: 700,
+        available: 619,
+        children: (
+          <>
+            <p className="line">Head to Stop A.</p>
+            <img alt="" className="photo" width="100" height="50" />
+          </>
+        ),
+      });
+      const tick = async (ms = 20) => {
+        await act(async () => {
+          await Promise.resolve();
+          vi.advanceTimersByTime(ms);
+        });
+      };
+      const z0 = seen.zoom;
+      expect(z0).toBeLessThan(1);
+      // Settled: 600 ms (FIT_SETTLE_MS) and a little.
+      await tick(650);
+      const style0 = seen.box.style.zoom;
+      const changes = seen.zooms.length;
+
+      // Text changes (a route line, a reason), shorter content.
+      seen.natural = 640;
+      seen.box.querySelector('.line').firstChild.data = 'You are about 60 m away. Walk a little closer to check in.';
+      await tick();
+      // A row added and taken away.
+      const row = document.createElement('div');
+      seen.box.appendChild(row);
+      await tick();
+      row.remove();
+      seen.natural = 660;
+      await tick();
+      // A picture loading.
+      seen.box.querySelector('.photo').dispatchEvent(new Event('load'));
+      await tick();
+      expect(seen.zooms.length).toBe(changes);
+      expect(seen.zoom).toBe(z0);
+      expect(seen.box.style.zoom).toBe(style0);
+
+      // A real change of the window: the room shrinks, the step re-fits.
+      seen.available = 500;
+      vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(548);
+      window.dispatchEvent(new Event('resize'));
+      await tick();
+      expect(seen.zoom).toBeLessThan(z0);
+      expect(seen.zoom * seen.natural).toBeLessThanOrEqual(500.5);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a zoom change with a map inside never sends a pretend window resize', () => {
+    const resize = vi.fn();
+    const zoomed = vi.fn();
+    window.addEventListener('resize', resize);
+    window.addEventListener(FIT_ZOOM_EVENT, zoomed);
+    try {
+      mount({ natural: 700, available: 619, children: <div className="leaflet-container" /> });
+      expect(zoomed).toHaveBeenCalledTimes(1);
+      expect(resize).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener('resize', resize);
+      window.removeEventListener(FIT_ZOOM_EVENT, zoomed);
+    }
   });
 });

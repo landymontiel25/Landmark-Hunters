@@ -17,7 +17,11 @@ import IconSwap from './IconSwap';
 // the same rule again when Post is tapped.
 
 // plain (the itinerary stop card, owner 2026-11-14): sentence case, no emoji.
-export default function CheckInButton({ landmark, user, firebaseEnabled, claimedMap, checkingIn, onCheckIn, className = '', plain = false }) {
+// disabled (onboarding's check-in, owner 2026-12-16): off while you've
+// drifted away from the place; the host says why beside it (describedBy,
+// the id of that line). The words stay "Check In", so the button keeps its
+// size and place.
+export default function CheckInButton({ landmark, user, firebaseEnabled, claimedMap, checkingIn, onCheckIn, className = '', plain = false, disabled = false, describedBy }) {
   const { coords } = useGeo();
   if (!firebaseEnabled) return null;
 
@@ -33,7 +37,7 @@ export default function CheckInButton({ landmark, user, firebaseEnabled, claimed
   const tooFar = reason === 'too-far';
 
   const handleClick = () => {
-    if (!user || busy || noLocation || tooFar) return;
+    if (!user || busy || noLocation || tooFar || disabled) return;
     onCheckIn(landmark);
   };
 
@@ -63,8 +67,9 @@ export default function CheckInButton({ landmark, user, firebaseEnabled, claimed
     <button
       type="button"
       className={`btn btn-sm checkin-btn ${alreadyVisited ? 'btn-success' : 'btn-primary'} ${busy ? 'is-busy' : ''} ${className}`}
-      disabled={!user || busy || noLocation || tooFar}
+      disabled={!user || busy || noLocation || tooFar || disabled}
       aria-busy={busy}
+      aria-describedby={describedBy}
       title={!user ? 'Sign in to check in' : tooFar ? `You need to be within ${radius}m of this spot` : 'Check in'}
       onClick={handleClick}
     >

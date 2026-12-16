@@ -3,6 +3,45 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Onboarding holds still: GPS drift, offline, forward buttons (2026-12-16, NOT verified on a phone)
+
+- **Cause:** near a landmark the fix drifts 15 to 40 m a second and its
+  accuracy comes and goes. "At the place" was a hard cut (`isNearEnough`),
+  so the check-in block mounted and unmounted, Mapr's line flipped, the
+  first-stop map re-framed on every fix, and its pins, blue dot and route
+  were drawn again each render (new icon objects). The fit-to-screen net
+  (`useFitToScreen.js`) re-zoomed on every text or DOM change and sent a
+  pretend window resize that asked it to measure again. Offline, a map's
+  file failing to download (React `lazy`) unmounted the whole flow.
+- **Fix:** `src/lib/steadyPresence.js` holds "at the place" steady: arrive
+  inside the radius with a usable fix; leave only after a clear move away
+  (radius + 20 m, or accuracy + 25 m) lasting 3 s. The check-in slot
+  (`TripCheckinStep.jsx`) is always there with its height kept; Check In
+  stays in place, off, with the reason under it. Mapr's line no longer
+  changes ("You're at ..." is the slot's line). The route is asked again
+  only after 250 m (`useSteadyOrigin`), as is the plan's origin
+  (`PlanBuilder.jsx`). Maps (`OnboardingFirstStopMap.jsx`, `PlanMap.jsx`)
+  frame once per step and when the stops change, never on a fix; icons,
+  points and lines are kept. `useFitToScreen` locks the zoom after 600 ms
+  or once pictures settle; after that only the window, orientation, text
+  size, the room under the step or a new (sub-)step re-fits, and a step
+  that outgrew its room only steps down. Maps re-read their box on
+  `FIT_ZOOM_EVENT`, not a window resize. Lazy pieces load through
+  `src/lib/retryChunk.js` (3 tries, growing wait), are preloaded as
+  onboarding opens (`onboardingChunks.js`), and a failure shows "Try
+  again" in place (`LoadPiece.jsx`). Hometown Finish with no connection
+  queues the save and says "No connection. We'll save this when you're
+  back online." Disabled forward buttons say why beside them
+  (`ForwardReason.jsx`): planner Next, hometown Finish, Send code, Verify,
+  Check In, and the busy sign-up, reminder and plans buttons.
+- **Also changes the Itinerary +'s check-in** (the same `TripCheckinStep`):
+  the same steady state and slot.
+- **Open:** check on a real iPhone, light and dark: standing near a
+  landmark (drift), location denied, Airplane Mode after the first step.
+  Screens at 390x844 and 320x568 were not screenshotted here: check that
+  no overlay or the safe area covers any forward button, and that the new
+  reason lines fit without the zoom dropping.
+
 ## Mapr recommends the Park City guides once (2026-12-15, NOT verified on a phone)
 
 - **What:** the first Park City question gets Mapr's full answer, then one

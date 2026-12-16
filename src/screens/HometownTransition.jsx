@@ -8,6 +8,7 @@ import { MaprSays } from '../components/MaprTutorial';
 import CitySearch from '../components/CitySearch';
 import { cityOptions, cityRequestFor } from '../lib/citySearch';
 import { GoBackRow } from '../components/GoBack';
+import ForwardReason from '../components/ForwardReason';
 import { CHECKIN_POINTS, CITIES, SAY, cityById, cityName } from './officialOnboardingSteps';
 import {
   hometownNotification,
@@ -36,9 +37,9 @@ function Phone({ children, className = '' }) {
   return <div className={`tut-phone oo-phone ${className}`}>{children}</div>;
 }
 
-function NextButton({ onClick, children = 'Next', disabled = false }) {
+function NextButton({ onClick, children = 'Next', disabled = false, describedBy }) {
   return (
-    <button type="button" className="btn btn-primary btn-block fr-tap" disabled={disabled} onClick={onClick}>
+    <button type="button" className="btn btn-primary btn-block fr-tap" disabled={disabled} aria-describedby={describedBy} onClick={onClick}>
       {children} {'\u{2192}'}
     </button>
   );
@@ -86,8 +87,10 @@ export function HomeAsk({ data, set, note, onNext, lines = SAY.home, busy = fals
           note(`Hometown: ${request.cityLabel}, not in the app yet (a city request in a real run)`);
         }}
       />
+      {/* Why Finish is off, beside it; its line is always there. */}
+      <ForwardReason id="oo-home-why">{busy ? 'Saving your city…' : !(data.home || data.homeRequest) ? 'Pick your city to finish.' : ''}</ForwardReason>
       <GoBackRow onBack={onGoBack}>
-        <NextButton disabled={!(data.home || data.homeRequest) || busy} onClick={onNext}>
+        <NextButton disabled={!(data.home || data.homeRequest) || busy} describedBy={busy || !(data.home || data.homeRequest) ? 'oo-home-why' : undefined} onClick={onNext}>
           Finish
         </NextButton>
       </GoBackRow>
@@ -130,7 +133,7 @@ export function BackHome({ data, note, onOpen }) {
           }}
         >
           <span className="oo-notif-icon" aria-hidden="true">
-            <img src="/logo.png" alt="" />
+            <img src="/logo.png" alt="" width="186" height="240" />
           </span>
           <span className="oo-notif-body">
             <span className="oo-notif-head">

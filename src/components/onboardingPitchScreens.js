@@ -6,6 +6,9 @@ export const PITCH_SCREENS = [
   {
     // The owner's photo of a young traveler lost in a city (owner, 2026-11-14).
     image: '/onboarding/onboarding-confused-traveler.jpg',
+    // The file's own size (1199 x 1312), so its room is kept as it loads.
+    width: 1199,
+    height: 1312,
     alt: 'A young traveler in a city street, holding a paper map and a phone, unsure where to go.',
     photo: true,
     say: 'Does this sound like you? You land somewhere new and waste hours figuring out where to go, and still end up at the tourist traps.',

@@ -8,6 +8,7 @@ import { PITCH_SCREENS } from './onboardingPitchScreens';
 import { RouteMap } from './RouteMap';
 import { GoBackRow } from './GoBack';
 import { loadOnboardingRoutes } from '../lib/onboardingRoutes';
+import { useFitPhase } from '../lib/useFitToScreen';
 import { CITIES, introDay } from '../screens/officialOnboardingSteps';
 import { cityPlaces } from '../screens/officialOnboardingHometown';
 import './OnboardingPitch.css';
@@ -29,6 +30,8 @@ export default function OnboardingPitch({ onDone, onHaveAccount = null, initialS
   useEffect(() => {
     loadOnboardingRoutes().catch(() => {});
   }, []);
+  // Each picture is its own screen for the fit-to-screen net.
+  useFitPhase(`pitch-${i}`);
   const screen = PITCH_SCREENS[i];
   const last = i === PITCH_SCREENS.length - 1;
   return (
@@ -55,7 +58,9 @@ export default function OnboardingPitch({ onDone, onHaveAccount = null, initialS
 // One screen's picture: the vector scene, the photo, or the real map.
 export function PitchVisual({ screen }) {
   if (screen.vector) return <TripBuiltAroundYou label={screen.alt} />;
-  if (screen.image) return <img className={`oo-intro-img ${screen.photo ? 'photo' : ''}`} src={screen.image} alt={screen.alt} />;
+  // Its size is reserved (width and height, plus the CSS aspect-ratio), so
+  // the photo loading never moves the screen.
+  if (screen.image) return <img className={`oo-intro-img ${screen.photo ? 'photo' : ''}`} src={screen.image} alt={screen.alt} width={screen.width} height={screen.height} decoding="async" />;
   if (screen.map) return <IntroMap />;
   return null;
 }

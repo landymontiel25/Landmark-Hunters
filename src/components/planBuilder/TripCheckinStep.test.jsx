@@ -7,7 +7,7 @@
 // OfficialOnboardingLab.test.jsx.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
-import { act, useSyncExternalStore } from 'react';
+import { act, cloneElement, useSyncExternalStore } from 'react';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -63,6 +63,7 @@ const AT_STOP_A = { lat: 25.7617, lng: -80.1918, accuracy: 5 };
 
 let container;
 let root;
+let lastEl;
 afterEach(() => {
   act(() => root?.unmount());
   container?.remove();
@@ -79,7 +80,8 @@ async function render(props = {}) {
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
-  await act(async () => root.render(<TripCheckinStep trip={TRIP} mode="real" uid="me" {...cb} {...props} />));
+  lastEl = <TripCheckinStep trip={TRIP} mode="real" uid="me" {...cb} {...props} />;
+  await act(async () => root.render(lastEl));
   await act(async () => {});
   return { el: container, ...cb };
 }
@@ -228,3 +230,104 @@ describe('TripCheckinStep (the Itinerary +)', () => {
     expect(none.el.querySelector('.oof > .oof-top .pb-close')).not.toBeNull();
   });
 });
+
+// GPS drift near the first stop (owner, 2026-12-16). Measured in the Test
+// tab: a fix every second, 15 to 40 m apart, accuracy coming and going.
+// Before, the check-in block mounted and unmounted with every crossing of
+// the radius and Mapr's line flipped with it.
+describe('TripCheckinStep: GPS drift near the place (onboarding)', () => {
+  // Out at sea, so no catalog place is near: only the trip's stop counts.
+  const SEA = { ...TRIP, stops: [{ ...TRIP.stops[0], lat: 25.7, lng: -79.9 }, { ...TRIP.stops[1], lat: 25.72, lng: -79.9 }] };
+  const north = (m) => m / 111320;
+  const fix = (meters, accuracy) => ({ lat: SEA.stops[0].lat + north(meters), lng: SEA.stops[0].lng, accuracy });
+  // A new element each time, so the step renders again with the new fix.
+  const rerender = () => act(async () => root.render(cloneElement(lastEl)));
+  const checkinButton = () => container.querySelector('button.checkin-btn');
+
+  it('drifting across the radius with accuracy coming and going: the block mounts once, Check In never moves, Mapr changes at most once', async () => {
+    const { radiusFor, maxAccuracyFor } = await import('../../lib/checkinRules');
+    const radius = radiusFor(SEA.stops[0]);
+    const max = maxAccuracyFor(SEA.stops[0]);
+    // In, out a little, rough, fine, across the line 20 times: all drift,
+    // inside the 20 m / 25 m margin.
+    const drift = Array.from({ length: 20 }, (_, i) => fix(i % 2 ? radius + 4 + (i % 5) * 3 : radius - 10 + (i % 3) * 3, i % 3 === 1 ? max + 10 + (i % 4) * 3 : max - 10));
+    h.coords = drift[0];
+    await render({ trip: SEA, first: true, showReviewAsk: true, onClose: vi.fn() });
+
+    let mounts = 0;
+    const mo = new MutationObserver((records) => {
+      for (const r of records) for (const n of r.addedNodes) if (n.nodeType === 1 && (n.matches('button.checkin-btn') || n.querySelector?.('button.checkin-btn'))) mounts += 1;
+    });
+    mo.observe(container, { childList: true, subtree: true });
+    const btn = checkinButton();
+    expect(btn).not.toBeNull();
+    const slot = container.querySelector('.oof-checkin');
+    const at = () => [...slot.parentElement.children].indexOf(slot);
+    const where = at();
+    const mapr = new Set([container.querySelector('.nl-mapr').textContent]);
+
+    for (const c of drift.slice(1)) {
+      h.coords = c;
+      await rerender();
+      await act(() => new Promise((r) => setTimeout(r, 5)));
+      expect(checkinButton()).toBe(btn);
+      expect(btn.isConnected).toBe(true);
+      expect(btn.disabled).toBe(false);
+      expect(container.querySelector('.oof-checkin')).toBe(slot);
+      expect(at()).toBe(where);
+      mapr.add(container.querySelector('.nl-mapr').textContent);
+    }
+    mo.disconnect();
+    expect(mounts).toBe(0);
+    expect(mapr.size).toBeLessThanOrEqual(2);
+  });
+
+  it('a clear move away that lasts 3 s turns Check In off in place, with the reason in plain words; back at the place it works again', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    try {
+      const { radiusFor, maxAccuracyFor } = await import('../../lib/checkinRules');
+      const away = radiusFor(SEA.stops[0]) + 40;
+      h.coords = fix(0, 5);
+      await render({ trip: SEA, first: true });
+      const btn = checkinButton();
+      expect(btn.disabled).toBe(false);
+      expect(container.querySelector('.oof-checkin-why').textContent).toBe("You're at Stop A. Check in now.");
+
+      // 40 m past the radius, well past the margin, for a moment: still on.
+      h.coords = fix(away, 5);
+      await rerender();
+      await act(async () => vi.advanceTimersByTime(1000));
+      expect(checkinButton().disabled).toBe(false);
+      // Still away after 3 s: off, in the same place, and it says why.
+      await act(async () => vi.advanceTimersByTime(2100));
+      expect(checkinButton()).toBe(btn);
+      expect(btn.disabled).toBe(true);
+      expect(container.querySelector('.oof-checkin-why').textContent).toBe(`You're about ${Math.round(away / 10) * 10} m away. Walk a little closer to check in.`);
+      expect(btn.getAttribute('aria-describedby')).toBe('oof-checkin-why');
+
+      // A rough fix says that instead.
+      h.coords = fix(10, maxAccuracyFor(SEA.stops[0]) + 60);
+      await rerender();
+      expect(container.querySelector('.oof-checkin-why').textContent).toBe('Your location is too rough right now. Hold on a moment.');
+
+      // Back at the place: on again at once, the same button.
+      h.coords = fix(2, 5);
+      await rerender();
+      expect(checkinButton()).toBe(btn);
+      expect(btn.disabled).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('before you have been at the place: the slot keeps its room and says why, with no Check In yet', async () => {
+    h.coords = fix(-400, 5);
+    await render({ trip: SEA, first: true });
+    const slot = container.querySelector('.oof-checkin');
+    expect(slot).not.toBeNull();
+    expect(slot.querySelector('.oof-checkin-hold')).not.toBeNull();
+    expect(checkinButton()).toBeNull();
+    expect(slot.querySelector('.oof-checkin-why').textContent).toBe("You're about 400 m away. Walk a little closer to check in.");
+  });
+});
+
