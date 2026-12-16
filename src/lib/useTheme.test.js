@@ -29,6 +29,8 @@ function fakePhone(initial = 'light', { legacy = false } = {}) {
 }
 
 const page = () => document.documentElement.getAttribute('data-theme');
+// index.html's pair of theme-color metas, one per phone appearance.
+const chrome = () => [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.getAttribute('content'));
 const load = () => import('./useTheme');
 
 const realMatchMedia = window.matchMedia;
@@ -38,7 +40,9 @@ beforeEach(() => {
   localStorage.clear();
   document.documentElement.removeAttribute('data-theme');
   document.documentElement.style.colorScheme = '';
-  document.head.innerHTML = '<meta name="theme-color" content="#080a0d" />';
+  document.head.innerHTML =
+    '<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF" />' +
+    '<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />';
 });
 
 afterEach(() => {
@@ -61,7 +65,7 @@ describe('theme follows the phone', () => {
     expect(theme.getInitialTheme()).toBe('dark');
     expect(page()).toBe('dark');
     expect(document.documentElement.style.colorScheme).toBe('dark');
-    expect(document.querySelector('meta[name="theme-color"]').getAttribute('content')).toBe('#000000');
+    expect(chrome()).toEqual(['#000000', '#000000']);
   });
 
   it('switches live when the phone switches, with no reload', async () => {
@@ -69,12 +73,12 @@ describe('theme follows the phone', () => {
     const theme = await load();
     theme.applyStoredTheme();
     expect(page()).toBe('light');
-    expect(document.querySelector('meta[name="theme-color"]').getAttribute('content')).toBe('#FFFFFF');
+    expect(chrome()).toEqual(['#FFFFFF', '#FFFFFF']);
 
     phone.set('dark');
     expect(page()).toBe('dark');
     expect(document.documentElement.style.colorScheme).toBe('dark');
-    expect(document.querySelector('meta[name="theme-color"]').getAttribute('content')).toBe('#000000');
+    expect(chrome()).toEqual(['#000000', '#000000']);
 
     phone.set('light');
     expect(page()).toBe('light');
@@ -132,10 +136,13 @@ describe('theme follows the phone', () => {
     expect(localStorage.getItem('lh-theme-pref')).toBe('dark');
     phone.set('light');
     expect(page()).toBe('dark');
+    // Both metas take the picked color, so the light phone's one can't win.
+    expect(chrome()).toEqual(['#000000', '#000000']);
 
     theme.setThemePref('light');
     phone.set('dark');
     expect(page()).toBe('light');
+    expect(chrome()).toEqual(['#FFFFFF', '#FFFFFF']);
 
     theme.setThemePref('system');
     expect(page()).toBe('dark');

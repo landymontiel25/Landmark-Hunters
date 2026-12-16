@@ -33,6 +33,7 @@ vi.mock('react-leaflet', () => ({
 }));
 
 import LiveLocationCard from './LiveLocationCard';
+import { setThemePref } from '../lib/useTheme';
 
 let container;
 let root;
@@ -43,6 +44,7 @@ afterEach(() => {
   localStorage.clear();
   writes.length = 0;
   deletes.length = 0;
+  tileProps.length = 0;
 });
 
 const button = (text) => [...document.querySelectorAll('button')].find((b) => b.textContent.includes(text));
@@ -68,5 +70,17 @@ describe('LiveLocationCard', () => {
     await act(async () => button('Stop sharing').click());
     expect(deletes).toEqual(['group_trips/trip1/live_locations/me']);
     expect(container.textContent).toContain('Share live location');
+  });
+
+  it('draws light map tiles in light mode and dark ones in dark mode, live', async () => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    act(() => setThemePref('light'));
+    await act(async () => root.render(<LiveLocationCard tripId="trip1" uid="me" myName="Landy" />));
+    expect(tileProps.at(-1).url).toBe('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png');
+
+    act(() => setThemePref('dark'));
+    expect(tileProps.at(-1).url).toBe('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png');
   });
 });

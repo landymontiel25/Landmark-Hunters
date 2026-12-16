@@ -57,8 +57,10 @@ function writePage(theme) {
   const root = document.documentElement;
   root.setAttribute('data-theme', theme);
   root.style.colorScheme = theme;
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', PAGE_BG[theme]);
+  // index.html carries one theme-color per phone appearance so the chrome is
+  // right before this runs; both get the showing color, so a picked Light or
+  // Dark wins over the phone.
+  document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', PAGE_BG[theme]));
   setStatusBar(theme);
 }
 
