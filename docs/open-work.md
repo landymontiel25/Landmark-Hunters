@@ -78,6 +78,25 @@ the PR that finishes it.
 - **Not checked:** the six new photos and their credits on a phone, light
   and dark.
 
+## City guides under each trip on the Itinerary tab (2026-12-16, NOT verified on a phone)
+
+- **What:** a trip in a city with PDF guides (today Park City) shows a
+  small "Park City guides" label and two big full-width buttons,
+  "Download City Guide" and "Download Ski Guide", under its card in My
+  Itineraries (solo and group trips), inside the open trip above Members,
+  and under an open group trip's name (`GroupTrip.jsx`)
+  (`src/components/CityGuides.jsx`). Labels break between words only; with
+  larger text the "PDF" tag goes and the button grows taller. A city without guides shows
+  nothing. Solo cards: the section sits under the swipe row, not in it.
+- **One list:** `src/data/cityGuides.js` (`guidesFor(regionId)`, `[]` when
+  none). `api/_lib/cityGuides.js` builds Mapr's list from it;
+  `api/_lib/cityGuides.test.js` checks they match and that each PDF is in
+  `public/guides/`. Busy and error states are shared with Mapr's buttons
+  (`src/lib/useGuideDownload.js`).
+- **Check on a real iPhone, light and dark, at the largest text size:**
+  the buttons wrap cleanly, the share sheet opens with the PDF, and a
+  swipe on a Park City card still deletes only the card.
+
 ## Mapr recommends the Park City guides once (2026-12-15, NOT verified on a phone)
 
 - **What:** the first Park City question gets Mapr's full answer, then one
@@ -97,9 +116,12 @@ the PR that finishes it.
   natively.
 - **Replays:** Plan Your Trip's "show that plan again" repeats that same
   reply, line and buttons included (its cache keeps `guide`).
-- **Another city's guide:** add it to `CITY_GUIDES`, teach `guideCityOf` to
-  spot the city, and add the name to `CITY_NAMES` in
-  `MaprGuideDownloads.jsx`.
+- **Another city's guide:** add the PDF to `public/guides/` and the city
+  to `CITY_GUIDES` in `src/data/cityGuides.js` (Mapr's list in
+  `api/_lib/cityGuides.js` is built from it, with its line made from the
+  titles). The Itinerary buttons follow by themselves; Mapr's offer also
+  needs `guideCityOf` taught to spot the city.
+
 ## Photos: quota contention fix (2026-12-15, NOT verified live)
 
 - **What:** `docs/photos.md` "Blank tiles" item 6. The daily-quota check

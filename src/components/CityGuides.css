@@ -1,0 +1,125 @@
+/* A city's guide download buttons under its trip (CityGuides.jsx). The
+   label is docs/design-language.md's section label (11 / 14, 600, uppercase);
+   each button is a full-width secondary button (section 10): the page color
+   with a hairline, a full pill, Inter 15 / 600, black text (white in dark
+   mode), at least 52 pt tall so it reads as the thing to tap. No gold: the
+   trip's main action isn't this. At the largest text sizes the label wraps
+   between words only (never mid-word) and the button grows taller; with the
+   text set larger (html.text-zoomed, lib/textZoom.js) or in a narrow row the
+   "PDF" tag goes and the icon sits closer, so the words get the room. */
+.city-guides {
+  margin: 0 0 20px;
+  container-type: inline-size;
+}
+
+.city-guides-label {
+  margin: 0 0 8px;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--nl-text, #0a0a0a);
+}
+
+.city-guides-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.city-guide-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 20px;
+  border: 1px solid var(--nl-line, #ebebeb);
+  border-radius: 999px;
+  background: var(--nl-bg, #ffffff);
+  color: var(--nl-text, #0a0a0a);
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 220ms ease-out, opacity 0.15s ease;
+}
+
+.city-guide-btn:active:not(:disabled) {
+  transform: scale(0.96);
+  transition-duration: 90ms;
+}
+
+.city-guide-btn:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.city-guide-btn[aria-busy='true'] {
+  opacity: 1;
+}
+
+.city-guide-btn:focus-visible {
+  outline: 2px solid var(--nl-text, #0a0a0a);
+  outline-offset: 2px;
+}
+
+.city-guide-icon {
+  flex-shrink: 0;
+}
+
+.city-guide-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+
+.city-guide-kind {
+  flex-shrink: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.city-guides-error {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--nl-text, #0a0a0a);
+}
+
+/* Larger text, or a row too narrow for icon, words and tag on one line:
+   the tag goes (the button's name already says PDF) and the icon moves in. */
+html.text-zoomed .city-guide-btn {
+  gap: 8px;
+  padding: 10px 16px;
+}
+html.text-zoomed .city-guide-kind {
+  display: none;
+}
+@container (max-width: 320px) {
+  .city-guide-btn {
+    gap: 8px;
+    padding: 10px 16px;
+  }
+  .city-guide-kind {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .city-guide-btn {
+    transition: none;
+  }
+  .city-guide-btn:active:not(:disabled) {
+    transform: none;
+  }
+}
