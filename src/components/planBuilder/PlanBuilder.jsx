@@ -13,7 +13,7 @@ import ForwardReason from '../ForwardReason';
 import { useGeo } from '../../lib/GeoContext';
 import { usePlacePacksVersion } from '../../lib/placePacks';
 import { usePageRatings, ratingKey } from '../../lib/usePageRatings';
-import { TOP_WAIT_MS, useTopRatings } from '../../lib/useTopRatings';
+import { PICKER_RANK_MAX, PICKER_WAIT_MS, TOP_WAIT_MS, useTopRatings } from '../../lib/useTopRatings';
 import { LOOKUP_DELAY_MS } from '../../lib/landmarkRatings';
 import { RATINGS_FLAGS, googleAnswerProps } from '../../lib/ratingSources';
 import { filterPicker } from '../../lib/pickerSearch';
@@ -319,10 +319,15 @@ export default function PlanBuilder({
   const pickFix = useSteadyOrigin(stepId === 'pick' && nearCity ? coords : null, STEADY_ORIGIN_METERS);
   const pickLat = pickFix ? roundCoord(pickFix.lat) : null;
   const pickLng = pickFix ? roundCoord(pickFix.lng) : null;
-  // Reviews: Google's review counts for the list's first TOP_RANK_MAX, in
-  // once (all in or TOP_WAIT_MS), then fixed, so it never reshuffles under
-  // your thumb. Until then, the recommended order.
-  const top = useTopRatings(options, stepId === 'pick' && order === 'reviews' && RATINGS_FLAGS.cardLine);
+  // Reviews: Google's review counts for every option (up to
+  // PICKER_RANK_MAX, not the Landmarks tab's TOP_RANK_MAX), in once (all in
+  // or PICKER_WAIT_MS), then fixed, so it never reshuffles under your thumb.
+  // Until then, the recommended order. loadLandmarkRatings runs 6 at a time,
+  // the page on screen first.
+  const top = useTopRatings(options, stepId === 'pick' && order === 'reviews' && RATINGS_FLAGS.cardLine, {
+    max: PICKER_RANK_MAX,
+    waitMs: PICKER_WAIT_MS,
+  });
   // Signed out, Google is never asked (every answer says so), so there's
   // nothing to sort by. Guests (anonymous accounts) are asked like anyone.
   const signedOut = order === 'reviews' && Object.values(top.live || {}).some((x) => x?.signedOut);

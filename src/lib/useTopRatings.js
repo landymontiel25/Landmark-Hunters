@@ -41,11 +41,25 @@ export function topCandidates(list, max = TOP_RANK_MAX) {
   return [...places.filter((l) => !isImported(l)), ...places.filter(isImported)].slice(0, max);
 }
 
+// The trip planner's pick list (PlanBuilder.jsx, Reviews) ranks every option,
+// not the first TOP_RANK_MAX (owner, 2026-12-16: the most-reviewed place sat
+// on page 4), up to this many. A city's category runs to 130 or so (Park
+// City, every category); each place is one Place Details call per app
+// session (no cache: Google's terms), so a cap still guards the per-account
+// limits (api/landmark-ratings.js RATINGS_LIMIT, 300 in 10 minutes;
+// docs/rate-limits.md ai-ratings, 800 a day).
+export const PICKER_RANK_MAX = 200;
+// How long the planner's Reviews waits for every answer before it orders
+// with what it has: 200 lookups, 6 at a time (landmarkRatings.js), take
+// longer than TOP_WAIT_MS.
+export const PICKER_WAIT_MS = 20000;
+
 // Returns { google, ready }: google is { [landmarkId]: sources } frozen at the
 // moment it became ready; ready is true once every candidate answered (or
-// TOP_WAIT_MS passed), or straight away when disabled.
-export function useTopRatings(list, enabled) {
-  const cands = useMemo(() => (enabled ? topCandidates(list) : []), [list, enabled]);
+// waitMs passed), or straight away when disabled. max: how many of the list
+// are looked up (TOP_RANK_MAX unless a screen says otherwise).
+export function useTopRatings(list, enabled, { max = TOP_RANK_MAX, waitMs = TOP_WAIT_MS } = {}) {
+  const cands = useMemo(() => (enabled ? topCandidates(list, max) : []), [list, enabled, max]);
   const sig = cands.map((l) => `${l.regionId || l.region}/${l.id}`).join('|');
   const [answers, setAnswers] = useState(() => fromSession(cands));
   const [timedOut, setTimedOut] = useState(null);
@@ -83,7 +97,7 @@ export function useTopRatings(list, enabled) {
         });
       }
     }, LOOKUP_DELAY_MS);
-    const t = setTimeout(() => !cancelled && setTimedOut(sig), TOP_WAIT_MS);
+    const t = setTimeout(() => !cancelled && setTimedOut(sig), waitMs);
     return () => {
       cancelled = true;
       clearTimeout(start);
@@ -98,7 +112,7 @@ export function useTopRatings(list, enabled) {
     };
     // cands is captured by sig.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, sig]);
+  }, [enabled, sig, waitMs]);
 
   const answered = cands.every((l) => answers[l.id] !== undefined || sessionAnswers.has(l.id));
   const ready = !enabled || answered || timedOut === sig;

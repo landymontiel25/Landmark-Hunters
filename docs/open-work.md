@@ -180,11 +180,23 @@ the PR that finishes it.
   order actually shown.
 - **Ratings:** Google's line is now looked up per page shown (a page is one
   batch); the IntersectionObserver is gone.
-- **Open: the Reviews cap.** Reviews asks Google for the first
-  `TOP_RANK_MAX` (50) options only (`useTopRatings`, non-imported places
-  first), so in a list over 50 (Park City Food has 65; all five Park City
-  categories together, 130) the rest sit after the ranked ones, A to Z.
-  Widening that cap costs a lookup per place.
+- **Reviews ranks every option** (fix/picker-reviews-all, 2026-12-16): the
+  50 cap (`TOP_RANK_MAX`) put Park City Food's most-reviewed place (No Name
+  Saloon & Grill, #60 of 65 in the recommended order) first on page 4. The
+  planner now calls `useTopRatings(options, on, { max: PICKER_RANK_MAX
+  (200), waitMs: PICKER_WAIT_MS (20 s) })`; the Landmarks tab, Map sheet,
+  Mapr and the list ratings keep 50 and 6 s. Cost: one Place Details
+  (Enterprise fields: rating, userRatingCount) call per place, only once
+  Reviews is tapped; ratings are never cached server-side (Google's
+  terms), only in the app's memory for the session, and the pages' own
+  lookups share them. A list of 130 (Park City, every category) is 130
+  calls, inside the per-account burst limit (`RATINGS_LIMIT`, 300 in 10
+  minutes) and the daily 800 (`ai-ratings`), but two or three long lists
+  in 10 minutes can reach the burst limit: the lookups then retry with
+  backoff and the order waits up to 20 s with what it has. Still open:
+  a list over 200 (possible in Miami once its place packs load; none of
+  the bundled lists is over 200) ranks its first 200
+  (hand-picked first), the rest after, A to Z.
 - **To verify on a phone:** the control and page buttons at the largest
   text size, light and dark, and that a page change lands at the list's
   top in onboarding (its step body scrolls) and in the Itinerary.
