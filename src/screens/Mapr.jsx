@@ -345,23 +345,29 @@ export default function Mapr() {
     chats = [],
     openChat,
   } = useMaprChat();
-  // Google's ratings for the chat's catalog places, newest reply first, for
-  // the cards' Top rated order (owner, 2026-12-15). The cards' own Google
-  // lines ask for the same places, so this is one shared lookup per place
-  // (landmarkRatings.js), memory only; signed out nothing is asked.
+  // Google's ratings for the Top rated order (owner, 2026-12-15): only the
+  // replies whose cards you switched to Top rated, and only their catalog
+  // places, so nothing is asked until you tap it (the cards' own Google
+  // lines ask as they scroll into view). Each place goes as its full catalog
+  // entry, like the cards' lookups, so the server can match one it has no
+  // Google ID for by name and spot; the answer is the same shared, memory-only
+  // one (landmarkRatings.js). Signed out nothing is asked.
   const stopPlaces = useMemo(() => {
     const seen = new Set();
     const out = [];
-    for (const m of [...messages].reverse()) {
+    for (const m of messages) {
+      if (stopSort[m.id] !== 'rated') continue;
       for (const s of m.stops || []) {
         if (s.external || !s.id || !s.region || seen.has(s.id)) continue;
+        const lm = getLandmark(s.region, s.id);
+        if (!lm) continue;
         seen.add(s.id);
-        out.push({ id: s.id, regionId: s.region });
+        out.push({ ...lm, regionId: lm.regionId ?? s.region });
       }
     }
     return out;
-  }, [messages]);
-  const stopGoogle = useTopRatings(stopPlaces, !!user && RATINGS_FLAGS.cardLine).live;
+  }, [messages, stopSort]);
+  const stopGoogle = useTopRatings(stopPlaces, !!user && RATINGS_FLAGS.cardLine && stopPlaces.length > 0).live;
   // Arriving from a "shared a project with you" notification opens the list.
   const [chatsOpen, setChatsOpen] = useState(() => !!location.state?.openChats);
   // Used once: drop it from history so Back from a landmark (or a refresh)

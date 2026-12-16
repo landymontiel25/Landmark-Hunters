@@ -28,9 +28,15 @@ vi.mock('../lib/RatingsContext', () => ({
 }));
 // Google's answer per catalog landmark (a stop card's Google line).
 const googleAnswers = vi.hoisted(() => ({}));
+// Every lookup asked, as [landmark, options] (a card's own line passes
+// options; the Top rated order's lookups pass none).
+const lookups = vi.hoisted(() => []);
 vi.mock('../lib/landmarkRatings', () => ({
   LOOKUP_DELAY_MS: 0,
-  loadLandmarkRatings: (l) => Promise.resolve(googleAnswers[l.id] || { google: null, googleNoRating: true }),
+  loadLandmarkRatings: (l, opts) => {
+    lookups.push([l, opts]);
+    return Promise.resolve(googleAnswers[l.id] || { google: null, googleNoRating: true });
+  },
 }));
 vi.mock('../lib/TripContext', () => ({ useTrip: () => ({ trip: { savedInterests: ['food'], activeRegion: null, startingCoords: h.startingCoords }, updateTrip: () => {} }) }));
 vi.mock('../lib/GeoContext', () => ({ useGeo: () => ({ coords: h.coords, error: null }) }));
@@ -302,24 +308,26 @@ describe('ordering the places in a reply', () => {
 // fixture's three orders all differ: Mapr's (Alpha, Bravo, Charlie), nearest
 // first (Charlie, Alpha, Bravo) and Google's stars with review count
 // breaking the tie (Alpha, Bravo; Charlie has no Google rating, so last).
+// The stops are real Villanova catalog places under made-up names and spots.
 describe('Closest and Top rated reorder the cards (owner, 2026-12-15)', () => {
   const HERE = { lat: 40.0, lng: -75.0 };
   const stops = [
-    { id: 'sort-alpha', region: 'villanova', name: 'Alpha', reason: 'A', categories: ['food'], lat: 40.01, lng: -75.0 },
-    { id: 'sort-bravo', region: 'villanova', name: 'Bravo', reason: 'B', categories: ['food'], lat: 40.05, lng: -75.0 },
-    { id: 'sort-charlie', region: 'villanova', name: 'Charlie', reason: 'C', categories: ['food'], lat: 40.001, lng: -75.0 },
+    { id: 'corr-hall-arch', region: 'villanova', name: 'Alpha', reason: 'A', categories: ['food'], lat: 40.01, lng: -75.0 },
+    { id: 'riley-ellipse', region: 'villanova', name: 'Bravo', reason: 'B', categories: ['food'], lat: 40.05, lng: -75.0 },
+    { id: 'the-villanova-grotto', region: 'villanova', name: 'Charlie', reason: 'C', categories: ['food'], lat: 40.001, lng: -75.0 },
   ];
-  const names = () => [...container.querySelectorAll('.chatlab-stop-text strong')].map((n) => n.textContent);
+  // The place names only (a card's Google line has its own <strong>).
+  const names = () => [...container.querySelectorAll('.chatlab-stop-text strong')].map((n) => n.textContent).filter((t) => ['Alpha', 'Bravo', 'Charlie'].includes(t));
   const settle = () => act(async () => new Promise((r) => setTimeout(r, 20)));
   beforeEach(async () => {
     // Google's answers live in memory for the app session; each test starts fresh.
     (await import('../lib/useTopRatings'))._resetTopRatings();
-    googleAnswers['sort-alpha'] = { google: { rating: 4.8, count: 2000 }, googleNoRating: false };
-    googleAnswers['sort-bravo'] = { google: { rating: 4.8, count: 500 }, googleNoRating: false };
+    googleAnswers['corr-hall-arch'] = { google: { rating: 4.8, count: 2000 }, googleNoRating: false };
+    googleAnswers['riley-ellipse'] = { google: { rating: 4.8, count: 500 }, googleNoRating: false };
   });
   afterEach(() => {
-    delete googleAnswers['sort-alpha'];
-    delete googleAnswers['sort-bravo'];
+    delete googleAnswers['corr-hall-arch'];
+    delete googleAnswers['riley-ellipse'];
   });
   // Location is set after the reply (the next render reads it): sending
   // with a location runs code this file doesn't stub.
@@ -329,6 +337,26 @@ describe('Closest and Top rated reorder the cards (owner, 2026-12-15)', () => {
     await submit();
     await settle();
   };
+  // The Top rated order's lookups (a card's own Google line passes options).
+  const orderLookups = () => lookups.filter(([, opts]) => opts === undefined).map(([l]) => l);
+
+  it('asks Google for nothing until Top rated is picked, then only for that reply, with name and spot', async () => {
+    lookups.length = 0;
+    await ask();
+    await click('Closest');
+    await settle();
+    expect(orderLookups()).toEqual([]);
+    await click('Top rated');
+    await settle();
+    const asked = orderLookups();
+    expect(asked.map((l) => l.id).sort()).toEqual(['corr-hall-arch', 'riley-ellipse', 'the-villanova-grotto']);
+    for (const l of asked) {
+      expect(l.regionId).toBe('villanova');
+      expect(typeof l.name).toBe('string');
+      expect(l.name.length).toBeGreaterThan(0);
+      expect(Number.isFinite(l.lat) && Number.isFinite(l.lng)).toBe(true);
+    }
+  });
 
   it("Mapr's order, Closest and Top rated are three different orders", async () => {
     await ask();
@@ -339,6 +367,8 @@ describe('Closest and Top rated reorder the cards (owner, 2026-12-15)', () => {
     expect(button("Mapr's order").getAttribute('aria-pressed')).toBe('false');
     expect(names()).toEqual(['Charlie', 'Alpha', 'Bravo']);
     await click('Top rated');
+    // Google answers after the tap (nothing is asked before it).
+    await settle();
     expect(button('Top rated').getAttribute('aria-pressed')).toBe('true');
     expect(names()).toEqual(['Alpha', 'Bravo', 'Charlie']);
     await click("Mapr's order");
@@ -346,10 +376,12 @@ describe('Closest and Top rated reorder the cards (owner, 2026-12-15)', () => {
   });
 
   it('Top rated: more stars beat more reviews, and it is not the distance order', async () => {
-    googleAnswers['sort-bravo'] = { google: { rating: 4.9, count: 10 }, googleNoRating: false };
+    googleAnswers['riley-ellipse'] = { google: { rating: 4.9, count: 10 }, googleNoRating: false };
     await ask();
     h.coords = HERE;
     await click('Top rated');
+    // Google answers after the tap (nothing is asked before it).
+    await settle();
     expect(names()).toEqual(['Bravo', 'Alpha', 'Charlie']);
   });
 
