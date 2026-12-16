@@ -14,6 +14,10 @@
 
 Google's terms don't allow storing its photos, so a Google photo is fetched fresh per session (the place ID is stored, so the expensive lookup is paid once per place). Signed-out requests carry no sign-in header, so Vercel's edge can reuse each place's answer for 3 hours across visitors. The daily caps on the Places key (below) decide how many Google photos show each day.
 
+## The planner's city tiles: pinned covers (2026-12-16)
+
+The six "Where are you going?" tiles never load a Commons original. Each shows a small copy of its city's cover photo shipped with the app: `public/covers/<city>-<first 8 hex of its SHA-256>.jpg`, 480 wide by 320 tall (Philly's is 319; a 3:2 center crop, which the tile's `object-fit: cover` crops the same way), under 40 KB, cached for a year as immutable (`vercel.json`). `src/data/cityCovers.js` lists each one with the place it shows, the stored Commons URL it was made from, and that file's credit, so the (c) badge stays. The photo is the one `cityCover` picked from the bundled catalog on 2026-12-16 and doesn't change when place packs load. To replace one: download the Commons file with `User-Agent: LandmarkHunters-facts/1.0`, crop to 3:2 and resize to 480 wide (`sips`), keep it under 40 KB, name it by its hash, and update the entry (`src/data/cityCovers.test.js` checks the name, size, credit and place).
+
 ## Blank tiles in Park City: root cause and fix (2026-12-14)
 
 Production `/api/place-photo` served Handle, Firewood on Main and Miner's Park fine (200, a real Google photo, the image host 200), yet their tiles were blank. The cause was the client plus Google's Text Search cap:

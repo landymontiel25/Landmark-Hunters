@@ -22,6 +22,7 @@ import { useReopenKey } from '../../lib/glassMotion';
 import { success as hapticSuccess } from '../../lib/haptics';
 import { usePulseOnChange } from '../../lib/pulse';
 import { planMapChunk } from '../../lib/onboardingChunks';
+import { preloadCityCovers } from '../../data/cityCovers';
 import { useSteadyOrigin } from '../../lib/steadyPresence';
 import { legLabel } from '../../lib/travelModes';
 import { cityById } from '../../screens/officialOnboardingSteps';
@@ -34,6 +35,7 @@ import {
   durationLabel,
   isNearTrip,
   nextStartTime,
+  pinnedCityCover,
   planCityFor,
   planStops,
   planSummary,
@@ -115,16 +117,26 @@ function Check() {
   );
 }
 
-function CityCard({ city, onPick }) {
+// A city tile. Its photo is the city's pinned cover (data/cityCovers.js,
+// 2026-12-16): a small file shipped with the app, cached for good and
+// preloaded as onboarding and the planner open, loaded at once at high
+// priority with no wipe, and never swapped when the place packs load. Until
+// it paints, the tile shows the loading tint. It never times out to Google
+// (storedOnly): a cover that errors falls to the place's Commons photo,
+// else the tint stays. A city with no pinned cover falls back to its most
+// popular place with a photo (cityCover).
+export function CityCard({ city, onPick }) {
   const catalog = usePlacePacksVersion();
+  const pinned = useMemo(() => pinnedCityCover(city), [city]);
+  // pinned is the same object whatever the catalog: the photo stays put.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const cover = useMemo(() => cityCover(city), [city, catalog]);
+  const cover = useMemo(() => pinned || cityCover(city), [city, pinned, catalog]);
   return (
     <button type="button" className="pb-city" onClick={() => onPick(city)}>
       <span className="pb-city-photo" aria-hidden="true">
         {/* The city's name sits on the photo's bottom edge, so its Commons
             credit is the (c) badge, top-right (theme.css). */}
-        {cover && <LandmarkThumb landmark={cover} width="100%" height={112} creditPlacement="badge-top" />}
+        {cover && <LandmarkThumb landmark={cover} width="100%" height={112} creditPlacement="badge-top" priority reveal={false} storedOnly={!!pinned} />}
       </span>
       <span className="pb-city-name">{city.label}</span>
     </button>
@@ -267,6 +279,10 @@ export default function PlanBuilder({
   stepChange.current = onStepChange;
   const stateChange = useRef(onStateChange);
   stateChange.current = onStateChange;
+
+  // The city tiles' covers, cached as the planner opens (once a session),
+  // so Back to the city step paints them at once.
+  useEffect(() => preloadCityCovers(), []);
 
   // The choices, for the host to keep (initialState next time). Only the
   // builder's own four steps: the Itinerary's check-in isn't a choice.

@@ -5,6 +5,7 @@
 // navigates; saveTripToItinerary takes the TripContext actions it writes with.
 import { ALL_LANDMARKS, PICKABLE_REGIONS } from '../data/regions';
 import { CITIES, OTHER_CITIES, cityCategories } from '../screens/officialOnboardingSteps';
+import { CITY_COVERS } from '../data/cityCovers';
 import { onboardingRateQueue } from './onboardingRatePicks';
 import { hasPhoto } from './nearbyPicks';
 import { isPermanentlyClosed } from './closedPlace';
@@ -55,6 +56,23 @@ export function cityCover(city, landmarks = ALL_LANDMARKS) {
   if (!city) return null;
   const all = landmarks.filter(inCity(city)).filter(shown).sort(byPopularity);
   return all.find(hasPhoto) || all[0] || null;
+}
+
+// A listed city's tile photo: its pinned cover (data/cityCovers.js), as the
+// place it shows with the small pinned file first and the place's own
+// photos after it (a pinned file that fails falls through to them), credited
+// as before. Never changes when the place packs load. Null for a city with
+// no pinned cover (it uses cityCover).
+export function pinnedCityCover(city, landmarks = ALL_LANDMARKS) {
+  const pin = city && CITY_COVERS[city.id];
+  if (!pin) return null;
+  const place = landmarks.find((l) => l.id === pin.landmarkId && regionOf(l) === pin.regionId);
+  const base = place || { id: pin.landmarkId, regionId: pin.regionId, name: city.label, categories: [] };
+  return {
+    ...base,
+    images: [pin.src, ...(base.images || []).filter((src) => src !== pin.src)],
+    imageCredits: { ...base.imageCredits, [pin.src]: pin.credit },
+  };
 }
 
 // The landmarks to pick from: in the city, of a picked category, ranked the
