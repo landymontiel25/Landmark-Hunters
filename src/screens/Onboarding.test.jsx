@@ -2519,7 +2519,7 @@ describe('Onboarding: the first itinerary celebration (real)', () => {
     await settle();
     // One more ask before ending, then the stops are kept.
     expect(bonusApi.claim).toHaveBeenCalledTimes(2);
-    expect(saved.end).toHaveBeenCalledWith('u', { complete: true, isNew: true, keepBonusTrip: expect.objectContaining({ name: 'Your First Trip · Miami' }) });
+    expect(saved.end).toHaveBeenCalledWith('u', { complete: true, isNew: true, keepBonusTrip: expect.objectContaining({ stops: TRIP.stops }) });
     expect(localStorage.getItem('landmarkhunters.firstItineraryPending.u')).toBe('1');
   });
 });
