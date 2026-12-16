@@ -8,8 +8,8 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 vi.mock('../../lib/smartSearch', () => ({ useSmartCitySearch: () => ({ cities: [], loading: false }) }));
 vi.mock('../LandmarkThumb', () => ({
-  default: ({ landmark, creditPlacement }) => (
-    <span className="thumb" data-credit-placement={creditPlacement}>
+  default: ({ landmark, creditPlacement, size, width, height }) => (
+    <span className="thumb" data-credit-placement={creditPlacement} data-size={`${width ?? size}x${height ?? size}`}>
       {landmark?.name}
     </span>
   ),
@@ -38,6 +38,7 @@ vi.mock('../LocationAutocomplete', () => ({
 const google = vi.hoisted(() => ({ rate: () => ({ google: null, googleNoRating: true }), calls: [], hold: null }));
 vi.mock('../../lib/landmarkRatings', () => ({
   LOOKUP_DELAY_MS: 0,
+  RATING_PRIORITY: { page: 0, nextPage: 1, normal: 2 },
   loadLandmarkRatings: (l) => {
     google.calls.push(l.id);
     return Promise.resolve(google.hold).then(() => google.rate(l));
@@ -779,6 +780,7 @@ describe('PlanBuilder', () => {
       'src/lib/useListGoogleRatings.js',
       'src/components/itineraryCoach/CoachVisuals.jsx',
       'src/lib/planBuilder.js',
+      'src/lib/pickerSearch.js',
       'src/components/GoBack.jsx',
       'src/components/GoBack.css',
     ]) {
@@ -828,5 +830,163 @@ describe('PlanBuilder: kept choices (initialState, onStateChange)', () => {
     expect(title()).toBe('Where are you going?');
     await click($$('.pb-city').find((b) => b.textContent.includes('Miami')));
     expect($$('.pb-cat[aria-pressed="true"]')).toHaveLength(1);
+  });
+});
+
+// The pick step lists every landmark, with a search (owner, 2026-12-16).
+describe('PlanBuilder: every landmark, and the search', () => {
+  const names = () => $$('.pb-pick-name').map((n) => n.textContent);
+  const field = () => $('.pb-find input');
+  async function type(value) {
+    const input = field();
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    await act(async () => {
+      set.call(input, value);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+  const boxFor = (name) => $$('.pb-pick').find((r) => r.querySelector('.pb-pick-name').textContent === name)?.querySelector('[role="checkbox"]');
+  async function everyOption() {
+    const { categoriesFor, planCityFor, recommendedLandmarks } = await import('../../lib/planBuilder');
+    const miami = planCityFor('miami');
+    return recommendedLandmarks(miami, [categoriesFor(miami)[0].id], { limit: Infinity });
+  }
+  // Without IntersectionObserver (jsdom) "Show more places" adds each page.
+  async function showAll() {
+    for (let more = $('.pb-more'); more; more = $('.pb-more')) await click(more);
+  }
+
+  it('lists more than 12, the recommended ones first, and every one by the end', async () => {
+    const all = await everyOption();
+    expect(all.length).toBeGreaterThan(24);
+    await render();
+    await toPick();
+    expect(names().length).toBeGreaterThan(12);
+    expect(names()).toEqual(all.slice(0, names().length).map((l) => l.name));
+    await showAll();
+    expect(names()).toEqual(all.map((l) => l.name));
+  });
+
+  it('the search sits under Mapr\'s line: type="search", labelled, with a placeholder', async () => {
+    await render();
+    await toPick();
+    const input = field();
+    expect(input.type).toBe('search');
+    expect(input.placeholder).toBe('Search places');
+    expect(container.querySelector(`label[for="${input.id}"]`).textContent).toBe('Search places');
+    expect($('.nl-mapr').compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(input.compareDocumentPosition($('.pb-picks')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // No clear button until there's something to clear.
+    expect($('.pb-find-clear')).toBeNull();
+  });
+
+  it('filters by name as you type (any case), the whole list, in its order; clearing brings it all back', async () => {
+    const all = await everyOption();
+    // A place well past the first page.
+    const far = all[all.length - 1];
+    const q = far.name.slice(0, Math.min(6, far.name.length)).toUpperCase();
+    const want = all.filter((l) => l.name.toLowerCase().includes(q.toLowerCase())).map((l) => l.name);
+    await render();
+    await toPick();
+    const before = names();
+    await type(q);
+    expect(names()).toEqual(want);
+    expect(names()).toContain(far.name);
+    const clear = $('.pb-find-clear');
+    expect(clear.getAttribute('aria-label')).toBe('Clear search');
+    await click(clear);
+    expect(field().value).toBe('');
+    expect(names()).toEqual(before);
+    expect($('.pb-find-clear')).toBeNull();
+  });
+
+  it('picks survive the search and its clearing; a pick hidden by it stays picked, and the trip is the same', async () => {
+    const all = await everyOption();
+    const a = all[0];
+    // A second place whose name search hides the first.
+    const b = all.find((l) => l !== a && !a.name.toLowerCase().includes(l.name.toLowerCase()));
+    const { onStart } = await render();
+    await toPick();
+    await click(boxFor(a.name));
+    await type(b.name);
+    expect(names()).not.toContain(a.name);
+    await click(boxFor(b.name));
+    // A is out of view and still picked: Next stays on.
+    expect(next().disabled).toBe(false);
+    await type('');
+    expect(boxFor(a.name).getAttribute('aria-checked')).toBe('true');
+    expect(boxFor(b.name).getAttribute('aria-checked')).toBe('true');
+    expect($$('.pb-pick.is-on')).toHaveLength(2);
+    await type(b.name);
+    await click(next());
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    await click(startVisit());
+    const { buildTrip, planCityFor } = await import('../../lib/planBuilder');
+    const trip = onStart.mock.calls[0][0];
+    const usual = buildTrip({ mode: 'onboarding', city: planCityFor('miami'), picks: [a, b] });
+    expect(trip.stops.map((st) => st.id)).toEqual(usual.stops.map((st) => st.id));
+  });
+
+  it('no match: a plain line and "Clear search", which brings the list back', async () => {
+    await render();
+    await toPick();
+    const before = names();
+    await type('zzqx no such place');
+    expect($('.pb-picks')).toBeNull();
+    expect($('.pb-none').textContent).toContain('No places match “zzqx no such place”.');
+    await click([...$$('.pb-none button')].find((x) => x.textContent === 'Clear search'));
+    expect(field().value).toBe('');
+    expect(names()).toEqual(before);
+  });
+
+  it('Next stays off with no picks, searching or not', async () => {
+    await render();
+    await toPick();
+    expect(next().disabled).toBe(true);
+    await type(names()[0]);
+    expect(next().disabled).toBe(true);
+    await type('');
+    expect(next().disabled).toBe(true);
+  });
+
+  it('Back keeps the picks and clears the search', async () => {
+    const [a] = await everyOption();
+    await render();
+    await toPick();
+    await click(boxFor(a.name));
+    await type('zz');
+    await click($('.pb-back'));
+    await click(next());
+    expect(field().value).toBe('');
+    expect(boxFor(a.name).getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('onboarding (steady) cards ask for the photo across the card; the Itinerary keeps its 56px thumb', async () => {
+    await render({ steady: true });
+    await toPick();
+    expect($('.pb-pick-photo .thumb').dataset.size).toBe('100%x100');
+    act(() => root.unmount());
+    container.remove();
+    await render();
+    await toPick();
+    expect($('.pb-pick-photo .thumb').dataset.size).toBe('56x56');
+  });
+
+  it("onboarding's cards: no 30px override, a fixed photo, a 28px circle in a 48pt target, and the step's body scrolls", () => {
+    const css = readFileSync('src/components/planBuilder/PlanBuilder.css', 'utf8');
+    expect(css).not.toMatch(/30px !important/);
+    const rule = (sel) => {
+      const at = css.indexOf(`${sel} {`);
+      expect(at, sel).toBeGreaterThan(-1);
+      return css.slice(at, css.indexOf('}', at));
+    };
+    expect(rule('.oof-plan .pb-picks')).toMatch(/minmax\(160px, 1fr\)/);
+    expect(rule('.oof-plan .pb-pick-photo')).toMatch(/height: 100px/);
+    expect(rule('.oof-plan .pb-pick-name')).toMatch(/font-size: 15px/);
+    expect(rule('.oof-plan .pb-box')).toMatch(/width: 28px/);
+    expect(rule('.oof-plan .pb-pick-check')).toMatch(/width: 48px;\s+height: 48px/);
+    expect(rule(".oof-plan .pb[data-step='pick'] .pb-body")).toMatch(/overflow-y: auto/);
   });
 });

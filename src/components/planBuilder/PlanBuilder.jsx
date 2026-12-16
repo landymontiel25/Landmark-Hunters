@@ -12,7 +12,10 @@ import LoadPiece from '../LoadPiece';
 import ForwardReason from '../ForwardReason';
 import { useGeo } from '../../lib/GeoContext';
 import { usePlacePacksVersion } from '../../lib/placePacks';
-import { useListGoogleRatings } from '../../lib/useListGoogleRatings';
+import { usePageRatings, ratingKey } from '../../lib/usePageRatings';
+import { LOOKUP_DELAY_MS } from '../../lib/landmarkRatings';
+import { RATINGS_FLAGS, googleAnswerProps } from '../../lib/ratingSources';
+import { filterPicker } from '../../lib/pickerSearch';
 import { useReopenKey } from '../../lib/glassMotion';
 import { success as hapticSuccess } from '../../lib/haptics';
 import { usePulseOnChange } from '../../lib/pulse';
@@ -138,6 +141,46 @@ const NEXT_WHY = {
 // How long the plan waits on a loading fix before asking where you start.
 const START_GRACE_MS = 4000;
 
+// The pick step (owner, 2026-12-16): every landmark for the city and the
+// categories, the recommended ones first, with a search under Mapr's line
+// that narrows them by name as you type (lib/pickerSearch.js). A city can
+// have over a thousand, so the cards come PICK_PAGE at a time as you near
+// the end, and Google's line is looked up only for the cards that have come
+// near the screen, each once (usePageRatings), never the whole list. Picks
+// are kept by id: a search never drops one, and the trip takes them in the
+// list's order, whatever was searched.
+const PICK_PAGE = 24;
+// How far ahead of the screen a card counts as near (its line is looked
+// up) and the next page is added.
+const PICK_AHEAD = '600px';
+// Onboarding's card photo height, the same on every phone (never scaled).
+const PICK_PHOTO_H = 100;
+// No IntersectionObserver (old browsers, tests): every card shown counts as
+// near, and "Show more places" adds the next page.
+const NO_IO = typeof IntersectionObserver === 'undefined';
+const LINE_OFF = { status: 'off', google: null };
+const LINE_LOADING = { status: 'loading', google: null };
+const NO_PLACES = [];
+
+// What the pick list scrolls in: its nearest scrolling ancestor (the step's
+// body in onboarding), else the page (null).
+function scrollParent(node) {
+  for (let el = node?.parentElement; el && el !== document.body; el = el.parentElement) {
+    const { overflowY } = getComputedStyle(el);
+    if (overflowY === 'auto' || overflowY === 'scroll') return el;
+  }
+  return null;
+}
+
+function ClearIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" fill="currentColor" opacity="0.35" />
+      <path d="M8.5 8.5l7 7M15.5 8.5l-7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export default function PlanBuilder({
   mode = 'onboarding',
   initialCityId,
@@ -151,7 +194,8 @@ export default function PlanBuilder({
   checkinProps = {},
   lead,
   // Onboarding only (owner, 2026-12-16): a steady origin, Next's reason
-  // line, a map that retries. The Itinerary's planner is as before.
+  // line, a map that retries, and big photo cards on the pick step. The
+  // Itinerary's planner is as before.
   steady = false,
 }) {
   const catalog = usePlacePacksVersion();
@@ -169,6 +213,12 @@ export default function PlanBuilder({
   const [startAt, setStartAt] = useState(() => kept?.startAt || null);
   // The landmark whose quick summary is open (pick step).
   const [peekId, setPeekId] = useState(null);
+  // The pick step's search (not kept: Back or Next clears it), how many
+  // pages of cards show for this list, and the cards that have come near
+  // the screen (their Google line is looked up).
+  const [query, setQuery] = useState('');
+  const [pageCount, setPageCount] = useState({ key: '', n: 1 });
+  const [nearIds, setNearIds] = useState(() => new Set());
   // A fresh summary sheet on every open, so a tap during the last one's
   // slide-out opens it instead of being lost (lib/glassMotion.js).
   const [peekKey, reopenPeek] = useReopenKey();
@@ -184,6 +234,10 @@ export default function PlanBuilder({
   const titleRef = useRef(null);
   const rootRef = useRef(null);
   const searchRef = useRef(null);
+  const bodyRef = useRef(null);
+  const listRef = useRef(null);
+  const moreRef = useRef(null);
+  const pickSearchRef = useRef(null);
   const mounted = useRef(false);
   // Each "Start Your Visit" (the trip is saved): the check-in step's title
   // pulses once as it shows. Not on a Back and forward without a new start.
@@ -209,21 +263,66 @@ export default function PlanBuilder({
     }
     // A new screen starts at its top, and VoiceOver lands on its title.
     rootRef.current?.scrollTo?.(0, 0);
+    bodyRef.current?.scrollTo?.(0, 0);
     titleRef.current?.focus({ preventScroll: true });
   }, [stepId]);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const categories = useMemo(() => categoriesFor(city), [city, catalog]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const options = useMemo(() => recommendedLandmarks(city, categoryIds), [city, categoryIds, catalog]);
-  const picks = useMemo(() => options.filter((l) => pickedIds.includes(l.id)), [options, pickedIds]);
+  const options = useMemo(() => recommendedLandmarks(city, categoryIds, { limit: Infinity }), [city, categoryIds, catalog]);
+  const pickedSet = useMemo(() => new Set(pickedIds), [pickedIds]);
+  const picks = useMemo(() => options.filter((l) => pickedSet.has(l.id)), [options, pickedSet]);
   const peek = peekId ? options.find((l) => l.id === peekId) : null;
-  // Google's line on every pick, its quick summary and the plan's stops
-  // (owner, 2026-12-08), looked up for all the options at once (12 at most)
-  // so the lines arrive with the list, not tile by tile. The plan's stops are
-  // picks, so they cost no second call. Nothing is saved (the Test tab's lab
-  // mode included): the answers stay in memory.
-  const lineFor = useListGoogleRatings(options, { enabled: stepId === 'pick' || stepId === 'plan' });
+  // The cards the search leaves, a page at a time (PICK_PAGE).
+  const found = useMemo(() => filterPicker(options, query), [options, query]);
+  const listKey = `${city?.id || ''}|${categoryIds.join(',')}|${query}`;
+  const pages = pageCount.key === listKey ? pageCount.n : 1;
+  const shownPicks = found.slice(0, pages * PICK_PAGE);
+  const hasMore = shownPicks.length < found.length;
+  const showMore = () => setPageCount((c) => ({ key: listKey, n: (c.key === listKey ? c.n : 1) + 1 }));
+  const shownSig = `${listKey}|${shownPicks.length}`;
+  // Cards near the screen count as near (and the next page comes) before
+  // you reach them: one observer for the cards and the end of the list.
+  useEffect(() => {
+    const list = listRef.current;
+    if (stepId !== 'pick' || NO_IO || !list) return undefined;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const near = [];
+        let end = false;
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          if (e.target === moreRef.current) end = true;
+          else if (e.target.dataset.pickId) near.push(e.target.dataset.pickId);
+        }
+        if (near.length) setNearIds((cur) => (near.every((id) => cur.has(id)) ? cur : new Set([...cur, ...near])));
+        if (end) showMore();
+      },
+      { root: scrollParent(list), rootMargin: `${PICK_AHEAD} 0px` }
+    );
+    list.querySelectorAll('[data-pick-id]').forEach((n) => io.observe(n));
+    if (moreRef.current) io.observe(moreRef.current);
+    return () => io.disconnect();
+    // shownSig captures the cards shown (and showMore's list).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stepId, shownSig]);
+  // Google's line on the cards, the quick summary and the plan's stops
+  // (owner, 2026-12-08): looked up for the picks and the cards that came
+  // near the screen, each once, the ones on screen first. The plan's stops
+  // are picks, so they cost no second call, and a search that hides a card
+  // keeps its answer. While you type, only what you stop on is looked up.
+  // Nothing is saved (the Test tab's lab mode included): the answers stay
+  // in memory.
+  const nearList = useMemo(() => options.filter((l) => nearIds.has(String(l.id))), [options, nearIds]);
+  const ratingList = [...picks, ...(NO_IO ? shownPicks : nearList).filter((l) => !pickedSet.has(l.id))];
+  const ratingsOn = (stepId === 'pick' || stepId === 'plan') && RATINGS_FLAGS.cardLine;
+  const ratings = usePageRatings(ratingList, NO_PLACES, ratingsOn, { delayMs: query ? LOOKUP_DELAY_MS : 0 });
+  const lineFor = (place) => {
+    if (!ratingsOn || !place?.id || !(place.regionId ?? place.region)) return LINE_OFF;
+    const sources = ratings[ratingKey(place)];
+    return sources ? googleAnswerProps(sources) : LINE_LOADING;
+  };
   // A fix far from the trip (planning Miami from Philadelphia) counts as none.
   const hasFix = isNearTrip(coords, picks);
   const keptFix = useSteadyOrigin(steady && hasFix ? coords : null, STEADY_ORIGIN_METERS);
@@ -270,6 +369,7 @@ export default function PlanBuilder({
   const canNext = stepId === 'categories' ? categoryIds.length > 0 : stepId === 'pick' ? picks.length > 0 : false;
   const goNext = () => {
     if (!canNext) return;
+    setQuery('');
     if (stepId === 'pick') setStartAt(nextStartTime());
     setStep((s) => Math.min(s + 1, PLAN_STEPS.length - 1));
   };
@@ -282,7 +382,10 @@ export default function PlanBuilder({
     setStartedAt(Date.now());
     setStep(PLAN_STEPS.length);
   };
-  const goBack = () => setStep((s) => Math.max(0, s - 1));
+  const goBack = () => {
+    setQuery('');
+    setStep((s) => Math.max(0, s - 1));
+  };
   // Go Back: the step before, or past the first one, the host's screen.
   const goBackBtn = onGoBack ? (step > 0 ? goBack : onGoBack) : null;
 
@@ -291,7 +394,7 @@ export default function PlanBuilder({
   const numbered = planStops(trip);
 
   return (
-    <div className="pb" data-mode={mode} ref={rootRef}>
+    <div className="pb" data-mode={mode} data-step={stepId} ref={rootRef}>
       <div className="pb-top">
         {step > 0 ? (
           <button type="button" className="pb-back" onClick={goBack} aria-label="Back">
@@ -322,7 +425,7 @@ export default function PlanBuilder({
 
       {stepId === 'checkin' && started && <TripCheckinStep {...checkinProps} trip={started} className="pb-checkin" titleRef={titleRef} />}
 
-      <div className="pb-body" hidden={stepId === 'checkin'}>
+      <div className="pb-body" hidden={stepId === 'checkin'} ref={bodyRef}>
         {stepId === 'city' && (
           <>
             {lead && <p className="pb-lead">{lead}</p>}
@@ -387,51 +490,113 @@ export default function PlanBuilder({
             </h1>
             <p className="pb-sub">Recommended for {where}</p>
             <MaprLine mark="logo">{MAPR.pick}</MaprLine>
-            {options.length ? (
-              <ul className="pb-picks">
-                {options.map((l) => {
-                  const on = pickedIds.includes(l.id);
-                  return (
-                    <li key={l.id} className="pb-pick">
-                      {/* The row opens the quick summary; the box picks. */}
-                      <button
-                        type="button"
-                        className="pb-pick-open"
-                        aria-haspopup="dialog"
-                        onClick={() => {
-                          setPeekId(l.id);
-                          reopenPeek();
-                        }}
-                      >
-                        <span className="pb-pick-photo" aria-hidden="true">
-                          <LandmarkThumb landmark={l} size={56} />
-                        </span>
-                        <span className="pb-pick-text">
-                          <span className="pb-pick-name">{l.name}</span>
-                          <span className="pb-pick-meta">~{durationLabel(Number(l.typicalMinutes) || 45)}</span>
-                          {/* Google's line under the time, in the text
-                              column (plain text, nothing to tap). */}
-                          <GoogleRatingLine compact className="pb-pick-rating" {...lineFor(l)} />
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        role="checkbox"
-                        aria-checked={on}
-                        aria-label={`Add ${l.name}`}
-                        className="pb-pick-check"
-                        onClick={() => toggle(pickedIds, setPickedIds, l.id)}
-                      >
-                        <span className={`pb-box ${on ? 'is-on' : ''}`} aria-hidden="true">
-                          {on && <Check />}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
+            {options.length > 0 && (
+              <div className="pb-find" role="search">
+                <label className="visually-hidden" htmlFor="pb-find-input">
+                  Search places
+                </label>
+                <input
+                  id="pb-find-input"
+                  ref={pickSearchRef}
+                  type="search"
+                  placeholder="Search places"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  // Search shows as you type; Return just puts the keyboard away.
+                  onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+                />
+                {query && (
+                  <button
+                    type="button"
+                    className="pb-find-clear"
+                    aria-label="Clear search"
+                    onClick={() => {
+                      setQuery('');
+                      pickSearchRef.current?.focus();
+                    }}
+                  >
+                    <ClearIcon />
+                  </button>
+                )}
+              </div>
+            )}
+            {/* VoiceOver hears how many places the search leaves. */}
+            <p className="visually-hidden" role="status">
+              {query && found.length ? `${found.length} ${found.length === 1 ? 'place' : 'places'}` : ''}
+            </p>
+            {!options.length ? (
               <p className="pb-sub">Try another category.</p>
+            ) : !found.length ? (
+              <div className="pb-none">
+                <p className="pb-sub">No places match “{query.trim()}”.</p>
+                <button
+                  type="button"
+                  className="pb-secondary pb-none-clear"
+                  onClick={() => {
+                    setQuery('');
+                    pickSearchRef.current?.focus();
+                  }}
+                >
+                  Clear search
+                </button>
+              </div>
+            ) : (
+              <>
+                <ul className="pb-picks" ref={listRef}>
+                  {shownPicks.map((l) => {
+                    const on = pickedSet.has(l.id);
+                    return (
+                      <li key={l.id} className={`pb-pick${on ? ' is-on' : ''}`} data-pick-id={l.id}>
+                        {/* The card opens the quick summary; the circle picks. */}
+                        <button
+                          type="button"
+                          className="pb-pick-open"
+                          aria-haspopup="dialog"
+                          onClick={() => {
+                            setPeekId(l.id);
+                            reopenPeek();
+                          }}
+                        >
+                          <span className="pb-pick-photo" aria-hidden="true">
+                            {/* Onboarding's cards: the photo across the card,
+                                at its real size so it stays sharp. */}
+                            {steady ? <LandmarkThumb landmark={l} width="100%" height={PICK_PHOTO_H} /> : <LandmarkThumb landmark={l} size={56} />}
+                          </span>
+                          <span className="pb-pick-text">
+                            <span className="pb-pick-name">{l.name}</span>
+                            <span className="pb-pick-meta">~{durationLabel(Number(l.typicalMinutes) || 45)}</span>
+                            {/* Google's line under the time, in the text
+                                column (plain text, nothing to tap). */}
+                            <GoogleRatingLine compact className="pb-pick-rating" {...lineFor(l)} />
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          role="checkbox"
+                          aria-checked={on}
+                          aria-label={`Add ${l.name}`}
+                          className="pb-pick-check"
+                          onClick={() => toggle(pickedIds, setPickedIds, l.id)}
+                        >
+                          <span className={`pb-box ${on ? 'is-on' : ''}`} aria-hidden="true">
+                            {on && <Check />}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {/* Comes by itself as you scroll near it; a tap works too. */}
+                {hasMore && (
+                  <button type="button" className="pb-secondary pb-more" ref={moreRef} onClick={showMore}>
+                    Show more places
+                  </button>
+                )}
+              </>
             )}
             {peek && (
               <LandmarkSummarySheet

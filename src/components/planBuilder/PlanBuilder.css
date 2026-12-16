@@ -380,6 +380,69 @@ html[data-theme='dark'] .pb {
 .pb-box.is-on {
   background: var(--pb-text);
 }
+/* The pick step's search (owner, 2026-12-16): under Mapr's line, the city
+   search's pill, with its own 44 pt clear button (the browser's is too
+   small to hit). */
+.pb-find {
+  position: relative;
+  margin: 0 0 16px;
+}
+.pb-find input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 44px 0 18px;
+  border: none;
+  border-radius: 999px;
+  background: var(--pb-surface);
+  color: var(--pb-text);
+  font: inherit;
+  font-size: 15px;
+  -webkit-appearance: none;
+  appearance: none;
+  outline: none;
+}
+.pb-find input::placeholder {
+  color: var(--pb-text);
+  opacity: 0.6;
+}
+.pb-find input::-webkit-search-cancel-button,
+.pb-find input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+.pb-find input:focus-visible {
+  outline: 2px solid var(--pb-text);
+  outline-offset: 2px;
+}
+.pb-find-clear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--pb-text);
+  cursor: pointer;
+}
+.pb-find-clear:active {
+  opacity: 0.45;
+}
+/* No match: the plain line, then a way back to the whole list. */
+.pb-none .pb-sub {
+  margin: 0;
+  overflow-wrap: break-word;
+}
+.pb-none-clear,
+.pb-more {
+  margin-top: 12px;
+}
 
 /* ---------- Plan ---------- */
 /* isolation: Leaflet's own z-indexes stay inside the map, so the start
@@ -683,10 +746,12 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
 /* ---------- Onboarding: every step on one phone screen ----------
    Inside the official onboarding (.oof-plan, OfficialOnboardingFlow.jsx)
    each planner step fits a 375x667 screen without scrolling, Next or Start
-   Your Visit in view, even with 12 picks and 12 stops. Same items and words,
-   set tighter: a smaller title and Mapr line, shorter city cards, picks as a
-   2-column grid of tiles, the route's stops in 2 columns with each leg as a
-   small line between them, and a map sized to what's left. The Itinerary's
+   Your Visit in view, even with 12 stops. Same items and words, set
+   tighter: a smaller title and Mapr line, shorter city cards, the route's
+   stops in 2 columns with each leg as a small line between them, and a map
+   sized to what's left. The pick step is the one that scrolls: every
+   landmark, as big photo cards, in a body that scrolls between the top bar
+   and Next (2026-12-16, below). The Itinerary's
    planner (.itin-builder) keeps the roomier layout above.
    The builder is one screen tall, so the map can take what's left: the
    screen less the page's own edges, --oo-avail-h (worked out once, in
@@ -787,100 +852,137 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
   border-radius: 12px;
 }
 
-/* Pick: a 2-column grid of tiles (photo, name, time, check). */
+/* Pick (owner, 2026-12-16): every landmark, so the step scrolls. The
+   builder stays one screen tall (so the fit-to-screen net never shrinks
+   it) and its body scrolls under the top bar, above Next: the title,
+   Mapr's line and the search scroll away with the cards.
+   The cards: 2 columns on a phone (3 or more where there's room), each a
+   photo across the card, PICK_PHOTO_H (100px) tall on every phone, then the
+   name, time and Google's line. Never smaller than 160px wide: a phone too
+   narrow for two of those gets one column. A picked card wears a gold ring
+   and the gold-soft fill (a selected chip's colors), and its circle fills
+   gold with the check. Text wraps; nothing is cut at any text size. */
+.oof-plan .pb[data-step='pick'] {
+  height: var(--oo-avail-h, calc(100dvh - 40px));
+  min-height: 0;
+}
+.oof-plan .pb[data-step='pick'] .pb-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.oof-plan .pb[data-step='pick'] .pb-body > * {
+  flex-shrink: 0;
+}
+.oof-plan .pb-find {
+  margin: 0 0 12px;
+}
 .oof-plan .pb-picks {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
 }
 .oof-plan .pb-picks li + li {
   border-top: none;
 }
 .oof-plan .pb-pick {
-  gap: 0;
+  position: relative;
+  display: block;
   border: 1px solid var(--pb-line);
-  border-radius: 12px;
+  border-radius: 14px;
   overflow: hidden;
+  background: var(--pb-bg);
+  transition:
+    border-color 200ms var(--pb-ease),
+    box-shadow 200ms var(--pb-ease),
+    background-color 200ms var(--pb-ease);
 }
+.oof-plan .pb-pick.is-on {
+  border-color: var(--pb-gold);
+  box-shadow: 0 0 0 1px var(--pb-gold);
+  background: var(--pb-gold-soft);
+}
+/* The whole card opens the quick summary. */
 .oof-plan .pb-pick-open {
-  align-self: stretch;
-  gap: 5px;
-  padding: 3px 0 3px 3px;
-}
-/* The thumb's own box (with its (c) credit badge) is sized inline, so the
-   tile's smaller size needs !important to reach it. */
-.oof-plan .pb-pick-photo,
-.oof-plan .pb-pick-photo img,
-.oof-plan .pb-pick-photo > * {
-  width: 30px !important;
-  height: 30px !important;
-  border-radius: 8px;
-}
-.oof-plan .pb-pick-name {
-  font-size: 12px;
-  line-height: 1.167;
-  letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
-}
-.oof-plan .pb-pick-meta {
-  font-size: 11px;
-  line-height: 1.182;
-}
-/* In a tile the text column opens up (display: contents) so the row's
-   button is a grid: the photo beside the name and time, and Google's line
-   under both, across the photo's width too, so star, rating and Google's
-   credit fit. One line at the tile's meta size while it fits (Google's
-   credit keeps its own 12px minimum); short of room the review count wraps
-   whole to the next line, never cut.
-   The check keeps its own column and is never pushed. */
-.oof-plan .pb-pick-open {
-  display: grid;
-  grid-template-columns: 30px minmax(0, 1fr);
-  /* Google's row keeps its room (14px and its 2px gap) whether its line
-     is loading, shown, or not there at all, so a tile never changes
-     height as the answers come in (owner, 2026-12-16). */
-  grid-template-rows: auto auto minmax(16px, auto);
-  grid-template-areas:
-    'photo name'
-    'photo meta'
-    'rating rating';
-  align-items: center;
-  column-gap: 5px;
-  row-gap: 0;
-}
-.oof-plan .pb-pick-text {
-  display: contents;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
 }
 .oof-plan .pb-pick-photo {
-  grid-area: photo;
-}
-.oof-plan .pb-pick-name {
-  grid-area: name;
-  min-width: 0;
-}
-.oof-plan .pb-pick-meta {
-  grid-area: meta;
-  min-width: 0;
-}
-.oof-plan .pb-pick-rating {
-  grid-area: rating;
-  margin-top: 2px;
-  font-size: 11px;
-  line-height: 1.273;
-  min-height: 14px;
-}
-/* The check keeps a 44pt target (HIG) around its 20px box. */
-.oof-plan .pb-pick-check {
-  align-self: stretch;
-  width: 44px;
-  height: auto;
-  min-height: 44px;
-  margin: 0;
+  display: block;
+  width: 100%;
+  height: 100px;
   border-radius: 0;
 }
+/* The base row's 56px thumb rule reaches the photo's own boxes too; here
+   they fill the card's width (a CLOSED place's wrapper has no size of its
+   own). */
+.oof-plan .pb-pick-photo img,
+.oof-plan .pb-pick-photo > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+/* Name (2 lines for most; more at a large text size), time, and Google's
+   line. Its row keeps its room (min-height) whether the line is loading,
+   shown or not there, so a card never changes height as answers come in. */
+.oof-plan .pb-pick-text {
+  gap: 2px;
+  min-height: 78px;
+  padding: 8px 10px 10px;
+}
+.oof-plan .pb-pick-name {
+  font-size: 15px;
+  line-height: 1.333;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.oof-plan .pb-pick-meta {
+  font-size: 13px;
+  line-height: 1.385;
+}
+.oof-plan .pb-pick-rating {
+  font-size: 13px;
+  line-height: 1.385;
+}
+/* The pick circle: 28px on the photo's top-right corner, in a 48pt
+   target. The page's color with a text-color ring reads on any photo,
+   light or dark; picked, it fills gold with the check in gold ink. */
+.oof-plan .pb-pick-check {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  border-radius: 0 14px 0 0;
+}
 .oof-plan .pb-box {
-  width: 20px;
-  height: 20px;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--pb-text);
+  background: var(--pb-bg);
+  background: color-mix(in srgb, var(--pb-bg) 85%, transparent);
+  color: var(--pb-gold-ink);
+  transition:
+    background-color 200ms var(--pb-ease),
+    border-color 200ms var(--pb-ease);
+}
+.oof-plan .pb-box.is-on {
+  border-color: var(--pb-gold);
+  background: var(--pb-gold);
+}
+.oof-plan .pb-box svg {
+  width: 16px;
+  height: 16px;
 }
 
 /* Plan: a compact start field, the map in the space that's left, and the

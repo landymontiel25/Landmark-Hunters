@@ -15,7 +15,7 @@ import { useGlassSheet } from '../../lib/glassMotion';
 // list an itinerary stop's Show more has), and one button that adds
 // it to or removes it from the plan (the same pick the row's check box
 // toggles). No prices or opinion words. `rating` is the pick list's own
-// answer for this place (PlanBuilder's useListGoogleRatings), so opening the
+// answer for this place (PlanBuilder's usePageRatings), so opening the
 // sheet costs no lookup. Escape, the backdrop or Close shut it, and focus
 // goes back to the row that opened it.
 
