@@ -1,9 +1,11 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Polyline, useMap } from 'react-leaflet';
 import L from '../../lib/leafletGuards';
 import { fanOutStops } from '../../lib/fanOutPins';
-import { orderedStops } from '../../lib/orderedStops';
+import { orderedStops, startOnMap } from '../../lib/orderedStops';
 import { FIT_ZOOM_EVENT } from '../../lib/useFitToScreen';
+import { prefersReducedMotion } from '../../lib/fluidSpring';
+import { START_ZOOM, autoFitAllowed, shouldZoomToStart } from './planMapView';
 import 'leaflet/dist/leaflet.css';
 
 // The plan's map: numbered pins in visit order and the line between them.
@@ -48,21 +50,53 @@ function numberedIcon(n, fan = null) {
   return ICONS.get(key);
 }
 
-// Fit the map to every stop, refitting only when the stops change (never
-// on a GPS fix: the plan's map has no you-are-here).
-function FitRoute({ points, pointsKey }) {
+// Fit the map to every stop, refitting when the stops change, until you
+// move the map yourself or a start you picked has been zoomed to
+// (planMapView.js). A newly picked start zooms right into it. Never on a
+// GPS fix alone: the plan's map has no you-are-here.
+function FitRoute({ points, pointsKey, focusStart }) {
   const map = useMap();
+  const userMoved = useRef(false);
+  const startZoomed = useRef(null);
+  // A setView or fitBounds of ours is moving the map: its zoomstart isn't you.
+  const moving = useRef(false);
   useEffect(() => {
     const id = requestAnimationFrame(() => map.invalidateSize());
     // The onboarding's fit-to-screen zoom changed: re-read the box.
     const resize = () => map.invalidateSize();
     window.addEventListener(FIT_ZOOM_EVENT, resize);
+    // A drag is always you; a zoom is you unless we're moving the map.
+    const dragged = () => {
+      userMoved.current = true;
+    };
+    const zoomed = () => {
+      if (!moving.current) userMoved.current = true;
+    };
+    const settled = () => {
+      moving.current = false;
+    };
+    map.on('dragstart', dragged);
+    map.on('zoomstart', zoomed);
+    map.on('moveend', settled);
     return () => {
       cancelAnimationFrame(id);
       window.removeEventListener(FIT_ZOOM_EVENT, resize);
+      map.off('dragstart', dragged);
+      map.off('zoomstart', zoomed);
+      map.off('moveend', settled);
     };
   }, [map]);
+  const startPoint = focusStart ? `${focusStart.lat},${focusStart.lng}` : '';
   useEffect(() => {
+    const zoomTo = shouldZoomToStart(startZoomed.current, focusStart);
+    if (zoomTo) {
+      startZoomed.current = zoomTo;
+      moving.current = true;
+      map.setView([focusStart.lat, focusStart.lng], START_ZOOM, { animate: !prefersReducedMotion() });
+      return;
+    }
+    if (!autoFitAllowed({ userMoved: userMoved.current, startZoomed: !!startZoomed.current })) return;
+    moving.current = true;
     if (points.length === 1) map.setView(points[0], 14);
     else if (points.length > 1) {
       // 48px around the route. Onboarding's map (.oof-plan) is sized to the
@@ -71,14 +105,18 @@ function FitRoute({ points, pointsKey }) {
       const short = map.getContainer().closest('.oof-plan');
       const pad = short ? Math.min(48, Math.round(map.getSize().y / 5)) : 48;
       map.fitBounds(points, { padding: [pad, pad], maxZoom: 16 });
-    }
+    } else moving.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, pointsKey]);
+  }, [map, pointsKey, startPoint]);
   return null;
 }
 
-export default function PlanMap({ stops = [], start = null }) {
+// focusStart: the start you picked ("Where are you starting from?"), or
+// null. Picking one zooms the map into it; a location fix never does. Only
+// one with a pin (near the stops, lib/orderedStops.js) is zoomed to.
+export default function PlanMap({ stops = [], start = null, focusStart = null }) {
   const { entries } = orderedStops(start, stops);
+  const focus = startOnMap(focusStart, stops) ? focusStart : null;
   const all = entries.map((e) => (e.kind === 'start' ? { id: 'start', name: e.name, lat: e.lat, lng: e.lng, n: e.n } : { ...e.stop, n: e.n }));
   // The same stops (ids, names, points, numbers) keep the same pins, points
   // and line, so a re-render (a rebuilt trip) changes nothing on the map.
@@ -91,7 +129,7 @@ export default function PlanMap({ stops = [], start = null }) {
   return (
     <div className="pb-map" role="img" aria-label={`Map of ${entries.length} ${entries.length === 1 ? 'stop' : 'stops'} in visit order`}>
       <MapContainer center={points[0] || [25.77, -80.19]} zoom={13} scrollWheelZoom={false} style={{ height: '100%', width: '100%' }}>
-        <FitRoute points={points} pointsKey={pointsKey} />
+        <FitRoute points={points} pointsKey={pointsKey} focusStart={focus} />
         <TileLayer url={SAT_TILE.url} attribution={SAT_TILE.attribution} />
         <TileLayer url={LABELS_TILE.url} attribution={LABELS_TILE.attribution} zIndex={650} />
         {points.length > 1 && (

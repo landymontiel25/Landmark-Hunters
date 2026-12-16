@@ -7,13 +7,15 @@
    gold only for Mapr, the one main action and progress. 16 pt gutter, 44 pt
    tap targets, pills for buttons. */
 
+/* The theme's tokens (new-ui-live.css), so light and dark come from one
+   place; the fallbacks are the light values. */
 .oof {
-  --oof-bg: #ffffff;
-  --oof-surface: #f5f5f5;
-  --oof-line: #ebebeb;
-  --oof-text: #0a0a0a;
-  --oof-gold: #c9971a;
-  --oof-gold-text: #8a6512;
+  --oof-bg: var(--nl-bg, #ffffff);
+  --oof-surface: var(--nl-surface, #f5f5f5);
+  --oof-line: var(--nl-line, #ebebeb);
+  --oof-text: var(--nl-text, #0a0a0a);
+  --oof-gold: var(--nui-gold, #c9971a);
+  --oof-gold-text: var(--nl-gold-text, #8a6512);
   --oof-gold-ink: #1a1300;
   --oof-ease: cubic-bezier(0.2, 0, 0, 1);
   padding: 8px 16px 24px;
@@ -21,14 +23,6 @@
   color: var(--oof-text);
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
-}
-html[data-theme='dark'] .oof {
-  --oof-bg: #000000;
-  --oof-surface: #141414;
-  --oof-line: #242424;
-  --oof-text: #f5f5f5;
-  --oof-gold: #d4a42a;
-  --oof-gold-text: #e0b649;
 }
 
 .oof-label {
@@ -576,16 +570,19 @@ body.onboarding-open .oof-signup .oo-hook-photo img,
 /* ---------- The logo over every step (owner, 2026-12-11) ---------- */
 /* The owner's wordmark file (2026-12-16,
    public/brand/landmark-hunters-logo.png, 272x90): the gold pin and
-   "LANDMARK HUNTERS" in one image, shown as is, never recoloured or
-   filtered. 30 pt tall (about 91 wide), at or under its own pixels at 3x,
-   so it stays sharp and is never scaled up. Its width and height
-   attributes reserve the box, so nothing moves when it loads.
-   The file has a white background. The page behind it is pure white in
-   light mode (#ffffff, --color-bg and .oof-full), so there it shows
-   plainly. In dark mode it sits on a white plate, 3 by 6 of padding and
-   the small thumbnail's 10 corner (design-language.md section 6), so the
-   white reads as a deliberate badge and the dark "HUNTERS" stays readable.
-   The plate's padding is there in both modes, so the row is the same.
+   "LANDMARK HUNTERS" in one image, shown as is, never filtered. 30 pt tall
+   (about 91 wide), at or under its own pixels at 3x, so it stays sharp and
+   is never scaled up. Its width and height attributes reserve the box, so
+   nothing moves when it loads.
+   The file has a white background and dark text, so it shows in light
+   mode only. Dark mode shows its twin, landmark-hunters-logo-dark.png
+   (the same 272x90, black background, #F5F5F5 text, the same gold pin).
+   Both images are in the page and html[data-theme] picks one, so the
+   logo follows the theme live. The plate is the page colour (--nl-bg:
+   white in light mode, black in dark), so each file's background melts
+   into it; 3 by 6 of padding and the small thumbnail's 10 corner
+   (design-language.md section 6), the same in both modes, so the row is
+   the same.
    One 47 pt row at the top of the step: the 36 pt plate and 11 below, so
    the first bubble or title never touches it. Where the flow runs full
    screen the step below it gets the screen less this row as its room
@@ -608,15 +605,22 @@ body.onboarding-open .oof-signup .oo-hook-photo img,
   padding: 3px 6px;
   border-radius: 10px;
   overflow: hidden;
-}
-html[data-theme='dark'] .oo-logo-plate {
-  background: #ffffff;
+  background: var(--nl-bg, #ffffff);
 }
 .oo-logo-mark {
   display: block;
   width: auto;
   height: 30px;
   aspect-ratio: 272 / 90;
+}
+.oo-logo-mark-dark {
+  display: none;
+}
+html[data-theme='dark'] .oo-logo-mark-light {
+  display: none;
+}
+html[data-theme='dark'] .oo-logo-mark-dark {
+  display: block;
 }
 body.onboarding-open .oo-step-logo,
 .oof-full .oo-step-logo {
@@ -638,11 +642,8 @@ body.onboarding-open .oo-step-logo,
   z-index: 10000;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: #ffffff;
+  background: var(--nl-bg, #ffffff);
   padding-top: env(safe-area-inset-top, 0px);
-}
-html[data-theme='dark'] .oof-full {
-  background: #000000;
 }
 .oof-full-bar {
   position: sticky;
@@ -662,14 +663,11 @@ html[data-theme='dark'] .oof-full {
   border: none;
   border-radius: 999px;
   background: none;
-  color: #0a0a0a;
+  color: var(--nl-text, #0a0a0a);
   font: inherit;
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-}
-html[data-theme='dark'] .oof-full-btn {
-  color: #f5f5f5;
 }
 .oof-full-btn:active {
   opacity: 0.45;

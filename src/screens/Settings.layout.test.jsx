@@ -15,7 +15,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-async function renderSettings({ signedOut = false, providers = ['password'], isGuest = false, canUseAdminMode = false, resetPassword = vi.fn(async () => {}), native = false, friendsApi = null, alwaysLocation = false, exportMyData = vi.fn(async () => ({ filename: 'f.json', via: 'download' })) } = {}) {
+async function renderSettings({ signedOut = false, providers = ['password'], isGuest = false, canUseAdminMode = false, resetPassword = vi.fn(async () => {}), native = false, friendsApi = null, alwaysLocation = false, realTheme = false, exportMyData = vi.fn(async () => ({ filename: 'f.json', via: 'download' })) } = {}) {
   const user = signedOut
     ? null
     : isGuest
@@ -42,7 +42,8 @@ async function renderSettings({ signedOut = false, providers = ['password'], isG
     }),
   }));
   vi.doMock('../lib/FriendsContext', () => ({ useFriends: () => ({ myProfile: {}, reload: async () => {} }) }));
-  vi.doMock('../lib/useTheme', () => ({ useTheme: () => ({ theme: 'light', toggleTheme: () => {} }) }));
+  if (realTheme) vi.doUnmock('../lib/useTheme');
+  else vi.doMock('../lib/useTheme', () => ({ useTheme: () => ({ pref: 'system', theme: 'light', setPref: () => {} }) }));
   vi.doMock('../lib/UnitsContext', () => ({
     useUnits: () => ({ units: 'imperial', mode: 'auto', setMode: () => {}, autoCountry: 'US' }),
     countryName: () => 'United States',
@@ -279,6 +280,32 @@ describe('Settings layout', () => {
     await renderSettings({ native: true });
     expect(rowByTitle('Haptics').querySelector('input').checked).toBe(false);
     localStorage.removeItem('lh.haptics');
+  });
+
+  it('Appearance offers Match Phone, Light and Dark, starts on Match Phone, and Dark turns the app dark', async () => {
+    localStorage.clear();
+    const before = window.matchMedia;
+    window.matchMedia = (query) => ({ media: query, matches: false, addEventListener() {}, removeEventListener() {} });
+    try {
+      await renderSettings({ realTheme: true });
+      const seg = section('game').querySelector('[role="group"][aria-label="Appearance"]');
+      const buttons = [...seg.querySelectorAll('button')];
+      expect(buttons.map((b) => b.textContent)).toEqual(['Match Phone', 'Light', 'Dark']);
+      expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false']);
+      expect(section('game').textContent).toContain("Follows your phone's Light or Dark setting, now Light.");
+      expect(rowByTitle('Dark Mode')).toBeUndefined();
+
+      await act(async () => buttons[2].click());
+      expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+      expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'true']);
+      expect(localStorage.getItem('lh-theme-pref')).toBe('dark');
+      expect(section('game').textContent).toContain('Always Dark, whatever your phone uses.');
+    } finally {
+      window.matchMedia = before;
+      document.documentElement.removeAttribute('data-theme');
+      document.documentElement.style.colorScheme = '';
+      localStorage.clear();
+    }
   });
 });
 

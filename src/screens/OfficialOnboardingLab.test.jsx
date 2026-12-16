@@ -209,8 +209,11 @@ describe('Official Onboarding (Test tab)', () => {
       expect(logo()).toHaveLength(1);
       const box = el.querySelector('.oo-fit-box');
       expect(box.firstElementChild.classList.contains('oo-logo')).toBe(true);
-      expect(logo()[0].querySelectorAll('img')).toHaveLength(1);
-      expect(logo()[0].querySelector('img').getAttribute('src')).toBe('/brand/landmark-hunters-logo.png');
+      // The light file and its dark twin; the theme shows one.
+      const imgs = logo()[0].querySelectorAll('img');
+      expect(imgs).toHaveLength(2);
+      expect(imgs[0].getAttribute('src')).toBe('/brand/landmark-hunters-logo.png');
+      expect(imgs[1].getAttribute('src')).toBe('/brand/landmark-hunters-logo-dark.png');
       expect(logo()[0].textContent).toBe('');
       expect(logo()[0].getAttribute('aria-hidden')).toBe('true');
     }

@@ -15,8 +15,8 @@ vi.mock('../LandmarkThumb', () => ({
   ),
 }));
 vi.mock('./PlanMap', () => ({
-  default: ({ stops, start }) => (
-    <div data-testid="plan-map" data-start={start?.name || ''}>
+  default: ({ stops, start, focusStart }) => (
+    <div data-testid="plan-map" data-start={start?.name || ''} data-focus={focusStart ? `${focusStart.lat},${focusStart.lng}` : ''}>
       {stops.length} pins
     </div>
   ),
@@ -565,6 +565,8 @@ describe('PlanBuilder', () => {
     await toPlan();
     expect($('#pb-start')).toBeNull();
     expect($('.pb-stop-name').textContent).toBe(options[1].name);
+    // A fix is not a start you picked: the map doesn't zoom to it.
+    expect($('[data-testid="plan-map"]').dataset.focus).toBe('');
     await click(startVisit());
     expect(onStart.mock.calls[0][0].stops[0].id).toBe(options[1].id);
     expect(onStart.mock.calls[0][0].schedule[0].travelMinutesFromPrev).toBe(0);
@@ -618,6 +620,7 @@ describe('PlanBuilder', () => {
     expect($$('.pb-stop-num').map((n) => n.textContent)).toEqual(['1', '2']);
     expect($('.pb-summary').textContent).toMatch(/ · 2 stops · /);
     expect($('[data-testid="plan-map"]').dataset.start).toBe('');
+    expect($('[data-testid="plan-map"]').dataset.focus).toBe('');
     expect($('.pb-stop-start')).toBeNull();
 
     // A start about 2 km from the first pick.
@@ -627,6 +630,8 @@ describe('PlanBuilder', () => {
     expect($('.pb-stop-start .pb-stop-time').textContent).toMatch(/^Starting point · \d{1,2}:\d\d (AM|PM)$/);
     expect($('.pb-summary').textContent).toMatch(/ · 3 stops · /);
     expect($('[data-testid="plan-map"]').dataset.start).toBe('My hotel');
+    // The map zooms into the start you picked (PlanMap's focusStart).
+    expect($('[data-testid="plan-map"]').dataset.focus).toBe(`${options[0].lat + 0.018},${options[0].lng}`);
     // The travel from the start to the first landmark sits between 1 and 2.
     const rows = $$('.pb-stops > li');
     expect(rows[0].className).toContain('pb-stop-start');

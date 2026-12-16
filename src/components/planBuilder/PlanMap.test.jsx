@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 
@@ -17,10 +17,37 @@ vi.mock('react-leaflet', () => ({
     markers.push({ position, anchor: icon.options.iconAnchor, title });
     return null;
   },
-  useMap: () => ({ invalidateSize() {}, setView() {}, fitBounds() {}, getContainer: () => ({ closest: () => null }), getSize: () => ({ y: 260 }) }),
+  useMap: () => map,
 }));
+// One map for every test: setView and fitBounds record the moves, and `fire`
+// plays a map event (a drag, a zoom) to whatever PlanMap listens with.
+const map = vi.hoisted(() => {
+  const handlers = {};
+  return {
+    handlers,
+    invalidateSize() {},
+    setView: null,
+    fitBounds: null,
+    on(type, fn) {
+      (handlers[type] ||= new Set()).add(fn);
+    },
+    off(type, fn) {
+      handlers[type]?.delete(fn);
+    },
+    fire(type) {
+      handlers[type]?.forEach((fn) => fn());
+    },
+    getContainer: () => ({ closest: () => null }),
+    getSize: () => ({ y: 260 }),
+  };
+});
+map.setView = vi.fn();
+map.fitBounds = vi.fn();
 
 import PlanMap from './PlanMap';
+import { START_ZOOM, autoFitAllowed, shouldZoomToStart } from './planMapView';
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 describe('PlanMap', () => {
   it('fans out two stops at one point, keeping their true point and line', () => {
@@ -99,5 +126,119 @@ describe('PlanMap', () => {
     ]);
     expect(markers).toHaveLength(4);
     expect(lines.at(-1)[0]).toEqual([PARK_CITY[0].lat, PARK_CITY[0].lng]);
+  });
+
+  // Owner, 2026-12-16: picking where you start zooms right into it, and
+  // after that the map is yours: nothing yanks it back.
+  describe('zooming to the start you picked', () => {
+    const HOTEL = { name: 'My hotel', lat: 40.6869, lng: -111.5478 };
+    const OTHER = { name: 'Other hotel', lat: 40.65, lng: -111.5 };
+    let root;
+    const show = (props) => act(() => root.render(<PlanMap stops={PARK_CITY} {...props} />));
+    const moves = () => map.setView.mock.calls.length + map.fitBounds.mock.calls.length;
+    afterEach(() => act(() => root.unmount()));
+    beforeEach(() => {
+      root = createRoot(document.createElement('div'));
+      // A fresh map each time: our moves end at once (moveend).
+      map.setView.mockReset().mockImplementation(() => map.fire('moveend'));
+      map.fitBounds.mockReset().mockImplementation(() => map.fire('moveend'));
+    });
+
+    it('fits the route once before a start is picked', () => {
+      show({});
+      expect(map.fitBounds).toHaveBeenCalledTimes(1);
+      expect(map.setView).not.toHaveBeenCalled();
+    });
+
+    it('picking a start calls setView once, at street zoom 16, on that point', () => {
+      show({});
+      map.fitBounds.mockClear();
+      show({ start: HOTEL, focusStart: HOTEL });
+      expect(map.setView).toHaveBeenCalledTimes(1);
+      expect(map.setView.mock.calls[0][0]).toEqual([HOTEL.lat, HOTEL.lng]);
+      expect(map.setView.mock.calls[0][1]).toBe(16);
+      expect(START_ZOOM).toBe(16);
+      expect(map.fitBounds).not.toHaveBeenCalled();
+    });
+
+    it('a re-render with the same start moves nothing', () => {
+      show({ start: HOTEL, focusStart: HOTEL });
+      const before = moves();
+      show({ start: { ...HOTEL }, focusStart: { ...HOTEL } });
+      show({ start: { ...HOTEL }, focusStart: { ...HOTEL } });
+      expect(moves()).toBe(before);
+    });
+
+    it('a changed route after the start is picked moves nothing', () => {
+      show({ start: HOTEL, focusStart: HOTEL });
+      const before = moves();
+      show({ stops: PARK_CITY.slice().reverse(), start: HOTEL, focusStart: HOTEL });
+      show({ stops: PARK_CITY.slice(0, 2), start: HOTEL, focusStart: HOTEL });
+      expect(moves()).toBe(before);
+    });
+
+    it('after you drag the map, a changed route does not refit it', () => {
+      show({});
+      const before = moves();
+      act(() => map.fire('dragstart'));
+      show({ stops: PARK_CITY.slice(0, 2) });
+      expect(moves()).toBe(before);
+    });
+
+    it('after you zoom the map, a changed route does not refit it', () => {
+      show({});
+      const before = moves();
+      act(() => map.fire('zoomstart'));
+      show({ stops: PARK_CITY.slice(0, 2) });
+      expect(moves()).toBe(before);
+    });
+
+    it("our own fit's zoomstart doesn't count as you: the route still refits until you move", () => {
+      map.fitBounds.mockImplementation(() => {
+        map.fire('zoomstart');
+        map.fire('moveend');
+      });
+      show({});
+      show({ stops: PARK_CITY.slice(0, 2) });
+      expect(map.fitBounds).toHaveBeenCalledTimes(2);
+    });
+
+    it('picking a different start zooms to the new one, even after you moved the map', () => {
+      show({ start: HOTEL, focusStart: HOTEL });
+      act(() => map.fire('dragstart'));
+      show({ start: OTHER, focusStart: OTHER });
+      expect(map.setView).toHaveBeenCalledTimes(2);
+      expect(map.setView.mock.calls[1][0]).toEqual([OTHER.lat, OTHER.lng]);
+      expect(map.setView.mock.calls[1][1]).toBe(16);
+    });
+
+    it('a start from a location fix alone (no focusStart) never zooms to it', () => {
+      show({});
+      map.fitBounds.mockClear();
+      show({ start: HOTEL });
+      expect(map.setView).not.toHaveBeenCalled();
+    });
+
+    it('with Reduce Motion the zoom is instant', () => {
+      const was = window.matchMedia;
+      window.matchMedia = (q) => ({ matches: q === '(prefers-reduced-motion: reduce)' });
+      try {
+        show({ start: HOTEL, focusStart: HOTEL });
+        expect(map.setView.mock.calls[0][2]).toEqual({ animate: false });
+      } finally {
+        window.matchMedia = was;
+      }
+    });
+
+    it('decides from the point alone (planMapView.js)', () => {
+      expect(shouldZoomToStart(null, HOTEL)).toBe(`${HOTEL.lat},${HOTEL.lng}`);
+      expect(shouldZoomToStart(`${HOTEL.lat},${HOTEL.lng}`, { ...HOTEL, name: 'Renamed' })).toBeNull();
+      expect(shouldZoomToStart(`${HOTEL.lat},${HOTEL.lng}`, OTHER)).toBe(`${OTHER.lat},${OTHER.lng}`);
+      expect(shouldZoomToStart(null, null)).toBeNull();
+      expect(shouldZoomToStart(null, { name: 'Pending' })).toBeNull();
+      expect(autoFitAllowed({ userMoved: false, startZoomed: false })).toBe(true);
+      expect(autoFitAllowed({ userMoved: true, startZoomed: false })).toBe(false);
+      expect(autoFitAllowed({ userMoved: false, startZoomed: true })).toBe(false);
+    });
   });
 });

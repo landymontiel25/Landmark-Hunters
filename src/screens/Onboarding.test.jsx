@@ -403,27 +403,37 @@ describe('Onboarding: the planner-first flow (real)', () => {
   });
 
   // The owner's own file, nothing else (owner, 2026-12-16): the image
-  // already says the name, so no text beside it.
-  it("shows the owner's logo file as the onboarding logo, with no text beside it", async () => {
+  // already says the name, so no text beside it. Its dark twin sits
+  // beside it and the theme shows one (the CSS test below).
+  it("shows the owner's logo file as the onboarding logo, with its dark twin and no text beside it", async () => {
     const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
     const logo = el.querySelector('.oo-fit-box > .oo-logo');
     const imgs = logo.querySelectorAll('img');
-    expect(imgs).toHaveLength(1);
+    expect(imgs).toHaveLength(2);
     expect(imgs[0].getAttribute('src')).toBe('/brand/landmark-hunters-logo.png');
+    expect(imgs[0].classList.contains('oo-logo-mark-light')).toBe(true);
     expect(imgs[0].getAttribute('alt')).toBe('Landmark Hunters');
-    // The file's own 272x90, so the box is reserved before it loads.
-    expect(imgs[0].getAttribute('width')).toBe('272');
-    expect(imgs[0].getAttribute('height')).toBe('90');
+    expect(imgs[1].getAttribute('src')).toBe('/brand/landmark-hunters-logo-dark.png');
+    expect(imgs[1].classList.contains('oo-logo-mark-dark')).toBe(true);
+    // The name is said once; the twin is decoration.
+    expect(imgs[1].getAttribute('alt')).toBe('');
+    for (const img of imgs) {
+      expect(img.classList.contains('oo-logo-mark')).toBe(true);
+      // The file's own 272x90, so the box is reserved before it loads.
+      expect(img.getAttribute('width')).toBe('272');
+      expect(img.getAttribute('height')).toBe('90');
+    }
     expect(logo.textContent).toBe('');
     expect(logo.querySelector('.oo-logo-word')).toBeNull();
     expect(el.querySelector('img[src="/logo.png"].oo-logo-mark')).toBeNull();
   });
 
   // 30 tall, never scaled up past the file's 3x pixels; the row stays 47
-  // (the 36 plate and 11 below), so the step's room is unchanged. White
-  // plate in dark mode only; the page is pure white in light mode. One CSS
-  // file for the real flow and the Test tab's lab, so this covers both.
-  it('keeps the onboarding logo 30 tall in a 47 row, on a white plate in dark mode', () => {
+  // (the 36 plate and 11 below), so the step's room is unchanged. The
+  // plate is the page colour: white in light mode, black in dark, where the
+  // dark twin shows instead (html[data-theme], so it switches live). One
+  // CSS file for the real flow and the Test tab's lab, so this covers both.
+  it('keeps the onboarding logo 30 tall in a 47 row, on a white plate in light mode and a black one in dark', () => {
     const css = readFileSync('src/screens/OfficialOnboardingFlow.css', 'utf8');
     const rule = (sel) => css.match(new RegExp(`(?:^|\\n)${sel.replace(/[.[\]'=]/g, '\\$&')} \\{([^}]*)\\}`))?.[1] ?? '';
     expect(rule('.oo-fit')).toMatch(/--oo-logo-h: 47px;/);
@@ -435,11 +445,25 @@ describe('Onboarding: the planner-first flow (real)', () => {
     expect(rule('.oo-logo-plate')).toMatch(/padding: 3px 6px;/);
     expect(rule('.oo-logo-plate')).toMatch(/border-radius: 10px;/);
     expect(rule('.oo-logo-plate')).toMatch(/overflow: hidden;/);
-    expect(rule('.oo-logo-plate')).not.toMatch(/background/);
-    expect(rule("html[data-theme='dark'] .oo-logo-plate")).toMatch(/background: #ffffff;/);
-    // Never recoloured or filtered, and nowhere sized past 30.
+    // --nl-bg is #ffffff under html[data-theme='light'] and #000000 under
+    // html[data-theme='dark'] (styles/new-ui-live.css); white if unset.
+    expect(rule('.oo-logo-plate')).toMatch(/background: var\(--nl-bg, #ffffff\);/);
+    const live = readFileSync('src/styles/new-ui-live.css', 'utf8');
+    expect(live).toMatch(/html\[data-theme\] \{\s*--nl-bg: #000000;/);
+    expect(live).toMatch(/html\[data-theme='light'\] \{\s*--nl-bg: #ffffff;/);
+    expect(css).not.toMatch(/\[data-theme[^\]]*\][^{]*\.oo-logo-plate[^{]*\{/);
+    // The light file in light mode, its dark twin in dark mode.
+    expect(rule('.oo-logo-mark-dark')).toMatch(/^\s*display: none;\s*$/);
+    expect(rule("html[data-theme='dark'] .oo-logo-mark-light")).toMatch(/^\s*display: none;\s*$/);
+    expect(rule("html[data-theme='dark'] .oo-logo-mark-dark")).toMatch(/^\s*display: block;\s*$/);
+    // Never filtered, and nowhere sized past 30: the one sizing rule, and
+    // the light and dark rules only switch display.
     expect(css).not.toMatch(/\.oo-logo[^{]*\{[^}]*filter/);
-    expect(css.match(/\.oo-logo-mark[^{]*\{[^}]*\}/g)).toHaveLength(1);
+    const markRules = css.match(/[^{}]*\.oo-logo-mark[^{]*\{[^}]*\}/g);
+    expect(markRules).toHaveLength(4);
+    for (const r of markRules.filter((r) => !/(?:^|\n)\.oo-logo-mark \{/.test(r))) {
+      expect(r.replace(/^[^{]*\{/, '')).toMatch(/^\s*display: (?:none|block);\s*\}$/);
+    }
   });
 
   it('uses the trip planner for steps 2 to 5, saving each screen as the matching step', async () => {

@@ -4,10 +4,15 @@
    container width, so nothing scrolls sideways on a small phone.
    The serif LH, the pale blue water and sand, and the gold line work are
    deliberate exceptions to design-language.md, to match the owner's
-   reference image (owner, 2026-12-03). */
+   reference image (owner, 2026-12-03).
+   Type, gold and the card behind it come from the theme tokens
+   (new-ui-live.css), so they follow light and dark on their own. The map
+   drawing's own fills (land, buildings, streets, water, sand) are a
+   picture's palette and keep one set per theme below. */
 .tbay {
-  --tbay-text: #0a0a0a;
-  --tbay-gold: var(--gold, #c9971a);
+  --tbay-text: var(--nl-text, #0a0a0a);
+  --tbay-gold: var(--nui-gold, #c9971a);
+  --tbay-card: var(--nl-bg, #ffffff);
   --tbay-land: #ececec;
   --tbay-building: #dedede;
   --tbay-street: #ffffff;
@@ -24,8 +29,6 @@
   text-align: center;
 }
 [data-theme='dark'] .tbay {
-  --tbay-text: #f5f5f5;
-  --tbay-gold: #d4a42a;
   --tbay-land: #1c1c1c;
   --tbay-building: #262626;
   --tbay-street: #2e2e2e;
@@ -34,7 +37,7 @@
   --tbay-sand: #2b271f;
 }
 /* The card around this drawing is white in light mode and black in dark
-   mode (OnboardingPitch.css, .onb-pitch-vector). */
+   mode (OnboardingPitch.css, .onb-pitch-card, --nl-bg). */
 
 .tbay-title {
   margin: 0;
@@ -184,8 +187,10 @@
 .tbay-stop path {
   fill: var(--tbay-gold);
 }
+/* The pin's hole shows the card through it: white in light, black in
+   dark. */
 .tbay-stop circle {
-  fill: #ffffff;
+  fill: var(--tbay-card);
 }
 
 .tbay-caption {
