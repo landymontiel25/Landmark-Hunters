@@ -1896,10 +1896,15 @@ button.back-sticky,
   white-space: normal;
   border-radius: 14px;
 }
-.ratings-chip-google .ratings-count,
 .ratings-chip-google .gmp-attribution,
 .ratings-chip-google .gmp-logo {
   white-space: nowrap;
+}
+/* The count drops whole first, and breaks at its space only when it alone
+   is wider than the card (largest Text Size, 2026-12-15); never cut. */
+.ratings-chip-google .ratings-count {
+  min-width: 0;
+  white-space: normal;
 }
 /* The Landmark Hunters chip ("⭐ 4.3 · 12 Landmark Hunters ratings") and
    Google's sign-in line ("Sign in to see Google reviews") wrap the same

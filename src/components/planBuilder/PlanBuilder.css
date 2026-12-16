@@ -358,7 +358,8 @@ html[data-theme='dark'] .pb {
 }
 /* Google's line (GoogleRatingLine, compact) in the text column, under the
    pick's name and time: the row stays photo | text | check, the check
-   centred. One line; short of room, the review count takes the ellipsis. */
+   centred. One line while it fits; short of room, the review count wraps
+   whole to the next line, never cut. */
 .pb-pick-rating {
   color: var(--pb-text);
 }
@@ -828,8 +829,9 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
 /* In a tile the text column opens up (display: contents) so the row's
    button is a grid: the photo beside the name and time, and Google's line
    under both, across the photo's width too, so star, rating and Google's
-   credit fit. One line at the tile's meta size (Google's credit keeps its
-   own 12px minimum); short of room the review count takes the ellipsis.
+   credit fit. One line at the tile's meta size while it fits (Google's
+   credit keeps its own 12px minimum); short of room the review count wraps
+   whole to the next line, never cut.
    The check keeps its own column and is never pushed. */
 .oof-plan .pb-pick-open {
   display: grid;

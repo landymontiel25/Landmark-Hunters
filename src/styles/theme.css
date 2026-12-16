@@ -7993,6 +7993,14 @@ html[data-theme] body .route-step .card.it-stop .it-stop-photo .landmark-thumb-w
   align-items: center;
   gap: 6px 14px;
 }
+/* At a large Text Size each line wraps, centred under the title like the
+   rest of the header, the count whole on its own line (2026-12-15). */
+.header-ratings .google-rating-line,
+.header-ratings .header-lh-rating {
+  flex-wrap: wrap;
+  justify-content: center;
+  text-align: center;
+}
 /* A card's placeholder while Google's rating is on its way
    (RatingsCardLine's .ratings-pending) wears the answered tag's own classes
    (.tag .rating-tag .ratings-chip-google: its padding, border and 18px line

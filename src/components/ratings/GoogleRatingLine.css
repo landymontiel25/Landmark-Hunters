@@ -12,10 +12,17 @@
   max-width: 100%;
   min-width: 0;
 }
-.google-rating-line .ratings-count,
 .google-rating-line .gmp-attribution,
 .google-rating-line .gmp-logo {
   white-space: nowrap;
+}
+/* The review count is never cut (owner, 2026-12-15: an iPhone showed only
+   "⭐ 4.3 (43"). As a flex item it drops whole to the next line first; only
+   when "(2,340 reviews)" alone is wider than the line (the largest text on
+   a 320 pt phone) does it break, at its space. */
+.google-rating-line .ratings-count {
+  min-width: 0;
+  white-space: normal;
 }
 .google-rating-star {
   line-height: 1;
@@ -28,22 +35,14 @@
   flex-shrink: 0;
 }
 
-/* Compact (pick cards, planner tiles and stops): one line at the meta
-   size. Short of room, the review count is cut with an ellipsis; the star,
-   the rating and Google's credit stay whole (Google's terms: its credit is
-   never cut or wrapped). */
+/* Compact (pick cards, planner tiles and stops): the meta size, one line
+   while it fits. Short of room it wraps like the full line: the review
+   count, then Google's credit, drop to the next line whole. Nothing is cut
+   or ellipsized (HIG: essential text stays readable at every Text Size);
+   Google's credit is never cut or wrapped (Google's terms). */
 .google-rating-line-compact {
-  flex-wrap: nowrap;
-  overflow: hidden;
   font-size: 13px;
   line-height: 1.385;
-}
-.google-rating-line-compact .ratings-count,
-.google-rating-line-compact .google-rating-text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .google-rating-line-compact .google-rating-star,
 .google-rating-line-compact .google-rating-score,
