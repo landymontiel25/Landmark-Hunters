@@ -378,14 +378,14 @@ describe('Onboarding: the planner-first flow (real)', () => {
     expect(flowSteps({ withSignup: false, withProTrial: false })).not.toContain('proPaywall');
   });
 
-  // The logo over every step (owner, 2026-12-11): the gold pin and the
-  // name, the step's first row, with the step's room less that row.
+  // The logo over every step (owner, 2026-12-11): the owner's wordmark
+  // file (2026-12-16), the step's first row, with the step's room less
+  // that row.
   it('shows the Landmark Hunters logo at the top of the pitch, the planner and the steps after it', async () => {
     const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
     const logo = () => el.querySelectorAll('.oo-fit-box > .oo-logo');
     expect(logo()).toHaveLength(1);
-    expect(logo()[0].querySelector('img').getAttribute('src')).toBe('/logo.png');
-    expect(logo()[0].textContent).toBe('Landmark Hunters');
+    expect(logo()[0].querySelector('img').getAttribute('src')).toBe('/brand/landmark-hunters-logo.png');
     // Not read out by VoiceOver on every step.
     expect(logo()[0].getAttribute('aria-hidden')).toBe('true');
     expect(el.querySelector('.oo-fit-box > .oo-step-logo')).not.toBeNull();
@@ -402,24 +402,44 @@ describe('Onboarding: the planner-first flow (real)', () => {
     expect(css).toMatch(/body\.onboarding-open \.oo-step-logo,\s*\.oof-full \.oo-step-logo \{\s*--oo-avail-h: calc\(100dvh - var\(--oo-pad-top\) - var\(--oo-pad-bottom\) - var\(--oo-logo-h\)\);/);
   });
 
-  // About 30% bigger for the brand (owner, 2026-12-14): the pin 31, the
-  // name 14/18 bold, and the row 47 (4 + 31 + 12), so the step's room
-  // shrinks by just the extra height. One CSS file for the real flow and
-  // the Test tab's lab, so this covers both.
-  it('keeps the onboarding logo at its bigger brand size', () => {
+  // The owner's own file, nothing else (owner, 2026-12-16): the image
+  // already says the name, so no text beside it.
+  it("shows the owner's logo file as the onboarding logo, with no text beside it", async () => {
+    const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
+    const logo = el.querySelector('.oo-fit-box > .oo-logo');
+    const imgs = logo.querySelectorAll('img');
+    expect(imgs).toHaveLength(1);
+    expect(imgs[0].getAttribute('src')).toBe('/brand/landmark-hunters-logo.png');
+    expect(imgs[0].getAttribute('alt')).toBe('Landmark Hunters');
+    // The file's own 272x90, so the box is reserved before it loads.
+    expect(imgs[0].getAttribute('width')).toBe('272');
+    expect(imgs[0].getAttribute('height')).toBe('90');
+    expect(logo.textContent).toBe('');
+    expect(logo.querySelector('.oo-logo-word')).toBeNull();
+    expect(el.querySelector('img[src="/logo.png"].oo-logo-mark')).toBeNull();
+  });
+
+  // 30 tall, never scaled up past the file's 3x pixels; the row stays 47
+  // (the 36 plate and 11 below), so the step's room is unchanged. White
+  // plate in dark mode only; the page is pure white in light mode. One CSS
+  // file for the real flow and the Test tab's lab, so this covers both.
+  it('keeps the onboarding logo 30 tall in a 47 row, on a white plate in dark mode', () => {
     const css = readFileSync('src/screens/OfficialOnboardingFlow.css', 'utf8');
-    const rule = (sel) => css.match(new RegExp(`(?:^|\\n)${sel.replace(/\./g, '\\.')} \\{([^}]*)\\}`))?.[1] ?? '';
+    const rule = (sel) => css.match(new RegExp(`(?:^|\\n)${sel.replace(/[.[\]'=]/g, '\\$&')} \\{([^}]*)\\}`))?.[1] ?? '';
     expect(rule('.oo-fit')).toMatch(/--oo-logo-h: 47px;/);
-    expect(rule('.oo-logo')).toMatch(/gap: 10px;/);
     expect(rule('.oo-logo')).toMatch(/height: var\(--oo-logo-h\);/);
-    expect(rule('.oo-logo')).toMatch(/padding: 4px 16px 12px;/);
-    expect(rule('.oo-logo')).toMatch(/font-family: 'Inter', system-ui/);
-    expect(rule('.oo-logo-mark')).toMatch(/height: 31px;/);
-    expect(rule('.oo-logo-word')).toMatch(/font-size: 14px;/);
-    // 18px at 14px, unitless so it grows with the iPhone's text size.
-    expect(rule('.oo-logo-word')).toMatch(/line-height: 1.286;/);
-    expect(rule('.oo-logo-word')).toMatch(/font-weight: 700;/);
-    expect(rule('.oo-logo-word')).toMatch(/text-transform: uppercase;/);
+    expect(rule('.oo-logo')).toMatch(/padding: 0 16px 11px;/);
+    expect(rule('.oo-logo-mark')).toMatch(/height: 30px;/);
+    expect(rule('.oo-logo-mark')).toMatch(/width: auto;/);
+    expect(rule('.oo-logo-mark')).toMatch(/aspect-ratio: 272 \/ 90;/);
+    expect(rule('.oo-logo-plate')).toMatch(/padding: 3px 6px;/);
+    expect(rule('.oo-logo-plate')).toMatch(/border-radius: 10px;/);
+    expect(rule('.oo-logo-plate')).toMatch(/overflow: hidden;/);
+    expect(rule('.oo-logo-plate')).not.toMatch(/background/);
+    expect(rule("html[data-theme='dark'] .oo-logo-plate")).toMatch(/background: #ffffff;/);
+    // Never recoloured or filtered, and nowhere sized past 30.
+    expect(css).not.toMatch(/\.oo-logo[^{]*\{[^}]*filter/);
+    expect(css.match(/\.oo-logo-mark[^{]*\{[^}]*\}/g)).toHaveLength(1);
   });
 
   it('uses the trip planner for steps 2 to 5, saving each screen as the matching step', async () => {

@@ -544,15 +544,23 @@ body.onboarding-open .oof-signup .oo-hook-photo img,
 }
 
 /* ---------- The logo over every step (owner, 2026-12-11) ---------- */
-/* The gold pin (public/logo.png) and the name beside it in capitals,
-   Inter 14/18 bold (700), 0.08em, 10 apart. About 30% bigger than the
-   Label type it started in, for the brand (owner, 2026-12-14). One 47 pt
-   row at the top of the step: 4 above, the 31 pt pin, and 12 below, the
-   section heading to content gap, so the first bubble or title never
-   touches it. The pin is the brand mark, so it keeps its own gold; the
-   name is black (white in dark mode). Where the flow runs full screen the step below it gets the
-   screen less this row as its room (--oo-avail-h), so the steps' own
-   one-screen layouts still fit without scrolling. */
+/* The owner's wordmark file (2026-12-16,
+   public/brand/landmark-hunters-logo.png, 272x90): the gold pin and
+   "LANDMARK HUNTERS" in one image, shown as is, never recoloured or
+   filtered. 30 pt tall (about 91 wide), at or under its own pixels at 3x,
+   so it stays sharp and is never scaled up. Its width and height
+   attributes reserve the box, so nothing moves when it loads.
+   The file has a white background. The page behind it is pure white in
+   light mode (#ffffff, --color-bg and .oof-full), so there it shows
+   plainly. In dark mode it sits on a white plate, 3 by 6 of padding and
+   the small thumbnail's 10 corner (design-language.md section 6), so the
+   white reads as a deliberate badge and the dark "HUNTERS" stays readable.
+   The plate's padding is there in both modes, so the row is the same.
+   One 47 pt row at the top of the step: the 36 pt plate and 11 below, so
+   the first bubble or title never touches it. Where the flow runs full
+   screen the step below it gets the screen less this row as its room
+   (--oo-avail-h), so the steps' own one-screen layouts still fit without
+   scrolling. */
 .oo-fit {
   --oo-logo-h: 47px;
 }
@@ -560,30 +568,25 @@ body.onboarding-open .oof-signup .oo-hook-photo img,
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
   height: var(--oo-logo-h);
   box-sizing: border-box;
-  padding: 4px 16px 12px;
-  color: #0a0a0a;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  -webkit-font-smoothing: antialiased;
+  padding: 0 16px 11px;
 }
-html[data-theme='dark'] .oo-logo {
-  color: #f5f5f5;
+.oo-logo-plate {
+  display: block;
+  flex-shrink: 0;
+  padding: 3px 6px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+html[data-theme='dark'] .oo-logo-plate {
+  background: #ffffff;
 }
 .oo-logo-mark {
   display: block;
   width: auto;
-  height: 31px;
-  flex-shrink: 0;
-}
-.oo-logo-word {
-  font-size: 14px;
-  line-height: 1.286;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
+  height: 30px;
+  aspect-ratio: 272 / 90;
 }
 body.onboarding-open .oo-step-logo,
 .oof-full .oo-step-logo {

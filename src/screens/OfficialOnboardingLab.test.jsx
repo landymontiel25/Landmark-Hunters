@@ -200,7 +200,7 @@ describe('Official Onboarding (Test tab)', () => {
   });
 
   // The logo over every step, as in the real flow (owner, 2026-12-11): the
-  // gold pin and the name, once, at the top of the step.
+  // owner's wordmark file (2026-12-16), once, at the top of the step.
   it('shows the Landmark Hunters logo at the top of every step, the end card too, and not on the map preview', async () => {
     const el = await render();
     const logo = () => el.querySelectorAll('.oo-logo');
@@ -209,8 +209,9 @@ describe('Official Onboarding (Test tab)', () => {
       expect(logo()).toHaveLength(1);
       const box = el.querySelector('.oo-fit-box');
       expect(box.firstElementChild.classList.contains('oo-logo')).toBe(true);
-      expect(logo()[0].querySelector('img').getAttribute('src')).toBe('/logo.png');
-      expect(logo()[0].textContent).toBe('Landmark Hunters');
+      expect(logo()[0].querySelectorAll('img')).toHaveLength(1);
+      expect(logo()[0].querySelector('img').getAttribute('src')).toBe('/brand/landmark-hunters-logo.png');
+      expect(logo()[0].textContent).toBe('');
       expect(logo()[0].getAttribute('aria-hidden')).toBe('true');
     }
     await click(button(el, 'Next step'));
