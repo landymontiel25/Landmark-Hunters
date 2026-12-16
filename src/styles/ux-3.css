@@ -905,7 +905,7 @@ button.back-sticky,
   height: 380px;
   overflow: hidden;
   border-radius: 14px;
-  background: var(--bg-primary, #07090d);
+  background: var(--bg-primary, #000000);
   pointer-events: none;
   /* Holds the screen's position: fixed pieces inside the frame. */
   transform: translateZ(0);
@@ -1019,7 +1019,7 @@ button.back-sticky,
 .fr-sheet {
   border-radius: 20px 20px 14px 14px;
   border: 1px solid var(--border-default);
-  background: var(--bg-elevated, #121722);
+  background: var(--bg-elevated, #141414);
   box-shadow: var(--shadow-float);
   padding: 16px;
   text-align: center;

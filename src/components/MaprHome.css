@@ -94,7 +94,7 @@
   padding: 0 0 0 9px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  background: #13181f;
+  background: #141414;
   font-size: 11px !important;
   cursor: pointer;
   box-sizing: border-box;
@@ -123,7 +123,7 @@
   list-style: none;
   border-radius: 12px;
   border: 1px solid var(--mui-line);
-  background: #11151f;
+  background: #141414;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
 }
 .mui-city-menu button {
@@ -146,7 +146,7 @@
   padding: 0;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #181e27;
+  background: #141414;
   font-size: 10.5px !important;
   font-weight: 500;
   cursor: pointer;
@@ -450,7 +450,7 @@
   padding: 0;
   border-radius: 9px;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  background: #141822;
+  background: #141414;
   overflow: hidden;
   scroll-snap-align: start;
   text-align: left;
@@ -705,7 +705,7 @@
   }
 }
 .mui-pin-hole {
-  fill: #0d1018;
+  fill: var(--mui-bg);
 }
 [data-theme='light'] .mui-pin-hole {
   fill: #ffffff;

@@ -1,11 +1,14 @@
 :root {
-  /* Mapr design system */
-  --bg-primary: #05070d;
-  --bg-secondary: #0a0d16;
-  --bg-elevated: #0c1020;
-  --bg-card: #0d111d;
-  --bg-card-hover: #131a2c;
-  --bg-input: #0a0d16;
+  /* Mapr design system. Dark surfaces are the design language's neutral
+     dark set (docs/design-language.md section 3): #000000 page, #141414
+     surface, #242424 line. No navy, so the page, html and body are one
+     black with no bands. */
+  --bg-primary: #000000;
+  --bg-secondary: #000000;
+  --bg-elevated: #141414;
+  --bg-card: #141414;
+  --bg-card-hover: #242424;
+  --bg-input: #141414;
   --mapr-blue: #c9971a;
   --mapr-blue-hover: #d6a526;
   --mapr-blue-active: #b3870f;
@@ -17,8 +20,8 @@
   --gold-ink: #1a1300;
   --gold-soft: rgba(201, 151, 26, 0.16);
   --gold-border: rgba(201, 151, 26, 0.55);
-  --surface-gradient: linear-gradient(160deg, #0e1730, #070a14 70%);
-  --text-primary: #eef1f8;
+  --surface-gradient: linear-gradient(160deg, #141414, #000000 70%);
+  --text-primary: #f5f5f5;
   --text-secondary: #a3aabd;
   --text-tertiary: #8991a6;
   --text-disabled: #515762;
@@ -40,7 +43,7 @@
      surface tone most controls and panels sit on; the page itself uses
      --color-bg. */
   --color-bg: var(--bg-primary);
-  --color-bg-rgb: 12, 16, 32;
+  --color-bg-rgb: 20, 20, 20;
   --color-bg-raised: var(--bg-elevated);
   --color-bg-card: var(--bg-card);
   --color-brass: var(--mapr-blue);
@@ -5281,7 +5284,7 @@ h2,
 }
 
 .app-header {
-  background: rgba(10, 13, 22, 0.92);
+  background: var(--bg-primary);
   border-color: var(--border-default);
 }
 
@@ -5300,7 +5303,7 @@ h2,
 .fixed-action-bar {
   max-width: 720px;
   margin: 0 auto;
-  background: rgba(10, 13, 22, 0.94);
+  background: var(--bg-primary);
   border-color: var(--border-default);
   border-radius: var(--radius-xl);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
@@ -5368,7 +5371,7 @@ h2,
   height: 66px;
   padding-bottom: 0;
   max-width: 560px;
-  background: rgba(10, 13, 22, 0.96);
+  background: var(--bg-primary);
   border: 1px solid var(--border-default);
   border-radius: 26px;
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(201, 151, 26, 0.06);
@@ -5408,7 +5411,7 @@ h2,
 
 /* The dark-first refresh above hard-codes near-black surfaces; without these
    light-theme counterparts, inputs/modals/popovers/the Mapr header render
-   dark-on-dark (dark text on a #0a0d16 background). */
+   dark-on-dark (dark text on a near-black background). */
 [data-theme='light'] .field input[type='text'],
 [data-theme='light'] .field input[type='email'],
 [data-theme='light'] .field input[type='password'],
@@ -5899,6 +5902,40 @@ h2,
 }
 .map-fullscreen .leaflet-control-attribution a {
   color: inherit;
+}
+
+/* Leaflet's own controls (the +/- zoom buttons and the credit strip) are
+   white in leaflet.css. In dark mode they take the neutral dark set
+   (design-language.md section 3) on every map. Colors only; sizes stay
+   Leaflet's. leaflet.css loads with each map's chunk, after this file, so
+   these rules carry html[data-theme='dark'] to win on specificity. */
+html[data-theme='dark'] .leaflet-bar {
+  border-color: var(--nl-line);
+}
+html[data-theme='dark'] .leaflet-bar a,
+html[data-theme='dark'] .leaflet-control-zoom a {
+  background-color: var(--nl-surface);
+  border-bottom-color: var(--nl-line);
+  color: var(--nl-text);
+}
+html[data-theme='dark'] .leaflet-bar a:hover,
+html[data-theme='dark'] .leaflet-bar a:focus {
+  background-color: var(--nl-line);
+}
+html[data-theme='dark'] .leaflet-bar a.leaflet-disabled {
+  background-color: var(--nl-surface);
+  color: rgba(245, 245, 245, 0.4);
+}
+html[data-theme='dark'] .leaflet-container .leaflet-control-attribution {
+  background: rgba(20, 20, 20, 0.8);
+  color: var(--nl-text);
+}
+html[data-theme='dark'] .leaflet-container .leaflet-control-attribution a {
+  color: inherit;
+}
+/* The full-screen Map keeps its quieter credit (above). */
+html[data-theme='dark'] .map-fullscreen .leaflet-control-attribution {
+  color: rgba(255, 255, 255, 0.55);
 }
 
 /* Holding a finger on the map (or anything over it) must not start the
@@ -7461,7 +7498,7 @@ html[data-theme] body .route-step .card.it-stop .it-stop-photo .landmark-thumb-w
   padding: 6px 14px 6px 6px;
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
   border-radius: 999px;
-  background: var(--bg-elevated, #141a2e);
+  background: var(--bg-elevated, #141414);
   color: var(--text-primary, #fff);
   font-size: 0.82rem;
   font-weight: 600;
@@ -7518,7 +7555,7 @@ html[data-theme] body .route-step .card.it-stop .it-stop-photo .landmark-thumb-w
   margin: 0;
   padding: 8px 14px;
   border-radius: 999px;
-  background: var(--bg-elevated, #141a2e);
+  background: var(--bg-elevated, #141414);
   color: var(--text-primary, #fff);
   font-size: 0.82rem;
   white-space: nowrap;
@@ -7739,7 +7776,7 @@ html[data-theme] body .route-step .card.it-stop .it-stop-photo .landmark-thumb-w
   padding: 10px;
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
   border-radius: 14px;
-  background: var(--bg-elevated, #141a2e);
+  background: var(--bg-elevated, #141414);
 }
 .mall-store-picker-panel input {
   width: 100%;
@@ -8140,7 +8177,7 @@ html[data-theme] body .route-step .card.it-stop .it-stop-photo .landmark-thumb-w
   align-items: center;
   justify-content: center;
   font-size: 1.3rem;
-  background: var(--surface-raised, #1d2540);
+  background: var(--surface-raised, #141414);
   border: 2px solid var(--text-primary, #fff);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
   transition: left 0.12s ease, border-color 0.12s ease;
