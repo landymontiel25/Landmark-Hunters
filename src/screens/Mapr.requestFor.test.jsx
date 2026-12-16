@@ -29,7 +29,7 @@ vi.mock('../lib/RatingsContext', () => ({
 // Google's answer per catalog landmark (a stop card's Google line).
 const googleAnswers = vi.hoisted(() => ({}));
 // Every lookup asked, as [landmark, options] (a card's own line passes
-// options; the Top rated order's lookups pass none).
+// `detail`; the Top rated order's lookups (useTopRatings) pass only a signal).
 const lookups = vi.hoisted(() => []);
 vi.mock('../lib/landmarkRatings', () => ({
   LOOKUP_DELAY_MS: 0,
@@ -337,8 +337,8 @@ describe('Closest and Top rated reorder the cards (owner, 2026-12-15)', () => {
     await submit();
     await settle();
   };
-  // The Top rated order's lookups (a card's own Google line passes options).
-  const orderLookups = () => lookups.filter(([, opts]) => opts === undefined).map(([l]) => l);
+  // The Top rated order's lookups (a card's own Google line passes `detail`).
+  const orderLookups = () => lookups.filter(([, opts]) => !opts || !('detail' in opts)).map(([l]) => l);
 
   it('asks Google for nothing until Top rated is picked, then only for that reply, with name and spot', async () => {
     lookups.length = 0;
