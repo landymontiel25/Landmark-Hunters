@@ -251,10 +251,14 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
   // 2026-12-15: a failure or a pause with a retry still due keeps the
   // shimmer (a real cap now pauses for minutes, not hours), so a busy
   // server never reads as "No photo yet".
+  // The label only fits a tile 96px or wider. A width that isn't a number
+  // ("100%", the planner's pick cards) fills its card, so it counts as wide;
+  // before 2026-12-16 it never did, and a definite none there was a bare tile.
   const none = place.missing || !placePhotoKey(source);
+  const wide = typeof w === 'number' ? w >= 96 : String(w).trim().endsWith('%') || !(parseFloat(w) < 96);
   return (
     <div ref={place.ref} className={`landmark-thumb landmark-thumb-fallback photo-tile ${none ? 'is-none' : 'is-pending'}`} style={style}>
-      {none && w >= 96 && <span className="no-image-label">No photo yet</span>}
+      {none && wide && <span className="no-image-label">No photo yet</span>}
     </div>
   );
 }

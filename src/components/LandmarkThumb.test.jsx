@@ -177,6 +177,35 @@ describe('LandmarkThumb', () => {
       expect(container.textContent).toContain('No photo yet');
     });
 
+    // 2026-12-16: the planner's pick cards size the photo width="100%"; a
+    // definite none there said nothing and looked like a blank tile.
+    it('a full-width tile (width="100%") says "No photo yet" on a definite none, and shimmers while pending', async () => {
+      const at = async (landmark) => {
+        const container = document.createElement('div');
+        await act(async () => createRoot(container).render(<LandmarkThumb landmark={landmark} width="100%" height={90} />));
+        return container;
+      };
+      const pending = await at(base);
+      expect(pending.querySelector('.photo-tile').classList.contains('is-pending')).toBe(true);
+      expect(pending.textContent).not.toContain('No photo yet');
+      googleMissing = true;
+      const none = await at(base);
+      googleMissing = false;
+      const tile = none.querySelector('.photo-tile');
+      expect(tile.classList.contains('is-none')).toBe(true);
+      expect(tile.classList.contains('is-pending')).toBe(false);
+      expect(none.textContent).toContain('No photo yet');
+    });
+
+    it('a small tile stays a plain tile on a definite none (no room for the label)', async () => {
+      googleMissing = true;
+      const container = document.createElement('div');
+      await act(async () => createRoot(container).render(<LandmarkThumb landmark={base} size={56} />));
+      googleMissing = false;
+      expect(container.querySelector('.photo-tile').classList.contains('is-none')).toBe(true);
+      expect(container.textContent).not.toContain('No photo yet');
+    });
+
     it("shows Google's photo of the place", async () => {
       googlePhoto = { url: 'https://lh3.googleusercontent.com/p', attributions: [{ name: 'Sam' }] };
       const container = await render(base);
