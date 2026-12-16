@@ -17,6 +17,7 @@ afterEach(() => {
   firestoreWrites.mockClear();
   document.body.style.overflow = '';
   document.querySelectorAll('.oof-full').forEach((n) => n.remove());
+  document.querySelectorAll('.fic').forEach((n) => n.remove());
 });
 
 // Apple's review prompt: the web answer by default, set per test.
@@ -174,6 +175,41 @@ async function toCheckin(el) {
 }
 
 describe('Official Onboarding (Test tab)', () => {
+  // The first itinerary celebration (2026-12-16): the lab shows it, once a
+  // run, and awards nothing (no ledger read, no server call, no write).
+  it('shows the first itinerary celebration once a run, awarding nothing', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+      throw new Error('the lab must not call the server');
+    });
+    const claim = vi.fn();
+    vi.doMock('../lib/firstItineraryBonus', async (orig) => ({ ...(await orig()), claimFirstItineraryBonus: claim }));
+    try {
+      const el = await render();
+      await toCheckin(el);
+      const c = [...document.querySelectorAll('[data-testid="first-itinerary-celebration"]')].at(-1);
+      expect(c.querySelector('h1').textContent).toBe('Congratulations on making your first itinerary');
+      expect(c.querySelector('.fic-points').textContent).toBe('+100 points');
+      expect(c.textContent).toContain("This is a test run, so nothing's awarded here.");
+      // The first tap while the buttons fade in only skips the animation.
+      await click(c.querySelector('.fic-body'));
+      await click([...c.querySelectorAll('button')].find((b) => b.textContent === 'Share my trip'));
+      await click([...c.querySelectorAll('button')].find((b) => b.textContent === 'Continue'));
+      expect(document.querySelector('[data-testid="first-itinerary-celebration"]')).toBeNull();
+      expect(el.textContent).toContain('Your first check-in');
+      expect(claim).not.toHaveBeenCalled();
+      // Nothing to the bonus endpoint (the lab's map tiles and photos may load).
+      expect(fetchSpy.mock.calls.filter(([u]) => String(u).includes('first-itinerary-bonus'))).toEqual([]);
+      expect(firestoreWrites).not.toHaveBeenCalled();
+      // Go Back to the plan and start again: not twice in a run.
+      await click([...el.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Go Back'));
+      await click(button(el, 'Start Your Visit'));
+      expect(document.querySelector('[data-testid="first-itinerary-celebration"]')).toBeNull();
+    } finally {
+      fetchSpy.mockRestore();
+      vi.doUnmock('../lib/firstItineraryBonus');
+    }
+  });
+
   it("lists the owner's 10 steps and Mapr Pro's 3 in order, with the shared controls", async () => {
     const el = await render();
     expect([...el.querySelectorAll('.lab-step')].map((b) => b.textContent)).toEqual([

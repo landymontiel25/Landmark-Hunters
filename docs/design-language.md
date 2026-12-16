@@ -320,6 +320,29 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   `src/lib/useBarBend.js`; passive listeners, transform only, will-change
   only while pressed. Reduced motion: no bend and no scale, the pressed
   tab dims instead.
+- **First itinerary celebration (owner exception, 2026-12-16):** Quiet
+  says still, but the owner asked for a BIG celebration when someone
+  finishes planning their first itinerary in onboarding, like a level-up.
+  `src/components/FirstItineraryCelebration.jsx` (CSS in
+  `FirstItineraryCelebration.css`, words in `firstItineraryCopy.js`) covers
+  the screen after "Start Your Visit": "Congratulations on making your
+  first itinerary", "+100 points" in a gold-soft pill, Mapr's share push
+  and "Share my trip" / "Not now". Numbered gold trip pins, gold dots and
+  black bars burst out from the middle (1,000 ms, up to 150 ms staggered),
+  the headline springs in (damping 0.72, response 0.5, sampled into
+  `linear()`, at most 900 ms; the one other place with give) and the
+  points pop (to 1.12 and back, 420 ms from 220 ms). Mapr's line and the
+  buttons fade up by 520 ms; a tap on a button before 400 ms only skips
+  to the end state, so nothing unseen is ever hit. It shows only once the
+  server has paid (or held) the +100, at most 1.5 s after the tap. The
+  headline takes focus for VoiceOver with no focus ring. CSS
+  keyframes, transform and opacity only, no filter, no motion library;
+  plays once, everything still by 1.15 s. A tap anywhere jumps to the end
+  state (every piece's resting style is its end state). Only once per
+  account, never on a restart; the Test tab's lab shows it and awards
+  nothing. Reduced motion: no burst, the same end state fades in over
+  150 ms (it overrides the global 0.01ms rule on purpose, like the icon
+  swap).
 - **Tab switch:** instant, as on iOS. Each tab keeps its own screen, scroll
   and stack.
 - **Push and back:** the new screen springs in from the right (damping 1,
@@ -476,8 +499,8 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   100 ms); daily actions are small and quick (200 ms or less); a big move
   is only for a rare moment (a check-in, a level-up, the first Select All
   zoom), and even then nothing loops forever: a pulse runs two or three
-  times and stops. The two owner exceptions above (pill stretch, bar bend)
-  stand.
+  times and stops. The owner exceptions above (pill stretch, bar bend,
+  the first itinerary celebration) stand.
 
   | What | Before | After |
   | --- | --- | --- |
@@ -612,5 +635,5 @@ Use these before making a new one. Each has a class in `NewUILab.css`.
       prices, hours, opinion words; every fact has a source.
 - [ ] At most one Mapr line; Mapr's words follow section 9.
 - [ ] Text on photos is white on the dark gradient.
-- [ ] Nothing moves on its own except the Mapr spark; reduced motion respected.
+- [ ] Nothing moves on its own except the Mapr spark (and the owner's exceptions in Motion, like the first itinerary celebration); reduced motion respected.
 - [ ] Screenshotted in light and dark mode.

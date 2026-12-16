@@ -2,6 +2,7 @@ import { FieldPath } from 'firebase-admin/firestore';
 import { STATS_MAX_DOCS, STATS_PAGE_SIZE } from '../../src/lib/statsConstants.js';
 import { TIP_SURFACE } from '../../src/lib/maprConstants.js';
 import { WOULD_RETURN } from '../../src/lib/ratingFlow.js';
+import { anonymousUids } from './referralBonus.js';
 
 // Reads what the admin stats and the study summary need, with the Admin SDK
 // (which bypasses Firestore rules), in bounded batches. Each collection is
@@ -41,7 +42,18 @@ export async function readAll(baseQuery, pick, { pageSize = STATS_PAGE_SIZE, max
 
 const parentId = (d) => d.ref?.parent?.parent?.id ?? null;
 
-export async function loadStatsData(db) {
+// The Auth lookup the referral rows need (guests who never signed up are
+// left out); tests pass their own, the jobs get the Admin one.
+async function defaultAuth() {
+  try {
+    const { adminAuth } = await import('./firebaseAdmin.js');
+    return await adminAuth();
+  } catch {
+    return null;
+  }
+}
+
+export async function loadStatsData(db, { auth } = {}) {
   const truncated = [];
   const take = async (name, query, pick) => {
     const r = await readAll(query, pick);
@@ -174,5 +186,15 @@ export async function loadStatsData(db) {
   // kept apart too, so the Feed's mix never moves a Mapr metric.
   const feedImpressions = recommendationLog.filter((r) => r.surface === 'feed');
   const picks = recommendationLog.filter((r) => r.surface !== TIP_SURFACE && r.surface !== 'feed');
-  return { users, openDays, reviews, pickFeedback, recommendationLog: picks, tipImpressions, feedImpressions, tips, follows, checkins, referrals, placeScores, tasteHistory, truncated };
+  // A referral is recorded as a new guest starts (2026-12-16), so the
+  // referral coefficient counts only the ones whose account signed up: guests
+  // are left out (anonymousUids). Without an Auth lookup, all count, as
+  // before, and `truncated` says the guest filter didn't run.
+  let friends = referrals;
+  if (referrals.length) {
+    const guests = await anonymousUids(auth === undefined ? await defaultAuth() : auth, [...new Set(referrals.map((r) => r.referredUid).filter(Boolean))]);
+    if (guests) friends = referrals.filter((r) => !guests.has(r.referredUid));
+    else truncated.push('referrals (guest filter)');
+  }
+  return { users, openDays, reviews, pickFeedback, recommendationLog: picks, tipImpressions, feedImpressions, tips, follows, checkins, referrals: friends, placeScores, tasteHistory, truncated };
 }

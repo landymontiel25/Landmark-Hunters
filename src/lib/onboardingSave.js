@@ -63,12 +63,26 @@ export async function saveOnboardingProgress(uid, patch) {
 // account that ended without finishing stops counting as "new" (which would
 // pull it back into the flow every time Profile opens) and becomes an
 // account with onboarding still to do: notification and banner, no lock.
-export async function endOnboardingFlow(uid, { complete, isNew }) {
+//
+// keepBonusTrip: the trip whose first itinerary bonus the server hasn't
+// answered for yet (api/first-itinerary-bonus.js checks a saved trip). Its
+// stop ids (up to 10) are kept in firstItineraryTrip, so deleting the progress never
+// loses an owed bonus; the next launch asks again and then drops it
+// (lib/firstItineraryBonus.js retryPendingFirstItineraryBonus).
+export async function endOnboardingFlow(uid, { complete, isNew, keepBonusTrip = null }) {
   if (!db || !uid) return;
+  // At most 10 (firestore.rules firstItineraryTrip): one is all the server needs.
+  const stops = Array.isArray(keepBonusTrip?.stops)
+    ? keepBonusTrip.stops
+        .filter((s) => typeof s?.id === 'string' && s.id.length >= 1 && s.id.length <= 200)
+        .slice(0, 10)
+        .map((s) => ({ id: s.id }))
+    : [];
   await setDoc(
     doc(db, 'users', uid),
     {
       onboardingProgress: deleteField(),
+      ...(stops.length ? { firstItineraryTrip: { stops } } : {}),
       ...(complete ? { onboardingVersion: ONBOARDING_VERSION } : {}),
       ...(!complete && isNew ? { onboardingSource: 'signup-skipped' } : {}),
     },

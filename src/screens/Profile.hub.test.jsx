@@ -55,7 +55,7 @@ async function render({ profile: extra = {}, badges = true, claimedMap = { a: tr
   vi.doMock('../lib/RatingsContext', () => ({ useRatings: () => ratingsValue }));
   vi.doMock('../lib/soloStreaks', () => ({ subscribeMySoloStreak: () => () => {} }));
   vi.doMock('../lib/useCheckIn', () => ({ useCheckIn: () => checkInValue }));
-  vi.doMock('../lib/referrals', async () => ({ ...(await vi.importActual('../lib/referrals')), claimMyReferralBonuses: vi.fn(async () => {}), countMyReferrals: vi.fn(async () => ({ joined: 0 })) }));
+  vi.doMock('../lib/referrals', async () => ({ ...(await vi.importActual('../lib/referrals')), claimMyReferralBonuses: vi.fn(async () => {}), claimMyReferrals: vi.fn(async () => ({ results: [], joined: null, paid: null })), countMyReferrals: vi.fn(async () => ({ joined: 0 })) }));
   // The public users doc, where Edit Profile saves the home city and travel
   // preferences (the private "where's home" must never show here).
   vi.doMock('../lib/friends', async () => ({ ...(await vi.importActual('../lib/friends')), getUserProfile: vi.fn(async () => publicDoc) }));

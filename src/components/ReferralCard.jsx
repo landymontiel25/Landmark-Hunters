@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { REFERRAL_BONUS_POINTS, countMyReferrals, referralLink, claimMyReferralBonuses, referralNeed } from '../lib/referrals';
+import { REFERRER_BONUS_POINTS, REFERRED_BONUS_POINTS, referralLink, claimMyReferrals, referralNeed } from '../lib/referrals';
 import PhoneVerify from './PhoneVerify';
 
 // Profile's invite card: your link, Share and Copy, and how many friends
@@ -12,21 +12,27 @@ export default function ReferralCard({ uid, myUsername }) {
     ? `I'm on Landmark Hunters. Come join me! My name is ${myUsername}.`
     : `I'm on Landmark Hunters. Come join me!`;
 
+  // One server call (api/referral-claim) answers both: what the server still
+  // needs before it pays you both (a verified phone, then a verified
+  // check-in), and how many friends joined through your link (friends still
+  // a guest left out). Asked again after a phone is verified.
+  const [need, setNeed] = useState(null);
+  const recheck = () =>
+    claimMyReferrals(uid).then((r) => {
+      setNeed(referralNeed(r.results));
+      setCounts({ joined: r.joined, paid: r.paid });
+    });
   useEffect(() => {
-    let live = true;
     if (!uid) return undefined;
-    countMyReferrals(uid).then((c) => live && setCounts(c));
+    let live = true;
+    claimMyReferrals(uid).then((r) => {
+      if (!live) return;
+      setNeed(referralNeed(r.results));
+      setCounts({ joined: r.joined, paid: r.paid });
+    });
     return () => {
       live = false;
     };
-  }, [uid]);
-  // Joined through a friend's link: what the server still needs before it
-  // pays you both (a verified phone, then a verified check-in).
-  const [need, setNeed] = useState(null);
-  const recheck = () => claimMyReferralBonuses(uid).then((r) => setNeed(referralNeed(r)));
-  useEffect(() => {
-    if (!uid) return;
-    claimMyReferralBonuses(uid).then((r) => setNeed(referralNeed(r)));
   }, [uid]);
 
   const copy = async () => {
@@ -51,12 +57,14 @@ export default function ReferralCard({ uid, myUsername }) {
     copy();
   };
 
-  const joined = counts?.joined || 0;
+  // Unknown (offline, a guest, the lookup failed): no count line at all,
+  // never a 0.
+  const joined = Number.isFinite(counts?.joined) ? counts.joined : null;
   return (
     <section className="rf-card" aria-label="Invite friends">
       <h2 className="rf-title">Invite friends</h2>
       <p className="rf-sub">
-        You and your friend each get {REFERRAL_BONUS_POINTS} points once they sign up with your link, verify their phone number and check in somewhere.
+        You get {REFERRER_BONUS_POINTS} points for each new friend who signs up with your link, verifies their phone number and checks in somewhere. They get {REFERRED_BONUS_POINTS}.
       </p>
       <div className="rf-link" data-testid="rf-link">{url.replace(/^https:\/\//, '')}</div>
       <div className="rf-actions">
@@ -65,13 +73,13 @@ export default function ReferralCard({ uid, myUsername }) {
       </div>
       {need === 'phone' && (
         <div className="rf-need">
-          <p className="rf-sub">You joined with a friend&apos;s link. Verify your phone number to unlock {REFERRAL_BONUS_POINTS} points for each of you.</p>
+          <p className="rf-sub">You joined with a friend&apos;s link. Verify your phone number to unlock your {REFERRED_BONUS_POINTS} points, and your friend&apos;s {REFERRER_BONUS_POINTS}.</p>
           <PhoneVerify onDone={recheck} />
         </div>
       )}
-      {need === 'checkin' && <p className="rf-sub rf-need">Check in at any place to unlock your {REFERRAL_BONUS_POINTS} points, and your friend&apos;s.</p>}
+      {need === 'checkin' && <p className="rf-sub rf-need">Check in at any place to unlock your {REFERRED_BONUS_POINTS} points, and your friend&apos;s {REFERRER_BONUS_POINTS}.</p>}
       {need === 'phone-used' && <p className="rf-sub rf-need">That phone number already unlocked a referral bonus.</p>}
-      {joined > 0 && (
+      {joined != null && joined > 0 && (
         <p className="rf-count">
           {joined} {joined === 1 ? 'friend has' : 'friends have'} joined with your link.
         </p>

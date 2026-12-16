@@ -42,7 +42,7 @@ async function render() {
   vi.doMock('../lib/RatingsContext', () => ({ useRatings: () => ratingsValue }));
   vi.doMock('../lib/soloStreaks', () => ({ subscribeMySoloStreak: () => () => {} }));
   vi.doMock('../lib/useCheckIn', () => ({ useCheckIn: () => checkInValue }));
-  vi.doMock('../lib/referrals', async () => ({ ...(await vi.importActual('../lib/referrals')), claimMyReferralBonuses: vi.fn(async () => {}) }));
+  vi.doMock('../lib/referrals', async () => ({ ...(await vi.importActual('../lib/referrals')), claimMyReferralBonuses: vi.fn(async () => {}), claimMyReferrals: vi.fn(async () => ({ results: [], joined: null, paid: null })) }));
   vi.doMock('../components/CheckinsGallery', () => ({ default: () => null }));
   vi.doMock('../lib/firstLaunch', () => ({ markFirstRunDone: vi.fn(), isFirstRunActive: () => false }));
   vi.doMock('./Onboarding', () => ({ default: () => <p>ONBOARDING FLOW</p> }));

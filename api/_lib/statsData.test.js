@@ -62,4 +62,23 @@ describe('loadStatsData', () => {
     // Only the ratingFlow ids ('yes' | 'probably-not' | 'never-again') are kept.
     expect(reviews[2].wouldReturn).toBe(null);
   });
+
+  it('counts only referrals whose account signed up: guests who never did are left out (2026-12-16)', async () => {
+    const docsFor = (name) =>
+      name === 'referrals'
+        ? [
+            { id: 'f1', data: () => ({ referrerUid: 'a', referredUid: 'f1' }) },
+            { id: 'g1', data: () => ({ referrerUid: 'a', referredUid: 'g1' }) },
+          ]
+        : [];
+    const query = (docs) => ({ orderBy: () => query(docs), limit: () => query(docs), startAfter: () => query([]), get: async () => ({ docs }) });
+    const db = { collection: (n) => query(docsFor(n)), collectionGroup: (n) => query(docsFor(n)) };
+    const auth = { getUsers: async (ids) => ({ users: ids.map(({ uid }) => ({ uid, isAnonymous: uid.startsWith('g') })) }) };
+    const out = await loadStatsData(db, { auth });
+    expect(out.referrals).toEqual([{ referrerUid: 'a', referredUid: 'f1' }]);
+    // No Auth lookup: every referral counts, as before, and it says so.
+    const none = await loadStatsData(db, { auth: null });
+    expect(none.referrals).toHaveLength(2);
+    expect(none.truncated).toContain('referrals (guest filter)');
+  });
 });

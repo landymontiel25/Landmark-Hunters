@@ -97,6 +97,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const releaseAskedRef = useRef(new Set());
+  const bonusAskedRef = useRef(new Set());
 
   useEffect(() => {
     if (!firebaseEnabled) {
@@ -116,6 +117,16 @@ export function AuthProvider({ children }) {
       // (offline, say): once per app start, ask the server again when this
       // device's marker says so, or the account's own check-ins still show
       // one held (one-doc query; guestPayouts.js).
+      // A first itinerary bonus onboarding ended without an answer for
+      // (lib/firstItineraryBonus.js): asked again once per app start while
+      // this device's marker says so; the kept trip goes once it's answered.
+      if (u && !bonusAskedRef.current.has(u.uid)) {
+        bonusAskedRef.current.add(u.uid);
+        const uid = u.uid;
+        import('./firstItineraryBonus')
+          .then((m) => (m.firstItineraryPending(uid) ? m.retryPendingFirstItineraryBonus(uid) : null))
+          .catch(() => {});
+      }
       if (u && !u.isAnonymous && !releaseAskedRef.current.has(u.uid)) {
         const uid = u.uid;
         releaseAskedRef.current.add(uid);
@@ -158,6 +169,11 @@ export function AuthProvider({ children }) {
       const cred = await signInAnonymously(auth);
       markNewSignup(cred.user.uid).catch(() => {});
       markGuestPayoutsPending(cred.user.uid);
+      // A new guest is a new account: an invite link that brought it here
+      // is recorded now, next to the account's creation time (the server
+      // pays only a genuinely new account, api/_lib/referralBonus.js).
+      // Nothing pays until the guest signs up.
+      recordReferralIfPending(cred.user).catch(() => {});
       return cred.user;
     })().finally(() => {
       guestStartRef.current = null;
@@ -260,8 +276,13 @@ export function AuthProvider({ children }) {
       }
       const result = await signInWithPopup(auth, provider);
       const isNewUser = !!getAdditionalUserInfo(result)?.isNewUser;
-      if (isNewUser) markNewSignup(result.user.uid).catch(() => {});
-      recordReferralIfPending(result.user).catch(() => {});
+      // Only a new account came in through a share: signing into one that
+      // already existed records no referral (the server refuses old
+      // accounts too, api/_lib/referralBonus.js).
+      if (isNewUser) {
+        markNewSignup(result.user.uid).catch(() => {});
+        recordReferralIfPending(result.user).catch(() => {});
+      }
       return { user: result.user, isNewUser };
     } catch (err) {
       console.error('Google Sign-In error:', err.code, err.message);
@@ -299,11 +320,12 @@ export function AuthProvider({ children }) {
       }
       const result = native ? await signInWithCredential(auth, nativeCred.credential) : await signInWithPopup(auth, appleWebProvider());
       const isNewUser = !!getAdditionalUserInfo(result)?.isNewUser;
+      // A referral only for a new account, as with Google.
       if (isNewUser) {
         markNewSignup(result.user.uid).catch(() => {});
         await saveAppleName(result.user, nativeCred?.displayName);
+        recordReferralIfPending(result.user).catch(() => {});
       }
-      recordReferralIfPending(result.user).catch(() => {});
       return { user: result.user, isNewUser };
     } catch (err) {
       console.error('Apple Sign-In error:', err?.code, err?.message);

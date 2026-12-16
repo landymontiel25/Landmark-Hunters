@@ -19,6 +19,7 @@ import { planStops, planSummary, durationLabel } from '../lib/planBuilder';
 import { FitPhaseContext, useFitPhase, useFitToScreen } from '../lib/useFitToScreen';
 import { preloadOnboardingChunks, signupTourChunk } from '../lib/onboardingChunks';
 import LoadPiece from '../components/LoadPiece';
+import FirstItineraryCelebration from '../components/FirstItineraryCelebration';
 import { usePulseOnChange } from '../lib/pulse';
 import { HEARD_FROM, cleanHeardFromOther } from '../lib/heardFromOptions';
 import { OO_TABS, PLAN_OO_IDS, PLAN_TO_OO, PRO_OO_IDS, SAY, cityById, cityName, emphasizeEveryTime } from './officialOnboardingSteps';
@@ -40,7 +41,15 @@ import './OfficialOnboardingFlow.css';
 //   steps           the ids this run goes through (flowSteps)
 //   onStep(id, why) move to a step
 //   trip            the planner's trip once "Start Your Visit" is tapped
-//   onTripStart(t)  "Start Your Visit": save it (real) or log it (lab)
+//   onTripStart(t)  "Start Your Visit": save it (real) or log it (lab).
+//                   The real host returns { celebration: Promise<boolean> }:
+//                   true when the server paid (or held) the account's first
+//                   itinerary +100 soon enough. Then the first itinerary
+//                   celebration shows over the check-in until its "Not now"
+//                   (FirstItineraryCelebration.jsx). The lab shows it on its
+//                   first start in a run and pays nothing.
+//   username        the account's @username, for the celebration's share
+//                   link (none for a guest: the app's link instead)
 //   onHome(cityId)  save the hometown; returns a promise. Only once it
 //                   resolves (within HOME_SAVE_MS) does Mapr say it'll
 //                   remember it (SAY.homeSaved); a rejection, a timeout or
@@ -493,6 +502,7 @@ function FlowStep({
   proProducts = null,
   phoneNeeded = false,
   onPhoneVerified,
+  username = null,
 }) {
   const lab = mode === 'lab';
   // What the lab's end card lists; the real flow saves as it goes instead.
@@ -503,6 +513,14 @@ function FlowStep({
   const [startedAt, setStartedAt] = useState(null);
   const checkinTitleRef = useRef(null);
   usePulseOnChange(checkinTitleRef, startedAt);
+  // The first itinerary celebration ({ city }) while it shows. The lab's
+  // shows once a run.
+  const [celebration, setCelebration] = useState(null);
+  const labCelebrated = useRef(false);
+  const endCelebration = () => {
+    note('First itinerary celebration: on to the check-in');
+    setCelebration(null);
+  };
   const [home, setHome] = useState(null);
   // A picked city that isn't in the app yet ({ cityKey, cityLabel, country }).
   const [homeRequest, setHomeRequest] = useState(null);
@@ -588,9 +606,22 @@ function FlowStep({
             if (oo && oo !== step) onStep(oo, `Planner: ${id}`);
           }}
           onStart={(t) => {
-            onTripStart?.(t);
+            const started = onTripStart?.(t);
             setStartedAt(Date.now());
             note(`Start Your Visit: ${t.name}, ${t.stops.length} stops${lab ? ' (not saved)' : ''}`);
+            const city = t.cityLabel ? cityName({ label: t.cityLabel }) : null;
+            if (lab) {
+              if (!labCelebrated.current) {
+                labCelebrated.current = true;
+                setCelebration({ city });
+                note('First itinerary celebration (lab: nothing awarded)');
+              }
+            } else {
+              // Only once the server said paid or held (the host decides).
+              Promise.resolve(started?.celebration).then((yes) => {
+                if (yes === true) setCelebration({ city });
+              });
+            }
             go('checkin', 'Started the visit');
           }}
           onClose={onQuit}
@@ -602,36 +633,41 @@ function FlowStep({
 
   if (step === 'checkin') {
     return (
-      <TripCheckinStep
-        // Onboarding only: "at the place" held steady, the fixed slot with
-        // its reason line, a map framed once (owner, 2026-12-16).
-        steady
-        className="nav-clear oof-fit"
-        titleRef={checkinTitleRef}
-        mode={mode}
-        trip={trip}
-        uid={uid}
-        guest={guest}
-        pretendAtPlace={pretendHere}
-        first
-        showReviewAsk
-        note={note}
-        // This run's win, back from the summary (after a restart too: the
-        // progress keeps it) or after Go Back to the plan and "Start Your
-        // Visit" again: "Checked In!" again, never a second check-in asked
-        // for. A run saved before the win itself was kept has only its
-        // points: "Checked In!" with those.
-        initialWin={result.win || (winPoints > 0 ? { place: { id: null, name: '', regionId: trip?.regionId || null }, points: winPoints } : null)}
-        onWon={(win) => {
-          setResult((r) => (r.win ? r : { ...r, win }));
-          onWon?.(win);
-        }}
-        onDone={({ why }) => go('commit', why)}
-        onSkip={(why) => go('commit', why)}
-        onPlanTrip={(why) => go('city', why)}
-        onClose={onQuit}
-        onGoBack={back}
-      />
+      <>
+        {celebration && (
+          <FirstItineraryCelebration guest={guest} username={username} city={celebration.city} lab={lab} note={note} onDone={endCelebration} />
+        )}
+        <TripCheckinStep
+          // Onboarding only: "at the place" held steady, the fixed slot with
+          // its reason line, a map framed once (owner, 2026-12-16).
+          steady
+          className="nav-clear oof-fit"
+          titleRef={checkinTitleRef}
+          mode={mode}
+          trip={trip}
+          uid={uid}
+          guest={guest}
+          pretendAtPlace={pretendHere}
+          first
+          showReviewAsk
+          note={note}
+          // This run's win, back from the summary (after a restart too: the
+          // progress keeps it) or after Go Back to the plan and "Start Your
+          // Visit" again: "Checked In!" again, never a second check-in asked
+          // for. A run saved before the win itself was kept has only its
+          // points: "Checked In!" with those.
+          initialWin={result.win || (winPoints > 0 ? { place: { id: null, name: '', regionId: trip?.regionId || null }, points: winPoints } : null)}
+          onWon={(win) => {
+            setResult((r) => (r.win ? r : { ...r, win }));
+            onWon?.(win);
+          }}
+          onDone={({ why }) => go('commit', why)}
+          onSkip={(why) => go('commit', why)}
+          onPlanTrip={(why) => go('city', why)}
+          onClose={onQuit}
+          onGoBack={back}
+        />
+      </>
     );
   }
 

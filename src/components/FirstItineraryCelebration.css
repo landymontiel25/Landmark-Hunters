@@ -1,0 +1,231 @@
+/* The first itinerary celebration (FirstItineraryCelebration.jsx). The
+   owner's big moment (docs/design-language.md, Motion: owner exception,
+   2026-12-16). Transform and opacity only, no filters, no layout
+   properties; CSS keyframes, no motion library. Every piece's resting style
+   is its end state, so a skip (data-skipped: animation none) or the global
+   Reduce Motion rule (theme.css: 0.01ms) lands on it at once. Timeline:
+   headline 0 to 520 ms (spring), "+100 points" 220 to 640 ms, Mapr's line
+   and the buttons 280 to 520 ms, the burst 0 to 1,150 ms. */
+
+.fic {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  text-align: center;
+  --fic-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.fic-body {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+/* Focused on open (tabIndex -1) so VoiceOver starts at it; that focus
+   draws no ring (.oof :focus-visible would). The buttons keep theirs. */
+.fic .fic-title:focus,
+.fic .fic-title:focus-visible {
+  outline: none;
+}
+
+.fic-title {
+  margin: 0;
+  font-size: 32px;
+  line-height: 1.188;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  outline: none;
+  animation: fic-title-in var(--fic-spring-ms, 520ms) var(--fic-spring, cubic-bezier(0.34, 1.36, 0.64, 1)) both;
+}
+
+.fic-points {
+  display: inline-block;
+  margin: 16px 0 0;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: var(--nl-gold-soft, rgba(201, 151, 26, 0.12));
+  color: var(--oof-gold-text, #8a6512);
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  animation: fic-pop 420ms var(--fic-ease-out) 220ms both;
+}
+
+.fic-note {
+  margin: 10px 0 0;
+  font-size: 15px;
+  line-height: 1.467;
+  animation: fic-rise 240ms var(--fic-ease-out) 280ms both;
+}
+
+.fic-after {
+  margin-top: 24px;
+  text-align: left;
+  animation: fic-rise 240ms var(--fic-ease-out) 280ms both;
+}
+.fic .fic-after .nl-mapr {
+  margin: 0 0 16px;
+}
+
+.fic-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fic-status {
+  min-height: 20px;
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.385;
+  text-align: center;
+}
+
+/* The burst, from the middle of the screen, a little above center where
+   the headline sits. Each piece rests invisible at its landing point. */
+.fic-burst {
+  position: absolute;
+  top: 34%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.fic-piece {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) rotate(var(--r));
+  animation: fic-burst 1000ms var(--fic-ease-out) var(--d, 0ms) both;
+}
+.fic-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--oof-gold, #c9971a);
+  color: var(--oof-gold-ink, #1a1300);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.fic-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--oof-gold, #c9971a);
+}
+.fic-bar {
+  width: 5px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--oof-text, #0a0a0a);
+}
+
+@keyframes fic-burst {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.3);
+  }
+  12% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) rotate(var(--r)) scale(1);
+  }
+}
+
+@keyframes fic-title-in {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fic-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fic-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fic-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* A tap anywhere: the end state at once. */
+.fic[data-skipped] .fic-title,
+.fic[data-skipped] .fic-points,
+.fic[data-skipped] .fic-note,
+.fic[data-skipped] .fic-after,
+.fic[data-skipped] .fic-piece {
+  animation: none;
+}
+
+/* The calm version (Reduce Motion): no burst, nothing moves; the end state
+   fades in over 150 ms. */
+.fic[data-calm] .fic-title,
+.fic[data-calm] .fic-points,
+.fic[data-calm] .fic-note,
+.fic[data-calm] .fic-after {
+  animation: none;
+}
+.fic[data-calm] {
+  animation: fic-fade 150ms ease-out both;
+}
+.fic[data-calm][data-skipped] {
+  animation: none;
+}
+
+/* The global rule (theme.css) cuts every animation to 0.01ms with
+   !important. This more specific !important keeps the calm fade at 150 ms,
+   on purpose, like the icon swap's crossfade (motion-iconswap.css). */
+@media (prefers-reduced-motion: reduce) {
+  .fic[data-calm]:not([data-skipped]) {
+    animation-duration: 150ms !important;
+  }
+}

@@ -195,11 +195,20 @@ export function fakeDb(initial = {}) {
   }
   function batch() {
     const ops = [];
+    // create(): like the Admin SDK, ALREADY_EXISTS if the doc is there when
+    // the write commits, and then nothing in the batch is written.
+    const creates = [];
     return {
+      create: (r, d) => {
+        creates.push(r.path);
+        ops.push(() => setDoc(r.path, d));
+      },
       set: (r, d, o) => ops.push(() => setDoc(r.path, d, o)),
       update: (r, d) => ops.push(() => updateDoc(r.path, d)),
       delete: (r) => ops.push(() => r.delete()),
       commit: async () => {
+        const taken = creates.find((p) => docs[p] !== undefined);
+        if (taken) throw Object.assign(new Error(`Document already exists: ${taken}`), { code: 6 });
         for (const f of ops) await f();
       },
     };
@@ -227,6 +236,10 @@ export function fakeDb(initial = {}) {
       const tx = {
         get: async (x) => (typeof x.where === 'function' && !x.path ? x.get() : x.get()),
         getAll: async (...refs) => Promise.all(refs.map((r) => r.get())),
+        create: (r, d) => {
+          b.create(r, d);
+          return tx;
+        },
         set: (r, d, o) => {
           b.set(r, d, o);
           return tx;

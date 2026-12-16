@@ -177,6 +177,31 @@ describe('guest accounts', () => {
     expect(markNewSignup).toHaveBeenCalledWith('G');
   });
 
+  it('a returning Google sign-in records no referral; a new Google account does (2026-12-16)', async () => {
+    let isNewUser = false;
+    const old = { uid: 'OLD' };
+    const { probe, calls } = await setup({ GoogleAuthProvider: class { addScope() {} }, signInWithPopup: vi.fn(async () => ({ user: old })), getAdditionalUserInfo: () => ({ isNewUser }) });
+    await act(async () => probe.ctx.signInWithGoogle());
+    expect(calls.recordReferralIfPending).not.toHaveBeenCalled();
+    isNewUser = true;
+    await act(async () => probe.ctx.signInWithGoogle());
+    expect(calls.recordReferralIfPending).toHaveBeenCalledWith(old);
+  });
+
+  it('startGuest records a pending referral for the new guest account', async () => {
+    const anon = { uid: 'G', isAnonymous: true };
+    let fbRef;
+    const { fb, probe, calls } = await setup({
+      signInAnonymously: vi.fn(async () => {
+        fbRef.auth.currentUser = anon;
+        return { user: anon };
+      }),
+    });
+    fbRef = fb;
+    await act(async () => probe.ctx.startGuest());
+    expect(calls.recordReferralIfPending).toHaveBeenCalledWith(anon);
+  });
+
   it('startGuest marks this device as holding guest points', async () => {
     const anon = { uid: 'G', isAnonymous: true };
     let fbRef;
@@ -189,6 +214,16 @@ describe('guest accounts', () => {
     fbRef = fb;
     await act(async () => probe.ctx.startGuest());
     expect(calls.markGuestPayoutsPending).toHaveBeenCalledWith('G');
+  });
+
+  it('app start: a first itinerary bonus left without an answer is asked again, once per start', async () => {
+    const retry = vi.fn(async () => null);
+    const { signIn } = await setup({}, { './firstItineraryBonus': { firstItineraryPending: (uid) => uid === 'P', retryPendingFirstItineraryBonus: retry } });
+    await signIn({ uid: 'P', isAnonymous: false, email: 'a@b.co' });
+    await signIn({ uid: 'P', isAnonymous: false, email: 'a@b.co' });
+    await act(async () => {});
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(retry).toHaveBeenCalledWith('P');
   });
 
   it('app start: a linked account with held guest points on this device asks for them once', async () => {
@@ -733,6 +768,13 @@ describe('signInWithApple', () => {
     expect(scopes).toEqual(['email', 'name']);
     expect(linkWithPopup).not.toHaveBeenCalled();
     expect(result).toEqual({ user: u, isNewUser: false });
+  });
+
+  it('web: signing into an Apple account that already existed records no referral (2026-12-16)', async () => {
+    const { OAuthProvider } = makeOAuth();
+    const { probe, calls } = await setup({ OAuthProvider, signInWithPopup: vi.fn(async () => ({ user: { uid: 'OLD' } })), getAdditionalUserInfo: () => ({ isNewUser: false }) });
+    await act(async () => probe.ctx.signInWithApple());
+    expect(calls.recordReferralIfPending).not.toHaveBeenCalled();
   });
 
   it('web: a guest links with the popup; an Apple ID already in use signs into that account', async () => {

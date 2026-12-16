@@ -89,7 +89,8 @@ scored per request, no puzzles. The web app attaches its token as
      should show none.
 4. **The points endpoints first** (anti-farming item 5): every endpoint that
    pays points (verify-checkin, landmark-bonus, mission-answer, photo-bonus,
-   referral-claim, both day-closes, both freezes, recovery mission) checks
+   referral-claim, first-itinerary-bonus, both day-closes, both freezes,
+   recovery mission) checks
    App Check under its own switch `APP_CHECK_POINTS_MODE` (default enforce
    since 2026-11-23; `monitor` or `off` in Vercel backs it out).
 5. **Enforce**: on since 2026-11-23. The iOS app sends App Attest tokens
