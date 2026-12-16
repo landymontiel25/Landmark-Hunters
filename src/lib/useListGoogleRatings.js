@@ -12,8 +12,9 @@ import { RATINGS_FLAGS, googleAnswerProps } from './ratingSources';
 // 'off' when the cards' ratings switch is off (RATINGS_FLAGS.cardLine) or
 // the place can't be looked up; 'signedOut' when nothing was asked because
 // you're signed out; 'failed' (the line shows nothing) when the lookup
-// failed, or had no answer by the end of the wait (a placeholder never stays
-// forever; an answer that lands later still replaces it).
+// failed for good. A place with no answer by the end of the wait stays
+// 'loading': its lookup is still being asked again (2026-12-15,
+// landmarkRatings.js), and its answer replaces the placeholder when it lands.
 export function useListGoogleRatings(list, { enabled = true, flags = RATINGS_FLAGS } = {}) {
   const on = enabled && flags.cardLine;
   const { google, live, ready } = useTopRatings(list || [], on);
@@ -21,7 +22,7 @@ export function useListGoogleRatings(list, { enabled = true, flags = RATINGS_FLA
     if (!on || !place?.id || !(place.regionId || place.region)) return { status: 'off', google: null };
     // An answer that lands after the wait (TOP_WAIT_MS) still shows.
     const sources = ready ? (google[place.id] ?? live[place.id]) : undefined;
-    if (sources === undefined) return { status: ready ? 'failed' : 'loading', google: null };
+    if (sources === undefined) return { status: 'loading', google: null };
     return googleAnswerProps(sources);
   };
 }

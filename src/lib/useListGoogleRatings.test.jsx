@@ -101,7 +101,10 @@ describe('useListGoogleRatings', () => {
     expect(lineFor(a)).toEqual({ status: 'failed', google: null });
   });
 
-  it('a line with no answer by the end of the wait stops being a placeholder, and a late answer still lands', async () => {
+  // 2026-12-15: a lookup with no answer yet is still being asked (the loader
+  // retries transient failures until a real answer), so its line stays a
+  // placeholder past the wait instead of going blank.
+  it('a line with no answer by the end of the wait stays a placeholder, and a late answer still lands', async () => {
     const a = lm('a');
     const b = lm('b');
     await render([a, b]);
@@ -112,7 +115,7 @@ describe('useListGoogleRatings', () => {
       vi.advanceTimersByTime(TOP_WAIT_MS);
     });
     expect(lineFor(a)).toEqual({ status: 'done', google: RATED.google });
-    expect(lineFor(b)).toEqual({ status: 'failed', google: null });
+    expect(lineFor(b)).toEqual({ status: 'loading', google: null });
     await answer('b', RATED);
     expect(lineFor(b)).toEqual({ status: 'done', google: RATED.google });
   });

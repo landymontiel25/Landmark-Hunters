@@ -10,10 +10,11 @@ import { canonicalRegionId, getLandmark } from '../src/data/regions.js';
 
 // GET /api/landmark-ratings?region=&id=[&detail=1]
 // Ratings for one landmark from each outside source (docs/ratings.md):
-//   { sources: { google: {...} | null }, googleNoRating }
+//   { sources: { google: {...} | null }, googleNoRating[, googleRetryAfterMs] }
 // A source with no ID for this landmark, no key, no data or an error is
 // null; the request itself still answers 200. googleNoRating says the null
 // is final (no Google listing, or one with no rating), not an error.
+// googleRetryAfterMs: Google's search failed, ask again no sooner than this.
 //
 // Keys stay here: GOOGLE_PLACES_API_KEY and TRIPADVISOR_API_KEY are server
 // env vars and never appear in a response. Sign-in plus a per-account limit,
@@ -26,6 +27,14 @@ import { canonicalRegionId, getLandmark } from '../src/data/regions.js';
 // 300 in 10 minutes: Top Landmarks looks up up to 120 places per open
 // (src/lib/useTopRatings.js), plus the rows and pages you open.
 export const RATINGS_LIMIT = { limit: 300, windowMs: 10 * 60 * 1000 };
+
+// When the Google ID couldn't be found because Text Search failed or is
+// waiting out Google's cap (catalogRatingMatch.js), the answer tells the app
+// to ask again no sooner than this (googleRetryAfterMs). The app asks again
+// until it gets a real answer (src/lib/landmarkRatings.js, 2026-12-15);
+// without this it would ask every few minutes for a search that can't run
+// for hours, spending the per-account limits on nothing.
+export const GOOGLE_RETRY_AFTER_MS = 30 * 60 * 1000;
 
 let idsCache = null;
 export function ratingIds() {
@@ -104,6 +113,7 @@ async function handler(req, res) {
   }
 
   const canonical = canonicalRegionId(region);
+  let searchFailed = false;
   const catalogEntry = id.startsWith(CUSTOM_ID_PREFIX) ? null : getLandmark(canonical, id);
   if (!ids.googlePlaceId && !id.startsWith(CUSTOM_ID_PREFIX) && !cannotHaveGoogleListing(catalogEntry)) {
     const name = String(req.query?.name || '').slice(0, 200);
@@ -120,10 +130,11 @@ async function handler(req, res) {
       });
       if (googlePlaceId) ids = { ...ids, googlePlaceId };
     } catch (e) {
-      // Either way the app shows nothing for Google and asks again on a
-      // later view; a search waiting out a failed one (SearchUnavailableError)
-      // made no Google call.
+      // Either way the app keeps its placeholder and asks again after
+      // googleRetryAfterMs; a search waiting out a failed one
+      // (SearchUnavailableError) made no Google call.
       customLookupFailed = true;
+      searchFailed = true;
       if (e instanceof SearchUnavailableError) console.warn(`landmark-ratings: catalog match skipped for ${canonical}/${id} (search failed recently, waiting)`);
       else console.warn(`landmark-ratings: catalog match failed for ${canonical}/${id} (${why(e)})`);
     }
@@ -141,15 +152,14 @@ async function handler(req, res) {
 
   // True only when Google has nothing to show for this place: we have no
   // Google listing for it (a ski run among them), or the listing has no
-  // rating. A failed lookup leaves it false; the app then marks the answer
-  // failed, shows nothing and doesn't remember it, so a later view asks
-  // again (2026-12-14: never an error line).
+  // rating. A failed lookup leaves it false; the app then keeps its
+  // placeholder and asks again until a real answer comes (2026-12-15).
   const g = results[OUTSIDE_SOURCES.indexOf('google')];
   const googleNoRating = !customLookupFailed && (!ids.googlePlaceId || (g.status === 'fulfilled' && !g.value));
 
   // Never cached by browsers or the CDN (see above).
   res.setHeader?.('Cache-Control', 'no-store');
-  res.status(200).json({ landmarkId: id, detail, sources, googleNoRating });
+  res.status(200).json({ landmarkId: id, detail, sources, googleNoRating, ...(searchFailed && !sources.google ? { googleRetryAfterMs: GOOGLE_RETRY_AFTER_MS } : {}) });
 }
 
 export default withCors(handler);

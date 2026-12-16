@@ -69,17 +69,24 @@ note on how reviews are ordered.
 - **Signed out.** Google's lookup needs an account, so a signed-out card
   shows "Sign in to see Google reviews" and the Landmark Hunters average,
   with no call.
-- **Failed or paused lookups (2026-12-14).** A lookup that lands in a pause
-  (after a 401/429/503) waits it out and then asks; one that gets another
-  5xx or a network error is asked once more after 2 s (`MAX_RETRIES` 1,
-  `RETRY_DELAY_MS` in `src/lib/landmarkRatings.js`; one, so a bad minute
-  doesn't burst against the 300-calls-per-10-minutes limit). No wait runs
-  past `MAX_WAIT_MS` (20 s) from when the lookup was asked, so a placeholder
-  never shimmers longer: a retry or pause that would end later resolves as
-  `{ google: null, failed: true }` at once, which every surface shows as
-  nothing. A failure is never remembered, so
-  the next view asks again. Places already answered this session still show
-  during a pause (answers are kept in memory only, as before), and a card
+- **Failed or paused lookups (2026-12-15, replaces 2026-12-14).** A
+  transient failure is never final: a 429 that isn't a genuine cap (the
+  quota store's "isn't available right now", which hit about 1 in 6
+  requests at 8 at once), a 401, 408 or 5xx, a network error, a call with
+  no answer in 15 s (`FETCH_TIMEOUT_MS`), or a 200 with no Google rating
+  and no `googleNoRating`. That one lookup is asked again after a growing,
+  jittered wait (`backoffDelay` in `src/lib/landmarkRatings.js`: 1-2 s, then
+  doubling, up to 2.5-5 min), no sooner than the server's
+  `googleRetryAfterMs` when it sends one, until a real answer comes; its
+  line keeps the placeholder meanwhile. A place's backoff lasts the session,
+  so a page you leave and reopen doesn't ask it again early. Only a genuine
+  cap, read from the 429's text, pauses every lookup: the burst limit ("Too
+  many requests in a row") for a minute, your daily limit or everyone's for
+  30 minutes, then they ask again. A lookup resolves
+  `{ google: null, failed: true }` (nothing shown) only when nobody wants
+  it any more (the page moved on, the line left the screen) or the server
+  refused it for good (another 4xx). Places already answered this session
+  still show (answers are kept in memory only, as before), and a card
   reuses a rating the place's page already loaded.
 - **Google's terms are unchanged:** nothing from Google is stored, and its
   tag and row keep the "Google Maps" credit, set apart from the Landmark
@@ -150,7 +157,9 @@ endpoint answers `Cache-Control: no-store`.
 
 `GET /api/landmark-ratings?region=&id=[&detail=1]` (signed in; 300 calls per
 account per 10 minutes, through `api/_lib/aiGuard.js` like the AI endpoints).
-Answers `{ landmarkId, detail, sources: { google, tripadvisor }, googleNoRating }`;
+Answers `{ landmarkId, detail, sources: { google, tripadvisor }, googleNoRating }`
+(plus `googleRetryAfterMs`, 30 minutes, when Google's search failed or is
+waiting out its cap, so the app doesn't ask again sooner);
 each source is `{ rating, count, url, ratingImageUrl?, snippets }` or `null`
 (no ID, no key, no rating, or the source failed). `googleNoRating` is true
 only when the null is final (no Google ID for the place, a ski run, or
@@ -187,7 +196,8 @@ queued as failed.
   nothing on every surface (`GoogleRatingLine` renders nothing for it); the
   real rating with its review count is unchanged.
 - **The app tries again.** A pause or a transient error is waited out and
-  retried, bounded to 20 s (see "Failed or paused lookups").
+  retried until a real answer comes (see "Failed or paused lookups"; the
+  20 s bound was dropped on 2026-12-15).
 - **No search for ski runs.** A ski run (`skiRun`, `parkCityGroup: 'Run'`)
   with no known ID is answered `googleNoRating: true` with no search
   (`cannotHaveGoogleListing` in `api/landmark-ratings.js`): Google Maps has
@@ -259,7 +269,7 @@ screen and the next page (`usePageRatings`, 25 places a page). Since
 wait for Popular's order (the old `top.ready` gate is gone). The page on
 screen goes to the front of `loadLandmarkRatings`'s queue
 (`RATING_PRIORITY.page`), the next page right behind it (`nextPage`), and
-Popular's ranking after both (`normal`); at most 24 run at once, and a place
+Popular's ranking after both (`normal`); at most 6 run at once (2026-12-15), and a place
 two callers want is one shared call. Popular looks up the first 50 places
 (`TOP_RANK_MAX`) only once Popular is picked. Rows never
 look themselves up (`RatingsCardLine fetchOwn={false}`), a search looks up
