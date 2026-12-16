@@ -450,33 +450,27 @@ service cloud.firestore {
     }
     // The first itinerary bonus's kept trip (users/{uid}.firstItineraryTrip,
     // src/lib/onboardingSave.js endOnboardingFlow; read by
-    // api/_lib/firstItineraryBonus.js): only { stops: [{ id }] }, at most
-    // 50 stops, each id a string of 1 to 200 characters; or removed. Rules
-    // can't loop, so each of the 50 places is checked by index.
+    // api/_lib/firstItineraryBonus.js): only { stops: [{ id }] }, 1 to 10
+    // stops (the server only needs one to know a trip was saved), each id a
+    // string of 1 to 200 characters; or removed. Rules can't loop, so each
+    // place is checked by index, guarded by the list's size first; 10, not
+    // 50, keeps the whole profile write under the 1,000-expression limit.
     function bonusStopOk(l, i) {
-      return i >= l.size()
-        || (l[i] is map && l[i].keys().hasOnly(['id']) && l[i].keys().hasAll(['id'])
-            && l[i].id is string && l[i].id.size() >= 1 && l[i].id.size() <= 200);
+      return l.size() <= i
+        || (l[i] is map && l[i].keys() == ['id'] && l[i].id is string && l[i].id.size() >= 1 && l[i].id.size() <= 200);
     }
     function bonusStopsOk(l) {
       return bonusStopOk(l, 0) && bonusStopOk(l, 1) && bonusStopOk(l, 2) && bonusStopOk(l, 3) && bonusStopOk(l, 4)
-        && bonusStopOk(l, 5) && bonusStopOk(l, 6) && bonusStopOk(l, 7) && bonusStopOk(l, 8) && bonusStopOk(l, 9)
-        && bonusStopOk(l, 10) && bonusStopOk(l, 11) && bonusStopOk(l, 12) && bonusStopOk(l, 13) && bonusStopOk(l, 14)
-        && bonusStopOk(l, 15) && bonusStopOk(l, 16) && bonusStopOk(l, 17) && bonusStopOk(l, 18) && bonusStopOk(l, 19)
-        && bonusStopOk(l, 20) && bonusStopOk(l, 21) && bonusStopOk(l, 22) && bonusStopOk(l, 23) && bonusStopOk(l, 24)
-        && bonusStopOk(l, 25) && bonusStopOk(l, 26) && bonusStopOk(l, 27) && bonusStopOk(l, 28) && bonusStopOk(l, 29)
-        && bonusStopOk(l, 30) && bonusStopOk(l, 31) && bonusStopOk(l, 32) && bonusStopOk(l, 33) && bonusStopOk(l, 34)
-        && bonusStopOk(l, 35) && bonusStopOk(l, 36) && bonusStopOk(l, 37) && bonusStopOk(l, 38) && bonusStopOk(l, 39)
-        && bonusStopOk(l, 40) && bonusStopOk(l, 41) && bonusStopOk(l, 42) && bonusStopOk(l, 43) && bonusStopOk(l, 44)
-        && bonusStopOk(l, 45) && bonusStopOk(l, 46) && bonusStopOk(l, 47) && bonusStopOk(l, 48) && bonusStopOk(l, 49);
+        && bonusStopOk(l, 5) && bonusStopOk(l, 6) && bonusStopOk(l, 7) && bonusStopOk(l, 8) && bonusStopOk(l, 9);
     }
     function firstItineraryTripOk(changed, d) {
       return !changed.hasAny(['firstItineraryTrip'])
         || !('firstItineraryTrip' in d)
         || (d.firstItineraryTrip is map
-            && d.firstItineraryTrip.keys().hasOnly(['stops'])
+            && d.firstItineraryTrip.keys() == ['stops']
             && d.firstItineraryTrip.stops is list
-            && d.firstItineraryTrip.stops.size() <= 50
+            && d.firstItineraryTrip.stops.size() >= 1
+            && d.firstItineraryTrip.stops.size() <= 10
             && bonusStopsOk(d.firstItineraryTrip.stops));
     }
     function profileFieldsOk() {

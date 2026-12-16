@@ -250,7 +250,7 @@ the PR that finishes it.
   (`retryPendingFirstItineraryBonus`, AuthContext; after 3 'no-trip'
   answers it gives up). The server drops `firstItineraryTrip` in the bonus
   transaction on every last word. firestore.rules allow it only as
-  `{ stops: [{ id }] }` (at most 50, ids 1 to 200 characters) or removed.
+  `{ stops: [{ id }] }` (1 to 10 stops, ids 1 to 200 characters; 10 keeps the profile rule under the 1,000-expression limit) or removed.
   The Test tab's lab shows it once a run and awards nothing.
 - **Referrals:** the referrer now gets 100 per friend (`REFERRER_BONUS_POINTS`,
   server and client); the friend keeps 50 (`REFERRED_BONUS_POINTS`). New:

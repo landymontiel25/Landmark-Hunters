@@ -269,20 +269,23 @@ await t('exploit: a client cannot pay itself the +100 (bonusPoints, alone or wit
   await assertFails(b2.commit());
 });
 
-await t('firstItineraryTrip: only { stops: [{ id }] }, at most 50, ids 1..200 chars; removable', async () => {
+await t('firstItineraryTrip: only { stops: [{ id }] }, 1 to 10, ids 1..200 chars; removable', async () => {
   const db = as('fia');
   const me = doc(db, 'users/fia');
   const stops = (n, id = (i) => `stop-${i}`) => Array.from({ length: n }, (_, i) => ({ id: id(i) }));
   await assertSucceeds(updateDoc(me, { firstItineraryTrip: { stops: stops(3) } }));
-  await assertSucceeds(updateDoc(me, { firstItineraryTrip: { stops: stops(50) } }));
+  await assertSucceeds(updateDoc(me, { firstItineraryTrip: { stops: stops(10) } }));
+  await assertSucceeds(updateDoc(me, { firstItineraryTrip: { stops: [{ id: 'x'.repeat(200) }] } }));
   await assertSucceeds(updateDoc(me, { firstItineraryTrip: deleteField() }));
-  await assertFails(updateDoc(me, { firstItineraryTrip: { stops: stops(51) } }));
+  await assertSucceeds(setDoc(me, { firstItineraryTrip: { stops: stops(1) } }, { merge: true }));
+  await assertFails(updateDoc(me, { firstItineraryTrip: { stops: stops(11) } }));
+  await assertFails(updateDoc(me, { firstItineraryTrip: { stops: [] } }));
   await assertFails(updateDoc(me, { firstItineraryTrip: { stops: stops(2), name: 'x' } }));
   await assertFails(updateDoc(me, { firstItineraryTrip: { stops: [{ id: 'a', name: 'extra' }] } }));
   await assertFails(updateDoc(me, { firstItineraryTrip: { stops: [{ id: '' }] } }));
   await assertFails(updateDoc(me, { firstItineraryTrip: { stops: [{ id: 'x'.repeat(201) }] } }));
   await assertFails(updateDoc(me, { firstItineraryTrip: { stops: [{ id: 'a' }, { id: 7 }] } }));
-  await assertFails(updateDoc(me, { firstItineraryTrip: { stops: stops(49).concat([{ name: 'no id' }]) } }));
+  await assertFails(updateDoc(me, { firstItineraryTrip: { stops: stops(9).concat([{ name: 'no id' }]) } }));
   await assertFails(updateDoc(me, { firstItineraryTrip: { stops: ['a'] } }));
   await assertFails(updateDoc(me, { firstItineraryTrip: 'a' }));
 });
