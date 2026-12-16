@@ -7,24 +7,25 @@
    list screens are also skinned by AppleScreens.css (.aps). */
 
 body[data-apple] {
-  /* Mapr's look (owner, 2026-11-09): near-black page with a soft blue glow
-     at the top, a serif display face for titles, SF Pro for everything
-     else, hairline white borders, #c9971a blue. */
+  /* Mapr's look (owner, 2026-11-09): black page, a serif display face for
+     titles, SF Pro for everything else, hairline white borders, #c9971a
+     gold. Dark surfaces use the neutral set (design-language.md section 3);
+     the navy cards and blue glow are gone. */
   --ap-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
   --ap-serif: 'DM Serif Display', Georgia, 'Times New Roman', serif;
-  --ap-bg: #050709;
-  --ap-card: #11151f;
-  --ap-card-2: #181e27;
+  --ap-bg: #000000;
+  --ap-card: #141414;
+  --ap-card-2: #242424;
   --ap-text: #ffffff;
   --ap-sub: #98a0b3;
   --ap-blue: #c9971a;
   --ap-green: #30d158;
   --ap-red: #ff453a;
   --ap-line: rgba(255, 255, 255, 0.14);
-  --ap-bar: rgba(13, 18, 28, 0.92);
-  --ap-glass: rgba(15, 21, 38, 0.88);
+  --ap-bar: rgba(0, 0, 0, 0.92);
+  --ap-glass: rgba(20, 20, 20, 0.88);
   --ap-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
-  --ap-glow: radial-gradient(90% 30% at 50% 0%, rgba(22, 32, 62, 0.75), transparent 75%);
+  --ap-glow: none;
   font-family: var(--ap-font);
 }
 [data-theme='light'] body[data-apple] {
@@ -270,7 +271,20 @@ body[data-apple] .map-fullscreen .map-locate-btn {
 }
 body[data-apple] .map-fullscreen .map-add-btn {
   top: calc(var(--header-h) + 76px) !important;
-  font-size: 20px;
+  font-size: 0;
+}
+/* The button's text is the emoji U+2795, which ignores `color` and stays the
+   emoji's own dark grey: crisp on white, dim on the dark card. Hide it
+   (font-size 0 above) and draw the plus in currentColor (--ap-text), so it
+   is black in light and white in dark like the other controls. */
+body[data-apple] .map-fullscreen .map-add-btn::before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  background:
+    linear-gradient(currentColor, currentColor) center / 100% 2.5px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 2.5px 100% no-repeat;
+  border-radius: 1px;
 }
 body[data-apple] .map-fullscreen .map-dial {
   top: calc(var(--header-h) + 76px) !important;
