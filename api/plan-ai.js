@@ -1368,6 +1368,8 @@ async function handler(req, res) {
     // None of the model's stops survived but the directions card was added:
     // its address token means that card.
     const tokenNs = new Set([...shortReply.matchAll(/\{\{address:(\d+)\}\}/g)].map((m) => m[1]));
+    // Set where code swaps Mapr's answer for a canned line (no guide line then).
+    let cannedReply = false;
     let replyText =
       !keptStops.length && stops.length === 1 && tokenNs.size === 1
         ? shortReply.replace(/\{\{address:\d+\}\}/g, '{{address:1}}')
@@ -1377,6 +1379,7 @@ async function handler(req, res) {
       quickReplies.length = 0;
       stops.push(catalogStop(hereLandmark, "You're here."));
       replyText = 'Sure, tap how it sounds.';
+      cannedReply = true;
     }
 
     if (placeTarget) replyText = withoutPlaces(replyText, placeTarget, { others: otherPlaces, places: ALL_LANDMARKS });
@@ -1390,6 +1393,7 @@ async function handler(req, res) {
     if (unbacked.length || (!searchesRun() && SAYS_SEARCHED.test(replyText))) {
       // Every place it recommended was unbacked: the rest isn't an answer.
       const leftover = unbacked.length && !stops.length ? '' : withoutUnbacked(replyText, unbacked, { claimsOk: searchesRun() > 0 });
+      if (!leftover) cannedReply = true;
       replyText = leftover ||
         (searchesRun()
           ? "I searched but didn't find a place I can point you to for that. Want me to look for a different kind of place?"
@@ -1404,8 +1408,10 @@ async function handler(req, res) {
     // Mapr's voice on the cards too: no dash in a stop's reason.
     for (const st of stops) if (typeof st.reason === 'string') st.reason = noDashes(st.reason);
     // The city's guides, recommended once (api/_lib/cityGuides.js): added
-    // here by code, after the answer is final, never by the model.
-    const guideLine = replyText ? await guideLineFor(replyText) : null;
+    // here by code, after the answer is final, never by the model. Only
+    // after Mapr's own answer: a canned non-answer neither gets the line nor
+    // uses up the once-per-city flag.
+    const guideLine = replyText && !cannedReply ? await guideLineFor(replyText) : null;
     if (guideLine) replyText = guideLine.reply;
 
     res.status(200).json({

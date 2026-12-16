@@ -160,13 +160,37 @@ describe('Mapr recommends the Park City guides once', () => {
     expect((await ask('how do I ski Powder Monkey?', { regionIds: ['park-city'], guidesShown: ['park-city'] })).guide).toBeUndefined();
   });
 
-  it("tells the model never to plug or link the guide PDFs itself", async () => {
-    expect(parkCityRules()).toMatch(/Never offer, recommend or link the guide PDFs/);
+  it('a canned non-answer gets no line and leaves the flag unset; the next real answer gets it', async () => {
+    const claim = 'I searched and found nothing.';
+    replies = [say(claim), say(claim), say(claim)];
+    const canned = await ask('how do I ski Powder Monkey?', { regionIds: ['park-city'] });
+    expect(canned.reply).toBe("I couldn't run a search just now, so I won't guess a place. Ask me again in a moment.");
+    expect(canned.guide).toBeUndefined();
+    expect(h.db.sets).toHaveLength(0);
+    expect(h.db.docs.has('users/u1/private/main')).toBe(false);
+    replies = [say(ANSWER)];
+    const real = await ask('how do I ski Powder Monkey?', { regionIds: ['park-city'] });
+    expect(real.reply).toBe(`${ANSWER}\n\n${LINE}`);
+    expect(real.guide).toEqual({ city: 'park-city', items: ITEMS });
+  });
+
+  it('tells the model not to bring the PDFs up itself, but to give the link when asked', async () => {
+    const RULE = "- Never bring up the guide PDFs on your own; the app offers them once. If the traveler asks for a guide, a PDF, or a download, say the app's Park City guides are complimentary and give the PDF link.";
+    expect(parkCityRules()).toContain(RULE);
     replies = [say(ANSWER)];
     await ask('how do I ski Powder Monkey?', { regionIds: ['park-city'] });
     const system = requests[0].system.map((b) => b.text).join('\n');
-    expect(system).toMatch(/Never offer, recommend or link the guide PDFs/);
+    expect(system).toContain(RULE);
     expect(system).not.toContain(LINE);
+  });
+
+  it("keeps Mapr's own words about the guides when asked for one: only the exact line is taken out", async () => {
+    const own = `Our Park City guides are complimentary. The ski guide is at ${PARK_CITY_GUIDE_PDF}`;
+    replies = [say(own), say(`${own}\n\n${LINE}`)];
+    const first = await ask('do you have a Park City ski guide PDF?', { regionIds: ['park-city'] });
+    expect(first.reply).toBe(`${own}\n\n${LINE}`);
+    const again = await ask('do you have a Park City ski guide PDF?', { regionIds: ['park-city'] });
+    expect(again.reply).toBe(own);
   });
 });
 
@@ -203,5 +227,9 @@ describe('claimGuideLine (the per-city flag)', () => {
     expect(CITY_GUIDES['park-city'].line).toBe(LINE);
     expect(withoutGuideLines(`Answer.\n\n${LINE}`)).toBe('Answer.');
     expect(withoutGuideLines('Answer.\n\n\nMore.')).toBe('Answer.\n\n\nMore.');
+    // Near misses of the sentence stay: only the exact line goes.
+    const nearMiss = 'We also offer complimentary Park City guides, the City Guide and the Ski Guide.';
+    expect(withoutGuideLines(`Answer. ${nearMiss}`)).toBe(`Answer. ${nearMiss}`);
+    expect(withoutGuideLines(`Answer.\n\n${LINE.toLowerCase()}`)).toBe(`Answer.\n\n${LINE.toLowerCase()}`);
   });
 });

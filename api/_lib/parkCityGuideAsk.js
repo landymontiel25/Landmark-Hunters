@@ -161,7 +161,7 @@ export function parkCityRules(now = new Date()) {
     `- For current snow, which lifts or runs are open now, the weather or today's hours, use web_search (live) or place_hours. You can mention that my ski guide is the ${EDITION_DATE} edition.\n` +
     "- When neither guide covers something, use web_search as usual.\n" +
     // The app recommends the PDFs itself, once (api/_lib/cityGuides.js).
-    "- Never offer, recommend or link the guide PDFs, and never say they can be downloaded: the app does that itself when it fits."
+    "- Never bring up the guide PDFs on your own; the app offers them once. If the traveler asks for a guide, a PDF, or a download, say the app's Park City guides are complimentary and give the PDF link."
   );
 }
 
