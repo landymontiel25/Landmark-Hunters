@@ -179,7 +179,7 @@ const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // The forms a fact may use for the place's name, longest first: the full
 // name, without a trailing "(...)" or ", suffix" or " - suffix", each with
 // or without a leading "The". Curly and straight apostrophes match.
-function nameForms(name) {
+function baseForms(name) {
   if (typeof name !== 'string' || !name.trim()) return [];
   const full = name.trim();
   const forms = new Set();
@@ -187,14 +187,91 @@ function nameForms(name) {
     const bare = n.trim().replace(/^the\s+/i, '');
     if (bare.length >= 2) forms.add(bare);
   }
-  return [...forms].sort((a, b) => b.length - a.length);
+  return [...forms];
 }
 
-function nameRe(name) {
-  const forms = nameForms(name);
-  if (!forms.length) return null;
-  const alts = forms.map((f) => escapeRe(f).replace(/['’]/g, "['’]"));
-  return new RegExp(`^(?:the\\s+)?(?:${alts.join('|')})(?![\\p{L}\\p{N}])`, 'iu');
+// Words for a kind of business or building that a fact often drops from a
+// joined name: "High West Distillery & Saloon" is "High West Saloon" or
+// "High West" in its own facts.
+const GENERIC = new Set(
+  'distillery saloon restaurant bar grill cafe café brewery brewing tavern pub kitchen bistro lounge hotel inn lodge spa museum center centre shop store company co.'.split(' ')
+);
+const JOIN = /\s+(?:&|and)\s+/i;
+
+// The shorter forms of a joined name ("X & Y", "X and Y"), longest first
+// (owner, 2026-12-16): "&" and "and" swapped, and, when the first part ends
+// in a generic word, the "& Y" tail dropped ("High West Distillery"), that
+// word swapped for each later part ("High West Saloon"), and, when every
+// later part is generic too, the name without them ("High West"). Each form has 2 words and 6
+// letters at least, so a single word or a short pair never counts as the
+// name. Names without "&" or "and" have none. The guard test
+// (bulletNames.test.js) checks every place against these too.
+export function nameVariants(name) {
+  const out = new Set();
+  const base = baseForms(name);
+  const ok = (s) => s.split(/\s+/).filter(Boolean).length >= 2 && s.replace(/[^\p{L}]/gu, '').length >= 6;
+  for (const b of base) {
+    if (!JOIN.test(b)) continue;
+    const add = (s) => {
+      const f = s.trim().replace(/\s+/g, ' ').replace(/^the\s+/i, '');
+      if (ok(f) && !base.includes(f)) out.add(f);
+    };
+    add(b.replace(/\s+&\s+/g, ' and '));
+    add(b.replace(/\s+and\s+/gi, ' & '));
+    const parts = b.split(JOIN);
+    const head = parts[0].split(/\s+/);
+    // Only when the first part ends in a generic word: "Saints Peter and
+    // Paul Church" never gives "Saints Peter".
+    if (head.length > 1 && GENERIC.has(head[head.length - 1].toLowerCase())) {
+      add(parts[0]);
+      for (const p of parts.slice(1)) add(`${head.slice(0, -1).join(' ')} ${p}`);
+      // Without its generic words, when every later part is generic: "High
+      // West". Only that one word goes from the first part, so "United
+      // States Hotel Bar & Grill" never gives "United States".
+      if (parts.slice(1).every((p) => p.split(/\s+/).every((w) => GENERIC.has(w.toLowerCase())))) add(head.slice(0, -1).join(' '));
+    }
+  }
+  return [...out].sort((a, b) => b.length - a.length);
+}
+
+// Places whose facts already opened with one of these shorter forms when
+// they were added (2026-12-16). The owner asked for High West only ("Do not
+// rewrite other places' bullets in this item"), so their bullets show as
+// before: pre-existing, owner to review. The guard test lists each line.
+// Keyed by region and id, as in "miami:south-beach".
+export const VARIANT_HOLD = new Set([
+  'miami:new-world-center',
+  'abacos:tranquil-turtle-beach-bar',
+  'abacos:abaco-beach-resort',
+  'park-city:no-name-saloon',
+  'miami:osm-n14190528506',
+]);
+const held = (landmark) => VARIANT_HOLD.has(`${landmark?.regionId || landmark?.region || ''}:${landmark?.id || ''}`);
+
+function nameForms(name, variants = true) {
+  return [...new Set([...baseForms(name), ...(variants ? nameVariants(name) : [])])].sort((a, b) => b.length - a.length);
+}
+
+const formRe = (forms, flags) =>
+  forms.length ? new RegExp(`^(?:[Tt]he\\s+)?(?:${forms.map((f) => escapeRe(f).replace(/['’]/g, "['’]")).join('|')})(?![\\p{L}\\p{N}])`, flags) : null;
+
+// The name's forms as a matcher with a `match(text)` like a RegExp's. The
+// full-name forms match in any case; the shorter nameVariants only with the
+// name's own capitals, so "No name was ever painted" or "United States
+// troops" never read as "No Name Saloon & Grill" or "United States ...".
+// The longer match wins.
+function nameRe(name, variants = true) {
+  const full = formRe(nameForms(name, false), 'iu');
+  const short = variants ? formRe(nameVariants(name), 'u') : null;
+  if (!full && !short) return null;
+  return {
+    test: (text) => !!(full?.test(text) || short?.test(text)),
+    match: (text) => {
+      const a = full && text.match(full);
+      const b = short && text.match(short);
+      return a && b ? (b[0].length > a[0].length ? b : a) : a || b;
+    },
+  };
 }
 
 // True when `text` opens with the place's name, in any of its forms, as a
@@ -407,8 +484,12 @@ const regionOf = (landmark) => String(landmark?.regionId || landmark?.region || 
 // True when the words name the place's own region: "Cape Town" for
 // cape-town, "Milano" for milan, "Philadelphia" for philly, "Como" for
 // lake-como. Every word capitalised, three at most.
+//
+// A street is never the city: "on Park Avenue" stays for park-city.
+const STREET_END = new RegExp(`^${STREET_SUFFIX}$`);
 function ownCity(ws, region) {
   if (region.length < 4 || !ws.length || ws.length > 3 || !ws.every((w) => /^\p{Lu}[\p{L}]+$/u.test(w))) return false;
+  if (ws.length > 1 && STREET_END.test(ws[ws.length - 1])) return false;
   const letters = ws.join('').normalize('NFD').replace(/[^a-z]/gi, '').toLowerCase();
   if (letters.length < 4) return false;
   return letters === region || region.endsWith(letters) || (ws.length <= 2 && letters.slice(0, 4) === region.slice(0, 4));
@@ -424,8 +505,8 @@ function citySuffix(rest, landmark) {
 export function bulletText(fact, landmark) {
   if (typeof fact !== 'string') return fact;
   const text = fact.trim();
-  const re = nameRe(landmark?.name);
-  const m = re && text.match(re);
+  const re = nameRe(landmark?.name, !held(landmark));
+  const m = re && re.match(text);
   if (!m) return text;
   let rest = text.slice(m[0].length);
   rest = rest.slice(citySuffix(rest, landmark).length);

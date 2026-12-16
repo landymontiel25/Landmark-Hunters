@@ -553,7 +553,7 @@ const PLACES = [
       ['High West Saloon on Park Avenue pours house whiskeys, cocktails and flights with mountain food for guests 21 and over.', MOVINGUTAH_DINING],
       ['High West Saloon occupies an old livery stable called The National Garage and the 1907 Ellsworth J. Beggs house.', HIGH_WEST_WIKI],
       ['The Ellsworth J. Beggs house beside High West Saloon is on the National Register of Historic Places.', HIGH_WEST_WIKI],
-      ['High West distills its whiskey in Wanship, not at the Park Avenue saloon in Park City.', MOVINGUTAH_DINING],
+      ["High West's whiskey is distilled in Wanship, not at the Park Avenue saloon in Park City.", MOVINGUTAH_DINING],
       ["High West Saloon sits at the bottom of the Quittin' Time ski run next to the Town Lift.", HIGHWEST_ABOUT],
       ['High West Distillery & Saloon lights a fire outside on cold nights, per the Park City winter city guide.', WINTER_CITY_GUIDE],
     ]),

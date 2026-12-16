@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ALL_LANDMARKS } from './regions.js';
 import { PLACE_PACKS } from './placePacks.manifest.js';
-import { factBullets, bulletText, startsWithName } from '../lib/factBullets.js';
+import { factBullets, bulletText, startsWithName, VARIANT_HOLD } from '../lib/factBullets.js';
 
 const places = [
   ...ALL_LANDMARKS.map((l) => ({ key: `catalog:${l.regionId}:${l.id}`, place: l })),
@@ -95,6 +95,20 @@ const ALLOWED = new Set([
   // phrase have no natural place once the name goes.
     "Sylvia's Restaurant of Harlem is often called Sylvia's Soul Food.",
     "The clock tower at the V&A Waterfront, part of the Port Captain's Office, was built in 1882.",
+  // Pre-existing, owner to review (2026-12-16): lines that open with a
+  // shorter form of a joined name ("No Name Saloon" for "No Name Saloon &
+  // Grill", nameVariants). The owner asked for High West only, so these show
+  // as before (VARIANT_HOLD in factBullets.js).
+    "Abaco Beach Resort and Boat Harbour Marina sits on 40 beachfront acres in Marsh Harbour.",
+    "The Tranquil Turtle Beach Bar sits next to Bluff House's beach and dock on the Sea of Abaco side of the resort.",
+    "The Tranquil Turtle Beach Bar's menu includes cracked conch, fresh fish, conch fritters and hamburgers.",
+    "New World Center is the home of the New World Symphony.",
+    "New World Center opened in 2011; its 756-seat concert hall places no seat more than 13 rows from the stage.",
+    "New World Center was designed by Frank Gehry.",
+    "No Name Saloon dates from January 2000 and took its name after a lawsuit over the Alamo name.",
+    "No Name Saloon's Spanish Colonial Revival building was put up in 1905 by the M.S. Aschiem Mercantile Company.",
+    "The No Name Saloon building has housed Utah Power & Light, a liquor store, a bowling alley, a pool hall and the Alamo Bar.",
+    "Mary Mary Bar is a cocktail bar at Brightline's Fort Lauderdale, West Palm Beach and Orlando stations.",
 ]);
 
 describe('fact bullets do not repeat the place name', () => {
@@ -121,6 +135,25 @@ describe('fact bullets do not repeat the place name', () => {
       if (shown !== raw) bad.push(`${key}: ${shown} vs ${raw}`);
     }
     expect(bad).toEqual([]);
+  });
+
+  // High West Distillery & Saloon (owner, 2026-12-16): its facts say "High
+  // West Saloon" and "High West", which the name forms used to miss.
+  it('High West shows no bullet led by any form of its name, and keeps all 9', () => {
+    const place = ALL_LANDMARKS.find((l) => l.id === 'high-west-saloon');
+    const forms = ['High West Distillery & Saloon', 'High West Distillery and Saloon', 'High West Distillery', 'High West Saloon', 'High West'];
+    const lead = new RegExp(`^(?:the\\s+)?(?:${forms.join('|')})(?![\\p{L}\\p{N}])`, 'iu');
+    const shown = factBullets(place, { max: Infinity });
+    expect(shown).toHaveLength(9);
+    expect(shown).toHaveLength(factBullets({ facts: place.facts, factSources: place.factSources }, { max: Infinity }).length);
+    expect(shown.filter((b) => lead.test(b))).toEqual([]);
+    expect(place.facts.map((f) => bulletText(f, place)).filter((b) => lead.test(b))).toEqual([]);
+  });
+
+  // Every held place is still in the app: drop an entry when its place goes.
+  it('every VARIANT_HOLD entry is a place the app ships', () => {
+    const keys = new Set(places.map(({ place }) => `${place.regionId || place.region}:${place.id}`));
+    expect([...VARIANT_HOLD].filter((k) => !keys.has(k))).toEqual([]);
   });
 
   it("no fact on a place's page opens with the name (bulletText)", () => {

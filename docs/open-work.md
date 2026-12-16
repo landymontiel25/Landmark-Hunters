@@ -3,6 +3,27 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## High West bullets no longer repeat its name; 5 places held for review (2026-12-16)
+
+- **Done:** "High West Distillery & Saloon" bullets started with "High West
+  Saloon" or "High West", which the name check missed. `nameVariants` in
+  `src/lib/factBullets.js` adds the shorter forms of an "&"/"and" name
+  (matched only with the name's own capitals), and the guard
+  (`src/data/bulletNames.test.js`) checks every place and pack against them.
+  "Park Avenue" no longer counts as Park City in the rewrite. One stored fact
+  was reworded to "High West's whiskey is distilled in Wanship, not at the
+  Park Avenue saloon in Park City." (shown as "Its whiskey is ..."; the Park
+  City trivia mission cites the same text).
+- **Owner to review:** the owner asked for High West only, so 5 places whose
+  bullets also open with a shorter form show as before. They are in
+  `VARIANT_HOLD` (factBullets.js) and the guard's allow-list. Taking one off
+  both lists lets the rewrite drop its name:
+  - miami:new-world-center (New World Center and SoundScape)
+  - abacos:tranquil-turtle-beach-bar (Tranquil Turtle Beach Bar & Restaurant)
+  - abacos:abaco-beach-resort (Abaco Beach Resort & Boat Harbour Marina)
+  - park-city:no-name-saloon (No Name Saloon & Grill)
+  - miami:osm-n14190528506 (Mary Mary Bar and SwitchPoint Station Bar, Miami pack)
+
 ## Onboarding holds still: GPS drift, offline, forward buttons (2026-12-16, NOT verified on a phone)
 
 - **Cause:** near a landmark the fix drifts 15 to 40 m a second and its
