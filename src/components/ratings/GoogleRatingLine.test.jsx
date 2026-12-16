@@ -67,7 +67,7 @@ describe('GoogleRatingLine', () => {
     }
   });
 
-  it('compact: the same words, one line at the meta size', async () => {
+  it('compact: the same words at the meta size', async () => {
     await render(<GoogleRatingLine compact status="done" google={{ rating: 4.6, count: 23757 }} className="extra" />);
     expect(line().classList.contains('google-rating-line-compact')).toBe(true);
     expect(line().classList.contains('extra')).toBe(true);

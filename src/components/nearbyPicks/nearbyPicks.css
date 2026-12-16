@@ -296,7 +296,9 @@ body.pin-placing .map-picks {
   flex: 1;
 }
 
-.mpp-row-body strong {
+/* The name only (a direct child): Google's line has a <strong> score that
+   must never take this ellipsis (2026-12-15). */
+.mpp-row-body > strong {
   font-size: 0.88rem;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -16,9 +16,10 @@ import './GoogleRatingLine.css';
 // google: { rating, count } or null. status: 'idle' or 'loading' (the
 // placeholder), 'done' (the rating, or nothing), 'failed' (nothing),
 // 'signedOut' (the sign-in line), 'off' (nothing: no lookup for this place,
-// e.g. a place found on the web). compact: one
-// line at the meta size; when it's short of room the review count is cut
-// with an ellipsis, never Google's credit (planner tiles, pick cards).
+// e.g. a place found on the web). compact: the
+// meta size (planner tiles, pick cards); one line while it fits, and short
+// of room the review count and Google's credit wrap whole to the next line.
+// Never cut or ellipsized (owner, 2026-12-15).
 
 // True while a line is waiting on its answer.
 const isLoading = (status) => status === 'idle' || status === 'loading';
