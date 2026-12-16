@@ -16,7 +16,13 @@ import { distanceMeters } from './geo';
 // from 1 and the total leaves the trip out, exactly as before the start was
 // numbered.
 //
-// entered: the start you entered, { name, lat, lng }, or null.
+// A start still being looked up (a typed address, its point not back yet)
+// is marked { name, pending: true }: it's stop 1 already, so nothing
+// renumbers when its point lands, but it has no pin or leg until then
+// (owner, 2026-12-15). Only the Itinerary passes one, for the city it's
+// looking the address up in; once the point is back the 80 km check applies.
+//
+// entered: the start you entered, { name, lat, lng } (or pending), or null.
 // stops: the landmark stops in visit order.
 // legs: minutes to each landmark stop from the point before it; legs[0] is
 //   from the start (ignored with no start). null or missing = not known.
@@ -30,13 +36,19 @@ const DEFAULT_VISIT_MINUTES = 45;
 const visitOf = (s) => Number(s?.minutes ?? s?.typicalMinutes) || DEFAULT_VISIT_MINUTES;
 
 export function orderedStops(entered, stops = [], legs = [], { visitMinutes = visitOf } = {}) {
-  const start = startOnMap(entered, stops) ? entered : null;
+  const start = numberedStart(entered, stops);
   const offset = start ? 1 : 0;
   const entries = [];
-  if (start) entries.push({ kind: 'start', key: 'start', n: 1, name: start.name, lat: start.lat, lng: start.lng, legMinutes: null });
+  if (start) {
+    entries.push(
+      start.pending
+        ? { kind: 'start', key: 'start', n: 1, name: start.name, pending: true, legMinutes: null }
+        : { kind: 'start', key: 'start', n: 1, name: start.name, lat: start.lat, lng: start.lng, legMinutes: null }
+    );
+  }
   let totalMinutes = 0;
   stops.forEach((stop, index) => {
-    const raw = index === 0 && !start ? null : legs[index];
+    const raw = index === 0 && (!start || start.pending) ? null : legs[index];
     const legMinutes = Number.isFinite(raw) ? raw : null;
     totalMinutes += visitMinutes(stop) + (legMinutes || 0);
     entries.push({ kind: 'stop', key: stop.id, n: index + 1 + offset, stop, index, legMinutes });
@@ -55,4 +67,6 @@ export function startOnMap(start, stops = []) {
 }
 
 // The start as a numbered stop, or null when it doesn't count (see above).
-export const numberedStart = (start, stops = []) => (startOnMap(start, stops) ? start : null);
+// One still being looked up counts while there's a stop to start toward.
+export const numberedStart = (start, stops = []) =>
+  (start?.pending ? stops.length > 0 : startOnMap(start, stops)) ? start : null;

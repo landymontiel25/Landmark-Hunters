@@ -14,7 +14,8 @@ const DEFAULT_TRIP = {
   // { [regionId]: { name, lat, lng } | null } -- the start a trip planner
   // trip was built from, for that city's itinerary only (saveTripToItinerary
   // in lib/planBuilder.js). null: the trip was planned with no start, so
-  // the shared start above isn't used there either.
+  // the shared start above isn't used there either, until you enter one
+  // (updateTrip).
   startsByRegion: {},
   activeRegion: null, // city currently being browsed (Setup / Landmarks context)
   // True once you've picked a city on Landmarks yourself -- from then on GPS
@@ -138,7 +139,22 @@ export function TripProvider({ children }) {
     }
   }, [trip]);
 
-  const updateTrip = (patch) => setTrip((t) => ({ ...t, ...patch }));
+  // A start you enter (typed, picked or cleared in a starting-location box:
+  // startingSource 'entered') is newer than what a planned trip saved in
+  // startsByRegion (owner, 2026-12-15). A city planned with none (null) no
+  // longer hides it, and the city you're in (activeRegion) drops the start
+  // it was planned from, so the start you just entered is its stop 1.
+  // Another city's planned start stays.
+  const updateTrip = (patch) =>
+    setTrip((t) => {
+      const next = { ...t, ...patch };
+      if (patch.startingSource !== 'entered' || !t.startsByRegion || 'startsByRegion' in patch) return next;
+      const here = next.activeRegion;
+      const startsByRegion = Object.fromEntries(
+        Object.entries(t.startsByRegion).filter(([rid, start]) => start !== null && rid !== here)
+      );
+      return { ...next, startsByRegion };
+    });
 
   // Records which landmarks the AI matched to a custom interest, once classified.
   const setCustomInterestMatches = (text, ids) =>

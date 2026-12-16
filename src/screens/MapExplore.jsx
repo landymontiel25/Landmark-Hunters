@@ -537,7 +537,10 @@ export default function MapExplore({ experiments = false }) {
   // location, so a request waits for the GPS fix if it hasn't come in yet.
   // active: live navigation (following you, next turn up top). queue: the
   // itinerary stops still to go after this one, offered on arrival.
-  const [nav, setNav] = useState(null); // { dest, loading, error, data, req, active, queue }
+  // from: where the first route starts instead of your live location
+  // (location.state.directionsFrom): an itinerary's start you entered, its
+  // stop 1 (owner, 2026-12-15). A reroute runs from where you are.
+  const [nav, setNav] = useState(null); // { dest, loading, error, data, req, active, queue, from }
   // Bumped when a multi-stop trip starts, to frame the whole trip once.
   const [fitTripKey, setFitTripKey] = useState(0);
   useEffect(() => {
@@ -552,6 +555,7 @@ export default function MapExplore({ experiments = false }) {
       req: 0,
       active: !!location.state?.startNav,
       queue: location.state?.directionsQueue || [],
+      from: location.state?.directionsFrom || null,
     });
     // A whole trip: frame every stop first (Recenter then follows you).
     if (location.state?.directionsQueue?.length) {
@@ -598,7 +602,7 @@ export default function MapExplore({ experiments = false }) {
   const hasFix = !!coords;
   useEffect(() => {
     if (!nav?.loading) return undefined;
-    const from = coordsRef.current;
+    const from = (nav.req === 0 && nav.from) || coordsRef.current;
     if (!from) {
       if (geoError) {
         // waitingForFix: a slow GPS reports a timeout before its first fix;

@@ -24,8 +24,10 @@ const h = vi.hoisted(() => {
     lastToast: null,
     loc: null,
     actions: null,
-    // Addresses the geocoder finds; any other one never answers.
+    // Addresses the geocoder finds; any other one waits until a test
+    // answers it through waiting[text] (a point, or null for not found).
     found: {},
+    waiting: {},
     geo: { coords: null, refresh: () => {}, refreshing: false },
     checkIn: { user, firebaseEnabled: true, claimedMap: {}, checkingIn: null, checkIn: () => {} },
     friends: { myUsername: 'me', myProfile: null },
@@ -56,7 +58,7 @@ vi.mock('../lib/routing', async (orig) => ({
 }));
 vi.mock('../lib/geocode', async (orig) => ({
   ...(await orig()),
-  geocodeLocation: (text) => (h.found[text] ? Promise.resolve(h.found[text]) : new Promise(() => {})),
+  geocodeLocation: (text) => (h.found[text] ? Promise.resolve(h.found[text]) : new Promise((res) => (h.waiting[text] = res))),
 }));
 // The in-app directions and the turn-by-turn panel, down to the buttons
 // that start a trip on the Map.
@@ -109,6 +111,7 @@ afterEach(() => {
   h.loc = null;
   h.actions = null;
   h.found = {};
+  h.waiting = {};
 });
 
 // Where the tab sent you (the Map's directions) and the trip store's actions.
@@ -367,19 +370,172 @@ describe('Itinerary: a starting point you entered is stop 1', () => {
     expect(el.querySelector('p.nl-label').textContent).toBe('Park City · 4 stops');
   }, 60000);
 
-  it('a typed start is stop 1 only under the words it was found for: a new address still being looked up is not', async () => {
+  // Owner, 2026-12-15: a start you entered is stop 1 even while its address
+  // is still being looked up; it gets its pin once it's found.
+  it('a typed start is stop 1 under its own words: a new address still being looked up is 1 with no pin, never at the old spot', async () => {
     h.found['Waldorf Astoria Park City'] = WALDORF;
     await render({ startingLocation: 'Waldorf Astoria Park City', startingCoords: null, startingSource: 'entered' });
     await settle();
     expect(names()[0]).toBe('Waldorf Astoria Park City');
     expect(numbers()).toEqual(['1', '2', '3', '4', '5']);
 
-    // A new address (never found here): not stop 1 at the Waldorf's point.
+    // A new address, not found yet: stop 1 under its own name, with no pin
+    // (and none at the Waldorf's point).
     await act(async () => h.actions.updateTrip({ startingLocation: 'Somewhere new', startingCoords: null, startingSource: 'entered' }));
     await settle();
-    expect($$('.route-step-start')).toHaveLength(0);
-    expect(numbers()).toEqual(['1', '2', '3', '4']);
-    expect(names()).not.toContain('Somewhere new');
+    expect(names()[0]).toBe('Somewhere new');
+    expect(numbers()).toEqual(['1', '2', '3', '4', '5']);
     expect(names()).not.toContain('Waldorf Astoria Park City');
+    await openMap();
+    expect(pinNumbers()).toEqual(['2', '3', '4', '5']);
+    expect(h.markers.some((m) => m.position[0] === WALDORF.lat && m.position[1] === WALDORF.lng)).toBe(false);
+  }, 60000);
+});
+
+// Owner, 2026-12-15: the start you entered is stop 1 everywhere at once: row
+// 1 of the list, pin 1 on the map, where the route is ordered from, and the
+// origin of the directions (the Map's stops and the Google Maps link). The
+// landmarks count on from 2 in all of them, whenever the start is entered,
+// changed, removed or still being looked up.
+describe('Itinerary: the list, the pins, the route and the directions agree on the start', () => {
+  // Montage Deer Valley, an approximate point (not a catalog place).
+  const MONTAGE = { lat: 40.6193, lng: -111.4891 };
+  const PARK_CITY_FROM_WALDORF = ['McPolin Farm', 'Historic Main Street', 'Riverhorse on Main', 'The Hirsch, Goldener Hirsch'];
+  const settle = () =>
+    act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+  const enter = (patch) => act(async () => h.actions.updateTrip({ startingSource: 'entered', ...patch }));
+  const pt = (p) => `${p.lat},${p.lng}`;
+  async function pointOf(name) {
+    const { ALL_LANDMARKS } = await import('../data/regions');
+    const lm = ALL_LANDMARKS.find((l) => l.regionId === 'park-city' && l.name === name);
+    return pt(lm);
+  }
+  // The Map view drawn afresh: List, then Map.
+  async function redrawMap() {
+    await act(async () => $$('button').find((b) => b.textContent.trim() === 'List' && b.classList.contains('tab-btn')).click());
+    await openMap();
+  }
+  const googleLink = () => new URL($$('a').find((a) => /Google Maps/.test(a.textContent)).href);
+  // Start trip from the first landmark's pin: the stops the Map is sent.
+  async function navStops() {
+    const first = names()[numbers().length - $$('.route-step:not(.route-step-start) .route-num').length];
+    await act(async () => $$('.stub-directions').find((b) => b.dataset.name === first).click());
+    await act(async () => $$('.stub-nav-start').at(-1).click());
+    return h.loc.state;
+  }
+
+  // start: { name, point } of the start you entered, point null while it's
+  // looked up; null with no start. stopNames: the landmarks in visit order.
+  async function expectAgreement(start, stopNames) {
+    const rows = start ? [start.name, ...stopNames] : stopNames;
+    const nums = rows.map((_, i) => String(i + 1));
+    // The list.
+    expect(names()).toEqual(rows);
+    expect(numbers()).toEqual(nums);
+    expect(container.querySelector('p.nl-label').textContent).toBe(`Park City · ${rows.length} stops`);
+    expect($$('.route-step-start')).toHaveLength(start ? 1 : 0);
+    // The Google Maps link: from the start, through the landmarks in order.
+    const url = googleLink();
+    if (start?.point) expect(url.searchParams.get('origin')).toBe(pt(start.point));
+    else expect(url.searchParams.get('origin')).toBeNull();
+    const via = [...(url.searchParams.get('waypoints')?.split('|') || []), url.searchParams.get('destination')];
+    expect(via).toEqual(await Promise.all(stopNames.map(pointOf)));
+    // The pins: the same numbers at the same places (a start still being
+    // looked up has no pin yet).
+    await redrawMap();
+    const numbered = h.markers.filter((m) => !m.html.includes('START'));
+    const pinned = start && !start.point ? nums.slice(1) : nums;
+    expect(numbered.map((m) => m.html.match(/>([^<]+)</)[1])).toEqual(pinned);
+    const points = [...(start?.point ? [pt(start.point)] : []), ...(await Promise.all(stopNames.map(pointOf)))];
+    expect(numbered.map((m) => pt({ lat: m.position[0], lng: m.position[1] }))).toEqual(points);
+    if (start) expect(h.markers.some((m) => m.html.includes('START'))).toBe(false);
+    // The route line runs from the start.
+    if (start?.point) expect(h.lines.at(-1)[0]).toEqual([start.point.lat, start.point.lng]);
+    // The Map's directions: the landmarks with the list's numbers, from the start.
+    const state = await navStops();
+    expect([state.directionsTo, ...state.directionsQueue].map((st) => `${st.n} ${st.name}`)).toEqual(
+      stopNames.map((n, i) => `${i + 1 + (start ? 1 : 0)} ${n}`)
+    );
+    if (start?.point) expect(state.directionsFrom).toMatchObject({ name: start.name, lat: start.point.lat, lng: start.point.lng });
+    else expect(state.directionsFrom).toBeUndefined();
+  }
+
+  it('Waldorf Astoria Park City is 1, McPolin Farm 2, Historic Main Street 3: in the list, the pins, the route and the directions', async () => {
+    await render({ startingLocation: 'Waldorf Astoria Park City', startingCoords: WALDORF, startingSource: 'entered' });
+    await expectAgreement({ name: 'Waldorf Astoria Park City', point: WALDORF }, PARK_CITY_FROM_WALDORF);
+  }, 60000);
+
+  it('the start entered before any landmark is picked is 1 once they are', async () => {
+    await render({ byRegion: {}, startingLocation: 'Waldorf Astoria Park City', startingCoords: WALDORF, startingSource: 'entered' });
+    await act(async () => IDS.forEach((id) => h.actions.addLandmark(id, 'park-city')));
+    await settle();
+    await expectAgreement({ name: 'Waldorf Astoria Park City', point: WALDORF }, PARK_CITY_FROM_WALDORF);
+  }, 60000);
+
+  it('the start entered after the landmarks are picked is 1 and they renumber from 2', async () => {
+    await render({});
+    expect(numbers()).toEqual(['1', '2', '3', '4']);
+    await enter({ startingLocation: 'Waldorf Astoria Park City', startingCoords: WALDORF });
+    await settle();
+    await expectAgreement({ name: 'Waldorf Astoria Park City', point: WALDORF }, PARK_CITY_FROM_WALDORF);
+  }, 60000);
+
+  it('a start entered after the trip was planned with none is 1: the old "no start" does not hide it', async () => {
+    await render({ startsByRegion: { 'park-city': null } });
+    expect(numbers()).toEqual(['1', '2', '3', '4']);
+    await enter({ startingLocation: 'Waldorf Astoria Park City', startingCoords: WALDORF });
+    await settle();
+    await expectAgreement({ name: 'Waldorf Astoria Park City', point: WALDORF }, PARK_CITY_FROM_WALDORF);
+  }, 60000);
+
+  it('a changed start is the new 1 everywhere, and the old one is gone', async () => {
+    await render({ startingLocation: 'Waldorf Astoria Park City', startingCoords: WALDORF, startingSource: 'entered' });
+    await enter({ startingLocation: 'Montage Deer Valley', startingCoords: MONTAGE });
+    await settle();
+    expect(names()).not.toContain('Waldorf Astoria Park City');
+    await expectAgreement({ name: 'Montage Deer Valley', point: MONTAGE }, names().slice(1));
+  }, 60000);
+
+  it('a start entered for a city planned from another start replaces it there', async () => {
+    await render({ startsByRegion: { 'park-city': { name: 'Waldorf Astoria Park City', ...WALDORF } } });
+    expect(names()[0]).toBe('Waldorf Astoria Park City');
+    await enter({ startingLocation: 'Montage Deer Valley', startingCoords: MONTAGE });
+    await settle();
+    expect(names()).not.toContain('Waldorf Astoria Park City');
+    await expectAgreement({ name: 'Montage Deer Valley', point: MONTAGE }, names().slice(1));
+  }, 60000);
+
+  it('a removed start leaves the landmarks 1 to 4 everywhere', async () => {
+    await render({ startingLocation: 'Waldorf Astoria Park City', startingCoords: WALDORF, startingSource: 'entered' });
+    await enter({ startingLocation: '', startingCoords: null });
+    await settle();
+    await expectAgreement(null, names());
+  }, 60000);
+
+  it('a start still being looked up is 1 with no pin, and gets pin 1 once it is found', async () => {
+    h.found['Waldorf Astoria Park City'] = WALDORF;
+    await render({ startingLocation: 'Waldorf Astoria Park City', startingSource: 'entered' });
+    await settle();
+    await enter({ startingLocation: 'Montage Deer Valley', startingCoords: null });
+    await settle();
+    expect(h.waiting['Montage Deer Valley']).toBeTypeOf('function');
+    await expectAgreement({ name: 'Montage Deer Valley', point: null }, names().slice(1));
+
+    await act(async () => h.waiting['Montage Deer Valley'](MONTAGE));
+    await settle();
+    await expectAgreement({ name: 'Montage Deer Valley', point: MONTAGE }, names().slice(1));
+  }, 60000);
+
+  it('a start that is never found is not a stop: the landmarks are 1 to 4 everywhere', async () => {
+    h.found['Waldorf Astoria Park City'] = WALDORF;
+    await render({ startingLocation: 'Waldorf Astoria Park City', startingSource: 'entered' });
+    await settle();
+    await enter({ startingLocation: 'Nowhere at all', startingCoords: null });
+    await settle();
+    await act(async () => h.waiting['Nowhere at all'](null));
+    await settle();
+    await expectAgreement(null, names());
   }, 60000);
 });
