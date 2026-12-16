@@ -79,6 +79,17 @@ describe('recommendedLandmarks', () => {
     expect(recommendedLandmarks(MIAMI, ['food', 'parks-nature', 'history-culture', 'local-life'], { landmarks: FIXTURE, limit: 2 })).toHaveLength(2);
     expect(recommendedLandmarks(MIAMI, [], { landmarks: FIXTURE })).toEqual([]);
   });
+
+  it('with no limit (the pick step) lists every match, the ranked top first', () => {
+    const miami = planCityFor('miami');
+    const cats = categoriesFor(miami).map((c) => c.id);
+    const top = recommendedLandmarks(miami, cats).map((l) => l.id);
+    const all = recommendedLandmarks(miami, cats, { limit: Infinity }).map((l) => l.id);
+    expect(top).toHaveLength(12);
+    expect(all.length).toBeGreaterThan(12);
+    expect(all.slice(0, 12)).toEqual(top);
+    expect(new Set(all).size).toBe(all.length);
+  });
 });
 
 describe('cityCover', () => {

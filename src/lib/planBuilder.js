@@ -56,7 +56,9 @@ export function cityCover(city, landmarks = ALL_LANDMARKS) {
 // The landmarks to pick from: in the city, of a picked category, ranked the
 // way onboarding's rate step ranks (popularity first, a category match and a
 // photo as bonuses, kinds spread out). Every pickable category is rateable,
-// so onboardingRateQueue's own filter never drops one of these.
+// so onboardingRateQueue's own filter never drops one of these. The ranking
+// is greedy, so a longer limit only adds to the end: { limit: Infinity }
+// (the planner's pick step, 2026-12-16) is every place, with the same top.
 export function recommendedLandmarks(city, categoryIds = [], { limit = 12, landmarks = ALL_LANDMARKS } = {}) {
   if (!city || !categoryIds.length) return [];
   const want = new Set(categoryIds);

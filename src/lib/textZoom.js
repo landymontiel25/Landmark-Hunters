@@ -24,6 +24,9 @@ export function clampZoom(value) {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, n));
 }
 
+// On <html> while the app's text is set larger than the default.
+export const TEXT_ZOOMED_CLASS = 'text-zoomed';
+
 let applied = null;
 
 // Reads the iPhone's text size and applies it. Resolves to the zoom it set,
@@ -35,6 +38,10 @@ export async function applyPreferredTextZoom() {
     const { value } = await TextZoom.getPreferred();
     const zoom = clampZoom(value);
     await TextZoom.set({ value: zoom });
+    // Text larger than the default: the few places that cut text at the
+    // default size to keep a layout even (the planner's pick cards,
+    // PlanBuilder.css) let it wrap in full instead.
+    document.documentElement.classList.toggle(TEXT_ZOOMED_CLASS, zoom > 1);
     // A new size moves things without resizing the window: the map and the
     // onboarding's fit-to-screen re-measure on resize, so send one.
     if (applied !== null && zoom !== applied) window.dispatchEvent(new Event('resize'));

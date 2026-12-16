@@ -1345,7 +1345,7 @@ describe('Official Onboarding: Go Back on every step (guard)', () => {
   async function renderReal() {
     vi.doUnmock('../components/planBuilder/PlanBuilder');
     vi.doMock('../components/planBuilder/PlanMap', () => ({ default: ({ stops }) => <div className="plan-map">{stops.length} pins</div> }));
-    vi.doMock('../lib/landmarkRatings', () => ({ LOOKUP_DELAY_MS: 0, loadLandmarkRatings: async () => ({ google: null, googleNoRating: true }) }));
+    vi.doMock('../lib/landmarkRatings', () => ({ LOOKUP_DELAY_MS: 0, RATING_PRIORITY: { page: 0, nextPage: 1, normal: 2 }, loadLandmarkRatings: async () => ({ google: null, googleNoRating: true }) }));
     vi.doMock('../components/LocationAutocomplete', () => ({ default: (p) => <input id={p.id} name={p.name} value={p.value} onChange={(e) => p.onChange(e.target.value)} /> }));
     vi.doMock('../components/LandmarkThumb', () => ({ default: ({ landmark }) => <span className="thumb">{landmark?.name}</span> }));
     vi.doMock('../lib/smartSearch', () => ({ useSmartCitySearch: () => ({ cities: [], loading: false }) }));
