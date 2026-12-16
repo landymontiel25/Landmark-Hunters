@@ -7,11 +7,16 @@ import { act, useState } from 'react';
 
 // placeId -> resolver for that suggestion's Place Details lookup.
 const details = {};
+// A test can make the address search fail.
+const places = vi.hoisted(() => ({ fail: false }));
 vi.mock('../lib/places', () => ({
-  searchPlaces: async () => [
+  searchPlaces: async () => {
+    if (places.fail) throw new Error('offline');
+    return [
     { placeId: 'a', primary: 'Hotel A', secondary: '1 A St' },
     { placeId: 'b', primary: 'Hotel B', secondary: '2 B St' },
-  ],
+    ];
+  },
   getPlaceDetails: (placeId) => new Promise((resolve) => (details[placeId] = resolve)),
   makeSessionToken: () => 'tok',
 }));
@@ -28,6 +33,7 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   vi.useRealTimers();
+  places.fail = false;
 });
 
 describe('LocationAutocomplete', () => {
@@ -79,5 +85,29 @@ describe('LocationAutocomplete', () => {
     await act(async () => details.b({ primary: 'Hotel B', lat: 2, lng: 2 }));
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(onSelect.mock.calls[0][0]).toMatchObject({ primary: 'Hotel B', how: 'tap' });
+  });
+
+  // Tester, 2026-12-16: after typing and clearing the plan's start field,
+  // the failed search's error box stayed open over the buttons below it.
+  it('clearing the field takes a failed search\'s error (and its Try again) away', async () => {
+    vi.useFakeTimers();
+    places.fail = true;
+    let set;
+    function Box() {
+      const [v, setV] = useState('');
+      set = setV;
+      return <LocationAutocomplete id="start" value={v} onChange={setV} onSelect={() => {}} />;
+    }
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => root.render(<Box />));
+    await act(async () => container.querySelector('input').focus());
+    await act(async () => set('Bayside'));
+    await act(async () => vi.advanceTimersByTime(300));
+    expect(container.querySelector('.autocomplete-error[role="alert"]')).not.toBeNull();
+    await act(async () => set(''));
+    expect(container.querySelector('.autocomplete-error')).toBeNull();
+    expect(container.querySelector('.autocomplete-list')).toBeNull();
   });
 });

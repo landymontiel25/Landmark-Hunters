@@ -553,14 +553,16 @@ html[data-theme='dark'] .pb {
   border: 1px solid var(--pb-line);
   background: var(--pb-surface);
 }
-.pb-map .leaflet-container {
+/* The map's own box (.pb-map-live, FullScreenMap.jsx) goes full screen on
+   <body>, so what's inside the map is styled on it, not on .pb-map. */
+.pb-map-live .leaflet-container {
   height: 100%;
   width: 100%;
 }
 /* The map pins (.route-map-num, theme.css) fill with --mapr-blue, which is
    gold. Here they're ink with a white ring, so gold stays for Mapr, the main
    action and progress; they read the same on the satellite in both themes. */
-.pb-map .route-map-num {
+.pb-map-live .route-map-num {
   background: #0a0a0a;
   color: #ffffff;
 }
@@ -569,12 +571,29 @@ html[data-theme='dark'] .pb {
   margin: 16px 0 0;
   padding: 0;
 }
-.pb-stop {
+/* Each stop is a button (owner, 2026-12-16): a tap flies the map to it.
+   The whole row is the target, at least 44 pt; it highlights at once on
+   touch-down and fades on release (design-language.md section 8). */
+.pb-stop-go {
   display: flex;
   align-items: center;
   gap: 12px;
+  width: 100%;
   min-height: 44px;
   padding: 12px 0;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 200ms var(--pb-ease);
+}
+.pb-stop-go:active {
+  background: var(--pb-surface);
+  transition-duration: 0ms;
 }
 .pb-stop + .pb-stop,
 .pb-leg + .pb-stop {
@@ -641,6 +660,38 @@ html[data-theme='dark'] .pb {
   color: var(--pb-text);
 }
 
+/* "Use My Current Location": an explicit start from the location fix
+   (only offered with a fix near the trip). A quiet pill, 44 pt. */
+.pb-start-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+.pb-start-here {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 16px 0 12px;
+  border: 1px solid var(--pb-line);
+  border-radius: 999px;
+  background: var(--pb-bg);
+  color: var(--pb-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pb-start-here[aria-pressed='true'] {
+  border-color: var(--pb-text);
+}
+.pb-start-here:active {
+  transform: scale(0.96);
+  transition: transform 90ms var(--pb-ease);
+}
+
 /* ---------- The one gold action ---------- */
 .pb-foot {
   position: sticky;
@@ -671,9 +722,17 @@ html[data-theme='dark'] .pb {
   transform: scale(0.96);
   transition-duration: 90ms;
 }
-.pb-primary:disabled {
+.pb-primary:disabled,
+.pb-primary[aria-disabled='true'] {
   opacity: 0.4;
   cursor: default;
+}
+.pb-primary[aria-disabled='true']:active {
+  transform: none;
+}
+/* Why Start Your Visit is off, under it (ForwardReason keeps its line). */
+.pb-start-why {
+  margin: 6px 0 0;
 }
 
 .pb :focus-visible {
@@ -844,14 +903,13 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
 /* ---------- Onboarding: every step on one phone screen ----------
    Inside the official onboarding (.oof-plan, OfficialOnboardingFlow.jsx)
    each planner step fits a 375x667 screen without scrolling, Next or Start
-   Your Visit in view, even with 12 stops. Same items and words, set
-   tighter: a smaller title and Mapr line, shorter city cards, the route's
-   stops in 2 columns with each leg as a small line between them, and a map
-   sized to what's left. The pick step is the one that scrolls: every
-   landmark, as big photo cards, in a body that scrolls between the top bar
-   and Next (2026-12-16, below). The Itinerary's
+   Your Visit in view. Same items and words, set tighter: a smaller title
+   and Mapr line, shorter city cards. The pick and plan steps are the ones
+   that scroll: every landmark, as big photo cards, and Your First Trip's
+   big map and its stops, each in a body that scrolls between the top bar
+   and the main button (2026-12-16, below). The Itinerary's
    planner (.itin-builder) keeps the roomier layout above.
-   The builder is one screen tall, so the map can take what's left: the
+   The builder is one screen tall: the
    screen less the page's own edges, --oo-avail-h (worked out once, in
    new-ui-live.css for the onboarding page and OfficialOnboardingFlow.css
    for the Test tab's Full screen). The Test tab's inline view has neither,
@@ -1122,8 +1180,35 @@ html.text-zoomed .oof-plan .pb-pick-rating .google-rating-text {
   height: 16px;
 }
 
-/* Plan: a compact start field, the map in the space that's left, and the
-   stops in 2 columns read top to bottom, each leg a small line between. */
+/* Plan, Your First Trip (owner, 2026-12-16): the map takes most of the
+   screen and the step scrolls, the way the pick step does. The builder
+   stays one screen tall (so the fit-to-screen net never shrinks it) and
+   its body scrolls under the top bar, above Start Your Visit: the title,
+   the start field, the map, then the stops.
+   The map comes right under the title (PlanBuilder.jsx: then the start
+   field, the summary, Mapr's line and the stops) and takes all the room the
+   title and Start Your Visit leave, so as the step opens it fills most of
+   the screen with the button in view: the step's room less 184px (the top
+   bar 44, the title 28 and its gap 8, the foot with its reason line about
+   90, the body's bottom 8, rounded up), 280px at least. On a 390x844
+   iPhone that's 512px, 61% of the screen; on a 375x667 phone 404px, 61%.
+   On a phone it moves with two fingers while it's in the page, so one
+   finger always scrolls past it (FullScreenMap.jsx); its full-screen
+   button gives it the whole screen. */
+.oof-plan .pb[data-step='plan'] {
+  height: var(--oo-avail-h, calc(100dvh - 40px));
+  min-height: 0;
+}
+.oof-plan .pb[data-step='plan'] .pb-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.oof-plan .pb[data-step='plan'] .pb-body > * {
+  flex-shrink: 0;
+}
 .oof-plan .pb-start {
   margin: 0 0 8px;
 }
@@ -1132,27 +1217,22 @@ html.text-zoomed .oof-plan .pb-pick-rating .google-rating-text {
   font-size: 13px;
   line-height: 1.385;
 }
-/* Leaflet's box fills the map absolutely, since a flexed height isn't
-   one a percentage can resolve against. 132px at least, so both zoom
-   buttons show whole; the fit-to-screen net takes the rest. */
+.oof-plan .pb[data-step='plan'] .pb-title {
+  margin: 0 0 8px;
+}
 .oof-plan .pb-map {
-  position: relative;
-  flex: 1 1 0;
-  height: auto;
-  min-height: 132px;
-  max-height: 260px;
+  height: max(280px, calc(var(--oo-avail-h, calc(100dvh - 40px)) - 184px));
   border-radius: 12px;
 }
-.oof-plan .pb-map .leaflet-container {
-  position: absolute !important;
-  inset: 0;
+.oof-plan .pb-map + .pb-start {
+  margin: 12px 0 4px;
 }
 /* The map credit stays, on one small line across the map's foot that
-   ends in an ellipsis instead of wrapping over the stops. */
-.oof-plan .pb-map .leaflet-bottom.leaflet-right {
+   ends in an ellipsis instead of wrapping over the map. */
+.oof-plan .pb-map-live .leaflet-bottom.leaflet-right {
   left: 0;
 }
-.oof-plan .pb-map .leaflet-control-attribution {
+.oof-plan .pb-map-live .leaflet-control-attribution {
   max-width: 100%;
   padding: 0 4px;
   font-size: 9px;
@@ -1163,55 +1243,13 @@ html.text-zoomed .oof-plan .pb-pick-rating .google-rating-text {
 }
 .oof-plan .pb-stops {
   margin: 8px 0 0;
-  columns: 2;
-  column-gap: 12px;
 }
-.oof-plan .pb-stop {
-  align-items: flex-start;
-  gap: 6px;
-  min-height: 0;
-  padding: 2px 0;
-  break-inside: avoid;
-}
-.oof-plan .pb-stop + .pb-stop,
-.oof-plan .pb-leg + .pb-stop {
-  border-top: none;
-}
-/* A leg stays with the stop it leads to, never alone atop a column. */
-.oof-plan .pb-leg + .pb-stop {
-  break-before: avoid;
-}
-.oof-plan .pb-stop-num {
-  width: 20px;
-  height: 20px;
-  border-width: 1.5px;
-  font-size: 11px;
-}
-.oof-plan .pb-stop-name {
-  font-size: 12px;
-  line-height: 1.25;
-  letter-spacing: 0;
-}
-.oof-plan .pb-stop-time {
-  font-size: 11px;
-  line-height: 1.182;
-}
-.oof-plan .pb-stop-rating {
-  font-size: 11px;
-  line-height: 1.273;
-  min-height: 14px;
-}
-/* A stop's name, time and Google's line: the line's room is kept when
-   Google has none, so the list never shifts as the answers arrive. */
-.oof-plan .pb-stop:not(.pb-stop-start) .pb-stop-text {
-  min-height: calc(12px * 1.25 + 11px * 1.182 + 14px);
+.oof-plan .pb-stop-go {
+  padding: 8px 0;
 }
 .oof-plan .pb-leg {
-  padding: 0 0 0 26px;
-  border-top: none;
-  font-size: 11px;
-  line-height: 1.182;
-  break-inside: avoid;
+  padding: 2px 0 2px 40px;
+  font-size: 13px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1224,7 +1262,8 @@ html.text-zoomed .oof-plan .pb-pick-rating .google-rating-text {
   .pb-city:active,
   .pb-cat:active,
   .pb-primary:active:not(:disabled),
-  .pb-secondary:active {
+  .pb-secondary:active,
+  .pb-start-here:active {
     transform: none;
   }
   /* The sheet fades in; nothing slides. */

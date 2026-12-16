@@ -46,6 +46,10 @@ export default function LocationAutocomplete({ id, name, value, regionId, nearTo
     if (!value || value.trim().length < 2) {
       setSuggestions([]);
       setLoading(false);
+      // A cleared field has nothing to have failed: the old search's error
+      // (and its Try again) goes too, so it never sits over what's below.
+      setSearchError('');
+      setFailedPick(null);
       return;
     }
     setLoading(true);

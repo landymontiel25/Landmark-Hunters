@@ -5,7 +5,9 @@ import { fanOutStops } from '../../lib/fanOutPins';
 import { orderedStops, startOnMap } from '../../lib/orderedStops';
 import { FIT_ZOOM_EVENT } from '../../lib/useFitToScreen';
 import { prefersReducedMotion } from '../../lib/fluidSpring';
-import { START_ZOOM, autoFitAllowed, shouldZoomToStart } from './planMapView';
+import { START_ZOOM, STOP_ZOOM, autoFitAllowed, shouldFocusStop, shouldZoomToStart } from './planMapView';
+import FullScreenMap, { FullScreenView } from '../FullScreenMap';
+import { flyMap } from '../../lib/mapMotion';
 import 'leaflet/dist/leaflet.css';
 
 // The plan's map: numbered pins in visit order and the line between them.
@@ -54,26 +56,28 @@ function numberedIcon(n, fan = null) {
 // move the map yourself or a start you picked has been zoomed to
 // (planMapView.js). A newly picked start zooms right into it. Never on a
 // GPS fix alone: the plan's map has no you-are-here.
-function FitRoute({ points, pointsKey, focusStart }) {
+// view: PlanMap's { userMoved, startZoomed, moving }, shared with
+// FocusStop and full screen. moving: a setView or fitBounds of ours is
+// moving the map, so its zoomstart isn't you.
+function FitRoute({ points, pointsKey, focusStart, view }) {
   const map = useMap();
-  const userMoved = useRef(false);
-  const startZoomed = useRef(null);
-  // A setView or fitBounds of ours is moving the map: its zoomstart isn't you.
-  const moving = useRef(false);
   useEffect(() => {
+    const v = view.current;
     const id = requestAnimationFrame(() => map.invalidateSize());
-    // The onboarding's fit-to-screen zoom changed: re-read the box.
+    // The onboarding's fit-to-screen zoom changed, or the keyboard came or
+    // went (the visual viewport): re-read the box, so tiles fill it.
     const resize = () => map.invalidateSize();
     window.addEventListener(FIT_ZOOM_EVENT, resize);
+    window.visualViewport?.addEventListener('resize', resize);
     // A drag is always you; a zoom is you unless we're moving the map.
     const dragged = () => {
-      userMoved.current = true;
+      v.userMoved = true;
     };
     const zoomed = () => {
-      if (!moving.current) userMoved.current = true;
+      if (!v.moving) v.userMoved = true;
     };
     const settled = () => {
-      moving.current = false;
+      v.moving = false;
     };
     map.on('dragstart', dragged);
     map.on('zoomstart', zoomed);
@@ -81,40 +85,65 @@ function FitRoute({ points, pointsKey, focusStart }) {
     return () => {
       cancelAnimationFrame(id);
       window.removeEventListener(FIT_ZOOM_EVENT, resize);
+      window.visualViewport?.removeEventListener('resize', resize);
       map.off('dragstart', dragged);
       map.off('zoomstart', zoomed);
       map.off('moveend', settled);
     };
-  }, [map]);
+  }, [map, view]);
   const startPoint = focusStart ? `${focusStart.lat},${focusStart.lng}` : '';
   useEffect(() => {
-    const zoomTo = shouldZoomToStart(startZoomed.current, focusStart);
+    const v = view.current;
+    const zoomTo = shouldZoomToStart(v.startZoomed, focusStart);
     if (zoomTo) {
-      startZoomed.current = zoomTo;
-      moving.current = true;
+      v.startZoomed = zoomTo;
+      v.moving = true;
+      // Picked from the field, often as the keyboard goes: the box may have
+      // just changed size. Read it first, so the zoom loads tiles for all
+      // of it, never leaving it grey.
+      map.invalidateSize(false);
       map.setView([focusStart.lat, focusStart.lng], START_ZOOM, { animate: !prefersReducedMotion() });
       return;
     }
-    if (!autoFitAllowed({ userMoved: userMoved.current, startZoomed: !!startZoomed.current })) return;
-    moving.current = true;
+    if (!autoFitAllowed({ userMoved: v.userMoved, startZoomed: !!v.startZoomed })) return;
+    v.moving = true;
     if (points.length === 1) map.setView(points[0], 14);
-    else if (points.length > 1) {
-      // 48px around the route. Onboarding's map (.oof-plan) is sized to the
-      // room left on the screen and can be short, so there it's less, and
-      // the stops still get most of it. Elsewhere it's always 260px tall.
-      const short = map.getContainer().closest('.oof-plan');
-      const pad = short ? Math.min(48, Math.round(map.getSize().y / 5)) : 48;
-      map.fitBounds(points, { padding: [pad, pad], maxZoom: 16 });
-    } else moving.current = false;
+    else if (points.length > 1) map.fitBounds(points, { padding: [48, 48], maxZoom: 16 });
+    else v.moving = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, pointsKey, startPoint]);
+  return null;
+}
+
+// A tap on a stop in the plan's list (focus: { lat, lng, seq }): the map
+// flies to it at street zoom, a short 0.4 s flight (instant under Reduce
+// Motion; lib/mapMotion.js). It counts as yours: nothing refits the map
+// after it, though a newly picked start still zooms to that start.
+function FocusStop({ focus, view }) {
+  const map = useMap();
+  const lastSeq = useRef(null);
+  useEffect(() => {
+    const seq = shouldFocusStop(lastSeq.current, focus);
+    if (seq == null) return;
+    lastSeq.current = seq;
+    view.current.userMoved = true;
+    map.invalidateSize(false);
+    flyMap(map, [focus.lat, focus.lng], STOP_ZOOM);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, focus?.seq]);
   return null;
 }
 
 // focusStart: the start you picked ("Where are you starting from?"), or
 // null. Picking one zooms the map into it; a location fix never does. Only
 // one with a pin (near the stops, lib/orderedStops.js) is zoomed to.
-export default function PlanMap({ stops = [], start = null, focusStart = null }) {
+// focusStop: the stop tapped in the list, { lat, lng, seq } (FocusStop).
+// The map has a full-screen button (FullScreenMap.jsx). cooperative (Your
+// First Trip): on a phone it moves with two fingers while it sits in the
+// page, so one finger scrolls past it to the stops.
+export default function PlanMap({ stops = [], start = null, focusStart = null, focusStop = null, cooperative = false }) {
+  const view = useRef(null);
+  if (!view.current) view.current = { userMoved: false, startZoomed: null, moving: false };
   const { entries } = orderedStops(start, stops);
   const focus = startOnMap(focusStart, stops) ? focusStart : null;
   const all = entries.map((e) => (e.kind === 'start' ? { id: 'start', name: e.name, lat: e.lat, lng: e.lng, n: e.n } : { ...e.stop, n: e.n }));
@@ -126,10 +155,13 @@ export default function PlanMap({ stops = [], start = null, focusStart = null })
   const points = useMemo(() => pins.map((s) => [s.lat, s.lng]), [pins]);
   const fan = useMemo(() => fanOutStops(pins), [pins]);
   const pointsKey = points.map((p) => `${p[0]},${p[1]}`).join(';');
+  const label = `Map of ${entries.length} ${entries.length === 1 ? 'stop' : 'stops'} in visit order`;
   return (
-    <div className="pb-map" role="img" aria-label={`Map of ${entries.length} ${entries.length === 1 ? 'stop' : 'stops'} in visit order`}>
+    <FullScreenMap className="pb-map" hostClass="pb-map-live" label={label} cooperative={cooperative}>
       <MapContainer center={points[0] || [25.77, -80.19]} zoom={13} scrollWheelZoom={false} style={{ height: '100%', width: '100%' }}>
-        <FitRoute points={points} pointsKey={pointsKey} focusStart={focus} />
+        <FitRoute points={points} pointsKey={pointsKey} focusStart={focus} view={view} />
+        <FocusStop focus={focusStop} view={view} />
+        <FullScreenView points={points} onOwnMove={() => (view.current.moving = true)} />
         <TileLayer url={SAT_TILE.url} attribution={SAT_TILE.attribution} />
         <TileLayer url={LABELS_TILE.url} attribution={LABELS_TILE.attribution} zIndex={650} />
         {points.length > 1 && (
@@ -143,6 +175,6 @@ export default function PlanMap({ stops = [], start = null, focusStart = null })
           <Marker key={s.id} position={points[i]} icon={numberedIcon(s.n, fan[i])} title={`${s.n}. ${s.name}`} zIndexOffset={(pins.length - i) * 100} />
         ))}
       </MapContainer>
-    </div>
+    </FullScreenMap>
   );
 }

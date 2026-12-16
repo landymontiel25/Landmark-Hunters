@@ -18,9 +18,13 @@ vi.mock('react-leaflet', () => {
     setView() {
       seen.frames += 1;
     },
-    fitBounds() {
+    fitBounds(points) {
       seen.frames += 1;
+      seen.lastFit = points;
     },
+    getCenter: () => ({ lat: 40.65, lng: -111.5 }),
+    getZoom: () => 14,
+    getSize: () => ({ x: 390, y: 240 }),
   };
   function Marker({ title, icon, position }) {
     const last = useRef(null);
@@ -114,6 +118,25 @@ describe('OnboardingFirstStopMap', () => {
     for (const origin of drift.slice(0, 5)) act(() => root.render(<OnboardingFirstStopMap stops={STOPS} origin={origin} path={null} />));
     expect(seen.frames).toBe(5);
     act(() => root.unmount());
+  });
+
+  // Owner, 2026-12-16: it shows the trip's numbered stops, so it has the
+  // trip maps' full screen, the same map with every stop and you in view.
+  it('has full screen: every stop and you, the same map, and Exit closes it', () => {
+    const page = document.createElement('div');
+    document.body.appendChild(page);
+    const root = createRoot(page);
+    act(() => root.render(<OnboardingFirstStopMap steady stops={STOPS} origin={drift[0]} path={null} />));
+    const made = { ...seen.made };
+    expect(page.querySelector('.map-fs-slot.oof-map .map-fs.oof-map-live')).not.toBeNull();
+    act(() => page.querySelector('.map-fs-enter').click());
+    expect(document.querySelector('.map-fs.is-full')).not.toBeNull();
+    expect(seen.lastFit).toEqual([[drift[0].lat, drift[0].lng], ...STOPS.map((s) => [s.lat, s.lng])]);
+    act(() => document.querySelector('.map-fs-exit').click());
+    expect(document.querySelector('.map-fs.is-full')).toBeNull();
+    expect(seen.made).toEqual(made);
+    act(() => root.unmount());
+    page.remove();
   });
 });
 

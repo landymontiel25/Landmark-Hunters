@@ -283,6 +283,80 @@ the PR that finishes it.
   to the same bound in id order).
 - **Left to do:** check on a phone in light and dark mode (the burst, the
   headline spring, Reduce Motion), and run `npm run test:rules`.
+## Your First Trip: big map, full screen maps, start gate, summary cards (2026-12-16, NOT verified on a phone)
+
+- **Map layout (final pass):** on Your First Trip the map comes right
+  after the title, then the start field and its two buttons, then the
+  summary line, Mapr's line and the stops (the Itinerary's planner keeps
+  its order). Height: `max(280px, --oo-avail-h - 184px)`, about 61% of the
+  screen as it opens at 390x844 (512px) and 375x667 (404px), with Start
+  Your Visit in view (estimated from the CSS, not measured). The "Bayside"
+  report was real: LocationAutocomplete takes the top suggestion when the
+  field loses focus (`how: 'blur'`); Your First Trip now ignores that pick
+  (tap or Enter only). The grey map after a start: not reproduced; likely
+  the zoom to the start running while the keyboard resized the box, so
+  PlanMap now calls `invalidateSize` before that zoom and the tap-a-stop
+  fly, and on `visualViewport` resize. Recheck on a phone.
+- **Map (item 6):** in onboarding the plan step scrolls (the pick step's
+  pattern: `.oof-plan .pb[data-step='plan']` is `--oo-avail-h` tall and its
+  body scrolls). The fit-to-screen net is switched off for it and for the
+  summary (`NO_FIT_STEPS` in `OfficialOnboardingFlow.jsx`, FitStep's
+  `enabled`; the box carries `data-fit-off`), since measuring still zoomed
+  the route step to 0.783 at 390x844. The map is `58dvh`,
+  280px at least: 489px of 844 (58%) on a 390x844 phone. The Itinerary's
+  + planner keeps its 260px map. Scroll trap: on a coarse pointer the
+  plan's map moves with two fingers while it's in the page and one finger
+  scrolls the page (Leaflet dragging off, `touch-action: pan-x pan-y`); a
+  one-finger drag on it shows "Use two fingers to move the map" for 1.5 s.
+  Full screen turns one-finger dragging back on. Chosen over "keep
+  dragging" because the map is most of the screen and the strip outside it
+  is too thin to scroll by. Each stop row is a button that flies the map
+  to it (`focusStop`, `FocusStop` in `PlanMap.jsx`, 0.4 s, instant with
+  Reduce Motion) and counts as a pan of yours, so auto-fit never fights
+  it; #1038's start zoom still works.
+- **Start gate:** "Start Your Visit" is `aria-disabled` until a starting
+  point is given: a suggestion picked in "Where are you starting from?"
+  (always shown on Your First Trip, no 4 s location grace there), "Use My
+  Current Location" (shown only with a fix near the trip), or "Start at my
+  first stop" (always, so no location plus a failed address search never
+  strands anyone; the field reads "Starting point: <name>"). Typed but not
+  picked: the reason reads "Pick an address from the list to start your
+  visit." The reason sits under the button (`ForwardReason`), a tap goes to the field. Your First
+  Trip only (modes onboarding and lab, `firstTrip` in `PlanBuilder.jsx`),
+  as are the two-finger map and the 58dvh map: the Itinerary's + planner
+  (mode 'itinerary') keeps no gate, its 4 s location grace and one-finger
+  dragging. Full screen and tap-a-stop-to-zoom are on every host.
+  "Use My Current Location" follows the Itinerary's rule
+  (`lib/startSource.js`): it orders the stops but is never a numbered stop
+  and the map doesn't zoom to it.
+- **Full screen (item 7):** `src/components/FullScreenMap.jsx` on PlanMap
+  (Your First Trip, the Itinerary's +, the Test tab) and the Itinerary's
+  map. The map's DOM node moves to `<body>` (same Leaflet map, no
+  remount), so no transformed screen or fit zoom traps it; no addition to
+  `motion-focus.css` was needed since the overlay never sits inside
+  `.app-main`. Opening fits every pin and the start; closing restores the
+  map view, page and step-body scroll, and focus. Escape is caught first
+  (capture), so it doesn't also close the Test tab's full screen. It's a
+  modal: every other child of `<body>` gets `inert` and `aria-hidden` while
+  it's open (restored after), and Tab and Shift-Tab cycle Exit and the
+  map's controls. Also on onboarding's first check-in map
+  (`OnboardingFirstStopMap.jsx`, its numbered stops and you). Not on the
+  Map tab (already full screen) or `RouteMap.jsx` (the pitch screens and
+  the Test tab intro): that map is deliberately still (no pan, no zoom,
+  `STILL` options) so a swipe moves between the pitch screens, and it's a
+  picture of a sample route, not your trip.
+- **Summary (item 8):** the Commit step's stops are square cards
+  (`.oof-cards`, `aspect-ratio: 1`): the photo (LandmarkThumb, tinted while
+  loading or missing) fills the top 60% with the number top-left, the name
+  (2 lines) and time and length under it inside the square; 2 columns, 1 at
+  `html.text-zoomed` (where the card may grow taller and nothing clamps) or
+  past 9.5rem a column. The start is card 1, "Starting point", on a
+  tinted pin tile. Where the flow is full screen the step's body scrolls
+  above Next, so the cards are never zoomed down.
+- **Open:** check on a real iPhone, light and dark, at 390x844 and
+  320x568: the two-finger map and its hint, full screen under the notch
+  and the home indicator, scroll position after Exit, the summary cards
+  with 12 stops. No screenshots were taken here.
 
 ## Onboarding holds still: GPS drift, offline, forward buttons (2026-12-16, NOT verified on a phone)
 

@@ -14,6 +14,15 @@ vi.mock('../components/LandmarkThumb', () => ({ default: ({ landmark }) => <span
 vi.mock('../components/planBuilder/PlanMap', () => ({ default: ({ stops }) => <div data-testid="plan-map">{stops.length} pins</div> }));
 // No location fix: the planner keeps its usual stop order.
 vi.mock('../lib/GeoContext', () => ({ useGeo: () => ({ coords: null, loading: false }) }));
+// The start field: a stand-in whose onSelect toPlan calls (Start Your Visit
+// waits for a starting point; owner, 2026-12-16).
+const startField = vi.hoisted(() => ({ last: null }));
+vi.mock('../components/LocationAutocomplete', () => ({
+  default: (p) => {
+    startField.last = p;
+    return <input id={p.id} name={p.name} value={p.value} onChange={(e) => p.onChange(e.target.value)} />;
+  },
+}));
 const checkin = vi.hoisted(() => ({ last: null }));
 vi.mock('../components/planBuilder/TripCheckinStep', () => ({
   default: (props) => {
@@ -99,7 +108,8 @@ const tab = (label) => $$('.lcp-tab').find((b) => b.textContent.includes(label))
 const plus = () => $('.lcp-phone .itin-plus');
 const settle = () => act(async () => new Promise((r) => setTimeout(r, 0)));
 
-// Through the real planner to its plan screen: Miami, a category, two places.
+// Through the real planner to its plan screen: Miami, a category, two
+// places, and where you're starting from.
 async function toPlan() {
   await click($$('.pb-city').find((b) => b.textContent.includes('Miami')));
   await click($('.pb-cat'));
@@ -109,6 +119,7 @@ async function toPlan() {
   await click(boxes[1]);
   await click($('.pb-next'));
   await settle();
+  await act(async () => startField.last.onSelect({ primary: 'My hotel', lat: 25.79, lng: -80.13, how: 'tap' }));
 }
 
 function expectNothingSaved() {
