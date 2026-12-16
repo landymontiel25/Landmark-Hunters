@@ -44,8 +44,10 @@ midnight Pacific (when Google's quotas reset).
 Counting (2026-12-15): no transactions. Each count is a `FieldValue.increment`,
 checked against this instance's copy of the doc (re-read at most every 5 s
 per caller, 10 s for the global count) plus what this instance has added
-since; requests that arrive together share one read and one write. Exact
-within an instance; across instances a cap can overshoot by a few calls.
+since; requests that arrive together share one read and one write. A cap
+can be overshot by up to the last 5 s (per caller) or 10 s (global) of the
+other instances' traffic, per instance, and a fresh read misses this
+instance's increments still in flight; the burst limit bounds both.
 Before, each call ran a read-then-write transaction on the caller's doc, and
 the app's 8 photo lookups at once aborted one another and were refused.
 A 429 `daily-limit` reply carries `reason` ('user', 'global' or

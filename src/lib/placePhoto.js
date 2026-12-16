@@ -48,6 +48,10 @@ const FIRST_FAILURE_WAIT_MS = 30_000;
 const MAX_CONCURRENT = 8;
 // A 401 pauses every lookup for a minute.
 const PAUSE_MS = 60_000;
+// The server's burst limit (a 429 with no code: too many lookups in a row
+// from this device) pauses every lookup this long, instead of each place
+// retrying on its own into the same limit (2026-12-15).
+const BURST_PAUSE_MS = 60_000;
 // The server's real daily cap (429 'daily-limit' with reason 'user' or
 // 'global') pauses every lookup for this long, then they are asked again;
 // not until the next hour (2026-12-15).
@@ -201,11 +205,15 @@ export function peekPlacePhoto(l) {
   return hit.value;
 }
 
-/** True when the cached "no photo" is a failed lookup (asked again soon), not a definite none. */
+/**
+ * True when the cached "no photo" isn't a definite answer: a failed lookup
+ * (offline, a 502, a transient 429/503) or one a pause answered "not now".
+ * Tiles keep loading and ask again; only a definite none says "No photo yet".
+ */
 export function placePhotoFailed(l) {
   const key = placePhotoKey(l);
   const hit = key && cache.get(key);
-  return !!(hit && 'value' in hit && hit.failed && hit.expires >= Date.now());
+  return !!(hit && 'value' in hit && (hit.failed || hit.notNow) && hit.expires >= Date.now());
 }
 
 // While lookups are paused (a 401 or a real cap), a place's "no photo" is kept only
@@ -238,7 +246,8 @@ function capReason(e) {
 
 async function request(l) {
   if (Date.now() < pausedUntil) return { paused: true };
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return { value: null, ttl: 15_000 };
+  // Offline: not an answer; asked again shortly (the tile keeps loading).
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return { value: null, ttl: 15_000, failed: true };
   const headers = await authHeaders();
   // Signed out asks too (owner, 2026-11-16); the server limits it per visitor.
   try {
@@ -266,13 +275,15 @@ async function request(l) {
     // This place's search can't run now (Google's daily Text Search cap):
     // its own "not now", never a pause for everyone, never kept.
     if (e?.status === 503 && e?.code === 'search-unavailable') return { value: null, ttl: FAILURE_TTL_MS, failed: true };
-    // A real cap, or no sign-in: every lookup waits.
-    if (e?.status === 401 || (e?.status === 429 && capReason(e))) {
-      pausedUntil = Math.max(pausedUntil, Date.now() + (e.status === 401 ? PAUSE_MS : CAP_PAUSE_MS));
+    // A real cap, no sign-in, or the server's burst limit (a 429 with no
+    // code): every lookup waits.
+    if (e?.status === 401 || (e?.status === 429 && (capReason(e) || !e?.code))) {
+      const wait = e.status === 401 ? PAUSE_MS : capReason(e) ? CAP_PAUSE_MS : BURST_PAUSE_MS;
+      pausedUntil = Math.max(pausedUntil, Date.now() + wait);
       return { paused: true };
     }
-    // Any other 429/503 (the burst limit, the quota check busy, no code):
-    // this request alone is asked again shortly (RATE_BACKOFF_MS).
+    // Any other 429/503 (the quota check busy, a 503 with no code): this
+    // request alone is asked again shortly (RATE_BACKOFF_MS).
     if (e?.status === 429 || e?.status === 503) return { transient: true, limited: true };
     // Anything else (502, a timeout, the network) failed for this place
     // alone: asked again shortly (RETRY_BACKOFF_MS).
@@ -418,7 +429,7 @@ function pump() {
             finish(job, r);
           }
         },
-        () => finish(job, { value: null, ttl: FAILURE_TTL_MS })
+        () => finish(job, { value: null, ttl: FAILURE_TTL_MS, failed: true })
       )
       .finally(() => {
         active -= 1;

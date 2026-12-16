@@ -7,8 +7,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 // next hour: the whole Park City list went blank. A transient 429/503 is now
 // that request's own problem, asked again with a short jittered backoff;
 // only a real cap ('user' or 'global') pauses everything, for minutes.
-const h = vi.hoisted(() => ({ answers: {}, asked: [] }));
-vi.mock('./apiAuth', () => ({ authHeaders: async () => ({}) }));
+const h = vi.hoisted(() => ({ answers: {}, asked: [], authFails: false }));
+vi.mock('./apiAuth', () => ({
+  authHeaders: async () => {
+    if (h.authFails) throw new Error('token refresh failed');
+    return {};
+  },
+}));
 vi.mock('./apiBase', () => ({ API_BASE: '' }));
 vi.mock('./communityPhotos', () => ({ getCommunityPhoto: async () => null }));
 vi.mock('./friendlyError', () => ({
@@ -35,12 +40,14 @@ beforeEach(() => {
   localStorage.clear();
   h.answers = {};
   h.asked = [];
+  h.authFails = false;
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
   vi.setSystemTime(new Date(2026, 11, 15, 15, 10));
 });
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
 });
 
 describe('a transient 429/503 never pauses every photo (2026-12-15)', () => {
@@ -59,7 +66,6 @@ describe('a transient 429/503 never pauses every photo (2026-12-15)', () => {
   });
 
   it.each([
-    ['a burst-limit 429 with no code', () => err(429, { message: 'Too many photo requests in a row — slow down a bit.' })],
     ['a 503 with no code', () => err(503)],
     ['an older server\'s daily-limit 429 that says "not available right now"', () => err(429, { code: 'daily-limit', message: "Photo isn't available right now. Try again in a few minutes." })],
   ])('%s is retried, not a pause', async (_, make) => {
@@ -106,6 +112,60 @@ describe('a transient 429/503 never pauses every photo (2026-12-15)', () => {
     const m = await fresh();
     expect(await m.loadPlacePhoto(place('none'))).toBeNull();
     expect(m.placePhotoFailed(place('none'))).toBe(false);
+  });
+});
+
+describe('answers that are not "no photo" (review fixes, 2026-12-15)', () => {
+  it('offline is a failure, asked again shortly, never a definite none and never kept', async () => {
+    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+    const m = await fresh();
+    expect(await m.loadPlacePhoto(place('a'))).toBeNull();
+    expect(h.asked).toEqual([]);
+    expect(m.placePhotoFailed(place('a'))).toBe(true);
+    expect(m.placePhotoRetryInMs(place('a'))).toBeGreaterThan(0);
+    expect(m.placePhotoRetryInMs(place('a'))).toBeLessThanOrEqual(15_000);
+    Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
+    h.answers = { a: PHOTO };
+    await vi.advanceTimersByTimeAsync(16_000);
+    expect(await m.loadPlacePhoto(place('a'))).toEqual(PHOTO);
+    expect(JSON.parse(localStorage.getItem('lh.placePhoto.v2') || '{}')).toEqual({});
+  });
+
+  it('a lookup that throws before it is sent is a failure, not "no photo"', async () => {
+    h.authFails = true;
+    const m = await fresh();
+    expect(await m.loadPlacePhoto(place('a'))).toBeNull();
+    expect(m.placePhotoFailed(place('a'))).toBe(true);
+    expect(m.placePhotoRetryInMs(place('a'))).toBeGreaterThan(0);
+  });
+
+  it('a place a pause answered "not now" is not a definite none', async () => {
+    h.answers = { a: err(429, { code: 'daily-limit', reason: 'user' }), b: PHOTO };
+    const m = await fresh();
+    await m.loadPlacePhoto(place('a'));
+    expect(await m.loadPlacePhoto(place('b'))).toBeNull();
+    expect(m.placePhotoFailed(place('b'))).toBe(true);
+  });
+});
+
+describe("the server's burst limit (a 429 with no code) pauses every photo briefly", () => {
+  it('pauses about a minute, asks nothing meanwhile (no per-place retries), then asks again', async () => {
+    h.answers = { a: [err(429, { message: 'Too many photo requests in a row — slow down a bit.' }), PHOTO], b: PHOTO };
+    const m = await fresh();
+    const a = m.loadPlacePhoto(place('a'));
+    await vi.advanceTimersByTimeAsync(10);
+    // Asked after the 429 landed: it waits out the pause.
+    const b = m.loadPlacePhoto(place('b'));
+    await vi.advanceTimersByTimeAsync(10);
+    const wait = m.placePhotoRetryInMs();
+    expect(wait).toBeGreaterThan(50_000);
+    expect(wait).toBeLessThanOrEqual(60_000);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(h.asked).toEqual(['a']);
+    await vi.advanceTimersByTimeAsync(31_000);
+    expect(await a).toEqual(PHOTO);
+    expect(await b).toEqual(PHOTO);
+    expect(h.asked.filter((id) => id === 'a')).toHaveLength(2);
   });
 });
 

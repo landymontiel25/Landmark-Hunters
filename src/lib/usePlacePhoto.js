@@ -1,20 +1,15 @@
 import { useEffect, useState } from 'react';
 import { forgetPlacePhoto, loadPlacePhoto, peekPlacePhoto, placePhotoFailed, placePhotoKey, placePhotoRetryInMs, promotePlacePhoto, releasePlacePhoto } from './placePhoto';
 
-// How many times a tile asks again after lookups were paused (401/429/503),
-// or after its own lookup failed (a 502, a timeout, a search that can't run
-// now; 2026-12-14).
-// Google can stay paused for good (daily cap hit, no API key, App Check
-// failing): after this many retries a "no photo" while paused counts as
-// final for now, and the tile says "No photo yet"; a Google photo found by a
-// later retry still swaps in.
-const MAX_PAUSE_RETRIES = 1;
-// A failed lookup (a transient 429/503, a 502, a timeout; not a pause and
-// not a definite none) is asked again whenever placePhoto.js says it may,
-// with no limit (2026-12-15): the tile shows its loading state meanwhile,
-// never "No photo yet", and placePhoto.js spaces the asks out (30 s, 1 min,
-// 2 min... 5 min).
-const MIN_FAILURE_WAIT_MS = 1000;
+// Any "no photo" that isn't a definite none (a failed lookup: offline, a
+// 502, a transient 429/503; or one a pause answered "not now": a 401, the
+// burst limit, a real cap) is asked again whenever placePhoto.js says it may
+// (placePhotoRetryInMs: the pause's end, or this place's own wait), with no
+// limit (2026-12-15). The tile keeps its loading state meanwhile, never "No
+// photo yet", which means a definite none: true only. Each ask waits out the
+// pause, or 30 s, 1 min, 2 min... 5 min for a place's own failures, so it
+// never storms.
+const MIN_RETRY_WAIT_MS = 1000;
 
 /**
  * Google (or shared community) photo for a landmark with no image of its
@@ -33,11 +28,11 @@ const MIN_FAILURE_WAIT_MS = 1000;
  * list's prefetch, without waiting for the tile to be seen.
  *
  * Returns { ref, photo, missing, answered, onError }: photo is
- * {url, attributions} or null. `missing` is true once the lookup has finished
- * and found nothing (or its photo failed to load); it stays false while the
- * lookup is pending, a retry is due (at most MAX_PAUSE_RETRIES per landmark),
- * or it never runs. `answered` is true once the lookup has answered at all,
- * a retry still due included, so a tile can stop shimmering (2026-12-08).
+ * {url, attributions} or null. `missing` is true once the lookup has
+ * answered a definite none (or its photo failed to load for good); it stays
+ * false while the lookup is pending, a retry is due, or it never runs.
+ * `answered` is true once the lookup has answered at all, a retry still due
+ * included (tiles no longer use it to stop shimmering, 2026-12-15).
  * Call onError from the <img>: a Google URL that won't load is asked for
  * once more (2026-12-15: it may have expired), then drops back to the
  * placeholder.
@@ -83,11 +78,8 @@ export function usePlacePhoto(landmark, { enabled = true, lookup = true, priorit
     let retry = null;
     const settle = (photo) => {
       if (cancelled) return;
-      const failed = !photo && placePhotoFailed(landmark);
-      const wait = failed ? Math.max(MIN_FAILURE_WAIT_MS, placePhotoRetryInMs(landmark)) : !photo && retries < MAX_PAUSE_RETRIES && placePhotoRetryInMs(landmark);
-      // A "no photo" while lookups are paused isn't final: it is asked again
-      // once they resume. Once the retries are used up it is. A failed
-      // lookup is always asked again.
+      const notYet = !photo && placePhotoFailed(landmark);
+      const wait = notYet && Math.max(MIN_RETRY_WAIT_MS, placePhotoRetryInMs(landmark));
       setState({ key, n: retries, photo, retry: !!wait });
       if (wait) retry = setTimeout(() => setAttempt({ key, n: retries + 1 }), wait + 600);
     };

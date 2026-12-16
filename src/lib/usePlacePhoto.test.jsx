@@ -176,30 +176,58 @@ describe('LandmarkThumb Google photo fallback', () => {
       expect(container.textContent).toContain('No photo yet');
     });
 
-    // Google can stay paused (sign-in failing): the lookup is held through
-    // one pause, then asked once more by the tile, then the tile stops
-    // shimmering and says so. (A 429 with no real cap no longer pauses at
-    // all, 2026-12-15: it is retried for its own place.)
-    it('gives up when the lookup stays paused, says "No photo yet", and stops asking', async () => {
+    // Google can stay paused (sign-in failing). 2026-12-15: a pause is
+    // never "No photo yet" (that means a definite none only); the tile keeps
+    // loading and asks again as each pause ends, at most a couple of times
+    // per pause, and shows the photo once the server answers.
+    it('keeps loading through pause after pause, never "No photo yet", asks once or twice a pause, and shows the photo once it can', async () => {
       const SLOW = { ok: false, status: 401, json: async () => ({ error: 'slow' }) };
       fetchMock.mockResolvedValue(SLOW);
       await render(<LandmarkThumb landmark={lm()} size={140} />);
+      const mo = watch();
       await reveal();
-      // Still shimmering partway through the first pause.
       await act(async () => vi.advanceTimersByTime(30_000));
       expect(container.querySelector('.is-pending')).toBeTruthy();
-      expect(container.textContent).not.toContain('No photo yet');
       for (let i = 0; i < 6; i++) await pastPause();
-      const asked = fetchMock.mock.calls.length;
-      // The tile's own retry plus the module asking again after each pause
-      // (at most MAX_REQUEUES times, 2026-12-14): bounded, never a storm.
-      expect(asked).toBeLessThanOrEqual(6);
-      expect(container.querySelector('.is-none')).toBeTruthy();
-      expect(container.textContent).toContain('No photo yet');
-      // No more retries after that.
+      // Six pauses: bounded asks, never a storm.
+      expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(13);
+      expect(container.querySelector('.is-pending')).toBeTruthy();
+      fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => PHOTO });
       await pastPause();
       await pastPause();
-      expect(fetchMock).toHaveBeenCalledTimes(asked);
+      mo.disconnect();
+      expect(container.querySelector('img').getAttribute('src')).toBe(PHOTO.url);
+      expect(seen).toBe(false);
+    });
+
+    it('a real cap pause keeps the tile loading, never "No photo yet", and the photo shows once it ends', async () => {
+      fetchMock.mockResolvedValueOnce({ ok: false, status: 429, json: async () => ({ error: 'cap', code: 'daily-limit', reason: 'global' }) });
+      await render(<LandmarkThumb landmark={lm()} size={140} />);
+      const mo = watch();
+      await reveal();
+      expect(placePhotoRetryInMs()).toBe(10 * 60_000);
+      for (let i = 0; i < 10; i++) await pastPause();
+      mo.disconnect();
+      expect(container.querySelector('img').getAttribute('src')).toBe(PHOTO.url);
+      expect(seen).toBe(false);
+    });
+
+    it('offline keeps the tile loading, never "No photo yet", and loads once back online', async () => {
+      Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+      try {
+        await render(<LandmarkThumb landmark={lm()} size={140} />);
+        const mo = watch();
+        await reveal();
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(container.querySelector('.is-pending')).toBeTruthy();
+        Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
+        await pastPause();
+        mo.disconnect();
+        expect(container.querySelector('img').getAttribute('src')).toBe(PHOTO.url);
+        expect(seen).toBe(false);
+      } finally {
+        Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
+      }
     });
 
     // The server's real daily cap (429 "daily-limit", reason 'user' or

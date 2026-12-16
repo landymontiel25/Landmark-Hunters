@@ -21,8 +21,13 @@ import { quotaDay } from './photoBackfill.js';
 // transaction on that caller's doc: the app's 8 lookups at once aborted one
 // another, hit the timeout and were refused (4 of 24 photos at 8 at once in
 // production), and the app then paused every photo until the next hour.
-// Within one instance the count is exact; across instances a cap can be
-// overshot by a few calls per instance, never by thousands.
+// What this costs in accuracy: each instance checks against a copy up to
+// CALLER_REFRESH_MS (5 s) old per caller and GLOBAL_REFRESH_MS (10 s) old
+// globally, so a cap can be overshot by up to that much of the other
+// instances' traffic, per instance. A fresh read also starts this
+// instance's own count over from the doc, so increments still in flight
+// when it was read are missed until the next read. Both are bounded by the
+// burst limiter and small next to a daily cap; contention aborts are not.
 //
 // Server-only collection: firestore.rules has no match for it, so clients
 // can't read or write it. Each doc carries expireAt for a Firestore TTL
