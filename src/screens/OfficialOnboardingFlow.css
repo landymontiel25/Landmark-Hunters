@@ -7,13 +7,15 @@
    gold only for Mapr, the one main action and progress. 16 pt gutter, 44 pt
    tap targets, pills for buttons. */
 
+/* The theme's tokens (new-ui-live.css), so light and dark come from one
+   place; the fallbacks are the light values. */
 .oof {
-  --oof-bg: #ffffff;
-  --oof-surface: #f5f5f5;
-  --oof-line: #ebebeb;
-  --oof-text: #0a0a0a;
-  --oof-gold: #c9971a;
-  --oof-gold-text: #8a6512;
+  --oof-bg: var(--nl-bg, #ffffff);
+  --oof-surface: var(--nl-surface, #f5f5f5);
+  --oof-line: var(--nl-line, #ebebeb);
+  --oof-text: var(--nl-text, #0a0a0a);
+  --oof-gold: var(--nui-gold, #c9971a);
+  --oof-gold-text: var(--nl-gold-text, #8a6512);
   --oof-gold-ink: #1a1300;
   --oof-ease: cubic-bezier(0.2, 0, 0, 1);
   padding: 8px 16px 24px;
@@ -21,14 +23,6 @@
   color: var(--oof-text);
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
-}
-html[data-theme='dark'] .oof {
-  --oof-bg: #000000;
-  --oof-surface: #141414;
-  --oof-line: #242424;
-  --oof-text: #f5f5f5;
-  --oof-gold: #d4a42a;
-  --oof-gold-text: #e0b649;
 }
 
 .oof-label {
@@ -638,11 +632,8 @@ body.onboarding-open .oo-step-logo,
   z-index: 10000;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: #ffffff;
+  background: var(--nl-bg, #ffffff);
   padding-top: env(safe-area-inset-top, 0px);
-}
-html[data-theme='dark'] .oof-full {
-  background: #000000;
 }
 .oof-full-bar {
   position: sticky;
@@ -662,14 +653,11 @@ html[data-theme='dark'] .oof-full {
   border: none;
   border-radius: 999px;
   background: none;
-  color: #0a0a0a;
+  color: var(--nl-text, #0a0a0a);
   font: inherit;
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-}
-html[data-theme='dark'] .oof-full-btn {
-  color: #f5f5f5;
 }
 .oof-full-btn:active {
   opacity: 0.45;

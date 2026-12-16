@@ -1,5 +1,6 @@
 /* The onboarding pitch (OnboardingPitch.jsx): Mapr's line, the picture edge
-   to edge in a white squircle card, page dots and Next. The photo and map
+   to edge in a squircle card (the page's own white in light mode, black in
+   dark, from the theme tokens), page dots and Next. The photo and map
    inside use .oo-intro-img and .oo-intro-map (styles/ux-3.css). */
 .onb-pitch {
   max-width: 420px;
@@ -8,22 +9,18 @@
 .onb-pitch-card {
   overflow: hidden;
   margin-bottom: 16px;
-  border: 1px solid #ebebeb;
+  border: 1px solid var(--nl-line, #ebebeb);
   border-radius: 28px;
-  background: #ffffff;
+  background: var(--nl-bg, #ffffff);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
   /* Fades in, no clip: screen 3's card holds the live map, and a reveal
      never gates a touch (mask-reveal-fade-in, styles/motion-reveal.css). */
   animation: mask-reveal-fade-in 260ms cubic-bezier(0.2, 0, 0, 1) both;
 }
+/* Dark mode: no shadow, the border does the work (design-language.md
+   section 7). */
 [data-theme='dark'] .onb-pitch-card {
-  border-color: #242424;
   box-shadow: none;
-}
-/* Around the vector drawing the card is black in dark mode (the photo and
-   the map keep white). */
-[data-theme='dark'] .onb-pitch-card.onb-pitch-vector {
-  background: #000000;
 }
 @media (prefers-reduced-motion: reduce) {
   .onb-pitch-card {

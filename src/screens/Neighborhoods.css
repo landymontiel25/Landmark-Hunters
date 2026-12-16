@@ -160,7 +160,8 @@
   aspect-ratio: 1 / 1;
   border-radius: var(--radius-md);
   overflow: hidden;
-  background: #1a1d26;
+  /* The empty box before the photo loads: the theme's quiet fill. */
+  background: var(--nl-surface, #f5f5f5);
   margin-bottom: 8px;
 }
 /* A Commons photo's (c) badge (theme.css): top-left, clear of the score
