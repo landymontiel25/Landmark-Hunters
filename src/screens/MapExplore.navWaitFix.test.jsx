@@ -38,10 +38,9 @@ const subscribe = (l) => {
   return () => listeners.delete(l);
 };
 
-describe('MapExplore directions before the first GPS fix', () => {
-  it('routes once a fix arrives after the GPS timed out', async () => {
+// MapExplore with its contexts stubbed and routeFor recorded.
+async function loadMap(routeFor) {
     vi.resetModules();
-    const routeFor = vi.fn(async () => ({ mode: 'WALK', points: [[40, -75], [40.001, -75]], steps: [], durationSeconds: 60, distanceMeters: 100 }));
     vi.doMock('../lib/routing', async (orig) => ({ ...(await orig()), routeFor }));
     vi.doMock('../lib/GeoContext', () => ({ useGeo: () => useSyncExternalStore(subscribe, () => geo) }));
     vi.doMock('../lib/TripContext', () => ({
@@ -67,7 +66,13 @@ describe('MapExplore directions before the first GPS fix', () => {
     vi.doMock('../lib/landmarkOverrides', () => ({ getLandmarkOverrides: async () => ({}), saveLandmarkPosition: vi.fn() }));
     vi.doMock('../lib/customLandmarks', () => ({ getCustomLandmarks: async () => [], deleteCustomLandmark: vi.fn(), updateCustomLandmark: vi.fn() }));
     vi.doMock('../components/OnboardingBanner', () => ({ default: () => null }));
-    const { default: MapExplore } = await import('./MapExplore.jsx');
+    return (await import('./MapExplore.jsx')).default;
+}
+
+describe('MapExplore directions before the first GPS fix', () => {
+  it('routes once a fix arrives after the GPS timed out', async () => {
+    const routeFor = vi.fn(async () => ({ mode: 'WALK', points: [[40, -75], [40.001, -75]], steps: [], durationSeconds: 60, distanceMeters: 100 }));
+    const MapExplore = await loadMap(routeFor);
 
     container = document.createElement('div');
     document.body.appendChild(container);
@@ -89,6 +94,31 @@ describe('MapExplore directions before the first GPS fix', () => {
     expect(routeFor).toHaveBeenCalledTimes(1);
     expect(container.textContent).not.toContain('Turn on location to get directions on the map.');
     expect(container.textContent).toContain('To Old Main');
+    root.unmount();
+  }, 30000);
+
+  // Owner, 2026-12-15: an itinerary's start you entered is its stop 1, so
+  // the route to the first landmark runs from it, not from where you are.
+  it('routes the first leg from directionsFrom (the itinerary\'s start) when given, with or without a fix', async () => {
+    setGeo({ coords: null, error: 'Location timed out', loading: false, lastKnown: null });
+    const routeFor = vi.fn(async () => ({ mode: 'DRIVE', points: [[40.6869, -111.5478], [40.677, -111.527]], steps: [], durationSeconds: 300, distanceMeters: 3000 }));
+    const MapExplore = await loadMap(routeFor);
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    const waldorf = { name: 'Waldorf Astoria Park City', lat: 40.6869, lng: -111.5478 };
+    const dest = { name: 'McPolin Farm', lat: 40.677, lng: -111.527, n: 2, mode: 'car' };
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={[{ pathname: '/', state: { directionsTo: dest, directionsFrom: waldorf, startNav: true } }]}>
+          <MapExplore />
+        </MemoryRouter>
+      );
+    });
+    expect(routeFor).toHaveBeenCalledTimes(1);
+    expect(routeFor.mock.calls[0][0]).toEqual(waldorf);
+    expect(routeFor.mock.calls[0][1]).toMatchObject({ name: 'McPolin Farm', n: 2 });
+    expect(container.textContent).not.toContain('Turn on location to get directions on the map.');
     root.unmount();
   }, 30000);
 });

@@ -53,6 +53,23 @@ describe('orderedStops', () => {
     expect(r.totalMinutes).toBe(60);
   });
 
+  it('a start still being looked up is already 1, with no point and no leg; the stops count on from 2', () => {
+    const r = orderedStops({ name: 'Montage Deer Valley', pending: true }, [A, B], [12, 9]);
+    expect(r.entries.map((e) => [e.kind, e.n, e.legMinutes])).toEqual([
+      ['start', 1, null],
+      ['stop', 2, null],
+      ['stop', 3, 9],
+    ]);
+    expect(r.entries[0]).toEqual({ kind: 'start', key: 'start', n: 1, name: 'Montage Deer Valley', pending: true, legMinutes: null });
+    expect(r.offset).toBe(1);
+    expect(r.count).toBe(3);
+    // No drive from a start with no point yet.
+    expect(r.totalMinutes).toBe(99);
+    expect(numberedStart({ name: 'x', pending: true }, [A])).toEqual({ name: 'x', pending: true });
+    expect(numberedStart({ name: 'x', pending: true }, [])).toBeNull();
+    expect(startOnMap({ name: 'x', pending: true }, [A])).toBe(false);
+  });
+
   it('counts 45 min for a stop with no visit length, and takes a visitMinutes override', () => {
     expect(orderedStops(null, [{ id: 'x' }]).totalMinutes).toBe(45);
     expect(orderedStops(null, [A, B], [], { visitMinutes: () => 10 }).totalMinutes).toBe(20);

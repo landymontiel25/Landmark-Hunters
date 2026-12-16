@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { migrateInterests, getRegion, canonicalLandmarkId, canonicalRegionId } from '../data/regions';
+import { nearestRegionId } from './geo';
 
 const STORAGE_KEY = 'landmarkhunters.trip.v1';
 
@@ -14,7 +15,8 @@ const DEFAULT_TRIP = {
   // { [regionId]: { name, lat, lng } | null } -- the start a trip planner
   // trip was built from, for that city's itinerary only (saveTripToItinerary
   // in lib/planBuilder.js). null: the trip was planned with no start, so
-  // the shared start above isn't used there either.
+  // the shared start above isn't used there either, until you pick one
+  // in that city (updateTrip).
   startsByRegion: {},
   activeRegion: null, // city currently being browsed (Setup / Landmarks context)
   // True once you've picked a city on Landmarks yourself -- from then on GPS
@@ -138,7 +140,26 @@ export function TripProvider({ children }) {
     }
   }, [trip]);
 
-  const updateTrip = (patch) => setTrip((t) => ({ ...t, ...patch }));
+  // A start you pick (startingSource 'entered' with a point: picked from
+  // the suggestions, or a typed address once it's found) is newer than what
+  // a planned trip saved in startsByRegion for the city it's in (owner,
+  // 2026-12-15): that city's entry goes, whether it was a start or null
+  // (planned with none), so the start you just picked is its stop 1. The
+  // city is the one the patch makes active, else the one nearest the point.
+  // Every other city's entry stays, and typing alone (no point yet) clears
+  // nothing.
+  const updateTrip = (patch) =>
+    setTrip((t) => {
+      const next = { ...t, ...patch };
+      const at = patch.startingCoords;
+      const picked = next.startingSource === 'entered' && Number.isFinite(at?.lat) && Number.isFinite(at?.lng);
+      if (!picked || !t.startsByRegion || 'startsByRegion' in patch) return next;
+      const rid = patch.activeRegion || nearestRegionId(at.lat, at.lng);
+      if (!rid || !Object.prototype.hasOwnProperty.call(t.startsByRegion, rid)) return next;
+      const startsByRegion = { ...t.startsByRegion };
+      delete startsByRegion[rid];
+      return { ...next, startsByRegion };
+    });
 
   // Records which landmarks the AI matched to a custom interest, once classified.
   const setCustomInterestMatches = (text, ids) =>

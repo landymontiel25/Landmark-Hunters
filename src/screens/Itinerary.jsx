@@ -33,7 +33,7 @@ import { getCustomLandmarks } from '../lib/customLandmarks';
 import { geocodeLocation } from '../lib/geocode';
 import { usePlacePacksVersion } from '../lib/placePacks';
 import { distanceMeters } from '../lib/geo';
-import { numberedStart, orderedStops, startOnMap } from '../lib/orderedStops';
+import { numberedStart, orderedStops } from '../lib/orderedStops';
 import { startSource } from '../lib/startSource';
 import { matchesSearch } from '../lib/search';
 import {
@@ -139,21 +139,27 @@ function FitRoute({ points }) {
   return null;
 }
 
-// start: the starting point you entered when it's a stop (near the stops,
-// lib/orderedStops.js), or null. It's pin 1 and the stops count on from 2
-// (owner, 2026-12-14); with none, the origin (where you are) is the
-// unnumbered START pin and the stops count from 1.
-function ItineraryMap({ origin, start = null, stops, onDetails, onInApp, navPoints, navStopId, me }) {
+// entries: the itinerary's numbered list (lib/orderedStops.js), so every pin
+// carries the list's number. A starting point you entered is entry 1, pin 1,
+// and the stops count on from 2 (owner, 2026-12-14); one still being looked
+// up has no pin yet, but keeps its number. With none, the origin (where you
+// are) is the unnumbered START pin and the stops count from 1.
+function ItineraryMap({ origin, entries, onDetails, onInApp, navPoints, navStopId, me }) {
+  const startEntry = entries[0]?.kind === 'start' ? entries[0] : null;
+  const stopEntries = entries.filter((e) => e.kind === 'stop');
+  const stops = stopEntries.map((e) => e.stop);
+  // orderedStops only numbers a start near the stops, so it's on the map
+  // once it has a point.
+  const start = startEntry && !startEntry.pending ? startEntry : null;
   // Only put the START point on the map when it's actually near the city you're
   // viewing (same metro). If you're 1,000 miles away, including it would draw a
   // long line across states and zoom the map out to the whole coast — so we drop
-  // it and just show the city's stops.
+  // it and just show the city's stops. A start you entered takes its place.
   const nearestStopKm =
     origin && stops.length
       ? Math.min(...stops.map((s) => distanceMeters(origin.lat, origin.lng, s.lat, s.lng))) / 1000
       : Infinity;
-  const showOrigin = start ? startOnMap(start, stops) : !!origin && nearestStopKm <= 80; // ~50 miles
-  const offset = start ? 1 : 0;
+  const showOrigin = start ? true : !startEntry && !!origin && nearestStopKm <= 80; // ~50 miles
 
   const linePoints = [
     ...(showOrigin ? [start ? [start.lat, start.lng] : [origin.lat, origin.lng]] : []),
@@ -206,10 +212,12 @@ function ItineraryMap({ origin, start = null, stops, onDetails, onInApp, navPoin
 
         {showOrigin &&
           (start ? (
-            <Marker position={[start.lat, start.lng]} icon={numberedIcon(1, startFan)} zIndexOffset={(stops.length + 1) * 100}>
+            <Marker position={[start.lat, start.lng]} icon={numberedIcon(start.n, startFan)} zIndexOffset={(stops.length + 1) * 100}>
               <Popup>
                 <div className="map-popup">
-                  <h4>1. {start.name}</h4>
+                  <h4>
+                    {start.n}. {start.name}
+                  </h4>
                   <p style={{ margin: '4px 0 0' }}>Your starting point</p>
                 </div>
               </Popup>
@@ -224,13 +232,13 @@ function ItineraryMap({ origin, start = null, stops, onDetails, onInApp, navPoin
           <Marker
             key={s.id}
             position={[s.lat, s.lng]}
-            icon={numberedIcon(idx + 1 + offset, stopFan[idx])}
+            icon={numberedIcon(stopEntries[idx].n, stopFan[idx])}
             opacity={navigating && s.id !== navStopId ? 0.55 : 1}
           >
             <Popup>
               <div className="map-popup">
                 <h4>
-                  {idx + 1 + offset}. {s.name}
+                  {stopEntries[idx].n}. {s.name}
                 </h4>
                 <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
                   <DirectionsButton
@@ -378,8 +386,10 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   }, [openReg]);
 
   const [origin, setOrigin] = useState(null);
-  // The starting point you entered, found on the map, with the address it's
-  // for (null while it's being looked up or when it can't be found).
+  // The starting point you entered as looked up on the map, with the
+  // address it's for: { text, lat, lng } once found, { text, missing: true }
+  // when it can't be, null before any lookup. A start whose address isn't
+  // the one looked up here yet is still being looked up.
   const [startPoint, setStartPoint] = useState(null);
   const [geocoding, setGeocoding] = useState(true);
   const [view, setView] = useState('list'); // 'list' | 'map'
@@ -592,7 +602,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           if (!cancelled) {
             geocodedRegionRef.current = region.id;
             setOrigin(geocoded || region.center);
-            setStartPoint(geocoded ? { lat: geocoded.lat, lng: geocoded.lng, text: trip.startingLocation } : null);
+            setStartPoint(geocoded ? { lat: geocoded.lat, lng: geocoded.lng, text: trip.startingLocation } : { text: trip.startingLocation, missing: true });
             setGeocoding(false);
           }
         });
@@ -630,24 +640,34 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   // your saved home (lib/startSource.js), it isn't a stop and everything runs
   // as before.
   // The shared start, when you typed or picked it. Its name always travels
-  // with its own point: a typed address counts once it's found, under the
-  // words it was found for, so stop 1 never shows a new address at the old
-  // spot.
+  // with its own point: a typed address gets its point once it's found,
+  // under the words it was found for, so stop 1 never shows a new address
+  // at the old spot. Until then it's stop 1 with no point (pending,
+  // lib/orderedStops.js, owner 2026-12-15); an address that can't be found
+  // isn't a stop.
   const sharedStart = (() => {
     if (startSource(trip) !== 'entered') return null;
-    const name = (trip.startingLocation || '').trim() || 'Your starting point';
+    const text = (trip.startingLocation || '').trim();
+    const name = text || 'Your starting point';
     if (trip.startingCoords) return { name, lat: trip.startingCoords.lat, lng: trip.startingCoords.lng };
-    if (startPoint && startPoint.text === trip.startingLocation) return { name, lat: startPoint.lat, lng: startPoint.lng };
-    return null;
+    if (!text) return null;
+    if (startPoint && startPoint.text === trip.startingLocation) return startPoint.missing ? null : { name, lat: startPoint.lat, lng: startPoint.lng };
+    return { name, pending: true };
   })();
   // A city's start: the one its planned trip was built from (startsByRegion;
-  // null when it was planned with none), else the shared one.
+  // null when it was planned with none), else the shared one. Picking a
+  // start in that city clears its entry (TripContext's updateTrip). A start still
+  // being looked up only counts in the city it's looked up for (the open
+  // one): elsewhere there's no point to check it's nearby.
   const enteredStartFor = (rid) => {
     const own = trip.startsByRegion || {};
-    return Object.prototype.hasOwnProperty.call(own, rid) ? own[rid] || null : sharedStart;
+    if (Object.prototype.hasOwnProperty.call(own, rid)) return own[rid] || null;
+    return sharedStart?.pending && rid !== region?.id ? null : sharedStart;
   };
   const stopStart = region ? numberedStart(enteredStartFor(region.id), selectedLandmarks) : null;
-  const liveOrigin = stopStart || coords || origin;
+  // Its point, once it has one: the route runs from it.
+  const startPin = stopStart && !stopStart.pending ? stopStart : null;
+  const liveOrigin = startPin || coords || origin;
   const originKey = liveOrigin ? `${liveOrigin.lat.toFixed(3)},${liveOrigin.lng.toFixed(3)}` : 'none';
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const routeOrigin = useMemo(() => liveOrigin, [originKey]);
@@ -722,11 +742,17 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     if (region) reorderLandmarks(region.id, newIds);
   });
   const orderedRoute = dragOrder.map((id) => stopsById[id]).filter(Boolean);
-  // The numbered list (lib/orderedStops.js): a starting point you entered,
-  // near the stops, is stop 1 in the list, the header's count and pin 1, and
-  // the stops count on from 2.
+  // The numbered list (lib/orderedStops.js), the one numbering for this
+  // itinerary: a starting point you entered, near the stops, is stop 1 in
+  // the list, the header's count, pin 1 and where the directions start, and
+  // the stops count on from 2. The list rows, the map's pins, the Map's
+  // stops (toNavStop) and the Google Maps link all read their numbers and
+  // origin from here, so they can't disagree.
   const numbered = orderedStops(stopStart, orderedRoute, orderedRoute.map((st) => st.travelMinutesFromPrev));
   const startEntry = numbered.offset ? numbered.entries[0] : null;
+  // The start's point, when it has one (not while it's being looked up):
+  // the origin of the directions instead of where you are.
+  const startFrom = startEntry && !startEntry.pending ? { name: startEntry.name, lat: startEntry.lat, lng: startEntry.lng } : null;
 
   // Deletes a city's itinerary (stops, Mapr places, name) with an Undo,
   // from its own page or by a swipe on its card in My Itineraries.
@@ -758,27 +784,38 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
 
   // Live navigation on the full-screen Map through the stops still to go,
   // in list order; each arrival offers the next one.
-  // n: the stop's number on the itinerary, shown on its pin on the Map: the
-  // same as the list's, so with a start you entered (stop 1, not drawn
-  // there: directions run from where you are) the landmarks are 2 on.
+  // n: the stop's number on the itinerary (its entry in `numbered`), shown
+  // on its pin on the Map: the same as the list's, so with a start you
+  // entered (stop 1) the landmarks are 2 on.
   // mode: the way you picked to get around, routed that way on the Map.
-  // list/how/offset: a trip built with + passes its own stops, travel mode
-  // and numbering.
-  const toNavStop = (s, list = displayRoute, how = mode, offset = numbered.offset) => {
-    const i = list.findIndex((x) => x.id === s.id);
-    return { name: s.name, lat: s.lat, lng: s.lng, mode: how, n: i >= 0 ? i + 1 + offset : undefined };
+  // how/entries: a trip built with + passes its own travel mode and
+  // numbered list (planStops).
+  const toNavStop = (s, how = mode, entries = numbered.entries) => {
+    const e = entries.find((x) => x.kind === 'stop' && x.key === s.id);
+    return { name: s.name, lat: s.lat, lng: s.lng, mode: how, n: e ? e.n : undefined };
   };
+  // The route from stop 1, the start you entered, runs from it, not from
+  // where you are (owner, 2026-12-15): directionsFrom, when the trip starts
+  // at its first stop still to go. From a later stop, or with no start (or
+  // one still being looked up), it's where you are, as before.
+  const firstToGo = (list) => list.find((s) => !claimedMap[s.id]) || list[0];
   const startTrip = (fromStop) => {
-    const pending = displayRoute.filter((s) => !claimedMap[s.id]);
+    const pending = orderedRoute.filter((s) => !claimedMap[s.id]);
     const list = fromStop
-      ? displayRoute.slice(displayRoute.findIndex((s) => s.id === fromStop.id)).filter((s) => s.id === fromStop.id || !claimedMap[s.id])
+      ? orderedRoute.slice(orderedRoute.findIndex((s) => s.id === fromStop.id)).filter((s) => s.id === fromStop.id || !claimedMap[s.id])
       : pending.length
       ? pending
-      : displayRoute;
+      : orderedRoute;
     if (!list.length) return;
+    const from = startFrom && list[0].id === firstToGo(orderedRoute)?.id ? startFrom : null;
     navigate('/', {
-      // (s) => ..., not .map(toNavStop): map's index would land in `list`.
-      state: { directionsTo: toNavStop(list[0]), directionsQueue: list.slice(1).map((s) => toNavStop(s)), startNav: true },
+      // (s) => ..., not .map(toNavStop): map's index would land in `how`.
+      state: {
+        directionsTo: toNavStop(list[0]),
+        directionsQueue: list.slice(1).map((s) => toNavStop(s)),
+        ...(from ? { directionsFrom: from } : {}),
+        startNav: true,
+      },
     });
   };
   // Start Your Visit in the + planner: save the trip as this city's
@@ -796,11 +833,14 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     const stops = (built?.stops || []).filter((s) => Number.isFinite(s.lat) && Number.isFinite(s.lng));
     if (!stops.length) return;
     const how = effectiveMode(null, travelModesFor({ origin: coords, stops }));
-    const { offset } = planStops(built);
+    // The plan's numbering, and its start (stop 1) as where the route starts.
+    const { entries } = planStops(built);
+    const start = entries[0]?.kind === 'start' ? entries[0] : null;
     navigate('/', {
       state: {
-        directionsTo: toNavStop(stops[0], stops, how, offset),
-        directionsQueue: stops.slice(1).map((s) => toNavStop(s, stops, how, offset)),
+        directionsTo: toNavStop(stops[0], how, entries),
+        directionsQueue: stops.slice(1).map((s) => toNavStop(s, how, entries)),
+        ...(start ? { directionsFrom: { name: start.name, lat: start.lat, lng: start.lng } } : {}),
         startNav: true,
       },
     });
@@ -874,7 +914,14 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
       .filter((s) => Number.isFinite(s.lat) && Number.isFinite(s.lng))
       .map((s) => ({ id: s.id, name: s.name, lat: s.lat, lng: s.lng }));
     if (!stops.length) return;
-    navigate('/', { state: { tripRoute: { name: itineraryName(region.id), stops, mode, edit: true, ordered: true, source: { kind: 'solo', regionId: region.id } } } });
+    // The start you entered (stop 1) goes along as the route's fixed start,
+    // never as one of its stops, so Save writes back the landmarks only.
+    const start = startEntry ? startFrom || { name: startEntry.name, pending: true } : null;
+    navigate('/', {
+      state: {
+        tripRoute: { name: itineraryName(region.id), stops, mode, edit: true, ordered: true, ...(start ? { start } : {}), source: { kind: 'solo', regionId: region.id } },
+      },
+    });
   };
   // Share with anyone, app or not (lib/share.js: the phone's share sheet,
   // texts, WhatsApp, email..., or copied to paste). Signed in, it's a link
@@ -918,12 +965,13 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
       setSharing(false);
     }
   };
-  const linkStops = displayRoute.filter((s) => !claimedMap[s.id]).length
-    ? displayRoute.filter((s) => !claimedMap[s.id])
-    : displayRoute;
-  // Google Maps has no boat or flight directions: no links for those.
+  const linkStops = orderedRoute.filter((s) => !claimedMap[s.id]).length
+    ? orderedRoute.filter((s) => !claimedMap[s.id])
+    : orderedRoute;
+  // Google Maps has no boat or flight directions: no links for those. The
+  // link runs from the start you entered (stop 1), else from where you are.
   const googleMode = travelMode(mode).google;
-  const allStopsLinks = googleMode ? googleMapsMultiStopLegs(linkStops, coords, googleMode) : [];
+  const allStopsLinks = googleMode ? googleMapsMultiStopLegs(linkStops, startFrom || coords, googleMode) : [];
 
   // In-app turn-by-turn (api/directions.js). Starts from your live GPS when
   // you're actually in the city; if you're planning from far away, from the
@@ -933,7 +981,9 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   const startNav = async (stop) => {
     const idx = displayRoute.findIndex((x) => x.id === stop.id);
     const near = (p) => p && distanceMeters(p.lat, p.lng, stop.lat, stop.lng) <= 80000;
-    const from = near(coords) ? coords : idx > 0 ? displayRoute[idx - 1] : near(routeOrigin) ? routeOrigin : null;
+    // To the first landmark, from the start you entered (stop 1).
+    const from =
+      idx === 0 && startFrom ? startFrom : near(coords) ? coords : idx > 0 ? displayRoute[idx - 1] : near(routeOrigin) ? routeOrigin : null;
     setView('map');
     requestAnimationFrame(() => mapRef.current?.scrollIntoView?.({ behavior: scrollBehavior(), block: 'start' }));
     if (!from) {
@@ -1417,8 +1467,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           <div ref={mapRef}>
             <ItineraryMap
               origin={routeOrigin}
-              start={startEntry}
-              stops={displayRoute}
+              entries={numbered.entries}
               onDetails={(s) => (s.external ? safeHref(s.url) && window.open(safeHref(s.url), '_blank', 'noopener') : navigate(`/landmarks/${region.id}/${s.id}`))}
               onInApp={startNav}
               navPoints={nav?.data?.points}
@@ -1485,7 +1534,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
                 zIndex: draggingId === stop.id ? 20 : 1,
               }}
             >
-              {(idx > 0 || stop.distanceFromPrevMeters <= 80000) && (
+              {(idx > 0 || (!startEntry?.pending && stop.distanceFromPrevMeters <= 80000)) && (
                 <div className="route-travel">
                   {legLabel(stop.travelMinutesFromPrev || 1, mode)} ·{' '}
                   {formatDistance(stop.distanceFromPrevMeters, units)}{' '}
@@ -1505,7 +1554,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
                   ) : sort === 'custom' ? (
                     <DragHandle name={stop.name} onPointerDown={startDrag(stop.id)} onKeyDown={keyReorder(stop.id)} />
                   ) : (
-                    <div className={`route-num ${claimedMap[stop.id] ? 'found' : ''}`}>{idx + 1 + numbered.offset}</div>
+                    <div className={`route-num ${claimedMap[stop.id] ? 'found' : ''}`}>{numbered.entries[idx + numbered.offset]?.n}</div>
                   )}
                   <StopCard
                     stop={stop}

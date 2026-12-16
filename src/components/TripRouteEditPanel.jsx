@@ -3,6 +3,7 @@ import { useDragReorder } from '../lib/useDragReorder';
 import { Spring, SPRING, edgeResist, project } from '../screens/newUISpring';
 import { legColor } from '../lib/tripLegs';
 import { DragHandle } from './EditListControls';
+import { orderedStops } from '../lib/orderedStops';
 
 // The Map's route editor (owner, 2026-11-22). "Get directions" on an
 // itinerary opens the Map with the route in edit mode: every stop's name
@@ -20,10 +21,18 @@ import { DragHandle } from './EditListControls';
 // point decides (newUISpring.js), springing from wherever it is.
 //   stops: every stop the route started with ({ id, name }), in order
 //   ids: the stops on the route now, in route order
-export default function TripRouteEditPanel({ name, stops, ids, onReorder, onSelectAll, onSave, onCancel }) {
+//   numbered: the route's numbered list (lib/orderedStops.js) from the Map,
+//     the one numbering for every row. An itinerary's start you entered is
+//     its entry 1, a fixed row 1 (owner, 2026-12-15): no grip, never in ids,
+//     so it can't be dragged, dropped or saved, and the stops count on from
+//     2. Without it the rows count from 1.
+export default function TripRouteEditPanel({ name, stops, ids, numbered = null, onReorder, onSelectAll, onSave, onCancel }) {
   const byId = Object.fromEntries(stops.map((s) => [s.id, s]));
   const { order, registerNode, startDrag, keyReorder, draggingId, dragY, shifts } = useDragReorder(ids, onReorder);
   const shown = order.filter((id) => byId[id]);
+  const list = numbered || orderedStops(null, shown.map((id) => byId[id]));
+  const startEntry = list.offset ? list.entries[0] : null;
+  const numberOf = new Map(list.entries.filter((e) => e.kind === 'stop').map((e) => [e.key, e.n]));
   const allIn = ids.length === stops.length;
   const count = `${ids.length} of ${stops.length} stop${stops.length === 1 ? '' : 's'}`;
 
@@ -149,7 +158,14 @@ export default function TripRouteEditPanel({ name, stops, ids, onReorder, onSele
           </div>
           {shown.length ? (
             <ol className="turn-steps trip-route-steps trip-route-edit-list">
-              {shown.map((id, i) => (
+              {startEntry && (
+                <li className="trip-route-edit-start">
+                  <span>
+                    <strong style={{ color: legColor(startEntry.n) }}>{startEntry.n}.</strong> {startEntry.name}
+                  </span>
+                </li>
+              )}
+              {shown.map((id) => (
                 <li
                   key={id}
                   ref={registerNode(id)}
@@ -162,7 +178,7 @@ export default function TripRouteEditPanel({ name, stops, ids, onReorder, onSele
                   }}
                 >
                   <span>
-                    <strong style={{ color: legColor(i + 1) }}>{i + 1}.</strong> {byId[id].name}
+                    <strong style={{ color: legColor(numberOf.get(id)) }}>{numberOf.get(id)}.</strong> {byId[id].name}
                   </span>
                   <DragHandle className="drag-handle-end" name={byId[id].name} onPointerDown={startDrag(id)} onKeyDown={keyReorder(id)} />
                 </li>

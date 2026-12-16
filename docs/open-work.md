@@ -42,6 +42,19 @@ the PR that finishes it.
 - **Other scopes still fail closed** on a Firestore outage (AI routes,
   account export, the Google search routes). Widen `failOpen` only by
   decision.
+## Itinerary start is stop 1 everywhere (2026-12-15, NOT verified on a phone)
+
+- **Done:** on an Itinerary, the start you entered is row 1, pin 1, the
+  point the visit order runs from, and the origin of Start trip on the Map
+  (`directionsFrom`), the Map's route editor ("Get directions": a fixed row
+  1 and pin 1, `tripRoute.start`, never saved as a stop) and the "All stops
+  in Google Maps" link. Every number comes from one `orderedStops` result.
+  Picking a start (a point, not keystrokes) clears only the planned entry
+  (a start, or `null` for planned with none) of the city it's in
+  (TripContext `updateTrip`); other cities keep theirs. A typed address is
+  stop 1 with no pin while it's looked up.
+- **Kept on purpose:** the 80 km check (`START_ON_MAP_KM`). A home address
+  or a start in another city stays off the trip.
 
 ## UI feel follow-ups (2026-12-15, PRs #1017-#1025, NOT verified on a phone)
 
