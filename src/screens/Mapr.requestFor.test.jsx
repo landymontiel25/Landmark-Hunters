@@ -438,3 +438,54 @@ describe("Mapr always opens on its home (owner, 2026-11-02)", () => {
     expect(container.querySelector('.mui')).toBeTruthy();
   });
 });
+
+describe('the city guide download buttons (api/_lib/cityGuides.js)', () => {
+  const LINE = 'For a more detailed overview, we also offer complimentary Park City guides, the City Guide and the Ski Guide, which you may download below.';
+  const guide = {
+    city: 'park-city',
+    items: [
+      { title: 'City Guide', url: 'https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf' },
+      { title: 'Ski Guide', url: 'https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf' },
+    ],
+  };
+  const bubbles = () => [...container.querySelectorAll('.chatlab-msg.assistant')];
+
+  it('show only under the reply that carries the recommendation, one per PDF', async () => {
+    h.fetchJson
+      .mockResolvedValueOnce({ reply: `Powder Monkey is a blue run.\n\n${LINE}`, stops: [], quickReplies: [], guide })
+      .mockResolvedValueOnce({ reply: 'Mid-Mountain Lodge sits on Pioneer.', stops: [], quickReplies: [] });
+    await setValue('how do I ski Powder Monkey?');
+    await submit();
+    await setValue('what is Mid-Mountain Lodge?');
+    await submit();
+    const withGuide = bubbles().find((b) => b.textContent.includes('Powder Monkey is a blue run.'));
+    const without = bubbles().find((b) => b.textContent.includes('Mid-Mountain Lodge sits on Pioneer.'));
+    expect([...withGuide.querySelectorAll('.mapr-guide-btn')].map((b) => b.textContent.trim())).toEqual(['Download City Guide', 'Download Ski Guide']);
+    expect(withGuide.querySelector('.mapr-guide-btn').getAttribute('aria-label')).toBe('Download the Park City City Guide, PDF');
+    expect(withGuide.querySelector('.mapr-guide-line').textContent).toBe(LINE);
+    expect(without.querySelector('.mapr-guide-btn')).toBeNull();
+    expect(without.querySelector('.mapr-guide-line')).toBeNull();
+    expect(container.querySelectorAll('.mapr-guide-btn')).toHaveLength(2);
+  });
+
+  it('a reply with no guide field gets no buttons, even if it ends with a second paragraph', async () => {
+    h.fetchJson.mockResolvedValue({ reply: 'Vizcaya is a villa.\n\nIt sits on Biscayne Bay.', stops: [], quickReplies: [] });
+    await setValue('tell me about Vizcaya');
+    await submit();
+    expect(container.querySelector('.mapr-guides')).toBeNull();
+    expect(container.querySelector('.mapr-guide-line')).toBeNull();
+  });
+
+  it('says it can show them, sends the cities already offered, and remembers the city', async () => {
+    h.fetchJson.mockResolvedValueOnce({ reply: `Answer.\n\n${LINE}`, stops: [], quickReplies: [], guide });
+    await setValue('how do I ski Powder Monkey?');
+    await submit();
+    expect(lastBody().caps).toEqual(['placeLinks', 'guideDownloads']);
+    expect(lastBody().guidesShown).toEqual([]);
+    expect(JSON.parse(localStorage.getItem('lh.guidesShown'))).toEqual(['park-city']);
+    h.fetchJson.mockResolvedValueOnce({ reply: 'Again.', stops: [], quickReplies: [] });
+    await setValue('and Mid-Mountain Lodge?');
+    await submit();
+    expect(lastBody().guidesShown).toEqual(['park-city']);
+  });
+});

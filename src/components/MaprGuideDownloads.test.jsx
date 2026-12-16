@@ -1,0 +1,138 @@
+// @vitest-environment jsdom
+// The city guide download buttons (MaprGuideDownloads.jsx) and how a guide
+// is downloaded (src/lib/guideDownload.js): the share sheet on the iPhone,
+// an <a download> on the web, and a message when it fails.
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { createRoot } from 'react-dom/client';
+import { act } from 'react';
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+const h = vi.hoisted(() => ({ download: vi.fn() }));
+vi.mock('../lib/guideDownload', async (orig) => ({ ...(await orig()), downloadGuide: (...a) => h.download(...a) }));
+
+const { default: MaprGuideDownloads } = await import('./MaprGuideDownloads.jsx');
+const { downloadGuide, guideFileName, guidePath, markGuideShown, readGuidesShown, splitGuideLine } = await vi.importActual('../lib/guideDownload');
+
+const CITY = { title: 'City Guide', url: 'https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf' };
+const SKI = { title: 'Ski Guide', url: 'https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf' };
+const guide = { city: 'park-city', items: [CITY, SKI] };
+
+let container;
+let root;
+beforeEach(() => {
+  h.download.mockReset();
+  localStorage.clear();
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+const render = (props) => act(async () => root.render(<MaprGuideDownloads {...props} />));
+const btns = () => [...container.querySelectorAll('.mapr-guide-btn')];
+const tap = (b) => act(async () => b.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+
+describe('MaprGuideDownloads', () => {
+  it('one labeled button per PDF', async () => {
+    await render({ guide });
+    expect(btns().map((b) => b.textContent.trim())).toEqual(['Download City Guide', 'Download Ski Guide']);
+    expect(btns().map((b) => b.getAttribute('aria-label'))).toEqual(['Download the Park City City Guide, PDF', 'Download the Park City Ski Guide, PDF']);
+    expect(btns().every((b) => b.type === 'button')).toBe(true);
+    expect(container.querySelector('[role="group"]').getAttribute('aria-label')).toBe('Park City guides');
+  });
+
+  it('nothing without guides', async () => {
+    await render({ guide: null });
+    expect(container.innerHTML).toBe('');
+    await render({ guide: { city: 'park-city', items: [] } });
+    expect(container.innerHTML).toBe('');
+  });
+
+  it('downloads the tapped guide', async () => {
+    h.download.mockResolvedValue({ method: 'web' });
+    await render({ guide });
+    await tap(btns()[1]);
+    expect(h.download).toHaveBeenCalledWith(SKI);
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('says so when a download fails, never silently', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    h.download.mockRejectedValue(new Error('guide 404'));
+    await render({ guide });
+    await tap(btns()[0]);
+    expect(container.querySelector('[role="alert"]').textContent).toBe("Couldn't download the City Guide. Check your connection and try again.");
+    expect(btns().every((b) => !b.disabled)).toBe(true);
+  });
+});
+
+const pdfResponse = (type = 'application/pdf') => ({ ok: true, status: 200, headers: { get: () => type }, blob: async () => new Blob(['%PDF-1.7'], { type }) });
+
+describe('downloadGuide', () => {
+  it('reads this origin\'s copy and names the file after the PDF', () => {
+    expect(guidePath(CITY.url)).toBe('/guides/Park-City-Winter-2026-27-City-Guide.pdf');
+    expect(guideFileName(SKI.url)).toBe('Park-City-Canyons-2026-Ski-Guide.pdf');
+  });
+
+  it('web: fetches the PDF and downloads it with an <a download>', async () => {
+    const fetchImpl = vi.fn(async () => pdfResponse());
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+    let clicked = null;
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () {
+      clicked = { href: this.getAttribute('href'), download: this.download };
+    });
+    expect(await downloadGuide(CITY, { native: false, fetchImpl })).toEqual({ method: 'web' });
+    expect(fetchImpl).toHaveBeenCalledWith('/guides/Park-City-Winter-2026-27-City-Guide.pdf');
+    expect(clicked).toEqual({ href: 'blob:x', download: 'Park-City-Winter-2026-27-City-Guide.pdf' });
+    click.mockRestore();
+  });
+
+  it('web: a missing file or a page that is not a PDF throws', async () => {
+    await expect(downloadGuide(CITY, { native: false, fetchImpl: async () => ({ ok: false, status: 404, headers: { get: () => '' } }) })).rejects.toThrow('guide 404');
+    await expect(downloadGuide(CITY, { native: false, fetchImpl: async () => pdfResponse('text/html') })).rejects.toThrow(/text\/html/);
+  });
+
+  it('iPhone: writes the PDF to the cache, opens the share sheet, then removes the copy', async () => {
+    const calls = [];
+    const plugins = async () => ({
+      Directory: { Cache: 'CACHE' },
+      Filesystem: {
+        writeFile: async (o) => (calls.push(['write', o.path, o.directory, typeof o.data]), { uri: 'file:///cache/x.pdf' }),
+        deleteFile: async (o) => calls.push(['delete', o.path]),
+      },
+      Share: { share: async (o) => calls.push(['share', o.files, o.title]) },
+    });
+    expect(await downloadGuide(SKI, { native: true, fetchImpl: async () => pdfResponse(), plugins })).toEqual({ method: 'native' });
+    expect(calls).toEqual([
+      ['write', 'Park-City-Canyons-2026-Ski-Guide.pdf', 'CACHE', 'string'],
+      ['share', ['file:///cache/x.pdf'], 'Ski Guide'],
+      ['delete', 'Park-City-Canyons-2026-Ski-Guide.pdf'],
+    ]);
+  });
+
+  it('iPhone: falls back to a native GET of the full URL; closing the sheet is not an error; a failure throws', async () => {
+    const http = { get: vi.fn(async () => ({ status: 200, data: 'JVBERi0=' })) };
+    const share = vi.fn(async () => {
+      throw new Error('Share canceled');
+    });
+    const plugins = async () => ({ Directory: { Cache: 'CACHE' }, Filesystem: { writeFile: async () => ({ uri: 'file:///x' }), deleteFile: async () => {} }, Share: { share } });
+    expect(await downloadGuide(SKI, { native: true, fetchImpl: async () => { throw new Error('offline'); }, plugins, http })).toEqual({ method: 'native', cancelled: true });
+    expect(http.get).toHaveBeenCalledWith({ url: SKI.url, responseType: 'blob' });
+    const failing = { get: async () => ({ status: 500, data: '' }) };
+    await expect(downloadGuide(SKI, { native: true, fetchImpl: async () => { throw new Error('offline'); }, plugins, http: failing })).rejects.toThrow('guide 500');
+  });
+
+  it('remembers the cities offered on this device, and splits the line off the answer', () => {
+    expect(readGuidesShown()).toEqual([]);
+    markGuideShown('park-city');
+    markGuideShown('park-city');
+    expect(readGuidesShown()).toEqual(['park-city']);
+    expect(splitGuideLine('Answer.\n\nThe line.')).toEqual(['Answer.', 'The line.']);
+    expect(splitGuideLine('Answer only.')).toEqual(['Answer only.', null]);
+  });
+});

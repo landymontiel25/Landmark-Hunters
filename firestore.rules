@@ -544,7 +544,7 @@ service cloud.firestore {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
         && docId == 'main'
-        && request.resource.data.keys().hasOnly(['email', 'homeAddress', 'homeCoords', 'lastKnownLocation', 'pushTokens', 'notificationPrefs', 'updatedAt', 'heardFrom', 'heardFromAt', 'heardFromOther', 'homeCity', 'monetizationOnboardingSeen'])
+        && request.resource.data.keys().hasOnly(['email', 'homeAddress', 'homeCoords', 'lastKnownLocation', 'pushTokens', 'notificationPrefs', 'updatedAt', 'heardFrom', 'heardFromAt', 'heardFromOther', 'homeCity', 'monetizationOnboardingSeen', 'guideRecommended'])
         // "How did you hear about Landmark Hunters?" (src/lib/heardFrom.js), one of the known answers.
         && (!('heardFrom' in request.resource.data)
             || request.resource.data.heardFrom in ['tv', 'airline', 'airport', 'hotel', 'instagram', 'tiktok', 'facebook', 'youtube', 'tour-guide', 'friend-family', 'google', 'app-store', 'other']
@@ -565,6 +565,10 @@ service cloud.firestore {
         && (!('homeCity' in request.resource.data) || (request.resource.data.homeCity is string && request.resource.data.homeCity.size() >= 1 && request.resource.data.homeCity.size() <= 40 && request.resource.data.homeCity.matches('^[a-z0-9-]+$')))
         // Mapr Pro screens shown once after onboarding (src/lib/monetizationOnboarding.js).
         && (!('monetizationOnboardingSeen' in request.resource.data) || request.resource.data.monetizationOnboardingSeen is bool)
+        // Which cities' guides Mapr already offered (api/_lib/cityGuides.js):
+        // written by the server; listed here so the owner's other private
+        // writes (push tokens, alerts) still pass once it's on the doc.
+        && (!('guideRecommended' in request.resource.data) || request.resource.data.guideRecommended is map)
         && (!('email' in request.resource.data) || request.resource.data.email == request.auth.token.email.lower())
         // Notification switches (Settings → Notifications): known types, true or false.
         && (!('notificationPrefs' in request.resource.data) || notificationPrefsOk(request.resource.data.notificationPrefs));

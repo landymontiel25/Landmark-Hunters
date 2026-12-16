@@ -159,7 +159,9 @@ export function parkCityRules(now = new Date()) {
     `- The city guide is the ${PARK_CITY_TOWN_GUIDE_EDITION} edition. Its hours, prices, parking fees and times, bus, trolley and Skyway times, event dates, open or closed status and "new this winter" items are ${PARK_CITY_TOWN_GUIDE_EDITION} values. Never present them as today's without a live check: place_hours for today's hours, web_search for current prices, parking or events. You can name the edition ("the ${PARK_CITY_TOWN_GUIDE_EDITION} city guide says...").\n` +
     '- A date in the city guide that is before today has already happened this season: say it as past ("the parade was on Dec 24"), never as coming up.\n' +
     `- For current snow, which lifts or runs are open now, the weather or today's hours, use web_search (live) or place_hours. You can mention that my ski guide is the ${EDITION_DATE} edition.\n` +
-    "- When neither guide covers something, use web_search as usual."
+    "- When neither guide covers something, use web_search as usual.\n" +
+    // The app recommends the PDFs itself, once (api/_lib/cityGuides.js).
+    "- Never offer, recommend or link the guide PDFs, and never say they can be downloaded: the app does that itself when it fits."
   );
 }
 

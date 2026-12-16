@@ -25,6 +25,7 @@ const TRAVEL_MODE_IDS = ['walk', 'car', 'bus', 'bike', 'boat', 'plane'];
 import { noDashes, noCiteTags } from './_lib/maprVoice.js';
 import { loadTasteMemory, tasteMemoryText, saveTasteSnapshot } from './_lib/tasteMemory.js';
 import { adminDb } from './_lib/firebaseAdmin.js';
+import { claimGuideLine, GUIDE_CAP, guideCityOf, guideField, shownListOf, withGuideLine, withoutGuideLines } from './_lib/cityGuides.js';
 
 // Backs the Mapr tab's chat interface -- the app's home screen, the one
 // thing people open every day -- a real back-and-forth instead of a
@@ -634,6 +635,21 @@ async function handler(req, res) {
     // city guide, api/_lib/parkCityTownGuide.js) when the chat is about Park
     // City or names one of its runs, lifts, lodges, restaurants or landmarks.
     const aboutParkCity = asksAboutParkCity(recentAsk, { focus });
+    // The city's downloadable guides, recommended once per traveler, after a
+    // finished answer: never for a group, and only for an app that shows the
+    // download buttons. Returns { reply, guide } or null.
+    const guideCity = requestForOf(body) !== 'group' && Array.isArray(body.caps) && body.caps.includes(GUIDE_CAP) ? guideCityOf({ aboutParkCity }) : null;
+    const guideLineFor = async (answer) => {
+      if (!guideCity) return null;
+      let db = null;
+      try {
+        db = account?.uid ? adminDb() : null;
+      } catch {
+        db = null;
+      }
+      if (!(await claimGuideLine({ db, uid: account?.uid, city: guideCity, shown: shownListOf(body) }))) return null;
+      return { reply: withGuideLine(answer, guideCity), guide: guideField(guideCity) };
+    };
     const pool = regions.length ? curated.filter((l) => uniqueRegionIds.includes(l.regionId)) : focus.length ? curated.filter((l) => focus.includes(l.regionId)) : curated;
 
     const validIds = new Set(pool.map((l) => `${l.regionId}/${l.id}`));
@@ -1137,6 +1153,8 @@ async function handler(req, res) {
       } catch {
         draftReply = draft;
       }
+      // A copied guide line names Park City but is taken out below anyway.
+      draftReply = withoutGuideLines(draftReply);
       const other =
         (Array.isArray(draftStops) ? draftStops : []).some((st) => {
           const name = st?.name || ALL_LANDMARKS.find((l) => `${l.regionId}/${l.id}` === st?.match)?.name || '';
@@ -1187,12 +1205,15 @@ async function handler(req, res) {
       const plain = withoutUnbacked(noCiteTags(unparsedReply(raw)), [], { claimsOk: false }).replace(/^(?:perfect|great|got it|okay|ok)[!.,]\s*/i, '');
       const guarded = guardReply(conciseReply(noDashes(plain), lastText), evidence).reply;
       const dated = aboutParkCity && !searchesRun() && !hoursRun() && datedAsCurrent(guarded) ? fixDatedConditions(guarded) : guarded;
-      const fallback = linkAddresses(remapAddressTokens(dated, []), []);
-      res.status(200).json({ reply: fallback || 'Lost my train of thought there. Try that again?', stops: [], cost: costUsd, timing: { ...timing, totalMs: Date.now() - t0 } });
+      const fallback = linkAddresses(remapAddressTokens(withoutGuideLines(dated), []), []);
+      const fallbackGuide = fallback ? await guideLineFor(fallback) : null;
+      res.status(200).json({ reply: fallbackGuide?.reply || fallback || 'Lost my train of thought there. Try that again?', stops: [], cost: costUsd, timing: { ...timing, totalMs: Date.now() - t0 }, ...(fallbackGuide ? { guide: fallbackGuide.guide } : {}) });
       return;
     }
 
-    if (typeof parsed.reply === 'string') parsed.reply = noCiteTags(parsed.reply);
+    // A copy of the guide line Mapr picked up from earlier in the chat goes:
+    // only code adds it (api/_lib/cityGuides.js, below).
+    if (typeof parsed.reply === 'string') parsed.reply = withoutGuideLines(noCiteTags(parsed.reply));
     for (const st of Array.isArray(parsed.stops) ? parsed.stops : []) if (st && typeof st.reason === 'string') st.reason = noCiteTags(st.reason);
     const askedDirections = asksForDirections(lastText);
     // Places this reply's own Google lookups found: real, so they need no
@@ -1382,9 +1403,14 @@ async function handler(req, res) {
     if (Array.isArray(body.caps) && body.caps.includes('placeLinks')) replyText = linkPlaceNames(replyText, stops);
     // Mapr's voice on the cards too: no dash in a stop's reason.
     for (const st of stops) if (typeof st.reason === 'string') st.reason = noDashes(st.reason);
+    // The city's guides, recommended once (api/_lib/cityGuides.js): added
+    // here by code, after the answer is final, never by the model.
+    const guideLine = replyText ? await guideLineFor(replyText) : null;
+    if (guideLine) replyText = guideLine.reply;
 
     res.status(200).json({
       reply: replyText || "Here's what I found:",
+      ...(guideLine ? { guide: guideLine.guide } : {}),
       timing: { ...timing, searches: searchesRun(), totalMs: Date.now() - t0 },
       stops,
       quickReplies,

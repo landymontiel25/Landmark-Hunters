@@ -75,6 +75,12 @@ await t("others cannot read or write someone's private doc", async () => {
   await assertFails(setDoc(doc(as('bob'), 'users/alice/private/main'), { email: 'alice@x.com' }));
 });
 await t('private doc email must be the real sign-in email', () => assertFails(setDoc(doc(as('alice'), 'users/alice/private/main'), { email: 'other@x.com' })));
+await t("Mapr's guide flag (server-written) doesn't block the owner's other private writes", async () => {
+  await seed((db) => setDoc(doc(db, 'users/erin/private/main'), { guideRecommended: { 'park-city': 1797000000000 } }));
+  const me = doc(as('erin'), 'users/erin/private/main');
+  await assertSucceeds(setDoc(me, { pushTokens: { t: { platform: 'ios' } }, updatedAt: serverTimestamp() }, { merge: true }));
+  await assertFails(setDoc(me, { guideRecommended: 'park-city' }, { merge: true }));
+});
 await t('private doc rejects unknown fields and other doc ids', async () => {
   await assertFails(setDoc(doc(as('alice'), 'users/alice/private/main'), { isAdmin: true }));
   await assertFails(setDoc(doc(as('alice'), 'users/alice/private/other'), { email: 'alice@x.com' }));

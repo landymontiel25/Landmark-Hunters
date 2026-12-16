@@ -1,0 +1,76 @@
+/* The city guide download buttons under Mapr's guide reply
+   (MaprGuideDownloads.jsx). Secondary buttons from docs/design-language.md
+   section 10: the page color with a hairline, a full pill, Inter 15 / 600,
+   black text (white in dark mode). No gold: the reply's main action isn't
+   this. 44 pt tall, so the whole button is the tap target. */
+.mapr-guides {
+  margin-top: 12px;
+}
+
+/* The recommendation, its own paragraph after the answer (Mapr.jsx). */
+.chatlab-bubble .mapr-guide-line {
+  margin-top: 12px;
+}
+
+.mapr-guides-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mapr-guide-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--nl-line, #ebebeb);
+  border-radius: 999px;
+  background: var(--nl-bg, #ffffff);
+  color: var(--nl-text, #0a0a0a);
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.15s ease;
+}
+
+.mapr-guide-btn:active:not(:disabled) {
+  opacity: 0.6;
+}
+
+.mapr-guide-btn:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.mapr-guide-btn[aria-busy='true'] {
+  opacity: 1;
+}
+
+.mapr-guide-btn:focus-visible {
+  outline: 2px solid var(--nl-text, #0a0a0a);
+  outline-offset: 2px;
+}
+
+.mapr-guide-icon {
+  flex-shrink: 0;
+}
+
+.mapr-guides-error {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--nl-text, #0a0a0a);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mapr-guide-btn {
+    transition: none;
+  }
+}
