@@ -55,6 +55,49 @@ the PR that finishes it.
   big grid tile, line 1263) and the share image's `LOGO_SIZE`
   (`src/lib/shareImage.js`). The favicon and apple-touch-icon (their own
   files, `index.html`) too.
+## Levels by landmarks visited: the official ranking (2026-12-16, item 13, NOT verified on a phone)
+
+- **What:** the owner's dad's ranking is the main progression. Your level is
+  unique landmarks visited (CheckInContext `claimedMap`, the same number as
+  Profile's Landmarks count; a friend's is their unique real check-ins):
+  L1 Explorer 1 ... L7 Voyager 75 ... L20 Legendary Landmark Hunter 10,000.
+  One list, `src/lib/ranks.js` (`RANKS`, `rankFor`); 0 visited is level 0,
+  "Not ranked yet". The rank badges `rank-1`..`rank-20` (kind `landmarks`)
+  are generated from it into `ALL_BADGES` (`src/lib/streaks.js`).
+- **Shown:** Profile and a friend's profile (`RankBar` in
+  `ProfileParts.jsx`: "Level 7 · Voyager", gold bar, "25 more to
+  Navigator", points as points), Full Stats, the profile share image
+  ("Level 7 · Voyager" on its own line). The points-based `src/lib/level.js`
+  is deleted (nothing used it any more). The Level Up popup
+  (`CelebrationOverlay.jsx`) follows the rank, with a new key
+  `lh-last-rank-<uid>` so the old points-level baseline can't misfire; the
+  first level seen is only recorded, and a still-loading or failed check-in
+  read is never taken as the baseline. Rank badges never also pop up as a
+  "Badge Earned" (that popup is off anyway, `SHOW_BADGES`).
+- **Retired:** the check-in ladder (First Steps, Explorer, Adventurer,
+  Legend, Expedition, Cartographer) is `RETIRED_BADGES`: never earned or
+  targeted again; someone whose `badgeEarnedAt` has one still sees it,
+  earned and marked Retired (`badgesForDisplay`). Grandfathered so nobody
+  loses one (the old ladder counted as earned from the live check-in count
+  and only saved its date when the badge writer ran): a retired badge also
+  counts as earned when the real check-ins (one per place per day, as the
+  old count) made before `RANKS_CUTOVER` (2026-12-17 00:00 Eastern,
+  `streaks.js`) reach its bar (`preCutoverCheckinCount`,
+  `retiredBadgesEarned`). BadgesContext then saves `badgeEarnedAt.<id>`
+  once through the usual writer, with no popup and no points, and shows it
+  meanwhile; a friend's profile applies the same rule from their check-ins.
+  Check-ins after the cutover never earn one. Small known difference: the
+  old count deduped on the stored landmark id, this one on the canonical id
+  (`getUserCheckins`), so a same-day visit logged under both an old and a
+  new id of one place counts once here. The old 5 and 10 check-in
+  ones are labeled Check-in Explorer / Check-in Adventurer so no two badges
+  share a name. `cities-3` is renamed City Collector (Globetrotter is
+  level 10). No new points: levels and badges pay none.
+- **Test tab:** "Ranks" (`RanksLab.jsx`): the real rank card and badge
+  grid for any number of landmarks (75 by default), with a switch to show
+  the retired badges as earned.
+- **Open:** screenshot Profile and the Ranks tab at 75 visited, light and
+  dark, on a phone; watch a real level-up popup once.
 
 ## Onboarding holds still: GPS drift, offline, forward buttons (2026-12-16, NOT verified on a phone)
 

@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('./leaderboard', () => ({ rankOf: (entries, idx) => entries.findIndex((x) => x.points === entries[idx].points) + 1 }));
 vi.mock('./streaks', () => ({ displayStreakCount: (s) => (s?.live ? s.count : 0) }));
 
-const { MISSING, joinedText, levelText, countriesOf, countText, friendStanding, lastCheckin, soloStreakDays } = await import('./friendProfile');
+const { MISSING, joinedText, countriesOf, countText, friendStanding, lastCheckin, soloStreakDays } = await import('./friendProfile');
 
 describe('friend profile helpers', () => {
   it('points and rank come from the friends leaderboard, ties share a rank', () => {
@@ -19,11 +19,9 @@ describe('friend profile helpers', () => {
     expect(countText(null)).toBe(MISSING);
     expect(countText(0)).toBe('0');
   });
-  it('joined date, level and last check-in fall back to –', () => {
+  it('joined date and last check-in fall back to –', () => {
     expect(joinedText(null)).toBe(MISSING);
     expect(joinedText({ seconds: Date.UTC(2026, 2, 14, 12) / 1000 })).toMatch(/2026/);
-    expect(levelText(null)).toBe(MISSING);
-    expect(levelText({ totalPoints: 0 })).toBe('1');
     expect(lastCheckin([])).toEqual({ name: MISSING, city: MISSING, date: MISSING });
     expect(lastCheckin([{ ratingOnly: true, landmarkName: 'Rated' }]).name).toBe(MISSING);
   });

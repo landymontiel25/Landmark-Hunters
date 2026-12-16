@@ -41,7 +41,7 @@ async function render({ profile: extra = {}, badges = true, claimedMap = { a: tr
   const badgesValue = {
     stats: { totalPoints: 2500, checkins: 12, cities: 2, cityIds: ['miami'] },
     badges: [],
-    badgeCounts: { checkins: 12, cities: 2, streak: 0, milestone: 1 },
+    badgeCounts: { landmarks: Object.values(claimedMap).filter(Boolean).length, checkins: 12, cities: 2, streak: 0, milestone: 1 },
     badgeEarnedAt: { 'checkins-1': { seconds: Date.UTC(2026, 9, 1) / 1000 } },
     reload: vi.fn(),
   };
@@ -110,7 +110,9 @@ describe('Profile, top to bottom', () => {
     expect(el.querySelector('#pfx-friends-title').compareDocumentPosition(finish) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(el.querySelector('.pfx-top-handle').textContent).toBe('@me');
     expect(el.querySelector('.pfx-name').textContent).toBe('Me Myself');
-    expect(el.querySelector('.pfx-level').textContent).toContain('Level 6');
+    // The level is the rank by landmarks visited (3 here), not by points.
+    expect(el.querySelector('.pfx-level').textContent).toContain('Level 1 · Explorer');
+    expect(el.querySelector('.pfx-level').textContent).toContain('2 more to Wanderer');
     expect(el.querySelector('.pfx-level').textContent).toContain('2,500 points');
     expect(el.querySelector('.pfx-bio-text').textContent).toBe('Hunting murals.');
     const link = el.querySelector('.pfx-bio-link');
@@ -231,17 +233,23 @@ describe('Profile, top to bottom', () => {
     const grid = el.querySelector('.pfx-badges');
     expect(el.querySelector('.pfx-actions').compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(grid.compareDocumentPosition(el.querySelector('.pfx-tabs')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const tile = [...el.querySelectorAll('.pfx-badge')].find((b) => b.textContent.includes('Explorer'));
-    expect(tile.className).toContain('is-earned');
-    const adventurer = [...el.querySelectorAll('.pfx-badge')].find((b) => b.textContent.includes('Adventurer'));
-    expect(adventurer.className).toContain('is-earned');
-    const legend = [...el.querySelectorAll('.pfx-badge')].find((b) => b.textContent.includes('Legend'));
-    expect(legend.className).not.toContain('is-earned');
-    await act(async () => legend.click());
+    const tile = (label) => [...el.querySelectorAll('.pfx-badge')].find((b) => b.querySelector('.pfx-badge-label').textContent === label);
+    // 3 landmarks visited: Explorer (rank 1) earned, Adventurer (rank 4) not.
+    expect(tile('Explorer').className).toContain('is-earned');
+    expect(tile('Adventurer').className).not.toContain('is-earned');
+    // First Steps was earned before the check-in ladder retired: still
+    // shown, earned, marked Retired. Retired ones never earned don't show.
+    expect(tile('First Steps').className).toContain('is-earned');
+    expect(tile('First Steps').textContent).toContain('Retired');
+    expect(tile('Check-in Explorer')).toBeUndefined();
+    expect(tile('Cartographer')).toBeUndefined();
+    const wanderer = tile('Wanderer');
+    expect(wanderer.className).not.toContain('is-earned');
+    await act(async () => wanderer.click());
     const sheet = document.querySelector('[role="dialog"]');
-    expect(sheet.textContent).toContain('12 of 25 check-ins');
-    expect(sheet.textContent).toContain('25 check-ins');
-    expect(sheet.textContent).toContain('Expedition: 50 check-ins');
+    expect(sheet.textContent).toContain('3 of 5 landmarks visited');
+    expect(sheet.textContent).toContain('Level 2: visited 5 landmarks');
+    expect(sheet.textContent).toContain('Discoverer: Level 3: visited 10 landmarks');
     await act(async () => button(sheet, 'Close').click());
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });

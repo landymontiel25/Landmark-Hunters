@@ -2,6 +2,8 @@
 // entirely from the same check-in history Profile already fetches, so
 // there's nothing new to store or keep in sync.
 import { isRealCheckin } from './leaderboard';
+import { RANKS } from './ranks';
+import { oneVisitPerDay } from './realCheckin';
 
 // Local calendar day, not UTC -- a streak day has to mean "today" on the
 // traveler's own clock. Using getUTCFullYear/Month/Date here previously
@@ -179,23 +181,49 @@ export const RARITY_ORDER = ['common', 'uncommon', 'rare', 'legendary'];
 // reachable in the larger cities. That's intentional, not an oversight.
 export const REGIONAL_MASTER_THRESHOLD = 20;
 
-// The full catalog of every badge that can ever be earned -- Full Stats
+// The rank ladder (lib/ranks.js RANKS) as badges, one per level: earned at
+// that many unique landmarks visited (counts.landmarks). Rarity by tier.
+const RANK_RARITY = ['common', 'uncommon', 'rare', 'legendary'];
+export const RANK_BADGES = RANKS.map((r) => ({
+  id: `rank-${r.level}`,
+  kind: 'landmarks',
+  n: r.n,
+  label: r.name,
+  icon: r.icon,
+  description: `Level ${r.level}: visited ${r.n.toLocaleString('en-US')} ${r.n === 1 ? 'landmark' : 'landmarks'}`,
+  rarity: RANK_RARITY[Math.min(RANK_RARITY.length - 1, Math.floor((r.level - 1) / 5))],
+  rank: r.level,
+}));
+
+// The old check-in ladder, retired 2026-12-16 when the rank ladder above
+// replaced it. Nobody earns these any more and they are never a progress
+// target; someone who already earned one (users/{uid}.badgeEarnedAt has its
+// id, or their check-ins before RANKS_CUTOVER reached it) still sees it,
+// marked Retired (badgesForDisplay). Explorer and
+// Adventurer now name ranks, so those two old ones read "Check-in ...".
+export const RETIRED_BADGES = [
+  { id: 'checkins-1', kind: 'checkins', n: 1, label: 'First Steps', icon: '\u{1F463}', description: 'Your first check-in', rarity: 'common', retired: true },
+  { id: 'checkins-5', kind: 'checkins', n: 5, label: 'Check-in Explorer', icon: '\u{1F9ED}', description: '5 check-ins', rarity: 'common', retired: true },
+  { id: 'checkins-10', kind: 'checkins', n: 10, label: 'Check-in Adventurer', icon: '\u{26F0}\u{FE0F}', description: '10 check-ins', rarity: 'uncommon', retired: true },
+  { id: 'checkins-25', kind: 'checkins', n: 25, label: 'Legend', icon: '\u{1F3C6}', description: '25 check-ins', rarity: 'rare', retired: true },
+  { id: 'expedition', kind: 'checkins', n: 50, label: 'Expedition', icon: '\u{1F392}', description: '50 check-ins', rarity: 'rare', retired: true },
+  { id: 'cartographer', kind: 'checkins', n: 100, label: 'Cartographer', icon: '\u{1F5FA}\u{FE0F}', description: '100 check-ins', rarity: 'legendary', retired: true },
+];
+
+// The full catalog of every badge that can still be earned -- Full Stats
 // renders all of these (earned ones in color, the rest grayed out),
 // while computeBadges below just filters it down to what you've earned.
 // `kind` keys into the `counts` map computeBadges/closestUnearnedBadge
-// build -- checkins/cities/streak/milestone come from this file's own
-// stats; everything past `welcome` is fed in via the `extra` param, computed
+// build -- landmarks/checkins/cities/streak/milestone come from this file's
+// params; everything past `welcome` is fed in via the `extra` param, computed
 // in BadgesContext (src/lib/badgeStats.js + leaderboard.js have the actual
 // derivations -- this file only holds the catalog + the threshold check).
 export const ALL_BADGES = [
-  { id: 'checkins-1', kind: 'checkins', n: 1, label: 'First Steps', icon: '\u{1F463}', description: 'Your first check-in', rarity: 'common' },
-  { id: 'checkins-5', kind: 'checkins', n: 5, label: 'Explorer', icon: '\u{1F9ED}', description: '5 check-ins', rarity: 'common' },
-  { id: 'checkins-10', kind: 'checkins', n: 10, label: 'Adventurer', icon: '\u{26F0}\u{FE0F}', description: '10 check-ins', rarity: 'uncommon' },
-  { id: 'checkins-25', kind: 'checkins', n: 25, label: 'Legend', icon: '\u{1F3C6}', description: '25 check-ins', rarity: 'rare' },
-  { id: 'expedition', kind: 'checkins', n: 50, label: 'Expedition', icon: '\u{1F392}', description: '50 check-ins', rarity: 'rare' },
-  { id: 'cartographer', kind: 'checkins', n: 100, label: 'Cartographer', icon: '\u{1F5FA}\u{FE0F}', description: '100 check-ins', rarity: 'legendary' },
+  ...RANK_BADGES,
   { id: 'cities-2', kind: 'cities', n: 2, label: 'City Hopper', icon: '\u{1F306}', description: 'Checked in across 2 cities', rarity: 'common' },
-  { id: 'cities-3', kind: 'cities', n: 3, label: 'Globetrotter', icon: '\u{1F30D}', description: 'Checked in across 3 cities', rarity: 'uncommon' },
+  // Was "Globetrotter" until that name went to rank 10 (same id and bar, so
+  // anyone who earned it keeps it).
+  { id: 'cities-3', kind: 'cities', n: 3, label: 'City Collector', icon: '\u{1F3D9}\u{FE0F}', description: 'Checked in across 3 cities', rarity: 'uncommon' },
   { id: 'streak-3', kind: 'streak', n: 3, label: '3-Day Streak', icon: '\u{1F525}', description: 'Checked in 3 days in a row', rarity: 'common' },
   { id: 'streak-7', kind: 'streak', n: 7, label: '7-Day Streak', icon: '\u{1F525}', description: 'Checked in 7 days in a row', rarity: 'uncommon' },
   { id: 'streak-30', kind: 'streak', n: 30, label: '30-Day Streak', icon: '\u{1F525}', description: 'Checked in 30 days in a row', rarity: 'legendary' },
@@ -229,27 +257,67 @@ export const ALL_BADGES = [
   { id: 'golden-hour', kind: 'goldenHour', n: 1, label: 'Golden Hour', icon: '\u{1F307}', description: 'Checked in during sunset (6-7pm)', rarity: 'uncommon' },
 ];
 
-export function computeBadges({ checkinsCount, citiesCount, streakDays, onboardingCompleted = false, extra = {} }) {
-  const counts = {
+function badgeCounts({ landmarksCount = 0, checkinsCount, citiesCount, streakDays, onboardingCompleted = false, extra = {} }) {
+  return {
+    landmarks: landmarksCount,
     checkins: checkinsCount,
     cities: citiesCount,
     streak: streakDays,
     milestone: onboardingCompleted ? 1 : 0,
     ...extra,
   };
+}
+
+export function computeBadges(params) {
+  const counts = badgeCounts(params);
   return ALL_BADGES.filter((b) => counts[b.kind] >= b.n);
 }
 
-/** The unearned badge you're numerically closest to completing (smallest remaining gap), or null once every badge is earned. */
-export function closestUnearnedBadge({ checkinsCount, citiesCount, streakDays, onboardingCompleted = false, extra = {} }) {
-  const counts = {
-    checkins: checkinsCount,
-    cities: citiesCount,
-    streak: streakDays,
-    milestone: onboardingCompleted ? 1 : 0,
-    ...extra,
-  };
+/** The unearned badge you're numerically closest to completing (smallest remaining gap), or null once every badge is earned. Retired badges are never a target. */
+export function closestUnearnedBadge(params) {
+  const counts = badgeCounts(params);
   const unearned = ALL_BADGES.filter((b) => counts[b.kind] < b.n);
   if (unearned.length === 0) return null;
   return unearned.reduce((closest, b) => (b.n - counts[b.kind] < closest.n - counts[closest.kind] ? b : closest));
+}
+
+// When the rank ladder replaced the check-in ladder: the start of
+// 2026-12-17, Eastern. Check-ins before it still count toward the retired
+// badges (grandfathered), ones after it never do.
+export const RANKS_CUTOVER = new Date('2026-12-17T00:00:00-05:00');
+export const RANKS_CUTOVER_SECONDS = RANKS_CUTOVER.getTime() / 1000;
+
+const checkinSeconds = (c) => (Number.isFinite(c?.createdAt?.seconds) ? c.createdAt.seconds : Number.isFinite(c?.createdAt) ? c.createdAt : null);
+
+/**
+ * Real check-ins made before the cutover, counted the way the old ladder's
+ * `checkins` count was (getUserStats: one visit per place per day, real
+ * visits only). A check-in still waiting for its server time is a new one.
+ */
+export function preCutoverCheckinCount(rows = [], cutoverSeconds = RANKS_CUTOVER_SECONDS) {
+  return oneVisitPerDay(rows).filter((c) => isRealCheckin(c) && checkinSeconds(c) != null && checkinSeconds(c) < cutoverSeconds).length;
+}
+
+/**
+ * The retired badges someone keeps: every one already saved in earnedAt
+ * (users/{uid}.badgeEarnedAt), plus every one their check-ins from before
+ * the cutover reached, saved or not (the old ladder counted as earned from
+ * the live count, and its date was only saved once the badge writer ran,
+ * so nobody may lose one whose save never happened).
+ */
+export function retiredBadgesEarned(earnedAt = {}, preCutoverCheckins = 0) {
+  const pre = Number.isFinite(preCutoverCheckins) ? preCutoverCheckins : 0;
+  return RETIRED_BADGES.filter((b) => earnedAt?.[b.id] || pre >= b.n);
+}
+
+/** earnedAt with a mark ({ grandfathered: true }, no date) for each retired badge kept from before the cutover but not saved yet. */
+export function withGrandfathered(earnedAt = {}, preCutoverCheckins = 0) {
+  const out = { ...(earnedAt || {}) };
+  for (const b of retiredBadgesEarned(earnedAt, preCutoverCheckins)) if (!out[b.id]) out[b.id] = { grandfathered: true };
+  return out;
+}
+
+/** Every badge a profile's grid shows: the whole catalog, plus the retired ones this person keeps (earnedAt: users/{uid}.badgeEarnedAt; preCutoverCheckins: preCutoverCheckinCount). */
+export function badgesForDisplay(earnedAt = {}, preCutoverCheckins = 0) {
+  return [...ALL_BADGES, ...retiredBadgesEarned(earnedAt, preCutoverCheckins)];
 }

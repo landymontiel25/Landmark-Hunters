@@ -139,3 +139,67 @@ describe('BadgesProvider trip edits', () => {
     root.unmount();
   });
 });
+
+describe('BadgesProvider retired check-in badges', () => {
+  it('saves a retired badge reached before the cutover once, with no popup, and shows it meanwhile', async () => {
+    const { RANKS_CUTOVER_SECONDS } = await vi.importActual('./streaks');
+    const before = RANKS_CUTOVER_SECONDS - 86400 * 10;
+    const rows = [
+      ...Array.from({ length: 6 }, (_, i) => ({ id: `b${i}`, landmarkId: `p${i}`, visited: true, createdAt: { seconds: before + i * 60 } })),
+      // After the cutover: never counts toward a retired badge.
+      ...Array.from({ length: 30 }, (_, i) => ({ id: `a${i}`, landmarkId: `q${i}`, visited: true, createdAt: { seconds: RANKS_CUTOVER_SECONDS + 60 + i } })),
+    ];
+    const updateDoc = vi.fn(async () => {});
+    vi.doMock('firebase/firestore', () => ({ doc: (...p) => p.join('/'), updateDoc, serverTimestamp: () => 'ts' }));
+    vi.doMock('./firebase', () => ({ db: 'db' }));
+    const user = { uid: 'A' };
+    vi.doMock('./AuthContext', () => ({ useAuth: () => ({ user, firebaseEnabled: true }) }));
+    const friends = { myProfile: { badgeEarnedAt: { 'checkins-1': { seconds: 7 } } }, profileFresh: true, friendUids: new Set(), reload: () => {} };
+    vi.doMock('./FriendsContext', () => ({ useFriends: () => friends }));
+    const checkIn = { claimedMap: {} };
+    vi.doMock('./useCheckIn', () => ({ useCheckIn: () => checkIn }));
+    vi.doMock('./TripContext', () => ({ useTrip: () => ({ trip: { byRegion: {} } }) }));
+    vi.doMock('./leaderboard', () => ({
+      getUserStats: async () => ({ totalPoints: 0, checkins: 36, cities: 1, cityIds: [], cityLastVisit: {}, cityPoints: {} }),
+      getUserCheckins: async () => rows,
+      isInTopLeaderboard: async () => false,
+      hasFriendTagTeam: async () => false,
+      isRealCheckin: (c) => c.visited === true,
+    }));
+    vi.doMock('./pickFeedback', () => ({ getPickFeedback: async () => ({}) }));
+    vi.doMock('./reviews', () => ({ getUserReviews: async () => [] }));
+    vi.doMock('./customLandmarks', () => ({ getCustomLandmarks: async () => [] }));
+    vi.doMock('./placePacks', () => ({ ensurePlacePacks: async () => {}, isPlacePackId: () => false }));
+
+    const { BadgesProvider, useBadges } = await import('./BadgesContext.jsx');
+    const probe = {};
+    function Probe() {
+      probe.ctx = useBadges();
+      return null;
+    }
+    const root = createRoot(document.createElement('div'));
+    const render = () =>
+      act(async () =>
+        root.render(
+          <BadgesProvider>
+            <Probe />
+          </BadgesProvider>
+        )
+      );
+    await render();
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 450));
+    });
+    // 6 check-ins before the cutover: First Steps (already saved) and the
+    // 5 check-in one (never saved) are kept; 10 and up are not, even with
+    // 36 check-ins in all.
+    expect(probe.ctx.badgeEarnedAt['checkins-1']).toEqual({ seconds: 7 });
+    expect(probe.ctx.badgeEarnedAt['checkins-5']).toEqual({ grandfathered: true });
+    expect(probe.ctx.badgeEarnedAt['checkins-10']).toBeUndefined();
+    const retiredKeys = updateDoc.mock.calls.flatMap((c) => Object.keys(c[1])).filter((k) => /^badgeEarnedAt\.(checkins-|expedition|cartographer)/.test(k));
+    expect(retiredKeys).toEqual(['badgeEarnedAt.checkins-5']);
+    // Saved quietly: never queued for the Badge Earned popup.
+    expect(probe.ctx.justEarned.some((b) => b.retired)).toBe(false);
+    root.unmount();
+  });
+});

@@ -57,7 +57,8 @@ export function formatStoryDate(date) {
  * The lines under the title, per variant, from real values only:
  *   trip:    { visited, stops?, points? }   "3 of 5 stops visited", "+250 points"
  *   checkin: { points?, city? }             "+100 points", "Miami"
- *   profile: { level?, points?, cities? }   "Level 4 · 1,250 points", "3 cities"
+ *   profile: { level?, rank?, points?, cities? }   "Level 4 · Adventurer", "1,250 points", "3 cities"
+ *            (no rank name: "Level 4 · 1,250 points")
  */
 export function storyStatLines(variant, data = {}) {
   const lines = [];
@@ -70,7 +71,11 @@ export function storyStatLines(variant, data = {}) {
     if (data.city) lines.push(String(data.city));
   } else if (variant === 'profile') {
     const parts = [];
-    if (isCount(data.level) && data.level > 0) parts.push(`Level ${data.level}`);
+    const level = isCount(data.level) && data.level > 0;
+    // A rank name (lib/ranks.js) gets the level line to itself: "Level 20 ·
+    // Legendary Landmark Hunter" and the points together would overrun.
+    if (level && data.rank) lines.push(`Level ${data.level} · ${data.rank}`);
+    else if (level) parts.push(`Level ${data.level}`);
     if (isCount(data.points)) parts.push(plural(data.points, 'point'));
     if (parts.length) lines.push(parts.join(' · '));
     if (isCount(data.cities)) lines.push(plural(data.cities, 'city', 'cities'));

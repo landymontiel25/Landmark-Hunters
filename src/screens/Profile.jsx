@@ -45,7 +45,7 @@ import ProfileMemories from '../components/ProfileMemories';
 import ProfileList from '../components/ProfileList';
 import TasteProfileCard from '../components/TasteProfileCard';
 import ExplorerProfilePanel from '../components/ExplorerProfilePanel';
-import { CountsRow, LevelBar, ProfileBio, ProfileTabs } from '../components/profile/ProfileParts';
+import { CountsRow, RankBar, ProfileBio, ProfileTabs } from '../components/profile/ProfileParts';
 import BadgesGrid from '../components/profile/BadgesGrid';
 import CheckinsLifelog from '../components/profile/CheckinsLifelog';
 import FriendsStrip from '../components/profile/FriendsStrip';
@@ -143,7 +143,7 @@ export default function Profile() {
     };
   }, [myUid, myProfile]);
   const { trip } = useTrip();
-  const { claimedMap } = useCheckIn();
+  const { claimedMap, claimedLoaded } = useCheckIn();
   // Recount the city once the imported place packs land.
   usePlacePacksVersion();
   const navigate = useNavigate();
@@ -864,8 +864,11 @@ export default function Profile() {
         {handle && <p className="pfx-handle">{handle}</p>}
       </div>
 
-      {/* Lifetime points, never a lone 0 while they load (owner, 2026-11-14). */}
-      <LevelBar points={stats ? (stats.failed ? NaN : stats.totalPoints || 0) : null} />
+      {/* Level by landmarks visited (lib/ranks.js), the same count as Landmarks
+          below; never "Not ranked yet" while your check-ins still load.
+          Lifetime points beside it, never a lone 0 while they load (owner,
+          2026-11-14). */}
+      <RankBar visited={claimedLoaded === false ? null : landmarksVisited} points={stats && !stats.failed ? stats.totalPoints || 0 : null} />
       {stats?.failed && <ErrorNotice compact message="We couldn't load your stats. Check your connection and try again." onRetry={() => reloadStats()} />}
 
       <CountsRow
@@ -892,7 +895,7 @@ export default function Profile() {
         </button>
         <ShareProfileButton myUsername={myUsername} />
         {/* Your story-format image (item 20), across both columns. */}
-        <ShareProfileImageButton myUsername={myUsername} displayName={displayName} stats={stats} className="pfx-btn pfx-btn-wide" />
+        <ShareProfileImageButton myUsername={myUsername} displayName={displayName} stats={stats} landmarks={claimedLoaded === false ? null : landmarksVisited} className="pfx-btn pfx-btn-wide" />
       </div>
 
       {/* The badge grid has its own switch (featureFlags.js SHOW_PROFILE_BADGES). */}

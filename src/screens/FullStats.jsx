@@ -3,9 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
 import { useCheckIn } from '../lib/useCheckIn';
 import { useBadges } from '../lib/BadgesContext';
-import { ALL_BADGES, RARITY_ORDER } from '../lib/streaks';
+import { badgesForDisplay, RARITY_ORDER } from '../lib/streaks';
 import { SHOW_BADGES } from '../lib/featureFlags';
-import { levelProgress } from '../lib/level';
+import { rankFor } from '../lib/ranks';
 import CheckinsGallery from '../components/CheckinsGallery';
 import MyStatTiles from '../components/MyStatTiles';
 import { SkeletonCard } from '../components/Skeleton';
@@ -27,12 +27,14 @@ function fmtEarnedDate(seconds) {
 // most-recently-earned) first; badges you haven't gotten yet trail after in
 // catalog order, still grayed out. Rarity ignores earned status entirely --
 // it's a property of the badge itself, not of when (or whether) you got it.
+// Retired badges show only for someone who earned them (badgesForDisplay).
 function sortBadges(badgeEarnedAt, sortBy) {
+  const all = badgesForDisplay(badgeEarnedAt);
   if (sortBy === 'rarity') {
-    return [...ALL_BADGES].sort((a, b) => RARITY_ORDER.indexOf(b.rarity) - RARITY_ORDER.indexOf(a.rarity));
+    return [...all].sort((a, b) => RARITY_ORDER.indexOf(b.rarity) - RARITY_ORDER.indexOf(a.rarity));
   }
-  const earned = ALL_BADGES.filter((b) => badgeEarnedAt[b.id]);
-  const unearned = ALL_BADGES.filter((b) => !badgeEarnedAt[b.id]);
+  const earned = all.filter((b) => badgeEarnedAt[b.id]);
+  const unearned = all.filter((b) => !badgeEarnedAt[b.id]);
   const seconds = (b) => badgeEarnedAt[b.id]?.seconds || 0;
   earned.sort((a, b) => (sortBy === 'oldest' ? seconds(a) - seconds(b) : seconds(b) - seconds(a)));
   return [...earned, ...unearned];
@@ -42,7 +44,7 @@ export default function FullStats() {
   const navigate = useNavigate();
   const { user, loading: authLoading, firebaseEnabled } = useAuth();
   const { claimedMap } = useCheckIn();
-  const { stats, badges, badgeEarnedAt, reload: reloadStats } = useBadges();
+  const { stats, badges, badgeEarnedAt, landmarksVisited = 0, landmarksLoaded = true, reload: reloadStats } = useBadges();
   const [sortBy, setSortBy] = useState('recent');
   // One row of badges at first (4 on a laptop, 2 on a phone: as many as fit),
   // then "Show more" opens the rest in a box that scrolls on its own.
@@ -92,10 +94,12 @@ export default function FullStats() {
     );
   }
 
-  const earnedIds = new Set(badges.map((b) => b.id));
   const sorted = sortBadges(badgeEarnedAt, sortBy);
+  // Retired badges are only ever listed for someone who earned them.
+  const earnedIds = new Set([...badges.map((b) => b.id), ...sorted.filter((b) => b.retired).map((b) => b.id)]);
   const visibleBadges = badgesOpen ? sorted : sorted.slice(0, perRow);
-  const { level, pointsIntoLevel, pointsForNextLevel, pct } = levelProgress(stats?.totalPoints || 0);
+  // The level is the rank by landmarks visited (lib/ranks.js), as on Profile.
+  const rank = rankFor(landmarksVisited);
 
   return (
     <div ref={gridRef}>
@@ -109,19 +113,21 @@ export default function FullStats() {
       {/* Check-ins, cities, streak and rated lead the page. */}
       <MyStatTiles />
 
-      {/* Until stats land, "Level 1 · 0 pts" would be a wrong answer, not a placeholder. */}
+      {/* Until stats and check-ins land, "Not ranked yet" would be a wrong answer, not a placeholder. */}
       {stats?.failed ? (
         <ErrorNotice message="We couldn't load your level. Check your connection and try again." onRetry={() => reloadStats()} />
-      ) : stats ? (
+      ) : stats && landmarksLoaded ? (
         <div className="card section">
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-            <h3 style={{ margin: 0 }}>{'\u{1F396}\u{FE0F}'} Level {level}</h3>
+            <h3 style={{ margin: 0 }}>
+              {rank.icon || '\u{1F396}\u{FE0F}'} {rank.level > 0 ? `Level ${rank.level} · ${rank.name}` : rank.name}
+            </h3>
             <span className="screen-subtitle" style={{ margin: 0 }}>
-              {pointsIntoLevel.toLocaleString()} / {pointsForNextLevel.toLocaleString()} pts
+              {rank.next ? `${rank.toNext.toLocaleString()} more to ${rank.next.name}` : 'Top level reached'}
             </span>
           </div>
           <div className="level-bar-track" style={{ marginTop: 10 }}>
-            <div className="level-bar-fill" style={{ width: `${pct * 100}%` }} />
+            <div className="level-bar-fill" style={{ width: `${rank.progress * 100}%` }} />
           </div>
         </div>
       ) : (
@@ -135,7 +141,7 @@ export default function FullStats() {
       <div className="card section">
         <h3 style={{ marginTop: 0 }}>{'\u{1F3C5}'} All Badges</h3>
         <p className="screen-subtitle" style={{ marginTop: 0 }}>
-          {badges.length} of {ALL_BADGES.length} earned
+          {earnedIds.size} of {sorted.length} earned
         </p>
         <div className="tabs" style={{ marginBottom: 14 }}>
           {SORTS.map((s) => (
@@ -158,6 +164,7 @@ export default function FullStats() {
               >
                 <span className="badge-tile-icon">{b.icon}</span>
                 <span className="badge-tile-label">{b.label}</span>
+                {b.retired && <span className="badge-tile-date">Retired</span>}
                 {earned && <span className="badge-tile-date">{fmtEarnedDate(badgeEarnedAt[b.id]?.seconds)}</span>}
                 {open && (
                   <div

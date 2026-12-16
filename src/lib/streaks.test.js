@@ -8,7 +8,16 @@ import {
   msUntilStreakLapse,
   todaysActionCount,
   PICKS_STREAK_THRESHOLD,
+  ALL_BADGES,
+  RETIRED_BADGES,
+  badgesForDisplay,
+  RANKS_CUTOVER,
+  RANKS_CUTOVER_SECONDS,
+  preCutoverCheckinCount,
+  retiredBadgesEarned,
+  withGrandfathered,
 } from './streaks';
+import { RANKS } from './ranks';
 
 const sec = (isoDate) => Math.floor(new Date(isoDate).getTime() / 1000);
 const checkin = (isoDate) => ({ createdAt: { seconds: sec(isoDate) } });
@@ -140,12 +149,15 @@ describe('computeBadges', () => {
   });
 
   it('awards the right milestones for a strong run', () => {
-    const badges = computeBadges({ checkinsCount: 10, citiesCount: 3, streakDays: 7 });
+    const badges = computeBadges({ landmarksCount: 10, checkinsCount: 10, citiesCount: 3, streakDays: 7 });
     const ids = badges.map((b) => b.id);
-    expect(ids).toContain('checkins-1');
-    expect(ids).toContain('checkins-5');
-    expect(ids).toContain('checkins-10');
-    expect(ids).not.toContain('checkins-25');
+    expect(ids).toContain('rank-1');
+    expect(ids).toContain('rank-2');
+    expect(ids).toContain('rank-3');
+    expect(ids).not.toContain('rank-4');
+    // The check-in ladder is retired: nobody earns it any more.
+    expect(ids).not.toContain('checkins-1');
+    expect(ids).not.toContain('checkins-10');
     expect(ids).toContain('cities-2');
     expect(ids).toContain('cities-3');
     expect(ids).toContain('streak-3');
@@ -179,25 +191,30 @@ describe('computeBadges', () => {
     expect(ids).not.toContain('night-owl'); // boolean false
   });
 
-  it('checkins-based expedition/cartographer stack on the same kind as checkins-25', () => {
-    const ids = computeBadges({ checkinsCount: 100, citiesCount: 0, streakDays: 0 }).map((b) => b.id);
-    expect(ids).toContain('checkins-25');
-    expect(ids).toContain('expedition');
-    expect(ids).toContain('cartographer');
+  it('rank badges stack on the landmarks kind; the retired check-in ladder is never awarded', () => {
+    const ids = computeBadges({ landmarksCount: 100, checkinsCount: 100, citiesCount: 0, streakDays: 0 }).map((b) => b.id);
+    expect(ids).toEqual(['rank-1', 'rank-2', 'rank-3', 'rank-4', 'rank-5', 'rank-6', 'rank-7', 'rank-8']);
+    for (const id of ['checkins-25', 'expedition', 'cartographer']) expect(ids).not.toContain(id);
   });
 });
 
 describe('closestUnearnedBadge', () => {
   it('picks the smallest remaining gap across kinds', () => {
-    // 4 checkins -> 1 away from checkins-5; 0 cities -> 2 away from cities-2.
-    const closest = closestUnearnedBadge({ checkinsCount: 4, citiesCount: 0, streakDays: 0 });
-    expect(closest.id).toBe('checkins-5');
+    // 4 landmarks -> 1 away from rank-2 (Wanderer); 0 cities -> 2 away from cities-2.
+    const closest = closestUnearnedBadge({ landmarksCount: 4, checkinsCount: 4, citiesCount: 0, streakDays: 0 });
+    expect(closest.id).toBe('rank-2');
   });
 
-  it('is null once every original-4-kind badge is earned', () => {
-    // 100, not 25 -- expedition/cartographer share the same `checkins`
-    // kind as checkins-25, at higher thresholds.
-    expect(closestUnearnedBadge({ checkinsCount: 100, citiesCount: 3, streakDays: 30, onboardingCompleted: true })).toBeNull();
+  it('never targets a retired badge', () => {
+    // 4 check-ins was 1 away from the old checkins-5; it is no target now.
+    const closest = closestUnearnedBadge({ landmarksCount: 1, checkinsCount: 4, citiesCount: 1, streakDays: 0 });
+    expect(closest.retired).toBeUndefined();
+    expect(closest.id).toBe('cities-2');
+  });
+
+  it('is null once every original-kind badge is earned', () => {
+    // 10,000 landmarks is the top rank (Legendary Landmark Hunter).
+    expect(closestUnearnedBadge({ landmarksCount: 10000, checkinsCount: 100, citiesCount: 3, streakDays: 30, onboardingCompleted: true })).toBeNull();
   });
 });
 
@@ -233,5 +250,126 @@ describe('displayStreakCount (lapsed stored streaks)', () => {
     const { displayStreakCount } = await import('./streaks');
     const streak = { count: 7, lastCompletedDay: key(new Date(2026, 5, 8)), frozenDays: [key(new Date(2026, 5, 9))] };
     expect(displayStreakCount(streak, now)).toBe(7);
+  });
+});
+
+describe('badge catalog: ranks, extras, retired', () => {
+  const names = (list) => list.map((b) => b.label);
+
+  it('has one rank badge per level, from RANKS, kind landmarks', () => {
+    const ranks = ALL_BADGES.filter((b) => b.kind === 'landmarks');
+    expect(ranks.map((b) => b.id)).toEqual(RANKS.map((r) => `rank-${r.level}`));
+    expect(ranks.map((b) => [b.label, b.n])).toEqual(RANKS.map((r) => [r.name, r.n]));
+    expect(ranks[0]).toMatchObject({ id: 'rank-1', label: 'Explorer', n: 1 });
+    expect(ranks[3]).toMatchObject({ id: 'rank-4', label: 'Adventurer', n: 20 });
+    expect(ranks[9]).toMatchObject({ id: 'rank-10', label: 'Globetrotter', n: 200 });
+  });
+
+  it('no two badges share a name, retired ones included', () => {
+    const all = names([...ALL_BADGES, ...RETIRED_BADGES]);
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it('cities-3 is City Collector, same bar as before', () => {
+    expect(ALL_BADGES.find((b) => b.id === 'cities-3')).toMatchObject({ kind: 'cities', n: 3, label: 'City Collector' });
+  });
+
+  it('the six check-in ladder badges are retired, not in the active catalog', () => {
+    const ids = ['checkins-1', 'checkins-5', 'checkins-10', 'checkins-25', 'expedition', 'cartographer'];
+    expect(RETIRED_BADGES.map((b) => b.id)).toEqual(ids);
+    expect(RETIRED_BADGES.every((b) => b.retired)).toBe(true);
+    for (const id of ids) expect(ALL_BADGES.some((b) => b.id === id)).toBe(false);
+  });
+
+  it('a retired badge shows only for someone who earned it', () => {
+    const shown = badgesForDisplay({ 'checkins-1': { seconds: 1 }, cartographer: { seconds: 2 } }).map((b) => b.id);
+    expect(shown).toContain('checkins-1');
+    expect(shown).toContain('cartographer');
+    expect(shown).not.toContain('checkins-5');
+    const none = badgesForDisplay({}).map((b) => b.id);
+    for (const b of RETIRED_BADGES) expect(none).not.toContain(b.id);
+    expect(none).toHaveLength(ALL_BADGES.length);
+  });
+
+  it('every other badge is unchanged', () => {
+    const extras = [
+      ['cities-2', 'cities', 2, 'City Hopper'],
+      ['streak-3', 'streak', 3, '3-Day Streak'],
+      ['streak-7', 'streak', 7, '7-Day Streak'],
+      ['streak-30', 'streak', 30, '30-Day Streak'],
+      ['welcome', 'milestone', 1, 'Welcome'],
+      ['photo-contributor', 'photoCheckins', 10, 'Photo Contributor'],
+      ['reviewer', 'fiveStarReview', 1, 'Reviewer'],
+      ['describer', 'factLandmarks', 3, 'Describer'],
+      ['friend-finder', 'friends', 5, 'Friend Finder'],
+      ['competitor', 'top10', 1, 'Competitor'],
+      ['tag-team', 'tagTeam', 1, 'Tag Team'],
+      ['regional-master', 'regionMax', 20, 'Regional Master'],
+      ['cross-country', 'states', 5, 'Cross-Country'],
+      ['continent-hopper', 'countries', 3, 'Continent Hopper'],
+      ['planner', 'tripLandmarks', 1, 'Planner'],
+      ['route-optimizer', 'tripLandmarks', 5, 'Route Optimizer'],
+      ['all-star', 'allStarWeek', 1, 'All-Star'],
+      ['cuisine-explorer', 'cuisineTypes', 5, 'Cuisine Explorer'],
+      ['night-owl', 'nightOwl', 1, 'Night Owl'],
+      ['golden-hour', 'goldenHour', 1, 'Golden Hour'],
+    ];
+    for (const [id, kind, n, label] of extras) expect(ALL_BADGES.find((b) => b.id === id)).toMatchObject({ kind, n, label });
+    // Ranks + City Collector + these, nothing else.
+    expect(ALL_BADGES).toHaveLength(RANKS.length + 1 + extras.length);
+  });
+});
+
+describe('retired badges are grandfathered from check-ins before the cutover', () => {
+  const before = RANKS_CUTOVER_SECONDS - 3 * 86400;
+  const after = RANKS_CUTOVER_SECONDS + 3600;
+  // n real check-ins at different places, each at `at` (+1 min apiece).
+  const visits = (n, at, extra = {}) => Array.from({ length: n }, (_, i) => ({ id: `${at}-${i}`, landmarkId: `p${i}`, visited: true, createdAt: { seconds: at + i * 60 }, ...extra }));
+  const ids = (list) => list.map((b) => b.id);
+
+  it('cuts over at the start of 2026-12-17, Eastern', () => {
+    expect(RANKS_CUTOVER.toISOString()).toBe('2026-12-17T05:00:00.000Z');
+  });
+
+  it('counts only real check-ins before the cutover, one per place per day', () => {
+    const rows = [
+      ...visits(5, before),
+      { id: 'same-day', landmarkId: 'p0', visited: true, createdAt: { seconds: before + 600 } }, // repeat of p0 that day
+      { id: 'rated', landmarkId: 'r', ratingOnly: true, createdAt: { seconds: before } },
+      { id: 'pending', landmarkId: 'q', visited: true, createdAt: null },
+      ...visits(20, after),
+    ];
+    expect(preCutoverCheckinCount(rows)).toBe(5);
+  });
+
+  it('earned before the cutover (never saved): shown', () => {
+    const pre = preCutoverCheckinCount(visits(12, before));
+    expect(ids(retiredBadgesEarned({}, pre))).toEqual(['checkins-1', 'checkins-5', 'checkins-10']);
+    const shown = ids(badgesForDisplay({}, pre));
+    expect(shown).toContain('checkins-10');
+    expect(shown).not.toContain('checkins-25');
+    const marked = withGrandfathered({}, pre);
+    expect(marked['checkins-5']).toEqual({ grandfathered: true });
+    expect(marked['checkins-25']).toBeUndefined();
+  });
+
+  it('check-ins only after the cutover: hidden', () => {
+    const pre = preCutoverCheckinCount(visits(150, after));
+    expect(pre).toBe(0);
+    expect(retiredBadgesEarned({}, pre)).toEqual([]);
+    for (const b of RETIRED_BADGES) expect(ids(badgesForDisplay({}, pre))).not.toContain(b.id);
+    expect(withGrandfathered({}, pre)).toEqual({});
+  });
+
+  it('only the check-ins before the cutover count toward the bar', () => {
+    const pre = preCutoverCheckinCount([...visits(4, before), ...visits(30, after)]);
+    expect(ids(retiredBadgesEarned({}, pre))).toEqual(['checkins-1']);
+  });
+
+  it('already saved: shown, with its saved date kept', () => {
+    const saved = { cartographer: { seconds: 5 } };
+    expect(ids(retiredBadgesEarned(saved, 0))).toEqual(['cartographer']);
+    expect(ids(badgesForDisplay(saved, 0))).toContain('cartographer');
+    expect(withGrandfathered(saved, 200).cartographer).toEqual({ seconds: 5 });
   });
 });

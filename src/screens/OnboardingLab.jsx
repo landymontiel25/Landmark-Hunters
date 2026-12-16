@@ -9,6 +9,7 @@ import RatingSliderLab from './RatingSliderLab';
 import OfficialOnboardingLab from './OfficialOnboardingLab';
 import HometownTransitionLab from './HometownTransitionLab';
 import PlannerLab from './PlannerLab';
+import RanksLab from './RanksLab';
 
 export { progressTier };
 
@@ -27,6 +28,9 @@ const TESTS = [
   { id: 'hometown', label: 'Hometown Transition' },
   { id: 'taste', label: 'Explorer Profile' },
   { id: 'planner', label: 'Planner launch' },
+  // The level ladder by landmarks visited and its badges (2026-12-16,
+  // RanksLab.jsx): the real Profile rank card and badge grid.
+  { id: 'ranks', label: 'Ranks' },
 ];
 
 export default function OnboardingLab() {
@@ -95,6 +99,15 @@ export default function OnboardingLab() {
       <div>
         {testTabs}
         <HometownTransitionLab />
+      </div>
+    );
+  }
+
+  if (test === 'ranks') {
+    return (
+      <div>
+        {testTabs}
+        <RanksLab />
       </div>
     );
   }

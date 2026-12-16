@@ -16,8 +16,9 @@ import { useToast } from '../lib/ToastContext';
 import { friendlyError } from '../lib/friendlyError';
 import { SkeletonCard } from '../components/Skeleton';
 import UserAvatar from '../components/UserAvatar';
-import { CountsRow, LevelBar, ProfileBio } from '../components/profile/ProfileParts';
+import { CountsRow, RankBar, ProfileBio } from '../components/profile/ProfileParts';
 import BadgesGrid from '../components/profile/BadgesGrid';
+import { preCutoverCheckinCount, withGrandfathered } from '../lib/streaks';
 import './Profile.css';
 
 // Someone else's profile (/friend/:uid), opened from "See full profile" in
@@ -89,7 +90,7 @@ export default function FriendProfile() {
       const profile = await getUserProfile(uid).catch(() => null);
       if (!profile) return done({ unavailable: true });
       const isPrivate = profile.public !== true;
-      // Lifetime points for the level, the same as the popup and Full Stats.
+      // Lifetime points, shown beside the level, the same as Full Stats.
       // A refused read is told apart from a failed one.
       const statsP = getUserStats(uid).catch((e) => (e?.code === 'permission-denied' ? 'denied' : null));
       if (isPrivate) {
@@ -279,7 +280,9 @@ export default function FriendProfile() {
         <h1 className="pfx-name">{profile.displayName || MISSING}</h1>
         <p className="pfx-handle">{handle}</p>
       </div>
-      <LevelBar points={Number.isFinite(stats?.totalPoints) ? stats.totalPoints : NaN} />
+      {/* Their level by unique landmarks visited (the Landmarks count below);
+          a private profile's check-ins aren't read, so its level is "–". */}
+      <RankBar visited={Number.isFinite(landmarks) ? landmarks : NaN} points={Number.isFinite(stats?.totalPoints) ? stats.totalPoints : null} />
 
       {!isPrivate && (
         <>
@@ -342,7 +345,8 @@ export default function FriendProfile() {
         </div>
       ) : (
         <>
-          {SHOW_PROFILE_BADGES && <BadgesGrid own={false} counts={{ checkins: stats?.checkins || 0, cities: stats?.cities || 0 }} earnedAt={profile.badgeEarnedAt || {}} />}
+          {/* Retired check-in badges they reached before the rank cutover show even if never saved. */}
+          {SHOW_PROFILE_BADGES && <BadgesGrid own={false} counts={{ landmarks: landmarks || 0, checkins: stats?.checkins || 0, cities: stats?.cities || 0 }} earnedAt={withGrandfathered(profile.badgeEarnedAt || {}, Array.isArray(state.checkins) ? preCutoverCheckinCount(state.checkins) : 0)} />}
 
           {/* Points, from the leaderboard: their rank among your friends */}
           <div className="card section">

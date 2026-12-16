@@ -105,7 +105,7 @@ describe('FriendProfile', () => {
     expect(container.querySelector('h1').textContent).toBe('Ann Lee');
     expect(text()).toContain('@ann');
     expect(rowValue('Joined')).toMatch(/2026/);
-    expect(container.querySelector('.pfx-level').textContent).toContain('Level 6'); // 2,500 lifetime points
+    expect(container.querySelector('.pfx-level').textContent).toContain('Level 1 · Explorer'); // 1 landmark visited
     expect(container.querySelector('.pfx-level').textContent).toContain('2,500 points');
     expect(rowValue('Points')).toBe('450 pts');
     expect(rowValue('Rank among your friends')).toBe('#2 of 3');
@@ -220,6 +220,9 @@ describe('FriendProfile', () => {
     expect(container.querySelector('.pfx-hero .user-avatar')).toBeTruthy();
     const count = (id) => container.querySelector(`[data-count="${id}"] .pfx-count-num`).textContent;
     expect([count('landmarks'), count('checkins'), count('following'), count('followers')]).toEqual(['2', '12', '3', '7']);
+    // Their level comes from the same unique-landmarks count.
+    expect(container.querySelector('.pfx-level').textContent).toContain('Level 1 · Explorer');
+    expect(container.querySelector('.pfx-level').textContent).toContain('3 more to Wanderer');
     expect(text()).toContain('Coffee and murals.');
     const link = container.querySelector('.pfx-bio-link');
     expect(link.getAttribute('href')).toBe('https://ann.example.com/trips');
@@ -299,8 +302,9 @@ describe('FriendProfile', () => {
     profile = { ...profile, badgeEarnedAt: { 'checkins-1': { seconds: 1 } } };
     await mount();
     const earned = [...container.querySelectorAll('.pfx-badge.is-earned .pfx-badge-label')].map((b) => b.textContent);
-    expect(earned).toContain('First Steps');
-    expect(earned).toContain('Adventurer'); // 12 check-ins
+    expect(earned).toContain('First Steps'); // retired, earned before: still shown
+    expect(earned).toContain('Explorer'); // rank 1: 1 landmark visited
+    expect(earned).not.toContain('Adventurer'); // rank 4 needs 20 landmarks, not 12 check-ins
   });
 
   it('a public profile shows their home city (city only) and travel preferences', async () => {

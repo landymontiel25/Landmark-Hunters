@@ -25,6 +25,7 @@ export function nextTier(badge, all = ALL_BADGES) {
 // What a count is a count of, for "3 of 5 check-ins". Kinds that are a
 // yes/no (Night Owl, Reviewer) have none.
 const UNITS = {
+  landmarks: 'landmarks visited',
   checkins: 'check-ins',
   cities: 'cities',
   streak: 'days in a row',
