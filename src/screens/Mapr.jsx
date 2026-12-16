@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import LandmarkThumb from '../components/LandmarkThumb';
 import { useAuth } from '../lib/AuthContext';
@@ -43,6 +43,8 @@ import MaprGuideDownloads from '../components/MaprGuideDownloads';
 import { markGuideShown, readGuidesShown, splitGuideLine } from '../lib/guideDownload';
 import PickVoteButtons from '../components/PickVoteButtons';
 import MaprStopRatings from '../components/ratings/MaprStopRatings';
+import { useTopRatings } from '../lib/useTopRatings';
+import { RATINGS_FLAGS } from '../lib/ratingSources';
 import { usePickVotes } from '../lib/usePickVotes';
 import { authHeaders } from '../lib/apiAuth';
 import { fetchJson, friendlyError } from '../lib/friendlyError';
@@ -343,6 +345,23 @@ export default function Mapr() {
     chats = [],
     openChat,
   } = useMaprChat();
+  // Google's ratings for the chat's catalog places, newest reply first, for
+  // the cards' Top rated order (owner, 2026-12-15). The cards' own Google
+  // lines ask for the same places, so this is one shared lookup per place
+  // (landmarkRatings.js), memory only; signed out nothing is asked.
+  const stopPlaces = useMemo(() => {
+    const seen = new Set();
+    const out = [];
+    for (const m of [...messages].reverse()) {
+      for (const s of m.stops || []) {
+        if (s.external || !s.id || !s.region || seen.has(s.id)) continue;
+        seen.add(s.id);
+        out.push({ id: s.id, regionId: s.region });
+      }
+    }
+    return out;
+  }, [messages]);
+  const stopGoogle = useTopRatings(stopPlaces, !!user && RATINGS_FLAGS.cardLine).live;
   // Arriving from a "shared a project with you" notification opens the list.
   const [chatsOpen, setChatsOpen] = useState(() => !!location.state?.openChats);
   // Used once: drop it from history so Back from a landmark (or a refresh)
@@ -1178,20 +1197,32 @@ export default function Mapr() {
                 // Closest first by default when they asked for places near
                 // them; tap Top rated to order by stars instead.
                 const sortBy = stopSort[m.id] || (askedNearMe(messages, i) ? 'closest' : 'mapr');
+                // Closest measures from where you are, else from the trip's
+                // start (owner, 2026-12-15); with neither it says so below.
+                const origin = coords || trip.startingCoords || null;
                 const entries = m.stops.map((stop, idx) => {
                   const lm = !stop.external ? getLandmark(stop.region, stop.id) : null;
                   const sLat = stop.lat ?? lm?.lat;
                   const sLng = stop.lng ?? lm?.lng;
-                  const meters = coords && Number.isFinite(sLat) && Number.isFinite(sLng) ? distanceMeters(coords.lat, coords.lng, sLat, sLng) : null;
+                  const meters = origin && Number.isFinite(sLat) && Number.isFinite(sLng) ? distanceMeters(origin.lat, origin.lng, sLat, sLng) : null;
                   const community = communityRatings?.[stop.createdId || stop.id];
-                  // Top rated's order only; the card shows Google's line and
-                  // the Landmark Hunters average, each labeled (MaprStopRatings).
-                  const stars = stop.rating ?? (community?.count ? Math.round(community.avg * 10) / 10 : null);
-                  return { stop, idx, meters, stars, community };
+                  // Top rated's order only (owner, 2026-12-15): Google's
+                  // stars, its review count breaking a tie; a place found on
+                  // the web uses the star Mapr found with it. The app's own
+                  // average never moves a card. The card shows Google's line
+                  // and the Landmark Hunters average, each labeled
+                  // (MaprStopRatings).
+                  const g = !stop.external ? stopGoogle[stop.id]?.google : null;
+                  const google = g?.rating > 0 && g.count > 0 ? g : null;
+                  const stars = google ? google.rating : stop.rating > 0 ? stop.rating : null;
+                  const reviews = google ? google.count : 0;
+                  return { stop, idx, meters, stars, reviews, community };
                 });
                 const far = (e) => (e.meters == null ? Infinity : e.meters);
                 if (sortBy === 'closest') entries.sort((a, b) => far(a) - far(b) || a.idx - b.idx);
-                if (sortBy === 'rated') entries.sort((a, b) => (b.stars ?? -1) - (a.stars ?? -1) || far(a) - far(b));
+                // Rated first, most stars first, then most reviews; unrated
+                // last, in Mapr's order.
+                if (sortBy === 'rated') entries.sort((a, b) => (b.stars != null) - (a.stars != null) || (b.stars ?? 0) - (a.stars ?? 0) || b.reviews - a.reviews || a.idx - b.idx);
                 const canSort = m.stops.length > 1;
                 const cardReveal = listReveal(
                   `mapr:${m.setId || m.id}`,
@@ -1218,6 +1249,11 @@ export default function Mapr() {
                         </button>
                       ))}
                     </div>
+                  )}
+                  {canSort && sortBy === 'closest' && !origin && (
+                    <p className="chatlab-stop-sort-note" role="status">
+                      Turn on location or set a trip start to list the closest first.
+                    </p>
                   )}
                   {entries.map(({ stop, idx, community }) => {
                     // Every card is tappable right away, whether it's a

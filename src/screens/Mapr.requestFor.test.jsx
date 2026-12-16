@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-const h = vi.hoisted(() => ({ fetchJson: vi.fn(), logged: [], saveVote: vi.fn(), landmarkForRating: vi.fn(), runMaprActions: vi.fn(), retryMaprAction: vi.fn(), initialBusy: false, setBusy: null, initialMessages: null }));
+const h = vi.hoisted(() => ({ fetchJson: vi.fn(), logged: [], saveVote: vi.fn(), landmarkForRating: vi.fn(), runMaprActions: vi.fn(), retryMaprAction: vi.fn(), initialBusy: false, setBusy: null, initialMessages: null, coords: null, startingCoords: null }));
 
 const stub = () => () => null;
 vi.mock('../lib/AuthContext', () => ({ useAuth: () => ({ user: { uid: 'u1', displayName: 'Ann' }, resendVerification: () => {} }) }));
@@ -32,8 +32,8 @@ vi.mock('../lib/landmarkRatings', () => ({
   LOOKUP_DELAY_MS: 0,
   loadLandmarkRatings: (l) => Promise.resolve(googleAnswers[l.id] || { google: null, googleNoRating: true }),
 }));
-vi.mock('../lib/TripContext', () => ({ useTrip: () => ({ trip: { savedInterests: ['food'], activeRegion: null }, updateTrip: () => {} }) }));
-vi.mock('../lib/GeoContext', () => ({ useGeo: () => ({ coords: null, error: null }) }));
+vi.mock('../lib/TripContext', () => ({ useTrip: () => ({ trip: { savedInterests: ['food'], activeRegion: null, startingCoords: h.startingCoords }, updateTrip: () => {} }) }));
+vi.mock('../lib/GeoContext', () => ({ useGeo: () => ({ coords: h.coords, error: null }) }));
 vi.mock('../lib/ToastContext', () => ({ useToast: () => ({ show: () => {} }) }));
 vi.mock('../lib/MaprChatContext', async () => {
   const React = await import('react');
@@ -145,6 +145,8 @@ beforeEach(async () => {
 afterEach(() => {
   h.initialBusy = false;
   h.initialMessages = null;
+  h.coords = null;
+  h.startingCoords = null;
   act(() => root.unmount());
   document.body.removeChild(container);
 });
@@ -202,6 +204,8 @@ describe('the three pick buttons on Mapr chat suggestion cards', () => {
     { id: 'a', region: 'villanova', name: 'Autana', reason: 'Great food', categories: ['food'] },
     { id: 'b', region: 'villanova', name: 'Bistro', reason: 'Nice', categories: ['food'] },
   ];
+  // Location is set after the reply (the next render reads it): sending
+  // with a location runs code this file doesn't stub.
   const ask = async () => {
     h.fetchJson.mockResolvedValue({ reply: 'Try these.', stops, quickReplies: [] });
     await setValue('somewhere fun');
@@ -291,6 +295,75 @@ describe('ordering the places in a reply', () => {
     await setValue('arepas near me');
     await submit();
     expect(button('Closest').getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
+// Owner, 2026-12-15: Closest and Top rated must each reorder the cards. The
+// fixture's three orders all differ: Mapr's (Alpha, Bravo, Charlie), nearest
+// first (Charlie, Alpha, Bravo) and Google's stars with review count
+// breaking the tie (Alpha, Bravo; Charlie has no Google rating, so last).
+describe('Closest and Top rated reorder the cards (owner, 2026-12-15)', () => {
+  const HERE = { lat: 40.0, lng: -75.0 };
+  const stops = [
+    { id: 'sort-alpha', region: 'villanova', name: 'Alpha', reason: 'A', categories: ['food'], lat: 40.01, lng: -75.0 },
+    { id: 'sort-bravo', region: 'villanova', name: 'Bravo', reason: 'B', categories: ['food'], lat: 40.05, lng: -75.0 },
+    { id: 'sort-charlie', region: 'villanova', name: 'Charlie', reason: 'C', categories: ['food'], lat: 40.001, lng: -75.0 },
+  ];
+  const names = () => [...container.querySelectorAll('.chatlab-stop-text strong')].map((n) => n.textContent);
+  const settle = () => act(async () => new Promise((r) => setTimeout(r, 20)));
+  beforeEach(async () => {
+    // Google's answers live in memory for the app session; each test starts fresh.
+    (await import('../lib/useTopRatings'))._resetTopRatings();
+    googleAnswers['sort-alpha'] = { google: { rating: 4.8, count: 2000 }, googleNoRating: false };
+    googleAnswers['sort-bravo'] = { google: { rating: 4.8, count: 500 }, googleNoRating: false };
+  });
+  afterEach(() => {
+    delete googleAnswers['sort-alpha'];
+    delete googleAnswers['sort-bravo'];
+  });
+  // Location is set after the reply (the next render reads it): sending
+  // with a location runs code this file doesn't stub.
+  const ask = async () => {
+    h.fetchJson.mockResolvedValue({ reply: 'Try these.', stops, quickReplies: [] });
+    await setValue('somewhere fun');
+    await submit();
+    await settle();
+  };
+
+  it("Mapr's order, Closest and Top rated are three different orders", async () => {
+    await ask();
+    h.coords = HERE;
+    expect(names()).toEqual(['Alpha', 'Bravo', 'Charlie']);
+    await click('Closest');
+    expect(button('Closest').getAttribute('aria-pressed')).toBe('true');
+    expect(button("Mapr's order").getAttribute('aria-pressed')).toBe('false');
+    expect(names()).toEqual(['Charlie', 'Alpha', 'Bravo']);
+    await click('Top rated');
+    expect(button('Top rated').getAttribute('aria-pressed')).toBe('true');
+    expect(names()).toEqual(['Alpha', 'Bravo', 'Charlie']);
+    await click("Mapr's order");
+    expect(names()).toEqual(['Alpha', 'Bravo', 'Charlie']);
+  });
+
+  it('Top rated: more stars beat more reviews, and it is not the distance order', async () => {
+    googleAnswers['sort-bravo'] = { google: { rating: 4.9, count: 10 }, googleNoRating: false };
+    await ask();
+    h.coords = HERE;
+    await click('Top rated');
+    expect(names()).toEqual(['Bravo', 'Alpha', 'Charlie']);
+  });
+
+  it('Closest measures from the trip start when location is off', async () => {
+    h.startingCoords = { lat: 40.06, lng: -75.0 };
+    await ask();
+    await click('Closest');
+    expect(names()).toEqual(['Bravo', 'Alpha', 'Charlie']);
+  });
+
+  it('Closest with no location and no trip start says so', async () => {
+    await ask();
+    await click('Closest');
+    expect(container.querySelector('.chatlab-stop-sort-note').textContent).toContain('Turn on location');
   });
 });
 

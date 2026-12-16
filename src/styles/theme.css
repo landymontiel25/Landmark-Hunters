@@ -6462,6 +6462,13 @@ h2,
   gap: 6px;
   margin-bottom: 8px;
 }
+/* Closest picked with no location and no trip start: says why the cards
+   stay in Mapr's order. */
+.chatlab-stop-sort-note {
+  margin: 0 0 8px;
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
 .streak-focus {
   margin-top: 14px;
   padding: 14px;
