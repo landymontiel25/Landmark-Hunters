@@ -11,7 +11,7 @@ import { getUserReviews } from './reviews';
 import { getCustomLandmarks } from './customLandmarks';
 import { ensurePlacePacks, isPlacePackId } from './placePacks';
 import { getRegion, getLandmark } from '../data/regions';
-import { computeBadges, computeStreakDays, hasSecuredStreakToday, msUntilStreakLapse, todaysActionCount } from './streaks';
+import { computeBadges, computeStreakDays, hasSecuredStreakToday, msUntilStreakLapse, todaysActionCount, preCutoverCheckinCount, retiredBadgesEarned, withGrandfathered } from './streaks';
 import {
   countPhotoCheckins,
   maxRegionCheckins,
@@ -88,7 +88,7 @@ function countTripLandmarks(byRegion) {
 
 export function BadgesProvider({ children }) {
   const { user, firebaseEnabled } = useAuth();
-  const { claimedMap } = useCheckIn();
+  const { claimedMap, claimedLoaded } = useCheckIn();
   const { myProfile, profileFresh, friendUids, reload: reloadFriends } = useFriends();
   const { trip } = useTrip();
   const [stats, setStats] = useState(null);
@@ -108,6 +108,10 @@ export function BadgesProvider({ children }) {
   // as a whole: a failure here degrades to "nothing new earned this load"
   // rather than breaking the rest of Profile/Full Stats.
   const [loadedExtra, setExtra] = useState({});
+  // Real check-ins from before the rank ladder replaced the check-in ladder
+  // (streaks.js RANKS_CUTOVER): what keeps a retired badge earned. null
+  // until this account's check-ins have been read.
+  const [preCutoverCheckins, setPreCutoverCheckins] = useState(null);
   // Badges this session has seen freshly persisted (not yet in
   // myProfile.badgeEarnedAt at the moment they were computed) -- consumed
   // by CelebrationOverlay, which dismisses each one after showing it.
@@ -136,6 +140,7 @@ export function BadgesProvider({ children }) {
     setCheckedInToday(false);
     setActionsToday(0);
     setExtra({});
+    setPreCutoverCheckins(null);
   }, [user?.uid]);
 
   // Pulled out of the effect (and exposed as `reload`) so voting on a Mapr
@@ -170,6 +175,7 @@ export function BadgesProvider({ children }) {
       const [checkinRows, feedback] = await Promise.all([getUserCheckins(uid), getPickFeedback(uid)]);
       if (stale()) return;
       rows = checkinRows;
+      setPreCutoverCheckins(preCutoverCheckinCount(rows));
       const fbList = Object.values(feedback || {});
       setStreakDays(computeStreakDays(rows, new Date(), fbList));
       setCheckedInToday(hasSecuredStreakToday(rows, fbList));
@@ -267,40 +273,55 @@ export function BadgesProvider({ children }) {
     () => ('tripLandmarks' in loadedExtra && loadedExtra.tripLandmarks !== tripLandmarks ? { ...loadedExtra, tripLandmarks } : loadedExtra),
     [loadedExtra, tripLandmarks]
   );
+  // Unique landmarks with a real check-in: the same number as Profile's
+  // "Landmarks" count, and what your rank (lib/ranks.js) is measured in.
+  const landmarksVisited = useMemo(() => Object.values(claimedMap || {}).filter(Boolean).length, [claimedMap]);
   const badges = useMemo(() => {
     if (!stats) return [];
     return computeBadges({
+      landmarksCount: landmarksVisited,
       checkinsCount: stats.checkins,
       citiesCount: stats.cities,
       streakDays,
       onboardingCompleted: onboardingDone,
       extra,
     });
-  }, [stats, streakDays, onboardingDone, extra]);
+  }, [stats, landmarksVisited, streakDays, onboardingDone, extra]);
 
   // Same shape computeBadges builds internally, exposed so Profile's
   // "closest badge" card can reason about every badge (not just the
   // original 4) instead of keeping its own out-of-sync partial copy.
   const badgeCounts = useMemo(
     () => ({
+      landmarks: landmarksVisited,
       checkins: stats?.checkins || 0,
       cities: stats?.cities || 0,
       streak: streakDays,
       milestone: onboardingDone ? 1 : 0,
       ...extra,
     }),
-    [stats, streakDays, onboardingDone, extra]
+    [stats, landmarksVisited, streakDays, onboardingDone, extra]
   );
+
+  // Retired check-in badges this account keeps from check-ins before the
+  // cutover: saved once below (no popup) if their date never was.
+  const savedEarnedAt = myProfile?.badgeEarnedAt;
+  const retiredKept = useMemo(
+    () => (preCutoverCheckins == null ? [] : retiredBadgesEarned(savedEarnedAt || {}, preCutoverCheckins)),
+    [savedEarnedAt, preCutoverCheckins]
+  );
+  const badgeEarnedAt = useMemo(() => withGrandfathered(savedEarnedAt || {}, preCutoverCheckins ?? 0), [savedEarnedAt, preCutoverCheckins]);
 
   // Wait for a real profile read (not just `user` existing) before deciding
   // what's "new" -- otherwise a still-loading myProfile looks like nothing
   // is recorded yet, and every already-earned badge would get re-stamped
   // (and re-celebrated) on every load.
   useEffect(() => {
-    if (!user || !profileFresh || badges.length === 0) return;
+    const toSave = retiredKept.length ? [...badges, ...retiredKept] : badges;
+    if (!user || !profileFresh || toSave.length === 0) return;
     const known = myProfile.badgeEarnedAt || {};
     const fresh = claimFreshBadges({
-      badges,
+      badges: toSave,
       known,
       uid: user.uid,
       celebrated: hasCelebrated,
@@ -318,16 +339,19 @@ export function BadgesProvider({ children }) {
         // Dedupe against whatever's already queued -- guards a fast second
         // check-in whose "fresh" detection runs before myProfile reflects
         // this write, which would otherwise queue the same badge twice.
+        // A rank badge is celebrated once, as the level-up
+        // (CelebrationOverlay), not a second time as a badge; a retired one
+        // is only being saved, never celebrated.
         setJustEarned((cur) => {
           const known = new Set(cur.map((b) => b.id));
-          const additions = fresh.filter((b) => !known.has(b.id));
+          const additions = fresh.filter((b) => !known.has(b.id) && b.kind !== 'landmarks' && !b.retired);
           return additions.length ? [...cur, ...additions] : cur;
         });
         reloadFriends();
       })
       .catch(() => releaseBadges({ badges: fresh, uid: user.uid, claimed: claimedRef.current }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, profileFresh, badges, myProfile]);
+  }, [user, profileFresh, badges, retiredKept, myProfile]);
 
   const dismissJustEarned = (id) => setJustEarned((cur) => cur.filter((b) => b.id !== id));
 
@@ -339,12 +363,18 @@ export function BadgesProvider({ children }) {
       actionsToday,
       badges,
       badgeCounts,
-      badgeEarnedAt: myProfile?.badgeEarnedAt || {},
+      landmarksVisited,
+      // Whether landmarksVisited is this account's real count yet (the
+      // check-in read finished), not an empty map still loading.
+      landmarksLoaded: !!claimedLoaded,
+      // Saved dates, plus a dateless mark for any retired badge kept from
+      // before the cutover whose save hasn't landed yet.
+      badgeEarnedAt,
       justEarned,
       dismissJustEarned,
       reload: load,
     }),
-    [stats, streakDays, checkedInToday, actionsToday, badges, badgeCounts, myProfile?.badgeEarnedAt, justEarned, load]
+    [stats, streakDays, checkedInToday, actionsToday, badges, badgeCounts, landmarksVisited, claimedLoaded, badgeEarnedAt, justEarned, load]
   );
 
   return <BadgesContext.Provider value={value}>{children}</BadgesContext.Provider>;

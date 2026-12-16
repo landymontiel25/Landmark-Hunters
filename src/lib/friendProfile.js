@@ -1,7 +1,6 @@
 import { getRegion, canonicalRegionId } from '../data/regions';
 import { rankOf } from './leaderboard';
 import { isRealCheckin } from './realCheckin';
-import { levelForPoints } from './level';
 import { displayStreakCount } from './streaks';
 
 // Pure pieces of a friend's full profile (screens/FriendProfile.jsx): the
@@ -18,9 +17,6 @@ export function joinedText(createdAt) {
   const ms = createdAt?.seconds != null ? createdAt.seconds * 1000 : Number.isFinite(createdAt) ? createdAt : null;
   return ms ? new Date(ms).toLocaleDateString(undefined, DATE) : MISSING;
 }
-
-// Lifetime points (getUserStats) -> the trainer level Full Stats shows.
-export const levelText = (stats) => (Number.isFinite(stats?.totalPoints) ? String(levelForPoints(stats.totalPoints)) : MISSING);
 
 // How many countries the cities a friend checked into are in.
 export function countriesOf(cityIds) {

@@ -99,6 +99,8 @@ describe('storyPlan', () => {
   it('a profile: username, level and points, cities, from real stats only', () => {
     expect(storyStatLines('profile', { level: 4, points: 1250, cities: 3 })).toEqual(['Level 4 · 1,250 points', '3 cities']);
     expect(storyStatLines('profile', { level: 1, points: 0, cities: 1 })).toEqual(['Level 1 · 0 points', '1 city']);
+    // The rank name (lib/ranks.js) takes the level line to itself.
+    expect(storyStatLines('profile', { level: 7, rank: 'Voyager', points: 1250, cities: 3 })).toEqual(['Level 7 · Voyager', '1,250 points', '3 cities']);
     // Missing or broken numbers drop their line instead of showing a guess.
     expect(storyStatLines('profile', { level: NaN, points: undefined, cities: null })).toEqual([]);
   });

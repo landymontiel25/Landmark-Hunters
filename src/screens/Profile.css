@@ -456,6 +456,13 @@ html body .pfx .pf-avatar.pf-avatar-btn,
   text-align: center;
   overflow-wrap: anywhere;
 }
+/* A retired badge this person earned before its ladder was replaced. */
+.pfx-badge-retired {
+  font-size: 11px;
+  line-height: 1.273;
+  color: var(--nl-text);
+  letter-spacing: 0.02em;
+}
 .pfx-badge-sheet-head {
   display: flex;
   flex-direction: column;
@@ -636,4 +643,35 @@ html body .pfx .pf-avatar.pf-avatar-btn,
     transform: none;
     transition: none;
   }
+}
+
+/* Test tab "Ranks" (RanksLab.jsx): the landmarks-visited input above the
+   real rank card and badge grid. */
+.ranks-lab {
+  padding-bottom: 24px;
+}
+.ranks-lab-field,
+.ranks-lab-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+.ranks-lab-field input {
+  width: 120px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--nl-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--nl-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.ranks-lab-toggle input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--gold);
 }

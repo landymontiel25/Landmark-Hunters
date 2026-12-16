@@ -1,15 +1,17 @@
-import { levelProgress } from '../../lib/level';
+import { rankFor } from '../../lib/ranks';
 import { bioText, homeCityLabel, safeExternalUrl, travelPrefChips } from '../../lib/profileLink';
 
 // The pieces of a profile's header, shared by your own Profile and someone
 // else's (screens/FriendProfile.jsx), so both read the same way (owner,
 // 2026-12-08: Instagram / Snapchat order). Styles in screens/Profile.css.
 
-// Level, the bar to the next level and lifetime points (lib/level.js, the
-// same numbers as Full Stats). points: null while loading, '–' when it
-// couldn't load.
-export function LevelBar({ points }) {
-  if (points == null) {
+// The rank card: level and rank name by landmarks visited (lib/ranks.js, the
+// same level as Full Stats and the share image), the bar to the next rank,
+// and lifetime points as points. visited / points: null while loading, NaN
+// (or anything not a number) when it couldn't load.
+export function RankBar({ visited, points = null }) {
+  const pointsText = Number.isFinite(points) ? `${points.toLocaleString()} points` : null;
+  if (visited == null) {
     return (
       <div className="pfx-level" aria-busy="true">
         <p className="pfx-level-line">Level</p>
@@ -17,37 +19,38 @@ export function LevelBar({ points }) {
       </div>
     );
   }
-  if (!Number.isFinite(points)) {
+  if (!Number.isFinite(visited)) {
     return (
       <div className="pfx-level">
         <p className="pfx-level-line">
           <strong>Level –</strong>
+          {pointsText && <span>{pointsText}</span>}
         </p>
       </div>
     );
   }
-  const { level, pointsIntoLevel, pointsForNextLevel, pct } = levelProgress(points);
-  const toNext = Math.max(0, pointsForNextLevel - pointsIntoLevel);
+  const rank = rankFor(visited);
+  const { level, name, next, progress, toNext } = rank;
+  const title = level > 0 ? `Level ${level} · ${name}` : name;
+  const nextText = next ? `${toNext.toLocaleString()} more to ${next.name}` : 'Top level reached';
   return (
-    <div className="pfx-level">
+    <div className="pfx-level" data-rank-level={level}>
       <p className="pfx-level-line">
-        <strong>Level {level}</strong>
-        <span>{points.toLocaleString()} points</span>
+        <strong>{title}</strong>
+        {pointsText && <span>{pointsText}</span>}
       </p>
       <div
         className="pfx-level-track"
         role="progressbar"
-        aria-label={`Level ${level}`}
+        aria-label={title}
         aria-valuemin={0}
-        aria-valuemax={pointsForNextLevel}
-        aria-valuenow={pointsIntoLevel}
-        aria-valuetext={`${toNext.toLocaleString()} points to level ${level + 1}`}
+        aria-valuemax={next ? next.n - rank.n : 1}
+        aria-valuenow={next ? rank.visited - rank.n : 1}
+        aria-valuetext={nextText}
       >
-        <div className="pfx-level-fill" style={{ width: `${pct * 100}%` }} />
+        <div className="pfx-level-fill" style={{ width: `${progress * 100}%` }} />
       </div>
-      <p className="pfx-level-next">
-        {toNext.toLocaleString()} points to level {level + 1}
-      </p>
+      <p className="pfx-level-next">{nextText}</p>
     </div>
   );
 }
