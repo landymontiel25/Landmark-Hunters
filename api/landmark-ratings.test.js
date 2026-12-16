@@ -6,8 +6,8 @@ vi.mock('./_lib/usageQuota.js', async (orig) => ({ ...(await orig()), takeDailyQ
 vi.mock('./_lib/verifyAuth.js', () => ({ verifyIdToken: async () => (signedIn ? { uid: 'me' } : null) }));
 vi.mock('./_lib/rateLimit.js', () => ({ isRateLimited: () => false }));
 
-const { default: handler, _setRatingIds, _setCustomLookup, _setCatalogLookup, cannotHaveGoogleListing } = await import('./landmark-ratings.js');
-const { catalogGooglePlaceId } = await import('./_lib/catalogRatingMatch.js');
+const { default: handler, _setRatingIds, _setCustomLookup, _setCatalogLookup, cannotHaveGoogleListing, GOOGLE_RETRY_AFTER_MS } = await import('./landmark-ratings.js');
+const { catalogGooglePlaceId, SearchUnavailableError } = await import('./_lib/catalogRatingMatch.js');
 
 const GOOGLE_OK = {
   rating: 4.7,
@@ -118,6 +118,23 @@ describe('api/landmark-ratings', () => {
     expect((await call({ region: 'miami', id: 'x1', name: 'X', lat: '1', lng: '2' })).body.googleNoRating).toBe(false);
     _setCatalogLookup(async () => null);
     expect((await call({ region: 'miami', id: 'x1', name: 'X', lat: '1', lng: '2' })).body.googleNoRating).toBe(true);
+  });
+
+  // 2026-12-15: the app asks again until it gets a real answer, so a capped
+  // Text Search tells it to wait instead of asking every few seconds.
+  it('a catalog match that failed or is waiting out a capped search tells the app when to ask again; real answers carry no hint', async () => {
+    for (const fail of [new SearchUnavailableError(), new Error('google search 429 RESOURCE_EXHAUSTED')]) {
+      _setCatalogLookup(async () => {
+        throw fail;
+      });
+      const { body } = await call({ region: 'miami', id: 'x1', name: 'X', lat: '1', lng: '2' });
+      expect(body.googleNoRating).toBe(false);
+      expect(body.googleRetryAfterMs).toBe(GOOGLE_RETRY_AFTER_MS);
+    }
+    expect(GOOGLE_RETRY_AFTER_MS).toBe(30 * 60 * 1000);
+    _setCatalogLookup(async () => null);
+    expect((await call({ region: 'miami', id: 'x1', name: 'X', lat: '1', lng: '2' })).body).not.toHaveProperty('googleRetryAfterMs');
+    expect((await call({ region: 'philly', id: 'liberty-bell-center' })).body).not.toHaveProperty('googleRetryAfterMs');
   });
 
   it('a source with no rating yet is null', async () => {

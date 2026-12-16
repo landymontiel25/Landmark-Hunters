@@ -4781,6 +4781,9 @@
   "park-city/bluebird-apres-cafe": {
     "googlePlaceId": "ChIJb4enqNFzUocRMNcxL1nQyPY"
   },
+  "park-city/burns-cowboy-shop": {
+    "googlePlaceId": "ChIJKwhTN7xyUocRwi0YuRp24Dc"
+  },
   "park-city/butchers-chop-house": {
     "googlePlaceId": "ChIJnX-rt6JyUocR_K3XerOkO60"
   },
@@ -4820,6 +4823,9 @@
   "park-city/egyptian-theatre-park-city": {
     "googlePlaceId": "ChIJBdsZkJVJUocRUda6xbedh-Y"
   },
+  "park-city/fireside-dining-empire-canyon": {
+    "googlePlaceId": "ChIJxYlMoeJyUocRwkLlKuNj1ko"
+  },
   "park-city/firewood-on-main": {
     "googlePlaceId": "ChIJKa0iF2dtUocRedkoxmaw6p0"
   },
@@ -4841,11 +4847,17 @@
   "park-city/gallery-mar-park-city": {
     "googlePlaceId": "ChIJI9l5GL1yUocRXu1zHr8l6tI"
   },
+  "park-city/glitretind-stein-eriksen": {
+    "googlePlaceId": "ChIJm8ltbNlyUocRAJGXiHsM9Fw"
+  },
   "park-city/grand-summit-hotel-canyons": {
     "googlePlaceId": "ChIJMVFWfTRsUocR5pil2nATN-M"
   },
   "park-city/grappa-park-city": {
     "googlePlaceId": "ChIJ_bOwxL5yUocR4DYHnb7i0ig"
+  },
+  "park-city/guardsman-pass-overlook": {
+    "googlePlaceId": "ChIJ6TRGhjNyUocRpNfGLywUSyQ"
   },
   "park-city/handle-park-city": {
     "googlePlaceId": "ChIJTzfRL71yUocRRhU9NiYr6Rg"
@@ -4865,6 +4877,9 @@
   "park-city/historic-main-street-park-city": {
     "googlePlaceId": "ChIJk_IX1FxzUocRBTbGlbAOdFk"
   },
+  "park-city/java-cow-cafe-bakery": {
+    "googlePlaceId": "ChIJFdsvOLxyUocR_bUvLPFJuBY"
+  },
   "park-city/jupiter-java-park-city": {
     "googlePlaceId": "ChIJK9gS3qtzUocRJRDCQ323e20"
   },
@@ -4880,6 +4895,9 @@
   "park-city/kuchu-shabu-park-city": {
     "googlePlaceId": "ChIJicKScI9zUocRbmEBNlCpJ_s"
   },
+  "park-city/le-depot-park-city": {
+    "googlePlaceId": "ChIJW3gGgS1zUocRI58Z6qcSMyE"
+  },
   "park-city/legacy-lodge-park-city": {
     "googlePlaceId": "ChIJkbeERJxyUocRGz1l0JYGvGo"
   },
@@ -4891,6 +4909,12 @@
   },
   "park-city/matilda-park-city": {
     "googlePlaceId": "ChIJfWAENSBtUocRXYau7nhs5R0"
+  },
+  "park-city/mcconkeys-express-park-city": {
+    "googlePlaceId": "ChIJXf0lTNlzUocRWv21oQ127KE"
+  },
+  "park-city/mcpolin-farm": {
+    "googlePlaceId": "ChIJTUoXeQBtUocR4Mq_ulxi1q0"
   },
   "park-city/mid-mountain-lodge-park-city": {
     "googlePlaceId": "ChIJxYfNcVhyUocRi-KcPMbvk2Y"
@@ -4946,8 +4970,14 @@
   "park-city/pig-pen-saloon": {
     "googlePlaceId": "ChIJ12zBup1yUocR-APnCgW7Ag0"
   },
+  "park-city/pioneer-lift-park-city": {
+    "googlePlaceId": "ChIJXeL2ys1zUocRYB4-M72w6yo"
+  },
   "park-city/purple-sage-park-city": {
     "googlePlaceId": "ChIJ4zdiT7xyUocRRqdMUzz8T0w"
+  },
+  "park-city/quicksilver-gondola-park-city": {
+    "googlePlaceId": "ChIJFftZ1JJzUocRNWbQK8ym0OQ"
   },
   "park-city/red-banjo-pizza": {
     "googlePlaceId": "ChIJGUADIbxyUocR3o1ZKhTB87A"
@@ -4970,6 +5000,9 @@
   "park-city/round-valley-quinns-junction": {
     "googlePlaceId": "ChIJO3vTxbUSUocReWPvFFEIl5w"
   },
+  "park-city/royal-street-cafe": {
+    "googlePlaceId": "ChIJ5dVEwdlyUocRYr3pSsFE1_Q"
+  },
   "park-city/ruths-chris-park-city": {
     "googlePlaceId": "ChIJcd46xHptUocRMSRXps1NRes"
   },
@@ -4981,6 +5014,12 @@
   },
   "park-city/sammys-bistro": {
     "googlePlaceId": "ChIJ1wB-OGdtUocRISbyaUqe4pg"
+  },
+  "park-city/silverlode-express-park-city": {
+    "googlePlaceId": "ChIJwyUFW1xzUocRc_E2vKhNR1o"
+  },
+  "park-city/snowed-inn-sleigh-company": {
+    "googlePlaceId": "ChIJ1e5dWJxyUocR4fcMnct-Xc0"
   },
   "park-city/sterling-steak-and-lounge": {
     "googlePlaceId": "ChIJqT2qW7RtUocRQdgixa4Oj90"
@@ -4997,11 +5036,17 @@
   "park-city/swaner-preserve-ecocenter": {
     "googlePlaceId": "ChIJqeyLVHZsUocREdNSDNFkW2U"
   },
+  "park-city/thaynes-lift-park-city": {
+    "googlePlaceId": "ChIJh4AXAiBzUocRgGOthmSKt7Q"
+  },
   "park-city/the-bridge-cafe-and-grill": {
     "googlePlaceId": "ChIJrQFymKJyUocRG7x9CRSIyKw"
   },
   "park-city/the-eating-establishment": {
     "googlePlaceId": "ChIJ7ZMFJ7xyUocR4qPojuLldBs"
+  },
+  "park-city/the-farm-canyons": {
+    "googlePlaceId": "ChIJu7YYrjVsUocROnFo6xZpvOk"
   },
   "park-city/the-hirsch-goldener-hirsch": {
     "googlePlaceId": "ChIJQSUELYZzUocRSNMA9Qr_u0E"
@@ -5026,6 +5071,9 @@
   },
   "park-city/vessel-kitchen-park-city": {
     "googlePlaceId": "ChIJZfua7nVsUocR8oJ9W0V1DQU"
+  },
+  "park-city/viking-yurt": {
+    "googlePlaceId": "ChIJi9L_hWJtUocRUppSgzEq7uQ"
   },
   "park-city/washington-school-house": {
     "googlePlaceId": "ChIJHxj9DL1yUocRzQnzJnAEVQ4"

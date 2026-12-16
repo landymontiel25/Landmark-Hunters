@@ -65,12 +65,16 @@ export function useTopRatings(list, enabled) {
     // The places this run asked that haven't answered it yet.
     const waiting = new Set();
     const askedIds = asked.current;
+    // Dropped when this run ends (the list changed or unmounted), so a place
+    // still being retried (landmarkRatings.js) stops unless another screen
+    // wants it.
+    const ctrl = new AbortController();
     const start = setTimeout(() => {
       for (const l of cands) {
         if (askedIds.has(l.id) || sessionAnswers.has(l.id)) continue;
         askedIds.add(l.id);
         waiting.add(l.id);
-        loadLandmarkRatings(l).then((sources) => {
+        loadLandmarkRatings(l, { signal: ctrl.signal }).then((sources) => {
           // A failed lookup (no Google answer at all) is asked again next time.
           if (sources?.google || sources?.googleNoRating) sessionAnswers.set(l.id, sources);
           if (cancelled) return;
@@ -84,6 +88,7 @@ export function useTopRatings(list, enabled) {
       cancelled = true;
       clearTimeout(start);
       clearTimeout(t);
+      ctrl.abort();
       // This run drops the answers still on their way, so the next list asks
       // those places again (the same call while it's still running, no
       // second one). Otherwise a list that changes mid-lookup (the Map
@@ -108,14 +113,16 @@ export function useTopRatings(list, enabled) {
 // Looks up Google's ratings for a list ahead of time (the Map tab does this
 // for the city the Landmarks tab will open on), so tapping Popular there
 // sorts at once. Answers land in this module's session memory only.
-// Resolves when every lookup settled.
-export function prefetchTopRatings(list, max = TOP_RANK_MAX) {
+// Resolves when every lookup settled. `signal` drops the lookups still
+// waiting or being retried (LandmarkRatingsPrefetch aborts it when it
+// unmounts or its window ends).
+export function prefetchTopRatings(list, max = TOP_RANK_MAX, { signal } = {}) {
   const jobs = [];
   for (const l of topCandidates(list, max)) {
     if (sessionAnswers.has(l.id) || prefetching.has(l.id)) continue;
     prefetching.add(l.id);
     jobs.push(
-      loadLandmarkRatings(l).then((sources) => {
+      loadLandmarkRatings(l, { signal }).then((sources) => {
         prefetching.delete(l.id);
         if (sources?.google || sources?.googleNoRating) sessionAnswers.set(l.id, sources);
       })

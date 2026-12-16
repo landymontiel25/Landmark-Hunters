@@ -19,7 +19,8 @@ import { loadLandmarkRatings, RATING_PRIORITY } from './landmarkRatings';
 // right behind it, and Popular's ranking after both, so the page on screen
 // never waits on other work. loadLandmarkRatings shares a request already in
 // flight (a place Popular asked about costs no second call), keeps at most
-// 24 running and pauses a minute after a 401/429/503. When the page changes,
+// 6 running, and asks again after a transient failure until a real answer
+// comes (2026-12-15; only a genuine cap pauses everything). When the page changes,
 // lookups for the old pages that haven't started are dropped (owner,
 // 2026-11-10: tapping Next, Next, Next paid for pages nobody read).
 // Still one call per place on the two pages.
@@ -30,9 +31,10 @@ export const ratingKey = (l) => `${l.regionId ?? l.region}/${l.id}`;
 
 // current / next: the landmarks on this page and on the next one (items that
 // are not places, like a divider, are skipped). Returns { [region/id]: sources }.
-// Every answer is kept, a failed or paused one too (`failed: true`), so each
-// card settles on a rating or on nothing instead of waiting forever (owner,
-// 2026-12-08; nothing, not an empty or error line, since 2026-12-14). Rows never look themselves up, so nothing is lost:
+// Every answer is kept, a failed one too (`failed: true`, only for a lookup
+// refused for good), so each card settles on a rating or on nothing; one
+// still being retried keeps its placeholder (2026-12-15; nothing, not an
+// empty or error line, since 2026-12-14). Rows never look themselves up, so nothing is lost:
 // leaving the page and coming back asks again. delayMs: wait this long
 // first, and ask nothing if the page changes inside it (a search passes
 // LOOKUP_DELAY_MS, so only the results you stop typing on are looked up).

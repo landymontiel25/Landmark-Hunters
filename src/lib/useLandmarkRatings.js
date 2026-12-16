@@ -42,13 +42,13 @@ export function useLandmarkRatings(landmark, { detail = false, lazy = true, enab
 
   useEffect(() => {
     if (!visible) return undefined;
-    let cancelled = false;
-    loadLandmarkRatings(landmark, { detail, ...(priority !== undefined ? { priority } : {}) }).then((sources) => {
-      if (!cancelled) setState({ key, sources });
+    // Aborted when the line goes away: a lookup still being retried
+    // (landmarkRatings.js) stops unless another screen wants it.
+    const ctrl = new AbortController();
+    loadLandmarkRatings(landmark, { detail, signal: ctrl.signal, ...(priority !== undefined ? { priority } : {}) }).then((sources) => {
+      if (!ctrl.signal.aborted) setState({ key, sources });
     });
-    return () => {
-      cancelled = true;
-    };
+    return () => ctrl.abort();
     // landmark identity is captured by `key`
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, key]);

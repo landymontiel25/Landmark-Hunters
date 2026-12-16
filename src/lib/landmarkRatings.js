@@ -4,38 +4,55 @@ import { authHeaders } from './apiAuth';
 // Client side of api/landmark-ratings.js (docs/ratings.md). Google's and
 // Tripadvisor's terms forbid caching ratings and reviews, so nothing is
 // written to storage: real answers stay in this module's memory while the
-// app is open (`remembered` below) and are gone on reload: only a request already in flight is shared (two
-// rows for the same landmark make one call). At most 24 run at once so a
-// long list never floods the network, and a 401/429/503 pauses new calls
-// for a minute.
+// app is open (`remembered` below) and are gone on reload; a request already
+// in flight is shared (two rows for the same landmark make one call).
 //
-// Since 2026-12-14 a failure is not final while it may pass soon (owner:
-// users never see an error where a rating goes). A lookup that lands in a
-// pause waits it out and then asks; one that gets another non-2xx or a
-// network error is asked once more after RETRY_DELAY_MS (MAX_RETRIES, kept
-// to one so a bad minute never bursts against the server's 300 calls per 10
-// minutes). No wait ever runs past MAX_WAIT_MS from when the lookup was
-// asked for, so a placeholder never shimmers for long: a retry or a pause
-// that would end later resolves as failed at once, which every surface
-// shows as nothing (and the next view asks again).
+// Since 2026-12-15 a transient failure is never final. About 1 in 6 requests
+// under load got a 429 "isn't available right now" from the server's quota
+// store, and the old client paused every lookup for a minute and then gave
+// up, so ratings vanished. Now each lookup on its own is asked again after a
+// growing, jittered wait (backoffDelay) until it gets a real answer: a 429
+// that isn't a genuine cap, a 401, a 408, any 5xx, a network error, a call
+// that takes longer than FETCH_TIMEOUT_MS, or a 200 where Google's side
+// failed (no rating and no googleNoRating). Its line stays a placeholder
+// meanwhile. A lookup asked without a signal (nothing can drop it) gives up
+// after MAX_UNWATCHED_ATTEMPTS failures. Only a genuine cap, read from the 429's text
+// (api/_lib/usageQuota.js quotaMessage, api/_lib/aiGuard.js), pauses every
+// lookup: the burst limit for BURST_PAUSE_MS, a daily cap (yours or
+// everyone's) for DAILY_CAP_PAUSE_MS, then they ask again. Only a lookup
+// nobody wants any more (every page that asked moved on) or a 4xx that
+// can't pass (a bad landmark) resolves as failed, which shows nothing.
 
-// 24 at once: Top Landmarks looks up a whole city (up to 120 places) on its
-// first open, so twice the old 12 halves the wait for its order.
+// At most 6 at once (2026-12-15: 24 at once set off the server's quota
+// contention).
 // How long a screen waits before it looks anything up (owner, 2026-11-10).
 // Since 2026-12-08 only a search (typing) and Popular's ranking wait; the
 // page on screen and the next one ask at once.
 export const LOOKUP_DELAY_MS = 500;
-const MAX_CONCURRENT = 24;
-const PAUSE_MS = 60 * 1000;
-const PAUSE_STATUSES = [401, 429, 503];
-// Retries after a 5xx (other than 503) or a network error, and the wait
-// before one. A 401/429/503 waits out the pause instead.
-export const MAX_RETRIES = 1;
-export const RETRY_DELAY_MS = 2000;
-// The longest a lookup waits on retries and pauses, from when it was asked.
-export const MAX_WAIT_MS = 20 * 1000;
-// A lookup may wait out a pause this many times before it gives up.
-const MAX_PAUSE_WAITS = 2;
+export const MAX_CONCURRENT = 6;
+// The wait before asking again after a transient failure: doubles each time
+// from BACKOFF_BASE_MS up to BACKOFF_MAX_MS (backoffDelay).
+export const BACKOFF_BASE_MS = 2000;
+export const BACKOFF_MAX_MS = 5 * 60 * 1000;
+// A call with no answer by then counts as a transient failure.
+export const FETCH_TIMEOUT_MS = 15 * 1000;
+// Genuine caps: every lookup waits this long, then asks again.
+export const BURST_PAUSE_MS = 60 * 1000;
+export const DAILY_CAP_PAUSE_MS = 30 * 60 * 1000;
+// A lookup no caller can drop (one asked without a signal) gives up as
+// failed after this many transient failures, so nothing retries all session
+// for a screen that's gone. One a screen still wants (a signal) keeps trying.
+export const MAX_UNWATCHED_ATTEMPTS = 5;
+// The longest a server's retry hint (googleRetryAfterMs) holds a place back.
+const MAX_HINT_MS = 60 * 60 * 1000;
+
+// The wait before try number `attempt` + 1: a ceiling that doubles each
+// time (BACKOFF_BASE_MS, then twice that, up to BACKOFF_MAX_MS), jittered in
+// its upper half so places that failed together don't ask again together.
+export function backoffDelay(attempt, random = Math.random) {
+  const ceiling = Math.min(BACKOFF_MAX_MS, BACKOFF_BASE_MS * 2 ** Math.max(0, attempt - 1));
+  return Math.round(ceiling / 2 + random() * (ceiling / 2));
+}
 
 // Who goes first when more than MAX_CONCURRENT are waiting (owner,
 // 2026-12-08: the page on screen must never queue behind other work). The
@@ -52,10 +69,16 @@ const inFlight = new Map(); // key -> { promise, job }
 // the daily lookup cap ran out). Only real answers are kept; a failure is
 // asked again.
 const remembered = new Map();
+// key -> { attempts, until }: a place's transient failures this session and
+// when it may be asked next. Kept when the lookup is dropped, so a page you
+// leave and come back to waits out the rest instead of asking at once;
+// cleared by a real answer.
+const backoff = new Map();
 let active = 0;
 const queue = []; // jobs not started yet, most urgent first
-const waiting = new Set(); // jobs waiting out a pause or a backoff
-let pausedUntil = 0;
+const waiting = new Set(); // jobs waiting out a backoff
+let pausedUntil = 0; // a genuine cap: nothing starts before this
+let pauseTimer = null;
 let seq = 0;
 
 const before = (a, b) => a.priority < b.priority || (a.priority === b.priority && a.seq < b.seq);
@@ -70,8 +93,8 @@ function unqueue(job) {
   queue.splice(i, 1);
   return true;
 }
-// Back in the queue after `ms` (a pause or a backoff); it keeps its place
-// among lookups of the same priority.
+// Back in the queue after `ms` (a backoff); it keeps its place among
+// lookups of the same priority.
 function later(job, ms) {
   waiting.add(job);
   job.timer = setTimeout(() => {
@@ -90,7 +113,19 @@ function unwait(job) {
   return true;
 }
 
+// Starts what's queued, up to MAX_CONCURRENT. During a cap's pause nothing
+// starts; the queue is picked up again when it ends.
 function pump() {
+  const pause = pausedUntil - Date.now();
+  if (pause > 0) {
+    if (queue.length && !pauseTimer) {
+      pauseTimer = setTimeout(() => {
+        pauseTimer = null;
+        pump();
+      }, pause);
+    }
+    return;
+  }
   while (active < MAX_CONCURRENT && queue.length) {
     const job = queue.shift();
     active += 1;
@@ -98,6 +133,43 @@ function pump() {
       active -= 1;
       pump();
     });
+  }
+}
+
+// What a non-2xx answer means: { pause } for a genuine cap, { final } for a
+// 4xx that can't pass, else {} (transient: asked again after a backoff).
+function readFailure(status, body) {
+  if (status === 429) {
+    if (body?.code !== 'daily-limit') return { pause: BURST_PAUSE_MS }; // "Too many requests in a row"
+    const text = String(body?.error || '');
+    // Your daily limit, or everyone's. Anything else ("isn't available right
+    // now": the quota store was busy) is transient.
+    if (/today.s limit|paused for everyone/i.test(text)) return { pause: DAILY_CAP_PAUSE_MS };
+    return {};
+  }
+  if (status === 401 || status === 408 || status >= 500) return {};
+  return { final: true };
+}
+
+// One call, its body read, or a throw after FETCH_TIMEOUT_MS.
+async function ask(fetchImpl, url, headers) {
+  const ctrl = typeof AbortController === 'undefined' ? null : new AbortController();
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      ctrl?.abort();
+      reject(new Error('timeout'));
+    }, FETCH_TIMEOUT_MS);
+  });
+  const call = (async () => {
+    const r = await fetchImpl(url, { headers, ...(ctrl ? { signal: ctrl.signal } : {}) });
+    const body = typeof r.json === 'function' ? await r.json().catch(() => null) : null;
+    return { status: r.status, ok: r.ok, body };
+  })();
+  try {
+    return await Promise.race([call, timeout]);
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -131,22 +203,23 @@ function claim(job, priority, signal) {
 }
 
 const EMPTY = { google: null, googleNoRating: false };
-// A lookup that gave up (every try failed) or was dropped: no Google answer.
-// Every surface shows nothing for it (owner, 2026-12-14: never an error
-// line), and it is never remembered, so the next view asks again.
+// A lookup nobody wants any more, or one the server refused for good (a
+// 4xx other than 401/408/429): no Google answer. Every surface shows nothing
+// for it (owner, 2026-12-14: never an error line), and it is never
+// remembered, so the next view asks again.
 const FAILED = { google: null, googleNoRating: false, failed: true };
 // Signed out: no lookup is made, so no surface may say Google has none; they
 // say "Sign in to see Google reviews" instead (GOOGLE_SIGNED_OUT_TEXT).
 export const SIGNED_OUT = { google: null, googleNoRating: false, signedOut: true };
 
-// Resolves to { google } (a result or null) plus
-// googleNoRating (true only when the server says Google has no rating for the
-// place; any failure leaves it false) and `failed` (true when the lookup
-// gave up after its tries, or the server answered without Google's; signed
-// out it's false) and `signedOut` (true when
-// nothing was asked because you're signed out). Never throws. `priority`
-// (RATING_PRIORITY) orders it among lookups still waiting; `signal` (an
-// AbortSignal) lets a caller that moved on drop it before it starts.
+// Resolves to { google } (a result or null) plus googleNoRating (true only
+// when the server says Google has no rating for the place) and `failed`
+// (true when nobody wants the answer any more, or the server refused the
+// lookup for good) and `signedOut` (true when nothing was asked because
+// you're signed out). A transient failure doesn't resolve: it's asked again
+// until a real answer comes. Never throws. `priority` (RATING_PRIORITY)
+// orders it among lookups still waiting; `signal` (an AbortSignal) lets a
+// caller that moved on drop it while it isn't running.
 export function loadLandmarkRatings(landmark, { detail = false, fetchImpl = fetch, priority = RATING_PRIORITY.normal, signal } = {}) {
   const region = landmark?.regionId ?? landmark?.region;
   const id = landmark?.id;
@@ -163,31 +236,26 @@ export function loadLandmarkRatings(landmark, { detail = false, fetchImpl = fetc
     claim(shared.job, priority, signal);
     return shared.promise;
   }
-  const job = { key, priority, seq: (seq += 1), kept: false, waiters: 0, retries: 0, pauseWaits: 0, timer: null, deadline: Date.now() + MAX_WAIT_MS };
+  const job = { key, priority, seq: (seq += 1), kept: false, waiters: 0, timer: null, tries: 0 };
   const promise = new Promise((resolve) => {
     job.resolve = resolve;
   });
-  // Ask again after `ms`, unless nobody wants it any more (every page that
-  // asked moved on) or that would run past its deadline: then it's failed.
-  const again = (ms) => {
-    if ((!job.kept && job.waiters <= 0) || Date.now() + ms > job.deadline) return job.resolve(FAILED);
-    later(job, ms);
-  };
-  // Paused after a 401/429/503: places already answered still show
-  // (remembered, above); the rest wait out the pause, then ask.
-  const waitOutPause = () => {
-    job.pauseWaits += 1;
-    if (job.pauseWaits > MAX_PAUSE_WAITS) return job.resolve(FAILED);
-    again(pausedUntil - Date.now());
-  };
-  // A 5xx or a network error: asked once more.
-  const retry = () => {
-    job.retries += 1;
-    if (job.retries > MAX_RETRIES) return job.resolve(FAILED);
-    again(RETRY_DELAY_MS);
+  const wanted = () => job.kept || job.waiters > 0;
+  // A transient failure: asked again after this place's next backoff (or
+  // the server's hint, if longer), unless nobody wants it any more.
+  const retry = (hintMs = 0) => {
+    const b = backoff.get(key) || { attempts: 0, until: 0 };
+    b.attempts += 1;
+    const hint = Math.min(Math.max(0, Number(hintMs) || 0), MAX_HINT_MS);
+    b.until = Date.now() + Math.max(backoffDelay(b.attempts), hint);
+    backoff.set(key, b);
+    job.tries += 1;
+    // Past MAX_UNWATCHED_ATTEMPTS only a screen that can drop it keeps it.
+    if (job.kept && job.tries >= MAX_UNWATCHED_ATTEMPTS) job.kept = false;
+    if (!wanted()) return job.resolve(FAILED);
+    later(job, b.until - Date.now());
   };
   job.run = async () => {
-    if (Date.now() < pausedUntil) return waitOutPause();
     try {
       const headers = await authHeaders();
       if (!headers.Authorization) return job.resolve(SIGNED_OUT); // signed out: nothing asked
@@ -195,23 +263,28 @@ export function loadLandmarkRatings(landmark, { detail = false, fetchImpl = fetc
       // for yet (api/_lib/catalogRatingMatch.js).
       const where = Number.isFinite(landmark.lat) && Number.isFinite(landmark.lng) && landmark.name ? { name: landmark.name, lat: String(landmark.lat), lng: String(landmark.lng) } : {};
       const qs = new URLSearchParams({ region, id, ...where, ...(detail ? { detail: '1' } : {}) });
-      const r = await fetchImpl(`${API_BASE}/api/landmark-ratings?${qs}`, { headers });
-      if (PAUSE_STATUSES.includes(r.status)) {
-        pausedUntil = Date.now() + PAUSE_MS;
-        return waitOutPause();
+      const r = await ask(fetchImpl, `${API_BASE}/api/landmark-ratings?${qs}`, headers);
+      if (!r.ok) {
+        const failure = readFailure(r.status, r.body);
+        if (failure.final) return job.resolve(FAILED);
+        if (failure.pause) {
+          // A genuine cap: every lookup waits (pump), this one back in line.
+          pausedUntil = Math.max(pausedUntil, Date.now() + failure.pause);
+          if (!wanted()) return job.resolve(FAILED);
+          return enqueue(job);
+        }
+        return retry();
       }
-      if (!r.ok) return retry();
-      const body = await r.json().catch(() => null);
       const answer = {
-        google: body?.sources?.google || null,
-        googleNoRating: body?.googleNoRating === true,
+        google: r.body?.sources?.google || null,
+        googleNoRating: r.body?.googleNoRating === true,
       };
-      // The server answered but Google's lookup failed on its side
-      // (docs/ratings.md). Not asked again here: the server already waits
-      // out a failed Google search (api/_lib/catalogRatingMatch.js), and the
-      // next view asks again since it isn't remembered.
-      if (!answer.google && !answer.googleNoRating) answer.failed = true;
-      if (answer.google || answer.googleNoRating) remembered.set(key, answer);
+      // The server answered but Google's side failed (a Text Search waiting
+      // out Google's cap, api/_lib/catalogRatingMatch.js): asked again, no
+      // sooner than the server's hint.
+      if (!answer.google && !answer.googleNoRating) return retry(r.body?.googleRetryAfterMs);
+      remembered.set(key, answer);
+      backoff.delete(key);
       job.resolve(answer);
     } catch {
       retry();
@@ -222,7 +295,10 @@ export function loadLandmarkRatings(landmark, { detail = false, fetchImpl = fetc
   });
   inFlight.set(key, { promise: done, job });
   claim(job, priority, signal);
-  enqueue(job);
+  // A place that failed lately waits out the rest of its backoff first.
+  const wait = (backoff.get(key)?.until || 0) - Date.now();
+  if (wait > 0) later(job, wait);
+  else enqueue(job);
   pump();
   return done;
 }
@@ -231,9 +307,12 @@ export function loadLandmarkRatings(landmark, { detail = false, fetchImpl = fetc
 export function _resetLandmarkRatings() {
   inFlight.clear();
   remembered.clear();
+  backoff.clear();
   queue.length = 0;
   for (const job of waiting) clearTimeout(job.timer);
   waiting.clear();
+  clearTimeout(pauseTimer);
+  pauseTimer = null;
   active = 0;
   pausedUntil = 0;
   seq = 0;

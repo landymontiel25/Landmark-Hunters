@@ -411,6 +411,32 @@ the PR that finishes it.
 - **Season end:** after April 19, 2027 the city guide's values are a past
   season. Replace it with the next edition or retire it then.
 - **Not checked:** a live Mapr answer on a phone.
+## Ratings retried until they load (2026-12-15, NOT verified live)
+
+- **What shipped:** branch `fix/ratings-reliable` (docs/ratings.md, "Failed
+  or paused lookups"). The cause: the server's Firestore quota transaction
+  (`api/_lib/usageQuota.js`) answers 429 "isn't available right now" under
+  concurrent requests, and the app paused every lookup and gave up. Now a
+  transient failure is retried per place with backoff until it loads, only
+  a genuine cap pauses everyone, at most 6 run at once, and a line still
+  being retried keeps its placeholder. The server side of the contention is
+  a separate branch (`fix/photos-quota-contention`).
+- **Not done:** ratings saved on the device (asked for, a 24 h localStorage
+  cache). Google's terms forbid storing ratings (docs/ratings.md, "What the
+  terms allow"), so it needs the owner's call before it's built.
+- **Park City IDs added (same branch):** 16 more Google place IDs in
+  `src/data/ratingSourceIds.json` (13 within 155 m of the pin; 3 the same
+  business or lift pinned elsewhere, accepted on review: viking-yurt,
+  snowed-inn-sleigh-company, thaynes-lift-park-city). Left out: Bonanza
+  Express (1.6 km off, unverified) and Deer Valley East Village (its
+  candidate is a Heber City hotel listing, not the village; it stays on
+  `photoGuard.pending.json`). They feed the photo route too (`knownPlaceId`
+  in `api/place-photo.js`), so 20 places left `photoGuard.pending.json` (14
+  of the 16, plus 6 runs that borrow a lift's photo). The "Places still
+  without a known Google ID" counts below are from 2026-12-14 and don't
+  include these.
+- **Not checked:** a live run on a device under load.
+
 ## Google ratings that wouldn't load (2026-12-14, NOT verified live)
 
 - **What shipped:** branch `fix/google-ratings-always-load` (docs/ratings.md,

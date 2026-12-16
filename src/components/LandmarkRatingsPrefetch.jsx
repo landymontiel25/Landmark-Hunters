@@ -40,6 +40,10 @@ export default function LandmarkRatingsPrefetch() {
     if (!user || !RATINGS_FLAGS.cardLine) return undefined;
     const started = Date.now();
     let timer = null;
+    // Its lookups are dropped when it unmounts or its window ends, so a place
+    // still being retried (landmarkRatings.js) stops then.
+    const ctrl = new AbortController();
+    const windowEnd = setTimeout(() => ctrl.abort(), PREFETCH_FOR_MS);
     const tick = () => {
       // The Map's city, else the one you are in (LandmarkSelection's rules).
       const c = here.current;
@@ -47,12 +51,16 @@ export default function LandmarkRatingsPrefetch() {
       const key = `${city}|${packsVersion}`;
       if (city && !done.current.has(key)) {
         done.current.add(key);
-        prefetchTopRatings(cityLandmarks(city), PREFETCH_MAX);
+        prefetchTopRatings(cityLandmarks(city), PREFETCH_MAX, { signal: ctrl.signal });
       }
       if (Date.now() - started < PREFETCH_FOR_MS) timer = setTimeout(tick, PREFETCH_EVERY_MS);
     };
     timer = setTimeout(tick, PREFETCH_START_MS);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(windowEnd);
+      ctrl.abort();
+    };
   }, [user, packsVersion]);
   return null;
 }
