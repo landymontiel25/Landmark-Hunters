@@ -271,7 +271,20 @@ body[data-apple] .map-fullscreen .map-locate-btn {
 }
 body[data-apple] .map-fullscreen .map-add-btn {
   top: calc(var(--header-h) + 76px) !important;
-  font-size: 20px;
+  font-size: 0;
+}
+/* The button's text is the emoji U+2795, which ignores `color` and stays the
+   emoji's own dark grey: crisp on white, dim on the dark card. Hide it
+   (font-size 0 above) and draw the plus in currentColor (--ap-text), so it
+   is black in light and white in dark like the other controls. */
+body[data-apple] .map-fullscreen .map-add-btn::before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  background:
+    linear-gradient(currentColor, currentColor) center / 100% 2.5px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 2.5px 100% no-repeat;
+  border-radius: 1px;
 }
 body[data-apple] .map-fullscreen .map-dial {
   top: calc(var(--header-h) + 76px) !important;
