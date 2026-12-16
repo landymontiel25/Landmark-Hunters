@@ -8,6 +8,10 @@
 4. **Never an icon.** While a photo is on its way the tile is a quiet grey shimmer; if no source has one it says "No photo yet" (`.photo-tile` in `src/styles/new-ui-live.css`). "No photo yet" means a definite none (the route's `none: true`) and nothing else (2026-12-15): while a lookup failed, is offline, or waits out a pause (a 401, the burst limit, a real cap), the tile keeps shimmering and asks again when it may; a photo found then swaps in. No category emoji is ever shown as a photo.
 5. **Wikimedia retry (2026-12-08).** Wikimedia throttles hotlinked full-size originals on `upload.wikimedia.org` (HTTP 429), which left six Miami tiles grey. `LandmarkThumb` and `LandmarkPostcard` load a stored photo that is such an original through `https://commons.wikimedia.org/wiki/Special:FilePath/<File>?width=1200` (the same file, as a standard 1280px thumb), then the original once if that fails; a `/thumb/` URL loads as is, then once through FilePath, before the tile moves on to the next source (an error or a 12 s stall counts). `src/lib/commonsFilePath.js` derives the URL, `src/lib/usePhotoAttempts.js` tracks the tries. The stored URL stays the photo's name everywhere: credits (`imageCredits.js`, `imageCredits`), the lightbox and the order; only what the `<img>` loads changes. The list's preload uses the same URL.
 
+**Free-licensed photos from Flickr (2026-12-16).** The same licences apply off Commons: a Flickr photo under CC BY or CC BY-SA that names the place (title or description) and was viewed by eye may be stored as its `live.staticflickr.com` `_b` (1024 px) URL, credited in `src/data/imageCredits.js` like a Commons photo (author, licence, licence URL, and the Flickr photo page as `pageUrl`). Park City's McConkey's Bowl, Blueslip Bowl and Tycoon use one.
+
+**Exception (2026-12-16):** Homerun (Park City Mountain run) uses an Unsplash License photo (Alex Moliski) of the public trail sign on the run. The Unsplash License allows use in an app; the stock/business-implication concerns above don't apply to a public trail sign. Manager decision pending owner confirmation; if vetoed, delete Homerun per the photo-or-delete rule. Its credit reads "Alex Moliski / Unsplash", "Unsplash License", with the Unsplash photo page. This is the only Unsplash photo allowed: `src/data/parkcityPhotos.test.js` and `landmarks.test.js` allow `images.unsplash.com` for `homerun-park-city` alone, and the general rule (and "Why not Unsplash" below) is unchanged.
+
 Google's terms don't allow storing its photos, so a Google photo is fetched fresh per session (the place ID is stored, so the expensive lookup is paid once per place). Signed-out requests carry no sign-in header, so Vercel's edge can reuse each place's answer for 3 hours across visitors. The daily caps on the Places key (below) decide how many Google photos show each day.
 
 ## Blank tiles in Park City: root cause and fix (2026-12-14)
@@ -28,9 +32,13 @@ The fix:
 
 **Owner action recommended:** raise the `SearchTextRequest` daily cap (Cloud console, APIs & Services, Places API (New), Quotas) from 100 to at least 500. Each place costs one search once its ID is stored, so a higher cap is spent quickly and then stops being used; at 100 a day a new region's first visits keep running into it.
 
+## Park City: a correct, credited photo or no place (owner, 2026-12-16)
+
+Every Park City place shows a correct, credited photo, or it is deleted. On 2026-12-16 six places got stored photos (Ski Beach and Jordanelle State Park, Hailstone from Commons; McConkey's Bowl, Blueslip Bowl and Tycoon from Flickr; Homerun from Unsplash, the exception above) and the 22 with none were deleted (6 lifts, 9 runs, 7 other places; `DELETED` in the test), leaving 130. `src/data/parkcityPhotos.test.js` fails for any Park City place that has none of: a stored photo credited in `imageCredits.js` (free licence, author, source page), a Google photo verified in production (`src/data/parkcityGooglePhotos.json`, the 100 places whose `/api/place-photo` answer was checked by eye that day, each with its place ID in `ratingSourceIds.json`; a test can't ask Google, so a place joins the list only after the same check), or `photoFrom` naming a place that has one. A new Park City place needs one of these before it ships.
+
 ## Ski runs show their lift's photo (owner, 2026-12-14)
 
-A ski run rarely has a photo of its own, so each run in `src/data/landmarks.parkcity.ski.js` carries `photoFrom: '<lift id>'`: its first listed lift (`skiRun.lifts[0]`), or, for a run with no lift (Mid-Mountain Meadows), the lift it starts from (McConkey's Express). With no stored photo of its own, the run's thumbnail (`LandmarkThumb`) and page photo (`LandmarkPostcard`) show the lift's stored photo, else the lift's Google photo, looked up as the lift (its region and id, so its place ID is used). The credit names the lift ("Photo: Saddleback Express lift, by <author> via Google Maps", or "Photo: First Time Lift, by <author>, <license>"; on small tiles the (c) badge's title), and the alt text says "<lift>, which serves <run>", so the photo never passes for the run. The viewer's own check-in photo of the run is shown as their own. `src/lib/photoFrom.js` resolves the lift (one hop: a lift never borrows). The list's prefetch looks up the lift, never the run. The photo guard counts a run as covered when its lift has a source, and checks that every run's `photoFrom` names a lift in its region; a borrowed photo isn't a shared photo (the run stores no image).
+A ski run rarely has a photo of its own, so each run in `src/data/landmarks.parkcity.ski.js` with no stored photo carries `photoFrom: '<lift id>'`: its first listed lift (`skiRun.lifts[0]`), or a lift named by hand. A run with a stored photo of its own (Homerun, McConkey's Bowl, Blueslip Bowl, Tycoon, 2026-12-16) has no `photoFrom`. With no stored photo of its own, the run's thumbnail (`LandmarkThumb`) and page photo (`LandmarkPostcard`) show the lift's stored photo, else the lift's Google photo, looked up as the lift (its region and id, so its place ID is used). The credit names the lift ("Photo: Saddleback Express lift, by <author> via Google Maps", or "Photo: First Time Lift, by <author>, <license>"; on small tiles the (c) badge's title), and the alt text says "<lift>, which serves <run>", so the photo never passes for the run. The viewer's own check-in photo of the run is shown as their own. `src/lib/photoFrom.js` resolves the lift (one hop: a lift never borrows). The list's prefetch looks up the lift, never the run. The photo guard counts a run as covered when its lift has a source, and checks that every run's `photoFrom` names a lift in its region; a borrowed photo isn't a shared photo (the run stores no image).
 
 ## Photo guard (2026-12-11)
 
@@ -43,18 +51,11 @@ A ski run rarely has a photo of its own, so each run in `src/data/landmarks.park
 
 The test's messages say what to change. `docs/photos-missing.md` lists the same places by city.
 
-### Places still without a photo source (2026-12-14)
+### Places still without a photo source (2026-12-14, updated 2026-12-16)
 
-`src/data/photoGuard.pending.json`, 95 places. Each one shows Google's photo only if Text Search finds it (capped at 100 a day), else "No photo yet". The owner decided to ship with these listed; each comes off the list when it gets a Commons photo or a verified Google place ID.
+`src/data/photoGuard.pending.json`, 55 places, none of them in Park City. Each one shows Google's photo only if Text Search finds it (capped at 100 a day), else "No photo yet". The owner decided to ship with these listed; each comes off the list when it gets a Commons photo or a verified Google place ID.
 
-**Park City (40), by reason:**
-
-- No Google listing and no free Commons photo (32):
-  - Lifts (8): Bonanza Express, McConkey's Express, Silverlode Express, Pioneer, Thaynes (its only Google match was the Thaynes mine, not the lift, so it was rejected), Tommyknocker Carpet, Hot Shot Carpet, Canyons Village Skyway.
-  - Runs whose lift has no source yet (13; each shows its lift's photo once the lift has one, `photoFrom`): served by Bonanza Express: Homerun, Bonanza, Shortline, Flat Iron, Jonesy's, Muckers, Belmont; served by McConkey's Express: Powder Monkey, Mid-Mountain Meadows, McConkey's Bowl, Blueslip Bowl, Black Forest, Tycoon.
-  - Places (9): Mountain Village Plaza & Eagle Statue, Canyons Village Forum, Ski Beach, Build-A-Bear Workshop (Canyons Village), A Pantheon of Muses, Snowglobe Stroll, Flying Eagle Zipline, Deer Valley East Village, Jordanelle State Park, Hailstone.
-- Awaiting a new lookup with their Google name hints (8): Le Depot, Java Cow Café & Bakery, Glitretind Restaurant, Stein Eriksen Lodge, Guardsman Pass Overlook, The Farm, The Viking Yurt, Burns Cowboy Shop, Snowed Inn Sleigh Company.
-- Google matched the building, not the place, so the ID was dropped (2): Royal Street Café, Silver Lake Lodge; Fireside Dining, Empire Canyon Lodge.
+**Park City (0):** the 40 listed on 2026-12-14 are gone from the list. Earlier PRs found Google place IDs for the "awaiting a new lookup" and "matched the building" places and for Silverlode Express and Thaynes; on 2026-12-16 Ski Beach, Jordanelle State Park, Hailstone, Homerun, McConkey's Bowl, Blueslip Bowl and Tycoon got stored photos and the other 22 places were deleted (above).
 
 **Other regions (55):**
 

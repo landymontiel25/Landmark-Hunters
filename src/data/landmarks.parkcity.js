@@ -86,8 +86,6 @@ const PCMR_WIKI = 'https://en.wikipedia.org/wiki/Park_City_Mountain_Resort';
 const CANYONS_WIKI = 'https://en.wikipedia.org/wiki/Canyons_Village_at_Park_City';
 const HPCA_HISTORY = 'https://historicparkcityutah.com/history';
 const DEER_VALLEY_WIKI = 'https://en.wikipedia.org/wiki/Deer_Valley';
-const DV_TRAIL_MAP_2024 = 'https://www.deervalley.com/media-room/111424-deer-valley-unveils-new-trail-map-to-showcase-expanded-terrain-and-deer-valley-east-village';
-const DV_EAST_VILLAGE_UNVEIL = 'https://expandedexcellence.deervalley.com/anchoring-the-expanded-terrain-deer-valley-resort-and-extell-development-company-unveil-deer-valley-east-village/';
 const WOODWARD_HOME = 'https://www.woodwardparkcity.com/';
 const MAIN_STREET_DISTRICT_WIKI = 'https://en.wikipedia.org/wiki/Park_City_Main_Street_Historic_District';
 const WASHINGTON_SCHOOL_HOUSE_HOME = 'https://washingtonschoolhouse.com/';
@@ -305,27 +303,6 @@ const PLACES = [
       ['Snow Park Ski Area ran from 1946 to 1969 on lifts that local residents built largely from lodgepole pines.', DEER_VALLEY_WIKI],
       ['Deer Valley hosted the freestyle moguls, aerials and alpine slalom events at the 2002 Winter Olympics.', DEER_VALLEY_WIKI],
       ['Deer Valley Resort has not allowed snowboarding at any time since it opened in 1981.', DEER_VALLEY_WIKI],
-    ]),
-    free: false,
-    typicalMinutes: 240,
-  }),
-  place({
-    id: 'deer-valley-east-village',
-    name: 'Deer Valley East Village',
-    group: 'Ski',
-    ski: true,
-    address: 'N Mayflower Mine Rd, Park City, UT (Jordanelle Express Gondola: 2312 W Deer Hollow Rd)',
-    neighborhood: 'Deer Valley East',
-    lat: 40.63612,
-    lng: -111.45155,
-    checkInRadiusMeters: 250,
-    summary: "Deer Valley's new east entry, by the Jordanelle Express Gondola.",
-    ...sourced([
-      ['Deer Valley East Village, on North Mayflower Mine Road, offers guest parking for Deer Valley Resort.', DV_GETTING_HERE],
-      ["Deer Valley's Jordanelle Express Gondola starts on West Deer Hollow Road in Park City.", DV_GETTING_HERE],
-      ['In August 2023, Deer Valley announced the terrain expansion that Deer Valley East Village anchors.', DV_EAST_VILLAGE_UNVEIL],
-      ['The Keetley Express, Hoodoo Express and Aurora chairlifts opened near Deer Valley East Village for the 2024/25 season.', DV_TRAIL_MAP_2024],
-      ["In 2012, the Mountaineer Express high-speed quad replaced the Deer Crest lift on Deer Valley's Little Baldy Peak.", DEER_VALLEY_WIKI],
     ]),
     free: false,
     typicalMinutes: 240,
@@ -1240,6 +1217,7 @@ const PLACES = [
   place({
     id: 'jordanelle-state-park-hailstone',
     name: 'Jordanelle State Park, Hailstone',
+    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Southwest_across_Jordanelle_Reservoir_in_Hailstone_Recreation_Area%2C_Jun_17.jpg?width=1200'],
     group: 'Viewpoint',
     address: 'SR 319, 515 UT-319',
     neighborhood: 'Jordanelle Reservoir',

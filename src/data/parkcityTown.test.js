@@ -5,7 +5,9 @@ import { checkPlace } from './factRules.js';
 
 // The Park City city guide's 18 new town places (owner, 2026-12-14), at the
 // owner's verified points (OpenStreetMap, 2026-12-14), each with 5 sourced
-// facts, guide facts first, under the shared fact rules.
+// facts, guide facts first, under the shared fact rules. A Pantheon of Muses
+// and the Snowglobe Stroll were deleted on 2026-12-16 (no correct, credited
+// photo), leaving 16.
 
 // [id, name, lat, lng], the owner's table, exactly.
 const TABLE = [
@@ -23,21 +25,19 @@ const TABLE = [
   ['gallery-mar-park-city', 'Gallery MAR', 40.643749, -111.49564],
   ['banksy-camera-man-and-flower', 'Banksy "Camera Man and Flower"', 40.643153, -111.495421],
   ['franz-the-bear', 'Franz the Bear', 40.645239, -111.49659],
-  ['pantheon-of-muses', 'A Pantheon of Muses', 40.646363, -111.49578],
   ['ecker-hill-ski-jump', 'Ecker Hill', 40.740781, -111.575202],
   ['le-depot-park-city', 'Le Depot', 40.646708, -111.497416],
-  ['snowglobe-stroll', 'Snowglobe Stroll', 40.645746, -111.497007],
 ];
 
 describe('Park City city guide town places', () => {
-  it('has each of the 18 exactly once, at its exact verified point', () => {
-    expect(TOWN).toHaveLength(18);
+  it('has each of the 16 exactly once, at its exact verified point', () => {
+    expect(TOWN).toHaveLength(16);
     for (const [id, name, lat, lng] of TABLE) {
       const hits = TOWN.filter((l) => l.id === id);
       expect([id, hits.length]).toEqual([id, 1]);
       expect([hits[0].name, hits[0].lat, hits[0].lng]).toEqual([name, lat, lng]);
     }
-    expect(new Set(TOWN.map((l) => l.name)).size).toBe(18);
+    expect(new Set(TOWN.map((l) => l.name)).size).toBe(16);
   });
 
   it('uses ids no other Park City place has', () => {
@@ -87,16 +87,9 @@ describe('Park City city guide town places', () => {
     expect(TOWN.filter((l) => l.firstTimerPriority === 'High').map((l) => l.id)).toEqual(['banksy-camera-man-and-flower']);
   });
 
-  it('flags the derived Pantheon of Muses pin and only it', () => {
-    expect(TOWN.filter((l) => l.pinNote).map((l) => l.id)).toEqual(['pantheon-of-muses']);
-    expect(TOWN.find((l) => l.id === 'pantheon-of-muses').pinNote).toMatch(/^DERIVED/);
-  });
-
-  it('marks the Snowglobe Stroll seasonal (December to early January) and says so in a fact', () => {
-    const globes = TOWN.find((l) => l.id === 'snowglobe-stroll');
-    expect(globes.seasonalClosure).toMatchObject({ fromMonth: 2, toMonth: 11 });
-    expect(globes.facts.some((f) => /seasonal, Winter 2026-27/.test(f))).toBe(true);
-    expect(TOWN.filter((l) => l.seasonalClosure).map((l) => l.id)).toEqual(['snowglobe-stroll']);
+  it('has no derived pin and no seasonal place left (both went with their places, 2026-12-16)', () => {
+    expect(TOWN.filter((l) => l.pinNote).map((l) => l.id)).toEqual([]);
+    expect(TOWN.filter((l) => l.seasonalClosure).map((l) => l.id)).toEqual([]);
   });
 
   it('notes the 21-and-over bars in their facts', () => {

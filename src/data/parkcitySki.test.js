@@ -16,31 +16,24 @@ import AUTHORED from '../../scripts/missions/parkcity.json';
 // lodges of the Landmark Hunters "Park City & Canyons Village, 2026 Winter
 // Ski Edition" guide, at the owner's verified OpenStreetMap points
 // (2026-12-13). A run's pin is its check-in point; its top is the top of
-// its mapped course. A lift's pin is its base terminal.
+// its mapped course. A lift's pin is its base terminal. On 2026-12-16 the
+// owner had the 15 with no correct, credited photo deleted (9 runs, 6
+// lifts), leaving 29 of the guide's 44 places.
 
 // [id, name, level, pin lat, pin lng, top lat, top lng]
 const RUNS = [
   ['turtle-trail-park-city', 'Turtle Trail', 'green', 40.646952, -111.510417, 40.648655, -111.510834],
   ['first-time-run-park-city', 'First Time', 'green', 40.653573, -111.509468, 40.648601, -111.511181],
   ['homerun-park-city', 'Homerun', 'green', 40.653489, -111.509358, 40.625348, -111.530866],
-  ['bonanza-run-park-city', 'Bonanza', 'green', 40.631366, -111.513184, 40.626103, -111.520474],
   ['bonanza-access-park-city', 'Bonanza Access', 'green', 40.6313, -111.513452, 40.635105, -111.508324],
-  ['shortline-park-city', 'Shortline', 'green', 40.623343, -111.521493, 40.625543, -111.519747],
-  ['flat-iron-park-city', 'Flat Iron', 'green', 40.62808, -111.516065, 40.624055, -111.521128],
   ['mellow-moose-canyons', 'Mellow Moose', 'green', 40.677952, -111.578483, 40.678827, -111.584917],
-  ['jonesys-park-city', "Jonesy's", 'blue', 40.631366, -111.513184, 40.626518, -111.526899],
-  ['muckers-park-city', 'Muckers', 'blue', 40.626103, -111.520474, 40.627226, -111.525329],
-  ['powder-monkey-park-city', 'Powder Monkey', 'blue', 40.623222, -111.521299, 40.616162, -111.528856],
-  ['mid-mountain-meadows-park-city', 'Mid-Mountain Meadows', 'blue', 40.623244, -111.524815, 40.626012, -111.526387],
   ['kokopelli-canyons', 'Kokopelli', 'blue', 40.679949, -111.587947, 40.674835, -111.593128],
   ['mainline-canyons', 'Mainline', 'blue', 40.677952, -111.578483, 40.679356, -111.58757],
   ['snow-dancer-canyons', 'Snow Dancer', 'blue', 40.677791, -111.581095, 40.6749, -111.593824],
   ['waterfall-park-city', 'Waterfall', 'black', 40.643122, -111.510878, 40.63697, -111.511692],
   ['mcconkeys-bowl-park-city', "McConkey's Bowl", 'black', 40.612389, -111.533992, 40.612389, -111.533992],
   ['blueslip-bowl-park-city', 'Blueslip Bowl', 'double-black', 40.623082, -111.530018, 40.622866, -111.532475],
-  ['black-forest-park-city', 'Black Forest', 'double-black', 40.621986, -111.523181, 40.617919, -111.521928],
   ['tycoon-park-city', 'Tycoon', 'black', 40.623222, -111.521299, 40.615917, -111.524167],
-  ['belmont-park-city', 'Belmont', 'black', 40.626103, -111.520474, 40.626768, -111.52633],
   ['the-pines-canyons', 'The Pines', 'black', 40.678809, -111.591407, 40.674835, -111.593128],
   ['ecstasy-canyons', 'Ecstasy', 'black', 40.674835, -111.593128, 40.674835, -111.593128],
 ];
@@ -49,22 +42,16 @@ const RUNS = [
 const LIFTS = [
   ['first-time-lift-park-city', 'First Time Lift', 'chair', 40.653573, -111.509468],
   ['payday-express-park-city', 'PayDay Express', 'chair', 40.650824, -111.50796],
-  ['tommyknocker-carpet-park-city', 'Tommyknocker Carpet', 'carpet', 40.653573, -111.509468],
-  ['bonanza-express-park-city', 'Bonanza Express', 'chair', 40.6313, -111.513452],
-  ['mcconkeys-express-park-city', "McConkey's Express", 'chair', 40.623104, -111.521434],
   ['thaynes-lift-park-city', 'Thaynes', 'chair', 40.626658, -111.539226],
   // The Town Lift is the owner's Town Lift Plaza place, kept under its id.
   ['town-lift-plaza', 'Town Lift', 'chair', 40.647391, -111.498492],
   ['silverlode-express-park-city', 'Silverlode Express', 'chair', 40.640711, -111.528278],
-  ['pioneer-lift-park-city', 'Pioneer', 'chair', 40.623608, -111.520262],
   ['quicksilver-gondola-park-city', 'Quicksilver Gondola', 'gondola', 40.641361, -111.528714],
-  ['canyons-village-skyway', 'Canyons Village Skyway', 'gondola', 40.685397, -111.556316],
   ['red-pine-gondola', 'Red Pine Gondola', 'gondola', 40.685532, -111.556883],
   ['sunrise-gondola-canyons', 'Sunrise Gondola', 'gondola', 40.68325, -111.556494],
   ['saddleback-express-canyons', 'Saddleback Express', 'chair', 40.677048, -111.578016],
   ['high-meadow-express-canyons', 'High Meadow Express', 'chair', 40.677345, -111.577988],
   ['9990-express-canyons', '9990 Express', 'chair', 40.663438, -111.57723],
-  ['hot-shot-carpet-canyons', 'Hot Shot Carpet', 'carpet', 40.67856, -111.578197],
   // The winter city guide's lift (2026-12-14, landmarks.parkcity.villages.js).
   ['orange-bubble-express-canyons', 'Orange Bubble Express', 'chair', 40.686934, -111.557052],
 ];
@@ -107,10 +94,10 @@ const CITY_GUIDE_IDS = [...idsOf(buildVillagePlaces), ...TOWN_GUIDE_PLACES.map((
 
 // Runs and lifts under the 5-fact floor (the same entries as SHORT in
 // parkcityFacts.test.js, with the reason there).
-const SHORT_SKI = { 'first-time-run-park-city': 4, 'snow-dancer-canyons': 4, 'ecstasy-canyons': 4, 'hot-shot-carpet-canyons': 4 };
+const SHORT_SKI = { 'first-time-run-park-city': 4, 'snow-dancer-canyons': 4, 'ecstasy-canyons': 4 };
 
 // The places carrying an unverified or derived point or name.
-const FLAGGED = ['bonanza-access-park-city', 'mcconkeys-bowl-park-city', 'ecstasy-canyons', 'tommyknocker-carpet-park-city', 'hot-shot-carpet-canyons'];
+const FLAGGED = ['bonanza-access-park-city', 'mcconkeys-bowl-park-city', 'ecstasy-canyons'];
 
 // The guide is dated Saturday, December 12, 2026: none of its day-specific
 // status may show as a place's attribute. "Open space" (McPolin Farm) is a
@@ -122,10 +109,10 @@ const byId = (id) => ALL.find((l) => l.id === id);
 const levelWords = { green: /\bgreen beginner\b/, blue: /\bblue intermediate\b/, black: /\bblack advanced\b/, 'double-black': /\bdouble black expert\b/ };
 
 describe('Park City ski guide places', () => {
-  it("reads the ski guide's 44 places and the city guide's 44 from their files", () => {
-    expect([NEW_IDS.length, CITY_GUIDE_IDS.length]).toEqual([44, 44]);
-    expect(ALL.slice(64, 108).map((l) => l.id)).toEqual(NEW_IDS);
-    expect(ALL.slice(108).map((l) => l.id)).toEqual(CITY_GUIDE_IDS);
+  it("reads the ski guide's 29 places and the city guide's 38 from their files", () => {
+    expect([NEW_IDS.length, CITY_GUIDE_IDS.length]).toEqual([29, 38]);
+    expect(ALL.slice(63, 92).map((l) => l.id)).toEqual(NEW_IDS);
+    expect(ALL.slice(92).map((l) => l.id)).toEqual(CITY_GUIDE_IDS);
   });
 
   it('uses the production https URL of the guide PDF for every guide fact', () => {
@@ -178,26 +165,24 @@ describe('Park City ski guide places', () => {
     ]);
   });
 
-  it('puts every step of the three five-run plans on a run, with a guide fact saying so', () => {
+  // The plans' steps on deleted runs (2026-12-16: Bonanza, Shortline, Flat
+  // Iron, Jonesy's, Muckers, Powder Monkey, Mid-Mountain Meadows, Black
+  // Forest, Belmont) are no longer on a catalog place; the guide still
+  // names them.
+  it('puts the five-run plan steps on the runs that remain, with a guide fact saying so', () => {
     const steps = {};
     for (const r of ALL.filter((l) => l.skiRun?.guidePlan))
       for (const { level, step } of r.skiRun.guidePlan) (steps[`${level} ${step}`] ||= []).push(r.id);
     expect(steps).toEqual({
       'beginner 1': ['turtle-trail-park-city'],
       'beginner 2': ['homerun-park-city'],
-      'beginner 3': ['bonanza-run-park-city', 'bonanza-access-park-city'],
-      'beginner 4': ['shortline-park-city', 'flat-iron-park-city'],
+      'beginner 3': ['bonanza-access-park-city'],
       'beginner 5': ['homerun-park-city'],
-      'intermediate 1': ['jonesys-park-city'],
-      'intermediate 2': ['muckers-park-city'],
-      'intermediate 3': ['powder-monkey-park-city'],
-      'intermediate 4': ['mid-mountain-meadows-park-city'],
       'intermediate 5': ['homerun-park-city'],
       'advanced 1': ['waterfall-park-city'],
       'advanced 2': ['mcconkeys-bowl-park-city'],
       'advanced 3': ['blueslip-bowl-park-city'],
-      'advanced 4': ['black-forest-park-city'],
-      'advanced 5': ['tycoon-park-city', 'belmont-park-city'],
+      'advanced 5': ['tycoon-park-city'],
     });
     for (const r of ALL.filter((l) => l.skiRun?.guidePlan))
       for (const { level, step } of r.skiRun.guidePlan) {
@@ -282,13 +267,27 @@ describe('Park City ski guide places', () => {
     expect(ALL.filter((l) => l.skiRun?.flag || l.lift?.flag).map((l) => l.id).sort()).toEqual([...FLAGGED].sort());
   });
 
+  // A stored photo's credit links to the page it came from: its Commons
+  // file page, or (2026-12-16) its Flickr photo page, or for Homerun alone
+  // its Unsplash photo page (docs/photos.md, the one Unsplash exception).
+  const CREDIT_PAGE = {
+    'live.staticflickr.com': /^https:\/\/www\.flickr\.com\/photos\/[^/]+\/\d+\/$/,
+    'images.unsplash.com': /^https:\/\/unsplash\.com\/photos\/[\w-]+$/,
+  };
+  const COMMONS_PAGE = /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/;
   it('credits every stored photo and lists every new place with none as photoless', () => {
     for (const id of [...NEW_IDS, ...ENRICHED, ...CITY_GUIDE_IDS]) {
       const l = byId(id);
       const key = `catalog:park-city:${id}`;
       if (l.images.length) {
         expect([id, PHOTOLESS[key]]).toEqual([id, undefined]);
-        for (const url of l.images) expect([id, IMAGE_CREDITS[url]?.pageUrl]).toEqual([id, expect.stringMatching(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/)]);
+        for (const url of l.images) {
+          const host = new URL(url).host;
+          if (host === 'images.unsplash.com') expect(id).toBe('homerun-park-city');
+          const c = IMAGE_CREDITS[url];
+          expect([id, c?.pageUrl]).toEqual([id, expect.stringMatching(CREDIT_PAGE[host] || COMMONS_PAGE)]);
+          expect([id, !!c.license, !!c.author || /^(public domain|cc0)/i.test(c.license)]).toEqual([id, true, true]);
+        }
       } else expect([id, typeof PHOTOLESS[key]]).toEqual([id, 'string']);
     }
   });
@@ -296,14 +295,9 @@ describe('Park City ski guide places', () => {
   it('fans apart the guide places that share one pin on the map', () => {
     const out = fanOutPins(ALL.map((l) => ({ id: l.id, lat: l.lat, lng: l.lng })));
     for (const group of [
-      ['bonanza-run-park-city', 'jonesys-park-city'],
-      ['bonanza-access-park-city', 'bonanza-express-park-city'],
-      ['muckers-park-city', 'belmont-park-city'],
-      ['powder-monkey-park-city', 'tycoon-park-city'],
       ['mellow-moose-canyons', 'mainline-canyons'],
-      ['first-time-run-park-city', 'first-time-lift-park-city', 'tommyknocker-carpet-park-city'],
+      ['first-time-run-park-city', 'first-time-lift-park-city'],
       ['park-city-mountain-village', 'payday-express-park-city'],
-      ['canyons-village-park-city', 'canyons-village-skyway'],
     ]) {
       const spots = group.map((id) => out.get(id));
       expect([group, spots.every(Boolean)]).toEqual([group, true]);

@@ -33,14 +33,6 @@
   "type": "photo",
   "text": "Take a photo of Banksy's Camera Man and Flower behind its glass, in the alley next to Java Cow."
  },
- "belmont-park-city": {
-  "type": "photo",
-  "text": "Take a photo looking up Belmont from where it meets Bonanza, standing at the side of the trail."
- },
- "black-forest-park-city": {
-  "type": "photo",
-  "text": "Take a photo looking up into Black Forest from where it meets Powder Monkey, standing at the side of the trail. You don't need to ski the trees to get this one."
- },
  "bluebird-apres-cafe": {
   "type": "photo",
   "text": "Take a photo of the deck at Bluebird Après Café, with the slope behind it."
@@ -52,18 +44,6 @@
  "bonanza-access-park-city": {
   "type": "photo",
   "text": "Take a photo of the Bonanza Access sign or the view back up Bonanza Access from the Bonanza Express base."
- },
- "bonanza-express-park-city": {
-  "type": "photo",
-  "text": "Take a photo of the Bonanza Express base terminal."
- },
- "bonanza-run-park-city": {
-  "type": "photo",
-  "text": "Take a photo of the Bonanza trail sign or the view up Bonanza from the Bonanza Express base."
- },
- "build-a-bear-workshop-canyons": {
-  "type": "photo",
-  "text": "Take a photo of the Build-A-Bear Workshop storefront in Canyons Village."
  },
  "burns-cowboy-shop": {
   "type": "trivia",
@@ -79,20 +59,6 @@
   "fact": "Burns Cowboy Shop traces back to Burns Saddlery, founded by Miles Lamonie Burns in spring 1876 in Loa, Utah.",
   "source": "https://burnssaddlery.com/pages/our-story"
  },
- "canyons-village-forum": {
-  "type": "trivia",
-  "text": "Find out what the Forum's little orange donuts are called.",
-  "question": "What are the small donuts handed out at the Canyons Village Forum called?",
-  "options": [
-   "Powder Puffs",
-   "Gondola Rings",
-   "Orange Bubble Bites",
-   "Summit Sprinkles"
-  ],
-  "answer": 2,
-  "fact": "In the Winter 2026-27 season, the Canyons Village Forum hands out Orange Bubble Bites, small donuts with orange, rosemary and honey, per the Park City winter city guide.",
-  "source": "https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf"
- },
  "canyons-village-park-city": {
   "type": "trivia",
   "text": "Find out what this resort was first called.",
@@ -106,10 +72,6 @@
   "answer": 2,
   "fact": "The resort at Canyons Village opened as Park City West in 1968 and was renamed ParkWest in 1975.",
   "source": "https://en.wikipedia.org/wiki/Canyons_Village_at_Park_City"
- },
- "canyons-village-skyway": {
-  "type": "photo",
-  "text": "Take a photo of a Skyway gondola cabin at the Canyons Village Forum station."
  },
  "corner-store-pub-and-grill": {
   "type": "photo",
@@ -187,14 +149,6 @@
   "type": "photo",
   "text": "Take a photo of the First Time run sign or the view up the First Time run from the First Time chair base."
  },
- "flat-iron-park-city": {
-  "type": "photo",
-  "text": "Take a photo looking down Flat Iron from the side of the run."
- },
- "flying-eagle-zipline-park-city": {
-  "type": "photo",
-  "text": "Take a photo of a rider on the Flying Eagle Zipline from the ground at Mountain Village."
- },
  "franz-the-bear": {
   "type": "photo",
   "text": "Take a photo with Franz the Bear on his bench."
@@ -267,17 +221,9 @@
   "type": "photo",
   "text": "Take a photo of the Homerun sign or the view up Homerun from where it ends at the Mountain Village base."
  },
- "hot-shot-carpet-canyons": {
-  "type": "photo",
-  "text": "Take a photo of the Hot Shot Carpet from beside the Canyons learning area."
- },
  "java-cow-cafe-bakery": {
   "type": "photo",
   "text": "Take a photo of a scoop of Java Cow's homemade ice cream."
- },
- "jonesys-park-city": {
-  "type": "photo",
-  "text": "Take a photo of the Jonesy's trail sign or the view up Jonesy's from the Bonanza Express base."
  },
  "jupiter-java-park-city": {
   "type": "photo",
@@ -331,10 +277,6 @@
   "type": "photo",
   "text": "Take a photo of the McConkey's Bowl entry sign at the top of McConkey's Express, once you are clear of the lift. Only ride up if that terrain fits your level, and you don't need to ski the bowl."
  },
- "mcconkeys-express-park-city": {
-  "type": "photo",
-  "text": "Take a photo of the McConkey's Express base terminal."
- },
  "mcpolin-farm": {
   "type": "trivia",
   "text": "Find out when the White Barn made the history books.",
@@ -366,10 +308,6 @@
   "answer": 2,
   "fact": "Mid-Mountain Lodge was pushed and pulled more than half a mile up the mountain by seven bulldozers in 1987.",
   "source": "https://www.everettpotter.com/2020/03/park-city-mountain-resort-transforms-its-historic-mid-mountain-lodge/"
- },
- "mid-mountain-meadows-park-city": {
-  "type": "photo",
-  "text": "Take a photo looking down Mid-Mountain Meadows from the side of the run."
  },
  "miners-camp-park-city": {
   "type": "trivia",
@@ -417,14 +355,6 @@
   "fact": "Mountain Town Olive Oil Co stocks over 40 flavors of extra virgin olive oil and aged balsamic vinegar.",
   "source": "https://historicparkcityutah.com/directory/mountain-town-olive-oil"
  },
- "mountain-village-plaza-eagle-statue": {
-  "type": "photo",
-  "text": "Take a photo of the Eagle Statue on Mountain Village Plaza."
- },
- "muckers-park-city": {
-  "type": "photo",
-  "text": "Take a photo of the Muckers trail sign where it meets Bonanza, from the side of the trail."
- },
  "murdocks-cafe-pizzeria": {
   "type": "photo",
   "text": "Take a photo of the Murdock's Café & Pizzeria counter in the Canyons Village Forum."
@@ -450,20 +380,6 @@
  "orange-bubble-express-canyons": {
   "type": "photo",
   "text": "Take a photo of an Orange Bubble Express chair with its orange bubble cover, from Ski Beach."
- },
- "pantheon-of-muses": {
-  "type": "trivia",
-  "text": "Count the Muses outside the transit center.",
-  "question": "How many sculptures make up A Pantheon of Muses?",
-  "options": [
-   "Five",
-   "Seven",
-   "Nine",
-   "Twelve"
-  ],
-  "answer": 2,
-  "fact": "A Pantheon of Muses is nine sculptures on tall columns outside the Old Town Transit Center, per the Park City winter city guide.",
-  "source": "https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf"
  },
  "park-city-mountain-village": {
   "type": "trivia",
@@ -515,14 +431,6 @@
   "fact": "Pig Pen Saloon is named for a pig pen that once fed Silver King Mine workers.",
   "source": "https://www.parkrecord.com/2025/03/28/chamber-snow-day-unearths-park-citys-mining-history/"
  },
- "pioneer-lift-park-city": {
-  "type": "photo",
-  "text": "Take a photo of the Pioneer lift base terminal."
- },
- "powder-monkey-park-city": {
-  "type": "photo",
-  "text": "Take a photo of the Powder Monkey trail sign or the view up Powder Monkey from the McConkey's base."
- },
  "quicksilver-gondola-park-city": {
   "type": "trivia",
   "text": "Find out when this gondola made one resort out of two.",
@@ -563,10 +471,6 @@
   "type": "photo",
   "text": "Take a photo of the Saddleback Express base terminal."
  },
- "shortline-park-city": {
-  "type": "photo",
-  "text": "Take a photo of the Shortline trail sign or the view up Shortline from the McConkey's Express base."
- },
  "silverlode-express-park-city": {
   "type": "photo",
   "text": "Take a photo of the Silverlode Express base terminal."
@@ -588,10 +492,6 @@
  "snow-dancer-canyons": {
   "type": "photo",
   "text": "Take a photo looking up Snow Dancer from the side of the run."
- },
- "snowglobe-stroll": {
-  "type": "photo",
-  "text": "Take a photo of a Snowglobe Stroll snow globe lit up on Main Street."
  },
  "summit-gallery-park-city": {
   "type": "photo",
@@ -626,10 +526,6 @@
  "the-pines-canyons": {
   "type": "photo",
   "text": "Take a photo looking up The Pines from its bottom, standing at the side of the trail. You don't need to ski it to get this one."
- },
- "tommyknocker-carpet-park-city": {
-  "type": "photo",
-  "text": "Take a photo of the Tommyknocker Carpet from beside its bottom end."
  },
  "town-lift-plaza": {
   "type": "trivia",

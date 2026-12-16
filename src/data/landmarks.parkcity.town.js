@@ -7,14 +7,13 @@
 // restaurants) are not repeated here.
 //
 // Coordinates are the owner's verified points (2026-12-14), used exactly:
-// each place notes its OpenStreetMap element. The one placed without its own
-// OSM element carries a `pinNote` (A Pantheon of Muses).
+// each place notes its OpenStreetMap element. A Pantheon of Muses and the
+// Snowglobe Stroll were deleted on 2026-12-16 (owner: a correct, credited
+// photo or no place; neither had one).
 //
 // Guide facts come first and cite the guide PDF (CITY_GUIDE); the rest cite
 // the page that states them (checked 2026-12-14). The guide's hours, prices
-// and "book ahead" notes are left out. The Snowglobe Stroll is seasonal: its
-// `seasonalClosure` keeps Mapr from suggesting it outside November to
-// January.
+// and "book ahead" notes are left out.
 //
 // `place` and `sourced` are copies of landmarks.parkcity.js's helpers, kept
 // here so this file needs no import from it (no import cycle when it is
@@ -31,7 +30,6 @@ const HPCA_OLD_TOWN_CELLARS = HPCA('old-town-cellars');
 const HPCA_ALPINE = HPCA('alpine-distilling');
 const HPCA_SUMMIT_GALLERY = HPCA('summit-gallery');
 const HPCA_LE_DEPOT = HPCA('le-depot-brasserie');
-const HPCA_SNOW_GLOBES = 'https://historicparkcityutah.com/snow-globe-stroll';
 const DOLLYS_ABOUT = 'https://dollysbookstore.com/about-us';
 const VISITPC_DOLLYS = 'https://www.visitparkcity.com/blog/stories/post/dollys-bookstore/';
 const KPCW_DOLLY = 'https://www.kpcw.org/park-city/2024-06-13/namesake-of-dollys-bookstore-leaves-lasting-legacy';
@@ -401,53 +399,6 @@ export const TOWN_GUIDE_PLACES = [
     ]),
     free: true,
     typicalMinutes: 5,
-  }),
-  place({
-    id: 'pantheon-of-muses',
-    name: 'A Pantheon of Muses',
-    group: 'Main Street',
-    address: 'Old Town Transit Center, Swede Alley, Park City, UT',
-    ...MAIN,
-    // At the Old Town Transit Center (OpenStreetMap's tunnel mural node);
-    // the sculptures have no OSM element of their own.
-    lat: 40.646363,
-    lng: -111.49578,
-    checkInRadiusMeters: 80,
-    pinNote: 'DERIVED: no OSM element for the sculptures; pin at the Old Town Transit Center, the guide places them outside it.',
-    summary: 'Nine column-mounted sculptures of the Muses at the transit center.',
-    ...sourced([
-      ['A Pantheon of Muses is nine sculptures on tall columns outside the Old Town Transit Center, per the Park City winter city guide.', CITY_GUIDE],
-      ['A Pantheon of Muses shows the Muses, the daughters of Zeus in Greek mythology, each the protectress of an art or science.', PC_PUBLIC_ART_MAP],
-      ['Each sculpture in A Pantheon of Muses was made by a different artist or pair of artists.', PC_PUBLIC_ART_MAP],
-      ['A Pantheon of Muses was completed with seven muses for the 2002 Olympics, funded by a Federal Transit Authority grant.', PC_PUBLIC_ART_MAP],
-      ['In 2007 the Park City Public Art Board commissioned Euterpe by Rachel Slick and Melpomene by Alexi Alexiev to complete A Pantheon of Muses.', PC_PUBLIC_ART_MAP],
-    ]),
-    free: true,
-    typicalMinutes: 10,
-  }),
-  place({
-    id: 'snowglobe-stroll',
-    name: 'Snowglobe Stroll',
-    group: 'Winter',
-    address: 'Historic Main Street, Park City, UT',
-    ...MAIN,
-    // Mid-Main Street (the owner's point; the globes line the street).
-    lat: 40.645746,
-    lng: -111.497007,
-    checkInRadiusMeters: 250,
-    summary: 'Giant snow globes by Utah artists along Main Street, Winter 2026-27.',
-    ...sourced([
-      ['The Snowglobe Stroll is seasonal, Winter 2026-27: giant snow globes made by Utah artists light up Main Street until early January, per the Park City winter city guide.', CITY_GUIDE],
-      ['The Snowglobe Stroll has eight snow globes on the sidewalks and plazas of Historic Main Street, each holding a three-dimensional winter scene by a Utah artist.', HPCA_SNOW_GLOBES],
-      ["The Snowglobe Stroll's theme for Winter 2026-27 is Holiday Lights, and every globe has a light element.", HPCA_SNOW_GLOBES],
-      ["Each Snowglobe Stroll globe has a plaque with a code to scan that introduces its artist and points to the other seven.", HPCA_SNOW_GLOBES],
-      ['The Snowglobe Stroll is presented by the Historic Park City Alliance, with artists chosen with the Arts Council of Park City & Summit County.', HPCA_SNOW_GLOBES],
-    ]),
-    // Up in December until early January (the guide: until about January
-    // 3-4): never suggested February to November.
-    seasonalClosure: { fromMonth: 2, toMonth: 11, source: CITY_GUIDE },
-    free: true,
-    typicalMinutes: 30,
   }),
 
   // Pinebrook

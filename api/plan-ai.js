@@ -325,7 +325,7 @@ export function focusRegionIds(text, curated = [], location = null, { nearKm = 1
     const names = [r.name, r.city, ...(r.searchNames || [])].filter((n) => typeof n === 'string' && n.length >= 4).map((n) => normName(n));
     if (names.some((n) => n && hay.includes(` ${n} `))) ids.add(r.id);
   }
-  // A Park City run or lift named Black Forest or Belmont only with ski talk,
+  // A Park City run or lift named Tycoon or Waterfall only with ski talk,
   // and a place named Handle or Grappa only with Park City around it.
   for (const l of placesNamedIn(text, namedTownPlacesOk(namedSkiPlacesOk(curated, text), text), { limit: 6 })) ids.add(l.regionId);
   const lat = Number(location?.lat);

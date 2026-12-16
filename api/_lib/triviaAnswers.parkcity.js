@@ -19,7 +19,6 @@ export const PARK_CITY_TRIVIA_ANSWERS = {
  "harvest-at-the-base": 1,
  "pig-pen-saloon": 2,
  "baja-cantina-park-city": 1,
- "canyons-village-forum": 2,
  "ski-beach-canyons": 0,
  "kita-pendry-park-city": 0,
  "drafts-burger-bar": 2,
@@ -30,6 +29,5 @@ export const PARK_CITY_TRIVIA_ANSWERS = {
  "dollys-bookstore": 1,
  "mountain-town-olive-oil": 1,
  "burns-cowboy-shop": 0,
- "pantheon-of-muses": 2,
  "ecker-hill-ski-jump": 1
 };

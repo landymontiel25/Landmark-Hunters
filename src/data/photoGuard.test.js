@@ -26,7 +26,8 @@
 //       lift's photo (`photoFrom`, src/lib/photoFrom.js) is covered when that
 //       lift is; photoFrom must name a catalog place in the same region that
 //       doesn't borrow in turn. A borrowed photo is never a shared photo for
-//       (a): the run stores no image, it points at the lift.
+//       (a): the run stores no image, it points at the lift. A run with a
+//       stored photo of its own has no photoFrom (2026-12-16).
 //
 // Keys are "<source>:<city>:<id>": source is catalog or pack, city the app
 // region id (regions.js), id the place's id. docs/photos.md has the process.
@@ -156,8 +157,9 @@ describe('photo guard', () => {
     expect(problems).toEqual([]);
   });
 
-  it('every ski run shows its lift: photoFrom on each run, pointing at a lift', () => {
-    const runs = catalog.filter(({ place }) => place.skiRun);
+  // A run with a stored photo of its own (2026-12-16) borrows nothing.
+  it('every ski run with no photo of its own shows its lift: photoFrom pointing at a lift', () => {
+    const runs = catalog.filter(({ place }) => place.skiRun && !(place.images || []).some(Boolean));
     expect(runs.length).toBeGreaterThan(0);
     const bad = runs.filter(({ place }) => !lenderOf(place)?.lift).map(({ key }) => key);
     expect(bad).toEqual([]);
