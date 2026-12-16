@@ -655,8 +655,8 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     return { name, pending: true };
   })();
   // A city's start: the one its planned trip was built from (startsByRegion;
-  // null when it was planned with none), else the shared one. Entering a
-  // start clears a stale "none" (TripContext's updateTrip). A start still
+  // null when it was planned with none), else the shared one. Picking a
+  // start in that city clears its entry (TripContext's updateTrip). A start still
   // being looked up only counts in the city it's looked up for (the open
   // one): elsewhere there's no point to check it's nearby.
   const enteredStartFor = (rid) => {
