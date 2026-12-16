@@ -478,10 +478,10 @@ export default function PlanBuilder({
               </div>
             )}
             {steady ? (
-              <LoadPiece chunk={planMapChunk} boxClass="pb-map pb-map-loading" stops={trip.stops} start={trip.start} />
+              <LoadPiece chunk={planMapChunk} boxClass="pb-map pb-map-loading" stops={trip.stops} start={trip.start} focusStart={startFrom} />
             ) : (
               <Suspense fallback={<div className="pb-map pb-map-loading" aria-hidden="true" />}>
-                <PlanMap stops={trip.stops} start={trip.start} />
+                <PlanMap stops={trip.stops} start={trip.start} focusStart={startFrom} />
               </Suspense>
             )}
             <ol className="pb-stops">
