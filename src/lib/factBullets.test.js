@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { factBullets, isCleanFact, bulletText, startsWithName } from './factBullets';
+import { factBullets, isCleanFact, bulletText, startsWithName, nameVariants } from './factBullets';
 
 const FULL = {
   facts: [
@@ -411,5 +411,63 @@ describe('bulletText: review fixes', () => {
     );
     // Another city stays.
     expect(t('Alcatraz Milano operates as a nightclub.', 'Alcatraz', { regionId: 'miami' })).toBe('Alcatraz Milano operates as a nightclub.');
+  });
+});
+
+describe('nameVariants: shorter forms of a joined name (owner, 2026-12-16)', () => {
+  const t = (fact, name) => bulletText(fact, { name });
+  it('gives the swapped, tail-dropped, joined and generic-free forms, longest first', () => {
+    expect(nameVariants('High West Distillery & Saloon')).toEqual([
+      'High West Distillery and Saloon',
+      'High West Distillery',
+      'High West Saloon',
+      'High West',
+    ]);
+  });
+
+  it('gives nothing for a name without "&" or "and", and no one-word form', () => {
+    expect(nameVariants('Park City Museum')).toEqual([]);
+    expect(nameVariants('Vizcaya Museum and Gardens')).toEqual(['Vizcaya Museum & Gardens', 'Vizcaya Gardens', 'Vizcaya Museum']);
+    expect(nameVariants('Bar & Grill')).toEqual(['Bar and Grill']);
+  });
+
+  it('startsWithName and bulletText use them', () => {
+    const name = 'High West Distillery & Saloon';
+    for (const f of ['High West Saloon sits at the foot of Main Street.', 'High West distills whiskey.', 'The High West Distillery opened in 2006.']) {
+      expect(startsWithName(f, name)).toBe(true);
+    }
+    expect(t('High West Saloon sits at the foot of Main Street.', name)).toBe('Sits at the foot of Main Street.');
+    // Not a generic first-two-words form.
+    expect(startsWithName('High Street runs past it.', name)).toBe(false);
+  });
+
+  it("matches a shorter form only with the name's own capitals (review, 2026-12-16)", () => {
+    // Shipped names (catalog and packs).
+    const probes = [
+      ['No name was ever painted on the building.', 'No Name Saloon & Grill'],
+      ['United States troops camped here in 1862.', 'United States Hotel Bar & Grill'],
+      ['Local wine is poured by the glass.', 'Local Wine & Kitchen'],
+    ];
+    for (const [fact, name] of probes) {
+      expect(startsWithName(fact, name)).toBe(false);
+      expect(t(fact, name)).toBe(fact);
+    }
+    // The name's own capitals still count, with or without "The".
+    expect(t('No Name Saloon dates from 2000.', 'No Name Saloon & Grill')).toBe('Dates from 2000.');
+    expect(t('The High West Saloon opened in 2006.', 'High West Distillery & Saloon')).toBe('Opened in 2006.');
+    // The full name keeps matching in any case, as before.
+    expect(startsWithName('high west distillery & saloon opened in 2006.', 'High West Distillery & Saloon')).toBe(true);
+  });
+
+  it('never splits an "and" inside one name into a person or half a pair', () => {
+    expect(nameVariants('Saints Peter and Paul Church')).toEqual(['Saints Peter & Paul Church']);
+    expect(nameVariants('Adrian Balboa & Paulie Pennino')).toEqual(['Adrian Balboa and Paulie Pennino']);
+    expect(startsWithName('Saints Peter wrote letters.', 'Saints Peter and Paul Church')).toBe(false);
+  });
+
+  it('a street is not the city: "on Park Avenue" stays (review, 2026-12-16)', () => {
+    expect(
+      bulletText('High West Saloon on Park Avenue pours house whiskeys.', { name: 'High West Distillery & Saloon', regionId: 'park-city' })
+    ).toBe('It is on Park Avenue and pours house whiskeys.');
   });
 });
