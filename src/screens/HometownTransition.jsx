@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { MapContainer, TileLayer, CircleMarker, Marker } from 'react-leaflet';
+import { MapContainer, TileLayer, CircleMarker, Marker, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { ensurePlacePacks, usePlacePacksVersion } from '../lib/placePacks';
@@ -8,6 +8,8 @@ import { MaprSays } from '../components/MaprTutorial';
 import CitySearch from '../components/CitySearch';
 import { cityOptions, cityRequestFor } from '../lib/citySearch';
 import { GoBackRow } from '../components/GoBack';
+import { FIT_ZOOM_EVENT } from '../lib/useFitToScreen';
+import ForwardReason from '../components/ForwardReason';
 import { CHECKIN_POINTS, CITIES, SAY, cityById, cityName } from './officialOnboardingSteps';
 import {
   hometownNotification,
@@ -32,13 +34,33 @@ import {
 // module so the Test tab's own "Hometown Transition" subtab
 // (HometownTransitionLab.jsx) and, later, the real app can reuse them.
 
+// The onboarding's fit-to-screen zoom changed (useFitToScreen.js): Leaflet
+// re-reads its box once the new zoom is drawn, so no grey band shows. It
+// used to get a pretend window resize for this.
+function FitZoomRefresh() {
+  const map = useMap();
+  useEffect(() => {
+    let frame = 0;
+    const refresh = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => map.invalidateSize({ animate: false }));
+    };
+    window.addEventListener(FIT_ZOOM_EVENT, refresh);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener(FIT_ZOOM_EVENT, refresh);
+    };
+  }, [map]);
+  return null;
+}
+
 function Phone({ children, className = '' }) {
   return <div className={`tut-phone oo-phone ${className}`}>{children}</div>;
 }
 
-function NextButton({ onClick, children = 'Next', disabled = false }) {
+function NextButton({ onClick, children = 'Next', disabled = false, describedBy }) {
   return (
-    <button type="button" className="btn btn-primary btn-block fr-tap" disabled={disabled} onClick={onClick}>
+    <button type="button" className="btn btn-primary btn-block fr-tap" disabled={disabled} aria-describedby={describedBy} onClick={onClick}>
       {children} {'\u{2192}'}
     </button>
   );
@@ -86,8 +108,11 @@ export function HomeAsk({ data, set, note, onNext, lines = SAY.home, busy = fals
           note(`Hometown: ${request.cityLabel}, not in the app yet (a city request in a real run)`);
         }}
       />
+      {/* In onboarding (it has Go Back), why Finish is off sits beside
+          it; its line is always there. The Test tab's lab is as before. */}
+      {onGoBack && <ForwardReason id="oo-home-why">{busy ? 'Saving your city…' : !(data.home || data.homeRequest) ? 'Pick your city to finish.' : ''}</ForwardReason>}
       <GoBackRow onBack={onGoBack}>
-        <NextButton disabled={!(data.home || data.homeRequest) || busy} onClick={onNext}>
+        <NextButton disabled={!(data.home || data.homeRequest) || busy} describedBy={onGoBack && (busy || !(data.home || data.homeRequest)) ? 'oo-home-why' : undefined} onClick={onNext}>
           Finish
         </NextButton>
       </GoBackRow>
@@ -130,7 +155,7 @@ export function BackHome({ data, note, onOpen }) {
           }}
         >
           <span className="oo-notif-icon" aria-hidden="true">
-            <img src="/logo.png" alt="" />
+            <img src="/logo.png" alt="" width="186" height="240" />
           </span>
           <span className="oo-notif-body">
             <span className="oo-notif-head">
@@ -192,6 +217,7 @@ export function Hometown({ data, set, coords, note, onDone, visited: visitedOver
       <Phone className="oo-home-phone">
         {bounds && (
           <MapContainer key={`${city.id}-${places.length}`} className="oo-home-map" bounds={bounds} boundsOptions={{ padding: [18, 18] }} zoomSnap={0.1} attributionControl={false} {...HOME_STILL}>
+            <FitZoomRefresh />
             <TileLayer url={tilesFor()} maxZoom={16} />
             {/* Grey first, so the gold "been there" dots sit on top. */}
             {[...places.filter((l) => !pickIds.has(l.id) && !seen.has(l.id)), ...visited]

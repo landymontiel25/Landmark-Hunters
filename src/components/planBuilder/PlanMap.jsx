@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { MapContainer, TileLayer, Marker, Polyline, useMap } from 'react-leaflet';
 import L from '../../lib/leafletGuards';
 import { fanOutStops } from '../../lib/fanOutPins';
 import { orderedStops } from '../../lib/orderedStops';
+import { FIT_ZOOM_EVENT } from '../../lib/useFitToScreen';
 import 'leaflet/dist/leaflet.css';
 
 // The plan's map: numbered pins in visit order and the line between them.
@@ -26,24 +27,41 @@ const ROUTE_BLUE = '#2b7fff';
 
 // fan: [dx, dy] screen pixels off the stop's point when another stop
 // shares it (lib/fanOutPins.js); the marker and the line keep the point.
+// One icon per number and offset, made once: a new icon object makes
+// Leaflet draw the pin again, and the plan re-renders on every GPS fix
+// (owner, 2026-12-16: pins and line were redrawn 22 times in 10 s).
+const ICONS = new Map();
 function numberedIcon(n, fan = null) {
   const [dx, dy] = fan || [0, 0];
-  return L.divIcon({
-    className: '',
-    html: `<div class="route-map-num">${n}</div>`,
-    iconSize: [30, 30],
-    iconAnchor: [15 - dx, 15 - dy],
-  });
+  const key = `${n}:${dx},${dy}`;
+  if (!ICONS.has(key)) {
+    ICONS.set(
+      key,
+      L.divIcon({
+        className: '',
+        html: `<div class="route-map-num">${n}</div>`,
+        iconSize: [30, 30],
+        iconAnchor: [15 - dx, 15 - dy],
+      })
+    );
+  }
+  return ICONS.get(key);
 }
 
-// Fit the map to every stop, refitting only when the coordinates change.
-function FitRoute({ points }) {
+// Fit the map to every stop, refitting only when the stops change (never
+// on a GPS fix: the plan's map has no you-are-here).
+function FitRoute({ points, pointsKey }) {
   const map = useMap();
   useEffect(() => {
     const id = requestAnimationFrame(() => map.invalidateSize());
-    return () => cancelAnimationFrame(id);
+    // The onboarding's fit-to-screen zoom changed: re-read the box.
+    const resize = () => map.invalidateSize();
+    window.addEventListener(FIT_ZOOM_EVENT, resize);
+    return () => {
+      cancelAnimationFrame(id);
+      window.removeEventListener(FIT_ZOOM_EVENT, resize);
+    };
   }, [map]);
-  const pointsKey = points.map((p) => `${p[0]},${p[1]}`).join(';');
   useEffect(() => {
     if (points.length === 1) map.setView(points[0], 14);
     else if (points.length > 1) {
@@ -61,13 +79,19 @@ function FitRoute({ points }) {
 
 export default function PlanMap({ stops = [], start = null }) {
   const { entries } = orderedStops(start, stops);
-  const pins = entries.map((e) => (e.kind === 'start' ? { id: 'start', name: e.name, lat: e.lat, lng: e.lng, n: e.n } : { ...e.stop, n: e.n }));
-  const points = pins.map((s) => [s.lat, s.lng]);
-  const fan = fanOutStops(pins);
+  const all = entries.map((e) => (e.kind === 'start' ? { id: 'start', name: e.name, lat: e.lat, lng: e.lng, n: e.n } : { ...e.stop, n: e.n }));
+  // The same stops (ids, names, points, numbers) keep the same pins, points
+  // and line, so a re-render (a rebuilt trip) changes nothing on the map.
+  const pinsKey = all.map((s) => `${s.id}|${s.n}|${s.name}|${s.lat},${s.lng}`).join(';');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const pins = useMemo(() => all, [pinsKey]);
+  const points = useMemo(() => pins.map((s) => [s.lat, s.lng]), [pins]);
+  const fan = useMemo(() => fanOutStops(pins), [pins]);
+  const pointsKey = points.map((p) => `${p[0]},${p[1]}`).join(';');
   return (
     <div className="pb-map" role="img" aria-label={`Map of ${entries.length} ${entries.length === 1 ? 'stop' : 'stops'} in visit order`}>
       <MapContainer center={points[0] || [25.77, -80.19]} zoom={13} scrollWheelZoom={false} style={{ height: '100%', width: '100%' }}>
-        <FitRoute points={points} />
+        <FitRoute points={points} pointsKey={pointsKey} />
         <TileLayer url={SAT_TILE.url} attribution={SAT_TILE.attribution} />
         <TileLayer url={LABELS_TILE.url} attribution={LABELS_TILE.attribution} zIndex={650} />
         {points.length > 1 && (
@@ -78,7 +102,7 @@ export default function PlanMap({ stops = [], start = null }) {
         )}
         {pins.map((s, i) => (
           // Earlier stops sit on top, so pin 1 is never hidden under pin 2.
-          <Marker key={s.id} position={[s.lat, s.lng]} icon={numberedIcon(s.n, fan[i])} title={`${s.n}. ${s.name}`} zIndexOffset={(pins.length - i) * 100} />
+          <Marker key={s.id} position={points[i]} icon={numberedIcon(s.n, fan[i])} title={`${s.n}. ${s.name}`} zIndexOffset={(pins.length - i) * 100} />
         ))}
       </MapContainer>
     </div>

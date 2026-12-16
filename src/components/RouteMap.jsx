@@ -5,6 +5,7 @@ import 'leaflet/dist/leaflet.css';
 import { labelSides, spreadPoints } from '../lib/untangleRoute';
 import { ROUTES_CREDIT, routeLine, useOnboardingRoutes } from '../lib/onboardingRoutes';
 import { shortName } from '../lib/introPlaces';
+import { FIT_ZOOM_EVENT } from '../lib/useFitToScreen';
 
 // The route map: the Test tab's intro (Plan Less), Official Onboarding's
 // Act 1 screen 3 and first Mapr pick, and the real onboarding's pitch
@@ -138,6 +139,21 @@ function FitOnResize({ line, you }) {
       map.fitBounds(L.latLngBounds(you ? [...line, you] : line), { ...BOUNDS_PAD, animate: false });
     };
   });
+  // The onboarding's fit-to-screen zoom changed (useFitToScreen.js): the
+  // box is drawn at a new scale but keeps its own size, so re-read it once
+  // the new zoom is drawn (it used to get a pretend window resize).
+  useEffect(() => {
+    let frame = 0;
+    const refresh = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => map.invalidateSize({ animate: false }));
+    };
+    window.addEventListener(FIT_ZOOM_EVENT, refresh);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener(FIT_ZOOM_EVENT, refresh);
+    };
+  }, [map]);
   useEffect(() => {
     if (typeof ResizeObserver === 'undefined') return undefined;
     const box = map.getContainer();

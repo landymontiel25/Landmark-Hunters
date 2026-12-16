@@ -191,6 +191,36 @@ button.oof-directions {
   font-size: 16px;
   line-height: 1.375;
   font-weight: 600;
+  /* One line, so another place's longer name never moves the button. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Before you've been at a place: the button's room, kept and unseen, so
+   the real one arriving moves nothing (owner, 2026-12-16). */
+.oof-checkin-hold {
+  visibility: hidden;
+  pointer-events: none;
+}
+/* Why the button is off, or that you're there: two lines' room always, so
+   the words changing never moves anything. */
+.oof-checkin-why {
+  margin: 6px 0 0;
+  min-height: calc(2 * 1.385em);
+  font-size: 13px;
+  line-height: 1.385;
+  text-align: center;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+/* The first stop's time and distance: their line's room is kept before
+   they arrive. */
+.oof-stop-meta-slot {
+  display: block;
+  min-height: calc(13px * 1.385);
 }
 
 /* ---------- The win ---------- */
@@ -662,4 +692,18 @@ html[data-theme='dark'] .oof-full-btn {
   .oof-secondary:active {
     transform: none;
   }
+}
+
+/* ---------- No connection (owner, 2026-12-16) ---------- */
+/* The sign-up form or the tab tour that couldn't download (LoadPiece):
+   the reason and "Try again" in a box of their own, in the flow. */
+.oo-load-box.oo-load-error {
+  min-height: 160px;
+}
+/* Finish on the hometown with no connection: the save is queued, and this
+   line says so above Next. */
+.oo-home-offline {
+  margin: 8px 0 16px;
+  font-size: 15px;
+  line-height: 1.467;
 }

@@ -836,6 +836,10 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
 .oof-plan .pb-pick-open {
   display: grid;
   grid-template-columns: 30px minmax(0, 1fr);
+  /* Google's row keeps its room (14px and its 2px gap) whether its line
+     is loading, shown, or not there at all, so a tile never changes
+     height as the answers come in (owner, 2026-12-16). */
+  grid-template-rows: auto auto minmax(16px, auto);
   grid-template-areas:
     'photo name'
     'photo meta'
@@ -957,6 +961,11 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
   font-size: 11px;
   line-height: 1.273;
   min-height: 14px;
+}
+/* A stop's name, time and Google's line: the line's room is kept when
+   Google has none, so the list never shifts as the answers arrive. */
+.oof-plan .pb-stop:not(.pb-stop-start) .pb-stop-text {
+  min-height: calc(12px * 1.25 + 11px * 1.182 + 14px);
 }
 .oof-plan .pb-leg {
   padding: 0 0 0 26px;

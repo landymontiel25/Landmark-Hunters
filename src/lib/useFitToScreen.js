@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react';
 
 // The onboarding's fit-to-screen safety net (owner, 2026-12-08). Every step
 // is laid out to fit one phone screen (OnboardingPitch.css,
@@ -26,8 +26,8 @@ import { useLayoutEffect, useRef, useState } from 'react';
 // pixels, so its text wraps less and it comes out shorter than the ratio
 // alone predicts: from that first guess the zoom is raised again, in a few
 // steps, to the largest that still fits (fitBetween). Portaled sheets and
-// toasts live outside the box and never shrink. Leaflet only re-reads its
-// box on a window resize, so a change of zoom with a map inside sends one.
+// toasts live outside the box and never shrink. A change of zoom with a map
+// inside sends FIT_ZOOM_EVENT, so the map re-reads its box.
 
 // The zoom that fits `natural` into `available`: 1 when it already fits (or
 // there is nothing to fit into), else the ratio rounded down to 3 places.
@@ -84,9 +84,35 @@ function roomBelow(box) {
   return Math.floor(window.innerHeight - top - cssPx('--oo-pad-bottom'));
 }
 
+// A zoom change with a map inside: Leaflet re-reads its box on this event
+// (OnboardingFirstStopMap.jsx, PlanMap.jsx). It used to be a pretend window
+// resize, which this hook also listens for, so each zoom asked for another
+// measure.
+export const FIT_ZOOM_EVENT = 'oo-fit-zoom';
+
+// How long a step may settle (a picture with its size reserved loading, a
+// map's file arriving) before its zoom is locked.
+export const FIT_SETTLE_MS = 600;
+
+// Is the step taller than its room at the zoom it has now? Measured as
+// drawn, so the zoom never has to be cleared to ask.
+const overflows = (box, zoom, available) => available > 0 && Math.max(box.scrollHeight * zoom, box.getBoundingClientRect().height) > available + 0.5;
+
 // boxRef: the step (zoomed). probeRef: an element whose height is the room
 // (outside the box, so the zoom never changes it). `watch` re-measures when
-// it changes (the step id). Returns the zoom applied.
+// it changes (the step id, and its sub-screen). Returns the zoom applied.
+//
+// Locked while you look (owner, 2026-12-16): a step is measured as it
+// opens and while its pictures load, then, once they've settled or
+// FIT_SETTLE_MS has passed, its zoom is LOCKED for as long as the step
+// shows. After that only a real change of room re-fits it: the window's
+// size or orientation, the text size, the room under the step (a banner
+// above it on the real route), or a new step (`watch`). Changes inside the
+// step (text, a map's tiles and markers, a picture loading) never change
+// the zoom then, so nothing re-zooms under your finger. One exception
+// keeps the main button on the screen: if the step grows past its room,
+// the zoom steps down to fit (never up again until the step changes, so it
+// can't bounce).
 export function useFitToScreen({ enabled = true, watch } = {}) {
   const boxRef = useRef(null);
   const probeRef = useRef(null);
@@ -103,11 +129,25 @@ export function useFitToScreen({ enabled = true, watch } = {}) {
     }
     let applied = null;
     let frame = 0;
-    const measure = () => {
-      frame = 0;
+    let locked = false;
+    let snap = null;
+    // The text size, read off a 1em box in the probe (outside the step).
+    const ruler = document.createElement('span');
+    ruler.dataset.fitScratch = '';
+    ruler.setAttribute('aria-hidden', 'true');
+    ruler.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;width:1em;height:0;overflow:hidden';
+    probe.appendChild(ruler);
+    const fontNow = () => `${ruler.getBoundingClientRect().width}|${getComputedStyle(document.documentElement).fontSize}`;
+    const roomNow = () => fitRoom(probe.getBoundingClientRect().height, roomBelow(box));
+    const snapshot = () => ({ room: roomNow(), font: fontNow(), w: window.innerWidth, h: window.innerHeight });
+    const roomChanged = (a, b) => !a || Math.abs(a.room - b.room) > 0.5 || a.font !== b.font || a.w !== b.w || a.h !== b.h;
+
+    // cap: the largest zoom allowed (after the lock, a step that outgrew
+    // its room only steps down).
+    const measure = (cap = 1) => {
       box.style.zoom = '';
       const natural = Math.max(box.scrollHeight, box.getBoundingClientRect().height);
-      const available = fitRoom(probe.getBoundingClientRect().height, roomBelow(box));
+      const available = roomNow();
       let z = fitZoom(natural, available);
       if (z !== 1) {
         // The box's own scrollHeight is in its zoomed pixels, and whole
@@ -119,25 +159,69 @@ export function useFitToScreen({ enabled = true, watch } = {}) {
         // The first guess almost always fits; if it doesn't, step down.
         while (z > 0.5 && heightAt(z) > available + 0.5) z = Math.floor(z * 970) / 1000;
         z = fitBetween(z, available, heightAt);
-        box.style.zoom = String(z);
       }
+      z = Math.min(z, cap);
+      box.style.zoom = z === 1 ? '' : String(z);
+      snap = snapshot();
       if (z === applied) return;
       const was = applied ?? 1;
       applied = z;
       setZoom(z);
-      if (z !== was && box.querySelector('.leaflet-container')) window.dispatchEvent(new Event('resize'));
+      if (z !== was && box.querySelector('.leaflet-container')) window.dispatchEvent(new Event(FIT_ZOOM_EVENT));
     };
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(measure);
+    // What the next frame does, as flags: MEASURE (before the lock, any
+    // change), ROOM (after it, a possible change of room), GROWN (after it,
+    // a change inside the step).
+    const MEASURE = 1;
+    const ROOM = 2;
+    const GROWN = 4;
+    let want = 0;
+    let lockAfter = false;
+    const flush = () => {
+      frame = 0;
+      const w = want;
+      want = 0;
+      if (!locked || w & MEASURE) measure();
+      else if (w & ROOM && roomChanged(snap, snapshot())) measure();
+      // A step that grew past its room (a long reply, a list that opened)
+      // steps its zoom down so the main button stays on the screen;
+      // anything else inside it changes nothing.
+      else if (w & GROWN && overflows(box, applied ?? 1, roomNow())) measure(applied ?? 1);
+      if (lockAfter) {
+        lockAfter = false;
+        locked = true;
+      }
     };
+    const ask = (flag) => {
+      want |= flag;
+      if (!frame) frame = requestAnimationFrame(flush);
+    };
+    const content = () => ask(locked ? GROWN : MEASURE);
+    const room = () => ask(locked ? ROOM : MEASURE);
     measure();
 
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
+    // The lock: once the pictures that were loading have settled, or after
+    // FIT_SETTLE_MS, whichever comes first.
+    const waiting = [...box.querySelectorAll('img')].filter((img) => !img.closest('.leaflet-container') && !img.complete);
+    const settle = setTimeout(() => {
+      if (locked) return;
+      if (frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        want = 0;
+        measure();
+      }
+      locked = true;
+    }, FIT_SETTLE_MS);
+
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(content);
     ro?.observe(box);
-    ro?.observe(probe);
+    const roomWatch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(room);
+    roomWatch?.observe(probe);
+    roomWatch?.observe(ruler);
     // A banner coming or going above the step moves it without resizing
     // it; the page's own height changes with it.
-    ro?.observe(document.body);
+    roomWatch?.observe(document.body);
     // ...but not always: on iOS Safari the body and #root are min-height
     // 100vh (theme.css), taller than the screen, so a notice of up to about
     // 80px (the bonus error, Onboarding.jsx; the offline banner, App level)
@@ -153,7 +237,7 @@ export function useFitToScreen({ enabled = true, watch } = {}) {
       typeof ResizeObserver === 'undefined'
         ? null
         : new ResizeObserver(() => {
-            if (onRoute()) schedule();
+            if (onRoute()) room();
           });
     const watchAbove = () => {
       if (!above) return;
@@ -171,7 +255,7 @@ export function useFitToScreen({ enabled = true, watch } = {}) {
             const real = records.some((r) => ![...r.addedNodes, ...r.removedNodes].every(scratch));
             if (!real) return;
             watchAbove();
-            if (onRoute()) schedule();
+            if (onRoute()) room();
           });
     for (const n of chain) parents?.observe(n.parentElement, { childList: true });
     // A sub-step swapped in, a list grown, text changed: capped columns
@@ -186,29 +270,57 @@ export function useFitToScreen({ enabled = true, watch } = {}) {
               const el = r.target.nodeType === 1 ? r.target : r.target.parentElement;
               return !el?.closest('.leaflet-container');
             };
-            if (records.some(outsideMaps)) schedule();
+            if (records.some(outsideMaps)) content();
           });
     mo?.observe(box, { childList: true, subtree: true, characterData: true });
     // A picture that loads after the step shows (not a map tile: those
-    // load all the time and never change the step's height).
+    // load all the time and never change the step's height). The last one
+    // that was loading settles the step.
     const onLoad = (e) => {
-      if (!e.target?.closest?.('.leaflet-container')) schedule();
+      const el = e.target;
+      if (el?.closest?.('.leaflet-container')) return;
+      if (!locked && waiting.length && waiting.every((img) => img.complete || img === el)) {
+        waiting.length = 0;
+        lockAfter = true;
+      }
+      content();
     };
     box.addEventListener('load', onLoad, true);
-    window.addEventListener('resize', schedule);
-    window.addEventListener('orientationchange', schedule);
+    box.addEventListener('error', onLoad, true);
+    window.addEventListener('resize', room);
+    window.addEventListener('orientationchange', room);
     return () => {
       if (frame) cancelAnimationFrame(frame);
+      clearTimeout(settle);
       ro?.disconnect();
+      roomWatch?.disconnect();
       mo?.disconnect();
       above?.disconnect();
       parents?.disconnect();
       box.removeEventListener('load', onLoad, true);
-      window.removeEventListener('resize', schedule);
-      window.removeEventListener('orientationchange', schedule);
+      box.removeEventListener('error', onLoad, true);
+      window.removeEventListener('resize', room);
+      window.removeEventListener('orientationchange', room);
+      ruler.remove();
       box.style.zoom = '';
     };
   }, [enabled, watch]);
 
   return { boxRef, probeRef, zoom };
+}
+
+// A step's own sub-screens (the check-in's win, sign-up's form, tour and
+// photo, the pitch's three pictures) are new screens too: each one reports
+// itself here, and the step's FitStep (OfficialOnboardingFlow.jsx) measures
+// it fresh and locks it again. Outside onboarding there's no FitStep, and
+// this does nothing.
+export const FitPhaseContext = createContext(null);
+
+export function useFitPhase(phase) {
+  const set = useContext(FitPhaseContext);
+  useLayoutEffect(() => {
+    if (!set) return undefined;
+    set(phase);
+    return () => set(null);
+  }, [set, phase]);
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import CloseButton from '../planBuilder/CloseButton';
 import { GoBackRow } from '../GoBack';
+import ForwardReason from '../ForwardReason';
 import { NO_PRODUCTS_MESSAGE, PRODUCT_IDS, loadProducts, purchase, restorePurchases } from '../../lib/purchases';
 import { APP_URL } from '../../lib/itineraryShare';
 import '../../screens/OfficialOnboardingFlow.css';
@@ -259,8 +260,9 @@ export default function PaywallScreen({
       </div>
       <div className="mz-pay">
         <p className="mz-subtext">{action.sub}</p>
+        <ForwardReason id="mz-pay-why">{busy ? 'Talking to the App Store…' : ''}</ForwardReason>
         <GoBackRow onBack={onGoBack} disabled={busy}>
-          <button type="button" className="oof-primary" disabled={busy} aria-busy={busy || undefined} onClick={buy}>
+          <button type="button" className="oof-primary" disabled={busy} aria-busy={busy || undefined} aria-describedby={busy ? 'mz-pay-why' : undefined} onClick={buy}>
             {action.button}
           </button>
         </GoBackRow>

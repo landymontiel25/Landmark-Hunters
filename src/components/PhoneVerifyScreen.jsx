@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { confirmPhoneCode, normalizePhone, phoneErrorKind, phoneErrorMessage, sendPhoneCode } from '../lib/phoneVerify';
 import { GoBackRow } from './GoBack';
+import ForwardReason from './ForwardReason';
 import { onEnterAdvance } from '../lib/useEnterAdvance';
 import './PhoneVerifyScreen.css';
 
@@ -146,8 +147,11 @@ export default function PhoneVerifyScreen({ onVerified, onGoBack = null }) {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
             />
+            {/* In onboarding (it has Go Back), why Send code is off sits
+                beside it; its line is always there. Profile is as before. */}
+            {onGoBack && <ForwardReason id="pv-phone-why">{busy ? 'Sending the code…' : !phone.trim() ? 'Enter your phone number to get a code.' : ''}</ForwardReason>}
             <GoBackRow onBack={onGoBack} disabled={busy} className="pv-row">
-              <button type="submit" className="pv-primary" disabled={busy || !phone.trim()} aria-busy={busy || undefined}>
+              <button type="submit" className="pv-primary" disabled={busy || !phone.trim()} aria-busy={busy || undefined} aria-describedby={onGoBack ? 'pv-phone-why' : undefined}>
                 Send code
               </button>
             </GoBackRow>
@@ -177,8 +181,9 @@ export default function PhoneVerifyScreen({ onVerified, onGoBack = null }) {
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
             />
+            {onGoBack && <ForwardReason id="pv-code-why">{busy ? 'One moment…' : code.length !== 6 ? 'Enter the 6-digit code from the text.' : ''}</ForwardReason>}
             <GoBackRow onBack={onGoBack} disabled={busy} className="pv-row">
-              <button type="submit" className="pv-primary" disabled={busy || code.length !== 6} aria-busy={busy || undefined}>
+              <button type="submit" className="pv-primary" disabled={busy || code.length !== 6} aria-busy={busy || undefined} aria-describedby={onGoBack ? 'pv-code-why' : undefined}>
                 Verify
               </button>
             </GoBackRow>

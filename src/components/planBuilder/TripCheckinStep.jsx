@@ -1,14 +1,20 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MaprLine } from '../NewUI';
 import CheckInButton from '../CheckInButton';
 import CloseButton from './CloseButton';
 import { GoBackRow } from '../GoBack';
+import LoadPiece from '../LoadPiece';
 import { useGeo } from '../../lib/GeoContext';
 import { useUnits, formatDistance } from '../../lib/UnitsContext';
 import { useCheckIn } from '../../lib/useCheckIn';
 import { ALL_LANDMARKS, getLandmark } from '../../data/regions';
 import { placesNearby } from '../../lib/firstCheckIn';
-import { radiusFor } from '../../lib/checkinRules';
+import { BLOCK_MESSAGES, checkinBlockReason, maxAccuracyFor, measureCheckin, radiusFor } from '../../lib/checkinRules';
+import { checksInAnywhere } from '../../lib/admins';
+import { LEAVE_EXTRA_METERS, useSteadyOrigin, useSteadyPresence } from '../../lib/steadyPresence';
+import { firstStopMapChunk } from '../../lib/onboardingChunks';
+import { useFitPhase } from '../../lib/useFitToScreen';
+import { LOCATION_DENIED_MESSAGE } from '../../lib/geoError';
 import { annotateRoute, mapsDeepLink, routeFor } from '../../lib/routing';
 import { legLabel, legMinutes } from '../../lib/travelModes';
 import { requestAppReview } from '../../lib/appReview';
@@ -49,6 +55,9 @@ import '../../screens/OfficialOnboardingFlow.css';
 //                   check-in sits under the builder's own bar instead)
 //   className, titleRef  for the host's layout and focus
 
+// The map downloads its own file. Onboarding (steady): warmed as it opens,
+// and a failed download shows "Try again" in its place (LoadPiece), never
+// a crash. Elsewhere (the Itinerary +): React's lazy, as before.
 const OnboardingFirstStopMap = lazy(() => import('../OnboardingFirstStopMap'));
 
 // Walk when the first stop is close, else drive (the directions service's
@@ -61,9 +70,9 @@ const TRIP_SAY = {
   head: (name) => `Head to ${name}. When you're there, check in and I'll add your points.`,
 };
 
-function Primary({ children, onClick, disabled = false }) {
+function Primary({ children, onClick, disabled = false, describedBy }) {
   return (
-    <button type="button" className="oof-primary" disabled={disabled} onClick={onClick}>
+    <button type="button" className="oof-primary" disabled={disabled} aria-describedby={describedBy} onClick={onClick}>
       {children}
     </button>
   );
@@ -80,10 +89,16 @@ function Secondary({ children, onClick }) {
 // Time and distance from where you are to the first stop: a straight-line
 // estimate at once, then the road route (routing.js routeFor) when it
 // comes back. A failed route keeps the estimate.
-function useFirstStopRoute(origin, stop) {
+// steady (onboarding): asked again only once you've really moved
+// (ROUTE_AGAIN_METERS from where it was asked), never for GPS drift, and
+// the line already drawn stays until the new one comes. Elsewhere: rounded
+// to about 100 m, as before.
+const ROUTE_AGAIN_METERS = 250;
+function useFirstStopRoute(fix, stop, steady = false) {
   const [route, setRoute] = useState(null);
-  // Rounded to about 100 m, so GPS jitter doesn't ask again.
-  const key = origin && stop ? `${origin.lat.toFixed(3)},${origin.lng.toFixed(3)}>${stop.id}` : null;
+  const kept = useSteadyOrigin(steady ? fix : null, ROUTE_AGAIN_METERS);
+  const origin = steady ? kept : fix;
+  const key = !origin || !stop ? null : steady ? `${origin.lat},${origin.lng}>${stop.id}` : `${origin.lat.toFixed(3)},${origin.lng.toFixed(3)}>${stop.id}`;
   useEffect(() => {
     if (!key) {
       setRoute(null);
@@ -91,7 +106,7 @@ function useFirstStopRoute(origin, stop) {
     }
     const meters = annotateRoute(origin, [stop])[0].distanceFromPrevMeters;
     const mode = meters <= WALK_METERS ? 'walk' : 'car';
-    setRoute({ meters, minutes: legMinutes(meters, mode), mode, path: null });
+    setRoute((r) => ({ meters, minutes: legMinutes(meters, mode), mode, path: steady ? r?.path || null : null }));
     let cancelled = false;
     routeFor(origin, stop, mode)
       .then((d) => {
@@ -100,7 +115,7 @@ function useFirstStopRoute(origin, stop) {
           meters: Number(d.distanceMeters) || meters,
           minutes: Number.isFinite(d.durationSeconds) ? Math.max(1, Math.round(d.durationSeconds / 60)) : legMinutes(meters, mode),
           mode,
-          path: Array.isArray(d.points) ? d.points : null,
+          path: Array.isArray(d.points) && (!steady || d.points.length > 1) ? d.points : null,
         });
       })
       .catch(() => {});
@@ -112,13 +127,44 @@ function useFirstStopRoute(origin, stop) {
   return route;
 }
 
+// The check-in's slot (owner, 2026-12-16): always there in the step, with
+// its height kept, so nothing below or above it ever moves. Before you've
+// been at a place it holds the reason line and the button's room; from the
+// first time you're there it holds the place, the Check In button and the
+// line, and stays: drift out and the button stays where it is, off, with
+// the reason in plain words under it. The button never leaves under your
+// finger.
+//   place      the place you're at, or were last at (null: not yet)
+//   here       you're there now (the button works)
+//   why        the line under the button
+function CheckinSlot({ place, why, children }) {
+  return (
+    <div className={`oof-checkin ${place ? '' : 'is-waiting'}`.trim()}>
+      <p className="oof-checkin-place" aria-hidden={place ? undefined : 'true'}>
+        {place ? place.name : '\u00a0'}
+      </p>
+      {place ? (
+        children
+      ) : (
+        <span className="btn btn-sm checkin-btn btn-block oof-checkin-hold" aria-hidden="true">
+          Check In
+        </span>
+      )}
+      <p className="oof-checkin-why" id="oof-checkin-why" aria-live="polite">
+        {why}
+      </p>
+    </div>
+  );
+}
+
 // The real check-in (CheckInContext, the same Check In button as the map),
 // at `target`: a trip stop you're at first, else any place you're at, as
 // today. The win comes from this check-in's own result (checkIn's
 // onCommitted), never from another check-in landing meanwhile, and shows
 // once its post screen is closed.
-function RealCheckinAction({ target, onWin }) {
+function RealCheckinAction({ target, here = true, why = '', steady = false, onWin }) {
   const { user, firebaseEnabled, claimedMap, checkingIn, checkIn, justCheckedIn } = useCheckIn();
+  const { coords } = useGeo();
   const [posted, setPosted] = useState(null);
   const openCheckIn = (place) =>
     checkIn(place, {
@@ -138,32 +184,93 @@ function RealCheckinAction({ target, onWin }) {
 
   // Stays mounted when you drift out of range, so a check-in already posted
   // still lands.
-  if (!target) return null;
+  if (!steady) {
+    if (!target) return null;
+    return (
+      <div className="oof-checkin">
+        <p className="oof-checkin-place">{target.name}</p>
+        <CheckInButton
+          landmark={target}
+          user={user}
+          firebaseEnabled={firebaseEnabled}
+          claimedMap={claimedMap}
+          checkingIn={checkingIn}
+          onCheckIn={openCheckIn}
+          className="btn-block"
+        />
+      </div>
+    );
+  }
+  // At the place, but the button is off for its own reason (no account,
+  // the GPS rule): the line says that reason, never "Check in now".
+  const blocked = target && here ? buttonBlockWhy({ target, user, firebaseEnabled, coords }) : null;
   return (
-    <div className="oof-checkin">
-      <p className="oof-checkin-place">{target.name}</p>
-      <CheckInButton
-        landmark={target}
-        user={user}
-        firebaseEnabled={firebaseEnabled}
-        claimedMap={claimedMap}
-        checkingIn={checkingIn}
-        onCheckIn={openCheckIn}
-        className="btn-block"
-      />
-    </div>
+    <CheckinSlot place={target} why={blocked || why}>
+      {target && (
+        <CheckInButton
+          landmark={target}
+          user={user}
+          firebaseEnabled={firebaseEnabled}
+          claimedMap={claimedMap}
+          checkingIn={checkingIn}
+          onCheckIn={openCheckIn}
+          disabled={!here}
+          describedBy={here && !blocked ? undefined : 'oof-checkin-why'}
+          className="btn-block"
+        />
+      )}
+    </CheckinSlot>
   );
 }
 
 // The lab's check-in: "Pretend I'm at the place" puts you at the nearest
 // stop, and the check-in pays a pretend +100. Nothing is written.
-function LabCheckinAction({ target, onWin }) {
+function LabCheckinAction({ target, here = true, why = '', steady = false, onWin }) {
+  if (!steady) {
+    return (
+      <div className="oof-checkin">
+        <p className="oof-checkin-place">{target.name}</p>
+        <Primary onClick={() => onWin({ place: target, points: CHECKIN_POINTS })}>Check in</Primary>
+      </div>
+    );
+  }
   return (
-    <div className="oof-checkin">
-      <p className="oof-checkin-place">{target.name}</p>
-      <Primary onClick={() => onWin({ place: target, points: CHECKIN_POINTS })}>Check in</Primary>
-    </div>
+    <CheckinSlot place={target} why={why}>
+      {target && (
+        <Primary disabled={!here} describedBy={here ? undefined : 'oof-checkin-why'} onClick={() => onWin({ place: target, points: CHECKIN_POINTS })}>
+          Check in
+        </Primary>
+      )}
+    </CheckinSlot>
   );
+}
+
+// The line under the Check In button, in plain words (owner, 2026-12-16):
+// at the place, it says so; anywhere else, exactly why the button is off.
+// The distance is rounded (10 m, then 50 m past 200 m, then 100 m past
+// 1 km), so drift doesn't keep rewriting it.
+const roundAway = (m) => (m < 200 ? Math.max(10, Math.round(m / 10) * 10) : m < 1000 ? Math.round(m / 50) * 50 : Math.round(m / 100) * 100);
+function checkinWhy({ here, place, coords, units = 'metric', denied = false, lab = false }) {
+  if (!place) return '';
+  if (here) return SAY.checkinHere(place.name);
+  if (denied && !coords) return 'Location is off. Turn it on in Settings to check in here.';
+  const { distanceMeters: d, gpsAccuracyMeters: a } = measureCheckin(coords, place);
+  if (d == null) return `When you're at ${place.name}, you can check in here.`;
+  if (!lab && (a == null || a > maxAccuracyFor(place))) return 'Your location is too rough right now. Hold on a moment.';
+  const away = formatDistance(roundAway(d), units);
+  if (d > 1000) return `You're about ${away} away. Head there to check in.`;
+  return `You're about ${away} away. Walk a little closer to check in.`;
+}
+
+// Why CheckInButton is off at the place, in its own terms (the same tests
+// it makes: an account, Firebase, CheckInButton's checkinBlockReason), or
+// null when it works.
+function buttonBlockWhy({ target, user, firebaseEnabled, coords }) {
+  if (!firebaseEnabled) return "Checking in isn't available right now.";
+  if (!user) return 'Sign in to check in here.';
+  const hasPosition = target.lat != null && target.lng != null;
+  const reason = hasPosition ? checkinBlockReason(coords, target, { anywhere: checksInAnywhere(user) }) : null;
+  return reason ? BLOCK_MESSAGES[reason] : null;
 }
 
 // Where the check-in puts you. Onboarding's first check-in by a guest: the
@@ -220,18 +327,21 @@ export default function TripCheckinStep({
   note = () => {},
   onClose,
   onGoBack = null,
+  steady = false,
   className = '',
   titleRef,
 }) {
-  const { coords } = useGeo();
+  const { coords, error: geoError } = useGeo();
   const { units } = useUnits();
   const [win, setWin] = useState(initialWin);
   const [phase, setPhase] = useState(initialWin ? 'won' : 'go');
+  // Each phase is its own screen for the fit-to-screen net.
+  useFitPhase(`checkin-${phase}`);
   const [reviewed, setReviewed] = useState(null);
   const stops = useMemo(() => trip?.stops || [], [trip]);
   const firstStop = stops[0] || null;
   const origin = coords && Number.isFinite(coords.lat) && Number.isFinite(coords.lng) ? coords : null;
-  const route = useFirstStopRoute(origin, firstStop);
+  const route = useFirstStopRoute(origin, firstStop, steady);
   const city = cityName({ label: trip?.cityLabel || '' }) || 'your city';
   const rootClass = `oof ${className}`.trim();
   const title = first ? SAY.checkinTitle : TRIP_SAY.title;
@@ -245,14 +355,36 @@ export default function TripCheckinStep({
   // Where you can check in. Real: a trip stop you're at, else any place
   // you're at (inside its radius with a usable fix). The lab: the trip stop
   // nearest you, when inside its radius or pretending to be.
+  // Held steady (lib/steadyPresence.js): arriving takes being inside the
+  // radius with a usable fix; leaving takes a clear move away that lasts
+  // 3 s, so GPS drift never flips it.
   const tripPlaces = useMemo(() => stops.map((s) => getLandmark(s.regionId, s.id) || s), [stops]);
-  const realTarget = useMemo(() => {
-    if (mode !== 'real' || !coords) return null;
-    return (placesNearby(coords, tripPlaces, 1)[0] || placesNearby(coords, ALL_LANDMARKS, 1)[0])?.landmark || null;
-  }, [mode, coords, tripPlaces]);
   const nearest = nearestStop(stops, origin);
-  const labHere = mode === 'lab' && !!nearest && (pretendAtPlace || (nearest.meters != null && nearest.meters <= radiusFor(nearest.place)));
-  const target = mode === 'lab' ? (labHere ? nearest.place : null) : realTarget;
+  const findReal = useCallback(
+    (c) => (c ? (placesNearby(c, tripPlaces, 1)[0] || placesNearby(c, ALL_LANDMARKS, 1)[0])?.landmark || null : null),
+    [tripPlaces]
+  );
+  const findLab = (c) => {
+    const n = nearestStop(stops, c && Number.isFinite(c.lat) ? c : null);
+    if (!n) return null;
+    return pretendAtPlace || (n.meters != null && n.meters <= radiusFor(n.place)) ? n.place : null;
+  };
+  const awayLab = (c, place) => {
+    if (pretendAtPlace) return false;
+    const { distanceMeters: d } = measureCheckin(c, place);
+    return d == null || d > radiusFor(place) + LEAVE_EXTRA_METERS;
+  };
+  const presence = useSteadyPresence(coords, {
+    find: !steady ? () => null : mode === 'lab' ? findLab : findReal,
+    ...(mode === 'lab' ? { away: awayLab } : {}),
+    key: `${steady}|${mode}|${pretendAtPlace}|${stops.map((s) => s.id).join(',')}`,
+  });
+  // Elsewhere (the Itinerary +, not steady): the hard cut, as before.
+  const realTarget = useMemo(() => (mode !== 'real' || steady || !coords ? null : findReal(coords)), [mode, steady, coords, findReal]);
+  const labHere = mode === 'lab' && !steady && !!nearest && (pretendAtPlace || (nearest.meters != null && nearest.meters <= radiusFor(nearest.place)));
+  const target = steady ? presence.place : mode === 'lab' ? (labHere ? nearest.place : null) : realTarget;
+  const here = steady ? presence.here : !!target;
+  const why = checkinWhy({ here, place: target || nearest?.place || firstStop, coords, units, denied: geoError === LOCATION_DENIED_MESSAGE, lab: mode === 'lab' });
 
   const handleWin = (w) => {
     setWin(w);
@@ -351,6 +483,11 @@ export default function TripCheckinStep({
     );
   }
 
+  const meta = route && (
+    <span className="oof-stop-meta">
+      {legLabel(route.minutes, route.mode)} · {formatDistance(route.meters, units)}
+    </span>
+  );
   return (
     <div className={rootClass}>
       {top}
@@ -358,19 +495,23 @@ export default function TripCheckinStep({
         {title}
       </h1>
       <p className="oof-sub">{trip.name}</p>
-      <MaprLine>{target ? SAY.checkinHere(target.name) : first ? SAY.checkinHead(firstStop.name) : TRIP_SAY.head(firstStop.name)}</MaprLine>
-      <Suspense fallback={<div className="oof-map oof-map-loading" aria-hidden="true" />}>
-        <OnboardingFirstStopMap stops={stops} origin={origin} path={route?.path || null} />
-      </Suspense>
+      {/* Onboarding: Mapr's line stays put, and "You're at ..." is the
+          check-in's own line. Elsewhere it changes, as before. */}
+      <MaprLine>{target && !steady ? SAY.checkinHere(target.name) : first ? SAY.checkinHead(firstStop.name) : TRIP_SAY.head(firstStop.name)}</MaprLine>
+      {steady ? (
+        <LoadPiece chunk={firstStopMapChunk} boxClass="oof-map oof-map-loading" steady stops={stops} origin={origin} path={route?.path || null} />
+      ) : (
+        <Suspense fallback={<div className="oof-map oof-map-loading" aria-hidden="true" />}>
+          <OnboardingFirstStopMap stops={stops} origin={origin} path={route?.path || null} />
+        </Suspense>
+      )}
       <div className="oof-stop">
         <span className="oof-stop-num">1</span>
         <span className="oof-stop-text">
           <span className="oof-stop-name">{firstStop.name}</span>
-          {route && (
-            <span className="oof-stop-meta">
-              {legLabel(route.minutes, route.mode)} · {formatDistance(route.meters, units)}
-            </span>
-          )}
+          {/* Onboarding: its room is kept, so the time and distance arriving
+              or changing never moves anything. */}
+          {steady ? <span className="oof-stop-meta-slot">{meta}</span> : meta}
         </span>
         {onOpenDirections ? (
           <button type="button" className="oof-directions" onClick={() => onOpenDirections(trip)}>
@@ -382,7 +523,11 @@ export default function TripCheckinStep({
           </a>
         )}
       </div>
-      {mode === 'real' ? <RealCheckinAction target={target} onWin={handleWin} /> : target && <LabCheckinAction target={target} onWin={handleWin} />}
+      {mode === 'real' ? (
+        <RealCheckinAction target={target} here={here} why={why} steady={steady} onWin={handleWin} />
+      ) : (
+        (steady || target) && <LabCheckinAction target={target} here={here} why={why} steady={steady} onWin={handleWin} />
+      )}
       <div className="oof-foot">
         <GoBackRow onBack={onGoBack}>
           <Secondary onClick={() => onSkip?.(`Not there yet; ${firstStop.name} waits in the trip`)}>Not there yet</Secondary>
