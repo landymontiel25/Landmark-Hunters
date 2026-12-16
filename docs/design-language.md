@@ -539,8 +539,11 @@ tool (no magic wand, no "AI-powered" label).
   the spark, then one or two sentences, on `--nui-gold-soft` with 14 pt
   corners. One Mapr line per screen, at the top of what it is about.
 - One exception, by owner decision (2026-12-07): the trip planner's pick
-  banner ("I put the places I'd start with at the top.") shows the gold LH
-  logo instead of the spark (`MaprLine mark="logo"`).
+  banner shows the gold LH logo instead of the spark (`MaprLine mark="logo"`).
+  It says what's on top in the order shown (2026-12-16): "I put the places
+  closest to you at the top." (Near Me), "...with the most Google reviews
+  ..." (Reviews), or "I put the places I'd start with at the top." (the
+  recommended order).
 - Mapr never takes over the screen, never pops up uninvited, and never covers
   a photo.
 

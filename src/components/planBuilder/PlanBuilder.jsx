@@ -13,10 +13,11 @@ import ForwardReason from '../ForwardReason';
 import { useGeo } from '../../lib/GeoContext';
 import { usePlacePacksVersion } from '../../lib/placePacks';
 import { usePageRatings, ratingKey } from '../../lib/usePageRatings';
-import { TOP_WAIT_MS } from '../../lib/useTopRatings';
+import { TOP_WAIT_MS, useTopRatings } from '../../lib/useTopRatings';
 import { LOOKUP_DELAY_MS } from '../../lib/landmarkRatings';
 import { RATINGS_FLAGS, googleAnswerProps } from '../../lib/ratingSources';
 import { filterPicker } from '../../lib/pickerSearch';
+import { orderPicker, pageCount as pagesFor, pageNumbers, pageSlice } from '../../lib/pickerOrder';
 import { useReopenKey } from '../../lib/glassMotion';
 import { success as hapticSuccess } from '../../lib/haptics';
 import { usePulseOnChange } from '../../lib/pulse';
@@ -87,7 +88,12 @@ const PlanMap = lazy(() => import('./PlanMap'));
 const MAPR = {
   city: "Tell me where you're headed and I'll help you plan it.",
   categories: "Pick what you're into and I'll find the places that fit.",
-  pick: "I put the places I'd start with at the top.",
+  // The pick step's line says what's on top, in the order it's in.
+  pick: {
+    recommended: "I put the places I'd start with at the top.",
+    near: 'I put the places closest to you at the top.',
+    reviews: 'I put the places with the most Google reviews at the top.',
+  },
   plan: "I put your stops in an order that keeps the travel short.",
 };
 
@@ -143,41 +149,32 @@ const NEXT_WHY = {
 const START_GRACE_MS = 4000;
 
 // The pick step (owner, 2026-12-16): every landmark for the city and the
-// categories, the recommended ones first, with a search under Mapr's line
-// that narrows them by name as you type (lib/pickerSearch.js). A city can
-// have over a thousand, so the cards come PICK_PAGE at a time as you near
-// the end, and Google's line is looked up only for the cards that have come
-// near the screen, each once (usePageRatings), never the whole list. The
-// cards that come near together are one batch, and a batch's lines show
-// together (owner, 2026-12-08: not tile by tile), once every one is
-// answered or TOP_WAIT_MS has passed, as useListGoogleRatings does for a
-// whole list; after that a late answer still lands. Picks
-// are kept by id: a search never drops one, and the trip takes them in the
-// list's order, whatever was searched.
-const PICK_PAGE = 24;
-// How far ahead of the screen a card counts as near (its line is looked
-// up) and the next page is added.
-const PICK_AHEAD = '600px';
+// categories, with a search under Mapr's line that narrows them by name as
+// you type (lib/pickerSearch.js), over every page. A two-part control picks
+// the order (lib/pickerOrder.js): Near Me, nearest first from your fix (the
+// default), or Reviews, most Google reviews first (useTopRatings, the
+// Landmarks tab's Popular). With no fix, or one far from the city, Near Me
+// keeps the recommended order and a line says so; while the fix loads, the
+// recommended order and no line. A city can have over a thousand, so the
+// cards come PICK_PAGE_SIZE to a page, with numbered pages under them.
+// Google's line is looked up only for the pages you've opened, each card
+// once (usePageRatings), never the whole list. A page's cards are one batch,
+// and a batch's lines show together (owner, 2026-12-08: not tile by tile),
+// once every one is answered or TOP_WAIT_MS has passed, as
+// useListGoogleRatings does for a whole list; after that a late answer still
+// lands. Picks are kept by id: a search, an order or a page never drops one,
+// and the trip takes them in the recommended order, whatever is shown.
 // Onboarding's card photo height, the same on every phone (never scaled):
 // 3 rows of cards fit a 390x844 screen once the title scrolls away
 // (PlanBuilder.css has the sums).
 const PICK_PHOTO_H = 90;
-// No IntersectionObserver (old browsers, tests): every card shown counts as
-// near, and "Show more places" adds the next page.
-const NO_IO = typeof IntersectionObserver === 'undefined';
 const LINE_OFF = { status: 'off', google: null };
 const LINE_LOADING = { status: 'loading', google: null };
 const NO_PLACES = [];
-
-// What the pick list scrolls in: its nearest scrolling ancestor (the step's
-// body in onboarding), else the page (null).
-function scrollParent(node) {
-  for (let el = node?.parentElement; el && el !== document.body; el = el.parentElement) {
-    const { overflowY } = getComputedStyle(el);
-    if (overflowY === 'auto' || overflowY === 'scroll') return el;
-  }
-  return null;
-}
+const PICK_ORDER_LABELS = [
+  { id: 'near', label: 'Near Me' },
+  { id: 'reviews', label: 'Reviews' },
+];
 
 function ClearIcon() {
   return (
@@ -220,12 +217,17 @@ export default function PlanBuilder({
   const [startAt, setStartAt] = useState(() => kept?.startAt || null);
   // The landmark whose quick summary is open (pick step).
   const [peekId, setPeekId] = useState(null);
-  // The pick step's search (not kept: Back or Next clears it), how many
-  // pages of cards show for this list, and the cards that have come near
-  // the screen (their Google line is looked up), in batches: byId is the
-  // card's batch, batches[n] { ids, at } its cards and when they came.
+  // The pick step's search (not kept: Back or Next clears it), its order
+  // (Near Me or Reviews), the page shown of this list, and the cards whose
+  // page has been shown (their Google line is looked up), in batches: byId
+  // is the card's batch, batches[n] { ids, at } its cards and when they came.
   const [query, setQuery] = useState('');
-  const [pageCount, setPageCount] = useState({ key: '', n: 1 });
+  const [order, setOrder] = useState('near');
+  // The order shown, held once you've used the list (a page, a pick, a
+  // search), so a late fix or Google's counts landing never reshuffle it
+  // under you or send you back to page 1. Tapping an order lets go.
+  const [hold, setHold] = useState(null);
+  const [pageAt, setPageAt] = useState({ key: '', n: 1 });
   const [near, setNear] = useState(() => ({ byId: new Map(), batches: [] }));
   // The batches whose wait (TOP_WAIT_MS) ran out.
   const [lateBatches, setLateBatches] = useState(() => new Set());
@@ -255,7 +257,6 @@ export default function PlanBuilder({
   const searchRef = useRef(null);
   const bodyRef = useRef(null);
   const listRef = useRef(null);
-  const moreRef = useRef(null);
   const pickSearchRef = useRef(null);
   const mounted = useRef(false);
   // Each "Start Your Visit" (the trip is saved): the check-in step's title
@@ -293,58 +294,89 @@ export default function PlanBuilder({
   const pickedSet = useMemo(() => new Set(pickedIds), [pickedIds]);
   const picks = useMemo(() => options.filter((l) => pickedSet.has(l.id)), [options, pickedSet]);
   const peek = peekId ? options.find((l) => l.id === peekId) : null;
-  // The cards the search leaves, a page at a time (PICK_PAGE).
-  const found = useMemo(() => filterPicker(options, query), [options, query]);
-  const listKey = `${city?.id || ''}|${categoryIds.join(',')}|${query}`;
-  const pages = pageCount.key === listKey ? pageCount.n : 1;
-  const shownPicks = found.slice(0, pages * PICK_PAGE);
-  const hasMore = shownPicks.length < found.length;
-  const showMore = () => setPageCount((c) => ({ key: listKey, n: (c.key === listKey ? c.n : 1) + 1 }));
-  const shownSig = `${listKey}|${shownPicks.length}`;
-  // Cards near the screen count as near (and the next page comes) before
-  // you reach them: one observer for the cards and the end of the list.
-  useEffect(() => {
-    const list = listRef.current;
-    if (stepId !== 'pick' || NO_IO || !list) return undefined;
-    const io = new IntersectionObserver(
-      (entries) => {
-        const seen = [];
-        let end = false;
-        for (const e of entries) {
-          if (!e.isIntersecting) continue;
-          if (e.target === moreRef.current) end = true;
-          else if (e.target.dataset.pickId) seen.push(e.target.dataset.pickId);
-        }
-        if (seen.length) addNear(seen);
-        if (end) showMore();
-      },
-      { root: scrollParent(list), rootMargin: `${PICK_AHEAD} 0px` }
-    );
-    list.querySelectorAll('[data-pick-id]').forEach((n) => io.observe(n));
-    if (moreRef.current) io.observe(moreRef.current);
-    return () => io.disconnect();
-    // shownSig captures the cards shown (and showMore's list).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stepId, shownSig]);
+  const ratingsOn = (stepId === 'pick' || stepId === 'plan') && RATINGS_FLAGS.cardLine;
+  // The list's order (lib/pickerOrder.js), shown only: `picks` keep the
+  // recommended order. Near Me measures from a fix near the city (within
+  // 50 km of an option, as the plan does), kept until you've moved more
+  // than STEADY_ORIGIN_METERS and rounded, so GPS jitter never reshuffles it.
+  const nearCity = isNearTrip(coords, options);
+  const pickFix = useSteadyOrigin(stepId === 'pick' && nearCity ? coords : null, STEADY_ORIGIN_METERS);
+  const pickLat = pickFix ? roundCoord(pickFix.lat) : null;
+  const pickLng = pickFix ? roundCoord(pickFix.lng) : null;
+  // Reviews: Google's review counts for the list's first TOP_RANK_MAX, in
+  // once (all in or TOP_WAIT_MS), then fixed, so it never reshuffles under
+  // your thumb. Until then, the recommended order.
+  const top = useTopRatings(options, stepId === 'pick' && order === 'reviews' && RATINGS_FLAGS.cardLine);
+  // Signed out, Google is never asked (every answer says so), so there's
+  // nothing to sort by. Guests (anonymous accounts) are asked like anyone.
+  const signedOut = order === 'reviews' && Object.values(top.live || {}).some((x) => x?.signedOut);
+  const reviewsReady = order === 'reviews' && RATINGS_FLAGS.cardLine && top.ready && !signedOut;
+  const liveOrder = order === 'near' && pickLat != null ? 'near' : reviewsReady ? 'reviews' : 'recommended';
+  const live = { order: liveOrder, lat: pickLat, lng: pickLng, google: liveOrder === 'reviews' ? top.google : null };
+  const holdKey = `${city?.id || ''}|${categoryIds.join(',')}|${order}`;
+  const applied = hold && hold.key === holdKey ? hold : live;
+  const shownOrder = applied.order;
+  const touch = () => setHold((h) => (h && h.key === holdKey ? h : { key: holdKey, ...live }));
+  const chooseOrder = (id) => {
+    setHold(null);
+    setOrder(id);
+  };
+  const reviewCounts = applied.google;
+  const ordered = useMemo(
+    () => orderPicker(options, shownOrder, { origin: applied.lat == null ? null : { lat: applied.lat, lng: applied.lng }, google: reviewCounts }),
+    [options, shownOrder, applied.lat, applied.lng, reviewCounts]
+  );
+  // Why the list isn't in the order picked, in plain words (not Mapr's: its
+  // one line is the banner). Nothing while the fix loads.
+  const orderWhy =
+    order === 'near'
+      ? shownOrder === 'near'
+        ? ''
+        : liveOrder === 'near'
+          ? "Your location's on now. Tap Near Me to put the closest first."
+          : locating && !coords
+            ? ''
+            : coords
+              ? `You're not near ${city?.label || 'here'}, so these are in the recommended order.`
+              : "Location's off, so these are in the recommended order."
+      : signedOut
+        ? 'Sign in to sort by Google reviews, so these are in the recommended order.'
+        : shownOrder === 'reviews'
+          ? ''
+          : liveOrder === 'reviews'
+            ? "Google's review counts are in. Tap Reviews to sort by them."
+            : "Getting Google's review counts.";
+  // The cards the search leaves, in the chosen order, a page at a time
+  // (PICK_PAGE_SIZE). A new city, category, search or order starts on page 1.
+  const found = useMemo(() => filterPicker(ordered, query), [ordered, query]);
+  const listKey = `${city?.id || ''}|${categoryIds.join(',')}|${query}|${order}|${shownOrder}`;
+  const pages = pagesFor(found.length);
+  const page = pageAt.key === listKey ? Math.min(pageAt.n, pages) : 1;
+  const shownPicks = pageSlice(found, page);
+  const goPage = (n) => {
+    if (n < 1 || n > pages || n === page) return;
+    touch();
+    setPageAt({ key: listKey, n });
+    // The new page starts at its top (no animation: it just moves).
+    listRef.current?.scrollIntoView?.({ block: 'start' });
+  };
+  const shownSig = `${listKey}|${page}|${shownPicks.map((l) => l.id).join(',')}`;
   // Google's line on the cards, the quick summary and the plan's stops
-  // (owner, 2026-12-08): looked up for the picks and the cards that came
-  // near the screen, each once, the ones on screen first. The plan's stops
-  // are picks, so they cost no second call, and a search that hides a card
-  // keeps its answer. While you type, only what you stop on is looked up.
-  // Nothing is saved (the Test tab's lab mode included): the answers stay
-  // in memory.
-  // Without an observer the cards shown are the batch; the picks always
-  // count (a plan reopened with picks from far down the list).
+  // (owner, 2026-12-08): looked up for the picks and the cards of each page
+  // you open, each once. The plan's stops are picks, so they cost no second
+  // call, and a search that hides a card keeps its answer. While you type,
+  // only what you stop on is looked up. Nothing is saved (the Test tab's lab
+  // mode included): the answers stay in memory. The picks always count (a
+  // plan reopened with picks from far down the list).
   const pickSig = picks.map((l) => l.id).join('|');
   useEffect(() => {
     if (stepId !== 'pick' && stepId !== 'plan') return;
-    addNear([...(NO_IO && stepId === 'pick' ? shownPicks : []), ...picks].map((l) => l.id));
+    addNear([...(stepId === 'pick' ? shownPicks : []), ...picks].map((l) => l.id));
     // shownSig and pickSig capture the cards and the picks.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stepId, shownSig, pickSig]);
   const nearList = useMemo(() => options.filter((l) => near.byId.has(String(l.id))), [options, near]);
   const ratingList = [...picks, ...nearList.filter((l) => !pickedSet.has(l.id))];
-  const ratingsOn = (stepId === 'pick' || stepId === 'plan') && RATINGS_FLAGS.cardLine;
   const ratings = usePageRatings(ratingList, NO_PLACES, ratingsOn, { delayMs: query ? LOOKUP_DELAY_MS : 0 });
   // Each batch's wait, counted from when it came near.
   useEffect(() => {
@@ -414,6 +446,7 @@ export default function PlanBuilder({
   const goNext = () => {
     if (!canNext) return;
     setQuery('');
+    setHold(null);
     if (stepId === 'pick') setStartAt(nextStartTime());
     setStep((s) => Math.min(s + 1, PLAN_STEPS.length - 1));
   };
@@ -428,6 +461,7 @@ export default function PlanBuilder({
   };
   const goBack = () => {
     setQuery('');
+    setHold(null);
     setStep((s) => Math.max(0, s - 1));
   };
   // Go Back: the step before, or past the first one, the host's screen.
@@ -533,7 +567,7 @@ export default function PlanBuilder({
               Pick the landmarks you want to visit.
             </h1>
             <p className="pb-sub">Recommended for {where}</p>
-            <MaprLine mark="logo">{MAPR.pick}</MaprLine>
+            <MaprLine mark="logo">{MAPR.pick[shownOrder]}</MaprLine>
             {options.length > 0 && (
               <div className="pb-find" role="search">
                 <label className="visually-hidden" htmlFor="pb-find-input">
@@ -549,7 +583,10 @@ export default function PlanBuilder({
                   spellCheck={false}
                   enterKeyHint="search"
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  onChange={(e) => {
+                    touch();
+                    setQuery(e.target.value);
+                  }}
                   // Search shows as you type; Return just puts the keyboard away.
                   onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
                 />
@@ -559,6 +596,7 @@ export default function PlanBuilder({
                     className="pb-find-clear"
                     aria-label="Clear search"
                     onClick={() => {
+                      touch();
                       setQuery('');
                       pickSearchRef.current?.focus();
                     }}
@@ -567,6 +605,21 @@ export default function PlanBuilder({
                   </button>
                 )}
               </div>
+            )}
+            {/* The order: Apple's segmented control, two equal parts. */}
+            {options.length > 1 && RATINGS_FLAGS.cardLine && (
+              <div className="pb-order" role="radiogroup" aria-label="Order">
+                {PICK_ORDER_LABELS.map((o) => (
+                  <button key={o.id} type="button" role="radio" aria-checked={order === o.id} className={order === o.id ? 'is-on' : ''} onClick={() => chooseOrder(o.id)}>
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {options.length > 1 && (
+              <p className="pb-order-why" role="status">
+                {orderWhy}
+              </p>
             )}
             {/* VoiceOver hears how many places the search leaves. */}
             <p className="visually-hidden" role="status">
@@ -581,6 +634,7 @@ export default function PlanBuilder({
                   type="button"
                   className="pb-secondary pb-none-clear"
                   onClick={() => {
+                    touch();
                     setQuery('');
                     pickSearchRef.current?.focus();
                   }}
@@ -624,7 +678,10 @@ export default function PlanBuilder({
                           aria-checked={on}
                           aria-label={`Add ${l.name}`}
                           className="pb-pick-check"
-                          onClick={() => toggle(pickedIds, setPickedIds, l.id)}
+                          onClick={() => {
+                            touch();
+                            toggle(pickedIds, setPickedIds, l.id);
+                          }}
                         >
                           <span className={`pb-box ${on ? 'is-on' : ''}`} aria-hidden="true">
                             {on && <Check />}
@@ -634,11 +691,33 @@ export default function PlanBuilder({
                     );
                   })}
                 </ul>
-                {/* Comes by itself as you scroll near it; a tap works too. */}
-                {hasMore && (
-                  <button type="button" className="pb-secondary pb-more" ref={moreRef} onClick={showMore}>
-                    Show more places
-                  </button>
+                {pages > 1 && (
+                  <nav className="pb-pages" aria-label="Pages">
+                    <button type="button" className="pb-page pb-page-step" aria-label="Previous page" disabled={page === 1} onClick={() => goPage(page - 1)}>
+                      Previous
+                    </button>
+                    {pageNumbers(page, pages).map((n, i) =>
+                      n === 'gap' ? (
+                        <span key={`gap-${i}`} className="pb-page-gap" aria-hidden="true">
+                          …
+                        </span>
+                      ) : (
+                        <button
+                          key={n}
+                          type="button"
+                          className={`pb-page${n === page ? ' is-on' : ''}`}
+                          aria-label={`Page ${n}`}
+                          aria-current={n === page ? 'page' : undefined}
+                          onClick={() => goPage(n)}
+                        >
+                          {n}
+                        </button>
+                      )
+                    )}
+                    <button type="button" className="pb-page pb-page-step" aria-label="Next page" disabled={page === pages} onClick={() => goPage(page + 1)}>
+                      Next
+                    </button>
+                  </nav>
                 )}
               </>
             )}
@@ -648,7 +727,10 @@ export default function PlanBuilder({
                 landmark={peek}
                 rating={lineFor(peek)}
                 picked={pickedIds.includes(peek.id)}
-                onToggle={() => toggle(pickedIds, setPickedIds, peek.id)}
+                onToggle={() => {
+                  touch();
+                  toggle(pickedIds, setPickedIds, peek.id);
+                }}
                 onClose={() => setPeekId(null)}
               />
             )}
