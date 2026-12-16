@@ -7,8 +7,10 @@ import { useCheckIn } from '../lib/useCheckIn';
 import { useGeo } from '../lib/GeoContext';
 import { itineraryPhase, groupKey } from '../lib/itineraryStatus';
 import { getRegion } from '../data/regions';
+import { allTripLabels, groupTripName } from '../lib/tripNames';
 import {
   subscribeGroupTrip,
+  listMyGroupTrips,
   toggleGroupLandmark,
   setGroupLandmarks,
   reorderGroupLandmarks,
@@ -121,7 +123,7 @@ export default function GroupTrip() {
   // checkbox flips the instant you tap it. { [landmarkId]: true | false }
   const [pendingLandmarks, setPendingLandmarks] = useState({});
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const { trip: myTrip, setMapFocus, setMapFocusStops, setItineraryStatus } = useTrip();
+  const { trip: myTrip, setMapFocus, setMapFocusStops, setItineraryStatus, regionsWithItineraries, itineraryName } = useTrip();
   const { claimedMap, checkingIn, checkIn, firebaseEnabled } = useCheckIn();
   const { coords } = useGeo();
   const { units } = useUnits();
@@ -160,6 +162,22 @@ export default function GroupTrip() {
     );
     return unsub;
   }, [tripId, uid, attempt]);
+
+  // Your other trips, only to label this one as every list does ("Park
+  // City · Dec 16" when another trip is also "Park City"; lib/tripNames.js).
+  // Without them it shows its own name.
+  const [myGroups, setMyGroups] = useState([]);
+  useEffect(() => {
+    if (!uid) return undefined;
+    let live = true;
+    Promise.resolve()
+      .then(() => listMyGroupTrips(uid))
+      .then((all) => live && setMyGroups(Array.isArray(all) ? all : []))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [uid]);
 
   // Tapping Map from here frames this trip's city, then every stop in it.
   useEffect(() => {
@@ -330,7 +348,7 @@ export default function GroupTrip() {
         addGroupMember(trip, m.uid, m.name).then(() => {
           hapticSuccess();
           setJustInvited(m.uid);
-          toast.show(`Invited ${m.name}. They join ${trip.name} when they accept.`, { tone: 'success', durationMs: 3000 });
+          toast.show(`Invited ${m.name}. They join ${shownName} when they accept.`, { tone: 'success', durationMs: 3000 });
         }),
       toast,
       errorMessage: `Couldn't invite ${m.name || 'them'}. Try again.`,
@@ -370,20 +388,25 @@ export default function GroupTrip() {
     .sort((a, b) => (a.at < 0 ? Infinity : a.at) - (b.at < 0 ? Infinity : b.at) || a.i - b.i)
     .map((x) => x.p);
   const viewInMap = () =>
-    navigate('/', { state: { tripRoute: { name: trip.name, stops: tripStops, edit: true, ordered: true, source: { kind: 'group', tripId: trip.id, order: [...(trip.landmarkIds || [])] } } } });
+    navigate('/', { state: { tripRoute: { name: shownName, stops: tripStops, edit: true, ordered: true, source: { kind: 'group', tripId: trip.id, order: [...(trip.landmarkIds || [])] } } } });
   // Share with anyone, app or not: the route's stops in order and a Google
   // Maps link, by the phone's share sheet or copied.
   const shareTrip = () => {
     const placed = new Set(route.map((s) => s.id));
     const stops = [...route, ...tripStops.filter((s) => !placed.has(s.id))];
-    shareItinerary({ title: trip.name, text: itineraryShareText({ name: trip.name, regionName: region?.name || '', stops, mode: routeMode(stops) }), toast });
+    shareItinerary({ title: shownName, text: itineraryShareText({ name: ownName, regionName: region?.name || '', stops, mode: routeMode(stops) }), toast });
   };
+
+  // This trip's name as every list shows it, and the name you edit.
+  const ownName = groupTripName(trip);
+  const shownName =
+    allTripLabels(regionsWithItineraries(), itineraryName, [...myGroups.filter((g) => g.id !== trip.id), trip]).get(`g:${trip.id}`) || ownName;
 
   // Leave right away; the delete finishes in the background. If it's
   // refused, say so (the trip is still there) and offer to try again.
   const deleteTrip = () => {
     const id = trip.id;
-    const name = trip.name;
+    const name = shownName;
     navigate('/itinerary');
     deleteGroupTrip(id).catch((e) =>
       toast.show(friendlyError(e, `Couldn't delete ${name}. It's still there.`), {
@@ -396,7 +419,7 @@ export default function GroupTrip() {
   return (
     <div>
       {back}
-      <EditableTitle value={trip.name} onSave={rename} prefix={<span>{'\u{1F465}'}</span>} label="Rename group trip" />
+      <EditableTitle value={ownName} display={shownName} onSave={rename} prefix={<span>{'\u{1F465}'}</span>} label="Rename group trip" />
       <p className="screen-subtitle">{region?.name} — a trip you're building together</p>
       {/* The city's PDF guides (src/data/cityGuides.js); nothing when it has none. */}
       <CityGuides regionId={trip.regionId} />
@@ -449,7 +472,7 @@ export default function GroupTrip() {
         {showAdd && (
           <AddMemberSheet
             key={addSheetKey}
-            title={`Invite a friend to ${trip.name}`}
+            title={`Invite a friend to ${shownName}`}
             excludeUids={[...memberUids, ...invitedUids]}
             onPick={(m) => addMember(m)}
             onClose={() => setShowAdd(false)}
@@ -633,7 +656,7 @@ export default function GroupTrip() {
             onClick={() => {
               setItineraryStatus(groupKey(trip.id), past ? 'current' : 'past');
               writePersisted('itinerary.tab', past ? 'current' : 'past');
-              toast.show(`Moved ${trip.name} to ${past ? 'Current' : 'Past'}.`, { tone: 'success' });
+              toast.show(`Moved ${shownName} to ${past ? 'Current' : 'Past'}.`, { tone: 'success' });
               navigate('/itinerary');
             }}
           >
@@ -653,7 +676,7 @@ export default function GroupTrip() {
           <div className="modal-card" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
             <h3 style={{ marginTop: 0 }}>Remove this stop?</h3>
             <p className="screen-subtitle" style={{ marginTop: 0 }}>
-              Take <strong>{pendingRemove.name}</strong> off your {trip.name} itinerary? You can always add it back later.
+              Take <strong>{pendingRemove.name}</strong> off your {shownName} itinerary? You can always add it back later.
             </p>
             <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
               <button className="btn btn-ghost btn-block" onClick={() => setPendingRemove(null)}>
@@ -678,7 +701,7 @@ export default function GroupTrip() {
           <div className="modal-card" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
             <h3 style={{ marginTop: 0 }}>{'\u{1F5D1}\u{FE0F}'} Delete this group trip?</h3>
             <p className="screen-subtitle" style={{ marginTop: 0 }}>
-              <strong>{trip.name}</strong> will be deleted for everyone in it. This can't be undone.
+              <strong>{shownName}</strong> will be deleted for everyone in it. This can't be undone.
             </p>
             <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
               <button className="btn btn-ghost btn-block" onClick={() => setConfirmDelete(false)}>

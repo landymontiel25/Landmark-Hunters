@@ -269,7 +269,7 @@ describe('PlanBuilder', () => {
     await click(start);
     expect(onStart).toHaveBeenCalledTimes(1);
     const trip = onStart.mock.calls[0][0];
-    expect(trip).toMatchObject({ cityId: 'miami', regionId: 'miami', cityLabel: 'Miami', name: 'Your First Trip · Miami' });
+    expect(trip).toMatchObject({ cityId: 'miami', regionId: 'miami', cityLabel: 'Miami', name: 'Miami' });
     expect(trip.categoryIds).toHaveLength(1);
     expect(trip.stops).toHaveLength(2);
     expect(trip.schedule).toHaveLength(2);
@@ -278,12 +278,12 @@ describe('PlanBuilder', () => {
     for (const s of trip.stops) expect(Object.keys(s).sort()).toEqual(['id', 'image', 'lat', 'lng', 'name', 'regionId', 'typicalMinutes']);
   });
 
-  it('in the itinerary the plan is called "{city} trip"', async () => {
+  it('in the itinerary the plan is headed "{city} trip" and the trip is named for the city', async () => {
     const { onStart } = await render({ mode: 'itinerary' });
     await toPlan();
     expect(title()).toBe('Miami trip');
     await click([...container.querySelectorAll('button')].find((b) => b.textContent === 'Start Your Visit'));
-    expect(onStart.mock.calls[0][0].name).toBe('Miami trip');
+    expect(onStart.mock.calls[0][0].name).toBe('Miami');
   });
 
   it('opens on categories for an initial city, and Close calls onClose', async () => {

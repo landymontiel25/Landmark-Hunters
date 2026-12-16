@@ -98,7 +98,9 @@ describe('GroupTrip renders without crashing on real-world trip shapes', () => {
 
   it('a normal, fully-formed trip', async () => {
     const el = await renderWith({ ...base, landmarkIds: [], places: [] });
-    expect(el.textContent).toContain('Villanova University Trip');
+    // An app-made name ("<region> Trip") shows as the city (lib/tripNames.js).
+    expect(el.textContent).toContain('Villanova');
+    expect(el.textContent).not.toContain('Villanova University Trip');
   });
 
   it('landmarkIds missing entirely (a doc that predates the field, or a partial write)', async () => {

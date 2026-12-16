@@ -10,6 +10,7 @@ import {
   setGroupLandmarks,
 } from './groupTrips';
 import { findUserByUsername } from './friends';
+import { allTripLabels, autoTripName, autoTripNameFor, groupTripName } from './tripNames';
 import { friendlyError } from './friendlyError';
 import { createLandmarkFromPlace } from './placeLandmarks';
 import { searchPlaces, getPlaceDetails, makeSessionToken } from './places';
@@ -63,7 +64,7 @@ function soloName(ctx, regionId) {
 }
 function rename(ctx, regionId, name) {
   ctx.tripApi.renameItinerary(regionId, name);
-  ctx.session.names[regionId] = name || getRegion(regionId)?.name;
+  ctx.session.names[regionId] = name || autoTripNameFor(regionId);
 }
 
 function confirmNew(regionId, stopName, newName) {
@@ -106,17 +107,34 @@ function resolveStop(ref, conversationStops) {
   return l ? { kind: 'landmark', regionId: l.regionId, id: l.id, name: l.name } : null;
 }
 
+// By id, then by the name the Itinerary shows ("Park City · Dec 16",
+// lib/tripNames.js), then by a plain name: a trip's own name, its old
+// stored one ("Villanova University Trip") or its city. A plain name two
+// trips share ("Park City" for a solo and a group trip) means the solo one.
 function findItinerary(ref, ctx) {
   const r = String(ref || '').trim();
   if (!r || r === 'new') return null;
-  const group = ctx.groupTrips.find((g) => g.id === r || norm(g.name) === norm(r));
-  if (group) return { kind: 'group', trip: group, name: group.name, regionId: group.regionId };
+  const groups = ctx.groupTrips || [];
   const soloIds = [...new Set([...ctx.tripApi.regionsWithItineraries(), ...ctx.session.created])];
-  const soloId =
-    soloIds.find((id) => id === r) ||
-    soloIds.find((id) => norm(soloName(ctx, id)) === norm(r) || norm(getRegion(id)?.name) === norm(r));
-  if (soloId) return { kind: 'solo', regionId: soloId, name: soloName(ctx, soloId) };
-  return null;
+  // name: the trip as every list shows it, for Mapr's replies.
+  const labels = allTripLabels(soloIds, (id) => soloName(ctx, id), groups);
+  const asGroup = (g) => ({ kind: 'group', trip: g, name: labels.get(`g:${g.id}`) || groupTripName(g), regionId: g.regionId });
+  const asSolo = (id) => ({ kind: 'solo', regionId: id, name: labels.get(`s:${id}`) || soloName(ctx, id) });
+  const byIdGroup = groups.find((g) => g.id === r);
+  if (byIdGroup) return asGroup(byIdGroup);
+  if (soloIds.includes(r)) return asSolo(r);
+  const want = norm(r);
+  const labelled = [...labels].filter(([, label]) => norm(label) === want).map(([key]) => key);
+  if (labelled.length === 1) {
+    const [kind, id] = [labelled[0].slice(0, 1), labelled[0].slice(2)];
+    if (kind === 's') return asSolo(id);
+    const g = groups.find((x) => x.id === id);
+    if (g) return asGroup(g);
+  }
+  const soloId = soloIds.find((id) => norm(soloName(ctx, id)) === want || norm(getRegion(id)?.name) === want);
+  if (soloId) return asSolo(soloId);
+  const group = groups.find((g) => norm(g.name) === want || norm(groupTripName(g)) === want);
+  return group ? asGroup(group) : null;
 }
 
 // Throws a plain-language Error (never the raw "No match"/"No coordinates"
@@ -156,12 +174,12 @@ async function addStop(action, ctx) {
     const trip = target.trip;
     if (stop.kind === 'landmark') {
       if (stop.regionId !== trip.regionId) {
-        return { ok: false, text: `${stop.name} is in ${getRegion(stop.regionId)?.name}, but ${trip.name} is for ${getRegion(trip.regionId)?.name}.` };
+        return { ok: false, text: `${stop.name} is in ${getRegion(stop.regionId)?.name}, but ${target.name} is for ${getRegion(trip.regionId)?.name}.` };
       }
       await setGroupLandmarks(trip, [stop.id], true);
       return {
         ok: true,
-        text: `Added ${stop.name} to ${trip.name}.`,
+        text: `Added ${stop.name} to ${target.name}.`,
         undo: () => setGroupLandmarks(trip, [stop.id], false),
         link: groupLink(trip.id),
       };
@@ -170,7 +188,7 @@ async function addStop(action, ctx) {
     await addGroupPlace(trip, place);
     return {
       ok: true,
-      text: `Added ${stop.name} to ${trip.name}.`,
+      text: `Added ${stop.name} to ${target.name}.`,
       undo: () => removeGroupPlace({ ...trip, places: [...(trip.places || []), place] }, place.id),
       link: groupLink(trip.id),
     };
@@ -233,14 +251,14 @@ async function removeStop(action, ctx) {
     const trip = target.trip;
     if (stop?.kind === 'landmark' && (trip.landmarkIds || []).includes(stop.id)) {
       await setGroupLandmarks(trip, [stop.id], false);
-      return { ok: true, text: `Removed ${stop.name} from ${trip.name}.`, undo: () => setGroupLandmarks(trip, [stop.id], true), link: groupLink(trip.id) };
+      return { ok: true, text: `Removed ${stop.name} from ${target.name}.`, undo: () => setGroupLandmarks(trip, [stop.id], true), link: groupLink(trip.id) };
     }
     const place = n ? (trip.places || []).find((p) => norm(p.name) === n || norm(p.name).includes(n)) : null;
     if (place) {
       await removeGroupPlace(trip, place.id);
-      return { ok: true, text: `Removed ${place.name} from ${trip.name}.`, undo: () => addGroupPlace({ ...trip, places: [] }, place), link: groupLink(trip.id) };
+      return { ok: true, text: `Removed ${place.name} from ${target.name}.`, undo: () => addGroupPlace({ ...trip, places: [] }, place), link: groupLink(trip.id) };
     }
-    return { ok: false, text: `"${action.stop}" isn't on ${trip.name}.` };
+    return { ok: false, text: `"${action.stop}" isn't on ${target.name}.` };
   }
   const regionIds = target ? [target.regionId] : ctx.tripApi.regionsWithItineraries();
   for (const regionId of regionIds) {
@@ -259,7 +277,8 @@ async function removeStop(action, ctx) {
 
 async function createItinerary(action, ctx) {
   const regionId = getRegion(action.city) ? action.city : null;
-  const name = String(action.name || '').trim().slice(0, 80) || (regionId && `${getRegion(regionId).name} Trip`);
+  // No name given: the city's (lib/tripNames.js).
+  const name = String(action.name || '').trim().slice(0, 80) || (regionId && autoTripName(getRegion(regionId)));
   if (!regionId) return { ok: false, text: 'Which city is this itinerary for?' };
   if (action.group) {
     if (!ctx.user) return { ok: false, text: 'Sign in to create a group itinerary.' };
@@ -292,7 +311,7 @@ async function renameItin(action, ctx) {
     const old = target.trip.name;
     await renameGroupTrip(target.trip, name);
     ctx.onGroupsChanged?.();
-    return { ok: true, text: `Renamed ${old} to ${name}.`, undo: () => renameGroupTrip({ ...target.trip, name }, old).then(() => ctx.onGroupsChanged?.()), link: groupLink(target.trip.id) };
+    return { ok: true, text: `Renamed ${target.name} to ${name}.`, undo: () => renameGroupTrip({ ...target.trip, name }, old).then(() => ctx.onGroupsChanged?.()), link: groupLink(target.trip.id) };
   }
   const old = ctx.trip.itineraryNames?.[target.regionId] || '';
   rename(ctx, target.regionId, name);
@@ -315,12 +334,13 @@ async function addMember(action, ctx) {
     ctx.onGroupsChanged?.();
     return { ok: true, text: `Invited ${member.name} to ${target.name}. They join when they accept.`, link: groupLink(target.trip.id) };
   }
-  // Solo -> group trip with the same name, stops and places.
+  // Solo -> group trip with the same name (its own, not the label with a
+  // date or number), stops and places.
   const regionId = target.regionId;
   const id = await createGroupTrip({
     ownerUid: ctx.user.uid,
     ownerName: ctx.ownerName,
-    name: target.name,
+    name: soloName(ctx, regionId),
     regionId,
     // Only catalog stops: the saved order can also hold Mapr-found places' ids.
     landmarkIds: ctx.tripApi
@@ -425,10 +445,12 @@ export async function retryMaprAction(action, baseCtx, { allowCreate = false } =
 // What Mapr is told about your itineraries, so "add it to my itinerary"
 // and "rename my Philly trip" can point at the right one.
 export function itinerarySummary(trip, tripApi, groupTrips) {
+  // The names as the Itinerary shows them (lib/tripNames.js).
+  const labels = allTripLabels(tripApi.regionsWithItineraries(), tripApi.itineraryName, groupTrips || []);
   const solo = tripApi.regionsWithItineraries().map((regionId) => ({
     kind: 'solo',
     ref: regionId,
-    name: tripApi.itineraryName(regionId),
+    name: labels.get(`s:${regionId}`) || tripApi.itineraryName(regionId),
     city: getRegion(regionId)?.name || regionId,
     stops: [
       ...tripApi.getRegionSelection(regionId).map((id) => ALL_LANDMARKS.find((l) => l.regionId === regionId && l.id === id)?.name).filter(Boolean),
@@ -438,7 +460,7 @@ export function itinerarySummary(trip, tripApi, groupTrips) {
   const groups = groupTrips.map((g) => ({
     kind: 'group',
     ref: g.id,
-    name: g.name,
+    name: labels.get(`g:${g.id}`) || groupTripName(g),
     city: getRegion(g.regionId)?.name || g.regionId,
     members: Object.values(g.memberNames || {}).map((n) => n || 'A traveler').slice(0, 10),
     stops: [

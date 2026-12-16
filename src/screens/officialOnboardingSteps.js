@@ -10,6 +10,7 @@ import { distanceMeters } from '../lib/geo';
 import { roadMeters } from '../lib/onboardingRoutes';
 import { SWIPE_DELTAS } from '../lib/onboardingCards';
 import { POINTS_PER_CHECKIN } from '../lib/checkinPoints';
+import { CITIES } from '../data/planCities';
 
 // The owner's steps in order, three acts (owner, 2026-11-11). Steps 2 to 5
 // are the trip plan builder's four screens (owner's dad's design,
@@ -74,15 +75,8 @@ export function resumeStep(progress, steps) {
 
 export const CHECKIN_POINTS = POINTS_PER_CHECKIN;
 
-// The city picker. `regions` are the app cities a pick covers.
-export const CITIES = [
-  { id: 'miami', label: 'Miami', regions: ['miami'] },
-  { id: 'philly', label: 'Villanova / Philly', regions: ['villanova', 'philly'] },
-  { id: 'milan', label: 'Milan / Monza', regions: ['milan'] },
-  { id: 'lake-como', label: 'Lake Como', regions: ['lake-como'] },
-  { id: 'abacos', label: 'Abacos', regions: ['abacos'] },
-  { id: 'park-city', label: 'Park City', regions: ['park-city'] },
-];
+// The city picker (data/planCities.js). `regions` are the app cities a pick covers.
+export { CITIES };
 const LISTED = new Set(CITIES.flatMap((c) => c.regions));
 export const OTHER_CITIES = PICKABLE_REGIONS.filter((r) => !LISTED.has(r.id)).map((r) => ({ id: r.id, label: r.city || r.name, regions: [r.id] }));
 export const cityById = (id) => CITIES.find((c) => c.id === id) || OTHER_CITIES.find((c) => c.id === id) || null;

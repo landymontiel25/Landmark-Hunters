@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { migrateInterests, getRegion, canonicalLandmarkId, canonicalRegionId } from '../data/regions';
+import { migrateInterests, canonicalLandmarkId, canonicalRegionId } from '../data/regions';
 import { nearestRegionId } from './geo';
+import { TRIP_NAMES_VERSION, autoTripNameFor, migrateItineraryNames } from './tripNames';
 
 const STORAGE_KEY = 'landmarkhunters.trip.v1';
 
@@ -48,8 +49,14 @@ const DEFAULT_TRIP = {
   deselectedCustomInterests: [],
   byRegion: {}, // { [regionId]: string[] of landmark ids } — one itinerary per city
   // { [regionId]: string } -- a name you gave that city's itinerary
-  // ("Villanova Visit Weekend"); falls back to the city's own name.
+  // ("Villanova Visit Weekend"); falls back to its automatic name, the
+  // city's name (lib/tripNames.js). An automatic name is only stored for an
+  // empty itinerary, which exists by its name alone.
   itineraryNames: {},
+  // Which trip-name rule itineraryNames was last migrated to
+  // (lib/tripNames.js): the move to city names runs once, so a name you
+  // give a trip later, even "Park City Trip", stays. New saves start on it.
+  namesV: TRIP_NAMES_VERSION,
   // { [regionId]: place[] } -- real places Mapr found on the web (not in the
   // catalog) that you added to that city's itinerary:
   // { id, name, address, lat, lng, url }
@@ -96,8 +103,22 @@ function loadTrip() {
         Array.isArray(ids) ? [...new Set(ids.map((id) => canonicalLandmarkId(id, region)))] : ids,
       ])
     );
-    t.itineraryNames = mergeRegions(t.itineraryNames, (a) => a);
     t.placesByRegion = mergeRegions(t.placesByRegion, (a, b) => (Array.isArray(a) && Array.isArray(b) ? [...a, ...b] : a));
+    const names = parsed.itineraryNames && typeof parsed.itineraryNames === 'object' && !Array.isArray(parsed.itineraryNames) ? parsed.itineraryNames : {};
+    t.itineraryNames = mergeRegions(
+      Object.fromEntries(Object.entries(names).filter(([, n]) => typeof n === 'string' && n.trim())),
+      (a) => a
+    );
+    // Once, for a save from before city names (no namesV): names the app
+    // made ("Your First Trip · Park City", "Park City trip") go, so they
+    // show the city's name; your own renames stay.
+    if (!(Number(parsed.namesV) >= TRIP_NAMES_VERSION)) {
+      t.itineraryNames = migrateItineraryNames(
+        t.itineraryNames,
+        (r) => t.byRegion[r]?.length > 0 || t.placesByRegion[r]?.length > 0
+      );
+    }
+    t.namesV = TRIP_NAMES_VERSION;
     t.itineraryStatus = mergeRegions(t.itineraryStatus, (a) => a);
     t.startsByRegion = mergeRegions(t.startsByRegion, (a) => a);
     t.savedForLater = (Array.isArray(t.savedForLater) ? t.savedForLater : [])
@@ -366,7 +387,7 @@ export function TripProvider({ children }) {
       (r) => trip.byRegion[r]?.length || trip.placesByRegion[r]?.length || trip.itineraryNames[r]
     );
 
-  const itineraryName = (regionId) => trip.itineraryNames[regionId] || getRegion(regionId)?.name || 'Itinerary';
+  const itineraryName = (regionId) => trip.itineraryNames[regionId] || autoTripNameFor(regionId) || 'Itinerary';
 
   const resetTrip = () => setTrip(DEFAULT_TRIP);
 

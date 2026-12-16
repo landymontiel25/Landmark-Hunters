@@ -160,6 +160,46 @@ describe('Mapr actions', () => {
     expect(addGroupMember).toHaveBeenCalledWith(group, 'u-orlando', 'orlando');
   });
 
+  // Trip names (lib/tripNames.js): a solo and a group trip can both be
+  // "Park City"; the group one is "Park City · Dec 16" in every list.
+  describe('finding an itinerary by its name', () => {
+    const pcLandmark = ALL_LANDMARKS.find((l) => l.regionId === 'park-city');
+    const pcGroup = { id: 'g-pc', name: 'Park City Trip', regionId: 'park-city', landmarkIds: [], memberUids: ['me'], createdAt: new Date(2026, 11, 16, 12) };
+    const soloPc = () => {
+      t.api.addLandmark(ALL_LANDMARKS.filter((l) => l.regionId === 'park-city')[1].id, 'park-city');
+      t.api.renameItinerary('park-city', 'Park City');
+    };
+
+    it('a plain name a solo and a group trip share means the solo one', async () => {
+      soloPc();
+      const [r] = await runMaprActions([{ type: 'add_stop', stop: `park-city/${pcLandmark.id}`, itinerary: 'Park City' }], ctx({ groupTrips: [pcGroup] }));
+      expect(r.ok).toBe(true);
+      expect(t.trip.byRegion['park-city']).toContain(pcLandmark.id);
+      expect(setGroupLandmarks).not.toHaveBeenCalled();
+    });
+
+    it('the name with its date finds the group trip', async () => {
+      soloPc();
+      const [r] = await runMaprActions([{ type: 'add_stop', stop: `park-city/${pcLandmark.id}`, itinerary: 'Park City · Dec 16' }], ctx({ groupTrips: [pcGroup] }));
+      expect(r.ok).toBe(true);
+      expect(setGroupLandmarks).toHaveBeenCalledWith(pcGroup, [pcLandmark.id], true);
+      expect(t.trip.byRegion['park-city']).not.toContain(pcLandmark.id);
+    });
+
+    it('a group trip is still found by its old stored name', async () => {
+      const group = { id: 'g-v', name: 'Villanova University Trip', regionId: 'villanova', landmarkIds: [], memberUids: ['me'] };
+      const [r] = await runMaprActions([{ type: 'add_member', itinerary: 'Villanova University Trip', username: 'orlando' }], ctx({ groupTrips: [group] }));
+      expect(r.ok).toBe(true);
+      expect(addGroupMember).toHaveBeenCalledWith(group, 'u-orlando', 'orlando');
+    });
+
+    it('a group trip alone is found by its city name too', async () => {
+      const [r] = await runMaprActions([{ type: 'add_stop', stop: `park-city/${pcLandmark.id}`, itinerary: 'Park City' }], ctx({ groupTrips: [pcGroup] }));
+      expect(r.ok).toBe(true);
+      expect(setGroupLandmarks).toHaveBeenCalledWith(pcGroup, [pcLandmark.id], true);
+    });
+  });
+
   it('reports an unknown username instead of failing silently', async () => {
     const group = { id: 'g1', name: 'Crew Trip', regionId: 'miami', landmarkIds: [], memberUids: ['me'] };
     const [r] = await runMaprActions([{ type: 'add_member', itinerary: 'g1', username: 'ghost' }], ctx({ groupTrips: [group] }));

@@ -80,7 +80,7 @@ const TRIP = {
   cityId: 'miami',
   regionId: 'miami',
   cityLabel: 'Miami',
-  name: 'Your First Trip · Miami',
+  name: 'Miami',
   categoryIds: ['food', 'parks-nature'],
   stops: [
     { id: 'stop-a', regionId: 'miami', name: 'Stop A', lat: 25.7617, lng: -80.1918, image: null, typicalMinutes: 45 },
@@ -490,14 +490,15 @@ describe('Onboarding: the planner-first flow (real)', () => {
     const el = await renderFlow({ profile, isNew: true });
     await toCheckin(el);
     expect(tripActions.setRegionSelection).toHaveBeenCalledWith('miami', ['stop-a', 'stop-b']);
-    expect(tripActions.renameItinerary).toHaveBeenCalledWith('miami', 'Your First Trip · Miami');
+    // The trip's name is the city's, which is never stored (lib/tripNames.js).
+    expect(tripActions.renameItinerary).toHaveBeenCalledWith('miami', '');
     // Adds only: food was already saved, so only parks-nature is toggled.
     expect(tripActions.toggleSavedInterest.mock.calls).toEqual([['parks-nature']]);
     expect(saved.categories).toHaveBeenCalledWith('u', profile, ['food', 'parks-nature']);
     // Only planned, not visited: Mapr reads onboarding places as known visits.
     expect(saved.places).not.toHaveBeenCalled();
     // The trip rides along in the saved progress, so a restart resumes on it.
-    expect(saved.progress.mock.calls.some(([, p]) => p.step === 'checkin' && p.trip?.name === 'Your First Trip · Miami')).toBe(true);
+    expect(saved.progress.mock.calls.some(([, p]) => p.step === 'checkin' && p.trip?.name === 'Miami')).toBe(true);
     expect(el.textContent).toContain('Your first check-in');
   });
 
@@ -639,11 +640,11 @@ describe('Onboarding: the planner-first flow (real)', () => {
     expect(el.querySelector('.oof-win-place').textContent).toBe(place.name);
   });
 
-  it('the summary: "We built your day", the trip named "Your First Trip · Miami", its stops and times', async () => {
+  it('the summary: "We built your day", the trip named "Miami", its stops and times', async () => {
     const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
     await toCheckin(el);
     await click(button(el, 'Not there yet'));
-    expect(el.querySelector('.oof-title').textContent).toBe('Your First Trip · Miami');
+    expect(el.querySelector('.oof-title').textContent).toBe('Miami');
     expect(el.textContent).toContain("We built your Miami day around you. It's in your Itinerary, stop by stop.");
     expect(el.textContent).not.toMatch(/\bI built\b|Your Mapr Pick/);
     expect([...el.querySelectorAll('.oof-stops .oof-stop-name')].map((n) => n.textContent)).toEqual(['Stop A', 'Stop B']);
@@ -926,7 +927,7 @@ describe('Onboarding: resuming and finishing', () => {
 
   it('resumes at the saved step, with the saved trip', async () => {
     const el = await renderFlow({ profile: { onboardingSource: 'signup', onboardingProgress: { version: ONBOARDING_VERSION, step: 'commit', trip: TRIP } }, isNew: true });
-    expect(el.querySelector('.oof-title').textContent).toBe('Your First Trip · Miami');
+    expect(el.querySelector('.oof-title').textContent).toBe('Miami');
   });
 
   it('a saved check-in step without a trip starts the planner again', async () => {
@@ -1145,7 +1146,7 @@ describe('Onboarding: Mapr Pro screens', () => {
       cityId: 'miami',
       regionId: 'miami',
       cityLabel: 'Miami',
-      name: 'Your First Trip · Miami',
+      name: 'Miami',
       categoryIds: [],
       stops: [{ id: 'a', regionId: 'miami', name: 'A' }],
       schedule: [{ id: 'a', start: '2026-12-10T14:00:00.000Z', startLabel: '2:00 PM', minutes: 45 }],
@@ -2077,7 +2078,7 @@ describe('Onboarding: Go Back (owner, 2026-12-11)', () => {
   // added comes off, after a restart too (the progress keeps it).
   describe('re-planning after Go Back from the check-in', () => {
     const stop = (id, regionId = 'miami') => ({ ...TRIP.stops[0], id, regionId, name: id });
-    const tripWith = (stops, cityLabel = 'Miami') => ({ ...TRIP, regionId: stops[0].regionId, cityId: stops[0].regionId, cityLabel, name: `Your First Trip · ${cityLabel}`, stops, schedule: stops.map((x) => ({ ...TRIP.schedule[0], id: x.id })) });
+    const tripWith = (stops, cityLabel = 'Miami') => ({ ...TRIP, regionId: stops[0].regionId, cityId: stops[0].regionId, cityLabel, name: cityLabel, stops, schedule: stops.map((x) => ({ ...TRIP.schedule[0], id: x.id })) });
     // The Itinerary, live: the flow's writes land in it.
     const liveItinerary = (byRegion = {}, itineraryNames = {}) => {
       tripActions.setRegionSelection.mockImplementation((r, ids) => {
@@ -2120,12 +2121,12 @@ describe('Onboarding: Go Back (owner, 2026-12-11)', () => {
       const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true, itinerary: { ...itinerary } });
       await toCheckin(el);
       expect(itinerary.byRegion.miami).toEqual(['stop-a', 'stop-b']);
-      expect(itinerary.itineraryNames.miami).toBe('Your First Trip · Miami');
+      expect(itinerary.itineraryNames.miami).toBeUndefined();
       await click(goBack(el));
       plannerTrip.current = tripWith([stop('p1', 'philly')], 'Villanova / Philly');
       await click(button(el, 'Start Your Visit'));
       expect(itinerary.byRegion).toEqual({ philly: ['p1'] });
-      expect(itinerary.itineraryNames).toEqual({ philly: 'Your First Trip · Villanova / Philly' });
+      expect(itinerary.itineraryNames).toEqual({});
       expect(savedItinerary()).toEqual({ added: [{ regionId: 'philly', ids: ['p1'] }], named: ['philly'] });
       await click(button(el, 'Not there yet'));
       expect(el.textContent).not.toContain('I added its stops');
