@@ -26,6 +26,9 @@ const click = (el) => act(async () => el.click());
 const buttons = (el) => [...el.querySelectorAll('button')];
 const primary = (el) => el.querySelector('button.btn-primary');
 const say = (el) => el.querySelector('.mapr-bubble').textContent;
+// No page dots: the pitch doesn't swipe, so dots would promise a gesture
+// that isn't there.
+const noDots = (el) => !el.querySelector('.onb-pitch-dots, .onb-pitch-dot') && ![...el.querySelectorAll('[aria-label]')].some((n) => /Page \d+ of \d+/.test(n.getAttribute('aria-label')));
 const account = (el) => buttons(el).find((b) => b.textContent === 'I already have an account');
 
 describe('OnboardingPitch', () => {
@@ -43,14 +46,14 @@ describe('OnboardingPitch', () => {
     expect(say(el)).toBe(PITCH_SCREENS[0].say);
     expect(el.querySelector('.tbay')).toBeNull();
     expect(el.querySelector('img.oo-intro-img.photo').getAttribute('src')).toBe(PITCH_SCREENS[0].image);
-    expect(el.querySelector('.onb-pitch-dots').getAttribute('aria-label')).toBe('Page 1 of 3');
+    expect(noDots(el)).toBe(true);
     expect(primary(el).textContent).toBe('Next \u{2192}');
     await click(primary(el));
     // Screen 2: Mapr's intro, the vector scene.
     expect(say(el)).toBe(PITCH_SCREENS[1].say);
     expect(el.querySelector('.tbay')).toBeTruthy();
     expect(el.querySelector('img.oo-intro-img')).toBeNull();
-    expect(el.querySelector('.onb-pitch-dots').getAttribute('aria-label')).toBe('Page 2 of 3');
+    expect(noDots(el)).toBe(true);
     expect(primary(el).textContent).toBe('Next \u{2192}');
     expect(onDone).not.toHaveBeenCalled();
     await click(primary(el));
@@ -60,11 +63,27 @@ describe('OnboardingPitch', () => {
     expect(el.querySelectorAll('.oo-you-are-here')).toHaveLength(1);
     // Four stops, numbered 1 to 4 (owner, 2026-12-11).
     expect([...el.querySelectorAll('.oo-intro-map .intro-map-pin-num')].map((n) => n.textContent)).toEqual(['1', '2', '3', '4']);
-    expect(el.querySelector('.onb-pitch-dots').getAttribute('aria-label')).toBe('Page 3 of 3');
+    expect(noDots(el)).toBe(true);
     expect(primary(el).textContent).toBe("Let's build my day \u{2192}");
     expect(onDone).not.toHaveBeenCalled();
     await click(primary(el));
     expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('Go Back steps back through the three screens, with no page dots on any', async () => {
+    const el = await render({ onDone: () => {}, initialScreen: 2 });
+    const back = () => el.querySelector('button.go-back');
+    expect(say(el)).toBe(PITCH_SCREENS[2].say);
+    expect(noDots(el)).toBe(true);
+    await click(back());
+    expect(say(el)).toBe(PITCH_SCREENS[1].say);
+    expect(el.querySelector('.tbay')).toBeTruthy();
+    expect(noDots(el)).toBe(true);
+    await click(back());
+    expect(say(el)).toBe(PITCH_SCREENS[0].say);
+    expect(el.querySelector('img.oo-intro-img.photo')).toBeTruthy();
+    expect(noDots(el)).toBe(true);
+    expect(back()).toBeFalsy();
   });
 
   it("starts loading screen 3's road routes on screen 1, before the map shows", async () => {

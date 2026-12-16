@@ -1,6 +1,6 @@
 /* The onboarding pitch (OnboardingPitch.jsx): Mapr's line, the picture edge
    to edge in a squircle card (the page's own white in light mode, black in
-   dark, from the theme tokens), page dots and Next. The photo and map
+   dark, from the theme tokens), and Next. The photo and map
    inside use .oo-intro-img and .oo-intro-map (styles/ux-3.css). */
 .onb-pitch {
   max-width: 420px;
@@ -28,29 +28,10 @@
   }
 }
 
-/* iOS-style page dots: the current page solid, the others faint. */
-.onb-pitch-dots {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin: 0 0 16px;
-}
-.onb-pitch-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
-  color: var(--text-primary, #0a0a0a);
-  opacity: 0.25;
-}
-.onb-pitch-dot.on {
-  opacity: 1;
-}
-
 /* One phone screen, no scrolling (owner, 2026-12-08). Where the flow runs
    full screen (the real route, and the Test tab's Full screen) the pitch is
    a column no taller than the screen less the page's own chrome. Mapr's
-   line, the dots, Next and the account link keep their size; the picture
+   line, Next and the account link keep their size; the picture
    card gives up height first, so Next always shows. On a tall phone
    nothing changes. */
 /* The room is --oo-avail-h: the screen less the page's edges, worked out
