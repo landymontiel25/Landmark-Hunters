@@ -43,7 +43,11 @@ import { markPhotoSeen, revealPhoto, watchForReveal } from '../lib/maskReveal';
 // named in its alt text, so it never passes for the run.
 // The first time a photo loads on screen it wipes in from the top
 // (maskReveal.js, 260 ms); a swap keeps its crossfade, and a photo that
-// loads off screen just appears.
+// loads off screen just appears. reveal={false}: no wipe, the photo just
+// appears (the planner's city tiles, 2026-12-16: small, cached covers).
+// storedOnly: only the stored photos, never Google's (the city tiles'
+// covers ship with the app): no 12 s stall timeout, no Google lookup, and if
+// every stored photo errors, the loading tint stays (never "No photo yet").
 export default function LandmarkThumb(props) {
   if (!isPermanentlyClosed(props.landmark)) return <Thumb {...props} />;
   return (
@@ -59,7 +63,7 @@ const STUCK_MS = 12000;
 // No IntersectionObserver (old browsers, tests): every photo counts as on screen.
 const NO_IO = typeof IntersectionObserver === 'undefined';
 
-function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 'strip', priority = false }) {
+function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 'strip', priority = false, reveal = true, storedOnly = false }) {
   const attempts = usePhotoAttempts();
   const [loaded, setLoaded] = useState(null);
   const [imgNode, setImgNode] = useState(null);
@@ -77,7 +81,7 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
   // (docs/photos.md). Since 2026-11-15 also when every stored photo failed,
   // not only when there are none: no landmark is left on a placeholder when
   // Google has a photo.
-  const place = usePlacePhoto(source, { enabled: !image });
+  const place = usePlacePhoto(source, { enabled: !image && !storedOnly });
   // The tile's photo is also the hint that moves its lookup up the queue.
   useEffect(() => {
     if (imgNode) place.ref?.(imgNode);
@@ -113,7 +117,7 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
   // Stadium all have photos). A first-screen photo (priority) loads at once,
   // so its timer starts at once too.
   useEffect(() => {
-    if (!imgNode || !watched || NO_IO || priority) return undefined;
+    if (!imgNode || !watched || NO_IO || priority || storedOnly) return undefined;
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
@@ -125,24 +129,25 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
     );
     io.observe(imgNode);
     return () => io.disconnect();
-  }, [imgNode, watched, priority]);
+  }, [imgNode, watched, priority, storedOnly]);
 
   // A photo on screen still loading after 12 s (a stalled host) gives way to
   // its FilePath retry, then the next one, then Google's, so a row is never
   // a blank box (owner, 2026-11-14).
   useEffect(() => {
-    if (!watched || loaded === watched || (!NO_IO && !priority && onScreen !== watched)) return undefined;
+    if (storedOnly || !watched || loaded === watched || (!NO_IO && !priority && onScreen !== watched)) return undefined;
     const t = setTimeout(() => attempts.fail(watched, watchedUrl), STUCK_MS);
     return () => clearTimeout(t);
     // attempts.fail only sets state: stable in effect
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [watched, watchedUrl, loaded, onScreen, priority]);
+  }, [watched, watchedUrl, loaded, onScreen, priority, storedOnly]);
 
   const alt = (src) => (subject && src !== myPhoto ? `${subject}, which serves ${landmark.name}` : landmark.name);
   const loading = priority ? 'eager' : 'lazy';
   const fetchPriority = priority ? 'high' : undefined;
   const onShownLoad = (src, e) => {
-    revealPhoto(e?.currentTarget, src);
+    if (reveal) revealPhoto(e?.currentTarget, src);
+    else markPhotoSeen(src);
     setLoaded(src);
     swap.onShownLoad(src);
   };
@@ -254,7 +259,7 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
   // The label only fits a tile 96px or wider. A width that isn't a number
   // ("100%", the planner's pick cards) fills its card, so it counts as wide;
   // before 2026-12-16 it never did, and a definite none there was a bare tile.
-  const none = place.missing || !placePhotoKey(source);
+  const none = !storedOnly && (place.missing || !placePhotoKey(source));
   const wide = typeof w === 'number' ? w >= 96 : String(w).trim().endsWith('%') || !(parseFloat(w) < 96);
   return (
     <div ref={place.ref} className={`landmark-thumb landmark-thumb-fallback photo-tile ${none ? 'is-none' : 'is-pending'}`} style={style}>

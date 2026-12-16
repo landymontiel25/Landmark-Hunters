@@ -188,6 +188,35 @@ the PR that finishes it.
 - **To verify on a phone:** the control and page buttons at the largest
   text size, light and dark, and that a page change lands at the list's
   top in onboarding (its step body scrolls) and in the Itinerary.
+## Planner city tiles load fast: pinned covers (2026-12-16, NOT verified on a phone)
+
+- **Cause:** each "Where are you going?" tile (`PlanBuilder.jsx` CityCard)
+  loaded its city's most popular place's Commons photo through
+  `Special:FilePath?width=1200` (a 302 and a 301, never cached, then a
+  ~1280 px JPEG of 180 to 390 KB for a ~180 x 112 tile), lazily, at
+  default priority, with the 260 ms wipe. `cityCover` ran again when the
+  place packs loaded, which could swap the photo (a second download). On
+  slow 4G the Park City tile (387 KB) hit the 12 s stall timeout and fell
+  back to Google's photo.
+- **Fix:** one pinned cover per city in `public/covers/<city>-<hash>.jpg`
+  (480 x 320, Philly's 480 x 319, 3:2 center crop, under 40 KB, the same
+  photo as before), listed with its Commons credit in
+  `src/data/cityCovers.js` (`pinnedCityCover` in
+  `src/lib/planBuilder.js`). Tiles load it eagerly at high priority with
+  no wipe (`priority`, `reveal={false}`), never time out to Google
+  (`storedOnly`: an erroring file falls to the place's Commons photo, else
+  the loading tint stays), and never swap. `/covers/` is cached for a
+  year, immutable (`vercel.json`); onboarding (`preloadOnboardingChunks`)
+  and the planner preload the six as they open. The Itinerary warms the
+  lazy planner chunk as it mounts (`warmLazy`): before, every page load's
+  first + showed the skeleton and React held it for at least 300 ms, so
+  the tiles appeared together ~0.3 s (in the timing harness ~0.8 s) after
+  the tap even with every cover cached; now ~90 ms. JPEG, not WebP: no
+  WebP encoder on the build Mac (`sips` reads WebP only); a WebP set would
+  be smaller.
+- **Left:** check on a phone (light and dark) that the tiles paint at
+  once on a repeat visit. A new listed city needs its own cover
+  (`cityCovers.test.js` fails without one).
 
 ## Onboarding holds still: GPS drift, offline, forward buttons (2026-12-16, NOT verified on a phone)
 

@@ -74,7 +74,7 @@ import { fanOutStops } from '../lib/fanOutPins';
 import { useReopenKey } from '../lib/glassMotion';
 import { scrollBehavior } from '../lib/scrollMotion';
 import { navigateWithTransition } from '../lib/viewTransition';
-import { warmScreen } from '../lib/screenWarm';
+import { warmLazy, warmScreen } from '../lib/screenWarm';
 
 const ROUTE_BLUE = '#2b7fff';
 // Turn-by-turn's actual route, once directions are up -- distinct from the
@@ -88,7 +88,12 @@ const NAV_ROUTE_GREEN = '#22c55e';
 // the check-in at the first stop), opened full-screen from the + in this
 // tab's header (owner, 2026-12-06; the check-in step 2026-12-07). It
 // replaced "Plan a trip with Mapr" and "Create New Trip" here.
-const PlanBuilder = lazy(() => import('../components/planBuilder/PlanBuilder'));
+// Warmed as the tab opens (warmLazy): a lazy screen still suspends on its
+// first render, and React then holds the skeleton for at least 300 ms, so
+// the + used to show "Where are you going?" about 300 ms late after every
+// page load, with its city covers already cached (2026-12-16).
+const loadPlanBuilder = () => import('../components/planBuilder/PlanBuilder');
+const PlanBuilder = lazy(loadPlanBuilder);
 
 // Satellite basemap (matches the Explore map's default look).
 const SAT_TILE = {
@@ -300,6 +305,10 @@ const wantsPlanner = (search) => new URLSearchParams(search || '').get('plan') =
 function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   // The landmark page is ready before a card is tapped (screenWarm.js).
   useEffect(() => warmScreen('landmarkDetail'), []);
+  // The trip planner is ready before the + is tapped.
+  useEffect(() => {
+    warmLazy(PlanBuilder, loadPlanBuilder);
+  }, []);
   const tripActions = useTrip();
   const {
     trip,
