@@ -92,9 +92,9 @@ export const PARK_CITY_GUIDES = [
 ].join('\n\n');
 
 // The catalog's Park City runs and lifts (src/data/landmarks.parkcity.ski.js)
-// are named Black Forest, Belmont, Pioneer, The Pines: they count as named in
+// are named Tycoon, Waterfall, Mainline, The Pines: they count as named in
 // a message only with ski talk or another Park City signal, or when the name
-// is one only Park City uses (Powder Monkey, McConkey's Express, Quicksilver
+// is one only Park City uses (Blueslip Bowl, McConkey's Bowl, Quicksilver
 // Gondola). Everything else passes through untouched.
 const SKI_PLACE_NAME = /\b(?:Express|Gondola|Skyway|Carpet|Lift)\b/i;
 const isRunOrLift = (l) => l?.regionId === 'park-city' && (l.parkCityGroup === 'Run' || l.parkCityGroup === 'Lift');

@@ -47,6 +47,36 @@ the PR that finishes it.
   Screens at 390x844 and 320x568 were not screenshotted here: check that
   no overlay or the safe area covers any forward button, and that the new
   reason lines fit without the zoom dropping.
+## Park City: a correct, credited photo or no place (2026-12-16, NOT verified live)
+
+- **What:** owner decision: every Park City place shows a correct, credited
+  photo, or it is deleted. Six got stored photos: Ski Beach and Jordanelle
+  State Park, Hailstone (Commons), McConkey's Bowl, Blueslip Bowl and Tycoon
+  (Flickr, CC BY / CC BY-SA), Homerun (Unsplash). 22 were deleted: lifts
+  Bonanza Express, McConkey's Express, Pioneer, Tommyknocker Carpet, Hot
+  Shot Carpet, Canyons Village Skyway; runs Bonanza, Shortline, Flat Iron,
+  Jonesy's, Muckers, Powder Monkey, Mid-Mountain Meadows, Black Forest,
+  Belmont; Mountain Village Plaza & Eagle Statue, Flying Eagle Zipline,
+  Canyons Village Forum, Build-A-Bear Workshop (Canyons Village), Snowglobe
+  Stroll, A Pantheon of Muses, Deer Valley East Village. Park City has 130
+  places. `src/data/parkcityPhotos.test.js` fails for any Park City place
+  with no credited stored photo, no production-verified Google photo
+  (`src/data/parkcityGooglePhotos.json`) and no lift that has one
+  (docs/photos.md, "Park City: a correct, credited photo or no place").
+- **Owner to confirm:** Homerun's photo is an Unsplash License photo of the
+  trail sign, a manager decision pending the owner (docs/photos.md,
+  "Exception"). If vetoed, delete Homerun the same way.
+- **Jordanelle State Park, Hailstone:** the 2026-12-14 audit had passed over
+  its Commons photo because the file name doesn't say "Jordanelle State
+  Park, Hailstone" in order; its description names the Hailstone Recreation
+  Area of Jordanelle State Park, and it is now stored.
+- **The ski guide still names the deleted runs and lifts:** Mapr answers
+  from the guide text (`api/_lib/parkCityGuide.js`, unchanged), and guide
+  facts on the remaining places still mention them ("ride Bonanza
+  Express"), which stays true on the mountain. The five-run plans' steps on
+  deleted runs are no longer on a catalog place.
+- **Not checked:** the six new photos and their credits on a phone, light
+  and dark.
 
 ## Mapr recommends the Park City guides once (2026-12-15, NOT verified on a phone)
 
@@ -469,17 +499,15 @@ reorder (Closest from GPS or the trip start; Top rated by Google stars).
   Canyons Village; `src/data/landmarks.parkcity.town.js`: 18 on Main Street
   and at Ecker Hill), 15 existing places enriched in place with guide facts
   (`src/data/parkcityEnrich.test.js`), 13 duplicates of existing places
-  avoided. Park City has 152 places.
-- **Unverified pins (8):** Mountain Village Plaza & Eagle Statue, Flying
-  Eagle Zipline, Bluebird Après Café, Canyons Village Forum, Ski Beach,
-  Murdock's Café & Pizzeria, Build-A-Bear Workshop and A Pantheon of Muses
-  carry a `pinNote` (DERIVED or UNVERIFIED). Check each against the resort
+  avoided. Park City had 152 places; 130 since six of these and 16 other
+  places were deleted on 2026-12-16 (above).
+- **Unverified pins (3):** Bluebird Après Café, Ski Beach and Murdock's
+  Café & Pizzeria carry a `pinNote` (DERIVED or UNVERIFIED). Check each against the resort
   map or an official listing before the note comes off.
 - **Owner's table disagreements:** the Viking Yurt table point is wrong; the
   existing Mountain Village pin is kept. Snowed Inn: the existing base pin is
   kept; the table's point is the on-mountain lodge (OSM way 963534635), owner
-  to decide. The Flying Eagle Zipline table's OSM ref is really Snowed Inn's
-  building. Handle (20 m off), Grappa (86 m), Yuki Yama (73 m) and the Bridge
+  to decide. Handle (20 m off), Grappa (86 m), Yuki Yama (73 m) and the Bridge
   Cafe (36 m) keep their existing pins.
 - **Bluebird Après Café has 4 facts:** the guide gives four distinct lines
   and no web page names it. Needs a fifth sourced fact.
@@ -488,9 +516,9 @@ reorder (Closest from GPS or the trip start; Top rated by Google stars).
   ordering field is the hand-typed `popularity` the owner turned down on
   2026-11-06). Surfacing it is the owner's decision. Mapr chat already has
   the guide's MUST CHECK IN text.
-- **Photos and Google place IDs:** all 44 are pending (in
-  `src/data/photoless.json` as "City guide 2026-12-14, photo pending"); to
-  come in the images PR.
+- **Photos:** Ski Beach has its Commons photo (2026-12-16); the rest have
+  a production-verified Google photo and stay in `src/data/photoless.json`
+  as "City guide 2026-12-14, photo pending" until a stored one is found.
 
 ## Park City city guide in Mapr (2026-12-14, NOT verified live)
 
@@ -563,23 +591,12 @@ reorder (Closest from GPS or the trip start; Top rated by Google stars).
   others, a failed Text Search leaves a 6-hour `search-failed` marker, and
   the photo guard requires every catalog landmark to have a stored photo or
   a verified Google place ID.
-- **Left to do:** `src/data/photoGuard.pending.json` lists 95 catalog
-  places with neither a stored photo nor a verified Google place ID. The
-  owner decided (2026-12-14) to ship with them listed; the list may only
-  shrink, Park City included. Full list by region and reason in
-  `docs/photos.md` ("Places still without a photo source").
-  - Park City (40). No Google listing and no Commons photo: lifts Bonanza
-    Express, McConkey's Express, Silverlode Express, Pioneer, Thaynes (its
-    Google match was the Thaynes mine), Tommyknocker Carpet, Hot Shot
-    Carpet, Canyons Village Skyway; the 13 runs served by Bonanza Express
-    and McConkey's Express (covered once those lifts have a source); Mountain
-    Village Plaza & Eagle Statue, Canyons Village Forum, Ski Beach,
-    Build-A-Bear Workshop, A Pantheon of Muses, Snowglobe Stroll, Flying
-    Eagle Zipline, Deer Valley East Village, Jordanelle State Park
-    Hailstone. Awaiting a new lookup with name hints: Le Depot, Java Cow,
-    Glitretind, Guardsman Pass Overlook, The Farm, The Viking Yurt, Burns
-    Cowboy Shop, Snowed Inn Sleigh Company. Google matched the building,
-    not the place: Royal Street Café, Fireside Dining.
+- **Left to do:** `src/data/photoGuard.pending.json` lists 55 catalog
+  places with neither a stored photo nor a verified Google place ID, none
+  in Park City since 2026-12-16 (each got a photo source or was deleted,
+  above). The owner decided (2026-12-14) to ship with them listed; the list
+  may only shrink. Full list by region in `docs/photos.md` ("Places still
+  without a photo source").
   - Other regions (55): Silicon Valley 21, El Escorial 7, Abacos 4,
     San Francisco 4, Aranjuez 3, Milan 3, Cape Town 2, Lake Como 2,
     Madrid 2, Miami 2, Philly 2, Villanova 2, Switzerland 1.
@@ -594,13 +611,14 @@ reorder (Closest from GPS or the trip start; Top rated by Google stars).
   Saloon). Run `GOOGLE_PLACES_API_KEY=... node
   scripts/match-rating-sources.mjs --region=park-city --dry-run`; the API key
   was not available to the agent.
-- **Not yet confirmed on the official trail map:** Ecstasy, Tommyknocker
-  Carpet and Hot Shot Carpet (the resort site blocked automated fetch).
+- **Not yet confirmed on the official trail map:** Ecstasy (the resort site
+  blocked automated fetch).
 - **Derived pins:** Bonanza Access and McConkey's Bowl have no OSM piste, so
   their pins are derived.
 - **Places with 4 facts (need a fifth):** first-time-run-park-city,
-  snow-dancer-canyons, ecstasy-canyons, hot-shot-carpet-canyons.
-- **Photos:** most runs, lifts and lodges have none.
+  snow-dancer-canyons, ecstasy-canyons.
+- **Photos:** every run, lift and lodge has a stored photo, a
+  production-verified Google photo, or its lift's (2026-12-16).
 - **Mid-Mountain Lodge year conflict:** the guide says 1898, the resort page
   says built 1896. Settle on a sourced year.
 - **Not checked:** a live Mapr answer on a phone.
@@ -1399,7 +1417,7 @@ reorder (Closest from GPS or the trip start; Top rated by Google stars).
   the festival has existed"; the Historic Park City Alliance says the 2026
   festival was the last in Park City). A dated line ("was a Sundance Film
   Festival venue from <year> until 2026") can come back with a source.
-- **Deer Valley East Village:** the expansion was announced in August 2023,
+- **Deer Valley East Village** (deleted 2026-12-16, no photo): the expansion was announced in August 2023,
   as Deer Valley's own Expanded Excellence page on East Village says
   (expandedexcellence.deervalley.com). The trail-map release the
   research cited does not give that date.

@@ -111,41 +111,13 @@ export const PARK_CITY_MISSIONS = {
   "type": "photo",
   "text": "Take a photo of the Homerun sign or the view up Homerun from where it ends at the Mountain Village base."
  },
- "bonanza-run-park-city": {
-  "type": "photo",
-  "text": "Take a photo of the Bonanza trail sign or the view up Bonanza from the Bonanza Express base."
- },
  "bonanza-access-park-city": {
   "type": "photo",
   "text": "Take a photo of the Bonanza Access sign or the view back up Bonanza Access from the Bonanza Express base."
  },
- "shortline-park-city": {
-  "type": "photo",
-  "text": "Take a photo of the Shortline trail sign or the view up Shortline from the McConkey's Express base."
- },
- "flat-iron-park-city": {
-  "type": "photo",
-  "text": "Take a photo looking down Flat Iron from the side of the run."
- },
  "mellow-moose-canyons": {
   "type": "photo",
   "text": "Take a photo of the Mellow Moose trail sign or the view up Mellow Moose from its bottom by Red Pine Lodge."
- },
- "jonesys-park-city": {
-  "type": "photo",
-  "text": "Take a photo of the Jonesy's trail sign or the view up Jonesy's from the Bonanza Express base."
- },
- "muckers-park-city": {
-  "type": "photo",
-  "text": "Take a photo of the Muckers trail sign where it meets Bonanza, from the side of the trail."
- },
- "powder-monkey-park-city": {
-  "type": "photo",
-  "text": "Take a photo of the Powder Monkey trail sign or the view up Powder Monkey from the McConkey's base."
- },
- "mid-mountain-meadows-park-city": {
-  "type": "photo",
-  "text": "Take a photo looking down Mid-Mountain Meadows from the side of the run."
  },
  "kokopelli-canyons": {
   "type": "photo",
@@ -171,17 +143,9 @@ export const PARK_CITY_MISSIONS = {
   "type": "photo",
   "text": "Take a photo looking up toward Blueslip Bowl from where it comes out, standing at the side of the trail. You don't need to ski the bowl to get this one."
  },
- "black-forest-park-city": {
-  "type": "photo",
-  "text": "Take a photo looking up into Black Forest from where it meets Powder Monkey, standing at the side of the trail. You don't need to ski the trees to get this one."
- },
  "tycoon-park-city": {
   "type": "photo",
   "text": "Take a photo of the Tycoon trail sign or the view up Tycoon from the McConkey's base."
- },
- "belmont-park-city": {
-  "type": "photo",
-  "text": "Take a photo looking up Belmont from where it meets Bonanza, standing at the side of the trail."
  },
  "the-pines-canyons": {
   "type": "photo",
@@ -199,18 +163,6 @@ export const PARK_CITY_MISSIONS = {
   "type": "photo",
   "text": "Take a photo of the PayDay Express base terminal."
  },
- "tommyknocker-carpet-park-city": {
-  "type": "photo",
-  "text": "Take a photo of the Tommyknocker Carpet from beside its bottom end."
- },
- "bonanza-express-park-city": {
-  "type": "photo",
-  "text": "Take a photo of the Bonanza Express base terminal."
- },
- "mcconkeys-express-park-city": {
-  "type": "photo",
-  "text": "Take a photo of the McConkey's Express base terminal."
- },
  "thaynes-lift-park-city": {
   "type": "photo",
   "text": "Take a photo of the Thaynes lift base terminal in Thaynes Canyon."
@@ -218,10 +170,6 @@ export const PARK_CITY_MISSIONS = {
  "silverlode-express-park-city": {
   "type": "photo",
   "text": "Take a photo of the Silverlode Express base terminal."
- },
- "pioneer-lift-park-city": {
-  "type": "photo",
-  "text": "Take a photo of the Pioneer lift base terminal."
  },
  "quicksilver-gondola-park-city": {
   "type": "trivia",
@@ -234,10 +182,6 @@ export const PARK_CITY_MISSIONS = {
    "2018"
   ],
   "source": "https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf"
- },
- "canyons-village-skyway": {
-  "type": "photo",
-  "text": "Take a photo of a Skyway gondola cabin at the Canyons Village Forum station."
  },
  "red-pine-gondola": {
   "type": "photo",
@@ -258,10 +202,6 @@ export const PARK_CITY_MISSIONS = {
  "9990-express-canyons": {
   "type": "photo",
   "text": "Take a photo of the 9990 Express base terminal."
- },
- "hot-shot-carpet-canyons": {
-  "type": "photo",
-  "text": "Take a photo of the Hot Shot Carpet from beside the Canyons learning area."
  },
  "miners-camp-park-city": {
   "type": "trivia",
@@ -323,10 +263,6 @@ export const PARK_CITY_MISSIONS = {
   ],
   "source": "https://www.skiutah.com/members/grand-summit-hotel/"
  },
- "mountain-village-plaza-eagle-statue": {
-  "type": "photo",
-  "text": "Take a photo of the Eagle Statue on Mountain Village Plaza."
- },
  "legacy-lodge-park-city": {
   "type": "photo",
   "text": "Take a photo of the Live Like Sam mural on the outside of Legacy Lodge."
@@ -350,10 +286,6 @@ export const PARK_CITY_MISSIONS = {
    "Five miles"
   ],
   "source": "https://www.parkrecord.com/2026/07/01/peak-season/"
- },
- "flying-eagle-zipline-park-city": {
-  "type": "photo",
-  "text": "Take a photo of a rider on the Flying Eagle Zipline from the ground at Mountain Village."
  },
  "harvest-at-the-base": {
   "type": "trivia",
@@ -398,18 +330,6 @@ export const PARK_CITY_MISSIONS = {
  "bluebird-apres-cafe": {
   "type": "photo",
   "text": "Take a photo of the deck at Bluebird Après Café, with the slope behind it."
- },
- "canyons-village-forum": {
-  "type": "trivia",
-  "text": "Find out what the Forum's little orange donuts are called.",
-  "question": "What are the small donuts handed out at the Canyons Village Forum called?",
-  "options": [
-   "Powder Puffs",
-   "Gondola Rings",
-   "Orange Bubble Bites",
-   "Summit Sprinkles"
-  ],
-  "source": "https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf"
  },
  "ski-beach-canyons": {
   "type": "trivia",
@@ -502,10 +422,6 @@ export const PARK_CITY_MISSIONS = {
    "Train cars"
   ],
   "source": "https://www.westgateresorts.com/hotels/utah/park-city/westgate-park-city-resort/"
- },
- "build-a-bear-workshop-canyons": {
-  "type": "photo",
-  "text": "Take a photo of the Build-A-Bear Workshop storefront in Canyons Village."
  },
  "no-name-saloon": {
   "type": "trivia",
@@ -606,22 +522,6 @@ export const PARK_CITY_MISSIONS = {
  "franz-the-bear": {
   "type": "photo",
   "text": "Take a photo with Franz the Bear on his bench."
- },
- "pantheon-of-muses": {
-  "type": "trivia",
-  "text": "Count the Muses outside the transit center.",
-  "question": "How many sculptures make up A Pantheon of Muses?",
-  "options": [
-   "Five",
-   "Seven",
-   "Nine",
-   "Twelve"
-  ],
-  "source": "https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf"
- },
- "snowglobe-stroll": {
-  "type": "photo",
-  "text": "Take a photo of a Snowglobe Stroll snow globe lit up on Main Street."
  },
  "ecker-hill-ski-jump": {
   "type": "trivia",

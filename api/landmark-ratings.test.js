@@ -178,7 +178,7 @@ describe('api/landmark-ratings', () => {
   it('a lift still looks itself up', async () => {
     const lookup = vi.fn(async () => 'ChIJlift');
     _setCatalogLookup(lookup);
-    const { body } = await call({ region: 'park-city', id: 'mcconkeys-express-park-city', name: "McConkey's Express", lat: '40.62', lng: '-111.53' });
+    const { body } = await call({ region: 'park-city', id: 'thaynes-lift-park-city', name: 'Thaynes', lat: '40.63', lng: '-111.54' });
     expect(lookup).toHaveBeenCalled();
     expect(body.sources.google).toMatchObject({ rating: 4.7, count: 1234 });
   });

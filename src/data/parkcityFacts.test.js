@@ -4,7 +4,8 @@ import { checkPlace } from './factRules.js';
 
 // Park City facts pass (owner, 2026-12-09): every Park City place, the
 // owner's 34, the 30 restaurants added 2026-12-08, the 44 ski guide
-// places added 2026-12-14 and the winter city guide's 44 (2026-12-14), shows
+// places added 2026-12-14 and the winter city guide's 44 (2026-12-14), less
+// the 22 deleted on 2026-12-16 for having no correct, credited photo, shows
 // plain facts that
 // name the place, each citing the https page that states it. The rules are
 // the shared ones (src/data/factRules.js); this file keeps Park City's own
@@ -55,7 +56,6 @@ const SHORT = {
   'first-time-run-park-city': [4, 'the guide names the run only as the start of Turtle Trail; OpenStreetMap and two USGS elevations give the rest'],
   'snow-dancer-canyons': [4, 'the guide names it only among the Saddleback blues; USGS reads 9,105 ft at its top point against the owner\'s 9,127, so no top elevation fact'],
   'ecstasy-canyons': [4, 'not yet confirmed on the official trail map; the guide names it only among the Saddleback blacks'],
-  'hot-shot-carpet-canyons': [4, 'its exact position and name on the map are unconfirmed (no OpenStreetMap element named for it), so no map or elevation fact'],
   // The winter city guide's places (2026-12-14).
   'bluebird-apres-cafe': [4, 'the guide gives four distinct lines (deck, slope, mac and cheese bowl, après-ski stop); no web page names it'],
 };
@@ -65,8 +65,8 @@ const SHORT = {
 const withoutFirstTime = (s) => s.replace(/\bFirst Time\b/g, '');
 
 describe('Park City facts', () => {
-  it('checks every Park City place, the owner\'s 34, the 30 restaurants, the 44 ski guide places and the 44 city guide places', () => {
-    expect(ALL).toHaveLength(152);
+  it('checks every Park City place: the owner\'s 33, the 30 restaurants, 29 ski guide places and 38 city guide places', () => {
+    expect(ALL).toHaveLength(130);
   });
 
   it('keeps every place to the shared fact rules: facts, summaries and tips', () => {

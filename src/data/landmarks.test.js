@@ -192,12 +192,21 @@ describe('catalog text and image hygiene', () => {
   });
 
   it('only lists https image URLs on known hosts, with no repeats inside one landmark', () => {
-    const HOSTS = new Set(['commons.wikimedia.org', 'upload.wikimedia.org', 'thumb.wikimedia.org', 'www.miamibeachfl.gov', 'www.villanova.edu']);
+    // live.staticflickr.com: CC BY / CC BY-SA Flickr photos of Park City
+    // runs (2026-12-16, credits in imageCredits.js).
+    const HOSTS = new Set(['commons.wikimedia.org', 'upload.wikimedia.org', 'thumb.wikimedia.org', 'www.miamibeachfl.gov', 'www.villanova.edu', 'live.staticflickr.com']);
+    // The one Unsplash License photo (docs/photos.md, exception of
+    // 2026-12-16, pending the owner's confirmation): Homerun's trail sign.
+    // Unsplash is not a known host for any other place.
+    const ONE_OFF = { 'park-city/homerun-park-city': 'images.unsplash.com' };
     const bad = [];
     for (const l of ALL_LANDMARKS) {
       const imgs = l.images || [];
       if (new Set(imgs).size !== imgs.length) bad.push(`${l.regionId}/${l.id}: repeated image`);
-      for (const src of imgs) if (src.startsWith('https://') && !HOSTS.has(new URL(src).host)) bad.push(`${l.regionId}/${l.id}: ${src}`);
+      for (const src of imgs) {
+        const host = src.startsWith('https://') ? new URL(src).host : null;
+        if (host && !HOSTS.has(host) && ONE_OFF[`${l.regionId}/${l.id}`] !== host) bad.push(`${l.regionId}/${l.id}: ${src}`);
+      }
     }
     expect(bad).toEqual([]);
   });

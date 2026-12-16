@@ -185,14 +185,16 @@ describe('Mapr and the Park City ski guide', () => {
 
 describe("Park City's catalog runs and lifts named like everyday things", () => {
   it('focus Park City only with ski talk or a Park City signal', () => {
-    expect(curated.some((l) => l.regionId === 'park-city' && l.parkCityGroup === 'Run' && l.name === 'Black Forest')).toBe(true);
-    for (const t of ['where can I get Black Forest cake in Germany?', 'Belmont Stakes tickets', 'Pioneer stereo repair', 'is the Waterfall pretty?', 'The Mainline train schedule']) expect(focusRegionIds(t, curated, null), t).not.toContain('park-city');
-    for (const t of ['how do I ski Black Forest at Park City', 'how do I ski Black Forest?', 'how do I get to Powder Monkey?', 'is Quicksilver Gondola worth it?', "ride McConkey's Express"]) expect(focusRegionIds(t, curated, null), t).toContain('park-city');
+    // Black Forest, Belmont and Pioneer left the catalog on 2026-12-16 (no
+    // correct, credited photo); Tycoon, Waterfall and Mainline remain.
+    expect(curated.some((l) => l.regionId === 'park-city' && l.parkCityGroup === 'Run' && l.name === 'Tycoon')).toBe(true);
+    for (const t of ['where can I get Black Forest cake in Germany?', 'Belmont Stakes tickets', 'Pioneer stereo repair', 'is the Waterfall pretty?', 'The Mainline train schedule', 'is Tycoon a fun board game?']) expect(focusRegionIds(t, curated, null), t).not.toContain('park-city');
+    for (const t of ['how do I ski Tycoon at Park City', 'how do I ski Tycoon?', 'how do I get to Blueslip Bowl?', 'is Quicksilver Gondola worth it?', 'ride Saddleback Express']) expect(focusRegionIds(t, curated, null), t).toContain('park-city');
   });
 
-  it("doesn't make a cake question a question about a ski run", () => {
-    expect(placeQuestionTarget('Is Black Forest cake good?', ALL_LANDMARKS)).toBeNull();
-    expect(placeQuestionTarget('Is Black Forest a hard ski run?', ALL_LANDMARKS)).toBe('Black Forest');
+  it("doesn't make a board game question a question about a ski run", () => {
+    expect(placeQuestionTarget('Is Tycoon a fun board game?', ALL_LANDMARKS)).toBeNull();
+    expect(placeQuestionTarget('Is Tycoon a hard ski run?', ALL_LANDMARKS)).toBe('Tycoon');
   });
 });
 

@@ -29,15 +29,12 @@ export const SKIRESORT_LIFTS = 'https://www.skiresort.com/en/ski-resort/park-cit
 export const PCM_WIKI = 'https://en.wikipedia.org/wiki/Park_City_Mountain';
 const PCMR_WIKI = 'https://en.wikipedia.org/wiki/Park_City_Mountain_Resort';
 const CANYONS_RESORT_WIKI = 'https://en.wikipedia.org/wiki/Canyons_Resort';
-const PCHISTORY_RUN_NAMES = 'https://parkcityhistory.org/how-more-ski-runs-at-treasure-mountains-now-pcmr-were-named/';
 const PARKRECORD_RUN_NAMES = 'https://www.parkrecord.com/2016/01/13/how-ski-runs-at-treasure-mountains-now-park-city-were-named/';
 const PCM_1993_2003 = 'https://www.parkcitymountain.com/blog/park-city-1993-2003.aspx';
 const LIFTBLOG_THAYNES = 'https://liftblog.com/thaynes-park-city-ut/';
 const LIFTBLOG_9990 = 'https://liftblog.com/ninety-nine-90-express-park-city-ut/';
 export const VISITPC_TOWN_LIFT = 'https://www.visitparkcity.com/blog/stories/post/history-of-town-lift/';
-const KPCW_SKYWAY = 'https://www.kpcw.org/ski-resorts/2026-03-26/park-city-mountain-to-begin-construction-as-winter-operations-end-for-season';
 const CVMA_SUNRISE = 'https://cvma.com/sunrise-gondola-project/';
-const PARKRECORD_HOT_SHOT = 'https://www.parkrecord.com/2025/11/18/employee-expertise-lays-the-foundation-for-new-ski-and-ride-school-zone-at-park-city-mountain/';
 const PCM_MINERS_CAMP = 'https://www.parkcitymountain.com/explore-the-resort/during-your-stay/dining/miners-camp.aspx';
 const PARKRECORD_SIGNATURE_2023 = 'https://www.parkrecord.com/2023/12/12/signature-items-this-season-to-elevate-dining-at-park-city-mountain/';
 const PCM_MID_MOUNTAIN = 'https://www.parkcitymountain.com/explore-the-resort/during-your-stay/dining/mid-mountain.aspx';
@@ -52,26 +49,19 @@ const SKIUTAH_GRAND_SUMMIT = 'https://www.skiutah.com/members/grand-summit-hotel
 export const LIFT = {
   firstTime: 'first-time-lift-park-city',
   payDay: 'payday-express-park-city',
-  tommyknocker: 'tommyknocker-carpet-park-city',
-  bonanza: 'bonanza-express-park-city',
-  mcconkeys: 'mcconkeys-express-park-city',
   thaynes: 'thaynes-lift-park-city',
   townLift: 'town-lift-plaza',
   silverlode: 'silverlode-express-park-city',
-  pioneer: 'pioneer-lift-park-city',
   quicksilver: 'quicksilver-gondola-park-city',
-  skyway: 'canyons-village-skyway',
   redPine: 'red-pine-gondola',
   sunrise: 'sunrise-gondola-canyons',
   saddleback: 'saddleback-express-canyons',
   highMeadow: 'high-meadow-express-canyons',
   ninety990: '9990-express-canyons',
-  hotShot: 'hot-shot-carpet-canyons',
 };
 
 // The guide's going-up chain from Mountain Village to the McConkey's base.
 const UP_TO_MCCONKEYS = 'ride PayDay Express from the Mountain Village base, ski Bonanza Access, ride Bonanza Express, ski Shortline down to the McConkey\'s base, then ride McConkey\'s Express';
-const UP_TO_BONANZA = 'ride PayDay Express from the Mountain Village base, ski Bonanza Access to the bottom of Bonanza Express, then ride Bonanza Express to the top';
 
 const PC = { address: 'Park City Mountain, Park City, UT', neighborhood: 'Park City Mountain' };
 const CANYONS = { address: 'Canyons Village, Park City Mountain, Park City, UT', neighborhood: 'Canyons Village' };
@@ -80,8 +70,8 @@ export function buildSkiPlaces({ place, sourced }) {
   // photoFrom (owner, 2026-12-14): a run shows the photo of the lift that
   // serves it (its first listed lift; a run with no lift names one by hand),
   // captioned with the lift's name so it never passes for the run itself
-  // (src/lib/photoFrom.js). A run's own stored photo, if it ever has one,
-  // comes first.
+  // (src/lib/photoFrom.js). A run with a stored photo of its own (2026-12-16:
+  // Homerun, McConkey's Bowl, Blueslip Bowl, Tycoon) borrows nothing.
   const run = ({ level, lifts, photoFrom, top, pinElevFt, osmWay: way, sections, guidePlan, note, flag, ...rest }) =>
     place({
       group: 'Run',
@@ -90,7 +80,7 @@ export function buildSkiPlaces({ place, sourced }) {
       free: false,
       typicalMinutes: 20,
       ...rest,
-      photoFrom: photoFrom || lifts[0],
+      ...((rest.images || []).length ? {} : { photoFrom: photoFrom || lifts[0] }),
       skiRun: {
         level,
         lifts,
@@ -174,6 +164,7 @@ export function buildSkiPlaces({ place, sourced }) {
     run({
       id: 'homerun-park-city',
       name: 'Homerun',
+      images: ['https://images.unsplash.com/photo-1696115736040-cf5c23c373f1?w=1200&q=80&fm=jpg&fit=max'],
       ...PC,
       // One OSM piste chain (way 137624990, then 1343884062), 5.4 km from
       // Summit House to the Mountain Village base; the pin is its bottom.
@@ -191,12 +182,12 @@ export function buildSkiPlaces({ place, sourced }) {
         ['Homerun measures 3.5 miles (5.6 km) in length.', PCMR_WIKI],
       ]),
       level: 'green',
-      lifts: [LIFT.bonanza, LIFT.payDay],
+      lifts: [LIFT.payDay],
       top: { lat: 40.625348, lng: -111.530866, elevFt: 9243 },
       pinElevFt: 6910,
       osmWay: 137624990,
       sections: [
-        { name: 'Upper Homerun', lifts: [LIFT.bonanza] },
+        { name: 'Upper Homerun', lifts: [] },
         { name: 'Lower Home Run', lifts: [LIFT.payDay] },
       ],
       guidePlan: [
@@ -205,31 +196,6 @@ export function buildSkiPlaces({ place, sourced }) {
         { level: 'intermediate', step: 5, section: 'Upper Homerun' },
       ],
       note: 'One OSM piste chain, Summit House to the Mountain Village base, 5.4 km (ways 137624990 and 1343884062).',
-    }),
-    run({
-      id: 'bonanza-run-park-city',
-      name: 'Bonanza',
-      ...PC,
-      // OSM piste (way 137625535) covers the lower portion; the pin is the
-      // Bonanza Express base.
-      lat: 40.631366,
-      lng: -111.513184,
-      summary: 'A wide green beginner run off Bonanza Express.',
-      ...sourced([
-        ['Bonanza is a wide green run off Bonanza Express, per the Park City ski guide.', SKI_GUIDE],
-        [`To reach Bonanza, the Park City ski guide says to ${UP_TO_BONANZA}.`, SKI_GUIDE],
-        ['Bonanza runs from the top of Bonanza Express down to the bottom of the Bonanza lift, per the Park City ski guide.', SKI_GUIDE],
-        ['Bonanza is step 3 of the beginner five-run plan in the Landmark Hunters Park City ski guide, after Bonanza Access.', SKI_GUIDE],
-        ['Bonanza is mapped on OpenStreetMap as an easy downhill piste.', osmWay(137625535)],
-        ['Bonanza ends at about 8,137 feet at the Bonanza Express base, per USGS elevation data.', usgs(40.631366, -111.513184)],
-      ]),
-      level: 'green',
-      lifts: [LIFT.bonanza],
-      top: { lat: 40.626103, lng: -111.520474, elevFt: 8599 },
-      pinElevFt: 8137,
-      osmWay: 137625535,
-      guidePlan: [{ level: 'beginner', step: 3 }],
-      note: 'Pin = Bonanza Express base; OSM way covers the lower portion.',
     }),
     run({
       id: 'bonanza-access-park-city',
@@ -257,56 +223,6 @@ export function buildSkiPlaces({ place, sourced }) {
       flag: 'DERIVED: no OSM piste; pin and top placed from the guide (PayDay top to Bonanza base).',
     }),
     run({
-      id: 'shortline-park-city',
-      name: 'Shortline',
-      ...PC,
-      // OSM piste (way 693627322), lower portion; the pin is at the
-      // McConkey's base.
-      lat: 40.623343,
-      lng: -111.521493,
-      summary: "A green beginner run off Bonanza Express, down to the Bonanza Express base or the McConkey's base.",
-      ...sourced([
-        ['Shortline is a green run off Bonanza Express, reached by skiing Bonanza a short way from the top and turning right onto Shortliner, per the Park City ski guide.', SKI_GUIDE],
-        ['To reach Shortline, the Park City ski guide says to board Bonanza Express at its mid-mountain bottom and ride to the top.', SKI_GUIDE],
-        ["Shortline leads from the Bonanza area down to the McConkey's base, per the Park City ski guide.", SKI_GUIDE],
-        ['Shortline is step 4 of the beginner five-run plan in the Landmark Hunters Park City ski guide, with Flat Iron beside it as the other choice.', SKI_GUIDE],
-        ['In the beginner five-run plan, Shortline leads back to the bottom of Bonanza Express, per the Park City ski guide.', SKI_GUIDE],
-        ['Shortline is mapped on OpenStreetMap as an easy downhill piste.', osmWay(693627322)],
-        ["Shortline ends at about 8,501 feet at the McConkey's base, per USGS elevation data.", usgs(40.623343, -111.521493)],
-      ]),
-      level: 'green',
-      lifts: [LIFT.bonanza],
-      top: { lat: 40.625543, lng: -111.519747, elevFt: 8544 },
-      pinElevFt: 8498,
-      osmWay: 693627322,
-      guidePlan: [{ level: 'beginner', step: 4 }],
-      note: "Pin at the McConkey's base; OSM segment is the lower portion.",
-    }),
-    run({
-      id: 'flat-iron-park-city',
-      name: 'Flat Iron',
-      ...PC,
-      // OSM piste (way 137625537).
-      lat: 40.62808,
-      lng: -111.516065,
-      summary: 'A green beginner run beside Shortline off Bonanza Express.',
-      ...sourced([
-        ['Flat Iron is a green run beside Shortline off Bonanza Express, per the Park City ski guide.', SKI_GUIDE],
-        ['To reach Flat Iron, the Park City ski guide says to board Bonanza Express at its mid-mountain bottom and ride to the top.', SKI_GUIDE],
-        ['Flat Iron leads back to the bottom of Bonanza Express, per the Park City ski guide.', SKI_GUIDE],
-        ['Flat Iron is step 4 of the beginner five-run plan in the Landmark Hunters Park City ski guide, with Shortline beside it as the other choice.', SKI_GUIDE],
-        ['Flat Iron is mapped on OpenStreetMap as an easy downhill piste.', osmWay(137625537)],
-        ['The mapped top of Flat Iron sits at about 8,500 feet above sea level, per USGS elevation data.', usgs(40.624055, -111.521128)],
-      ]),
-      level: 'green',
-      lifts: [LIFT.bonanza],
-      top: { lat: 40.624055, lng: -111.521128, elevFt: 8491 },
-      pinElevFt: 8367,
-      osmWay: 137625537,
-      guidePlan: [{ level: 'beginner', step: 4 }],
-      note: 'Pin on the mapped run, below its top.',
-    }),
-    run({
       id: 'mellow-moose-canyons',
       name: 'Mellow Moose',
       ...CANYONS,
@@ -331,105 +247,6 @@ export function buildSkiPlaces({ place, sourced }) {
     }),
 
     // Blue
-    run({
-      id: 'jonesys-park-city',
-      name: "Jonesy's",
-      ...PC,
-      // OSM piste (way 137625536); the pin is its bottom, the Bonanza
-      // Express base (shared with Bonanza's pin).
-      lat: 40.631366,
-      lng: -111.513184,
-      summary: 'A blue intermediate run off Bonanza Express.',
-      ...sourced([
-        ["Jonesy's is a blue warm-up run off Bonanza Express, per the Park City ski guide.", SKI_GUIDE],
-        [`To reach Jonesy's, the Park City ski guide says to ${UP_TO_BONANZA}.`, SKI_GUIDE],
-        ["Jonesy's runs from the top of Bonanza Express down to the bottom of the Bonanza lift, per the Park City ski guide.", SKI_GUIDE],
-        ["Jonesy's is step 1 of the intermediate five-run plan in the Landmark Hunters Park City ski guide.", SKI_GUIDE],
-        ["Jonesy's is mapped on OpenStreetMap as an intermediate downhill piste.", osmWay(137625536)],
-        ["Jonesy's is named for Phil Jones, who came to Park City as a ski instructor in the resort's early days.", PCHISTORY_RUN_NAMES],
-      ]),
-      level: 'blue',
-      lifts: [LIFT.bonanza],
-      top: { lat: 40.626518, lng: -111.526899, elevFt: 9091 },
-      pinElevFt: 8137,
-      osmWay: 137625536,
-      guidePlan: [{ level: 'intermediate', step: 1 }],
-      note: 'Bottom = Bonanza Express base.',
-    }),
-    run({
-      id: 'muckers-park-city',
-      name: 'Muckers',
-      ...PC,
-      // OSM piste (way 137625531); the pin is where it joins Bonanza.
-      lat: 40.626103,
-      lng: -111.520474,
-      summary: "A blue intermediate run next to Jonesy's off Bonanza Express.",
-      ...sourced([
-        ["Muckers is a blue run next to Jonesy's off Bonanza Express, per the Park City ski guide.", SKI_GUIDE],
-        ['To reach Muckers, the Park City ski guide says to board Bonanza Express at its bottom and ride to the top.', SKI_GUIDE],
-        ["Muckers runs from the top of Bonanza Express down to the Bonanza area, where the Park City ski guide says to ski Shortline to the bottom of McConkey's Express.", SKI_GUIDE],
-        ['Muckers is step 2 of the intermediate five-run plan in the Landmark Hunters Park City ski guide.', SKI_GUIDE],
-        ['Muckers is mapped on OpenStreetMap as an intermediate downhill piste.', osmWay(137625531)],
-        ['Muckers takes its name from the miners who cleaned up the mine workings after holes were blasted.', PARKRECORD_RUN_NAMES],
-      ]),
-      level: 'blue',
-      lifts: [LIFT.bonanza],
-      top: { lat: 40.627226, lng: -111.525329, elevFt: 8995 },
-      pinElevFt: 8599,
-      osmWay: 137625531,
-      guidePlan: [{ level: 'intermediate', step: 2 }],
-      note: 'Bottom joins Bonanza.',
-    }),
-    run({
-      id: 'powder-monkey-park-city',
-      name: 'Powder Monkey',
-      ...PC,
-      // OSM piste (way 1058425069); the pin is its bottom, the McConkey's
-      // base.
-      lat: 40.623222,
-      lng: -111.521299,
-      summary: "A blue intermediate run off McConkey's Express.",
-      ...sourced([
-        ["Powder Monkey is a blue run off McConkey's Express, per the Park City ski guide.", SKI_GUIDE],
-        [`To reach Powder Monkey, the Park City ski guide says to ${UP_TO_MCCONKEYS}.`, SKI_GUIDE],
-        ["Powder Monkey runs from the top of McConkey's Express all the way down to its bottom, where Mid-Mountain Meadows starts, per the Park City ski guide.", SKI_GUIDE],
-        ['Powder Monkey is step 3 of the intermediate five-run plan in the Landmark Hunters Park City ski guide.', SKI_GUIDE],
-        ["Powder Monkey is where the Park City ski guide's McConkey's Bowl and Black Forest routes finish, down to the McConkey's base.", SKI_GUIDE],
-        ['Powder Monkey is mapped on OpenStreetMap as an intermediate downhill piste.', osmWay(1058425069)],
-      ]),
-      level: 'blue',
-      lifts: [LIFT.mcconkeys],
-      top: { lat: 40.616162, lng: -111.528856, elevFt: 8946 },
-      pinElevFt: 8495,
-      osmWay: 1058425069,
-      guidePlan: [{ level: 'intermediate', step: 3 }],
-      note: "Bottom = McConkey's base.",
-    }),
-    run({
-      id: 'mid-mountain-meadows-park-city',
-      name: 'Mid-Mountain Meadows',
-      ...PC,
-      // OSM piste (way 693627319); the pin is on the mapped segment.
-      lat: 40.623244,
-      lng: -111.524815,
-      summary: "A blue intermediate cruiser from the McConkey's base back to Bonanza.",
-      ...sourced([
-        ["Mid-Mountain Meadows is a blue cruiser linking McConkey's back to Bonanza, per the Park City ski guide.", SKI_GUIDE],
-        ["Mid-Mountain Meadows starts at the bottom of McConkey's Express where Powder Monkey ends, with no lift needed, per the Park City ski guide.", SKI_GUIDE],
-        ['Mid-Mountain Meadows runs across toward the Bonanza lift, then merges onto Jonesy\'s down to the bottom of Bonanza Express, per the Park City ski guide.', SKI_GUIDE],
-        ['Mid-Mountain Meadows is step 4 of the intermediate five-run plan in the Landmark Hunters Park City ski guide.', SKI_GUIDE],
-        ['Mid-Mountain Meadows is mapped on OpenStreetMap as an intermediate downhill piste.', osmWay(693627319)],
-      ]),
-      level: 'blue',
-      lifts: [],
-      // No lift of its own: it starts at the bottom of McConkey's Express.
-      photoFrom: LIFT.mcconkeys,
-      top: { lat: 40.626012, lng: -111.526387, elevFt: 9047 },
-      pinElevFt: 8689,
-      osmWay: 693627319,
-      guidePlan: [{ level: 'intermediate', step: 4 }],
-      note: "Starts from the McConkey's base, no lift; pin on the mapped segment.",
-    }),
     run({
       id: 'kokopelli-canyons',
       name: 'Kokopelli',
@@ -525,6 +342,7 @@ export function buildSkiPlaces({ place, sourced }) {
     run({
       id: 'mcconkeys-bowl-park-city',
       name: "McConkey's Bowl",
+      images: ['https://live.staticflickr.com/3408/3312231927_29349de088_b.jpg'],
       ...PC,
       // No OSM piste: the pin is the McConkey's Express top, the bowl entry
       // (shared with the lift's top). Derived; flagged.
@@ -540,7 +358,7 @@ export function buildSkiPlaces({ place, sourced }) {
         ["McConkey's Bowl gained lift access in 1998 with the installation of McConkey's Express.", PCM_1993_2003],
       ]),
       level: 'black',
-      lifts: [LIFT.mcconkeys],
+      lifts: [],
       top: { lat: 40.612389, lng: -111.533992, elevFt: 9692 },
       pinElevFt: 9692,
       osmWay: null,
@@ -551,6 +369,7 @@ export function buildSkiPlaces({ place, sourced }) {
     run({
       id: 'blueslip-bowl-park-city',
       name: 'Blueslip Bowl',
+      images: ['https://live.staticflickr.com/7040/6783146422_493ce6f96e_b.jpg'],
       ...PC,
       // OSM's mapped bowl exit; the guide's gate is near the McConkey's base
       // and the way out is Meadow Road.
@@ -565,7 +384,7 @@ export function buildSkiPlaces({ place, sourced }) {
         ['Blueslip Bowl takes its name from the blue slips that ended the jobs of employees caught skiing the bowl while it was off limits.', PARKRECORD_RUN_NAMES],
       ]),
       level: 'double-black',
-      lifts: [LIFT.mcconkeys],
+      lifts: [],
       top: { lat: 40.622866, lng: -111.532475, elevFt: 9313 },
       pinElevFt: 8955,
       osmWay: null,
@@ -573,34 +392,12 @@ export function buildSkiPlaces({ place, sourced }) {
       note: "Pin at the mapped bowl exit; guide gate near the McConkey's base, Meadow Road out.",
     }),
     run({
-      id: 'black-forest-park-city',
-      name: 'Black Forest',
-      ...PC,
-      // OSM piste (way 137625230); the pin is where it joins Powder Monkey.
-      lat: 40.621986,
-      lng: -111.523181,
-      summary: "A double black expert tree run off McConkey's Express.",
-      ...sourced([
-        ["Black Forest is a double black expert tree run off McConkey's Express, per the Park City ski guide.", SKI_GUIDE],
-        ["To reach Black Forest, the Park City ski guide says to board McConkey's Express at its bottom and ride to the top.", SKI_GUIDE],
-        ["Black Forest meets Powder Monkey lower down, where the Park City ski guide says to turn right and follow Powder Monkey to the bottom of McConkey's Express.", SKI_GUIDE],
-        ['Black Forest is step 4 of the advanced five-run plan in the Landmark Hunters Park City ski guide.', SKI_GUIDE],
-        ['Black Forest is mapped on OpenStreetMap as an expert downhill piste.', osmWay(137625230)],
-      ]),
-      level: 'double-black',
-      lifts: [LIFT.mcconkeys],
-      top: { lat: 40.617919, lng: -111.521928, elevFt: 9040 },
-      pinElevFt: 8633,
-      osmWay: 137625230,
-      guidePlan: [{ level: 'advanced', step: 4 }],
-      note: 'Bottom joins Powder Monkey.',
-    }),
-    run({
       id: 'tycoon-park-city',
       name: 'Tycoon',
+      images: ['https://live.staticflickr.com/3479/3313059332_51c4b1c4d8_b.jpg'],
       ...PC,
       // OSM piste (way 137625239); the pin is its bottom, the McConkey's
-      // base (shared with Powder Monkey's pin).
+      // base.
       lat: 40.623222,
       lng: -111.521299,
       summary: "A black advanced run off McConkey's Express.",
@@ -612,36 +409,12 @@ export function buildSkiPlaces({ place, sourced }) {
         ['Tycoon is mapped on OpenStreetMap as an advanced downhill piste.', osmWay(137625239)],
       ]),
       level: 'black',
-      lifts: [LIFT.mcconkeys],
+      lifts: [],
       top: { lat: 40.615917, lng: -111.524167, elevFt: 9198 },
       pinElevFt: 8495,
       osmWay: 137625239,
       guidePlan: [{ level: 'advanced', step: 5 }],
       note: "Bottom = McConkey's base.",
-    }),
-    run({
-      id: 'belmont-park-city',
-      name: 'Belmont',
-      ...PC,
-      // OSM piste (way 137625534); the pin is where it joins the Bonanza and
-      // Homerun side (shared with Muckers' pin).
-      lat: 40.626103,
-      lng: -111.520474,
-      summary: 'A black advanced run off Bonanza Express.',
-      ...sourced([
-        ['Belmont is a black run off Bonanza Express, per the Park City ski guide.', SKI_GUIDE],
-        ['To reach Belmont after Tycoon, the Park City ski guide says to ride Bonanza Express to the top.', SKI_GUIDE],
-        ['Belmont merges onto Home Run, which the Park City ski guide follows all the way down to the Mountain Village base.', SKI_GUIDE],
-        ['Belmont is step 5 of the advanced five-run plan in the Landmark Hunters Park City ski guide, the way out after Tycoon.', SKI_GUIDE],
-        ['Belmont is mapped on OpenStreetMap as an advanced downhill piste.', osmWay(137625534)],
-      ]),
-      level: 'black',
-      lifts: [LIFT.bonanza],
-      top: { lat: 40.626768, lng: -111.52633, elevFt: 9055 },
-      pinElevFt: 8599,
-      osmWay: 137625534,
-      guidePlan: [{ level: 'advanced', step: 5 }],
-      note: 'Bottom joins the Bonanza and Homerun side.',
     }),
     run({
       id: 'the-pines-canyons',
@@ -745,79 +518,6 @@ export function buildSkiPlaces({ place, sourced }) {
       note: 'Base at the Mountain Village base.',
     }),
     lift({
-      id: LIFT.tommyknocker,
-      name: 'Tommyknocker Carpet',
-      ...PC,
-      neighborhood: 'Mountain Village',
-      // No OSM element: an approximate point by the First Time base (shared
-      // with the First Time pins). Flagged.
-      lat: 40.653573,
-      lng: -111.509468,
-      summary: 'A moving carpet lift for new skiers at the Mountain Village base.',
-      ...sourced([
-        ['Tommyknocker Carpet is a moving-belt carpet lift at the Mountain Village base, per the Park City ski guide.', SKI_GUIDE],
-        ['Tommyknocker Carpet is for brand-new skiers, kids and ski school, per the Park City ski guide.', SKI_GUIDE],
-        ['The Park City ski guide suggests starting on Tommyknocker Carpet before moving up to a chairlift.', SKI_GUIDE],
-        ['Tommyknocker Carpet is a Sunkid moving carpet installed in 2011.', SKIRESORT_LIFTS],
-        ['Tommyknocker Carpet is 60 meters long and carries 1,000 skiers per hour.', SKIRESORT_LIFTS],
-      ]),
-      type: 'carpet',
-      top: null,
-      baseElevFt: 6907,
-      osmWay: null,
-      note: 'By the First Time base at Mountain Village (Park Record confirms a Mountain Village carpet).',
-      flag: 'APPROXIMATE: no OSM element; placed by the First Time base; not yet confirmed on the official trail map.',
-    }),
-    lift({
-      id: LIFT.bonanza,
-      name: 'Bonanza Express',
-      ...PC,
-      // OSM aerialway (way 31773295); base terminal, top at Summit House.
-      lat: 40.6313,
-      lng: -111.513452,
-      summary: 'A high-speed six-pack chair from mid-mountain to Summit House.',
-      ...sourced([
-        ['Bonanza Express is a high-speed six-pack chairlift from mid-mountain, reached by PayDay Express and Bonanza Access, per the Park City ski guide.', SKI_GUIDE],
-        ["Bonanza Express serves greens and blues including Bonanza, Shortline, Flat Iron, Jonesy's, Muckers and Home Run, per the Park City ski guide.", SKI_GUIDE],
-        ['Summit House sits at the top of Bonanza Express, per the Park City ski guide.', SKI_GUIDE],
-        ['Bonanza Express is a Garaventa CTEC high speed six-pack built in 1997.', PCM_WIKI],
-        ['Bonanza Express rises 1,122 vertical feet over a length of 5,318 feet.', PCM_WIKI],
-        ['Bonanza Express carries 3,000 skiers per hour.', SKIRESORT_LIFTS],
-        ['Bonanza Express is mapped on OpenStreetMap as a chairlift.', osmWay(31773295)],
-      ]),
-      type: 'chair',
-      top: { lat: 40.624945, lng: -111.530758, elevFt: 9256 },
-      baseElevFt: 8135,
-      osmWay: 31773295,
-      note: 'Top at Summit House.',
-    }),
-    lift({
-      id: LIFT.mcconkeys,
-      name: "McConkey's Express",
-      ...PC,
-      // OSM aerialway (way 52186624, "McConkey's Hi-Speed Six-Pack"); base
-      // terminal.
-      lat: 40.623104,
-      lng: -111.521434,
-      summary: "A high-speed six-pack chair on the south side, by Mid-Mountain Lodge.",
-      ...sourced([
-        ["McConkey's Express is a high-speed six-pack chairlift on the south side, with views of Jupiter Peak, per the Park City ski guide.", SKI_GUIDE],
-        ["McConkey's Express serves intermediate to expert terrain, including Powder Monkey, McConkey's Bowl and Black Forest, per the Park City ski guide.", SKI_GUIDE],
-        ["The Park City ski guide reaches the base of McConkey's Express from Bonanza by way of Shortline, with Mid-Mountain Lodge at the base.", SKI_GUIDE],
-        ["McConkey's Express is a Garaventa six-passenger detachable chairlift built in 1998.", SKIRESORT_LIFTS],
-        ["McConkey's Express carries 3,000 skiers per hour.", SKIRESORT_LIFTS],
-        ["McConkey's Express is 1,603 meters long.", SKIRESORT_LIFTS],
-        ["McConkey's Express is named in honor of Jim McConkey, who directed the ski school when the resort opened in 1963.", PCM_1993_2003],
-        ["McConkey's Express is mapped on OpenStreetMap as a chairlift named McConkey's Hi-Speed Six-Pack.", osmWay(52186624)],
-      ]),
-      type: 'chair',
-      top: { lat: 40.612389, lng: -111.533992, elevFt: 9692 },
-      baseElevFt: 8498,
-      osmWay: 52186624,
-      osmName: "McConkey's Hi-Speed Six-Pack",
-      note: "Base by Mid-Mountain Lodge; top is the McConkey's Bowl entry.",
-    }),
-    lift({
       id: LIFT.thaynes,
       name: 'Thaynes',
       ...PC,
@@ -863,27 +563,6 @@ export function buildSkiPlaces({ place, sourced }) {
       note: 'Base at Miners Camp.',
     }),
     lift({
-      id: LIFT.pioneer,
-      name: 'Pioneer',
-      ...PC,
-      // OSM aerialway (way 52186623); base terminal by Mid-Mountain Lodge.
-      lat: 40.623608,
-      lng: -111.520262,
-      summary: 'A triple chair from Mid-Mountain Lodge.',
-      ...sourced([
-        ["Pioneer starts at Mid-Mountain Lodge, which the Park City ski guide places at the bottom of McConkey's and Pioneer.", SKI_GUIDE],
-        ['Pioneer is a CTEC fixed-grip triple chairlift built in 1984.', SKIRESORT_LIFTS],
-        ['Pioneer carries 1,800 skiers per hour.', SKIRESORT_LIFTS],
-        ['Pioneer is 1,133 meters long.', SKIRESORT_LIFTS],
-        ['Pioneer is mapped on OpenStreetMap as a chairlift.', osmWay(52186623)],
-      ]),
-      type: 'chair',
-      top: { lat: 40.620643, lng: -111.533329, elevFt: 9423 },
-      baseElevFt: 8459,
-      osmWay: 52186623,
-      note: 'Base by Mid-Mountain Lodge.',
-    }),
-    lift({
       id: LIFT.quicksilver,
       name: 'Quicksilver Gondola',
       images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Quicksilver_Gondola_Angle.jpg?width=1200'],
@@ -910,29 +589,6 @@ export function buildSkiPlaces({ place, sourced }) {
     }),
 
     // Canyons Village
-    lift({
-      id: LIFT.skyway,
-      name: 'Canyons Village Skyway',
-      ...CANYONS,
-      // OSM aerialway (way 1589918048); the pin is the upper Forum terminal
-      // (shared with the Canyons Village base pin). Mid-station at
-      // 40.686432, -111.552863.
-      lat: 40.685397,
-      lng: -111.556316,
-      summary: 'An enclosed gondola linking the lower village and parking to the Canyons Village Forum.',
-      ...sourced([
-        ['Canyons Village Skyway is an enclosed 10-person gondola from the lower village to the Canyons Village Forum, with a mid-station, per the Park City ski guide.', SKI_GUIDE],
-        ['Canyons Village Skyway links parking and lodging to the village, not the slopes, per the Park City ski guide.', SKI_GUIDE],
-        ['Canyons Village Skyway replaced the Cabriolet lift, per the Park City ski guide.', SKI_GUIDE],
-        ['Canyons Village Skyway has a mid-station for guests staying in the mid-village area.', KPCW_SKYWAY],
-        ['Canyons Village Skyway is mapped on OpenStreetMap as a gondola.', osmWay(1589918048)],
-      ]),
-      type: 'gondola',
-      top: { lat: 40.687856, lng: -111.547246, elevFt: 6727 },
-      baseElevFt: 6922,
-      osmWay: 1589918048,
-      note: 'Pin at the upper Forum terminal; the other end (top) is the lower village; mid-station 40.686432, -111.552863.',
-    }),
     lift({
       id: LIFT.redPine,
       name: 'Red Pine Gondola',
@@ -1049,28 +705,6 @@ export function buildSkiPlaces({ place, sourced }) {
       osmWay: 31770502,
       osmName: 'Ninety-Nine 90 Express',
       note: 'Terrain model reads 9,821 ft at the top; the resort summit figure is 9,990 ft.',
-    }),
-    lift({
-      id: LIFT.hotShot,
-      name: 'Hot Shot Carpet',
-      ...CANYONS,
-      // OSM's "Magic Carpet Lift" in the Red Pine learning area; the name
-      // isn't on it, so the match is not confirmed. Flagged.
-      lat: 40.67856,
-      lng: -111.578197,
-      summary: 'A carpet lift for new skiers and kids in the Canyons learning area.',
-      ...sourced([
-        ['Hot Shot Carpet is a carpet lift in the Canyons learning area, per the Park City ski guide.', SKI_GUIDE],
-        ['Hot Shot Carpet is for first-timers and kids, per the Park City ski guide.', SKI_GUIDE],
-        ['Hot Shot Carpet is a moving carpet in the Moose Camp learning zone near Red Pine Lodge.', PARKRECORD_HOT_SHOT],
-        ['Hot Shot Carpet was built for the 2025-26 season with a companion carpet named Discovery.', PARKRECORD_HOT_SHOT],
-      ]),
-      type: 'carpet',
-      top: null,
-      baseElevFt: null,
-      osmWay: null,
-      note: "Moose Camp learning zone near Red Pine Lodge; pin at OSM's 'Magic Carpet Lift'.",
-      flag: "NAME UNVERIFIED: OSM's 'Magic Carpet Lift' in the Red Pine learning area; not yet confirmed on the official trail map.",
     }),
   ];
 

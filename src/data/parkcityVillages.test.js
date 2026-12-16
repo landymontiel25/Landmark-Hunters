@@ -6,20 +6,20 @@ import PHOTOLESS from './photoless.json';
 
 // The winter city guide's Mountain Village and Canyons Village places
 // (owner, 2026-12-14), at the owner's verified coordinates, used exactly.
+// The Mountain Village Plaza & Eagle Statue, Flying Eagle Zipline, Canyons
+// Village Forum and Build-A-Bear Workshop were deleted on 2026-12-16 (no
+// correct, credited photo), leaving 22.
 // [id, name, lat, lng]
 const TABLE = [
-  ['mountain-village-plaza-eagle-statue', 'Mountain Village Plaza & Eagle Statue', 40.6510, -111.5073],
   ['legacy-lodge-park-city', 'Legacy Lodge', 40.651263, -111.506784],
   ['legends-bar-and-grill-park-city', 'Legends Bar & Grill', 40.651158, -111.507469],
   ['jupiter-java-park-city', 'Jupiter Java', 40.651057, -111.507683],
   ['mountain-coaster-park-city', 'Mountain Coaster', 40.64869, -111.509159],
-  ['flying-eagle-zipline-park-city', 'Flying Eagle Zipline', 40.647584, -111.508659],
   ['harvest-at-the-base', 'Harvest at the Base', 40.651987, -111.507749],
   ['pig-pen-saloon', 'Pig Pen Saloon', 40.652454, -111.508023],
   ['corner-store-pub-and-grill', 'The Corner Store Pub & Grill', 40.651194, -111.506786],
   ['baja-cantina-park-city', 'Baja Cantina', 40.651535, -111.50703],
   ['bluebird-apres-cafe', 'Bluebird Après Café', 40.651263, -111.506784],
-  ['canyons-village-forum', 'Canyons Village Forum', 40.6852, -111.5564],
   ['ski-beach-canyons', 'Ski Beach', 40.686934, -111.557052],
   ['orange-bubble-express-canyons', 'Orange Bubble Express', 40.686934, -111.557052],
   ['umbrella-bar-canyons', 'Umbrella Bar', 40.684967, -111.556468],
@@ -33,7 +33,6 @@ const TABLE = [
   ['red-tail-grill-canyons', 'Red Tail Grill', 40.686239, -111.556616],
   ['murdocks-cafe-pizzeria', "Murdock's Café & Pizzeria", 40.6852, -111.5564],
   ['edge-steakhouse-park-city', 'Edge Steakhouse', 40.684254, -111.555443],
-  ['build-a-bear-workshop-canyons', 'Build-A-Bear Workshop (Canyons Village)', 40.6852, -111.5564],
 ];
 
 // Places under 5 facts: no source past the guide was found (2026-12-14).
@@ -46,20 +45,16 @@ const SHORT = {
 // Points with no OpenStreetMap element of their own (or a wrong one) keep
 // a pinNote until checked against the resort map.
 const PIN_NOTES = [
-  'mountain-village-plaza-eagle-statue',
-  'flying-eagle-zipline-park-city',
   'bluebird-apres-cafe',
-  'canyons-village-forum',
   'ski-beach-canyons',
   'murdocks-cafe-pizzeria',
-  'build-a-bear-workshop-canyons',
 ];
 
 const byId = (id) => ALL.find((l) => l.id === id);
 
 describe('Park City village places (winter city guide)', () => {
-  it('lists each of the 26 places exactly once, by id and by name', () => {
-    expect(TABLE).toHaveLength(26);
+  it('lists each of the 22 places exactly once, by id and by name', () => {
+    expect(TABLE).toHaveLength(22);
     for (const [id, name] of TABLE) {
       expect([id, ALL.filter((l) => l.id === id).length]).toEqual([id, 1]);
       expect([name, ALL.filter((l) => l.name === name).length]).toEqual([name, 1]);
@@ -98,7 +93,13 @@ describe('Park City village places (winter city guide)', () => {
     for (const id of ['pendry-park-city', 'apres-pendry', 'westgate-park-city']) expect([id, byId(id).skiAccess]).toEqual([id, 'ski-in-ski-out']);
   });
 
-  it('lists every place in photoless.json until the photo pass', () => {
-    for (const [id] of TABLE) expect([id, PHOTOLESS[`catalog:park-city:${id}`]]).toEqual([id, 'City guide 2026-12-14, photo pending']);
+  // Ski Beach has its Commons photo (2026-12-16); the rest wait for the
+  // photo pass in photoless.json.
+  it('lists every place with no stored photo in photoless.json until the photo pass', () => {
+    const withPhoto = TABLE.filter(([id]) => byId(id).images.length).map(([id]) => id);
+    expect(withPhoto).toEqual(['ski-beach-canyons']);
+    for (const [id] of TABLE.filter(([id]) => !withPhoto.includes(id)))
+      expect([id, PHOTOLESS[`catalog:park-city:${id}`]]).toEqual([id, 'City guide 2026-12-14, photo pending']);
+    expect(PHOTOLESS['catalog:park-city:ski-beach-canyons']).toBeUndefined();
   });
 });

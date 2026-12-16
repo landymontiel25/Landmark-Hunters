@@ -22,13 +22,15 @@ import { checkPlace } from './factRules.js';
 // lodges (108 in all; parkcitySki.test.js checks them in detail). The
 // winter city guide (2026-12-14) added 44 more: 26 in Mountain Village and
 // Canyons Village (among them the Orange Bubble Express lift), then 18 on
-// Main Street and at Ecker Hill (152 in all).
+// Main Street and at Ecker Hill (152 in all). On 2026-12-16 the owner had
+// every place with no correct, credited photo deleted: 22 places (Deer
+// Valley East Village, 9 runs, 6 lifts, 4 village places, 2 Main Street
+// places), leaving 63 + 29 + 38 = 130.
 const TABLE = [
   ['Park City Mountain Resort, Mountain Village', 'Ski', 40.650824, -111.50796], // OSM, ski guide
   ['Canyons Village at Park City Mountain', 'Ski', 40.685397, -111.556316], // OSM, ski guide
   ['Town Lift', 'Ski', 40.647391, -111.498492], // OSM, ski guide
   ['Deer Valley Resort, Snow Park Lodge', 'Ski', 40.637292, -111.478334], // OSM
-  ['Deer Valley East Village', 'Ski', 40.63612, -111.45155],
   ['Woodward Park City', 'Ski', 40.75457, -111.58539],
   ['Historic Main Street', 'Main Street', 40.645746, -111.497007], // OSM, ski guide
   ['Egyptian Theatre', 'Main Street', 40.642529, -111.495024],
@@ -95,42 +97,27 @@ const TABLE = [
   ['Turtle Trail', 'Run', 40.646952, -111.510417],
   ['First Time', 'Run', 40.653573, -111.509468],
   ['Homerun', 'Run', 40.653489, -111.509358],
-  ['Bonanza', 'Run', 40.631366, -111.513184],
   ['Bonanza Access', 'Run', 40.6313, -111.513452],
-  ['Shortline', 'Run', 40.623343, -111.521493],
-  ['Flat Iron', 'Run', 40.62808, -111.516065],
   ['Mellow Moose', 'Run', 40.677952, -111.578483],
-  ["Jonesy's", 'Run', 40.631366, -111.513184],
-  ['Muckers', 'Run', 40.626103, -111.520474],
-  ['Powder Monkey', 'Run', 40.623222, -111.521299],
-  ['Mid-Mountain Meadows', 'Run', 40.623244, -111.524815],
   ['Kokopelli', 'Run', 40.679949, -111.587947],
   ['Mainline', 'Run', 40.677952, -111.578483],
   ['Snow Dancer', 'Run', 40.677791, -111.581095],
   ['Waterfall', 'Run', 40.643122, -111.510878],
   ["McConkey's Bowl", 'Run', 40.612389, -111.533992],
   ['Blueslip Bowl', 'Run', 40.623082, -111.530018],
-  ['Black Forest', 'Run', 40.621986, -111.523181],
   ['Tycoon', 'Run', 40.623222, -111.521299],
-  ['Belmont', 'Run', 40.626103, -111.520474],
   ['The Pines', 'Run', 40.678809, -111.591407],
   ['Ecstasy', 'Run', 40.674835, -111.593128],
   ['First Time Lift', 'Lift', 40.653573, -111.509468],
   ['PayDay Express', 'Lift', 40.650824, -111.50796],
-  ['Tommyknocker Carpet', 'Lift', 40.653573, -111.509468],
-  ['Bonanza Express', 'Lift', 40.6313, -111.513452],
-  ["McConkey's Express", 'Lift', 40.623104, -111.521434],
   ['Thaynes', 'Lift', 40.626658, -111.539226],
   ['Silverlode Express', 'Lift', 40.640711, -111.528278],
-  ['Pioneer', 'Lift', 40.623608, -111.520262],
   ['Quicksilver Gondola', 'Lift', 40.641361, -111.528714],
-  ['Canyons Village Skyway', 'Lift', 40.685397, -111.556316],
   ['Red Pine Gondola', 'Lift', 40.685532, -111.556883],
   ['Sunrise Gondola', 'Lift', 40.68325, -111.556494],
   ['Saddleback Express', 'Lift', 40.677048, -111.578016],
   ['High Meadow Express', 'Lift', 40.677345, -111.577988],
   ['9990 Express', 'Lift', 40.663438, -111.57723],
-  ['Hot Shot Carpet', 'Lift', 40.67856, -111.578197],
   ['Miners Camp', 'Eating', 40.641757, -111.5283],
   ['Mid-Mountain Lodge', 'Eating', 40.623693, -111.523664],
   ['Red Pine Lodge', 'Eating', 40.677894, -111.577312],
@@ -138,18 +125,15 @@ const TABLE = [
   ['Grand Summit Hotel', 'Ski', 40.686123, -111.555995],
   // The winter city guide's Mountain Village and Canyons Village places
   // (2026-12-14, parkcityVillages.test.js checks them in detail).
-  ['Mountain Village Plaza & Eagle Statue', 'Winter', 40.651, -111.5073],
   ['Legacy Lodge', 'Ski', 40.651263, -111.506784],
   ['Legends Bar & Grill', 'Eating', 40.651158, -111.507469],
   ['Jupiter Java', 'Eating', 40.651057, -111.507683],
   ['Mountain Coaster', 'Winter', 40.64869, -111.509159],
-  ['Flying Eagle Zipline', 'Winter', 40.647584, -111.508659],
   ['Harvest at the Base', 'Eating', 40.651987, -111.507749],
   ['Pig Pen Saloon', 'Eating', 40.652454, -111.508023],
   ['The Corner Store Pub & Grill', 'Eating', 40.651194, -111.506786],
   ['Baja Cantina', 'Eating', 40.651535, -111.50703],
   ['Bluebird Après Café', 'Eating', 40.651263, -111.506784],
-  ['Canyons Village Forum', 'Winter', 40.6852, -111.5564],
   ['Ski Beach', 'Winter', 40.686934, -111.557052],
   ['Orange Bubble Express', 'Lift', 40.686934, -111.557052],
   ['Umbrella Bar', 'Eating', 40.684967, -111.556468],
@@ -163,7 +147,6 @@ const TABLE = [
   ['Red Tail Grill', 'Eating', 40.686239, -111.556616],
   ["Murdock's Café & Pizzeria", 'Eating', 40.6852, -111.5564],
   ['Edge Steakhouse', 'Eating', 40.684254, -111.555443],
-  ['Build-A-Bear Workshop (Canyons Village)', 'Winter', 40.6852, -111.5564],
   // The winter city guide's Main Street and Pinebrook places (2026-12-14,
   // parkcityTown.test.js checks them in detail).
   ['No Name Saloon & Grill', 'Eating', 40.643845, -111.496227],
@@ -181,14 +164,12 @@ const TABLE = [
   ['Gallery MAR', 'Main Street', 40.643749, -111.49564],
   ['Banksy "Camera Man and Flower"', 'Main Street', 40.643153, -111.495421],
   ['Franz the Bear', 'Main Street', 40.645239, -111.49659],
-  ['A Pantheon of Muses', 'Main Street', 40.646363, -111.49578],
-  ['Snowglobe Stroll', 'Winter', 40.645746, -111.497007],
   ['Ecker Hill', 'Museum', 40.740781, -111.575202],
 ];
 const byName = (n) => PARK_CITY_LANDMARKS.find((l) => l.name === n);
-const SKI_AREAS = TABLE.slice(0, 6).map(([n]) => n);
+const SKI_AREAS = TABLE.slice(0, 5).map(([n]) => n);
 // The 30 restaurants added 2026-12-08: the rows after Lookout Cabin.
-const NEW_RESTAURANTS = TABLE.slice(20, 50).map(([n]) => n);
+const NEW_RESTAURANTS = TABLE.slice(19, 49).map(([n]) => n);
 // The ski guide's runs and lifts, and the city guide's Orange Bubble
 // Express: ski areas too.
 const SKI_GUIDE_RUNS_LIFTS = TABLE.filter(([, g]) => g === 'Run' || g === 'Lift').map(([n]) => n);
@@ -197,12 +178,12 @@ const SKI_GUIDE_RUNS_LIFTS = TABLE.filter(([, g]) => g === 'Run' || g === 'Lift'
 const withoutRunNames = (text) => text.replace(/\bPowder Monkey\b/g, '');
 
 describe('Park City', () => {
-  it("lists the 152 places in order, one pin each, at the listed coordinates", () => {
+  it("lists the 130 places in order, one pin each, at the listed coordinates", () => {
     expect(PARK_CITY_LANDMARKS.map((l) => l.name)).toEqual(TABLE.map(([n]) => n));
     for (const [name, , lat, lng] of TABLE) expect([name, byName(name).lat, byName(name).lng]).toEqual([name, lat, lng]);
-    expect(new Set(PARK_CITY_LANDMARKS.map((l) => l.id)).size).toBe(152);
+    expect(new Set(PARK_CITY_LANDMARKS.map((l) => l.id)).size).toBe(130);
     // On the map: every one is in the app-wide catalog under Park City.
-    expect(ALL_LANDMARKS.filter((l) => l.regionId === 'park-city')).toHaveLength(152);
+    expect(ALL_LANDMARKS.filter((l) => l.regionId === 'park-city')).toHaveLength(130);
   });
 
   it('is a city like the others: picker, onboarding, time zone, map area', () => {
@@ -235,7 +216,7 @@ describe('Park City', () => {
     for (const [name, group] of TABLE) expect(byName(name).parkCityGroup).toBe(group);
   });
 
-  it('flags only the six ski areas and the guides\' runs and lifts as ski, never Utah Olympic Park, and tags Woodward ski + tubing', () => {
+  it('flags only the five ski areas and the guides\' runs and lifts as ski, never Utah Olympic Park, and tags Woodward ski + tubing', () => {
     expect(PARK_CITY_LANDMARKS.filter((l) => l.ski === true).map((l) => l.name)).toEqual([...SKI_AREAS, ...SKI_GUIDE_RUNS_LIFTS]);
     for (const l of PARK_CITY_LANDMARKS) expect(typeof l.ski).toBe('boolean');
     const uop = byName('Utah Olympic Park');
@@ -279,15 +260,13 @@ describe('Park City', () => {
     const places = PARK_CITY_LANDMARKS.map((l) => ({ ...l, regionId: 'park-city' }));
     const christmas = rankPlaces({ places, now: new Date(2026, 11, 25, 12).getTime() }).ranked.map((p) => p.id);
     expect(christmas).not.toContain('guardsman-pass-overlook');
-    expect(christmas).toHaveLength(151);
+    expect(christmas).toHaveLength(129);
     const july = rankPlaces({ places, now: new Date(2027, 6, 4, 12).getTime() }).ranked.map((p) => p.id);
     expect(july).toContain('guardsman-pass-overlook');
-    // The only other place closed for the season is the Snowglobe Stroll
-    // (up December to early January): suggested at Christmas, not in July.
-    expect(PARK_CITY_LANDMARKS.filter((l) => l.seasonalClosure).map((l) => l.name)).toEqual(['Guardsman Pass Overlook', 'Snowglobe Stroll']);
-    expect(christmas).toContain('snowglobe-stroll');
-    expect(july).not.toContain('snowglobe-stroll');
-    expect(july).toHaveLength(151);
+    // No other place is closed for the season (the Snowglobe Stroll was,
+    // until it was deleted on 2026-12-16).
+    expect(PARK_CITY_LANDMARKS.filter((l) => l.seasonalClosure).map((l) => l.name)).toEqual(['Guardsman Pass Overlook']);
+    expect(july).toHaveLength(130);
   });
 
   it('links every Park City food place to its Google place ID, and stores no Google rating', () => {

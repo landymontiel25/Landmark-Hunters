@@ -9,15 +9,16 @@
 // their own carry a `pinNote` (DERIVED or UNVERIFIED) and must be checked
 // against the resort map or an official listing before the flag comes off.
 // Some share a point with another place (Bluebird Après Café and Legacy
-// Lodge; Canyons Village Forum, Murdock's and Build-A-Bear; Ski Beach and
-// the Orange Bubble Express base); the map fans those pins apart on screen
-// (src/lib/fanOutPins.js).
+// Lodge; Ski Beach and the Orange Bubble Express base); the map fans those
+// pins apart on screen (src/lib/fanOutPins.js). The Mountain Village Plaza &
+// Eagle Statue, Flying Eagle Zipline, Canyons Village Forum and Build-A-Bear
+// Workshop were deleted on 2026-12-16 (owner: a correct, credited photo or
+// no place; none of them had one).
 //
 // Guide facts cite the guide PDF (CITY_GUIDE) and come first. The guide is
 // dated for the Winter 2026-27 season, so nothing here carries its hours,
 // prices, parking or pass rules; seasonal items say "Winter 2026-27".
-// Tours are facts, not pins: the Silver to Slopes tour is a fact on the
-// Mountain Village Plaza.
+// Tours are facts, not pins.
 //
 // Built by a factory so it shares landmarks.parkcity.js's `place` and
 // `sourced` helpers without an import cycle.
@@ -40,24 +41,18 @@ const PIGPEN_HOME = 'https://www.pigpensaloon.com/';
 const BAJA_HOME = 'https://www.bajaparkcity.com/';
 const DOSOLAS_HOME = 'https://www.dosolasparkcity.com/';
 const TOWNLIFT_LEGACY_MURAL = 'https://townlift.com/2026/10/new-mural-at-park-city-mountain-honors-sam-jackenthal-and-youth-mental-health/';
-const TOWNLIFT_SNOW_DAY = 'https://townlift.com/2025/03/park-city-businesses-hit-the-slopes-chamber-snow-day-returns-march-27/';
 const TOWNLIFT_PENDRY_OPENS = 'https://townlift.com/2022/02/pendry-park-city-officially-opens-in-canyons-village/';
 const TOWNLIFT_PENDRY_APRES = 'https://townlift.com/2026/01/pendry-park-city-launches-four-distinct-apres-experiences-as-winter-arrives/';
 const TOWNLIFT_DOSOLAS_OPENS = 'https://townlift.com/2022/07/dos-olas-cantina-opens-in-canyons-village/';
 const TOWNLIFT_DRAFTS_COCKTAILS = 'https://townlift.com/2024/08/westgate-park-city-resort-spa-launches-cocktails-inspired-by-olympic-rings/';
-const PARKRECORD_SEASON_2026 = 'https://www.parkrecord.com/2026/11/25/park-city-mountain-kicks-off-2026-27-season-with-new-investments-events-and-larger-than-life-campaign/';
 const PARKRECORD_SIGNATURE_2023 = 'https://www.parkrecord.com/2023/12/12/signature-items-this-season-to-elevate-dining-at-park-city-mountain/';
 const PARKRECORD_SNOW_DAY = 'https://www.parkrecord.com/2025/03/28/chamber-snow-day-unearths-park-citys-mining-history/';
 const PARKRECORD_PEAK_SEASON = 'https://www.parkrecord.com/2026/07/01/peak-season/';
 const PARKRECORD_ADVENTURE_PARK = 'https://www.parkrecord.com/2024/05/21/park-city-mountain-summer-programs-start-june-8-and-golf-starts-may-24/';
-const PARKRECORD_OPENING_2024 = 'https://www.parkrecord.com/2024/11/20/park-city-mountain-opens-friday-with-at-least-325-acres/';
 const PARKRECORD_TREE_LIGHTING_2024 = 'https://www.parkrecord.com/2024/11/27/park-city-mountains-8th-annual-holiday-tree-lighting-kicks-off-friday/';
 const PARKRECORD_VIKING_YURT = 'https://www.parkrecord.com/2026/11/23/reservations-open-for-viking-yurt-dinner-and-sleigh-rides/';
 const PARKRECORD_HARVEST_BASE = 'https://www.parkrecord.com/2024/10/04/pumpkin-spice-season-done-five-ways-wasatch-back-coffee-shops-roll-out-their-fall-drinks/';
 const PARKRECORD_CORNER_STORE_SHOP = 'https://www.parkrecord.com/2020/07/20/park-city-restaurant-reimagines-space-with-convenience-store-a-coronavirus-influenced-model/';
-// Rocket Fizz Park City's welcome post for its new Canyons Village neighbor
-// (2026-11-10).
-const ROCKETFIZZ_BUILD_A_BEAR = 'https://rocketfizz.com/%f0%9f%90%bb-rocket-fizz-park-city-welcomes-build-a-bear-to-canyons-village-%f0%9f%9a%80%f0%9f%8d%ac/';
 const PARKRECORD_CORNER_STORE_FOUNDER = 'https://www.parkrecord.com/2021/11/25/former-park-city-council-member-pens-memoir-about-his-adventures-while-fighting-cancer/';
 
 const MV = { address: '1345 Lowell Ave, Park City, UT', neighborhood: 'Mountain Village' };
@@ -67,28 +62,6 @@ const WESTGATE = { address: '3000 Canyons Resort Dr, Park City, UT', neighborhoo
 
 export function buildVillagePlaces({ place, sourced }) {
   const MOUNTAIN_VILLAGE = [
-    place({
-      id: 'mountain-village-plaza-eagle-statue',
-      name: 'Mountain Village Plaza & Eagle Statue',
-      group: 'Winter',
-      ...MV,
-      // DERIVED: the plaza center between Legacy Lodge and the PayDay base;
-      // no OpenStreetMap element for the plaza or the statue.
-      pinNote: 'DERIVED: plaza center between Legacy Lodge and the PayDay base; no OSM element for the plaza or the Eagle Statue. Verify against the resort map.',
-      lat: 40.6510,
-      lng: -111.5073,
-      checkInRadiusMeters: 100,
-      summary: 'The meeting point at the center of the Mountain Village base.',
-      ...sourced([
-        ['Mountain Village Plaza is the center of the Mountain Village base, and the Park City winter city guide says to meet groups at the Eagle Statue there by name.', CITY_GUIDE],
-        ["Park City Mountain's Silver to Slopes mining tour starts at Mountain Village Plaza, per the Park City winter city guide.", CITY_GUIDE],
-        ['The Silver to Slopes tour from Mountain Village Plaza is a guided ski tour to old mine buildings on the mountain, for skiers with some experience, per the Park City winter city guide.', CITY_GUIDE],
-        ['The Eagle Statue at Mountain Village Plaza stands outside Legacy Lodge.', TOWNLIFT_SNOW_DAY],
-        ['Mountain Village Plaza, which Park City Mountain calls Eagle Plaza, has a Kodiak waffle shack new in the Winter 2026-27 season.', PARKRECORD_SEASON_2026],
-      ]),
-      free: true,
-      typicalMinutes: 15,
-    }),
     place({
       id: 'legacy-lodge-park-city',
       name: 'Legacy Lodge',
@@ -167,29 +140,6 @@ export function buildVillagePlaces({ place, sourced }) {
         ["The Mountain Coaster twists through more than a mile of mountain terrain at Park City Mountain.", PARKRECORD_PEAK_SEASON],
         ["The Mountain Coaster is part of Park City Mountain's Adventure Park at Mountain Village, with the alpine slide.", PARKRECORD_ADVENTURE_PARK],
         ['The Mountain Coaster track is mapped on OpenStreetMap as a roller coaster at Mountain Village.', osmWay(1079885832)],
-      ]),
-      free: false,
-      typicalMinutes: 30,
-    }),
-    place({
-      id: 'flying-eagle-zipline-park-city',
-      name: 'Flying Eagle Zipline',
-      group: 'Winter',
-      ...MV,
-      // UNVERIFIED: the table's OSM ref (way 963534635) is the Snowed Inn
-      // Sleigh Company building, not a zip line; no zip line is mapped near
-      // the base. The point sits by the Mountain Coaster track.
-      pinNote: 'UNVERIFIED: the table cites OSM way 963534635, which is the Snowed Inn Sleigh Company building, not a zip line; OSM maps no zip line at the base. Verify against the resort map.',
-      lat: 40.647584,
-      lng: -111.508659,
-      checkInRadiusMeters: 150,
-      summary: "A zip line at the Mountain Village base, for people who don't ski.",
-      ...sourced([
-        ['The Flying Eagle Zipline at Mountain Village is an activity for people who do not ski, per the Park City winter city guide.', CITY_GUIDE],
-        ['The Park City winter city guide pairs the Flying Eagle Zipline with the Mountain Coaster as one Mountain Village stop that runs in winter when the weather allows.', CITY_GUIDE],
-        ['Riders on the Flying Eagle Zipline soar above the slopes at Park City Mountain.', PARKRECORD_PEAK_SEASON],
-        ["The Flying Eagle Zipline is part of Park City Mountain's Adventure Park at Mountain Village.", PARKRECORD_ADVENTURE_PARK],
-        ['Park City Mountain offered the Flying Eagle Zipline with the Mountain Coaster as winter activities at the start of the 2024-25 ski season.', PARKRECORD_OPENING_2024],
       ]),
       free: false,
       typicalMinutes: 30,
@@ -302,30 +252,9 @@ export function buildVillagePlaces({ place, sourced }) {
 
   const CANYONS_VILLAGE = [
     place({
-      id: 'canyons-village-forum',
-      name: 'Canyons Village Forum',
-      group: 'Winter',
-      ...CV,
-      // DERIVED: the plaza center by the Skyway upper terminal and the
-      // Umbrella Bar; the Forum has no OpenStreetMap element of its own.
-      pinNote: 'DERIVED: plaza center by the Skyway upper terminal and Umbrella Bar; no OSM element for the Forum. Verify against the village map.',
-      lat: 40.6852,
-      lng: -111.5564,
-      checkInRadiusMeters: 100,
-      summary: 'The main square of Canyons Village, with a stage and fire features.',
-      ...sourced([
-        ['Canyons Village Forum is the main square of Canyons Village, with a stage, per the Park City winter city guide.', CITY_GUIDE],
-        ['In the Winter 2026-27 season, the Canyons Village Forum hands out Orange Bubble Bites, small donuts with orange, rosemary and honey, per the Park City winter city guide.', CITY_GUIDE],
-        ['Silver Sky Nights bring live music, hot chocolate and fireworks to the Canyons Village Forum in the Winter 2026-27 season, per the Park City winter city guide.', CITY_GUIDE],
-        ['The Canyons Village Forum remodel added heated pavers, raised seat walls and fire features between the Red Pine Gondola and the Orange Bubble Express.', CVMA_FORUM_REMODEL],
-        ['Après at the Airstream, a pop-up après-ski spot with DJs, sits in the Canyons Village Forum by the Umbrella Bar.', CVMA_EVENTS],
-      ]),
-      free: true,
-      typicalMinutes: 30,
-    }),
-    place({
       id: 'ski-beach-canyons',
       name: 'Ski Beach',
+      images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Ski_Beach.JPG?width=1200'],
       group: 'Winter',
       ...CV,
       // DERIVED: at the Orange Bubble Express base station (OpenStreetMap
@@ -604,28 +533,6 @@ export function buildVillagePlaces({ place, sourced }) {
       ]),
       free: false,
       typicalMinutes: 120,
-    }),
-    place({
-      id: 'build-a-bear-workshop-canyons',
-      name: 'Build-A-Bear Workshop (Canyons Village)',
-      group: 'Winter',
-      ...CV,
-      // DERIVED: no OpenStreetMap element; new in the village for the
-      // Winter 2026-27 season, so it shares the Forum's point.
-      pinNote: 'DERIVED: no OSM element; new in the village for Winter 2026-27 per the guide, pin at the Forum. Verify the storefront.',
-      lat: 40.6852,
-      lng: -111.5564,
-      checkInRadiusMeters: 100,
-      summary: 'A teddy bear workshop for families in Canyons Village.',
-      ...sourced([
-        ['Build-A-Bear Workshop is new in Canyons Village in the Winter 2026-27 season, per the Park City winter city guide.', CITY_GUIDE],
-        ['The Park City winter city guide lists Build-A-Bear Workshop in Canyons Village as a family stop.', CITY_GUIDE],
-        ['Build-A-Bear Workshop at Canyons Village gives families a hands-on way to make a keepsake from their day at Park City Mountain.', PARKRECORD_SEASON_2026],
-        ['Build-A-Bear Workshop in Canyons Village opened in 2026, with a celebration in the fall of that year.', ROCKETFIZZ_BUILD_A_BEAR],
-        ['Build-A-Bear Workshop in Canyons Village is a neighbor of Rocket Fizz Park City, a candy and toy shop in the village.', ROCKETFIZZ_BUILD_A_BEAR],
-      ]),
-      free: false,
-      typicalMinutes: 45,
     }),
   ];
 
