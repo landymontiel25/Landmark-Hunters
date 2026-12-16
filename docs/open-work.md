@@ -3,6 +3,29 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Mapr recommends the Park City guides once (2026-12-15, NOT verified on a phone)
+
+- **What:** the first Park City question gets Mapr's full answer, then one
+  line offering the City Guide and Ski Guide PDFs, with download buttons
+  under that reply only (`api/_lib/cityGuides.js`,
+  `src/components/MaprGuideDownloads.jsx`, `src/lib/guideDownload.js`).
+  Once per city: `guideRecommended.<cityId>` in users/{uid}/private/main
+  (a transaction), or `lh.guidesShown` on a device with no account. Only
+  for an app that sends the `guideDownloads` cap, never for a group.
+- **Rules:** `firestore.rules` now allows `guideRecommended` on the private
+  doc. It must be live before the server writes the flag, or the owner's
+  next private write (push tokens, alerts) is refused; merging deploys
+  both together. `scripts/rules-test.mjs` has a check, not run locally.
+- **Check on a real iPhone, light and dark:** the share sheet with the PDF
+  (Save to Files, Books), the 44 pt buttons, and the error line with no
+  connection. The bundled `/guides/*.pdf` is read first, then the full URL
+  natively.
+- **Replays:** Plan Your Trip's "show that plan again" repeats that same
+  reply, line and buttons included (its cache keeps `guide`).
+- **Another city's guide:** add it to `CITY_GUIDES`, teach `guideCityOf` to
+  spot the city, and add the name to `CITY_NAMES` in
+  `MaprGuideDownloads.jsx`.
+
 ## UI feel follow-ups (2026-12-15, PRs #1017-#1025, NOT verified on a phone)
 
 - **Check on a real iPhone:** none of the feel is verified by feel. Check

@@ -39,6 +39,8 @@ import { makeSetId } from '../lib/setId';
 import { useShownLogger } from '../lib/useShownLogger';
 import { directionsStopFor } from '../lib/directionsStop';
 import MaprRateCard from '../components/MaprRateCard';
+import MaprGuideDownloads from '../components/MaprGuideDownloads';
+import { markGuideShown, readGuidesShown, splitGuideLine } from '../lib/guideDownload';
 import PickVoteButtons from '../components/PickVoteButtons';
 import MaprStopRatings from '../components/ratings/MaprStopRatings';
 import { usePickVotes } from '../lib/usePickVotes';
@@ -730,8 +732,12 @@ export default function Mapr() {
         headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
         body: JSON.stringify({
           messages: payload,
-          // What this app version can show: {{place:N}} links in the reply.
-          caps: ['placeLinks'],
+          // What this app version can show: {{place:N}} links in the reply,
+          // and the city guide download buttons (api/_lib/cityGuides.js).
+          caps: ['placeLinks', 'guideDownloads'],
+          // Cities whose guides this device was already offered, for a
+          // request the server can't keep that flag for itself.
+          guidesShown: readGuidesShown(),
           regionIds: regions.map((r) => r.id),
           requestFor,
           // A group request sends none of the user's own taste (rating
@@ -832,11 +838,15 @@ export default function Mapr() {
       // an earlier session from logging its old cards as shown again.
       const setId = makeSetId(user?.uid);
       requestForSet.current.set(setId, requestFor);
-      const reply = { id: msgId, role: 'assistant', text: data.reply, stops, raw, quickReplies: data.quickReplies || [], actionResults, rate: data.rate || null, setId, requestFor };
+      // The one reply that recommends a city's guides carries them, for the
+      // download buttons under it; this device remembers the city too.
+      const guide = data.guide?.city && Array.isArray(data.guide.items) && data.guide.items.length ? data.guide : null;
+      if (guide) markGuideShown(guide.city);
+      const reply = { id: msgId, role: 'assistant', text: data.reply, stops, raw, quickReplies: data.quickReplies || [], actionResults, rate: data.rate || null, setId, requestFor, ...(guide ? { guide } : {}) };
       let logMeta = null;
       if (onReply) {
         try {
-          logMeta = onReply({ text: reply.text, stops, raw, quickReplies: reply.quickReplies, rate: reply.rate }) || null;
+          logMeta = onReply({ text: reply.text, stops, raw, quickReplies: reply.quickReplies, rate: reply.rate, ...(reply.guide ? { guide: reply.guide } : {}) }) || null;
         } catch {
           /* caching is best-effort */
         }
@@ -1133,7 +1143,22 @@ export default function Mapr() {
                 </form>
               ) : (
                 <>
-                  <p>{m.role === 'assistant' ? <ReplyText text={m.text} stops={m.stops} near={coords} /> : m.text}</p>
+                  {m.role === 'assistant' && m.guide ? (
+                    // The guides' recommendation, its own last paragraph.
+                    (() => {
+                      const [answer, line] = splitGuideLine(m.text);
+                      return (
+                        <>
+                          <p>
+                            <ReplyText text={answer} stops={m.stops} near={coords} />
+                          </p>
+                          {line && <p className="mapr-guide-line">{line}</p>}
+                        </>
+                      );
+                    })()
+                  ) : (
+                    <p>{m.role === 'assistant' ? <ReplyText text={m.text} stops={m.stops} near={coords} /> : m.text}</p>
+                  )}
                   {m.role === 'user' && !busy && (
                     <button
                       type="button"
@@ -1295,6 +1320,7 @@ export default function Mapr() {
                 );
               })()}
               {m.rate && <MaprRateCard place={m.rate} />}
+              {m.role === 'assistant' && m.guide && <MaprGuideDownloads guide={m.guide} />}
               {m.error && m.retryText && i === messages.length - 1 && !busy && (
                 <div className="chatlab-error-actions">
                   <button type="button" className="btn btn-sm btn-ghost" onClick={() => send(null, m.retryText, { retry: true, requestFor: m.requestFor })}>
