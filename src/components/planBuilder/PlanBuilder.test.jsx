@@ -964,7 +964,7 @@ describe('PlanBuilder: every landmark, and the search', () => {
   });
 
   it("Reviews: most Google reviews first (stars break a tie), the rest A to Z after, and back to Near Me", async () => {
-    const { _resetTopRatings, topCandidates } = await import('../../lib/useTopRatings');
+    const { _resetTopRatings, topCandidates, PICKER_RANK_MAX } = await import('../../lib/useTopRatings');
     const { orderPicker } = await import('../../lib/pickerOrder');
     _resetTopRatings();
     const all = await everyOption();
@@ -972,7 +972,7 @@ describe('PlanBuilder: every landmark, and the search', () => {
     const at = new Map(all.map((l, i) => [l.id, i]));
     const answer = (l) => ({ google: { rating: 4.5, count: 100 + (at.get(l.id) ?? 0) * 10 }, googleNoRating: false });
     google.rate = answer;
-    const counts = Object.fromEntries(topCandidates(all).map((l) => [l.id, answer(l)]));
+    const counts = Object.fromEntries(topCandidates(all, PICKER_RANK_MAX).map((l) => [l.id, answer(l)]));
     const want = orderPicker(all, 'reviews', { google: counts }).map((l) => l.name);
     expect(want.slice(0, 20)).not.toEqual(all.slice(0, 20).map((l) => l.name));
     await render();
@@ -1028,7 +1028,7 @@ describe('PlanBuilder: every landmark, and the search', () => {
   });
 
   it("Reviews that land after you've used the list wait for a tap on Reviews", async () => {
-    const { _resetTopRatings, topCandidates } = await import('../../lib/useTopRatings');
+    const { _resetTopRatings, topCandidates, PICKER_RANK_MAX } = await import('../../lib/useTopRatings');
     const { orderPicker } = await import('../../lib/pickerOrder');
     _resetTopRatings();
     const all = await everyOption();
@@ -1051,9 +1051,31 @@ describe('PlanBuilder: every landmark, and the search', () => {
     expect(names()).toEqual(second);
     expect(pageBtn('Page 2').getAttribute('aria-current')).toBe('page');
     await click(orderBtn('Reviews'));
-    const counts = Object.fromEntries(topCandidates(all).map((l) => [l.id, answer(l)]));
+    const counts = Object.fromEntries(topCandidates(all, PICKER_RANK_MAX).map((l) => [l.id, answer(l)]));
     expect(names()).toEqual(orderPicker(all, 'reviews', { google: counts }).slice(0, 20).map((l) => l.name));
     expect(why()).toBe('');
+  });
+
+  it("Reviews ranks every option, not just the first 50: Park City Food's most-reviewed place, #60 of 65, comes first", async () => {
+    const { _resetTopRatings } = await import('../../lib/useTopRatings');
+    _resetTopRatings();
+    const { categoriesFor, planCityFor, recommendedLandmarks } = await import('../../lib/planBuilder');
+    const pc = planCityFor('park-city');
+    const food = categoriesFor(pc).find((c) => c.id === 'food');
+    const all = recommendedLandmarks(pc, [food.id], { limit: Infinity });
+    expect(all).toHaveLength(65);
+    const top = all[59];
+    const at = new Map(all.map((l, i) => [l.id, i]));
+    google.rate = (l) => ({ google: { rating: 4.4, count: l.id === top.id ? 3862 : 100 + (at.get(l.id) ?? 0) }, googleNoRating: false });
+    await render({ initialCityId: 'park-city' });
+    await click($$('.pb-cat').find((b) => b.textContent.includes(food.label)));
+    await click(next());
+    expect(names()).not.toContain(top.name);
+    await click(orderBtn('Reviews'));
+    await waitFor(() => expect(names()[0]).toBe(top.name));
+    // Every one of the 65 was asked, once.
+    expect(new Set(google.calls).size).toBe(65);
+    expect(new Set(google.calls)).toEqual(new Set(all.map((l) => l.id)));
   });
 
   it('Reviews signed out (Google is never asked): the recommended order, and a line saying to sign in', async () => {
