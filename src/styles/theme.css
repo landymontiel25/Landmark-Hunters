@@ -2114,6 +2114,12 @@ textarea {
   width: auto;
   flex-shrink: 0;
 }
+/* The Landmark Hunters mark, 25% bigger (owner 2026-12-16: logo 25%
+   bigger, was 34): 42.5 tall in the 56 pill, so the header keeps its
+   height. public/logo.png is 186x240, past 3x at this size. */
+.app-header .brand-mark {
+  height: 42.5px;
+}
 
 /* Sits in the flex gap between the logo and the profile pill (see
    .app-header-center), never on top of either -- a long @username can

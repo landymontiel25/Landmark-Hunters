@@ -23,6 +23,38 @@ the PR that finishes it.
   - abacos:abaco-beach-resort (Abaco Beach Resort & Boat Harbour Marina)
   - park-city:no-name-saloon (No Name Saloon & Grill)
   - miami:osm-n14190528506 (Mary Mary Bar and SwitchPoint Station Bar, Miami pack)
+## Logo 25% bigger everywhere (2026-12-16, NOT verified on a phone)
+
+- **What:** the Landmark Hunters logo is 25% bigger wherever it shows
+  (owner, 2026-12-16). Onboarding wordmark (`.oo-logo-mark`,
+  `OfficialOnboardingFlow.css`) 30 to 37.5 pt tall, its plate padding 3x6
+  to 4x7.5 and corner 10 to 12.5, the row (`--oo-logo-h`) 47 to 56.5. The
+  plate still follows the theme (`--nl-bg`: white in light mode, black in
+  dark, with the dark twin file). App header mark (`.app-header
+  .brand-mark`, `theme.css`) 34 to 42.5 tall, inside the 56 pill, so the
+  header height is unchanged. Hometown notification pin (`.oo-notif-icon
+  img`, `ux-3.css`) 20 to 25 wide, still inside its 38 tile. Test tab's
+  intro lab logo (`.intro-logo`) 26 to 32.5, its end card 56 to 70.
+- **Fit:** the onboarding steps get the screen less the logo row
+  (`--oo-avail-h`), so the 9.5 extra comes out of their flexible parts
+  (the pitch's map, the planner's map, the tour's phone, the closing photo),
+  and the fit-to-screen net zooms anything still too tall. Reasoned, not
+  measured: check 375x667 and 390x844, light and dark, for any step that
+  now zooms more or scrolls.
+- **Open:** the wordmark files are 272x90 and no larger original is in the
+  repo, so at 37.5 pt on a 3x phone the file is scaled up slightly (90 to
+  about 113 pixels tall). When the owner has a bigger original, make a
+  340x113 light file and its dark twin from it and update the SHA-256 pins
+  in `src/screens/onboardingLogo.test.js`. On a 320 pt phone the bigger
+  header mark is about 7 pt wider; the middle of the header gives it up.
+- **Left at their size on purpose:** Mapr's tab icon and placeholders,
+  not the brand logo. Using `public/logo.png`: `MaprTabIcon` (the bottom
+  nav and the tab tour), `.nl-mapr-logo` on the planner pick line
+  (`NewUI.jsx`), the two placeholder background images in
+  `new-ui-live.css` (the loading landmark thumbnail, line 1106, and the
+  big grid tile, line 1263) and the share image's `LOGO_SIZE`
+  (`src/lib/shareImage.js`). The favicon and apple-touch-icon (their own
+  files, `index.html`) too.
 
 ## Onboarding holds still: GPS drift, offline, forward buttons (2026-12-16, NOT verified on a phone)
 
