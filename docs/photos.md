@@ -53,21 +53,21 @@ The test's messages say what to change. `docs/photos-missing.md` lists the same 
 
 ### Places still without a photo source (2026-12-14, updated 2026-12-16)
 
-`src/data/photoGuard.pending.json`, 55 places, none of them in Park City. Each one shows Google's photo only if Text Search finds it (capped at 100 a day), else "No photo yet". The owner decided to ship with these listed; each comes off the list when it gets a Commons photo or a verified Google place ID.
+`src/data/photoGuard.pending.json`, 51 places, none of them in Park City. Each one shows Google's photo only if Text Search finds it (capped at 100 a day), else "No photo yet". The owner decided to ship with these listed; each comes off the list when it gets a Commons photo or a verified Google place ID.
 
 **Park City (0):** the 40 listed on 2026-12-14 are gone from the list. Earlier PRs found Google place IDs for the "awaiting a new lookup" and "matched the building" places and for Silverlode Express and Thaynes; on 2026-12-16 Ski Beach, Jordanelle State Park, Hailstone, Homerun, McConkey's Bowl, Blueslip Bowl and Tycoon got stored photos and the other 22 places were deleted (above).
 
-**Other regions (55):**
+**Other regions (51):**
 
 - Abacos (4): Green Turtle Club, Leonard M. Thompson International Airport, Manjack Cay, Sandy Cay reef.
 - Aranjuez (3): Fresón de Aranjuez (Strawberries), Restaurante Rusiñol, Sala de Porcelana (Porcelain Room).
 - Cape Town (2): Africa Café, Twelve Apostles.
 - El Escorial (7): El Castañar, Fuente de la Reina, Palacio de los Borbones, Pastelería Pontón, Pinar de Abantos, Plaza de la Constitución, Torre-Fortaleza de Campillo.
-- Lake Como (2): Ristorante Barchetta, Tremezzo Waterfront.
+- Lake Como (1): Ristorante Barchetta.
 - Madrid (2): Casa Julio, Museo Arqueológico Nacional.
 - Miami (2): Everglades Airboat Tour, Haitian Heritage Museum.
-- Milan (3): Gelateria La Romana (Monza), Monza Banked Oval (Curva Sopraelevata), Naviglio Grande.
-- Philly (2): Anthony Wayne Monument, Laurel Hill West Cemetery.
+- Milan (1): Gelateria La Romana (Monza).
+- Philly (1): Anthony Wayne Monument.
 - San Francisco (4): Craigslist Origin Apartment, Odeo/Twitter Birthplace, Slack Original HQ, Waymo Depot.
 - Silicon Valley (21): a16z Menlo Park Headquarters, a16z The Quad Expansion, Atari Former HQ, Moffett Park, Center of Santa Clara Valley Plaque, Cisco Original Site, Cromemco Origin, Dolby Labs Early Bay Area Lab, Electronic Arts First Base, GoPro Origin Cottage, IDEO David Kelley Design Origin, Logitech Early US Base, Former Loudcloud/Opsware Office, Nest Labs First Office, Netscape Communications Original HQ, Palo Alto Creamery, Silicon Graphics (SGI) Original Campus, Varian Associates, VM Labs Origin, X.com Early Address, YouTube Garage, Zilog Federico Faggin Origin.
 - Switzerland (1): Pilatus Kulm.

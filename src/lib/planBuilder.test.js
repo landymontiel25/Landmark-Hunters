@@ -80,6 +80,16 @@ describe('recommendedLandmarks', () => {
     expect(recommendedLandmarks(MIAMI, [], { landmarks: FIXTURE })).toEqual([]);
   });
 
+  it('never offers a place closed for good, nor uses one as a city cover', () => {
+    const withClosed = [L('gone', { popularity: 10, permanentlyClosed: true }), ...FIXTURE];
+    const ids = recommendedLandmarks(MIAMI, ['food'], { landmarks: withClosed, limit: Infinity }).map((l) => l.id);
+    expect(ids).not.toContain('gone');
+    expect(ids).toContain('cafe');
+    expect(cityCover(MIAMI, withClosed).id).not.toBe('gone');
+    const real = recommendedLandmarks(planCityFor('miami'), ['food'], { limit: Infinity }).map((l) => l.id);
+    expect(real).not.toContain('time-out-market-miami');
+  });
+
   it('with no limit (the pick step) lists every match, the ranked top first', () => {
     const miami = planCityFor('miami');
     const cats = categoriesFor(miami).map((c) => c.id);

@@ -7,6 +7,7 @@ import { ALL_LANDMARKS, PICKABLE_REGIONS } from '../data/regions';
 import { CITIES, OTHER_CITIES, cityCategories } from '../screens/officialOnboardingSteps';
 import { onboardingRateQueue } from './onboardingRatePicks';
 import { hasPhoto } from './nearbyPicks';
+import { isPermanentlyClosed } from './closedPlace';
 import { distanceMeters } from './geo';
 import { annotateRoute, buildNearestNeighborRoute } from './routing';
 import { legMinutes, travelModesFor } from './travelModes';
@@ -25,8 +26,10 @@ const regionOf = (l) => l.regionId || l.region;
 const inCity = (city) => (l) => city.regions.includes(regionOf(l));
 // Never a trip stop or a city's cover: airports and benches lead with their
 // own kind (same rule as the onboarding day, officialOnboardingSteps.js).
+// A place closed for good (closedPlace.js) is never offered for a new trip.
 const HIDE_KINDS = new Set(['airports', 'benches']);
-const shown = (l) => !HIDE_KINDS.has(l.categories?.[0]) && Number.isFinite(l.lat) && Number.isFinite(l.lng);
+const shown = (l) =>
+  !HIDE_KINDS.has(l.categories?.[0]) && !isPermanentlyClosed(l) && Number.isFinite(l.lat) && Number.isFinite(l.lng);
 const byPopularity = (a, b) => (Number(b.popularity) || 0) - (Number(a.popularity) || 0);
 
 // A visit with no stored length counts as this long.

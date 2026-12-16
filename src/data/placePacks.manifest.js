@@ -79,7 +79,7 @@ export const PLACE_PACKS = [
   {
     "region": "philly",
     "category": "history-culture",
-    "file": "places/philly/history-culture.86a1123f14.json",
+    "file": "places/philly/history-culture.cf020ab958.json",
     "count": 137
   },
   {
@@ -97,7 +97,7 @@ export const PLACE_PACKS = [
   {
     "region": "philly",
     "category": "parks-nature",
-    "file": "places/philly/parks-nature.d0d65539a3.json",
+    "file": "places/philly/parks-nature.602df56e1b.json",
     "count": 122
   },
   {

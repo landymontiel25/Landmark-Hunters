@@ -2850,9 +2850,17 @@ reorder (Closest from GPS or the trip start; Top rated by Google stars).
   verbatim, sourced fact. The 34 Coral Gables and Key Biscayne built-ins
   still have no mission (`apply-miami-missions.mjs` covers the Miami list
   and the packs only).
-- **Time Out Market Miami:** kept. It is missing from Time Out's markets
-  list and the old timeoutmarket.com/miami page redirects to it, but no
-  page found states that the Miami market closed. Check again.
+- **Time Out Market Miami:** confirmed closed for good on June 30, 2023
+  (2026-12-16). Sources:
+  https://www.timeout.com/miami/news/time-out-market-miami-announces-that-its-last-day-open-will-be-june-30-060123 ,
+  https://www.miamiherald.com/miami-com/restaurants/article275991506.html ,
+  https://www.restaurantbusinessonline.com/operations/time-out-market-miami-close-after-june-30 .
+  Google has no photo for its place ID either. The record stays (check-ins
+  and history name it) with `permanentlyClosed: true`, `closedNote` and
+  `closedSource`, so cards and its page say CLOSED, Mapr skips it, and the
+  trip planner's pick step (`planBuilder.js` `shown()`) no longer offers it.
+  Its trivia mission (`missions.miami.js`) is still there; nothing hides
+  missions of closed places yet. It is still in `photoless.json`.
 - **Jewish Museum of Florida-FIU:** FIU announced in 2026 that the museum
   becomes independent again with an FIU partnership (fact updated, source
   https://news.fiu.edu/2026/jewish-museum-of-florida-begins-new-chapter-as-independent-organization-while-maintaining-fiu-partnership).

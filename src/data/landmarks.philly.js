@@ -277,7 +277,7 @@ export const PHILLY_LANDMARKS = [
   {
     id: 'wayne-historic-district',
     popularity: 7, // 3035 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
-    images: [],
+    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Saturday_Club_Wayne_PA.JPG?width=1200'],
     name: 'Wayne Historic District',
     region: 'philly',
     lat: 40.0446,
@@ -425,7 +425,7 @@ export const PHILLY_LANDMARKS = [
   {
     id: 'laurel-hill-west-cemetery',
     popularity: 7, // 1833 avg monthly Wikipedia views (raw signal, log-scaled 1-10)
-    images: [],
+    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/West_Laurel_Hill_Cemetery_Gates.jpg?width=1200'],
     name: 'Laurel Hill West Cemetery',
     region: 'philly',
     lat: 39.9847,

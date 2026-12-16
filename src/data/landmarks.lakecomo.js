@@ -534,7 +534,7 @@ export const LAKE_COMO_LANDMARKS = [
     cost: 'Free',
     neighborhood: 'Tremezzo',
     firstTimerPriority: 'High',
-    images: [],
+    images: ['https://commons.wikimedia.org/wiki/Special:FilePath/Lake_front_in_Tremezzo_-_Lake_Como(36053506653).jpg?width=1200'],
     name: 'Tremezzo Waterfront',
     region: 'lake-como',
     lat: 45.983484,

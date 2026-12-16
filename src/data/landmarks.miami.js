@@ -1850,6 +1850,11 @@ export const MIAMI_LANDMARKS_BASE = [
     free: false,
     bookingUrl: null,
     typicalMinutes: 75,
+    // Closed for good on June 30, 2023. Kept (not deleted) so check-ins and
+    // history that name it still resolve; Mapr and the trip planner skip it.
+    permanentlyClosed: true,
+    closedNote: 'Time Out Market Miami closed for good on June 30, 2023.',
+    closedSource: 'https://www.timeout.com/miami/news/time-out-market-miami-announces-that-its-last-day-open-will-be-june-30-060123',
   },
   {
     id: "wynwood",
