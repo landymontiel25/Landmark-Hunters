@@ -914,7 +914,14 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
       .filter((s) => Number.isFinite(s.lat) && Number.isFinite(s.lng))
       .map((s) => ({ id: s.id, name: s.name, lat: s.lat, lng: s.lng }));
     if (!stops.length) return;
-    navigate('/', { state: { tripRoute: { name: itineraryName(region.id), stops, mode, edit: true, ordered: true, source: { kind: 'solo', regionId: region.id } } } });
+    // The start you entered (stop 1) goes along as the route's fixed start,
+    // never as one of its stops, so Save writes back the landmarks only.
+    const start = startEntry ? startFrom || { name: startEntry.name, pending: true } : null;
+    navigate('/', {
+      state: {
+        tripRoute: { name: itineraryName(region.id), stops, mode, edit: true, ordered: true, ...(start ? { start } : {}), source: { kind: 'solo', regionId: region.id } },
+      },
+    });
   };
   // Share with anyone, app or not (lib/share.js: the phone's share sheet,
   // texts, WhatsApp, email..., or copied to paste). Signed in, it's a link

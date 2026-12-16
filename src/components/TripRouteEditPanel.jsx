@@ -20,7 +20,11 @@ import { DragHandle } from './EditListControls';
 // point decides (newUISpring.js), springing from wherever it is.
 //   stops: every stop the route started with ({ id, name }), in order
 //   ids: the stops on the route now, in route order
-export default function TripRouteEditPanel({ name, stops, ids, onReorder, onSelectAll, onSave, onCancel }) {
+//   start: the itinerary's start you entered ({ name }), or null. It's a
+//     fixed row 1 (owner, 2026-12-15): no grip, never in ids, so it can't be
+//     dragged, dropped or saved, and the stops are numbered from 2.
+export default function TripRouteEditPanel({ name, stops, ids, start = null, onReorder, onSelectAll, onSave, onCancel }) {
+  const off = start ? 1 : 0;
   const byId = Object.fromEntries(stops.map((s) => [s.id, s]));
   const { order, registerNode, startDrag, keyReorder, draggingId, dragY, shifts } = useDragReorder(ids, onReorder);
   const shown = order.filter((id) => byId[id]);
@@ -149,6 +153,13 @@ export default function TripRouteEditPanel({ name, stops, ids, onReorder, onSele
           </div>
           {shown.length ? (
             <ol className="turn-steps trip-route-steps trip-route-edit-list">
+              {start && (
+                <li className="trip-route-edit-start">
+                  <span>
+                    <strong style={{ color: legColor(1) }}>1.</strong> {start.name}
+                  </span>
+                </li>
+              )}
               {shown.map((id, i) => (
                 <li
                   key={id}
@@ -162,7 +173,7 @@ export default function TripRouteEditPanel({ name, stops, ids, onReorder, onSele
                   }}
                 >
                   <span>
-                    <strong style={{ color: legColor(i + 1) }}>{i + 1}.</strong> {byId[id].name}
+                    <strong style={{ color: legColor(i + 1 + off) }}>{i + 1 + off}.</strong> {byId[id].name}
                   </span>
                   <DragHandle className="drag-handle-end" name={byId[id].name} onPointerDown={startDrag(id)} onKeyDown={keyReorder(id)} />
                 </li>

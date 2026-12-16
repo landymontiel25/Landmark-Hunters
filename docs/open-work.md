@@ -46,17 +46,15 @@ the PR that finishes it.
 
 - **Done:** on an Itinerary, the start you entered is row 1, pin 1, the
   point the visit order runs from, and the origin of Start trip on the Map
-  (`directionsFrom`) and the "All stops in Google Maps" link. Every number
-  comes from one `orderedStops` result. A start entered after a trip was
-  planned with none (a `null` in `startsByRegion`) now shows; entering a
-  start also replaces the open city's planned start (TripContext
-  `updateTrip`). A typed address is stop 1 with no pin while it's looked up.
+  (`directionsFrom`), the Map's route editor ("Get directions": a fixed row
+  1 and pin 1, `tripRoute.start`, never saved as a stop) and the "All stops
+  in Google Maps" link. Every number comes from one `orderedStops` result.
+  A start entered after a trip was planned with none (a `null` in
+  `startsByRegion`) now shows; entering a start also replaces the open
+  city's planned start (TripContext `updateTrip`). A typed address is stop
+  1 with no pin while it's looked up.
 - **Kept on purpose:** the 80 km check (`START_ON_MAP_KM`). A home address
   or a start in another city stays off the trip.
-- **Not done:** the Map's route editor ("Get directions", `tripRoute` in
-  MapExplore.jsx) still numbers the landmarks from 1 and runs from where
-  you are. It has its own numbering and a Save that writes the order back
-  to the itinerary, so the start can't go in its stop list as it is.
 
 ## UI feel follow-ups (2026-12-15, PRs #1017-#1025, NOT verified on a phone)
 

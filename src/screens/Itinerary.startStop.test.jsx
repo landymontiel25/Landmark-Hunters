@@ -467,6 +467,21 @@ describe('Itinerary: the list, the pins, the route and the directions agree on t
     await expectAgreement({ name: 'Waldorf Astoria Park City', point: WALDORF }, PARK_CITY_FROM_WALDORF);
   }, 60000);
 
+  it('Get directions sends the start to the Map\'s route editor as its fixed start, never as a stop; with none, no start', async () => {
+    await render({ startingLocation: 'Waldorf Astoria Park City', startingCoords: WALDORF, startingSource: 'entered' });
+    await act(async () => $$('button').find((b) => b.textContent.trim() === 'Get directions').click());
+    let route = h.loc.state.tripRoute;
+    expect(route.start).toEqual({ name: 'Waldorf Astoria Park City', ...WALDORF });
+    expect(route.stops.map((st) => st.name)).toEqual(PARK_CITY_FROM_WALDORF);
+
+    await enter({ startingLocation: '', startingCoords: null });
+    await settle();
+    await act(async () => $$('button').find((b) => b.textContent.trim() === 'Get directions').click());
+    route = h.loc.state.tripRoute;
+    expect(route.start).toBeUndefined();
+    expect(route.stops).toHaveLength(4);
+  }, 60000);
+
   it('the start entered before any landmark is picked is 1 once they are', async () => {
     await render({ byRegion: {}, startingLocation: 'Waldorf Astoria Park City', startingCoords: WALDORF, startingSource: 'entered' });
     await act(async () => IDS.forEach((id) => h.actions.addLandmark(id, 'park-city')));
