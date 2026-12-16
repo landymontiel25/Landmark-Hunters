@@ -1003,7 +1003,7 @@ describe('PlanBuilder: every landmark, and the search', () => {
   it('onboarding (steady) cards ask for the photo across the card; the Itinerary keeps its 56px thumb', async () => {
     await render({ steady: true });
     await toPick();
-    expect($('.pb-pick-photo .thumb').dataset.size).toBe('100%x96');
+    expect($('.pb-pick-photo .thumb').dataset.size).toBe('100%x90');
     act(() => root.unmount());
     container.remove();
     await render();
@@ -1020,10 +1020,18 @@ describe('PlanBuilder: every landmark, and the search', () => {
       return css.slice(at, css.indexOf('}', at));
     };
     expect(rule('.oof-plan .pb-picks')).toMatch(/minmax\(160px, 1fr\)/);
-    expect(rule('.oof-plan .pb-pick-photo')).toMatch(/height: 96px/);
+    expect(rule('.oof-plan .pb-pick-photo')).toMatch(/height: 90px/);
     expect(rule('.oof-plan .pb-pick-name')).toMatch(/font-size: 15px/);
     expect(rule('.oof-plan .pb-box')).toMatch(/width: 28px/);
     expect(rule('.oof-plan .pb-pick-check')).toMatch(/width: 48px;\s+height: 48px/);
     expect(rule(".oof-plan .pb[data-step='pick'] .pb-body")).toMatch(/overflow-y: auto/);
+    // At the default text size the name stops at 2 lines and the sign-in
+    // line at one; larger text (html.text-zoomed) cuts nothing.
+    expect(rule('.oof-plan .pb-pick-name')).toMatch(/-webkit-line-clamp: 2/);
+    expect(rule('html.text-zoomed .oof-plan .pb-pick-name')).toMatch(/-webkit-line-clamp: unset/);
+    expect(rule('.oof-plan .pb-pick-rating .google-rating-text')).toMatch(/text-overflow: ellipsis/);
+    expect(rule('html.text-zoomed .oof-plan .pb-pick-rating .google-rating-text')).toMatch(/white-space: normal/);
+    // Only the sign-in line may be cut: never the rating, its count or Google's credit.
+    expect(css).not.toMatch(/pb-pick-rating \.(ratings-count|google-rating-score|gmp-attribution)[^{]*\{[^}]*ellipsis/);
   });
 });

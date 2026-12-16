@@ -9,7 +9,7 @@ vi.mock('@capacitor/text-zoom', () => ({
 let native = false;
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => native } }));
 
-import { applyPreferredTextZoom, clampZoom, startTextZoom, MIN_ZOOM, MAX_ZOOM } from './textZoom';
+import { applyPreferredTextZoom, clampZoom, startTextZoom, MIN_ZOOM, MAX_ZOOM, TEXT_ZOOMED_CLASS } from './textZoom';
 
 // The plugin is a dynamic import, so give it a few ticks to land.
 const flush = async () => {
@@ -59,6 +59,19 @@ describe('applyPreferredTextZoom', () => {
     getPreferred.mockResolvedValueOnce({ value: 3.12 });
     expect(await applyPreferredTextZoom()).toBe(MAX_ZOOM);
     expect(set).toHaveBeenCalledWith({ value: MAX_ZOOM });
+  });
+
+  it('marks <html> while the text is larger than the default, so cut text can wrap in full', async () => {
+    native = true;
+    getPreferred.mockResolvedValueOnce({ value: 1.35 });
+    await applyPreferredTextZoom();
+    expect(document.documentElement.classList.contains(TEXT_ZOOMED_CLASS)).toBe(true);
+    getPreferred.mockResolvedValueOnce({ value: 1 });
+    await applyPreferredTextZoom();
+    expect(document.documentElement.classList.contains(TEXT_ZOOMED_CLASS)).toBe(false);
+    getPreferred.mockResolvedValueOnce({ value: 0.82 });
+    await applyPreferredTextZoom();
+    expect(document.documentElement.classList.contains(TEXT_ZOOMED_CLASS)).toBe(false);
   });
 
   it('never throws if the plugin fails', async () => {

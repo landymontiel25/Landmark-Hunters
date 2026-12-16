@@ -857,13 +857,15 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
    it) and its body scrolls under the top bar, above Next: the title,
    Mapr's line and the search scroll away with the cards.
    The cards: 2 columns on a phone (3 or more where there's room), each a
-   photo across the card, PICK_PHOTO_H (96px) tall on every phone, then the
+   photo across the card, PICK_PHOTO_H (90px) tall on every phone, then the
    name, time and Google's line. Never smaller than 160px wide: a phone too
    narrow for two of those gets one column. A picked card wears a gold ring
    and the gold-soft fill (a selected chip's colors), and its circle fills
    gold with the check. Text wraps; nothing is cut at any text size.
    At 390x844 the body is 563px tall, so once the title scrolls away 3 rows
-   of one-line cards (176px, 12px apart: 552px) fit: 6 cards a screen. */
+   of 178px cards, 12px apart (558px), fit: 6 cards a screen. A row with a
+   Google rating is 196px (its credit's own line), so then 2 rows and most
+   of a third. */
 .oof-plan .pb[data-step='pick'] {
   height: var(--oo-avail-h, calc(100dvh - 40px));
   min-height: 0;
@@ -919,7 +921,7 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
 .oof-plan .pb-pick-photo {
   display: block;
   width: 100%;
-  height: 96px;
+  height: 90px;
   border-radius: 0;
 }
 /* The base row's 56px thumb rule reaches the photo's own boxes too; here
@@ -932,19 +934,32 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
   height: 100%;
   border-radius: 0;
 }
-/* Name (2 lines for most; more at a large text size), time, and Google's
-   line. Its row keeps its room (min-height) whether the line is loading,
-   shown or not there, so a card never changes height as answers come in. */
+/* Name, time and Google's line, one even card at the default text size:
+   the name always takes 2 lines' room and stops at 2 (an ellipsis; the
+   card's button still reads the whole name), the time 1, Google's line
+   1. That's 4 + 40 + 18 + 18 + 6 = 86px under the 90px photo: 178px
+   cards. The text column is 155px at 390 wide, so "⭐ 4.6 (12,345
+   reviews)" (150px in Inter 13) fits; Google's credit (82px more) can't
+   be cut, so with a rating it drops to a second line (196px cards).
+   Signed out, "Sign in to see Google reviews" (182px) stops at an
+   ellipsis. With the text set larger (html.text-zoomed, lib/textZoom.js)
+   nothing is cut: the name and the line wrap in full. */
 .oof-plan .pb-pick-text {
-  gap: 2px;
-  min-height: 78px;
-  padding: 8px 10px 10px;
+  gap: 0;
+  min-height: 86px;
+  padding: 4px 8px 6px;
 }
 .oof-plan .pb-pick-name {
+  min-height: 2.666em;
   font-size: 15px;
   line-height: 1.333;
   overflow-wrap: break-word;
   hyphens: auto;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 .oof-plan .pb-pick-meta {
   font-size: 13px;
@@ -953,6 +968,23 @@ html[data-theme='dark'] .modal-backdrop > .modal-card.pb-sheet {
 .oof-plan .pb-pick-rating {
   font-size: 13px;
   line-height: 1.385;
+}
+.oof-plan .pb-pick-rating .google-rating-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+html.text-zoomed .oof-plan .pb-pick-name {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: none;
+  overflow: visible;
+}
+html.text-zoomed .oof-plan .pb-pick-rating .google-rating-text {
+  overflow: visible;
+  white-space: normal;
 }
 /* The pick circle: 28px on the photo's top-right corner, in a 48pt
    target. The page's color with a text-color ring reads on any photo,

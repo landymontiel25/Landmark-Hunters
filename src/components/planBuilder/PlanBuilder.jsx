@@ -159,8 +159,9 @@ const PICK_PAGE = 24;
 // up) and the next page is added.
 const PICK_AHEAD = '600px';
 // Onboarding's card photo height, the same on every phone (never scaled):
-// 3 rows of cards fit a 390x844 screen once the title scrolls away.
-const PICK_PHOTO_H = 96;
+// 3 rows of cards fit a 390x844 screen once the title scrolls away
+// (PlanBuilder.css has the sums).
+const PICK_PHOTO_H = 90;
 // No IntersectionObserver (old browsers, tests): every card shown counts as
 // near, and "Show more places" adds the next page.
 const NO_IO = typeof IntersectionObserver === 'undefined';
