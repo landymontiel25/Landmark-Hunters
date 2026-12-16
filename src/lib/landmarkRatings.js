@@ -15,7 +15,8 @@ import { authHeaders } from './apiAuth';
 // that isn't a genuine cap, a 401, a 408, any 5xx, a network error, a call
 // that takes longer than FETCH_TIMEOUT_MS, or a 200 where Google's side
 // failed (no rating and no googleNoRating). Its line stays a placeholder
-// meanwhile. Only a genuine cap, read from the 429's text
+// meanwhile. A lookup asked without a signal (nothing can drop it) gives up
+// after MAX_UNWATCHED_ATTEMPTS failures. Only a genuine cap, read from the 429's text
 // (api/_lib/usageQuota.js quotaMessage, api/_lib/aiGuard.js), pauses every
 // lookup: the burst limit for BURST_PAUSE_MS, a daily cap (yours or
 // everyone's) for DAILY_CAP_PAUSE_MS, then they ask again. Only a lookup
@@ -38,6 +39,10 @@ export const FETCH_TIMEOUT_MS = 15 * 1000;
 // Genuine caps: every lookup waits this long, then asks again.
 export const BURST_PAUSE_MS = 60 * 1000;
 export const DAILY_CAP_PAUSE_MS = 30 * 60 * 1000;
+// A lookup no caller can drop (one asked without a signal) gives up as
+// failed after this many transient failures, so nothing retries all session
+// for a screen that's gone. One a screen still wants (a signal) keeps trying.
+export const MAX_UNWATCHED_ATTEMPTS = 5;
 // The longest a server's retry hint (googleRetryAfterMs) holds a place back.
 const MAX_HINT_MS = 60 * 60 * 1000;
 
@@ -231,7 +236,7 @@ export function loadLandmarkRatings(landmark, { detail = false, fetchImpl = fetc
     claim(shared.job, priority, signal);
     return shared.promise;
   }
-  const job = { key, priority, seq: (seq += 1), kept: false, waiters: 0, timer: null };
+  const job = { key, priority, seq: (seq += 1), kept: false, waiters: 0, timer: null, tries: 0 };
   const promise = new Promise((resolve) => {
     job.resolve = resolve;
   });
@@ -244,6 +249,9 @@ export function loadLandmarkRatings(landmark, { detail = false, fetchImpl = fetc
     const hint = Math.min(Math.max(0, Number(hintMs) || 0), MAX_HINT_MS);
     b.until = Date.now() + Math.max(backoffDelay(b.attempts), hint);
     backoff.set(key, b);
+    job.tries += 1;
+    // Past MAX_UNWATCHED_ATTEMPTS only a screen that can drop it keeps it.
+    if (job.kept && job.tries >= MAX_UNWATCHED_ATTEMPTS) job.kept = false;
     if (!wanted()) return job.resolve(FAILED);
     later(job, b.until - Date.now());
   };

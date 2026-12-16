@@ -401,16 +401,17 @@ the PR that finishes it.
 - **Not done:** ratings saved on the device (asked for, a 24 h localStorage
   cache). Google's terms forbid storing ratings (docs/ratings.md, "What the
   terms allow"), so it needs the owner's call before it's built.
-- **Park City IDs added (same branch):** 17 more Google place IDs in
-  `src/data/ratingSourceIds.json` (13 within 155 m of the pin; 4 the same
+- **Park City IDs added (same branch):** 16 more Google place IDs in
+  `src/data/ratingSourceIds.json` (13 within 155 m of the pin; 3 the same
   business or lift pinned elsewhere, accepted on review: viking-yurt,
-  snowed-inn-sleigh-company, deer-valley-east-village,
-  thaynes-lift-park-city). Bonanza Express was left out (1.6 km off,
-  unverified). They feed the photo route too (`knownPlaceId` in
-  `api/place-photo.js`), so 21 places left `photoGuard.pending.json` (the
-  17 minus mcpolin-farm and quicksilver-gondola, which weren't on it, plus
-  6 runs that borrow a lift's photo). The "Places still without a known
-  Google ID" counts below are from 2026-12-14 and don't include these.
+  snowed-inn-sleigh-company, thaynes-lift-park-city). Left out: Bonanza
+  Express (1.6 km off, unverified) and Deer Valley East Village (its
+  candidate is a Heber City hotel listing, not the village; it stays on
+  `photoGuard.pending.json`). They feed the photo route too (`knownPlaceId`
+  in `api/place-photo.js`), so 20 places left `photoGuard.pending.json` (14
+  of the 16, plus 6 runs that borrow a lift's photo). The "Places still
+  without a known Google ID" counts below are from 2026-12-14 and don't
+  include these.
 - **Not checked:** a live run on a device under load.
 
 ## Google ratings that wouldn't load (2026-12-14, NOT verified live)

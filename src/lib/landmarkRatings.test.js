@@ -4,7 +4,7 @@ let headers = { Authorization: 'Bearer t' };
 vi.mock('./apiAuth', () => ({ authHeaders: async () => headers }));
 vi.mock('./apiBase', () => ({ API_BASE: '' }));
 
-const { loadLandmarkRatings, _resetLandmarkRatings, RATING_PRIORITY, MAX_CONCURRENT, BACKOFF_MAX_MS, BURST_PAUSE_MS, DAILY_CAP_PAUSE_MS, FETCH_TIMEOUT_MS, backoffDelay } = await import('./landmarkRatings');
+const { loadLandmarkRatings, _resetLandmarkRatings, RATING_PRIORITY, MAX_CONCURRENT, MAX_UNWATCHED_ATTEMPTS, BACKOFF_MAX_MS, BURST_PAUSE_MS, DAILY_CAP_PAUSE_MS, FETCH_TIMEOUT_MS, backoffDelay } = await import('./landmarkRatings');
 const lm = { id: 'liberty-bell-center', regionId: 'philly' };
 const ok = (sources, extra = {}) => vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ sources, ...extra }) }));
 const res = (status, body = null) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
@@ -142,7 +142,8 @@ describe('transient failures are never final', () => {
       return i < steps.length ? steps[i++]() : RATED();
     });
     const settled = [];
-    loadLandmarkRatings(lm, { fetchImpl }).then((v) => settled.push(v));
+    // A line on screen wants it (a signal that never aborts).
+    loadLandmarkRatings(lm, { fetchImpl, signal: new AbortController().signal }).then((v) => settled.push(v));
     while (fetchImpl.mock.calls.length <= steps.length) {
       // Not settled while it keeps failing: the line stays a placeholder.
       expect(settled).toEqual([]);
@@ -159,6 +160,29 @@ describe('transient failures are never final', () => {
       expect(g).toBeGreaterThanOrEqual(backoffDelay(k + 1, () => 0));
       expect(g).toBeLessThanOrEqual(backoffDelay(k + 1, () => 1));
     });
+  });
+
+  // Review, 2026-12-15: a caller with no signal (nothing can drop it) would
+  // keep a failing place retrying all session.
+  it('a lookup nobody can drop (no signal) gives up as failed after MAX_UNWATCHED_ATTEMPTS failures', async () => {
+    vi.useFakeTimers();
+    expect(MAX_UNWATCHED_ATTEMPTS).toBe(5);
+    const fetchImpl = vi.fn(async () => res(503));
+    expect(await settle(loadLandmarkRatings(lm, { fetchImpl }))).toEqual({ google: null, googleNoRating: false, failed: true });
+    expect(fetchImpl).toHaveBeenCalledTimes(MAX_UNWATCHED_ATTEMPTS);
+    await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
+    expect(fetchImpl).toHaveBeenCalledTimes(MAX_UNWATCHED_ATTEMPTS);
+  });
+
+  it('past MAX_UNWATCHED_ATTEMPTS a lookup a screen still wants (signal) keeps trying', async () => {
+    vi.useFakeTimers();
+    const fetchImpl = scripted(Array.from({ length: 8 }, () => () => res(503)));
+    const kept = loadLandmarkRatings(lm, { fetchImpl });
+    const ctrl = new AbortController();
+    const shown = loadLandmarkRatings(lm, { fetchImpl, signal: ctrl.signal });
+    expect((await settle(shown)).google.rating).toBe(4.6);
+    expect((await kept).google.rating).toBe(4.6);
+    expect(fetchImpl).toHaveBeenCalledTimes(9);
   });
 
   it('backoffDelay doubles with jitter in its upper half, up to BACKOFF_MAX_MS', () => {

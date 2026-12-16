@@ -79,7 +79,11 @@ note on how reviews are ordered.
   doubling, up to 2.5-5 min), no sooner than the server's
   `googleRetryAfterMs` when it sends one, until a real answer comes; its
   line keeps the placeholder meanwhile. A place's backoff lasts the session,
-  so a page you leave and reopen doesn't ask it again early. Only a genuine
+  so a page you leave and reopen doesn't ask it again early. Every caller
+  passes a signal that drops its lookups when it goes away (a line, a page,
+  Popular's list, the Map's prefetch when it unmounts or its minute ends);
+  one asked without a signal gives up after 5 failures
+  (`MAX_UNWATCHED_ATTEMPTS`). Only a genuine
   cap, read from the 429's text, pauses every lookup: the burst limit ("Too
   many requests in a row") for a minute, your daily limit or everyone's for
   30 minutes, then they ask again. A lookup resolves
