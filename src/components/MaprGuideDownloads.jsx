@@ -2,33 +2,17 @@
 // guides (api/_lib/cityGuides.js puts `guide` on that reply only). One
 // button per PDF; on the iPhone it opens the share sheet (Save to Files,
 // Books), on the web it downloads (src/lib/guideDownload.js). A failed
-// download says so under the buttons.
-import { useState } from 'react';
-import { downloadGuide } from '../lib/guideDownload';
+// download says so under the buttons (src/lib/useGuideDownload.js, shared
+// with the city guides under a trip, CityGuides.jsx).
+import { guideCityName } from '../data/cityGuides';
+import { useGuideDownload } from '../lib/useGuideDownload';
 import './MaprGuideDownloads.css';
 
-const CITY_NAMES = { 'park-city': 'Park City' };
-
 export default function MaprGuideDownloads({ guide }) {
-  const [busy, setBusy] = useState(null);
-  const [error, setError] = useState('');
+  const { busy, error, get } = useGuideDownload();
   const items = (Array.isArray(guide?.items) ? guide.items : []).filter((g) => g?.title && g?.url);
   if (!items.length) return null;
-  const city = CITY_NAMES[guide.city] || '';
-
-  const get = async (item) => {
-    if (busy) return;
-    setBusy(item.url);
-    setError('');
-    try {
-      await downloadGuide(item);
-    } catch (e) {
-      console.warn('guide download failed:', e?.message || e);
-      setError(`Couldn't download the ${item.title}. Check your connection and try again.`);
-    } finally {
-      setBusy(null);
-    }
-  };
+  const city = guideCityName(guide.city);
 
   return (
     <div className="mapr-guides" role="group" aria-label={city ? `${city} guides` : 'City guides'}>

@@ -8,19 +8,27 @@
 // request with no account falls back to the list the app sends
 // (guidesShown, kept in localStorage under lh.guidesShown).
 
-import { PARK_CITY_GUIDE_PDF } from './parkCityGuide.js';
-import { PARK_CITY_TOWN_GUIDE_PDF } from './parkCityTownGuide.js';
+import { CITY_GUIDES as GUIDE_LISTS } from '../../src/data/cityGuides.js';
 
-export const CITY_GUIDES = {
-  'park-city': {
-    name: 'Park City',
-    line: 'For a more detailed overview, we also offer complimentary Park City guides, the City Guide and the Ski Guide, which you may download below.',
-    items: [
-      { title: 'City Guide', url: PARK_CITY_TOWN_GUIDE_PDF },
-      { title: 'Ski Guide', url: PARK_CITY_GUIDE_PDF },
-    ],
-  },
+// The guides themselves (name and { title, url } per PDF) come from
+// src/data/cityGuides.js, the same list the Itinerary screen's download
+// buttons read, so a city's guides are added in one place. Mapr's line is
+// built from the city's name and titles (Park City's: "...complimentary Park
+// City guides, the City Guide and the Ski Guide, which you may download
+// below.").
+const titlesText = (items) => {
+  const t = items.map((g) => `the ${g.title}`);
+  return t.length > 1 ? `${t.slice(0, -1).join(', ')} and ${t[t.length - 1]}` : t[0] || '';
 };
+
+const lineFor = ({ name, items }) =>
+  items.length > 1
+    ? `For a more detailed overview, we also offer complimentary ${name} guides, ${titlesText(items)}, which you may download below.`
+    : `For a more detailed overview, we also offer a complimentary ${name} guide, ${titlesText(items)}, which you may download below.`;
+
+export const CITY_GUIDES = Object.fromEntries(
+  Object.entries(GUIDE_LISTS).map(([id, g]) => [id, { name: g.name, line: lineFor(g), items: g.items.map((i) => ({ ...i })) }]),
+);
 
 // What the app says it can show: the download buttons. An older build would
 // print "download below" with nothing below it, so it gets no line.

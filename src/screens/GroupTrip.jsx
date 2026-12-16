@@ -45,6 +45,7 @@ import { itineraryShareText, routeMode, shareItinerary } from '../lib/itineraryS
 import { useReopenKey } from '../lib/glassMotion';
 import { Skeleton, SkeletonList } from '../components/Skeleton';
 import ItinerarySort, { normalizeItinerarySort } from '../components/ItinerarySort';
+import CityGuides from '../components/CityGuides';
 
 // Same outline as the loaded screen: back button, title, members card,
 // landmarks card.
@@ -397,6 +398,8 @@ export default function GroupTrip() {
       {back}
       <EditableTitle value={trip.name} onSave={rename} prefix={<span>{'\u{1F465}'}</span>} label="Rename group trip" />
       <p className="screen-subtitle">{region?.name} — a trip you're building together</p>
+      {/* The city's PDF guides (src/data/cityGuides.js); nothing when it has none. */}
+      <CityGuides regionId={trip.regionId} />
 
       <div className="card section">
         <h3 style={{ marginTop: 0 }}>Members</h3>

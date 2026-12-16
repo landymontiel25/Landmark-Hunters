@@ -58,6 +58,8 @@ import { createShare } from '../lib/sharedItinerary';
 import { buildItineraryLink } from '../lib/deepLinks';
 import AddSquareIcon from '../components/AddSquareIcon';
 import SavedForLater from '../components/SavedForLater';
+import CityGuides from '../components/CityGuides';
+import { guidesFor } from '../data/cityGuides';
 import RecentSearches, { useFocusWithin } from '../components/RecentSearches';
 import { useRecentSearches } from '../lib/recentSearches';
 import ErrorNotice from '../components/ErrorNotice';
@@ -1206,40 +1208,43 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
             <div style={{ marginBottom: 18 }}>
               <h3 style={{ margin: '0 0 8px' }}>Group trips</h3>
               {tabGroups.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  className={`card itin-city-card ${cardReveal(`g:${t.id}`)?.className || ''}`}
-                  style={cardReveal(`g:${t.id}`)?.style}
-                  onAnimationEnd={cardReveal(`g:${t.id}`)?.onAnimationEnd}
-                  onClick={() => {
-                    rememberSearch();
-                    navigate(`/group/${t.id}`);
-                  }}
-                >
-                  <TripPhotos places={(() => { const lms = new Map((getRegion(t.regionId)?.landmarks || []).map((l) => [l.id, l])); return (t.landmarkIds || []).map((id) => lms.get(id)).filter(Boolean); })()} />
-                  <div style={{ textAlign: 'left' }}>
-                    <h3 style={{ margin: 0 }}>{t.name}</h3>
-                    <ItinWhere region={getRegion(t.regionId)} />
-                    {cardDate(t.createdAt) && <p className="itin-card-times">Created {cardDate(t.createdAt)}</p>}
-                    {(() => {
-                      const lms = new Map((getRegion(t.regionId)?.landmarks || []).map((l) => [l.id, l]));
-                      const names = (t.landmarkIds || []).map((id) => lms.get(id)?.name).filter(Boolean);
-                      const mins = (t.landmarkIds || []).reduce((n, id) => n + (lms.get(id)?.typicalMinutes ?? 15), 0);
-                      return (
-                        <>
-                          {names.length > 0 && <p className="itin-card-places">{placeSummary(names)}</p>}
-                          {mins > 0 && <p className="itin-card-times">About {fmtVisitMinutes(mins)} at the stops</p>}
-                        </>
-                      );
-                    })()}
-                    <p style={{ margin: '4px 0 0', color: 'var(--color-parchment-dim)', fontSize: '0.85rem' }}>
-                      {(t.memberUids || []).length} member{(t.memberUids || []).length !== 1 ? 's' : ''}
-                      {groupPhase(t) === 'past' ? ` · ${pastLabel(groupKey(t.id), t.landmarkIds)}` : ''}
-                    </p>
-                  </div>
-                  <span className="itin-city-arrow">{'→'}</span>
-                </button>
+                <div key={t.id}>
+                  <button
+                    type="button"
+                    className={`card itin-city-card ${cardReveal(`g:${t.id}`)?.className || ''}`}
+                    style={cardReveal(`g:${t.id}`)?.style}
+                    onAnimationEnd={cardReveal(`g:${t.id}`)?.onAnimationEnd}
+                    onClick={() => {
+                      rememberSearch();
+                      navigate(`/group/${t.id}`);
+                    }}
+                  >
+                    <TripPhotos places={(() => { const lms = new Map((getRegion(t.regionId)?.landmarks || []).map((l) => [l.id, l])); return (t.landmarkIds || []).map((id) => lms.get(id)).filter(Boolean); })()} />
+                    <div style={{ textAlign: 'left' }}>
+                      <h3 style={{ margin: 0 }}>{t.name}</h3>
+                      <ItinWhere region={getRegion(t.regionId)} />
+                      {cardDate(t.createdAt) && <p className="itin-card-times">Created {cardDate(t.createdAt)}</p>}
+                      {(() => {
+                        const lms = new Map((getRegion(t.regionId)?.landmarks || []).map((l) => [l.id, l]));
+                        const names = (t.landmarkIds || []).map((id) => lms.get(id)?.name).filter(Boolean);
+                        const mins = (t.landmarkIds || []).reduce((n, id) => n + (lms.get(id)?.typicalMinutes ?? 15), 0);
+                        return (
+                          <>
+                            {names.length > 0 && <p className="itin-card-places">{placeSummary(names)}</p>}
+                            {mins > 0 && <p className="itin-card-times">About {fmtVisitMinutes(mins)} at the stops</p>}
+                          </>
+                        );
+                      })()}
+                      <p style={{ margin: '4px 0 0', color: 'var(--color-parchment-dim)', fontSize: '0.85rem' }}>
+                        {(t.memberUids || []).length} member{(t.memberUids || []).length !== 1 ? 's' : ''}
+                        {groupPhase(t) === 'past' ? ` · ${pastLabel(groupKey(t.id), t.landmarkIds)}` : ''}
+                      </p>
+                    </div>
+                    <span className="itin-city-arrow">{'→'}</span>
+                  </button>
+                  {/* The city's PDF guides, under its card (src/data/cityGuides.js). */}
+                  <CityGuides regionId={t.regionId} />
+                </div>
               ))}
             </div>
           )}
@@ -1265,37 +1270,42 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
             const minutes = stops.reduce((n, l) => n + (l.typicalMinutes ?? 15), 0) + extra.length * 45;
             // Swipe left to delete (owner, 2026-12-15): the same confirm and
             // Undo as Delete Itinerary inside, which stays as the button.
+            // The city's PDF guides go under the card, outside the swipe row
+            // (the card is a button, and the row's swipe isn't theirs).
+            const hasGuides = guidesFor(rid).length > 0;
             return (
-              <SwipeableRow
-                key={rid}
-                style={{ marginBottom: 12, '--swipe-radius': '14px' }}
-                actions={[{ label: 'Delete', tone: 'destructive', onAction: () => setConfirmDelete(rid) }]}
-              >
-                <button
-                  type="button"
-                  className={`card itin-city-card ${cardReveal(`s:${rid}`)?.className || ''}`}
-                  style={{ margin: 0, ...cardReveal(`s:${rid}`)?.style }}
-                  onAnimationEnd={cardReveal(`s:${rid}`)?.onAnimationEnd}
-                  onClick={() => {
-                    rememberSearch();
-                    setOpenRegion(rid);
-                  }}
+              <div key={rid}>
+                <SwipeableRow
+                  style={{ marginBottom: hasGuides ? 8 : 12, '--swipe-radius': '14px' }}
+                  actions={[{ label: 'Delete', tone: 'destructive', onAction: () => setConfirmDelete(rid) }]}
                 >
-                  <TripPhotos places={stops} />
-                  <div style={{ textAlign: 'left' }}>
-                    <h3 style={{ margin: 0 }}>{named}</h3>
-                    <ItinWhere region={r} />
-                    {/* One meta line (owner, 2026-11-14): stops · time · past. */}
-                    <p className="itin-card-times">
-                      {count} stop{count !== 1 ? 's' : ''}
-                      {minutes > 0 ? ` · about ${fmtVisitMinutes(minutes)}` : ''}
-                      {soloPhase(rid) === 'past' ? ` · ${pastLabel(rid, catalogIdsFor(rid))}` : ''}
-                    </p>
-                    {placeNames.length > 0 && <p className="itin-card-places">{placeSummary(placeNames)}</p>}
-                  </div>
-                  <span className="itin-city-arrow">{'→'}</span>
-                </button>
-              </SwipeableRow>
+                  <button
+                    type="button"
+                    className={`card itin-city-card ${cardReveal(`s:${rid}`)?.className || ''}`}
+                    style={{ margin: 0, ...cardReveal(`s:${rid}`)?.style }}
+                    onAnimationEnd={cardReveal(`s:${rid}`)?.onAnimationEnd}
+                    onClick={() => {
+                      rememberSearch();
+                      setOpenRegion(rid);
+                    }}
+                  >
+                    <TripPhotos places={stops} />
+                    <div style={{ textAlign: 'left' }}>
+                      <h3 style={{ margin: 0 }}>{named}</h3>
+                      <ItinWhere region={r} />
+                      {/* One meta line (owner, 2026-11-14): stops · time · past. */}
+                      <p className="itin-card-times">
+                        {count} stop{count !== 1 ? 's' : ''}
+                        {minutes > 0 ? ` · about ${fmtVisitMinutes(minutes)}` : ''}
+                        {soloPhase(rid) === 'past' ? ` · ${pastLabel(rid, catalogIdsFor(rid))}` : ''}
+                      </p>
+                      {placeNames.length > 0 && <p className="itin-card-places">{placeSummary(placeNames)}</p>}
+                    </div>
+                    <span className="itin-city-arrow">{'→'}</span>
+                  </button>
+                </SwipeableRow>
+                {hasGuides && <CityGuides regionId={rid} />}
+              </div>
             );
           })}
           {deleteDialog}
@@ -1366,6 +1376,8 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           )}
         </div>
 
+        {/* The city's PDF guides (src/data/cityGuides.js); nothing when it has none. */}
+        <CityGuides regionId={region.id} />
 
         <div className="card section">
           <h3 style={{ marginTop: 0 }}>Members</h3>

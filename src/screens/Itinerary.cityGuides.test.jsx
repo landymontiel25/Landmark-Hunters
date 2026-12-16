@@ -1,0 +1,194 @@
+// @vitest-environment jsdom
+// A city's PDF guides under its trip on the Itinerary tab
+// (CityGuides.jsx, src/data/cityGuides.js): Park City's two download
+// buttons under its card and inside the open trip, and nothing at all for a
+// city without guides.
+import { readFileSync } from 'node:fs';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { createRoot } from 'react-dom/client';
+import { act } from 'react';
+import { MemoryRouter } from 'react-router-dom';
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+Element.prototype.scrollIntoView = Element.prototype.scrollIntoView || (() => {});
+
+const h = vi.hoisted(() => {
+  const user = { uid: 'me' };
+  return {
+    auth: { user, firebaseEnabled: true, loading: false },
+    favorites: { favorites: [], ready: true, signedIn: true },
+    toast: { show: (_msg, opts) => ((h.lastToast = { msg: _msg, ...opts }), 0), dismiss: () => {} },
+    lastToast: null,
+    geo: { coords: null, refresh: () => {}, refreshing: false },
+    checkIn: { user, firebaseEnabled: true, claimedMap: {}, checkingIn: null, checkIn: () => {} },
+    friends: { myUsername: 'me', myProfile: null },
+    photos: { myPhotos: {} },
+    ratings: { ratings: {}, myReviews: {}, reload: () => Promise.resolve() },
+    units: { units: 'imperial' },
+    download: vi.fn(),
+    groups: [],
+  };
+});
+vi.mock('../lib/AuthContext', () => ({ useAuth: () => h.auth }));
+vi.mock('../lib/FavoritesContext', () => ({ useFavorites: () => h.favorites }));
+vi.mock('../lib/ToastContext', async (orig) => ({ ...(await orig()), useToast: () => h.toast }));
+vi.mock('../lib/GeoContext', () => ({ useGeo: () => h.geo }));
+vi.mock('../lib/useCheckIn', () => ({ useCheckIn: () => h.checkIn }));
+vi.mock('../lib/FriendsContext', () => ({ useFriends: () => h.friends }));
+vi.mock('../lib/MyPhotosContext', () => ({ useMyPhotos: () => h.photos }));
+vi.mock('../lib/RatingsContext', () => ({ useRatings: () => h.ratings }));
+vi.mock('../lib/UnitsContext', () => ({ useUnits: () => h.units, formatDistance: () => '' }));
+vi.mock('../lib/groupTrips', () => ({ listMyGroupTrips: async () => h.groups, listMyGroupInvites: async () => [], acceptGroupInvite: vi.fn(), declineGroupInvite: vi.fn(), createGroupTrip: vi.fn(), MAX_GROUP_MEMBERS: 25 }));
+vi.mock('../lib/guideDownload', async (orig) => ({ ...(await orig()), downloadGuide: (...a) => h.download(...a) }));
+vi.mock('../lib/customLandmarks', () => ({ getCustomLandmarks: async () => [] }));
+vi.mock('../components/StopCard', () => ({ default: ({ stop }) => <div className="card it-stop stub-stop">{stop.name}</div> }));
+vi.mock('../lib/routing', async (orig) => ({
+  ...(await orig()),
+  enhanceRouteWithDrivingTimes: (_o, route) => Promise.resolve(route),
+  routeFor: async () => ({ points: [], steps: [] }),
+}));
+vi.mock('react-leaflet', () => {
+  const Stub = ({ children }) => <div>{children}</div>;
+  return { MapContainer: Stub, TileLayer: Stub, Marker: Stub, Popup: Stub, Polyline: () => null, CircleMarker: Stub, useMap: () => ({ invalidateSize() {}, setView() {}, fitBounds() {} }) };
+});
+
+const PC = ['the-hirsch-goldener-hirsch', 'riverhorse-on-main'];
+const MIA = ['south-beach', 'miami-beach-art-deco-historic-district'];
+const CITY = 'https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf';
+const SKI = 'https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf';
+
+let container;
+let root;
+beforeEach(() => {
+  h.download.mockReset();
+});
+afterEach(() => {
+  act(() => root?.unmount());
+  root = null;
+  container?.remove();
+  localStorage.clear();
+  h.groups = [];
+  vi.restoreAllMocks();
+});
+
+async function render(byRegion, open = null) {
+  const names = { 'park-city': 'Park City weekend', miami: 'Miami days' };
+  const itineraryNames = Object.fromEntries(Object.keys(byRegion).map((rid) => [rid, names[rid]]));
+  localStorage.setItem('landmarkhunters.trip.v1', JSON.stringify({ byRegion, itineraryNames }));
+  if (open) localStorage.setItem('lh.draft.v1.itinerary.openRegion', JSON.stringify({ v: open, t: Date.now() }));
+  const { default: Itinerary } = await import('./Itinerary.jsx');
+  const { TripProvider } = await import('../lib/TripContext');
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  await act(async () =>
+    (root = createRoot(container)).render(
+      <MemoryRouter initialEntries={['/itinerary']}>
+        <TripProvider>
+          <Itinerary />
+        </TripProvider>
+      </MemoryRouter>
+    )
+  );
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 0));
+  });
+  return container;
+}
+const $$ = (sel) => [...container.querySelectorAll(sel)];
+const tap = (b) => act(async () => b.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+// The trip card's own wrapper: the card, then its guides (if any).
+const tripBlock = (name) =>
+  ((c) => c.closest('.swipe-row') || c)($$('.itin-city-card').find((c) => c.textContent.includes(name))).parentElement;
+
+describe('City guides under a trip (src/data/cityGuides.js)', () => {
+  it('guidesFor: Park City has its two guides, an unknown city none', async () => {
+    const { guidesFor } = await import('../data/cityGuides.js');
+    expect(guidesFor('park-city').map((g) => [g.title, g.url])).toEqual([
+      ['City Guide', CITY],
+      ['Ski Guide', SKI],
+    ]);
+    expect(guidesFor('unknown')).toEqual([]);
+    expect(guidesFor('miami')).toEqual([]);
+    expect(guidesFor(undefined)).toEqual([]);
+    expect(guidesFor('constructor')).toEqual([]);
+  });
+
+  it('a Park City trip card shows both buttons under it, and a tap downloads that PDF', async () => {
+    h.download.mockResolvedValue({ method: 'web' });
+    await render({ 'park-city': PC, miami: MIA });
+    const pc = tripBlock('Park City weekend');
+    const section = pc.querySelector('section.city-guides');
+    expect(section).not.toBeNull();
+    expect(section.getAttribute('aria-label')).toBe('Park City guides');
+    expect(section.querySelector('.city-guides-label').textContent).toBe('Park City guides');
+    // Not inside the card's own button (a button can't hold a button).
+    expect(section.closest('button')).toBeNull();
+    const btns = [...section.querySelectorAll('button.city-guide-btn')];
+    expect(btns.map((b) => b.querySelector('.city-guide-text').textContent)).toEqual(['Download City Guide', 'Download Ski Guide']);
+    expect(btns.map((b) => b.getAttribute('aria-label'))).toEqual(['Download the Park City City Guide, PDF', 'Download the Park City Ski Guide, PDF']);
+    await tap(btns[0]);
+    expect(h.download).toHaveBeenCalledWith({ title: 'City Guide', url: CITY });
+    await tap(btns[1]);
+    expect(h.download).toHaveBeenLastCalledWith({ title: 'Ski Guide', url: SKI });
+    // The tap downloaded; it didn't open the trip.
+    expect($$('.route-step')).toHaveLength(0);
+  }, 60000);
+
+  it('a Miami trip card has no guides section at all', async () => {
+    await render({ miami: MIA });
+    expect($$('.itin-city-card')).toHaveLength(1);
+    expect(container.querySelector('.city-guides')).toBeNull();
+    expect(container.querySelector('.city-guide-btn')).toBeNull();
+    expect(container.textContent).not.toMatch(/guides/i);
+  }, 60000);
+
+  it('a failed download says so', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    h.download.mockRejectedValue(new Error('offline'));
+    await render({ 'park-city': PC });
+    await tap($$('.city-guide-btn')[1]);
+    expect(container.querySelector('.city-guides [role="alert"]').textContent).toBe("Couldn't download the Ski Guide. Check your connection and try again.");
+  }, 60000);
+
+  it('the open Park City trip shows the guides; the open Miami trip shows none', async () => {
+    h.download.mockResolvedValue({ method: 'web' });
+    await render({ 'park-city': PC }, 'park-city');
+    expect($$('.route-step').length).toBeGreaterThan(0);
+    const btns = $$('.city-guides .city-guide-btn');
+    expect(btns.map((b) => b.querySelector('.city-guide-text').textContent)).toEqual(['Download City Guide', 'Download Ski Guide']);
+    await tap(btns[1]);
+    expect(h.download).toHaveBeenCalledWith({ title: 'Ski Guide', url: SKI });
+    act(() => root.unmount());
+    root = null;
+    container.remove();
+    localStorage.clear();
+
+    await render({ miami: MIA }, 'miami');
+    expect($$('.route-step').length).toBeGreaterThan(0);
+    expect(container.querySelector('.city-guides')).toBeNull();
+  }, 60000);
+
+  it('a Park City group trip shows the guides under its card; a Miami one none', async () => {
+    h.download.mockResolvedValue({ method: 'web' });
+    h.groups = [
+      { id: 'g1', name: 'Ski crew', regionId: 'park-city', landmarkIds: PC, memberUids: ['me', 'x'], ownerUid: 'me' },
+      { id: 'g2', name: 'Beach crew', regionId: 'miami', landmarkIds: MIA, memberUids: ['me', 'y'], ownerUid: 'me' },
+    ];
+    await render({});
+    const block = (name) => $$('.itin-city-card').find((c) => c.textContent.includes(name)).parentElement;
+    const ski = block('Ski crew').querySelector('.city-guides');
+    expect(ski.getAttribute('aria-label')).toBe('Park City guides');
+    await tap(ski.querySelectorAll('.city-guide-btn')[0]);
+    expect(h.download).toHaveBeenCalledWith({ title: 'City Guide', url: CITY });
+    expect(block('Beach crew').querySelector('.city-guides')).toBeNull();
+    expect($$('.city-guides')).toHaveLength(1);
+  }, 60000);
+
+  it('the labels only break between words, and the press is 0.96', () => {
+    const css = readFileSync(`${process.cwd()}/src/components/CityGuides.css`, 'utf8');
+    expect(css).not.toMatch(/overflow-wrap:\s*anywhere|word-break:\s*break-(all|word)|hyphens:\s*auto/);
+    expect(css).toMatch(/\.city-guide-text\s*{[^}]*overflow-wrap:\s*normal/);
+    expect(css).toMatch(/html\.text-zoomed \.city-guide-kind\s*{\s*display:\s*none/);
+    expect(css).toMatch(/:active:not\(:disabled\)\s*{[^}]*scale\(0\.96\)/);
+  });
+});
