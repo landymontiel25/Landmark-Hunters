@@ -736,7 +736,7 @@ describe('Onboarding: the planner-first flow (real)', () => {
       await pickCity(el, 'Miami');
       await click(button(el, 'Finish'));
       expect(saved.homeCity).toHaveBeenCalledWith('u', 'miami');
-      expect(el.textContent).toContain("No connection. We'll save this when you're back online.");
+      expect(el.textContent).toContain("No connection. We'll save this once you're back online. Keep the app open until then.");
       expect(el.textContent).not.toMatch(/remember/i);
       await click(button(el, 'Next'));
       expect(el.textContent).toContain('How did you hear about Landmark Hunters?');

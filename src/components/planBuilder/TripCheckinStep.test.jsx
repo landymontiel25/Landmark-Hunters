@@ -252,7 +252,7 @@ describe('TripCheckinStep: GPS drift near the place (onboarding)', () => {
     // inside the 20 m / 25 m margin.
     const drift = Array.from({ length: 20 }, (_, i) => fix(i % 2 ? radius + 4 + (i % 5) * 3 : radius - 10 + (i % 3) * 3, i % 3 === 1 ? max + 10 + (i % 4) * 3 : max - 10));
     h.coords = drift[0];
-    await render({ trip: SEA, first: true, showReviewAsk: true, onClose: vi.fn() });
+    await render({ trip: SEA, steady: true, first: true, showReviewAsk: true, onClose: vi.fn() });
 
     let mounts = 0;
     const mo = new MutationObserver((records) => {
@@ -288,7 +288,7 @@ describe('TripCheckinStep: GPS drift near the place (onboarding)', () => {
       const { radiusFor, maxAccuracyFor } = await import('../../lib/checkinRules');
       const away = radiusFor(SEA.stops[0]) + 40;
       h.coords = fix(0, 5);
-      await render({ trip: SEA, first: true });
+      await render({ trip: SEA, steady: true, first: true });
       const btn = checkinButton();
       expect(btn.disabled).toBe(false);
       expect(container.querySelector('.oof-checkin-why').textContent).toBe("You're at Stop A. Check in now.");
@@ -322,12 +322,61 @@ describe('TripCheckinStep: GPS drift near the place (onboarding)', () => {
 
   it('before you have been at the place: the slot keeps its room and says why, with no Check In yet', async () => {
     h.coords = fix(-400, 5);
-    await render({ trip: SEA, first: true });
+    await render({ trip: SEA, steady: true, first: true });
     const slot = container.querySelector('.oof-checkin');
     expect(slot).not.toBeNull();
     expect(slot.querySelector('.oof-checkin-hold')).not.toBeNull();
     expect(checkinButton()).toBeNull();
     expect(slot.querySelector('.oof-checkin-why').textContent).toBe("You're about 400 m away. Walk a little closer to check in.");
+  });
+});
+
+// The Itinerary +'s check-in doesn't pass `steady` (owner, 2026-12-16):
+// everything as before.
+describe('TripCheckinStep without steady (the Itinerary +)', () => {
+  it('no slot or reason line before you are there; at the place, Mapr says "You\'re at" and Check In shows', async () => {
+    const { el } = await render();
+    expect(el.querySelector('.oof-checkin')).toBeNull();
+    expect(el.querySelector('.oof-checkin-why')).toBeNull();
+    expect(el.querySelector('.oof-stop-meta-slot')).toBeNull();
+    act(() => root.unmount());
+    container.remove();
+
+    h.coords = AT_STOP_A;
+    const at = await render();
+    expect(at.el.querySelector('.nl-mapr').textContent).toContain("You're at Stop A. Check in now.");
+    expect(at.el.querySelector('.oof-checkin-place').textContent).toBe('Stop A');
+    expect(at.el.querySelector('.oof-checkin-why')).toBeNull();
+    expect(at.el.querySelector('.oof-checkin-hold')).toBeNull();
+    expect(button('Check In').disabled).toBe(false);
+
+    // Stepped away: the block goes, Mapr goes back, as before.
+    h.coords = { lat: 25.7, lng: -79.9, accuracy: 5 };
+    await act(async () => root.render(cloneElement(lastEl)));
+    expect(at.el.querySelector('.oof-checkin')).toBeNull();
+    expect(at.el.querySelector('.nl-mapr').textContent).toContain('Head to Stop A.');
+  });
+});
+
+// Onboarding: at the place, but Check In is off for its own reason. The
+// line says that reason, never "Check in now" (owner, 2026-12-16).
+describe('TripCheckinStep steady: the line agrees with the button', () => {
+  it('no account: the button is off and the line says why, not "Check in now"', async () => {
+    h.coords = { lat: 25.7, lng: -79.9, accuracy: 5 };
+    const SEA = { ...TRIP, stops: [{ ...TRIP.stops[0], lat: 25.7, lng: -79.9 }, { ...TRIP.stops[1], lat: 25.72, lng: -79.9 }] };
+    await render({ trip: SEA, steady: true, first: true });
+    await act(async () => h.store.set({ user: null }));
+    const btn = container.querySelector('button.checkin-btn');
+    expect(btn.disabled).toBe(true);
+    const why = container.querySelector('.oof-checkin-why').textContent;
+    expect(why).toBe('Sign in to check in here.');
+    expect(why).not.toContain('Check in now');
+    expect(btn.getAttribute('aria-describedby')).toBe('oof-checkin-why');
+
+    // With the account back, it says you're there.
+    await act(async () => h.store.set({ user: { uid: 'me' } }));
+    expect(container.querySelector('.oof-checkin-why').textContent).toBe("You're at Stop A. Check in now.");
+    expect(container.querySelector('button.checkin-btn').disabled).toBe(false);
   });
 });
 

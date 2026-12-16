@@ -73,7 +73,7 @@ describe('OnboardingFirstStopMap', () => {
     const root = createRoot(document.createElement('div'));
     for (const origin of drift) {
       // The route's points come back as a new array each time, the same line.
-      act(() => root.render(<OnboardingFirstStopMap stops={STOPS} origin={origin} path={PATH.map((p) => [...p])} />));
+      act(() => root.render(<OnboardingFirstStopMap steady stops={STOPS} origin={origin} path={PATH.map((p) => [...p])} />));
     }
     expect(seen.frames).toBe(1);
     expect(seen.made['You are here']).toBe(1);
@@ -88,8 +88,32 @@ describe('OnboardingFirstStopMap', () => {
     expect(seen.lines).toBe(2);
 
     // A new set of stops is framed again, once.
-    act(() => root.render(<OnboardingFirstStopMap stops={[STOPS[1], STOPS[0]]} origin={drift[0]} path={PATH} />));
+    act(() => root.render(<OnboardingFirstStopMap steady stops={[STOPS[1], STOPS[0]]} origin={drift[0]} path={PATH} />));
     expect(seen.frames).toBe(2);
     act(() => root.unmount());
   });
+
+  it('steady: a first fix after the frame (without you) frames once more to include you, then never again', () => {
+    seen.frames = 0;
+    const root = createRoot(document.createElement('div'));
+    act(() => root.render(<OnboardingFirstStopMap steady stops={STOPS} origin={null} path={null} />));
+    expect(seen.frames).toBe(1);
+    act(() => root.render(<OnboardingFirstStopMap steady stops={STOPS} origin={drift[0]} path={null} />));
+    expect(seen.frames).toBe(2);
+    for (const origin of drift.slice(1)) act(() => root.render(<OnboardingFirstStopMap steady stops={STOPS} origin={origin} path={PATH} />));
+    // Lost and found again: still no more framing.
+    act(() => root.render(<OnboardingFirstStopMap steady stops={STOPS} origin={null} path={PATH} />));
+    act(() => root.render(<OnboardingFirstStopMap steady stops={STOPS} origin={drift[3]} path={PATH} />));
+    expect(seen.frames).toBe(2);
+    act(() => root.unmount());
+  });
+
+  it('without steady (the Itinerary +): framed again when your fix moves, as before', () => {
+    seen.frames = 0;
+    const root = createRoot(document.createElement('div'));
+    for (const origin of drift.slice(0, 5)) act(() => root.render(<OnboardingFirstStopMap stops={STOPS} origin={origin} path={null} />));
+    expect(seen.frames).toBe(5);
+    act(() => root.unmount());
+  });
 });
+

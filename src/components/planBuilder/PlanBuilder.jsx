@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import RegionSearch from '../RegionSearch';
 import LandmarkThumb from '../LandmarkThumb';
 import LocationAutocomplete from '../LocationAutocomplete';
@@ -75,9 +75,10 @@ import './PlanBuilder.css';
 // A start you picked is stop 1 of the plan, in the list and on the map
 // (owner, 2026-12-14), and the stops count on from 2; the fix never is.
 
-// Leaflet only loads once someone reaches the plan (onboarding warms it
-// as it opens). A failed download shows its own "Try again" in the map's
-// place (LoadPiece), never a crash.
+// Leaflet only loads once someone reaches the plan. Onboarding (steady)
+// warms it as it opens, and a failed download shows its own "Try again" in
+// the map's place (LoadPiece), never a crash. Elsewhere: React's lazy.
+const PlanMap = lazy(() => import('./PlanMap'));
 
 const MAPR = {
   city: "Tell me where you're headed and I'll help you plan it.",
@@ -122,8 +123,9 @@ function CityCard({ city, onPick }) {
 
 const CHECKIN_STEPS = [...PLAN_STEPS, 'checkin'];
 
-// GPS jitter must not rebuild the plan: the fix is kept until you've moved
-// more than this (useSteadyOrigin), then rounded to about 100 m.
+// GPS jitter must not rebuild the plan: about 100 m is close enough. In
+// onboarding (steady) the fix is also kept until you've moved more than
+// this (useSteadyOrigin).
 const STEADY_ORIGIN_METERS = 250;
 const roundCoord = (n) => Math.round(n * 1000) / 1000;
 
@@ -148,6 +150,9 @@ export default function PlanBuilder({
   withCheckin = false,
   checkinProps = {},
   lead,
+  // Onboarding only (owner, 2026-12-16): a steady origin, Next's reason
+  // line, a map that retries. The Itinerary's planner is as before.
+  steady = false,
 }) {
   const catalog = usePlacePacksVersion();
   const { coords, loading: locating } = useGeo();
@@ -221,9 +226,10 @@ export default function PlanBuilder({
   const lineFor = useListGoogleRatings(options, { enabled: stepId === 'pick' || stepId === 'plan' });
   // A fix far from the trip (planning Miami from Philadelphia) counts as none.
   const hasFix = isNearTrip(coords, picks);
-  const steady = useSteadyOrigin(hasFix ? coords : null, STEADY_ORIGIN_METERS);
-  const gpsLat = steady ? roundCoord(steady.lat) : null;
-  const gpsLng = steady ? roundCoord(steady.lng) : null;
+  const keptFix = useSteadyOrigin(steady && hasFix ? coords : null, STEADY_ORIGIN_METERS);
+  const from = steady ? keptFix : hasFix ? coords : null;
+  const gpsLat = from ? roundCoord(from.lat) : null;
+  const gpsLng = from ? roundCoord(from.lng) : null;
   // A start you chose wins over the fix (and is stop 1); else where you
   // are; else none.
   const trip = useMemo(
@@ -471,7 +477,13 @@ export default function PlanBuilder({
                 />
               </div>
             )}
-            <LoadPiece chunk={planMapChunk} boxClass="pb-map pb-map-loading" stops={trip.stops} start={trip.start} />
+            {steady ? (
+              <LoadPiece chunk={planMapChunk} boxClass="pb-map pb-map-loading" stops={trip.stops} start={trip.start} />
+            ) : (
+              <Suspense fallback={<div className="pb-map pb-map-loading" aria-hidden="true" />}>
+                <PlanMap stops={trip.stops} start={trip.start} />
+              </Suspense>
+            )}
             <ol className="pb-stops">
               {numbered.entries.map((e) => {
                 if (e.kind === 'start') {
@@ -521,11 +533,13 @@ export default function PlanBuilder({
         <div className="pb-foot">
           {/* Its line is always there, so the reason coming and going never
               moves Next. */}
-          <ForwardReason id="pb-next-why" className="pb-next-why">
-            {canNext ? '' : NEXT_WHY[stepId]}
-          </ForwardReason>
+          {steady && (
+            <ForwardReason id="pb-next-why" className="pb-next-why">
+              {canNext ? '' : NEXT_WHY[stepId]}
+            </ForwardReason>
+          )}
           <GoBackRow onBack={goBackBtn}>
-            <button type="button" className="pb-primary pb-next" disabled={!canNext} aria-describedby={canNext ? undefined : 'pb-next-why'} onClick={goNext}>
+            <button type="button" className="pb-primary pb-next" disabled={!canNext} aria-describedby={steady && !canNext ? 'pb-next-why' : undefined} onClick={goNext}>
               Next
             </button>
           </GoBackRow>

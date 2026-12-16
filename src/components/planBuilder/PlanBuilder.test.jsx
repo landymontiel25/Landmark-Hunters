@@ -214,8 +214,8 @@ describe('PlanBuilder', () => {
   // Owner, 2026-12-16: Next works the moment the step's choice is made, and
   // while it's off the screen says why, right beside it, in a line that's
   // always there (so it never moves Next).
-  it('Next works the moment a choice is made; while it is off, the reason shows beside it', async () => {
-    await render();
+  it('Next works the moment a choice is made; while it is off, the reason shows beside it (onboarding)', async () => {
+    await render({ steady: true });
     await click($$('.pb-city').find((b) => b.textContent.includes('Miami')));
     const why = () => $('.pb-foot .pb-next-why');
     const line = why();
@@ -238,6 +238,16 @@ describe('PlanBuilder', () => {
     await click($$('[role="checkbox"]')[0]);
     expect(next().disabled).toBe(true);
     expect(why().textContent).toBe('Pick at least one landmark to go on.');
+  });
+
+  // The Itinerary's planner doesn't pass `steady`: no reason line, as before.
+  it('without steady (the Itinerary), Next has no reason line', async () => {
+    await render({ mode: 'itinerary' });
+    await click($$('.pb-city').find((b) => b.textContent.includes('Miami')));
+    expect(next().disabled).toBe(true);
+    expect($('.pb-next-why')).toBeNull();
+    expect($('.oo-why')).toBeNull();
+    expect(next().hasAttribute('aria-describedby')).toBe(false);
   });
 
   it('Back steps back and keeps what was picked', async () => {

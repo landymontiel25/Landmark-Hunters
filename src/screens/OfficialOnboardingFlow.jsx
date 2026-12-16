@@ -106,9 +106,10 @@ const pickTutorialTabs = (m) => m.TutorialTabs;
 // server answers (maybe never), so past this the flow moves on without
 // "I'll remember it"; the write still syncs later, and the line never comes.
 // With no connection at all, it doesn't wait: the write is queued, the
-// screen says so (HOME_OFFLINE) and Next goes on.
+// screen says so (HOME_OFFLINE) and Next goes on. Firestore keeps that
+// queue in memory only (firebase.js), so it says to keep the app open.
 const HOME_SAVE_MS = 5000;
-export const HOME_OFFLINE = "No connection. We'll save this when you're back online.";
+export const HOME_OFFLINE = "No connection. We'll save this once you're back online. Keep the app open until then.";
 const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 
 function Primary({ children, onClick, disabled = false }) {
@@ -561,6 +562,10 @@ function FlowStep({
       <div className="oof-plan nav-clear">
         <PlanBuilder
           key={planKey}
+          // Onboarding's own behaviour (owner, 2026-12-16): a steady origin,
+          // Next's reason line, a map that retries. The Itinerary's planner
+          // doesn't pass it.
+          steady
           mode={lab ? 'lab' : 'onboarding'}
           initialCityId={trip?.cityId}
           initialState={kept}
@@ -585,6 +590,9 @@ function FlowStep({
   if (step === 'checkin') {
     return (
       <TripCheckinStep
+        // Onboarding only: "at the place" held steady, the fixed slot with
+        // its reason line, a map framed once (owner, 2026-12-16).
+        steady
         className="nav-clear oof-fit"
         titleRef={checkinTitleRef}
         mode={mode}

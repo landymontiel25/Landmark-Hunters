@@ -97,8 +97,8 @@ describe('PhoneVerifyScreen', () => {
 
   // Owner, 2026-12-16: the forward button works the moment its field is
   // filled, and while it's off the reason sits right above it.
-  it('"Send code" and "Verify": on as soon as the field is filled; while off, the reason shows beside them', async () => {
-    const el = await render();
+  it('"Send code" and "Verify" in onboarding: on as soon as the field is filled; while off, the reason shows beside them', async () => {
+    const el = await render({ onGoBack: vi.fn() });
     expect(button(el, 'Send code').disabled).toBe(true);
     expect(el.querySelector('#pv-phone-why').textContent).toBe('Enter your phone number to get a code.');
     await act(async () => type(el.querySelector('input[type="tel"]'), '305 555 0100'));
@@ -110,6 +110,18 @@ describe('PhoneVerifyScreen', () => {
     await act(async () => type(el.querySelector('#pv-code'), '123456'));
     expect(button(el, 'Verify').disabled).toBe(false);
     expect(el.querySelector('#pv-code-why').textContent).toBe('');
+  });
+
+  // Profile and the old Onboarding.jsx pass no Go Back: as before, no
+  // reason line.
+  it('without Go Back (Profile), there is no reason line', async () => {
+    const el = await render();
+    expect(button(el, 'Send code').disabled).toBe(true);
+    expect(el.querySelector('#pv-phone-why')).toBeNull();
+    expect(el.querySelector('.oo-why')).toBeNull();
+    await sendTo(el);
+    expect(el.querySelector('#pv-code-why')).toBeNull();
+    expect(el.querySelector('.oo-why')).toBeNull();
   });
 
   it('has no skip, close or later control', async () => {

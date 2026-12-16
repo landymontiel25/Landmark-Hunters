@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Polyline, useMap } from 'react-leaflet';
 import L from '../lib/leafletGuards';
 import { FIT_ZOOM_EVENT } from '../lib/useFitToScreen';
@@ -46,12 +46,17 @@ const youIcon = () => {
   return YOU_ICON;
 };
 
-// Framed once as the step opens, and again only when the stops change
-// (owner, 2026-12-16): never on a GPS fix, and not when the road route
-// arrives, so the map never pans or re-zooms while you look at it. The
-// frame is where you were then and stop 1, or every stop with no fix yet.
-function Frame({ points, stopsKey }) {
+// steady (onboarding, owner 2026-12-16): framed once as the step opens,
+// and again only when the stops change: never on a GPS fix, and not when
+// the road route arrives, so the map never pans or re-zooms while you look
+// at it. The frame is where you were then and stop 1, or every stop with
+// no fix yet. One exception: when the first fix comes after a frame that
+// didn't have you in it, it frames once more to include you, then stays.
+// Elsewhere (the Itinerary +): framed again whenever the points change
+// (your fix, the route), as before.
+function Frame({ points, frameKey, withUser, steady }) {
   const map = useMap();
+  const framed = useRef({ key: null, withUser: false, late: false });
   useEffect(() => {
     const id = requestAnimationFrame(() => map.invalidateSize());
     // The onboarding's fit-to-screen zoom changed: re-read the box.
@@ -63,10 +68,15 @@ function Frame({ points, stopsKey }) {
     };
   }, [map]);
   useEffect(() => {
+    const f = framed.current;
+    const fresh = f.key !== frameKey;
+    const lateFix = steady && !fresh && withUser && !f.withUser && !f.late;
+    if (!fresh && !lateFix) return;
+    framed.current = { key: frameKey, withUser, late: f.late || lateFix };
     if (points.length === 1) map.setView(points[0], 15);
     else if (points.length > 1) map.fitBounds(points, { padding: [36, 36] });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, stopsKey]);
+  }, [map, frameKey, withUser]);
   return null;
 }
 
@@ -74,12 +84,19 @@ function Frame({ points, stopsKey }) {
 // path: the route to stop 1 as [[lat, lng], ...], or null.
 // The blue dot follows your fix in place (the same marker moved, never made
 // again); the pins and the route line are kept for the same stops and path.
-export default function OnboardingFirstStopMap({ stops = [], origin = null, path = null }) {
+// steady: onboarding's framing (see Frame).
+export default function OnboardingFirstStopMap({ stops = [], origin = null, path = null, steady = false }) {
   const first = stops[0];
   const stopsKey = stops.map((s) => `${s.id}|${s.lat},${s.lng}`).join(';');
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const pins = useMemo(() => stops.map((s, i) => ({ id: s.id, name: s.name, n: i + 1, at: [s.lat, s.lng] })), [stopsKey]);
-  const frame = [...(origin ? [[origin.lat, origin.lng]] : []), ...(origin && first ? [[first.lat, first.lng]] : stops.map((s) => [s.lat, s.lng]))];
+  const frame = [
+    ...(origin ? [[origin.lat, origin.lng]] : []),
+    // Elsewhere the route is framed too, as before.
+    ...(!steady && path?.length ? path : []),
+    ...(origin && first ? [[first.lat, first.lng]] : stops.map((s) => [s.lat, s.lng])),
+  ];
+  const frameKey = steady ? stopsKey : frame.map((p) => `${p[0]},${p[1]}`).join(';');
   const pathKey = path?.length > 1 ? path.map((p) => `${p[0]},${p[1]}`).join(';') : '';
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const line = useMemo(() => (pathKey ? path : null), [pathKey]);
@@ -90,7 +107,7 @@ export default function OnboardingFirstStopMap({ stops = [], origin = null, path
   return (
     <div className="oof-map" role="img" aria-label={label}>
       <MapContainer center={frame[0] || [25.77, -80.19]} zoom={14} scrollWheelZoom={false} style={{ height: '100%', width: '100%' }}>
-        <Frame points={frame} stopsKey={stopsKey} />
+        <Frame points={frame} frameKey={frameKey} withUser={!!origin} steady={steady} />
         <TileLayer url={SAT_TILE.url} attribution={SAT_TILE.attribution} />
         <TileLayer url={LABELS_TILE.url} attribution={LABELS_TILE.attribution} zIndex={650} />
         {line && (

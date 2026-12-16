@@ -30,12 +30,18 @@ the PR that finishes it.
   `src/lib/retryChunk.js` (3 tries, growing wait), are preloaded as
   onboarding opens (`onboardingChunks.js`), and a failure shows "Try
   again" in place (`LoadPiece.jsx`). Hometown Finish with no connection
-  queues the save and says "No connection. We'll save this when you're
-  back online." Disabled forward buttons say why beside them
-  (`ForwardReason.jsx`): planner Next, hometown Finish, Send code, Verify,
-  Check In, and the busy sign-up, reminder and plans buttons.
-- **Also changes the Itinerary +'s check-in** (the same `TripCheckinStep`):
-  the same steady state and slot.
+  queues the save and says "No connection. We'll save this once you're
+  back online. Keep the app open until then." (Firestore's queue is in
+  memory only, `firebase.js`.) Disabled forward buttons say why beside
+  them (`ForwardReason.jsx`): planner Next, hometown Finish, Send code,
+  Verify, Check In (its line gives CheckInButton's own block reason when
+  it has one), and the busy sign-up, reminder and plans buttons. The first
+  fix arriving after the map framed without you re-frames it once.
+- **Onboarding only:** the flow passes `steady` to `TripCheckinStep`,
+  `PlanBuilder` and the first-stop map; reason lines on the shared forms
+  (`PhoneVerifyScreen`, `SignInForm`, `HomeAsk`) show only with Go Back.
+  The Itinerary's planner and + check-in, Profile and the Test tab's other
+  labs behave as before.
 - **Open:** check on a real iPhone, light and dark: standing near a
   landmark (drift), location denied, Airplane Mode after the first step.
   Screens at 390x844 and 320x568 were not screenshotted here: check that
