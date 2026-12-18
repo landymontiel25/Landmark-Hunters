@@ -76,7 +76,7 @@ export const HELP_FAQ = [
     id: 'group-trips',
     q: 'How do group trips work?',
     a: [
-      'Open a trip on the Itinerary tab and tap Add a friend. It becomes a group trip, and your friend joins once they accept the invite. Nobody is put in a trip without accepting.',
+      "Open a trip on the Itinerary tab and tap Add a friend. It becomes a group trip, and your friend joins once they accept the invite. Nobody is put in a trip without accepting. You can invite friends only, up to 20 invites a day and one a day to the same person.",
       "Everyone on the trip can see and edit its stops. Only the trip's owner can change who's a member.",
     ],
   },
@@ -124,7 +124,7 @@ export const HELP_FAQ = [
     q: 'What is a guest account?',
     a: [
       "On the iPhone app you start as a guest, with no account yet. Your check-ins still count, and their points wait until you create an account. They're paid then, on the day of each visit.",
-      "Until then a guest isn't on the leaderboards and can't pick a username, send friend requests or post tips. If you sign up with an email or Google account that's already here, you sign into that account and the guest progress doesn't carry over.",
+      "Until then a guest isn't on the leaderboards and can't pick a username, send friend requests, invite or tag friends, or post tips. If you sign up with an email or Google account that's already here, you sign into that account and the guest progress doesn't carry over.",
     ],
   },
   {

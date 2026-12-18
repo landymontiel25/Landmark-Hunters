@@ -37,9 +37,11 @@ export const BY_FIELD = [
   ['blocks', 'blockedUid'],
   ['community_photos', 'photoUid'],
   ['shared_itineraries', 'ownerUid'],
+  // Invites sent to this account (one-a-day stamps; ids are {from}_{to}).
+  ['invite_pairs', 'to'],
 ];
 // Ids that start with "{uid}_".
-export const BY_ID_PREFIX = ['photo_bonus_days', 'follow_alerted', 'offline_checkins', 'offline_checkin_days', 'itinerary_bonus_days', 'streak_activity'];
+export const BY_ID_PREFIX = ['photo_bonus_days', 'follow_alerted', 'offline_checkins', 'offline_checkin_days', 'itinerary_bonus_days', 'streak_activity', 'invite_pairs'];
 // Storage folders whose files are named {uid}.jpg or {uid}_{n}.jpg.
 export const PHOTO_FOLDERS = ['checkin_photos', 'review_photos', 'landmark_photos'];
 
@@ -58,6 +60,7 @@ export const EXPORT_SKIP = {
   follow_alerted: "a server log of follow alerts, keyed by the other person's uid",
   'friend_edges.friend': "the other person's copy of a friendship (yours is friend_edges.owner)",
   'blocks.blockedUid': 'would show who blocked you',
+  'invite_pairs.to': "the other person's one-a-day invite stamp, not your data",
   reputation_scores: 'server-only points the app never shows (firestore.rules, reputation_scores)',
   'photo_check_claims.userId': 'a server-only lock held while a photo is checked (photoClaim.js); what it paid is in photo_bonuses, community_photo_bonuses and mission_photos',
 };

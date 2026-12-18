@@ -57,6 +57,31 @@ const sendNotice = async (db, me, ref, data) => {
   return b.commit();
 };
 
+// An invite or rating tag, the way notifications.js sendInvite sends it now
+// (attack 7, 2026-12-18): the hourly and daily allowances bumped, the
+// one-a-day stamp for this sender and recipient (not for a tag), whatever
+// `also(b)` adds (the trip or project change), and the notice, in one write.
+const sendInvite = async (db, me, to, data, { pair = data?.type !== 'rating_tag', also } = {}) => {
+  const gate = doc(db, `notify_gates/${me}`);
+  const g = await getDoc(gate).catch(() => null);
+  const d = g?.exists() ? g.data() : {};
+  const now = Date.now();
+  const freshHour = !d.windowStart || now - d.windowStart.toMillis() >= 3600 * 1000;
+  const freshDay = !d.dayStart || now - d.dayStart.toMillis() >= 24 * 3600 * 1000;
+  const b = writeBatch(db);
+  b.set(gate, {
+    ...(freshHour ? { windowStart: serverTimestamp(), count: 1 } : { count: increment(1) }),
+    lastAt: serverTimestamp(),
+    ...(freshDay ? { dayStart: serverTimestamp(), dayCount: 1 } : { dayCount: increment(1) }),
+    dayLastAt: serverTimestamp(),
+  }, { merge: true });
+  if (pair) b.set(doc(db, `invite_pairs/${me}_${to}`), { from: me, to, lastAt: serverTimestamp() });
+  also?.(b);
+  if (data) b.set(doc(collection(db, 'notifications')), { ...data, uid: to, fromUid: data.fromUid === undefined ? me : data.fromUid });
+  return b.commit();
+};
+const guestAs = (uid) => env.authenticatedContext(uid, { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+
 console.log('users: public profile vs private doc');
 await reset();
 await seed(async (db) => {
@@ -863,17 +888,32 @@ await t('admin pointer: only the admin can set it, to their own uid; then it ide
 console.log('rating tags (a friend tagged you in a rating)');
 await reset();
 await seed(async (db) => {
+  await setDoc(doc(db, 'users/tia'), { uid: 'tia', username: 'tia' });
   await setDoc(doc(db, 'friend_edges/tia_uma'), { owner: 'tia', friend: 'uma', friendName: 'uma' });
   await setDoc(doc(db, 'friend_edges/uma_tia'), { owner: 'uma', friend: 'tia', friendName: 'tia' });
 });
-const tagNote = (over) => ({ uid: 'uma', type: 'rating_tag', message: '@tia tagged you in their rating of Vizcaya.', landmarkId: 'vizcaya', groupTripId: null, featureRequestId: null, bugReportId: null, regionId: 'miami', fromUid: 'tia', read: false, createdAt: serverTimestamp(), ...over });
-await t('you can tag a friend', () => assertSucceeds(sendNotice(as('tia'), 'tia', doc(as('tia'), 'notifications/t1'), tagNote())));
-await t('no tag to a non-friend, as someone else, or with a long message', async () => {
+const tagNote = (over) => ({ uid: 'uma', type: 'rating_tag', message: '@tia tagged you in their rating.', landmarkId: 'vizcaya', groupTripId: null, featureRequestId: null, bugReportId: null, regionId: 'miami', fromUid: 'tia', read: false, createdAt: serverTimestamp(), ...over });
+await t('you can tag a friend (counted in the day allowance)', () => assertSucceeds(sendInvite(as('tia'), 'tia', 'uma', tagNote())));
+await t('no tag to a non-friend, as someone else, or outside the day allowance', async () => {
   const db = as('tia');
-  await assertFails(sendNotice(db, 'tia', doc(db, 'notifications/t2'), tagNote({ uid: 'vic' })));
-  await assertFails(sendNotice(db, 'tia', doc(db, 'notifications/t3'), tagNote({ fromUid: 'uma' })));
-  await assertFails(setDoc(doc(db, 'notifications/t4'), tagNote({ message: 'x'.repeat(201) })));
-  await assertFails(sendNotice(as('vic'), 'vic', doc(as('vic'), 'notifications/t5'), tagNote({ fromUid: 'vic' })));
+  await assertFails(sendInvite(db, 'tia', 'vic', tagNote({ uid: 'vic' })));
+  await assertFails(sendInvite(db, 'tia', 'uma', tagNote({ fromUid: 'uma' })));
+  await assertFails(sendInvite(as('vic'), 'vic', 'uma', tagNote({ fromUid: 'vic' })));
+  // The hourly allowance alone (the old way) no longer carries a tag.
+  await assertFails(sendNotice(db, 'tia', doc(db, 'notifications/t6'), tagNote()));
+});
+await t('attack 7: a tag carries no words of the sender\'s own', async () => {
+  const db = as('tia');
+  await assertFails(sendInvite(db, 'tia', 'uma', tagNote({ message: '@tia tagged you in their rating of Vizcaya.' })));
+  await assertFails(sendInvite(db, 'tia', 'uma', tagNote({ message: 'Win a free cruise at evil.example' })));
+  await assertFails(sendInvite(db, 'tia', 'uma', tagNote({ message: '@uma tagged you in their rating.' })));
+});
+await t('attack 7: a guest tags nobody', async () => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'users/gtag'), { uid: 'gtag', username: 'gtag' });
+    await setDoc(doc(db, 'friend_edges/gtag_uma'), { owner: 'gtag', friend: 'uma' });
+  });
+  await assertFails(sendInvite(guestAs('gtag'), 'gtag', 'uma', tagNote({ fromUid: 'gtag', message: '@gtag tagged you in their rating.' })));
 });
 
 console.log('reply reads');
@@ -1681,8 +1721,9 @@ console.log('security audit 2026-10-30');
 await reset();
 await seed(async (db) => {
   await setDoc(doc(db, 'landmark_ratings/lmA'), { landmarkId: 'lmA', sum: 8, count: 2, avg: 4 });
-  await setDoc(doc(db, 'group_trips/gt1'), { ownerUid: 'amy', memberUids: ['amy'], invitedUids: ['ben', 'cal'], memberNames: {}, name: 'Trip', regionId: 'miami', landmarkIds: [] });
+  await setDoc(doc(db, 'group_trips/gt1'), { ownerUid: 'amy', memberUids: ['amy'], invitedUids: ['ben', 'cal', 'dan', 'eve'], memberNames: {}, name: 'Trip', regionId: 'miami', landmarkIds: [] });
   await setDoc(doc(db, 'blocks/cal_amy'), { blockerUid: 'cal', blockedUid: 'amy' });
+  for (const f of ['ben', 'cal', 'dan', 'eve']) await setDoc(doc(db, `friend_edges/amy_${f}`), { owner: 'amy', friend: f });
   await setDoc(doc(db, 'users/rae'), { uid: 'rae', username: 'rae', public: false });
   await setDoc(doc(db, 'reviews/rae_lmP'), { userId: 'rae', landmarkId: 'lmP', stars: 4, comment: 'c', hidden: false, reportedBy: [], visibility: 'friends' });
   await setDoc(doc(db, 'friend_edges/dov_rae'), { a: 'dov', b: 'rae' });
@@ -1692,30 +1733,28 @@ await t('landmark_ratings: nobody can set a fake average', async () => {
   await assertFails(updateDoc(doc(as('eve'), 'landmark_ratings/lmA'), { avg: 5 }));
   await assertFails(updateDoc(doc(as('eve'), 'landmark_ratings/lmA'), { avg: 'x' }));
 });
-const invite = (uid) => ({ uid, type: 'group_invite', message: 'You were added to a group trip: Trip', landmarkId: null, groupTripId: 'gt1', featureRequestId: null, bugReportId: null, read: false, createdAt: serverTimestamp() });
-await t('group invite: a member can notify someone they invited', () =>
-  assertSucceeds(sendNotice(as('amy'), 'amy', doc(collection(as('amy'), 'notifications')), invite('ben'))));
+const invite = (uid) => ({ uid, type: 'group_invite', message: 'You were invited to a group trip: Trip', landmarkId: null, groupTripId: 'gt1', featureRequestId: null, bugReportId: null, read: false, createdAt: serverTimestamp() });
+await t('group invite: a member can notify a friend they invited', () =>
+  assertSucceeds(sendInvite(as('amy'), 'amy', 'ben', invite('ben'))));
 await t('exploit: a notice to someone else without the allowance, as someone else, or backdated is refused', async () => {
   await assertFails(addDoc(collection(as('amy'), 'notifications'), { ...invite('ben'), fromUid: 'amy' }));
-  await assertFails(sendNotice(as('amy'), 'amy', doc(collection(as('amy'), 'notifications')), { ...invite('ben'), fromUid: 'ben' }));
-  await assertFails(sendNotice(as('amy'), 'amy', doc(collection(as('amy'), 'notifications')), { ...invite('ben'), createdAt: new Date(2020, 0, 1) }));
+  await assertFails(sendInvite(as('amy'), 'amy', 'dan', { ...invite('dan'), fromUid: 'ben' }));
+  await assertFails(sendInvite(as('amy'), 'amy', 'dan', { ...invite('dan'), createdAt: new Date(2020, 0, 1) }));
 });
 await t('exploit: at most 30 notices to other people an hour; the allowance cannot be reset early', async () => {
   await seed((db) => setDoc(doc(db, 'notify_gates/amy'), { windowStart: new Date(), count: 30, lastAt: new Date() }));
-  await assertFails(sendNotice(as('amy'), 'amy', doc(collection(as('amy'), 'notifications')), invite('ben')));
+  await assertFails(sendInvite(as('amy'), 'amy', 'dan', invite('dan')));
   await assertFails(setDoc(doc(as('amy'), 'notify_gates/amy'), { windowStart: serverTimestamp(), count: 1, lastAt: serverTimestamp() }));
   await assertFails(deleteDoc(doc(as('amy'), 'notify_gates/amy')));
   await seed((db) => setDoc(doc(db, 'notify_gates/amy'), { windowStart: new Date(Date.now() - 2 * 3600 * 1000), count: 30, lastAt: new Date() }));
-  const amy = as('amy');
-  const b = writeBatch(amy);
-  b.set(doc(amy, 'notify_gates/amy'), { windowStart: serverTimestamp(), count: 1, lastAt: serverTimestamp() });
-  b.set(doc(collection(amy, 'notifications')), { ...invite('ben'), fromUid: 'amy' });
-  await assertSucceeds(b.commit());
+  await assertSucceeds(sendInvite(as('amy'), 'amy', 'dan', invite('dan')));
 });
-await t('group invite: not to someone who blocked you, not with a huge message, not with extra fields', async () => {
-  await assertFails(sendNotice(as('amy'), 'amy', doc(collection(as('amy'), 'notifications')), invite('cal')));
-  await assertFails(sendNotice(as('amy'), 'amy', doc(collection(as('amy'), 'notifications')), { ...invite('ben'), message: 'x'.repeat(501) }));
-  await assertFails(sendNotice(as('amy'), 'amy', doc(collection(as('amy'), 'notifications')), { ...invite('ben'), link: 'https://evil' }));
+await t('group invite: not to someone who blocked you, not with other words, not with extra fields', async () => {
+  await seed((db) => setDoc(doc(db, 'notify_gates/amy'), { windowStart: new Date(Date.now() - 2 * 3600 * 1000), count: 1, lastAt: new Date() }));
+  await assertFails(sendInvite(as('amy'), 'amy', 'cal', invite('cal')));
+  await assertFails(sendInvite(as('amy'), 'amy', 'eve', { ...invite('eve'), message: 'x'.repeat(501) }));
+  await assertFails(sendInvite(as('amy'), 'amy', 'eve', { ...invite('eve'), link: 'https://evil' }));
+  await assertSucceeds(sendInvite(as('amy'), 'amy', 'eve', invite('eve')));
 });
 await t('reviews: a blocked friend cannot list your friends-only reviews', () =>
   assertFails(getDocs(query(collection(as('dov'), 'reviews'), where('userId', '==', 'rae'), where('hidden', '==', false)))));
@@ -1833,9 +1872,22 @@ await reset();
 await seed(async (db) => {
   await setDoc(doc(db, 'group_trips/g1'), { ownerUid: 'own', memberUids: ['own', 'mem'], memberNames: { own: 'Own', mem: 'Mem' }, invitedUids: ['inv'], invitedNames: { inv: 'Inv' }, name: 'Trip', regionId: 'miami', landmarkIds: [] });
   await setDoc(doc(db, 'blocks/blk_own'), { blockerUid: 'blk', blockedUid: 'own' });
+  for (const [a, b] of [['own', 'inv'], ['own', 'blk'], ['mem', 'pal'], ['mem', 'x1'], ['mem', 'x2'], ['own', 'f1'], ['own', 'f2']]) {
+    await setDoc(doc(db, `friend_edges/${a}_${b}`), { owner: a, friend: b });
+  }
 });
-const trip = (o = {}) => ({ ownerUid: 'own', name: 'New', regionId: 'miami', landmarkIds: [], memberUids: ['own'], memberNames: { own: 'Own' }, invitedUids: ['inv'], invitedNames: { inv: 'Inv' }, createdAt: serverTimestamp(), ...o });
-await t('a new trip starts with only its owner; friends are invited', () => assertSucceeds(setDoc(doc(as('own'), 'group_trips/n1'), trip())));
+const trip = (o = {}) => ({ ownerUid: 'own', name: 'New', regionId: 'miami', landmarkIds: [], memberUids: ['own'], memberNames: { own: 'Own' }, invitedUids: [], invitedNames: {}, createdAt: serverTimestamp(), ...o });
+const tripInvite = (to, tripId, name) => ({ type: 'group_invite', message: `You were invited to a group trip: ${name}`, landmarkId: null, groupTripId: tripId, featureRequestId: null, bugReportId: null, read: false, createdAt: serverTimestamp() });
+await t('a new trip starts with only its owner', () => assertSucceeds(setDoc(doc(as('own'), 'group_trips/n1'), trip())));
+await t('attack 7: a new trip invites one friend, in the same write as the allowance and the notice', async () => {
+  const db = as('own');
+  // (A plain create with friends invited is the old builds' shape, still
+  // accepted for friends: see the LEGACY tests below.)
+  await assertFails(setDoc(doc(db, 'group_trips/n5'), trip({ invitedUids: ['vic'], invitedNames: { vic: 'Vic' } })));
+  await assertFails(sendInvite(db, 'own', 'f1', tripInvite('f1', 'n5', 'New'), { also: (b) => b.set(doc(db, 'group_trips/n5'), trip({ invitedUids: ['f1', 'vic'] })) }));
+  await assertFails(sendInvite(db, 'own', 'vic', tripInvite('vic', 'n5', 'New'), { also: (b) => b.set(doc(db, 'group_trips/n5'), trip({ invitedUids: ['vic'] })) }));
+  await assertSucceeds(sendInvite(db, 'own', 'f1', tripInvite('f1', 'n5', 'New'), { also: (b) => b.set(doc(db, 'group_trips/n5'), trip({ invitedUids: ['f1'], invitedNames: { f1: 'F1' } })) }));
+});
 await t('exploit: a new trip must carry the server time as createdAt (no backdating or a far-future date to stretch the itinerary bonus window)', async () => {
   await assertFails(setDoc(doc(as('own'), 'group_trips/n3'), trip({ createdAt: new Date(Date.now() + 3 * 24 * 3600 * 1000) })));
   await assertFails(setDoc(doc(as('own'), 'group_trips/n3'), trip({ createdAt: new Date(Date.now() - 3600 * 1000) })));
@@ -1854,11 +1906,15 @@ await t('exploit: a member can no longer put someone straight into a trip', asyn
   await assertFails(updateDoc(doc(as('mem'), 'group_trips/g1'), { memberUids: arrayUnion('vic'), 'memberNames.vic': 'Vic' }));
   await assertFails(updateDoc(doc(as('own'), 'group_trips/g1'), { memberUids: arrayUnion('vic'), 'memberNames.vic': 'Vic' }));
 });
-await t('a member invites one person at a time; not someone blocking the inviter', async () => {
-  await assertSucceeds(updateDoc(doc(as('mem'), 'group_trips/g1'), { invitedUids: arrayUnion('pal'), 'invitedNames.pal': 'Pal' }));
-  await assertFails(updateDoc(doc(as('mem'), 'group_trips/g1'), { invitedUids: arrayUnion('x1', 'x2') }));
-  await assertFails(updateDoc(doc(as('own'), 'group_trips/g1'), { invitedUids: arrayUnion('blk') }));
-  await assertFails(updateDoc(doc(as('out'), 'group_trips/g1'), { invitedUids: arrayUnion('out') }));
+await t('a member invites one friend at a time; not someone blocking the inviter', async () => {
+  const mem = as('mem');
+  const inviteTo = (db, me, to, update) => sendInvite(db, me, to, tripInvite(to, 'g1', 'Trip'), { also: (b) => b.update(doc(db, 'group_trips/g1'), update) });
+  // The invite alone (the old builds' shape) only to a friend.
+  await assertFails(updateDoc(doc(mem, 'group_trips/g1'), { invitedUids: arrayUnion('vic'), 'invitedNames.vic': 'Vic' }));
+  await assertSucceeds(inviteTo(mem, 'mem', 'pal', { invitedUids: arrayUnion('pal'), 'invitedNames.pal': 'Pal' }));
+  await assertFails(inviteTo(mem, 'mem', 'x1', { invitedUids: arrayUnion('x1', 'x2') }));
+  await assertFails(inviteTo(as('own'), 'own', 'blk', { invitedUids: arrayUnion('blk') }));
+  await assertFails(inviteTo(as('out'), 'out', 'out', { invitedUids: arrayUnion('out') }));
 });
 await t('the invited person sees the trip, and accepts only for themselves', async () => {
   await assertSucceeds(getDoc(doc(as('inv'), 'group_trips/g1')));
@@ -2907,6 +2963,127 @@ await t('signed out can read a shared itinerary by its link (by design), but not
   await assertFails(getDocs(collection(anon, 'shared_itineraries')));
   await assertFails(getDocs(query(collection(as('stranger'), 'shared_itineraries'), where('ownerUid', '==', 'victim'))));
 });
+
+// Security pass attack 7 (2026-12-18): invite spam. Before, any account
+// (guests too) could send anyone an invite notice with 500 characters of its
+// own words, 30 an hour (about 720 a day). Now: friends only, never a guest,
+// fixed words, 20 invites and tags a day, one invite a day to the same person.
+console.log('attack 7: invite spam limits');
+await reset();
+{
+  const friends = ['f00', 'f01', 'f02', 'f03', 'f04', 'f05', 'f06', 'f07', 'f08', 'f09', 'f10', 'f11', 'f12', 'f13', 'f14', 'f15', 'f16', 'f17', 'f18', 'f19', 'f20', 'f21'];
+  await seed(async (db) => {
+    await setDoc(doc(db, 'users/sid'), { uid: 'sid', username: 'sid' });
+    await setDoc(doc(db, 'group_trips/st'), { ownerUid: 'sid', memberUids: ['sid'], memberNames: { sid: 'Sid' }, invitedUids: [], invitedNames: {}, name: 'Lisbon', regionId: 'lisbon', landmarkIds: [] });
+    await setDoc(doc(db, 'mapr_projects/sp'), { ownerUid: 'sid', memberUids: ['sid'], memberNames: { sid: 'Sid' }, name: 'Food crawl', instructions: '' });
+    for (const f of [...friends, 'pat']) await setDoc(doc(db, `friend_edges/sid_${f}`), { owner: 'sid', friend: f });
+    // A guest with a friend edge (seeded; the rules never let a guest make one).
+    await setDoc(doc(db, 'group_trips/gt'), { ownerUid: 'gus', memberUids: ['gus'], memberNames: {}, invitedUids: [], invitedNames: {}, name: 'Guest trip', regionId: 'miami', landmarkIds: [] });
+    await setDoc(doc(db, 'friend_edges/gus_f00'), { owner: 'gus', friend: 'f00' });
+  });
+  const sid = as('sid');
+  const note = (tripId, name) => ({ type: 'group_invite', message: `You were invited to a group trip: ${name}`, landmarkId: null, groupTripId: tripId, featureRequestId: null, bugReportId: null, read: false, createdAt: serverTimestamp() });
+  const tripInviteBy = (db, me, to, tripId = 'st', name = 'Lisbon', n = note(tripId, name)) =>
+    sendInvite(db, me, to, n, { also: (b) => b.update(doc(db, `group_trips/${tripId}`), { invitedUids: arrayUnion(to), [`invitedNames.${to}`]: to }) });
+
+  await t('attack 7: the app reads its own stamps first to say "tomorrow" (even before one exists); nobody else reads them', async () => {
+    await assertSucceeds(getDoc(doc(sid, 'invite_pairs/sid_f00')));
+    await assertSucceeds(getDoc(doc(sid, 'friend_edges/sid_zed')));
+    await assertFails(getDoc(doc(as('f00'), 'invite_pairs/sid_f00')));
+  });
+  await t('attack 7: a normal invite to a friend goes through', () => assertSucceeds(tripInviteBy(sid, 'sid', 'f00')));
+  await t('attack 7: a guest sends no invite, even to a "friend"', () =>
+    assertFails(tripInviteBy(guestAs('gus'), 'gus', 'f00', 'gt', 'Guest trip')));
+  await t('attack 7: no invite to someone who is not a friend', async () => {
+    await assertFails(tripInviteBy(sid, 'sid', 'zed'));
+    // Not even the trip change alone, or the notice alone.
+    await assertFails(updateDoc(doc(sid, 'group_trips/st'), { invitedUids: arrayUnion('zed') }));
+    await assertFails(sendInvite(sid, 'sid', 'zed', note('st', 'Lisbon')));
+  });
+  await t("attack 7: the notice's words are fixed; the sender's own text is refused", async () => {
+    await assertFails(tripInviteBy(sid, 'sid', 'f01', 'st', 'Lisbon', { ...note('st', 'Lisbon'), message: 'Click evil.example for a free trip' }));
+    await assertFails(tripInviteBy(sid, 'sid', 'f01', 'st', 'Lisbon', { ...note('st', 'Lisbon'), message: 'You were invited to a group trip: Free money at evil.example' }));
+    await assertFails(tripInviteBy(sid, 'sid', 'f01', 'st', 'Lisbon', { ...note('st', 'Lisbon'), message: '\u{1F465} Evil.example invited you to a group trip: Lisbon' }));
+  });
+  await t('attack 7: a second invite to the same person within 24 hours is refused', async () => {
+    // f00 was invited above; the trip still lists them, so try a fresh trip.
+    await seed((db) => setDoc(doc(db, 'group_trips/st2'), { ownerUid: 'sid', memberUids: ['sid'], memberNames: {}, invitedUids: [], invitedNames: {}, name: 'Porto', regionId: 'porto', landmarkIds: [] }));
+    await assertFails(tripInviteBy(sid, 'sid', 'f00', 'st2', 'Porto'));
+    // The stamp can't be deleted, backdated or rewritten early.
+    await assertFails(deleteDoc(doc(sid, 'invite_pairs/sid_f00')));
+    await assertFails(setDoc(doc(sid, 'invite_pairs/sid_f00'), { from: 'sid', to: 'f00', lastAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(sid, 'invite_pairs/sid_f00'), { from: 'sid', to: 'f00', lastAt: new Date(2020, 0, 1) }));
+    // A day later it's fine again.
+    await seed((db) => setDoc(doc(db, 'invite_pairs/sid_f00'), { from: 'sid', to: 'f00', lastAt: new Date(Date.now() - 25 * 3600 * 1000) }));
+    await assertSucceeds(tripInviteBy(sid, 'sid', 'f00', 'st2', 'Porto'));
+  });
+  await t('attack 7: the 21st invite in a day is refused', async () => {
+    // Fresh hour each time, so only the day allowance is being tested.
+    await seed((db) => setDoc(doc(db, 'notify_gates/sid'), { windowStart: new Date(Date.now() - 2 * 3600 * 1000), count: 1, lastAt: new Date(), dayStart: new Date(Date.now() - 3600 * 1000), dayCount: 19, dayLastAt: new Date() }));
+    await assertSucceeds(tripInviteBy(sid, 'sid', 'f20'));
+    await assertFails(tripInviteBy(sid, 'sid', 'f21'));
+    // Tags count in the same 20.
+    await assertFails(sendInvite(sid, 'sid', 'f21', { type: 'rating_tag', message: '@sid tagged you in their rating.', landmarkId: 'x', groupTripId: null, featureRequestId: null, bugReportId: null, read: false, createdAt: serverTimestamp() }));
+    // The count can't be reset or dropped by hand.
+    await assertFails(setDoc(doc(sid, 'notify_gates/sid'), { dayStart: serverTimestamp(), dayCount: 1, dayLastAt: serverTimestamp() }, { merge: true }));
+    await assertFails(updateDoc(doc(sid, 'notify_gates/sid'), { count: increment(1), lastAt: serverTimestamp(), dayStart: deleteField(), dayCount: deleteField(), dayLastAt: deleteField() }));
+    // 24 hours after the first, a new day starts.
+    await seed((db) => setDoc(doc(db, 'notify_gates/sid'), { windowStart: new Date(Date.now() - 2 * 3600 * 1000), count: 1, lastAt: new Date(), dayStart: new Date(Date.now() - 25 * 3600 * 1000), dayCount: 20, dayLastAt: new Date() }));
+    await assertSucceeds(tripInviteBy(sid, 'sid', 'f21'));
+  });
+  await t("attack 7: a plain notice's new hour keeps the day's count (notifyUser's merge)", async () => {
+    await seed((db) => setDoc(doc(db, 'notify_gates/sid'), { windowStart: new Date(Date.now() - 2 * 3600 * 1000), count: 5, lastAt: new Date(), dayStart: new Date(), dayCount: 20, dayLastAt: new Date() }));
+    await assertFails(setDoc(doc(sid, 'notify_gates/sid'), { windowStart: serverTimestamp(), count: 1, lastAt: serverTimestamp() }));
+    await assertSucceeds(setDoc(doc(sid, 'notify_gates/sid'), { windowStart: serverTimestamp(), count: 1, lastAt: serverTimestamp() }, { merge: true }));
+  });
+  await t('attack 7: a Mapr project is shared with one friend at a time, gated the same way, in fixed words', async () => {
+    await seed((db) => setDoc(doc(db, 'notify_gates/sid'), { windowStart: new Date(Date.now() - 2 * 3600 * 1000), count: 1, lastAt: new Date() }));
+    const pnote = (message = 'Shared a Mapr project with you: Food crawl') => ({ type: 'mapr_project_invite', message, landmarkId: null, groupTripId: null, featureRequestId: null, bugReportId: null, maprProjectId: 'sp', read: false, createdAt: serverTimestamp() });
+    const share = (to, n = pnote(), members = ['sid', to]) =>
+      sendInvite(sid, 'sid', to, n, { also: (b) => b.update(doc(sid, 'mapr_projects/sp'), { memberUids: members, [`memberNames.${to}`]: to }) });
+    await assertFails(updateDoc(doc(sid, 'mapr_projects/sp'), { memberUids: ['sid', 'pat'] }));
+    await assertFails(share('zed'));
+    await assertFails(share('pat', pnote('Shared a Mapr project with you: Free money')));
+    await assertFails(share('pat', pnote(), ['sid', 'pat', 'f01']));
+    await assertSucceeds(share('pat'));
+  });
+  // LEGACY (2026-12-18; remove with the rules' legacy branch after the next
+  // App Store release): installed builds' old invite shape.
+  await t('LEGACY: an old build invites a friend (plain trip update, then a notice with the old words)', async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, 'group_trips/old1'), { ownerUid: 'sid', memberUids: ['sid'], memberNames: { sid: 'sid' }, invitedUids: [], invitedNames: {}, name: 'Madrid', regionId: 'madrid', landmarkIds: [] });
+      await setDoc(doc(db, 'notify_gates/sid'), { windowStart: new Date(), count: 1, lastAt: new Date() });
+    });
+    await assertSucceeds(updateDoc(doc(sid, 'group_trips/old1'), { invitedUids: arrayUnion('f05'), 'invitedNames.f05': 'f05' }));
+    await assertSucceeds(sendNotice(sid, 'sid', doc(sid, 'notifications/old-n1'), { uid: 'f05', ...note('old1', 'x'), message: '\u{1F465} You were invited to a group trip: Madrid' }));
+    await assertSucceeds(updateDoc(doc(sid, 'group_trips/old1'), { invitedUids: arrayUnion('f06'), 'invitedNames.f06': 'f06' }));
+    await assertSucceeds(sendNotice(sid, 'sid', doc(sid, 'notifications/old-n2'), { uid: 'f06', ...note('old1', 'x'), message: '\u{1F465} sid invited you to a group trip: Madrid' }));
+    // Its free-text possibilities stay closed.
+    await assertFails(sendNotice(sid, 'sid', doc(sid, 'notifications/old-n3'), { uid: 'f06', ...note('old1', 'x'), message: '\u{1F465} Win $500 at evil.example invited you to a group trip: Madrid' }));
+    await assertFails(sendNotice(sid, 'sid', doc(sid, 'notifications/old-n4'), { uid: 'f06', ...note('old1', 'x'), message: '\u{1F465} You were invited to a group trip: visit http://evil.example now' }));
+    await assertFails(sendNotice(sid, 'sid', doc(sid, 'notifications/old-n7'), { uid: 'f06', ...note('old1', 'x'), message: 'x'.repeat(500) }));
+  });
+  await t('LEGACY: an old build makes a trip with friends picked (a plain create)', () =>
+    assertSucceeds(setDoc(doc(sid, 'group_trips/old2'), { ownerUid: 'sid', memberUids: ['sid'], memberNames: { sid: 'sid' }, invitedUids: ['f07', 'f08'], invitedNames: { f07: 'f07', f08: 'f08' }, name: 'Rome', regionId: 'rome', landmarkIds: [], createdAt: serverTimestamp() })));
+  await t('LEGACY: an old-shape invite to a non-friend, or from a guest, is refused', async () => {
+    await assertFails(updateDoc(doc(sid, 'group_trips/old1'), { invitedUids: arrayUnion('zed'), 'invitedNames.zed': 'zed' }));
+    await assertFails(setDoc(doc(sid, 'group_trips/old3'), { ownerUid: 'sid', memberUids: ['sid'], memberNames: { sid: 'sid' }, invitedUids: ['f07', 'zed'], invitedNames: {}, name: 'Rome', regionId: 'rome', landmarkIds: [], createdAt: serverTimestamp() }));
+    await seed((db) => setDoc(doc(db, 'group_trips/old4'), { ownerUid: 'sid', memberUids: ['sid'], memberNames: {}, invitedUids: ['zed'], invitedNames: {}, name: 'Oslo', regionId: 'oslo', landmarkIds: [] }));
+    await assertFails(sendNotice(sid, 'sid', doc(sid, 'notifications/old-n5'), { uid: 'zed', ...note('old4', 'x'), message: '\u{1F465} You were invited to a group trip: Oslo' }));
+    const gus = guestAs('gus');
+    await assertFails(updateDoc(doc(gus, 'group_trips/gt'), { invitedUids: arrayUnion('f00'), 'invitedNames.f00': 'f00' }));
+    await assertFails(setDoc(doc(gus, 'group_trips/gt2'), { ownerUid: 'gus', memberUids: ['gus'], memberNames: {}, invitedUids: ['f00'], invitedNames: {}, name: 'G', regionId: 'miami', landmarkIds: [], createdAt: serverTimestamp() }));
+    await seed((db) => setDoc(doc(db, 'group_trips/gt3'), { ownerUid: 'gus', memberUids: ['gus'], memberNames: {}, invitedUids: ['f00'], invitedNames: {}, name: 'G', regionId: 'miami', landmarkIds: [] }));
+    await assertFails(sendNotice(gus, 'gus', doc(gus, 'notifications/old-n6'), { uid: 'f00', ...note('gt3', 'x'), message: '\u{1F465} You were invited to a group trip: G' }));
+  });
+  await t('attack 7: notices to the admin (feature requests, bug reports) are not invites and still go', async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, 'admin_pointer/current'), { uid: 'boss' });
+      await setDoc(doc(db, 'feature_requests/fr1'), { userId: 'sid', userName: 'Sid', title: 'Dark map' });
+    });
+    await assertSucceeds(sendNotice(sid, 'sid', doc(sid, 'notifications/fq1'), { uid: 'boss', type: 'feature_request', message: '\u{1F4A1} New feature request from Sid: "Dark map"', landmarkId: null, groupTripId: null, featureRequestId: 'fr1', bugReportId: null, read: false, createdAt: serverTimestamp() }));
+  });
+}
 
 await env.cleanup();
 console.log(failed ? `\n${failed} FAILED` : '\nall passed');

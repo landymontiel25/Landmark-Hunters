@@ -14,8 +14,7 @@ import {
   deleteField,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { notifyUser } from './notifications';
-import { groupTripName } from './tripNames';
+import { sendInvite, groupInviteMessage } from './notifications';
 
 // firestore.rules caps memberUids at 25 (owner included).
 export const MAX_GROUP_MEMBERS = 25;
@@ -35,10 +34,15 @@ function fullError() {
 // invitedUids, sees the trip under "Trip invitations", and joins only by
 // accepting (acceptGroupInvite).
 //
-// initialMembers ({ uid, name }[]) lets the owner invite friends in the same
-// write that creates the trip -- e.g. from Trip Setup's friend picker --
-// instead of creating an owner-only trip and then calling addGroupMember in
-// a loop right after.
+// initialMembers ({ uid, name }[]) lets the owner invite friends while
+// creating the trip -- e.g. from Trip Setup's friend picker. The first one
+// goes in the same write as the trip (so "turn this into a group trip with
+// @friend" either fully happens or not at all); the rest are invited one
+// by one right after, the way addGroupMember does (security pass attack 7,
+// 2026-12-18: firestore.rules lets a write invite one friend, inside the
+// daily allowance). An invite after the first that is refused (say the
+// day's 20 are used up) doesn't undo the trip: onInviteError(member, err)
+// hears about it.
 // Firestore refuses a write holding `undefined` anywhere (a member with no
 // name yet, a place with no address), failing the whole create. A missing
 // name is stored as null (shown as "A traveler"); a place's undefined fields
@@ -46,29 +50,35 @@ function fullError() {
 const nameOrNull = (n) => (n === undefined ? null : n);
 export const cleanPlace = (p) => Object.fromEntries(Object.entries(p || {}).filter(([, v]) => v !== undefined));
 
-export async function createGroupTrip({ ownerUid, ownerName, name, regionId, landmarkIds = [], places = [], initialMembers = [] }) {
+export async function createGroupTrip({ ownerUid, ownerName, name, regionId, landmarkIds = [], places = [], initialMembers = [], onInviteError }) {
   if (1 + initialMembers.length > MAX_GROUP_MEMBERS) throw fullError();
-  const ref = await addDoc(collection(db, 'group_trips'), {
+  const data = {
     ownerUid,
     name,
     regionId,
     memberUids: [ownerUid],
     memberNames: { [ownerUid]: nameOrNull(ownerName) },
-    invitedUids: initialMembers.map((m) => m.uid),
-    invitedNames: Object.fromEntries(initialMembers.map((m) => [m.uid, nameOrNull(m.name)])),
+    invitedUids: [],
+    invitedNames: {},
     landmarkIds,
     places: places.map(cleanPlace),
     createdAt: serverTimestamp(),
+  };
+  const [first, ...rest] = initialMembers;
+  if (!first) return (await addDoc(collection(db, 'group_trips'), data)).id;
+  const ref = doc(collection(db, 'group_trips'));
+  await sendInvite(first.uid, { type: 'group_invite', message: groupInviteMessage(name), groupTripId: ref.id }, {
+    write: (tx) => tx.set(ref, { ...data, invitedUids: [first.uid], invitedNames: { [first.uid]: nameOrNull(first.name) } }),
   });
-  // Let each invited friend know right away -- best-effort, since a
-  // notification failing to write should never undo a successful invite.
-  // One at a time: they share the sender's notice allowance (notifications.js).
-  for (const m of initialMembers) {
-    await notifyUser(m.uid, {
-      type: 'group_invite',
-      message: `\u{1F465} ${ownerName || 'A friend'} invited you to a group trip: ${groupTripName({ name, regionId })}`,
-      groupTripId: ref.id,
-    }).catch(() => {});
+  // One at a time: they share the sender's allowance doc.
+  const invited = [first.uid];
+  for (const m of rest) {
+    try {
+      await addGroupMember({ id: ref.id, name, memberUids: [ownerUid], invitedUids: invited }, m.uid, m.name);
+      invited.push(m.uid);
+    } catch (e) {
+      onInviteError?.(m, e);
+    }
   }
   return ref.id;
 }
@@ -159,19 +169,27 @@ export async function reorderGroupLandmarks(trip, orderedIds) {
 }
 
 // Invites a friend (they join when they accept). Named for what it did
-// before invites existed; callers say "Invited".
+// before invites existed; callers say "Invited". The invite, its notice and
+// the sender's allowances are one write (sendInvite; firestore.rules checks
+// them together), so a refused invite throws with a plain-words userMessage
+// ("You've sent the most invites for today...") instead of half-happening.
+// The notice names the trip as it's stored right now (read in the same
+// transaction), since the rules compare the words to it.
 export async function addGroupMember(trip, memberUid, memberName) {
   if ((trip.memberUids || []).includes(memberUid) || (trip.invitedUids || []).includes(memberUid)) return;
   if ((trip.memberUids || []).length + (trip.invitedUids || []).length >= MAX_GROUP_MEMBERS) throw fullError();
-  await updateDoc(doc(db, 'group_trips', trip.id), {
-    invitedUids: arrayUnion(memberUid),
-    [`invitedNames.${memberUid}`]: nameOrNull(memberName),
+  const ref = doc(db, 'group_trips', trip.id);
+  await sendInvite(memberUid, (stored) => ({ type: 'group_invite', message: groupInviteMessage(stored?.name ?? trip.name), groupTripId: trip.id }), {
+    read: async (tx) => {
+      const snap = await tx.get(ref);
+      return snap.exists() ? snap.data() : null;
+    },
+    write: (tx) =>
+      tx.update(ref, {
+        invitedUids: arrayUnion(memberUid),
+        [`invitedNames.${memberUid}`]: nameOrNull(memberName),
+      }),
   });
-  notifyUser(memberUid, {
-    type: 'group_invite',
-    message: `\u{1F465} You were invited to a group trip: ${groupTripName(trip)}`,
-    groupTripId: trip.id,
-  }).catch(() => {});
 }
 
 // arrayRemove/deleteField rather than writing this screen's copy of the

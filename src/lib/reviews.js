@@ -26,7 +26,7 @@ import { disagreementCheck, isDisagreementReason, ratedAtMs, reasonFromComment }
 import { pickMarkFields } from './pickMarks';
 import { scheduleTasteRecompute } from './tasteScoreStore';
 import { canonicalLandmarkId } from '../data/regions';
-import { notifyUser } from './notifications';
+import { sendInvite, ratingTagMessage } from './notifications';
 import { withRetries, logSaveError, enqueueRating, dequeueRating, flushRatingQueue } from './ratingQueue';
 import { clearPersisted } from './usePersistentState';
 import { requestVerifiedVisitStamp } from './verifiedVisit';
@@ -292,7 +292,7 @@ async function _submitReview({ userId, userName, landmark, rating, photoFiles, p
   scheduleTasteRecompute(userId);
   // Friends tagged in the rating (TagFriendsPicker) hear about it.
   // Best-effort: a failed notice never fails the saved rating.
-  await notifyTaggedFriends({ userId, userName, landmark, tagged: rating.tagged });
+  await notifyTaggedFriends({ userId, landmark, tagged: rating.tagged });
 
   if (notUploaded.length) {
     const queued = await queueReviewPhotos({ userId, landmark, files: notUploaded }).catch(() => null);
@@ -302,22 +302,33 @@ async function _submitReview({ userId, userName, landmark, rating, photoFiles, p
 }
 
 // One notification per tagged friend (firestore.rules: type 'rating_tag'
-// only goes to someone you're friends with, from yourself).
-export async function notifyTaggedFriends({ userId, userName, landmark, tagged }) {
+// only goes to a friend, from yourself, not as a guest, and counts in the
+// day's 20 invites; security pass attack 7, 2026-12-18). The words are
+// fixed: your @username as held in usernames/ (read from your profile, so
+// it matches what the rules check) and a set sentence; the place is the
+// notice's landmarkId, which Notifications names. No username yet: no
+// notices (the tags on the rating itself still save).
+export async function notifyTaggedFriends({ userId, landmark, tagged }) {
   const seen = new Set();
   const list = (Array.isArray(tagged) ? tagged : []).filter((t) => t?.uid && t.uid !== userId && !seen.has(t.uid) && seen.add(t.uid)).slice(0, 10);
-  const who = String(userName || 'A friend').replace(/^@/, '').slice(0, 40);
-  const place = String(landmark?.name || 'a place').slice(0, 80);
+  if (!list.length) return;
+  const username = await getDoc(doc(db, 'users', userId))
+    .then((s) => (s.exists() ? s.data().username : null))
+    .catch(() => null);
+  if (!username) return;
   // One at a time: each notice bumps the same per-sender allowance doc
   // (notifications.js), and parallel transactions on it would fight.
   for (const t of list) {
-    await notifyUser(t.uid, {
-      type: 'rating_tag',
-      message: `@${who} tagged you in their rating of ${place}.`,
-      landmarkId: landmark?.id || null,
-      regionId: landmark?.regionId || landmark?.region || null,
-      fromUid: userId,
-    }).catch(() => {});
+    await sendInvite(
+      t.uid,
+      {
+        type: 'rating_tag',
+        message: ratingTagMessage(username),
+        landmarkId: landmark?.id || null,
+        regionId: landmark?.regionId || landmark?.region || null,
+      },
+      { pair: false }
+    ).catch(() => {});
   }
 }
 

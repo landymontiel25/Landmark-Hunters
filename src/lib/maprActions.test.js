@@ -19,7 +19,11 @@ vi.mock('./itineraryBonus', () => ({
   claimGroupItineraryBonus: vi.fn(async () => null),
 }));
 vi.mock('./friends', () => ({
-  findUserByUsername: vi.fn(async (u) => (u === 'orlando' ? { uid: 'u-orlando', username: 'orlando' } : null)),
+  findUserByUsername: vi.fn(async (u) =>
+    u === 'orlando' ? { uid: 'u-orlando', username: 'orlando' } : u === 'stranger' ? { uid: 'u-stranger', username: 'stranger' } : null
+  ),
+  // Orlando is a friend; stranger isn't (invites are friends only, attack 7).
+  isFriend: vi.fn(async (_me, other) => other === 'u-orlando'),
 }));
 
 import { runMaprActions, retryMaprAction, resetMaprItineraryBonusForTests } from './maprActions';
@@ -205,6 +209,15 @@ describe('Mapr actions', () => {
       expect(r.ok).toBe(true);
       expect(setGroupLandmarks).toHaveBeenCalledWith(pcGroup, [pcLandmark.id], true);
     });
+  });
+
+  it('only invites friends, and says so in plain words', async () => {
+    const group = { id: 'g1', name: 'Crew Trip', regionId: 'miami', landmarkIds: [], memberUids: ['me'] };
+    addGroupMember.mockClear();
+    const [r] = await runMaprActions([{ type: 'add_member', itinerary: 'g1', username: 'stranger' }], ctx({ groupTrips: [group] }));
+    expect(r.ok).toBe(false);
+    expect(r.text).toMatch(/only invite friends/);
+    expect(addGroupMember).not.toHaveBeenCalled();
   });
 
   it('reports an unknown username instead of failing silently', async () => {

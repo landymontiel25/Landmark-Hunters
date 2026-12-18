@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('firebase/firestore', () => ({
-  doc: vi.fn(),
+  doc: vi.fn(() => ({ id: 't1' })),
   addDoc: vi.fn(async () => ({ id: 't1' })),
   updateDoc: vi.fn(async () => {}),
   deleteDoc: vi.fn(),
@@ -16,7 +16,20 @@ vi.mock('firebase/firestore', () => ({
   deleteField: vi.fn(() => 'DELETE'),
 }));
 vi.mock('./firebase', () => ({ db: {} }));
-vi.mock('./notifications', () => ({ notifyUser: vi.fn(async () => {}) }));
+// sendInvite runs the invite's own write against a fake transaction, so a
+// test can see exactly what the trip write holds.
+const tx = vi.hoisted(() => ({ set: vi.fn(), update: vi.fn(), get: vi.fn(async () => ({ exists: () => true, data: () => ({ name: 'Stored' }) })) }));
+const sendInvite = vi.hoisted(() =>
+  vi.fn(async (uid, notice, { read, write } = {}) => {
+    const extra = read ? await read(tx) : undefined;
+    write?.(tx, extra);
+    return typeof notice === 'function' ? notice(extra) : notice;
+  })
+);
+vi.mock('./notifications', () => ({
+  sendInvite,
+  groupInviteMessage: (n) => `You were invited to a group trip: ${n}`,
+}));
 
 import { addDoc, updateDoc } from 'firebase/firestore';
 import { createGroupTrip, addGroupMember, removeGroupMember, MAX_GROUP_MEMBERS, withUnshownIds } from './groupTrips';
@@ -53,7 +66,7 @@ describe('withUnshownIds (group route reorder)', () => {
 describe('no undefined in group trip writes (Firestore refuses the whole write)', () => {
   const hasUndefined = (v) => v === undefined || (v && typeof v === 'object' && Object.values(v).some(hasUndefined));
   it('create: a nameless member or a place with no address', async () => {
-    addDoc.mockClear();
+    tx.set.mockClear();
     await createGroupTrip({
       ownerUid: 'o',
       ownerName: undefined,
@@ -62,7 +75,7 @@ describe('no undefined in group trip writes (Firestore refuses the whole write)'
       places: [{ id: 'p1', name: 'P', address: undefined, lat: 1, lng: 2, url: undefined }],
       initialMembers: [{ uid: 'f', name: undefined }],
     });
-    const data = addDoc.mock.calls[0][1];
+    const data = tx.set.mock.calls[0][1];
     expect(hasUndefined(data)).toBe(false);
     expect(data.memberNames).toEqual({ o: null });
     // Invited, not added (anti-farming item 8): they join by accepting.
@@ -72,9 +85,49 @@ describe('no undefined in group trip writes (Firestore refuses the whole write)'
     expect(data.places).toEqual([{ id: 'p1', name: 'P', lat: 1, lng: 2 }]);
   });
   it('add member with no name', async () => {
-    updateDoc.mockClear();
+    tx.update.mockClear();
     await addGroupMember({ id: 't', memberUids: ['o'] }, 'x', undefined);
-    expect(hasUndefined(updateDoc.mock.calls[0][1])).toBe(false);
+    expect(hasUndefined(tx.update.mock.calls[0][1])).toBe(false);
+  });
+});
+
+// Security pass attack 7 (2026-12-18): firestore.rules lets one write invite
+// one friend, with its notice and the sender's allowances, in fixed words.
+describe('invites go one per write, in fixed words', () => {
+  it('a trip with nobody invited is a plain create, no invite', async () => {
+    sendInvite.mockClear();
+    addDoc.mockClear();
+    await createGroupTrip({ ownerUid: 'o', ownerName: 'O', name: 'T', regionId: 'r' });
+    expect(sendInvite).not.toHaveBeenCalled();
+    expect(addDoc.mock.calls[0][1].invitedUids).toEqual([]);
+  });
+  it('the first friend rides on the create; the rest are invited one by one', async () => {
+    sendInvite.mockClear();
+    tx.set.mockClear();
+    tx.update.mockClear();
+    const initialMembers = [{ uid: 'a', name: 'A' }, { uid: 'b', name: 'B' }, { uid: 'c', name: 'C' }];
+    await createGroupTrip({ ownerUid: 'o', ownerName: 'O', name: 'Miami', regionId: 'miami', initialMembers });
+    expect(sendInvite.mock.calls.map((c) => c[0])).toEqual(['a', 'b', 'c']);
+    expect(tx.set).toHaveBeenCalledTimes(1);
+    expect(tx.update).toHaveBeenCalledTimes(2);
+    expect(sendInvite.mock.calls[0][1]).toEqual({ type: 'group_invite', message: 'You were invited to a group trip: Miami', groupTripId: 't1' });
+  });
+  it("a later refused invite doesn't undo the trip; the caller hears which", async () => {
+    sendInvite.mockClear();
+    const refused = Object.assign(new Error('x'), { userMessage: "You've sent the most invites for today. Try again tomorrow." });
+    sendInvite.mockImplementationOnce(async (uid, notice, { write }) => write(tx)).mockRejectedValueOnce(refused);
+    const onInviteError = vi.fn();
+    const id = await createGroupTrip({ ownerUid: 'o', name: 'T', regionId: 'r', initialMembers: [{ uid: 'a' }, { uid: 'b', name: 'B' }], onInviteError });
+    expect(id).toBe('t1');
+    expect(onInviteError).toHaveBeenCalledWith({ uid: 'b', name: 'B' }, refused);
+  });
+  it("addGroupMember names the trip as it's stored now, and a refusal reaches the caller", async () => {
+    sendInvite.mockClear();
+    await addGroupMember({ id: 't', name: 'Old', memberUids: ['o'] }, 'x', 'X');
+    const notice = sendInvite.mock.calls[0][1];
+    expect(notice({ name: 'Stored' }).message).toBe('You were invited to a group trip: Stored');
+    sendInvite.mockRejectedValueOnce(Object.assign(new Error('x'), { userMessage: 'nope' }));
+    await expect(addGroupMember({ id: 't', memberUids: ['o'] }, 'y', 'Y')).rejects.toMatchObject({ userMessage: 'nope' });
   });
 });
 
