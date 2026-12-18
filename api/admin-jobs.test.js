@@ -10,6 +10,8 @@ vi.mock('./_lib/createdAtBackfill.js', () => ({ backfillCreatedAt: (...a) => bac
 vi.mock('./_lib/photoBackfill.js', () => ({ runPhotoBackfill: async () => ({ batch: 1 }) }));
 const cityArrivals = vi.fn(async () => ({ open: 2, matched: 1, notified: 1, pushed: 1 }));
 vi.mock('./_lib/cityArrivals.js', () => ({ runCityArrivals: (...a) => cityArrivals(...a) }));
+const privateBackfill = vi.fn(async () => ({ checked: 3, moved: 2, failed: 0, stoppedEarly: false }));
+vi.mock('./_lib/privateProfileBackfill.js', () => ({ backfillPrivateProfiles: (...a) => privateBackfill(...a) }));
 vi.mock('./_lib/firebaseAdmin.js', () => ({ adminDb: () => ({}), adminAuth: async () => ({}), SERVICE_ACCOUNT_MISSING: 'FIREBASE_SERVICE_ACCOUNT is not set' }));
 const { default: handler, secretOk, ADMIN_JOBS_FAILURES } = await import('./admin-jobs.js');
 const { resetRateLimitsForTests } = await import('./_lib/rateLimit.js');
@@ -56,6 +58,15 @@ describe('api/admin-jobs (server to server from the admin dashboard)', () => {
     expect(r.body).toEqual({ ok: true, open: 2, matched: 1, notified: 1, pushed: 1 });
     expect(cityArrivals).toHaveBeenCalledOnce();
     expect((await call({}, { action: 'city-arrivals' })).code).toBe(401);
+  });
+
+  it('moves old public profiles\' private fields on demand (attack 13) and returns only counts', async () => {
+    const r = await call({ authorization: 'Bearer s3cret' }, { action: 'private-profile-backfill' });
+    expect(r.code).toBe(200);
+    expect(r.body).toEqual({ ok: true, checked: 3, moved: 2, failed: 0, stoppedEarly: false });
+    expect(privateBackfill).toHaveBeenCalledOnce();
+    expect(privateBackfill.mock.calls[0][1]).toEqual({ timeBudgetMs: 45_000 });
+    expect((await call({}, { action: 'private-profile-backfill' })).code).toBe(401);
   });
 
   it('answers 400 JSON for a body that is not JSON', async () => {

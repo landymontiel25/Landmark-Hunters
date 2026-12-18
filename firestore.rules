@@ -623,9 +623,22 @@ service cloud.firestore {
     // hold anything sensitive. Email, home address/coords, last known
     // location and push tokens live in the owner-only private doc below.
     // (Pre-split accounts still carry those fields here until their owner's
-    // next app launch moves them -- see migratePrivateProfile in friends.js.)
+    // next app launch moves them -- see migratePrivateProfile in friends.js --
+    // or the nightly privateProfileBackfill does.)
+    // Until then, nobody but the owner can read such a doc (security audit
+    // attack 13, 2026-12-18): rules can't hide single fields, so the whole doc
+    // is refused. The app reads a refused friend profile as "no profile"
+    // (friends.js getUserProfile). A missing doc still reads as missing.
+    // List queries by others can't prove the doc has none of these keys, so
+    // they're refused outright; the app runs none (findUserByEmail, the old
+    // admin lookup by email, now just answers null).
+    function legacyPrivateFields(d) {
+      return d.keys().hasAny(['email', 'homeAddress', 'homeCoords', 'lastKnownLocation']);
+    }
     match /users/{uid} {
-      allow read: if request.auth != null;
+      allow get: if request.auth != null
+        && (request.auth.uid == uid || resource == null || !legacyPrivateFields(resource.data));
+      allow list: if request.auth != null && !legacyPrivateFields(resource.data);
       allow create, update: if request.auth != null && request.auth.uid == uid && profileFieldsOk();
       allow delete: if request.auth != null && request.auth.uid == uid;
     }

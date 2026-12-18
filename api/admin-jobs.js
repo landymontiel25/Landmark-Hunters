@@ -11,6 +11,7 @@ import { moderateTip, tipsQueue } from './_lib/tipModeration.js';
 import { landmarksQueue, moderateLandmark } from './_lib/landmarkModeration.js';
 import { runPhotoBonusBackfill } from './_lib/photoBonusBackfill.js';
 import { runCityArrivals } from './_lib/cityArrivals.js';
+import { backfillPrivateProfiles } from './_lib/privateProfileBackfill.js';
 
 // The owner's admin tools, now driven only by the separate admin dashboard
 // (admin-dashboard/), server to server. The app itself has no admin stats
@@ -30,6 +31,10 @@ import { runCityArrivals } from './_lib/cityArrivals.js';
 //   POST { action: 'tip-moderate', tipId, decision: 'approve' | 'remove' | 'clear' }
 //   POST { action: 'city-arrivals' }   tell people whose requested city has
 //                                      shipped (the nightly job does it too)
+//   POST { action: 'private-profile-backfill' }  one batch (up to 2000) of old
+//                                      public profiles' email/home/location
+//                                      moved to private/main (the nightly job
+//                                      does it too); counts only
 // Returns summaries only (counts, statuses), never user data, except the
 // tips queue, which shows the owner the tips to review (text, author name,
 // report reasons; never who reported).
@@ -108,6 +113,10 @@ export default async function handler(req, res) {
       }
       await ensureServerPlacePacks();
       res.status(200).json(await runPhotoBonusBackfill(db));
+      return;
+    }
+    if (body.action === 'private-profile-backfill') {
+      res.status(200).json({ ok: true, ...(await backfillPrivateProfiles(db, { timeBudgetMs: 45_000 })) });
       return;
     }
     if (body.action === 'city-arrivals') {

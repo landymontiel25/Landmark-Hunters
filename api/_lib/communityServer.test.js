@@ -42,6 +42,13 @@ describe('computeCommunity', () => {
     expect(p.f.lift).toBeLessThan(p.a.lift);
     expect(p.a.tip).toBeUndefined();
   });
+  it('a finder name that is an email reads as Explorer (attack 13)', async () => {
+    const db = base();
+    await db.collection('tips').doc('nbr_a').set({ authorName: 'nbr@gmail.com' }, { merge: true });
+    const out = await computeCommunity(db, 'me', ['philly'], { nowMs: NOW });
+    expect(out.philly.places.a.finder.name).toBe('Explorer');
+  });
+
   it('a Trusted finder in the city reaches everyone, and reputation lifts their weight (Phase 4)', async () => {
     const db = base();
     db.docs['reputation_scores/str'] = { byRegion: { philly: { score: 125, people: 12 } } };
