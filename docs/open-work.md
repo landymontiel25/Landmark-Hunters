@@ -3,6 +3,27 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Your First Trip: the start field looks required (2026-12-18, item 18, NOT verified on a phone)
+
+- **What:** on Your First Trip (`firstTrip` in `PlanBuilder.jsx`) the
+  "Where are you starting from?" field reads as a required web field left
+  unfilled until a start is set (a picked suggestion, "Use My Current
+  Location" or "Start at my first stop"): a 2 px red ring (an inset
+  shadow, so the field never resizes) and "Required" in red beside the
+  label. Typed-but-not-picked text (and the ignored blur pick) stays red.
+  Once a start is set the ring fades out (200 ms color change, no shake,
+  so Reduce Motion needs nothing) and "Required" turns black. The input
+  carries `aria-required="true"` on Your First Trip, plus
+  `aria-invalid="true"` and `aria-describedby="pb-start-why"` (the reason
+  line under Start Your Visit) while unfilled; the visible "Required" is
+  `aria-hidden` since the field says it. `LocationAutocomplete` gained
+  `required`, `invalid` and `describedBy` props for this. Gate logic is
+  unchanged. The Itinerary's + planner is never red or required.
+- **Color:** `--pb-required` (`--nui-required` in design-language.md),
+  light `#D70015` (5.38:1 on white, 4.94:1 on the `#F5F5F5` field), dark
+  `#FF6961` (7.45:1 on black, 6.53:1 on the `#141414` field).
+- **Left to do:** check on a phone in light and dark mode.
+
 ## Onboarding never shrinks to the top of the screen (2026-12-16, item 2, NOT verified on a phone)
 
 - **Symptom:** on the owner's dad's iPhone, light mode, onboarding sat in
