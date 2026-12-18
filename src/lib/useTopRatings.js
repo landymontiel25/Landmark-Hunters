@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { loadLandmarkRatings, LOOKUP_DELAY_MS } from './landmarkRatings';
+import { loadLandmarkRatings, loadLandmarkRatingsBatch, LOOKUP_DELAY_MS } from './landmarkRatings';
 
 // Top Landmarks (owner, 2026-11-06) ranks by Google's stars and review count
 // (topRated.js topLandmarksOrder), and the Map sheet's Highest rated sort by
@@ -49,10 +49,75 @@ export function topCandidates(list, max = TOP_RANK_MAX) {
 // limits (api/landmark-ratings.js RATINGS_LIMIT, 300 in 10 minutes;
 // docs/rate-limits.md ai-ratings, 800 a day).
 export const PICKER_RANK_MAX = 200;
-// How long the planner's Reviews waits for every answer before it orders
-// with what it has: 200 lookups, 6 at a time (landmarkRatings.js), take
-// longer than TOP_WAIT_MS.
-export const PICKER_WAIT_MS = 20000;
+
+const now = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
+const mark = (name) => {
+  try {
+    performance.mark(name);
+  } catch {
+    /* no Performance API: the timing is only for testers */
+  }
+};
+
+// The planner's Reviews order (2026-12-18). The owner asked to store each
+// place's review count so the order is instant; Google's terms forbid
+// storing it (docs/ratings.md), so instead the counts for every option (up
+// to PICKER_RANK_MAX) come in one batch request (loadLandmarkRatingsBatch;
+// the server asks Google 25 at a time) the moment Reviews is on, not 200
+// lookups 6 at a time, which took up to 20 s. Places already answered this
+// session cost nothing. The order is applied once, when the batch is back,
+// never place by place.
+//
+// Returns { google, live, ready, signedOut, message, readyMs }: google is
+// { [landmarkId]: sources } once ready (fixed for this list), ready is true
+// when the batch is back (or straight away when off), signedOut when
+// nothing could be asked, message plain words when a limit stopped the
+// batch or it failed, readyMs how long from Reviews going on to the counts
+// being in (PlanBuilder puts it on the list as data-order-ready-ms for
+// testers, with the performance marks lh-reviews-order-start and
+// lh-reviews-order-ready and the measure lh-reviews-order).
+export function usePickerReviews(list, enabled) {
+  const cands = useMemo(() => (enabled ? topCandidates(list, PICKER_RANK_MAX) : []), [list, enabled]);
+  const sig = cands.map((l) => `${l.regionId || l.region}/${l.id}`).join('|');
+  const [done, setDone] = useState(null);
+
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let cancelled = false;
+    const t0 = now();
+    mark('lh-reviews-order-start');
+    // Not dropped when you switch away: the request is already paid for,
+    // and its answers land in this session's memory, so switching back is
+    // instant.
+    loadLandmarkRatingsBatch(cands).then(({ answers, signedOut, message }) => {
+      for (const [id, sources] of Object.entries(answers)) if (sources?.google || sources?.googleNoRating) sessionAnswers.set(id, sources);
+      if (cancelled) return;
+      mark('lh-reviews-order-ready');
+      try {
+        performance.measure('lh-reviews-order', 'lh-reviews-order-start', 'lh-reviews-order-ready');
+      } catch {
+        /* see mark */
+      }
+      setDone({ sig, google: { ...fromSession(cands), ...answers }, signedOut, message, readyMs: Math.round(now() - t0) });
+    });
+    return () => {
+      cancelled = true;
+      setDone(null);
+    };
+    // cands is captured by sig.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, sig]);
+
+  const mine = enabled && done?.sig === sig ? done : null;
+  return {
+    google: mine ? mine.google : {},
+    live: mine ? mine.google : {},
+    ready: !enabled || !!mine,
+    signedOut: !!mine?.signedOut,
+    message: mine?.message || '',
+    readyMs: mine ? mine.readyMs : null,
+  };
+}
 
 // Returns { google, ready }: google is { [landmarkId]: sources } frozen at the
 // moment it became ready; ready is true once every candidate answered (or

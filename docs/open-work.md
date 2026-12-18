@@ -23,6 +23,29 @@ the PR that finishes it.
   light `#D70015` (5.38:1 on white, 4.94:1 on the `#F5F5F5` field), dark
   `#FF6961` (7.45:1 on black, 6.53:1 on the `#141414` field).
 - **Left to do:** check on a phone in light and dark mode.
+## Trip planner Reviews order is fast, without storing counts (2026-12-18, item 17, NOT verified on a phone)
+
+- **Ask:** sorting "Pick the landmarks you want to visit" by Reviews took
+  up to 20 s for 200 places (one request per place, 6 at a time). The
+  owner asked to store each place's review count so the order is instant.
+- **Decision:** not stored. Google Maps Platform's terms allow storing only
+  the place ID, never `rating` or `userRatingCount` (docs/ratings.md "What
+  the terms allow"; `src/data/parkcity.test.js` and the endpoint's
+  `no-store` enforce it).
+- **What we did instead:** a batch mode on the same endpoint
+  (`POST /api/landmark-ratings`, up to 200 places, 25 Google calls at once
+  on the server, 6 s per call, answers within 20 s; the function's
+  `maxDuration` is 30 s). Same gates, each place counted once toward the
+  burst limit and the daily allowance, as before. The picker calls it once
+  when Reviews goes on (`usePickerReviews` in `src/lib/useTopRatings.js`),
+  shows "Ordering by Google reviews…" on the current list, and applies the
+  order once; a limit that stops it is shown in plain words, and the places
+  already answered are still ordered. Google cost per place is unchanged
+  (one Place Details call per place not already answered this session).
+  The Landmarks tab and other lists keep the per-place path.
+- **To check:** time a Reviews tap on a real phone with a 130 to 200 place
+  list (`data-order-ready-ms` on `ul.pb-picks`, or the `lh-reviews-order`
+  performance measure); expect a few seconds. Still open: lists over 200.
 
 ## Onboarding never shrinks to the top of the screen (2026-12-16, item 2, NOT verified on a phone)
 
@@ -265,17 +288,17 @@ the PR that finishes it.
 - **Reviews ranks every option** (fix/picker-reviews-all, 2026-12-16): the
   50 cap (`TOP_RANK_MAX`) put Park City Food's most-reviewed place (No Name
   Saloon & Grill, #60 of 65 in the recommended order) first on page 4. The
-  planner now calls `useTopRatings(options, on, { max: PICKER_RANK_MAX
-  (200), waitMs: PICKER_WAIT_MS (20 s) })`; the Landmarks tab, Map sheet,
-  Mapr and the list ratings keep 50 and 6 s. Cost: one Place Details
+  planner ranks up to `PICKER_RANK_MAX` (200), since 2026-12-18 in one
+  batch request (`usePickerReviews`, see the item above); the Landmarks
+  tab, Map sheet, Mapr and the list ratings keep 50 and 6 s. Cost: one Place Details
   (Enterprise fields: rating, userRatingCount) call per place, only once
   Reviews is tapped; ratings are never cached server-side (Google's
   terms), only in the app's memory for the session, and the pages' own
   lookups share them. A list of 130 (Park City, every category) is 130
   calls, inside the per-account burst limit (`RATINGS_LIMIT`, 300 in 10
   minutes) and the daily 800 (`ai-ratings`), but two or three long lists
-  in 10 minutes can reach the burst limit: the lookups then retry with
-  backoff and the order waits up to 20 s with what it has. Still open:
+  in 10 minutes can reach the burst limit: the batch then orders what it
+  got and says so in plain words. Still open:
   a list over 200 (possible in Miami once its place packs load; none of
   the bundled lists is over 200) ranks its first 200
   (hand-picked first), the rest after, A to Z.

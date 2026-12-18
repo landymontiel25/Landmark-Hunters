@@ -1,12 +1,27 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 let signedIn = true;
+// The batch tests count what each place takes: `limits.burst` / `limits.daily`
+// is how many calls pass before that limit refuses (Infinity: never).
+const limits = { burst: Infinity, daily: Infinity, dailyReason: 'user', burstHits: 0, dailyHits: 0 };
 // Quotas fail closed with no Firestore; these tests are about other things.
-vi.mock('./_lib/usageQuota.js', async (orig) => ({ ...(await orig()), takeDailyQuota: async () => ({ ok: true }) }));
+vi.mock('./_lib/usageQuota.js', async (orig) => ({
+  ...(await orig()),
+  takeDailyQuota: async () => {
+    limits.dailyHits += 1;
+    return limits.dailyHits > limits.daily ? { ok: false, reason: limits.dailyReason } : { ok: true };
+  },
+}));
 vi.mock('./_lib/verifyAuth.js', () => ({ verifyIdToken: async () => (signedIn ? { uid: 'me' } : null) }));
-vi.mock('./_lib/rateLimit.js', () => ({ isRateLimited: () => false }));
+vi.mock('./_lib/rateLimit.js', () => ({
+  isRateLimited: () => {
+    limits.burstHits += 1;
+    return limits.burstHits > limits.burst;
+  },
+}));
 
-const { default: handler, _setRatingIds, _setCustomLookup, _setCatalogLookup, cannotHaveGoogleListing, GOOGLE_RETRY_AFTER_MS } = await import('./landmark-ratings.js');
+const { default: handler, _setRatingIds, _setCustomLookup, _setCatalogLookup, cannotHaveGoogleListing, GOOGLE_RETRY_AFTER_MS, BATCH_CONCURRENCY, BATCH_LIMIT_TEXT } = await import('./landmark-ratings.js');
+const { topLandmarksOrder } = await import('../src/lib/topRated.js');
 const { catalogGooglePlaceId, SearchUnavailableError } = await import('./_lib/catalogRatingMatch.js');
 
 const GOOGLE_OK = {
@@ -41,6 +56,7 @@ const call = async (query) => {
 
 beforeEach(() => {
   signedIn = true;
+  Object.assign(limits, { burst: Infinity, daily: Infinity, dailyReason: 'user', burstHits: 0, dailyHits: 0 });
   process.env.GOOGLE_PLACES_API_KEY = 'g-secret-key';
   _setRatingIds({ 'philly/liberty-bell-center': { googlePlaceId: 'ChIJabc' } });
   _setCatalogLookup(async () => null);
@@ -249,5 +265,132 @@ describe('api/landmark-ratings', () => {
     signedIn = true;
     expect((await call({ region: 'philly', id: '../etc' })).code).toBe(400);
     expect((await call({ region: '', id: 'x' })).code).toBe(400);
+  });
+});
+
+// POST: the trip planner's Reviews order asks for every option at once.
+describe('api/landmark-ratings batch (POST)', () => {
+  const post = async (items, { body } = {}) => {
+    const res = { headers: {}, status: vi.fn(() => res), json: vi.fn(() => res), setHeader: vi.fn((k, v) => (res.headers[k] = v)), end: vi.fn(() => res) };
+    await handler({ method: 'POST', headers: { authorization: 'Bearer t' }, query: {}, body: body ?? { items } }, res);
+    return { code: res.status.mock.calls[0]?.[0], body: res.json.mock.calls[0]?.[0], res };
+  };
+  // n places in Philadelphia with known Google IDs; place i has `count(i)` reviews.
+  const places = (n) => Array.from({ length: n }, (_, i) => ({ region: 'philly', id: `p${i}` }));
+  const withIds = (n) => _setRatingIds(Object.fromEntries(places(n).map((p, i) => [`philly/${p.id}`, { googlePlaceId: `G${i}` }])));
+  const idx = (url) => Number(String(url).match(/places\/G(\d+)/)?.[1]);
+
+  it('a 200-place batch makes 200 Google calls, never more than 25 at once, and answers every one', async () => {
+    withIds(200);
+    let inFlight = 0;
+    let most = 0;
+    google = async () => {
+      inFlight += 1;
+      most = Math.max(most, inFlight);
+      await new Promise((r) => setTimeout(r, 5));
+      inFlight -= 1;
+      return json({ rating: 4.5, userRatingCount: 10, googleMapsUri: 'https://maps.google.com/?cid=1' });
+    };
+    const { code, body, res } = await post(places(200));
+    expect(code).toBe(200);
+    expect(res.headers['Cache-Control']).toBe('no-store');
+    const googleCalls = fetchMock.mock.calls.filter(([u]) => String(u).includes('places.googleapis.com'));
+    expect(googleCalls).toHaveLength(200);
+    expect(most).toBeLessThanOrEqual(BATCH_CONCURRENCY);
+    expect(BATCH_CONCURRENCY).toBe(25);
+    expect(most).toBe(25);
+    expect(Object.keys(body.ratings)).toHaveLength(200);
+    expect(body.ratings['philly/p7'].google).toMatchObject({ rating: 4.5, count: 10 });
+    // The same field mask as a card's single lookup: no reviews.
+    expect(googleCalls[0][1].headers['X-Goog-FieldMask']).toBe('rating,userRatingCount,googleMapsUri');
+    // Each place counted once toward the burst limit and the daily allowance.
+    expect(limits.burstHits).toBe(200);
+    expect(limits.dailyHits).toBe(200);
+    expect(JSON.stringify(body)).not.toMatch(/secret-key/);
+  });
+
+  it("65 places: ordering the batch's answers puts the true top 3 by review count first", async () => {
+    withIds(65);
+    const count = (i) => (i === 59 ? 3862 : i === 12 ? 3000 : i === 40 ? 2500 : 100 + i);
+    google = async () => null;
+    fetchMock.mockImplementation(async (url) => {
+      const i = idx(url);
+      return json({ rating: 4.4, userRatingCount: count(i), googleMapsUri: `https://maps.google.com/?cid=${i}` });
+    });
+    try {
+      const { body } = await post(places(65));
+      const landmarks = places(65).map((p) => ({ ...p, name: p.id }));
+      const answers = Object.fromEntries(landmarks.map((l) => [l.id, body.ratings[`philly/${l.id}`]]));
+      expect(topLandmarksOrder(landmarks, answers).slice(0, 3).map((l) => l.id)).toEqual(['p59', 'p12', 'p40']);
+    } finally {
+      fetchMock.mockImplementation(async (url) => {
+        const u = String(url);
+        if (u.includes('places:searchText')) return search();
+        if (u.includes('places.googleapis.com')) return google();
+        throw new Error(`unexpected ${u}`);
+      });
+    }
+  });
+
+  it('partial failures: the places Google answered still come back; a failed one says so (no googleNoRating)', async () => {
+    withIds(10);
+    let n = 0;
+    google = async () => ((n += 1) % 3 === 0 ? json({ error: { status: 'UNAVAILABLE' } }, 503) : json(GOOGLE_OK));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const { code, body } = await post(places(10));
+      expect(code).toBe(200);
+      const vals = Object.values(body.ratings);
+      expect(vals.filter((v) => v.google)).toHaveLength(7);
+      expect(vals.filter((v) => !v.google && !v.googleNoRating)).toHaveLength(3);
+      expect(body.limited).toBeUndefined();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('the burst limit stops the rest: what was answered comes back with plain words; nothing answered is a 429', async () => {
+    withIds(50);
+    limits.burst = 30;
+    const { code, body } = await post(places(50));
+    expect(code).toBe(200);
+    expect(Object.keys(body.ratings)).toHaveLength(30);
+    expect(body.limited).toMatchObject({ kind: 'burst', error: BATCH_LIMIT_TEXT.burst });
+    expect(fetchMock.mock.calls.filter(([u]) => String(u).includes('places.googleapis.com'))).toHaveLength(30);
+
+    Object.assign(limits, { burst: 0, burstHits: 0 });
+    const none = await post(places(5));
+    expect(none.code).toBe(429);
+    expect(none.body.error).toBe(BATCH_LIMIT_TEXT.burst);
+  });
+
+  it("the daily allowance (yours or everyone's) stops the batch with plain words", async () => {
+    withIds(20);
+    limits.daily = 0;
+    const mine = await post(places(20));
+    expect(mine.code).toBe(429);
+    expect(mine.body).toMatchObject({ code: 'daily-limit', reason: 'user', error: BATCH_LIMIT_TEXT.user });
+    Object.assign(limits, { daily: 5, dailyHits: 0, dailyReason: 'global' });
+    const some = await post(places(20));
+    expect(some.code).toBe(200);
+    expect(Object.keys(some.body.ratings)).toHaveLength(5);
+    expect(some.body.limited).toMatchObject({ kind: 'daily', reason: 'global', error: BATCH_LIMIT_TEXT.global });
+    for (const t of Object.values(BATCH_LIMIT_TEXT)) expect(t).not.toMatch(/[—!]/);
+  });
+
+  it('needs sign-in, at most 200 places, and valid ids', async () => {
+    withIds(201);
+    signedIn = false;
+    expect((await post(places(2))).code).toBe(401);
+    signedIn = true;
+    expect((await post(places(201))).code).toBe(400);
+    expect((await post([])).code).toBe(400);
+    expect((await post([{ region: 'philly', id: '../etc' }])).code).toBe(400);
+    expect((await post(null, { body: 'not json' })).code).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+    // A JSON string body (no parser) works too; repeats are asked once.
+    const { code, body } = await post(null, { body: JSON.stringify({ items: [...places(2), places(2)[0]] }) });
+    expect(code).toBe(200);
+    expect(Object.keys(body.ratings).sort()).toEqual(['philly/p0', 'philly/p1']);
   });
 });

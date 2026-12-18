@@ -231,6 +231,10 @@ export function loadLandmarkRatings(landmark, { detail = false, fetchImpl = fetc
   const pageKey = `${region}/${id}|1`;
   if (!detail && remembered.has(pageKey)) return Promise.resolve(remembered.get(pageKey));
   if (signal?.aborted) return Promise.resolve(FAILED);
+  // A batch (loadLandmarkRatingsBatch) asking for this place: its answer,
+  // or this lookup as usual when the batch got none.
+  const batched = !detail && batchPending.get(key);
+  if (batched) return batched.then((a) => a || loadLandmarkRatings(landmark, { detail, fetchImpl, priority, signal }));
   const shared = inFlight.get(key);
   if (shared) {
     claim(shared.job, priority, signal);
@@ -256,6 +260,8 @@ export function loadLandmarkRatings(landmark, { detail = false, fetchImpl = fetc
     later(job, b.until - Date.now());
   };
   job.run = async () => {
+    // A batch answered it while it waited: no second call.
+    if (remembered.has(key)) return job.resolve(remembered.get(key));
     try {
       const headers = await authHeaders();
       if (!headers.Authorization) return job.resolve(SIGNED_OUT); // signed out: nothing asked
@@ -303,8 +309,110 @@ export function loadLandmarkRatings(landmark, { detail = false, fetchImpl = fetc
   return done;
 }
 
+// ---- Batch (api/landmark-ratings.js POST, 2026-12-18) ---------------------
+// The trip planner's Reviews order needs every option's review count before
+// it can order the list once. One request for up to BATCH_MAX places (the
+// server looks them up 25 at a time) instead of one each through the queue
+// above, 6 at a time, which took up to 20 s for 200. Each place still costs
+// one Google call and counts once toward the per-account limits; places
+// already answered this session cost nothing. Answers go in `remembered`
+// (memory only, as above), so the cards reuse them, and a card asking while
+// the batch runs shares it (batchPending) instead of a second call.
+export const BATCH_MAX = 200;
+// The server answers within 20 s (BATCH_BUDGET_MS); this is the most the
+// app waits for it.
+export const BATCH_TIMEOUT_MS = 30 * 1000;
+// When the batch itself failed (network, timeout, a server error).
+export const BATCH_FAILED_TEXT = "Google's review counts didn't load. Tap Near Me, then Reviews, to try again.";
+const batchPending = new Map(); // key (card) -> Promise<answer | null>
+
+// Resolves { answers: { [landmarkId]: { google, googleNoRating } },
+// signedOut, message }: a real answer for each place that got one (from
+// this session's memory or the batch), signedOut when nothing was asked
+// because you're signed out, and message (plain words) when a limit stopped
+// the batch or it failed. Places with no answer are left out. Never throws.
+export async function loadLandmarkRatingsBatch(landmarks, { fetchImpl = fetch } = {}) {
+  const answers = {};
+  const ask = [];
+  const seen = new Set();
+  for (const l of landmarks || []) {
+    const region = l?.regionId ?? l?.region;
+    if (!region || !l?.id) continue;
+    const key = `${region}/${l.id}|0`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const known = remembered.get(key) || remembered.get(`${region}/${l.id}|1`);
+    if (known) answers[l.id] = known;
+    else if (ask.length < BATCH_MAX) ask.push({ l, region, key });
+  }
+  if (!ask.length) return { answers, signedOut: false, message: '' };
+  const headers = await authHeaders();
+  if (!headers.Authorization) return { answers, signedOut: true, message: '' };
+  // Cards that ask for these meanwhile wait for this batch (see above).
+  const settle = new Map();
+  for (const a of ask) {
+    if (batchPending.has(a.key)) continue;
+    batchPending.set(a.key, new Promise((resolve) => settle.set(a.key, resolve)));
+  }
+  let message = '';
+  try {
+    const items = ask.map(({ l, region }) => ({
+      region,
+      id: l.id,
+      ...(Number.isFinite(l.lat) && Number.isFinite(l.lng) && l.name ? { name: l.name, lat: l.lat, lng: l.lng } : {}),
+    }));
+    const ctrl = typeof AbortController === 'undefined' ? null : new AbortController();
+    let timer;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        ctrl?.abort();
+        reject(new Error('timeout'));
+      }, BATCH_TIMEOUT_MS);
+    });
+    const call = (async () => {
+      const r = await fetchImpl(`${API_BASE}/api/landmark-ratings`, {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items }),
+        ...(ctrl ? { signal: ctrl.signal } : {}),
+      });
+      const body = typeof r.json === 'function' ? await r.json().catch(() => null) : null;
+      return { status: r.status, ok: r.ok, body };
+    })();
+    let r;
+    try {
+      r = await Promise.race([call, timeout]);
+    } finally {
+      clearTimeout(timer);
+    }
+    if (r.ok || r.status === 429) {
+      for (const { l, region, key } of ask) {
+        const got = r.body?.ratings?.[`${region}/${l.id}`];
+        const answer = got ? { google: got.google || null, googleNoRating: got.googleNoRating === true } : null;
+        // Only real answers count, as in loadLandmarkRatings.
+        if (!answer || (!answer.google && !answer.googleNoRating)) continue;
+        remembered.set(key, answer);
+        backoff.delete(key);
+        answers[l.id] = answer;
+      }
+      message = String(r.body?.limited?.error || (r.ok ? '' : r.body?.error) || (r.ok ? '' : BATCH_FAILED_TEXT));
+    } else {
+      message = BATCH_FAILED_TEXT;
+    }
+  } catch {
+    message = BATCH_FAILED_TEXT;
+  } finally {
+    for (const [key, resolve] of settle) {
+      batchPending.delete(key);
+      resolve(remembered.get(key) || null);
+    }
+  }
+  return { answers, signedOut: false, message };
+}
+
 // Tests only.
 export function _resetLandmarkRatings() {
+  batchPending.clear();
   inFlight.clear();
   remembered.clear();
   backoff.clear();

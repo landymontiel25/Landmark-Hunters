@@ -37,6 +37,7 @@
       "includeFiles": "public/places/**"
     },
     "api/landmark-ratings.js": {
+      "maxDuration": 30,
       "includeFiles": "src/data/ratingSourceIds.json"
     },
     "api/admin-jobs.js": {

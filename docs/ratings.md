@@ -157,6 +157,15 @@ So nothing is cached in Firestore or anywhere else: each request fetches
 fresh, and the client only shares a request that is already in flight. The
 endpoint answers `Cache-Control: no-store`.
 
+**Why review counts aren't stored on places (2026-12-18).** The owner asked
+to store each place's Google review count so the trip planner's Reviews
+order is instant. Google's terms above forbid it: `rating` and
+`userRatingCount` are Places content, and only the place ID may be kept
+(`src/data/parkcity.test.js` checks Park City's place data carries no
+rating fields). So the
+counts are still fetched fresh, and the planner gets them faster instead:
+one batch request (below) rather than one request per place.
+
 ## Endpoint
 
 `GET /api/landmark-ratings?region=&id=[&detail=1]` (signed in; 300 calls per
@@ -178,6 +187,50 @@ only on the server.
   Terra Location Details.
 - Landmark page (`detail=1`): the same plus Google `reviews` (the newest 3
   are sent) and Terra Location Reviews (`rating_min=5`).
+
+### Batch: the trip planner's Reviews order (2026-12-18)
+
+`POST /api/landmark-ratings` with `{ items: [{ region, id, name?, lat?, lng? }] }`,
+1 to 200 places (`BATCH_MAX`). Each place runs the same lookup as a single
+GET (`lookupRatings`: the ID map, the custom or catalog match, the card
+field mask), `BATCH_CONCURRENCY` (25) at a time. Every Google call keeps its
+6 s timeout (`RATINGS_TIMEOUT_MS`); the batch answers by `BATCH_BUDGET_MS`
+(20 s) with what's in and starts nothing after it, under the function's
+30 s `maxDuration` (`vercel.json`). Answers
+`{ ratings: { 'region/id': { google, googleNoRating[, googleRetryAfterMs] } }[, limited] }`,
+`Cache-Control: no-store`.
+
+Gates: App Check and sign-in once, then the burst limit (`RATINGS_LIMIT`)
+and the daily allowance (`ai-ratings`) once per place, just before its
+lookup (`takeAiCall` in `api/_lib/aiGuard.js`), so a batch of 200 counts
+exactly as 200 single requests. The first place a limit refuses stops the
+rest (they cost nothing); the places already answered are still sent, with
+`limited: { kind, reason?, error }` in plain words (`BATCH_LIMIT_TEXT`).
+Nothing answered and a limit hit: a 429 with the same words. A place whose
+Google call failed comes back with `google: null, googleNoRating: false`;
+the others are unaffected.
+
+Client: `loadLandmarkRatingsBatch` (`src/lib/landmarkRatings.js`) sends only
+the places not answered yet this session, keeps the real answers in the same
+memory as single lookups (so the cards reuse them), and a card that asks
+while the batch runs shares it instead of a second call. `usePickerReviews`
+(`src/lib/useTopRatings.js`) calls it once when Reviews goes on, and
+`PlanBuilder` shows "Ordering by Google reviews…" on the current list, then
+applies the order once (the hold rule still applies once you've paged,
+picked or searched). The Landmarks tab, Map sheet and other lists keep the
+single-place path.
+
+Timing for testers: the pick list (`ul.pb-picks`) carries
+`data-order-ready-ms` (milliseconds from Reviews going on to the counts
+being in) once the Reviews order shows, and the page records the
+performance marks `lh-reviews-order-start` / `lh-reviews-order-ready` and
+the measure `lh-reviews-order`
+(`performance.getEntriesByName('lh-reviews-order')`).
+
+Cost: unchanged per place, one Place Details call (Enterprise fields) for
+each place not already answered this app session; a Reviews tap on a list
+of 200 fresh places is 200 calls, one already answered costs none.
+
 
 ## Ratings that wouldn't load (2026-12-14)
 

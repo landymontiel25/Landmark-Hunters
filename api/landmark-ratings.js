@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { guardAiRequest } from './_lib/aiGuard.js';
+import { guardAiAccount, guardAiRequest, takeAiCall } from './_lib/aiGuard.js';
 import { withCors } from './_lib/cors.js';
 import { FETCHERS } from './_lib/ratingSources.js';
 import { CUSTOM_ID_PREFIX, customGooglePlaceId } from './_lib/customRatingMatch.js';
@@ -9,6 +9,7 @@ import { OUTSIDE_SOURCES, ratingKey } from '../src/lib/ratingSources.js';
 import { canonicalRegionId, getLandmark } from '../src/data/regions.js';
 
 // GET /api/landmark-ratings?region=&id=[&detail=1]
+// POST /api/landmark-ratings { items } (a batch, see batchHandler below)
 // Ratings for one landmark from each outside source (docs/ratings.md):
 //   { sources: { google: {...} | null }, googleNoRating[, googleRetryAfterMs] }
 // A source with no ID for this landmark, no key, no data or an error is
@@ -83,21 +84,13 @@ const why = (e) => String(e?.message || e?.name || 'error').slice(0, 300);
 const ID_FIELD = { google: 'googlePlaceId' };
 const SAFE = /^[A-Za-z0-9_.:-]{1,100}$/;
 
-async function handler(req, res) {
-  if (req.method !== 'GET') {
-    res.status(405).json({ error: 'Method not allowed' });
-    return;
-  }
-  const account = await guardAiRequest(req, res, { key: 'landmark-ratings', ...RATINGS_LIMIT });
-  if (!account) return;
-
-  const region = String(req.query?.region || '');
-  const id = String(req.query?.id || '');
-  if (!SAFE.test(region) || !SAFE.test(id)) {
-    res.status(400).json({ error: 'Missing or invalid landmark.' });
-    return;
-  }
-  const detail = req.query?.detail === '1';
+// One place's answer, the body of a single GET:
+//   { landmarkId, detail, sources, googleNoRating[, googleRetryAfterMs] }
+// The batch (POST) runs the same lookup for each of its places, so the
+// place_id lookup, the Text Search match and Google's field mask live here
+// once. `name`, `lat` and `lng` let a catalog place with no known ID be
+// matched (api/_lib/catalogRatingMatch.js).
+export async function lookupRatings({ region, id, name = '', lat, lng, detail = false }) {
   let ids = ratingIds()[ratingKey(canonicalRegionId(region), id)] || {};
   // A landmark a user added: its Google ID lives on its own doc, found the
   // first time anyone asks (api/_lib/customRatingMatch.js).
@@ -116,16 +109,13 @@ async function handler(req, res) {
   let searchFailed = false;
   const catalogEntry = id.startsWith(CUSTOM_ID_PREFIX) ? null : getLandmark(canonical, id);
   if (!ids.googlePlaceId && !id.startsWith(CUSTOM_ID_PREFIX) && !cannotHaveGoogleListing(catalogEntry)) {
-    const name = String(req.query?.name || '').slice(0, 200);
-    const lat = Number(req.query?.lat);
-    const lng = Number(req.query?.lng);
     try {
       const googlePlaceId = await catalogLookup({
         region: canonical,
         id,
-        name,
-        lat,
-        lng,
+        name: String(name || '').slice(0, 200),
+        lat: Number(lat),
+        lng: Number(lng),
         categories: catalogEntry?.categories || [],
       });
       if (googlePlaceId) ids = { ...ids, googlePlaceId };
@@ -156,10 +146,139 @@ async function handler(req, res) {
   // placeholder and asks again until a real answer comes (2026-12-15).
   const g = results[OUTSIDE_SOURCES.indexOf('google')];
   const googleNoRating = !customLookupFailed && (!ids.googlePlaceId || (g.status === 'fulfilled' && !g.value));
+  return { landmarkId: id, detail, sources, googleNoRating, ...(searchFailed && !sources.google ? { googleRetryAfterMs: GOOGLE_RETRY_AFTER_MS } : {}) };
+}
 
+// ---- Batch: POST { items: [{ region, id, name?, lat?, lng? }] } ------------
+// The trip planner's Reviews order (src/lib/useTopRatings.js
+// usePickerReviews, 2026-12-18) asks for up to BATCH_MAX places at once
+// instead of one request each, 6 at a time, which took up to 20 s for 200.
+// Here they run BATCH_CONCURRENCY at a time. Same gates as a single GET,
+// and each place counts toward them exactly as one GET does: the sign-in
+// and App Check once, then the burst limit (RATINGS_LIMIT) and the daily
+// allowance (ai-ratings) once per place, taken just before its lookup. The
+// first place a limit refuses stops the rest (they cost nothing); what was
+// already answered is still sent, with `limited` saying why in plain words.
+// Nothing answered and a limit hit: a 429 with the same words. Google's
+// terms are unchanged: nothing is stored, Cache-Control: no-store.
+//
+// Answers: { ratings: { 'region/id': { google, googleNoRating[,
+// googleRetryAfterMs] } }[, limited: { kind, reason?, error }] }, keyed by
+// the region and id as sent. google is { rating, count, url, snippets: [] }
+// or null. A place whose lookup failed (googleNoRating false, google null)
+// or didn't finish within BATCH_BUDGET_MS is left out or sent as a failure;
+// the app orders it with the unanswered ones.
+export const BATCH_MAX = 200;
+export const BATCH_CONCURRENCY = 25;
+// Every Google call has its own 6 s timeout (RATINGS_TIMEOUT_MS in
+// api/_lib/ratingSources.js). The batch answers by this time with what's
+// in, well under the function's maxDuration (30 s in vercel.json), and
+// starts no lookup after it.
+export const BATCH_BUDGET_MS = 20 * 1000;
+
+// What the picker says when a limit stops the batch (no dashes or
+// exclamation marks: the picker's lines are plain).
+export const BATCH_LIMIT_TEXT = {
+  burst: 'Too many Google review lookups in a row. Try Reviews again in a few minutes.',
+  user: "You've hit today's limit for Google review lookups. It resets at midnight Pacific time.",
+  global: 'Google review lookups are paused for everyone for the rest of today. Try again tomorrow.',
+  unavailable: "Google review lookups aren't available right now. Try again in a few minutes.",
+};
+const limitText = (call) => BATCH_LIMIT_TEXT[call.kind === 'burst' ? 'burst' : call.reason] || BATCH_LIMIT_TEXT.unavailable;
+
+function batchItems(body) {
+  let parsed = body;
+  if (typeof parsed === 'string') {
+    try {
+      parsed = JSON.parse(parsed);
+    } catch {
+      return null;
+    }
+  }
+  const raw = parsed?.items;
+  if (!Array.isArray(raw) || !raw.length || raw.length > BATCH_MAX) return null;
+  const seen = new Set();
+  const items = [];
+  for (const it of raw) {
+    const region = String(it?.region || '');
+    const id = String(it?.id || '');
+    if (!SAFE.test(region) || !SAFE.test(id)) continue;
+    const key = `${region}/${id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    items.push({ key, region, id, name: String(it?.name || '').slice(0, 200), lat: it?.lat, lng: it?.lng });
+  }
+  return items.length ? items : null;
+}
+
+async function batchHandler(req, res, account) {
+  const items = batchItems(req.body);
+  if (!items) {
+    res.status(400).json({ error: `Send 1 to ${BATCH_MAX} landmarks.` });
+    return;
+  }
+  const deadline = Date.now() + BATCH_BUDGET_MS;
+  const ratings = {};
+  let limited = null;
+  let next = 0;
+  const worker = async () => {
+    while (!limited && next < items.length && Date.now() < deadline) {
+      const it = items[next];
+      next += 1;
+      const call = await takeAiCall(req, account, { key: 'landmark-ratings', ...RATINGS_LIMIT });
+      if (!call.ok) {
+        limited = limited || { kind: call.kind, ...(call.reason ? { reason: call.reason } : {}), error: limitText(call) };
+        return;
+      }
+      try {
+        const one = await lookupRatings({ ...it, detail: false });
+        ratings[it.key] = { google: one.sources.google, googleNoRating: one.googleNoRating, ...(one.googleRetryAfterMs ? { googleRetryAfterMs: one.googleRetryAfterMs } : {}) };
+      } catch (e) {
+        console.warn(`landmark-ratings: batch lookup failed for ${it.key} (${why(e)})`);
+      }
+    }
+  };
+  const workers = Promise.all(Array.from({ length: Math.min(BATCH_CONCURRENCY, items.length) }, worker));
+  let timer;
+  const budget = new Promise((resolve) => {
+    timer = setTimeout(resolve, Math.max(0, deadline - Date.now()));
+  });
+  await Promise.race([workers, budget]);
+  clearTimeout(timer);
+  // A copy: a lookup still running past the budget can't change what's sent.
+  const answered = { ...ratings };
+  res.setHeader?.('Cache-Control', 'no-store');
+  if (limited && !Object.keys(answered).length) {
+    res.status(429).json({ ...(limited.kind === 'daily' ? { code: 'daily-limit', reason: limited.reason } : {}), error: limited.error, limited });
+    return;
+  }
+  res.status(200).json({ ratings: answered, ...(limited ? { limited } : {}) });
+}
+
+async function handler(req, res) {
+  if (req.method !== 'GET' && req.method !== 'POST') {
+    res.status(405).json({ error: 'Method not allowed' });
+    return;
+  }
+  if (req.method === 'POST') {
+    const account = await guardAiAccount(req, res, { key: 'landmark-ratings' });
+    if (!account) return;
+    await batchHandler(req, res, account);
+    return;
+  }
+  const account = await guardAiRequest(req, res, { key: 'landmark-ratings', ...RATINGS_LIMIT });
+  if (!account) return;
+
+  const region = String(req.query?.region || '');
+  const id = String(req.query?.id || '');
+  if (!SAFE.test(region) || !SAFE.test(id)) {
+    res.status(400).json({ error: 'Missing or invalid landmark.' });
+    return;
+  }
+  const body = await lookupRatings({ region, id, name: req.query?.name, lat: req.query?.lat, lng: req.query?.lng, detail: req.query?.detail === '1' });
   // Never cached by browsers or the CDN (see above).
   res.setHeader?.('Cache-Control', 'no-store');
-  res.status(200).json({ landmarkId: id, detail, sources, googleNoRating, ...(searchFailed && !sources.google ? { googleRetryAfterMs: GOOGLE_RETRY_AFTER_MS } : {}) });
+  res.status(200).json(body);
 }
 
 export default withCors(handler);

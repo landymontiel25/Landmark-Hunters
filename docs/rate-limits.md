@@ -41,6 +41,10 @@ midnight Pacific (when Google's quotas reset).
 | google-nearby | places-nearby | 150 | 30 | 5,000 |
 | google-directions | directions | 200 | 40 | 8,000 |
 
+The trip planner's Reviews order asks `landmark-ratings` for up to 200
+places in one POST (2026-12-18, docs/ratings.md "Batch"); each place still
+counts as one call toward its burst limit and `ai-ratings`.
+
 Counting (2026-12-15): no transactions. Each count is a `FieldValue.increment`,
 checked against this instance's copy of the doc (re-read at most every 5 s
 per caller, 10 s for the global count) plus what this instance has added

@@ -51,13 +51,29 @@ vi.mock('../LocationAutocomplete', () => ({
 // Google's answers (useListGoogleRatings looks the options up at once):
 // `rate(landmark)` decides each one. No rating unless a test says so. A test
 // that sets `hold` (a promise) keeps every answer back until it resolves.
-const google = vi.hoisted(() => ({ rate: () => ({ google: null, googleNoRating: true }), calls: [], hold: null }));
+// Reviews asks for every option in one batch (loadLandmarkRatingsBatch):
+// `batches` keeps each batch's ids, `message` is what a limit would say.
+const google = vi.hoisted(() => ({ rate: () => ({ google: null, googleNoRating: true }), calls: [], batches: [], hold: null, message: '' }));
 vi.mock('../../lib/landmarkRatings', () => ({
   LOOKUP_DELAY_MS: 0,
   RATING_PRIORITY: { page: 0, nextPage: 1, normal: 2 },
   loadLandmarkRatings: (l) => {
     google.calls.push(l.id);
     return Promise.resolve(google.hold).then(() => google.rate(l));
+  },
+  loadLandmarkRatingsBatch: (list) => {
+    google.batches.push(list.map((l) => l.id));
+    return Promise.resolve(google.hold).then(() => {
+      const answers = {};
+      let signedOut = false;
+      for (const l of list) {
+        google.calls.push(l.id);
+        const a = google.rate(l);
+        if (a?.signedOut) signedOut = true;
+        else if (a?.google || a?.googleNoRating) answers[l.id] = a;
+      }
+      return { answers: signedOut ? {} : answers, signedOut, message: google.message };
+    });
   },
 }));
 const checkinProps = vi.hoisted(() => ({ last: null }));
@@ -95,7 +111,9 @@ afterEach(() => {
   auto.last = null;
   google.rate = () => ({ google: null, googleNoRating: true });
   google.calls.length = 0;
+  google.batches.length = 0;
   google.hold = null;
+  google.message = '';
 });
 
 async function render(props = {}) {
@@ -1340,7 +1358,7 @@ describe('PlanBuilder: every landmark, and the search', () => {
     await render();
     await toPick();
     await click(orderBtn('Reviews'));
-    expect(why()).toBe("Getting Google's review counts.");
+    expect(why()).toBe('Ordering by Google reviews…');
     await click(pageBtn('Page 2'));
     const second = all.slice(20, 40).map((l) => l.name);
     expect(names()).toEqual(second);
@@ -1371,9 +1389,56 @@ describe('PlanBuilder: every landmark, and the search', () => {
     expect(names()).not.toContain(top.name);
     await click(orderBtn('Reviews'));
     await waitFor(() => expect(names()[0]).toBe(top.name));
-    // Every one of the 65 was asked, once.
+    // Every one of the 65 was asked, once, in one batch.
     expect(new Set(google.calls).size).toBe(65);
     expect(new Set(google.calls)).toEqual(new Set(all.map((l) => l.id)));
+    expect(google.batches).toHaveLength(1);
+    expect(new Set(google.batches[0])).toEqual(new Set(all.map((l) => l.id)));
+    // The top 3 are the true top 3 by review count.
+    const byCount = [...all].sort((a, b) => google.rate(b).google.count - google.rate(a).google.count).slice(0, 3);
+    expect(names().slice(0, 3)).toEqual(byCount.map((l) => l.name));
+  });
+
+  it('Reviews shows "Ordering by Google reviews…" on the current list, then applies the order once, and times it for testers', async () => {
+    const { _resetTopRatings } = await import('../../lib/useTopRatings');
+    const { orderPicker } = await import('../../lib/pickerOrder');
+    _resetTopRatings();
+    const all = await everyOption();
+    const at = new Map(all.map((l, i) => [l.id, i]));
+    google.rate = (l) => ({ google: { rating: 4.5, count: 100 + (at.get(l.id) ?? 0) * 10 }, googleNoRating: false });
+    let release;
+    google.hold = new Promise((r) => {
+      release = r;
+    });
+    await render();
+    await toPick();
+    await click(orderBtn('Reviews'));
+    expect(why()).toBe('Ordering by Google reviews…');
+    expect(names()).toEqual(all.slice(0, 20).map((l) => l.name));
+    expect($('.pb-picks').hasAttribute('data-order-ready-ms')).toBe(false);
+    await act(async () => release());
+    const want = orderPicker(all, 'reviews', { google: Object.fromEntries(all.map((l) => [l.id, google.rate(l)])) });
+    await waitFor(() => expect(names()).toEqual(want.slice(0, 20).map((l) => l.name)));
+    expect(why()).toBe('');
+    expect(Number($('.pb-picks').getAttribute('data-order-ready-ms'))).toBeGreaterThanOrEqual(0);
+    expect(google.batches).toHaveLength(1);
+  });
+
+  it("a limit that stopped Reviews' batch says so in plain words; what it answered is still ordered", async () => {
+    const { _resetTopRatings } = await import('../../lib/useTopRatings');
+    const { BATCH_LIMIT_TEXT } = await import('../../../api/landmark-ratings.js');
+    _resetTopRatings();
+    const all = await everyOption();
+    // Only the last option was answered before the limit.
+    const last = all[all.length - 1];
+    google.rate = (l) => (l.id === last.id ? { google: { rating: 4.5, count: 999 }, googleNoRating: false } : { google: null, googleNoRating: false });
+    google.message = BATCH_LIMIT_TEXT.user;
+    await render();
+    await toPick();
+    await click(orderBtn('Reviews'));
+    await waitFor(() => expect(why()).toBe(BATCH_LIMIT_TEXT.user));
+    expect(names()[0]).toBe(last.name);
+    for (const t of Object.values(BATCH_LIMIT_TEXT)) expect(t).not.toMatch(/[—!]/);
   });
 
   it('Reviews signed out (Google is never asked): the recommended order, and a line saying to sign in', async () => {

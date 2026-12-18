@@ -4,7 +4,7 @@ let headers = { Authorization: 'Bearer t' };
 vi.mock('./apiAuth', () => ({ authHeaders: async () => headers }));
 vi.mock('./apiBase', () => ({ API_BASE: '' }));
 
-const { loadLandmarkRatings, _resetLandmarkRatings, RATING_PRIORITY, MAX_CONCURRENT, MAX_UNWATCHED_ATTEMPTS, BACKOFF_MAX_MS, BURST_PAUSE_MS, DAILY_CAP_PAUSE_MS, FETCH_TIMEOUT_MS, backoffDelay } = await import('./landmarkRatings');
+const { loadLandmarkRatings, _resetLandmarkRatings, RATING_PRIORITY, MAX_CONCURRENT, MAX_UNWATCHED_ATTEMPTS, BACKOFF_MAX_MS, BURST_PAUSE_MS, DAILY_CAP_PAUSE_MS, FETCH_TIMEOUT_MS, backoffDelay, loadLandmarkRatingsBatch, BATCH_FAILED_TEXT } = await import('./landmarkRatings');
 const lm = { id: 'liberty-bell-center', regionId: 'philly' };
 const ok = (sources, extra = {}) => vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ sources, ...extra }) }));
 const res = (status, body = null) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
@@ -345,5 +345,87 @@ describe('which lookup goes first', () => {
     expect(order).toHaveLength(6);
     await release();
     expect(order).toHaveLength(20);
+  });
+});
+
+describe('loadLandmarkRatingsBatch (the planner\'s Reviews order)', () => {
+  const places = (n) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, regionId: 'philly', name: `P${i}`, lat: 40, lng: -75 }));
+  const batchAnswer = (ids, extra = {}) =>
+    res(200, { ratings: Object.fromEntries(ids.map((id, i) => [`philly/${id}`, { google: { rating: 4.5, count: 100 + i }, googleNoRating: false }])), ...extra });
+
+  it('one POST for every place not answered yet; answers are kept in memory, so the cards make no second call', async () => {
+    const list = places(3);
+    await loadLandmarkRatings(list[0], { fetchImpl: ok({ google: { rating: 4, count: 7 } }) });
+    const fetchImpl = vi.fn(async () => batchAnswer(['p1', 'p2']));
+    const { answers, signedOut, message } = await loadLandmarkRatingsBatch(list, { fetchImpl });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchImpl.mock.calls[0];
+    expect(url).toBe('/api/landmark-ratings');
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body).items.map((x) => x.id)).toEqual(['p1', 'p2']);
+    expect(Object.keys(answers).sort()).toEqual(['p0', 'p1', 'p2']);
+    expect(answers.p2.google.count).toBe(101);
+    expect(signedOut).toBe(false);
+    expect(message).toBe('');
+    const card = vi.fn();
+    expect((await loadLandmarkRatings(list[2], { fetchImpl: card })).google.count).toBe(101);
+    expect(card).not.toHaveBeenCalled();
+  });
+
+  it('a card asking while the batch runs shares it instead of a second call', async () => {
+    const list = places(2);
+    let release;
+    const fetchImpl = vi.fn(
+      () =>
+        new Promise((r) => {
+          release = () => r(batchAnswer(['p0', 'p1']));
+        })
+    );
+    const batch = loadLandmarkRatingsBatch(list, { fetchImpl });
+    await Promise.resolve();
+    await Promise.resolve();
+    const card = vi.fn();
+    const line = loadLandmarkRatings(list[1], { fetchImpl: card });
+    release();
+    await batch;
+    expect((await line).google.count).toBe(101);
+    expect(card).not.toHaveBeenCalled();
+  });
+
+  it('a partial answer and a limit: what came back counts, the limit is in plain words, failures are not kept', async () => {
+    const list = places(3);
+    const fetchImpl = vi.fn(async () =>
+      res(200, {
+        ratings: { 'philly/p0': { google: { rating: 4.1, count: 9 }, googleNoRating: false }, 'philly/p1': { google: null, googleNoRating: false } },
+        limited: { kind: 'burst', error: 'Too many Google review lookups in a row. Try Reviews again in a few minutes.' },
+      })
+    );
+    const { answers, message } = await loadLandmarkRatingsBatch(list, { fetchImpl });
+    expect(Object.keys(answers)).toEqual(['p0']);
+    expect(message).toBe('Too many Google review lookups in a row. Try Reviews again in a few minutes.');
+    // p1 failed, so the next batch asks it again.
+    const again = vi.fn(async () => batchAnswer([]));
+    await loadLandmarkRatingsBatch(list, { fetchImpl: again });
+    expect(JSON.parse(again.mock.calls[0][1].body).items.map((x) => x.id)).toEqual(['p1', 'p2']);
+  });
+
+  it('a 429 shows its words; a failed request says it didn\'t load; signed out asks nothing', async () => {
+    const capped = await loadLandmarkRatingsBatch(places(2), { fetchImpl: vi.fn(async () => res(429, { code: 'daily-limit', error: "You've hit today's limit for Google review lookups." })) });
+    expect(capped.message).toBe("You've hit today's limit for Google review lookups.");
+    expect((await loadLandmarkRatingsBatch(places(2), { fetchImpl: vi.fn(async () => res(500)) })).message).toBe(BATCH_FAILED_TEXT);
+    expect(
+      (
+        await loadLandmarkRatingsBatch(places(2), {
+          fetchImpl: vi.fn(async () => {
+            throw new Error('offline');
+          }),
+        })
+      ).message
+    ).toBe(BATCH_FAILED_TEXT);
+    headers = {};
+    const fetchImpl = vi.fn();
+    expect(await loadLandmarkRatingsBatch(places(2), { fetchImpl })).toEqual({ answers: {}, signedOut: true, message: '' });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(BATCH_FAILED_TEXT).not.toMatch(/[—!]/);
   });
 });
