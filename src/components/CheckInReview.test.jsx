@@ -25,7 +25,24 @@ vi.mock('../lib/FriendsContext', () => ({ useFriends: () => friendsState }));
 vi.mock('../lib/RatingsContext', () => ({ useRatings: () => ratingsState }));
 vi.mock('../lib/MyPhotosContext', () => ({ useMyPhotos: () => photosState }));
 vi.mock('../lib/reviews', () => ({ submitReview: vi.fn(), ratingDraftKey: () => null }));
-vi.mock('../lib/leaderboard', () => ({ attachCheckinPhoto: vi.fn() }));
+// The server's total after a check-in (item 20): getUserStats, read once the award landed.
+const serverStats = vi.hoisted(() => ({ totalPoints: 1350, calls: 0 }));
+vi.mock('../lib/leaderboard', () => ({
+  attachCheckinPhoto: vi.fn(),
+  getUserStats: vi.fn(async () => {
+    serverStats.calls += 1;
+    return { totalPoints: serverStats.totalPoints };
+  }),
+}));
+const cardMade = vi.hoisted(() => []);
+vi.mock('../lib/achievementCard', () => ({
+  createAchievementCard: vi.fn(async (data) => {
+    cardMade.push(data);
+    return new Blob(['png'], { type: 'image/png' });
+  }),
+}));
+const sharedImages = vi.hoisted(() => []);
+vi.mock('../lib/shareStories', () => ({ shareImage: vi.fn(async (o) => (sharedImages.push(o), { method: 'native' })), shareToStory: vi.fn(), storiesTargets: async () => [] }));
 vi.mock('../lib/imageUtils', () => ({ pickPhoto: vi.fn() }));
 vi.mock('../lib/photoBonus', async (orig) => ({ ...(await orig()), claimPhotoBonusAndTell: vi.fn(async () => null) }));
 vi.mock('./CheckInBlast', async () => {
@@ -344,5 +361,70 @@ describe('CheckInReview success haptic and pulse', () => {
     expect(c.textContent).toContain('Post');
     expect(hapticSuccess).not.toHaveBeenCalled();
     expect(pulsed).toHaveLength(0);
+  });
+});
+
+describe('CheckInReview celebration after the blast (item 20)', () => {
+  it("shows +N points, the server's total and the share card; shares only on a tap, with the image", async () => {
+    globalThis.URL.createObjectURL ??= () => 'blob:x';
+    globalThis.URL.revokeObjectURL ??= () => {};
+    document.body.querySelectorAll('[data-testid="achievement-celebration"]').forEach((n) => n.remove());
+    cardMade.length = 0;
+    sharedImages.length = 0;
+    serverStats.calls = 0;
+    authState.user = { uid: 'me', emailVerified: true };
+    checkInState.justCheckedIn = { id: 'lm1', name: 'Test Cafe', region: 'r', categories: ['food'] };
+    checkInState.checkInOptions = { ratingOnly: false, requireComment: false };
+    checkInState.claimedMap = { lm1: true };
+    checkInState.presenceResult = null;
+    checkInState.celebration = { points: 100, rank: null, message: null };
+    // The total is read only after Post's award has landed.
+    checkInState.commitCheckIn = async () => {
+      expect(serverStats.calls).toBe(0);
+      return { claimed: true, checkinId: 'me_lm1' };
+    };
+    ratingsState.myReviews = { lm1: { ratingTier: 'highly-recommend', comment: '', highlights: [] } };
+    const c = document.createElement('div');
+    document.body.appendChild(c);
+    await act(async () => createRoot(c).render(<CheckInReview />));
+    await act(async () => [...c.querySelectorAll('button')].find((b) => b.textContent === 'Post').click());
+    await act(async () => {});
+    await act(async () => {});
+    const el = document.body.querySelector('[data-testid="achievement-celebration"]');
+    expect(el).toBeTruthy();
+    expect(el.textContent).toContain('You checked in at Test Cafe');
+    expect(el.querySelector('.ach-points').textContent).toBe('+100 points');
+    // From the server (getUserStats), not the phone's own sum.
+    expect(serverStats.calls).toBe(1);
+    expect(el.querySelector('.ach-total').textContent).toBe('Total: 1,350 points');
+    expect(cardMade.at(-1)).toMatchObject({ variant: 'checkin', title: 'Test Cafe', points: 100, total: 1350 });
+    // Never shared on its own.
+    expect(sharedImages).toHaveLength(0);
+    await act(() => new Promise((r) => setTimeout(r, 450)));
+    await act(async () => [...el.querySelectorAll('button')].find((b) => b.textContent === 'Share').click());
+    expect(sharedImages).toHaveLength(1);
+    expect(sharedImages[0].blob).toBeInstanceOf(Blob);
+    expect(sharedImages[0].text).toBe('I just checked in at Test Cafe on Landmark Hunters.');
+    expect(sharedImages[0].url).toBe('https://landmarkhunters.com/?ref=me');
+    // Not now leaves the "Checked in!" panel.
+    await act(async () => [...el.querySelectorAll('button')].find((b) => /Not now|Done/.test(b.textContent)).click());
+    expect(document.body.querySelector('[data-testid="achievement-celebration"]')).toBeNull();
+    expect(c.textContent).toContain('Checked in!');
+    checkInState.celebration = null;
+  });
+
+  it('a rating-only claim has no celebration', async () => {
+    document.body.querySelectorAll('[data-testid="achievement-celebration"]').forEach((n) => n.remove());
+    checkInState.justCheckedIn = { id: 'lm2', name: 'Rated Place', region: 'r', categories: ['food'] };
+    checkInState.checkInOptions = { ratingOnly: true, requireComment: false, initialTier: 'highly-recommend' };
+    checkInState.commitCheckIn = async () => ({ claimed: true });
+    submitReview.mockImplementation(async () => ({}));
+    const c = document.createElement('div');
+    document.body.appendChild(c);
+    await act(async () => createRoot(c).render(<CheckInReview />));
+    await act(async () => [...c.querySelectorAll('button')].find((b) => b.textContent === 'Post').click());
+    await act(async () => {});
+    expect(c.textContent).toContain('Rated!');
+    expect(document.body.querySelector('[data-testid="achievement-celebration"]')).toBeNull();
   });
 });

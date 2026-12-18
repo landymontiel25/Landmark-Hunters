@@ -15,6 +15,7 @@ import { friendlyError } from './friendlyError';
 import { createLandmarkFromPlace } from './placeLandmarks';
 import { searchPlaces, getPlaceDetails, makeSessionToken } from './places';
 import { claimGroupItineraryBonus, claimSoloItineraryBonus, MIN_ITINERARY_STOPS } from './itineraryBonus';
+import { celebrateItinerary } from './achievements';
 
 // Mapr can do what a traveler could do by hand with their itineraries: add
 // or remove a stop, create, rename, and invite someone. The AI only
@@ -289,6 +290,8 @@ async function createItinerary(action, ctx) {
     if (!ctx.allowCreate) return { ok: false, needsConfirm: true, text: `Create the group itinerary ${name}?` };
     const id = await createGroupTrip({ ownerUid: ctx.user.uid, ownerName: ctx.ownerName, name, regionId });
     ctx.onGroupsChanged?.();
+    // The new group itinerary's celebration and share card (item 20).
+    celebrateItinerary({ kind: 'group', regionId, cityName: getRegion(regionId)?.name || null });
     return { ok: true, text: `Created the group itinerary ${name}.`, undo: () => deleteGroupTrip(id).then(() => ctx.onGroupsChanged?.()), link: groupLink(id) };
   }
   const existed = soloExists(ctx, regionId);
@@ -342,6 +345,8 @@ async function addMember(action, ctx) {
   // Solo -> group trip with the same name (its own, not the label with a
   // date or number), stops and places.
   const regionId = target.regionId;
+  // Its stops, read before the solo itinerary goes (for the share card).
+  const picked = ctx.tripApi.getRegionSelection(regionId);
   const id = await createGroupTrip({
     ownerUid: ctx.user.uid,
     ownerName: ctx.ownerName,
@@ -356,6 +361,8 @@ async function addMember(action, ctx) {
   });
   ctx.tripApi.removeItinerary(regionId);
   ctx.onGroupsChanged?.();
+  // Now a group itinerary: its celebration and share card (item 20).
+  celebrateItinerary({ kind: 'group', regionId, cityName: getRegion(regionId)?.name || null, stops: ALL_LANDMARKS.filter((l) => l.regionId === regionId && picked.includes(l.id)) });
   return { ok: true, text: `Invited ${member.name}. ${target.name} is now a group trip you can both edit once they accept.`, link: groupLink(id) };
 }
 
