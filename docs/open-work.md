@@ -54,6 +54,65 @@ the PR that finishes it.
   `ANON_QUOTA_WEIGHT`, so a signed-out call stops counting twice toward the
   global cap. Requiring sign-in on all six would need the website to sign
   visitors in anonymously first (a product change, not done).
+## Security pass attack 7: invite spam limits (2026-12-18, NOT verified live)
+
+- **Audit:** our code sends no email or SMS (only Firebase Auth's own
+  templates and Firebase phone verification); push goes only to yourself
+  or a streak partner. Sharing (Share invite, Share image, item 20's share
+  your achievements and share-for-points) only opens the phone's share
+  sheet; no server sends anything (checked: `AchievementCelebration.jsx`,
+  `achievementCard.js`, `shareStories.js`, `share.js` make no server
+  writes or calls). The spam channel was in-app notices: a group-trip or
+  Mapr-project invite could go from any account (guests too) to any uid,
+  no friendship needed, with 500 characters of the sender's own text,
+  limited only by `notify_gates` (30 an hour, so about 720 a day), and no
+  per-person limit. Rating tags (200 characters, friends only) were in the
+  hourly gate only.
+- **Now (`firestore.rules`, `inviteSent`/`tagSent`):** an invite (group
+  trip or Mapr project) or a rating tag goes only to a friend
+  (`friend_edges/{me}_{them}`), never from a guest, counts in a day
+  allowance in `notify_gates/{uid}` (`dayStart`, `dayCount`, `dayLastAt`:
+  20 in 24 hours from the first, invites and tags together, beside the
+  hourly 30), and an invite also stamps `invite_pairs/{me}_{them}`
+  (`lastAt`; one a day to the same person; no delete, no early rewrite).
+  The trip/project change, the gates and the notice are one write
+  (`sendInvite` in `notifications.js`), so the rules see them together
+  and the app can show "You've sent the most invites for today. Try again
+  tomorrow." / "You already sent them an invite today. Try again
+  tomorrow." / "You can only invite friends..." instead of a half-done
+  invite. Words are fixed: "You were invited to a group trip: <stored trip
+  name>", "Shared a Mapr project with you: <stored project name, plain
+  text>", "@<username from usernames/> tagged you in their rating."
+  (Notifications adds "of <place>" from the landmarkId).
+- **Worst case per account per day:** before, about 720 notices of 500
+  characters of its own text to anyone (plus 720 tags to friends, sharing
+  the hourly 30). After, 20 invites and tags in all, each only to a
+  friend, at most one invite per friend a day, in fixed words; a guest
+  sends none. While the LEGACY branch below is in: up to 720 group-trip
+  invites a day, still only to friends, in the old fixed words.
+- **Behavior changes:** group-trip create carries at most one invitee
+  (the first, in the same write); `createGroupTrip` invites the rest one
+  by one and reports refusals through `onInviteError` (TripSetup toasts who
+  wasn't invited). `shareProject` adds one person per write. Add a friend
+  (AddMemberSheet) and Mapr's add_member refuse non-friends in plain words
+  (username search still finds friends). Tags need a username.
+- **Older app builds (LEGACY branch, remove after the next App Store
+  release):** installed iPhone builds carry the old web code (trip update
+  and notice in separate writes, no day/pair stamp). `firestore.rules`
+  still accepts that shape (`legacyInviteOk`, `legacyCreateInviteesOk`,
+  `legacyGroupNoticeOk`), only to a friend, never from a guest, with the
+  hourly 30, and only the old fixed words with the stored trip name ("👥
+  You were invited to a group trip: <name>" or "👥 <your name on the trip
+  or A friend> invited you to..."). A trip made there may carry up to 5
+  friends. Until it's removed, someone using that shape can skip the 20 a
+  day and one-a-day limits (still friends only, 30 an hour, fixed words).
+  Old builds' Mapr project shares and rating-tag notices are refused (the
+  share shows an error; the rating still saves).
+- **Account deletion:** `invite_pairs` is wiped by id prefix and by `to`
+  (`ownedData.js`; the `to` side isn't exported).
+- **Tests:** "attack 7" in `scripts/rules-test.mjs` (guest, non-friend,
+  21st in a day, second to the same person in 24 hours, free text, normal
+  friend invite, Mapr project, tags). Left to do: check on a phone.
 
 ## Share your achievements (2026-12-18, item 20, NOT verified on a phone)
 

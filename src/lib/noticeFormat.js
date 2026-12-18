@@ -25,10 +25,16 @@ const KIND_ICON = {
   onboarding_update: '\u{1F9ED}',
 };
 const LEADING_EMOJI = /^\s*((?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\u{FE0F}|\u{200D}|\p{Extended_Pictographic}|\p{Emoji_Modifier})*)\s*/u;
-export function noticeParts(n) {
-  const msg = String(n?.message || '');
-  const m = LEADING_EMOJI.exec(msg);
+// A rating tag's stored words are fixed (firestore.rules, attack 7): "@tia
+// tagged you in their rating." The place comes from its landmarkId, so the
+// screen passes its name (placeName) and the row reads "...rating of
+// Vizcaya." Older tags already name it.
+const TAG_TAIL = ' tagged you in their rating.';
+export function noticeParts(n, { placeName = null } = {}) {
+  let msg = String(n?.message || '');
   const kind = String(n?.type || '');
+  if (kind === 'rating_tag' && placeName && msg.endsWith(TAG_TAIL)) msg = `${msg.slice(0, -1)} of ${placeName}.`;
+  const m = LEADING_EMOJI.exec(msg);
   const icon = m ? m[1] : KIND_ICON[kind] || (kind.startsWith('discovery_') ? '\u{2728}' : kind.startsWith('friend') ? '\u{1F465}' : '\u{1F514}');
   return { icon, text: m ? msg.slice(m[0].length) : msg };
 }

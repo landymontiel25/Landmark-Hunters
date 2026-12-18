@@ -41,9 +41,99 @@ export async function notifyUser(
     const gate = await tx.get(gateRef);
     const start = gate.exists() ? gate.data().windowStart?.toMillis?.() : null;
     const fresh = !gate.exists() || !Number.isFinite(start) || Date.now() - start >= NOTICE_WINDOW_MS;
-    if (fresh) tx.set(gateRef, { windowStart: serverTimestamp(), count: 1, lastAt: serverTimestamp() });
+    // merge: a fresh hour keeps the day's invite count (sendInvite below).
+    if (fresh) tx.set(gateRef, { windowStart: serverTimestamp(), count: 1, lastAt: serverTimestamp() }, { merge: true });
     else tx.update(gateRef, { count: increment(1), lastAt: serverTimestamp() });
     tx.set(noticeRef, { ...data, fromUid: me });
+  });
+}
+
+// Invites and rating tags (security pass attack 7, 2026-12-18). Only to a
+// friend, never from a guest, 20 a day per sender (invites and tags
+// together, in notify_gates beside the hourly 30), and one invite a day to
+// the same person (invite_pairs/{me}_{them}). firestore.rules checks all of
+// it in the same write, and the words are fixed sentences built from stored
+// names, never the sender's own text. These check first so the app can say
+// why in plain words instead of a bare "permission denied".
+export const INVITE_DAY_MAX = 20;
+export const NOTICE_HOUR_MAX = 30;
+export const INVITE_DAY_MS = 24 * 60 * 60 * 1000;
+export const INVITE_DAY_LIMIT_MESSAGE = "You've sent the most invites for today. Try again tomorrow.";
+export const INVITE_PAIR_LIMIT_MESSAGE = 'You already sent them an invite today. Try again tomorrow.';
+export const INVITE_HOUR_LIMIT_MESSAGE = "You've sent a lot of invites this hour. Try again in a little while.";
+export const INVITE_GUEST_MESSAGE = 'Create your account first, then invite friends.';
+export const INVITE_FRIENDS_ONLY_MESSAGE = 'You can only invite friends. Send them a friend request first.';
+export const groupInviteMessage = (tripName) => `You were invited to a group trip: ${tripName}`;
+export const projectInviteMessage = (projectName) => `Shared a Mapr project with you: ${projectName}`;
+export const ratingTagMessage = (username) => `@${username} tagged you in their rating.`;
+
+function inviteError(message) {
+  const e = new Error(message);
+  e.userMessage = message;
+  return e;
+}
+const msOf = (t) => (typeof t?.toMillis === 'function' ? t.toMillis() : null);
+
+// One invite or tag, in one transaction: the day (and hour) allowance, the
+// one-a-day-per-person stamp (unless `pair` is false, for tags), whatever
+// `write(tx, extra)` adds (the trip or project change the invite is), and
+// the notice. `read(tx)` runs first, before any write (Firestore's order),
+// and its result goes to `write` and to `notice` when that is a function.
+// A `notice` that comes back null sends nothing (the rest still writes).
+export async function sendInvite(uid, notice, { pair = true, read, write } = {}) {
+  const current = auth?.currentUser;
+  if (!current) throw inviteError('Sign in to invite friends.');
+  if (current.isAnonymous) throw inviteError(INVITE_GUEST_MESSAGE);
+  const me = current.uid;
+  const gateRef = doc(db, 'notify_gates', me);
+  const pairRef = doc(db, 'invite_pairs', `${me}_${uid}`);
+  const friendRef = doc(db, 'friend_edges', `${me}_${uid}`);
+  const noticeRef = doc(collection(db, 'notifications'));
+  await runTransaction(db, async (tx) => {
+    const friend = await tx.get(friendRef);
+    if (!friend.exists()) throw inviteError(INVITE_FRIENDS_ONLY_MESSAGE);
+    const gate = await tx.get(gateRef);
+    const lastPair = pair ? await tx.get(pairRef) : null;
+    const extra = read ? await read(tx) : undefined;
+    const now = Date.now();
+    const g = gate.exists() ? gate.data() : {};
+    const hourStart = msOf(g.windowStart);
+    const freshHour = !Number.isFinite(hourStart) || now - hourStart >= NOTICE_WINDOW_MS;
+    const dayStart = msOf(g.dayStart);
+    const freshDay = !Number.isFinite(dayStart) || now - dayStart >= INVITE_DAY_MS;
+    if (!freshDay && (g.dayCount || 0) >= INVITE_DAY_MAX) throw inviteError(INVITE_DAY_LIMIT_MESSAGE);
+    const pairAt = lastPair?.exists() ? msOf(lastPair.data().lastAt) : null;
+    if (Number.isFinite(pairAt) && now - pairAt < INVITE_DAY_MS) throw inviteError(INVITE_PAIR_LIMIT_MESSAGE);
+    if (!freshHour && (g.count || 0) >= NOTICE_HOUR_MAX) throw inviteError(INVITE_HOUR_LIMIT_MESSAGE);
+    const n = typeof notice === 'function' ? notice(extra) : notice;
+    tx.set(
+      gateRef,
+      {
+        ...(freshHour ? { windowStart: serverTimestamp(), count: 1 } : { count: increment(1) }),
+        lastAt: serverTimestamp(),
+        ...(freshDay ? { dayStart: serverTimestamp(), dayCount: 1 } : { dayCount: increment(1) }),
+        dayLastAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+    if (pair) tx.set(pairRef, { from: me, to: uid, lastAt: serverTimestamp() });
+    if (write) write(tx, extra);
+    if (n) {
+      tx.set(noticeRef, {
+        uid,
+        type: n.type,
+        message: n.message,
+        landmarkId: n.landmarkId ?? null,
+        groupTripId: n.groupTripId ?? null,
+        featureRequestId: null,
+        bugReportId: null,
+        ...(n.maprProjectId ? { maprProjectId: n.maprProjectId } : {}),
+        ...(n.regionId ? { regionId: n.regionId } : {}),
+        fromUid: me,
+        read: false,
+        createdAt: serverTimestamp(),
+      });
+    }
   });
 }
 

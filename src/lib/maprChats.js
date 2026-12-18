@@ -14,7 +14,7 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { notifyUser } from './notifications';
+import { sendInvite, projectInviteMessage } from './notifications';
 
 // Mapr's chats and projects, synced per account (like Claude's sidebar).
 //
@@ -196,25 +196,36 @@ async function chatsInProject(projectId, uid) {
 
 // Owner only. Adds people: the project first, then every chat in it, so
 // each chat's members keep matching the project's (the rules require it).
+// One person per write, each with its notice and the owner's invite
+// allowances (sendInvite; security pass attack 7, 2026-12-18: friends only,
+// 20 a day, one a day to the same person). A refused one throws with a
+// plain-words userMessage; anyone added before it stays added.
 export async function shareProject(owner, project, people) {
   const add = people.filter((p) => !project.memberUids.includes(p.uid));
   if (!add.length) return project;
-  const memberUids = [...project.memberUids, ...add.map((p) => p.uid)];
-  const memberNames = { ...project.memberNames, ...Object.fromEntries(add.map((p) => [p.uid, p.name])) };
-  await updateDoc(doc(db, 'mapr_projects', project.id), { memberUids, memberNames, updatedAt: serverTimestamp() });
-  const chats = await chatsInProject(project.id, owner.uid);
-  const batch = writeBatch(db);
-  chats.forEach((c) => batch.update(doc(db, 'mapr_chats', c.id), { memberUids }));
-  await batch.commit();
-  // One at a time: they share the sender's notice allowance (notifications.js).
+  const ref = doc(db, 'mapr_projects', project.id);
+  let current = project;
   for (const p of add) {
-    await notifyUser(p.uid, {
-      type: 'mapr_project_invite',
-      message: `\u{1F4C1} @${owner.name} shared the Mapr project "${project.name}" with you.`,
-      maprProjectId: project.id,
-    }).catch(() => {});
+    let next = null;
+    await sendInvite(p.uid, (stored) => ({ type: 'mapr_project_invite', message: projectInviteMessage(stored.name), maprProjectId: project.id }), {
+      read: async (tx) => {
+        const snap = await tx.get(ref);
+        const stored = snap.exists() ? snap.data() : current;
+        next = {
+          memberUids: [...new Set([...(stored.memberUids || []), p.uid])],
+          memberNames: { ...(stored.memberNames || {}), [p.uid]: p.name },
+        };
+        return stored;
+      },
+      write: (tx) => tx.update(ref, { ...next, updatedAt: serverTimestamp() }),
+    });
+    current = { ...current, ...next };
+    const chats = await chatsInProject(project.id, owner.uid);
+    const batch = writeBatch(db);
+    chats.forEach((c) => batch.update(doc(db, 'mapr_chats', c.id), { memberUids: current.memberUids }));
+    await batch.commit();
   }
-  return { ...project, memberUids, memberNames };
+  return current;
 }
 
 // Owner only. Their own chats leave the project with them (back to private);
