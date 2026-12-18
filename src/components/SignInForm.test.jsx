@@ -12,9 +12,9 @@ afterEach(() => {
   vi.resetModules();
 });
 
-async function renderForm(signInEmail, { signUpEmail = vi.fn(), props = {} } = {}) {
+async function renderForm(signInEmail, { signUpEmail = vi.fn(), resetPassword = vi.fn(), props = {} } = {}) {
   vi.doMock('../lib/AuthContext', () => ({
-    useAuth: () => ({ signInEmail, signUpEmail, signInWithGoogle: vi.fn(), resetPassword: vi.fn() }),
+    useAuth: () => ({ signInEmail, signUpEmail, signInWithGoogle: vi.fn(), resetPassword }),
   }));
   const { default: SignInForm } = await import('./SignInForm.jsx');
   container = document.createElement('div');
@@ -314,5 +314,34 @@ describe('SignInForm Sign in with Apple', () => {
     expect(onSwitchedToExisting).toHaveBeenCalledTimes(1);
     await act(async () => btn().click());
     expect(container.querySelector('[role="alert"]').textContent).toBe('Sign in with Apple was cancelled before it finished. Try again.');
+  });
+});
+
+// "Forgot password?" waits a growing time between emails (lib/resendCooldown.js).
+describe('SignInForm "Forgot password?" wait', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('after a reset email, the link is off and says how long to wait, and the wait grows', async () => {
+    const { clearCooldowns } = await import('../lib/resendCooldown');
+    clearCooldowns();
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    const resetPassword = vi.fn(async () => {});
+    await renderForm(vi.fn(), { resetPassword });
+    const email = container.querySelector('#email');
+    const setValue = (v) => {
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(email, v);
+      email.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    await act(async () => setValue('a@b.co'));
+    await act(async () => buttonWith('Forgot password?').click());
+    expect(resetPassword).toHaveBeenCalledTimes(1);
+    expect(buttonWith('Forgot password?').disabled).toBe(true);
+    const status = () => [...container.querySelectorAll('[role="status"]')].map((n) => n.textContent).join(' ');
+    expect(status()).toContain('You can ask for a new email in 0:30.');
+    await act(async () => vi.advanceTimersByTime(30_000));
+    expect(buttonWith('Forgot password?').disabled).toBe(false);
+    await act(async () => buttonWith('Forgot password?').click());
+    expect(resetPassword).toHaveBeenCalledTimes(2);
+    expect(status()).toContain('You can ask for a new email in 1:00.');
   });
 });

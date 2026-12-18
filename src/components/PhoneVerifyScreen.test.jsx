@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
+import { clearCooldowns } from '../lib/resendCooldown';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -36,10 +37,12 @@ vi.mock('../lib/phoneVerify', () => ({
 let container;
 let root;
 beforeEach(() => {
+  clearCooldowns();
   phone.sendPhoneCode.mockImplementation(async () => ({ verificationId: 'vid-1' }));
   phone.confirmPhoneCode.mockImplementation(async () => ({ uid: 'u', phoneNumber: '+13055550100' }));
 });
 afterEach(() => {
+  vi.useRealTimers();
   act(() => root?.unmount());
   root = null;
   container?.remove();
@@ -248,10 +251,12 @@ describe('PhoneVerifyScreen', () => {
     expect(button(el, 'Try again')).toBeTruthy();
   });
 
-  it('"Resend code" texts the same number again', async () => {
+  it('"Resend code" texts the same number again, once its wait is over', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
     const el = await render();
     await sendTo(el);
     phone.sendPhoneCode.mockImplementationOnce(async () => ({ verificationId: 'vid-2' }));
+    await act(async () => vi.advanceTimersByTime(30_000));
     await act(async () => button(el, 'Resend code').click());
     expect(phone.sendPhoneCode).toHaveBeenCalledTimes(2);
     expect(phone.sendPhoneCode).toHaveBeenLastCalledWith('+13055550100', { recaptchaContainerId: 'phone-verify-recaptcha' });
@@ -305,5 +310,69 @@ describe('PhoneVerifyScreen Return key', () => {
     await pressEnter(el.querySelector('#pv-code'));
     expect(phone.confirmPhoneCode).toHaveBeenCalledWith('vid-1', '123456');
     expect(onVerified).toHaveBeenCalledTimes(1);
+  });
+
+  describe('the wait between texts', () => {
+    const wait = (el) => el.querySelector('.pv-wait');
+
+    it('after a send, "Resend code" is off and says how long to wait, counting down', async () => {
+      vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+      const el = await render();
+      await sendTo(el);
+      expect(button(el, 'Resend code').disabled).toBe(true);
+      expect(wait(el).getAttribute('role')).toBe('status');
+      expect(wait(el).textContent).toBe('You can ask for a new code in 0:30.');
+      await act(async () => vi.advanceTimersByTime(10_000));
+      expect(wait(el).textContent).toBe('You can ask for a new code in 0:20.');
+      await act(async () => vi.advanceTimersByTime(20_000));
+      expect(wait(el)).toBeNull();
+      expect(button(el, 'Resend code').disabled).toBe(false);
+    });
+
+    it('grows after every text: 30 s, then 1 min, then 2 min', async () => {
+      vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+      const el = await render();
+      await sendTo(el);
+      await act(async () => vi.advanceTimersByTime(30_000));
+      await act(async () => button(el, 'Resend code').click());
+      expect(wait(el).textContent).toBe('You can ask for a new code in 1:00.');
+      await act(async () => vi.advanceTimersByTime(60_000));
+      await act(async () => button(el, 'Resend code').click());
+      expect(wait(el).textContent).toBe('You can ask for a new code in 2:00.');
+      expect(phone.sendPhoneCode).toHaveBeenCalledTimes(3);
+    });
+
+    it('a different number on the same device still waits (Change number does not start over)', async () => {
+      vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+      const el = await render();
+      await sendTo(el);
+      await act(async () => button(el, 'Change number').click());
+      await act(async () => type(el.querySelector('input[type="tel"]'), '305 555 0199'));
+      expect(button(el, 'Send code').disabled).toBe(true);
+      expect(wait(el).textContent).toMatch(/^You can ask for a new code in 0:\d\d\.$/);
+      expect(phone.sendPhoneCode).toHaveBeenCalledTimes(1);
+    });
+
+    it('survives closing the screen: a fresh screen for the same number still waits', async () => {
+      vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+      let el = await render();
+      await sendTo(el);
+      act(() => root.unmount());
+      container.remove();
+      el = await render();
+      await act(async () => type(el.querySelector('input[type="tel"]'), '305 555 0100'));
+      expect(button(el, 'Send code').disabled).toBe(true);
+      expect(wait(el).textContent).toBe('You can ask for a new code in 0:30.');
+    });
+
+    it('a failed send starts no wait', async () => {
+      const el = await render();
+      phone.sendPhoneCode.mockImplementationOnce(async () => {
+        throw kindError('send-failed');
+      });
+      await sendTo(el);
+      expect(wait(el)).toBeNull();
+      expect(button(el, 'Try again').disabled).toBe(false);
+    });
   });
 });

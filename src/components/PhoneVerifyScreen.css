@@ -184,6 +184,15 @@ html[data-theme='dark'] .pv {
   cursor: default;
 }
 
+/* "You can ask for a new code in 1:20." Tabular digits so the count
+   doesn't jiggle as it ticks. */
+.pv-wait {
+  margin: 16px 0 0;
+  font-size: 15px;
+  line-height: 1.467;
+  font-variant-numeric: tabular-nums;
+}
+
 .pv-error {
   margin: 16px 0 0;
   font-size: 15px;

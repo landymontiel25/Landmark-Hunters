@@ -5,12 +5,16 @@ import { act, useEffect, useSyncExternalStore } from 'react';
 import { readFileSync } from 'node:fs';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { ONBOARDING_VERSION } from '../lib/onboardingVersion';
+import { clearCooldowns } from '../lib/resendCooldown';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let container;
 let root;
 afterEach(() => {
+  // The phone screen's resend wait is saved per device (lib/resendCooldown.js):
+  // each test is a fresh device, so one test's code doesn't hold up the next.
+  clearCooldowns();
   // Unmounted, so the flow's body class (onboarding-open) never leaks.
   act(() => root?.unmount());
   root = null;

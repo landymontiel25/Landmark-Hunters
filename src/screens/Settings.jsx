@@ -37,6 +37,8 @@ import { EDIT_PROFILE_PATH } from '../lib/routes';
 import { Capacitor } from '@capacitor/core';
 import { useHapticsSetting } from '../lib/haptics';
 import { exportMyData } from '../lib/exportData';
+import { cooldownRemaining } from '../lib/resendCooldown';
+import { useResendCooldown } from '../lib/useResendCooldown';
 import './Settings.css';
 
 const PROVIDER_NAMES = { password: 'Email and password', 'google.com': 'Google', 'apple.com': 'Apple' };
@@ -150,6 +152,13 @@ export default function Settings() {
   const [passwordBusy, setPasswordBusy] = useState(false);
   const [resetMsg, setResetMsg] = useState(null);
   const [resetBusy, setResetBusy] = useState(false);
+  // Both email buttons wait a growing time between sends, per account or
+  // address and per device (lib/resendCooldown.js; "Forgot password?" on
+  // the sign-in form shares the reset one).
+  const verifyCooldown = useResendCooldown('verify-email', user?.uid, 'email');
+  const resetCooldown = useResendCooldown('password-reset', user?.email, 'email');
+  const verifyWaitMsg = verifyCooldown.waiting ? verifyCooldown.message : '';
+  const resetWaitMsg = resetCooldown.waiting ? resetCooldown.message : '';
   const [signingOut, setSigningOut] = useState(false);
   const passwordTimerRef = useRef(null);
   // Google/Apple-only accounts have no password to change (Firebase would
@@ -435,10 +444,12 @@ export default function Settings() {
   // the current one.
   const sendResetLink = async () => {
     if (resetBusy || !user?.email) return;
+    if (cooldownRemaining('password-reset', user.email) > 0) return;
     setResetBusy(true);
     setResetMsg(null);
     try {
       await resetPassword(user.email);
+      resetCooldown.markSent(user.email);
       setResetMsg(`We sent a reset link to ${user.email}. It can take a few minutes, so check your spam folder too.`);
     } catch (e) {
       setResetMsg(`Couldn't send it right now: ${authErrorMessage(e)}`);
@@ -448,10 +459,12 @@ export default function Settings() {
   };
 
   const resendVerificationEmail = async () => {
+    if (cooldownRemaining('verify-email', user?.uid) > 0) return;
     setVerifyBusy(true);
     setVerifyMsg(null);
     try {
       await resendVerification();
+      verifyCooldown.markSent(user?.uid);
       setVerifyMsg('Verification email sent — check your inbox (and spam folder).');
     } catch (e) {
       setVerifyMsg(`Could not send it right now: ${authErrorMessage(e)}`);
@@ -486,10 +499,12 @@ export default function Settings() {
           <SettingsGroup
             label="Sign-in"
             footer={
-              (verifyMsg || resetMsg) && (
+              (verifyMsg || resetMsg || verifyWaitMsg || resetWaitMsg) && (
                 <>
                   {verifyMsg && <p>{verifyMsg}</p>}
+                  {verifyWaitMsg && <p role="status">{verifyWaitMsg}</p>}
                   {resetMsg && <p role="status">{resetMsg}</p>}
+                  {resetWaitMsg && <p role="status">{resetWaitMsg}</p>}
                 </>
               )
             }
@@ -506,7 +521,7 @@ export default function Settings() {
               <ButtonRow
                 title={verifyBusy ? 'Sending…' : 'Resend Verification Email'}
                 detail="Some actions (like adding a landmark) need a verified email."
-                disabled={verifyBusy}
+                disabled={verifyBusy || verifyCooldown.waiting}
                 onClick={resendVerificationEmail}
               />
             )}
@@ -515,7 +530,7 @@ export default function Settings() {
               <ButtonRow
                 title={resetBusy ? 'Sending…' : 'Email me a reset link'}
                 detail="Change it from a link we email you instead."
-                disabled={resetBusy}
+                disabled={resetBusy || resetCooldown.waiting}
                 onClick={sendResetLink}
               />
             )}
