@@ -15,7 +15,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-async function renderSettings({ signedOut = false, providers = ['password'], isGuest = false, canUseAdminMode = false, resetPassword = vi.fn(async () => {}), native = false, friendsApi = null, alwaysLocation = false, realTheme = false, exportMyData = vi.fn(async () => ({ filename: 'f.json', via: 'download' })) } = {}) {
+async function renderSettings({ signOutEverywhere = vi.fn(async () => {}), changePassword = vi.fn(), signedOut = false, providers = ['password'], isGuest = false, canUseAdminMode = false, resetPassword = vi.fn(async () => {}), native = false, friendsApi = null, alwaysLocation = false, realTheme = false, exportMyData = vi.fn(async () => ({ filename: 'f.json', via: 'download' })) } = {}) {
   const user = signedOut
     ? null
     : isGuest
@@ -34,10 +34,11 @@ async function renderSettings({ signedOut = false, providers = ['password'], isG
       isGuest,
       firebaseEnabled: true,
       signOutUser: vi.fn(),
+      signOutEverywhere,
       resendVerification: vi.fn(),
       resetPassword,
       refreshUser: async () => {},
-      changePassword: vi.fn(),
+      changePassword,
       deleteAccount: vi.fn(),
     }),
   }));
@@ -84,7 +85,7 @@ async function renderSettings({ signedOut = false, providers = ['password'], isG
       </MemoryRouter>
     );
   });
-  return { resetPassword };
+  return { resetPassword, signOutEverywhere, changePassword };
 }
 
 const sections = () => [...document.querySelectorAll('.st-section')];
@@ -351,3 +352,59 @@ describe('Export my data (Account)', () => {
     expect(section('account').querySelector('[role="alert"]')).toBeNull();
   });
 });
+
+// Security audit attack 15: "Sign out of all devices", with a confirm step.
+describe('Settings: Sign out of all devices', () => {
+  const button = (text) => [...document.querySelectorAll('button')].find((b) => b.textContent === text);
+
+  it('sits under Sign-in, asks first, and Cancel does nothing', async () => {
+    const { signOutEverywhere } = await renderSettings();
+    const row = rowByTitle('Sign out of all devices');
+    expect(row).toBeTruthy();
+    expect(section('account').contains(row)).toBe(true);
+    await act(async () => row.click());
+    const dialog = document.querySelector('[role="dialog"]');
+    expect(dialog.textContent).toContain('Sign out of all devices?');
+    expect(dialog.textContent).toContain('this one too');
+    await act(async () => button('Cancel').click());
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(signOutEverywhere).not.toHaveBeenCalled();
+  });
+
+  it('confirming signs out everywhere and leaves Settings', async () => {
+    const { signOutEverywhere } = await renderSettings();
+    await act(async () => rowByTitle('Sign out of all devices').click());
+    await act(async () => button('Sign out everywhere').click());
+    expect(signOutEverywhere).toHaveBeenCalledOnce();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it('a failure says so plainly and stays open to try again', async () => {
+    const signOutEverywhere = vi.fn(async () => {
+      throw Object.assign(new Error('x'), { userMessage: 'Too many tries. Wait a bit, then try again.' });
+    });
+    await renderSettings({ signOutEverywhere });
+    await act(async () => rowByTitle('Sign out of all devices').click());
+    await act(async () => button('Sign out everywhere').click());
+    expect(document.querySelector('[role="alert"]').textContent).toBe('Too many tries. Wait a bit, then try again.');
+    expect(button('Sign out everywhere').disabled).toBe(false);
+  });
+
+  it('a guest has no such row (signed out, a guest could never get back in)', async () => {
+    await renderSettings({ isGuest: true });
+    expect(rowByTitle('Sign out of all devices')).toBeUndefined();
+  });
+
+  it('after a new password, says every other device is signed out', async () => {
+    const changePassword = vi.fn(async () => ({ othersSignedOut: true }));
+    await renderSettings({ changePassword });
+    await act(async () => rowByTitle('Change Password').click());
+    await type(document.getElementById('current-password'), 'old-pass-1');
+    await type(document.getElementById('new-password'), 'new-pass-2');
+    await type(document.getElementById('confirm-password'), 'new-pass-2');
+    await act(async () => button('Change Password').click());
+    expect(changePassword).toHaveBeenCalledWith('old-pass-1', 'new-pass-2');
+    expect(document.body.textContent).toContain('Password changed successfully. Every other device is signed out.');
+  });
+});
+

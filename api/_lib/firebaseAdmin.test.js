@@ -46,4 +46,18 @@ describe('adminAuth', () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 500, json: async () => ({}) })));
     await expect((await adminAuth()).deleteUser('g1')).rejects.toThrow('Auth delete failed (500).');
   });
+
+  it('signs an account out everywhere over REST: validSince moves to now, in seconds; a failure throws', async () => {
+    const { adminAuth } = await import('./firebaseAdmin.js');
+    const ok = vi.fn(async () => ({ ok: true, json: async () => ({}) }));
+    vi.stubGlobal('fetch', ok);
+    expect(await (await adminAuth()).revokeRefreshTokens('u1', 1_800_000_000_999)).toBe(1_800_000_000);
+    const [url, init] = ok.mock.calls[0];
+    expect(url).toContain('/projects/p1/accounts:update');
+    expect(init.headers.Authorization).toBe('Bearer tok');
+    expect(JSON.parse(init.body)).toEqual({ localId: 'u1', validSince: '1800000000' });
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 400, json: async () => ({}) })));
+    await expect((await adminAuth()).revokeRefreshTokens('u1')).rejects.toThrow('Auth revoke failed (400).');
+  });
 });

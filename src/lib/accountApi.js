@@ -15,3 +15,18 @@ export async function wipeAccountOnServer({ fetchImpl = fetch } = {}) {
   if (!r.ok || !out.ok) throw Object.assign(new Error(out.error || 'wipe failed'), { status: r.status, ...(out.error ? { userMessage: out.error } : {}) });
   return out;
 }
+
+// "Sign out of all devices" (api/sign-out-everywhere.js, security audit
+// attack 15): every device's sign-in stops working, this one's too, so the
+// caller signs this device out (or back in) next. Throws on any failure,
+// with the server's plain-words message as userMessage.
+export async function signOutEverywhereOnServer({ fetchImpl = fetch } = {}) {
+  const r = await fetchImpl(`${API_BASE}/api/sign-out-everywhere`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
+    body: '{}',
+  });
+  const out = await r.json().catch(() => ({}));
+  if (!r.ok || !out.ok) throw Object.assign(new Error(out.error || 'sign out everywhere failed'), { status: r.status, ...(out.error ? { userMessage: out.error } : {}) });
+  return out;
+}

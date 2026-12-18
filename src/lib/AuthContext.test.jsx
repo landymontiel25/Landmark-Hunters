@@ -893,3 +893,72 @@ describe('deleteAccount for an Apple account', () => {
     expect(reauthenticateWithPopup.mock.calls[0][1].providerId).toBe('google.com');
   });
 });
+
+// Security audit attack 15: Sign out of all devices, and every other device
+// signed out after a new password.
+describe('sign out everywhere', () => {
+  const user = () => ({ uid: 'P', email: 'p@x.co', emailVerified: true, providerData: [{ providerId: 'password' }], getIdToken: vi.fn(async () => 't') });
+
+  it('signOutEverywhere: the server first, then this device signs out', async () => {
+    const server = vi.fn(async () => ({ ok: true }));
+    const signOut = vi.fn(async () => {});
+    const { probe, signIn } = await setup({ signOut }, { './accountApi': { signOutEverywhereOnServer: server } });
+    await signIn(user());
+    await act(async () => probe.ctx.signOutEverywhere());
+    expect(server).toHaveBeenCalledOnce();
+    expect(signOut).toHaveBeenCalledOnce();
+    expect(server.mock.invocationCallOrder[0]).toBeLessThan(signOut.mock.invocationCallOrder[0]);
+  });
+
+  it('signOutEverywhere: a failed server call throws and leaves this device signed in', async () => {
+    const server = vi.fn(async () => {
+      throw Object.assign(new Error('x'), { userMessage: 'nope' });
+    });
+    const signOut = vi.fn(async () => {});
+    const { probe, signIn } = await setup({ signOut }, { './accountApi': { signOutEverywhereOnServer: server } });
+    await signIn(user());
+    let caught;
+    await act(async () => {
+      caught = await probe.ctx.signOutEverywhere().catch((e) => e);
+    });
+    expect(caught.userMessage).toBe('nope');
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it('changePassword: new password, every other device signed out, then this one signs back in with the new password', async () => {
+    const server = vi.fn(async () => ({ ok: true }));
+    const updatePassword = vi.fn(async () => {});
+    const reauth = vi.fn(async () => {});
+    const creds = [];
+    const { probe, signIn } = await setup(
+      { updatePassword, reauthenticateWithCredential: reauth, EmailAuthProvider: { credential: (email, pw) => (creds.push([email, pw]), { email, pw }) } },
+      { './accountApi': { signOutEverywhereOnServer: server } }
+    );
+    const u = user();
+    await signIn(u);
+    let out;
+    await act(async () => {
+      out = await probe.ctx.changePassword('old', 'new-pass', { pauseMs: 0 });
+    });
+    expect(out).toEqual({ othersSignedOut: true });
+    expect(creds).toEqual([['p@x.co', 'old'], ['p@x.co', 'new-pass']]);
+    expect(updatePassword.mock.invocationCallOrder[0]).toBeLessThan(server.mock.invocationCallOrder[0]);
+    expect(server.mock.invocationCallOrder[0]).toBeLessThan(reauth.mock.invocationCallOrder[1]);
+    expect(u.getIdToken).toHaveBeenCalledWith(true);
+  });
+
+  it('changePassword: a failed sign-out-everywhere still counts as a changed password', async () => {
+    const server = vi.fn(async () => {
+      throw new Error('offline');
+    });
+    const reauth = vi.fn(async () => {});
+    const { probe, signIn } = await setup({ updatePassword: vi.fn(async () => {}), reauthenticateWithCredential: reauth }, { './accountApi': { signOutEverywhereOnServer: server } });
+    await signIn(user());
+    let out;
+    await act(async () => {
+      out = await probe.ctx.changePassword('old', 'new-pass', { pauseMs: 0 });
+    });
+    expect(out).toEqual({ othersSignedOut: false });
+    expect(reauth).toHaveBeenCalledTimes(1);
+  });
+});

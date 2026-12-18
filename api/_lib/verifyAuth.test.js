@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { verifyIdToken, tokenSignInProvider, accountIsAnonymous } from './verifyAuth.js';
+import { verifyIdToken, tokenSignInProvider, accountIsAnonymous, tokenRevoked } from './verifyAuth.js';
 
 const realFetch = globalThis.fetch;
 afterEach(() => {
@@ -85,5 +85,40 @@ describe('verifyIdToken', () => {
     expect(out).toMatchObject({ uid: 'g1', email: 'a@b.c', isAnonymous: true, signInProvider: 'anonymous' });
     expect(accountIsAnonymous({ localId: 'x', email: 'a@b.c' })).toBe(true);
     expect(accountIsAnonymous({ localId: 'x', phoneNumber: '+1555' })).toBe(true);
+  });
+});
+
+// Security audit attack 15: a token issued before the account's validSince
+// (moved by Sign out of all devices or a password change) stops working on
+// our API at once, not when it expires.
+describe('revoked tokens', () => {
+  const jwt = (claims) => `h.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.s`;
+  const lookup = (rec) => vi.fn(async () => ({ ok: true, json: async () => ({ users: [rec] }) }));
+  const rec = { localId: 'u1', email: 'a@b.c', emailVerified: true, providerUserInfo: [{ providerId: 'password' }] };
+
+  it('refuses a token issued before validSince', async () => {
+    vi.stubEnv('VITE_FIREBASE_API_KEY', 'k');
+    globalThis.fetch = lookup({ ...rec, validSince: '1800000000' });
+    expect(await verifyIdToken({ headers: { authorization: `Bearer ${jwt({ iat: 1799999999 })}` } })).toBeNull();
+  });
+
+  it('accepts a token issued at or after validSince', async () => {
+    vi.stubEnv('VITE_FIREBASE_API_KEY', 'k');
+    globalThis.fetch = lookup({ ...rec, validSince: '1800000000' });
+    expect(await verifyIdToken({ headers: { authorization: `Bearer ${jwt({ iat: 1800000000 })}` } })).toMatchObject({ uid: 'u1' });
+    expect(await verifyIdToken({ headers: { authorization: `Bearer ${jwt({ iat: 1800000500 })}` } })).toMatchObject({ uid: 'u1' });
+  });
+
+  it('a never-revoked account (no validSince) works as before', async () => {
+    vi.stubEnv('VITE_FIREBASE_API_KEY', 'k');
+    globalThis.fetch = lookup(rec);
+    expect(await verifyIdToken({ headers: { authorization: `Bearer ${jwt({ iat: 1 })}` } })).toMatchObject({ uid: 'u1' });
+  });
+
+  it('with a validSince and no readable iat, the token is refused', () => {
+    expect(tokenRevoked('not-a-jwt', { validSince: '1800000000' })).toBe(true);
+    expect(tokenRevoked(jwt({}), { validSince: '1800000000' })).toBe(true);
+    expect(tokenRevoked('not-a-jwt', {})).toBe(false);
+    expect(tokenRevoked(jwt({ iat: 5 }), { validSince: 'garbage' })).toBe(false);
   });
 });
