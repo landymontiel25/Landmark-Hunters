@@ -47,8 +47,8 @@ import { createContext, useContext, useLayoutEffect, useRef, useState } from 're
 // the map re-reads its box.
 
 // The smallest zoom a step is ever given (owner, 2026-12-16; was 0.5). At
-// 0.92 a 17 pt line still draws at about 15.6 pt and the logo at about 34.5
-// of its 37.5 pt, so nothing reads as shrunk, and it still absorbs about 8%
+// 0.92 a 17 pt line still draws at about 15.6 pt and the logo at about 41.4
+// of its 45 pt, so nothing reads as shrunk, and it still absorbs about 8%
 // of overflow (some 60 pt on a phone): the extra line a long landmark name
 // or a slightly larger text size adds, so those steps still fit with no
 // scrolling and hold still (#1035). Past that the step scrolls instead.
