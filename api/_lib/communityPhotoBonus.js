@@ -11,6 +11,7 @@ import { takeDailyQuota } from './usageQuota.js';
 import { withCors } from './cors.js';
 import { placeInfo, expectedPhoto } from './photoBonus.js';
 import { loadPlace } from './loadPlace.js';
+import { reservePhotoCheck, releasePhotoCheck, holdsClaim, finishClaim, claimRefusal, IN_PROGRESS_WHY } from './photoClaim.js';
 import { isVerifiedCheckin } from '../../src/lib/realCheckin.js';
 
 // "I'll take another picture" (owner, 2026-11-28): a place with no public
@@ -37,28 +38,42 @@ export async function awardCommunityPhotoBonus(db, uid, { regionId, landmarkId, 
   const verified = visits.docs.map((d) => d.data()).find((c) => isVerifiedCheckin(c));
   if (!verified) return { awarded: 0, reason: 'no-checkin' };
 
-  const g = await guard(db, photoUrl, { uid, landmarkId });
-  if (!g.ok) return { awarded: 0, reason: 'photo-not-of-place', why: g.reason === 'duplicate-photo' ? 'This photo was already used, by someone else or for another place.' : "This photo couldn't be read." };
-  const q = await quota('ai-photo', { uid });
-  if (!q.ok) return { awarded: 0, reason: 'check-limit' };
+  // Reserve the payout before the guard and the AI, so 100 calls at once
+  // start one photo check (photoClaim.js). Anything but a payout opens it
+  // again: a turned-down or failed photo can be retaken.
+  const claim = await reservePhotoCheck(db, { kind: 'community-photo', id: `${uid}_${landmarkId}`, uid });
+  if (!claim.ok) return claimRefusal(claim, 'already');
+  let outcome;
+  try {
+    const g = await guard(db, photoUrl, { uid, landmarkId });
+    if (!g.ok) return { awarded: 0, reason: 'photo-not-of-place', why: g.reason === 'duplicate-photo' ? 'This photo was already used, by someone else or for another place.' : "This photo couldn't be read." };
+    const q = await quota('ai-photo', { uid });
+    if (!q.ok) return { awarded: 0, reason: 'check-limit' };
 
-  // The server's own name for the place, never the check-in's (photoBonus.js placeInfo).
-  const place = placeInfo(landmarkId, verified, await load(db, verified.region || regionId, landmarkId).catch(() => null));
-  const v = await check({ url: photoUrl, place });
-  if (v.failed || v.reason === 'check failed') return { awarded: 0, reason: 'check-failed' };
-  if (!v.ok) return { awarded: 0, reason: 'photo-not-of-place', expected: expectedPhoto(place), why: v.reason || null };
+    // The server's own name for the place, never the check-in's (photoBonus.js placeInfo).
+    const place = placeInfo(landmarkId, verified, await load(db, verified.region || regionId, landmarkId).catch(() => null));
+    const v = await check({ url: photoUrl, place });
+    if (v.failed || v.reason === 'check failed') return { awarded: 0, reason: 'check-failed' };
+    if (!v.ok) return { awarded: 0, reason: 'photo-not-of-place', expected: expectedPhoto(place), why: v.reason || null };
 
-  // In a transaction so two quick calls can't both pay.
-  const outcome = await db.runTransaction(async (t) => {
-    if ((await t.get(paidRef)).exists) return { awarded: 0, reason: 'already' };
-    t.create(paidRef, { userId: uid, regionId, landmarkId, dayId, points: COMMUNITY_PHOTO_POINTS, photo: v.reason, createdAt: FieldValue.serverTimestamp() });
-    t.set(db.collection('users').doc(uid), { bonusPoints: FieldValue.increment(COMMUNITY_PHOTO_POINTS) }, { merge: true });
-    return { awarded: COMMUNITY_PHOTO_POINTS, userName: cleanUserName(verified.userName) };
-  });
+    // In a transaction so two quick calls can't both pay.
+    outcome = await db.runTransaction(async (t) => {
+      const paid = await t.get(paidRef);
+      const held = await t.get(claim.ref);
+      if (paid.exists) return { awarded: 0, reason: 'already' };
+      if (!holdsClaim(held, claim)) return { awarded: 0, reason: 'in-progress', why: IN_PROGRESS_WHY };
+      t.create(paidRef, { userId: uid, regionId, landmarkId, dayId, points: COMMUNITY_PHOTO_POINTS, photo: v.reason, createdAt: FieldValue.serverTimestamp() });
+      finishClaim(t, claim, held);
+      t.set(db.collection('users').doc(uid), { bonusPoints: FieldValue.increment(COMMUNITY_PHOTO_POINTS) }, { merge: true });
+      return { awarded: COMMUNITY_PHOTO_POINTS, userName: cleanUserName(verified.userName) };
+    });
+  } finally {
+    if (!outcome?.awarded) await releasePhotoCheck(db, claim).catch((e) => console.error('[community-photo-bonus] claim release failed', e));
+  }
   if (outcome.awarded && boards && dayId) {
     await awardLeaderboardPointsServer(db, uid, outcome.userName, outcome.awarded, dayId).catch((e) => console.error('[community-photo-bonus] leaderboard award failed', e));
   }
-  return { awarded: outcome.awarded, reason: outcome.reason || null };
+  return { awarded: outcome.awarded, reason: outcome.reason || null, ...(outcome.why ? { why: outcome.why } : {}) };
 }
 
 const validId = (id) => typeof id === 'string' && /^[A-Za-z0-9_.-]{1,100}$/.test(id);

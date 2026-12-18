@@ -10,6 +10,7 @@ import { userDayKey } from './streakClock.js';
 import { takeDailyQuota } from './usageQuota.js';
 import { withCors } from './cors.js';
 import { loadPlace } from './loadPlace.js';
+import { reservePhotoCheck, releasePhotoCheck, holdsClaim, finishClaim, claimRefusal, IN_PROGRESS_WHY } from './photoClaim.js';
 import { INTERESTS, getLandmark, getRegion } from '../../src/data/regions.js';
 import { isVerifiedCheckin } from '../../src/lib/realCheckin.js';
 import { CHECKIN_RULE_METERS } from '../../src/lib/maprConstants.js';
@@ -97,8 +98,8 @@ export function expectedPhoto(place) {
   return place.scenes?.length ? `a photo of ${place.name} or anywhere on it: ${place.scenes.join(', ')}` : `a photo of ${place.name}: the place itself, its inside, or the view from it`;
 }
 
-// One place, start to end: the checks, the photo check, then the payout in
-// a transaction. Used by the endpoint (daily limit and the weekly/monthly/
+// One place, start to end: the checks, a claim on the place (photoClaim.js),
+// the photo check, then the payout in a transaction. Used by the endpoint (daily limit and the weekly/monthly/
 // yearly boards on) and by the one-time back-pay (both off).
 export async function awardPhotoBonus(db, uid, landmarkId, { dayId = null, dailyLimit = true, boards = true, check = photoShowsPlace, retry = false, guard = guardPhoto, quota = takeDailyQuota, load = loadPlace } = {}) {
   const docId = `${uid}_${landmarkId}`;
@@ -131,64 +132,89 @@ export async function awardPhotoBonus(db, uid, landmarkId, { dayId = null, daily
   const pre = photoBonusDecision({ uid, ...first, visited });
   if (!pre.awarded) return pre;
 
-  // Does a photo show the place? Newest first; the first yes is enough.
-  const checksSnap = await checksRef.get();
-  const checked = checksSnap.exists ? checksSnap.data()[CHECKED_FIELD] || [] : [];
-  // Only the caller's own photos of this place (photoGuard.js).
-  const urls = photosToCheck({ uid, checkin: first.checkin, review: first.review, checked, retry }).filter((u) => isOwnPlacePhoto(u, uid, landmarkId));
-  const place = placeInfo(landmarkId, first.checkin, await load(db, first.checkin.region, landmarkId).catch(() => null));
-  const expected = expectedPhoto(place);
-  if (!urls.length) return { awarded: 0, reason: 'photo-not-of-place', expected, why: null };
-  let verdict = null;
-  let lastNo = null;
-  const tried = [];
-  for (const url of urls) {
-    // A photo someone else already used, or that this account used at
-    // another place, is turned down before any AI is asked.
-    const g = await guard(db, url, { uid, landmarkId });
-    if (!g.ok) {
-      tried.push(url);
-      lastNo = { reason: g.reason === 'duplicate-photo' ? 'This photo was already used, by someone else or for another place.' : "This photo couldn't be read." };
-      continue;
-    }
-    // A daily cap on AI photo checks per account and overall (item 5).
-    const q = await quota('ai-photo', { uid });
-    if (!q.ok) return { awarded: 0, reason: 'check-limit' };
-    const v = await check({ url, place });
-    // A failed call isn't a verdict: that photo can be checked again later.
-    if (!v.failed && v.reason !== 'check failed') {
-      tried.push(url);
-      if (!v.ok) lastNo = v;
-    }
-    if (v.ok) {
-      verdict = v;
-      break;
-    }
-  }
-  if (tried.length) await checksRef.set({ userId: uid, [CHECKED_FIELD]: FieldValue.arrayUnion(...tried) }, { merge: true });
-  // Every call failed: say so (Try again), never a silent no.
-  if (!verdict && !tried.length) return { awarded: 0, reason: 'check-failed' };
-  if (!verdict) return { awarded: 0, reason: 'photo-not-of-place', expected, why: lastNo?.reason || null };
-
-  // In a transaction so two quick calls can't both pay for the same place,
-  // or both slip under the daily limit.
-  const outcome = await db.runTransaction(async (t) => {
-    const now = await read((ref) => t.get(ref));
-    const decision = photoBonusDecision({ uid, ...now, visited });
-    if (!decision.awarded) return decision;
-    t.create(paidRef, { userId: uid, landmarkId, dayId, points: decision.awarded, photo: verdict.reason, createdAt: FieldValue.serverTimestamp() });
-    if (dayRef) t.set(dayRef, { userId: uid, dayId, count: FieldValue.increment(1) }, { merge: true });
-    // In lifetime totals and levels (getUserStats adds bonusPoints).
-    t.set(db.collection('users').doc(uid), { bonusPoints: FieldValue.increment(decision.awarded) }, { merge: true });
-    return { ...decision, userName: cleanUserName(now.checkin.userName) };
+  // Reserve this place (and today's slot) before any AI runs, so 100 calls
+  // at once start one photo check, not 100 (photoClaim.js).
+  const claim = await reservePhotoCheck(db, {
+    kind: 'photo-bonus',
+    id: docId,
+    uid,
+    slot: dayRef ? { ref: dayRef, limit: dailyLimit ? PHOTO_BONUSES_PER_DAY : null, data: { userId: uid, dayId } } : null,
   });
-  if (outcome.awarded && boards && dayId) {
-    // The weekly, monthly and yearly boards, on the caller's own day.
-    await awardLeaderboardPointsServer(db, uid, outcome.userName, outcome.awarded, dayId).catch((e) =>
-      console.error('[photo-bonus] leaderboard award failed', e)
-    );
+  if (!claim.ok) return claimRefusal(claim, 'daily-limit');
+  let paid = false;
+  try {
+    const out = await checkAndPay();
+    paid = out.awarded > 0;
+    return out;
+  } finally {
+    // Not paid: the place and today's slot are open again (a no-photo or a
+    // failed check never used up a daily bonus).
+    if (!paid) await releasePhotoCheck(db, claim).catch((e) => console.error('[photo-bonus] claim release failed', e));
   }
-  return { awarded: outcome.awarded, reason: outcome.reason };
+
+  async function checkAndPay() {
+    // Does a photo show the place? Newest first; the first yes is enough.
+    const checksSnap = await checksRef.get();
+    const checked = checksSnap.exists ? checksSnap.data()[CHECKED_FIELD] || [] : [];
+    // Only the caller's own photos of this place (photoGuard.js).
+    const urls = photosToCheck({ uid, checkin: first.checkin, review: first.review, checked, retry }).filter((u) => isOwnPlacePhoto(u, uid, landmarkId));
+    const place = placeInfo(landmarkId, first.checkin, await load(db, first.checkin.region, landmarkId).catch(() => null));
+    const expected = expectedPhoto(place);
+    if (!urls.length) return { awarded: 0, reason: 'photo-not-of-place', expected, why: null };
+    let verdict = null;
+    let lastNo = null;
+    const tried = [];
+    for (const url of urls) {
+      // A photo someone else already used, or that this account used at
+      // another place, is turned down before any AI is asked.
+      const g = await guard(db, url, { uid, landmarkId });
+      if (!g.ok) {
+        tried.push(url);
+        lastNo = { reason: g.reason === 'duplicate-photo' ? 'This photo was already used, by someone else or for another place.' : "This photo couldn't be read." };
+        continue;
+      }
+      // A daily cap on AI photo checks per account and overall (item 5).
+      const q = await quota('ai-photo', { uid });
+      if (!q.ok) return { awarded: 0, reason: 'check-limit' };
+      const v = await check({ url, place });
+      // A failed call isn't a verdict: that photo can be checked again later.
+      if (!v.failed && v.reason !== 'check failed') {
+        tried.push(url);
+        if (!v.ok) lastNo = v;
+      }
+      if (v.ok) {
+        verdict = v;
+        break;
+      }
+    }
+    if (tried.length) await checksRef.set({ userId: uid, [CHECKED_FIELD]: FieldValue.arrayUnion(...tried) }, { merge: true });
+    // Every call failed: say so (Try again), never a silent no.
+    if (!verdict && !tried.length) return { awarded: 0, reason: 'check-failed' };
+    if (!verdict) return { awarded: 0, reason: 'photo-not-of-place', expected, why: lastNo?.reason || null };
+
+    // In a transaction so two quick calls can't both pay for the same place.
+    // Today's slot was taken with the claim (checked against the daily limit
+    // there), so it isn't counted or checked again here.
+    const outcome = await db.runTransaction(async (t) => {
+      const now = await read((ref) => t.get(ref));
+      const held = await t.get(claim.ref);
+      if (!holdsClaim(held, claim)) return { awarded: 0, reason: 'in-progress', why: IN_PROGRESS_WHY };
+      const decision = photoBonusDecision({ uid, ...now, today: null, visited });
+      if (!decision.awarded) return decision;
+      t.create(paidRef, { userId: uid, landmarkId, dayId, points: decision.awarded, photo: verdict.reason, createdAt: FieldValue.serverTimestamp() });
+      finishClaim(t, claim, held);
+      // In lifetime totals and levels (getUserStats adds bonusPoints).
+      t.set(db.collection('users').doc(uid), { bonusPoints: FieldValue.increment(decision.awarded) }, { merge: true });
+      return { ...decision, userName: cleanUserName(now.checkin.userName) };
+    });
+    if (outcome.awarded && boards && dayId) {
+      // The weekly, monthly and yearly boards, on the caller's own day.
+      await awardLeaderboardPointsServer(db, uid, outcome.userName, outcome.awarded, dayId).catch((e) =>
+        console.error('[photo-bonus] leaderboard award failed', e)
+      );
+    }
+    return { awarded: outcome.awarded, reason: outcome.reason, ...(outcome.why ? { why: outcome.why } : {}) };
+  }
 }
 
 const validLandmarkId = (id) => typeof id === 'string' && /^[A-Za-z0-9_.-]{1,100}$/.test(id);

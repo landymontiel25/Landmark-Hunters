@@ -2,6 +2,7 @@ import { putJob, registerOutboxHandler, updateJob, flushOutbox } from './outbox'
 import { addCheckinPhoto } from './leaderboard';
 import { submitMissionPhoto, markMissionDone } from './missions';
 import { checkinStillQueued } from './missionAnswerQueue';
+import { PHOTO_IN_PROGRESS_MESSAGE } from './photoCheckMessages';
 
 // Mission photos checked in the background (owner, 2026-11-24: take the
 // photo, tap Done, move on). Once the phone's own check passes (where and
@@ -82,6 +83,12 @@ export function makeMissionPhotoHandler({ upload = addCheckinPhoto, check = subm
       if (!msg || /just now/.test(msg)) return { retry: true, error: msg || 'check' };
       setState(job.uid, lm.id, { status: 'failed', lines: [msg] });
       return { drop: true, notice: `Your mission photo at ${lm.name}: ${msg}`, href: href(lm), actionLabel: 'Open' };
+    }
+    // Another check of this mission is still running (another device, or
+    // one cut off): say so, and try again later on its own.
+    if (out.reason === 'in-progress') {
+      setState(job.uid, lm.id, { status: 'checking', at: Date.now(), note: PHOTO_IN_PROGRESS_MESSAGE });
+      return { retry: true, error: 'in-progress', notice: PHOTO_IN_PROGRESS_MESSAGE, tone: 'info' };
     }
     if (out.passed || out.reason === 'already') {
       const result = { kind: 'photo', awarded: out.awarded || 0 };

@@ -6,7 +6,7 @@ import { act } from 'react';
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const h = vi.hoisted(() => ({ share: vi.fn(), decline: vi.fn(), show: vi.fn(), claim: vi.fn() }));
-vi.mock('../lib/communityPhotos', () => ({ shareCommunityPhoto: h.share, rememberPhotoOfferDeclined: h.decline, claimCommunityPhotoBonus: h.claim, COMMUNITY_PHOTO_BONUS: 10 }));
+vi.mock('../lib/communityPhotos', async (orig) => ({ communityBonusToast: (await orig()).communityBonusToast, shareCommunityPhoto: h.share, rememberPhotoOfferDeclined: h.decline, claimCommunityPhotoBonus: h.claim, COMMUNITY_PHOTO_BONUS: 10 }));
 vi.mock('../lib/ToastContext', () => ({ useToast: () => ({ show: h.show }) }));
 vi.mock('../lib/placePhoto', () => ({ primePlacePhoto: vi.fn() }));
 

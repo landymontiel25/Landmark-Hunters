@@ -101,6 +101,28 @@ describe('offline check-ins on the phone', () => {
     expect(notices.at(-1)).toBe("Your offline check-in at Nippers synced and it's verified. +100 points.");
   });
 
+  it("another sync still checking this visit's photo: says so once, keeps the job, then syncs (attack 6)", async () => {
+    let call = 0;
+    const fetchImpl = vi.fn(async () => {
+      call++;
+      if (call <= 2) return { ok: false, status: 409, json: async () => ({ error: 'x', retry: true, inProgress: true }) };
+      return { ok: true, status: 200, json: async () => ({ ok: true, saved: true, verified: true, awarded: 100, checkinId: 'c1' }) };
+    });
+    outbox.registerOutboxHandler('checkin', oc.makeCheckinHandler({ fetchImpl, upload: vi.fn(), addPhoto: vi.fn() }));
+    const notices = [];
+    const onNotice = (e) => notices.push(e.detail.message);
+    window.addEventListener(outbox.OUTBOX_NOTICE_EVENT, onNotice);
+    await oc.queueOfflineCheckin({ uid: 'u1', landmark: { id: 'lm', region: 'abacos', name: 'Nippers' }, fix: fixAt(5) });
+    await outbox.flushOutbox('u1');
+    await outbox.flushOutbox('u1');
+    expect((await oc.pendingOfflineCheckins('u1')).length).toBe(1);
+    expect(notices).toEqual(["This photo's already being checked. Give it a minute, then try again."]);
+    await outbox.flushOutbox('u1');
+    expect((await oc.pendingOfflineCheckins('u1')).length).toBe(0);
+    expect(notices.at(-1)).toBe("Your offline check-in at Nippers synced and it's verified. +100 points.");
+    window.removeEventListener(outbox.OUTBOX_NOTICE_EVENT, onNotice);
+  });
+
   it('says plainly when a synced check-in could not be verified', () => {
     expect(oc.syncedNotice('Nippers', { saved: true, verified: false, reason: 'too-far' })).toBe(
       "Your offline check-in at Nippers synced, but it couldn't be verified (too far away), so it didn't earn points."

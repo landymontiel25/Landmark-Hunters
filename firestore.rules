@@ -366,6 +366,9 @@ service cloud.firestore {
     match /photo_bonus_checks/{id} {
       allow read, write: if false;
     }
+    // photo_check_claims (api/_lib/photoClaim.js): the one AI photo check
+    // running per payout. Server-only: no rule matches it, so every client
+    // is refused.
     // A leaderboard entry rises from a phone only by a bonusPoints rise on
     // your profile of exactly that many points made in the same write
     // (onboarding or referral bonus; the users rule decides when those are

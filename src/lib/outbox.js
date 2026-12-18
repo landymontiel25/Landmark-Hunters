@@ -5,7 +5,8 @@
 // survive the app being closed. Each kind has a handler (registerOutboxHandler)
 // that does the work once online and answers:
 //   { done: true, notice? }   finished: the job goes
-//   { retry: true }           not yet (offline, server busy): kept, tried again
+//   { retry: true, notice? }  not yet (offline, server busy): kept, tried again;
+//                             a notice is said once per job
 //   { drop: true, notice? }   can't ever work (refused): the job goes, with a word why
 // flushOutbox runs every job in order; startOutboxSync runs it on launch,
 // when the phone comes back online, when the app comes back to the front, and
@@ -134,7 +135,13 @@ export function flushOutbox(uid) {
           await deleteJob(job.id);
           // giveUpNotice null: a background check that gives up quietly.
           if (job.giveUpNotice !== null) outboxNotice(job.giveUpNotice || "Something you saved offline couldn't be sent.", 'error');
-        } else await updateJob(job.id, { tries, lastError: out?.error || null });
+        } else {
+          // A retry with something to say (another check still running):
+          // said once per job, not on every pass.
+          const tell = !!out?.notice && !job.retryNoticed;
+          if (tell) outboxNotice(out.notice, out.tone || 'info', { href: out.href, actionLabel: out.actionLabel });
+          await updateJob(job.id, { tries, lastError: out?.error || null, ...(tell ? { retryNoticed: true } : {}) });
+        }
       }
       if (!online()) break;
     }

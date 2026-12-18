@@ -2,6 +2,7 @@ import { doc, getDoc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firest
 import { db } from './firebase';
 import { authHeaders } from './apiAuth';
 import { API_BASE } from './apiBase';
+import { PHOTO_IN_PROGRESS_MESSAGE } from './photoCheckMessages';
 
 // A place with no picture of its own, and none Google can match, takes its
 // public picture from the first user who agrees to share one (owner,
@@ -105,6 +106,13 @@ export function resetCommunityPhotoCache() {
 // public one (api/_lib/communityPhotoBonus.js decides). Resolves to
 // { awarded, reason, why }; awarded 0 on any failure, never throws.
 export const COMMUNITY_PHOTO_BONUS = 10;
+// The thank-you after the photo becomes the place's picture, with the
+// points when it paid, and why not when another check is still running.
+export function communityBonusToast(bonus, name) {
+  if (bonus?.awarded > 0) return `Thanks! +${bonus.awarded} points. Your photo is now the picture of ${name}.`;
+  const base = `Thanks! Your photo is now the picture of ${name}.`;
+  return bonus?.reason === 'in-progress' ? `${base} ${PHOTO_IN_PROGRESS_MESSAGE}` : base;
+}
 export async function claimCommunityPhotoBonus({ region, id, url }) {
   try {
     const r = await fetch(`${API_BASE}/api/community-photo-bonus`, {

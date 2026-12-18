@@ -30,7 +30,15 @@ function fakeDb(initial = {}) {
   return {
     docs,
     collection: (name) => ({ doc: (id) => ref(`${name}/${id}`), where: (f, op, v) => query(name, [[f, v]]) }),
-    runTransaction: async (fn) => fn({ get: (r) => r.get(), set: (r, data, opts) => docs.set(r.path, opts?.merge ? apply(docs.get(r.path), data) : apply(null, data)) }),
+    runTransaction: async (fn) =>
+      fn({
+        get: (r) => r.get(),
+        create: (r, data) => {
+          if (docs.has(r.path)) throw Object.assign(new Error('Document already exists'), { code: 6 });
+          docs.set(r.path, apply(null, data));
+        },
+        set: (r, data, opts) => docs.set(r.path, opts?.merge ? apply(docs.get(r.path), data) : apply(null, data)),
+      }),
   };
 }
 

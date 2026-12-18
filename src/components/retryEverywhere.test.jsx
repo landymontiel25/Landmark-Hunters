@@ -164,7 +164,7 @@ describe('Try again re-runs the failed load or save', () => {
   it('PhotoOfferCard: a failed share is sent again', async () => {
     const shareCommunityPhoto = vi.fn().mockRejectedValueOnce(new Error('x')).mockResolvedValue(true);
     const t = toastMock();
-    vi.doMock('../lib/communityPhotos', () => ({ shareCommunityPhoto, rememberPhotoOfferDeclined: vi.fn(), claimCommunityPhotoBonus: vi.fn(), COMMUNITY_PHOTO_BONUS: 10 }));
+    vi.doMock('../lib/communityPhotos', async (orig) => ({ communityBonusToast: (await orig()).communityBonusToast, shareCommunityPhoto, rememberPhotoOfferDeclined: vi.fn(), claimCommunityPhotoBonus: vi.fn(), COMMUNITY_PHOTO_BONUS: 10 }));
     vi.doMock('../lib/ToastContext', () => ({ useToast: t.useToast }));
     vi.doMock('../lib/placePhoto', () => ({ primePlacePhoto: vi.fn() }));
     const { default: PhotoOfferCard } = await import('./PhotoOfferCard.jsx');
@@ -179,7 +179,7 @@ describe('Try again re-runs the failed load or save', () => {
   it('PhotoOfferCard: a failed share of the new picture retries it without asking for another photo', async () => {
     const shareCommunityPhoto = vi.fn().mockRejectedValueOnce(new Error('x')).mockResolvedValue(true);
     const onTakeAnother = vi.fn(async () => 'https://x/new.jpg');
-    vi.doMock('../lib/communityPhotos', () => ({ shareCommunityPhoto, rememberPhotoOfferDeclined: vi.fn(), claimCommunityPhotoBonus: vi.fn(async () => ({ awarded: 10 })), COMMUNITY_PHOTO_BONUS: 10 }));
+    vi.doMock('../lib/communityPhotos', async (orig) => ({ communityBonusToast: (await orig()).communityBonusToast, shareCommunityPhoto, rememberPhotoOfferDeclined: vi.fn(), claimCommunityPhotoBonus: vi.fn(async () => ({ awarded: 10 })), COMMUNITY_PHOTO_BONUS: 10 }));
     vi.doMock('../lib/ToastContext', () => ({ useToast: toastMock().useToast }));
     vi.doMock('../lib/placePhoto', () => ({ primePlacePhoto: vi.fn() }));
     const { default: PhotoOfferCard } = await import('./PhotoOfferCard.jsx');
