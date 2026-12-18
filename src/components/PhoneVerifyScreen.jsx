@@ -3,6 +3,8 @@ import { confirmPhoneCode, normalizePhone, phoneErrorKind, phoneErrorMessage, se
 import { GoBackRow } from './GoBack';
 import ForwardReason from './ForwardReason';
 import { onEnterAdvance } from '../lib/useEnterAdvance';
+import { cooldownRemaining } from '../lib/resendCooldown';
+import { useResendCooldown } from '../lib/useResendCooldown';
 import './PhoneVerifyScreen.css';
 
 // "Verify your number": a brand-new account confirms its phone (Firebase
@@ -14,6 +16,9 @@ import './PhoneVerifyScreen.css';
 // inline in plain words and nothing here throws.
 // onGoBack (onboarding, 2026-12-14): Go Back, left of the main button, to
 // the step before sign-up. Still no skip: forward again, this screen again.
+// Sends wait a growing time between them, per number and per device
+// (lib/resendCooldown.js): "Send code", "Resend code" and "Try again" are off
+// meanwhile, with "You can ask for a new code in 1:20." under them.
 
 // The web path's invisible reCAPTCHA renders into this (sendPhoneCode).
 export const PHONE_RECAPTCHA_ID = 'phone-verify-recaptcha';
@@ -28,6 +33,16 @@ const kindOf = (err, phase = 'send') => {
     return phoneErrorKind(err, { phase }) || fallback;
   } catch {
     return fallback;
+  }
+};
+
+const SMS_SCOPE = 'sms';
+
+const safeNormalize = (number) => {
+  try {
+    return normalizePhone(number);
+  } catch {
+    return null;
   }
 };
 
@@ -50,26 +65,24 @@ export default function PhoneVerifyScreen({ onVerified, onGoBack = null }) {
   const [error, setError] = useState(null);
   // The last send failed with a kind worth retrying: "Try again" resends to it.
   const [retryTo, setRetryTo] = useState(null);
+  const cooldown = useResendCooldown(SMS_SCOPE, phase === 'code' ? sentTo : safeNormalize(phone));
 
   const send = async (number) => {
     if (busy) return;
     setError(null);
     setRetryTo(null);
-    const e164 = (() => {
-      try {
-        return normalizePhone(number);
-      } catch {
-        return null;
-      }
-    })();
+    const e164 = safeNormalize(number);
     if (!e164) {
       setError(messageOf('invalid-number'));
       return;
     }
+    // Still waiting (the message under the buttons says how long).
+    if (cooldownRemaining(SMS_SCOPE, e164) > 0) return;
     setBusy(true);
     try {
       const res = await sendPhoneCode(e164, { recaptchaContainerId: PHONE_RECAPTCHA_ID });
       if (!res?.verificationId) throw new Error('No verification ID');
+      cooldown.markSent(e164);
       setVerificationId(res.verificationId);
       setSentTo(e164);
       setCode('');
@@ -151,7 +164,7 @@ export default function PhoneVerifyScreen({ onVerified, onGoBack = null }) {
                 beside it; its line is always there. Profile is as before. */}
             {onGoBack && <ForwardReason id="pv-phone-why">{busy ? 'Sending the code…' : !phone.trim() ? 'Enter your phone number to get a code.' : ''}</ForwardReason>}
             <GoBackRow onBack={onGoBack} disabled={busy} className="pv-row">
-              <button type="submit" className="pv-primary" disabled={busy || !phone.trim()} aria-busy={busy || undefined} aria-describedby={onGoBack ? 'pv-phone-why' : undefined}>
+              <button type="submit" className="pv-primary" disabled={busy || !phone.trim() || cooldown.waiting} aria-busy={busy || undefined} aria-describedby={onGoBack ? 'pv-phone-why' : undefined}>
                 Send code
               </button>
             </GoBackRow>
@@ -188,7 +201,7 @@ export default function PhoneVerifyScreen({ onVerified, onGoBack = null }) {
               </button>
             </GoBackRow>
             <div className="pv-links">
-              <button type="button" className="pv-link" disabled={busy} onClick={() => send(sentTo)}>
+              <button type="button" className="pv-link" disabled={busy || cooldown.waiting} onClick={() => send(sentTo)}>
                 Resend code
               </button>
               <button type="button" className="pv-link" disabled={busy} onClick={changeNumber}>
@@ -198,13 +211,18 @@ export default function PhoneVerifyScreen({ onVerified, onGoBack = null }) {
           </form>
         )}
 
+        {cooldown.waiting && (
+          <p className="pv-wait" role="status">
+            {cooldown.message}
+          </p>
+        )}
         {error && (
           <p className="pv-error" role="alert">
             {error}
           </p>
         )}
         {retryTo && (
-          <button type="button" className="pv-secondary" disabled={busy} onClick={() => send(retryTo)}>
+          <button type="button" className="pv-secondary" disabled={busy || cooldown.waiting} onClick={() => send(retryTo)}>
             Try again
           </button>
         )}

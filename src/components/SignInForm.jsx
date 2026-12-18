@@ -13,6 +13,8 @@ import { SIGN_IN_WITH_APPLE } from '../lib/featureFlags';
 import { GoBackRow } from './GoBack';
 import ForwardReason from './ForwardReason';
 import { onEnterAdvance } from '../lib/useEnterAdvance';
+import { cooldownRemaining } from '../lib/resendCooldown';
+import { useResendCooldown } from '../lib/useResendCooldown';
 
 // Google sign-in uses a popup, which the iOS web view can't open.
 const GOOGLE_SIGN_IN_AVAILABLE = !Capacitor.isNativePlatform();
@@ -45,6 +47,9 @@ export default function SignInForm({ onSignedUp, onSwitchedToExisting, initialMo
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [resetSent, setResetSent] = useState(false);
+  // "Forgot password?" waits a growing time between emails, per address and
+  // per device (lib/resendCooldown.js), shared with Settings' reset link.
+  const resetCooldown = useResendCooldown('password-reset', email.trim().toLowerCase(), 'email');
   // Self-certified age gate (item 3): not proof, but it's what puts a new
   // account outside COPPA's "actual knowledge" standard -- the checkbox
   // itself is `required` too, so a browser blocks submission before this
@@ -93,11 +98,13 @@ export default function SignInForm({ onSignedUp, onSwitchedToExisting, initialMo
       setError('Type your email above first, then tap "Forgot password?"');
       return;
     }
+    if (cooldownRemaining('password-reset', normalizedEmail) > 0) return;
     setError('');
     setResetSent(false);
     setBusy(true);
     try {
       await withTimeout(resetPassword(normalizedEmail));
+      resetCooldown.markSent(normalizedEmail);
       setResetSent(true);
     } catch (err) {
       setError(authErrorMessage(err));
@@ -320,10 +327,15 @@ export default function SignInForm({ onSignedUp, onSwitchedToExisting, initialMo
           className="btn btn-ghost btn-sm"
           style={{ marginTop: 12, background: 'none', border: 'none', textDecoration: 'underline' }}
           onClick={handleForgotPassword}
-          disabled={busy}
+          disabled={busy || resetCooldown.waiting}
         >
           Forgot password?
         </button>
+      )}
+      {mode === 'signin' && resetCooldown.waiting && (
+        <p className="screen-subtitle" role="status" style={{ marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>
+          {resetCooldown.message}
+        </p>
       )}
 
       <button

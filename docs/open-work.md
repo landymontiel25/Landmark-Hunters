@@ -220,6 +220,107 @@ the PR that finishes it.
   Guests are free to make, so only the global caps and dollar breakers
   bound a script making many guests; a per-IP cap on new guests would
   close that.
+## SMS sending: app-side waits, and what really protects the bill (2026-12-18, security audit attack 10, NOT verified on a phone)
+
+**Verdict: turning SMS verification on today (`PHONE_VERIFY_AT_SIGNUP = true`)
+is NOT safe until:**
+
+1. The SMS region policy allows only the countries we serve (US only, or the
+   owner's list). Step 1 below.
+2. reCAPTCHA SMS defense (toll fraud protection) is on, has run in AUDIT for
+   a few days, and is switched to ENFORCE. Step 2 below.
+3. A Google Cloud budget alert is set on the billing account. Step 4 below.
+4. Someone has sent a real code on the web AND in the iPhone app after steps
+   1 and 2, so we know the settings didn't break our own sign-up.
+
+App Check for Auth (step 3) would help too, but can't be enforced until the
+iOS app has App Attest; enforcing it today breaks phone sign-in on iPhone.
+
+**Today's exposure, even with the switch off:** ReferralCard's "Verify your
+phone number" (`src/components/ReferralCard.jsx`, `PhoneVerify`) is live for
+anyone who joined with a friend's link, so the SMS path is reachable now.
+Texts go straight from the app to Firebase (`src/lib/phoneVerify.js`
+`sendWeb`: an invisible `RecaptchaVerifier` and
+`PhoneAuthProvider.verifyPhoneNumber`; iOS: the native plugin's
+`signInWithPhoneNumber`). Our server never sees a send, so it can't count
+or cap them. Firebase's own limits are the only brakes there: 5 SMS per
+number per 4 hours, 50 per minute and 500 per hour per IP, 3000 per day per
+project (https://firebase.google.com/docs/auth/limits). 3000 texts a day to
+high-cost countries is the toll-fraud bill the steps below stop.
+
+**Done in this PR (the app's own brake):**
+
+- `src/lib/resendCooldown.js` (math and storage) and
+  `src/lib/useResendCooldown.js` (the hook): after each send the wait grows:
+  30 s, 1 min, 2 min, 5 min, then one an hour. It starts over after a whole
+  day with no send. Every send counts for the target (the number or email,
+  stored only as a short hash) AND for the device, and the longer wait wins,
+  so changing numbers doesn't reset it. Saved in localStorage
+  (`lh.cooldown.v1.*`), so closing the app doesn't reset it either. Only a
+  send that went out counts; a failed one starts no wait.
+- Where: `PhoneVerifyScreen` ("Send code", "Resend code", "Try again"),
+  `PhoneVerify` on ReferralCard ("Text me a code"), SignInForm's "Forgot
+  password?", and Settings' "Resend Verification Email" and "Email me a reset
+  link" (the reset one shares its wait with "Forgot password?"). While
+  waiting the button is off and a plain line says "You can ask for a new code
+  in 1:20." ("a new email" for the email buttons).
+- This only slows honest taps and scripts that drive our UI. Anyone calling
+  Firebase directly (or clearing site data) skips it. It is not the control.
+- Tests: `src/lib/resendCooldown.test.js` (steps, reset after a day, m:ss,
+  per-target vs per-device, no number in storage),
+  `PhoneVerifyScreen.test.jsx` ("the wait between texts"),
+  `SignInForm.test.jsx` ("Forgot password?" wait).
+
+**Why no server-side per-account daily cap:** there's no route of ours in
+the send path. A cap would need our own `/api/send-sms-code` that checks a
+per-uid / per-number counter in Firestore and then sends through Identity
+Platform's REST `accounts:sendVerificationCode` with a reCAPTCHA token, and
+the iOS native path would have to move to it too. That's a bigger change;
+until then the Console settings below are the real control.
+
+**Owner steps in the Firebase / Google Cloud console (the real control).
+Project: `landmark-hunters-284ab`. Do them in this order; none were done by
+this PR:**
+
+1. **SMS region policy (allow US only).**
+   Firebase console, Authentication, Settings tab, "SMS region policy":
+   https://console.firebase.google.com/project/landmark-hunters-284ab/authentication/settings
+   Pick "Allow", add "United States" (and any country the owner wants),
+   Save. Texts to every other country are then refused before they're sent.
+   Same thing from the Firebase MCP server: `auth_set_sms_region_policy`
+   with `policy_type: "ALLOW"` and `country_codes: ["US"]`. Docs:
+   https://firebase.google.com/docs/auth/web/phone-auth (SMS region policy
+   section).
+2. **reCAPTCHA SMS defense (toll fraud protection), AUDIT then ENFORCE.**
+   Needs Firebase Auth with Identity Platform (upgraded project) and the
+   reCAPTCHA Enterprise API on. Docs:
+   https://docs.cloud.google.com/identity-platform/docs/recaptcha-tfp
+   a. Enable the API:
+      https://console.cloud.google.com/apis/library/recaptchaenterprise.googleapis.com?project=landmark-hunters-284ab
+   b. Turn on SMS defense in AUDIT mode for phone auth (the doc's Admin SDK
+      / REST `projectConfig` update: `recaptchaConfig.phoneEnforcementState
+      = "AUDIT"`, `useSmsTollFraudProtection = true`).
+   c. Watch the scores for a few days in Cloud Logging / reCAPTCHA metrics
+      (https://console.cloud.google.com/security/recaptcha?project=landmark-hunters-284ab),
+      set a `tollFraudManagedRules` block threshold, then set
+      `phoneEnforcementState = "ENFORCE"`.
+   d. Check the doc's supported SDK list first: the web JS SDK we ship and
+      the iOS native plugin must both be on versions that send the
+      reCAPTCHA Enterprise token, or ENFORCE refuses our own texts.
+3. **App Check for Authentication (only once iOS has App Attest).**
+   Firebase console, App Check, APIs tab:
+   https://console.firebase.google.com/project/landmark-hunters-284ab/appcheck/apis
+   "Authentication" can be set to Enforce. The web already runs App Check
+   (reCAPTCHA Enterprise, `src/lib/firebase.js`), but the iOS app has none
+   yet ("Anti-farming 5" below), so enforcing now would break iPhone sign-in.
+   Leave it on "Unenforced" and watch the verified/unverified metrics.
+4. **Budget alert.** Google Cloud console, Billing, Budgets & alerts:
+   https://console.cloud.google.com/billing/budgets?project=landmark-hunters-284ab
+   Create budget, scope it to this project (optionally the "Identity
+   Platform" / "Identity Toolkit" service), set an amount, alerts at 50%,
+   90%, 100%. An alert doesn't stop spending; it tells the owner fast.
+5. While testing, use Firebase's test phone numbers (same Settings tab,
+   "Phone numbers for testing"): no real text, no charge.
 
 ## Share your achievements (2026-12-18, item 20, NOT verified on a phone)
 
