@@ -13,7 +13,7 @@ import ForwardReason from '../ForwardReason';
 import { useGeo } from '../../lib/GeoContext';
 import { usePlacePacksVersion } from '../../lib/placePacks';
 import { usePageRatings, ratingKey } from '../../lib/usePageRatings';
-import { PICKER_RANK_MAX, PICKER_WAIT_MS, TOP_WAIT_MS, useTopRatings } from '../../lib/useTopRatings';
+import { TOP_WAIT_MS, usePickerReviews } from '../../lib/useTopRatings';
 import { LOOKUP_DELAY_MS } from '../../lib/landmarkRatings';
 import { RATINGS_FLAGS, googleAnswerProps } from '../../lib/ratingSources';
 import { filterPicker } from '../../lib/pickerSearch';
@@ -183,8 +183,8 @@ const START_GRACE_MS = 4000;
 // categories, with a search under Mapr's line that narrows them by name as
 // you type (lib/pickerSearch.js), over every page. A two-part control picks
 // the order (lib/pickerOrder.js): Near Me, nearest first from your fix (the
-// default), or Reviews, most Google reviews first (useTopRatings, the
-// Landmarks tab's Popular). With no fix, or one far from the city, Near Me
+// default), or Reviews, most Google reviews first (usePickerReviews, one
+// batch request; the Landmarks tab's Popular order). With no fix, or one far from the city, Near Me
 // keeps the recommended order and a line says so; while the fix loads, the
 // recommended order and no line. A city can have over a thousand, so the
 // cards come PICK_PAGE_SIZE to a page, with numbered pages under them.
@@ -363,17 +363,14 @@ export default function PlanBuilder({
   const pickLat = pickFix ? roundCoord(pickFix.lat) : null;
   const pickLng = pickFix ? roundCoord(pickFix.lng) : null;
   // Reviews: Google's review counts for every option (up to
-  // PICKER_RANK_MAX, not the Landmarks tab's TOP_RANK_MAX), in once (all in
-  // or PICKER_WAIT_MS), then fixed, so it never reshuffles under your thumb.
-  // Until then, the recommended order. loadLandmarkRatings runs 6 at a time,
-  // the page on screen first.
-  const top = useTopRatings(options, stepId === 'pick' && order === 'reviews' && RATINGS_FLAGS.cardLine, {
-    max: PICKER_RANK_MAX,
-    waitMs: PICKER_WAIT_MS,
-  });
-  // Signed out, Google is never asked (every answer says so), so there's
-  // nothing to sort by. Guests (anonymous accounts) are asked like anyone.
-  const signedOut = order === 'reviews' && Object.values(top.live || {}).some((x) => x?.signedOut);
+  // PICKER_RANK_MAX), in one batch request (usePickerReviews, 2026-12-18;
+  // it was one lookup per place, 6 at a time, up to 20 s), then fixed, so
+  // it never reshuffles under your thumb. Until then, the recommended order
+  // and "Ordering by Google reviews…".
+  const top = usePickerReviews(options, stepId === 'pick' && order === 'reviews' && RATINGS_FLAGS.cardLine);
+  // Signed out, Google is never asked, so there's nothing to sort by.
+  // Guests (anonymous accounts) are asked like anyone.
+  const signedOut = order === 'reviews' && top.signedOut;
   const reviewsReady = order === 'reviews' && RATINGS_FLAGS.cardLine && top.ready && !signedOut;
   const liveOrder = order === 'near' && pickLat != null ? 'near' : reviewsReady ? 'reviews' : 'recommended';
   const live = { order: liveOrder, lat: pickLat, lng: pickLng, google: liveOrder === 'reviews' ? top.google : null };
@@ -409,7 +406,11 @@ export default function PlanBuilder({
           ? ''
           : liveOrder === 'reviews'
             ? "Google's review counts are in. Tap Reviews to sort by them."
-            : "Getting Google's review counts.";
+            : 'Ordering by Google reviews…';
+  // A limit that stopped the batch, or a batch that failed, in plain words
+  // (api/landmark-ratings.js BATCH_LIMIT_TEXT): the places it answered are
+  // still ordered, the rest A to Z after.
+  const orderLine = order === 'reviews' && !signedOut && top.message ? top.message : orderWhy;
   // The cards the search leaves, in the chosen order, a page at a time
   // (PICK_PAGE_SIZE). A new city, category, search or order starts on page 1.
   const found = useMemo(() => filterPicker(ordered, query), [ordered, query]);
@@ -797,7 +798,7 @@ export default function PlanBuilder({
             )}
             {options.length > 1 && (
               <p className="pb-order-why" role="status">
-                {orderWhy}
+                {orderLine}
               </p>
             )}
             {/* VoiceOver hears how many places the search leaves. */}
@@ -823,7 +824,9 @@ export default function PlanBuilder({
               </div>
             ) : (
               <>
-                <ul className="pb-picks" ref={listRef}>
+                {/* data-order-ready-ms: how long Reviews took from the tap
+                    to the counts being in, for testers (usePickerReviews). */}
+                <ul className="pb-picks" ref={listRef} data-order-ready-ms={shownOrder === 'reviews' && top.readyMs != null ? top.readyMs : undefined}>
                   {shownPicks.map((l) => {
                     const on = pickedSet.has(l.id);
                     return (
