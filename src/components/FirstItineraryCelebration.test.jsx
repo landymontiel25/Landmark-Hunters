@@ -128,6 +128,20 @@ describe('FirstItineraryCelebration', () => {
     expect(shareLink.mock.calls[0][0].url).toBe('https://landmarkhunters.com');
   });
 
+  it("an unverified email account: the celebration stays, and says the points wait for the email", async () => {
+    const { el } = await render({ verifyEmail: true });
+    await shown();
+    expect(el.querySelector('h1').textContent).toBe(COPY.headline);
+    expect(el.textContent).toContain("Your 100 points are waiting for you. They're yours once you verify your email.");
+    expect(el.textContent).not.toContain('once you sign up');
+  });
+
+  it('a paid account shows no waiting note', async () => {
+    const { el } = await render();
+    await shown();
+    expect(el.textContent).not.toContain('are waiting for you');
+  });
+
   it('Reduce Motion: the calm version, the same end state with no burst', async () => {
     reduced = true;
     const { el, onDone } = await render();

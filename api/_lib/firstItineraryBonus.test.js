@@ -20,7 +20,9 @@ const { default: release } = await import('../release-guest-payouts.js');
 
 // Accounts made after launch (2026-12-16 Eastern).
 const NEW_MS = Date.parse('2026-12-16T15:00:00Z');
-const LINKED = { uid: 'u', email: 'a@b.co', emailVerified: true, signInProvider: 'password', isAnonymous: false, createdAtMs: NEW_MS };
+const LINKED = { uid: 'u', email: 'a@b.co', emailVerified: true, signInProvider: 'password', isAnonymous: false, createdAtMs: NEW_MS, realAccount: true };
+// Attack 4 (2026-12-18): an email nobody verified (any made-up address).
+const UNVERIFIED = { ...LINKED, emailVerified: false, realAccount: false };
 const GUEST = { uid: 'u', email: '', emailVerified: false, signInProvider: 'anonymous', isAnonymous: true, createdAtMs: NEW_MS };
 const TRIP = { name: 'Your First Trip · Miami', stops: [{ id: 'stop-a', regionId: 'miami' }] };
 const withTrip = (trip = TRIP) => ({ 'users/u': { username: 'ann', displayName: 'Ann', onboardingProgress: { version: 3, step: 'checkin', trip } } });
@@ -146,8 +148,8 @@ describe('api/first-itinerary-bonus', () => {
   it('a guest: the ledger is held, nothing is paid, nothing on the boards', async () => {
     db = fakeDb(withTrip());
     caller = GUEST;
-    expect((await call()).body).toEqual({ ok: true, awarded: 0, held: true, already: false });
-    expect(db.docs['first_itinerary_bonuses/u']).toMatchObject({ userId: 'u', points: 100, held: true });
+    expect((await call()).body).toEqual({ ok: true, awarded: 0, held: true, holdReason: 'guest', already: false });
+    expect(db.docs['first_itinerary_bonuses/u']).toMatchObject({ userId: 'u', points: 100, held: true, holdReason: 'guest' });
     expect(db.docs['users/u'].bonusPoints).toBeUndefined();
     expect(boards()).toEqual([]);
     // Asking again as a guest still pays nothing.
@@ -175,10 +177,78 @@ describe('a held guest bonus, released after sign-up (api/release-guest-payouts.
     expect(db.docs['users/u'].bonusPoints).toBe(100);
   });
 
+  it('a guest that links an unverified email: nothing released until the email is verified', async () => {
+    db = fakeDb(withTrip());
+    caller = GUEST;
+    await call();
+    caller = UNVERIFIED;
+    expect((await call(release)).body).toMatchObject({ released: 0, awarded: 0, unverified: true });
+    expect(db.docs['users/u'].bonusPoints).toBeUndefined();
+    caller = LINKED;
+    expect((await call(release)).body).toMatchObject({ released: 1, awarded: 100 });
+    expect(db.docs['users/u'].bonusPoints).toBe(100);
+  });
+
   it('a paid (not held) bonus is never paid again by the release', async () => {
     db = fakeDb(withTrip());
     await awardFirstItineraryBonus(db, 'u', { dayId: DAY, createdAtMs: NEW_MS });
     expect((await call(release)).body).toEqual({ ok: true, released: 0, awarded: 0, more: false });
     expect(db.docs['users/u'].bonusPoints).toBe(100);
+  });
+});
+
+describe('an unverified email account (attack 4, 2026-12-18)', () => {
+  it('is held (holdReason unverified), keeps the celebration answer, and pays nothing', async () => {
+    db = fakeDb(withTrip());
+    caller = UNVERIFIED;
+    expect((await call()).body).toEqual({ ok: true, awarded: 0, held: true, holdReason: 'unverified', already: false });
+    expect(db.docs['first_itinerary_bonuses/u']).toMatchObject({ points: 100, held: true, holdReason: 'unverified' });
+    expect(db.docs['users/u'].bonusPoints).toBeUndefined();
+    expect(boards()).toEqual([]);
+    // Still unverified: the release pays nothing, and asking again is 'already'.
+    expect((await call(release)).body).toMatchObject({ released: 0, awarded: 0, unverified: true });
+    expect((await call()).body).toMatchObject({ awarded: 0, already: true });
+    expect(db.docs['users/u'].bonusPoints).toBeUndefined();
+  });
+
+  it('pays 100 once after the email is verified; a second release pays nothing', async () => {
+    db = fakeDb(withTrip());
+    caller = UNVERIFIED;
+    await call();
+    caller = LINKED;
+    expect((await call(release)).body).toEqual({ ok: true, released: 1, awarded: 100, more: false });
+    expect((await call(release)).body).toEqual({ ok: true, released: 0, awarded: 0, more: false });
+    expect(db.docs['users/u'].bonusPoints).toBe(100);
+    expect(db.docs['first_itinerary_bonuses/u']).toMatchObject({ held: false });
+  });
+
+  it('Google, Apple and phone accounts are paid right away, as before', async () => {
+    for (const real of [
+      { ...LINKED, emailVerified: false, signInProvider: 'google.com', realAccount: true },
+      { ...LINKED, emailVerified: false, signInProvider: 'apple.com', realAccount: true },
+      { ...LINKED, emailVerified: false, signInProvider: 'phone', realAccount: true },
+    ]) {
+      db = fakeDb(withTrip());
+      caller = real;
+      expect((await call()).body).toMatchObject({ awarded: 100, held: false });
+    }
+  });
+
+  // The scripted burst: 50 new accounts with made-up emails each plan the
+  // onboarding trip. Before, each was paid 100 on the spot (5,000; with the
+  // welcome +10, 5,500, scripts/rules-test.mjs); now nothing is paid.
+  it('a burst of 50 new unverified accounts is paid 0 points (verified, the same burst: 5,000)', async () => {
+    const burst = async (who) => {
+      const seedDocs = {};
+      for (let i = 0; i < 50; i++) seedDocs[`users/b${i}`] = { username: `b${i}`, onboardingProgress: { version: 3, step: 'checkin', trip: TRIP } };
+      db = fakeDb(seedDocs);
+      for (let i = 0; i < 50; i++) {
+        caller = { ...who, uid: `b${i}` };
+        await call();
+      }
+      return Object.entries(db.docs).filter(([p]) => /^users\/b\d+$/.test(p)).reduce((n, [, d]) => n + (d.bonusPoints || 0), 0);
+    };
+    expect(await burst(UNVERIFIED)).toBe(0);
+    expect(await burst(LINKED)).toBe(5000);
   });
 });

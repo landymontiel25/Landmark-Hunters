@@ -12,6 +12,10 @@ export const FIRST_ITINERARY_COPY = {
   points: `+${FIRST_ITINERARY_POINTS} points`,
   // A guest's points wait for sign-up, like a guest's check-in points.
   guestPoints: `Your ${FIRST_ITINERARY_POINTS} points are waiting for you. They're yours once you sign up.`,
+  // An account whose email isn't verified yet: its points wait for that
+  // (attack 4, 2026-12-18; api/_lib/firstItineraryBonus.js holdReason
+  // 'unverified').
+  verifyEmailPoints: `Your ${FIRST_ITINERARY_POINTS} points are waiting for you. They're yours once you verify your email.`,
   // The Test tab's lab shows the celebration and pays nothing.
   labNote: "This is a test run, so nothing's awarded here.",
   // Mapr's share push: why sharing makes the trip better, and the reward.

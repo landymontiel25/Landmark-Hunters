@@ -56,7 +56,7 @@ const HEADLINE_MAX_MS = 900;
 // nobody hits "Not now" or "Share my trip" without seeing it.
 export const BUTTONS_SHOWN_MS = 400;
 
-export default function FirstItineraryCelebration({ guest = false, username = null, city = null, lab = false, onDone, note = () => {}, reduceMotion }) {
+export default function FirstItineraryCelebration({ guest = false, verifyEmail = false, username = null, city = null, lab = false, onDone, note = () => {}, reduceMotion }) {
   const calm = reduceMotion ?? prefersReducedMotion();
   const [skipped, setSkipped] = useState(false);
   const [shared, setShared] = useState(false);
@@ -167,6 +167,7 @@ export default function FirstItineraryCelebration({ guest = false, username = nu
         </h1>
         <p className="fic-points">{COPY.points}</p>
         {guest && <p className="fic-note">{COPY.guestPoints}</p>}
+        {!guest && verifyEmail && <p className="fic-note">{COPY.verifyEmailPoints}</p>}
         {lab && <p className="fic-note">{COPY.labNote}</p>}
         <div className="fic-after">
           <MaprLine>{guest ? COPY.maprShareGuest : COPY.maprShare}</MaprLine>

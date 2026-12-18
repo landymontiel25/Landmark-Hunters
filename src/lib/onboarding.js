@@ -1,5 +1,5 @@
-import { doc, writeBatch, increment, serverTimestamp } from 'firebase/firestore';
-import { db } from './firebase';
+import { doc, writeBatch, increment, serverTimestamp, deleteField } from 'firebase/firestore';
+import { auth, db } from './firebase';
 import { addLeaderboardPointsToBatch } from './leaderboard';
 
 // A one-time reward for finishing the post-signup onboarding flow
@@ -21,8 +21,22 @@ export const ONBOARDING_BONUS_POINTS = 10;
 //
 // One batch: firestore.rules only lets a leaderboard entry rise by a
 // bonusPoints rise made in the same write.
+//
+// Only a real account gets the +10 now (attack 4, 2026-12-18; firestore.rules
+// isRealAccount): a verified email, a phone number, or a Google/Apple/phone
+// sign-in, read from the ID token the rules see. Any other account (an
+// email nobody has verified) still finishes onboarding, with
+// welcomeBonusHeld: true and no points; claimHeldWelcomeBonus pays it once
+// the account is real (useHeldWelcomeBonus). Resolves 'paid' or 'held'.
 export async function completeOnboarding(uid, userName) {
   if (!db || !uid) return;
+  const real = realAccountFromClaims(await tokenClaims());
+  if (!real) {
+    const held = writeBatch(db);
+    held.set(doc(db, 'users', uid), { onboardingCompleted: true, welcomeBonusHeld: true }, { merge: true });
+    await held.commit();
+    return 'held';
+  }
   const batch = writeBatch(db);
   batch.set(
     doc(db, 'users', uid),
@@ -37,6 +51,44 @@ export async function completeOnboarding(uid, userName) {
   batch.set(doc(db, 'onboarding_payouts', uid), { createdAt: serverTimestamp() });
   addLeaderboardPointsToBatch(batch, uid, userName, ONBOARDING_BONUS_POINTS);
   await batch.commit();
+  return 'paid';
+}
+
+// Pure: what firestore.rules isRealAccount reads from the ID token. Not a
+// guest, and a verified email, a phone number, or a Google, Apple or phone
+// sign-in.
+const REAL_PROVIDERS = new Set(['google.com', 'apple.com', 'phone']);
+export function realAccountFromClaims(claims) {
+  const provider = claims?.firebase?.sign_in_provider;
+  if (!claims || provider === 'anonymous') return false;
+  return claims.email_verified === true || typeof claims.phone_number === 'string' || REAL_PROVIDERS.has(provider);
+}
+
+// The signed-in account's token claims, fresh from the server when asked
+// (a just-verified email shows up only in a new token). Null on any failure.
+async function tokenClaims(forceRefresh = false) {
+  try {
+    const res = await auth?.currentUser?.getIdTokenResult(forceRefresh);
+    return res?.claims || null;
+  } catch {
+    return null;
+  }
+}
+
+// The welcome +10 held at onboarding (completeOnboarding), paid once the
+// account is real: a fresh token first, so the rules see the verified
+// email. The marker (onboarding_payouts/{uid}) keeps it to once; removing
+// welcomeBonusHeld in the same write is what lets the rules pay it.
+// Resolves 'paid', or 'not-real' when the account still isn't real.
+export async function claimHeldWelcomeBonus(uid, userName) {
+  if (!db || !uid) return 'not-real';
+  if (!realAccountFromClaims(await tokenClaims(true))) return 'not-real';
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'users', uid), { bonusPoints: increment(ONBOARDING_BONUS_POINTS), welcomeBonusHeld: deleteField() }, { merge: true });
+  batch.set(doc(db, 'onboarding_payouts', uid), { createdAt: serverTimestamp() });
+  addLeaderboardPointsToBatch(batch, uid, userName, ONBOARDING_BONUS_POINTS);
+  await batch.commit();
+  return 'paid';
 }
 
 // Belt-and-suspenders against onboardingCompleted not sticking past a

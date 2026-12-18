@@ -15,7 +15,7 @@ const fakeDb = {
   },
 };
 const pay = vi.fn(async () => ({ awarded: 100 }));
-vi.mock('./_lib/verifyAuth.js', () => ({ verifyIdToken: async () => ({ uid: 'me', email: 'someone@example.com', emailVerified: true }) }));
+vi.mock('./_lib/verifyAuth.js', async (orig) => ({ ...(await orig()), verifyIdToken: async () => ({ uid: 'me', email: 'someone@example.com', emailVerified: true, realAccount: true }) }));
 vi.mock('./_lib/rateLimit.js', () => ({ isRateLimited: () => false }));
 vi.mock('./_lib/appCheck.js', () => ({ pointsAppCheckGate: async () => true }));
 vi.mock('./_lib/firebaseAdmin.js', () => ({ adminDb: () => fakeDb }));

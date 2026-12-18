@@ -157,6 +157,45 @@ the PR that finishes it.
   https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf`
   and an intro photo, and check the header; set the spend alerts in
   `docs/rate-limits.md` ("Spend alerts").
+## Real accounts for points: attack 4, 10,000 fake accounts (2026-12-18, NOT verified on a phone; rules tests run only in CI)
+
+- **What:** email verification has been off since 2026-12-09, so any
+  made-up email signs up. Such an account was paid the welcome +10, the
+  first itinerary +100 and check-in points at once. Now those pay only a
+  real account (verified email, phone number, or Google/Apple/phone
+  sign-in), the same rule as itinerary points (item 19). Everyone else is
+  held, never refused, and paid once on verification. A scripted burst of
+  50 new unverified accounts finishing onboarding: 5,500 points before, 0
+  now.
+- **Welcome +10 (client-written):** `firestore.rules isRealAccount` (token
+  `email_verified`, `phone_number`, or `firebase.sign_in_provider` in
+  google.com/apple.com/phone) guards `onboarding_payouts` create and the
+  +10 in `bonusDeltaOk`. `completeOnboarding` (`src/lib/onboarding.js`)
+  reads the token claims: not real, it writes `onboardingCompleted: true,
+  welcomeBonusHeld: true` and no points (onboarding still finishes).
+  `welcomeBonusHeld` can only be set by the write that finishes onboarding,
+  so an old account can't use it for a second +10. `useHeldWelcomeBonus`
+  (`HeldWelcomeBonusSync` in App.jsx) pays it once the app sees a real
+  account: a forced token refresh, then +10, the marker, the boards, and
+  `welcomeBonusHeld` removed in one batch.
+- **First itinerary +100:** `firstItineraryBonus.js` holds it with
+  `holdReason: 'unverified'`; the celebration still shows and says "Your
+  100 points are waiting for you. They're yours once you verify your
+  email." (`firstItineraryCopy.js verifyEmailPoints`).
+- **Check-ins:** `verify-checkin.js` holds an unverified account's points
+  like a guest's (`payoutHeld`, `holdReason: 'unverified'`); the check-in
+  and its verified visit are saved. The panel says "Verify your email to
+  collect your points."
+- **Release:** `release-guest-payouts.js` now pays nothing (check-ins,
+  first itinerary, itinerary bonuses) until `realAccount`; it answers
+  `unverified: true`. This includes a guest that links an unverified
+  email: its held points now wait for verification too. Held check-ins
+  and the first itinerary bonus don't expire (only item 19's itinerary
+  bonuses do, after 7 days).
+- **Left open:** photo bonus, mission and other point routes
+  (photo-bonus, mission-answer, landmark-bonus, trivia, streak) still pay
+  unverified accounts; the audit named them, this PR didn't change them.
+  The rules suite (`npm run test:rules`) needs Java and runs in CI.
 
 ## Share your achievements (2026-12-18, item 20, NOT verified on a phone)
 

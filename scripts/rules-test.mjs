@@ -237,6 +237,94 @@ await t('onboarding: deleting and recreating the profile cannot pay the bonus ag
   await assertFails(setDoc(doc(db, 'onboarding_payouts/carl'), { createdAt: serverTimestamp() }));
 });
 
+console.log('welcome +10: real accounts only (attack 4)');
+await reset();
+{
+  // A made-up email: signed up with a password, never verified.
+  const unverified = (uid) => env.authenticatedContext(uid, { email: `${uid}@x.com`, email_verified: false, firebase: { sign_in_provider: 'password' } }).firestore();
+  const verified = (uid) => env.authenticatedContext(uid, { email: `${uid}@x.com`, email_verified: true, firebase: { sign_in_provider: 'password' } }).firestore();
+  const viaProvider = (uid, p) => env.authenticatedContext(uid, { email: `${uid}@x.com`, email_verified: false, firebase: { sign_in_provider: p } }).firestore();
+  const phoneLinked = (uid) => env.authenticatedContext(uid, { email: `${uid}@x.com`, email_verified: false, phone_number: '+13055550100', firebase: { sign_in_provider: 'password' } }).firestore();
+  const welcome = (db, uid) => {
+    const b = writeBatch(db);
+    b.set(doc(db, `users/${uid}`), { onboardingCompleted: true, bonusPoints: increment(10) }, { merge: true });
+    b.set(doc(db, `onboarding_payouts/${uid}`), { createdAt: serverTimestamp() });
+    b.set(doc(db, `leaderboard_entries/weekly_2026-W51_${uid}`), { userId: uid, userName: uid, period: 'weekly', periodKey: '2026-W51', points: increment(10), updatedAt: serverTimestamp() }, { merge: true });
+    return b.commit();
+  };
+  // Onboarding finished before the account is real: no points, held.
+  const finishHeld = (db, uid) => setDoc(doc(db, `users/${uid}`), { onboardingCompleted: true, welcomeBonusHeld: true }, { merge: true });
+  // The held +10, paid once the account is real.
+  const claimHeld = (db, uid) => {
+    const b = writeBatch(db);
+    b.set(doc(db, `users/${uid}`), { bonusPoints: increment(10), welcomeBonusHeld: deleteField() }, { merge: true });
+    b.set(doc(db, `onboarding_payouts/${uid}`), { createdAt: serverTimestamp() });
+    b.set(doc(db, `leaderboard_entries/weekly_2026-W51_${uid}`), { userId: uid, userName: uid, period: 'weekly', periodKey: '2026-W51', points: increment(10), updatedAt: serverTimestamp() }, { merge: true });
+    return b.commit();
+  };
+  await seed(async (db) => {
+    for (const u of ['wu', 'wv', 'wg', 'wa', 'wp', 'wph', 'wh', 'wold']) await setDoc(doc(db, `users/${u}`), { uid: u, bonusPoints: 0 });
+    // An account from before the marker: onboarding done, no marker.
+    await setDoc(doc(db, 'users/wold'), { uid: 'wold', bonusPoints: 10, onboardingCompleted: true });
+  });
+  await t('an unverified email account: the welcome +10 write is refused (and the marker on its own)', async () => {
+    await assertFails(welcome(unverified('wu'), 'wu'));
+    await assertFails(setDoc(doc(unverified('wu'), 'onboarding_payouts/wu'), { createdAt: serverTimestamp() }));
+  });
+  await t('a verified email account gets the welcome +10', () => assertSucceeds(welcome(verified('wv'), 'wv')));
+  await t('Google, Apple and phone sign-ins, and a phone-linked account, get the welcome +10', async () => {
+    await assertSucceeds(welcome(viaProvider('wg', 'google.com'), 'wg'));
+    await assertSucceeds(welcome(viaProvider('wa', 'apple.com'), 'wa'));
+    await assertSucceeds(welcome(viaProvider('wp', 'phone'), 'wp'));
+    await assertSucceeds(welcome(phoneLinked('wph'), 'wph'));
+  });
+  await t('unverified: onboarding finishes with the +10 held; once verified it pays once', async () => {
+    await assertSucceeds(finishHeld(unverified('wh'), 'wh'));
+    // Still unverified: the held +10 can't be paid.
+    await assertFails(claimHeld(unverified('wh'), 'wh'));
+    await assertSucceeds(claimHeld(verified('wh'), 'wh'));
+    // Once: the marker exists and welcomeBonusHeld is gone.
+    await assertFails(claimHeld(verified('wh'), 'wh'));
+    await assertFails(updateDoc(doc(verified('wh'), 'users/wh'), { welcomeBonusHeld: true }));
+    let pts;
+    await seed(async (db) => {
+      pts = (await getDoc(doc(db, 'users/wh'))).data().bonusPoints;
+    });
+    if (pts !== 10) throw new Error(`expected 10, got ${pts}`);
+  });
+  await t('welcomeBonusHeld is set only by the write that finishes onboarding (an old account cannot claim a second +10)', async () => {
+    await assertFails(updateDoc(doc(verified('wold'), 'users/wold'), { welcomeBonusHeld: true }));
+    await assertFails(claimHeld(verified('wold'), 'wold'));
+    await assertFails(updateDoc(doc(verified('wv'), 'users/wv'), { welcomeBonusHeld: true }));
+  });
+  // The scripted burst: 50 new accounts with made-up emails each finish
+  // onboarding the way the app did before (+10 in the same write). Before
+  // this rule: 50 x 10 = 500 (with the first itinerary +100, 5,500). Now: 0.
+  await t('a burst of 50 new unverified accounts writes 0 welcome points (verified: 500)', async () => {
+    await seed(async (db) => {
+      for (let i = 0; i < 50; i++) {
+        await setDoc(doc(db, `users/bot${i}`), { uid: `bot${i}`, bonusPoints: 0 });
+        await setDoc(doc(db, `users/real${i}`), { uid: `real${i}`, bonusPoints: 0 });
+      }
+    });
+    for (let i = 0; i < 50; i++) {
+      await welcome(unverified(`bot${i}`), `bot${i}`).catch(() => {});
+      await finishHeld(unverified(`bot${i}`), `bot${i}`).catch(() => {});
+      await welcome(verified(`real${i}`), `real${i}`).catch(() => {});
+    }
+    let bots = 0;
+    let reals = 0;
+    await seed(async (db) => {
+      for (let i = 0; i < 50; i++) {
+        bots += (await getDoc(doc(db, `users/bot${i}`))).data().bonusPoints || 0;
+        reals += (await getDoc(doc(db, `users/real${i}`))).data().bonusPoints || 0;
+      }
+    });
+    if (bots !== 0) throw new Error(`unverified burst wrote ${bots} points`);
+    if (reals !== 500) throw new Error(`verified burst wrote ${reals} points, expected 500`);
+  });
+}
+
 console.log('first itinerary bonus');
 await reset();
 await seed(async (db) => {
