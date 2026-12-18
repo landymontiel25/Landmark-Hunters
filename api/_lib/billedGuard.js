@@ -6,9 +6,11 @@ import { quotaMessage, takeDailyQuota } from './usageQuota.js';
 
 // Gate for the Google-billed routes that also work signed out (address
 // search, place details, place lookup, directions): App Check per
-// APP_CHECK_MODE, a burst limit, and a daily cap (usageQuota.js). Signed in,
-// both count per account; signed out, per IP and with lower limits, so a
-// script without an account gets the least room.
+// APP_CHECK_MODE, a burst limit (in memory, then shared in Firestore), the
+// daily Google dollar breaker and a daily cap (usageQuota.js). Signed in,
+// both count per account (guests get the lower guest cap); signed out, per
+// IP and with lower limits, so a script without an account gets the least
+// room.
 //
 // Verified sign-ins are cached for a few minutes by token hash, so typing
 // in the address box doesn't add an Identity Toolkit round trip per letter.
@@ -36,11 +38,18 @@ export async function guardBilledRequest(req, res, { key, scope, what, limit, an
   if (!(await appCheckGate(req, res, key))) return false;
   const account = await optionalAccount(req, verify);
   const uid = account?.uid || null;
-  if (isRateLimited(req, key, { limit: uid ? limit : anonLimit, windowMs, id: uid })) {
-    res.status(429).json({ error: `Too many ${what.toLowerCase()} requests in a row — slow down a bit.` });
+  const burstLimit = uid ? limit : anonLimit;
+  const burstBody = { error: `Too many ${what.toLowerCase()} requests in a row — slow down a bit.` };
+  if (isRateLimited(req, key, { limit: burstLimit, windowMs, id: uid })) {
+    res.status(429).json(burstBody);
     return false;
   }
-  const taken = await quota(scope, uid ? { uid } : { ip: clientIp(req) });
+  const who = uid ? { uid, ...(account.isAnonymous === true ? { guest: true } : {}) } : { ip: clientIp(req) };
+  const taken = await quota(scope, { ...who, burst: { key, limit: burstLimit, windowMs } });
+  if (!taken.ok && taken.reason === 'burst') {
+    res.status(429).json(burstBody);
+    return false;
+  }
   if (!taken.ok) {
     // `reason` ('user' | 'global' | 'unavailable') lets the app pause only
     // for a real cap (2026-12-15).

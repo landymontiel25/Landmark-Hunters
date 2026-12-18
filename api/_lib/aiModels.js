@@ -1,6 +1,7 @@
 // Which Claude model each AI feature runs on -- change a feature's model
-// here, in one line. Keep plan-ai's per-token prices (api/plan-ai.js
-// PRICE_PER_TOKEN) in step with its model.
+// here, in one line. Keep the per-token prices (api/_lib/spendCap.js
+// AI_PRICES, used by Mapr's cost estimate and the daily dollar breaker) in
+// step with every model used.
 
 // Plan Your Trip's "Anything specific?" box and custom interests: a small,
 // cheap model is plenty for matching a phrase to catalog landmarks.

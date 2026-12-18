@@ -4,6 +4,7 @@ import { guardAiRequest } from './_lib/aiGuard.js';
 import { withCors } from './_lib/cors.js';
 import { INTEREST_CLASSIFIER_MODEL } from './_lib/aiModels.js';
 import { logAiCall } from './_lib/aiCallLog.js';
+import { recordAiSpend, spendWritten } from './_lib/spendCap.js';
 import { AI_LONG_TIMEOUT_MS, aiFailure } from './_lib/upstream.js';
 
 // Custom interests (typed in on Setup, e.g. "nightlife", "racing") don't map to
@@ -88,6 +89,9 @@ async function handler(req, res) {
       messages: [{ role: 'user', content: `Interest: ${interest}` }],
     });
 
+    recordAiSpend(INTEREST_CLASSIFIER_MODEL, msg.usage);
+    // Written before answering: Vercel may freeze the function after.
+    await spendWritten();
     await logAiCall({ feature: 'interest-classifier', model: INTEREST_CLASSIFIER_MODEL, usage: msg.usage });
 
     const raw = msg.content

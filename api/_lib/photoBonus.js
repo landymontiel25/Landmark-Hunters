@@ -98,6 +98,10 @@ export function expectedPhoto(place) {
   return place.scenes?.length ? `a photo of ${place.name} or anywhere on it: ${place.scenes.join(', ')}` : `a photo of ${place.name}: the place itself, its inside, or the view from it`;
 }
 
+// photo-bonus's burst limit: in memory per request, and in Firestore per AI
+// photo check (usageQuota.js `burst`).
+const PHOTO_AI_BURST = { key: 'photo-bonus', limit: 30, windowMs: 10 * 60 * 1000 };
+
 // One place, start to end: the checks, a claim on the place (photoClaim.js),
 // the photo check, then the payout in a transaction. Used by the endpoint (daily limit and the weekly/monthly/
 // yearly boards on) and by the one-time back-pay (both off).
@@ -174,7 +178,9 @@ export async function awardPhotoBonus(db, uid, landmarkId, { dayId = null, daily
         continue;
       }
       // A daily cap on AI photo checks per account and overall (item 5).
-      const q = await quota('ai-photo', { uid });
+      // Also counted in the shared (Firestore) burst window, at the route's
+      // own limit (PHOTO_AI_BURST).
+      const q = await quota('ai-photo', { uid, burst: PHOTO_AI_BURST });
       if (!q.ok) return { awarded: 0, reason: 'check-limit' };
       const v = await check({ url, place });
       // A failed call isn't a verdict: that photo can be checked again later.
@@ -232,7 +238,7 @@ async function handler(req, res) {
     return;
   }
   if (refuseGuest(account, res)) return;
-  if (isRateLimited(req, 'photo-bonus', { limit: 30, windowMs: 10 * 60 * 1000, id: account.uid })) {
+  if (isRateLimited(req, 'photo-bonus', { limit: PHOTO_AI_BURST.limit, windowMs: PHOTO_AI_BURST.windowMs, id: account.uid })) {
     res.status(429).json({ error: 'Too many requests -- wait a bit and try again.' });
     return;
   }

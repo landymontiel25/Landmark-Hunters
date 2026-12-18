@@ -13,7 +13,7 @@ describe('billed guard', () => {
     const quota = vi.fn(async () => ({ ok: true }));
     const req = { headers: { 'x-forwarded-for': '9.9.9.1' } };
     expect(await guardBilledRequest(req, fakeRes(), opts({ key: 'bg-anon', quota }))).toBe(true);
-    expect(quota).toHaveBeenCalledWith('google-nearby', { ip: '9.9.9.1' });
+    expect(quota).toHaveBeenCalledWith('google-nearby', { ip: '9.9.9.1', burst: { key: 'bg-anon', limit: 1, windowMs: 60000 } });
     const res = fakeRes();
     expect(await guardBilledRequest(req, res, opts({ key: 'bg-anon', quota }))).toBe(false);
     expect(res.code).toBe(429);
@@ -25,7 +25,7 @@ describe('billed guard', () => {
     const req = { headers: { authorization: 'Bearer tok', 'x-forwarded-for': '9.9.9.2' } };
     for (let i = 0; i < 3; i++) expect(await guardBilledRequest(req, fakeRes(), opts({ key: 'bg-user', quota, verify }))).toBe(true);
     expect(verify).toHaveBeenCalledTimes(1);
-    expect(quota).toHaveBeenLastCalledWith('google-nearby', { uid: 'u1' });
+    expect(quota).toHaveBeenLastCalledWith('google-nearby', { uid: 'u1', burst: { key: 'bg-user', limit: 3, windowMs: 60000 } });
     expect(await guardBilledRequest(req, fakeRes(), opts({ key: 'bg-user', quota, verify }))).toBe(false);
   });
 

@@ -16,6 +16,30 @@ the PR that finishes it.
   (`ComposerLimit.jsx`); a 413 shows as Mapr's reply bubble, no Retry.
 - **Left to do:** check on a phone in light and dark and at the largest
   text size (the counter line wraps under the composer).
+## AI and Google spend caps (2026-12-18, security pass, NOT verified live)
+
+- **What:** "AI in a loop all night". `docs/rate-limits.md` has the limits
+  table and the worst-case math. Burst limits now also count in Firestore
+  (`usage_burst`), per-account daily counts are reserved in a transaction
+  before the paid call (exactly N of 100 parallel calls get through), the
+  global counts are sharded increments, guests get their own lower daily
+  caps, and `api/_lib/spendCap.js` adds daily dollar breakers
+  (`usage_spend/{day}_{0-9}`; AI $200, Google $150 by default).
+- **Owner steps:** TTL policies on `usage_burst` and `usage_spend`
+  (`expireAt`); optionally `AI_DAILY_SPEND_CAP_USD` /
+  `GOOGLE_DAILY_SPEND_CAP_USD` in Vercel.
+- **Check after deploy:** the photo burst test (8 and 40 at once from one
+  caller) against `/api/place-photo` still shows no 429s (each photo now
+  runs two batched transactions: burst and daily); `usage_spend/{today}`
+  tracks the Anthropic console and Google billing within reason.
+- **Not done:** `google-photos` and `ai-ratings` still serve when
+  Firestore is down (pinned by `usageQuota.test.js`; owner to decide),
+  now with the caller's count kept in memory at the same cap and the
+  Google spend recorded. Check Vercel Fluid compute is on (request
+  batching assumes it; docs/rate-limits.md "Assumptions and fallbacks").
+  Guests are free to make, so only the global caps and dollar breakers
+  bound a script making many guests; a per-IP cap on new guests would
+  close that.
 
 ## Share your achievements (2026-12-18, item 20, NOT verified on a phone)
 
@@ -795,8 +819,9 @@ the PR that finishes it.
 ## Photos: quota contention fix (2026-12-15, NOT verified live)
 
 - **What:** `docs/photos.md` "Blank tiles" item 6. The daily-quota check
-  no longer uses transactions and fails open for `google-photos` and
-  `ai-ratings`; the app pauses photos only for a real cap, for 10 minutes,
+  no longer runs one transaction per request (since 2026-12-18 requests
+  arriving together share one; "AI and Google spend caps" above) and fails
+  open for `google-photos` and `ai-ratings`; the app pauses photos only for a real cap, for 10 minutes,
   and retries anything else per request.
 - **Check after deploy:** re-run the production burst test (8 and 40 at
   once from one caller) against `/api/place-photo`; expect no 429s, and no

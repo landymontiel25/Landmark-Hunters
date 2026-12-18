@@ -60,7 +60,9 @@ export async function checkMissionPhoto(db, uid, regionId, landmarkId, photoURL,
     if (!g.ok) return { awarded: 0, reason: 'photo-not-mission', passed: false, why: g.reason === 'duplicate-photo' ? 'This photo was already used, by someone else or for another place.' : "This photo couldn't be read.", mission: mission.text };
 
     // A daily cap on AI photo checks per account and overall (item 5).
-    const q = await quota('ai-photo', { uid });
+    // Also counted in the shared (Firestore) burst window: 30 photo checks
+    // per 10 minutes, like mission-answer's own limit.
+    const q = await quota('ai-photo', { uid, burst: { key: 'mission-photo', limit: 30, windowMs: 10 * 60 * 1000 } });
     if (!q.ok) return { awarded: 0, reason: 'check-limit' };
     const verdict = await check({
       url: photoURL,

@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { recordAiSpend, spendWritten } from './spendCap.js';
 import { INTERESTS } from '../../src/data/regions.js';
 
 // Shared by /api/verify-landmark (new submissions) and
@@ -172,6 +173,10 @@ export async function enrichLandmark({ name, lat, lng, userFacts = [], placeCont
     // minutes (SDK default is 10 min with retries) -- the caller falls back
     // to generic filler when this throws.
   }, { timeout: 40000, maxRetries: 0 });
+  // Today's AI spend, for the daily dollar breaker (spendCap.js).
+  recordAiSpend('claude-haiku-4-5', msg.usage);
+  // Written before answering: Vercel may freeze the function after.
+  await spendWritten();
 
   const raw = msg.content
     .filter((b) => b.type === 'text')

@@ -59,7 +59,9 @@ async function photoPasses(db, { uid, landmarkId, photoURL, place }) {
   if (!photoURL || !isOwnPlacePhoto(photoURL, uid, landmarkId)) return { ok: false, why: 'no-photo' };
   const g = await guardPhoto(db, photoURL, { uid, landmarkId });
   if (!g.ok) return { ok: false, why: g.reason || 'photo-guard' };
-  const q = await takeDailyQuota('ai-photo', { uid });
+  // Also counted in the shared (Firestore) burst window, at the route's own
+  // limit, so a loop across instances or cold starts still stops.
+  const q = await takeDailyQuota('ai-photo', { uid, burst: { key: 'offline-checkin', ...OFFLINE_RATE_LIMIT } });
   if (!q.ok) return { failed: true, why: 'check-limit' };
   const verdict = await photoShowsPlace({ url: photoURL, place: { name: place.name, city: place.city || '', description: place.whatItIs || place.summary || '', images: Array.isArray(place.images) ? place.images : [] } });
   if (verdict.failed) return { failed: true, why: 'check-failed' };

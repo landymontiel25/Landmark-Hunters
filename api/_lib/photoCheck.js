@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { PHOTO_CHECK_MODEL, MISSION_PHOTO_CHECK_MODEL } from './aiModels.js';
 import { logAiCall } from './aiCallLog.js';
+import { recordAiSpend, spendWritten } from './spendCap.js';
 import { AI_TIMEOUT_MS } from './upstream.js';
 import { storageObjectPath } from './photoGuard.js';
 
@@ -177,6 +178,9 @@ async function askAboutPhoto({ url, system, about, feature, client, log, onError
         },
       ],
     });
+    recordAiSpend(model, msg.usage);
+    // Written before answering: Vercel may freeze the function after.
+    await spendWritten();
     await log({ feature, model, usage: msg.usage }).catch(() => {});
     if (msg.stop_reason === 'refusal') return { ok: false, reason: 'check declined', failed: true };
     let out = null;

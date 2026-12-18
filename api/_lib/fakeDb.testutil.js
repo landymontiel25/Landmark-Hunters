@@ -6,6 +6,14 @@
 // fakeFieldValue below.
 //
 //   const db = fakeDb();           db.docs is { 'tips/a_b': {...} }
+//   fakeDb({}, { serialTransactions: true })
+//                                  transactions run one at a time, like
+//                                  Firestore's isolation (a transaction
+//                                  never sees another's half-done write).
+//                                  Without it they interleave at each await
+//                                  and two can read the same count. Don't
+//                                  start a transaction inside another in
+//                                  this mode: it would wait forever.
 //   vi.mock('firebase-admin/firestore', () => ({ FieldValue: fakeFieldValue, FieldPath: fakeFieldPath }));
 
 export const fakeFieldValue = {
@@ -106,9 +114,10 @@ function matches(data, id, [field, op, value]) {
   }
 }
 
-export function fakeDb(initial = {}) {
+export function fakeDb(initial = {}, { serialTransactions = false } = {}) {
   const docs = { ...initial };
   const writes = [];
+  let txLane = Promise.resolve();
   const snap = (path) => {
     const id = path.split('/').pop();
     const data = docs[path];
@@ -231,31 +240,38 @@ export function fakeDb(initial = {}) {
         }
       }
     },
-    runTransaction: async (fn) => {
-      const b = batch();
-      const tx = {
-        get: async (x) => (typeof x.where === 'function' && !x.path ? x.get() : x.get()),
-        getAll: async (...refs) => Promise.all(refs.map((r) => r.get())),
-        create: (r, d) => {
-          b.create(r, d);
-          return tx;
-        },
-        set: (r, d, o) => {
-          b.set(r, d, o);
-          return tx;
-        },
-        update: (r, d) => {
-          b.update(r, d);
-          return tx;
-        },
-        delete: (r) => {
-          b.delete(r);
-          return tx;
-        },
-      };
-      const out = await fn(tx);
-      await b.commit();
-      return out;
+    runTransaction: (fn) => {
+      if (!serialTransactions) return runTx(fn);
+      const run = txLane.then(() => runTx(fn));
+      txLane = run.catch(() => {});
+      return run;
     },
   };
+  // One transaction: its writes go out together when fn returns.
+  async function runTx(fn) {
+    const b = batch();
+    const tx = {
+      get: async (x) => (typeof x.where === 'function' && !x.path ? x.get() : x.get()),
+      getAll: async (...refs) => Promise.all(refs.map((r) => r.get())),
+      create: (r, d) => {
+        b.create(r, d);
+        return tx;
+      },
+      set: (r, d, o) => {
+        b.set(r, d, o);
+        return tx;
+      },
+      update: (r, d) => {
+        b.update(r, d);
+        return tx;
+      },
+      delete: (r) => {
+        b.delete(r);
+        return tx;
+      },
+    };
+    const out = await fn(tx);
+    await b.commit();
+    return out;
+  }
 }
