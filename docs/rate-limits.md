@@ -222,10 +222,7 @@ stronger than a per-IP one unless App Check is enforced.
 ## Owner steps
 
 1. **Hard spending caps first** (the backstop if every layer above fails):
-   - Anthropic Console, Settings, Limits: set a monthly spend limit.
-   - Google Cloud, Billing, Budgets & alerts: a budget with email alerts.
-   - Google Cloud, APIs & Services, Quotas: keep the Places caps in
-     `docs/photos.md` and add a daily cap on the Routes API (ComputeRoutes).
+   set every alert in "Spend alerts" below.
 2. **TTL on old counters**: Firestore console, TTL policies, collection
    `usage_quota`, field `expireAt`.
 3. **App Check on the web**:
@@ -246,3 +243,47 @@ stronger than a per-IP one unless App Check is enforced.
    through `@capacitor-firebase/app-check` (2026-11-24) once App Attest is
    registered for the iOS app in Firebase App Check (Team ID BXX99G4L3M). Then set `APP_CHECK_MODE=enforce`,
    and in Firebase App Check turn on enforcement for Firestore and Storage.
+
+## Spend alerts (owner steps, attack 8, 2026-12-18)
+
+The backstop if every limit above fails. Four consoles; set all four. A
+budget alert only emails, it never stops anything; the Maps quotas and the
+Anthropic and Vercel limits do stop spending.
+
+1. **Google Cloud budget** (Firebase, Storage, Firestore, Maps all bill
+   here). console.cloud.google.com, top-left menu (three lines) > Billing
+   > pick the billing account for `landmark-hunters-284ab` > left menu
+   **Budgets & alerts** > **Create budget**.
+   - Scope: Name "Landmark Hunters monthly"; Time range Monthly; Projects:
+     `landmark-hunters-284ab`; Services: all. **Next**.
+   - Amount: Budget type "Specified amount"; Target amount: your monthly
+     ceiling. **Next**.
+   - Actions: thresholds 50%, 90% and 100% of Actual, plus 100% of
+     Forecasted; tick "Email alerts to billing admins and users". **Finish**.
+2. **Google Maps Platform daily quotas** (these do stop calls).
+   console.cloud.google.com > top-left menu > **Google Maps Platform** >
+   left menu **Quotas** > pick the API in the dropdown at the top > the
+   "...per day" row > pencil (**Edit quota**) > untick "Unlimited" > type the
+   cap > **Save**. (Same page: APIs & Services > Enabled APIs & services >
+   the API > **Quotas & System Limits** tab.) The APIs the server calls:
+   - **Places API (New)**: SearchTextRequest, GetPlaceRequest,
+     GetPhotoMediaRequest, AutocompletePlacesRequest,
+     SearchNearbyRequest. Current caps and what to raise are in
+     `docs/photos.md` ("Daily Places API (New) caps").
+   - **Routes API**: ComputeRoutes and ComputeRouteMatrix per day
+     (`api/` directions and the trip planner's travel times).
+3. **Vercel spend management.** vercel.com > your team (top-left switcher)
+   > **Settings** > **Billing** > **Spend Management** > turn it on > set
+   the monthly amount > tick the email/web notifications at 50%, 75% and
+   100% > choose whether to **pause production deployments** when it's
+   reached (pausing takes the site down until the next billing cycle or
+   until you raise it; leave it off for alerts only) > **Save**. Covers
+   bandwidth and function time past the plan's included usage.
+4. **Anthropic spend limit** (Mapr and the AI routes).
+   console.anthropic.com > **Settings** > **Billing** > **Spend limits**
+   (on some accounts the page is **Settings** > **Limits**) > **Change
+   limit** > set the monthly limit > **Save**. Same page: add an email
+   notification at about 75% of that limit. Past the limit every AI call
+   fails, so Mapr and the AI routes show their error until the limit is
+   raised or the month turns.
+
