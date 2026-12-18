@@ -123,3 +123,8 @@ html.text-zoomed .city-guide-kind {
     transform: none;
   }
 }
+
+/* City trivia's button (CityTriviaEntry.jsx) right under the guides. */
+.city-guides + .city-trivia {
+  margin-top: -12px;
+}

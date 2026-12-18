@@ -46,6 +46,32 @@ the PR that finishes it.
 - **To check:** time a Reviews tap on a real phone with a 130 to 200 place
   list (`data-order-ready-ms` on `ul.pb-picks`, or the `lh-reviews-order`
   performance measure); expect a few seconds. Still open: lists over 200.
+## City trivia, Park City first (2026-12-18, item 21, built and OFF, NOT verified on a phone)
+
+- **What:** a quiz per city, three rounds of 10, easy to hard
+  (`src/screens/TriviaQuiz.jsx`, `/trivia/:cityId`), opened from "Play
+  Park City trivia" under the Park City trip on Itinerary (the trip card
+  and the open trip, below the guides). The server judges every answer
+  and only then sends the right one with a fact and its source
+  (`api/trivia-round-start`, `api/trivia-answer`,
+  `api/_lib/triviaGame.js`). Finishing a round counts toward today's solo
+  streak (`streak_activity/{uid}_{dayId}.quiz`, read by
+  `closeSoloStreakDay.js`). No points. How it works and what a new city
+  needs: `docs/trivia.md`.
+- **Off for everyone but the admin** (`CITY_TRIVIA_ON = false` in
+  `src/lib/featureFlags.js`, on the Planner launch list) until the answers
+  are in production.
+- **Owner actions, in order:**
+  1. Upload the answers (never committed, the repo is public):
+     `node scripts/trivia/upload-answers.mjs ~/.landmark-hunters/trivia-answers/park-city.answers.json --dry-run`,
+     then the same without `--dry-run` with `FIREBASE_SERVICE_ACCOUNT`
+     set to the production service account JSON.
+  2. Play all three rounds as the admin on a phone, light and dark, at the
+     largest text size, and check the streak turns green after a round.
+  3. Flip `CITY_TRIVIA_ON` to true and take the entry off
+     `src/screens/plannerList.js` in the same PR.
+- **Rules** for `trivia_answers`, `trivia_rounds` and `streak_activity`
+  (server only) deploy with the merge (`.github/workflows/deploy-firestore-rules.yml`).
 
 ## Onboarding never shrinks to the top of the screen (2026-12-16, item 2, NOT verified on a phone)
 

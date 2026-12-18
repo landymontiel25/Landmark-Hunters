@@ -303,6 +303,24 @@ service cloud.firestore {
       allow read: if request.auth != null && resource.data.userId == request.auth.uid;
       allow write: if false;
     }
+    // City trivia (item 21, docs/trivia.md). The answer key,
+    // trivia_answers/{cityId}, is uploaded with the Admin SDK
+    // (scripts/trivia/upload-answers.mjs) and read only by
+    // api/_lib/triviaGame.js: no app may read it, ever. Each round's ledger,
+    // trivia_rounds/{uid}_{roundId}, holds the answers given so far and is
+    // written only by the server, so a round can't be reset or retried.
+    match /trivia_answers/{cityId} {
+      allow read, write: if false;
+    }
+    match /trivia_rounds/{id} {
+      allow read, write: if false;
+    }
+    // Things the server judged toward a day's streak,
+    // streak_activity/{uid}_{dayId} (a finished trivia round sets quiz: true);
+    // api/_lib/closeSoloStreakDay.js takes any true flag. Server only.
+    match /streak_activity/{id} {
+      allow read, write: if false;
+    }
     // Why an AI call failed (api/_lib/photoCheck.js), server-written; only
     // the admin reads it. No user content: model, status and the API's message.
     match /ai_errors/{id} {

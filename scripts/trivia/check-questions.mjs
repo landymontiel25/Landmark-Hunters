@@ -1,0 +1,68 @@
+// Checks a city quiz file against the app's sourced data.
+// Usage: node scripts/trivia/check-questions.mjs [questions.json]
+// Defaults to scripts/trivia/park-city.questions.json.
+//
+// Checks: 30 questions, unique ids, difficulty 1-5 and never going down,
+// 4 distinct options, the fact is one of that landmark's facts word for word
+// with that exact source, the image is one of that landmark's images and has
+// a credit in imageCredits.js, and no em or en dashes anywhere. The answers
+// live outside the repo; if the private answers file is there, each id must
+// have an answer from 0 to 3.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { PARK_CITY_LANDMARKS } from '../../src/data/landmarks.parkcity.js';
+import { IMAGE_CREDITS } from '../../src/data/imageCredits.js';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const file = process.argv[2] || path.join(here, 'park-city.questions.json');
+const quiz = JSON.parse(fs.readFileSync(file, 'utf8'));
+const byId = new Map(PARK_CITY_LANDMARKS.map((l) => [l.id, l]));
+const errors = [];
+const fail = (id, msg) => errors.push(`${id}: ${msg}`);
+
+const qs = quiz.questions || [];
+if (qs.length !== 30) fail('quiz', `expected 30 questions, found ${qs.length}`);
+if (/[–—]/.test(JSON.stringify(quiz))) fail('quiz', 'contains an em or en dash');
+
+const seen = new Set();
+let lastDifficulty = 0;
+for (const q of qs) {
+  const id = q.id || '(no id)';
+  if (seen.has(id)) fail(id, 'duplicate id');
+  seen.add(id);
+  if ('answer' in q) fail(id, 'public file must not carry the answer');
+  if (!Number.isInteger(q.difficulty) || q.difficulty < 1 || q.difficulty > 5) fail(id, `bad difficulty ${q.difficulty}`);
+  if (q.difficulty < lastDifficulty) fail(id, `difficulty ${q.difficulty} after ${lastDifficulty}`);
+  lastDifficulty = q.difficulty;
+  if (!Array.isArray(q.options) || q.options.length !== 4) fail(id, 'needs exactly 4 options');
+  else if (new Set(q.options.map((o) => o.trim().toLowerCase())).size !== 4) fail(id, 'options are not distinct');
+
+  const l = byId.get(q.landmarkId);
+  if (!l) { fail(id, `unknown landmark ${q.landmarkId}`); continue; }
+  if (!(l.facts || []).includes(q.fact)) fail(id, `fact not found verbatim in ${q.landmarkId}`);
+  else if ((l.factSources || {})[q.fact] !== q.source) fail(id, `source ${q.source} doesn't match ${l.factSources?.[q.fact]}`);
+  if (!(l.images || []).includes(q.image)) fail(id, `image not in ${q.landmarkId}'s images`);
+  else if (!IMAGE_CREDITS[q.image]) fail(id, 'image has no credit in imageCredits.js');
+}
+
+const answersFile = path.join(os.homedir(), '.landmark-hunters', 'trivia-answers', `${quiz.cityId}.answers.json`);
+let answersNote = `answers file not found (${answersFile}), skipped`;
+if (fs.existsSync(answersFile)) {
+  const { answers = {} } = JSON.parse(fs.readFileSync(answersFile, 'utf8'));
+  const dist = [0, 0, 0, 0];
+  for (const q of qs) {
+    const a = answers[q.id];
+    if (!Number.isInteger(a) || a < 0 || a > 3) fail(q.id, `answer missing or out of range (${a})`);
+    else dist[a]++;
+  }
+  answersNote = `answers checked, correct index spread ${dist.join('/')}`;
+}
+
+if (errors.length) {
+  console.error(`FAIL ${path.basename(file)}: ${errors.length} problem(s)`);
+  for (const e of errors) console.error(`  ${e}`);
+  process.exit(1);
+}
+console.log(`OK ${path.basename(file)}: ${qs.length} questions, ${new Set(qs.map((q) => q.landmarkId)).size} places, ${answersNote}`);

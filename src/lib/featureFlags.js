@@ -50,3 +50,11 @@ export const SIGN_IN_WITH_APPLE = false;
 export const STORIES_DIRECT = false;
 // The Meta app ID from developers.facebook.com (a number, as a string).
 export const META_APP_ID = '';
+
+// City trivia (item 21, 2026-12-18; Park City first, docs/trivia.md). Off
+// until the answers are uploaded to production (scripts/trivia/upload-answers.mjs):
+// without them every round would say "This quiz isn't ready yet". Off: the
+// "Play Park City trivia" button under the Park City trip on Itinerary and
+// the /trivia/:cityId screen show for the admin only (lib/triviaQuestions.js
+// canPlayCityTrivia). On: for everyone, guests too.
+export const CITY_TRIVIA_ON = false;

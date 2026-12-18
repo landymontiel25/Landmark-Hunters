@@ -645,6 +645,30 @@ await t('the streak day payout ledger is server-only: no app reads, writes or de
   await assertFails(setDoc(doc(as('fay'), 'streak_day_payouts/fay_2026-12-4'), { streakId: 'fay', dayId: '2026-12-4', memberIds: ['fay'], mode: 'solo' }));
   await assertFails(updateDoc(doc(as('gus'), `streak_day_payouts/${a}_${b}_2026-12-3`), { dayId: 'x' }));
 });
+await t('trivia answers are server-only: no app reads or writes the answer key, even its admin or a guest', async () => {
+  await seed((db) => setDoc(doc(db, 'trivia_answers/park-city'), { answers: { q1: 2 }, updatedAt: serverTimestamp() }));
+  await assertFails(getDoc(doc(as('hal'), 'trivia_answers/park-city')));
+  await assertFails(getDoc(doc(as('admin', { email: ADMIN_EMAIL }), 'trivia_answers/park-city')));
+  await assertFails(getDoc(doc(as('gst', { firebase: { sign_in_provider: 'anonymous' } }), 'trivia_answers/park-city')));
+  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'trivia_answers/park-city')));
+  await assertFails(getDocs(collection(as('hal'), 'trivia_answers')));
+  await assertFails(setDoc(doc(as('hal'), 'trivia_answers/park-city'), { answers: { q1: 0 } }));
+  await assertFails(setDoc(doc(as('admin', { email: ADMIN_EMAIL }), 'trivia_answers/new-city'), { answers: { q1: 0 } }));
+  await assertFails(deleteDoc(doc(as('hal'), 'trivia_answers/park-city')));
+});
+await t("trivia round ledgers and streak activity are server-only, even your own", async () => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'trivia_rounds/hal_r1'), { userId: 'hal', cityId: 'park-city', qids: ['q1'], answers: {}, score: 0 });
+    await setDoc(doc(db, 'streak_activity/hal_2026-11-18'), { userId: 'hal', dayId: '2026-11-18', quiz: true });
+  });
+  await assertFails(getDoc(doc(as('hal'), 'trivia_rounds/hal_r1')));
+  await assertFails(updateDoc(doc(as('hal'), 'trivia_rounds/hal_r1'), { answers: {} }));
+  await assertFails(setDoc(doc(as('hal'), 'trivia_rounds/hal_r2'), { userId: 'hal', cityId: 'park-city', qids: ['q1'], answers: {} }));
+  await assertFails(deleteDoc(doc(as('hal'), 'trivia_rounds/hal_r1')));
+  await assertFails(getDoc(doc(as('hal'), 'streak_activity/hal_2026-11-18')));
+  await assertFails(setDoc(doc(as('hal'), 'streak_activity/hal_2026-11-19'), { userId: 'hal', quiz: true }));
+  await assertFails(updateDoc(doc(as('hal'), 'streak_activity/hal_2026-11-18'), { quiz: false }));
+});
 await t('the first-landmark bonus ledger is server-only; you can read your own', async () => {
   await seed((db) => setDoc(doc(db, 'landmark_bonuses/hal_osm-w435585913'), { userId: 'hal', landmarkId: 'osm-w435585913', points: 1000 }));
   await assertSucceeds(getDoc(doc(as('hal'), 'landmark_bonuses/hal_osm-w435585913')));
