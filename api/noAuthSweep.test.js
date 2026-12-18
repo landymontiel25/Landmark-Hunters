@@ -64,6 +64,7 @@ const ACCOUNT = [
   'push-test',
   'regional-leaderboard',
   'reputation-board',
+  'sign-out-everywhere',
   'tips',
 ];
 // Google-billed, signed out allowed on purpose (see the top of this file).
