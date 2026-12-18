@@ -3199,7 +3199,8 @@ button.header-streak {
   margin-bottom: 18px;
 }
 
-.itinerary-map .leaflet-container {
+.itinerary-map .leaflet-container,
+.itinerary-map-live .leaflet-container {
   height: 100%;
   width: 100%;
   background: var(--color-bg-raised);
@@ -3210,7 +3211,8 @@ button.header-streak {
    is the one thing that pops. The imagery has no per-road data to select
    and recolor individually; this is the closest real equivalent to
    "grey out everything but the way." */
-.itinerary-map.navigating .leaflet-tile-pane {
+/* On the map's own box (FullScreenMap.jsx), so it holds in full screen. */
+.itinerary-map-live.navigating .leaflet-tile-pane {
   filter: brightness(0.45) saturate(0.7);
   transition: filter 0.3s var(--ease);
 }

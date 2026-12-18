@@ -22,3 +22,14 @@ export function shouldZoomToStart(lastKey, start) {
 // The map refits to the route only until you've moved it yourself or it
 // has zoomed to a start you picked.
 export const autoFitAllowed = ({ userMoved, startZoomed }) => !userMoved && !startZoomed;
+
+// Tapping a stop in the plan's list (owner, 2026-12-16): the map flies to
+// that stop at street zoom and, like a pan of your own, nothing refits it
+// after. `focus` is { lat, lng, seq }: seq counts the taps, so a second tap
+// on the same row (after you've panned away) flies there again. Returns
+// the seq to fly for, or null when there's nothing new.
+export const STOP_ZOOM = START_ZOOM;
+export function shouldFocusStop(lastSeq, focus) {
+  if (!isPoint(focus) || focus.seq == null) return null;
+  return focus.seq !== lastSeq ? focus.seq : null;
+}

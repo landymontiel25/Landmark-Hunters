@@ -1375,6 +1375,11 @@ describe('Official Onboarding: Go Back on every step (guard)', () => {
     for (let i = 0; i < 100 && !ok(); i += 1) await act(() => new Promise((r) => setTimeout(r, 10)));
   };
   const MOCKS = ['../components/planBuilder/PlanMap', '../lib/landmarkRatings', '../components/LocationAutocomplete', '../components/LandmarkThumb', '../lib/smartSearch'];
+  // The start field's last props: Start Your Visit waits for a starting
+  // point (owner, 2026-12-16). A home in Philadelphia: an answer, but not a
+  // stop of the Miami trip, so the plan's stops stay the picks.
+  const startField = { last: null };
+  const giveStart = () => act(async () => startField.last?.onSelect({ primary: 'Home', lat: 39.9526, lng: -75.1652, how: 'tap' }));
   afterEach(() => {
     for (const m of MOCKS) vi.doUnmock(m);
   });
@@ -1382,7 +1387,12 @@ describe('Official Onboarding: Go Back on every step (guard)', () => {
     vi.doUnmock('../components/planBuilder/PlanBuilder');
     vi.doMock('../components/planBuilder/PlanMap', () => ({ default: ({ stops }) => <div className="plan-map">{stops.length} pins</div> }));
     vi.doMock('../lib/landmarkRatings', () => ({ LOOKUP_DELAY_MS: 0, RATING_PRIORITY: { page: 0, nextPage: 1, normal: 2 }, loadLandmarkRatings: async () => ({ google: null, googleNoRating: true }) }));
-    vi.doMock('../components/LocationAutocomplete', () => ({ default: (p) => <input id={p.id} name={p.name} value={p.value} onChange={(e) => p.onChange(e.target.value)} /> }));
+    vi.doMock('../components/LocationAutocomplete', () => ({
+      default: (p) => {
+        startField.last = p;
+        return <input id={p.id} name={p.name} value={p.value} onChange={(e) => p.onChange(e.target.value)} />;
+      },
+    }));
     vi.doMock('../components/LandmarkThumb', () => ({ default: ({ landmark }) => <span className="thumb">{landmark?.name}</span> }));
     vi.doMock('../lib/smartSearch', () => ({ useSmartCitySearch: () => ({ cities: [], loading: false }) }));
     const el = await render({ planner: false });
@@ -1411,7 +1421,10 @@ describe('Official Onboarding: Go Back on every step (guard)', () => {
       if (!checked(el).length) for (const b of [...el.querySelectorAll('.pb-pick-check')].slice(0, 2)) await click(b);
       await click(el.querySelector('.pb-next'));
       await settle();
-    } else if (id === 'route') await click(button(el, 'Start Your Visit'));
+    } else if (id === 'route') {
+      await giveStart();
+      await click(button(el, 'Start Your Visit'));
+    }
     else if (id === 'checkin') await click(button(el, 'Not there yet'));
     else if (id === 'commit') await click(next(el));
     else if (id === 'signup') {
@@ -1431,6 +1444,29 @@ describe('Official Onboarding: Go Back on every step (guard)', () => {
     else if (id === 'proPaywall') await click(button(el, 'Next step'));
     await settle();
   }
+
+  // Your First Trip's start gate (2026-12-16) and the first itinerary
+  // celebration (#1051): a blocked Start Your Visit starts nothing; once a
+  // starting point is in, the tap starts the visit and the celebration shows.
+  it('the real planner: Start Your Visit waits for a starting point, then the celebration shows over the check-in', async () => {
+    const { flowSteps } = await import('./officialOnboardingSteps');
+    STEPS = flowSteps({ withSignup: true, withProOffer: true, withProPush: true });
+    const el = await renderReal();
+    for (const id of ['intro', 'city', 'categories', 'reflect']) await forward(el, id);
+    expect(current(el)).toBe('route');
+    const start = () => button(el, 'Start Your Visit');
+    expect(start().getAttribute('aria-disabled')).toBe('true');
+    await click(start());
+    expect(current(el)).toBe('route');
+    expect(document.querySelector('[data-testid="first-itinerary-celebration"]')).toBeNull();
+    await giveStart();
+    expect(start().hasAttribute('aria-disabled')).toBe(false);
+    await click(start());
+    expect(current(el)).toBe('checkin');
+    await until(() => !!document.querySelector('[data-testid="first-itinerary-celebration"]'));
+    expect(document.querySelector('[data-testid="first-itinerary-celebration"]')).not.toBeNull();
+    expect(firestoreWrites).not.toHaveBeenCalled();
+  });
 
   it('walks every step and the end card: none on the first, every other one goes back to the step before and forward again', async () => {
     const { flowSteps } = await import('./officialOnboardingSteps');
@@ -1476,6 +1512,7 @@ describe('Official Onboarding: Go Back on every step (guard)', () => {
     await settle();
     const stops = planStops(el);
     expect(stops).toHaveLength(2);
+    await giveStart();
     await click(button(el, 'Start Your Visit'));
     expect(current(el)).toBe('checkin');
     await click(goBack(el));

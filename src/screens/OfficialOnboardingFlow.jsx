@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import PlanBuilder from '../components/planBuilder/PlanBuilder';
+import LandmarkThumb from '../components/LandmarkThumb';
 import { MaprLine } from '../components/NewUI';
 import { MaprBubble, MaprSays } from '../components/MaprTutorial';
 import OnboardingPitch from '../components/OnboardingPitch';
@@ -137,9 +138,77 @@ function Secondary({ children, onClick }) {
   );
 }
 
+// The summary's stops as cards (owner, 2026-12-16), like the Itinerary's
+// stop cards: each landmark its own card, its photo (LandmarkThumb: a
+// tinted tile while it loads or when there's none, never a blank one) with
+// the stop's number in its top-left corner, then the name and the time and
+// length, all inside one square. A start you entered is card 1, "Starting
+// point", on a tinted tile with a map pin instead of a photo. Two columns,
+// one at larger text sizes (where a card may grow taller), so nothing is
+// cut.
+function PinGlyph() {
+  return (
+    <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" fill="currentColor" />
+      <circle cx="12" cy="10" r="2.4" fill="var(--oof-surface)" />
+    </svg>
+  );
+}
+
+// The trip keeps a stop's first photo as `image`; LandmarkThumb reads
+// `images` (and looks up Google's photo when there's none or it fails).
+function StopPhoto({ stop }) {
+  const place = useMemo(() => ({ ...stop, images: stop.images || (stop.image ? [stop.image] : []) }), [stop]);
+  return <LandmarkThumb landmark={place} width="100%" height="100%" />;
+}
+
+function StopCards({ trip }) {
+  return (
+    <ol className="oof-cards" aria-label={trip.name}>
+      {planStops(trip).entries.map((e) => {
+        if (e.kind === 'start') {
+          return (
+            <li key={e.key} className="oof-card oof-card-start">
+              <span className="oof-card-photo oof-card-pin">
+                <PinGlyph />
+                <span className="oof-card-label">Starting point</span>
+              </span>
+              <span className="oof-card-num">{e.n}</span>
+              <span className="oof-card-text">
+                <span className="oof-stop-name">{e.name}</span>
+                <span className="oof-stop-meta">{trip.start.startLabel}</span>
+              </span>
+            </li>
+          );
+        }
+        const at = trip.schedule?.[e.index];
+        return (
+          <li key={e.key} className="oof-card">
+            <span className="oof-card-photo" aria-hidden="true">
+              <StopPhoto stop={e.stop} />
+            </span>
+            <span className="oof-card-num">{e.n}</span>
+            <span className="oof-card-text">
+              <span className="oof-stop-name">{e.stop.name}</span>
+              {at && (
+                <span className="oof-stop-meta">
+                  {at.startLabel} · {durationLabel(at.minutes)}
+                </span>
+              )}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 // Step 7: the trip, named and summed up. "We", never "I built". When the
 // city already had an itinerary, the stops went into it (trip.addedTo is
-// its name), so it says that instead of naming a new one.
+// its name), so it says that instead of naming a new one. Its cards can be
+// many, so where the flow runs full screen the step is one screen tall and
+// its body scrolls above Next, the way the planner's pick step does: the
+// fit-to-screen zoom never shrinks the cards.
 function Commit({ mode, trip, onNext, onBack }) {
   if (!trip) {
     return (
@@ -154,33 +223,17 @@ function Commit({ mode, trip, onNext, onBack }) {
   const city = cityName({ label: trip.cityLabel || '' });
   return (
     <div className="oof nav-clear oof-commit">
-      <p className="oof-label">Summary</p>
-      <h1 className="oof-title">{mode === 'real' && trip.addedTo ? trip.addedTo : trip.name}</h1>
-      <p className="oof-meta">{planSummary(trip)}</p>
-      <MaprLine>
-        {SAY.commit(city)}
-        {mode === 'real' ? ` ${trip.addedTo ? SAY.commitAdded(trip.addedTo) : SAY.commitSaved}` : ''}
-      </MaprLine>
-      {/* A start you entered is 1 here too, as on the plan (owner, 2026-12-14). */}
-      <ol className="oof-stops" aria-label={trip.name}>
-        {planStops(trip).entries.map((e) => (
-          <li key={e.key} className="oof-stop">
-            <span className="oof-stop-num">{e.n}</span>
-            <span className="oof-stop-text">
-              <span className="oof-stop-name">{e.kind === 'start' ? e.name : e.stop.name}</span>
-              {e.kind === 'start' ? (
-                <span className="oof-stop-meta">Starting point · {trip.start.startLabel}</span>
-              ) : (
-                trip.schedule?.[e.index] && (
-                  <span className="oof-stop-meta">
-                    {trip.schedule[e.index].startLabel} · {durationLabel(trip.schedule[e.index].minutes)}
-                  </span>
-                )
-              )}
-            </span>
-          </li>
-        ))}
-      </ol>
+      <div className="oof-commit-body">
+        <p className="oof-label">Summary</p>
+        <h1 className="oof-title">{mode === 'real' && trip.addedTo ? trip.addedTo : trip.name}</h1>
+        <p className="oof-meta">{planSummary(trip)}</p>
+        <MaprLine>
+          {SAY.commit(city)}
+          {mode === 'real' ? ` ${trip.addedTo ? SAY.commitAdded(trip.addedTo) : SAY.commitSaved}` : ''}
+        </MaprLine>
+        {/* A start you entered is 1 here too, as on the plan (owner, 2026-12-14). */}
+        <StopCards trip={trip} />
+      </div>
       <div className="oof-foot">
         <GoBackRow onBack={onBack}>
           <Primary onClick={() => onNext(null, 'Saw the summary')}>Next</Primary>
@@ -373,13 +426,22 @@ function LabDone({ result, onRestart, onSeeMap, onBack }) {
 // always there, so going full screen and back never remounts the step.
 // A step's sub-screens (the check-in's win, sign-up's tour) report
 // themselves (useFitPhase), so each is measured fresh and locked again.
-function FitStep({ watch, children }) {
+//
+// Except the steps that scroll instead (owner, 2026-12-16): Your First
+// Trip (route), whose map takes most of the screen and whose body scrolls
+// down to the stops, and the summary (commit), whose cards scroll above
+// Next. They're never zoomed: zoom stays 1 and they're laid out to the
+// room themselves (PlanBuilder.css, OfficialOnboardingFlow.css).
+export const NO_FIT_STEPS = ['route', 'commit'];
+export const fitsToScreen = (step) => !NO_FIT_STEPS.includes(step);
+
+function FitStep({ watch, enabled = true, children }) {
   const [phase, setPhase] = useState(null);
-  const { boxRef, probeRef, zoom } = useFitToScreen({ watch: `${watch}|${phase ?? ''}` });
+  const { boxRef, probeRef, zoom } = useFitToScreen({ enabled, watch: `${watch}|${phase ?? ''}` });
   return (
     <div className="oo-fit">
       <div ref={probeRef} className="oo-fit-probe" aria-hidden="true" />
-      <div ref={boxRef} className="oo-fit-box" data-fit-zoom={zoom}>
+      <div ref={boxRef} className="oo-fit-box" data-fit-zoom={zoom} data-fit-off={enabled ? undefined : ''}>
         <FitPhaseContext.Provider value={setPhase}>{children}</FitPhaseContext.Provider>
       </div>
     </div>
@@ -461,7 +523,7 @@ export default function OfficialOnboardingFlow(props) {
   // going (the phone gate) never remounts the step. With the logo, the
   // step's room (--oo-avail-h) is the screen less the logo's row.
   return (
-    <FitStep watch={props.step}>
+    <FitStep watch={props.step} enabled={fitsToScreen(props.step)}>
       {logo && <OnboardingLogo />}
       <div className={logo ? 'oo-step oo-step-logo' : 'oo-step'}>
         <FlowStep {...props} />

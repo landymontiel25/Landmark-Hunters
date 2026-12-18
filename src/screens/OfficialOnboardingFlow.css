@@ -75,14 +75,161 @@
   border: 1px solid var(--oof-line);
   background: var(--oof-surface);
 }
-.oof-map .leaflet-container {
+.oof-map-live .leaflet-container {
   height: 100%;
   width: 100%;
 }
-.oof-stops {
+/* The summary's stops as square cards (owner, 2026-12-16; Commit in
+   OfficialOnboardingFlow.jsx), like the Itinerary's stop cards: each stop
+   its own square on the page, a 1px hairline and 14px corners, no shadow.
+   The photo fills the top 60% of the square with the stop's number in its
+   top-left corner (ink with a white ring like the map's pins, so it reads
+   on any photo in both themes); the name (2 lines at most) and "9:00 AM ·
+   45 min" sit under it, inside the square. Two columns. At a larger text
+   size (the iPhone's Text Size, html.text-zoomed, or a browser zoom past
+   9.5rem a column) one column, and the card may grow taller than square so
+   nothing is cut. */
+.oof-cards {
   list-style: none;
-  margin: 8px 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(148px, 9.5rem), 1fr));
+  gap: 12px;
+  margin: 4px 0 0;
   padding: 0;
+}
+.oof-card {
+  position: relative;
+  display: grid;
+  grid-template-rows: 3fr 2fr;
+  aspect-ratio: 1 / 1;
+  min-width: 0;
+  border: 1px solid var(--oof-line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--oof-bg);
+}
+/* The photo's box shows a tint until the photo is in (and LandmarkThumb's
+   own tile is tinted when there's none), never white. */
+.oof-card-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--oof-surface);
+}
+.oof-card-photo:not(.oof-card-pin) > *,
+.oof-card-photo img {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  border-radius: 0 !important;
+  object-fit: cover;
+}
+/* The start: a tinted tile with a map pin and "Starting point", no photo. */
+.oof-card-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: var(--oof-surface);
+  color: var(--oof-text);
+}
+.oof-card-num {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+  background: #0a0a0a;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.oof-card-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 0;
+  min-width: 0;
+  padding: 6px 10px 8px;
+  overflow: hidden;
+}
+.oof-card-text .oof-stop-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.286;
+  overflow-wrap: anywhere;
+}
+.oof-card-text .oof-stop-meta {
+  font-size: 13px;
+  line-height: 1.385;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.oof-card-label {
+  font-size: 11px;
+  line-height: 1.273;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+/* Larger text: one column, and the card grows to fit its words. */
+html.text-zoomed .oof-cards {
+  grid-template-columns: 1fr;
+}
+html.text-zoomed .oof-card {
+  grid-template-rows: auto auto;
+  aspect-ratio: auto;
+}
+html.text-zoomed .oof-card-photo {
+  aspect-ratio: 16 / 9;
+}
+html.text-zoomed .oof-card-text {
+  overflow: visible;
+}
+html.text-zoomed .oof-card-text .oof-stop-name {
+  display: block;
+  -webkit-line-clamp: unset;
+}
+html.text-zoomed .oof-card-text .oof-stop-meta {
+  white-space: normal;
+}
+/* Where the flow runs full screen: the step is one screen tall and its
+   body scrolls above Next (so the fit-to-screen zoom never shrinks it). */
+body.onboarding-open .oof-commit,
+.oof-full .oof-commit {
+  display: flex;
+  flex-direction: column;
+  height: var(--oo-avail-h);
+  padding-bottom: 0;
+}
+body.onboarding-open .oof-commit-body,
+.oof-full .oof-commit-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+body.onboarding-open .oof-commit > .oof-foot,
+.oof-full .oof-commit > .oof-foot {
+  flex: none;
+  margin-top: 12px;
+  padding-bottom: 8px;
 }
 .oof-stop {
   display: flex;
@@ -90,41 +237,6 @@
   gap: 12px;
   min-height: 44px;
   padding: 12px 0;
-}
-.oof-stops .oof-stop + .oof-stop {
-  border-top: 1px solid var(--oof-line);
-}
-/* The summary's list (up to 12 stops) in compact rows, so it and Next fit
-   one screen: the name, then the time and length on the same line. The
-   rows aren't tappable, so they can be shorter than 44. */
-.oof-stops {
-  margin-top: 4px;
-}
-.oof-stops .oof-stop {
-  min-height: 0;
-  padding: 5px 0;
-  gap: 10px;
-}
-.oof-stops .oof-stop-num {
-  width: 22px;
-  height: 22px;
-  font-size: 12px;
-}
-.oof-stops .oof-stop-text {
-  flex-direction: row;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-.oof-stops .oof-stop-name {
-  flex: 1;
-  min-width: 0;
-  font-size: 15px;
-  line-height: 1.333;
-}
-.oof-stops .oof-stop-meta {
-  flex-shrink: 0;
-  white-space: nowrap;
 }
 .oof-stop-num {
   flex-shrink: 0;
@@ -380,22 +492,15 @@ body.onboarding-open .oof-fit > .nl-mapr + .oof-foot,
 .oof-full .oof-fit > .nl-mapr + .oof-foot {
   margin-top: 4px;
 }
-/* The first stop's map: 240 tall when there's room, down to 120. Leaflet
-   fills it from the corners, since a shrunk box has no definite height
-   for a percentage. */
+/* The first stop's map: 240 tall when there's room, down to 120. The
+   map's own box fills it from the corners (FullScreenMap.css), since a
+   shrunk box has no definite height for a percentage. */
 body.onboarding-open .oof-fit > .oof-map,
 .oof-full .oof-fit > .oof-map {
   position: relative;
   flex: 0 1 240px;
   height: auto;
   min-height: 120px;
-}
-body.onboarding-open .oof-fit > .oof-map .leaflet-container,
-.oof-full .oof-fit > .oof-map .leaflet-container {
-  position: absolute;
-  inset: 0;
-  height: auto;
-  width: auto;
 }
 
 /* Sign-up's three parts (the form, the tab tour, the closing photo) pass
@@ -532,20 +637,14 @@ body.onboarding-open .oof-signup .oo-hook-photo img,
   }
 }
 
-/* A short phone: the summary's title and spacing tighten so the most
-   stops show with Next. */
+/* A short phone: the summary's title and spacing tighten so more of the
+   cards show. */
 @media (max-height: 740px) {
-  .oof-stops ~ .oof-foot {
-    margin-top: 12px;
-  }
-  .oof-stops .oof-stop {
-    padding: 3px 0;
-  }
-  .oof-commit > .oof-label + .oof-title {
+  .oof-commit-body > .oof-label + .oof-title {
     font-size: 28px;
     line-height: 1.143;
   }
-  .oof-commit > .oof-label ~ .nl-mapr {
+  .oof-commit-body > .oof-label ~ .nl-mapr {
     margin: 12px 0;
     padding-top: 10px;
     padding-bottom: 10px;

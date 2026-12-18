@@ -84,7 +84,16 @@ vi.mock('react-leaflet', () => {
     TileLayer: Stub,
     Popup: Stub,
     CircleMarker: Stub,
-    useMap: () => ({ invalidateSize() {}, setView() {}, fitBounds() {} }),
+    // One map, for the full-screen test: its moves are recorded.
+    useMap: () =>
+      (h.map ||= {
+        invalidateSize() {},
+        setView: vi.fn(),
+        fitBounds: vi.fn(),
+        getCenter: () => ({ lat: 40.66, lng: -111.51 }),
+        getZoom: () => 12,
+        getSize: () => ({ x: 390, y: 480 }),
+      }),
     Polyline: ({ positions }) => {
       h.lines.push(positions);
       return null;
@@ -159,6 +168,34 @@ async function openMap() {
   const btn = $$('button').find((b) => b.textContent.trim() === 'Map' && b.classList.contains('tab-btn'));
   await act(async () => btn.click());
 }
+
+describe('Itinerary: the map full screen (owner, 2026-12-16)', () => {
+  it('opens the same map over the whole screen on every pin and the start, the page inert; Exit puts it back', async () => {
+    await render({ startingLocation: 'Waldorf Astoria Park City', startingCoords: WALDORF });
+    await openMap();
+    const slot = container.querySelector('.map-fs-slot.itinerary-map');
+    expect(slot.querySelector('.map-fs.itinerary-map-live')).not.toBeNull();
+    const pins = h.markers.length;
+    await act(async () => document.querySelector('.map-fs-enter').click());
+    const fs = document.querySelector('.map-fs.is-full');
+    expect(fs).not.toBeNull();
+    expect(slot.contains(fs)).toBe(false);
+    expect(fs.getAttribute('role')).toBe('dialog');
+    expect(container.getAttribute('aria-hidden')).toBe('true');
+    expect(container.hasAttribute('inert')).toBe(true);
+    const [bounds] = h.map.fitBounds.mock.calls.at(-1);
+    expect(bounds).toHaveLength(5);
+    expect(bounds[0]).toEqual([WALDORF.lat, WALDORF.lng]);
+    await act(async () => document.querySelector('.map-fs-exit').click());
+    expect(document.querySelector('.map-fs.is-full')).toBeNull();
+    expect(slot.querySelector('.map-fs')).not.toBeNull();
+    expect(container.hasAttribute('aria-hidden')).toBe(false);
+    expect(container.hasAttribute('inert')).toBe(false);
+    expect(h.map.setView).toHaveBeenLastCalledWith({ lat: 40.66, lng: -111.51 }, 12, { animate: false });
+    // The same map: no pin was made again.
+    expect(h.markers.length).toBe(pins);
+  }, 60000);
+});
 
 describe('Itinerary: a starting point you entered is stop 1', () => {
   it('Waldorf Astoria Park City is 1, the landmarks are 2 to 5, in the list, the header and the map', async () => {

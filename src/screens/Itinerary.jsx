@@ -46,6 +46,7 @@ import {
   googleMapsMultiStopLegs,
 } from '../lib/routing';
 import TurnByTurnPanel from '../components/TurnByTurnPanel';
+import FullScreenMap, { FullScreenView } from '../components/FullScreenMap';
 import DirectionsButton from '../components/DirectionsButton';
 import { useRatings } from '../lib/RatingsContext';
 import { useUnits, formatDistance } from '../lib/UnitsContext';
@@ -79,7 +80,7 @@ import { warmLazy, warmScreen } from '../lib/screenWarm';
 const ROUTE_BLUE = '#2b7fff';
 // Turn-by-turn's actual route, once directions are up -- distinct from the
 // plain blue planned-order line, which is just a preview, not live
-// directions. The map itself dims around it (.itinerary-map.navigating in
+// directions. The map itself dims around it (.itinerary-map-live.navigating in
 // theme.css) so it stands out; the satellite imagery has no per-road data
 // we could recolor individually, only what we draw ourselves.
 const NAV_ROUTE_GREEN = '#22c55e';
@@ -181,10 +182,17 @@ function ItineraryMap({ origin, entries, onDetails, onInApp, navPoints, navStopI
   const startFan = showOrigin && start ? fanned[0] : null;
   const stopFan = showOrigin && start ? fanned.slice(1) : fanned;
 
+  // Full screen (owner, 2026-12-16; FullScreenMap.jsx): the same map over
+  // the whole screen, opening on the whole route, every numbered pin and
+  // the start.
   return (
-    <div className={`itinerary-map ${navigating ? 'navigating' : ''}`}>
+    <FullScreenMap
+      className="itinerary-map"
+      hostClass={`itinerary-map-live${navigating ? ' navigating' : ''}`}
+    >
       <MapContainer center={linePoints[0] || [25.77, -80.19]} zoom={12} scrollWheelZoom style={{ height: '100%', width: '100%' }}>
         <FitRoute points={navigating ? navPoints : linePoints} />
+        <FullScreenView points={linePoints} />
         <TileLayer url={SAT_TILE.url} attribution={SAT_TILE.attribution} />
         {/* Transparent labels overlay, same as the Explore map: country names
             zoomed out, neighborhoods/streets up close, without leaving satellite. */}
@@ -270,7 +278,7 @@ function ItineraryMap({ origin, entries, onDetails, onInApp, navPoints, navStopI
           </Marker>
         ))}
       </MapContainer>
-    </div>
+    </FullScreenMap>
   );
 }
 

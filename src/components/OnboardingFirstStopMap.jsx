@@ -2,13 +2,16 @@ import { useEffect, useMemo, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Polyline, useMap } from 'react-leaflet';
 import L from '../lib/leafletGuards';
 import { FIT_ZOOM_EVENT } from '../lib/useFitToScreen';
+import FullScreenMap, { FullScreenView } from './FullScreenMap';
 import 'leaflet/dist/leaflet.css';
 
 // Onboarding's first check-in map (2026-12-06): the trip's stops as
 // numbered pins (the same pins as the planner's map, PlanMap.jsx), your
 // you-are-here dot when there's a fix, and the road route to stop 1 when
 // directions came back. Without a fix it's the map and the stops, nothing
-// missing.
+// missing. It has the trip maps' full-screen button (FullScreenMap.jsx,
+// owner 2026-12-16): the same map over the whole screen, every numbered
+// stop and you in view.
 
 // Satellite basemap with the place-labels overlay, as on the Itinerary.
 const SAT_TILE = {
@@ -104,10 +107,14 @@ export default function OnboardingFirstStopMap({ stops = [], origin = null, path
   const lng = origin?.lng;
   const here = useMemo(() => (Number.isFinite(lat) && Number.isFinite(lng) ? [lat, lng] : null), [lat, lng]);
   const label = first ? `Map of ${first.name}, your first stop${origin ? ', and where you are' : ''}` : 'Map';
+  // Full screen shows every stop, and you when there's a fix.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const all = useMemo(() => [...(here ? [here] : []), ...pins.map((p) => p.at)], [here, pins]);
   return (
-    <div className="oof-map" role="img" aria-label={label}>
+    <FullScreenMap className="oof-map" hostClass="oof-map-live" label={label}>
       <MapContainer center={frame[0] || [25.77, -80.19]} zoom={14} scrollWheelZoom={false} style={{ height: '100%', width: '100%' }}>
         <Frame points={frame} frameKey={frameKey} withUser={!!origin} steady={steady} />
+        <FullScreenView points={all} />
         <TileLayer url={SAT_TILE.url} attribution={SAT_TILE.attribution} />
         <TileLayer url={LABELS_TILE.url} attribution={LABELS_TILE.attribution} zIndex={650} />
         {line && (
@@ -121,6 +128,6 @@ export default function OnboardingFirstStopMap({ stops = [], origin = null, path
         ))}
         {here && <Marker position={here} icon={youIcon()} title="You are here" interactive={false} />}
       </MapContainer>
-    </div>
+    </FullScreenMap>
   );
 }

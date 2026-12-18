@@ -656,9 +656,68 @@ describe('Onboarding: the planner-first flow (real)', () => {
     expect(el.querySelector('.oof-title').textContent).toBe('Miami');
     expect(el.textContent).toContain("We built your Miami day around you. It's in your Itinerary, stop by stop.");
     expect(el.textContent).not.toMatch(/\bI built\b|Your Mapr Pick/);
-    expect([...el.querySelectorAll('.oof-stops .oof-stop-name')].map((n) => n.textContent)).toEqual(['Stop A', 'Stop B']);
-    expect(el.querySelector('.oof-stops .oof-stop-meta').textContent).toContain('9:00 AM');
+    expect([...el.querySelectorAll('.oof-cards .oof-stop-name')].map((n) => n.textContent)).toEqual(['Stop A', 'Stop B']);
+    expect(el.querySelector('.oof-cards .oof-stop-meta').textContent).toContain('9:00 AM');
     expect(lastStep()).toBe('commit');
+  });
+
+  // Owner, 2026-12-16: Your First Trip (route) and the summary (commit)
+  // scroll instead of being zoomed to fit. jsdom has no layout, so this
+  // checks the switch: their fit box is marked off (data-fit-off) and stays
+  // at zoom 1; every other step keeps the fit net.
+  it('Your First Trip and the summary are never fit-zoomed; the other steps keep the fit', async () => {
+    const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
+    // Imported after renderFlow, so it's the module the flow uses.
+    const { NO_FIT_STEPS, fitsToScreen } = await import('./OfficialOnboardingFlow.jsx');
+    expect(NO_FIT_STEPS).toEqual(['route', 'commit']);
+    for (const id of ['intro', 'city', 'categories', 'reflect', 'checkin', 'signup', 'home', 'heard']) expect(fitsToScreen(id), id).toBe(true);
+    const box = () => el.querySelector('.oo-fit-box');
+    expect(box().hasAttribute('data-fit-off')).toBe(false);
+    await click(button(el, 'PITCH NEXT'));
+    await click(button(el, 'PLAN categories'));
+    await click(button(el, 'PLAN pick'));
+    expect(box().hasAttribute('data-fit-off')).toBe(false);
+    await click(button(el, 'PLAN plan'));
+    expect(lastStep()).toBe('route');
+    expect(box().hasAttribute('data-fit-off')).toBe(true);
+    expect(box().dataset.fitZoom).toBe('1');
+    expect(box().style.zoom).toBe('');
+    await click(button(el, 'Start Your Visit'));
+    expect(box().hasAttribute('data-fit-off')).toBe(false);
+    await click(button(el, 'Not there yet'));
+    expect(lastStep()).toBe('commit');
+    expect(box().hasAttribute('data-fit-off')).toBe(true);
+    expect(box().dataset.fitZoom).toBe('1');
+  });
+
+  // Owner, 2026-12-16: the summary's stops as cards, like the Itinerary's.
+  it('the summary: a card per stop with its number, photo, time and length; a start you entered is card 1, "Starting point", on a pin tile', async () => {
+    plannerTrip.current = { ...TRIP, start: { name: 'My hotel', lat: 25.77, lng: -80.19, startLabel: '8:45 AM' } };
+    try {
+      const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
+      await toCheckin(el);
+      await click(button(el, 'Not there yet'));
+      const cards = [...el.querySelectorAll('.oof-cards > li.oof-card')];
+      expect(cards).toHaveLength(3);
+      expect(cards.map((c) => c.querySelector('.oof-card-num').textContent)).toEqual(['1', '2', '3']);
+      // The start: labeled, a pin, no photo.
+      expect(cards[0].classList.contains('oof-card-start')).toBe(true);
+      expect(cards[0].querySelector('.oof-card-label').textContent).toBe('Starting point');
+      expect(cards[0].querySelector('.oof-stop-name').textContent).toBe('My hotel');
+      expect(cards[0].querySelector('.oof-stop-meta').textContent).toBe('8:45 AM');
+      expect(cards[0].querySelector('.oof-card-pin svg')).not.toBeNull();
+      expect(cards[0].querySelector('.landmark-thumb')).toBeNull();
+      // Each landmark: its photo (LandmarkThumb, a tinted tile while there's
+      // none) beside its number, the name, then the time and length.
+      for (const [i, name, time] of [[1, 'Stop A', '9:00 AM · 45 min'], [2, 'Stop B', '10:00 AM · 1 h']]) {
+        const card = cards[i];
+        expect(card.querySelector('.oof-card-photo .landmark-thumb')).not.toBeNull();
+        expect(card.querySelector('.oof-stop-name').textContent).toBe(name);
+        expect(card.querySelector('.oof-stop-meta').textContent).toBe(time);
+      }
+    } finally {
+      plannerTrip.current = null;
+    }
   });
 
   it('a city that already has an itinerary gets the stops added to it, and the summary says so by its name', async () => {
@@ -2251,6 +2310,11 @@ describe('Onboarding: Go Back on every step (guard)', () => {
     for (let i = 0; i < 100 && !ok(); i += 1) await act(() => new Promise((r) => setTimeout(r, 10)));
   };
   const PLANNER_MOCKS = ['../components/planBuilder/PlanMap', '../lib/landmarkRatings', '../components/LocationAutocomplete', '../components/LandmarkThumb', '../lib/smartSearch'];
+  // The start field's last props: Start Your Visit waits for a starting
+  // point (owner, 2026-12-16). A home in Philadelphia: an answer, but not a
+  // stop of the Miami trip, so the plan's stops stay the picks.
+  const startField = { last: null };
+  const giveStart = () => act(async () => startField.last?.onSelect({ primary: 'Home', lat: 39.9526, lng: -75.1652, how: 'tap' }));
   afterEach(() => {
     for (const m of PLANNER_MOCKS) vi.doUnmock(m);
     mounts.planner = 0;
@@ -2260,7 +2324,12 @@ describe('Onboarding: Go Back on every step (guard)', () => {
   async function renderReal(opts) {
     vi.doMock('../components/planBuilder/PlanMap', () => ({ default: ({ stops }) => <div className="plan-map">{stops.length} pins</div> }));
     vi.doMock('../lib/landmarkRatings', () => ({ LOOKUP_DELAY_MS: 0, RATING_PRIORITY: { page: 0, nextPage: 1, normal: 2 }, loadLandmarkRatings: async () => ({ google: null, googleNoRating: true }) }));
-    vi.doMock('../components/LocationAutocomplete', () => ({ default: (p) => <input id={p.id} name={p.name} value={p.value} onChange={(e) => p.onChange(e.target.value)} /> }));
+    vi.doMock('../components/LocationAutocomplete', () => ({
+      default: (p) => {
+        startField.last = p;
+        return <input id={p.id} name={p.name} value={p.value} onChange={(e) => p.onChange(e.target.value)} />;
+      },
+    }));
     const el = await renderFlow({ ...opts, realPlanner: true });
     await settle();
     return el;
@@ -2280,7 +2349,10 @@ describe('Onboarding: Go Back on every step (guard)', () => {
       if (!checked(el).length) for (const b of [...el.querySelectorAll('.pb-pick-check')].slice(0, 2)) await click(b);
       await click(el.querySelector('.pb-next'));
       await settle();
-    } else if (id === 'route') await click(button(el, 'Start Your Visit'));
+    } else if (id === 'route') {
+      await giveStart();
+      await click(button(el, 'Start Your Visit'));
+    }
     else if (id === 'checkin') await click(button(el, 'Not there yet'));
     else if (id === 'commit') await click(button(el, 'Next'));
     else if (id === 'signup') {
@@ -2344,6 +2416,7 @@ describe('Onboarding: Go Back on every step (guard)', () => {
     await settle();
     const stops = planStops(el);
     expect(stops).toHaveLength(2);
+    await giveStart();
     await click(button(el, 'Start Your Visit'));
     expect(lastStep()).toBe('checkin');
     // From the check-in: the plan as it was, the same stops at the same times.

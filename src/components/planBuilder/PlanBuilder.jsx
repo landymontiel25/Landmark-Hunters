@@ -25,6 +25,8 @@ import { planMapChunk } from '../../lib/onboardingChunks';
 import { preloadCityCovers } from '../../data/cityCovers';
 import { useSteadyOrigin } from '../../lib/steadyPresence';
 import { legLabel } from '../../lib/travelModes';
+import { prefersReducedMotion } from '../../lib/fluidSpring';
+import { CURRENT_LOCATION_LABEL } from '../../lib/startSource';
 import { cityById } from '../../screens/officialOnboardingSteps';
 import {
   PLAN_CITIES,
@@ -72,15 +74,27 @@ import './PlanBuilder.css';
 // too), opposite Back. It quits at once; nothing is saved unless "Start Your
 // Visit" already handed the trip over.
 //
-// The plan's first stop is the pick nearest you (GeoContext's fix). With no
-// fix (denied or unavailable), or one more than 50 km from every pick, the
-// plan asks where you're starting from and orders from there; until then it
-// keeps the usual order. It never asks for location permission itself.
-// While the fix is still loading the question waits, but only for a few
-// seconds on the plan: an unanswered location prompt can keep it loading for
-// good. A near fix that lands later still wins unless you've picked a start.
+// The plan's first stop is the pick nearest you (GeoContext's fix), and with
+// no fix (denied or unavailable), or one more than 50 km from every pick,
+// it keeps the usual order. It never asks for location permission itself.
+// On Your First Trip (onboarding and the lab, not the Itinerary's +),
+// "Where are you starting from?" is always on the plan, and Start Your
+// Visit stays off until you've said (owner, 2026-12-16: "stays blocked
+// until the user has put where they are starting from"): a place picked
+// from the field's suggestions, "Use My Current Location" (with a fix near
+// the trip) or "Start at my first stop" (always, so no location and an
+// address search that finds nothing never strand you). A fix alone never
+// counts: it's a guess, not an answer. Off, the button says why under it
+// ("Pick an address from the list" when you typed one but didn't pick it);
+// a tap on it goes to the field.
 // A start you picked is stop 1 of the plan, in the list and on the map
-// (owner, 2026-12-14), and the stops count on from 2; the fix never is.
+// (owner, 2026-12-14), and the stops count on from 2. "Use My Current
+// Location" is where you are, as on the Itinerary (lib/startSource.js), and
+// "Start at my first stop" is stop 1's point: both order the stops from
+// there but are never a numbered stop, and the map doesn't zoom to them.
+//
+// A tap on a stop in the list flies the map to it (owner, 2026-12-16;
+// PlanMap's focusStop) and brings the map into view.
 
 // Leaflet only loads once someone reaches the plan. Onboarding (steady)
 // warms it as it opens, and a failed download shows its own "Try again" in
@@ -157,7 +171,12 @@ const NEXT_WHY = {
   pick: 'Pick at least one landmark to go on.',
 };
 
-// How long the plan waits on a loading fix before asking where you start.
+// Why Start Your Visit is off (owner, 2026-12-16).
+export const START_WHY = "Add where you're starting from to start your visit.";
+// ...when you typed an address but didn't pick one from the list.
+export const START_PICK_WHY = 'Pick an address from the list to start your visit.';
+// How long the Itinerary's plan waits on a loading fix before asking where
+// you start (Your First Trip always asks).
 const START_GRACE_MS = 4000;
 
 // The pick step (owner, 2026-12-16): every landmark for the city and the
@@ -188,6 +207,23 @@ const PICK_ORDER_LABELS = [
   { id: 'reviews', label: 'Reviews' },
 ];
 
+function PinIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+      <circle cx="12" cy="10" r="2.4" fill="currentColor" />
+    </svg>
+  );
+}
+
+function FlagIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M6 21V4M6 4h11l-2.5 4L17 12H6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 function ClearIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
@@ -216,6 +252,10 @@ export default function PlanBuilder({
 }) {
   const catalog = usePlacePacksVersion();
   const { coords, loading: locating } = useGeo();
+  // Your First Trip (onboarding and the Test tab's lab, owner 2026-12-16):
+  // the start gate, the big map that moves with two fingers. The
+  // Itinerary's + planner (mode 'itinerary') is as before.
+  const firstTrip = mode !== 'itinerary';
   const steps = withCheckin ? CHECKIN_STEPS : PLAN_STEPS;
   // Opened again with its earlier choices (initialState): as it was left,
   // on the step the host asks for. Never past the plan.
@@ -258,8 +298,11 @@ export default function PlanBuilder({
   // With no location: where you said you're starting from.
   const [startText, setStartText] = useState(() => kept?.startText || '');
   const [startFrom, setStartFrom] = useState(() => kept?.startFrom || null);
-  // The plan waited out the grace period with the fix still loading.
+  // The Itinerary's plan waited out the grace period with the fix still
+  // loading.
   const [waitedForFix, setWaitedForFix] = useState(false);
+  // The stop tapped in the plan's list, for the map: { key, lat, lng, seq }.
+  const [stopFocus, setStopFocus] = useState(null);
   // The trip "Start Your Visit" handed over, for the check-in step.
   const [started, setStarted] = useState(null);
   const stepId = steps[step];
@@ -426,6 +469,15 @@ export default function PlanBuilder({
   const from = steady ? keptFix : hasFix ? coords : null;
   const gpsLat = from ? roundCoord(from.lat) : null;
   const gpsLng = from ? roundCoord(from.lng) : null;
+  // "Use My Current Location" (where you were when you tapped it) and
+  // "Start at my first stop" (stop 1's point): the origin, never a
+  // numbered stop. A start you picked from the list: stop 1.
+  const hereStart = startFrom?.here ? startFrom : null;
+  const firstStopStart = startFrom?.firstStop ? startFrom : null;
+  const originStart = hereStart || firstStopStart;
+  const pickedStart = startFrom && !originStart ? startFrom : null;
+  const originLat = originStart ? originStart.lat : gpsLat;
+  const originLng = originStart ? originStart.lng : gpsLng;
   // A start you chose wins over the fix (and is stop 1); else where you
   // are; else none.
   const trip = useMemo(
@@ -437,19 +489,37 @@ export default function PlanBuilder({
             categoryIds,
             picks,
             startAt: startAt || nextStartTime(),
-            origin: gpsLat == null ? null : { lat: gpsLat, lng: gpsLng },
-            start: startFrom,
+            origin: originLat == null ? null : { lat: originLat, lng: originLng },
+            start: pickedStart,
           })
         : null,
-    [stepId, mode, city, categoryIds, picks, startAt, gpsLat, gpsLng, startFrom]
+    [stepId, mode, city, categoryIds, picks, startAt, originLat, originLng, pickedStart]
   );
+  // Start Your Visit waits for a starting point you gave (see the top).
+  // The Itinerary's planner: no gate, and the field shows with no fix (after
+  // a short wait on a loading one) and stays while you're using it.
+  const hasStart = !firstTrip || !!startFrom;
   useEffect(() => {
-    if (stepId !== 'plan' || !locating || hasFix || waitedForFix) return undefined;
+    if (firstTrip || stepId !== 'plan' || !locating || hasFix || waitedForFix) return undefined;
     const t = setTimeout(() => setWaitedForFix(true), START_GRACE_MS);
     return () => clearTimeout(t);
-  }, [stepId, locating, hasFix, waitedForFix]);
-  // Shown with no fix, and kept while you're using it.
-  const askStart = (!locating || waitedForFix) && (!hasFix || !!startFrom || startText !== '');
+  }, [firstTrip, stepId, locating, hasFix, waitedForFix]);
+  const askStart = firstTrip || ((!locating || waitedForFix) && (!hasFix || !!startFrom || startText !== ''));
+  const hereOn = !!hereStart;
+  // "Start at my first stop": always there on Your First Trip, so a failed
+  // or empty address search never leaves you stuck.
+  const useFirstStop = () => {
+    const s = trip?.stops?.[0];
+    if (!s || !Number.isFinite(s.lat) || !Number.isFinite(s.lng)) return;
+    setStartText(`Starting point: ${s.name}`);
+    setStartFrom({ name: s.name, lat: s.lat, lng: s.lng, firstStop: true });
+  };
+  const startWhy = hasStart ? '' : startText.trim() ? START_PICK_WHY : START_WHY;
+  const useHere = () => {
+    if (!from) return;
+    setStartText(CURRENT_LOCATION_LABEL);
+    setStartFrom({ name: CURRENT_LOCATION_LABEL, lat: from.lat, lng: from.lng, here: true });
+  };
 
   const chooseCity = (next) => {
     if (!next) return;
@@ -472,6 +542,13 @@ export default function PlanBuilder({
     setStep((s) => Math.min(s + 1, PLAN_STEPS.length - 1));
   };
   const startVisit = () => {
+    // Off: take them to the field that turns it on.
+    if (!hasStart) {
+      const input = rootRef.current?.querySelector('#pb-start');
+      input?.scrollIntoView?.({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+      input?.focus({ preventScroll: true });
+      return;
+    }
     onStart?.(trip);
     // The trip's saved: one success buzz, here for every host.
     hapticSuccess();
@@ -488,9 +565,75 @@ export default function PlanBuilder({
   // Go Back: the step before, or past the first one, the host's screen.
   const goBackBtn = onGoBack ? (step > 0 ? goBack : onGoBack) : null;
 
+  // A stop tapped in the list: the map flies to it and comes into view.
+  const showOnMap = (key, lat, lng) => {
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+    setStopFocus((cur) => ({ key, lat, lng, seq: (cur?.seq || 0) + 1 }));
+    rootRef.current?.querySelector('.pb-map')?.scrollIntoView?.({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  };
+
   const where = city?.label || '';
   const travelBy = trip?.travelMode;
   const numbered = planStops(trip);
+
+  // The plan's start field and map. Your First Trip puts the map first
+  // (right under the title), the Itinerary's planner the field first.
+  const startField = trip && askStart && (
+    <div className="pb-start">
+      <label className="pb-start-label" htmlFor="pb-start">
+        Where are you starting from?
+      </label>
+      <LocationAutocomplete
+        id="pb-start"
+        name="plan-start"
+        placeholder="An address, hotel or place"
+        value={startText}
+        regionId={city?.regions[0]}
+        onChange={(text) => {
+          setStartText(text);
+          setStartFrom(null);
+        }}
+        onSelect={(s) => {
+          if (!Number.isFinite(s?.lat) || !Number.isFinite(s?.lng)) return;
+          // Your First Trip counts only a start you chose: a tap or Enter
+          // on a suggestion, never the top row taken for you when the
+          // field loses focus (LocationAutocomplete's 'blur'), so typing
+          // alone never unblocks Start Your Visit.
+          if (firstTrip && s.how === 'blur') return;
+          setStartText(s.primary || '');
+          setStartFrom({ name: s.primary || 'Your starting point', lat: s.lat, lng: s.lng });
+        }}
+      />
+      {/* Your First Trip: "start from here" (with a fix near the
+          trip) and "Start at my first stop" (always, so a search
+          that finds nothing never strands you). */}
+      {firstTrip && (
+        <div className="pb-start-choices">
+          {from && (
+            <button type="button" className="pb-start-here pb-start-gps" aria-pressed={hereOn} onClick={useHere}>
+              <PinIcon />
+              Use My Current Location
+            </button>
+          )}
+          {trip.stops.length > 0 && (
+            <button type="button" className="pb-start-here pb-start-first" aria-pressed={!!firstStopStart} onClick={useFirstStop}>
+              <FlagIcon />
+              Start at my first stop
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+  const planMap = trip && (
+    steady ? (
+      <LoadPiece chunk={planMapChunk} boxClass="pb-map pb-map-loading" stops={trip.stops} start={trip.start} focusStart={pickedStart} focusStop={stopFocus} cooperative={firstTrip} />
+    ) : (
+      <Suspense fallback={<div className="pb-map pb-map-loading" aria-hidden="true" />}>
+        <PlanMap stops={trip.stops} start={trip.start} focusStart={pickedStart} focusStop={stopFocus} cooperative={firstTrip} />
+      </Suspense>
+    )
+  );
 
   return (
     <div className="pb" data-mode={mode} data-step={stepId} ref={rootRef}>
@@ -763,49 +906,39 @@ export default function PlanBuilder({
             <h1 className="pb-title" ref={titleRef} tabIndex={-1}>
               {mode === 'itinerary' ? `${where} trip` : 'Your First Trip'}
             </h1>
-            <p className="pb-where">{where}</p>
-            <p className="pb-summary">{planSummary(trip)}</p>
-            <MaprLine>{MAPR.plan}</MaprLine>
-            {askStart && (
-              <div className="pb-start">
-                <label className="pb-start-label" htmlFor="pb-start">
-                  Where are you starting from?
-                </label>
-                <LocationAutocomplete
-                  id="pb-start"
-                  name="plan-start"
-                  placeholder="An address, hotel or place"
-                  value={startText}
-                  regionId={city?.regions[0]}
-                  onChange={(text) => {
-                    setStartText(text);
-                    setStartFrom(null);
-                  }}
-                  onSelect={(s) => {
-                    if (!Number.isFinite(s?.lat) || !Number.isFinite(s?.lng)) return;
-                    setStartText(s.primary || '');
-                    setStartFrom({ name: s.primary || 'Your starting point', lat: s.lat, lng: s.lng });
-                  }}
-                />
-              </div>
-            )}
-            {steady ? (
-              <LoadPiece chunk={planMapChunk} boxClass="pb-map pb-map-loading" stops={trip.stops} start={trip.start} focusStart={startFrom} />
+            {firstTrip ? (
+              <>
+                {/* Your First Trip (owner, 2026-12-16): the map right under
+                    the title, filling most of the screen as it opens; then
+                    where you start, then the trip's summary and the stops. */}
+                {planMap}
+                {startField}
+                <p className="pb-where">{where}</p>
+                <p className="pb-summary">{planSummary(trip)}</p>
+                <MaprLine>{MAPR.plan}</MaprLine>
+              </>
             ) : (
-              <Suspense fallback={<div className="pb-map pb-map-loading" aria-hidden="true" />}>
-                <PlanMap stops={trip.stops} start={trip.start} focusStart={startFrom} />
-              </Suspense>
+              <>
+                <p className="pb-where">{where}</p>
+                <p className="pb-summary">{planSummary(trip)}</p>
+                <MaprLine>{MAPR.plan}</MaprLine>
+                {startField}
+                {planMap}
+              </>
             )}
             <ol className="pb-stops">
               {numbered.entries.map((e) => {
                 if (e.kind === 'start') {
                   return (
                     <li key={e.key} className="pb-stop pb-stop-start">
-                      <span className="pb-stop-num">{e.n}</span>
-                      <span className="pb-stop-text">
-                        <span className="pb-stop-name">{e.name}</span>
-                        <span className="pb-stop-time">Starting point · {trip.start.startLabel}</span>
-                      </span>
+                      <button type="button" className="pb-stop-go" onClick={() => showOnMap(e.key, e.lat, e.lng)}>
+                        <span className="pb-stop-num">{e.n}</span>
+                        <span className="pb-stop-text">
+                          <span className="pb-stop-name">{e.name}</span>
+                          <span className="pb-stop-time">Starting point · {trip.start.startLabel}</span>
+                          <span className="visually-hidden">, show on the map</span>
+                        </span>
+                      </button>
                     </li>
                   );
                 }
@@ -819,14 +952,17 @@ export default function PlanBuilder({
                       </li>
                     )}
                     <li className="pb-stop">
-                      <span className="pb-stop-num">{e.n}</span>
-                      <span className="pb-stop-text">
-                        <span className="pb-stop-name">{s.name}</span>
-                        <span className="pb-stop-time">
-                          {at.startLabel} · {durationLabel(at.minutes)}
+                      <button type="button" className="pb-stop-go" onClick={() => showOnMap(e.key, s.lat, s.lng)}>
+                        <span className="pb-stop-num">{e.n}</span>
+                        <span className="pb-stop-text">
+                          <span className="pb-stop-name">{s.name}</span>
+                          <span className="pb-stop-time">
+                            {at.startLabel} · {durationLabel(at.minutes)}
+                          </span>
+                          <GoogleRatingLine compact className="pb-stop-rating" {...lineFor(s)} />
+                          <span className="visually-hidden">, show on the map</span>
                         </span>
-                        <GoogleRatingLine compact className="pb-stop-rating" {...lineFor(s)} />
-                      </span>
+                      </button>
                     </li>
                   </Fragment>
                 );
@@ -860,10 +996,25 @@ export default function PlanBuilder({
       {stepId === 'plan' && trip && (
         <div className="pb-foot">
           <GoBackRow onBack={goBackBtn}>
-            <button type="button" className="pb-primary" onClick={startVisit}>
+            {/* aria-disabled, not disabled: it stays focusable, VoiceOver
+                reads why, and a tap goes to the start field. */}
+            <button
+              type="button"
+              className="pb-primary pb-start-visit"
+              aria-disabled={hasStart ? undefined : 'true'}
+              aria-describedby={hasStart ? undefined : 'pb-start-why'}
+              onClick={startVisit}
+            >
               Start Your Visit
             </button>
           </GoBackRow>
+          {/* Your First Trip: its line is always there, so the reason going
+              never moves the button. */}
+          {firstTrip && (
+            <ForwardReason id="pb-start-why" className="pb-start-why">
+              {startWhy}
+            </ForwardReason>
+          )}
         </div>
       )}
     </div>
