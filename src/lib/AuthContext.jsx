@@ -27,6 +27,7 @@ import { auth, firebaseEnabled } from './firebase';
 import { deleteAccountData, clearLocalAccountStorage, clearSensitiveLocalStorage } from './accountDeletion';
 import { recordReferralIfPending } from './referrals';
 import { touchLastActive } from './friends';
+import { signOutEverywhereOnServer } from './accountApi';
 import { recordOpenDay } from './openDays';
 import { markNewSignup } from './onboardingSave';
 import { cleanUpPushOnSignOut } from './pushSignOut';
@@ -461,11 +462,40 @@ export function AuthProvider({ children }) {
     await clearAllSpotlight();
   };
 
-  const changePassword = async (currentPassword, newPassword) => {
+  // "Sign out of all devices" (Settings, security audit attack 15): the
+  // server ends every sign-in, this one's too (api/sign-out-everywhere.js),
+  // then this device signs out like Sign Out. A failed server call throws
+  // and leaves this device signed in, so the person can try again.
+  const signOutEverywhere = async () => {
+    await signOutEverywhereOnServer();
+    await signOutUser();
+  };
+
+  // After a new password, every other device is signed out too: Firebase
+  // already ends other sessions' refresh tokens on a password change, and
+  // the server call makes our API refuse their unexpired ID tokens at once.
+  // That call ends this device's sign-in as well, so it signs back in with
+  // the new password (a second later: a token from the same second as the
+  // revoke could read as older). Answers { othersSignedOut }; the password
+  // change itself has already worked either way.
+  const changePassword = async (currentPassword, newPassword, { pauseMs = 1100 } = {}) => {
     const current = auth.currentUser;
     const cred = EmailAuthProvider.credential(current.email, currentPassword);
     await reauthenticateWithCredential(current, cred);
     await updatePassword(current, newPassword);
+    try {
+      await signOutEverywhereOnServer();
+    } catch {
+      return { othersSignedOut: false };
+    }
+    try {
+      await new Promise((r) => setTimeout(r, pauseMs));
+      await reauthenticateWithCredential(current, EmailAuthProvider.credential(current.email, newPassword));
+      await current.getIdToken(true);
+    } catch {
+      /* this device signs in again on its next launch */
+    }
+    return { othersSignedOut: true };
   };
 
   return (
@@ -485,6 +515,7 @@ export function AuthProvider({ children }) {
         resendVerification,
         refreshUser,
         signOutUser,
+        signOutEverywhere,
         deleteAccount,
         changePassword,
       }}

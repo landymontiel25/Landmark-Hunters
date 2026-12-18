@@ -86,7 +86,7 @@ function DraftRestoredNote({ onDiscard }) {
 export default function Settings() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, isGuest, firebaseEnabled, signOutUser, resendVerification, resetPassword, refreshUser, changePassword, deleteAccount } =
+  const { user, isGuest, firebaseEnabled, signOutUser, signOutEverywhere, resendVerification, resetPassword, refreshUser, changePassword, deleteAccount } =
     useAuth();
   const { myProfile, reload: reloadFriends } = useFriends();
   const { pref: themePref, theme, setPref: setThemePref } = useTheme();
@@ -205,6 +205,31 @@ export default function Settings() {
     } catch (err) {
       setDeleteMsg(err?.userMessage || authErrorMessage(err) || 'Could not delete your account.');
       setDeleteBusy(false);
+    }
+  };
+
+  // "Sign out of all devices" (security audit attack 15): a confirm step,
+  // then every sign-in ends, this one's too (AuthContext signOutEverywhere).
+  const [everywhereOpen, setEverywhereOpen] = useState(false);
+  const [everywhereBusy, setEverywhereBusy] = useState(false);
+  const [everywhereMsg, setEverywhereMsg] = useState(null);
+  const closeEverywhere = () => {
+    if (everywhereBusy) return;
+    setEverywhereOpen(false);
+    setEverywhereMsg(null);
+  };
+  const handleSignOutEverywhere = async () => {
+    if (everywhereBusy) return;
+    setEverywhereBusy(true);
+    setEverywhereMsg(null);
+    try {
+      await signOutEverywhere();
+      setEverywhereOpen(false);
+      navigate('/', { replace: true });
+    } catch (err) {
+      setEverywhereMsg(err?.userMessage || "Couldn't sign out of all devices. Try again.");
+    } finally {
+      setEverywhereBusy(false);
     }
   };
 
@@ -402,8 +427,13 @@ export default function Settings() {
     }
     setPasswordBusy(true);
     try {
-      await changePassword(currentPassword, newPassword);
-      setPasswordMsg('Password changed successfully.');
+      const out = await changePassword(currentPassword, newPassword);
+      // Every other device is signed out after a new password (attack 15).
+      setPasswordMsg(
+        out?.othersSignedOut === false
+          ? 'Password changed successfully. To be sure no other device is still signed in, use Sign out of all devices.'
+          : 'Password changed successfully. Every other device is signed out.'
+      );
       passwordTimerRef.current = setTimeout(() => {
         setChangePasswordOpen(false);
         setCurrentPassword('');
@@ -519,6 +549,13 @@ export default function Settings() {
                 onClick={sendResetLink}
               />
             )}
+            {!isGuest && (
+              <ButtonRow
+                title="Sign out of all devices"
+                detail="Every phone, tablet and computer, this one too. Use it if a device was lost or someone else might be signed in as you."
+                onClick={() => setEverywhereOpen(true)}
+              />
+            )}
           </SettingsGroup>
           <SettingsGroup
             label="Home Address"
@@ -562,6 +599,7 @@ export default function Settings() {
             {joined && <ValueRow title="Joined" value={joined} />}
             <ButtonRow title="Delete Account" destructive onClick={() => setDeleteOpen(true)} />
           </SettingsGroup>
+
         </SettingsSection>
       )}
 
@@ -838,6 +876,34 @@ export default function Settings() {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>,
+          document.body
+        )}
+      {everywhereOpen &&
+        createPortal(
+          <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && closeEverywhere()}>
+            <div className="modal-card" role="dialog" aria-modal="true" aria-labelledby="everywhere-title" onClick={(e) => e.stopPropagation()}>
+              <h3 id="everywhere-title" style={{ marginTop: 0 }}>
+                Sign out of all devices?
+              </h3>
+              <p className="screen-subtitle">
+                You'll be signed out on every phone, tablet and computer, this one too. To use the app again, sign in with
+                your password, Google or Apple.
+              </p>
+              {everywhereMsg && (
+                <p className="tag tag-error" role="alert" style={{ display: 'block', marginBottom: 12 }}>
+                  {everywhereMsg}
+                </p>
+              )}
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className="btn btn-primary btn-block" onClick={handleSignOutEverywhere} disabled={everywhereBusy}>
+                  {everywhereBusy ? 'Signing out…' : 'Sign out everywhere'}
+                </button>
+                <button type="button" className="btn btn-ghost btn-block" onClick={closeEverywhere} disabled={everywhereBusy}>
+                  Cancel
+                </button>
+              </div>
             </div>
           </div>,
           document.body
