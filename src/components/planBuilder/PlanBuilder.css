@@ -12,6 +12,8 @@
   --pb-gold-text: #8a6512;
   --pb-gold-ink: #1a1300;
   --pb-gold-soft: rgba(201, 151, 26, 0.12);
+  /* A required field left unfilled (design-language.md, Color). */
+  --pb-required: #d70015;
   --pb-ease: cubic-bezier(0.2, 0, 0, 1);
   position: relative;
   display: flex;
@@ -30,6 +32,7 @@ html[data-theme='dark'] .pb {
   --pb-gold: #d4a42a;
   --pb-gold-text: #e0b649;
   --pb-gold-soft: rgba(212, 164, 42, 0.16);
+  --pb-required: #ff6961;
 }
 
 /* ---------- Top bar: Back, progress, Close ---------- */
@@ -658,6 +661,36 @@ html[data-theme='dark'] .pb {
 .pb .pb-start .autocomplete-secondary,
 .pb .pb-start .autocomplete-item {
   color: var(--pb-text);
+}
+
+/* Your First Trip: the start is required, so the field reads as a
+   required web field left unfilled (a red ring, "Required" in red) until
+   a start is set; then the red fades out. A color change only, no shake,
+   so Reduce Motion keeps it as is. The ring is an inset shadow, so the
+   field never changes size. */
+.pb-start-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pb-start-req {
+  flex: none;
+  font-size: 13px;
+  line-height: 1.385;
+  font-weight: 600;
+  color: var(--pb-text);
+  transition: color 200ms var(--pb-ease);
+}
+.pb-start-missing .pb-start-req {
+  color: var(--pb-required);
+}
+.pb .pb-start-required .autocomplete > input {
+  box-shadow: inset 0 0 0 2px transparent;
+  transition: box-shadow 200ms var(--pb-ease);
+}
+.pb .pb-start-missing .autocomplete > input {
+  box-shadow: inset 0 0 0 2px var(--pb-required);
 }
 
 /* "Use My Current Location": an explicit start from the location fix

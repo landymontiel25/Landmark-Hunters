@@ -37,6 +37,21 @@ afterEach(() => {
 });
 
 describe('LocationAutocomplete', () => {
+  it('required, invalid and describedBy reach the input as aria; none set, none there', async () => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => root.render(<LocationAutocomplete id="start" value="" onChange={() => {}} onSelect={() => {}} required invalid describedBy="why" />));
+    const input = container.querySelector('input');
+    expect(input.getAttribute('aria-required')).toBe('true');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(input.getAttribute('aria-describedby')).toBe('why');
+    await act(async () => root.render(<LocationAutocomplete id="start" value="" onChange={() => {}} onSelect={() => {}} />));
+    expect(input.hasAttribute('aria-required')).toBe(false);
+    expect(input.hasAttribute('aria-invalid')).toBe(false);
+    expect(input.hasAttribute('aria-describedby')).toBe(false);
+  });
+
   it('keeps the last tapped suggestion when an earlier lookup finishes later', async () => {
     vi.useFakeTimers();
     const onSelect = vi.fn();

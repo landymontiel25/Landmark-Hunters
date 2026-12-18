@@ -515,6 +515,10 @@ export default function PlanBuilder({
     setStartFrom({ name: s.name, lat: s.lat, lng: s.lng, firstStop: true });
   };
   const startWhy = hasStart ? '' : startText.trim() ? START_PICK_WHY : START_WHY;
+  // Your First Trip: the field is required, and reads as a required web
+  // field left unfilled (red border, "Required" in red) until a start is
+  // set. Typed text that isn't a pick stays red.
+  const startMissing = firstTrip && !hasStart;
   const useHere = () => {
     if (!from) return;
     setStartText(CURRENT_LOCATION_LABEL);
@@ -579,16 +583,27 @@ export default function PlanBuilder({
   // The plan's start field and map. Your First Trip puts the map first
   // (right under the title), the Itinerary's planner the field first.
   const startField = trip && askStart && (
-    <div className="pb-start">
-      <label className="pb-start-label" htmlFor="pb-start">
-        Where are you starting from?
-      </label>
+    <div className={`pb-start${firstTrip ? ' pb-start-required' : ''}${startMissing ? ' pb-start-missing' : ''}`}>
+      <div className="pb-start-head">
+        <label className="pb-start-label" htmlFor="pb-start">
+          Where are you starting from?
+        </label>
+        {/* Seen, not read: the field says aria-required itself. */}
+        {firstTrip && (
+          <span className="pb-start-req" aria-hidden="true">
+            Required
+          </span>
+        )}
+      </div>
       <LocationAutocomplete
         id="pb-start"
         name="plan-start"
         placeholder="An address, hotel or place"
         value={startText}
         regionId={city?.regions[0]}
+        required={firstTrip}
+        invalid={startMissing}
+        describedBy={startMissing ? 'pb-start-why' : undefined}
         onChange={(text) => {
           setStartText(text);
           setStartFrom(null);

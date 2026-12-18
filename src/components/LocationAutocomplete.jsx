@@ -15,7 +15,10 @@ const NEAREST_METERS = 500;
 const SEARCH_FAILED = "Couldn't search addresses right now. Landmarks still show above.";
 const LOOKUP_FAILED = "Couldn't look up that address. Try again, or pick another result.";
 
-export default function LocationAutocomplete({ id, name, value, regionId, nearTo, onChange, onSelect, placeholder }) {
+// `required`, `invalid` and `describedBy` go on the input as
+// aria-required, aria-invalid and aria-describedby (a host's required
+// field, e.g. Your First Trip's start).
+export default function LocationAutocomplete({ id, name, value, regionId, nearTo, onChange, onSelect, placeholder, required, invalid, describedBy }) {
   const [suggestions, setSuggestions] = useState([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -160,6 +163,9 @@ export default function LocationAutocomplete({ id, name, value, regionId, nearTo
         autoComplete="street-address"
         enterKeyHint="search"
         placeholder={placeholder}
+        aria-required={required ? 'true' : undefined}
+        aria-invalid={invalid ? 'true' : undefined}
+        aria-describedby={describedBy || undefined}
         value={value}
         onChange={(e) => {
           pickSeqRef.current += 1;

@@ -140,6 +140,7 @@ only places older colors remain.
 | `--nui-gold-text` | `#8A6512` | Gold text under 18 pt (reads at 5:1 on white). |
 | `--nui-gold-ink` | `#1A1300` | Text on a gold fill. |
 | `--nui-gold-soft` | `rgba(201,151,26,0.12)` | Selected chip, Mapr line background. |
+| `--nui-required` | `#D70015` | Only a required field left unfilled: its ring and its "Required" label. 5.38:1 on white, 4.94:1 on `--nui-surface`. |
 
 ### Dark
 
@@ -155,6 +156,7 @@ only places older colors remain.
 | `--nui-gold-text` | `#E0B649` |
 | `--nui-gold-ink` | `#1A1300` |
 | `--nui-gold-soft` | `rgba(212,164,42,0.16)` |
+| `--nui-required` | `#FF6961` (7.45:1 on black, 6.53:1 on `--nui-surface`) |
 
 ### What gold means
 
@@ -166,6 +168,11 @@ Gold is spent on three things only, so that it always means something:
 
 Everything else is black, gray or white. If a screen has gold in a fourth
 place, take it out.
+
+The one red, `--nui-required`, is not an accent: it marks a required field
+left unfilled (a 2 px ring and a small "Required" beside its label) and
+goes away the moment the field is filled. A color change only, never a
+shake. First used on Your First Trip's start field (owner, 2026-12-18).
 
 ### Text on photos
 

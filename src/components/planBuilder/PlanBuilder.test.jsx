@@ -35,7 +35,17 @@ const auto = vi.hoisted(() => ({ last: null }));
 vi.mock('../LocationAutocomplete', () => ({
   default: (props) => {
     auto.last = props;
-    return <input id={props.id} name={props.name} value={props.value} onChange={(e) => props.onChange(e.target.value)} />;
+    return (
+      <input
+        id={props.id}
+        name={props.name}
+        value={props.value}
+        aria-required={props.required ? 'true' : undefined}
+        aria-invalid={props.invalid ? 'true' : undefined}
+        aria-describedby={props.describedBy || undefined}
+        onChange={(e) => props.onChange(e.target.value)}
+      />
+    );
   },
 }));
 // Google's answers (useListGoogleRatings looks the options up at once):
@@ -720,6 +730,88 @@ describe('PlanBuilder', () => {
     const trip = onStart.mock.calls[0][0];
     expect(trip.start).toBeNull();
     expect(trip.stops[0].name).toBe(first[0]);
+  });
+
+  // Item 18 (owner, 2026-12-18): the start field is required on Your First
+  // Trip and looks it (red ring, "Required" in red) until a start is set.
+  describe('Your First Trip: the start field reads as required until a start is set', () => {
+    const field = () => $('#pb-start');
+    const box = () => $('.pb-start');
+    const isRed = () => {
+      expect(box().classList.contains('pb-start-missing')).toBe(true);
+      expect(field().getAttribute('aria-required')).toBe('true');
+      expect(field().getAttribute('aria-invalid')).toBe('true');
+      expect(field().getAttribute('aria-describedby')).toBe('pb-start-why');
+      expect($('.pb-start-req').textContent).toBe('Required');
+    };
+    const isClear = () => {
+      expect(box().classList.contains('pb-start-missing')).toBe(false);
+      expect(box().classList.contains('pb-start-required')).toBe(true);
+      expect(field().getAttribute('aria-required')).toBe('true');
+      expect(field().hasAttribute('aria-invalid')).toBe(false);
+      expect(field().hasAttribute('aria-describedby')).toBe(false);
+    };
+
+    it('red when empty and with typed-not-picked text; clear after a pick, and red again on typing', async () => {
+      await render({ steady: true });
+      await toPlan();
+      isRed();
+      // The label stays the question; "Required" sits beside it, not in it.
+      expect($('label[for="pb-start"]').textContent).toBe('Where are you starting from?');
+      expect($('.pb-start-req').getAttribute('aria-hidden')).toBe('true');
+      await act(async () => auto.last.onChange('Bayside'));
+      isRed();
+      // The blur pick isn't a pick: still red.
+      await act(async () => auto.last.onSelect({ primary: 'Bayside Marketplace', lat: 25.778, lng: -80.186, how: 'blur' }));
+      isRed();
+      await giveStart({ primary: 'Bayside Marketplace', lat: 25.778, lng: -80.186, how: 'tap' });
+      isClear();
+      await act(async () => auto.last.onChange('Bayside M'));
+      isRed();
+    });
+
+    it('clear after "Use My Current Location"', async () => {
+      const { categoriesFor, planCityFor, recommendedLandmarks } = await import('../../lib/planBuilder');
+      const miami = planCityFor('miami');
+      const options = recommendedLandmarks(miami, [categoriesFor(miami)[0].id]);
+      geo.coords = { lat: options[1].lat, lng: options[1].lng, accuracy: 10 };
+      await render({ steady: true });
+      await toPlan();
+      isRed();
+      await click($('.pb-start-gps'));
+      isClear();
+    });
+
+    it('clear after "Start at my first stop"', async () => {
+      await render({ steady: true });
+      await toPlan();
+      isRed();
+      await click($('.pb-start-first'));
+      isClear();
+    });
+
+    it("the Itinerary's planner is never red or required", async () => {
+      await render({ mode: 'itinerary' });
+      await toPlan();
+      expect(box().classList.contains('pb-start-required')).toBe(false);
+      expect(box().classList.contains('pb-start-missing')).toBe(false);
+      expect($('.pb-start-req')).toBeNull();
+      expect(field().hasAttribute('aria-required')).toBe(false);
+      expect(field().hasAttribute('aria-invalid')).toBe(false);
+      expect(field().hasAttribute('aria-describedby')).toBe(false);
+      await act(async () => auto.last.onChange('Bayside'));
+      expect(box().classList.contains('pb-start-missing')).toBe(false);
+      expect(field().hasAttribute('aria-invalid')).toBe(false);
+    });
+
+    it('the red is a color change only (no shake), light and dark tokens set', () => {
+      const css = readFileSync('src/components/planBuilder/PlanBuilder.css', 'utf8');
+      expect(css).toMatch(/--pb-required: #d70015;/);
+      expect(css).toMatch(/--pb-required: #ff6961;/);
+      const at = css.indexOf('.pb .pb-start-missing .autocomplete > input {');
+      expect(css.slice(at, css.indexOf('}', at))).toMatch(/box-shadow: inset 0 0 0 2px var\(--pb-required\)/);
+      expect(css).not.toMatch(/pb-start[^{]*\{[^}]*animation/);
+    });
   });
 
   it("the Itinerary's planner has no \"Start at my first stop\"", async () => {
