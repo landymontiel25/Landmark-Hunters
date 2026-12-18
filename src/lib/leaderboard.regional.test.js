@@ -27,6 +27,18 @@ describe('regional leaderboard (added up by the server since Phase 2)', () => {
     expect(board.map((e) => [e.id, e.points])).toEqual([['a', 100]]);
     expect(Object.keys(board[0]).sort()).toEqual(['id', 'points', 'userId', 'userName']);
   });
+  it('never shows an email or phone number as a name (attack 13)', () => {
+    const now = Date.now();
+    const board = regionalBoard(
+      [
+        { userId: 'a', userName: 'ana@gmail.com', points: 10, createdAt: now },
+        { userId: 'b', userName: '+1 305 555 0100', points: 5, createdAt: now },
+        { userId: 'c', userName: 'Cleo', points: 1, createdAt: now },
+      ],
+      { period: 'yearly', nowMs: now, canSee: () => true }
+    );
+    expect(board.map((e) => e.userName)).toEqual(['Explorer', 'Explorer', 'Cleo']);
+  });
   it('the app asks the server with the region, period and its time zone', async () => {
     const fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({ entries: [{ id: 'a', userId: 'a', userName: 'A', points: 5 }] }) }));
     vi.stubGlobal('fetch', fetchMock);

@@ -15,7 +15,7 @@ vi.mock('firebase/firestore', () => ({
   }),
 }));
 
-import { createShare, shareDocFor, shareLink } from './sharedItinerary';
+import { createShare, isPrivateStart, shareDocFor, shareLink } from './sharedItinerary';
 
 beforeEach(() => {
   fs.added = [];
@@ -69,5 +69,40 @@ describe('createShare', () => {
     await expect(createShare({ title: 'T', regionId: 'miami', stops: [{ id: 'a' }] })).rejects.toThrow(/Sign in/);
     await expect(createShare({ ownerUid: 'ana', title: 'T', regionId: 'miami', stops: [] })).rejects.toThrow(/Add a stop/);
     expect(fs.added).toHaveLength(0);
+  });
+});
+
+// Security audit attack 13: a public link never carries your home or where
+// you are. Rules need name + lat + lng together, so the whole start goes.
+describe('a start at home or where you are is never shared', () => {
+  const base = { ownerUid: 'ana', title: 'T', regionId: 'miami', stops: [{ id: 'a', name: 'A' }] };
+  const HOME = { homeCoords: { lat: 25.76, lng: -80.19 }, homeAddress: '12 Palm Ave, Miami' };
+  const HOTEL = { name: 'Hotel Ocean', lat: 25.78, lng: -80.13 };
+
+  it('drops "Your Current Location" and GPS / home starts', () => {
+    expect(shareDocFor({ ...base, start: { name: 'Your Current Location', lat: 25.7, lng: -80.1 } }).start).toBeNull();
+    expect(shareDocFor({ ...base, start: { name: 'x', lat: 25.7, lng: -80.1, here: true } }).start).toBeNull();
+    expect(shareDocFor({ ...base, start: { ...HOTEL, source: 'gps' } }).start).toBeNull();
+    expect(shareDocFor({ ...base, start: { ...HOTEL, source: 'home' } }).start).toBeNull();
+  });
+
+  it('drops a start at your saved home (by its point or its address)', () => {
+    expect(shareDocFor({ ...base, home: HOME, start: { name: 'My place', lat: 25.7605, lng: -80.1905 } }).start).toBeNull();
+    expect(shareDocFor({ ...base, home: HOME, start: { name: ' 12 palm ave,  Miami ', lat: 1, lng: 1 } }).start).toBeNull();
+  });
+
+  it('drops a start where you are right now', () => {
+    expect(shareDocFor({ ...base, here: { lat: 25.7801, lng: -80.1301 }, start: HOTEL }).start).toBeNull();
+  });
+
+  it('keeps a named place away from home and from you', () => {
+    expect(shareDocFor({ ...base, home: HOME, here: { lat: 26.1, lng: -80.1 }, start: HOTEL }).start).toEqual(HOTEL);
+    expect(isPrivateStart(HOTEL, { home: HOME })).toBe(false);
+    expect(isPrivateStart(null)).toBe(false);
+  });
+
+  it('createShare writes no start for a home start', async () => {
+    await createShare({ ...base, home: HOME, start: { name: 'Home', lat: 25.76, lng: -80.19 } });
+    expect(fs.added[0].data.start).toBeNull();
   });
 });

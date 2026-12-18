@@ -145,6 +145,16 @@ describe('Itinerary: Share', () => {
     expect(createShare.mock.calls[0][0].start).toBeNull();
   });
 
+  it('hands your home and where you are to createShare, so a start there is left out (attack 13)', async () => {
+    h.friends = { ...h.friends, myProfile: { homeCoords: { lat: 40.4, lng: -3.7 }, homeAddress: '1 Calle Mayor' } };
+    const el = await render({ byRegion: { madrid: ['palacio-real-de-madrid'] }, startsByRegion: { madrid: HOTEL } });
+    await act(async () => shareButton(el).click());
+    const arg = createShare.mock.calls[0][0];
+    expect(arg.home).toEqual({ homeCoords: { lat: 40.4, lng: -3.7 }, homeAddress: '1 Calle Mayor' });
+    expect(arg.here).toEqual({ lat: 40.45, lng: -3.69 });
+    h.friends = { ...h.friends, myProfile: null };
+  });
+
   it('guest: shares the stops as text, makes no link and says to sign in', async () => {
     h.checkIn = { ...h.checkIn, user: h.guest };
     h.auth = { ...h.auth, user: h.guest };
