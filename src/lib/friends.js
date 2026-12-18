@@ -16,7 +16,7 @@ import {
   serverTimestamp,
   onSnapshot,
 } from 'firebase/firestore';
-import { db } from './firebase';
+import { auth, db } from './firebase';
 import { settleWrite } from './offlineWrite';
 import { syncMyReviewVisibility } from './reviews';
 import { HOMETOWN_SHOWN_FIELD } from './hometownTrigger';
@@ -153,10 +153,35 @@ export async function findAdminUid(adminEmail) {
   return (await findUserByEmail(adminEmail))?.uid || null;
 }
 
+// Signed in as someone other than `uid`? A test's firebase mock may have no
+// `auth`, so reading it can throw: then nobody is signed in.
+function isOtherUser(uid) {
+  try {
+    return auth?.currentUser?.uid !== uid;
+  } catch {
+    return true;
+  }
+}
+
+// Another user's users/{uid} that the rules refuse to show: a pre-split
+// profile still holding their email, home or last location (until their own
+// app moves those to private/main, or the nightly privateProfileBackfill
+// does). Reads as "no profile" (null) on every friend / follow / profile
+// screen instead of an error. Your own doc never hits this.
+function othersProfileDenied(uid, e) {
+  return e?.code === 'permission-denied' && isOtherUser(uid);
+}
+
 export async function getUserProfile(uid) {
   if (!db || !uid) return null;
   const ref = doc(db, 'users', uid);
-  let snap = await getDoc(ref);
+  let snap;
+  try {
+    snap = await getDoc(ref);
+  } catch (e) {
+    if (othersProfileDenied(uid, e)) return null;
+    throw e;
+  }
   // A fresh session writes to this doc at sign-in (touchLastActive,
   // upsertUserProfile) before the first read lands. With nothing cached yet,
   // getDoc then answers from those pending local merges alone -- a 5-field
@@ -276,7 +301,14 @@ export async function findUserByUsername(rawName) {
   if (!username) return null;
   const unameSnap = await getDoc(doc(db, 'usernames', username));
   if (!unameSnap.exists()) return null;
-  const userSnap = await getDoc(doc(db, 'users', unameSnap.data().uid));
+  const otherUid = unameSnap.data().uid;
+  let userSnap;
+  try {
+    userSnap = await getDoc(doc(db, 'users', otherUid));
+  } catch (e) {
+    if (othersProfileDenied(otherUid, e)) return null;
+    throw e;
+  }
   return userSnap.exists() ? userSnap.data() : null;
 }
 
@@ -503,8 +535,15 @@ export async function findUserByEmail(email) {
   if (!db) return null;
   const e = (email || '').trim().toLowerCase();
   if (!e) return null;
-  const snap = await getDocs(query(collection(db, 'users'), where('email', '==', e)));
-  return snap.docs[0]?.data() || null;
+  // The rules refuse this query now (users docs still holding an email
+  // can't be read by others), so it only answers null. Kept for
+  // findAdminUid's old fallback until that goes.
+  try {
+    const snap = await getDocs(query(collection(db, 'users'), where('email', '==', e)));
+    return snap.docs[0]?.data() || null;
+  } catch {
+    return null;
+  }
 }
 
 // Have I already sent toUid a request? A direct getDoc on the deterministic

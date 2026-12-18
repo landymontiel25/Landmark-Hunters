@@ -345,7 +345,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   const [addSheetKey, reopenAddSheet] = useReopenKey();
   const { coords } = useGeo();
   const { user, firebaseEnabled, claimedMap, checkingIn, checkIn } = useCheckIn();
-  const { myUsername } = useFriends();
+  const { myUsername, myProfile } = useFriends();
   const { units } = useUnits();
   const { myPhotos } = useMyPhotos();
   const navigate = useNavigate();
@@ -974,6 +974,9 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
       regionId: region.id,
       stops: displayRoute.map((s) => ({ id: s.id, name: s.name, external: !!s.external })),
       start: trip.startsByRegion?.[region.id] || null,
+      // A start at your home or where you are now is left out (isPrivateStart).
+      home: myProfile ? { homeCoords: myProfile.homeCoords || null, homeAddress: myProfile.homeAddress || null } : null,
+      here: coords || null,
     });
     return buildItineraryLink(shareId);
   };

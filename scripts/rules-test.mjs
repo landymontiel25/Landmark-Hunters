@@ -63,7 +63,11 @@ await seed(async (db) => {
   await setDoc(doc(db, 'users/alice'), { uid: 'alice', username: 'alice', email: 'alice@x.com', homeAddress: '1 Main', homeCoords: { lat: 1, lng: 2 }, pushTokens: { tok: { platform: 'ios' } } });
   await setDoc(doc(db, 'users/bob'), { uid: 'bob', username: 'bob' });
 });
-await t('another user can read a public profile', () => assertSucceeds(getDoc(doc(as('bob'), 'users/alice'))));
+await t('another user can read a public profile', () => assertSucceeds(getDoc(doc(as('alice'), 'users/bob'))));
+// alice is a pre-split account (email + home still on the public doc):
+// nobody else may read it until it's migrated (attack 13, 2026-12-18).
+await t('another user cannot read a pre-split profile that still holds email/home', () => assertFails(getDoc(doc(as('bob'), 'users/alice'))));
+await t('the owner still reads their own pre-split profile', () => assertSucceeds(getDoc(doc(as('alice'), 'users/alice'))));
 await t('signed out cannot read users', () => assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'users/alice'))));
 await t('owner reads + writes own private doc', async () => {
   const db = as('alice');
@@ -2766,6 +2770,143 @@ console.log('shared_itineraries: public read, owner-only write, pinned shape');
     await assertSucceeds(setDoc(doc(as('sia'), 'shared_itineraries/ok50'), share('sia', { stopIds: Array(50).fill('a'), stopNames: Array(50).fill('A') })));
   });
 }
+
+// Security audit attack 13 (2026-12-18): what a stranger (a normal signed-in
+// account), a guest and a signed-out visitor can read about someone else.
+// The table in docs/open-work.md ("Data exposure: who can read what") lists
+// these results.
+console.log('attack 13: other users\' data');
+await reset();
+const ATTACK13_LEGACY = { email: 'v@x.com', homeAddress: '1 Main', homeCoords: { lat: 1, lng: 2 }, lastKnownLocation: { lat: 1, lng: 2 } };
+await seed(async (db) => {
+  await setDoc(doc(db, 'users/victim'), { uid: 'victim', username: 'victim' });
+  await setDoc(doc(db, 'users/victim/private/main'), { email: 'v@x.com', homeAddress: '1 Main', homeCoords: { lat: 1, lng: 2 }, lastKnownLocation: { lat: 1, lng: 2 }, pushTokens: { t: { platform: 'ios' } } });
+  await setDoc(doc(db, 'users/victim/place_scores/p1'), { score: 1 });
+  await setDoc(doc(db, 'users/victim/favorites/f1'), { landmarkId: 'p1' });
+  await setDoc(doc(db, 'users/victim/my_reports/r1'), { kind: 'x' });
+  await setDoc(doc(db, 'users/victim/taste_history/h1'), { at: 1 });
+  await setDoc(doc(db, 'users/victim/open_days/2026-12-01'), { n: 1 });
+  for (const [field, value] of Object.entries(ATTACK13_LEGACY)) {
+    await setDoc(doc(db, `users/legacy_${field}`), { uid: `legacy_${field}`, username: `l${field.toLowerCase()}`, [field]: value });
+  }
+  await setDoc(doc(db, 'mapr_chats/c1'), { ownerUid: 'victim', memberUids: ['victim'], messages: [] });
+  await setDoc(doc(db, 'mapr_projects/pr1'), { ownerUid: 'victim', memberUids: ['victim'] });
+  await setDoc(doc(db, 'entitlements/victim'), { pro: true });
+  await setDoc(doc(db, 'mapr_taste/victim'), { tags: {} });
+  await setDoc(doc(db, 'mapr_user_models/victim'), { v: 1 });
+  await setDoc(doc(db, 'mapr_neighbors/victim'), { list: [] });
+  await setDoc(doc(db, 'notifications/n1'), { uid: 'victim', type: 'x' });
+  await setDoc(doc(db, 'notify_gates/victim'), { count: 1 });
+  await setDoc(doc(db, 'checkin_payouts/victim'), { total: 1 });
+  await setDoc(doc(db, 'onboarding_payouts/victim'), { at: 1 });
+  await setDoc(doc(db, 'first_itinerary_bonuses/victim'), { at: 1 });
+  await setDoc(doc(db, 'referral_stats/victim'), { joined: 1 });
+  await setDoc(doc(db, 'photo_bonuses/victim_p1'), { userId: 'victim' });
+  await setDoc(doc(db, 'itinerary_bonuses/victim_i1'), { userId: 'victim' });
+  await setDoc(doc(db, 'landmark_bonuses/victim_l1'), { userId: 'victim' });
+  await setDoc(doc(db, 'mission_answers/victim_p1'), { userId: 'victim' });
+  await setDoc(doc(db, 'streak_day_payouts/victim_d1'), { userId: 'victim' });
+  await setDoc(doc(db, 'referral_phones/h1'), { uid: 'victim' });
+  await setDoc(doc(db, 'planning_events/e1'), { userId: 'victim' });
+  await setDoc(doc(db, 'recommendation_log/r1'), { userId: 'victim' });
+  await setDoc(doc(db, 'admin_settings/victim'), { adminMode: true });
+  await setDoc(doc(db, 'ai_errors/a1'), { msg: 'x' });
+  await setDoc(doc(db, 'mapr_metrics/2026-12-01'), { n: 1 });
+  await setDoc(doc(db, 'growth_metrics/g1'), { n: 1 });
+  await setDoc(doc(db, 'app_metrics/m1'), { n: 1 });
+  await setDoc(doc(db, 'dashboard_access/admins'), { emails: ['owner@x.com'] });
+  await setDoc(doc(db, 'presence_state/victim'), { at: 1 });
+  await setDoc(doc(db, 'follow_log/victim'), { n: 1 });
+  await setDoc(doc(db, 'alert_log/victim'), { n: 1 });
+});
+const ATTACK13_PRIVATE_PATHS = [
+  'users/victim/private/main',
+  'users/victim/place_scores/p1',
+  'users/victim/favorites/f1',
+  'users/victim/my_reports/r1',
+  'users/victim/taste_history/h1',
+  'users/victim/open_days/2026-12-01',
+  'mapr_chats/c1',
+  'mapr_projects/pr1',
+  'entitlements/victim',
+  'mapr_taste/victim',
+  'mapr_user_models/victim',
+  'mapr_neighbors/victim',
+  'notifications/n1',
+  'notify_gates/victim',
+  'checkin_payouts/victim',
+  'onboarding_payouts/victim',
+  'first_itinerary_bonuses/victim',
+  'referral_stats/victim',
+  'photo_bonuses/victim_p1',
+  'itinerary_bonuses/victim_i1',
+  'landmark_bonuses/victim_l1',
+  'mission_answers/victim_p1',
+  'streak_day_payouts/victim_d1',
+  'referral_phones/h1',
+  'planning_events/e1',
+  'recommendation_log/r1',
+  'admin_settings/victim',
+  'ai_errors/a1',
+  'mapr_metrics/2026-12-01',
+  'growth_metrics/g1',
+  'app_metrics/m1',
+  'dashboard_access/admins',
+  'presence_state/victim',
+  'follow_log/victim',
+  'alert_log/victim',
+];
+const attack13Readers = {
+  stranger: () => as('stranger'),
+  'test user (unverified email)': () => as('tester', { email: 'tester@x.com', email_verified: false }),
+  guest: () => as('gst13', { firebase: { sign_in_provider: 'anonymous' } }),
+  'signed out': () => env.unauthenticatedContext().firestore(),
+};
+for (const [who, ctx] of Object.entries(attack13Readers)) {
+  await t(`${who} cannot read another user's private docs, chats, entitlements, ledgers or admin collections`, async () => {
+    for (const path of ATTACK13_PRIVATE_PATHS) {
+      try {
+        await assertFails(getDoc(doc(ctx(), path)));
+      } catch (e) {
+        throw new Error(`${path}: ${e.message}`);
+      }
+    }
+  });
+  await t(`${who} cannot list another user's chats, notifications or ledgers`, async () => {
+    const db = ctx();
+    await assertFails(getDocs(query(collection(db, 'mapr_chats'), where('memberUids', 'array-contains', 'victim'))));
+    await assertFails(getDocs(query(collection(db, 'notifications'), where('uid', '==', 'victim'))));
+    await assertFails(getDocs(query(collection(db, 'photo_bonuses'), where('userId', '==', 'victim'))));
+    await assertFails(getDocs(collection(db, 'entitlements')));
+  });
+  await t(`${who} cannot read a pre-split users doc holding any of email/homeAddress/homeCoords/lastKnownLocation`, async () => {
+    for (const field of Object.keys(ATTACK13_LEGACY)) await assertFails(getDoc(doc(ctx(), `users/legacy_${field}`)));
+  });
+  await t(`${who} cannot find a user by email (users list query)`, () =>
+    assertFails(getDocs(query(collection(ctx(), 'users'), where('email', '==', 'legacy@x.com')))));
+}
+await t('signed out cannot read even a clean users doc', () => assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'users/victim'))));
+await t('a stranger and a guest can still read a clean (migrated) users doc', async () => {
+  await assertSucceeds(getDoc(doc(as('stranger'), 'users/victim')));
+  await assertSucceeds(getDoc(doc(attack13Readers.guest(), 'users/victim')));
+});
+await t('a users doc that does not exist reads as missing, not refused', () => assertSucceeds(getDoc(doc(as('stranger'), 'users/nobody'))));
+await t('each legacy owner still reads their own doc', async () => {
+  for (const field of Object.keys(ATTACK13_LEGACY)) await assertSucceeds(getDoc(doc(as(`legacy_${field}`), `users/legacy_${field}`)));
+});
+await t('the owner reads their own private docs, chat and entitlement', async () => {
+  const me = as('victim');
+  for (const path of ['users/victim/private/main', 'mapr_chats/c1', 'entitlements/victim', 'checkin_payouts/victim', 'notifications/n1']) {
+    await assertSucceeds(getDoc(doc(me, path)));
+  }
+});
+await t('signed out can read a shared itinerary by its link (by design), but not list them', async () => {
+  await seed((db) => setDoc(doc(db, 'shared_itineraries/s13'), { ownerUid: 'victim', title: 'Miami', regionId: 'miami', stopIds: ['a'], stopNames: ['A'], start: null, createdAt: Timestamp.fromMillis(1795000000000) }));
+  const anon = env.unauthenticatedContext().firestore();
+  await assertSucceeds(getDoc(doc(anon, 'shared_itineraries/s13')));
+  await assertFails(getDocs(collection(anon, 'shared_itineraries')));
+  await assertFails(getDocs(query(collection(as('stranger'), 'shared_itineraries'), where('ownerUid', '==', 'victim'))));
+});
 
 await env.cleanup();
 console.log(failed ? `\n${failed} FAILED` : '\nall passed');

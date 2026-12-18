@@ -321,6 +321,94 @@ this PR:**
    90%, 100%. An alert doesn't stop spending; it tells the owner fast.
 5. While testing, use Firebase's test phone numbers (same Settings tab,
    "Phone numbers for testing"): no real text, no charge.
+## Data exposure: who can read what about other people (2026-12-18, security audit attack 13, rules NOT run locally)
+
+**What was open:** `users/{uid}` is readable by any signed-in account,
+guests included (`firestore.rules`). Old accounts may still hold `email`,
+`homeAddress`, `homeCoords` or `lastKnownLocation` on that public doc until
+their own app moves them (`migratePrivateProfile`, friends.js) or the
+nightly `privateProfileBackfill` does (it did 400 a night). And
+`shared_itineraries` are readable by anyone with the link, no sign-in, and
+could carry `start {name, lat, lng}`.
+
+**Done in this PR:**
+
+- **Rules:** `users/{uid}` `get` by anyone but the owner is refused while
+  the doc has any of `email`, `homeAddress`, `homeCoords`,
+  `lastKnownLocation` (`legacyPrivateFields`). Rules can't hide single
+  fields, so the whole doc is refused until it's migrated. The owner always
+  reads their own; a missing doc still reads as missing. `list` queries by
+  others are refused too (they can't prove the keys are absent); the app ran
+  one, `findUserByEmail` (the old admin lookup), which now answers null.
+- **The app handles the refusal:** `getUserProfile` and
+  `findUserByUsername` (friends.js) read a refused OTHER user's profile as
+  `null` ("no profile"), so FriendProfile, FriendCheckins, FriendCities,
+  FollowsPanel, FollowButton, FriendPopoverName, FriendsStrip and the
+  leaderboard show "This user" / skip it instead of an error. `listFriends`
+  already used `allSettled` and keeps the stored name. Your own doc still
+  throws on a refusal (callers retry).
+- **Backfill:** 2000 a night (was 400), 25 at a time, stopping at a 25 s
+  time budget in the nightly job (it shares 60 s); what's left goes the next
+  night. On demand: `POST /api/admin-jobs { action:
+  'private-profile-backfill' }` (45 s budget, counts only). Owner step: run
+  it a few times from the dashboard until `checked` is 0, then the rules
+  guard stops refusing anyone.
+- **Shared itineraries:** `shareDocFor` drops the start when it is your
+  current location ("Your Current Location", a GPS or home start), within
+  250 m of your saved home, its name is your home address, or within 250 m
+  of where you are right now (Itinerary passes `myProfile` home and the live
+  fix). The rules need name + lat + lng together, so the whole start goes;
+  a named place you picked (a hotel) is still shared. Old links already
+  written are unchanged.
+- **API names:** `api/_lib/publicName.js`: a name shown to others that looks
+  like an email or a phone number reads as "Explorer" (or "A verified
+  visitor"). Old accounts' names could be their whole email, and check-ins
+  and tips copied it.
+
+**What each API route returns about other users:**
+
+| Route | Fields about other users | Email / phone / location? |
+| --- | --- | --- |
+| `GET /api/regional-leaderboard` | `id`, `userId`, `userName`, `points` (only people the viewer may see: self, friends, public profiles, no block) | None. `userName` now through `publicName`. |
+| `GET /api/feed` | tip `authorUid`, `authorName`, tip `text`, `why` (a label like "Taste match: High", "your friend") | None. `authorName` now through `publicName`. Tip text is what the author wrote publicly. |
+| `GET /api/community` | per place `finder: { uid, name, relation, match (a label), levelLabel? }`, `likeYou`, `finders` count, `lift` | None. `name` now through `publicName`. |
+| `POST /api/friend-profile` | `solo-streak`: `count`, `lastCompletedDay`, `frozenDays` (friends only, public profiles only); `unfriend`: `{ ok }` | None. |
+| `POST /api/admin-jobs` (owner's dashboard only, shared secret) | `tips-queue`: `authorUid`, `authorName`, tip text, report reasons (never who reported); `landmarks-queue`: `createdBy` uid and the place's own `lat`/`lng`; every other action: counts only | No email or phone. The landmark lat/lng is the submitted place, not a person. Owner-only, so left as is. |
+
+**Rules tests (`scripts/rules-test.mjs`, "attack 13: other users' data").**
+Each row is checked for four readers: a stranger (normal signed-in account),
+a test user with an unverified email, a guest (anonymous) and signed out.
+Expected results, which CI's `rules` job checks on the PR (not run locally:
+no Java on this machine):
+
+| Collection / path | Stranger | Test user | Guest | Signed out | Owner |
+| --- | --- | --- | --- | --- | --- |
+| `users/{other}` with email / homeAddress / homeCoords / lastKnownLocation (each tested alone) | refused | refused | refused | refused | reads |
+| `users/{other}` migrated (no private fields) | reads | reads | reads | refused | reads |
+| `users/{missing}` | reads as missing | | | | |
+| `users` list `where email ==` | refused | refused | refused | refused | |
+| `users/{other}/private/main` | refused | refused | refused | refused | reads |
+| `users/{other}/place_scores`, `favorites`, `my_reports`, `taste_history`, `open_days` | refused | refused | refused | refused | |
+| `mapr_chats`, `mapr_projects` (get and list by member) | refused | refused | refused | refused | reads |
+| `entitlements` (get and list) | refused | refused | refused | refused | reads |
+| `mapr_taste`, `mapr_user_models`, `mapr_neighbors` | refused | refused | refused | refused | |
+| `notifications` (get and list by uid), `notify_gates` | refused | refused | refused | refused | reads |
+| Ledgers: `checkin_payouts`, `onboarding_payouts`, `first_itinerary_bonuses`, `referral_stats`, `photo_bonuses` (get and list), `itinerary_bonuses`, `landmark_bonuses`, `mission_answers`, `streak_day_payouts`, `referral_phones` | refused | refused | refused | refused | reads (own-uid ones) |
+| `planning_events`, `recommendation_log` | refused | refused | refused | refused | |
+| Admin: `admin_settings`, `ai_errors`, `mapr_metrics`, `growth_metrics`, `app_metrics`, `dashboard_access/admins`, `presence_state`, `follow_log`, `alert_log` | refused | refused | refused | refused | |
+| `shared_itineraries/{id}` | reads | reads | reads | reads (by design: the link) | |
+| `shared_itineraries` list (anyone's but your own) | refused | | | refused | |
+
+**Left open:**
+
+- Until the backfill finishes, a friend whose doc is still legacy shows as
+  "This user" with no name or photo on your screens (their own app fixes it
+  the next time they open it).
+- `shared_itineraries` stay readable by anyone with the link (that's the
+  feature). Links made before this PR may still hold a home or GPS start;
+  a one-off server script could null those `start` fields.
+- Firestore rules aren't run locally (no Java); CI's `rules` job is the
+  check.
 
 ## Share your achievements (2026-12-18, item 20, NOT verified on a phone)
 

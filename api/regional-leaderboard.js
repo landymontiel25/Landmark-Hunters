@@ -7,6 +7,7 @@ import { blockedBetween, isFirestoreId } from './_lib/tipsServer.js';
 import { canonicalRegionId, REGION_ALIASES } from '../src/data/regions.js';
 import { isRealCheckin } from '../src/lib/realCheckin.js';
 import { periodKeysAt, periodKeysInZone } from '../src/lib/periods.js';
+import { publicName } from './_lib/publicName.js';
 
 // The Profile tab's regional leaderboard: points earned checking in within
 // one region this week, month or year. It used to read every check-in in
@@ -47,9 +48,10 @@ export function regionalBoard(rows, { period, nowMs = Date.now(), offsetMin = 0,
     if (!isRealCheckin(x) || !canSee(x.userId)) continue;
     const at = toMs(x.createdAt);
     if (at == null || keysAt(at)[period] !== key) continue;
-    const cur = totals.get(x.userId) || { id: x.userId, userId: x.userId, userName: x.userName || 'Explorer', points: 0 };
+    const cur = totals.get(x.userId) || { id: x.userId, userId: x.userId, userName: publicName(x.userName), points: 0 };
     cur.points += Number(x.points) || 0;
-    if (x.userName) cur.userName = x.userName;
+    // Never an email or phone number someone's old name was (publicName).
+    if (x.userName) cur.userName = publicName(x.userName, cur.userName);
     totals.set(x.userId, cur);
   }
   return [...totals.values()].filter((e) => e.points > 0).sort((a, b) => b.points - a.points).slice(0, topN);

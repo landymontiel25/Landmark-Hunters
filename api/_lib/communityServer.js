@@ -6,6 +6,7 @@ import { NEIGHBORS_COLLECTION } from '../../src/lib/maprRank/config.js';
 import { neighborScoreOf, neighborsFromDoc, tasteMatchLabel } from '../../src/lib/maprRank/neighbors.js';
 import { readDensity } from './communityDensity.js';
 import { blockedBetween } from './tipsServer.js';
+import { publicName } from './publicName.js';
 
 // Community picks for one viewer (docs/discovery-network-plan.md, Phase 3):
 // for each place with live, verified tips in a launch region, the lift
@@ -114,7 +115,7 @@ export async function computeCommunity(db, viewerUid, regions, { nowMs = Date.no
         lift: Math.round(lift * 10000) / 10000,
         likeYou: rows.some((r) => r.relation),
         finders: rows.length,
-        finder: { uid: shown.t.authorUid, name: shown.t.authorName || 'Explorer', relation: shown.relation, match: shown.match, ...(shown.levelLabel ? { levelLabel: shown.levelLabel } : {}) },
+        finder: { uid: shown.t.authorUid, name: publicName(shown.t.authorName), relation: shown.relation, match: shown.match, ...(shown.levelLabel ? { levelLabel: shown.levelLabel } : {}) },
         ...(withText ? { tip: String(shown.t.text || '').slice(0, 280) } : {}),
       };
     }
