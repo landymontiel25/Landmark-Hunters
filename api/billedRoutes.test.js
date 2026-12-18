@@ -77,7 +77,7 @@ describe('the Google-billed routes', () => {
     const { code } = await call(path, method, input, { authorization: 'Bearer good', origin: 'https://landmarkhunters.com' });
     expect([401, 403, 429]).not.toContain(code);
     expect(googleCalls).toBeGreaterThan(0);
-    expect(quota.mock.calls).toEqual([[scope, { uid: 'u1' }]]);
+    expect(quota.mock.calls).toEqual([[scope, { uid: 'u1', burst: expect.objectContaining({ key: expect.any(String) }) }]]);
   });
 
   it.each(ROUTES)('%s: signed out is served (a named signed-out flow) at half the per-IP daily cap', async (_name, path, method, scope, input) => {
