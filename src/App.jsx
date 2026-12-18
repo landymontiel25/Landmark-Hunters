@@ -182,6 +182,8 @@ const RequestFeature = lazyScreen(() => import('./screens/RequestFeature'));
 const ReportBug = lazyScreen(() => import('./screens/ReportBug'));
 const Mapr = lazyScreen(() => import('./screens/Mapr'));
 const Help = lazyScreen(() => import('./screens/Help'));
+// City trivia (item 21; admin only while CITY_TRIVIA_ON is off).
+const TriviaQuiz = lazyScreen(() => import('./screens/TriviaQuiz'));
 const OnboardingLab = lazyScreen(() => import('./screens/OnboardingLab'));
 const Onboarding = lazyScreen(() => import('./screens/Onboarding'));
 const NotFound = lazyScreen(() => import('./screens/NotFound'));
@@ -226,6 +228,7 @@ function AppRoutes() {
           <Route path="/report-bug" element={<ReportBug />} />
           <Route path="/mapr" element={<Mapr />} />
           <Route path="/help" element={<Help />} />
+          <Route path="/trivia/:cityId" element={<TriviaQuiz />} />
           <Route path="/onboarding" element={<Onboarding />} />
           <Route path="/test" element={<OnboardingLab />} />
           <Route path="/test/onboarding" element={<OnboardingLab />} />

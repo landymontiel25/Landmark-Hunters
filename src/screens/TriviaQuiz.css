@@ -1,0 +1,319 @@
+/* City trivia (TriviaQuiz.jsx; docs/design-language.md). White page (black
+   in dark mode), Inter, black text. Gold only for the one main button and
+   the round's progress bar; the right answer is marked in black (a thick
+   border and a check), never green, and a wrong pick with a cross, never
+   red. Answers are full-width pills, at least 56 pt tall, that grow with
+   the text. Nothing moves on its own: a press scales to 0.96, the result
+   fades in over 200 ms, and with Reduce Motion nothing scales or slides. */
+.tq {
+  --tq-bg: #000000;
+  --tq-surface: #141414;
+  --tq-line: #242424;
+  --tq-text: #f5f5f5;
+  --tq-gold: #d4a42a;
+  --tq-gold-ink: #1a1300;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 16px 40px;
+  color: var(--tq-text);
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+}
+html[data-theme='light'] .tq {
+  --tq-bg: #ffffff;
+  --tq-surface: #f5f5f5;
+  --tq-line: #ebebeb;
+  --tq-text: #0a0a0a;
+  --tq-gold: #c9971a;
+}
+
+.tq-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 0 0 16px;
+  padding: 0 16px;
+  border: 1px solid var(--tq-line);
+  border-radius: 999px;
+  background: var(--tq-bg);
+  color: var(--tq-text);
+  font: 600 15px/20px Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.tq-label {
+  margin: 0 0 8px;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.tq-title {
+  margin: 0 0 12px;
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.tq-title:focus,
+.tq-question:focus {
+  outline: none;
+}
+
+.tq-body {
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 400;
+}
+
+.tq-streak {
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.tq-error {
+  margin: 12px 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+}
+
+.tq-progress {
+  height: 4px;
+  margin: 0 0 16px;
+  border-radius: 999px;
+  background: var(--tq-line);
+  overflow: hidden;
+}
+.tq-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--tq-gold);
+  transform-origin: left center;
+  transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.tq-photo {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  margin: 0 0 16px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--tq-surface);
+}
+.tq-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tq-photo > .tq-photo-credit {
+  top: 8px;
+  right: 8px;
+  bottom: auto;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  line-height: 20px;
+  font-size: 0.7rem;
+}
+/* The (c) badge is small; its tap area is 44 pt (design-language §5). */
+.tq-photo > .tq-photo-credit::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+}
+.tq-photo-thumb > * {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.tq-question {
+  margin: 0 0 16px;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.tq-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tq-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 14px 22px;
+  border: 1px solid var(--tq-line);
+  border-radius: 999px;
+  background: var(--tq-bg);
+  color: var(--tq-text);
+  font: 600 16px/22px Inter, system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 220ms ease-out;
+}
+.tq-option:active:not(:disabled) {
+  transform: scale(0.96);
+  transition-duration: 90ms;
+}
+.tq-option:disabled {
+  cursor: default;
+  color: var(--tq-text);
+  opacity: 1;
+}
+.tq-option:focus-visible,
+.tq-btn:focus-visible,
+.tq-back:focus-visible,
+.tq-source:focus-visible {
+  outline: 2px solid var(--tq-text);
+  outline-offset: 2px;
+}
+.tq-option-text {
+  flex: 1 1 12em;
+  min-width: 0;
+}
+.tq-option-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  animation: tq-fade 200ms ease-out;
+}
+.tq-option.is-busy {
+  background: var(--tq-surface);
+}
+/* The right answer: a thick black (white) border and a check. Padding
+   shrinks by the extra border so the text doesn't move. */
+.tq-option.is-right {
+  border: 3px solid var(--tq-text);
+  padding: 12px 20px;
+}
+/* Your wrong pick: dashed, with a cross. */
+.tq-option.is-wrong {
+  border-style: dashed;
+  border-color: var(--tq-text);
+  background: var(--tq-surface);
+}
+
+.tq-result {
+  margin: 20px 0 0;
+  padding: 0 0 4px;
+  animation: tq-fade 200ms ease-out;
+}
+.tq-verdict {
+  margin: 0 0 8px;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 700;
+}
+.tq-source {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--tq-text);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+.tq-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.tq-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 20px;
+  padding: 12px 22px;
+  border: 1px solid var(--tq-line);
+  border-radius: 999px;
+  background: var(--tq-bg);
+  color: var(--tq-text);
+  font: 600 15px/20px Inter, system-ui, sans-serif;
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 220ms ease-out;
+}
+.tq-actions .tq-btn {
+  margin-top: 0;
+}
+.tq-btn-primary {
+  border-color: transparent;
+  background: var(--tq-gold);
+  color: var(--tq-gold-ink);
+}
+.tq-btn:active:not(:disabled),
+.tq-back:active {
+  transform: scale(0.96);
+  transition-duration: 90ms;
+}
+.tq-btn:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.tq-btn[aria-busy='true'] {
+  opacity: 1;
+}
+
+@keyframes tq-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Calm, no motion: no press scale, no progress glide. The result still
+   fades (opacity only, 150 ms), as the icon swap does. */
+@media (prefers-reduced-motion: reduce) {
+  .tq-option,
+  .tq-btn,
+  .tq-back,
+  .tq-progress > span {
+    transition: none;
+  }
+  .tq-option:active:not(:disabled),
+  .tq-btn:active:not(:disabled),
+  .tq-back:active {
+    transform: none;
+  }
+  .tq-result,
+  .tq-option-tag {
+    animation-duration: 150ms !important;
+  }
+}
+
+/* Increased contrast: hairlines go full strength. */
+@media (prefers-contrast: more) {
+  .tq {
+    --tq-line: var(--tq-text);
+  }
+}

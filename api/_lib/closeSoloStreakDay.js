@@ -107,8 +107,13 @@ async function handler(req, res) {
     // different landmarks answered today (Travel Picks answers, ratings,
     // check-ins), all timed by the server.
     const checkedIn = hasVerifiedCheckinOnDay(checkinsSnap.docs, zone, dayId);
-    const counted = checkedIn ? 0 : distinctActionsOnDay(fbSnap.docs, checkinsSnap.docs, zone, dayId);
-    const picksDone = checkedIn || counted >= SOLO_PICK_VOTES_REQUIRED;
+    // Other things the server judged today (streak_activity/{uid}_{dayId},
+    // server-written only: a finished trivia round sets `quiz`, item 21).
+    // Any true flag there secures the day by itself.
+    const activitySnap = checkedIn ? null : await db.collection('streak_activity').doc(`${account.uid}_${dayId}`).get();
+    const active = !!activitySnap?.exists && Object.values(activitySnap.data() || {}).some((v) => v === true);
+    const counted = checkedIn || active ? 0 : distinctActionsOnDay(fbSnap.docs, checkinsSnap.docs, zone, dayId);
+    const picksDone = checkedIn || active || counted >= SOLO_PICK_VOTES_REQUIRED;
 
     // Otherwise the 3 daily cards: exactly the server's 3, each with a real
     // answer. (The old "any 3 ids rated in today's entry" fallback let a

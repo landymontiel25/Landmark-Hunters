@@ -56,6 +56,12 @@
     },
     "api/account-export.js": {
       "maxDuration": 60
+    },
+    "api/trivia-round-start.js": {
+      "includeFiles": "scripts/trivia/*.questions.json"
+    },
+    "api/trivia-answer.js": {
+      "includeFiles": "scripts/trivia/*.questions.json"
     }
   },
   "rewrites": [

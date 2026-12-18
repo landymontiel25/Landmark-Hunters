@@ -14,6 +14,9 @@ let dayDocs = {};
 let payoutDocs = {};
 // Extra pair docs by path (e.g. a legacy reversed duplicate, streaks/you_me).
 let otherStreaks = {};
+// streak_activity/{uid}_{dayId}: other things the server judged today (a
+// finished trivia round sets quiz: true, item 21).
+let activityDocs = {};
 const award = vi.fn(async () => {});
 const partnerPush = vi.hoisted(() => vi.fn(async () => ({ sent: 1 })));
 
@@ -26,6 +29,7 @@ function ref(path) {
       if (path.endsWith('/entries/me')) return { exists: cardsRated, data: () => ({ ratings: entryRatings }) };
       if (/^streaks\/me\/days\/[^/]+$/.test(path)) return { exists: !!dayDocs[path], data: () => dayDocs[path] };
       if (path.startsWith('streak_day_payouts/')) return { exists: !!payoutDocs[path], data: () => payoutDocs[path] };
+      if (path.startsWith('streak_activity/')) return { exists: !!activityDocs[path], data: () => activityDocs[path] };
       return { exists: false, data: () => undefined };
     },
     update: async (u) => Object.assign(otherStreaks[path] || streakDoc, u),
@@ -97,6 +101,7 @@ beforeEach(() => {
   dayDocs = {};
   payoutDocs = {};
   otherStreaks = {};
+  activityDocs = {};
   cardsRated = true;
   entryRatings = { a: 'yes', b: 'yes', c: 'yes' };
   dualEntries = { me: { ratings: { a: 'yes', b: 'no', c: 'unsure' }, guesses: { a: 'yes', b: 'yes', c: 'yes' } } };
@@ -237,6 +242,17 @@ describe('close-solo-streak-day: Travel Picks answers (timed by Firestore, not t
     expect((await call(handler, {})).closed).toBe(false);
     checkinDocs = [verifiedVisitNow()];
     expect((await call(handler, {})).closed).toBe(true);
+  });
+
+  it("a true flag in today's streak_activity doc (a finished trivia round) secures the day; a false one or another day's does not", async () => {
+    const { default: handler } = await import('./close-solo-streak-day.js');
+    cardsRated = false;
+    streakDoc.lastCompletedDay = old();
+    activityDocs = { [`streak_activity/me_${utcYesterday()}`]: { quiz: true }, [`streak_activity/me_${utcToday()}`]: { userId: 'me', quiz: false } };
+    expect((await call(handler, {})).closed).toBe(false);
+    activityDocs[`streak_activity/me_${utcToday()}`] = { userId: 'me', dayId: utcToday(), quiz: true };
+    expect((await call(handler, {})).closed).toBe(true);
+    expect(streakDoc.lastCompletedDay).toBe(utcToday());
   });
 
   it('reports how many it counted when the day is not secured, and says when there is no time zone', async () => {
