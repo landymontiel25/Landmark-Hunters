@@ -2410,6 +2410,12 @@ html[data-theme] body .map-cat-urgent.in-sheet {
   font-size: 13px;
   color: var(--ap-text);
 }
+.rf-phone-wait {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ap-text);
+  font-variant-numeric: tabular-nums;
+}
 
 /* "Mission completed" (owner, 2026-11-23; MissionComplete.jsx). Its own
    moment, kin to the check-in blast but all gold (your progress): a seal

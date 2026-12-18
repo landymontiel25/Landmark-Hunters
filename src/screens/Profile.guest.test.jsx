@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
+import { clearCooldowns } from '../lib/resendCooldown';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -9,6 +10,9 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let container;
 let root;
 afterEach(() => {
+  // The phone screen's resend wait is saved per device (lib/resendCooldown.js):
+  // each test is a fresh device, so one test's code doesn't hold up the next.
+  clearCooldowns();
   act(() => root?.unmount());
   container?.remove();
   vi.resetModules();
