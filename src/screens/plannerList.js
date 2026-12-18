@@ -11,7 +11,7 @@ export const TURNED_OFF = [
     keeps: 'The admin sees and plays it. The question file (scripts/trivia/park-city.questions.json), the server judging (api/trivia-round-start, api/trivia-answer) and the streak rule (a finished round counts toward the day) all run. It is off until the answers are uploaded to production with scripts/trivia/upload-answers.mjs (docs/trivia.md, docs/open-work.md).',
     since: '2026-12-18',
     // Fill in the PR number when it opens.
-    pr: 'city-trivia',
+    pr: 1057,
     file: 'src/lib/featureFlags.js',
     check: 'CITY_TRIVIA_ON = false',
   },
