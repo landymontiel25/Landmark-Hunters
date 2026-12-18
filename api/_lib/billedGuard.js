@@ -8,7 +8,10 @@ import { refuseBadOrigin } from './originCheck.js';
 // Gate for the Google-billed routes (address search, place details, place
 // lookup, directions, place photos, travel distances): an Origin check
 // (originCheck.js), App Check per APP_CHECK_MODE, a verified sign-in, a
-// burst limit, and a daily cap (usageQuota.js), all before Google is called.
+// burst limit (in memory, then shared in Firestore), the daily Google
+// dollar breaker and a daily cap (usageQuota.js), all before Google is
+// called. Signed in, both count per account (guests get the lower guest
+// cap).
 //
 // Sign-in is required unless the route passes `allowSignedOut: true`, which
 // a route may only do for a real signed-out flow in the app, named next to
@@ -19,7 +22,8 @@ import { refuseBadOrigin } from './originCheck.js';
 // per IP, with the route's lower `anonLimit` and each call counted twice
 // against the daily cap (ANON_QUOTA_WEIGHT), which halves every per-IP
 // daily cap in usageQuota.js without touching its table. Side effect: a
-// signed-out call also counts twice toward the scope's global cap.
+// signed-out call also counts twice toward the scope's global cap (and the
+// Google dollar breaker). The shared burst window counts it once.
 //
 // Verified sign-ins are cached for a few minutes by token hash, so typing
 // in the address box doesn't add an Identity Toolkit round trip per letter.
@@ -56,14 +60,21 @@ export async function guardBilledRequest(req, res, { key, scope, what, limit, an
     res.status(401).json(SIGN_IN_REQUIRED);
     return false;
   }
-  if (isRateLimited(req, key, { limit: uid ? limit : anonLimit, windowMs, id: uid })) {
-    res.status(429).json({ error: `Too many ${what.toLowerCase()} requests in a row — slow down a bit.` });
+  const burstLimit = uid ? limit : anonLimit;
+  const burstBody = { error: `Too many ${what.toLowerCase()} requests in a row — slow down a bit.` };
+  if (isRateLimited(req, key, { limit: burstLimit, windowMs, id: uid })) {
+    res.status(429).json(burstBody);
     return false;
   }
-  const caller = uid ? { uid } : { ip: clientIp(req) };
-  let taken = await quota(scope, caller);
-  // Signed out: the same call counted again (ANON_QUOTA_WEIGHT, above).
-  for (let i = 1; !uid && taken.ok && i < ANON_QUOTA_WEIGHT; i++) taken = await quota(scope, caller);
+  const who = uid ? { uid, ...(account.isAnonymous === true ? { guest: true } : {}) } : { ip: clientIp(req) };
+  let taken = await quota(scope, { ...who, burst: { key, limit: burstLimit, windowMs } });
+  if (!taken.ok && taken.reason === 'burst') {
+    res.status(429).json(burstBody);
+    return false;
+  }
+  // Signed out: the same call counted again (ANON_QUOTA_WEIGHT, above),
+  // without the shared burst count, which the first call already took.
+  for (let i = 1; !uid && taken.ok && i < ANON_QUOTA_WEIGHT; i++) taken = await quota(scope, who);
   if (!taken.ok) {
     // `reason` ('user' | 'global' | 'unavailable') lets the app pause only
     // for a real cap (2026-12-15).

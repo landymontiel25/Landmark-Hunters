@@ -19,13 +19,13 @@ describe('AI guard', () => {
   it('counts each call against the route daily quota for that account', async () => {
     const quota = vi.fn(async () => ({ ok: true }));
     expect(await guardAiRequest(signedIn, fakeRes(), { key: 'smart-search', limit: 5, windowMs: 1000, quota })).toEqual({ uid: 'u1' });
-    expect(quota).toHaveBeenCalledWith('ai-search', { uid: 'u1' });
+    expect(quota).toHaveBeenCalledWith('ai-search', { uid: 'u1', burst: { key: 'smart-search', limit: 5, windowMs: 1000 } });
   });
 
   it('gives why-go its own daily scope, capped like the pick reasons', async () => {
     const quota = vi.fn(async () => ({ ok: true }));
     expect(await guardAiRequest(signedIn, fakeRes(), { key: 'why-go', limit: 5, windowMs: 1000, quota })).toEqual({ uid: 'u1' });
-    expect(quota).toHaveBeenCalledWith('ai-why', { uid: 'u1' });
+    expect(quota).toHaveBeenCalledWith('ai-why', expect.objectContaining({ uid: 'u1' }));
     expect(DAILY_QUOTAS['ai-why']).toMatchObject({ user: DAILY_QUOTAS['ai-picks'].user, global: DAILY_QUOTAS['ai-picks'].global });
     expect(DAILY_QUOTAS['ai-why'].anon).toBeUndefined();
   });

@@ -5,6 +5,7 @@ import { enrichLandmark, reverseGeocode } from './_lib/enrichLandmark.js';
 import { withCors } from './_lib/cors.js';
 import { AI_TIMEOUT_MS, aiFailure } from './_lib/upstream.js';
 import { hasMarkup } from './_lib/userText.js';
+import { recordAiSpend, spendWritten } from './_lib/spendCap.js';
 
 // ~3 MB of image data, as base64 (4 bytes of text per 3 of image).
 // Vercel's request body limit is 4.5 MB, so the cap must sit under it
@@ -185,6 +186,10 @@ async function handler(req, res) {
         },
       ],
     });
+    // Today's AI spend, for the daily dollar breaker (spendCap.js).
+    recordAiSpend('claude-haiku-4-5', msg.usage);
+    // Written before answering: Vercel may freeze the function after.
+    await spendWritten();
 
     const raw = msg.content
       .filter((b) => b.type === 'text')

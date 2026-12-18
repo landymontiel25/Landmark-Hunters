@@ -3,6 +3,7 @@ import { ALL_LANDMARKS, getRegion } from '../src/data/regions.js';
 import { guardAiRequest } from './_lib/aiGuard.js';
 import { withCors } from './_lib/cors.js';
 import { AI_TIMEOUT_MS, aiFailure } from './_lib/upstream.js';
+import { recordAiSpend, spendWritten } from './_lib/spendCap.js';
 
 // "Figure out what I mean" for every search box in the app (src/lib/
 // smartSearch.js). The client only calls this when its own typo-tolerant
@@ -76,6 +77,10 @@ async function handler(req, res) {
       system,
       messages: [{ role: 'user', content: `${extra}Search: "${query}"` }],
     });
+    // Today's AI spend, for the daily dollar breaker (spendCap.js).
+    recordAiSpend('claude-haiku-4-5', msg.usage);
+    // Written before answering: Vercel may freeze the function after.
+    await spendWritten();
     const raw = msg.content
       .filter((b) => b.type === 'text')
       .map((b) => b.text)

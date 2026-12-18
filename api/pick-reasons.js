@@ -6,6 +6,7 @@ import { guardAiRequest } from './_lib/aiGuard.js';
 import { withCors } from './_lib/cors.js';
 import { PICK_REASONS_MODEL } from './_lib/aiModels.js';
 import { logAiCall } from './_lib/aiCallLog.js';
+import { recordAiSpend, spendWritten } from './_lib/spendCap.js';
 import { AI_TIMEOUT_MS, aiFailure } from './_lib/upstream.js';
 
 // One-line reasons for a set of nearby picks that were already ranked
@@ -108,6 +109,9 @@ async function handler(req, res) {
       system: [{ type: 'text', text: INSTRUCTIONS }],
       messages: [{ role: 'user', content: `PICKS:\n${lines.join('\n')}` }],
     });
+    recordAiSpend(PICK_REASONS_MODEL, msg.usage);
+    // Written before answering: Vercel may freeze the function after.
+    await spendWritten();
     await logAiCall({ feature: 'pick-reasons', model: PICK_REASONS_MODEL, usage: msg.usage });
 
     if (msg.stop_reason === 'refusal') {
