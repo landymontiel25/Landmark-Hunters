@@ -14,6 +14,7 @@ import { photoShowsPlace } from './_lib/photoCheck.js';
 import { guardPhoto, isOwnPlacePhoto } from './_lib/photoGuard.js';
 import { takeDailyQuota } from './_lib/usageQuota.js';
 import { cleanUserName } from './_lib/leaderboardPoints.js';
+import { reservePhotoCheck, releasePhotoCheck, holdsClaim, finishClaim, IN_PROGRESS_WHY } from './_lib/photoClaim.js';
 import { offlineCheckinDecision, validFix, OFFLINE_FREE_PER_DAY } from '../src/lib/presence.js';
 import { isRealCheckin } from '../src/lib/realCheckin.js';
 import { canonicalLandmarkId } from '../src/data/regions.js';
@@ -91,116 +92,151 @@ export async function syncOfflineCheckin(db, uid, body, { nowMs = Date.now(), pr
 
   // One real visit per place per day: a check-in already there that day is
   // this visit.
-  const priorSnap = await db.collection('checkins').where('userId', '==', uid).where('landmarkId', '==', landmarkId).get();
-  const prior = priorSnap.docs;
   const dayOf = async (d) => userDayKey(db, uid, d.data().createdAt?.toMillis?.() ?? 0);
-  for (const d of prior) {
-    if (isRealCheckin(d.data()) && (await dayOf(d)) === day) {
-      const result = { ok: true, saved: true, checkinId: d.id, sameDay: true, verified: d.data().presence?.verified === true, awarded: 0 };
-      await doneRef.set({ uid, result, at: FieldValue.serverTimestamp() });
-      return { status: 200, body: result };
+  const sameDay = async () => {
+    const priorSnap = await db.collection('checkins').where('userId', '==', uid).where('landmarkId', '==', landmarkId).get();
+    for (const d of priorSnap.docs) {
+      if (isRealCheckin(d.data()) && (await dayOf(d)) === day) {
+        const result = { ok: true, saved: true, checkinId: d.id, sameDay: true, verified: d.data().presence?.verified === true, awarded: 0 };
+        await doneRef.set({ uid, result, at: FieldValue.serverTimestamp() });
+        return { prior: priorSnap.docs, out: { status: 200, body: result } };
+      }
     }
-  }
+    return { prior: priorSnap.docs, out: null };
+  };
+  const first = await sameDay();
+  if (first.out) return first.out;
+  const prior = first.prior;
 
-  // Free: OFFLINE_FREE_PER_DAY a day; Pro: unlimited.
+  // Free: OFFLINE_FREE_PER_DAY a day; Pro: unlimited. The day's slot and
+  // this place's visit for the day are reserved together before the photo
+  // check (photoClaim.js), so 100 syncs at once start one AI check and
+  // can't all slip under the daily limit.
   const unlimited = await pro(db, uid);
   const dayRef = db.collection('offline_checkin_days').doc(`${uid}_${day}`);
-  const used = (await dayRef.get()).data()?.count || 0;
-  if (!unlimited && used >= OFFLINE_FREE_PER_DAY) {
+  const reserve = (reopen) =>
+    reservePhotoCheck(db, {
+      kind: 'offline-checkin',
+      id: `${uid}_${landmarkId}_${day}`,
+      uid,
+      slot: { ref: dayRef, limit: unlimited ? null : OFFLINE_FREE_PER_DAY, data: { uid, day, updatedAt: FieldValue.serverTimestamp() } },
+      reopen,
+    });
+  let claim = await reserve(false);
+  if (!claim.ok && claim.reason === 'already') {
+    // Another sync saved this place's visit today: this one is that visit.
+    const again = await sameDay();
+    if (again.out) return again.out;
+    // The check-in that claim saved is gone (deleted since): never blocked
+    // for good, the claim is taken again.
+    claim = await reserve(true);
+  }
+  if (!claim.ok && claim.reason === 'limit') {
     const result = { ok: true, saved: false, reason: 'offline-limit', limit: OFFLINE_FREE_PER_DAY, awarded: 0 };
     await doneRef.set({ uid, result, at: FieldValue.serverTimestamp() });
     return { status: 200, body: result };
   }
-
-  const stateRef = db.collection('presence_state').doc(uid);
-  const stateSnap = await stateRef.get();
-  const last = stateSnap.exists ? stateSnap.data() : null;
-  const decision = offlineCheckinDecision({ place, fix, capturedAtMs, nowMs, last: last ? { lat: last.lat, lng: last.lng, atMs: last.atMs } : null, radiusOn });
-  let verified = decision.tier === 'gps';
-  let via = verified ? 'gps' : null;
-  let reason = decision.reason;
-  if (decision.tier === 'photo') {
-    const photo = await photoCheck(db, { uid, landmarkId, photoURL, place });
-    if (photo.failed) return { status: 503, body: { error: "Couldn't check the photo yet. It'll try again.", retry: true } };
-    if (photo.ok) {
-      verified = true;
-      via = 'photo';
-      reason = null;
-    } else reason = photoURL ? 'photo-not-of-place' : 'needs-photo';
+  if (!claim.ok) return { status: 409, body: { error: IN_PROGRESS_WHY, retry: true, inProgress: true } };
+  let created = false;
+  try {
+    return await saveAndPay();
+  } finally {
+    // Not saved: the place's visit and the day's slot are open again.
+    if (!created) await releasePhotoCheck(db, claim).catch((e) => console.error('offline-checkin claim release failed', e));
   }
 
-  const { checkinId, visitNumber } = nextCheckinId(uid, landmarkId, prior);
-  const userSnap = await db.collection('users').doc(uid).get();
-  const userName = cleanUserName(userSnap.data()?.username || 'Explorer');
-  const home = await homeOf(db, uid);
-  const checkinRef = db.collection('checkins').doc(checkinId);
-  const presence = verified
-    ? { verified: true, placeType: decision.placeType, verifiedAt: FieldValue.serverTimestamp(), version: 2, offline: true, via }
-    : { verified: false, reason, placeType: decision.placeType, checkedAt: FieldValue.serverTimestamp(), version: 2, offline: true };
-  const created = await db.runTransaction(async (t) => {
-    const [existing, dayDoc] = await Promise.all([t.get(checkinRef), t.get(dayRef)]);
-    if (existing.exists) return false;
-    if (!unlimited && (dayDoc.data()?.count || 0) >= OFFLINE_FREE_PER_DAY) return false;
-    t.create(checkinRef, {
-      userId: uid,
-      userName,
-      landmarkId,
-      landmarkName: String(place.name || '').slice(0, 200),
-      region: String(region || place.regionId || '').slice(0, 60),
-      points: 0,
-      basePoints: Number.isFinite(place.points) ? place.points : POINTS_PER_CHECKIN,
-      visitNumber,
-      ratingOnly: false,
-      visited: true,
-      insideHomeRadius: isNearHome(home, place),
-      verification: 'offline',
-      offline: true,
-      // When they checked in, not when the phone got signal back.
-      createdAt: Timestamp.fromMillis(capturedAtMs),
-      syncedAt: FieldValue.serverTimestamp(),
-      ...(photoURL && isOwnPlacePhoto(photoURL, uid, landmarkId) ? { photoURL, photoURLs: [photoURL] } : {}),
-      presence,
-    });
-    t.set(checkinRef.collection('proof').doc('main'), {
-      uid,
-      lat: validFix(fix) ? fix.lat : null,
-      lng: validFix(fix) ? fix.lng : null,
-      accuracy: validFix(fix) ? fix.accuracy : null,
-      fixAtMs: validFix(fix) ? fix.timestamp : null,
-      mocked: validFix(fix) ? fix.mocked ?? null : null,
-      distanceMeters: decision.distanceMeters,
-      verified,
-      via,
-      reason,
-      offline: true,
-      capturedAtMs,
-      checkedAt: FieldValue.serverTimestamp(),
-    });
-    t.set(dayRef, { uid, day, count: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
-    if (verified && via === 'gps' && (!last || !(last.atMs > fix.timestamp))) {
-      t.set(stateRef, { lat: fix.lat, lng: fix.lng, atMs: fix.timestamp, checkinId, updatedAt: FieldValue.serverTimestamp() });
+  async function saveAndPay() {
+    const stateRef = db.collection('presence_state').doc(uid);
+    const stateSnap = await stateRef.get();
+    const last = stateSnap.exists ? stateSnap.data() : null;
+    const decision = offlineCheckinDecision({ place, fix, capturedAtMs, nowMs, last: last ? { lat: last.lat, lng: last.lng, atMs: last.atMs } : null, radiusOn });
+    let verified = decision.tier === 'gps';
+    let via = verified ? 'gps' : null;
+    let reason = decision.reason;
+    if (decision.tier === 'photo') {
+      const photo = await photoCheck(db, { uid, landmarkId, photoURL, place });
+      if (photo.failed) return { status: 503, body: { error: "Couldn't check the photo yet. It'll try again.", retry: true } };
+      if (photo.ok) {
+        verified = true;
+        via = 'photo';
+        reason = null;
+      } else reason = photoURL ? 'photo-not-of-place' : 'needs-photo';
     }
-    return true;
-  });
-  if (!created) return { status: 409, body: { error: 'That check-in changed while saving. It will try again.', retry: true } };
 
-  let awarded = 0;
-  if (verified) {
-    const today = await userDayKey(db, uid, nowMs);
-    const paid = await pay(db, uid, checkinId, today, place).catch((e) => {
-      console.error('offline-checkin payout failed', e);
-      return { awarded: 0 };
+    const { checkinId, visitNumber } = nextCheckinId(uid, landmarkId, prior);
+    const userSnap = await db.collection('users').doc(uid).get();
+    const userName = cleanUserName(userSnap.data()?.username || 'Explorer');
+    const home = await homeOf(db, uid);
+    const checkinRef = db.collection('checkins').doc(checkinId);
+    const presence = verified
+      ? { verified: true, placeType: decision.placeType, verifiedAt: FieldValue.serverTimestamp(), version: 2, offline: true, via }
+      : { verified: false, reason, placeType: decision.placeType, checkedAt: FieldValue.serverTimestamp(), version: 2, offline: true };
+    created = await db.runTransaction(async (t) => {
+      // The day's slot was taken with the claim (and checked against the
+      // free limit there), so it isn't counted again here.
+      const [existing, held] = await Promise.all([t.get(checkinRef), t.get(claim.ref)]);
+      if (existing.exists || !holdsClaim(held, claim)) return false;
+      finishClaim(t, claim, held);
+      t.create(checkinRef, {
+        userId: uid,
+        userName,
+        landmarkId,
+        landmarkName: String(place.name || '').slice(0, 200),
+        region: String(region || place.regionId || '').slice(0, 60),
+        points: 0,
+        basePoints: Number.isFinite(place.points) ? place.points : POINTS_PER_CHECKIN,
+        visitNumber,
+        ratingOnly: false,
+        visited: true,
+        insideHomeRadius: isNearHome(home, place),
+        verification: 'offline',
+        offline: true,
+        // When they checked in, not when the phone got signal back.
+        createdAt: Timestamp.fromMillis(capturedAtMs),
+        syncedAt: FieldValue.serverTimestamp(),
+        ...(photoURL && isOwnPlacePhoto(photoURL, uid, landmarkId) ? { photoURL, photoURLs: [photoURL] } : {}),
+        presence,
+      });
+      t.set(checkinRef.collection('proof').doc('main'), {
+        uid,
+        lat: validFix(fix) ? fix.lat : null,
+        lng: validFix(fix) ? fix.lng : null,
+        accuracy: validFix(fix) ? fix.accuracy : null,
+        fixAtMs: validFix(fix) ? fix.timestamp : null,
+        mocked: validFix(fix) ? fix.mocked ?? null : null,
+        distanceMeters: decision.distanceMeters,
+        verified,
+        via,
+        reason,
+        offline: true,
+        capturedAtMs,
+        checkedAt: FieldValue.serverTimestamp(),
+      });
+      if (verified && via === 'gps' && (!last || !(last.atMs > fix.timestamp))) {
+        t.set(stateRef, { lat: fix.lat, lng: fix.lng, atMs: fix.timestamp, checkinId, updatedAt: FieldValue.serverTimestamp() });
+      }
+      return true;
     });
-    awarded = paid.awarded || 0;
+    if (!created) return { status: 409, body: { error: 'That check-in changed while saving. It will try again.', retry: true } };
+
+    let awarded = 0;
+    if (verified) {
+      const today = await userDayKey(db, uid, nowMs);
+      const paid = await pay(db, uid, checkinId, today, place).catch((e) => {
+        console.error('offline-checkin payout failed', e);
+        return { awarded: 0 };
+      });
+      awarded = paid.awarded || 0;
+    }
+    const result = { ok: true, saved: true, checkinId, verified, via, reason: verified ? null : reason, awarded };
+    await doneRef.set({ uid, result, at: FieldValue.serverTimestamp() });
+    // Verified: an in-app notification and a push, so they hear about it
+    // wherever they are in the app, or out of it (owner, 2026-11-25), with the
+    // points when it paid. Once: a retried sync answers from offline_checkins
+    // above and never gets here.
+    if (verified) await notify(db, uid, { name: place.name, awarded, landmarkId, region: String(region || place.regionId || '') }).catch(() => null);
+    return { status: 200, body: result };
   }
-  const result = { ok: true, saved: true, checkinId, verified, via, reason: verified ? null : reason, awarded };
-  await doneRef.set({ uid, result, at: FieldValue.serverTimestamp() });
-  // Verified: an in-app notification and a push, so they hear about it
-  // wherever they are in the app, or out of it (owner, 2026-11-25), with the
-  // points when it paid. Once: a retried sync answers from offline_checkins
-  // above and never gets here.
-  if (verified) await notify(db, uid, { name: place.name, awarded, landmarkId, region: String(region || place.regionId || '') }).catch(() => null);
-  return { status: 200, body: result };
 }
 
 async function handler(req, res) {

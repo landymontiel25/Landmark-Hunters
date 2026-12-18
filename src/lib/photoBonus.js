@@ -4,6 +4,7 @@ import { db } from './firebase';
 import { authHeaders } from './apiAuth';
 import { API_BASE } from './apiBase';
 import { dayKey } from './streaks';
+import { PHOTO_IN_PROGRESS_MESSAGE } from './photoCheckMessages';
 
 // Asks the server for the photo bonus (api/_lib/photoBonus.js: +10 the
 // first time you add a photo at a place you checked in to, once per place,
@@ -47,6 +48,7 @@ export function photoBonusToast({ awarded, reason, expected, why }) {
   if (reason === 'check-failed') return null;
   if (reason === 'no-checkin') return { message: 'Check in here first to earn the photo bonus.', tone: 'info' };
   if (reason === 'daily-limit') return { message: "That's today's 5 photo bonuses. Photos tomorrow can earn more.", tone: 'info' };
+  if (reason === 'in-progress') return { message: PHOTO_IN_PROGRESS_MESSAGE, tone: 'info' };
   return null;
 }
 

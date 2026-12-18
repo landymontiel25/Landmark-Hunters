@@ -22,6 +22,7 @@ export const BY_FIELD = [
   ['mission_photos', 'userId'],
   ['photo_bonuses', 'userId'],
   ['community_photo_bonuses', 'userId'],
+  ['photo_check_claims', 'userId'],
   ['landmark_bonuses', 'userId'],
   ['itinerary_bonuses', 'userId'],
   ['bug_reports', 'userId'],
@@ -58,4 +59,5 @@ export const EXPORT_SKIP = {
   'friend_edges.friend': "the other person's copy of a friendship (yours is friend_edges.owner)",
   'blocks.blockedUid': 'would show who blocked you',
   reputation_scores: 'server-only points the app never shows (firestore.rules, reputation_scores)',
+  'photo_check_claims.userId': 'a server-only lock held while a photo is checked (photoClaim.js); what it paid is in photo_bonuses, community_photo_bonuses and mission_photos',
 };

@@ -23,6 +23,7 @@ import {
   photoOfferDeclined,
   rememberPhotoOfferDeclined,
   resetCommunityPhotoCache,
+  communityBonusToast,
 } from './communityPhotos';
 
 const URL_A = 'https://firebasestorage.googleapis.com/v0/b/b.appspot.com/o/checkin_photos%2Fpl-1%2Fann_1700000000001.jpg?alt=media&token=t';
@@ -78,5 +79,13 @@ describe('community photos', () => {
     expect(photoOfferDeclined('ann', 'miami', 'pl-1')).toBe(true);
     expect(photoOfferDeclined('bob', 'miami', 'pl-1')).toBe(false);
     expect(photoOfferDeclined('ann', 'miami', 'pl-2')).toBe(false);
+  });
+});
+
+describe('communityBonusToast', () => {
+  it('thanks them, with the points when it paid, and says why not while another check runs (attack 6)', () => {
+    expect(communityBonusToast({ awarded: 10 }, 'Nippers')).toBe('Thanks! +10 points. Your photo is now the picture of Nippers.');
+    expect(communityBonusToast({ awarded: 0, reason: 'already' }, 'Nippers')).toBe('Thanks! Your photo is now the picture of Nippers.');
+    expect(communityBonusToast({ awarded: 0, reason: 'in-progress' }, 'Nippers')).toBe("Thanks! Your photo is now the picture of Nippers. This photo's already being checked. Give it a minute, then try again.");
   });
 });

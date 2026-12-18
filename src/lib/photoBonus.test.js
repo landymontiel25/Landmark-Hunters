@@ -19,6 +19,9 @@ describe('photoBonusToast', () => {
     expect(t.message).toBe("No photo bonus: your photo doesn't show the place. A screenshot of a map. It needs a photo of the resort or anywhere on it: the tennis courts. Take another one for the bonus.");
     expect(t.retake).toBe(true);
   });
+  it('another check of the same photo still running says so plainly (attack 6, 2026-12-18)', () => {
+    expect(photoBonusToast({ awarded: 0, reason: 'in-progress' })).toEqual({ message: "This photo's already being checked. Give it a minute, then try again.", tone: 'info' });
+  });
   it('a check that could not run says nothing at all (it is retried in the background)', () => {
     expect(photoBonusToast({ awarded: 0, reason: 'check-failed' })).toBeNull();
   });

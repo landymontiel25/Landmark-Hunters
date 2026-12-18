@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useToast } from '../lib/ToastContext';
 import { friendlyError } from '../lib/friendlyError';
-import { shareCommunityPhoto, rememberPhotoOfferDeclined, claimCommunityPhotoBonus, COMMUNITY_PHOTO_BONUS } from '../lib/communityPhotos';
+import { shareCommunityPhoto, rememberPhotoOfferDeclined, claimCommunityPhotoBonus, communityBonusToast, COMMUNITY_PHOTO_BONUS } from '../lib/communityPhotos';
 import { primePlacePhoto } from '../lib/placePhoto';
 import ErrorNotice from './ErrorNotice';
 
@@ -90,12 +90,7 @@ export default function PhotoOfferCard({ landmark, regionId, uid, photoUrl, onDo
       }
       primePlacePhoto(landmark, { url, attributions: [], community: true });
       const bonus = await claimCommunityPhotoBonus({ region: regionId, id: landmark.id, url });
-      toast?.show(
-        bonus.awarded > 0
-          ? `Thanks! +${bonus.awarded} points. Your photo is now the picture of ${landmark.name}.`
-          : `Thanks! Your photo is now the picture of ${landmark.name}.`,
-        { tone: 'success', durationMs: 4000 }
-      );
+      toast?.show(communityBonusToast(bonus, landmark.name), { tone: 'success', durationMs: bonus?.reason === 'in-progress' ? 6000 : 4000 });
       onDone(true);
     } catch (e) {
       fail(friendlyError(e, "Couldn't use that photo."), () => shareAnother(url, won));

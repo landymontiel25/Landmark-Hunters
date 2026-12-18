@@ -246,7 +246,9 @@ export default function MissionPanel({ landmark, checkedInAt = null, checkedIn =
       {!done && ready && mission.type === 'photo' && (
         photoCheck?.status === 'checking' && Date.now() - (photoCheck.at || 0) < 24 * 3600 * 1000 ? (
           <p className="mission-hint mission-checking" role="status">
-            {offline
+            {photoCheck.note
+              ? photoCheck.note
+              : offline
               ? "Your photo's saved on this phone. It's checked once you're back online: you'll get a notice, and the points if it passes."
               : "Checking your photo. You can tap Done and keep going: you'll get a notice, and the points if it passes."}
           </p>

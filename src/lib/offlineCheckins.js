@@ -6,6 +6,7 @@ import { putJob, listJobs, registerOutboxHandler, updateJob } from './outbox';
 import { uploadCheckinPhotoFile, addCheckinPhotoURL } from './leaderboard';
 import { OFFLINE_FREE_PER_DAY, presenceLabel, offlineCheckinDecision } from './presence';
 import { CHECKIN_RADIUS_ON } from './maprConstants.js';
+import { PHOTO_IN_PROGRESS_MESSAGE } from './photoCheckMessages';
 
 // Check-ins made with no internet (owner, 2026-11-24). GPS works offline, so
 // the phone keeps the fix, the moment, the photo and the rating in its
@@ -190,6 +191,9 @@ export function makeCheckinHandler({ fetchImpl = (...a) => fetch(...a), upload =
       return { retry: true, error: 'network' };
     }
     const out = await r.json().catch(() => ({}));
+    // Another sync of this place's visit is still running its photo
+    // check: say so, and try again later on its own.
+    if (r.status === 409 && out.inProgress) return { retry: true, error: 'in-progress', notice: PHOTO_IN_PROGRESS_MESSAGE, tone: 'info' };
     if (!r.ok) {
       // A request the server will never take (400, 403): tell them and stop.
       if (r.status === 400 || r.status === 403) return { drop: true, notice: `Your offline check-in at ${p.landmarkName} couldn't be sent.` };

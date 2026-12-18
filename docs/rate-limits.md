@@ -21,6 +21,28 @@ per account per day (`itinerary_bonus_days/{uid}_{day}`), each city once
 for life solo and once for life as a group trip's owner, and only real
 accounts paid (`api/_lib/itineraryBonus.js`).
 
+The AI photo checks behind a payout (photo-bonus, community-photo-bonus,
+photo missions, offline check-ins with a photo) reserve before they ask
+the AI (security pass, attack 6, 2026-12-18; `api/_lib/photoClaim.js`).
+Before, each call checked who could be paid, ran the AI check, and only
+then paid in a transaction, so 100 calls at once could start 100 AI checks
+and all slip under a daily limit. Now a transaction first creates
+`photo_check_claims/{kind}_{payout id}` (the id the payout ledger uses:
+`{uid}_{landmarkId}`, or `{uid}_{landmarkId}_{day}` for an offline
+check-in) with status `pending`, and in the same transaction takes the
+daily slot: `photo_bonus_days` (5 a day) or `offline_checkin_days` (5 a
+day free, counted but uncapped for Pro). Only the caller that created the
+claim runs the AI check; the others get `in-progress` ("This photo's
+already being checked. Give it a minute, then try again.", shown by the
+app; 409 `retry` for an offline sync) or `already` once it paid. The payout transaction pays only while that
+caller still holds the claim, marks it `done`, and doesn't count the slot
+again. A turned-down or failed check marks it `failed` and gives the slot
+back, so the traveler can retry as before; an offline check-in saved
+unverified keeps its slot, as before. A `pending` claim older than 2
+minutes (a crashed call) can be taken over, keeping its slot, and so can
+a `done` offline claim whose check-in is gone (deleted since). Server-only
+(no rule matches it), wiped with the account (`ownedData.js`).
+
 ## 2. Daily quotas (`api/_lib/usageQuota.js`)
 
 Counters in Firestore `usage_quota`, shared by every instance, reset at
