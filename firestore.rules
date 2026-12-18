@@ -22,6 +22,17 @@ service cloud.firestore {
       return request.auth != null
         && request.auth.token.get('firebase', {}).get('sign_in_provider', '') == 'anonymous';
     }
+    // A real account (attack 4, 2026-12-18): not a guest, and with something
+    // that costs a farmer more than a made-up email: a verified email, a
+    // phone number, or a Google, Apple or phone sign-in. From the token, so
+    // a just-verified account needs a fresh one (the app refreshes it).
+    // The server's twin is verifyAuth.js realAccountFromLookup.
+    function isRealAccount() {
+      return request.auth != null && !isGuest()
+        && (request.auth.token.get('email_verified', false) == true
+            || request.auth.token.get('phone_number', null) is string
+            || request.auth.token.get('firebase', {}).get('sign_in_provider', '') in ['google.com', 'apple.com', 'phone']);
+    }
 
     // Text other people see (reviews, replies, user-added landmarks, feature
     // requests, group trip names) is plain text: no HTML-like tag (a "<" right before
@@ -241,9 +252,10 @@ service cloud.firestore {
     }
     match /onboarding_payouts/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
-      // Not as a guest: the +10 waits until the account is linked.
+      // Not as a guest, nor as an unverified email account: the +10 waits
+      // until the account is real (isRealAccount).
       allow create: if request.auth != null && request.auth.uid == uid
-        && !isGuest()
+        && isRealAccount()
         && request.resource.data.keys().hasOnly(['createdAt'])
         && request.resource.data.createdAt == request.time;
       allow update, delete: if false;
@@ -543,6 +555,12 @@ service cloud.firestore {
         && usernameCooldownOk(changed, d)
         && profileDetailsOk(changed, d)
         && firstItineraryTripOk(changed, d)
+        // welcomeBonusHeld: true marks a welcome +10 owed to an account that
+        // finished onboarding before it was real. Set only by the write that
+        // finishes onboarding; after that it can only be removed (the paying
+        // write removes it, bonusDeltaOk).
+        && (!changed.hasAny(['welcomeBonusHeld']) || !('welcomeBonusHeld' in d)
+            || (d.welcomeBonusHeld == true && onboardingFinishesNow(d)))
         && (!changed.hasAny(['bonusPoints']) || bonusPointsOk(d))
         // createdAt (account creation, for the owner's stats) is written once,
         // as server time, and never changed or removed afterwards.
@@ -563,7 +581,8 @@ service cloud.firestore {
     }
     // bonusPoints only ever rises, and only alongside the event that earns it
     // (so it can't be bumped by hand): the one-time onboarding bonus (+10,
-    // same write that flips onboardingCompleted false -> true), or a referral
+    // same write that flips onboardingCompleted false -> true, or the later
+    // release of a held one; real accounts only), or a referral
     // claim (+50, same batch that flips that referral's claimed flag).
     // The referrer side names the referral it is claiming in `bonusSource`
     // (the referred user's uid -- a referral doc's id).
@@ -579,11 +598,21 @@ service cloud.firestore {
       let payout = /databases/$(database)/documents/onboarding_payouts/$(request.auth.uid);
       return !exists(payout) && existsAfter(payout);
     }
+    function onboardingFinishesNow(d) {
+      return (resource == null || resource.data.get('onboardingCompleted', false) != true)
+        && d.get('onboardingCompleted', false) == true;
+    }
+    // The +10 is paid only to a real account (isRealAccount): in the write
+    // that finishes onboarding, or later, once the account is real, by the
+    // write that removes the welcomeBonusHeld that onboarding left. The
+    // create-once marker keeps it to once either way.
     function bonusDeltaOk(d, delta) {
       return delta == 0
         || (delta == 10
-            && (resource == null || resource.data.get('onboardingCompleted', false) != true)
-            && d.get('onboardingCompleted', false) == true
+            && isRealAccount()
+            && (onboardingFinishesNow(d)
+                || (resource != null && resource.data.get('welcomeBonusHeld', false) == true
+                    && !('welcomeBonusHeld' in d)))
             && onboardingPaidNow())
         // Referral bonuses are paid by the server now (api/referral-claim,
         // anti-farming item 3): a phone can't raise bonusPoints for them.

@@ -2495,6 +2495,16 @@ describe('Onboarding: the first itinerary celebration (real)', () => {
     saved.progress.mockImplementation(async () => {});
   });
 
+  it('held until the email is verified: still celebrates, and says the points wait for the email', async () => {
+    bonusApi.claim.mockImplementation(async () => ({ ok: true, awarded: 0, held: true, holdReason: 'unverified', already: false }));
+    const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
+    await toCheckin(el);
+    await settle();
+    const c = celebration();
+    expect(c.querySelector('h1').textContent).toBe(HEADLINE);
+    expect(c.textContent).toContain("Your 100 points are waiting for you. They're yours once you verify your email.");
+  });
+
   it('Go Back and "Start Your Visit" again never replays it or asks again', async () => {
     bonusApi.claim.mockImplementation(async () => PAID);
     const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });

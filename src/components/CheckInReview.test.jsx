@@ -301,6 +301,16 @@ describe('CheckInReview for a guest whose points are held until sign-up', () => 
     checkInState.celebration = null;
   });
 
+  it('an unverified email account: the check-in is saved and the line says to verify the email', async () => {
+    checkInState.celebration = { points: 0, rank: null, message: null, heldPoints: 100, heldUnverified: true };
+    const c = await mount();
+    expect(c.textContent).toContain('Checked in!');
+    expect(c.textContent).toContain('Verify your email to collect your points.');
+    expect(c.textContent).not.toContain('create your account');
+    expect(c.textContent).not.toContain('+100');
+    checkInState.celebration = null;
+  });
+
   it('shows "+N pts" and no waiting line for a paid check-in', async () => {
     checkInState.celebration = { points: 100, rank: null, message: null };
     const c = await mount();

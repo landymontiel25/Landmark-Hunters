@@ -9,7 +9,7 @@ const DAY = '2026-11-3';
 let db;
 let caller;
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: fakeFieldValue, FieldPath: fakeFieldPath }));
-vi.mock('./_lib/verifyAuth.js', () => ({ verifyIdToken: async () => caller }));
+vi.mock('./_lib/verifyAuth.js', async (orig) => ({ ...(await orig()), verifyIdToken: async () => caller }));
 vi.mock('./_lib/rateLimit.js', () => ({ isRateLimited: () => false }));
 vi.mock('./_lib/appCheck.js', () => ({ pointsAppCheckGate: async () => true }));
 vi.mock('./_lib/firebaseAdmin.js', () => ({ adminDb: () => db }));
@@ -42,7 +42,11 @@ const checkin = (landmarkId, ageMs = 30000) => ({
   createdAt: { toMillis: () => NOW - ageMs },
 });
 const GUEST = { uid: 'g', email: '', emailVerified: false, signInProvider: 'anonymous', isAnonymous: true };
-const LINKED = { uid: 'g', email: 'a@b.co', emailVerified: false, signInProvider: 'password', isAnonymous: false };
+const LINKED = { uid: 'g', email: 'a@b.co', emailVerified: true, signInProvider: 'password', isAnonymous: false, realAccount: true };
+// Attack 4 (2026-12-18): linked with an email nobody verified (any made-up
+// address), so not a real account (verifyAuth.js realAccountFromLookup).
+const UNVERIFIED = { ...LINKED, emailVerified: false, realAccount: false };
+const GOOGLE = { ...LINKED, emailVerified: true, signInProvider: 'google.com', realAccount: true };
 const boards = () => Object.keys(db.docs).filter((p) => p.startsWith('leaderboard_entries/'));
 
 beforeEach(() => {
@@ -69,6 +73,42 @@ describe('a guest check-in', () => {
     expect(body.held).toBeUndefined();
     expect(db.docs['checkins/g_bell'].payoutHeld).toBeUndefined();
     expect(db.docs['checkins/g_bell'].points).toBe(100);
+  });
+});
+
+describe('an unverified email account (attack 4)', () => {
+  it('its verified check-in is saved and verified, but the points are held for the email', async () => {
+    caller = UNVERIFIED;
+    const { code, body } = await call(verify, { checkinId: 'g_bell', fix: fix() });
+    expect(code).toBe(200);
+    expect(body).toMatchObject({ ok: true, verified: true, awarded: 0, held: true, holdReason: 'unverified' });
+    const c = db.docs['checkins/g_bell'];
+    // The check-in itself is recorded: only the points wait.
+    expect(c.presence).toMatchObject({ verified: true });
+    expect(c).toMatchObject({ payoutHeld: true, payoutHeldDay: DAY, points: 0 });
+    expect(db.docs['checkin_place_payouts/g_bell']).toBeUndefined();
+    expect(boards()).toEqual([]);
+  });
+
+  it('a guest that links an unverified email gets nothing released until it verifies; then it pays once', async () => {
+    await call(verify, { checkinId: 'g_bell', fix: fix() });
+    caller = UNVERIFIED;
+    expect((await call(release)).body).toEqual({ ok: true, released: 0, awarded: 0, more: false, unverified: true });
+    expect(db.docs['checkins/g_bell']).toMatchObject({ payoutHeld: true, points: 0 });
+    expect(boards()).toEqual([]);
+    // Verified now.
+    caller = LINKED;
+    expect((await call(release)).body).toEqual({ ok: true, released: 1, awarded: 100, more: false });
+    expect((await call(release)).body).toEqual({ ok: true, released: 0, awarded: 0, more: false });
+    expect(db.docs['checkins/g_bell'].points).toBe(100);
+    expect(db.docs['checkin_place_payouts/g_bell']).toMatchObject({ paidVisits: 1, points: 100 });
+  });
+
+  it('a Google account is paid right away, as before', async () => {
+    caller = GOOGLE;
+    const { body } = await call(verify, { checkinId: 'g_bell', fix: fix() });
+    expect(body).toMatchObject({ verified: true, awarded: 100 });
+    expect(body.held).toBeUndefined();
   });
 });
 

@@ -41,6 +41,7 @@ import { ToastProvider } from './lib/ToastContext';
 import { useBackgroundLocationSync } from './lib/useBackgroundLocationSync';
 import { usePushNotificationsSync } from './lib/usePushNotificationsSync';
 import { useOnboardingNotice } from './lib/useOnboardingNotice';
+import { useHeldWelcomeBonus } from './lib/useWelcomeBonus';
 import { useTripAccountGuard } from './lib/tripAccountGuard';
 import { useSpotlightSync } from './lib/useSpotlightSync';
 import { installModalA11y } from './lib/modalA11y';
@@ -93,6 +94,13 @@ function ScrollToTopOnNavigate() {
   useEffect(() => {
     if (shouldResetScroll(pathname, navType)) window.scrollTo(0, 0);
   }, [pathname, navType]);
+  return null;
+}
+
+// Renders nothing -- pays the welcome +10 held for an account that finished
+// onboarding before its email was verified, once it is (useWelcomeBonus.js).
+function HeldWelcomeBonusSync() {
+  useHeldWelcomeBonus();
   return null;
 }
 
@@ -316,6 +324,7 @@ export default function App() {
           <Soft><OutboxSync /></Soft>
           <Soft><SpotlightSync /></Soft>
           <OnboardingNoticeSync />
+          <Soft><HeldWelcomeBonusSync /></Soft>
           <Soft><GlobalTasteSync /></Soft>
           <Soft><LiveLocationSharer /></Soft>
           {/* Each always-on piece gets its own boundary: without one, a crash

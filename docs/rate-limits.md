@@ -43,6 +43,21 @@ minutes (a crashed call) can be taken over, keeping its slot, and so can
 a `done` offline claim whose check-in is gone (deleted since). Server-only
 (no rule matches it), wiped with the account (`ownedData.js`).
 
+Real accounts only (attack 4, 2026-12-18): a burst of throwaway accounts
+(no email verification since 2026-12-09, so any made-up address signs up)
+earns nothing. The welcome +10, the first itinerary +100 and check-in
+points pay only an account with a verified email, a phone number, or a
+Google, Apple or phone sign-in. The server reads it from the account
+record (`verifyAuth.js realAccountFromLookup`; `holdReasonFor` says
+'unverified'), the rules from the token (`firestore.rules isRealAccount`).
+Anything else is held, not refused: the check-in and the onboarding still
+save, and `api/release-guest-payouts.js` (or, for the +10, the app's
+`claimHeldWelcomeBonus`) pays it once the account is real. A scripted
+burst of 50 new unverified accounts each finishing onboarding used to be
+paid 50 x 110 = 5,500 points; now 0 (tests:
+`api/_lib/firstItineraryBonus.test.js`, `src/lib/onboarding.welcomeHold.test.js`,
+`scripts/rules-test.mjs`).
+
 ## 2. Daily quotas (`api/_lib/usageQuota.js`)
 
 Counters in Firestore `usage_quota`, shared by every instance, reset at

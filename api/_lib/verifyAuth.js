@@ -46,6 +46,11 @@ export function realAccountFromLookup(account) {
   return (Array.isArray(account.providerUserInfo) ? account.providerUserInfo : []).some((p) => REAL_PROVIDERS.has(p?.providerId));
 }
 
+// Why points are held (itinerary bonuses, the first itinerary bonus,
+// check-ins): 'guest' (no sign-in linked) or 'unverified' (linked, but no
+// verified email, phone or Google/Apple). null: paid.
+export const holdReasonFor = ({ guest, real }) => (guest ? 'guest' : real ? null : 'unverified');
+
 export async function verifyIdToken(req) {
   const auth = req.headers.authorization || '';
   const idToken = auth.startsWith('Bearer ') ? auth.slice(7) : '';

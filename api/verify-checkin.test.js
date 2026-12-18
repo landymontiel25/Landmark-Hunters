@@ -27,7 +27,7 @@ const fakeDb = {
   },
 };
 
-vi.mock('./_lib/verifyAuth.js', () => ({ verifyIdToken: async () => (caller ? (typeof caller === 'string' ? { uid: caller } : caller) : null) }));
+vi.mock('./_lib/verifyAuth.js', async (orig) => ({ ...(await orig()), verifyIdToken: async () => (caller ? (typeof caller === 'string' ? { uid: caller, realAccount: true } : caller) : null) }));
 vi.mock('./_lib/rateLimit.js', () => ({ isRateLimited: () => false }));
 const stamp = vi.fn(async () => true);
 vi.mock('./_lib/verifiedVisit.js', () => ({ stampVerifiedVisit: (...a) => stamp(...a) }));
@@ -144,7 +144,7 @@ describe('a user-added landmark waiting for approval (anti-farming item 6)', () 
 
   it("the admin's check-in-from-anywhere switch: verifies far away, marked; nobody else", async () => {
     const far = fix({ lat: 25.77, lng: -80.19 });
-    caller = { uid: 'me', email: 'landymontiel25@gmail.com', emailVerified: true };
+    caller = { uid: 'me', email: 'landymontiel25@gmail.com', emailVerified: true, realAccount: true };
     docs['admin_settings/me'] = { adminMode: true, checkinAnywhere: true };
     const { body } = await call({ checkinId: 'me_bell', fix: far });
     expect(body).toMatchObject({ verified: true, reason: null });
@@ -156,7 +156,7 @@ describe('a user-added landmark waiting for approval (anti-farming item 6)', () 
     // Anyone else from far away is still too far; an unverified email gets nothing extra.
     // Even with switches "on" in their own admin_settings doc (forged, or left
     // from a test): the server checks the verified admin email first.
-    for (const who of [{ uid: 'me', email: 'someone@example.com', emailVerified: true }, { uid: 'me', email: 'landymontiel25@gmail.com', emailVerified: false }]) {
+    for (const who of [{ uid: 'me', email: 'someone@example.com', emailVerified: true, realAccount: true }, { uid: 'me', email: 'landymontiel25@gmail.com', emailVerified: false }]) {
       docs = { 'checkins/me_bell': checkin(), 'admin_settings/me': { adminMode: true, checkinAnywhere: true } };
       caller = who;
       expect((await call({ checkinId: 'me_bell', fix: far })).body).toMatchObject({ verified: false, reason: 'too-far' });
@@ -165,7 +165,7 @@ describe('a user-added landmark waiting for approval (anti-farming item 6)', () 
 
   it('the bypass needs Admin Mode on and the radius switch on; anything else holds the admin to the radius', async () => {
     const far = fix({ lat: 25.77, lng: -80.19 });
-    caller = { uid: 'me', email: 'landymontiel25@gmail.com', emailVerified: true };
+    caller = { uid: 'me', email: 'landymontiel25@gmail.com', emailVerified: true, realAccount: true };
     for (const [settings, verified] of [
       [{ adminMode: false, checkinAnywhere: true }, false], // Admin Mode off: a normal user
       [{ checkinAnywhere: true }, false], // never set: off

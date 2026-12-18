@@ -43,9 +43,11 @@ import './OfficialOnboardingFlow.css';
 //   onStep(id, why) move to a step
 //   trip            the planner's trip once "Start Your Visit" is tapped
 //   onTripStart(t)  "Start Your Visit": save it (real) or log it (lab).
-//                   The real host returns { celebration: Promise<boolean> }:
-//                   true when the server paid (or held) the account's first
-//                   itinerary +100 soon enough. Then the first itinerary
+//                   The real host returns { celebration: Promise<boolean |
+//                   'verify-email'> }: true when the server paid (or held)
+//                   the account's first itinerary +100 soon enough,
+//                   'verify-email' when it's held until the email is
+//                   verified (the celebration says so). Then the first itinerary
 //                   celebration shows over the check-in until its "Not now"
 //                   (FirstItineraryCelebration.jsx). The lab shows it on its
 //                   first start in a run and pays nothing.
@@ -683,7 +685,7 @@ function FlowStep({
             } else {
               // Only once the server said paid or held (the host decides).
               Promise.resolve(started?.celebration).then((yes) => {
-                if (yes === true) setCelebration({ city });
+                if (yes === true || yes === 'verify-email') setCelebration({ city, verifyEmail: yes === 'verify-email' });
               });
             }
             go('checkin', 'Started the visit');
@@ -699,7 +701,7 @@ function FlowStep({
     return (
       <>
         {celebration && (
-          <FirstItineraryCelebration guest={guest} username={username} city={celebration.city} lab={lab} note={note} onDone={endCelebration} />
+          <FirstItineraryCelebration guest={guest} verifyEmail={!!celebration.verifyEmail} username={username} city={celebration.city} lab={lab} note={note} onDone={endCelebration} />
         )}
         <TripCheckinStep
           // Onboarding only: "at the place" held steady, the fixed slot with

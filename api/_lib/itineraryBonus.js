@@ -1,4 +1,4 @@
-import { verifyIdToken } from './verifyAuth.js';
+import { verifyIdToken, holdReasonFor } from './verifyAuth.js';
 import { pointsAppCheckGate } from './appCheck.js';
 import { isRateLimited } from './rateLimit.js';
 import { adminDb, adminAuth } from './firebaseAdmin.js';
@@ -115,9 +115,8 @@ export function onboardingCity(userData) {
   return null;
 }
 
-// Why a bonus is held: 'guest' (no sign-in linked) or 'unverified' (linked,
-// but no verified email, phone or Google/Apple). null: paid.
-export const holdReasonFor = ({ guest, real }) => (guest ? 'guest' : real ? null : 'unverified');
+// Why a bonus is held (verifyAuth.js holdReasonFor, shared with check-ins).
+export { holdReasonFor };
 
 // Pure: what this call does now. paid: the ledger exists (or the first
 // itinerary bonus already paid this city); today: bonuses so far today.

@@ -225,8 +225,10 @@ export function CheckInProvider({ children }) {
       // VERIFY_TIMEOUT_MS) so the points shown are the points paid.
       let paid = 0;
       // A guest's verified visit pays nothing yet: the server holds its
-      // points until sign-up (held: true, awarded: 0).
+      // points until sign-up (held: true, awarded: 0). So does an account
+      // whose email isn't verified (holdReason 'unverified'), until it is.
       let held = false;
+      let heldUnverified = false;
       if (!ratingOnly && result.claimed && result.checkinId) {
         // A verified result belongs to one check-in: a new one clears it, and
         // only the newest check-in's answer may land.
@@ -241,6 +243,7 @@ export function CheckInProvider({ children }) {
           setCheckinTick((t) => t + 1);
           paid = Number(v.awarded) || 0;
           held = v.held === true;
+          heldUnverified = held && v.holdReason === 'unverified';
         }
       }
       // Celebrate off what the server paid, never the base point value.
@@ -251,7 +254,7 @@ export function CheckInProvider({ children }) {
         // explicitly so the success panel doesn't fall back to showing the
         // landmark's base value as if it had been earned.
         // A held guest check-in says what's waiting (heldPoints) instead.
-        setCelebration({ points: 0, rank: null, message: null, ...(held ? { heldPoints: points } : {}) });
+        setCelebration({ points: 0, rank: null, message: null, ...(held ? { heldPoints: points, ...(heldUnverified ? { heldUnverified: true } : {}) } : {}) });
       }
       // Only a brand-new claim has a visitNumber worth checking -- a repeat
       // tap on an already-claimed check-in (result.alreadyClaimed) never
@@ -259,7 +262,7 @@ export function CheckInProvider({ children }) {
       if (!ratingOnly && result.claimed && shouldPromptLoveReason(result.visitNumber)) {
         setLoveReasonPrompt({ landmark, visitNumber: result.visitNumber });
       }
-      return committed(landmark, { ...result, payout: paid, ...(held ? { held: true, heldPoints: points } : {}) });
+      return committed(landmark, { ...result, payout: paid, ...(held ? { held: true, heldPoints: points, ...(heldUnverified ? { heldUnverified: true } : {}) } : {}) });
     } finally {
       setCheckingIn(null);
     }

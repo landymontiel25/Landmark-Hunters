@@ -303,7 +303,9 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // Whether "Start Your Visit" celebrates: true only for a paid or held
-  // answer within the wait, and only once.
+  // answer within the wait, and only once; 'verify-email' for one held
+  // until the email is verified (holdReason 'unverified'), so the
+  // celebration says what the points wait for.
   const celebrationFor = (asking) =>
     new Promise((resolve) => {
       let settled = false;
@@ -317,7 +319,7 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
         clearTimeout(timer);
         const yes = !bonus.current.celebrated && bonusCelebrates(out);
         if (yes) bonus.current.celebrated = true;
-        resolve(yes);
+        resolve(yes && out?.held === true && out?.holdReason === 'unverified' ? 'verify-email' : yes);
       });
     });
 

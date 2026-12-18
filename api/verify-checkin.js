@@ -1,4 +1,4 @@
-import { verifyIdToken } from './_lib/verifyAuth.js';
+import { verifyIdToken, holdReasonFor } from './_lib/verifyAuth.js';
 import { pointsAppCheckGate } from './_lib/appCheck.js';
 import { isRateLimited } from './_lib/rateLimit.js';
 import { adminDb } from './_lib/firebaseAdmin.js';
@@ -32,6 +32,13 @@ import { CHECKIN_RADIUS_ON } from '../src/lib/maprConstants.js';
 // `payoutHeld: true` and the day it was verified, and pays only once the
 // account is linked (api/release-guest-payouts.js), so a guest is never on
 // a leaderboard.
+//
+// An account that isn't real yet (attack 4, 2026-12-18: an email nobody
+// verified, so any made-up address; verifyAuth.js realAccountFromLookup)
+// is held the same way: the check-in and its verified visit are saved, only
+// the points wait (holdReason 'unverified'), and the same release pays them
+// once the email is verified. Verified email, phone, Google and Apple
+// accounts are paid as before.
 
 export const VERIFY_RATE_LIMIT = { limit: 30, windowMs: 60 * 60 * 1000 };
 
@@ -116,9 +123,11 @@ async function handler(req, res) {
       ? { verified: true, placeType: result.placeType, verifiedAt: FieldValue.serverTimestamp(), version: 2, ...(result.adminAnywhere ? { adminAnywhere: true } : {}), ...(result.radiusOff ? { radiusOff: true } : {}) }
       : { verified: false, reason: result.reason, placeType: result.placeType, checkedAt: FieldValue.serverTimestamp(), version: 2 };
 
-    // A guest's verified visit is held for sign-up (see the top). Its day is
-    // the one it would have paid on, so the release applies the same rules.
-    const held = result.verified && account.isAnonymous === true;
+    // A guest's verified visit is held for sign-up, an unverified account's
+    // for its email (see the top). Its day is the one it would have paid on,
+    // so the release applies the same rules.
+    const holdReason = holdReasonFor({ guest: account.isAnonymous === true, real: account.realAccount === true });
+    const held = result.verified && !!holdReason;
     const heldDay = held ? await userDayKey(db, account.uid) : null;
 
     const batch = db.batch();
@@ -159,7 +168,7 @@ async function handler(req, res) {
       await stampVerifiedVisit(db, account.uid, checkin.landmarkId).catch((e) => console.error('verify-checkin review stamp failed', e?.message || e));
     }
 
-    res.status(200).json({ ok: true, verified: result.verified, reason: result.reason, awarded, ...(held ? { held: true } : {}) });
+    res.status(200).json({ ok: true, verified: result.verified, reason: result.reason, awarded, ...(held ? { held: true, holdReason } : {}) });
   } catch (err) {
     console.error('verify-checkin failed', err);
     res.status(500).json({ error: 'Could not verify this check-in.' });

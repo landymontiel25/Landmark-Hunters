@@ -170,9 +170,10 @@ function RealCheckinAction({ target, here = true, why = '', steady = false, onWi
     checkIn(place, {
       onCommitted: (landmark, result) => {
         if (landmark?.id !== place.id || !result || !(result.claimed || result.alreadyClaimed || result.queuedOffline)) return;
-        // What the server paid, or holds for a guest until sign-up.
+        // What the server paid, or holds for a guest until sign-up (or for
+        // an unverified email until it's verified: heldUnverified).
         const points = result.payout > 0 ? result.payout : result.heldPoints > 0 ? result.heldPoints : 0;
-        setPosted({ place, points });
+        setPosted({ place, points, ...(result.heldUnverified ? { heldUnverified: true } : {}) });
       },
     });
   const won = useRef(false);
@@ -417,6 +418,7 @@ export default function TripCheckinStep({
         </h1>
         {win.place?.name && <p className="oof-win-place">{win.place.name}</p>}
         {win.points > 0 && <p className="oof-points">+{win.points} Points</p>}
+        {win.points > 0 && win.heldUnverified && <p className="oof-ranks-note">Verify your email to collect your points.</p>}
         <Ranks uid={uid} guest={guest} first={first} lab={mode === 'lab'} regionId={win.place.regionId || win.place.region || trip.regionId} cityLabel={city} />
         <div className="oof-foot">
           <GoBackRow onBack={onGoBack}>

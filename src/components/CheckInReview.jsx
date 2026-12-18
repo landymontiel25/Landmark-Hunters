@@ -57,6 +57,9 @@ import { referralLink } from '../lib/referrals';
 const photosFailedMessage = (n) =>
   n > 1 ? "Some photos couldn't upload. Try again, or add them from the landmark page." : "Your photo couldn't upload. Try again, or add it from the landmark page.";
 const heldPointsMessage = (n) => `Your ${n} points are waiting — they're added when you create your account.`;
+// An account whose email isn't verified yet (attack 4, 2026-12-18): the
+// check-in is saved, its points wait for the email (holdReason 'unverified').
+const HELD_UNVERIFIED_MESSAGE = 'Verify your email to collect your points.';
 
 export default function CheckInReview() {
   const { justCheckedIn, checkInOptions, celebration, commitCheckIn, clearJustCheckedIn, claimedMap, presenceResult } = useCheckIn();
@@ -463,7 +466,7 @@ export default function CheckInReview() {
             </h3>
             {!ratingOnly && celebration?.heldPoints > 0 && (
               <p className="screen-subtitle" role="status" style={{ marginTop: 8, marginBottom: 0 }}>
-                {heldPointsMessage(celebration.heldPoints)}
+                {celebration.heldUnverified ? HELD_UNVERIFIED_MESSAGE : heldPointsMessage(celebration.heldPoints)}
               </p>
             )}
             {!ratingOnly && celebration?.message && <div className="celebration-banner">{celebration.message}</div>}

@@ -20,6 +20,12 @@ import { releaseHeldItineraryBonuses } from './_lib/itineraryBonus.js';
 // transaction, so a repeated or concurrent call pays each one exactly once.
 // A caller that is still a guest is refused.
 //
+// Attack 4 (2026-12-18): everything here pays only a real account
+// (verifyAuth.js realAccountFromLookup: a verified email, a phone, or
+// Google/Apple). An account with an email nobody verified gets its points
+// held the same way (verify-checkin, first-itinerary-bonus) and nothing
+// releases until it's real; it's answered { released: 0, unverified: true }.
+//
 // A guest's first itinerary bonus (api/_lib/firstItineraryBonus.js, +100 for
 // planning the first trip in onboarding) is held the same way, on its
 // ledger (first_itinerary_bonuses/{uid}, held: true). It pays here once,
@@ -54,6 +60,12 @@ async function handler(req, res) {
   }
   if (isRateLimited(req, 'release-guest-payouts', { ...RELEASE_RATE_LIMIT, id: account.uid })) {
     res.status(429).json({ error: 'Too many requests -- wait a bit and try again.' });
+    return;
+  }
+
+  // Not real yet: everything stays held for the call after verification.
+  if (account.realAccount !== true) {
+    res.status(200).json({ ok: true, released: 0, awarded: 0, more: false, unverified: true });
     return;
   }
 
@@ -98,14 +110,11 @@ async function handler(req, res) {
       console.error('release-guest-payouts: the first itinerary bonus failed', e);
     }
     try {
-      // Only a real account (verifyAuth.js realAccountFromLookup); the rest
-      // stay held for a later call.
-      if (account.realAccount === true) {
-        const trips = await releaseHeldItineraryBonuses(db, account.uid, await userDayKey(db, account.uid));
-        released += trips.released;
-        awarded += trips.awarded;
-        moreTrips = trips.more;
-      }
+      // A real account only (checked above).
+      const trips = await releaseHeldItineraryBonuses(db, account.uid, await userDayKey(db, account.uid));
+      released += trips.released;
+      awarded += trips.awarded;
+      moreTrips = trips.more;
     } catch (e) {
       // Still held: the next call tries them again.
       failed += 1;
