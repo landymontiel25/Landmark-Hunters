@@ -106,6 +106,57 @@ the PR that finishes it.
   at a time. Cost: an extra read and write per photo and a day's work.
   Buys: a ceiling on how much Storage one account can fill (at 3 MB a
   file, 1,000 files is 3 GB, about $0.08 a month stored).
+## Static files cached (2026-12-18, attack 8, NOT verified live)
+
+- **What:** `vercel.json` now sends Cache-Control on the big files in
+  `public/`. Before, only `/places` and `/covers` (hashed names, cached for
+  good) had one; everything else got Vercel's default (`public,
+  max-age=0, must-revalidate`), so every open re-checked the intro photos
+  and every guide tap re-checked a 13 MB PDF.
+  - `/guides/(.*)`: `public, max-age=86400, s-maxage=31536000,
+    stale-while-revalidate=604800`. Not immutable: the guide names are
+    stable season names (`Park-City-Winter-2026-27-City-Guide.pdf`), not
+    hashed, and links in `missions.parkcity.js` and Mapr point at them, so
+    an updated PDF keeps its name. A day in the browser; a year at
+    Vercel's edge, which every deploy clears.
+  - `/intro/(.*)`, `/brand/(.*)`, `/icons/(.*)`, and image files directly
+    under `/onboarding/` and `/landmarks/`: `public, max-age=604800,
+    stale-while-revalidate=86400` (names not hashed, so a week, not
+    forever). `/onboarding` and `/landmarks/:region/:id` are app routes, so
+    those two rules only match `name.jpg|jpeg|png|webp` one level down;
+    a plain `(.*)` would have cached the app page (index.html) for a week
+    on a reload of a landmark page. `public/icons/` doesn't exist yet (the
+    rule is there for when it does); the root icons (`icon-512.png` etc.)
+    keep the default.
+  - `/places` and `/covers` unchanged.
+- **Test:** `scripts/vercelHeaders.test.js` (each prefix's header, every
+  current file in those folders, and no rule on app routes).
+- **Replacing an intro, onboarding or landmark photo:** give it a new name,
+  or phones that saw the old one keep it up to a week.
+- **15 largest files in public/ and what they're sent with now:**
+
+  | File | Size | Cache-Control |
+  |---|---|---|
+  | /guides/Park-City-Winter-2026-27-City-Guide.pdf | 12.9 MB | public, max-age=86400, s-maxage=31536000, stale-while-revalidate=604800 |
+  | /guides/Park-City-Canyons-2026-Ski-Guide.pdf | 6.1 MB | public, max-age=86400, s-maxage=31536000, stale-while-revalidate=604800 |
+  | /places/miami/food.a988fa0d9c.json | 699 KB | public, max-age=31536000, immutable (unchanged) |
+  | /intro/nyc-central-park.jpg | 440 KB | public, max-age=604800, stale-while-revalidate=86400 |
+  | /landmarks/the-10-10-bench-1.jpg | 413 KB | public, max-age=604800, stale-while-revalidate=86400 |
+  | /intro/nyc-times-square.jpg | 355 KB | public, max-age=604800, stale-while-revalidate=86400 |
+  | /landmarks/the-10-10-bench-2.jpg | 327 KB | public, max-age=604800, stale-while-revalidate=86400 |
+  | /landmarks/san-giorgio-1.jpg | 313 KB | public, max-age=604800, stale-while-revalidate=86400 |
+  | /intro/play-times-square.jpg | 305 KB | public, max-age=604800, stale-while-revalidate=86400 |
+  | /onboarding/onboarding-see-you-tomorrow.jpg | 270 KB | public, max-age=604800, stale-while-revalidate=86400 |
+  | /onboarding/onboarding-infographic.png | 260 KB | public, max-age=604800, stale-while-revalidate=86400 |
+  | /landmarks/the-10-10-bench-3.jpg | 254 KB | public, max-age=604800, stale-while-revalidate=86400 |
+  | /intro/nyc-central-park-friends.jpg | 252 KB | public, max-age=604800, stale-while-revalidate=86400 |
+  | /intro/nyc-statue-clear-sky.jpg | 240 KB | public, max-age=604800, stale-while-revalidate=86400 |
+  | /places/philly/local-life.0f0c7cc4d5.json | 236 KB | public, max-age=31536000, immutable (unchanged) |
+
+- **Left to do:** after deploy, `curl -sI
+  https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf`
+  and an intro photo, and check the header; set the spend alerts in
+  `docs/rate-limits.md` ("Spend alerts").
 
 ## Share your achievements (2026-12-18, item 20, NOT verified on a phone)
 
