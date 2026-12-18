@@ -36,6 +36,12 @@ the PR that finishes it.
   one celebration, not two; its held and daily-limit toasts still show. A
   group trip is paid later (once a friend joins), usually after the
   celebration has closed, so the pop shows then.
+- **Itinerary card layout (2026-12-18 fix):** the collage fills only the
+  top 58% (less, never under 46%, when a long title needs the room), fades
+  into a solid near-black band (`#0A0A0A`) that holds every word, so no
+  line crosses a seam or bright snow. Stops and points share one line; the
+  credit is short ("Photos: A, B, C (CC BY-SA 4.0)"), one line at 26 px or
+  two at 24. The check-in card is unchanged.
 - **Card:** full-bleed stored photo (or up to 3 stop photos as a collage)
   credited on the image, dark gradient, white Inter text, the dark
   wordmark file on a black plate top left, a short gold bar over the

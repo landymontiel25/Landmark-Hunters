@@ -74,6 +74,21 @@ export function photosCreditText(photos = []) {
 }
 
 /**
+ * The itinerary's credit, short: "Photos: A, B, C (CC BY-SA 4.0)" when they
+ * share a license, else "Photos: A (CC BY-SA 4.0), B (CC0)". One photo reads
+ * as the check-in's does.
+ */
+export function shortCreditText(photos = []) {
+  const credits = photos.map((p) => p?.credit).filter(Boolean);
+  if (!credits.length) return null;
+  if (credits.length === 1) return photoCreditText(credits[0]);
+  const author = (c) => c.author || 'Wikimedia Commons';
+  const licenses = [...new Set(credits.map((c) => c.license || ''))];
+  if (licenses.length === 1) return `Photos: ${credits.map(author).join(', ')}${licenses[0] ? ` (${licenses[0]})` : ''}`;
+  return `Photos: ${credits.map((c) => `${author(c)}${c.license ? ` (${c.license})` : ''}`).join(', ')}`;
+}
+
+/**
  * The lines on the card, top to bottom (no layout), per variant:
  *   checkin: { title, points?, total?, city?, date? }
  *   solo / group: { city?, stops?, points?, total?, date? }  (points null: not known)
@@ -122,6 +137,7 @@ export function cardPlan(data, measure) {
   const photos = (data?.photos || []).filter((p) => p && p.credit).slice(0, variant === 'checkin' ? 1 : 3);
   const lines = cardLines({ ...data, variant });
   const width = (f) => (t) => measure(f, t);
+  if (variant !== 'checkin') return itineraryPlan({ variant, photos, lines, measure });
 
   const block = [];
   block.push({ bar: true, lineHeight: 8, gapAfter: 28 });
@@ -170,6 +186,97 @@ export function cardPlan(data, measure) {
   };
 }
 
+const platePlan = () => {
+  const plate = { x: PLATE.x, y: PLATE.y, w: WORDMARK.w + PLATE.padX * 2, h: WORDMARK.h + PLATE.padY * 2, r: PLATE.r };
+  return {
+    plate,
+    wordmark: { x: plate.x + PLATE.padX, y: plate.y + PLATE.padY, w: WORDMARK.w, h: WORDMARK.h },
+    wordmarkFallback: { text: 'Landmark Hunters', x: plate.x + PLATE.padX, y: plate.y + plate.h / 2 + 14, font: font(800, 40) },
+  };
+};
+
+// The itinerary card (owner fix, 2026-12-18): the collage fills the top of
+// the card only (PHOTO_SHARE, less when the words need the room, never
+// under PHOTO_MIN), and every word sits on a solid near-black band below
+// it, so no line ever crosses a seam between photos or a bright patch of
+// one. Laid out top down from the band's top; the site label is the footer.
+export const PHOTO_SHARE = 0.58;
+const PHOTO_MIN = 0.46;
+export const BAND_COLOR = '#0A0A0A';
+const BAND_PAD = 40;
+const ITIN_FOOTER = CARD_HEIGHT - 52;
+const ITIN_TEXT_BOTTOM = ITIN_FOOTER - 28 - 20;
+
+function itineraryPlan({ variant, photos, lines, measure }) {
+  const width = (f) => (t) => measure(f, t);
+  const build = (titleSize) => {
+    const block = [];
+    block.push({ bar: true, lineHeight: 6, gapAfter: 18 });
+    block.push({ text: lines.kicker.toUpperCase(), font: font(600, 28), lineHeight: 36, letterSpacing: '0.12em', gapAfter: 10 });
+    const tf = font(800, titleSize);
+    const titleLines = wrapLines(lines.title, TEXT_WIDTH, width(tf), 3);
+    titleLines.forEach((t, i) => block.push({ text: t, font: tf, lineHeight: Math.round(titleSize * 1.06), letterSpacing: '-0.02em', gapAfter: i === titleLines.length - 1 ? 18 : 0, title: true }));
+    // "5 stops · +100 points · 1,450 total" on one line when it fits.
+    const statFont = font(700, 38);
+    const joined = lines.stats.join(' · ');
+    const stats = joined && measure(statFont, joined) <= TEXT_WIDTH ? [joined] : lines.stats;
+    for (const t of stats) block.push({ text: t, font: statFont, lineHeight: 50 });
+    const inviteFont = font(500, 34);
+    wrapLines(lines.invite, TEXT_WIDTH, width(inviteFont), 2).forEach((t, i) => block.push({ text: t, font: inviteFont, lineHeight: 44, gapBefore: i === 0 ? 4 : 0 }));
+    if (lines.meta) block.push({ text: lines.meta, font: font(500, 30), lineHeight: 40, gapBefore: 6 });
+    // The credit: one line at 26 px when it fits, else up to two at 24.
+    const credit = shortCreditText(photos);
+    if (credit) {
+      const one = font(500, 26);
+      const two = font(500, 24);
+      const creditLines = measure(one, credit) <= TEXT_WIDTH ? [{ t: credit, f: one }] : wrapLines(credit, TEXT_WIDTH, width(two), 2).map((t) => ({ t, f: two }));
+      creditLines.forEach(({ t, f }, i) => block.push({ text: t, font: f, lineHeight: 32, gapBefore: i === 0 ? 14 : 0, credit: true }));
+    }
+    return block;
+  };
+  const heightOf = (block) => block.reduce((h, l) => h + (l.gapBefore || 0) + l.lineHeight + (l.gapAfter || 0), 0);
+  const room = (photoH) => ITIN_TEXT_BOTTOM - (photoH + BAND_PAD);
+
+  // The biggest title that fits the band; the photos give up some height
+  // before the title shrinks past its smallest size.
+  const sizes = [68, 60, 54];
+  const preferred = Math.round(CARD_HEIGHT * PHOTO_SHARE);
+  let block = null;
+  for (const size of sizes) {
+    block = build(size);
+    if (heightOf(block) <= room(preferred)) break;
+  }
+  const height = heightOf(block);
+  const photoH = Math.max(Math.round(CARD_HEIGHT * PHOTO_MIN), Math.min(preferred, ITIN_TEXT_BOTTOM - BAND_PAD - height));
+  const bandTop = photos.length ? photoH : null;
+
+  const texts = [];
+  let bar = null;
+  let y = photoH + BAND_PAD;
+  for (const l of block) {
+    y += l.gapBefore || 0;
+    if (l.bar) bar = { x: SIDE, y: Math.round(y), w: 72, h: 6 };
+    else texts.push({ text: l.text, x: SIDE, y: Math.round(y + l.lineHeight * 0.78), font: l.font, ...(l.letterSpacing ? { letterSpacing: l.letterSpacing } : {}), ...(l.credit ? { credit: true } : {}) });
+    y += l.lineHeight + (l.gapAfter || 0);
+  }
+  texts.push({ text: SITE_LABEL, x: SIDE, y: ITIN_FOOTER, font: font(500, 28) });
+
+  return {
+    width: CARD_WIDTH,
+    height: CARD_HEIGHT,
+    variant,
+    lines,
+    // The collage over the top of the card only; the band below it.
+    tiles: collageTiles(photos.length, CARD_WIDTH, photoH),
+    photoHeight: photoH,
+    band: bandTop == null ? null : { x: 0, y: bandTop, w: CARD_WIDTH, h: CARD_HEIGHT - bandTop, color: BAND_COLOR },
+    photos,
+    bar,
+    ...platePlan(),
+    texts,
+  };
+}
+
 // Scales an image to cover a box, cropped from its center.
 function drawCover(ctx, img, { x, y, w, h }) {
   const iw = img.naturalWidth || img.width;
@@ -211,6 +318,17 @@ function drawBrandBackground(ctx, w, h) {
   ctx.fillRect(0, 0, w, h);
 }
 
+// The check-in's deep gradient under its text (and the no-photo card's).
+function drawTextGradient(ctx, w, h) {
+  const from = Math.round(h * 0.22);
+  const bottom = ctx.createLinearGradient(0, h, 0, from);
+  bottom.addColorStop(0, 'rgba(0,0,0,0.88)');
+  bottom.addColorStop(0.5, 'rgba(0,0,0,0.62)');
+  bottom.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = bottom;
+  ctx.fillRect(0, from, w, h - from);
+}
+
 /** Draws a plan. `images`: one loaded image per plan.tiles entry (none: the branded card). */
 export function drawCard(ctx, plan, { images = [], wordmark = null } = {}) {
   const { width: w, height: h } = plan;
@@ -232,13 +350,20 @@ export function drawCard(ctx, plan, { images = [], wordmark = null } = {}) {
   top.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = top;
   ctx.fillRect(0, 0, w, 340);
-  const from = Math.round(h * 0.22);
-  const bottom = ctx.createLinearGradient(0, h, 0, from);
-  bottom.addColorStop(0, 'rgba(0,0,0,0.88)');
-  bottom.addColorStop(0.5, 'rgba(0,0,0,0.62)');
-  bottom.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = bottom;
-  ctx.fillRect(0, from, w, h - from);
+  if (usedPhoto && plan.band) {
+    // An itinerary: the photos fade into a solid band that holds every word.
+    const fadeTop = Math.max(0, plan.band.y - 180);
+    const fade = ctx.createLinearGradient(0, fadeTop, 0, plan.band.y);
+    fade.addColorStop(0, 'rgba(10,10,10,0)');
+    fade.addColorStop(1, 'rgba(10,10,10,1)');
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, fadeTop, w, plan.band.y - fadeTop);
+    ctx.fillStyle = plan.band.color;
+    ctx.fillRect(plan.band.x, plan.band.y, plan.band.w, plan.band.h);
+  } else if (plan.variant === 'checkin' || !usedPhoto) {
+    drawTextGradient(ctx, w, h);
+  }
+
 
   // The wordmark on its black plate.
   ctx.fillStyle = '#000000';

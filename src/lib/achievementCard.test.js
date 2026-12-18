@@ -3,7 +3,7 @@
 // check-in or a new itinerary, with only the real numbers it is given,
 // stored photos only (credited), and the branded card when they fail.
 import { describe, it, expect, vi } from 'vitest';
-import { cardLines, cardPlan, collageTiles, photosCreditText, renderAchievementCard, CARD_HEIGHT, CARD_WIDTH, WORDMARK_SRC } from './achievementCard';
+import { cardLines, cardPlan, collageTiles, photosCreditText, shortCreditText, BAND_COLOR, PHOTO_SHARE, renderAchievementCard, CARD_HEIGHT, CARD_WIDTH, WORDMARK_SRC } from './achievementCard';
 
 function fakeCanvas({ taintOnFirstExport = false } = {}) {
   const calls = [];
@@ -135,11 +135,67 @@ describe('cardPlan', () => {
     const plan = cardPlan({ variant: 'solo', city: 'Miami', photos: [photo('a', 'A'), photo('b', 'B'), photo('c', 'C'), photo('d', 'D')] }, measure);
     expect(plan.tiles).toHaveLength(3);
     const creditText = plan.texts.filter((t) => t.credit).map((t) => t.text).join(' ');
-    expect(creditText).toBe('Photos: A, CC BY-SA 4.0; B, CC BY-SA 4.0; C, CC BY-SA 4.0');
+    expect(creditText).toBe('Photos: A, B, C (CC BY-SA 4.0)');
     // A check-in draws one photo.
     expect(cardPlan({ variant: 'checkin', title: 'x', photos: [photo('a'), photo('b')] }, measure).tiles).toHaveLength(1);
     // No credit, no photo.
     expect(cardPlan({ variant: 'checkin', title: 'x', photos: [{ urls: ['a'], credit: null }] }, measure).tiles).toHaveLength(0);
+  });
+});
+
+describe('the itinerary card: words on a solid band, never across the photos', () => {
+  // About what Inter measures: 0.55 em a character.
+  const inter = (f, t) => String(t).length * Number(/(\d+)px/.exec(f)[1]) * 0.55;
+  const three = [photo('a', 'Leijurv'), photo('b', 'Richardmouser'), photo('c', 'Farragutful')];
+  const cases = [
+    { variant: 'solo', city: 'Park City', stops: 5, date: new Date(2026, 11, 18) },
+    { variant: 'group', city: 'Park City', stops: 5, points: 100, total: 1450, date: new Date(2026, 11, 18) },
+    { variant: 'solo', city: 'Lake Como and the villages around the lake', stops: 12, points: 100, total: 123456, date: new Date(2026, 11, 18) },
+  ];
+
+  it('the collage stays in the top part, and every line sits below it', () => {
+    for (const c of cases) {
+      const plan = cardPlan({ ...c, photos: three }, inter);
+      expect(plan.photoHeight).toBeLessThanOrEqual(Math.round(CARD_HEIGHT * PHOTO_SHARE));
+      for (const t of plan.tiles) expect(t.y + t.h).toBeLessThanOrEqual(plan.photoHeight);
+      expect(plan.band).toEqual({ x: 0, y: plan.photoHeight, w: CARD_WIDTH, h: CARD_HEIGHT - plan.photoHeight, color: BAND_COLOR });
+      for (const t of plan.texts) {
+        const size = Number(/(\d+)px/.exec(t.font)[1]);
+        // The top of each line (its cap height) is on the band, inside the card.
+        expect(t.y - size).toBeGreaterThan(plan.photoHeight);
+        expect(t.y).toBeLessThan(CARD_HEIGHT);
+        expect(inter(t.font, t.text)).toBeLessThanOrEqual(CARD_WIDTH - 72 * 2);
+      }
+      // Lines never overlap.
+      const ys = plan.texts.map((t) => t.y);
+      expect([...ys].sort((a, b) => a - b)).toEqual(ys);
+    }
+  });
+
+  it('the usual card keeps the full 58% for its photos, with the plate on them', () => {
+    const plan = cardPlan({ ...cases[0], photos: three }, inter);
+    expect(plan.photoHeight).toBe(Math.round(CARD_HEIGHT * PHOTO_SHARE));
+    expect(plan.plate.y + plan.plate.h).toBeLessThan(plan.photoHeight);
+  });
+
+  it('stops and points share a line, and the credit is one short line', () => {
+    const plan = cardPlan({ ...cases[1], photos: three }, inter);
+    expect(textsOf(plan)).toContain('5 stops · +100 points · 1,450 total');
+    const credit = plan.texts.filter((t) => t.credit);
+    expect(credit.map((t) => t.text)).toEqual(['Photos: Leijurv, Richardmouser, Farragutful (CC BY-SA 4.0)']);
+  });
+
+  it('a long credit takes two lines at 24 px or more', () => {
+    const long = [photo('a', 'A photographer with a long name'), photo('b', 'Another photographer, studio'), photo('c', 'A third person with a long name')];
+    const credit = cardPlan({ ...cases[0], photos: long }, inter).texts.filter((t) => t.credit);
+    expect(credit.length).toBeLessThanOrEqual(2);
+    for (const t of credit) expect(Number(/(\d+)px/.exec(t.font)[1])).toBeGreaterThanOrEqual(24);
+  });
+
+  it('words the short credit by license', () => {
+    expect(shortCreditText([photo('a', 'A')])).toBe('Photo: A, CC BY-SA 4.0');
+    expect(shortCreditText([{ credit: { author: 'A', license: 'CC0' } }, { credit: { author: 'B', license: 'CC BY 2.0' } }])).toBe('Photos: A (CC0), B (CC BY 2.0)');
+    expect(shortCreditText([])).toBeNull();
   });
 });
 
