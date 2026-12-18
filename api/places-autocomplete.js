@@ -16,7 +16,10 @@ async function handler(req, res) {
     res.status(503).json({ error: 'Address search is not set up yet. Add GOOGLE_PLACES_API_KEY in Vercel.' });
     return;
   }
-  if (!(await guardBilledRequest(req, res, { key: 'places-autocomplete', scope: 'google-autocomplete', what: 'Address search', limit: 60, anonLimit: 30, windowMs: 60 * 1000 }))) return;
+  // Signed out allowed (attack 9 audit, 2026-12-18): the website's trip
+  // setup and trip planner start-location box (TripSetup, TripPlannerCard)
+  // work signed out; billedGuard.js halves the per-IP daily cap.
+  if (!(await guardBilledRequest(req, res, { key: 'places-autocomplete', scope: 'google-autocomplete', what: 'Address search', limit: 60, anonLimit: 30, windowMs: 60 * 1000, allowSignedOut: true }))) return;
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
