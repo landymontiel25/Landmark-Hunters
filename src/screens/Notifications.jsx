@@ -273,7 +273,8 @@ export default function Notifications() {
 
   // A row: its icon, the words, when it came, and a dot while it's new.
   const renderRow = (n, children = null) => {
-    const { icon, text } = noticeParts(n);
+    const placeName = n.type === 'rating_tag' && n.landmarkId ? ALL_LANDMARKS.find((l) => l.id === n.landmarkId)?.name || null : null;
+    const { icon, text } = noticeParts(n, { placeName });
     const fresh = newIds.has(n.id) || !n.read;
     return (
       <li key={n.id} className={`notif-row${fresh ? ' is-new' : ''}`}>

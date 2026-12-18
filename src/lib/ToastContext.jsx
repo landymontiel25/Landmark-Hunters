@@ -88,14 +88,17 @@ export function useToast() {
  * request in the background, and undo it (with a toast + Retry) if the
  * request fails.
  *   runOptimistic({ apply, commit, rollback, toast, errorMessage })
+ * errorMessage may be a function of the error, for a refusal that says
+ * why in plain words (err.userMessage).
  */
 export async function runOptimistic({ apply, commit, rollback, toast, errorMessage, retry }) {
   apply?.();
   try {
     return await commit();
-  } catch {
+  } catch (err) {
     rollback?.();
-    toast?.show(errorMessage || "That didn't save, so we put it back.", retry ? { actionLabel: 'Retry', onAction: retry } : {});
+    const message = typeof errorMessage === 'function' ? errorMessage(err) : errorMessage;
+    toast?.show(message || "That didn't save, so we put it back.", retry ? { actionLabel: 'Retry', onAction: retry } : {});
     return undefined;
   }
 }

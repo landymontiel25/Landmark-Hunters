@@ -376,7 +376,9 @@ export default function GroupTrip() {
           toast.show(`Invited ${m.name}. They join ${shownName} when they accept.`, { tone: 'success', durationMs: 3000 });
         }),
       toast,
-      errorMessage: `Couldn't invite ${m.name || 'them'}. Try again.`,
+      // A refusal that says why ("You've sent the most invites for today.
+      // Try again tomorrow.") shows that instead.
+      errorMessage: (e) => e?.userMessage || `Couldn't invite ${m.name || 'them'}. Try again.`,
       retry: () => addMember(m),
     });
   const rename = (name) =>

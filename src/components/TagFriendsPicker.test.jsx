@@ -13,7 +13,16 @@ vi.mock('../lib/friends', () => ({
   ],
 }));
 const notify = vi.hoisted(() => vi.fn(async () => {}));
-vi.mock('../lib/notifications', () => ({ notifyUser: (...a) => notify(...a) }));
+vi.mock('../lib/notifications', () => ({
+  sendInvite: (...a) => notify(...a),
+  ratingTagMessage: (u) => `@${u} tagged you in their rating.`,
+}));
+// The tagger's own @username, as stored on their profile (the rules check it).
+vi.mock('firebase/firestore', async (orig) => ({
+  ...(await orig()),
+  doc: (...a) => ({ path: a.slice(1).join('/') }),
+  getDoc: async (ref) => ({ exists: () => ref.path === 'users/me', data: () => ({ username: 'tia' }) }),
+}));
 
 const { default: TagFriendsPicker } = await import('./TagFriendsPicker');
 
@@ -36,21 +45,24 @@ describe('TagFriendsPicker', () => {
 });
 
 describe('notifyTaggedFriends', () => {
-  it('notifies each tagged friend once, never yourself', async () => {
+  it('notifies each tagged friend once, never yourself, in fixed words (attack 7)', async () => {
     const { notifyTaggedFriends } = await import('../lib/reviews');
     await notifyTaggedFriends({
       userId: 'me',
-      userName: 'tia',
       landmark: { id: 'vizcaya', regionId: 'miami', name: 'Vizcaya' },
       tagged: [{ uid: 'ann', name: 'ann' }, { uid: 'ann', name: 'ann' }, { uid: 'me', name: 'tia' }],
     });
     expect(notify).toHaveBeenCalledTimes(1);
-    expect(notify).toHaveBeenCalledWith('ann', {
-      type: 'rating_tag',
-      message: '@tia tagged you in their rating of Vizcaya.',
-      landmarkId: 'vizcaya',
-      regionId: 'miami',
-      fromUid: 'me',
-    });
+    expect(notify).toHaveBeenCalledWith(
+      'ann',
+      { type: 'rating_tag', message: '@tia tagged you in their rating.', landmarkId: 'vizcaya', regionId: 'miami' },
+      { pair: false }
+    );
+  });
+  it('sends nothing without a username to sign it with', async () => {
+    notify.mockClear();
+    const { notifyTaggedFriends } = await import('../lib/reviews');
+    await notifyTaggedFriends({ userId: 'nameless', landmark: { id: 'vizcaya' }, tagged: [{ uid: 'ann', name: 'ann' }] });
+    expect(notify).not.toHaveBeenCalled();
   });
 });

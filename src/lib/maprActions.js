@@ -9,7 +9,7 @@ import {
   renameGroupTrip,
   setGroupLandmarks,
 } from './groupTrips';
-import { findUserByUsername } from './friends';
+import { findUserByUsername, isFriend } from './friends';
 import { allTripLabels, autoTripName, autoTripNameFor, groupTripName } from './tripNames';
 import { friendlyError } from './friendlyError';
 import { createLandmarkFromPlace } from './placeLandmarks';
@@ -334,6 +334,10 @@ async function addMember(action, ctx) {
   const found = username ? await findUserByUsername(username) : null;
   if (!found?.uid) return { ok: false, text: `No one goes by @${username || '?'}. Check the username.` };
   if (found.uid === ctx.user.uid) return { ok: false, text: "That's you." };
+  // Friends only (firestore.rules, security pass attack 7, 2026-12-18).
+  if (!(await isFriend(ctx.user.uid, found.uid))) {
+    return { ok: false, text: `You can only invite friends. Send @${found.username || username} a friend request first; once they accept, I can add them.` };
+  }
   const member = { uid: found.uid, name: found.username || found.displayName || username };
   if (target.kind === 'group') {
     if ((target.trip.memberUids || []).includes(member.uid)) return { ok: true, text: `${member.name} is already on ${target.name}.`, link: groupLink(target.trip.id) };

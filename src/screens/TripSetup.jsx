@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useTrip } from '../lib/TripContext';
 import { usePersistentState } from '../lib/usePersistentState';
 import { friendlyError } from '../lib/friendlyError';
+import { useToast } from '../lib/ToastContext';
 import ErrorNotice from '../components/ErrorNotice';
 import { Skeleton, SkeletonList } from '../components/Skeleton';
 import { useGpsStartLocation } from '../lib/useGpsStartLocation';
@@ -90,6 +91,7 @@ export default function TripSetup() {
   const { trip, updateTrip, setCustomInterestMatches, setCustomInterestEmoji, removeCustomInterest } = useTrip();
   const { useCurrentLocation, locating, locateError, usingGps } = useGpsStartLocation();
   const { user } = useAuth();
+  const toast = useToast();
   const { myUsername, friendsKnown, friendUids } = useFriends();
   const navigate = useNavigate();
   // Custom interests (e.g. "nightlife", "racing") aren't tagged on any landmark,
@@ -203,6 +205,7 @@ export default function TripSetup() {
     if (!user || !trip.activeRegion) return;
     setCreatingGroup(true);
     setGroupError(null);
+    const notInvited = [];
     try {
       const id = await createGroupTrip({
         ownerUid: user.uid,
@@ -211,7 +214,14 @@ export default function TripSetup() {
         name: autoTripName(activeRegion),
         regionId: trip.activeRegion,
         initialMembers: sharedWith,
+        // The trip is made; an invite after the first can still be refused
+        // (the day's 20 used up, say). Said once, after.
+        onInviteError: (m, e) => notInvited.push({ name: m.name, e }),
       });
+      if (notInvited.length) {
+        const why = notInvited[0].e?.userMessage || "Couldn't send every invite.";
+        toast.show(`${why} Not invited yet: ${notInvited.map((m) => m.name || 'a friend').join(', ')}.`, { tone: 'error', durationMs: 6000 });
+      }
       // Submitted: the saved Solo/Group pick and friend ticks are done with.
       setTripMode(null);
       setSelectedFriendList([]);

@@ -557,6 +557,14 @@ export async function hasPendingRequestTo(fromUid, toUid) {
   return snap.docs.some((d) => d.data().to === toUid);
 }
 
+// Are we friends? Your own half of the friendship (friend_edges/{me}_{them})
+// is the one firestore.rules checks before an invite or a tag.
+export async function isFriend(uid, otherUid) {
+  if (!db || !uid || !otherUid) return false;
+  const snap = await getDoc(doc(db, 'friend_edges', `${uid}_${otherUid}`));
+  return snap.exists();
+}
+
 export async function sendFriendRequest(fromUser, toUser) {
   if (fromUser.uid === toUser.uid) throw userError("That's your own account.");
   const edge = await getDoc(doc(db, 'friend_edges', `${fromUser.uid}_${toUser.uid}`));

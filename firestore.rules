@@ -1062,6 +1062,26 @@ service cloud.firestore {
           || (request.resource.data.blockedName is string && request.resource.data.blockedName.size() <= 80));
       allow delete: if request.auth != null && id.split('_')[0] == request.auth.uid;
     }
+    // Invite spam guard (security pass attack 7, 2026-12-18). An invite (a
+    // group trip or a Mapr project) or a rating tag goes only to a friend,
+    // never from a guest, and counts against the sender's daily allowance
+    // in notify_gates (20 a day, bumped in the same write: dayLastAt is
+    // stamped now). An invite also stamps invite_pairs/{sender}_{recipient}
+    // in the same write, which allows one a day to the same person.
+    function isFriendOf(other) {
+      return exists(/databases/$(database)/documents/friend_edges/$(request.auth.uid + '_' + other));
+    }
+    function dailyAllowanceUsed() {
+      return getAfter(/databases/$(database)/documents/notify_gates/$(request.auth.uid)).data.get('dayLastAt', null) == request.time;
+    }
+    function tagSent(to) {
+      return !isGuest() && isFriendOf(to) && dailyAllowanceUsed();
+    }
+    function inviteSent(to) {
+      return tagSent(to)
+        && getAfter(/databases/$(database)/documents/invite_pairs/$(request.auth.uid + '_' + to)).data.lastAt == request.time;
+    }
+
     match /friend_edges/{id} {
       // get: id is always "{ownerUid}_{friendUid}" (the client checks for an
       // edge's existence before it exists, to decide whether to send a
@@ -1701,13 +1721,49 @@ service cloud.firestore {
     // two separate permissions enforced by which fields a write touches.
     // One new invite at a time, to someone not already in the trip and not
     // blocked either way, within the trip's size. Nobody joins until they
-    // accept, so an invite only shows them the trip's name.
+    // accept, so an invite only shows them the trip's name. Only a friend,
+    // and with the invite allowance used in the same write (inviteSent).
+    // LEGACY (added 2026-12-18; REMOVE after the next App Store release):
+    // installed iPhone builds carry the old web code, which invites with a
+    // plain trip update and sends the notice in a second write, with no day
+    // or per-person stamp. Still accepted, but only to a friend and never
+    // from a guest; the notice keeps the hourly 30 (crossUserNoticeOk) and
+    // the old fixed words (legacyGroupInviteText). New builds use inviteSent.
+    function legacyInviteOk(to) {
+      return !isGuest() && to != request.auth.uid && isFriendOf(to);
+    }
+    // An old build's trip with friends picked: up to 5 invitees, each a
+    // friend (rules can't loop, so each place is checked by hand).
+    function legacyCreateInviteesOk(list) {
+      return !isGuest() && list.size() <= 5
+        && !(request.auth.uid in list)
+        && (list.size() < 1 || isFriendOf(list[0]))
+        && (list.size() < 2 || isFriendOf(list[1]))
+        && (list.size() < 3 || isFriendOf(list[2]))
+        && (list.size() < 4 || isFriendOf(list[3]))
+        && (list.size() < 5 || isFriendOf(list[4]));
+    }
+    // The old builds' words (groupTrips.js before 2026-12-18):
+    // "👥 You were invited to a group trip: <name>" or
+    // "👥 <your name on the trip, or A friend> invited you to a group trip:
+    // <name>", <name> being the stored trip name (an old build showing a
+    // pre-December "Park City Trip" as "Park City" sends no notice there;
+    // the invite itself still goes). Plain equality only: matches() and
+    // split() fail on the emoji in the emulator.
+    function legacyGroupInviteText(m, trip) {
+      let tail = ' invited you to a group trip: ' + trip.name;
+      let mine = trip.get('memberNames', {}).get(request.auth.uid, '');
+      return m == '👥 You were invited to a group trip: ' + trip.name
+        || m == '👥 A friend' + tail
+        || (mine is string && mine.size() <= 30 && m == '👥 ' + mine + tail);
+    }
     function groupInviteOneFriend() {
       let before = resource.data.get('invitedUids', []);
       let after = request.resource.data.get('invitedUids', []);
       let added = after.removeAll(before);
       return after.hasAll(before)
         && added.size() == 1
+        && (inviteSent(added[0]) || legacyInviteOk(added[0]))
         && !(added[0] in resource.data.memberUids)
         && !exists(/databases/$(database)/documents/blocks/$(request.auth.uid + '_' + added[0]))
         && !exists(/databases/$(database)/documents/blocks/$(added[0] + '_' + request.auth.uid))
@@ -1757,8 +1813,17 @@ service cloud.firestore {
         // The server time (itinerary bonus, item 19: a group trip pays only
         // within a day of this, so it can't be backdated or postdated).
         && request.resource.data.createdAt == request.time
-        && request.resource.data.get('invitedUids', []).size() <= 24
-        && !(request.auth.uid in request.resource.data.get('invitedUids', []))
+        // At most one friend invited by the create itself, with the invite
+        // allowance used in the same write; the rest one by one after
+        // (addGroupMember), each checked the same way.
+        && (request.resource.data.get('invitedUids', []).size() == 0
+            // LEGACY (2026-12-18; remove after the next App Store release).
+            || legacyCreateInviteesOk(request.resource.data.invitedUids)
+            || (request.resource.data.invitedUids.size() == 1
+                && request.resource.data.invitedUids[0] != request.auth.uid
+                && inviteSent(request.resource.data.invitedUids[0])
+                && !exists(/databases/$(database)/documents/blocks/$(request.auth.uid + '_' + request.resource.data.invitedUids[0]))
+                && !exists(/databases/$(database)/documents/blocks/$(request.resource.data.invitedUids[0] + '_' + request.auth.uid))))
         && groupTripFieldsOk();
       allow update: if request.auth != null
         && groupTripFieldsOk()
@@ -1964,6 +2029,13 @@ service cloud.firestore {
         && d.name is string && d.name.size() <= 120
         && d.instructions is string && d.instructions.size() <= 4000;
     }
+    function maprProjectAddOk(added) {
+      return added.size() == 0
+        || (added.size() == 1
+            && inviteSent(added[0])
+            && !exists(/databases/$(database)/documents/blocks/$(request.auth.uid + '_' + added[0]))
+            && !exists(/databases/$(database)/documents/blocks/$(added[0] + '_' + request.auth.uid)));
+    }
     match /mapr_projects/{id} {
       allow get, list: if request.auth != null && request.auth.uid in resource.data.memberUids;
       allow create: if request.auth != null
@@ -1977,7 +2049,11 @@ service cloud.firestore {
         && request.resource.data.ownerUid == resource.data.ownerUid
         && maprProjectShapeOk()
         && (request.auth.uid == resource.data.ownerUid
-            || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'instructions', 'updatedAt']));
+            || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'instructions', 'updatedAt']))
+        // Sharing adds one friend at a time, with the invite allowance used
+        // in the same write (inviteSent; attack 7, 2026-12-18), never across
+        // a block. Removing people is unchanged.
+        && maprProjectAddOk(request.resource.data.memberUids.removeAll(resource.data.memberUids));
       allow delete: if request.auth != null && request.auth.uid == resource.data.ownerUid;
     }
 
@@ -2019,13 +2095,18 @@ service cloud.firestore {
         && d.message.split(sep)[0].size() <= 4
         && d.message.split(sep)[1] == get(src).data.userName + ': "' + get(src).data.title + '"';
     }
-    // An invite notice to someone else: the fields notifyUser writes, a
-    // short message, and no block between sender and recipient either way.
+    // An invite notice to someone else: the fields notifyUser writes, no
+    // block between sender and recipient either way, only to a friend, and
+    // with the daily and per-person invite allowances used in the same
+    // write (inviteSent). Its words are never the sender's: the message is
+    // a fixed sentence plus the trip's or project's own stored name
+    // (attack 7, 2026-12-18; before, any account could send anyone 500
+    // characters of its own text).
     function inviteNoticeOk() {
       let d = request.resource.data;
       return d.keys().hasOnly(['uid', 'type', 'message', 'landmarkId', 'groupTripId', 'featureRequestId', 'bugReportId', 'maprProjectId', 'regionId', 'fromUid', 'read', 'createdAt'])
         && d.message is string
-        && d.message.size() <= 500
+        && inviteSent(d.uid)
         && !exists(/databases/$(database)/documents/blocks/$(request.auth.uid + '_' + d.uid))
         && !exists(/databases/$(database)/documents/blocks/$(d.uid + '_' + request.auth.uid));
     }
@@ -2081,16 +2162,41 @@ service cloud.firestore {
         && request.resource.data.checkinAnywhere is bool
         && request.resource.data.updatedAt == request.time;
     }
+    // The day allowance (attack 7, 2026-12-18): dayStart/dayCount count
+    // invites and rating tags, 20 in any 24 hours from the first; dayLastAt
+    // says this write used one. A write that leaves all three alone is a
+    // plain notice (the hourly 30 still counts it).
+    function notifyDayOk() {
+      let d = request.resource.data;
+      let before = resource == null ? {} : resource.data;
+      return (resource != null && !d.diff(resource.data).affectedKeys().hasAny(['dayStart', 'dayCount', 'dayLastAt']))
+        || (resource == null && !d.keys().hasAny(['dayStart', 'dayCount', 'dayLastAt']))
+        || (d.dayLastAt == request.time
+          && (
+            (!('dayStart' in before) && d.dayStart == request.time && d.dayCount == 1)
+            || ('dayStart' in before
+              && request.time < before.dayStart + duration.value(24, 'h')
+              && d.dayStart == before.dayStart
+              && d.dayCount == before.dayCount + 1
+              && d.dayCount <= 20)
+            || ('dayStart' in before
+              && request.time >= before.dayStart + duration.value(24, 'h')
+              && d.dayStart == request.time
+              && d.dayCount == 1)
+          ));
+    }
     match /notify_gates/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['windowStart', 'count', 'lastAt'])
+        && request.resource.data.keys().hasOnly(['windowStart', 'count', 'lastAt', 'dayStart', 'dayCount', 'dayLastAt'])
         && request.resource.data.windowStart == request.time
         && request.resource.data.lastAt == request.time
-        && request.resource.data.count == 1;
+        && request.resource.data.count == 1
+        && notifyDayOk();
       allow update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['windowStart', 'count', 'lastAt'])
+        && request.resource.data.keys().hasOnly(['windowStart', 'count', 'lastAt', 'dayStart', 'dayCount', 'dayLastAt'])
         && request.resource.data.lastAt == request.time
+        && notifyDayOk()
         && (
           (request.time < resource.data.windowStart + duration.value(1, 'h')
             && request.resource.data.windowStart == resource.data.windowStart
@@ -2100,6 +2206,28 @@ service cloud.firestore {
             && request.resource.data.windowStart == request.time
             && request.resource.data.count == 1)
         );
+      allow delete: if false;
+    }
+    // One invite a day from the same sender to the same person (attack 7,
+    // 2026-12-18): {sender}_{recipient}, stamped by the write that sends
+    // the invite (inviteSent). The sender reads it to say "tomorrow"
+    // before trying; nobody can delete it to start the day over.
+    match /invite_pairs/{id} {
+      allow get: if request.auth != null && id.split('_')[0] == request.auth.uid;
+      allow create: if request.auth != null && !isGuest()
+        && request.resource.data.keys().hasOnly(['from', 'to', 'lastAt'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
+        && id == request.auth.uid + '_' + request.resource.data.to
+        && request.resource.data.lastAt == request.time;
+      allow update: if request.auth != null && !isGuest()
+        && request.resource.data.keys().hasOnly(['from', 'to', 'lastAt'])
+        && resource.data.from == request.auth.uid
+        && request.resource.data.from == resource.data.from
+        && request.resource.data.to == resource.data.to
+        && request.time >= resource.data.lastAt + duration.value(24, 'h')
+        && request.resource.data.lastAt == request.time;
       allow delete: if false;
     }
     match /notifications/{id} {
@@ -2114,34 +2242,60 @@ service cloud.firestore {
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
     // Which notices may go to someone else, and when.
+    // The two invites read the trip/project as it stands after this write,
+    // since the invite itself goes in the same write as its notice
+    // (inviteSent can be used only once a day per person).
+    function groupTripAfter() {
+      return getAfter(/databases/$(database)/documents/group_trips/$(request.resource.data.groupTripId)).data;
+    }
+    function maprProjectAfter() {
+      return getAfter(/databases/$(database)/documents/mapr_projects/$(request.resource.data.maprProjectId)).data;
+    }
+    // LEGACY (2026-12-18; remove after the next App Store release): an old
+    // build's group invite notice, sent after its own invite write.
+    function legacyGroupNoticeOk(d, trip) {
+      return d.message is string
+        && legacyInviteOk(d.uid)
+        && request.auth.uid in trip.memberUids
+        && d.uid in trip.get('invitedUids', [])
+        && !exists(/databases/$(database)/documents/blocks/$(request.auth.uid + '_' + d.uid))
+        && !exists(/databases/$(database)/documents/blocks/$(d.uid + '_' + request.auth.uid))
+        && legacyGroupInviteText(d.message, trip);
+    }
     function crossUserNoticeTypeOk() {
+      // LEGACY (2026-12-18; remove after the next App Store release): an
+      // old build's notice, sent after its own invite write.
       return (request.resource.data.type == 'group_invite'
+                && request.resource.data.groupTripId is string
+                && legacyGroupNoticeOk(request.resource.data, groupTripAfter()))
+            || (request.resource.data.type == 'group_invite'
+                && request.resource.data.groupTripId is string
                 && inviteNoticeOk()
-                && exists(/databases/$(database)/documents/group_trips/$(request.resource.data.groupTripId))
-                && request.auth.uid in
-                   get(/databases/$(database)/documents/group_trips/$(request.resource.data.groupTripId)).data.memberUids
-                && request.resource.data.uid in
-                   get(/databases/$(database)/documents/group_trips/$(request.resource.data.groupTripId)).data.get('invitedUids', []))
+                && request.auth.uid in groupTripAfter().memberUids
+                && request.resource.data.uid in groupTripAfter().get('invitedUids', [])
+                && request.resource.data.message == 'You were invited to a group trip: ' + groupTripAfter().name)
             || (request.resource.data.type == 'mapr_project_invite'
+                && request.resource.data.maprProjectId is string
                 && inviteNoticeOk()
-                && exists(/databases/$(database)/documents/mapr_projects/$(request.resource.data.maprProjectId))
-                && request.auth.uid ==
-                   get(/databases/$(database)/documents/mapr_projects/$(request.resource.data.maprProjectId)).data.ownerUid
-                && request.resource.data.uid in
-                   get(/databases/$(database)/documents/mapr_projects/$(request.resource.data.maprProjectId)).data.memberUids)
+                && request.auth.uid == maprProjectAfter().ownerUid
+                && request.resource.data.uid in maprProjectAfter().memberUids
+                && plainText(maprProjectAfter().name)
+                && request.resource.data.message == 'Shared a Mapr project with you: ' + maprProjectAfter().name)
+            // A friend tagged you in their rating (TagFriendsPicker): only
+            // from yourself, not a guest, only to a friend, counted in the
+            // day allowance (tagSent), and the words are fixed: your own
+            // @username (held in usernames/) and a set sentence.
+            || (request.resource.data.type == 'rating_tag'
+                && request.resource.data.fromUid == request.auth.uid
+                && request.resource.data.uid != request.auth.uid
+                && tagSent(request.resource.data.uid)
+                && request.resource.data.message ==
+                   '@' + get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('username', '') + ' tagged you in their rating.'
+                && request.resource.data.read == false)
             // To the admin only, and only as the notice for a request/report
             // the writer really filed: it must point at their own doc and
             // its message must carry that doc's own name and title (so it
             // can't be used to send the admin arbitrary text).
-            // A friend tagged you in their rating (TagFriendsPicker): only
-            // from yourself, only to someone you're friends with.
-            || (request.resource.data.type == 'rating_tag'
-                && request.resource.data.fromUid == request.auth.uid
-                && request.resource.data.uid != request.auth.uid
-                && exists(/databases/$(database)/documents/friend_edges/$(request.auth.uid + '_' + request.resource.data.uid))
-                && request.resource.data.message is string
-                && request.resource.data.message.size() <= 200
-                && request.resource.data.read == false)
             || (request.resource.data.type == 'feature_request'
                 && isAdminUid(request.resource.data.uid)
                 && adminNoticeOk('feature_requests', 'featureRequestId', ' New feature request from '))

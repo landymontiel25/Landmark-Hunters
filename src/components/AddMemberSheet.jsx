@@ -3,14 +3,16 @@ import { createPortal } from 'react-dom';
 import { useAuth } from '../lib/AuthContext';
 import { useFriends } from '../lib/FriendsContext';
 import NoFriendsYet from './NoFriendsYet';
-import { findUserByUsername, listFriends } from '../lib/friends';
+import { findUserByUsername, listFriends, isFriend } from '../lib/friends';
 import { friendlyError } from '../lib/friendlyError';
 import ErrorNotice from './ErrorNotice';
 import { SkeletonList } from './Skeleton';
 import { useGlassSheet } from '../lib/glassMotion';
 
-// "Add a friend" for an itinerary: search anyone by username, or tap one of
-// your friends. onPick({ uid, name }) does the actual adding.
+// "Add a friend" for an itinerary: search your friends by username, or tap
+// one of them. Only friends can be invited (attack 7, 2026-12-18); a
+// username that isn't a friend says to send a request first. onPick({ uid,
+// name }) does the actual adding.
 export default function AddMemberSheet({
   title = 'Add someone',
   excludeUids = [],
@@ -64,6 +66,13 @@ export default function AddMemberSheet({
       if (found.uid === user?.uid || excludeUids.includes(found.uid)) {
         setStatus('notfound');
         setError(found.uid === user?.uid ? "That's you." : alreadyText);
+        return;
+      }
+      // Invites go to friends only (firestore.rules, security pass attack 7,
+      // 2026-12-18), so say so here instead of a refused invite.
+      if (!(await isFriend(user?.uid, found.uid))) {
+        setStatus('notfound');
+        setError(`You can only invite friends. Send @${found.username || name} a friend request first; once they accept, add them here.`);
         return;
       }
       setStatus('idle');
@@ -131,7 +140,7 @@ export default function AddMemberSheet({
               All your friends are already on it.
             </p>
           ) : (
-            <NoFriendsYet>Search for someone by their username above to bring them along.</NoFriendsYet>
+            <NoFriendsYet>Only friends can be invited. Add someone as a friend first; once they accept, they show up here.</NoFriendsYet>
           ))}
         {available.map((f) => (
           <div key={f.friend} className="friend-row">
