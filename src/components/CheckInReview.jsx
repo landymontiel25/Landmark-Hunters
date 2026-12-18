@@ -36,6 +36,11 @@ import { getRegion } from '../data/regions';
 import { buildLandmarkLink } from '../lib/deepLinks';
 import { createShareImage, storedPhoto } from '../lib/shareImage';
 import ShareImageSheet from './ShareImageSheet';
+import AchievementCelebration from './AchievementCelebration';
+import { createAchievementCard } from '../lib/achievementCard';
+import { SHARE_TITLE, shareText } from '../lib/achievementCopy';
+import { serverTotalPoints } from '../lib/achievements';
+import { referralLink } from '../lib/referrals';
 
 // Pops up the moment "Check In" is tapped -- nothing is claimed yet. Tapping
 // Post is what actually registers the check-in (via commitCheckIn) and awards
@@ -113,6 +118,13 @@ export default function CheckInReview() {
   usePulseOnChange(postedHeadRef, posted && !blast ? postedAt : null);
   // The share image sheet (item 20), from the "Checked in!" panel.
   const [imageOpen, setImageOpen] = useState(false);
+  // The celebration after the blast (item 20, 2026-12-18): the points, the
+  // account's total read from the server once the award has landed
+  // (undefined while reading, null when there is none), and the 4:5 share
+  // card, which waits on that same read.
+  const [celebrateOpen, setCelebrateOpen] = useState(false);
+  const [serverTotal, setServerTotal] = useState(undefined);
+  const totalRead = useRef(null);
   // Every preview blob URL made, so they can be released (they otherwise
   // hold the full photo in memory until the page closes).
   const previewUrls = useRef(new Set());
@@ -155,6 +167,9 @@ export default function CheckInReview() {
       setOfflineSaved(false);
       setBlast(false);
       setImageOpen(false);
+      setCelebrateOpen(false);
+      setServerTotal(undefined);
+      totalRead.current = null;
       setTipState('offer');
       setHasTipHere(null);
     }
@@ -321,6 +336,16 @@ export default function CheckInReview() {
     setBlast(!ratingOnly);
     setSaving(false);
     const thisCheckIn = justCheckedIn;
+    // commitCheckIn waited for the server's award, so the total read now
+    // includes it.
+    if (!ratingOnly) {
+      setCelebrateOpen(true);
+      setServerTotal(undefined);
+      totalRead.current = serverTotalPoints(user);
+      totalRead.current.then((t) => {
+        if (currentCheckIn.current === thisCheckIn) setServerTotal(t);
+      });
+    }
     // A place's own bonus (the Alhambra Water Tower's 1,000), once per account.
     if (!ratingOnly) claimLandmarkBonusAndTell(thisCheckIn, toast);
     const setBgMsg = (m, retry) => {
@@ -512,6 +537,36 @@ export default function CheckInReview() {
                     url: regionId && place.id ? buildLandmarkLink(regionId, place.id) : undefined,
                   }}
                   onClose={() => setImageOpen(false)}
+                />
+              );
+            })()}
+            {/* The celebration over this panel once the blast is done: the
+                points, the server's total and the 4:5 share card. Shares
+                only on a tap; Not now leaves this panel. */}
+            {celebrateOpen && !ratingOnly && !offlineSaved && (() => {
+              const place = justCheckedIn.landmark || justCheckedIn;
+              const city = getRegion(place.regionId ?? place.region)?.name || null;
+              const paid = celebration?.points > 0 ? celebration.points : 0;
+              return (
+                <AchievementCelebration
+                  kind="checkin"
+                  place={place.name}
+                  city={city}
+                  points={paid}
+                  total={serverTotal}
+                  getImage={async () =>
+                    createAchievementCard({
+                      variant: 'checkin',
+                      title: place.name,
+                      points: paid,
+                      total: await (totalRead.current || null),
+                      city,
+                      date: postedAt || Date.now(),
+                      photos: [storedPhoto(place)],
+                    })
+                  }
+                  share={{ title: SHARE_TITLE, text: shareText('checkin', { place: place.name }), url: referralLink(user?.isAnonymous ? null : myUsername) }}
+                  onClose={() => setCelebrateOpen(false)}
                 />
               );
             })()}

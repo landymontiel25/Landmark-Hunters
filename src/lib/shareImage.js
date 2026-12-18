@@ -189,14 +189,15 @@ export function storedPhoto(landmark) {
   return { urls: [...new Set([...commonsUploadUrls(stored), displayPhotoUrl(stored), stored].filter(Boolean))], credit };
 }
 
-function browserCanvas(w, h) {
+// Shared with the achievement card (achievementCard.js).
+export function browserCanvas(w, h) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   return c;
 }
 
-function browserImage(src, { crossOrigin = false } = {}) {
+export function browserImage(src, { crossOrigin = false } = {}) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     // Asked for with CORS, so drawing it keeps the canvas exportable; a
@@ -209,10 +210,10 @@ function browserImage(src, { crossOrigin = false } = {}) {
   });
 }
 
-const withTimeout = (p, ms) =>
+export const withTimeout = (p, ms) =>
   Promise.race([p, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))]);
 
-function canvasToBlob(canvas) {
+export function canvasToBlob(canvas) {
   return new Promise((resolve, reject) => {
     try {
       canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('no image'))), 'image/png');
@@ -282,7 +283,7 @@ export function drawStory(ctx, plan, { photo = null, logo = null } = {}) {
   return usedPhoto;
 }
 
-async function loadFonts() {
+export async function loadFonts() {
   try {
     const fonts = typeof document !== 'undefined' ? document.fonts : null;
     if (!fonts?.load) return;

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { prefersReducedMotion } from '../lib/fluidSpring';
 import { useToast } from '../lib/ToastContext';
 import { ITINERARY_BONUS_COPY as COPY, ITINERARY_BONUS_EVENT, itineraryBonusNotice } from '../lib/itineraryBonus';
+import { isItineraryCelebrationOpen } from '../lib/achievements';
 import './ItineraryPointsPop.css';
 
 // "+100 points" landing after a new itinerary (owner, item 19). The first
@@ -27,6 +28,9 @@ export default function ItineraryPointsPop({ reduceMotion }) {
         toast.show(notice.note, { tone: 'info', durationMs: 8000 });
         return;
       }
+      // The itinerary celebration (item 20) is up and shows these points
+      // itself: one celebration, not two.
+      if (isItineraryCelebrationOpen()) return;
       n.current += 1;
       setPop({ key: n.current, points: notice.pop });
     };

@@ -15,6 +15,7 @@ import { classifyInterest } from '../lib/interestClassifier';
 import { listFriends } from '../lib/friends';
 import { matchesSearch } from '../lib/search';
 import { createGroupTrip, MAX_GROUP_MEMBERS } from '../lib/groupTrips';
+import { celebrateItinerary } from '../lib/achievements';
 import { autoTripName } from '../lib/tripNames';
 import AddMemberSheet from '../components/AddMemberSheet';
 import { showTopLandmarks } from '../lib/landmarksSort';
@@ -216,6 +217,8 @@ export default function TripSetup() {
       setSelectedFriendList([]);
       setExtraPeople([]);
       navigate(`/group/${id}`);
+      // The new group itinerary's celebration and share card (item 20).
+      celebrateItinerary({ kind: 'group', regionId: trip.activeRegion, cityName: activeRegion.name || null });
     } catch (e) {
       // Everything picked stays as it was, ready for Try again.
       setGroupError(e);

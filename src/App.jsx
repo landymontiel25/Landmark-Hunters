@@ -31,6 +31,7 @@ import GlobalTasteSync from './lib/useGlobalTaste';
 import HabitPlacePrompt from './components/HabitPlacePrompt';
 import CelebrationOverlay from './components/CelebrationOverlay';
 import ItineraryPointsPop from './components/ItineraryPointsPop';
+import ItineraryCelebrationHost from './components/ItineraryCelebrationHost';
 import AdminModeBadge from './components/AdminModeBadge';
 import HometownTransitionGate from './components/HometownTransitionGate';
 import FirstRunGate from './components/FirstRunGate';
@@ -337,6 +338,7 @@ export default function App() {
           <Soft><HabitPlacePrompt /></Soft>
           <Soft><CelebrationOverlay /></Soft>
           <Soft><ItineraryPointsPop /></Soft>
+          <Soft><ItineraryCelebrationHost /></Soft>
           <Soft><MissionResultSync /></Soft>
           <Soft><OfflineSyncCelebration /></Soft>
           <Soft><AdminModeBadge /></Soft>

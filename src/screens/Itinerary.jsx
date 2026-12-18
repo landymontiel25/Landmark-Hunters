@@ -11,6 +11,7 @@ import { useTrip } from '../lib/TripContext';
 import { useAuth } from '../lib/AuthContext';
 import { planStops, saveTripToItinerary } from '../lib/planBuilder';
 import { claimGroupItineraryBonus, claimSoloItineraryBonus } from '../lib/itineraryBonus';
+import { celebrateItinerary } from '../lib/achievements';
 import { coachBuiltTrip, coachDismissedBuilder, coachOpenedItinerary, useItineraryCoach } from '../lib/itineraryCoach';
 import { PlusCoachHint, PlusCoachRing } from '../components/itineraryCoach/CoachVisuals';
 import { useGeo } from '../lib/GeoContext';
@@ -585,6 +586,8 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
       setOpenRegion(null);
       toast.show(`Invited ${member.name}. It's a group trip now; they join when they accept.`, { tone: 'success', durationMs: 4000 });
       navigate(`/group/${id}`);
+      // The group itinerary's celebration and share card (item 20).
+      celebrateItinerary({ kind: 'group', regionId: region.id, cityName: region.name, stops: selectedLandmarks });
     } catch (e) {
       toast.show(friendlyError(e, `Couldn't invite ${member.name}. Try again.`), {
         actionLabel: 'Retry',
@@ -850,6 +853,9 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   const startBuiltTrip = (built) => {
     const main = saveTripToItinerary(tripActions, built);
     coachBuiltTrip(user?.uid);
+    // The celebration first, so the server's answer lands in it (its points
+    // and total; item 20, lib/achievements.js).
+    celebrateItinerary({ kind: 'solo', regionId: main, cityName: built?.cityLabel, stops: built?.stops || [] });
     // +100 for a new itinerary, if the server pays it (lib/itineraryBonus.js:
     // once per city, 2 or more real places, 3 a day). Its own city's stops.
     claimSoloItineraryBonus({ uid: user?.uid, regionId: main, stopIds: (built?.stops || []).filter((s) => s.regionId === main).map((s) => s.id) });

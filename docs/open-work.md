@@ -3,6 +3,57 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Share your achievements (2026-12-18, item 20, NOT verified on a phone)
+
+- **What:** after every check-in (once `CheckInBlast` is done) and every
+  new itinerary, `src/components/AchievementCelebration.jsx` covers the
+  screen: "Congratulations", the headline, "+N points" (only what the
+  server paid), "Total: X points" and a 4:5 share card made at once
+  (`src/lib/achievementCard.js`, 1080 x 1350; the 9:16 story in
+  `shareImage.js` stays for Stories). Share opens the phone's share sheet
+  with the PNG attached (`shareStories.js` `shareImage`) plus the text and
+  `referralLink(username)` (the app's link for a guest); Not now closes it.
+  Nothing is ever shared without that tap, and no server sends anything
+  (item 7's invite limits are untouched). Words: `src/lib/achievementCopy.js`.
+- **Total points:** `serverTotalPoints` (`src/lib/achievements.js`) reads
+  `getUserStats` (profile.bonusPoints plus every check-in's points) after
+  the award: the check-in waits for verify-checkin's payout, so the read
+  includes it. Left off for a guest or a failed read; "Total: adding it
+  up…" while reading.
+- **Itineraries:** `celebrateItinerary({ kind, regionId, cityName, stops,
+  awarded })` fires `lh:itinerary-celebrate`; `ItineraryCelebrationHost`
+  (App.jsx) shows it. Called from Itinerary's `startBuiltTrip` (solo, just
+  before `claimSoloItineraryBonus`), TripSetup's group trip, Itinerary's
+  solo-to-group conversion, and Mapr's group itinerary and solo-to-group
+  (`maprActions.js`). Mapr's new solo itineraries don't celebrate (they're
+  made a stop at a time in chat).
+- **With item 19 (#1059):** the host listens to `lh:itinerary-bonus`
+  (`ITINERARY_BONUS_EVENT`, re-exported from `itineraryBonus.js`; detail is
+  the server's answer). A paid answer (`itineraryBonusNotice(...).pop`)
+  shows "+N points" in the open celebration, reads the total again (after
+  the award) and redraws the card. While the celebration is open,
+  `ItineraryPointsPop` doesn't pop (`isItineraryCelebrationOpen()`), so it's
+  one celebration, not two; its held and daily-limit toasts still show. A
+  group trip is paid later (once a friend joins), usually after the
+  celebration has closed, so the pop shows then.
+- **Itinerary card layout (2026-12-18 fix):** the collage fills only the
+  top 58% (less, never under 46%, when a long title needs the room), fades
+  into a solid near-black band (`#0A0A0A`) that holds every word, so no
+  line crosses a seam or bright snow. Stops and points share one line; the
+  credit is short ("Photos: A, B, C (CC BY-SA 4.0)"), one line at 26 px or
+  two at 24. The check-in card is unchanged.
+- **Card:** full-bleed stored photo (or up to 3 stop photos as a collage)
+  credited on the image, dark gradient, white Inter text, the dark
+  wordmark file on a black plate top left, a short gold bar over the
+  kicker. No photo, a failed one or a tainted canvas: the dark branded
+  card. Inter, not a serif (design-language.md says Inter only).
+- **Copy:** contractions, as the app talks; no em or en dashes (tested).
+- **Screenshot harness:** `npm run dev`, then
+  `/scripts/share-harness/?view=cards` (all three cards),
+  `?view=checkin`, `?view=solo`, `?view=group`, with `&theme=dark` and
+  `&calm=1` (Reduce Motion). Dev only, not in the build.
+- **Left to do:** check on a phone (WhatsApp gets the picture and the
+  text, light and dark).
 ## Your First Trip: the start field looks required (2026-12-18, item 18, NOT verified on a phone)
 
 - **What:** on Your First Trip (`firstTrip` in `PlanBuilder.jsx`) the

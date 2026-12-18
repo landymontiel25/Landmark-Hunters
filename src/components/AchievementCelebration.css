@@ -1,0 +1,281 @@
+/* The achievement celebration (AchievementCelebration.jsx; item 20, owner
+   2026-12-18). A rare moment (design-language.md, Motion: frequency of
+   use), so it moves once: transform and opacity only, CSS keyframes, no
+   filters or layout properties. Every piece's resting style is its end
+   state, so a skip (data-skipped) or the global Reduce Motion rule lands on
+   it at once. Timeline: burst 0 to 1,100 ms (itinerary only), headline 0 to
+   520 ms (spring), points 200 to 620 ms, total and line 260 to 500 ms,
+   preview 300 to 640 ms, buttons 320 to 560 ms. Light and dark come from
+   the theme tokens (.oof in OfficialOnboardingFlow.css). */
+
+.ach {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  text-align: center;
+  --ach-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ach-body {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.ach .ach-title:focus,
+.ach .ach-title:focus-visible {
+  outline: none;
+}
+
+.ach-label {
+  margin: 0 0 6px;
+  animation: ach-rise 240ms var(--ach-ease-out) 120ms both;
+}
+
+.ach-title {
+  margin: 0;
+  /* Inter, never the theme's display serif for headings. */
+  font-family: inherit;
+  font-size: 28px;
+  line-height: 1.143;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  outline: none;
+  animation: ach-title-in var(--ach-spring-ms, 520ms) var(--ach-spring, cubic-bezier(0.34, 1.36, 0.64, 1)) both;
+}
+
+.ach-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  margin-top: 12px;
+}
+
+.ach-points {
+  margin: 0;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: var(--nl-gold-soft, rgba(201, 151, 26, 0.12));
+  color: var(--oof-gold-text, #8a6512);
+  font-size: 22px;
+  line-height: 1.273;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  animation: ach-pop 420ms var(--ach-ease-out) 200ms both;
+}
+
+.ach-total {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.375;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  animation: ach-rise 240ms var(--ach-ease-out) 260ms both;
+}
+
+.ach-sub {
+  margin: 10px 0 0;
+  font-size: 15px;
+  line-height: 1.467;
+  animation: ach-rise 240ms var(--ach-ease-out) 260ms both;
+}
+
+/* The card's preview at its own 4:5, as big as the screen allows with the
+   words and buttons around it. */
+.ach-frame {
+  position: relative;
+  width: min(100%, calc((100dvh - 380px) * 0.8));
+  min-width: 200px;
+  aspect-ratio: 4 / 5;
+  margin: 16px auto 0;
+  border: 1px solid var(--oof-line, #ebebeb);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--oof-surface, #f5f5f5);
+  animation: ach-card-in 340ms var(--ach-ease-out) 300ms both;
+}
+
+.ach-preview {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ach-wait {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 16px;
+  font-size: 13px;
+  line-height: 1.385;
+}
+
+.ach-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+  animation: ach-rise 240ms var(--ach-ease-out) 320ms both;
+}
+
+.ach-status {
+  min-height: 20px;
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.385;
+}
+
+/* The burst (itineraries; a check-in already had CheckInBlast). */
+.ach-burst {
+  position: absolute;
+  top: 26%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.ach-piece {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) rotate(var(--r));
+  animation: ach-burst 960ms var(--ach-ease-out) var(--d, 0ms) both;
+}
+.ach-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--oof-gold, #c9971a);
+}
+.ach-bar {
+  width: 5px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--oof-text, #0a0a0a);
+}
+
+@keyframes ach-burst {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.3);
+  }
+  12% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) rotate(var(--r)) scale(1);
+  }
+}
+
+@keyframes ach-title-in {
+  from {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ach-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ach-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ach-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ach-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* A tap anywhere: the end state at once. */
+.ach[data-skipped] .ach-label,
+.ach[data-skipped] .ach-title,
+.ach[data-skipped] .ach-points,
+.ach[data-skipped] .ach-total,
+.ach[data-skipped] .ach-sub,
+.ach[data-skipped] .ach-frame,
+.ach[data-skipped] .ach-actions,
+.ach[data-skipped] .ach-piece {
+  animation: none;
+}
+
+/* Reduce Motion: nothing moves; the end state fades in over 150 ms. */
+.ach[data-calm] .ach-label,
+.ach[data-calm] .ach-title,
+.ach[data-calm] .ach-points,
+.ach[data-calm] .ach-total,
+.ach[data-calm] .ach-sub,
+.ach[data-calm] .ach-frame,
+.ach[data-calm] .ach-actions {
+  animation: none;
+}
+.ach[data-calm] {
+  animation: ach-fade 150ms ease-out both;
+}
+.ach[data-calm][data-skipped] {
+  animation: none;
+}
+
+/* The global rule (theme.css) cuts every animation to 0.01ms; the calm
+   fade keeps its 150 ms on purpose, like the first itinerary celebration. */
+@media (prefers-reduced-motion: reduce) {
+  .ach[data-calm]:not([data-skipped]) {
+    animation-duration: 150ms !important;
+  }
+}
