@@ -6,7 +6,8 @@
 // isn't a secret, so this needs no new env var.
 //
 // Returns { uid, email, emailVerified, createdAtMs, signInProvider,
-// isAnonymous, realAccount } or null if the token is missing/invalid.
+// isAnonymous, realAccount } or null if the token is missing/invalid, or
+// was revoked (tokenRevoked: issued before the account's validSince).
 //
 // Guest accounts (iPhone app, signed in anonymously until sign-up links
 // them): `isAnonymous` comes from the account record this lookup returns,
@@ -16,14 +17,33 @@
 // ('anonymous', 'password', 'google.com'), the same value firestore.rules
 // reads. Decoding the claim without checking the signature is safe only
 // because the lookup above already accepted the token.
-export function tokenSignInProvider(idToken) {
+function tokenClaims(idToken) {
   try {
-    const payload = JSON.parse(Buffer.from(String(idToken).split('.')[1] || '', 'base64url').toString('utf8'));
-    const p = payload?.firebase?.sign_in_provider;
-    return typeof p === 'string' ? p : null;
+    return JSON.parse(Buffer.from(String(idToken).split('.')[1] || '', 'base64url').toString('utf8'));
   } catch {
     return null;
   }
+}
+
+export function tokenSignInProvider(idToken) {
+  const p = tokenClaims(idToken)?.firebase?.sign_in_provider;
+  return typeof p === 'string' ? p : null;
+}
+
+// Revoked sessions (security audit attack 15, 2026-12-18). "Sign out of all
+// devices" and a password change (api/sign-out-everywhere.js) move the
+// account's validSince (seconds) to now, which stops every refresh token,
+// but an ID token minted before keeps passing Identity Toolkit's lookup
+// until it expires (up to an hour). Our API refuses it right away: a token
+// issued (iat, seconds) before the account's validSince is revoked. With a
+// validSince on the record and no readable iat, it's refused too. No
+// validSince (never revoked): nothing to compare, as before.
+export function tokenRevoked(idToken, account) {
+  const validSince = Number(account?.validSince);
+  if (account?.validSince == null || !Number.isFinite(validSince)) return false;
+  const iat = Number(tokenClaims(idToken)?.iat);
+  if (!Number.isFinite(iat)) return true;
+  return iat < validSince;
 }
 
 // Linked to a real sign-in: a provider on the record (password, Google,
@@ -71,6 +91,7 @@ export async function verifyIdToken(req) {
     const data = await r.json();
     const account = data.users?.[0];
     if (!account) return null;
+    if (tokenRevoked(idToken, account)) return null;
     const isAnonymous = accountIsAnonymous(account);
     return {
       uid: account.localId,

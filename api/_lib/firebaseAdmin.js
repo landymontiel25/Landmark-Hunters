@@ -96,6 +96,24 @@ export async function adminAuth() {
       if (String(body?.error?.message || '').includes('USER_NOT_FOUND')) return true;
       throw new Error(`Auth delete failed (${r.status}).`);
     },
+    // Signs one account out everywhere (api/sign-out-everywhere.js): the
+    // same call firebase-admin's revokeRefreshTokens makes. validSince moves
+    // to now (seconds), so every refresh token stops working and our API
+    // refuses ID tokens issued before it (verifyAuth.js tokenRevoked).
+    // Firestore and Storage still accept an unexpired ID token for up to an
+    // hour. Returns the validSince it set.
+    async revokeRefreshTokens(uid, nowMs = Date.now()) {
+      const validSince = Math.floor(nowMs / 1000);
+      const { access_token: token } = await app.options.credential.getAccessToken();
+      const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${projectId}/accounts:update`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ localId: uid, validSince: String(validSince) }),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!r.ok) throw new Error(`Auth revoke failed (${r.status}).`);
+      return validSince;
+    },
   };
 }
 

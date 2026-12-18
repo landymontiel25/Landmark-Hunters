@@ -409,6 +409,72 @@ no Java on this machine):
   a one-off server script could null those `start` fields.
 - Firestore rules aren't run locally (no Java); CI's `rules` job is the
   check.
+## Sessions: revoked tokens, "Sign out of all devices" (2026-12-18, security audit attack 15, NOT verified live)
+
+**What was open:** a Firebase refresh token lives until the password or
+email changes or the account is disabled; Sign Out was this device only
+(`signOut(auth)`); nothing called `revokeRefreshTokens`; and
+`api/_lib/verifyAuth.js` looked the token up with Identity Toolkit
+(`accounts:lookup`) on every request without comparing it to the account's
+`validSince`, so a revoked session's unexpired ID token still worked on our
+API.
+
+**Done in this PR:**
+
+- **Server check:** `verifyIdToken` refuses (null, so 401) a token whose
+  `iat` (seconds) is before the account's `validSince` from the same lookup
+  (`tokenRevoked`). With a `validSince` and no readable `iat`, refused too.
+  No `validSince`: as before. Tests: `api/_lib/verifyAuth.test.js`
+  ("revoked tokens").
+- **`POST /api/sign-out-everywhere`** (`api/sign-out-everywhere.js`):
+  signed in, not a guest (a guest signed out could never get back in), 5 an
+  hour per account (a failure gives the try back). It calls
+  `adminAuth().revokeRefreshTokens(uid)` (new in `api/_lib/firebaseAdmin.js`:
+  the REST `accounts:update` with `validSince` = now, the same call
+  firebase-admin makes). Tests: `api/sign-out-everywhere.test.js` (the same
+  token is refused on the next call), `api/_lib/firebaseAdmin.test.js`.
+- **Settings:** Account, Sign-in: "Sign out of all devices" (not for
+  guests), with a confirm ("Sign out of all devices? You'll be signed out on
+  every phone, tablet and computer, this one too.", "Sign out everywhere" /
+  "Cancel"). On success this device signs out and goes to the start screen;
+  a failure shows the server's plain message and stays open.
+- **After a password change** (`AuthContext.changePassword`): the server
+  call runs automatically, then this device signs back in with the new
+  password a second later (`reauthenticateWithCredential`), so only the
+  OTHER devices are signed out. If the server call fails the password is
+  still changed, and Settings says to use Sign out of all devices.
+- APP_HELP mentions the new row.
+
+**How long a stolen session stays dangerous:**
+
+| | Before this PR | After this PR |
+| --- | --- | --- |
+| Refresh token (makes new ID tokens) | Until a password or email change, or the account is disabled. Sign Out on your phone did nothing to it. | Ends the moment you tap Sign out of all devices or change your password. |
+| ID token on our API (`/api/*`) | Up to 1 hour after it was made, even after a password change. | 0: refused on the very next request after Sign out of all devices or a password change. |
+| ID token on Firestore / Storage (the app reads and writes these directly) | Up to 1 hour. | Still up to 1 hour. Firebase's rules check the token's signature and expiry only; they can't see `validSince` (a Firebase limit, no fix on our side short of a custom-claim check in every rule). |
+
+**Sensitive actions, and what each requires (no new checks needed):**
+
+- Change email: there's no change-email flow in the app.
+- Change password: the app asks for the current password and reauthenticates
+  (`reauthenticateWithCredential`) first; Firebase also refuses
+  `updatePassword` on a sign-in that isn't recent.
+- Delete account: `api/account.js` refuses a sign-in older than 10 minutes
+  (`auth_time`, `RECENT_SIGN_IN_MS`), and the app reauthenticates first.
+- Sign out of all devices: no recent-sign-in rule on purpose. It can't hurt
+  the account; a stolen session that calls it only throws itself out too.
+
+**Left open:**
+
+- Firestore / Storage up to 1 hour (above).
+- Sign Out on one device still ends only that device (as before); the new
+  row is the "everywhere" one.
+- Not verified on a phone or against production Identity Toolkit: the
+  `accounts:update` `validSince` call is what firebase-admin sends, but
+  nobody has tapped the button on a real account yet. Check: sign in on two
+  devices, tap Sign out of all devices on one, and the other should be
+  refused by the API at once (Mapr chat, check-in) and signed out within the
+  hour.
 
 ## Share your achievements (2026-12-18, item 20, NOT verified on a phone)
 
