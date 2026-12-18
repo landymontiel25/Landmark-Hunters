@@ -47,7 +47,9 @@ export async function awardCommunityPhotoBonus(db, uid, { regionId, landmarkId, 
   try {
     const g = await guard(db, photoUrl, { uid, landmarkId });
     if (!g.ok) return { awarded: 0, reason: 'photo-not-of-place', why: g.reason === 'duplicate-photo' ? 'This photo was already used, by someone else or for another place.' : "This photo couldn't be read." };
-    const q = await quota('ai-photo', { uid });
+    // Also counted in the shared (Firestore) burst window, at the route's
+    // own limit.
+    const q = await quota('ai-photo', { uid, burst: { key: 'community-photo-bonus', limit: 20, windowMs: 10 * 60 * 1000 } });
     if (!q.ok) return { awarded: 0, reason: 'check-limit' };
 
     // The server's own name for the place, never the check-in's (photoBonus.js placeInfo).

@@ -14,6 +14,7 @@ import { factsField } from './_lib/placeFacts.js';
 import { asksForDirections, directionsTarget, placesNamedIn, normName, nameKeys } from '../src/lib/placeMatch.js';
 import { PLAN_AI_MODEL, PLAN_AI_FAST_MODEL } from './_lib/aiModels.js';
 import { logAiCall } from './_lib/aiCallLog.js';
+import { AI_PRICES, GOOGLE_TOOL_PRICES, MAPR_SPEND_BREAK, PRICE_PER_WEB_SEARCH, recordAiSpend, recordSpend, spendOverCached, spendWritten } from './_lib/spendCap.js';
 import { AI_LONG_TIMEOUT_MS, aiFailure } from './_lib/upstream.js';
 import { asksDistanceOrTime, asksHours, bestOrder, placeHours, routeBetween, routesFrom } from './_lib/routeLookup.js';
 import { guardReply } from './_lib/factGuard.js';
@@ -158,13 +159,10 @@ const INSTRUCTIONS =
 
 // Per-token pricing (USD per token, i.e. price-per-MTok / 1e6) for both
 // Mapr models, plus $10/1,000 web searches -- the running cost estimate the
-// client shows. Update these if a model or its pricing changes.
-const PRICES = {
-  'claude-sonnet-5': { input: 2 / 1_000_000, output: 10 / 1_000_000, cacheWrite: 2.5 / 1_000_000, cacheRead: 0.2 / 1_000_000 },
-  'claude-haiku-4-5': { input: 1 / 1_000_000, output: 5 / 1_000_000, cacheWrite: 1.25 / 1_000_000, cacheRead: 0.1 / 1_000_000 },
-};
-const PRICE_PER_TOKEN = PRICES['claude-sonnet-5'];
-const PRICE_PER_SEARCH = 10 / 1000;
+// client shows, and what the daily dollar breaker adds up. They live in
+// api/_lib/spendCap.js; update them there if a model or its pricing changes.
+const PRICES = AI_PRICES;
+const PRICE_PER_SEARCH = PRICE_PER_WEB_SEARCH;
 const str = (v, n) => String(v ?? '').trim().slice(0, n);
 
 // A Mapr project's name and standing instructions, for the profile. The
@@ -659,7 +657,13 @@ async function handler(req, res) {
     res.status(413).json({ error: TOO_LONG_MESSAGE, code: 'too-long', message: TOO_LONG_MESSAGE });
     return;
   }
-  const account = await guardAiRequest(req, res, { key: 'plan-ai', limit: 10, windowMs: 10 * 60 * 1000 });
+  // The daily dollar breaker answers as Mapr, in plain words, not an error.
+  const account = await guardAiRequest(req, res, {
+    key: 'plan-ai',
+    limit: 10,
+    windowMs: 10 * 60 * 1000,
+    spentReply: { reply: MAPR_SPEND_BREAK, stops: [], quickReplies: [], actions: [] },
+  });
   if (!account) return;
 
   try {
@@ -996,11 +1000,20 @@ async function handler(req, res) {
         required: ['stops'],
       },
     };
+    // Each lookup bills Google: once the day's Google spend is at its cap
+    // (spendCap.js; this reply's own gate just read it), the tools say so
+    // instead of calling, and every lookup made adds its estimated price.
+    const googleTool = (name, run) => (input) => {
+      if (spendOverCached('google')) return { error: 'Google lookups are paused for the rest of today.' };
+      recordSpend('google', GOOGLE_TOOL_PRICES[name]);
+      return run(input);
+    };
     const TOOL_RUNNERS = {
       route_between: (input) => routeBetween(input || {}, { catalog: ALL_LANDMARKS, near, travelerMode: travelerMode === 'plane' ? null : travelerMode, units, boatRoute: serverBoatRoute }),
       place_hours: (input) => placeHours(input || {}, { near }),
       best_order: (input) => bestOrder({ start: near ? 'my location' : '', ...(input || {}) }, { catalog: ALL_LANDMARKS, near, travelerMode: travelerMode === 'plane' ? null : travelerMode, boatRoute: serverBoatRoute }),
     };
+    for (const name of Object.keys(TOOL_RUNNERS)) TOOL_RUNNERS[name] = googleTool(name, TOOL_RUNNERS[name]);
     const toolResults = [];
     const mustRoute = asksDistanceOrTime(lastText);
     // "Is X open?": look the real hours up first.
@@ -1017,6 +1030,9 @@ async function handler(req, res) {
     // Each model's usage priced at its own rate.
     const usageBy = {};
     const addUsage = (u) => {
+      // Each response's cost goes to the day's AI spend as it arrives, so a
+      // reply that fails later still counts.
+      recordAiSpend(model, u);
       const mine = (usageBy[model] ||= {});
       for (const k of ['input_tokens', 'output_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens']) mine[k] = (mine[k] || 0) + (u?.[k] || 0);
       for (const k of ['input_tokens', 'output_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens']) usageTotal[k] = (usageTotal[k] || 0) + (u?.[k] || 0);
@@ -1265,6 +1281,8 @@ async function handler(req, res) {
     }
 
     for (const [m, u] of Object.entries(usageBy)) await logAiCall({ feature: 'plan-ai', model: m, usage: u });
+    // Written before answering: Vercel may freeze the function after.
+    await spendWritten();
     const costUsd = Object.entries(usageBy).reduce((sum, [m, u]) => sum + estimateCostUsd(u, m), 0) + (usageTotal.server_tool_use?.web_search_requests || 0) * PRICE_PER_SEARCH;
     // The last check (api/_lib/factGuard.js): only numbers a lookup in this
     // reply backs reach the traveler.
@@ -1507,6 +1525,8 @@ async function handler(req, res) {
         : {}),
     });
   } catch (err) {
+    // What the replies before the failure cost still lands.
+    await spendWritten();
     const f = aiFailure(err, { busy: "I'm busy right now. Try again in a moment.", failed: 'AI request failed. Please try again.' });
     res.status(f.status).json({ error: f.error });
   }
