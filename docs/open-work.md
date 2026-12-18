@@ -16,6 +16,44 @@ the PR that finishes it.
   (`ComposerLimit.jsx`); a 413 shows as Mapr's reply bubble, no Retry.
 - **Left to do:** check on a phone in light and dark and at the largest
   text size (the counter line wraps under the composer).
+## Billed Google routes: Origin check, half the signed-out cap (2026-12-18, attack 9, owner actions open)
+
+- **Audit:** no AI, Places or Routes secret ships in the client.
+  `VITE_GOOGLE_MAP_TILES_KEY` ships by design (the browser draws the map
+  with it). The six Google-billed routes (places-autocomplete,
+  places-details, places-nearby, directions, place-photo,
+  travel-distances) accepted signed-out callers with per-IP limits only.
+  Every one has a real signed-out caller on the website (the web app only
+  signs visitors in as guests in the iPhone app), so all six keep
+  signed-out use, each with `allowSignedOut: true` and the reason next to
+  its guard. Full route table: docs/rate-limits.md "Every route".
+- **Done:** `api/_lib/billedGuard.js` now requires a verified sign-in
+  unless a route passes `allowSignedOut` (401 `Sign in first.`), counts a
+  signed-out call twice against the per-IP daily cap (half the cap,
+  without touching `usageQuota.js`'s table), and runs an Origin check
+  first (`api/_lib/originCheck.js`, 403 `bad-origin` for a browser Origin
+  that isn't ours). The Origin check only stops browser-based abuse:
+  scripts can send any Origin. Tests: `api/billedRoutes.test.js`,
+  `api/noAuthSweep.test.js` (every route, no sign-in, must not answer 2xx
+  if it costs money or grants points), `api/_lib/billedGuard.test.js`.
+- **Owner actions (the real controls):**
+  1. Vercel: set `APP_CHECK_MODE=enforce` (unset means off, so today the
+     billed and AI routes check no App Check token at all). First make
+     sure the iOS app's App Attest is registered (docs/rate-limits.md
+     owner step 5) or the iPhone app gets 401 on these routes.
+  2. Google Cloud, Credentials: restrict the Map Tiles key
+     (`VITE_GOOGLE_MAP_TILES_KEY`) to the Map Tiles API only, HTTP
+     referrers `https://landmarkhunters.com/*`,
+     `https://www.landmarkhunters.com/*`,
+     `https://landmark-hunters.vercel.app/*` (plus the native app's origin
+     if the iPhone app draws Google tiles), and set a daily quota on the
+     Map Tiles API. It ships in the page, so the restriction is its only
+     protection.
+- **Follow-up:** once `sec/ai-caps` (which edits `usageQuota.js`) is
+  merged, fold the halving into `DAILY_QUOTAS[*].anon` and drop
+  `ANON_QUOTA_WEIGHT`, so a signed-out call stops counting twice toward the
+  global cap. Requiring sign-in on all six would need the website to sign
+  visitors in anonymously first (a product change, not done).
 
 ## Share your achievements (2026-12-18, item 20, NOT verified on a phone)
 

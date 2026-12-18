@@ -16,6 +16,11 @@ import { travelDistances, TRAVEL_MODES } from './_lib/travelDistance.js';
 // hour per instance, by origin rounded to ~200 m, so a list scrolled again
 // costs nothing.
 
+// Signed out allowed (attack 9 audit, 2026-12-18): the website's landmark
+// cards (Map, Landmarks list) and trip legs show distances signed out;
+// billedGuard.js halves the per-IP daily cap.
+const GUARD = { key: 'travel-distances', scope: 'route-distances', what: 'Distance', limit: 60, anonLimit: 20, windowMs: 10 * 60 * 1000, allowSignedOut: true };
+
 const MAX_PLACES = 25;
 const CACHE_MS = 60 * 60 * 1000;
 const cache = new Map(); // key -> { at, cell }
@@ -55,7 +60,7 @@ async function handler(req, res) {
   }
   if (todo.length) {
     // Boat costs nothing (the app's own maps); everything else is billed.
-    if (mode !== 'boat' && !(await guardBilledRequest(req, res, { key: 'travel-distances', scope: 'route-distances', what: 'Distance', limit: 60, anonLimit: 20, windowMs: 10 * 60 * 1000 }))) return;
+    if (mode !== 'boat' && !(await guardBilledRequest(req, res, GUARD))) return;
     try {
       const cells = await travelDistances(origin, todo, mode);
       todo.forEach((p, i) => {
@@ -94,7 +99,7 @@ async function legsHandler(req, res, body) {
     else todo.push(l);
   }
   if (todo.length) {
-    if (mode !== 'boat' && !(await guardBilledRequest(req, res, { key: 'travel-distances', scope: 'route-distances', what: 'Distance', limit: 60, anonLimit: 20, windowMs: 10 * 60 * 1000 }))) return;
+    if (mode !== 'boat' && !(await guardBilledRequest(req, res, GUARD))) return;
     try {
       const cells = await Promise.all(todo.map((l) => travelDistances(l.from, [l.to], mode).then((c) => c[0] || null)));
       todo.forEach((l, i) => {

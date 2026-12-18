@@ -69,6 +69,14 @@ midnight Pacific (when Google's quotas reset).
 | google-details | places-details | 300 | 60 | 10,000 |
 | google-nearby | places-nearby | 150 | 30 | 5,000 |
 | google-directions | directions | 200 | 40 | 8,000 |
+| google-photos | place-photo | 1,500 | 400 | 60,000 |
+| route-distances | travel-distances | 60 | 20 | 2,000 |
+
+Signed out, each Google call counts twice against the per-IP cap
+(`ANON_QUOTA_WEIGHT` in `api/_lib/billedGuard.js`, attack 9, 2026-12-18),
+so a signed-out IP really gets half the "Signed out" column (75 address
+searches, 30 details, 15 nearby, 20 directions, 200 photos, 10 distance
+lookups a day). It also counts twice toward the "Everyone" cap.
 
 The trip planner's Reviews order asks `landmark-ratings` for up to 200
 places in one POST (2026-12-18, docs/ratings.md "Batch"); each place still
@@ -125,6 +133,91 @@ Size limits, so a pasted book can't run up a bill (security audit,
 Firebase App Check with reCAPTCHA Enterprise is the app's CAPTCHA: invisible,
 scored per request, no puzzles. The web app attaches its token as
 `X-Firebase-AppCheck`; the server checks it per `APP_CHECK_MODE`.
+
+## 4. Origin check (`api/_lib/originCheck.js`)
+
+The six Google-billed routes refuse a request whose `Origin` header isn't
+ours with 403 `bad-origin`, before App Check, sign-in or Google (attack 9,
+2026-12-18). Allowed: `https://landmarkhunters.com`,
+`https://www.landmarkhunters.com`, `capacitor://localhost` and
+`https://localhost` (the native app), `https://landmark-hunters.vercel.app`,
+the deployment's own Vercel domains (`VERCEL_URL`, `VERCEL_BRANCH_URL`, so a
+preview build can call its own API), and `http://localhost:<port>` only off
+Vercel or in `vercel dev`. No `Origin` header is let through (browsers leave
+it off same-origin GETs, and servers send none).
+
+This only stops browser-based abuse: another website can't spend our Google
+quota through its visitors' browsers. A script can send any `Origin` it
+likes, or none. **App Check in enforce mode is the real control** against
+scripts (`APP_CHECK_MODE=enforce`, owner step 5 below). CORS (`cors.js`) is
+not access control either: it only decides which pages may read a reply.
+
+## Every route (attack 9 audit, 2026-12-18)
+
+Sign-in: a verified Firebase ID token (`verifyAuth.js`). App Check:
+`APP_CHECK_MODE` (off when unset), or `APP_CHECK_POINTS_MODE` for the points
+routes (enforce when unset). Guests: anonymous accounts (the iPhone app's
+first run). Limits: burst limit per account (per IP signed out), then the
+daily scope above. `api/noAuthSweep.test.js` calls every route below with no
+sign-in and fails if one that costs money or grants points answers 2xx (or
+if a new route isn't in its lists); `api/billedRoutes.test.js` covers the
+six billed routes.
+
+| Route | Sign-in | App Check | Costs money / grants | Guests | Limits |
+|---|---|---|---|---|---|
+| places-autocomplete | optional (see below) | APP_CHECK_MODE | Google Places | yes | 60/min (30 signed out), google-autocomplete |
+| places-details | optional (see below) | APP_CHECK_MODE | Google Places | yes | 60/min (20 signed out), google-details |
+| places-nearby | optional (see below) | APP_CHECK_MODE | Google Places | yes | 20/10 min (10 signed out), google-nearby |
+| directions | optional (see below) | APP_CHECK_MODE | Google Routes | yes | 30/min (10 signed out), google-directions |
+| place-photo | optional (see below) | APP_CHECK_MODE | Google Places | yes | 300/10 min (120 signed out), google-photos |
+| travel-distances | optional (see below) | APP_CHECK_MODE | Google Routes (boat free) | yes | 60/10 min (20 signed out), route-distances |
+| plan-ai | required | APP_CHECK_MODE | Anthropic | yes | 10/10 min, ai-plan |
+| smart-search | required | APP_CHECK_MODE | Anthropic | yes | 40/10 min, ai-search |
+| pick-reasons | required | APP_CHECK_MODE | Anthropic | yes | 20/10 min, ai-picks |
+| why-go | required | APP_CHECK_MODE | Anthropic | yes | 20/10 min, ai-why |
+| classify-interest | required | APP_CHECK_MODE | Anthropic | yes | 30/10 min, ai-classify |
+| landmark-ratings | required | APP_CHECK_MODE | Google Places | yes | 300/10 min, ai-ratings |
+| verify-landmark | required | APP_CHECK_MODE | Anthropic | refused | 15/10 min, ai-verify |
+| verify-checkin | required | POINTS | points | held until sign-up | 30/hour |
+| offline-checkin | required | POINTS | points (AI photo check, ai-photo) | refused | 40/hour |
+| release-guest-payouts | required | POINTS | points (real accounts) | refused | 10/hour |
+| landmark-bonus | required | POINTS | points | refused | 30/10 min |
+| photo-bonus | required | POINTS | points (AI photo check, ai-photo) | refused | 30/10 min |
+| community-photo-bonus | required | POINTS | points | refused | 20/10 min |
+| mission-answer | required | POINTS | points (AI photo check, ai-photo) | refused | 30/10 min |
+| referral-claim | required | POINTS | points | refused | 20/10 min |
+| first-itinerary-bonus | required | POINTS | points | held | 10/10 min |
+| itinerary-bonus | required | POINTS | points (real accounts) | held | 20/10 min, 3 a day |
+| close-streak-day | required | POINTS | streak points | refused | 30/10 min |
+| close-solo-streak-day | required | POINTS | streak points | refused | 30/10 min |
+| use-streak-freeze | required | POINTS | streak | yes | 10/10 min |
+| use-solo-streak-freeze | required | POINTS | streak | yes | 10/10 min |
+| complete-recovery-mission | required | POINTS | streak | yes | 10/10 min |
+| ensure-solo-streak | required | none | streak | yes | 20/10 min |
+| reset-dual-streak | required | none | streak | yes | 5/10 min |
+| review-verified-visit | required | none | verified-visit stamp | yes | 60/hour |
+| trivia-round-start, trivia-answer | required | POINTS | points | yes (answer says `guest`) | per account |
+| post-tip, follow, tips (writes) | required | none | public content | refused | per account |
+| tips (reads), feed, community, friend-profile, regional-leaderboard, reputation-board | required | none | no | yes | 120-600/hour |
+| account, account-export | required | none | no | yes | 5/hour, 3 a day |
+| admin-test-push | required + verified admin email | none | push | no | per account |
+| push-test | required | none | push | yes | 5/10 min |
+| admin-jobs, mapr-nightly, study-summary | server secret | none | Anthropic / jobs | n/a | 20 wrong secrets/10 min per IP |
+
+**Why the six billed routes still allow signed out** (audit 2026-12-18):
+the website is used signed out and only the iPhone app signs visitors in
+as guests (`FirstRunGate`, native only). Signed-out web callers today:
+place-photo (photos on the Map and the Landmarks list, owner 2026-11-16),
+travel-distances (card distances, trip legs), places-nearby (the "Where am
+I" line's fallback after OpenStreetMap), directions (Map and Itinerary
+turn-by-turn), places-autocomplete and places-details (trip setup and the
+trip planner's start box). Each route passes `allowSignedOut: true` with
+that reason next to the call; a billed route without it requires a sign-in
+(401 `Sign in first.`). To require sign-in on all six, the website would
+first have to sign visitors in anonymously (a product change: every
+visitor, crawlers included, becomes a guest account). Note that Firebase
+anonymous sign-in is itself scriptable, so a per-account limit is not
+stronger than a per-IP one unless App Check is enforced.
 
 ## Owner steps
 

@@ -74,7 +74,10 @@ async function handler(req, res) {
     res.status(503).json({ error: 'Directions are not set up yet. Add GOOGLE_ROUTES_API_KEY in Vercel.' });
     return;
   }
-  if (!(await guardBilledRequest(req, res, { key: 'directions', scope: 'google-directions', what: 'Directions', limit: 30, anonLimit: 10, windowMs: 60 * 1000 }))) return;
+  // Signed out allowed (attack 9 audit, 2026-12-18): the website's Map and
+  // Itinerary turn-by-turn (routing.js routeFor) work signed out, the trip
+  // being kept on the device; billedGuard.js halves the per-IP daily cap.
+  if (!(await guardBilledRequest(req, res, { key: 'directions', scope: 'google-directions', what: 'Directions', limit: 30, anonLimit: 10, windowMs: 60 * 1000, allowSignedOut: true }))) return;
 
   let body;
   try {

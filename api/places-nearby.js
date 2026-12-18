@@ -20,7 +20,10 @@ async function handler(req, res) {
   }
   // Called at most a few times per cluster (a repeat visit doesn't re-look
   // itself up -- see habitTracking.js), so a tight limit is plenty.
-  if (!(await guardBilledRequest(req, res, { key: 'places-nearby', scope: 'google-nearby', what: 'Place lookup', limit: 20, anonLimit: 10, windowMs: 10 * 60 * 1000 }))) return;
+  // Signed out allowed (attack 9 audit, 2026-12-18): the website's "Where
+  // am I" line (useWhereAmI.js) falls back to this signed out when
+  // OpenStreetMap has no address; billedGuard.js halves the per-IP daily cap.
+  if (!(await guardBilledRequest(req, res, { key: 'places-nearby', scope: 'google-nearby', what: 'Place lookup', limit: 20, anonLimit: 10, windowMs: 10 * 60 * 1000, allowSignedOut: true }))) return;
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};

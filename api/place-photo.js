@@ -93,7 +93,10 @@ async function handler(req, res) {
   // Through the billed-request guard (anti-farming item 5): App Check, the
   // burst limit, and a daily cap per account / IP and across everyone
   // (usageQuota.js 'google-photos'), failing closed.
-  if (!(await guardBilledRequest(req, res, { key: 'place-photo', scope: 'google-photos', what: 'Photo', limit: 300, anonLimit: ANON_LIMIT, windowMs: 10 * 60 * 1000 }))) return;
+  // Signed out allowed (owner, 2026-11-16, kept in the attack 9 audit,
+  // 2026-12-18): the website's Map and Landmarks list show photos signed
+  // out; billedGuard.js halves the per-IP daily cap.
+  if (!(await guardBilledRequest(req, res, { key: 'place-photo', scope: 'google-photos', what: 'Photo', limit: 300, anonLimit: ANON_LIMIT, windowMs: 10 * 60 * 1000, allowSignedOut: true }))) return;
 
   const name = String(req.query?.name ?? '').trim();
   const rawLat = req.query?.lat;

@@ -3,12 +3,23 @@ import { verifyIdToken } from './verifyAuth.js';
 import { clientIp, isRateLimited } from './rateLimit.js';
 import { appCheckGate } from './appCheck.js';
 import { quotaMessage, takeDailyQuota } from './usageQuota.js';
+import { refuseBadOrigin } from './originCheck.js';
 
-// Gate for the Google-billed routes that also work signed out (address
-// search, place details, place lookup, directions): App Check per
-// APP_CHECK_MODE, a burst limit, and a daily cap (usageQuota.js). Signed in,
-// both count per account; signed out, per IP and with lower limits, so a
-// script without an account gets the least room.
+// Gate for the Google-billed routes (address search, place details, place
+// lookup, directions, place photos, travel distances): an Origin check
+// (originCheck.js), App Check per APP_CHECK_MODE, a verified sign-in, a
+// burst limit, and a daily cap (usageQuota.js), all before Google is called.
+//
+// Sign-in is required unless the route passes `allowSignedOut: true`, which
+// a route may only do for a real signed-out flow in the app, named next to
+// the call (security pass, attack 9, 2026-12-18). Today all six billed
+// routes do: the website is used signed out (the Map, the Landmarks list,
+// trip planning and directions, Where am I), and only the iPhone app signs
+// visitors in as guests. Signed out, the burst limit and the daily cap count
+// per IP, with the route's lower `anonLimit` and each call counted twice
+// against the daily cap (ANON_QUOTA_WEIGHT), which halves every per-IP
+// daily cap in usageQuota.js without touching its table. Side effect: a
+// signed-out call also counts twice toward the scope's global cap.
 //
 // Verified sign-ins are cached for a few minutes by token hash, so typing
 // in the address box doesn't add an Identity Toolkit round trip per letter.
@@ -28,19 +39,31 @@ async function optionalAccount(req, verify) {
   return account;
 }
 
+export const ANON_QUOTA_WEIGHT = 2;
+export const SIGN_IN_REQUIRED = { error: 'Sign in first.', code: 'sign-in' };
+
 /**
  * Returns false (after sending the response) when the request should stop.
- * `limit` is the per-account burst limit; signed-out callers get `anonLimit`.
+ * `limit` is the per-account burst limit; signed-out callers (only with
+ * `allowSignedOut`) get `anonLimit`.
  */
-export async function guardBilledRequest(req, res, { key, scope, what, limit, anonLimit, windowMs, verify = verifyIdToken, quota = takeDailyQuota }) {
+export async function guardBilledRequest(req, res, { key, scope, what, limit, anonLimit, windowMs, allowSignedOut = false, verify = verifyIdToken, quota = takeDailyQuota }) {
+  if (refuseBadOrigin(req, res)) return false;
   if (!(await appCheckGate(req, res, key))) return false;
   const account = await optionalAccount(req, verify);
   const uid = account?.uid || null;
+  if (!uid && !allowSignedOut) {
+    res.status(401).json(SIGN_IN_REQUIRED);
+    return false;
+  }
   if (isRateLimited(req, key, { limit: uid ? limit : anonLimit, windowMs, id: uid })) {
     res.status(429).json({ error: `Too many ${what.toLowerCase()} requests in a row — slow down a bit.` });
     return false;
   }
-  const taken = await quota(scope, uid ? { uid } : { ip: clientIp(req) });
+  const caller = uid ? { uid } : { ip: clientIp(req) };
+  let taken = await quota(scope, caller);
+  // Signed out: the same call counted again (ANON_QUOTA_WEIGHT, above).
+  for (let i = 1; !uid && taken.ok && i < ANON_QUOTA_WEIGHT; i++) taken = await quota(scope, caller);
   if (!taken.ok) {
     // `reason` ('user' | 'global' | 'unavailable') lets the app pause only
     // for a real cap (2026-12-15).
