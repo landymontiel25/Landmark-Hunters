@@ -84,4 +84,15 @@ describe('hasHeldCheckins', () => {
     bonusDoc = { userId: 'G', points: 100, held: false };
     expect(await hasHeldCheckins('G')).toBe(false);
   });
+
+  it('a held itinerary bonus counts too (a guest, or before the email was verified)', async () => {
+    let n = 0;
+    heldDocs = { get length() {
+      n += 1;
+      // The check-ins query finds none; the itinerary bonus query finds one.
+      return n === 1 ? 0 : 1;
+    } };
+    expect(await hasHeldCheckins('G')).toBe(true);
+    expect(queries.at(-1)).toEqual({ c: { name: 'itinerary_bonuses' }, parts: [['userId', '==', 'G'], ['held', '==', true], ['limit', 1]] });
+  });
 });

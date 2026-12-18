@@ -14,6 +14,13 @@ Every user-facing route has one. The cron and admin routes (behind
 secret is never counted (security pass 6, 2026-12-03; full table in
 docs/open-work.md).
 
+Points routes also cap what they pay in their own server-only ledgers, in
+the paying transaction. `itinerary-bonus` (item 19, 2026-12-18): 20 calls
+per 10 minutes per account, and at most 3 itinerary bonuses (paid or held)
+per account per day (`itinerary_bonus_days/{uid}_{day}`), each city once
+for life solo and once for life as a group trip's owner, and only real
+accounts paid (`api/_lib/itineraryBonus.js`).
+
 ## 2. Daily quotas (`api/_lib/usageQuota.js`)
 
 Counters in Firestore `usage_quota`, shared by every instance, reset at
@@ -93,7 +100,7 @@ scored per request, no puzzles. The web app attaches its token as
      should show none.
 4. **The points endpoints first** (anti-farming item 5): every endpoint that
    pays points (verify-checkin, landmark-bonus, mission-answer, photo-bonus,
-   referral-claim, first-itinerary-bonus, both day-closes, both freezes,
+   referral-claim, first-itinerary-bonus, itinerary-bonus, both day-closes, both freezes,
    recovery mission) checks
    App Check under its own switch `APP_CHECK_POINTS_MODE` (default enforce
    since 2026-11-23; `monitor` or `off` in Vercel backs it out).

@@ -9,6 +9,7 @@ import { getRegion } from '../data/regions';
 import GlassSheet from './GlassSheet';
 import { useReopenKey } from '../lib/glassMotion';
 import { addGroupPlace, listMyGroupTrips, removeGroupPlace, toggleGroupLandmark } from '../lib/groupTrips';
+import { claimGroupItineraryBonus } from '../lib/itineraryBonus';
 import { allTripLabels } from '../lib/tripNames';
 import IconSwap from './IconSwap';
 import '../styles/motion-respond.css';
@@ -303,8 +304,12 @@ export function ItinerarySheet({ landmark, regionId, onClose, head, before = nul
       })
     );
     try {
-      if (sameCity) await toggleGroupLandmark(g, landmark.id, add);
-      else if (add) await addGroupPlace(g, place);
+      if (sameCity) {
+        await toggleGroupLandmark(g, landmark.id, add);
+        // The group itinerary points once a friend has joined and it has 2
+        // or more stops (lib/itineraryBonus.js; the server judges it).
+        if (add) claimGroupItineraryBonus({ uid: user?.uid, trip: g, landmarkIds: [...(g.landmarkIds || []), landmark.id] });
+      } else if (add) await addGroupPlace(g, place);
       else await removeGroupPlace(g, place.id);
     } catch {
       setGroups((cur) => cur.map((x) => (x.id === g.id ? g : x)));

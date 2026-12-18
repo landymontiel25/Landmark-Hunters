@@ -23,6 +23,7 @@ export const BY_FIELD = [
   ['photo_bonuses', 'userId'],
   ['community_photo_bonuses', 'userId'],
   ['landmark_bonuses', 'userId'],
+  ['itinerary_bonuses', 'userId'],
   ['bug_reports', 'userId'],
   ['feature_requests', 'userId'],
   ['notifications', 'uid'],
@@ -37,7 +38,7 @@ export const BY_FIELD = [
   ['shared_itineraries', 'ownerUid'],
 ];
 // Ids that start with "{uid}_".
-export const BY_ID_PREFIX = ['photo_bonus_days', 'follow_alerted', 'offline_checkins', 'offline_checkin_days'];
+export const BY_ID_PREFIX = ['photo_bonus_days', 'follow_alerted', 'offline_checkins', 'offline_checkin_days', 'itinerary_bonus_days', 'streak_activity'];
 // Storage folders whose files are named {uid}.jpg or {uid}_{n}.jpg.
 export const PHOTO_FOLDERS = ['checkin_photos', 'review_photos', 'landmark_photos'];
 

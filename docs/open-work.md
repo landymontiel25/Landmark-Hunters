@@ -72,6 +72,104 @@ the PR that finishes it.
      `src/screens/plannerList.js` in the same PR.
 - **Rules** for `trivia_answers`, `trivia_rounds` and `streak_activity`
   (server only) deploy with the merge (`.github/workflows/deploy-firestore-rules.yml`).
+## Itinerary points: +100 per new itinerary, and it counts toward the streak (2026-12-18, item 19, NOT verified on a phone)
+
+- **What:** making an itinerary earns 100 points, judged by the server
+  (`api/itinerary-bonus.js`, logic in `api/_lib/itineraryBonus.js`), and a
+  paid day counts as the solo streak day. The app shows "+100 points" (the
+  server's amount, `src/components/ItineraryPointsPop.jsx`, the first
+  itinerary celebration's gold pill on one line, mounted in `App.jsx`);
+  nothing for 0; a plain toast for a held bonus or the day's limit.
+- **The anti-farming rule, exactly (after the security review, 2026-12-18):**
+  1. Solo: once per account and city for life. Ledger
+     `itinerary_bonuses/{uid}_r_{regionId}`, created (`t.create`) in the
+     paying transaction, so delete and recreate never pays again. City ids
+     are canonical (`key-biscayne` and `coral-gables` are `miami`).
+  2. Group: once per owner and city for life, ledger
+     `itinerary_bonuses/{ownerUid}_gr_{regionId}` (apart from the solo one:
+     a real solo trip and a real group trip in a city are 200 at most).
+     Paid only to the trip's `ownerUid`, only when the `group_trips` doc has
+     a second member who joined (`memberUids` holds 2 or more different
+     uids; the rules let only an invited person add themselves, never the
+     owner add anyone, rules-test cases added) and is a real account too
+     (not anonymous and `realAccount`, from one `adminAuth().getUsers`
+     lookup of the members; the trip is re-read in the paying transaction
+     and a real member must still be on it), so a guest or unverified alt
+     doesn't unlock it; and only within 24 h of
+     `createdAt`, which firestore.rules now require to be `request.time`
+     on create. City and stops come from the trip doc, never the request.
+     Any member may ask (the app asks when a friend accepts, from the
+     Itinerary's invite answer, and when stops are added, and when the
+     owner opens a trip that qualifies); the owner is the one paid, and a
+     member who asks sees nothing (`forOwner: true`). A script making trips
+     alone gets `no-member` and 0.
+  3. Both need at least 2 distinct stop ids that are real places in that
+     city's catalog: bundled data plus the place packs (loaded server side
+     with `ensureServerPlacePacks`; `vercel.json` ships `public/places/**`
+     with `itinerary-bonus` and `first-itinerary-bonus`). Custom places
+     and made-up ids don't count. If the packs fail to load, only bundled
+     ids count (a refusal, never a payout).
+  4. At most 3 per account per server day (`userDayKey`), paid or held,
+     counted in `itinerary_bonus_days/{uid}_{day}` in the same transaction.
+     The first itinerary bonus reads and keeps the same cap (there,
+     `daily-limit` is a 409, not a last word: the app asks again later).
+     A capped city has no ledger and can pay another day.
+  5. Real accounts only: paid when the Auth record (Identity Toolkit
+     lookup, `verifyAuth.js realAccountFromLookup`) shows a verified email,
+     a phone, or a Google/Apple provider. A guest or an unverified account
+     is held (ledger `held: true`, `holdReason` 'guest' or 'unverified',
+     counted toward the day, no points, no streak day). A group trip
+     checks its owner's record (`adminAuth().getUsers`) when a member asks.
+  6. Held ones are paid by `api/release-guest-payouts.js` once the caller
+     is a real account (asked after sign-up, on launch while one is held,
+     `hasHeldCheckins`, and right after the email is verified,
+     `AuthContext refreshUser`), each once, onto the day it was earned (the
+     ledger's `dayId` drives the boards' week, month and year; the day cap
+     was counted when it was held, so a release never counts again). Held
+     over 7 days (`createdAt`): expired unpaid (`expired: true`), and its
+     city or trip stays used. `more` is true while a full page (20) of held
+     itinerary bonuses was released.
+  7. No double pay with the first itinerary bonus (#1051): its ledger keeps
+     `regionId`, and its transaction also creates that city's `_r_` ledger
+     (points 0, `source: 'first-itinerary'`); if `_r_` already exists it
+     answers `already`. A trip whose city can't be found is refused
+     (`no-city`, a last word), so it never pays without the city ledger;
+     but when the place packs failed to load (`ensureServerPlacePacks` now
+     resolves false), it's `packs-unavailable` (503, asked again later).
+     The kept trip now keeps its city (`firstItineraryTrip: { stops,
+     regionId }`, rules allow an optional regionId string of 1 to 64
+     characters), so the city is known without the packs.
+     **Migration:** a first itinerary ledger from before this (no
+     `regionId`) is filled in on the next solo claim: the city from the
+     user doc's onboarding trip if it's still there (that city's `_r_` is
+     created at 0), else the city of that claim itself, which then pays
+     nothing, once. Documented gap: with no trace left, the city covered
+     may not be the one the first trip was in.
+- **Transaction:** ledger create + day count + `users.bonusPoints` +100 +
+  `leaderboardPointWrites` + `streak_activity/{uid}_{day}` `{ itinerary:
+  true }`.
+- **Streak:** new server-only `streak_activity/{uid}_{dayId}`
+  (`api/_lib/streakActivity.js`), generic: `itinerary` now, `quiz` ready
+  for the trivia quiz (item 21). `closeSoloStreakDay.js` accepts it as one
+  more way to finish the day. The app calls `close-solo-streak-day` right
+  after a paid bonus (also after a paid onboarding first itinerary). The
+  day key is `userDayKey` (the streak's pinned zone, else UTC); a streak
+  with no pinned zone yet could disagree for the first day.
+- **Where the app asks:** the Itinerary's + planner "Start Your Visit",
+  Mapr (a solo itinerary Mapr made, once it has 2 stops, even a message
+  later; stops Mapr adds to a group trip), a group trip getting stops
+  (`GroupTrip.jsx`, the landmark page's itinerary sheet), a friend
+  accepting an invite (`Itinerary.jsx answerInvite`), and the owner
+  opening a trip that qualifies. Turning a solo itinerary into a group trip
+  doesn't ask by itself.
+- **Rules:** `itinerary_bonuses` owner read, no writes;
+  `itinerary_bonus_days` and `streak_activity` no reads, no writes;
+  `group_trips` create needs `createdAt == request.time`. Rules-test cases
+  added in `scripts/rules-test.mjs`, not run here (needs the emulator).
+  All three collections are in `api/_lib/ownedData.js` (wiped and exported).
+- **Left:** check the pop on a phone in light and dark mode; run the
+  rules tests on the emulator. Not done: the first itinerary bonus itself
+  still pays an unverified account (it's once per account, #1051's rule).
 
 ## Onboarding never shrinks to the top of the screen (2026-12-16, item 2, NOT verified on a phone)
 
@@ -4678,6 +4776,7 @@ Changed in this PR:
 | feed | 120 per hour, uid | none |
 | first-itinerary-bonus | 10 per 10 min, uid | none |
 | follow | 120 per hour, uid | none |
+| itinerary-bonus | 20 per 10 min, uid | 3 itinerary bonuses (paid or held) per account per day (`itinerary_bonus_days`), each city once for life solo and once as a group owner (api/_lib/itineraryBonus.js) |
 | friend-profile | 240 per hour, uid | none |
 | landmark-bonus | 30 per 10 min, uid | none |
 | landmark-ratings | 300 per 10 min, uid | ai-ratings 800 / none / 60,000 |

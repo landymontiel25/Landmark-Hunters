@@ -111,14 +111,14 @@ describe('api/first-itinerary-bonus', () => {
   });
 
   it('pays from the trip kept after onboarding ended (firstItineraryTrip), and drops it', async () => {
-    db = fakeDb({ 'users/u': { username: 'ann', firstItineraryTrip: { stops: [{ id: 'stop-a' }] } } });
+    db = fakeDb({ 'users/u': { username: 'ann', firstItineraryTrip: { stops: [{ id: 'south-beach' }] } } });
     expect((await call()).body.awarded).toBe(100);
     expect(db.docs['users/u'].firstItineraryTrip).toBeUndefined();
     expect(db.docs['users/u'].bonusPoints).toBe(100);
   });
 
   it('every last word drops the kept trip (held, already, not-eligible); no-trip keeps nothing to drop', async () => {
-    const kept = () => ({ 'users/u': { username: 'ann', firstItineraryTrip: { stops: [{ id: 'stop-a' }] } } });
+    const kept = () => ({ 'users/u': { username: 'ann', firstItineraryTrip: { stops: [{ id: 'south-beach' }] } } });
     db = fakeDb(kept());
     caller = GUEST;
     expect((await call()).body.held).toBe(true);

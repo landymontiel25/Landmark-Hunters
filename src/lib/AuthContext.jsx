@@ -381,6 +381,10 @@ export function AuthProvider({ children }) {
       const changed = cur.emailVerified !== wasVerified || prev.emailVerified !== cur.emailVerified;
       return changed ? { ...cur } : prev;
     });
+    // Just verified: itinerary points held for an unverified account pay
+    // now (api/release-guest-payouts.js, item 19). Best effort; the next
+    // launch asks again if any are still held (hasHeldCheckins).
+    if (cur.emailVerified && !wasVerified) releaseGuestPayouts({ uid: cur.uid }).catch(() => {});
   };
 
   const signOutUser = async () => {

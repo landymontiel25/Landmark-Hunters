@@ -78,11 +78,14 @@ export async function endOnboardingFlow(uid, { complete, isNew, keepBonusTrip = 
         .slice(0, 10)
         .map((s) => ({ id: s.id }))
     : [];
+  const rid = keepBonusTrip?.regionId ?? keepBonusTrip?.stops?.find?.((s) => typeof s?.regionId === 'string')?.regionId;
+  const city = typeof rid === 'string' && rid.length >= 1 && rid.length <= 64 ? rid : null;
   await setDoc(
     doc(db, 'users', uid),
     {
       onboardingProgress: deleteField(),
-      ...(stops.length ? { firstItineraryTrip: { stops } } : {}),
+      // With its city (item 19): the server knows it without the place packs.
+      ...(stops.length ? { firstItineraryTrip: { stops, ...(city ? { regionId: city } : {}) } } : {}),
       ...(complete ? { onboardingVersion: ONBOARDING_VERSION } : {}),
       ...(!complete && isNew ? { onboardingSource: 'signup-skipped' } : {}),
     },

@@ -36,6 +36,12 @@
     "api/release-guest-payouts.js": {
       "includeFiles": "public/places/**"
     },
+    "api/itinerary-bonus.js": {
+      "includeFiles": "public/places/**"
+    },
+    "api/first-itinerary-bonus.js": {
+      "includeFiles": "public/places/**"
+    },
     "api/landmark-ratings.js": {
       "maxDuration": 30,
       "includeFiles": "src/data/ratingSourceIds.json"

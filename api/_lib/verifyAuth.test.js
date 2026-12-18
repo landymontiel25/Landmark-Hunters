@@ -23,7 +23,20 @@ describe('verifyIdToken', () => {
   it('returns the account on success', async () => {
     vi.stubEnv('VITE_FIREBASE_API_KEY', 'k');
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ users: [{ localId: 'u1', email: 'a@b.c', emailVerified: true, createdAt: '1700000000000', providerUserInfo: [{ providerId: 'password' }] }] }) }));
-    expect(await verifyIdToken({ headers: { authorization: 'Bearer t' } })).toEqual({ uid: 'u1', email: 'a@b.c', emailVerified: true, createdAtMs: 1700000000000, signInProvider: null, isAnonymous: false });
+    expect(await verifyIdToken({ headers: { authorization: 'Bearer t' } })).toEqual({ uid: 'u1', email: 'a@b.c', emailVerified: true, createdAtMs: 1700000000000, signInProvider: null, isAnonymous: false, realAccount: true });
+  });
+
+  it('a real account: verified email, a phone, or Google/Apple; never a guest or an unverified password account', async () => {
+    const { realAccountFromLookup } = await import('./verifyAuth.js');
+    const pw = [{ providerId: 'password' }];
+    expect(realAccountFromLookup({ emailVerified: true, providerUserInfo: pw })).toBe(true);
+    expect(realAccountFromLookup({ emailVerified: false, providerUserInfo: pw })).toBe(false);
+    expect(realAccountFromLookup({ phoneNumber: '+13055550100', providerUserInfo: [{ providerId: 'phone' }] })).toBe(true);
+    expect(realAccountFromLookup({ providerUserInfo: [{ providerId: 'google.com' }] })).toBe(true);
+    expect(realAccountFromLookup({ providerUserInfo: [{ providerId: 'apple.com' }] })).toBe(true);
+    // A guest that set an email (verified or not) or a number without linking.
+    expect(realAccountFromLookup({ emailVerified: true, providerUserInfo: [] })).toBe(false);
+    expect(realAccountFromLookup(null)).toBe(false);
   });
 
   const jwt = (claims) => `h.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.s`;

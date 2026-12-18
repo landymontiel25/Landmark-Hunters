@@ -297,6 +297,19 @@ service cloud.firestore {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow write: if false;
     }
+    // The itinerary bonus (api/_lib/itineraryBonus.js, +100 per city's
+    // first solo itinerary and per city's first group trip a friend joined;
+    // held until the account is real): {uid}_r_{regionId} and
+    // {uid}_gr_{regionId}, server only. The
+    // owner reads its own, so the app can tell a city already paid.
+    match /itinerary_bonuses/{id} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow write: if false;
+    }
+    // Its per-day count (at most 3 a day), {uid}_{dayId}. Server only.
+    match /itinerary_bonus_days/{id} {
+      allow read, write: if false;
+    }
     // Trivia mission answers (api/_lib/missionAnswer.js): one per account
     // and place, written by the server with the +10 it paid.
     match /mission_answers/{id} {
@@ -316,8 +329,10 @@ service cloud.firestore {
       allow read, write: if false;
     }
     // Things the server judged toward a day's streak,
-    // streak_activity/{uid}_{dayId} (a finished trivia round sets quiz: true);
-    // api/_lib/closeSoloStreakDay.js takes any true flag. Server only.
+    // streak_activity/{uid}_{dayId} (api/_lib/streakActivity.js: a finished
+    // trivia round sets quiz: true, a paid itinerary bonus itinerary: true);
+    // api/_lib/closeSoloStreakDay.js takes any true flag. Server only: no
+    // app reads or writes it.
     match /streak_activity/{id} {
       allow read, write: if false;
     }
@@ -468,7 +483,7 @@ service cloud.firestore {
     }
     // The first itinerary bonus's kept trip (users/{uid}.firstItineraryTrip,
     // src/lib/onboardingSave.js endOnboardingFlow; read by
-    // api/_lib/firstItineraryBonus.js): only { stops: [{ id }] }, 1 to 10
+    // api/_lib/firstItineraryBonus.js): only { stops: [{ id }], regionId? }, 1 to 10
     // stops (the server only needs one to know a trip was saved), each id a
     // string of 1 to 200 characters; or removed. Rules can't loop, so each
     // place is checked by index, guarded by the list's size first; 10, not
@@ -485,7 +500,13 @@ service cloud.firestore {
       return !changed.hasAny(['firstItineraryTrip'])
         || !('firstItineraryTrip' in d)
         || (d.firstItineraryTrip is map
-            && d.firstItineraryTrip.keys() == ['stops']
+            && d.firstItineraryTrip.keys().hasAll(['stops'])
+            && d.firstItineraryTrip.keys().hasOnly(['stops', 'regionId'])
+            // Its city (item 19), so the server knows it without the place packs.
+            && (!('regionId' in d.firstItineraryTrip)
+                || (d.firstItineraryTrip.regionId is string
+                    && d.firstItineraryTrip.regionId.size() >= 1
+                    && d.firstItineraryTrip.regionId.size() <= 64))
             && d.firstItineraryTrip.stops is list
             && d.firstItineraryTrip.stops.size() >= 1
             && d.firstItineraryTrip.stops.size() <= 10
@@ -1688,6 +1709,9 @@ service cloud.firestore {
       allow create: if request.auth != null
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.memberUids == [request.auth.uid]
+        // The server time (itinerary bonus, item 19: a group trip pays only
+        // within a day of this, so it can't be backdated or postdated).
+        && request.resource.data.createdAt == request.time
         && request.resource.data.get('invitedUids', []).size() <= 24
         && !(request.auth.uid in request.resource.data.get('invitedUids', []))
         && groupTripFieldsOk();

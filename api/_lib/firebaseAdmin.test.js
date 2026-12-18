@@ -21,8 +21,10 @@ describe('adminAuth', () => {
     const { adminAuth } = await import('./firebaseAdmin.js');
     const out = await (await adminAuth()).getUsers([{ uid: 'u1' }]);
     // A record with no sign-in linked is a guest (referral counts leave it out).
-    expect(out.users[0]).toEqual({ uid: 'u1', metadata: { creationTime: new Date(1700000000000).toISOString() }, phoneNumber: null, isAnonymous: true });
+    expect(out.users[0]).toEqual({ uid: 'u1', metadata: { creationTime: new Date(1700000000000).toISOString() }, phoneNumber: null, isAnonymous: true, realAccount: false });
     expect(out.users[1].isAnonymous).toBe(false);
+    // Linked by password, email not verified: not a real account (itinerary points).
+    expect(out.users[1].realAccount).toBe(false);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toContain('/projects/p1/accounts:lookup');
     expect(init.headers.Authorization).toBe('Bearer tok');

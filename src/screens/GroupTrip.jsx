@@ -48,6 +48,7 @@ import { useReopenKey } from '../lib/glassMotion';
 import { Skeleton, SkeletonList } from '../components/Skeleton';
 import ItinerarySort, { normalizeItinerarySort } from '../components/ItinerarySort';
 import CityGuides from '../components/CityGuides';
+import { claimGroupItineraryBonus } from '../lib/itineraryBonus';
 
 // Same outline as the loaded screen: back button, title, members card,
 // landmarks card.
@@ -162,6 +163,16 @@ export default function GroupTrip() {
     );
     return unsub;
   }, [tripId, uid, attempt]);
+
+  // The group itinerary points (lib/itineraryBonus.js): the owner, looking
+  // at a trip a friend has joined, with 2 or more stops, asks (and sees the
+  // "+100 points" when paid). The helper skips it when it can't pay and
+  // asks at most once per trip once the server has a last word.
+  const bonusReady = !!trip && trip.ownerUid === uid && (trip.memberUids || []).length >= 2 && (trip.landmarkIds || []).length >= 2;
+  useEffect(() => {
+    if (bonusReady) claimGroupItineraryBonus({ uid, trip });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bonusReady, trip?.id, uid]);
 
   // Your other trips, only to label this one as every list does ("Park
   // City · Dec 16" when another trip is also "Park City"; lib/tripNames.js).
@@ -300,6 +311,12 @@ export default function GroupTrip() {
   const isSelected = (id) => (id in pendingLandmarks ? pendingLandmarks[id] : landmarkIds.includes(id));
   const selectedCount = (region?.landmarks || []).filter((l) => isSelected(l.id)).length;
 
+  // +100 for a new group itinerary (lib/itineraryBonus.js): group trips
+  // start empty, so it's asked as stops are added, once a friend has joined
+  // and there are 2 or more. The server judges it on the trip doc and pays
+  // the owner.
+  const askGroupBonus = (added) => claimGroupItineraryBonus({ uid: user?.uid, trip, landmarkIds: [...(trip?.landmarkIds || []), ...added] });
+
   const setLandmark = (landmark, add) => {
     const clearPending = () =>
       setPendingLandmarks((cur) => {
@@ -309,7 +326,11 @@ export default function GroupTrip() {
       });
     runOptimistic({
       apply: () => setPendingLandmarks((cur) => ({ ...cur, [landmark.id]: add })),
-      commit: () => toggleGroupLandmark(trip, landmark.id, add).then(clearPending),
+      commit: () =>
+        toggleGroupLandmark(trip, landmark.id, add).then(() => {
+          clearPending();
+          if (add) askGroupBonus([landmark.id]);
+        }),
       rollback: clearPending,
       toast,
       errorMessage: `Couldn't ${add ? 'add' : 'remove'} ${landmark.name}, so we put it back.`,
@@ -330,7 +351,11 @@ export default function GroupTrip() {
       });
     runOptimistic({
       apply: () => setPendingLandmarks((cur) => ({ ...cur, ...Object.fromEntries(ids.map((id) => [id, add])) })),
-      commit: () => setGroupLandmarks(trip, ids, add).then(clearPending),
+      commit: () =>
+        setGroupLandmarks(trip, ids, add).then(() => {
+          clearPending();
+          if (add) askGroupBonus(ids);
+        }),
       rollback: clearPending,
       toast,
       errorMessage: add ? "Couldn't select them all, so we put the list back." : "Couldn't clear the list, so we put it back.",

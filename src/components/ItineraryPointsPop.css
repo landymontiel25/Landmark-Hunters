@@ -1,0 +1,96 @@
+/* "+100 points" after a new itinerary (ItineraryPointsPop.jsx). The first
+   itinerary celebration's gold points pill (FirstItineraryCelebration.css
+   .fic-points) alone, on a short-lived solid surface below the floating
+   header. Transform and opacity only. Pop 0 to 420 ms, hold, fade out
+   2,100 to 2,400 ms (SHOW_MS). It takes no taps. */
+
+.ipp {
+  position: fixed;
+  left: 50%;
+  top: calc(env(safe-area-inset-top, 0px) + 84px);
+  z-index: 10040;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 24px 12px;
+  /* Wide enough for the one-line points and the label; never wider than
+     the screen less its 16 px gutters. */
+  min-width: 200px;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  border-radius: 20px;
+  background: var(--nl-bg, #ffffff);
+  box-shadow: var(--nl-shadow, 0 8px 24px rgba(0, 0, 0, 0.12));
+  pointer-events: none;
+  text-align: center;
+  transform: translateX(-50%);
+  animation:
+    ipp-pop 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both,
+    ipp-out 300ms ease-in 2100ms forwards;
+}
+
+.ipp-points {
+  display: inline-block;
+  /* "+100 points" never breaks onto two lines, in either theme. */
+  white-space: nowrap;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: var(--nl-gold-soft, rgba(201, 151, 26, 0.12));
+  color: var(--nl-gold-text, #8a6512);
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.ipp-label {
+  white-space: nowrap;
+  color: var(--nl-text, #0a0a0a);
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+@keyframes ipp-pop {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.5);
+  }
+  60% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+}
+
+@keyframes ipp-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes ipp-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* The calm version (Reduce Motion): nothing moves, a 150 ms fade in. */
+.ipp[data-calm] {
+  animation: ipp-fade 150ms ease-out both;
+}
+
+/* The global rule (theme.css) cuts every animation to 0.01ms with
+   !important; this keeps the calm fade at 150 ms, like .fic[data-calm]. */
+@media (prefers-reduced-motion: reduce) {
+  .ipp[data-calm] {
+    animation-duration: 150ms !important;
+  }
+}

@@ -40,6 +40,14 @@ describe('endOnboardingFlow', () => {
     await endOnboardingFlow('u', { complete: false, isNew: true });
     expect(writes[0].data).toEqual({ onboardingProgress: 'DELETE', onboardingSource: 'signup-skipped' });
   });
+
+  it("keeps an unanswered first itinerary's stop ids and its city (item 19: the server knows the city without the place packs)", async () => {
+    await endOnboardingFlow('u', { complete: true, isNew: true, keepBonusTrip: { regionId: 'miami', stops: [{ id: 'south-beach', regionId: 'miami', name: 'South Beach' }] } });
+    expect(writes[0].data.firstItineraryTrip).toEqual({ stops: [{ id: 'south-beach' }], regionId: 'miami' });
+    writes.length = 0;
+    await endOnboardingFlow('u', { complete: true, isNew: true, keepBonusTrip: { stops: [{ id: 'a' }] } });
+    expect(writes[0].data.firstItineraryTrip).toEqual({ stops: [{ id: 'a' }] });
+  });
 });
 
 describe('saveOnboardingCategories (the planner, 2026-12-06)', () => {

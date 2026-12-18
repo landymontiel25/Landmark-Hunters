@@ -8,6 +8,7 @@ import { toMs } from './_lib/time.js';
 import { userDayKey } from './_lib/streakClock.js';
 import { payVerifiedCheckin, releaseHeldUnpaid } from './_lib/checkinPayout.js';
 import { releaseHeldFirstItineraryBonus } from './_lib/firstItineraryBonus.js';
+import { releaseHeldItineraryBonuses } from './_lib/itineraryBonus.js';
 
 // Guest accounts (owner, 2026-12-03): a guest's verified check-ins earn
 // nothing until the account is linked to a real sign-in; api/verify-checkin.js
@@ -24,6 +25,11 @@ import { releaseHeldFirstItineraryBonus } from './_lib/firstItineraryBonus.js';
 // ledger (first_itinerary_bonuses/{uid}, held: true). It pays here once,
 // after the check-ins, on today's day: the transaction flips held to false
 // as it pays. It counts in `released` and `awarded` like a check-in.
+// Held itinerary bonuses (api/_lib/itineraryBonus.js, +100 each, held for
+// a guest or an account without a verified email, phone or Google/Apple)
+// pay here once the account is real (realAccount), each once, onto the day
+// it was earned; held over 7 days, they expire unpaid. The app also calls
+// this when the email gets verified (AuthContext refreshUser).
 
 export const RELEASE_RATE_LIMIT = { limit: 10, windowMs: 60 * 60 * 1000 };
 // More than a guest can verify in its first hours (verify-checkin allows 30
@@ -61,6 +67,7 @@ async function handler(req, res) {
     let awarded = 0;
     let released = 0;
     let failed = 0;
+    let moreTrips = false;
     for (const { id, data } of held) {
       try {
         const place = await loadPlace(db, data.region, data.landmarkId);
@@ -90,9 +97,23 @@ async function handler(req, res) {
       failed += 1;
       console.error('release-guest-payouts: the first itinerary bonus failed', e);
     }
+    try {
+      // Only a real account (verifyAuth.js realAccountFromLookup); the rest
+      // stay held for a later call.
+      if (account.realAccount === true) {
+        const trips = await releaseHeldItineraryBonuses(db, account.uid, await userDayKey(db, account.uid));
+        released += trips.released;
+        awarded += trips.awarded;
+        moreTrips = trips.more;
+      }
+    } catch (e) {
+      // Still held: the next call tries them again.
+      failed += 1;
+      console.error('release-guest-payouts: the itinerary bonuses failed', e);
+    }
     // more: something may still be held (a failure, or a full page), so the
     // app keeps asking on later launches (src/lib/guestPayouts.js).
-    res.status(200).json({ ok: true, released, awarded, more: failed > 0 || snap.docs.length >= RELEASE_MAX });
+    res.status(200).json({ ok: true, released, awarded, more: failed > 0 || snap.docs.length >= RELEASE_MAX || moreTrips });
   } catch (err) {
     console.error('release-guest-payouts failed', err);
     res.status(500).json({ error: 'Could not release your points.' });

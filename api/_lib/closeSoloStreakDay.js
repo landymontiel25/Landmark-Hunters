@@ -11,6 +11,7 @@ import { withCors } from './cors.js';
 import { streakDayPayoutRef, streakDayPayoutDoc, isAlreadyExists } from './streakPayouts.js';
 import { SOLO_PICK_VOTES_REQUIRED } from './soloPicks.js';
 import { pinZone, serverDay, distinctActionsOnDay, hasVerifiedCheckinOnDay, answeredBeforeDay, assignDeck } from './streakClock.js';
+import { streakActivityRef, hasStreakActivity } from './streakActivity.js';
 
 const VERDICTS = new Set(['yes', 'no', 'unsure']);
 
@@ -103,17 +104,16 @@ async function handler(req, res) {
       res.status(200).json({ ok: true, closed: true, already: true, dayId, count: streak.count, best: streak.best });
       return;
     }
-    // A verified check-in today secures the day by itself; otherwise 3
-    // different landmarks answered today (Travel Picks answers, ratings,
-    // check-ins), all timed by the server.
+    // A verified check-in today secures the day by itself; so does anything
+    // else the server judged today and recorded in streak_activity/{uid}_{dayId}
+    // (server-written only, streakActivity.js: any true flag, e.g. `quiz` for
+    // a finished trivia round, item 21, or `itinerary` for a paid itinerary
+    // bonus, item 19); otherwise 3 different landmarks answered today (Travel
+    // Picks answers, ratings, check-ins), all timed by the server.
     const checkedIn = hasVerifiedCheckinOnDay(checkinsSnap.docs, zone, dayId);
-    // Other things the server judged today (streak_activity/{uid}_{dayId},
-    // server-written only: a finished trivia round sets `quiz`, item 21).
-    // Any true flag there secures the day by itself.
-    const activitySnap = checkedIn ? null : await db.collection('streak_activity').doc(`${account.uid}_${dayId}`).get();
-    const active = !!activitySnap?.exists && Object.values(activitySnap.data() || {}).some((v) => v === true);
-    const counted = checkedIn || active ? 0 : distinctActionsOnDay(fbSnap.docs, checkinsSnap.docs, zone, dayId);
-    const picksDone = checkedIn || active || counted >= SOLO_PICK_VOTES_REQUIRED;
+    const activity = checkedIn ? false : hasStreakActivity((await streakActivityRef(db, account.uid, dayId).get()).data());
+    const counted = checkedIn || activity ? 0 : distinctActionsOnDay(fbSnap.docs, checkinsSnap.docs, zone, dayId);
+    const picksDone = checkedIn || activity || counted >= SOLO_PICK_VOTES_REQUIRED;
 
     // Otherwise the 3 daily cards: exactly the server's 3, each with a real
     // answer. (The old "any 3 ids rated in today's entry" fallback let a
