@@ -1,7 +1,11 @@
+import { PHOTO_MAX_BYTES } from './photoLimits';
+
 // Downscales a photo to a JPEG Blob small enough for Storage (storage.rules
-// rejects uploads of 8 MB or more, and a modern phone photo can exceed that).
-// Falls back to the original file whenever the browser can't decode it
-// (HEIC, no canvas, etc.) -- never blocks an upload on the shrink step.
+// takes only JPEGs under 3 MB for tip and landmark photos, see
+// photoLimits.js). A grainy photo that still comes out over the cap is
+// redrawn softer until it fits. Falls back to the original file whenever the
+// browser can't decode it (HEIC, no canvas, etc.); the caller then refuses it
+// with a plain message (assertUploadable) instead of uploading the original.
 export async function shrinkPhoto(file, maxSize = 1600, quality = 0.82) {
   try {
     if (!file || typeof document === 'undefined' || typeof Image === 'undefined') return file;
@@ -22,9 +26,15 @@ export async function shrinkPhoto(file, maxSize = 1600, quality = 0.82) {
     canvas.width = Math.round(img.width * scale) || 1;
     canvas.height = Math.round(img.height * scale) || 1;
     canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
-    // Only swap in the shrunk copy when it actually helps.
-    return blob && (blob.size < file.size || file.size >= 7 * 1024 * 1024) ? blob : file;
+    let blob = null;
+    for (const q of [quality, 0.7, 0.6]) {
+      blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', q));
+      if (!blob || blob.size < PHOTO_MAX_BYTES) break;
+    }
+    // Keep the original only when it's already a JPEG that fits and the
+    // redraw didn't help; anything else uploads as the redrawn JPEG.
+    const keep = !blob || (blob.size >= file.size && file.type === 'image/jpeg' && file.size < PHOTO_MAX_BYTES);
+    return keep ? file : blob;
   } catch {
     return file;
   }

@@ -1,6 +1,7 @@
 import { doc, getDoc, updateDoc, arrayUnion } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { db, storage } from './firebase';
+import { IMMUTABLE_CACHE } from './photoLimits';
 import { putJob, registerOutboxHandler, updateJob } from './outbox';
 import { addCheckinPhoto } from './leaderboard';
 import { queuePhotoBonus } from './photoBonusQueue';
@@ -33,7 +34,7 @@ export function queueCheckinPhoto({ userId, landmarkId, landmarkName, file }) {
 async function uploadReviewPhoto(userId, landmarkId, file) {
   const path = `review_photos/${landmarkId}/${userId}_${Date.now()}${crypto.getRandomValues(new Uint32Array(2)).join('')}.jpg`;
   const r = ref(storage, path);
-  await uploadBytes(r, file, { contentType: file.type || 'image/jpeg' });
+  await uploadBytes(r, file, { contentType: file.type || 'image/jpeg', cacheControl: IMMUTABLE_CACHE });
   return getDownloadURL(r);
 }
 

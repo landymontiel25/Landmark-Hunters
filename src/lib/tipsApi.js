@@ -35,26 +35,23 @@ export const reportTip = (tipId, reason, opts) => call('/api/tips', { body: { ac
 export const markTipsSeen = (tipIds, opts) => call('/api/tips', { body: { action: 'seen', tipIds }, ...opts });
 
 // Uploads a tip photo to tip_photos/{uid}/ (storage.rules: the owner's own
-// folder, images under 5 MB, never overwritten) and returns its download
-// URL. Shrunk first: a phone photo is often over 5 MB.
+// folder, JPEGs under 3 MB, never overwritten) and returns its download
+// URL. Shrunk first: a phone photo is often over 3 MB.
 export async function uploadTipPhoto(uid, file) {
-  const [{ ref, uploadBytes, getDownloadURL }, { storage }, { shrinkPhoto }, { withTimeout }] = await Promise.all([
+  const [{ ref, uploadBytes, getDownloadURL }, { storage }, { shrinkPhoto }, { withTimeout }, { assertUploadable, IMMUTABLE_CACHE }] = await Promise.all([
     import('firebase/storage'),
     import('./firebase'),
     import('./shrinkPhoto'),
     import('./withTimeout'),
+    import('./photoLimits'),
   ]);
   if (!storage || !uid || !file) throw new Error('Photos are not available right now.');
   const small = await shrinkPhoto(file, 1600, 0.82);
-  // Only formats every phone and browser shows: a photo the browser
-  // couldn't convert (HEIC on most desktops) is refused, not posted broken.
+  // Only a JPEG under the cap (storage.rules takes nothing else): a photo
+  // the browser couldn't convert (HEIC on most desktops) or still too big is
+  // refused with a plain message, not uploaded as the original.
   // A file with no type counts only by its name.
-  const ok = small.type ? /^image\/(jpeg|png|webp)$/.test(small.type) : /\.(jpe?g|png|webp)$/i.test(file.name || '');
-  if (!ok) {
-    const msg = "That photo's format can't be shown everywhere. Try a JPEG or a screenshot of it.";
-    throw Object.assign(new Error(msg), { userMessage: msg });
-  }
-  if (small.size >= 5 * 1024 * 1024) throw Object.assign(new Error('That photo is too large (the limit is 5 MB).'), { userMessage: 'That photo is too large (the limit is 5 MB).' });
+  assertUploadable(small.type ? small : { size: small.size, name: file.name });
   const name = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`;
   const r = ref(storage, `tip_photos/${uid}/${name}`);
   // Timed out like the other uploads, so a dead connection shows an error
@@ -63,7 +60,7 @@ export async function uploadTipPhoto(uid, file) {
   // An upload that ends up unused (no URL back, or it finishes after the
   // timeout) is removed by the server (the URL needs no token for that).
   const discard = () => discardTipPhoto(`https://firebasestorage.googleapis.com/v0/b/${r.bucket}/o/${encodeURIComponent(r.fullPath)}`).catch(() => {});
-  const upload = uploadBytes(r, small, { contentType: small.type || 'image/jpeg' });
+  const upload = uploadBytes(r, small, { contentType: small.type || 'image/jpeg', cacheControl: IMMUTABLE_CACHE });
   try {
     await withTimeout(upload, 30000);
   } catch (e) {

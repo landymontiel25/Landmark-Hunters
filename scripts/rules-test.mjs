@@ -1404,6 +1404,44 @@ await t('storage tip_photos: no client overwrites or deletes a photo, its owner 
   await assertSucceeds(deleteObject(ref(env.authenticatedContext('adm', { email: ADMIN_EMAIL, email_verified: true }).storage(), 'tip_photos/ann/t1.jpg')));
 });
 
+// Attack 5 (2026-12-18): caps at what the app's own resize makes, JPEG only.
+// Each path: just under the cap ok, just over refused, far over refused,
+// a non-JPEG content type refused (src/lib/photoLimits.js).
+{
+  const MB = 1024 * 1024;
+  const bytes = (n) => new Uint8Array(Math.round(n));
+  const jpeg = { contentType: 'image/jpeg' };
+  const paths = [
+    { name: 'avatars', cap: 1, path: () => 'avatars/ann.jpg' },
+    { name: 'tip_photos', cap: 3, path: (i) => `tip_photos/ann/cap${i}.jpg` },
+    { name: 'checkin_photos', cap: 3, path: (i) => `checkin_photos/lm/ann_90${i}.jpg` },
+    { name: 'review_photos', cap: 3, path: (i) => `review_photos/lm/ann_91${i}.jpg` },
+    { name: 'landmark_photos', cap: 3, path: () => 'landmark_photos/lmcap/ann.jpg' },
+  ];
+  for (const p of paths) {
+    await t(`storage ${p.name}: ${p.cap === 1 ? '0.9' : '2.9'} MB ok, ${p.cap === 1 ? '1.1' : '3.1'} MB refused, oversized refused, non-JPEG refused`, async () => {
+      const under = p.cap === 1 ? 0.9 : 2.9;
+      const over = p.cap === 1 ? 1.1 : 3.1;
+      await assertSucceeds(uploadBytes(ref(stor('ann'), p.path(0)), bytes(under * MB), jpeg));
+      await assertFails(uploadBytes(ref(stor('ann'), p.path(1)), bytes(over * MB), jpeg));
+      await assertFails(uploadBytes(ref(stor('ann'), p.path(2)), bytes(8 * MB), jpeg));
+      for (const contentType of ['image/png', 'image/heic', 'image/webp', 'image/svg+xml', 'text/html']) {
+        await assertFails(uploadBytes(ref(stor('ann'), p.path(3)), bytes(1000), { contentType }));
+      }
+    });
+  }
+  await t('storage: the old 5 MB avatar and tip sizes are refused now', async () => {
+    await assertFails(uploadBytes(ref(stor('ann'), 'avatars/ann.jpg'), bytes(4 * MB), jpeg));
+    await assertFails(uploadBytes(ref(stor('ann'), 'tip_photos/ann/old5.jpg'), bytes(4.9 * MB), jpeg));
+  });
+  await t('storage: a name that does not end in .jpg is refused even as image/jpeg', async () => {
+    await assertFails(uploadBytes(ref(stor('ann'), 'checkin_photos/lm/ann_95.png'), bytes(1000), jpeg));
+    await assertFails(uploadBytes(ref(stor('ann'), 'review_photos/lm/ann_96.jpeg'), bytes(1000), jpeg));
+    await assertFails(uploadBytes(ref(stor('ann'), 'tip_photos/ann/x.png'), bytes(1000), jpeg));
+    await assertFails(uploadBytes(ref(stor('ann'), 'avatars/ann.png'), bytes(1000), jpeg));
+  });
+}
+
 console.log('tip_metrics (Phase 1 dashboard)');
 await reset();
 await seed((db) => setDoc(doc(db, 'tip_metrics/2026-10-12'), { date: '2026-10-12', live: 1 }));
