@@ -802,29 +802,29 @@ body.onboarding-open .oof-signup .oo-hook-photo img,
 /* ---------- The logo over every step (owner, 2026-12-11) ---------- */
 /* The owner's wordmark file (2026-12-16,
    public/brand/landmark-hunters-logo.png, 272x90): the gold pin and
-   "LANDMARK HUNTERS" in one image, shown as is, never filtered. 37.5 pt
-   tall (about 113 wide; owner 2026-12-16: logo 25% bigger, was 30). The
-   file has no larger original, so at 3x it is drawn from 90 pixels into
-   about 113, a slight scale-up; swap in a 340x113 file from the owner's
-   original when one exists. Its width and height attributes reserve the
-   box, so nothing moves when it loads.
+   "LANDMARK HUNTERS" in one image, shown as is, never filtered. 45 pt
+   tall (about 136 wide; owner 2026-12-18: logo 20% bigger, was 37.5; it
+   was 30 before 2026-12-16). The file has no larger original, so at 3x it
+   is drawn from 90 pixels into 135, a 1.5x scale-up; swap in a 408x135
+   file from the owner's original when one exists. Its width and height
+   attributes reserve the box, so nothing moves when it loads.
    The file has a white background and dark text, so it shows in light
    mode only. Dark mode shows its twin, landmark-hunters-logo-dark.png
    (the same 272x90, black background, #F5F5F5 text, the same gold pin).
    Both images are in the page and html[data-theme] picks one, so the
    logo follows the theme live. The plate is the page colour (--nl-bg:
    white in light mode, black in dark), so each file's background melts
-   into it; 4 by 7.5 of padding and a 12.5 corner (the 3 by 6 and 10 of
-   before, 25% bigger with the mark), the same in both modes, so the row
+   into it; 4.8 by 9 of padding and a 15 corner (the 4 by 7.5 and 12.5 of
+   before, 20% bigger with the mark), the same in both modes, so the row
    is the same.
-   One 56.5 pt row at the top of the step: the 45.5 pt plate and 11 below,
+   One 65.6 pt row at the top of the step: the 54.6 pt plate and 11 below,
    so the first bubble or title never touches it. Where the flow runs full
    screen the step below it gets the screen less this row as its room
    (--oo-avail-h), so the steps' own one-screen layouts still fit without
    scrolling: their maps, the tour's phone and the closing photo give up
-   the extra 9.5. */
+   the extra 9.1. */
 .oo-fit {
-  --oo-logo-h: 56.5px;
+  --oo-logo-h: 65.6px;
 }
 .oo-logo {
   display: flex;
@@ -837,15 +837,15 @@ body.onboarding-open .oof-signup .oo-hook-photo img,
 .oo-logo-plate {
   display: block;
   flex-shrink: 0;
-  padding: 4px 7.5px;
-  border-radius: 12.5px;
+  padding: 4.8px 9px;
+  border-radius: 15px;
   overflow: hidden;
   background: var(--nl-bg, #ffffff);
 }
 .oo-logo-mark {
   display: block;
   width: auto;
-  height: 37.5px;
+  height: 45px;
   aspect-ratio: 272 / 90;
 }
 .oo-logo-mark-dark {

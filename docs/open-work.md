@@ -128,6 +128,27 @@ the PR that finishes it.
   - abacos:abaco-beach-resort (Abaco Beach Resort & Boat Harbour Marina)
   - park-city:no-name-saloon (No Name Saloon & Grill)
   - miami:osm-n14190528506 (Mary Mary Bar and SwitchPoint Station Bar, Miami pack)
+## Onboarding logo 20% bigger (2026-12-18, NOT verified on a phone)
+
+- **What:** the onboarding wordmark only (owner, 2026-12-18; the app
+  header and the other logos keep their 2026-12-16 sizes). `.oo-logo-mark`
+  (`OfficialOnboardingFlow.css`) 37.5 to 45 pt tall, its plate padding
+  4x7.5 to 4.8x9 and corner 12.5 to 15, the plate 45.5 to 54.6, the row
+  (`--oo-logo-h`) 56.5 to 65.6. Same two files, same plate (`--nl-bg`:
+  white in light mode, black in dark, with the dark twin file), never
+  filtered.
+- **Fit:** the steps' room (`--oo-avail-h`) is the screen less the row, so
+  the 9.1 extra comes out of their flexible parts (the maps, the tour's
+  phone, the closing photo); past that the fit floor (`FIT_MIN_ZOOM` 0.92,
+  the logo then about 41.4 pt) and the scroll fallback take over. Nothing
+  else hardcodes the row height. Reasoned, not measured: check 375x667 and
+  390x844, light and dark, for any step that now zooms or scrolls.
+- **Open:** still no larger original than the 272x90 files in
+  `public/brand/`, so at 45 pt on a 3x phone the bitmap is drawn 1.5x (90
+  to 135 pixels tall) and may look soft. When the owner has a bigger
+  original, make a 408x135 light file and its dark twin from it and update
+  the SHA-256 pins in `src/screens/onboardingLogo.test.js`.
+
 ## Logo 25% bigger everywhere (2026-12-16, NOT verified on a phone)
 
 - **What:** the Landmark Hunters logo is 25% bigger wherever it shows

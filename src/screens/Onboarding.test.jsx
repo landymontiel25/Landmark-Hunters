@@ -437,24 +437,24 @@ describe('Onboarding: the planner-first flow (real)', () => {
     expect(el.querySelector('img[src="/logo.png"].oo-logo-mark')).toBeNull();
   });
 
-  // owner 2026-12-16: logo 25% bigger. 37.5 tall (was 30; the 272x90
-  // file has no larger original, so a slight scale-up at 3x) on a 45.5
-  // plate (4 by 7.5 padding, 12.5 corner) in a 56.5 row (the plate and 11
-  // below); the step's room is the screen less that row. The
-  // plate is the page colour: white in light mode, black in dark, where the
-  // dark twin shows instead (html[data-theme], so it switches live). One
+  // owner 2026-12-18: logo 20% bigger. 45 tall (was 37.5, and 30 before
+  // 2026-12-16; the 272x90 file has no larger original, so a 1.5x
+  // scale-up at 3x) on a 54.6 plate (4.8 by 9 padding, 15 corner) in a
+  // 65.6 row (the plate and 11 below); the step's room is the screen less
+  // that row. The plate is the page colour: white in light mode, black in
+  // dark, where the dark twin shows instead (html[data-theme], so it switches live). One
   // CSS file for the real flow and the Test tab's lab, so this covers both.
-  it('keeps the onboarding logo 37.5 tall in a 56.5 row, on a white plate in light mode and a black one in dark', () => {
+  it('keeps the onboarding logo 45 tall in a 65.6 row, on a white plate in light mode and a black one in dark', () => {
     const css = readFileSync('src/screens/OfficialOnboardingFlow.css', 'utf8');
     const rule = (sel) => css.match(new RegExp(`(?:^|\\n)${sel.replace(/[.[\]'=]/g, '\\$&')} \\{([^}]*)\\}`))?.[1] ?? '';
-    expect(rule('.oo-fit')).toMatch(/--oo-logo-h: 56\.5px;/);
+    expect(rule('.oo-fit')).toMatch(/--oo-logo-h: 65\.6px;/);
     expect(rule('.oo-logo')).toMatch(/height: var\(--oo-logo-h\);/);
     expect(rule('.oo-logo')).toMatch(/padding: 0 16px 11px;/);
-    expect(rule('.oo-logo-mark')).toMatch(/height: 37\.5px;/);
+    expect(rule('.oo-logo-mark')).toMatch(/height: 45px;/);
     expect(rule('.oo-logo-mark')).toMatch(/width: auto;/);
     expect(rule('.oo-logo-mark')).toMatch(/aspect-ratio: 272 \/ 90;/);
-    expect(rule('.oo-logo-plate')).toMatch(/padding: 4px 7\.5px;/);
-    expect(rule('.oo-logo-plate')).toMatch(/border-radius: 12\.5px;/);
+    expect(rule('.oo-logo-plate')).toMatch(/padding: 4\.8px 9px;/);
+    expect(rule('.oo-logo-plate')).toMatch(/border-radius: 15px;/);
     expect(rule('.oo-logo-plate')).toMatch(/overflow: hidden;/);
     // --nl-bg is #ffffff under html[data-theme='light'] and #000000 under
     // html[data-theme='dark'] (styles/new-ui-live.css); white if unset.
@@ -467,7 +467,7 @@ describe('Onboarding: the planner-first flow (real)', () => {
     expect(rule('.oo-logo-mark-dark')).toMatch(/^\s*display: none;\s*$/);
     expect(rule("html[data-theme='dark'] .oo-logo-mark-light")).toMatch(/^\s*display: none;\s*$/);
     expect(rule("html[data-theme='dark'] .oo-logo-mark-dark")).toMatch(/^\s*display: block;\s*$/);
-    // Never filtered, and nowhere sized past 37.5: the one sizing rule, and
+    // Never filtered, and nowhere sized past 45: the one sizing rule, and
     // the light and dark rules only switch display.
     expect(css).not.toMatch(/\.oo-logo[^{]*\{[^}]*filter/);
     const markRules = css.match(/[^{}]*\.oo-logo-mark[^{]*\{[^}]*\}/g);
