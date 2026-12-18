@@ -17,8 +17,6 @@ service firebase.storage {
       return request.auth != null && fileName.matches(request.auth.uid + '(_[0-9]+)?[.]jpg');
     }
 
-    // Real raster image types only, under 8 MB. No SVG (it can carry
-    // script), no HTML, nothing executable.
     // Whose photo a file is: check-in and rating photos are named
     // {uid}_{digits}.jpg.
     function photoOwner(fileName) {
@@ -49,16 +47,25 @@ service firebase.storage {
           || firestore.exists(/databases/(default)/documents/friend_edges/$(request.auth.uid + '_' + uid)));
     }
 
+    // JPEGs only, to match the .jpg every path's name already has to end
+    // in (no SVG, which can carry script, no HTML, nothing executable), and
+    // only as big as the app's own resize makes them, with room to spare
+    // (attack 5, 2026-12-18; src/lib/photoLimits.js). A check-in or rating
+    // photo is redrawn at most 2000 px, a tip or landmark photo 1600 px:
+    // real photos land around 0.5-1.5 MB, so 3 MB. An avatar is a 512 px
+    // crop, under 0.3 MB, so 1 MB. Before, 8 MB (5 MB for tips and
+    // avatars) let an SDK caller skip the resize and post full originals
+    // that everyone else then downloads.
     function isImageUpload() {
-      return isImageUploadUnder(8);
+      return isImageUploadUnder(3);
     }
     function isImageUploadUnder(mb) {
       return request.resource.size < mb * 1024 * 1024
-        && request.resource.contentType.matches('image/(jpeg|png|webp|gif|heic|heif)');
+        && request.resource.contentType == 'image/jpeg';
     }
 
     // A tip's one optional photo (Phase 1), under the author's own folder,
-    // images under 5 MB. api/post-tip.js only accepts a URL in the caller's
+    // JPEGs under 3 MB. api/post-tip.js only accepts a URL in the caller's
     // own folder. Create only, never overwritten or deleted by a client, so
     // the image behind a posted (or reviewed) tip can't be swapped. The
     // server removes a photo with its tip, and the whole folder on account
@@ -70,18 +77,18 @@ service firebase.storage {
         // the emulator, so "no existing file" is spelled out.
         && resource == null
         && fileName.matches('[A-Za-z0-9_-]{1,80}[.]jpg')
-        && isImageUploadUnder(5);
+        && isImageUpload();
       allow update: if false;
       allow delete: if isAdmin();
     }
     // Profile pictures (owner, 2026-11-14): avatars/{uid}.jpg, the owner's
-    // own file only, images under 5 MB. Any signed-in account can view one
+    // own file only, JPEGs under 1 MB. Any signed-in account can view one
     // (friends, leaderboards); nobody can list them.
     match /avatars/{fileName} {
       allow get: if request.auth != null;
       allow create, update: if request.auth != null
         && fileName == request.auth.uid + '.jpg'
-        && isImageUploadUnder(5);
+        && isImageUploadUnder(1);
       allow delete: if (request.auth != null && fileName == request.auth.uid + '.jpg') || isAdmin();
     }
     match /review_photos/{landmarkId}/{fileName} {

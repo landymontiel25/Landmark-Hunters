@@ -706,7 +706,7 @@ function LandmarkDetailBody() {
     hapticSuccess();
     // A photo that didn't upload waits on this phone and goes up on its own
     // (photoQueue.js): nothing to try again.
-    setSaveMsg(res?.photoQueued ? RATING_PHOTO_QUEUED_MESSAGE : res?.photoFailed ? "Rating saved, but your photo couldn't upload. Photos must be under 8 MB." : null);
+    setSaveMsg(res?.photoQueued ? RATING_PHOTO_QUEUED_MESSAGE : res?.photoFailed ? "Rating saved, but your photo couldn't upload. Photos must be under 3 MB." : null);
     // Paid only if you really checked in here (the server checks).
     if (photoFiles.length && !res?.photoFailed) {
       claimPhotoBonusAndTell(landmark.id, toast, { uid: user?.uid, landmark, onRetake: retakeBonusPhoto }).then(markPhotoBonusPaid);

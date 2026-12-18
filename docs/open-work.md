@@ -54,6 +54,58 @@ the PR that finishes it.
   `ANON_QUOTA_WEIGHT`, so a signed-out call stops counting twice toward the
   global cap. Requiring sign-in on all six would need the website to sign
   visitors in anonymously first (a product change, not done).
+## Upload caps cut to what the app makes (2026-12-18, attack 5, rules NOT run in the emulator here)
+
+- **What:** `storage.rules` takes only `image/jpeg` (every path's name
+  already has to end in `.jpg`) and only as big as the app's own resize
+  makes, with room to spare. Was 8 MB (5 MB tips and avatars), any of
+  jpeg/png/webp/gif/heic/heif, so an SDK caller could skip the resize and
+  post full originals that everyone else then downloads.
+
+  | Path | Name | Client makes | Cap now | Was |
+  |---|---|---|---|---|
+  | `avatars/{uid}.jpg` | fixed | 512 px crop, q 0.88 (under 0.3 MB) | < 1 MB | < 5 MB |
+  | `tip_photos/{uid}/{name}.jpg` | unique | 1600 px, q 0.82 | < 3 MB | < 5 MB |
+  | `landmark_photos/{id}/{uid}.jpg` | fixed | 1600 px, q 0.82 | < 3 MB | < 8 MB |
+  | `checkin_photos/{id}/{uid}_{n}.jpg` | unique | 2000 px, q 0.85 | < 3 MB | < 8 MB |
+  | `review_photos/{id}/{uid}_{n}.jpg` | unique | 2000 px, q 0.85 | < 3 MB | < 8 MB |
+
+  Measured with `sips` on synthetic worst cases: a busy 2000 x 2000 photo
+  at q 0.85 is 2.7 MB, pure noise 4.3 MB; real phone photos at 2000 px
+  land around 0.5-1.5 MB. So the resize now steps down (q 0.72, then
+  1600 px q 0.70; pure noise at that last step is 2.2 MB) instead of
+  ever sending something over the cap.
+- **Client:** caps and messages in `src/lib/photoLimits.js`. A photo the
+  browser can't turn into a JPEG under the cap (HEIC on desktop Chrome)
+  is refused before upload, never sent as the original: over the cap
+  "That photo's too big. Try a different one.", under it the existing
+  "That photo's format can't be shown everywhere..." line.
+  Check-in, rating and tip uploads (unique names) now carry
+  `Cache-Control: public, max-age=31536000, immutable`; avatars (keep
+  `max-age=3600`) and landmark photos (fixed name, rewritten) don't.
+- **Tests:** `scripts/rules-test.mjs` (each path: 2.9 MB ok, 3.1 MB
+  refused, 0.9 / 1.1 MB for avatars, 8 MB refused, png/heic/webp/svg/html
+  refused, non-.jpg names refused). Needs Java + the emulator (CI's
+  `rules` job); not run on this Mac (no Java). Client:
+  `src/lib/photoLimits.test.js`, `src/lib/imageUtils.pickPhoto.test.js`.
+- **Owner decision: server-side thumbnails** (Firebase "Resize Images"
+  extension). It makes a ~400 px copy of each upload in a Cloud Function,
+  so lists and galleries load ~50-150 KB instead of ~1 MB, and the full
+  photo only opens on tap. Cost: one function run per upload (the free
+  tier is 2M runs a month; past it, about $0.40 per million plus a few
+  seconds of compute each), the extra stored copies (about 10-15% more
+  Storage), and app changes to read the thumbnail URL. Buys: most of the
+  photo download bandwidth, the biggest Storage bill line once people
+  browse other people's photos.
+- **Owner decision: per-user upload count.** Rules can't count objects.
+  Today a rating holds 3 photos and a check-in 9 (Firestore doc caps), but
+  a caller can upload files and never attach them. A count needs either a
+  Firestore counter doc the rules read on each upload (one more read per
+  upload; uploads don't use the 2-lookup budget the photo reads do) plus a
+  write to bump it, or uploads moved behind an API that signs one upload
+  at a time. Cost: an extra read and write per photo and a day's work.
+  Buys: a ceiling on how much Storage one account can fill (at 3 MB a
+  file, 1,000 files is 3 GB, about $0.08 a month stored).
 
 ## Share your achievements (2026-12-18, item 20, NOT verified on a phone)
 

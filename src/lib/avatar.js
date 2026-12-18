@@ -5,6 +5,7 @@
 import { doc, updateDoc, deleteField } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { db, storage } from './firebase';
+import { assertUploadable, AVATAR_MAX_BYTES } from './photoLimits';
 
 export const AVATAR_SIZE = 512;
 export const avatarPath = (uid) => `avatars/${uid}.jpg`;
@@ -12,6 +13,8 @@ export const avatarPath = (uid) => `avatars/${uid}.jpg`;
 /** Saves the cropped picture and returns its URL. */
 export async function saveAvatar(uid, blob) {
   if (!db || !storage || !uid || !blob) throw new Error('Profile pictures need an account.');
+  // The 512 px crop is well under storage.rules' 1 MB avatar cap.
+  assertUploadable({ size: blob.size, type: 'image/jpeg' }, AVATAR_MAX_BYTES);
   const fileRef = ref(storage, avatarPath(uid));
   await uploadBytes(fileRef, blob, { contentType: 'image/jpeg', cacheControl: 'public, max-age=3600' });
   // A new token per upload, so phones never show the old picture from cache.

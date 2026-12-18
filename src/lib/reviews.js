@@ -17,6 +17,7 @@ import {
 } from 'firebase/firestore';
 import { sharedRead, invalidating } from './sharedRead';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { IMMUTABLE_CACHE } from './photoLimits';
 import { db, storage } from './firebase';
 import { settleWrite } from './offlineWrite';
 import { tierStars, isValidTier, COMMENT_MAX } from './ratingFlow';
@@ -142,7 +143,7 @@ async function _submitReview({ userId, userName, landmark, rating, photoFiles, p
         // the uid and a timestamp.
         const path = `review_photos/${landmarkId}/${userId}_${Date.now()}${i}${crypto.getRandomValues(new Uint32Array(2)).join('')}.jpg`;
         const storageRef = ref(storage, path);
-        await withTimeout(uploadBytes(storageRef, files[i], { contentType: files[i].type || 'image/jpeg' }), 20000);
+        await withTimeout(uploadBytes(storageRef, files[i], { contentType: files[i].type || 'image/jpeg', cacheControl: IMMUTABLE_CACHE }), 20000);
         photoURLs.push(await withTimeout(getDownloadURL(storageRef), 10000));
       } catch {
         // A stalled/failed upload never blocks the rating from saving.

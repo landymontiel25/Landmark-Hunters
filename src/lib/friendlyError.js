@@ -15,7 +15,7 @@ const FIREBASE = {
   aborted: 'Someone else changed this at the same time. Try again.',
   cancelled: 'That was cancelled. Try again.',
   'storage/retry-limit-exceeded': 'The upload kept failing. Check your connection and try again.',
-  'storage/unauthorized': "That photo couldn't be uploaded. Make sure it's an image under 8 MB.",
+  'storage/unauthorized': "That photo couldn't be uploaded. Make sure it's a JPEG under 3 MB.",
   'storage/canceled': 'Upload cancelled.',
   'storage/quota-exceeded': "Photo storage is full right now. Try again later.",
 };

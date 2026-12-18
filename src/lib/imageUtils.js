@@ -1,4 +1,7 @@
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
+import { assertUploadable, PHOTO_MAX_BYTES } from './photoLimits';
+
+export { PHOTO_MAX_BYTES, PHOTO_TOO_BIG_MESSAGE } from './photoLimits';
 
 // Opens the native camera/photo-library prompt (an actual iOS action sheet
 // once wrapped in Capacitor; the browser's own file picker on the web, via
@@ -47,30 +50,20 @@ export async function pickPhoto() {
   }
   const ext = photo.format || 'jpeg';
   const original = new File([blob], `photo.${ext}`, { type: blob.type || `image/${ext}` });
-  const file = await downscalePhoto(original);
-  if (file.size >= PHOTO_MAX_BYTES) {
-    // Storage refuses 8 MB+ files; say so now instead of failing at upload.
-    const msg = isHeic(file) ? PHOTO_HEIC_TOO_BIG_MESSAGE : PHOTO_TOO_BIG_MESSAGE;
-    const err = new Error(msg);
-    err.userMessage = msg;
-    throw err;
-  }
-  return file;
+  // A photo the browser couldn't shrink into a JPEG under the cap (HEIC on
+  // most desktops) is refused here with a plain message, never uploaded as
+  // the original: storage.rules would refuse it anyway.
+  return assertUploadable(await downscalePhoto(original));
 }
 
 const PHOTO_DENIED_MESSAGE = "Landmark Hunters doesn't have access to your camera or photos. Turn it on in Settings, then try again.";
-export const PHOTO_HEIC_TOO_BIG_MESSAGE =
-  "That HEIC photo is over the 8 MB limit and this browser can't shrink it. Pick a JPEG instead, or take a screenshot of the photo.";
-const isHeic = (f) => /hei[cf]/i.test(f?.type || '') || /\.hei[cf]$/i.test(f?.name || '');
-
-// storage.rules refuses uploads of 8 MB or more.
-export const PHOTO_MAX_BYTES = 8 * 1024 * 1024;
-export const PHOTO_TOO_BIG_MESSAGE = "That photo is too large to upload (the limit is 8 MB). Try a smaller one or a screenshot of it.";
 
 // Phone photos are routinely 5-12 MB. Redraws one at most `maxDim` px on its
-// long side as a JPEG so it fits the upload cap and uploads fast. Anything
-// the browser can't decode (e.g. HEIC on desktop Chrome) or that doesn't
-// get smaller comes back unchanged.
+// long side as a JPEG so it fits the upload cap (photoLimits.js) and uploads
+// fast. A very grainy photo can still come out over the cap at 2000 px, so
+// it's redrawn smaller and softer until it fits. Anything the browser can't
+// decode (e.g. HEIC on desktop Chrome) comes back unchanged; a JPEG that
+// doesn't get smaller and already fits also comes back unchanged.
 export async function downscalePhoto(file, maxDim = 2000, quality = 0.85) {
   try {
     if (typeof document === 'undefined' || !file) return file;
@@ -82,13 +75,18 @@ export async function downscalePhoto(file, maxDim = 2000, quality = 0.85) {
         el.onerror = () => reject(new Error('decode'));
         el.src = url;
       });
-      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(img.width * scale) || 1;
-      canvas.height = Math.round(img.height * scale) || 1;
-      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
-      if (!blob || (blob.size >= file.size && file.type === 'image/jpeg')) return file;
+      const steps = [[maxDim, quality], [maxDim, 0.72], [Math.min(maxDim, 1600), 0.7]];
+      let blob = null;
+      for (const [dim, q] of steps) {
+        const scale = Math.min(1, dim / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale) || 1;
+        canvas.height = Math.round(img.height * scale) || 1;
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', q));
+        if (!blob || blob.size < PHOTO_MAX_BYTES) break;
+      }
+      if (!blob || (blob.size >= file.size && file.type === 'image/jpeg' && file.size < PHOTO_MAX_BYTES)) return file;
       return new File([blob], 'photo.jpg', { type: 'image/jpeg' });
     } finally {
       URL.revokeObjectURL(url);

@@ -20,6 +20,7 @@ import { db, storage, auth } from './firebase';
 import { isAdmin } from './admins';
 import { isApprovedLandmark, MODERATION_CUTOFF_MS } from './landmarkApproval';
 import { shrinkPhoto } from './shrinkPhoto';
+import { assertUploadable } from './photoLimits';
 import { settleWrite } from './offlineWrite';
 
 // Stable region for a custom landmark added farther than the attribution
@@ -137,8 +138,10 @@ export async function uploadLandmarkPhoto(landmarkId, userId, file) {
   if (!storage) throw new Error('Photo upload is not set up yet.');
   const path = `landmark_photos/${landmarkId}/${userId}.jpg`;
   const storageRef = ref(storage, path);
-  // Full-size phone photos can exceed storage.rules' 8 MB cap.
-  const body = await shrinkPhoto(file);
+  // Full-size phone photos can exceed storage.rules' 3 MB cap; one that
+  // can't be shrunk into a JPEG under it is refused with a plain message.
+  // (A fixed name, rewritten on a new upload, so no long cache header.)
+  const body = assertUploadable(await shrinkPhoto(file));
   await withTimeout(uploadBytes(storageRef, body, { contentType: body.type || 'image/jpeg' }), 20000);
   return withTimeout(getDownloadURL(storageRef), 10000);
 }
