@@ -521,7 +521,7 @@ body.onboarding-open .oof-signup .tut > *,
 /* The form has nothing that can give up height, so it isn't capped: a
    form taller than the room (a short phone, with the logo row above) would
    spill out of a capped box. Uncapped, the step is its own height and the
-   fit-to-screen net zooms it to fit. */
+   fit-to-screen net zooms it a little or lets it scroll. */
 body.onboarding-open .oof-signup:has(> .oof-signup-form),
 .oof-full .oof-signup:has(> .oof-signup-form) {
   max-height: none;
@@ -664,6 +664,139 @@ body.onboarding-open .oof-signup .oo-hook-photo img,
 }
 .oo-fit-box {
   display: flow-root;
+}
+/* Every step fills its room (owner, 2026-12-16). Short steps (the pitch,
+   hometown, "How did you hear", Mapr Pro) used to bunch at the top with the
+   bottom half of the screen blank, and then (first fix) left that half
+   blank in the middle. Where the flow runs full screen:
+   - The box is at least the room tall (useFitToScreen sets its min-height
+     after measuring) and is a column: the logo row, then the step, which
+     takes the rest.
+   - Down the step's last children that hold the main button row
+     (.go-back-row, an .oof-foot, the paywall's .mz-pay, the pitch), each is
+     a full-width column that takes its parent's spare height. The foot
+     itself never grows.
+   - The column that holds the foot (the split) keeps its top bar (.oof-top)
+     at the top and the foot (the row, the reason line over it, .oo-why, and
+     anything after it: a second button, the fine print; on the pitch,
+     everything after the picture) at the bottom, and centres the content
+     between them, optically: two spacers, 2 parts of the spare height above
+     the content and 3 below (40 / 60). The spacers start at 0 tall, so the
+     step's measured height never changes.
+   - Sign-up's form stays top-aligned (a form; its row is pushed down with
+     an auto margin), and the planner (.oof-plan) fills its own room
+     (PlanBuilder.css): both are left out of the centring.
+   A step the fit is off for (NO_FIT_STEPS, data-fit-off: the summary's
+   cards scroll above Next in a box of its own) is never centred, and gets
+   no min-height (useFitToScreen is off).
+   An auto margin in a plain block is 0 and order means nothing outside a
+   flex column, so the row is untouched anywhere this doesn't reach; off
+   the full-screen route, and while a step scrolls, none of the centring
+   applies. */
+:is(body.onboarding-open, .oof-full) .oo-fit-box {
+  display: flex;
+  flex-direction: column;
+}
+:is(body.onboarding-open, .oof-full) .oo-fit-box > .oo-logo {
+  flex: none;
+}
+:is(body.onboarding-open, .oof-full) .oo-fit-box > .oo-step {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+/* Grow only: each keeps its own shrink (sign-up's tour gives up height,
+   flex 0 1 auto above). Never the foot (.oof-foot, .mz-pay, the wrapper
+   round "How did you hear"'s row). */
+:is(body.onboarding-open, .oof-full) .oo-step > :last-child:not(.oof-plan):is(:has(.go-back-row, .oof-foot, .onb-pitch), .onb-pitch),
+:is(body.onboarding-open, .oof-full) .oo-step > :last-child:not(.oof-plan) > :last-child:is(:has(.go-back-row, .oof-foot), .onb-pitch):not(.oof-foot, .mz-pay, :has(> .go-back-row:only-child)),
+:is(body.onboarding-open, .oof-full) .oo-step > :last-child:not(.oof-plan) > :last-child > :last-child:has(.go-back-row, .oof-foot):not(.oof-foot, .mz-pay, :has(> .go-back-row:only-child)),
+:is(body.onboarding-open, .oof-full) .oo-step > :last-child:not(.oof-plan) > :last-child > :last-child > :last-child:has(.go-back-row, .oof-foot):not(.oof-foot, .mz-pay, :has(> .go-back-row:only-child)) {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  width: 100%;
+}
+/* Sign-up's form (and any column the centring doesn't reach): the row at
+   the bottom. Where the spacers are, they take all the spare height and
+   this margin is 0. */
+:is(body.onboarding-open, .oof-full) .oo-step > :not(.oof-plan) .go-back-row:not(.oo-why + *),
+:is(body.onboarding-open, .oof-full) .oo-step > :not(.oof-plan) .oo-why:has(+ .go-back-row),
+:is(body.onboarding-open, .oof-full) .oo-step .onb-pitch > .onb-pitch-card + * {
+  margin-top: auto;
+}
+/* The split: the column that holds the foot. */
+:is(body.onboarding-open, .oof-full) .oo-fit-box:not([data-fit-scroll], [data-fit-off]) .oo-step :not(.oof-plan, .oof-plan *, .oof-signup, .oof-signup *, .oof-foot, .mz-pay, :has(> .go-back-row:only-child)):has(> .oof-foot, > .mz-pay, > .onb-pitch-card + *, > .go-back-row, > * > .go-back-row:only-child)::before {
+  content: '';
+  order: -1;
+  flex: 2 1 0;
+}
+:is(body.onboarding-open, .oof-full) .oo-fit-box:not([data-fit-scroll], [data-fit-off]) .oo-step :not(.oof-plan, .oof-plan *, .oof-signup, .oof-signup *, .oof-foot, .mz-pay, :has(> .go-back-row:only-child)):has(> .oof-foot, > .mz-pay, > .onb-pitch-card + *, > .go-back-row, > * > .go-back-row:only-child)::after {
+  content: '';
+  order: 1;
+  flex: 3 1 0;
+}
+:is(body.onboarding-open, .oof-full) .oo-fit-box:not([data-fit-scroll], [data-fit-off]) .oo-step .oof-top {
+  order: -2;
+}
+:is(body.onboarding-open, .oof-full) .oo-fit-box:not([data-fit-scroll], [data-fit-off]) .oo-step :is(.oof-foot, .oof-foot ~ *, .mz-pay, .mz-pay ~ *, .onb-pitch-card ~ *, .go-back-row, .go-back-row ~ *, .oo-why:has(+ .go-back-row), :has(> .go-back-row:only-child), :has(> .go-back-row:only-child) ~ *) {
+  order: 2;
+}
+
+/* The heroes grow into the spare room on a taller phone, text sizes as
+   they are (owner, 2026-12-16): the pitch's photo and map, the reminder's
+   bell, the trial's timeline (its spacing). Sized from the room
+   (--oo-avail-h, the screen less the logo row), never below their size
+   before, and not at a larger text size or while a step scrolls. The
+   pitch's picture still gives up height first if the column runs short
+   (flex 0 1, OnboardingPitch.css). */
+@media (min-height: 760px) {
+  html:not(.text-zoomed) :is(body.onboarding-open, .oof-full) .oo-fit-box:not([data-fit-scroll], [data-fit-off]) .onb-pitch-card > .oo-intro-img.photo {
+    aspect-ratio: auto;
+    height: min(calc(var(--oo-avail-h) - 200px), 560px);
+  }
+  html:not(.text-zoomed) :is(body.onboarding-open, .oof-full) .oo-fit-box:not([data-fit-scroll], [data-fit-off]) .onb-pitch-card > .oo-intro-map .oo-intro-map-inner {
+    flex-basis: clamp(380px, calc(var(--oo-avail-h) - 280px), 480px);
+  }
+}
+@media (min-height: 701px) {
+  html:not(.text-zoomed) :is(body.onboarding-open, .oof-full) .oo-fit-box:not([data-fit-scroll], [data-fit-off]) .mz-push .mz-art svg {
+    width: clamp(96px, calc(var(--oo-avail-h) - 500px), 176px);
+    height: clamp(96px, calc(var(--oo-avail-h) - 500px), 176px);
+  }
+  html:not(.text-zoomed) :is(body.onboarding-open, .oof-full) .oo-fit-box:not([data-fit-scroll], [data-fit-off]) .mz-trial .mz-timeline {
+    margin-top: clamp(20px, calc((var(--oo-avail-h) - 560px) * 0.25), 32px);
+  }
+  html:not(.text-zoomed) :is(body.onboarding-open, .oof-full) .oo-fit-box:not([data-fit-scroll], [data-fit-off]) .mz-trial .mz-tl-item:not(:last-child) {
+    padding-bottom: clamp(16px, calc((var(--oo-avail-h) - 560px) * 0.2), 28px);
+  }
+}
+
+/* A step that doesn't fit even at the smallest zoom (FIT_MIN_ZOOM, owner
+   2026-12-16) isn't shrunk: the box is the full room tall (its height is
+   set from the measured room), so no blank band shows below it in either
+   theme, and the step scrolls inside it at full size. The steps' own
+   one-screen caps let go, so nothing is squeezed or spills out of its
+   column, and the main button row stays pinned to the bottom on the page's
+   colour while the rest scrolls under it (the planner's .pb-foot is
+   already sticky, PlanBuilder.css). */
+.oo-fit-box[data-fit-scroll] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.oo-fit-box[data-fit-scroll] .oof-fit,
+.oo-fit-box[data-fit-scroll] .onb-pitch {
+  max-height: none;
+}
+.oo-fit-box[data-fit-scroll] .oof-foot,
+.oo-fit-box[data-fit-scroll] .onb-pitch > .onb-pitch-card + * {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  background: var(--nl-bg, #ffffff);
 }
 
 /* ---------- The logo over every step (owner, 2026-12-11) ---------- */

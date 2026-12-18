@@ -3,6 +3,67 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Onboarding never shrinks to the top of the screen (2026-12-16, item 2, NOT verified on a phone)
+
+- **Symptom:** on the owner's dad's iPhone, light mode, onboarding sat in
+  the top of the screen: the logo tiny and washed out, the content small,
+  the bottom half blank white.
+- **Root cause:** the fit-to-screen net (`src/lib/useFitToScreen.js`)
+  shrank any step taller than its room with CSS `zoom` (down to 0.5) and
+  locked it after 600 ms, and a zoomed box is only as tall as its shrunken
+  content, so a step much taller than the screen (a larger iPhone Text
+  Size, up to 1.6x via `textZoom.js`) drew small at the top with a blank
+  band below it. A tester reproduced it in Chromium at 390x844 (zoom 0.78,
+  the bottom ~25% blank). In dark mode the band is black on black, so it
+  was hardly seen there.
+- **Fix:** the zoom never goes below `FIT_MIN_ZOOM` (0.92: text and logo
+  still read at full size, and it still absorbs about 8% of overflow, so
+  a long name or an extra line still fits without scrolling, #1035). A
+  step that doesn't fit at 0.92 keeps zoom 1: the box is set to the full
+  room's height and scrolls (`.oo-fit-box[data-fit-scroll]`,
+  `OfficialOnboardingFlow.css`), the steps' one-screen caps let go, and
+  the button row (`.oof-foot`, the pitch's `.go-back-row`; the planner's
+  `.pb-foot` was already sticky) is pinned to the bottom on the page
+  colour. The decision is the pure `fitDecide`. After the lock a step that
+  grows past the floor switches to scrolling; one already scrolling keeps
+  its scroll position. A theme switch (`html[data-theme]`) or text size
+  change (`html.text-zoomed`) now re-fits a locked step.
+- **Second cause, short steps (tester, 2026-12-16):** at zoom 1 and normal
+  text, short steps left the bottom blank (390x844 light: hometown 514 px,
+  summary 404, "How did you hear" 216, pitch 191; 375x667 hometown 337,
+  summary 277) because the step was only as tall as its content. **Fix:**
+  `useFitToScreen` sets the box's `min-height` to the room after measuring
+  (room / zoom when zoomed), and `OfficialOnboardingFlow.css` makes the box
+  and each last child down to the button row (`.go-back-row`, `.oof-foot`)
+  growing columns, with `margin-top: auto` on the row (or the `.oo-why`
+  reason line over it; on the pitch, whatever follows its picture). The
+  planner (`.oof-plan`) is left out (it already fills its room;
+  `PlanBuilder.css` untouched). Turning those containers into flex columns
+  stops their children's vertical margins collapsing, so a few steps may
+  be a few px taller than before: re-measure that no step that fit before
+  now zooms.
+- **Third pass (tester, 2026-12-18):** with the button at the bottom the
+  blank moved to the middle (390x844: hometown ~502 px, summary ~413,
+  reminder ~336, trial ~270, paywall ~238, "How did you hear" ~214, pitch
+  ~192). Now the column holding the foot has `::before` / `::after`
+  spacers (flex 2 and 3, `order`), so the content sits about 40% down the
+  spare room; `.oof-top` stays on top. Heroes grow from `--oo-avail-h`
+  (not at `html.text-zoomed`, not while scrolling): the pitch photo
+  (phones 760 pt and taller) to `min(room - 200px, 560px)`, the pitch map
+  to `clamp(380px, room - 280px, 480px)`, the reminder bell (701 pt and
+  taller) to `clamp(96px, room - 500px, 176px)`, the trial timeline's gaps
+  up to 28 px. Sign-up's form stays top-aligned. Your First Trip and the summary
+  are `NO_FIT_STEPS` (#1053, `data-fit-off`): no min-height, never centred,
+  their own scrolling layouts.
+  Re-measure the gaps and that no step that fit now zooms.
+- **Open:** check on a real iPhone in light and dark at the default Text
+  Size (most steps should look exactly as before) and at the largest sizes
+  (steps scroll, button pinned, logo full size, no blank band). Check the
+  sticky button row's top edge looks right over scrolled content. The
+  First Trip plan and summary steps opt out of the fit separately on
+  `feat/first-trip-map-cards`; this change is in `useFitToScreen`/`FitStep`
+  only, so the two compose.
+
 ## High West bullets no longer repeat its name; 5 places held for review (2026-12-16)
 
 - **Done:** "High West Distillery & Saloon" bullets started with "High West
@@ -866,8 +927,9 @@ reorder (Closest from GPS or the trip start; Top rated by Google stars).
   Itinerary, Mapr home, Profile sign-in, Settings.
 - **Not checked:** signed-in screens (Profile, a trip's stops, Mapr chat
   replies, the check-in sheet, the Map's picks sheet), the onboarding steps
-  (their fit-to-screen zoom should absorb it; textZoom sends a resize when
-  the size changes), and a real iPhone at each Text Size.
+  (since 2026-12-16 a step zooms at most to 0.92 and otherwise scrolls,
+  and re-fits when `html.text-zoomed` changes; see "Onboarding never
+  shrinks" above), and a real iPhone at each Text Size.
 
 ## Park City city guide places (2026-12-14)
 

@@ -23,6 +23,29 @@ screen less that row, so the steps still fit with no scrolling. Not on
 "Verify your number" (its own full-screen sheet) or the lab's coach
 preview.
 
+Every step sits in a fit-to-screen box (`FitStep`, `src/lib/useFitToScreen.js`).
+Where the flow runs full screen, a step at most about 8% taller than its
+room is zoomed to fit with no scrolling, never below `FIT_MIN_ZOOM` (0.92).
+A step taller than that is never shrunk (owner, 2026-12-16; it used to zoom
+as low as 0.5): the box takes the full room, the step keeps its full size
+and scrolls inside it (`data-fit-scroll`), and the main button row stays
+pinned to the bottom. A step that fits is untouched. The fit locks once
+the step settles, and re-fits when the window, the room, the text size
+(`html.text-zoomed`) or the theme (`html[data-theme]`) changes.
+
+Every step also fills its room (owner, 2026-12-16): the fit box is at least
+the room tall (`min-height`, set after measuring) and is a column, and the
+CSS (`OfficialOnboardingFlow.css`, "Every step fills its room") makes each
+last child down to the step's button row (`.go-back-row`, `.oof-foot`) a
+growing column. In the column that holds the foot, the top bar stays on
+top, the foot (the row, its reason line `.oo-why`, and what follows) goes
+to the bottom, and the content is centred between them optically (two
+spacers, 2 parts of the spare height above, 3 below). Heroes grow into the
+room on taller phones, text sizes unchanged: the pitch's photo and map,
+the reminder's bell, the trial timeline's spacing. Sign-up's form stays
+top-aligned with its row at the bottom; the planner (`.oof-plan`) fills
+its own room and is left out; a scrolling step isn't centred.
+
 The 10 steps, in `OO_STEPS` order:
 
 1. **intro**: the pitch (`OnboardingPitch`): the problem, then Mapr's fix,
