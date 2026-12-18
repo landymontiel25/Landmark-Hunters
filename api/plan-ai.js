@@ -219,18 +219,89 @@ function estimateCostUsd(usage, model = null) {
   return tokenCost + searchCost;
 }
 
+// How much one chat request may carry (security audit, 2026-12-18: a whole
+// book pasted into chat). The app's composers stop at 500 characters; the
+// server refuses a newest message over MAX_MESSAGE_CHARS, or a body over
+// MAX_BODY_BYTES, with a 413 and TOO_LONG_MESSAGE before any model call.
+// Older turns were already accepted, so they keep the silent trim.
+export const MAX_MESSAGE_CHARS = 2000;
+export const MAX_BODY_BYTES = 200 * 1024;
+export const MAX_TURNS = 10;
+export const MAX_OLD_TURN_CHARS = 800;
+export const MAX_HISTORY_CHARS = 6000;
+export const MAX_ITINERARY_CHARS = 20000;
+export const TOO_LONG_MESSAGE = "That message is too long for me. Keep it under 500 characters and I'll take a look.";
+
+const usableTurn = (m) => (m?.role === 'user' || m?.role === 'assistant') && typeof m.content === 'string' && m.content.trim();
+
+// The newest message the traveler sent, as typed (trimmed). Measured before
+// trimTurns, which would otherwise cut it silently.
+export function newestUserText(incoming) {
+  const list = Array.isArray(incoming) ? incoming.filter(usableTurn) : [];
+  const last = list[list.length - 1];
+  return last?.role === 'user' ? last.content.trim() : '';
+}
+
+// Bytes in the request as it arrived: the Content-Length header when there
+// is one, else the body's own size (a string, or the parsed object as JSON).
+export function requestBytes(req) {
+  const header = Number(req?.headers?.['content-length']);
+  if (Number.isFinite(header) && header > 0) return header;
+  const b = req?.body;
+  if (b == null) return 0;
+  try {
+    return Buffer.byteLength(typeof b === 'string' ? b : JSON.stringify(b));
+  } catch {
+    return 0;
+  }
+}
+
 // The last few usable turns, starting on a user turn: the Messages API
 // rejects a conversation whose first message is the assistant's, and
 // slice(-10) of an alternating chat that ends on the user's turn lands
 // exactly there -- so once a Mapr chat got ~10 messages long, every further
-// message failed with "AI request failed".
+// message failed with "AI request failed". At most MAX_TURNS turns and
+// MAX_HISTORY_CHARS characters in all, oldest dropped first; each older turn
+// is cut to MAX_OLD_TURN_CHARS, the newest kept whole (the handler has
+// already refused one over MAX_MESSAGE_CHARS).
 export function trimTurns(incoming) {
-  const turns = (Array.isArray(incoming) ? incoming : [])
-    .filter((m) => (m?.role === 'user' || m?.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
-    .slice(-10)
-    .map((m) => ({ role: m.role, content: m.content.trim().slice(0, 800) }));
+  const usable = (Array.isArray(incoming) ? incoming : []).filter(usableTurn).slice(-MAX_TURNS);
+  const turns = usable.map((m, i) => {
+    const text = m.content.trim();
+    return { role: m.role, content: i === usable.length - 1 ? text.slice(0, MAX_MESSAGE_CHARS) : text.slice(0, MAX_OLD_TURN_CHARS) };
+  });
+  let total = turns.reduce((n, t) => n + t.content.length, 0);
+  while (turns.length > 1 && total > MAX_HISTORY_CHARS) total -= turns.shift().content.length;
   while (turns.length && turns[0].role !== 'user') turns.shift();
   return turns;
+}
+
+// One itinerary as the profile prints it.
+export function itineraryLine(it) {
+  return (
+    `- ${it.ref} | ${it.name} | ${it.city} | ${it.kind === 'group' ? `group with ${it.members.join(', ')}` : 'solo'} | ` +
+    (it.stops.length ? it.stops.join(', ') : 'no stops yet')
+  );
+}
+
+// The itineraries Mapr sees, at most MAX_ITINERARY_CHARS printed. Stops are
+// listed in the order they were added, so the oldest stops go first (from
+// whichever itinerary has the most), then whole itineraries from the front
+// of the list.
+export function capItineraries(list, max = MAX_ITINERARY_CHARS) {
+  const out = list.map((it) => ({ ...it, stops: [...it.stops] }));
+  const size = () => out.reduce((n, it) => n + itineraryLine(it).length + 1, 0);
+  let total = size();
+  while (total > max && out.some((it) => it.stops.length > 1)) {
+    const longest = out.reduce((a, b) => (b.stops.length > a.stops.length ? b : a));
+    longest.stops.shift();
+    total = size();
+  }
+  while (total > max && out.length) {
+    out.shift();
+    total = size();
+  }
+  return out;
 }
 
 // Who the request is for. Asked in the app before every request: 'solo' (just
@@ -582,6 +653,12 @@ async function handler(req, res) {
   // as `timing` and logged.
   const t0 = Date.now();
   const timing = { prepMs: 0, modelMs: 0, calls: 0 };
+  // A body this big is never a chat message: refused before anything else
+  // reads it (security audit, 2026-12-18).
+  if (requestBytes(req) > MAX_BODY_BYTES) {
+    res.status(413).json({ error: TOO_LONG_MESSAGE, code: 'too-long', message: TOO_LONG_MESSAGE });
+    return;
+  }
   const account = await guardAiRequest(req, res, { key: 'plan-ai', limit: 10, windowMs: 10 * 60 * 1000 });
   if (!account) return;
 
@@ -595,6 +672,13 @@ async function handler(req, res) {
     }
     if (!body || typeof body !== 'object') body = {};
     const incoming = Array.isArray(body.messages) ? body.messages : [];
+    // The newest message is refused, not cut: Mapr would otherwise answer
+    // half of what they wrote without saying so. `error` carries the same
+    // words so the app shows them as Mapr's reply.
+    if (newestUserText(incoming).length > MAX_MESSAGE_CHARS) {
+      res.status(413).json({ error: TOO_LONG_MESSAGE, code: 'too-long', message: TOO_LONG_MESSAGE });
+      return;
+    }
     // Keep the payload (and cost) bounded -- a handful of recent turns is
     // plenty of context for a trip-planning chat.
     const turns = trimTurns(incoming);
@@ -809,24 +893,17 @@ async function handler(req, res) {
     const nearPt = Number.isFinite(locLat) && Number.isFinite(locLng) ? { lat: locLat, lng: locLng } : null;
     const travelerMode = TRAVEL_MODE_IDS.includes(body.travelMode) ? body.travelMode : nearPt && (await waterP) ? 'boat' : null;
     if (travelerMode) profileParts.push(`TRAVEL MODE: ${{ car: 'driving', walk: 'walking', bike: 'biking', bus: 'by bus', boat: 'by boat', plane: 'flying' }[travelerMode]}${body.travelMode ? ' (their pick in the app)' : ' (they are out on the water)'}.`);
-    const itineraries = (Array.isArray(body.itineraries) ? body.itineraries : []).slice(0, 20).map((it) => ({
+    const itineraries = capItineraries((Array.isArray(body.itineraries) ? body.itineraries : []).slice(0, 20).map((it) => ({
       kind: it?.kind === 'group' ? 'group' : 'solo',
       ref: str(it?.ref, 60),
       name: str(it?.name, 80),
       city: str(it?.city, 60),
       members: (Array.isArray(it?.members) ? it.members : []).map((m) => str(m, 40)).slice(0, 10),
       stops: (Array.isArray(it?.stops) ? it.stops : []).map((x) => str(x, 80)).slice(0, 30),
-    }));
+    })));
     profileParts.push(
       itineraries.length
-        ? 'YOUR ITINERARIES (ref | name | city | stops):\n' +
-            itineraries
-              .map(
-                (it) =>
-                  `- ${it.ref} | ${it.name} | ${it.city} | ${it.kind === 'group' ? `group with ${it.members.join(', ')}` : 'solo'} | ` +
-                  (it.stops.length ? it.stops.join(', ') : 'no stops yet')
-              )
-              .join('\n')
+        ? 'YOUR ITINERARIES (ref | name | city | stops):\n' + itineraries.map(itineraryLine).join('\n')
         : 'YOUR ITINERARIES: none yet.'
     );
     // This chat sits in a Mapr project (like a Claude project): its name and
@@ -860,7 +937,7 @@ async function handler(req, res) {
         const models = await modelsP;
         // The server's memory (every rating, come-back answer and visit) wins
         // over the phone's copy for the same place.
-        const merged = new Map((Array.isArray(taste.reviews) ? taste.reviews : []).filter((r) => r?.landmarkId).map((r) => [r.landmarkId, r]));
+        const merged = new Map((Array.isArray(taste.reviews) ? taste.reviews : []).slice(0, 60).filter((r) => r?.landmarkId).map((r) => [r.landmarkId, r]));
         for (const r of memory?.reviews || []) if (r.tier || r.visits > 1) merged.set(r.landmarkId, { ...merged.get(r.landmarkId), ...r, tier: r.tier || merged.get(r.landmarkId)?.tier || 'worth-trying' });
         ranking = chatRanking({ uid: account.uid, pool, curated, regionsChosen: regions.length > 0, near, tagScoreSummary: taste.tagScoreSummary, reviews: [...merged.values()], swipeAnswers: taste.swipeAnswers, maprContext: body.maprContext, models, requestFor });
       } catch (e) {

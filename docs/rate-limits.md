@@ -75,6 +75,29 @@ now"). Scopes added then: `google-photos`
 photo checks behind the photo bonus and photo missions, 30 per account and
 3,000 overall a day).
 
+## Message and context caps (Mapr chat, `api/plan-ai.js`)
+
+Size limits, so a pasted book can't run up a bill (security audit,
+2026-12-18). Constants at the top of `api/plan-ai.js`.
+
+- **Composer:** 500 characters (both Mapr composers; a counter from 400,
+  "That's the 500 character limit." at 500; `src/components/ComposerLimit.jsx`).
+- **Body:** over 200 KB (`MAX_BODY_BYTES`, by Content-Length, else the
+  body's own size) is refused with 413 before the sign-in check.
+- **Newest message:** over 2,000 characters (`MAX_MESSAGE_CHARS`) is
+  refused with 413, never cut. Both 413s send `{ error, code: 'too-long',
+  message }` with `error` and `message` both "That message is too long for
+  me. Keep it under 500 characters and I'll take a look.", which the app
+  shows as Mapr's reply (no Retry). Neither costs a model call.
+- **History:** the last 10 turns, each older turn cut to 800 characters
+  silently (already accepted), and 6,000 characters in all
+  (`MAX_HISTORY_CHARS`), oldest dropped first.
+- **Itineraries:** 20 itineraries, 30 stops each, then 20,000 printed
+  characters in all (`MAX_ITINERARY_CHARS`): the oldest stops of the
+  longest itinerary go first, then whole itineraries from the front.
+- **Taste:** 60 reviews (prompt and ranking), each comment 280; project
+  instructions and the taste intro 4,000 each. Replies: `max_tokens` 1600.
+
 ## 3. App Check (`api/_lib/appCheck.js`, `src/lib/appCheck.js`)
 
 Firebase App Check with reCAPTCHA Enterprise is the app's CAPTCHA: invisible,

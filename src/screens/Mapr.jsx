@@ -48,6 +48,7 @@ import { RATINGS_FLAGS } from '../lib/ratingSources';
 import { usePickVotes } from '../lib/usePickVotes';
 import { authHeaders } from '../lib/apiAuth';
 import { fetchJson, friendlyError } from '../lib/friendlyError';
+import ComposerLimit, { MAPR_MESSAGE_MAX, TOO_LONG_REPLY } from '../components/ComposerLimit';
 import {
   runMaprActions,
   retryMaprAction,
@@ -885,6 +886,15 @@ export default function Mapr() {
       // out traveler gets the server's own "Sign in to use the AI features."
       // plus a way to go do that.
       const signIn = err.status === 401 || err.code === 'sign-in-required';
+      // Too long (413): the server's own words are Mapr's answer, a normal
+      // reply bubble with no Retry, since sending it again can't work.
+      if (err.status === 413) {
+        put((cur) => [
+          ...cur,
+          { role: 'assistant', text: err.userMessage || TOO_LONG_REPLY, stops: [], quickReplies: [], requestFor },
+        ]);
+        return;
+      }
       put((cur) => [
         ...cur,
         {
@@ -1482,15 +1492,18 @@ export default function Mapr() {
             aria-label="Message Mapr"
             enterKeyHint="send"
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => setDraft(e.target.value.slice(0, MAPR_MESSAGE_MAX))}
             placeholder="Tell it what you're up for…"
-            maxLength={500}
+            maxLength={MAPR_MESSAGE_MAX}
             autoComplete="off"
             autoCapitalize="off"
           />
           <button type="submit" className="chatlab-send" disabled={busy || !draft.trim()} aria-label="Send">
             {'\u{27A4}'}
           </button>
+        </div>
+        <div className="fixed-action-bar-inner">
+          <ComposerLimit length={draft.length} />
         </div>
       </form>
     </div>

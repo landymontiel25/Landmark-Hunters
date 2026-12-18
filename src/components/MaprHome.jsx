@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
 import UserAvatar from './UserAvatar';
 import CommonsCredit, { commonsCreditFor } from './CommonsCredit';
+import ComposerLimit, { MAPR_MESSAGE_MAX } from './ComposerLimit';
 import { REGIONS } from '../data/regions';
 import './MaprHome.css';
 
@@ -385,13 +386,13 @@ export default function MaprHome({
             ref={inputRef}
             value={text}
             onChange={(e) => {
-              setText(e.target.value);
+              setText(e.target.value.slice(0, MAPR_MESSAGE_MAX));
               if (chip) setChip(null);
             }}
             placeholder="Tell Mapr what you're looking for..."
             aria-label="Message Mapr"
             name="mapr-message"
-            maxLength={500}
+            maxLength={MAPR_MESSAGE_MAX}
             autoComplete="off"
             enterKeyHint="send"
           />
@@ -399,6 +400,7 @@ export default function MaprHome({
             <Icon size={22} stroke={2} d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />
           </button>
         </form>
+        <ComposerLimit length={text.length} />
 
         {recent.length > 0 && (
           <>

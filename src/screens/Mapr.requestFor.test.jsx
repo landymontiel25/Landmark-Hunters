@@ -594,3 +594,42 @@ describe('the city guide download buttons (api/_lib/cityGuides.js)', () => {
     expect(lastBody().guidesShown).toEqual(['park-city']);
   });
 });
+
+describe('message length (security audit, 2026-12-18)', () => {
+  const status = () => [...container.querySelectorAll('[role="status"]')].map((s) => s.textContent).join(' ');
+  const counter = () => container.querySelector('.composer-limit-count')?.textContent || null;
+
+  it('home composer: no counter under 400, a counter from 400, and the limit line when a paste is cut at 500', async () => {
+    await setValue('a'.repeat(399));
+    expect(counter()).toBeNull();
+    await setValue('a'.repeat(450));
+    expect(counter()).toBe('450 of 500');
+    expect(status()).not.toContain("That's the 500 character limit.");
+    await setValue('b'.repeat(2000));
+    expect(container.querySelector('input[name="mapr-message"]').value).toHaveLength(500);
+    expect(status()).toContain("That's the 500 character limit.");
+    expect(counter()).toBe('500 of 500');
+  });
+
+  it('chat composer: the same limit line once a conversation is open', async () => {
+    await setValue('tacos tonight');
+    await submit();
+    expect(container.querySelector('form.chatlab-composer')).toBeTruthy();
+    await setValue('c'.repeat(800));
+    expect(container.querySelector('form.chatlab-composer input').value).toHaveLength(500);
+    expect(container.querySelector('form.chatlab-composer [role="status"]').textContent).toBe("That's the 500 character limit.");
+  });
+
+  it("a 413 from the server is Mapr's reply in its own words, not an error with Retry", async () => {
+    const words = "That message is too long for me. Keep it under 500 characters and I'll take a look.";
+    h.fetchJson.mockRejectedValue(Object.assign(new Error(words), { status: 413, userMessage: words, code: 'too-long' }));
+    await setValue('tell me everything');
+    await submit();
+    const bubbles = [...container.querySelectorAll('.chatlab-msg.assistant .chatlab-bubble')];
+    const last = bubbles.at(-1);
+    expect(last.textContent).toContain(words);
+    expect(last.classList.contains('error')).toBe(false);
+    expect(container.textContent).not.toContain('413');
+    expect(container.querySelector('.chatlab-error-actions')).toBeNull();
+  });
+});
