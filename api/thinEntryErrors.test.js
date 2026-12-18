@@ -15,6 +15,7 @@ vi.mock('./_lib/landmarkBonus.js', () => ({ default: boom }));
 vi.mock('./_lib/photoBonus.js', () => ({ default: boom }));
 vi.mock('./_lib/firstItineraryBonus.js', () => ({ default: boom }));
 vi.mock('./_lib/triviaGame.js', () => ({ triviaAnswer: boom, triviaRoundStart: boom }));
+vi.mock('./_lib/itineraryBonus.js', () => ({ default: boom }));
 
 const ENTRIES = {
   'mission-answer': () => import('./mission-answer.js'),
@@ -26,6 +27,7 @@ const ENTRIES = {
   'first-itinerary-bonus': () => import('./first-itinerary-bonus.js'),
   'trivia-answer': () => import('./trivia-answer.js'),
   'trivia-round-start': () => import('./trivia-round-start.js'),
+  'itinerary-bonus': () => import('./itinerary-bonus.js'),
 };
 
 function fakeRes() {

@@ -28,6 +28,7 @@ import { markMonetizationOnboardingSeen, monetizationOnboardingOffer } from '../
 import { hasPushPermission } from '../lib/pushNotifications';
 import { setPushNotificationsEnabled } from '../lib/friends';
 import { CELEBRATE_WAIT_MS, bonusCelebrates, claimFirstItineraryBonus, isFinalBonusAnswer, markFirstItineraryPending } from '../lib/firstItineraryBonus';
+import { closeStreakDayAfterBonus } from '../lib/itineraryBonus';
 
 // The real onboarding (planner-first, 2026-12-06), run right after sign-up
 // (Profile shows it), on the iPhone app's first
@@ -285,6 +286,9 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
       .then(() => claimFirstItineraryBonus())
       .then((out) => {
         if (isFinalBonusAnswer(out)) b.done = true;
+        // Paid: the day counts toward the solo streak on the server
+        // (streak_activity), so ask it to close today (lib/itineraryBonus.js).
+        if (Number(out?.awarded) > 0) closeStreakDayAfterBonus();
         return out;
       })
       .catch(() => null)

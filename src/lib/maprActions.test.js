@@ -13,11 +13,17 @@ vi.mock('./groupTrips', () => ({
   renameGroupTrip: vi.fn(async () => {}),
   setGroupLandmarks: vi.fn(async () => {}),
 }));
+vi.mock('./itineraryBonus', () => ({
+  MIN_ITINERARY_STOPS: 2,
+  claimSoloItineraryBonus: vi.fn(async () => null),
+  claimGroupItineraryBonus: vi.fn(async () => null),
+}));
 vi.mock('./friends', () => ({
   findUserByUsername: vi.fn(async (u) => (u === 'orlando' ? { uid: 'u-orlando', username: 'orlando' } : null)),
 }));
 
-import { runMaprActions, retryMaprAction } from './maprActions';
+import { runMaprActions, retryMaprAction, resetMaprItineraryBonusForTests } from './maprActions';
+import { claimSoloItineraryBonus, claimGroupItineraryBonus } from './itineraryBonus';
 import { setGroupLandmarks, createGroupTrip, addGroupMember } from './groupTrips';
 import { ALL_LANDMARKS } from '../data/regions';
 
@@ -52,6 +58,7 @@ const ctx = (extra = {}) => ({ trip: t.trip, tripApi: t.api, groupTrips: [], use
 beforeEach(() => {
   t = fakeTrip();
   vi.clearAllMocks();
+  resetMaprItineraryBonusForTests();
 });
 
 describe('Mapr actions', () => {
@@ -229,5 +236,44 @@ describe('Mapr actions', () => {
     const retried = await retryMaprAction(failed.action, ctx({ conversationStops: stops }), { allowCreate: true });
     expect(retried.ok).toBe(true);
     expect(t.trip.placesByRegion.miami?.[0]).toMatchObject({ name: 'Puyero Venezuelan Flavor' });
+  });
+});
+
+describe('Mapr and the itinerary bonus (item 19)', () => {
+  const miami = ALL_LANDMARKS.filter((l) => l.regionId === 'miami').slice(0, 3);
+  const add = (l) => ({ type: 'add_stop', stop: `miami/${l.id}`, itinerary: 'miami' });
+
+  it('an itinerary Mapr made asks once it has 2 stops, even a message later, and only once', async () => {
+    await runMaprActions([{ type: 'create_itinerary', name: 'Spring Break', city: 'miami' }], ctx({ allowCreate: true }));
+    expect(claimSoloItineraryBonus).not.toHaveBeenCalled();
+    await runMaprActions([add(miami[0])], ctx());
+    expect(claimSoloItineraryBonus).not.toHaveBeenCalled();
+    await runMaprActions([add(miami[1])], ctx());
+    expect(claimSoloItineraryBonus).toHaveBeenCalledTimes(1);
+    expect(claimSoloItineraryBonus).toHaveBeenCalledWith({ uid: 'me', regionId: 'miami', stopIds: [miami[0].id, miami[1].id] });
+    await runMaprActions([add(miami[2])], ctx());
+    expect(claimSoloItineraryBonus).toHaveBeenCalledTimes(1);
+  });
+
+  it('a new itinerary made by adding 2 stops at once asks; adding to one you already had does not', async () => {
+    await runMaprActions([{ ...add(miami[0]), itinerary: 'new' }, add(miami[1])], ctx({ allowCreate: true }));
+    expect(claimSoloItineraryBonus).toHaveBeenCalledTimes(1);
+    vi.clearAllMocks();
+    resetMaprItineraryBonusForTests();
+    t = fakeTrip();
+    t.api.renameItinerary('miami', 'Miami');
+    await runMaprActions([add(miami[0]), add(miami[1])], ctx());
+    expect(claimSoloItineraryBonus).not.toHaveBeenCalled();
+  });
+
+  it('signed out: never asks', async () => {
+    await runMaprActions([{ ...add(miami[0]), itinerary: 'new' }, add(miami[1])], ctx({ allowCreate: true, user: null }));
+    expect(claimSoloItineraryBonus).not.toHaveBeenCalled();
+  });
+
+  it('stops added to a group trip ask about that trip (the helper checks members, age and count)', async () => {
+    const g = { id: 'g1', name: 'Crew', regionId: 'miami', ownerUid: 'me', landmarkIds: [miami[0].id], memberUids: ['me'] };
+    await runMaprActions([{ type: 'add_stop', stop: `miami/${miami[1].id}`, itinerary: 'g1' }], ctx({ groupTrips: [g] }));
+    expect(claimGroupItineraryBonus).toHaveBeenCalledWith({ uid: 'me', trip: g, landmarkIds: [miami[0].id, miami[1].id] });
   });
 });

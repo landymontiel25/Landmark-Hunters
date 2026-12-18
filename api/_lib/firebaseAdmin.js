@@ -1,4 +1,4 @@
-import { accountIsAnonymous } from './verifyAuth.js';
+import { accountIsAnonymous, realAccountFromLookup } from './verifyAuth.js';
 import { initializeApp, getApps, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 
@@ -70,6 +70,9 @@ export async function adminAuth() {
           // Still a guest (no real sign-in linked): referral counts leave
           // these out (api/_lib/referralBonus.js anonymousUids).
           isAnonymous: accountIsAnonymous(u),
+          // Verified email, phone or Google/Apple (the itinerary bonus
+          // pays only these, api/_lib/itineraryBonus.js).
+          realAccount: realAccountFromLookup(u),
         })),
       };
     },

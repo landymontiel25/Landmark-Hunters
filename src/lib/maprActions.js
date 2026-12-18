@@ -14,6 +14,7 @@ import { allTripLabels, autoTripName, autoTripNameFor, groupTripName } from './t
 import { friendlyError } from './friendlyError';
 import { createLandmarkFromPlace } from './placeLandmarks';
 import { searchPlaces, getPlaceDetails, makeSessionToken } from './places';
+import { claimGroupItineraryBonus, claimSoloItineraryBonus, MIN_ITINERARY_STOPS } from './itineraryBonus';
 
 // Mapr can do what a traveler could do by hand with their itineraries: add
 // or remove a stop, create, rename, and invite someone. The AI only
@@ -177,6 +178,7 @@ async function addStop(action, ctx) {
         return { ok: false, text: `${stop.name} is in ${getRegion(stop.regionId)?.name}, but ${target.name} is for ${getRegion(trip.regionId)?.name}.` };
       }
       await setGroupLandmarks(trip, [stop.id], true);
+      trackGroupAdd(ctx, trip, stop.id);
       return {
         ok: true,
         text: `Added ${stop.name} to ${target.name}.`,
@@ -204,6 +206,8 @@ async function addStop(action, ctx) {
     }
     if (!existed && !ctx.allowCreate) return confirmNew(regionId, stop.name, action.newName);
     ctx.tripApi.addLandmark(stop.id, regionId);
+    if (!existed) maprMadeSolo.add(regionId);
+    (ctx.session.added[regionId] ||= []).push(stop.id);
     if (!existed && action.newName) rename(ctx, regionId, action.newName);
     const name = soloName(ctx, regionId);
     ctx.session.created.add(regionId);
@@ -292,6 +296,7 @@ async function createItinerary(action, ctx) {
   const oldName = ctx.trip.itineraryNames?.[regionId];
   rename(ctx, regionId, name);
   ctx.session.created.add(regionId);
+  if (!existed) maprMadeSolo.add(regionId);
   if (existed) {
     return {
       ok: true,
@@ -408,6 +413,34 @@ async function createLandmarkHere(action, ctx) {
   };
 }
 
+// The itinerary bonus (lib/itineraryBonus.js, +100 if the server pays it):
+// a solo itinerary Mapr made pays once it has 2 or more stops, which can be
+// a later message ("make me a Paris itinerary", then "add the Louvre"), so
+// the cities Mapr made are remembered for the app session, like the undo
+// handlers above. Group trips: a trip that got stops from Mapr is asked
+// about after the run (the helper checks a friend joined, age and stops).
+const maprMadeSolo = new Set();
+function trackGroupAdd(ctx, trip, id) {
+  const g = (ctx.session.groupAdded[trip.id] ||= { trip, ids: [] });
+  g.ids.push(id);
+}
+function claimMaprItineraryBonuses(ctx) {
+  const uid = ctx.user?.uid;
+  if (!uid) return;
+  for (const regionId of [...maprMadeSolo]) {
+    const ids = [...new Set([...(ctx.tripApi.getRegionSelection?.(regionId) || []), ...(ctx.session.added[regionId] || [])])];
+    if (ids.length < MIN_ITINERARY_STOPS) continue;
+    maprMadeSolo.delete(regionId);
+    claimSoloItineraryBonus({ uid, regionId, stopIds: ids }).catch(() => {});
+  }
+  for (const { trip, ids } of Object.values(ctx.session.groupAdded)) {
+    claimGroupItineraryBonus({ uid, trip, landmarkIds: [...(trip.landmarkIds || []), ...ids] }).catch(() => {});
+  }
+}
+export function resetMaprItineraryBonusForTests() {
+  maprMadeSolo.clear();
+}
+
 const RUNNERS = {
   add_stop: addStop,
   remove_stop: removeStop,
@@ -418,7 +451,7 @@ const RUNNERS = {
 };
 
 export async function runMaprActions(actions, baseCtx) {
-  const ctx = { ...baseCtx, session: { created: new Set(), names: {} } };
+  const ctx = { ...baseCtx, session: { created: new Set(), names: {}, added: {}, groupAdded: {} } };
   const results = [];
   for (const action of actions || []) {
     const run = RUNNERS[action?.type];
@@ -432,6 +465,12 @@ export async function runMaprActions(actions, baseCtx) {
       // the whole message -- can be retried without retyping the request.
       results.push({ ok: false, text: friendlyError(err, "That didn't go through. Try again."), action });
     }
+  }
+  // In the background: never holds up Mapr's reply.
+  try {
+    claimMaprItineraryBonuses(ctx);
+  } catch {
+    /* best effort */
   }
   return results;
 }

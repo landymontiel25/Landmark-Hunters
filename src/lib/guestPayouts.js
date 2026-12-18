@@ -36,8 +36,8 @@ export function guestPayoutsPending(uid) {
 
 // Whether any of this account's own check-ins is still held: one doc at
 // most (the rules let an owner list its own check-ins by userId). Or its
-// first itinerary bonus (first_itinerary_bonuses/{uid}, held: true), which
-// the same release pays.
+// first itinerary bonus (first_itinerary_bonuses/{uid}, held: true), or a
+// held itinerary bonus, which the same release pays.
 export async function hasHeldCheckins(uid) {
   if (!db || !uid) return false;
   try {
@@ -48,7 +48,15 @@ export async function hasHeldCheckins(uid) {
   }
   try {
     const bonus = await getDoc(doc(db, 'first_itinerary_bonuses', uid));
-    return bonus.exists() && bonus.data()?.held === true;
+    if (bonus.exists() && bonus.data()?.held === true) return true;
+  } catch {
+    /* fall through to the itinerary bonuses */
+  }
+  // A held itinerary bonus (api/_lib/itineraryBonus.js: a guest's, or an
+  // account's before its email was verified), which the same release pays.
+  try {
+    const trips = await getDocs(query(collection(db, 'itinerary_bonuses'), where('userId', '==', uid), where('held', '==', true), limit(1)));
+    return !trips.empty;
   } catch {
     return false;
   }

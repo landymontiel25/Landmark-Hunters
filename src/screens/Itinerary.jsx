@@ -10,6 +10,7 @@ import 'leaflet/dist/leaflet.css';
 import { useTrip } from '../lib/TripContext';
 import { useAuth } from '../lib/AuthContext';
 import { planStops, saveTripToItinerary } from '../lib/planBuilder';
+import { claimGroupItineraryBonus, claimSoloItineraryBonus } from '../lib/itineraryBonus';
 import { coachBuiltTrip, coachDismissedBuilder, coachOpenedItinerary, useItineraryCoach } from '../lib/itineraryCoach';
 import { PlusCoachHint, PlusCoachRing } from '../components/itineraryCoach/CoachVisuals';
 import { useGeo } from '../lib/GeoContext';
@@ -472,6 +473,9 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
       else await declineGroupInvite(t, user.uid);
       setGroupInvites((list) => list.filter((x) => x.id !== t.id));
       if (accept) {
+        // A friend joined: the trip's owner may now earn the group itinerary
+        // points (lib/itineraryBonus.js; the server pays the owner, not you).
+        claimGroupItineraryBonus({ uid: user.uid, trip: t, joinedUid: user.uid });
         toast.show(`You joined ${groupTripName(t)}.`, { tone: 'success', durationMs: 3000 });
         loadGroupTrips();
         navigate(`/group/${t.id}`);
@@ -844,8 +848,11 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   // itinerary and end the coach for good. The planner then shows its fifth
   // step, the check-in at the first stop.
   const startBuiltTrip = (built) => {
-    saveTripToItinerary(tripActions, built);
+    const main = saveTripToItinerary(tripActions, built);
     coachBuiltTrip(user?.uid);
+    // +100 for a new itinerary, if the server pays it (lib/itineraryBonus.js:
+    // once per city, 2 or more real places, 3 a day). Its own city's stops.
+    claimSoloItineraryBonus({ uid: user?.uid, regionId: main, stopIds: (built?.stops || []).filter((s) => s.regionId === main).map((s) => s.id) });
   };
   // "Open directions" on the check-in: close the planner and open the Map
   // with directions through the trip's stops in the planned order, like

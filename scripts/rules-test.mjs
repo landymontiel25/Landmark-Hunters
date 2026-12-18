@@ -289,6 +289,54 @@ await t('firstItineraryTrip: only { stops: [{ id }] }, 1 to 10, ids 1..200 chars
   await assertFails(updateDoc(me, { firstItineraryTrip: { stops: ['a'] } }));
   await assertFails(updateDoc(me, { firstItineraryTrip: 'a' }));
 });
+await t('firstItineraryTrip may keep its city: an optional regionId string, 1..64 chars, nothing else', async () => {
+  const me = doc(as('fia'), 'users/fia');
+  await assertSucceeds(updateDoc(me, { firstItineraryTrip: { stops: [{ id: 'a' }], regionId: 'miami' } }));
+  await assertSucceeds(updateDoc(me, { firstItineraryTrip: { stops: [{ id: 'a' }], regionId: 'x'.repeat(64) } }));
+  await assertFails(updateDoc(me, { firstItineraryTrip: { stops: [{ id: 'a' }], regionId: 'x'.repeat(65) } }));
+  await assertFails(updateDoc(me, { firstItineraryTrip: { stops: [{ id: 'a' }], regionId: '' } }));
+  await assertFails(updateDoc(me, { firstItineraryTrip: { stops: [{ id: 'a' }], regionId: 7 } }));
+  await assertFails(updateDoc(me, { firstItineraryTrip: { regionId: 'miami' } }));
+  await assertFails(updateDoc(me, { firstItineraryTrip: { stops: [{ id: 'a' }], regionId: 'miami', name: 'x' } }));
+});
+
+console.log('itinerary bonus (item 19)');
+await reset();
+await seed(async (db) => {
+  await setDoc(doc(db, 'users/ita'), { uid: 'ita', username: 'ita', bonusPoints: 0 });
+  await setDoc(doc(db, 'users/itb'), { uid: 'itb', username: 'itb', bonusPoints: 0 });
+  await setDoc(doc(db, 'itinerary_bonuses/ita_r_miami'), { userId: 'ita', kind: 'solo', regionId: 'miami', points: 100, held: false });
+  await setDoc(doc(db, 'itinerary_bonuses/itb_g_trip1'), { userId: 'itb', kind: 'group', regionId: 'miami', tripId: 'trip1', points: 100, held: true });
+  await setDoc(doc(db, 'itinerary_bonus_days/ita_2026-11-18'), { userId: 'ita', dayId: '2026-11-18', count: 1 });
+  await setDoc(doc(db, 'streak_activity/ita_2026-11-18'), { userId: 'ita', dayId: '2026-11-18', itinerary: true });
+});
+await t('itinerary bonus ledgers: the owner reads its own, nobody else does', async () => {
+  await assertSucceeds(getDoc(doc(as('ita'), 'itinerary_bonuses/ita_r_miami')));
+  await assertSucceeds(getDoc(doc(as('itb'), 'itinerary_bonuses/itb_g_trip1')));
+  await assertFails(getDoc(doc(as('itb'), 'itinerary_bonuses/ita_r_miami')));
+  await assertFails(getDocs(query(collection(as('itb'), 'itinerary_bonuses'), where('userId', '==', 'ita'))));
+});
+await t('exploit: a client cannot write an itinerary ledger (create one for a new city, flip held, delete to replay)', async () => {
+  await assertFails(setDoc(doc(as('ita'), 'itinerary_bonuses/ita_r_philly'), { userId: 'ita', kind: 'solo', regionId: 'philly', points: 100, held: false }));
+  await assertFails(updateDoc(doc(as('itb'), 'itinerary_bonuses/itb_g_trip1'), { held: false }));
+  await assertFails(deleteDoc(doc(as('ita'), 'itinerary_bonuses/ita_r_miami')));
+});
+await t('exploit: the day count and the streak activity are server-only (no reads, no reset, no self-made streak day)', async () => {
+  await assertFails(getDoc(doc(as('ita'), 'itinerary_bonus_days/ita_2026-11-18')));
+  await assertFails(setDoc(doc(as('ita'), 'itinerary_bonus_days/ita_2026-11-18'), { userId: 'ita', dayId: '2026-11-18', count: 0 }));
+  await assertFails(deleteDoc(doc(as('ita'), 'itinerary_bonus_days/ita_2026-11-18')));
+  await assertFails(getDoc(doc(as('ita'), 'streak_activity/ita_2026-11-18')));
+  await assertFails(setDoc(doc(as('itb'), 'streak_activity/itb_2026-11-18'), { userId: 'itb', dayId: '2026-11-18', itinerary: true }));
+  await assertFails(setDoc(doc(as('itb'), 'streak_activity/itb_2026-11-18'), { userId: 'itb', dayId: '2026-11-18', quiz: true }));
+  await assertFails(deleteDoc(doc(as('ita'), 'streak_activity/ita_2026-11-18')));
+});
+await t('exploit: a client cannot pay itself the itinerary +100 (bonusPoints with a ledger)', async () => {
+  const db = as('itb');
+  const b = writeBatch(db);
+  b.set(doc(db, 'users/itb'), { bonusPoints: increment(100) }, { merge: true });
+  b.set(doc(db, 'itinerary_bonuses/itb_r_philly'), { userId: 'itb', kind: 'solo', regionId: 'philly', points: 100, held: false });
+  await assertFails(b.commit());
+});
 
 console.log('referrals');
 await reset();
@@ -1656,8 +1704,20 @@ await seed(async (db) => {
   await setDoc(doc(db, 'group_trips/g1'), { ownerUid: 'own', memberUids: ['own', 'mem'], memberNames: { own: 'Own', mem: 'Mem' }, invitedUids: ['inv'], invitedNames: { inv: 'Inv' }, name: 'Trip', regionId: 'miami', landmarkIds: [] });
   await setDoc(doc(db, 'blocks/blk_own'), { blockerUid: 'blk', blockedUid: 'own' });
 });
-const trip = (o = {}) => ({ ownerUid: 'own', name: 'New', regionId: 'miami', landmarkIds: [], memberUids: ['own'], memberNames: { own: 'Own' }, invitedUids: ['inv'], invitedNames: { inv: 'Inv' }, ...o });
+const trip = (o = {}) => ({ ownerUid: 'own', name: 'New', regionId: 'miami', landmarkIds: [], memberUids: ['own'], memberNames: { own: 'Own' }, invitedUids: ['inv'], invitedNames: { inv: 'Inv' }, createdAt: serverTimestamp(), ...o });
 await t('a new trip starts with only its owner; friends are invited', () => assertSucceeds(setDoc(doc(as('own'), 'group_trips/n1'), trip())));
+await t('exploit: a new trip must carry the server time as createdAt (no backdating or a far-future date to stretch the itinerary bonus window)', async () => {
+  await assertFails(setDoc(doc(as('own'), 'group_trips/n3'), trip({ createdAt: new Date(Date.now() + 3 * 24 * 3600 * 1000) })));
+  await assertFails(setDoc(doc(as('own'), 'group_trips/n3'), trip({ createdAt: new Date(Date.now() - 3600 * 1000) })));
+  const { createdAt, ...noTime } = trip();
+  await assertFails(setDoc(doc(as('own'), 'group_trips/n3'), noTime));
+  // createdAt never changes after: not an editable field for anyone.
+  await assertFails(updateDoc(doc(as('own'), 'group_trips/g1'), { createdAt: serverTimestamp() }));
+});
+await t('exploit: the owner cannot put a second member in (to unlock the group itinerary bonus); only the invited person joins, by themselves', async () => {
+  await assertFails(updateDoc(doc(as('own'), 'group_trips/g1'), { memberUids: arrayUnion('inv'), 'memberNames.inv': 'Inv', invitedUids: arrayRemove('inv') }));
+  await assertFails(setDoc(doc(as('own'), 'group_trips/n4'), trip({ memberUids: ['own', 'inv'], memberNames: { own: 'Own', inv: 'Inv' }, invitedUids: [] })));
+});
 await t('exploit: creating a trip with someone else already a member is refused', () =>
   assertFails(setDoc(doc(as('own'), 'group_trips/n2'), trip({ memberUids: ['own', 'vic'], memberNames: { own: 'Own', vic: 'Vic' } }))));
 await t('exploit: a member can no longer put someone straight into a trip', async () => {
@@ -1974,7 +2034,7 @@ await reset();
     b.set(doc(db, 'landmark_ratings/lm'), { landmarkId: 'lm', sum: 5, count: 1, avg: 5, updatedAt: serverTimestamp() }, { merge: true });
     b.set(doc(db, 'reviews/nia_lm'), { userId: 'nia', landmarkId: 'lm', stars: 5, ratingTier: 'highly-recommend', comment: '', hidden: false, visibility: 'private' });
     await assertSucceeds(b.commit());
-    await assertSucceeds(setDoc(doc(db, 'group_trips/nia-trip'), { ownerUid: 'nia', memberUids: ['nia'], memberNames: { nia: 'Nia' }, name: 'My trip', regionId: 'miami', landmarkIds: [] }));
+    await assertSucceeds(setDoc(doc(db, 'group_trips/nia-trip'), { ownerUid: 'nia', memberUids: ['nia'], memberNames: { nia: 'Nia' }, name: 'My trip', regionId: 'miami', landmarkIds: [], createdAt: serverTimestamp() }));
   });
   await t('an older account with a verified number still does the same (nobody locked out)', async () => {
     const db = env.authenticatedContext('pat', { email: 'pat@x.com', email_verified: true, phone_number: '+13055550100', firebase: { sign_in_provider: 'password' } }).firestore();
@@ -2013,7 +2073,7 @@ console.log('plain text: no markup in text other people see');
   const reply = (text) => addDoc(collection(as('lou'), 'reviews/ivy_lm/replies'), { uid: 'lou', userName: 'Lou', text, createdAt: serverTimestamp() });
   const pin = (o = {}) => ({ id: 'cl1', name: 'Corner cafe', status: 'pending', createdBy: 'sam', createdAt: serverTimestamp(), ...o });
   const fr = (o = {}) => ({ userId: 'ann', userName: 'Ann', title: 'T', description: 'D', reason: 'R', status: 'pending', createdAt: serverTimestamp(), ...o });
-  const trip = (o = {}) => ({ ownerUid: 'own', name: 'New', regionId: 'miami', landmarkIds: [], memberUids: ['own'], memberNames: { own: 'Own' }, ...o });
+  const trip = (o = {}) => ({ ownerUid: 'own', name: 'New', regionId: 'miami', landmarkIds: [], memberUids: ['own'], memberNames: { own: 'Own' }, createdAt: serverTimestamp(), ...o });
 
   await t('reviews: comment with markup refused on create', async () => {
     await assertFails(withAgg(as('ann'), 'pt1', rv({ comment: SCRIPT }), 5, 1));

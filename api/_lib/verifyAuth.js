@@ -6,7 +6,7 @@
 // isn't a secret, so this needs no new env var.
 //
 // Returns { uid, email, emailVerified, createdAtMs, signInProvider,
-// isAnonymous } or null if the token is missing/invalid.
+// isAnonymous, realAccount } or null if the token is missing/invalid.
 //
 // Guest accounts (iPhone app, signed in anonymously until sign-up links
 // them): `isAnonymous` comes from the account record this lookup returns,
@@ -33,6 +33,17 @@ export function tokenSignInProvider(idToken) {
 export function accountIsAnonymous(account) {
   const linked = (Array.isArray(account?.providerUserInfo) && account.providerUserInfo.length > 0) || !!account?.passwordHash;
   return !linked;
+}
+
+// A real account (item 19, itinerary points, 2026-12-18): linked, and with
+// something that costs a farmer more than a throwaway email: a verified
+// email, a phone number, or a Google or Apple sign-in. From the Identity
+// Toolkit account record (this lookup, or firebaseAdmin.js adminAuth).
+const REAL_PROVIDERS = new Set(['phone', 'google.com', 'apple.com']);
+export function realAccountFromLookup(account) {
+  if (!account || accountIsAnonymous(account)) return false;
+  if (account.emailVerified === true || !!account.phoneNumber) return true;
+  return (Array.isArray(account.providerUserInfo) ? account.providerUserInfo : []).some((p) => REAL_PROVIDERS.has(p?.providerId));
 }
 
 export async function verifyIdToken(req) {
@@ -64,6 +75,8 @@ export async function verifyIdToken(req) {
       createdAtMs: Number.isFinite(Number(account.createdAt)) ? Number(account.createdAt) : null,
       signInProvider: tokenSignInProvider(idToken) || (isAnonymous ? 'anonymous' : null),
       isAnonymous,
+      // Verified email, phone or Google/Apple (realAccountFromLookup).
+      realAccount: realAccountFromLookup(account),
     };
   } catch {
     return null;
