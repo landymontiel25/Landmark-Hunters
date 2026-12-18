@@ -421,8 +421,10 @@ function LabDone({ result, onRestart, onSeeMap, onBack }) {
 
 // Every step sits in a FitStep: where the flow runs full screen (the real
 // route and the Test tab's Full screen, which set --oo-avail-h) a step
-// that's still taller than the screen is zoomed to fit (useFitToScreen.js).
-// Elsewhere the probe is 0 tall and nothing changes. The two boxes are
+// that's a little taller than the screen is zoomed to fit, never below
+// FIT_MIN_ZOOM; one taller than that keeps its full size and scrolls in a
+// box the full room tall, main button pinned (useFitToScreen.js,
+// data-fit-scroll). Elsewhere the probe is 0 tall and nothing changes. The two boxes are
 // always there, so going full screen and back never remounts the step.
 // A step's sub-screens (the check-in's win, sign-up's tour) report
 // themselves (useFitPhase), so each is measured fresh and locked again.
