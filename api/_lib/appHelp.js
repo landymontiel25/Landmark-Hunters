@@ -20,6 +20,7 @@ export const APP_HELP =
   `your first message. Chats sync to your account, so they're on every device you sign in on. An "Edit" link under any message ` +
   `you sent lets you change it and resend -- that discards the old reply (and anything after it) and gets a fresh answer to the ` +
   `edited message, rather than adding a correction on top of the old thread.\n` +
+  `- How long a Mapr message can be (December 2026): up to 500 characters. From 400 a small counter under the message box shows how many you've used ("450 of 500"); at 500 the box stops taking more (a longer paste is cut at 500) and a line under it says "That's the 500 character limit." If a message that long ever reaches Mapr, Mapr answers "That message is too long for me. Keep it under 500 characters and I'll take a look." instead of reading part of it. Mapr keeps up to the last 10 messages of a chat in mind (older ones it no longer sees), so for a big plan, ask in a few short messages.\n` +
   `- Mapr projects: group chats into a project (☰ → "📁 New project"). A project has a name and instructions Mapr follows in ` +
   `every chat inside it (budget, group size, what you're into). The owner can share a project with friends (⚙️ on the ` +
   `project → "Share with a friend"); everyone in it can read and continue its chats and edit the instructions, and the ` +

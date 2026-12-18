@@ -1,0 +1,29 @@
+/* The line under a Mapr composer (ComposerLimit.jsx). Meta type (13 / 18),
+   in rem so it grows with the largest text sizes; plain text color in both
+   themes, no gold (it isn't Mapr's voice, progress or an action). */
+.composer-limit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin: 6px 4px 0;
+  font-size: 0.8125rem;
+  line-height: 1.385;
+  color: var(--text-primary, #0a0a0a);
+}
+.composer-limit[hidden] {
+  display: none;
+}
+.composer-limit-line {
+  flex: 1 1 12em;
+  min-width: 0;
+  margin: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.composer-limit-count {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

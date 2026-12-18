@@ -3,6 +3,20 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Mapr message length caps (2026-12-18, security audit attack 2, NOT verified on a phone)
+
+- **What:** a whole book pasted into Mapr chat. `api/plan-ai.js` now
+  refuses a newest message over 2,000 characters or a body over 200 KB with
+  413 and "That message is too long for me. Keep it under 500 characters
+  and I'll take a look." before any model call; history is capped at 10
+  turns and 6,000 characters, itineraries at 20,000 characters, and
+  `taste.reviews` at 60 for the ranking too. Caps: docs/rate-limits.md.
+- **App:** both composers (Mapr.jsx, MaprHome.jsx) show "450 of 500" from
+  400 and "That's the 500 character limit." (role="status") at 500
+  (`ComposerLimit.jsx`); a 413 shows as Mapr's reply bubble, no Retry.
+- **Left to do:** check on a phone in light and dark and at the largest
+  text size (the counter line wraps under the composer).
+
 ## Share your achievements (2026-12-18, item 20, NOT verified on a phone)
 
 - **What:** after every check-in (once `CheckInBlast` is done) and every
