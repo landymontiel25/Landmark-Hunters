@@ -1,0 +1,287 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useAuth } from '../lib/AuthContext';
+import { getTriviaQuiz } from '../data/landmarkQuiz/index.js';
+import { scoreAnswers, TRIVIA_MAX_POINTS, TRIVIA_POINTS } from '../lib/landmarkQuizScoring.js';
+import { fetchLandmarkQuizBest, submitLandmarkQuiz } from '../lib/landmarkQuizApi.js';
+import './LandmarkQuiz.css';
+
+// How long a tapped answer shows right or wrong before the next question.
+export const FEEDBACK_MS = 350;
+
+function CheckIcon({ size = 20 }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
+      <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function CrossIcon({ size = 20 }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
+      <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+// A landmark's ten-question quiz, full screen. Grading is local and instant
+// (the answers ship with the quiz data): a tap turns the answer green or
+// red at once, holds FEEDBACK_MS, and the next question is there. No
+// network and no spinner between questions. After the tenth answer the
+// summary shows at once and the run is sent to the server in the
+// background, which re-grades it and pays only past your best score.
+export default function LandmarkQuiz({ landmark, regionId, onClose }) {
+  const { user, isGuest, firebaseEnabled } = useAuth();
+  const questions = getTriviaQuiz(landmark.id);
+  const canEarn = !!user && !isGuest && firebaseEnabled !== false;
+
+  const [index, setIndex] = useState(0);
+  const [answers, setAnswers] = useState([]);
+  // The answer tapped on the current question, shown during the flash.
+  const [picked, setPicked] = useState(null);
+  const [done, setDone] = useState(false);
+  // idle | saving | saved | error | signedOut
+  const [save, setSave] = useState('idle');
+  const [result, setResult] = useState(null);
+  const [best, setBest] = useState(null);
+
+  const dialogRef = useRef(null);
+  const summaryTitleRef = useRef(null);
+  const timerRef = useRef(null);
+  // Taps during the flash are ignored.
+  const lockedRef = useRef(false);
+  // Each run's save answers only its own run (Play again starts a new one).
+  const runRef = useRef(0);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
+  useEffect(() => {
+    dialogRef.current?.focus();
+    let live = true;
+    // Never blocks the quiz: the best score fills in when it lands.
+    if (canEarn) {
+      fetchLandmarkQuizBest(landmark.id).then((b) => {
+        if (live && typeof b === 'number') setBest((cur) => (cur == null ? b : Math.max(cur, b)));
+      });
+    }
+    return () => {
+      live = false;
+      clearTimeout(timerRef.current);
+    };
+    // Once per open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') closeRef.current?.();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+
+  useEffect(() => {
+    if (done) summaryTitleRef.current?.focus();
+  }, [done]);
+
+  const submit = useCallback(
+    (runAnswers) => {
+      if (!canEarn) {
+        setSave('signedOut');
+        return;
+      }
+      const run = runRef.current;
+      setSave('saving');
+      submitLandmarkQuiz({ regionId, landmarkId: landmark.id, answers: runAnswers }).then(
+        (res) => {
+          if (typeof res?.best === 'number') setBest((cur) => (cur == null ? res.best : Math.max(cur, res.best)));
+          if (run !== runRef.current) return;
+          setResult(res);
+          setSave('saved');
+        },
+        () => {
+          if (run !== runRef.current) return;
+          setSave('error');
+        }
+      );
+    },
+    [canEarn, regionId, landmark.id]
+  );
+
+  const choose = (choiceIndex) => {
+    if (lockedRef.current || done) return;
+    lockedRef.current = true;
+    const next = [...answers];
+    next[index] = choiceIndex;
+    setAnswers(next);
+    setPicked(choiceIndex);
+    timerRef.current = setTimeout(() => {
+      lockedRef.current = false;
+      setPicked(null);
+      if (index + 1 >= questions.length) {
+        setDone(true);
+        submit(next);
+      } else {
+        setIndex(index + 1);
+      }
+    }, FEEDBACK_MS);
+  };
+
+  const playAgain = () => {
+    clearTimeout(timerRef.current);
+    runRef.current += 1;
+    lockedRef.current = false;
+    setIndex(0);
+    setAnswers([]);
+    setPicked(null);
+    setDone(false);
+    setSave('idle');
+    setResult(null);
+    dialogRef.current?.focus();
+  };
+
+  if (!questions) return null;
+
+  // A click inside this portal still bubbles through React to whatever
+  // holds the button (a list card opens its page on click), so it stops here.
+  const stop = (e) => e.stopPropagation();
+
+  const total = questions.length;
+  const runningPoints = answers.reduce((sum, a, i) => sum + (a === questions[i]?.answerIndex ? TRIVIA_POINTS[i] : 0), 0);
+
+  let body;
+  if (!done) {
+    const q = questions[index];
+    const answered = picked !== null;
+    const right = answered && picked === q.answerIndex;
+    body = (
+      <div key={index} className="lq-question">
+        <h2 className="lq-prompt">{q.prompt}</h2>
+        <div className="lq-choices">
+          {q.choices.map((choice, i) => {
+            let state = '';
+            if (answered && i === picked) state = right ? 'is-right' : 'is-wrong';
+            else if (answered && i === q.answerIndex) state = 'is-answer';
+            return (
+              <button
+                key={i}
+                type="button"
+                className={`lq-choice ${state}`}
+                aria-disabled={answered || undefined}
+                onPointerDown={(e) => {
+                  if (e.button === 0) choose(i);
+                }}
+                onClick={() => choose(i)}
+              >
+                <span className="lq-choice-text">{choice}</span>
+                {state && <span className="lq-choice-icon">{state === 'is-wrong' ? <CrossIcon /> : <CheckIcon />}</span>}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  } else {
+    const { score, results } = scoreAnswers(questions, answers);
+    let pointsLine = null;
+    if (save === 'saving') pointsLine = <p className="lq-points-line">Saving your score...</p>;
+    else if (save === 'signedOut') pointsLine = <p className="lq-points-line">Sign in to earn points</p>;
+    else if (save === 'saved' && result) {
+      pointsLine = (
+        <p className="lq-points-line">
+          {result.delta > 0 ? `+${result.delta} points` : `No new points. Your best is ${result.best}.`}
+        </p>
+      );
+    } else if (save === 'error') {
+      pointsLine = (
+        <div className="lq-points-line lq-save-error">
+          <p>Couldn't save your score.</p>
+          <button type="button" className="lq-btn" onClick={() => submit(answers)}>
+            Try again
+          </button>
+        </div>
+      );
+    }
+    body = (
+      <div className="lq-summary">
+        <h2 ref={summaryTitleRef} tabIndex={-1} className="lq-score">
+          You scored {score} of {TRIVIA_MAX_POINTS}
+        </h2>
+        <div aria-live="polite">{pointsLine}</div>
+        {canEarn && best != null && <p className="lq-best">Best score: {best}</p>}
+        <ol className="lq-review">
+          {questions.map((q, i) => {
+            const r = results[i];
+            return (
+              <li key={i} className={`lq-review-row ${r.correct ? 'is-right' : 'is-wrong'}`}>
+                <span className="lq-review-icon">
+                  {r.correct ? <CheckIcon /> : <CrossIcon />}
+                  <span className="lq-sr">{r.correct ? 'Right' : 'Wrong'}</span>
+                </span>
+                <div className="lq-review-text">
+                  <p className="lq-review-prompt">{q.prompt}</p>
+                  <p className="lq-review-answer">Answer: {q.choices[q.answerIndex]}</p>
+                  {!r.correct && r.chosenIndex != null && <p className="lq-review-answer">You picked: {q.choices[r.chosenIndex]}</p>}
+                  {q.explanation && <p className="lq-review-why">{q.explanation}</p>}
+                  {q.source && (
+                    <a className="lq-review-source" href={q.source} target="_blank" rel="noopener noreferrer">
+                      Source
+                    </a>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+        <div className="lq-actions">
+          <button type="button" className="lq-btn lq-btn-primary" onClick={playAgain}>
+            Play again
+          </button>
+          <button type="button" className="lq-btn" onClick={() => onClose?.()}>
+            Close
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const feedback = picked === null || done ? '' : picked === questions[index].answerIndex ? 'Correct' : 'Wrong';
+
+  return createPortal(
+    <div
+      ref={dialogRef}
+      className="lq"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${landmark.name} trivia`}
+      tabIndex={-1}
+      onClick={stop}
+      onPointerDown={stop}
+      onKeyDown={stop}
+    >
+      <div className="lq-head">
+        <button type="button" className="lq-close" aria-label="Close trivia" onClick={() => onClose?.()}>
+          <CrossIcon size={22} />
+        </button>
+        <div className="lq-head-text">
+          <p className="lq-name">{landmark.name}</p>
+          {!done && (
+            <p className="lq-count">
+              Question {index + 1} of {total}
+            </p>
+          )}
+        </div>
+        {!done && <p className="lq-pts">{runningPoints} pts</p>}
+      </div>
+      <div className="lq-progress" aria-hidden="true">
+        <div className="lq-progress-fill" style={{ transform: `scaleX(${done ? 1 : (index + (picked !== null ? 1 : 0)) / total})` }} />
+      </div>
+      <p className="lq-sr" aria-live="assertive">
+        {feedback}
+      </p>
+      <div className="lq-body">{body}</div>
+    </div>,
+    document.body
+  );
+}

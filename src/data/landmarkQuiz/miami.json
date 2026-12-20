@@ -1,1 +1,134 @@
-{}
+{
+  "wynwood-walls": [
+    {
+      "prompt": "What is Wynwood Walls known for?",
+      "choices": [
+        "Miami's oldest botanical garden",
+        "A historic Art Deco hotel row",
+        "Giant outdoor street art murals",
+        "A waterfront seafood market"
+      ],
+      "answerIndex": 2,
+      "explanation": "It's an open-air museum of street art murals painted by artists from around the world.",
+      "source": "https://thewynwoodwalls.com/about/",
+      "difficulty": 1
+    },
+    {
+      "prompt": "The Wynwood Walls murals were painted on the outside of what kind of buildings?",
+      "choices": [
+        "Windowless warehouses",
+        "Old movie theaters",
+        "Former churches",
+        "Abandoned train stations"
+      ],
+      "answerIndex": 0,
+      "explanation": "The area's windowless warehouses made giant blank canvases for street art.",
+      "source": "https://theclio.com/entry/20983",
+      "difficulty": 2
+    },
+    {
+      "prompt": "Which artist, creator of the Obama \"Hope\" poster, painted in the Walls' first year?",
+      "choices": [
+        "Banksy",
+        "Keith Haring",
+        "Jean-Michel Basquiat",
+        "Shepard Fairey"
+      ],
+      "answerIndex": 3,
+      "explanation": "Shepard Fairey, creator of the 2008 \"Hope\" poster, was part of the 2009 debut lineup.",
+      "source": "http://archive.boston.com/travel/getaways/us/florida/articles/2011/10/30/street_art_takes_center_stage_at_miamis_wynwood_walls/",
+      "difficulty": 3
+    },
+    {
+      "prompt": "Which real estate developer created Wynwood Walls?",
+      "choices": [
+        "Carl Fisher",
+        "Tony Goldman",
+        "Jorge Pérez",
+        "Craig Robins"
+      ],
+      "answerIndex": 1,
+      "explanation": "Developer Tony Goldman bought up Wynwood buildings and launched the Walls.",
+      "source": "https://thewynwoodwalls.com/about/",
+      "difficulty": 4
+    },
+    {
+      "prompt": "In what year did Wynwood Walls open?",
+      "choices": [
+        "2005",
+        "2009",
+        "2012",
+        "2015"
+      ],
+      "answerIndex": 1,
+      "explanation": "Tony Goldman founded Wynwood Walls in 2009.",
+      "source": "https://theclio.com/entry/20983",
+      "difficulty": 5
+    },
+    {
+      "prompt": "Wynwood Walls debuted during which big December art event?",
+      "choices": [
+        "Miami Music Week",
+        "Calle Ocho Festival",
+        "Coconut Grove Arts Festival",
+        "Art Basel Miami Beach"
+      ],
+      "answerIndex": 3,
+      "explanation": "The Walls launched during Art Basel Miami Beach, drawing instant international attention.",
+      "source": "https://thewynwoodwalls.com/about/",
+      "difficulty": 6
+    },
+    {
+      "prompt": "Which curator and art dealer partnered with Goldman to launch the Walls?",
+      "choices": [
+        "Jeffrey Deitch",
+        "Larry Gagosian",
+        "Hans Ulrich Obrist",
+        "Leo Castelli"
+      ],
+      "answerIndex": 0,
+      "explanation": "Jeffrey Deitch co-conceived the Walls with Goldman and organized the 2009 artists.",
+      "source": "https://theclio.com/entry/20983",
+      "difficulty": 7
+    },
+    {
+      "prompt": "Before Wynwood, Tony Goldman helped revive which New York City neighborhood?",
+      "choices": [
+        "Williamsburg",
+        "Chelsea",
+        "SoHo",
+        "Tribeca"
+      ],
+      "answerIndex": 2,
+      "explanation": "Starting in 1976, Goldman bought and renovated 18 buildings in SoHo.",
+      "source": "https://en.wikipedia.org/wiki/Tony_Goldman",
+      "difficulty": 8
+    },
+    {
+      "prompt": "What indoor space was added beside the Walls in 2010?",
+      "choices": [
+        "Wynwood Gates",
+        "Wynwood Rooms",
+        "Wynwood Halls",
+        "Wynwood Doors"
+      ],
+      "answerIndex": 3,
+      "explanation": "Wynwood Doors opened in 2010 as an indoor, gallery-style companion to the Walls.",
+      "source": "https://en.wikipedia.org/wiki/Wynwood_Art_District",
+      "difficulty": 9
+    },
+    {
+      "prompt": "How many artists or teams took part in the original 2009 Wynwood Walls lineup?",
+      "choices": [
+        "Twelve",
+        "Six",
+        "Twenty",
+        "Fifty"
+      ],
+      "answerIndex": 0,
+      "explanation": "Jeffrey Deitch organized twelve artists for the first year of the Walls.",
+      "source": "https://theclio.com/entry/20983",
+      "difficulty": 10
+    }
+  ]
+}
