@@ -106,7 +106,7 @@
     },
     {
       "difficulty": 9,
-      "prompt": "What indoor space was added beside the Walls in 2010?",
+      "prompt": "What did Goldman add in 2010 to highlight smaller artists?",
       "choices": [
         "Wynwood Gates",
         "Wynwood Rooms",
@@ -114,7 +114,7 @@
         "Wynwood Doors"
       ],
       "answerIndex": 3,
-      "explanation": "Wynwood Doors opened in 2010 as an indoor, gallery-style companion to the Walls.",
+      "explanation": "In 2010, Goldman added the Wynwood Doors to give smaller artists a showcase.",
       "source": "https://en.wikipedia.org/wiki/Wynwood_Art_District"
     },
     {
