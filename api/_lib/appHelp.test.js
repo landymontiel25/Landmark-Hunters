@@ -15,6 +15,7 @@ import { SAY } from '../../src/screens/officialOnboardingSteps.js';
 import { REFERRER_BONUS_POINTS, REFERRED_BONUS_POINTS } from './referralBonus.js';
 import { FIRST_ITINERARY_POINTS } from './firstItineraryBonus.js';
 import { FIRST_ITINERARY_COPY } from '../../src/components/firstItineraryCopy.js';
+import { TRIVIA_POINTS, TRIVIA_MAX_POINTS } from '../../src/lib/landmarkQuizScoring.js';
 
 // Mapr answers "how does the app work" from APP_HELP only, so the numbers it
 // quotes must stay tied to the constants the app actually uses.
@@ -23,6 +24,11 @@ describe('APP_HELP stays in sync with code constants', () => {
     expect(APP_HELP).toContain(`then you get ${REFERRER_BONUS_POINTS} and your friend gets ${REFERRED_BONUS_POINTS}`);
     expect(APP_HELP).toContain(`"${FIRST_ITINERARY_COPY.headline}" and "+${FIRST_ITINERARY_POINTS} points"`);
     expect(APP_HELP).toContain(FIRST_ITINERARY_COPY.maprShare);
+  });
+  it('quotes the landmark trivia points and the best-score rule (2026-12-20)', () => {
+    expect(APP_HELP).toContain(`Points per question, in order: ${TRIVIA_POINTS.join(', ')} (${TRIVIA_MAX_POINTS} for a perfect run)`);
+    expect(APP_HELP).toContain('a lower or equal run pays nothing');
+    expect(APP_HELP).toContain('"Sign in to earn points"');
   });
   it('quotes the picks rating threshold', () => {
     expect(APP_HELP).toContain(`It needs ${MIN_RATINGS_FOR_PICKS} ratings`);

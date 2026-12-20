@@ -9,6 +9,19 @@ toward the day's solo streak. No points.
 The engine is generic: **a new city is data only.** Nothing in the code
 names Park City.
 
+## Landmark quizzes (separate)
+
+Not this. A landmark quiz (2026-12-20) is 10 questions about one place,
+opened from the trivia icon on its card and its page's top bar, and it
+pays points (best score only, up to 100 per place). Its questions **carry
+their answers and ship in the app** on purpose, for instant offline
+grading; the server re-grades a run and pays only past the account's best.
+None of the rules below (no answers in the repo, the upload step) apply
+to it. Files: `src/data/landmarkQuiz/` (one JSON per region, keyed by
+landmark id), `src/components/LandmarkQuiz.jsx` (the quiz overlay) and
+`api/_lib/landmarkQuiz.js` (`POST /api/landmark-quiz`, ledger
+`landmark_quiz_scores/{uid}_{landmarkId}`).
+
 ## What a new city needs
 
 1. **The public questions**, `scripts/trivia/<cityId>.questions.json`

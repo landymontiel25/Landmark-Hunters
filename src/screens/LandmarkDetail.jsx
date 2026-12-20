@@ -62,6 +62,7 @@ import DirectionsButton from '../components/DirectionsButton';
 import { success as hapticSuccess } from '../lib/haptics';
 import { usePulseOnChange } from '../lib/pulse';
 import ShareLandmarkButton from '../components/ShareLandmarkButton';
+import LandmarkQuizButton from '../components/LandmarkQuizButton';
 import SaveLandmarkButton, { ItinerarySheet } from '../components/SaveLandmarkButton';
 import { useReopenKey } from '../lib/glassMotion';
 import PhotoOfferCard from '../components/PhotoOfferCard';
@@ -1060,6 +1061,7 @@ function LandmarkDetailBody() {
         <div className="detail-topbar-right">
           <SaveLandmarkButton landmark={landmark} regionId={regionId} />
           <ShareLandmarkButton icon landmark={landmark} regionId={regionId} />
+          <LandmarkQuizButton landmark={landmark} regionId={regionId} />
         </div>
       </div>
 

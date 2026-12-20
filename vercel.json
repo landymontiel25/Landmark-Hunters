@@ -68,6 +68,9 @@
     },
     "api/trivia-answer.js": {
       "includeFiles": "scripts/trivia/*.questions.json"
+    },
+    "api/landmark-quiz.js": {
+      "includeFiles": "src/data/landmarkQuiz/*.json"
     }
   },
   "rewrites": [

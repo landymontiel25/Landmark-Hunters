@@ -340,6 +340,7 @@ six billed routes.
 | offline-checkin | required | POINTS | points (AI photo check, ai-photo) | refused | 40/hour |
 | release-guest-payouts | required | POINTS | points (real accounts) | refused | 10/hour |
 | landmark-bonus | required | POINTS | points | refused | 30/10 min |
+| landmark-quiz | required | POINTS | points (best-score improvement only) | refused | 30/10 min |
 | photo-bonus | required | POINTS | points (AI photo check, ai-photo) | refused | 30/10 min |
 | community-photo-bonus | required | POINTS | points | refused | 20/10 min |
 | mission-answer | required | POINTS | points (AI photo check, ai-photo) | refused | 30/10 min |

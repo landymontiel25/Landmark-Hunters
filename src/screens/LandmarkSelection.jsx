@@ -39,6 +39,7 @@ import { warmScreen } from '../lib/screenWarm';
 import { commonsCreditFor } from '../components/CommonsCredit';
 import ShareLandmarkButton from '../components/ShareLandmarkButton';
 import SaveLandmarkButton from '../components/SaveLandmarkButton';
+import LandmarkQuizButton from '../components/LandmarkQuizButton';
 import AdmissionTag from '../components/AdmissionTag';
 import { classifyInterest } from '../lib/interestClassifier';
 import CheckInButton from '../components/CheckInButton';
@@ -372,6 +373,10 @@ const LandmarkRow = memo(function LandmarkRow({
           >
             Info
           </button>
+          {/* Trivia, on the card itself beside Info (not behind "..."):
+              only places with a quiz show it. Its click stops here, so it
+              never opens the page or toggles the trip. */}
+          <LandmarkQuizButton landmark={l} regionId={l.regionId} className="share-icon-btn lm-card-trivia" />
           {/* Every card, signed in or out (owner, 2026-12-08): Google's rating
               with its review count (signed in; the list looks it up), a
               placeholder while it's on its way, or nothing when Google has

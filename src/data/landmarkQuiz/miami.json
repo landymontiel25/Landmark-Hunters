@@ -1,0 +1,2642 @@
+{
+  "wynwood-walls": [
+    {
+      "difficulty": 1,
+      "prompt": "Wynwood Walls is an outdoor museum of what?",
+      "choices": [
+        "Marble statues",
+        "Vintage cars",
+        "Street art murals",
+        "Tropical orchids"
+      ],
+      "answerIndex": 2,
+      "explanation": "It's an open-air museum of street art murals painted by artists from around the world.",
+      "source": "https://theclio.com/entry/20983"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "The Wynwood Walls murals were painted on the outside of what kind of buildings?",
+      "choices": [
+        "Windowless warehouses",
+        "Old movie theaters",
+        "Former churches",
+        "Abandoned train stations"
+      ],
+      "answerIndex": 0,
+      "explanation": "The area's windowless warehouses made giant blank canvases for street art.",
+      "source": "https://theclio.com/entry/20983"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "Which artist, creator of the Obama \"Hope\" poster, painted in the Walls' first year?",
+      "choices": [
+        "Banksy",
+        "Keith Haring",
+        "Jean-Michel Basquiat",
+        "Shepard Fairey"
+      ],
+      "answerIndex": 3,
+      "explanation": "Shepard Fairey, creator of the 2008 \"Hope\" poster, was in the Walls' first lineup.",
+      "source": "http://archive.boston.com/travel/getaways/us/florida/articles/2011/10/30/street_art_takes_center_stage_at_miamis_wynwood_walls/"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "After Tony Goldman died in 2012, which relative kept expanding Wynwood Walls?",
+      "choices": [
+        "His brother",
+        "His daughter",
+        "His grandson",
+        "His nephew"
+      ],
+      "answerIndex": 1,
+      "explanation": "His daughter Jessica Goldman Srebnick continues to expand Wynwood Walls.",
+      "source": "https://theclio.com/entry/20983"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "In what year did Wynwood Walls open?",
+      "choices": [
+        "2005",
+        "2009",
+        "2012",
+        "2015"
+      ],
+      "answerIndex": 1,
+      "explanation": "Tony Goldman founded Wynwood Walls in 2009.",
+      "source": "https://theclio.com/entry/20983"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "Wynwood Walls debuted during which big December art event?",
+      "choices": [
+        "Miami Music Week",
+        "Calle Ocho Festival",
+        "Coconut Grove Arts Festival",
+        "Art Basel Miami Beach"
+      ],
+      "answerIndex": 3,
+      "explanation": "The Walls launched during Art Basel Miami Beach, drawing instant international attention.",
+      "source": "https://thewynwoodwalls.com/about/"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "Which curator and art dealer partnered with Goldman to launch the Walls?",
+      "choices": [
+        "Jeffrey Deitch",
+        "Larry Gagosian",
+        "Hans Ulrich Obrist",
+        "Leo Castelli"
+      ],
+      "answerIndex": 0,
+      "explanation": "Jeffrey Deitch co-conceived the Walls with Goldman and organized the 2009 artists.",
+      "source": "https://theclio.com/entry/20983"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "Before Wynwood, Tony Goldman helped revive which New York City neighborhood?",
+      "choices": [
+        "Williamsburg",
+        "Chelsea",
+        "SoHo",
+        "Tribeca"
+      ],
+      "answerIndex": 2,
+      "explanation": "Starting in 1976, Goldman bought and renovated 18 buildings in SoHo.",
+      "source": "https://en.wikipedia.org/wiki/Tony_Goldman"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "What did Goldman add in 2010 to highlight smaller artists?",
+      "choices": [
+        "Wynwood Gates",
+        "Wynwood Rooms",
+        "Wynwood Halls",
+        "Wynwood Doors"
+      ],
+      "answerIndex": 3,
+      "explanation": "In 2010, Goldman added the Wynwood Doors to give smaller artists a showcase.",
+      "source": "https://en.wikipedia.org/wiki/Wynwood_Art_District"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "How many artists or teams took part in the original 2009 Wynwood Walls lineup?",
+      "choices": [
+        "Twelve",
+        "Six",
+        "Twenty",
+        "Fifty"
+      ],
+      "answerIndex": 0,
+      "explanation": "Jeffrey Deitch organized twelve artists for the first year of the Walls.",
+      "source": "https://theclio.com/entry/20983"
+    }
+  ],
+  "vizcaya-museum-and-gardens": [
+    {
+      "difficulty": 1,
+      "prompt": "What was Vizcaya originally built as?",
+      "choices": [
+        "A Spanish colonial fort",
+        "A luxury resort hotel",
+        "A Catholic monastery",
+        "A wealthy man's winter estate"
+      ],
+      "answerIndex": 3,
+      "explanation": "Vizcaya was built as a wealthy industrialist's winter home.",
+      "source": "https://en.wikipedia.org/wiki/Vizcaya_Museum_and_Gardens"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "Vizcaya's villa was designed to look like an estate from which country?",
+      "choices": [
+        "Italy",
+        "England",
+        "France",
+        "Mexico"
+      ],
+      "answerIndex": 0,
+      "explanation": "Its Mediterranean Revival design draws on Italian Renaissance and Baroque villas.",
+      "source": "https://en.wikipedia.org/wiki/Vizcaya_Museum_and_Gardens"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "Vizcaya's villa was built for which businessman?",
+      "choices": [
+        "Henry Flagler",
+        "John D. Rockefeller",
+        "James Deering",
+        "Carl Fisher"
+      ],
+      "answerIndex": 2,
+      "explanation": "James Deering built Vizcaya between 1914 and 1923.",
+      "source": "https://en.wikipedia.org/wiki/Vizcaya_Museum_and_Gardens"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "Vizcaya's original English ceramics were lost at sea aboard which ship?",
+      "choices": [
+        "Lusitania",
+        "Andrea Doria",
+        "Britannic",
+        "Titanic"
+      ],
+      "answerIndex": 3,
+      "explanation": "The ceramics shipped from England in 1912 sank with the Titanic; insurance replaced them.",
+      "source": "https://en.wikipedia.org/wiki/Vizcaya_Museum_and_Gardens"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "Vizcaya had its county's first what?",
+      "choices": [
+        "Radio station",
+        "Telephone system",
+        "Ice rink",
+        "Airplane hangar"
+      ],
+      "answerIndex": 1,
+      "explanation": "Vizcaya's telephone system was the first in the county.",
+      "source": "https://en.wikipedia.org/wiki/Vizcaya_Museum_and_Gardens"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "Who bought Vizcaya in 1952 and opened it to the public?",
+      "choices": [
+        "The State of Florida",
+        "The Smithsonian",
+        "Miami-Dade County",
+        "The University of Miami"
+      ],
+      "answerIndex": 2,
+      "explanation": "Miami-Dade County bought the villa and gardens in 1952.",
+      "source": "https://en.wikipedia.org/wiki/Vizcaya_Museum_and_Gardens"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "In 1987, President Reagan welcomed which world figure at Vizcaya?",
+      "choices": [
+        "Pope John Paul II",
+        "Queen Elizabeth II",
+        "Mikhail Gorbachev",
+        "Nelson Mandela"
+      ],
+      "answerIndex": 0,
+      "explanation": "Reagan received Pope John Paul II at Vizcaya during the 1987 papal visit.",
+      "source": "https://en.wikipedia.org/wiki/Vizcaya_Museum_and_Gardens"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "Vizcaya's name refers to Biscay, a province in which region of Spain?",
+      "choices": [
+        "Andalusia",
+        "Catalonia",
+        "Galicia",
+        "The Basque Country"
+      ],
+      "answerIndex": 3,
+      "explanation": "Vizcaya is the Spanish name for Biscay, a province in the Basque region.",
+      "source": "https://en.wikipedia.org/wiki/Vizcaya_Museum_and_Gardens"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "Which sculptor carved the figures on Vizcaya's Stone Barge breakwater?",
+      "choices": [
+        "Daniel Chester French",
+        "Augustus Saint-Gaudens",
+        "Gutzon Borglum",
+        "A. Stirling Calder"
+      ],
+      "answerIndex": 3,
+      "explanation": "Deering commissioned the Barge sculptures from Alexander Stirling Calder in 1915.",
+      "source": "https://vizcaya.org/virtual-vizcaya/explore-the-barge-2/"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "Deering moved into Vizcaya on Christmas Day 1916, arriving on which yacht?",
+      "choices": [
+        "Ariadne",
+        "Nepenthe",
+        "Seraphina",
+        "Bellerophon"
+      ],
+      "answerIndex": 1,
+      "explanation": "Deering arrived aboard his yacht Nepenthe to begin living at Vizcaya.",
+      "source": "https://en.wikipedia.org/wiki/USS_Nepenthe_(SP-112)"
+    }
+  ],
+  "lincoln-road": [
+    {
+      "difficulty": 1,
+      "prompt": "What lines the car-free main stretch of Lincoln Road?",
+      "choices": [
+        "Horse stables",
+        "Factories",
+        "Shops and restaurants",
+        "Farm stands"
+      ],
+      "answerIndex": 2,
+      "explanation": "Lincoln Road Mall is a pedestrian street full of shops, restaurants and galleries in Miami Beach.",
+      "source": "https://en.wikipedia.org/wiki/Lincoln_Road"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "Lincoln Road is named after which person?",
+      "choices": [
+        "Lincoln Steffens",
+        "Benjamin Lincoln",
+        "Abraham Lincoln",
+        "Lincoln Diaz-Balart"
+      ],
+      "answerIndex": 2,
+      "explanation": "Developer Carl Fisher named the road after President Abraham Lincoln.",
+      "source": "https://lincolnroad.com/visit/history/"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "Which orchestra's Frank Gehry-designed home sits just off Lincoln Road?",
+      "choices": [
+        "Florida Philharmonic",
+        "Miami Symphony Orchestra",
+        "Cleveland Orchestra Miami",
+        "New World Symphony"
+      ],
+      "answerIndex": 3,
+      "explanation": "Gehry's New World Center, home of the New World Symphony, opened in 2011.",
+      "source": "https://en.wikipedia.org/wiki/New_World_Center"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "Lincoln Road's plantings include more than 1,250 of which flower?",
+      "choices": [
+        "Roses",
+        "Orchids",
+        "Tulips",
+        "Sunflowers"
+      ],
+      "answerIndex": 1,
+      "explanation": "Fairchild Tropical Botanic Garden installed and maintains over 1,250 orchids on the road.",
+      "source": "https://lincolnroad.com/visit/history/"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "Which architect turned Lincoln Road into a pedestrian mall?",
+      "choices": [
+        "Frank Lloyd Wright",
+        "Morris Lapidus",
+        "Addison Mizner",
+        "Philip Johnson"
+      ],
+      "answerIndex": 1,
+      "explanation": "Morris Lapidus redesigned it as a pedestrian mall in the late 1950s.",
+      "source": "https://lincolnroad.com/visit/history/"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "Carl Fisher hoped Lincoln Road would become the \"Fifth Avenue of the\" what?",
+      "choices": [
+        "Tropics",
+        "Sunshine State",
+        "South",
+        "Atlantic"
+      ],
+      "answerIndex": 2,
+      "explanation": "Fisher envisioned Lincoln Road as \"the Fifth Avenue of the South.\"",
+      "source": "https://lincolnroad.com/visit/history/"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "Herzog & de Meuron's 1111 Lincoln Road is an unusual what?",
+      "choices": [
+        "Parking garage",
+        "Library",
+        "Bandshell",
+        "Church"
+      ],
+      "answerIndex": 0,
+      "explanation": "The open-air, 300-car garage opened in 2010 and draws architecture fans.",
+      "source": "https://en.wikipedia.org/wiki/1111_Lincoln_Road"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "In what year did the Lincoln Road pedestrian mall have its grand opening?",
+      "choices": [
+        "1948",
+        "1955",
+        "1960",
+        "1972"
+      ],
+      "answerIndex": 2,
+      "explanation": "The Lapidus pedestrian mall had its grand opening on November 28, 1960.",
+      "source": "https://en.wikipedia.org/wiki/Lincoln_Road"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "What did Carl Fisher clear away to build Lincoln Road?",
+      "choices": [
+        "Pine forest",
+        "Sand dunes",
+        "Farmland",
+        "Mangrove forest"
+      ],
+      "answerIndex": 3,
+      "explanation": "Lincoln Road was created out of a mangrove strip that Fisher cleared in 1912.",
+      "source": "https://en.wikipedia.org/wiki/Lincoln_Road"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "In the early 1980s, which bird reportedly outnumbered pigeons on Lincoln Road?",
+      "choices": [
+        "Flamingos",
+        "Cattle egrets",
+        "Brown pelicans",
+        "Parrots"
+      ],
+      "answerIndex": 1,
+      "explanation": "Before its 1980s rebirth, there were more cattle egrets on the road than pigeons.",
+      "source": "https://lincolnroad.com/visit/history/"
+    }
+  ],
+  "bayside-marketplace": [
+    {
+      "difficulty": 1,
+      "prompt": "Bayside Marketplace sits on the shore of which body of water?",
+      "choices": [
+        "Biscayne Bay",
+        "Lake Okeechobee",
+        "Florida Bay",
+        "Tampa Bay"
+      ],
+      "answerIndex": 0,
+      "explanation": "Bayside is an open-air shopping complex on Biscayne Bay in downtown Miami.",
+      "source": "https://en.wikipedia.org/wiki/Bayside_Marketplace"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "What big attraction at Bayside gives riders views from 200 feet up?",
+      "choices": [
+        "A drop tower",
+        "A zip line",
+        "An observation wheel",
+        "A hot air balloon"
+      ],
+      "answerIndex": 2,
+      "explanation": "The Skyviews Miami Observation Wheel opened at Bayside in 2020.",
+      "source": "https://en.wikipedia.org/wiki/Bayside_Marketplace"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "What's the name of the city marina right next to Bayside?",
+      "choices": [
+        "Bayfront Harbor",
+        "Miamarina",
+        "Port Biscayne",
+        "Dinner Key"
+      ],
+      "answerIndex": 1,
+      "explanation": "Bayside sits beside the City of Miami marina, called the Miamarina.",
+      "source": "https://en.wikipedia.org/wiki/Bayside_Marketplace"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "Bayside's open-air buildings were designed to look like what?",
+      "choices": [
+        "Spanish missions",
+        "Fishing shacks",
+        "Historic market sheds",
+        "Railroad depots"
+      ],
+      "answerIndex": 2,
+      "explanation": "Designer Benjamin C. Thompson styled it to mimic historical market sheds.",
+      "source": "https://en.wikipedia.org/wiki/Bayside_Marketplace"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "A viral 2024 rumor claimed Bayside had been invaded by what?",
+      "choices": [
+        "Iguanas",
+        "Pirates",
+        "Zombies",
+        "Aliens"
+      ],
+      "answerIndex": 3,
+      "explanation": "Police said the \"giant extraterrestrials\" in the videos were just officers and their shadows.",
+      "source": "https://en.wikipedia.org/wiki/Bayside_Marketplace"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "Bayside was modeled on Rouse's hit festival marketplace in which city?",
+      "choices": [
+        "Boston",
+        "Chicago",
+        "Seattle",
+        "San Francisco"
+      ],
+      "answerIndex": 0,
+      "explanation": "It mimicked Rouse flagships like Boston's Faneuil Hall and Baltimore's Harborplace.",
+      "source": "https://en.wikipedia.org/wiki/Bayside_Marketplace"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "Bayside's 1987 grand opening featured fireworks and a parade of what?",
+      "choices": [
+        "Elephants",
+        "Boats",
+        "Vintage cars",
+        "Horses"
+      ],
+      "answerIndex": 1,
+      "explanation": "The opening had the New World Pops Orchestra, fireworks and a boat parade on Biscayne Bay.",
+      "source": "https://en.wikipedia.org/wiki/Bayside_Marketplace"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "Roughly how many visitors did Bayside draw in its first year?",
+      "choices": [
+        "2 million",
+        "5 million",
+        "8 million",
+        "12 million"
+      ],
+      "answerIndex": 3,
+      "explanation": "Bayside attracted over 12 million visitors in its first year of operation.",
+      "source": "https://en.wikipedia.org/wiki/Bayside_Marketplace"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "Which 2005 hurricane wrecked the giant guitar atop Bayside's Hard Rock Cafe?",
+      "choices": [
+        "Hurricane Wilma",
+        "Hurricane Katrina",
+        "Hurricane Andrew",
+        "Hurricane Irma"
+      ],
+      "answerIndex": 0,
+      "explanation": "Hurricane Wilma severely damaged the rooftop guitar on October 24, 2005.",
+      "source": "https://en.wikipedia.org/wiki/Bayside_Marketplace"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "About how much did it cost to build Bayside Marketplace?",
+      "choices": [
+        "$18 million",
+        "$45 million",
+        "$93 million",
+        "$150 million"
+      ],
+      "answerIndex": 2,
+      "explanation": "The Bayside project cost $93 million.",
+      "source": "https://en.wikipedia.org/wiki/Bayside_Marketplace"
+    }
+  ],
+  "perez-art-museum-miami": [
+    {
+      "difficulty": 1,
+      "prompt": "What kind of museum is the Pérez Art Museum Miami (PAMM)?",
+      "choices": [
+        "Natural history",
+        "Contemporary art",
+        "Science",
+        "Maritime history"
+      ],
+      "answerIndex": 1,
+      "explanation": "PAMM is Miami's museum of modern and contemporary art.",
+      "source": "https://en.wikipedia.org/wiki/P%C3%A9rez_Art_Museum_Miami"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "Which science museum is PAMM's next-door neighbor in the same park?",
+      "choices": [
+        "Orlando Science Center",
+        "Frost Museum of Science",
+        "Museum of Discovery and Science",
+        "Miami Children's Museum"
+      ],
+      "answerIndex": 1,
+      "explanation": "PAMM shares Maurice A. Ferré Park with the Phillip and Patricia Frost Museum of Science.",
+      "source": "https://en.wikipedia.org/wiki/P%C3%A9rez_Art_Museum_Miami"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "The \"P\" in PAMM honors which developer and art collector?",
+      "choices": [
+        "Phillip Frost",
+        "Craig Robins",
+        "Jorge M. Pérez",
+        "Carlos de la Cruz"
+      ],
+      "answerIndex": 2,
+      "explanation": "Jorge M. Pérez's $35 million gift led to the museum being renamed for him.",
+      "source": "https://en.wikipedia.org/wiki/P%C3%A9rez_Art_Museum_Miami"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "PAMM holds one of America's largest collections of contemporary art from which country?",
+      "choices": [
+        "Brazil",
+        "Mexico",
+        "Haiti",
+        "Cuba"
+      ],
+      "answerIndex": 3,
+      "explanation": "Pérez's 2016 gift of art and funds built one of the largest U.S. collections of contemporary Cuban art.",
+      "source": "https://en.wikipedia.org/wiki/P%C3%A9rez_Art_Museum_Miami"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "What was PAMM called from 1996 until its 2013 renaming?",
+      "choices": [
+        "Bass Museum of Art",
+        "Lowe Art Museum",
+        "Frost Art Museum",
+        "Miami Art Museum"
+      ],
+      "answerIndex": 3,
+      "explanation": "It was the Miami Art Museum (MAM) until the new building opened in 2013.",
+      "source": "https://en.wikipedia.org/wiki/P%C3%A9rez_Art_Museum_Miami"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "PAMM's raised, shaded design was meant to resemble what local landmark?",
+      "choices": [
+        "Stiltsville",
+        "Vizcaya",
+        "Venetian Pool",
+        "Miami Marine Stadium"
+      ],
+      "answerIndex": 0,
+      "explanation": "The building echoes Stiltsville, the stilt houses off Key Biscayne.",
+      "source": "https://en.wikipedia.org/wiki/P%C3%A9rez_Art_Museum_Miami"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "Which French botanist created PAMM's hanging vertical gardens?",
+      "choices": [
+        "Gilles Clément",
+        "Piet Oudolf",
+        "Patrick Blanc",
+        "Roberto Burle Marx"
+      ],
+      "answerIndex": 2,
+      "explanation": "Patrick Blanc designed the hanging gardens of local plants.",
+      "source": "https://en.wikipedia.org/wiki/P%C3%A9rez_Art_Museum_Miami"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "In 2019, about $3 million worth of works by which artist duo were donated to PAMM?",
+      "choices": [
+        "Gilbert & George",
+        "Christo and Jeanne-Claude",
+        "Os Gemeos",
+        "Allora & Calzadilla"
+      ],
+      "answerIndex": 1,
+      "explanation": "Trustee Maria Bechily and Scott Hodes gave sixteen Christo and Jeanne-Claude works.",
+      "source": "https://en.wikipedia.org/wiki/P%C3%A9rez_Art_Museum_Miami"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "PAMM's hanging gardens hold about how many kinds of plants?",
+      "choices": [
+        "20",
+        "40",
+        "150",
+        "80"
+      ],
+      "answerIndex": 3,
+      "explanation": "Patrick Blanc's gardens now comprise 80 kinds of plants chosen to survive heat and hurricanes.",
+      "source": "https://en.wikipedia.org/wiki/P%C3%A9rez_Art_Museum_Miami"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "About how wide is the grand staircase linking PAMM's platform to the waterfront?",
+      "choices": [
+        "60 feet",
+        "100 feet",
+        "180 feet",
+        "250 feet"
+      ],
+      "answerIndex": 2,
+      "explanation": "The grand staircase spans nearly the entire 180-foot width of the platform.",
+      "source": "https://en.wikipedia.org/wiki/P%C3%A9rez_Art_Museum_Miami"
+    }
+  ],
+  "miami-design-district": [
+    {
+      "difficulty": 1,
+      "prompt": "The Miami Design District is a hub for what kind of shopping?",
+      "choices": [
+        "Discount outlets",
+        "Luxury fashion and design",
+        "Farmers markets",
+        "Used car lots"
+      ],
+      "answerIndex": 1,
+      "explanation": "It's a hub of luxury flagships, design showrooms, galleries and dining.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Design_District"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "Which arts neighborhood, known for its murals, sits just south of the Design District?",
+      "choices": [
+        "Wynwood",
+        "Little Havana",
+        "Coconut Grove",
+        "Brickell"
+      ],
+      "answerIndex": 0,
+      "explanation": "The artsy Wynwood neighborhood borders the district to the south.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Design_District"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "Which Buckminster Fuller geodesic sculpture stands in the district's Palm Court?",
+      "choices": [
+        "Spaceship Earth",
+        "Biosphere Dome",
+        "Fly's Eye Dome",
+        "Climatron"
+      ],
+      "answerIndex": 2,
+      "explanation": "Fuller's Fly's Eye Dome is a centerpiece of the district's public art.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Design_District"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "Which developer is credited with reviving the Design District?",
+      "choices": [
+        "Jorge Pérez",
+        "Tony Goldman",
+        "Stephen Ross",
+        "Craig Robins"
+      ],
+      "answerIndex": 3,
+      "explanation": "Craig Robins of Dacra bought run-down buildings and drew designers in.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Design_District"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "Before development, the Design District's land was what kind of farm?",
+      "choices": [
+        "Citrus grove",
+        "Pineapple farm",
+        "Sugar plantation",
+        "Cattle ranch"
+      ],
+      "answerIndex": 1,
+      "explanation": "The area was once a pineapple farm owned by T.V. Moore.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Design_District"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "What's the historic name of the area where the Design District sits?",
+      "choices": [
+        "Coconut Grove",
+        "Overtown",
+        "Buena Vista",
+        "Brickell"
+      ],
+      "answerIndex": 2,
+      "explanation": "It was known as Buena Vista, still seen in the local post office's name.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Design_District"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "Zaha Hadid's sculpture Elastika is installed inside which building?",
+      "choices": [
+        "Moore Building",
+        "City View Garage",
+        "Museum Garage",
+        "ICA Miami"
+      ],
+      "answerIndex": 0,
+      "explanation": "Hadid's Elastika hangs in the historic Moore Building.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Design_District"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "Which luxury brand was first to open in the Design District, in 2009?",
+      "choices": [
+        "Louis Vuitton",
+        "Hermès",
+        "Dior",
+        "Christian Louboutin"
+      ],
+      "answerIndex": 3,
+      "explanation": "Christian Louboutin opened first in 2009, starting the luxury era.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Design_District"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "The Hermès store here was its third U.S. flagship after New York and where?",
+      "choices": [
+        "Las Vegas",
+        "Beverly Hills",
+        "Chicago",
+        "San Francisco"
+      ],
+      "answerIndex": 1,
+      "explanation": "It followed Madison Avenue and Rodeo Drive in Beverly Hills.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Design_District"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "T.V. Moore built the Moore Building in the 1920s for what family business?",
+      "choices": [
+        "Pineapple cannery",
+        "Hardware store",
+        "Furniture store",
+        "Department store"
+      ],
+      "answerIndex": 2,
+      "explanation": "It housed his family furniture business, one of the first U.S. furniture-only stores.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Design_District"
+    }
+  ],
+  "espanola-way": [
+    {
+      "difficulty": 1,
+      "prompt": "Española Way was built to look like a village from which countries?",
+      "choices": [
+        "Japan and China",
+        "Spain and France",
+        "Norway and Sweden",
+        "England and Ireland"
+      ],
+      "answerIndex": 1,
+      "explanation": "It was modeled on coastal towns in Spain and France.",
+      "source": "https://mdpl.org/news/2023/05/espanola-way-miami-beachs-historic-mediterranean-plaza/"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "Española Way's buildings are known for stucco in what color?",
+      "choices": [
+        "Navy blue",
+        "Lime green",
+        "Peach",
+        "Jet black"
+      ],
+      "answerIndex": 2,
+      "explanation": "It's instantly recognizable for peach stucco buildings with striped shades.",
+      "source": "https://mdpl.org/news/2023/05/espanola-way-miami-beachs-historic-mediterranean-plaza/"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "What kind of street is Española Way's historic block today?",
+      "choices": [
+        "Buses only",
+        "Residents' cars only",
+        "Pedestrian-only",
+        "Bicycles only"
+      ],
+      "answerIndex": 2,
+      "explanation": "It's a pedestrian-only street lined with restaurants, shops and hotels.",
+      "source": "https://www.livingfla.com/2017/06/photos-grand-opening-el-paseo-hotel-espanola-ways-ribbon-cutting-ceremony-miami-beach/"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "Today, Española Way is known for late-night what?",
+      "choices": [
+        "Karaoke",
+        "Salsa dancing",
+        "Drag racing",
+        "Bingo"
+      ],
+      "answerIndex": 1,
+      "explanation": "The area is known for its late-night salsa dancing and Spanish flair.",
+      "source": "https://mdpl.org/news/2023/05/espanola-way-miami-beachs-historic-mediterranean-plaza/"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "What architectural style defines Española Way?",
+      "choices": [
+        "Mediterranean Revival",
+        "Art Deco",
+        "Miami Modern",
+        "Streamline Moderne"
+      ],
+      "answerIndex": 0,
+      "explanation": "It was designed in the Mediterranean Revival style, unlike nearby Deco.",
+      "source": "https://mdpl.org/news/2023/05/espanola-way-miami-beachs-historic-mediterranean-plaza/"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "What did developer N.B.T. Roney envision Española Way becoming?",
+      "choices": [
+        "A casino district",
+        "An artists' colony",
+        "A fishing village",
+        "A college campus"
+      ],
+      "answerIndex": 1,
+      "explanation": "Roney pictured it as a colony where artists could gather.",
+      "source": "https://mdpl.org/news/2023/05/espanola-way-miami-beachs-historic-mediterranean-plaza/"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "In the 1920s, which of these lined Española Way?",
+      "choices": [
+        "Gas stations",
+        "Bowling alleys",
+        "Cigar factories",
+        "Tea houses"
+      ],
+      "answerIndex": 3,
+      "explanation": "Its 1920s shops included antique stores, bookstores, furniture stores and tea houses.",
+      "source": "https://mdpl.org/news/2023/05/espanola-way-miami-beachs-historic-mediterranean-plaza/"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "Backers wanted an artists' hangout like which New York neighborhood?",
+      "choices": [
+        "Greenwich Village",
+        "Harlem",
+        "Coney Island",
+        "Wall Street"
+      ],
+      "answerIndex": 0,
+      "explanation": "Former New Yorkers wanted a place for artists like Greenwich Village or Paris's artists' quarter.",
+      "source": "https://mdpl.org/news/2023/05/espanola-way-miami-beachs-historic-mediterranean-plaza/"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "Which Spanish coastal town was one of the village's models?",
+      "choices": [
+        "Marbella",
+        "San Sebastián",
+        "Cádiz",
+        "Valencia"
+      ],
+      "answerIndex": 1,
+      "explanation": "Taylor modeled it on San Sebastián, Fuenterrabía, Biarritz and Cannes.",
+      "source": "https://mdpl.org/news/2023/05/espanola-way-miami-beachs-historic-mediterranean-plaza/"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "What was the street known as when Francis F. Whitman built it in 1922?",
+      "choices": [
+        "Whitman's Spanish Colony",
+        "Little Seville",
+        "Roney Plaza Arcade",
+        "Casa Española Court"
+      ],
+      "answerIndex": 0,
+      "explanation": "Whitman's 1922 development was called Whitman's Spanish Colony.",
+      "source": "https://mdpl.org/news/2023/05/espanola-way-miami-beachs-historic-mediterranean-plaza/"
+    }
+  ],
+  "freedom-tower": [
+    {
+      "difficulty": 1,
+      "prompt": "Miami's Freedom Tower is a symbol for which community of exiles?",
+      "choices": [
+        "Haitian",
+        "Cuban",
+        "Venezuelan",
+        "Nicaraguan"
+      ],
+      "answerIndex": 1,
+      "explanation": "It processed Cubans fleeing after the 1959 Cuban Revolution.",
+      "source": "https://en.wikipedia.org/wiki/Freedom_Tower_(Miami)"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "Which major Miami street is the Freedom Tower on?",
+      "choices": [
+        "Ocean Drive",
+        "Calle Ocho",
+        "Brickell Avenue",
+        "Biscayne Boulevard"
+      ],
+      "answerIndex": 3,
+      "explanation": "The tower stands at 600 Biscayne Boulevard.",
+      "source": "https://en.wikipedia.org/wiki/Freedom_Tower_(Miami)"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "Which school's campus is the Freedom Tower part of?",
+      "choices": [
+        "Miami Dade College",
+        "University of Miami",
+        "FIU",
+        "Barry University"
+      ],
+      "answerIndex": 0,
+      "explanation": "It sits on Miami Dade College's Wolfson Campus after being donated.",
+      "source": "https://en.wikipedia.org/wiki/Freedom_Tower_(Miami)"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "The tower was built in 1925 as headquarters for which newspaper?",
+      "choices": [
+        "Miami Herald",
+        "Sun-Sentinel",
+        "The Miami News",
+        "El Nuevo Herald"
+      ],
+      "answerIndex": 2,
+      "explanation": "It was built as the home and printing plant of The Miami News.",
+      "source": "https://en.wikipedia.org/wiki/Freedom_Tower_(Miami)"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "Which Spanish landmark inspired the Freedom Tower's design?",
+      "choices": [
+        "The Alhambra",
+        "The Giralda in Seville",
+        "Sagrada Família",
+        "Royal Palace of Madrid"
+      ],
+      "answerIndex": 1,
+      "explanation": "Its tower borrows design elements from the Giralda in Seville.",
+      "source": "https://en.wikipedia.org/wiki/Freedom_Tower_(Miami)"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "Which Cuban singer was memorialized here in 2003 by 200,000+ mourners?",
+      "choices": [
+        "Gloria Estefan",
+        "La Lupe",
+        "Olga Guillot",
+        "Celia Cruz"
+      ],
+      "answerIndex": 3,
+      "explanation": "Over 200,000 people came to honor Celia Cruz at the tower.",
+      "source": "https://en.wikipedia.org/wiki/Freedom_Tower_(Miami)"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "What did Cuban refugees nickname the tower's assistance center?",
+      "choices": [
+        "La Esperanza",
+        "Casa Libre",
+        "El Refugio",
+        "El Faro"
+      ],
+      "answerIndex": 2,
+      "explanation": "The Cuban Refugee Center there was known as El Refugio.",
+      "source": "https://www.nps.gov/places/freedom-tower.htm"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "In 2015, which senator announced a presidential run at the Freedom Tower?",
+      "choices": [
+        "Ted Cruz",
+        "Jeb Bush",
+        "Rand Paul",
+        "Marco Rubio"
+      ],
+      "answerIndex": 3,
+      "explanation": "Marco Rubio chose the tower, a beacon of freedom for Cuban-Americans, for his 2015 launch.",
+      "source": "https://en.wikipedia.org/wiki/Freedom_Tower_(Miami)"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "How tall is the Freedom Tower's cupola-topped tower?",
+      "choices": [
+        "225 feet",
+        "255 feet",
+        "285 feet",
+        "310 feet"
+      ],
+      "answerIndex": 1,
+      "explanation": "Its cupola sits on a 255-foot (78 m) tower.",
+      "source": "https://en.wikipedia.org/wiki/Freedom_Tower_(Miami)"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "Whose poem is at the center of the tower's New World Mural 1513?",
+      "choices": [
+        "José Martí",
+        "Walt Whitman",
+        "Robert Frost",
+        "Edwin Markham"
+      ],
+      "answerIndex": 3,
+      "explanation": "The mural's center poem is by Edwin Markham.",
+      "source": "https://en.wikipedia.org/wiki/Freedom_Tower_(Miami)"
+    }
+  ],
+  "frost-museum-of-science": [
+    {
+      "difficulty": 1,
+      "prompt": "Which predators can you see swimming in Frost Science's big aquarium?",
+      "choices": [
+        "Polar bears",
+        "Sharks",
+        "Orcas",
+        "Seals"
+      ],
+      "answerIndex": 1,
+      "explanation": "Its Gulf Stream Aquarium holds creatures like hammerhead sharks, devil rays and mahi-mahi.",
+      "source": "https://en.wikipedia.org/wiki/Phillip_and_Patricia_Frost_Museum_of_Science"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "Frost Science's rooftop exhibit teaches visitors about what?",
+      "choices": [
+        "Solar power",
+        "Bird migration",
+        "Weather balloons",
+        "Rain forests"
+      ],
+      "answerIndex": 0,
+      "explanation": "The rooftop exhibit shows different ways to use solar power and the sun's energy.",
+      "source": "https://en.wikipedia.org/wiki/Phillip_and_Patricia_Frost_Museum_of_Science"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "What's the name of Frost Science's domed theater for star shows?",
+      "choices": [
+        "Frost Planetarium",
+        "Biscayne Dome",
+        "Star Theater Miami",
+        "Gulf Stream Dome"
+      ],
+      "answerIndex": 0,
+      "explanation": "The Frost Planetarium is a 250-seat full-dome theater.",
+      "source": "https://en.wikipedia.org/wiki/Phillip_and_Patricia_Frost_Museum_of_Science"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "Frost Science's downtown building came from the New York studio of which global firm?",
+      "choices": [
+        "Arquitectonica",
+        "Zaha Hadid Architects",
+        "Grimshaw Architects",
+        "Herzog & de Meuron"
+      ],
+      "answerIndex": 2,
+      "explanation": "Grimshaw Architects designed it with local firm Rodriguez & Quiroga Architects.",
+      "source": "https://en.wikipedia.org/wiki/Phillip_and_Patricia_Frost_Museum_of_Science"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "In what year did the new downtown Frost Science building open?",
+      "choices": [
+        "2015",
+        "2017",
+        "2019",
+        "2012"
+      ],
+      "answerIndex": 1,
+      "explanation": "The new $305 million museum opened on May 8, 2017.",
+      "source": "https://en.wikipedia.org/wiki/Phillip_and_Patricia_Frost_Museum_of_Science"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "Before moving downtown, the museum sat in Coconut Grove across from which estate?",
+      "choices": [
+        "Vizcaya Museum and Gardens",
+        "Deering Estate",
+        "The Barnacle",
+        "Villa Woodbine"
+      ],
+      "answerIndex": 0,
+      "explanation": "Its Coconut Grove home, opened in 1960, was across from Vizcaya Museum and Gardens.",
+      "source": "https://en.wikipedia.org/wiki/Phillip_and_Patricia_Frost_Museum_of_Science"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "Where did the old planetarium's rare Spitz projector go after 2015?",
+      "choices": [
+        "Kennedy Space Center",
+        "The Smithsonian",
+        "HistoryMiami Museum",
+        "Vizcaya"
+      ],
+      "answerIndex": 2,
+      "explanation": "The dismantled Spitz projector went on permanent display at HistoryMiami downtown.",
+      "source": "https://en.wikipedia.org/wiki/Phillip_and_Patricia_Frost_Museum_of_Science"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "Which volunteer women's group started the museum in 1950?",
+      "choices": [
+        "Girl Scouts",
+        "League of Women Voters",
+        "Garden Club of America",
+        "Junior League of Miami"
+      ],
+      "answerIndex": 3,
+      "explanation": "The Junior League of Miami opened it in 1950 as the Junior Museum of Miami.",
+      "source": "https://en.wikipedia.org/wiki/Phillip_and_Patricia_Frost_Museum_of_Science"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "About how many gallons does the aquarium's main Gulf Stream tank hold?",
+      "choices": [
+        "500,000",
+        "250,000",
+        "750,000",
+        "1,000,000"
+      ],
+      "answerIndex": 0,
+      "explanation": "The Gulf Stream tank holds 500,000 US gallons of water.",
+      "source": "https://en.wikipedia.org/wiki/Phillip_and_Patricia_Frost_Museum_of_Science"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "How wide is the oculus lens that lets visitors look up into the Gulf Stream tank?",
+      "choices": [
+        "12 feet",
+        "31 feet",
+        "20 feet",
+        "45 feet"
+      ],
+      "answerIndex": 1,
+      "explanation": "The tank's oculus lens is 31 feet (9.4 m) in diameter.",
+      "source": "https://en.wikipedia.org/wiki/Phillip_and_Patricia_Frost_Museum_of_Science"
+    }
+  ],
+  "south-pointe-park-and-pier": [
+    {
+      "difficulty": 1,
+      "prompt": "South Pointe Park sits at the southern tip of which Miami Beach neighborhood?",
+      "choices": [
+        "Key Biscayne",
+        "South Beach",
+        "Coconut Grove",
+        "Brickell"
+      ],
+      "answerIndex": 1,
+      "explanation": "The park is at the southernmost point of South Beach in Miami Beach.",
+      "source": "https://en.wikipedia.org/wiki/South_Pointe_Park"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "Which giant vessels do visitors love to watch sail past South Pointe?",
+      "choices": [
+        "Cruise ships",
+        "Aircraft carriers",
+        "Tall ships",
+        "Oil tankers"
+      ],
+      "answerIndex": 0,
+      "explanation": "Cruise ships heading to and from PortMiami pass right by the pier.",
+      "source": "https://www.nbcmiami.com/news/local/new-48-million-south-pointe-park-pier-opens-in-miami-beach/63916/"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "Which shipping channel borders South Pointe Park to the south?",
+      "choices": [
+        "Haulover Inlet",
+        "Bear Cut",
+        "Government Cut",
+        "Norris Cut"
+      ],
+      "answerIndex": 2,
+      "explanation": "South Pointe borders Government Cut to the south.",
+      "source": "https://en.wikipedia.org/wiki/South_Pointe_Park"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "The 2009 renovation added a children's playground with what theme?",
+      "choices": [
+        "Jungle",
+        "Outer space",
+        "Ocean",
+        "Dinosaur"
+      ],
+      "answerIndex": 2,
+      "explanation": "The redesign included an ocean-themed children's playground.",
+      "source": "https://en.wikipedia.org/wiki/South_Pointe_Park"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "About how long is the South Pointe Park Pier that opened in 2014?",
+      "choices": [
+        "150 feet",
+        "450 feet",
+        "900 feet",
+        "1,200 feet"
+      ],
+      "answerIndex": 1,
+      "explanation": "The replacement pier stretches about 450 feet over the water.",
+      "source": "https://www.nbcmiami.com/news/local/new-48-million-south-pointe-park-pier-opens-in-miami-beach/63916/"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "What material lines the park's wide walkways added in the 2009 renovation?",
+      "choices": [
+        "Red brick",
+        "Florida limestone",
+        "Recycled rubber",
+        "Granite cobbles"
+      ],
+      "answerIndex": 1,
+      "explanation": "The renovation added 20-foot-wide walkways lined with Florida limestone.",
+      "source": "https://en.wikipedia.org/wiki/South_Pointe_Park"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "The 2014 pier's front gate is designed in which style?",
+      "choices": [
+        "Gothic",
+        "Victorian",
+        "Bauhaus",
+        "Art Deco"
+      ],
+      "answerIndex": 3,
+      "explanation": "Its front gate has an Art Deco style like no other pier.",
+      "source": "https://www.nbcmiami.com/news/local/new-48-million-south-pointe-park-pier-opens-in-miami-beach/63916/"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "Which of these stood on the South Pointe site before the park was built?",
+      "choices": [
+        "A railroad depot",
+        "A seaplane terminal",
+        "A cigar factory",
+        "Police horse stables"
+      ],
+      "answerIndex": 3,
+      "explanation": "The site held police horse stables, a police intelligence unit and harbor pilots.",
+      "source": "https://en.wikipedia.org/wiki/South_Pointe_Park"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "The park's original 1985 design included two wooden what?",
+      "choices": [
+        "Observation towers",
+        "Lifeguard piers",
+        "Footbridges",
+        "Bandstands"
+      ],
+      "answerIndex": 0,
+      "explanation": "Initial features included an amphitheater, two wooden observation towers and picnic pavilions.",
+      "source": "https://en.wikipedia.org/wiki/South_Pointe_Park"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "How long was the wooden boardwalk in South Pointe Park's original 1985 design?",
+      "choices": [
+        "250 feet",
+        "800 feet",
+        "522 feet",
+        "1,040 feet"
+      ],
+      "answerIndex": 2,
+      "explanation": "The original park included a 522-foot (159 m) wooden boardwalk.",
+      "source": "https://en.wikipedia.org/wiki/South_Pointe_Park"
+    }
+  ],
+  "kaseya-center": [
+    {
+      "difficulty": 1,
+      "prompt": "Which NBA team plays its home games at this downtown arena?",
+      "choices": [
+        "Orlando Magic",
+        "Miami Heat",
+        "Tampa Bay Lightning",
+        "Florida Panthers"
+      ],
+      "answerIndex": 1,
+      "explanation": "The Miami Heat have played here since 2000.",
+      "source": "https://en.wikipedia.org/wiki/Kaseya_Center"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "Which airline's name did this arena carry when it first opened?",
+      "choices": [
+        "Delta",
+        "United",
+        "American Airlines",
+        "Eastern"
+      ],
+      "answerIndex": 2,
+      "explanation": "It opened as American Airlines Arena and kept that name until 2021.",
+      "source": "https://en.wikipedia.org/wiki/Kaseya_Center"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "The arena's basketball court is named for which Heat figure?",
+      "choices": [
+        "Dwyane Wade",
+        "Alonzo Mourning",
+        "Pat Riley",
+        "Udonis Haslem"
+      ],
+      "answerIndex": 2,
+      "explanation": "The official court name is the Pat Riley Court at Kaseya Center.",
+      "source": "https://en.wikipedia.org/wiki/Kaseya_Center"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "What's the name of the large theater built inside the arena complex?",
+      "choices": [
+        "The Waterfront Theater",
+        "The Bayside Stage",
+        "Biscayne Playhouse",
+        "Heat Hall"
+      ],
+      "answerIndex": 0,
+      "explanation": "The Waterfront Theater, Florida's largest indoor theater, seats 3,000 to 5,800.",
+      "source": "https://en.wikipedia.org/wiki/Kaseya_Center"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "What was painted atop the arena's roof during its American Airlines years?",
+      "choices": [
+        "A Heat logo",
+        "A giant aircraft",
+        "A Miami flag",
+        "A huge flamingo"
+      ],
+      "answerIndex": 1,
+      "explanation": "A giant aircraft with the airline's logo was painted on the roof.",
+      "source": "https://en.wikipedia.org/wiki/Kaseya_Center"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "Where did the Heat play before moving into this arena?",
+      "choices": [
+        "Orange Bowl",
+        "James L. Knight Center",
+        "Miami Arena",
+        "Watsco Center"
+      ],
+      "answerIndex": 2,
+      "explanation": "The Heat played at Miami Arena before relocating here.",
+      "source": "https://en.wikipedia.org/wiki/Kaseya_Center"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "Who performed the arena's inaugural concert on December 31, 1999?",
+      "choices": [
+        "Gloria Estefan",
+        "Celine Dion",
+        "Ricky Martin",
+        "Shakira"
+      ],
+      "answerIndex": 0,
+      "explanation": "Gloria Estefan opened the arena with a New Year's Eve concert.",
+      "source": "https://en.wikipedia.org/wiki/Kaseya_Center"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "Which team did the Heat beat in their first game here in January 2000?",
+      "choices": [
+        "New York Knicks",
+        "Chicago Bulls",
+        "Indiana Pacers",
+        "Orlando Magic"
+      ],
+      "answerIndex": 3,
+      "explanation": "The Heat beat the Orlando Magic 111-103 on January 2, 2000.",
+      "source": "https://en.wikipedia.org/wiki/Kaseya_Center"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "Christopher Janney's color-changing scoreboard draws on the forms of what sea creature?",
+      "choices": [
+        "Octopuses",
+        "Jellyfish",
+        "Seahorses",
+        "Anemones"
+      ],
+      "answerIndex": 3,
+      "explanation": "Installed in 1998, the scoreboard draws on underwater anemone forms and changes color.",
+      "source": "https://en.wikipedia.org/wiki/Kaseya_Center"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "Which WNBA team shared the arena with the Heat from 2000 to 2002?",
+      "choices": [
+        "Miami Breeze",
+        "Miami Sol",
+        "South Beach Waves",
+        "Orlando Miracle"
+      ],
+      "answerIndex": 1,
+      "explanation": "The WNBA's Miami Sol played here from 2000 to 2002.",
+      "source": "https://en.wikipedia.org/wiki/Kaseya_Center"
+    }
+  ],
+  "loandepot-park": [
+    {
+      "difficulty": 1,
+      "prompt": "loanDepot park's home team is named after what kind of fish?",
+      "choices": [
+        "Tarpon",
+        "Barracuda",
+        "Snapper",
+        "Marlin"
+      ],
+      "answerIndex": 3,
+      "explanation": "It's the home ballpark of MLB's Miami Marlins.",
+      "source": "https://en.wikipedia.org/wiki/LoanDepot_Park"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "Which Miami neighborhood is loanDepot park in?",
+      "choices": [
+        "Little Havana",
+        "Wynwood",
+        "Little Haiti",
+        "Brickell"
+      ],
+      "answerIndex": 0,
+      "explanation": "The ballpark is in Little Havana, about 2 miles west of downtown.",
+      "source": "https://en.wikipedia.org/wiki/LoanDepot_Park"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "What kind of roof does loanDepot park have?",
+      "choices": [
+        "Fixed dome",
+        "Air-supported fabric",
+        "Retractable",
+        "No roof at all"
+      ],
+      "answerIndex": 2,
+      "explanation": "It has a retractable roof made with 8,300 tons of steel.",
+      "source": "https://en.wikipedia.org/wiki/LoanDepot_Park"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "Which stadium was demolished to make room for the ballpark?",
+      "choices": [
+        "Miami Arena",
+        "Joe Robbie Stadium",
+        "Bobby Maduro Stadium",
+        "The Orange Bowl"
+      ],
+      "answerIndex": 3,
+      "explanation": "The ballpark was built on the site of the demolished Miami Orange Bowl.",
+      "source": "https://en.wikipedia.org/wiki/LoanDepot_Park"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "From 2012 to 2020, what formed the ballpark's home plate backstop?",
+      "choices": [
+        "Mirrored glass",
+        "Aquariums",
+        "Video screens",
+        "Hedges"
+      ],
+      "answerIndex": 1,
+      "explanation": "Two bulletproof fish tanks sat behind home plate until they were removed after 2020.",
+      "source": "https://en.wikipedia.org/wiki/LoanDepot_Park"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "The home run sculpture outside the park goes off daily at 3:05 p.m. Why that time?",
+      "choices": [
+        "A Marlins jersey number",
+        "The team's founding date",
+        "Miami's area code",
+        "A first pitch time"
+      ],
+      "answerIndex": 2,
+      "explanation": "It activates every day at 3:05 p.m. in honor of Miami's 305 area code.",
+      "source": "https://en.wikipedia.org/wiki/LoanDepot_Park"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "Who threw the ceremonial first pitch at the ballpark's 2012 regular-season opener?",
+      "choices": [
+        "Dan Marino",
+        "Pelé",
+        "Muhammad Ali",
+        "Gloria Estefan"
+      ],
+      "answerIndex": 2,
+      "explanation": "Muhammad Ali delivered the ceremonial first pitch on opening night.",
+      "source": "https://en.wikipedia.org/wiki/LoanDepot_Park"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "What nickname did Miami Herald readers pick for the home run sculpture?",
+      "choices": [
+        "The Marlinator",
+        "Fish Fountain",
+        "The Splash Tower",
+        "Big Teal"
+      ],
+      "answerIndex": 0,
+      "explanation": "The piece is officially unnamed; a Herald reader contest crowned \"the Marlinator.\"",
+      "source": "https://en.wikipedia.org/wiki/LoanDepot_Park"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "Which team did the Marlins face in the ballpark's first regular-season game?",
+      "choices": [
+        "St. Louis Cardinals",
+        "New York Mets",
+        "Atlanta Braves",
+        "Cincinnati Reds"
+      ],
+      "answerIndex": 0,
+      "explanation": "The Marlins hosted the St. Louis Cardinals on April 4, 2012.",
+      "source": "https://en.wikipedia.org/wiki/LoanDepot_Park"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "The ballpark was the first retractable-roof stadium to earn which green rating?",
+      "choices": [
+        "LEED Silver",
+        "LEED Platinum",
+        "LEED Gold",
+        "Green Globes"
+      ],
+      "answerIndex": 2,
+      "explanation": "In May 2012 it became the first retractable-roof stadium with LEED Gold.",
+      "source": "https://en.wikipedia.org/wiki/LoanDepot_Park"
+    }
+  ],
+  "bayfront-park": [
+    {
+      "difficulty": 1,
+      "prompt": "Which electronic music festival is held at Bayfront Park?",
+      "choices": [
+        "Coachella",
+        "Lollapalooza",
+        "Ultra Music Festival",
+        "Bonnaroo"
+      ],
+      "answerIndex": 2,
+      "explanation": "Ultra Music Festival is staged at Bayfront Park.",
+      "source": "https://en.wikipedia.org/wiki/Bayfront_Park"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "Bayfront Park hosts Miami's official party for which night?",
+      "choices": [
+        "Halloween",
+        "New Year's Eve",
+        "Mardi Gras",
+        "Thanksgiving Eve"
+      ],
+      "answerIndex": 1,
+      "explanation": "The park hosts the city's official New Year's Eve party, drawing over 70,000 people.",
+      "source": "https://en.wikipedia.org/wiki/Bayfront_Park"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "Bayfront Park's big fountain is named for which Florida political couple?",
+      "choices": [
+        "Bob and Adele Graham",
+        "Claude and Mildred Pepper",
+        "Dante and Mary Fascell",
+        "Lawton and Rhea Chiles"
+      ],
+      "answerIndex": 1,
+      "explanation": "The fountain honors Claude and Mildred Pepper and opened in 1990.",
+      "source": "https://en.wikipedia.org/wiki/Bayfront_Park"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "Which artist reshaped Bayfront Park in a redesign that began in 1980?",
+      "choices": [
+        "Frank Gehry",
+        "Roberto Burle Marx",
+        "Alexander Calder",
+        "Isamu Noguchi"
+      ],
+      "answerIndex": 3,
+      "explanation": "Japanese-American artist and landscape architect Isamu Noguchi led the redesign.",
+      "source": "https://en.wikipedia.org/wiki/Bayfront_Park"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "The park's Challenger memorial is a 100-foot steel sculpture shaped like what?",
+      "choices": [
+        "A rocket",
+        "A double helix",
+        "A rising flame",
+        "A broken wing"
+      ],
+      "answerIndex": 1,
+      "explanation": "Noguchi's 100-foot Challenger memorial is a spiraling steel double helix.",
+      "source": "https://en.wikipedia.org/wiki/Bayfront_Park"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "The Torch of Friendship was rededicated in 1964 to the memory of which president?",
+      "choices": [
+        "John F. Kennedy",
+        "Franklin D. Roosevelt",
+        "Dwight D. Eisenhower",
+        "Harry S. Truman"
+      ],
+      "answerIndex": 0,
+      "explanation": "Built in 1960, the Torch of Friendship was rededicated to JFK in 1964.",
+      "source": "https://en.wikipedia.org/wiki/Bayfront_Park"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "In 1933, which big-city mayor was fatally shot at Bayfront Park during FDR's visit?",
+      "choices": [
+        "Fiorello La Guardia",
+        "James Curley",
+        "Anton Cermak",
+        "Frank Hague"
+      ],
+      "answerIndex": 2,
+      "explanation": "Chicago mayor Anton Cermak was shot by Giuseppe Zangara on Feb. 15, 1933.",
+      "source": "https://en.wikipedia.org/wiki/Bayfront_Park"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "Which community donated the park's bronze Christopher Columbus statue in 1952?",
+      "choices": [
+        "Spanish-American",
+        "Cuban-American",
+        "Portuguese-American",
+        "Italian-American"
+      ],
+      "answerIndex": 3,
+      "explanation": "Miami's Italian-American community gave the Columbus statue in 1952.",
+      "source": "https://en.wikipedia.org/wiki/Bayfront_Park"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "Which country-pop star filmed a CBS TV special at the park's amphitheater in 1999?",
+      "choices": [
+        "Faith Hill",
+        "Reba McEntire",
+        "LeAnn Rimes",
+        "Shania Twain"
+      ],
+      "answerIndex": 3,
+      "explanation": "Shania Twain played two shows here on her Come On Over Tour, filmed for CBS.",
+      "source": "https://en.wikipedia.org/wiki/Bayfront_Park"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "What's the total seating capacity of the park's main amphitheater?",
+      "choices": [
+        "4,000",
+        "7,328",
+        "10,000",
+        "15,000"
+      ],
+      "answerIndex": 2,
+      "explanation": "It seats 10,000: 2,672 fixed benches plus 7,328 on the lawn.",
+      "source": "https://en.wikipedia.org/wiki/Bayfront_Park"
+    }
+  ],
+  "the-biltmore-hotel": [
+    {
+      "difficulty": 1,
+      "prompt": "The Biltmore was built as the centerpiece of which planned Miami-area city?",
+      "choices": [
+        "Miami Beach",
+        "Coral Gables",
+        "Hialeah",
+        "Key Biscayne"
+      ],
+      "answerIndex": 1,
+      "explanation": "The Biltmore was built as the centerpiece of Coral Gables.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Biltmore_Hotel"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "Which future Tarzan actor once worked as a swim instructor at the Biltmore's pool?",
+      "choices": [
+        "Buster Crabbe",
+        "Lex Barker",
+        "Johnny Weissmuller",
+        "Ron Ely"
+      ],
+      "answerIndex": 2,
+      "explanation": "Johnny Weissmuller taught swimming at the Biltmore before playing Tarzan.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Biltmore_Hotel"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "At one time, the Biltmore's pool was said to be what?",
+      "choices": [
+        "Deepest pool",
+        "Oldest heated pool",
+        "First saltwater pool",
+        "Largest pool in the world"
+      ],
+      "answerIndex": 3,
+      "explanation": "At one time, the pool was the largest pool in the world.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Biltmore_Hotel"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "Which Coral Gables founder co-developed the Biltmore with John McEntee Bowman?",
+      "choices": [
+        "George Merrick",
+        "Carl Fisher",
+        "Henry Flagler",
+        "Addison Mizner"
+      ],
+      "answerIndex": 0,
+      "explanation": "George E. Merrick partnered with hotelier John McEntee Bowman to build it.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Biltmore_Hotel"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "The Biltmore's plans came from which New York architecture firm?",
+      "choices": [
+        "McKim, Mead & White",
+        "Carrère and Hastings",
+        "Schultze and Weaver",
+        "Kiehnel and Elliott"
+      ],
+      "answerIndex": 2,
+      "explanation": "The New York firm Schultze and Weaver designed the 1926 hotel.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Biltmore_Hotel"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "What did the Biltmore become during World War II?",
+      "choices": [
+        "A naval radio station",
+        "An army hospital",
+        "A POW camp",
+        "A pilot training school"
+      ],
+      "answerIndex": 1,
+      "explanation": "In 1942 it was turned into a 1,200-bed hospital, later Pratt General Hospital.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Biltmore_Hotel"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "The Biltmore's 1930s aquatic galas featured synchronized swimmers and what reptile act?",
+      "choices": [
+        "Snake charming",
+        "Turtle races",
+        "Alligator wrestling",
+        "Iguana races"
+      ],
+      "answerIndex": 2,
+      "explanation": "Up to 3,000 people watched synchronized swimmers, bathing beauties and alligator wrestling.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Biltmore_Hotel"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "Which president had a temporary White House office set up at the Biltmore?",
+      "choices": [
+        "Franklin D. Roosevelt",
+        "Harry S. Truman",
+        "Calvin Coolidge",
+        "Herbert Hoover"
+      ],
+      "answerIndex": 0,
+      "explanation": "FDR had a temporary White House office at the hotel when he vacationed in Miami.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Biltmore_Hotel"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "How tall was the Biltmore when it became Florida's tallest building in 1926?",
+      "choices": [
+        "215 feet",
+        "265 feet",
+        "315 feet",
+        "365 feet"
+      ],
+      "answerIndex": 2,
+      "explanation": "At 315 feet (96 m), it was the tallest building in Florida when finished.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Biltmore_Hotel"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "On what date did the Biltmore reopen as a hotel after decades as a hospital?",
+      "choices": [
+        "July 4, 1976",
+        "December 31, 1987",
+        "January 15, 1992",
+        "June 19, 1996"
+      ],
+      "answerIndex": 1,
+      "explanation": "After city-led restoration, the Biltmore reopened as a hotel on Dec. 31, 1987.",
+      "source": "https://biltmorehotel.com/portfolio-items/history-1983-1990/"
+    }
+  ],
+  "venetian-pool": [
+    {
+      "difficulty": 1,
+      "prompt": "What do visitors do at Coral Gables' Venetian Pool?",
+      "choices": [
+        "Ride roller coasters",
+        "Swim",
+        "Ice skate",
+        "Watch dolphins"
+      ],
+      "answerIndex": 1,
+      "explanation": "It's a historic public swimming pool built in 1924 in Coral Gables.",
+      "source": "https://en.wikipedia.org/wiki/Venetian_Pool"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "The Venetian Pool's style is meant to evoke which Italian city?",
+      "choices": [
+        "Rome",
+        "Florence",
+        "Venice",
+        "Naples"
+      ],
+      "answerIndex": 2,
+      "explanation": "Its Venetian-style bridge and mooring posts give it a Venice look.",
+      "source": "https://en.wikipedia.org/wiki/Venetian_Pool"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "What once stood above the pool's grand waterfall before being torn down?",
+      "choices": [
+        "A high diving platform",
+        "A bandstand",
+        "A lookout tower",
+        "A water slide"
+      ],
+      "answerIndex": 0,
+      "explanation": "A high diving platform was built above the grand waterfall and later removed.",
+      "source": "https://en.wikipedia.org/wiki/Venetian_Pool"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "What was the Venetian Pool site before it became a pool?",
+      "choices": [
+        "A cattle pasture",
+        "A limestone quarry",
+        "A citrus grove",
+        "A railroad yard"
+      ],
+      "answerIndex": 1,
+      "explanation": "The pool was carved out of an old limestone quarry.",
+      "source": "https://en.wikipedia.org/wiki/Venetian_Pool"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "Where does the Venetian Pool's fresh water come from?",
+      "choices": [
+        "Artesian wells",
+        "Biscayne Bay",
+        "City water mains",
+        "Rain cisterns"
+      ],
+      "answerIndex": 0,
+      "explanation": "The pool is fed with fresh water from artesian wells.",
+      "source": "https://en.wikipedia.org/wiki/Venetian_Pool"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "Early on, the pool was drained so which group could perform inside it?",
+      "choices": [
+        "A rodeo company",
+        "The Miami Symphony",
+        "A circus troupe",
+        "A boxing promoter"
+      ],
+      "answerIndex": 1,
+      "explanation": "The Miami Symphony played in the drained pool, using the old quarry's natural acoustics.",
+      "source": "https://en.wikipedia.org/wiki/Venetian_Pool"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "Architect Phineas Paist shared the pool's design with which artist?",
+      "choices": [
+        "Paul Chalfin",
+        "Romero Britto",
+        "A. Stirling Calder",
+        "Denman Fink"
+      ],
+      "answerIndex": 3,
+      "explanation": "Artist Denman Fink co-designed the pool with architect Phineas Paist.",
+      "source": "https://en.wikipedia.org/wiki/Venetian_Pool"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "What was the Venetian Pool originally called when it opened?",
+      "choices": [
+        "Coral Gables Lido",
+        "Merrick Plunge",
+        "Venetian Casino",
+        "Granada Baths"
+      ],
+      "answerIndex": 2,
+      "explanation": "It opened in 1924 under the name Venetian Casino.",
+      "source": "https://en.wikipedia.org/wiki/Venetian_Pool"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "Roughly how many gallons of fresh water flow through the Venetian Pool each day?",
+      "choices": [
+        "120,000",
+        "450,000",
+        "1.5 million",
+        "820,000"
+      ],
+      "answerIndex": 3,
+      "explanation": "About 820,000 US gallons of artesian well water move through it daily.",
+      "source": "https://en.wikipedia.org/wiki/Venetian_Pool"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "About how big was the abandoned limestone quarry the pool was carved from?",
+      "choices": [
+        "1 acre",
+        "4 acres",
+        "12 acres",
+        "25 acres"
+      ],
+      "answerIndex": 1,
+      "explanation": "It was created from a 4-acre limestone quarry abandoned in 1921.",
+      "source": "https://en.wikipedia.org/wiki/Venetian_Pool"
+    }
+  ],
+  "fairchild-tropical-botanic-garden": [
+    {
+      "difficulty": 1,
+      "prompt": "Fairchild's collections focus on plants from what kind of climate?",
+      "choices": [
+        "Desert",
+        "Arctic",
+        "Tropical",
+        "Alpine"
+      ],
+      "answerIndex": 2,
+      "explanation": "It's a botanic garden with extensive collections of rare tropical plants like palms and cycads.",
+      "source": "https://en.wikipedia.org/wiki/Fairchild_Tropical_Botanic_Garden"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "The garden's Wings of the Tropics exhibit showcases what?",
+      "choices": [
+        "Tropical birds",
+        "Exotic butterflies",
+        "Bats",
+        "Model airplanes"
+      ],
+      "answerIndex": 1,
+      "explanation": "Wings of the Tropics features exotic butterflies in a conservatory.",
+      "source": "https://en.wikipedia.org/wiki/Fairchild_Tropical_Botanic_Garden"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "Which glass artist has exhibited his work at Fairchild?",
+      "choices": [
+        "Jeff Koons",
+        "Louis Tiffany",
+        "Dale Chihuly",
+        "Andy Warhol"
+      ],
+      "answerIndex": 2,
+      "explanation": "Fairchild's art shows since 2003 have featured Dale Chihuly's glass.",
+      "source": "https://en.wikipedia.org/wiki/Fairchild_Tropical_Botanic_Garden"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "David Fairchild, the garden's namesake, was known as what?",
+      "choices": [
+        "A plant explorer",
+        "A railroad tycoon",
+        "A Miami mayor",
+        "A landscape painter"
+      ],
+      "answerIndex": 0,
+      "explanation": "David Fairchild was a plant explorer who brought over 75,000 plants to the US.",
+      "source": "https://en.wikipedia.org/wiki/Fairchild_Tropical_Botanic_Garden"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "Which accountant and plant collector founded Fairchild Tropical Botanic Garden?",
+      "choices": [
+        "George Merrick",
+        "Robert H. Montgomery",
+        "James Deering",
+        "Thomas Edison"
+      ],
+      "answerIndex": 1,
+      "explanation": "Robert H. Montgomery, an accountant and avid plant collector, founded it.",
+      "source": "https://en.wikipedia.org/wiki/Fairchild_Tropical_Botanic_Garden"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "Who laid out Fairchild's original landscape?",
+      "choices": [
+        "Isamu Noguchi",
+        "Frederick Law Olmsted",
+        "Roberto Burle Marx",
+        "William Lyman Phillips"
+      ],
+      "answerIndex": 3,
+      "explanation": "Harvard-trained William Lyman Phillips laid out the garden.",
+      "source": "https://en.wikipedia.org/wiki/Fairchild_Tropical_Botanic_Garden"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "Which major plant society moved its home to Fairchild in 2012?",
+      "choices": [
+        "American Rose Society",
+        "Cactus and Succulent Society",
+        "American Orchid Society",
+        "International Palm Society"
+      ],
+      "answerIndex": 2,
+      "explanation": "The American Orchid Society has been based at Fairchild since 2012.",
+      "source": "https://en.wikipedia.org/wiki/Fairchild_Tropical_Botanic_Garden"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "Fairchild holds the world's largest collection of tropical what?",
+      "choices": [
+        "Orchids",
+        "Ferns",
+        "Palms",
+        "Bamboo"
+      ],
+      "answerIndex": 3,
+      "explanation": "Its tropical bamboo collection, with 125 species, is the world's largest.",
+      "source": "https://en.wikipedia.org/wiki/Fairchild_Tropical_Botanic_Garden"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "Fairchild has one of the only US examples of which oddly named tree?",
+      "choices": [
+        "Cannonball tree",
+        "Sausage tree",
+        "Candle tree",
+        "Monkey puzzle tree"
+      ],
+      "answerIndex": 0,
+      "explanation": "The garden has one of the only cannonball trees in the United States.",
+      "source": "https://en.wikipedia.org/wiki/Fairchild_Tropical_Botanic_Garden"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "In what year did Fairchild first open to the public?",
+      "choices": [
+        "1926",
+        "1938",
+        "1946",
+        "1953"
+      ],
+      "answerIndex": 1,
+      "explanation": "Established in 1936, the garden opened to the public in 1938.",
+      "source": "https://fairchildgarden.org/mission-history/"
+    }
+  ],
+  "brickell-city-centre": [
+    {
+      "difficulty": 1,
+      "prompt": "Brickell City Centre's towers stand above what?",
+      "choices": [
+        "A sports arena",
+        "A shopping mall",
+        "A cruise terminal",
+        "A golf course"
+      ],
+      "answerIndex": 1,
+      "explanation": "Its towers sit over an interconnected five-story shopping mall in Brickell.",
+      "source": "https://en.wikipedia.org/wiki/Brickell_City_Centre"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "Which luxury department store anchors Brickell City Centre's shops?",
+      "choices": [
+        "Saks Fifth Avenue",
+        "Neiman Marcus",
+        "Nordstrom",
+        "Bloomingdale's"
+      ],
+      "answerIndex": 0,
+      "explanation": "The development includes a Saks Fifth Avenue department store.",
+      "source": "https://en.wikipedia.org/wiki/Brickell_City_Centre"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "Which free downtown transit system has a station tied into the complex?",
+      "choices": [
+        "Tri-Rail",
+        "Brightline",
+        "Metromover",
+        "Metrorail"
+      ],
+      "answerIndex": 2,
+      "explanation": "Swire renovated and integrated the Eighth Street Metromover station.",
+      "source": "https://en.wikipedia.org/wiki/Brickell_City_Centre"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "Two of the complex's towers are named Reach and what?",
+      "choices": [
+        "Peak",
+        "Crest",
+        "Summit",
+        "Rise"
+      ],
+      "answerIndex": 3,
+      "explanation": "Reach and Rise stand with a third high-rise above the five-story mall.",
+      "source": "https://en.wikipedia.org/wiki/Brickell_City_Centre"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "Developer Swire Properties is based in which city?",
+      "choices": [
+        "Hong Kong",
+        "Singapore",
+        "London",
+        "Tokyo"
+      ],
+      "answerIndex": 0,
+      "explanation": "Swire Properties Inc is the US arm of Hong Kong-based Swire Properties.",
+      "source": "https://en.wikipedia.org/wiki/Brickell_City_Centre"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "Why is an underground garage like the one here rare in South Florida?",
+      "choices": [
+        "Frequent earthquakes",
+        "Strict noise laws",
+        "Termite damage",
+        "Low elevation above sea level"
+      ],
+      "answerIndex": 3,
+      "explanation": "South Florida sits so low that sub-grade parking needs watertight walls.",
+      "source": "https://en.wikipedia.org/wiki/Brickell_City_Centre"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "The hotel here was the first North American location of which Swire brand?",
+      "choices": [
+        "The Upper House",
+        "EAST",
+        "Opposite House",
+        "Temple House"
+      ],
+      "answerIndex": 1,
+      "explanation": "The hotel flag went to EAST, Swire Hotels' first venture in North America.",
+      "source": "https://en.wikipedia.org/wiki/Brickell_City_Centre"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "In 2013 Swire bought 700 Brickell Ave, the former regional HQ of which bank?",
+      "choices": [
+        "Bank of America",
+        "Wells Fargo",
+        "Citibank",
+        "Northern Trust"
+      ],
+      "answerIndex": 3,
+      "explanation": "The 700 Brickell Avenue site was formerly Northern Trust Bank's regional HQ.",
+      "source": "https://en.wikipedia.org/wiki/Brickell_City_Centre"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "The Climate Ribbon over the mall is made of glass and what?",
+      "choices": [
+        "Solar panels",
+        "Copper sheets",
+        "Fabric sun-screening blades",
+        "Bamboo slats"
+      ],
+      "answerIndex": 2,
+      "explanation": "It's a continuous surface of glass and architectural fabric blades that shades and cools.",
+      "source": "https://www.hda-paris.com/project/climate-ribbon-tm-miami-usa/"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "About how many cars fit in the garage below the complex?",
+      "choices": [
+        "900",
+        "1,500",
+        "2,600",
+        "4,200"
+      ],
+      "answerIndex": 2,
+      "explanation": "Its sub-grade car park holds about 2,600 cars behind watertight slurry walls.",
+      "source": "https://en.wikipedia.org/wiki/Brickell_City_Centre"
+    }
+  ],
+  "matheson-hammock-park": [
+    {
+      "difficulty": 1,
+      "prompt": "Matheson Hammock's swimming pool is shaped like what?",
+      "choices": [
+        "A lagoon delta",
+        "A crescent dune",
+        "An atoll",
+        "A river oxbow"
+      ],
+      "answerIndex": 2,
+      "explanation": "The park is known for its man-made atoll pool.",
+      "source": "https://en.wikipedia.org/wiki/Matheson_Hammock_Park"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "What naturally fills Matheson Hammock's swimming pool?",
+      "choices": [
+        "Rainwater runoff",
+        "The tides",
+        "An underground spring",
+        "A city water main"
+      ],
+      "answerIndex": 1,
+      "explanation": "Its man-made pool floods naturally with the tides of adjacent Biscayne Bay.",
+      "source": "https://en.wikipedia.org/wiki/Matheson_Hammock_Park"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "Matheson Hammock wraps around the north and west ends of which garden?",
+      "choices": [
+        "Fairchild Tropical Botanic",
+        "Vizcaya Gardens",
+        "Montgomery Botanical",
+        "Miami Beach Botanical"
+      ],
+      "answerIndex": 0,
+      "explanation": "The park surrounds the north and western ends of Fairchild Tropical Botanic Garden.",
+      "source": "https://en.wikipedia.org/wiki/Matheson_Hammock_Park"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "Matheson Hammock holds which Miami-Dade County distinction?",
+      "choices": [
+        "First county beach",
+        "First county marina",
+        "First county zoo",
+        "First county park"
+      ],
+      "answerIndex": 3,
+      "explanation": "It opened as the first county park of Dade County.",
+      "source": "https://en.wikipedia.org/wiki/Matheson_Hammock_Park"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "Who gave the county the land that became Matheson Hammock Park?",
+      "choices": [
+        "Henry Flagler",
+        "Carl Fisher",
+        "William J. Matheson",
+        "Charles Deering"
+      ],
+      "answerIndex": 2,
+      "explanation": "William J. Matheson gifted the original land to the county.",
+      "source": "https://en.wikipedia.org/wiki/Matheson_Hammock_Park"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "In what year did Matheson Hammock Park open?",
+      "choices": [
+        "1916",
+        "1930",
+        "1941",
+        "1955"
+      ],
+      "answerIndex": 1,
+      "explanation": "Matheson Hammock opened to the public in 1930.",
+      "source": "https://en.wikipedia.org/wiki/Matheson_Hammock_Park"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "Which New Deal program built the park's coral stone walls and buildings?",
+      "choices": [
+        "Civilian Conservation Corps",
+        "Tennessee Valley Authority",
+        "Public Works of Art Project",
+        "National Youth Administration"
+      ],
+      "answerIndex": 0,
+      "explanation": "CCC crews arrived in 1936 and built the coral stone structures.",
+      "source": "https://en.wikipedia.org/wiki/Matheson_Hammock_Park"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "Which county parks director first ran Matheson Hammock?",
+      "choices": [
+        "Charles Crandon",
+        "A. D. Barnes",
+        "Ernest Coe",
+        "David Fairchild"
+      ],
+      "answerIndex": 1,
+      "explanation": "It was first administered by A. D. Barnes, the county's first director of public parks.",
+      "source": "https://en.wikipedia.org/wiki/Matheson_Hammock_Park"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "William J. Matheson made his fortune importing and making what?",
+      "choices": [
+        "Sponges and salt",
+        "Aniline dyes",
+        "Cigars and tobacco",
+        "Railroad steel"
+      ],
+      "answerIndex": 1,
+      "explanation": "Matheson was an early importer of aniline dyes and founded a dye company.",
+      "source": "https://en.wikipedia.org/wiki/William_John_Matheson"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "How many acres was Matheson's original 1930 gift to the county?",
+      "choices": [
+        "40 acres",
+        "160 acres",
+        "80 acres",
+        "630 acres"
+      ],
+      "answerIndex": 2,
+      "explanation": "His 80-acre gift later grew to about 630 acres with more donations.",
+      "source": "https://en.wikipedia.org/wiki/Matheson_Hammock_Park"
+    }
+  ],
+  "deering-estate": [
+    {
+      "difficulty": 1,
+      "prompt": "The Deering Estate was the Florida home of which industrialist?",
+      "choices": [
+        "Henry Ford",
+        "John Deere",
+        "Charles Deering",
+        "Henry Flagler"
+      ],
+      "answerIndex": 2,
+      "explanation": "It was Charles Deering's Florida home until he died there in 1927.",
+      "source": "https://en.wikipedia.org/wiki/Charles_Deering_Estate"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "Which 1980s TV series filmed at the Deering Estate several times?",
+      "choices": [
+        "Golden Girls",
+        "Miami Vice",
+        "Flipper",
+        "Dexter"
+      ],
+      "answerIndex": 1,
+      "explanation": "The house and grounds were featured several times in Miami Vice.",
+      "source": "https://en.wikipedia.org/wiki/Charles_Deering_Estate"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "The estate's two historic homes are the Richmond Cottage and the what?",
+      "choices": [
+        "Coral House",
+        "Bay House",
+        "Stone House",
+        "Palm House"
+      ],
+      "answerIndex": 2,
+      "explanation": "The estate's two buildings are the Richmond Cottage and the Stone House.",
+      "source": "https://en.wikipedia.org/wiki/Charles_Deering_Estate"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "Charles Deering's family company made what kind of products?",
+      "choices": [
+        "Farm machinery",
+        "Railroad cars",
+        "Steel beams",
+        "Canned food"
+      ],
+      "answerIndex": 0,
+      "explanation": "Deering Harvester merged with McCormick in 1902 to form farm-equipment maker International Harvester.",
+      "source": "https://en.wikipedia.org/wiki/Charles_Deering_Estate"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "Which 1992 hurricane flooded the estate with a surge over 16 feet?",
+      "choices": [
+        "Hurricane Andrew",
+        "Hurricane Wilma",
+        "Hurricane Irma",
+        "Hurricane Betsy"
+      ],
+      "answerIndex": 0,
+      "explanation": "Andrew's surge reached the second floors; restoration took seven years.",
+      "source": "https://en.wikipedia.org/wiki/Charles_Deering_Estate"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "Before Deering bought it, the Richmond Cottage operated as what?",
+      "choices": [
+        "A post office",
+        "A trading post",
+        "A hotel",
+        "A schoolhouse"
+      ],
+      "answerIndex": 2,
+      "explanation": "It was expanded into a 22-room hotel in 1900, billed as the most southerly.",
+      "source": "https://en.wikipedia.org/wiki/Charles_Deering_Estate"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "The Stone House's thick walls are made of what?",
+      "choices": [
+        "Granite blocks",
+        "Poured concrete",
+        "Adobe",
+        "Red brick"
+      ],
+      "answerIndex": 1,
+      "explanation": "The Stone House has 18-inch poured concrete walls and copper-clad, brass doors.",
+      "source": "https://en.wikipedia.org/wiki/Charles_Deering_Estate"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "Fearing fire after Chicago's 1871 blaze, Deering built the Stone House without what?",
+      "choices": [
+        "A stove",
+        "An elevator",
+        "Bookshelves",
+        "Bathrooms"
+      ],
+      "answerIndex": 0,
+      "explanation": "Cooking was done in the Richmond Cottage, so the Stone House had no stove.",
+      "source": "https://en.wikipedia.org/wiki/Charles_Deering_Estate"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "What was found hidden behind cabinetry during the Hurricane Andrew cleanup?",
+      "choices": [
+        "A secret staircase",
+        "A hidden vault",
+        "A buried chapel",
+        "A wine cellar"
+      ],
+      "answerIndex": 3,
+      "explanation": "The well-hidden wine cellar wasn't discovered until after Hurricane Andrew.",
+      "source": "https://en.wikipedia.org/wiki/Charles_Deering_Estate"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "In the 1860s Henry Perrine Jr. dug the burial mound hunting which pirate's treasure?",
+      "choices": [
+        "Blackbeard",
+        "Black Caesar",
+        "Jose Gaspar",
+        "Calico Jack"
+      ],
+      "answerIndex": 1,
+      "explanation": "He removed skulls from the mound while searching for Black Caesar's treasure.",
+      "source": "https://en.wikipedia.org/wiki/Charles_Deering_Estate"
+    }
+  ],
+  "institute-of-contemporary-art-miami": [
+    {
+      "difficulty": 1,
+      "prompt": "ICA Miami shows art from which era?",
+      "choices": [
+        "Ancient",
+        "Medieval",
+        "Contemporary",
+        "Renaissance"
+      ],
+      "answerIndex": 2,
+      "explanation": "ICA Miami is a contemporary art museum.",
+      "source": "https://en.wikipedia.org/wiki/Institute_of_Contemporary_Art_(Miami)"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "What outdoor space is part of ICA Miami's grounds?",
+      "choices": [
+        "A sculpture garden",
+        "A rooftop pool",
+        "A koi pond",
+        "A bamboo maze"
+      ],
+      "answerIndex": 0,
+      "explanation": "A sculpture garden sits behind the museum, below its rows of windows.",
+      "source": "https://en.wikipedia.org/wiki/Institute_of_Contemporary_Art_(Miami)"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "ICA Miami stands in which district known for luxury fashion?",
+      "choices": [
+        "Brickell",
+        "Design District",
+        "Little Haiti",
+        "Overtown"
+      ],
+      "answerIndex": 1,
+      "explanation": "The museum is located in the Miami Design District.",
+      "source": "https://en.wikipedia.org/wiki/Institute_of_Contemporary_Art_(Miami)"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "ICA Miami's architects conceived the building as what kind of box?",
+      "choices": [
+        "A music box",
+        "A jewelry box",
+        "A shipping container",
+        "A magic box"
+      ],
+      "answerIndex": 3,
+      "explanation": "Aranguren & Gallegos shaped it as a bright, geometric \"Magic Box.\"",
+      "source": "https://en.wikipedia.org/wiki/Institute_of_Contemporary_Art_(Miami)"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "Which philanthropist couple funded the museum's building?",
+      "choices": [
+        "Norman and Irma Braman",
+        "Jorge and Darlene Perez",
+        "Martin and Rosa Margulies",
+        "Don and Mera Rubell"
+      ],
+      "answerIndex": 0,
+      "explanation": "The building was funded by collectors Norman and Irma Braman.",
+      "source": "http://www.arangurengallegos.com/ag/portfolio_page/ica-museum/"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "Which artist has work in ICA Miami's sculpture garden?",
+      "choices": [
+        "Banksy",
+        "Romero Britto",
+        "Jeff Koons",
+        "Mark Handforth"
+      ],
+      "answerIndex": 3,
+      "explanation": "The garden holds works by Mark Handforth, Abigail DeVille, Allora and Calzadilla and Pedro Reyes.",
+      "source": "https://en.wikipedia.org/wiki/Institute_of_Contemporary_Art_(Miami)"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "The triangular openings in ICA's aluminum south facade evoke what force?",
+      "choices": [
+        "Ocean waves",
+        "Hurricane winds",
+        "Lightning strikes",
+        "Tectonic plates"
+      ],
+      "answerIndex": 1,
+      "explanation": "The architects say the fractured pattern evokes strong hurricane winds.",
+      "source": "http://www.arangurengallegos.com/ag/portfolio_page/ica-museum/"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "What was the name of ICA Miami's headline opening exhibition in 2017?",
+      "choices": [
+        "The Everywhere Studio",
+        "Magic City Now",
+        "Tropical Modern",
+        "The Open Box"
+      ],
+      "answerIndex": 0,
+      "explanation": "The Everywhere Studio showed 100+ works by 50+ artists at the opening.",
+      "source": "https://en.wikipedia.org/wiki/Institute_of_Contemporary_Art_(Miami)"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "In 2024 ICA Miami bought the neighboring space of which private collection?",
+      "choices": [
+        "Rubell Museum",
+        "De la Cruz Collection",
+        "Margulies Collection",
+        "CIFO"
+      ],
+      "answerIndex": 1,
+      "explanation": "In 2024 ICA bought the neighboring former De la Cruz Collection site.",
+      "source": "https://en.wikipedia.org/wiki/Institute_of_Contemporary_Art_(Miami)"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "ICA Miami grew out of which museum after a 2014 dispute?",
+      "choices": [
+        "Bass Museum",
+        "Lowe Art Museum",
+        "Perez Art Museum",
+        "MOCA North Miami"
+      ],
+      "answerIndex": 3,
+      "explanation": "Former MOCA North Miami trustees split from the city in 2014 and founded ICA.",
+      "source": "https://www.miaminewtimes.com/arts/moca-former-directors-settle-dispute-will-split-museum-assets-6498098"
+    }
+  ]
+}

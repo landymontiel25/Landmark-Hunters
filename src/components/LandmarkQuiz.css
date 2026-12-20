@@ -1,0 +1,354 @@
+/* A landmark's trivia quiz (LandmarkQuiz.jsx), full screen over the app.
+   Quiet base (docs/design-language.md): the page color, Inter, black text.
+   Gold only for progress (the bar) and the one main action (Play again).
+   Right and wrong use --success and --danger with dark ink, always with a
+   check or an X so color is never the only signal. */
+
+.lq {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  flex-direction: column;
+  background: var(--nl-bg, #ffffff);
+  color: var(--nl-text, #0a0a0a);
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  outline: none;
+}
+
+.lq-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px 8px 4px;
+}
+
+.lq-close {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.lq-head-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.lq-name {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lq-count,
+.lq-pts {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lq-pts {
+  flex-shrink: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.lq-progress {
+  height: 3px;
+  margin: 0 16px;
+  border-radius: 999px;
+  background: var(--nl-line, #ebebeb);
+  overflow: hidden;
+}
+
+.lq-progress-fill {
+  height: 100%;
+  background: var(--nui-gold, #c9971a);
+  transform-origin: left center;
+  transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.lq-body {
+  flex: 1;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 28px 16px 32px;
+  box-sizing: border-box;
+}
+
+/* Question swap: a quick fade up, 180 ms. */
+.lq-question {
+  animation: lq-in 180ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@keyframes lq-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.lq-prompt {
+  margin: 0 0 28px;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.lq-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lq-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 14px 20px;
+  border: 1px solid var(--nl-line, #ebebeb);
+  border-radius: 999px;
+  background: var(--nl-surface, #f5f5f5);
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 100ms ease-out;
+}
+
+.lq-choice:active {
+  transform: scale(0.97);
+}
+
+.lq-choice-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.lq-choice.is-right,
+.lq-choice.is-answer {
+  border-color: var(--success, #55c987);
+}
+
+.lq-choice.is-right {
+  background: var(--success, #55c987);
+  color: #0a0a0a;
+}
+
+.lq-choice.is-wrong {
+  border-color: var(--danger, #f06a6a);
+  background: var(--danger, #f06a6a);
+  color: #0a0a0a;
+}
+
+/* The right answer, shown quietly beside a wrong pick. */
+.lq-choice.is-answer {
+  border-width: 2px;
+  padding: 13px 19px;
+}
+.lq-choice.is-answer .lq-choice-icon {
+  color: var(--success, #55c987);
+}
+
+/* ---------- Summary ---------- */
+
+.lq-score {
+  margin: 0;
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.lq-points-line,
+.lq-best {
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.lq-points-line {
+  font-weight: 600;
+}
+
+.lq-save-error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.lq-save-error p {
+  margin: 0;
+}
+
+.lq-review {
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lq-review-row {
+  display: flex;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--nl-line, #ebebeb);
+}
+
+.lq-review-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: #0a0a0a;
+}
+.lq-review-row.is-right .lq-review-icon {
+  background: var(--success, #55c987);
+}
+.lq-review-row.is-wrong .lq-review-icon {
+  background: var(--danger, #f06a6a);
+}
+
+.lq-review-text {
+  min-width: 0;
+}
+
+.lq-review-text p {
+  margin: 0;
+}
+
+.lq-review-prompt {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.lq-review-answer,
+.lq-review-why {
+  margin-top: 4px !important;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.lq-review-why {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.lq-review-source {
+  display: inline-block;
+  margin-top: 4px;
+  color: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  text-decoration: underline;
+}
+
+.lq-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.lq-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 1px solid var(--nl-line, #ebebeb);
+  border-radius: 999px;
+  background: var(--nl-bg, #ffffff);
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.lq-actions .lq-btn {
+  min-height: 50px;
+}
+
+.lq-btn:active {
+  transform: scale(0.96);
+  transition-duration: 90ms;
+}
+
+.lq-btn-primary {
+  border: none;
+  background: var(--nui-gold, #c9971a);
+  color: var(--nui-gold-ink, #1a1300);
+}
+
+.lq-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lq-question {
+    animation: lq-fade 120ms linear both;
+  }
+  .lq-choice:active,
+  .lq-btn:active {
+    transform: none;
+  }
+  .lq-progress-fill {
+    transition: none;
+  }
+}
+
+@keyframes lq-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
