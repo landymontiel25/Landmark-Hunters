@@ -458,7 +458,7 @@
         "Aliens"
       ],
       "answerIndex": 3,
-      "explanation": "Police said the 'giant extraterrestrials' in the videos were just officers and their shadows.",
+      "explanation": "Police said the \"giant extraterrestrials\" in the videos were just officers and their shadows.",
       "source": "https://en.wikipedia.org/wiki/Bayside_Marketplace"
     },
     {
@@ -1229,16 +1229,16 @@
     },
     {
       "difficulty": 4,
-      "prompt": "The 2014 pier's front gate is designed in which style?",
+      "prompt": "The 2009 renovation added a children's playground with what theme?",
       "choices": [
-        "Gothic",
-        "Victorian",
-        "Bauhaus",
-        "Art Deco"
+        "Jungle",
+        "Outer space",
+        "Ocean",
+        "Dinosaur"
       ],
-      "answerIndex": 3,
-      "explanation": "Its front gate has an Art Deco style like no other pier.",
-      "source": "https://www.nbcmiami.com/news/local/new-48-million-south-pointe-park-pier-opens-in-miami-beach/63916/"
+      "answerIndex": 2,
+      "explanation": "The redesign included an ocean-themed children's playground.",
+      "source": "https://en.wikipedia.org/wiki/South_Pointe_Park"
     },
     {
       "difficulty": 5,
@@ -1268,16 +1268,16 @@
     },
     {
       "difficulty": 7,
-      "prompt": "The 2009 renovation added a children's playground with what theme?",
+      "prompt": "The 2014 pier's front gate is designed in which style?",
       "choices": [
-        "Jungle",
-        "Outer space",
-        "Ocean",
-        "Dinosaur"
+        "Gothic",
+        "Victorian",
+        "Bauhaus",
+        "Art Deco"
       ],
-      "answerIndex": 2,
-      "explanation": "The redesign included an ocean-themed children's playground.",
-      "source": "https://en.wikipedia.org/wiki/South_Pointe_Park"
+      "answerIndex": 3,
+      "explanation": "Its front gate has an Art Deco style like no other pier.",
+      "source": "https://www.nbcmiami.com/news/local/new-48-million-south-pointe-park-pier-opens-in-miami-beach/63916/"
     },
     {
       "difficulty": 8,
@@ -1594,7 +1594,7 @@
         "Bonnaroo"
       ],
       "answerIndex": 2,
-      "explanation": "Ultra Music Festival is staged at Bayfront Park, returning there in March 2022.",
+      "explanation": "Ultra Music Festival is staged at Bayfront Park.",
       "source": "https://en.wikipedia.org/wiki/Bayfront_Park"
     },
     {
@@ -2425,8 +2425,8 @@
         "Canned food"
       ],
       "answerIndex": 0,
-      "explanation": "Deering Harvester merged into farm-equipment maker International Harvester in 1902.",
-      "source": "https://en.wikipedia.org/wiki/International_Harvester"
+      "explanation": "Deering Harvester merged with McCormick in 1902 to form farm-equipment maker International Harvester.",
+      "source": "https://en.wikipedia.org/wiki/Charles_Deering_Estate"
     },
     {
       "difficulty": 5,
