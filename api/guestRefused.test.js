@@ -29,6 +29,7 @@ const ENDPOINTS = [
   ['photo-bonus', './photo-bonus.js', {}],
   ['community-photo-bonus', './community-photo-bonus.js', {}],
   ['landmark-bonus', './landmark-bonus.js', {}],
+  ['landmark-quiz', './landmark-quiz.js', {}],
   ['mission-answer (and its photo missions)', './mission-answer.js', {}],
   ['close-streak-day', './close-streak-day.js', {}],
   ['close-solo-streak-day', './close-solo-streak-day.js', {}],

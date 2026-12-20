@@ -328,6 +328,13 @@ service cloud.firestore {
       allow read: if request.auth != null && resource.data.userId == request.auth.uid;
       allow write: if false;
     }
+    // Landmark quiz best scores (api/_lib/landmarkQuiz.js):
+    // {uid}_{landmarkId}, written only by the server, which pays just the
+    // improvement over the stored best. The owner reads its own best.
+    match /landmark_quiz_scores/{id} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow write: if false;
+    }
     // City trivia (item 21, docs/trivia.md). The answer key,
     // trivia_answers/{cityId}, is uploaded with the Admin SDK
     // (scripts/trivia/upload-answers.mjs) and read only by

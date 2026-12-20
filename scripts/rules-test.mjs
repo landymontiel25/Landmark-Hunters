@@ -846,6 +846,15 @@ await t('the first-landmark bonus ledger is server-only; you can read your own',
   await assertFails(getDoc(doc(as('zed'), 'landmark_bonuses/hal_osm-w435585913')));
   await assertFails(setDoc(doc(as('zed'), 'landmark_bonuses/zed_osm-w435585913'), { userId: 'zed', landmarkId: 'osm-w435585913', points: 1000 }));
 });
+await t('landmark quiz best scores are server-only; you can read your own', async () => {
+  await seed((db) => setDoc(doc(db, 'landmark_quiz_scores/hal_p1'), { userId: 'hal', regionId: 'miami', landmarkId: 'p1', best: 75, lastScore: 40, runs: 2 }));
+  await assertSucceeds(getDoc(doc(as('hal'), 'landmark_quiz_scores/hal_p1')));
+  await assertFails(getDoc(doc(as('zed'), 'landmark_quiz_scores/hal_p1')));
+  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'landmark_quiz_scores/hal_p1')));
+  await assertFails(setDoc(doc(as('hal'), 'landmark_quiz_scores/hal_p2'), { userId: 'hal', regionId: 'miami', landmarkId: 'p2', best: 100 }));
+  await assertFails(updateDoc(doc(as('hal'), 'landmark_quiz_scores/hal_p1'), { best: 100 }));
+  await assertFails(deleteDoc(doc(as('hal'), 'landmark_quiz_scores/hal_p1')));
+});
 await t('a member can set the city and pin it; nothing else, and the pin must be true or false', async () => {
   await seed((db) => setDoc(doc(db, 'streaks/hal'), { mode: 'solo', memberIds: ['hal'], count: 5, best: 18, lastCompletedDay: null, cityId: 'villanova' }));
   await assertSucceeds(updateDoc(doc(as('hal'), 'streaks/hal'), { cityId: 'miami', cityPinned: true, updatedAt: serverTimestamp() }));
@@ -2861,6 +2870,7 @@ await seed(async (db) => {
   await setDoc(doc(db, 'itinerary_bonuses/victim_i1'), { userId: 'victim' });
   await setDoc(doc(db, 'landmark_bonuses/victim_l1'), { userId: 'victim' });
   await setDoc(doc(db, 'mission_answers/victim_p1'), { userId: 'victim' });
+  await setDoc(doc(db, 'landmark_quiz_scores/victim_p1'), { userId: 'victim' });
   await setDoc(doc(db, 'streak_day_payouts/victim_d1'), { userId: 'victim' });
   await setDoc(doc(db, 'referral_phones/h1'), { uid: 'victim' });
   await setDoc(doc(db, 'planning_events/e1'), { userId: 'victim' });
@@ -2898,6 +2908,7 @@ const ATTACK13_PRIVATE_PATHS = [
   'itinerary_bonuses/victim_i1',
   'landmark_bonuses/victim_l1',
   'mission_answers/victim_p1',
+  'landmark_quiz_scores/victim_p1',
   'streak_day_payouts/victim_d1',
   'referral_phones/h1',
   'planning_events/e1',
