@@ -25,6 +25,9 @@ function CrossIcon({ size = 20 }) {
   );
 }
 
+// What Tab can land on inside the dialog, in order.
+const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 // A landmark's ten-question quiz, full screen. Grading is local and instant
 // (the answers ship with the quiz data): a tap turns the answer green or
 // red at once, holds FEEDBACK_MS, and the next question is there. No
@@ -47,10 +50,20 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
   const [best, setBest] = useState(null);
 
   const dialogRef = useRef(null);
+  const promptRef = useRef(null);
   const summaryTitleRef = useRef(null);
   const timerRef = useRef(null);
-  // Taps during the flash are ignored.
+  // What choose() reads. The state above only draws the screen: a tap that
+  // lands after the flash timer fires but before React draws the next
+  // question would otherwise see the old question and answers.
+  const indexRef = useRef(0);
+  const answersRef = useRef([]);
+  const doneRef = useRef(false);
+  // Taps are ignored from a tap until the next question is on screen (the
+  // effect on [index, done] lets go once React has drawn it).
   const lockedRef = useRef(false);
+  // A run is sent once on its own; only Try again sends it again.
+  const submittedRef = useRef(false);
   // Each run's save answers only its own run (Play again starts a new one).
   const runRef = useRef(0);
   const closeRef = useRef(onClose);
@@ -73,17 +86,13 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // The new question (or the summary) is on screen: taps count again, and
+  // focus moves to its heading, since the answer buttons it was on are gone.
   useEffect(() => {
-    const onKey = (e) => {
-      if (e.key === 'Escape') closeRef.current?.();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, []);
-
-  useEffect(() => {
+    lockedRef.current = false;
     if (done) summaryTitleRef.current?.focus();
-  }, [done]);
+    else if (index > 0) promptRef.current?.focus();
+  }, [index, done]);
 
   const submit = useCallback(
     (runAnswers) => {
@@ -110,20 +119,26 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
   );
 
   const choose = (choiceIndex) => {
-    if (lockedRef.current || done) return;
+    if (lockedRef.current || doneRef.current) return;
     lockedRef.current = true;
-    const next = [...answers];
-    next[index] = choiceIndex;
+    const at = indexRef.current;
+    const next = [...answersRef.current];
+    next[at] = choiceIndex;
+    answersRef.current = next;
     setAnswers(next);
     setPicked(choiceIndex);
     timerRef.current = setTimeout(() => {
-      lockedRef.current = false;
       setPicked(null);
-      if (index + 1 >= questions.length) {
+      if (at + 1 >= questions.length) {
+        doneRef.current = true;
         setDone(true);
-        submit(next);
+        if (!submittedRef.current) {
+          submittedRef.current = true;
+          submit(next);
+        }
       } else {
-        setIndex(index + 1);
+        indexRef.current = at + 1;
+        setIndex(at + 1);
       }
     }, FEEDBACK_MS);
   };
@@ -131,7 +146,10 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
   const playAgain = () => {
     clearTimeout(timerRef.current);
     runRef.current += 1;
-    lockedRef.current = false;
+    indexRef.current = 0;
+    answersRef.current = [];
+    doneRef.current = false;
+    submittedRef.current = false;
     setIndex(0);
     setAnswers([]);
     setPicked(null);
@@ -147,6 +165,30 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
   // holds the button (a list card opens its page on click), so it stops here.
   const stop = (e) => e.stopPropagation();
 
+  // Escape closes, and Tab stays inside the dialog (it wraps at either end).
+  // Handled here, not on document: stopping the key here keeps it from
+  // reaching a document listener at all.
+  const onKeyDown = (e) => {
+    e.stopPropagation();
+    if (e.key === 'Escape') {
+      closeRef.current?.();
+      return;
+    }
+    if (e.key !== 'Tab' || !dialogRef.current) return;
+    const items = [...dialogRef.current.querySelectorAll(FOCUSABLE)];
+    if (items.length === 0) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    const active = document.activeElement;
+    if (e.shiftKey && (active === first || active === dialogRef.current)) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (active === last || active === dialogRef.current)) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+
   const total = questions.length;
   const runningPoints = answers.reduce((sum, a, i) => sum + (a === questions[i]?.answerIndex ? TRIVIA_POINTS[i] : 0), 0);
 
@@ -157,7 +199,9 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
     const right = answered && picked === q.answerIndex;
     body = (
       <div key={index} className="lq-question">
-        <h2 className="lq-prompt">{q.prompt}</h2>
+        <h2 ref={promptRef} tabIndex={-1} className="lq-prompt">
+          {q.prompt}
+        </h2>
         <div className="lq-choices">
           {q.choices.map((choice, i) => {
             let state = '';
@@ -169,9 +213,9 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
                 type="button"
                 className={`lq-choice ${state}`}
                 aria-disabled={answered || undefined}
-                onPointerDown={(e) => {
-                  if (e.button === 0) choose(i);
-                }}
+                // Click, not pointerdown: a scroll that starts on an answer
+                // mustn't pick it. Click still fires the moment a tap lifts,
+                // and :active shows the press until then.
                 onClick={() => choose(i)}
               >
                 <span className="lq-choice-text">{choice}</span>
@@ -184,6 +228,15 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
     );
   } else {
     const { score, results } = scoreAnswers(questions, answers);
+    // The best we know: the saved best, raised by this run once it's saved.
+    // Until a best is known (still loading, or a first run that couldn't
+    // save) it says nothing, or that this run isn't saved yet.
+    let bestLine = null;
+    if (canEarn) {
+      const known = save === 'saved' ? Math.max(best ?? 0, result?.best ?? 0, score) : best;
+      if (known != null) bestLine = `Best score: ${known}`;
+      else if (save === 'error') bestLine = 'Best score: not saved yet';
+    }
     let pointsLine = null;
     if (save === 'saving') pointsLine = <p className="lq-points-line">Saving your score...</p>;
     else if (save === 'signedOut') pointsLine = <p className="lq-points-line">Sign in to earn points</p>;
@@ -209,7 +262,7 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
           You scored {score} of {TRIVIA_MAX_POINTS}
         </h2>
         <div aria-live="polite">{pointsLine}</div>
-        {canEarn && best != null && <p className="lq-best">Best score: {best}</p>}
+        {bestLine && <p className="lq-best">{bestLine}</p>}
         <ol className="lq-review">
           {questions.map((q, i) => {
             const r = results[i];
@@ -258,7 +311,7 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
       tabIndex={-1}
       onClick={stop}
       onPointerDown={stop}
-      onKeyDown={stop}
+      onKeyDown={onKeyDown}
     >
       <div className="lq-head">
         <button type="button" className="lq-close" aria-label="Close trivia" onClick={() => onClose?.()}>

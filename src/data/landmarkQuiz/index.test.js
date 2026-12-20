@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { TRIVIA_LANDMARK_IDS, buildTriviaIndex, getTriviaQuiz, hasTriviaQuiz, validTriviaQuiz } from './index.js';
+import { REGION_QUIZZES, TRIVIA_LANDMARK_IDS, buildTriviaIndex, getTriviaQuiz, hasTriviaQuiz, validTriviaQuiz } from './index.js';
+import { TRIVIA_REGION_FILES, buildTriviaRegionIndex } from './build.js';
 
 const question = (i) => ({
   prompt: `Question ${i + 1}?`,
@@ -40,7 +41,22 @@ describe('buildTriviaIndex', () => {
   });
 });
 
+describe('buildTriviaRegionIndex', () => {
+  it('notes the region of the file that wins each landmark', () => {
+    const { quizzes, regions } = buildTriviaRegionIndex([
+      ['miami', { 'good-one': goodQuiz(), 'broken-one': withQuestion(0, { answerIndex: -1 }) }],
+      ['philly', { 'good-two': goodQuiz(), 'good-one': goodQuiz() }],
+    ]);
+    expect(Object.keys(quizzes).sort()).toEqual(['good-one', 'good-two']);
+    expect(regions).toEqual({ 'good-one': 'miami', 'good-two': 'philly' });
+  });
+});
+
 describe('shipped trivia', () => {
+  it('the app bundles exactly the region files the server reads', () => {
+    expect(Object.keys(REGION_QUIZZES).sort()).toEqual(Object.keys(TRIVIA_REGION_FILES).sort());
+  });
+
   it('exposes only valid quizzes', () => {
     for (const id of TRIVIA_LANDMARK_IDS) {
       expect(hasTriviaQuiz(id)).toBe(true);

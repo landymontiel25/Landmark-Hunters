@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { verifyIdToken, refuseGuest } from './verifyAuth.js';
 import { pointsAppCheckGate } from './appCheck.js';
 import { isRateLimited } from './rateLimit.js';
@@ -6,7 +7,8 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { cleanUserName, leaderboardPointWrites } from './leaderboardPoints.js';
 import { withCors } from './cors.js';
 import { userDayKey } from './streakClock.js';
-import { getTriviaQuiz, TRIVIA_QUESTION_COUNT, TRIVIA_CHOICE_COUNT } from '../../src/data/landmarkQuiz/index.js';
+import { buildTriviaRegionIndex, TRIVIA_REGION_FILES, TRIVIA_QUESTION_COUNT, TRIVIA_CHOICE_COUNT } from '../../src/data/landmarkQuiz/build.js';
+import { canonicalRegionId } from '../../src/data/regions.js';
 import { scoreAnswers, triviaImprovement } from '../../src/lib/landmarkQuizScoring.js';
 
 // A landmark's 10-question quiz (src/data/landmarkQuiz/, up to 100 points).
@@ -16,6 +18,42 @@ import { scoreAnswers, triviaImprovement } from '../../src/lib/landmarkQuizScori
 // landmark bonus (landmarkBonus.js): lifetime bonusPoints and the boards.
 // The best is kept in landmark_quiz_scores/{uid}_{landmarkId}, server only
 // (the owner reads its own).
+
+// The quizzes, read from disk once per instance (vercel.json includeFiles
+// ships src/data/landmarkQuiz/*.json). Not imported from
+// src/data/landmarkQuiz/index.js: that bundles the JSON with an import
+// attribute, which the api/ functions don't use anywhere else.
+let quizIndex = null;
+function triviaIndex() {
+  if (!quizIndex) {
+    const entries = Object.entries(TRIVIA_REGION_FILES).map(([regionId, file]) => {
+      try {
+        return [regionId, JSON.parse(readFileSync(new URL(`../../src/data/landmarkQuiz/${file}`, import.meta.url), 'utf8'))];
+      } catch (e) {
+        console.warn(`landmark-quiz: no quiz file for ${regionId} (${e?.message || e})`);
+        return [regionId, null];
+      }
+    });
+    quizIndex = buildTriviaRegionIndex(entries);
+  }
+  return quizIndex;
+}
+// Tests only: { regionId: { landmarkId: questions } }, or null to read the files again.
+export const _setQuizFiles = (byRegion) => {
+  quizIndex = byRegion ? buildTriviaRegionIndex(Object.entries(byRegion)) : null;
+};
+
+// The landmark's ten questions, or null when it has no (valid) quiz.
+export const getTriviaQuiz = (landmarkId) => {
+  const { quizzes } = triviaIndex();
+  return Object.hasOwn(quizzes, String(landmarkId)) ? quizzes[String(landmarkId)] : null;
+};
+
+// The region whose quiz file lists the landmark, or null.
+export const triviaRegionOf = (landmarkId) => {
+  const { regions } = triviaIndex();
+  return Object.hasOwn(regions, String(landmarkId)) ? regions[String(landmarkId)] : null;
+};
 
 // Pure: the run's score, the new best and what it pays.
 // -> { score, best, delta, results }
@@ -89,11 +127,17 @@ async function handler(req, res) {
     res.status(404).json({ error: 'This place has no quiz.' });
     return;
   }
+  // The quiz's own region (old region ids like coral-gables map to the one
+  // that absorbed them), so a run can't be filed under another city.
+  if (canonicalRegionId(regionId) !== triviaRegionOf(landmarkId)) {
+    res.status(400).json({ error: 'This place is not in that region.' });
+    return;
+  }
   try {
     const db = adminDb();
     const userSnap = await db.collection('users').doc(account.uid).get();
     const user = userSnap.exists ? userSnap.data() : null;
-    const out = await recordLandmarkQuiz(db, account.uid, user?.displayName || user?.username, regionId, landmarkId, answers, await userDayKey(db, account.uid));
+    const out = await recordLandmarkQuiz(db, account.uid, user?.displayName || user?.username, canonicalRegionId(regionId), landmarkId, answers, await userDayKey(db, account.uid));
     res.status(200).json({ ok: true, score: out.score, best: out.best, delta: out.delta });
   } catch (e) {
     console.error('[landmark-quiz] failed', e);

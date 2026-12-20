@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { fakeDb, fakeFieldValue, fakeFieldPath } from './fakeDb.testutil.js';
 import { TRIVIA_POINTS } from '../../src/lib/landmarkQuizScoring.js';
 
@@ -13,12 +15,8 @@ vi.mock('./rateLimit.js', async (orig) => ({ ...(await orig()), isRateLimited: (
 // Ten questions whose right answer is always choice 0.
 const QUIZ = Array.from({ length: 10 }, (_, i) => ({ prompt: `Q${i + 1}?`, choices: ['a', 'b', 'c', 'd'], answerIndex: 0 }));
 const LM = 'quiz-place';
-vi.mock('../../src/data/landmarkQuiz/index.js', async (orig) => ({
-  ...(await orig()),
-  getTriviaQuiz: (id) => (id === 'quiz-place' ? QUIZ : null),
-}));
 
-const { landmarkQuizDecision, recordLandmarkQuiz, validQuizAnswers, default: handler } = await import('./landmarkQuiz.js');
+const { landmarkQuizDecision, recordLandmarkQuiz, validQuizAnswers, getTriviaQuiz, triviaRegionOf, _setQuizFiles, default: handler } = await import('./landmarkQuiz.js');
 
 // Answers right (0) on the listed questions, wrong (1) on the rest.
 const rightOn = (indexes) => QUIZ.map((_, i) => (indexes.includes(i) ? 0 : 1));
@@ -37,6 +35,7 @@ const boardWrites = () => db.writes.filter(([, p]) => p.startsWith('leaderboard_
 const userWrites = () => db.writes.filter(([, p]) => p === 'users/u');
 
 beforeEach(() => {
+  _setQuizFiles({ miami: { [LM]: QUIZ }, philly: { 'philly-place': QUIZ } });
   db = fakeDb({ 'users/u': { displayName: 'Alex' } });
   caller = LINKED;
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -155,6 +154,18 @@ describe('POST /api/landmark-quiz', () => {
     expect(db.writes).toEqual([]);
   });
 
+  it('a regionId that is not the landmark\'s region -> 400 and nothing is written', async () => {
+    expect(await call({ regionId: 'philly', landmarkId: LM, answers: PERFECT })).toEqual({ code: 400, body: { error: 'This place is not in that region.' } });
+    expect(await call({ regionId: 'miami', landmarkId: 'philly-place', answers: PERFECT })).toEqual({ code: 400, body: { error: 'This place is not in that region.' } });
+    expect((await call({ regionId: 'nowhere', landmarkId: LM, answers: PERFECT })).code).toBe(400);
+    expect(db.writes).toEqual([]);
+  });
+
+  it('an old region id folded into the landmark\'s region is accepted and saved under the new one', async () => {
+    expect((await call({ regionId: 'coral-gables', landmarkId: LM, answers: PERFECT })).code).toBe(200);
+    expect(db.docs[`landmark_quiz_scores/u_${LM}`].regionId).toBe('miami');
+  });
+
   it('signed out -> 401, a guest -> 403, GET -> 405', async () => {
     caller = null;
     expect((await call({ regionId: 'miami', landmarkId: LM, answers: PERFECT })).code).toBe(401);
@@ -162,5 +173,21 @@ describe('POST /api/landmark-quiz', () => {
     expect((await call({ regionId: 'miami', landmarkId: LM, answers: PERFECT })).code).toBe(403);
     expect((await call({}, 'GET')).code).toBe(405);
     expect(db.writes).toEqual([]);
+  });
+});
+
+describe('the server reads the shipped quiz files from disk', () => {
+  it('loads Miami without the app\'s JSON import and knows each quiz\'s region', () => {
+    _setQuizFiles(null);
+    expect(getTriviaQuiz('wynwood-walls')).toHaveLength(10);
+    expect(triviaRegionOf('wynwood-walls')).toBe('miami');
+    expect(getTriviaQuiz('no-such-place')).toBeNull();
+    expect(triviaRegionOf('__proto__')).toBeNull();
+  });
+
+  it('never imports src/data/landmarkQuiz/index.js (its JSON import attribute is app only)', () => {
+    const src = readFileSync(fileURLToPath(new URL('./landmarkQuiz.js', import.meta.url)), 'utf8');
+    expect(src).not.toMatch(/from ['"][^'"]*landmarkQuiz\/index\.js/);
+    expect(src).not.toMatch(/with \{ type: 'json' \}/);
   });
 });

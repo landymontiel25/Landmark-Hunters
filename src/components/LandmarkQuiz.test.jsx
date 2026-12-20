@@ -170,6 +170,33 @@ describe('LandmarkQuiz', () => {
     expect(getByText('+60 points')).toBeTruthy();
   });
 
+  it('best score: unknown says nothing, a failed first save says not saved yet, a saved run counts', async () => {
+    fetchLandmarkQuizBest.mockReturnValue(new Promise(() => {}));
+    let reject;
+    submitLandmarkQuiz.mockReturnValueOnce(new Promise((_, r) => (reject = r))).mockResolvedValueOnce({ score: 100, delta: 100 });
+    render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
+    playThrough(RIGHT);
+    // Best still loading and the save still going: no best line at all.
+    expect(queryByText(/^Best score/)).toBeNull();
+    await act(async () => reject(new Error('nope')));
+    expect(getByText('Best score: not saved yet')).toBeTruthy();
+    // Saved, with no best from either answer: this run's score is the best.
+    click(buttonNamed('Try again'));
+    await flush();
+    expect(getByText('Best score: 100')).toBeTruthy();
+  });
+
+  it('best score: a known best still shows when the save fails', async () => {
+    fetchLandmarkQuizBest.mockResolvedValue(40);
+    submitLandmarkQuiz.mockRejectedValue(new Error('nope'));
+    render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
+    await flush();
+    playThrough(RIGHT);
+    await flush();
+    expect(getByText("Couldn't save your score.")).toBeTruthy();
+    expect(getByText('Best score: 40')).toBeTruthy();
+  });
+
   it('signed out: never submits and says to sign in', () => {
     auth = { user: null, isGuest: false, firebaseEnabled: true };
     render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
@@ -187,10 +214,99 @@ describe('LandmarkQuiz', () => {
     click(buttonNamed('Play again'));
     expect(getByText('Question 1 of 10')).toBeTruthy();
     expect(getByText('0 pts')).toBeTruthy();
-    act(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+    // Pressed inside the dialog and bubbling, as a real key press does.
+    const dialog = document.querySelector('[role="dialog"]');
+    act(() => dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
     expect(onClose).toHaveBeenCalledTimes(1);
-    click(buttonNamed('Close trivia'));
+    act(() => choiceButtons()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
     expect(onClose).toHaveBeenCalledTimes(2);
+    click(buttonNamed('Close trivia'));
+    expect(onClose).toHaveBeenCalledTimes(3);
+  });
+
+  it('keeps focus in the dialog after each answer, on the new question', () => {
+    render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
+    const dialog = document.querySelector('[role="dialog"]');
+    const btn = choiceButtons()[RIGHT[0]];
+    btn.focus();
+    click(btn);
+    act(() => {
+      vi.advanceTimersByTime(FEEDBACK_MS);
+    });
+    expect(getByText('Question 2 of 10')).toBeTruthy();
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).toBe(document.querySelector('.lq-prompt'));
+    expect(document.activeElement.textContent).toBe(QUESTIONS[1].prompt);
+  });
+
+  it('focuses the summary heading when the run ends', () => {
+    submitLandmarkQuiz.mockResolvedValue({ score: 100, best: 100, delta: 0 });
+    render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
+    playThrough(RIGHT);
+    expect(document.activeElement).toBe(getByText('You scored 100 of 100'));
+  });
+
+  it('Tab wraps from the last focusable to the first, and Shift+Tab back', () => {
+    render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
+    const close = buttonNamed('Close trivia');
+    const last = choiceButtons()[3];
+    last.focus();
+    const tab = (el, shiftKey = false) => {
+      const e = new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true });
+      act(() => el.dispatchEvent(e));
+      return e;
+    };
+    expect(tab(last).defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(close);
+    expect(tab(close, true).defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(last);
+    // In the middle, Tab is left to the browser.
+    choiceButtons()[1].focus();
+    expect(tab(choiceButtons()[1]).defaultPrevented).toBe(false);
+  });
+
+  it('a tap after the flash timer fires but before React draws the next question is ignored', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    submitLandmarkQuiz.mockResolvedValue({ score: 100, best: 100, delta: 100 });
+    render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
+    click(choiceButtons()[RIGHT[0]]);
+    // The timer fires outside act, so React hasn't drawn question 2 yet ...
+    vi.advanceTimersByTime(FEEDBACK_MS);
+    // ... and a tap lands on question 1's still-showing button.
+    choiceButtons()[WRONG[0]].click();
+    await flush();
+    act(() => {
+      vi.advanceTimersByTime(FEEDBACK_MS * 2);
+    });
+    expect(getByText('Question 2 of 10')).toBeTruthy();
+    for (let i = 1; i < 10; i += 1) {
+      expect(getByText(`Question ${i + 1} of 10`)).toBeTruthy();
+      click(choiceButtons()[RIGHT[i]]);
+      act(() => {
+        vi.advanceTimersByTime(FEEDBACK_MS);
+      });
+    }
+    expect(getByText('You scored 100 of 100')).toBeTruthy();
+    expect(submitLandmarkQuiz).toHaveBeenCalledTimes(1);
+    const sent = submitLandmarkQuiz.mock.calls[0][0].answers;
+    expect(sent).toHaveLength(10);
+    expect(sent).toEqual(RIGHT);
+    await flush();
+    act(() => {
+      vi.advanceTimersByTime(FEEDBACK_MS * 4);
+    });
+    expect(submitLandmarkQuiz).toHaveBeenCalledTimes(1);
+    console.error.mockRestore();
+  });
+
+  it('answers on click only, not on pointerdown (a scroll can start on an answer)', () => {
+    render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
+    const btn = choiceButtons()[RIGHT[0]];
+    act(() => btn.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 })));
+    expect(btn.classList.contains('is-right')).toBe(false);
+    expect(queryByText('Correct')).toBeNull();
+    click(btn);
+    expect(btn.classList.contains('is-right')).toBe(true);
   });
 
   it('has no em or en dashes in its source or its words', () => {

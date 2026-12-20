@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import MIAMI from './miami.json' with { type: 'json' };
 import { TRIVIA_LANDMARK_IDS, getTriviaQuiz, hasTriviaQuiz } from './index.js';
+import { TRIVIA_REGION_FILES } from './build.js';
 import { MIAMI_LANDMARKS } from '../landmarks.miami.js';
 import { scoreAnswers } from '../../lib/landmarkQuizScoring.js';
 
@@ -95,5 +98,28 @@ describe('Miami trivia content', () => {
       const qs = getTriviaQuiz(id);
       expect(scoreAnswers(qs, qs.map((q) => q.answerIndex)).score, id).toBe(100);
     }
+  });
+});
+
+// Every region's file, not just Miami's: the server files a run under the
+// region whose file lists the landmark, so an id may live in one file only.
+describe('trivia ids across regions', () => {
+  const dir = fileURLToPath(new URL('.', import.meta.url));
+  const jsonFiles = readdirSync(dir).filter((f) => f.endsWith('.json')).sort();
+
+  it('every quiz file in this folder is listed in TRIVIA_REGION_FILES', () => {
+    expect(jsonFiles).toEqual(Object.values(TRIVIA_REGION_FILES).sort());
+  });
+
+  it('no landmark id appears in more than one region file', () => {
+    const seen = new Map();
+    const dupes = [];
+    for (const file of jsonFiles) {
+      for (const id of Object.keys(JSON.parse(readFileSync(`${dir}/${file}`, 'utf8')))) {
+        if (seen.has(id)) dupes.push(`${id} (${seen.get(id)}, ${file})`);
+        else seen.set(id, file);
+      }
+    }
+    expect(dupes).toEqual([]);
   });
 });
