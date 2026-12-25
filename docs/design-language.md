@@ -350,6 +350,24 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   nothing. Reduced motion: no burst, the same end state fades in over
   150 ms (it overrides the global 0.01ms rule on purpose, like the icon
   swap).
+- **Quiz points circle (owner request, 2026-12-25):** a quiz's results
+  screen (the landmark quiz and the city quiz) leads with a big circle,
+  176 px, holding the points this run earned ("+63", Inter 800, 56 px,
+  tabular numbers, in the text color) and one line under it:
+  "Congratulations, you scored an extra 63 points today."
+  (`src/components/QuizPointsCircle.jsx`, `QuizPointsCircle.css`). Gold is
+  progress here: a gold arc for that share of the 100 a run can pay, on a
+  hairline circle with a gold-soft fill. The number is the server's,
+  never the app's: while the run saves the circle is empty with "Saving
+  your score...", and a run that paid nothing shows "0" plainly, no gold,
+  no motion, no congratulations, with the reason. Only when points land:
+  the circle springs from 0.9 to 1 as it fades in (damping 1, response
+  0.45, sampled into `linear()`, at most 700 ms) and the arc draws once
+  (stroke-dashoffset, 650 ms ease-out from 100 ms); transform, opacity and
+  stroke only, plays once, still by about 750 ms, with one `success()`
+  haptic. VoiceOver hears "Plus 63 points." then the line. Reduced motion:
+  no scale and no draw, the end state fades in over 150 ms (it overrides
+  the global 0.01ms rule on purpose, like the icon swap).
 - **Tab switch:** instant, as on iOS. Each tab keeps its own screen, scroll
   and stack.
 - **Push and back:** the new screen springs in from the right (damping 1,

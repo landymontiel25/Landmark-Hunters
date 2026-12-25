@@ -8,6 +8,7 @@ import { APP_CHECK_FAILED } from '../lib/friendlyError';
 import { useMyPoints } from '../lib/useMyPoints';
 import { photoFromPlace } from '../lib/photoFrom';
 import LandmarkThumb from './LandmarkThumb';
+import QuizPointsCircle from './QuizPointsCircle';
 import './LandmarkQuiz.css';
 
 // The place's catalog photo over each question (owner, 2026-12-24): the same
@@ -56,6 +57,23 @@ export function QuizLogo() {
   );
 }
 
+// "Total points this week: 1,234" under the score, the header chip's live
+// number (useMyPoints). Shared with the city quiz (TriviaQuiz.jsx). The
+// dl/dt/dd keep the summary's old hooks; the colon is drawn by the CSS.
+export function TotalPoints({ points, periodLabel }) {
+  let text = '...';
+  if (typeof points === 'number') text = points.toLocaleString('en-US');
+  else if (points === 'error') text = 'Not available';
+  return (
+    <dl className="lq-stats lq-total">
+      <div className="lq-stat">
+        <dt>Total points this {periodLabel.toLowerCase()}</dt>
+        <dd className={points == null ? 'is-loading' : undefined}>{text}</dd>
+      </div>
+    </dl>
+  );
+}
+
 // Paid runs left only ever go down, so a late read never raises the count.
 const lowerTo = (n) => (cur) => (cur == null ? n : Math.min(cur, n));
 
@@ -71,8 +89,8 @@ const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), [tabi
 // the background, which re-grades it and pays your first 3 completions
 // their score, then 0; the first question says beforehand whether this run
 // will pay (owner, 2026-12-25).
-// The summary then shows what the server credited ("Points earned") and
-// "Total points" from useMyPoints, the same live number as the header's
+// The summary then shows what the server credited in a big circle
+// (QuizPointsCircle, owner 2026-12-25) and "Total points" from useMyPoints, the same live number as the header's
 // trophy chip, so the two always match (owner, 2026-12-24).
 export default function LandmarkQuiz({ landmark, regionId, onClose }) {
   const { user, isGuest, firebaseEnabled } = useAuth();
@@ -321,31 +339,22 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
       if (known != null) bestLine = `Best score: ${known}`;
       else if (save === 'error') bestLine = 'Best score: not saved yet';
     }
-    // Points earned is the server's delta for this run, never worked out
-    // here; Total points is useMyPoints, live, like the header chip.
+    // The points circle shows the server's delta for this run, never worked
+    // out here (QuizPointsCircle; owner, 2026-12-25); Total points is
+    // useMyPoints, live, like the header chip.
     let pointsLine = null;
-    if (save === 'saving') pointsLine = <p className="lq-points-line">Saving your score...</p>;
+    let totalLine = null;
+    if (save === 'saving') pointsLine = <QuizPointsCircle points={null} />;
     else if (save === 'signedOut') pointsLine = <p className="lq-points-line">Sign in to earn points</p>;
     else if (save === 'saved' && result) {
       const delta = typeof result.delta === 'number' && result.delta > 0 ? result.delta : 0;
-      let totalText = '...';
-      if (typeof totalPoints === 'number') totalText = totalPoints.toLocaleString('en-US');
-      else if (totalPoints === 'error') totalText = 'Not available';
-      pointsLine = (
-        <div className="lq-points-line">
-          <dl className="lq-stats">
-            <div className="lq-stat">
-              <dt>Points earned</dt>
-              <dd>+{delta}</dd>
-            </div>
-            <div className="lq-stat">
-              <dt>Total points this {periodLabel.toLowerCase()}</dt>
-              <dd className={totalPoints == null ? 'is-loading' : undefined}>{totalText}</dd>
-            </div>
-          </dl>
-          {delta === 0 && result.paidRunsLeft === 0 && <p className="lq-best">No points left to earn on this quiz.</p>}
-        </div>
-      );
+      // A paid run that scored 0 says only that; after the paid runs, why.
+      const zeroNote =
+        result.paidRunsLeft === 0
+          ? `No points this time. You've earned points on this quiz ${LANDMARK_QUIZ_PAID_RUNS} times.`
+          : 'No points this time.';
+      pointsLine = <QuizPointsCircle points={delta} zeroNote={zeroNote} />;
+      totalLine = <TotalPoints points={totalPoints} periodLabel={periodLabel} />;
     } else if (save === 'error') {
       pointsLine = (
         <div className="lq-points-line lq-save-error">
@@ -356,15 +365,22 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
         </div>
       );
     }
+    const hasCircle = save === 'saving' || (save === 'saved' && !!result);
     body = (
       <div className="lq-summary">
-        <h2 ref={summaryTitleRef} tabIndex={-1} className="lq-score">
-          You scored {score} of {TRIVIA_MAX_POINTS}
-        </h2>
-        <div aria-live="polite">{pointsLine}</div>
-        {bestLine && <p className="lq-best">{bestLine}</p>}
-        {/* Play again and Close right under the score and the tiles, on
-            the first screen, above the long review list (owner, 2026-12-24). */}
+        {/* The points circle leads, then the score, total and best, then
+            the buttons, all on the first screen (owner, 2026-12-25). */}
+        <div className={`lq-result${hasCircle ? ' has-circle' : ''}`}>
+          <div aria-live="polite">{pointsLine}</div>
+          <h2 ref={summaryTitleRef} tabIndex={-1} className="lq-score">
+            You scored {score} of {TRIVIA_MAX_POINTS}
+          </h2>
+          {totalLine}
+          {bestLine && <p className="lq-best">{bestLine}</p>}
+        </div>
+        {/* Standings go here (quiz standings PR). */}
+        {/* Play again and Close under the score, on the first screen,
+            above the long review list (owner, 2026-12-24). */}
         <div className="lq-actions">
           <button type="button" className="lq-btn lq-btn-primary" onClick={playAgain}>
             Play again
