@@ -6,7 +6,8 @@ import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 
 // The gold "Test your <City> knowledge" bubble beside the Landmarks heading
 // (owner, 2026-12-25): only for the selected city when it has a quiz, and
-// only for the admin while CITY_TRIVIA_ON is off.
+// for everyone while CITY_TRIVIA_ON is on (owner, 2026-12-25), the admin
+// only when it's off.
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const ADMIN = { uid: 'a', email: 'landymontiel25@gmail.com' };
@@ -17,6 +18,7 @@ afterEach(() => {
   root = null;
   container?.remove();
   vi.doUnmock('../lib/triviaQuestions');
+  vi.doUnmock('../lib/featureFlags');
   vi.resetModules();
 });
 
@@ -82,9 +84,14 @@ describe('CityQuizBubble', () => {
     }
   });
 
+  it('with CITY_TRIVIA_ON on, anyone sees it', async () => {
+    const render = await setup({ uid: 'x', email: 'someone@example.com' });
+    await render('park-city');
+    expect(bubble().textContent).toBe('Test your Park City knowledge');
+  });
+
   it('nobody but the admin sees it while CITY_TRIVIA_ON is off', async () => {
-    const { CITY_TRIVIA_ON } = await import('../lib/featureFlags');
-    expect(CITY_TRIVIA_ON).toBe(false);
+    vi.doMock('../lib/featureFlags', async (orig) => ({ ...(await orig()), CITY_TRIVIA_ON: false }));
     const render = await setup({ uid: 'x', email: 'someone@example.com' });
     await render('park-city');
     expect(bubble()).toBeNull();

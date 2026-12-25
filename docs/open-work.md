@@ -9,7 +9,7 @@ the PR that finishes it.
   Test your <City> knowledge?" once (`src/components/CityQuizPrompt.jsx`,
   `src/lib/cityEntry.js`, radii in `src/lib/cityRadius.js`: Miami 25 km,
   Park City 15 km). Only Park City has a quiz file, so only Park City asks;
-  with `CITY_TRIVIA_ON` off only the admin sees it.
+  everyone sees it (`CITY_TRIVIA_ON` on, 2026-12-25).
 - **Works only while the app is open** or when it comes back to the
   foreground (Capacitor App `resume`). The app has no local-notifications
   plugin and no background location (`backgroundLocation.js` registers a
@@ -702,7 +702,7 @@ API.
 - **To check:** time a Reviews tap on a real phone with a 130 to 200 place
   list (`data-order-ready-ms` on `ul.pb-picks`, or the `lh-reviews-order`
   performance measure); expect a few seconds. Still open: lists over 200.
-## City trivia, Park City first (2026-12-18, item 21, built and OFF, NOT verified on a phone)
+## City trivia, Park City first (2026-12-18, item 21, ON for everyone since 2026-12-25, NOT verified on a phone)
 
 - **What:** one regular quiz per city, no Easy or Hard, split into slots
   of 10, "Quiz 1" ... "Quiz 10" (owner, 2026-12-25; was three rounds, easy
@@ -719,9 +719,9 @@ API.
   over that slot's best (up to 100, `bonusPoints` and the boards). How it
   works and what a new city needs: `docs/trivia.md`. Miami's question file
   and Park City's bigger bank come in their own PRs.
-- **Off for everyone but the admin** (`CITY_TRIVIA_ON = false` in
-  `src/lib/featureFlags.js`, on the Planner launch list) until the answers
-  are in production.
+- **On for everyone, guests too** (owner, 2026-12-25): the answers are in
+  production, `CITY_TRIVIA_ON = true` in `src/lib/featureFlags.js`, and the
+  entry is off the Planner launch list.
 - **Owner actions, in order:**
   1. Upload the answers (never committed, the repo is public):
      `node scripts/trivia/upload-answers.mjs ~/.landmark-hunters/trivia-answers/park-city.answers.json --dry-run`,
@@ -730,8 +730,9 @@ API.
   2. Play a few quizzes as the admin on a phone, light and dark, at the
      largest text size, and check the streak turns green, the picker marks
      the quiz completed with its best, and Points earned matches the total.
-  3. Flip `CITY_TRIVIA_ON` to true and take the entry off
-     `src/screens/plannerList.js` in the same PR.
+  3. Done (2026-12-25): `CITY_TRIVIA_ON` is true and the entry is off
+     `src/screens/plannerList.js`. Step 1 is done (owner, 2026-12-25); the
+     phone check in step 2 is still open.
 - **Rules** for `trivia_answers`, `trivia_rounds` and `streak_activity`
   (server only) and `trivia_progress` (read-own) deploy with the merge (`.github/workflows/deploy-firestore-rules.yml`).
 ## Itinerary points: +100 per new itinerary, and it counts toward the streak (2026-12-18, item 19, NOT verified on a phone)

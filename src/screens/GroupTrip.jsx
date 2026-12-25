@@ -455,7 +455,7 @@ export default function GroupTrip() {
     <div>
       {back}
       {/* The city's quiz at the top of the trip (owner, 2026-12-25;
-          CityTriviaEntry, admin only while CITY_TRIVIA_ON is off). */}
+          CityTriviaEntry, on for everyone, CITY_TRIVIA_ON). */}
       <CityTriviaEntry regionId={trip.regionId} />
       <EditableTitle value={ownName} display={shownName} onSave={rename} prefix={<span>{'\u{1F465}'}</span>} label="Rename group trip" />
       <p className="screen-subtitle">{region?.name} — a trip you're building together</p>

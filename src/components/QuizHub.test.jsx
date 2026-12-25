@@ -18,6 +18,18 @@ vi.mock('../data/regions', async (orig) => {
   const real = await orig();
   return { ...real, getLandmark: (r, id) => (hidden.has(id) ? null : real.getLandmark(r, id)) };
 });
+// CITY_TRIVIA_ON is on (owner, 2026-12-25); a test can turn it off to check
+// the gate (flag.cityTriviaOn = false).
+const flag = vi.hoisted(() => ({ cityTriviaOn: null }));
+vi.mock('../lib/featureFlags', async (orig) => {
+  const real = await orig();
+  return {
+    ...real,
+    get CITY_TRIVIA_ON() {
+      return flag.cityTriviaOn ?? real.CITY_TRIVIA_ON;
+    },
+  };
+});
 // No photo lookups in a list test.
 vi.mock('./LandmarkThumb', () => ({ default: ({ landmark }) => <span className="thumb-stub" data-id={landmark.id} /> }));
 
@@ -127,6 +139,7 @@ describe('QuizHub City | Landmarks switch', () => {
   const ADMIN = { uid: 'a', email: 'landymontiel25@gmail.com' };
   afterEach(() => {
     auth.user = null;
+    flag.cityTriviaOn = null;
   });
   async function renderRouted(props = {}) {
     container = document.createElement('div');
@@ -147,12 +160,17 @@ describe('QuizHub City | Landmarks switch', () => {
   const tabs = (el) => [...el.querySelectorAll('[role="tab"]')];
 
   it('no visible city quiz (the switch is off and this is not the admin): no switch, Landmarks only', async () => {
-    const { CITY_TRIVIA_ON } = await import('../lib/featureFlags');
-    expect(CITY_TRIVIA_ON).toBe(false);
+    flag.cityTriviaOn = false;
     auth.user = { uid: 'x', email: 'someone@example.com' };
     const el = await renderRouted();
     expect(el.querySelector('[role="tablist"]')).toBeNull();
     expect(rows(el)).toHaveLength(5);
+  });
+
+  it('with the switch on, anyone gets City | Landmarks', async () => {
+    auth.user = { uid: 'x', email: 'someone@example.com' };
+    const el = await renderRouted();
+    expect(tabs(el).map((t) => t.textContent)).toEqual(['City', 'Landmarks']);
   });
 
   it('the admin gets City | Landmarks; Landmarks first, City lists each city quiz and opens it', async () => {

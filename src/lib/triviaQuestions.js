@@ -24,7 +24,8 @@ export function cityQuizPath(cityId, slot) {
   return `/trivia/${cityId}${Number.isInteger(n) && n >= 1 ? `?slot=${n}` : ''}`;
 }
 
-// Behind CITY_TRIVIA_ON (featureFlags.js): the admin only until it's on.
+// Behind CITY_TRIVIA_ON (featureFlags.js, on since 2026-12-25): the admin
+// only if it's off.
 export const canPlayCityTrivia = (user) => CITY_TRIVIA_ON || isAdmin(user?.email);
 
 // Whether a trip in this region shows its city quiz entry (CityTriviaEntry).
