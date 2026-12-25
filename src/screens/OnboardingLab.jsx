@@ -1,7 +1,5 @@
 import { useState } from 'react';
-import { Navigate } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
-import { isAdmin } from '../lib/admins';
 import { progressTier } from '../components/OnboardingSteps';
 import MallLab from './MallLab';
 import TasteProfileLab from './TasteProfileLab';
@@ -13,7 +11,7 @@ import RanksLab from './RanksLab';
 
 export { progressTier };
 
-// Admin-only sandbox (the Test tab). Official Onboarding
+// The Test tab's sandbox (owner and dad only, gated by TestTabGuard). Official Onboarding
 // (OfficialOnboardingLab.jsx) is the Planner-first flow (owner, 2026-11-11).
 // The UI, New UI, Planner tutorial, Game tutorial and Itinerary tutorial
 // sub-tabs were removed (2026-12-07). Nothing in any test is saved.
@@ -38,7 +36,8 @@ export default function OnboardingLab() {
   const [test, setTest] = useState('slider');
 
   if (authLoading) return null;
-  if (!isAdmin(user?.email)) return <Navigate to="/" replace />;
+  // Who may open it is TestTabGuard's job (App.jsx, api/test-access.js:
+  // the owner and the accounts in TEST_TAB_EMAILS, owner, 2026-12-25).
 
   const testTabs = (
     <div className="lab-tabs" role="tablist" aria-label="Tests">

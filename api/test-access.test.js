@@ -6,14 +6,20 @@ import { ADMIN_EMAILS } from '../src/lib/admins.js';
 let caller = null;
 let limited = false;
 let claims = {};
+let failGet = false;
+let failSet = false;
 const setClaims = vi.fn();
 vi.mock('./_lib/verifyAuth.js', () => ({ verifyIdToken: async () => caller }));
 vi.mock('./_lib/rateLimit.js', () => ({ isRateLimited: () => limited }));
 vi.mock('./_lib/firebaseAdmin.js', () => ({
   adminAuth: async () => ({
-    getUser: async (uid) => ({ uid, customClaims: claims }),
+    getUser: async (uid) => {
+      if (failGet) throw new Error('lookup down');
+      return { uid, customClaims: claims };
+    },
     setCustomUserClaims: async (uid, c) => {
       setClaims(uid, c);
+      if (failSet) throw new Error('update down');
       claims = c;
     },
   }),
@@ -34,6 +40,8 @@ describe('POST /api/test-access', () => {
     caller = null;
     limited = false;
     claims = {};
+    failGet = false;
+    failSet = false;
     setClaims.mockReset();
     vi.stubEnv('TEST_TAB_EMAILS', 'family@example.com');
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -78,6 +86,25 @@ describe('POST /api/test-access', () => {
     expect(setClaims).toHaveBeenCalledWith('fam', { other: 1, testTab: true });
     expect(await call()).toEqual({ code: 200, body: { allowed: true, claimGranted: false } });
     expect(setClaims).toHaveBeenCalledTimes(1);
+  });
+
+  it('the answer holds when getUser throws: 200 for allowed, 403 for refused, no claim written', async () => {
+    failGet = true;
+    caller = LISTED;
+    expect(await call()).toEqual({ code: 200, body: { allowed: true, claimGranted: false } });
+    caller = THIRD;
+    expect(await call()).toEqual({ code: 403, body: { allowed: false } });
+    expect(setClaims).not.toHaveBeenCalled();
+  });
+
+  it('the answer holds when setCustomUserClaims throws', async () => {
+    failSet = true;
+    caller = LISTED;
+    expect(await call()).toEqual({ code: 200, body: { allowed: true, claimGranted: false } });
+    caller = THIRD;
+    claims = { testTab: true };
+    expect(await call()).toEqual({ code: 403, body: { allowed: false } });
+    expect(setClaims).toHaveBeenCalledTimes(2);
   });
 
   it('allows the owner with TEST_TAB_EMAILS empty', async () => {
