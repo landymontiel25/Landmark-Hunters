@@ -4,7 +4,8 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 
-// "Play Park City trivia" under the Park City trip (item 21): only for a
+// "Play the Park City quiz" at the top of the Park City trip (item 21; owner,
+// 2026-12-25): only for a
 // city with a question file, and only for the admin while CITY_TRIVIA_ON is off.
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -32,10 +33,10 @@ async function render(regionId, user) {
 }
 
 describe('CityTriviaEntry', () => {
-  it('the admin gets the button under Park City, and it opens the quiz', async () => {
+  it('the admin gets the button on Park City, and it opens the quiz', async () => {
     await render('park-city', { uid: 'a', email: 'landymontiel25@gmail.com' });
     const btn = container.querySelector('button');
-    expect(btn.textContent).toBe('Play Park City trivia');
+    expect(btn.textContent).toBe('Play the Park City quiz');
     await act(async () => btn.click());
     expect(container.textContent).toContain('quiz screen');
   });
@@ -47,5 +48,18 @@ describe('CityTriviaEntry', () => {
     expect(container.querySelector('button')).toBeNull();
     await render('miami', { uid: 'a', email: 'landymontiel25@gmail.com' });
     expect(container.querySelector('button')).toBeNull();
+  });
+});
+
+// Helpers other screens use (owner, 2026-12-25).
+describe('cityQuizCities and cityQuizPath', () => {
+  it('lists the cities with a question file and builds the quiz path, optionally into a slot', async () => {
+    const { cityQuizCities, cityQuizPath } = await import('../lib/triviaQuestions');
+    expect(cityQuizCities()).toContain('park-city');
+    expect(cityQuizCities()).toEqual([...cityQuizCities()].sort());
+    expect(cityQuizPath('park-city')).toBe('/trivia/park-city');
+    expect(cityQuizPath('park-city', 3)).toBe('/trivia/park-city?slot=3');
+    expect(cityQuizPath('park-city', 0)).toBe('/trivia/park-city');
+    expect(cityQuizPath('park-city', 'x')).toBe('/trivia/park-city');
   });
 });

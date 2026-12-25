@@ -124,7 +124,7 @@ html.text-zoomed .city-guide-kind {
   }
 }
 
-/* City trivia's button (CityTriviaEntry.jsx) right under the guides. */
+/* City quiz button (CityTriviaEntry.jsx) right after the guides, where both show. */
 .city-guides + .city-trivia {
   margin-top: -12px;
 }
