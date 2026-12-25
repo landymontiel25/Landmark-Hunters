@@ -41,14 +41,19 @@ export const BY_FIELD = [
   ['invite_pairs', 'to'],
 ];
 // Ids that start with "{uid}_".
-export const BY_ID_PREFIX = ['photo_bonus_days', 'follow_alerted', 'offline_checkins', 'offline_checkin_days', 'itinerary_bonus_days', 'streak_activity', 'invite_pairs'];
+// City quizzes (owner, 2026-12-25): trivia_rounds/{uid}_{roundId} (each
+// run's answers) and trivia_progress/{uid}_{cityId} (slot bests).
+export const BY_ID_PREFIX = ['photo_bonus_days', 'follow_alerted', 'offline_checkins', 'offline_checkin_days', 'itinerary_bonus_days', 'streak_activity', 'invite_pairs', 'trivia_rounds', 'trivia_progress'];
 // Storage folders whose files are named {uid}.jpg or {uid}_{n}.jpg.
 export const PHOTO_FOLDERS = ['checkin_photos', 'review_photos', 'landmark_photos'];
 
 // Storage folders holding {folder}/{uid}/..., every file in them the
 // account's: account_exports is a big "Export my data" file
-// (api/account-export.js).
-export const UID_FOLDERS = ['account_exports'];
+// (api/account-export.js); guide_uploads is a PDF dropped in the Test tab's
+// PDF DROPPER and not yet published or discarded (owner, 2026-12-25;
+// docs/guides.md). A published guide (guides/{cityId}/) is the app's, not
+// the uploader's, and stays.
+export const UID_FOLDERS = ['account_exports', 'guide_uploads'];
 
 export const OWNED_DATA = { BY_ID, BY_FIELD, BY_ID_PREFIX, PHOTO_FOLDERS, UID_FOLDERS };
 

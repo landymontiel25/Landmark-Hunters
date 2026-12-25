@@ -6,10 +6,11 @@ import { checkAnswersFile } from './upload-answers.mjs';
 
 // The upload script's checks (it never runs against production here): the
 // private file stays outside the repo and must answer exactly the public
-// questions.
+// questions. No `difficulty`: it is optional since the slots (owner,
+// 2026-12-25).
 const qs = Array.from({ length: 10 }, (_, i) => ({
   id: `tc-${i}`,
-  difficulty: 1,
+  landmarkId: `lm-${i}`,
   question: `Q${i}?`,
   options: ['a', 'b', 'c', 'd'],
   fact: 'A fact.',

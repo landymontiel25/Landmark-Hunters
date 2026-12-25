@@ -31,3 +31,44 @@ export const allCityGuides = () =>
   Object.entries(CITY_GUIDES)
     .map(([regionId, g]) => ({ regionId, name: g.name, items: (g.items || []).filter((i) => i?.title && i?.url) }))
     .filter((g) => g.items.length > 0);
+
+const normTitle = (t) =>
+  String(t || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+// The static guides above plus the live ones published from the Test tab's
+// PDF DROPPER (owner, 2026-12-25; docs/guides.md), as allCityGuides() does:
+// [{ regionId, name, items: [{ title, url, guideId?, fileName?, type? }] }].
+// `live` is [{ guideId, cityId, title, url, fileName, type }] (the app's
+// src/lib/liveCityGuides.js, the server's api/_lib/cityGuideText.js), and
+// `nameOf(cityId)` names a city that has no static guides (one that isn't
+// an app city is left out). De-duplicated: the same URL shows once, and a
+// published guide with the same title as a static one in its city takes its
+// place (it is the newer one). Static cities keep their order; cities that
+// only have published guides follow, by name. The app's Guides home and the
+// trip buttons (useCityGuides) and Mapr's download list
+// (api/_lib/cityGuides.js) all build from this.
+export function mergeCityGuides(live = [], { nameOf = () => '' } = {}) {
+  const cities = new Map(allCityGuides().map((g) => [g.regionId, { ...g, items: [...g.items] }]));
+  const added = [];
+  for (const l of Array.isArray(live) ? live : []) {
+    if (!l || typeof l.cityId !== 'string' || !l.title || !l.url) continue;
+    let city = cities.get(l.cityId);
+    if (!city) {
+      const name = nameOf(l.cityId);
+      if (!name) continue;
+      city = { regionId: l.cityId, name, items: [] };
+      cities.set(l.cityId, city);
+      added.push(city);
+    }
+    if (city.items.some((i) => i.url === l.url)) continue;
+    const t = normTitle(l.title);
+    city.items = city.items.filter((i) => i.guideId || normTitle(i.title) !== t);
+    city.items.push({ title: l.title, url: l.url, guideId: l.guideId, ...(l.fileName ? { fileName: l.fileName } : {}), ...(l.type ? { type: l.type } : {}) });
+  }
+  added.sort((a, b) => a.name.localeCompare(b.name));
+  const order = [...Object.keys(CITY_GUIDES), ...added.map((c) => c.regionId)];
+  return order.map((id) => cities.get(id)).filter((g) => g && g.items.length > 0);
+}

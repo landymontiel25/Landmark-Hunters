@@ -1,6 +1,9 @@
 import { useId, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../lib/AuthContext';
 import { usePlacePacksVersion } from '../lib/placePacks';
 import { quizEntries, foldQuizText } from '../lib/quizHub';
+import { cityQuizCities, cityQuizPath, showsCityTrivia, triviaCityName } from '../lib/triviaQuestions';
 import LandmarkThumb from './LandmarkThumb';
 import LandmarkQuiz from './LandmarkQuiz';
 import './QuizHub.css';
@@ -15,9 +18,40 @@ import './QuizHub.css';
 // it renders nothing.
 // Compact: the first PREVIEW rows and "Show all"; a search by name or city
 // once there are more than that. A search shows every match.
+// The full list (no landmarkIds, the Itinerary tab) also has a two-way
+// switch, "City" | "Landmarks" (owner, 2026-12-25): Landmarks is the list
+// above, City a row per city with a city quiz (a question file in
+// scripts/trivia/) that this account may see (CITY_TRIVIA_ON, else the
+// admin only), opening /trivia/:cityId. With no city quiz to show there is
+// no switch, just Landmarks. A trip's own list stays landmarks only: its
+// city quiz sits at the top of the trip (CityTriviaEntry).
 const PREVIEW = 5;
 
+// The City side: one row per city quiz. Its own component so only it needs
+// the router.
+function CityQuizRows({ cityIds }) {
+  const navigate = useNavigate();
+  return (
+    <ul className="quiz-hub-list" role="list">
+      {cityIds.map((id) => (
+        <li key={id}>
+          <button type="button" className="quiz-hub-row quiz-hub-city" onClick={() => navigate(cityQuizPath(id))}>
+            <span className="quiz-hub-text">
+              <span className="quiz-hub-name">{triviaCityName(id)} quiz</span>
+              <span className="quiz-hub-where">Quizzes of 10 questions about the city</span>
+            </span>
+            <svg className="quiz-hub-chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <path d="m9 6 6 6-6 6" />
+            </svg>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function QuizHub({ landmarkIds = null, className = '' }) {
+  const { user } = useAuth();
   const catalogVersion = usePlacePacksVersion();
   // Rebuilt when the ids change or a place pack lands in the catalog.
   const idsKey = landmarkIds ? landmarkIds.join('|') : null;
@@ -28,8 +62,12 @@ export default function QuizHub({ landmarkIds = null, className = '' }) {
   const [open, setOpen] = useState(null);
   const returnFocus = useRef(null);
   const headingId = useId();
+  const [side, setSide] = useState('landmarks');
+  const cityIds = landmarkIds ? [] : cityQuizCities().filter((id) => showsCityTrivia(id, user));
+  const hasCities = cityIds.length > 0;
+  const showCities = hasCities && side === 'city';
 
-  if (entries.length === 0) return null;
+  if (entries.length === 0 && !hasCities) return null;
 
   const searchable = entries.length > PREVIEW;
   const q = searchable ? foldQuizText(query.trim()) : '';
@@ -51,7 +89,28 @@ export default function QuizHub({ landmarkIds = null, className = '' }) {
         Test your knowledge
       </h2>
       <p className="quiz-hub-sub">Prepare for your journey</p>
-      {searchable && (
+      {hasCities && (
+        <div className="tabs nl-seg quiz-hub-seg" role="tablist" aria-label="Quiz type">
+          {[
+            { id: 'city', label: 'City' },
+            { id: 'landmarks', label: 'Landmarks' },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={side === t.id}
+              className={`tab-btn ${side === t.id ? 'active' : ''}`}
+              onClick={() => setSide(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {showCities && <CityQuizRows cityIds={cityIds} />}
+      {!showCities && entries.length === 0 && <p className="quiz-hub-empty">No landmark quizzes yet.</p>}
+      {!showCities && searchable && (
         <input
           type="search"
           className="quiz-hub-search"
@@ -63,8 +122,8 @@ export default function QuizHub({ landmarkIds = null, className = '' }) {
           onChange={(e) => setQuery(e.target.value)}
         />
       )}
-      {q && matches.length === 0 && <p className="quiz-hub-empty">No quiz matches “{query.trim()}”.</p>}
-      {shown.length > 0 && (
+      {!showCities && q && matches.length === 0 && <p className="quiz-hub-empty">No quiz matches “{query.trim()}”.</p>}
+      {!showCities && shown.length > 0 && (
         <ul className="quiz-hub-list" role="list">
           {shown.map((entry) => (
             <li key={entry.id}>
@@ -82,7 +141,7 @@ export default function QuizHub({ landmarkIds = null, className = '' }) {
           ))}
         </ul>
       )}
-      {!q && matches.length > PREVIEW && (
+      {!showCities && !q && matches.length > PREVIEW && (
         <button type="button" className="quiz-hub-more" aria-expanded={showAll} onClick={() => setShowAll((s) => !s)}>
           {showAll ? 'Show fewer' : `Show all ${matches.length}`}
         </button>

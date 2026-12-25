@@ -9,7 +9,8 @@ import { TRIVIA_LANDMARK_IDS, REGION_QUIZZES } from '../data/landmarkQuiz/index.
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 vi.mock('../lib/landmarkQuizApi.js', () => ({ submitLandmarkQuiz: vi.fn(), fetchLandmarkQuizBest: vi.fn(async () => null) }));
-vi.mock('../lib/AuthContext', () => ({ useAuth: () => ({ user: null, isGuest: false, firebaseEnabled: false }) }));
+const auth = vi.hoisted(() => ({ user: null }));
+vi.mock('../lib/AuthContext', () => ({ useAuth: () => ({ user: auth.user, isGuest: false, firebaseEnabled: false }) }));
 vi.mock('../lib/leaderboard', () => ({ getUserStats: vi.fn(async () => null) }));
 // A quiz whose landmark the catalog doesn't know (hide one) gets no row.
 const hidden = vi.hoisted(() => new Set());
@@ -20,6 +21,7 @@ vi.mock('../data/regions', async (orig) => {
 // No photo lookups in a list test.
 vi.mock('./LandmarkThumb', () => ({ default: ({ landmark }) => <span className="thumb-stub" data-id={landmark.id} /> }));
 
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import QuizHub from './QuizHub';
 
 let container;
@@ -120,5 +122,63 @@ describe('QuizHub catalog check', () => {
     await act(async () => button(el, 'Show all').click());
     expect(rows(el)).toHaveLength(TRIVIA_LANDMARK_IDS.length - 1);
     expect(names(el)).not.toContain('Venetian Pool');
+  });
+});
+
+// "City" | "Landmarks" (owner, 2026-12-25).
+describe('QuizHub City | Landmarks switch', () => {
+  const ADMIN = { uid: 'a', email: 'landymontiel25@gmail.com' };
+  afterEach(() => {
+    auth.user = null;
+  });
+  async function renderRouted(props = {}) {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () =>
+      root.render(
+        <MemoryRouter initialEntries={['/itinerary']}>
+          <Routes>
+            <Route path="/itinerary" element={<QuizHub {...props} />} />
+            <Route path="/trivia/:cityId" element={<p className="quiz-screen">quiz screen</p>} />
+          </Routes>
+        </MemoryRouter>
+      )
+    );
+    return container;
+  }
+  const tabs = (el) => [...el.querySelectorAll('[role="tab"]')];
+
+  it('no visible city quiz (the switch is off and this is not the admin): no switch, Landmarks only', async () => {
+    const { CITY_TRIVIA_ON } = await import('../lib/featureFlags');
+    expect(CITY_TRIVIA_ON).toBe(false);
+    auth.user = { uid: 'x', email: 'someone@example.com' };
+    const el = await renderRouted();
+    expect(el.querySelector('[role="tablist"]')).toBeNull();
+    expect(rows(el)).toHaveLength(5);
+  });
+
+  it('the admin gets City | Landmarks; Landmarks first, City lists each city quiz and opens it', async () => {
+    auth.user = ADMIN;
+    const el = await renderRouted();
+    expect(tabs(el).map((t) => t.textContent)).toEqual(['City', 'Landmarks']);
+    expect(tabs(el)[1].getAttribute('aria-selected')).toBe('true');
+    expect(rows(el)).toHaveLength(5);
+    await act(async () => tabs(el)[0].click());
+    expect(tabs(el)[0].getAttribute('aria-selected')).toBe('true');
+    // One row per city with a question file (Park City today), and no landmark rows or search.
+    const cityRows = [...el.querySelectorAll('.quiz-hub-city')];
+    expect(cityRows.map((r) => r.querySelector('.quiz-hub-name').textContent)).toContain('Park City quiz');
+    expect(el.querySelector('.thumb-stub')).toBeNull();
+    expect(el.querySelector('input[type="search"]')).toBeNull();
+    await act(async () => cityRows.find((r) => r.textContent.includes('Park City')).click());
+    expect(el.querySelector('.quiz-screen')).not.toBeNull();
+  });
+
+  it("a trip's own list stays landmarks only", async () => {
+    auth.user = ADMIN;
+    const el = await renderRouted({ landmarkIds: ['venetian-pool'] });
+    expect(el.querySelector('[role="tablist"]')).toBeNull();
+    expect(names(el)).toEqual(['Venetian Pool']);
   });
 });
