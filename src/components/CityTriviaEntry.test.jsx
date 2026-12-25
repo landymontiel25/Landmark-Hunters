@@ -6,12 +6,14 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 
 // "Play the Park City quiz" at the top of the Park City trip (item 21; owner,
 // 2026-12-25): only for a
-// city with a question file, and only for the admin while CITY_TRIVIA_ON is off.
+// city with a question file; for everyone while CITY_TRIVIA_ON is on (owner,
+// 2026-12-25), the admin only when it's off.
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let container;
 afterEach(() => {
   container?.remove();
+  vi.doUnmock('../lib/featureFlags');
   vi.resetModules();
 });
 
@@ -41,9 +43,13 @@ describe('CityTriviaEntry', () => {
     expect(container.textContent).toContain('quiz screen');
   });
 
+  it('with the switch on, anyone gets the button on Park City', async () => {
+    await render('park-city', { uid: 'x', email: 'someone@example.com' });
+    expect(container.querySelector('button').textContent).toBe('Play the Park City quiz');
+  });
+
   it('nobody else sees it while the switch is off, and a city without questions shows nothing', async () => {
-    const { CITY_TRIVIA_ON } = await import('../lib/featureFlags');
-    expect(CITY_TRIVIA_ON).toBe(false);
+    vi.doMock('../lib/featureFlags', async (orig) => ({ ...(await orig()), CITY_TRIVIA_ON: false }));
     await render('park-city', { uid: 'x', email: 'someone@example.com' });
     expect(container.querySelector('button')).toBeNull();
     await render('miami', { uid: 'a', email: 'landymontiel25@gmail.com' });

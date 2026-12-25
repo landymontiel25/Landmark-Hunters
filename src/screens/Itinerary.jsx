@@ -1408,7 +1408,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           {'←'} My Itineraries
         </button>
         {/* The city's quiz at the top of its opened itinerary (owner,
-            2026-12-25; CityTriviaEntry, admin only while CITY_TRIVIA_ON is off). */}
+            2026-12-25; CityTriviaEntry, on for everyone, CITY_TRIVIA_ON). */}
         <CityTriviaEntry regionId={region.id} />
         <p className="nl-label">
           {region.name} · {numbered.count} stop{numbered.count === 1 ? '' : 's'}
