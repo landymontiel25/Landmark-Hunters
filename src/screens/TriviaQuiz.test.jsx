@@ -296,6 +296,27 @@ describe('TriviaQuiz', () => {
       expect(document.body.querySelector('.qs')).toBeNull();
     });
 
+    it('nothing shows while the streak day call is out, then the recount', async () => {
+      let pay;
+      const { closeSolo } = await render({ submit: serverOf({ delta: 22, standings: FIRST }), refresh: vi.fn(async () => AFTER), total: 82 });
+      closeSolo.mockImplementation(() => new Promise((r) => (pay = r)));
+      await finish();
+      expect(closeSolo).toHaveBeenCalledTimes(1);
+      expect(document.body.querySelector('.lq-score')).toBeTruthy();
+      expect(document.body.querySelector('.qs')).toBeNull();
+      await act(async () => pay(PAID));
+      expect(rowsText()).toEqual(['#1friend_ana150 pts', '#2You', '#3friend_ben80 pts']);
+    });
+
+    it('a failed streak day call shows no standings', async () => {
+      const { closeSolo } = await render({ submit: serverOf({ delta: 22, standings: FIRST }), total: 82 });
+      closeSolo.mockImplementation(async () => {
+        throw new Error('offline');
+      });
+      await finish();
+      expect(document.body.querySelector('.qs')).toBeNull();
+    });
+
     it('no recount when the streak day paid nothing (already closed today)', async () => {
       const { refresh } = await render({ submit: serverOf({ delta: 22, standings: FIRST }), closeSoloResult: { ok: true, closed: true, already: true, count: 3, best: 3 }, total: 62 });
       await finish();

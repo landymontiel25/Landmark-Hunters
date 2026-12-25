@@ -121,11 +121,13 @@ function TriviaQuizScreen() {
   // again repeats, { set } for a start or { choice } for an answer.
   const [retry, setRetry] = useState(null);
   const [startingSet, setStartingSet] = useState(null);
-  // The standings after the streak day this quiz secured paid too:
-  // { roundId, state: 'loading' | 'done' | 'failed', standings, streakPoints }.
-  // While it loads, or if it failed, no standings show: the first ones
-  // would contradict the Total points line, which already counts the
-  // streak day.
+  // Which standings a finished round shows once its streak day settles:
+  // { roundId, state, standings, streakPoints }, state 'waiting' (the
+  // streak day call is out), 'loading' (it paid; the recount is out),
+  // 'done' (the recount), 'first' (it paid nothing: the completing
+  // answer's own) or 'failed'. Only 'done' and 'first' show anything: the
+  // first standings could contradict the Total points line once the
+  // streak day pays.
   const [standingsAfter, setStandingsAfter] = useState(null);
   // Total points: the header chip's live number (null while loading, 'error').
   const { points: totalPoints, periodLabel, period: pointsPeriod } = useMyPoints();
@@ -279,17 +281,21 @@ function TriviaQuizScreen() {
         // the standings are read again from the server so they match.
         if (r.streakCounted && !r.guest) {
           const roundId = round.roundId;
+          const settle = (state, standings = null, streakPoints = 0) => setStandingsAfter({ roundId, state, standings, streakPoints });
+          settle('waiting');
           closeSoloToday()
             .then((day) => {
-              const streakPoints = day?.ok && day.closed && !day.already ? (Number(day.pointsAwarded) || 0) + (Number(day.milestoneAwarded) || 0) : 0;
-              if (streakPoints <= 0 || !r.standings) return;
-              setStandingsAfter({ roundId, state: 'loading', standings: null, streakPoints });
-              refreshTriviaStandings(roundId).then(
-                (standings) => setStandingsAfter({ roundId, state: standings ? 'done' : 'failed', standings, streakPoints }),
-                () => setStandingsAfter({ roundId, state: 'failed', standings: null, streakPoints })
+              // Not knowing whether it paid: show none rather than guess.
+              if (!day?.ok) return settle('failed');
+              const streakPoints = day.closed && !day.already ? (Number(day.pointsAwarded) || 0) + (Number(day.milestoneAwarded) || 0) : 0;
+              if (streakPoints <= 0 || !r.standings) return settle('first');
+              settle('loading', null, streakPoints);
+              return refreshTriviaStandings(roundId).then(
+                (standings) => settle(standings ? 'done' : 'failed', standings, streakPoints),
+                () => settle('failed', null, streakPoints)
               );
             })
-            .catch(() => {});
+            .catch(() => settle('failed'));
         }
       }
     } catch (e) {
@@ -314,10 +320,11 @@ function TriviaQuizScreen() {
   };
 
   // The completing answer's standings, or the refreshed ones once the
-  // streak day paid (nothing while those load or if they failed).
+  // streak day paid (nothing while the streak day or the recount is out,
+  // or if either failed).
   const standingsView = () => {
     const after = standingsAfter && standingsAfter.roundId === round?.roundId ? standingsAfter : null;
-    if (!after) return <QuizStandings standings={last?.standings} />;
+    if (!after || after.state === 'first') return <QuizStandings standings={last?.standings} />;
     if (after.state !== 'done') return null;
     return <QuizStandings standings={after.standings} streak={{ points: after.streakPoints, quizDelta: Number(last?.delta) || 0 }} />;
   };
