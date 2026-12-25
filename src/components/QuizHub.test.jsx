@@ -81,7 +81,8 @@ describe('QuizHub', () => {
   it('search filters by landmark name and by city', async () => {
     const el = await render();
     const input = el.querySelector('input[type="search"]');
-    await type(input, 'venetian');
+    // "venetian" alone also finds Venetian Causeway.
+    await type(input, 'venetian pool');
     expect(names(el)).toEqual(['Venetian Pool']);
     // Accents fold: "perez" finds Pérez Art Museum Miami.
     await type(input, 'perez');
@@ -98,7 +99,7 @@ describe('QuizHub', () => {
 
   it('pressing a row opens that landmark quiz', async () => {
     const el = await render();
-    await type(el.querySelector('input[type="search"]'), 'venetian');
+    await type(el.querySelector('input[type="search"]'), 'venetian pool');
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     await act(async () => rows(el)[0].click());
     const dialog = document.querySelector('[role="dialog"]');
