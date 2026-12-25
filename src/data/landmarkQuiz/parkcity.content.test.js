@@ -8,8 +8,37 @@ import { PARK_CITY_LANDMARKS } from '../landmarks.parkcity.js';
 import { problems } from '../factRules.js';
 import { scoreAnswers } from '../../lib/landmarkQuizScoring.js';
 
-// Checks on the shipped Park City quizzes themselves, not the loader. Data
-// driven: every key in parkcity.json is checked, with no fixed id list.
+// Checks on the shipped Park City quizzes themselves, not the loader. Every
+// key in parkcity.json is checked, and EXPECTED_IDS pins which landmarks have
+// one: 25 of 27 (resort-center-ice-rink and snowed-inn-sleigh-company lack
+// enough sourced facts).
+const EXPECTED_IDS = [
+  'alf-engen-ski-museum',
+  'banksy-camera-man-and-flower',
+  'bogan-boarding-house',
+  'canyons-village-park-city',
+  'deer-valley-snow-park-lodge',
+  'ecker-hill-ski-jump',
+  'egyptian-theatre-park-city',
+  'franz-the-bear',
+  'guardsman-pass-overlook',
+  'historic-main-street-park-city',
+  'jordanelle-state-park-hailstone',
+  'kimball-art-center',
+  'mcpolin-farm',
+  'miners-park-park-city',
+  'mountain-coaster-park-city',
+  'park-city-ice-arena',
+  'park-city-mountain-village',
+  'park-city-museum',
+  'round-valley-quinns-junction',
+  'ski-beach-canyons',
+  'swaner-preserve-ecocenter',
+  'town-lift-plaza',
+  'utah-olympic-park',
+  'washington-school-house',
+  'woodward-park-city',
+];
 const OPINION_WORDS = /\b(famous|famed|renowned|iconic|best|stunning|legendary|world-class)\b/i;
 // Only these factRules labels fail a quiz line; prices, hours and the rest
 // stay fair game for trivia.
@@ -21,7 +50,12 @@ const normalize = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 describe('Park City trivia content', () => {
   it('ships a Park City quiz file', () => {
     expect(TRIVIA_REGION_FILES['park-city']).toBe('parkcity.json');
-    expect(Object.keys(PARK).length).toBeGreaterThanOrEqual(0);
+  });
+
+  it('has quizzes for exactly the expected 25 Park City landmarks', () => {
+    expect(Object.keys(PARK).sort()).toEqual(EXPECTED_IDS);
+    const parkIds = new Set(PARK_CITY_LANDMARKS.map((l) => l.id));
+    for (const id of EXPECTED_IDS) expect(parkIds.has(id), id).toBe(true);
   });
 
   it('keys every quiz to a real Park City landmark that shows trivia', () => {
@@ -52,6 +86,7 @@ describe('Park City trivia content', () => {
         expect(q.explanation.includes('\n'), where).toBe(false);
         expect(q.explanation.length, where).toBeLessThanOrEqual(140);
         expect(q.source, where).toMatch(/^https?:\/\/\S+$/);
+        expect(q.source.toLowerCase().includes('landmarkhunters'), where).toBe(false);
       });
     }
   });
