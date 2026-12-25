@@ -36,9 +36,20 @@ export const startTriviaRound = (cityId, set) => post('trivia-round-start', { ci
 
 // { correct, correctIndex, choice, fact, source, answered, total, score,
 //   points, complete, streakCounted, guest } once the server has recorded
-// the answer; the one that completes the slot adds { delta, best }.
-export const submitTriviaAnswer = ({ cityId, roundId, qid, choice }) =>
-  post('trivia-answer', { cityId, roundId, qid, choice }, "Couldn't check your answer. Try again.");
+// the answer; the one that completes the slot adds { delta, best } and, for
+// a signed-in account, standings (api/_lib/quizStandings.js, or null) on the
+// board `period` names (useMyPoints' period, so it matches Total points).
+export const submitTriviaAnswer = ({ cityId, roundId, qid, choice, period }) =>
+  post('trivia-answer', { cityId, roundId, qid, choice, ...(period ? { period } : {}) }, "Couldn't check your answer. Try again.");
+
+// Standings again for your own finished round (api/_lib/triviaGame.js
+// refreshStandings): recounted from your current entry, from the start the
+// round's completing answer kept, so they include the streak day the quiz
+// secured. Resolves the standings object or null; throws like post().
+export const refreshTriviaStandings = async (roundId) => {
+  const data = await post('trivia-answer', { standingsFor: roundId }, "Couldn't read your standing.");
+  return data.standings && typeof data.standings === 'object' ? data.standings : null;
+};
 
 // This account's slot progress in a city (owner, 2026-12-25), read from the
 // server's record trivia_progress/{uid}_{cityId} (read-own in

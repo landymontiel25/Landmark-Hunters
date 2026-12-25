@@ -317,44 +317,45 @@ html[data-theme='dark'] .lq-logo-dark {
   font-weight: 600;
 }
 
-/* Points earned and Total points, two equal hairline tiles side by side
-   (owner, 2026-12-24): the small label over the number. */
-.lq-stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+/* "Total points this week: 1,234" under the score (owner, 2026-12-25), one
+   line of body text; the dl/dt/dd keep the old hooks, the colon is drawn
+   here. */
+.lq-total {
   margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 22px;
 }
-.lq-stat {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-width: 0;
-  padding: 14px 12px;
-  border: 1px solid var(--nl-line, #ebebeb);
-  border-radius: 14px;
-}
-.lq-stat dt {
+.lq-total .lq-stat,
+.lq-total dt,
+.lq-total dd {
+  display: inline;
   margin: 0;
-  font-size: 11px;
-  line-height: 14px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
-.lq-stat dd {
-  margin: 8px 0 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.lq-total dt::after {
+  content: ': ';
+}
+.lq-total dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.lq-total dd.is-loading {
+  opacity: 0.4;
+}
+
+/* With the points circle (QuizPointsCircle) the circle is the moment: the
+   block centers under it and the score steps down to a section heading. */
+.lq-result.has-circle {
+  text-align: center;
+}
+.lq-result.has-circle .lq-score {
+  margin-top: 20px;
   font-size: 20px;
   line-height: 26px;
   font-weight: 700;
   letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
 }
-.lq-stat dd.is-loading {
-  opacity: 0.4;
+.lq-result .qpc-line {
+  margin-top: 12px;
 }
 
 .lq-save-error {

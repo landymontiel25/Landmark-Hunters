@@ -51,12 +51,14 @@ function MaprStub() {
   );
 }
 
-async function render({ path = '/trivia/park-city', entries = null } = {}) {
+async function render({ path = '/trivia/park-city', entries = null, standings = null, closeSolo = vi.fn(async () => ({})), refresh = vi.fn(async () => null) } = {}) {
   const questions = bank(30);
   let n = 0;
+  // Index 0 is always right; the tenth answer completes the round.
   const submit = vi.fn(async ({ choice }) => {
     n += 1;
-    return { ok: true, correct: choice === 0, correctIndex: 0, choice, fact: 'F.', source: null, answered: n, total: 10, score: n, points: n * 2, complete: false };
+    const complete = n === 10;
+    return { ok: true, correct: choice === 0, correctIndex: 0, choice, fact: 'F.', source: null, answered: n, total: 10, score: n, points: n * 2, complete, streakCounted: complete, guest: false, ...(complete ? { delta: 22, best: 22, standings } : {}) };
   });
   const startRound = vi.fn(async (_c, set) => ({ ok: true, roundId: `round-${set}`, set, qids: questions.slice((set - 1) * 10, set * 10).map((q) => q.id) }));
   vi.doMock('../lib/AuthContext', () => ({ useAuth: () => ({ user: { uid: 'x', email: 'someone@example.com' }, isGuest: false, loading: false }) }));
@@ -64,8 +66,8 @@ async function render({ path = '/trivia/park-city', entries = null } = {}) {
     ...(await orig()),
     loadCityTrivia: async (cityId) => ({ cityId, cityName: 'Park City', questions, rounds: 3 }),
   }));
-  vi.doMock('../lib/triviaApi', () => ({ startTriviaRound: startRound, submitTriviaAnswer: submit, fetchTriviaProgress: vi.fn(async () => ({})) }));
-  vi.doMock('../lib/soloStreaks', () => ({ closeSoloToday: vi.fn(async () => ({})) }));
+  vi.doMock('../lib/triviaApi', () => ({ startTriviaRound: startRound, submitTriviaAnswer: submit, refreshTriviaStandings: refresh, fetchTriviaProgress: vi.fn(async () => ({})) }));
+  vi.doMock('../lib/soloStreaks', () => ({ closeSoloToday: closeSolo }));
   vi.doMock('../lib/leaderboard', () => ({ subscribeMyLeaderboardEntry: (_p, _u, onData) => (onData({ points: 1 }), () => {}) }));
   vi.doMock('../lib/haptics', () => ({ success: () => {} }));
   vi.doMock('../data/regions', async (orig) => ({ ...(await orig()), getLandmark: (_r, id) => ({ id, name: `Place ${id}`, images: [] }) }));
@@ -84,7 +86,7 @@ async function render({ path = '/trivia/park-city', entries = null } = {}) {
       </MemoryRouter>
     );
   });
-  return { submit, startRound };
+  return { submit, startRound, closeSolo, refresh };
 }
 
 const buttons = () => [...document.body.querySelectorAll('button')];
@@ -159,7 +161,7 @@ describe('TriviaQuiz: Ask Mapr', () => {
     expect(heading()).toBe('Question 3?');
     expect(ask()).toBeNull();
     await click(options()[0]);
-    expect(submit).toHaveBeenLastCalledWith({ cityId: 'park-city', roundId: 'round-1', qid: 'pc-3', choice: 0 });
+    expect(submit).toHaveBeenLastCalledWith(expect.objectContaining({ cityId: 'park-city', roundId: 'round-1', qid: 'pc-3', choice: 0 }));
   });
 
   it('a fresh visit to the same URL (new history key) starts over, never restores', async () => {
@@ -198,5 +200,54 @@ describe('TriviaQuiz: Ask Mapr', () => {
     sessionStorage.setItem(KEY, JSON.stringify(landmark));
     await render();
     expect(heading()).toBe('Park City quiz');
+  });
+
+  // A finished round left for Ask Mapr on its last question keeps the
+  // standings flow from the streak day (QuizStandings, owner 2026-12-25).
+  describe('a restored last question and the standings', () => {
+    const FIRST = { period: 'weekly', scope: 'friends', rank: 3, rankBefore: 4, total: 4, movement: 1, pointsGained: 22, points: 62, pointsBefore: 40, above: { name: 'friend_ben', points: 80, rank: 2 }, below: { name: 'friend_cy', points: 60, rank: 4 } };
+    const AFTER = { ...FIRST, rank: 2, movement: 2, pointsGained: 42, points: 82, above: { name: 'friend_ana', points: 150, rank: 1 }, below: { name: 'friend_ben', points: 80, rank: 3 } };
+    const PAID = { ok: true, closed: true, dayId: '2026-11-25', count: 3, best: 3, pointsAwarded: 20, milestoneAwarded: null };
+    const rowsText = () => [...document.body.querySelectorAll('.qs-row')].map((r) => r.textContent);
+    // Answers all ten, asks Mapr on the tenth, comes back, sees results.
+    const askOnLastAndReturn = async () => {
+      await click(byText('Play Quiz 1'));
+      for (let i = 0; i < 9; i++) {
+        await click(options()[0]);
+        await click(byText('Next'));
+      }
+      await click(options()[0]);
+      await click(ask());
+      await click(byText('Stub back'));
+      expect(heading()).toBe('Question 10?');
+      await click(byText('See results'));
+    };
+
+    it('a settled recount comes back as it was, without asking again', async () => {
+      const { refresh, closeSolo } = await render({ standings: FIRST, closeSolo: vi.fn(async () => PAID), refresh: vi.fn(async () => AFTER) });
+      await askOnLastAndReturn();
+      expect(closeSolo).toHaveBeenCalledTimes(1);
+      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(rowsText()).toEqual(['#1friend_ana150 pts', '#2You', '#3friend_ben80 pts']);
+    });
+
+    it('a recount still out when Mapr opened is asked again on return', async () => {
+      const refresh = vi.fn().mockImplementationOnce(() => new Promise(() => {})).mockImplementation(async () => AFTER);
+      await render({ standings: FIRST, closeSolo: vi.fn(async () => PAID), refresh });
+      await askOnLastAndReturn();
+      expect(refresh).toHaveBeenCalledTimes(2);
+      expect(refresh).toHaveBeenLastCalledWith('round-1');
+      expect(rowsText()).toEqual(['#1friend_ana150 pts', '#2You', '#3friend_ben80 pts']);
+    });
+
+    it('a streak day call still out when Mapr opened shows no standings rather than a guess', async () => {
+      const closeSolo = vi.fn(() => new Promise(() => {}));
+      const { refresh } = await render({ standings: FIRST, closeSolo, refresh: vi.fn(async () => AFTER) });
+      await askOnLastAndReturn();
+      expect(closeSolo).toHaveBeenCalledTimes(1);
+      expect(refresh).not.toHaveBeenCalled();
+      expect(heading()).toMatch(/You scored/);
+      expect(document.body.querySelector('.qs')).toBeNull();
+    });
   });
 });

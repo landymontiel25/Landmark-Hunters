@@ -162,7 +162,51 @@ describe('recordLandmarkQuiz pays the first 3 runs through bonusPoints and the b
 
 describe('POST /api/landmark-quiz', () => {
   it('a perfect run answers 200 { score 100, best 100, delta 100, paidRuns 1, paidRunsLeft 2 }', async () => {
-    expect(await call({ regionId: 'miami', landmarkId: LM, answers: PERFECT })).toEqual({ code: 200, body: { ok: true, score: 100, best: 100, delta: 100, paidRuns: 1, paidRunsLeft: 2 } });
+    const standings = { period: 'weekly', scope: 'overall', rank: 1, rankBefore: 1, total: 1, movement: 0, pointsGained: 100, points: 100, pointsBefore: 0, above: null, below: null };
+    expect(await call({ regionId: 'miami', landmarkId: LM, answers: PERFECT })).toEqual({ code: 200, body: { ok: true, score: 100, best: 100, delta: 100, paidRuns: 1, paidRunsLeft: 2, standings } });
+    expect(db.docs['users/u'].bonusPoints).toBe(100);
+  });
+
+  // Standings (quizStandings.js) on the board the body's period names.
+  it('carries standings among friends, on the period the body asks for', async () => {
+    db.docs['friend_edges/u_f'] = { owner: 'u', friend: 'f', friendName: 'Fran' };
+    db.docs['users/f'] = { username: 'fran' };
+    // Fran's entries on whatever month and week the server files the run under.
+    await call({ regionId: 'miami', landmarkId: LM, answers: FORTY });
+    for (const k of Object.keys(db.docs).filter((p) => p.startsWith('leaderboard_entries/'))) {
+      db.docs[k.replace(/_u$/, '_f')] = { ...db.docs[k], userId: 'f', userName: 'fran', points: 60 };
+    }
+    const { code, body } = await call({ regionId: 'miami', landmarkId: LM, answers: PERFECT, period: 'monthly' });
+    expect(code).toBe(200);
+    expect(body.standings).toEqual({
+      period: 'monthly',
+      scope: 'friends',
+      rank: 1,
+      rankBefore: 2,
+      total: 2,
+      movement: 1,
+      pointsGained: 100,
+      points: 140,
+      pointsBefore: 40,
+      above: null,
+      below: { name: 'fran', points: 60, rank: 2 },
+    });
+  });
+
+  it('an unknown period falls back to weekly and never fails the save', async () => {
+    for (const period of ['daily', 5, { x: 1 }]) {
+      const { code, body } = await call({ regionId: 'miami', landmarkId: LM, answers: PERFECT, period });
+      expect(code).toBe(200);
+      expect(body.standings.period).toBe('weekly');
+    }
+  });
+
+  it('standings that fail to read come back null and the score still saves', async () => {
+    db.collection = ((orig) => (name) => (name === 'friend_edges' ? { where: () => ({ get: async () => { throw new Error('down'); } }) } : orig(name)))(db.collection);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { code, body } = await call({ regionId: 'miami', landmarkId: LM, answers: PERFECT });
+    expect(code).toBe(200);
+    expect(body).toMatchObject({ ok: true, score: 100, delta: 100, standings: null });
     expect(db.docs['users/u'].bonusPoints).toBe(100);
   });
 
