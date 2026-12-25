@@ -27694,7 +27694,7 @@
     },
     {
       "difficulty": 9,
-      "prompt": "In July, the City of Miami labeled the park what kind of site?",
+      "prompt": "In July 2014, the City of Miami labeled the park what kind of site?",
       "choices": [
         "A historic site",
         "A brownfield site",
@@ -27702,21 +27702,21 @@
         "A flood zone"
       ],
       "answerIndex": 1,
-      "explanation": "The city labeled the park a brownfield site in July, which brings in some state funding.",
+      "explanation": "The city labeled the park a brownfield site in July 2014, which brings in some state funding.",
       "source": "https://www.miaminewtimes.com/news/city-backs-off-plans-to-bury-toxic-soil-at-merrie-christmas-park-after-public-outcy-6537993/"
     },
     {
       "difficulty": 10,
-      "prompt": "Randy Christmas, father of the park's namesake, served as which number mayor of Miami?",
+      "prompt": "Which neighbor, living across the street from the park, helped rally residents against burying its toxic soil?",
       "choices": [
-        "28th",
-        "12th",
-        "35th",
-        "41st"
+        "Tomas Regalado",
+        "Angel Zayon",
+        "Ken Russell",
+        "Eunice Salasuarez"
       ],
-      "answerIndex": 0,
-      "explanation": "Randy Christmas was the 28th mayor of Miami, serving from 1955 to 1957.",
-      "source": "https://en.wikipedia.org/wiki/Randy_Christmas"
+      "answerIndex": 2,
+      "explanation": "Ken Russell, who lives across the street from the park, rallied neighbors against the plan to bury the soil.",
+      "source": "https://www.miaminewtimes.com/news/city-backs-off-plans-to-bury-toxic-soil-at-merrie-christmas-park-after-public-outcy-6537993/"
     }
   ],
   "osm-w522268809": [
