@@ -51,6 +51,7 @@ import TurnByTurnPanel from '../components/TurnByTurnPanel';
 import FullScreenMap, { FullScreenView } from '../components/FullScreenMap';
 import DirectionsButton from '../components/DirectionsButton';
 import { useRatings } from '../lib/RatingsContext';
+import { useStopReviewCounts } from '../lib/useStopReviewCounts';
 import { useUnits, formatDistance } from '../lib/UnitsContext';
 import { usePersistentState } from '../lib/usePersistentState';
 import { useDragReorder } from '../lib/useDragReorder';
@@ -423,8 +424,9 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   // automatically, with nothing to pick. Once they've edited it, this
   // remembers whether they want to see that custom order or fall back to
   // nearest, per city.
-  // The three sorts (ItinerarySort.jsx). A new key: the old one's 'nearest'
-  // meant the optimized chain, which is now its own choice.
+  // The three sorts (ItinerarySort.jsx): Nearest to me (the default), By
+  // reviews, My order. A remembered 'optimized' reads as Nearest to me
+  // (owner, 2026-12-24).
   const [sortPrefRaw, setSortPref] = usePersistentState(region ? `itin-sort.v2.${region.id}` : null, null);
   const sortPref = normalizeItinerarySort(sortPrefRaw);
   // Local, not persisted -- always starts closed when you open an itinerary.
@@ -704,11 +706,14 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   // The persisted drag order IS byRegion's own array order (see
   // reorderLandmarks in TripContext.jsx) -- no separate order field to keep in sync.
   const customOrder = (region && trip.byRegion[region.id]) || [];
+  // Google's review counts for every stop, loading from the moment the
+  // itinerary opens (owner, 2026-12-24), so By reviews reorders at once.
+  const reviewCounts = useStopReviewCounts(selectedLandmarks);
   const route = useMemo(() => {
     if (!routeOrigin || !selectedLandmarks.length) return [];
-    return annotateRoute(routeOrigin, orderStops(sort, routeOrigin, selectedLandmarks, ratings, customOrder));
+    return annotateRoute(routeOrigin, orderStops(sort, routeOrigin, selectedLandmarks, ratings, customOrder, reviewCounts));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routeOrigin, selectedLandmarks, sort, ratings, customOrder.join(',')]);
+  }, [routeOrigin, selectedLandmarks, sort, ratings, customOrder.join(','), sort === 'reviews' ? reviewCounts : null]);
 
   // How you're getting around (travelModes.js): only the ways that fit
   // these stops are offered; the pick sets every leg's time and the links.
@@ -1399,7 +1404,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
         <p className="screen-subtitle">
           {trip.itineraryNames?.[region.id] && itineraryName(region.id) !== region.name ? `${region.name} · ` : ''}
           {itinerarySortLabel(sort)}
-          {sort !== 'custom'
+          {sort === 'nearest'
             ? ` from ${startEntry ? startEntry.name : coords ? 'your current location' : trip.startingLocation || 'your starting point'}`
             : ''}{' '}
           · {numbered.count} stop{numbered.count === 1 ? '' : 's'}
