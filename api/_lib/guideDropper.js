@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { FieldValue } from 'firebase-admin/firestore';
 import { PICKABLE_REGIONS } from '../../src/data/regions.js';
 import { verifyIdToken } from './verifyAuth.js';
@@ -76,7 +76,17 @@ export const normTitle = (t) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
-export const cleanTitle = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+// No em or en dashes in a title the app shows (owner rule): "Park City,
+// Utah — Winter Edition" -> "Park City, Utah: Winter Edition", a ", " when
+// the title already has a colon. Spaces collapsed; titleOk checks the result.
+export const cleanTitle = (t) =>
+  String(t || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^[—–\s]+|[—–\s]+$/g, '')
+    .replace(/\s*[—–]\s*/g, (_m, at, s) => (s.slice(0, at).includes(':') ? ', ' : ': '))
+    .replace(/\s+/g, ' ')
+    .trim();
 export const titleOk = (t) => cleanTitle(t).length >= 3 && cleanTitle(t).length <= 80;
 
 export const sha256Of = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -120,8 +130,14 @@ export function chunksOf(text) {
 }
 
 // The download URL of a published file. guides/ is public in storage.rules,
-// so the plain ?alt=media URL works with no token.
-export const publicUrlOf = (bucketName, path) => `https://firebasestorage.googleapis.com/v0/b/${bucketName}/o/${encodeURIComponent(path)}?alt=media`;
+// but the bucket enforces App Check, so a plain ?alt=media GET (a browser
+// navigation, the iPhone's native GET) answers 401 "Firebase App Check token
+// is invalid." A download token skips App Check: publishGuide gives each copy
+// a fresh one (firebaseStorageDownloadTokens) and stores the URL with
+// &token=. It dies with the file (Replace writes a new file with a new token;
+// Remove deletes the file).
+export const publicUrlOf = (bucketName, path, token) =>
+  `https://firebasestorage.googleapis.com/v0/b/${bucketName}/o/${encodeURIComponent(path)}?alt=media${token ? `&token=${encodeURIComponent(token)}` : ''}`;
 
 // "Miami City Guide" -> "Miami-City-Guide.pdf", the name a download saves as.
 export const fileNameOf = (title) => `${cleanTitle(title).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'Guide'}.pdf`;
@@ -270,12 +286,19 @@ export async function publishGuide({ uid, body, db, bucket, now = FieldValue.ser
   const guideId = newGuideId();
   const dest = `guides/${cityId}/${guideId}.pdf`;
   const fileName = fileNameOf(title);
+  // The download token the stored URL carries (see publicUrlOf).
+  const downloadToken = randomUUID();
   await bucket.file(dest).save(Buffer.from(bytes), {
     resumable: false,
     contentType: 'application/pdf',
-    metadata: { contentType: 'application/pdf', contentDisposition: `attachment; filename="${fileName}"`, cacheControl: 'public, max-age=3600' },
+    metadata: {
+      contentType: 'application/pdf',
+      contentDisposition: `attachment; filename="${fileName}"`,
+      cacheControl: 'public, max-age=3600',
+      metadata: { firebaseStorageDownloadTokens: downloadToken },
+    },
   });
-  const url = publicUrlOf(bucket.name, dest);
+  const url = publicUrlOf(bucket.name, dest, downloadToken);
   const chunks = chunksOf(guideTextOf(pdf.pages));
   const guideRef = db.collection('city_guides').doc(guideId);
   const textRef = db.collection('city_guide_text').doc(guideId);

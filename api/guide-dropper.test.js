@@ -192,13 +192,41 @@ describe('guide-publish, replace and remove', () => {
     expect(res.code).toBe(200);
     const { guideId, url } = res.body;
     expect(guideId).toMatch(/^g_[0-9a-f]{24}$/);
-    expect(url).toBe(`https://firebasestorage.googleapis.com/v0/b/demo-bucket/o/${encodeURIComponent(`guides/miami/${guideId}.pdf`)}?alt=media`);
+    // The bucket enforces App Check, so the URL carries the file's own
+    // download token (a plain ?alt=media GET answers 401).
+    const meta = h.bucket.files.get(`guides/miami/${guideId}.pdf`).meta;
+    const token = meta.metadata?.firebaseStorageDownloadTokens;
+    expect(token).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    expect(url).toBe(`https://firebasestorage.googleapis.com/v0/b/demo-bucket/o/${encodeURIComponent(`guides/miami/${guideId}.pdf`)}?alt=media&token=${token}`);
     expect(h.bucket.files.has(`guides/miami/${guideId}.pdf`)).toBe(true);
-    expect(h.bucket.files.get(`guides/miami/${guideId}.pdf`).meta.contentDisposition).toBe('attachment; filename="Miami-City-Guide.pdf"');
+    expect(meta.contentDisposition).toBe('attachment; filename="Miami-City-Guide.pdf"');
     expect(h.bucket.files.has(PATH)).toBe(false);
     expect(h.db.docs[`city_guides/${guideId}`]).toMatchObject({ cityId: 'miami', title: 'Miami City Guide', type: 'city', status: 'live', pageCount: 2, createdBy: 'dad', url });
     expect(h.db.docs[`city_guide_text/${guideId}`]).toMatchObject({ cityId: 'miami', chunks: 1 });
     expect(h.db.docs[`city_guide_text/${guideId}/chunks/0`].text).toContain('Where to eat in Wynwood');
+  });
+
+  it('a new token per publish: a replace stores a URL with a different token', async () => {
+    const first = await call(publish, body);
+    h.bucket.files.set(PATH, { bytes: Buffer.from(tinyPdf(['Miami City Guide 2'])), meta: { size: '1', contentType: 'application/pdf' } });
+    const second = await call(publish, { ...body, replaceGuideId: first.body.guideId });
+    expect(second.code).toBe(200);
+    const tokenOf = (u) => new URL(u).searchParams.get('token');
+    expect(tokenOf(second.body.url)).toBeTruthy();
+    expect(tokenOf(second.body.url)).not.toBe(tokenOf(first.body.url));
+    expect(h.bucket.files.has(`guides/miami/${first.body.guideId}.pdf`)).toBe(false);
+  });
+
+  it('no em or en dashes in a title: they become a colon (a comma when one is there), spaces collapsed', async () => {
+    const res = await call(publish, { ...body, title: 'Park City,  Utah — Winter Edition' });
+    expect(res.code).toBe(200);
+    expect(res.body.title).toBe('Park City, Utah: Winter Edition');
+    expect(h.db.docs[`city_guides/${res.body.guideId}`].title).toBe('Park City, Utah: Winter Edition');
+    const { cleanTitle } = await import('./_lib/guideDropper.js');
+    expect(cleanTitle('Miami: Food – Drinks—Bars')).toBe('Miami: Food, Drinks, Bars');
+    expect(cleanTitle('— — ab —')).toBe('ab');
+    expect((await call(publish, { ...body, title: ' — ab — ' })).code).toBe(400);
+    expect(suggestionOf({ ...SURE, title: 'Park City, Utah — Winter Edition' }).title).toBe('Park City, Utah: Winter Edition');
   });
 
   it('re-checks everything: unknown city, short title, bad type, no city at all', async () => {

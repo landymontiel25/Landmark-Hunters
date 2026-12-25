@@ -153,6 +153,35 @@ describe('downloadGuide', () => {
     click.mockRestore();
   });
 
+  it('published guide, web: a 401 or 403 from Storage (App Check) opens the URL in this tab; a same-origin static guide never falls back', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:z');
+    URL.revokeObjectURL = vi.fn();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const open = vi.fn(() => true);
+    const refused = (status) => async () => ({ ok: false, status, headers: { get: () => 'application/json' } });
+    const TOKENED = { ...PUBLISHED, url: `${PUBLISHED.url}&token=abc-123` };
+    expect(await downloadGuide(TOKENED, { native: false, fetchImpl: refused(401), open })).toEqual({ method: 'web', opened: true });
+    expect(open).toHaveBeenLastCalledWith(TOKENED.url);
+    expect(await downloadGuide(PUBLISHED, { native: false, fetchImpl: refused(403), open })).toEqual({ method: 'web', opened: true });
+    await expect(downloadGuide(PUBLISHED, { native: false, fetchImpl: refused(401), open: () => false })).rejects.toThrow('could not be opened');
+    // Static guides are same-origin: still the blob path, and a 401 is a failure.
+    const fetchImpl = vi.fn(async () => pdfResponse());
+    expect(await downloadGuide(CITY, { native: false, fetchImpl, open })).toEqual({ method: 'web' });
+    expect(fetchImpl).toHaveBeenCalledWith('/guides/Park-City-Winter-2026-27-City-Guide.pdf');
+    await expect(downloadGuide(CITY, { native: false, fetchImpl: refused(401), open })).rejects.toThrow('guide 401');
+    expect(open).toHaveBeenCalledTimes(2);
+    click.mockRestore();
+  });
+
+  it('published guide, iPhone: a 401 in the WebView hands the native GET the stored URL with its token', async () => {
+    const http = { get: vi.fn(async () => ({ status: 200, data: 'JVBERi0=' })) };
+    const plugins = async () => ({ Directory: { Cache: 'CACHE' }, Filesystem: { writeFile: async () => ({ uri: 'file:///x' }), deleteFile: async () => {} }, Share: { share: async () => {} } });
+    const TOKENED = { ...PUBLISHED, url: `${PUBLISHED.url}&token=abc-123` };
+    const fetchImpl = async () => ({ ok: false, status: 401, headers: { get: () => '' } });
+    expect(await downloadGuide(TOKENED, { native: true, fetchImpl, plugins, http })).toEqual({ method: 'native' });
+    expect(http.get).toHaveBeenCalledWith({ url: TOKENED.url, responseType: 'blob' });
+  });
+
   it('published guide, web fallback: this tab goes to the URL (no new tab Safari would block); nothing opened is a failure, not a success', async () => {
     const refused = async () => {
       throw new TypeError('Load failed');

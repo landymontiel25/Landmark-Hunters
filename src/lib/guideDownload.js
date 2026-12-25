@@ -80,9 +80,13 @@ export function guideFileName(url) {
 const safeFileName = (name) => (typeof name === 'string' && /^[A-Za-z0-9._-]{1,80}\.pdf$/.test(name) ? name : '');
 const isOtherOrigin = (url) => /^https?:\/\//i.test(String(url || '')) && !String(guidePath(url)).startsWith('/');
 
-// A cross-origin PDF the browser can't fetch (the Storage bucket sends no
-// CORS headers for this site): this tab is pointed at it instead. Published
-// guides are stored with Content-Disposition: attachment, so the browser
+// A cross-origin PDF the browser can't fetch: this tab is pointed at it
+// instead. Storage does send CORS headers; what refused the fetch was App
+// Check (the bucket enforces it, so an old tokenless URL answers 401), or a
+// network refusal (TypeError). A published guide's stored URL carries its
+// download token, which gets past App Check (api/_lib/guideDropper.js
+// publicUrlOf). Published guides are stored with Content-Disposition:
+// attachment, so the browser
 // downloads the file and the app stays on screen. Same tab on purpose: a
 // new tab (target _blank) opened after an await is a popup Safari blocks
 // without a word (PDF DROPPER review, owner, 2026-12-25). Returns whether
@@ -97,6 +101,9 @@ export function openUrl(url, { win = typeof window === 'undefined' ? null : wind
   }
 }
 
+// Statuses that mean the blob fetch was refused, not that the file is gone.
+const REFUSED = new Set([401, 403]);
+
 const isCancel = (e) => e?.name === 'AbortError' || /cancel/i.test(String(e?.message || e || ''));
 
 function isNative() {
@@ -110,7 +117,7 @@ function isNative() {
 // The PDF itself, never a page the host answers a missing path with.
 async function fetchPdf(path, fetchImpl) {
   const r = await fetchImpl(path);
-  if (!r.ok) throw new Error(`guide ${r.status}`);
+  if (!r.ok) throw Object.assign(new Error(`guide ${r.status}`), { status: r.status });
   const type = (r.headers?.get?.('Content-Type') || '').toLowerCase();
   if (!type.includes('pdf')) throw new Error(`guide answered ${type || 'no content type'}`);
   return r.blob();
@@ -121,7 +128,8 @@ async function loadPlugins() {
   return { Filesystem: fs.Filesystem, Directory: fs.Directory, Share: share.Share };
 }
 
-// Native GET of the full URL (CapacitorHttp skips the WebView's CORS).
+// Native GET of the full URL, the stored one with its download token
+// (CapacitorHttp skips the WebView's CORS; the token gets past App Check).
 async function nativePdfBase64(url, http) {
   const r = await http.get({ url, responseType: 'blob' });
   if (r.status < 200 || r.status >= 300) throw new Error(`guide ${r.status}`);
@@ -152,10 +160,12 @@ function downloadBlob(blob, filename) {
  * true when the browser was handed the URL. Throws on failure.
  *
  * A guide published from the PDF DROPPER (owner, 2026-12-25) has an absolute
- * Firebase Storage URL. Web: fetched like the others; when the browser
- * refuses the cross-origin fetch (a network TypeError, not a 404), the URL
- * is opened in this tab instead (it downloads, being an attachment). iPhone: the WebView's fetch is refused the same way and
- * the native GET below takes over, as for any URL not in the bundle.
+ * Firebase Storage URL with its download token. Web: fetched like the
+ * others; when the cross-origin fetch is refused (a network TypeError, or a
+ * 401/403 from Storage's App Check; a 404 still throws), the URL is opened in
+ * this tab instead (it downloads, being an attachment). iPhone: when the
+ * WebView's fetch fails the native GET below takes over with the same URL,
+ * as for any URL not in the bundle.
  */
 export async function downloadGuide({ title, url, fileName }, { native = isNative(), fetchImpl = (...a) => fetch(...a), plugins = loadPlugins, http = CapacitorHttp, open = openUrl } = {}) {
   const filename = safeFileName(fileName) || guideFileName(url);
@@ -165,7 +175,7 @@ export async function downloadGuide({ title, url, fileName }, { native = isNativ
     try {
       blob = await fetchPdf(path, fetchImpl);
     } catch (e) {
-      if (!(e instanceof TypeError) || !isOtherOrigin(url)) throw e;
+      if (!(e instanceof TypeError || REFUSED.has(e?.status)) || !isOtherOrigin(url)) throw e;
       // Never a success when nothing happened: the button says it failed.
       if (!open(url)) throw new Error('guide could not be opened');
       return { method: 'web', opened: true };
