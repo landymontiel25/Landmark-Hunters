@@ -397,13 +397,12 @@ html[data-theme='dark'] .lq-logo-dark {
   font-weight: 600;
 }
 
-/* The secondary lines under each review prompt read grey in both themes
-   (owner, 2026-12-24): theme.css's --text-secondary, #5f5f5f on white
-   (6.4:1) and #a3aabd on black. */
+/* The secondary lines under each review prompt stay black (no gray text,
+   owner, 2026-11-14); the prompt's 16/600 over these 15/400 and 13/400
+   lines tells them apart. */
 .lq-review-answer,
 .lq-review-why {
   margin-top: 4px !important;
-  color: var(--text-secondary, #5f5f5f);
   font-size: 15px;
   line-height: 22px;
 }
