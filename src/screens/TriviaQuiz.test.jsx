@@ -221,7 +221,7 @@ describe('TriviaQuiz', () => {
     expect(byText('Next')).toBeUndefined();
   });
 
-  it('after ten: the score, Points earned from the server, Total points (the live entry), the streak, and the next new quiz', async () => {
+  it('after ten: the score, the points circle from the server, Total points (the live entry), the streak, and the next new quiz', async () => {
     const { closeSolo, subscribeEntry } = await render({ submit: serverOf({ delta: 25 }), total: 1234, progress: { 2: { best: 40, completions: 1 } } });
     await click(byText('Play Quiz 1'));
     for (let i = 0; i < 10; i++) {
@@ -230,8 +230,12 @@ describe('TriviaQuiz', () => {
     }
     expect(heading()).toBe('You scored 20 of 100');
     expect(document.body.textContent).toContain('7 of 10 right.');
+    // The server's delta in the big circle, then the live total.
+    expect(document.body.querySelector('.qpc').dataset.state).toBe('earned');
+    expect(document.body.querySelector('.qpc-number').textContent).toBe('+25');
+    expect(document.body.textContent).toContain('Congratulations, you scored an extra 25 points today.');
     const stats = [...document.body.querySelectorAll('.lq-stat')].map((s) => s.textContent);
-    expect(stats).toEqual(['Points earned+25', 'Total points this week1,234']);
+    expect(stats).toEqual(['Total points this week1,234']);
     expect(subscribeEntry).toHaveBeenCalledWith('weekly', 'a', expect.any(Function), expect.any(Function));
     expect(document.body.textContent).toContain("That counts toward today's streak.");
     expect(closeSolo).toHaveBeenCalledTimes(1);
@@ -251,10 +255,24 @@ describe('TriviaQuiz', () => {
       await click(options()[0]);
       await click(byText(i === 9 ? 'See results' : 'Next'));
     }
-    expect(document.body.querySelector('.lq-summary > [aria-live="polite"]').nextElementSibling.classList.contains('qs')).toBe(true);
+    expect(document.body.querySelector('.lq-result').nextElementSibling.classList.contains('qs')).toBe(true);
     expect(document.body.querySelector('.qs-overall').textContent).toBe("You're #142 of 1,380 this week");
     expect(document.body.textContent).toContain('Up 8 places this quiz, +25 points.');
     expect(document.body.querySelector('a.qs-add').getAttribute('href')).toBe('/profile?view=friends');
+  });
+
+  it('no new points: the circle says 0 plainly, with the best on this quiz and no congratulations', async () => {
+    await render({ submit: serverOf({ delta: 0, best: 60 }), total: 500 });
+    await click(byText('Play Quiz 1'));
+    for (let i = 0; i < 10; i++) {
+      await click(options()[0]);
+      await click(byText(i === 9 ? 'See results' : 'Next'));
+    }
+    expect(document.body.querySelector('.qpc').dataset.state).toBe('zero');
+    expect(document.body.querySelector('.qpc-number').textContent).toBe('0');
+    expect(document.body.querySelector('.qpc-arc')).toBeNull();
+    expect(document.body.textContent).toContain('No new points. Your best on this quiz is 60.');
+    expect(document.body.textContent).not.toContain('Congratulations');
   });
 
   it('a guest is told to sign in to earn points', async () => {
@@ -271,6 +289,7 @@ describe('TriviaQuiz', () => {
     expect(document.body.textContent).toContain('Sign in to earn points');
     expect(document.body.querySelector('.lq-stat')).toBeNull();
     expect(document.body.querySelector('.qs')).toBeNull();
+    expect(document.body.querySelector('.qpc')).toBeNull();
   });
 
   it('says what went wrong in plain words when the server refuses', async () => {

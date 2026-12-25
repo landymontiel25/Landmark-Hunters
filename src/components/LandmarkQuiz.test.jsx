@@ -58,7 +58,9 @@ function buttonNamed(name) {
 const click = (el) => act(() => el.click());
 const choiceButtons = () => [...document.querySelectorAll('button.lq-choice')];
 const nextButton = () => document.querySelector('button.lq-next');
-// Each summary tile's value, by its label.
+// The points circle's number ("+60", "0"), or null when there's none.
+const earned = () => document.querySelector('.qpc-number')?.textContent.trim() ?? null;
+// The summary's Total points value, by its label.
 function stat(label) {
   const dt = [...document.querySelectorAll('.lq-stat dt')].find((el) => el.textContent.trim() === label);
   return dt ? dt.nextElementSibling.textContent.trim() : null;
@@ -285,14 +287,43 @@ describe('LandmarkQuiz', () => {
     }
   });
 
-  it('the summary shows Points earned from the server and Total points, the live entry the header chip reads', async () => {
+  // The circle leads, then the congratulations, score, total and best, then
+  // the buttons, then the review (owner, 2026-12-25).
+  it('orders the summary: circle, congratulations, score, total, best, buttons, review', async () => {
+    submitLandmarkQuiz.mockResolvedValue({ score: 63, best: 63, delta: 63 });
+    render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
+    await act(async () => entry.push(1234));
+    playThrough(RIGHT);
+    await flush();
+    const order = [
+      document.querySelector('.qpc-number'),
+      getByText('Congratulations, you scored an extra 63 points today.'),
+      getByText('You scored 100 of 100'),
+      document.querySelector('.lq-total'),
+      getByText('Best score: 100'),
+      buttonNamed('Play again'),
+      document.querySelector('.lq-review'),
+    ];
+    for (let i = 1; i < order.length; i += 1) {
+      expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    expect(stat('Total points this week')).toBe('1,234');
+    // VoiceOver hears the points in words, then the line, from the live region.
+    const live = document.querySelector('[aria-live="polite"]').cloneNode(true);
+    live.querySelectorAll('[aria-hidden="true"]').forEach((el) => el.remove());
+    expect(live.textContent).toBe(
+      'Plus 63 points.Congratulations, you scored an extra 63 points today.'
+    );
+  });
+
+  it('the summary shows the server\'s points in the circle and Total points, the live entry the header chip reads', async () => {
     let resolve;
     submitLandmarkQuiz.mockReturnValue(new Promise((r) => (resolve = r)));
     render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
     expect(entry.subscribe).toHaveBeenCalledWith('weekly', 'me');
     playThrough(RIGHT);
     await act(async () => resolve({ score: 100, best: 100, delta: 60 }));
-    expect(stat('Points earned')).toBe('+60');
+    expect(earned()).toBe('+60');
     // Still loading until the entry reads.
     expect(stat('Total points this week')).toBe('...');
     await act(async () => entry.push(1234));
@@ -309,7 +340,7 @@ describe('LandmarkQuiz', () => {
     playThrough(RIGHT);
     await flush();
     await flush();
-    expect(stat('Points earned')).toBe('+0');
+    expect(earned()).toBe('0');
     expect(stat('Total points this week')).toBe('500');
   });
 
@@ -323,7 +354,7 @@ describe('LandmarkQuiz', () => {
     expect(document.querySelector('.qs')).toBeNull();
     await flush();
     expect(submitLandmarkQuiz.mock.calls[0][0].period).toBe('monthly');
-    expect(document.querySelector('.lq-summary > [aria-live="polite"]').nextElementSibling.classList.contains('qs')).toBe(true);
+    expect(document.querySelector('.lq-result').nextElementSibling.classList.contains('qs')).toBe(true);
     expect([...document.querySelectorAll('.qs-row')].map((r) => r.textContent)).toEqual(['#1ann900 pts', '#2You', '#3bob520 pts']);
     expect(getByText('Up 1 place this quiz, +40 points.')).toBeTruthy();
   });
@@ -336,8 +367,9 @@ describe('LandmarkQuiz', () => {
     expect(allByText(/^You picked: /)).toHaveLength(10);
     expect(submitLandmarkQuiz).toHaveBeenCalledWith({ regionId: 'miami', landmarkId: 'wynwood-walls', answers: WRONG, period: 'weekly' });
     await flush();
-    expect(queryByText('No points left to earn on this quiz.')).toBeNull();
-    expect(stat('Points earned')).toBe('+0');
+    expect(queryByText(/You've earned points on this quiz/)).toBeNull();
+    expect(getByText('No points this time.')).toBeTruthy();
+    expect(earned()).toBe('0');
   });
 
   it('a perfect run shows 100 of 100, every row, and +100 points', async () => {
@@ -347,6 +379,10 @@ describe('LandmarkQuiz', () => {
     playThrough(RIGHT);
     expect(getByText('You scored 100 of 100')).toBeTruthy();
     expect(getByText('Saving your score...')).toBeTruthy();
+    // While saving: the empty circle, never a number.
+    expect(document.querySelector('.qpc').dataset.state).toBe('saving');
+    expect(earned()).toBeNull();
+    expect(document.querySelector('.qpc').textContent).not.toMatch(/\d/);
     const rows = document.querySelectorAll('.lq-review-row');
     expect(rows).toHaveLength(10);
     QUESTIONS.forEach((q, i) => {
@@ -358,7 +394,8 @@ describe('LandmarkQuiz', () => {
     expect(submitLandmarkQuiz).toHaveBeenCalledTimes(1);
     expect(submitLandmarkQuiz.mock.calls[0][0].answers).toEqual(RIGHT);
     await act(async () => resolve({ score: 100, best: 100, delta: 100 }));
-    expect(stat('Points earned')).toBe('+100');
+    expect(earned()).toBe('+100');
+    expect(getByText('Congratulations, you scored an extra 100 points today.')).toBeTruthy();
     expect(getByText('Best score: 100')).toBeTruthy();
   });
 
@@ -367,8 +404,9 @@ describe('LandmarkQuiz', () => {
     render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
     playThrough(RIGHT);
     await flush();
-    expect(stat('Points earned')).toBe('+0');
-    expect(getByText('No points left to earn on this quiz.')).toBeTruthy();
+    expect(earned()).toBe('0');
+    expect(getByText("No points this time. You've earned points on this quiz 3 times.")).toBeTruthy();
+    expect(queryByText(/Congratulations/)).toBeNull();
   });
 
   it('a failed save says so and Try again resubmits the same answers', async () => {
@@ -381,7 +419,7 @@ describe('LandmarkQuiz', () => {
     expect(submitLandmarkQuiz).toHaveBeenCalledTimes(2);
     expect(submitLandmarkQuiz.mock.calls[1][0]).toEqual(submitLandmarkQuiz.mock.calls[0][0]);
     await flush();
-    expect(stat('Points earned')).toBe('+60');
+    expect(earned()).toBe('+60');
   });
 
   it('a failed security check says so (never "Sign in") and Try again resubmits', async () => {
@@ -398,7 +436,7 @@ describe('LandmarkQuiz', () => {
     click(buttonNamed('Try again'));
     expect(submitLandmarkQuiz).toHaveBeenCalledTimes(2);
     await flush();
-    expect(stat('Points earned')).toBe('+60');
+    expect(earned()).toBe('+60');
   });
 
   it('best score: unknown says nothing, a failed first save says not saved yet, a saved run counts', async () => {
@@ -540,7 +578,7 @@ describe('LandmarkQuiz', () => {
   });
 
   it('has no em or en dashes in its source or its words', () => {
-    for (const file of ['./LandmarkQuiz.jsx', './LandmarkQuizButton.jsx', './LandmarkQuiz.css']) {
+    for (const file of ['./LandmarkQuiz.jsx', './LandmarkQuizButton.jsx', './LandmarkQuiz.css', './QuizPointsCircle.jsx', './QuizPointsCircle.css']) {
       const src = readFileSync(fileURLToPath(new URL(file, import.meta.url)), 'utf8');
       expect(src).not.toMatch(/[\u2013\u2014]/);
     }

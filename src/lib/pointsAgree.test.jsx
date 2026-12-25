@@ -175,7 +175,7 @@ describe('the header chip and the quiz total', () => {
       await click(document.body.querySelectorAll('.lq-choice')[0]);
       await click(byText(i === 9 ? 'See results' : 'Next'));
     }
-    expect(document.body.textContent).toContain('Points earned+13');
+    expect(document.body.querySelector('.qpc-number').textContent).toBe('+13');
     expect(quizTotal()).toBe('13');
     expect(chip()).toBe('13');
 
