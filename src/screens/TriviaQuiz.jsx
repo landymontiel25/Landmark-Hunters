@@ -13,7 +13,9 @@ import { useStagedLabel } from '../lib/useStagedLabel';
 import { success } from '../lib/haptics';
 import { getLandmark } from '../data/regions';
 import { safeHref } from '../lib/safeHref';
+import { clearQuizResume, peekQuizResume, pruneQuizResume } from '../lib/quizResume';
 import LandmarkThumb from '../components/LandmarkThumb';
+import QuizAskMapr from '../components/QuizAskMapr';
 import { CheckIcon, CrossIcon, QuizLogo, TotalPoints } from '../components/LandmarkQuiz';
 import QuizPointsCircle from '../components/QuizPointsCircle';
 import QuizStandings from '../components/QuizStandings';
@@ -43,6 +45,14 @@ import './TriviaQuiz.css';
 // same live number as the header's trophy chip (so the two always match,
 // streak day included), like LandmarkQuiz. Guests play but don't earn.
 // On for everyone; admin only if CITY_TRIVIA_ON is off (featureFlags.js).
+//
+// Ask Mapr (owner, 2026-12-25): once a question is answered, "Ask Mapr about
+// {place}" opens Mapr with that question's landmark. Mapr is another route,
+// so this screen goes away; the round is kept (src/lib/quizResume.js) and
+// coming back (Back or a swipe, the same history entry) within 30 minutes
+// puts it back on that
+// question with the answer shown, and Next moves on one. The round id is
+// still good then (rounds don't expire on the server), so the rest count.
 
 const hostOf = (url) => {
   try {
@@ -136,6 +146,14 @@ function TriviaQuizScreen() {
   // Next counts once per question: a double tap never skips one.
   const advancedRef = useRef(false);
   const autoStartedRef = useRef(false);
+  // A round left for Ask Mapr, to put back once the city lands (read once;
+  // taken out of storage after the first draw).
+  const [resume] = useState(() => peekQuizResume({ kind: 'city', path: `${location.pathname}${location.search}`, key: location.key }));
+  const resumeUsedRef = useRef(false);
+  useEffect(() => {
+    if (resume) clearQuizResume();
+    else pruneQuizResume();
+  }, [resume]);
   const checking = useStagedLabel(pending !== null, CHECKING);
 
   useEffect(() => {
@@ -169,9 +187,43 @@ function TriviaQuizScreen() {
 
   const slotParam = Number(params.get('slot'));
 
-  // ?slot=n opens that quiz straight away, once.
+  // A finished round left for Ask Mapr brings back its standings state. A
+  // settled one comes back as it was; a recount that was still out ('loading':
+  // the streak day paid) is asked again; a streak day call that was still out
+  // ('waiting') can't be known any more, so no standings show rather than a
+  // guess, like a failed one.
+  function restoreStandingsAfter(saved, roundId) {
+    if (!saved || saved.roundId !== roundId) return;
+    if (saved.state === 'waiting') {
+      setStandingsAfter({ roundId, state: 'failed', standings: null, streakPoints: 0 });
+      return;
+    }
+    setStandingsAfter(saved);
+    if (saved.state !== 'loading') return;
+    const settle = (state, standings = null) => setStandingsAfter({ roundId, state, standings, streakPoints: saved.streakPoints });
+    refreshTriviaStandings(roundId).then(
+      (standings) => settle(standings ? 'done' : 'failed', standings),
+      () => settle('failed')
+    );
+  }
+
+  // ?slot=n opens that quiz straight away, once; a round left for Ask Mapr
+  // comes back instead, on its question.
   useEffect(() => {
     if (autoStartedRef.current || !city?.rounds || phase !== 'picker') return;
+    if (resume && !resumeUsedRef.current) {
+      resumeUsedRef.current = true;
+      const byId = new Map(city.questions.map((q) => [q.id, q]));
+      const questions = (resume.qids || []).map((id) => byId.get(id));
+      const at = resume.index;
+      if (resume.cityId === city.cityId && resume.roundId && questions.length && questions.every(Boolean) && Number.isInteger(at) && at >= 0 && at < questions.length) {
+        autoStartedRef.current = true;
+        setRound({ set: resume.set, roundId: resume.roundId, questions, index: at, results: resume.results || {} });
+        restoreStandingsAfter(resume.standingsAfter, resume.roundId);
+        setPhase('question');
+        return;
+      }
+    }
     if (!Number.isInteger(slotParam) || slotParam < 1 || slotParam > city.rounds) return;
     autoStartedRef.current = true;
     start(slotParam);
@@ -413,6 +465,24 @@ function TriviaQuizScreen() {
                   </button>
                 )}
               </div>
+              {/* Ask Mapr about the question's place, only once answered
+                  (owner, 2026-12-25). */}
+              <QuizAskMapr
+                landmark={question.landmarkId ? getLandmark(city.cityId, question.landmarkId) : null}
+                regionId={city.cityId}
+                answered={answered}
+                snapshot={() => ({
+                  kind: 'city',
+                  cityId: city.cityId,
+                  set: round.set,
+                  roundId: round.roundId,
+                  qids: round.questions.map((q) => q.id),
+                  index: round.index,
+                  results: round.results,
+                  // A finished round's standings state (the streak day flow).
+                  standingsAfter: standingsAfter?.roundId === round.roundId ? standingsAfter : null,
+                })}
+              />
               <div className="lq-next-slot">
                 {(answered || round.stuck) && (
                   <button ref={nextRef} type="button" className="lq-btn lq-btn-primary lq-next" onClick={next}>

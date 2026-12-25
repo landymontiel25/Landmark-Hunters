@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -492,6 +492,46 @@ describe('"Ask Mapr about" from a landmark page', () => {
     await act(async () => h.setBusy(false));
     expect(h.fetchJson).toHaveBeenCalledTimes(1);
     expect(lastBody().messages.at(-1)).toEqual({ role: 'user', content: 'Tell me about Autana' });
+  });
+});
+
+describe('"Back to quiz" after a quiz question\'s Ask Mapr (owner, 2026-12-25)', () => {
+  const Where = () => {
+    const loc = useLocation();
+    return <p data-testid="where">{loc.pathname}</p>;
+  };
+  const mount = async (entries, index) => {
+    act(() => root.unmount());
+    root = createRoot(container);
+    await act(async () =>
+      root.render(
+        <MemoryRouter initialEntries={entries} initialIndex={index}>
+          <Routes>
+            <Route path="/mapr" element={<Mapr />} />
+            <Route path="*" element={<Where />} />
+          </Routes>
+        </MemoryRouter>
+      )
+    );
+  };
+
+  it('shows Back to quiz from a quiz, it survives the cleared nav state, and goes back', async () => {
+    await mount(['/trivia/miami?slot=2', { pathname: '/mapr', state: { ask: 'About Vizcaya in Miami: What is it, and what is it about?', fromQuiz: { label: 'Back to quiz' } } }], 1);
+    expect(h.fetchJson).toHaveBeenCalledTimes(1);
+    expect(lastBody().messages.at(-1)).toEqual({ role: 'user', content: 'About Vizcaya in Miami: What is it, and what is it about?' });
+    // The chat opened (not the home), and the pill is at its top.
+    expect(container.querySelector('.chatlab')).toBeTruthy();
+    expect(button('Back to quiz')).toBeTruthy();
+    await click('Back to quiz');
+    expect(container.querySelector('[data-testid="where"]').textContent).toBe('/trivia/miami');
+  });
+
+  it("isn't there on a landmark page's Ask Mapr or a plain visit", async () => {
+    await mount([{ pathname: '/mapr', state: { ask: 'Tell me about Autana' } }], 0);
+    expect(container.querySelector('.chatlab')).toBeTruthy();
+    expect(button('Back to quiz')).toBeUndefined();
+    await mount(['/mapr'], 0);
+    expect(button('Back to quiz')).toBeUndefined();
   });
 });
 
