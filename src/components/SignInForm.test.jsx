@@ -7,7 +7,12 @@ import { MemoryRouter } from 'react-router-dom';
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let container;
+// Every root this file mounts, unmounted after each test so the "Forgot
+// password?" wait's tick never outlives the test.
+let roots = [];
 afterEach(() => {
+  act(() => roots.forEach((r) => r.unmount()));
+  roots = [];
   container?.remove();
   vi.resetModules();
 });
@@ -19,8 +24,10 @@ async function renderForm(signInEmail, { signUpEmail = vi.fn(), resetPassword = 
   const { default: SignInForm } = await import('./SignInForm.jsx');
   container = document.createElement('div');
   document.body.appendChild(container);
+  const root = createRoot(container);
+  roots.push(root);
   await act(async () => {
-    createRoot(container).render(
+    root.render(
       <MemoryRouter>
         <SignInForm {...props} />
       </MemoryRouter>
@@ -247,8 +254,10 @@ describe('SignInForm Sign in with Apple', () => {
     const { default: SignInForm } = await import('./SignInForm.jsx');
     container = document.createElement('div');
     document.body.appendChild(container);
+    const root = createRoot(container);
+    roots.push(root);
     await act(async () => {
-      createRoot(container).render(
+      root.render(
         <MemoryRouter>
           <SignInForm {...props} />
         </MemoryRouter>
