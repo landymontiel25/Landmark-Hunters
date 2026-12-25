@@ -97,7 +97,7 @@ async function render(byRegion, open = null) {
 const $$ = (sel) => [...container.querySelectorAll(sel)];
 const tap = (b) => act(async () => b.dispatchEvent(new MouseEvent('click', { bubbles: true })));
 // The guides under trips, not the tab's Guides section (GuidesHome).
-const tripGuides = () => $$('.city-guides').filter((s) => !s.closest('.guides-home'));
+const tripGuides = () => $$('.city-guides:not(.city-trivia)').filter((s) => !s.closest('.guides-home'));
 // The trip card's own wrapper: the card, then its guides (if any).
 const tripBlock = (name) =>
   ((c) => c.closest('.swipe-row') || c)($$('.itin-city-card').find((c) => c.textContent.includes(name))).parentElement;
@@ -119,7 +119,7 @@ describe('City guides under a trip (src/data/cityGuides.js)', () => {
     h.download.mockResolvedValue({ method: 'web' });
     await render({ 'park-city': PC, miami: MIA });
     const pc = tripBlock('Park City weekend');
-    const section = pc.querySelector('section.city-guides');
+    const section = pc.querySelector('section.city-guides:not(.city-trivia)');
     expect(section).not.toBeNull();
     expect(section.getAttribute('aria-label')).toBe('Park City guides');
     expect(section.querySelector('.city-guides-label').textContent).toBe('Park City guides');
@@ -141,7 +141,7 @@ describe('City guides under a trip (src/data/cityGuides.js)', () => {
     expect($$('.itin-city-card')).toHaveLength(1);
     // The tab's own Guides section (GuidesHome) aside (owner, 2026-12-25).
     const block = tripBlock('Miami days');
-    expect(block.querySelector('.city-guides')).toBeNull();
+    expect(block.querySelector('.city-guides:not(.city-trivia)')).toBeNull();
     expect(block.querySelector('.city-guide-btn')).toBeNull();
     expect(block.textContent).not.toMatch(/guides/i);
     expect(tripGuides()).toHaveLength(0);
@@ -152,14 +152,14 @@ describe('City guides under a trip (src/data/cityGuides.js)', () => {
     h.download.mockRejectedValue(new Error('offline'));
     await render({ 'park-city': PC });
     await tap($$('.city-guide-btn')[1]);
-    expect(container.querySelector('.city-guides [role="alert"]').textContent).toBe("Couldn't download the Ski Guide. Check your connection and try again.");
+    expect(container.querySelector('.city-guides:not(.city-trivia) [role="alert"]').textContent).toBe("Couldn't download the Ski Guide. Check your connection and try again.");
   }, 60000);
 
   it('the open Park City trip shows the guides; the open Miami trip shows none', async () => {
     h.download.mockResolvedValue({ method: 'web' });
     await render({ 'park-city': PC }, 'park-city');
     expect($$('.route-step').length).toBeGreaterThan(0);
-    const btns = $$('.city-guides .city-guide-btn');
+    const btns = $$('.city-guides:not(.city-trivia) .city-guide-btn');
     expect(btns.map((b) => b.querySelector('.city-guide-text').textContent)).toEqual(['Download City Guide', 'Download Ski Guide']);
     await tap(btns[1]);
     expect(h.download).toHaveBeenCalledWith({ title: 'Ski Guide', url: SKI });
@@ -170,7 +170,7 @@ describe('City guides under a trip (src/data/cityGuides.js)', () => {
 
     await render({ miami: MIA }, 'miami');
     expect($$('.route-step').length).toBeGreaterThan(0);
-    expect(container.querySelector('.city-guides')).toBeNull();
+    expect(container.querySelector('.city-guides:not(.city-trivia)')).toBeNull();
   }, 60000);
 
   it('a Park City group trip shows the guides under its card; a Miami one none', async () => {
@@ -181,11 +181,11 @@ describe('City guides under a trip (src/data/cityGuides.js)', () => {
     ];
     await render({});
     const block = (name) => $$('.itin-city-card').find((c) => c.textContent.includes(name)).parentElement;
-    const ski = block('Ski crew').querySelector('.city-guides');
+    const ski = block('Ski crew').querySelector('.city-guides:not(.city-trivia)');
     expect(ski.getAttribute('aria-label')).toBe('Park City guides');
     await tap(ski.querySelectorAll('.city-guide-btn')[0]);
     expect(h.download).toHaveBeenCalledWith({ title: 'City Guide', url: CITY });
-    expect(block('Beach crew').querySelector('.city-guides')).toBeNull();
+    expect(block('Beach crew').querySelector('.city-guides:not(.city-trivia)')).toBeNull();
     expect(tripGuides()).toHaveLength(1);
   }, 60000);
 
@@ -228,7 +228,7 @@ describe('Guides section on the Itinerary tab', () => {
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
   };
-  const labels = () => [...home().querySelectorAll('.city-guides')].map((s) => s.getAttribute('aria-label'));
+  const labels = () => [...home().querySelectorAll('.city-guides:not(.city-trivia)')].map((s) => s.getAttribute('aria-label'));
   const buttons = () => [...home().querySelectorAll('.city-guide-btn .city-guide-text')].map((t) => t.textContent);
 
   it('lists every city and guide from allCityGuides(), above Test your knowledge', async () => {
@@ -255,7 +255,7 @@ describe('Guides section on the Itinerary tab', () => {
     expect(buttons()).toEqual(['Download City Guide', 'Download Ski Guide']);
     expect(home().querySelector('.guides-home-empty')).toBeNull();
     await search('miami');
-    expect(home().querySelectorAll('.city-guides')).toHaveLength(0);
+    expect(home().querySelectorAll('.city-guides:not(.city-trivia)')).toHaveLength(0);
     expect(home().querySelector('.guides-home-empty').textContent).toBe('No guides for Miami yet');
   }, 60000);
 

@@ -75,12 +75,12 @@ const outsideQuizzes = (el) => {
   copy.querySelectorAll('.quiz-hub').forEach((n) => n.remove());
   return copy.textContent;
 };
-const tab = (el, label) => [...el.querySelectorAll('[role="tab"]')].find((b) => b.textContent.includes(label));
+const tab = (el, label) => [...el.querySelectorAll('.itin-sections [role="tab"]')].find((b) => b.textContent.includes(label));
 
 describe('Itinerary sub-tabs', () => {
   it('one switch: Current, Past, Favorites (owner, 2026-11-14); Favorites shows every favorite and filters by city', async () => {
     const el = await render();
-    expect([...el.querySelectorAll('[role="tab"]')].map((b) => b.textContent)).toEqual(['Current', 'Past', 'Favorites (2)']);
+    expect([...el.querySelectorAll('.itin-sections [role="tab"]')].map((b) => b.textContent)).toEqual(['Current', 'Past', 'Favorites (2)']);
     expect(tab(el, 'Current').getAttribute('aria-selected')).toBe('true');
     expect(tab(el, 'Favorites').textContent).toContain('(2)');
     expect(outsideQuizzes(el)).not.toContain('Vizcaya');

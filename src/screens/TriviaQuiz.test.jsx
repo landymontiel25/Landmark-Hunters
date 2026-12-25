@@ -9,7 +9,8 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 // new; the landmark quiz's layout (logo, photo on every question, green and
 // red); nothing is right or wrong until the server answers; Next only after
 // an answer, exactly one on, never by itself; the end screen shows the
-// server's points and the total. Admin only while CITY_TRIVIA_ON is off.
+// server's points and the total. On for everyone (CITY_TRIVIA_ON, owner
+// 2026-12-25); the admin only when the switch is off.
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const ADMIN = { uid: 'a', email: 'landymontiel25@gmail.com' };
@@ -31,6 +32,7 @@ afterEach(() => {
   container?.remove();
   root = container = null;
   document.body.innerHTML = '';
+  vi.doUnmock('../lib/featureFlags');
   vi.resetModules();
   vi.clearAllMocks();
 });
@@ -89,8 +91,16 @@ const serverOf = ({ guest = false, delta = 25, best = 25 } = {}) => {
 
 describe('TriviaQuiz', () => {
   it('sends everyone but the admin back to Itinerary while the switch is off', async () => {
+    // The switch is on (owner, 2026-12-25); turn it off here to test the gate.
+    vi.doMock('../lib/featureFlags', async (orig) => ({ ...(await orig()), CITY_TRIVIA_ON: false }));
     await render({ user: { uid: 'x', email: 'someone@example.com' } });
     expect(container.textContent).toContain('itinerary screen');
+  });
+
+  it('with the switch on, anyone gets the quiz', async () => {
+    await render({ user: { uid: 'x', email: 'someone@example.com' } });
+    expect(container.textContent).not.toContain('itinerary screen');
+    expect(heading()).toBe('Park City quiz');
   });
 
   it('the picker lists one slot per 10 questions, completed with its best or new, and no difficulty anywhere', async () => {

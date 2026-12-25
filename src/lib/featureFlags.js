@@ -51,11 +51,10 @@ export const STORIES_DIRECT = false;
 // The Meta app ID from developers.facebook.com (a number, as a string).
 export const META_APP_ID = '';
 
-// City trivia (item 21, 2026-12-18; Park City first, docs/trivia.md). Off
-// until the answers are uploaded to production (scripts/trivia/upload-answers.mjs):
-// without them every round would say "This quiz isn't ready yet". Off: the
-// "Play the Park City quiz" button at the top of the Park City trip, the
-// "City" side of "Test your knowledge" and the /trivia/:cityId screen show
-// for the admin only (lib/triviaQuestions.js canPlayCityTrivia). On: for
-// everyone, guests too.
-export const CITY_TRIVIA_ON = false;
+// City trivia (item 21, 2026-12-18; Park City first, docs/trivia.md). On for
+// everyone, guests too (owner, 2026-12-25), now that the answers are uploaded
+// to production (scripts/trivia/upload-answers.mjs). It shows the "Play the
+// Park City quiz" button at the top of the Park City trip, the "City" side of
+// "Test your knowledge" and the /trivia/:cityId screen. Off: the admin only
+// (lib/triviaQuestions.js canPlayCityTrivia).
+export const CITY_TRIVIA_ON = true;

@@ -15,16 +15,6 @@ export const TURNED_OFF = [
     check: 'SHOW_BOAT_AND_FLY = false',
   },
   {
-    name: 'City trivia (Park City first)',
-    hides: 'The "Play the Park City quiz" button at the top of the open Park City trip (solo and group), the "City" side of "Test your knowledge" on Itinerary, and the quiz screen they open (/trivia/park-city): a picker of quizzes of 10 questions (Quiz 1, Quiz 2, ...) that pay points. Everyone but the admin is sent back to Itinerary.',
-    keeps: 'The admin sees and plays it. The question file (scripts/trivia/park-city.questions.json), the server judging (api/trivia-round-start, api/trivia-answer), slot progress and points, and the streak rule (a finished quiz counts toward the day) all run. It is off until the answers are uploaded to production with scripts/trivia/upload-answers.mjs (docs/trivia.md, docs/open-work.md).',
-    since: '2026-12-18',
-    // Fill in the PR number when it opens.
-    pr: 1057,
-    file: 'src/lib/featureFlags.js',
-    check: 'CITY_TRIVIA_ON = false',
-  },
-  {
     name: 'Share to Instagram Stories and Facebook Stories (direct)',
     hides: 'The "Share to Instagram Stories" and "Share to Facebook Stories" buttons on the share image sheet (finished trip, check-in, Profile). The sheet shows one "Share image" button instead.',
     keeps: 'The share image is still made and shared through the phone\'s share sheet, where Instagram and Facebook show up when they\'re installed. The StoriesShare plugin is in the iOS build; turning it on also needs a Meta app ID (docs/open-work.md).',
