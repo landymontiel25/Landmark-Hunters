@@ -1744,15 +1744,15 @@
     },
     {
       "difficulty": 3,
-      "prompt": "The miner statue is a tribute to whom?",
+      "prompt": "The statue honors people who worked where, for more than a century?",
       "choices": [
-        "Olympic athletes",
-        "Railroad builders",
-        "Ski patrollers",
-        "All those who worked underground for more than a century"
+        "On the railroad",
+        "In timber camps",
+        "On ski patrol",
+        "Underground"
       ],
       "answerIndex": 3,
-      "explanation": "The statue honors all who worked, and sometimes gave their lives, underground for more than a century.",
+      "explanation": "The statue honors all who worked, and sometimes gave their lives, underground for over a century.",
       "source": "https://www.parkrecord.com/2026/05/06/way-we-were-he-stands-for-generations-of-miners/"
     },
     {
@@ -1843,7 +1843,7 @@
         "Silver, lead and zinc"
       ],
       "answerIndex": 3,
-      "explanation": "The statue honors those who pried silver, lead and zinc from veins in the rock underground.",
+      "explanation": "The statue honors those who pried silver, lead and zinc from veins in the rock.",
       "source": "https://www.parkrecord.com/2026/05/06/way-we-were-he-stands-for-generations-of-miners/"
     }
   ],
@@ -2536,28 +2536,28 @@
     },
     {
       "difficulty": 3,
-      "prompt": "Which ski museum is housed at Utah Olympic Park?",
+      "prompt": "Which sliding sport was brought back to the Olympics in 2002, using the park track?",
       "choices": [
-        "Stein Eriksen Ski Museum",
-        "Alta Ski Museum",
-        "Alf Engen Ski Museum",
-        "Warren Miller Museum"
+        "Skeleton",
+        "Curling",
+        "Biathlon",
+        "Moguls"
       ],
-      "answerIndex": 2,
-      "explanation": "The Alf Engen Ski Museum is housed at Utah Olympic Park.",
+      "answerIndex": 0,
+      "explanation": "After the track was finished, skeleton was reintroduced as an Olympic event for the 2002 Games.",
       "source": "https://en.wikipedia.org/wiki/Utah_Olympic_Park"
     },
     {
       "difficulty": 4,
-      "prompt": "Which building at the park houses its two museums?",
+      "prompt": "In what year were the park ski jumps formally dedicated?",
       "choices": [
-        "Joe Quinney Winter Sports Center",
-        "Eccles Center",
-        "Olympic Oval Lodge",
-        "Engen Day Lodge"
+        "1989",
+        "2000",
+        "1993",
+        "1998"
       ],
-      "answerIndex": 0,
-      "explanation": "The Joe Quinney Winter Sports Center houses the Alf Engen and Eccles 2002 museums.",
+      "answerIndex": 2,
+      "explanation": "Four ski jumps opened in December 1992 and were formally dedicated on January 9, 1993.",
       "source": "https://en.wikipedia.org/wiki/Utah_Olympic_Park"
     },
     {
@@ -3222,16 +3222,16 @@
     },
     {
       "difficulty": 5,
-      "prompt": "Which hotel stands on Ski Beach?",
+      "prompt": "The lounge chairs on Ski Beach face which ski run?",
       "choices": [
-        "Grand Summit Hotel",
-        "Stein Eriksen Lodge",
-        "Washington School House",
-        "Montage Deer Valley"
+        "Kokopelli",
+        "Harmony",
+        "Doc's Run",
+        "Retreat"
       ],
-      "answerIndex": 0,
-      "explanation": "The 2013 to 2014 Canyons trail map places the Grand Summit Hotel on Ski Beach.",
-      "source": "https://files.skimap.org/lk6ofmgetp3l8sdtkb5mitd9w9ep.pdf"
+      "answerIndex": 2,
+      "explanation": "Ski Beach has striped lounge chairs facing Doc's Run.",
+      "source": "https://mountainparkcity.com/ski-resort-beaches-in-park-city/"
     },
     {
       "difficulty": 6,
