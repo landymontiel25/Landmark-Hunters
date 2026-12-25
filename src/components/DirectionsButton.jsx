@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { appleMapsLink, googleMapsLink } from '../lib/routing';
 import { lookupPlace } from '../lib/placeLookup';
 import { readLastFix } from '../lib/lastFix';
-import { travelModesFor, effectiveMode, travelMode, rememberTravelMode } from '../lib/travelModes';
+import { travelModesFor, effectiveMode, travelMode, rememberTravelMode, isOfferedMode } from '../lib/travelModes';
 import TravelModePicker from './TravelModePicker';
 
 // Every "Directions" button in the app opens this sheet: use the app's own map
@@ -21,9 +21,9 @@ import TravelModePicker from './TravelModePicker';
 //
 // "How are you getting around?" (owner, 2026-11-23): the sheet asks the
 // itinerary's own question with its own rules (travelModes.js
-// travelModesFor, from where you are to this place), so only the ways that
-// fit are offered: Boat only for an island place, never Brickell. The pick
-// goes to the in-app route and the Google / Apple Maps links. `place`: the
+// travelModesFor, from where you are to this place): Drive, Walk, Bus,
+// Bike, always all four in that order (owner, 2026-12-24). The pick goes
+// to the in-app route and the Google / Apple Maps links. `place`: the
 // landmark itself (its region and id say whether it's on an island).
 export default function DirectionsButton({
   name,
@@ -58,8 +58,9 @@ export default function DirectionsButton({
     [destLat, destLng, place?.id, place?.region, place?.regionId, here]
   );
   // A mode already picked for this trip always stays on offer: it's never
-  // swapped for another (owner, 2026-11-23).
-  const offered = modeChoice && startMode && !modeChoice.modes.includes(startMode) ? { ...modeChoice, modes: [...modeChoice.modes, startMode] } : modeChoice;
+  // swapped for another (owner, 2026-11-23). Boat and Fly while they're off
+  // fall back to the suggestion instead (owner, 2026-12-24).
+  const offered = modeChoice && startMode && isOfferedMode(startMode) && !modeChoice.modes.includes(startMode) ? { ...modeChoice, modes: [...modeChoice.modes, startMode] } : modeChoice;
   const mode = offered ? effectiveMode(pickedMode, offered) : null;
   const googleMode = mode ? travelMode(mode).google : null;
   // Google and Apple Maps have no boat or flight directions.

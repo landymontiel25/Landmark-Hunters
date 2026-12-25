@@ -1,7 +1,8 @@
 import { travelMode } from '../lib/travelModes';
 
-// "How are you getting around?" on an itinerary (owner, 2026-11-23): only
-// the ways that fit this trip (travelModes.js travelModesFor). `picked`:
+// "How are you getting around?" on an itinerary (owner, 2026-11-23): Drive,
+// Walk, Bus, Bike in that order (owner, 2026-12-24; travelModes.js
+// travelModesFor). `picked`:
 // the traveler chose one; until then the suggested one is lit and the
 // question stays asked.
 export default function TravelModePicker({ modes, value, picked, onChange }) {
