@@ -37,7 +37,7 @@ import './TriviaQuiz.css';
 // that completes a slot returns what it paid ({ delta, best }); the end
 // screen shows it as "Points earned" and getUserStats' "Total points", read
 // after the slot completed, like LandmarkQuiz. Guests play but don't earn.
-// Admin only while CITY_TRIVIA_ON is off (featureFlags.js).
+// On for everyone; admin only if CITY_TRIVIA_ON is off (featureFlags.js).
 
 const hostOf = (url) => {
   try {

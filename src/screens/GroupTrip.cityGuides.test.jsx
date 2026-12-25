@@ -98,7 +98,7 @@ describe('GroupTrip city guides', () => {
   it('a Park City group trip shows both buttons, and a tap downloads that PDF', async () => {
     h.download.mockResolvedValue({ method: 'web' });
     await render('park-city');
-    const section = container.querySelector('section.city-guides');
+    const section = container.querySelector('section.city-guides:not(.city-trivia)');
     expect(section.getAttribute('aria-label')).toBe('Park City guides');
     const btns = [...section.querySelectorAll('.city-guide-btn')];
     expect(btns.map((b) => b.querySelector('.city-guide-text').textContent)).toEqual(['Download City Guide', 'Download Ski Guide']);
@@ -109,7 +109,7 @@ describe('GroupTrip city guides', () => {
   it('a Miami group trip has no guides section', async () => {
     await render('miami');
     expect(container.textContent).toContain('a trip you\'re building together');
-    expect(container.querySelector('.city-guides')).toBeNull();
+    expect(container.querySelector('.city-guides:not(.city-trivia)')).toBeNull();
   });
 });
 
