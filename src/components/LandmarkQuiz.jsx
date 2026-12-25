@@ -34,6 +34,25 @@ function CrossIcon({ size = 20 }) {
   );
 }
 
+// The Landmark Hunters logo, centered at the top of every question and the
+// summary (owner, 2026-12-24): the same wordmark files the onboarding logo
+// shows (public/brand/landmark-hunters-logo.png and its dark twin, pinned in
+// onboardingLogo.test.js). The light file has a white background and the
+// dark one a black background, matching the page in each theme, and the
+// theme on <html data-theme> picks one, so it switches live. Hidden from
+// VoiceOver, so it isn't read out on every question.
+const LOGO_SRC = '/brand/landmark-hunters-logo.png';
+const LOGO_DARK_SRC = '/brand/landmark-hunters-logo-dark.png';
+
+function QuizLogo() {
+  return (
+    <span className="lq-logo" aria-hidden="true">
+      <img className="lq-logo-mark lq-logo-light" src={LOGO_SRC} alt="Landmark Hunters" width="272" height="90" decoding="async" />
+      <img className="lq-logo-mark lq-logo-dark" src={LOGO_DARK_SRC} alt="" width="272" height="90" decoding="async" />
+    </span>
+  );
+}
+
 // What Tab can land on inside the dialog, in order.
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -248,33 +267,41 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
         <h2 ref={promptRef} tabIndex={-1} className="lq-prompt">
           {q.prompt}
         </h2>
-        <div className="lq-choices">
-          {q.choices.map((choice, i) => {
-            let state = '';
-            if (answered && i === picked) state = right ? 'is-right' : 'is-wrong';
-            else if (answered && i === q.answerIndex) state = 'is-answer';
-            return (
-              <button
-                key={i}
-                type="button"
-                className={`lq-choice ${state}`}
-                aria-disabled={answered || undefined}
-                // Click, not pointerdown: a scroll that starts on an answer
-                // mustn't pick it. Click still fires the moment a tap lifts,
-                // and :active shows the press until then.
-                onClick={() => choose(i)}
-              >
-                <span className="lq-choice-text">{choice}</span>
-                {state && <span className="lq-choice-icon">{state === 'is-wrong' ? <CrossIcon /> : <CheckIcon />}</span>}
+        {/* Answers and Next sit at the bottom, in thumb reach; the photo
+            above takes the spare height (owner, 2026-12-24). */}
+        <div className="lq-answer-area">
+          <div className="lq-choices">
+            {q.choices.map((choice, i) => {
+              let state = '';
+              if (answered && i === picked) state = right ? 'is-right' : 'is-wrong';
+              else if (answered && i === q.answerIndex) state = 'is-answer';
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  className={`lq-choice ${state}`}
+                  aria-disabled={answered || undefined}
+                  // Click, not pointerdown: a scroll that starts on an answer
+                  // mustn't pick it. Click still fires the moment a tap lifts,
+                  // and :active shows the press until then.
+                  onClick={() => choose(i)}
+                >
+                  <span className="lq-choice-text">{choice}</span>
+                  {state && <span className="lq-choice-icon">{state === 'is-wrong' ? <CrossIcon /> : <CheckIcon />}</span>}
+                </button>
+              );
+            })}
+          </div>
+          {/* Next's room is kept before an answer, so nothing jumps when it
+              shows (owner, 2026-12-24). */}
+          <div className="lq-next-slot">
+            {answered && (
+              <button ref={nextRef} type="button" className="lq-btn lq-btn-primary lq-next" onClick={next}>
+                {last ? 'See results' : 'Next'}
               </button>
-            );
-          })}
+            )}
+          </div>
         </div>
-        {answered && (
-          <button ref={nextRef} type="button" className="lq-btn lq-btn-primary lq-next" onClick={next}>
-            {last ? 'See results' : 'Next'}
-          </button>
-        )}
       </div>
     );
   } else {
@@ -330,6 +357,16 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
         </h2>
         <div aria-live="polite">{pointsLine}</div>
         {bestLine && <p className="lq-best">{bestLine}</p>}
+        {/* Play again and Close right under the score and the tiles, on
+            the first screen, above the long review list (owner, 2026-12-24). */}
+        <div className="lq-actions">
+          <button type="button" className="lq-btn lq-btn-primary" onClick={playAgain}>
+            Play again
+          </button>
+          <button type="button" className="lq-btn" onClick={() => onClose?.()}>
+            Close
+          </button>
+        </div>
         <ol className="lq-review">
           {questions.map((q, i) => {
             const r = results[i];
@@ -354,14 +391,6 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
             );
           })}
         </ol>
-        <div className="lq-actions">
-          <button type="button" className="lq-btn lq-btn-primary" onClick={playAgain}>
-            Play again
-          </button>
-          <button type="button" className="lq-btn" onClick={() => onClose?.()}>
-            Close
-          </button>
-        </div>
       </div>
     );
   }
@@ -380,19 +409,23 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
       onPointerDown={stop}
       onKeyDown={onKeyDown}
     >
+      {/* Close on the left, the logo centered, your points on the right;
+          the place and the question count on the line below, then the
+          progress bar (owner, 2026-12-24). */}
       <div className="lq-head">
         <button type="button" className="lq-close" aria-label="Close trivia" onClick={() => onClose?.()}>
           <CrossIcon size={22} />
         </button>
-        <div className="lq-head-text">
-          <p className="lq-name">{landmark.name}</p>
-          {!done && (
-            <p className="lq-count">
-              Question {index + 1} of {total}
-            </p>
-          )}
-        </div>
-        {!done && <p className="lq-pts">{runningPoints} pts</p>}
+        <QuizLogo />
+        {done ? <span className="lq-pts" /> : <p className="lq-pts">{runningPoints} pts</p>}
+      </div>
+      <div className="lq-meta">
+        <p className="lq-name">{landmark.name}</p>
+        {!done && (
+          <p className="lq-count">
+            Question {index + 1} of {total}
+          </p>
+        )}
       </div>
       <div className="lq-progress" aria-hidden="true">
         <div className="lq-progress-fill" style={{ transform: `scaleX(${done ? 1 : (index + (picked !== null ? 1 : 0)) / total})` }} />
