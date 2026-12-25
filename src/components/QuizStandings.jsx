@@ -9,6 +9,9 @@ import './QuizStandings.css';
 //
 //   standings: { period, scope: 'friends'|'overall', rank, rankBefore, total,
 //                movement, pointsGained, points, above, below } or null
+//   streak:    { points, quizDelta } when these standings were read again
+//              after the streak day this quiz secured paid (city quiz):
+//              pointsGained then counts everything since the quiz started
 //   onLeave:   called before "Add friends" opens Profile's Friends screen
 //              (the landmark quiz passes its onClose, since it sits over
 //              the app).
@@ -21,13 +24,22 @@ const isCount = (n) => Number.isInteger(n) && n >= 0;
 const plural = (n, one, many) => `${fmt(n)} ${n === 1 ? one : many}`;
 
 // "Up 2 places this quiz, +63 points." / "Down 1 place this quiz, ..." /
-// "Same place, no new points."
-function movementLine(movement, pointsGained) {
-  const gained = pointsGained > 0 ? `+${plural(pointsGained, 'point', 'points')}` : 'no new points';
-  if (movement > 0) return `Up ${plural(movement, 'place', 'places')} this quiz, ${gained}.`;
-  if (movement < 0) return `Down ${plural(-movement, 'place', 'places')} this quiz, ${gained}.`;
+// "Same place, no new points." After the streak day paid: "Up 2 places,
+// +42 points with today's streak." only when the quiz's points and the
+// streak's add up to exactly what was gained; else "+N points since this
+// quiz started", never crediting points it can't account for.
+function movementLine(movement, pointsGained, streak) {
+  let gained = pointsGained > 0 ? `+${plural(pointsGained, 'point', 'points')}` : 'no new points';
+  const since = streak ? '' : ' this quiz';
+  if (streak && pointsGained > 0) {
+    gained += pointsGained === streak.quizDelta + streak.points ? " with today's streak" : ' since this quiz started';
+  }
+  if (movement > 0) return `Up ${plural(movement, 'place', 'places')}${since}, ${gained}.`;
+  if (movement < 0) return `Down ${plural(-movement, 'place', 'places')}${since}, ${gained}.`;
   return `Same place, ${gained}.`;
 }
+
+const usableStreak = (st) => (st && isCount(st.points) && st.points > 0 && isCount(st.quizDelta) ? st : null);
 
 // The server's object, if it has what this draws; else null.
 function usable(s) {
@@ -53,11 +65,11 @@ function Row({ rank, name, points = null, you = false }) {
   );
 }
 
-export default function QuizStandings({ standings, onLeave }) {
+export default function QuizStandings({ standings, streak = null, onLeave }) {
   const s = usable(standings);
   if (!s) return null;
   const when = `this ${PERIOD_WORD[s.period] || 'week'}`;
-  const move = movementLine(s.movement, s.pointsGained);
+  const move = movementLine(s.movement, s.pointsGained, usableStreak(streak));
 
   if (s.scope === 'friends') {
     const above = neighbor(s.above);

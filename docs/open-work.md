@@ -21,9 +21,20 @@ the PR that finishes it.
 - **Overall:** used when no friend has an entry for the period (a board of
   just you says nothing). Count aggregations on the existing
   period + periodKey + points index: rank = count(points > yours) + 1.
-- **"Before" is reconstructed:** your points minus this run's server delta,
-  placed against everyone else's CURRENT points (nothing stores the board
-  as it was). movement = rankBefore - rank. Overall rankBefore takes your
+- **"Before":** landmark quiz, your points minus this run's server delta;
+  city quiz, your entry read inside the paying transaction and kept on the
+  round (`trivia_rounds.standingsBase = { period, periodKey, pointsBefore,
+  delta }`). Either way placed against everyone else's CURRENT points
+  (nothing stores the board as it was).
+- **Streak day refresh (city quiz):** the streak day a city quiz secures
+  pays +20 (close-solo-streak-day) right after, so the first standings
+  were behind Total points (live proof, 2026-12-25). When that call pays,
+  the app asks `POST /api/trivia-answer { standingsFor: roundId }` (your
+  own finished round only) for standings recounted from the stored base,
+  and shows "with today's streak" only when quiz delta + the streak's
+  pointsAwarded (+ milestone) equals pointsGained, else "since this quiz
+  started". Loading or a failed refresh hides the standings. The landmark
+  quiz closes no streak day, so it has no refresh. movement = rankBefore - rank. Overall rankBefore takes your
   own entry back out of count(points > before) when the run paid.
 - **Best effort:** any failure, or reads over 1.5 s, gives null and the
   screen shows nothing there. No entry of your own for the period also

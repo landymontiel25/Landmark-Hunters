@@ -269,6 +269,78 @@ describe('trivia-answer standings', () => {
     });
   });
 
+  // The recorded live run (2026-12-25): weekly 40, friends 150 / 80 / 60.
+  // The quiz pays 22, then the streak day it secured pays 20.
+  const liveBoard = () => {
+    db.docs['users/me'] = { displayName: 'Me' };
+    const week = 'weekly_2026-W51';
+    db.docs[`leaderboard_entries/${week}_me`] = { userId: 'me', period: 'weekly', periodKey: '2026-W51', points: 40 };
+    for (const [uid, pts] of [['ana', 150], ['ben', 80], ['cy', 60]]) {
+      db.docs[`friend_edges/me_${uid}`] = { owner: 'me', friend: uid, friendName: uid };
+      db.docs[`users/${uid}`] = { username: `friend_${uid}` };
+      db.docs[`leaderboard_entries/${week}_${uid}`] = { userId: uid, period: 'weekly', periodKey: '2026-W51', points: pts };
+    }
+    return week;
+  };
+  // Right on the first four questions: 2 + 3 + 5 + 7 = 17 points.
+  const playFour = async () => {
+    const { body: r } = await start(1);
+    const replies = [];
+    for (const [i, q] of r.qids.entries()) replies.push((await call(triviaAnswer, { cityId: CITY, roundId: r.roundId, qid: q, choice: i < 4 ? right(q) : wrong(q) })).body);
+    return { roundId: r.roundId, last: replies.at(-1) };
+  };
+  const refresh = (roundId, extra = {}) => call(triviaAnswer, { standingsFor: roundId, ...extra });
+
+  it('the completing answer keeps the standings base on the round, read before the run paid', async () => {
+    liveBoard();
+    const { roundId, last } = await playFour();
+    expect(last.delta).toBe(17);
+    expect(db.docs[`trivia_rounds/me_${roundId}`].standingsBase).toEqual({ period: 'weekly', periodKey: '2026-W51', pointsBefore: 40, delta: 17 });
+    expect(last.standings).toMatchObject({ points: 57, pointsBefore: 40, pointsGained: 17, rank: 4, rankBefore: 4, above: { name: 'friend_cy', points: 60, rank: 3 } });
+    expect(last).not.toHaveProperty('standingsBase');
+  });
+
+  it('a refresh after the streak day paid recounts from the stored base: gained includes the streak, the rank moves', async () => {
+    const week = liveBoard();
+    const { roundId } = await playFour();
+    db.docs[`leaderboard_entries/${week}_me`].points += 20; // the streak day, paid by close-solo-streak-day
+    const { code, body } = await refresh(roundId);
+    expect(code).toBe(200);
+    expect(body.standings).toEqual({
+      period: 'weekly',
+      scope: 'friends',
+      rank: 3,
+      rankBefore: 4,
+      total: 4,
+      movement: 1,
+      pointsGained: 37,
+      points: 77,
+      pointsBefore: 40,
+      above: { name: 'friend_ben', points: 80, rank: 2 },
+      below: { name: 'friend_cy', points: 60, rank: 4 },
+    });
+  });
+
+  it('a refresh is refused for an unfinished round, someone else\'s round, or a bad id', async () => {
+    liveBoard();
+    const { body: r } = await start(1);
+    await answer(r.roundId, r.qids[0], right(r.qids[0]));
+    expect((await refresh(r.roundId)).code).toBe(409);
+    caller = { uid: 'zed', isAnonymous: false };
+    expect(await refresh(r.roundId)).toEqual({ code: 404, body: { error: "That round isn't yours." } });
+    caller = ME;
+    expect((await refresh('bad id!')).code).toBe(400);
+    expect((await refresh(undefined)).code).toBe(400);
+  });
+
+  it('a finished round with no base (a guest\'s) refreshes to null', async () => {
+    caller = { uid: 'g', isAnonymous: true };
+    const { roundId } = await playFour();
+    expect((await refresh(roundId)).body).toEqual({ ok: true, standings: null });
+    caller = { uid: 'g', isAnonymous: false };
+    expect((await refresh(roundId)).body).toEqual({ ok: true, standings: null });
+  });
+
   it('an unknown period falls back to weekly', async () => {
     const replies = await playSlot(1, { period: 'hourly' });
     expect(replies.at(-1).standings).toMatchObject({ period: 'weekly', scope: 'overall', rank: 1, total: 1 });

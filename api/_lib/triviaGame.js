@@ -9,7 +9,7 @@ import { adminDb } from './firebaseAdmin.js';
 import { withCors } from './cors.js';
 import { userDayKey } from './streakClock.js';
 import { cleanUserName, leaderboardPointWrites } from './leaderboardPoints.js';
-import { quizStandings, standingsPeriod } from './quizStandings.js';
+import { quizStandings, standingsPeriod, standingsPeriodKey } from './quizStandings.js';
 import { triviaQuestionsOf, triviaRoundIds, triviaSourceOf, validTriviaCityId, validTriviaQid } from '../../src/lib/trivia.js';
 import { TRIVIA_POINTS, triviaImprovement } from '../../src/lib/landmarkQuizScoring.js';
 
@@ -21,6 +21,9 @@ import { TRIVIA_POINTS, triviaImprovement } from '../../src/lib/landmarkQuizScor
 //        -> { correct, correctIndex, fact, source, points, ...,
 //             delta, best, standings on the answer that completes the round }
 //        (standings: quizStandings.js, on `period`'s board, else weekly)
+//   POST /api/trivia-answer { standingsFor: roundId }
+//        -> { standings } recomputed for your own finished round from the
+//        base its completing answer kept (refreshStandings below)
 //
 // The questions are public (scripts/trivia/<cityId>.questions.json, shipped
 // with these functions by vercel.json's includeFiles). The answers are not:
@@ -163,7 +166,14 @@ export async function startTriviaRound(db, uid, cityId, set) {
 }
 
 // opts.guest: an anonymous account (plays, earns no points).
-export async function answerTrivia(db, uid, { cityId, qid, choice, roundId }, dayId, { guest = false } = {}) {
+// opts.period: the board the standing is on (weekly | monthly | yearly).
+// The completing answer also keeps the standings base on the round,
+// round.standingsBase = { period, periodKey, pointsBefore, delta }:
+// pointsBefore is your entry on that board read inside this transaction,
+// before this run pays, so a later refresh (after the streak day this
+// quiz secures pays too) still counts from the same start. Returned as
+// out.standingsBase (never sent to the app as is).
+export async function answerTrivia(db, uid, { cityId, qid, choice, roundId }, dayId, { guest = false, period = 'weekly' } = {}) {
   const questions = await loadCityQuestions(cityId);
   if (!questions?.length) return { status: 404, error: "There's no trivia for that city yet." };
   const question = questions.find((q) => q.id === qid) || null;
@@ -184,6 +194,9 @@ export async function answerTrivia(db, uid, { cityId, qid, choice, roundId }, da
     const activity = complete ? await t.get(activityRef) : null;
     const progress = complete ? await t.get(progressRef) : null;
     const userSnap = complete && !guest ? await t.get(userRef) : null;
+    const boardPeriod = standingsPeriod(period);
+    const boardKey = standingsPeriodKey(boardPeriod, dayId);
+    const entrySnap = complete && !guest ? await t.get(db.collection('leaderboard_entries').doc(`${boardPeriod}_${boardKey}_${uid}`)) : null;
     t.update(roundRef, {
       [`answers.${qid}`]: out.record,
       score: out.result.score,
@@ -210,6 +223,11 @@ export async function answerTrivia(db, uid, { cityId, qid, choice, roundId }, da
       }
       out.result.delta = delta;
       out.result.best = best;
+      if (!guest) {
+        const before = Number(entrySnap?.exists ? entrySnap.data()?.points : 0);
+        out.standingsBase = { period: boardPeriod, periodKey: boardKey, pointsBefore: Number.isFinite(before) ? before : 0, delta };
+        t.update(roundRef, { standingsBase: out.standingsBase });
+      }
     }
     return out;
   });
@@ -255,9 +273,51 @@ async function roundStartHandler(req, res) {
   }
 }
 
+// Standings again for your own finished round (owner's dad's screen,
+// 2026-12-25): the streak day a city quiz secures pays right after the
+// quiz, so the first standings can be behind the Total points line. This
+// recomputes them from your CURRENT entry against friends' current points,
+// with "before" taken from the base the completing answer stored, so
+// pointsGained is everything since the quiz started. Nothing from the app
+// is trusted but the round id: it must be your round, and finished.
+// -> { status, error } or { standings } (null when it can't be read).
+export async function refreshStandings(db, uid, roundId) {
+  const snap = await db.collection('trivia_rounds').doc(`${uid}_${roundId}`).get();
+  const round = snap.exists ? snap.data() : null;
+  if (!round || round.userId !== uid) return { status: 404, error: "That round isn't yours." };
+  if (!round.completedAt) return { status: 409, error: "That round isn't finished." };
+  const base = round.standingsBase;
+  if (!base || !Number.isFinite(Number(base.pointsBefore))) return { standings: null };
+  const standings = await quizStandings(db, uid, { period: base.period, periodKey: base.periodKey, pointsBefore: Number(base.pointsBefore), delta: base.delta });
+  return { standings };
+}
+
 async function answerHandler(req, res) {
   const account = await guard(req, res, 'trivia-answer', 120);
   if (!account) return;
+  if (req.body && Object.hasOwn(req.body, 'standingsFor')) {
+    const roundId = req.body.standingsFor;
+    if (!validRoundId(roundId)) {
+      res.status(400).json({ error: 'standingsFor must be a round id.' });
+      return;
+    }
+    if (account.isAnonymous === true) {
+      res.status(200).json({ ok: true, standings: null });
+      return;
+    }
+    try {
+      const out = await refreshStandings(adminDb(), account.uid, roundId);
+      if (out.error) {
+        res.status(out.status).json({ error: out.error });
+        return;
+      }
+      res.status(200).json({ ok: true, standings: out.standings });
+    } catch (e) {
+      console.error('[trivia-answer] standings failed', e);
+      res.status(500).json({ error: "Couldn't read your standing." });
+    }
+    return;
+  }
   const { cityId, qid, choice, roundId } = req.body || {};
   if (!validTriviaCityId(cityId) || !validTriviaQid(qid) || !Number.isInteger(choice) || !validRoundId(roundId)) {
     res.status(400).json({ error: 'cityId, qid, choice and roundId are required.' });
@@ -267,7 +327,8 @@ async function answerHandler(req, res) {
     const db = adminDb();
     const guest = account.isAnonymous === true;
     const dayId = await userDayKey(db, account.uid);
-    const out = await answerTrivia(db, account.uid, { cityId, qid, choice, roundId }, dayId, { guest });
+    const period = standingsPeriod(req.body?.period);
+    const out = await answerTrivia(db, account.uid, { cityId, qid, choice, roundId }, dayId, { guest, period });
     if (out.error) {
       res.status(out.status).json({ error: out.error, reason: out.reason || null });
       return;
@@ -277,7 +338,8 @@ async function answerHandler(req, res) {
     // guest (no board entry) and best effort: null when it can't be read.
     const extra = {};
     if (out.result.complete && !guest) {
-      extra.standings = await quizStandings(db, account.uid, { delta: out.result.delta, dayId, period: standingsPeriod(req.body?.period) });
+      const base = out.standingsBase;
+      extra.standings = await quizStandings(db, account.uid, base ? { period: base.period, periodKey: base.periodKey, pointsBefore: base.pointsBefore, delta: base.delta } : { delta: out.result.delta, dayId, period });
     }
     res.status(200).json({ ok: true, guest, streakCounted: false, ...out.result, ...extra });
   } catch (e) {

@@ -17,10 +17,13 @@ import { periodKeys, dateFromDayId } from './leaderboardPoints.js';
 // says nothing), your place among everyone with an entry, from count
 // aggregations on the existing period + periodKey + points index.
 //
-// "Before" is reconstructed: your points minus this run's delta (the
-// server's own), placed against the others' CURRENT points. Nothing about
-// the board before the run is stored, so a friend who scored in the same
-// moment counts at their new total.
+// "Before" is your points before the run, placed against the others'
+// CURRENT points: either given (pointsBefore, which the city quiz reads in
+// its paying transaction and keeps on the round, so a refresh after the
+// streak day pays still counts from the same start), or your points now
+// minus this run's delta (the server's own). The board as it was is not
+// stored, so a friend who scored in the same moment counts at their new
+// total.
 //
 // Best effort: any failure or a read slower than STANDINGS_TIMEOUT_MS gives
 // null, and the quiz's answer goes out without standings.
@@ -32,6 +35,12 @@ export const STANDINGS_TIMEOUT_MS = 1500;
 // never fails the quiz save; it only picks which board the standing is on).
 export function standingsPeriod(value) {
   return STANDINGS_PERIODS.includes(value) ? value : 'weekly';
+}
+
+// The board key a period has on the caller's day ("y-m-d", month 0-based),
+// the same one leaderboardPointWrites files points under.
+export function standingsPeriodKey(period, dayId) {
+  return periodKeys(dateFromDayId(dayId))[standingsPeriod(period)];
 }
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -49,15 +58,16 @@ function shownName(...candidates) {
 // Competition rank of `points` among others' points: 1 + how many have more.
 const rankAmong = (points, others) => 1 + others.filter((p) => p > points).length;
 
-async function readStandings(db, uid, { delta, dayId, period }) {
-  const key = periodKeys(dateFromDayId(dayId))[period];
+async function readStandings(db, uid, { delta, dayId, period, periodKey, pointsBefore: givenBefore }) {
+  const key = typeof periodKey === 'string' && periodKey ? periodKey : standingsPeriodKey(period, dayId);
   const entries = db.collection('leaderboard_entries');
   const mineSnap = await entries.doc(`${period}_${key}_${uid}`).get();
   // No entry: you aren't on this board, so there is no standing to show.
   if (!mineSnap.exists) return null;
   const points = num(mineSnap.data()?.points);
-  const gained = Math.max(0, num(delta));
-  const pointsBefore = points - gained;
+  const known = Number.isFinite(givenBefore);
+  const gained = known ? Math.max(0, points - givenBefore) : Math.max(0, num(delta));
+  const pointsBefore = known ? givenBefore : points - gained;
   const base = { period, pointsGained: gained, points, pointsBefore };
 
   const edgesSnap = await db.collection('friend_edges').where('owner', '==', uid).get();
@@ -109,14 +119,16 @@ async function readStandings(db, uid, { delta, dayId, period }) {
 // -> { period, scope: 'friends'|'overall', rank, rankBefore, total,
 //      movement, pointsGained, points, pointsBefore, above, below } or null.
 // above/below: { name, points, rank } (friends scope only, else null).
-export async function quizStandings(db, uid, { delta = 0, dayId, period = 'weekly' } = {}, { timeoutMs = STANDINGS_TIMEOUT_MS } = {}) {
+// periodKey and pointsBefore are optional: without them the key comes from
+// dayId and "before" is your points now minus delta.
+export async function quizStandings(db, uid, { delta = 0, dayId, period = 'weekly', periodKey = null, pointsBefore = null } = {}, { timeoutMs = STANDINGS_TIMEOUT_MS } = {}) {
   if (!db || !uid) return null;
   let timer = null;
   try {
     const timeout = new Promise((resolve) => {
       timer = setTimeout(() => resolve(null), timeoutMs);
     });
-    return await Promise.race([readStandings(db, uid, { delta, dayId, period: standingsPeriod(period) }), timeout]);
+    return await Promise.race([readStandings(db, uid, { delta, dayId, period: standingsPeriod(period), periodKey, pointsBefore: pointsBefore == null ? NaN : Number(pointsBefore) }), timeout]);
   } catch (e) {
     console.warn('[quiz-standings] skipped', e?.message || e);
     return null;

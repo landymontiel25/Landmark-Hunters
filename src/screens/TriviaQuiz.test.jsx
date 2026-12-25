@@ -38,20 +38,20 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-async function render({ user = ADMIN, isGuest = false, questions = bank(30), progress = {}, submit = vi.fn(), total = 1234, path = '/trivia/park-city' } = {}) {
+async function render({ user = ADMIN, isGuest = false, questions = bank(30), progress = {}, submit = vi.fn(), total = 1234, path = '/trivia/park-city', closeSoloResult = { ok: true }, refresh = vi.fn(async () => null) } = {}) {
   // Your own leaderboard entry, live (useMyPoints): the same number the header chip shows.
   const subscribeEntry = vi.fn((period, uid, onData) => {
     onData(total == null ? null : { points: total });
     return () => {};
   });
-  const closeSolo = vi.fn(async () => ({ ok: true }));
+  const closeSolo = vi.fn(async () => closeSoloResult);
   const startRound = vi.fn(async (_c, set) => ({ ok: true, roundId: `round-${set}`, set, qids: questions.slice((set - 1) * 10, set * 10).map((q) => q.id) }));
   vi.doMock('../lib/AuthContext', () => ({ useAuth: () => ({ user, isGuest, loading: false }) }));
   vi.doMock('../lib/triviaQuestions', async (orig) => ({
     ...(await orig()),
     loadCityTrivia: async (cityId) => ({ cityId, cityName: 'Park City', questions, rounds: Math.floor(questions.length / 10) }),
   }));
-  vi.doMock('../lib/triviaApi', () => ({ startTriviaRound: startRound, submitTriviaAnswer: submit, fetchTriviaProgress: vi.fn(async () => progress) }));
+  vi.doMock('../lib/triviaApi', () => ({ startTriviaRound: startRound, submitTriviaAnswer: submit, refreshTriviaStandings: refresh, fetchTriviaProgress: vi.fn(async () => progress) }));
   vi.doMock('../lib/soloStreaks', () => ({ closeSoloToday: closeSolo }));
   vi.doMock('../lib/leaderboard', () => ({ subscribeMyLeaderboardEntry: subscribeEntry }));
   vi.doMock('../lib/haptics', () => ({ success: () => {} }));
@@ -71,7 +71,7 @@ async function render({ user = ADMIN, isGuest = false, questions = bank(30), pro
       </MemoryRouter>
     );
   });
-  return { closeSolo, subscribeEntry, startRound };
+  return { closeSolo, subscribeEntry, startRound, refresh };
 }
 
 const buttons = () => [...document.body.querySelectorAll('button')];
@@ -259,6 +259,50 @@ describe('TriviaQuiz', () => {
     expect(document.body.querySelector('.qs-overall').textContent).toBe("You're #142 of 1,380 this week");
     expect(document.body.textContent).toContain('Up 8 places this quiz, +25 points.');
     expect(document.body.querySelector('a.qs-add').getAttribute('href')).toBe('/profile?view=friends');
+  });
+
+  // The streak day the quiz secured pays right after it (the recorded live
+  // run, 2026-12-25): the standings are read again so they match the total.
+  describe('after the streak day pays', () => {
+    const FIRST = { period: 'weekly', scope: 'friends', rank: 3, rankBefore: 4, total: 4, movement: 1, pointsGained: 22, points: 62, pointsBefore: 40, above: { name: 'friend_ben', points: 80, rank: 2 }, below: { name: 'friend_cy', points: 60, rank: 4 } };
+    const AFTER = { ...FIRST, rank: 2, movement: 2, pointsGained: 42, points: 82, above: { name: 'friend_ana', points: 150, rank: 1 }, below: { name: 'friend_ben', points: 80, rank: 3 } };
+    const PAID = { ok: true, closed: true, dayId: '2026-11-25', count: 3, best: 3, pointsAwarded: 20, milestoneAwarded: null };
+    const finish = async () => {
+      await click(byText('Play Quiz 1'));
+      for (let i = 0; i < 10; i++) {
+        await click(options()[0]);
+        await click(byText(i === 9 ? 'See results' : 'Next'));
+      }
+    };
+    const rowsText = () => [...document.body.querySelectorAll('.qs-row')].map((r) => r.textContent);
+
+    it('swaps in the server\'s recount, crediting the streak only when the numbers add up', async () => {
+      const { refresh } = await render({ submit: serverOf({ delta: 22, standings: FIRST }), closeSoloResult: PAID, refresh: vi.fn(async () => AFTER), total: 82 });
+      await finish();
+      expect(refresh).toHaveBeenCalledWith('round-1');
+      expect(rowsText()).toEqual(['#1friend_ana150 pts', '#2You', '#3friend_ben80 pts']);
+      expect(document.body.textContent).toContain("Up 2 places, +42 points with today's streak.");
+    });
+
+    it('points it can\'t add up are just "since this quiz started"', async () => {
+      await render({ submit: serverOf({ delta: 22, standings: FIRST }), closeSoloResult: PAID, refresh: vi.fn(async () => ({ ...AFTER, pointsGained: 52, points: 92 })), total: 92 });
+      await finish();
+      expect(document.body.querySelector('.qs-move').textContent).toBe('Up 2 places, +52 points since this quiz started.');
+    });
+
+    it('a failed recount hides the standings instead of showing stale ones', async () => {
+      await render({ submit: serverOf({ delta: 22, standings: FIRST }), closeSoloResult: PAID, refresh: vi.fn(async () => { throw new Error('down'); }), total: 82 });
+      await finish();
+      expect(document.body.querySelector('.qs')).toBeNull();
+    });
+
+    it('no recount when the streak day paid nothing (already closed today)', async () => {
+      const { refresh } = await render({ submit: serverOf({ delta: 22, standings: FIRST }), closeSoloResult: { ok: true, closed: true, already: true, count: 3, best: 3 }, total: 62 });
+      await finish();
+      expect(refresh).not.toHaveBeenCalled();
+      expect(rowsText()).toEqual(['#2friend_ben80 pts', '#3You', '#4friend_cy60 pts']);
+      expect(document.body.textContent).toContain('Up 1 place this quiz, +22 points.');
+    });
   });
 
   it('no new points: the circle says 0 plainly, with the best on this quiz and no congratulations', async () => {

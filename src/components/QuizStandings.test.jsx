@@ -118,3 +118,19 @@ describe('the movement line', () => {
     expect(line(0, 1200)).toBe('Same place, +1,200 points.');
   });
 });
+
+describe('after the streak day paid (streak prop)', () => {
+  const lineWith = (standings, streak) => {
+    render(<QuizStandings standings={standings} streak={streak} />);
+    return container.querySelector('.qs-move').textContent;
+  };
+  it("credits today's streak only when quiz + streak points equal what was gained", () => {
+    expect(lineWith({ ...FRIENDS, movement: 2, pointsGained: 42 }, { points: 20, quizDelta: 22 })).toBe("Up 2 places, +42 points with today's streak.");
+  });
+  it('otherwise says since this quiz started', () => {
+    expect(lineWith({ ...FRIENDS, movement: 0, pointsGained: 50 }, { points: 20, quizDelta: 22 })).toBe('Same place, +50 points since this quiz started.');
+  });
+  it('a streak prop with no points is ignored', () => {
+    expect(lineWith({ ...FRIENDS, movement: 1, pointsGained: 22 }, { points: 0, quizDelta: 22 })).toBe('Up 1 place this quiz, +22 points.');
+  });
+});

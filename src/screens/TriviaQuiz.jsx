@@ -4,7 +4,7 @@ import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from '
 import { useAuth } from '../lib/AuthContext';
 import { goBack } from '../lib/goBack';
 import { canPlayCityTrivia, loadCityTrivia } from '../lib/triviaQuestions';
-import { fetchTriviaProgress, startTriviaRound, submitTriviaAnswer } from '../lib/triviaApi';
+import { fetchTriviaProgress, refreshTriviaStandings, startTriviaRound, submitTriviaAnswer } from '../lib/triviaApi';
 import { APP_CHECK_FAILED } from '../lib/friendlyError';
 import { TRIVIA_MAX_POINTS } from '../lib/landmarkQuizScoring';
 import { closeSoloToday } from '../lib/soloStreaks';
@@ -121,6 +121,12 @@ function TriviaQuizScreen() {
   // again repeats, { set } for a start or { choice } for an answer.
   const [retry, setRetry] = useState(null);
   const [startingSet, setStartingSet] = useState(null);
+  // The standings after the streak day this quiz secured paid too:
+  // { roundId, state: 'loading' | 'done' | 'failed', standings, streakPoints }.
+  // While it loads, or if it failed, no standings show: the first ones
+  // would contradict the Total points line, which already counts the
+  // streak day.
+  const [standingsAfter, setStandingsAfter] = useState(null);
   // Total points: the header chip's live number (null while loading, 'error').
   const { points: totalPoints, periodLabel, period: pointsPeriod } = useMyPoints();
   const headingRef = useRef(null);
@@ -269,7 +275,22 @@ function TriviaQuizScreen() {
           return { ...(cur || {}), [round.set]: { ...prev, best: Math.max(Number(prev.best) || 0, Number(r.best) || 0), completions: (Number(prev.completions) || 0) + 1 } };
         });
         // A finished slot counted toward today: close the day like a check-in does.
-        if (r.streakCounted && !r.guest) closeSoloToday().catch(() => {});
+        // When that pays (the server's own pointsAwarded, plus a milestone),
+        // the standings are read again from the server so they match.
+        if (r.streakCounted && !r.guest) {
+          const roundId = round.roundId;
+          closeSoloToday()
+            .then((day) => {
+              const streakPoints = day?.ok && day.closed && !day.already ? (Number(day.pointsAwarded) || 0) + (Number(day.milestoneAwarded) || 0) : 0;
+              if (streakPoints <= 0 || !r.standings) return;
+              setStandingsAfter({ roundId, state: 'loading', standings: null, streakPoints });
+              refreshTriviaStandings(roundId).then(
+                (standings) => setStandingsAfter({ roundId, state: standings ? 'done' : 'failed', standings, streakPoints }),
+                () => setStandingsAfter({ roundId, state: 'failed', standings: null, streakPoints })
+              );
+            })
+            .catch(() => {});
+        }
       }
     } catch (e) {
       setError(e.userMessage || "Couldn't check your answer. Try again.");
@@ -290,6 +311,15 @@ function TriviaQuizScreen() {
       return;
     }
     setRound((cur) => ({ ...cur, index: cur.index + 1, stuck: false }));
+  };
+
+  // The completing answer's standings, or the refreshed ones once the
+  // streak day paid (nothing while those load or if they failed).
+  const standingsView = () => {
+    const after = standingsAfter && standingsAfter.roundId === round?.roundId ? standingsAfter : null;
+    if (!after) return <QuizStandings standings={last?.standings} />;
+    if (after.state !== 'done') return null;
+    return <QuizStandings standings={after.standings} streak={{ points: after.streakPoints, quizDelta: Number(last?.delta) || 0 }} />;
   };
 
   const runningPoints = round ? Math.max(0, ...Object.values(round.results).map((r) => Number(r.points) || 0)) : 0;
@@ -431,7 +461,7 @@ function TriviaQuizScreen() {
               {last?.streakCounted && !last.guest && <p className="lq-best">That counts toward today's streak.</p>}
               {last?.streakCounted && last.guest && <p className="lq-best">Sign up and today's quiz counts toward your streak.</p>}
             </div>
-            {!guest && <QuizStandings standings={last?.standings} />}
+            {!guest && standingsView()}
             <div className="lq-actions">
               {upNext ? (
                 <button type="button" className="lq-btn lq-btn-primary" onClick={() => start(upNext)}>

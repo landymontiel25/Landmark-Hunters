@@ -75,6 +75,12 @@ describe('quizStandings among friends', () => {
     expect(out).toMatchObject({ rank: 2, rankBefore: 2, movement: 0, pointsGained: 0, points: 80, pointsBefore: 80 });
   });
 
+  it('a given pointsBefore and periodKey win over delta and dayId (the city quiz refresh)', async () => {
+    const db = fakeDb({ ...entry('me', 77), ...friend('ann'), ...entry('ann', 80), ...friend('bob'), ...entry('bob', 60) });
+    const out = await quizStandings(db, 'me', { delta: 17, dayId: '1999-0-1', period: 'weekly', periodKey: KEYS.weekly, pointsBefore: 40 });
+    expect(out).toMatchObject({ points: 77, pointsBefore: 40, pointsGained: 37, rank: 2, rankBefore: 3, movement: 1 });
+  });
+
   it('reads the period it is asked for', async () => {
     const db = fakeDb({ ...entry('me', 500, 'monthly'), ...friend('ann'), ...entry('ann', 900, 'monthly'), ...entry('ann', 1, 'weekly') });
     const out = await quizStandings(db, 'me', { delta: 20, dayId: DAY, period: 'monthly' });
