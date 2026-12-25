@@ -249,6 +249,11 @@ describe('StopCard Take quiz under Directions', () => {
     expect(kids[1]).toBe(quizButton(el));
     expect(kids[1].textContent).toBe('Take quiz');
     expect(kids[1].getAttribute('aria-label')).toBe('Take quiz for Venetian Pool');
+    // The gold pill (take-quiz-btn), not the grey outlined .btn (owner, 2026-12-25).
+    expect(kids[1].classList.contains('take-quiz-btn')).toBe(true);
+    expect(kids[1].classList.contains('it-stop-quiz')).toBe(true);
+    expect(kids[1].classList.contains('btn')).toBe(false);
+    expect(kids[1].classList.contains('btn-ghost')).toBe(false);
     await act(async () => kids[1].click());
     expect(document.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toMatch(/Venetian Pool/);
     expect(onOpen).not.toHaveBeenCalled();
