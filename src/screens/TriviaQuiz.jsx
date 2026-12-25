@@ -281,9 +281,11 @@ export default function TriviaQuiz() {
     const answered = !!result;
     const isLast = last || round.index >= total - 1;
     const feedback = !result ? '' : result.correct ? 'Correct' : 'Wrong';
+    // A guest can't earn, so no running points (the picker says "Sign in to earn points").
+    const earning = canEarn && !Object.values(round.results).some((r) => r.guest);
     return (
       <div className="lq tq">
-        {head(<p className="lq-pts">{runningPoints} pts</p>)}
+        {head(earning && <p className="lq-pts">{runningPoints} pts</p>)}
         <div className="lq-meta">
           <p className="lq-name">
             {city.cityName} · Quiz {round.set}
@@ -335,7 +337,7 @@ export default function TriviaQuiz() {
               <div aria-live="polite">
                 {result && (
                   <div className="tq-result">
-                    <p className="tq-verdict">{result.correct ? 'Right.' : `Not quite. It's ${question.options[right]}.`}</p>
+                    <p className="tq-verdict">{result.correct ? 'Right.' : `Not quite. The answer is: ${question.options[right]}`}</p>
                     {result.fact && <p className="tq-body">{result.fact}</p>}
                     {result.source?.url && (
                       <a className="tq-source" href={safeHref(result.source.url)} target="_blank" rel="noopener noreferrer">

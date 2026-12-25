@@ -165,7 +165,7 @@ describe('TriviaQuiz', () => {
     await act(async () => resolve({ ok: true, correct: false, correctIndex: 2, choice: 1, fact: 'Fact 1.', source: { url: 'https://example.org/1', title: '' }, answered: 1, total: 10, score: 0, points: 0, complete: false }));
     expect(options()[1].className).toContain('is-wrong');
     expect(options()[2].className).toContain('is-answer');
-    expect(container.textContent).toContain("Not quite. It's Charlie.");
+    expect(container.textContent).toContain('Not quite. The answer is: Charlie');
     expect(container.textContent).toContain('Fact 1.');
     expect(container.querySelector('.tq-source').getAttribute('href')).toBe('https://example.org/1');
     await click(options()[2]);
@@ -177,7 +177,9 @@ describe('TriviaQuiz', () => {
   it('a right answer turns green', async () => {
     await render({ submit: serverOf() });
     await click(byText('Play Quiz 1'));
+    expect(container.querySelector('.lq-head').textContent).toContain('0 pts');
     await click(options()[0]);
+    expect(container.querySelector('.lq-head').textContent).toContain('2 pts');
     expect(options()[0].className).toContain('is-right');
     expect(container.querySelector('.is-wrong')).toBeNull();
   });
@@ -230,7 +232,10 @@ describe('TriviaQuiz', () => {
     expect(container.textContent).toContain('Sign in to earn points.');
     await click(byText('Play Quiz 1'));
     for (let i = 0; i < 10; i++) {
+      // No running points for a guest, before or after an answer.
+      expect(container.querySelector('.lq-head').textContent).not.toContain('pts');
       await click(options()[0]);
+      expect(container.querySelector('.lq-head').textContent).not.toContain('pts');
       await click(byText(i === 9 ? 'See results' : 'Next'));
     }
     expect(container.textContent).toContain('Sign in to earn points');
