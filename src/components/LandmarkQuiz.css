@@ -110,6 +110,30 @@
   }
 }
 
+/* The place's photo over each question (owner, 2026-12-24): full width of
+   the column, 16:9, a photo card's 14 px corners, cropped to fill. */
+.lq-photo {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  margin: 0 0 20px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--nl-surface, #f5f5f5);
+}
+.lq-photo > *,
+.lq-photo img.landmark-thumb {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+.lq-photo img.landmark-thumb {
+  object-fit: cover;
+}
+/* Every stored photo failed and Google has none: no blank box. */
+.lq-photo:has(.landmark-thumb-fallback.is-none) {
+  display: none;
+}
+
 .lq-prompt {
   margin: 0 0 28px;
   font-size: 24px;
@@ -182,6 +206,13 @@
   color: var(--success, #55c987);
 }
 
+/* Next shows only after an answer, below the choices (owner, 2026-12-24). */
+.lq-next {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 28px;
+}
+
 /* ---------- Summary ---------- */
 
 .lq-score {
@@ -203,6 +234,36 @@
 
 .lq-points-line {
   font-weight: 600;
+}
+
+/* Points earned and Total points, two quiet tiles side by side. */
+.lq-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 4px 0 0;
+}
+.lq-stat {
+  padding: 12px;
+  border: 1px solid var(--nl-line, #ebebeb);
+  border-radius: 14px;
+}
+.lq-stat dt {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+}
+.lq-stat dd {
+  margin: 4px 0 0;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.lq-stat dd.is-loading {
+  opacity: 0.4;
 }
 
 .lq-save-error {
