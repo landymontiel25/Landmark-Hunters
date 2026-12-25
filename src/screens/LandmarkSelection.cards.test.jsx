@@ -29,7 +29,7 @@ const toggleLandmark = vi.fn();
 // What the list asked usePageRatings for, newest last: { current, next, enabled, opts }.
 const pageCalls = [];
 
-async function renderIt({ props = {}, ratings = {}, realCardLine = false, signedOut = false, authLoading = false, pageAnswer = null, topReady = true } = {}) {
+async function renderIt({ props = {}, ratings = {}, realCardLine = false, signedOut = false, authLoading = false, pageAnswer = null, topReady = true, claimedMap = {}, checkingIn = null } = {}) {
   const user = signedOut ? null : { uid: 'me', email: 'me@x.com' };
   // A test that renders more than once unmounts the list before, or its
   // timers would re-render it into this one's pageCalls.
@@ -55,7 +55,7 @@ async function renderIt({ props = {}, ratings = {}, realCardLine = false, signed
   // Layout only: the GPS gate is tested in checkinRules.test.js.
   vi.doMock('../lib/checkinRules', async (orig) => ({ ...(await orig()), checkinBlockReason: () => null }));
   vi.doMock('../lib/useCheckIn', () => ({
-    useCheckIn: () => ({ user, firebaseEnabled: true, claimedMap: {}, checkingIn: null, checkIn }),
+    useCheckIn: () => ({ user, firebaseEnabled: true, claimedMap, checkingIn, checkIn }),
   }));
   vi.doMock('../lib/AuthContext', () => ({ useAuth: () => ({ user, firebaseEnabled: true, loading: authLoading }) }));
   vi.doMock('../lib/RatingsContext', () => ({ useRatings: () => ({ ratings, myReviews: {}, reload: () => Promise.resolve() }) }));
@@ -485,6 +485,45 @@ describe('Landmarks tab', () => {
       const btn = el.querySelector('.landmark-row .lr-gold-col .checkin-btn');
       expect(btn.textContent).toBe('Sign in to Check In');
       expect(btn.disabled).toBe(true);
+    }, 60000);
+
+    // The first card's landmark, found by its name.
+    const firstCardLandmark = async () => {
+      const { ALL_LANDMARKS } = await import('../data/regions');
+      const name = el.querySelector('.landmark-row h4').textContent;
+      return ALL_LANDMARKS.filter((x) => name.endsWith(x.name)).sort((a, b) => b.name.length - a.name.length)[0];
+    };
+
+    it('while that place is checking in, Check in says "Checking in…" and stays off', async () => {
+      await renderIt();
+      const l = await firstCardLandmark();
+      vi.resetModules();
+      await renderIt({ checkingIn: l.id });
+      const card = el.querySelector('.landmark-row');
+      expect(card.querySelector('h4').textContent.endsWith(l.name)).toBe(true);
+      const btn = card.querySelector('.lr-gold-col .checkin-btn');
+      expect(btn.textContent).toContain('Checking in…');
+      expect(btn.disabled).toBe(true);
+      expect(btn.getAttribute('aria-busy')).toBe('true');
+      // Only that card: the next one still reads Check in.
+      expect(el.querySelectorAll('.landmark-row')[1].querySelector('.lr-gold-col .checkin-btn').textContent).toBe('Check in');
+    }, 60000);
+
+    it('already checked in there: "Check in again", still tappable, Rate still right of it', async () => {
+      checkIn.mockClear();
+      await renderIt();
+      const l = await firstCardLandmark();
+      vi.resetModules();
+      await renderIt({ claimedMap: { [l.id]: true } });
+      const card = el.querySelector('.landmark-row');
+      const btn = card.querySelector('.lr-gold-col .checkin-btn');
+      expect(btn.textContent).toBe('Check in again');
+      expect(btn.disabled).toBe(false);
+      const rest = card.querySelector('.lr-rate-row .lr-rate-rest');
+      expect(btn.closest('.lr-gold-col').nextElementSibling).toBe(rest);
+      expect(rest.firstElementChild.classList.contains('quick-rate-btn')).toBe(true);
+      await act(async () => btn.click());
+      expect(checkIn).toHaveBeenCalledWith(expect.objectContaining({ id: l.id }));
     }, 60000);
 
     it('pressing Take quiz opens the quiz dialog, not the page', async () => {

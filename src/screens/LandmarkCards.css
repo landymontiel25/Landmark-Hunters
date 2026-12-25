@@ -138,13 +138,37 @@
    (owner, 2026-12-24). 32 tall like Rate, 12 apart, each tap area grown 6
    all round to 44 (the overlays meet in the gap, never overlap). Beats the
    .btn-primary / .btn-success / .btn:disabled looks CheckInButton brings. */
+/* The row: [gold column] [Rate, Info and the ratings], top aligned, so
+   Rate sits level with Check in rather than beside the gap under it, and
+   never wraps below the column, whatever Check in says ("Check in again"
+   beside "Rated · Edit" at 375pt). Beats the live .lr-meta rule (wrap,
+   centered) in new-ui-live.css. */
+html body .landmark-row.lm-card .lr-main .lr-meta.lr-rate-row {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
 .lm-card .lr-rate-row .lr-gold-col {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  align-self: flex-start;
+  flex: 0 1 auto;
   gap: 12px;
   min-width: 0;
-  max-width: 100%;
+  max-width: 50%;
+  margin: 4px 0;
+}
+/* Wraps within itself; its first line is 32 tall like Check in (Rate and
+   Info are .btn-tight), and 4 down like the column, so they line up.
+   Rate keeps its 6 margin: 14 between it and Check in, so their 6 tap
+   overlays never meet. */
+.lm-card .lr-rate-row .lr-rate-rest {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
   margin: 4px 0;
 }
 .lm-card .lr-rate-row .lr-gold-col:empty {
