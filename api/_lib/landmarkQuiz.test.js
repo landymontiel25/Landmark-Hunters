@@ -126,6 +126,21 @@ describe('recordLandmarkQuiz pays the first 3 runs through bonusPoints and the b
     expect(doc()).toMatchObject({ best: 0, lastScore: 0, runs: 1, paidRuns: 1 });
   });
 
+  it('two runs at once with one paid run left: exactly one pays, paidRuns ends 3', async () => {
+    db = fakeDb({
+      'users/u': { displayName: 'Alex', bonusPoints: 50 },
+      [`landmark_quiz_scores/u_${LM}`]: { userId: 'u', regionId: 'miami', landmarkId: LM, best: 40, lastScore: 40, runs: 2, paidRuns: 2 },
+    }, { serialTransactions: true });
+    const outs = await Promise.all([
+      recordLandmarkQuiz(db, 'u', 'Alex', 'miami', LM, SEVENTY_FIVE, DAY),
+      recordLandmarkQuiz(db, 'u', 'Alex', 'miami', LM, SEVENTY_FIVE, DAY),
+    ]);
+    expect(outs.filter((o) => o.delta > 0)).toHaveLength(1);
+    expect(outs.map((o) => o.delta).sort((a, b) => a - b)).toEqual([0, 75]);
+    expect(db.docs['users/u'].bonusPoints).toBe(125);
+    expect(doc()).toMatchObject({ runs: 4, paidRuns: 3 });
+  });
+
   it('a legacy record (runs 5, no paidRuns) pays 0 and stores paidRuns 3', async () => {
     db.docs[`landmark_quiz_scores/u_${LM}`] = { userId: 'u', regionId: 'miami', landmarkId: LM, best: 40, lastScore: 40, runs: 5 };
     expect(await recordLandmarkQuiz(db, 'u', 'Alex', 'miami', LM, PERFECT, DAY)).toEqual({ score: 100, best: 100, delta: 0, paidRuns: 3, paidRunsLeft: 0 });

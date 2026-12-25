@@ -30,7 +30,9 @@ const clampScore = (n) => {
   return Number.isFinite(v) ? Math.min(TRIVIA_MAX_POINTS, Math.max(0, v)) : 0;
 };
 
-// A replay only pays what it beats the old best by.
+// The new best (and the improvement over the old one). Landmark quizzes
+// keep only best from this; what a run pays is the 3 paid completions
+// rule below (owner, 2026-12-25).
 // -> { best, delta }
 export function triviaImprovement(previousBest, newScore) {
   const prev = clampScore(previousBest);
