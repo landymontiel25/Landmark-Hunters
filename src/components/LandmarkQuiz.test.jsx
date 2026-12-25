@@ -14,8 +14,10 @@ vi.mock('../lib/landmarkQuizApi.js', () => ({
 }));
 let auth = { user: { uid: 'me' }, isGuest: false, firebaseEnabled: true };
 vi.mock('../lib/AuthContext', () => ({ useAuth: () => auth }));
+const getUserStats = vi.fn();
+vi.mock('../lib/leaderboard', () => ({ getUserStats: (...a) => getUserStats(...a) }));
 
-import LandmarkQuiz, { FEEDBACK_MS } from './LandmarkQuiz';
+import LandmarkQuiz from './LandmarkQuiz';
 import LandmarkQuizButton from './LandmarkQuizButton';
 
 const LANDMARK = { id: 'wynwood-walls', name: 'Wynwood Walls', regionId: 'miami' };
@@ -43,6 +45,12 @@ function buttonNamed(name) {
 }
 const click = (el) => act(() => el.click());
 const choiceButtons = () => [...document.querySelectorAll('button.lq-choice')];
+const nextButton = () => document.querySelector('button.lq-next');
+// Each summary tile's value, by its label.
+function stat(label) {
+  const dt = [...document.querySelectorAll('.lq-stat dt')].find((el) => el.textContent.trim() === label);
+  return dt ? dt.nextElementSibling.textContent.trim() : null;
+}
 
 let root;
 let container;
@@ -59,7 +67,7 @@ function noSpinner() {
   expect(document.querySelector('.spinner, [class*="spinner"]')).toBeNull();
 }
 
-// Taps each answer in turn, checking the flash and the next question.
+// Taps each answer in turn, checking the marks, then Next.
 function playThrough(picks) {
   picks.forEach((pick, i) => {
     expect(getByText(`Question ${i + 1} of 10`)).toBeTruthy();
@@ -70,9 +78,8 @@ function playThrough(picks) {
     expect(getByText(right ? 'Correct' : 'Wrong')).toBeTruthy();
     if (!right) expect(choiceButtons()[QUESTIONS[i].answerIndex].classList.contains('is-answer')).toBe(true);
     noSpinner();
-    act(() => {
-      vi.advanceTimersByTime(FEEDBACK_MS);
-    });
+    expect(nextButton().textContent).toBe(i === picks.length - 1 ? 'See results' : 'Next');
+    click(nextButton());
     noSpinner();
   });
 }
@@ -84,6 +91,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   submitLandmarkQuiz.mockReset();
   fetchLandmarkQuizBest.mockReset().mockResolvedValue(null);
+  getUserStats.mockReset().mockResolvedValue({ totalPoints: 1234 });
   auth = { user: { uid: 'me' }, isGuest: false, firebaseEnabled: true };
 });
 afterEach(() => {
@@ -94,7 +102,7 @@ afterEach(() => {
 });
 
 describe('LandmarkQuiz', () => {
-  it('opens on question 1, flashes right, then shows question 2 after 350ms', () => {
+  it('opens on question 1, marks the answer, and Next shows question 2', () => {
     render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
     expect(getByText('Question 1 of 10')).toBeTruthy();
     expect(fetchLandmarkQuizBest).toHaveBeenCalledWith('wynwood-walls');
@@ -102,18 +110,98 @@ describe('LandmarkQuiz', () => {
     click(btn);
     expect(btn.classList.contains('is-right')).toBe(true);
     expect(getByText('Correct')).toBeTruthy();
-    // A second tap during the flash is ignored.
+    // A second tap on the locked question is ignored.
     click(choiceButtons()[WRONG[0]]);
     expect(queryByText('Wrong')).toBeNull();
-    act(() => {
-      vi.advanceTimersByTime(FEEDBACK_MS - 1);
-    });
     expect(getByText('Question 1 of 10')).toBeTruthy();
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
+    click(nextButton());
     expect(getByText('Question 2 of 10')).toBeTruthy();
     expect(getByText('2 pts')).toBeTruthy();
+  });
+
+  it('has no Next before an answer', () => {
+    render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
+    expect(nextButton()).toBeNull();
+    expect(queryByText('Next')).toBeNull();
+  });
+
+  it('answering shows Next and never moves on by itself', () => {
+    render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
+    click(choiceButtons()[WRONG[0]]);
+    expect(nextButton()).toBeTruthy();
+    expect(nextButton().textContent).toBe('Next');
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(getByText('Question 1 of 10')).toBeTruthy();
+    expect(choiceButtons()[WRONG[0]].classList.contains('is-wrong')).toBe(true);
+    expect(choiceButtons()[RIGHT[0]].classList.contains('is-answer')).toBe(true);
+    expect(nextButton()).toBeTruthy();
+  });
+
+  it('Next advances exactly one question, even on a double tap', () => {
+    render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
+    click(choiceButtons()[RIGHT[0]]);
+    const btn = nextButton();
+    act(() => {
+      btn.click();
+      btn.click();
+    });
+    expect(getByText('Question 2 of 10')).toBeTruthy();
+    // The new question waits for its own answer.
+    expect(nextButton()).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(getByText('Question 2 of 10')).toBeTruthy();
+  });
+
+  it('shows the landmark photo over the question when it has one', () => {
+    const withPhoto = { ...LANDMARK, images: ['https://example.com/wynwood.jpg'] };
+    render(<LandmarkQuiz landmark={withPhoto} regionId="miami" onClose={() => {}} />);
+    const img = document.querySelector('.lq-photo img');
+    expect(img).toBeTruthy();
+    expect(img.getAttribute('alt')).toBe('Wynwood Walls');
+    // Above the prompt.
+    const photo = document.querySelector('.lq-photo');
+    expect(photo.compareDocumentPosition(document.querySelector('.lq-prompt')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    click(choiceButtons()[RIGHT[0]]);
+    click(nextButton());
+    expect(document.querySelector('.lq-photo img')?.getAttribute('alt')).toBe('Wynwood Walls');
+  });
+
+  it('shows no photo box when the landmark has no photo', () => {
+    render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
+    expect(document.querySelector('.lq-photo')).toBeNull();
+    expect(document.querySelector('.lq img')).toBeNull();
+  });
+
+  it('the summary shows Points earned from the server and Total points read after the save', async () => {
+    let resolve;
+    submitLandmarkQuiz.mockReturnValue(new Promise((r) => (resolve = r)));
+    let resolveStats;
+    getUserStats.mockReturnValue(new Promise((r) => (resolveStats = r)));
+    render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
+    playThrough(RIGHT);
+    // Not read before the save lands, so it includes this run.
+    expect(getUserStats).not.toHaveBeenCalled();
+    await act(async () => resolve({ score: 100, best: 100, delta: 60 }));
+    expect(getUserStats).toHaveBeenCalledWith('me');
+    expect(stat('Points earned')).toBe('+60');
+    expect(stat('Total points')).toBe('...');
+    await act(async () => resolveStats({ totalPoints: 1234 }));
+    expect(stat('Total points')).toBe('1,234');
+  });
+
+  it('the summary shows +0 when the run earned nothing new', async () => {
+    submitLandmarkQuiz.mockResolvedValue({ score: 40, best: 70, delta: 0 });
+    getUserStats.mockResolvedValue({ totalPoints: 500 });
+    render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
+    playThrough(RIGHT);
+    await flush();
+    await flush();
+    expect(stat('Points earned')).toBe('+0');
+    expect(stat('Total points')).toBe('500');
   });
 
   it('runs all 10 with wrong taps, marking the right answer too', async () => {
@@ -125,6 +213,7 @@ describe('LandmarkQuiz', () => {
     expect(submitLandmarkQuiz).toHaveBeenCalledWith({ regionId: 'miami', landmarkId: 'wynwood-walls', answers: WRONG });
     await flush();
     expect(getByText('No new points. Your best is 40.')).toBeTruthy();
+    expect(stat('Points earned')).toBe('+0');
   });
 
   it('a perfect run shows 100 of 100, every row, and +100 points', async () => {
@@ -145,7 +234,7 @@ describe('LandmarkQuiz', () => {
     expect(submitLandmarkQuiz).toHaveBeenCalledTimes(1);
     expect(submitLandmarkQuiz.mock.calls[0][0].answers).toEqual(RIGHT);
     await act(async () => resolve({ score: 100, best: 100, delta: 100 }));
-    expect(getByText('+100 points')).toBeTruthy();
+    expect(stat('Points earned')).toBe('+100');
     expect(getByText('Best score: 100')).toBeTruthy();
   });
 
@@ -167,7 +256,7 @@ describe('LandmarkQuiz', () => {
     expect(submitLandmarkQuiz).toHaveBeenCalledTimes(2);
     expect(submitLandmarkQuiz.mock.calls[1][0]).toEqual(submitLandmarkQuiz.mock.calls[0][0]);
     await flush();
-    expect(getByText('+60 points')).toBeTruthy();
+    expect(stat('Points earned')).toBe('+60');
   });
 
   it('best score: unknown says nothing, a failed first save says not saved yet, a saved run counts', async () => {
@@ -202,6 +291,8 @@ describe('LandmarkQuiz', () => {
     render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
     playThrough(RIGHT);
     expect(getByText('Sign in to earn points')).toBeTruthy();
+    expect(stat('Total points')).toBeNull();
+    expect(getUserStats).not.toHaveBeenCalled();
     expect(submitLandmarkQuiz).not.toHaveBeenCalled();
     expect(fetchLandmarkQuizBest).not.toHaveBeenCalled();
   });
@@ -224,15 +315,14 @@ describe('LandmarkQuiz', () => {
     expect(onClose).toHaveBeenCalledTimes(3);
   });
 
-  it('keeps focus in the dialog after each answer, on the new question', () => {
+  it('moves focus to Next after an answer, then to the new question', () => {
     render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
     const dialog = document.querySelector('[role="dialog"]');
     const btn = choiceButtons()[RIGHT[0]];
     btn.focus();
     click(btn);
-    act(() => {
-      vi.advanceTimersByTime(FEEDBACK_MS);
-    });
+    expect(document.activeElement).toBe(nextButton());
+    click(nextButton());
     expect(getByText('Question 2 of 10')).toBeTruthy();
     expect(dialog.contains(document.activeElement)).toBe(true);
     expect(document.activeElement).toBe(document.querySelector('.lq-prompt'));
@@ -265,26 +355,24 @@ describe('LandmarkQuiz', () => {
     expect(tab(choiceButtons()[1]).defaultPrevented).toBe(false);
   });
 
-  it('a tap after the flash timer fires but before React draws the next question is ignored', async () => {
+  it('a tap after Next but before React draws the next question is ignored', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     submitLandmarkQuiz.mockResolvedValue({ score: 100, best: 100, delta: 100 });
     render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
     click(choiceButtons()[RIGHT[0]]);
-    // The timer fires outside act, so React hasn't drawn question 2 yet ...
-    vi.advanceTimersByTime(FEEDBACK_MS);
-    // ... and a tap lands on question 1's still-showing button.
-    choiceButtons()[WRONG[0]].click();
-    await flush();
+    // Next and a stray tap on question 1's still-showing button, in one batch.
+    const stale = choiceButtons()[WRONG[0]];
     act(() => {
-      vi.advanceTimersByTime(FEEDBACK_MS * 2);
+      nextButton().click();
+      stale.click();
     });
+    await flush();
     expect(getByText('Question 2 of 10')).toBeTruthy();
+    expect(nextButton()).toBeNull();
     for (let i = 1; i < 10; i += 1) {
       expect(getByText(`Question ${i + 1} of 10`)).toBeTruthy();
       click(choiceButtons()[RIGHT[i]]);
-      act(() => {
-        vi.advanceTimersByTime(FEEDBACK_MS);
-      });
+      click(nextButton());
     }
     expect(getByText('You scored 100 of 100')).toBeTruthy();
     expect(submitLandmarkQuiz).toHaveBeenCalledTimes(1);
@@ -293,7 +381,7 @@ describe('LandmarkQuiz', () => {
     expect(sent).toEqual(RIGHT);
     await flush();
     act(() => {
-      vi.advanceTimersByTime(FEEDBACK_MS * 4);
+      vi.advanceTimersByTime(5000);
     });
     expect(submitLandmarkQuiz).toHaveBeenCalledTimes(1);
     console.error.mockRestore();

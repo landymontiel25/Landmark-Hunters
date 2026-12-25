@@ -4,10 +4,19 @@ import { useAuth } from '../lib/AuthContext';
 import { getTriviaQuiz } from '../data/landmarkQuiz/index.js';
 import { scoreAnswers, TRIVIA_MAX_POINTS, TRIVIA_POINTS } from '../lib/landmarkQuizScoring.js';
 import { fetchLandmarkQuizBest, submitLandmarkQuiz } from '../lib/landmarkQuizApi.js';
+import { getUserStats } from '../lib/leaderboard';
+import { photoFromPlace } from '../lib/photoFrom';
+import LandmarkThumb from './LandmarkThumb';
 import './LandmarkQuiz.css';
 
-// How long a tapped answer shows right or wrong before the next question.
-export const FEEDBACK_MS = 350;
+// The place's catalog photo over each question (owner, 2026-12-24): the same
+// LandmarkThumb the Landmarks tab card shows, only when the place (or the
+// lift it borrows from) has a stored photo, so a place with none shows
+// nothing there, never a blank box.
+function hasStoredPhoto(landmark) {
+  const source = photoFromPlace(landmark) || landmark;
+  return (source?.images || []).some(Boolean);
+}
 
 function CheckIcon({ size = 20 }) {
   return (
@@ -30,10 +39,14 @@ const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), [tabi
 
 // A landmark's ten-question quiz, full screen. Grading is local and instant
 // (the answers ship with the quiz data): a tap turns the answer green or
-// red at once, holds FEEDBACK_MS, and the next question is there. No
-// network and no spinner between questions. After the tenth answer the
-// summary shows at once and the run is sent to the server in the
-// background, which re-grades it and pays only past your best score.
+// red at once and locks the question, and Next (it shows only once you've
+// answered) brings the next one; no timer moves you on (owner, 2026-12-24).
+// No network and no spinner between questions. Next on the tenth ("See
+// results") shows the summary at once and sends the run to the server in
+// the background, which re-grades it and pays only past your best score.
+// The summary then shows what the server credited ("Points earned") and
+// your overall total from getUserStats, read after the save so it counts
+// this run (owner, 2026-12-24).
 export default function LandmarkQuiz({ landmark, regionId, onClose }) {
   const { user, isGuest, firebaseEnabled } = useAuth();
   const questions = getTriviaQuiz(landmark.id);
@@ -41,27 +54,32 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
 
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState([]);
-  // The answer tapped on the current question, shown during the flash.
+  // The answer tapped on the current question, shown until Next.
   const [picked, setPicked] = useState(null);
   const [done, setDone] = useState(false);
   // idle | saving | saved | error | signedOut
   const [save, setSave] = useState('idle');
   const [result, setResult] = useState(null);
   const [best, setBest] = useState(null);
+  // Your overall points after this run: null while loading, 'error' if it
+  // couldn't be read.
+  const [totalPoints, setTotalPoints] = useState(null);
 
   const dialogRef = useRef(null);
   const promptRef = useRef(null);
   const summaryTitleRef = useRef(null);
-  const timerRef = useRef(null);
-  // What choose() reads. The state above only draws the screen: a tap that
-  // lands after the flash timer fires but before React draws the next
-  // question would otherwise see the old question and answers.
+  const nextRef = useRef(null);
+  // What choose() and next() read. The state above only draws the screen: a
+  // tap that lands after Next but before React draws the next question
+  // would otherwise see the old question and answers.
   const indexRef = useRef(0);
   const answersRef = useRef([]);
   const doneRef = useRef(false);
   // Taps are ignored from a tap until the next question is on screen (the
   // effect on [index, done] lets go once React has drawn it).
   const lockedRef = useRef(false);
+  // Next counts once per question: a double tap never skips one.
+  const advancedRef = useRef(false);
   // A run is sent once on its own; only Try again sends it again.
   const submittedRef = useRef(false);
   // Each run's save answers only its own run (Play again starts a new one).
@@ -80,7 +98,6 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
     }
     return () => {
       live = false;
-      clearTimeout(timerRef.current);
     };
     // Once per open.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -90,6 +107,7 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
   // focus moves to its heading, since the answer buttons it was on are gone.
   useEffect(() => {
     lockedRef.current = false;
+    advancedRef.current = false;
     if (done) summaryTitleRef.current?.focus();
     else if (index > 0) promptRef.current?.focus();
   }, [index, done]);
@@ -108,6 +126,18 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
           if (run !== runRef.current) return;
           setResult(res);
           setSave('saved');
+          // The total is read only now, so it includes this run's points.
+          setTotalPoints(null);
+          getUserStats(user.uid).then(
+            (stats) => {
+              if (run !== runRef.current) return;
+              setTotalPoints(typeof stats?.totalPoints === 'number' ? stats.totalPoints : 'error');
+            },
+            () => {
+              if (run !== runRef.current) return;
+              setTotalPoints('error');
+            }
+          );
         },
         () => {
           if (run !== runRef.current) return;
@@ -115,36 +145,45 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
         }
       );
     },
-    [canEarn, regionId, landmark.id]
+    [canEarn, regionId, landmark.id, user]
   );
 
   const choose = (choiceIndex) => {
     if (lockedRef.current || doneRef.current) return;
     lockedRef.current = true;
     const at = indexRef.current;
-    const next = [...answersRef.current];
-    next[at] = choiceIndex;
-    answersRef.current = next;
-    setAnswers(next);
+    const picks = [...answersRef.current];
+    picks[at] = choiceIndex;
+    answersRef.current = picks;
+    setAnswers(picks);
     setPicked(choiceIndex);
-    timerRef.current = setTimeout(() => {
-      setPicked(null);
-      if (at + 1 >= questions.length) {
-        doneRef.current = true;
-        setDone(true);
-        if (!submittedRef.current) {
-          submittedRef.current = true;
-          submit(next);
-        }
-      } else {
-        indexRef.current = at + 1;
-        setIndex(at + 1);
+  };
+
+  // Focus goes to Next once it's on screen, since the answer just tapped is
+  // now locked.
+  useEffect(() => {
+    if (picked !== null) nextRef.current?.focus();
+  }, [picked]);
+
+  const next = () => {
+    if (!lockedRef.current || advancedRef.current || doneRef.current) return;
+    advancedRef.current = true;
+    const at = indexRef.current;
+    setPicked(null);
+    if (at + 1 >= questions.length) {
+      doneRef.current = true;
+      setDone(true);
+      if (!submittedRef.current) {
+        submittedRef.current = true;
+        submit(answersRef.current);
       }
-    }, FEEDBACK_MS);
+    } else {
+      indexRef.current = at + 1;
+      setIndex(at + 1);
+    }
   };
 
   const playAgain = () => {
-    clearTimeout(timerRef.current);
     runRef.current += 1;
     indexRef.current = 0;
     answersRef.current = [];
@@ -156,6 +195,7 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
     setDone(false);
     setSave('idle');
     setResult(null);
+    setTotalPoints(null);
     dialogRef.current?.focus();
   };
 
@@ -197,8 +237,14 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
     const q = questions[index];
     const answered = picked !== null;
     const right = answered && picked === q.answerIndex;
+    const last = index + 1 >= total;
     body = (
       <div key={index} className="lq-question">
+        {hasStoredPhoto(landmark) && (
+          <div className="lq-photo">
+            <LandmarkThumb landmark={landmark} width="100%" height="100%" creditPlacement="badge-top" priority />
+          </div>
+        )}
         <h2 ref={promptRef} tabIndex={-1} className="lq-prompt">
           {q.prompt}
         </h2>
@@ -224,6 +270,11 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
             );
           })}
         </div>
+        {answered && (
+          <button ref={nextRef} type="button" className="lq-btn lq-btn-primary lq-next" onClick={next}>
+            {last ? 'See results' : 'Next'}
+          </button>
+        )}
       </div>
     );
   } else {
@@ -237,14 +288,30 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
       if (known != null) bestLine = `Best score: ${known}`;
       else if (save === 'error') bestLine = 'Best score: not saved yet';
     }
+    // Points earned is the server's delta for this run, never worked out
+    // here; Total points is getUserStats' total, read after the save.
     let pointsLine = null;
     if (save === 'saving') pointsLine = <p className="lq-points-line">Saving your score...</p>;
     else if (save === 'signedOut') pointsLine = <p className="lq-points-line">Sign in to earn points</p>;
     else if (save === 'saved' && result) {
+      const delta = typeof result.delta === 'number' && result.delta > 0 ? result.delta : 0;
+      let totalText = '...';
+      if (typeof totalPoints === 'number') totalText = totalPoints.toLocaleString('en-US');
+      else if (totalPoints === 'error') totalText = 'Not available';
       pointsLine = (
-        <p className="lq-points-line">
-          {result.delta > 0 ? `+${result.delta} points` : `No new points. Your best is ${result.best}.`}
-        </p>
+        <div className="lq-points-line">
+          <dl className="lq-stats">
+            <div className="lq-stat">
+              <dt>Points earned</dt>
+              <dd>+{delta}</dd>
+            </div>
+            <div className="lq-stat">
+              <dt>Total points</dt>
+              <dd className={totalPoints == null ? 'is-loading' : undefined}>{totalText}</dd>
+            </div>
+          </dl>
+          {delta === 0 && typeof result.best === 'number' && <p className="lq-best">No new points. Your best is {result.best}.</p>}
+        </div>
       );
     } else if (save === 'error') {
       pointsLine = (
