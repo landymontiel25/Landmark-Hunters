@@ -4,7 +4,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { TRIVIA_LANDMARK_IDS } from '../data/landmarkQuiz/index.js';
+import { TRIVIA_LANDMARK_IDS, REGION_QUIZZES } from '../data/landmarkQuiz/index.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -72,8 +72,11 @@ describe('QuizHub', () => {
     // Accents fold: "perez" finds Pérez Art Museum Miami.
     await type(input, 'perez');
     expect(names(el)).toEqual(['Pérez Art Museum Miami']);
+    // A city search lists exactly that city's quizzes.
     await type(input, 'miami');
-    expect(rows(el)).toHaveLength(TRIVIA_LANDMARK_IDS.length);
+    expect(rows(el)).toHaveLength(Object.keys(REGION_QUIZZES.miami).length);
+    await type(input, 'park city');
+    expect(rows(el)).toHaveLength(Object.keys(REGION_QUIZZES['park-city']).length);
     await type(input, 'zzzz');
     expect(rows(el)).toHaveLength(0);
     expect(el.textContent).toContain('No quiz matches');
