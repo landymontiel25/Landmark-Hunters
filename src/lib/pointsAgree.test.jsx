@@ -8,14 +8,14 @@
 // pays streak days to bonusPoints too. This renders the chip and the quiz
 // end screen side by side over one account's server data and checks they
 // match after the quiz, and again after the streak day lands, no reload.
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-const { server, auth, streakDay } = vi.hoisted(() => {
+const { server, auth, streakDay, answers } = vi.hoisted(() => {
   // One account's server data: users/{uid}.bonusPoints and its
   // leaderboard_entries for this week, month and year (none yet: new account).
   const server = { bonusPoints: 0, entries: {}, listeners: new Set() };
@@ -29,6 +29,7 @@ const { server, auth, streakDay } = vi.hoisted(() => {
     // One stable object, like the real AuthContext.
     auth: { user: { uid: 'new', email: 'new@example.com' }, isGuest: false, firebaseEnabled: true, loading: false },
     streakDay: { release: null },
+    answers: { n: 0 },
   };
 });
 
@@ -88,12 +89,12 @@ vi.mock('./triviaQuestions', async (orig) => ({
 // The server judges the quiz: the tenth answer completes it, pays 13 to
 // bonusPoints and the boards in one write, and returns the delta.
 vi.mock('./triviaApi', () => {
-  let n = 0;
   return {
     fetchTriviaProgress: async () => ({}),
     startTriviaRound: async (_c, set) => ({ ok: true, roundId: 'r1', set, qids: questions.map((q) => q.id) }),
     submitTriviaAnswer: async ({ choice }) => {
-      n += 1;
+      answers.n += 1;
+      const n = answers.n;
       const complete = n === 10;
       if (complete) server.pay(13);
       return { ok: true, correct: choice === 0, correctIndex: 0, choice, fact: 'F.', source: null, answered: n, total: 10, score: 4, points: 13, complete, streakCounted: complete, ...(complete ? { delta: 13, best: 13 } : {}) };
@@ -108,6 +109,12 @@ const { default: TriviaQuiz } = await import('../screens/TriviaQuiz.jsx');
 
 let root;
 let container;
+beforeEach(() => {
+  server.bonusPoints = 0;
+  server.entries = {};
+  answers.n = 0;
+  streakDay.release = null;
+});
 afterEach(() => {
   act(() => root?.unmount());
   container?.remove();
@@ -121,6 +128,29 @@ function quizTotal() {
 }
 const byText = (t) => [...container.querySelectorAll('button')].find((b) => b.textContent.includes(t));
 const click = (el) => act(async () => el.click());
+
+async function renderBoth() {
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+  await act(async () =>
+    root.render(
+      <MemoryRouter initialEntries={['/trivia/miami']}>
+        <Header />
+        <Routes>
+          <Route path="/trivia/:cityId" element={<TriviaQuiz />} />
+        </Routes>
+      </MemoryRouter>
+    )
+  );
+}
+async function playQuiz1() {
+  await click(byText('Play Quiz 1'));
+  for (let i = 0; i < 10; i++) {
+    await click(container.querySelectorAll('.lq-choice')[0]);
+    await click(byText(i === 9 ? 'See results' : 'Next'));
+  }
+}
 
 describe('the header chip and the quiz total', () => {
   it('show the same number after a quiz, and both update when the streak day it secured is paid, without a reload', async () => {
@@ -155,5 +185,28 @@ describe('the header chip and the quiz total', () => {
     expect(quizTotal()).toBe('33');
     // And the lifetime total agrees too, now that streak days pay bonusPoints.
     expect(server.bonusPoints).toBe(33);
+  });
+
+  it('switching the chip to Month moves the mounted quiz total with it, and unmounting leaves no listener behind', async () => {
+    // Joined earlier this month: 40 points this month, none this week yet.
+    server.entries = { monthly: 40, yearly: 40 };
+    server.bonusPoints = 40;
+    await renderBoth();
+    await playQuiz1();
+    expect(chip()).toBe('13');
+    expect(quizTotal()).toBe('13');
+    expect(container.textContent).toContain('Total points this week');
+
+    await click(container.querySelector('.header-standings'));
+    const month = [...document.querySelectorAll('.standings-tabs button')].find((b) => b.textContent === 'Month');
+    await click(month);
+    expect(chip()).toBe('53');
+    expect(quizTotal()).toBe('53');
+    expect(container.textContent).toContain('Total points this month');
+
+    expect(server.listeners.size).toBeGreaterThan(0);
+    act(() => root.unmount());
+    root = null;
+    expect(server.listeners.size).toBe(0);
   });
 });
