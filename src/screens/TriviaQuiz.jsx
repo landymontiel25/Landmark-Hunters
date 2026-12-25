@@ -13,7 +13,7 @@ import { useStagedLabel } from '../lib/useStagedLabel';
 import { success } from '../lib/haptics';
 import { getLandmark } from '../data/regions';
 import { safeHref } from '../lib/safeHref';
-import { clearQuizResume, peekQuizResume } from '../lib/quizResume';
+import { clearQuizResume, peekQuizResume, pruneQuizResume } from '../lib/quizResume';
 import LandmarkThumb from '../components/LandmarkThumb';
 import QuizAskMapr from '../components/QuizAskMapr';
 import { CheckIcon, CrossIcon, QuizLogo } from '../components/LandmarkQuiz';
@@ -47,7 +47,8 @@ import './TriviaQuiz.css';
 // Ask Mapr (owner, 2026-12-25): once a question is answered, "Ask Mapr about
 // {place}" opens Mapr with that question's landmark. Mapr is another route,
 // so this screen goes away; the round is kept (src/lib/quizResume.js) and
-// coming back to this same URL within 30 minutes puts it back on that
+// coming back (Back or a swipe, the same history entry) within 30 minutes
+// puts it back on that
 // question with the answer shown, and Next moves on one. The round id is
 // still good then (rounds don't expire on the server), so the rest count.
 
@@ -137,10 +138,11 @@ function TriviaQuizScreen() {
   const autoStartedRef = useRef(false);
   // A round left for Ask Mapr, to put back once the city lands (read once;
   // taken out of storage after the first draw).
-  const [resume] = useState(() => peekQuizResume({ kind: 'city', path: `${location.pathname}${location.search}` }));
+  const [resume] = useState(() => peekQuizResume({ kind: 'city', path: `${location.pathname}${location.search}`, key: location.key }));
   const resumeUsedRef = useRef(false);
   useEffect(() => {
     if (resume) clearQuizResume();
+    else pruneQuizResume();
   }, [resume]);
   const checking = useStagedLabel(pending !== null, CHECKING);
 

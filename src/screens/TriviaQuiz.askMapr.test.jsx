@@ -43,6 +43,10 @@ function MaprStub() {
       <button type="button" onClick={() => navigate(-1)}>
         Stub back
       </button>
+      {/* A fresh visit to the quiz's URL (the tab bar, a link). */}
+      <button type="button" onClick={() => navigate('/trivia/park-city?slot=1')}>
+        Stub fresh
+      </button>
     </div>
   );
 }
@@ -124,7 +128,7 @@ describe('TriviaQuiz: Ask Mapr', () => {
     const state = JSON.parse(document.body.querySelector('[data-testid="mapr-state"]').textContent);
     expect(state).toEqual({ ask: 'About Place lm-2 in Park City: What is it, and what is it about?', fromQuiz: { label: 'Back to quiz' } });
     const snap = JSON.parse(sessionStorage.getItem(KEY));
-    expect(snap).toMatchObject({ kind: 'city', path: '/trivia/park-city', cityId: 'park-city', set: 1, roundId: 'round-1', index: 1 });
+    expect(snap).toMatchObject({ kind: 'city', path: '/trivia/park-city', key: expect.any(String), cityId: 'park-city', set: 1, roundId: 'round-1', index: 1 });
     expect(Object.keys(snap.results)).toEqual(['pc-1', 'pc-2']);
   });
 
@@ -158,9 +162,23 @@ describe('TriviaQuiz: Ask Mapr', () => {
     expect(submit).toHaveBeenLastCalledWith({ cityId: 'park-city', roundId: 'round-1', qid: 'pc-3', choice: 0 });
   });
 
+  it('a fresh visit to the same URL (new history key) starts over, never restores', async () => {
+    const { startRound } = await render({ path: '/trivia/park-city?slot=1' });
+    await click(options()[0]);
+    await click(ask());
+    const saved = sessionStorage.getItem(KEY);
+    await click(byText('Stub fresh'));
+    // ?slot=1 starts a new round on question 1, not the saved one.
+    expect(startRound).toHaveBeenCalledTimes(2);
+    expect(heading()).toBe('Question 1?');
+    expect(ask()).toBeNull();
+    expect(byText('Next')).toBeUndefined();
+    expect(sessionStorage.getItem(KEY)).toBe(saved);
+  });
+
   it('ignores a snapshot older than 30 minutes, and drops it', async () => {
     const results = { 'pc-1': { correct: true, correctIndex: 0, choice: 0, complete: false } };
-    sessionStorage.setItem(KEY, JSON.stringify({ kind: 'city', path: '/trivia/park-city', cityId: 'park-city', set: 1, roundId: 'round-1', qids: bank(10).map((q) => q.id), index: 0, results, savedAt: Date.now() - 31 * 60 * 1000 }));
+    sessionStorage.setItem(KEY, JSON.stringify({ kind: 'city', path: '/trivia/park-city', key: 'default', cityId: 'park-city', set: 1, roundId: 'round-1', qids: bank(10).map((q) => q.id), index: 0, results, savedAt: Date.now() - 31 * 60 * 1000 }));
     await render();
     expect(heading()).toBe('Park City quiz');
     expect(sessionStorage.getItem(KEY)).toBeNull();

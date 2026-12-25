@@ -14,12 +14,14 @@ the PR that finishes it.
   `state.fromQuiz`, which shows "Back to quiz" (history back) at the top.
 - **Resume:** routes unmount the quiz, so one snapshot goes in
   sessionStorage (`src/lib/quizResume.js`, key `lh.quizResume`): kind,
-  path (pathname + search), the quiz's state. It lasts 30 minutes and is
-  consumed once. The city quiz restores itself on mount (same path, same
-  city, same round id; rounds never expire on the server,
+  path (pathname + search), the history entry's `location.key`, the quiz's
+  state. It restores only on that same entry (Back or a swipe back keep the
+  key under HashRouter, tested), so opening the page fresh from the tab bar
+  never pops the quiz back. It lasts 30 minutes and is consumed once. The
+  city quiz restores itself on mount (same entry, same city, same round id; rounds never expire on the server,
   `api/_lib/triviaGame.js`, so later answers still count). Landmark quizzes
   come back through `src/components/QuizResumeHost.jsx` (in `App.jsx`),
-  which reopens the quiz when the path matches.
+  which reopens the quiz when the path and key match.
 - **Every city question has a place today:** Miami 0 of 100 and Park City
   0 of 70 lack a resolvable landmark. A question without one shows no Ask
   Mapr row.

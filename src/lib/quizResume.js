@@ -7,9 +7,12 @@
 // the server, api/_lib/triviaGame.js, so later answers still count) and is
 // consumed once: taking it removes it.
 //
-// Shape: { kind: 'landmark' | 'city', path, savedAt, ...the quiz's state }.
-// `path` is the pathname plus search the quiz was on; a snapshot only
-// restores on that same path.
+// Shape: { kind: 'landmark' | 'city', path, key, savedAt, ...the quiz's
+// state }. `path` is the pathname plus search the quiz was on and `key` its
+// history entry's location.key: a snapshot only restores on that same
+// entry, which Back (or a swipe back) from Mapr returns to with the same
+// key. A fresh visit to the same page (the tab bar, a link) has a new key,
+// so the quiz never pops back there.
 
 const KEY = 'lh.quizResume';
 export const QUIZ_RESUME_MAX_AGE_MS = 30 * 60 * 1000;
@@ -30,29 +33,34 @@ export function clearQuizResume() {
   }
 }
 
-// The snapshot if it is fresh, of `kind`, and saved on `path`; else null.
-// A stale one is dropped; one for another quiz or page is left alone.
-export function peekQuizResume({ kind, path }, now = Date.now()) {
-  let snap = null;
+// The snapshot if it is fresh, of `kind`, and saved on `path` and history
+// entry `key`; else null. Only reads, so it is safe while rendering; a
+// stale one is removed by pruneQuizResume, and one for another quiz, page
+// or entry is left alone until it expires or is replaced.
+function readSnapshot() {
   try {
-    snap = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+    const snap = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+    return snap && typeof snap === 'object' ? snap : null;
   } catch {
     return null;
   }
-  if (!snap || typeof snap !== 'object') return null;
-  const age = now - Number(snap.savedAt);
-  if (!Number.isFinite(age) || age < 0 || age > QUIZ_RESUME_MAX_AGE_MS) {
-    clearQuizResume();
-    return null;
-  }
-  if (snap.kind !== kind || snap.path !== path) return null;
-  return snap;
 }
 
-// peekQuizResume, and removes it when there is one (restored once).
-export function takeQuizResume(match, now = Date.now()) {
-  const snap = peekQuizResume(match, now);
-  if (snap) clearQuizResume();
+const isStale = (snap, now) => {
+  const age = now - Number(snap.savedAt);
+  return !Number.isFinite(age) || age < 0 || age > QUIZ_RESUME_MAX_AGE_MS;
+};
+
+// Removes a snapshot past its 30 minutes (from an effect, never a render).
+export function pruneQuizResume(now = Date.now()) {
+  const snap = readSnapshot();
+  if (snap && isStale(snap, now)) clearQuizResume();
+}
+
+export function peekQuizResume({ kind, path, key }, now = Date.now()) {
+  const snap = readSnapshot();
+  if (!snap || isStale(snap, now)) return null;
+  if (snap.kind !== kind || snap.path !== path || !snap.key || snap.key !== key) return null;
   return snap;
 }
 

@@ -33,7 +33,7 @@ function AskRow({ landmark, regionId, answered, snapshot }) {
   if (!landmark) return null;
   if (!answered) return <div className="lq-ask-slot" aria-hidden="true" />;
   const ask = () => {
-    saveQuizResume({ ...snapshot(), path: `${location.pathname}${location.search}` });
+    saveQuizResume({ ...snapshot(), path: `${location.pathname}${location.search}`, key: location.key });
     navigate('/mapr', { state: { ask: quizAskText(landmark.name, getRegion(regionId)?.name), fromQuiz: { label: 'Back to quiz' } } });
   };
   return (

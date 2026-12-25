@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { MemoryRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
+import { HashRouter, MemoryRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { getTriviaQuiz } from '../data/landmarkQuiz/index.js';
 
 // Ask Mapr under a landmark quiz question (owner, 2026-12-25): not in the
@@ -37,27 +37,42 @@ function MaprStub() {
       <button type="button" onClick={() => navigate(-1)}>
         Stub back
       </button>
+      {/* A fresh visit to the quiz's page (the tab bar, a link). */}
+      <button type="button" onClick={() => navigate('/landmarks?region=miami')}>
+        Stub fresh
+      </button>
     </div>
   );
 }
 
 let root;
 let container;
-async function render(path = '/landmarks?region=miami') {
+async function render(path = '/landmarks?region=miami', { hash = false } = {}) {
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
-  await act(async () =>
-    root.render(
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route path="/landmarks" element={<LandmarkQuizButton landmark={LANDMARK} regionId="miami" />} />
-          <Route path="/mapr" element={<MaprStub />} />
-        </Routes>
-        <QuizResumeHost />
-      </MemoryRouter>
-    )
+  const routes = (
+    <>
+      <Routes>
+        <Route path="/landmarks" element={<LandmarkQuizButton landmark={LANDMARK} regionId="miami" />} />
+        <Route path="/mapr" element={<MaprStub />} />
+      </Routes>
+      <QuizResumeHost />
+    </>
   );
+  if (hash) window.location.hash = `#${path}`;
+  await act(async () => root.render(hash ? <HashRouter>{routes}</HashRouter> : <MemoryRouter initialEntries={[path]}>{routes}</MemoryRouter>));
+}
+const byText = (t) => [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === t);
+// Opens the quiz, answers question 1, Next, answers question 2 wrong, Ask Mapr.
+async function askFromQuestion2() {
+  await click(document.querySelector('.take-quiz-btn'));
+  await settle();
+  await click(choices()[right(0)]);
+  await click(next());
+  await click(choices()[wrong(1)]);
+  await click(ask());
+  expect(document.querySelector('.lq')).toBeNull();
 }
 // Lets the lazy quiz load and its effects settle.
 const settle = async () => {
@@ -112,6 +127,7 @@ describe('LandmarkQuiz: Ask Mapr', () => {
     expect(JSON.parse(sessionStorage.getItem(KEY))).toMatchObject({
       kind: 'landmark',
       path: '/landmarks?region=miami',
+      key: expect.any(String),
       regionId: 'miami',
       landmarkId: 'wynwood-walls',
       index: 1,
@@ -148,8 +164,35 @@ describe('LandmarkQuiz: Ask Mapr', () => {
     expect(document.querySelector('.lq')).toBeNull();
   });
 
+  it('a fresh visit to the same page (same path, new history key) does not reopen it', async () => {
+    await render();
+    await askFromQuestion2();
+    const saved = sessionStorage.getItem(KEY);
+    await click(byText('Stub fresh'));
+    await settle();
+    expect(document.querySelector('.take-quiz-btn')).toBeTruthy();
+    expect(document.querySelector('.lq')).toBeNull();
+    // Left alone (it only ever matches its own entry) until it expires.
+    expect(sessionStorage.getItem(KEY)).toBe(saved);
+  });
+
+  it('Back restores under the HashRouter the app uses (same key on the way back), and Close keeps it shut', async () => {
+    await render('/landmarks?region=miami', { hash: true });
+    await askFromQuestion2();
+    expect(window.location.hash).toBe('#/mapr');
+    await click(byText('Stub back'));
+    await settle();
+    expect(window.location.hash).toBe('#/landmarks?region=miami');
+    expect(count()).toBe('Question 2 of 10');
+    expect(choices()[wrong(1)].classList.contains('is-wrong')).toBe(true);
+    await click(document.querySelector('.lq-close'));
+    await settle();
+    expect(document.querySelector('.lq')).toBeNull();
+    expect(sessionStorage.getItem(KEY)).toBeNull();
+  });
+
   it('ignores a snapshot older than 30 minutes, and drops it', async () => {
-    sessionStorage.setItem(KEY, JSON.stringify({ kind: 'landmark', path: '/landmarks?region=miami', regionId: 'miami', landmarkId: 'wynwood-walls', index: 1, answers: [0, 0], picked: 0, savedAt: Date.now() - 31 * 60 * 1000 }));
+    sessionStorage.setItem(KEY, JSON.stringify({ kind: 'landmark', path: '/landmarks?region=miami', key: 'default', regionId: 'miami', landmarkId: 'wynwood-walls', index: 1, answers: [0, 0], picked: 0, savedAt: Date.now() - 31 * 60 * 1000 }));
     await render();
     await settle();
     expect(document.querySelector('.lq')).toBeNull();
