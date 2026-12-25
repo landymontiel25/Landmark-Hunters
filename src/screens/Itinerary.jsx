@@ -65,6 +65,7 @@ import AddSquareIcon from '../components/AddSquareIcon';
 import SavedForLater from '../components/SavedForLater';
 import CityGuides from '../components/CityGuides';
 import CityTriviaEntry from '../components/CityTriviaEntry';
+import QuizHub from '../components/QuizHub';
 import { showsCityTrivia } from '../lib/triviaQuestions';
 import { guidesFor } from '../data/cityGuides';
 import RecentSearches, { useFocusWithin } from '../components/RecentSearches';
@@ -1151,6 +1152,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           {sectionTabs}
           {screenHead}
           <ErrorNotice error={groupsError} message={friendlyError(groupsError, "Couldn't load your group trips.")} onRetry={loadGroupTrips} />
+          <QuizHub />
         </div>
       );
     }
@@ -1162,6 +1164,8 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           {sectionTabs}
           {screenHead}
           <p>No itineraries yet. Tap + to build a trip.</p>
+          {/* Every landmark quiz, with or without a trip (owner, 2026-12-24). */}
+          <QuizHub />
         </div>
       );
     }
@@ -1357,6 +1361,9 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
               </div>
             );
           })}
+          {/* "Test your knowledge": every landmark quiz in the app, below
+              everything else in the overview (owner, 2026-12-24). */}
+          <QuizHub />
           {deleteDialog}
         </div>
       );
@@ -1643,6 +1650,10 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
             </div>
           ))}
         </div>
+
+        {/* The quizzes for this trip's landmarks; nothing when none has one
+            (owner, 2026-12-24). */}
+        <QuizHub landmarkIds={selectedLandmarks.map((l) => l.id)} />
 
         <button type="button" className="btn btn-ghost btn-block" onClick={() => navigate('/')}>
           Start Checking In on the Map

@@ -49,6 +49,7 @@ import { Skeleton, SkeletonList } from '../components/Skeleton';
 import ItinerarySort, { normalizeItinerarySort } from '../components/ItinerarySort';
 import { useStopReviewCounts } from '../lib/useStopReviewCounts';
 import CityGuides from '../components/CityGuides';
+import QuizHub from '../components/QuizHub';
 import { claimGroupItineraryBonus } from '../lib/itineraryBonus';
 
 // Same outline as the loaded screen: back button, title, members card,
@@ -676,6 +677,10 @@ export default function GroupTrip() {
           ))}
         </div>
       )}
+
+      {/* The quizzes for this trip's landmarks; nothing when none has one
+          (owner, 2026-12-24). */}
+      <QuizHub landmarkIds={orderedRoute.map((l) => l.id)} />
 
       {(() => {
         // Current/Past is per person (on this device), not for the whole group.
