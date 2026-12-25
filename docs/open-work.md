@@ -23,6 +23,24 @@ the PR that finishes it.
   review note explaining the use. Or a server push sent on a fresh
   foreground location report, which only works once the app has been
   opened there.
+## PDF DROPPER: publish city guides from the Test tab (2026-12-25, NOT verified live or on a phone)
+
+- **What:** the Test tab's PDF DROPPER (owner and dad only) uploads a PDF,
+  Mapr suggests its city, title and type, a person confirms and publishes,
+  and the guide shows in the Itinerary's Guides home, under trips, in
+  Mapr's download line and in Mapr's knowledge for that city. Full write-up:
+  `docs/guides.md`.
+- **Decisions:** Remove deletes the public file and keeps the retired doc as
+  the record (a PDF published by mistake stops downloading). The routes use
+  `APP_CHECK_MODE` (not the points switch) so the iPhone app works before
+  App Attest. Park City's hand-tuned guide path is unchanged; every other
+  city goes through one generic path (`api/_lib/cityGuideText.js`).
+- **Left to do:** depends on PR #1097 (Test tab lock, `testTab` claim)
+  merging first. Rules tests ran only in CI (no Java here). Not tried
+  against the real bucket: an upload, analyze, publish and download on the
+  web and the iPhone (light and dark). Optional owner step: a CORS rule on
+  the Storage bucket for landmarkhunters.com would let the web save the PDF
+  by its name instead of opening the URL.
 
 ## Landmark trivia: a 10-question quiz per place (2026-12-20, NOT verified on a physical iPhone)
 
@@ -699,16 +717,21 @@ API.
   performance measure); expect a few seconds. Still open: lists over 200.
 ## City trivia, Park City first (2026-12-18, item 21, built and OFF, NOT verified on a phone)
 
-- **What:** a quiz per city, three rounds of 10, easy to hard
-  (`src/screens/TriviaQuiz.jsx`, `/trivia/:cityId`), opened from "Play
-  Park City trivia" under the Park City trip on Itinerary (the trip card
-  and the open trip, below the guides). The server judges every answer
-  and only then sends the right one with a fact and its source
+- **What:** one regular quiz per city, no Easy or Hard, split into slots
+  of 10, "Quiz 1" ... "Quiz 10" (owner, 2026-12-25; was three rounds, easy
+  to hard) (`src/screens/TriviaQuiz.jsx`, `/trivia/:cityId`, a slot picker,
+  the landmark quiz's layout). Opened from "Play the Park City quiz" at the
+  top of the open Park City trip (solo and group) and the "City" side of
+  "Test your knowledge" (QuizHub). The server judges every answer and only
+  then sends the right one with a fact and its source
   (`api/trivia-round-start`, `api/trivia-answer`,
-  `api/_lib/triviaGame.js`). Finishing a round counts toward today's solo
+  `api/_lib/triviaGame.js`). Finishing a slot counts toward today's solo
   streak (`streak_activity/{uid}_{dayId}.quiz`, read by
-  `closeSoloStreakDay.js`). No points. How it works and what a new city
-  needs: `docs/trivia.md`.
+  `closeSoloStreakDay.js`), records slot progress
+  (`trivia_progress/{uid}_{cityId}`, read-own) and pays the improvement
+  over that slot's best (up to 100, `bonusPoints` and the boards). How it
+  works and what a new city needs: `docs/trivia.md`. Miami's question file
+  and Park City's bigger bank come in their own PRs.
 - **Off for everyone but the admin** (`CITY_TRIVIA_ON = false` in
   `src/lib/featureFlags.js`, on the Planner launch list) until the answers
   are in production.
@@ -717,12 +740,13 @@ API.
      `node scripts/trivia/upload-answers.mjs ~/.landmark-hunters/trivia-answers/park-city.answers.json --dry-run`,
      then the same without `--dry-run` with `FIREBASE_SERVICE_ACCOUNT`
      set to the production service account JSON.
-  2. Play all three rounds as the admin on a phone, light and dark, at the
-     largest text size, and check the streak turns green after a round.
+  2. Play a few quizzes as the admin on a phone, light and dark, at the
+     largest text size, and check the streak turns green, the picker marks
+     the quiz completed with its best, and Points earned matches the total.
   3. Flip `CITY_TRIVIA_ON` to true and take the entry off
      `src/screens/plannerList.js` in the same PR.
 - **Rules** for `trivia_answers`, `trivia_rounds` and `streak_activity`
-  (server only) deploy with the merge (`.github/workflows/deploy-firestore-rules.yml`).
+  (server only) and `trivia_progress` (read-own) deploy with the merge (`.github/workflows/deploy-firestore-rules.yml`).
 ## Itinerary points: +100 per new itinerary, and it counts toward the streak (2026-12-18, item 19, NOT verified on a phone)
 
 - **What:** making an itinerary earns 100 points, judged by the server

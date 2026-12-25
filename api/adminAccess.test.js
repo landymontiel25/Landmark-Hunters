@@ -61,7 +61,11 @@ describe('admin test push (the admin panel)', () => {
 // also apply App Check and rate limits) or a server-only secret. A thin
 // entry point that loads its logic from api/_lib is checked through to that
 // file. A new route without one of these fails here.
-const AUTH = /verifyIdToken|guardAiRequest|guardBilledRequest|secretOk\(|process\.env\.CRON_SECRET/;
+// guideGate( is the PDF DROPPER routes' gate (api/_lib/guideDropper.js,
+// owner, 2026-12-25): it calls verifyIdToken, then testAccessAllowed. The
+// test below holds it to that, and api/guide-dropper.test.js proves it
+// refuses a call with no token or a third account.
+const AUTH = /verifyIdToken|guardAiRequest|guardBilledRequest|guideGate\(|secretOk\(|process\.env\.CRON_SECRET/;
 describe('every API route authenticates on the server', () => {
   const routes = readdirSync(new URL('.', import.meta.url)).filter((f) => f.endsWith('.js') && !f.includes('.test.'));
   it.each(routes)('%s', (file) => {
@@ -69,6 +73,17 @@ describe('every API route authenticates on the server', () => {
     const lib = src.match(/import\('\.\/_lib\/([\w.]+\.js)'\)/);
     if (lib) src += readFileSync(new URL(`./_lib/${lib[1]}`, import.meta.url), 'utf8');
     expect(src).toMatch(AUTH);
+  });
+
+  it('guideGate, which the PDF DROPPER routes call, verifies the token and the Test tab list itself', () => {
+    const lib = readFileSync(new URL('./_lib/guideDropper.js', import.meta.url), 'utf8');
+    const gate = lib.slice(lib.indexOf('export async function guideGate('));
+    const body = gate.slice(0, gate.indexOf('\n}\n'));
+    expect(body).toMatch(/await verifyIdToken\(req\)/);
+    expect(body).toMatch(/testAccessAllowed\(account\)/);
+    for (const f of ['guide-analyze.js', 'guide-publish.js', 'guide-remove.js']) {
+      expect(readFileSync(new URL(f, import.meta.url), 'utf8')).toMatch(/const account = await guideGate\(req, res, KEY\);\n\s*if \(!account\) return;/);
+    }
   });
 
   it('admin-only routes check the verified admin email or the admin secret, never the browser alone', () => {

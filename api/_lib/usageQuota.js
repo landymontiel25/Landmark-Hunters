@@ -101,6 +101,10 @@ export const DAILY_QUOTAS = {
   // (photoCheck.js): one Opus call with up to 3 images each. Guests are
   // refused before this is counted (api/guestRefused.test.js).
   'ai-photo': { user: 30, global: 3000, env: 'AI_PHOTO_DAILY_GLOBAL_CAP', spend: 'ai' },
+  // PDF DROPPER's guide reading (api/guide-analyze.js, owner, 2026-12-25):
+  // one model call per dropped PDF, Test tab accounts only (the owner and
+  // his dad), so a small cap. Guests never get past the Test tab check.
+  'ai-guide': { user: 40, guest: 0, global: 200, env: 'AI_GUIDE_DAILY_GLOBAL_CAP', spend: 'ai' },
   // Landmark cards' real travel distance (api/travel-distances.js): one
   // Google route matrix call of up to 25 places per request, so 60 a day is
   // up to 1,500 places per account. Boat distances are free and not counted.

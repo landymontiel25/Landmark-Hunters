@@ -12,6 +12,9 @@ export const AI_QUOTA_SCOPES = {
   'classify-interest': 'ai-classify',
   'verify-landmark': 'ai-verify',
   'landmark-ratings': 'ai-ratings',
+  // api/guide-analyze.js counts its model call under its own key (its
+  // burst limit is taken once, by guideGate).
+  'guide-analyze-ai': 'ai-guide',
 };
 
 /**

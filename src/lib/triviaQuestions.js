@@ -15,16 +15,26 @@ const LOADERS = Object.fromEntries(Object.entries(FILES).map(([file, load]) => [
 export const triviaCityIds = () => Object.keys(LOADERS);
 export const hasCityTrivia = (cityId) => Object.hasOwn(LOADERS, String(cityId));
 
+// For other screens (owner, 2026-12-25): the city ids that have a city quiz
+// (a question file), and the path that opens one, optionally straight into
+// slot n ("Quiz n"; TriviaQuiz honors ?slot=n).
+export const cityQuizCities = () => triviaCityIds().sort();
+export function cityQuizPath(cityId, slot) {
+  const n = Number(slot);
+  return `/trivia/${cityId}${Number.isInteger(n) && n >= 1 ? `?slot=${n}` : ''}`;
+}
+
 // Behind CITY_TRIVIA_ON (featureFlags.js): the admin only until it's on.
 export const canPlayCityTrivia = (user) => CITY_TRIVIA_ON || isAdmin(user?.email);
 
-// Whether a trip in this region shows "Play <City> trivia" (CityTriviaEntry).
+// Whether a trip in this region shows its city quiz entry (CityTriviaEntry).
 export const showsCityTrivia = (regionId, user) => hasCityTrivia(canonicalRegionId(regionId)) && canPlayCityTrivia(user);
 
 // The city's name for titles: the file's own `cityName`, else the region's.
 export const triviaCityName = (cityId, json = null) => (typeof json?.cityName === 'string' && json.cityName) || getRegion(cityId)?.name || cityId;
 
 // { cityId, cityName, questions, rounds } or null when the city has none.
+// `rounds` is the slot count (questions / 10, at most 10).
 export async function loadCityTrivia(cityId) {
   if (!hasCityTrivia(cityId)) return null;
   const json = await LOADERS[cityId]();
