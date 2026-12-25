@@ -66,9 +66,10 @@ import SavedForLater from '../components/SavedForLater';
 import CityGuides from '../components/CityGuides';
 import CityTriviaEntry from '../components/CityTriviaEntry';
 import QuizHub from '../components/QuizHub';
+import GuidesHome from '../components/GuidesHome';
 import { stopLandmarkId } from '../lib/quizHub';
 import { showsCityTrivia } from '../lib/triviaQuestions';
-import { guidesFor } from '../data/cityGuides';
+import { useCityGuides } from '../lib/useCityGuides';
 import RecentSearches, { useFocusWithin } from '../components/RecentSearches';
 import { useRecentSearches } from '../lib/recentSearches';
 import ErrorNotice from '../components/ErrorNotice';
@@ -325,6 +326,8 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     warmLazy(PlanBuilder, loadPlanBuilder);
   }, []);
   const tripActions = useTrip();
+  // Guides read through one hook so runtime-published ones count too (owner, 2026-12-25).
+  const { guidesFor } = useCityGuides();
   const {
     trip,
     toggleLandmark,
@@ -1153,6 +1156,8 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           {sectionTabs}
           {screenHead}
           <ErrorNotice error={groupsError} message={friendlyError(groupsError, "Couldn't load your group trips.")} onRetry={loadGroupTrips} />
+          {/* Every city's guides, above the quizzes (owner, 2026-12-25). */}
+          <GuidesHome />
           <QuizHub />
         </div>
       );
@@ -1165,6 +1170,8 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           {sectionTabs}
           {screenHead}
           <p>No itineraries yet. Tap + to build a trip.</p>
+          {/* Every city's guides, above the quizzes (owner, 2026-12-25). */}
+          <GuidesHome />
           {/* Every landmark quiz, with or without a trip (owner, 2026-12-24). */}
           <QuizHub />
         </div>
@@ -1364,6 +1371,8 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           })}
           {/* "Test your knowledge": every landmark quiz in the app, below
               everything else in the overview (owner, 2026-12-24). */}
+          {/* "Guides": every city's guides, right above it (owner, 2026-12-25). */}
+          <GuidesHome />
           <QuizHub />
           {deleteDialog}
         </div>

@@ -96,6 +96,8 @@ async function render(byRegion, open = null) {
 }
 const $$ = (sel) => [...container.querySelectorAll(sel)];
 const tap = (b) => act(async () => b.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+// The guides under trips, not the tab's Guides section (GuidesHome).
+const tripGuides = () => $$('.city-guides').filter((s) => !s.closest('.guides-home'));
 // The trip card's own wrapper: the card, then its guides (if any).
 const tripBlock = (name) =>
   ((c) => c.closest('.swipe-row') || c)($$('.itin-city-card').find((c) => c.textContent.includes(name))).parentElement;
@@ -137,9 +139,12 @@ describe('City guides under a trip (src/data/cityGuides.js)', () => {
   it('a Miami trip card has no guides section at all', async () => {
     await render({ miami: MIA });
     expect($$('.itin-city-card')).toHaveLength(1);
-    expect(container.querySelector('.city-guides')).toBeNull();
-    expect(container.querySelector('.city-guide-btn')).toBeNull();
-    expect(container.textContent).not.toMatch(/guides/i);
+    // The tab's own Guides section (GuidesHome) aside (owner, 2026-12-25).
+    const block = tripBlock('Miami days');
+    expect(block.querySelector('.city-guides')).toBeNull();
+    expect(block.querySelector('.city-guide-btn')).toBeNull();
+    expect(block.textContent).not.toMatch(/guides/i);
+    expect(tripGuides()).toHaveLength(0);
   }, 60000);
 
   it('a failed download says so', async () => {
@@ -181,7 +186,7 @@ describe('City guides under a trip (src/data/cityGuides.js)', () => {
     await tap(ski.querySelectorAll('.city-guide-btn')[0]);
     expect(h.download).toHaveBeenCalledWith({ title: 'City Guide', url: CITY });
     expect(block('Beach crew').querySelector('.city-guides')).toBeNull();
-    expect($$('.city-guides')).toHaveLength(1);
+    expect(tripGuides()).toHaveLength(1);
   }, 60000);
 
   it('the labels only break between words, and the press is 0.96', () => {
@@ -209,4 +214,89 @@ describe('Quizzes inside an open itinerary', () => {
     expect(container.textContent).toContain('My Itineraries');
     expect(container.querySelector('.quiz-hub')).toBeNull();
   });
+});
+
+// "Guides" on the Itinerary tab (GuidesHome.jsx; owner, 2026-12-25): every
+// city's guides from allCityGuides(), a search by city, the same buttons.
+describe('Guides section on the Itinerary tab', () => {
+  const home = () => container.querySelector('section.guides-home');
+  const search = async (text) => {
+    const input = home().querySelector('input[type="search"]');
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    await act(async () => {
+      set.call(input, text);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  };
+  const labels = () => [...home().querySelectorAll('.city-guides')].map((s) => s.getAttribute('aria-label'));
+  const buttons = () => [...home().querySelectorAll('.city-guide-btn .city-guide-text')].map((t) => t.textContent);
+
+  it('lists every city and guide from allCityGuides(), above Test your knowledge', async () => {
+    const { allCityGuides } = await import('../data/cityGuides.js');
+    const all = allCityGuides();
+    expect(all.length).toBeGreaterThan(0);
+    await render({ miami: MIA });
+    expect(home().querySelector('h2').textContent).toBe('Guides');
+    expect(home().querySelector('input[type="search"]')).not.toBeNull();
+    expect(labels()).toEqual(all.map((g) => `${g.name} guides`));
+    expect(buttons()).toEqual(all.flatMap((g) => g.items.map((i) => `Download ${i.title}`)));
+    expect(home().querySelectorAll('.city-guide-btn')).toHaveLength(all.reduce((n, g) => n + g.items.length, 0));
+    // Right above "Test your knowledge".
+    const hub = container.querySelector('section.quiz-hub');
+    expect(hub).not.toBeNull();
+    expect(home().compareDocumentPosition(hub) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(home().nextElementSibling).toBe(hub);
+  }, 60000);
+
+  it('search "park" shows only Park City\'s two guides; "miami" says it has none yet', async () => {
+    await render({ miami: MIA });
+    await search('park');
+    expect(labels()).toEqual(['Park City guides']);
+    expect(buttons()).toEqual(['Download City Guide', 'Download Ski Guide']);
+    expect(home().querySelector('.guides-home-empty')).toBeNull();
+    await search('miami');
+    expect(home().querySelectorAll('.city-guides')).toHaveLength(0);
+    expect(home().querySelector('.guides-home-empty').textContent).toBe('No guides for Miami yet');
+  }, 60000);
+
+  it('a guide button downloads the same item as the trip button, with the same error', async () => {
+    h.download.mockResolvedValue({ method: 'web' });
+    await render({ 'park-city': PC });
+    const trip = tripBlock('Park City weekend').querySelectorAll('.city-guide-btn');
+    const mine = home().querySelectorAll('.city-guide-btn');
+    // The same markup as the trip's buttons.
+    expect([...mine].map((b) => b.outerHTML)).toEqual([...trip].map((b) => b.outerHTML));
+    await tap(trip[1]);
+    const fromTrip = h.download.mock.calls.at(-1);
+    await tap(mine[1]);
+    expect(h.download.mock.calls.at(-1)).toEqual(fromTrip);
+    expect(fromTrip).toEqual([{ title: 'Ski Guide', url: SKI }]);
+
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    h.download.mockRejectedValue(new Error('offline'));
+    await tap(home().querySelectorAll('.city-guide-btn')[0]);
+    expect(home().querySelector('[role="alert"]').textContent).toBe("Couldn't download the City Guide. Check your connection and try again.");
+  }, 60000);
+
+  it('shows on the empty screen too, and never on Favorites', async () => {
+    await render({});
+    expect(container.textContent).toContain('No itineraries yet');
+    expect(home().querySelector('h2').textContent).toBe('Guides');
+    expect(labels()).toEqual(['Park City guides']);
+    expect(home().nextElementSibling).toBe(container.querySelector('section.quiz-hub'));
+    const fav = [...container.querySelectorAll('button, [role="tab"]')].find((b) => /^Favorites/.test(b.textContent));
+    await tap(fav);
+    expect(container.querySelector('.guides-home')).toBeNull();
+  }, 60000);
+
+  it('shows on the error screen too', async () => {
+    const groups = await import('../lib/groupTrips');
+    vi.spyOn(groups, 'listMyGroupTrips').mockRejectedValue(new Error('offline'));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await render({});
+    expect(container.textContent).not.toContain('No itineraries yet');
+    expect(container.querySelector('section.guides-home h2')?.textContent).toBe('Guides');
+    expect(home().nextElementSibling).toBe(container.querySelector('section.quiz-hub'));
+  }, 60000);
 });

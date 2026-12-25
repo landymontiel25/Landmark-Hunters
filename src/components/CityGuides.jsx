@@ -4,16 +4,19 @@
 // Guide". On the iPhone a tap opens the share sheet (Save to Files, Books), on
 // the web it downloads (src/lib/guideDownload.js), with the same busy and
 // error states as Mapr's guide buttons (src/lib/useGuideDownload.js). The
-// guides come from src/data/cityGuides.js; a city without any shows nothing.
-import { guideCityName, guidesFor } from '../data/cityGuides';
+// guides come from src/data/cityGuides.js through useCityGuides (owner,
+// 2026-12-25); a city without any shows nothing. The Itinerary tab's Guides
+// section (GuidesHome.jsx) shows each city with this same component.
+import { useCityGuides } from '../lib/useCityGuides';
 import { useGuideDownload } from '../lib/useGuideDownload';
 import './CityGuides.css';
 
 export default function CityGuides({ regionId, className = '', style }) {
   const { busy, error, get } = useGuideDownload();
+  const { guidesFor, cityName } = useCityGuides();
   const items = guidesFor(regionId).filter((g) => g?.title && g?.url);
   if (!items.length) return null;
-  const city = guideCityName(regionId);
+  const city = cityName(regionId);
   const label = `${city} guides`;
 
   return (

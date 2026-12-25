@@ -22,3 +22,12 @@ export const guidesFor = (regionId) => (Object.hasOwn(CITY_GUIDES, String(region
 
 // The city's name as its guides call it ('' when it has none).
 export const guideCityName = (regionId) => (Object.hasOwn(CITY_GUIDES, String(regionId)) ? CITY_GUIDES[regionId].name : '');
+
+// Every city that has at least one guide, as [{ regionId, name, items }], in
+// CITY_GUIDES order. The app reads guides through src/lib/useCityGuides.js,
+// which builds only from this, so guides published later at runtime merge in
+// here in one place (owner, 2026-12-25).
+export const allCityGuides = () =>
+  Object.entries(CITY_GUIDES)
+    .map(([regionId, g]) => ({ regionId, name: g.name, items: (g.items || []).filter((i) => i?.title && i?.url) }))
+    .filter((g) => g.items.length > 0);
