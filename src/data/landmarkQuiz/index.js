@@ -11,8 +11,9 @@
 //
 // Unlike city trivia (src/lib/trivia.js, answers only on the server), these
 // files carry their answers on purpose: the owner wants instant, offline
-// grading. The server re-grades a run itself and pays only past the best
-// score (triviaImprovement), so reading the answers can't farm points.
+// grading. The server re-grades a run itself and pays only the first 3
+// completions per account (paidRunsUsed), so reading the answers can't farm
+// points (owner, 2026-12-25).
 import MIAMI from './miami.json' with { type: 'json' };
 import { buildTriviaIndex } from './build.js';
 

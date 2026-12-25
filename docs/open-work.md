@@ -3,6 +3,27 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## City quiz prompt on arrival: in the app only, no closed-app notification yet (2026-12-25, NOT verified on a phone)
+
+- **What:** arriving in a city with a city quiz shows "You're in <City>.
+  Test your <City> knowledge?" once (`src/components/CityQuizPrompt.jsx`,
+  `src/lib/cityEntry.js`, radii in `src/lib/cityRadius.js`: Miami 25 km,
+  Park City 15 km). Only Park City has a quiz file, so only Park City asks;
+  with `CITY_TRIVIA_ON` off only the admin sees it.
+- **Works only while the app is open** or when it comes back to the
+  foreground (Capacitor App `resume`). The app has no local-notifications
+  plugin and no background location (`backgroundLocation.js` registers a
+  plugin that isn't installed), and the server (`api/_lib/push.js`) never
+  knows where a phone is while the app is closed.
+- **Owed for a real notification with the app closed:** add
+  `@capacitor/local-notifications`; native region monitoring
+  (`CLLocationManager.startMonitoring(for: CLCircularRegion)`, through a
+  geofence or background-geolocation plugin) with a region per quiz city;
+  the Always location permission and its Info.plist strings; an App Store
+  review note explaining the use. Or a server push sent on a fresh
+  foreground location report, which only works once the app has been
+  opened there.
+
 ## Landmark trivia: a 10-question quiz per place (2026-12-20, NOT verified on a physical iPhone)
 
 - **What:** a trivia icon (question mark in a speech bubble) on a place's
@@ -14,21 +35,23 @@ the PR that finishes it.
   question, right or wrong, the right answer, a one-line why, the run's
   score and the best score.
 - **Points:** 2, 3, 5, 7, 10, 13, 15, 15, 15, 15 per question, 100 max
-  (`src/lib/landmarkQuizScoring.js`). Best score only, per place: a replay
-  pays only the improvement over the best; a lower or equal run pays
-  nothing. Signed-in accounts only; guests can play and see "Sign in to
+  (`src/lib/landmarkQuizScoring.js`). Three paid completions per place
+  (owner, 2026-12-25): runs 1, 2 and 3 each pay their score, the 4th and
+  later pay 0 (`paidRuns` on the ledger; a legacy doc counts its `runs`,
+  capped at 3). The quiz says before question 1 whether the run pays.
+  Signed-in accounts only; guests can play and see "Sign in to
   earn points".
 - **Server:** `POST /api/landmark-quiz` (`api/_lib/landmarkQuiz.js`):
   App Check gate, real account (guests refused), 30 runs per 10 min. It
   re-grades the answers itself and, in one transaction on
-  `landmark_quiz_scores/{uid}_{landmarkId}` (server only), pays the
-  improvement to `users.bonusPoints` and the weekly, monthly and yearly
+  `landmark_quiz_scores/{uid}_{landmarkId}` (server only), pays a paid
+  run's score to `users.bonusPoints` and the weekly, monthly and yearly
   leaderboard entries on the caller's day.
 - **Decision, answers in the app:** unlike city trivia (docs/trivia.md,
   answers only on the server), the quiz files carry their answers
   (`src/data/landmarkQuiz/<region>.json`) so a run grades instantly and
-  offline. Anyone can read them; the best-score cap bounds what that's
-  worth (100 per place, once). Mapr knows the feature (APP_HELP, tied to
+  offline. Anyone can read them; the 3 paid runs cap bounds what that's
+  worth (300 per place at most). Mapr knows the feature (APP_HELP, tied to
   the scoring constants in `api/_lib/appHelp.test.js`).
 - **Left to do:** only Miami's top 20 have quizzes; other places and
   regions need theirs written (one key per landmark in the region's JSON).
@@ -663,16 +686,21 @@ API.
   performance measure); expect a few seconds. Still open: lists over 200.
 ## City trivia, Park City first (2026-12-18, item 21, built and OFF, NOT verified on a phone)
 
-- **What:** a quiz per city, three rounds of 10, easy to hard
-  (`src/screens/TriviaQuiz.jsx`, `/trivia/:cityId`), opened from "Play
-  Park City trivia" under the Park City trip on Itinerary (the trip card
-  and the open trip, below the guides). The server judges every answer
-  and only then sends the right one with a fact and its source
+- **What:** one regular quiz per city, no Easy or Hard, split into slots
+  of 10, "Quiz 1" ... "Quiz 10" (owner, 2026-12-25; was three rounds, easy
+  to hard) (`src/screens/TriviaQuiz.jsx`, `/trivia/:cityId`, a slot picker,
+  the landmark quiz's layout). Opened from "Play the Park City quiz" at the
+  top of the open Park City trip (solo and group) and the "City" side of
+  "Test your knowledge" (QuizHub). The server judges every answer and only
+  then sends the right one with a fact and its source
   (`api/trivia-round-start`, `api/trivia-answer`,
-  `api/_lib/triviaGame.js`). Finishing a round counts toward today's solo
+  `api/_lib/triviaGame.js`). Finishing a slot counts toward today's solo
   streak (`streak_activity/{uid}_{dayId}.quiz`, read by
-  `closeSoloStreakDay.js`). No points. How it works and what a new city
-  needs: `docs/trivia.md`.
+  `closeSoloStreakDay.js`), records slot progress
+  (`trivia_progress/{uid}_{cityId}`, read-own) and pays the improvement
+  over that slot's best (up to 100, `bonusPoints` and the boards). How it
+  works and what a new city needs: `docs/trivia.md`. Miami's question file
+  and Park City's bigger bank come in their own PRs.
 - **Off for everyone but the admin** (`CITY_TRIVIA_ON = false` in
   `src/lib/featureFlags.js`, on the Planner launch list) until the answers
   are in production.
@@ -681,12 +709,13 @@ API.
      `node scripts/trivia/upload-answers.mjs ~/.landmark-hunters/trivia-answers/park-city.answers.json --dry-run`,
      then the same without `--dry-run` with `FIREBASE_SERVICE_ACCOUNT`
      set to the production service account JSON.
-  2. Play all three rounds as the admin on a phone, light and dark, at the
-     largest text size, and check the streak turns green after a round.
+  2. Play a few quizzes as the admin on a phone, light and dark, at the
+     largest text size, and check the streak turns green, the picker marks
+     the quiz completed with its best, and Points earned matches the total.
   3. Flip `CITY_TRIVIA_ON` to true and take the entry off
      `src/screens/plannerList.js` in the same PR.
 - **Rules** for `trivia_answers`, `trivia_rounds` and `streak_activity`
-  (server only) deploy with the merge (`.github/workflows/deploy-firestore-rules.yml`).
+  (server only) and `trivia_progress` (read-own) deploy with the merge (`.github/workflows/deploy-firestore-rules.yml`).
 ## Itinerary points: +100 per new itinerary, and it counts toward the streak (2026-12-18, item 19, NOT verified on a phone)
 
 - **What:** making an itinerary earns 100 points, judged by the server
@@ -7789,3 +7818,19 @@ Done (not verified live; the owner tests on TestFlight):
    now downloads photos and sends base64, dropping references that fail. The client
    queues failed checks (outbox `photoBonus`, silent give-up) and never shows
    "couldn't check your photo".
+
+## Test tab: owner and dad only (owner, 2026-12-25)
+
+Done: the Test tab is decided on the server (`api/test-access.js`, list in
+`api/_lib/testAccess.js`): the owner's email (from `src/lib/admins.js`)
+plus the verified emails in the Vercel env var `TEST_TAB_EMAILS`
+(comma-separated). The tab bar and the `/test` routes (`TestTabGuard`) both
+follow the server's answer; anyone else opening a `/test` link lands on the
+Map. Allowed accounts get the custom claim `testTab: true`; a stale one is
+removed on the next check.
+
+Left for the owner and later PRs:
+- The owner sets `TEST_TAB_EMAILS` in Vercel to his dad's verified email
+  (no value is ever committed). Until then only the owner gets the tab.
+- The PDF dropper PR uses the `testTab` claim in Storage and Firestore
+  rules (`request.auth.token.testTab == true`); nothing reads it in rules yet.

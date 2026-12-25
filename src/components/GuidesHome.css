@@ -1,0 +1,67 @@
+/* "Guides" on the Itinerary tab (GuidesHome.jsx; owner, 2026-12-25). A
+   section on the page like "Test your knowledge" under it (QuizHub.css):
+   the section heading (20 / 26, 700), the meta line, a surface search pill,
+   then each city's guides as the trip's own buttons (CityGuides.css). No
+   gold: the screen's main action isn't this (docs/design-language.md 3). */
+.guides-home {
+  margin: 28px 0 0;
+  text-align: left;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  color: var(--nl-text, #0a0a0a);
+}
+
+.guides-home-title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--nl-text, #0a0a0a);
+}
+
+.guides-home-sub {
+  margin: 2px 0 12px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--nl-text, #0a0a0a);
+}
+
+.guides-home-search {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  margin: 0 0 12px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--nl-surface, #f5f5f5);
+  color: var(--nl-text, #0a0a0a);
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.guides-home-search::placeholder {
+  color: var(--nl-text, #0a0a0a);
+  opacity: 0.6;
+}
+
+.guides-home-search:focus-visible {
+  outline: 2px solid var(--nl-text, #0a0a0a);
+  outline-offset: 2px;
+}
+
+.guides-home-empty {
+  margin: 0 0 20px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* "Test your knowledge" brings its own 28 above it (section 5). */
+.guides-home .city-guides:last-child {
+  margin-bottom: 0;
+}

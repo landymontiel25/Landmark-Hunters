@@ -40,6 +40,16 @@ export function adminDb() {
   return getFirestore(adminApp());
 }
 
+// An account record's customAttributes (a JSON string) as an object.
+function parseClaims(raw) {
+  try {
+    const out = raw ? JSON.parse(raw) : {};
+    return out && typeof out === 'object' && !Array.isArray(out) ? out : {};
+  } catch {
+    return {};
+  }
+}
+
 // Account records (creation time) for the createdAt backfill. firebase-admin's
 // own Auth module is not used: it loads jwks-rsa, which require()s an ESM-only
 // jose and crashes on Vercel's Node. The Identity Toolkit REST API gives the
@@ -73,6 +83,10 @@ export async function adminAuth() {
           // Verified email, phone or Google/Apple (the itinerary bonus
           // pays only these, api/_lib/itineraryBonus.js).
           realAccount: realAccountFromLookup(u),
+          // The account's custom claims (customAttributes, a JSON string on
+          // the record), {} when none. The Test tab claim is one
+          // (api/test-access.js, owner, 2026-12-25).
+          customClaims: parseClaims(u.customAttributes),
         })),
       };
     },
@@ -113,6 +127,21 @@ export async function adminAuth() {
       });
       if (!r.ok) throw new Error(`Auth revoke failed (${r.status}).`);
       return validSince;
+    },
+    // Replaces one account's custom claims, the same call firebase-admin's
+    // setCustomUserClaims makes (callers merge first; {} clears them). They
+    // reach the account's ID token on its next refresh (api/test-access.js,
+    // owner, 2026-12-25).
+    async setCustomUserClaims(uid, claims) {
+      const { access_token: token } = await app.options.credential.getAccessToken();
+      const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${projectId}/accounts:update`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ localId: uid, customAttributes: JSON.stringify(claims || {}) }),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!r.ok) throw new Error(`Auth claims update failed (${r.status}).`);
+      return true;
     },
   };
 }

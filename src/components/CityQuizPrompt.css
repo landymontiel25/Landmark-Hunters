@@ -1,0 +1,66 @@
+/* The arrival prompt (CityQuizPrompt.jsx; owner, 2026-12-25): a small card
+   floating over the tab bar, 12 pt off the sides. Page color with a
+   hairline and the soft shadow, Inter, two pills: gold for "Take the quiz"
+   (the one main action), the secondary pill for "Not now". Both 44 pt or
+   taller. Same tokens in light and dark mode. */
+.city-quiz-prompt {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 80px);
+  z-index: 1000;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 16px;
+  border: 1px solid var(--nl-line, #ebebeb);
+  border-radius: 20px;
+  background: var(--nl-bg, #ffffff);
+  color: var(--nl-text, #0a0a0a);
+  box-shadow: var(--nl-shadow, 0 8px 24px rgba(0, 0, 0, 0.12));
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+}
+
+.city-quiz-prompt-text {
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.city-quiz-prompt-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.city-quiz-prompt-btn {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--nl-line, #ebebeb);
+  border-radius: 999px;
+  background: var(--nl-bg, #ffffff);
+  color: var(--nl-text, #0a0a0a);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 220ms ease-out;
+}
+
+.city-quiz-prompt-btn--primary {
+  border-color: transparent;
+  background: var(--gold, #c9971a);
+  color: var(--gold-ink, #1a1200);
+}
+
+.city-quiz-prompt-btn:active {
+  transform: scale(0.96);
+  transition-duration: 90ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .city-quiz-prompt-btn {
+    transition: none;
+  }
+}

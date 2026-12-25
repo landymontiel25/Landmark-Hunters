@@ -13,7 +13,10 @@ afterEach(() => {
 });
 
 // The Test tab opens on Rating slider; `tab: 'malls'` switches to Malls first.
-async function renderAs(email, { tab = null } = {}) {
+async function renderAs(email, { tab = null, allowed = true } = {}) {
+  // The real /test route: the lab inside TestTabGuard, with the server's
+  // answer (useTestAccess) as given (owner, 2026-12-25).
+  vi.doMock('../lib/useTestAccess', () => ({ default: () => ({ checking: false, allowed }) }));
   vi.doMock('../lib/RatingsContext', () => ({ useRatings: () => ({ myReviews: {} }) }));
   vi.doMock('../lib/TripContext', () => ({ useTrip: () => ({ trip: { savedInterests: [] } }) }));
   vi.doMock('../lib/AuthContext', () => ({ useAuth: () => ({ user: email ? { uid: 'u', email } : null }) }));
@@ -22,6 +25,7 @@ async function renderAs(email, { tab = null } = {}) {
   vi.doMock('./LandmarkSelection', () => ({ default: ({ forMeLab }) => <p className="landmarks-stub">{forMeLab ? 'for me' : 'landmarks'}</p> }));
   vi.doMock('../lib/UnitsContext', () => ({ useUnits: () => ({ units: 'imperial' }), formatDistance: () => '' }));
   const { default: OnboardingLab } = await import('./OnboardingLab.jsx');
+  const { default: TestTabGuard } = await import('../components/TestTabGuard.jsx');
   container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -29,7 +33,7 @@ async function renderAs(email, { tab = null } = {}) {
     root.render(
       <MemoryRouter initialEntries={['/test']}>
         <Routes>
-          <Route path="/test" element={<OnboardingLab />} />
+          <Route path="/test" element={<TestTabGuard><OnboardingLab /></TestTabGuard>} />
           <Route path="/" element={<p>home</p>} />
         </Routes>
       </MemoryRouter>
@@ -138,9 +142,17 @@ describe('OnboardingLab', () => {
     expect(el.querySelectorAll('.mall-lab-checks li.pass').length).toBe(6);
   });
 
-  it('sends non-admins away', async () => {
-    const el = await renderAs('someone@example.com');
+  it('sends an account the server refuses away', async () => {
+    const el = await renderAs('someone@example.com', { allowed: false });
     expect(el.textContent).toContain('home');
+    expect(el.querySelector('.lab-tabs')).toBeNull();
+  });
+
+  it('opens the lab for a listed account that is not the owner (TEST_TAB_EMAILS)', async () => {
+    const el = await renderAs('family@example.com', { allowed: true });
+    expect(el.textContent).not.toContain('home');
+    expect(el.querySelector('.lab-tabs')).toBeTruthy();
+    expect(el.querySelector('.rate-slider')).toBeTruthy();
   });
 
   it('progressTier goes red, yellow, green, then done', async () => {

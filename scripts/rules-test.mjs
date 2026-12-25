@@ -834,6 +834,16 @@ await t("trivia round ledgers and streak activity are server-only, even your own
   await assertFails(setDoc(doc(as('hal'), 'streak_activity/hal_2026-11-19'), { userId: 'hal', quiz: true }));
   await assertFails(updateDoc(doc(as('hal'), 'streak_activity/hal_2026-11-18'), { quiz: false }));
 });
+await t('city quiz slot progress is server-only; you can read your own (owner, 2026-12-25)', async () => {
+  await seed((db) => setDoc(doc(db, 'trivia_progress/hal_park-city'), { userId: 'hal', cityId: 'park-city', slots: { 1: { best: 70, paid: 70, completions: 2 } } }));
+  await assertSucceeds(getDoc(doc(as('hal'), 'trivia_progress/hal_park-city')));
+  await assertFails(getDoc(doc(as('zed'), 'trivia_progress/hal_park-city')));
+  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'trivia_progress/hal_park-city')));
+  await assertFails(getDocs(collection(as('zed'), 'trivia_progress')));
+  await assertFails(setDoc(doc(as('hal'), 'trivia_progress/hal_miami'), { userId: 'hal', cityId: 'miami', slots: { 1: { best: 100 } } }));
+  await assertFails(updateDoc(doc(as('hal'), 'trivia_progress/hal_park-city'), { 'slots.1.best': 100 }));
+  await assertFails(deleteDoc(doc(as('hal'), 'trivia_progress/hal_park-city')));
+});
 await t('the first-landmark bonus ledger is server-only; you can read your own', async () => {
   await seed((db) => setDoc(doc(db, 'landmark_bonuses/hal_osm-w435585913'), { userId: 'hal', landmarkId: 'osm-w435585913', points: 1000 }));
   await assertSucceeds(getDoc(doc(as('hal'), 'landmark_bonuses/hal_osm-w435585913')));

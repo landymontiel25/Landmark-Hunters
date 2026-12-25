@@ -21,6 +21,7 @@ import { LandmarkEditsProvider } from './lib/LandmarkEditsContext';
 import Header from './components/Header';
 import BottomNav, { BottomNavFallback } from './components/BottomNav';
 import ErrorBoundary from './components/ErrorBoundary';
+import TestTabGuard from './components/TestTabGuard';
 import OfflineBanner from './components/OfflineBanner';
 import StreakWarningBanner from './components/StreakWarningBanner';
 import AnnouncementBanner from './components/AnnouncementBanner';
@@ -29,6 +30,7 @@ import LoveReasonPrompt from './components/LoveReasonPrompt';
 import TagCapPrompt from './components/TagCapPrompt';
 import GlobalTasteSync from './lib/useGlobalTaste';
 import HabitPlacePrompt from './components/HabitPlacePrompt';
+import CityQuizPrompt from './components/CityQuizPrompt';
 import CelebrationOverlay from './components/CelebrationOverlay';
 import ItineraryPointsPop from './components/ItineraryPointsPop';
 import ItineraryCelebrationHost from './components/ItineraryCelebrationHost';
@@ -240,8 +242,10 @@ function AppRoutes() {
           <Route path="/help" element={<Help />} />
           <Route path="/trivia/:cityId" element={<TriviaQuiz />} />
           <Route path="/onboarding" element={<Onboarding />} />
-          <Route path="/test" element={<OnboardingLab />} />
-          <Route path="/test/onboarding" element={<OnboardingLab />} />
+          {/* Test tab: owner and dad only, checked on the server (owner, 2026-12-25). */}
+          <Route path="/test" element={<TestTabGuard><OnboardingLab /></TestTabGuard>} />
+          <Route path="/test/onboarding" element={<TestTabGuard><OnboardingLab /></TestTabGuard>} />
+          <Route path="/test/*" element={<TestTabGuard><NotFound /></TestTabGuard>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
@@ -345,6 +349,8 @@ export default function App() {
           <Soft><LoveReasonPrompt /></Soft>
           <Soft><TagCapPrompt /></Soft>
           <Soft><HabitPlacePrompt /></Soft>
+          {/* Arriving in a city with a city quiz asks once (owner, 2026-12-25). */}
+          <Soft><CityQuizPrompt /></Soft>
           <Soft><CelebrationOverlay /></Soft>
           <Soft><ItineraryPointsPop /></Soft>
           <Soft><ItineraryCelebrationHost /></Soft>

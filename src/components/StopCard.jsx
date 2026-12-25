@@ -26,7 +26,9 @@ import { safeHref } from '../lib/safeHref';
 // Remove from trip.
 // "Take quiz" sits directly under Directions when the place has a quiz
 // (LandmarkQuizButton, which renders nothing otherwise, so no gap; owner,
-// 2026-12-24). Its tap stops there and never opens the place.
+// 2026-12-24). Its tap stops there and never opens the place. It is the
+// gold pill (take-quiz-btn, the same gold as the Landmarks tab's Check in and
+// Take quiz), full width and 44 tall under Directions (owner, 2026-12-25).
 
 // Google's line under the name (GoogleRatingLine: the rating with its review
 // count and Google's credit, a placeholder while it loads, or nothing when
@@ -74,7 +76,7 @@ export default function StopCard({ stop, visited, photo, onOpen, onDirectionsInA
           <DirectionsButton place={stop} name={stop.name} lat={stop.lat} lng={stop.lng} className="btn btn-ghost btn-sm" onInApp={onDirectionsInApp}>
             Directions
           </DirectionsButton>
-          {quizLandmark && <LandmarkQuizButton landmark={quizLandmark} regionId={quizRegionOf(quizLandmark.id) ?? stop.regionId ?? stop.region} className="btn btn-ghost btn-sm it-stop-quiz" />}
+          {quizLandmark && <LandmarkQuizButton landmark={quizLandmark} regionId={quizRegionOf(quizLandmark.id) ?? stop.regionId ?? stop.region} className="it-stop-quiz" />}
         </div>
         {!stop.external && checkIn && <CheckInButton landmark={stop} plain {...checkIn} />}
         {/* Opens the place's full page (owner, 2026-11-19). */}
