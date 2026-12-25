@@ -124,8 +124,9 @@ opens that quiz directly).
   centered at the top, the landmark's photo, the question, four answers;
   green right, red wrong; Next only after an answer, exactly one question
   on, never by itself. The end screen shows the score out of 100, "Points
-  earned" (the server's `delta`) and "Total points" (`getUserStats`, read
-  after the slot completes). Guests see "Sign in to earn points".
+  earned" (the server's `delta`) and "Total points this week" (or month or
+  year: `useMyPoints`, the same live leaderboard entry the header's trophy
+  chip shows, so the two never disagree). Guests see "Sign in to earn points".
 - **QuizHub** ("Test your knowledge", the Itinerary tab's full list): a
   "City" | "Landmarks" switch. Landmarks is the landmark quiz list; City
   is a row per city quiz this account may see. No city quiz to show: no

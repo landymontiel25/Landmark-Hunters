@@ -29,7 +29,7 @@ vi.mock('../lib/soloStreaks', () => ({
     return () => {};
   },
 }));
-vi.mock('../lib/leaderboard', () => ({ subscribeLeaderboard: () => () => {} }));
+vi.mock('../lib/leaderboard', () => ({ subscribeLeaderboard: () => () => {}, subscribeMyLeaderboardEntry: () => () => {} }));
 vi.mock('../lib/notifications', () => ({ subscribeMyNotifications: () => () => {} }));
 
 import Header from './Header';
