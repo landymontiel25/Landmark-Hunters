@@ -8,8 +8,10 @@ import { MemoryRouter } from 'react-router-dom';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-const { boards, asked, auth, fail } = vi.hoisted(() => ({
+const { boards, asked, auth, fail, own } = vi.hoisted(() => ({
   fail: { on: false },
+  // Own entries off the top-50 board: { [period]: points }.
+  own: {},
   // One stable object, like the real AuthContext (a new one each render
   // re-runs every effect keyed on user).
   auth: { user: { uid: 'me' }, firebaseEnabled: true },
@@ -39,6 +41,12 @@ vi.mock('../lib/leaderboard', () => ({
     else onData(boards[period] || []);
     return () => {};
   },
+  // Your own entry, from the same boards (useMyPoints reads it live).
+  subscribeMyLeaderboardEntry: (period, uid, onData, onError) => {
+    if (fail.on) onError?.(new Error('offline'));
+    else onData(own[period] != null ? { userId: uid, points: own[period] } : (boards[period] || []).find((e) => e.userId === uid) || null);
+    return () => {};
+  },
   rankOf: (entries, idx) => entries.findIndex((x) => x.points === entries[idx].points) + 1,
   getMyLeaderboardEntry: async () => null,
   cleanName: (n) => n,
@@ -51,6 +59,7 @@ let container;
 afterEach(() => {
   container?.remove();
   localStorage.clear();
+  for (const k of Object.keys(own)) delete own[k];
 });
 
 describe('Header standings badge', () => {
@@ -112,5 +121,26 @@ describe('Header standings badge', () => {
     await act(async () => cell.querySelector('.error-notice-retry').click());
     expect(asked.length).toBeGreaterThan(before);
     expect(document.querySelector('.points-popover-error')).toBeNull();
+  });
+
+  it('someone not on the top-50 board still sees their own points, with no rank', async () => {
+    document.body.innerHTML = '';
+    // The yearly board lists other people only; your own entry has 7 points.
+    boards.yearly = [{ userId: 'amy', userName: 'amy', points: 5000 }];
+    own.yearly = 7;
+    const { writePersisted } = await import('../lib/usePersistentState');
+    writePersisted('leaderboard.period', 'yearly');
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    await act(async () => createRoot(container).render(<MemoryRouter><Header /></MemoryRouter>));
+    const badge = container.querySelector('.header-standings');
+    expect(badge.querySelector('.header-streak-num').textContent).toBe('7');
+    expect(badge.getAttribute('aria-label')).toBe('Standings: 7 points this year');
+    await act(async () => badge.click());
+    const pop = document.querySelector('.standings-pop');
+    expect(pop.querySelector('.standings-me-rank').textContent).toBe('Unranked');
+    expect(pop.querySelector('.standings-me-pts').textContent).toBe('7 pts this year');
+    expect([...pop.querySelectorAll('.standings-list li.mine')]).toHaveLength(0);
+    delete boards.yearly;
   });
 });
