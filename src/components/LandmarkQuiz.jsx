@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../lib/AuthContext';
 import { getTriviaQuiz } from '../data/landmarkQuiz/index.js';
-import { scoreAnswers, TRIVIA_MAX_POINTS, TRIVIA_POINTS } from '../lib/landmarkQuizScoring.js';
+import { LANDMARK_QUIZ_PAID_RUNS, scoreAnswers, TRIVIA_MAX_POINTS, TRIVIA_POINTS } from '../lib/landmarkQuizScoring.js';
 import { fetchLandmarkQuizBest, submitLandmarkQuiz } from '../lib/landmarkQuizApi.js';
 import { getUserStats } from '../lib/leaderboard';
 import { photoFromPlace } from '../lib/photoFrom';
@@ -53,6 +53,9 @@ function QuizLogo() {
   );
 }
 
+// Paid runs left only ever go down, so a late read never raises the count.
+const lowerTo = (n) => (cur) => (cur == null ? n : Math.min(cur, n));
+
 // What Tab can land on inside the dialog, in order.
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -62,7 +65,9 @@ const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), [tabi
 // answered) brings the next one; no timer moves you on (owner, 2026-12-24).
 // No network and no spinner between questions. Next on the tenth ("See
 // results") shows the summary at once and sends the run to the server in
-// the background, which re-grades it and pays only past your best score.
+// the background, which re-grades it and pays your first 3 completions
+// their score, then 0; the first question says beforehand whether this run
+// will pay (owner, 2026-12-25).
 // The summary then shows what the server credited ("Points earned") and
 // your overall total from getUserStats, read after the save so it counts
 // this run (owner, 2026-12-24).
@@ -80,6 +85,9 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
   const [save, setSave] = useState('idle');
   const [result, setResult] = useState(null);
   const [best, setBest] = useState(null);
+  // Paid completions left on this quiz (0-3), from your record and then the
+  // server's answer to each run; null until known (owner, 2026-12-25).
+  const [paidLeft, setPaidLeft] = useState(null);
   // Your overall points after this run: null while loading, 'error' if it
   // couldn't be read.
   const [totalPoints, setTotalPoints] = useState(null);
@@ -109,10 +117,14 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
   useEffect(() => {
     dialogRef.current?.focus();
     let live = true;
-    // Never blocks the quiz: the best score fills in when it lands.
+    // Never blocks the quiz: the best score and paid runs left fill in
+    // when they land.
     if (canEarn) {
-      fetchLandmarkQuizBest(landmark.id).then((b) => {
-        if (live && typeof b === 'number') setBest((cur) => (cur == null ? b : Math.max(cur, b)));
+      fetchLandmarkQuizBest(landmark.id).then((rec) => {
+        if (!live || !rec) return;
+        const b = rec.best;
+        if (typeof b === 'number') setBest((cur) => (cur == null ? b : Math.max(cur, b)));
+        if (typeof rec.paidRunsLeft === 'number') setPaidLeft(lowerTo(rec.paidRunsLeft));
       });
     }
     return () => {
@@ -142,6 +154,7 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
       submitLandmarkQuiz({ regionId, landmarkId: landmark.id, answers: runAnswers }).then(
         (res) => {
           if (typeof res?.best === 'number') setBest((cur) => (cur == null ? res.best : Math.max(cur, res.best)));
+          if (typeof res?.paidRunsLeft === 'number') setPaidLeft(lowerTo(res.paidRunsLeft));
           if (run !== runRef.current) return;
           setResult(res);
           setSave('saved');
@@ -337,7 +350,7 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
               <dd className={totalPoints == null ? 'is-loading' : undefined}>{totalText}</dd>
             </div>
           </dl>
-          {delta === 0 && typeof result.best === 'number' && <p className="lq-best">No new points. Your best is {result.best}.</p>}
+          {delta === 0 && result.paidRunsLeft === 0 && <p className="lq-best">No points left to earn on this quiz.</p>}
         </div>
       );
     } else if (save === 'error') {
@@ -395,6 +408,15 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
     );
   }
 
+  // Before question 1, whether this run will earn points (owner,
+  // 2026-12-25). Nothing while your record is still loading.
+  let earnLine = null;
+  if (!done && index === 0) {
+    if (!canEarn) earnLine = 'Sign in to earn points';
+    else if (paidLeft === 0) earnLine = `You've earned points on this quiz ${LANDMARK_QUIZ_PAID_RUNS} times. This run won't earn points.`;
+    else if (paidLeft != null) earnLine = `Earns points (${paidLeft} of ${LANDMARK_QUIZ_PAID_RUNS} left)`;
+  }
+
   const feedback = picked === null || done ? '' : picked === questions[index].answerIndex ? 'Correct' : 'Wrong';
 
   return createPortal(
@@ -427,6 +449,7 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
           </p>
         )}
       </div>
+      {earnLine && <p className={`lq-earn${paidLeft === 0 && canEarn ? ' is-unpaid' : ''}`}>{earnLine}</p>}
       <div className="lq-progress" aria-hidden="true">
         <div className="lq-progress-fill" style={{ transform: `scaleX(${done ? 1 : (index + (picked !== null ? 1 : 0)) / total})` }} />
       </div>

@@ -111,6 +111,19 @@ html[data-theme='dark'] .lq-logo-dark {
   white-space: nowrap;
 }
 
+/* Whether this run earns points, before question 1 (owner, 2026-12-25). */
+.lq-earn {
+  margin: -4px 16px 12px;
+  font-size: 13px;
+  line-height: 18px;
+  opacity: 0.7;
+}
+
+.lq-earn.is-unpaid {
+  font-weight: 600;
+  opacity: 1;
+}
+
 .lq-progress {
   height: 3px;
   margin: 0 16px;

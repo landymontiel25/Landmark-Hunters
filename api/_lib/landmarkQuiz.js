@@ -9,15 +9,16 @@ import { withCors } from './cors.js';
 import { userDayKey } from './streakClock.js';
 import { buildTriviaRegionIndex, TRIVIA_REGION_FILES, TRIVIA_QUESTION_COUNT, TRIVIA_CHOICE_COUNT } from '../../src/data/landmarkQuiz/build.js';
 import { canonicalRegionId } from '../../src/data/regions.js';
-import { scoreAnswers, triviaImprovement } from '../../src/lib/landmarkQuizScoring.js';
+import { scoreAnswers, triviaImprovement, paidRunsUsed, LANDMARK_QUIZ_PAID_RUNS } from '../../src/lib/landmarkQuizScoring.js';
 
 // A landmark's 10-question quiz (src/data/landmarkQuiz/, up to 100 points).
 // The app grades a run itself for the instant result; this re-grades it and
-// pays only what it beats this account's best there by, so replaying a quiz
-// (or reading its answers) can't farm points. Paid the same way as the
-// landmark bonus (landmarkBonus.js): lifetime bonusPoints and the boards.
-// The best is kept in landmark_quiz_scores/{uid}_{landmarkId}, server only
-// (the owner reads its own).
+// pays each of the account's first 3 completions there its score; the 4th
+// and later pay 0, so replaying a quiz (or reading its answers) can't farm
+// points (owner, 2026-12-25). Paid the same way as the landmark bonus
+// (landmarkBonus.js): lifetime bonusPoints and the boards. The best, runs
+// and paidRuns are kept in landmark_quiz_scores/{uid}_{landmarkId}, server
+// only (the owner reads its own).
 
 // The quizzes, read from disk once per instance (vercel.json includeFiles
 // ships src/data/landmarkQuiz/*.json). Not imported from
@@ -55,12 +56,20 @@ export const triviaRegionOf = (landmarkId) => {
   return Object.hasOwn(regions, String(landmarkId)) ? regions[String(landmarkId)] : null;
 };
 
-// Pure: the run's score, the new best and what it pays.
-// -> { score, best, delta, results }
-export function landmarkQuizDecision({ questions, answers, previousBest }) {
+// Pure: the run's score, the new best and what it pays. previous is the
+// stored record ({ best, runs, paidRuns }) or null. While fewer than 3 paid
+// completions are used, the run pays its whole score (0 when all wrong,
+// still a paid completion) and uses one; after that it pays 0. A legacy
+// record with no paidRuns counts its runs, capped at 3 (paidRunsUsed)
+// (owner, 2026-12-25).
+// -> { score, best, delta, paid, paidRuns, paidRunsLeft, results }
+export function landmarkQuizDecision({ questions, answers, previous }) {
   const { score, results } = scoreAnswers(questions, answers);
-  const { best, delta } = triviaImprovement(previousBest, score);
-  return { score, best, delta, results };
+  const { best } = triviaImprovement(previous?.best, score);
+  const used = paidRunsUsed(previous);
+  const paid = used < LANDMARK_QUIZ_PAID_RUNS;
+  const paidRuns = paid ? used + 1 : used;
+  return { score, best, delta: paid ? score : 0, paid, paidRuns, paidRunsLeft: LANDMARK_QUIZ_PAID_RUNS - paidRuns, results };
 }
 
 const validId = (id) => typeof id === 'string' && /^[A-Za-z0-9_.-]{1,100}$/.test(id);
@@ -75,11 +84,11 @@ export async function recordLandmarkQuiz(db, uid, userName, regionId, landmarkId
   const questions = getTriviaQuiz(landmarkId);
   if (!questions) throw new Error('No quiz for this landmark.');
   const ref = db.collection('landmark_quiz_scores').doc(`${uid}_${landmarkId}`);
-  // In a transaction so two quick runs can't both pay the same improvement.
+  // In a transaction so two quick runs can't both use the same paid run.
   return db.runTransaction(async (t) => {
     const snap = await t.get(ref);
     const prev = snap.exists ? snap.data() : null;
-    const { score, best, delta } = landmarkQuizDecision({ questions, answers, previousBest: prev?.best ?? 0 });
+    const { score, best, delta, paidRuns, paidRunsLeft } = landmarkQuizDecision({ questions, answers, previous: prev });
     const record = {
       userId: uid,
       regionId,
@@ -87,6 +96,9 @@ export async function recordLandmarkQuiz(db, uid, userName, regionId, landmarkId
       best,
       lastScore: score,
       runs: FieldValue.increment(1),
+      // Written outright (not incremented) so a legacy record gets its
+      // derived count stored on its next run (owner, 2026-12-25).
+      paidRuns,
       updatedAt: FieldValue.serverTimestamp(),
     };
     if (!prev) record.createdAt = FieldValue.serverTimestamp();
@@ -97,7 +109,7 @@ export async function recordLandmarkQuiz(db, uid, userName, regionId, landmarkId
       // ... and the weekly, monthly and yearly boards, on the caller's day.
       for (const [r, data] of leaderboardPointWrites(db, uid, cleanUserName(userName), delta, dayId)) t.set(r, data, { merge: true });
     }
-    return { score, best, delta };
+    return { score, best, delta, paidRuns, paidRunsLeft };
   });
 }
 
@@ -138,7 +150,7 @@ async function handler(req, res) {
     const userSnap = await db.collection('users').doc(account.uid).get();
     const user = userSnap.exists ? userSnap.data() : null;
     const out = await recordLandmarkQuiz(db, account.uid, user?.displayName || user?.username, canonicalRegionId(regionId), landmarkId, answers, await userDayKey(db, account.uid));
-    res.status(200).json({ ok: true, score: out.score, best: out.best, delta: out.delta });
+    res.status(200).json({ ok: true, score: out.score, best: out.best, delta: out.delta, paidRuns: out.paidRuns, paidRunsLeft: out.paidRunsLeft });
   } catch (e) {
     console.error('[landmark-quiz] failed', e);
     res.status(500).json({ error: 'Could not record your quiz.' });
