@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
 import { goBack } from '../lib/goBack';
@@ -79,7 +80,22 @@ function nextNewSlot(count, progress, from = 0) {
   return 0;
 }
 
+// The screen is full screen with its own header (close, logo, points), so it
+// renders onto document.body like the landmark quiz (LandmarkQuiz.jsx) and
+// the app's header, tab bar and where-am-i row step aside (trivia-open,
+// TriviaQuiz.css). Drawn inside <main className="app-main">, the .lq page was
+// trapped in main's stacking context (its page-in opacity animation and the
+// focus stage's scale, theme.css and motion-focus.css), so the sticky app
+// header painted over the quiz with a Sign in chip that taps never reached.
 export default function TriviaQuiz() {
+  useEffect(() => {
+    document.body.classList.add('trivia-open');
+    return () => document.body.classList.remove('trivia-open');
+  }, []);
+  return createPortal(<TriviaQuizScreen />, document.body);
+}
+
+function TriviaQuizScreen() {
   const { cityId } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
