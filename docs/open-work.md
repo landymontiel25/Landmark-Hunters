@@ -3,6 +3,27 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## City quiz prompt on arrival: in the app only, no closed-app notification yet (2026-12-25, NOT verified on a phone)
+
+- **What:** arriving in a city with a city quiz shows "You're in <City>.
+  Test your <City> knowledge?" once (`src/components/CityQuizPrompt.jsx`,
+  `src/lib/cityEntry.js`, radii in `src/lib/cityRadius.js`: Miami 25 km,
+  Park City 15 km). Only Park City has a quiz file, so only Park City asks;
+  with `CITY_TRIVIA_ON` off only the admin sees it.
+- **Works only while the app is open** or when it comes back to the
+  foreground (Capacitor App `resume`). The app has no local-notifications
+  plugin and no background location (`backgroundLocation.js` registers a
+  plugin that isn't installed), and the server (`api/_lib/push.js`) never
+  knows where a phone is while the app is closed.
+- **Owed for a real notification with the app closed:** add
+  `@capacitor/local-notifications`; native region monitoring
+  (`CLLocationManager.startMonitoring(for: CLCircularRegion)`, through a
+  geofence or background-geolocation plugin) with a region per quiz city;
+  the Always location permission and its Info.plist strings; an App Store
+  review note explaining the use. Or a server push sent on a fresh
+  foreground location report, which only works once the app has been
+  opened there.
+
 ## Landmark trivia: a 10-question quiz per place (2026-12-20, NOT verified on a physical iPhone)
 
 - **What:** a trivia icon (question mark in a speech bubble) on a place's
