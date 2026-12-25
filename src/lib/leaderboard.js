@@ -556,6 +556,21 @@ export async function getMyLeaderboardEntry(period, userId) {
 }
 
 /**
+ * Your own entry for this period, live: onData(entry or null) now and on
+ * every server write to it (a quiz's points, a streak day's), wherever you
+ * rank. The one source for "your points" on screen (useMyPoints.js).
+ */
+export function subscribeMyLeaderboardEntry(period, userId, onData, onError) {
+  if (!db || !userId) return () => {};
+  const keys = periodKeys();
+  return onSnapshot(
+    doc(db, 'leaderboard_entries', `${period}_${keys[period]}_${userId}`),
+    (snap) => onData(snap.exists() ? { id: snap.id, ...snap.data() } : null),
+    (err) => onError?.(err)
+  );
+}
+
+/**
  * Regional leaderboard: ranked by points earned checking in within one
  * curated region (Miami, Milan, etc.) during the current period.
  */

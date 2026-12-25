@@ -6,10 +6,8 @@ import { useFriends } from '../lib/FriendsContext';
 import { useAdminMode } from '../lib/AdminModeContext';
 import { closeSoloToday, ensureSoloStreak, subscribeMySoloStreak, watchNewCheckins } from '../lib/soloStreaks';
 import { subscribeLeaderboard, rankOf, getMyLeaderboardEntry, cleanName } from '../lib/leaderboard';
-import { readPersisted, writePersisted } from '../lib/usePersistentState';
+import { useMyPoints, POINTS_PERIODS } from '../lib/useMyPoints';
 
-// Shared with Profile and the full standings page (FullLeaderboard.jsx).
-const LEADERBOARD_PERIOD_KEY = 'leaderboard.period';
 import { subscribeMyNotifications } from '../lib/notifications';
 import { useTodayKey } from '../lib/useTodayKey';
 import { useOptionalBadges } from '../lib/BadgesContext';
@@ -305,26 +303,17 @@ function StreakBadge() {
 // Shows your points for the chosen period; tapping opens your rank, the top
 // of the board with you in it, who's just ahead, and a link to the full
 // standings page. Week / Month / Year is the same choice Profile and the
-// full standings page remember (leaderboard.period).
-const STANDINGS_PERIODS = [
-  { id: 'weekly', label: 'Week' },
-  { id: 'monthly', label: 'Month' },
-  { id: 'yearly', label: 'Year' },
-];
+// full standings page remember (leaderboard.period). The number itself is
+// useMyPoints, the same live value each quiz's "Total points" shows, so the
+// two can never disagree; the board only supplies your rank.
+const STANDINGS_PERIODS = POINTS_PERIODS;
 const STANDINGS_TOP = 5;
 function StandingsBadge() {
   const { user, firebaseEnabled } = useAuth();
   const navigate = useNavigate();
-  const [period, setPeriodState] = useState(() => {
-    const saved = readPersisted(LEADERBOARD_PERIOD_KEY);
-    return STANDINGS_PERIODS.some((p) => p.id === saved) ? saved : 'weekly';
-  });
-  const setPeriod = (id) => {
-    setPeriodState(id);
-    writePersisted(LEADERBOARD_PERIOD_KEY, id);
-  };
-  // { uid, period, entries, me: { points, rank } } -- tagged so another
-  // account's or period's numbers never show while the next ones load.
+  const { period, setPeriod, points: myPoints, retry: retryMyPoints } = useMyPoints();
+  // { uid, period, entries } -- tagged so another account's or period's
+  // board never shows while the next one loads.
   const [board, setBoard] = useState(null);
   const [boardAttempt, setBoardAttempt] = useState(0);
   const [open, setOpen] = useState(false);
@@ -334,23 +323,11 @@ function StandingsBadge() {
   useEffect(() => {
     if (!firebaseEnabled || !uid) return undefined;
     let cancelled = false;
-    let seq = 0;
     const unsub = subscribeLeaderboard(
       period,
-      (entries) => {
-        const mySeq = ++seq;
-        const idx = entries.findIndex((e) => e.userId === uid);
-        if (idx >= 0) {
-          setBoard({ uid, period, entries, me: { points: entries[idx].points, rank: rankOf(entries, idx) } });
-          return;
-        }
-        // Not in the top 50: your real points, unranked.
-        getMyLeaderboardEntry(period, uid)
-          .then((mine) => !cancelled && mySeq === seq && setBoard({ uid, period, entries, me: { points: mine?.points || 0, rank: null } }))
-          .catch(() => !cancelled && mySeq === seq && setBoard({ uid, period, entries, me: { points: 0, rank: null } }));
-      },
+      (entries) => !cancelled && setBoard({ uid, period, entries }),
       50,
-      () => !cancelled && setBoard({ uid, period, entries: [], me: null, failed: true })
+      () => !cancelled && setBoard({ uid, period, entries: [], failed: true })
     );
     return () => {
       cancelled = true;
@@ -360,12 +337,15 @@ function StandingsBadge() {
 
   if (!firebaseEnabled || !user) return null;
 
-  const current = board && board.uid === uid && board.period === period ? board : null;
-  const me = current?.me;
-  const entries = current?.entries || [];
+  const loaded = board && board.uid === uid && board.period === period ? board : null;
+  const entries = loaded?.entries || [];
   const myIdx = entries.findIndex((e) => e.userId === uid);
+  // Not in the top 50: your real points, unranked.
+  const me = typeof myPoints === 'number' ? { points: myPoints, rank: myIdx >= 0 ? rankOf(entries, myIdx) : null } : null;
+  // Ready once both the board and your points are in; either failing shows Try again.
+  const current = loaded?.failed || myPoints === 'error' ? { failed: true } : loaded && me ? loaded : null;
   // The next person above you (fewer points than them, so a real gap).
-  const ahead = myIdx > 0 ? [...entries.slice(0, myIdx)].reverse().find((e) => e.points > entries[myIdx].points) : null;
+  const ahead = myIdx > 0 && me ? [...entries.slice(0, myIdx)].reverse().find((e) => e.points > me.points) : null;
   const periodLabel = STANDINGS_PERIODS.find((p) => p.id === period).label;
 
   return (
@@ -401,6 +381,7 @@ function StandingsBadge() {
               onRetry={() => {
                 setBoard(null);
                 setBoardAttempt((n) => n + 1);
+                retryMyPoints();
               }}
             />
           ) : (
@@ -411,7 +392,7 @@ function StandingsBadge() {
               </div>
               {ahead && (
                 <div className="streak-popover-hint">
-                  {(ahead.points - entries[myIdx].points).toLocaleString()} pts behind @{cleanName(ahead.userName)}
+                  {(ahead.points - me.points).toLocaleString()} pts behind @{cleanName(ahead.userName)}
                 </div>
               )}
               {entries.length > 0 ? (
