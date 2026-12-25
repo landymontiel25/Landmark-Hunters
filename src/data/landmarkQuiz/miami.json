@@ -17082,15 +17082,15 @@
     },
     {
       "difficulty": 5,
-      "prompt": "The 1835 hurricane left the island under about how much water?",
+      "prompt": "For the 1846 rebuild of the lighthouse and keeper's dwelling, new bricks were sent from which state?",
       "choices": [
-        "One foot",
-        "Ten feet",
-        "Three feet",
-        "Twenty feet"
+        "Georgia",
+        "Virginia",
+        "New York",
+        "Massachusetts"
       ],
-      "answerIndex": 2,
-      "explanation": "The 1835 hurricane flooded the island under three feet of water.",
+      "answerIndex": 3,
+      "explanation": "New bricks for rebuilding the lighthouse and keeper's dwelling in 1846 were sent from Massachusetts.",
       "source": "https://en.wikipedia.org/wiki/Cape_Florida_Light"
     },
     {
@@ -21899,7 +21899,7 @@
     },
     {
       "difficulty": 10,
-      "prompt": "Charles T. Fuchs moved his bakery to South Miami in 1934 from which town?",
+      "prompt": "In 1913, Charles T. Fuchs founded his bakery in which Florida town?",
       "choices": [
         "Key West",
         "Naples",
@@ -21907,7 +21907,7 @@
         "Fort Lauderdale"
       ],
       "answerIndex": 2,
-      "explanation": "Fuchs founded his bakery in Homestead in 1913 and moved it to South Miami in 1934.",
+      "explanation": "Fuchs founded his bakery in Homestead in 1913, then moved it to South Miami in 1934.",
       "source": "https://www.library.miami.edu/ohp-south-miami-parks.html"
     }
   ],
