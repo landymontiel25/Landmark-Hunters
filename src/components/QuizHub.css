@@ -1,0 +1,178 @@
+/* "Test your knowledge" (QuizHub.jsx; owner, 2026-12-24). A section on the
+   page, not a card (docs/design-language.md section 5, no boxes inside
+   boxes): the section heading (20 / 26, 700), the meta line under it, a
+   surface search pill, then rows divided by hairlines. Each row: a 44 pt
+   thumbnail (10 pt corners), the name (16 / 22, 600) and where it is
+   (13 / 18), at least 44 pt tall. Black on white, white on black: no gold,
+   the screen's main action isn't this (section 3). */
+.quiz-hub {
+  margin: 28px 0 20px;
+  text-align: left;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  color: var(--nl-text, #0a0a0a);
+}
+
+.quiz-hub-title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--nl-text, #0a0a0a);
+}
+
+.quiz-hub-sub {
+  margin: 2px 0 12px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--nl-text, #0a0a0a);
+}
+
+.quiz-hub-search {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  margin: 0 0 4px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--nl-surface, #f5f5f5);
+  color: var(--nl-text, #0a0a0a);
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.quiz-hub-search::placeholder {
+  color: var(--nl-text, #0a0a0a);
+  opacity: 0.6;
+}
+
+.quiz-hub-search:focus-visible {
+  outline: 2px solid var(--nl-text, #0a0a0a);
+  outline-offset: 2px;
+}
+
+.quiz-hub-empty {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.quiz-hub-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quiz-hub-list li + li {
+  border-top: 1px solid var(--nl-line, #ebebeb);
+}
+
+.quiz-hub-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: var(--nl-text, #0a0a0a);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 200ms ease;
+}
+
+.quiz-hub-row:active {
+  opacity: 0.6;
+  transition-duration: 90ms;
+}
+
+.quiz-hub-row:focus-visible {
+  outline: 2px solid var(--nl-text, #0a0a0a);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+.quiz-hub-row .landmark-thumb,
+.quiz-hub-row .landmark-thumb-wrap {
+  flex-shrink: 0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.quiz-hub-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.quiz-hub-name {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  overflow-wrap: break-word;
+}
+
+.quiz-hub-where {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+}
+
+.quiz-hub-chevron {
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Show all: the secondary button (section 10), page color with a hairline. */
+.quiz-hub-more {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 20px;
+  border: 1px solid var(--nl-line, #ebebeb);
+  border-radius: 999px;
+  background: var(--nl-bg, #ffffff);
+  color: var(--nl-text, #0a0a0a);
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 220ms ease-out;
+}
+
+.quiz-hub-more:active {
+  transform: scale(0.97);
+  transition-duration: 90ms;
+}
+
+.quiz-hub-more:focus-visible {
+  outline: 2px solid var(--nl-text, #0a0a0a);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quiz-hub-row,
+  .quiz-hub-more {
+    transition: none;
+  }
+  .quiz-hub-more:active {
+    transform: none;
+  }
+}

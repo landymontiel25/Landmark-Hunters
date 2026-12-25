@@ -1642,6 +1642,21 @@ html[data-theme] body .route-step .card.it-stop .it-stop-actions {
   flex-wrap: wrap;
   gap: 8px;
 }
+/* Take quiz directly under Directions (owner, 2026-12-24): the two stack in
+   one column; with no quiz the column is just Directions, no gap. Rows line
+   up at the top so Check in and Info keep their own height. */
+html[data-theme] body .route-step .card.it-stop .it-stop-actions {
+  align-items: flex-start;
+}
+html[data-theme] body .route-step .card.it-stop .it-stop-dir {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+}
+html[data-theme] body .route-step .card.it-stop .it-stop-dir .btn {
+  width: 100%;
+}
 html[data-theme] body .route-step .card.it-stop .it-stop-actions .btn {
   flex: 1 1 auto;
   min-height: 44px;
