@@ -335,7 +335,7 @@ describe('LandmarkQuizButton', () => {
         <LandmarkQuizButton landmark={LANDMARK} regionId="miami" />
       </div>
     );
-    click(buttonNamed('Play trivia for Wynwood Walls'));
+    click(buttonNamed('Take quiz for Wynwood Walls'));
     expect(document.querySelector('[role="dialog"][aria-label="Wynwood Walls trivia"]')).toBeTruthy();
     expect(getByText('Question 1 of 10')).toBeTruthy();
     // Taps inside the quiz don't reach the card either.
