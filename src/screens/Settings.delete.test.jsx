@@ -7,7 +7,12 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let container;
+// Unmounted after each test so nothing Settings starts (like the resend
+// wait's tick) keeps running after jsdom is gone.
+let roots = [];
 afterEach(() => {
+  act(() => roots.forEach((r) => r.unmount()));
+  roots = [];
   container?.remove();
   document.body.innerHTML = '';
   vi.resetModules();
@@ -63,6 +68,7 @@ async function renderSettings({
   container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
+  roots.push(root);
   await act(async () => {
     root.render(
       <MemoryRouter initialEntries={['/settings']}>

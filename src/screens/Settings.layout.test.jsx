@@ -4,11 +4,19 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { NOTIFICATION_TYPES, NOTIFICATION_TYPE_IDS } from '../lib/alerts';
+import { clearCooldowns } from '../lib/resendCooldown';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let container;
+// Every root this file mounts. Unmounted after each test so nothing (like the
+// resend cooldown's once-a-second tick) keeps running after jsdom is gone.
+let roots = [];
 afterEach(() => {
+  act(() => roots.forEach((r) => r.unmount()));
+  roots = [];
+  // The reset-link test saves a resend wait; drop it so later renders don't tick.
+  clearCooldowns();
   container?.remove();
   document.body.innerHTML = '';
   vi.resetModules();
@@ -74,8 +82,10 @@ async function renderSettings({ signOutEverywhere = vi.fn(async () => {}), chang
   const { default: Settings } = await import('./Settings.jsx');
   container = document.createElement('div');
   document.body.appendChild(container);
+  const root = createRoot(container);
+  roots.push(root);
   await act(async () => {
-    createRoot(container).render(
+    root.render(
       <MemoryRouter initialEntries={['/settings']}>
         <Routes>
           <Route path="/settings" element={<Settings />} />
