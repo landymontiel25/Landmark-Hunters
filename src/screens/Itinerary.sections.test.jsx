@@ -69,6 +69,12 @@ async function render(entry = '/itinerary') {
   );
   return container;
 }
+// The page's text outside "Test your knowledge", which lists Vizcaya's quiz.
+const outsideQuizzes = (el) => {
+  const copy = el.cloneNode(true);
+  copy.querySelectorAll('.quiz-hub').forEach((n) => n.remove());
+  return copy.textContent;
+};
 const tab = (el, label) => [...el.querySelectorAll('[role="tab"]')].find((b) => b.textContent.includes(label));
 
 describe('Itinerary sub-tabs', () => {
@@ -77,7 +83,7 @@ describe('Itinerary sub-tabs', () => {
     expect([...el.querySelectorAll('[role="tab"]')].map((b) => b.textContent)).toEqual(['Current', 'Past', 'Favorites (2)']);
     expect(tab(el, 'Current').getAttribute('aria-selected')).toBe('true');
     expect(tab(el, 'Favorites').textContent).toContain('(2)');
-    expect(el.textContent).not.toContain('Vizcaya');
+    expect(outsideQuizzes(el)).not.toContain('Vizcaya');
 
     await act(async () => tab(el, 'Favorites').click());
     expect(tab(el, 'Favorites').getAttribute('aria-selected')).toBe('true');
@@ -94,7 +100,7 @@ describe('Itinerary sub-tabs', () => {
 
     await act(async () => tab(el, 'Past').click());
     expect(tab(el, 'Past').getAttribute('aria-selected')).toBe('true');
-    expect(el.textContent).not.toContain('Vizcaya');
+    expect(outsideQuizzes(el)).not.toContain('Vizcaya');
   });
 
   it('arriving from the /favorites redirect opens Favorites', async () => {
@@ -134,5 +140,34 @@ describe('Itinerary sub-tabs', () => {
     const sub = [...el.querySelectorAll('p.screen-subtitle')].find((p) => p.textContent.includes('planned'));
     expect(sub.textContent).toBe(text);
     expect(sub.textContent).not.toContain('—');
+  });
+});
+
+// "Test your knowledge" (owner, 2026-12-24): every landmark quiz at the
+// bottom of the Current/Past list, with or without itineraries.
+describe('Itinerary overview quizzes', () => {
+  const hub = (el) => el.querySelector('section.quiz-hub');
+
+  it('shows the section on the empty tab', async () => {
+    const el = await render();
+    expect(el.textContent).toContain('No itineraries yet');
+    expect(hub(el).querySelector('h2').textContent).toBe('Test your knowledge');
+    expect(hub(el).textContent).toContain('Prepare for your journey');
+  });
+
+  it('sits below the itineraries, last in the overview', async () => {
+    localStorage.setItem('landmarkhunters.trip.v1', JSON.stringify({ itineraryNames: { miami: 'Miami weekend' } }));
+    const el = await render();
+    expect(el.textContent).toContain('Miami weekend');
+    const section = hub(el);
+    expect(section.textContent).toContain('Test your knowledge');
+    expect(section.textContent).toContain('Prepare for your journey');
+    const card = [...el.querySelectorAll('.itin-city-card')].pop();
+    expect(card.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('is not on the Favorites sub-tab', async () => {
+    const el = await render({ pathname: '/itinerary', state: { section: 'favorites' } });
+    expect(hub(el)).toBeNull();
   });
 });

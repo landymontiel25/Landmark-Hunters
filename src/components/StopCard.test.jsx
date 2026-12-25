@@ -13,6 +13,10 @@ vi.mock('../lib/landmarkRatings', () => ({ loadLandmarkRatings: (...a) => load(.
 vi.mock('../lib/GeoContext', () => ({ useGeo: () => ({ coords: null }) }));
 // Layout only: the GPS gate (on since 2026-11-23) is tested in checkinRules.test.js.
 vi.mock('../lib/checkinRules', async (orig) => ({ ...(await orig()), checkinBlockReason: () => null }));
+// Take quiz opens LandmarkQuiz: signed out, no saves.
+vi.mock('../lib/AuthContext', () => ({ useAuth: () => ({ user: null, isGuest: false, firebaseEnabled: false }) }));
+vi.mock('../lib/landmarkQuizApi.js', () => ({ submitLandmarkQuiz: vi.fn(), fetchLandmarkQuizBest: vi.fn(async () => null) }));
+vi.mock('../lib/leaderboard', () => ({ getUserStats: vi.fn(async () => null) }));
 
 let container;
 afterEach(() => {
@@ -226,5 +230,45 @@ describe('StopCard Show more order, icons and the add list (owner, 2026-11-19)',
     const { el } = await render(STOP, { onRemove: undefined });
     await act(async () => el.querySelector('.it-stop-more').click());
     expect(el.querySelector('.it-stop-remove')).toBeNull();
+  });
+});
+
+// Take quiz directly under Directions (owner, 2026-12-24), only for a place
+// with a landmark quiz; its tap opens the quiz and nothing else on the card.
+describe('StopCard Take quiz under Directions', () => {
+  const QUIZ_STOP = { ...STOP, id: 'venetian-pool', name: 'Venetian Pool' };
+  const quizButton = (el) => el.querySelector('.it-stop-dir button[aria-haspopup="dialog"]');
+
+  it('sits right under Directions for a quiz landmark and opens its quiz alone', async () => {
+    const onOpen = vi.fn();
+    const { el } = await render(QUIZ_STOP, { onOpen });
+    const dir = el.querySelector('.it-stop-actions > .it-stop-dir');
+    const kids = [...dir.children];
+    expect(kids).toHaveLength(2);
+    expect(kids[0].textContent).toBe('Directions');
+    expect(kids[1]).toBe(quizButton(el));
+    expect(kids[1].textContent).toBe('Take quiz');
+    expect(kids[1].getAttribute('aria-label')).toBe('Take quiz for Venetian Pool');
+    await act(async () => kids[1].click());
+    expect(document.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toMatch(/Venetian Pool/);
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it("a catalog place saved into another city's trip quizzes by its landmarkId", async () => {
+    const { el } = await render({ ...QUIZ_STOP, id: 'lm:miami:venetian-pool', landmarkId: 'venetian-pool', external: true, fromRegion: 'miami' });
+    expect(quizButton(el).textContent).toBe('Take quiz');
+    await act(async () => quizButton(el).click());
+    expect(document.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toMatch(/Venetian Pool/);
+  });
+
+  it('a web place with no catalog landmark has no Take quiz', async () => {
+    const { el } = await render({ ...QUIZ_STOP, id: 'venetian-pool', external: true });
+    expect(quizButton(el)).toBeNull();
+  });
+
+  it('renders nothing extra for a place with no quiz', async () => {
+    const { el } = await render();
+    expect(quizButton(el)).toBeNull();
+    expect([...el.querySelector('.it-stop-dir').children].map((b) => b.textContent)).toEqual(['Directions']);
   });
 });

@@ -1,0 +1,121 @@
+// @vitest-environment jsdom
+// "Test your knowledge" (owner, 2026-12-24): every landmark quiz, searchable,
+// a row opens its quiz; with an itinerary's ids, only its quizzed landmarks.
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { createRoot } from 'react-dom/client';
+import { act } from 'react';
+import { TRIVIA_LANDMARK_IDS } from '../data/landmarkQuiz/index.js';
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+vi.mock('../lib/landmarkQuizApi.js', () => ({ submitLandmarkQuiz: vi.fn(), fetchLandmarkQuizBest: vi.fn(async () => null) }));
+vi.mock('../lib/AuthContext', () => ({ useAuth: () => ({ user: null, isGuest: false, firebaseEnabled: false }) }));
+vi.mock('../lib/leaderboard', () => ({ getUserStats: vi.fn(async () => null) }));
+// A quiz whose landmark the catalog doesn't know (hide one) gets no row.
+const hidden = vi.hoisted(() => new Set());
+vi.mock('../data/regions', async (orig) => {
+  const real = await orig();
+  return { ...real, getLandmark: (r, id) => (hidden.has(id) ? null : real.getLandmark(r, id)) };
+});
+// No photo lookups in a list test.
+vi.mock('./LandmarkThumb', () => ({ default: ({ landmark }) => <span className="thumb-stub" data-id={landmark.id} /> }));
+
+import QuizHub from './QuizHub';
+
+let container;
+let root;
+afterEach(() => {
+  act(() => root?.unmount());
+  container?.remove();
+  container = root = null;
+});
+
+async function render(props = {}) {
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+  await act(async () => root.render(<QuizHub {...props} />));
+  return container;
+}
+const rows = (el) => [...el.querySelectorAll('.quiz-hub-row')];
+const names = (el) => rows(el).map((r) => r.querySelector('.quiz-hub-name').textContent);
+const button = (el, text) => [...el.querySelectorAll('button')].find((b) => b.textContent.trim().startsWith(text));
+async function type(input, value) {
+  const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+  await act(async () => {
+    set.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
+describe('QuizHub', () => {
+  it('heads the section and lists every landmark quiz behind Show all', async () => {
+    const el = await render();
+    expect(el.querySelector('h2').textContent).toBe('Test your knowledge');
+    expect(el.textContent).toContain('Prepare for your journey');
+    expect(rows(el)).toHaveLength(5);
+    await act(async () => button(el, 'Show all').click());
+    expect(rows(el)).toHaveLength(TRIVIA_LANDMARK_IDS.length);
+    expect(TRIVIA_LANDMARK_IDS.length).toBeGreaterThan(0);
+    // Each row: a thumbnail, the name, and where it is.
+    const venetian = rows(el).find((r) => r.textContent.includes('Venetian Pool'));
+    expect(venetian.querySelector('.thumb-stub').dataset.id).toBe('venetian-pool');
+    expect(venetian.querySelector('.quiz-hub-where').textContent).toBe('Coral Gables · Miami');
+    expect(el.textContent).not.toContain('\u2014');
+  });
+
+  it('search filters by landmark name and by city', async () => {
+    const el = await render();
+    const input = el.querySelector('input[type="search"]');
+    await type(input, 'venetian');
+    expect(names(el)).toEqual(['Venetian Pool']);
+    // Accents fold: "perez" finds Pérez Art Museum Miami.
+    await type(input, 'perez');
+    expect(names(el)).toEqual(['Pérez Art Museum Miami']);
+    await type(input, 'miami');
+    expect(rows(el)).toHaveLength(TRIVIA_LANDMARK_IDS.length);
+    await type(input, 'zzzz');
+    expect(rows(el)).toHaveLength(0);
+    expect(el.textContent).toContain('No quiz matches');
+  });
+
+  it('pressing a row opens that landmark quiz', async () => {
+    const el = await render();
+    await type(el.querySelector('input[type="search"]'), 'venetian');
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    await act(async () => rows(el)[0].click());
+    const dialog = document.querySelector('[role="dialog"]');
+    expect(dialog).not.toBeNull();
+    expect(dialog.getAttribute('aria-label')).toMatch(/Venetian Pool/);
+  });
+
+  it('with an id list shows only those with a quiz, and nothing when none has one', async () => {
+    const el = await render({ landmarkIds: ['venetian-pool', 'not-a-quiz', 'wynwood-walls'] });
+    expect(names(el).sort()).toEqual(['Venetian Pool', 'Wynwood Walls']);
+    // Two rows: no search, no Show all.
+    expect(el.querySelector('input[type="search"]')).toBeNull();
+    expect(button(el, 'Show all')).toBeUndefined();
+    act(() => root.unmount());
+    container.remove();
+
+    const none = await render({ landmarkIds: ['not-a-quiz', 'also-not'] });
+    expect(none.innerHTML).toBe('');
+    act(() => root.unmount());
+    container.remove();
+
+    const empty = await render({ landmarkIds: [] });
+    expect(empty.innerHTML).toBe('');
+  });
+});
+
+describe('QuizHub catalog check', () => {
+  afterEach(() => hidden.clear());
+
+  it('drops a quiz whose landmark is missing from the catalog', async () => {
+    hidden.add('venetian-pool');
+    const el = await render();
+    await act(async () => button(el, 'Show all').click());
+    expect(rows(el)).toHaveLength(TRIVIA_LANDMARK_IDS.length - 1);
+    expect(names(el)).not.toContain('Venetian Pool');
+  });
+});

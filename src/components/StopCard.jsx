@@ -2,6 +2,8 @@ import { useId, useState } from 'react';
 import CheckInButton from './CheckInButton';
 import DirectionsButton from './DirectionsButton';
 import LandmarkThumb from './LandmarkThumb';
+import LandmarkQuizButton from './LandmarkQuizButton';
+import { quizRegionOf, stopLandmarkId } from '../lib/quizHub';
 import RatingsSection from './ratings/RatingsSection';
 import { LandmarkGoogleRatingLine } from './ratings/GoogleRatingLine';
 import { costLine, descriptionLine, timeLine } from '../lib/stopCard';
@@ -22,6 +24,9 @@ import { safeHref } from '../lib/safeHref';
 // "Mission:" when it has one (the Abacos, owner 2026-11-16), the place's
 // Google reviews (loaded only when you open it; each lookup is billed), and
 // Remove from trip.
+// "Take quiz" sits directly under Directions when the place has a quiz
+// (LandmarkQuizButton, which renders nothing otherwise, so no gap; owner,
+// 2026-12-24). Its tap stops there and never opens the place.
 
 // Google's line under the name (GoogleRatingLine: the rating with its review
 // count and Google's credit, a placeholder while it loads, or nothing when
@@ -41,6 +46,10 @@ export default function StopCard({ stop, visited, photo, onOpen, onDirectionsInA
   const panelId = useId();
   const time = timeLine(stop);
   const bullets = factBullets(stop, { min: 3, max: 5 });
+  // The quiz goes by the catalog landmark (a cross-city stop's landmarkId),
+  // graded in the quiz's own region.
+  const quizId = stopLandmarkId(stop);
+  const quizLandmark = stop.external && !stop.landmarkId ? null : quizId === stop.id ? stop : { ...stop, id: quizId };
   const toggle = () => {
     setOpen((o) => !o);
     setOpened(true);
@@ -61,9 +70,12 @@ export default function StopCard({ stop, visited, photo, onOpen, onDirectionsInA
       </div>
       <p className="it-stop-desc">{descriptionLine(stop)}</p>
       <div className="it-stop-actions">
-        <DirectionsButton place={stop} name={stop.name} lat={stop.lat} lng={stop.lng} className="btn btn-ghost btn-sm" onInApp={onDirectionsInApp}>
-          Directions
-        </DirectionsButton>
+        <div className="it-stop-dir">
+          <DirectionsButton place={stop} name={stop.name} lat={stop.lat} lng={stop.lng} className="btn btn-ghost btn-sm" onInApp={onDirectionsInApp}>
+            Directions
+          </DirectionsButton>
+          {quizLandmark && <LandmarkQuizButton landmark={quizLandmark} regionId={quizRegionOf(quizLandmark.id) ?? stop.regionId ?? stop.region} className="btn btn-ghost btn-sm it-stop-quiz" />}
+        </div>
         {!stop.external && checkIn && <CheckInButton landmark={stop} plain {...checkIn} />}
         {/* Opens the place's full page (owner, 2026-11-19). */}
         <button type="button" className="btn btn-ghost btn-sm it-stop-info" onClick={onOpen} aria-label={`Info for ${stop.name}`}>
