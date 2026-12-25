@@ -25,7 +25,7 @@ the PR that finishes it.
   placed against everyone else's CURRENT points (nothing stores the board
   as it was). movement = rankBefore - rank. Overall rankBefore takes your
   own entry back out of count(points > before) when the run paid.
-- **Best effort:** any failure, or reads over 2.5 s, gives null and the
+- **Best effort:** any failure, or reads over 1.5 s, gives null and the
   screen shows nothing there. No entry of your own for the period also
   gives null.
 - **Left to do:** check on a phone, light and dark, for a friends board and

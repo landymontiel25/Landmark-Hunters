@@ -21,9 +21,9 @@ const isCount = (n) => Number.isInteger(n) && n >= 0;
 const plural = (n, one, many) => `${fmt(n)} ${n === 1 ? one : many}`;
 
 // "Up 2 places this quiz, +63 points." / "Down 1 place this quiz, ..." /
-// "Same place, +0 points."
+// "Same place, no new points."
 function movementLine(movement, pointsGained) {
-  const gained = `+${plural(Math.max(0, pointsGained), 'point', 'points')}`;
+  const gained = pointsGained > 0 ? `+${plural(pointsGained, 'point', 'points')}` : 'no new points';
   if (movement > 0) return `Up ${plural(movement, 'place', 'places')} this quiz, ${gained}.`;
   if (movement < 0) return `Down ${plural(-movement, 'place', 'places')} this quiz, ${gained}.`;
   return `Same place, ${gained}.`;
@@ -40,12 +40,15 @@ function usable(s) {
 
 const neighbor = (r) => (r && typeof r.name === 'string' && isCount(r.rank) && isCount(r.points) ? r : null);
 
-function Row({ rank, name, points, you = false }) {
+// points is left off your own row: the Total points line above also counts
+// the streak day a quiz closes right after it, so a second number for you
+// here could disagree with it on screen.
+function Row({ rank, name, points = null, you = false }) {
   return (
     <li className={`qs-row${you ? ' is-you' : ''}`} aria-current={you ? 'true' : undefined}>
       <span className="qs-rank">#{fmt(rank)}</span>
       <span className="qs-name">{name}</span>
-      <span className="qs-points">{plural(points, 'pt', 'pts')}</span>
+      {points != null && <span className="qs-points">{plural(points, 'pt', 'pts')}</span>}
     </li>
   );
 }
@@ -67,7 +70,7 @@ export default function QuizStandings({ standings, onLeave }) {
         <p className="qs-sub">Among friends {when}</p>
         <ol className="qs-rows">
           {above && <Row {...above} />}
-          <Row rank={s.rank} name="You" points={s.points} you />
+          <Row rank={s.rank} name="You" you />
           {below && <Row {...below} />}
         </ol>
         <p className="qs-move">{move}</p>

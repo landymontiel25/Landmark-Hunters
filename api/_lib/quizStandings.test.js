@@ -124,6 +124,33 @@ describe('quizStandings overall (no friend has an entry)', () => {
     });
   });
 
+  it('the count queries are period ==, periodKey ==, points >, ordered by points descending (the existing index)', async () => {
+    const db = fakeDb({ ...entry('me', 200), ...entry('a', 500) });
+    const shapes = [];
+    // Records each query's chain of calls up to count().
+    const record = (q, chain) => ({
+      where: (...a) => record(q.where(...a), [...chain, ['where', ...a]]),
+      orderBy: (...a) => record(q.orderBy(...a), [...chain, ['orderBy', ...a]]),
+      count: () => {
+        shapes.push(chain);
+        return q.count();
+      },
+    });
+    const realCollection = db.collection;
+    db.collection = (name) => {
+      const c = realCollection(name);
+      return name === 'leaderboard_entries' ? { ...c, where: (...a) => record(c.where(...a), [['where', ...a]]) } : c;
+    };
+    const out = await quizStandings(db, 'me', { delta: 120, dayId: DAY });
+    expect(out).toMatchObject({ scope: 'overall', rank: 2, rankBefore: 2, total: 2 });
+    const base = [['where', 'period', '==', 'weekly'], ['where', 'periodKey', '==', KEYS.weekly]];
+    expect(shapes).toEqual([
+      [...base, ['where', 'points', '>', 200], ['orderBy', 'points', 'desc']],
+      [...base, ['where', 'points', '>', 80], ['orderBy', 'points', 'desc']],
+      base,
+    ]);
+  });
+
   it('no friends at all, a run that paid nothing: movement 0', async () => {
     const db = fakeDb({ ...entry('me', 50), ...entry('a', 50), ...entry('b', 70) });
     const out = await quizStandings(db, 'me', { delta: 0, dayId: DAY });

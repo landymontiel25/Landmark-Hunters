@@ -58,8 +58,10 @@ describe('QuizStandings among friends', () => {
     render(<QuizStandings standings={FRIENDS} />);
     expect(container.querySelector('.qs-label').textContent).toBe('Your standing');
     expect(container.querySelector('.qs-sub').textContent).toBe('Among friends this week');
-    expect(rows().map((r) => r.textContent)).toEqual(['#1ann1,500 pts', '#2You1,240 pts', '#3bob1,200 pts']);
+    expect(rows().map((r) => r.textContent)).toEqual(['#1ann1,500 pts', '#2You', '#3bob1,200 pts']);
     expect(rows()[1].classList.contains('is-you')).toBe(true);
+    // No points on your own row: Total points above is the one number for you.
+    expect(rows()[1].querySelector('.qs-points')).toBeNull();
     expect(rows()[1].getAttribute('aria-current')).toBe('true');
     expect(container.querySelector('.qs-move').textContent).toBe('Up 2 places this quiz, +63 points.');
     expect(container.querySelector('.qs-add')).toBeNull();
@@ -68,7 +70,7 @@ describe('QuizStandings among friends', () => {
   it('at the top there is no row above; the period word follows the response', () => {
     render(<QuizStandings standings={{ ...FRIENDS, period: 'monthly', rank: 1, above: null }} />);
     expect(container.querySelector('.qs-sub').textContent).toBe('Among friends this month');
-    expect(rows().map((r) => r.textContent)).toEqual(['#1You1,240 pts', '#3bob1,200 pts']);
+    expect(rows().map((r) => r.textContent)).toEqual(['#1You', '#3bob1,200 pts']);
   });
 });
 
@@ -111,8 +113,8 @@ describe('the movement line', () => {
     };
     expect(line(1, 1)).toBe('Up 1 place this quiz, +1 point.');
     expect(line(-1, 10)).toBe('Down 1 place this quiz, +10 points.');
-    expect(line(-3, 0)).toBe('Down 3 places this quiz, +0 points.');
-    expect(line(0, 0)).toBe('Same place, +0 points.');
+    expect(line(-3, 0)).toBe('Down 3 places this quiz, no new points.');
+    expect(line(0, 0)).toBe('Same place, no new points.');
     expect(line(0, 1200)).toBe('Same place, +1,200 points.');
   });
 });

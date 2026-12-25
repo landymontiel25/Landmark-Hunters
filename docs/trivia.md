@@ -136,7 +136,7 @@ opens that quiz directly).
   and how many places this run moved you; with no friend on that board,
   "You're #N of M" overall plus an "Add friends" button. "Before" is your
   points minus this run's delta against the others' current points. Null
-  (a guest, an error, a read over 2.5 s) shows nothing.
+  (a guest, an error, a read over 1.5 s) shows nothing.
 - **QuizHub** ("Test your knowledge", the Itinerary tab's full list): a
   "City" | "Landmarks" switch. Landmarks is the landmark quiz list; City
   is a row per city quiz this account may see. No city quiz to show: no

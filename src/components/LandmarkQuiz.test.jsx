@@ -324,7 +324,7 @@ describe('LandmarkQuiz', () => {
     await flush();
     expect(submitLandmarkQuiz.mock.calls[0][0].period).toBe('monthly');
     expect(document.querySelector('.lq-summary > [aria-live="polite"]').nextElementSibling.classList.contains('qs')).toBe(true);
-    expect([...document.querySelectorAll('.qs-row')].map((r) => r.textContent)).toEqual(['#1ann900 pts', '#2You540 pts', '#3bob520 pts']);
+    expect([...document.querySelectorAll('.qs-row')].map((r) => r.textContent)).toEqual(['#1ann900 pts', '#2You', '#3bob520 pts']);
     expect(getByText('Up 1 place this quiz, +40 points.')).toBeTruthy();
   });
 

@@ -26,7 +26,7 @@ import { periodKeys, dateFromDayId } from './leaderboardPoints.js';
 // null, and the quiz's answer goes out without standings.
 
 export const STANDINGS_PERIODS = ['weekly', 'monthly', 'yearly'];
-export const STANDINGS_TIMEOUT_MS = 2500;
+export const STANDINGS_TIMEOUT_MS = 1500;
 
 // A period from a request body: one of the three, else weekly (a bad value
 // never fails the quiz save; it only picks which board the standing is on).
@@ -90,9 +90,13 @@ async function readStandings(db, uid, { delta, dayId, period }) {
 
   const onBoard = entries.where('period', '==', period).where('periodKey', '==', key);
   const count = async (q) => num((await q.count().get()).data()?.count);
+  // Ordered by points descending so the one composite index there is
+  // (period ASC, periodKey ASC, points DESC) serves the range; without the
+  // orderBy the range runs ascending and needs an index that doesn't exist.
+  const higherThan = (p) => onBoard.where('points', '>', p).orderBy('points', 'desc');
   const [higher, higherBefore, total] = await Promise.all([
-    count(onBoard.where('points', '>', points)),
-    count(onBoard.where('points', '>', pointsBefore)),
+    count(higherThan(points)),
+    count(higherThan(pointsBefore)),
     count(onBoard),
   ]);
   const rank = higher + 1;
