@@ -9,18 +9,21 @@ import { paidRunsLeft, paidRunsUsed } from './landmarkQuizScoring.js';
 // it (api/_lib/landmarkQuiz.js) and pays each of this account's first 3
 // completions there its score, then 0 (owner, 2026-12-25). answers: 10
 // entries, each 0-3 or null.
-// Resolves { score, best, delta, paidRuns, paidRunsLeft } (the last two
-// null if the server didn't send them); throws an Error with .status (0 when the
+// period: the board for the standing (useMyPoints' Week / Month / Year id,
+// weekly | monthly | yearly), so it matches the Total points on screen.
+// Resolves { score, best, delta, paidRuns, paidRunsLeft, standings }
+// (paidRuns and paidRunsLeft null if the server didn't send them; standings
+// is the server's quizStandings.js object or null); throws an Error with .status (0 when the
 // request never got an answer), .code (the server's, e.g. app-check-failed:
 // the security check, not a sign-in; friendlyError.js) and .userMessage.
-export async function submitLandmarkQuiz({ regionId, landmarkId, answers }) {
+export async function submitLandmarkQuiz({ regionId, landmarkId, answers, period }) {
   let r = null;
   let data = null;
   try {
     r = await fetch(`${API_BASE}/api/landmark-quiz`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
-      body: JSON.stringify({ regionId, landmarkId, answers }),
+      body: JSON.stringify({ regionId, landmarkId, answers, ...(period ? { period } : {}) }),
     });
     data = await r.json().catch(() => null);
   } catch {
@@ -41,6 +44,7 @@ export async function submitLandmarkQuiz({ regionId, landmarkId, answers }) {
     delta: Number(data.delta) || 0,
     paidRuns: count(data.paidRuns),
     paidRunsLeft: count(data.paidRunsLeft),
+    standings: data.standings && typeof data.standings === 'object' ? data.standings : null,
   };
 }
 

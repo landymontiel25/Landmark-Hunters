@@ -127,6 +127,21 @@ opens that quiz directly).
   earned" (the server's `delta`) and "Total points this week" (or month or
   year: `useMyPoints`, the same live leaderboard entry the header's trophy
   chip shows, so the two never disagree). Guests see "Sign in to earn points".
+  Under the points, "Your standing" (`src/components/QuizStandings.jsx`,
+  2026-12-25, the landmark quiz too): the completing answer (and the
+  landmark quiz's save) sends `period` (useMyPoints' Week / Month / Year)
+  and gets back `standings` from `api/_lib/quizStandings.js`, read after the
+  paying transaction: your rank among friends with an entry for that period
+  (the Profile Friends board's rule), the friend just above and just below,
+  and how many places this run moved you; with no friend on that board,
+  "You're #N of M" overall plus an "Add friends" button. "Before" is your
+  points before the run (city quiz: read in the paying transaction and kept
+  on the round as `standingsBase`) against the others' current points. When
+  the streak day the quiz secured pays right after, the screen asks
+  `POST /api/trivia-answer { standingsFor: roundId }` for standings
+  recounted from that base ("+42 points with today's streak" when the sums
+  match). Null (a guest, an error, a read over 1.5 s, a failed refresh)
+  shows nothing.
 - **QuizHub** ("Test your knowledge", the Itinerary tab's full list): a
   "City" | "Landmarks" switch. Landmarks is the landmark quiz list; City
   is a row per city quiz this account may see. No city quiz to show: no

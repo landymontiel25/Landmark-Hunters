@@ -1,0 +1,106 @@
+/* "Your standing" on a quiz's results (QuizStandings.jsx). Quiet base
+   (docs/design-language.md): a label, a line, then a hairline list on the
+   page, no box around it. Gold-soft only on your own row (your progress).
+   Numbers in tabular figures so the ranks and points line up. */
+
+.qs {
+  margin: 28px 0 0;
+}
+
+.qs-label {
+  margin: 0;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.qs-sub,
+.qs-overall,
+.qs-move {
+  margin: 4px 0 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.qs-overall {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.qs-move {
+  margin-top: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.qs-rows {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qs-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-top: 1px solid var(--nl-line, #ebebeb);
+  font-size: 15px;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.qs-row:last-child {
+  border-bottom: 1px solid var(--nl-line, #ebebeb);
+}
+
+/* Your row: gold-soft fill with the hairlines kept, so the list reads as one. */
+.qs-row.is-you {
+  background: var(--nl-gold-soft, rgba(201, 151, 26, 0.12));
+  font-weight: 600;
+}
+
+.qs-rank {
+  font-weight: 600;
+}
+
+.qs-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qs-points {
+  text-align: right;
+}
+
+/* Secondary pill button (design language part: hairline, page color). */
+.qs-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 0 22px;
+  border: 1px solid var(--nl-line, #ebebeb);
+  border-radius: 999px;
+  background: var(--nl-bg, #ffffff);
+  color: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+.qs-add:active {
+  transform: scale(0.96);
+  transition-duration: 90ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qs-add:active {
+    transform: none;
+  }
+}

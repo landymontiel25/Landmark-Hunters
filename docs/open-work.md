@@ -3,6 +3,47 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Quiz results: standings among friends (2026-12-25, NOT verified on a phone)
+
+- **What:** both quiz results screens (landmark quiz overlay, city quiz)
+  show "Your standing" under the points (`src/components/QuizStandings.jsx`).
+  The server reads it after the paying transaction commits
+  (`api/_lib/quizStandings.js`) and returns it as `standings` from
+  `POST /api/landmark-quiz` and the completing `POST /api/trivia-answer`
+  (not for guests). The app sends `period` (useMyPoints' Week / Month /
+  Year) so it is on the same board as "Total points"; anything else is
+  treated as weekly, never a failed save.
+- **Friends:** you plus friends (your `friend_edges`) with an entry for the
+  period, competition rank like Profile's Friends board; a friend with no
+  `users` doc is left out like Profile's list. Neighbors are the friend just
+  above and just below you (you sort first among ties). Names: live
+  username, else the edge's friendName, else the board name; never an email.
+- **Overall:** used when no friend has an entry for the period (a board of
+  just you says nothing). Count aggregations on the existing
+  period + periodKey + points index: rank = count(points > yours) + 1.
+- **"Before":** landmark quiz, your points minus this run's server delta;
+  city quiz, your entry read inside the paying transaction and kept on the
+  round (`trivia_rounds.standingsBase = { period, periodKey, pointsBefore,
+  delta }`). Either way placed against everyone else's CURRENT points
+  (nothing stores the board as it was).
+- **Streak day refresh (city quiz):** the streak day a city quiz secures
+  pays +20 (close-solo-streak-day) right after, so the first standings
+  were behind Total points (live proof, 2026-12-25). When that call pays,
+  the app asks `POST /api/trivia-answer { standingsFor: roundId }` (your
+  own finished round only) for standings recounted from the stored base,
+  and shows "with today's streak" only when quiz delta + the streak's
+  pointsAwarded (+ milestone) equals pointsGained, else "since this quiz
+  started". Loading or a failed refresh hides the standings. The landmark
+  quiz closes no streak day, so it has no refresh. movement = rankBefore - rank. Overall rankBefore takes your
+  own entry back out of count(points > before) when the run paid.
+- **Best effort:** any failure, or reads over 1.5 s, gives null and the
+  screen shows nothing there. No entry of your own for the period also
+  gives null.
+- **Left to do:** check on a phone, light and dark, for a friends board and
+  an overall one, and that Add friends closes the landmark quiz and opens
+  Profile's Friends screen. Confirm in production logs that the count
+  queries use the existing index (no missing-index error).
+
 ## City quiz prompt on arrival: in the app only, no closed-app notification yet (2026-12-25, NOT verified on a phone)
 
 - **What:** arriving in a city with a city quiz shows "You're in <City>.

@@ -32,7 +32,7 @@ function dateFromDayId(dayId) {
   return m ? new Date(Number(m[1]), Number(m[2]), Number(m[3])) : new Date();
 }
 
-export { periodKeys };
+export { periodKeys, dateFromDayId };
 
 // A display name from a client (or a doc a client once wrote) ends up on the
 // public leaderboard: only a short non-empty string is kept, anything else

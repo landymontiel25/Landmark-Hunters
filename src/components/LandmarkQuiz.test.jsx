@@ -29,6 +29,7 @@ vi.mock('../lib/leaderboard', () => ({
 }));
 
 import LandmarkQuiz from './LandmarkQuiz';
+import { setPointsPeriod } from '../lib/useMyPoints';
 import LandmarkQuizButton from './LandmarkQuizButton';
 
 const LANDMARK = { id: 'wynwood-walls', name: 'Wynwood Walls', regionId: 'miami' };
@@ -343,13 +344,28 @@ describe('LandmarkQuiz', () => {
     expect(stat('Total points this week')).toBe('500');
   });
 
+  // The server's standings (quizStandings.js) right under the points.
+  it('shows the server\'s standing among friends under the points, on the period sent', async () => {
+    setPointsPeriod('monthly');
+    const standings = { period: 'monthly', scope: 'friends', rank: 2, rankBefore: 3, total: 3, movement: 1, pointsGained: 40, points: 540, pointsBefore: 500, above: { name: 'ann', points: 900, rank: 1 }, below: { name: 'bob', points: 520, rank: 3 } };
+    submitLandmarkQuiz.mockResolvedValue({ score: 40, best: 40, delta: 40, standings });
+    render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
+    playThrough(RIGHT);
+    expect(document.querySelector('.qs')).toBeNull();
+    await flush();
+    expect(submitLandmarkQuiz.mock.calls[0][0].period).toBe('monthly');
+    expect(document.querySelector('.lq-result').nextElementSibling.classList.contains('qs')).toBe(true);
+    expect([...document.querySelectorAll('.qs-row')].map((r) => r.textContent)).toEqual(['#1ann900 pts', '#2You', '#3bob520 pts']);
+    expect(getByText('Up 1 place this quiz, +40 points.')).toBeTruthy();
+  });
+
   it('runs all 10 with wrong taps, marking the right answer too', async () => {
     submitLandmarkQuiz.mockResolvedValue({ score: 0, best: 40, delta: 0 });
     render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
     playThrough(WRONG);
     expect(getByText('You scored 0 of 100')).toBeTruthy();
     expect(allByText(/^You picked: /)).toHaveLength(10);
-    expect(submitLandmarkQuiz).toHaveBeenCalledWith({ regionId: 'miami', landmarkId: 'wynwood-walls', answers: WRONG });
+    expect(submitLandmarkQuiz).toHaveBeenCalledWith({ regionId: 'miami', landmarkId: 'wynwood-walls', answers: WRONG, period: 'weekly' });
     await flush();
     expect(queryByText(/You've earned points on this quiz/)).toBeNull();
     expect(getByText('No points this time.')).toBeTruthy();

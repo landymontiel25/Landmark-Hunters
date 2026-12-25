@@ -6,6 +6,7 @@ import { adminDb } from './firebaseAdmin.js';
 import { FieldValue } from 'firebase-admin/firestore';
 import { cleanUserName, leaderboardPointWrites } from './leaderboardPoints.js';
 import { withCors } from './cors.js';
+import { quizStandings, standingsPeriod } from './quizStandings.js';
 import { userDayKey } from './streakClock.js';
 import { buildTriviaRegionIndex, TRIVIA_REGION_FILES, TRIVIA_QUESTION_COUNT, TRIVIA_CHOICE_COUNT } from '../../src/data/landmarkQuiz/build.js';
 import { canonicalRegionId } from '../../src/data/regions.js';
@@ -149,8 +150,13 @@ async function handler(req, res) {
     const db = adminDb();
     const userSnap = await db.collection('users').doc(account.uid).get();
     const user = userSnap.exists ? userSnap.data() : null;
-    const out = await recordLandmarkQuiz(db, account.uid, user?.displayName || user?.username, canonicalRegionId(regionId), landmarkId, answers, await userDayKey(db, account.uid));
-    res.status(200).json({ ok: true, score: out.score, best: out.best, delta: out.delta, paidRuns: out.paidRuns, paidRunsLeft: out.paidRunsLeft });
+    const dayId = await userDayKey(db, account.uid);
+    const out = await recordLandmarkQuiz(db, account.uid, user?.displayName || user?.username, canonicalRegionId(regionId), landmarkId, answers, dayId);
+    // Where the run left you (quizStandings.js), on the board the app's Total
+    // points shows (the body's period, else weekly). Best effort: null when
+    // it can't be read in time, and the score still goes out.
+    const standings = await quizStandings(db, account.uid, { delta: out.delta, dayId, period: standingsPeriod(req.body?.period) });
+    res.status(200).json({ ok: true, score: out.score, best: out.best, delta: out.delta, paidRuns: out.paidRuns, paidRunsLeft: out.paidRunsLeft, standings });
   } catch (e) {
     console.error('[landmark-quiz] failed', e);
     res.status(500).json({ error: 'Could not record your quiz.' });
