@@ -3,23 +3,7 @@
   "title": "Park City Quiz",
   "questions": [
     {
-      "id": "pc-01",
-      "difficulty": 1,
-      "landmarkId": "egyptian-theatre-park-city",
-      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Egyptian_Theatre_(2024)-L1004366.jpg?width=1200",
-      "question": "The Egyptian Theatre on Main Street opened on which holiday in 1926?",
-      "options": [
-        "New Year's Day",
-        "Independence Day",
-        "Christmas Day",
-        "Thanksgiving Day"
-      ],
-      "fact": "The Egyptian Theatre on Park City's Main Street opened on Christmas Day, December 25, 1926.",
-      "source": "https://en.wikipedia.org/wiki/Egyptian_Theatre,_Park_City"
-    },
-    {
       "id": "pc-02",
-      "difficulty": 1,
       "landmarkId": "utah-olympic-park",
       "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Utah%20Olympic%20Park%20%2839134317800%29.jpg?width=1200",
       "question": "Utah Olympic Park was a venue of the Olympic Winter Games held in which year?",
@@ -33,8 +17,133 @@
       "source": "https://en.wikipedia.org/wiki/Utah_Olympic_Park"
     },
     {
+      "id": "pc-01",
+      "landmarkId": "egyptian-theatre-park-city",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Egyptian_Theatre_(2024)-L1004366.jpg?width=1200",
+      "question": "The Egyptian Theatre on Main Street opened on which holiday in 1926?",
+      "options": [
+        "New Year's Day",
+        "Independence Day",
+        "Christmas Day",
+        "Thanksgiving Day"
+      ],
+      "fact": "The Egyptian Theatre on Park City's Main Street opened on Christmas Day, December 25, 1926.",
+      "source": "https://en.wikipedia.org/wiki/Egyptian_Theatre,_Park_City"
+    },
+    {
+      "id": "pc-031",
+      "landmarkId": "town-lift-plaza",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Town_Lift,_Park_City_2017.jpg?width=1200",
+      "question": "Where does the Town Lift start?",
+      "options": [
+        "At Canyons Village",
+        "At Utah Olympic Park",
+        "At the bottom of Main Street",
+        "At Jordanelle Reservoir"
+      ],
+      "fact": "The Park City ski guide describes the Town Lift as a chairlift up the mountain that starts at the bottom of Main Street.",
+      "source": "https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf"
+    },
+    {
+      "id": "pc-032",
+      "landmarkId": "historic-main-street-park-city",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/2019_Park_City,_Utah_01.jpg?width=1200",
+      "question": "Park City's Historic Main Street grew up as the main street of a town that mined what?",
+      "options": [
+        "Silver",
+        "Coal",
+        "Copper",
+        "Uranium"
+      ],
+      "fact": "Historic Main Street is Park City's old silver-mining main street, now lined with restaurants, bars, galleries and shops, per the Park City ski guide.",
+      "source": "https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf"
+    },
+    {
+      "id": "pc-033",
+      "landmarkId": "mcpolin-farm",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/McPolin_Farmstead_Park_City_Utah.jpeg?width=1200",
+      "question": "What color is the barn at McPolin Farm, at the entrance to Park City?",
+      "options": [
+        "Red",
+        "Black",
+        "Green",
+        "White"
+      ],
+      "fact": "McPolin Farm is a white barn and early-1900s farmstead at the entrance to Park City, per the Park City ski guide.",
+      "source": "https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf"
+    },
+    {
+      "id": "pc-034",
+      "landmarkId": "grand-summit-hotel-canyons",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Grandsummit.jpg?width=1200",
+      "question": "Where is the Grand Summit Hotel?",
+      "options": [
+        "On Historic Main Street",
+        "In Canyons Village, at the base of the ski slopes",
+        "At Utah Olympic Park",
+        "Beside Jordanelle Reservoir"
+      ],
+      "fact": "Grand Summit Hotel sits in Canyons Village at the base of the Park City Mountain ski slopes.",
+      "source": "https://rockymountaingetaways.com/lodging/grand-summit-hotel/"
+    },
+    {
+      "id": "pc-035",
+      "landmarkId": "park-city-museum",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Park_City_Museum_in_Park_City_Utah.JPG?width=1200",
+      "question": "The Park City Museum on Main Street is inside which old building?",
+      "options": [
+        "An old railroad depot",
+        "A former church",
+        "The town's 1885 City Hall",
+        "The first ski lodge"
+      ],
+      "fact": "Park City Museum is the town's history museum, inside the 1885 City Hall on Main Street, per the Park City ski guide.",
+      "source": "https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf"
+    },
+    {
+      "id": "pc-036",
+      "landmarkId": "quicksilver-gondola-park-city",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Quicksilver_Gondola_Angle.jpg?width=1200",
+      "question": "What does the Quicksilver Gondola connect?",
+      "options": [
+        "Main Street and Utah Olympic Park",
+        "The Park City and Canyons sides of the ski resort",
+        "Canyons Village and Jordanelle Reservoir",
+        "Park City and Salt Lake City"
+      ],
+      "fact": "Quicksilver Gondola carries skiers between the Park City and Canyons sides of the resort, per the Park City ski guide.",
+      "source": "https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf"
+    },
+    {
+      "id": "pc-037",
+      "landmarkId": "homerun-park-city",
+      "image": "https://images.unsplash.com/photo-1696115736040-cf5c23c373f1?w=1200&q=80&fm=jpg&fit=max",
+      "question": "What kind of ski run is Homerun?",
+      "options": [
+        "A double black expert run",
+        "A terrain park with jumps",
+        "A cross-country ski track",
+        "A green (easiest) run"
+      ],
+      "fact": "Homerun is a green run that ends at the Mountain Village base, per the Park City ski guide.",
+      "source": "https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf"
+    },
+    {
+      "id": "pc-038",
+      "landmarkId": "ski-beach-canyons",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Ski_Beach.JPG?width=1200",
+      "question": "Despite its name, Ski Beach is not by the water. What is it?",
+      "options": [
+        "A gathering spot at the Canyons Village base, with seats facing the slope",
+        "A sandy beach on Jordanelle Reservoir",
+        "A heated pool on Main Street",
+        "A tanning deck at the top of the Town Lift"
+      ],
+      "fact": "Ski Beach is a gathering spot at the Canyons Village base with seats facing the slope, per the Park City winter city guide.",
+      "source": "https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf"
+    },
+    {
       "id": "pc-03",
-      "difficulty": 1,
       "landmarkId": "washington-school-house",
       "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Washington_School_Park_City_Utah.jpeg?width=1200",
       "question": "The Washington School House was built as a school. What is it now?",
@@ -49,7 +158,6 @@
     },
     {
       "id": "pc-04",
-      "difficulty": 1,
       "landmarkId": "grand-summit-hotel-canyons",
       "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Grandsummit.jpg?width=1200",
       "question": "Which of these does the Grand Summit Hotel at Canyons Village have outdoors?",
@@ -64,7 +172,6 @@
     },
     {
       "id": "pc-05",
-      "difficulty": 1,
       "landmarkId": "park-city-museum",
       "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Park_City_Museum_in_Park_City_Utah.JPG?width=1200",
       "question": "What's in the basement of the old City Hall that houses the Park City Museum?",
@@ -78,8 +185,119 @@
       "source": "https://www.pcscarts.org/blog/museums-in-park-city-summit-county"
     },
     {
+      "id": "pc-039",
+      "landmarkId": "high-west-saloon",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/HighWestSkiers.jpg?width=1200",
+      "question": "High West Saloon on Park Avenue pours its own house what?",
+      "options": [
+        "Whiskeys",
+        "Sakes",
+        "Craft sodas",
+        "Kombuchas"
+      ],
+      "fact": "High West Saloon on Park Avenue pours house whiskeys, cocktails and flights with mountain food for guests 21 and over.",
+      "source": "https://www.movingutah.com/local/wasatch-back/park-city/restaurants/"
+    },
+    {
+      "id": "pc-040",
+      "landmarkId": "first-time-lift-park-city",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/First_Time_Lift_Park_City_July_26_2016_by_Don_Ramey_Logan.jpg?width=1200",
+      "question": "Who is First Time Lift at the Mountain Village base meant for?",
+      "options": [
+        "Expert skiers only",
+        "Ski racers in training",
+        "Ski jumpers",
+        "First-timers and beginners"
+      ],
+      "fact": "First Time Lift is for first-timers and beginners and serves Turtle Trail, per the Park City ski guide.",
+      "source": "https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf"
+    },
+    {
+      "id": "pc-041",
+      "landmarkId": "utah-olympic-park",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Utah%20Olympic%20Park%20%2839134317800%29.jpg?width=1200",
+      "question": "Which ski museum is at Utah Olympic Park?",
+      "options": [
+        "The Jim McConkey Ski Museum",
+        "The Alf Engen Ski Museum",
+        "The Town Lift Ski Museum",
+        "The Silver King Ski Museum"
+      ],
+      "fact": "Utah Olympic Park houses the Alf Engen Ski Museum and the Eccles Salt Lake 2002 Olympic Winter Games Museum inside the Joe Quinney Winter Sports Center.",
+      "source": "https://en.wikipedia.org/wiki/Utah_Olympic_Park"
+    },
+    {
+      "id": "pc-042",
+      "landmarkId": "canyons-village-park-city",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Canyons_Resort_Park_City_6.jpg?width=1200",
+      "question": "What links the lower parking area at Canyons Village to the Forum?",
+      "options": [
+        "The Town Lift",
+        "The Quicksilver Gondola",
+        "The Skyway gondola",
+        "A tunnel under State Route 224"
+      ],
+      "fact": "Canyons Village can be reached by car or on the Park City bus, with the Skyway gondola linking the lower parking area to the Forum, per the Park City ski guide.",
+      "source": "https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf"
+    },
+    {
+      "id": "pc-043",
+      "landmarkId": "jordanelle-state-park-hailstone",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Southwest_across_Jordanelle_Reservoir_in_Hailstone_Recreation_Area%2C_Jun_17.jpg?width=1200",
+      "question": "Jordanelle State Park sits on the shores of Jordanelle Reservoir, above which valley?",
+      "options": [
+        "Death Valley",
+        "The Salt Lake Valley",
+        "Monument Valley",
+        "The Heber Valley"
+      ],
+      "fact": "Jordanelle State Park sits on the shores of Jordanelle Reservoir, above the Heber Valley.",
+      "source": "https://stateparks.utah.gov/parks/jordanelle/"
+    },
+    {
+      "id": "pc-12",
+      "landmarkId": "historic-main-street-park-city",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/2019_Park_City,_Utah_01.jpg?width=1200",
+      "question": "Swede Alley and China Bridge, near Historic Main Street, are named for whom?",
+      "options": [
+        "The town's founders",
+        "The railroad builders",
+        "Park City's early mine workers",
+        "Park City's sister cities"
+      ],
+      "fact": "Swede Alley and China Bridge, near Historic Main Street, are named for Park City's early mine workers.",
+      "source": "https://www.visitutah.com/articles/artistic-attractions-of-park-city"
+    },
+    {
+      "id": "pc-044",
+      "landmarkId": "egyptian-theatre-park-city",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Egyptian_Theatre_(2024)-L1004366.jpg?width=1200",
+      "question": "What connects the Egyptian Theatre to its studios across the road?",
+      "options": [
+        "A tunnel under Main Street",
+        "A sky bridge",
+        "A small cable car",
+        "A covered wooden walkway"
+      ],
+      "fact": "A tunnel under Main Street connects the Egyptian Theatre to its studios across the road, per the Park City winter city guide.",
+      "source": "https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf"
+    },
+    {
+      "id": "pc-045",
+      "landmarkId": "high-west-saloon",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/HighWestSkiers.jpg?width=1200",
+      "question": "What does High West Distillery & Saloon light outside on cold nights?",
+      "options": [
+        "Fireworks",
+        "A fire",
+        "A laser show",
+        "Ice lanterns"
+      ],
+      "fact": "High West Distillery & Saloon lights a fire outside on cold nights, per the Park City winter city guide.",
+      "source": "https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf"
+    },
+    {
       "id": "pc-06",
-      "difficulty": 2,
       "landmarkId": "egyptian-theatre-park-city",
       "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Egyptian_Theatre_(2024)-L1004366.jpg?width=1200",
       "question": "The Banksy on the Egyptian Theatre's north wall, behind bulletproof glass, shows what?",
@@ -94,7 +312,6 @@
     },
     {
       "id": "pc-07",
-      "difficulty": 2,
       "landmarkId": "canyons-village-park-city",
       "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Canyons_Resort_Park_City_6.jpg?width=1200",
       "question": "The Orange Bubble Express chairlift, installed at Canyons in 2010, has what?",
@@ -108,23 +325,7 @@
       "source": "https://en.wikipedia.org/wiki/Canyons_Village_at_Park_City"
     },
     {
-      "id": "pc-08",
-      "difficulty": 2,
-      "landmarkId": "high-west-saloon",
-      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/HighWestSkiers.jpg?width=1200",
-      "question": "High West Saloon sits next to the Town Lift at the bottom of which ski run?",
-      "options": [
-        "Homerun",
-        "Payday",
-        "Bonanza",
-        "Quittin' Time"
-      ],
-      "fact": "High West Saloon sits at the bottom of the Quittin' Time ski run next to the Town Lift.",
-      "source": "https://highwest.com/pages/about-us"
-    },
-    {
       "id": "pc-09",
-      "difficulty": 2,
       "landmarkId": "town-lift-plaza",
       "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Town_Lift,_Park_City_2017.jpg?width=1200",
       "question": "How were the Town Lift's 32 towers set in place?",
@@ -139,7 +340,6 @@
     },
     {
       "id": "pc-10",
-      "difficulty": 2,
       "landmarkId": "mcconkeys-bowl-park-city",
       "image": "https://live.staticflickr.com/3408/3312231927_29349de088_b.jpg",
       "question": "Jim McConkey, the namesake of McConkey's Bowl, did what when the resort opened in 1963?",
@@ -153,8 +353,91 @@
       "source": "https://www.parkcitymountain.com/blog/park-city-1993-2003.aspx"
     },
     {
+      "id": "pc-046",
+      "landmarkId": "the-hirsch-goldener-hirsch",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Silver_Lake_Village_and_Goldener_Hirsch_-_Park_City_-_Utah_(52706903728).jpg?width=1200",
+      "question": "The Hirsch, the restaurant inside Goldener Hirsch, is on Royal Street in which area?",
+      "options": [
+        "Canyons Village",
+        "Historic Main Street",
+        "Deer Valley",
+        "Kimball Junction"
+      ],
+      "fact": "The Hirsch is the restaurant inside Goldener Hirsch on Royal Street in Deer Valley.",
+      "source": "https://auberge.com/goldener-hirsch/dine/"
+    },
+    {
+      "id": "pc-047",
+      "landmarkId": "first-time-lift-park-city",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/First_Time_Lift_Park_City_July_26_2016_by_Don_Ramey_Logan.jpg?width=1200",
+      "question": "Which beginner run does First Time Lift serve?",
+      "options": [
+        "Turtle Trail",
+        "Blueslip Bowl",
+        "Tycoon",
+        "McConkey's Bowl"
+      ],
+      "fact": "First Time Lift is for first-timers and beginners and serves Turtle Trail, per the Park City ski guide.",
+      "source": "https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf"
+    },
+    {
+      "id": "pc-048",
+      "landmarkId": "mcpolin-farm",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/McPolin_Farmstead_Park_City_Utah.jpeg?width=1200",
+      "question": "McPolin Farmstead sits on the west side of which highway at the edge of Park City?",
+      "options": [
+        "Interstate 15",
+        "Highway 89",
+        "Interstate 70",
+        "Highway 224"
+      ],
+      "fact": "McPolin Farmstead lies on the northern edge of Park City, on the west side of Highway 224.",
+      "source": "https://en.wikipedia.org/wiki/McPolin_Farmstead"
+    },
+    {
+      "id": "pc-049",
+      "landmarkId": "utah-olympic-park",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Utah%20Olympic%20Park%20%2839134317800%29.jpg?width=1200",
+      "question": "Besides the bobsled track, what else can visitors ride at Utah Olympic Park?",
+      "options": [
+        "The Town Lift",
+        "The Quicksilver Gondola",
+        "A zip line",
+        "The Orange Bubble Express"
+      ],
+      "fact": "Visitors to Utah Olympic Park can ride the bobsled track, see freestyle shows, visit the museums and ride the zip line.",
+      "source": "https://www.thetravel.com/things-to-do-in-park-city-complete-guide/"
+    },
+    {
+      "id": "pc-050",
+      "landmarkId": "blueslip-bowl-park-city",
+      "image": "https://live.staticflickr.com/7040/6783146422_493ce6f96e_b.jpg",
+      "question": "How did Blueslip Bowl get its name?",
+      "options": [
+        "From the blue ice that forms on its slopes",
+        "From the blue slips that fired workers caught skiing it while it was off limits",
+        "From a blue mining cart that slid into it",
+        "From the blue flags that mark its gate"
+      ],
+      "fact": "Blueslip Bowl takes its name from the blue slips that ended the jobs of employees caught skiing the bowl while it was off limits.",
+      "source": "https://www.parkrecord.com/2016/01/13/how-ski-runs-at-treasure-mountains-now-park-city-were-named/"
+    },
+    {
+      "id": "pc-08",
+      "landmarkId": "high-west-saloon",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/HighWestSkiers.jpg?width=1200",
+      "question": "High West Saloon sits next to the Town Lift at the bottom of which ski run?",
+      "options": [
+        "Homerun",
+        "Payday",
+        "Bonanza",
+        "Quittin' Time"
+      ],
+      "fact": "High West Saloon sits at the bottom of the Quittin' Time ski run next to the Town Lift.",
+      "source": "https://highwest.com/pages/about-us"
+    },
+    {
       "id": "pc-11",
-      "difficulty": 2,
       "landmarkId": "egyptian-theatre-park-city",
       "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Egyptian_Theatre_(2024)-L1004366.jpg?width=1200",
       "question": "The Egyptian Theatre's Egyptian designs were chosen after which 1922 discovery?",
@@ -168,23 +451,147 @@
       "source": "https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf"
     },
     {
-      "id": "pc-12",
-      "difficulty": 2,
-      "landmarkId": "historic-main-street-park-city",
-      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/2019_Park_City,_Utah_01.jpg?width=1200",
-      "question": "Swede Alley and China Bridge, near Historic Main Street, are named for whom?",
+      "id": "pc-051",
+      "landmarkId": "canyons-village-park-city",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Canyons_Resort_Park_City_6.jpg?width=1200",
+      "question": "About how far is Canyons Village from Main Street in Park City?",
       "options": [
-        "The town's founders",
-        "The railroad builders",
-        "Park City's early mine workers",
-        "Park City's sister cities"
+        "About half a mile",
+        "About 40 miles",
+        "About four miles",
+        "About 100 miles"
       ],
-      "fact": "Swede Alley and China Bridge, near Historic Main Street, are named for Park City's early mine workers.",
+      "fact": "Canyons Village sits about four miles from Main Street in Park City, along State Route 224.",
+      "source": "https://en.wikipedia.org/wiki/Canyons_Village_at_Park_City"
+    },
+    {
+      "id": "pc-052",
+      "landmarkId": "town-lift-plaza",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Town_Lift,_Park_City_2017.jpg?width=1200",
+      "question": "Hikers and cyclists ride the Town Lift into which mountain range?",
+      "options": [
+        "The Wasatch Range",
+        "The Sierra Nevada",
+        "The Appalachians",
+        "The Cascade Range"
+      ],
+      "fact": "Hikers and cyclists ride the Town Lift from Town Lift Plaza into the Wasatch Range.",
+      "source": "https://casago.com/park-city/things-to-do/town-lift-plaza/"
+    },
+    {
+      "id": "pc-053",
+      "landmarkId": "jordanelle-state-park-hailstone",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Southwest_across_Jordanelle_Reservoir_in_Hailstone_Recreation_Area%2C_Jun_17.jpg?width=1200",
+      "question": "Which river feeds Jordanelle Reservoir?",
+      "options": [
+        "The Colorado River",
+        "The Snake River",
+        "The Rio Grande",
+        "The Provo River"
+      ],
+      "fact": "Jordanelle Reservoir is fed by the Provo River and supplies water to Wasatch, Utah and Salt Lake counties.",
+      "source": "https://stateparks.utah.gov/parks/jordanelle/"
+    },
+    {
+      "id": "pc-17",
+      "landmarkId": "washington-school-house",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Washington_School_Park_City_Utah.jpeg?width=1200",
+      "question": "Who is the Washington School House, built as a school in 1889, named for?",
+      "options": [
+        "Booker T. Washington",
+        "George Washington",
+        "Washington Irving",
+        "The state of Washington"
+      ],
+      "fact": "The Washington School House in Park City was built as a school in 1889 and named for George Washington.",
+      "source": "https://washingtonschoolhouse.com/"
+    },
+    {
+      "id": "pc-054",
+      "landmarkId": "park-city-museum",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Park_City_Museum_in_Park_City_Utah.JPG?width=1200",
+      "question": "Which refurbished vehicle from 1926 is on display at the Park City Museum?",
+      "options": [
+        "A fire engine",
+        "A jet plane",
+        "A snowmobile",
+        "A space capsule"
+      ],
+      "fact": "The Park City Museum displays a refurbished 1926 fire engine.",
       "source": "https://www.visitutah.com/articles/artistic-attractions-of-park-city"
     },
     {
+      "id": "pc-055",
+      "landmarkId": "grand-summit-hotel-canyons",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Grandsummit.jpg?width=1200",
+      "question": "Which restaurant is inside the Grand Summit Hotel?",
+      "options": [
+        "High West Saloon",
+        "The Hirsch",
+        "Riverhorse on Main",
+        "The Farm"
+      ],
+      "fact": "Grand Summit Hotel houses restaurants called The Farm, Red Tail Grill and First Tracks Cafe.",
+      "source": "https://www.skiutah.com/members/grand-summit-hotel/"
+    },
+    {
+      "id": "pc-056",
+      "landmarkId": "homerun-park-city",
+      "image": "https://images.unsplash.com/photo-1696115736040-cf5c23c373f1?w=1200&q=80&fm=jpg&fit=max",
+      "question": "Where does the Homerun ski run end?",
+      "options": [
+        "At Canyons Village",
+        "At the Mountain Village base",
+        "At Utah Olympic Park",
+        "At Jordanelle Reservoir"
+      ],
+      "fact": "Homerun is a green run that ends at the Mountain Village base, per the Park City ski guide.",
+      "source": "https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf"
+    },
+    {
+      "id": "pc-28",
+      "landmarkId": "first-time-lift-park-city",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/First_Time_Lift_Park_City_July_26_2016_by_Don_Ramey_Logan.jpg?width=1200",
+      "question": "First Time Lift is a detachable chairlift. How many riders does each chair seat?",
+      "options": [
+        "1",
+        "2",
+        "4",
+        "8"
+      ],
+      "fact": "First Time Lift is a Doppelmayr detachable quad chairlift built in 2004.",
+      "source": "https://www.skiresort.com/en/ski-resort/park-city/test-result/lifts-cable-cars/"
+    },
+    {
+      "id": "pc-057",
+      "landmarkId": "canyons-village-park-city",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Canyons_Resort_Park_City_6.jpg?width=1200",
+      "question": "What is the name of the plaza at Canyons Village, with shops, rentals and restaurants?",
+      "options": [
+        "The Forum",
+        "The Colosseum",
+        "Times Square",
+        "The Piazza"
+      ],
+      "fact": "Canyons Village holds the Forum plaza, the Grand Summit Hotel, shops, rentals and restaurants, per the Park City ski guide.",
+      "source": "https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf"
+    },
+    {
+      "id": "pc-058",
+      "landmarkId": "town-lift-plaza",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Town_Lift,_Park_City_2017.jpg?width=1200",
+      "question": "Starting in 1901, what did buckets on the Silver King tramway beside the Town Lift carry down the hill?",
+      "options": [
+        "Skiers",
+        "Silver ore",
+        "Mail",
+        "Fresh snow"
+      ],
+      "fact": "From 1901, buckets on the Silver King tramway cables beside the Town Lift carried silver ore down the hill, per the Park City winter city guide.",
+      "source": "https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf"
+    },
+    {
       "id": "pc-13",
-      "difficulty": 3,
       "landmarkId": "park-city-museum",
       "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Park_City_Museum_in_Park_City_Utah.JPG?width=1200",
       "question": "In February 2026, the Park City Museum became an affiliate of which institution?",
@@ -199,22 +606,20 @@
     },
     {
       "id": "pc-14",
-      "difficulty": 3,
       "landmarkId": "ski-beach-canyons",
       "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Ski_Beach.JPG?width=1200",
       "question": "Ski Beach at Canyons Village holds the base of which chairlift?",
       "options": [
-        "Sunrise",
+        "Town Lift",
         "Orange Bubble Express",
-        "Saddleback Express",
-        "Dreamcatcher"
+        "Quicksilver Gondola",
+        "First Time Lift"
       ],
       "fact": "Ski Beach holds the base of the Orange Bubble Express and the terrace of The Farm restaurant, per the Park City winter city guide.",
       "source": "https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf"
     },
     {
       "id": "pc-15",
-      "difficulty": 3,
       "landmarkId": "jordanelle-state-park-hailstone",
       "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Southwest_across_Jordanelle_Reservoir_in_Hailstone_Recreation_Area%2C_Jun_17.jpg?width=1200",
       "question": "Building Jordanelle Dam, from 1987 to 1993, put which towns under water?",
@@ -229,7 +634,6 @@
     },
     {
       "id": "pc-16",
-      "difficulty": 3,
       "landmarkId": "bogan-boarding-house",
       "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Bogan_Boarding_House_Park_City_Utah.jpeg?width=1200",
       "question": "The Bogan Boarding House went up after a 1901 bill ended what?",
@@ -243,214 +647,340 @@
       "source": "https://en.wikipedia.org/wiki/Bogan_Boarding_House"
     },
     {
-      "id": "pc-17",
-      "difficulty": 3,
-      "landmarkId": "washington-school-house",
-      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Washington_School_Park_City_Utah.jpeg?width=1200",
-      "question": "The Washington School, now on the National Register of Historic Places, dates to which year?",
+      "id": "pc-059",
+      "landmarkId": "historic-main-street-park-city",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/2019_Park_City,_Utah_01.jpg?width=1200",
+      "question": "The buildings of the Park City Main Street Historic District all went up after what event in 1898?",
       "options": [
-        "1879",
-        "1889",
-        "1898",
-        "1912"
+        "A flood",
+        "An earthquake",
+        "A volcanic eruption",
+        "A fire"
       ],
-      "fact": "The Washington School dates to 1889 and is on the National Register of Historic Places.",
-      "source": "https://npgallery.nps.gov/AssetDetail/NRIS/78002699"
+      "fact": "The buildings of the Park City Main Street Historic District all went up after the fire of June 19, 1898.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Main_Street_Historic_District"
+    },
+    {
+      "id": "pc-060",
+      "landmarkId": "high-west-saloon",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/HighWestSkiers.jpg?width=1200",
+      "question": "Where is High West's whiskey distilled?",
+      "options": [
+        "At the Park Avenue saloon",
+        "In Kentucky",
+        "In Wanship",
+        "In Scotland"
+      ],
+      "fact": "High West's whiskey is distilled in Wanship, not at the Park Avenue saloon in Park City.",
+      "source": "https://www.movingutah.com/local/wasatch-back/park-city/restaurants/"
+    },
+    {
+      "id": "pc-061",
+      "landmarkId": "mcconkeys-bowl-park-city",
+      "image": "https://live.staticflickr.com/3408/3312231927_29349de088_b.jpg",
+      "question": "What kind of terrain is McConkey's Bowl?",
+      "options": [
+        "A beginner learning area",
+        "A terrain park with rails",
+        "A cross-country ski loop",
+        "An advanced bowl"
+      ],
+      "fact": "McConkey's Bowl is an advanced bowl off the top of McConkey's Express, per the Park City ski guide.",
+      "source": "https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf"
+    },
+    {
+      "id": "pc-062",
+      "landmarkId": "quicksilver-gondola-park-city",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Quicksilver_Gondola_Angle.jpg?width=1200",
+      "question": "The Quicksilver Gondola joined the Park City and Canyons sides into one resort in which year?",
+      "options": [
+        "1963",
+        "1985",
+        "2015",
+        "2002"
+      ],
+      "fact": "Quicksilver Gondola joined the Park City and Canyons sides into one resort in 2015, per the Park City ski guide.",
+      "source": "https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf"
     },
     {
       "id": "pc-18",
-      "difficulty": 3,
       "landmarkId": "canyons-village-park-city",
       "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Canyons_Resort_Park_City_6.jpg?width=1200",
-      "question": "Canyons Village's Cabriolet lift served it for nearly three decades. When did it make its final run?",
+      "question": "Which old Canyons Village lift made its final run in March 2026, after nearly three decades?",
       "options": [
-        "March 2026",
-        "March 2021",
-        "April 2015",
-        "December 2010"
+        "The Town Lift",
+        "The Cabriolet",
+        "The Quicksilver Gondola",
+        "First Time Lift"
       ],
       "fact": "Canyons Village was served for nearly three decades by the Cabriolet lift, which made its final run in March 2026.",
       "source": "https://townlift.com/2026/03/last-call-for-the-cabriolet/"
     },
     {
       "id": "pc-19",
-      "difficulty": 3,
       "landmarkId": "utah-olympic-park",
-      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Utah%20Olympic%20Park%20%2840235368574%29.jpg?width=1200",
-      "question": "Utah Olympic Park's bobsled and luge track was completed in which year?",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Utah%20Olympic%20Park%20%2839134317800%29.jpg?width=1200",
+      "question": "Which of these events did Utah Olympic Park host at the 2002 Winter Olympics?",
       "options": [
-        "1991",
-        "1994",
-        "1996",
-        "2000"
+        "Ski jumping",
+        "Figure skating",
+        "Ice hockey",
+        "Curling"
       ],
-      "fact": "The bobsled and luge track at Utah Olympic Park was completed on December 28, 1996.",
+      "fact": "In 2002, Utah Olympic Park hosted bobsleigh, skeleton, luge, ski jumping and Nordic combined events.",
       "source": "https://en.wikipedia.org/wiki/Utah_Olympic_Park"
     },
     {
-      "id": "pc-20",
-      "difficulty": 3,
-      "landmarkId": "town-lift-plaza",
-      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Town_Lift,_Park_City_2017.jpg?width=1200",
-      "question": "How many skiers per hour can the Town Lift carry?",
-      "options": [
-        "600",
-        "1,000",
-        "1,400",
-        "1,800"
-      ],
-      "fact": "The Town Lift carries 1,800 skiers per hour.",
-      "source": "https://www.skiresort.com/en/ski-resort/park-city/test-result/lifts-cable-cars/"
-    },
-    {
-      "id": "pc-21",
-      "difficulty": 4,
-      "landmarkId": "quicksilver-gondola-park-city",
-      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Quicksilver_Gondola_Angle.jpg?width=1200",
-      "question": "The Quicksilver Gondola links the Park City and Canyons sides. How many vertical feet does it rise?",
-      "options": [
-        "986 feet",
-        "1,686 feet",
-        "2,486 feet",
-        "3,286 feet"
-      ],
-      "fact": "Quicksilver Gondola rises 1,686 vertical feet over a length of 7,767 feet.",
-      "source": "https://en.wikipedia.org/wiki/Park_City_Mountain"
-    },
-    {
-      "id": "pc-22",
-      "difficulty": 4,
-      "landmarkId": "town-lift-plaza",
-      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Town_Lift,_Park_City_2017.jpg?width=1200",
-      "question": "The Town Lift is 6,665 feet long. How many vertical feet does it rise?",
-      "options": [
-        "1,232 feet",
-        "1,932 feet",
-        "2,632 feet",
-        "3,332 feet"
-      ],
-      "fact": "The Town Lift rises 1,232 vertical feet over a length of 6,665 feet.",
-      "source": "https://en.wikipedia.org/wiki/Park_City_Mountain"
-    },
-    {
-      "id": "pc-23",
-      "difficulty": 4,
-      "landmarkId": "town-lift-plaza",
-      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Town_Lift,_Park_City_2017.jpg?width=1200",
-      "question": "The Silver King tramway beside the Town Lift had 80 buckets. About how much rock did each one hold?",
-      "options": [
-        "100 pounds",
-        "400 pounds",
-        "800 pounds",
-        "2,000 pounds"
-      ],
-      "fact": "The Silver King tramway beside the Town Lift had 39 towers and 80 buckets, each holding about 800 pounds of rock, per the Park City winter city guide.",
-      "source": "https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf"
-    },
-    {
       "id": "pc-24",
-      "difficulty": 4,
       "landmarkId": "park-city-museum",
       "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Park_City_Museum_in_Park_City_Utah.JPG?width=1200",
-      "question": "The skier subway, a mine train you can sit in at the Park City Museum, carried skiers into the mountain during which years?",
+      "question": "At the Park City Museum you can sit in a real car from the Skier Subway. What was the Skier Subway?",
       "options": [
-        "1931 to 1936",
-        "1946 to 1952",
-        "1955 to 1960",
-        "1963 to 1969"
+        "A mine train that carried skiers into the mountain",
+        "An underground bus from Salt Lake City",
+        "A tunnel lined with ski shops",
+        "A gondola to Canyons Village"
       ],
       "fact": "Visitors to the Park City Museum can sit in a real car from the skier's subway, the mine train that carried skiers about 3 miles into the mountain from 1963 to 1969, per the Park City winter city guide.",
       "source": "https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf"
     },
     {
-      "id": "pc-25",
-      "difficulty": 4,
-      "landmarkId": "park-city-museum",
-      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Park_City_Museum_in_Park_City_Utah.JPG?width=1200",
-      "question": "After the skier subway ride, a mine elevator lifted skiers more than how many feet up to the snow?",
+      "id": "pc-063",
+      "landmarkId": "egyptian-theatre-park-city",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Egyptian_Theatre_(2024)-L1004366.jpg?width=1200",
+      "question": "What happened to the Dewey Theatre, which stood on the Egyptian Theatre's site?",
       "options": [
-        "1,700 feet",
-        "2,900 feet",
-        "3,600 feet",
-        "4,800 feet"
+        "It was flooded by a mountain stream",
+        "It was moved to Salt Lake City",
+        "It collapsed under a load of snow in 1916",
+        "It was turned into a ski lodge"
       ],
-      "fact": "After the mine train ride shown at the Park City Museum, a mine elevator lifted skiers more than 1,700 feet up to the snow, per the Park City winter city guide.",
-      "source": "https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf"
+      "fact": "The Egyptian Theatre stands where the Dewey Theatre collapsed under a load of snow in January 1916.",
+      "source": "https://en.wikipedia.org/wiki/Egyptian_Theatre,_Park_City"
+    },
+    {
+      "id": "pc-064",
+      "landmarkId": "town-lift-plaza",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Town_Lift,_Park_City_2017.jpg?width=1200",
+      "question": "In what year did the Town Lift first connect Main Street to the ski mountain?",
+      "options": [
+        "1926",
+        "1985",
+        "1898",
+        "2015"
+      ],
+      "fact": "In 1985, the Town Lift connected Park City's Main Street to the ski mountain.",
+      "source": "https://historicparkcityutah.com/history"
+    },
+    {
+      "id": "pc-065",
+      "landmarkId": "jordanelle-state-park-hailstone",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Southwest_across_Jordanelle_Reservoir_in_Hailstone_Recreation_Area%2C_Jun_17.jpg?width=1200",
+      "question": "Besides Hailstone, which of these is a recreation area of Jordanelle State Park?",
+      "options": [
+        "Arches",
+        "Antelope Island",
+        "Goblin Valley",
+        "Rock Cliff"
+      ],
+      "fact": "Hailstone is a recreation area of Jordanelle State Park, along with Rock Cliff and Ross Creek.",
+      "source": "https://stateparks.utah.gov/parks/jordanelle/"
+    },
+    {
+      "id": "pc-066",
+      "landmarkId": "the-hirsch-goldener-hirsch",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Silver_Lake_Village_and_Goldener_Hirsch_-_Park_City_-_Utah_(52706903728).jpg?width=1200",
+      "question": "The Hirsch's wine list is anchored by wines from which country?",
+      "options": [
+        "Chile",
+        "Austria",
+        "Australia",
+        "South Africa"
+      ],
+      "fact": "The Hirsch wine list is anchored by Austrian wines, joined by selections from Jura, Savoie and Alsace.",
+      "source": "https://auberge.com/goldener-hirsch/dine/"
+    },
+    {
+      "id": "pc-067",
+      "landmarkId": "blueslip-bowl-park-city",
+      "image": "https://live.staticflickr.com/7040/6783146422_493ce6f96e_b.jpg",
+      "question": "What rating does Blueslip Bowl in the McConkey's area carry?",
+      "options": [
+        "Double black (expert)",
+        "Green (easiest)",
+        "Blue (intermediate)",
+        "Beginner terrain park"
+      ],
+      "fact": "Blueslip Bowl is a double black expert bowl in the McConkey's area, per the Park City ski guide.",
+      "source": "https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf"
+    },
+    {
+      "id": "pc-068",
+      "landmarkId": "ski-beach-canyons",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Ski_Beach.JPG?width=1200",
+      "question": "Ski Beach was created in 2010 when Canyons moved the base terminal of which lift?",
+      "options": [
+        "The Town Lift",
+        "The Quicksilver Gondola",
+        "First Time Lift",
+        "The Red Pine Gondola"
+      ],
+      "fact": "Ski Beach was created in 2010 when Canyons moved the base terminal of the Red Pine Gondola to a new gathering area.",
+      "source": "https://en.wikipedia.org/wiki/Canyons_Village_at_Park_City"
+    },
+    {
+      "id": "pc-069",
+      "landmarkId": "quicksilver-gondola-park-city",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Quicksilver_Gondola_Angle.jpg?width=1200",
+      "question": "The Quicksilver Gondola climbs from the bottom of Silverlode to a point below the top of which mountain?",
+      "options": [
+        "Mount Timpanogos",
+        "Pikes Peak",
+        "Iron Mountain",
+        "Mount Rainier"
+      ],
+      "fact": "Quicksilver Gondola runs from the bottom of Silverlode to a point below the top of Iron Mountain.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Mountain"
     },
     {
       "id": "pc-26",
-      "difficulty": 4,
       "landmarkId": "high-west-saloon",
       "image": "https://commons.wikimedia.org/wiki/Special:FilePath/HighWestSkiers.jpg?width=1200",
-      "question": "High West Saloon occupies an old livery stable called what?",
+      "question": "High West Saloon occupies what kind of old building, called The National Garage?",
       "options": [
-        "The Silver King Stable",
-        "The National Garage",
-        "The Union Barn",
-        "The Miners Livery"
+        "A train station",
+        "A church",
+        "A mine office",
+        "A livery stable"
       ],
       "fact": "High West Saloon occupies an old livery stable called The National Garage and the 1907 Ellsworth J. Beggs house.",
       "source": "https://en.wikipedia.org/wiki/High_West_Distillery"
     },
     {
-      "id": "pc-27",
-      "difficulty": 4,
-      "landmarkId": "egyptian-theatre-park-city",
-      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Egyptian_Theatre_(2024)-L1004366.jpg?width=1200",
-      "question": "In 1963, the Egyptian Theatre was renamed what?",
-      "options": [
-        "The Silver King Theatre",
-        "The Treasure Mountain Theatre",
-        "The Miners Playhouse",
-        "The Silver Wheel Theatre"
-      ],
-      "fact": "The Egyptian Theatre was renamed the Silver Wheel Theatre in 1963.",
-      "source": "https://en.wikipedia.org/wiki/Egyptian_Theatre,_Park_City"
-    },
-    {
-      "id": "pc-28",
-      "difficulty": 5,
-      "landmarkId": "first-time-lift-park-city",
-      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/First_Time_Lift_Park_City_July_26_2016_by_Don_Ramey_Logan.jpg?width=1200",
-      "question": "First Time Lift, a Doppelmayr detachable quad chairlift, was built in which year?",
-      "options": [
-        "1988",
-        "1996",
-        "2004",
-        "2012"
-      ],
-      "fact": "First Time Lift is a Doppelmayr detachable quad chairlift built in 2004.",
-      "source": "https://www.skiresort.com/en/ski-resort/park-city/test-result/lifts-cable-cars/"
-    },
-    {
-      "id": "pc-29",
-      "difficulty": 5,
-      "landmarkId": "mcpolin-farm",
-      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/McPolin_Farmstead_Park_City_Utah.jpeg?width=1200",
-      "question": "About how big is the footprint of the White Barn at McPolin Farmstead?",
-      "options": [
-        "100 by 35 feet",
-        "60 by 20 feet",
-        "150 by 60 feet",
-        "220 by 80 feet"
-      ],
-      "fact": "The White Barn at McPolin Farmstead covers a footprint of about 100 by 35 feet.",
-      "source": "https://en.wikipedia.org/wiki/McPolin_Farmstead"
-    },
-    {
-      "id": "pc-30",
-      "difficulty": 5,
+      "id": "pc-070",
       "landmarkId": "historic-main-street-park-city",
       "image": "https://commons.wikimedia.org/wiki/Special:FilePath/2019_Park_City,_Utah_01.jpg?width=1200",
-      "question": "In what year was the Park City Main Street Historic District listed on the National Register of Historic Places?",
+      "question": "Which architectural styles show on the buildings of Historic Main Street?",
       "options": [
-        "1966",
-        "1979",
-        "1985",
-        "1998"
+        "Art Deco, Brutalist and Modernist",
+        "Queen Anne, Mission Revival and Victorian",
+        "Gothic, Romanesque and Baroque",
+        "Pueblo, Prairie and Bauhaus"
       ],
-      "fact": "The Park City Main Street Historic District was listed on the National Register of Historic Places on March 26, 1979.",
+      "fact": "Buildings along Park City's Historic Main Street show Queen Anne, Mission Revival and Victorian styles.",
       "source": "https://en.wikipedia.org/wiki/Park_City_Main_Street_Historic_District"
+    },
+    {
+      "id": "pc-071",
+      "landmarkId": "utah-olympic-park",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Utah%20Olympic%20Park%20%2839134317800%29.jpg?width=1200",
+      "question": "Before spring 2000, Utah Olympic Park was called what?",
+      "options": [
+        "Utah Winter Sports Park",
+        "Wolf Mountain",
+        "Park City West",
+        "Treasure Mountain Park"
+      ],
+      "fact": "The Utah Winter Sports Park took the name Utah Olympic Park in spring 2000.",
+      "source": "https://en.wikipedia.org/wiki/Utah_Olympic_Park"
+    },
+    {
+      "id": "pc-072",
+      "landmarkId": "homerun-park-city",
+      "image": "https://images.unsplash.com/photo-1696115736040-cf5c23c373f1?w=1200&q=80&fm=jpg&fit=max",
+      "question": "About how long is the Homerun ski run?",
+      "options": [
+        "A quarter mile",
+        "12 miles",
+        "3.5 miles",
+        "30 miles"
+      ],
+      "fact": "Homerun measures 3.5 miles (5.6 km) in length.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Mountain_Resort"
+    },
+    {
+      "id": "pc-073",
+      "landmarkId": "mcconkeys-bowl-park-city",
+      "image": "https://live.staticflickr.com/3408/3312231927_29349de088_b.jpg",
+      "question": "McConkey's Bowl first got lift access in 1998 when which lift was installed?",
+      "options": [
+        "The Town Lift",
+        "The Quicksilver Gondola",
+        "McConkey's Express",
+        "First Time Lift"
+      ],
+      "fact": "McConkey's Bowl gained lift access in 1998 with the installation of McConkey's Express.",
+      "source": "https://www.parkcitymountain.com/blog/park-city-1993-2003.aspx"
+    },
+    {
+      "id": "pc-074",
+      "landmarkId": "tycoon-park-city",
+      "image": "https://live.staticflickr.com/3479/3313059332_51c4b1c4d8_b.jpg",
+      "question": "Tycoon is a black run off which lift?",
+      "options": [
+        "First Time Lift",
+        "McConkey's Express",
+        "The Town Lift",
+        "The Quicksilver Gondola"
+      ],
+      "fact": "Tycoon is a black run off McConkey's Express, per the Park City ski guide.",
+      "source": "https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf"
+    },
+    {
+      "id": "pc-075",
+      "landmarkId": "quicksilver-gondola-park-city",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Quicksilver_Gondola_Angle.jpg?width=1200",
+      "question": "The Park City end of the Quicksilver Gondola is at which mountain spot?",
+      "options": [
+        "Miners Camp",
+        "Town Lift Plaza",
+        "Ski Beach",
+        "The Canyons Village Forum"
+      ],
+      "fact": "The Park City end of the Quicksilver Gondola is at Miners Camp, at the bottom of the Silverlode lift, per the Park City ski guide.",
+      "source": "https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf"
+    },
+    {
+      "id": "pc-076",
+      "landmarkId": "grand-summit-hotel-canyons",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Grandsummit.jpg?width=1200",
+      "question": "The Grand Summit Hotel is a ski-in and ski-out property. What does that mean?",
+      "options": [
+        "Skis must be checked at the door",
+        "It only opens in ski season",
+        "It rents skis but has no rooms",
+        "Guests can ski right to and from the hotel"
+      ],
+      "fact": "Grand Summit Hotel is a ski-in and ski-out property.",
+      "source": "https://www.skiutah.com/members/grand-summit-hotel/"
+    },
+    {
+      "id": "pc-077",
+      "landmarkId": "ski-beach-canyons",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Ski_Beach.JPG?width=1200",
+      "question": "Which restaurant's outdoor deck lines Ski Beach?",
+      "options": [
+        "Riverhorse on Main",
+        "Firewood on Main",
+        "Red Tail Grill",
+        "The Eating Establishment"
+      ],
+      "fact": "Ski Beach is lined by the outdoor deck of Red Tail Grill.",
+      "source": "https://www.skiutah.com/members/grand-summit-hotel/"
+    },
+    {
+      "id": "pc-078",
+      "landmarkId": "mcpolin-farm",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/McPolin_Farmstead_Park_City_Utah.jpeg?width=1200",
+      "question": "The White Barn at McPolin Farmstead was built as what kind of barn?",
+      "options": [
+        "A ski rental barn",
+        "A dairy barn",
+        "A railroad engine barn",
+        "A movie set barn"
+      ],
+      "fact": "McPolin Farmstead's buildings date from about 1921 and later, including the dairy barn called the White Barn.",
+      "source": "https://en.wikipedia.org/wiki/McPolin_Farmstead"
     }
   ]
 }
