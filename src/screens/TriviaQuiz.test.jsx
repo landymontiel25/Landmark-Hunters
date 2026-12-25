@@ -285,4 +285,53 @@ describe('TriviaQuiz', () => {
     expect(document.body.textContent).toContain('itinerary screen');
     expect(document.body.classList.contains('trivia-open')).toBe(false);
   });
+
+  const SECURITY = "We couldn't confirm this device is safe to play right now. Try again in a minute, or reload the app.";
+  const securityError = () => Object.assign(new Error(SECURITY), { userMessage: SECURITY, status: 401, code: 'app-check-failed' });
+
+  it('a failed security check on start says so, not "Sign in", and Try again starts that quiz', async () => {
+    const { startRound } = await render();
+    const ok = startRound.getMockImplementation();
+    startRound.mockImplementationOnce(async () => {
+      throw securityError();
+    });
+    await click(byText('Play Quiz 1'));
+    expect(document.body.querySelector('[role="alert"]').textContent).toBe(SECURITY);
+    expect(document.body.textContent).not.toContain('Sign in to play');
+    startRound.mockImplementation(ok);
+    await click(byText('Try again'));
+    expect(startRound).toHaveBeenLastCalledWith('park-city', 1);
+    expect(document.body.textContent).toContain('Question 1 of 10');
+  });
+
+  it('a failed security check on an answer offers Try again, which sends the same answer', async () => {
+    const good = serverOf();
+    let first = true;
+    const submit = vi.fn(async (a) => {
+      if (first) {
+        first = false;
+        throw securityError();
+      }
+      return good(a);
+    });
+    await render({ submit });
+    await click(byText('Play Quiz 1'));
+    await click(options()[2]);
+    expect(document.body.querySelector('[role="alert"]').textContent).toBe(SECURITY);
+    await click(byText('Try again'));
+    expect(submit).toHaveBeenCalledTimes(2);
+    expect(submit.mock.calls[1][0].choice).toBe(2);
+    expect(document.body.textContent).toContain('Not quite.');
+    expect(byText('Try again')).toBeUndefined();
+  });
+
+  it('other errors get no Try again button', async () => {
+    const submit = vi.fn(async () => {
+      throw Object.assign(new Error('x'), { userMessage: 'Already answered.', status: 409, reason: 'already' });
+    });
+    await render({ submit });
+    await click(byText('Play Quiz 1'));
+    await click(options()[0]);
+    expect(byText('Try again')).toBeUndefined();
+  });
 });

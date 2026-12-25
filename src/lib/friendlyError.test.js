@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { friendlyError, fetchJson, isRetryable, OFFLINE_MESSAGE } from './friendlyError';
+import { friendlyError, fetchJson, isRetryable, isAppCheckFailure, OFFLINE_MESSAGE } from './friendlyError';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -87,5 +87,14 @@ describe('isRetryable', () => {
     expect(isRetryable({ code: 'unavailable' })).toBe(true);
     expect(isRetryable(Object.assign(new Error('x'), { userMessage: 'Busy', status: 503 }))).toBe(true);
     expect(isRetryable(null)).toBe(true);
+  });
+});
+
+describe('isAppCheckFailure', () => {
+  it("is the server's 401 app-check-failed only, never a plain 401", () => {
+    expect(isAppCheckFailure(401, { code: 'app-check-failed' })).toBe(true);
+    expect(isAppCheckFailure(401, { error: 'Sign in first.' })).toBe(false);
+    expect(isAppCheckFailure(401, null)).toBe(false);
+    expect(isAppCheckFailure(403, { code: 'app-check-failed' })).toBe(false);
   });
 });

@@ -2,9 +2,11 @@ import { doc, getDoc } from 'firebase/firestore';
 import { auth, db } from './firebase';
 import { authHeaders } from './apiAuth';
 import { API_BASE } from './apiBase';
+import { APP_CHECK_FAILED_MESSAGE, isAppCheckFailure } from './friendlyError';
 
 // City trivia's two server calls (api/_lib/triviaGame.js). Each throws an
-// Error whose userMessage is plain words for the screen.
+// Error whose userMessage is plain words for the screen, and the server's
+// code (app-check-failed: the security check, not a sign-in; friendlyError.js).
 async function post(path, body, fallback) {
   let r;
   let data = null;
@@ -20,9 +22,11 @@ async function post(path, body, fallback) {
   }
   if (!r) throw Object.assign(new Error('offline'), { userMessage: "Couldn't reach Landmark Hunters. Check your connection and try again." });
   if (!r.ok || !data?.ok) {
-    const userMessage =
-      r.status === 401 ? 'Sign in to play.' : r.status === 429 ? 'Too many answers in a row. Wait a bit and try again.' : data?.error || fallback;
-    throw Object.assign(new Error(userMessage), { userMessage, status: r.status, reason: data?.reason || null });
+    let userMessage = data?.error || fallback;
+    if (isAppCheckFailure(r.status, data)) userMessage = APP_CHECK_FAILED_MESSAGE;
+    else if (r.status === 401) userMessage = 'Sign in to play.';
+    else if (r.status === 429) userMessage = 'Too many answers in a row. Wait a bit and try again.';
+    throw Object.assign(new Error(userMessage), { userMessage, status: r.status, code: data?.code || null, reason: data?.reason || null });
   }
   return data;
 }
