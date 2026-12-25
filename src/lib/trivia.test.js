@@ -4,13 +4,14 @@ import path from 'node:path';
 import {
   ANSWER_KEYS,
   TRIVIA_ROUND_SIZE,
+  TRIVIA_MAX_QUESTIONS,
   difficultyRank,
-  difficultyWord,
   triviaAnswerProblems,
   triviaProblems,
   triviaQuestionsOf,
   triviaRoundIds,
   triviaSetCount,
+  triviaSlotCount,
   validTriviaQid,
 } from './trivia';
 
@@ -30,7 +31,8 @@ const walk = (dir) =>
 
 const q = (i, difficulty) => ({
   id: `q${i}`,
-  difficulty,
+  ...(difficulty === undefined ? {} : { difficulty }),
+  landmarkId: `lm-${i}`,
   question: `Q${i}?`,
   options: ['a', 'b', 'c', 'd'],
   fact: 'A fact.',
@@ -49,22 +51,53 @@ describe('round sets', () => {
     expect(triviaRoundIds(thirty, '1x')).toBeNull();
   });
 
-  it('a file must go easy to hard; a harder question before an easier one is a problem', () => {
-    expect(triviaProblems(thirty)).toEqual([]);
-    const swapped = [...thirty];
-    [swapped[9], swapped[10]] = [swapped[10], swapped[9]];
-    expect(triviaProblems(swapped).join('\n')).toMatch(/difficulty easy after a harder question/);
+  // Slots of ten, no difficulty (owner, 2026-12-25).
+  it('slots = questions / 10, up to ten slots; never an empty one', () => {
+    expect(TRIVIA_MAX_QUESTIONS).toBe(100);
+    const bank = (n) => Array.from({ length: n }, (_, i) => q(i + 1));
+    expect([10, 30, 50, 100].map((n) => triviaSlotCount(bank(n)))).toEqual([1, 3, 5, 10]);
+    expect(triviaSlotCount(bank(15))).toBe(1);
+    expect(triviaSlotCount(bank(110))).toBe(10);
+    expect(triviaSlotCount([])).toBe(0);
+    expect(triviaRoundIds(bank(100), 10)).toEqual(bank(100).slice(90).map((x) => x.id));
+    expect(triviaRoundIds(bank(100), 11)).toBeNull();
   });
 
-  it('difficulty is 1-5 (the words count as 1, 3 and 5), never going down', () => {
-    const nums = thirty.map((x, i) => ({ ...x, difficulty: [1, 1, 2, 2, 3, 3, 4, 4, 5, 5][Math.floor(i / 3)] }));
-    expect(triviaProblems(nums)).toEqual([]);
+  it('difficulty is optional and its order no longer matters; when given it must be 1-5 or a word', () => {
+    const none = Array.from({ length: 20 }, (_, i) => q(i + 1));
+    expect(triviaProblems(none)).toEqual([]);
+    // Hard before easy is fine now.
+    expect(triviaProblems(thirty.slice().reverse())).toEqual([]);
     expect(difficultyRank('medium')).toBe(3);
-    expect(difficultyRank(6)).toBe(0);
-    expect([1, 2, 3, 4, 5].map(difficultyWord)).toEqual(['easy', 'easy', 'medium', 'hard', 'hard']);
-    const down = nums.map((x, i) => (i === 29 ? { ...x, difficulty: 4 } : x));
-    expect(triviaProblems(down)).toHaveLength(1);
-    expect(triviaProblems(nums.map((x, i) => (i === 0 ? { ...x, difficulty: 0 } : x)))).toHaveLength(1);
+    expect(triviaProblems(none.map((x, i) => (i === 0 ? { ...x, difficulty: 0 } : x)))).toHaveLength(1);
+    expect(triviaProblems(none.map((x, i) => (i === 0 ? { ...x, difficulty: 'tricky' } : x)))).toHaveLength(1);
+  });
+
+  it('a multiple of 10, at most 100', () => {
+    const bank = (n) => Array.from({ length: n }, (_, i) => q(i + 1));
+    expect(triviaProblems(bank(100))).toEqual([]);
+    expect(triviaProblems(bank(25)).join('\n')).toMatch(/multiple of 10/);
+    expect(triviaProblems(bank(0)).join('\n')).toMatch(/multiple of 10/);
+    expect(triviaProblems(bank(110)).join('\n')).toMatch(/at most 100/);
+  });
+
+  it('unique ids and unique question text within a city (no repeats across slots)', () => {
+    const dupId = thirty.map((x, i) => (i === 25 ? { ...x, id: 'q3' } : x));
+    expect(triviaProblems(dupId).join('\n')).toMatch(/duplicate id/);
+    // The same question in slot 1 and slot 3, spacing and case aside.
+    const dupText = thirty.map((x, i) => (i === 25 ? { ...x, question: '  q3? ' } : x));
+    expect(triviaProblems(dupText).join('\n')).toMatch(/same question is already in this city/);
+  });
+
+  it('every question needs a landmarkId, a question, 4 options, a fact and an https source', () => {
+    const broken = (patch) => triviaProblems(thirty.map((x, i) => (i === 7 ? { ...x, ...patch } : x)));
+    expect(broken({ landmarkId: '' }).join('\n')).toMatch(/no landmarkId/);
+    expect(broken({ landmarkId: undefined }).join('\n')).toMatch(/no landmarkId/);
+    expect(broken({ question: ' ' }).join('\n')).toMatch(/no question/);
+    expect(broken({ options: ['a', 'b', 'c'] }).join('\n')).toMatch(/4 options/);
+    expect(broken({ fact: '' }).join('\n')).toMatch(/no fact/);
+    expect(broken({ source: 'http://example.org' }).join('\n')).toMatch(/https/);
+    expect(broken({ source: { url: 'https://example.org', title: 'Ex' } })).toEqual([]);
   });
 
   it('a question carrying its answer is a problem', () => {
@@ -93,7 +126,7 @@ describe('round sets', () => {
 
 describe.each(questionFiles.map((f) => [f]))('%s', (file) => {
   const questions = triviaQuestionsOf(JSON.parse(readFileSync(path.join(TRIVIA_DIR, file), 'utf8')));
-  it('is a valid public question file: easy to hard, 4 options, a fact and an https source each, and no answers', () => {
+  it('is a valid public question file: slots of 10, unique questions, 4 options, a fact and an https source each, and no answers', () => {
     expect(triviaProblems(questions)).toEqual([]);
   });
 });

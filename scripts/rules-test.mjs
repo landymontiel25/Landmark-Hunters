@@ -834,6 +834,16 @@ await t("trivia round ledgers and streak activity are server-only, even your own
   await assertFails(setDoc(doc(as('hal'), 'streak_activity/hal_2026-11-19'), { userId: 'hal', quiz: true }));
   await assertFails(updateDoc(doc(as('hal'), 'streak_activity/hal_2026-11-18'), { quiz: false }));
 });
+await t('city quiz slot progress is server-only; you can read your own (owner, 2026-12-25)', async () => {
+  await seed((db) => setDoc(doc(db, 'trivia_progress/hal_park-city'), { userId: 'hal', cityId: 'park-city', slots: { 1: { best: 70, paid: 70, completions: 2 } } }));
+  await assertSucceeds(getDoc(doc(as('hal'), 'trivia_progress/hal_park-city')));
+  await assertFails(getDoc(doc(as('zed'), 'trivia_progress/hal_park-city')));
+  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'trivia_progress/hal_park-city')));
+  await assertFails(getDocs(collection(as('zed'), 'trivia_progress')));
+  await assertFails(setDoc(doc(as('hal'), 'trivia_progress/hal_miami'), { userId: 'hal', cityId: 'miami', slots: { 1: { best: 100 } } }));
+  await assertFails(updateDoc(doc(as('hal'), 'trivia_progress/hal_park-city'), { 'slots.1.best': 100 }));
+  await assertFails(deleteDoc(doc(as('hal'), 'trivia_progress/hal_park-city')));
+});
 await t('the first-landmark bonus ledger is server-only; you can read your own', async () => {
   await seed((db) => setDoc(doc(db, 'landmark_bonuses/hal_osm-w435585913'), { userId: 'hal', landmarkId: 'osm-w435585913', points: 1000 }));
   await assertSucceeds(getDoc(doc(as('hal'), 'landmark_bonuses/hal_osm-w435585913')));
@@ -1524,6 +1534,62 @@ await t('tip_views: server only, even for the viewer and the author', async () =
 await t("recommendation_log: 'landmark-page' is an allowed surface; unknown surfaces still fail", async () => {
   await assertSucceeds(setDoc(doc(as('bob'), 'recommendation_log/lp1'), { userId: 'bob', landmarkId: 'lm1', pickType: null, surface: 'landmark-page', setId: 's1', rank: 1, shownAt: 1 }));
   await assertFails(setDoc(doc(as('bob'), 'recommendation_log/lp2'), { userId: 'bob', landmarkId: 'lm1', pickType: null, surface: 'tips-anywhere' }));
+});
+// PDF DROPPER (owner, 2026-12-25): guide uploads for the Test tab
+// accounts (testTab claim from api/test-access.js) and the published list.
+const tab = (uid) => env.authenticatedContext(uid, { testTab: true }).storage();
+const PDF = new TextEncoder().encode('%PDF-1.4\n%%EOF\n');
+await t('storage guide_uploads: a testTab account uploads a small PDF to its own folder and reads and deletes it', async () => {
+  await assertSucceeds(uploadBytes(ref(tab('dad'), 'guide_uploads/dad/up1.pdf'), PDF, { contentType: 'application/pdf' }));
+  await assertSucceeds(getBytes(ref(tab('dad'), 'guide_uploads/dad/up1.pdf')));
+  await assertSucceeds(uploadBytes(ref(tab('dad'), 'guide_uploads/dad/up2.pdf'), PDF, { contentType: 'application/pdf' }));
+  await assertSucceeds(deleteObject(ref(tab('dad'), 'guide_uploads/dad/up2.pdf')));
+});
+await t('storage guide_uploads: no claim, another account, a non-PDF, a bad name, over 25 MB or an overwrite is refused', async () => {
+  await assertFails(uploadBytes(ref(stor('dad'), 'guide_uploads/dad/up3.pdf'), PDF, { contentType: 'application/pdf' }));
+  await assertFails(uploadBytes(ref(env.authenticatedContext('dad', { testTab: 'yes' }).storage(), 'guide_uploads/dad/up3.pdf'), PDF, { contentType: 'application/pdf' }));
+  await assertFails(uploadBytes(ref(tab('own'), 'guide_uploads/dad/up3.pdf'), PDF, { contentType: 'application/pdf' }));
+  await assertFails(uploadBytes(ref(tab('dad'), 'guide_uploads/dad/up3.pdf'), PDF, { contentType: 'text/html' }));
+  await assertFails(uploadBytes(ref(tab('dad'), 'guide_uploads/dad/up3.html'), PDF, { contentType: 'application/pdf' }));
+  await assertFails(uploadBytes(ref(tab('dad'), 'guide_uploads/dad/big.pdf'), new Uint8Array(25 * 1024 * 1024 + 1), { contentType: 'application/pdf' }));
+  await assertFails(uploadBytes(ref(tab('dad'), 'guide_uploads/dad/up1.pdf'), PDF, { contentType: 'application/pdf' }));
+});
+await t('storage guide_uploads: nobody else reads, lists or deletes an upload', async () => {
+  await assertFails(getBytes(ref(tab('own'), 'guide_uploads/dad/up1.pdf')));
+  await assertFails(getBytes(ref(stor('dad'), 'guide_uploads/dad/up1.pdf')));
+  await assertFails(getBytes(ref(env.unauthenticatedContext().storage(), 'guide_uploads/dad/up1.pdf')));
+  await assertFails(listAll(ref(tab('dad'), 'guide_uploads/dad')));
+  await assertFails(deleteObject(ref(tab('own'), 'guide_uploads/dad/up1.pdf')));
+});
+await t('storage guides: anyone downloads a published guide; nobody lists, and no client writes, the Test tab included', async () => {
+  await env.withSecurityRulesDisabled((c) => uploadBytes(ref(c.storage(), 'guides/miami/g_abc12345.pdf'), PDF, { contentType: 'application/pdf' }));
+  await assertSucceeds(getBytes(ref(env.unauthenticatedContext().storage(), 'guides/miami/g_abc12345.pdf')));
+  await assertSucceeds(getBytes(ref(stor('ann'), 'guides/miami/g_abc12345.pdf')));
+  await assertFails(listAll(ref(stor('ann'), 'guides/miami')));
+  await assertFails(uploadBytes(ref(tab('dad'), 'guides/miami/g_new12345.pdf'), PDF, { contentType: 'application/pdf' }));
+  await assertFails(uploadBytes(ref(tab('dad'), 'guides/miami/g_abc12345.pdf'), PDF, { contentType: 'application/pdf' }));
+  await assertFails(deleteObject(ref(tab('dad'), 'guides/miami/g_abc12345.pdf')));
+});
+await t('city_guides: anyone reads live guides (a list filters on status), retired ones and the text stay hidden, nobody writes', async () => {
+  const live = { cityId: 'miami', title: 'Miami City Guide', type: 'city', url: 'https://x/a.pdf', status: 'live' };
+  await seed(async (db) => {
+    await setDoc(doc(db, 'city_guides/g_live1234'), live);
+    await setDoc(doc(db, 'city_guides/g_old12345'), { ...live, status: 'retired', replacedBy: 'g_live1234' });
+    await setDoc(doc(db, 'city_guide_text/g_live1234'), { cityId: 'miami', chunks: 1 });
+    await setDoc(doc(db, 'city_guide_text/g_live1234/chunks/0'), { text: 'guide text' });
+  });
+  const anon = env.unauthenticatedContext().firestore();
+  await assertSucceeds(getDoc(doc(anon, 'city_guides/g_live1234')));
+  await assertSucceeds(getDocs(query(collection(anon, 'city_guides'), where('status', '==', 'live'))));
+  await assertSucceeds(getDocs(query(collection(as('ann'), 'city_guides'), where('status', '==', 'live'))));
+  await assertFails(getDocs(collection(anon, 'city_guides')));
+  await assertFails(getDoc(doc(anon, 'city_guides/g_old12345')));
+  await assertFails(getDoc(doc(as('dad', { testTab: true }), 'city_guide_text/g_live1234')));
+  await assertFails(getDoc(doc(as('dad', { testTab: true }), 'city_guide_text/g_live1234/chunks/0')));
+  await assertFails(setDoc(doc(as('dad', { testTab: true }), 'city_guides/g_new12345'), live));
+  await assertFails(updateDoc(doc(as('dad', { testTab: true }), 'city_guides/g_live1234'), { status: 'retired' }));
+  await assertFails(deleteDoc(doc(as(ADMIN_EMAIL.split('@')[0], { email: ADMIN_EMAIL, testTab: true }), 'city_guides/g_live1234')));
+  await assertFails(setDoc(doc(anon, 'city_guide_text/g_x1234567'), { text: 'x' }));
 });
 await t('storage tip_photos: owner uploads an image under 5 MB in their own folder', () =>
   assertSucceeds(uploadBytes(ref(stor('ann'), 'tip_photos/ann/t1.jpg'), new Uint8Array([1, 2]), { contentType: 'image/jpeg' })));

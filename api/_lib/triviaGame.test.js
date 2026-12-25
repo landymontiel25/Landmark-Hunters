@@ -157,8 +157,6 @@ describe('trivia-answer', () => {
     expect(db.docs['streak_activity/me_2026-11-18']).toMatchObject({ userId: 'me', dayId: '2026-11-18', quiz: true });
     expect((await play(2)).streakCounted).toBe(true);
     expect(db.writes.filter(([, p]) => p === 'streak_activity/me_2026-11-18')).toHaveLength(1);
-    // No points: nothing touches the user, the boards or a ledger of points.
-    expect(db.writes.some(([, p]) => /^(users|leaderboard|bonus)/.test(p))).toBe(false);
   });
 
   it('a half-played round never marks the streak', async () => {
@@ -174,6 +172,68 @@ describe('trivia-answer', () => {
     for (const q of r.qids) last = (await answer(r.roundId, q, right(q))).body;
     expect(last).toMatchObject({ complete: true, score: 10, streakCounted: true, guest: true });
     expect(db.docs['streak_activity/g_2026-11-18'].quiz).toBe(true);
+  });
+});
+
+// Slots of ten, progress and points (owner, 2026-12-25).
+describe('slot progress and points', () => {
+  // Plays slot `set`, right on the questions whose place in the round is in `rightAt`.
+  const playSlot = async (set, rightAt) => {
+    const { body: r } = await start(set);
+    let last;
+    for (const [i, q] of r.qids.entries()) last = (await answer(r.roundId, q, rightAt.includes(i) ? right(q) : wrong(q))).body;
+    return last;
+  };
+  const weight = (idxs) => idxs.reduce((n, i) => n + [2, 3, 5, 7, 10, 13, 15, 15, 15, 15][i], 0);
+
+  it('each right answer is worth its place in the round; only the last answer carries delta and best', async () => {
+    const { body: r } = await start(1);
+    const a = (await answer(r.roundId, r.qids[0], right(r.qids[0]))).body;
+    expect(a).toMatchObject({ points: 2, complete: false });
+    expect(a).not.toHaveProperty('delta');
+    expect(db.docs['trivia_progress/me_test-city']).toBeUndefined();
+    expect(db.writes.some(([, p]) => /^(users|leaderboard)/.test(p))).toBe(false);
+  });
+
+  it('completing a slot pays its score, writes the progress, and a replay pays only the improvement', async () => {
+    db.docs['users/me'] = { displayName: 'Me', bonusPoints: 5 };
+    const first = await playSlot(2, [0, 1, 2]);
+    expect(first).toMatchObject({ complete: true, points: 10, delta: 10, best: 10 });
+    expect(db.docs['users/me'].bonusPoints).toBe(15);
+    expect(db.docs['trivia_progress/me_test-city']).toMatchObject({ userId: 'me', cityId: CITY, slots: { 2: { best: 10, paid: 10, completions: 1 } } });
+    expect(db.docs['trivia_progress/me_test-city'].slots['2'].lastAt).toBeTruthy();
+    const boards = Object.keys(db.docs).filter((k) => k.startsWith('leaderboard_entries/'));
+    expect(boards).toHaveLength(3);
+    for (const k of boards) expect(db.docs[k]).toMatchObject({ userId: 'me', userName: 'Me', points: 10 });
+
+    // Better: pays only the difference.
+    const better = await playSlot(2, [0, 1, 2, 9]);
+    expect(better).toMatchObject({ points: 25, delta: 15, best: 25 });
+    expect(db.docs['users/me'].bonusPoints).toBe(30);
+    // Worse: nothing, the best stands, the completion counts.
+    const worse = await playSlot(2, [0]);
+    expect(worse).toMatchObject({ points: 2, delta: 0, best: 25 });
+    expect(db.docs['users/me'].bonusPoints).toBe(30);
+    expect(db.docs['trivia_progress/me_test-city'].slots['2']).toMatchObject({ best: 25, paid: 25, completions: 3 });
+
+    // Another slot is its own: a perfect slot 1 pays 100 and leaves slot 2 alone.
+    const perfect = await playSlot(1, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(perfect).toMatchObject({ points: 100, delta: 100, best: 100 });
+    expect(weight([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])).toBe(100);
+    expect(db.docs['users/me'].bonusPoints).toBe(130);
+    expect(db.docs['trivia_progress/me_test-city'].slots).toMatchObject({ 1: { best: 100, completions: 1 }, 2: { best: 25, completions: 3 } });
+  });
+
+  it('a guest keeps slot progress but earns no points; signing up, the same slot still pays', async () => {
+    caller = { uid: 'g', isAnonymous: true };
+    const out = await playSlot(1, [0, 1, 2, 3]);
+    expect(out).toMatchObject({ complete: true, guest: true, points: 17, delta: 0, best: 17 });
+    expect(db.docs['trivia_progress/g_test-city'].slots['1']).toMatchObject({ best: 17, paid: 0, completions: 1 });
+    expect(db.writes.some(([, p]) => /^(users|leaderboard)/.test(p))).toBe(false);
+    caller = { uid: 'g', isAnonymous: false };
+    const later = await playSlot(1, [0, 1, 2, 3]);
+    expect(later).toMatchObject({ delta: 17, best: 17 });
+    expect(db.docs['users/g'].bonusPoints).toBe(17);
   });
 });
 

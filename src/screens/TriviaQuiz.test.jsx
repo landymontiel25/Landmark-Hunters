@@ -4,50 +4,59 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 
-// The quiz screen (item 21): nothing is right or wrong until the server
-// answers; then the right answer is marked with the fact and source; after
-// ten, the score and the streak line the server confirmed. Admin only while
-// CITY_TRIVIA_ON is off.
+// The city quiz screen (item 21; slots, owner 2026-12-25): a picker of
+// "Quiz 1" ... "Quiz n" (questions / 10), each completed with its best or
+// new; the landmark quiz's layout (logo, photo on every question, green and
+// red); nothing is right or wrong until the server answers; Next only after
+// an answer, exactly one on, never by itself; the end screen shows the
+// server's points and the total. Admin only while CITY_TRIVIA_ON is off.
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const ADMIN = { uid: 'a', email: 'landymontiel25@gmail.com' };
-const QS = Array.from({ length: 30 }, (_, i) => ({
-  id: `pc-${i + 1}`,
-  difficulty: i < 10 ? 1 : i < 20 ? 3 : 5,
-  landmarkId: 'nowhere',
-  image: '',
-  question: `Question ${i + 1}?`,
-  options: ['Alpha', 'Bravo', 'Charlie', 'Delta'],
-  fact: `Fact ${i + 1}.`,
-  source: `https://example.org/${i + 1}`,
-}));
+const bank = (n) =>
+  Array.from({ length: n }, (_, i) => ({
+    id: `pc-${i + 1}`,
+    landmarkId: `lm-${(i % 3) + 1}`,
+    question: `Question ${i + 1}?`,
+    options: ['Alpha', 'Bravo', 'Charlie', 'Delta'],
+    fact: `Fact ${i + 1}.`,
+    source: `https://example.org/${i + 1}`,
+  }));
 
 let container;
+let root;
 afterEach(() => {
+  vi.useRealTimers();
+  act(() => root?.unmount());
   container?.remove();
+  root = container = null;
   document.body.innerHTML = '';
   vi.resetModules();
   vi.clearAllMocks();
 });
 
-async function render({ user = ADMIN, submit, closeSolo = vi.fn(async () => ({ ok: true })) } = {}) {
-  vi.doMock('../lib/AuthContext', () => ({ useAuth: () => ({ user, loading: false }) }));
+async function render({ user = ADMIN, isGuest = false, questions = bank(30), progress = {}, submit = vi.fn(), total = 1234, path = '/trivia/park-city' } = {}) {
+  const getUserStats = vi.fn(async () => ({ totalPoints: total }));
+  const closeSolo = vi.fn(async () => ({ ok: true }));
+  const startRound = vi.fn(async (_c, set) => ({ ok: true, roundId: `round-${set}`, set, qids: questions.slice((set - 1) * 10, set * 10).map((q) => q.id) }));
+  vi.doMock('../lib/AuthContext', () => ({ useAuth: () => ({ user, isGuest, loading: false }) }));
   vi.doMock('../lib/triviaQuestions', async (orig) => ({
     ...(await orig()),
-    loadCityTrivia: async (cityId) => ({ cityId, cityName: 'Park City', questions: QS, rounds: 3 }),
+    loadCityTrivia: async (cityId) => ({ cityId, cityName: 'Park City', questions, rounds: Math.floor(questions.length / 10) }),
   }));
-  vi.doMock('../lib/triviaApi', () => ({
-    startTriviaRound: vi.fn(async (_c, set) => ({ ok: true, roundId: `round-${set}`, set, qids: QS.slice((set - 1) * 10, set * 10).map((q) => q.id) })),
-    submitTriviaAnswer: submit,
-  }));
+  vi.doMock('../lib/triviaApi', () => ({ startTriviaRound: startRound, submitTriviaAnswer: submit, fetchTriviaProgress: vi.fn(async () => progress) }));
   vi.doMock('../lib/soloStreaks', () => ({ closeSoloToday: closeSolo }));
+  vi.doMock('../lib/leaderboard', () => ({ getUserStats }));
   vi.doMock('../lib/haptics', () => ({ success: () => {} }));
+  vi.doMock('../data/regions', async (orig) => ({ ...(await orig()), getLandmark: (_r, id) => ({ id, name: `Place ${id}`, images: [] }) }));
+  vi.doMock('../components/LandmarkThumb', () => ({ default: ({ landmark }) => <span className="thumb-stub" data-id={landmark.id} /> }));
   const { default: TriviaQuiz } = await import('./TriviaQuiz.jsx');
   container = document.createElement('div');
   document.body.appendChild(container);
+  root = createRoot(container);
   await act(async () => {
-    createRoot(container).render(
-      <MemoryRouter initialEntries={['/trivia/park-city']}>
+    root.render(
+      <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/trivia/:cityId" element={<TriviaQuiz />} />
           <Route path="/itinerary" element={<p>itinerary screen</p>} />
@@ -55,7 +64,7 @@ async function render({ user = ADMIN, submit, closeSolo = vi.fn(async () => ({ o
       </MemoryRouter>
     );
   });
-  return { closeSolo };
+  return { closeSolo, getUserStats, startRound };
 }
 
 const buttons = () => [...container.querySelectorAll('button')];
@@ -65,65 +74,173 @@ const click = async (el) => {
     el.click();
   });
 };
-const options = () => [...container.querySelectorAll('.tq-option')];
+const options = () => [...container.querySelectorAll('.lq-choice')];
+const heading = () => container.querySelector('h1').textContent;
+const slotRows = () => [...container.querySelectorAll('.tq-slot')];
+// A server that says index 0 is always right, and completes on the tenth.
+const serverOf = ({ guest = false, delta = 25, best = 25 } = {}) => {
+  let n = 0;
+  return vi.fn(async ({ choice }) => {
+    n += 1;
+    const complete = n === 10;
+    return { ok: true, correct: choice === 0, correctIndex: 0, choice, fact: 'F.', source: null, answered: n, total: 10, score: Math.min(n, 7), points: n * 2, complete, streakCounted: complete, guest, ...(complete ? { delta, best } : {}) };
+  });
+};
 
 describe('TriviaQuiz', () => {
   it('sends everyone but the admin back to Itinerary while the switch is off', async () => {
-    await render({ user: { uid: 'x', email: 'someone@example.com' }, submit: vi.fn() });
+    await render({ user: { uid: 'x', email: 'someone@example.com' } });
     expect(container.textContent).toContain('itinerary screen');
   });
 
-  it('intro shows three rounds, easy to hard', async () => {
-    await render({ submit: vi.fn() });
-    expect(container.querySelector('h1').textContent).toBe('Park City trivia');
-    expect(buttons().map((b) => b.textContent)).toEqual(expect.arrayContaining(['Play round 1 · Easy', 'Play round 2 · Medium', 'Play round 3 · Hard']));
-    expect(byText('Play round 1').className).toContain('tq-btn-primary');
+  it('the picker lists one slot per 10 questions, completed with its best or new, and no difficulty anywhere', async () => {
+    await render({ progress: { 2: { best: 85, completions: 2 } } });
+    expect(heading()).toBe('Park City quiz');
+    expect(slotRows().map((b) => b.querySelector('.tq-slot-name').textContent)).toEqual(['Quiz 1', 'Quiz 2', 'Quiz 3']);
+    expect(slotRows()[0].textContent).toContain('New');
+    expect(slotRows()[1].className).toContain('is-done');
+    expect(slotRows()[1].textContent).toContain('Completed · best 85 of 100');
+    expect(slotRows()[2].textContent).toContain('New');
+    expect(container.textContent).not.toMatch(/Easy|Medium|Hard|\u2014/);
+    // The logo sits on the picker too.
+    expect(container.querySelector('.lq-head .lq-logo img').getAttribute('src')).toBe('/brand/landmark-hunters-logo.png');
+    expect(byText('Play Quiz 1').className).toContain('lq-btn-primary');
   });
 
-  it('marks nothing until the server answers, then the right answer, the fact and the source', async () => {
+  it('never shows an empty slot: 20 questions are two quizzes, 100 are ten', async () => {
+    await render({ questions: bank(20) });
+    expect(slotRows()).toHaveLength(2);
+    act(() => root.unmount());
+    container.remove();
+    vi.resetModules();
+    await render({ questions: bank(100) });
+    expect(slotRows()).toHaveLength(10);
+    expect(slotRows()[9].textContent).toContain('Quiz 10');
+  });
+
+  it('any slot can be picked: Quiz 3 starts round 3', async () => {
+    const { startRound } = await render({ submit: serverOf() });
+    await click(slotRows()[2]);
+    expect(startRound).toHaveBeenCalledWith('park-city', 3);
+    expect(heading()).toBe('Question 21?');
+    expect(container.textContent).toContain('Park City · Quiz 3');
+  });
+
+  it('?slot=2 opens Quiz 2 directly', async () => {
+    const { startRound } = await render({ path: '/trivia/park-city?slot=2', submit: serverOf() });
+    expect(startRound).toHaveBeenCalledWith('park-city', 2);
+    expect(heading()).toBe('Question 11?');
+  });
+
+  it('the logo and the question landmark photo sit on top of every question', async () => {
+    await render({ submit: serverOf() });
+    await click(byText('Play Quiz 1'));
+    for (let i = 0; i < 3; i++) {
+      expect(container.querySelector('.lq-head .lq-logo img.lq-logo-light').getAttribute('src')).toBe('/brand/landmark-hunters-logo.png');
+      expect(container.querySelector('.lq-head .lq-logo img.lq-logo-dark').getAttribute('src')).toBe('/brand/landmark-hunters-logo-dark.png');
+      const photo = container.querySelector('.lq-question .lq-photo .thumb-stub');
+      expect(photo.dataset.id).toBe(`lm-${(i % 3) + 1}`);
+      // The photo comes before the question.
+      expect(photo.compareDocumentPosition(container.querySelector('.lq-prompt')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      await click(options()[0]);
+      await click(byText('Next'));
+    }
+  });
+
+  it('marks nothing until the server answers, then green for right, red for a wrong pick, the fact and the source', async () => {
     let resolve;
     const submit = vi.fn(() => new Promise((r) => (resolve = r)));
     await render({ submit });
-    await click(byText('Play round 1'));
-    expect(container.querySelector('h1').textContent).toBe('Question 1?');
+    await click(byText('Play Quiz 1'));
+    expect(heading()).toBe('Question 1?');
     expect(options()).toHaveLength(4);
+    // No Next before an answer.
+    expect(byText('Next')).toBeUndefined();
     await click(options()[1]);
     expect(submit).toHaveBeenCalledWith({ cityId: 'park-city', roundId: 'round-1', qid: 'pc-1', choice: 1 });
-    // Waiting: no right or wrong yet, every answer locked, the picked one says it's checking.
     expect(container.querySelector('.is-right, .is-wrong')).toBeNull();
     expect(options().every((b) => b.disabled)).toBe(true);
     expect(options()[1].textContent).toContain('Checking');
-    await act(async () => resolve({ ok: true, correct: false, correctIndex: 2, choice: 1, fact: 'Fact 1.', source: { url: 'https://example.org/1', title: '' }, answered: 1, total: 10, score: 0, complete: false }));
-    expect(options()[2].className).toContain('is-right');
-    expect(options()[2].textContent).toContain('Right answer');
+    expect(byText('Next')).toBeUndefined();
+    await act(async () => resolve({ ok: true, correct: false, correctIndex: 2, choice: 1, fact: 'Fact 1.', source: { url: 'https://example.org/1', title: '' }, answered: 1, total: 10, score: 0, points: 0, complete: false }));
     expect(options()[1].className).toContain('is-wrong');
-    expect(container.textContent).toContain("Not quite. It's Charlie.");
+    expect(options()[2].className).toContain('is-answer');
+    expect(container.textContent).toContain('Not quite. The answer is: Charlie');
     expect(container.textContent).toContain('Fact 1.');
     expect(container.querySelector('.tq-source').getAttribute('href')).toBe('https://example.org/1');
-    // A second tap does nothing.
     await click(options()[2]);
     expect(submit).toHaveBeenCalledTimes(1);
     await click(byText('Next'));
-    expect(container.querySelector('h1').textContent).toBe('Question 2?');
+    expect(heading()).toBe('Question 2?');
   });
 
-  it('after ten: the score, the streak line, and the day is closed on the server', async () => {
-    let n = 0;
-    const submit = vi.fn(async ({ choice }) => {
-      n += 1;
-      const complete = n === 10;
-      return { ok: true, correct: choice === 0, correctIndex: 0, choice, fact: 'F.', source: null, answered: n, total: 10, score: Math.min(n, 7), complete, streakCounted: complete, guest: false };
+  it('a right answer turns green', async () => {
+    await render({ submit: serverOf() });
+    await click(byText('Play Quiz 1'));
+    expect(container.querySelector('.lq-head').textContent).toContain('0 pts');
+    await click(options()[0]);
+    expect(container.querySelector('.lq-head').textContent).toContain('2 pts');
+    expect(options()[0].className).toContain('is-right');
+    expect(container.querySelector('.is-wrong')).toBeNull();
+  });
+
+  it('never moves on by itself, and Next advances exactly one even when tapped twice', async () => {
+    await render({ submit: serverOf() });
+    await click(byText('Play Quiz 1'));
+    vi.useFakeTimers();
+    await click(options()[0]);
+    await act(async () => {
+      vi.advanceTimersByTime(60_000);
     });
-    const { closeSolo } = await render({ submit });
-    await click(byText('Play round 1'));
+    expect(heading()).toBe('Question 1?');
+    const next = byText('Next');
+    await act(async () => {
+      next.click();
+      next.click();
+    });
+    expect(heading()).toBe('Question 2?');
+    await act(async () => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(heading()).toBe('Question 2?');
+    expect(byText('Next')).toBeUndefined();
+  });
+
+  it('after ten: the score, Points earned from the server, Total points read after, the streak, and the next new quiz', async () => {
+    const { closeSolo, getUserStats } = await render({ submit: serverOf({ delta: 25 }), total: 1234, progress: { 2: { best: 40, completions: 1 } } });
+    await click(byText('Play Quiz 1'));
     for (let i = 0; i < 10; i++) {
       await click(options()[0]);
-      await click(byText(i === 9 ? 'See your score' : 'Next'));
+      await click(byText(i === 9 ? 'See results' : 'Next'));
     }
-    expect(container.querySelector('h1').textContent).toBe('7 of 10');
+    expect(heading()).toBe('You scored 20 of 100');
+    expect(container.textContent).toContain('7 of 10 right.');
+    const stats = [...container.querySelectorAll('.lq-stat')].map((s) => s.textContent);
+    expect(stats).toEqual(['Points earned+25', 'Total points1,234']);
+    expect(getUserStats).toHaveBeenCalledWith('a');
     expect(container.textContent).toContain("That counts toward today's streak.");
     expect(closeSolo).toHaveBeenCalledTimes(1);
-    expect(byText('Play round 2').className).toContain('tq-btn-primary');
+    // Quiz 2 is done, so the next new one is Quiz 3.
+    expect(byText('Play Quiz 3').className).toContain('lq-btn-primary');
+    // Back on the picker, Quiz 1 now shows as completed with its best.
+    await click(byText('All quizzes'));
+    expect(slotRows()[0].textContent).toContain('Completed · best 25 of 100');
+  });
+
+  it('a guest is told to sign in to earn points', async () => {
+    const { getUserStats } = await render({ user: { ...ADMIN, isAnonymous: true }, isGuest: true, submit: serverOf({ guest: true, delta: 0, best: 20 }) });
+    expect(container.textContent).toContain('Sign in to earn points.');
+    await click(byText('Play Quiz 1'));
+    for (let i = 0; i < 10; i++) {
+      // No running points for a guest, before or after an answer.
+      expect(container.querySelector('.lq-head').textContent).not.toContain('pts');
+      await click(options()[0]);
+      expect(container.querySelector('.lq-head').textContent).not.toContain('pts');
+      await click(byText(i === 9 ? 'See results' : 'Next'));
+    }
+    expect(container.textContent).toContain('Sign in to earn points');
+    expect(container.querySelector('.lq-stat')).toBeNull();
+    expect(getUserStats).not.toHaveBeenCalled();
   });
 
   it('says what went wrong in plain words when the server refuses', async () => {
@@ -131,10 +248,9 @@ describe('TriviaQuiz', () => {
       throw Object.assign(new Error('x'), { userMessage: "Couldn't reach Landmark Hunters. Check your connection and try again." });
     });
     await render({ submit });
-    await click(byText('Play round 1'));
+    await click(byText('Play Quiz 1'));
     await click(options()[0]);
     expect(container.querySelector('[role="alert"]').textContent).toContain("Couldn't reach Landmark Hunters");
-    // Nothing was judged, so it can be tried again.
     expect(container.querySelector('.is-right, .is-wrong')).toBeNull();
     expect(options()[0].disabled).toBe(false);
   });

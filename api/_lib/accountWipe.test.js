@@ -123,6 +123,24 @@ describe('city request in the wipe (2026-12-07)', () => {
   });
 });
 
+describe('city quizzes in the wipe (owner, 2026-12-25)', () => {
+  it("deletes the account's trivia rounds and slot progress, nobody else's", async () => {
+    const db = memDb({
+      'trivia_rounds/ann_r1': { userId: 'ann', cityId: 'park-city', qids: ['q1'], answers: {} },
+      'trivia_rounds/bo_r2': { userId: 'bo', cityId: 'park-city', qids: ['q1'], answers: {} },
+      'trivia_progress/ann_park-city': { userId: 'ann', cityId: 'park-city', slots: { 1: { best: 40 } } },
+      'trivia_progress/bo_park-city': { userId: 'bo', cityId: 'park-city', slots: { 1: { best: 90 } } },
+      'users/ann': { uid: 'ann' },
+    });
+    const out = await wipeAccountData(db, 'ann', { tips: async () => [200, { tips: 0 }], follows: async () => {} });
+    expect(out.errors).toEqual([]);
+    expect(db.docs['trivia_rounds/ann_r1']).toBeUndefined();
+    expect(db.docs['trivia_progress/ann_park-city']).toBeUndefined();
+    expect(db.docs['trivia_rounds/bo_r2']).toBeDefined();
+    expect(db.docs['trivia_progress/bo_park-city']).toBeDefined();
+  });
+});
+
 describe('Storage in the wipe: a big data export (account_exports/{uid}/, 2026-12-15)', () => {
   it("deletes the account's export folder, nobody else's", async () => {
     const files = new Set(['account_exports/ann/landmark-hunters-export-2026-12-15.json', 'account_exports/bo/landmark-hunters-export-2026-12-15.json']);
@@ -136,5 +154,21 @@ describe('Storage in the wipe: a big data export (account_exports/{uid}/, 2026-1
     const out = await wipeAccountData(db, 'ann', { bucket, tips: async () => [200, { tips: 0 }], follows: async () => {} });
     expect(out.errors).toEqual([]);
     expect([...files]).toEqual(['account_exports/bo/landmark-hunters-export-2026-12-15.json']);
+  });
+});
+
+describe('Storage in the wipe: PDF DROPPER uploads (guide_uploads/{uid}/, owner, 2026-12-25)', () => {
+  it("deletes the account's unpublished guide uploads, nobody else's, and never a published guide", async () => {
+    const files = new Set(['guide_uploads/ann/up1.pdf', 'guide_uploads/bo/up2.pdf', 'guides/miami/g_abc12345.pdf']);
+    const file = (name) => ({ name, delete: async () => files.delete(name) });
+    const bucket = {
+      name: 'bk',
+      file,
+      getFiles: async ({ prefix, matchGlob }) => [matchGlob ? [] : [...files].filter((f) => f.startsWith(prefix)).map(file)],
+    };
+    const db = memDb({ 'users/ann': { uid: 'ann' } });
+    const out = await wipeAccountData(db, 'ann', { bucket, tips: async () => [200, { tips: 0 }], follows: async () => {} });
+    expect(out.errors).toEqual([]);
+    expect([...files].sort()).toEqual(['guide_uploads/bo/up2.pdf', 'guides/miami/g_abc12345.pdf']);
   });
 });
