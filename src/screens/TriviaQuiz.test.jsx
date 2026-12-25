@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
@@ -69,16 +70,16 @@ async function render({ user = ADMIN, isGuest = false, questions = bank(30), pro
   return { closeSolo, getUserStats, startRound };
 }
 
-const buttons = () => [...container.querySelectorAll('button')];
+const buttons = () => [...document.body.querySelectorAll('button')];
 const byText = (t) => buttons().find((b) => b.textContent.includes(t));
 const click = async (el) => {
   await act(async () => {
     el.click();
   });
 };
-const options = () => [...container.querySelectorAll('.lq-choice')];
-const heading = () => container.querySelector('h1').textContent;
-const slotRows = () => [...container.querySelectorAll('.tq-slot')];
+const options = () => [...document.body.querySelectorAll('.lq-choice')];
+const heading = () => document.body.querySelector('h1').textContent;
+const slotRows = () => [...document.body.querySelectorAll('.tq-slot')];
 // A server that says index 0 is always right, and completes on the tenth.
 const serverOf = ({ guest = false, delta = 25, best = 25 } = {}) => {
   let n = 0;
@@ -94,12 +95,12 @@ describe('TriviaQuiz', () => {
     // The switch is on (owner, 2026-12-25); turn it off here to test the gate.
     vi.doMock('../lib/featureFlags', async (orig) => ({ ...(await orig()), CITY_TRIVIA_ON: false }));
     await render({ user: { uid: 'x', email: 'someone@example.com' } });
-    expect(container.textContent).toContain('itinerary screen');
+    expect(document.body.textContent).toContain('itinerary screen');
   });
 
   it('with the switch on, anyone gets the quiz', async () => {
     await render({ user: { uid: 'x', email: 'someone@example.com' } });
-    expect(container.textContent).not.toContain('itinerary screen');
+    expect(document.body.textContent).not.toContain('itinerary screen');
     expect(heading()).toBe('Park City quiz');
   });
 
@@ -111,9 +112,9 @@ describe('TriviaQuiz', () => {
     expect(slotRows()[1].className).toContain('is-done');
     expect(slotRows()[1].textContent).toContain('Completed · best 85 of 100');
     expect(slotRows()[2].textContent).toContain('New');
-    expect(container.textContent).not.toMatch(/Easy|Medium|Hard|\u2014/);
+    expect(document.body.textContent).not.toMatch(/Easy|Medium|Hard|\u2014/);
     // The logo sits on the picker too.
-    expect(container.querySelector('.lq-head .lq-logo img').getAttribute('src')).toBe('/brand/landmark-hunters-logo.png');
+    expect(document.body.querySelector('.lq-head .lq-logo img').getAttribute('src')).toBe('/brand/landmark-hunters-logo.png');
     expect(byText('Play Quiz 1').className).toContain('lq-btn-primary');
   });
 
@@ -133,7 +134,7 @@ describe('TriviaQuiz', () => {
     await click(slotRows()[2]);
     expect(startRound).toHaveBeenCalledWith('park-city', 3);
     expect(heading()).toBe('Question 21?');
-    expect(container.textContent).toContain('Park City · Quiz 3');
+    expect(document.body.textContent).toContain('Park City · Quiz 3');
   });
 
   it('?slot=2 opens Quiz 2 directly', async () => {
@@ -146,12 +147,12 @@ describe('TriviaQuiz', () => {
     await render({ submit: serverOf() });
     await click(byText('Play Quiz 1'));
     for (let i = 0; i < 3; i++) {
-      expect(container.querySelector('.lq-head .lq-logo img.lq-logo-light').getAttribute('src')).toBe('/brand/landmark-hunters-logo.png');
-      expect(container.querySelector('.lq-head .lq-logo img.lq-logo-dark').getAttribute('src')).toBe('/brand/landmark-hunters-logo-dark.png');
-      const photo = container.querySelector('.lq-question .lq-photo .thumb-stub');
+      expect(document.body.querySelector('.lq-head .lq-logo img.lq-logo-light').getAttribute('src')).toBe('/brand/landmark-hunters-logo.png');
+      expect(document.body.querySelector('.lq-head .lq-logo img.lq-logo-dark').getAttribute('src')).toBe('/brand/landmark-hunters-logo-dark.png');
+      const photo = document.body.querySelector('.lq-question .lq-photo .thumb-stub');
       expect(photo.dataset.id).toBe(`lm-${(i % 3) + 1}`);
       // The photo comes before the question.
-      expect(photo.compareDocumentPosition(container.querySelector('.lq-prompt')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(photo.compareDocumentPosition(document.body.querySelector('.lq-prompt')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       await click(options()[0]);
       await click(byText('Next'));
     }
@@ -168,16 +169,16 @@ describe('TriviaQuiz', () => {
     expect(byText('Next')).toBeUndefined();
     await click(options()[1]);
     expect(submit).toHaveBeenCalledWith({ cityId: 'park-city', roundId: 'round-1', qid: 'pc-1', choice: 1 });
-    expect(container.querySelector('.is-right, .is-wrong')).toBeNull();
+    expect(document.body.querySelector('.is-right, .is-wrong')).toBeNull();
     expect(options().every((b) => b.disabled)).toBe(true);
     expect(options()[1].textContent).toContain('Checking');
     expect(byText('Next')).toBeUndefined();
     await act(async () => resolve({ ok: true, correct: false, correctIndex: 2, choice: 1, fact: 'Fact 1.', source: { url: 'https://example.org/1', title: '' }, answered: 1, total: 10, score: 0, points: 0, complete: false }));
     expect(options()[1].className).toContain('is-wrong');
     expect(options()[2].className).toContain('is-answer');
-    expect(container.textContent).toContain('Not quite. The answer is: Charlie');
-    expect(container.textContent).toContain('Fact 1.');
-    expect(container.querySelector('.tq-source').getAttribute('href')).toBe('https://example.org/1');
+    expect(document.body.textContent).toContain('Not quite. The answer is: Charlie');
+    expect(document.body.textContent).toContain('Fact 1.');
+    expect(document.body.querySelector('.tq-source').getAttribute('href')).toBe('https://example.org/1');
     await click(options()[2]);
     expect(submit).toHaveBeenCalledTimes(1);
     await click(byText('Next'));
@@ -187,11 +188,11 @@ describe('TriviaQuiz', () => {
   it('a right answer turns green', async () => {
     await render({ submit: serverOf() });
     await click(byText('Play Quiz 1'));
-    expect(container.querySelector('.lq-head').textContent).toContain('0 pts');
+    expect(document.body.querySelector('.lq-head').textContent).toContain('0 pts');
     await click(options()[0]);
-    expect(container.querySelector('.lq-head').textContent).toContain('2 pts');
+    expect(document.body.querySelector('.lq-head').textContent).toContain('2 pts');
     expect(options()[0].className).toContain('is-right');
-    expect(container.querySelector('.is-wrong')).toBeNull();
+    expect(document.body.querySelector('.is-wrong')).toBeNull();
   });
 
   it('never moves on by itself, and Next advances exactly one even when tapped twice', async () => {
@@ -224,11 +225,11 @@ describe('TriviaQuiz', () => {
       await click(byText(i === 9 ? 'See results' : 'Next'));
     }
     expect(heading()).toBe('You scored 20 of 100');
-    expect(container.textContent).toContain('7 of 10 right.');
-    const stats = [...container.querySelectorAll('.lq-stat')].map((s) => s.textContent);
+    expect(document.body.textContent).toContain('7 of 10 right.');
+    const stats = [...document.body.querySelectorAll('.lq-stat')].map((s) => s.textContent);
     expect(stats).toEqual(['Points earned+25', 'Total points1,234']);
     expect(getUserStats).toHaveBeenCalledWith('a');
-    expect(container.textContent).toContain("That counts toward today's streak.");
+    expect(document.body.textContent).toContain("That counts toward today's streak.");
     expect(closeSolo).toHaveBeenCalledTimes(1);
     // Quiz 2 is done, so the next new one is Quiz 3.
     expect(byText('Play Quiz 3').className).toContain('lq-btn-primary');
@@ -239,17 +240,17 @@ describe('TriviaQuiz', () => {
 
   it('a guest is told to sign in to earn points', async () => {
     const { getUserStats } = await render({ user: { ...ADMIN, isAnonymous: true }, isGuest: true, submit: serverOf({ guest: true, delta: 0, best: 20 }) });
-    expect(container.textContent).toContain('Sign in to earn points.');
+    expect(document.body.textContent).toContain('Sign in to earn points.');
     await click(byText('Play Quiz 1'));
     for (let i = 0; i < 10; i++) {
       // No running points for a guest, before or after an answer.
-      expect(container.querySelector('.lq-head').textContent).not.toContain('pts');
+      expect(document.body.querySelector('.lq-head').textContent).not.toContain('pts');
       await click(options()[0]);
-      expect(container.querySelector('.lq-head').textContent).not.toContain('pts');
+      expect(document.body.querySelector('.lq-head').textContent).not.toContain('pts');
       await click(byText(i === 9 ? 'See results' : 'Next'));
     }
-    expect(container.textContent).toContain('Sign in to earn points');
-    expect(container.querySelector('.lq-stat')).toBeNull();
+    expect(document.body.textContent).toContain('Sign in to earn points');
+    expect(document.body.querySelector('.lq-stat')).toBeNull();
     expect(getUserStats).not.toHaveBeenCalled();
   });
 
@@ -260,8 +261,28 @@ describe('TriviaQuiz', () => {
     await render({ submit });
     await click(byText('Play Quiz 1'));
     await click(options()[0]);
-    expect(container.querySelector('[role="alert"]').textContent).toContain("Couldn't reach Landmark Hunters");
-    expect(container.querySelector('.is-right, .is-wrong')).toBeNull();
+    expect(document.body.querySelector('[role="alert"]').textContent).toContain("Couldn't reach Landmark Hunters");
+    expect(document.body.querySelector('.is-right, .is-wrong')).toBeNull();
     expect(options()[0].disabled).toBe(false);
+  });
+  // The app header's Sign in chip showed over the quiz but taps never reached
+  // it: the .lq page was drawn inside <main className="app-main">, trapped in
+  // main's stacking context under the sticky header. The quiz has its own
+  // header, so it renders onto body (like LandmarkQuiz) and the app chrome
+  // steps aside while it is open.
+  it('draws onto body, over the app, and hides the app header with its Sign in chip', async () => {
+    await render({ user: null, isGuest: false });
+    const page = document.body.querySelector('.lq.tq');
+    expect(page.parentElement).toBe(document.body);
+    expect(container.contains(page)).toBe(false);
+    expect(document.body.classList.contains('trivia-open')).toBe(true);
+    const css = readFileSync('src/screens/TriviaQuiz.css', 'utf8');
+    expect(css).toMatch(/body\.trivia-open \.app-header,\s*body\.trivia-open \.bottom-nav,\s*body\.trivia-open \.where-am-i-row \{\s*display: none !important;\s*\}/);
+    const lqCss = readFileSync('src/components/LandmarkQuiz.css', 'utf8');
+    expect(lqCss).toMatch(/\.lq \{\s*position: fixed;\s*inset: 0;\s*z-index: 10050;/);
+    // The quiz's own close still works, and leaving gives the header back.
+    await click(document.body.querySelector('.lq-close'));
+    expect(document.body.textContent).toContain('itinerary screen');
+    expect(document.body.classList.contains('trivia-open')).toBe(false);
   });
 });
