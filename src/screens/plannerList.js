@@ -10,7 +10,7 @@ export const TURNED_OFF = [
     hides: 'The Boat and Fly choices in "How are you getting around?" on an itinerary and on every Directions sheet. Every place that asks offers Drive, Walk, Bus and Bike, in that order, for any trip. A Boat or Fly pick saved before falls back to the suggestion (Walk for a short trip, else Drive).',
     keeps: 'The boat and flight code stays: boat pace and leg times, boat routes around the islands (boatRoute.js, routeFor), the island and long-trip rules in travelModesFor, and the boat distances on place cards when you are out on the water. Turning the switch back on offers Boat for island trips and Fly for long ones again.',
     since: '2026-12-24',
-    pr: 1081,
+    pr: 1087,
     file: 'src/lib/travelModes.js',
     check: 'SHOW_BOAT_AND_FLY = false',
   },
