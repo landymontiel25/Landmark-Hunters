@@ -66,6 +66,7 @@ const ACCOUNT = [
   'regional-leaderboard',
   'reputation-board',
   'sign-out-everywhere',
+  'test-access',
   'tips',
 ];
 // Google-billed, signed out allowed on purpose (see the top of this file).

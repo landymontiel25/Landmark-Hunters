@@ -7789,3 +7789,19 @@ Done (not verified live; the owner tests on TestFlight):
    now downloads photos and sends base64, dropping references that fail. The client
    queues failed checks (outbox `photoBonus`, silent give-up) and never shows
    "couldn't check your photo".
+
+## Test tab: owner and dad only (owner, 2026-12-25)
+
+Done: the Test tab is decided on the server (`api/test-access.js`, list in
+`api/_lib/testAccess.js`): the owner's email (from `src/lib/admins.js`)
+plus the verified emails in the Vercel env var `TEST_TAB_EMAILS`
+(comma-separated). The tab bar and the `/test` routes (`TestTabGuard`) both
+follow the server's answer; anyone else opening a `/test` link lands on the
+Map. Allowed accounts get the custom claim `testTab: true`; a stale one is
+removed on the next check.
+
+Left for the owner and later PRs:
+- The owner sets `TEST_TAB_EMAILS` in Vercel to his dad's verified email
+  (no value is ever committed). Until then only the owner gets the tab.
+- The PDF dropper PR uses the `testTab` claim in Storage and Firestore
+  rules (`request.auth.token.testTab == true`); nothing reads it in rules yet.
