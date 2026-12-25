@@ -38,7 +38,8 @@ const quizzes = Object.entries(MIAMI);
 describe('Miami trivia content', () => {
   it('ships exactly the twenty planned landmarks, in order', () => {
     expect(Object.keys(MIAMI)).toEqual(EXPECTED_IDS);
-    expect([...TRIVIA_LANDMARK_IDS]).toEqual(EXPECTED_IDS);
+    // Other regions ship quizzes too, so only Miami's own ids are checked.
+    expect([...TRIVIA_LANDMARK_IDS].filter((id) => Object.hasOwn(MIAMI, id))).toEqual(Object.keys(MIAMI));
   });
 
   it('keys every quiz to a real Miami landmark that shows trivia', () => {

@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { REGION_QUIZZES, TRIVIA_LANDMARK_IDS, buildTriviaIndex, getTriviaQuiz, hasTriviaQuiz, validTriviaQuiz } from './index.js';
 import { TRIVIA_REGION_FILES, buildTriviaRegionIndex } from './build.js';
 
@@ -62,6 +64,25 @@ describe('shipped trivia', () => {
       expect(hasTriviaQuiz(id)).toBe(true);
       expect(validTriviaQuiz(getTriviaQuiz(id))).toBe(true);
     }
+  });
+
+  it('asks no prompt in two different landmark quizzes, across every region file', () => {
+    const dir = fileURLToPath(new URL('.', import.meta.url));
+    const normalize = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const seen = new Map();
+    const dupes = [];
+    for (const file of Object.values(TRIVIA_REGION_FILES)) {
+      for (const [id, qs] of Object.entries(JSON.parse(readFileSync(`${dir}/${file}`, 'utf8')))) {
+        for (const q of Array.isArray(qs) ? qs : []) {
+          const key = normalize(String(q?.prompt ?? ''));
+          if (!key) continue;
+          const first = seen.get(key);
+          if (first === undefined) seen.set(key, id);
+          else if (first !== id) dupes.push(`${id} repeats ${first}: ${q.prompt}`);
+        }
+      }
+    }
+    expect(dupes).toEqual([]);
   });
 
   it('has no quiz for an unknown landmark', () => {

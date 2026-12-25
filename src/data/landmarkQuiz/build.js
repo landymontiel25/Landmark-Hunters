@@ -9,6 +9,7 @@ import { TRIVIA_POINTS } from '../../lib/landmarkQuizScoring.js';
 // match).
 export const TRIVIA_REGION_FILES = Object.freeze({
   miami: 'miami.json',
+  'park-city': 'parkcity.json',
 });
 
 export const TRIVIA_QUESTION_COUNT = TRIVIA_POINTS.length;

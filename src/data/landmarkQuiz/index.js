@@ -15,12 +15,13 @@
 // completions per account (paidRunsUsed), so reading the answers can't farm
 // points (owner, 2026-12-25).
 import MIAMI from './miami.json' with { type: 'json' };
+import PARK_CITY from './parkcity.json' with { type: 'json' };
 import { buildTriviaIndex } from './build.js';
 
 export { TRIVIA_QUESTION_COUNT, TRIVIA_CHOICE_COUNT, validTriviaQuiz, buildTriviaIndex } from './build.js';
 
 // By region id, matching TRIVIA_REGION_FILES.
-export const REGION_QUIZZES = Object.freeze({ miami: MIAMI });
+export const REGION_QUIZZES = Object.freeze({ miami: MIAMI, 'park-city': PARK_CITY });
 
 const QUIZZES = buildTriviaIndex(Object.values(REGION_QUIZZES));
 
