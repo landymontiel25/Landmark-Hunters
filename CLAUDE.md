@@ -58,6 +58,31 @@ iCloud, not any local folder.
   and the decisions behind it. Update it in the same PR when you finish an
   item or leave one half done.
 
+## Optimizer (owner, 2026-12-24)
+
+Every job in this repo runs lean. These rules sit beside the ones above and
+replace none of them.
+
+- Every multi-agent job names one optimizer specialist. It does no feature
+  work. Its only job is waste: duplicate file reads, agents redoing each
+  other's work, oversized context, full test runs where a narrow test would
+  prove it, polling loops, and work that goes on after the answer is known.
+- Before a big job starts, the manager states the plan in pieces, which
+  pieces run in parallel, and the proof that closes each piece. No piece
+  starts without a done condition.
+- Agents read only the files their piece needs. Nobody loads the whole repo
+  to answer a narrow question. Big data files (place packs, quiz JSON, logs)
+  get counted or sampled with a script, never read into context whole.
+- One agent owns each file or area per job. Two agents never edit or
+  investigate the same thing at the same time unless the manager says why.
+- When a result is proven, that piece stops. No re-verifying proven work, no
+  polishing past the done condition.
+- An agent that is stuck or looping reports what it tried and stops instead
+  of burning more usage. The manager decides the next move.
+- Every job report ends with a short optimizer note: what was wasted, what
+  got cut, and what to do cheaper next time. If nothing was wasted, say so in
+  one line.
+
 # Importing places (Miami, Philly, Villanova, SF, Silicon Valley)
 
 Each region's process is written up: `docs/sf-import/README.md` (SF and
