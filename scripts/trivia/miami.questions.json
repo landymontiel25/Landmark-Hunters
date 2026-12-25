@@ -1,0 +1,1306 @@
+{
+  "cityId": "miami",
+  "cityName": "Miami",
+  "questions": [
+    {
+      "id": "mia-001",
+      "landmarkId": "the-villa-casa-casuarina",
+      "question": "Which fashion designer owned the Ocean Drive mansion now called The Villa Casa Casuarina?",
+      "options": [
+        "Giorgio Armani",
+        "Gianni Versace",
+        "Calvin Klein",
+        "Oscar de la Renta"
+      ],
+      "fact": "Gianni Versace bought Casa Casuarina in 1992 and lived there until his death in 1997.",
+      "source": "https://en.wikipedia.org/wiki/Casa_Casuarina"
+    },
+    {
+      "id": "mia-002",
+      "landmarkId": "miami-design-district",
+      "question": "What is the Miami Design District?",
+      "options": [
+        "A government office complex",
+        "A university campus",
+        "A neighborhood of galleries, showrooms and fashion stores",
+        "A cargo port"
+      ],
+      "fact": "The Miami Design District is a neighborhood home to over 130 art galleries, showrooms, fashion stores and eateries.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Design_District"
+    },
+    {
+      "id": "mia-003",
+      "landmarkId": "hialeah-park-racing-casino",
+      "question": "Which pink birds live in the infield at Hialeah Park?",
+      "options": [
+        "Peacocks",
+        "Parrots",
+        "Flamingos",
+        "Pelicans"
+      ],
+      "fact": "Hialeah Park's infield, home to its flamingo flock, is a National Audubon Sanctuary.",
+      "source": "https://www.hialeahparkcasino.com/famous-flamingos"
+    },
+    {
+      "id": "mia-004",
+      "landmarkId": "bayfront-park",
+      "question": "Which artist redesigned Bayfront Park in the 1980s?",
+      "options": [
+        "Andy Warhol",
+        "Romero Britto",
+        "Isamu Noguchi",
+        "Keith Haring"
+      ],
+      "fact": "Beginning in 1980, Bayfront Park underwent a major redesign by artist and landscape architect Isamu Noguchi.",
+      "source": "https://en.wikipedia.org/wiki/Bayfront_Park"
+    },
+    {
+      "id": "mia-005",
+      "landmarkId": "hard-rock-stadium",
+      "question": "Which tennis tournament is played at Hard Rock Stadium?",
+      "options": [
+        "The French Open",
+        "The US Open",
+        "Wimbledon",
+        "The Miami Open"
+      ],
+      "fact": "Hard Rock Stadium has been home to the Miami Open tennis tournament since 2019.",
+      "source": "https://en.wikipedia.org/wiki/Hard_Rock_Stadium"
+    },
+    {
+      "id": "mia-006",
+      "landmarkId": "ermita-de-la-caridad",
+      "question": "What do the six columns of the Ermita de la Caridad stand for?",
+      "options": [
+        "Six founding priests",
+        "Cuba's six traditional provinces",
+        "The six days of creation",
+        "Six Miami neighborhoods"
+      ],
+      "fact": "Six columns support the mantle of the Ermita de la Caridad, representing Cuba's six traditional provinces.",
+      "source": "https://accidentallywesanderson.com/places/ermita-de-la-caridad/"
+    },
+    {
+      "id": "mia-007",
+      "landmarkId": "the-bass",
+      "question": "The Bass's building includes what was formerly which public building?",
+      "options": [
+        "Miami Beach City Hall",
+        "A post office",
+        "The Miami Beach Public Library",
+        "A fire station"
+      ],
+      "fact": "The museum's structure includes what was formerly the Miami Beach Public Library.",
+      "source": "https://en.wikipedia.org/wiki/Bass_Museum"
+    },
+    {
+      "id": "mia-008",
+      "landmarkId": "coral-castle-museum",
+      "question": "What stone is Coral Castle carved from?",
+      "options": [
+        "Sandstone",
+        "Granite",
+        "Marble",
+        "Oolite limestone"
+      ],
+      "fact": "Coral Castle is an oolite limestone structure created by Latvian-American Edward Leedskalnin.",
+      "source": "https://en.wikipedia.org/wiki/Coral_Castle"
+    },
+    {
+      "id": "mia-009",
+      "landmarkId": "the-biltmore-hotel",
+      "question": "The Biltmore Hotel's tower was modeled on which Spanish tower?",
+      "options": [
+        "The Giralda in Seville",
+        "The Tower of Hercules in A Coruña",
+        "The Sagrada Familia in Barcelona",
+        "The Torre del Oro in Seville"
+      ],
+      "fact": "The Biltmore Hotel's tower is inspired by the Giralda, the medieval tower of the cathedral of Seville.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Biltmore_Hotel"
+    },
+    {
+      "id": "mia-010",
+      "landmarkId": "holocaust-memorial-miami-beach",
+      "question": "What is the focal point of the Holocaust Memorial Miami Beach?",
+      "options": [
+        "A huge bronze outstretched arm",
+        "A replica train car",
+        "A stone obelisk",
+        "A bell tower"
+      ],
+      "fact": "The Holocaust Memorial's focal point is a more than four-story-high outstretched arm, tattooed with a number from Auschwitz.",
+      "source": "https://web.archive.org/web/20260108064619/https://holocaustmemorialmiamibeach.org/about/history/"
+    },
+    {
+      "id": "mia-011",
+      "landmarkId": "ancient-spanish-monastery",
+      "question": "In which country was the Ancient Spanish Monastery in North Miami Beach first built?",
+      "options": [
+        "Italy",
+        "Cuba",
+        "Mexico",
+        "Spain"
+      ],
+      "fact": "The monastery cloister was built in the town of Sacramenia in Segovia, Spain, in the 12th century.",
+      "source": "https://en.wikipedia.org/wiki/St._Bernard_de_Clairvaux_Church"
+    },
+    {
+      "id": "mia-012",
+      "landmarkId": "wynwood",
+      "question": "Before it became an arts district, what was Wynwood?",
+      "options": [
+        "A beach resort",
+        "An airport",
+        "Farmland",
+        "A garment factory district"
+      ],
+      "fact": "Wynwood has been a fashion hub since the 1920s, when factories were opened there to establish a garment district.",
+      "source": "https://en.wikipedia.org/wiki/Wynwood"
+    },
+    {
+      "id": "mia-013",
+      "landmarkId": "wynwood-walls",
+      "question": "What is Wynwood Walls?",
+      "options": [
+        "A shopping mall",
+        "A historic city wall",
+        "A climbing gym",
+        "An outdoor exhibition of street art"
+      ],
+      "fact": "Wynwood Walls is an outdoor exhibition of rotating street art in the Wynwood Art District.",
+      "source": "https://en.wikipedia.org/wiki/Wynwood"
+    },
+    {
+      "id": "mia-014",
+      "landmarkId": "the-biltmore-hotel",
+      "question": "Which future Tarzan actor once worked as a swimming instructor at the Biltmore pool?",
+      "options": [
+        "Clark Gable",
+        "Johnny Weissmuller",
+        "Errol Flynn",
+        "Cary Grant"
+      ],
+      "fact": "The Biltmore's pool employed swimming instructor (and later Tarzan actor) Johnny Weissmuller.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Biltmore_Hotel"
+    },
+    {
+      "id": "mia-015",
+      "landmarkId": "the-barnacle-historic-state-park",
+      "question": "Who built The Barnacle house in Coconut Grove in 1891?",
+      "options": [
+        "Pioneer Ralph Munroe",
+        "James Deering",
+        "Julia Tuttle",
+        "Henry Flagler"
+      ],
+      "fact": "Built in 1891, The Barnacle was the home of Ralph Middleton Munroe, one of Coconut Grove's founders.",
+      "source": "https://en.wikipedia.org/wiki/The_Barnacle_Historic_State_Park"
+    },
+    {
+      "id": "mia-016",
+      "landmarkId": "the-villa-casa-casuarina",
+      "question": "What is The Villa Casa Casuarina today?",
+      "options": [
+        "A public library",
+        "A boutique hotel",
+        "A fashion museum",
+        "A city government office"
+      ],
+      "fact": "Since 2015, the mansion has operated as a boutique hotel known as The Villa Casa Casuarina.",
+      "source": "https://en.wikipedia.org/wiki/Casa_Casuarina"
+    },
+    {
+      "id": "mia-017",
+      "landmarkId": "skyviews-miami",
+      "question": "What is Skyviews Miami?",
+      "options": [
+        "An observation wheel",
+        "A skyscraper",
+        "A rooftop bar",
+        "A helicopter tour"
+      ],
+      "fact": "Skyviews Miami is an observation wheel in Miami that lifts riders 200 feet high.",
+      "source": "https://skyviewsmiami.com/"
+    },
+    {
+      "id": "mia-018",
+      "landmarkId": "venetian-causeway",
+      "question": "The Venetian Causeway links Miami to which city?",
+      "options": [
+        "Coral Gables",
+        "Key Biscayne",
+        "Miami Beach",
+        "Hialeah"
+      ],
+      "fact": "The Venetian Causeway crosses Biscayne Bay between Miami on the mainland and Miami Beach on a barrier island.",
+      "source": "https://en.wikipedia.org/wiki/Venetian_Causeway"
+    },
+    {
+      "id": "mia-019",
+      "landmarkId": "everglades-national-park",
+      "question": "Which nickname for the Everglades appears in the title of Marjory Stoneman Douglas's 1947 book?",
+      "options": [
+        "Sea of Reeds",
+        "Land of Lakes",
+        "River of Grass",
+        "Green Desert"
+      ],
+      "fact": "The Everglades' nickname \"River of Grass\" was cemented in the public imagination by the title of Marjory Stoneman Douglas's 1947 book.",
+      "source": "https://en.wikipedia.org/wiki/Everglades_National_Park"
+    },
+    {
+      "id": "mia-020",
+      "landmarkId": "lincoln-road",
+      "question": "What is Lincoln Road in South Beach?",
+      "options": [
+        "An open-air pedestrian mall",
+        "A highway to the airport",
+        "A beach boardwalk",
+        "A causeway across Biscayne Bay"
+      ],
+      "fact": "Lincoln Road is an open-air pedestrian mall in South Beach.",
+      "source": "https://en.wikipedia.org/wiki/South_Beach"
+    },
+    {
+      "id": "mia-021",
+      "landmarkId": "haulover-beach",
+      "question": "Which feature does part of Haulover Park's beach have?",
+      "options": [
+        "A volcanic black sand shore",
+        "An ice skating rink",
+        "A heated wave pool",
+        "A clothing-optional section"
+      ],
+      "fact": "Part of Haulover Park's 1.5-mile shoreline is a clothing-optional beach recognized by Miami-Dade County.",
+      "source": "https://en.wikipedia.org/wiki/Haulover_Park"
+    },
+    {
+      "id": "mia-022",
+      "landmarkId": "tower-theater-miami",
+      "question": "What is the Tower Theater on Calle Ocho?",
+      "options": [
+        "A clock tower",
+        "A historic movie theater",
+        "A church bell tower",
+        "An observation tower"
+      ],
+      "fact": "The Tower Theater opened to the public as a movie theatre in December 1926.",
+      "source": "https://en.wikipedia.org/wiki/Tower_Theater_(Miami,_Florida)"
+    },
+    {
+      "id": "mia-023",
+      "landmarkId": "ocean-drive",
+      "question": "Which of these Art Deco hotels is on Ocean Drive?",
+      "options": [
+        "The Mandarin Oriental",
+        "The Biltmore",
+        "The Colony",
+        "The Fontainebleau"
+      ],
+      "fact": "Ocean Drive's Art Deco hotels include the Colony Hotel and the Clevelander Hotel.",
+      "source": "https://en.wikipedia.org/wiki/Ocean_Drive_(South_Beach)"
+    },
+    {
+      "id": "mia-024",
+      "landmarkId": "everglades-national-park",
+      "question": "Which endangered big cat lives in Everglades National Park?",
+      "options": [
+        "The snow leopard",
+        "The Florida panther",
+        "The cheetah",
+        "The Bengal tiger"
+      ],
+      "fact": "Protected species in Everglades National Park include the Florida panther, the American crocodile and the West Indian manatee.",
+      "source": "https://en.wikipedia.org/wiki/Everglades_National_Park"
+    },
+    {
+      "id": "mia-025",
+      "landmarkId": "lincoln-road",
+      "question": "Which architect redesigned Lincoln Road as a car-free promenade in 1960?",
+      "options": [
+        "César Pelli",
+        "Morris Lapidus",
+        "Frank Lloyd Wright",
+        "Addison Mizner"
+      ],
+      "fact": "Morris Lapidus redesigned Lincoln Road, which closed to cars and had its grand opening as a pedestrian mall on November 28, 1960.",
+      "source": "https://en.wikipedia.org/wiki/Lincoln_Road"
+    },
+    {
+      "id": "mia-026",
+      "landmarkId": "ancient-spanish-monastery",
+      "question": "Which newspaper publisher bought the monastery and had it moved to the United States?",
+      "options": [
+        "William Randolph Hearst",
+        "Henry Flagler",
+        "Walt Disney",
+        "Joseph Pulitzer"
+      ],
+      "fact": "The monastery's cloister and outbuildings were purchased and moved by William Randolph Hearst in 1926.",
+      "source": "https://en.wikipedia.org/wiki/St._Bernard_de_Clairvaux_Church"
+    },
+    {
+      "id": "mia-027",
+      "landmarkId": "the-villa-casa-casuarina",
+      "question": "The Villa Casa Casuarina's Thousand Mosaic Pool is decorated with what?",
+      "options": [
+        "24-karat gold tiles",
+        "Coral rock",
+        "Sea glass",
+        "Copper plates"
+      ],
+      "fact": "The Thousand Mosaic Pool is adorned with thousands of 24-karat gold tiles imported from Italy.",
+      "source": "https://en.wikipedia.org/wiki/Casa_Casuarina"
+    },
+    {
+      "id": "mia-028",
+      "landmarkId": "ball-and-chain",
+      "question": "What is Ball & Chain on Calle Ocho?",
+      "options": [
+        "A jewelry store",
+        "A live music bar",
+        "A boxing gym",
+        "A prison history museum"
+      ],
+      "fact": "Ball & Chain offers live music, Cuban food and cocktails on Calle Ocho, where it has been since 1935.",
+      "source": "https://ballandchainmiami.com/"
+    },
+    {
+      "id": "mia-029",
+      "landmarkId": "el-palacio-de-los-jugos",
+      "question": "What does El Palacio de los Jugos make fresh to order?",
+      "options": [
+        "Ice sculptures",
+        "Guayabera shirts",
+        "Juices from tropical fruits",
+        "Cigars"
+      ],
+      "fact": "El Palacio de los Jugos makes fresh juices to order from tropical fruits such as mamey, soursop, and mango.",
+      "source": "https://www.elpalaciodelosjugos.com/"
+    },
+    {
+      "id": "mia-030",
+      "landmarkId": "wynwood-walls",
+      "question": "Who created Wynwood Walls in 2009?",
+      "options": [
+        "Artist Banksy",
+        "Architect Morris Lapidus",
+        "Singer Gloria Estefan",
+        "Developer Tony Goldman"
+      ],
+      "fact": "In 2009, developer Tony Goldman commissioned artists to create Wynwood Walls.",
+      "source": "https://en.wikipedia.org/wiki/Wynwood"
+    },
+    {
+      "id": "mia-031",
+      "landmarkId": "miami-circle-national-historic-landmark",
+      "question": "What is the Miami Circle?",
+      "options": [
+        "A traffic roundabout",
+        "A Ferris wheel",
+        "A prehistoric circle of holes cut into limestone bedrock",
+        "A round 1920s hotel"
+      ],
+      "fact": "The Miami Circle is a circle of postmolds with holes cut into the limestone bedrock.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Circle"
+    },
+    {
+      "id": "mia-032",
+      "landmarkId": "pinecrest-gardens",
+      "question": "Pinecrest Gardens is on the original site of which attraction?",
+      "options": [
+        "Zoo Miami",
+        "Coral Castle",
+        "Parrot Jungle",
+        "Monkey Jungle"
+      ],
+      "fact": "Pinecrest Gardens was added to the National Register of Historic Places in 2011 as the Parrot Jungle Historic District.",
+      "source": "https://en.wikipedia.org/wiki/Pinecrest_Gardens"
+    },
+    {
+      "id": "mia-033",
+      "landmarkId": "freedom-tower",
+      "question": "In the 1960s, the U.S. government used Freedom Tower to process refugees from which country?",
+      "options": [
+        "Nicaragua",
+        "Cuba",
+        "Haiti",
+        "Venezuela"
+      ],
+      "fact": "The U.S. government used Freedom Tower in the 1960s to process and document refugees from the Cuban Revolution.",
+      "source": "https://en.wikipedia.org/wiki/Freedom_Tower_(Miami)"
+    },
+    {
+      "id": "mia-034",
+      "landmarkId": "fairchild-tropical-botanic-garden",
+      "question": "What is Fairchild Tropical Botanic Garden?",
+      "options": [
+        "A contemporary art museum",
+        "A golf course",
+        "A wildlife zoo",
+        "A tropical botanic garden"
+      ],
+      "fact": "Fairchild Tropical Botanic Garden is an 83-acre botanic garden with collections of rare tropical plants.",
+      "source": "https://en.wikipedia.org/wiki/Fairchild_Tropical_Botanic_Garden"
+    },
+    {
+      "id": "mia-035",
+      "landmarkId": "south-beach",
+      "question": "South Beach is a neighborhood in which city?",
+      "options": [
+        "Key Biscayne",
+        "Miami Beach",
+        "Miami",
+        "Fort Lauderdale"
+      ],
+      "fact": "South Beach is a neighborhood in Miami Beach, Florida, located east of Miami between Biscayne Bay and the Atlantic Ocean.",
+      "source": "https://en.wikipedia.org/wiki/South_Beach"
+    },
+    {
+      "id": "mia-036",
+      "landmarkId": "black-archives-historic-lyric-theater",
+      "question": "In which historic Miami neighborhood is the Lyric Theater?",
+      "options": [
+        "Coral Gables",
+        "Doral",
+        "Coconut Grove",
+        "Overtown"
+      ],
+      "fact": "The Lyric Theater is a central focus of the Historic Overtown Folklife Village.",
+      "source": "https://en.wikipedia.org/wiki/Lyric_Theater_(Miami)"
+    },
+    {
+      "id": "mia-037",
+      "landmarkId": "versailles-restaurant",
+      "question": "What kind of food does Versailles Restaurant on Calle Ocho serve?",
+      "options": [
+        "French",
+        "Cuban",
+        "Japanese",
+        "Italian"
+      ],
+      "fact": "Versailles is a restaurant in Little Havana known among Cuban exiles and tourists for its Cuban cuisine.",
+      "source": "https://en.wikipedia.org/wiki/Versailles_(restaurant)"
+    },
+    {
+      "id": "mia-038",
+      "landmarkId": "pitbull-stadium-fiu",
+      "question": "Pitbull Stadium is named for what?",
+      "options": [
+        "A Miami-born rapper who bought the naming rights",
+        "The breed of dog on the team logo",
+        "A local bank",
+        "A former university president"
+      ],
+      "fact": "In August 2024 it was reported that Miami native Pitbull would buy the naming rights to FIU Stadium and rename it Pitbull Stadium.",
+      "source": "https://en.wikipedia.org/wiki/Pitbull_Stadium"
+    },
+    {
+      "id": "mia-039",
+      "landmarkId": "nu-stadium-miami-freedom-park",
+      "question": "Which soccer club plays at Nu Stadium at Miami Freedom Park?",
+      "options": [
+        "Inter Miami CF",
+        "Atlanta United FC",
+        "Orlando City SC",
+        "Nashville SC"
+      ],
+      "fact": "Nu Stadium is a soccer-specific stadium in Miami that opened in April 2026 as the home of Inter Miami CF.",
+      "source": "https://en.wikipedia.org/wiki/Nu_Stadium"
+    },
+    {
+      "id": "mia-040",
+      "landmarkId": "ocean-drive",
+      "question": "Which street runs along the beach beside Lummus Park in South Beach?",
+      "options": [
+        "Biscayne Boulevard",
+        "Ocean Drive",
+        "Brickell Avenue",
+        "Calle Ocho"
+      ],
+      "fact": "Lummus Park is nestled between the Atlantic Ocean and Ocean Drive in South Beach.",
+      "source": "https://www.miamibeachfl.gov/city-hall/parks-and-recreation/parks-facilities-directory/lummus-park/"
+    },
+    {
+      "id": "mia-041",
+      "landmarkId": "miami-city-cemetery",
+      "question": "Which woman, called the \"Mother of Miami,\" is buried in Miami City Cemetery?",
+      "options": [
+        "Gloria Estefan",
+        "Marjory Stoneman Douglas",
+        "Julia Tuttle",
+        "Celia Cruz"
+      ],
+      "fact": "Julia Tuttle, the \"Mother of Miami,\" was buried in Miami City Cemetery in 1898.",
+      "source": "https://en.wikipedia.org/wiki/Miami_City_Cemetery"
+    },
+    {
+      "id": "mia-042",
+      "landmarkId": "brickell-key",
+      "question": "What is Brickell Key?",
+      "options": [
+        "An honorary key to the city",
+        "A coral reef",
+        "A natural barrier island",
+        "A small man-made island off Brickell"
+      ],
+      "fact": "Brickell Key is a man-made island off the mainland Brickell neighborhood of Miami.",
+      "source": "https://en.wikipedia.org/wiki/Brickell_Key"
+    },
+    {
+      "id": "mia-043",
+      "landmarkId": "espanola-way",
+      "question": "Española Way in South Beach was designed to look like a village in which countries?",
+      "options": [
+        "Italy or Greece",
+        "Portugal or Morocco",
+        "Mexico or Cuba",
+        "Spain or France"
+      ],
+      "fact": "N.B.T. Roney conceived Española Way in 1925 as \"The Historic Spanish Village,\" modeled after Mediterranean villages in France and Spain.",
+      "source": "https://en.wikipedia.org/wiki/South_Beach"
+    },
+    {
+      "id": "mia-044",
+      "landmarkId": "fairchild-tropical-botanic-garden",
+      "question": "Who is Fairchild Tropical Botanic Garden named for?",
+      "options": [
+        "An airline founder",
+        "A botanist",
+        "A Miami mayor",
+        "A Civil War general"
+      ],
+      "fact": "Founder Robert Montgomery named the garden after his friend, plant explorer David Fairchild.",
+      "source": "https://en.wikipedia.org/wiki/Fairchild_Tropical_Botanic_Garden"
+    },
+    {
+      "id": "mia-045",
+      "landmarkId": "freedom-tower",
+      "question": "What was Freedom Tower originally home to?",
+      "options": [
+        "The Miami News newspaper",
+        "A Cuban consulate",
+        "Miami City Hall",
+        "A Pan Am ticket office"
+      ],
+      "fact": "In 1925, Freedom Tower was built as the headquarters and printing facility for the newspaper The Miami News.",
+      "source": "https://en.wikipedia.org/wiki/Freedom_Tower_(Miami)"
+    },
+    {
+      "id": "mia-046",
+      "landmarkId": "miami-circle-national-historic-landmark",
+      "question": "Which Native American people are believed to have built the Miami Circle?",
+      "options": [
+        "The Cherokee",
+        "The Iroquois",
+        "The Navajo",
+        "The Tequesta"
+      ],
+      "fact": "The Miami Circle is believed to have been the site of a structure built by the Tequesta.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Circle"
+    },
+    {
+      "id": "mia-047",
+      "landmarkId": "south-beach",
+      "question": "What body of water separates South Beach from mainland Miami?",
+      "options": [
+        "Lake Okeechobee",
+        "The Gulf of Mexico",
+        "Florida Bay",
+        "Biscayne Bay"
+      ],
+      "fact": "Biscayne Bay separates Miami Beach from the mainland city of Miami.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Beach,_Florida"
+    },
+    {
+      "id": "mia-048",
+      "landmarkId": "pitbull-stadium-fiu",
+      "question": "Which college football team plays at Pitbull Stadium?",
+      "options": [
+        "FAU Owls",
+        "UCF Knights",
+        "Miami Hurricanes",
+        "FIU Panthers"
+      ],
+      "fact": "Pitbull Stadium is the home stadium of the FIU Panthers football team.",
+      "source": "https://en.wikipedia.org/wiki/Pitbull_Stadium"
+    },
+    {
+      "id": "mia-049",
+      "landmarkId": "ocean-drive",
+      "question": "From 2020 to 2022, Miami Beach closed Ocean Drive to what?",
+      "options": [
+        "Bicycles",
+        "Pedestrians",
+        "Street performers",
+        "Cars"
+      ],
+      "fact": "In July 2020 Miami Beach banned cars on Ocean Drive to create a pedestrian thoroughfare, and the street reopened to traffic in January 2022.",
+      "source": "https://en.wikipedia.org/wiki/Ocean_Drive_(South_Beach)"
+    },
+    {
+      "id": "mia-050",
+      "landmarkId": "fontainebleau-miami-beach",
+      "question": "Which James Bond film used Fontainebleau Miami Beach as a location?",
+      "options": [
+        "Dr. No",
+        "Skyfall",
+        "Goldfinger",
+        "Spectre"
+      ],
+      "fact": "The Fontainebleau is featured in the 1964 James Bond film Goldfinger.",
+      "source": "https://en.wikipedia.org/wiki/Fontainebleau_Miami_Beach"
+    },
+    {
+      "id": "mia-051",
+      "landmarkId": "south-pointe-park-and-pier",
+      "question": "Where is South Pointe Park?",
+      "options": [
+        "In Coral Gables",
+        "On Key Biscayne",
+        "At the southern tip of South Beach",
+        "In downtown Miami"
+      ],
+      "fact": "South Pointe is the southernmost point of South Beach, bordering Government Cut to the south.",
+      "source": "https://en.wikipedia.org/wiki/South_Pointe_Park"
+    },
+    {
+      "id": "mia-052",
+      "landmarkId": "perez-art-museum-miami",
+      "question": "What is the Pérez Art Museum Miami (PAMM)?",
+      "options": [
+        "A children's museum",
+        "A science museum",
+        "A contemporary art museum",
+        "A history museum"
+      ],
+      "fact": "Pérez Art Museum Miami, officially the Jorge M. Pérez Art Museum of Miami-Dade County, is a contemporary art museum.",
+      "source": "https://en.wikipedia.org/wiki/P%C3%A9rez_Art_Museum_Miami"
+    },
+    {
+      "id": "mia-053",
+      "landmarkId": "bayside-marketplace",
+      "question": "What is Bayside Marketplace?",
+      "options": [
+        "A farmers market",
+        "An indoor fish market",
+        "An open-air waterfront shopping and dining complex",
+        "A cruise ship terminal"
+      ],
+      "fact": "Bayside Marketplace is an open-air shopping center and entertainment complex in Greater Downtown Miami.",
+      "source": "https://en.wikipedia.org/wiki/Bayside_Marketplace"
+    },
+    {
+      "id": "mia-054",
+      "landmarkId": "freedom-tower",
+      "question": "Which college runs Freedom Tower today as a museum and cultural center?",
+      "options": [
+        "Florida Memorial University",
+        "Barry University",
+        "University of Miami",
+        "Miami Dade College"
+      ],
+      "fact": "Freedom Tower is used as a contemporary art museum and arts offices of Miami Dade College.",
+      "source": "https://en.wikipedia.org/wiki/Freedom_Tower_(Miami)"
+    },
+    {
+      "id": "mia-055",
+      "landmarkId": "miracle-mile",
+      "question": "What is Miracle Mile in Coral Gables?",
+      "options": [
+        "A highway to the Florida Keys",
+        "A stretch of beach",
+        "A shopping street in downtown Coral Gables",
+        "A running track"
+      ],
+      "fact": "Miracle Mile is a half-mile section of Coral Way in Coral Gables with many shops, financial institutions, restaurants and arts institutions.",
+      "source": "https://en.wikipedia.org/wiki/Miracle_Mile_(Coral_Gables)"
+    },
+    {
+      "id": "mia-056",
+      "landmarkId": "miami-beach-art-deco-historic-district",
+      "question": "Which architectural style gives the Miami Beach historic district around Ocean Drive its name?",
+      "options": [
+        "Art Deco",
+        "Victorian",
+        "Gothic Revival",
+        "Brutalism"
+      ],
+      "fact": "The Miami Beach Architectural District is also known as the Miami Art Deco District.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Beach_Architectural_District"
+    },
+    {
+      "id": "mia-057",
+      "landmarkId": "calle-ocho",
+      "question": "Calle Ocho, the main street of Little Havana, is another name for which street?",
+      "options": [
+        "SW 8th Street",
+        "Biscayne Boulevard",
+        "Coral Way",
+        "Flagler Street"
+      ],
+      "fact": "Southwest 8th Street is known as Calle Ocho through the Little Havana neighborhood of Miami.",
+      "source": "https://en.wikipedia.org/wiki/Tamiami_Trail"
+    },
+    {
+      "id": "mia-058",
+      "landmarkId": "vizcaya-museum-and-gardens",
+      "question": "What is Vizcaya Museum and Gardens?",
+      "options": [
+        "A modern art museum",
+        "A Spanish colonial fort",
+        "A villa with formal gardens on Biscayne Bay",
+        "A tropical zoo"
+      ],
+      "fact": "Vizcaya is the former villa and estate of businessman James Deering on Biscayne Bay in the Coconut Grove neighborhood of Miami.",
+      "source": "https://en.wikipedia.org/wiki/Vizcaya_Museum_and_Gardens"
+    },
+    {
+      "id": "mia-059",
+      "landmarkId": "gold-coast-railroad-museum",
+      "question": "Which presidential rail car is at the Gold Coast Railroad Museum?",
+      "options": [
+        "The Silver Star",
+        "The Orient Express",
+        "The Ferdinand Magellan",
+        "The Flying Scotsman"
+      ],
+      "fact": "The Ferdinand Magellan served as Presidential Rail Car U.S. Number 1, and the Gold Coast Railroad Museum acquired it in 1959.",
+      "source": "https://en.wikipedia.org/wiki/Ferdinand_Magellan_(railcar)"
+    },
+    {
+      "id": "mia-060",
+      "landmarkId": "adrienne-arsht-center",
+      "question": "What is the Adrienne Arsht Center in downtown Miami?",
+      "options": [
+        "A sports arena",
+        "A performing arts center",
+        "A shopping mall",
+        "A convention center"
+      ],
+      "fact": "The Adrienne Arsht Center for the Performing Arts of Miami-Dade County is a performing arts center located in Miami.",
+      "source": "https://en.wikipedia.org/wiki/Adrienne_Arsht_Center_for_the_Performing_Arts"
+    },
+    {
+      "id": "mia-061",
+      "landmarkId": "maurice-a-ferre-park",
+      "question": "Which two museums stand in Maurice A. Ferré Park?",
+      "options": [
+        "Vizcaya and The Barnacle",
+        "The Bass and the Wolfsonian",
+        "ICA Miami and the Rubell Museum",
+        "Pérez Art Museum Miami and the Frost Science Museum"
+      ],
+      "fact": "Museum Park was renovated for the Pérez Art Museum Miami and the construction of the Phillip and Patricia Frost Museum of Science.",
+      "source": "https://en.wikipedia.org/wiki/Museum_Park_(Miami)"
+    },
+    {
+      "id": "mia-062",
+      "landmarkId": "miami-beach-art-deco-historic-district",
+      "question": "Which of these is a signature detail of Miami Beach Art Deco buildings?",
+      "options": [
+        "Thatched roofs",
+        "Porthole windows",
+        "Onion domes",
+        "Flying buttresses"
+      ],
+      "fact": "Miami Beach Art Deco details include ziggurat rooflines, curved corners and round porthole windows borrowed from ocean liner design.",
+      "source": "https://mdpl.org/design-style/art-deco-design-style/"
+    },
+    {
+      "id": "mia-063",
+      "landmarkId": "calle-ocho",
+      "question": "Calle Ocho's Walk of Fame honors Latin stars such as which singer?",
+      "options": [
+        "Frank Sinatra",
+        "Celia Cruz",
+        "Johnny Cash",
+        "Ella Fitzgerald"
+      ],
+      "fact": "Calle Ocho's Walk of Fame honors Latin personalities including Celia Cruz, Gloria Estefan and Desi Arnaz.",
+      "source": "https://en.wikipedia.org/wiki/Little_Havana"
+    },
+    {
+      "id": "mia-064",
+      "landmarkId": "matheson-hammock-park",
+      "question": "What is special about the pool at Matheson Hammock Park?",
+      "options": [
+        "It fills naturally with the tides",
+        "It is filled with glacier water",
+        "It is heated by hot springs",
+        "It sits on a hotel rooftop"
+      ],
+      "fact": "Matheson Hammock Park has a man-made atoll pool flooded naturally by the tidal action of Biscayne Bay.",
+      "source": "https://en.wikipedia.org/wiki/Matheson_Hammock_Park"
+    },
+    {
+      "id": "mia-065",
+      "landmarkId": "brickell-avenue",
+      "question": "Brickell Avenue is the main street of which Miami district?",
+      "options": [
+        "The Art Deco District",
+        "The financial district",
+        "The Design District",
+        "Little Havana"
+      ],
+      "fact": "Brickell Avenue is the main road through the Brickell financial district of Downtown Miami.",
+      "source": "https://en.wikipedia.org/wiki/Brickell_Avenue"
+    },
+    {
+      "id": "mia-066",
+      "landmarkId": "glenn-curtiss-mansion",
+      "question": "Glenn Curtiss, who lived in the Glenn Curtiss Mansion, was a pioneer of what?",
+      "options": [
+        "Oil drilling",
+        "Railroads",
+        "Movies",
+        "Aviation"
+      ],
+      "fact": "The Glenn Curtiss Mansion was built in 1925 by aviation pioneer Glenn Hammond Curtiss.",
+      "source": "https://en.wikipedia.org/wiki/Glenn_Curtiss_Mansion"
+    },
+    {
+      "id": "mia-067",
+      "landmarkId": "adrienne-arsht-center",
+      "question": "Which architect designed the Adrienne Arsht Center?",
+      "options": [
+        "César Pelli",
+        "Morris Lapidus",
+        "Zaha Hadid",
+        "Frank Gehry"
+      ],
+      "fact": "The Adrienne Arsht Center was designed by César Pelli.",
+      "source": "https://en.wikipedia.org/wiki/Adrienne_Arsht_Center_for_the_Performing_Arts"
+    },
+    {
+      "id": "mia-068",
+      "landmarkId": "vizcaya-museum-and-gardens",
+      "question": "Vizcaya is named after what?",
+      "options": [
+        "A river in Portugal",
+        "The owner's daughter",
+        "A city in Mexico",
+        "A Basque province in Spain"
+      ],
+      "fact": "The estate's name refers to the northern Spanish province of Biscay, \"Vizcaya\", in the Basque region.",
+      "source": "https://en.wikipedia.org/wiki/Vizcaya_Museum_and_Gardens"
+    },
+    {
+      "id": "mia-069",
+      "landmarkId": "bayside-marketplace",
+      "question": "Bayside Marketplace sits on which body of water?",
+      "options": [
+        "Biscayne Bay",
+        "The Gulf of Mexico",
+        "The Miami River",
+        "Lake Okeechobee"
+      ],
+      "fact": "Bayside Marketplace is situated on the banks of Biscayne Bay.",
+      "source": "https://en.wikipedia.org/wiki/Bayside_Marketplace"
+    },
+    {
+      "id": "mia-070",
+      "landmarkId": "loandepot-park",
+      "question": "Which team plays its home games at LoanDepot Park?",
+      "options": [
+        "Miami Marlins",
+        "Miami Dolphins",
+        "Inter Miami CF",
+        "Miami Heat"
+      ],
+      "fact": "LoanDepot Park is the ballpark of the Miami Marlins baseball team.",
+      "source": "https://en.wikipedia.org/wiki/LoanDepot_Park"
+    },
+    {
+      "id": "mia-071",
+      "landmarkId": "oleta-river-state-park",
+      "question": "Oleta River State Park sits on which bay?",
+      "options": [
+        "Apalachee Bay",
+        "Biscayne Bay",
+        "Tampa Bay",
+        "Florida Bay"
+      ],
+      "fact": "Oleta River State Park is a state park on Biscayne Bay in North Miami Beach.",
+      "source": "https://en.wikipedia.org/wiki/Oleta_River_State_Park"
+    },
+    {
+      "id": "mia-072",
+      "landmarkId": "miami-city-hall-dinner-key",
+      "question": "Miami City Hall at Dinner Key was originally built as what?",
+      "options": [
+        "A hotel",
+        "A Pan American Airways seaplane terminal",
+        "A train station",
+        "A navy hospital"
+      ],
+      "fact": "Miami City Hall occupies the former Pan American Seaplane Base and Terminal Building at Dinner Key.",
+      "source": "https://en.wikipedia.org/wiki/Miami_City_Hall"
+    },
+    {
+      "id": "mia-073",
+      "landmarkId": "dolphin-mall",
+      "question": "What kind of shopping center is Dolphin Mall?",
+      "options": [
+        "A farmers market",
+        "A single department store",
+        "An outlet mall",
+        "An open-air flea market"
+      ],
+      "fact": "Dolphin Mall is a super-regional outlet mall in Sweetwater, part of the Miami metropolitan area.",
+      "source": "https://en.wikipedia.org/wiki/Dolphin_Mall"
+    },
+    {
+      "id": "mia-074",
+      "landmarkId": "loandepot-park",
+      "question": "LoanDepot Park was built on the site of which old stadium?",
+      "options": [
+        "The Orange Bowl",
+        "Miami Arena",
+        "Joe Robbie Stadium",
+        "Bobby Maduro Miami Stadium"
+      ],
+      "fact": "LoanDepot Park is located on the site of the former Miami Orange Bowl in Little Havana.",
+      "source": "https://en.wikipedia.org/wiki/LoanDepot_Park"
+    },
+    {
+      "id": "mia-075",
+      "landmarkId": "colony-hotel",
+      "question": "Which feature runs up the facade of the Colony Hotel on Ocean Drive?",
+      "options": [
+        "A clock tower",
+        "A glass elevator",
+        "A giant flamingo statue",
+        "A vertical \"Colony\" sign"
+      ],
+      "fact": "The Colony Hotel's design features include a stepped ziggurat roofline and a grand vertical gesture with \"Colony\" signage.",
+      "source": "https://mdpl.org/building/colony-hotel/"
+    },
+    {
+      "id": "mia-076",
+      "landmarkId": "kaseya-center",
+      "question": "What is the Kaseya Center in downtown Miami?",
+      "options": [
+        "A convention center in Miami Beach",
+        "An opera and ballet house",
+        "The home arena of the Miami Heat",
+        "The ballpark of the Miami Marlins"
+      ],
+      "fact": "Kaseya Center is a multi-purpose arena on Biscayne Bay in Miami that is home to the Miami Heat of the NBA.",
+      "source": "https://en.wikipedia.org/wiki/Kaseya_Center"
+    },
+    {
+      "id": "mia-077",
+      "landmarkId": "maximo-gomez-park-domino-park",
+      "question": "What is Máximo Gómez Park on Calle Ocho nicknamed?",
+      "options": [
+        "Chess Plaza",
+        "Domino Park",
+        "Cigar Square",
+        "Coffee Corner"
+      ],
+      "fact": "Máximo Gómez Park on Calle Ocho is nicknamed \"Domino Park.\"",
+      "source": "https://en.wikipedia.org/wiki/M%C3%A1ximo_G%C3%B3mez_Park"
+    },
+    {
+      "id": "mia-078",
+      "landmarkId": "jungle-island",
+      "question": "What was Jungle Island originally called when it opened in 1936?",
+      "options": [
+        "Planet Ocean",
+        "Lion Country Safari",
+        "Parrot Jungle",
+        "Monkey Jungle"
+      ],
+      "fact": "Jungle Island was originally opened in 1936 as Parrot Jungle.",
+      "source": "https://en.wikipedia.org/wiki/Jungle_Island"
+    },
+    {
+      "id": "mia-079",
+      "landmarkId": "miami-beach-art-deco-historic-district",
+      "question": "In 1979 the Miami Beach Art Deco district became the first 20th-century district on which list?",
+      "options": [
+        "The U.S. National Register of Historic Places",
+        "The National Park System",
+        "Florida's list of state parks",
+        "The UNESCO World Heritage List"
+      ],
+      "fact": "In 1979 the Miami Beach Architectural Historic District became the nation's first urban 20th-century historic district on the National Register of Historic Places.",
+      "source": "https://mdpl.org/who-we-are/"
+    },
+    {
+      "id": "mia-080",
+      "landmarkId": "little-havana",
+      "question": "Little Havana is named after which city?",
+      "options": [
+        "San Juan",
+        "Santo Domingo",
+        "Caracas",
+        "Havana"
+      ],
+      "fact": "Little Havana is named after Havana, the capital and largest city in Cuba.",
+      "source": "https://en.wikipedia.org/wiki/Little_Havana"
+    },
+    {
+      "id": "mia-081",
+      "landmarkId": "coconut-grove",
+      "question": "Coconut Grove was a separate town before it was annexed into which city in 1925?",
+      "options": [
+        "Hialeah",
+        "Miami",
+        "Miami Beach",
+        "Coral Gables"
+      ],
+      "fact": "Coconut Grove was annexed into the City of Miami in 1925.",
+      "source": "https://en.wikipedia.org/wiki/Coconut_Grove"
+    },
+    {
+      "id": "mia-082",
+      "landmarkId": "loandepot-park",
+      "question": "What lets LoanDepot Park keep out Miami's heat and rain?",
+      "options": [
+        "A retractable roof",
+        "A fixed glass dome",
+        "Giant misting towers",
+        "An underground field"
+      ],
+      "fact": "LoanDepot Park is a stadium with a retractable roof located in Miami.",
+      "source": "https://en.wikipedia.org/wiki/LoanDepot_Park"
+    },
+    {
+      "id": "mia-083",
+      "landmarkId": "hard-rock-stadium",
+      "question": "Which NFL team plays at Hard Rock Stadium?",
+      "options": [
+        "Tampa Bay Buccaneers",
+        "Atlanta Falcons",
+        "Miami Dolphins",
+        "Jacksonville Jaguars"
+      ],
+      "fact": "Hard Rock Stadium is the home field for the Miami Dolphins of the NFL.",
+      "source": "https://en.wikipedia.org/wiki/Hard_Rock_Stadium"
+    },
+    {
+      "id": "mia-084",
+      "landmarkId": "brickell-city-centre",
+      "question": "What is Brickell City Centre?",
+      "options": [
+        "A train station",
+        "A mixed-use complex with a shopping mall",
+        "A city government building",
+        "A sports arena"
+      ],
+      "fact": "Brickell City Centre is a large mixed-use complex with residential towers, office buildings, a hotel and a five-story shopping mall.",
+      "source": "https://en.wikipedia.org/wiki/Brickell_City_Centre"
+    },
+    {
+      "id": "mia-085",
+      "landmarkId": "jungle-island",
+      "question": "Jungle Island, on Watson Island, lies between downtown Miami and which area?",
+      "options": [
+        "Homestead",
+        "Key West",
+        "Fort Lauderdale",
+        "South Beach"
+      ],
+      "fact": "Jungle Island moved to Watson Island, between downtown Miami and South Beach, in 2003.",
+      "source": "https://en.wikipedia.org/wiki/Jungle_Island"
+    },
+    {
+      "id": "mia-086",
+      "landmarkId": "maximo-gomez-park-domino-park",
+      "question": "Máximo Gómez, the park's namesake, was a hero of which country's independence?",
+      "options": [
+        "Mexico",
+        "Cuba",
+        "Argentina",
+        "Colombia"
+      ],
+      "fact": "Máximo Gómez Park is named after a hero of Cuba's War of Independence, Máximo Gómez.",
+      "source": "https://en.wikipedia.org/wiki/M%C3%A1ximo_G%C3%B3mez_Park"
+    },
+    {
+      "id": "mia-087",
+      "landmarkId": "kaseya-center",
+      "question": "Which of these was a former name of the Kaseya Center?",
+      "options": [
+        "Orange Bowl",
+        "Hard Rock Arena",
+        "Biscayne Arena",
+        "American Airlines Arena"
+      ],
+      "fact": "Kaseya Center's former names include American Airlines Arena (1999 to 2021) and FTX Arena (2021 to 2023).",
+      "source": "https://en.wikipedia.org/wiki/Kaseya_Center"
+    },
+    {
+      "id": "mia-088",
+      "landmarkId": "institute-of-contemporary-art-miami",
+      "question": "In which neighborhood is the Institute of Contemporary Art, Miami?",
+      "options": [
+        "The Miami Design District",
+        "Little Havana",
+        "South Beach",
+        "Coconut Grove"
+      ],
+      "fact": "The Institute of Contemporary Art, Miami is a contemporary art museum in the Miami Design District.",
+      "source": "https://en.wikipedia.org/wiki/Institute_of_Contemporary_Art_(Miami)"
+    },
+    {
+      "id": "mia-089",
+      "landmarkId": "deering-estate",
+      "question": "Deering Estate was the Florida home of which man?",
+      "options": [
+        "Carl Fisher",
+        "Charles Deering",
+        "Glenn Curtiss",
+        "Henry Flagler"
+      ],
+      "fact": "Charles Deering lived on the 444-acre property from 1922 to 1927.",
+      "source": "https://en.wikipedia.org/wiki/Charles_Deering_Estate"
+    },
+    {
+      "id": "mia-090",
+      "landmarkId": "miami-riverwalk",
+      "question": "The Miami Riverwalk runs along which river?",
+      "options": [
+        "The Miami River",
+        "The St. Johns River",
+        "The Oleta River",
+        "The New River"
+      ],
+      "fact": "The Miami Riverwalk is a pedestrian walkway in Downtown Miami along the north side of the Miami River.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Riverwalk"
+    },
+    {
+      "id": "mia-091",
+      "landmarkId": "little-haiti-cultural-complex",
+      "question": "Which heritage does the Little Haiti Cultural Complex celebrate?",
+      "options": [
+        "Polish",
+        "Japanese",
+        "Haitian",
+        "Irish"
+      ],
+      "fact": "The Little Haiti Cultural Complex has several programs that promote Haitian culture in Miami.",
+      "source": "https://www.artburstmiami.com/visual_arts/little-haiti-cultural-complex-the-center-of-artistic-life-in-historic-miami-neighborhood"
+    },
+    {
+      "id": "mia-092",
+      "landmarkId": "coral-castle-museum",
+      "question": "Who created Coral Castle?",
+      "options": [
+        "Edward Leedskalnin",
+        "George Merrick",
+        "Carl Fisher",
+        "Ralph Munroe"
+      ],
+      "fact": "Coral Castle is an oolite limestone structure created by Latvian-American Edward Leedskalnin.",
+      "source": "https://en.wikipedia.org/wiki/Coral_Castle"
+    },
+    {
+      "id": "mia-093",
+      "landmarkId": "bayfront-park",
+      "question": "Which downtown park beside Bayside Marketplace hosts Miami's official New Year's Eve party?",
+      "options": [
+        "Matheson Hammock Park",
+        "Amelia Earhart Park",
+        "Tropical Park",
+        "Bayfront Park"
+      ],
+      "fact": "Bayfront Park hosts the city's official New Year's Eve party.",
+      "source": "https://en.wikipedia.org/wiki/Bayfront_Park"
+    },
+    {
+      "id": "mia-094",
+      "landmarkId": "miami-childrens-museum",
+      "question": "Miami Children's Museum is on which island?",
+      "options": [
+        "Watson Island",
+        "Star Island",
+        "Fisher Island",
+        "Key Biscayne"
+      ],
+      "fact": "The Miami Children's Museum is located on Watson Island in the city of Miami.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Children%27s_Museum"
+    },
+    {
+      "id": "mia-095",
+      "landmarkId": "olympia-theater-gusman",
+      "question": "The Olympia Theater's interior is designed to look like what?",
+      "options": [
+        "A log cabin",
+        "An outdoor Spanish garden",
+        "An Egyptian tomb",
+        "A ship's deck"
+      ],
+      "fact": "John Eberson designed the Olympia Theater to replicate a Spanish garden.",
+      "source": "https://en.wikipedia.org/wiki/Olympia_Theater_(Miami)"
+    },
+    {
+      "id": "mia-096",
+      "landmarkId": "hard-rock-stadium",
+      "question": "Which car race is held on a track around Hard Rock Stadium?",
+      "options": [
+        "The Daytona 500",
+        "The Indianapolis 500",
+        "The Formula 1 Miami Grand Prix",
+        "The 24 Hours of Le Mans"
+      ],
+      "fact": "The grounds of Hard Rock Stadium host the Miami International Autodrome, a temporary circuit used for Formula One's Miami Grand Prix.",
+      "source": "https://en.wikipedia.org/wiki/Hard_Rock_Stadium"
+    },
+    {
+      "id": "mia-097",
+      "landmarkId": "the-bass",
+      "question": "What is The Bass in Miami Beach?",
+      "options": [
+        "A contemporary art museum",
+        "A fishing pier",
+        "A jazz club",
+        "A seafood restaurant"
+      ],
+      "fact": "The Bass Museum of Art is a contemporary art museum located in Miami Beach.",
+      "source": "https://en.wikipedia.org/wiki/Bass_Museum"
+    },
+    {
+      "id": "mia-098",
+      "landmarkId": "miami-beach-boardwalk",
+      "question": "About how long is the Miami Beach Beachwalk?",
+      "options": [
+        "About 100 yards",
+        "About 30 miles",
+        "About nine miles",
+        "About one mile"
+      ],
+      "fact": "The Miami Beach Beachwalk is a nine-mile oceanfront pedestrian promenade.",
+      "source": "https://www.miamibeachfl.gov/city-hall/parks-and-recreation/parks-facilities-directory/beachwalk/"
+    },
+    {
+      "id": "mia-099",
+      "landmarkId": "the-biltmore-hotel",
+      "question": "What is the Biltmore in Coral Gables?",
+      "options": [
+        "A historic hotel built in 1926",
+        "A shopping mall",
+        "A baseball stadium",
+        "A botanical garden"
+      ],
+      "fact": "The Biltmore Hotel in Coral Gables was designed by Schultze and Weaver and built in 1926.",
+      "source": "https://en.wikipedia.org/wiki/Miami_Biltmore_Hotel"
+    },
+    {
+      "id": "mia-100",
+      "landmarkId": "venetian-pool",
+      "question": "What is the Venetian Pool in Coral Gables?",
+      "options": [
+        "A hotel rooftop pool",
+        "A canal for gondola rides",
+        "A saltwater lagoon at the beach",
+        "A public swimming pool made from an old quarry"
+      ],
+      "fact": "Venetian Pool opened in 1924 and was created from an old limestone quarry abandoned in 1921.",
+      "source": "https://en.wikipedia.org/wiki/Venetian_Pool"
+    }
+  ]
+}
