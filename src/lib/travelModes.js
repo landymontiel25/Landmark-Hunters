@@ -2,29 +2,33 @@ import { distanceMeters } from './geo';
 import { isIslandPlace } from './islands';
 
 // How you're getting around an itinerary (owner, 2026-11-23), like Google
-// Maps asks. Only the ways that fit the trip are offered:
-//   Walk  only when every leg is a walk (3 km or less)
-//   Bike  legs up to 20 km
-//   Drive anything on the road network (always)
-//   Bus   anywhere but an island-only trip (city buses, or an intercity
-//         bus on a long trip like Miami to Key West)
-//   Boat  only in the islands (a stop on an island: the Abacos' cays, Key
-//         Biscayne), never in a city like Brickell
-//   Fly   a long trip (a leg of 150 km or more)
+// Maps asks. Every place that asks offers the same four, in this order,
+// whatever the trip (owner, 2026-12-24): Drive, Walk, Bus, Bike.
+// Boat and Fly are off for now behind SHOW_BOAT_AND_FLY. Their pace, routes
+// and rules stay below so they can come back: with the switch on, Boat is
+// offered only in the islands (a stop on an island: the Abacos' cays, Key
+// Biscayne) and Fly only for a long trip (a leg of 150 km or more).
 // The choice sets every leg's time and the Google Maps links.
 
+// Boat and Fly in the "How are you getting around?" picker (owner,
+// 2026-12-24: off for now). On the Test tab's Planner launch list.
+export const SHOW_BOAT_AND_FLY = false;
+
 export const TRAVEL_MODES = [
-  { id: 'walk', label: 'Walk', verb: 'walk', google: 'walking' },
   { id: 'car', label: 'Drive', verb: 'drive', google: 'driving' },
+  { id: 'walk', label: 'Walk', verb: 'walk', google: 'walking' },
   { id: 'bus', label: 'Bus', verb: 'by bus', google: 'transit' },
   { id: 'bike', label: 'Bike', verb: 'bike ride', google: 'bicycling' },
   { id: 'boat', label: 'Boat', verb: 'by boat', google: null },
   { id: 'plane', label: 'Fly', verb: 'flight', google: null },
 ];
-export const travelMode = (id) => TRAVEL_MODES.find((m) => m.id === id) || TRAVEL_MODES[1];
+// The four always offered, in order (owner, 2026-12-24).
+export const PICKER_MODES = ['car', 'walk', 'bus', 'bike'];
+// A mode the picker can offer right now (Boat and Fly only with the switch on).
+export const isOfferedMode = (id) => PICKER_MODES.includes(id) || (SHOW_BOAT_AND_FLY && (id === 'boat' || id === 'plane'));
+export const travelMode = (id) => TRAVEL_MODES.find((m) => m.id === id) || TRAVEL_MODES[0];
 
 const WALK_MAX_M = 3000;
-const BIKE_MAX_M = 20000;
 const FLY_MIN_M = 150000;
 // Straight-line meters to minutes: a detour factor for the real path, a
 // speed, and a fixed wait (parking, a bus stop, a dock, an airport).
@@ -50,22 +54,22 @@ export function legLengths(origin, stops) {
   return out;
 }
 
-// { modes: [ids], suggested: id } for this trip.
-export function travelModesFor({ origin = null, stops = [] }) {
+// { modes: [ids], suggested: id } for this trip. Always Drive, Walk, Bus,
+// Bike (owner, 2026-12-24); the suggestion is Walk for a short trip, else
+// Drive (Boat between islands only when SHOW_BOAT_AND_FLY is on).
+export function travelModesFor({ origin = null, stops = [] }, showBoatAndFly = SHOW_BOAT_AND_FLY) {
   const legs = legLengths(origin, stops);
   const longest = legs.length ? Math.max(...legs) : 0;
-  const island = stops.some(isIslandPlace);
-  const allIsland = stops.length > 0 && stops.every(isIslandPlace);
-  const modes = [];
-  if (longest <= WALK_MAX_M) modes.push('walk');
-  modes.push('car');
-  if (!allIsland) modes.push('bus');
-  if (longest <= BIKE_MAX_M) modes.push('bike');
-  if (island) modes.push('boat');
-  if (longest >= FLY_MIN_M) modes.push('plane');
+  const modes = [...PICKER_MODES];
   let suggested = 'car';
   if (longest <= 1200) suggested = 'walk';
-  else if (allIsland && longest > WALK_MAX_M) suggested = 'boat';
+  if (showBoatAndFly) {
+    const island = stops.some(isIslandPlace);
+    const allIsland = stops.length > 0 && stops.every(isIslandPlace);
+    if (island) modes.push('boat');
+    if (longest >= FLY_MIN_M) modes.push('plane');
+    if (allIsland && longest > WALK_MAX_M) suggested = 'boat';
+  }
   return { modes, suggested };
 }
 
@@ -88,7 +92,7 @@ export function legLabel(minutes, mode) {
 const LAST_MODE_KEY = 'lh-travel-mode';
 const LAST_MODE_MS = 12 * 60 * 60 * 1000;
 export function rememberTravelMode(mode) {
-  if (!TRAVEL_MODES.some((m) => m.id === mode)) return;
+  if (!isOfferedMode(mode)) return;
   try {
     localStorage.setItem(LAST_MODE_KEY, JSON.stringify({ mode, t: Date.now() }));
   } catch {
@@ -98,7 +102,9 @@ export function rememberTravelMode(mode) {
 export function recentTravelMode(now = Date.now()) {
   try {
     const v = JSON.parse(localStorage.getItem(LAST_MODE_KEY) || 'null');
-    return v && TRAVEL_MODES.some((m) => m.id === v.mode) && now - (v.t || 0) < LAST_MODE_MS ? v.mode : null;
+    // A Boat or Fly pick from before they were turned off is dropped, so the
+    // suggestion among the four is used (owner, 2026-12-24).
+    return v && isOfferedMode(v.mode) && now - (v.t || 0) < LAST_MODE_MS ? v.mode : null;
   } catch {
     return null;
   }
