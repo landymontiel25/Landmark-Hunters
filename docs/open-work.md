@@ -53,8 +53,13 @@ the PR that finishes it.
   offline. Anyone can read them; the 3 paid runs cap bounds what that's
   worth (300 per place at most). Mapr knows the feature (APP_HELP, tied to
   the scoring constants in `api/_lib/appHelp.test.js`).
-- **Left to do:** only Miami's top 20 have quizzes; other places and
-  regions need theirs written (one key per landmark in the region's JSON).
+- **Park City (2026-12-25):** 25 of 27 Park City landmarks have quizzes
+  (`src/data/landmarkQuiz/parkcity.json`, 250 sourced questions). Missing:
+  `resort-center-ice-rink` and `snowed-inn-sleigh-company` (not enough
+  sourced facts for 10 questions).
+- **Left to do:** Miami's top 20 and 25 Park City landmarks have quizzes;
+  other places and regions need theirs written (one key per landmark in
+  the region's JSON).
   Not checked on a physical iPhone yet (light and dark, largest text size,
   the icon on the card and top bar).
 

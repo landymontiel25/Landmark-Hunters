@@ -1,1 +1,3302 @@
-{}
+{
+  "alf-engen-ski-museum": [
+    {
+      "difficulty": 1,
+      "prompt": "The Alf Engen Ski Museum is inside which Utah park?",
+      "choices": [
+        "Zion National Park",
+        "Antelope Island State Park",
+        "Utah Olympic Park",
+        "Bear Lake State Park"
+      ],
+      "answerIndex": 2,
+      "explanation": "The museum's building stands within Utah Olympic Park in Summit County.",
+      "source": "https://en.wikipedia.org/wiki/Alf_Engen_Ski_Museum"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "The Alf Engen Ski Museum covers the ski history of which region?",
+      "choices": [
+        "The Intermountain Region",
+        "The Pacific Northwest",
+        "New England",
+        "The Great Lakes"
+      ],
+      "answerIndex": 0,
+      "explanation": "The museum dives into the history of skiing in the Intermountain Region.",
+      "source": "https://www.pcscarts.org/blog/museums-in-park-city-summit-county"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "Which building houses the Alf Engen Ski Museum?",
+      "choices": [
+        "Eccles Center for the Performing Arts",
+        "Huntsman Center",
+        "Delta Center",
+        "Joe Quinney Winter Sports Center"
+      ],
+      "answerIndex": 3,
+      "explanation": "The museum is housed in the Joe Quinney Winter Sports Center.",
+      "source": "https://en.wikipedia.org/wiki/Alf_Engen_Ski_Museum"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "How many stories does the museum's building have?",
+      "choices": [
+        "Two",
+        "Three",
+        "Five",
+        "Seven"
+      ],
+      "answerIndex": 1,
+      "explanation": "The finished Joe Quinney Winter Sports Center is three stories tall.",
+      "source": "https://en.wikipedia.org/wiki/Alf_Engen_Ski_Museum"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "The museum building's concrete exterior is covered with what etched material?",
+      "choices": [
+        "Copper sheets",
+        "Plexiglas",
+        "Marble tiles",
+        "Cedar shingles"
+      ],
+      "answerIndex": 1,
+      "explanation": "Its concrete exterior was covered with Plexiglas etched with figures and designs.",
+      "source": "https://en.wikipedia.org/wiki/Alf_Engen_Ski_Museum"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "The Alf Engen Ski Museum had its soft opening on May 20 of which year?",
+      "choices": [
+        "1996",
+        "1999",
+        "2006",
+        "2002"
+      ],
+      "answerIndex": 3,
+      "explanation": "The museum opened in a soft opening on May 20, 2002.",
+      "source": "https://en.wikipedia.org/wiki/Alf_Engen_Ski_Museum"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "Which company designed the Alf Engen Ski Museum's exhibits?",
+      "choices": [
+        "Academy Studios",
+        "Pixar Animation Studios",
+        "Industrial Light & Magic",
+        "Walt Disney Imagineering"
+      ],
+      "answerIndex": 0,
+      "explanation": "The museum's exhibits were designed by Academy Studios.",
+      "source": "https://en.wikipedia.org/wiki/Alf_Engen_Ski_Museum"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "The museum's trophies, skis and medals span about how many years of the Engen family's careers?",
+      "choices": [
+        "About 15",
+        "About 30",
+        "About 70",
+        "About 150"
+      ],
+      "answerIndex": 2,
+      "explanation": "The collectibles span some 70 years in the career of the Engen family.",
+      "source": "https://en.wikipedia.org/wiki/Alf_Engen_Ski_Museum"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "Life-size statues of Alf Engen and Joe Quinney were unveiled near the museum in which month of 2002?",
+      "choices": [
+        "February",
+        "May",
+        "December",
+        "September"
+      ],
+      "answerIndex": 3,
+      "explanation": "Two life-sized statues of Alf Engen and Joe Quinney were unveiled on September 27, 2002.",
+      "source": "https://en.wikipedia.org/wiki/Alf_Engen_Ski_Museum"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "In May 2004, the Alf Engen Ski Foundation sold the museum's building to whom?",
+      "choices": [
+        "U.S. Forest Service",
+        "Utah Athletic Foundation",
+        "Park City Municipal Corporation",
+        "University of Utah"
+      ],
+      "answerIndex": 1,
+      "explanation": "In May 2004 the foundation sold the center to the Utah Athletic Foundation.",
+      "source": "https://en.wikipedia.org/wiki/Alf_Engen_Ski_Museum"
+    }
+  ],
+  "banksy-camera-man-and-flower": [
+    {
+      "difficulty": 1,
+      "prompt": "Camera Man and Flower is in an alley next to which Main Street shop?",
+      "choices": [
+        "Egyptian Theatre",
+        "Java Cow",
+        "Park City Museum",
+        "Wasatch Brew Pub"
+      ],
+      "answerIndex": 1,
+      "explanation": "You can find the artwork at 402 Main Street in an alley next to Java Cow.",
+      "source": "https://utahstories.com/2024/04/banksy-in-park-city/"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "In Camera Man and Flower, what is the man filming?",
+      "choices": [
+        "A bird",
+        "A mountain",
+        "A dog",
+        "A flower"
+      ],
+      "answerIndex": 3,
+      "explanation": "The mural shows a camera man filming a flower.",
+      "source": "https://www.allseasonsresortlodging.com/blog/guerrilla-art-banksy-in-park-city/"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "What protects Camera Man and Flower today?",
+      "choices": [
+        "A heavy-duty frame with bulletproof glass",
+        "Wooden shutters",
+        "A chain-link fence",
+        "A plastic tarp"
+      ],
+      "answerIndex": 0,
+      "explanation": "The piece is protected by a heavy-duty frame with bulletproof glass.",
+      "source": "https://utahstories.com/2024/04/banksy-in-park-city/"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "In what year did Banksy make Camera Man and Flower in Park City?",
+      "choices": [
+        "1998",
+        "2004",
+        "2010",
+        "2016"
+      ],
+      "answerIndex": 2,
+      "explanation": "Banksy visited Park City and made the piece in 2010.",
+      "source": "https://utahstories.com/2024/04/banksy-in-park-city/"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "Banksy made his Park City pieces during which event?",
+      "choices": [
+        "Sundance Film Festival",
+        "Winter Olympics",
+        "Kimball Arts Festival",
+        "X Games"
+      ],
+      "answerIndex": 0,
+      "explanation": "Banksy visited Park City during the Sundance Film Festival.",
+      "source": "https://utahstories.com/2024/04/banksy-in-park-city/"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "The flower in the mural appears to have been what?",
+      "choices": [
+        "Frozen in ice",
+        "Painted gold",
+        "Set on fire",
+        "Torn out by its roots"
+      ],
+      "answerIndex": 3,
+      "explanation": "The camera man films a flower he has, probably accidentally, torn out by the roots.",
+      "source": "https://www.allseasonsresortlodging.com/blog/guerrilla-art-banksy-in-park-city/"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "In 2014, the mural's protective case survived an attack with what tool?",
+      "choices": [
+        "A crowbar",
+        "A ball-peen hammer",
+        "A spray can",
+        "A chainsaw"
+      ],
+      "answerIndex": 1,
+      "explanation": "The protection was tested in 2014 by an attack with a ball-peen hammer, and the case survived.",
+      "source": "https://www.allseasonsresortlodging.com/blog/guerrilla-art-banksy-in-park-city/"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "On which side of the Java Cow building is Camera Man and Flower?",
+      "choices": [
+        "North",
+        "South",
+        "East",
+        "West"
+      ],
+      "answerIndex": 1,
+      "explanation": "Java Cow says its Banksy street art is on the south side of the building.",
+      "source": "https://javacowparkcity.com/"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "How many pieces did Banksy produce around Park City in 2010?",
+      "choices": [
+        "Seven",
+        "Two",
+        "Twelve",
+        "Twenty"
+      ],
+      "answerIndex": 0,
+      "explanation": "Banksy produced seven pieces around Park City on that visit.",
+      "source": "https://utahstories.com/2024/04/banksy-in-park-city/"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "One of Banksy's quickly removed Park City pieces was his name written across what?",
+      "choices": [
+        "A church",
+        "A barn",
+        "A gas station",
+        "A ski lodge"
+      ],
+      "answerIndex": 1,
+      "explanation": "Most of his pieces, like Banksy's name written across a barn, were quickly removed.",
+      "source": "https://utahstories.com/2024/04/banksy-in-park-city/"
+    }
+  ],
+  "bogan-boarding-house": [
+    {
+      "difficulty": 1,
+      "prompt": "The Bogan Boarding House stands on which Park City street?",
+      "choices": [
+        "Park Avenue",
+        "Kearns Boulevard",
+        "Deer Valley Drive",
+        "Main Street"
+      ],
+      "answerIndex": 3,
+      "explanation": "The Bogan Boarding House is at 221 Main Street in Park City.",
+      "source": "https://en.wikipedia.org/wiki/Bogan_Boarding_House"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "Around what year was the Bogan Boarding House built?",
+      "choices": [
+        "1869",
+        "1904",
+        "1938",
+        "1955"
+      ],
+      "answerIndex": 1,
+      "explanation": "The Bogan Boarding House was built around 1904.",
+      "source": "https://en.wikipedia.org/wiki/Bogan_Boarding_House"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "How many stories tall is the Bogan Boarding House?",
+      "choices": [
+        "One",
+        "Four",
+        "Two and a half",
+        "Six"
+      ],
+      "answerIndex": 2,
+      "explanation": "The city's historic site form lists it as a 2 1/2-story boarding house.",
+      "source": "https://www.parkcity.gov/Documents/Services/Planning/Historic%20Districts/Historic%20Grant%20Program/Historic%20Sites%20Inventory/221MainSt.pdf"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "In what year was the Bogan Boarding House listed on the National Register of Historic Places?",
+      "choices": [
+        "1984",
+        "1966",
+        "1999",
+        "2012"
+      ],
+      "answerIndex": 0,
+      "explanation": "The Bogan Boarding House was listed on the National Register in 1984.",
+      "source": "https://en.wikipedia.org/wiki/Bogan_Boarding_House"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "What kind of siding covers the walls of the Bogan Boarding House?",
+      "choices": [
+        "Brick veneer",
+        "Stucco",
+        "Drop siding",
+        "Log"
+      ],
+      "answerIndex": 2,
+      "explanation": "The city's historic site form lists the walls as drop siding.",
+      "source": "https://www.parkcity.gov/Documents/Services/Planning/Historic%20Districts/Historic%20Grant%20Program/Historic%20Sites%20Inventory/221MainSt.pdf"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "The Bogan was built after a legislative bill passed in which year?",
+      "choices": [
+        "1901",
+        "1869",
+        "1925",
+        "1947"
+      ],
+      "answerIndex": 0,
+      "explanation": "It was built after a 1901 bill on where miners had to live.",
+      "source": "https://en.wikipedia.org/wiki/Bogan_Boarding_House"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "The bill that led to the Bogan's construction took away which right from mine owners?",
+      "choices": [
+        "The right to sell silver ore abroad",
+        "The right to make miners live in company boarding houses near the mines",
+        "The right to build railroads",
+        "The right to dig on public land"
+      ],
+      "answerIndex": 1,
+      "explanation": "The 1901 bill cancelled mine owners' right to make miners live in company boarding houses near the mines.",
+      "source": "https://en.wikipedia.org/wiki/Bogan_Boarding_House"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "Which miners were already allowed to live in town under the old rule?",
+      "choices": [
+        "Miners under 18",
+        "Miners who owned horses",
+        "Miners over 60",
+        "Married miners living with their families"
+      ],
+      "answerIndex": 3,
+      "explanation": "Married miners living with wife and family in town were the exception.",
+      "source": "https://en.wikipedia.org/wiki/Bogan_Boarding_House"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "What roof form does the Bogan Boarding House have?",
+      "choices": [
+        "Flat",
+        "Clipped gable",
+        "Mansard",
+        "Dome"
+      ],
+      "answerIndex": 1,
+      "explanation": "The historic site form lists a clipped gable roof form.",
+      "source": "https://www.parkcity.gov/Documents/Services/Planning/Historic%20Districts/Historic%20Grant%20Program/Historic%20Sites%20Inventory/221MainSt.pdf"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "The Bogan was listed on the National Register as part of which thematic district?",
+      "choices": [
+        "Railroad Depot Buildings",
+        "Silver Queen Mansions",
+        "Mining Boom Era Residences",
+        "Olympic Legacy Structures"
+      ],
+      "answerIndex": 2,
+      "explanation": "It was listed in 1984 as part of the Park City Mining Boom Era Residences Thematic District.",
+      "source": "https://www.parkcity.gov/Documents/Services/Planning/Historic%20Districts/Historic%20Grant%20Program/Historic%20Sites%20Inventory/221MainSt.pdf"
+    }
+  ],
+  "canyons-village-park-city": [
+    {
+      "difficulty": 1,
+      "prompt": "Canyons Village is a base area of which ski resort today?",
+      "choices": [
+        "Park City Mountain",
+        "Deer Valley",
+        "Snowbird",
+        "Alta"
+      ],
+      "answerIndex": 0,
+      "explanation": "The former Canyons base area was renamed Canyons Village at Park City.",
+      "source": "https://en.wikipedia.org/wiki/Canyons_Village_at_Park_City"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "Canyons Village is reached from Salt Lake City by which interstate highway?",
+      "choices": [
+        "Interstate 15",
+        "Interstate 80",
+        "Interstate 70",
+        "Interstate 84"
+      ],
+      "answerIndex": 1,
+      "explanation": "The base area is reached from Salt Lake City International Airport via Interstate 80.",
+      "source": "https://en.wikipedia.org/wiki/Canyons_Village_at_Park_City"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "About how far is Canyons Village from Main Street in Park City?",
+      "choices": [
+        "About 1 mile",
+        "About 4 miles",
+        "About 15 miles",
+        "About 40 miles"
+      ],
+      "answerIndex": 1,
+      "explanation": "The base area is four miles from Main Street, along State Route 224.",
+      "source": "https://en.wikipedia.org/wiki/Canyons_Village_at_Park_City"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "The resort at Canyons Village opened in 1968 under what name?",
+      "choices": [
+        "Wolf Mountain",
+        "Snow Park",
+        "Iron Mountain",
+        "Park City West"
+      ],
+      "answerIndex": 3,
+      "explanation": "The Canyons opened as Park City West in 1968.",
+      "source": "https://en.wikipedia.org/wiki/Canyons_Village_at_Park_City"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "The resort was called Wolf Mountain for two seasons starting in which year?",
+      "choices": [
+        "1975",
+        "1985",
+        "2005",
+        "1995"
+      ],
+      "answerIndex": 3,
+      "explanation": "The name was changed in 1995 to Wolf Mountain for two seasons.",
+      "source": "https://en.wikipedia.org/wiki/Canyons_Village_at_Park_City"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "What feature does the Orange Bubble Express chairlift have?",
+      "choices": [
+        "A glass floor",
+        "Heated seats",
+        "Built-in speakers",
+        "Sliding roof panels"
+      ],
+      "answerIndex": 1,
+      "explanation": "Orange Bubble Express, installed in 2010, has heated seats.",
+      "source": "https://en.wikipedia.org/wiki/Canyons_Village_at_Park_City"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "In 2013, Vail Resorts signed a lease to run Canyons for how many years?",
+      "choices": [
+        "10",
+        "25",
+        "50",
+        "99"
+      ],
+      "answerIndex": 2,
+      "explanation": "In 2013 Talisker and Vail Resorts signed a 50-year lease for Vail to run the resort.",
+      "source": "https://en.wikipedia.org/wiki/Canyons_Village_at_Park_City"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "In what year was Canyons joined to Park City Mountain Resort by an interconnect gondola?",
+      "choices": [
+        "2015",
+        "2002",
+        "2008",
+        "2020"
+      ],
+      "answerIndex": 0,
+      "explanation": "Vail combined Canyons with Park City Mountain Resort through an interconnect gondola in 2015.",
+      "source": "https://en.wikipedia.org/wiki/Canyons_Village_at_Park_City"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "Which Canyons Village lift made its final run in March 2026?",
+      "choices": [
+        "Red Pine Gondola",
+        "Orange Bubble Express",
+        "The Cabriolet",
+        "9990 Express"
+      ],
+      "answerIndex": 2,
+      "explanation": "The Cabriolet lift made its final run on March 29, 2026.",
+      "source": "https://townlift.com/2026/03/last-call-for-the-cabriolet/"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "The Canyons Village Skyway that replaced the Cabriolet holds how many people per cabin?",
+      "choices": [
+        "10",
+        "2",
+        "4",
+        "30"
+      ],
+      "answerIndex": 0,
+      "explanation": "The Canyons Village Skyway carries 10 people per enclosed cabin.",
+      "source": "https://townlift.com/2026/03/last-call-for-the-cabriolet/"
+    }
+  ],
+  "deer-valley-snow-park-lodge": [
+    {
+      "difficulty": 1,
+      "prompt": "Since its opening, what has Deer Valley never allowed on its slopes?",
+      "choices": [
+        "Skis",
+        "Ski poles",
+        "Snowboards",
+        "Ski helmets"
+      ],
+      "answerIndex": 2,
+      "explanation": "Deer Valley is for skiers, and snowboarding has never been allowed there since it opened.",
+      "source": "https://en.wikipedia.org/wiki/Deer_Valley"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "Snow Park Lodge is on which street?",
+      "choices": [
+        "Deer Valley Drive South",
+        "Main Street",
+        "Kearns Boulevard",
+        "Park Avenue"
+      ],
+      "answerIndex": 0,
+      "explanation": "Snow Park Lodge is at 2250 Deer Valley Drive South, Park City.",
+      "source": "https://www.deervalley.com/plan-your-trip/getting-here"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "Deer Valley Resort opened on December 26 of which year?",
+      "choices": [
+        "1963",
+        "1972",
+        "1994",
+        "1981"
+      ],
+      "answerIndex": 3,
+      "explanation": "Deer Valley Resort officially opened on December 26, 1981.",
+      "source": "https://en.wikipedia.org/wiki/Deer_Valley"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "Deer Valley hosted events at which Winter Olympics?",
+      "choices": [
+        "1980",
+        "2002",
+        "1998",
+        "2010"
+      ],
+      "answerIndex": 1,
+      "explanation": "Deer Valley hosted freestyle moguls, aerials and alpine slalom at the 2002 Winter Olympics.",
+      "source": "https://en.wikipedia.org/wiki/Deer_Valley"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "Which ski area ran on the Snow Park site from 1946 to 1969?",
+      "choices": [
+        "Treasure Mountains",
+        "Snow Park Ski Area",
+        "Snowbasin",
+        "Solitude"
+      ],
+      "answerIndex": 1,
+      "explanation": "The ski area was called the Snow Park Ski Area from 1946 to 1969.",
+      "source": "https://en.wikipedia.org/wiki/Deer_Valley"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "The Snow Park lifts of 1946 were built largely from what?",
+      "choices": [
+        "Steel girders",
+        "Aluminum tubing",
+        "Recycled ship masts",
+        "Lodgepole pines"
+      ],
+      "answerIndex": 3,
+      "explanation": "Local residents built the 1946 lifts largely from nearby lodgepole pines.",
+      "source": "https://en.wikipedia.org/wiki/Deer_Valley"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "Who developed Deer Valley Resort?",
+      "choices": [
+        "Edgar Stern",
+        "Robert Redford",
+        "Walt Disney",
+        "Howard Hughes"
+      ],
+      "answerIndex": 0,
+      "explanation": "Deer Valley Resort was developed by Edgar Stern.",
+      "source": "https://en.wikipedia.org/wiki/Deer_Valley"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "How many stories tall were the temporary spectator stadiums at the end of each Olympic run?",
+      "choices": [
+        "3",
+        "6",
+        "12",
+        "25"
+      ],
+      "answerIndex": 2,
+      "explanation": "The temporary spectator stadiums at the end of each run were 12 stories tall.",
+      "source": "https://en.wikipedia.org/wiki/Deer_Valley"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "Deer Valley is scheduled to host moguls and aerials at which future Winter Olympics?",
+      "choices": [
+        "2026",
+        "2030",
+        "2038",
+        "2034"
+      ],
+      "answerIndex": 3,
+      "explanation": "Deer Valley is scheduled to host freestyle moguls and aerials at the 2034 Winter Olympics.",
+      "source": "https://en.wikipedia.org/wiki/Deer_Valley"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "Which New Deal agency built ski trails at Deer Valley in the winter of 1936 to 1937?",
+      "choices": [
+        "Tennessee Valley Authority",
+        "Works Progress Administration",
+        "Bureau of Reclamation",
+        "Rural Electrification Administration"
+      ],
+      "answerIndex": 1,
+      "explanation": "The Works Progress Administration built ski trails there in the winter of 1936 to 1937.",
+      "source": "https://en.wikipedia.org/wiki/Deer_Valley"
+    }
+  ],
+  "ecker-hill-ski-jump": [
+    {
+      "difficulty": 1,
+      "prompt": "What kind of sports structure was built at Ecker Hill?",
+      "choices": [
+        "A bobsled track",
+        "A ski jump",
+        "An ice rink",
+        "A rodeo arena"
+      ],
+      "answerIndex": 1,
+      "explanation": "The ski jump at Ecker Hill hosted many competitions in the 1930s and 1940s.",
+      "source": "https://parkcityhistory.org/mel-has-got-to-jump/"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "Ecker Hill is near which present-day community?",
+      "choices": [
+        "Old Town",
+        "Deer Valley",
+        "Heber City",
+        "Pinebrook"
+      ],
+      "answerIndex": 3,
+      "explanation": "Ecker Hill sits near present-day Pinebrook.",
+      "source": "https://parkcityhistory.org/mel-has-got-to-jump/"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "In what year was the ski jump at Ecker Hill built?",
+      "choices": [
+        "1928",
+        "1908",
+        "1948",
+        "1968"
+      ],
+      "answerIndex": 0,
+      "explanation": "The jump at Ecker Hill was built in 1928.",
+      "source": "https://parkcityhistory.org/mel-has-got-to-jump/"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "Ecker Hill Ski Jump is on which official list?",
+      "choices": [
+        "UNESCO World Heritage List",
+        "National Natural Landmarks list",
+        "National Register of Historic Places",
+        "Seven Wonders list"
+      ],
+      "answerIndex": 2,
+      "explanation": "Ecker Hill Ski Jump was listed on the National Register of Historic Places in 1986.",
+      "source": "https://en.wikipedia.org/wiki/Ecker_Hill_Ski_Jump"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "The flag on Ecker Hill's summit is an unofficial memorial to what?",
+      "choices": [
+        "The 9/11 attacks",
+        "Pearl Harbor",
+        "The Apollo 11 landing",
+        "The 2002 Winter Olympics"
+      ],
+      "answerIndex": 0,
+      "explanation": "The flag flying on Ecker Hill is an unofficial 9/11 memorial.",
+      "source": "https://parkcityhistory.org/the-other-ecker-hill-monument/"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "Which skier set several world records at Ecker Hill in the early to mid-1930s?",
+      "choices": [
+        "Stein Eriksen",
+        "Jean-Claude Killy",
+        "Alf Engen",
+        "Picabo Street"
+      ],
+      "answerIndex": 2,
+      "explanation": "Alf Engen set several world records at Ecker Hill in the early to mid-1930s.",
+      "source": "https://parkcityhistory.org/mel-has-got-to-jump/"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "What did Ecker Hill host in 1949?",
+      "choices": [
+        "The Winter Olympics",
+        "The X Games",
+        "A World Cup final",
+        "The U.S. National Championships"
+      ],
+      "answerIndex": 3,
+      "explanation": "Competitions at Ecker Hill culminated with the U.S. National Championships in 1949.",
+      "source": "https://parkcityhistory.org/mel-has-got-to-jump/"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "What is the elevation of Ecker Hill's summit?",
+      "choices": [
+        "5,280 feet",
+        "7,057 feet",
+        "8,400 feet",
+        "10,026 feet"
+      ],
+      "answerIndex": 1,
+      "explanation": "Ecker Hill itself has an elevation of 7,057 feet.",
+      "source": "https://parkcityhistory.org/the-other-ecker-hill-monument/"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "Pilots from which air base use Ecker Hill to line up July 4 fly-bys over Main Street?",
+      "choices": [
+        "Hill Air Force Base",
+        "Nellis Air Force Base",
+        "Edwards Air Force Base",
+        "Peterson Air Force Base"
+      ],
+      "answerIndex": 0,
+      "explanation": "The Hill Air Force Base squadron uses Ecker Hill to line up its July 4 fly-bys.",
+      "source": "https://parkcityhistory.org/the-other-ecker-hill-monument/"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "The Ecker Hill flag was a waypoint for tanker bombers fighting which August 2021 fire?",
+      "choices": [
+        "Camp Fire",
+        "Dixie Fire",
+        "Yarnell Hill fire",
+        "Parley's Canyon fire"
+      ],
+      "answerIndex": 3,
+      "explanation": "The flag was a visual waypoint for tanker bombers on the Parley's Canyon fire in August 2021.",
+      "source": "https://parkcityhistory.org/the-other-ecker-hill-monument/"
+    }
+  ],
+  "egyptian-theatre-park-city": [
+    {
+      "difficulty": 1,
+      "prompt": "On which holiday in 1926 did the Egyptian Theatre open?",
+      "choices": [
+        "New Year's Day",
+        "Independence Day",
+        "Thanksgiving",
+        "Christmas Day"
+      ],
+      "answerIndex": 3,
+      "explanation": "The theatre opened with a production that debuted on Christmas Day of 1926.",
+      "source": "https://en.wikipedia.org/wiki/Egyptian_Theatre,_Park_City"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "The theatre's Egyptian style followed the discovery of whose tomb?",
+      "choices": [
+        "Ramses II",
+        "Tutankhamun",
+        "Cleopatra",
+        "Khufu"
+      ],
+      "answerIndex": 1,
+      "explanation": "Its style follows 1920s Egyptian theatres built after the tomb of Tutankhamun was found.",
+      "source": "https://en.wikipedia.org/wiki/Egyptian_Theatre,_Park_City"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "What is the Egyptian Theatre's Main Street address?",
+      "choices": [
+        "128 Main Street",
+        "528 Main Street",
+        "328 Main Street",
+        "728 Main Street"
+      ],
+      "answerIndex": 2,
+      "explanation": "The Egyptian Theatre is at 328 Main Street in Park City.",
+      "source": "https://en.wikipedia.org/wiki/Egyptian_Theatre,_Park_City"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "Which theatre stood on the site before it collapsed under snow in 1916?",
+      "choices": [
+        "Dewey Theatre",
+        "Orpheum Theatre",
+        "Rialto Theatre",
+        "Bijou Theatre"
+      ],
+      "answerIndex": 0,
+      "explanation": "It was built where the Dewey Theatre collapsed under a snow load in January 1916.",
+      "source": "https://en.wikipedia.org/wiki/Egyptian_Theatre,_Park_City"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "What was the Egyptian Theatre renamed in 1963?",
+      "choices": [
+        "Silver King Theatre",
+        "Golden Spike Theatre",
+        "Silver Wheel Theatre",
+        "Miners Playhouse"
+      ],
+      "answerIndex": 2,
+      "explanation": "The theatre was renamed the Silver Wheel Theatre in 1963.",
+      "source": "https://en.wikipedia.org/wiki/Egyptian_Theatre,_Park_City"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "On which day in 1998 did the theatre reopen after reconstruction?",
+      "choices": [
+        "February 14",
+        "March 17",
+        "July 4",
+        "October 31"
+      ],
+      "answerIndex": 0,
+      "explanation": "The Egyptian Theatre reopened on February 14, 1998, after a reconstruction.",
+      "source": "https://en.wikipedia.org/wiki/Egyptian_Theatre,_Park_City"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "Which Seattle Egyptologist was consulted on the theatre's theme and decor?",
+      "choices": [
+        "Howard Carter",
+        "C.R. Berg",
+        "Flinders Petrie",
+        "Zahi Hawass"
+      ],
+      "answerIndex": 1,
+      "explanation": "Egyptologist C.R. Berg of Seattle was consulted on the theme and decor.",
+      "source": "https://en.wikipedia.org/wiki/Egyptian_Theatre,_Park_City"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "The Banksy on the theatre's north side shows a rat wearing what?",
+      "choices": [
+        "A top hat",
+        "A scuba mask",
+        "A crown",
+        "3D glasses"
+      ],
+      "answerIndex": 3,
+      "explanation": "Dirty Rat, displayed on the north side of the theatre, wears a pair of 3D glasses.",
+      "source": "https://utahstories.com/2024/04/banksy-in-park-city/"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "How many seats did the Egyptian Theatre originally have?",
+      "choices": [
+        "150",
+        "400",
+        "800",
+        "1,200"
+      ],
+      "answerIndex": 1,
+      "explanation": "The theatre was built to seat 400, later reduced to 310.",
+      "source": "https://en.wikipedia.org/wiki/Egyptian_Theatre,_Park_City"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "The theatre's design copied Warner's Egyptian Theatre in which California city?",
+      "choices": [
+        "San Diego",
+        "Fresno",
+        "Pasadena",
+        "Sacramento"
+      ],
+      "answerIndex": 2,
+      "explanation": "Its design was a replica of Warner's Egyptian Theatre in East Pasadena, California.",
+      "source": "https://en.wikipedia.org/wiki/Egyptian_Theatre,_Park_City"
+    }
+  ],
+  "franz-the-bear": [
+    {
+      "difficulty": 1,
+      "prompt": "Franz the Bear sits on what?",
+      "choices": [
+        "A bench",
+        "A rock",
+        "A bicycle",
+        "A ski lift chair"
+      ],
+      "answerIndex": 0,
+      "explanation": "Franz the Bear sits on a bench and is meant as a photo op for visitors.",
+      "source": "https://en.wikipedia.org/wiki/Franz_the_Bear"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "What material is Franz the Bear made of?",
+      "choices": [
+        "Marble",
+        "Wood",
+        "Bronze",
+        "Fiberglass"
+      ],
+      "answerIndex": 2,
+      "explanation": "Franz the Bear is a bronze bear bench sculpture.",
+      "source": "https://storymaps.arcgis.com/stories/c071135275fa4b09b6dfa38507ae1d36"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "Franz the Bear was installed in a project for which Winter Olympics?",
+      "choices": [
+        "1980",
+        "2002",
+        "1998",
+        "2010"
+      ],
+      "answerIndex": 1,
+      "explanation": "Franz was installed as part of a project for the 2002 Winter Olympics.",
+      "source": "https://storymaps.arcgis.com/stories/c071135275fa4b09b6dfa38507ae1d36"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "In what year was Franz the Bear made?",
+      "choices": [
+        "1984",
+        "1995",
+        "2012",
+        "2001"
+      ],
+      "answerIndex": 3,
+      "explanation": "Franz the Bear is a 2001 bronze sculpture.",
+      "source": "https://storymaps.arcgis.com/stories/c071135275fa4b09b6dfa38507ae1d36"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "How much does Franz the Bear weigh?",
+      "choices": [
+        "About 50 pounds",
+        "About 5 pounds",
+        "More than 50,000 pounds",
+        "More than 500 pounds"
+      ],
+      "answerIndex": 3,
+      "explanation": "The bronze bear bench weighs more than 500 pounds.",
+      "source": "https://storymaps.arcgis.com/stories/c071135275fa4b09b6dfa38507ae1d36"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "Franz was installed as part of rebuilding which Park City facility?",
+      "choices": [
+        "Park City Library",
+        "Old Town Transit Center",
+        "Egyptian Theatre",
+        "Miners Hospital"
+      ],
+      "answerIndex": 1,
+      "explanation": "Franz was part of a project to rebuild the Old Town Transit Center.",
+      "source": "https://storymaps.arcgis.com/stories/c071135275fa4b09b6dfa38507ae1d36"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "Which artist made Franz the Bear?",
+      "choices": [
+        "James MacBeth",
+        "Emily Herr",
+        "Michele vandenHeuvel",
+        "Banksy"
+      ],
+      "answerIndex": 2,
+      "explanation": "Franz the Bear is by artist Michele vandenHeuvel.",
+      "source": "https://storymaps.arcgis.com/stories/c071135275fa4b09b6dfa38507ae1d36"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "Franz now sits on a walkway between Main Street and which street?",
+      "choices": [
+        "Swede Alley",
+        "Park Avenue",
+        "Deer Valley Drive",
+        "Kearns Boulevard"
+      ],
+      "answerIndex": 0,
+      "explanation": "Franz was moved to a walkway between Main Street and Swede Alley.",
+      "source": "https://en.wikipedia.org/wiki/Franz_the_Bear"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "During the COVID-19 pandemic, someone placed what on Franz?",
+      "choices": [
+        "Ski goggles",
+        "A Santa hat",
+        "A face mask",
+        "A cowboy hat"
+      ],
+      "answerIndex": 2,
+      "explanation": "During the COVID-19 pandemic someone placed a face mask on the statue.",
+      "source": "https://en.wikipedia.org/wiki/Franz_the_Bear"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "When vandals tipped Franz over in January 2021, what did the sculpture strike?",
+      "choices": [
+        "A natural-gas meter",
+        "A parked car",
+        "A fire hydrant",
+        "A newspaper box"
+      ],
+      "answerIndex": 0,
+      "explanation": "Police said the sculpture struck a natural-gas meter as it tipped over, cracking the meter.",
+      "source": "https://www.parkrecord.com/news/park-city/park-city-bear-bench-a-main-street-landmark-vandalized/"
+    }
+  ],
+  "guardsman-pass-overlook": [
+    {
+      "difficulty": 1,
+      "prompt": "Guardsman Pass crosses which mountain range?",
+      "choices": [
+        "Uinta Mountains",
+        "Sierra Nevada",
+        "Wasatch Mountains",
+        "Teton Range"
+      ],
+      "answerIndex": 2,
+      "explanation": "Guardsman Pass is a high mountain pass in the Wasatch Mountains of Utah.",
+      "source": "https://en.wikipedia.org/wiki/Guardsman_Pass"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "What is the elevation of Guardsman Pass?",
+      "choices": [
+        "9,717 feet",
+        "6,200 feet",
+        "7,900 feet",
+        "11,400 feet"
+      ],
+      "answerIndex": 0,
+      "explanation": "Guardsman Pass sits at an elevation of 9,717 feet (2,962 m).",
+      "source": "https://en.wikipedia.org/wiki/Guardsman_Pass"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "On its west side, Guardsman Pass Road connects to which canyon?",
+      "choices": [
+        "Provo Canyon",
+        "Ogden Canyon",
+        "Logan Canyon",
+        "Big Cottonwood Canyon"
+      ],
+      "answerIndex": 3,
+      "explanation": "The road over the pass connects to Big Cottonwood Canyon on the west side.",
+      "source": "https://en.wikipedia.org/wiki/Guardsman_Pass"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "Which peak, where three counties meet, lies just north of Guardsman Pass?",
+      "choices": [
+        "Mount Timpanogos",
+        "Tri-County Peak",
+        "Kings Peak",
+        "Lone Peak"
+      ],
+      "answerIndex": 1,
+      "explanation": "The pass is just south of Tri-County Peak, where Summit, Wasatch and Salt Lake counties meet.",
+      "source": "https://en.wikipedia.org/wiki/Guardsman_Pass"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "Guardsman Pass Road is designated as which Utah state route?",
+      "choices": [
+        "Utah 12",
+        "Utah 190",
+        "Utah 9",
+        "Utah 279"
+      ],
+      "answerIndex": 1,
+      "explanation": "Guardsman Pass Road is designated Utah 190 west of the pass.",
+      "source": "https://en.wikipedia.org/wiki/Guardsman_Pass"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "Which backcountry area lies east of Guardsman Pass?",
+      "choices": [
+        "Bonneville Salt Flats",
+        "Antelope Island",
+        "Strawberry Reservoir",
+        "Bonanza Flats"
+      ],
+      "answerIndex": 3,
+      "explanation": "The pass sits between the Wasatch National Forest to the west and Bonanza Flats to the east.",
+      "source": "https://en.wikipedia.org/wiki/Guardsman_Pass"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "In what year was the last unpaved stretch of the road over the pass paved?",
+      "choices": [
+        "2018",
+        "1988",
+        "2002",
+        "2024"
+      ],
+      "answerIndex": 0,
+      "explanation": "Wasatch County paved the last unpaved section of the road in late September 2018.",
+      "source": "https://en.wikipedia.org/wiki/Guardsman_Pass"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "About how much guard rail was installed when the road was paved?",
+      "choices": [
+        "400 feet",
+        "14,000 feet",
+        "4,000 feet",
+        "40,000 feet"
+      ],
+      "answerIndex": 2,
+      "explanation": "The 2018 paving work also installed around 4,000 feet of guard rail.",
+      "source": "https://en.wikipedia.org/wiki/Guardsman_Pass"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "Guardsman Pass gives summer hiking access to Clayton Peak at the top of which ski resort?",
+      "choices": [
+        "Alta",
+        "Snowbird",
+        "Sundance",
+        "Brighton"
+      ],
+      "answerIndex": 3,
+      "explanation": "The pass gives hiking and snowmobiling access to Clayton Peak, atop Brighton Ski Resort.",
+      "source": "https://en.wikipedia.org/wiki/Guardsman_Pass"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "The road from the pass reaches Park City via Utah 224 over which nearby pass?",
+      "choices": [
+        "Daniels Summit",
+        "Empire Pass",
+        "Parleys Summit",
+        "Monarch Pass"
+      ],
+      "answerIndex": 1,
+      "explanation": "East of the pass, the road connects to Park City via Utah 224 over nearby Empire Pass.",
+      "source": "https://en.wikipedia.org/wiki/Guardsman_Pass"
+    }
+  ],
+  "historic-main-street-park-city": [
+    {
+      "difficulty": 1,
+      "prompt": "Park City's Main Street was once the base camp of a town that mined which metal?",
+      "choices": [
+        "Silver",
+        "Copper",
+        "Coal",
+        "Uranium"
+      ],
+      "answerIndex": 0,
+      "explanation": "Main Street was once the base camp of a silver mining town.",
+      "source": "https://www.visitutah.com/articles/artistic-attractions-of-park-city"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "Besides Main Street, the Main Street Historic District takes in part of which avenue?",
+      "choices": [
+        "Park Avenue",
+        "Heber Avenue",
+        "Lowell Avenue",
+        "Empire Avenue"
+      ],
+      "answerIndex": 1,
+      "explanation": "The district runs along most of Main Street's business section, plus part of Heber Avenue.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Main_Street_Historic_District"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "In what year did a fire sweep Main Street, after which all of today's historic district buildings went up?",
+      "choices": [
+        "1872",
+        "1898",
+        "1926",
+        "1951"
+      ],
+      "answerIndex": 1,
+      "explanation": "All of the district's buildings were built after the fire of June 19, 1898.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Main_Street_Historic_District"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "Swede Alley and China Bridge, near Main Street, are named in honor of whom?",
+      "choices": [
+        "Visiting Olympic teams",
+        "Early workers from the mining days",
+        "Sister cities abroad",
+        "Early railroad owners"
+      ],
+      "answerIndex": 1,
+      "explanation": "Town leaders honored early mining-era workers with street names like Swede Alley and China Bridge.",
+      "source": "https://www.visitutah.com/articles/artistic-attractions-of-park-city"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "In what year was the Park City Main Street Historic District listed on the National Register of Historic Places?",
+      "choices": [
+        "1966",
+        "1985",
+        "2002",
+        "1979"
+      ],
+      "answerIndex": 3,
+      "explanation": "The district was listed on the National Register of Historic Places on March 26, 1979.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Main_Street_Historic_District"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "Which architectural style is among those found in the Main Street Historic District?",
+      "choices": [
+        "Brutalist",
+        "Queen Anne",
+        "Googie",
+        "International Style"
+      ],
+      "answerIndex": 1,
+      "explanation": "District buildings show Queen Anne, Mission/Spanish Revival and Victorian styles.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Main_Street_Historic_District"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "Who wrote the 1978 National Register nomination for the Main Street Historic District?",
+      "choices": [
+        "Frank Lloyd Wright",
+        "Julia Morgan",
+        "Daniel Burnham",
+        "Philip F. Notarianni"
+      ],
+      "answerIndex": 3,
+      "explanation": "The National Register nomination was written by Philip F. Notarianni in March 1978.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Main_Street_Historic_District"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "Roughly how many acres does the Park City Main Street Historic District cover?",
+      "choices": [
+        "3 acres",
+        "50 acres",
+        "13 acres",
+        "130 acres"
+      ],
+      "answerIndex": 2,
+      "explanation": "The historic district covers about 13 acres along Main Street.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Main_Street_Historic_District"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "Town Lift opened on November 29, 1985. What else made its debut on Main Street the same day?",
+      "choices": [
+        "A gondola",
+        "A ski jump",
+        "A streetcar tunnel",
+        "A new trolley"
+      ],
+      "answerIndex": 3,
+      "explanation": "Town Lift opened November 29, 1985, alongside Main Street's new trolley.",
+      "source": "https://www.visitparkcity.com/blog/stories/post/history-of-town-lift/"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "How many contributing buildings are in the Park City Main Street Historic District?",
+      "choices": [
+        "12",
+        "47",
+        "88",
+        "120"
+      ],
+      "answerIndex": 1,
+      "explanation": "The district includes 47 contributing buildings on 13 acres.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Main_Street_Historic_District"
+    }
+  ],
+  "jordanelle-state-park-hailstone": [
+    {
+      "difficulty": 1,
+      "prompt": "Which river feeds Jordanelle Reservoir, the heart of Jordanelle State Park?",
+      "choices": [
+        "Colorado River",
+        "Weber River",
+        "Provo River",
+        "Green River"
+      ],
+      "answerIndex": 2,
+      "explanation": "Jordanelle Reservoir is fed by the Provo River.",
+      "source": "https://stateparks.utah.gov/parks/jordanelle/"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "Hailstone is one of Jordanelle State Park's recreation areas. Which is another one?",
+      "choices": [
+        "Snow Canyon",
+        "Antelope Island",
+        "Rock Cliff",
+        "Goblin Valley"
+      ],
+      "answerIndex": 2,
+      "explanation": "The park has three recreation areas: Hailstone, Rock Cliff and Ross Creek.",
+      "source": "https://stateparks.utah.gov/parks/jordanelle/"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "Jordanelle State Park sits above which valley?",
+      "choices": [
+        "Cache Valley",
+        "Salt Lake Valley",
+        "Ogden Valley",
+        "Heber Valley"
+      ],
+      "answerIndex": 3,
+      "explanation": "The park sits above the Heber Valley, along the shores of Jordanelle Reservoir.",
+      "source": "https://stateparks.utah.gov/parks/jordanelle/"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "In which Utah county is Jordanelle State Park located?",
+      "choices": [
+        "Summit County",
+        "Wasatch County",
+        "Salt Lake County",
+        "Utah County"
+      ],
+      "answerIndex": 1,
+      "explanation": "Jordanelle State Park is in Wasatch County.",
+      "source": "https://stateparks.utah.gov/parks/jordanelle/"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "What night-sky designation does Jordanelle State Park hold?",
+      "choices": [
+        "National Observatory Site",
+        "Aurora Viewing Zone",
+        "International Dark Sky Park",
+        "Meteor Reserve"
+      ],
+      "answerIndex": 2,
+      "explanation": "Jordanelle State Park is a designated International Dark Sky Park.",
+      "source": "https://stateparks.utah.gov/parks/jordanelle/"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "In what year did Jordanelle State Park open?",
+      "choices": [
+        "1995",
+        "1976",
+        "1988",
+        "2002"
+      ],
+      "answerIndex": 0,
+      "explanation": "Jordanelle State Park opened on June 29, 1995.",
+      "source": "https://en.wikipedia.org/wiki/Jordanelle_Reservoir"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "The Hailstone area shares its name with what?",
+      "choices": [
+        "A local hockey team",
+        "A town submerged when the dam was built",
+        "A pioneer wagon trail",
+        "A silver mine shaft"
+      ],
+      "answerIndex": 1,
+      "explanation": "Building the dam submerged the towns of Keetley, Hailstone and Jordanelle.",
+      "source": "https://en.wikipedia.org/wiki/Jordanelle_Reservoir"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "What type of dam holds back Jordanelle Reservoir?",
+      "choices": [
+        "Concrete arch dam",
+        "Steel buttress dam",
+        "Timber crib dam",
+        "Earthen dam"
+      ],
+      "answerIndex": 3,
+      "explanation": "Jordanelle Reservoir is impounded by the Jordanelle Dam, an earthen dam.",
+      "source": "https://en.wikipedia.org/wiki/Jordanelle_Reservoir"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "Construction of Jordanelle Dam started in 1987. In what year was it completed?",
+      "choices": [
+        "1990",
+        "1997",
+        "2000",
+        "1993"
+      ],
+      "answerIndex": 3,
+      "explanation": "Dam construction started June 27, 1987, and finished April 12, 1993.",
+      "source": "https://en.wikipedia.org/wiki/Jordanelle_Reservoir"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "Park City mining interests feared the reservoir would flood part of which mine?",
+      "choices": [
+        "Comstock Lode",
+        "Bingham Canyon mine",
+        "Ontario silver mine",
+        "Homestake mine"
+      ],
+      "answerIndex": 2,
+      "explanation": "Park City mining interests feared the reservoir would flood parts of the Ontario silver mine.",
+      "source": "https://en.wikipedia.org/wiki/Jordanelle_Reservoir"
+    }
+  ],
+  "kimball-art-center": [
+    {
+      "difficulty": 1,
+      "prompt": "Who opened the Kimball Art Center in Park City?",
+      "choices": [
+        "Robert Redford",
+        "Alf Engen",
+        "Bill Kimball",
+        "George Hearst"
+      ],
+      "answerIndex": 2,
+      "explanation": "Bill Kimball opened the Kimball Art Center in Park City.",
+      "source": "https://kimballartcenter.org/history/"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "In what year did the Kimball Art Center open?",
+      "choices": [
+        "1958",
+        "1966",
+        "1989",
+        "1976"
+      ],
+      "answerIndex": 3,
+      "explanation": "Bill Kimball opened the Kimball Art Center on November 20, 1976.",
+      "source": "https://kimballartcenter.org/history/"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "Before it became the Kimball Art Center, the original building had been what?",
+      "choices": [
+        "A train depot",
+        "A former horse stable turned car garage",
+        "A church",
+        "A mine office"
+      ],
+      "answerIndex": 1,
+      "explanation": "The Kimball began in Old Town in a former horse stable turned car garage.",
+      "source": "https://www.visitutah.com/articles/artistic-attractions-of-park-city"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "What kind of organization is the Kimball Art Center?",
+      "choices": [
+        "A for-profit gallery chain",
+        "A 501(c)(3) nonprofit",
+        "A city government office",
+        "A university department"
+      ],
+      "answerIndex": 1,
+      "explanation": "Kimball Art Center is a 501(c)(3) nonprofit organization.",
+      "source": "https://kimballartcenter.org/about-us/"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "What did local artists start on Main Street in 1969, years before the art center opened?",
+      "choices": [
+        "A film festival",
+        "A sculpture garden",
+        "An open-air arts festival",
+        "A pottery school"
+      ],
+      "answerIndex": 2,
+      "explanation": "In 1969 local artists held an open-air arts festival on Main Street.",
+      "source": "https://kimballartcenter.org/history/"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "According to the center's history, how did Bill Kimball get into the vacant Main Street garage?",
+      "choices": [
+        "Through a coal chute",
+        "Through a mine tunnel",
+        "Through a hole in the roof",
+        "With a key from the mayor"
+      ],
+      "answerIndex": 2,
+      "explanation": "Bill Kimball broke into the vacant Main Street garage through a hole in the roof.",
+      "source": "https://kimballartcenter.org/history/"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "In 1982 the Kimball joined which university to launch the Park City Summer Arts Institute?",
+      "choices": [
+        "University of Utah",
+        "Brigham Young University",
+        "Utah State University",
+        "Stanford University"
+      ],
+      "answerIndex": 0,
+      "explanation": "In 1982 the Kimball joined the University of Utah to launch the Park City Summer Arts Institute.",
+      "source": "https://kimballartcenter.org/history/"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "What exhibition was the first to open in the renewed space on April 19, 2002?",
+      "choices": [
+        "A Dale Chihuly glass show",
+        "The Wasatch Back Student Art Show",
+        "A Lego exhibit",
+        "A Navajo rug show"
+      ],
+      "answerIndex": 1,
+      "explanation": "The first show in the renewed 2002 space was the Wasatch Back Student Art Show.",
+      "source": "https://kimballartcenter.org/history/"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "In 2016 the Kimball moved from its longtime Main Street home to a temporary site in which area?",
+      "choices": [
+        "Deer Valley",
+        "Canyons Village",
+        "Bonanza Park",
+        "Kamas"
+      ],
+      "answerIndex": 2,
+      "explanation": "In 2016 the Kimball moved from Main Street to a temporary location in Bonanza Park.",
+      "source": "https://kimballartcenter.org/history/"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "In 2025 the Kimball signed a letter of intent for a site of what size at Kimball Junction?",
+      "choices": [
+        "1.62 acres",
+        "0.5 acres",
+        "5 acres",
+        "12 acres"
+      ],
+      "answerIndex": 0,
+      "explanation": "In 2025 the Kimball signed a letter of intent for a 1.62-acre site at Kimball Junction.",
+      "source": "https://kimballartcenter.org/history/"
+    }
+  ],
+  "mcpolin-farm": [
+    {
+      "difficulty": 1,
+      "prompt": "The large barn at McPolin Farm is known as the what?",
+      "choices": [
+        "The White Barn",
+        "The Red Barn",
+        "The Green Barn",
+        "The Gray Barn"
+      ],
+      "answerIndex": 0,
+      "explanation": "The farm's large barn is known as the White Barn.",
+      "source": "https://en.wikipedia.org/wiki/McPolin_Farmstead"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "McPolin Farmstead lies along which highway?",
+      "choices": [
+        "Interstate 15",
+        "Highway 40",
+        "Highway 224",
+        "Highway 89"
+      ],
+      "answerIndex": 2,
+      "explanation": "The farmstead lies on the west side of Highway 224, at the northern edge of Park City.",
+      "source": "https://en.wikipedia.org/wiki/McPolin_Farmstead"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "The big barn at McPolin Farmstead was built as what kind of barn?",
+      "choices": [
+        "A horse stable",
+        "A hay barn",
+        "A dairy barn",
+        "A sheep shed"
+      ],
+      "answerIndex": 2,
+      "explanation": "The barn is a large improvement era dairy barn.",
+      "source": "https://en.wikipedia.org/wiki/McPolin_Farmstead"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "In what year did the McPolins put up the barn?",
+      "choices": [
+        "1922",
+        "1898",
+        "1947",
+        "1963"
+      ],
+      "answerIndex": 0,
+      "explanation": "In 1922 the McPolins erected the barn of recycled timber.",
+      "source": "https://www.parkcity.gov/explore/mcpolin_farm/index.php"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "The McPolin barn was built from timber salvaged from what?",
+      "choices": [
+        "A railroad bridge",
+        "A Main Street saloon",
+        "An old tailings mill",
+        "A shipwreck"
+      ],
+      "answerIndex": 2,
+      "explanation": "The barn was built of recycled timber salvaged from an old tailings mill.",
+      "source": "https://www.parkcity.gov/explore/mcpolin_farm/index.php"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "What building method was used to put the McPolin barn together?",
+      "choices": [
+        "Steel bolts",
+        "Timbers fitted together without nails",
+        "Welded frames",
+        "Adobe bricks"
+      ],
+      "answerIndex": 1,
+      "explanation": "The barn was built by fitting timbers together without the use of nails.",
+      "source": "https://www.parkcity.gov/explore/mcpolin_farm/index.php"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "Before it was moved to the farm, the McPolin farmhouse served as what?",
+      "choices": [
+        "A schoolhouse",
+        "A train station",
+        "A mine office",
+        "A post office"
+      ],
+      "answerIndex": 2,
+      "explanation": "Before it was moved to the farm in two pieces, the farmhouse served as a mine office.",
+      "source": "https://www.parkcity.gov/explore/mcpolin_farm/index.php"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "In 1947 the McPolins sold the farm to D. A. Osguthorpe. What was his job?",
+      "choices": [
+        "Banker",
+        "Mine owner",
+        "Ski instructor",
+        "Veterinarian"
+      ],
+      "answerIndex": 3,
+      "explanation": "The McPolins sold the farm in 1947 to D. A. Osguthorpe, a Salt Lake veterinarian.",
+      "source": "https://www.parkcity.gov/explore/mcpolin_farm/index.php"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "In what year did Park City buy the McPolin farm?",
+      "choices": [
+        "1975",
+        "2003",
+        "1990",
+        "2010"
+      ],
+      "answerIndex": 2,
+      "explanation": "Members of the Osguthorpe family lived there until Park City purchased the farm in 1990.",
+      "source": "https://www.parkcity.gov/explore/mcpolin_farm/index.php"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "About how big is the footprint of the big barn at McPolin Farmstead?",
+      "choices": [
+        "50 by 20 feet",
+        "100 by 35 feet",
+        "200 by 80 feet",
+        "300 by 100 feet"
+      ],
+      "answerIndex": 1,
+      "explanation": "The barn has a footprint of about 100 by 35 feet.",
+      "source": "https://en.wikipedia.org/wiki/McPolin_Farmstead"
+    }
+  ],
+  "miners-park-park-city": [
+    {
+      "difficulty": 1,
+      "prompt": "What material is the miner statue in Miner's Park made of?",
+      "choices": [
+        "Marble",
+        "Bronze",
+        "Wood",
+        "Granite"
+      ],
+      "answerIndex": 1,
+      "explanation": "In a corner of the park stands a bronze statue of a miner.",
+      "source": "https://www.parkrecord.com/2026/05/06/way-we-were-he-stands-for-generations-of-miners/"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "What kind of park is Miner's Park on Main Street?",
+      "choices": [
+        "A skate park",
+        "A dog park",
+        "A pocket park",
+        "A water park"
+      ],
+      "answerIndex": 2,
+      "explanation": "In the 400 block of Main Street there is a modest pocket park where the statue stands.",
+      "source": "https://www.parkrecord.com/2026/05/06/way-we-were-he-stands-for-generations-of-miners/"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "The miner statue is a tribute to whom?",
+      "choices": [
+        "Olympic athletes",
+        "Railroad builders",
+        "Ski patrollers",
+        "All those who worked underground for more than a century"
+      ],
+      "answerIndex": 3,
+      "explanation": "The statue honors all who worked, and sometimes gave their lives, underground for more than a century.",
+      "source": "https://www.parkrecord.com/2026/05/06/way-we-were-he-stands-for-generations-of-miners/"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "What does the bronze miner hold in his right hand?",
+      "choices": [
+        "A shovel",
+        "A lunch pail",
+        "A hammer",
+        "A lamp"
+      ],
+      "answerIndex": 3,
+      "explanation": "The bronze miner holds a lamp in his right hand while examining drill core.",
+      "source": "https://www.parkrecord.com/2026/05/06/way-we-were-he-stands-for-generations-of-miners/"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "In what year did Jim Ivers III model for the miner statue?",
+      "choices": [
+        "1999",
+        "1985",
+        "2002",
+        "2010"
+      ],
+      "answerIndex": 0,
+      "explanation": "Jim Ivers III agreed, reluctantly, to model for the statue in the summer of 1999.",
+      "source": "https://www.parkrecord.com/2026/05/06/way-we-were-he-stands-for-generations-of-miners/"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "Miner's Park, in the 400 block of Main Street, stands where which business once stood?",
+      "choices": [
+        "The Oak Saloon",
+        "The Silver King store",
+        "The Dewey Theater",
+        "The Park City Opera House"
+      ],
+      "answerIndex": 0,
+      "explanation": "The park in the 400 block of Main Street is where the Oak Saloon once stood.",
+      "source": "https://www.parkrecord.com/2026/05/06/way-we-were-he-stands-for-generations-of-miners/"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "Which sculptor made the Miner's Park statue?",
+      "choices": [
+        "Gutzon Borglum",
+        "Peter Fillerup",
+        "Mahonri Young",
+        "Frederic Remington"
+      ],
+      "answerIndex": 1,
+      "explanation": "The statue is the work of sculptor Peter Fillerup.",
+      "source": "https://www.parkrecord.com/2026/05/06/way-we-were-he-stands-for-generations-of-miners/"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "The statue's model, Jim Ivers III, had a grandfather who bought a big interest in which mine?",
+      "choices": [
+        "Ontario",
+        "Little Bell",
+        "Silver King",
+        "Kennecott"
+      ],
+      "answerIndex": 2,
+      "explanation": "His grandfather James Ivers I bought a substantial interest in the Silver King Mine.",
+      "source": "https://www.parkrecord.com/2026/05/06/way-we-were-he-stands-for-generations-of-miners/"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "By age 50, Jim Ivers III was president of which company?",
+      "choices": [
+        "Kennecott Copper",
+        "United Park City Mines",
+        "Anaconda Copper",
+        "Union Pacific"
+      ],
+      "answerIndex": 1,
+      "explanation": "By age 50 Jim Ivers III was president of United Park City Mines.",
+      "source": "https://www.parkrecord.com/2026/05/06/way-we-were-he-stands-for-generations-of-miners/"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "Which metals does the statue honor miners for prying from Park City's rock veins?",
+      "choices": [
+        "Gold, copper and tin",
+        "Iron and nickel",
+        "Coal and uranium",
+        "Silver, lead and zinc"
+      ],
+      "answerIndex": 3,
+      "explanation": "The statue honors those who pried silver, lead and zinc from veins in the rock underground.",
+      "source": "https://www.parkrecord.com/2026/05/06/way-we-were-he-stands-for-generations-of-miners/"
+    }
+  ],
+  "mountain-coaster-park-city": [
+    {
+      "difficulty": 1,
+      "prompt": "What kind of track does the Mountain Coaster run on?",
+      "choices": [
+        "An ice chute",
+        "An elevated track",
+        "A water channel",
+        "An underground tunnel"
+      ],
+      "answerIndex": 1,
+      "explanation": "The elevated track winds through loops, curves and hairpin turns.",
+      "source": "https://www.skiutah.com/members/alpine-coaster-pcmr/"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "At which Park City Mountain base area is the Mountain Coaster?",
+      "choices": [
+        "Mountain Village",
+        "Canyons Village",
+        "Deer Valley Snow Park",
+        "Main Street"
+      ],
+      "answerIndex": 0,
+      "explanation": "The mountain coaster is among the summer activities at Park City Mountain Village.",
+      "source": "https://www.parkrecord.com/2024/05/21/park-city-mountain-summer-programs-start-june-8-and-golf-starts-may-24/"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "What top speed can the Mountain Coaster reach?",
+      "choices": [
+        "10 mph",
+        "60 mph",
+        "30 mph",
+        "90 mph"
+      ],
+      "answerIndex": 2,
+      "explanation": "The coaster runs through its turns at speeds up to 30 mph.",
+      "source": "https://www.skiutah.com/members/alpine-coaster-pcmr/"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "The coaster, alpine slide and Flying Eagle zip line all belong to which resort area?",
+      "choices": [
+        "The Olympic Plaza",
+        "The Adventure Park",
+        "The Terrain Park",
+        "The Nordic Center"
+      ],
+      "answerIndex": 1,
+      "explanation": "Park City Mountain's Adventure Park includes the alpine slide, mountain coaster and Flying Eagle zip line.",
+      "source": "https://www.parkrecord.com/2024/05/21/park-city-mountain-summer-programs-start-june-8-and-golf-starts-may-24/"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "About how long is the Mountain Coaster's ride through mountain terrain?",
+      "choices": [
+        "More than a mile",
+        "About 500 feet",
+        "About 3 miles",
+        "About 10 miles"
+      ],
+      "answerIndex": 0,
+      "explanation": "The Mountain Coaster twists through more than a mile of mountain terrain.",
+      "source": "https://www.parkrecord.com/2026/07/01/peak-season/"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "Besides through the trees, the Mountain Coaster track passes over what?",
+      "choices": [
+        "A frozen lake",
+        "The skiway",
+        "Main Street",
+        "A railroad"
+      ],
+      "answerIndex": 1,
+      "explanation": "The coaster cascades over a mile of track through the trees and over the skiway.",
+      "source": "https://www.parkcitymountain.com/explore-the-resort/activities/winter-activities/alpine-coaster-winter.aspx"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "The Mountain Coaster is on which Park City avenue?",
+      "choices": [
+        "Park Avenue",
+        "Empire Avenue",
+        "Woodside Avenue",
+        "Lowell Avenue"
+      ],
+      "answerIndex": 3,
+      "explanation": "The Alpine Coaster is at 1345 Lowell Ave in Park City.",
+      "source": "https://www.skiutah.com/members/alpine-coaster-pcmr/"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "Where does the driver sit on a two-person Mountain Coaster cart?",
+      "choices": [
+        "In the front",
+        "Side by side with the rider",
+        "Standing at the rear",
+        "In the back, working the levers"
+      ],
+      "answerIndex": 3,
+      "explanation": "The driver must sit in the back and control the levers.",
+      "source": "https://www.parkcitymountain.com/explore-the-resort/activities/winter-activities/alpine-coaster-winter.aspx"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "In what year did the Mountain Coaster start operating?",
+      "choices": [
+        "2006",
+        "1996",
+        "2016",
+        "2021"
+      ],
+      "answerIndex": 0,
+      "explanation": "The Mountain Coaster has been operating since 2006.",
+      "source": "https://rcdb.com/13320.htm"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "Which company made the Mountain Coaster?",
+      "choices": [
+        "Intamin",
+        "Vekoma",
+        "Wiegand",
+        "Bolliger & Mabillard"
+      ],
+      "answerIndex": 2,
+      "explanation": "The coaster is a Wiegand Alpine Coaster model.",
+      "source": "https://rcdb.com/13320.htm"
+    }
+  ],
+  "park-city-ice-arena": [
+    {
+      "difficulty": 1,
+      "prompt": "Is the Park City Ice Arena indoors or outdoors?",
+      "choices": [
+        "Outdoor, winter only",
+        "Indoor, year-round",
+        "Outdoor, year-round",
+        "Indoor, winter only"
+      ],
+      "answerIndex": 1,
+      "explanation": "The Park City Ice Arena is an indoor, year-round facility.",
+      "source": "https://www.parkcity.gov/ice-arena"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "What size is the ice sheet at the Park City Ice Arena?",
+      "choices": [
+        "Olympic-size",
+        "Half-size",
+        "Curling-only",
+        "Junior-size"
+      ],
+      "answerIndex": 0,
+      "explanation": "The Park City Ice Arena has an Olympic-size ice sheet.",
+      "source": "https://www.parkcity.gov/ice-arena"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "Which hockey team calls the Park City Ice Arena home?",
+      "choices": [
+        "Utah Grizzlies",
+        "Park City Pioneers",
+        "Salt Lake Golden Eagles",
+        "Utah Mammoth"
+      ],
+      "answerIndex": 1,
+      "explanation": "The Park City Ice Arena is the home arena of the Park City Pioneers.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Ice_Arena"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "Park City Municipal developed the arena together with which partner?",
+      "choices": [
+        "Snyderville Basin Special Recreation District",
+        "Utah Olympic Park",
+        "Summit County School District",
+        "Vail Resorts"
+      ],
+      "answerIndex": 0,
+      "explanation": "The arena was a collaboration between Park City Municipal and the Snyderville Basin Special Recreation District.",
+      "source": "https://www.parkcity.gov/ice-arena"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "In what year did the Park City Ice Arena open?",
+      "choices": [
+        "2006",
+        "1979",
+        "2002",
+        "2015"
+      ],
+      "answerIndex": 0,
+      "explanation": "The Ice Arena opened in 2006.",
+      "source": "https://engageparkcity.org/ice-arena-feasibility-study"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "The Park City Ice Arena sits on Gillmor Way in which area?",
+      "choices": [
+        "Kimball Junction",
+        "Prospector Square",
+        "Old Town",
+        "Quinn's Junction"
+      ],
+      "answerIndex": 3,
+      "explanation": "The Ice Arena, at 600 South Gillmor Way, is in Quinn's Junction.",
+      "source": "https://engageparkcity.org/ice-arena-feasibility-study"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "Water has seeped into the arena's locker rooms mainly because the building is what?",
+      "choices": [
+        "Partially buried",
+        "Built on stilts",
+        "Missing a roof",
+        "Made of logs"
+      ],
+      "answerIndex": 0,
+      "explanation": "Water intrusion along the east side hits the locker rooms due to the partially buried structure.",
+      "source": "https://engageparkcity.org/ice-arena-feasibility-study"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "Spectator seating at the Park City Ice Arena was designed for how many people?",
+      "choices": [
+        "50",
+        "1,500",
+        "350",
+        "5,000"
+      ],
+      "answerIndex": 2,
+      "explanation": "The ice arena includes seating for 350 spectators.",
+      "source": "https://www.athleticbusiness.com/project-galleries/architectural-showcase/sHUwFHZRP8/park-city-ice-arena-and-sports-field-complex-park-city-ut"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "What natural feature does the Park City Ice Arena building straddle?",
+      "choices": [
+        "A hot spring",
+        "A rock arch",
+        "A glacier",
+        "Existing wetlands"
+      ],
+      "answerIndex": 3,
+      "explanation": "The building straddles existing wetlands protected with native plants.",
+      "source": "https://www.athleticbusiness.com/project-galleries/architectural-showcase/sHUwFHZRP8/park-city-ice-arena-and-sports-field-complex-park-city-ut"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "How large is the Park City Ice Arena building?",
+      "choices": [
+        "10,000 square feet",
+        "120,000 square feet",
+        "250,000 square feet",
+        "45,500 square feet"
+      ],
+      "answerIndex": 3,
+      "explanation": "The Park City Ice Arena and Sports Field Complex covers 45,500 square feet.",
+      "source": "https://www.athleticbusiness.com/project-galleries/architectural-showcase/sHUwFHZRP8/park-city-ice-arena-and-sports-field-complex-park-city-ut"
+    }
+  ],
+  "park-city-mountain-village": [
+    {
+      "difficulty": 1,
+      "prompt": "About how far east of Salt Lake City is Park City Mountain Resort?",
+      "choices": [
+        "About 5 miles",
+        "About 32 miles",
+        "About 120 miles",
+        "About 300 miles"
+      ],
+      "answerIndex": 1,
+      "explanation": "Park City Mountain Resort is located 32 miles east of Salt Lake City.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Mountain_Resort"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "In which sport did Park City Mountain Resort host the halfpipe events at the 2002 Winter Olympics?",
+      "choices": [
+        "Freestyle skiing",
+        "Skeleton",
+        "Snowboarding",
+        "Ski jumping"
+      ],
+      "answerIndex": 2,
+      "explanation": "At the 2002 Olympics the resort hosted the snowboarding halfpipe and giant slalom events.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Mountain_Resort"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "Under what name did Park City Mountain Resort first open?",
+      "choices": [
+        "Silver King",
+        "Treasure Mountain",
+        "Snow Park",
+        "Park City West"
+      ],
+      "answerIndex": 1,
+      "explanation": "The resort first opened under the name Treasure Mountain.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Mountain_Resort"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "In what year did the resort first open to skiers?",
+      "choices": [
+        "1946",
+        "1981",
+        "1963",
+        "1972"
+      ],
+      "answerIndex": 2,
+      "explanation": "The resort opened on December 21, 1963.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Mountain_Resort"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "Which company opened the resort?",
+      "choices": [
+        "Vail Resorts",
+        "Powdr Corporation",
+        "Union Pacific",
+        "United Park City Mines"
+      ],
+      "answerIndex": 3,
+      "explanation": "United Park City Mines, the last surviving mining corporation in Park City, opened the resort.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Mountain_Resort"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "In what year did the resort take the name Park City Mountain Resort?",
+      "choices": [
+        "1996",
+        "1966",
+        "2002",
+        "2015"
+      ],
+      "answerIndex": 0,
+      "explanation": "It became the Park City Ski Area for 1966 to 67 and was renamed Park City Mountain Resort in 1996.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Mountain_Resort"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "Which company bought Park City Mountain Resort in 2014?",
+      "choices": [
+        "Alterra",
+        "Powdr",
+        "Vail Resorts",
+        "Boyne Resorts"
+      ],
+      "answerIndex": 2,
+      "explanation": "Vail Resorts purchased the resort in 2014.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Mountain_Resort"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "What gondola built in 2015 links the resort to the Canyons side?",
+      "choices": [
+        "Red Pine",
+        "Quicksilver",
+        "Sunrise",
+        "Orange Bubble"
+      ],
+      "answerIndex": 1,
+      "explanation": "In 2015 the new Quicksilver gondola linked the resort with neighboring Canyons.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Mountain_Resort"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "A sister lift of the resort's original 1963 gondola was built at which ski area?",
+      "choices": [
+        "Aspen, Colorado",
+        "Sun Valley, Idaho",
+        "Sugarloaf, Maine",
+        "Stowe, Vermont"
+      ],
+      "answerIndex": 2,
+      "explanation": "The original gondola's sister lift was built at Sugarloaf in Carrabassett Valley, Maine.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Mountain_Resort"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "About how many miles of old silver mine workings and tunnels lie beneath the slopes of Park City and Deer Valley?",
+      "choices": [
+        "More than 10",
+        "More than 100",
+        "More than 10,000",
+        "More than 1,000"
+      ],
+      "answerIndex": 3,
+      "explanation": "More than 1,000 miles of old silver mine workings and tunnels remain beneath the slopes.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Mountain_Resort"
+    }
+  ],
+  "park-city-museum": [
+    {
+      "difficulty": 1,
+      "prompt": "The Park City Museum is partly inside a building that was once what?",
+      "choices": [
+        "The City Hall",
+        "A railroad depot",
+        "A church",
+        "A hotel"
+      ],
+      "answerIndex": 0,
+      "explanation": "The museum is housed partly inside the historic City Hall, completed in 1885.",
+      "source": "https://parkcityhistory.org/about/"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "What can visitors find in the basement of the Park City Museum?",
+      "choices": [
+        "A silver vault",
+        "A mine tunnel",
+        "The original territorial jail",
+        "A bowling alley"
+      ],
+      "answerIndex": 2,
+      "explanation": "The original territorial jail is in the basement of the old City Hall.",
+      "source": "https://www.pcscarts.org/blog/museums-in-park-city-summit-county"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "What vintage vehicle does the Park City Museum display?",
+      "choices": [
+        "A 1950s snowcat",
+        "A Model T taxi",
+        "A 1926 fire engine",
+        "A stagecoach"
+      ],
+      "answerIndex": 2,
+      "explanation": "Among the museum exhibits is a refurbished engine from 1926.",
+      "source": "https://www.visitutah.com/articles/artistic-attractions-of-park-city"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "At the museum, a back bar mirror comes to life with what?",
+      "choices": [
+        "Snowfall maps",
+        "Faces of former Parkites",
+        "Old mine blueprints",
+        "Olympic medals"
+      ],
+      "answerIndex": 1,
+      "explanation": "A back bar mirror at the museum comes to life with faces of former Parkites.",
+      "source": "https://www.visitutah.com/articles/artistic-attractions-of-park-city"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "The whistle tower was added to the building in 1901 to warn citizens and firemen of what?",
+      "choices": [
+        "Avalanches",
+        "Fire",
+        "Mine cave-ins",
+        "Floods"
+      ],
+      "answerIndex": 1,
+      "explanation": "The Whistle Tower was built in 1901 to warn citizens and volunteer firemen of fire.",
+      "source": "https://parkcityhistory.org/about/"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "Which parts of the museum's historic building survived the Great Fire of 1898?",
+      "choices": [
+        "Only the roof",
+        "The whole building",
+        "The front facade, partial side walls and the jail",
+        "The clock tower and stairs"
+      ],
+      "answerIndex": 2,
+      "explanation": "The 1898 fire left only the front facade, partial side walls and the Territorial Jail standing.",
+      "source": "https://parkcityhistory.org/about/"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "The museum began with a small local exhibit for which 1984 event?",
+      "choices": [
+        "The first Sundance festival",
+        "The town's Centennial",
+        "A world ski meet",
+        "The opening of Town Lift"
+      ],
+      "answerIndex": 1,
+      "explanation": "Locals got the city to fund a small exhibit in the old City Hall for the town's 1984 Centennial.",
+      "source": "https://parkcityhistory.org/about/"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "Besides its civic offices, the museum building was home for many years to what?",
+      "choices": [
+        "A railroad office",
+        "The Park City Public Library",
+        "A bank",
+        "A dance hall"
+      ],
+      "answerIndex": 1,
+      "explanation": "The building has also been home to the Park City Public Library for many years.",
+      "source": "https://parkcityhistory.org/about/"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "In February 2026, the Park City Museum gained what designation?",
+      "choices": [
+        "National Historic Landmark",
+        "UNESCO World Heritage Site",
+        "State Capitol annex",
+        "Smithsonian Affiliate"
+      ],
+      "answerIndex": 3,
+      "explanation": "In February 2026 the Park City Museum was named a Smithsonian Affiliate.",
+      "source": "https://www.pcscarts.org/blog/museums-in-park-city-summit-county"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "The museum shows a car from the skier's subway. After the train ride, a mine elevator lifted skiers how high?",
+      "choices": [
+        "More than 1,700 feet",
+        "About 100 feet",
+        "About 500 feet",
+        "More than 5,000 feet"
+      ],
+      "answerIndex": 0,
+      "explanation": "Skiers rode a mine train into the mountain, then the Thaynes shaft hoisted them more than 1,700 feet.",
+      "source": "https://www.visitparkcity.com/blog/stories/post/history-of-town-lift/"
+    }
+  ],
+  "swaner-preserve-ecocenter": [
+    {
+      "difficulty": 1,
+      "prompt": "Which tall bird is found at the Swaner Preserve?",
+      "choices": [
+        "Flamingo",
+        "Sandhill crane",
+        "Puffin",
+        "Albatross"
+      ],
+      "answerIndex": 1,
+      "explanation": "The sandhill crane is among the bird species found at the Swaner Preserve.",
+      "source": "https://en.wikipedia.org/wiki/Swaner_EcoCenter"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "What color is the barn on the Swaner Farm?",
+      "choices": [
+        "Red",
+        "Green",
+        "White",
+        "Black"
+      ],
+      "answerIndex": 2,
+      "explanation": "The barn on the Swaner Farm is a white barn.",
+      "source": "https://en.wikipedia.org/wiki/Swaner_EcoCenter"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "Which university took over the Swaner Preserve and EcoCenter?",
+      "choices": [
+        "Utah State University",
+        "University of Utah",
+        "Brigham Young University",
+        "Weber State University"
+      ],
+      "answerIndex": 0,
+      "explanation": "In 2010 the refuge and EcoCenter were transferred to Utah State University.",
+      "source": "https://en.wikipedia.org/wiki/Swaner_EcoCenter"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "The Swaner EcoCenter building was designed to meet which LEED level?",
+      "choices": [
+        "LEED Silver",
+        "LEED Gold",
+        "LEED Certified",
+        "LEED Platinum"
+      ],
+      "answerIndex": 3,
+      "explanation": "The EcoCenter was designed to meet LEED platinum certification.",
+      "source": "https://en.wikipedia.org/wiki/Swaner_EcoCenter"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "In what year did the Swaner Preserve begin?",
+      "choices": [
+        "1973",
+        "1993",
+        "1983",
+        "2003"
+      ],
+      "answerIndex": 1,
+      "explanation": "The preserve began with a land donation in 1993.",
+      "source": "https://en.wikipedia.org/wiki/Swaner_EcoCenter"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "The Swaner EcoCenter sits in which basin near Park City?",
+      "choices": [
+        "Uinta Basin",
+        "Great Basin",
+        "Snyderville Basin",
+        "Bonneville Basin"
+      ],
+      "answerIndex": 2,
+      "explanation": "The Swaner EcoCenter is located in Snyderville Basin near Park City.",
+      "source": "https://en.wikipedia.org/wiki/Swaner_EcoCenter"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "The land gift that started the preserve was made in memory of whom?",
+      "choices": [
+        "Leland Swaner",
+        "Brigham Young",
+        "George Hearst",
+        "Alf Engen"
+      ],
+      "answerIndex": 0,
+      "explanation": "The founding land donation was made in memory of Leland Swaner.",
+      "source": "https://en.wikipedia.org/wiki/Swaner_EcoCenter"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "Which family built the barn on the Swaner Farm in 1933?",
+      "choices": [
+        "The Wallin family",
+        "The Young family",
+        "The Hearst family",
+        "The Fletcher family"
+      ],
+      "answerIndex": 3,
+      "explanation": "The Fletcher family, who bought the farm in 1906, built the barn in 1933.",
+      "source": "https://en.wikipedia.org/wiki/Swaner_EcoCenter"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "How many acres were in the donation that started the preserve?",
+      "choices": [
+        "90 acres",
+        "190 acres",
+        "1,000 acres",
+        "1,900 acres"
+      ],
+      "answerIndex": 1,
+      "explanation": "The preserve began with a donation of 190 acres.",
+      "source": "https://en.wikipedia.org/wiki/Swaner_EcoCenter"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "Which architect designed the Swaner EcoCenter?",
+      "choices": [
+        "Frank Gehry",
+        "Renzo Piano",
+        "Soren Simonsen",
+        "Maya Lin"
+      ],
+      "answerIndex": 2,
+      "explanation": "Architect Soren Simonsen designed the EcoCenter.",
+      "source": "https://en.wikipedia.org/wiki/Swaner_EcoCenter"
+    }
+  ],
+  "utah-olympic-park": [
+    {
+      "difficulty": 1,
+      "prompt": "Utah Olympic Park was built for which Olympic Games?",
+      "choices": [
+        "1980 Winter Olympics",
+        "2002 Winter Olympics",
+        "1996 Summer Olympics",
+        "2010 Winter Olympics"
+      ],
+      "answerIndex": 1,
+      "explanation": "The park is a winter sports complex built for the 2002 Winter Olympics.",
+      "source": "https://en.wikipedia.org/wiki/Utah_Olympic_Park"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "What was Utah Olympic Park called before 2000?",
+      "choices": [
+        "Utah Winter Sports Park",
+        "Bear Hollow Ski Area",
+        "Park City Jump Center",
+        "Summit Sliding Park"
+      ],
+      "answerIndex": 0,
+      "explanation": "In spring 2000 the Utah Winter Sports Park became the Utah Olympic Park.",
+      "source": "https://en.wikipedia.org/wiki/Utah_Olympic_Park"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "Which ski museum is housed at Utah Olympic Park?",
+      "choices": [
+        "Stein Eriksen Ski Museum",
+        "Alta Ski Museum",
+        "Alf Engen Ski Museum",
+        "Warren Miller Museum"
+      ],
+      "answerIndex": 2,
+      "explanation": "The Alf Engen Ski Museum is housed at Utah Olympic Park.",
+      "source": "https://en.wikipedia.org/wiki/Utah_Olympic_Park"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "Which building at the park houses its two museums?",
+      "choices": [
+        "Joe Quinney Winter Sports Center",
+        "Eccles Center",
+        "Olympic Oval Lodge",
+        "Engen Day Lodge"
+      ],
+      "answerIndex": 0,
+      "explanation": "The Joe Quinney Winter Sports Center houses the Alf Engen and Eccles 2002 museums.",
+      "source": "https://en.wikipedia.org/wiki/Utah_Olympic_Park"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "Utah Olympic Park is set to host events again at which Winter Olympics?",
+      "choices": [
+        "2026",
+        "2030",
+        "2038",
+        "2034"
+      ],
+      "answerIndex": 3,
+      "explanation": "The park is scheduled to be an Olympic venue again in the 2034 Winter Olympics.",
+      "source": "https://en.wikipedia.org/wiki/Utah_Olympic_Park"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "In what year was the groundbreaking ceremony for Utah Olympic Park?",
+      "choices": [
+        "1987",
+        "1991",
+        "1995",
+        "1999"
+      ],
+      "answerIndex": 1,
+      "explanation": "Construction began after a groundbreaking ceremony on May 29, 1991.",
+      "source": "https://en.wikipedia.org/wiki/Utah_Olympic_Park"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "In 1990 the park was planned for which area near Park City?",
+      "choices": [
+        "Bear Hollow",
+        "Thaynes Canyon",
+        "Round Valley",
+        "Empire Pass"
+      ],
+      "answerIndex": 0,
+      "explanation": "In 1990 the Utah Sports Authority planned the park in Bear Hollow near Park City.",
+      "source": "https://en.wikipedia.org/wiki/Utah_Olympic_Park"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "In what year was the park's bobsled and luge track completed?",
+      "choices": [
+        "1993",
+        "2001",
+        "1996",
+        "1999"
+      ],
+      "answerIndex": 2,
+      "explanation": "The bobsled-luge track was completed on December 28, 1996.",
+      "source": "https://en.wikipedia.org/wiki/Utah_Olympic_Park"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "Which luger made the inaugural run on the new track on January 10, 1997?",
+      "choices": [
+        "Duncan Kennedy",
+        "Gordy Sheer",
+        "Tony Benshoof",
+        "Jon Owen"
+      ],
+      "answerIndex": 3,
+      "explanation": "Luger Jon Owen made the opening run on the new track on January 10, 1997.",
+      "source": "https://en.wikipedia.org/wiki/Utah_Olympic_Park"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "Which firm designed and engineered most of Utah Olympic Park?",
+      "choices": [
+        "Skidmore, Owings and Merrill",
+        "Eckhoff, Watson, and Preator Engineering",
+        "Populous",
+        "HOK Sport"
+      ],
+      "answerIndex": 1,
+      "explanation": "Most of the park was designed and engineered by Eckhoff, Watson, and Preator Engineering.",
+      "source": "https://en.wikipedia.org/wiki/Utah_Olympic_Park"
+    }
+  ],
+  "town-lift-plaza": [
+    {
+      "difficulty": 1,
+      "prompt": "Town Lift loads at Town Lift Plaza on which street?",
+      "choices": [
+        "Park Avenue",
+        "Deer Valley Drive",
+        "Lower Main Street",
+        "Bonanza Drive"
+      ],
+      "answerIndex": 2,
+      "explanation": "Town Lift loads at Town Lift Plaza on lower Main Street.",
+      "source": "https://www.visitparkcity.com/blog/stories/post/history-of-town-lift/"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "How were Town Lift's steel towers set in place?",
+      "choices": [
+        "By helicopter",
+        "By mule team",
+        "By railroad crane",
+        "By hot air balloon"
+      ],
+      "answerIndex": 0,
+      "explanation": "A helicopter hung each steel tower over Main Street while crews bolted it in.",
+      "source": "https://www.visitparkcity.com/blog/stories/post/history-of-town-lift/"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "In what year was Town Lift built?",
+      "choices": [
+        "1963",
+        "1973",
+        "1995",
+        "1985"
+      ],
+      "answerIndex": 3,
+      "explanation": "Town Lift is a fixed triple chairlift built in 1985.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Mountain_Resort"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "How many riders does each Town Lift chair hold?",
+      "choices": [
+        "Two",
+        "Three",
+        "Four",
+        "Six"
+      ],
+      "answerIndex": 1,
+      "explanation": "Town Lift is a fixed-grip triple chairlift.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Mountain_Resort"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "Town Lift follows roughly the same path as what older line?",
+      "choices": [
+        "A narrow gauge railroad",
+        "A stagecoach road",
+        "The Silver King ore tram",
+        "A water flume"
+      ],
+      "answerIndex": 2,
+      "explanation": "Town Lift follows a similar route to the Silver King ore tram.",
+      "source": "https://www.visitparkcity.com/blog/stories/post/history-of-town-lift/"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "Town Lift opened on the day after which holiday?",
+      "choices": [
+        "Thanksgiving",
+        "Christmas",
+        "Halloween",
+        "Veterans Day"
+      ],
+      "answerIndex": 0,
+      "explanation": "Town Lift opened on November 29, the day after Thanksgiving.",
+      "source": "https://www.visitparkcity.com/blog/stories/post/history-of-town-lift/"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "How many towers hold up Town Lift?",
+      "choices": [
+        "18",
+        "24",
+        "32",
+        "40"
+      ],
+      "answerIndex": 2,
+      "explanation": "Helicopters set towers until all thirty two Town Lift towers were installed.",
+      "source": "https://www.visitparkcity.com/blog/stories/post/history-of-town-lift/"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "How many vertical feet does Town Lift rise?",
+      "choices": [
+        "632 feet",
+        "1,232 feet",
+        "2,232 feet",
+        "3,232 feet"
+      ],
+      "answerIndex": 1,
+      "explanation": "Town Lift rises 1,232 vertical feet.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Mountain_Resort"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "Which ski area owner routed Town Lift narrower than the tram to keep it off rooftops?",
+      "choices": [
+        "Stein Eriksen",
+        "Edgar Stern",
+        "Bob Wells",
+        "Nick Badami"
+      ],
+      "answerIndex": 3,
+      "explanation": "Owner Nick Badami routed Town Lift narrower than the tram to keep it off rooftops.",
+      "source": "https://www.visitparkcity.com/blog/stories/post/history-of-town-lift/"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "Which building burned in 1981 on the ground where Town Lift starts?",
+      "choices": [
+        "Silver King Coalition Building",
+        "Ontario Mine Office",
+        "Marsac Mill",
+        "Union Pacific Depot"
+      ],
+      "answerIndex": 0,
+      "explanation": "The Silver King Coalition Building burned in 1981, on ground approved for the new lift.",
+      "source": "https://www.visitparkcity.com/blog/stories/post/history-of-town-lift/"
+    }
+  ],
+  "washington-school-house": [
+    {
+      "difficulty": 1,
+      "prompt": "The Washington School House is named for whom?",
+      "choices": [
+        "Booker T. Washington",
+        "George Washington",
+        "Washington Irving",
+        "Washington State"
+      ],
+      "answerIndex": 1,
+      "explanation": "The school was named for George Washington.",
+      "source": "https://washingtonschoolhouse.com/"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "What is the Washington School House today?",
+      "choices": [
+        "A public library",
+        "A ski museum",
+        "A boutique hotel",
+        "A fire station"
+      ],
+      "answerIndex": 2,
+      "explanation": "The old Washington School House is now a boutique hotel.",
+      "source": "https://washingtonschoolhouse.com/"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "In what year was the Washington School built?",
+      "choices": [
+        "1869",
+        "1909",
+        "1879",
+        "1889"
+      ],
+      "answerIndex": 3,
+      "explanation": "The Washington School was constructed in 1889.",
+      "source": "https://npgallery.nps.gov/GetAsset/0cf46191-9ba3-4ca7-b017-242ec9ca21c3"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "What feature sits at the center of the school's roof?",
+      "choices": [
+        "A bell tower",
+        "A glass dome",
+        "A clock face",
+        "A weather vane statue"
+      ],
+      "answerIndex": 0,
+      "explanation": "A square bell tower with a steep cupola roof sits at the center of the building.",
+      "source": "https://npgallery.nps.gov/GetAsset/0cf46191-9ba3-4ca7-b017-242ec9ca21c3"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "The school survived which Park City disaster of June 19, 1898?",
+      "choices": [
+        "The Great Flood",
+        "The Great Fire",
+        "The Mine Collapse",
+        "The Great Avalanche"
+      ],
+      "answerIndex": 1,
+      "explanation": "The building survived the Great Fire of June 19, 1898.",
+      "source": "https://npgallery.nps.gov/GetAsset/0cf46191-9ba3-4ca7-b017-242ec9ca21c3"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "What stone was the Washington School built from?",
+      "choices": [
+        "Granite",
+        "Marble",
+        "Limestone",
+        "Sandstone"
+      ],
+      "answerIndex": 2,
+      "explanation": "The Washington School was built of limestone.",
+      "source": "https://npgallery.nps.gov/GetAsset/0cf46191-9ba3-4ca7-b017-242ec9ca21c3"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "What was the Washington School originally called?",
+      "choices": [
+        "Ontario School",
+        "Lincoln School",
+        "Park Academy",
+        "Central School"
+      ],
+      "answerIndex": 3,
+      "explanation": "Before 1897 it was known as the Central School, or Building No. 1.",
+      "source": "https://npgallery.nps.gov/GetAsset/0cf46191-9ba3-4ca7-b017-242ec9ca21c3"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "Who bought the Washington School in 1936?",
+      "choices": [
+        "Veterans of Foreign Wars",
+        "The Catholic Church",
+        "Park City Municipal",
+        "The Ontario Mine"
+      ],
+      "answerIndex": 0,
+      "explanation": "It was sold in 1936 to the Veterans of Foreign Wars for $200.",
+      "source": "https://npgallery.nps.gov/GetAsset/0cf46191-9ba3-4ca7-b017-242ec9ca21c3"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "The school's building stone was quarried at which Utah town?",
+      "choices": [
+        "Coalville",
+        "Peoa",
+        "Heber",
+        "Kamas"
+      ],
+      "answerIndex": 1,
+      "explanation": "The stone for the Washington School was quarried at Peoa, Utah.",
+      "source": "https://npgallery.nps.gov/GetAsset/0cf46191-9ba3-4ca7-b017-242ec9ca21c3"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "Which contractor was hired to build the Washington School?",
+      "choices": [
+        "R. Hobbs",
+        "F. R. Davis",
+        "C. A. Short",
+        "M. G. Hoover"
+      ],
+      "answerIndex": 0,
+      "explanation": "The building contract for the school was let to R. Hobbs.",
+      "source": "https://npgallery.nps.gov/GetAsset/0cf46191-9ba3-4ca7-b017-242ec9ca21c3"
+    }
+  ],
+  "woodward-park-city": [
+    {
+      "difficulty": 1,
+      "prompt": "Woodward Park City stands on the site of which former park?",
+      "choices": [
+        "Gorgoza Park",
+        "Bear Hollow Park",
+        "Kimball Park",
+        "Quinn's Park"
+      ],
+      "answerIndex": 0,
+      "explanation": "Woodward Park City is located at the site of the former Gorgoza Park.",
+      "source": "https://www.visitutah.com/things-to-do/snow-tubing-sledding"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "How long is each lane at the Woodward Park City tubing park?",
+      "choices": [
+        "300 feet",
+        "600 feet",
+        "1,200 feet",
+        "2,400 feet"
+      ],
+      "answerIndex": 2,
+      "explanation": "The Tubing Park has seven lanes, each 1,200 feet long.",
+      "source": "https://www.visitutah.com/things-to-do/snow-tubing-sledding"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "In what year was Woodward Park City established?",
+      "choices": [
+        "2009",
+        "2015",
+        "2022",
+        "2019"
+      ],
+      "answerIndex": 3,
+      "explanation": "Woodward Park City was established on December 14, 2019.",
+      "source": "https://www.skiutah.com/blog/authors/lexi/ski-utah-resort-histories-woodward/"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "What is the name of Woodward Park City's chairlift?",
+      "choices": [
+        "Hot Laps",
+        "Orange Bubble",
+        "Payday",
+        "Silverlode"
+      ],
+      "answerIndex": 0,
+      "explanation": "The Action Sports Hub was built alongside the Hot Laps chairlift.",
+      "source": "https://www.skiutah.com/blog/authors/lexi/ski-utah-resort-histories-woodward/"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "In summer, Woodward's slopes are shaped for BMX and what?",
+      "choices": [
+        "Golf",
+        "Downhill mountain biking",
+        "Horseback riding",
+        "Paragliding"
+      ],
+      "answerIndex": 1,
+      "explanation": "In summer the terrain is sculpted for BMX and downhill mountain biking.",
+      "source": "https://www.skiutah.com/blog/authors/lexi/ski-utah-resort-histories-woodward/"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "Which company is Woodward's parent company?",
+      "choices": [
+        "Vail Resorts",
+        "Alterra",
+        "Powdr",
+        "Boyne Resorts"
+      ],
+      "answerIndex": 2,
+      "explanation": "Powdr Corp is Woodward's parent company and ran Gorgoza before it.",
+      "source": "https://www.skiutah.com/blog/authors/lexi/ski-utah-resort-histories-woodward/"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "Woodward Park City sits beside which interstate highway?",
+      "choices": [
+        "I-15",
+        "I-70",
+        "I-84",
+        "I-80"
+      ],
+      "answerIndex": 3,
+      "explanation": "The site lies between Parley's Summit and Kimball Junction along I-80.",
+      "source": "https://www.skiutah.com/blog/authors/lexi/ski-utah-resort-histories-woodward/"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "The Woodward name comes from a 1970 summer camp in which state?",
+      "choices": [
+        "Pennsylvania",
+        "Colorado",
+        "Vermont",
+        "California"
+      ],
+      "answerIndex": 0,
+      "explanation": "Ed Isabelle founded a summer camp near Woodward, Pennsylvania in 1970.",
+      "source": "https://www.skiutah.com/blog/authors/lexi/ski-utah-resort-histories-woodward/"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "How many acres is the old Gorgoza sledding slope?",
+      "choices": [
+        "25 acres",
+        "125 acres",
+        "525 acres",
+        "1,250 acres"
+      ],
+      "answerIndex": 1,
+      "explanation": "Gorgoza was a 125-acre sledding slope near Parley's Summit.",
+      "source": "https://www.skiutah.com/blog/authors/lexi/ski-utah-resort-histories-woodward/"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "The Gorgoza name honors a Spaniard who funded a railroad up which canyon?",
+      "choices": [
+        "Emigration Canyon",
+        "Provo Canyon",
+        "Parley's Canyon",
+        "Big Cottonwood Canyon"
+      ],
+      "answerIndex": 2,
+      "explanation": "Gorgoza honors a Spaniard who lent John Young money for a railroad up Parley's Canyon.",
+      "source": "https://www.skiutah.com/blog/authors/lexi/ski-utah-resort-histories-woodward/"
+    }
+  ],
+  "round-valley-quinns-junction": [
+    {
+      "difficulty": 1,
+      "prompt": "Which two winter sports are done on Round Valley's trails?",
+      "choices": [
+        "Ski jumping and luge",
+        "Snowshoeing and cross-country skiing",
+        "Ice hockey and curling",
+        "Snowmobiling and bobsled"
+      ],
+      "answerIndex": 1,
+      "explanation": "Round Valley is a spot for snowshoeing and cross-country skiing.",
+      "source": "https://quartzmountain.org/article/things-to-do-in-park-city-utah-in-december"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "Round Valley trails wind through forests of which trees?",
+      "choices": [
+        "Palm and cypress",
+        "Oak and maple",
+        "Redwood and cedar",
+        "Aspen and pine"
+      ],
+      "answerIndex": 3,
+      "explanation": "Some Round Valley trails wind through forests of aspen and pine trees.",
+      "source": "https://quartzmountain.org/article/things-to-do-in-park-city-utah-in-december"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "Park City describes Round Valley's trails as what kind of trails?",
+      "choices": [
+        "High desert trails",
+        "Rainforest trails",
+        "Coastal trails",
+        "Alpine glacier trails"
+      ],
+      "answerIndex": 0,
+      "explanation": "Park City says Round Valley has high desert trails for early and late season riding.",
+      "source": "https://www.parkcity.gov/explore/trails_open_space/open_space/round_valley_open_space.php"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "Which facility at Quinn's Junction serves as a Round Valley trailhead?",
+      "choices": [
+        "Utah Olympic Park",
+        "Park City Sports Complex",
+        "Swaner EcoCenter",
+        "Park City Ice Arena"
+      ],
+      "answerIndex": 1,
+      "explanation": "The Park City Sports Complex at Quinn's Junction serves as a trailhead to Round Valley.",
+      "source": "https://www.parkcity.gov/explore/trails_open_space/open_space/round_valley_open_space.php"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "Before it was protected, much of Round Valley was what?",
+      "choices": [
+        "Farmland",
+        "A ski resort",
+        "A silver mine",
+        "An airport"
+      ],
+      "answerIndex": 0,
+      "explanation": "Before its purchase, much of Round Valley was farmland divided by barbed wire fences.",
+      "source": "https://mountaintrails.org/round-valleys-history/"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "Which wide, soft-surface trails help beginner bikers at Round Valley?",
+      "choices": [
+        "Crescent and Payday",
+        "Spiro and Thaynes",
+        "Hat Trick and Fast Pitch",
+        "Ontario and Marsac"
+      ],
+      "answerIndex": 2,
+      "explanation": "Beginners build confidence on the wide soft surface Hat Trick and Fast Pitch trails.",
+      "source": "https://www.parkcity.gov/explore/trails_open_space/open_space/round_valley_open_space.php"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "Beginners at Round Valley can progress to which single track trails?",
+      "choices": [
+        "The Big Easy",
+        "The Practice Loop",
+        "The Mid Mountain",
+        "The Wasatch Crest"
+      ],
+      "answerIndex": 1,
+      "explanation": "Beginner bikers can progress to the Practice Loop single track trails.",
+      "source": "https://www.parkcity.gov/explore/trails_open_space/open_space/round_valley_open_space.php"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "Which family owns Round Valley easements along with Park City?",
+      "choices": [
+        "The Osguthorpe family",
+        "The Fletcher family",
+        "The Swaner family",
+        "The Wallin family"
+      ],
+      "answerIndex": 0,
+      "explanation": "Round Valley's easements are owned by Park City and the Osguthorpe family.",
+      "source": "https://mountaintrails.org/round-valleys-history/"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "What was the name of the golf community once planned for Round Valley?",
+      "choices": [
+        "Promontory",
+        "Tuhaye",
+        "Glenwild",
+        "Valderone"
+      ],
+      "answerIndex": 3,
+      "explanation": "A 690 acre golf course community called Valderone was once planned there.",
+      "source": "https://mountaintrails.org/round-valleys-history/"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "How many homes did the Valderone plan for Round Valley include?",
+      "choices": [
+        "60",
+        "6,000",
+        "600",
+        "160"
+      ],
+      "answerIndex": 2,
+      "explanation": "The Valderone plan included a hotel, commercial center and 600 homes.",
+      "source": "https://mountaintrails.org/round-valleys-history/"
+    }
+  ],
+  "ski-beach-canyons": [
+    {
+      "difficulty": 1,
+      "prompt": "Ski Beach is a gathering area at which Park City resort base?",
+      "choices": [
+        "Canyons",
+        "Mountain Village",
+        "Old Town",
+        "Kimball Junction"
+      ],
+      "answerIndex": 0,
+      "explanation": "Vail lists Ski Beach among the features at Canyons.",
+      "source": "https://news.vailresorts.com/2014-11-15-Canyons-Resort-Opens-November-28"
+    },
+    {
+      "difficulty": 2,
+      "prompt": "Ski Beach is described as a gathering area for what?",
+      "choices": [
+        "Ice fishing",
+        "Rodeo shows",
+        "Apres ski",
+        "Surfing lessons"
+      ],
+      "answerIndex": 2,
+      "explanation": "Vail calls Ski Beach an apres ski gathering area.",
+      "source": "https://news.vailresorts.com/2014-11-15-Canyons-Resort-Opens-November-28"
+    },
+    {
+      "difficulty": 3,
+      "prompt": "Which restaurant overlooks Ski Beach?",
+      "choices": [
+        "High West",
+        "The Farm",
+        "Red Pine Lodge",
+        "Viking Yurt"
+      ],
+      "answerIndex": 1,
+      "explanation": "The Farm, in the heart of the Canyons village, overlooks the Ski Beach.",
+      "source": "https://news.vailresorts.com/2015-02-19-The-Farm-Restaurant-Named-Top-25-in-Utah"
+    },
+    {
+      "difficulty": 4,
+      "prompt": "For New Year's Eve 2014, Canyons planned what kind of show on Ski Beach?",
+      "choices": [
+        "A dog sled race",
+        "A rodeo",
+        "A laser tag tournament",
+        "A firework show"
+      ],
+      "answerIndex": 3,
+      "explanation": "Canyons' New Year's Eve celebration that season included a firework show on Ski Beach.",
+      "source": "https://news.vailresorts.com/2014-11-15-Canyons-Resort-Opens-November-28"
+    },
+    {
+      "difficulty": 5,
+      "prompt": "Which hotel stands on Ski Beach?",
+      "choices": [
+        "Grand Summit Hotel",
+        "Stein Eriksen Lodge",
+        "Washington School House",
+        "Montage Deer Valley"
+      ],
+      "answerIndex": 0,
+      "explanation": "The 2013 to 2014 Canyons trail map places the Grand Summit Hotel on Ski Beach.",
+      "source": "https://files.skimap.org/lk6ofmgetp3l8sdtkb5mitd9w9ep.pdf"
+    },
+    {
+      "difficulty": 6,
+      "prompt": "Which grill has an outdoor deck on Ski Beach?",
+      "choices": [
+        "Summit House",
+        "Red Tail Grill",
+        "Sun Lodge",
+        "Bridge Cafe and Grill"
+      ],
+      "answerIndex": 1,
+      "explanation": "Red Tail Grill has its outdoor deck on the Ski Beach.",
+      "source": "https://www.skiutah.com/members/grand-summit-hotel/"
+    },
+    {
+      "difficulty": 7,
+      "prompt": "The upgrades that created Ski Beach also changed the resort's official name to what?",
+      "choices": [
+        "Park City West",
+        "Wolf Mountain",
+        "ParkWest",
+        "Canyons Resort"
+      ],
+      "answerIndex": 3,
+      "explanation": "With those upgrades the resort's name officially became Canyons Resort.",
+      "source": "https://en.wikipedia.org/wiki/Canyons_Resort"
+    },
+    {
+      "difficulty": 8,
+      "prompt": "In what year was Ski Beach created?",
+      "choices": [
+        "2002",
+        "2015",
+        "2019",
+        "2010"
+      ],
+      "answerIndex": 3,
+      "explanation": "Ski Beach was created during upgrades finished in 2010.",
+      "source": "https://en.wikipedia.org/wiki/Canyons_Resort"
+    },
+    {
+      "difficulty": 9,
+      "prompt": "Which gondola's base terminal was moved to create Ski Beach?",
+      "choices": [
+        "Red Pine Gondola",
+        "Sunrise Gondola",
+        "Quicksilver Gondola",
+        "Canyons Village Skyway"
+      ],
+      "answerIndex": 0,
+      "explanation": "The Red Pine Gondola base terminal was moved to a new gathering area called Ski Beach.",
+      "source": "https://en.wikipedia.org/wiki/Canyons_Resort"
+    },
+    {
+      "difficulty": 10,
+      "prompt": "Which company relocated the gondola terminal to create Ski Beach?",
+      "choices": [
+        "Vail Resorts",
+        "Talisker",
+        "Powdr",
+        "American Skiing Company"
+      ],
+      "answerIndex": 1,
+      "explanation": "Talisker's upgrades moved the Red Pine Gondola base terminal to Ski Beach.",
+      "source": "https://en.wikipedia.org/wiki/Canyons_Resort"
+    }
+  ]
+}
