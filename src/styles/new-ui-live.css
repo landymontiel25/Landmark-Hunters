@@ -252,6 +252,7 @@ html body[data-apple='landmarks'] .aps .screen-title {
 }
 html body[data-apple='landmarks'] .aps .places-title-row {
   flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   margin: 0 0 16px;
@@ -527,7 +528,8 @@ html body[data-apple='landmarks'] .aps-live .fixed-action-bar {
   background: var(--ap-bg);
   box-shadow: var(--nl-shadow);
 }
-html body[data-apple='landmarks'] .aps-live .plan-bar-go {
+html body[data-apple='landmarks'] .aps-live .plan-bar-go,
+html body[data-apple='landmarks'] .aps-live .places-quiz-btn {
   border-radius: 999px;
   background: var(--gold);
   color: var(--gold-ink);
@@ -1657,6 +1659,18 @@ html[data-theme] body .route-step .card.it-stop .it-stop-dir {
 html[data-theme] body .route-step .card.it-stop .it-stop-dir .btn {
   width: 100%;
 }
+/* Take quiz is the gold pill (LandmarkQuizButton.css; owner, 2026-12-25),
+   the same gold as Check in, sized like Directions above it: full width and
+   44 tall, so its tap area is the pill itself and reaches no neighbor. */
+html[data-theme] body .route-step .card.it-stop .it-stop-dir .it-stop-quiz {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+html[data-theme] body .route-step .card.it-stop .it-stop-dir .it-stop-quiz::after {
+  inset: 0;
+}
 html[data-theme] body .route-step .card.it-stop .it-stop-actions .btn {
   flex: 1 1 auto;
   min-height: 44px;
@@ -1673,11 +1687,12 @@ html[data-theme] body .route-step .card.it-stop .it-stop-actions .btn {
   box-shadow: none;
   transition: transform 220ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms ease;
 }
-/* Check in is the card's one gold action; done, it turns gold-soft. */
+/* Check in is gold, the same --nui-gold as Take quiz under Directions and
+   the Landmarks tab's gold buttons; done, it turns gold-soft. */
 html[data-theme] body .route-step .card.it-stop .it-stop-actions .btn-primary {
   border-color: transparent;
-  background: var(--gold);
-  color: var(--gold-ink);
+  background: var(--nui-gold, var(--gold));
+  color: var(--nui-gold-ink, var(--gold-ink));
 }
 html[data-theme] body .route-step .card.it-stop .it-stop-actions .btn-success {
   border-color: transparent;

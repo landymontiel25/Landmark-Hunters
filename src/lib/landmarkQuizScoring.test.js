@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { TRIVIA_MAX_POINTS, TRIVIA_POINTS, scoreAnswers, triviaImprovement } from './landmarkQuizScoring.js';
+import { TRIVIA_MAX_POINTS, TRIVIA_POINTS, scoreAnswers, triviaImprovement, paidRunsUsed, paidRunsLeft, LANDMARK_QUIZ_PAID_RUNS } from './landmarkQuizScoring.js';
 
 // Ten questions whose right answer is choice (i % 4).
 const QUIZ = TRIVIA_POINTS.map((_, i) => ({ prompt: `Q${i + 1}`, choices: ['a', 'b', 'c', 'd'], answerIndex: i % 4 }));
@@ -73,5 +73,26 @@ describe('triviaImprovement', () => {
     expect(triviaImprovement(-20, 250)).toEqual({ best: 100, delta: 100 });
     expect(triviaImprovement(40.9, 75.5)).toEqual({ best: 75, delta: 35 });
     expect(triviaImprovement('abc', NaN)).toEqual({ best: 0, delta: 0 });
+  });
+});
+
+// Three paid completions per quiz (owner, 2026-12-25).
+describe('paidRunsUsed / paidRunsLeft', () => {
+  it('no record: 0 used, 3 left', () => {
+    expect(LANDMARK_QUIZ_PAID_RUNS).toBe(3);
+    expect(paidRunsUsed(null)).toBe(0);
+    expect(paidRunsLeft(undefined)).toBe(3);
+  });
+
+  it('reads paidRuns when it is there, capped at 3', () => {
+    expect(paidRunsUsed({ runs: 7, paidRuns: 2 })).toBe(2);
+    expect(paidRunsLeft({ runs: 7, paidRuns: 2 })).toBe(1);
+    expect(paidRunsUsed({ paidRuns: 9 })).toBe(3);
+  });
+
+  it('a legacy record counts its runs as paid, capped at 3', () => {
+    expect(paidRunsLeft({ runs: 1 })).toBe(2);
+    expect(paidRunsLeft({ runs: 5 })).toBe(0);
+    expect(paidRunsLeft({ runs: 'x' })).toBe(3);
   });
 });

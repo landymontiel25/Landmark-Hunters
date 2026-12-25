@@ -49,6 +49,7 @@ import { Skeleton, SkeletonList } from '../components/Skeleton';
 import ItinerarySort, { normalizeItinerarySort } from '../components/ItinerarySort';
 import { useStopReviewCounts } from '../lib/useStopReviewCounts';
 import CityGuides from '../components/CityGuides';
+import CityTriviaEntry from '../components/CityTriviaEntry';
 import QuizHub from '../components/QuizHub';
 import { stopLandmarkId } from '../lib/quizHub';
 import { claimGroupItineraryBonus } from '../lib/itineraryBonus';
@@ -453,6 +454,9 @@ export default function GroupTrip() {
   return (
     <div>
       {back}
+      {/* The city's quiz at the top of the trip (owner, 2026-12-25;
+          CityTriviaEntry, admin only while CITY_TRIVIA_ON is off). */}
+      <CityTriviaEntry regionId={trip.regionId} />
       <EditableTitle value={ownName} display={shownName} onSave={rename} prefix={<span>{'\u{1F465}'}</span>} label="Rename group trip" />
       <p className="screen-subtitle">{region?.name} — a trip you're building together</p>
       {/* The city's PDF guides (src/data/cityGuides.js); nothing when it has none. */}

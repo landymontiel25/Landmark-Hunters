@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import MaprTabIcon from './MaprTabIcon';
 import { useAuth } from '../lib/AuthContext';
-import { isAdmin } from '../lib/admins';
+import useTestAccess from '../lib/useTestAccess';
 import { useFeedCity } from '../lib/useFeedGate';
 import { useItineraryCoach } from '../lib/itineraryCoach';
 import { TabCoachRing } from './itineraryCoach/CoachVisuals';
@@ -26,8 +26,9 @@ export const NAV_ITEMS = [
 // density gate.
 const FEED_TAB = { to: '/feed', label: 'Feed', icon: '\u{1F4F0}' };
 
-// Admin-only sandbox for trying out sign-up/onboarding (screens/OnboardingLab).
-// Only the owner's account sees it (owner, 2026-11-14: back in the bar).
+// Sandbox for trying out sign-up/onboarding (screens/OnboardingLab).
+// Only the owner and his dad see it, as the server decides
+// (api/test-access.js, owner, 2026-12-25; was the owner only, 2026-11-14).
 const TEST_TAB = { to: '/test', label: 'Test', icon: '\u{1F9EA}' };
 
 // The active-tab highlight is one pill that springs from tab to tab
@@ -68,7 +69,8 @@ export default function BottomNav() {
   const { user } = useAuth();
   const feedCity = useFeedCity();
   const base = feedCity ? [FEED_TAB, ...NAV_ITEMS] : NAV_ITEMS;
-  const tabs = isAdmin(user?.email) ? [...base, TEST_TAB] : base;
+  const testAccess = useTestAccess();
+  const tabs = testAccess.allowed ? [...base, TEST_TAB] : base;
   // The Itinerary coach's first step (lib/itineraryCoach.js): a gold ring
   // pulses around the Itinerary icon until the tab is opened. Decorative
   // only; it never blocks a tap.

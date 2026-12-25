@@ -8390,6 +8390,14 @@ html[data-theme] body .route-step .card.it-stop .it-stop-photo .landmark-thumb-w
   flex-shrink: 0;
   white-space: nowrap;
 }
+/* "Test your <City> knowledge": the "Plan your visit" gold pill beside the
+   title, wrapping under it on a narrow screen (owner, 2026-12-25). Its gold
+   fill in the live skin is new-ui-live.css, with .plan-bar-go. */
+.places-quiz-btn {
+  flex-shrink: 0;
+  min-height: 44px;
+  white-space: nowrap;
+}
 
 /* My Check-ins, By city: one fold-out group per city (CheckinsGallery). */
 .checkin-cities {

@@ -102,6 +102,60 @@ afterEach(() => {
 });
 
 describe('LandmarkQuiz', () => {
+  // Before question 1, whether this run earns points (owner, 2026-12-25).
+  describe('the pre-start points line', () => {
+    const record = (paidRunsLeft) => ({ best: 40, runs: 3 - paidRunsLeft, paidRuns: 3 - paidRunsLeft, paidRunsLeft });
+    const earnLine = () => document.querySelector('.lq-earn')?.textContent ?? null;
+
+    it('no paid runs left: says this run will not earn points', async () => {
+      fetchLandmarkQuizBest.mockResolvedValue(record(0));
+      render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
+      await flush();
+      expect(getByText('Question 1 of 10')).toBeTruthy();
+      expect(earnLine()).toBe("You've earned points on this quiz 3 times. This run won't earn points.");
+    });
+
+    it('1 paid run left: Earns points (1 of 3 left)', async () => {
+      fetchLandmarkQuizBest.mockResolvedValue(record(1));
+      render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
+      await flush();
+      expect(earnLine()).toBe('Earns points (1 of 3 left)');
+    });
+
+    it('3 paid runs left: Earns points (3 of 3 left), gone from question 2', async () => {
+      fetchLandmarkQuizBest.mockResolvedValue(record(3));
+      render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
+      await flush();
+      expect(earnLine()).toBe('Earns points (3 of 3 left)');
+      click(choiceButtons()[0]);
+      click(nextButton());
+      expect(earnLine()).toBeNull();
+    });
+
+    it('says nothing while the record loads', () => {
+      fetchLandmarkQuizBest.mockReturnValue(new Promise(() => {}));
+      render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
+      expect(earnLine()).toBeNull();
+    });
+
+    it('signed out: Sign in to earn points', () => {
+      auth = { user: null, isGuest: false, firebaseEnabled: true };
+      render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
+      expect(earnLine()).toBe('Sign in to earn points');
+    });
+
+    it('Play again shows the count the server sent back', async () => {
+      fetchLandmarkQuizBest.mockResolvedValue(record(1));
+      submitLandmarkQuiz.mockResolvedValue({ score: 100, best: 100, delta: 100, paidRuns: 3, paidRunsLeft: 0 });
+      render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
+      await flush();
+      playThrough(RIGHT);
+      await flush();
+      click(buttonNamed('Play again'));
+      expect(earnLine()).toBe("You've earned points on this quiz 3 times. This run won't earn points.");
+    });
+  });
+
   it('opens on question 1, marks the answer, and Next shows question 2', () => {
     render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
     expect(getByText('Question 1 of 10')).toBeTruthy();
@@ -253,7 +307,7 @@ describe('LandmarkQuiz', () => {
     expect(allByText(/^You picked: /)).toHaveLength(10);
     expect(submitLandmarkQuiz).toHaveBeenCalledWith({ regionId: 'miami', landmarkId: 'wynwood-walls', answers: WRONG });
     await flush();
-    expect(getByText('No new points. Your best is 40.')).toBeTruthy();
+    expect(queryByText('No points left to earn on this quiz.')).toBeNull();
     expect(stat('Points earned')).toBe('+0');
   });
 
@@ -279,12 +333,13 @@ describe('LandmarkQuiz', () => {
     expect(getByText('Best score: 100')).toBeTruthy();
   });
 
-  it('a replay with no improvement says No new points', async () => {
-    submitLandmarkQuiz.mockResolvedValue({ score: 100, best: 100, delta: 0 });
+  it('a run after the 3 paid ones says there are no points left to earn', async () => {
+    submitLandmarkQuiz.mockResolvedValue({ score: 100, best: 100, delta: 0, paidRuns: 3, paidRunsLeft: 0 });
     render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
     playThrough(RIGHT);
     await flush();
-    expect(getByText('No new points. Your best is 100.')).toBeTruthy();
+    expect(stat('Points earned')).toBe('+0');
+    expect(getByText('No points left to earn on this quiz.')).toBeTruthy();
   });
 
   it('a failed save says so and Try again resubmits the same answers', async () => {
@@ -317,7 +372,7 @@ describe('LandmarkQuiz', () => {
   });
 
   it('best score: a known best still shows when the save fails', async () => {
-    fetchLandmarkQuizBest.mockResolvedValue(40);
+    fetchLandmarkQuizBest.mockResolvedValue({ best: 40, runs: 1, paidRuns: 1, paidRunsLeft: 2 });
     submitLandmarkQuiz.mockRejectedValue(new Error('nope'));
     render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
     await flush();

@@ -40,6 +40,7 @@ import { commonsCreditFor } from '../components/CommonsCredit';
 import ShareLandmarkButton from '../components/ShareLandmarkButton';
 import SaveLandmarkButton from '../components/SaveLandmarkButton';
 import LandmarkQuizButton from '../components/LandmarkQuizButton';
+import CityQuizBubble from '../components/CityQuizBubble';
 import AdmissionTag from '../components/AdmissionTag';
 import { classifyInterest } from '../lib/interestClassifier';
 import CheckInButton from '../components/CheckInButton';
@@ -1094,6 +1095,8 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
       </p>
       <div className="places-title-row">
         <h1 className="screen-title">{forMeLab ? 'For Me' : 'Landmarks'}</h1>
+        {/* The selected city's quiz, when it has one (owner, 2026-12-25). */}
+        {!forMeLab && <CityQuizBubble cityId={scopeRegionId(scope)} />}
         {/* Your check-ins, opened on Grid (photos first). */}
         {user && !forMeLab && (
           <button
