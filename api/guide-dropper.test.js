@@ -80,6 +80,22 @@ describe('who gets in', () => {
     expect(h.bucket.files.has(PATH)).toBe(true);
   });
 
+  it('guideGate itself: no token is 401, a third account 403, a GET 405, the owner gets the account back', async () => {
+    const { guideGate } = await import('./_lib/guideDropper.js');
+    const gate = async (method = 'POST') => {
+      const res = { code: null, status(c) { this.code = c; return this; }, json() { return this; } };
+      const out = await guideGate({ method, headers: { 'x-forwarded-for': '10.0.0.7' } }, res, 'guide-remove');
+      return { out, code: res.code };
+    };
+    h.account = null;
+    expect(await gate()).toEqual({ out: null, code: 401 });
+    h.account = THIRD;
+    expect(await gate()).toEqual({ out: null, code: 403 });
+    h.account = OWNER;
+    expect(await gate('GET')).toEqual({ out: null, code: 405 });
+    expect(await gate()).toEqual({ out: OWNER, code: null });
+  });
+
   it('a listed email that is not verified is refused, and so is a signed-out call', async () => {
     h.account = { ...DAD, emailVerified: false };
     expect((await call(analyze, { uploadPath: PATH })).code).toBe(403);
