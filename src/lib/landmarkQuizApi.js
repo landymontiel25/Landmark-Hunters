@@ -2,6 +2,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { auth, db } from './firebase';
 import { authHeaders } from './apiAuth';
 import { API_BASE } from './apiBase';
+import { APP_CHECK_FAILED_MESSAGE, isAppCheckFailure } from './friendlyError';
 import { paidRunsLeft, paidRunsUsed } from './landmarkQuizScoring.js';
 
 // A landmark's 10-question quiz (src/data/landmarkQuiz/). The server scores
@@ -10,7 +11,8 @@ import { paidRunsLeft, paidRunsUsed } from './landmarkQuizScoring.js';
 // entries, each 0-3 or null.
 // Resolves { score, best, delta, paidRuns, paidRunsLeft } (the last two
 // null if the server didn't send them); throws an Error with .status (0 when the
-// request never got an answer) and .userMessage.
+// request never got an answer), .code (the server's, e.g. app-check-failed:
+// the security check, not a sign-in; friendlyError.js) and .userMessage.
 export async function submitLandmarkQuiz({ regionId, landmarkId, answers }) {
   let r = null;
   let data = null;
@@ -25,8 +27,10 @@ export async function submitLandmarkQuiz({ regionId, landmarkId, answers }) {
     r = null;
   }
   if (!r?.ok || !data?.ok) {
-    const err = new Error(data?.error || "Couldn't score your quiz. Try again.");
+    const appCheck = isAppCheckFailure(r?.status, data);
+    const err = new Error(appCheck ? APP_CHECK_FAILED_MESSAGE : data?.error || "Couldn't score your quiz. Try again.");
     err.status = r?.status || 0;
+    err.code = data?.code || null;
     err.userMessage = err.message;
     throw err;
   }

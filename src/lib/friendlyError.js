@@ -33,6 +33,16 @@ const HTTP = {
   504: 'That took too long. Try again.',
 };
 
+// The points endpoints (city and landmark quizzes) check App Check before
+// anything else (api/_lib/appCheck.js). When it can't vouch for this device
+// the server answers 401 { code: 'app-check-failed' }: that's not a signed-out
+// player, so it never says "Sign in". A plain 401 still means signed out.
+export const APP_CHECK_FAILED_MESSAGE = "We couldn't confirm this device is safe to play right now. Try again in a minute, or reload the app.";
+export const APP_CHECK_FAILED = 'app-check-failed';
+export function isAppCheckFailure(status, data) {
+  return status === 401 && data?.code === APP_CHECK_FAILED;
+}
+
 export const OFFLINE_MESSAGE = "You're offline. Reconnect and try again. Nothing you entered was lost.";
 
 export function isOffline() {
