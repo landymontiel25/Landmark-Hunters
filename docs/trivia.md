@@ -13,9 +13,15 @@ names Park City.
 
 Not this. A landmark quiz (2026-12-20) is 10 questions about one place,
 opened from the trivia icon on its card and its page's top bar, and it
-pays points (best score only, up to 100 per place). Its questions **carry
-their answers and ship in the app** on purpose, for instant offline
-grading; the server re-grades a run and pays only past the account's best.
+pays points: each account's first 3 completions of a place's quiz each
+pay that run's score (up to 100 each); the 4th and later still play but
+pay 0 (owner, 2026-12-25). The server counts them in `paidRuns` on the
+ledger doc; a doc from before that counts its `runs` as paid, capped at
+3, so nobody gets more than 3 paid runs in all. The quiz's first
+question says beforehand whether the run will pay ("Earns points (N of
+3 left)", or that it won't). Its questions **carry their answers and
+ship in the app** on purpose, for instant offline grading; the server
+re-grades a run and decides what it pays, never the app.
 None of the rules below (no answers in the repo, the upload step) apply
 to it. Files: `src/data/landmarkQuiz/` (one JSON per region, keyed by
 landmark id), `src/components/LandmarkQuiz.jsx` (the quiz overlay) and

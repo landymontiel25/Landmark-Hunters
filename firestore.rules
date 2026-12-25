@@ -328,9 +328,10 @@ service cloud.firestore {
       allow read: if request.auth != null && resource.data.userId == request.auth.uid;
       allow write: if false;
     }
-    // Landmark quiz best scores (api/_lib/landmarkQuiz.js):
-    // {uid}_{landmarkId}, written only by the server, which pays just the
-    // improvement over the stored best. The owner reads its own best.
+    // Landmark quiz records (api/_lib/landmarkQuiz.js): {uid}_{landmarkId},
+    // written only by the server, which pays the first 3 completions their
+    // score and counts them in paidRuns (owner, 2026-12-25). The owner reads
+    // its own (best, runs, paidRuns).
     match /landmark_quiz_scores/{id} {
       allow read: if request.auth != null && resource.data.userId == request.auth.uid;
       allow write: if false;

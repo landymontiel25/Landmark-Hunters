@@ -2,11 +2,14 @@ import { doc, getDoc } from 'firebase/firestore';
 import { auth, db } from './firebase';
 import { authHeaders } from './apiAuth';
 import { API_BASE } from './apiBase';
+import { paidRunsLeft, paidRunsUsed } from './landmarkQuizScoring.js';
 
 // A landmark's 10-question quiz (src/data/landmarkQuiz/). The server scores
-// it (api/_lib/landmarkQuiz.js) and pays only the improvement over this
-// account's best score there. answers: 10 entries, each 0-3 or null.
-// Resolves { score, best, delta }; throws an Error with .status (0 when the
+// it (api/_lib/landmarkQuiz.js) and pays each of this account's first 3
+// completions there its score, then 0 (owner, 2026-12-25). answers: 10
+// entries, each 0-3 or null.
+// Resolves { score, best, delta, paidRuns, paidRunsLeft } (the last two
+// null if the server didn't send them); throws an Error with .status (0 when the
 // request never got an answer) and .userMessage.
 export async function submitLandmarkQuiz({ regionId, landmarkId, answers }) {
   let r = null;
@@ -27,20 +30,35 @@ export async function submitLandmarkQuiz({ regionId, landmarkId, answers }) {
     err.userMessage = err.message;
     throw err;
   }
-  return { score: Number(data.score) || 0, best: Number(data.best) || 0, delta: Number(data.delta) || 0 };
+  const count = (n) => (Number.isInteger(n) && n >= 0 ? n : null);
+  return {
+    score: Number(data.score) || 0,
+    best: Number(data.best) || 0,
+    delta: Number(data.delta) || 0,
+    paidRuns: count(data.paidRuns),
+    paidRunsLeft: count(data.paidRunsLeft),
+  };
 }
 
-// This account's best score on a landmark's quiz, from the server's record,
-// or null (none yet, signed out, Firebase off, or the read failed).
+// This account's record on a landmark's quiz, from the server's doc:
+// { best, runs, paidRuns, paidRunsLeft }, best null before a first run and
+// paidRunsLeft 3 then (a legacy doc's paid runs come from its runs, as on
+// the server; owner, 2026-12-25). null when signed out, Firebase is off,
+// or the read failed.
 export async function fetchLandmarkQuizBest(landmarkId) {
   try {
     await auth?.authStateReady?.();
     const uid = auth?.currentUser?.uid;
     if (!db || !uid || !landmarkId) return null;
     const snap = await getDoc(doc(db, 'landmark_quiz_scores', `${uid}_${landmarkId}`));
-    if (!snap.exists()) return null;
-    const best = Number(snap.data().best);
-    return Number.isFinite(best) ? best : null;
+    const data = snap.exists() ? snap.data() : null;
+    const best = Number(data?.best);
+    return {
+      best: data && Number.isFinite(best) ? best : null,
+      runs: Math.max(0, Math.trunc(Number(data?.runs)) || 0),
+      paidRuns: paidRunsUsed(data),
+      paidRunsLeft: paidRunsLeft(data),
+    };
   } catch {
     return null;
   }
