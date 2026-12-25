@@ -8,6 +8,7 @@ import { APP_CHECK_FAILED } from '../lib/friendlyError';
 import { useMyPoints } from '../lib/useMyPoints';
 import { photoFromPlace } from '../lib/photoFrom';
 import LandmarkThumb from './LandmarkThumb';
+import QuizStandings from './QuizStandings';
 import './LandmarkQuiz.css';
 
 // The place's catalog photo over each question (owner, 2026-12-24): the same
@@ -95,7 +96,7 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
   // server's answer to each run; null until known (owner, 2026-12-25).
   const [paidLeft, setPaidLeft] = useState(null);
   // Total points: the header chip's live number (null while loading, 'error').
-  const { points: totalPoints, periodLabel } = useMyPoints();
+  const { points: totalPoints, periodLabel, period: pointsPeriod } = useMyPoints();
 
   const dialogRef = useRef(null);
   const promptRef = useRef(null);
@@ -156,7 +157,7 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
       }
       const run = runRef.current;
       setSave('saving');
-      submitLandmarkQuiz({ regionId, landmarkId: landmark.id, answers: runAnswers }).then(
+      submitLandmarkQuiz({ regionId, landmarkId: landmark.id, answers: runAnswers, period: pointsPeriod }).then(
         (res) => {
           if (typeof res?.best === 'number') setBest((cur) => (cur == null ? res.best : Math.max(cur, res.best)));
           if (typeof res?.paidRunsLeft === 'number') setPaidLeft(lowerTo(res.paidRunsLeft));
@@ -171,7 +172,7 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
         }
       );
     },
-    [canEarn, regionId, landmark.id]
+    [canEarn, regionId, landmark.id, pointsPeriod]
   );
 
   const choose = (choiceIndex) => {
@@ -362,6 +363,7 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
           You scored {score} of {TRIVIA_MAX_POINTS}
         </h2>
         <div aria-live="polite">{pointsLine}</div>
+        {save === 'saved' && <QuizStandings standings={result?.standings} onLeave={() => onClose?.()} />}
         {bestLine && <p className="lq-best">{bestLine}</p>}
         {/* Play again and Close right under the score and the tiles, on
             the first screen, above the long review list (owner, 2026-12-24). */}

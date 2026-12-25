@@ -14,6 +14,7 @@ import { success } from '../lib/haptics';
 import { getLandmark } from '../data/regions';
 import { safeHref } from '../lib/safeHref';
 import LandmarkThumb from '../components/LandmarkThumb';
+import QuizStandings from '../components/QuizStandings';
 import { CheckIcon, CrossIcon, QuizLogo } from '../components/LandmarkQuiz';
 import '../components/LandmarkQuiz.css';
 import './TriviaQuiz.css';
@@ -120,7 +121,7 @@ function TriviaQuizScreen() {
   const [retry, setRetry] = useState(null);
   const [startingSet, setStartingSet] = useState(null);
   // Total points: the header chip's live number (null while loading, 'error').
-  const { points: totalPoints, periodLabel } = useMyPoints();
+  const { points: totalPoints, periodLabel, period: pointsPeriod } = useMyPoints();
   const headingRef = useRef(null);
   const nextRef = useRef(null);
   // Next counts once per question: a double tap never skips one.
@@ -257,7 +258,7 @@ function TriviaQuizScreen() {
     setRetry(null);
     setPending(choice);
     try {
-      const r = await submitTriviaAnswer({ cityId: city.cityId, roundId: round.roundId, qid: question.id, choice });
+      const r = await submitTriviaAnswer({ cityId: city.cityId, roundId: round.roundId, qid: question.id, choice, period: pointsPeriod });
       setRound((cur) => (cur && cur.roundId === round.roundId ? { ...cur, results: { ...cur.results, [question.id]: r } } : cur));
       if (r.correct) success();
       if (r.complete) {
@@ -434,6 +435,7 @@ function TriviaQuizScreen() {
               {right} of {total} right.
             </p>
             <div aria-live="polite">{pointsLine}</div>
+            {!guest && <QuizStandings standings={last?.standings} />}
             {last?.streakCounted && !last.guest && <p className="lq-best">That counts toward today's streak.</p>}
             {last?.streakCounted && last.guest && <p className="lq-best">Sign up and today's quiz counts toward your streak.</p>}
             <div className="lq-actions">

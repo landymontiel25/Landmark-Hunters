@@ -85,12 +85,12 @@ const options = () => [...document.body.querySelectorAll('.lq-choice')];
 const heading = () => document.body.querySelector('h1').textContent;
 const slotRows = () => [...document.body.querySelectorAll('.tq-slot')];
 // A server that says index 0 is always right, and completes on the tenth.
-const serverOf = ({ guest = false, delta = 25, best = 25 } = {}) => {
+const serverOf = ({ guest = false, delta = 25, best = 25, standings } = {}) => {
   let n = 0;
   return vi.fn(async ({ choice }) => {
     n += 1;
     const complete = n === 10;
-    return { ok: true, correct: choice === 0, correctIndex: 0, choice, fact: 'F.', source: null, answered: n, total: 10, score: Math.min(n, 7), points: n * 2, complete, streakCounted: complete, guest, ...(complete ? { delta, best } : {}) };
+    return { ok: true, correct: choice === 0, correctIndex: 0, choice, fact: 'F.', source: null, answered: n, total: 10, score: Math.min(n, 7), points: n * 2, complete, streakCounted: complete, guest, ...(complete ? { delta, best, ...(standings !== undefined ? { standings } : {}) } : {}) };
   });
 };
 
@@ -172,7 +172,7 @@ describe('TriviaQuiz', () => {
     // No Next before an answer.
     expect(byText('Next')).toBeUndefined();
     await click(options()[1]);
-    expect(submit).toHaveBeenCalledWith({ cityId: 'park-city', roundId: 'round-1', qid: 'pc-1', choice: 1 });
+    expect(submit).toHaveBeenCalledWith({ cityId: 'park-city', roundId: 'round-1', qid: 'pc-1', choice: 1, period: 'weekly' });
     expect(document.body.querySelector('.is-right, .is-wrong')).toBeNull();
     expect(options().every((b) => b.disabled)).toBe(true);
     expect(options()[1].textContent).toContain('Checking');
@@ -242,6 +242,21 @@ describe('TriviaQuiz', () => {
     expect(slotRows()[0].textContent).toContain('Completed · best 25 of 100');
   });
 
+  // The completing answer's standings (quizStandings.js), right under the points.
+  it('after ten: your standing overall from the server, with Add friends', async () => {
+    const standings = { period: 'weekly', scope: 'overall', rank: 142, rankBefore: 150, total: 1380, movement: 8, pointsGained: 25, points: 1234, pointsBefore: 1209, above: null, below: null };
+    await render({ submit: serverOf({ delta: 25, standings }), total: 1234 });
+    await click(byText('Play Quiz 1'));
+    for (let i = 0; i < 10; i++) {
+      await click(options()[0]);
+      await click(byText(i === 9 ? 'See results' : 'Next'));
+    }
+    expect(document.body.querySelector('.lq-summary > [aria-live="polite"]').nextElementSibling.classList.contains('qs')).toBe(true);
+    expect(document.body.querySelector('.qs-overall').textContent).toBe("You're #142 of 1,380 this week");
+    expect(document.body.textContent).toContain('Up 8 places this quiz, +25 points.');
+    expect(document.body.querySelector('a.qs-add').getAttribute('href')).toBe('/profile?view=friends');
+  });
+
   it('a guest is told to sign in to earn points', async () => {
     await render({ user: { ...ADMIN, isAnonymous: true }, isGuest: true, submit: serverOf({ guest: true, delta: 0, best: 20 }) });
     expect(document.body.textContent).toContain('Sign in to earn points.');
@@ -255,6 +270,7 @@ describe('TriviaQuiz', () => {
     }
     expect(document.body.textContent).toContain('Sign in to earn points');
     expect(document.body.querySelector('.lq-stat')).toBeNull();
+    expect(document.body.querySelector('.qs')).toBeNull();
   });
 
   it('says what went wrong in plain words when the server refuses', async () => {

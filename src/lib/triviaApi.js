@@ -36,9 +36,11 @@ export const startTriviaRound = (cityId, set) => post('trivia-round-start', { ci
 
 // { correct, correctIndex, choice, fact, source, answered, total, score,
 //   points, complete, streakCounted, guest } once the server has recorded
-// the answer; the one that completes the slot adds { delta, best }.
-export const submitTriviaAnswer = ({ cityId, roundId, qid, choice }) =>
-  post('trivia-answer', { cityId, roundId, qid, choice }, "Couldn't check your answer. Try again.");
+// the answer; the one that completes the slot adds { delta, best } and, for
+// a signed-in account, standings (api/_lib/quizStandings.js, or null) on the
+// board `period` names (useMyPoints' period, so it matches Total points).
+export const submitTriviaAnswer = ({ cityId, roundId, qid, choice, period }) =>
+  post('trivia-answer', { cityId, roundId, qid, choice, ...(period ? { period } : {}) }, "Couldn't check your answer. Try again.");
 
 // This account's slot progress in a city (owner, 2026-12-25), read from the
 // server's record trivia_progress/{uid}_{cityId} (read-own in

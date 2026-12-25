@@ -9,6 +9,7 @@ import { adminDb } from './firebaseAdmin.js';
 import { withCors } from './cors.js';
 import { userDayKey } from './streakClock.js';
 import { cleanUserName, leaderboardPointWrites } from './leaderboardPoints.js';
+import { quizStandings, standingsPeriod } from './quizStandings.js';
 import { triviaQuestionsOf, triviaRoundIds, triviaSourceOf, validTriviaCityId, validTriviaQid } from '../../src/lib/trivia.js';
 import { TRIVIA_POINTS, triviaImprovement } from '../../src/lib/landmarkQuizScoring.js';
 
@@ -16,9 +17,10 @@ import { TRIVIA_POINTS, triviaImprovement } from '../../src/lib/landmarkQuizScor
 //
 //   POST /api/trivia-round-start { cityId, set }  -> { roundId, qids }
 //        (`set` is the slot: Quiz 1 is set 1, questions 1-10)
-//   POST /api/trivia-answer { cityId, qid, choice, roundId }
+//   POST /api/trivia-answer { cityId, qid, choice, roundId, period? }
 //        -> { correct, correctIndex, fact, source, points, ...,
-//             delta, best on the answer that completes the round }
+//             delta, best, standings on the answer that completes the round }
+//        (standings: quizStandings.js, on `period`'s board, else weekly)
 //
 // The questions are public (scripts/trivia/<cityId>.questions.json, shipped
 // with these functions by vercel.json's includeFiles). The answers are not:
@@ -264,12 +266,20 @@ async function answerHandler(req, res) {
   try {
     const db = adminDb();
     const guest = account.isAnonymous === true;
-    const out = await answerTrivia(db, account.uid, { cityId, qid, choice, roundId }, await userDayKey(db, account.uid), { guest });
+    const dayId = await userDayKey(db, account.uid);
+    const out = await answerTrivia(db, account.uid, { cityId, qid, choice, roundId }, dayId, { guest });
     if (out.error) {
       res.status(out.status).json({ error: out.error, reason: out.reason || null });
       return;
     }
-    res.status(200).json({ ok: true, guest, streakCounted: false, ...out.result });
+    // The answer that completes the slot also says where it left you
+    // (quizStandings.js), on the body's period (else weekly). Not for a
+    // guest (no board entry) and best effort: null when it can't be read.
+    const extra = {};
+    if (out.result.complete && !guest) {
+      extra.standings = await quizStandings(db, account.uid, { delta: out.result.delta, dayId, period: standingsPeriod(req.body?.period) });
+    }
+    res.status(200).json({ ok: true, guest, streakCounted: false, ...out.result, ...extra });
   } catch (e) {
     console.error('[trivia-answer] failed', e);
     res.status(500).json({ error: "Couldn't check your answer. Try again." });

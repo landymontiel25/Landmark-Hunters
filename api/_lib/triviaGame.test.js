@@ -237,6 +237,51 @@ describe('slot progress and points', () => {
   });
 });
 
+// Standings (quizStandings.js) ride on the completing answer only.
+describe('trivia-answer standings', () => {
+  const playSlot = async (set, body = {}) => {
+    const { body: r } = await start(set);
+    const replies = [];
+    for (const q of r.qids) replies.push((await call(triviaAnswer, { cityId: CITY, roundId: r.roundId, qid: q, choice: right(q), ...body })).body);
+    return replies;
+  };
+
+  it('only the completing answer carries standings, on the period the body asks for', async () => {
+    db.docs['users/me'] = { displayName: 'Me' };
+    db.docs['friend_edges/me_f'] = { owner: 'me', friend: 'f', friendName: 'Fran' };
+    db.docs['users/f'] = { username: 'fran' };
+    // 2026-11-18 (userDayKey above) is in December 2026.
+    db.docs['leaderboard_entries/monthly_2026-12_f'] = { userId: 'f', userName: 'fran', period: 'monthly', periodKey: '2026-12', points: 150 };
+    const replies = await playSlot(1, { period: 'monthly' });
+    for (const r of replies.slice(0, -1)) expect(r).not.toHaveProperty('standings');
+    expect(replies.at(-1).standings).toEqual({
+      period: 'monthly',
+      scope: 'friends',
+      rank: 2,
+      rankBefore: 2,
+      total: 2,
+      movement: 0,
+      pointsGained: 100,
+      points: 100,
+      pointsBefore: 0,
+      above: { name: 'fran', points: 150, rank: 1 },
+      below: null,
+    });
+  });
+
+  it('an unknown period falls back to weekly', async () => {
+    const replies = await playSlot(1, { period: 'hourly' });
+    expect(replies.at(-1).standings).toMatchObject({ period: 'weekly', scope: 'overall', rank: 1, total: 1 });
+  });
+
+  it('a guest gets no standings', async () => {
+    caller = { uid: 'g', isAnonymous: true };
+    const replies = await playSlot(1);
+    expect(replies.at(-1)).toMatchObject({ complete: true, guest: true });
+    expect(replies.at(-1)).not.toHaveProperty('standings');
+  });
+});
+
 describe('judgeTriviaAnswer (pure)', () => {
   const round = { userId: 'me', cityId: CITY, qids: ['a', 'b'], answers: {}, score: 0 };
   const question = QUESTIONS[0];
