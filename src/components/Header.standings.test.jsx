@@ -39,6 +39,12 @@ vi.mock('../lib/leaderboard', () => ({
     else onData(boards[period] || []);
     return () => {};
   },
+  // Your own entry, from the same boards (useMyPoints reads it live).
+  subscribeMyLeaderboardEntry: (period, uid, onData, onError) => {
+    if (fail.on) onError?.(new Error('offline'));
+    else onData((boards[period] || []).find((e) => e.userId === uid) || null);
+    return () => {};
+  },
   rankOf: (entries, idx) => entries.findIndex((x) => x.points === entries[idx].points) + 1,
   getMyLeaderboardEntry: async () => null,
   cleanName: (n) => n,

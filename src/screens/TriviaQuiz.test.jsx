@@ -39,7 +39,11 @@ afterEach(() => {
 });
 
 async function render({ user = ADMIN, isGuest = false, questions = bank(30), progress = {}, submit = vi.fn(), total = 1234, path = '/trivia/park-city' } = {}) {
-  const getUserStats = vi.fn(async () => ({ totalPoints: total }));
+  // Your own leaderboard entry, live (useMyPoints): the same number the header chip shows.
+  const subscribeEntry = vi.fn((period, uid, onData) => {
+    onData(total == null ? null : { points: total });
+    return () => {};
+  });
   const closeSolo = vi.fn(async () => ({ ok: true }));
   const startRound = vi.fn(async (_c, set) => ({ ok: true, roundId: `round-${set}`, set, qids: questions.slice((set - 1) * 10, set * 10).map((q) => q.id) }));
   vi.doMock('../lib/AuthContext', () => ({ useAuth: () => ({ user, isGuest, loading: false }) }));
@@ -49,7 +53,7 @@ async function render({ user = ADMIN, isGuest = false, questions = bank(30), pro
   }));
   vi.doMock('../lib/triviaApi', () => ({ startTriviaRound: startRound, submitTriviaAnswer: submit, fetchTriviaProgress: vi.fn(async () => progress) }));
   vi.doMock('../lib/soloStreaks', () => ({ closeSoloToday: closeSolo }));
-  vi.doMock('../lib/leaderboard', () => ({ getUserStats }));
+  vi.doMock('../lib/leaderboard', () => ({ subscribeMyLeaderboardEntry: subscribeEntry }));
   vi.doMock('../lib/haptics', () => ({ success: () => {} }));
   vi.doMock('../data/regions', async (orig) => ({ ...(await orig()), getLandmark: (_r, id) => ({ id, name: `Place ${id}`, images: [] }) }));
   vi.doMock('../components/LandmarkThumb', () => ({ default: ({ landmark }) => <span className="thumb-stub" data-id={landmark.id} /> }));
@@ -67,7 +71,7 @@ async function render({ user = ADMIN, isGuest = false, questions = bank(30), pro
       </MemoryRouter>
     );
   });
-  return { closeSolo, getUserStats, startRound };
+  return { closeSolo, subscribeEntry, startRound };
 }
 
 const buttons = () => [...document.body.querySelectorAll('button')];
@@ -217,8 +221,8 @@ describe('TriviaQuiz', () => {
     expect(byText('Next')).toBeUndefined();
   });
 
-  it('after ten: the score, Points earned from the server, Total points read after, the streak, and the next new quiz', async () => {
-    const { closeSolo, getUserStats } = await render({ submit: serverOf({ delta: 25 }), total: 1234, progress: { 2: { best: 40, completions: 1 } } });
+  it('after ten: the score, Points earned from the server, Total points (the live entry), the streak, and the next new quiz', async () => {
+    const { closeSolo, subscribeEntry } = await render({ submit: serverOf({ delta: 25 }), total: 1234, progress: { 2: { best: 40, completions: 1 } } });
     await click(byText('Play Quiz 1'));
     for (let i = 0; i < 10; i++) {
       await click(options()[0]);
@@ -227,8 +231,8 @@ describe('TriviaQuiz', () => {
     expect(heading()).toBe('You scored 20 of 100');
     expect(document.body.textContent).toContain('7 of 10 right.');
     const stats = [...document.body.querySelectorAll('.lq-stat')].map((s) => s.textContent);
-    expect(stats).toEqual(['Points earned+25', 'Total points1,234']);
-    expect(getUserStats).toHaveBeenCalledWith('a');
+    expect(stats).toEqual(['Points earned+25', 'Total points this week1,234']);
+    expect(subscribeEntry).toHaveBeenCalledWith('weekly', 'a', expect.any(Function), expect.any(Function));
     expect(document.body.textContent).toContain("That counts toward today's streak.");
     expect(closeSolo).toHaveBeenCalledTimes(1);
     // Quiz 2 is done, so the next new one is Quiz 3.
@@ -239,7 +243,7 @@ describe('TriviaQuiz', () => {
   });
 
   it('a guest is told to sign in to earn points', async () => {
-    const { getUserStats } = await render({ user: { ...ADMIN, isAnonymous: true }, isGuest: true, submit: serverOf({ guest: true, delta: 0, best: 20 }) });
+    await render({ user: { ...ADMIN, isAnonymous: true }, isGuest: true, submit: serverOf({ guest: true, delta: 0, best: 20 }) });
     expect(document.body.textContent).toContain('Sign in to earn points.');
     await click(byText('Play Quiz 1'));
     for (let i = 0; i < 10; i++) {
@@ -251,7 +255,6 @@ describe('TriviaQuiz', () => {
     }
     expect(document.body.textContent).toContain('Sign in to earn points');
     expect(document.body.querySelector('.lq-stat')).toBeNull();
-    expect(getUserStats).not.toHaveBeenCalled();
   });
 
   it('says what went wrong in plain words when the server refuses', async () => {

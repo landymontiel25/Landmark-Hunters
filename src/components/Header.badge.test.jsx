@@ -34,7 +34,7 @@ async function renderHeader({ notifications = [], requests = [], signOutUser = v
     closeSoloToday: (...a) => (globalThis.__closeToday || (async () => ({})))(...a),
     subscribeMySoloStreak: () => () => {},
   }));
-  vi.doMock('../lib/leaderboard', () => ({ subscribeLeaderboard: () => () => {} }));
+  vi.doMock('../lib/leaderboard', () => ({ subscribeLeaderboard: () => () => {}, subscribeMyLeaderboardEntry: () => () => {} }));
   vi.doMock('../lib/notifications', () => ({
     subscribeMyNotifications: (uid, onData) => {
       subscribers.push(onData);

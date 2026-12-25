@@ -168,6 +168,10 @@ async function handler(req, res) {
       t.create(payoutRef, streakDayPayoutDoc(account.uid, dayId, [account.uid], 'solo'));
       // Paid in the same transaction as the close: a failed payout can no
       // longer leave the day closed with no points (a retry sees `already`).
+      // Lifetime totals (getUserStats adds bonusPoints) as well as the
+      // boards, like every other payout: boards-only left a quiz that
+      // secured the day showing +20 on the header chip and not in the total.
+      t.set(db.collection('users').doc(account.uid), { bonusPoints: FieldValue.increment(SOLO_DAY_POINTS + milestone) }, { merge: true });
       for (const [ref, data] of leaderboardPointWrites(db, account.uid, fresh.memberNames?.[account.uid], SOLO_DAY_POINTS + milestone, dayId)) {
         t.set(ref, data, { merge: true });
       }

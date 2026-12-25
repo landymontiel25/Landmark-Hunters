@@ -14,8 +14,19 @@ vi.mock('../lib/landmarkQuizApi.js', () => ({
 }));
 let auth = { user: { uid: 'me' }, isGuest: false, firebaseEnabled: true };
 vi.mock('../lib/AuthContext', () => ({ useAuth: () => auth }));
-const getUserStats = vi.fn();
-vi.mock('../lib/leaderboard', () => ({ getUserStats: (...a) => getUserStats(...a) }));
+// Your own leaderboard entry, live (useMyPoints): `entry.push(points)`
+// plays a server write to it.
+const entry = { onData: null, subscribe: vi.fn() };
+entry.push = (points) => entry.onData?.(points == null ? null : { points });
+vi.mock('../lib/leaderboard', () => ({
+  subscribeMyLeaderboardEntry: (period, uid, onData) => {
+    entry.subscribe(period, uid);
+    entry.onData = onData;
+    return () => {
+      if (entry.onData === onData) entry.onData = null;
+    };
+  },
+}));
 
 import LandmarkQuiz from './LandmarkQuiz';
 import LandmarkQuizButton from './LandmarkQuizButton';
@@ -91,7 +102,9 @@ beforeEach(() => {
   vi.useFakeTimers();
   submitLandmarkQuiz.mockReset();
   fetchLandmarkQuizBest.mockReset().mockResolvedValue(null);
-  getUserStats.mockReset().mockResolvedValue({ totalPoints: 1234 });
+  entry.onData = null;
+  entry.subscribe.mockReset();
+  localStorage.clear();
   auth = { user: { uid: 'me' }, isGuest: false, firebaseEnabled: true };
 });
 afterEach(() => {
@@ -271,32 +284,32 @@ describe('LandmarkQuiz', () => {
     }
   });
 
-  it('the summary shows Points earned from the server and Total points read after the save', async () => {
+  it('the summary shows Points earned from the server and Total points, the live entry the header chip reads', async () => {
     let resolve;
     submitLandmarkQuiz.mockReturnValue(new Promise((r) => (resolve = r)));
-    let resolveStats;
-    getUserStats.mockReturnValue(new Promise((r) => (resolveStats = r)));
     render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
+    expect(entry.subscribe).toHaveBeenCalledWith('weekly', 'me');
     playThrough(RIGHT);
-    // Not read before the save lands, so it includes this run.
-    expect(getUserStats).not.toHaveBeenCalled();
     await act(async () => resolve({ score: 100, best: 100, delta: 60 }));
-    expect(getUserStats).toHaveBeenCalledWith('me');
     expect(stat('Points earned')).toBe('+60');
-    expect(stat('Total points')).toBe('...');
-    await act(async () => resolveStats({ totalPoints: 1234 }));
-    expect(stat('Total points')).toBe('1,234');
+    // Still loading until the entry reads.
+    expect(stat('Total points this week')).toBe('...');
+    await act(async () => entry.push(1234));
+    expect(stat('Total points this week')).toBe('1,234');
+    // A later server write (the streak day this run secured) shows at once.
+    await act(async () => entry.push(1254));
+    expect(stat('Total points this week')).toBe('1,254');
   });
 
   it('the summary shows +0 when the run earned nothing new', async () => {
     submitLandmarkQuiz.mockResolvedValue({ score: 40, best: 70, delta: 0 });
-    getUserStats.mockResolvedValue({ totalPoints: 500 });
     render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
+    await act(async () => entry.push(500));
     playThrough(RIGHT);
     await flush();
     await flush();
     expect(stat('Points earned')).toBe('+0');
-    expect(stat('Total points')).toBe('500');
+    expect(stat('Total points this week')).toBe('500');
   });
 
   it('runs all 10 with wrong taps, marking the right answer too', async () => {
@@ -404,8 +417,8 @@ describe('LandmarkQuiz', () => {
     render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
     playThrough(RIGHT);
     expect(getByText('Sign in to earn points')).toBeTruthy();
-    expect(stat('Total points')).toBeNull();
-    expect(getUserStats).not.toHaveBeenCalled();
+    expect(stat('Total points this week')).toBeNull();
+    expect(entry.subscribe).not.toHaveBeenCalled();
     expect(submitLandmarkQuiz).not.toHaveBeenCalled();
     expect(fetchLandmarkQuizBest).not.toHaveBeenCalled();
   });

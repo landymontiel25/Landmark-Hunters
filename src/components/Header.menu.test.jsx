@@ -22,7 +22,7 @@ vi.mock('../lib/soloStreaks', () => ({
   closeSoloToday: async () => ({}),
   subscribeMySoloStreak: () => () => {},
 }));
-vi.mock('../lib/leaderboard', () => ({ subscribeLeaderboard: () => () => {}, rankOf: () => 1, getMyLeaderboardEntry: async () => null, cleanName: (n) => n }));
+vi.mock('../lib/leaderboard', () => ({ subscribeLeaderboard: () => () => {}, subscribeMyLeaderboardEntry: () => () => {}, rankOf: () => 1, getMyLeaderboardEntry: async () => null, cleanName: (n) => n }));
 vi.mock('../lib/notifications', () => ({ subscribeMyNotifications: () => () => {} }));
 
 import Header from './Header';

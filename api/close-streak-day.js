@@ -246,7 +246,9 @@ async function handler(req, res) {
       t.create(payoutRef, streakDayPayoutDoc(pairId, dayId, fresh.memberIds, 'dual'));
       // Both members are paid in the same transaction as the close, so a
       // failed payout can't leave the day closed with no points.
+      // Lifetime totals too (bonusPoints), like every other payout.
       for (const uid of fresh.memberIds || []) {
+        t.set(db.collection('users').doc(uid), { bonusPoints: FieldValue.increment(DUAL_DAY_POINTS + milestone) }, { merge: true });
         for (const [ref, data] of leaderboardPointWrites(db, uid, fresh.memberNames?.[uid], DUAL_DAY_POINTS + milestone, dayId)) {
           t.set(ref, data, { merge: true });
         }

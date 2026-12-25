@@ -35,7 +35,7 @@ vi.mock('../lib/soloStreaks', () => ({
     return () => {};
   },
 }));
-vi.mock('../lib/leaderboard', () => ({ subscribeLeaderboard: () => () => {} }));
+vi.mock('../lib/leaderboard', () => ({ subscribeLeaderboard: () => () => {}, subscribeMyLeaderboardEntry: () => () => {} }));
 vi.mock('../lib/notifications', () => ({ subscribeMyNotifications: () => () => {} }));
 
 const { default: Header } = await import('./Header');
