@@ -57,9 +57,11 @@ export default function QuizPointsCircle({ points, zeroNote = null, reduceMotion
   const state = saving ? 'saving' : earned ? 'earned' : 'zero';
   const share = earned ? Math.min(points, ARC_OF) / ARC_OF : 0;
 
+  // "1 point", "63 points": a city replay can pay a single point.
+  const unit = points === 1 ? 'point' : 'points';
   let line;
   if (saving) line = 'Saving your score...';
-  else if (earned) line = `Congratulations, you scored an extra ${points} points today.`;
+  else if (earned) line = `Congratulations, you scored an extra ${points} ${unit} today.`;
   else line = zeroNote;
 
   return (
@@ -83,7 +85,7 @@ export default function QuizPointsCircle({ points, zeroNote = null, reduceMotion
             {earned ? `+${points}` : '0'}
           </span>
         )}
-        {!saving && <span className="qpc-sr">{earned ? `Plus ${points} points.` : '0 points.'}</span>}
+        {!saving && <span className="qpc-sr">{earned ? `Plus ${points} ${unit}.` : '0 points.'}</span>}
       </div>
       {line && <p className="qpc-line lq-points-line">{line}</p>}
     </div>

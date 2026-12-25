@@ -57,6 +57,34 @@ describe('QuizPointsCircle', () => {
     expect(success).toHaveBeenCalledTimes(1);
   });
 
+  it('one point: "+1", "1 point" in the line and for VoiceOver, never "1 points"', () => {
+    render(<QuizPointsCircle points={1} />);
+    expect(number()).toBe('+1');
+    expect(line()).toBe('Congratulations, you scored an extra 1 point today.');
+    expect(spoken()).toBe('Plus 1 point.Congratulations, you scored an extra 1 point today.');
+    expect(container.textContent).not.toContain('1 points');
+    expect(success).toHaveBeenCalledTimes(1);
+  });
+
+  it('the empty circle\'s track is a visible ring: the text color at half strength, never the hairline token', () => {
+    const file = './QuizPointsCircle.css';
+    const css = readFileSync(fileURLToPath(new URL(file, import.meta.url)), 'utf8');
+    const track = css.match(/\.qpc-track \{([^}]*)\}/)[1];
+    expect(track).toContain('stroke: currentColor');
+    expect(track).toContain('stroke-opacity: 0.5');
+    expect(track).not.toContain('--nl-line');
+    // Half of #0A0A0A over white and of #F5F5F5 over black, against the page.
+    const lum = (v) => {
+      const c = v / 255;
+      const l = c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      return l;
+    };
+    const light = (1.05) / (lum(0.5 * 10 + 0.5 * 255) + 0.05);
+    const dark = (lum(0.5 * 245) + 0.05) / 0.05;
+    expect(light).toBeGreaterThanOrEqual(3);
+    expect(dark).toBeGreaterThanOrEqual(3);
+  });
+
   it('zero: "0" plainly, no arc, no congratulations, the reason, no haptic', () => {
     render(<QuizPointsCircle points={0} zeroNote="No points this time." />);
     expect(circle().dataset.state).toBe('zero');

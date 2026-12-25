@@ -1,7 +1,8 @@
 /* The big points circle on a quiz's results screen (QuizPointsCircle.jsx;
    owner, 2026-12-25). Gold here is progress (docs/design-language.md,
    What gold means): the arc and the soft fill, only when the run paid.
-   The number stays in the page's text color (#0A0A0A on gold-soft over
+   The track ring is the text color at half strength (3:1 or more
+   against the page in both themes). The number stays in the page's text color (#0A0A0A on gold-soft over
    white, #F5F5F5 over black, both far past 4.5:1); gold text on gold-soft
    would read under 3:1 in light mode.
    Motion (only when points > 0): transform, opacity and stroke-dashoffset
@@ -43,9 +44,14 @@
 .qpc-arc {
   fill: none;
 }
+/* The track is a visible graphic, not a hairline, so the empty circle
+   (saving, 0) still reads: the text color at half strength, about #848484
+   on white (3.7:1) and #7A7A7A on black (4.9:1), past 3:1 in both themes.
+   Gold stays for the earned arc only. */
 .qpc-track {
-  stroke: var(--nl-line, #ebebeb);
-  stroke-width: 1px;
+  stroke: currentColor;
+  stroke-opacity: 0.5;
+  stroke-width: 2px;
 }
 .qpc-arc {
   stroke: var(--nui-gold, #c9971a);

@@ -357,7 +357,9 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   "Congratulations, you scored an extra 63 points today."
   (`src/components/QuizPointsCircle.jsx`, `QuizPointsCircle.css`). Gold is
   progress here: a gold arc for that share of the 100 a run can pay, on a
-  hairline circle with a gold-soft fill. The number is the server's,
+  gray ring (the text color at half strength, 3:1 or more on the page in
+  both themes, so an empty circle still reads) with a gold-soft fill.
+  One point says "+1" and "1 point". The number is the server's,
   never the app's: while the run saves the circle is empty with "Saving
   your score...", and a run that paid nothing shows "0" plainly, no gold,
   no motion, no congratulations, with the reason. Only when points land:
