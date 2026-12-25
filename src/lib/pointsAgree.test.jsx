@@ -121,12 +121,13 @@ afterEach(() => {
   localStorage.clear();
 });
 
-const chip = () => container.querySelector('.header-standings .header-streak-num').textContent;
+// The quiz is a portal on document.body (#1113), so read the whole page.
+const chip = () => document.body.querySelector('.header-standings .header-streak-num').textContent;
 function quizTotal() {
-  const dt = [...container.querySelectorAll('.lq-stat dt')].find((el) => el.textContent.startsWith('Total points'));
+  const dt = [...document.body.querySelectorAll('.lq-stat dt')].find((el) => el.textContent.startsWith('Total points'));
   return dt ? dt.nextElementSibling.textContent : null;
 }
-const byText = (t) => [...container.querySelectorAll('button')].find((b) => b.textContent.includes(t));
+const byText = (t) => [...document.body.querySelectorAll('button')].find((b) => b.textContent.includes(t));
 const click = (el) => act(async () => el.click());
 
 async function renderBoth() {
@@ -147,7 +148,7 @@ async function renderBoth() {
 async function playQuiz1() {
   await click(byText('Play Quiz 1'));
   for (let i = 0; i < 10; i++) {
-    await click(container.querySelectorAll('.lq-choice')[0]);
+    await click(document.body.querySelectorAll('.lq-choice')[0]);
     await click(byText(i === 9 ? 'See results' : 'Next'));
   }
 }
@@ -171,10 +172,10 @@ describe('the header chip and the quiz total', () => {
 
     await click(byText('Play Quiz 1'));
     for (let i = 0; i < 10; i++) {
-      await click(container.querySelectorAll('.lq-choice')[0]);
+      await click(document.body.querySelectorAll('.lq-choice')[0]);
       await click(byText(i === 9 ? 'See results' : 'Next'));
     }
-    expect(container.textContent).toContain('Points earned+13');
+    expect(document.body.textContent).toContain('Points earned+13');
     expect(quizTotal()).toBe('13');
     expect(chip()).toBe('13');
 
@@ -195,14 +196,14 @@ describe('the header chip and the quiz total', () => {
     await playQuiz1();
     expect(chip()).toBe('13');
     expect(quizTotal()).toBe('13');
-    expect(container.textContent).toContain('Total points this week');
+    expect(document.body.textContent).toContain('Total points this week');
 
-    await click(container.querySelector('.header-standings'));
+    await click(document.body.querySelector('.header-standings'));
     const month = [...document.querySelectorAll('.standings-tabs button')].find((b) => b.textContent === 'Month');
     await click(month);
     expect(chip()).toBe('53');
     expect(quizTotal()).toBe('53');
-    expect(container.textContent).toContain('Total points this month');
+    expect(document.body.textContent).toContain('Total points this month');
 
     expect(server.listeners.size).toBeGreaterThan(0);
     act(() => root.unmount());
