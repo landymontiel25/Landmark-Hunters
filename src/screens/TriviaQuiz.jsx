@@ -8,7 +8,7 @@ import { fetchTriviaProgress, startTriviaRound, submitTriviaAnswer } from '../li
 import { APP_CHECK_FAILED } from '../lib/friendlyError';
 import { TRIVIA_MAX_POINTS } from '../lib/landmarkQuizScoring';
 import { closeSoloToday } from '../lib/soloStreaks';
-import { getUserStats } from '../lib/leaderboard';
+import { useMyPoints } from '../lib/useMyPoints';
 import { useStagedLabel } from '../lib/useStagedLabel';
 import { success } from '../lib/haptics';
 import { getLandmark } from '../data/regions';
@@ -37,8 +37,9 @@ import './TriviaQuiz.css';
 //
 // Points (server-judged, best score only per slot, up to 100): the answer
 // that completes a slot returns what it paid ({ delta, best }); the end
-// screen shows it as "Points earned" and getUserStats' "Total points", read
-// after the slot completed, like LandmarkQuiz. Guests play but don't earn.
+// screen shows it as "Points earned", and "Total points" is useMyPoints, the
+// same live number as the header's trophy chip (so the two always match,
+// streak day included), like LandmarkQuiz. Guests play but don't earn.
 // On for everyone; admin only if CITY_TRIVIA_ON is off (featureFlags.js).
 
 const hostOf = (url) => {
@@ -118,8 +119,8 @@ function TriviaQuizScreen() {
   // again repeats, { set } for a start or { choice } for an answer.
   const [retry, setRetry] = useState(null);
   const [startingSet, setStartingSet] = useState(null);
-  // Total points after the slot completed: null while loading, 'error'.
-  const [totalPoints, setTotalPoints] = useState(null);
+  // Total points: the header chip's live number (null while loading, 'error').
+  const { points: totalPoints, periodLabel } = useMyPoints();
   const headingRef = useRef(null);
   const nextRef = useRef(null);
   // Next counts once per question: a double tap never skips one.
@@ -232,7 +233,6 @@ function TriviaQuizScreen() {
     setRetry(null);
     setStartingSet(set);
     setPhase('starting');
-    setTotalPoints(null);
     try {
       const r = await startTriviaRound(city.cityId, set);
       const byId = new Map(city.questions.map((q) => [q.id, q]));
@@ -268,13 +268,6 @@ function TriviaQuizScreen() {
         });
         // A finished slot counted toward today: close the day like a check-in does.
         if (r.streakCounted && !r.guest) closeSoloToday().catch(() => {});
-        // The total is read only now, so it counts this slot's points.
-        if (canEarn && !r.guest) {
-          getUserStats(user.uid).then(
-            (stats) => setTotalPoints(typeof stats?.totalPoints === 'number' ? stats.totalPoints : 'error'),
-            () => setTotalPoints('error')
-          );
-        }
       }
     } catch (e) {
       setError(e.userMessage || "Couldn't check your answer. Try again.");
@@ -416,7 +409,7 @@ function TriviaQuizScreen() {
               <dd>+{delta}</dd>
             </div>
             <div className="lq-stat">
-              <dt>Total points</dt>
+              <dt>Total points this {periodLabel.toLowerCase()}</dt>
               <dd className={totalPoints == null ? 'is-loading' : undefined}>{totalText}</dd>
             </div>
           </dl>

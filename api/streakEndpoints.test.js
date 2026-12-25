@@ -60,7 +60,7 @@ const fakeDb = {
 vi.mock('./_lib/verifyAuth.js', async (orig) => ({ ...(await orig()), verifyIdToken: async () => ({ uid: 'me' }) }));
 vi.mock('./_lib/rateLimit.js', () => ({ isRateLimited: () => false }));
 vi.mock('./_lib/firebaseAdmin.js', () => ({ adminDb: () => fakeDb }));
-vi.mock('firebase-admin/firestore', () => ({ FieldValue: { serverTimestamp: () => 'ts', delete: () => 'del' } }));
+vi.mock('firebase-admin/firestore', () => ({ FieldValue: { serverTimestamp: () => 'ts', delete: () => 'del', increment: (inc) => ({ inc }) } }));
 vi.mock('../src/lib/sharedDeck.js', () => ({ pickDailyCardIds: () => ['a', 'b', 'c'] }));
 vi.mock('./_lib/push.js', () => ({ sendPushToUser: partnerPush }));
 // The streak endpoints pay inside their close transaction: `award` records
@@ -115,6 +115,10 @@ describe('close-solo-streak-day', () => {
     expect(streakDoc.count).toBe(5);
     expect(award).toHaveBeenCalledTimes(1);
     expect([a.already, b.already].filter(Boolean)).toHaveLength(1);
+    // A repeat call adds nothing to the lifetime total either.
+    delete dayDocs['users/me'];
+    expect((await call(handler, { dayId: utcToday() })).already).toBe(true);
+    expect(dayDocs['users/me']).toBeUndefined();
   });
 
   it('pays a milestone the first time the streak reaches it, and not again after a reset', async () => {
@@ -125,6 +129,9 @@ describe('close-solo-streak-day', () => {
     expect(streakDoc.count).toBe(3);
     expect(out.milestoneAwarded).toBe(SOLO_MILESTONE_POINTS[3]);
     expect(award.mock.calls[0][3]).toBe(SOLO_DAY_POINTS + SOLO_MILESTONE_POINTS[3]);
+    // The same points go to the lifetime total (users/{uid}.bonusPoints) as
+    // to the boards, so the header chip and the total never differ by them.
+    expect(dayDocs['users/me'].bonusPoints).toEqual({ inc: SOLO_DAY_POINTS + SOLO_MILESTONE_POINTS[3] });
     // Broke and climbed back to 3: the best is still 18, so no second payout.
     award.mockClear();
     payoutDocs = {}; // a later day: no ledger doc for it yet
@@ -343,11 +350,26 @@ describe('dual streak fixes', () => {
     await call(handler, { pairId: 'me', dayId: utcToday() });
     expect(streakDoc.count).toBe(3);
     expect(award.mock.calls.map((c) => [c[1], c[3]])).toEqual([['me', DUAL_DAY_POINTS + DUAL_MILESTONE_POINTS[3]]]);
+    expect(dayDocs['users/me'].bonusPoints).toEqual({ inc: DUAL_DAY_POINTS + DUAL_MILESTONE_POINTS[3] });
     award.mockClear();
     payoutDocs = {}; // a later day: no ledger doc for it yet
     streakDoc = { ...streakDoc, count: 2, best: 30, lastCompletedDay: utcYesterday() };
     await call(handler, { pairId: 'me', dayId: utcToday() });
     expect(award.mock.calls.map((c) => c[3])).toEqual([DUAL_DAY_POINTS]);
+  });
+
+  it('dual: both members get the day in their lifetime total (bonusPoints), not only the boards', async () => {
+    const { default: handler, DUAL_DAY_POINTS } = await import('./close-streak-day.js');
+    streakDoc = { mode: 'dual', memberIds: ['me', 'you'], cityId: 'x', count: 5, best: 9, lastCompletedDay: utcYesterday(), frozenDays: [], tz: { ...UTC } };
+    dualEntries = {
+      me: { ratings: { a: 'yes', b: 'no', c: 'unsure' }, guesses: { a: 'yes', b: 'yes', c: 'yes' } },
+      you: { ratings: { a: 'yes', b: 'yes', c: 'no' }, guesses: { a: 'yes', b: 'no', c: 'unsure' } },
+    };
+    checkinDocs = [verifiedVisitNow()];
+    expect(await call(handler, { pairId: 'me', dayId: utcToday() })).toMatchObject({ closed: true, count: 6 });
+    expect(award.mock.calls.map((c) => [c[1], c[3]])).toEqual([['me', DUAL_DAY_POINTS], ['you', DUAL_DAY_POINTS]]);
+    expect(dayDocs['users/me'].bonusPoints).toEqual({ inc: DUAL_DAY_POINTS });
+    expect(dayDocs['users/you'].bonusPoints).toEqual({ inc: DUAL_DAY_POINTS });
   });
 
   it('does not open a recovery mission when freezes were last refreshed in an earlier month', async () => {
@@ -431,14 +453,17 @@ describe('a streak day pays once, even after a reset or a leave (security pass 8
     const first = await call(close, { pairId: 'me' });
     expect(first).toMatchObject({ closed: true, count: 3 });
     expect(award.mock.calls.map((c) => c[3])).toEqual([DUAL_DAY_POINTS + 200]);
+    expect(dayDocs['users/me'].bonusPoints).toEqual({ inc: DUAL_DAY_POINTS + 200 });
     expect(payoutDocs[`streak_day_payouts/me_${utcToday()}`]).toMatchObject({ streakId: 'me', dayId: utcToday(), memberIds: ['me'], mode: 'dual' });
     expect((await call(reset, { pairId: 'me', confirm: 'RESET' })).ok).toBe(true);
     expect(streakDoc.lastCompletedDay).toBe(null);
     award.mockClear();
+    delete dayDocs['users/me'];
     const second = await call(close, { pairId: 'me' });
     // Answered like any already-closed day: no points, nothing moved.
     expect(second).toMatchObject({ ok: true, closed: true, already: true, count: 0 });
     expect(award).not.toHaveBeenCalled();
+    expect(dayDocs['users/me']).toBeUndefined();
     expect(streakDoc.count).toBe(0);
     expect(streakDoc.lastCompletedDay).toBe(null);
   });
@@ -467,10 +492,16 @@ describe('a streak day pays once, even after a reset or a leave (security pass 8
     expect(award.mock.calls.map((c) => [c[1], c[3]])).toEqual([['me', DUAL_DAY_POINTS + 200], ['you', DUAL_DAY_POINTS + 200]]);
     // One ledger key for both docs: the sorted members, not the doc id.
     expect(Object.keys(payoutDocs)).toEqual([`streak_day_payouts/me_you_${utcToday()}`]);
+    expect(dayDocs['users/me'].bonusPoints).toEqual({ inc: DUAL_DAY_POINTS + 200 });
+    expect(dayDocs['users/you'].bonusPoints).toEqual({ inc: DUAL_DAY_POINTS + 200 });
     award.mockClear();
+    delete dayDocs['users/me'];
+    delete dayDocs['users/you'];
     // The reversed legacy doc still works (it isn't refused), but the day is paid.
     expect(await call(close, { pairId: 'you_me' })).toMatchObject({ ok: true, closed: true, already: true });
     expect(award).not.toHaveBeenCalled();
+    expect(dayDocs['users/me']).toBeUndefined();
+    expect(dayDocs['users/you']).toBeUndefined();
     expect(otherStreaks['streaks/you_me'].count).toBe(2);
   });
 
@@ -512,11 +543,14 @@ describe('a streak day pays once, even after a reset or a leave (security pass 8
     const { SOLO_DAY_POINTS } = await import('./_lib/closeSoloStreakDay.js');
     expect((await call(close, {})).closed).toBe(true);
     expect(award.mock.calls.map((c) => c[3])).toEqual([SOLO_DAY_POINTS]);
+    expect(dayDocs['users/me'].bonusPoints).toEqual({ inc: SOLO_DAY_POINTS });
     expect(payoutDocs[`streak_day_payouts/me_${utcToday()}`]).toMatchObject({ streakId: 'me', memberIds: ['me'], mode: 'solo' });
     award.mockClear();
+    delete dayDocs['users/me'];
     streakDoc = { mode: 'solo', memberIds: ['me'], cityId: 'x', count: 0, best: 5, lastCompletedDay: null, frozenDays: [], tz: { ...UTC } };
     expect(await call(close, {})).toMatchObject({ closed: true, already: true });
     expect(award).not.toHaveBeenCalled();
+    expect(dayDocs['users/me']).toBeUndefined();
     expect(streakDoc.count).toBe(0);
   });
 });

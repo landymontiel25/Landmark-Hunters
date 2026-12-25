@@ -5,7 +5,7 @@ import { getTriviaQuiz } from '../data/landmarkQuiz/index.js';
 import { LANDMARK_QUIZ_PAID_RUNS, scoreAnswers, TRIVIA_MAX_POINTS, TRIVIA_POINTS } from '../lib/landmarkQuizScoring.js';
 import { fetchLandmarkQuizBest, submitLandmarkQuiz } from '../lib/landmarkQuizApi.js';
 import { APP_CHECK_FAILED } from '../lib/friendlyError';
-import { getUserStats } from '../lib/leaderboard';
+import { useMyPoints } from '../lib/useMyPoints';
 import { photoFromPlace } from '../lib/photoFrom';
 import LandmarkThumb from './LandmarkThumb';
 import './LandmarkQuiz.css';
@@ -72,8 +72,8 @@ const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), [tabi
 // their score, then 0; the first question says beforehand whether this run
 // will pay (owner, 2026-12-25).
 // The summary then shows what the server credited ("Points earned") and
-// your overall total from getUserStats, read after the save so it counts
-// this run (owner, 2026-12-24).
+// "Total points" from useMyPoints, the same live number as the header's
+// trophy chip, so the two always match (owner, 2026-12-24).
 export default function LandmarkQuiz({ landmark, regionId, onClose }) {
   const { user, isGuest, firebaseEnabled } = useAuth();
   const questions = getTriviaQuiz(landmark.id);
@@ -94,9 +94,8 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
   // Paid completions left on this quiz (0-3), from your record and then the
   // server's answer to each run; null until known (owner, 2026-12-25).
   const [paidLeft, setPaidLeft] = useState(null);
-  // Your overall points after this run: null while loading, 'error' if it
-  // couldn't be read.
-  const [totalPoints, setTotalPoints] = useState(null);
+  // Total points: the header chip's live number (null while loading, 'error').
+  const { points: totalPoints, periodLabel } = useMyPoints();
 
   const dialogRef = useRef(null);
   const promptRef = useRef(null);
@@ -164,18 +163,6 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
           if (run !== runRef.current) return;
           setResult(res);
           setSave('saved');
-          // The total is read only now, so it includes this run's points.
-          setTotalPoints(null);
-          getUserStats(user.uid).then(
-            (stats) => {
-              if (run !== runRef.current) return;
-              setTotalPoints(typeof stats?.totalPoints === 'number' ? stats.totalPoints : 'error');
-            },
-            () => {
-              if (run !== runRef.current) return;
-              setTotalPoints('error');
-            }
-          );
         },
         (err) => {
           if (run !== runRef.current) return;
@@ -184,7 +171,7 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
         }
       );
     },
-    [canEarn, regionId, landmark.id, user]
+    [canEarn, regionId, landmark.id]
   );
 
   const choose = (choiceIndex) => {
@@ -234,7 +221,6 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
     setDone(false);
     setSave('idle');
     setResult(null);
-    setTotalPoints(null);
     dialogRef.current?.focus();
   };
 
@@ -336,7 +322,7 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
       else if (save === 'error') bestLine = 'Best score: not saved yet';
     }
     // Points earned is the server's delta for this run, never worked out
-    // here; Total points is getUserStats' total, read after the save.
+    // here; Total points is useMyPoints, live, like the header chip.
     let pointsLine = null;
     if (save === 'saving') pointsLine = <p className="lq-points-line">Saving your score...</p>;
     else if (save === 'signedOut') pointsLine = <p className="lq-points-line">Sign in to earn points</p>;
@@ -353,7 +339,7 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
               <dd>+{delta}</dd>
             </div>
             <div className="lq-stat">
-              <dt>Total points</dt>
+              <dt>Total points this {periodLabel.toLowerCase()}</dt>
               <dd className={totalPoints == null ? 'is-loading' : undefined}>{totalText}</dd>
             </div>
           </dl>

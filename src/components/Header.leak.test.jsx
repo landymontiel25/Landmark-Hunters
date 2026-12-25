@@ -25,7 +25,7 @@ vi.mock('../lib/soloStreaks', () => ({
   closeSoloToday: (...a) => (globalThis.__closeToday || (async () => ({})))(...a),
   subscribeMySoloStreak: (...a) => subscribe(...a),
 }));
-vi.mock('../lib/leaderboard', () => ({ subscribeLeaderboard: () => () => {} }));
+vi.mock('../lib/leaderboard', () => ({ subscribeLeaderboard: () => () => {}, subscribeMyLeaderboardEntry: () => () => {} }));
 vi.mock('../lib/notifications', () => ({ subscribeMyNotifications: () => () => {} }));
 
 import Header from './Header';
