@@ -224,12 +224,14 @@ export default function GroupTrip() {
   const route = useMemo(() => {
     if (!selectedLandmarks.length) return [];
     if (!coords) {
-      // No GPS yet: just respect the saved order, unannotated -- distance
-      // sorts and leg distances need an origin we don't have.
+      // No GPS yet: the saved order, unannotated (leg distances need an
+      // origin we don't have). By reviews and My order still sort, with the
+      // saved order as the tie-break (owner, 2026-12-24).
       const byId = new Map(selectedLandmarks.map((l) => [l.id, l]));
       const ordered = landmarkIdsSafe.map((id) => byId.get(id)).filter(Boolean);
       const placed = new Set(ordered.map((l) => l.id));
-      return [...ordered, ...selectedLandmarks.filter((l) => !placed.has(l.id))];
+      const saved = [...ordered, ...selectedLandmarks.filter((l) => !placed.has(l.id))];
+      return sort === 'reviews' || sort === 'custom' ? orderStops(sort, null, saved, ratings, landmarkIdsSafe, reviewCounts) : saved;
     }
     return annotateRoute(coords, orderStops(sort, coords, selectedLandmarks, ratings, landmarkIdsSafe, reviewCounts));
     // eslint-disable-next-line react-hooks/exhaustive-deps

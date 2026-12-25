@@ -42,7 +42,7 @@ describe('orderStops', () => {
     expect(ids(orderStops('bogus', origin, shuffled))).toEqual(['a', 'b', 'c', 'd']);
   });
 
-  // Owner, 2026-12-24: Optimized Route is gone; Nearest to me is the same thing.
+  // Owner, 2026-12-24: the old route-planning sort is gone; Nearest to me replaces it.
   it("the old 'optimized' and 'route' sorts read as nearest", () => {
     expect(ids(orderStops('optimized', origin, shuffled))).toEqual(['a', 'b', 'c', 'd']);
     expect(ids(orderStops('route', origin, shuffled))).toEqual(['a', 'b', 'c', 'd']);
@@ -58,6 +58,17 @@ describe('orderStops', () => {
     expect(ids(orderStops('reviews', origin, shuffled, {}, [], reviews))).toEqual(['c', 'd', 'a', 'b']);
     // Nothing loaded yet: plain nearest.
     expect(ids(orderStops('reviews', origin, shuffled))).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('reviews: only counts a card would show (a count with no rating does not move a place)', () => {
+    const reviews = { d: { google: { count: 9000 } }, c: { google: { rating: 4.2, count: 10 } } };
+    expect(ids(orderStops('reviews', origin, shuffled, {}, [], reviews))).toEqual(['c', 'a', 'b', 'd']);
+  });
+
+  it('with no origin, reviews and custom still sort, the given order breaking ties', () => {
+    const reviews = { d: { google: { rating: 4, count: 50 } }, b: { google: { rating: 4, count: 700 } } };
+    expect(ids(orderStops('reviews', null, shuffled, {}, [], reviews))).toEqual(['b', 'd', 'c', 'a']);
+    expect(ids(orderStops('custom', null, shuffled, {}, ['d']))).toEqual(['d', 'c', 'a', 'b']);
   });
 
   it('rated: by average, then count, rated before unrated, nearest as tiebreak', () => {

@@ -1,6 +1,6 @@
 // The itinerary's sort: three choices, always shown, and every switch
 // re-sorts the list (routing.js orderStops). Owner, 2026-12-24: "Nearest to
-// me" and the old Optimized Route were the same thing, so Optimized Route is
+// me" and the old route-planning choice were the same thing, so that one is
 // gone; the choices are exactly these, in this order, Nearest to me first
 // and the default. By reviews is most Google reviews first, from counts
 // loaded when the itinerary opens (useStopReviewCounts.js).

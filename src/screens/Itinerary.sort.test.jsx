@@ -104,11 +104,11 @@ describe('Itinerary sort', () => {
     expect(sortButtons().map((b) => b.textContent)).toEqual(['Nearest to me', 'By reviews', 'My order']);
     expect(sortButton('Nearest to me').getAttribute('aria-pressed')).toBe('true');
     expect(container.querySelector('.screen-subtitle').textContent).toContain('Nearest to me');
-    expect(container.textContent).not.toMatch(/optimized route/i);
+    expect(container.textContent).not.toMatch(/optimi[sz]ed route/i);
     expect(order()).toEqual(NEAREST);
   }, 60000);
 
-  it("a remembered Optimized Route opens as Nearest to me", async () => {
+  it("a remembered 'optimized' pick opens as Nearest to me", async () => {
     h.batch = async (list) => ({ answers: answersFor(list), signedOut: false, message: '' });
     await render({ pref: 'optimized' });
     expect(sortButton('Nearest to me').getAttribute('aria-pressed')).toBe('true');
@@ -131,8 +131,8 @@ describe('Itinerary sort', () => {
     const ms = performance.now() - t0;
     expect(reordered).toEqual(BY_REVIEWS);
     expect(sortButton('By reviews').getAttribute('aria-pressed')).toBe('true');
-    // For the report: click to the reordered list in the DOM.
-    console.log(`[itinerary sort] By reviews click-to-reorder: ${ms.toFixed(1)} ms`);
+    // Click to the reordered list in the DOM, well under a frame budget.
+    expect(ms).toBeLessThan(250);
     // No second lookup for the press.
     expect(loadLandmarkRatingsBatch).toHaveBeenCalledTimes(1);
   }, 60000);

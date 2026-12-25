@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The itinerary's sort (owner, 2026-12-24): exactly Nearest to me, By
 // reviews, My order, in that order; Nearest to me is the default and a
-// remembered Optimized Route reads as it.
+// remembered 'optimized' pick reads as it.
 import { describe, it, expect, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
@@ -43,7 +43,7 @@ describe('ItinerarySort', () => {
     expect(itinerarySortLabel('optimized')).toBe('Nearest to me');
   });
 
-  it('never says Optimized Route', () => {
+  it('has no route-planning choice any more', () => {
     expect(JSON.stringify(ITINERARY_SORTS)).not.toMatch(/optimized/i);
   });
 });

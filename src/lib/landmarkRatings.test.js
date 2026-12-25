@@ -1,7 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 let headers = { Authorization: 'Bearer t' };
-vi.mock('./apiAuth', () => ({ authHeaders: async () => headers }));
+// A promise to hold the sign-in token on, when a test sets one.
+let authGate = null;
+vi.mock('./apiAuth', () => ({
+  authHeaders: async () => {
+    if (authGate) await authGate;
+    return headers;
+  },
+}));
 vi.mock('./apiBase', () => ({ API_BASE: '' }));
 
 const { loadLandmarkRatings, _resetLandmarkRatings, RATING_PRIORITY, MAX_CONCURRENT, MAX_UNWATCHED_ATTEMPTS, BACKOFF_MAX_MS, BURST_PAUSE_MS, DAILY_CAP_PAUSE_MS, FETCH_TIMEOUT_MS, backoffDelay, loadLandmarkRatingsBatch, BATCH_FAILED_TEXT } = await import('./landmarkRatings');
@@ -25,6 +32,7 @@ const scripted = (steps, last = RATED) => {
 beforeEach(() => {
   vi.useRealTimers();
   headers = { Authorization: 'Bearer t' };
+  authGate = null;
   _resetLandmarkRatings();
 });
 afterEach(() => {
@@ -427,5 +435,37 @@ describe('loadLandmarkRatingsBatch (the planner\'s Reviews order)', () => {
     expect(await loadLandmarkRatingsBatch(places(2), { fetchImpl })).toEqual({ answers: {}, signedOut: true, message: '' });
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(BATCH_FAILED_TEXT).not.toMatch(/[—!]/);
+  });
+
+  // The itinerary's preload (owner, 2026-12-24) starts the batch as the stop
+  // cards mount; a card asking while the batch waits on the sign-in token
+  // rides it, and signed out it still gets its answer (nothing stuck).
+  it('signed out: a card asking while the batch waits on sign-in resolves signed out, with no call', async () => {
+    headers = {};
+    let release;
+    authGate = new Promise((r) => (release = r));
+    const fetchImpl = vi.fn();
+    const batch = loadLandmarkRatingsBatch(places(1), { fetchImpl });
+    const card = vi.fn();
+    const line = loadLandmarkRatings(places(1)[0], { fetchImpl: card });
+    release();
+    expect(await batch).toEqual({ answers: {}, signedOut: true, message: '' });
+    expect(await line).toEqual({ google: null, googleNoRating: false, signedOut: true });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(card).not.toHaveBeenCalled();
+  });
+
+  it('signed in: a card asking while the batch waits on sign-in rides the batch, no second call', async () => {
+    let release;
+    authGate = new Promise((r) => (release = r));
+    const fetchImpl = vi.fn(async () => batchAnswer(['p0']));
+    const batch = loadLandmarkRatingsBatch(places(1), { fetchImpl });
+    const card = vi.fn();
+    const line = loadLandmarkRatings(places(1)[0], { fetchImpl: card });
+    release();
+    await batch;
+    expect((await line).google.count).toBe(100);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(card).not.toHaveBeenCalled();
   });
 });
