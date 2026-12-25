@@ -5,7 +5,7 @@ import PARK from './parkcity.json' with { type: 'json' };
 import { getTriviaQuiz, hasTriviaQuiz } from './index.js';
 import { TRIVIA_REGION_FILES } from './build.js';
 import { PARK_CITY_LANDMARKS } from '../landmarks.parkcity.js';
-import { factRuleHits, awardsWithoutYear, ownSiteSources } from './contentRules.js';
+import { problems } from '../factRules.js';
 import { scoreAnswers } from '../../lib/landmarkQuizScoring.js';
 
 // Checks on the shipped Park City quizzes themselves, not the loader. Every
@@ -40,6 +40,9 @@ const EXPECTED_IDS = [
   'woodward-park-city',
 ];
 const OPINION_WORDS = /\b(famous|famed|renowned|iconic|best|stunning|legendary|world-class)\b/i;
+// Only these factRules labels fail a quiz line; prices, hours and the rest
+// stay fair game for trivia.
+const BLOCKED = ['opinion', 'ranking'];
 
 const quizzes = Object.entries(PARK);
 const normalize = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -83,6 +86,7 @@ describe('Park City trivia content', () => {
         expect(q.explanation.includes('\n'), where).toBe(false);
         expect(q.explanation.length, where).toBeLessThanOrEqual(140);
         expect(q.source, where).toMatch(/^https?:\/\/\S+$/);
+        expect(q.source.toLowerCase().includes('landmarkhunters'), where).toBe(false);
       });
     }
   });
@@ -100,15 +104,29 @@ describe('Park City trivia content', () => {
   });
 
   it('breaks no opinion or ranking fact rule in prompts, choices or explanations', () => {
-    expect(factRuleHits(quizzes)).toEqual([]);
+    const bad = [];
+    for (const [id, qs] of quizzes) {
+      qs.forEach((q, i) => {
+        const lines = [['prompt', q.prompt], ['explanation', q.explanation], ...q.choices.map((c, j) => [`choice ${j + 1}`, c])];
+        for (const [kind, text] of lines) {
+          const hit = problems(text).filter((p) => BLOCKED.includes(p));
+          if (hit.length) bad.push(`${id} #${i + 1} ${kind} [${hit.join(', ')}]: ${text}`);
+        }
+      });
+    }
+    expect(bad).toEqual([]);
   });
 
   it('names a 2025 or 2026 year with any award', () => {
-    expect(awardsWithoutYear(quizzes)).toEqual([]);
-  });
-
-  it('cites no landmarkhunters source', () => {
-    expect(ownSiteSources(quizzes)).toEqual([]);
+    const bad = [];
+    for (const [id, qs] of quizzes) {
+      qs.forEach((q, i) => {
+        for (const text of [q.prompt, q.explanation, ...q.choices]) {
+          if (/\bawards?\b/i.test(text) && !/\b202[56]\b/.test(text)) bad.push(`${id} #${i + 1}: ${text}`);
+        }
+      });
+    }
+    expect(bad).toEqual([]);
   });
 
   it('asks no prompt twice', () => {
