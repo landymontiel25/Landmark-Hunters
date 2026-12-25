@@ -202,6 +202,21 @@ describe('LandmarkQuiz', () => {
     logo();
   });
 
+  // Play again and Close sit right under the score, above the review list,
+  // so they're on the first screen (owner, 2026-12-24).
+  it('puts Play again and Close above the review list on the summary', () => {
+    auth = { user: null, isGuest: true, firebaseEnabled: true };
+    render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
+    playThrough(RIGHT);
+    const review = document.querySelector('.lq-review');
+    const score = getByText('You scored 100 of 100');
+    for (const name of ['Play again', 'Close']) {
+      const btn = buttonNamed(name);
+      expect(score.compareDocumentPosition(btn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(btn.compareDocumentPosition(review) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
   it('the summary shows Points earned from the server and Total points read after the save', async () => {
     let resolve;
     submitLandmarkQuiz.mockReturnValue(new Promise((r) => (resolve = r)));

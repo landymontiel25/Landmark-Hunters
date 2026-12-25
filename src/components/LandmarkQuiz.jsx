@@ -357,6 +357,16 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
         </h2>
         <div aria-live="polite">{pointsLine}</div>
         {bestLine && <p className="lq-best">{bestLine}</p>}
+        {/* Play again and Close right under the score and the tiles, on
+            the first screen, above the long review list (owner, 2026-12-24). */}
+        <div className="lq-actions">
+          <button type="button" className="lq-btn lq-btn-primary" onClick={playAgain}>
+            Play again
+          </button>
+          <button type="button" className="lq-btn" onClick={() => onClose?.()}>
+            Close
+          </button>
+        </div>
         <ol className="lq-review">
           {questions.map((q, i) => {
             const r = results[i];
@@ -381,14 +391,6 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
             );
           })}
         </ol>
-        <div className="lq-actions">
-          <button type="button" className="lq-btn lq-btn-primary" onClick={playAgain}>
-            Play again
-          </button>
-          <button type="button" className="lq-btn" onClick={() => onClose?.()}>
-            Close
-          </button>
-        </div>
       </div>
     );
   }

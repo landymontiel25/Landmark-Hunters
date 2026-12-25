@@ -21,16 +21,18 @@
 }
 
 /* The header (owner, 2026-12-24): close on the left, the logo centered,
-   your points on the right. Equal side columns keep the logo centered on
-   the screen whatever the points say. The close button sits 4 px in, so its
-   22 px glyph lines up with the 16 px gutter. */
+   your points on the right. Equal side columns (minmax, so their content
+   never widens one) and equal side padding keep the logo on the screen's
+   center whatever the points say. The close button sits 4 px in, so its
+   22 px glyph lines up with the 16 px gutter; the points take the other
+   12 px themselves. */
 .lq-head {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   min-height: 52px;
-  padding: 4px 16px 4px 4px;
+  padding: 4px;
 }
 
 .lq-logo {
@@ -102,6 +104,7 @@ html[data-theme='dark'] .lq-logo-dark {
 
 .lq-pts {
   justify-self: end;
+  padding-right: 12px;
   font-size: 15px;
   line-height: 20px;
   font-weight: 600;
@@ -394,9 +397,13 @@ html[data-theme='dark'] .lq-logo-dark {
   font-weight: 600;
 }
 
+/* The secondary lines under each review prompt read grey in both themes
+   (owner, 2026-12-24): theme.css's --text-secondary, #5f5f5f on white
+   (6.4:1) and #a3aabd on black. */
 .lq-review-answer,
 .lq-review-why {
   margin-top: 4px !important;
+  color: var(--text-secondary, #5f5f5f);
   font-size: 15px;
   line-height: 22px;
 }
@@ -415,11 +422,12 @@ html[data-theme='dark'] .lq-logo-dark {
   text-decoration: underline;
 }
 
+/* Play again and Close side by side under the score (owner, 2026-12-24). */
 .lq-actions {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 12px;
-  margin-top: 28px;
+  margin-top: 16px;
 }
 
 .lq-btn {
