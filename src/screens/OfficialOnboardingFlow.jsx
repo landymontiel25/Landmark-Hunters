@@ -62,11 +62,16 @@ import './OfficialOnboardingFlow.css';
 //                   city ids). Same wait; saved or not, the flow moves on.
 //                   The lab passes neither, so it saves nothing.
 //   onHeard(id, text), onFinish()
-//   onQuit()        the X, top right on the planner's screens and the
-//                   check-in (owner, 2026-12-08): quits onboarding at once.
-//                   Real: the same end as finishing, onto the map (a trip
-//                   is only saved if "Start Your Visit" was tapped). Lab:
-//                   on to the coach preview, nothing saved. No onQuit, no X.
+//   onQuit()        the X, top right on the check-in and Mapr Pro's
+//                   screens: quits onboarding at once. Real: the same end
+//                   as finishing, onto the map, with the trip "Start Your
+//                   Visit" saved. Lab: on to the coach preview, nothing
+//                   saved. No onQuit, no X. Never before "Start Your Visit"
+//                   (owner, 2026-12-24: onboarding has no X): the pitch and
+//                   the planner's four screens have no X, no Skip and no
+//                   other way out, only Go Back between them. The pitch's
+//                   "I already have an account" stays: it's how a
+//                   returning user signs in.
 //   onSeeMap()      the lab's end card: on to the map with the Itinerary
 //                   coach (LabCoachPreview; the step 'coach' shows nothing
 //                   here)
@@ -690,7 +695,7 @@ function FlowStep({
             }
             go('checkin', 'Started the visit');
           }}
-          onClose={onQuit}
+          // No onClose: no X before "Start Your Visit" (owner, 2026-12-24).
           onGoBack={back}
         />
       </div>

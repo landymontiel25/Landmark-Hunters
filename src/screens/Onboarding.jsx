@@ -392,10 +392,10 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
     return { celebration: celebrationFor(claimBonus(saving)) };
   };
 
-  // After "How did you hear", or the X on the planner or the check-in: the
-  // flow is done and the map opens, with the Itinerary tab's coach. Records
-  // ONBOARDING_VERSION. Only "Start Your Visit" saves a trip, so an X
-  // before it leaves none.
+  // After "How did you hear", or the X on the check-in or Mapr Pro's
+  // screens: the flow is done and the map opens, with the Itinerary tab's
+  // coach. Records ONBOARDING_VERSION. There's no X before "Start Your
+  // Visit" (owner, 2026-12-24), so every way here has the trip saved.
   const finished = useRef(false);
   const finish = () => {
     if (finished.current) return;
@@ -517,9 +517,11 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
         onCityRequest={(request) => saveCityRequest(user.uid, request)}
         onHeard={(id, text) => (id === 'other' ? saveHeardFrom(user.uid, id, text) : saveHeardFrom(user.uid, id)).catch(() => {})}
         onFinish={finish}
-        // The X on the planner, the check-in and Mapr Pro's screens (and
-        // their "Not now"): onboarding ends for good, the same way as
-        // finishing, and the map opens.
+        // The X on the check-in and Mapr Pro's screens (and their "Not
+        // now"): onboarding ends for good, the same way as finishing, and
+        // the map opens. Never before "Start Your Visit" (owner,
+        // 2026-12-24: onboarding has no X): the pitch and the planner have
+        // no way out but "I already have an account" (sign-in), only Go Back.
         onQuit={finish}
         onProOfferShown={() => markMonetizationOnboardingSeen(user.uid)}
         proProducts={pro.products}

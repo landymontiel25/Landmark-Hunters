@@ -1,5 +1,7 @@
-// The trip builder's X (owner, 2026-12-08): top right on every step, both
-// entry points, a 44 pt target. It quits the builder at once, with no
+// The trip builder's X (owner, 2026-12-08): top right on every step of the
+// Itinerary's planner and on onboarding's check-in (onboarding's planner
+// has none: owner, 2026-12-24, no X before "Start Your Visit"), a 44 pt
+// target. It quits the builder at once, with no
 // confirmation; the host decides where that lands. Shared by the builder's
 // top bar (PlanBuilder.jsx) and onboarding's check-in (TripCheckinStep.jsx),
 // so it's the same button in the same spot. Styles: .pb-close in

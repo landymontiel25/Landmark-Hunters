@@ -109,7 +109,8 @@ const AT_BUDARE = { lat: 25.7601, lng: -80.2101, accuracy: 10 };
 const PAST_BUDARE = { lat: 25.76045, lng: -80.2101, accuracy: 10 };
 
 // The planner is the real flow's steps 2-5; here a stand-in that reports
-// its screens and starts the visit, with the X when given onClose.
+// its screens and starts the visit, with an X if it were given onClose
+// (onboarding never gives it one: owner, 2026-12-24).
 // Opened again with its kept choices (initialState), on the step it was
 // left on, like the real one.
 const PLAN_IDS = ['city', 'categories', 'pick', 'plan'];
@@ -154,22 +155,25 @@ function FakePlanBuilder({ mode, initialCityId, initialState, onStateChange, onS
 // realPlanner: the real PlanBuilder (its tiles, real photos), counted.
 // withWhereAmI: the app's where-am-i row drawn above the page, as App.jsx
 // does, with Budare Bistro as a place someone added.
-async function renderFlow({ user = { uid: 'u', email: 'a@b.co', emailVerified: true, phoneNumber: '+13055550100' }, isGuest = false, firstRunActive = false, profile = {}, isNew, coords = null, itinerary = {}, realPlanner = false, withWhereAmI = false, phoneVerify = false } = {}) {
+async function renderFlow({ user = { uid: 'u', email: 'a@b.co', emailVerified: true, phoneNumber: '+13055550100' }, isGuest = false, firstRunActive = false, profile = {}, isNew, coords = null, itinerary = {}, realPlanner = false, realPitch = false, withWhereAmI = false, phoneVerify = false } = {}) {
   vi.doMock('../lib/featureFlags', async (orig) => ({ ...(await orig()), PHONE_VERIFY_AT_SIGNUP: phoneVerify }));
   authStore.state = { user, isGuest, loading: false, firebaseEnabled: true, startGuest: vi.fn(async () => null), resendVerification: vi.fn(), refreshUser: async () => {} };
   vi.doMock('../lib/AuthContext', () => ({ useAuth: () => authStore.use() }));
   firstRun.active = firstRunActive;
   vi.doMock('../lib/firstLaunch', () => ({ isFirstRunActive: () => firstRun.active, markFirstRunDone: firstRun.markDone }));
-  vi.doMock('../components/OnboardingPitch', () => ({
-    default: ({ onDone, onHaveAccount, initialScreen = 0 }) => (
-      <div>
-        <p>PITCH STEP</p>
-        <p>PITCH SCREEN {initialScreen + 1}</p>
-        <button onClick={onDone}>PITCH NEXT</button>
-        {onHaveAccount && <button onClick={onHaveAccount}>I already have an account</button>}
-      </div>
-    ),
-  }));
+  // realPitch: the real pitch (its three screens, Go Back, the account link).
+  if (realPitch) vi.doUnmock('../components/OnboardingPitch');
+  else
+    vi.doMock('../components/OnboardingPitch', () => ({
+      default: ({ onDone, onHaveAccount, initialScreen = 0 }) => (
+        <div>
+          <p>PITCH STEP</p>
+          <p>PITCH SCREEN {initialScreen + 1}</p>
+          <button onClick={onDone}>PITCH NEXT</button>
+          {onHaveAccount && <button onClick={onHaveAccount}>I already have an account</button>}
+        </div>
+      ),
+    }));
   if (realPlanner) {
     vi.doMock('../components/planBuilder/PlanBuilder', async () => {
       const real = await vi.importActual('../components/planBuilder/PlanBuilder');
@@ -1025,9 +1029,174 @@ describe('Onboarding: resuming and finishing', () => {
   });
 });
 
-describe('Onboarding: the X (owner, 2026-12-08)', () => {
+// No way out before "Start Your Visit" (owner, 2026-12-24: onboarding has
+// no X). The real pitch and the real planner, every screen: no X, no Skip,
+// no "Not now", Escape does nothing, and Go Back still goes to the screen
+// before. The pitch's "I already have an account" stays (it's how a
+// returning user signs in). From the check-in on, the X is still there and
+// still the end (owner, 2026-12-08).
+describe('Onboarding: no X or exit before Start Your Visit (owner, 2026-12-24)', () => {
+  const EXIT = /close|quit|exit|skip|not now/i;
+  const nameOf = (n) => (n.getAttribute('aria-label') || n.textContent || '').trim();
   const x = (el) => el.querySelector('button.pb-close[aria-label="Close"]');
-  // Onboarding ended for good, the same way as finishing, onto the map.
+  const goBack = (el) => [...el.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Go Back');
+  const settle = () => act(() => new Promise((r) => setTimeout(r, 0)));
+  const PLANNER_MOCKS = ['../components/planBuilder/PlanMap', '../lib/landmarkRatings', '../components/LocationAutocomplete', '../components/LandmarkThumb', '../lib/smartSearch'];
+  const startField = { last: null };
+  const giveStart = () => act(async () => startField.last?.onSelect({ primary: 'Home', lat: 39.9526, lng: -75.1652, how: 'tap' }));
+  afterEach(() => {
+    for (const m of PLANNER_MOCKS) vi.doUnmock(m);
+    mounts.planner = 0;
+    mounts.thumb = 0;
+  });
+  // The real pitch and the real planner, with the planner's map, Google
+  // lines and address field stood in.
+  async function renderReal(opts) {
+    vi.doMock('../components/planBuilder/PlanMap', () => ({ default: ({ stops }) => <div className="plan-map">{stops.length} pins</div> }));
+    vi.doMock('../lib/landmarkRatings', () => ({ LOOKUP_DELAY_MS: 0, RATING_PRIORITY: { page: 0, nextPage: 1, normal: 2 }, loadLandmarkRatings: async () => ({ google: null, googleNoRating: true }) }));
+    vi.doMock('../components/LocationAutocomplete', () => ({
+      default: (p) => {
+        startField.last = p;
+        return <input id={p.id} name={p.name} value={p.value} onChange={(e) => p.onChange(e.target.value)} />;
+      },
+    }));
+    const el = await renderFlow({ ...opts, realPlanner: true, realPitch: true });
+    await settle();
+    return el;
+  }
+  const GUEST = { user: { uid: 'g', isAnonymous: true, email: null, emailVerified: false }, isGuest: true, firstRunActive: true, profile: { onboardingSource: 'signup' } };
+  const ACCOUNT = { profile: { onboardingSource: 'signup' }, isNew: true };
+
+  // Nothing on this screen leaves onboarding: no button or link named like
+  // a way out, no X, and Escape leaves the step as it was.
+  async function expectNoExit(el, where) {
+    const exits = [...el.querySelectorAll('button, a, [role="button"]')].filter((n) => EXIT.test(nameOf(n)));
+    expect(exits.map(nameOf), where).toEqual([]);
+    expect(el.querySelector('[aria-label="Close"]'), where).toBeNull();
+    expect(x(el), where).toBeNull();
+    const step = lastStep();
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await settle();
+    expect(lastStep(), `${where}: Escape`).toBe(step);
+    expect(saved.end, where).not.toHaveBeenCalled();
+    expect(el.textContent, where).not.toContain('map page');
+    expect(el.textContent, where).not.toContain('profile page');
+  }
+  const say = (el) => el.querySelector('.mapr-bubble')?.textContent;
+  const pitchNext = (el) => el.querySelector('.onb-pitch button.btn-primary');
+  const pressed = (el) => [...el.querySelectorAll('.pb-cat[aria-pressed="true"]')];
+  const checked = (el) => [...el.querySelectorAll('.pb-pick-check[aria-checked="true"]')];
+  const title = (el) => el.querySelector('.pb-title')?.textContent;
+  // One step forward on the planner, keeping what's already picked.
+  async function plannerForward(el, id) {
+    if (id === 'city') await click([...el.querySelectorAll('.pb-city')].find((b) => b.textContent.includes('Miami')));
+    else if (id === 'categories') {
+      if (!pressed(el).length) await click(el.querySelector('.pb-cat'));
+      await click(el.querySelector('.pb-next'));
+    } else if (id === 'reflect') {
+      if (!checked(el).length) for (const b of [...el.querySelectorAll('.pb-pick-check')].slice(0, 2)) await click(b);
+      await click(el.querySelector('.pb-next'));
+    }
+    await settle();
+  }
+
+  it('a guest: every pitch screen and planner screen has no way out, and Go Back still goes to the screen before', async () => {
+    const { PITCH_SCREENS } = await import('../components/onboardingPitchScreens');
+    const el = await renderReal(GUEST);
+    // The pitch's three screens.
+    for (let i = 0; i < PITCH_SCREENS.length; i += 1) {
+      expect(say(el)).toBe(PITCH_SCREENS[i].say);
+      await expectNoExit(el, `pitch screen ${i + 1}`);
+      if (i === 0) {
+        // Kept on purpose: the only way a returning user signs in.
+        expect(button(el, 'I already have an account')).toBeTruthy();
+        expect(goBack(el)).toBeUndefined();
+      } else {
+        expect(button(el, 'I already have an account')).toBeFalsy();
+        await click(goBack(el));
+        expect(say(el), `Go Back from pitch screen ${i + 1}`).toBe(PITCH_SCREENS[i - 1].say);
+        await click(pitchNext(el));
+        expect(say(el)).toBe(PITCH_SCREENS[i].say);
+      }
+      await click(pitchNext(el));
+      await settle();
+    }
+    // The planner's four screens.
+    const plan = [
+      ['city', 'Where are you going?'],
+      ['categories', 'What do you want to explore in Miami?'],
+      ['reflect', null],
+      ['route', 'Your First Trip'],
+    ];
+    for (let i = 0; i < plan.length; i += 1) {
+      const [id, heading] = plan[i];
+      expect(lastStep(), `on ${id}`).toBe(id);
+      if (heading) expect(title(el)).toBe(heading);
+      await expectNoExit(el, id);
+      expect(goBack(el), `Go Back on ${id}`).toBeTruthy();
+      await click(goBack(el));
+      await settle();
+      if (i === 0) {
+        // Back to the pitch's last screen, then on again.
+        expect(lastStep()).toBe('intro');
+        expect(say(el)).toBe(PITCH_SCREENS[PITCH_SCREENS.length - 1].say);
+        await click(pitchNext(el));
+        await settle();
+      } else {
+        expect(lastStep(), `Go Back from ${id}`).toBe(plan[i - 1][0]);
+        await plannerForward(el, plan[i - 1][0]);
+      }
+      expect(lastStep(), `forward again to ${id}`).toBe(id);
+      if (i < plan.length - 1) await plannerForward(el, id);
+    }
+    // "Start Your Visit": from the check-in on, the X is back (kept).
+    await giveStart();
+    await click(button(el, 'Start Your Visit'));
+    await settle();
+    expect(lastStep()).toBe('checkin');
+    expect(el.querySelector('.oof > .oof-top button.pb-close[aria-label="Close"]')).not.toBeNull();
+    expect(saved.end).not.toHaveBeenCalled();
+  });
+
+  it('an account: no way out on the pitch or the planner either, and no account link', async () => {
+    const el = await renderReal(ACCOUNT);
+    for (let i = 0; i < 3; i += 1) {
+      await expectNoExit(el, `pitch screen ${i + 1}`);
+      expect(button(el, 'I already have an account')).toBeFalsy();
+      await click(pitchNext(el));
+      await settle();
+    }
+    for (const id of ['city', 'categories', 'reflect']) {
+      expect(lastStep()).toBe(id);
+      await expectNoExit(el, id);
+      await plannerForward(el, id);
+    }
+    expect(lastStep()).toBe('route');
+    await expectNoExit(el, 'route');
+  });
+
+  it('the planner is never handed an onClose', async () => {
+    const el = await renderFlow(ACCOUNT);
+    await click(button(el, 'PITCH NEXT'));
+    for (const b of [null, 'PLAN categories', 'PLAN pick', 'PLAN plan']) {
+      if (b) await click(button(el, b));
+      expect(el.textContent).toContain('PLANNER mode:onboarding');
+      // The stand-in draws an X whenever it's given onClose.
+      expect(x(el)).toBeNull();
+    }
+  });
+
+  it('"Verify your number" before the pitch has no way out either', async () => {
+    const el = await renderFlow({ user: { uid: 'u', email: 'new@user.co', emailVerified: false, isAnonymous: false, phoneNumber: null }, profile: { onboardingSource: 'signup' }, isNew: true, phoneVerify: true });
+    expect(el.textContent).toContain(PHONE_TITLE);
+    const exits = [...el.querySelectorAll('button, a, [role="button"]')].filter((n) => EXIT.test(nameOf(n)));
+    expect(exits.map(nameOf)).toEqual([]);
+    expect(el.querySelector('[aria-label="Close"]')).toBeNull();
+  });
+
+  // Kept (owner, 2026-12-08): the check-in's X ends onboarding onto the map.
   const expectQuitToMap = (el, uid = 'u') => {
     expect(saved.end).toHaveBeenCalledTimes(1);
     expect(saved.end).toHaveBeenCalledWith(uid, { complete: true, isNew: true });
@@ -1037,48 +1206,11 @@ describe('Onboarding: the X (owner, 2026-12-08)', () => {
     expect(document.body.classList.contains('onboarding-open')).toBe(false);
   };
 
-  it('shows on every planner screen and the check-in, none on the pitch', async () => {
-    const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
-    expect(x(el)).toBeNull();
-    await click(button(el, 'PITCH NEXT'));
-    expect(lastStep()).toBe('city');
-    expect(x(el)).not.toBeNull();
-    for (const [screen, step] of [['categories', 'categories'], ['pick', 'reflect'], ['plan', 'route']]) {
-      await click(button(el, `PLAN ${screen}`));
-      expect(lastStep()).toBe(step);
-      expect(x(el)).not.toBeNull();
-    }
-    await click(button(el, 'Start Your Visit'));
-    expect(el.textContent).toContain('Your first check-in');
-    // The real check-in step's X, in its own top row.
-    expect(el.querySelector('.oof > .oof-top button.pb-close')).toBe(x(el));
-    expect(saved.end).not.toHaveBeenCalled();
-  });
-
-  for (const [screen, before] of [
-    ['city', []],
-    ['categories', ['PLAN categories']],
-    ['pick', ['PLAN categories', 'PLAN pick']],
-    ['plan', ['PLAN categories', 'PLAN pick', 'PLAN plan']],
-  ]) {
-    it(`on ${screen}: one tap ends onboarding and lands on the map, with no trip saved`, async () => {
-      const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
-      await click(button(el, 'PITCH NEXT'));
-      for (const b of before) await click(button(el, b));
-      await click(x(el));
-      expectQuitToMap(el);
-      // Only "Start Your Visit" saves a trip.
-      expect(tripActions.setRegionSelection).not.toHaveBeenCalled();
-      expect(tripActions.renameItinerary).not.toHaveBeenCalled();
-      expect(saved.categories).not.toHaveBeenCalled();
-      expect(saved.progress.mock.calls.some(([, p]) => p.trip)).toBe(false);
-    });
-  }
-
-  it('on the check-in: ends onboarding onto the map; the trip already started stays saved', async () => {
-    const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
+  it('on the check-in: the X ends onboarding onto the map; the trip already started stays saved', async () => {
+    const el = await renderFlow(ACCOUNT);
     await toCheckin(el);
     expect(tripActions.setRegionSelection).toHaveBeenCalledTimes(1);
+    expect(el.querySelector('.oof > .oof-top button.pb-close')).toBe(x(el));
     await click(x(el));
     expectQuitToMap(el);
     expect(tripActions.setRegionSelection).toHaveBeenCalledTimes(1);
@@ -1099,9 +1231,9 @@ describe('Onboarding: the X (owner, 2026-12-08)', () => {
           }, [active]),
       };
     });
-    const el = await renderFlow({ profile: { onboardingSource: 'signup' }, isNew: true });
+    const el = await renderFlow(ACCOUNT);
     expect(events).toEqual(['hide']);
-    await click(button(el, 'PITCH NEXT'));
+    await toCheckin(el);
     expect(events).toEqual(['hide']);
     await click(x(el));
     expectQuitToMap(el);
@@ -1109,9 +1241,9 @@ describe('Onboarding: the X (owner, 2026-12-08)', () => {
     vi.doUnmock('../lib/statusBarHold');
   });
 
-  it('a guest quitting ends the first run too', async () => {
-    const el = await renderFlow({ user: { uid: 'g', isAnonymous: true, email: null, emailVerified: false }, isGuest: true, firstRunActive: true, profile: { onboardingSource: 'signup' } });
-    await click(button(el, 'PITCH NEXT'));
+  it('a guest quitting from the check-in ends the first run too', async () => {
+    const el = await renderFlow(GUEST);
+    await toCheckin(el);
     await click(x(el));
     expectQuitToMap(el, 'g');
     expect(firstRun.markDone).toHaveBeenCalled();
