@@ -24,7 +24,7 @@ function validQuestion(q) {
 }
 
 // A quiz shows only when it is whole: exactly ten valid questions. A broken
-// one hides its landmark's trivia icon instead of breaking the screen.
+// one hides its landmark's Take quiz button instead of breaking the screen.
 export function validTriviaQuiz(questions) {
   return Array.isArray(questions) && questions.length === TRIVIA_QUESTION_COUNT && questions.every(validQuestion);
 }

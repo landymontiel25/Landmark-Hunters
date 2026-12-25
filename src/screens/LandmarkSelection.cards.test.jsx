@@ -19,6 +19,7 @@ afterEach(() => {
   el?.remove();
   vi.doUnmock('../components/ratings/RatingsCardLine');
   vi.doUnmock('../components/ratings/GoogleAttribution');
+  vi.doUnmock('../lib/landmarkQuizApi.js');
   vi.resetModules();
 });
 
@@ -28,7 +29,7 @@ const toggleLandmark = vi.fn();
 // What the list asked usePageRatings for, newest last: { current, next, enabled, opts }.
 const pageCalls = [];
 
-async function renderIt({ props = {}, ratings = {}, realCardLine = false, signedOut = false, authLoading = false, pageAnswer = null, topReady = true } = {}) {
+async function renderIt({ props = {}, ratings = {}, realCardLine = false, signedOut = false, authLoading = false, pageAnswer = null, topReady = true, claimedMap = {}, checkingIn = null } = {}) {
   const user = signedOut ? null : { uid: 'me', email: 'me@x.com' };
   // A test that renders more than once unmounts the list before, or its
   // timers would re-render it into this one's pageCalls.
@@ -54,7 +55,7 @@ async function renderIt({ props = {}, ratings = {}, realCardLine = false, signed
   // Layout only: the GPS gate is tested in checkinRules.test.js.
   vi.doMock('../lib/checkinRules', async (orig) => ({ ...(await orig()), checkinBlockReason: () => null }));
   vi.doMock('../lib/useCheckIn', () => ({
-    useCheckIn: () => ({ user, firebaseEnabled: true, claimedMap: {}, checkingIn: null, checkIn }),
+    useCheckIn: () => ({ user, firebaseEnabled: true, claimedMap, checkingIn, checkIn }),
   }));
   vi.doMock('../lib/AuthContext', () => ({ useAuth: () => ({ user, firebaseEnabled: true, loading: authLoading }) }));
   vi.doMock('../lib/RatingsContext', () => ({ useRatings: () => ({ ratings, myReviews: {}, reload: () => Promise.resolve() }) }));
@@ -81,6 +82,7 @@ async function renderIt({ props = {}, ratings = {}, realCardLine = false, signed
   }
   vi.doMock('../components/SaveLandmarkButton', () => ({ default: () => <button type="button" className="share-icon-btn" aria-label="Save" /> }));
   vi.doMock('../lib/customLandmarks', () => ({ getCustomLandmarks: () => Promise.resolve([]) }));
+  vi.doMock('../lib/landmarkQuizApi.js', () => ({ fetchLandmarkQuizBest: () => Promise.resolve(null), submitLandmarkQuiz: vi.fn() }));
   const { default: LandmarkSelection } = await import('./LandmarkSelection.jsx');
   el = document.createElement('div');
   document.body.appendChild(el);
@@ -409,5 +411,149 @@ describe('Landmarks tab', () => {
       expect(opts.lookup(ALL_LANDMARKS.find((l) => l.regionId === 'villanova'))).toBe(false);
     }, 60000);
   });
-});
+  // Owner, 2026-12-24: Check in left of Rate, Take quiz right under it, both
+  // gold, both stopping their click; no question-mark quiz icon anywhere.
+  describe('Check in and Take quiz on the card', () => {
+    const search = async (text) => {
+      const input = el.querySelector('input[name="landmark-search"]');
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, text);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      await act(async () => new Promise((r) => setTimeout(r, 600)));
+    };
+    const cardNamed = (name) => [...el.querySelectorAll('.landmark-row')].find((r) => r.querySelector('h4').textContent.endsWith(name));
+    const precedes = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    // The old TriviaIcon's speech-bubble path.
+    const OLD_ICON = 'M12 3.5c4.7 0 8.5 3.2 8.5 7.3';
 
+    it('a quiz landmark: Check in before Rate, Take quiz right after Check in', async () => {
+      await renderIt();
+      await search('Wynwood Walls');
+      const card = cardNamed('Wynwood Walls');
+      expect(card).toBeTruthy();
+      const row = card.querySelector('.lr-rate-row');
+      const col = row.querySelector('.lr-gold-col');
+      const [checkin, quiz] = col.children;
+      expect(checkin.textContent).toBe('Check in');
+      expect(checkin.classList.contains('checkin-btn')).toBe(true);
+      expect(quiz.textContent).toBe('Take quiz');
+      expect(quiz.getAttribute('aria-label')).toBe('Take quiz for Wynwood Walls');
+      expect(quiz.getAttribute('aria-haspopup')).toBe('dialog');
+      expect(checkin.nextElementSibling).toBe(quiz);
+      expect(precedes(checkin, row.querySelector('.quick-rate-btn'))).toBe(true);
+      expect(precedes(quiz, row.querySelector('.quick-rate-btn'))).toBe(true);
+      expect(row.firstElementChild).toBe(col);
+      expect(card.innerHTML).not.toContain(OLD_ICON);
+      expect(card.querySelector('.lm-card-trivia')).toBeNull();
+    }, 60000);
+
+    it('a landmark with no quiz: Check in, and no Take quiz', async () => {
+      const { hasTriviaQuiz } = await import('../data/landmarkQuiz/index.js');
+      await renderIt();
+      const card = [...el.querySelectorAll('.landmark-row')].find((r) => !r.querySelector('.take-quiz-btn'));
+      expect(card).toBeTruthy();
+      const name = card.querySelector('h4').textContent;
+      const col = card.querySelector('.lr-rate-row .lr-gold-col');
+      expect([...col.children].map((b) => b.textContent)).toEqual(['Check in']);
+      expect(precedes(col, card.querySelector('.lr-rate-row .quick-rate-btn'))).toBe(true);
+      const { ALL_LANDMARKS } = await import('../data/regions');
+      const l = ALL_LANDMARKS.find((x) => name.endsWith(x.name));
+      expect(hasTriviaQuiz(l.id)).toBe(false);
+    }, 60000);
+
+    it("pressing Check in calls the row's check-in with that landmark and doesn't open the page or the trip", async () => {
+      checkIn.mockClear();
+      toggleLandmark.mockClear();
+      await renderIt();
+      const card = el.querySelector('.landmark-row');
+      const name = card.querySelector('h4').textContent;
+      const btn = card.querySelector('.lr-gold-col .checkin-btn');
+      expect(btn.disabled).toBe(false);
+      await act(async () => btn.click());
+      expect(checkIn).toHaveBeenCalledTimes(1);
+      expect(name.endsWith(checkIn.mock.calls[0][0].name)).toBe(true);
+      expect(toggleLandmark).not.toHaveBeenCalled();
+      // Still on the list: the place's page didn't open.
+      expect(el.querySelector('.screen-title').textContent).toBe('Landmarks');
+      expect(el.querySelectorAll('.landmark-row').length).toBeGreaterThan(0);
+    }, 60000);
+
+    it('signed out, Check in says so and stays off', async () => {
+      checkIn.mockClear();
+      await renderIt({ signedOut: true });
+      const btn = el.querySelector('.landmark-row .lr-gold-col .checkin-btn');
+      expect(btn.textContent).toBe('Sign in to Check In');
+      expect(btn.disabled).toBe(true);
+    }, 60000);
+
+    // The first card's landmark, found by its name.
+    const firstCardLandmark = async () => {
+      const { ALL_LANDMARKS } = await import('../data/regions');
+      const name = el.querySelector('.landmark-row h4').textContent;
+      return ALL_LANDMARKS.filter((x) => name.endsWith(x.name)).sort((a, b) => b.name.length - a.name.length)[0];
+    };
+
+    it('while that place is checking in, Check in says "Checking in…" and stays off', async () => {
+      await renderIt();
+      const l = await firstCardLandmark();
+      vi.resetModules();
+      await renderIt({ checkingIn: l.id });
+      const card = el.querySelector('.landmark-row');
+      expect(card.querySelector('h4').textContent.endsWith(l.name)).toBe(true);
+      const btn = card.querySelector('.lr-gold-col .checkin-btn');
+      expect(btn.textContent).toContain('Checking in…');
+      expect(btn.disabled).toBe(true);
+      expect(btn.getAttribute('aria-busy')).toBe('true');
+      // Only that card: the next one still reads Check in.
+      expect(el.querySelectorAll('.landmark-row')[1].querySelector('.lr-gold-col .checkin-btn').textContent).toBe('Check in');
+    }, 60000);
+
+    it('already checked in there: "Check in again", still tappable, Rate still right of it', async () => {
+      checkIn.mockClear();
+      await renderIt();
+      const l = await firstCardLandmark();
+      vi.resetModules();
+      await renderIt({ claimedMap: { [l.id]: true } });
+      const card = el.querySelector('.landmark-row');
+      const btn = card.querySelector('.lr-gold-col .checkin-btn');
+      expect(btn.textContent).toBe('Check in again');
+      expect(btn.disabled).toBe(false);
+      const rest = card.querySelector('.lr-rate-row .lr-rate-rest');
+      expect(btn.closest('.lr-gold-col').nextElementSibling).toBe(rest);
+      expect(rest.firstElementChild.classList.contains('quick-rate-btn')).toBe(true);
+      await act(async () => btn.click());
+      expect(checkIn).toHaveBeenCalledWith(expect.objectContaining({ id: l.id }));
+    }, 60000);
+
+    it('pressing Take quiz opens the quiz dialog, not the page', async () => {
+      toggleLandmark.mockClear();
+      await renderIt();
+      await search('Wynwood Walls');
+      const quiz = cardNamed('Wynwood Walls').querySelector('.take-quiz-btn');
+      await act(async () => quiz.click());
+      expect(document.querySelector('[role="dialog"][aria-label="Wynwood Walls trivia"]')).toBeTruthy();
+      expect(toggleLandmark).not.toHaveBeenCalled();
+      expect(el.querySelector('.screen-title').textContent).toBe('Landmarks');
+    }, 60000);
+
+    it('no element renders the old question-mark trivia icon', async () => {
+      await renderIt();
+      expect(document.body.innerHTML).not.toContain(OLD_ICON);
+      await search('Wynwood Walls');
+      expect(document.body.innerHTML).not.toContain(OLD_ICON);
+      expect(document.querySelector('[title="Trivia"]')).toBeNull();
+      expect(document.querySelector('[aria-label^="Play trivia for"]')).toBeNull();
+    }, 60000);
+
+    it("no component in the app draws a question-mark quiz icon (TriviaIcon's or city trivia's)", () => {
+      const sources = import.meta.glob(['../**/*.jsx', '!../**/*.test.jsx'], { query: '?raw', import: 'default', eager: true });
+      expect(Object.keys(sources).length).toBeGreaterThan(50);
+      for (const [file, src] of Object.entries(sources)) {
+        expect(src, file).not.toContain(OLD_ICON);
+        expect(src, file).not.toContain('M9.6 9.4a2.5 2.5 0 0 1 4.8.9');
+        expect(src, file).not.toMatch(/\bTriviaIcon\b|\u2753|\u2754/);
+      }
+    });
+  });
+});

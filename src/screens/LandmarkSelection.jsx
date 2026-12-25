@@ -355,43 +355,62 @@ const LandmarkRow = memo(function LandmarkRow({
         {/* What it is, right above the ratings (the Abacos, owner 2026-11-16). */}
         {l.whatItIs && <p className="lr-desc">{l.whatItIs}</p>}
         <div className="lr-meta lr-rate-row">
-          <QuickRateButton landmark={l} />
-          {/* Beside your "Rated" (a tier rating), only when the server
-              marked your review a verified visit (verifiedVisit === true). */}
-          {user && myReview?.ratingTier && <VerifiedVisitBadge review={myReview} />}
-          {/* Info, in the space between Rate and the + (owner, 2026-11-18;
-              the word, styled like Rate, 2026-11-19): opens the place's
-              full page. */}
-          <button
-            type="button"
-            className="btn btn-ghost btn-tight lm-card-info"
-            aria-label={`Info for ${l.name}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              openPage(e);
-            }}
-          >
-            Info
-          </button>
-          {/* Trivia, on the card itself beside Info (not behind "..."):
-              only places with a quiz show it. Its click stops here, so it
-              never opens the page or toggles the trip. */}
-          <LandmarkQuizButton landmark={l} regionId={l.regionId} className="share-icon-btn lm-card-trivia" />
-          {/* Every card, signed in or out (owner, 2026-12-08): Google's rating
-              with its review count (signed in; the list looks it up), a
-              placeholder while it's on its way, or nothing when Google has
-              none (2026-12-14); signed out, "Sign in to see Google reviews". The Landmark
-              Hunters average shows beside it either way. While a saved
-              sign-in is still being restored, the placeholder shows, not
-              the sign-in text. */}
-          <RatingsCardLine
-            landmark={l}
-            community={community}
-            pending={ratingsPending || (!user && authRestoring)}
-            preloaded={ratingSources}
-            fetchOwn={false}
-            signedOut={!user && !authRestoring}
-          />
+          {/* Check in left of Rate, Take quiz right under it, both gold
+              (owner, 2026-12-24). Check in is the real check-in, the same
+              CheckInButton and props as the "..." menu's. Clicks stop here,
+              so neither opens the page or toggles the trip. Take quiz shows
+              only for a place with a quiz; an empty column hides (CSS). */}
+          <div className="lr-gold-col" onClick={(e) => e.stopPropagation()}>
+            <CheckInButton
+              landmark={l}
+              user={user}
+              firebaseEnabled={firebaseEnabled}
+              claimedMap={claimedMap}
+              checkingIn={checkingIn}
+              onCheckIn={onCheckIn}
+              className="btn-tight lr-gold-btn"
+              plain
+            />
+            <LandmarkQuizButton landmark={l} regionId={l.regionId} className="lr-gold-btn" />
+          </div>
+          {/* Rate, Info and the ratings: one wrapping group to the right of
+              the gold column, so Rate stays level with Check in and never
+              drops under it on a narrow phone (owner, 2026-12-24). */}
+          <div className="lr-rate-rest">
+            <QuickRateButton landmark={l} />
+            {/* Beside your "Rated" (a tier rating), only when the server
+                marked your review a verified visit (verifiedVisit === true). */}
+            {user && myReview?.ratingTier && <VerifiedVisitBadge review={myReview} />}
+            {/* Info, in the space between Rate and the + (owner, 2026-11-18;
+                the word, styled like Rate, 2026-11-19): opens the place's
+                full page. */}
+            <button
+              type="button"
+              className="btn btn-ghost btn-tight lm-card-info"
+              aria-label={`Info for ${l.name}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                openPage(e);
+              }}
+            >
+              Info
+            </button>
+            {/* Every card, signed in or out (owner, 2026-12-08): Google's rating
+                with its review count (signed in; the list looks it up), a
+                placeholder while it's on its way, or nothing when Google has
+                none (2026-12-14); signed out, "Sign in to see Google reviews". The Landmark
+                Hunters average shows beside it either way. While a saved
+                sign-in is still being restored, the placeholder shows, not
+                the sign-in text. */}
+            <RatingsCardLine
+              landmark={l}
+              community={community}
+              pending={ratingsPending || (!user && authRestoring)}
+              preloaded={ratingSources}
+              fetchOwn={false}
+              signedOut={!user && !authRestoring}
+            />
+          </div>
         </div>
       </div>
       {/* The "..." on the right of the row: save and share. */}
