@@ -4,6 +4,7 @@ import { useAuth } from '../lib/AuthContext';
 import { getTriviaQuiz } from '../data/landmarkQuiz/index.js';
 import { LANDMARK_QUIZ_PAID_RUNS, scoreAnswers, TRIVIA_MAX_POINTS, TRIVIA_POINTS } from '../lib/landmarkQuizScoring.js';
 import { fetchLandmarkQuizBest, submitLandmarkQuiz } from '../lib/landmarkQuizApi.js';
+import { APP_CHECK_FAILED } from '../lib/friendlyError';
 import { getUserStats } from '../lib/leaderboard';
 import { photoFromPlace } from '../lib/photoFrom';
 import LandmarkThumb from './LandmarkThumb';
@@ -85,6 +86,9 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
   const [done, setDone] = useState(false);
   // idle | saving | saved | error | signedOut
   const [save, setSave] = useState('idle');
+  // What the error line says: the security check's own words when App
+  // Check failed (never "Sign in"), else null for "Couldn't save your score."
+  const [saveError, setSaveError] = useState(null);
   const [result, setResult] = useState(null);
   const [best, setBest] = useState(null);
   // Paid completions left on this quiz (0-3), from your record and then the
@@ -173,8 +177,9 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
             }
           );
         },
-        () => {
+        (err) => {
           if (run !== runRef.current) return;
+          setSaveError(err?.code === APP_CHECK_FAILED ? err.userMessage : null);
           setSave('error');
         }
       );
@@ -358,7 +363,7 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
     } else if (save === 'error') {
       pointsLine = (
         <div className="lq-points-line lq-save-error">
-          <p>Couldn't save your score.</p>
+          <p>{saveError || "Couldn't save your score."}</p>
           <button type="button" className="lq-btn" onClick={() => submit(answers)}>
             Try again
           </button>

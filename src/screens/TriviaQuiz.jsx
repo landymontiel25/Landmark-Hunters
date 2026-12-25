@@ -5,6 +5,7 @@ import { useAuth } from '../lib/AuthContext';
 import { goBack } from '../lib/goBack';
 import { canPlayCityTrivia, loadCityTrivia } from '../lib/triviaQuestions';
 import { fetchTriviaProgress, startTriviaRound, submitTriviaAnswer } from '../lib/triviaApi';
+import { APP_CHECK_FAILED } from '../lib/friendlyError';
 import { TRIVIA_MAX_POINTS } from '../lib/landmarkQuizScoring';
 import { closeSoloToday } from '../lib/soloStreaks';
 import { getUserStats } from '../lib/leaderboard';
@@ -113,6 +114,9 @@ function TriviaQuizScreen() {
   const [round, setRound] = useState(null);
   const [pending, setPending] = useState(null);
   const [error, setError] = useState('');
+  // When the security check failed (App Check, never a sign-in): what Try
+  // again repeats, { set } for a start or { choice } for an answer.
+  const [retry, setRetry] = useState(null);
   const [startingSet, setStartingSet] = useState(null);
   // Total points after the slot completed: null while loading, 'error'.
   const [totalPoints, setTotalPoints] = useState(null);
@@ -225,6 +229,7 @@ function TriviaQuizScreen() {
 
   async function start(set) {
     setError('');
+    setRetry(null);
     setStartingSet(set);
     setPhase('starting');
     setTotalPoints(null);
@@ -237,6 +242,7 @@ function TriviaQuizScreen() {
       setPhase('question');
     } catch (e) {
       setError(e.userMessage || "Couldn't start the quiz. Try again.");
+      setRetry(e.code === APP_CHECK_FAILED ? { set } : null);
       setPhase('picker');
     } finally {
       setStartingSet(null);
@@ -248,6 +254,7 @@ function TriviaQuizScreen() {
   const answer = async (choice) => {
     if (!question || result || pending !== null) return;
     setError('');
+    setRetry(null);
     setPending(choice);
     try {
       const r = await submitTriviaAnswer({ cityId: city.cityId, roundId: round.roundId, qid: question.id, choice });
@@ -271,6 +278,7 @@ function TriviaQuizScreen() {
       }
     } catch (e) {
       setError(e.userMessage || "Couldn't check your answer. Try again.");
+      setRetry(e.code === APP_CHECK_FAILED ? { choice } : null);
       if (e.reason === 'already' || e.reason === 'no-round') setRound((cur) => (cur ? { ...cur, stuck: true } : cur));
     } finally {
       setPending(null);
@@ -366,6 +374,11 @@ function TriviaQuizScreen() {
                   <p className="tq-error" role="alert">
                     {error}
                   </p>
+                )}
+                {error && retry?.choice != null && (
+                  <button type="button" className="lq-btn" onClick={() => answer(retry.choice)}>
+                    Try again
+                  </button>
                 )}
               </div>
               <div className="lq-next-slot">
@@ -470,6 +483,11 @@ function TriviaQuizScreen() {
           <p className="tq-error" role="alert">
             {error}
           </p>
+        )}
+        {error && retry?.set && (
+          <button type="button" className="lq-btn" disabled={phase === 'starting'} onClick={() => start(retry.set)}>
+            Try again
+          </button>
         )}
         <ul className="tq-slots" role="list" aria-label="Quizzes">
           {Array.from({ length: slots }, (_, i) => i + 1).map((n) => {

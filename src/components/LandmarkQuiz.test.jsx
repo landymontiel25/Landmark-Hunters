@@ -355,6 +355,23 @@ describe('LandmarkQuiz', () => {
     expect(stat('Points earned')).toBe('+60');
   });
 
+  it('a failed security check says so (never "Sign in") and Try again resubmits', async () => {
+    const msg = "We couldn't confirm this device is safe to play right now. Try again in a minute, or reload the app.";
+    submitLandmarkQuiz
+      .mockRejectedValueOnce(Object.assign(new Error(msg), { status: 401, code: 'app-check-failed', userMessage: msg }))
+      .mockResolvedValueOnce({ score: 100, best: 100, delta: 60 });
+    render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
+    playThrough(RIGHT);
+    await flush();
+    expect(getByText(msg)).toBeTruthy();
+    expect(queryByText("Couldn't save your score.")).toBeNull();
+    expect(queryByText(/sign in/i)).toBeNull();
+    click(buttonNamed('Try again'));
+    expect(submitLandmarkQuiz).toHaveBeenCalledTimes(2);
+    await flush();
+    expect(stat('Points earned')).toBe('+60');
+  });
+
   it('best score: unknown says nothing, a failed first save says not saved yet, a saved run counts', async () => {
     fetchLandmarkQuizBest.mockReturnValue(new Promise(() => {}));
     let reject;
