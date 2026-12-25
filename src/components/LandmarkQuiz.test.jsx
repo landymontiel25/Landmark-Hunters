@@ -173,7 +173,33 @@ describe('LandmarkQuiz', () => {
   it('shows no photo box when the landmark has no photo', () => {
     render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
     expect(document.querySelector('.lq-photo')).toBeNull();
-    expect(document.querySelector('.lq img')).toBeNull();
+    // The only pictures are the logo's, never a blank photo box.
+    expect(document.querySelector('.lq-body img')).toBeNull();
+  });
+
+  // The Landmark Hunters logo, centered at the top of every question and the
+  // summary (owner, 2026-12-24): the onboarding wordmark, with its dark twin.
+  it('shows the Landmark Hunters logo on every question and on the summary', () => {
+    submitLandmarkQuiz.mockReturnValue(new Promise(() => {}));
+    render(<LandmarkQuiz landmark={LANDMARK} regionId="miami" onClose={() => {}} />);
+    const logo = () => {
+      const head = document.querySelector('.lq-head');
+      const img = [...head.querySelectorAll('img')].find((el) => el.getAttribute('alt') === 'Landmark Hunters');
+      expect(img).toBeTruthy();
+      expect(img.getAttribute('src')).toBe('/brand/landmark-hunters-logo.png');
+      expect(head.querySelector('img.lq-logo-dark').getAttribute('src')).toBe('/brand/landmark-hunters-logo-dark.png');
+      // Between the close button and the points.
+      const close = buttonNamed('Close trivia');
+      expect(close.compareDocumentPosition(img) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    };
+    for (let i = 0; i < 10; i += 1) {
+      expect(getByText(`Question ${i + 1} of 10`)).toBeTruthy();
+      logo();
+      click(choiceButtons()[RIGHT[i]]);
+      click(nextButton());
+    }
+    expect(getByText('You scored 100 of 100')).toBeTruthy();
+    logo();
   });
 
   it('the summary shows Points earned from the server and Total points read after the save', async () => {
