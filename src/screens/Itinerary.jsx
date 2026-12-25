@@ -66,6 +66,7 @@ import SavedForLater from '../components/SavedForLater';
 import CityGuides from '../components/CityGuides';
 import CityTriviaEntry from '../components/CityTriviaEntry';
 import QuizHub from '../components/QuizHub';
+import { stopLandmarkId } from '../lib/quizHub';
 import { showsCityTrivia } from '../lib/triviaQuestions';
 import { guidesFor } from '../data/cityGuides';
 import RecentSearches, { useFocusWithin } from '../components/RecentSearches';
@@ -1651,9 +1652,9 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           ))}
         </div>
 
-        {/* The quizzes for this trip's landmarks; nothing when none has one
-            (owner, 2026-12-24). */}
-        <QuizHub landmarkIds={selectedLandmarks.map((l) => l.id)} />
+        {/* The quizzes for this trip's landmarks, cross-city catalog places by
+            their landmarkId; nothing when none has one (owner, 2026-12-24). */}
+        <QuizHub landmarkIds={[...selectedLandmarks, ...orderedRoute].map(stopLandmarkId)} />
 
         <button type="button" className="btn btn-ghost btn-block" onClick={() => navigate('/')}>
           Start Checking In on the Map

@@ -247,10 +247,23 @@ describe('StopCard Take quiz under Directions', () => {
     expect(kids).toHaveLength(2);
     expect(kids[0].textContent).toBe('Directions');
     expect(kids[1]).toBe(quizButton(el));
-    expect(kids[1].getAttribute('aria-label')).toMatch(/Venetian Pool/);
+    expect(kids[1].textContent).toBe('Take quiz');
+    expect(kids[1].getAttribute('aria-label')).toBe('Take quiz for Venetian Pool');
     await act(async () => kids[1].click());
     expect(document.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toMatch(/Venetian Pool/);
     expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it("a catalog place saved into another city's trip quizzes by its landmarkId", async () => {
+    const { el } = await render({ ...QUIZ_STOP, id: 'lm:miami:venetian-pool', landmarkId: 'venetian-pool', external: true, fromRegion: 'miami' });
+    expect(quizButton(el).textContent).toBe('Take quiz');
+    await act(async () => quizButton(el).click());
+    expect(document.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toMatch(/Venetian Pool/);
+  });
+
+  it('a web place with no catalog landmark has no Take quiz', async () => {
+    const { el } = await render({ ...QUIZ_STOP, id: 'venetian-pool', external: true });
+    expect(quizButton(el)).toBeNull();
   });
 
   it('renders nothing extra for a place with no quiz', async () => {

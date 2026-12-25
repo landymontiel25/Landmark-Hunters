@@ -11,6 +11,12 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 vi.mock('../lib/landmarkQuizApi.js', () => ({ submitLandmarkQuiz: vi.fn(), fetchLandmarkQuizBest: vi.fn(async () => null) }));
 vi.mock('../lib/AuthContext', () => ({ useAuth: () => ({ user: null, isGuest: false, firebaseEnabled: false }) }));
 vi.mock('../lib/leaderboard', () => ({ getUserStats: vi.fn(async () => null) }));
+// A quiz whose landmark the catalog doesn't know (hide one) gets no row.
+const hidden = vi.hoisted(() => new Set());
+vi.mock('../data/regions', async (orig) => {
+  const real = await orig();
+  return { ...real, getLandmark: (r, id) => (hidden.has(id) ? null : real.getLandmark(r, id)) };
+});
 // No photo lookups in a list test.
 vi.mock('./LandmarkThumb', () => ({ default: ({ landmark }) => <span className="thumb-stub" data-id={landmark.id} /> }));
 
@@ -99,5 +105,17 @@ describe('QuizHub', () => {
 
     const empty = await render({ landmarkIds: [] });
     expect(empty.innerHTML).toBe('');
+  });
+});
+
+describe('QuizHub catalog check', () => {
+  afterEach(() => hidden.clear());
+
+  it('drops a quiz whose landmark is missing from the catalog', async () => {
+    hidden.add('venetian-pool');
+    const el = await render();
+    await act(async () => button(el, 'Show all').click());
+    expect(rows(el)).toHaveLength(TRIVIA_LANDMARK_IDS.length - 1);
+    expect(names(el)).not.toContain('Venetian Pool');
   });
 });

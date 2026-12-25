@@ -3,18 +3,20 @@
 // with its region and where it is. Built from the quiz data, so a new quiz
 // shows up on its own.
 import { REGION_QUIZZES, TRIVIA_LANDMARK_IDS } from '../data/landmarkQuiz/index.js';
+import { buildTriviaRegionIndex } from '../data/landmarkQuiz/build.js';
 import { getLandmark, getRegion } from '../data/regions';
 
-// The region whose quiz file holds each id (the first file wins, as in
-// buildTriviaIndex).
-const QUIZ_REGION = new Map();
-for (const [regionId, file] of Object.entries(REGION_QUIZZES)) {
-  for (const id of Object.keys(file || {})) if (!QUIZ_REGION.has(id)) QUIZ_REGION.set(id, regionId);
-}
+// The region whose quiz file holds each id, the same merge the server
+// grades by (buildTriviaRegionIndex: the first valid quiz wins).
+const QUIZ_REGION = new Map(Object.entries(buildTriviaRegionIndex(Object.entries(REGION_QUIZZES)).regions));
 
 // The region a quizzed landmark belongs to, for a stop that doesn't carry
 // its own (StopCard's Take quiz).
 export const quizRegionOf = (landmarkId) => QUIZ_REGION.get(String(landmarkId)) ?? null;
+
+// A stop's catalog landmark id: a catalog place saved into another city's
+// trip is external, id "lm:<region>:<landmarkId>", and carries landmarkId.
+export const stopLandmarkId = (stop) => stop?.landmarkId ?? stop?.id;
 
 export const foldQuizText = (s) =>
   String(s || '')

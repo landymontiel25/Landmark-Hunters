@@ -32,8 +32,8 @@ const baseTrip = {
   places: [],
 };
 
-async function render(regionId) {
-  const trip = { ...baseTrip, regionId };
+async function render(regionId, extra = {}) {
+  const trip = { ...baseTrip, regionId, ...extra };
   const addGroupMember = vi.fn();
   const show = vi.fn();
   const hapticSuccess = vi.fn();
@@ -110,5 +110,25 @@ describe('GroupTrip city guides', () => {
     await render('miami');
     expect(container.textContent).toContain('a trip you\'re building together');
     expect(container.querySelector('.city-guides')).toBeNull();
+  });
+});
+
+// "Test your knowledge" inside a group trip (owner, 2026-12-24): only the
+// quizzes for its own landmarks, a cross-city place by its landmarkId.
+describe('GroupTrip quizzes', () => {
+  const rowNames = () => [...container.querySelectorAll('section.quiz-hub .quiz-hub-name')].map((n) => n.textContent).sort();
+
+  it("lists only the trip's quizzed landmarks", async () => {
+    await render('miami', {
+      landmarkIds: ['venetian-pool', 'south-beach'],
+      places: [{ id: 'lm:miami:wynwood-walls', landmarkId: 'wynwood-walls', fromRegion: 'miami', name: 'Wynwood Walls', lat: 25.8, lng: -80.2 }],
+    });
+    expect(container.querySelector('section.quiz-hub h2').textContent).toBe('Test your knowledge');
+    expect(rowNames()).toEqual(['Venetian Pool', 'Wynwood Walls']);
+  });
+
+  it('renders no quiz section when none of its landmarks has a quiz', async () => {
+    await render('park-city', { landmarkIds: ['the-hirsch-goldener-hirsch'] });
+    expect(container.querySelector('.quiz-hub')).toBeNull();
   });
 });

@@ -3,7 +3,7 @@ import CheckInButton from './CheckInButton';
 import DirectionsButton from './DirectionsButton';
 import LandmarkThumb from './LandmarkThumb';
 import LandmarkQuizButton from './LandmarkQuizButton';
-import { quizRegionOf } from '../lib/quizHub';
+import { quizRegionOf, stopLandmarkId } from '../lib/quizHub';
 import RatingsSection from './ratings/RatingsSection';
 import { LandmarkGoogleRatingLine } from './ratings/GoogleRatingLine';
 import { costLine, descriptionLine, timeLine } from '../lib/stopCard';
@@ -46,6 +46,10 @@ export default function StopCard({ stop, visited, photo, onOpen, onDirectionsInA
   const panelId = useId();
   const time = timeLine(stop);
   const bullets = factBullets(stop, { min: 3, max: 5 });
+  // The quiz goes by the catalog landmark (a cross-city stop's landmarkId),
+  // graded in the quiz's own region.
+  const quizId = stopLandmarkId(stop);
+  const quizLandmark = stop.external && !stop.landmarkId ? null : quizId === stop.id ? stop : { ...stop, id: quizId };
   const toggle = () => {
     setOpen((o) => !o);
     setOpened(true);
@@ -70,7 +74,7 @@ export default function StopCard({ stop, visited, photo, onOpen, onDirectionsInA
           <DirectionsButton place={stop} name={stop.name} lat={stop.lat} lng={stop.lng} className="btn btn-ghost btn-sm" onInApp={onDirectionsInApp}>
             Directions
           </DirectionsButton>
-          {!stop.external && <LandmarkQuizButton landmark={stop} regionId={stop.regionId ?? stop.region ?? quizRegionOf(stop.id)} className="btn btn-ghost btn-sm it-stop-quiz" />}
+          {quizLandmark && <LandmarkQuizButton landmark={quizLandmark} regionId={quizRegionOf(quizLandmark.id) ?? stop.regionId ?? stop.region} className="btn btn-ghost btn-sm it-stop-quiz" />}
         </div>
         {!stop.external && checkIn && <CheckInButton landmark={stop} plain {...checkIn} />}
         {/* Opens the place's full page (owner, 2026-11-19). */}
