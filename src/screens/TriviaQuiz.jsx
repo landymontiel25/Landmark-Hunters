@@ -14,7 +14,8 @@ import { success } from '../lib/haptics';
 import { getLandmark } from '../data/regions';
 import { safeHref } from '../lib/safeHref';
 import LandmarkThumb from '../components/LandmarkThumb';
-import { CheckIcon, CrossIcon, QuizLogo } from '../components/LandmarkQuiz';
+import { CheckIcon, CrossIcon, QuizLogo, TotalPoints } from '../components/LandmarkQuiz';
+import QuizPointsCircle from '../components/QuizPointsCircle';
 import '../components/LandmarkQuiz.css';
 import './TriviaQuiz.css';
 
@@ -37,7 +38,7 @@ import './TriviaQuiz.css';
 //
 // Points (server-judged, best score only per slot, up to 100): the answer
 // that completes a slot returns what it paid ({ delta, best }); the end
-// screen shows it as "Points earned", and "Total points" is useMyPoints, the
+// screen shows it in a big circle (QuizPointsCircle, owner 2026-12-25), and "Total points" is useMyPoints, the
 // same live number as the header's trophy chip (so the two always match,
 // streak day included), like LandmarkQuiz. Guests play but don't earn.
 // On for everyone; admin only if CITY_TRIVIA_ON is off (featureFlags.js).
@@ -394,28 +395,16 @@ function TriviaQuizScreen() {
     const total = round.questions.length;
     const upNext = nextNewSlot(slots, progress, round.set);
     const guest = !canEarn || last?.guest;
+    // The points circle shows the server's delta for this slot, never worked
+    // out here (QuizPointsCircle; owner, 2026-12-25).
     let pointsLine = null;
+    let totalLine = null;
     if (guest) pointsLine = <p className="lq-points-line">Sign in to earn points</p>;
     else if (last && typeof last.delta === 'number') {
       const delta = last.delta > 0 ? last.delta : 0;
-      let totalText = '...';
-      if (typeof totalPoints === 'number') totalText = totalPoints.toLocaleString('en-US');
-      else if (totalPoints === 'error') totalText = 'Not available';
-      pointsLine = (
-        <div className="lq-points-line">
-          <dl className="lq-stats">
-            <div className="lq-stat">
-              <dt>Points earned</dt>
-              <dd>+{delta}</dd>
-            </div>
-            <div className="lq-stat">
-              <dt>Total points this {periodLabel.toLowerCase()}</dt>
-              <dd className={totalPoints == null ? 'is-loading' : undefined}>{totalText}</dd>
-            </div>
-          </dl>
-          {delta === 0 && typeof last.best === 'number' && <p className="lq-best">No new points. Your best on this quiz is {last.best}.</p>}
-        </div>
-      );
+      const zeroNote = typeof last.best === 'number' ? `No new points. Your best on this quiz is ${last.best}.` : 'No new points.';
+      pointsLine = <QuizPointsCircle points={delta} zeroNote={zeroNote} />;
+      totalLine = <TotalPoints points={totalPoints} periodLabel={periodLabel} />;
     }
     return (
       <div className="lq tq">
@@ -427,15 +416,21 @@ function TriviaQuizScreen() {
         </div>
         <div className="lq-body">
           <div className="lq-summary">
-            <h1 className="lq-score" ref={headingRef} tabIndex={-1}>
-              You scored {points} of {TRIVIA_MAX_POINTS}
-            </h1>
-            <p className="lq-best">
-              {right} of {total} right.
-            </p>
-            <div aria-live="polite">{pointsLine}</div>
-            {last?.streakCounted && !last.guest && <p className="lq-best">That counts toward today's streak.</p>}
-            {last?.streakCounted && last.guest && <p className="lq-best">Sign up and today's quiz counts toward your streak.</p>}
+            {/* The points circle leads, then the score, total and streak,
+                then the buttons (owner, 2026-12-25). */}
+            <div className={`lq-result${totalLine ? ' has-circle' : ''}`}>
+              <div aria-live="polite">{pointsLine}</div>
+              <h1 className="lq-score" ref={headingRef} tabIndex={-1}>
+                You scored {points} of {TRIVIA_MAX_POINTS}
+              </h1>
+              <p className="lq-best">
+                {right} of {total} right.
+              </p>
+              {totalLine}
+              {last?.streakCounted && !last.guest && <p className="lq-best">That counts toward today's streak.</p>}
+              {last?.streakCounted && last.guest && <p className="lq-best">Sign up and today's quiz counts toward your streak.</p>}
+            </div>
+            {/* Standings go here (quiz standings PR). */}
             <div className="lq-actions">
               {upNext ? (
                 <button type="button" className="lq-btn lq-btn-primary" onClick={() => start(upNext)}>

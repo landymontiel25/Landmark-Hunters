@@ -27,7 +27,7 @@ ship in the app** on purpose, for instant offline grading; the server
 re-grades a run and decides what it pays, never the app.
 None of the rules below (no answers in the repo, the upload step) apply
 to it. The city quiz screen reuses its layout (logo, photo, green and red,
-Next, the Points earned and Total points tiles) and its scoring weights. Files: `src/data/landmarkQuiz/` (one JSON per region, keyed by
+Next, the big points circle and the Total points line) and its scoring weights. Files: `src/data/landmarkQuiz/` (one JSON per region, keyed by
 landmark id), `src/components/LandmarkQuiz.jsx` (the quiz overlay) and
 `api/_lib/landmarkQuiz.js` (`POST /api/landmark-quiz`, ledger
 `landmark_quiz_scores/{uid}_{landmarkId}`).
