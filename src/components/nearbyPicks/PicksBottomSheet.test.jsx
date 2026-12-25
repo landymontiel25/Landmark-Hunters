@@ -132,7 +132,7 @@ describe('PicksBottomSheet', () => {
     await click(el.querySelector('.mpp-row-main'));
     expect(document.querySelector('.modal-card').textContent).toContain('Place a');
     expect(sheetButton('Directions')).toBeTruthy();
-    // Directions opens the app's usual Get Directions choices.
+    // Directions opens the app's usual Directions choices.
     await click(sheetButton('Directions'));
     expect(document.body.textContent).toContain('Open in Google Maps');
     await unmountAll();

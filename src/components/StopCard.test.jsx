@@ -40,7 +40,7 @@ async function render(stop = STOP, props = {}) {
 }
 
 describe('Itinerary stop card (owner, 2026-11-14)', () => {
-  it('shows only the photo, the name, Get directions, Check in and Info, and Show more, in that order', async () => {
+  it('shows only the photo, the name, Directions, Check in and Info, and Show more, in that order', async () => {
     const { el } = await render();
     const card = el.querySelector('.it-stop');
     const kids = [...card.children].map((c) => c.className.split(' ')[0]);
@@ -52,7 +52,7 @@ describe('Itinerary stop card (owner, 2026-11-14)', () => {
     expect(card.querySelector('.it-stop-head .it-stop-rating').textContent).toBe('⭐ 4.6 (1,234 reviews) Google Maps');
     expect(card.querySelector('.it-stop-desc').textContent).toBe('A waterfront estate with formal gardens.');
     // No Book now (owner, 2026-11-16).
-    expect([...card.querySelectorAll('.it-stop-actions > *')].map((b) => b.textContent)).toEqual(['Get directions', 'Check in', 'Info']);
+    expect([...card.querySelectorAll('.it-stop-actions > *')].map((b) => b.textContent)).toEqual(['Directions', 'Check in', 'Info']);
     expect(card.textContent).not.toContain('Book now');
     expect(card.querySelector('.it-stop-more').textContent).toBe('Show more');
     // Nothing else: no address, no rating tag, no time tag, no trash.

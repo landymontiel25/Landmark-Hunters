@@ -1356,7 +1356,7 @@ function LandmarkDetailBody() {
         className="btn btn-ghost btn-block"
         style={{ marginBottom: 12 }}
       >
-        {'\u{1F9ED}'} Get Directions
+        {'\u{1F9ED}'} Directions
       </DirectionsButton>
 
       <button

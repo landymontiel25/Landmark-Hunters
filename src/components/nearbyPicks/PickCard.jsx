@@ -85,7 +85,7 @@ export function PickPhoto({ pick, className }) {
   );
 }
 
-// Tap a pick: Directions (the app's usual Get Directions sheet) or the
+// Tap a pick: Directions (the app's usual Directions sheet) or the
 // landmark's page.
 export function PickActionsSheet({ pick, onClose }) {
   const navigate = useNavigate();

@@ -82,7 +82,7 @@ export function legLabel(minutes, mode) {
   return `${t} ${m.verb}`;
 }
 
-// The way you last picked to get around (Get directions, an itinerary),
+// The way you last picked to get around (Directions, an itinerary),
 // so Mapr talks about the trip the way you're actually making it (owner,
 // 2026-11-23: on a boat, boat times, never driving). Kept 12 hours.
 const LAST_MODE_KEY = 'lh-travel-mode';

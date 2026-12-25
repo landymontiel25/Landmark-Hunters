@@ -25,7 +25,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-describe('Get directions asks how you are getting around (owner, 2026-11-23)', () => {
+describe('Directions asks how you are getting around (owner, 2026-11-23)', () => {
   it('a mainland place (Brickell) never offers Boat; the pick goes to the links and the map', async () => {
     localStorage.setItem('lh-last-fix', JSON.stringify({ lat: 25.77, lng: -80.19, t: Date.now() }));
     await open({ name: 'Brickell City Centre', lat: 25.7672, lng: -80.1931, place: { id: 'brickell-city-centre', region: 'miami' } });

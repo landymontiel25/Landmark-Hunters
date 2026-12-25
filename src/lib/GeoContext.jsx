@@ -27,7 +27,7 @@ const validPos = (pos) =>
 // The last fix, saved on this device so the Map can open where you are
 // instantly -- a fresh GPS fix can take 10-15 s (longer on a laptop), and
 // the map used to sit blank waiting for it.
-// (lastFix.js: shared with screens that only need it once, like Get directions.)
+// (lastFix.js: shared with screens that only need it once, like Directions.)
 let lastSavedAt = 0;
 // Exported so a background location fix (see useBackgroundLocationSync.js,
 // which runs even when this provider's own watch isn't active) can warm the

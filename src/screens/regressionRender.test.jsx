@@ -236,19 +236,19 @@ describe('LandmarkSelection renders the real Villanova catalog (some entries shi
     expect(btn().textContent.trim()).toBe('Checked in');
   }, 40000);
 
-  it('shows no Plan your game bar until a landmark is picked', async () => {
+  it('shows no Plan your visit bar until a landmark is picked', async () => {
     const el = await renderIt({});
     expect(el.querySelector('.fixed-action-bar')).toBeNull();
-    expect(el.textContent).not.toContain('Plan your game');
+    expect(el.textContent).not.toContain('Plan your visit');
     expect(el.textContent).not.toContain('Build Itinerary');
   }, 30000);
 
-  it('once a landmark is picked, the bar says Plan your game and lists it with a trash button', async () => {
+  it('once a landmark is picked, the bar says Plan your visit and lists it with a trash button', async () => {
     toggleLandmark.mockClear();
     const el = await renderIt({ byRegion: { villanova: ['corr-hall-arch'] } });
     const bar = el.querySelector('.fixed-action-bar');
     expect(bar).toBeTruthy();
-    expect(bar.textContent).toContain('Plan your game (1)');
+    expect(bar.textContent).toContain('Plan your visit (1)');
     expect(bar.querySelector('.plan-bar-name').textContent).toBe('Corr Hall Arch');
     await act(async () => {
       bar.querySelector('button[aria-label="Remove Corr Hall Arch"]').click();
