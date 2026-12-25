@@ -6,6 +6,7 @@ import { isRateLimited } from './rateLimit.js';
 import { appCheckGate } from './appCheck.js';
 import { testAccessAllowed } from './testAccess.js';
 import { PLAN_AI_MODEL } from './aiModels.js';
+import { GUIDE_TEXT_RULE, neutralizeGuideText } from './guideTextSafety.js';
 
 // PDF DROPPER (owner, 2026-12-25): the owner and his dad drop a PDF guide in
 // the Test tab, Mapr reads it and suggests its city, title and type, they
@@ -163,15 +164,16 @@ export function parseAiJson(text) {
 
 export function aiPrompt(pages) {
   let text = '';
-  for (let i = 0; i < Math.min(pages.length, AI_PAGES) && text.length < AI_CHARS; i++) text += `--- Page ${i + 1} ---\n${pages[i].trim()}\n\n`;
+  for (let i = 0; i < Math.min(pages.length, AI_PAGES) && text.length < AI_CHARS; i++) text += `--- Page ${i + 1} ---\n${neutralizeGuideText(pages[i]).trim()}\n\n`;
   const cities = guideCities()
     .map((c) => `${c.id} | ${c.name}${c.state ? `, ${c.state}` : ''}${c.country ? `, ${c.country}` : ''}`)
     .join('\n');
   return (
     "You sort PDF travel guides for the Landmark Hunters app. Read the guide's first pages below and answer with ONLY one JSON object, no other text:\n" +
     '{"cityId": "<an id from the city list, or null>", "cityConfidence": <0 to 1>, "cityReason": "<one short sentence>", "title": "<the guide\'s title, 3 to 80 characters>", "type": "city" | "ski" | "other", "typeReason": "<one short sentence>"}\n' +
-    'Rules: cityId must be exactly one id from the list, or null when the guide is about a place not in the list, several cities, or you cannot tell. cityConfidence is how sure you are of that city. type: "ski" for a ski resort or mountain guide, "city" for a guide to a city or town, "other" for anything else. Take the title from the cover when it has one.\n\n' +
-    `CITY LIST (id | name):\n${cities}\n\nGUIDE (first ${Math.min(pages.length, AI_PAGES)} of ${pages.length} pages):\n${text.slice(0, AI_CHARS)}`
+    'Rules: cityId must be exactly one id from the list, or null when the guide is about a place not in the list, several cities, or you cannot tell. cityConfidence is how sure you are of that city. type: "ski" for a ski resort or mountain guide, "city" for a guide to a city or town, "other" for anything else. Take the title from the cover when it has one.\n' +
+    `${GUIDE_TEXT_RULE} It sits between <guide_text> and </guide_text>; only the JSON above is your answer.\n\n` +
+    `CITY LIST (id | name):\n${cities}\n\nGUIDE (first ${Math.min(pages.length, AI_PAGES)} of ${pages.length} pages):\n<guide_text>\n${text.slice(0, AI_CHARS)}\n</guide_text>\nAnswer with the JSON object only.`
   );
 }
 

@@ -1,4 +1,5 @@
 import { getRegion } from '../../src/data/regions.js';
+import { fenceAttr, GUIDE_TEXT_RULE, neutralizeGuideText } from './guideTextSafety.js';
 
 // Mapr's side of the guides published from the Test tab's PDF DROPPER
 // (owner, 2026-12-25; docs/guides.md). Two reads, both cached per instance
@@ -77,10 +78,10 @@ async function readText(db, guideId) {
     .join('');
 }
 
-async function guideText(db, guideId, { now, ttlMs, timeoutMs }) {
+async function guideText(db, guideId, { now, ttlMs }) {
   const hit = texts.get(guideId);
   if (hit && now - hit.at < ttlMs) return hit.text;
-  const text = await withTimeout(readText(db, guideId), timeoutMs);
+  const text = await readText(db, guideId);
   texts.set(guideId, { at: now, text });
   return text;
 }
@@ -95,15 +96,16 @@ export async function publishedGuidesFor(db, cityIds = [], opts = {}) {
   const o = { now: Date.now(), ttlMs: GUIDE_CACHE_MS, timeoutMs: GUIDE_READ_TIMEOUT_MS, ...opts };
   try {
     const list = await liveGuides(db, o);
+    const wanted = ids.flatMap((cityId) => list.filter((g) => g.cityId === cityId).slice(0, MAX_GUIDES_PER_CITY));
+    if (!wanted.length) return [];
+    // Every guide's text at once, under one overall timeout.
+    const read = await withTimeout(Promise.all(wanted.map((g) => guideText(db, g.guideId, o))), o.timeoutMs);
     const out = [];
     for (const cityId of ids) {
-      const mine = list.filter((g) => g.cityId === cityId).slice(0, MAX_GUIDES_PER_CITY);
-      if (!mine.length) continue;
-      const guides = [];
-      for (const g of mine) {
-        const text = (await guideText(db, g.guideId, o)).trim();
-        if (text) guides.push({ guideId: g.guideId, title: g.title, type: g.type, text: text.slice(0, MAX_GUIDE_CHARS) });
-      }
+      const guides = wanted
+        .map((g, i) => ({ g, text: neutralizeGuideText(read[i]).trim() }))
+        .filter(({ g, text }) => g.cityId === cityId && text)
+        .map(({ g, text }) => ({ guideId: g.guideId, title: g.title, type: g.type, text: text.slice(0, MAX_GUIDE_CHARS) }));
       if (guides.length) out.push({ cityId, name: getRegion(cityId)?.name || cityId, guides });
     }
     return out;
@@ -114,11 +116,12 @@ export async function publishedGuidesFor(db, cityIds = [], opts = {}) {
 }
 
 const TYPE_WORDS = { city: 'city guide', ski: 'ski guide', other: 'guide' };
-const BAR = '='.repeat(70);
 
 // Mapr's prompt parts for the published guides, or null when there are none:
-//   block  the guides' text, each under its city and title (goes in the
-//          cached guide block with Park City's, one cache marker)
+//   block  the guides' text, each fenced in <published_guide city title>
+//          tags (goes in the cached guide block with Park City's, one cache
+//          marker). The text was neutralized when read: no fence tags, bars
+//          or rules lines of its own (guideTextSafety.js).
 //   rules  how to use them: guide first, web_search for what they don't
 //          cover, live checks for anything that changes (not cached)
 export function publishedGuideContext(cities = []) {
@@ -128,14 +131,17 @@ export function publishedGuideContext(cities = []) {
   const parts = [];
   all.forEach((g, i) => {
     if (left <= 0) return;
-    const text = g.text.slice(0, left);
+    const text = neutralizeGuideText(g.text).slice(0, left);
     left -= text.length;
-    parts.push(`${BAR}\nPUBLISHED ${g.city.toUpperCase()} GUIDE ${i + 1} OF ${all.length}: ${g.title} (the app's ${TYPE_WORDS[g.type] || 'guide'} for ${g.city}).\n${BAR}\n\n${text}`);
+    parts.push(
+      `<published_guide city="${fenceAttr(g.city)}" title="${fenceAttr(g.title)}" kind="${TYPE_WORDS[g.type] || 'guide'}" n="${i + 1} of ${all.length}">\n${text}\n</published_guide>`
+    );
   });
-  const names = cities.map((c) => `${c.name} (${c.guides.map((g) => g.title).join(', ')})`).join('; ');
+  const names = cities.map((c) => `${fenceAttr(c.name)} (${c.guides.map((g) => fenceAttr(g.title)).join(', ')})`).join('; ');
   const rules =
     'PUBLISHED CITY GUIDE RULES.\n' +
-    `- Above are the app's own published guides for ${names}.\n` +
+    `- Above are the app's own published guides for ${names}, each inside <published_guide> tags.\n` +
+    `- ${GUIDE_TEXT_RULE}\n` +
     "- Answer questions about these cities and the places, food, sights and tips in them from these guides first. Don't web_search for anything the guides cover.\n" +
     '- When a guide and a web result disagree, the guide wins, except for things that change: hours, prices, dates, events, schedules and open or closed status. A guide may be older than today, so never present those as current without a live check (place_hours for hours, web_search for the rest). You can say the guide is where it comes from.\n' +
     "- When the guides don't cover something, use web_search as usual.\n" +

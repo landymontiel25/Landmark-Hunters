@@ -441,7 +441,7 @@ export default function PdfDropper() {
                 </p>
                 {confirm?.guide.guideId === g.guideId ? (
                   <div className="pdfd-confirm">
-                    <p>{confirm.kind === 'remove' ? `Remove ${g.title}? It leaves Guides and Mapr now.` : `Replace ${g.title} with a new PDF?`}</p>
+                    <p>{confirm.kind === 'remove' ? `Remove ${g.title}? It leaves Guides now and Mapr within minutes.` : `Replace ${g.title} with a new PDF?`}</p>
                     <div className="pdfd-row">
                       {confirm.kind === 'remove' ? (
                         <button type="button" className="pdfd-btn" onClick={() => removeLive(g)} disabled={rowBusy === g.guideId}>

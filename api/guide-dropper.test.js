@@ -8,7 +8,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fakeDb, fakeFieldValue, fakeFieldPath } from './_lib/fakeDb.testutil.js';
 import { fakeBucket, tinyPdf } from './_lib/pdf.testutil.js';
 
-const h = vi.hoisted(() => ({ account: null, db: null, bucket: null, aiReply: null, aiCalls: [] }));
+const h = vi.hoisted(() => ({ account: null, db: null, bucket: null, aiReply: null, aiCalls: [], quota: [] }));
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: fakeFieldValue, FieldPath: fakeFieldPath }));
 vi.mock('./_lib/firebaseAdmin.js', () => ({
   adminDb: () => h.db,
@@ -16,7 +16,7 @@ vi.mock('./_lib/firebaseAdmin.js', () => ({
   SERVICE_ACCOUNT_MISSING: 'FIREBASE_SERVICE_ACCOUNT is not set',
 }));
 vi.mock('./_lib/verifyAuth.js', async (orig) => ({ ...(await orig()), verifyIdToken: async () => h.account }));
-vi.mock('./_lib/usageQuota.js', async (orig) => ({ ...(await orig()), takeDailyQuota: async () => ({ ok: true }) }));
+vi.mock('./_lib/usageQuota.js', async (orig) => ({ ...(await orig()), takeDailyQuota: async (scope, o) => (h.quota.push([scope, o?.burst?.key]), { ok: true }) }));
 vi.mock('./_lib/spendCap.js', async (orig) => ({ ...(await orig()), recordAiSpend: () => {}, spendWritten: async () => {} }));
 vi.mock('@anthropic-ai/sdk', () => ({
   default: class {
@@ -57,6 +57,7 @@ beforeEach(() => {
   h.bucket = fakeBucket({ [PATH]: tinyPdf(['Miami City Guide', 'Where to eat in Wynwood']) });
   h.aiReply = SURE;
   h.aiCalls = [];
+  h.quota = [];
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
@@ -95,11 +96,18 @@ describe('who gets in', () => {
     expect((await call(analyze, { uploadPath: PATH })).code).toBe(403);
   });
 
-  it("a file in someone else's folder is refused", async () => {
+  it("a file in someone else's folder is refused before anything counts toward the day's AI use", async () => {
     h.bucket = fakeBucket({ 'guide_uploads/own/a.pdf': tinyPdf(['x']) });
     const res = await call(analyze, { uploadPath: 'guide_uploads/own/a.pdf' });
     expect(res.code).toBe(400);
     expect(h.aiCalls).toHaveLength(0);
+    expect(h.quota).toEqual([]);
+  });
+
+  it('analyze takes the burst limit once per call: 10 in 10 minutes go through, the 11th is refused', async () => {
+    for (let i = 0; i < 10; i++) expect((await call(analyze, { uploadPath: PATH })).code, `call ${i + 1}`).toBe(200);
+    expect((await call(analyze, { uploadPath: PATH })).code).toBe(429);
+    expect(h.quota[0]).toEqual(['ai-guide', 'guide-analyze-ai']);
   });
 });
 

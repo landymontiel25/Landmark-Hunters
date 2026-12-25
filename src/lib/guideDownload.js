@@ -81,19 +81,19 @@ const safeFileName = (name) => (typeof name === 'string' && /^[A-Za-z0-9._-]{1,8
 const isOtherOrigin = (url) => /^https?:\/\//i.test(String(url || '')) && !String(guidePath(url)).startsWith('/');
 
 // A cross-origin PDF the browser can't fetch (the Storage bucket sends no
-// CORS headers for this site): opened instead. Published guides are stored
-// with Content-Disposition: attachment, so the browser downloads it.
-function openUrl(url) {
-  const a = document.createElement('a');
-  a.href = url;
-  a.target = '_blank';
-  a.rel = 'noopener';
-  a.style.display = 'none';
-  document.body.appendChild(a);
+// CORS headers for this site): this tab is pointed at it instead. Published
+// guides are stored with Content-Disposition: attachment, so the browser
+// downloads the file and the app stays on screen. Same tab on purpose: a
+// new tab (target _blank) opened after an await is a popup Safari blocks
+// without a word (PDF DROPPER review, owner, 2026-12-25). Returns whether
+// the navigation was started; false means nothing happened.
+export function openUrl(url, { win = typeof window === 'undefined' ? null : window } = {}) {
+  if (typeof win?.location?.assign !== 'function') return false;
   try {
-    a.click();
-  } finally {
-    a.remove();
+    win.location.assign(url);
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -154,7 +154,7 @@ function downloadBlob(blob, filename) {
  * A guide published from the PDF DROPPER (owner, 2026-12-25) has an absolute
  * Firebase Storage URL. Web: fetched like the others; when the browser
  * refuses the cross-origin fetch (a network TypeError, not a 404), the URL
- * is opened instead. iPhone: the WebView's fetch is refused the same way and
+ * is opened in this tab instead (it downloads, being an attachment). iPhone: the WebView's fetch is refused the same way and
  * the native GET below takes over, as for any URL not in the bundle.
  */
 export async function downloadGuide({ title, url, fileName }, { native = isNative(), fetchImpl = (...a) => fetch(...a), plugins = loadPlugins, http = CapacitorHttp, open = openUrl } = {}) {
@@ -166,7 +166,8 @@ export async function downloadGuide({ title, url, fileName }, { native = isNativ
       blob = await fetchPdf(path, fetchImpl);
     } catch (e) {
       if (!(e instanceof TypeError) || !isOtherOrigin(url)) throw e;
-      open(url);
+      // Never a success when nothing happened: the button says it failed.
+      if (!open(url)) throw new Error('guide could not be opened');
       return { method: 'web', opened: true };
     }
     downloadBlob(blob, filename);

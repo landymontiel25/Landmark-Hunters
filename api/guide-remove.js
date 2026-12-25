@@ -4,7 +4,8 @@ import { bodyOf, guideGate, removeGuide, sendGuideError } from './_lib/guideDrop
 
 // PDF DROPPER (owner, 2026-12-25): Remove on a live guide. POST { guideId }.
 // Test tab accounts only (guideGate). The guide is marked retired, so it
-// leaves the app's Guides and Mapr at once, and its public PDF is deleted,
+// leaves the app's Guides at once (the live listener) and Mapr within its
+// 5-minute cache (api/_lib/cityGuideText.js), and its public PDF is deleted,
 // so a file published by mistake stops downloading. The city_guides doc
 // stays as the record (title, city, sha256, who and when).
 const KEY = 'guide-remove';

@@ -12,7 +12,7 @@ const h = vi.hoisted(() => ({ download: vi.fn() }));
 vi.mock('../lib/guideDownload', async (orig) => ({ ...(await orig()), downloadGuide: (...a) => h.download(...a) }));
 
 const { default: MaprGuideDownloads } = await import('./MaprGuideDownloads.jsx');
-const { downloadGuide, guideFileName, guidePath, markGuideShown, readGuidesShown, splitGuideLine } = await vi.importActual('../lib/guideDownload');
+const { downloadGuide, guideFileName, guidePath, markGuideShown, openUrl, readGuidesShown, splitGuideLine } = await vi.importActual('../lib/guideDownload');
 
 const CITY = { title: 'City Guide', url: 'https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf' };
 const SKI = { title: 'Ski Guide', url: 'https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf' };
@@ -144,13 +144,29 @@ describe('downloadGuide', () => {
     });
     expect(await downloadGuide(PUBLISHED, { native: false, fetchImpl: async () => pdfResponse() })).toEqual({ method: 'web' });
     expect(clicked).toEqual({ href: 'blob:y', download: 'Miami-City-Guide.pdf' });
-    const open = vi.fn();
+    const open = vi.fn(() => true);
     expect(await downloadGuide(PUBLISHED, { native: false, fetchImpl: async () => { throw new TypeError('Failed to fetch'); }, open })).toEqual({ method: 'web', opened: true });
     expect(open).toHaveBeenCalledWith(PUBLISHED.url);
     await expect(downloadGuide(PUBLISHED, { native: false, fetchImpl: async () => ({ ok: false, status: 404, headers: { get: () => '' } }), open })).rejects.toThrow('guide 404');
     await expect(downloadGuide(CITY, { native: false, fetchImpl: async () => { throw new TypeError('Failed to fetch'); }, open })).rejects.toThrow('Failed to fetch');
     expect(open).toHaveBeenCalledTimes(1);
     click.mockRestore();
+  });
+
+  it('published guide, web fallback: this tab goes to the URL (no new tab Safari would block); nothing opened is a failure, not a success', async () => {
+    const refused = async () => {
+      throw new TypeError('Load failed');
+    };
+    await expect(downloadGuide(PUBLISHED, { native: false, fetchImpl: refused, open: () => false })).rejects.toThrow('could not be opened');
+    const assign = vi.fn();
+    expect(openUrl(PUBLISHED.url, { win: { location: { assign } } })).toBe(true);
+    expect(assign).toHaveBeenCalledWith(PUBLISHED.url);
+    expect(openUrl(PUBLISHED.url, { win: null })).toBe(false);
+    expect(openUrl(PUBLISHED.url, { win: { location: { assign: () => { throw new Error('blocked'); } } } })).toBe(false);
+    const anchors = vi.spyOn(document, 'createElement');
+    await downloadGuide(PUBLISHED, { native: false, fetchImpl: refused, open: (u) => openUrl(u, { win: { location: { assign } } }) });
+    expect(anchors.mock.calls.filter(([t]) => t === 'a')).toEqual([]);
+    anchors.mockRestore();
   });
 
   it('published guide, iPhone: the WebView fetch is refused, the native GET takes the full URL, saved by its name', async () => {

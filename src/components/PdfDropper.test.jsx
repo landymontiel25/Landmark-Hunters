@@ -180,7 +180,7 @@ describe('PdfDropper', () => {
     await render();
     expect([...container.querySelectorAll('.pdfd-city-name')].map((n) => n.textContent)).toEqual(['Madrid', 'Miami']);
     await click(container.querySelectorAll('.pdfd-item')[0].querySelector('button:last-child'));
-    expect(container.textContent).toContain('Remove Madrid Walks? It leaves Guides and Mapr now.');
+    expect(container.textContent).toContain('Remove Madrid Walks? It leaves Guides now and Mapr within minutes.');
     expect(h.posts).toEqual([]);
     await click(button('Remove'));
     await flush();
