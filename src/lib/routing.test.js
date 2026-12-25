@@ -20,22 +20,6 @@ describe('SORT_OPTIONS', () => {
 });
 
 describe('orderStops', () => {
-  it('nearest: a walkable chain, never a zig-zag past places you have to come back for', () => {
-    // North, south, further north, further south of you. A plain sort by
-    // distance-from-you visits them a, b, c, d (crossing back and forth);
-    // the chain goes a, c then b, d.
-    const o = { lat: 0, lng: 0 };
-    const pts = [
-      { id: 'a', lat: 0.01, lng: 0 },
-      { id: 'b', lat: -0.011, lng: 0 },
-      { id: 'c', lat: 0.02, lng: 0 },
-      { id: 'd', lat: -0.021, lng: 0 },
-    ];
-    expect(ids(orderStops('optimized', o, pts))).toEqual(['a', 'c', 'b', 'd']);
-    // Nearest to Me is the plain distance order, zig-zag and all.
-    expect(ids(orderStops('nearest', o, pts))).toEqual(['a', 'b', 'c', 'd']);
-  });
-
   it('the three itinerary sorts each give their own order', () => {
     const o = { lat: 0, lng: 0 };
     const pts = [
@@ -44,8 +28,9 @@ describe('orderStops', () => {
       { id: 'c', lat: 0.02, lng: 0 },
       { id: 'd', lat: -0.021, lng: 0 },
     ];
+    const reviews = { c: { google: { rating: 4.5, count: 900 } }, b: { google: { rating: 4.1, count: 50 } } };
     expect(ids(orderStops('nearest', o, pts))).toEqual(['a', 'b', 'c', 'd']);
-    expect(ids(orderStops('optimized', o, pts))).toEqual(['a', 'c', 'b', 'd']);
+    expect(ids(orderStops('reviews', o, pts, {}, [], reviews))).toEqual(['c', 'b', 'a', 'd']);
     expect(ids(orderStops('custom', o, pts, {}, ['d', 'a', 'c', 'b']))).toEqual(['d', 'a', 'c', 'b']);
   });
 
@@ -57,12 +42,33 @@ describe('orderStops', () => {
     expect(ids(orderStops('bogus', origin, shuffled))).toEqual(['a', 'b', 'c', 'd']);
   });
 
-  it('route: a nearest-neighbor chain from you', () => {
-    // On a line from the origin this is the same as nearest -- the point is
-    // that it comes back annotated and in a walkable order.
-    const out = orderStops('route', origin, shuffled);
-    expect(ids(out)).toEqual(['a', 'b', 'c', 'd']);
-    expect(out[1].distanceFromPrevMeters).toBeGreaterThan(0);
+  // Owner, 2026-12-24: the old route-planning sort is gone; Nearest to me replaces it.
+  it("the old 'optimized' and 'route' sorts read as nearest", () => {
+    expect(ids(orderStops('optimized', origin, shuffled))).toEqual(['a', 'b', 'c', 'd']);
+    expect(ids(orderStops('route', origin, shuffled))).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('reviews: most Google reviews first', () => {
+    const reviews = { a: { google: { rating: 4.2, count: 120 } }, b: { google: { rating: 4.7, count: 5400 } }, c: { google: { rating: 4.4, count: 980 } } };
+    expect(ids(orderStops('reviews', origin, [A, B, C], {}, [], reviews))).toEqual(['b', 'c', 'a']);
+  });
+
+  it('reviews: ties keep nearest order; places with no count follow, nearest first', () => {
+    const reviews = { d: { google: { rating: 4, count: 300 } }, c: { google: { rating: 5, count: 300 } }, b: { google: null, googleNoRating: true } };
+    expect(ids(orderStops('reviews', origin, shuffled, {}, [], reviews))).toEqual(['c', 'd', 'a', 'b']);
+    // Nothing loaded yet: plain nearest.
+    expect(ids(orderStops('reviews', origin, shuffled))).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('reviews: only counts a card would show (a count with no rating does not move a place)', () => {
+    const reviews = { d: { google: { count: 9000 } }, c: { google: { rating: 4.2, count: 10 } } };
+    expect(ids(orderStops('reviews', origin, shuffled, {}, [], reviews))).toEqual(['c', 'a', 'b', 'd']);
+  });
+
+  it('with no origin, reviews and custom still sort, the given order breaking ties', () => {
+    const reviews = { d: { google: { rating: 4, count: 50 } }, b: { google: { rating: 4, count: 700 } } };
+    expect(ids(orderStops('reviews', null, shuffled, {}, [], reviews))).toEqual(['b', 'd', 'c', 'a']);
+    expect(ids(orderStops('custom', null, shuffled, {}, ['d']))).toEqual(['d', 'c', 'a', 'b']);
   });
 
   it('rated: by average, then count, rated before unrated, nearest as tiebreak', () => {

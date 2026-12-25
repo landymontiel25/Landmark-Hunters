@@ -1,4 +1,5 @@
 import { distanceMeters } from './geo';
+import { hasRating } from './ratingSources';
 import { API_BASE } from './apiBase';
 import { fetchJson } from './friendlyError';
 import { authHeaders } from './apiAuth';
@@ -119,23 +120,33 @@ export const SORT_OPTIONS = [
 // (see useDragReorder.js). Anything not in it (just added, or from before
 // a custom order existed) falls in at the end, nearest-first among
 // themselves, rather than vanishing from the list.
-export function orderStops(sortId, origin, landmarks, ratings = {}, customOrder = []) {
-  const dist = (l) => distanceMeters(origin.lat, origin.lng, l.lat, l.lng);
+// `reviews`: { [landmarkId]: { google: { rating, count } } }, Google's
+// answers for the stops (useStopReviewCounts.js), for 'reviews'.
+export function orderStops(sortId, origin, landmarks, ratings = {}, customOrder = [], reviews = {}) {
+  // No origin (a group trip with no GPS fix yet): the tie-break is the
+  // order given (sort is stable), so callers pass the saved order.
+  const dist = (l) => (origin ? distanceMeters(origin.lat, origin.lng, l.lat, l.lng) : 0);
   const nearest = (a, b) => dist(a) - dist(b);
   const list = [...landmarks];
   switch (sortId) {
-    // The itinerary's three sorts (owner, 2026-11-23):
-    //   'nearest'   Nearest to Me: straight distance from you, nearest
-    //               first, even when that zig-zags.
-    //   'optimized' Optimized Route: the chain with the least backtracking
-    //               (closest first, then closest to *that*, untangled with
-    //               2-opt). 'route' is the old name for it.
-    //   'custom'    My Order (below).
+    // The itinerary's three sorts (owner, 2026-12-24):
+    //   'nearest'   Nearest to me: straight distance from you, nearest
+    //               first. The old 'optimized' (and 'route') sort is
+    //               gone and falls to this (default below).
+    //   'reviews'   By reviews: most Google reviews first, the count the
+    //               stop cards show (only where a card shows one, the
+    //               same hasRating rule); ties and places with no count
+    //               keep nearest-first, the ones with no count at the end.
+    //   'custom'    My order (below).
     case 'nearest':
       return list.sort(nearest);
-    case 'optimized':
-    case 'route':
-      return buildNearestNeighborRoute(origin, landmarks);
+    case 'reviews': {
+      const count = (l) => {
+        const g = reviews[l.id]?.google;
+        return hasRating(g) ? g.count : 0;
+      };
+      return list.sort((a, b) => count(b) - count(a) || nearest(a, b));
+    }
     case 'custom': {
       const byId = new Map(list.map((l) => [l.id, l]));
       const ordered = customOrder.map((id) => byId.get(id)).filter(Boolean);

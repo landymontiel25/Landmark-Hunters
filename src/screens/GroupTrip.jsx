@@ -47,6 +47,7 @@ import { itineraryShareText, routeMode, shareItinerary } from '../lib/itineraryS
 import { useReopenKey } from '../lib/glassMotion';
 import { Skeleton, SkeletonList } from '../components/Skeleton';
 import ItinerarySort, { normalizeItinerarySort } from '../components/ItinerarySort';
+import { useStopReviewCounts } from '../lib/useStopReviewCounts';
 import CityGuides from '../components/CityGuides';
 import { claimGroupItineraryBonus } from '../lib/itineraryBonus';
 
@@ -218,19 +219,23 @@ export default function GroupTrip() {
   const isSelectedSafe = (id) => (id in pendingLandmarks ? pendingLandmarks[id] : landmarkIdsSafe.includes(id));
   const selectedLandmarks = (regionSafe?.landmarks || []).filter((l) => isSelectedSafe(l.id));
   const selectedIdsKey = selectedLandmarks.map((l) => l.id).join(',');
+  // By reviews' counts, loading as the trip opens (owner, 2026-12-24).
+  const reviewCounts = useStopReviewCounts(selectedLandmarks);
   const route = useMemo(() => {
     if (!selectedLandmarks.length) return [];
     if (!coords) {
-      // No GPS yet: just respect the saved order, unannotated -- distance
-      // sorts and leg distances need an origin we don't have.
+      // No GPS yet: the saved order, unannotated (leg distances need an
+      // origin we don't have). By reviews and My order still sort, with the
+      // saved order as the tie-break (owner, 2026-12-24).
       const byId = new Map(selectedLandmarks.map((l) => [l.id, l]));
       const ordered = landmarkIdsSafe.map((id) => byId.get(id)).filter(Boolean);
       const placed = new Set(ordered.map((l) => l.id));
-      return [...ordered, ...selectedLandmarks.filter((l) => !placed.has(l.id))];
+      const saved = [...ordered, ...selectedLandmarks.filter((l) => !placed.has(l.id))];
+      return sort === 'reviews' || sort === 'custom' ? orderStops(sort, null, saved, ratings, landmarkIdsSafe, reviewCounts) : saved;
     }
-    return annotateRoute(coords, orderStops(sort, coords, selectedLandmarks, ratings, landmarkIdsSafe));
+    return annotateRoute(coords, orderStops(sort, coords, selectedLandmarks, ratings, landmarkIdsSafe, reviewCounts));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedIdsKey, sort, coords?.lat, coords?.lng, ratings, landmarkIdsSafe.join(',')]);
+  }, [selectedIdsKey, sort, coords?.lat, coords?.lng, ratings, landmarkIdsSafe.join(','), sort === 'reviews' ? reviewCounts : null]);
   // Each leg measured like the cards (owner, 2026-11-23): by route, in the
   // mode you're using (useTravelLegs); nothing while it loads, the straight
   // line only when there's no route.
