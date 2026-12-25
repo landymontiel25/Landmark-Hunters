@@ -80,6 +80,7 @@ the PR that finishes it.
   sourced questions): the first 20, fixed, plus 107 more from the
   hand-written catalog.
 - **Left to do:** 127 Miami area and 25 Park City landmarks have quizzes;
+- **Left to do:** Miami's top 20 and 25 Park City landmarks have quizzes;
   other places and regions need theirs written (one key per landmark in
   the region's JSON).
   Not checked on a physical iPhone yet (light and dark, largest text size,
