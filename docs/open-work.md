@@ -3,6 +3,25 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## PDF DROPPER: publish city guides from the Test tab (2026-12-25, NOT verified live or on a phone)
+
+- **What:** the Test tab's PDF DROPPER (owner and dad only) uploads a PDF,
+  Mapr suggests its city, title and type, a person confirms and publishes,
+  and the guide shows in the Itinerary's Guides home, under trips, in
+  Mapr's download line and in Mapr's knowledge for that city. Full write-up:
+  `docs/guides.md`.
+- **Decisions:** Remove deletes the public file and keeps the retired doc as
+  the record (a PDF published by mistake stops downloading). The routes use
+  `APP_CHECK_MODE` (not the points switch) so the iPhone app works before
+  App Attest. Park City's hand-tuned guide path is unchanged; every other
+  city goes through one generic path (`api/_lib/cityGuideText.js`).
+- **Left to do:** depends on PR #1097 (Test tab lock, `testTab` claim)
+  merging first. Rules tests ran only in CI (no Java here). Not tried
+  against the real bucket: an upload, analyze, publish and download on the
+  web and the iPhone (light and dark). Optional owner step: a CORS rule on
+  the Storage bucket for landmarkhunters.com would let the web save the PDF
+  by its name instead of opening the URL.
+
 ## Landmark trivia: a 10-question quiz per place (2026-12-20, NOT verified on a physical iPhone)
 
 - **What:** a trivia icon (question mark in a speech bubble) on a place's

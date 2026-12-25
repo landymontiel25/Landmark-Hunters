@@ -57,7 +57,45 @@ export function guidePath(url) {
     return url;
   }
 }
-export const guideFileName = (url) => decodeURIComponent(String(guidePath(url)).split('/').pop() || 'guide.pdf');
+// The last part of the URL's path, decoded, never its query: a published
+// guide's Storage URL (.../o/guides%2Fmiami%2Fg_x.pdf?alt=media) saves as
+// g_x.pdf, not "guides/miami/g_x.pdf?alt=media" (owner, 2026-12-25).
+export function guideFileName(url) {
+  let path = String(url || '');
+  try {
+    path = new URL(path, 'https://landmarkhunters.com').pathname;
+  } catch {
+    /* not a URL: use it as it is */
+  }
+  let name = path;
+  try {
+    name = decodeURIComponent(path);
+  } catch {
+    /* a stray % */
+  }
+  return name.split('/').pop() || 'guide.pdf';
+}
+// A published guide carries the name it should save as (Miami-City-Guide.pdf,
+// api/_lib/guideDropper.js); anything else falls back to the URL's.
+const safeFileName = (name) => (typeof name === 'string' && /^[A-Za-z0-9._-]{1,80}\.pdf$/.test(name) ? name : '');
+const isOtherOrigin = (url) => /^https?:\/\//i.test(String(url || '')) && !String(guidePath(url)).startsWith('/');
+
+// A cross-origin PDF the browser can't fetch (the Storage bucket sends no
+// CORS headers for this site): opened instead. Published guides are stored
+// with Content-Disposition: attachment, so the browser downloads it.
+function openUrl(url) {
+  const a = document.createElement('a');
+  a.href = url;
+  a.target = '_blank';
+  a.rel = 'noopener';
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  try {
+    a.click();
+  } finally {
+    a.remove();
+  }
+}
 
 const isCancel = (e) => e?.name === 'AbortError' || /cancel/i.test(String(e?.message || e || ''));
 
@@ -109,14 +147,29 @@ function downloadBlob(blob, filename) {
 }
 
 /**
- * Downloads one guide ({ title, url }). Returns { method: 'native' | 'web' },
- * with cancelled: true when the share sheet was closed. Throws on failure.
+ * Downloads one guide ({ title, url, fileName? }). Returns { method: 'native'
+ * | 'web' }, with cancelled: true when the share sheet was closed, or opened:
+ * true when the browser was handed the URL. Throws on failure.
+ *
+ * A guide published from the PDF DROPPER (owner, 2026-12-25) has an absolute
+ * Firebase Storage URL. Web: fetched like the others; when the browser
+ * refuses the cross-origin fetch (a network TypeError, not a 404), the URL
+ * is opened instead. iPhone: the WebView's fetch is refused the same way and
+ * the native GET below takes over, as for any URL not in the bundle.
  */
-export async function downloadGuide({ title, url }, { native = isNative(), fetchImpl = (...a) => fetch(...a), plugins = loadPlugins, http = CapacitorHttp } = {}) {
-  const filename = guideFileName(url);
+export async function downloadGuide({ title, url, fileName }, { native = isNative(), fetchImpl = (...a) => fetch(...a), plugins = loadPlugins, http = CapacitorHttp, open = openUrl } = {}) {
+  const filename = safeFileName(fileName) || guideFileName(url);
   const path = guidePath(url);
   if (!native) {
-    downloadBlob(await fetchPdf(path, fetchImpl), filename);
+    let blob;
+    try {
+      blob = await fetchPdf(path, fetchImpl);
+    } catch (e) {
+      if (!(e instanceof TypeError) || !isOtherOrigin(url)) throw e;
+      open(url);
+      return { method: 'web', opened: true };
+    }
+    downloadBlob(blob, filename);
     return { method: 'web' };
   }
   let data;

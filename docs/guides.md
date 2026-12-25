@@ -1,0 +1,149 @@
+# City guides and the PDF DROPPER
+
+The app's free PDF city guides: where they come from, how they reach the
+Guides home, the trip buttons and Mapr, and how the owner and his dad publish
+new ones from the Test tab (owner, 2026-12-25).
+
+## Two kinds of guide
+
+- **Static guides** ship with the app: `src/data/cityGuides.js`
+  `CITY_GUIDES` (today Park City's City Guide and Ski Guide, PDFs in
+  `public/guides/`). Mapr reads Park City's through its own hand-tuned
+  text and rules (`api/_lib/parkCityGuide.js`, `parkCityTownGuide.js`,
+  `parkCityGuideAsk.js`).
+- **Published guides** are dropped in the Test tab's PDF DROPPER and go live
+  without a deploy. They live in Firestore and Storage (below).
+
+Both show in the same places: the Itinerary tab's Guides home
+(`GuidesHome.jsx`), the guide buttons under a trip (`CityGuides.jsx`) and
+Mapr's one-time download line (`MaprGuideDownloads.jsx`).
+
+## The PDF DROPPER (Test tab)
+
+Test tab -> PDF DROPPER (`src/components/PdfDropper.jsx`). Only the owner and
+his dad see the Test tab (`TestTabGuard`, `api/test-access.js`).
+
+1. Drop a PDF or tap "Choose a PDF" (on iPhone this opens Files). "PDF only,
+   up to 25 MB". A file that isn't a PDF (checked by its first bytes, not
+   just its name) or is too big gets a plain message, and nothing is
+   uploaded.
+2. The upload (`uploadBytesResumable`) shows a progress bar and Cancel. If
+   no bytes move for 45 s it pauses and says so; Retry resumes it. A failed
+   upload says so; Retry starts it again. It never hangs silently.
+3. "Mapr is reading it..." (`POST /api/guide-analyze`). Then a preview:
+   City (the app's cities), Title, Guide type (City guide / Ski guide /
+   Other downloadable), page count and size. If Mapr wasn't sure of the
+   city, the City is empty with its question ("Which city is this guide
+   for?") and Publish stays off until a city is picked. If a live guide
+   looks the same (same file, or same city and title), a warning lists it
+   and the button reads "Publish anyway".
+4. Publish (`POST /api/guide-publish`) or Discard (deletes the upload).
+   Nothing goes live on Mapr's guess alone: a person presses Publish.
+
+Under it, **Live guides** by city, each with **Replace** (choose the new PDF;
+the city and title are prefilled; publishing retires the old one) and
+**Remove**, both behind a confirm step.
+
+## Data model
+
+| Where | What | Who reads | Who writes |
+|---|---|---|---|
+| Storage `guide_uploads/{uid}/{uploadId}.pdf` | a dropped file, before publishing | its uploader | its uploader with the `testTab` claim: own folder, `application/pdf`, 25 MB max, create only (deleted by Discard or on publish) |
+| Storage `guides/{cityId}/{guideId}.pdf` | the published copy, `Content-Disposition: attachment` | anyone (get, no list) | the server only |
+| Firestore `city_guides/{guideId}` | `{ cityId, title, type: 'city'\|'ski'\|'other', url, fileName, pageCount, sizeBytes, sha256, status: 'live'\|'retired', createdAt, updatedAt, createdBy, replaces?, replacedBy?, retiredBy? }` | anyone, live docs only (a list must filter `status == 'live'`) | the server only |
+| Firestore `city_guide_text/{guideId}` (+ `chunks/{n}`) | the guide's text for Mapr, page by page, in chunks of 150,000 characters (at most 4) | the server only | the server only |
+
+`url` is the plain public download URL
+(`https://firebasestorage.googleapis.com/v0/b/<bucket>/o/<path>?alt=media`),
+which needs no token because `guides/` is public in `storage.rules`.
+
+## Server routes
+
+All three: POST, App Check per `APP_CHECK_MODE` (like `test-access` and the
+AI routes, so the iPhone app isn't refused before App Attest), a verified
+sign-in, a per-account burst limit, then the Test tab list checked on the
+server (`testAccessAllowed`: the owner's verified email or `TEST_TAB_EMAILS`),
+never the `testTab` claim alone. Shared code: `api/_lib/guideDropper.js`.
+Limits: `docs/rate-limits.md`.
+
+- `POST /api/guide-analyze { uploadPath }`: the path must be in the caller's
+  own folder. Reads the file, checks the `%PDF-` header and parses it with
+  `unpdf` (a serverless build of pdf.js; added as a dependency for this),
+  then asks the model (`PLAN_AI_MODEL`, the same Anthropic client and model
+  constants as Mapr chat) with the first 15 pages (40,000 characters at
+  most) and the app's city list for `{ cityId, cityConfidence, cityReason,
+  title, type, typeReason }`. Confidence under 0.8, or a city that isn't the
+  app's: `cityId: null` with the question. Also returns `pageCount`,
+  `sizeBytes`, `sha256` and `duplicates` (live guides with the same sha256,
+  or the same city and normalized title). Not a PDF, empty, locked or
+  damaged: 400 in plain words. Counts against the `ai-guide` daily quota and
+  the AI dollar breaker.
+- `POST /api/guide-publish { uploadPath, cityId, title, type,
+  replaceGuideId?, confirmDuplicate? }`: checks everything again (own
+  upload, a readable PDF, a known city, a 3-80 character title, the type).
+  A duplicate answers 409 `{ code: 'duplicate', duplicates }` unless
+  `confirmDuplicate`. Writes the copy to `guides/{cityId}/{guideId}.pdf`,
+  then one batch: the live `city_guides` doc, its text, and with
+  `replaceGuideId` the old doc marked `retired` with `replacedBy`. A failed
+  batch deletes the copy again. Then the upload is deleted, and a replaced
+  guide's public file too.
+- `POST /api/guide-remove { guideId }`: marks the guide `retired` and
+  **deletes its public file**, so a PDF published by mistake stops
+  downloading at once. The doc stays as the record (title, city, sha256,
+  who, when).
+
+## How a published guide reaches the app
+
+`src/lib/liveCityGuides.js` keeps one shared `onSnapshot` on
+`city_guides where status == 'live'`, however many screens read it, and keeps
+the last list cached. `src/lib/useCityGuides.js` merges it with the static
+guides (`mergeCityGuides` in `src/data/cityGuides.js`): the same URL shows
+once, a published guide with a static guide's title in the same city takes
+its place, and a city with only published guides joins the list (so it gets
+its own row in the Guides home). Removed or replaced guides drop out on the
+next snapshot.
+
+Downloads (`src/lib/guideDownload.js`): a published guide saves under its
+`fileName` (`Miami-City-Guide.pdf`). On the web it is fetched like the static
+ones; if the browser refuses the cross-origin fetch (the bucket has no CORS
+rule for the site), the URL is opened instead and the browser downloads it
+(`Content-Disposition: attachment`). On the iPhone the WebView's fetch is
+refused the same way and the native GET (`CapacitorHttp`) fetches it, then
+the share sheet opens as for the static guides.
+
+## How Mapr reads published guides (ingestion)
+
+1. On publish, the server extracts the PDF's text page by page (`unpdf`)
+   and stores it in `city_guide_text/{guideId}/chunks/{n}`.
+2. In Mapr chat (`api/plan-ai.js`), once the chat's cities are known
+   (`focus`: the cities picked, or the ones the message is about, at most 3),
+   `api/_lib/cityGuideText.js` reads the live list and the text of those
+   cities' guides. Both are cached per server instance for 5 minutes; a read
+   slower than 1.5 s is skipped (and retried 30 s later), so Firestore never
+   holds a reply up.
+3. The text goes in the same cached system block as Park City's guides (one
+   cache marker, so the cap of four holds), each guide under its city and
+   title, capped at 60,000 characters per guide and 120,000 in all. A short
+   rules block follows: answer from the guides first, don't web_search what
+   they cover, the guide wins over the web except for things that change
+   (hours, prices, dates, events, open or closed), which need a live check,
+   and web_search for anything they don't cover. The same guide-first,
+   internet-second idea as Park City's rules, in one generic path for every
+   city instead of a file per city.
+4. Mapr's one-time download line (`api/_lib/cityGuides.js guideListsFor`)
+   uses the same merged list, so the first chat about a city that has a
+   published guide ends with the offer and its download buttons, once per
+   traveler.
+
+## Tests
+
+- `scripts/rules-test.mjs` (emulator, CI): uploads, published files,
+  `city_guides`, `city_guide_text`.
+- `api/guide-dropper.test.js`: who gets in, unsure city, duplicates,
+  publish, replace and remove.
+- `api/_lib/cityGuideText.test.js`, `api/plan-ai.publishedguides.test.js`:
+  the Mapr context and download line, for the right city only.
+- `src/lib/useCityGuides.test.jsx`: the merge, retired hidden, the Guides
+  home showing a new city.
+- `src/components/PdfDropper.test.jsx`, `src/lib/guideDropper.test.js`: the
+  dropper UI and upload.
