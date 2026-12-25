@@ -39,6 +39,16 @@
   font-weight: 600;
 }
 
+/* The quiz screen draws its own header (TriviaQuiz.jsx), so the app's header,
+   tab bar and where-am-i row step aside while it is open, like onboarding
+   (new-ui-live.css). Never a covered copy of the Sign in chip that looks
+   tappable and isn't. */
+body.trivia-open .app-header,
+body.trivia-open .bottom-nav,
+body.trivia-open .where-am-i-row {
+  display: none !important;
+}
+
 /* ---------- Slot picker: "Quiz 1" ... "Quiz 10" ---------- */
 
 /* A list on the page divided by hairlines, not cards (section 5). */
