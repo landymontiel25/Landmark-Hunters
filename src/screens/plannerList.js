@@ -6,6 +6,16 @@
 // off.
 export const TURNED_OFF = [
   {
+    name: 'Boat and Fly in "How are you getting around?"',
+    hides: 'The Boat and Fly choices in "How are you getting around?" on an itinerary and on every Directions sheet. Every place that asks offers Drive, Walk, Bus and Bike, in that order, for any trip. A Boat or Fly pick saved before falls back to the suggestion (Walk for a short trip, else Drive).',
+    keeps: 'The boat and flight code stays: boat pace and leg times, boat routes around the islands (boatRoute.js, routeFor), the island and long-trip rules in travelModesFor, and the boat distances on place cards when you are out on the water. Turning the switch back on offers Boat for island trips and Fly for long ones again.',
+    since: '2026-12-24',
+    // Fill in the PR number when it opens.
+    pr: 'feat/travel-modes-four',
+    file: 'src/lib/travelModes.js',
+    check: 'SHOW_BOAT_AND_FLY = false',
+  },
+  {
     name: 'City trivia (Park City first)',
     hides: 'The "Play Park City trivia" button under the Park City trip on Itinerary (the trip card and the open trip) and the quiz screen it opens (/trivia/park-city): three rounds of 10 questions, easy to hard. Everyone but the admin is sent back to Itinerary.',
     keeps: 'The admin sees and plays it. The question file (scripts/trivia/park-city.questions.json), the server judging (api/trivia-round-start, api/trivia-answer) and the streak rule (a finished round counts toward the day) all run. It is off until the answers are uploaded to production with scripts/trivia/upload-answers.mjs (docs/trivia.md, docs/open-work.md).',
