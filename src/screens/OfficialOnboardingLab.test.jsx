@@ -1113,6 +1113,8 @@ describe('Official Onboarding: the coach preview after Done (Test tab)', () => {
 
   // The X (owner, 2026-12-08): a real run ends onboarding onto the map with
   // the coach, so the lab goes on to the coach preview, saving nothing.
+  // Only from the check-in on: no X before "Start Your Visit" (owner,
+  // 2026-12-24).
   async function atFlow() {
     localStorage.clear();
     setItem = vi.spyOn(Storage.prototype, 'setItem');
@@ -1122,16 +1124,16 @@ describe('Official Onboarding: the coach preview after Done (Test tab)', () => {
     return render();
   }
 
-  it("the planner's X quits the run onto the map preview, saving nothing", async () => {
+  it("the planner has no X: it's never handed an onClose", async () => {
     const el = await atFlow();
     for (let i = 0; i < 3; i += 1) await click(pitchNext(el));
-    await click(button(el, 'PLAN pick'));
-    expect(typeof plannerProps.mock.calls.at(-1)[0].onClose).toBe('function');
-    await click(button(el, 'Close planner'));
-    expect(el.querySelector('.fake-planner')).toBeNull();
-    expect(doneCard(el)).toBeNull();
-    expect(el.querySelector('.lcp-map')).not.toBeNull();
-    expect(log(el)).toContain('Quit with the X');
+    for (const b of ['PLAN categories', 'PLAN pick', 'PLAN plan']) {
+      await click(button(el, b));
+      expect(plannerProps.mock.calls.at(-1)[0].onClose).toBeUndefined();
+      expect(button(el, 'Close planner')).toBeFalsy();
+    }
+    expect(el.querySelector('.fake-planner')).not.toBeNull();
+    expect(log(el)).not.toContain('Quit with the X');
     expectNothingSaved();
   });
 

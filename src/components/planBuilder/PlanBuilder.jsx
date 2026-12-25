@@ -72,7 +72,8 @@ import './PlanBuilder.css';
 //
 // onClose (owner, 2026-12-08): the X, top right on every step (the check-in
 // too), opposite Back. It quits at once; nothing is saved unless "Start Your
-// Visit" already handed the trip over.
+// Visit" already handed the trip over. Onboarding never passes it (owner,
+// 2026-12-24: no X before "Start Your Visit"); the Itinerary's + does.
 //
 // The plan's first stop is the pick nearest you (GeoContext's fix), and with
 // no fix (denied or unavailable), or one more than 50 km from every pick,
