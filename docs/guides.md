@@ -53,9 +53,20 @@ the city and title are prefilled; publishing retires the old one) and
 | Firestore `city_guides/{guideId}` | `{ cityId, title, type: 'city'\|'ski'\|'other', url, fileName, pageCount, sizeBytes, sha256, status: 'live'\|'retired', createdAt, updatedAt, createdBy, replaces?, replacedBy?, retiredBy? }` | anyone, live docs only (a list must filter `status == 'live'`) | the server only |
 | Firestore `city_guide_text/{guideId}` (+ `chunks/{n}`) | the guide's text for Mapr, page by page, in chunks of 150,000 characters (at most 4) | the server only | the server only |
 
-`url` is the plain public download URL
-(`https://firebasestorage.googleapis.com/v0/b/<bucket>/o/<path>?alt=media`),
-which needs no token because `guides/` is public in `storage.rules`.
+`url` is the public download URL with the file's download token
+(`https://firebasestorage.googleapis.com/v0/b/<bucket>/o/<path>?alt=media&token=<uuid>`).
+`guides/` is public in `storage.rules`, but the bucket enforces App Check,
+so the plain `?alt=media` URL answers 401 "Firebase App Check token is
+invalid." to a browser or native GET (that broke the first published
+guide's download, 2026-12-25). Publish writes each copy with a fresh
+`firebaseStorageDownloadTokens` (a random UUID) in its metadata and stores
+the URL with `&token=`; the token gets past App Check. Replace writes a new
+file with a new token; Remove deletes the file, and the token with it.
+
+Titles: an em or en dash in a title (from Mapr's suggestion or the form)
+becomes ": ", or ", " when the title already has a colon ("Park City, Utah:
+Winter Edition"), with spaces collapsed, before the 3-80 character check
+(`cleanTitle`). No em dashes in what the app shows.
 
 ## Server routes
 
@@ -106,11 +117,14 @@ next snapshot.
 
 Downloads (`src/lib/guideDownload.js`): a published guide saves under its
 `fileName` (`Miami-City-Guide.pdf`). On the web it is fetched like the static
-ones; if the browser refuses the cross-origin fetch (the bucket has no CORS
-rule for the site), the URL is opened instead and the browser downloads it
-(`Content-Disposition: attachment`). On the iPhone the WebView's fetch is
-refused the same way and the native GET (`CapacitorHttp`) fetches it, then
-the share sheet opens as for the static guides.
+ones; if the cross-origin fetch fails (a network TypeError, or a 401/403
+from Storage's App Check; a 404 still says the download failed), the URL is
+opened in this tab instead and the browser downloads it
+(`Content-Disposition: attachment`). Only when that can't run does the
+button say it failed. On the iPhone, when the WebView's fetch fails the
+native GET (`CapacitorHttp`) fetches the same stored URL (with its token),
+then the share sheet opens as for the static guides. Static guides are
+same-origin and keep the plain fetch, with no fallback.
 
 ## How Mapr reads published guides (ingestion)
 
