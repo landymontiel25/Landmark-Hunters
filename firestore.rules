@@ -347,6 +347,14 @@ service cloud.firestore {
     match /trivia_rounds/{id} {
       allow read, write: if false;
     }
+    // City quiz slot progress (owner, 2026-12-25), trivia_progress/{uid}_{cityId}
+    // = { userId, cityId, slots: { "<n>": { best, paid, completions, lastAt } } },
+    // written only by api/_lib/triviaGame.js in the transaction that finishes
+    // a slot. The owner reads its own for the slot picker; no app writes.
+    match /trivia_progress/{id} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow write: if false;
+    }
     // Things the server judged toward a day's streak,
     // streak_activity/{uid}_{dayId} (api/_lib/streakActivity.js: a finished
     // trivia round sets quiz: true, a paid itinerary bonus itinerary: true);

@@ -18,7 +18,9 @@ function hasStoredPhoto(landmark) {
   return (source?.images || []).some(Boolean);
 }
 
-function CheckIcon({ size = 20 }) {
+// Shared with the city quiz screen (src/screens/TriviaQuiz.jsx; owner,
+// 2026-12-25), which reuses this layout.
+export function CheckIcon({ size = 20 }) {
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
       <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -26,7 +28,7 @@ function CheckIcon({ size = 20 }) {
   );
 }
 
-function CrossIcon({ size = 20 }) {
+export function CrossIcon({ size = 20 }) {
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
       <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
@@ -44,7 +46,7 @@ function CrossIcon({ size = 20 }) {
 const LOGO_SRC = '/brand/landmark-hunters-logo.png';
 const LOGO_DARK_SRC = '/brand/landmark-hunters-logo-dark.png';
 
-function QuizLogo() {
+export function QuizLogo() {
   return (
     <span className="lq-logo" aria-hidden="true">
       <img className="lq-logo-mark lq-logo-light" src={LOGO_SRC} alt="Landmark Hunters" width="272" height="90" decoding="async" />

@@ -176,3 +176,9 @@
     transform: none;
   }
 }
+
+/* "City" | "Landmarks" (owner, 2026-12-25): the app's segmented control
+   (.tabs.nl-seg, section 10), under the meta line. */
+.quiz-hub-seg {
+  margin: 0 0 8px;
+}
