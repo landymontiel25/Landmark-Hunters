@@ -75,17 +75,19 @@ the PR that finishes it.
   (`src/data/landmarkQuiz/parkcity.json`, 250 sourced questions). Missing:
   `resort-center-ice-rink` and `snowed-inn-sleigh-company` (not enough
   sourced facts for 10 questions).
-- **Miami (2026-12-25):** 182 Miami places have quizzes
-  (`src/data/landmarkQuiz/miami.json`, 1820 sourced questions): 127 Miami
-  area landmarks (Miami, Coral Gables and Key Biscayne) from the
-  hand-written catalog (the first 20, fixed, plus 107 more) and 55 place
-  pack places (ids `osm-...`: parks, gardens, monuments, memorials,
-  historic sites, theaters and museums). Pack places register at runtime,
-  so the hub lists their quizzes once the pack has loaded;
+- **Miami (2026-12-25):** `src/data/landmarkQuiz/miami.json` has 223
+  quizzes (2230 sourced questions): 220 of Miami's 331 landmarks (129 of
+  131 hand-written, Miami, Coral Gables and Key Biscayne, plus 91 of 200
+  place pack landmarks, ids `osm-...`) and 3 shopping places (Lincoln
+  Road, Bayside Marketplace, Brickell City Centre). Pack places register
+  at runtime, so the hub lists their quizzes once the pack has loaded;
   `miami.content.test.js` checks their ids against the Miami pack files.
-- **Left to do:** 182 Miami (127 hand-written plus 55 pack places) and 25
-  Park City landmarks have quizzes; other places and regions need theirs
-  written (one key per landmark in the region's JSON).
+- **Left to do:** 245 of the job's 358 landmarks have quizzes (Miami 220
+  of 331, Park City 25 of 27). The 113 missing: 15 duplicates of another
+  entry, 92 without enough reliable sources (many city park pages block
+  fetches), 1 closed (Museum of Illusions) and 5 commercial with only
+  operating details. Per-landmark reasons are in the job tally. Other
+  regions need theirs written, one key per landmark in the region's JSON.
   Not checked on a physical iPhone yet (light and dark, largest text size,
   the icon on the card and top bar).
 

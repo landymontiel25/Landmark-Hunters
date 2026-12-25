@@ -120,7 +120,7 @@ describe('GroupTrip quizzes', () => {
 
   it("lists only the trip's quizzed landmarks", async () => {
     await render('miami', {
-      landmarkIds: ['venetian-pool', 'surfside-beach'],
+      landmarkIds: ['venetian-pool', 'brickell-bay'],
       places: [{ id: 'lm:miami:wynwood-walls', landmarkId: 'wynwood-walls', fromRegion: 'miami', name: 'Wynwood Walls', lat: 25.8, lng: -80.2 }],
     });
     expect(container.querySelector('section.quiz-hub h2').textContent).toBe('Test your knowledge');
