@@ -715,8 +715,8 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeOrigin, selectedLandmarks, sort, ratings, customOrder.join(','), sort === 'reviews' ? reviewCounts : null]);
 
-  // How you're getting around (travelModes.js): only the ways that fit
-  // these stops are offered; the pick sets every leg's time and the links.
+  // How you're getting around (travelModes.js): Drive, Walk, Bus, Bike
+  // (owner, 2026-12-24); the pick sets every leg's time and the links.
   const [pickedMode, setPickedMode] = usePersistentState(region ? `itin-mode.${region.id}` : null, null);
   const modeChoice = useMemo(() => travelModesFor({ origin: routeOrigin, stops: route }), [routeOrigin, route]);
   const mode = effectiveMode(pickedMode, modeChoice);
