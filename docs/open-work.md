@@ -14,21 +14,23 @@ the PR that finishes it.
   question, right or wrong, the right answer, a one-line why, the run's
   score and the best score.
 - **Points:** 2, 3, 5, 7, 10, 13, 15, 15, 15, 15 per question, 100 max
-  (`src/lib/landmarkQuizScoring.js`). Best score only, per place: a replay
-  pays only the improvement over the best; a lower or equal run pays
-  nothing. Signed-in accounts only; guests can play and see "Sign in to
+  (`src/lib/landmarkQuizScoring.js`). Three paid completions per place
+  (owner, 2026-12-25): runs 1, 2 and 3 each pay their score, the 4th and
+  later pay 0 (`paidRuns` on the ledger; a legacy doc counts its `runs`,
+  capped at 3). The quiz says before question 1 whether the run pays.
+  Signed-in accounts only; guests can play and see "Sign in to
   earn points".
 - **Server:** `POST /api/landmark-quiz` (`api/_lib/landmarkQuiz.js`):
   App Check gate, real account (guests refused), 30 runs per 10 min. It
   re-grades the answers itself and, in one transaction on
-  `landmark_quiz_scores/{uid}_{landmarkId}` (server only), pays the
-  improvement to `users.bonusPoints` and the weekly, monthly and yearly
+  `landmark_quiz_scores/{uid}_{landmarkId}` (server only), pays a paid
+  run's score to `users.bonusPoints` and the weekly, monthly and yearly
   leaderboard entries on the caller's day.
 - **Decision, answers in the app:** unlike city trivia (docs/trivia.md,
   answers only on the server), the quiz files carry their answers
   (`src/data/landmarkQuiz/<region>.json`) so a run grades instantly and
-  offline. Anyone can read them; the best-score cap bounds what that's
-  worth (100 per place, once). Mapr knows the feature (APP_HELP, tied to
+  offline. Anyone can read them; the 3 paid runs cap bounds what that's
+  worth (300 per place at most). Mapr knows the feature (APP_HELP, tied to
   the scoring constants in `api/_lib/appHelp.test.js`).
 - **Left to do:** only Miami's top 20 have quizzes; other places and
   regions need theirs written (one key per landmark in the region's JSON).

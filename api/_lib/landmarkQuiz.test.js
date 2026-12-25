@@ -44,86 +44,110 @@ beforeEach(() => {
 describe('the fixtures hit the scores they name', () => {
   it('40 and 75 add up from TRIVIA_POINTS', () => {
     expect(TRIVIA_POINTS).toEqual([2, 3, 5, 7, 10, 13, 15, 15, 15, 15]);
-    expect(landmarkQuizDecision({ questions: QUIZ, answers: FORTY, previousBest: 0 }).score).toBe(40);
-    expect(landmarkQuizDecision({ questions: QUIZ, answers: SEVENTY_FIVE, previousBest: 0 }).score).toBe(75);
+    expect(landmarkQuizDecision({ questions: QUIZ, answers: FORTY, previous: null }).score).toBe(40);
+    expect(landmarkQuizDecision({ questions: QUIZ, answers: SEVENTY_FIVE, previous: null }).score).toBe(75);
   });
 });
 
-describe('landmarkQuizDecision: best score only', () => {
-  it('perfect first run -> score 100, delta 100, best 100', () => {
-    const out = landmarkQuizDecision({ questions: QUIZ, answers: PERFECT, previousBest: null });
-    expect(out).toMatchObject({ score: 100, delta: 100, best: 100 });
+// Three paid completions, then free play (owner, 2026-12-25).
+describe('landmarkQuizDecision: runs 1-3 pay their score, then 0', () => {
+  const decide = (answers, previous) => landmarkQuizDecision({ questions: QUIZ, answers, previous });
+
+  it('perfect first run -> score 100, delta 100, best 100, 2 paid runs left', () => {
+    const out = decide(PERFECT, null);
+    expect(out).toMatchObject({ score: 100, delta: 100, best: 100, paid: true, paidRuns: 1, paidRunsLeft: 2 });
     expect(out.results).toHaveLength(10);
     expect(out.results.every((r) => r.correct)).toBe(true);
   });
 
-  it('second perfect run (best 100) -> score 100, delta 0, best 100', () => {
-    expect(landmarkQuizDecision({ questions: QUIZ, answers: PERFECT, previousBest: 100 })).toMatchObject({ score: 100, delta: 0, best: 100 });
+  it('runs 1, 2 and 3 each pay their whole score, even below the best', () => {
+    expect(decide(SEVENTY_FIVE, null)).toMatchObject({ score: 75, delta: 75, best: 75, paidRuns: 1, paidRunsLeft: 2 });
+    expect(decide(FORTY, { best: 75, runs: 1, paidRuns: 1 })).toMatchObject({ score: 40, delta: 40, best: 75, paidRuns: 2, paidRunsLeft: 1 });
+    expect(decide(PERFECT, { best: 75, runs: 2, paidRuns: 2 })).toMatchObject({ score: 100, delta: 100, best: 100, paidRuns: 3, paidRunsLeft: 0 });
   });
 
-  it('worse run after better (75 then 40) -> delta 0, best 75', () => {
-    expect(landmarkQuizDecision({ questions: QUIZ, answers: FORTY, previousBest: 75 })).toMatchObject({ score: 40, delta: 0, best: 75 });
+  it('the 4th run and later pay 0 but still raise the best', () => {
+    expect(decide(PERFECT, { best: 40, runs: 3, paidRuns: 3 })).toMatchObject({ score: 100, delta: 0, best: 100, paid: false, paidRuns: 3, paidRunsLeft: 0 });
+    expect(decide(PERFECT, { best: 100, runs: 9, paidRuns: 3 })).toMatchObject({ delta: 0, paidRuns: 3, paidRunsLeft: 0 });
   });
 
-  it('better run after worse (40 then 75) -> delta 35, best 75', () => {
-    expect(landmarkQuizDecision({ questions: QUIZ, answers: SEVENTY_FIVE, previousBest: 40 })).toMatchObject({ score: 75, delta: 35, best: 75 });
+  it('an all-wrong paid run pays 0 and still uses a paid run', () => {
+    expect(decide(Array(10).fill(null), null)).toMatchObject({ score: 0, delta: 0, paid: true, paidRuns: 1, paidRunsLeft: 2 });
+  });
+
+  it('a legacy record with runs 5 and no paidRuns pays 0', () => {
+    expect(decide(PERFECT, { best: 75, runs: 5 })).toMatchObject({ score: 100, delta: 0, paid: false, paidRuns: 3, paidRunsLeft: 0 });
+  });
+
+  it('a legacy record with runs 1 and no paidRuns pays twice more, then 0', () => {
+    const second = decide(FORTY, { best: 75, runs: 1 });
+    expect(second).toMatchObject({ delta: 40, paidRuns: 2, paidRunsLeft: 1 });
+    const third = decide(FORTY, { best: 75, runs: 2, paidRuns: second.paidRuns });
+    expect(third).toMatchObject({ delta: 40, paidRuns: 3, paidRunsLeft: 0 });
+    expect(decide(FORTY, { best: 75, runs: 3, paidRuns: third.paidRuns })).toMatchObject({ delta: 0, paidRunsLeft: 0 });
   });
 });
 
-describe('recordLandmarkQuiz pays the improvement through bonusPoints and the boards', () => {
-  it('perfect first run: bonusPoints +100, three board entries of 100, best 100', async () => {
+describe('recordLandmarkQuiz pays the first 3 runs through bonusPoints and the boards', () => {
+  const doc = () => db.docs[`landmark_quiz_scores/u_${LM}`];
+
+  it('perfect first run: bonusPoints +100, three board entries of 100, best 100, paidRuns 1', async () => {
     const out = await recordLandmarkQuiz(db, 'u', 'Alex', 'miami', LM, PERFECT, DAY);
-    expect(out).toEqual({ score: 100, best: 100, delta: 100 });
+    expect(out).toEqual({ score: 100, best: 100, delta: 100, paidRuns: 1, paidRunsLeft: 2 });
     expect(db.docs['users/u'].bonusPoints).toBe(100);
     expect(boardWrites()).toHaveLength(3);
     for (const [, path] of boardWrites()) expect(db.docs[path].points).toBe(100);
-    expect(db.docs[`landmark_quiz_scores/u_${LM}`]).toMatchObject({ userId: 'u', regionId: 'miami', landmarkId: LM, best: 100, lastScore: 100, runs: 1 });
-    expect(db.docs[`landmark_quiz_scores/u_${LM}`].createdAt).toBeTruthy();
+    expect(doc()).toMatchObject({ userId: 'u', regionId: 'miami', landmarkId: LM, best: 100, lastScore: 100, runs: 1, paidRuns: 1 });
+    expect(doc().createdAt).toBeTruthy();
   });
 
-  it('second perfect run: delta 0, no users or leaderboard write, runs 2', async () => {
-    await recordLandmarkQuiz(db, 'u', 'Alex', 'miami', LM, PERFECT, DAY);
-    db.writes.length = 0;
-    const out = await recordLandmarkQuiz(db, 'u', 'Alex', 'miami', LM, PERFECT, DAY);
-    expect(out).toEqual({ score: 100, best: 100, delta: 0 });
-    expect(userWrites()).toEqual([]);
-    expect(boardWrites()).toEqual([]);
-    expect(db.docs['users/u'].bonusPoints).toBe(100);
-    expect(db.docs[`landmark_quiz_scores/u_${LM}`]).toMatchObject({ best: 100, lastScore: 100, runs: 2 });
-  });
-
-  it('75 then 40: second run pays 0 and writes no users or leaderboard doc, best stays 75, lastScore 40', async () => {
+  it('runs 1-3 each add their score to bonusPoints; the 4th writes no users or leaderboard doc', async () => {
     await recordLandmarkQuiz(db, 'u', 'Alex', 'miami', LM, SEVENTY_FIVE, DAY);
     db.writes.length = 0;
-    expect(await recordLandmarkQuiz(db, 'u', 'Alex', 'miami', LM, FORTY, DAY)).toEqual({ score: 40, best: 75, delta: 0 });
-    expect(userWrites()).toEqual([]);
-    expect(boardWrites()).toEqual([]);
-    expect(db.docs['users/u'].bonusPoints).toBe(75);
-    expect(db.docs[`landmark_quiz_scores/u_${LM}`]).toMatchObject({ best: 75, lastScore: 40 });
-  });
-
-  it('40 then 75: second run pays 35 (bonusPoints increment equals delta), best 75, total 75', async () => {
-    await recordLandmarkQuiz(db, 'u', 'Alex', 'miami', LM, FORTY, DAY);
-    db.writes.length = 0;
-    expect(await recordLandmarkQuiz(db, 'u', 'Alex', 'miami', LM, SEVENTY_FIVE, DAY)).toEqual({ score: 75, best: 75, delta: 35 });
+    expect(await recordLandmarkQuiz(db, 'u', 'Alex', 'miami', LM, FORTY, DAY)).toEqual({ score: 40, best: 75, delta: 40, paidRuns: 2, paidRunsLeft: 1 });
     const [[, , data]] = userWrites();
-    expect(data.bonusPoints).toEqual({ __op: 'inc', n: 35 });
+    expect(data.bonusPoints).toEqual({ __op: 'inc', n: 40 });
     expect(boardWrites()).toHaveLength(3);
-    for (const [, , w] of boardWrites()) expect(w.points).toEqual({ __op: 'inc', n: 35 });
-    expect(db.docs['users/u'].bonusPoints).toBe(75);
-  });
-
-  it('a 0 first run records the score but writes no users or leaderboard doc', async () => {
-    expect(await recordLandmarkQuiz(db, 'u', 'Alex', 'miami', LM, Array(10).fill(null), DAY)).toEqual({ score: 0, best: 0, delta: 0 });
+    for (const [, , w] of boardWrites()) expect(w.points).toEqual({ __op: 'inc', n: 40 });
+    expect(await recordLandmarkQuiz(db, 'u', 'Alex', 'miami', LM, PERFECT, DAY)).toEqual({ score: 100, best: 100, delta: 100, paidRuns: 3, paidRunsLeft: 0 });
+    expect(db.docs['users/u'].bonusPoints).toBe(215);
+    db.writes.length = 0;
+    expect(await recordLandmarkQuiz(db, 'u', 'Alex', 'miami', LM, PERFECT, DAY)).toEqual({ score: 100, best: 100, delta: 0, paidRuns: 3, paidRunsLeft: 0 });
     expect(userWrites()).toEqual([]);
     expect(boardWrites()).toEqual([]);
-    expect(db.docs[`landmark_quiz_scores/u_${LM}`]).toMatchObject({ best: 0, lastScore: 0, runs: 1 });
+    expect(db.docs['users/u'].bonusPoints).toBe(215);
+    expect(doc()).toMatchObject({ best: 100, lastScore: 100, runs: 4, paidRuns: 3 });
+  });
+
+  it('a 0 first run records the score, uses a paid run, and writes no users or leaderboard doc', async () => {
+    expect(await recordLandmarkQuiz(db, 'u', 'Alex', 'miami', LM, Array(10).fill(null), DAY)).toEqual({ score: 0, best: 0, delta: 0, paidRuns: 1, paidRunsLeft: 2 });
+    expect(userWrites()).toEqual([]);
+    expect(boardWrites()).toEqual([]);
+    expect(doc()).toMatchObject({ best: 0, lastScore: 0, runs: 1, paidRuns: 1 });
+  });
+
+  it('a legacy record (runs 5, no paidRuns) pays 0 and stores paidRuns 3', async () => {
+    db.docs[`landmark_quiz_scores/u_${LM}`] = { userId: 'u', regionId: 'miami', landmarkId: LM, best: 40, lastScore: 40, runs: 5 };
+    expect(await recordLandmarkQuiz(db, 'u', 'Alex', 'miami', LM, PERFECT, DAY)).toEqual({ score: 100, best: 100, delta: 0, paidRuns: 3, paidRunsLeft: 0 });
+    expect(userWrites()).toEqual([]);
+    expect(boardWrites()).toEqual([]);
+    expect(doc()).toMatchObject({ best: 100, runs: 6, paidRuns: 3 });
+  });
+
+  it('a legacy record (runs 1, no paidRuns) pays twice more, then 0', async () => {
+    db.docs[`landmark_quiz_scores/u_${LM}`] = { userId: 'u', regionId: 'miami', landmarkId: LM, best: 40, lastScore: 40, runs: 1 };
+    db.docs['users/u'].bonusPoints = 40;
+    expect((await recordLandmarkQuiz(db, 'u', 'Alex', 'miami', LM, FORTY, DAY)).delta).toBe(40);
+    expect((await recordLandmarkQuiz(db, 'u', 'Alex', 'miami', LM, FORTY, DAY)).delta).toBe(40);
+    expect((await recordLandmarkQuiz(db, 'u', 'Alex', 'miami', LM, FORTY, DAY)).delta).toBe(0);
+    expect(db.docs['users/u'].bonusPoints).toBe(120);
+    expect(doc()).toMatchObject({ runs: 4, paidRuns: 3 });
   });
 });
 
 describe('POST /api/landmark-quiz', () => {
-  it('a perfect run answers 200 { score 100, best 100, delta 100 }', async () => {
-    expect(await call({ regionId: 'miami', landmarkId: LM, answers: PERFECT })).toEqual({ code: 200, body: { ok: true, score: 100, best: 100, delta: 100 } });
+  it('a perfect run answers 200 { score 100, best 100, delta 100, paidRuns 1, paidRunsLeft 2 }', async () => {
+    expect(await call({ regionId: 'miami', landmarkId: LM, answers: PERFECT })).toEqual({ code: 200, body: { ok: true, score: 100, best: 100, delta: 100, paidRuns: 1, paidRunsLeft: 2 } });
     expect(db.docs['users/u'].bonusPoints).toBe(100);
   });
 

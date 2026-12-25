@@ -37,3 +37,25 @@ export function triviaImprovement(previousBest, newScore) {
   const next = clampScore(newScore);
   return { best: Math.max(prev, next), delta: Math.max(0, next - prev) };
 }
+
+// Three paid completions per landmark quiz (owner, 2026-12-25): runs 1, 2
+// and 3 each pay that run's score; the 4th and later still play but pay 0.
+// The server counts them in paidRuns on landmark_quiz_scores/{uid}_{landmarkId};
+// the app reads the same doc to say before a run whether it will pay.
+export const LANDMARK_QUIZ_PAID_RUNS = 3;
+
+const wholeCount = (n) => {
+  const v = Math.trunc(Number(n));
+  return Number.isFinite(v) && v > 0 ? v : 0;
+};
+
+// How many paid completions a record has used, 0-3. A record from before
+// paidRuns existed counts every past run as paid, capped at 3, so a legacy
+// player never gets more than 3 paid runs in all (runs 1 -> 2 more paid
+// runs, runs 5 -> none) (owner, 2026-12-25).
+export function paidRunsUsed(record) {
+  const used = record?.paidRuns != null ? wholeCount(record.paidRuns) : wholeCount(record?.runs);
+  return Math.min(LANDMARK_QUIZ_PAID_RUNS, used);
+}
+
+export const paidRunsLeft = (record) => LANDMARK_QUIZ_PAID_RUNS - paidRunsUsed(record);
