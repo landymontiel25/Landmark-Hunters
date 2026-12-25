@@ -8,13 +8,17 @@ import { isRateLimited } from './rateLimit.js';
 import { adminDb } from './firebaseAdmin.js';
 import { withCors } from './cors.js';
 import { userDayKey } from './streakClock.js';
+import { cleanUserName, leaderboardPointWrites } from './leaderboardPoints.js';
 import { triviaQuestionsOf, triviaRoundIds, triviaSourceOf, validTriviaCityId, validTriviaQid } from '../../src/lib/trivia.js';
+import { TRIVIA_POINTS, triviaImprovement } from '../../src/lib/landmarkQuizScoring.js';
 
 // City trivia (item 21, 2026-12-18; Park City first; docs/trivia.md).
 //
 //   POST /api/trivia-round-start { cityId, set }  -> { roundId, qids }
+//        (`set` is the slot: Quiz 1 is set 1, questions 1-10)
 //   POST /api/trivia-answer { cityId, qid, choice, roundId }
-//        -> { correct, correctIndex, fact, source, ... }
+//        -> { correct, correctIndex, fact, source, points, ...,
+//             delta, best on the answer that completes the round }
 //
 // The questions are public (scripts/trivia/<cityId>.questions.json, shipped
 // with these functions by vercel.json's includeFiles). The answers are not:
@@ -25,14 +29,26 @@ import { triviaQuestionsOf, triviaRoundIds, triviaSourceOf, validTriviaCityId, v
 // same transaction: one answer per question per round, so a round can't be
 // retried question by question.
 //
-// No points (the owner asked only for the streak). Finishing a round (all
-// ten answered) counts toward today's streak: the same transaction sets
-// streak_activity/{uid}_{dayId}.quiz = true, and api/close-solo-streak-day
-// takes any true flag there as a secured day.
+// Finishing a round (all ten answered) counts toward today's streak: the
+// same transaction sets streak_activity/{uid}_{dayId}.quiz = true, and
+// api/close-solo-streak-day takes any true flag there as a secured day.
+//
+// Slots and points (owner, 2026-12-25): a city's bank splits into slots of
+// ten ("Quiz 1" ... "Quiz 10"); a round is one slot (`set`). Each right
+// answer is worth the landmark quizzes' weight for its place in the round
+// (TRIVIA_POINTS, 100 for a perfect slot). The answer that completes a
+// round also, in the same transaction, records the slot in
+// trivia_progress/{uid}_{cityId} = { userId, cityId, slots: { "<n>": {
+// best, paid, completions, lastAt } } } (the app reads its own, read-only,
+// firestore.rules) and pays the score's improvement over what that slot
+// already paid (best score only, like landmarkQuiz.js), to
+// users/{uid}.bonusPoints and the boards. It returns { delta, best }.
 //
 // Guests (anonymous accounts) can play. Like a guest's check-in, their
 // streak day is held, not closed: close-solo-streak-day refuses a guest, and
 // the day's quiz flag counts once they sign up the same day (same uid).
+// A guest's slot progress is kept, but it earns no points (delta 0, `paid`
+// untouched), so the same slot still pays once they sign up.
 
 const QUESTIONS_DIR = ['scripts', 'trivia'];
 let questionsRoot = null;
@@ -88,6 +104,8 @@ export function judgeTriviaAnswer({ uid, cityId, round, question, qid, choice, r
   const correct = choice === right;
   const answered = Object.keys(round.answers || {}).length + 1;
   const score = (round.score || 0) + (correct ? 1 : 0);
+  // Weighted by the question's place in the round, like a landmark quiz.
+  const points = (round.points || 0) + (correct ? TRIVIA_POINTS[round.qids.indexOf(qid)] || 0 : 0);
   return {
     record: { choice, correct },
     result: {
@@ -99,8 +117,23 @@ export function judgeTriviaAnswer({ uid, cityId, round, question, qid, choice, r
       answered,
       total: round.qids.length,
       score,
+      points,
       complete: answered === round.qids.length,
     },
+  };
+}
+
+// Pure: a finished slot's new progress entry and what it pays. `prev` is the
+// slot's entry before ({ best, paid, completions } or nothing). A guest's
+// run raises `best` (the picker shows it) but pays nothing and leaves
+// `paid` alone. -> { entry, delta, best }
+export function triviaSlotDecision({ prev, points, guest }) {
+  const best = triviaImprovement(prev?.best ?? 0, points).best;
+  const pay = guest ? { best: prev?.paid ?? 0, delta: 0 } : triviaImprovement(prev?.paid ?? 0, points);
+  return {
+    entry: { best, paid: pay.best, completions: (Number(prev?.completions) || 0) + 1 },
+    delta: pay.delta,
+    best,
   };
 }
 
@@ -120,37 +153,61 @@ export async function startTriviaRound(db, uid, cityId, set) {
     qids,
     answers: {},
     score: 0,
+    points: 0,
     startedAt: FieldValue.serverTimestamp(),
     completedAt: null,
   });
   return { roundId, set: Number(set), qids };
 }
 
-export async function answerTrivia(db, uid, { cityId, qid, choice, roundId }, dayId) {
+// opts.guest: an anonymous account (plays, earns no points).
+export async function answerTrivia(db, uid, { cityId, qid, choice, roundId }, dayId, { guest = false } = {}) {
   const questions = await loadCityQuestions(cityId);
   if (!questions?.length) return { status: 404, error: "There's no trivia for that city yet." };
   const question = questions.find((q) => q.id === qid) || null;
   const answers = await loadCityAnswers(db, cityId);
   const roundRef = db.collection('trivia_rounds').doc(`${uid}_${roundId}`);
   const activityRef = db.collection('streak_activity').doc(`${uid}_${dayId}`);
-  // In a transaction so two quick taps (or two tabs) can't both answer.
+  const progressRef = db.collection('trivia_progress').doc(`${uid}_${cityId}`);
+  const userRef = db.collection('users').doc(uid);
+  // In a transaction so two quick taps (or two tabs) can't both answer, and
+  // two finished runs of one slot can't both pay the same improvement.
   return db.runTransaction(async (t) => {
     const snap = await t.get(roundRef);
     const round = snap.exists ? snap.data() : null;
     const out = judgeTriviaAnswer({ uid, cityId, round, question, qid, choice, right: answers?.[qid] });
     if (out.error) return out;
-    const activity = out.result.complete ? await t.get(activityRef) : null;
+    const complete = out.result.complete;
+    // Every read before any write (Firestore transactions).
+    const activity = complete ? await t.get(activityRef) : null;
+    const progress = complete ? await t.get(progressRef) : null;
+    const userSnap = complete && !guest ? await t.get(userRef) : null;
     t.update(roundRef, {
       [`answers.${qid}`]: out.record,
       score: out.result.score,
-      ...(out.result.complete ? { completedAt: FieldValue.serverTimestamp() } : {}),
+      points: out.result.points,
+      ...(complete ? { completedAt: FieldValue.serverTimestamp() } : {}),
     });
-    if (out.result.complete) {
+    if (complete) {
       // Once a day is enough: the flag is already there after the first round.
       if (activity?.data()?.quiz !== true) {
         t.set(activityRef, { userId: uid, dayId, quiz: true, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
       }
       out.result.streakCounted = true;
+      // The slot's progress and its points (owner, 2026-12-25).
+      const slot = String(Number(round.set) || 0);
+      const prev = progress?.exists ? progress.data()?.slots?.[slot] : null;
+      const { entry, delta, best } = triviaSlotDecision({ prev, points: out.result.points, guest });
+      t.set(progressRef, { userId: uid, cityId, slots: { [slot]: { ...entry, lastAt: FieldValue.serverTimestamp() } }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      if (delta > 0) {
+        // Lifetime totals and levels (getUserStats adds bonusPoints) ...
+        t.set(userRef, { bonusPoints: FieldValue.increment(delta) }, { merge: true });
+        // ... and the weekly, monthly and yearly boards, on the caller's day.
+        const user = userSnap?.exists ? userSnap.data() : null;
+        for (const [r, data] of leaderboardPointWrites(db, uid, cleanUserName(user?.displayName || user?.username), delta, dayId)) t.set(r, data, { merge: true });
+      }
+      out.result.delta = delta;
+      out.result.best = best;
     }
     return out;
   });
@@ -206,12 +263,13 @@ async function answerHandler(req, res) {
   }
   try {
     const db = adminDb();
-    const out = await answerTrivia(db, account.uid, { cityId, qid, choice, roundId }, await userDayKey(db, account.uid));
+    const guest = account.isAnonymous === true;
+    const out = await answerTrivia(db, account.uid, { cityId, qid, choice, roundId }, await userDayKey(db, account.uid), { guest });
     if (out.error) {
       res.status(out.status).json({ error: out.error, reason: out.reason || null });
       return;
     }
-    res.status(200).json({ ok: true, guest: account.isAnonymous === true, streakCounted: false, ...out.result });
+    res.status(200).json({ ok: true, guest, streakCounted: false, ...out.result });
   } catch (e) {
     console.error('[trivia-answer] failed', e);
     res.status(500).json({ error: "Couldn't check your answer. Try again." });

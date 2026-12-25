@@ -1,10 +1,13 @@
 # City trivia
 
-A quiz per city (item 21, 2026-12-18; Park City first): three rounds of 10
-questions, easy to hard, each about a place in the city, with its picture.
-The server judges every answer and sends the right one back (with a fact
-and its source) only after the answer is recorded. Finishing a round counts
-toward the day's solo streak. No points.
+A quiz per city (item 21, 2026-12-18; Park City first). Since 2026-12-25
+(owner) it is one regular quiz per city, no Easy or Hard: the city's bank
+of up to 100 questions splits into slots of 10, "Quiz 1" ... "Quiz 10",
+each question about a place in the city, with its picture. The server
+judges every answer and sends the right one back (with a fact and its
+source) only after the answer is recorded. Finishing a slot counts toward
+the day's solo streak and pays points (best score only per slot, up to
+100), and the server keeps each account's slot progress.
 
 The engine is generic: **a new city is data only.** Nothing in the code
 names Park City.
@@ -23,7 +26,8 @@ question says beforehand whether the run will pay ("Earns points (N of
 ship in the app** on purpose, for instant offline grading; the server
 re-grades a run and decides what it pays, never the app.
 None of the rules below (no answers in the repo, the upload step) apply
-to it. Files: `src/data/landmarkQuiz/` (one JSON per region, keyed by
+to it. The city quiz screen reuses its layout (logo, photo, green and red,
+Next, the Points earned and Total points tiles) and its scoring weights. Files: `src/data/landmarkQuiz/` (one JSON per region, keyed by
 landmark id), `src/components/LandmarkQuiz.jsx` (the quiz overlay) and
 `api/_lib/landmarkQuiz.js` (`POST /api/landmark-quiz`, ledger
 `landmark_quiz_scores/{uid}_{landmarkId}`).
@@ -38,7 +42,6 @@ landmark id), `src/components/LandmarkQuiz.jsx` (the quiz overlay) and
    ```json
    {
      "id": "pc-01",
-     "difficulty": 1,
      "landmarkId": "historic-main-street-park-city",
      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/...jpg?width=1200",
      "question": "...?",
@@ -48,18 +51,21 @@ landmark id), `src/components/LandmarkQuiz.jsx` (the quiz overlay) and
    }
    ```
 
-   - A multiple of 10 questions, in play order: questions 1-10 are round
-     1, 11-20 round 2, 21-30 round 3. `difficulty` is 1 (easiest) to 5
-     (hardest) and never goes down (the words `easy`, `medium`, `hard`
-     also work, as 1, 3 and 5). A round's label on the intro comes from
-     it: 1-2 Easy, 3 Medium, 4-5 Hard ("Easy to medium" for a mix).
+   - A multiple of 10 questions, at most 100, in play order: questions
+     1-10 are slot 1 ("Quiz 1"), 11-20 slot 2, and so on. The app shows
+     exactly questions / 10 slots, never an empty one.
+   - Unique `id`s, and no question text twice in a city (spacing and case
+     aside), so no slot repeats another.
+   - Every question needs `landmarkId`, `question`, 4 `options`, `fact` and
+     `source`.
+   - `difficulty` is optional and shown nowhere. A file may still carry it
+     (1-5, or `easy`, `medium`, `hard`); in any order.
    - Exactly 4 options. **No answer of any kind** (`answer`, `correct`,
      `correctIndex`, ...): the file is public and ships in the app.
-   - `image`: a Wikimedia Commons URL. Its credit comes from
-     `src/data/imageCredits.js`, the landmark's own `imageCredits`, or an
-     `imageCredit` `{ author, license, licenseUrl, pageUrl }` on the
-     question; it shows as the (c) badge on the photo. No `image`: the
-     landmark's own photo (`LandmarkThumb`).
+   - The photo over each question is always the question's landmark from
+     the catalog (`LandmarkThumb`, with its credit). `image` (optional)
+     leads only when it is one of that landmark's catalog `images`;
+     anything else is ignored.
    - `source`: an https URL (or `{ url, title }`) that states the fact.
      The repo's fact rules apply (CLAUDE.md): no prices, hours, ratings or
      opinion words.
@@ -96,12 +102,33 @@ landmark id), `src/components/LandmarkQuiz.jsx` (the quiz overlay) and
    Warm API functions keep the answers they read until their next cold
    start (minutes); a city with no answers yet is looked up every time.
 
-That's all: the Itinerary shows "Play <City> trivia" under that city's
-trips (`src/components/CityTriviaEntry.jsx`) once the question file exists,
-and `/trivia/<cityId>` plays it. Until `CITY_TRIVIA_ON` is on
-(`src/lib/featureFlags.js`) only the admin sees either.
+That's all: once the question file exists, "Play the <City> quiz" sits at
+the top of that city's opened itinerary, solo and group
+(`src/components/CityTriviaEntry.jsx`), the "City" side of "Test your
+knowledge" (`src/components/QuizHub.jsx`) gets a row for it, and
+`/trivia/<cityId>` plays it. Until `CITY_TRIVIA_ON` is on
+(`src/lib/featureFlags.js`) only the admin sees any of them.
+
+Helpers for other screens (`src/lib/triviaQuestions.js`):
+`cityQuizCities()` (the city ids with a question file) and
+`cityQuizPath(cityId, slot?)` (`/trivia/<cityId>`, or `?slot=n`, which
+opens that quiz directly).
 
 ## How it works
+
+- **Screen** (`src/screens/TriviaQuiz.jsx`): a slot picker, "Quiz 1" ...
+  "Quiz n", each "New" or "Completed" with its best score; any slot can be
+  picked, and the end screen offers the next new one. A question uses the
+  landmark quiz's layout (`LandmarkQuiz.jsx` and its CSS): the logo
+  centered at the top, the landmark's photo, the question, four answers;
+  green right, red wrong; Next only after an answer, exactly one question
+  on, never by itself. The end screen shows the score out of 100, "Points
+  earned" (the server's `delta`) and "Total points" (`getUserStats`, read
+  after the slot completes). Guests see "Sign in to earn points".
+- **QuizHub** ("Test your knowledge", the Itinerary tab's full list): a
+  "City" | "Landmarks" switch. Landmarks is the landmark quiz list; City
+  is a row per city quiz this account may see. No city quiz to show: no
+  switch. A trip's own list stays landmarks only.
 
 - **Client** (`src/lib/triviaQuestions.js`): each question file is its own
   lazy chunk (`import.meta.glob` over `scripts/trivia/*.questions.json`),
@@ -110,7 +137,7 @@ and `/trivia/<cityId>` plays it. Until `CITY_TRIVIA_ON` is on
   `api/trivia-round-start.js` and `api/trivia-answer.js`; `vercel.json`
   ships `scripts/trivia/*.questions.json` with both):
   - `POST /api/trivia-round-start { cityId, set }` returns `{ roundId,
-    qids }`, the 10 ids of that round in order. It refuses ("This quiz
+    qids }`, the 10 ids of slot `set` in order. It refuses ("This quiz
     isn't ready yet") until the city's answers are uploaded, and writes
     the round's ledger `trivia_rounds/{uid}_{roundId}`.
   - `POST /api/trivia-answer { cityId, qid, choice, roundId }`: in one
@@ -118,7 +145,9 @@ and `/trivia/<cityId>` plays it. Until `CITY_TRIVIA_ON` is on
     not in it, refuses a second answer to the same question in the round
     (409, nothing about the right answer), records `{ choice, correct }`,
     and only then returns `{ correct, correctIndex, fact, source,
-    answered, total, score, complete }`.
+    answered, total, score, points, complete }` (`points` is the run's
+    weighted score so far), plus `{ delta, best }` on the answer that
+    completes the slot.
   - Both: `pointsAppCheckGate`, a signed-in account (`verifyIdToken`),
     per-account rate limits (30 round starts, 120 answers per 10 min).
   - The answer key is cached per function instance once found.
@@ -127,12 +156,27 @@ and `/trivia/<cityId>` plays it. Until `CITY_TRIVIA_ON` is on
   (`dayId` from `userDayKey`, the streak's pinned zone), once a day. The
   app then calls `close-solo-streak-day`, which counts any true flag in
   that doc as a secured day (`api/_lib/closeSoloStreakDay.js`).
+- **Points and progress** (owner, 2026-12-25): a right answer is worth
+  `TRIVIA_POINTS[i]` for its place `i` in the slot
+  (`src/lib/landmarkQuizScoring.js`, 100 for a perfect slot). The answer
+  that completes a slot, in the same transaction as the completion and
+  streak writes, records `trivia_progress/{uid}_{cityId}` = `{ userId,
+  cityId, slots: { "<n>": { best, paid, completions, lastAt } } }` and
+  pays the score's improvement over what that slot already paid
+  (`triviaImprovement`) to `users/{uid}.bonusPoints` and the weekly,
+  monthly and yearly boards (`leaderboardPointWrites`), like a landmark
+  quiz. A guest's finished slot raises `best` and `completions` but pays
+  nothing and leaves `paid` alone, so the slot still pays once they sign
+  up. The app reads its own progress doc directly (read-own rule) for the
+  picker.
 - **Guests** can play. Their round counts the same way, but
   `close-solo-streak-day` refuses guests, so the day is only secured if
-  they sign up that day (same uid). The end screen says so.
+  they sign up that day (same uid). The end screen says so, and that
+  points need an account.
 - **Rules** (`firestore.rules`): `trivia_answers`, `trivia_rounds` and
   `streak_activity` are server only, no app reads or writes, admin
-  included.
-- **No points.** The owner asked only for the streak. (A landmark's own
-  trivia mission after a check-in is a different thing and still pays
-  +10: `api/_lib/missionAnswer.js`.)
+  included. `trivia_progress` is written only by the server; an account
+  reads its own (`resource.data.userId == request.auth.uid`). Pinned in
+  `scripts/rules-test.mjs`.
+- (A landmark's own trivia mission after a check-in is a different thing
+  and still pays +10: `api/_lib/missionAnswer.js`.)

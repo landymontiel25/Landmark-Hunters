@@ -68,7 +68,6 @@ import CityTriviaEntry from '../components/CityTriviaEntry';
 import QuizHub from '../components/QuizHub';
 import GuidesHome from '../components/GuidesHome';
 import { stopLandmarkId } from '../lib/quizHub';
-import { showsCityTrivia } from '../lib/triviaQuestions';
 import { useCityGuides } from '../lib/useCityGuides';
 import RecentSearches, { useFocusWithin } from '../components/RecentSearches';
 import { useRecentSearches } from '../lib/recentSearches';
@@ -1330,13 +1329,11 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
             // Undo as Delete Itinerary inside, which stays as the button.
             // The city's PDF guides go under the card, outside the swipe row
             // (the card is a button, and the row's swipe isn't theirs).
-            // City trivia sits under the guides (CityTriviaEntry; admin only for now).
-            const hasTrivia = showsCityTrivia(rid, user);
             const hasGuides = guidesFor(rid).length > 0;
             return (
               <div key={rid}>
                 <SwipeableRow
-                  style={{ marginBottom: hasGuides || hasTrivia ? 8 : 12, '--swipe-radius': '14px' }}
+                  style={{ marginBottom: hasGuides ? 8 : 12, '--swipe-radius': '14px' }}
                   actions={[{ label: 'Delete', tone: 'destructive', onAction: () => setConfirmDelete(rid) }]}
                 >
                   <button
@@ -1365,7 +1362,6 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
                   </button>
                 </SwipeableRow>
                 {hasGuides && <CityGuides regionId={rid} />}
-                {hasTrivia && <CityTriviaEntry regionId={rid} />}
               </div>
             );
           })}
@@ -1411,6 +1407,9 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
         <button className="btn btn-ghost btn-sm" style={{ marginBottom: 12 }} onClick={() => setOpenRegion(null)}>
           {'←'} My Itineraries
         </button>
+        {/* The city's quiz at the top of its opened itinerary (owner,
+            2026-12-25; CityTriviaEntry, admin only while CITY_TRIVIA_ON is off). */}
+        <CityTriviaEntry regionId={region.id} />
         <p className="nl-label">
           {region.name} · {numbered.count} stop{numbered.count === 1 ? '' : 's'}
         </p>
@@ -1444,8 +1443,6 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
 
         {/* The city's PDF guides (src/data/cityGuides.js); nothing when it has none. */}
         <CityGuides regionId={region.id} />
-        {/* Its trivia quiz, when it has one (CityTriviaEntry; admin only for now). */}
-        <CityTriviaEntry regionId={region.id} />
 
         <div className="card section">
           <h3 style={{ marginTop: 0 }}>Members</h3>

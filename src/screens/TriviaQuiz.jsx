@@ -1,39 +1,43 @@
 import { useEffect, useRef, useState } from 'react';
-import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
 import { goBack } from '../lib/goBack';
 import { canPlayCityTrivia, loadCityTrivia } from '../lib/triviaQuestions';
-import { startTriviaRound, submitTriviaAnswer } from '../lib/triviaApi';
-import { triviaRoundQuestions, difficultyWord } from '../lib/trivia';
+import { fetchTriviaProgress, startTriviaRound, submitTriviaAnswer } from '../lib/triviaApi';
+import { TRIVIA_MAX_POINTS } from '../lib/landmarkQuizScoring';
 import { closeSoloToday } from '../lib/soloStreaks';
+import { getUserStats } from '../lib/leaderboard';
 import { useStagedLabel } from '../lib/useStagedLabel';
 import { success } from '../lib/haptics';
 import { getLandmark } from '../data/regions';
 import { safeHref } from '../lib/safeHref';
-import CommonsCredit, { commonsCreditFor } from '../components/CommonsCredit';
 import LandmarkThumb from '../components/LandmarkThumb';
+import { CheckIcon, CrossIcon, QuizLogo } from '../components/LandmarkQuiz';
+import '../components/LandmarkQuiz.css';
 import './TriviaQuiz.css';
 
-// City trivia (item 21, 2026-12-18; docs/trivia.md): /trivia/:cityId.
-// Intro (three rounds of 10, easy to hard), then one question at a time:
-// the place's photo, the question and four big answers. A tap sends the
-// answer; only the server knows the right one and sends it back once the
-// answer is recorded, so nothing shows as right or wrong before it answers.
-// Then the right answer is marked, with a fact and its source, and Next.
-// After ten, the score, and "That counts toward today's streak" when the
-// server says the finished round counted. No points.
+// City quizzes (item 21, 2026-12-18; slots, owner 2026-12-25; docs/trivia.md):
+// /trivia/:cityId, or /trivia/:cityId?slot=n to open "Quiz n" directly.
+//
+// One regular quiz per city, no Easy or Hard: the bank splits into slots of
+// ten, "Quiz 1" ... "Quiz 10" (never an empty one). The picker lists each
+// slot as completed (with its best score) or new; pick any one, and after it
+// keep going to the next new one. Progress is the server's record
+// (trivia_progress, read-own), filled in as soon as it lands.
+//
+// A question reuses the landmark quiz's layout (LandmarkQuiz.jsx, its CSS
+// and its logo, check and cross): the logo centered at the top, the
+// question's landmark photo, the question, four answers. A tap sends the
+// answer; only the server knows the right one, so nothing turns green or red
+// until it answers. Then green for right, red for a wrong pick (the right
+// one outlined), the fact and its source, and Next, which advances exactly
+// one question. Nothing ever moves on by itself.
+//
+// Points (server-judged, best score only per slot, up to 100): the answer
+// that completes a slot returns what it paid ({ delta, best }); the end
+// screen shows it as "Points earned" and getUserStats' "Total points", read
+// after the slot completed, like LandmarkQuiz. Guests play but don't earn.
 // Admin only while CITY_TRIVIA_ON is off (featureFlags.js).
-
-const ORDER = ['easy', 'medium', 'hard'];
-const NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
-
-// "Easy", "Easy to medium": the round's difficulties, easiest first.
-function roundDifficulty(questions) {
-  const ds = ORDER.filter((w) => (questions || []).some((q) => difficultyWord(q.difficulty) === w));
-  if (!ds.length) return '';
-  if (ds.length === 1) return NAMES[ds[0]];
-  return `${NAMES[ds[0]]} to ${ds[ds.length - 1]}`;
-}
 
 const hostOf = (url) => {
   try {
@@ -43,47 +47,19 @@ const hostOf = (url) => {
   }
 };
 
-// The question's picture: its own image (a Wikimedia Commons file, credited
-// with the (c) badge), else its landmark's photo, else nothing.
+// The question's photo, always its landmark's catalog photo (LandmarkThumb);
+// the question's own `image` leads only when it is one of that landmark's
+// catalog images (owner, 2026-12-25). No landmark in the catalog: no photo.
 function QuestionPhoto({ cityId, question }) {
-  // The photo that failed to load, if any (a new question's photo starts fresh).
-  const [failedSrc, setFailedSrc] = useState('');
   const landmark = question.landmarkId ? getLandmark(cityId, question.landmarkId) : null;
-  const src = typeof question.image === 'string' ? question.image : typeof question.image?.url === 'string' ? question.image.url : '';
-  if (src && failedSrc !== src) {
-    const credit =
-      (question.image && typeof question.image === 'object' && question.image.author ? question.image : null) ||
-      question.imageCredit ||
-      commonsCreditFor(landmark, src);
-    return (
-      <div className="tq-photo">
-        <img src={src} alt={landmark?.name || ''} onError={() => setFailedSrc(src)} decoding="async" />
-        {credit && <CommonsCredit credit={credit} compact className="tq-photo-credit" />}
-      </div>
-    );
-  }
-  if (landmark) {
-    return (
-      <div className="tq-photo tq-photo-thumb">
-        <LandmarkThumb landmark={landmark} width="100%" height="100%" creditPlacement="badge-top" />
-      </div>
-    );
-  }
-  return null;
-}
-
-function OptionMark({ kind }) {
-  if (kind === 'right') {
-    return (
-      <svg className="tq-mark" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-        <path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    );
-  }
+  if (!landmark) return null;
+  const own = typeof question.image === 'string' ? question.image : question.image?.url;
+  const images = landmark.images || [];
+  const shown = own && images.includes(own) ? { ...landmark, images: [own, ...images.filter((i) => i !== own)] } : landmark;
   return (
-    <svg className="tq-mark" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-      <path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-    </svg>
+    <div className="lq-photo tq-photo">
+      <LandmarkThumb landmark={shown} width="100%" height="100%" creditPlacement="badge-top" priority />
+    </div>
   );
 }
 
@@ -93,23 +69,42 @@ const CHECKING = [
   [2500, 'Almost there…'],
 ];
 
+// The first slot after `from` with no completion, wrapping round; 0 when
+// every slot is done.
+function nextNewSlot(count, progress, from = 0) {
+  for (let k = 1; k <= count; k++) {
+    const n = ((from + k - 1) % count) + 1;
+    if (!(progress?.[n]?.completions > 0)) return n;
+  }
+  return 0;
+}
+
 export default function TriviaQuiz() {
   const { cityId } = useParams();
+  const [params] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, loading: authLoading } = useAuth();
+  const { user, isGuest, loading: authLoading } = useAuth();
   // undefined while loading, null when the city has no trivia.
   const [city, setCity] = useState(undefined);
   const [loadError, setLoadError] = useState('');
   const [loadTry, setLoadTry] = useState(0);
-  // intro | starting | question | summary
-  const [phase, setPhase] = useState('intro');
+  // { "<n>": { best, completions } } from the server; null until it lands.
+  const [progress, setProgress] = useState(null);
+  // picker | starting | question | summary
+  const [phase, setPhase] = useState('picker');
   // { set, roundId, questions, index, results: { qid: result } }
   const [round, setRound] = useState(null);
   const [pending, setPending] = useState(null);
   const [error, setError] = useState('');
   const [startingSet, setStartingSet] = useState(null);
+  // Total points after the slot completed: null while loading, 'error'.
+  const [totalPoints, setTotalPoints] = useState(null);
   const headingRef = useRef(null);
+  const nextRef = useRef(null);
+  // Next counts once per question: a double tap never skips one.
+  const advancedRef = useRef(false);
+  const autoStartedRef = useRef(false);
   const checking = useStagedLabel(pending !== null, CHECKING);
 
   useEffect(() => {
@@ -122,54 +117,101 @@ export default function TriviaQuiz() {
     };
   }, [cityId, loadTry]);
 
-  // A new question or screen: VoiceOver starts at its heading.
+  useEffect(() => {
+    let live = true;
+    fetchTriviaProgress(cityId).then((p) => {
+      // A slot finished before the read landed keeps what it just learned.
+      if (live && p) setProgress((cur) => ({ ...p, ...(cur || {}) }));
+    });
+    return () => {
+      live = false;
+    };
+  }, [cityId, user?.uid]);
+
+  // A new question or screen: VoiceOver starts at its heading, and Next can
+  // count again.
   const focusKey = `${phase}:${round?.roundId || ''}:${round?.index ?? ''}`;
   useEffect(() => {
+    advancedRef.current = false;
     headingRef.current?.focus({ preventScroll: true });
-    if (typeof window !== 'undefined' && phase !== 'intro') window.scrollTo?.(0, 0);
-  }, [focusKey, phase]);
+  }, [focusKey]);
+
+  const slotParam = Number(params.get('slot'));
+
+  // ?slot=n opens that quiz straight away, once.
+  useEffect(() => {
+    if (autoStartedRef.current || !city?.rounds || phase !== 'picker') return;
+    if (!Number.isInteger(slotParam) || slotParam < 1 || slotParam > city.rounds) return;
+    autoStartedRef.current = true;
+    start(slotParam);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the city lands
+  }, [city]);
+
+  const question = round?.questions[round.index];
+  const result = question ? round.results[question.id] : null;
+
+  // Focus moves to Next once it shows, since the answers are locked.
+  useEffect(() => {
+    if (result) nextRef.current?.focus();
+  }, [result]);
 
   if (authLoading) return null;
   if (!canPlayCityTrivia(user)) return <Navigate to="/itinerary" replace />;
 
   const back = () => goBack(navigate, location, '/itinerary');
-  const backBar = (
-    <button type="button" className="tq-back" onClick={back}>
-      {'\u{2190}'} Back
-    </button>
+  const head = (right = null) => (
+    <div className="lq-head">
+      <button type="button" className="lq-close" aria-label="Close quiz" onClick={back}>
+        <CrossIcon size={22} />
+      </button>
+      <QuizLogo />
+      {right || <span className="lq-pts" />}
+    </div>
   );
 
   if (loadError) {
     return (
-      <div className="tq">
-        {backBar}
-        <p className="tq-error" role="alert">
-          {loadError}
-        </p>
-        <button type="button" className="tq-btn" onClick={() => {
-            setLoadError('');
-            setLoadTry((n) => n + 1);
-          }}>
-          Try again
-        </button>
+      <div className="lq tq">
+        {head()}
+        <div className="lq-body">
+          <p className="tq-error" role="alert">
+            {loadError}
+          </p>
+          <button
+            type="button"
+            className="lq-btn"
+            onClick={() => {
+              setLoadError('');
+              setLoadTry((n) => n + 1);
+            }}
+          >
+            Try again
+          </button>
+        </div>
       </div>
     );
   }
-  if (city === undefined) return <div className="tq" aria-busy="true" />;
+  if (city === undefined) return <div className="lq tq" aria-busy="true" />;
   if (!city || !city.rounds) {
     return (
-      <div className="tq">
-        {backBar}
-        <h1 className="tq-title">No trivia here yet</h1>
-        <p className="tq-body">There's no quiz for this city yet.</p>
+      <div className="lq tq">
+        {head()}
+        <div className="lq-body">
+          <h1 className="tq-title">No quiz here yet</h1>
+          <p className="tq-body">There's no quiz for this city yet.</p>
+        </div>
       </div>
     );
   }
 
-  const start = async (set) => {
+  const slots = city.rounds;
+  const canEarn = !!user && !isGuest;
+
+  async function start(set) {
     setError('');
     setStartingSet(set);
     setPhase('starting');
+    setTotalPoints(null);
     try {
       const r = await startTriviaRound(city.cityId, set);
       const byId = new Map(city.questions.map((q) => [q.id, q]));
@@ -178,15 +220,13 @@ export default function TriviaQuiz() {
       setRound({ set, roundId: r.roundId, questions, index: 0, results: {} });
       setPhase('question');
     } catch (e) {
-      setError(e.userMessage || "Couldn't start the round. Try again.");
-      setPhase('intro');
+      setError(e.userMessage || "Couldn't start the quiz. Try again.");
+      setPhase('picker');
     } finally {
       setStartingSet(null);
     }
-  };
+  }
 
-  const question = round?.questions[round.index];
-  const result = question ? round.results[question.id] : null;
   const last = round ? Object.values(round.results).find((r) => r.complete) : null;
 
   const answer = async (choice) => {
@@ -197,8 +237,22 @@ export default function TriviaQuiz() {
       const r = await submitTriviaAnswer({ cityId: city.cityId, roundId: round.roundId, qid: question.id, choice });
       setRound((cur) => (cur && cur.roundId === round.roundId ? { ...cur, results: { ...cur.results, [question.id]: r } } : cur));
       if (r.correct) success();
-      // A finished round counted toward today: close the day like a check-in does.
-      if (r.complete && r.streakCounted && !r.guest) closeSoloToday().catch(() => {});
+      if (r.complete) {
+        // The picker shows this slot as completed right away.
+        setProgress((cur) => {
+          const prev = cur?.[round.set] || {};
+          return { ...(cur || {}), [round.set]: { ...prev, best: Math.max(Number(prev.best) || 0, Number(r.best) || 0), completions: (Number(prev.completions) || 0) + 1 } };
+        });
+        // A finished slot counted toward today: close the day like a check-in does.
+        if (r.streakCounted && !r.guest) closeSoloToday().catch(() => {});
+        // The total is read only now, so it counts this slot's points.
+        if (canEarn && !r.guest) {
+          getUserStats(user.uid).then(
+            (stats) => setTotalPoints(typeof stats?.totalPoints === 'number' ? stats.totalPoints : 'error'),
+            () => setTotalPoints('error')
+          );
+        }
+      }
     } catch (e) {
       setError(e.userMessage || "Couldn't check your answer. Try again.");
       if (e.reason === 'already' || e.reason === 'no-round') setRound((cur) => (cur ? { ...cur, stuck: true } : cur));
@@ -207,7 +261,10 @@ export default function TriviaQuiz() {
     }
   };
 
+  // Exactly one question on, and only after an answer (or a stuck round).
   const next = () => {
+    if (advancedRef.current || !round || !(result || round.stuck)) return;
+    advancedRef.current = true;
     setError('');
     if (last || round.index >= round.questions.length - 1) {
       setPhase('summary');
@@ -216,151 +273,221 @@ export default function TriviaQuiz() {
     setRound((cur) => ({ ...cur, index: cur.index + 1, stuck: false }));
   };
 
+  const runningPoints = round ? Math.max(0, ...Object.values(round.results).map((r) => Number(r.points) || 0)) : 0;
+
   if (phase === 'question' && question) {
     const total = round.questions.length;
     const right = result ? result.correctIndex : null;
+    const answered = !!result;
+    const isLast = last || round.index >= total - 1;
+    const feedback = !result ? '' : result.correct ? 'Correct' : 'Wrong';
     return (
-      <div className="tq">
-        {backBar}
-        <p className="tq-label">
-          Round {round.set} · Question {round.index + 1} of {total}
+      <div className="lq tq">
+        {head(<p className="lq-pts">{runningPoints} pts</p>)}
+        <div className="lq-meta">
+          <p className="lq-name">
+            {city.cityName} · Quiz {round.set}
+          </p>
+          <p className="lq-count">
+            Question {round.index + 1} of {total}
+          </p>
+        </div>
+        <div className="lq-progress" role="progressbar" aria-label="Quiz progress" aria-valuemin={0} aria-valuemax={total} aria-valuenow={round.index + (answered ? 1 : 0)}>
+          <div className="lq-progress-fill" style={{ transform: `scaleX(${(round.index + (answered ? 1 : 0)) / total})` }} />
+        </div>
+        <p className="lq-sr" aria-live="assertive">
+          {feedback}
         </p>
-        <div className="tq-progress" role="progressbar" aria-label="Round progress" aria-valuemin={0} aria-valuemax={total} aria-valuenow={round.index + (result ? 1 : 0)}>
-          <span style={{ transform: `scaleX(${(round.index + (result ? 1 : 0)) / total})` }} />
-        </div>
-        <QuestionPhoto cityId={city.cityId} question={question} />
-        <h1 className="tq-question" ref={headingRef} tabIndex={-1}>
-          {question.question}
-        </h1>
-        <div className="tq-options" role="group" aria-label="Answers">
-          {question.options.map((opt, i) => {
-            const isRight = result && i === right;
-            const isWrongPick = result && i === result.choice && !result.correct;
-            const busy = pending === i;
-            return (
-              <button
-                key={i}
-                type="button"
-                className={`tq-option${isRight ? ' is-right' : ''}${isWrongPick ? ' is-wrong' : ''}${busy ? ' is-busy' : ''}`}
-                disabled={!!result || pending !== null || round.stuck}
-                aria-busy={busy || undefined}
-                onClick={() => answer(i)}
-              >
-                <span className="tq-option-text">{opt}</span>
-                {busy && <span className="tq-option-tag">{checking}</span>}
-                {isRight && (
-                  <span className="tq-option-tag">
-                    <OptionMark kind="right" />
-                    {result.choice === i ? 'Your answer, right' : 'Right answer'}
-                  </span>
+        <div className="lq-body">
+          <div key={round.index} className="lq-question">
+            <QuestionPhoto cityId={city.cityId} question={question} />
+            <h1 className="lq-prompt" ref={headingRef} tabIndex={-1}>
+              {question.question}
+            </h1>
+            <div className="lq-answer-area">
+              <div className="lq-choices" role="group" aria-label="Answers">
+                {question.options.map((opt, i) => {
+                  let state = '';
+                  if (answered && i === result.choice) state = result.correct ? 'is-right' : 'is-wrong';
+                  else if (answered && i === right) state = 'is-answer';
+                  const busy = pending === i;
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      className={`lq-choice ${state}${busy ? ' is-busy' : ''}`}
+                      disabled={answered || pending !== null || round.stuck}
+                      aria-busy={busy || undefined}
+                      onClick={() => answer(i)}
+                    >
+                      <span className="lq-choice-text">{opt}</span>
+                      {busy && <span className="tq-checking">{checking}</span>}
+                      {state && (
+                        <span className="lq-choice-icon">
+                          {state === 'is-wrong' ? <CrossIcon /> : <CheckIcon />}
+                          <span className="lq-sr">{state === 'is-wrong' ? 'Your answer, wrong' : state === 'is-right' ? 'Your answer, right' : 'Right answer'}</span>
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              <div aria-live="polite">
+                {result && (
+                  <div className="tq-result">
+                    <p className="tq-verdict">{result.correct ? 'Right.' : `Not quite. It's ${question.options[right]}.`}</p>
+                    {result.fact && <p className="tq-body">{result.fact}</p>}
+                    {result.source?.url && (
+                      <a className="tq-source" href={safeHref(result.source.url)} target="_blank" rel="noopener noreferrer">
+                        Source: {result.source.title || hostOf(result.source.url)}
+                      </a>
+                    )}
+                  </div>
                 )}
-                {isWrongPick && (
-                  <span className="tq-option-tag">
-                    <OptionMark kind="wrong" />
-                    Your answer
-                  </span>
+                {error && (
+                  <p className="tq-error" role="alert">
+                    {error}
+                  </p>
                 )}
-              </button>
-            );
-          })}
-        </div>
-        <div aria-live="polite">
-          {result && (
-            <div className="tq-result">
-              <p className="tq-verdict">{result.correct ? 'Right.' : `Not quite. It's ${question.options[right]}.`}</p>
-              {result.fact && <p className="tq-body">{result.fact}</p>}
-              {result.source?.url && (
-                <a className="tq-source" href={safeHref(result.source.url)} target="_blank" rel="noopener noreferrer">
-                  Source: {result.source.title || hostOf(result.source.url)}
-                </a>
-              )}
+              </div>
+              <div className="lq-next-slot">
+                {(answered || round.stuck) && (
+                  <button ref={nextRef} type="button" className="lq-btn lq-btn-primary lq-next" onClick={next}>
+                    {isLast ? 'See results' : 'Next'}
+                  </button>
+                )}
+              </div>
             </div>
-          )}
-          {error && (
-            <p className="tq-error" role="alert">
-              {error}
-            </p>
-          )}
+          </div>
         </div>
-        {(result || round.stuck) && (
-          <button type="button" className="tq-btn tq-btn-primary" onClick={next}>
-            {last || round.index >= total - 1 ? 'See your score' : 'Next'}
-          </button>
-        )}
       </div>
     );
   }
 
   if (phase === 'summary' && round) {
-    const score = last?.score ?? Object.values(round.results).filter((r) => r.correct).length;
+    const right = last?.score ?? Object.values(round.results).filter((r) => r.correct).length;
+    const points = last?.points ?? runningPoints;
     const total = round.questions.length;
-    const hasNext = round.set < city.rounds;
+    const upNext = nextNewSlot(slots, progress, round.set);
+    const guest = !canEarn || last?.guest;
+    let pointsLine = null;
+    if (guest) pointsLine = <p className="lq-points-line">Sign in to earn points</p>;
+    else if (last && typeof last.delta === 'number') {
+      const delta = last.delta > 0 ? last.delta : 0;
+      let totalText = '...';
+      if (typeof totalPoints === 'number') totalText = totalPoints.toLocaleString('en-US');
+      else if (totalPoints === 'error') totalText = 'Not available';
+      pointsLine = (
+        <div className="lq-points-line">
+          <dl className="lq-stats">
+            <div className="lq-stat">
+              <dt>Points earned</dt>
+              <dd>+{delta}</dd>
+            </div>
+            <div className="lq-stat">
+              <dt>Total points</dt>
+              <dd className={totalPoints == null ? 'is-loading' : undefined}>{totalText}</dd>
+            </div>
+          </dl>
+          {delta === 0 && typeof last.best === 'number' && <p className="lq-best">No new points. Your best on this quiz is {last.best}.</p>}
+        </div>
+      );
+    }
     return (
-      <div className="tq">
-        {backBar}
-        <p className="tq-label">
-          Round {round.set} of {city.rounds}
-        </p>
-        <h1 className="tq-title" ref={headingRef} tabIndex={-1}>
-          {score} of {total}
-        </h1>
-        <p className="tq-body">
-          You got {score} of {total} right.
-        </p>
-        {last?.streakCounted && !last.guest && <p className="tq-streak">That counts toward today's streak.</p>}
-        {last?.streakCounted && last.guest && <p className="tq-body">Sign up and today's quiz counts toward your streak.</p>}
-        <div className="tq-actions">
-          {hasNext ? (
-            <button type="button" className="tq-btn tq-btn-primary" onClick={() => start(round.set + 1)}>
-              Play round {round.set + 1}
-            </button>
-          ) : (
-            <button type="button" className="tq-btn tq-btn-primary" onClick={back}>
-              Done
-            </button>
-          )}
-          <button type="button" className="tq-btn" onClick={() => setPhase('intro')}>
-            All rounds
-          </button>
+      <div className="lq tq">
+        {head()}
+        <div className="lq-meta">
+          <p className="lq-name">
+            {city.cityName} · Quiz {round.set} of {slots}
+          </p>
+        </div>
+        <div className="lq-body">
+          <div className="lq-summary">
+            <h1 className="lq-score" ref={headingRef} tabIndex={-1}>
+              You scored {points} of {TRIVIA_MAX_POINTS}
+            </h1>
+            <p className="lq-best">
+              {right} of {total} right.
+            </p>
+            <div aria-live="polite">{pointsLine}</div>
+            {last?.streakCounted && !last.guest && <p className="lq-best">That counts toward today's streak.</p>}
+            {last?.streakCounted && last.guest && <p className="lq-best">Sign up and today's quiz counts toward your streak.</p>}
+            <div className="lq-actions">
+              {upNext ? (
+                <button type="button" className="lq-btn lq-btn-primary" onClick={() => start(upNext)}>
+                  Play Quiz {upNext}
+                </button>
+              ) : (
+                <button type="button" className="lq-btn lq-btn-primary" onClick={back}>
+                  Done
+                </button>
+              )}
+              <button type="button" className="lq-btn" onClick={() => setPhase('picker')}>
+                All quizzes
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     );
   }
 
-  // Intro (and the moment a round is starting).
-  const sets = Array.from({ length: city.rounds }, (_, i) => i + 1);
+  // The slot picker (and the moment a slot is starting).
+  const firstNew = nextNewSlot(slots, progress);
+  const main = firstNew || 1;
   return (
-    <div className="tq">
-      {backBar}
-      <p className="tq-label">Trivia</p>
-      <h1 className="tq-title" ref={headingRef} tabIndex={-1}>
-        {city.cityName} trivia
-      </h1>
-      <p className="tq-body">
-        {city.rounds === 1 ? 'One round' : `${city.rounds === 3 ? 'Three' : city.rounds} rounds`} of 10 questions, easy to hard. After each
-        answer you'll see the right one and a fact with its source. Finish a round and it counts toward today's streak.
-      </p>
-      {error && (
-        <p className="tq-error" role="alert">
-          {error}
+    <div className="lq tq">
+      {head()}
+      <div className="lq-body">
+        <p className="tq-label">Trivia</p>
+        <h1 className="tq-title" ref={headingRef} tabIndex={-1}>
+          {city.cityName} quiz
+        </h1>
+        <p className="tq-body">
+          {slots === 1 ? 'One quiz' : `${slots} quizzes`} of 10 questions. Pick any one. After each answer you'll see the right one and a fact with
+          its source. Each quiz pays up to {TRIVIA_MAX_POINTS} points, best score only, and finishing one counts toward today's streak.
         </p>
-      )}
-      <div className="tq-actions">
-        {sets.map((set) => {
-          const diff = roundDifficulty(triviaRoundQuestions(city.questions, set));
-          return (
-            <button
-              key={set}
-              type="button"
-              className={`tq-btn${set === 1 ? ' tq-btn-primary' : ''}`}
-              disabled={phase === 'starting'}
-              aria-busy={startingSet === set || undefined}
-              onClick={() => start(set)}
-            >
-              {startingSet === set ? 'Starting…' : `Play round ${set}${diff ? ` · ${diff}` : ''}`}
-            </button>
-          );
-        })}
+        {!canEarn && <p className="tq-body">Sign in to earn points.</p>}
+        {error && (
+          <p className="tq-error" role="alert">
+            {error}
+          </p>
+        )}
+        <ul className="tq-slots" role="list" aria-label="Quizzes">
+          {Array.from({ length: slots }, (_, i) => i + 1).map((n) => {
+            const p = progress?.[n];
+            const done = p?.completions > 0;
+            return (
+              <li key={n}>
+                <button
+                  type="button"
+                  className={`tq-slot${done ? ' is-done' : ''}`}
+                  disabled={phase === 'starting'}
+                  aria-busy={startingSet === n || undefined}
+                  onClick={() => start(n)}
+                >
+                  <span className="tq-slot-mark" aria-hidden="true">
+                    {done ? <CheckIcon size={16} /> : n}
+                  </span>
+                  <span className="tq-slot-text">
+                    <span className="tq-slot-name">Quiz {n}</span>
+                    <span className="tq-slot-status">
+                      {startingSet === n ? 'Starting…' : done ? `Completed · best ${Number(p.best) || 0} of ${TRIVIA_MAX_POINTS}` : 'New'}
+                    </span>
+                  </span>
+                  <svg className="tq-slot-chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                    <path d="m9 6 6 6-6 6" />
+                  </svg>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="tq-picker-action">
+          <button type="button" className="lq-btn lq-btn-primary lq-next" disabled={phase === 'starting'} onClick={() => start(main)}>
+            {firstNew ? `Play Quiz ${main}` : 'Play Quiz 1 again'}
+          </button>
+        </div>
       </div>
     </div>
   );

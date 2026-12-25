@@ -16,8 +16,8 @@ export const TURNED_OFF = [
   },
   {
     name: 'City trivia (Park City first)',
-    hides: 'The "Play Park City trivia" button under the Park City trip on Itinerary (the trip card and the open trip) and the quiz screen it opens (/trivia/park-city): three rounds of 10 questions, easy to hard. Everyone but the admin is sent back to Itinerary.',
-    keeps: 'The admin sees and plays it. The question file (scripts/trivia/park-city.questions.json), the server judging (api/trivia-round-start, api/trivia-answer) and the streak rule (a finished round counts toward the day) all run. It is off until the answers are uploaded to production with scripts/trivia/upload-answers.mjs (docs/trivia.md, docs/open-work.md).',
+    hides: 'The "Play the Park City quiz" button at the top of the open Park City trip (solo and group), the "City" side of "Test your knowledge" on Itinerary, and the quiz screen they open (/trivia/park-city): a picker of quizzes of 10 questions (Quiz 1, Quiz 2, ...) that pay points. Everyone but the admin is sent back to Itinerary.',
+    keeps: 'The admin sees and plays it. The question file (scripts/trivia/park-city.questions.json), the server judging (api/trivia-round-start, api/trivia-answer), slot progress and points, and the streak rule (a finished quiz counts toward the day) all run. It is off until the answers are uploaded to production with scripts/trivia/upload-answers.mjs (docs/trivia.md, docs/open-work.md).',
     since: '2026-12-18',
     // Fill in the PR number when it opens.
     pr: 1057,

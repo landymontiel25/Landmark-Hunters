@@ -1,12 +1,13 @@
-// "Play Park City trivia" under a city's trip on the Itinerary screen (item
-// 21, 2026-12-18), below its guides: one full-width secondary button that
-// opens the city's quiz (/trivia/:cityId, src/screens/TriviaQuiz.jsx). Shows
+// "Play the Park City quiz" at the top of that city's opened itinerary, solo
+// (Itinerary.jsx) and group (GroupTrip.jsx) (item 21, 2026-12-18; moved to
+// the top, owner 2026-12-25): one full-width secondary button that opens the
+// city's quiz picker (/trivia/:cityId, src/screens/TriviaQuiz.jsx). Shows
 // only for a city with questions (scripts/trivia/<cityId>.questions.json)
 // and, while CITY_TRIVIA_ON is off, only for the admin. Words only, no
 // question-mark icon (owner, 2026-12-24).
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
-import { showsCityTrivia, triviaCityName } from '../lib/triviaQuestions';
+import { cityQuizPath, showsCityTrivia, triviaCityName } from '../lib/triviaQuestions';
 import { canonicalRegionId } from '../data/regions';
 import './CityGuides.css';
 
@@ -17,9 +18,9 @@ export default function CityTriviaEntry({ regionId, className = '' }) {
   if (!showsCityTrivia(cityId, user)) return null;
   const city = triviaCityName(cityId);
   return (
-    <section className={`city-guides city-trivia ${className}`.trim()} aria-label={`${city} trivia`}>
-      <button type="button" className="city-guide-btn" onClick={() => navigate(`/trivia/${cityId}`)}>
-        <span className="city-guide-text">Play {city} trivia</span>
+    <section className={`city-guides city-trivia ${className}`.trim()} aria-label={`${city} quiz`}>
+      <button type="button" className="city-guide-btn" onClick={() => navigate(cityQuizPath(cityId))}>
+        <span className="city-guide-text">Play the {city} quiz</span>
       </button>
     </section>
   );
