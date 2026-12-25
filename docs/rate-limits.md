@@ -196,6 +196,7 @@ day, to show the headroom.
 | ai-classify | classify-interest | 30 / 10 min | 100 | 10 | none | 10,000 | AI $ | ~10 interests (10x) |
 | ai-verify | verify-landmark | 15 / 10 min | 60 | 0 (guests can't add places) | none | 5,000 | AI $ | ~5 places (12x) |
 | ai-photo | photo bonus / community photo / mission photo / offline check-in checks | photo-bonus 30 / 10 min, community 20 / 10 min, mission 30 / 10 min, offline 40 / hour | 30 | refused | none | 3,000 | AI $ | 5 photo bonuses (6x) |
+| ai-guide | guide-analyze (PDF DROPPER, Test tab accounts only, owner 2026-12-25) | 10 / 10 min | 40 | 0 (refused at the Test tab check) | none | 200 | AI $ | ~5 PDFs (8x) |
 | ai-ratings | landmark-ratings (Google) | 300 / 10 min | 800 | 300 | none | 60,000 | Google $ | ~200 places (4x) |
 | google-autocomplete | places-autocomplete | 60 / min (30) | 600 | 150 | 150 | 20,000 | Google $ | ~150 keystrokes (4x) |
 | google-details | places-details | 60 / min (20) | 300 | 60 | 60 | 10,000 | Google $ | ~20 picks (15x) |
@@ -362,6 +363,8 @@ six billed routes.
 | admin-test-push | required + verified admin email | none | push | no | per account |
 | push-test | required | none | push | yes | 5/10 min |
 | test-access | required + verified email on the Test tab list | none | testTab claim | no | 20/10 min |
+| guide-analyze | required + Test tab list checked on the server (`testAccessAllowed`, never the claim alone) | APP_CHECK_MODE | Anthropic (one call per PDF) | no | 10/10 min, ai-guide |
+| guide-publish, guide-remove | required + Test tab list checked on the server | APP_CHECK_MODE | publishes or retires a city guide (docs/guides.md); no money or points | no | 10/10 min publish, 20/10 min remove |
 | admin-jobs, mapr-nightly, study-summary | server secret | none | Anthropic / jobs | n/a | 20 wrong secrets/10 min per IP |
 
 **Why the six billed routes still allow signed out** (audit 2026-12-18):

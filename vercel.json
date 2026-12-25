@@ -13,6 +13,12 @@
     "api/verify-landmark.js": {
       "maxDuration": 60
     },
+    "api/guide-analyze.js": {
+      "maxDuration": 60
+    },
+    "api/guide-publish.js": {
+      "maxDuration": 60
+    },
     "api/place-photo.js": {
       "maxDuration": 30,
       "includeFiles": "src/data/ratingSourceIds.json"

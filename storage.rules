@@ -112,6 +112,32 @@ service firebase.storage {
     match /account_exports/{uid}/{fileName} {
       allow read, write: if false;
     }
+    // PDF DROPPER (owner, 2026-12-25): the Test tab's guide uploads, the
+    // owner and his dad only. The testTab claim is put on an allowed account
+    // by api/test-access.js (verified email on the Test tab list) and taken
+    // off when the email leaves the list. Own folder only, PDFs only, up to
+    // 25 MB, never overwritten. The uploader can read and delete their own
+    // file (Discard); the server reads it, checks it again and deletes it
+    // once published (api/guide-analyze.js, api/guide-publish.js).
+    function isTestTab() {
+      return request.auth != null && request.auth.token.testTab == true;
+    }
+    match /guide_uploads/{uid}/{fileName} {
+      allow get, delete: if isTestTab() && request.auth.uid == uid;
+      allow create: if isTestTab() && request.auth.uid == uid
+        && resource == null
+        && fileName.matches('[A-Za-z0-9_-]{1,64}[.]pdf')
+        && request.resource.contentType == 'application/pdf'
+        && request.resource.size <= 25 * 1024 * 1024;
+      allow update: if false;
+    }
+    // Published guides: anyone (signed in or not) downloads one by its URL,
+    // nobody lists them, and only the server writes here
+    // (api/guide-publish.js copies the checked upload in).
+    match /guides/{cityId}/{fileName} {
+      allow get: if true;
+      allow list, write: if false;
+    }
     match /landmark_photos/{landmarkId}/{fileName} {
       // get only: no list, so a signed-in user can not enumerate every
       // uploaded photo path (the app only ever opens a known download URL).
