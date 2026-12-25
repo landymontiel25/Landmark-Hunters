@@ -57,7 +57,11 @@ the PR that finishes it.
   (`src/data/landmarkQuiz/parkcity.json`, 250 sourced questions). Missing:
   `resort-center-ice-rink` and `snowed-inn-sleigh-company` (not enough
   sourced facts for 10 questions).
-- **Left to do:** Miami's top 20 and 25 Park City landmarks have quizzes;
+- **Miami (2026-12-25):** 127 Miami area landmarks (Miami, Coral Gables
+  and Key Biscayne) have quizzes (`src/data/landmarkQuiz/miami.json`, 1270
+  sourced questions): the first 20, fixed, plus 107 more from the
+  hand-written catalog.
+- **Left to do:** 127 Miami area and 25 Park City landmarks have quizzes;
   other places and regions need theirs written (one key per landmark in
   the region's JSON).
   Not checked on a physical iPhone yet (light and dark, largest text size,

@@ -5,10 +5,145 @@ import MIAMI from './miami.json' with { type: 'json' };
 import { TRIVIA_LANDMARK_IDS, getTriviaQuiz, hasTriviaQuiz } from './index.js';
 import { TRIVIA_REGION_FILES } from './build.js';
 import { MIAMI_LANDMARKS } from '../landmarks.miami.js';
+import { CORALGABLES_LANDMARKS } from '../landmarks.coralgables.js';
+import { KEYBISCAYNE_LANDMARKS } from '../landmarks.keybiscayne.js';
 import { scoreAnswers } from '../../lib/landmarkQuizScoring.js';
+import { factRuleHits, awardsWithoutYear, ownSiteSources } from './contentRules.js';
 
-// Checks on the shipped Miami quizzes themselves, not the loader.
+// Checks on the shipped Miami quizzes themselves, not the loader. Every key
+// in miami.json is checked, and EXPECTED_IDS pins which landmarks have one
+// (Miami, Coral Gables and Key Biscayne, sorted). The first twenty quizzes
+// shipped stay first, in their original order.
 const EXPECTED_IDS = [
+  'actors-playhouse-miracle-theatre',
+  'ad-barnes-park',
+  'adrienne-arsht-center',
+  'alex-rodriguez-park-mark-light-field',
+  'amelia-earhart-park',
+  'ancient-spanish-monastery',
+  'arch-creek-park',
+  'bacardi-building-youngarts',
+  'bay-of-pigs-museum',
+  'bayfront-park',
+  'bayside-marketplace',
+  'bill-baggs-park',
+  'biltmore-golf-course',
+  'biscayne-national-park',
+  'black-archives-historic-lyric-theater',
+  'brickell-avenue',
+  'brickell-city-centre',
+  'brickell-key',
+  'calle-ocho',
+  'cape-florida-lighthouse',
+  'church-of-the-little-flower',
+  'coconut-grove',
+  'colony-hotel',
+  'coral-castle-museum',
+  'coral-gables-art-cinema',
+  'coral-gables-city-hall',
+  'coral-gables-museum',
+  'crandon-golf',
+  'crandon-park',
+  'crandon-park-tennis-center',
+  'cubaocho',
+  'deering-estate',
+  'ermita-de-la-caridad',
+  'espanola-way',
+  'everglades-airboat-tour',
+  'everglades-national-park',
+  'fairchild-tropical-botanic-garden',
+  'fontainebleau-miami-beach',
+  'freedom-tower',
+  'frost-art-museum-fiu',
+  'frost-museum-of-science',
+  'gesu-church-miami',
+  'glenn-curtiss-mansion',
+  'gold-coast-railroad-museum',
+  'granada-golf-course',
+  'greynolds-park',
+  'haitian-heritage-museum',
+  'hard-rock-stadium',
+  'haulover-beach',
+  'hialeah-park-racing-casino',
+  'historic-hampton-house',
+  'historymiami-museum',
+  'hobie-island-beach',
+  'holocaust-memorial-miami-beach',
+  'institute-of-contemporary-art-miami',
+  'jewish-museum-of-florida-fiu',
+  'jungle-island',
+  'kaseya-center',
+  'kendall-indian-hammocks-park',
+  'lincoln-road',
+  'little-haiti-cultural-complex',
+  'little-havana',
+  'loandepot-park',
+  'lowe-art-museum',
+  'lummus-park-miami',
+  'marjory-stoneman-douglas-nature-center',
+  'matheson-hammock-park',
+  'maurice-a-ferre-park',
+  'maximo-gomez-park-domino-park',
+  'merrick-house',
+  'miami-beach-art-deco-historic-district',
+  'miami-beach-bandshell',
+  'miami-beach-boardwalk',
+  'miami-childrens-museum',
+  'miami-circle-national-historic-landmark',
+  'miami-city-cemetery',
+  'miami-city-hall-dinner-key',
+  'miami-dade-county-auditorium',
+  'miami-design-district',
+  'miami-international-autodrome',
+  'miami-marine-stadium',
+  'miami-riverwalk',
+  'miami-springs-golf-country-club',
+  'miracle-mile',
+  'museum-of-graffiti',
+  'museum-of-sex-miami',
+  'new-world-center',
+  'newport-fishing-pier',
+  'no-name-harbor',
+  'north-beach-oceanside-park',
+  'nu-stadium-miami-freedom-park',
+  'ocean-drive',
+  'oleta-river-state-park',
+  'olympia-theater-gusman',
+  'peacock-park-coconut-grove',
+  'perez-art-museum-miami',
+  'pinecrest-gardens',
+  'pitbull-stadium-fiu',
+  'regatta-park',
+  'rickenbacker-causeway',
+  'rubell-museum',
+  'simpson-park-hammock',
+  'skyviews-miami',
+  'south-beach',
+  'south-pointe-park-and-pier',
+  'stiltsville',
+  'superblue-miami',
+  'the-barnacle-historic-state-park',
+  'the-bass',
+  'the-biltmore-hotel',
+  'the-villa-casa-casuarina',
+  'tower-theater-miami',
+  'tropical-park',
+  'trump-national-doral-blue-monster',
+  'university-of-miami-coral-gables',
+  'venetian-causeway',
+  'venetian-pool',
+  'village-green-park',
+  'virginia-key-beach',
+  'vizcaya-museum-and-gardens',
+  'watsco-center',
+  'wings-over-miami',
+  'wolfsonian-fiu',
+  'world-erotic-art-museum',
+  'wynwood',
+  'wynwood-walls',
+  'zoo-miami',
+];
+const FIRST_TWENTY = [
   'wynwood-walls',
   'vizcaya-museum-and-gardens',
   'lincoln-road',
@@ -34,31 +169,36 @@ const EXPECTED_IDS = [
 const OPINION_WORDS = /\b(famous|famed|renowned|iconic|best|stunning|legendary|world-class)\b/i;
 
 const quizzes = Object.entries(MIAMI);
+const REGION_LANDMARKS = [...MIAMI_LANDMARKS, ...CORALGABLES_LANDMARKS, ...KEYBISCAYNE_LANDMARKS];
 
 describe('Miami trivia content', () => {
-  it('ships exactly the twenty planned landmarks, in order', () => {
-    expect(Object.keys(MIAMI)).toEqual(EXPECTED_IDS);
+  it('has quizzes for exactly the expected 127 Miami region landmarks', () => {
+    expect(EXPECTED_IDS).toHaveLength(127);
+    expect(Object.keys(MIAMI).sort()).toEqual(EXPECTED_IDS);
     // Other regions ship quizzes too, so only Miami's own ids are checked.
     expect([...TRIVIA_LANDMARK_IDS].filter((id) => Object.hasOwn(MIAMI, id))).toEqual(Object.keys(MIAMI));
   });
 
-  it('keys every quiz to a real Miami landmark that shows trivia', () => {
-    const miamiIds = new Set(MIAMI_LANDMARKS.map((l) => l.id));
-    for (const id of EXPECTED_IDS) {
-      expect(miamiIds.has(id), id).toBe(true);
+  it('keeps the first twenty quizzes, first and in their original order', () => {
+    expect(Object.keys(MIAMI).slice(0, 20)).toEqual(FIRST_TWENTY);
+  });
+
+  it('keys every quiz to a real Miami region landmark that shows trivia', () => {
+    const regionIds = new Set(REGION_LANDMARKS.map((l) => l.id));
+    for (const [id] of quizzes) {
+      expect(regionIds.has(id), id).toBe(true);
       expect(hasTriviaQuiz(id), id).toBe(true);
     }
   });
 
-  it('gives no quiz to any other Miami landmark', () => {
-    expect(hasTriviaQuiz('calle-ocho')).toBe(false);
-    for (const { id } of MIAMI_LANDMARKS) {
+  it('gives no quiz to any other Miami region landmark', () => {
+    for (const { id } of REGION_LANDMARKS) {
       if (!EXPECTED_IDS.includes(id)) expect(hasTriviaQuiz(id), id).toBe(false);
     }
   });
 
-  it('has 200 questions, ten per quiz, difficulty 1 to 10 in order', () => {
-    expect(quizzes.reduce((n, [, qs]) => n + qs.length, 0)).toBe(200);
+  it('has 1270 questions, ten per quiz, difficulty 1 to 10 in order', () => {
+    expect(quizzes.reduce((n, [, qs]) => n + qs.length, 0)).toBe(1270);
     for (const [id, qs] of quizzes) {
       expect(qs.length, id).toBe(10);
       expect(qs.map((q) => q.difficulty), id).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
@@ -94,8 +234,20 @@ describe('Miami trivia content', () => {
     }
   });
 
+  it('breaks no opinion or ranking fact rule in prompts, choices or explanations', () => {
+    expect(factRuleHits(quizzes)).toEqual([]);
+  });
+
+  it('names a 2025 or 2026 year with any award', () => {
+    expect(awardsWithoutYear(quizzes)).toEqual([]);
+  });
+
+  it('cites no landmarkhunters source', () => {
+    expect(ownSiteSources(quizzes)).toEqual([]);
+  });
+
   it('scores a perfect run at exactly 100', () => {
-    for (const id of EXPECTED_IDS) {
+    for (const [id] of quizzes) {
       const qs = getTriviaQuiz(id);
       expect(scoreAnswers(qs, qs.map((q) => q.answerIndex)).score, id).toBe(100);
     }
