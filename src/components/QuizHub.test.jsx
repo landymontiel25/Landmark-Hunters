@@ -5,6 +5,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { TRIVIA_LANDMARK_IDS, REGION_QUIZZES } from '../data/landmarkQuiz/index.js';
+import { PLACE_PACK_ID_PREFIX } from '../data/placePacks.manifest.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -35,6 +36,12 @@ vi.mock('./LandmarkThumb', () => ({ default: ({ landmark }) => <span className="
 
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import QuizHub from './QuizHub';
+
+// Place pack places (ids osm-...) register at runtime and none load here, so
+// the hub skips their quizzes (quizEntries drops ids the catalog doesn't know
+// yet). Every hand-written landmark's quiz still has to show.
+const notPack = (id) => !id.startsWith(PLACE_PACK_ID_PREFIX);
+const CATALOG_QUIZ_IDS = TRIVIA_LANDMARK_IDS.filter(notPack);
 
 let container;
 let root;
@@ -69,8 +76,8 @@ describe('QuizHub', () => {
     expect(el.textContent).toContain('Prepare for your journey');
     expect(rows(el)).toHaveLength(5);
     await act(async () => button(el, 'Show all').click());
-    expect(rows(el)).toHaveLength(TRIVIA_LANDMARK_IDS.length);
-    expect(TRIVIA_LANDMARK_IDS.length).toBeGreaterThan(0);
+    expect(rows(el)).toHaveLength(CATALOG_QUIZ_IDS.length);
+    expect(CATALOG_QUIZ_IDS.length).toBeGreaterThan(0);
     // Each row: a thumbnail, the name, and where it is.
     const venetian = rows(el).find((r) => r.textContent.includes('Venetian Pool'));
     expect(venetian.querySelector('.thumb-stub').dataset.id).toBe('venetian-pool');
@@ -89,9 +96,9 @@ describe('QuizHub', () => {
     expect(names(el)).toEqual(['Pérez Art Museum Miami']);
     // A city search lists exactly that city's quizzes.
     await type(input, 'miami');
-    expect(rows(el)).toHaveLength(Object.keys(REGION_QUIZZES.miami).length);
+    expect(rows(el)).toHaveLength(Object.keys(REGION_QUIZZES.miami).filter(notPack).length);
     await type(input, 'park city');
-    expect(rows(el)).toHaveLength(Object.keys(REGION_QUIZZES['park-city']).length);
+    expect(rows(el)).toHaveLength(Object.keys(REGION_QUIZZES['park-city']).filter(notPack).length);
     await type(input, 'zzzz');
     expect(rows(el)).toHaveLength(0);
     expect(el.textContent).toContain('No quiz matches');
@@ -133,7 +140,7 @@ describe('QuizHub catalog check', () => {
     hidden.add('venetian-pool');
     const el = await render();
     await act(async () => button(el, 'Show all').click());
-    expect(rows(el)).toHaveLength(TRIVIA_LANDMARK_IDS.length - 1);
+    expect(rows(el)).toHaveLength(CATALOG_QUIZ_IDS.length - 1);
     expect(names(el)).not.toContain('Venetian Pool');
   });
 });

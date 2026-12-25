@@ -7,13 +7,15 @@ import { TRIVIA_REGION_FILES } from './build.js';
 import { MIAMI_LANDMARKS } from '../landmarks.miami.js';
 import { CORALGABLES_LANDMARKS } from '../landmarks.coralgables.js';
 import { KEYBISCAYNE_LANDMARKS } from '../landmarks.keybiscayne.js';
+import { PLACE_PACKS } from '../placePacks.manifest.js';
 import { scoreAnswers } from '../../lib/landmarkQuizScoring.js';
 import { factRuleHits, awardsWithoutYear, ownSiteSources } from './contentRules.js';
 
 // Checks on the shipped Miami quizzes themselves, not the loader. Every key
 // in miami.json is checked, and EXPECTED_IDS pins which landmarks have one
-// (Miami, Coral Gables and Key Biscayne, sorted). The first twenty quizzes
-// shipped stay first, in their original order.
+// (Miami, Coral Gables and Key Biscayne, plus Miami place pack places keyed
+// osm-..., sorted). The first twenty quizzes shipped stay first, in their
+// original order.
 const EXPECTED_IDS = [
   'actors-playhouse-miracle-theatre',
   'ad-barnes-park',
@@ -109,6 +111,61 @@ const EXPECTED_IDS = [
   'ocean-drive',
   'oleta-river-state-park',
   'olympia-theater-gusman',
+  'osm-n10232512919',
+  'osm-n12507229031',
+  'osm-n13624142601',
+  'osm-n14099749569',
+  'osm-n1577578115',
+  'osm-n358695896',
+  'osm-n358709835',
+  'osm-n367819296',
+  'osm-n3683239634',
+  'osm-n4595559141',
+  'osm-n4595581949',
+  'osm-n4880364621',
+  'osm-n5025200754',
+  'osm-n5613530547',
+  'osm-n6583009086',
+  'osm-n9173305501',
+  'osm-r12862396',
+  'osm-r15789687',
+  'osm-r19410332',
+  'osm-r19672044',
+  'osm-w1180294934',
+  'osm-w120105957',
+  'osm-w1274267731',
+  'osm-w1303862465',
+  'osm-w1420651228',
+  'osm-w189590701',
+  'osm-w203207163',
+  'osm-w217385712',
+  'osm-w257950968',
+  'osm-w258236772',
+  'osm-w301237024',
+  'osm-w306044377',
+  'osm-w313369992',
+  'osm-w375165787',
+  'osm-w425041205',
+  'osm-w435585913',
+  'osm-w435737408',
+  'osm-w435738306',
+  'osm-w435748157',
+  'osm-w435881982',
+  'osm-w464463259',
+  'osm-w467893318',
+  'osm-w468603405',
+  'osm-w548191548',
+  'osm-w589360337',
+  'osm-w590186839',
+  'osm-w624960700',
+  'osm-w638374314',
+  'osm-w646834187',
+  'osm-w76684242',
+  'osm-w76690420',
+  'osm-w805822608',
+  'osm-w808920657',
+  'osm-w835612848',
+  'osm-w995609966',
   'peacock-park-coconut-grove',
   'perez-art-museum-miami',
   'pinecrest-gardens',
@@ -171,9 +228,20 @@ const OPINION_WORDS = /\b(famous|famed|renowned|iconic|best|stunning|legendary|w
 const quizzes = Object.entries(MIAMI);
 const REGION_LANDMARKS = [...MIAMI_LANDMARKS, ...CORALGABLES_LANDMARKS, ...KEYBISCAYNE_LANDMARKS];
 
+// Pack places register at runtime, so their ids come from the Miami pack
+// files the manifest lists (public/places/miami/), read straight from disk.
+const PUBLIC_DIR = fileURLToPath(new URL('../../../public/', import.meta.url));
+const MIAMI_PACK_IDS = new Set(
+  PLACE_PACKS.filter((p) => p.region === 'miami').flatMap((p) =>
+    JSON.parse(readFileSync(`${PUBLIC_DIR}${p.file}`, 'utf8')).map((place) => place.id),
+  ),
+);
+const HAND_WRITTEN_IDS = EXPECTED_IDS.filter((id) => !MIAMI_PACK_IDS.has(id));
+
 describe('Miami trivia content', () => {
-  it('has quizzes for exactly the expected 127 Miami region landmarks', () => {
-    expect(EXPECTED_IDS).toHaveLength(127);
+  it('has quizzes for exactly the expected 182 Miami region landmarks and places', () => {
+    expect(EXPECTED_IDS).toHaveLength(182);
+    expect(HAND_WRITTEN_IDS).toHaveLength(127);
     expect(Object.keys(MIAMI).sort()).toEqual(EXPECTED_IDS);
     // Other regions ship quizzes too, so only Miami's own ids are checked.
     expect([...TRIVIA_LANDMARK_IDS].filter((id) => Object.hasOwn(MIAMI, id))).toEqual(Object.keys(MIAMI));
@@ -183,10 +251,10 @@ describe('Miami trivia content', () => {
     expect(Object.keys(MIAMI).slice(0, 20)).toEqual(FIRST_TWENTY);
   });
 
-  it('keys every quiz to a real Miami region landmark that shows trivia', () => {
+  it('keys every quiz to a real Miami region landmark or Miami pack place that shows trivia', () => {
     const regionIds = new Set(REGION_LANDMARKS.map((l) => l.id));
     for (const [id] of quizzes) {
-      expect(regionIds.has(id), id).toBe(true);
+      expect(regionIds.has(id) || MIAMI_PACK_IDS.has(id), id).toBe(true);
       expect(hasTriviaQuiz(id), id).toBe(true);
     }
   });
@@ -197,8 +265,8 @@ describe('Miami trivia content', () => {
     }
   });
 
-  it('has 1270 questions, ten per quiz, difficulty 1 to 10 in order', () => {
-    expect(quizzes.reduce((n, [, qs]) => n + qs.length, 0)).toBe(1270);
+  it('has 1820 questions, ten per quiz, difficulty 1 to 10 in order', () => {
+    expect(quizzes.reduce((n, [, qs]) => n + qs.length, 0)).toBe(1820);
     for (const [id, qs] of quizzes) {
       expect(qs.length, id).toBe(10);
       expect(qs.map((q) => q.difficulty), id).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
