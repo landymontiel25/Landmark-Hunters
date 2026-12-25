@@ -11,7 +11,7 @@ export const TURNED_OFF = [
     keeps: 'The boat and flight code stays: boat pace and leg times, boat routes around the islands (boatRoute.js, routeFor), the island and long-trip rules in travelModesFor, and the boat distances on place cards when you are out on the water. Turning the switch back on offers Boat for island trips and Fly for long ones again.',
     since: '2026-12-24',
     // Fill in the PR number when it opens.
-    pr: 'feat/travel-modes-four',
+    pr: 1081,
     file: 'src/lib/travelModes.js',
     check: 'SHOW_BOAT_AND_FLY = false',
   },
