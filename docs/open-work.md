@@ -3,6 +3,31 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Quizzes: Ask Mapr after answering (2026-12-25, NOT verified on a phone)
+
+- **What:** once a question is answered, city quizzes
+  (`src/screens/TriviaQuiz.jsx`) and landmark quizzes
+  (`src/components/LandmarkQuiz.jsx`) show "Ask Mapr about {place}" under
+  the answers (`src/components/QuizAskMapr.jsx`). Before an answer it is
+  not in the DOM; an empty `aria-hidden` spacer keeps its room. A tap opens
+  Mapr with `state.ask` (the same path as a landmark page's Ask Mapr) and
+  `state.fromQuiz`, which shows "Back to quiz" (history back) at the top.
+- **Resume:** routes unmount the quiz, so one snapshot goes in
+  sessionStorage (`src/lib/quizResume.js`, key `lh.quizResume`): kind,
+  path (pathname + search), the quiz's state. It lasts 30 minutes and is
+  consumed once. The city quiz restores itself on mount (same path, same
+  city, same round id; rounds never expire on the server,
+  `api/_lib/triviaGame.js`, so later answers still count). Landmark quizzes
+  come back through `src/components/QuizResumeHost.jsx` (in `App.jsx`),
+  which reopens the quiz when the path matches.
+- **Every city question has a place today:** Miami 0 of 100 and Park City
+  0 of 70 lack a resolvable landmark. A question without one shows no Ask
+  Mapr row.
+- **Left to check on a phone:** the row in light and dark, the Back to quiz
+  pill, the round trip from each quiz host (Landmarks card, place page,
+  stop card, Test your knowledge list, city quiz), and that the iOS swipe
+  back from Mapr also restores.
+
 ## City quiz prompt on arrival: in the app only, no closed-app notification yet (2026-12-25, NOT verified on a phone)
 
 - **What:** arriving in a city with a city quiz shows "You're in <City>.

@@ -31,6 +31,7 @@ import TagCapPrompt from './components/TagCapPrompt';
 import GlobalTasteSync from './lib/useGlobalTaste';
 import HabitPlacePrompt from './components/HabitPlacePrompt';
 import CityQuizPrompt from './components/CityQuizPrompt';
+import QuizResumeHost from './components/QuizResumeHost';
 import CelebrationOverlay from './components/CelebrationOverlay';
 import ItineraryPointsPop from './components/ItineraryPointsPop';
 import ItineraryCelebrationHost from './components/ItineraryCelebrationHost';
@@ -351,6 +352,8 @@ export default function App() {
           <Soft><HabitPlacePrompt /></Soft>
           {/* Arriving in a city with a city quiz asks once (owner, 2026-12-25). */}
           <Soft><CityQuizPrompt /></Soft>
+          {/* A landmark quiz left for Ask Mapr comes back on its question (owner, 2026-12-25). */}
+          <Soft><QuizResumeHost /></Soft>
           <Soft><CelebrationOverlay /></Soft>
           <Soft><ItineraryPointsPop /></Soft>
           <Soft><ItineraryCelebrationHost /></Soft>

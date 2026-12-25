@@ -17,6 +17,7 @@ import { effectiveTagScores, pickRegion, GLOBAL_TASTE, hasGlobalTaste } from '..
 import { useMaprChat } from '../lib/MaprChatContext';
 import MaprChatsPanel from '../components/MaprChatsPanel';
 import MaprHome from '../components/MaprHome';
+import { MaprBackToQuiz } from '../components/QuizAskMapr';
 import MultiRegionSearch from '../components/MultiRegionSearch';
 import DirectionsButton from '../components/DirectionsButton';
 import { reverseLocality, quickLocality } from '../lib/geocode';
@@ -582,6 +583,10 @@ export default function Mapr() {
   // open; that chat is one tap away in Your recent chats. Arriving with a
   // question ("Ask Mapr about…") goes straight to the chat.
   const [homeOpen, setHomeOpen] = useState(() => !location.state?.ask);
+  // Opened from a quiz question's Ask Mapr (QuizAskMapr.jsx): "Back to quiz"
+  // at the top for this visit. Kept here, since the nav state is cleared
+  // above once the question is sent.
+  const [fromQuiz] = useState(() => location.state?.fromQuiz || null);
   const [scoreOpen, setScoreOpen] = useState(false);
   // A tap on the orb while the sheet is still sliding out opens a fresh one.
   const [scoreKey, reopenScore] = useReopenKey();
@@ -975,6 +980,7 @@ export default function Mapr() {
     return (
       <div className="mapr-home">
         <OnboardingBanner />
+        {fromQuiz && <MaprBackToQuiz label={fromQuiz.label} />}
         {showTasteNudge && <TasteNudgeCard onDone={dismissNudge} onDismiss={dismissNudge} />}
         <MaprHome
           avatarURL={myProfile?.avatarURL || null}
@@ -1042,6 +1048,7 @@ export default function Mapr() {
   return (
     <div className="chatlab">
       <OnboardingBanner />
+      {fromQuiz && <MaprBackToQuiz label={fromQuiz.label} />}
       <div className="chatlab-header">
         <button type="button" className="chatlab-orb chatlab-orb-home" aria-label="Back to Mapr home" title="Mapr home" onClick={() => setHomeOpen(true)} />
         <div className="chatlab-header-text">

@@ -8,6 +8,7 @@ import { APP_CHECK_FAILED } from '../lib/friendlyError';
 import { useMyPoints } from '../lib/useMyPoints';
 import { photoFromPlace } from '../lib/photoFrom';
 import LandmarkThumb from './LandmarkThumb';
+import QuizAskMapr from './QuizAskMapr';
 import './LandmarkQuiz.css';
 
 // The place's catalog photo over each question (owner, 2026-12-24): the same
@@ -74,15 +75,18 @@ const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), [tabi
 // The summary then shows what the server credited ("Points earned") and
 // "Total points" from useMyPoints, the same live number as the header's
 // trophy chip, so the two always match (owner, 2026-12-24).
-export default function LandmarkQuiz({ landmark, regionId, onClose }) {
+// `resume` (QuizResumeHost.jsx, src/lib/quizResume.js) reopens it on the
+// question you left for Ask Mapr, with your answer still shown; without it
+// the quiz opens on question 1 as always.
+export default function LandmarkQuiz({ landmark, regionId, onClose, resume = null }) {
   const { user, isGuest, firebaseEnabled } = useAuth();
   const questions = getTriviaQuiz(landmark.id);
   const canEarn = !!user && !isGuest && firebaseEnabled !== false;
 
-  const [index, setIndex] = useState(0);
-  const [answers, setAnswers] = useState([]);
+  const [index, setIndex] = useState(() => resume?.index ?? 0);
+  const [answers, setAnswers] = useState(() => resume?.answers ?? []);
   // The answer tapped on the current question, shown until Next.
-  const [picked, setPicked] = useState(null);
+  const [picked, setPicked] = useState(() => resume?.picked ?? null);
   const [done, setDone] = useState(false);
   // idle | saving | saved | error | signedOut
   const [save, setSave] = useState('idle');
@@ -90,10 +94,10 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
   // Check failed (never "Sign in"), else null for "Couldn't save your score."
   const [saveError, setSaveError] = useState(null);
   const [result, setResult] = useState(null);
-  const [best, setBest] = useState(null);
+  const [best, setBest] = useState(() => resume?.best ?? null);
   // Paid completions left on this quiz (0-3), from your record and then the
   // server's answer to each run; null until known (owner, 2026-12-25).
-  const [paidLeft, setPaidLeft] = useState(null);
+  const [paidLeft, setPaidLeft] = useState(() => resume?.paidLeft ?? null);
   // Total points: the header chip's live number (null while loading, 'error').
   const { points: totalPoints, periodLabel } = useMyPoints();
 
@@ -104,12 +108,13 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
   // What choose() and next() read. The state above only draws the screen: a
   // tap that lands after Next but before React draws the next question
   // would otherwise see the old question and answers.
-  const indexRef = useRef(0);
-  const answersRef = useRef([]);
+  const indexRef = useRef(resume?.index ?? 0);
+  const answersRef = useRef(resume?.answers ?? []);
   const doneRef = useRef(false);
   // Taps are ignored from a tap until the next question is on screen (the
   // effect on [index, done] lets go once React has drawn it).
-  const lockedRef = useRef(false);
+  // A resumed question was already answered, so it starts locked.
+  const lockedRef = useRef(resume?.picked != null);
   // Next counts once per question: a double tap never skips one.
   const advancedRef = useRef(false);
   // A run is sent once on its own; only Try again sends it again.
@@ -141,11 +146,14 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
 
   // The new question (or the summary) is on screen: taps count again, and
   // focus moves to its heading, since the answer buttons it was on are gone.
+  // A question resumed with its answer shown stays locked (picked is only
+  // set then; a new question always arrives with none).
   useEffect(() => {
-    lockedRef.current = false;
+    lockedRef.current = picked !== null && !done;
     advancedRef.current = false;
     if (done) summaryTitleRef.current?.focus();
     else if (index > 0) promptRef.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- picked is read, not watched
   }, [index, done]);
 
   const submit = useCallback(
@@ -298,6 +306,14 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
               );
             })}
           </div>
+          {/* Ask Mapr about the place, only once answered (owner,
+              2026-12-25). */}
+          <QuizAskMapr
+            landmark={landmark}
+            regionId={regionId}
+            answered={answered}
+            snapshot={() => ({ kind: 'landmark', regionId, landmarkId: landmark.id, index: indexRef.current, answers: answersRef.current, picked, paidLeft, best })}
+          />
           {/* Next's room is kept before an answer, so nothing jumps when it
               shows (owner, 2026-12-24). */}
           <div className="lq-next-slot">
