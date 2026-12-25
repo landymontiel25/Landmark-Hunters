@@ -1,5 +1,6 @@
 // The city guide PDFs a traveler can download from Mapr chat, by city id
-// (today only Park City: its city guide and its ski guide). The first time a
+// (Park City's city guide and ski guide, plus any guide published from the
+// Test tab's PDF DROPPER, guideListsFor below). The first time a
 // traveler asks Mapr about a city that has guides, api/plan-ai.js answers in
 // full and then adds the city's one recommendation (its `line`) as its own
 // last paragraph, and the app shows a download button per PDF under that reply
@@ -8,7 +9,9 @@
 // request with no account falls back to the list the app sends
 // (guidesShown, kept in localStorage under lh.guidesShown).
 
-import { CITY_GUIDES as GUIDE_LISTS } from '../../src/data/cityGuides.js';
+import { CITY_GUIDES as GUIDE_LISTS, mergeCityGuides } from '../../src/data/cityGuides.js';
+import { getRegion } from '../../src/data/regions.js';
+import { liveGuides } from './cityGuideText.js';
 
 // The guides themselves (name and { title, url } per PDF) come from
 // src/data/cityGuides.js, the same list the Itinerary screen's download
@@ -30,14 +33,37 @@ export const CITY_GUIDES = Object.fromEntries(
   Object.entries(GUIDE_LISTS).map(([id, g]) => [id, { name: g.name, line: lineFor(g), items: g.items.map((i) => ({ ...i })) }]),
 );
 
+// The same lists with the live guides published from the Test tab's PDF
+// DROPPER merged in (owner, 2026-12-25; src/data/cityGuides.js
+// mergeCityGuides, the merge the app's Guides use), so a city that gains a
+// guide gets Mapr's one-time line and download buttons too. Read through
+// api/_lib/cityGuideText.js liveGuides (cached per instance, never slower
+// than its short timeout). No db or Firestore trouble: the static lists.
+export async function guideListsFor(db, opts) {
+  try {
+    const live = await liveGuides(db, opts);
+    if (!live.length) return CITY_GUIDES;
+    const merged = mergeCityGuides(live, { nameOf: (id) => getRegion(id)?.name || '' });
+    return Object.fromEntries(merged.map((g) => [g.regionId, { name: g.name, line: lineFor(g), items: g.items.map((i) => ({ title: i.title, url: i.url, ...(i.fileName ? { fileName: i.fileName } : {}) })) }]));
+  } catch {
+    return CITY_GUIDES;
+  }
+}
+
 // What the app says it can show: the download buttons. An older build would
 // print "download below" with nothing below it, so it gets no line.
 export const GUIDE_CAP = 'guideDownloads';
 
 // The city with guides this chat is about, or null. `aboutParkCity` is
 // plan-ai.js's own asksAboutParkCity answer, so the guide line follows the
-// same signal that puts the guides in Mapr's prompt.
-export const guideCityOf = ({ aboutParkCity }) => (aboutParkCity ? 'park-city' : null);
+// same signal that puts the guides in Mapr's prompt. Otherwise the first of
+// the chat's cities (`focus`, at most 3) that has guides in `lists`
+// (guideListsFor), the same cities whose published guides go in the prompt.
+export const guideCityOf = ({ aboutParkCity, focus = [], lists = CITY_GUIDES }) => {
+  if (aboutParkCity && lists['park-city']) return 'park-city';
+  if (!Array.isArray(focus) || focus.length > 3) return null;
+  return focus.find((id) => Object.hasOwn(lists, id)) || null;
+};
 
 // The client's own list (a request with no account): city ids only.
 export const shownListOf = (body) =>
@@ -48,8 +74,8 @@ export const shownListOf = (body) =>
 // reads and sets guideRecommended.<city> in users/{uid}/private/main, so two
 // chats at once can't both add it. With no account, or when Firestore can't
 // be reached, the client's list decides.
-export async function claimGuideLine({ db, uid, city, shown = [] }) {
-  if (!CITY_GUIDES[city]) return false;
+export async function claimGuideLine({ db, uid, city, shown = [], lists = CITY_GUIDES }) {
+  if (!Object.hasOwn(lists, String(city))) return false;
   if (uid && db) {
     try {
       const ref = db.collection('users').doc(uid).collection('private').doc('main');
@@ -68,15 +94,15 @@ export async function claimGuideLine({ db, uid, city, shown = [] }) {
 
 // Mapr's own copy of the line (copied from an earlier reply in the chat),
 // taken out wherever it sits, so it's never said twice or said again later.
-export function withoutGuideLines(reply) {
+export function withoutGuideLines(reply, lists = CITY_GUIDES) {
   const r = String(reply || '');
-  const lines = Object.values(CITY_GUIDES).map((g) => g.line).filter((line) => r.includes(line));
+  const lines = Object.values(lists).map((g) => g.line).filter((line) => r.includes(line));
   if (!lines.length) return r;
   return lines.reduce((t, line) => t.split(line).join(''), r).replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 // The answer, then the line as its own last paragraph.
-export const withGuideLine = (reply, city) => `${String(reply || '').trim()}\n\n${CITY_GUIDES[city].line}`;
+export const withGuideLine = (reply, city, lists = CITY_GUIDES) => `${String(reply || '').trim()}\n\n${lists[city].line}`;
 
 // What the response carries so the app shows the download buttons.
-export const guideField = (city) => ({ city, items: CITY_GUIDES[city].items.map((g) => ({ ...g })) });
+export const guideField = (city, lists = CITY_GUIDES) => ({ city, items: lists[city].items.map((g) => ({ ...g })) });

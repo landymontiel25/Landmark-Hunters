@@ -26,7 +26,8 @@ const TRAVEL_MODE_IDS = ['walk', 'car', 'bus', 'bike', 'boat', 'plane'];
 import { noDashes, noCiteTags } from './_lib/maprVoice.js';
 import { loadTasteMemory, tasteMemoryText, saveTasteSnapshot } from './_lib/tasteMemory.js';
 import { adminDb } from './_lib/firebaseAdmin.js';
-import { claimGuideLine, GUIDE_CAP, guideCityOf, guideField, shownListOf, withGuideLine, withoutGuideLines } from './_lib/cityGuides.js';
+import { claimGuideLine, GUIDE_CAP, guideCityOf, guideField, guideListsFor, shownListOf, withGuideLine, withoutGuideLines } from './_lib/cityGuides.js';
+import { publishedGuideContext, publishedGuidesFor } from './_lib/cityGuideText.js';
 
 // Backs the Mapr tab's chat interface -- the app's home screen, the one
 // thing people open every day -- a real back-and-forth instead of a
@@ -723,10 +724,24 @@ async function handler(req, res) {
     // city guide, api/_lib/parkCityTownGuide.js) when the chat is about Park
     // City or names one of its runs, lifts, lodges, restaurants or landmarks.
     const aboutParkCity = asksAboutParkCity(recentAsk, { focus });
+    // Guides published from the Test tab's PDF DROPPER (owner, 2026-12-25;
+    // docs/guides.md): the live list (which cities get the download line)
+    // and the text of the guides for the cities this chat is about (at most
+    // 3), read guide-first, internet second, like Park City's. Both cached
+    // per instance for a few minutes (api/_lib/cityGuideText.js); a slow or
+    // missing Firestore never holds the reply up (static guides only then).
+    let guideDb = null;
+    try {
+      guideDb = adminDb();
+    } catch {
+      guideDb = null;
+    }
+    const [guideLists, publishedGuides] = await Promise.all([guideListsFor(guideDb), publishedGuidesFor(guideDb, focus)]);
+    const published = publishedGuideContext(publishedGuides);
     // The city's downloadable guides, recommended once per traveler, after a
     // finished answer: never for a group, and only for an app that shows the
     // download buttons. Returns { reply, guide } or null.
-    const guideCity = requestForOf(body) !== 'group' && Array.isArray(body.caps) && body.caps.includes(GUIDE_CAP) ? guideCityOf({ aboutParkCity }) : null;
+    const guideCity = requestForOf(body) !== 'group' && Array.isArray(body.caps) && body.caps.includes(GUIDE_CAP) ? guideCityOf({ aboutParkCity, focus, lists: guideLists }) : null;
     const guideLineFor = async (answer) => {
       if (!guideCity) return null;
       let db = null;
@@ -735,8 +750,8 @@ async function handler(req, res) {
       } catch {
         db = null;
       }
-      if (!(await claimGuideLine({ db, uid: account?.uid, city: guideCity, shown: shownListOf(body) }))) return null;
-      return { reply: withGuideLine(answer, guideCity), guide: guideField(guideCity) };
+      if (!(await claimGuideLine({ db, uid: account?.uid, city: guideCity, shown: shownListOf(body), lists: guideLists }))) return null;
+      return { reply: withGuideLine(answer, guideCity, guideLists), guide: guideField(guideCity, guideLists) };
     };
     const pool = regions.length ? curated.filter((l) => uniqueRegionIds.includes(l.regionId)) : focus.length ? curated.filter((l) => focus.includes(l.regionId)) : curated;
 
@@ -1098,8 +1113,11 @@ async function handler(req, res) {
         // The app guide (~34,000 tokens) only when the chat is about the app.
         ...(aboutTheApp ? [{ type: 'text', text: APP_HELP, cache_control: { type: 'ephemeral' } }] : []),
         // Both Park City guides (~15,000 tokens) only when the chat is about
-        // Park City: one block, one cache marker.
-        ...(aboutParkCity ? [{ type: 'text', text: PARK_CITY_GUIDES, cache_control: { type: 'ephemeral' } }] : []),
+        // Park City, and the published guides for the chat's cities (PDF
+        // DROPPER): one block, one cache marker, so the cap of four holds.
+        ...(aboutParkCity || published
+          ? [{ type: 'text', text: [aboutParkCity ? PARK_CITY_GUIDES : '', published?.block || ''].filter(Boolean).join('\n\n'), cache_control: { type: 'ephemeral' } }]
+          : []),
         { type: 'text', text: catalog, cache_control: { type: 'ephemeral' } },
         ...(profile ? [{ type: 'text', text: profile }] : []),
         ...(ranking ? [{ type: 'text', text: ranking.text }] : []),
@@ -1118,6 +1136,7 @@ async function handler(req, res) {
           : []),
         // Today's date changes daily, so the guide's rules stay out of the cache.
         ...(aboutParkCity ? [{ type: 'text', text: parkCityRules() }] : []),
+        ...(published ? [{ type: 'text', text: published.rules }] : []),
       ],
       // Lets the AI look beyond our own catalog -- uncapped, so a request that
       // genuinely needs several searches isn't cut off. The client shows a
@@ -1247,7 +1266,7 @@ async function handler(req, res) {
         draftReply = draft;
       }
       // A copied guide line names Park City but is taken out below anyway.
-      draftReply = withoutGuideLines(draftReply);
+      draftReply = withoutGuideLines(draftReply, guideLists);
       const other =
         (Array.isArray(draftStops) ? draftStops : []).some((st) => {
           const name = st?.name || ALL_LANDMARKS.find((l) => `${l.regionId}/${l.id}` === st?.match)?.name || '';
@@ -1300,7 +1319,7 @@ async function handler(req, res) {
       const plain = withoutUnbacked(noCiteTags(unparsedReply(raw)), [], { claimsOk: false }).replace(/^(?:perfect|great|got it|okay|ok)[!.,]\s*/i, '');
       const guarded = guardReply(conciseReply(noDashes(plain), lastText), evidence).reply;
       const dated = aboutParkCity && !searchesRun() && !hoursRun() && datedAsCurrent(guarded) ? fixDatedConditions(guarded) : guarded;
-      const fallback = linkAddresses(remapAddressTokens(withoutGuideLines(dated), []), []);
+      const fallback = linkAddresses(remapAddressTokens(withoutGuideLines(dated, guideLists), []), []);
       const fallbackGuide = fallback ? await guideLineFor(fallback) : null;
       res.status(200).json({ reply: fallbackGuide?.reply || fallback || 'Lost my train of thought there. Try that again?', stops: [], cost: costUsd, timing: { ...timing, totalMs: Date.now() - t0 }, ...(fallbackGuide ? { guide: fallbackGuide.guide } : {}) });
       return;
@@ -1308,7 +1327,7 @@ async function handler(req, res) {
 
     // A copy of the guide line Mapr picked up from earlier in the chat goes:
     // only code adds it (api/_lib/cityGuides.js, below).
-    if (typeof parsed.reply === 'string') parsed.reply = withoutGuideLines(noCiteTags(parsed.reply));
+    if (typeof parsed.reply === 'string') parsed.reply = withoutGuideLines(noCiteTags(parsed.reply), guideLists);
     for (const st of Array.isArray(parsed.stops) ? parsed.stops : []) if (st && typeof st.reason === 'string') st.reason = noCiteTags(st.reason);
     const askedDirections = asksForDirections(lastText);
     // Places this reply's own Google lookups found: real, so they need no
