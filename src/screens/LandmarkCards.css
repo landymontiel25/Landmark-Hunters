@@ -133,3 +133,63 @@
   line-height: 1.35;
   color: inherit;
 }
+
+/* Check in left of Rate with Take quiz right under it, both filled gold
+   (owner, 2026-12-24). 32 tall like Rate, 12 apart, each tap area grown 6
+   all round to 44 (the overlays meet in the gap, never overlap). Beats the
+   .btn-primary / .btn-success / .btn:disabled looks CheckInButton brings. */
+.lm-card .lr-rate-row .lr-gold-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 4px 0;
+}
+.lm-card .lr-rate-row .lr-gold-col:empty {
+  display: none;
+}
+html body .lm-card .lr-rate-row .lr-gold-col .lr-gold-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--nui-gold, #c9971a);
+  background-image: none;
+  box-shadow: none;
+  color: var(--nui-gold-ink, #1a1300);
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-align: center;
+  white-space: normal;
+  opacity: 1;
+}
+html body .lm-card .lr-rate-row .lr-gold-col .lr-gold-btn::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+/* Signed out, or no location yet: the words say why; an outline in gold
+   text (readable in both themes) instead of a fill that looks tappable. */
+html body .lm-card .lr-rate-row .lr-gold-col .lr-gold-btn:disabled {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--nui-gold, #c9971a);
+  color: var(--nl-gold-text, #8a6512);
+  cursor: default;
+}
+/* "Checking in..." keeps its fill while the server confirms. */
+html body .lm-card .lr-rate-row .lr-gold-col .lr-gold-btn.is-busy:disabled {
+  background: var(--nui-gold, #c9971a);
+  box-shadow: none;
+  color: var(--nui-gold-ink, #1a1300);
+}

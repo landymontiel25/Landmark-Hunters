@@ -1,0 +1,54 @@
+/* "Take quiz" (LandmarkQuizButton.jsx): a filled gold pill with words, no
+   icon (owner, 2026-12-24). Gold fill, gold-ink text (design-language.md
+   section 3); the owner asked for gold here on purpose, beside the card's
+   gold Check in. 32 tall like Rate, its tap area grown to 44 by an
+   overlay (section 5). */
+html .take-quiz-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--nui-gold, #c9971a);
+  color: var(--nui-gold-ink, #1a1300);
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 220ms ease-out;
+}
+html .take-quiz-btn::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+html .take-quiz-btn:active {
+  transform: scale(0.96);
+  transition-duration: 90ms;
+}
+html .take-quiz-btn:focus-visible {
+  outline: 2px solid var(--nl-text, #0a0a0a);
+  outline-offset: 2px;
+}
+/* A place's page: in the top bar beside the 36 tall Save and Share. */
+html .detail-topbar-right .take-quiz-btn {
+  min-height: 36px;
+  align-self: center;
+}
+html .detail-topbar-right .take-quiz-btn::after {
+  inset: -4px -3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html .take-quiz-btn,
+  html .take-quiz-btn:active {
+    transition: none;
+    transform: none;
+  }
+}
