@@ -361,6 +361,7 @@ six billed routes.
 | account, account-export | required | none | no | yes | 5/hour, 3 a day |
 | admin-test-push | required + verified admin email | none | push | no | per account |
 | push-test | required | none | push | yes | 5/10 min |
+| test-access | required + verified email on the Test tab list | none | testTab claim | no | 20/10 min |
 | admin-jobs, mapr-nightly, study-summary | server secret | none | Anthropic / jobs | n/a | 20 wrong secrets/10 min per IP |
 
 **Why the six billed routes still allow signed out** (audit 2026-12-18):
