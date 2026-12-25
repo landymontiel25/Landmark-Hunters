@@ -23,6 +23,7 @@ async function renderAs(email, { tab = null, allowed = true } = {}) {
   vi.doMock('../lib/GeoContext', () => ({ useGeo: () => ({ coords: null, loading: false }) }));
   // The Landmarks tab has its own tests (LandmarkSelection.cards.test.jsx).
   vi.doMock('./LandmarkSelection', () => ({ default: ({ forMeLab }) => <p className="landmarks-stub">{forMeLab ? 'for me' : 'landmarks'}</p> }));
+  vi.doMock('../components/PdfDropper', () => ({ default: () => <section className="pdfd-stub">PDF DROPPER</section> }));
   vi.doMock('../lib/UnitsContext', () => ({ useUnits: () => ({ units: 'imperial' }), formatDistance: () => '' }));
   const { default: OnboardingLab } = await import('./OnboardingLab.jsx');
   const { default: TestTabGuard } = await import('../components/TestTabGuard.jsx');
@@ -39,7 +40,7 @@ async function renderAs(email, { tab = null, allowed = true } = {}) {
       </MemoryRouter>
     );
   });
-  const bubble = tab && [...container.querySelectorAll('.lab-tabs [role="tab"]')].find((t) => t.textContent === { malls: 'Malls' }[tab]);
+  const bubble = tab && [...container.querySelectorAll('.lab-tabs [role="tab"]')].find((t) => t.textContent === { malls: 'Malls', pdf: 'PDF DROPPER' }[tab]);
   if (bubble) await act(async () => bubble.click());
   return container;
 }
@@ -50,9 +51,19 @@ describe('OnboardingLab', () => {
   it('opens on the Rating slider bubble, with Malls next to it', async () => {
     const el = await renderAs('landymontiel25@gmail.com', { tab: null });
     const tabs = [...el.querySelectorAll('.lab-tabs [role="tab"]')];
-    expect(tabs.map((t) => t.textContent)).toEqual(['Rating slider', 'Malls', 'Official Onboarding', 'Hometown Transition', 'Explorer Profile', 'Planner launch', 'Ranks']);
+    expect(tabs.map((t) => t.textContent)).toEqual(['Rating slider', 'Malls', 'Official Onboarding', 'Hometown Transition', 'Explorer Profile', 'Planner launch', 'Ranks', 'PDF DROPPER']);
     expect(tabs[0].getAttribute('aria-selected')).toBe('true');
     expect(el.querySelector('.rate-slider')).toBeTruthy();
+  });
+
+  it('PDF DROPPER is its own bubble, rendered only inside the guarded Test tab (owner, 2026-12-25)', async () => {
+    const el = await renderAs('landymontiel25@gmail.com', { tab: 'pdf' });
+    expect(el.querySelector('.pdfd-stub')).toBeTruthy();
+    container.remove();
+    vi.resetModules();
+    const out = await renderAs('someone@example.com', { tab: 'pdf', allowed: false });
+    expect(out.querySelector('.pdfd-stub')).toBeNull();
+    expect(out.textContent).toBe('home');
   });
 
   it("the removed sub-tabs (UI, New UI and the Planner, Game and Itinerary tutorials) can't be picked", async () => {

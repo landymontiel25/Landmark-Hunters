@@ -1,0 +1,257 @@
+/* PDF DROPPER in the Test tab (PdfDropper.jsx; owner, 2026-12-25). The
+   Quiet base (docs/design-language.md): white page (black in dark) through
+   the live tokens (src/styles/new-ui-live.css), Inter, a 16 pt gutter on a
+   4 pt grid, pills for every button, 44 pt targets. Gold only for the one
+   main action (Publish), Mapr's line and the upload's progress. */
+.pdfd {
+  padding: 0 16px 28px;
+  text-align: left;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  color: var(--nl-text, #0a0a0a);
+}
+
+.pdfd-title {
+  margin: 12px 0 0;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.pdfd-sub,
+.pdfd-meta,
+.pdfd-facts {
+  margin: 4px 0 12px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pdfd-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pdfd-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 28px 16px;
+  border: 1.5px dashed var(--nl-line, #ebebeb);
+  border-radius: 14px;
+  background: var(--nl-bg, #ffffff);
+  text-align: center;
+}
+
+.pdfd-drop.is-over {
+  border-color: var(--nui-gold, #c9971a);
+  background: var(--nl-gold-soft, rgba(201, 151, 26, 0.12));
+}
+
+.pdfd-drop-text {
+  margin: 0;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.pdfd-file {
+  margin: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.pdfd-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--nl-surface, #f5f5f5);
+  overflow: hidden;
+}
+
+.pdfd-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--nui-gold, #c9971a);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pdfd-bar > span {
+    transition: width 0.2s ease-out;
+  }
+}
+
+.pdfd-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+
+.pdfd-btn {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--nl-line, #ebebeb);
+  border-radius: 999px;
+  background: var(--nl-bg, #ffffff);
+  color: var(--nl-text, #0a0a0a);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pdfd-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.pdfd-btn:focus-visible,
+.pdfd-field:focus-visible {
+  outline: 2px solid var(--nl-text, #0a0a0a);
+  outline-offset: 2px;
+}
+
+.pdfd-primary {
+  border-color: transparent;
+  background: var(--nui-gold, #c9971a);
+  color: var(--nl-gold-ink, #1a1300);
+}
+
+.pdfd-mapr {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--nl-gold-soft, rgba(201, 151, 26, 0.12));
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.pdfd-error {
+  margin: 8px 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.pdfd-done {
+  margin: 12px 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.pdfd-replacing {
+  margin: 12px 0 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--nl-line, #ebebeb);
+  border-bottom: 1px solid var(--nl-line, #ebebeb);
+}
+
+.pdfd-replacing p,
+.pdfd-confirm p,
+.pdfd-dupes p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.pdfd-preview {
+  display: flex;
+  flex-direction: column;
+  margin: 12px 0 0;
+}
+
+.pdfd-label {
+  margin: 12px 0 4px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.pdfd-field {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--nl-surface, #f5f5f5);
+  color: var(--nl-text, #0a0a0a);
+  font: inherit;
+  font-size: 15px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.pdfd-facts {
+  margin-top: 12px;
+}
+
+.pdfd-dupes {
+  margin: 8px 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--nl-line, #ebebeb);
+}
+
+.pdfd-dupes ul {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.pdfd-h2 {
+  margin: 28px 0 12px;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.pdfd-city {
+  margin: 0 0 20px;
+}
+
+.pdfd-city-name {
+  margin: 0 0 4px;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.pdfd-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pdfd-item {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--nl-line, #ebebeb);
+}
+
+.pdfd-item-title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 21px;
+  font-weight: 600;
+}
+
+.pdfd-item .pdfd-meta {
+  margin-bottom: 4px;
+}
+
+.pdfd-confirm {
+  margin: 8px 0 0;
+}
