@@ -346,9 +346,10 @@ export async function loadLandmarkRatingsBatch(landmarks, { fetchImpl = fetch } 
     else if (ask.length < BATCH_MAX) ask.push({ l, region, key });
   }
   if (!ask.length) return { answers, signedOut: false, message: '' };
-  const headers = await authHeaders();
-  if (!headers.Authorization) return { answers, signedOut: true, message: '' };
   // Cards that ask for these meanwhile wait for this batch (see above).
+  // Registered before the sign-in check, so a stop card that mounts with
+  // the batch (the itinerary's preload, owner, 2026-12-24) rides it instead
+  // of asking on its own while the token loads.
   const settle = new Map();
   for (const a of ask) {
     if (batchPending.has(a.key)) continue;
@@ -356,6 +357,8 @@ export async function loadLandmarkRatingsBatch(landmarks, { fetchImpl = fetch } 
   }
   let message = '';
   try {
+    const headers = await authHeaders();
+    if (!headers.Authorization) return { answers, signedOut: true, message: '' };
     const items = ask.map(({ l, region }) => ({
       region,
       id: l.id,

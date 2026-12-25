@@ -6077,6 +6077,12 @@ city like the Abacos (picker, onboarding, America/Denver, map circle).
   plain distance sort; Optimized Route is the nearest-neighbour + 2-opt chain
   (the old "nearest"); My Order is byRegion order. New storage key
   `itin-sort.v2.*` so old saved picks don't keep the old meaning.
+  Superseded 2026-12-24 (owner): Optimized Route is gone; the sorts are
+  Nearest to me (default), By reviews, My order. A saved 'optimized' reads
+  as Nearest to me. By reviews uses the Google counts the stop cards show,
+  batch-loaded when the itinerary opens (useStopReviewCounts.js), so the
+  press reorders with no wait. Still open: a group trip with no GPS fix
+  keeps its saved order for every sort, By reviews included.
 - **Travel modes** (travelModes.js, TravelModePicker.jsx): which modes show
   is a rule of thumb (leg lengths, island stops), not real transit data. Bus
   is offered anywhere but island-only trips without checking a bus exists.

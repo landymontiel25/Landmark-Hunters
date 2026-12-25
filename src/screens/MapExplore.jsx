@@ -712,7 +712,7 @@ export default function MapExplore({ experiments = false }) {
   // at the end.
   const toggleRouteStop = (id) => editRoute((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
   // Save: ends edit mode and writes the new order back to the itinerary
-  // (routeSave.js), which then shows My Order. Undo puts the old order (and
+  // (routeSave.js), which then shows My order. Undo puts the old order (and
   // the old sort) back.
   const saveRoute = () => {
     mapRef.current?.closePopup();
