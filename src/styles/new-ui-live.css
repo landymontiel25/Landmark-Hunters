@@ -252,6 +252,7 @@ html body[data-apple='landmarks'] .aps .screen-title {
 }
 html body[data-apple='landmarks'] .aps .places-title-row {
   flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   margin: 0 0 16px;
@@ -527,7 +528,8 @@ html body[data-apple='landmarks'] .aps-live .fixed-action-bar {
   background: var(--ap-bg);
   box-shadow: var(--nl-shadow);
 }
-html body[data-apple='landmarks'] .aps-live .plan-bar-go {
+html body[data-apple='landmarks'] .aps-live .plan-bar-go,
+html body[data-apple='landmarks'] .aps-live .places-quiz-btn {
   border-radius: 999px;
   background: var(--gold);
   color: var(--gold-ink);
