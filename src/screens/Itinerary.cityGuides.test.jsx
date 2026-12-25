@@ -202,7 +202,7 @@ describe('City guides under a trip (src/data/cityGuides.js)', () => {
 // only that trip's quizzed landmarks; nothing when none has a quiz.
 describe('Quizzes inside an open itinerary', () => {
   it("lists only the open trip's quizzes", async () => {
-    await render({ miami: ['venetian-pool', 'surfside-beach', 'wynwood-walls'] }, 'miami');
+    await render({ miami: ['venetian-pool', 'brickell-bay', 'wynwood-walls'] }, 'miami');
     expect(container.textContent).toContain('My Itineraries');
     const hub = container.querySelector('section.quiz-hub');
     expect(hub.querySelector('h2').textContent).toBe('Test your knowledge');

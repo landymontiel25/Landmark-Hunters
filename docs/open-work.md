@@ -75,17 +75,25 @@ the PR that finishes it.
   (`src/data/landmarkQuiz/parkcity.json`, 250 sourced questions). Missing:
   `resort-center-ice-rink` and `snowed-inn-sleigh-company` (not enough
   sourced facts for 10 questions).
-- **Miami (2026-12-25):** 182 Miami places have quizzes
-  (`src/data/landmarkQuiz/miami.json`, 1820 sourced questions): 127 Miami
+- **Miami (2026-12-25):** 223 Miami places have quizzes
+  (`src/data/landmarkQuiz/miami.json`, 2230 sourced questions): 132 Miami
   area landmarks (Miami, Coral Gables and Key Biscayne) from the
-  hand-written catalog (the first 20, fixed, plus 107 more) and 55 place
+  hand-written catalog (the first 20, fixed, plus 112 more) and 91 place
   pack places (ids `osm-...`: parks, gardens, monuments, memorials,
-  historic sites, theaters and museums). Pack places register at runtime,
-  so the hub lists their quizzes once the pack has loaded;
-  `miami.content.test.js` checks their ids against the Miami pack files.
-- **Left to do:** 182 Miami (127 hand-written plus 55 pack places) and 25
-  Park City landmarks have quizzes; other places and regions need theirs
-  written (one key per landmark in the region's JSON).
+  historic sites, theaters and museums; 55 from the first pass, 36 from a
+  second research pass). Pack places register at runtime, so the hub lists
+  their quizzes once the pack has loaded; `miami.content.test.js` checks
+  their ids against the Miami pack files.
+- **Left to do:** 223 Miami (132 hand-written plus 91 pack places) and 25
+  Park City landmarks have quizzes. Still missing: 44 of the 176
+  hand-written Miami area landmarks (mostly restaurants, cafes, shops,
+  malls and venues such as `versailles-restaurant`, `joes-stone-crab`,
+  `dolphin-mall`, `brickell-bay` and `biscayne-bay-boat-cruise`), 778 of
+  the 869 Miami pack places, Park City's `resort-center-ice-rink` and
+  `snowed-inn-sleigh-company`, and every other region. The second pass
+  skipped 97 candidates for lack of 10 sourced, on-landmark questions; the
+  per-place reasons are in the landmark quiz job report. New quizzes are
+  one key per landmark in the region's JSON.
   Not checked on a physical iPhone yet (light and dark, largest text size,
   the icon on the card and top bar).
 
