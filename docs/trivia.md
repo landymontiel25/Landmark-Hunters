@@ -106,8 +106,9 @@ That's all: once the question file exists, "Play the <City> quiz" sits at
 the top of that city's opened itinerary, solo and group
 (`src/components/CityTriviaEntry.jsx`), the "City" side of "Test your
 knowledge" (`src/components/QuizHub.jsx`) gets a row for it, and
-`/trivia/<cityId>` plays it. Until `CITY_TRIVIA_ON` is on
-(`src/lib/featureFlags.js`) only the admin sees any of them.
+`/trivia/<cityId>` plays it. `CITY_TRIVIA_ON` (`src/lib/featureFlags.js`)
+is on for everyone, guests too (owner, 2026-12-25); turned off, only the
+admin would see any of them.
 
 Helpers for other screens (`src/lib/triviaQuestions.js`):
 `cityQuizCities()` (the city ids with a question file) and
