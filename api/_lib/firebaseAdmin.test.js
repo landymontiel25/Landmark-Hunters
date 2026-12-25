@@ -21,7 +21,7 @@ describe('adminAuth', () => {
     const { adminAuth } = await import('./firebaseAdmin.js');
     const out = await (await adminAuth()).getUsers([{ uid: 'u1' }]);
     // A record with no sign-in linked is a guest (referral counts leave it out).
-    expect(out.users[0]).toEqual({ uid: 'u1', metadata: { creationTime: new Date(1700000000000).toISOString() }, phoneNumber: null, isAnonymous: true, realAccount: false });
+    expect(out.users[0]).toEqual({ uid: 'u1', metadata: { creationTime: new Date(1700000000000).toISOString() }, phoneNumber: null, isAnonymous: true, realAccount: false, customClaims: {} });
     expect(out.users[1].isAnonymous).toBe(false);
     // Linked by password, email not verified: not a real account (itinerary points).
     expect(out.users[1].realAccount).toBe(false);
@@ -59,5 +59,20 @@ describe('adminAuth', () => {
     expect(init.signal).toBeInstanceOf(AbortSignal);
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 400, json: async () => ({}) })));
     await expect((await adminAuth()).revokeRefreshTokens('u1')).rejects.toThrow('Auth revoke failed (400).');
+  });
+
+  it('reads and sets custom claims over REST (the Test tab claim, owner, 2026-12-25)', async () => {
+    const { adminAuth } = await import('./firebaseAdmin.js');
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ users: [{ localId: 'u1', customAttributes: '{"testTab":true,"x":1}' }, { localId: 'u2', customAttributes: 'not json' }] }) })));
+    const { users } = await (await adminAuth()).getUsers([{ uid: 'u1' }, { uid: 'u2' }]);
+    expect(users.map((u) => u.customClaims)).toEqual([{ testTab: true, x: 1 }, {}]);
+    const ok = vi.fn(async () => ({ ok: true, json: async () => ({}) }));
+    vi.stubGlobal('fetch', ok);
+    expect(await (await adminAuth()).setCustomUserClaims('u1', { x: 1 })).toBe(true);
+    const [url, init] = ok.mock.calls[0];
+    expect(url).toContain('/projects/p1/accounts:update');
+    expect(JSON.parse(init.body)).toEqual({ localId: 'u1', customAttributes: '{"x":1}' });
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 400, json: async () => ({}) })));
+    await expect((await adminAuth()).setCustomUserClaims('u1', {})).rejects.toThrow('Auth claims update failed (400).');
   });
 });
