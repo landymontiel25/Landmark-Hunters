@@ -49,8 +49,11 @@ export const PHOTO_FOLDERS = ['checkin_photos', 'review_photos', 'landmark_photo
 
 // Storage folders holding {folder}/{uid}/..., every file in them the
 // account's: account_exports is a big "Export my data" file
-// (api/account-export.js).
-export const UID_FOLDERS = ['account_exports'];
+// (api/account-export.js); guide_uploads is a PDF dropped in the Test tab's
+// PDF DROPPER and not yet published or discarded (owner, 2026-12-25;
+// docs/guides.md). A published guide (guides/{cityId}/) is the app's, not
+// the uploader's, and stays.
+export const UID_FOLDERS = ['account_exports', 'guide_uploads'];
 
 export const OWNED_DATA = { BY_ID, BY_FIELD, BY_ID_PREFIX, PHOTO_FOLDERS, UID_FOLDERS };
 

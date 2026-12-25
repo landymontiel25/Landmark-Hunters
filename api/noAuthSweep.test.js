@@ -24,7 +24,7 @@ vi.mock('./_lib/usageQuota.js', async (orig) => ({ ...(await orig()), takeDailyQ
 vi.mock('./_lib/placePacks.js', async (orig) => ({ ...(await orig()), ensureServerPlacePacks: async () => {} }));
 
 // Model calls (Anthropic / OpenAI) and Google calls.
-const AI = ['classify-interest', 'landmark-ratings', 'pick-reasons', 'plan-ai', 'smart-search', 'verify-landmark', 'why-go'];
+const AI = ['classify-interest', 'guide-analyze', 'landmark-ratings', 'pick-reasons', 'plan-ai', 'smart-search', 'verify-landmark', 'why-go'];
 // Pay or take points, streak days, payouts, or publish to the boards.
 const POINTS = [
   'close-solo-streak-day',
@@ -61,6 +61,10 @@ const ACCOUNT = [
   'feed',
   'follow',
   'friend-profile',
+  // PDF DROPPER (owner, 2026-12-25): Test tab accounts only; they publish
+  // to the app's Guides, but cost neither money nor points.
+  'guide-publish',
+  'guide-remove',
   'post-tip',
   'push-test',
   'regional-leaderboard',

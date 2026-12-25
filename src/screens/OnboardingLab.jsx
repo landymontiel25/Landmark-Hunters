@@ -8,13 +8,15 @@ import OfficialOnboardingLab from './OfficialOnboardingLab';
 import HometownTransitionLab from './HometownTransitionLab';
 import PlannerLab from './PlannerLab';
 import RanksLab from './RanksLab';
+import PdfDropper from '../components/PdfDropper';
 
 export { progressTier };
 
 // The Test tab's sandbox (owner and dad only, gated by TestTabGuard). Official Onboarding
 // (OfficialOnboardingLab.jsx) is the Planner-first flow (owner, 2026-11-11).
 // The UI, New UI, Planner tutorial, Game tutorial and Itinerary tutorial
-// sub-tabs were removed (2026-12-07). Nothing in any test is saved.
+// sub-tabs were removed (2026-12-07). Nothing in any test is saved, except
+// what PDF DROPPER publishes (owner, 2026-12-25).
 // The Test tab's sub-tabs, shown as floating bubbles above the test. Add an
 // entry here (and render it below) for each new test.
 const TESTS = [
@@ -29,6 +31,10 @@ const TESTS = [
   // The level ladder by landmarks visited and its badges (2026-12-16,
   // RanksLab.jsx): the real Profile rank card and badge grid.
   { id: 'ranks', label: 'Ranks' },
+  // Publish a PDF guide to a city (owner, 2026-12-25; PdfDropper.jsx,
+  // docs/guides.md). Unlike the other tests, this one is live: what it
+  // publishes shows in the app's Guides and Mapr.
+  { id: 'pdf', label: 'PDF DROPPER' },
 ];
 
 export default function OnboardingLab() {
@@ -107,6 +113,15 @@ export default function OnboardingLab() {
       <div>
         {testTabs}
         <RanksLab />
+      </div>
+    );
+  }
+
+  if (test === 'pdf') {
+    return (
+      <div>
+        {testTabs}
+        <PdfDropper />
       </div>
     );
   }

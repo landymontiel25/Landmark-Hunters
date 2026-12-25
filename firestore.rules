@@ -2408,6 +2408,21 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // PDF DROPPER's published guides (owner, 2026-12-25): the app's Guides
+    // and the trip's guide buttons read the live ones (src/lib/useCityGuides.js
+    // queries status == 'live', so a list must filter on it). Retired ones
+    // (removed or replaced) stay as the record and are hidden. Only the
+    // server writes (api/guide-publish.js, api/guide-remove.js).
+    match /city_guides/{guideId} {
+      allow read: if resource.data.status == 'live';
+      allow write: if false;
+    }
+    // Each guide's text for Mapr (api/_lib/cityGuideText.js), with its
+    // chunks under it. Server only.
+    match /city_guide_text/{rest=**} {
+      allow read, write: if false;
+    }
+
     // Google place-ID cache for api/place-photo.js. Written and read ONLY by
     // the server (Admin SDK, which bypasses these rules). Clients never touch
     // it. Holds no user data (landmark id -> Google place id), so account

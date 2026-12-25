@@ -12,7 +12,7 @@ const h = vi.hoisted(() => ({ download: vi.fn() }));
 vi.mock('../lib/guideDownload', async (orig) => ({ ...(await orig()), downloadGuide: (...a) => h.download(...a) }));
 
 const { default: MaprGuideDownloads } = await import('./MaprGuideDownloads.jsx');
-const { downloadGuide, guideFileName, guidePath, markGuideShown, readGuidesShown, splitGuideLine } = await vi.importActual('../lib/guideDownload');
+const { downloadGuide, guideFileName, guidePath, markGuideShown, openUrl, readGuidesShown, splitGuideLine } = await vi.importActual('../lib/guideDownload');
 
 const CITY = { title: 'City Guide', url: 'https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf' };
 const SKI = { title: 'Ski Guide', url: 'https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf' };
@@ -125,6 +125,57 @@ describe('downloadGuide', () => {
     expect(http.get).toHaveBeenCalledWith({ url: SKI.url, responseType: 'blob' });
     const failing = { get: async () => ({ status: 500, data: '' }) };
     await expect(downloadGuide(SKI, { native: true, fetchImpl: async () => { throw new Error('offline'); }, plugins, http: failing })).rejects.toThrow('guide 500');
+  });
+
+  // A guide published from the PDF DROPPER (owner, 2026-12-25) lives at an
+  // absolute Firebase Storage URL.
+  const PUBLISHED = { title: 'Miami City Guide', url: 'https://firebasestorage.googleapis.com/v0/b/b/o/guides%2Fmiami%2Fg_1.pdf?alt=media', fileName: 'Miami-City-Guide.pdf' };
+  it('published guide: saves under its own name, never the encoded path or the query', () => {
+    expect(guideFileName(PUBLISHED.url)).toBe('g_1.pdf');
+    expect(guidePath(PUBLISHED.url)).toBe(PUBLISHED.url);
+  });
+
+  it('published guide, web: fetched and saved by its name; a refused cross-origin fetch opens the URL; a 404 still throws', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:y');
+    URL.revokeObjectURL = vi.fn();
+    let clicked = null;
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () {
+      clicked = { href: this.getAttribute('href'), download: this.download };
+    });
+    expect(await downloadGuide(PUBLISHED, { native: false, fetchImpl: async () => pdfResponse() })).toEqual({ method: 'web' });
+    expect(clicked).toEqual({ href: 'blob:y', download: 'Miami-City-Guide.pdf' });
+    const open = vi.fn(() => true);
+    expect(await downloadGuide(PUBLISHED, { native: false, fetchImpl: async () => { throw new TypeError('Failed to fetch'); }, open })).toEqual({ method: 'web', opened: true });
+    expect(open).toHaveBeenCalledWith(PUBLISHED.url);
+    await expect(downloadGuide(PUBLISHED, { native: false, fetchImpl: async () => ({ ok: false, status: 404, headers: { get: () => '' } }), open })).rejects.toThrow('guide 404');
+    await expect(downloadGuide(CITY, { native: false, fetchImpl: async () => { throw new TypeError('Failed to fetch'); }, open })).rejects.toThrow('Failed to fetch');
+    expect(open).toHaveBeenCalledTimes(1);
+    click.mockRestore();
+  });
+
+  it('published guide, web fallback: this tab goes to the URL (no new tab Safari would block); nothing opened is a failure, not a success', async () => {
+    const refused = async () => {
+      throw new TypeError('Load failed');
+    };
+    await expect(downloadGuide(PUBLISHED, { native: false, fetchImpl: refused, open: () => false })).rejects.toThrow('could not be opened');
+    const assign = vi.fn();
+    expect(openUrl(PUBLISHED.url, { win: { location: { assign } } })).toBe(true);
+    expect(assign).toHaveBeenCalledWith(PUBLISHED.url);
+    expect(openUrl(PUBLISHED.url, { win: null })).toBe(false);
+    expect(openUrl(PUBLISHED.url, { win: { location: { assign: () => { throw new Error('blocked'); } } } })).toBe(false);
+    const anchors = vi.spyOn(document, 'createElement');
+    await downloadGuide(PUBLISHED, { native: false, fetchImpl: refused, open: (u) => openUrl(u, { win: { location: { assign } } }) });
+    expect(anchors.mock.calls.filter(([t]) => t === 'a')).toEqual([]);
+    anchors.mockRestore();
+  });
+
+  it('published guide, iPhone: the WebView fetch is refused, the native GET takes the full URL, saved by its name', async () => {
+    const http = { get: vi.fn(async () => ({ status: 200, data: 'JVBERi0=' })) };
+    const writes = [];
+    const plugins = async () => ({ Directory: { Cache: 'CACHE' }, Filesystem: { writeFile: async (o) => (writes.push(o.path), { uri: 'file:///x' }), deleteFile: async () => {} }, Share: { share: async () => {} } });
+    expect(await downloadGuide(PUBLISHED, { native: true, fetchImpl: async () => { throw new TypeError('Load failed'); }, plugins, http })).toEqual({ method: 'native' });
+    expect(http.get).toHaveBeenCalledWith({ url: PUBLISHED.url, responseType: 'blob' });
+    expect(writes).toEqual(['Miami-City-Guide.pdf']);
   });
 
   it('remembers the cities offered on this device, and splits the line off the answer', () => {
