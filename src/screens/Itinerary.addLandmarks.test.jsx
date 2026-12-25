@@ -126,7 +126,7 @@ describe('Itinerary: Add landmarks', () => {
     expect(plus.getAttribute('aria-checked')).toBe('true');
 
     // Back to the trip: two stops now, the new one among them.
-    await act(async () => [...el.querySelectorAll('button')].find((b) => b.textContent.startsWith('Plan your game')).click());
+    await act(async () => [...el.querySelectorAll('button')].find((b) => b.textContent.startsWith('Plan your visit')).click());
     expect(stopLabel(el)).toBe('Madrid · 2 stops');
     expect(el.textContent).toContain(added);
     const addedId = madrid.landmarks.find((l) => l.name === added).id;

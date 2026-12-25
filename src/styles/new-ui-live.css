@@ -519,7 +519,7 @@ html body[data-apple='landmarks'] .aps-live .lm-card .lr-actions > * {
   font-size: 13px;
 }
 
-/* "Plan your game": one gold button floating over the tab bar */
+/* "Plan your visit": one gold button floating over the tab bar */
 html body[data-apple='landmarks'] .aps-live .fixed-action-bar {
   bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 80px);
   border: 1px solid var(--ap-line);
@@ -1503,7 +1503,7 @@ html body .pf-avatar.pf-avatar-btn {
 
 /* =====================================================================
    7. Itinerary stop card (owner, 2026-11-14), on the Itinerary tab and on
-   group trips: a big photo, the name, Get directions / Check in / Book now,
+   group trips: a big photo, the name, Directions / Check in / Book now,
    then "Show more" (free or costs money, time there, Google reviews loaded
    on open). src/components/StopCard.jsx. HIG: 44 pt targets, pills, one
    gold action; Apple motion: press on touch-down, the panel opens on a
@@ -2682,7 +2682,7 @@ html[data-theme] body .trip-route-edit.trip-route-edit-folded.turn-panel {
   }
 }
 
-/* Get directions asks how you're getting around (owner, 2026-11-23). */
+/* Directions asks how you're getting around (owner, 2026-11-23). */
 html[data-theme] body .directions-sheet .itin-mode {
   margin: 0 0 14px;
 }

@@ -523,7 +523,7 @@ export default function GroupTrip() {
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center' }}>
             {tripStops.length > 0 && (
               <button type="button" className="btn btn-primary btn-sm" onClick={viewInMap}>
-                Get directions
+                Directions
               </button>
             )}
             {tripStops.length > 0 && (
@@ -617,7 +617,7 @@ export default function GroupTrip() {
           <p className="screen-subtitle" style={{ margin: 0 }}>Every catalog landmark in {region?.name} is already on your route.</p>
         )}
         {/* The same card as a finished itinerary's stop (owner, 2026-11-19):
-            photo, name and rating, description, Get directions, Show more.
+            photo, name and rating, description, Directions, Show more.
             The photo or name opens the place's page; the checkbox adds it. */}
         {regionLandmarks
           .filter((l) => !isSelected(l.id))

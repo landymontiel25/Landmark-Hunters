@@ -5,7 +5,7 @@ import { legColor } from '../lib/tripLegs';
 import { DragHandle } from './EditListControls';
 import { orderedStops } from '../lib/orderedStops';
 
-// The Map's route editor (owner, 2026-11-22). "Get directions" on an
+// The Map's route editor (owner, 2026-11-22). "Directions" on an
 // itinerary opens the Map with the route in edit mode: every stop's name
 // shows by its pin, tapping a pin takes it off the route (tap again to put
 // it back), "Select all" puts every stop back, and the grip on each row

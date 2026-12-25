@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// Owner, 2026-12-15: "Get directions" on an itinerary with a start you
+// Owner, 2026-12-15: "Directions" on an itinerary with a start you
 // entered opens the Map's route editor with that start as a fixed row 1 and
 // pin 1; the landmarks are 2 on, the directions run from the start, and
 // Save writes back the landmarks' order only. With no start entered it's as

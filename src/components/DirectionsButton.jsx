@@ -7,7 +7,7 @@ import { readLastFix } from '../lib/lastFix';
 import { travelModesFor, effectiveMode, travelMode, rememberTravelMode } from '../lib/travelModes';
 import TravelModePicker from './TravelModePicker';
 
-// Every "Get Directions" in the app opens this sheet: use the app's own map
+// Every "Directions" button in the app opens this sheet: use the app's own map
 // (turn-by-turn from api/directions.js), Google Maps, or Apple Maps. "Use the
 // Map" jumps to the Map tab with the route drawn (MapExplore reads
 // location.state.directionsTo), unless the screen has its own map and passes

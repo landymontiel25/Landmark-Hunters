@@ -1318,7 +1318,7 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
           <div className="fixed-action-bar">
             <div className="fixed-action-bar-inner plan-bar">
               <button type="button" className="btn btn-primary plan-bar-go" onClick={() => navigate('/itinerary')}>
-                Plan your game ({selectedCount}) {'→'}
+                Plan your visit ({selectedCount}) {'→'}
               </button>
               <ul className="plan-bar-list" aria-label="Selected landmarks">
                 {selectedPlaces.map((p) => (

@@ -551,7 +551,7 @@ body[data-apple]:not([data-apple='map']) .where-am-i {
   background: var(--ap-card);
 }
 
-/* "Plan your game": a rounded card floating above the capsule tab bar. */
+/* "Plan your visit": a rounded card floating above the capsule tab bar. */
 .aps-live .fixed-action-bar {
   position: fixed;
   left: 12px;

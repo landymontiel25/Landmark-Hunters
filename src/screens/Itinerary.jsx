@@ -269,7 +269,7 @@ function ItineraryMap({ origin, entries, onDetails, onInApp, navPoints, navStopI
                     className="btn btn-primary btn-sm"
                     onInApp={onInApp ? () => onInApp(s) : undefined}
                   >
-                    {'\u{1F9ED}'} Get Directions
+                    {'\u{1F9ED}'} Directions
                   </DirectionsButton>
                   {onDetails && (
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => onDetails(s)}>
@@ -941,7 +941,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
       document.body
     );
 
-  // "Get directions" (owner, 2026-11-22): the Map's route editor with the
+  // "Directions" (owner, 2026-11-22): the Map's route editor with the
   // stops still to go, in this itinerary's order. Start from there.
   const editRouteOnMap = () => {
     const pending = displayRoute.filter((s) => !claimedMap[s.id]);
@@ -1558,7 +1558,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           {displayRoute.length > 0 && (
             <div className="itin-trip-actions">
               <button type="button" className="btn btn-primary" onClick={editRouteOnMap}>
-                Get directions
+                Directions
               </button>
               <button type="button" className="btn btn-ghost" onClick={shareItinerary} disabled={sharing}>
                 Share

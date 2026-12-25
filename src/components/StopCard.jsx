@@ -14,7 +14,7 @@ import { safeHref } from '../lib/safeHref';
 // a big photo; the name with Google's line under it ("⭐ 4.6 (2,340 reviews)
 // Google Maps", or nothing when Google has none; owner, 2026-12-08,
 // 2026-12-14); a super
-// short description; the buttons (Get directions,
+// short description; the buttons (Directions,
 // Check in; Book now removed, owner 2026-11-16); then "Show more". Show more
 // opens, top first: Free or Needs a ticket, "Time Spent: ~x hr/min",
 // 3 to 5 of the place's own facts as plain bullets with no heading (owner,
@@ -62,7 +62,7 @@ export default function StopCard({ stop, visited, photo, onOpen, onDirectionsInA
       <p className="it-stop-desc">{descriptionLine(stop)}</p>
       <div className="it-stop-actions">
         <DirectionsButton place={stop} name={stop.name} lat={stop.lat} lng={stop.lng} className="btn btn-ghost btn-sm" onInApp={onDirectionsInApp}>
-          Get directions
+          Directions
         </DirectionsButton>
         {!stop.external && checkIn && <CheckInButton landmark={stop} plain {...checkIn} />}
         {/* Opens the place's full page (owner, 2026-11-19). */}
