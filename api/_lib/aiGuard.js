@@ -12,6 +12,7 @@ export const AI_QUOTA_SCOPES = {
   'classify-interest': 'ai-classify',
   'verify-landmark': 'ai-verify',
   'landmark-ratings': 'ai-ratings',
+  'guide-analyze': 'ai-guide',
 };
 
 /**
