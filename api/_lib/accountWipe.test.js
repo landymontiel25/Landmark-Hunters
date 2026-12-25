@@ -156,3 +156,19 @@ describe('Storage in the wipe: a big data export (account_exports/{uid}/, 2026-1
     expect([...files]).toEqual(['account_exports/bo/landmark-hunters-export-2026-12-15.json']);
   });
 });
+
+describe('Storage in the wipe: PDF DROPPER uploads (guide_uploads/{uid}/, owner, 2026-12-25)', () => {
+  it("deletes the account's unpublished guide uploads, nobody else's, and never a published guide", async () => {
+    const files = new Set(['guide_uploads/ann/up1.pdf', 'guide_uploads/bo/up2.pdf', 'guides/miami/g_abc12345.pdf']);
+    const file = (name) => ({ name, delete: async () => files.delete(name) });
+    const bucket = {
+      name: 'bk',
+      file,
+      getFiles: async ({ prefix, matchGlob }) => [matchGlob ? [] : [...files].filter((f) => f.startsWith(prefix)).map(file)],
+    };
+    const db = memDb({ 'users/ann': { uid: 'ann' } });
+    const out = await wipeAccountData(db, 'ann', { bucket, tips: async () => [200, { tips: 0 }], follows: async () => {} });
+    expect(out.errors).toEqual([]);
+    expect([...files].sort()).toEqual(['guide_uploads/bo/up2.pdf', 'guides/miami/g_abc12345.pdf']);
+  });
+});
