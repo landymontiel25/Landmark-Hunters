@@ -110,7 +110,7 @@ const problems = (s) =>
 
 describe('NYC facts', () => {
   it('has every landmark', () => {
-    expect(ALL.length).toBe(119);
+    expect(ALL.length).toBe(122); // 119 + JFK, LaGuardia and Newark airports (2026-12-26)
     expect(ALL.every((l) => l.region === 'nyc')).toBe(true);
   });
 

@@ -21,7 +21,7 @@ const FEW_FACTS = new Set(['le-duplex']);
 
 describe('Paris facts', () => {
   it('has every landmark', () => {
-    expect(ALL.length).toBe(51);
+    expect(ALL.length).toBe(54); // 51 + Charles de Gaulle, Orly and Beauvais airports (2026-12-26)
     expect(ALL.every((l) => l.region === 'paris')).toBe(true);
   });
 

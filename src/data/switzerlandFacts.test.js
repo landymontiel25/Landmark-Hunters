@@ -91,7 +91,7 @@ const FEW_FACTS = new Set(['jet-d-eau', 'patek-philippe-museum', 'bains-des-paqu
 
 describe('Switzerland facts', () => {
   it('has every landmark', () => {
-    expect(ALL.length).toBe(65);
+    expect(ALL.length).toBe(68); // 65 + Zurich, Geneva and EuroAirport Basel-Mulhouse-Freiburg (2026-12-26)
     expect(ALL.every((l) => l.region === 'switzerland')).toBe(true);
   });
 

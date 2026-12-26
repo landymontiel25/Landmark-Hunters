@@ -183,7 +183,7 @@ describe('Park City', () => {
     for (const [name, , lat, lng] of TABLE) expect([name, byName(name).lat, byName(name).lng]).toEqual([name, lat, lng]);
     expect(new Set(PARK_CITY_LANDMARKS.map((l) => l.id)).size).toBe(130);
     // On the map: every one is in the app-wide catalog under Park City.
-    expect(ALL_LANDMARKS.filter((l) => l.regionId === 'park-city')).toHaveLength(130);
+    expect(ALL_LANDMARKS.filter((l) => l.regionId === 'park-city')).toHaveLength(131); // 130 + Salt Lake City International Airport (2026-12-26)
   });
 
   it('is a city like the others: picker, onboarding, time zone, map area', () => {

@@ -3,6 +3,34 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Major airports in every region (2026-12-26, NOT verified on a phone)
+
+- **What:** 21 major airports added as landmarks (src/data/landmarks.airports.js,
+  appended to their home regions in src/data/regions.js), so every current
+  city, state and region has the airports a traveler would land at for it:
+  Fort Lauderdale-Hollywood and President Donald J. Trump International
+  (formerly Palm Beach International) for Miami, San Francisco International
+  and Oakland San Francisco Bay, San Jose Mineta, JFK, LaGuardia and Newark
+  Liberty, Cape Town International, Madrid-Barajas, Milan Linate and Bergamo,
+  Salt Lake City International for Park City, Philadelphia International,
+  Frankfurt-Hahn, Paris Charles de Gaulle, Orly and Beauvais, and Zurich,
+  Geneva and EuroAirport Basel-Mulhouse-Freiburg. Miami International, Milan
+  Malpensa, Leonard M. Thompson and Frankfurt Airport already existed and
+  were not duplicated. Scope, counts before and after, and the Nominatim
+  query and OpenStreetMap feature behind every pin: docs/airports.md.
+- **Shared airports:** one entry each, in the home region, with
+  `servesRegions` naming the neighbors (Madrid-Barajas for El Escorial and
+  Aranjuez, the Milan airports for Lake Como, Philadelphia International for
+  Villanova). Ids are looked up alone for check-ins, so no duplicates.
+- **Check-in:** like other landmarks, 1500 m radius on the entry, verified
+  presence capped at 1000 m from the aerodrome pin (src/lib/presence.js),
+  usual 100, 20, 10 points. The landing notification and plus 10 are piece 2
+  of the same job and are not in this change.
+- **Left to do:** check on a phone that the new airports show on the map and
+  in search, that a check-in at a big airport terminal verifies within
+  1000 m of the aerodrome pin, and that Mapr answers airport questions from
+  the updated APP_HELP.
+
 ## Quiz results: standings among friends (2026-12-25, NOT verified on a phone)
 
 - **What:** both quiz results screens (landmark quiz overlay, city quiz)
