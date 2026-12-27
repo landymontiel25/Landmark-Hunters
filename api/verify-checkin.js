@@ -10,6 +10,7 @@ import { toMs } from './_lib/time.js';
 import { userDayKey } from './_lib/streakClock.js';
 import { payVerifiedCheckin } from './_lib/checkinPayout.js';
 import { stampVerifiedVisit } from './_lib/verifiedVisit.js';
+import { extendLandingForHeld } from './_lib/landingBonus.js';
 import { isAdmin } from '../src/lib/admins.js';
 import { CHECKIN_RADIUS_ON } from '../src/lib/maprConstants.js';
 
@@ -153,6 +154,13 @@ async function handler(req, res) {
     // Paid only now, after the verified presence is saved. The board day is
     // the caller's own day, checked; anything else falls back to today.
     let awarded = 0;
+    let landingBonus = 0;
+    if (result.verified && held) {
+      // The landing +10 waits with the held points (landingBonus.js).
+      await extendLandingForHeld(db, account.uid, checkin.region, checkin.landmarkId).catch((e) =>
+        console.error('verify-checkin landing hold failed', e?.message || e)
+      );
+    }
     if (result.verified && !held) {
       // The boards' day is the server's (the user's pinned streak zone).
       const day = await userDayKey(db, account.uid);
@@ -161,6 +169,7 @@ async function handler(req, res) {
         return { awarded: 0 };
       });
       awarded = paid.awarded || 0;
+      landingBonus = paid.landingBonus || 0;
     }
     // A review written before this visit was verified gets its "Verified
     // visit" now (api/_lib/verifiedVisit.js). Never costs the check-in.
@@ -168,7 +177,7 @@ async function handler(req, res) {
       await stampVerifiedVisit(db, account.uid, checkin.landmarkId).catch((e) => console.error('verify-checkin review stamp failed', e?.message || e));
     }
 
-    res.status(200).json({ ok: true, verified: result.verified, reason: result.reason, awarded, ...(held ? { held: true, holdReason } : {}) });
+    res.status(200).json({ ok: true, verified: result.verified, reason: result.reason, awarded, ...(landingBonus ? { landingBonus } : {}), ...(held ? { held: true, holdReason } : {}) });
   } catch (err) {
     console.error('verify-checkin failed', err);
     res.status(500).json({ error: 'Could not verify this check-in.' });

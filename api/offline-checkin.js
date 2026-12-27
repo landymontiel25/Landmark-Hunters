@@ -224,7 +224,9 @@ export async function syncOfflineCheckin(db, uid, body, { nowMs = Date.now(), pr
     let awarded = 0;
     if (verified) {
       const today = await userDayKey(db, uid, nowMs);
-      const paid = await pay(db, uid, checkinId, today, place).catch((e) => {
+      // nowMs is when the check-in was made, so a landing bonus that
+      // was claimable then still pays when the phone syncs days later.
+      const paid = await pay(db, uid, checkinId, today, place, { nowMs: capturedAtMs }).catch((e) => {
         console.error('offline-checkin payout failed', e);
         return { awarded: 0 };
       });

@@ -28,6 +28,7 @@ export const NEARBY_FIND_MILES = 1;
 export const NOTIFICATION_TYPES = {
   ...ALERT_GROUPS,
   cityArrived: { label: 'Your city was added', help: 'Push, once, when a city you asked for is added.' },
+  airportLanding: { label: 'You landed at an airport', help: 'Push, once per landing, when the app notices you landed.' },
   offlineCheckinPaid: { label: 'Offline check-ins synced', help: 'Push, when one syncs and is verified.' },
   streakPartner: { label: 'Your streak partner finished', help: "Push, when they finish today's 3." },
 };
@@ -37,7 +38,7 @@ export const NOTIFICATION_TYPE_IDS = Object.keys(NOTIFICATION_TYPES);
 export const NOTIFICATION_SECTIONS = [
   { label: 'Friend activity', types: ['newFollower', 'followTip', 'streakPartner'] },
   { label: 'Your tips', types: ['tipWent', 'tipHelpful', 'levelUp'] },
-  { label: 'Places and cities', types: ['nearbyFind', 'cityArrived'] },
+  { label: 'Places and cities', types: ['nearbyFind', 'cityArrived', 'airportLanding'] },
   { label: 'Check-ins', types: ['offlineCheckinPaid'] },
 ];
 

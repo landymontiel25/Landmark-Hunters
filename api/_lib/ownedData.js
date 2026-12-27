@@ -19,6 +19,7 @@ export const BY_FIELD = [
   ['recommendation_log', 'userId'],
   ['mission_answers', 'userId'],
   ['checkin_place_payouts', 'userId'],
+  ['landing_bonuses', 'userId'],
   ['mission_photos', 'userId'],
   ['photo_bonuses', 'userId'],
   ['community_photo_bonuses', 'userId'],

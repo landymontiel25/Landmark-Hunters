@@ -218,7 +218,7 @@ describe('Settings layout', () => {
     const label = (ids) => ids.map((g) => NOTIFICATION_TYPES[g].label);
     expect(byLabel['Friend activity']).toEqual(label(['newFollower', 'followTip', 'streakPartner']));
     expect(byLabel['Your tips']).toEqual(label(['tipWent', 'tipHelpful', 'levelUp']));
-    expect(byLabel['Places and cities']).toEqual(label(['nearbyFind', 'cityArrived']));
+    expect(byLabel['Places and cities']).toEqual(label(['nearbyFind', 'cityArrived', 'airportLanding']));
     expect(byLabel['Check-ins']).toEqual(label(['offlineCheckinPaid']));
     const all = ['Friend activity', 'Your tips', 'Places and cities', 'Check-ins'].flatMap((l) => byLabel[l]);
     expect(all.sort()).toEqual(label(NOTIFICATION_TYPE_IDS).sort());

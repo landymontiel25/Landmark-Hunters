@@ -20,6 +20,7 @@ const KIND_ICON = {
   group_invite: '\u{1F3AB}',
   rating_tag: '\u{1F3F7}\u{FE0F}',
   offline_checkin_paid: '\u{1F4CD}',
+  airport_landing: '\u{2708}\u{FE0F}',
   admin_test: '\u{1F514}',
   mapr_project_invite: '\u{1F4C1}',
   onboarding_update: '\u{1F9ED}',

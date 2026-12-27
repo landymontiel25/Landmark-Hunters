@@ -273,6 +273,14 @@ service cloud.firestore {
       allow read: if request.auth != null && resource.data.userId == request.auth.uid;
       allow write: if false;
     }
+    // Landing bonuses (owner, 2026-12-25): {uid}_{region}_{landmarkId},
+    // one pending +10 per confirmed landing at a major airport, claimed
+    // by the airport check-in payout. Written only by the server
+    // (api/_lib/landingBonus.js, api/_lib/checkinPayout.js).
+    match /landing_bonuses/{id} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow write: if false;
+    }
     // Photo bonus ledgers (api/_lib/photoBonus.js): one doc per place paid,
     // a per-day count, and the photos already checked. Written only by that server function (Admin SDK);
     // the owner can read which places already paid.
@@ -663,7 +671,7 @@ service cloud.firestore {
     // The notification switches: NOTIFICATION_TYPE_IDS in src/lib/alerts.js.
     function notificationPrefsOk(p) {
       return p is map
-        && p.keys().hasOnly(['tipWent', 'tipHelpful', 'levelUp', 'newFollower', 'followTip', 'nearbyFind', 'cityArrived', 'offlineCheckinPaid', 'streakPartner'])
+        && p.keys().hasOnly(['tipWent', 'tipHelpful', 'levelUp', 'newFollower', 'followTip', 'nearbyFind', 'cityArrived', 'offlineCheckinPaid', 'streakPartner', 'airportLanding'])
         && (!('tipWent' in p) || p.tipWent is bool)
         && (!('tipHelpful' in p) || p.tipHelpful is bool)
         && (!('levelUp' in p) || p.levelUp is bool)
@@ -672,7 +680,8 @@ service cloud.firestore {
         && (!('nearbyFind' in p) || p.nearbyFind is bool)
         && (!('cityArrived' in p) || p.cityArrived is bool)
         && (!('offlineCheckinPaid' in p) || p.offlineCheckinPaid is bool)
-        && (!('streakPartner' in p) || p.streakPartner is bool);
+        && (!('streakPartner' in p) || p.streakPartner is bool)
+        && (!('airportLanding' in p) || p.airportLanding is bool);
     }
     match /users/{uid}/private/{docId} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;

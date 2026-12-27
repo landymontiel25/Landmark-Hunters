@@ -3,6 +3,7 @@ import { pointsForPaidVisit, HOME_RADIUS_METERS, HOME_RADIUS_EXCLUSION_ENABLED }
 import { haversineMeters } from '../../src/lib/haversine.js';
 import { isRealCheckin } from '../../src/lib/realCheckin.js';
 import { cleanUserName, leaderboardPointWrites } from './leaderboardPoints.js';
+import { LANDING_BONUS_POINTS, isMajorAirportPlace, landingBonusId } from '../../src/lib/landing.js';
 
 // Check-in points are paid here, on the server, and only for a visit the
 // server just verified (owner, 2026-11-23).
@@ -79,6 +80,16 @@ export function paidUnderOldRule({ legacyCheckinId, others }) {
   return others.some((c) => c.id === legacyCheckinId || Number(c.points) > 0);
 }
 
+// Landing bonus (owner, 2026-12-25): a server-confirmed landing at a
+// major airport (api/landing-arrival.js) leaves one pending +10 in
+// landing_bonuses/{uid}_{region}_{landmarkId}. It pays here, in the same
+// transaction as the airport check-in's own points, on top of whatever
+// the ladder pays (100, 20, 10 or 0 for a repeat visit), and the pending
+// doc flips to claimed in that transaction, so a repeat check-in or a
+// retried request never pays it twice. It never pays near home, on an
+// unverified or rating-only check-in, or after it expires. A held
+// check-in (guest, unverified email) pays it on release like the rest.
+//
 // Guest accounts (owner, 2026-12-03): a guest's verified check-in is held,
 // not paid (`payoutHeld: true` and the day it was verified,
 // `payoutHeldDay`, written by api/verify-checkin.js), and pays here once the
@@ -88,7 +99,7 @@ export function paidUnderOldRule({ legacyCheckinId, others }) {
 // pays nothing. Both fields are server-only (firestore.rules).
 
 // place: the landmark as the server loaded it (its lat/lng).
-export async function payVerifiedCheckin(db, uid, checkinId, dayId, place = null, { releaseHeld = false } = {}) {
+export async function payVerifiedCheckin(db, uid, checkinId, dayId, place = null, { releaseHeld = false, nowMs = Date.now() } = {}) {
   const nearHome = isNearHome(await homeOf(db, uid), place);
   const checkinRef = db.collection('checkins').doc(checkinId);
   const first = await checkinRef.get();
@@ -111,6 +122,17 @@ export async function payVerifiedCheckin(db, uid, checkinId, dayId, place = null
 
   return db.runTransaction(async (t) => {
     const [c, l] = await Promise.all([t.get(checkinRef), t.get(ledgerRef)]);
+    // The pending landing bonus for this place, if the server confirmed
+    // a landing here. Read inside the transaction so claiming it is
+    // atomic with paying it. Only an airport place can hold one; the
+    // region comes from the check-in, never the caller.
+    const checkinRegion = c.exists ? c.data()?.region : null;
+    const landingRef =
+      checkinRegion && (!place || isMajorAirportPlace(place))
+        ? db.collection('landing_bonuses').doc(landingBonusId(uid, checkinRegion, landmarkId))
+        : null;
+    const landingSnap = landingRef ? await t.get(landingRef) : null;
+    const landing = landingSnap?.exists ? landingSnap.data() : null;
     const checkin = c.exists ? c.data() : null;
     const ledger = l.exists ? l.data() : null;
     const held = checkin?.payoutHeld === true;
@@ -132,27 +154,51 @@ export async function payVerifiedCheckin(db, uid, checkinId, dayId, place = null
       lastPaidDay: ledger?.lastPaidDay || null,
       day: dayId,
     });
-    if (!decision.awarded) {
+    // The +10 rides on a verified real visit that is not near home,
+    // whatever the ladder pays. decision.reason says why the ladder
+    // paid 0; only already-today and max-visits still earn the bonus.
+    const landingBonus =
+      landing?.status === 'pending' &&
+      Number(landing.expiresAtMs) > nowMs &&
+      checkin?.presence?.verified === true &&
+      isRealCheckin(checkin) &&
+      !nearHome &&
+      (decision.awarded > 0 || decision.reason === 'already-today' || decision.reason === 'max-visits')
+        ? LANDING_BONUS_POINTS
+        : 0;
+    const awarded = decision.awarded + landingBonus;
+    if (!awarded) {
       if (release) t.update(checkinRef, release);
       return decision;
     }
-    t.set(
-      ledgerRef,
-      {
-        userId: uid,
-        landmarkId,
-        paidVisits: decision.visit,
-        lastPaidDay: laterDay(ledger?.lastPaidDay || null, dayId),
-        lastCheckinId: checkinId,
-        points: FieldValue.increment(decision.awarded),
-        ...(ledger ? {} : { carriedFromOldRule: carried, createdAt: FieldValue.serverTimestamp() }),
+    if (decision.awarded) {
+      t.set(
+        ledgerRef,
+        {
+          userId: uid,
+          landmarkId,
+          paidVisits: decision.visit,
+          lastPaidDay: laterDay(ledger?.lastPaidDay || null, dayId),
+          lastCheckinId: checkinId,
+          points: FieldValue.increment(decision.awarded),
+          ...(ledger ? {} : { carriedFromOldRule: carried, createdAt: FieldValue.serverTimestamp() }),
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+    }
+    if (landingBonus) {
+      t.update(landingRef, {
+        status: 'claimed',
+        claimedCheckinId: checkinId,
+        claimedAtMs: nowMs,
         updatedAt: FieldValue.serverTimestamp(),
-      },
-      { merge: true }
-    );
-    t.update(checkinRef, { points: decision.awarded, ...(release || {}) });
-    for (const [ref, data] of leaderboardPointWrites(db, uid, cleanUserName(checkin.userName), decision.awarded, dayId)) t.set(ref, data, { merge: true });
-    return decision;
+      });
+    }
+    t.update(checkinRef, { points: awarded, ...(landingBonus ? { landingBonus } : {}), ...(release || {}) });
+    for (const [ref, data] of leaderboardPointWrites(db, uid, cleanUserName(checkin.userName), awarded, dayId)) t.set(ref, data, { merge: true });
+    if (!landingBonus) return decision;
+    return { ...decision, awarded, baseAwarded: decision.awarded, landingBonus };
   });
 }
 

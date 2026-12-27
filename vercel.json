@@ -39,6 +39,9 @@
     "api/verify-checkin.js": {
       "includeFiles": "public/places/**"
     },
+    "api/landing-arrival.js": {
+      "includeFiles": "public/places/**"
+    },
     "api/release-guest-payouts.js": {
       "includeFiles": "public/places/**"
     },

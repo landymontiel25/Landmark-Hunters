@@ -174,3 +174,68 @@ describe("a guest's held visit released late (owner, 2026-12-03)", () => {
     expect(laterDay('2026-11-3', 'junk')).toBe('2026-11-3');
   });
 });
+
+describe('landing bonus: airport points plus 10, once per landing (owner, 2026-12-25)', () => {
+  const airport = { id: 'slc', name: 'Salt Lake City International Airport', lat: 40.7889, lng: -111.9799, categories: ['airports'], topic: 'airport' };
+  const NOW = 1_800_000_000_000;
+  const pending = (over = {}) => ({
+    userId: 'u',
+    region: 'park-city',
+    landmarkId: 'slc',
+    status: 'pending',
+    bonusPoints: 10,
+    expiresAtMs: NOW + 3600_000,
+    ...over,
+  });
+  const airportCheckin = () => ({ ...verifiedAt('slc'), region: 'park-city' });
+  async function airportVisit(db, id, day, nowMs = NOW) {
+    db.docs.set(`checkins/${id}`, airportCheckin());
+    return payVerifiedCheckin(db, 'u', id, day, airport, { nowMs });
+  }
+
+  it('the landing check-in pays the airport points plus 10, and claims the bonus', async () => {
+    const db = fakeDb({ 'landing_bonuses/u_park-city_slc': pending() });
+    expect(await airportVisit(db, 'u_slc', '2026-11-29')).toMatchObject({ awarded: 110, baseAwarded: 100, landingBonus: 10, visit: 1 });
+    expect(db.docs.get('checkins/u_slc')).toMatchObject({ points: 110, landingBonus: 10 });
+    expect(db.docs.get('leaderboard_entries/weekly_u').points).toBe(110);
+    expect(db.docs.get('landing_bonuses/u_park-city_slc')).toMatchObject({ status: 'claimed', claimedCheckinId: 'u_slc' });
+    // The place ladder still counts only its own points.
+    expect(db.docs.get('checkin_place_payouts/u_slc')).toMatchObject({ paidVisits: 1, points: 100 });
+  });
+
+  it('a second check-in pays no extra 10, same day or the next', async () => {
+    const db = fakeDb({ 'landing_bonuses/u_park-city_slc': pending() });
+    expect((await airportVisit(db, 'u_slc', '2026-11-29')).awarded).toBe(110);
+    expect(await airportVisit(db, 'u_slc_2', '2026-11-29')).toMatchObject({ awarded: 0, reason: 'already-today' });
+    const nextDay = await airportVisit(db, 'u_slc_3', '2026-11-30');
+    expect(nextDay).toMatchObject({ awarded: 20, visit: 2 });
+    expect(nextDay.landingBonus).toBeUndefined();
+    expect(db.docs.get('leaderboard_entries/weekly_u').points).toBe(130);
+  });
+
+  it('the +10 still pays when the ladder pays 0 for a repeat visit that day', async () => {
+    const db = fakeDb();
+    expect((await airportVisit(db, 'u_slc', '2026-11-29')).awarded).toBe(100);
+    db.docs.set('landing_bonuses/u_park-city_slc', pending());
+    expect(await airportVisit(db, 'u_slc_2', '2026-11-29')).toMatchObject({ awarded: 10, baseAwarded: 0, landingBonus: 10 });
+    expect(db.docs.get('checkin_place_payouts/u_slc')).toMatchObject({ paidVisits: 1, points: 100 });
+  });
+
+  it('an expired or already claimed bonus pays nothing extra', async () => {
+    const expired = fakeDb({ 'landing_bonuses/u_park-city_slc': pending({ expiresAtMs: NOW - 1 }) });
+    expect(await airportVisit(expired, 'u_slc', '2026-11-29')).toEqual({ awarded: 100, visit: 1 });
+    const claimed = fakeDb({ 'landing_bonuses/u_park-city_slc': pending({ status: 'claimed' }) });
+    expect(await airportVisit(claimed, 'u_slc', '2026-11-29')).toEqual({ awarded: 100, visit: 1 });
+  });
+
+  it('no bonus near home, and none on an unverified check-in', async () => {
+    const home = { lat: airport.lat, lng: airport.lng };
+    const nearHome = fakeDb({ 'users/u': { homeCoords: home }, 'landing_bonuses/u_park-city_slc': pending() });
+    expect(await airportVisit(nearHome, 'u_slc', '2026-11-29')).toMatchObject({ awarded: 0, reason: 'near-home' });
+    expect(nearHome.docs.get('landing_bonuses/u_park-city_slc').status).toBe('pending');
+    const unverified = fakeDb({ 'landing_bonuses/u_park-city_slc': pending() });
+    unverified.docs.set('checkins/u_slc', { ...airportCheckin(), presence: { verified: false, reason: 'too-far' } });
+    expect((await payVerifiedCheckin(unverified, 'u', 'u_slc', '2026-11-29', airport, { nowMs: NOW })).awarded).toBe(0);
+    expect(unverified.docs.get('landing_bonuses/u_park-city_slc').status).toBe('pending');
+  });
+});

@@ -35,6 +35,7 @@ const POINTS = [
   'first-itinerary-bonus',
   'itinerary-bonus',
   'landmark-bonus',
+  'landing-arrival',
   'landmark-quiz',
   'mission-answer',
   'offline-checkin',
