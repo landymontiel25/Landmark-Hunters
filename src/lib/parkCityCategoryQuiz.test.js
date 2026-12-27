@@ -39,7 +39,7 @@ describe('Park City category quizzes: categories', () => {
     for (let i = 1; i < themes.length; i++) expect(themes[i]).not.toBe(themes[i - 1]);
   });
 
-  it('included categories have enough Park City places; excluded have none', () => {
+  it('included categories have enough Park City places; excluded have too few', () => {
     const counts = Object.fromEntries(parkCityCategoryCounts(parkCity.landmarks).map((c) => [c.categoryId, c.places]));
     expect(counts).toEqual({
       'history-culture': 19,
@@ -49,7 +49,7 @@ describe('Park City category quizzes: categories', () => {
       stadiums: 0,
       'formula-1': 0,
       sports: 34,
-      airports: 0,
+      airports: 1,
       benches: 0,
       shopping: 0,
       attractions: 7,
