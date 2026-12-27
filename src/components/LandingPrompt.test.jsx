@@ -64,14 +64,14 @@ describe('LandingPrompt (owner, 2026-12-25)', () => {
     seedPriorFix({ lat: 25.76, lng: -80.19, accuracy: 30, timestamp: Date.now() - 6 * 3600_000 });
     await mount();
     expect(report).toHaveBeenCalledOnce();
-    expect(report.mock.calls[0][0]).toMatchObject({ region: 'park-city', landmarkId: SLC.id });
+    expect(report.mock.calls[0][0]).toMatchObject({ region: 'park-city', landmarkId: 'salt-lake-city-international-airport' });
     expect(document.body.textContent).toContain(
       'You landed in Utah. Check in at Salt Lake City International Airport for its points plus 10 extra.'
     );
     const take = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Check in');
     await act(async () => take.click());
     expect(checkIn).toHaveBeenCalledOnce();
-    expect(checkIn.mock.calls[0][0].id).toBe(SLC.id);
+    expect(checkIn.mock.calls[0][0].id).toBe('salt-lake-city-international-airport');
     expect(document.querySelector('.city-quiz-prompt')).toBeNull();
   });
 
