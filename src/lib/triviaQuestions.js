@@ -20,11 +20,12 @@ export const hasCityTrivia = (cityId) => Object.hasOwn(LOADERS, String(cityId));
 // slot n ("Quiz n"; TriviaQuiz honors ?slot=n).
 // The Park City category bank is not a city: it never joins this list
 // (QuizHub gives it its own row under City, owner, 2026-12-26).
-export const cityQuizCities = () => triviaCityIds().filter((id) => id !== PARK_CITY_CATEGORY_QUIZ_ID).sort();
+export const cityQuizCities = () => triviaCityIds().filter((id) => id !== PARK_CITY_CATEGORY_QUIZ_ID && id !== 'park-city').sort();
 export const hasParkCityCategoryQuiz = () => hasCityTrivia(PARK_CITY_CATEGORY_QUIZ_ID);
 export function cityQuizPath(cityId, slot) {
   const n = Number(slot);
-  return `/trivia/${cityId}${Number.isInteger(n) && n >= 1 ? `?slot=${n}` : ''}`;
+  const id = cityId === 'park-city' ? PARK_CITY_CATEGORY_QUIZ_ID : cityId;
+  return `/trivia/${id}${Number.isInteger(n) && n >= 1 ? `?slot=${n}` : ''}`;
 }
 
 // Behind CITY_TRIVIA_ON (featureFlags.js, on since 2026-12-25): the admin
@@ -32,7 +33,7 @@ export function cityQuizPath(cityId, slot) {
 export const canPlayCityTrivia = (user) => CITY_TRIVIA_ON || isAdmin(user?.email);
 
 // Whether a trip in this region shows its city quiz entry (CityTriviaEntry).
-export const showsCityTrivia = (regionId, user) => hasCityTrivia(canonicalRegionId(regionId)) && canPlayCityTrivia(user);
+export const showsCityTrivia = (regionId, user) => hasCityTrivia(canonicalRegionId(regionId) === 'park-city' ? PARK_CITY_CATEGORY_QUIZ_ID : canonicalRegionId(regionId)) && canPlayCityTrivia(user);
 
 // The city's name for titles: the file's own `cityName`, else the region's.
 export const triviaCityName = (cityId, json = null) => (typeof json?.cityName === 'string' && json.cityName) || getRegion(cityId)?.name || cityId;
@@ -40,8 +41,9 @@ export const triviaCityName = (cityId, json = null) => (typeof json?.cityName ==
 // { cityId, cityName, questions, rounds } or null when the city has none.
 // `rounds` is the slot count (questions / 10, at most 10).
 export async function loadCityTrivia(cityId) {
-  if (!hasCityTrivia(cityId)) return null;
-  const json = await LOADERS[cityId]();
+  const id = cityId === 'park-city' ? PARK_CITY_CATEGORY_QUIZ_ID : cityId;
+  if (!hasCityTrivia(id)) return null;
+  const json = await LOADERS[id]();
   const questions = triviaQuestionsOf(json);
-  return { cityId, cityName: triviaCityName(cityId, json), questions, rounds: triviaSetCount(questions) };
+  return { cityId: id, cityName: triviaCityName(id, json), questions, rounds: triviaSetCount(questions) };
 }

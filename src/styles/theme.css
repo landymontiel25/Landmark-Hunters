@@ -4614,6 +4614,10 @@ body.lightbox-covered .bottom-nav {
   color: var(--chatlab-text-dim);
 }
 
+.chatlab-attach { flex-shrink: 0; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--chatlab-border); background: transparent; cursor: pointer; font-size: 1rem; }
+.chatlab-paste-preview { display: flex; align-items: center; gap: 10px; padding-bottom: 8px; }
+.chatlab-paste-preview img { width: 56px; height: 56px; object-fit: cover; border-radius: 12px; }
+.chatlab-msg-image { max-width: 220px; width: 100%; border-radius: 14px; display: block; margin-bottom: 8px; }
 .chatlab-send {
   flex-shrink: 0;
   width: 42px;

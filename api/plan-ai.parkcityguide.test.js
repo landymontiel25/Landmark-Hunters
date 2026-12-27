@@ -216,6 +216,8 @@ describe('parkCityGuideAsk', () => {
     expect(asksAboutParkCity('Mountain Village in Telluride', { focus: ['park-city'] })).toBe(true);
     expect(asksAboutParkCity('homerun to the base after the lifts close')).toBe(true);
     expect(asksAboutParkCity('Black Forest is a black diamond?')).toBe(true);
+    expect(asksAboutParkCity('what are some good ski runs?')).toBe(true);
+    expect(asksAboutParkCity('good ski runs in Park City')).toBe(true);
   });
 
   it('spots asks about live conditions and nothing else', () => {

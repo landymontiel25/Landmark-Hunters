@@ -76,6 +76,13 @@ describe('Mapr searches instead of saying it lacks a detail', () => {
     expect(requests).toHaveLength(2);
   });
 
+  it('a can not find reply with no search goes back with web search required (ski runs)', async () => {
+    replies = [say("I can't find the hotel."), say('From the ski guide: Homerun and PayDay for greens, Bonanza laps for blues.', 1)];
+    const r = await ask([{ role: 'user', content: 'what are some good ski runs in Park City?' }]);
+    expect(requests).toHaveLength(2);
+    expect(r.reply).toMatch(/Homerun/);
+  });
+
   it('spots the "no data" phrasings and nothing else', () => {
     for (const t of ["I don't have that detail in the app's data.", 'I don’t have the data for that.', "That isn't in the app's data.", 'I do not have any information on that.']) expect(SAYS_NO_DATA.test(t)).toBe(true);
     for (const t of ["I searched and couldn't find it.", "You don't have a Miami itinerary yet.", "I don't have a rating history for you yet."]) expect(SAYS_NO_DATA.test(t)).toBe(false);

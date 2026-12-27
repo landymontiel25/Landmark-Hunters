@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 
-// "Play the Park City quiz" at the top of the Park City trip (item 21; owner,
+// "Play the Park City category quizzes" at the top of the Park City trip (item 21; owner,
 // 2026-12-25): only for a
 // city with a question file; for everyone while CITY_TRIVIA_ON is on (owner,
 // 2026-12-25), the admin only when it's off.
@@ -38,14 +38,14 @@ describe('CityTriviaEntry', () => {
   it('the admin gets the button on Park City, and it opens the quiz', async () => {
     await render('park-city', { uid: 'a', email: 'landymontiel25@gmail.com' });
     const btn = container.querySelector('button');
-    expect(btn.textContent).toBe('Play the Park City quiz');
+    expect(btn.textContent).toBe('Play the Park City category quizzes');
     await act(async () => btn.click());
     expect(container.textContent).toContain('quiz screen');
   });
 
   it('with the switch on, anyone gets the button on Park City', async () => {
     await render('park-city', { uid: 'x', email: 'someone@example.com' });
-    expect(container.querySelector('button').textContent).toBe('Play the Park City quiz');
+    expect(container.querySelector('button').textContent).toBe('Play the Park City category quizzes');
   });
 
   it('nobody else sees it while the switch is off, and a city without questions shows nothing', async () => {
@@ -61,11 +61,13 @@ describe('CityTriviaEntry', () => {
 describe('cityQuizCities and cityQuizPath', () => {
   it('lists the cities with a question file and builds the quiz path, optionally into a slot', async () => {
     const { cityQuizCities, cityQuizPath } = await import('../lib/triviaQuestions');
-    expect(cityQuizCities()).toContain('park-city');
+    expect(cityQuizCities()).not.toContain('park-city');
+    expect(cityQuizCities()).toContain('miami');
     expect(cityQuizCities()).toEqual([...cityQuizCities()].sort());
-    expect(cityQuizPath('park-city')).toBe('/trivia/park-city');
-    expect(cityQuizPath('park-city', 3)).toBe('/trivia/park-city?slot=3');
-    expect(cityQuizPath('park-city', 0)).toBe('/trivia/park-city');
-    expect(cityQuizPath('park-city', 'x')).toBe('/trivia/park-city');
+    expect(cityQuizPath('park-city')).toBe('/trivia/park-city-categories');
+    expect(cityQuizPath('park-city', 3)).toBe('/trivia/park-city-categories?slot=3');
+    expect(cityQuizPath('miami')).toBe('/trivia/miami');
+    expect(cityQuizPath('park-city', 0)).toBe('/trivia/park-city-categories');
+    expect(cityQuizPath('park-city', 'x')).toBe('/trivia/park-city-categories');
   });
 });

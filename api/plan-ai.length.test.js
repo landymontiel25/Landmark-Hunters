@@ -1,5 +1,5 @@
 // The whole book in chat (security audit, 2026-12-18): a newest message over
-// 2,000 characters, or a body over 200 KB, is refused with a 413 in plain
+// 2,000 characters, or a body over the cap (pasted picture room included), is refused with a 413 in plain
 // words before any model call. History and itineraries are capped by size.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -63,8 +63,8 @@ describe('Mapr refuses a message that is too long', () => {
     expect(requests).toHaveLength(0);
   });
 
-  it('a body over 200 KB by its Content-Length: 413, no model call', async () => {
-    const r = await post(user('hi'), { 'content-length': String(200 * 1024 + 1) });
+  it('a body over the cap (pasted picture room included) by its Content-Length: 413, no model call', async () => {
+    const r = await post(user('hi'), { 'content-length': String(1536 * 1024 + 1) });
     expect(r.status).toBe(413);
     expect(r.json.message).toBe(TOO_LONG_MESSAGE);
     expect(requests).toHaveLength(0);

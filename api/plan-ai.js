@@ -12,7 +12,7 @@ import { loadServerModels } from './_lib/maprServerModels.js';
 import { ensureServerPlacePacks } from './_lib/placePacks.js';
 import { factsField } from './_lib/placeFacts.js';
 import { asksForDirections, directionsTarget, placesNamedIn, normName, nameKeys } from '../src/lib/placeMatch.js';
-import { PLAN_AI_MODEL, PLAN_AI_FAST_MODEL } from './_lib/aiModels.js';
+import { PLAN_AI_MODEL, PLAN_AI_FAST_MODEL, MAPR_SPARK_MODEL, maprProvider } from './_lib/aiModels.js';
 import { logAiCall } from './_lib/aiCallLog.js';
 import { AI_PRICES, GOOGLE_TOOL_PRICES, MAPR_SPEND_BREAK, PRICE_PER_WEB_SEARCH, recordAiSpend, recordSpend, spendOverCached, spendWritten } from './_lib/spendCap.js';
 import { AI_LONG_TIMEOUT_MS, aiFailure } from './_lib/upstream.js';
@@ -214,7 +214,7 @@ function estimateCostUsd(usage, model = null) {
     (usage.output_tokens || 0) * PRICE_PER_TOKEN.output +
     (usage.cache_creation_input_tokens || 0) * PRICE_PER_TOKEN.cacheWrite +
     (usage.cache_read_input_tokens || 0) * PRICE_PER_TOKEN.cacheRead;
-  const searchCost = (usage.server_tool_use?.web_search_requests || 0) * PRICE_PER_SEARCH;
+  const searchCost = (usage.server_tool_use?.web_search_requests || 0) * (model === MAPR_SPARK_MODEL ? 2.5 / 1000 : PRICE_PER_SEARCH);
   return tokenCost + searchCost;
 }
 
@@ -224,7 +224,7 @@ function estimateCostUsd(usage, model = null) {
 // MAX_BODY_BYTES, with a 413 and TOO_LONG_MESSAGE before any model call.
 // Older turns were already accepted, so they keep the silent trim.
 export const MAX_MESSAGE_CHARS = 2000;
-export const MAX_BODY_BYTES = 200 * 1024;
+export const MAX_BODY_BYTES = 1536 * 1024;
 export const MAX_TURNS = 10;
 export const MAX_OLD_TURN_CHARS = 800;
 export const MAX_HISTORY_CHARS = 6000;
@@ -232,6 +232,15 @@ export const MAX_ITINERARY_CHARS = 20000;
 export const TOO_LONG_MESSAGE = "That message is too long for me. Keep it under 500 characters and I'll take a look.";
 
 const usableTurn = (m) => (m?.role === 'user' || m?.role === 'assistant') && typeof m.content === 'string' && m.content.trim();
+
+// A pasted or uploaded picture (owner, 2026-12-26): one image, sent as a
+// data URL with the newest message, shown to the model as an image block.
+// Only real image types, capped, anything else is dropped, never trusted.
+export function parseChatImage(image) {
+  if (typeof image !== 'string' || image.length > 1200000) return null;
+  const m = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(image);
+  return m ? { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } } : null;
+}
 
 // The newest message the traveler sent, as typed (trimmed). Measured before
 // trimTurns, which would otherwise cut it silently.
@@ -472,7 +481,7 @@ export function withoutUnbacked(reply, names = [], { claimsOk = true } = {}) {
 
 // A reply that says Mapr lacks a detail instead of looking it up (owner,
 // 2026-11-24: search on the first ask, never "I don't have that detail").
-export const SAYS_NO_DATA = /\b(?:don['’]?t|do not|doesn['’]?t|does not)\s+have\s+(?:that|this|the|any|those|these|much|enough)?\s*(?:specific\s+)?(?:details?|data|info(?:rmation)?)\b|\b(?:not|isn['’]?t)\s+in\s+(?:the|my|our)\s+(?:app['’]?s\s+)?(?:data|catalog)\b|\bthe app['’]?s data\b/i;
+export const SAYS_NO_DATA = /\b(?:don['’]?t|do not|doesn['’]?t|does not)\s+have\s+(?:that|this|the|any|those|these|much|enough)?\s*(?:specific\s+)?(?:details?|data|info(?:rmation)?)\b|\b(?:not|isn['’]?t)\s+in\s+(?:the|my|our)\s+(?:app['’]?s\s+)?(?:data|catalog|guide)\b|\bthe app['’]?s data\b|(?<!searched and )(?<!searched, )\b(?:can['’]?t|cannot|couldn['’]?t|unable to)\s+find\b|\bdon['’]?t know\b|\bno (?:info|information|data)\b/i;
 export const SEARCH_INSTEAD =
   "Search the web for that now with web_search and answer from what you find. Never say you don't have the detail or the data. " +
   "If the search finds nothing clear, say what you searched for and that it didn't turn up a clear answer, in the first person. " +
@@ -643,7 +652,7 @@ async function handler(req, res) {
     res.status(405).json({ error: 'Method not allowed' });
     return;
   }
-  if (!process.env.ANTHROPIC_API_KEY) {
+  if (!process.env.ANTHROPIC_API_KEY && maprProvider() !== 'spark') {
     res.status(503).json({ error: 'AI is not set up yet. Add ANTHROPIC_API_KEY in Vercel.' });
     return;
   }
@@ -966,7 +975,10 @@ async function handler(req, res) {
       for (const id of ranking?.ids || []) validIds.add(id);
     }
 
-    const client = new Anthropic({ timeout: AI_LONG_TIMEOUT_MS, maxRetries: 0 });
+    const provider = maprProvider();
+    const client = provider === 'spark'
+      ? new Anthropic({ baseURL: 'https://api.meta.ai', authToken: process.env.MODEL_API_KEY, timeout: AI_LONG_TIMEOUT_MS, maxRetries: 0 })
+      : new Anthropic({ timeout: AI_LONG_TIMEOUT_MS, maxRetries: 0 });
 
     // Mapr's real distance/time lookup (api/_lib/routeLookup.js). A
     // "how far / how long" question must call it before answering, so a
@@ -1041,6 +1053,11 @@ async function handler(req, res) {
     const mustLive =
       aboutParkCity && !mustRoute && ((asksLiveConditions(lastText) && (!mustHours || mentionsSkiTerrain(lastText))) || (!mustHours && asksLiveTownValue(lastText)));
     const convo = [...turns];
+    const chatImage = parseChatImage(body.image);
+    if (chatImage && convo.length) {
+      const last = convo[convo.length - 1];
+      convo[convo.length - 1] = { role: 'user', content: [chatImage, { type: 'text', text: last.content }] };
+    }
     const usageTotal = {};
     // Each model's usage priced at its own rate.
     const usageBy = {};
@@ -1078,12 +1095,12 @@ async function handler(req, res) {
     const hoursRun = () => toolResults.some((t) => t.tool === 'place_hours');
     const searchesRun = () => Math.max(searched.runs, usageTotal.server_tool_use?.web_search_requests || 0);
     // This message's model; a backstop's retry moves up to the stronger one.
-    let model = maprModelFor(lastText, { placeQuestion: !!placeQuestionTarget(lastText, ALL_LANDMARKS) });
+    let model = provider === 'spark' ? MAPR_SPARK_MODEL : maprModelFor(lastText, { placeQuestion: !!placeQuestionTarget(lastText, ALL_LANDMARKS) });
     timing.model = model === PLAN_AI_MODEL ? 'strong' : 'fast';
     timing.steps = [];
     const escalate = (why) => {
       timing.steps.push(`retry:${why}`);
-      if (model !== PLAN_AI_MODEL) {
+      if (provider !== 'spark' && model !== PLAN_AI_MODEL) {
         model = PLAN_AI_MODEL;
         timing.model = 'escalated';
       }
@@ -1142,7 +1159,7 @@ async function handler(req, res) {
       // genuinely needs several searches isn't cut off. The client shows a
       // running cost total instead, so the trade-off stays visible.
       // max_uses caps per-reply search spend (each search is billed).
-      tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3 }, ROUTE_TOOL, HOURS_TOOL, ORDER_TOOL],
+      tools: [provider === 'spark' ? { type: 'web_search', name: 'web_search' } : { type: 'web_search_20250305', name: 'web_search', max_uses: 3 }, ROUTE_TOOL, HOURS_TOOL, ORDER_TOOL],
       // A distance/time question: the first round must look the route up.
       ...(force ? { tool_choice: { type: 'tool', name: force } } : {}),
       messages: convo,
@@ -1237,7 +1254,7 @@ async function handler(req, res) {
         d = { reply: draft };
       }
       const web = webStopsOf(d.stops, { validIds, lookedUp: lookedUpPlaces(toolResults) });
-      if (!searchesRun() && (SAYS_SEARCHED.test(String(d.reply || '')) || web.length)) {
+      if (!searchesRun() && (SAYS_SEARCHED.test(String(d.reply || '')) || web.length || /\b(?:can'?t|cannot|couldn'?t) find\b|\bdon'?t (?:know|have (?:that|the|any))\b|\bno (?:info|information|data)\b/i.test(String(d.reply || '')))) {
         convo.push({ role: 'assistant', content: msg.content }, { role: 'user', content: SEARCH_FIRST });
         escalate('search-claimed');
         msg = await runTools(await ask('web_search').then((m) => (addUsage(m.usage), m)));

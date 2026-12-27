@@ -52,9 +52,8 @@ function usable(s) {
 
 const neighbor = (r) => (r && typeof r.name === 'string' && isCount(r.rank) && isCount(r.points) ? r : null);
 
-// points is left off your own row: the Total points line above also counts
-// the streak day a quiz closes right after it, so a second number for you
-// here could disagree with it on screen.
+// Your own row shows your real total points for the period (owner,
+// 2026-12-26), the same server number the rank is worked out from.
 function Row({ rank, name, points = null, you = false }) {
   return (
     <li className={`qs-row${you ? ' is-you' : ''}`} aria-current={you ? 'true' : undefined}>
@@ -82,7 +81,7 @@ export default function QuizStandings({ standings, streak = null, onLeave }) {
         <p className="qs-sub">Among friends {when}</p>
         <ol className="qs-rows">
           {above && <Row {...above} />}
-          <Row rank={s.rank} name="You" you />
+          <Row rank={s.rank} name="You" points={s.points} you />
           {below && <Row {...below} />}
         </ol>
         <p className="qs-move">{move}</p>
