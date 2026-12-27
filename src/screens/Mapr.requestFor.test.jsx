@@ -616,7 +616,7 @@ describe('message length (security audit, 2026-12-18)', () => {
     await submit();
     expect(container.querySelector('form.chatlab-composer')).toBeTruthy();
     await setValue('c'.repeat(800));
-    expect(container.querySelector('form.chatlab-composer input').value).toHaveLength(500);
+    expect(container.querySelector('form.chatlab-composer input[name="mapr-message"]').value).toHaveLength(500);
     expect(container.querySelector('form.chatlab-composer [role="status"]').textContent).toBe("That's the 500 character limit.");
   });
 

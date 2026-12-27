@@ -224,7 +224,7 @@ function estimateCostUsd(usage, model = null) {
 // MAX_BODY_BYTES, with a 413 and TOO_LONG_MESSAGE before any model call.
 // Older turns were already accepted, so they keep the silent trim.
 export const MAX_MESSAGE_CHARS = 2000;
-export const MAX_BODY_BYTES = 200 * 1024;
+export const MAX_BODY_BYTES = 1536 * 1024;
 export const MAX_TURNS = 10;
 export const MAX_OLD_TURN_CHARS = 800;
 export const MAX_HISTORY_CHARS = 6000;
@@ -232,6 +232,15 @@ export const MAX_ITINERARY_CHARS = 20000;
 export const TOO_LONG_MESSAGE = "That message is too long for me. Keep it under 500 characters and I'll take a look.";
 
 const usableTurn = (m) => (m?.role === 'user' || m?.role === 'assistant') && typeof m.content === 'string' && m.content.trim();
+
+// A pasted or uploaded picture (owner, 2026-12-26): one image, sent as a
+// data URL with the newest message, shown to the model as an image block.
+// Only real image types, capped, anything else is dropped, never trusted.
+export function parseChatImage(image) {
+  if (typeof image !== 'string' || image.length > 1200000) return null;
+  const m = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(image);
+  return m ? { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } } : null;
+}
 
 // The newest message the traveler sent, as typed (trimmed). Measured before
 // trimTurns, which would otherwise cut it silently.
@@ -1041,6 +1050,11 @@ async function handler(req, res) {
     const mustLive =
       aboutParkCity && !mustRoute && ((asksLiveConditions(lastText) && (!mustHours || mentionsSkiTerrain(lastText))) || (!mustHours && asksLiveTownValue(lastText)));
     const convo = [...turns];
+    const chatImage = parseChatImage(body.image);
+    if (chatImage && convo.length) {
+      const last = convo[convo.length - 1];
+      convo[convo.length - 1] = { role: 'user', content: [chatImage, { type: 'text', text: last.content }] };
+    }
     const usageTotal = {};
     // Each model's usage priced at its own rate.
     const usageBy = {};

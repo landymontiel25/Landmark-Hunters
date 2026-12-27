@@ -385,6 +385,30 @@ export default function Mapr() {
     setEditDraft('');
   }, [activeChat.id]);
   const [regionOpen, setRegionOpen] = useState(false);
+  // Pasted or uploaded picture (owner, 2026-12-26): previewed in the
+  // composer, sent with the message, Mapr sees it. Downscaled on the
+  // device so the request stays small.
+  const [pastedImage, setPastedImage] = useState(null);
+  const imageInputRef = useRef(null);
+  const takeImageFile = async (file) => {
+    if (!file || !file.type?.startsWith('image/')) return;
+    try {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+      const scale = Math.min(1, 1024 / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      setPastedImage(canvas.toDataURL('image/jpeg', 0.72));
+    } catch { /* a picture that will not load is simply not attached */ }
+  };
+  const onComposerPaste = (e) => {
+    const file = [...(e.clipboardData?.files || [])].find((f) => f.type.startsWith('image/'));
+    if (file) { e.preventDefault(); takeImageFile(file); }
+  };
   const [nudgeDismissed, setNudgeDismissed] = useState(false);
   const feedEndRef = useRef(null);
   const sendingRef = useRef(new Set());
@@ -643,7 +667,8 @@ export default function Mapr() {
   const doSend = async (e, overrideText, { retry = false, historyOverride, onReply, beforeSend, requestFor: requestForIn = 'solo' } = {}) => {
     e?.preventDefault();
     const requestFor = normalizeRequestFor(requestForIn);
-    const text = (overrideText ?? draft).trim();
+    const image = overrideText == null ? pastedImage : null;
+    const text = (overrideText ?? draft).trim() || (image ? 'What can you tell me about this picture?' : '');
     // sendingRef covers a second Enter/tap in the same tick, before `busy`
     // has re-rendered.
     if (!text || busy || sendingRef.current.has(activeChat.id)) return;
@@ -667,11 +692,11 @@ export default function Mapr() {
     // the messages it just replaced.
     const startingMessages = historyOverride ?? messages;
     const base = retry && startingMessages.at(-1)?.error ? startingMessages.slice(0, -1) : startingMessages;
-    const history = retry ? base : [...base, { role: 'user', text, requestFor }];
+    const history = retry ? base : [...base, { role: 'user', text, requestFor, ...(image ? { image } : {}) }];
     setMessages(history);
     // Only a typed message empties the composer; a quick reply or planner
     // message leaves whatever you'd started typing alone.
-    if (overrideText == null) setDraft('');
+    if (overrideText == null) { setDraft(''); setPastedImage(null); }
     setBusy(true, chatId);
 
     try {
@@ -758,6 +783,7 @@ export default function Mapr() {
         headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
         body: JSON.stringify({
           messages: payload,
+          ...(image ? { image } : {}),
           // What this app version can show: {{place:N}} links in the reply,
           // and the city guide download buttons (api/_lib/cityGuides.js).
           caps: ['placeLinks', 'guideDownloads'],
@@ -1192,7 +1218,10 @@ export default function Mapr() {
                       );
                     })()
                   ) : (
-                    <p>{m.role === 'assistant' ? <ReplyText text={m.text} stops={m.stops} near={coords} /> : m.text}</p>
+                    <>
+                      {m.image && <img className="chatlab-msg-image" src={m.image} alt="Picture you sent Mapr" />}
+                      <p>{m.role === 'assistant' ? <ReplyText text={m.text} stops={m.stops} near={coords} /> : m.text}</p>
+                    </>
                   )}
                   {m.role === 'user' && !busy && (
                     <button
@@ -1485,7 +1514,15 @@ export default function Mapr() {
       {/* After the spacer, so scrolling to the newest message leaves it above the fixed composer. */}
       <div ref={feedEndRef} style={{ scrollMarginBottom: 70 }} />
       <form className="fixed-action-bar chatlab-composer" onSubmit={send}>
+        {pastedImage && (
+          <div className="fixed-action-bar-inner chatlab-paste-preview">
+            <img src={pastedImage} alt="Picture ready to send to Mapr" />
+            <button type="button" onClick={() => setPastedImage(null)} aria-label="Remove picture">Remove</button>
+          </div>
+        )}
         <div className="fixed-action-bar-inner chatlab-composer-inner">
+          <button type="button" className="chatlab-attach" onClick={() => imageInputRef.current?.click()} aria-label="Add a picture">{'\u{1F4F7}'}</button>
+          <input ref={imageInputRef} type="file" accept="image/*" hidden aria-label="Upload a picture" onChange={(e) => { takeImageFile(e.target.files?.[0]); e.target.value = ''; }} />
           <input
             type="text"
             name="mapr-message"
@@ -1493,12 +1530,13 @@ export default function Mapr() {
             enterKeyHint="send"
             value={draft}
             onChange={(e) => setDraft(e.target.value.slice(0, MAPR_MESSAGE_MAX))}
+            onPaste={onComposerPaste}
             placeholder="Tell it what you're up for…"
             maxLength={MAPR_MESSAGE_MAX}
             autoComplete="off"
             autoCapitalize="off"
           />
-          <button type="submit" className="chatlab-send" disabled={busy || !draft.trim()} aria-label="Send">
+          <button type="submit" className="chatlab-send" disabled={busy || (!draft.trim() && !pastedImage)} aria-label="Send">
             {'\u{27A4}'}
           </button>
         </div>
