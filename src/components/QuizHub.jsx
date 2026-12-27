@@ -51,7 +51,7 @@ function CityQuizRows({ cityIds, showParkCityCategories = false }) {
         <li>
           <button type="button" className="quiz-hub-row quiz-hub-city" onClick={() => navigate(cityQuizPath(PARK_CITY_CATEGORY_QUIZ_ID))}>
             <span className="quiz-hub-text">
-              <span className="quiz-hub-name">Park City category quizzes</span>
+              <span className="quiz-hub-name">Park City quiz</span>
               <span className="quiz-hub-where">Art &amp; Culture, Sports, Food, Parks &amp; Nature, Attractions</span>
             </span>
             <svg className="quiz-hub-chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
