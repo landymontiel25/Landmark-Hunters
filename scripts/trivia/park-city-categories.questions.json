@@ -1,0 +1,707 @@
+{
+  "cityId": "park-city-categories",
+  "cityName": "Park City",
+  "title": "Park City category quizzes",
+  "questions": [
+    {
+      "id": "pcc-01",
+      "category": "history-culture",
+      "landmarkId": "historic-main-street-park-city",
+      "question": "In which year was the Park City Main Street Historic District listed on the National Register of Historic Places?",
+      "options": [
+        "1999",
+        "1969",
+        "1979",
+        "1989"
+      ],
+      "fact": "The Park City Main Street Historic District was listed on the National Register of Historic Places on March 26, 1979.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Main_Street_Historic_District"
+    },
+    {
+      "id": "pcc-02",
+      "category": "history-culture",
+      "landmarkId": "egyptian-theatre-park-city",
+      "question": "What was the Egyptian Theatre renamed in 1963?",
+      "options": [
+        "The Silver Wheel Theatre",
+        "The Dewey Theatre",
+        "The Star Theatre",
+        "The Main Street Playhouse"
+      ],
+      "fact": "The Egyptian Theatre was renamed the Silver Wheel Theatre in 1963.",
+      "source": "https://en.wikipedia.org/wiki/Egyptian_Theatre,_Park_City"
+    },
+    {
+      "id": "pcc-03",
+      "category": "history-culture",
+      "landmarkId": "miners-park-park-city",
+      "question": "What does the statue in Miner’s Park show?",
+      "options": [
+        "A mayor holding a town charter",
+        "A miner holding a pick",
+        "A skier on a chairlift",
+        "An engineer studying a rock core sample"
+      ],
+      "fact": "The statue in Miner's Park shows an engineer studying a rock core sample, not a miner with a pick, per the Park City winter city guide.",
+      "source": "https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf"
+    },
+    {
+      "id": "pcc-04",
+      "category": "history-culture",
+      "landmarkId": "washington-school-house",
+      "question": "The Washington School in Park City dates to which year?",
+      "options": [
+        "1869",
+        "1889",
+        "1909",
+        "1929"
+      ],
+      "fact": "The Washington School dates to 1889 and is on the National Register of Historic Places.",
+      "source": "https://npgallery.nps.gov/AssetDetail/NRIS/78002699"
+    },
+    {
+      "id": "pcc-05",
+      "category": "history-culture",
+      "landmarkId": "bogan-boarding-house",
+      "question": "Around which year was the Bogan Boarding House on Main Street built?",
+      "options": [
+        "1944",
+        "1904",
+        "1884",
+        "1924"
+      ],
+      "fact": "The Bogan Boarding House on Park City's Main Street was built around 1904 and listed on the National Register in 1984.",
+      "source": "https://en.wikipedia.org/wiki/Bogan_Boarding_House"
+    },
+    {
+      "id": "pcc-06",
+      "category": "history-culture",
+      "landmarkId": "park-city-museum",
+      "question": "The Park City Museum building kept its front facade and Territorial Jail through the Great Fire of which year?",
+      "options": [
+        "1888",
+        "1908",
+        "1918",
+        "1898"
+      ],
+      "fact": "Park City Museum's City Hall building kept its front facade and Territorial Jail through the Great Fire of 1898.",
+      "source": "https://parkcityhistory.org/about/"
+    },
+    {
+      "id": "pcc-07",
+      "category": "history-culture",
+      "landmarkId": "utah-olympic-park",
+      "question": "Construction of Utah Olympic Park began after a groundbreaking ceremony in which year?",
+      "options": [
+        "1991",
+        "1998",
+        "1985",
+        "1988"
+      ],
+      "fact": "Construction of Utah Olympic Park began after a groundbreaking ceremony on May 29, 1991.",
+      "source": "https://en.wikipedia.org/wiki/Utah_Olympic_Park"
+    },
+    {
+      "id": "pcc-08",
+      "category": "history-culture",
+      "landmarkId": "alf-engen-ski-museum",
+      "question": "In which year did the Alf Engen Ski Museum have its soft opening?",
+      "options": [
+        "2010",
+        "1998",
+        "2002",
+        "2006"
+      ],
+      "fact": "The Alf Engen Ski Museum had a soft opening on May 20, 2002.",
+      "source": "https://en.wikipedia.org/wiki/Alf_Engen_Ski_Museum"
+    },
+    {
+      "id": "pcc-09",
+      "category": "history-culture",
+      "landmarkId": "kimball-art-center",
+      "question": "Who founded the Kimball Art Center in 1976?",
+      "options": [
+        "Alf Engen",
+        "Joe Quinney",
+        "Bill White",
+        "Bill Kimball"
+      ],
+      "fact": "Bill Kimball founded the Kimball Art Center in 1976.",
+      "source": "https://kimballartcenter.org/about-us/"
+    },
+    {
+      "id": "pcc-10",
+      "category": "history-culture",
+      "landmarkId": "banksy-camera-man-and-flower",
+      "question": "Camera Man and Flower is one of how many Banksy works still in Park City from the seven he made there in 2010?",
+      "options": [
+        "Two",
+        "Three",
+        "Five",
+        "One"
+      ],
+      "fact": "Camera Man and Flower is one of three Banksy works still in Park City from the seven he made there in 2010.",
+      "source": "https://utahstories.com/2024/04/banksy-in-park-city/"
+    },
+    {
+      "id": "pcc-11",
+      "category": "sports",
+      "landmarkId": "park-city-mountain-village",
+      "question": "Park City Mountain Resort opened in 1963 under which name?",
+      "options": [
+        "Wolf Mountain",
+        "Snow Park",
+        "Treasure Mountain",
+        "Park City West"
+      ],
+      "fact": "Park City Mountain Resort opened on December 21, 1963, as Treasure Mountain, built by United Park City Mines.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Mountain_Resort"
+    },
+    {
+      "id": "pcc-12",
+      "category": "sports",
+      "landmarkId": "canyons-village-park-city",
+      "question": "The resort at Canyons Village opened as Park City West in which year?",
+      "options": [
+        "1968",
+        "1978",
+        "1988",
+        "1958"
+      ],
+      "fact": "The resort at Canyons Village opened as Park City West in 1968 and was renamed ParkWest in 1975.",
+      "source": "https://en.wikipedia.org/wiki/Canyons_Village_at_Park_City"
+    },
+    {
+      "id": "pcc-13",
+      "category": "sports",
+      "landmarkId": "town-lift-plaza",
+      "question": "How many vertical feet does the Town Lift rise?",
+      "options": [
+        "1,532 feet",
+        "832 feet",
+        "1,032 feet",
+        "1,232 feet"
+      ],
+      "fact": "The Town Lift rises 1,232 vertical feet over a length of 6,665 feet.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Mountain"
+    },
+    {
+      "id": "pcc-14",
+      "category": "sports",
+      "landmarkId": "deer-valley-snow-park-lodge",
+      "question": "Which of these has Deer Valley Resort not allowed at any time since it opened in 1981?",
+      "options": [
+        "Skiing",
+        "Snowboarding",
+        "Ski lessons",
+        "Chairlift rides"
+      ],
+      "fact": "Deer Valley Resort has not allowed snowboarding at any time since it opened in 1981.",
+      "source": "https://en.wikipedia.org/wiki/Deer_Valley"
+    },
+    {
+      "id": "pcc-15",
+      "category": "sports",
+      "landmarkId": "woodward-park-city",
+      "question": "How many tubing lanes does the Tubing Park at Woodward Park City have?",
+      "options": [
+        "Five",
+        "Seven",
+        "Nine",
+        "Three"
+      ],
+      "fact": "The Tubing Park at Woodward Park City has seven tubing lanes, each 1,200 feet long.",
+      "source": "https://www.visitutah.com/things-to-do/snow-tubing-sledding"
+    },
+    {
+      "id": "pcc-16",
+      "category": "sports",
+      "landmarkId": "quicksilver-gondola-park-city",
+      "question": "Which company built the Quicksilver Gondola in 2015?",
+      "options": [
+        "Poma",
+        "Garaventa",
+        "CTEC",
+        "Doppelmayr"
+      ],
+      "fact": "Quicksilver Gondola is a Doppelmayr gondola built in 2015 to connect Park City Mountain Resort and Canyons.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Mountain"
+    },
+    {
+      "id": "pcc-17",
+      "category": "sports",
+      "landmarkId": "red-pine-gondola",
+      "question": "How many skiers per hour does the Red Pine Gondola carry?",
+      "options": [
+        "2,800",
+        "3,800",
+        "4,800",
+        "1,800"
+      ],
+      "fact": "Red Pine Gondola carries 2,800 skiers per hour.",
+      "source": "https://www.skiresort.com/en/ski-resort/park-city/test-result/lifts-cable-cars/"
+    },
+    {
+      "id": "pcc-18",
+      "category": "sports",
+      "landmarkId": "orange-bubble-express-canyons",
+      "question": "In which year was the Orange Bubble Express chairlift installed?",
+      "options": [
+        "2000",
+        "2005",
+        "2010",
+        "2015"
+      ],
+      "fact": "Orange Bubble Express is a Doppelmayr CTEC high-speed quad chairlift installed in 2010.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Mountain"
+    },
+    {
+      "id": "pcc-19",
+      "category": "sports",
+      "landmarkId": "9990-express-canyons",
+      "question": "What summit elevation does the Park City ski guide give for 9990 Express?",
+      "options": [
+        "10,490 feet",
+        "8,990 feet",
+        "9,490 feet",
+        "9,990 feet"
+      ],
+      "fact": "The Park City ski guide gives 9,990 feet as the summit of 9990 Express.",
+      "source": "https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf"
+    },
+    {
+      "id": "pcc-20",
+      "category": "sports",
+      "landmarkId": "payday-express-park-city",
+      "question": "PayDay Express is a high-speed chairlift from the Mountain Village base. How many seats does its six-pack design have per chair?",
+      "options": [
+        "Four",
+        "Six",
+        "Eight",
+        "Two"
+      ],
+      "fact": "PayDay Express is a high-speed six-pack chairlift from the Mountain Village base, per the Park City ski guide.",
+      "source": "https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf"
+    },
+    {
+      "id": "pcc-21",
+      "category": "food",
+      "landmarkId": "riverhorse-on-main",
+      "question": "Which steak does the Park City winter city guide say is on the Riverhorse on Main menu?",
+      "options": [
+        "Venison steak",
+        "Bison ribeye",
+        "Buffalo steak",
+        "Elk steak"
+      ],
+      "fact": "Riverhorse on Main's menu includes buffalo steak, per the Park City winter city guide.",
+      "source": "https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf"
+    },
+    {
+      "id": "pcc-22",
+      "category": "food",
+      "landmarkId": "handle-park-city",
+      "question": "The restaurant Handle takes its name from a word meaning what?",
+      "options": [
+        "A name",
+        "A mountain pass",
+        "A cooking pan",
+        "A door grip"
+      ],
+      "fact": "Handle takes its name from \"handle,\" a word for a name.",
+      "source": "https://www.handleparkcity.com/new-page-1"
+    },
+    {
+      "id": "pcc-23",
+      "category": "food",
+      "landmarkId": "firewood-on-main",
+      "question": "How is every dish at Firewood on Main cooked?",
+      "options": [
+        "On a flat-top grill",
+        "In a brick oven",
+        "Over a gas flame",
+        "Over a wood fire"
+      ],
+      "fact": "Every dish at Firewood is cooked over a wood fire.",
+      "source": "https://firewoodonmain.com/"
+    },
+    {
+      "id": "pcc-24",
+      "category": "food",
+      "landmarkId": "the-eating-establishment",
+      "question": "The Eating Establishment has served diners on Main Street since which year?",
+      "options": [
+        "1962",
+        "1972",
+        "1982",
+        "1992"
+      ],
+      "fact": "The Eating Establishment has served diners on Park City's Main Street since 1972.",
+      "source": "https://www.movingutah.com/local/wasatch-back/park-city/restaurants/"
+    },
+    {
+      "id": "pcc-25",
+      "category": "food",
+      "landmarkId": "red-banjo-pizza",
+      "question": "Red Banjo Pizza has served pizza on Main Street since which year?",
+      "options": [
+        "1952",
+        "1962",
+        "1972",
+        "1982"
+      ],
+      "fact": "Red Banjo Pizza has served pizza on Park City's Main Street since 1962.",
+      "source": "https://www.movingutah.com/local/wasatch-back/park-city/restaurants/"
+    },
+    {
+      "id": "pcc-26",
+      "category": "food",
+      "landmarkId": "high-west-saloon",
+      "question": "The Ellsworth J. Beggs house beside High West Saloon is listed where?",
+      "options": [
+        "The Utah Ski Hall of Fame",
+        "The Park City gallery walk",
+        "The Sundance venue list",
+        "The National Register of Historic Places"
+      ],
+      "fact": "The Ellsworth J. Beggs house beside High West Saloon is on the National Register of Historic Places.",
+      "source": "https://en.wikipedia.org/wiki/High_West_Distillery"
+    },
+    {
+      "id": "pcc-27",
+      "category": "food",
+      "landmarkId": "yuki-yama-sushi",
+      "question": "Yuki Yama Sushi takes its name from the Japanese for what?",
+      "options": [
+        "Snowy mountain",
+        "Fresh fish",
+        "Mountain river",
+        "Winter moon"
+      ],
+      "fact": "Yuki Yama Sushi takes its name from the Japanese for \"snowy mountain.\"",
+      "source": "https://www.yukiyamasushi.com/"
+    },
+    {
+      "id": "pcc-28",
+      "category": "food",
+      "landmarkId": "grappa-park-city",
+      "question": "Who opened Grappa in 1993?",
+      "options": [
+        "Bill Kimball",
+        "Kirk Terashima",
+        "Chef Bill White",
+        "Matt Baydaya"
+      ],
+      "fact": "Grappa was opened in 1993 by founder Chef Bill White in a building that formerly operated as a bed and breakfast.",
+      "source": "https://www.femalefoodie.com/restaurant-reviews/park-city-restaurants/"
+    },
+    {
+      "id": "pcc-29",
+      "category": "food",
+      "landmarkId": "no-name-saloon",
+      "question": "No Name Saloon took its name after a lawsuit over which former name?",
+      "options": [
+        "The Dewey",
+        "The Star",
+        "The Silver Wheel",
+        "The Alamo"
+      ],
+      "fact": "No Name Saloon dates from January 2000 and took its name after a lawsuit over the Alamo name.",
+      "source": "https://historicparkcityutah.com/directory/no-name-saloon"
+    },
+    {
+      "id": "pcc-30",
+      "category": "food",
+      "landmarkId": "java-cow-cafe-bakery",
+      "question": "Java Cow Café & Bakery has been on Historic Main Street since which year?",
+      "options": [
+        "1998",
+        "2003",
+        "2008",
+        "1993"
+      ],
+      "fact": "Java Cow Café & Bakery has been on Park City's Historic Main Street since 2003.",
+      "source": "https://javacowparkcity.com/"
+    },
+    {
+      "id": "pcc-31",
+      "category": "parks-nature",
+      "landmarkId": "guardsman-pass-overlook",
+      "question": "At what elevation does Guardsman Pass cross the Wasatch Mountains?",
+      "options": [
+        "8,717 feet",
+        "9,217 feet",
+        "9,717 feet",
+        "10,217 feet"
+      ],
+      "fact": "Guardsman Pass crosses the Wasatch Mountains at an elevation of 9,717 feet.",
+      "source": "https://en.wikipedia.org/wiki/Guardsman_Pass"
+    },
+    {
+      "id": "pcc-32",
+      "category": "parks-nature",
+      "landmarkId": "guardsman-pass-overlook",
+      "question": "Guardsman Pass Road links Park City and Midway with which canyon?",
+      "options": [
+        "Big Cottonwood Canyon",
+        "Parleys Canyon",
+        "Provo Canyon",
+        "Little Cottonwood Canyon"
+      ],
+      "fact": "Guardsman Pass Road links Big Cottonwood Canyon with Park City and Midway over the Wasatch Mountains.",
+      "source": "https://en.wikipedia.org/wiki/Guardsman_Pass"
+    },
+    {
+      "id": "pcc-33",
+      "category": "parks-nature",
+      "landmarkId": "mcpolin-farm",
+      "question": "The White Barn at McPolin Farmstead covers a footprint of about what size?",
+      "options": [
+        "120 by 45 feet",
+        "60 by 25 feet",
+        "80 by 30 feet",
+        "100 by 35 feet"
+      ],
+      "fact": "The White Barn at McPolin Farmstead covers a footprint of about 100 by 35 feet.",
+      "source": "https://en.wikipedia.org/wiki/McPolin_Farmstead"
+    },
+    {
+      "id": "pcc-34",
+      "category": "parks-nature",
+      "landmarkId": "mcpolin-farm",
+      "question": "In which year was McPolin Farmstead listed on the National Register of Historic Places?",
+      "options": [
+        "1998",
+        "2003",
+        "2008",
+        "1993"
+      ],
+      "fact": "McPolin Farmstead was listed on the National Register of Historic Places in 2003.",
+      "source": "https://en.wikipedia.org/wiki/McPolin_Farmstead"
+    },
+    {
+      "id": "pcc-35",
+      "category": "parks-nature",
+      "landmarkId": "jordanelle-state-park-hailstone",
+      "question": "Jordanelle State Park opened beside the new Jordanelle Reservoir in which year?",
+      "options": [
+        "1990",
+        "1995",
+        "2000",
+        "1985"
+      ],
+      "fact": "Jordanelle State Park opened on June 29, 1995, beside the new Jordanelle Reservoir.",
+      "source": "https://en.wikipedia.org/wiki/Jordanelle_State_Park"
+    },
+    {
+      "id": "pcc-36",
+      "category": "parks-nature",
+      "landmarkId": "jordanelle-state-park-hailstone",
+      "question": "Which river feeds Jordanelle Reservoir?",
+      "options": [
+        "The Bear River",
+        "The Ogden River",
+        "The Weber River",
+        "The Provo River"
+      ],
+      "fact": "Jordanelle Reservoir is fed by the Provo River and supplies water to Wasatch, Utah and Salt Lake counties.",
+      "source": "https://stateparks.utah.gov/parks/jordanelle/"
+    },
+    {
+      "id": "pcc-37",
+      "category": "parks-nature",
+      "landmarkId": "round-valley-quinns-junction",
+      "question": "Round Valley has maintained trails for which two winter activities?",
+      "options": [
+        "Snowshoeing and cross-country skiing",
+        "Tubing and sledding",
+        "Ice skating and curling",
+        "Downhill skiing and snowboarding"
+      ],
+      "fact": "Round Valley, minutes from downtown Park City, has maintained trails for snowshoeing and cross-country skiing.",
+      "source": "https://quartzmountain.org/article/things-to-do-in-park-city-utah-in-december"
+    },
+    {
+      "id": "pcc-38",
+      "category": "parks-nature",
+      "landmarkId": "round-valley-quinns-junction",
+      "question": "Round Valley trails wind through which kind of forest?",
+      "options": [
+        "Spruce and fir",
+        "Cedar and juniper",
+        "Aspen and pine",
+        "Oak and maple"
+      ],
+      "fact": "Round Valley trails cross open meadows with mountain views and wind through aspen and pine forest.",
+      "source": "https://quartzmountain.org/article/things-to-do-in-park-city-utah-in-december"
+    },
+    {
+      "id": "pcc-39",
+      "category": "parks-nature",
+      "landmarkId": "swaner-preserve-ecocenter",
+      "question": "The Swaner Preserve is a nature preserve of more than how many acres?",
+      "options": [
+        "2,000 acres",
+        "500 acres",
+        "750 acres",
+        "1,000 acres"
+      ],
+      "fact": "The Swaner Preserve & EcoCenter is a nature preserve of more than 1,000 acres and an educational center.",
+      "source": "https://en.wikipedia.org/wiki/Swaner_EcoCenter"
+    },
+    {
+      "id": "pcc-40",
+      "category": "parks-nature",
+      "landmarkId": "swaner-preserve-ecocenter",
+      "question": "The Swaner Preserve began in 1993 with a gift of how many acres?",
+      "options": [
+        "140 acres",
+        "190 acres",
+        "290 acres",
+        "90 acres"
+      ],
+      "fact": "The Swaner Preserve began in 1993 with a gift of 190 acres in memory of Leland Swaner.",
+      "source": "https://en.wikipedia.org/wiki/Swaner_EcoCenter"
+    },
+    {
+      "id": "pcc-41",
+      "category": "attractions",
+      "landmarkId": "resort-center-ice-rink",
+      "question": "The Resort Center Ice Rink is which kind of rink, and where?",
+      "options": [
+        "An indoor rink inside a hotel",
+        "An indoor rink at Quinn’s Junction",
+        "An outdoor rink in the middle of Park City Mountain’s base area",
+        "An outdoor rink on Main Street"
+      ],
+      "fact": "The Resort Center Ice Rink is an outdoor rink in the middle of Park City Mountain's base area.",
+      "source": "https://www.parkcitymag.com/arts-and-culture/park-city-utah-winter-activities/"
+    },
+    {
+      "id": "pcc-42",
+      "category": "attractions",
+      "landmarkId": "park-city-ice-arena",
+      "question": "The Park City Ice Arena is the home rink of which ice hockey team?",
+      "options": [
+        "The Park City Pioneers",
+        "The Salt Lake Eagles",
+        "The Wasatch Wolves",
+        "The Utah Grizzlies"
+      ],
+      "fact": "The Park City Ice Arena is the home rink of the Park City Pioneers ice hockey team.",
+      "source": "https://en.wikipedia.org/wiki/Park_City_Ice_Arena"
+    },
+    {
+      "id": "pcc-43",
+      "category": "attractions",
+      "landmarkId": "park-city-ice-arena",
+      "question": "The Park City Ice Arena is an indoor, year-round facility with which size of ice sheet?",
+      "options": [
+        "A pond-size sheet",
+        "A half-size sheet",
+        "A studio sheet",
+        "An Olympic-size sheet"
+      ],
+      "fact": "The Park City Ice Arena is an indoor, year-round facility with an Olympic-size ice sheet.",
+      "source": "https://www.parkcity.gov/ice-arena"
+    },
+    {
+      "id": "pcc-44",
+      "category": "attractions",
+      "landmarkId": "snowed-inn-sleigh-company",
+      "question": "Snowed Inn Sleigh Company’s sleighs leave from the bottom of which lift?",
+      "options": [
+        "The Town Lift",
+        "PayDay lift",
+        "First Time lift",
+        "Red Pine Gondola"
+      ],
+      "fact": "Snowed Inn Sleigh Company's sleighs leave from the bottom of the PayDay lift at Mountain Village, per the Park City winter city guide.",
+      "source": "https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf"
+    },
+    {
+      "id": "pcc-45",
+      "category": "attractions",
+      "landmarkId": "snowed-inn-sleigh-company",
+      "question": "Who guides Snowed Inn Sleigh Company’s horse-drawn sleighs?",
+      "options": [
+        "A historian",
+        "A cowboy",
+        "A chef",
+        "A ski patroller"
+      ],
+      "fact": "Snowed Inn Sleigh Company's horse-drawn sleighs are guided by a cowboy.",
+      "source": "https://www.snowedinnsleigh.com/"
+    },
+    {
+      "id": "pcc-46",
+      "category": "attractions",
+      "landmarkId": "viking-yurt",
+      "question": "About how many vertical feet does the sleigh to the Viking Yurt climb?",
+      "options": [
+        "2,300 feet",
+        "800 feet",
+        "1,300 feet",
+        "1,800 feet"
+      ],
+      "fact": "The sleigh to the Viking Yurt climbs about 1,800 vertical feet in roughly 25 minutes.",
+      "source": "https://www.movingutah.com/local/wasatch-back/park-city/restaurants/"
+    },
+    {
+      "id": "pcc-47",
+      "category": "attractions",
+      "landmarkId": "viking-yurt",
+      "question": "The Viking Yurt serves one seating per evening for up to how many guests?",
+      "options": [
+        "40 guests",
+        "60 guests",
+        "20 guests",
+        "30 guests"
+      ],
+      "fact": "The Viking Yurt serves one seating per evening for up to 40 guests.",
+      "source": "https://www.vikingyurt.com/"
+    },
+    {
+      "id": "pcc-48",
+      "category": "attractions",
+      "landmarkId": "fireside-dining-empire-canyon",
+      "question": "Fireside Dining serves an alpine-style dinner of how many courses from the stone fireplaces of Empire Canyon Lodge?",
+      "options": [
+        "Two courses",
+        "Three courses",
+        "Four courses",
+        "Six courses"
+      ],
+      "fact": "Fireside Dining serves an alpine-style four-course dinner from the stone fireplaces of Empire Canyon Lodge.",
+      "source": "https://www.deervalley.com/things-to-do/restaurants/fireside-dining"
+    },
+    {
+      "id": "pcc-49",
+      "category": "attractions",
+      "landmarkId": "mountain-coaster-park-city",
+      "question": "The Mountain Coaster twists through more than how much mountain terrain?",
+      "options": [
+        "Two miles",
+        "A quarter mile",
+        "Half a mile",
+        "One mile"
+      ],
+      "fact": "The Mountain Coaster twists through more than a mile of mountain terrain at Park City Mountain.",
+      "source": "https://www.parkrecord.com/2026/07/01/peak-season/"
+    },
+    {
+      "id": "pcc-50",
+      "category": "attractions",
+      "landmarkId": "mountain-coaster-park-city",
+      "question": "How tall must riders be to ride the Mountain Coaster alone?",
+      "options": [
+        "122 cm",
+        "137 cm",
+        "152 cm",
+        "107 cm"
+      ],
+      "fact": "Riders must be 137 cm tall to ride the Mountain Coaster alone, and smaller children ride with an adult, per the Park City winter city guide.",
+      "source": "https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf"
+    }
+  ]
+}

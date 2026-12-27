@@ -15,6 +15,14 @@
 // (up to 100 questions) splits into slots of ten in the file's order, "Quiz
 // 1" is questions 1-10, "Quiz 2" 11-20, and so on. A slot is a round (`set`
 // on the server).
+// Park City's category quizzes (owner, 2026-12-26) are their own bank in
+// this same engine: scripts/trivia/park-city-categories.questions.json,
+// answers in trivia_answers/park-city-categories, progress in
+// trivia_progress/{uid}_park-city-categories. It is not a city, so it never
+// joins the city list (QuizHub gives it its own row), and its questions are
+// about Park City places, so its catalog city is park-city.
+export const PARK_CITY_CATEGORY_QUIZ_ID = 'park-city-categories';
+
 export const TRIVIA_ROUND_SIZE = 10;
 export const TRIVIA_MAX_QUESTIONS = 100;
 export const TRIVIA_OPTION_COUNT = 4;

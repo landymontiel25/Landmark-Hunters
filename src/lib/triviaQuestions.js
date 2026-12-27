@@ -1,7 +1,7 @@
 import { isAdmin } from './admins';
 import { CITY_TRIVIA_ON } from './featureFlags';
 import { canonicalRegionId, getRegion } from '../data/regions';
-import { triviaQuestionsOf, triviaSetCount } from './trivia';
+import { PARK_CITY_CATEGORY_QUIZ_ID, triviaQuestionsOf, triviaSetCount } from './trivia';
 
 // The app's side of city trivia (item 21; docs/trivia.md). Each city's
 // public questions, scripts/trivia/<cityId>.questions.json, are their own
@@ -18,7 +18,10 @@ export const hasCityTrivia = (cityId) => Object.hasOwn(LOADERS, String(cityId));
 // For other screens (owner, 2026-12-25): the city ids that have a city quiz
 // (a question file), and the path that opens one, optionally straight into
 // slot n ("Quiz n"; TriviaQuiz honors ?slot=n).
-export const cityQuizCities = () => triviaCityIds().sort();
+// The Park City category bank is not a city: it never joins this list
+// (QuizHub gives it its own row under City, owner, 2026-12-26).
+export const cityQuizCities = () => triviaCityIds().filter((id) => id !== PARK_CITY_CATEGORY_QUIZ_ID).sort();
+export const hasParkCityCategoryQuiz = () => hasCityTrivia(PARK_CITY_CATEGORY_QUIZ_ID);
 export function cityQuizPath(cityId, slot) {
   const n = Number(slot);
   return `/trivia/${cityId}${Number.isInteger(n) && n >= 1 ? `?slot=${n}` : ''}`;

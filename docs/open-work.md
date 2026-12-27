@@ -110,6 +110,32 @@ the PR that finishes it.
   Global/World guide text yet (its guide text is per city); wire that in
   if the owner wants world guides in Mapr's knowledge.
 
+## Park City category quizzes (2026-12-26, NOT verified on a phone, answers NOT uploaded yet)
+
+- **What:** five Park City category quizzes (Quiz 1 Art & Culture, 19
+  places; Quiz 2 Sports, 34; Quiz 3 Food, 65; Quiz 4 Parks & Nature, 5;
+  Quiz 5 Attractions, 7), 10 sourced questions each, on the owner design
+  of 2026-12-26 (cream page, hero cover photo, serif title, teal to gold
+  score card with ring, two-column photo cards in distinct colors,
+  category named and pictured place unnamed, best/stars/new, gold
+  progress, Friends this week strip, dark adaptation). Categories left
+  out (0 Park City places each): Nightlife, Stadiums, Formula 1 Circuits,
+  Airports, 10/10 Benches, Shopping, Tech & Startups, Campus Life.
+  Miami and the regular Park City slots are unchanged. Detail:
+  `docs/trivia.md`.
+- **Bank:** its own city-quiz bank, `park-city-categories`, so progress
+  and paid bests stay separate from the regular Park City slots. Same
+  server judging, points and streak rules. Entry points: the City side
+  of "Test your knowledge" and the top of an open Park City trip.
+- **Left to do, in order:** (1) upload the answers from the private file
+  outside the repo (`node scripts/trivia/upload-answers.mjs
+  ~/.landmark-hunters/trivia-answers/park-city-categories.answers.json`,
+  dry run first; until then rounds refuse with "This quiz isn't ready
+  yet"); (2) check on a phone, light and dark, that the picker matches
+  the design, a category quiz plays and pays, the score card and Friends
+  strip show real numbers, and the regular Park City and Miami quizzes
+  still play as before.
+
 ## Quiz results: standings among friends (2026-12-25, NOT verified on a phone)
 
 - **What:** both quiz results screens (landmark quiz overlay, city quiz)

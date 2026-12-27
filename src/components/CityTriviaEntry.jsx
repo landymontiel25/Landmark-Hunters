@@ -7,7 +7,8 @@
 // question-mark icon (owner, 2026-12-24).
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
-import { cityQuizPath, showsCityTrivia, triviaCityName } from '../lib/triviaQuestions';
+import { cityQuizPath, hasParkCityCategoryQuiz, showsCityTrivia, triviaCityName } from '../lib/triviaQuestions';
+import { PARK_CITY_CATEGORY_QUIZ_ID } from '../lib/trivia';
 import { canonicalRegionId } from '../data/regions';
 import './CityGuides.css';
 
@@ -22,6 +23,11 @@ export default function CityTriviaEntry({ regionId, className = '' }) {
       <button type="button" className="city-guide-btn" onClick={() => navigate(cityQuizPath(cityId))}>
         <span className="city-guide-text">Play the {city} quiz</span>
       </button>
+      {cityId === 'park-city' && hasParkCityCategoryQuiz() && (
+        <button type="button" className="city-guide-btn" onClick={() => navigate(cityQuizPath(PARK_CITY_CATEGORY_QUIZ_ID))}>
+          <span className="city-guide-text">Play the Park City category quizzes</span>
+        </button>
+      )}
     </section>
   );
 }

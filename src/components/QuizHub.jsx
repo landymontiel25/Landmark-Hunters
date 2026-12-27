@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
 import { usePlacePacksVersion } from '../lib/placePacks';
 import { quizEntries, foldQuizText } from '../lib/quizHub';
-import { cityQuizCities, cityQuizPath, showsCityTrivia, triviaCityName } from '../lib/triviaQuestions';
+import { cityQuizCities, cityQuizPath, hasParkCityCategoryQuiz, showsCityTrivia, triviaCityName } from '../lib/triviaQuestions';
+import { PARK_CITY_CATEGORY_QUIZ_ID } from '../lib/trivia';
 import LandmarkThumb from './LandmarkThumb';
 import LandmarkQuiz from './LandmarkQuiz';
 import './QuizHub.css';
@@ -29,7 +30,7 @@ const PREVIEW = 5;
 
 // The City side: one row per city quiz. Its own component so only it needs
 // the router.
-function CityQuizRows({ cityIds }) {
+function CityQuizRows({ cityIds, showParkCityCategories = false }) {
   const navigate = useNavigate();
   return (
     <ul className="quiz-hub-list" role="list">
@@ -46,6 +47,19 @@ function CityQuizRows({ cityIds }) {
           </button>
         </li>
       ))}
+      {showParkCityCategories && (
+        <li>
+          <button type="button" className="quiz-hub-row quiz-hub-city" onClick={() => navigate(cityQuizPath(PARK_CITY_CATEGORY_QUIZ_ID))}>
+            <span className="quiz-hub-text">
+              <span className="quiz-hub-name">Park City category quizzes</span>
+              <span className="quiz-hub-where">Art &amp; Culture, Sports, Food, Parks &amp; Nature, Attractions</span>
+            </span>
+            <svg className="quiz-hub-chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <path d="m9 6 6 6-6 6" />
+            </svg>
+          </button>
+        </li>
+      )}
     </ul>
   );
 }
@@ -64,7 +78,8 @@ export default function QuizHub({ landmarkIds = null, className = '' }) {
   const headingId = useId();
   const [side, setSide] = useState('landmarks');
   const cityIds = landmarkIds ? [] : cityQuizCities().filter((id) => showsCityTrivia(id, user));
-  const hasCities = cityIds.length > 0;
+  const showParkCityCategories = !landmarkIds && hasParkCityCategoryQuiz() && showsCityTrivia(PARK_CITY_CATEGORY_QUIZ_ID, user);
+  const hasCities = cityIds.length > 0 || showParkCityCategories;
   const showCities = hasCities && side === 'city';
 
   if (entries.length === 0 && !hasCities) return null;
@@ -108,7 +123,7 @@ export default function QuizHub({ landmarkIds = null, className = '' }) {
           ))}
         </div>
       )}
-      {showCities && <CityQuizRows cityIds={cityIds} />}
+      {showCities && <CityQuizRows cityIds={cityIds} showParkCityCategories={showParkCityCategories} />}
       {!showCities && entries.length === 0 && <p className="quiz-hub-empty">No landmark quizzes yet.</p>}
       {!showCities && searchable && (
         <input

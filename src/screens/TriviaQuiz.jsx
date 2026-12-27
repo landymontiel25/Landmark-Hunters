@@ -17,6 +17,9 @@ import LandmarkThumb from '../components/LandmarkThumb';
 import { CheckIcon, CrossIcon, QuizLogo, TotalPoints } from '../components/LandmarkQuiz';
 import QuizPointsCircle from '../components/QuizPointsCircle';
 import QuizStandings from '../components/QuizStandings';
+import ParkCityCategoryQuizPicker from '../components/ParkCityCategoryQuizPicker';
+import { PARK_CITY_CATEGORY_QUIZ_ID } from '../lib/trivia';
+import { parkCityCategoryQuiz } from '../lib/parkCityCategoryQuiz';
 import '../components/LandmarkQuiz.css';
 import './TriviaQuiz.css';
 
@@ -56,7 +59,10 @@ const hostOf = (url) => {
 // the question's own `image` leads only when it is one of that landmark's
 // catalog images (owner, 2026-12-25). No landmark in the catalog: no photo.
 function QuestionPhoto({ cityId, question }) {
-  const landmark = question.landmarkId ? getLandmark(cityId, question.landmarkId) : null;
+  // The Park City category bank's questions are about Park City places, so
+  // their photos come from the Park City catalog (docs/trivia.md).
+  const catalogCityId = cityId === PARK_CITY_CATEGORY_QUIZ_ID ? 'park-city' : cityId;
+  const landmark = question.landmarkId ? getLandmark(catalogCityId, question.landmarkId) : null;
   if (!landmark) return null;
   const own = typeof question.image === 'string' ? question.image : question.image?.url;
   const images = landmark.images || [];
@@ -237,6 +243,14 @@ function TriviaQuizScreen() {
 
   const slots = city.rounds;
   const canEarn = !!user && !isGuest;
+  // Park City category quizzes (owner, 2026-12-26): the same engine and
+  // rules, their own bank and picker design. Every other city, Miami
+  // included, keeps the slot picker below exactly as it was.
+  const isCategoryQuiz = city.cityId === PARK_CITY_CATEGORY_QUIZ_ID;
+  const quizLabel = (set) => {
+    const cat = isCategoryQuiz ? parkCityCategoryQuiz(set) : null;
+    return cat ? `Quiz ${set} \u00B7 ${cat.label}` : `Quiz ${set}`;
+  };
 
   async function start(set) {
     setError('');
@@ -344,7 +358,7 @@ function TriviaQuizScreen() {
         {head(earning && <p className="lq-pts">{runningPoints} pts</p>)}
         <div className="lq-meta">
           <p className="lq-name">
-            {city.cityName} · Quiz {round.set}
+            {city.cityName} · {quizLabel(round.set)}
           </p>
           <p className="lq-count">
             Question {round.index + 1} of {total}
@@ -449,7 +463,7 @@ function TriviaQuizScreen() {
         {head()}
         <div className="lq-meta">
           <p className="lq-name">
-            {city.cityName} · Quiz {round.set} of {slots}
+            {city.cityName} · {quizLabel(round.set)}{isCategoryQuiz ? '' : ` of ${slots}`}
           </p>
         </div>
         <div className="lq-body">
@@ -472,7 +486,7 @@ function TriviaQuizScreen() {
             <div className="lq-actions">
               {upNext ? (
                 <button type="button" className="lq-btn lq-btn-primary" onClick={() => start(upNext)}>
-                  Play Quiz {upNext}
+                  Play {quizLabel(upNext)}
                 </button>
               ) : (
                 <button type="button" className="lq-btn lq-btn-primary" onClick={back}>
@@ -485,6 +499,26 @@ function TriviaQuizScreen() {
             </div>
           </div>
         </div>
+      </div>
+    );
+  }
+
+  // The Park City category picker (and the moment a quiz is starting).
+  if (isCategoryQuiz) {
+    return (
+      <div className="lq tq tq-cat-page">
+        {head()}
+        <ParkCityCategoryQuizPicker
+          progress={progress}
+          startingSet={startingSet}
+          starting={phase === 'starting'}
+          error={error}
+          retrySet={retry?.set || null}
+          onStart={start}
+          onRetry={() => retry?.set && start(retry.set)}
+          canEarn={canEarn}
+          headingRef={headingRef}
+        />
       </div>
     );
   }
