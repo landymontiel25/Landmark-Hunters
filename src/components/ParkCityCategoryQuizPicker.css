@@ -1,0 +1,356 @@
+/* Park City category quiz picker (ParkCityCategoryQuizPicker.jsx; owner
+   spec, 2026-12-26). This screen carries its own design on purpose, over
+   the design language's quiet base: warm cream page, serif title, a teal
+   to gold score card, and two-column photo cards each in its own color.
+   Dark mode adapts the cream page and white card bodies to a deep warm
+   brown page and warm dark cards; the score card, gold stars and gold
+   progress bars, white text on photos, and the dark Friends strip stay
+   as they are in both themes. */
+
+.lq.tq-cat-page {
+  background: #f7f1e5;
+  color: #1a1712;
+}
+html[data-theme='dark'] .lq.tq-cat-page {
+  background: #171310;
+  color: #f3ead9;
+}
+
+.pcc {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 4px 20px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+}
+
+/* Hero: the app's bundled Park City cover photo, wide landscape crop,
+   rounded like the cards. The shade keeps the credit badge readable; the
+   title and score card sit below it, never under it. */
+.pcc-hero {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  aspect-ratio: 16 / 7;
+  background: linear-gradient(135deg, #0f3d4a, #0f766e 55%, #d4a017);
+}
+.pcc-hero img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.pcc-hero-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0) 55%);
+}
+
+.pcc-credit {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  color: #ffffff;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.pcc-eyebrow {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #8a6d3b;
+}
+html[data-theme='dark'] .pcc-eyebrow {
+  color: #c9a45c;
+}
+
+.pcc-title {
+  margin: -8px 0 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 34px;
+  line-height: 40px;
+  font-weight: 700;
+  color: #14100b;
+  outline: none;
+}
+html[data-theme='dark'] .pcc-title {
+  color: #f7f1e5;
+}
+
+/* Score card: deep teal navy through teal to warm gold, white text, the
+   progress ring on the right. Its gradient is its own, apart from every
+   card color below. */
+.pcc-score {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-radius: 18px;
+  padding: 18px;
+  color: #ffffff;
+  background: linear-gradient(100deg, #0b2e3d 0%, #0f766e 55%, #d4a017 115%);
+  box-shadow: 0 10px 24px rgba(60, 42, 10, 0.18);
+}
+.pcc-score-text {
+  min-width: 0;
+}
+.pcc-score-label {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  opacity: 0.88;
+}
+.pcc-score-points {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pcc-score-points strong {
+  font-size: 34px;
+  line-height: 38px;
+  font-weight: 800;
+}
+.pcc-score-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  opacity: 0.92;
+}
+.pcc-streak-check {
+  font-weight: 800;
+  color: #ffe08a;
+}
+
+.pcc-ring {
+  position: relative;
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+}
+.pcc-ring svg {
+  transform: rotate(-90deg);
+}
+.pcc-ring-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.32);
+  stroke-width: 6;
+}
+.pcc-ring-arc {
+  fill: none;
+  stroke: #f2c94c;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.pcc-ring-pct {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  font-weight: 800;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.pcc-error {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.pcc-retry {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #14100b;
+  color: #f7f1e5;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+html[data-theme='dark'] .pcc-retry {
+  background: #f7f1e5;
+  color: #14100b;
+}
+
+/* Quiz cards: two columns, photo header about 40 percent of the card,
+   white body, gold progress. */
+.pcc-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.pcc-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 1px solid rgba(122, 94, 46, 0.16);
+  border-radius: 18px;
+  overflow: hidden;
+  background: #ffffff;
+  color: #14100b;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(60, 42, 10, 0.08);
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 200ms ease;
+}
+html[data-theme='dark'] .pcc-card {
+  background: #241d16;
+  color: #f3ead9;
+  border-color: rgba(240, 220, 180, 0.14);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+.pcc-card:active:not(:disabled) {
+  opacity: 0.75;
+  transition-duration: 90ms;
+}
+.pcc-card:disabled {
+  cursor: default;
+}
+.pcc-card:focus-visible {
+  outline: 2px solid #8a6512;
+  outline-offset: 2px;
+}
+
+.pcc-card-photo {
+  position: relative;
+  display: block;
+  height: 92px;
+  flex-shrink: 0;
+}
+.pcc-card-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.pcc-card-tint {
+  position: absolute;
+  inset: 0;
+}
+.pcc-card-cat {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+  z-index: 2;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+
+.pcc-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  padding: 14px;
+}
+.pcc-card-title {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 700;
+  color: #14100b;
+}
+html[data-theme='dark'] .pcc-card-title {
+  color: #f3ead9;
+}
+.pcc-card-status {
+  font-size: 13px;
+  line-height: 18px;
+  color: #6f6a61;
+  font-variant-numeric: tabular-nums;
+}
+html[data-theme='dark'] .pcc-card-status {
+  color: #b8ab93;
+}
+.pcc-stars {
+  display: inline-flex;
+  gap: 2px;
+  margin-top: 2px;
+}
+.pcc-stars svg {
+  fill: none;
+  stroke: #d4a017;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.pcc-stars svg.is-filled {
+  fill: #d4a017;
+}
+.pcc-card-bar {
+  display: block;
+  margin-top: auto;
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: #ece2cd;
+  overflow: hidden;
+}
+html[data-theme='dark'] .pcc-card-bar {
+  background: #3a2f22;
+}
+.pcc-card-bar-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: #d4a017;
+}
+
+/* Friends this week: a full-width dark strip in both themes. */
+.pcc-friends {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-radius: 14px;
+  padding: 14px 16px;
+  background: #1d1710;
+  color: #ffffff;
+}
+html[data-theme='dark'] .pcc-friends {
+  background: #000000;
+  border: 1px solid rgba(240, 220, 180, 0.16);
+}
+.pcc-friends-title {
+  font-weight: 800;
+  font-size: 15px;
+}
+.pcc-friends-value {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pcc-card {
+    transition: none;
+  }
+}

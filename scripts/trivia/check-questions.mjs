@@ -20,6 +20,10 @@ import { triviaProblems, triviaQuestionsOf } from '../../src/lib/trivia.js';
 // The catalog each city's questions are checked against, by cityId.
 const CATALOGS = {
   'park-city': async () => (await import('../../src/data/landmarks.parkcity.js')).PARK_CITY_LANDMARKS,
+  // Park City's category quizzes (owner, 2026-12-26): same catalog, their
+  // own bank and answers, so the city slots keep their progress and paid
+  // bests. See docs/trivia.md.
+  'park-city-categories': async () => (await import('../../src/data/landmarks.parkcity.js')).PARK_CITY_LANDMARKS,
   miami: async () => (await import('../../src/data/landmarks.miami.js')).MIAMI_LANDMARKS,
 };
 

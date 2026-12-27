@@ -12,6 +12,46 @@ the day's solo streak and pays points (best score only per slot, up to
 The engine is generic: **a new city is data only.** Nothing in the code
 names Park City.
 
+## Park City category quizzes (2026-12-26, Park City only)
+
+Park City also has category quizzes: one quiz per existing app category
+(`INTERESTS` in `src/data/regions.js`) that has enough Park City places to
+ask 10 sourced questions about. Included, with Park City place counts
+counted 2026-12-26: Quiz 1 Art & Culture (19 places), Quiz 2 Sports (34),
+Quiz 3 Food (65), Quiz 4 Parks & Nature (5), Quiz 5 Attractions (7). Left
+out, with 0 Park City places each: Nightlife, Stadiums, Formula 1
+Circuits, Airports, 10/10 Benches, Shopping, Tech & Startups and Campus
+Life. Miami and the regular Park City city quiz are unchanged.
+
+They are their own bank in this same engine, not a re-cut of the Park City
+slots, so the regular slots keep their progress and paid bests:
+`scripts/trivia/park-city-categories.questions.json` (50 questions, 41
+places, each question carrying its `category`, its fact copied verbatim
+from that place's catalog facts with the catalog's source), answers in
+Firestore `trivia_answers/park-city-categories` (uploaded from the private
+file outside the repo, same upload step below), progress in
+`trivia_progress/{uid}_park-city-categories`. Slots, points (best score
+only per slot, up to 100), server judging and the streak rule are exactly
+the city quiz rules below. Until the answers are uploaded the server
+refuses to start a round ("This quiz isn't ready yet"), like any city.
+
+The picker (`src/components/ParkCityCategoryQuizPicker.jsx`, slot and
+category definitions in `src/lib/parkCityCategoryQuiz.js`) is the owner
+design of 2026-12-26: warm cream page (deep warm brown in dark mode),
+the app's bundled Park City cover photo as the hero, TRIVIA PARK CITY
+eyebrow, serif "Park City quiz" title, a teal to gold score card with a
+gold progress ring (earned is the sum of bests, total possible is 100 per
+category quiz), two-column photo cards in slot order, each card its own
+color (pink to rose, green, orange to amber, brown to gold, teal), the
+category named on the photo and the pictured place never named, best
+score with 5 stars or "New, up to 100 pts", a gold progress bar, and a
+dark "Friends this week" strip with the player's real weekly points and
+rank among friends (no rank shown when no friend has a weekly entry).
+Reached from the City side of "Test your knowledge" (its own row, never
+in the city list) and from "Play the Park City category quizzes" at the
+top of an open Park City trip. `/trivia/park-city-categories` plays it,
+`?slot=n` opens a category directly.
+
 ## Landmark quizzes (separate)
 
 Not this. A landmark quiz (2026-12-20) is 10 questions about one place,
