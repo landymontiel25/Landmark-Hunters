@@ -49,6 +49,7 @@ const FIELD = { ai: 'aiUsd', google: 'googleUsd' };
 export const AI_PRICES = {
   'claude-sonnet-5': { input: 2 / 1_000_000, output: 10 / 1_000_000, cacheWrite: 2.5 / 1_000_000, cacheRead: 0.2 / 1_000_000 },
   'claude-haiku-4-5': { input: 1 / 1_000_000, output: 5 / 1_000_000, cacheWrite: 1.25 / 1_000_000, cacheRead: 0.1 / 1_000_000 },
+  'muse-spark-1.3': { input: 1.25 / 1_000_000, output: 4.25 / 1_000_000, cacheWrite: 1.25 / 1_000_000, cacheRead: 0.15 / 1_000_000 },
 };
 const UNKNOWN_MODEL_PRICE = { input: 5 / 1_000_000, output: 25 / 1_000_000, cacheWrite: 6.25 / 1_000_000, cacheRead: 0.5 / 1_000_000 };
 export const PRICE_PER_WEB_SEARCH = 10 / 1000;

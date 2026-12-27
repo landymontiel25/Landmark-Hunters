@@ -12,7 +12,7 @@ import { loadServerModels } from './_lib/maprServerModels.js';
 import { ensureServerPlacePacks } from './_lib/placePacks.js';
 import { factsField } from './_lib/placeFacts.js';
 import { asksForDirections, directionsTarget, placesNamedIn, normName, nameKeys } from '../src/lib/placeMatch.js';
-import { PLAN_AI_MODEL, PLAN_AI_FAST_MODEL } from './_lib/aiModels.js';
+import { PLAN_AI_MODEL, PLAN_AI_FAST_MODEL, MAPR_SPARK_MODEL, maprProvider } from './_lib/aiModels.js';
 import { logAiCall } from './_lib/aiCallLog.js';
 import { AI_PRICES, GOOGLE_TOOL_PRICES, MAPR_SPEND_BREAK, PRICE_PER_WEB_SEARCH, recordAiSpend, recordSpend, spendOverCached, spendWritten } from './_lib/spendCap.js';
 import { AI_LONG_TIMEOUT_MS, aiFailure } from './_lib/upstream.js';
@@ -214,7 +214,7 @@ function estimateCostUsd(usage, model = null) {
     (usage.output_tokens || 0) * PRICE_PER_TOKEN.output +
     (usage.cache_creation_input_tokens || 0) * PRICE_PER_TOKEN.cacheWrite +
     (usage.cache_read_input_tokens || 0) * PRICE_PER_TOKEN.cacheRead;
-  const searchCost = (usage.server_tool_use?.web_search_requests || 0) * PRICE_PER_SEARCH;
+  const searchCost = (usage.server_tool_use?.web_search_requests || 0) * (model === MAPR_SPARK_MODEL ? 2.5 / 1000 : PRICE_PER_SEARCH);
   return tokenCost + searchCost;
 }
 
@@ -652,7 +652,7 @@ async function handler(req, res) {
     res.status(405).json({ error: 'Method not allowed' });
     return;
   }
-  if (!process.env.ANTHROPIC_API_KEY) {
+  if (!process.env.ANTHROPIC_API_KEY && maprProvider() !== 'spark') {
     res.status(503).json({ error: 'AI is not set up yet. Add ANTHROPIC_API_KEY in Vercel.' });
     return;
   }
@@ -975,7 +975,10 @@ async function handler(req, res) {
       for (const id of ranking?.ids || []) validIds.add(id);
     }
 
-    const client = new Anthropic({ timeout: AI_LONG_TIMEOUT_MS, maxRetries: 0 });
+    const provider = maprProvider();
+    const client = provider === 'spark'
+      ? new Anthropic({ baseURL: 'https://api.meta.ai', authToken: process.env.MODEL_API_KEY, timeout: AI_LONG_TIMEOUT_MS, maxRetries: 0 })
+      : new Anthropic({ timeout: AI_LONG_TIMEOUT_MS, maxRetries: 0 });
 
     // Mapr's real distance/time lookup (api/_lib/routeLookup.js). A
     // "how far / how long" question must call it before answering, so a
@@ -1092,12 +1095,12 @@ async function handler(req, res) {
     const hoursRun = () => toolResults.some((t) => t.tool === 'place_hours');
     const searchesRun = () => Math.max(searched.runs, usageTotal.server_tool_use?.web_search_requests || 0);
     // This message's model; a backstop's retry moves up to the stronger one.
-    let model = maprModelFor(lastText, { placeQuestion: !!placeQuestionTarget(lastText, ALL_LANDMARKS) });
+    let model = provider === 'spark' ? MAPR_SPARK_MODEL : maprModelFor(lastText, { placeQuestion: !!placeQuestionTarget(lastText, ALL_LANDMARKS) });
     timing.model = model === PLAN_AI_MODEL ? 'strong' : 'fast';
     timing.steps = [];
     const escalate = (why) => {
       timing.steps.push(`retry:${why}`);
-      if (model !== PLAN_AI_MODEL) {
+      if (provider !== 'spark' && model !== PLAN_AI_MODEL) {
         model = PLAN_AI_MODEL;
         timing.model = 'escalated';
       }
@@ -1156,7 +1159,7 @@ async function handler(req, res) {
       // genuinely needs several searches isn't cut off. The client shows a
       // running cost total instead, so the trade-off stays visible.
       // max_uses caps per-reply search spend (each search is billed).
-      tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3 }, ROUTE_TOOL, HOURS_TOOL, ORDER_TOOL],
+      tools: [provider === 'spark' ? { type: 'web_search', name: 'web_search' } : { type: 'web_search_20250305', name: 'web_search', max_uses: 3 }, ROUTE_TOOL, HOURS_TOOL, ORDER_TOOL],
       // A distance/time question: the first round must look the route up.
       ...(force ? { tool_choice: { type: 'tool', name: force } } : {}),
       messages: convo,

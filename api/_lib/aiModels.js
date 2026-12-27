@@ -38,3 +38,12 @@ export const PHOTO_CHECK_MODEL = 'claude-haiku-4-5';
 // a simple yes/no on one photo, so the small, fast model (owner,
 // 2026-11-23). Haiku 4.5 takes no effort setting.
 export const MISSION_PHOTO_CHECK_MODEL = 'claude-haiku-4-5';
+
+// Muse Spark switch (owner, 2026-12-26): MAPR_PROVIDER=spark plus
+// MODEL_API_KEY in Vercel runs Mapr chat on Meta Model API
+// (muse-spark-1.3, Anthropic format at https://api.meta.ai). Without
+// both, Claude stays the provider, so Spark can be tested side by side
+// and switched off by removing either variable.
+export const MAPR_SPARK_MODEL = 'muse-spark-1.3';
+export const maprProvider = (env = process.env) =>
+  env.MAPR_PROVIDER === 'spark' && env.MODEL_API_KEY ? 'spark' : 'claude';
