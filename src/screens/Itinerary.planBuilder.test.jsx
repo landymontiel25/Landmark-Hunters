@@ -355,9 +355,9 @@ describe('Itinerary +: the X (owner, 2026-12-08)', () => {
     expect(h.loc.pathname).toBe('/itinerary');
     expect(h.save).not.toHaveBeenCalled();
     expect(el.textContent).toContain('Tap + to build a trip.');
-    // No Miami trip listed ("Test your knowledge" lists Miami's quizzes, owner 2026-12-24).
+    // No Miami trip listed (quiz hub and Guides city dropdown name Miami, owner 2026-12-25).
     const listed = el.cloneNode(true);
-    listed.querySelectorAll('.quiz-hub').forEach((n) => n.remove());
+    listed.querySelectorAll('.quiz-hub, .guides-home').forEach((n) => n.remove());
     expect(listed.textContent).not.toContain('Miami');
     expect(getCoachStage('me')).toBe('done');
     p.done();
