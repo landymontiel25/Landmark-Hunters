@@ -280,7 +280,7 @@ describe('TriviaQuiz', () => {
       const { refresh } = await render({ submit: serverOf({ delta: 22, standings: FIRST }), closeSoloResult: PAID, refresh: vi.fn(async () => AFTER), total: 82 });
       await finish();
       expect(refresh).toHaveBeenCalledWith('round-1');
-      expect(rowsText()).toEqual(['#1friend_ana150 pts', '#2You', '#3friend_ben80 pts']);
+      expect(rowsText()).toEqual(['#1friend_ana150 pts', '#2You82 pts', '#3friend_ben80 pts']);
       expect(document.body.textContent).toContain("Up 2 places, +42 points with today's streak.");
     });
 
@@ -305,7 +305,7 @@ describe('TriviaQuiz', () => {
       expect(document.body.querySelector('.lq-score')).toBeTruthy();
       expect(document.body.querySelector('.qs')).toBeNull();
       await act(async () => pay(PAID));
-      expect(rowsText()).toEqual(['#1friend_ana150 pts', '#2You', '#3friend_ben80 pts']);
+      expect(rowsText()).toEqual(['#1friend_ana150 pts', '#2You82 pts', '#3friend_ben80 pts']);
     });
 
     it('a failed streak day call shows no standings', async () => {
@@ -321,7 +321,7 @@ describe('TriviaQuiz', () => {
       const { refresh } = await render({ submit: serverOf({ delta: 22, standings: FIRST }), closeSoloResult: { ok: true, closed: true, already: true, count: 3, best: 3 }, total: 62 });
       await finish();
       expect(refresh).not.toHaveBeenCalled();
-      expect(rowsText()).toEqual(['#2friend_ben80 pts', '#3You', '#4friend_cy60 pts']);
+      expect(rowsText()).toEqual(['#2friend_ben80 pts', '#3You62 pts', '#4friend_cy60 pts']);
       expect(document.body.textContent).toContain('Up 1 place this quiz, +22 points.');
     });
   });
