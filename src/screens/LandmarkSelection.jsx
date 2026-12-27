@@ -718,12 +718,13 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
   }, [editedLandmarks, normalizedCustomLandmarks, scope, drawnShape, activeCategories, foundOnly, hasFound, isFound, search]);
 
   // Popular ranks by Google's review count (src/lib/useTopRatings.js; signed
-  // in only). They load only once Popular is picked (owner, 2026-11-10: the
-  // top TOP_RANK_MAX = 50 places); every page also looks up the page you are
+  // in only). They preload while Near Me is showing (owner, 2026-12-26), so
+  // tapping Popular Landmarks is already in the correct order instantly,
+  // with no wait; the top TOP_RANK_MAX = 50 places. Every page also looks up the page you are
   // on and the next (usePageRatings). Popular shows at
   // once (A to Z for places Google has not answered yet; the app's own
   // ratings never count).
-  const topWanted = sortBy === 'rated' && !!user && !search.trim() && RATINGS_FLAGS.cardLine;
+  const topWanted = !!user && !search.trim() && RATINGS_FLAGS.cardLine;
   const top = useTopRatings(filteredLandmarks, topWanted);
   // Once the first order is in, an answer that lands later (after the
   // TOP_WAIT_MS wait) moves its place too (owner, 2026-12-15: Popular must
