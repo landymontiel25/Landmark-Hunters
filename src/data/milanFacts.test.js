@@ -25,7 +25,7 @@ const FEW_FACTS = new Set(['gelateria-marghera', 'via-italia-monza', 'saint-geor
 
 describe('Milan facts', () => {
   it('has every landmark', () => {
-    expect(ALL.length).toBe(108);
+    expect(ALL.length).toBe(110); // 108 + Linate and Bergamo airports (2026-12-26)
     expect(ALL.every((l) => l.region === 'milan')).toBe(true);
   });
 

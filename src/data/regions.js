@@ -20,6 +20,12 @@ import { SILICONVALLEY_LANDMARKS } from './landmarks.siliconvalley.js';
 import { SWITZERLAND_LANDMARKS } from './landmarks.switzerland.js';
 import { PARIS_LANDMARKS } from './landmarks.paris.js';
 import { applySpecialPlace } from './specialPlaces.js';
+import { AIRPORT_LANDMARKS } from './landmarks.airports.js';
+
+// Major airports live in landmarks.airports.js (one entry per airport, in
+// its home region; servesRegions names the neighboring regions it also
+// serves). Each region's list below appends its own airports.
+const airportsFor = (regionId) => AIRPORT_LANDMARKS.filter((l) => l.region === regionId);
 
 export const REGIONS = [
   {
@@ -40,7 +46,7 @@ export const REGIONS = [
     viewbox: { minLat: 25.3, minLng: -80.6, maxLat: 25.95, maxLng: -80.05 },
     // Greater Miami: the city plus Coral Gables and Key Biscayne, which used
     // to be regions of their own (see REGION_ALIASES).
-    landmarks: [...MIAMI_LANDMARKS, ...CORALGABLES_LANDMARKS, ...KEYBISCAYNE_LANDMARKS],
+    landmarks: [...MIAMI_LANDMARKS, ...CORALGABLES_LANDMARKS, ...KEYBISCAYNE_LANDMARKS, ...airportsFor('miami')],
   },
   {
     id: 'san-francisco',
@@ -53,7 +59,7 @@ export const REGIONS = [
     // Reaches Oakland (Block HQ) and Angel Island; the Peninsula south of
     // South San Francisco belongs to silicon-valley.
     viewbox: { minLat: 37.7, minLng: -122.55, maxLat: 37.9, maxLng: -122.25 },
-    landmarks: SANFRANCISCO_LANDMARKS,
+    landmarks: [...SANFRANCISCO_LANDMARKS, ...airportsFor('san-francisco')],
   },
   {
     id: 'silicon-valley',
@@ -66,7 +72,7 @@ export const REGIONS = [
     // South San Francisco down to San Jose, the coast at Moss Beach out to
     // Lick Observatory on Mount Hamilton.
     viewbox: { minLat: 37.15, minLng: -122.55, maxLat: 37.7, maxLng: -121.6 },
-    landmarks: SILICONVALLEY_LANDMARKS,
+    landmarks: [...SILICONVALLEY_LANDMARKS, ...airportsFor('silicon-valley')],
   },
   {
     id: 'nyc',
@@ -77,7 +83,7 @@ export const REGIONS = [
     country: 'USA',
     center: { lat: 40.7549, lng: -73.984 },
     viewbox: { minLat: 40.49, minLng: -74.1, maxLat: 40.92, maxLng: -73.7 },
-    landmarks: NYC_LANDMARKS,
+    landmarks: [...NYC_LANDMARKS, ...airportsFor('nyc')],
   },
   {
     id: 'cape-town',
@@ -88,7 +94,7 @@ export const REGIONS = [
     country: 'South Africa',
     center: { lat: -33.925, lng: 18.424 },
     viewbox: { minLat: -34.36, minLng: 18.3, maxLat: -33.8, maxLng: 18.58 },
-    landmarks: CAPETOWN_LANDMARKS,
+    landmarks: [...CAPETOWN_LANDMARKS, ...airportsFor('cape-town')],
   },
   {
     id: 'madrid',
@@ -99,7 +105,7 @@ export const REGIONS = [
     country: 'Spain',
     center: { lat: 40.4168, lng: -3.7038 },
     viewbox: { minLat: 40.3, minLng: -3.85, maxLat: 40.55, maxLng: -3.55 },
-    landmarks: MADRID_LANDMARKS,
+    landmarks: [...MADRID_LANDMARKS, ...airportsFor('madrid')],
   },
   {
     id: 'el-escorial',
@@ -132,7 +138,7 @@ export const REGIONS = [
     country: 'Italy',
     center: { lat: 45.4642, lng: 9.19 },
     viewbox: { minLat: 45.4, minLng: 9.0, maxLat: 45.65, maxLng: 9.35 },
-    landmarks: MILAN_LANDMARKS,
+    landmarks: [...MILAN_LANDMARKS, ...airportsFor('milan')],
   },
   {
     id: 'lake-como',
@@ -167,7 +173,7 @@ export const REGIONS = [
     searchNames: ['Park City', 'Deer Valley', 'Canyons Village', 'Kimball Junction', 'Jordanelle', 'Guardsman Pass'],
     center: { lat: 40.67, lng: -111.5 },
     viewbox: { minLat: 40.58, minLng: -111.62, maxLat: 40.78, maxLng: -111.38 },
-    landmarks: PARK_CITY_LANDMARKS,
+    landmarks: [...PARK_CITY_LANDMARKS, ...airportsFor('park-city')],
   },
   {
     id: 'philly',
@@ -178,7 +184,7 @@ export const REGIONS = [
     country: 'USA',
     center: { lat: 40.02, lng: -75.3 },
     viewbox: { minLat: 39.9, minLng: -75.55, maxLat: 40.15, maxLng: -75.05 },
-    landmarks: PHILLY_LANDMARKS,
+    landmarks: [...PHILLY_LANDMARKS, ...airportsFor('philly')],
   },
   {
     id: 'villanova',
@@ -200,7 +206,7 @@ export const REGIONS = [
     country: 'Germany',
     center: { lat: 50.0379, lng: 8.5622 },
     viewbox: { minLat: 49.95, minLng: 8.45, maxLat: 50.12, maxLng: 8.72 },
-    landmarks: FRANKFURT_LANDMARKS,
+    landmarks: [...FRANKFURT_LANDMARKS, ...airportsFor('frankfurt')],
   },
   {
     id: 'paris',
@@ -211,7 +217,7 @@ export const REGIONS = [
     country: 'France',
     center: { lat: 48.8566, lng: 2.3522 },
     viewbox: { minLat: 48.81, minLng: 2.22, maxLat: 48.91, maxLng: 2.42 },
-    landmarks: PARIS_LANDMARKS,
+    landmarks: [...PARIS_LANDMARKS, ...airportsFor('paris')],
   },
   {
     id: 'switzerland',
@@ -222,7 +228,7 @@ export const REGIONS = [
     country: 'Switzerland',
     center: { lat: 46.4998, lng: 7.7275 },
     viewbox: { minLat: 45.9, minLng: 6.0, maxLat: 47.65, maxLng: 8.7 },
-    landmarks: SWITZERLAND_LANDMARKS,
+    landmarks: [...SWITZERLAND_LANDMARKS, ...airportsFor('switzerland')],
   },
   {
     // Not a city: every Formula 1 circuit outside the cities above, spread

@@ -18,7 +18,7 @@ const NO_FACTS = new Set(['heladeria-veneta', 'casa-julio-croquetas']);
 
 describe('Madrid facts', () => {
   it('has every landmark, without Rocambolesc (no Madrid shop on its own list)', () => {
-    expect(ALL.length).toBe(114);
+    expect(ALL.length).toBe(115); // 114 + Madrid-Barajas Airport (2026-12-26)
     expect(ALL.some((l) => l.id === 'rocambolesc' || /rocambolesc/i.test(l.name))).toBe(false);
   });
 

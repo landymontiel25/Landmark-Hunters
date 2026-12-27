@@ -95,8 +95,11 @@ describe('landmark ids and data', () => {
   });
 
   it('keeps each landmark near its own city (catches mis-geocoded pins)', () => {
-    // Real exceptions: an airport and a NASA station that sit well outside
-    // their city's search box.
+    // Real exceptions: airports and a NASA station that sit well outside
+    // their city's search box. A serving airport is often in another town
+    // (Salt Lake City for Park City, Beauvais for Paris), so the Airports
+    // category is exempt; airports.test.js pins each new airport to its
+    // OpenStreetMap aerodrome instead.
     const allowed = new Set(['milan-malpensa-airport', 'nasa-robledo-de-chavela']);
     const MARGIN = 0.1; // degrees, roughly 11 km
     const bad = [];
@@ -104,7 +107,7 @@ describe('landmark ids and data', () => {
       if (r.worldwide) continue;
       const v = r.viewbox;
       for (const l of r.landmarks) {
-        if (allowed.has(l.id)) continue;
+        if (allowed.has(l.id) || l.categories?.[0] === 'airports') continue;
         if (l.lat < v.minLat - MARGIN || l.lat > v.maxLat + MARGIN || l.lng < v.minLng - MARGIN || l.lng > v.maxLng + MARGIN)
           bad.push(`${r.id}/${l.id} (${l.lat}, ${l.lng})`);
       }
@@ -170,7 +173,9 @@ describe('catalog text and image hygiene', () => {
     // 177: 1 Alhambra Plaza deleted for good (an office building; owner, 2026-11-11).
     // 176: Hyatt Regency Coral Gables deleted for good (just a hotel, not a
     // landmark; owner, 2026-11-15).
-    expect(getRegion('miami').landmarks).toHaveLength(176);
+    // 178: 176 + Fort Lauderdale-Hollywood and President Donald J. Trump
+    // International Airports (2026-12-26, landmarks.airports.js).
+    expect(getRegion('miami').landmarks).toHaveLength(178);
     expect(all.some((l) => l.id === 'hyatt-regency-coral-gables' || /hyatt/i.test(l.name))).toBe(false);
     expect(all.some((l) => l.id === 'one-alhambra-plaza' || /alhambra (tower )?plaza/i.test(l.name))).toBe(false);
     expect(all.some((l) => l.id === 'miami-seaquarium' || /seaquarium/i.test(l.name))).toBe(false);

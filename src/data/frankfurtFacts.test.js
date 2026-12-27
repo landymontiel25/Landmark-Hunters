@@ -45,7 +45,7 @@ const UK = /\b\w*(metre|colour|flavour|centre|theatre|honour|artefact|storey|nei
 
 describe('Frankfurt facts', () => {
   it('has every landmark', () => {
-    expect(ALL.length).toBe(32);
+    expect(ALL.length).toBe(33); // 32 + Frankfurt-Hahn Airport (2026-12-26)
     expect(ALL.every((l) => l.region === 'frankfurt')).toBe(true);
   });
 

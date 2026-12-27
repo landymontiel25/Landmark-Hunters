@@ -172,7 +172,7 @@ describe('community picks (Phase 3) on every surface through the shared pipeline
 
 describe('trip planner: "Something new" gets one community find', () => {
   it('adds a place someone like you found when Mapr\'s own set has none', () => {
-    const target = milan[milan.length - 1];
+    const target = [...milan].reverse().find((l) => !l.categories?.includes('airports'));
     const community = { milan: { places: { [target.id]: { lift: 1, likeYou: true, finder: { uid: 'f', name: 'Ana', relation: 'follow', match: null } } } } };
     const without = rankTripPicks({ pickType: 'new', profile, regionIds: ['milan'], now: NOW, uid: 'u1', origin: MILAN, limit: 5, rng: seededRandom(2) });
     expect(without.some((p) => p.id === target.id)).toBe(false);
@@ -181,7 +181,7 @@ describe('trip planner: "Something new" gets one community find', () => {
     expect(withFind.filter((p) => p.community?.likeYou).map((p) => p.id)).toEqual([target.id]);
   });
   it('"The usual" stays Mapr\'s own', () => {
-    const target = milan[milan.length - 1];
+    const target = [...milan].reverse().find((l) => !l.categories?.includes('airports'));
     const community = { milan: { places: { [target.id]: { lift: 1, likeYou: true, finder: { uid: 'f', name: 'Ana' } } } } };
     const usual = rankTripPicks({ pickType: 'usual', profile, regionIds: ['milan'], now: NOW, uid: 'u1', origin: MILAN, limit: 5, models: { community } });
     expect(usual.some((p) => p.id === target.id)).toBe(false);

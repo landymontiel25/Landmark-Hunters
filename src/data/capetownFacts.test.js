@@ -34,7 +34,7 @@ const FEW_FACTS = new Set([
 
 describe('Cape Town facts', () => {
   it("has every landmark, without Mzoli's (closed indefinitely since May 2021)", () => {
-    expect(ALL.length).toBe(77);
+    expect(ALL.length).toBe(78); // 77 + Cape Town International Airport (2026-12-26)
     expect(ALL.every((l) => l.region === 'cape-town')).toBe(true);
     expect(ALL.some((l) => l.id === 'mzolis' || /mzoli/i.test(l.name))).toBe(false);
   });
