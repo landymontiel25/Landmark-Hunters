@@ -481,7 +481,7 @@ export function withoutUnbacked(reply, names = [], { claimsOk = true } = {}) {
 
 // A reply that says Mapr lacks a detail instead of looking it up (owner,
 // 2026-11-24: search on the first ask, never "I don't have that detail").
-export const SAYS_NO_DATA = /\b(?:don['’]?t|do not|doesn['’]?t|does not)\s+have\s+(?:that|this|the|any|those|these|much|enough)?\s*(?:specific\s+)?(?:details?|data|info(?:rmation)?)\b|\b(?:not|isn['’]?t)\s+in\s+(?:the|my|our)\s+(?:app['’]?s\s+)?(?:data|catalog)\b|\bthe app['’]?s data\b/i;
+export const SAYS_NO_DATA = /\b(?:don['’]?t|do not|doesn['’]?t|does not)\s+have\s+(?:that|this|the|any|those|these|much|enough)?\s*(?:specific\s+)?(?:details?|data|info(?:rmation)?)\b|\b(?:not|isn['’]?t)\s+in\s+(?:the|my|our)\s+(?:app['’]?s\s+)?(?:data|catalog|guide)\b|\bthe app['’]?s data\b|(?<!searched and )(?<!searched, )\b(?:can['’]?t|cannot|couldn['’]?t|unable to)\s+find\b|\bdon['’]?t know\b|\bno (?:info|information|data)\b/i;
 export const SEARCH_INSTEAD =
   "Search the web for that now with web_search and answer from what you find. Never say you don't have the detail or the data. " +
   "If the search finds nothing clear, say what you searched for and that it didn't turn up a clear answer, in the first person. " +
