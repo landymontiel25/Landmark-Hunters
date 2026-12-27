@@ -338,6 +338,7 @@ six billed routes.
 | landmark-ratings | required | APP_CHECK_MODE | Google Places | yes | 300/10 min, ai-ratings |
 | verify-landmark | required | APP_CHECK_MODE | Anthropic | refused | 15/10 min, ai-verify |
 | verify-checkin | required | POINTS | points | held until sign-up | 30/hour |
+| landing-arrival | required | POINTS | points (the landing +10) | held with the check-in | 20/hour |
 | offline-checkin | required | POINTS | points (AI photo check, ai-photo) | refused | 40/hour |
 | release-guest-payouts | required | POINTS | points (real accounts) | refused | 10/hour |
 | landmark-bonus | required | POINTS | points | refused | 30/10 min |

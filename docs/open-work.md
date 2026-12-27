@@ -31,6 +31,63 @@ the PR that finishes it.
   1000 m of the aerodrome pin, and that Mapr answers airport questions from
   the updated APP_HELP.
 
+## Landing notification at major airports: in-app card plus server push on open, no closed-app detection yet (2026-12-26, NOT verified on a phone)
+
+- **What:** landing at a major airport in the catalog (airports category,
+  airport/aerodrome topic, or airport in the name or id; seaplane bases
+  and heliports excluded) shows one card, "You landed in Utah. Check in
+  at Salt Lake City International Airport for its points plus 10
+  extra.", with Check in and Not now (`src/components/LandingPrompt.jsx`,
+  `src/lib/landing.js`). The phone reports the transition into the
+  airport radius to `POST /api/landing-arrival`; the server re-judges
+  the evidence (fresh fix inside the airport radius, prior fix far or
+  fast enough to be a flight, saved-home radius, 24 hour per-airport
+  cooldown), creates one pending +10 in `landing_bonuses/` (12 hour
+  claim window), and sends one inbox row plus push under the
+  `airportLanding` switch. Only a server-confirmed landing shows the
+  card. The +10 pays inside `payVerifiedCheckin`
+  (`api/_lib/checkinPayout.js`) in the same transaction as the airport
+  check-in's own points, on top of the 100/20/10/0 ladder, and the
+  pending doc flips to claimed there, so repeat check-ins pay no
+  second 10. Held guest or unverified points hold the bonus too
+  (extended to 7 days); an offline check-in is judged at capture time.
+- **Not a landing:** driving in (the per-airport approach fix follows
+  the road and freezes 12 km out, so the entry speed reads as a drive),
+  living next to the airport (no far prior fix, and the home radius),
+  sitting in the terminal, reopening the app there, and GPS jitter at
+  the edge (exit is past the greater of 8 km or 3x the radius). A first
+  ever open at an airport with no earlier fix does not ask. The prior
+  fix is the phone's stored last fix from before the trip; the server
+  stores only the distances it judged, no location history. A spoofed
+  GPS can still fake a fix, the same limit verified check-ins have.
+- **SLC fallback:** Salt Lake City International Airport is not in the
+  catalog yet, so `FALLBACK_AIRPORTS` in `src/lib/landing.js` carries
+  one descriptor (OpenStreetMap way 33005585, park-city region) for
+  detection, the prompt, the check-in and its points
+  (`api/_lib/loadPlace.js`). It never shows in lists or on the map and
+  steps aside automatically once a catalog airport with the same id,
+  name, or a matching name within 5 km exists. Remove the fallback in
+  the merge that adds SLC to the catalog; check-ins made under the
+  fallback id keep their own points ladder if the catalog id differs.
+- **Blocker, closed app:** nothing detects a landing while the app is
+  closed. There is no `@capacitor/local-notifications` plugin, no
+  native geofencing, and background location is off
+  (`ALWAYS_LOCATION_ON` false, the background plugin is not installed),
+  so the card and the push only fire when the app is open or returns
+  to the foreground at the airport. Owed for a real closed-app
+  notification: the same native work as the city quiz prompt below
+  (local notifications, `CLCircularRegion` monitoring per airport,
+  Always location permission and its Info.plist strings, an App Store
+  review note), or a server push on a fresh foreground location
+  report, which is what this build does.
+- **Left to do:** check on a phone, light and dark, with simulated
+  location (arrive at SLC from a far prior fix, card once, check in
+  pays airport points plus 10, second check-in pays no extra 10), and
+  confirm the push reaches a TestFlight build with notifications on.
+  Rules tests for the new `landing_bonuses` collection and the
+  `airportLanding` preference key ran only in CI if Java is missing
+  here.
+
 ## Quiz results: standings among friends (2026-12-25, NOT verified on a phone)
 
 - **What:** both quiz results screens (landmark quiz overlay, city quiz)

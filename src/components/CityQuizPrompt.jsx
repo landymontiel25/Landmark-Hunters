@@ -18,7 +18,7 @@ import './CityQuizPrompt.css';
 // it's an arrival.
 const isOnboarding = () => typeof document !== 'undefined' && document.body.classList.contains('onboarding-open');
 
-function useOnboardingOpen() {
+export function useOnboardingOpen() {
   const [open, setOpen] = useState(isOnboarding);
   useEffect(() => {
     const obs = new MutationObserver(() => setOpen(isOnboarding()));
