@@ -248,13 +248,16 @@ describe('Guides section on the Itinerary tab', () => {
     expect(home().nextElementSibling).toBe(hub);
   }, 60000);
 
-  it('search "park" shows only Park City\'s two guides; "miami" says it has none yet', async () => {
+  it('search suggests city names as typed; tapping Miami says it has none yet (2026-12-26 format)', async () => {
     await render({ miami: MIA });
-    await search('park');
+    expect([...home().querySelectorAll('[role="tab"]')].map((t) => t.textContent)).toEqual(['Global/World', 'Cities']);
     expect(labels()).toEqual(['Park City guides']);
     expect(buttons()).toEqual(['Download City Guide', 'Download Ski Guide']);
-    expect(home().querySelector('.guides-home-empty')).toBeNull();
-    await search('miami');
+    await search('mia');
+    const suggestion = [...home().querySelectorAll('.guides-home-suggestion')].find((b) => b.textContent.includes('Miami'));
+    expect(suggestion).toBeTruthy();
+    await act(async () => suggestion.click());
+    expect(home().querySelector('select').value).toBe('miami');
     expect(home().querySelectorAll('.city-guides:not(.city-trivia)')).toHaveLength(0);
     expect(home().querySelector('.guides-home-empty').textContent).toBe('No guides for Miami yet');
   }, 60000);

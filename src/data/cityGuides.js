@@ -7,6 +7,15 @@
 import { CITY_GUIDE } from './landmarks.parkcity.town.js';
 import { SKI_GUIDE } from './landmarks.parkcity.ski.js';
 
+// Guides that are not for one city (owner, 2026-12-26): they ride the same
+// cityId pipeline as city guides (published docs, downloads, Mapr's list)
+// under this one scope id, and the Guides section shows them on its
+// Global/World tab. It is not a region: no trip ever carries it, so it
+// never shows under a trip.
+export const GLOBAL_GUIDE_ID = 'global-world';
+export const GLOBAL_GUIDE_NAME = 'Global/World';
+export const isGlobalGuideId = (id) => String(id) === GLOBAL_GUIDE_ID;
+
 export const CITY_GUIDES = {
   'park-city': {
     name: 'Park City',
@@ -57,7 +66,7 @@ export function mergeCityGuides(live = [], { nameOf = () => '' } = {}) {
     if (!l || typeof l.cityId !== 'string' || !l.title || !l.url) continue;
     let city = cities.get(l.cityId);
     if (!city) {
-      const name = nameOf(l.cityId);
+      const name = isGlobalGuideId(l.cityId) ? GLOBAL_GUIDE_NAME : nameOf(l.cityId);
       if (!name) continue;
       city = { regionId: l.cityId, name, items: [] };
       cities.set(l.cityId, city);
@@ -68,7 +77,7 @@ export function mergeCityGuides(live = [], { nameOf = () => '' } = {}) {
     city.items = city.items.filter((i) => i.guideId || normTitle(i.title) !== t);
     city.items.push({ title: l.title, url: l.url, guideId: l.guideId, ...(l.fileName ? { fileName: l.fileName } : {}), ...(l.type ? { type: l.type } : {}) });
   }
-  added.sort((a, b) => a.name.localeCompare(b.name));
+  added.sort((a, b) => (isGlobalGuideId(b.regionId) ? 1 : 0) - (isGlobalGuideId(a.regionId) ? 1 : 0) || a.name.localeCompare(b.name));
   const order = [...Object.keys(CITY_GUIDES), ...added.map((c) => c.regionId)];
   return order.map((id) => cities.get(id)).filter((g) => g && g.items.length > 0);
 }

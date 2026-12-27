@@ -140,6 +140,14 @@ describe('guide-analyze', () => {
     expect(h.aiCalls[0].messages[0].content).toContain('miami | Miami');
   });
 
+  it('a global guide is suggested as Global/World, and the AI list names it', async () => {
+    h.aiReply = { ...SURE, cityId: 'global-world', cityReason: 'It covers the whole world.' };
+    const res = await call(analyze, { uploadPath: PATH });
+    expect(res.body).toMatchObject({ cityId: 'global-world' });
+    expect(res.body.question).toBeUndefined();
+    expect(h.aiCalls[0].messages[0].content).toContain('global-world | Global/World');
+  });
+
   it('an unsure city comes back null with the question', async () => {
     h.aiReply = { ...SURE, cityConfidence: 0.6 };
     const res = await call(analyze, { uploadPath: PATH });
@@ -204,6 +212,13 @@ describe('guide-publish, replace and remove', () => {
     expect(h.db.docs[`city_guides/${guideId}`]).toMatchObject({ cityId: 'miami', title: 'Miami City Guide', type: 'city', status: 'live', pageCount: 2, createdBy: 'dad', url });
     expect(h.db.docs[`city_guide_text/${guideId}`]).toMatchObject({ cityId: 'miami', chunks: 1 });
     expect(h.db.docs[`city_guide_text/${guideId}/chunks/0`].text).toContain('Where to eat in Wynwood');
+  });
+
+  it('publishes to Global/World: the copy and doc carry global-world, so it lands on that tab', async () => {
+    const res = await call(publish, { ...body, cityId: 'global-world', title: 'World Travel Guide', type: 'other' });
+    expect(res.code).toBe(200);
+    expect(h.bucket.files.has(`guides/global-world/${res.body.guideId}.pdf`)).toBe(true);
+    expect(h.db.docs[`city_guides/${res.body.guideId}`]).toMatchObject({ cityId: 'global-world', title: 'World Travel Guide', status: 'live' });
   });
 
   it('a new token per publish: a replace stores a URL with a different token', async () => {

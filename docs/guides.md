@@ -4,6 +4,28 @@ The app's free PDF city guides: where they come from, how they reach the
 Guides home, the trip buttons and Mapr, and how the owner and his dad publish
 new ones from the Test tab (owner, 2026-12-25).
 
+## The Guides section format (2026-12-26)
+
+The Itinerary tab's Guides section (`GuidesHome.jsx`) matches "Test your
+knowledge" (QuizHub): heading, meta line, a search box, then a two-way
+switch, **Global/World** | **Cities**. It opens on Cities. Search suggests
+city names as each letter is typed (names starting with the search first,
+other names a city goes by also match); tapping a suggestion, or Enter for
+the top one, goes to that city. In Cities, a dropdown chooses the city and
+that city's guides show below it; a city with no guides yet says "No guides
+for <city> yet". Global/World holds guides that are not for one city.
+
+Global/World guides ride the same pipeline as city guides under the scope
+id `global-world` (`GLOBAL_GUIDE_ID` in `src/data/cityGuides.js`): the same
+`cityId` field on the published doc, the same `guides/global-world/`
+storage folder, the same download buttons. It is not a region, so no trip
+ever shows them and Mapr's per-city download line never offers them. In
+the PDF DROPPER the city picker is "City or Global/World", and Mapr's
+suggestion can name Global/World for a guide that is global, world wide,
+or covers several cities or countries. A guide already published under a
+city stays under that city until it is replaced or republished to
+Global/World in the dropper; nothing moves on its own.
+
 ## Two kinds of guide
 
 - **Static guides** ship with the app: `src/data/cityGuides.js`
@@ -31,10 +53,10 @@ his dad see the Test tab (`TestTabGuard`, `api/test-access.js`).
    no bytes move for 45 s it pauses and says so; Retry resumes it. A failed
    upload says so; Retry starts it again. It never hangs silently.
 3. "Mapr is reading it..." (`POST /api/guide-analyze`). Then a preview:
-   City (the app's cities), Title, Guide type (City guide / Ski guide /
+   City or Global/World (the app's cities plus Global/World), Title, Guide type (City guide / Ski guide /
    Other downloadable), page count and size. If Mapr wasn't sure of the
-   city, the City is empty with its question ("Which city is this guide
-   for?") and Publish stays off until a city is picked. If a live guide
+   city, the picker is empty with its question ("Which city is this guide
+   for, or is it Global/World?") and Publish stays off until one is picked. If a live guide
    looks the same (same file, or same city and title), a warning lists it
    and the button reads "Publish anyway".
 4. Publish (`POST /api/guide-publish`) or Discard (deletes the upload).
@@ -166,6 +188,8 @@ same-origin and keep the plain fetch, with no fallback.
 - `api/_lib/cityGuideText.test.js`, `api/plan-ai.publishedguides.test.js`:
   the Mapr context and download line, for the right city only.
 - `src/lib/useCityGuides.test.jsx`: the merge, retired hidden, the Guides
-  home showing a new city.
+  home showing a new city, a Global/World guide on its tab.
+- `src/components/GuidesHome.test.jsx`: the Global/World | Cities switch,
+  suggestions as each letter is typed, the Cities dropdown, downloads.
 - `src/components/PdfDropper.test.jsx`, `src/lib/guideDropper.test.js`: the
   dropper UI and upload.

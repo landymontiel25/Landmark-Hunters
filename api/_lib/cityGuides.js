@@ -9,7 +9,7 @@
 // request with no account falls back to the list the app sends
 // (guidesShown, kept in localStorage under lh.guidesShown).
 
-import { CITY_GUIDES as GUIDE_LISTS, mergeCityGuides } from '../../src/data/cityGuides.js';
+import { CITY_GUIDES as GUIDE_LISTS, GLOBAL_GUIDE_NAME, isGlobalGuideId, mergeCityGuides } from '../../src/data/cityGuides.js';
 import { getRegion } from '../../src/data/regions.js';
 import { liveGuides } from './cityGuideText.js';
 
@@ -43,7 +43,7 @@ export async function guideListsFor(db, opts) {
   try {
     const live = await liveGuides(db, opts);
     if (!live.length) return CITY_GUIDES;
-    const merged = mergeCityGuides(live, { nameOf: (id) => getRegion(id)?.name || '' });
+    const merged = mergeCityGuides(live, { nameOf: (id) => (isGlobalGuideId(id) ? GLOBAL_GUIDE_NAME : getRegion(id)?.name || '') });
     return Object.fromEntries(merged.map((g) => [g.regionId, { name: g.name, line: lineFor(g), items: g.items.map((i) => ({ title: i.title, url: i.url, ...(i.fileName ? { fileName: i.fileName } : {}) })) }]));
   } catch {
     return CITY_GUIDES;

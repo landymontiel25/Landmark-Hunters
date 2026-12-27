@@ -88,6 +88,28 @@ the PR that finishes it.
   `airportLanding` preference key ran only in CI if Java is missing
   here.
 
+## Guides format: Global/World and Cities tabs (2026-12-26, NOT verified on a phone)
+
+- **What:** the Itinerary tab's Guides section matches "Test your
+  knowledge": a search box that suggests city names as each letter is
+  typed (tap a suggestion, or Enter, to go to that city), then a
+  Global/World | Cities switch opening on Cities. In Cities a dropdown
+  chooses the city and its guides show below; Global/World holds guides
+  that are not for one city. Full write-up: `docs/guides.md`.
+- **Decision:** Global/World is a scope id, `global-world`
+  (`GLOBAL_GUIDE_ID`, `src/data/cityGuides.js`), riding the same `cityId`
+  pipeline as city guides (published doc, `guides/global-world/` storage,
+  download buttons, the merge). It is not a region: no trip shows it and
+  Mapr's per-city download line never offers it. The PDF DROPPER picker is
+  "City or Global/World" and Mapr's suggestion can name Global/World.
+- **Left to do:** check on a phone, light and dark (search suggestions,
+  the switch, the dropdown, a Global/World download). Guides already
+  published under a city do not move on their own: any global or world PDF
+  published before this under a city needs Replace or a republish to
+  Global/World in the dropper to land on that tab. Mapr chat does not read
+  Global/World guide text yet (its guide text is per city); wire that in
+  if the owner wants world guides in Mapr's knowledge.
+
 ## Quiz results: standings among friends (2026-12-25, NOT verified on a phone)
 
 - **What:** both quiz results screens (landmark quiz overlay, city quiz)

@@ -1,12 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useAuth } from '../lib/AuthContext';
 import { PICKABLE_REGIONS, getRegion } from '../data/regions';
+import { GLOBAL_GUIDE_ID, GLOBAL_GUIDE_NAME, isGlobalGuideId } from '../data/cityGuides';
 import { useLiveCityGuides } from '../lib/liveCityGuides';
 import { checkPdfFile, deleteUpload, formatSize, GUIDE_TYPE_LABELS, PDF_LIMIT_TEXT, postGuide, refreshToken, startGuideUpload } from '../lib/guideDropper';
 import './PdfDropper.css';
 
 // PDF DROPPER (owner, 2026-12-25): the Test tab section where the owner and
-// his dad publish a PDF guide to a city. Only rendered inside the Test tab
+// his dad publish a PDF guide to a city, or to Global/World when it is not
+// for one city (2026-12-26; it then lands on the Guides Global/World tab). Only rendered inside the Test tab
 // (OnboardingLab, behind TestTabGuard); the server checks the account again
 // on every call (api/_lib/guideDropper.js). The flow:
 //   1. Drop a PDF or "Choose a PDF" (on iPhone that opens Files). Not a PDF
@@ -23,7 +25,7 @@ import './PdfDropper.css';
 // confirm step. Docs: docs/guides.md.
 
 const CITIES = [...PICKABLE_REGIONS].sort((a, b) => a.name.localeCompare(b.name));
-const cityName = (id) => getRegion(id)?.name || id;
+const cityName = (id) => (isGlobalGuideId(id) ? GLOBAL_GUIDE_NAME : getRegion(id)?.name || id);
 const titleOk = (t) => {
   const n = String(t || '').replace(/\s+/g, ' ').trim().length;
   return n >= 3 && n <= 80;
@@ -235,7 +237,7 @@ export default function PdfDropper() {
       <h1 id={`${ids.live}-h`} className="pdfd-title">
         PDF DROPPER
       </h1>
-      <p className="pdfd-sub">Publish a PDF guide to a city. It shows in Guides and Mapr reads it.</p>
+      <p className="pdfd-sub">Publish a PDF guide to a city, or to Global/World. It shows in Guides and Mapr reads it.</p>
 
       <input
         ref={inputRef}
@@ -347,7 +349,7 @@ export default function PdfDropper() {
           }}
         >
           <label className="pdfd-label" htmlFor={ids.city}>
-            City
+            City or Global/World
           </label>
           {!form.cityId && analysis.question && <p className="pdfd-mapr">{analysis.question}</p>}
           {analysis.cityId && analysis.cityReason && !replace && <p className="pdfd-meta">Mapr: {analysis.cityReason}</p>}
@@ -359,7 +361,8 @@ export default function PdfDropper() {
             disabled={step === 'publishing'}
             required
           >
-            <option value="">Choose a city</option>
+            <option value="">Choose a city or Global/World</option>
+            <option value={GLOBAL_GUIDE_ID}>{GLOBAL_GUIDE_NAME}</option>
             {CITIES.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
