@@ -129,6 +129,17 @@ describe('PdfDropper', () => {
     expect(button('Publish').disabled).toBe(false);
   });
 
+  it('Global/World is a publish choice, and a guide published there says so', async () => {
+    await render();
+    await toPreview();
+    expect([...$('select').options].map((o) => o.textContent)).toContain('Global/World');
+    await select($('select'), 'global-world');
+    await click(button('Publish'));
+    await flush();
+    expect(h.posts[1][1]).toMatchObject({ cityId: 'global-world' });
+    expect(container.textContent).toContain('Published Miami City Guide under Global/World.');
+  });
+
   it('a duplicate shows a warning and the only way on is an explicit Publish anyway', async () => {
     h.answers['guide-analyze'].body = { ...h.answers['guide-analyze'].body, duplicates: [{ guideId: 'g_old', cityId: 'miami', title: 'Miami City Guide', reason: 'same-title' }] };
     await render();

@@ -100,18 +100,41 @@ describe('useCityGuides', () => {
     );
     expect(merged.map((g) => g.regionId)).toEqual(['park-city']);
     expect(merged[0].items.map((i) => i.title)).toEqual(['Ski Guide', 'city   guide']);
+    const withGlobal = mergeCityGuides([{ guideId: 'g_w', cityId: 'global-world', title: 'World Guide', url: 'https://x/w.pdf' }], { nameOf });
+    expect(withGlobal.map((g) => [g.regionId, g.name])).toEqual([
+      ['park-city', 'Park City'],
+      ['global-world', 'Global/World'],
+    ]);
   });
 });
 
 describe('GuidesHome', () => {
-  it('a newly published guide shows under its city, which appears in Guides for the first time', async () => {
+  it('a newly published guide shows under its city, chosen from the Cities dropdown', async () => {
     await render(<GuidesHome />);
     expect(container.textContent).not.toContain('Miami guides');
     await emit({ g_1: MIAMI });
+    // Cities opens on the first city with guides (Park City); Miami is now
+    // in the dropdown, and picking it shows its guide below.
+    expect(container.querySelector('[aria-label="Park City guides"]')).toBeTruthy();
+    const select = container.querySelector('select');
+    await act(async () => {
+      select.value = 'miami';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
     const section = container.querySelector('[aria-label="Miami guides"]');
     expect(section).toBeTruthy();
     expect(section.querySelector('button').getAttribute('aria-label')).toBe('Download the Miami Miami City Guide, PDF');
     expect(section.textContent).toContain('Download Miami City Guide');
-    expect(container.querySelector('[aria-label="Park City guides"]')).toBeTruthy();
+  });
+
+  it('a guide published to Global/World lands on the Global/World tab, not under a city', async () => {
+    await render(<GuidesHome />);
+    await emit({ g_9: { ...MIAMI, cityId: 'global-world', title: 'World Guide', url: 'https://x/world.pdf' } });
+    expect(container.textContent).not.toContain('World Guide');
+    const globalTab = [...container.querySelectorAll('[role="tab"]')].find((t) => t.textContent === 'Global/World');
+    await act(async () => globalTab.click());
+    const section = container.querySelector('[aria-label="Global/World guides"]');
+    expect(section).toBeTruthy();
+    expect(section.textContent).toContain('Download World Guide');
   });
 });

@@ -1,8 +1,12 @@
-/* "Guides" on the Itinerary tab (GuidesHome.jsx; owner, 2026-12-25). A
-   section on the page like "Test your knowledge" under it (QuizHub.css):
-   the section heading (20 / 26, 700), the meta line, a surface search pill,
-   then each city's guides as the trip's own buttons (CityGuides.css). No
-   gold: the screen's main action isn't this (docs/design-language.md 3). */
+/* "Guides" on the Itinerary tab (GuidesHome.jsx; owner, 2026-12-25,
+   format 2026-12-26). A section on the page like "Test your knowledge"
+   under it (QuizHub.css): the section heading (20 / 26, 700), the meta
+   line, a surface search pill with its city suggestions under it, the
+   "Global/World" | "Cities" switch (the app's segmented control,
+   .tabs.nl-seg, section 10, the same one QuizHub uses), in Cities a city
+   dropdown pill, then the chosen guides as the trip's own buttons
+   (CityGuides.css). The --nl tokens carry light and dark. No gold: the
+   screen's main action isn't this (docs/design-language.md 3). */
 .guides-home {
   margin: 28px 0 0;
   text-align: left;
@@ -27,12 +31,17 @@
   color: var(--nl-text, #0a0a0a);
 }
 
+.guides-home-search-wrap {
+  position: relative;
+  margin: 0 0 12px;
+}
+
 .guides-home-search {
   display: block;
   box-sizing: border-box;
   width: 100%;
   min-height: 44px;
-  margin: 0 0 12px;
+  margin: 0;
   padding: 0 16px;
   border: 0;
   border-radius: 999px;
@@ -64,4 +73,117 @@
 /* "Test your knowledge" brings its own 28 above it (section 5). */
 .guides-home .city-guides:last-child {
   margin-bottom: 0;
+}
+
+/* City suggestions as the player types: rows under the search pill, divided
+   by hairlines like QuizHub's rows, the name (16 / 22, 600) over where it
+   is (13 / 18), at least 44 pt tall. On the page color so the list reads
+   over the switch below it in both themes. */
+.guides-home-suggestions {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  margin: 0;
+  padding: 4px 16px;
+  list-style: none;
+  border: 1px solid var(--nl-line, #ebebeb);
+  border-radius: 14px;
+  background: var(--nl-bg, #ffffff);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.guides-home-suggestions li + li {
+  border-top: 1px solid var(--nl-line, #ebebeb);
+}
+
+.guides-home-suggestion {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--nl-text, #0a0a0a);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 200ms ease;
+}
+
+.guides-home-suggestion:active {
+  opacity: 0.6;
+  transition-duration: 90ms;
+}
+
+.guides-home-suggestion:focus-visible {
+  outline: 2px solid var(--nl-text, #0a0a0a);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+.guides-home-suggestion-name {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  overflow-wrap: break-word;
+}
+
+.guides-home-suggestion-where {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+}
+
+/* "Global/World" | "Cities": the app's segmented control (.tabs.nl-seg,
+   section 10), under the search, like QuizHub's switch. */
+.guides-home-seg {
+  margin: 0 0 12px;
+}
+
+/* The Cities dropdown: the section label (11 / 14, 600, uppercase) over a
+   surface pill like the search, 44 pt tall so the native picker is an easy
+   tap (a select has no ::after hit area, section 5). */
+.guides-home-city-label {
+  display: block;
+  margin: 0 0 8px;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--nl-text, #0a0a0a);
+}
+
+.guides-home-city-select {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  margin: 0 0 16px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--nl-surface, #f5f5f5);
+  color: var(--nl-text, #0a0a0a);
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.guides-home-city-select:focus-visible {
+  outline: 2px solid var(--nl-text, #0a0a0a);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guides-home-suggestion {
+    transition: none;
+  }
 }

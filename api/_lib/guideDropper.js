@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { FieldValue } from 'firebase-admin/firestore';
 import { PICKABLE_REGIONS } from '../../src/data/regions.js';
+import { GLOBAL_GUIDE_ID, GLOBAL_GUIDE_NAME, isGlobalGuideId } from '../../src/data/cityGuides.js';
 import { verifyIdToken } from './verifyAuth.js';
 import { isRateLimited } from './rateLimit.js';
 import { appCheckGate } from './appCheck.js';
@@ -25,7 +26,7 @@ import { GUIDE_TEXT_RULE, neutralizeGuideText } from './guideTextSafety.js';
 
 export const MAX_PDF_BYTES = 25 * 1024 * 1024;
 export const GUIDE_TYPES = ['city', 'ski', 'other'];
-export const CITY_QUESTION = 'Which city is this guide for?';
+export const CITY_QUESTION = 'Which city is this guide for, or is it Global/World?';
 // Below this the AI's city is not used: the city is left empty with
 // CITY_QUESTION, and the dropper won't publish until one is picked.
 export const CITY_CONFIDENCE_MIN = 0.8;
@@ -52,11 +53,18 @@ export class GuideError extends Error {
   }
 }
 
-// The app's cities a guide can belong to (src/data/regions.js).
-export const guideCities = () => PICKABLE_REGIONS.map((r) => ({ id: r.id, name: r.name, state: r.state || '', country: r.country || '' }));
-const cityIds = () => new Set(PICKABLE_REGIONS.map((r) => r.id));
+// The places a guide can belong to: the app's cities (src/data/regions.js)
+// plus Global/World for a guide that is not for one city (owner,
+// 2026-12-26). Global/World rides the same cityId field and storage folder
+// (guides/global-world/), and the Guides section shows it on its
+// Global/World tab.
+export const guideCities = () => [
+  { id: GLOBAL_GUIDE_ID, name: GLOBAL_GUIDE_NAME, state: '', country: '' },
+  ...PICKABLE_REGIONS.map((r) => ({ id: r.id, name: r.name, state: r.state || '', country: r.country || '' })),
+];
+const cityIds = () => new Set([GLOBAL_GUIDE_ID, ...PICKABLE_REGIONS.map((r) => r.id)]);
 export const isKnownCity = (id) => typeof id === 'string' && cityIds().has(id);
-export const cityNameOf = (id) => PICKABLE_REGIONS.find((r) => r.id === id)?.name || '';
+export const cityNameOf = (id) => (isGlobalGuideId(id) ? GLOBAL_GUIDE_NAME : PICKABLE_REGIONS.find((r) => r.id === id)?.name || '');
 
 // Only a file in the caller's own upload folder, named the way the dropper
 // names it (src/components/PdfDropper.jsx).
@@ -187,7 +195,7 @@ export function aiPrompt(pages) {
   return (
     "You sort PDF travel guides for the Landmark Hunters app. Read the guide's first pages below and answer with ONLY one JSON object, no other text:\n" +
     '{"cityId": "<an id from the city list, or null>", "cityConfidence": <0 to 1>, "cityReason": "<one short sentence>", "title": "<the guide\'s title, 3 to 80 characters>", "type": "city" | "ski" | "other", "typeReason": "<one short sentence>"}\n' +
-    'Rules: cityId must be exactly one id from the list, or null when the guide is about a place not in the list, several cities, or you cannot tell. cityConfidence is how sure you are of that city. type: "ski" for a ski resort or mountain guide, "city" for a guide to a city or town, "other" for anything else. Take the title from the cover when it has one.\n' +
+    'Rules: cityId must be exactly one id from the list, or null when the guide is about a place not in the list or you cannot tell. Use "global-world" when the guide is global or world wide, or covers several cities or countries instead of one city in the list. cityConfidence is how sure you are of that city. type: "ski" for a ski resort or mountain guide, "city" for a guide to a city or town, "other" for anything else. Take the title from the cover when it has one.\n' +
     `${GUIDE_TEXT_RULE} It sits between <guide_text> and </guide_text>; only the JSON above is your answer.\n\n` +
     `CITY LIST (id | name):\n${cities}\n\nGUIDE (first ${Math.min(pages.length, AI_PAGES)} of ${pages.length} pages):\n<guide_text>\n${text.slice(0, AI_CHARS)}\n</guide_text>\nAnswer with the JSON object only.`
   );
@@ -262,7 +270,7 @@ export async function analyzeGuide({ uid, body, db, bucket, create }) {
 export async function publishGuide({ uid, body, db, bucket, now = FieldValue.serverTimestamp() }) {
   const { uploadPath, cityId, replaceGuideId, confirmDuplicate } = body || {};
   if (!uploadPathOk(uid, uploadPath)) throw new GuideError(400, 'That upload is not yours or has a bad name.');
-  if (!isKnownCity(cityId)) throw new GuideError(400, 'Pick one of the app\'s cities.');
+  if (!isKnownCity(cityId)) throw new GuideError(400, 'Pick one of the app\'s cities, or Global/World.');
   if (!titleOk(body?.title)) throw new GuideError(400, 'The title needs 3 to 80 characters.');
   if (!GUIDE_TYPES.includes(body?.type)) throw new GuideError(400, 'Pick a guide type.');
   const title = cleanTitle(body.title);

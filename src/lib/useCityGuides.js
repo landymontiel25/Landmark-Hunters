@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { mergeCityGuides } from '../data/cityGuides';
+import { GLOBAL_GUIDE_NAME, isGlobalGuideId, mergeCityGuides } from '../data/cityGuides';
 import { getRegion } from '../data/regions';
 import { useLiveCityGuides } from './liveCityGuides';
 
@@ -13,7 +13,7 @@ import { useLiveCityGuides } from './liveCityGuides';
 //   all: [{ regionId, name, items: [{ title, url, guideId?, fileName? }] }], cities with a guide.
 //   guidesFor(regionId): that city's guides ([] when it has none).
 //   cityName(regionId): the city's name as its guides call it ('' when none).
-const nameOf = (id) => getRegion(id)?.name || '';
+const nameOf = (id) => (isGlobalGuideId(id) ? GLOBAL_GUIDE_NAME : getRegion(id)?.name || '');
 
 export function useCityGuides() {
   const live = useLiveCityGuides();
