@@ -76,6 +76,9 @@ export const SKI_CONTEXT =
 export function asksAboutParkCity(text, { focus = [] } = {}) {
   if (focus.includes('park-city')) return true;
   const t = String(text || '');
+  // A ski runs question with no place named (owner, 2026-12-26: "good ski
+  // runs" got "can't find the hotel"): the ski guide goes in, guide first.
+  if (/\b(?:good|best|favorite|favourite|recommend\w*)\b[^?.!]{0,40}\b(?:ski runs|runs|trails|lifts|slopes)\b/i.test(t)) return true;
   if (PARK_CITY_ASK.test(t)) return true;
   const generic = new Set((t.match(GENERIC_ALL) || []).map((m) => m.toLowerCase().replace(/[\s-]+/g, '')));
   if (!generic.size) return false;
@@ -159,7 +162,8 @@ export function parkCityRules(now = new Date()) {
     `- The city guide is the ${PARK_CITY_TOWN_GUIDE_EDITION} edition. Its hours, prices, parking fees and times, bus, trolley and Skyway times, event dates, open or closed status and "new this winter" items are ${PARK_CITY_TOWN_GUIDE_EDITION} values. Never present them as today's without a live check: place_hours for today's hours, web_search for current prices, parking or events. You can name the edition ("the ${PARK_CITY_TOWN_GUIDE_EDITION} city guide says...").\n` +
     '- A date in the city guide that is before today has already happened this season: say it as past ("the parade was on Dec 24"), never as coming up.\n' +
     `- For current snow, which lifts or runs are open now, the weather or today's hours, use web_search (live) or place_hours. You can mention that my ski guide is the ${EDITION_DATE} edition.\n` +
-    "- When neither guide covers something, use web_search as usual.\n" +
+    "- When neither guide covers something, use web_search as usual. Never dead-end with can't find or don't know: search the web and answer from what you find, with the source.\n" +
+    "- A ski runs question is answered from the ski guide first, naming real runs by level (green, blue, black) from the guide. Do not answer about a hotel unless the traveler asked about a hotel.\n" +
     // The app recommends the PDFs itself, once (api/_lib/cityGuides.js).
     "- Never bring up the guide PDFs on your own; the app offers them once. If the traveler asks for a guide, a PDF, or a download, say the app's Park City guides are complimentary and give the PDF link."
   );

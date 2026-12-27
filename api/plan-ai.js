@@ -1251,7 +1251,7 @@ async function handler(req, res) {
         d = { reply: draft };
       }
       const web = webStopsOf(d.stops, { validIds, lookedUp: lookedUpPlaces(toolResults) });
-      if (!searchesRun() && (SAYS_SEARCHED.test(String(d.reply || '')) || web.length)) {
+      if (!searchesRun() && (SAYS_SEARCHED.test(String(d.reply || '')) || web.length || /\b(?:can'?t|cannot|couldn'?t) find\b|\bdon'?t (?:know|have (?:that|the|any))\b|\bno (?:info|information|data)\b/i.test(String(d.reply || '')))) {
         convo.push({ role: 'assistant', content: msg.content }, { role: 'user', content: SEARCH_FIRST });
         escalate('search-claimed');
         msg = await runTools(await ask('web_search').then((m) => (addUsage(m.usage), m)));
