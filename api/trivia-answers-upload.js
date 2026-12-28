@@ -12,9 +12,9 @@ import { triviaAnswerProblems } from '../src/lib/trivia.js';
 // SHA-256 hash is below (the token itself is never in the repo), one city
 // only, answers validated against the public questions, expires
 // 2026-12-28. Remove this route once the upload is confirmed.
-const TOKEN_SHA256 = 'c8f7b78ef1ff007da0ccd2a311595fe531ad696d5934279a3a0648c34aa46885';
+const TOKEN_SHA256 = '4925e498d94e4d35ed0d60b6d489b25546791b1ca52a1cea43c2d2db070e71fd';
 const CITY_ID = 'park-city-categories';
-const EXPIRES_AT = Date.parse('2026-12-28T12:00:00Z');
+const EXPIRES_AT = Date.parse('2026-12-29T12:00:00Z');
 const FAILURES = { limit: 20, windowMs: 10 * 60 * 1000 };
 
 function secretOk(header) {
