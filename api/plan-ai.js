@@ -975,8 +975,8 @@ async function handler(req, res) {
       for (const id of ranking?.ids || []) validIds.add(id);
     }
 
-    const provider = maprProvider();
-    const client = provider === 'spark'
+    let provider = maprProvider();
+    let client = provider === 'spark'
       ? new Anthropic({ baseURL: 'https://api.meta.ai', authToken: process.env.MODEL_API_KEY, timeout: AI_LONG_TIMEOUT_MS, maxRetries: 0 })
       : new Anthropic({ timeout: AI_LONG_TIMEOUT_MS, maxRetries: 0 });
 
@@ -1107,9 +1107,29 @@ async function handler(req, res) {
     };
     const ask = (force) => createMessage(force).then(record, (e) => {
       // A forced web_search the API won't take: ask again without forcing.
-      if (force === 'web_search') return createMessage(null).then(record);
+      if (force === 'web_search' && provider !== 'spark') return createMessage(null).then(record);
       throw e;
     });
+    // Spark failed (owner, 2026-12-28: "AI request failed" in Park City):
+    // the traveler still gets an answer, from Claude, in the same reply.
+    // Spark-only blocks (thinking, server search) come out of the replayed
+    // conversation first, since Claude may not accept Meta's shapes.
+    const fallBackToClaude = (err) => {
+      console.warn('mapr spark failed, falling back to claude:', err?.status || '', String(err?.error?.message || err?.message || err).slice(0, 300));
+      provider = 'claude';
+      client = new Anthropic({ timeout: AI_LONG_TIMEOUT_MS, maxRetries: 0 });
+      model = PLAN_AI_MODEL;
+      timing.model = 'spark-fallback';
+      timing.steps.push('retry:spark-fallback');
+      for (let i = 0; i < convo.length; i++) {
+        const m = convo[i];
+        if (!Array.isArray(m.content)) continue;
+        const kept = m.content
+          .filter((b) => ['text', 'image', 'tool_use', 'tool_result'].includes(b.type))
+          .map((b) => (b.type === 'text' ? { type: 'text', text: b.text } : b));
+        convo[i] = { role: m.role, content: kept.length ? kept : [{ type: 'text', text: '(searched the web)' }] };
+      }
+    };
     const createMessage = (force) => {
       if (!timing.prepMs) timing.prepMs = Date.now() - t0;
       const started = Date.now();
@@ -1118,12 +1138,33 @@ async function handler(req, res) {
         timing.calls++;
       });
     };
-    const rawCreate = (force) => client.messages.create({
+    const rawCreate = async (force) => {
+      try {
+        return await sendCreate(force);
+      } catch (err) {
+        if (provider !== 'spark') throw err;
+        fallBackToClaude(err);
+        return sendCreate(force);
+      }
+    };
+    const sendCreate = (force) => {
+      const spark = provider === 'spark';
+      const allTools = [spark ? { type: 'web_search' } : { type: 'web_search_20250305', name: 'web_search', max_uses: 3 }, ROUTE_TOOL, HOURS_TOOL, ORDER_TOOL];
+      // Meta's Messages API (dev.meta.ai/docs/protocols/messages): the
+      // web_search tool takes no name field, and a named tool_choice
+      // ({type:'tool'}) returns HTTP 400, only auto/any/none. Forcing one
+      // lookup on Spark means offering only that tool with tool_choice any.
+      const tools = spark && force ? allTools.filter((t) => (force === 'web_search' ? t.type === 'web_search' : t.name === force)) : allTools;
+      return client.messages.create({
       model,
-      max_tokens: 1600,
+      // Spark always reasons and reasoning counts against max_tokens, so
+      // it gets more room plus low effort; Claude keeps the tight cap.
+      max_tokens: spark ? 4096 : 1600,
+      ...(spark ? { output_config: { effort: 'low' } } : {}),
       // No thinking: a chat reply should come fast, and a forced tool call
-      // (route, hours, search) can't run with thinking on.
-      ...(model === PLAN_AI_MODEL ? { thinking: { type: 'disabled' } } : {}),
+      // (route, hours, search) can't run with thinking on. Never sent to
+      // Spark: Meta returns HTTP 400 for thinking disabled.
+      ...(!spark && model === PLAN_AI_MODEL ? { thinking: { type: 'disabled' } } : {}),
       system: [
         // The instructions are the same for everyone: cached on their own.
         { type: 'text', text: INSTRUCTIONS, cache_control: { type: 'ephemeral' } },
@@ -1159,11 +1200,12 @@ async function handler(req, res) {
       // genuinely needs several searches isn't cut off. The client shows a
       // running cost total instead, so the trade-off stays visible.
       // max_uses caps per-reply search spend (each search is billed).
-      tools: [provider === 'spark' ? { type: 'web_search', name: 'web_search' } : { type: 'web_search_20250305', name: 'web_search', max_uses: 3 }, ROUTE_TOOL, HOURS_TOOL, ORDER_TOOL],
+      tools,
       // A distance/time question: the first round must look the route up.
-      ...(force ? { tool_choice: { type: 'tool', name: force } } : {}),
+      ...(force ? { tool_choice: spark ? { type: 'any' } : { type: 'tool', name: force } } : {}),
       messages: convo,
-    });
+      });
+    };
 
     // Runs the tools the reply asked for and asks again, until it answers.
     const runTools = async (first) => {
