@@ -216,24 +216,38 @@ describe('LandmarkSelection renders the real Villanova catalog (some entries shi
     expect(pager().textContent).toMatch(/Page 1 of \d+/);
   }, 60000);
 
-  it('the check-in arrow button cycles: off, up (not checked in first), down (checked in first)', async () => {
+  it('Checked in is a filter: only places actually checked into show', async () => {
     const el = await renderIt({}, { 'corr-hall-arch': true });
     const btn = () => [...el.querySelectorAll('.tabs .tab-btn')].find((b) => b.textContent.includes('Checked in'));
-    const first = () => el.querySelector('.landmark-row')?.textContent || '';
     const click = async () => {
       await act(async () => {
         btn().click();
       });
     };
-    expect(btn().textContent.trim()).toBe('Checked in');
+    expect(el.querySelectorAll('.landmark-row').length).toBe(25);
     await click();
-    expect(btn().textContent).toContain('\u{2191}');
-    expect(first()).not.toContain('Corr Hall Arch');
+    expect(btn().getAttribute('aria-pressed')).toBe('true');
+    const rows = el.querySelectorAll('.landmark-row');
+    expect(rows.length).toBe(1);
+    expect(rows[0].textContent).toContain('Corr Hall Arch');
     await click();
-    expect(btn().textContent).toContain('\u{2193}');
-    expect(first()).toContain('Corr Hall Arch');
-    await click();
-    expect(btn().textContent.trim()).toBe('Checked in');
+    expect(btn().getAttribute('aria-pressed')).toBe('false');
+    expect(el.querySelectorAll('.landmark-row').length).toBe(25);
+  }, 40000);
+
+  it('Checked in with no check-ins shows an empty state, not every place', async () => {
+    const el = await renderIt({}, {});
+    const btn = [...el.querySelectorAll('.tabs .tab-btn')].find((b) => b.textContent.includes('Checked in'));
+    await act(async () => {
+      btn.click();
+    });
+    expect(el.querySelectorAll('.landmark-row').length).toBe(0);
+    expect(el.textContent).toContain("You haven't checked into any places here yet.");
+    // Leave the persisted filter off for the tests after this one.
+    await act(async () => {
+      btn.click();
+    });
+    expect(el.querySelectorAll('.landmark-row').length).toBe(25);
   }, 40000);
 
   it('shows no Plan your visit bar until a landmark is picked', async () => {

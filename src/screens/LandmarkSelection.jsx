@@ -614,9 +614,13 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
   // app is open (session state); Play and the Popular Landmarks chip on
   // Create New Trip open the tab on Popular too (landmarksSort.js).
   const [savedSort, setSortBy] = useSessionState(LANDMARKS_SORT_KEY, TOP_LANDMARKS_SORT);
-  // Up arrow: not-checked-in first. Down arrow: checked-in first. null: neither.
-  const [savedCheckInOrder, setCheckInOrder] = usePersistentState('landmarks.checkInOrder', null, { isEmpty: NEVER_EMPTY });
-  const checkInOrder = savedCheckInOrder === 'up' || savedCheckInOrder === 'down' ? savedCheckInOrder : null;
+  // Checked in is a filter, not a sort (owner, 2026-12-28: he had checked
+  // into nothing in Park City and pressing it still showed every place,
+  // because it only reordered them). On: only places in claimedMap, the
+  // user's own check-in record. New key, so an old saved sort order does
+  // not turn the filter on by itself.
+  const [savedCheckedInOnly, setCheckedInOnly] = usePersistentState('landmarks.checkedInOnly', false, { isEmpty: NEVER_EMPTY });
+  const checkedInOnly = savedCheckedInOnly === true;
   const sortBy = forMeLab ? 'forMe' : savedSort === 'nearMe' || savedSort === 'rated' ? savedSort : savedSort === 'forMe' && SHOW_FOR_ME_SORT ? 'forMe' : null;
   // Landmarks | Neighborhoods at the top of the tab; Landmarks by default.
   const [subtab, setSubtab] = useState('landmarks');
@@ -690,6 +694,7 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
 
   // Everything but the search box: city and category filters.
   const passesFilters = (l) => {
+    if (checkedInOnly && !claimedMap[l.id]) return false;
     if (!inScope(l, scope) || (drawnShape && !inArea(l.lat, l.lng, drawnShape))) return false;
     if (activeCategories.length && !activeCategories.some((key) => landmarkMatchesCategory(l, key))) return false;
     if (foundOnly && hasFound && !isFound(l)) return false;
@@ -700,6 +705,7 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
   const filteredLandmarks = useMemo(() => {
     const term = search.trim().toLowerCase();
     return [...editedLandmarks, ...normalizedCustomLandmarks].filter((l) => {
+      if (checkedInOnly && !claimedMap[l.id]) return false;
       if (!inScope(l, scope) || (drawnShape && !inArea(l.lat, l.lng, drawnShape))) return false;
       if (activeCategories.length && !activeCategories.some((key) => landmarkMatchesCategory(l, key))) return false;
       if (foundOnly && hasFound && !isFound(l)) return false;
@@ -715,7 +721,7 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
       return true;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editedLandmarks, normalizedCustomLandmarks, scope, drawnShape, activeCategories, foundOnly, hasFound, isFound, search]);
+  }, [editedLandmarks, normalizedCustomLandmarks, scope, drawnShape, activeCategories, foundOnly, hasFound, isFound, search, checkedInOnly, claimedMap]);
 
   // Popular ranks by Google's review count (src/lib/useTopRatings.js; signed
   // in only). They preload while Near Me is showing (owner, 2026-12-26), so
@@ -814,22 +820,15 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
     return topLandmarksOrder(filtered, topGoogle);
   }, [filteredLandmarks, myProfile, myReviews, maprModels, user, trip.savedInterests, search, sortBy, coords, ratings, topGoogle]);
 
-  // Checked in vs not: an up arrow puts the places you haven't checked into
-  // first, a down arrow puts the checked-in ones first, no arrow leaves the
-  // sort above alone. Stable, so each group keeps that order. A search term
-  // keeps its best-match order.
-  const baseLandmarks = useMemo(() => {
-    if (!checkInOrder || search.trim()) return sortedLandmarks;
-    const done = (l) => (claimedMap[l.id] ? 1 : 0);
-    const dir = checkInOrder === 'up' ? 1 : -1;
-    return [...sortedLandmarks].sort((a, b) => (done(a) - done(b)) * dir);
-  }, [sortedLandmarks, checkInOrder, claimedMap, search]);
+  // The Checked in filter already ran in filteredLandmarks above, so the
+  // sorted list is the list. Nothing here re-adds unchecked places.
+  const baseLandmarks = sortedLandmarks;
 
   // Each sort keeps its own order (owner, 2026-12-15, replacing 2026-11-11's
   // "every sort by review count"): Near Me is nearest first and no sort is A
   // to Z, so neither is reordered by reviews any more. Only For Me (the Test
   // tab's copy) still puts its first TOP_RANK_MAX (50) places in review-count
-  // order within their checked-in group; the rest follow in its own order.
+  // order; the rest follow in its own order.
   // A search keeps its best-match order.
   const reviewSortWanted = sortBy === 'forMe' && !!user && !search.trim() && RATINGS_FLAGS.cardLine;
   const reviewWindow = useMemo(() => baseLandmarks.filter((l) => l && l.id && (l.regionId || l.region)).slice(0, TOP_RANK_MAX), [baseLandmarks]);
@@ -837,10 +836,9 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
   const landmarks = useMemo(() => {
     if (!reviewSortWanted || !reviewTop.ready || reviewWindow.length < 2) return baseLandmarks;
     const inWindow = new Set(reviewWindow);
-    const done = (l) => (checkInOrder ? (claimedMap[l.id] ? 1 : 0) * (checkInOrder === 'up' ? 1 : -1) : 0);
-    const ordered = reorderByReviews(reviewWindow, reviewTop.google, done);
+    const ordered = reorderByReviews(reviewWindow, reviewTop.google, () => 0);
     return [...ordered, ...baseLandmarks.filter((l) => !inWindow.has(l))];
-  }, [baseLandmarks, reviewWindow, reviewTop.ready, reviewTop.google, reviewSortWanted, checkInOrder, claimedMap]);
+  }, [baseLandmarks, reviewWindow, reviewTop.ready, reviewTop.google, reviewSortWanted]);
 
   // Row callbacks keep one identity for the life of the screen so the memoized
   // rows (867 of them) skip re-rendering when something unrelated changes.
@@ -902,7 +900,7 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
     return [...landmarks, ...(smartLandmarks.length ? [SMART_DIVIDER, ...smartLandmarks] : [])];
   }, [landmarks, smartLandmarks, nearMeSearch, coords, sortBy, search, activeCategories, showRestaurants, showMalls]);
   // Page 1 again whenever the search, sort, city or category changes.
-  const pageKey = [sortBy, search, scopeKey, activeCategories.join(','), checkInOrder, foundOnly, !!drawnShape].join('|');
+  const pageKey = [sortBy, search, scopeKey, activeCategories.join(','), checkedInOnly, foundOnly, !!drawnShape].join('|');
   const [page, setPage] = useState(Math.max(0, Number(returned?.page) || 0));
   const [seenPageKey, setSeenPageKey] = useState(pageKey);
   if (seenPageKey !== pageKey) {
@@ -1267,19 +1265,16 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
         ))}
         <button
           type="button"
-          className={`tab-btn ${checkInOrder ? 'active' : ''}`}
-          aria-pressed={!!checkInOrder}
+          className={`tab-btn ${checkedInOnly ? 'active' : ''}`}
+          aria-pressed={checkedInOnly}
           aria-label={
-            checkInOrder === 'up'
-              ? 'Checked in order: places you have not checked into first. Tap for checked-in places first.'
-              : checkInOrder === 'down'
-                ? 'Checked in order: checked-in places first. Tap to turn off.'
-                : 'Checked in order: off. Tap to put places you have not checked into first.'
+            checkedInOnly
+              ? 'Checked in filter on: showing only places you have checked into. Tap to show every place.'
+              : 'Checked in filter off. Tap to show only places you have checked into.'
           }
-          onClick={() => setCheckInOrder((cur) => (cur === 'up' ? 'down' : cur === 'down' ? null : 'up'))}
+          onClick={() => setCheckedInOnly((cur) => cur !== true)}
         >
           Checked in
-          {checkInOrder === 'up' ? ' \u{2191}' : checkInOrder === 'down' ? ' \u{2193}' : ''}
         </button>
       </div>
       {sortBy === 'nearMe' && !coords && (
@@ -1315,7 +1310,11 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
         )}
         {smart.loading && <SmartSearchLabel loading />}
         {landmarks.length === 0 && !smart.loading && smartLandmarks.length === 0 && (
-          <p className="empty-state">No landmarks match these filters.</p>
+          <p className="empty-state">
+            {checkedInOnly
+              ? "You haven't checked into any places here yet."
+              : 'No landmarks match these filters.'}
+          </p>
         )}
       </div>
 
