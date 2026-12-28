@@ -52,7 +52,7 @@ const POINTS = [
 ];
 // Server-only secret (Vercel Cron, the admin dashboard); run model calls,
 // push or Firestore-wide jobs.
-const SECRET = ['admin-jobs', 'mapr-nightly', 'study-summary', 'trivia-answers-upload'];
+const SECRET = ['admin-jobs', 'mapr-nightly', 'study-summary'];
 // Signed-in reads and writes that cost neither money nor points.
 const ACCOUNT = [
   'account',
