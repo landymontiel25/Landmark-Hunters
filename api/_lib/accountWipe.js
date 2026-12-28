@@ -120,6 +120,15 @@ export async function wipeAccountData(db, uid, { bucket = null, tips = deleteMyT
     return checkins.length;
   });
 
+  await step('landmark_photos', async () => {
+    const saved = await docsWhere(db, 'user_landmark_photos', 'userId', '==', uid);
+    for (const d of saved) {
+      photoUrls.push(...(Array.isArray(d.data().photoURLs) ? d.data().photoURLs : []));
+      await db.recursiveDelete(d.ref);
+    }
+    return saved.length;
+  });
+
   // Streaks you're in: solo ones and dual ones (the pair's streak ends).
   await step('streaks', async () => {
     const streaks = await docsWhere(db, 'streaks', 'memberIds', 'array-contains', uid);

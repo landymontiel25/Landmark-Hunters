@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { useAuth } from './AuthContext';
 import { getUserReviewPhotos } from './reviews';
 import { getUserCheckins } from './leaderboard';
+import { getUserLandmarkPhotos } from './landmarkPhotos';
 
 // Loads the signed-in user's own check-in/review photos once, as
 // { [landmarkId]: [photoURL, ...] }, so every landmark thumbnail across the
@@ -30,9 +31,10 @@ export function MyPhotosProvider({ children }) {
       // Review photos plus any photos saved on the check-in itself (its own
       // gallery, plus the legacy single photoURL) -- check-in photos lead,
       // same order the check-ins gallery uses.
-      const [fromReviews, checkins] = await Promise.all([
+      const [fromReviews, checkins, saved] = await Promise.all([
         getUserReviewPhotos(user.uid),
         getUserCheckins(user.uid).catch(() => []),
+        getUserLandmarkPhotos(user.uid).catch(() => []),
       ]);
       const map = { ...fromReviews };
       for (const c of checkins) {
@@ -43,6 +45,12 @@ export function MyPhotosProvider({ children }) {
         if (c.photoURL && !checkinPhotos.includes(c.photoURL)) checkinPhotos.push(c.photoURL);
         const existing = map[c.landmarkId] || [];
         const fresh = checkinPhotos.filter((url) => !existing.includes(url));
+        if (fresh.length) map[c.landmarkId] = [...fresh, ...existing];
+      }
+      for (const c of saved) {
+        const photos = [...(c.photoURLs || [])].reverse();
+        const existing = map[c.landmarkId] || [];
+        const fresh = photos.filter((url) => !existing.includes(url));
         if (fresh.length) map[c.landmarkId] = [...fresh, ...existing];
       }
       if (req !== reqRef.current) return;

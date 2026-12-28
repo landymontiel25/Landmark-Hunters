@@ -240,6 +240,19 @@ service cloud.firestore {
         );
       allow delete: if false;
     }
+    // Personal landmark photos saved without checking in: owner only,
+    // no points, capped like the check-in gallery.
+    match /user_landmark_photos/{photoId} {
+      allow get: if request.auth != null && photoId.split('_')[0] == request.auth.uid;
+      allow list: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow create, update: if request.auth != null
+        && photoId == request.auth.uid + '_' + request.resource.data.landmarkId
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys().hasOnly(['userId', 'landmarkId', 'photoURLs', 'updatedAt'])
+        && request.resource.data.photoURLs is list
+        && request.resource.data.photoURLs.size() <= 9;
+      allow delete: if false;
+    }
     // The GPS fix behind a check-in's `presence` (api/verify-checkin.js).
     // Server only: not even the owner reads it.
     match /checkins/{checkinId}/proof/{docId} {

@@ -35,6 +35,7 @@ import {
   updateCheckinTimestamp,
   MAX_CHECKIN_PHOTOS,
 } from '../lib/leaderboard';
+import { getLandmarkPhotos, addLandmarkPhoto, removeLandmarkPhoto } from '../lib/landmarkPhotos';
 import { regionTimezone, tzAbbrev, toZonedInputValue, fromZonedInputValue } from '../lib/timezones';
 import RatingFlow from '../components/RatingFlow';
 import { RATING_QUEUED_MESSAGE, RATING_QUEUED_PHOTOS_MESSAGE, RATING_QUEUED_WITH_PHOTOS_MESSAGE } from '../lib/ratingQueue';
@@ -279,6 +280,7 @@ function LandmarkDetailBody() {
   // "My Photos" panel -- your own check-in gallery, addable/removable
   // anytime after checking in, independent of the star rating below.
   const [checkinPhotoBusy, setCheckinPhotoBusy] = useState(false);
+  const [savedPhotos, setSavedPhotos] = useState([]);
   const [checkinPhotoError, setCheckinPhotoError] = useState(null);
   // The photo whose upload just failed, kept so Try again doesn't make you
   // pick it all over again.
@@ -496,6 +498,14 @@ function LandmarkDetailBody() {
       cancelled = true;
     };
   }, [firebaseEnabled, user, landmark, checkedInHere, regionId, checkinTick]);
+
+  // Photos saved just to save them, no check-in needed (owner, 2026-12-28).
+  useEffect(() => {
+    if (!firebaseEnabled || !user || !landmark) return;
+    let cancelled = false;
+    getLandmarkPhotos(user.uid, landmark.id).then((urls) => { if (!cancelled) setSavedPhotos(urls || []); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [firebaseEnabled, user, landmark]);
 
   // quiet: a refresh after your own save/delete keeps the current list on
   // screen (and a failure there leaves it as-is) rather than flashing a
@@ -796,22 +806,26 @@ function LandmarkDetailBody() {
     }
   };
 
-  const checkinPhotos = myCheckin?.photoURLs || (myCheckin?.photoURL ? [myCheckin.photoURL] : []);
+  const checkinOnlyPhotos = myCheckin?.photoURLs || (myCheckin?.photoURL ? [myCheckin.photoURL] : []);
+  const checkinPhotos = [...checkinOnlyPhotos, ...savedPhotos.filter((u) => !checkinOnlyPhotos.includes(u))];
 
   const uploadCheckinPhoto = async (f) => {
     setCheckinPhotoBusy(true);
     setCheckinPhotoError(null);
     setFailedCheckinPhoto(null);
     try {
-      const url = await addCheckinPhoto(user.uid, checkinDocIdRef.current || landmark.id, f);
-      setMyCheckin((prev) => ({ ...prev, photoURLs: [...(prev?.photoURLs || []), url] }));
+      const url = checkedInHere
+        ? await addCheckinPhoto(user.uid, checkinDocIdRef.current || landmark.id, f)
+        : await addLandmarkPhoto(user.uid, landmark.id, f);
+      if (checkedInHere) setMyCheckin((prev) => ({ ...prev, photoURLs: [...(prev?.photoURLs || []), url] }));
+      else setSavedPhotos((prev) => (prev.includes(url) ? prev : [...prev, url]));
       setMyPhotos((prev) => (prev.includes(url) ? prev : [url, ...prev]));
       reloadMyPhotos().catch(() => {});
-      claimPhotoBonusAndTell(checkinDocIdRef.current || landmark.id, toast, { uid: user?.uid, landmark, onRetake: retakeBonusPhoto }).then(markPhotoBonusPaid);
+      if (checkedInHere) claimPhotoBonusAndTell(checkinDocIdRef.current || landmark.id, toast, { uid: user?.uid, landmark, onRetake: retakeBonusPhoto }).then(markPhotoBonusPaid);
     } catch (e) {
       // No connection (or a dropped one): the photo waits on this phone and
       // uploads on its own (photoQueue.js). A mistake to fix still says so.
-      if (!e?.userMessage && (await queueCheckinPhoto({ userId: user.uid, landmarkId: checkinDocIdRef.current || landmark.id, landmarkName: landmark.name, file: f }).catch(() => null))) {
+      if (checkedInHere && !e?.userMessage && (await queueCheckinPhoto({ userId: user.uid, landmarkId: checkinDocIdRef.current || landmark.id, landmarkName: landmark.name, file: f }).catch(() => null))) {
         setCheckinPhotoError(PHOTO_QUEUED_MESSAGE);
       } else {
         setCheckinPhotoError(friendlyError(e, "Couldn't upload that photo. Try again."));
@@ -852,7 +866,7 @@ function LandmarkDetailBody() {
   // Optimistic: the photo vanishes right away; put back (with Retry) if
   // the server refuses.
   const removeMyCheckinPhoto = (url) => {
-    const before = { myCheckin, myPhotos };
+    const before = { myCheckin, myPhotos, savedPhotos };
     setCheckinPhotoError(null);
     runOptimistic({
       apply: () => {
@@ -862,10 +876,12 @@ function LandmarkDetailBody() {
           photoURL: prev?.photoURL === url ? null : prev?.photoURL,
         }));
         setMyPhotos((prev) => prev.filter((u) => u !== url));
+        setSavedPhotos((prev) => prev.filter((u) => u !== url));
         if (lightboxSrc === url) setLightboxSrc(null);
       },
       commit: async () => {
-        await removeCheckinPhoto(user.uid, checkinDocIdRef.current || landmark.id, url);
+        if (before.savedPhotos.includes(url) && !checkinOnlyPhotos.includes(url)) await removeLandmarkPhoto(user.uid, landmark.id, url);
+        else await removeCheckinPhoto(user.uid, checkinDocIdRef.current || landmark.id, url);
         removeCommunityPhotoIfMine({ region: regionId, id: landmark.id, uid: user.uid, url }).then(() => {
           forgetPlacePhoto(landmark);
           setPhotoRev((n) => n + 1);
@@ -875,6 +891,7 @@ function LandmarkDetailBody() {
       rollback: () => {
         setMyCheckin(before.myCheckin);
         setMyPhotos(before.myPhotos);
+        setSavedPhotos(before.savedPhotos);
       },
       toast,
       errorMessage: "Couldn't remove that photo, so we put it back.",
@@ -1434,11 +1451,11 @@ function LandmarkDetailBody() {
 
 
 
-      {firebaseEnabled && user && checkedInHere && (
+      {firebaseEnabled && user && (
         <div className="card section" style={{ marginTop: 16 }}>
           <h3 style={{ marginTop: 0 }}>{'\u{1F4F8}'} My Photos</h3>
           <p className="screen-subtitle" style={{ marginTop: 0 }}>
-            Your own photos of this spot — add more anytime, remove any you don't want.
+            Take or add your own photos of this spot and save them here, no check-in needed.
           </p>
           {checkinPhotos.length > 0 && (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -1471,7 +1488,7 @@ function LandmarkDetailBody() {
           {checkinPhotos.length < MAX_CHECKIN_PHOTOS && (
             <div style={{ marginTop: checkinPhotos.length > 0 ? 12 : 0 }}>
               <button type="button" className="btn btn-ghost btn-sm" disabled={checkinPhotoBusy} onClick={addMyCheckinPhoto}>
-                {checkinPhotoBusy ? 'Working…' : photoButtonLabel(`\u{1F4F8} Add photo (${checkinPhotos.length}/${MAX_CHECKIN_PHOTOS})`, photoBonusOpen)}
+                {checkinPhotoBusy ? 'Working…' : photoButtonLabel(`\u{1F4F8} Take or add photo (${checkinPhotos.length}/${MAX_CHECKIN_PHOTOS})`, checkedInHere && photoBonusOpen)}
               </button>
             </div>
           )}
