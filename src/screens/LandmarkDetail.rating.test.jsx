@@ -264,7 +264,7 @@ describe('landmark page rating section', () => {
     try {
       const c = await mountPage('/landmarks/san-francisco/washington-square-park-sf');
       expect(c.textContent).toMatch(/Already rated/);
-      await click(btn(c, /Add photo \(0\/9\)/));
+      await click(btn(c, /Take or add photo \(0\/9\)/));
       await act(async () => {});
       expect(lb.addCheckinPhoto).toHaveBeenCalledWith('me', 'washington-square-park', expect.anything());
       await click(btn(c, /Remove my rating/));
