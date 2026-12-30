@@ -14,6 +14,7 @@ import { factsField } from './_lib/placeFacts.js';
 import { asksForDirections, directionsTarget, placesNamedIn, normName, nameKeys } from '../src/lib/placeMatch.js';
 import { PLAN_AI_MODEL, PLAN_AI_FAST_MODEL, MAPR_SPARK_MODEL, maprProvider } from './_lib/aiModels.js';
 import { logAiCall } from './_lib/aiCallLog.js';
+import { fallbackLine, maprProviderLine, noteSparkSuccess, recordSparkError, sparkClientOptions, sparkErrorFields } from './_lib/maprSpark.js';
 import { AI_PRICES, GOOGLE_TOOL_PRICES, MAPR_SPEND_BREAK, PRICE_PER_WEB_SEARCH, recordAiSpend, recordSpend, spendOverCached, spendWritten } from './_lib/spendCap.js';
 import { AI_LONG_TIMEOUT_MS, aiFailure } from './_lib/upstream.js';
 import { asksDistanceOrTime, asksHours, bestOrder, placeHours, routeBetween, routesFrom } from './_lib/routeLookup.js';
@@ -978,7 +979,7 @@ async function handler(req, res) {
 
     let provider = maprProvider();
     let client = provider === 'spark'
-      ? new Anthropic({ baseURL: 'https://api.meta.ai', authToken: process.env.MODEL_API_KEY, timeout: AI_LONG_TIMEOUT_MS, maxRetries: 0 })
+      ? new Anthropic({ ...sparkClientOptions(), timeout: AI_LONG_TIMEOUT_MS, maxRetries: 0 })
       : new Anthropic({ timeout: AI_LONG_TIMEOUT_MS, maxRetries: 0 });
 
     // Mapr's real distance/time lookup (api/_lib/routeLookup.js). A
@@ -1097,6 +1098,9 @@ async function handler(req, res) {
     const searchesRun = () => Math.max(searched.runs, usageTotal.server_tool_use?.web_search_requests || 0);
     // This message's model; a backstop's retry moves up to the stronger one.
     let model = provider === 'spark' ? MAPR_SPARK_MODEL : maprModelFor(lastText, { placeQuestion: !!placeQuestionTarget(lastText, ALL_LANDMARKS) });
+    // Which provider this reply runs on, one line per request (owner,
+    // 2026-12-29), never the key (api/_lib/maprSpark.js).
+    console.info(maprProviderLine({ provider, model }));
     timing.model = model === PLAN_AI_MODEL ? 'strong' : 'fast';
     timing.steps = [];
     const escalate = (why) => {
@@ -1115,8 +1119,13 @@ async function handler(req, res) {
     // the traveler still gets an answer, from Claude, in the same reply.
     // Spark-only blocks (thinking, server search) come out of the replayed
     // conversation first, since Claude may not accept Meta's shapes.
+    // Spark's failure is logged redacted and kept in diagnostics/mapr_spark
+    // for the Test tab's "Mapr provider" card, without waiting on the write.
     const fallBackToClaude = (err) => {
-      console.warn('mapr spark failed, falling back to claude:', err?.status || '', String(err?.error?.message || err?.message || err).slice(0, 300));
+      const { status, message } = sparkErrorFields(err);
+      console.warn('mapr spark failed, falling back to claude:', status || '', message);
+      console.info(fallbackLine(status));
+      recordSparkError(err, { model: MAPR_SPARK_MODEL });
       provider = 'claude';
       client = new Anthropic({ timeout: AI_LONG_TIMEOUT_MS, maxRetries: 0 });
       model = PLAN_AI_MODEL;
@@ -1141,7 +1150,10 @@ async function handler(req, res) {
     };
     const rawCreate = async (force) => {
       try {
-        return await sendCreate(force);
+        const out = await sendCreate(force);
+        // Last good Spark reply: at most one write per 10 minutes per instance.
+        if (provider === 'spark') noteSparkSuccess({ model: MAPR_SPARK_MODEL });
+        return out;
       } catch (err) {
         if (provider !== 'spark') throw err;
         fallBackToClaude(err);

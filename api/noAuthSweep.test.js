@@ -24,7 +24,8 @@ vi.mock('./_lib/usageQuota.js', async (orig) => ({ ...(await orig()), takeDailyQ
 vi.mock('./_lib/placePacks.js', async (orig) => ({ ...(await orig()), ensureServerPlacePacks: async () => {} }));
 
 // Model calls (Anthropic / OpenAI) and Google calls.
-const AI = ['classify-interest', 'guide-analyze', 'landmark-ratings', 'pick-reasons', 'plan-ai', 'smart-search', 'verify-landmark', 'why-go'];
+// mapr-health: the Test tab's live Muse Spark check.
+const AI = ['classify-interest', 'guide-analyze', 'landmark-ratings', 'mapr-health', 'pick-reasons', 'plan-ai', 'smart-search', 'verify-landmark', 'why-go'];
 // Pay or take points, streak days, payouts, or publish to the boards.
 const POINTS = [
   'close-solo-streak-day',

@@ -24,6 +24,7 @@ async function renderAs(email, { tab = null, allowed = true } = {}) {
   // The Landmarks tab has its own tests (LandmarkSelection.cards.test.jsx).
   vi.doMock('./LandmarkSelection', () => ({ default: ({ forMeLab }) => <p className="landmarks-stub">{forMeLab ? 'for me' : 'landmarks'}</p> }));
   vi.doMock('../components/PdfDropper', () => ({ default: () => <section className="pdfd-stub">PDF DROPPER</section> }));
+  vi.doMock('../components/MaprHealthCard', () => ({ default: () => <section className="mhc-stub">Mapr provider</section> }));
   vi.doMock('../lib/UnitsContext', () => ({ useUnits: () => ({ units: 'imperial' }), formatDistance: () => '' }));
   const { default: OnboardingLab } = await import('./OnboardingLab.jsx');
   const { default: TestTabGuard } = await import('../components/TestTabGuard.jsx');
@@ -40,7 +41,7 @@ async function renderAs(email, { tab = null, allowed = true } = {}) {
       </MemoryRouter>
     );
   });
-  const bubble = tab && [...container.querySelectorAll('.lab-tabs [role="tab"]')].find((t) => t.textContent === { malls: 'Malls', pdf: 'PDF DROPPER' }[tab]);
+  const bubble = tab && [...container.querySelectorAll('.lab-tabs [role="tab"]')].find((t) => t.textContent === { malls: 'Malls', pdf: 'PDF DROPPER', mapr: 'Mapr provider' }[tab]);
   if (bubble) await act(async () => bubble.click());
   return container;
 }
@@ -51,7 +52,7 @@ describe('OnboardingLab', () => {
   it('opens on the Rating slider bubble, with Malls next to it', async () => {
     const el = await renderAs('landymontiel25@gmail.com', { tab: null });
     const tabs = [...el.querySelectorAll('.lab-tabs [role="tab"]')];
-    expect(tabs.map((t) => t.textContent)).toEqual(['Rating slider', 'Malls', 'Official Onboarding', 'Hometown Transition', 'Explorer Profile', 'Planner launch', 'Ranks', 'PDF DROPPER']);
+    expect(tabs.map((t) => t.textContent)).toEqual(['Rating slider', 'Malls', 'Official Onboarding', 'Hometown Transition', 'Explorer Profile', 'Planner launch', 'Ranks', 'PDF DROPPER', 'Mapr provider']);
     expect(tabs[0].getAttribute('aria-selected')).toBe('true');
     expect(el.querySelector('.rate-slider')).toBeTruthy();
   });
@@ -63,6 +64,16 @@ describe('OnboardingLab', () => {
     vi.resetModules();
     const out = await renderAs('someone@example.com', { tab: 'pdf', allowed: false });
     expect(out.querySelector('.pdfd-stub')).toBeNull();
+    expect(out.textContent).toBe('home');
+  });
+
+  it('Mapr provider is its own bubble, only inside the guarded Test tab (owner, 2026-12-29)', async () => {
+    const el = await renderAs('landymontiel25@gmail.com', { tab: 'mapr' });
+    expect(el.querySelector('.mhc-stub')).toBeTruthy();
+    container.remove();
+    vi.resetModules();
+    const out = await renderAs('someone@example.com', { tab: 'mapr', allowed: false });
+    expect(out.querySelector('.mhc-stub')).toBeNull();
     expect(out.textContent).toBe('home');
   });
 
