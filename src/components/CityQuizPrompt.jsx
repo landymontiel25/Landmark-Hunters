@@ -7,6 +7,7 @@ import { useAuth } from '../lib/AuthContext';
 import { useGeo } from '../lib/GeoContext';
 import { readCityEntryState, saveCityEntryState, stepCityEntry } from '../lib/cityEntry';
 import { showsCityTrivia, triviaCityName } from '../lib/triviaQuestions';
+import { QUIZZES_ON } from '../lib/featureFlags';
 import './CityQuizPrompt.css';
 
 // "You're in Park City. Test your Park City knowledge?" on arriving in a
@@ -28,7 +29,13 @@ export function useOnboardingOpen() {
   return open;
 }
 
+// Off with QUIZZES_ON (featureFlags.js, owner 2026-12-29): no prompt and no
+// arrival tracking at all.
 export default function CityQuizPrompt() {
+  return QUIZZES_ON ? <CityQuizPromptOn /> : null;
+}
+
+function CityQuizPromptOn() {
   const { user } = useAuth();
   const { coords } = useGeo();
   const navigate = useNavigate();

@@ -6,6 +6,15 @@
 // off.
 export const TURNED_OFF = [
   {
+    name: 'Every quiz (landmark quizzes, city quizzes, trivia missions)',
+    hides: 'Every way into a quiz, for everyone, the admin included: the gold "Take quiz" pill on Landmarks tab cards, a place\'s page and itinerary stop cards; the "Test your knowledge" section on the Itinerary tab and inside open trips (solo and group); "Play the Park City category quizzes" at the top of a trip; the "Test your <City> knowledge" button on the Landmarks tab; the "You\'re in <City>" quiz card on arrival; the /trivia/:cityId screen (it goes to the Map); and the trivia question missions after a check-in. Mapr says quizzes are turned off for now.',
+    keeps: 'Every question, answer, quiz screen, endpoint and score stays, and photo missions still run after a check-in. Points already earned from quizzes stay. Turning it back on: set QUIZZES_ON to true in src/lib/featureFlags.js and in api/_lib/appHelp.js (Mapr\'s guide).',
+    since: '2026-12-29',
+    pr: 1136,
+    file: 'src/lib/featureFlags.js',
+    check: 'QUIZZES_ON = false',
+  },
+  {
     name: 'Boat and Fly in "How are you getting around?"',
     hides: 'The Boat and Fly choices in "How are you getting around?" on an itinerary and on every Directions sheet. Every place that asks offers Drive, Walk, Bus and Bike, in that order, for any trip. A Boat or Fly pick saved before falls back to the suggestion (Walk for a short trip, else Drive).',
     keeps: 'The boat and flight code stays: boat pace and leg times, boat routes around the islands (boatRoute.js, routeFor), the island and long-trip rules in travelModesFor, and the boat distances on place cards when you are out on the water. Turning the switch back on offers Boat for island trips and Fly for long ones again.',

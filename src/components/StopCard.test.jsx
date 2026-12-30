@@ -18,10 +18,24 @@ vi.mock('../lib/AuthContext', () => ({ useAuth: () => ({ user: null, isGuest: fa
 vi.mock('../lib/landmarkQuizApi.js', () => ({ submitLandmarkQuiz: vi.fn(), fetchLandmarkQuizBest: vi.fn(async () => null) }));
 vi.mock('../lib/leaderboard', () => ({ getUserStats: vi.fn(async () => null) }));
 
+// QUIZZES_ON is off in the app (owner, 2026-12-29); these tests cover quizzes
+// switched on, and one turns it off (flag.quizzesOn = false).
+const flag = vi.hoisted(() => ({ quizzesOn: true }));
+vi.mock('../lib/featureFlags', async (orig) => {
+  const real = await orig();
+  return {
+    ...real,
+    get QUIZZES_ON() {
+      return flag.quizzesOn;
+    },
+  };
+});
+
 let container;
 afterEach(() => {
   container?.remove();
   load.mockClear();
+  flag.quizzesOn = true;
 });
 
 const FACTS = ['The house was finished in 1916.', 'It sits on Biscayne Bay.', 'The gardens cover 10 acres.', 'It became a museum in 1952.', 'The estate has 34 decorated rooms.', 'It was named a National Historic Landmark in 1994.'];
@@ -269,6 +283,14 @@ describe('StopCard Take quiz under Directions', () => {
   it('a web place with no catalog landmark has no Take quiz', async () => {
     const { el } = await render({ ...QUIZ_STOP, id: 'venetian-pool', external: true });
     expect(quizButton(el)).toBeNull();
+  });
+
+  it('shows no Take quiz and no gap under Directions while QUIZZES_ON is off (owner, 2026-12-29)', async () => {
+    flag.quizzesOn = false;
+    const { el } = await render(QUIZ_STOP);
+    expect(quizButton(el)).toBeNull();
+    expect(el.textContent).not.toContain('Take quiz');
+    expect([...el.querySelector('.it-stop-dir').children].map((b) => b.textContent)).toEqual(['Directions']);
   });
 
   it('renders nothing extra for a place with no quiz', async () => {

@@ -12,6 +12,19 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 
 const h = vi.hoisted(() => ({ download: vi.fn() }));
 
+// QUIZZES_ON is off in the app (owner, 2026-12-29); these tests cover quizzes
+// switched on, and one turns it off (flag.quizzesOn = false).
+const flag = vi.hoisted(() => ({ quizzesOn: true }));
+vi.mock('../lib/featureFlags', async (orig) => {
+  const real = await orig();
+  return {
+    ...real,
+    get QUIZZES_ON() {
+      return flag.quizzesOn;
+    },
+  };
+});
+
 let container;
 let root;
 afterEach(() => {
@@ -19,6 +32,7 @@ afterEach(() => {
   container?.remove();
   vi.resetModules();
   vi.clearAllMocks();
+  flag.quizzesOn = true;
 });
 
 const baseTrip = {
@@ -125,6 +139,19 @@ describe('GroupTrip quizzes', () => {
     });
     expect(container.querySelector('section.quiz-hub h2').textContent).toBe('Test your knowledge');
     expect(rowNames()).toEqual(['Venetian Pool', 'Wynwood Walls']);
+  });
+
+  it('while QUIZZES_ON is off: no city quiz button, no quiz section, the guides stay (owner, 2026-12-29)', async () => {
+    flag.quizzesOn = false;
+    await render('park-city');
+    expect(container.querySelector('.city-trivia')).toBeNull();
+    expect(container.querySelector('.quiz-hub')).toBeNull();
+    expect(container.querySelector('section.city-guides:not(.city-trivia)')).not.toBeNull();
+    act(() => root.unmount());
+    container.remove();
+    await render('miami', { landmarkIds: ['venetian-pool', 'brickell-bay'] });
+    expect(container.querySelector('.quiz-hub')).toBeNull();
+    expect(container.textContent).not.toMatch(/Test your knowledge|Take quiz/);
   });
 
   it('renders no quiz section when none of its landmarks has a quiz', async () => {

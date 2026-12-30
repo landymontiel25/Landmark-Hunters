@@ -31,6 +31,18 @@ const h = vi.hoisted(() => ({
 }));
 h.checkIn = { user: h.user, firebaseEnabled: true, claimedMap: {}, checkingIn: false, checkIn: () => {} };
 const auth = { user: h.user, loading: false };
+// QUIZZES_ON is off in the app (owner, 2026-12-29); these tests cover quizzes
+// switched on, and one turns it off (flag.quizzesOn = false).
+const flag = vi.hoisted(() => ({ quizzesOn: true }));
+vi.mock('../lib/featureFlags', async (orig) => {
+  const real = await orig();
+  return {
+    ...real,
+    get QUIZZES_ON() {
+      return flag.quizzesOn;
+    },
+  };
+});
 vi.mock('../lib/AuthContext', () => ({ useAuth: () => auth }));
 vi.mock('../lib/FavoritesContext', () => ({ useFavorites: () => h.fav }));
 vi.mock('../lib/ToastContext', async (orig) => ({ ...(await orig()), useToast: () => h.toast }));
@@ -51,6 +63,7 @@ let container;
 afterEach(() => {
   container?.remove();
   localStorage.clear();
+  flag.quizzesOn = true;
 });
 
 async function render(entry = '/itinerary') {
@@ -164,6 +177,20 @@ describe('Itinerary overview quizzes', () => {
     expect(section.textContent).toContain('Prepare for your journey');
     const card = [...el.querySelectorAll('.itin-city-card')].pop();
     expect(card.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('is gone, heading and all, while QUIZZES_ON is off, with or without itineraries (owner, 2026-12-29)', async () => {
+    flag.quizzesOn = false;
+    const empty = await render();
+    expect(empty.textContent).toContain('No itineraries yet');
+    expect(hub(empty)).toBeNull();
+    expect(empty.textContent).not.toMatch(/Test your knowledge|Prepare for your journey/);
+    container.remove();
+    localStorage.setItem('landmarkhunters.trip.v1', JSON.stringify({ itineraryNames: { miami: 'Miami weekend' } }));
+    const list = await render();
+    expect(list.textContent).toContain('Miami weekend');
+    expect(hub(list)).toBeNull();
+    expect(list.textContent).not.toMatch(/Test your knowledge|Prepare for your journey/);
   });
 
   it('is not on the Favorites sub-tab', async () => {

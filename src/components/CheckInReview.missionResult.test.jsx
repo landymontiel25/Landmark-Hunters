@@ -18,6 +18,9 @@ const checkInState = {
   presenceResult: null,
 };
 const authState = { user: { uid: 'me', emailVerified: true } };
+// QUIZZES_ON is off in the app (owner, 2026-12-29); these tests cover trivia
+// missions switched on.
+vi.mock('../lib/featureFlags', async (orig) => ({ ...(await orig()), QUIZZES_ON: true }));
 vi.mock('../lib/useCheckIn', () => ({ useCheckIn: () => checkInState }));
 vi.mock('../lib/AuthContext', () => ({ useAuth: () => authState }));
 vi.mock('../lib/GeoContext', () => ({ useGeo: () => ({ coords: null }) }));

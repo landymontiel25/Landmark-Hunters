@@ -1,5 +1,5 @@
 import { isAdmin } from './admins';
-import { CITY_TRIVIA_ON } from './featureFlags';
+import { CITY_TRIVIA_ON, QUIZZES_ON } from './featureFlags';
 import { canonicalRegionId, getRegion } from '../data/regions';
 import { PARK_CITY_CATEGORY_QUIZ_ID, triviaQuestionsOf, triviaSetCount } from './trivia';
 
@@ -29,8 +29,9 @@ export function cityQuizPath(cityId, slot) {
 }
 
 // Behind CITY_TRIVIA_ON (featureFlags.js, on since 2026-12-25): the admin
-// only if it's off.
-export const canPlayCityTrivia = (user) => CITY_TRIVIA_ON || isAdmin(user?.email);
+// only if it's off. QUIZZES_ON off (owner, 2026-12-29) hides it from
+// everyone, the admin too.
+export const canPlayCityTrivia = (user) => QUIZZES_ON && (CITY_TRIVIA_ON || isAdmin(user?.email));
 
 // Whether a trip in this region shows its city quiz entry (CityTriviaEntry).
 export const showsCityTrivia = (regionId, user) => hasCityTrivia(canonicalRegionId(regionId) === 'park-city' ? PARK_CITY_CATEGORY_QUIZ_ID : canonicalRegionId(regionId)) && canPlayCityTrivia(user);

@@ -1,5 +1,18 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+// QUIZZES_ON is off in the app (owner, 2026-12-29); these tests cover trivia
+// missions switched on, and one turns it off (flag.quizzesOn = false).
+const flag = vi.hoisted(() => ({ quizzesOn: true }));
+vi.mock('./featureFlags', async (orig) => {
+  const real = await orig();
+  return {
+    ...real,
+    get QUIZZES_ON() {
+      return flag.quizzesOn;
+    },
+  };
+});
 import { missionFor, makeMissionAnswerHandler, queueMissionAnswer, queuedMissionAnswer, checkinStillQueued, MISSION_RESULT_EVENT } from './missionAnswerQueue';
 import { makeMissionPhotoHandler } from './missionPhotoQueue';
 import { _resetOutboxForTests, putJob, listJobs } from './outbox';
@@ -12,8 +25,17 @@ beforeEach(() => {
   _resetOutboxForTests();
   localStorage.clear();
 });
+afterEach(() => {
+  flag.quizzesOn = true;
+});
 
 describe('offline missions (owner, 2026-11-25)', () => {
+  it('while QUIZZES_ON is off a trivia mission is no mission, and a photo mission stays (owner, 2026-12-29)', () => {
+    flag.quizzesOn = false;
+    expect(missionFor(boat)).toBeNull();
+    expect(missionFor({ id: 'abaco-beach-resort', region: 'abacos', name: 'Abaco Beach Resort' })?.type).toBe('photo');
+  });
+
   it('the mission is on the phone: it ships with the app, even when the object at hand lacks it', () => {
     const m = missionFor(boat);
     expect(m?.type).toBe('trivia');

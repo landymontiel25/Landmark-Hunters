@@ -3,6 +3,37 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## All quizzes hidden behind QUIZZES_ON (2026-12-29, NOT verified on a phone)
+
+- **What:** the owner asked to hide every quiz for now. One switch,
+  `QUIZZES_ON = false` in `src/lib/featureFlags.js`, hides every entry
+  point for everyone, the admin included: Take quiz (LandmarkQuizButton:
+  Landmarks tab cards, a place's page, itinerary stop cards), "Test your
+  knowledge" (QuizHub: the Itinerary tab and open solo and group trips),
+  the city quiz buttons (CityTriviaEntry, CityQuizBubble), the arrival card
+  (CityQuizPrompt), /trivia/:cityId (TriviaQuiz goes to the Map) and the
+  trivia question missions after a check-in (`missionOf` in
+  `src/lib/missions.js` drops trivia missions; photo missions still run).
+  `canPlayCityTrivia` needs it too, so it wins over CITY_TRIVIA_ON. Each
+  component renders nothing, so no empty heading or gap is left. Mapr:
+  `api/_lib/appHelp.js` has its own `QUIZZES_ON`; off, APP_HELP says
+  quizzes are turned off for now (QUIZZES_OFF_HELP) and leaves out the quiz
+  entries, kept word for word in QUIZ_HELP_CITY, QUIZ_HELP_LANDMARK and
+  QUIZ_HELP_ITINERARY. "quiz" now also opens the app guide in Mapr chat
+  (ABOUT_THE_APP in `api/plan-ai.js`).
+- **Still running:** the quiz endpoints (`api/landmark-quiz.js`,
+  `api/trivia-round-start.js`, `api/trivia-answer.js`,
+  `api/mission-answer.js`) were not gated; nothing in the app calls them
+  while the switch is off. All questions, answers and scores are untouched.
+- **Turning it back on:** set `QUIZZES_ON` to true in both
+  `src/lib/featureFlags.js` and `api/_lib/appHelp.js`, and take the entry
+  off `src/screens/plannerList.js`.
+- **Left to do:** check on a phone that no Take quiz, Test your knowledge,
+  city quiz button or arrival card shows anywhere, that a trivia mission
+  place shows no mission after a check-in while a photo mission still
+  does, that an old /trivia link opens the Map, and that Mapr says quizzes
+  are off when asked.
+
 ## Major airports in every region (2026-12-26, NOT verified on a phone)
 
 - **What:** 21 major airports added as landmarks (src/data/landmarks.airports.js,

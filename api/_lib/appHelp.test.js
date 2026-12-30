@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { FOLLOW_RATE_LIMIT } from './follows.js';
 import { FOLLOW_TIP_DAILY_MAX, FOLLOWER_PUSH_FIRST, NOTIFICATION_SECTIONS, NOTIFICATION_TYPES, NOTIFICATION_TYPE_IDS } from '../../src/lib/alerts.js';
 import { TIP_MAX_CHARS, TIP_MAX_LINKS, TIP_MIN_CHARS, TIP_RATE_LIMIT, TIP_REPORT_HIDE, TIP_CHECKIN_MAX_AGE_DAYS, TIP_TAGS } from '../../src/lib/tips.js';
-import { APP_HELP } from './appHelp.js';
+import { APP_HELP, QUIZZES_ON, QUIZZES_OFF_HELP, QUIZ_HELP_CITY, QUIZ_HELP_LANDMARK, QUIZ_HELP_ITINERARY } from './appHelp.js';
+import { QUIZZES_ON as APP_QUIZZES_ON } from '../../src/lib/featureFlags.js';
 import { MIN_RATINGS_FOR_PICKS, DEFAULT_DISTANCE_MI } from '../../src/lib/nearbyPicks.js';
 import { MAX_REVIEW_PHOTOS } from '../../src/lib/reviews.js';
 import { MAX_GROUP_MEMBERS } from '../../src/lib/groupTrips.js';
@@ -25,11 +26,12 @@ describe('APP_HELP stays in sync with code constants', () => {
     expect(APP_HELP).toContain(`"${FIRST_ITINERARY_COPY.headline}" and "+${FIRST_ITINERARY_POINTS} points"`);
     expect(APP_HELP).toContain(FIRST_ITINERARY_COPY.maprShare);
   });
+  // Kept in QUIZ_HELP_LANDMARK while quizzes are off (owner, 2026-12-29).
   it('quotes the landmark trivia points and the 3 paid completions rule (owner, 2026-12-25)', () => {
-    expect(APP_HELP).toContain(`Points per question, in order: ${TRIVIA_POINTS.join(', ')} (${TRIVIA_MAX_POINTS} for a perfect run)`);
-    expect(APP_HELP).toContain(`earn points on each place's quiz ${LANDMARK_QUIZ_PAID_RUNS} times`);
-    expect(APP_HELP).toContain("You've earned points on this quiz 3 times. This run won't earn points.");
-    expect(APP_HELP).toContain('"Sign in to earn points"');
+    expect(QUIZ_HELP_LANDMARK).toContain(`Points per question, in order: ${TRIVIA_POINTS.join(', ')} (${TRIVIA_MAX_POINTS} for a perfect run)`);
+    expect(QUIZ_HELP_LANDMARK).toContain(`earn points on each place's quiz ${LANDMARK_QUIZ_PAID_RUNS} times`);
+    expect(QUIZ_HELP_LANDMARK).toContain("You've earned points on this quiz 3 times. This run won't earn points.");
+    expect(QUIZ_HELP_LANDMARK).toContain('"Sign in to earn points"');
   });
   it('quotes the picks rating threshold', () => {
     expect(APP_HELP).toContain(`It needs ${MIN_RATINGS_FOR_PICKS} ratings`);
@@ -131,5 +133,29 @@ describe('APP_HELP stays in sync with code constants', () => {
     expect(APP_HELP).toContain(SAY.homeRequested);
     expect(APP_HELP).not.toContain('Then "Where\'s home?"');
     expect(APP_HELP).not.toContain('the problem and how Mapr solves it');
+  });
+});
+
+// Every quiz hidden behind one switch (owner, 2026-12-29): Mapr says they're
+// off for now and never explains how to play one; the quiz text is kept.
+describe('APP_HELP while quizzes are off', () => {
+  it('follows the app: the server switch matches src/lib/featureFlags.js', () => {
+    expect(QUIZZES_ON).toBe(APP_QUIZZES_ON);
+    expect(QUIZZES_ON).toBe(false);
+  });
+  it('says quizzes are turned off for now and leaves out every quiz entry', () => {
+    expect(APP_HELP).toContain(QUIZZES_OFF_HELP);
+    expect(QUIZZES_OFF_HELP).toContain('every quiz in the app is turned off for now');
+    expect(QUIZZES_OFF_HELP).toContain('Photo missions still work');
+    expect(QUIZZES_OFF_HELP).not.toContain('\u2014');
+    for (const entry of [QUIZ_HELP_CITY, QUIZ_HELP_LANDMARK, QUIZ_HELP_ITINERARY]) expect(APP_HELP).not.toContain(entry);
+    const rest = APP_HELP.replace(QUIZZES_OFF_HELP, '');
+    expect(rest).not.toMatch(/Take quiz|Test your knowledge|City trivia \(|Landmark trivia \(|finish a city quiz/);
+  });
+  it('keeps the quiz entries word for word for when they come back', () => {
+    expect(QUIZ_HELP_CITY).toContain('- City trivia (December 2026, Park City first;');
+    expect(QUIZ_HELP_CITY).toContain('- City quiz prompt on arrival (December 25, 2026)');
+    expect(QUIZ_HELP_LANDMARK).toContain('- Landmark trivia (December 2026)');
+    expect(QUIZ_HELP_ITINERARY).toContain('- "Test your knowledge" (December 24, 2026)');
   });
 });
