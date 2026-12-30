@@ -130,14 +130,45 @@ export function clockTimes(text) {
 }
 
 // An hours claim backed by a place_hours result: its times are ones the
-// lookup gave, and "open now" / "closed now" matches it.
-function hoursVerified(claim, lookups) {
-  const allowed = new Set(lookups.flatMap((h) => clockTimes([h.closesAt, h.opensAt, h.today].filter(Boolean).join(' '))));
+// lookup gave, and "open now" / "closed now" matches it. The claim is
+// checked against the lookup for the place its sentence names, never just
+// any lookup (owner, 2026-12-29: one open place must not back "open now"
+// about a closed one). A sentence that names no looked-up place ("It's open
+// now") is checked against the only lookup, or against every lookup when
+// there are several.
+const normName = (s) =>
+  String(s || '')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+const NAME_FILLER = new Set(['the', 'a', 'an', 'el', 'la', 'le', 'los', 'las', 'restaurant', 'cafe', 'bar', 'grill', 'kitchen', 'house', 'and', 'of']);
+// Does the sentence name this looked-up place? Its full name, or its first
+// word when that word is a real name ("Joe's" for Joe's Stone Crab).
+export function namesLookup(sentence, lookup) {
+  const t = ` ${normName(sentence)} `;
+  const n = normName(lookup?.name);
+  if (n.length < 3) return false;
+  if (t.includes(` ${n} `)) return true;
+  const first = n.split(' ').find((w) => !NAME_FILLER.has(w));
+  return !!first && first.length >= 3 && t.includes(` ${first} `);
+}
+export function lookupsFor(sentence, lookups = []) {
+  const named = lookups.filter((h) => namesLookup(sentence, h));
+  return { named: named.length > 0, list: named.length ? named : lookups };
+}
+function hoursVerified(claim, lookups, sentence = claim) {
+  const { list } = lookupsFor(sentence, lookups);
+  const allowed = new Set(list.flatMap((h) => clockTimes([h.closesAt, h.opensAt, h.today].filter(Boolean).join(' '))));
   const times = clockTimes(claim);
   if (times.some((t) => !allowed.has(t) && !(t === 0 && allowed.has(1440)))) return false;
   const now = /\b(open|closed)\b(?: right)? now\b/i.exec(claim);
-  if (now && !lookups.some((h) => (h.openNow === true) === (now[1].toLowerCase() === 'open'))) return false;
-  if (/open 24/i.test(claim) && !lookups.some((h) => /24 hours/i.test(h.today || ''))) return false;
+  // Every place the sentence names (or, naming none, every lookup) has to agree.
+  const agrees = (h) => (h.openNow === true) === (now[1].toLowerCase() === 'open');
+  if (now && !list.every(agrees)) return false;
+  if (/open 24/i.test(claim) && !list.some((h) => /24 hours/i.test(h.today || ''))) return false;
   return true;
 }
 
@@ -148,7 +179,7 @@ function unsupported(text, ev) {
   // checked number by number.
   if (!ev.searched) {
     for (const m of String(text).matchAll(HOURS_RE)) {
-      if (ev.hours.length && hoursVerified(m[0], ev.hours)) continue;
+      if (ev.hours.length && hoursVerified(m[0], ev.hours, text)) continue;
       bad.push({ index: m.index, length: m[0].length, text: m[0], why: 'hours' });
     }
   }

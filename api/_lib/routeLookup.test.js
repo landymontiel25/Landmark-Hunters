@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { asksDistanceOrTime, asksHours, bestOrder, findInCatalog, placeHours, routeBetween } from './routeLookup.js';
+import { asksDistanceOrTime, asksHours, asksOpenNowList, bestOrder, findInCatalog, placeHours, routeBetween } from './routeLookup.js';
 
 const catalog = [
   { name: 'Kres Chophouse', lat: 28.5426, lng: -81.3797 },
@@ -169,5 +169,39 @@ describe('plan my day on a boat (owner, 2026-11-23)', () => {
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(r.mode).toBe('by boat');
     expect(r.legs.every((l) => l.mode === 'by boat' && l.minutes === 10)).toBe(true);
+  });
+});
+
+describe('asksOpenNowList', () => {
+  it('is a list of places to go now: open now, right now, no wait, still open', () => {
+    for (const t of [
+      'restaurants with no wait right now',
+      'where can I eat right now',
+      'any restaurants open now near me?',
+      'Are any bars still open?',
+      'coffee shop without a wait',
+      'somewhere for lunch with a short wait',
+      'what spots are currently open for dinner',
+      'are restaurants open right now',
+      'Is there a cafe open right now?',
+    ]) {
+      expect(asksOpenNowList(t), t).toBe(true);
+    }
+  });
+
+  it('is not one place\'s hours, nor an ask with no "now"', () => {
+    for (const t of [
+      'is the museum open',
+      'is the museum open right now?',
+      "Is Joe's open right now?",
+      'is the restaurant open right now',
+      'best restaurants in Miami',
+      'plan my dinner tomorrow',
+      "what's the weather right now",
+      'how far is the beach',
+      '',
+    ]) {
+      expect(asksOpenNowList(t), t).toBe(false);
+    }
   });
 });

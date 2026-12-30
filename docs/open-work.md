@@ -3,6 +3,37 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Mapr open-now / no-wait restaurant lists (2026-12-29, NOT verified on a phone)
+
+- **What:** for "restaurants with no wait right now", "where can I eat right
+  now", "any bars still open" (`asksOpenNowList` in
+  `api/_lib/routeLookup.js`), Mapr chat shows only places Google Maps says
+  are open right now. After the AI answers, `api/_lib/openNowFilter.js`
+  checks every card with place_hours (the AI's own lookups reused, the rest
+  looked up in parallel through the Google spend cap), keeps only
+  `openNow === true`, and takes every other place out of the words. Closed,
+  failed, unmatched or capped lookups are dropped. None open: "I couldn't
+  find any restaurants open right now near you." with no cards. All
+  unknown (for example the spend cap): "I couldn't confirm what's open
+  right now, so I won't guess." The prompt asks for place_hours on every
+  place too. The fact guard's "open now" check now uses the lookup for the
+  place the sentence names, not any lookup.
+- **Limitation:** nothing the app reads has wait times (Google Places API
+  (New) has no popular times or live busyness), so Mapr never promises no
+  wait. A no-wait ask gets "I can't see live wait times, so call ahead if
+  you're in a rush." Real wait data would need a new source.
+- **Other surfaces:** the Map tab's "Picked for you" rows and the trip
+  planner take no "right now" ask; they already drop places their own data
+  says are closed (`isClosedNow` in `src/lib/nearbyPicks.js`,
+  permanentlyClosed and closed-for-season in `src/lib/maprRank/surfaces.js`),
+  with unknown hours counted as open. Not changed here.
+- **Left to do:** check on a phone that a no-wait ask at dinner time shows
+  only open places, that a late-night ask with everything closed says so
+  plainly with no cards, and how long the extra lookups add to a reply.
+  "Restaurants open now" also matches asksHours, which forces place_hours
+  on the first round before the AI has picked places; worth checking
+  whether that should skip list asks.
+
 ## Major airports in every region (2026-12-26, NOT verified on a phone)
 
 - **What:** 21 major airports added as landmarks (src/data/landmarks.airports.js,
