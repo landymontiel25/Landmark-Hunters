@@ -1,0 +1,132 @@
+/* The Test tab's Mapr provider card (MaprHealthCard.jsx; owner,
+   2026-12-29). The Quiet base (docs/design-language.md) through the live
+   tokens (src/styles/new-ui-live.css), like PDF DROPPER: white page (black
+   in dark), Inter, a 16 pt gutter on a 4 pt grid, pills for every button,
+   44 pt targets. Gold only for the one main action (the live test). States
+   are words, not colors (no red or green in the Quiet base). */
+.mhc {
+  padding: 0 16px 28px;
+  text-align: left;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  color: var(--nl-text, #0a0a0a);
+}
+
+.mhc-title {
+  margin: 12px 0 0;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.mhc-sub,
+.mhc-meta {
+  margin: 4px 0 12px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.mhc-h2 {
+  margin: 28px 0 8px;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.mhc-list {
+  margin: 12px 0 0;
+  border-top: 1px solid var(--nl-line, #ebebeb);
+}
+
+.mhc-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  align-items: center;
+  border-bottom: 1px solid var(--nl-line, #ebebeb);
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.mhc-row dt {
+  font-weight: 600;
+}
+
+.mhc-row dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.mhc-err-block {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--nl-surface, #f5f5f5);
+}
+
+.mhc-err-block p {
+  margin: 0;
+}
+
+.mhc-strong {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.mhc-msg {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.mhc-err-block .mhc-meta {
+  margin-top: 4px;
+}
+
+.mhc-actions {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+
+.mhc-btn {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--nl-line, #ebebeb);
+  border-radius: 999px;
+  background: var(--nl-bg, #ffffff);
+  color: var(--nl-text, #0a0a0a);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mhc-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.mhc-btn:focus-visible {
+  outline: 2px solid var(--nl-text, #0a0a0a);
+  outline-offset: 2px;
+}
+
+.mhc-primary {
+  border-color: transparent;
+  background: var(--nui-gold, #c9971a);
+  color: var(--nl-gold-ink, #1a1300);
+}
+
+.mhc-error,
+.mhc-done {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

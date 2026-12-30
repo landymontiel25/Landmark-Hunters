@@ -43,7 +43,9 @@ export const MISSION_PHOTO_CHECK_MODEL = 'claude-haiku-4-5';
 // MODEL_API_KEY in Vercel runs Mapr chat on Meta Model API
 // (muse-spark-1.3, Anthropic format at https://api.meta.ai). Without
 // both, Claude stays the provider, so Spark can be tested side by side
-// and switched off by removing either variable.
+// and switched off by removing either variable. The switch is read without
+// case or stray spaces (2026-12-29), so " Spark " pasted into Vercel still
+// counts; a blank key does not.
 export const MAPR_SPARK_MODEL = 'muse-spark-1.3';
 export const maprProvider = (env = process.env) =>
-  env.MAPR_PROVIDER === 'spark' && env.MODEL_API_KEY ? 'spark' : 'claude';
+  String(env.MAPR_PROVIDER || '').trim().toLowerCase() === 'spark' && String(env.MODEL_API_KEY || '').trim() ? 'spark' : 'claude';

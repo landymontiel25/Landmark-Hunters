@@ -2453,6 +2453,15 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Mapr's Muse Spark diagnostics (api/_lib/maprSpark.js, 2026-12-29):
+    // diagnostics/mapr_spark holds Spark's last failure (status, redacted
+    // message, time, model) and last success time. Written and read ONLY by
+    // the server (Admin SDK); the Test tab reads it through
+    // api/mapr-health.js. No user data.
+    match /diagnostics/{id} {
+      allow read, write: if false;
+    }
+
     // Daily search counter for the admin photo backfill
     // (api/_lib/photoBackfill.js): place_backfill_usage/{date} -> { searches }.
     // Server only (Admin SDK). No user data, nothing to delete with an account.

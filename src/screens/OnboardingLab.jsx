@@ -9,6 +9,7 @@ import HometownTransitionLab from './HometownTransitionLab';
 import PlannerLab from './PlannerLab';
 import RanksLab from './RanksLab';
 import PdfDropper from '../components/PdfDropper';
+import MaprHealthCard from '../components/MaprHealthCard';
 
 export { progressTier };
 
@@ -35,6 +36,9 @@ const TESTS = [
   // docs/guides.md). Unlike the other tests, this one is live: what it
   // publishes shows in the app's Guides and Mapr.
   { id: 'pdf', label: 'PDF DROPPER' },
+  // Which AI Mapr chat runs on, Muse Spark's last error, and a live Spark
+  // check (owner, 2026-12-29; MaprHealthCard.jsx, api/mapr-health.js).
+  { id: 'mapr', label: 'Mapr provider' },
 ];
 
 export default function OnboardingLab() {
@@ -122,6 +126,15 @@ export default function OnboardingLab() {
       <div>
         {testTabs}
         <PdfDropper />
+      </div>
+    );
+  }
+
+  if (test === 'mapr') {
+    return (
+      <div>
+        {testTabs}
+        <MaprHealthCard />
       </div>
     );
   }

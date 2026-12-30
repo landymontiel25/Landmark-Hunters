@@ -19,6 +19,9 @@
     "api/guide-publish.js": {
       "maxDuration": 60
     },
+    "api/mapr-health.js": {
+      "maxDuration": 30
+    },
     "api/place-photo.js": {
       "maxDuration": 30,
       "includeFiles": "src/data/ratingSourceIds.json"
