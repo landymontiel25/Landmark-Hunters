@@ -44,6 +44,32 @@ the PR that finishes it.
   "Restaurants open now" also matches asksHours, which forces place_hours
   on the first round before the AI has picked places; worth checking
   whether that should skip list asks.
+## Mapr provider visibility: Muse Spark health on the Test tab (2026-12-29, NOT verified live or on a phone)
+
+- **What:** every Mapr chat request logs one line, `mapr provider=<spark|claude>
+  model=<id> raw=<MAPR_PROVIDER cleaned> keyPresent=<bool>`, and a Spark
+  failure adds `mapr provider=claude reason=spark-fallback status=<n>`
+  before Claude answers in the same reply (api/plan-ai.js,
+  api/_lib/maprSpark.js). Error text is redacted first (MODEL_API_KEY and
+  ANTHROPIC_API_KEY values, bearer tokens, sk- keys) and never includes
+  the key. `MAPR_PROVIDER` is now read without case or stray spaces
+  (" Spark " counts), and a blank key keeps Claude.
+- **Last Spark error:** written fire-and-forget to `diagnostics/mapr_spark`
+  (status, redacted message up to 300 characters, server time, model), so
+  it survives serverless instances. The last success time is written at
+  most once per 10 minutes per warm instance, never a write per request.
+  `firestore.rules` denies every client; only the Admin SDK reads it.
+- **Test tab:** the "Mapr provider" bubble (src/components/MaprHealthCard.jsx,
+  api/mapr-health.js, Test tab list checked on the server) shows the
+  provider, model, whether the switch and key are set, the last Spark error
+  and success, and "Run live Spark test": one "Reply with OK" call with
+  Mapr chat's client settings, 15 s timeout, 256 max tokens, 5 per 10
+  minutes per account. The live call is not counted in the AI spend cap
+  (tiny and Test tab only).
+- **Left to do:** open the bubble on a phone in light and dark mode, run
+  the live test against the real key, and check a Vercel log shows the
+  provider line on a Mapr reply. The live check does not write to
+  `diagnostics/mapr_spark`; only Mapr chat failures do.
 
 ## Major airports in every region (2026-12-26, NOT verified on a phone)
 

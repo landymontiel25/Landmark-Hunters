@@ -365,6 +365,7 @@ six billed routes.
 | push-test | required | none | push | yes | 5/10 min |
 | test-access | required + verified email on the Test tab list | none | testTab claim | no | 20/10 min |
 | guide-analyze | required + Test tab list checked on the server (`testAccessAllowed`, never the claim alone) | APP_CHECK_MODE | Anthropic (one call per PDF) | no | 10/10 min, ai-guide |
+| mapr-health | required + Test tab list checked on the server (`testAccessAllowed`) | none | GET none; POST `{live:true}` one small Muse Spark call (MODEL_API_KEY) | no | 30/10 min read, 5/10 min live check |
 | guide-publish, guide-remove | required + Test tab list checked on the server | APP_CHECK_MODE | publishes or retires a city guide (docs/guides.md); no money or points | no | 10/10 min publish, 20/10 min remove |
 | admin-jobs, mapr-nightly, study-summary | server secret | none | Anthropic / jobs | n/a | 20 wrong secrets/10 min per IP |
 
