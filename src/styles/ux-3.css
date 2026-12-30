@@ -2114,7 +2114,9 @@ img {
 }
 
 /* The Map's category bar (owner, 2026-11-07): Select All or category emojis
-   across the top, right of the round buttons. The Map opens with none. */
+   across the top, right of the round buttons. The Map opens on Select All
+   (owner, 2026-12-30): only Select All is lit; the categories stay plain so
+   they read as choices to narrow to. */
 .map-cat-bar {
   position: absolute;
   top: calc(var(--header-h) + 12px);
@@ -2181,8 +2183,9 @@ img {
   box-shadow: 0 0 0 3px var(--mapr-blue-soft);
 }
 
-/* First visit (owner, 2026-11-09): nothing is chosen, so the prompt over the
-   bar says to pick, and Select All pulses three times. */
+/* Nothing chosen (owner, 2026-11-09; since 2026-12-30 only after Select All
+   is cleared, the Map opens on it): the prompt over the bar says to pick,
+   and Select All pulses three times. */
 .map-cat-prompt {
   margin: 0 0 6px;
   font-size: 0.85rem;

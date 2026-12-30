@@ -6493,7 +6493,9 @@ city like the Abacos (picker, onboarding, America/Denver, map circle).
 - **Select All zoom** (MapCategoryBar.jsx, lib/spring.js): a copy of the button
   zooms over the map (the bar scrolls and would clip it), holds, springs back
   (damping 0.6). Plays each Map open with nothing showing until Select All is
-  used once (`lh.selectAllUsed`). Reduced motion: no zoom.
+  used once (`lh.selectAllUsed`). Reduced motion: no zoom. Update
+  2026-12-30: the Map opens on Select All, so the zoom never fires on open,
+  only after Select All is cleared to nothing.
 - **Map card gestures** (lib/mapCardGestures.js): Leaflet's closePopupOnClick
   is off; a tap (< 10 px, < 500 ms) on empty map closes the card; a drag that
   starts on the card pans the map and swallows the click that ends it.
@@ -7123,6 +7125,14 @@ Still open:
   planner's rated sort still use the app's own ratings.
 
 ## Map: category bar, opens empty (2026-11-07)
+
+Update 2026-12-30 (owner): the Map now opens on Select All
+(`MAP_CATEGORIES_DEFAULT` in `MapCategoryBar.jsx`). Only Select All is lit;
+the category chips stay in their plain state with their names, so they read
+as choices, and tapping one still narrows to it. The sheet prompt says
+"Showing all categories. Tap one to see only that kind." The needs-pick
+prompt, pulse, zoom and loud callout now only show after Select All is
+cleared to nothing.
 
 Update 2026-11-09: the sheet opens at a "categories only" stop
 (`PICKS_SHEET_H.peek`, 156px): the bar plus a prompt ("Choose Select All or a
