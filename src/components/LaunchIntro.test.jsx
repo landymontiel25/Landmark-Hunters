@@ -1,0 +1,141 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { createRoot } from 'react-dom/client';
+import { act, StrictMode } from 'react';
+import { readFileSync } from 'node:fs';
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+let reduced = false;
+vi.mock('../lib/fluidSpring', () => ({ prefersReducedMotion: () => reduced }));
+const { default: LaunchIntro, OUT_AT_MS, OUT_MS, SKIP_OUT_MS, CALM_OUT_AT_MS, CALM_OUT_MS } = await import('./LaunchIntro');
+const { default: LaunchIntroHost } = await import('./LaunchIntroHost');
+const { resetLaunchIntroForTests } = await import('../lib/launchIntro');
+
+let root;
+let host;
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+afterEach(async () => {
+  await act(async () => root?.unmount());
+  host?.remove();
+  root = null;
+  reduced = false;
+  vi.useRealTimers();
+});
+
+async function render(ui) {
+  host = document.createElement('div');
+  document.body.appendChild(host);
+  root = createRoot(host);
+  await act(async () => root.render(ui));
+}
+const intro = () => document.body.querySelector('[data-testid="launch-intro"]');
+const wait = (ms) => act(async () => vi.advanceTimersByTime(ms));
+
+describe('LaunchIntro', () => {
+  it('shows the logo mark and "Landmark Hunters" below it, as one image named for the app, on <body>', async () => {
+    await render(<LaunchIntro onDone={() => {}} />);
+    const el = intro();
+    expect(el.getAttribute('role')).toBe('img');
+    expect(el.getAttribute('aria-label')).toBe('Landmark Hunters');
+    expect(el.parentElement).toBe(document.body);
+    const mark = el.querySelector('img.li-mark');
+    expect(mark.getAttribute('src')).toBe('/logo.png');
+    expect(mark.getAttribute('alt')).toBe('');
+    expect(el.querySelector('.li-name').textContent).toBe('Landmark Hunters');
+    // The words come after the mark.
+    expect(el.querySelector('.li-drop').compareDocumentPosition(el.querySelector('.li-name')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // It takes no focus and has nothing focusable.
+    expect(el.querySelectorAll('button, a, [tabindex]').length).toBe(0);
+    expect(el.contains(document.activeElement)).toBe(false);
+    expect(el.dataset.phase).toBe('in');
+    expect(el.hasAttribute('data-calm')).toBe(false);
+  });
+
+  it('plays, fades out and calls onDone once, in about 1.75 s', async () => {
+    const onDone = vi.fn();
+    await render(<LaunchIntro onDone={onDone} />);
+    await wait(OUT_AT_MS - 1);
+    expect(intro().dataset.phase).toBe('in');
+    await wait(1);
+    expect(intro().dataset.phase).toBe('out');
+    expect(onDone).not.toHaveBeenCalled();
+    await wait(OUT_MS);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(OUT_AT_MS + OUT_MS).toBeGreaterThanOrEqual(1600);
+    expect(OUT_AT_MS + OUT_MS).toBeLessThanOrEqual(2000);
+    await wait(5000);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('a tap anywhere skips to the end state and dismisses, once', async () => {
+    const onDone = vi.fn();
+    await render(<LaunchIntro onDone={onDone} />);
+    await wait(100);
+    const el = intro();
+    await act(async () => el.dispatchEvent(new Event('pointerdown', { bubbles: true })));
+    await act(async () => el.click());
+    expect(el.hasAttribute('data-skipped')).toBe(true);
+    expect(el.dataset.phase).toBe('out');
+    await wait(SKIP_OUT_MS);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    await wait(5000);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('Reduce Motion: no fall, the end state fades in, holds and dismisses', async () => {
+    reduced = true;
+    const onDone = vi.fn();
+    await render(<LaunchIntro onDone={onDone} />);
+    expect(intro().hasAttribute('data-calm')).toBe(true);
+    // No spring easings are handed to the CSS.
+    expect(intro().style.getPropertyValue('--li-squash')).toBe('');
+    await wait(CALM_OUT_AT_MS);
+    expect(intro().dataset.phase).toBe('out');
+    await wait(CALM_OUT_MS);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('the CSS is transform and opacity only, with a Reduce Motion fade of 150 ms that beats the global rule', () => {
+    const css = readFileSync('src/components/LaunchIntro.css', 'utf8');
+    const props = [...css.matchAll(/@keyframes[^{]+\{([\s\S]*?\n)\}/g)].flatMap((m) => [...m[1].matchAll(/^\s*([a-z-]+)\s*:/gm)].map((p) => p[1]));
+    expect(props.length).toBeGreaterThan(0);
+    expect([...new Set(props)].sort()).toEqual(['opacity', 'transform']);
+    const media = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+    expect(media).toContain('animation-duration: 150ms !important');
+    expect(css).toContain('pointer-events: none');
+  });
+});
+
+describe('LaunchIntroHost', () => {
+  beforeEach(() => resetLaunchIntroForTests());
+
+  it('plays once per launch: a remount (a tab switch, a navigation) never replays it', async () => {
+    await render(
+      <StrictMode>
+        <LaunchIntroHost />
+      </StrictMode>
+    );
+    expect(intro()).toBeTruthy();
+    await wait(OUT_AT_MS + OUT_MS);
+    expect(intro()).toBeNull();
+    await act(async () => root.render(<div />));
+    await act(async () => root.render(<LaunchIntroHost />));
+    expect(intro()).toBeNull();
+  });
+
+  it('a remount mid-play does not start it over', async () => {
+    await render(<LaunchIntroHost />);
+    expect(intro()).toBeTruthy();
+    await act(async () => root.render(<div />));
+    await act(async () => root.render(<LaunchIntroHost />));
+    expect(intro()).toBeNull();
+  });
+
+  it('a new launch plays it again', async () => {
+    await render(<LaunchIntroHost />);
+    expect(intro()).toBeTruthy();
+  });
+});

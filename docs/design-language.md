@@ -370,6 +370,31 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   haptic. VoiceOver hears "Plus 63 points." then the line. Reduced motion:
   no scale and no draw, the end state fades in over 150 ms (it overrides
   the global 0.01ms rule on purpose, like the icon swap).
+- **App open logo slam (owner exception, 2026-12-30):** the owner asked
+  for the logo to arrive when the app opens. `src/components/LaunchIntro.jsx`
+  (CSS in `LaunchIntro.css`) covers the screen in the page color (white,
+  black in dark mode, `--nl-bg`) above everything (z-index 10200) while the
+  app renders underneath it. The gold pin mark (`/logo.png`, 96 px tall)
+  falls from just above the top edge to the middle (380 ms, ease-in, like
+  gravity) and lands hard: it squashes flat from its bottom edge
+  (scale 1.18 x 0.8) and springs back to round with a little give
+  (damping 0.5, response 0.32, sampled into `linear()`, at most 640 ms; the
+  other place with give besides the first itinerary celebration). Then
+  "Landmark Hunters" (Inter 800, 32 / 38, -0.02em, the text color, no gold)
+  fades up 8 px under it from 560 ms (damping 1, response 0.4, at most
+  560 ms). It holds, and the cover fades out from 1,500 ms in 250 ms, so the
+  app is there by 1.75 s; the fading cover takes no taps. A tap anywhere
+  skips: every piece jumps to its end state and the cover fades out in
+  200 ms. CSS keyframes, transform and opacity only. Once per cold launch
+  (a module flag, `src/lib/launchIntro.js`, mounted by `LaunchIntroHost.jsx`
+  in App.jsx inside its own error boundary): a tab switch, a navigation or
+  a remount never replays it, and a crash just shows the app. It is
+  `role="img"` named "Landmark Hunters", takes no focus and traps nothing.
+  The native iOS launch screen before the web view is unchanged. The Test
+  tab's Animation lab plays the same component. Reduced motion: no fall and
+  no squash, the end state fades in over 150 ms, holds, and fades out over
+  150 ms, gone by 1 s (it overrides the global 0.01ms rule on purpose, like
+  the icon swap).
 - **Tab switch:** instant, as on iOS. Each tab keeps its own screen, scroll
   and stack.
 - **Push and back:** the new screen springs in from the right (damping 1,
@@ -527,7 +552,7 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   is only for a rare moment (a check-in, a level-up, the first Select All
   zoom), and even then nothing loops forever: a pulse runs two or three
   times and stops. The owner exceptions above (pill stretch, bar bend,
-  the first itinerary celebration) stand.
+  the first itinerary celebration, the app open logo slam) stand.
 
   | What | Before | After |
   | --- | --- | --- |

@@ -1,0 +1,165 @@
+/* The app open animation (LaunchIntro.jsx; owner, 2026-12-30;
+   docs/design-language.md, Motion: "App open logo slam"). A full-screen
+   cover in the page color (white, black in dark mode) over the app, which
+   renders underneath it the whole time. Transform and opacity only, CSS
+   keyframes, no motion library. Every piece's resting style is its end
+   state, so a skip (data-skipped: animation none) or the global Reduce
+   Motion rule (theme.css: 0.01ms) lands on it at once.
+   Timeline: the mark falls 0 to 380 ms (ease-in, like gravity), squashes
+   on landing and springs back 380 to about 1,000 ms, the words fade up
+   560 to about 1,100 ms, and the cover fades out 1,500 to 1,750 ms. */
+
+.li {
+  position: fixed;
+  inset: 0;
+  /* Above every overlay in the app (the highest is 10100). */
+  z-index: 10200;
+  display: grid;
+  place-items: center;
+  background: var(--nl-bg, #ffffff);
+  color: var(--nl-text, #0a0a0a);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  --li-ease-out: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Fading out: the app below takes taps at once. */
+.li[data-phase='out'] {
+  pointer-events: none;
+  animation: li-out 250ms var(--li-ease-out) both;
+}
+.li[data-phase='out'][data-skipped] {
+  animation-duration: 200ms;
+}
+
+.li-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* The mark sits on the center line; the words hang below it. */
+  transform: translateY(24px);
+}
+
+/* The fall: from just above the top edge to the center. Ease-in, so it
+   speeds up all the way down and lands hard. */
+.li-drop {
+  animation: li-fall 380ms cubic-bezier(0.55, 0, 1, 0.45) both;
+}
+
+/* The landing: squashed flat against the floor, then a spring back to
+   round with a little give. The origin is the mark's bottom edge, so it
+   squashes down onto where it landed. */
+.li-mark {
+  display: block;
+  height: 96px;
+  width: auto;
+  transform-origin: 50% 100%;
+  animation: li-squash var(--li-squash-ms, 560ms) var(--li-squash, cubic-bezier(0.34, 1.56, 0.64, 1)) 380ms both;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+/* The name: large title type, in the text color (no gold). */
+.li-name {
+  margin: 16px 0 0;
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  animation: li-words var(--li-words-ms, 520ms) var(--li-words, var(--li-ease-out)) 560ms both;
+}
+
+/* A tap: everything jumps to its end state. */
+.li[data-skipped] .li-drop,
+.li[data-skipped] .li-mark,
+.li[data-skipped] .li-name {
+  animation: none;
+}
+
+@keyframes li-fall {
+  from {
+    transform: translateY(calc(-50vh - 100%));
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes li-squash {
+  from {
+    transform: scale(1.18, 0.8);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes li-words {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes li-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes li-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Reduce Motion (data-calm from prefersReducedMotion(), and the media
+   query for when that read misses): no fall and no squash, the end state
+   fades in over 150 ms and fades out over 150 ms. The cover itself is
+   there from the first frame. The !important beats the global 0.01ms rule
+   (theme.css) on purpose, like the icon swap's crossfade and the first
+   itinerary celebration. */
+.li[data-calm] .li-drop,
+.li[data-calm] .li-mark,
+.li[data-calm] .li-name {
+  animation: none;
+}
+.li[data-calm] .li-stage {
+  animation: li-fade 150ms ease-out both;
+}
+.li[data-calm][data-phase='out'] {
+  animation-duration: 150ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .li .li-drop,
+  .li .li-mark,
+  .li .li-name {
+    animation: none !important;
+  }
+  .li .li-stage {
+    animation-name: li-fade !important;
+    animation-duration: 150ms !important;
+    animation-timing-function: ease-out !important;
+  }
+  .li[data-phase='out'] {
+    animation-name: li-out !important;
+    animation-duration: 150ms !important;
+    animation-timing-function: ease-out !important;
+  }
+}
