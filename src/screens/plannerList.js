@@ -10,7 +10,7 @@ export const TURNED_OFF = [
     hides: 'Every way into a quiz, for everyone, the admin included: the gold "Take quiz" pill on Landmarks tab cards, a place\'s page and itinerary stop cards; the "Test your knowledge" section on the Itinerary tab and inside open trips (solo and group); "Play the Park City category quizzes" at the top of a trip; the "Test your <City> knowledge" button on the Landmarks tab; the "You\'re in <City>" quiz card on arrival; the /trivia/:cityId screen (it goes to the Map); and the trivia question missions after a check-in. Mapr says quizzes are turned off for now.',
     keeps: 'Every question, answer, quiz screen, endpoint and score stays, and photo missions still run after a check-in. Points already earned from quizzes stay. Turning it back on: set QUIZZES_ON to true in src/lib/featureFlags.js and in api/_lib/appHelp.js (Mapr\'s guide).',
     since: '2026-12-29',
-    pr: 1136,
+    pr: 1138,
     file: 'src/lib/featureFlags.js',
     check: 'QUIZZES_ON = false',
   },
