@@ -1,7 +1,9 @@
 /* The app open animation (LaunchIntro.jsx; owner, 2026-12-30;
    docs/design-language.md, Motion: "App open logo slam"). A full-screen
-   cover in the page color (white, black in dark mode) over the app, which
-   renders underneath it the whole time. Transform and opacity only, CSS
+   cover over the app, which renders underneath it the whole time. Its
+   colors follow the phone's light or dark setting, not the app's theme
+   choice (owner, 2026-12-30): white with black words in light, black with
+   white words in dark. Transform and opacity only, CSS
    keyframes, no motion library. Every piece's resting style is its end
    state, so a skip (data-skipped: animation none) or the global Reduce
    Motion rule (theme.css: 0.01ms) lands on it at once.
@@ -16,8 +18,12 @@
   z-index: 10200;
   display: grid;
   place-items: center;
-  background: var(--nl-bg, #ffffff);
-  color: var(--nl-text, #0a0a0a);
+  /* The system colors (owner, 2026-12-30), on their own values rather
+     than --nl-*, which follow the app's theme choice. Dark is below. */
+  --li-bg: #ffffff;
+  --li-text: #000000;
+  background: var(--li-bg);
+  color: var(--li-text);
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
@@ -26,6 +32,18 @@
   user-select: none;
   -webkit-user-select: none;
   --li-ease-out: cubic-bezier(0.2, 0, 0, 1);
+  /* The mark's height (owner, 2026-12-30: 40% bigger than 96px, 134.4
+     rounded), and the name's gap and line height, which set the offset. */
+  --li-mark: 134px;
+  --li-gap: 16px;
+  --li-line: 38px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .li {
+    --li-bg: #000000;
+    --li-text: #ffffff;
+  }
 }
 
 /* Fading out: the app below takes taps at once. */
@@ -41,8 +59,11 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* The mark sits on the center line; the words hang below it. */
-  transform: translateY(24px);
+  /* The mark sits on the center line; the words hang below it. The grid
+     centers the whole stack (mark + gap + name line), so the mark's center
+     is (gap + line) / 2 above the screen's center. Moving the stack down by
+     that much puts it on the line: (16 + 38) / 2 = 27px, at any mark size. */
+  transform: translateY(calc((var(--li-gap) + var(--li-line)) / 2));
 }
 
 /* The fall: from just above the top edge to the center. Ease-in, so it
@@ -56,7 +77,7 @@
    squashes down onto where it landed. */
 .li-mark {
   display: block;
-  height: 96px;
+  height: var(--li-mark);
   width: auto;
   transform-origin: 50% 100%;
   animation: li-squash var(--li-squash-ms, 560ms) var(--li-squash, cubic-bezier(0.34, 1.56, 0.64, 1)) 380ms both;
@@ -66,9 +87,9 @@
 
 /* The name: large title type, in the text color (no gold). */
 .li-name {
-  margin: 16px 0 0;
+  margin: var(--li-gap) 0 0;
   font-size: 32px;
-  line-height: 38px;
+  line-height: var(--li-line);
   font-weight: 800;
   letter-spacing: -0.02em;
   white-space: nowrap;
