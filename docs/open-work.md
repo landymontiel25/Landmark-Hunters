@@ -6493,7 +6493,12 @@ city like the Abacos (picker, onboarding, America/Denver, map circle).
 - **Select All zoom** (MapCategoryBar.jsx, lib/spring.js): a copy of the button
   zooms over the map (the bar scrolls and would clip it), holds, springs back
   (damping 0.6). Plays each Map open with nothing showing until Select All is
-  used once (`lh.selectAllUsed`). Reduced motion: no zoom.
+  used once (`lh.selectAllUsed`). Reduced motion: no zoom. Update
+  2026-12-30: the Map opens on Select All, so the zoom never fires on open.
+  Clearing Select All does not start it either: it plays only the next time
+  the bar mounts with nothing chosen (once per install), or on a map tap
+  while a focused landmark waits for a pick. The pulse runs three times
+  and stops.
 - **Map card gestures** (lib/mapCardGestures.js): Leaflet's closePopupOnClick
   is off; a tap (< 10 px, < 500 ms) on empty map closes the card; a drag that
   starts on the card pans the map and swallows the click that ends it.
@@ -7122,7 +7127,17 @@ Still open:
 - The meal row ("Time to eat"), Mapr chat's "Top rated" and the trip
   planner's rated sort still use the app's own ratings.
 
-## Map: category bar, opens empty (2026-11-07)
+## Map: category bar, opened empty until 2026-12-30 (2026-11-07)
+
+Update 2026-12-30 (owner): the Map now opens on Select All
+(`MAP_CATEGORIES_DEFAULT` in `MapCategoryBar.jsx`). Only Select All is lit;
+the category chips stay in their plain state with their names, so they read
+as choices, and tapping one still narrows to it. The sheet prompt says
+"Showing all categories. Tap one to see only that kind." The needs-pick
+prompt, the three-time pulse and the loud callout show only after Select
+All is cleared to nothing. The zoom does not start on clearing: it plays
+only the next time the bar mounts with nothing chosen (once per install),
+or on a map tap while a focused landmark waits for a pick.
 
 Update 2026-11-09: the sheet opens at a "categories only" stop
 (`PICKS_SHEET_H.peek`, 156px): the bar plus a prompt ("Choose Select All or a
@@ -7134,7 +7149,7 @@ Update 2026-11-08: signed in, the bar sits in the picks sheet above
 "Discover popular landmarks" (MapPicksOverlay `topSlot`); the "Pick what
 to see on the map" note is gone. Signed out, it stays over the map.
 
-The Map opens with no pins; the bar at its top (`src/components/MapCategoryBar.jsx`)
+Superseded 2026-12-30 (the Map now opens on Select All): the Map opens with no pins; the bar at its top (`src/components/MapCategoryBar.jsx`)
 picks Select All or category emojis. Session state (`map.categories`): kept
 across tabs, reset at launch. Replaces the 🗂️ filter button and its
 dropdown (`MapCategoryFilter.jsx`, deleted). The Test tab's Map UI lab is
