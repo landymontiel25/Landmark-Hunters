@@ -399,7 +399,11 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   their own (`.li-exit-up`, `.li-exit-down`) so the slam keyframes are
   never touched. The cover stays opaque and keeps catching taps while they
   go, then fades in 180 ms (1,880 to 2,060 ms, `data-fading`), so the app
-  is there by about 2.06 s; the fading cover takes no taps. A tap anywhere
+  is there by about 2.06 s; the fading cover takes no taps. The fade
+  starts on both exits' `animationend`, and the cover is removed on the
+  fade's, not on timers: on a busy cold launch the CSS runs late and timers
+  pulled the cover mid-exit with no fade. Each wait has a fallback 250 ms
+  past its nominal length (`END_GRACE_MS`) so it can never hang. A tap anywhere
   skips: every piece freezes where it is (no snap to the middle), the same
   exit plays in 220 ms, and the cover fades in 120 ms. The skip is on the click, not touch-down, and the click stops at
   the cover: skipping on touch-down dropped the cover's taps before the

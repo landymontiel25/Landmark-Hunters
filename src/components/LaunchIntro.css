@@ -12,7 +12,8 @@
    560 to about 1,100 ms. The exit (owner, 2026-12-30): at 1,500 ms the
    mark shoots back up off the top edge and the name drops off the bottom
    (380 ms, ease-in, the fall in reverse) while the cover stays opaque,
-   then the cover fades 1,880 to 2,060 ms (data-fading). A tap
+   then the cover fades 1,880 to 2,060 ms (data-fading, set by the JS on
+   both exits' animationend; onDone on li-out's). A tap
    (data-skipped) freezes every piece where it is and plays the same exit
    in 220 ms, then a 120 ms fade. */
 

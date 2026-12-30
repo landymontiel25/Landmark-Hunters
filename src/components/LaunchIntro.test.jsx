@@ -8,7 +8,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let reduced = false;
 vi.mock('../lib/fluidSpring', () => ({ prefersReducedMotion: () => reduced }));
-const { default: LaunchIntro, OUT_AT_MS, EXIT_MS, FADE_MS, OUT_MS, SKIP_EXIT_MS, SKIP_FADE_MS, SKIP_OUT_MS, CALM_OUT_AT_MS, CALM_OUT_MS, LOAD_CAP_MS } = await import('./LaunchIntro');
+const { default: LaunchIntro, OUT_AT_MS, EXIT_MS, FADE_MS, OUT_MS, SKIP_EXIT_MS, SKIP_FADE_MS, SKIP_OUT_MS, CALM_OUT_AT_MS, CALM_OUT_MS, LOAD_CAP_MS, END_GRACE_MS } = await import('./LaunchIntro');
 const { default: LaunchIntroHost } = await import('./LaunchIntroHost');
 const { resetLaunchIntroForTests } = await import('../lib/launchIntro');
 
@@ -35,6 +35,18 @@ const intro = () => document.body.querySelector('[data-testid="launch-intro"]');
 const wait = (ms) => act(async () => vi.advanceTimersByTime(ms));
 // The logo's load event (jsdom never loads images on its own).
 const loadLogo = () => act(async () => intro().querySelector('img.li-mark').dispatchEvent(new Event('load')));
+// jsdom runs no CSS animations, so the animationend events are fired here.
+const ended = (target, animationName) =>
+  act(async () => {
+    const e = new Event('animationend', { bubbles: true });
+    Object.defineProperty(e, 'animationName', { value: animationName });
+    target.dispatchEvent(e);
+  });
+const endUp = () => ended(intro().querySelector('.li-exit-up'), 'li-shoot-up');
+const endDown = () => ended(intro().querySelector('.li-exit-down'), 'li-shoot-down');
+const endFade = () => ended(intro(), 'li-out');
+// With no events at all, the fallbacks: the exit's, then the fade's.
+const OUT_FALLBACK_MS = OUT_MS + 2 * END_GRACE_MS;
 
 describe('LaunchIntro', () => {
   it('shows the logo mark and "Landmark Hunters" below it, as one image named for the app, on <body>', async () => {
@@ -66,20 +78,50 @@ describe('LaunchIntro', () => {
     // The exit starts; the cover stays opaque and keeps taking taps.
     expect(intro().dataset.phase).toBe('out');
     expect(intro().hasAttribute('data-fading')).toBe(false);
-    await wait(EXIT_MS - 1);
+    // A busy main thread runs the CSS late: past EXIT_MS the cover still
+    // waits for the pieces to actually leave.
+    await wait(EXIT_MS + 50);
     expect(intro().hasAttribute('data-fading')).toBe(false);
-    await wait(1);
-    // The pieces are gone: now the cover fades.
+    // Other animations ending, or one exit alone, start nothing.
+    await ended(intro().querySelector('.li-drop'), 'li-fall');
+    await ended(intro().querySelector('.li-exit-down'), 'li-shoot-up');
+    await endUp();
+    expect(intro().hasAttribute('data-fading')).toBe(false);
+    await endDown();
+    // Both pieces are gone: now the cover fades.
     expect(intro().hasAttribute('data-fading')).toBe(true);
+    // onDone waits for the fade itself to end, not a timer.
+    await wait(FADE_MS + 50);
     expect(onDone).not.toHaveBeenCalled();
-    await wait(FADE_MS);
+    await ended(intro().querySelector('.li-exit-up'), 'li-out');
+    expect(onDone).not.toHaveBeenCalled();
+    await endFade();
     expect(onDone).toHaveBeenCalledTimes(1);
+    await endFade();
     expect(EXIT_MS).toBe(380);
     expect(FADE_MS).toBeGreaterThanOrEqual(150);
     expect(FADE_MS).toBeLessThanOrEqual(200);
     expect(OUT_MS).toBe(EXIT_MS + FADE_MS);
     expect(OUT_AT_MS + OUT_MS).toBeGreaterThanOrEqual(2000);
     expect(OUT_AT_MS + OUT_MS).toBeLessThanOrEqual(2100);
+    await wait(5000);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('if the animationend events never come, fallbacks start the fade and then call onDone, once', async () => {
+    const onDone = vi.fn();
+    await render(<LaunchIntro onDone={onDone} />);
+    await loadLogo();
+    await wait(OUT_AT_MS);
+    expect(intro().dataset.phase).toBe('out');
+    await wait(EXIT_MS + END_GRACE_MS - 1);
+    expect(intro().hasAttribute('data-fading')).toBe(false);
+    await wait(1);
+    expect(intro().hasAttribute('data-fading')).toBe(true);
+    await wait(FADE_MS + END_GRACE_MS - 1);
+    expect(onDone).not.toHaveBeenCalled();
+    await wait(1);
+    expect(onDone).toHaveBeenCalledTimes(1);
     await wait(5000);
     expect(onDone).toHaveBeenCalledTimes(1);
   });
@@ -112,7 +154,7 @@ describe('LaunchIntro', () => {
     expect(intro().hasAttribute('data-ready')).toBe(false);
     await wait(1);
     expect(intro().hasAttribute('data-ready')).toBe(true);
-    await wait(OUT_AT_MS + OUT_MS);
+    await wait(OUT_AT_MS + OUT_FALLBACK_MS);
     expect(onDone).toHaveBeenCalledTimes(1);
     await act(async () => root.unmount());
     host.remove();
@@ -122,7 +164,7 @@ describe('LaunchIntro', () => {
     await render(<LaunchIntro onDone={onDone2} />);
     await act(async () => intro().querySelector('img.li-mark').dispatchEvent(new Event('error')));
     expect(intro().hasAttribute('data-ready')).toBe(true);
-    await wait(OUT_AT_MS + OUT_MS);
+    await wait(OUT_AT_MS + OUT_FALLBACK_MS);
     expect(onDone2).toHaveBeenCalledTimes(1);
   });
 
@@ -141,11 +183,15 @@ describe('LaunchIntro', () => {
     await act(async () => el.click());
     expect(el.hasAttribute('data-skipped')).toBe(true);
     expect(el.dataset.phase).toBe('out');
+    // The same chain: the fade waits for both exits, onDone for the fade.
+    await wait(SKIP_EXIT_MS + 50);
     expect(el.hasAttribute('data-fading')).toBe(false);
-    await wait(SKIP_EXIT_MS);
+    await endUp();
+    await endDown();
     expect(el.hasAttribute('data-fading')).toBe(true);
+    await wait(SKIP_FADE_MS + 50);
     expect(onDone).not.toHaveBeenCalled();
-    await wait(SKIP_FADE_MS);
+    await endFade();
     expect(SKIP_EXIT_MS).toBe(220);
     expect(SKIP_FADE_MS).toBe(120);
     expect(SKIP_OUT_MS).toBe(SKIP_EXIT_MS + SKIP_FADE_MS);
@@ -181,7 +227,7 @@ describe('LaunchIntro', () => {
     // and it doesn't bubble up the React tree into the app.
     expect(underneath).not.toHaveBeenCalled();
     expect(appClick).not.toHaveBeenCalled();
-    await wait(SKIP_OUT_MS);
+    await wait(SKIP_OUT_MS + 2 * END_GRACE_MS);
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
@@ -196,7 +242,10 @@ describe('LaunchIntro', () => {
     await loadLogo();
     await wait(OUT_AT_MS);
     expect(document.querySelectorAll('[data-testid="launch-intro"]').length).toBe(1);
-    await wait(OUT_MS);
+    await endUp();
+    await endDown();
+    expect(intro().hasAttribute('data-fading')).toBe(true);
+    await endFade();
     expect(onDone).toHaveBeenCalledTimes(1);
     await wait(5000);
     expect(onDone).toHaveBeenCalledTimes(1);
@@ -212,9 +261,11 @@ describe('LaunchIntro', () => {
     await loadLogo();
     await wait(CALM_OUT_AT_MS);
     expect(intro().dataset.phase).toBe('out');
-    // No exit to wait for: the cover fades at once.
+    // No exit to wait for: the cover fades at once (150 ms in the CSS).
     expect(intro().hasAttribute('data-fading')).toBe(true);
-    await wait(CALM_OUT_MS);
+    expect(CALM_OUT_MS).toBe(150);
+    expect(onDone).not.toHaveBeenCalled();
+    await endFade();
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
@@ -327,7 +378,7 @@ describe('LaunchIntroHost', () => {
     // No load event: the cap starts it.
     await wait(LOAD_CAP_MS + OUT_AT_MS);
     expect(document.querySelectorAll('[data-testid="launch-intro"]').length).toBe(1);
-    await wait(OUT_MS);
+    await wait(OUT_FALLBACK_MS);
     expect(intro()).toBeNull();
     await act(async () => root.render(<div />));
     await act(async () => root.render(<LaunchIntroHost />));

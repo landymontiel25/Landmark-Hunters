@@ -16,7 +16,9 @@ import './LaunchIntro.css';
 // Timeline (from the moment the logo has loaded, at most 250 ms after the
 // cover goes up): fall 0 to 380 ms, squash 380 to about 1,000 ms (spring), words
 // 560 to about 1,100 ms (spring), hold, mark up and name down 1,500 to
-// 1,880 ms (ease-in, the fall in reverse), cover fade 1,880 to 2,060 ms. A
+// 1,880 ms (ease-in, the fall in reverse), cover fade 1,880 to 2,060 ms
+// (nominal: the fade starts on both exits' animationend and onDone fires
+// on the fade's, each with a timer fallback, END_GRACE_MS). A
 // tap anywhere skips: every piece freezes where it is and the same exit
 // plays fast (220 ms), then the cover fades in 120 ms. Reduce Motion: no
 // fall, no squash and no shooting, the end state fades in over 150 ms,
@@ -47,6 +49,11 @@ export const OUT_MS = EXIT_MS + FADE_MS;
 export const SKIP_EXIT_MS = 220;
 export const SKIP_FADE_MS = 120;
 export const SKIP_OUT_MS = SKIP_EXIT_MS + SKIP_FADE_MS;
+// The fade waits for both exit animations to end, and onDone for the fade
+// to end (animationend), not for timers: on a busy cold launch the CSS runs
+// late and a timer would pull the cover mid-exit. Each wait falls back to a
+// timer this much past its nominal length, so it can never hang.
+export const END_GRACE_MS = 250;
 // Reduce Motion: fade in, hold, fade out.
 export const CALM_OUT_AT_MS = 850;
 export const CALM_OUT_MS = 150;
@@ -73,6 +80,12 @@ export default function LaunchIntro({ onDone, reduceMotion }) {
   const timers = useRef([]);
   const finished = useRef(false);
   const leaving = useRef(false);
+  const rootRef = useRef(null);
+  // Which exit animations have ended, whether the fade has started, and
+  // how long it runs (for its fallback).
+  const exitEnded = useRef({ up: false, down: false });
+  const fadeStarted = useRef(false);
+  const fadeMsRef = useRef(0);
 
   const clear = () => {
     timers.current.forEach(clearTimeout);
@@ -85,13 +98,44 @@ export default function LaunchIntro({ onDone, reduceMotion }) {
     clear();
     doneRef.current?.();
   };
+  // The cover fades; onDone on its animationend, or at the fallback.
+  const startFade = () => {
+    if (fadeStarted.current || finished.current) return;
+    fadeStarted.current = true;
+    setFading(true);
+    later(finish, fadeMsRef.current + END_GRACE_MS);
+  };
+  // The exit, then the fade once both pieces are gone (both animationends,
+  // or the fallback). No exit (Reduce Motion): the fade starts at once.
   const leave = (exitMs, fadeMs) => {
     leaving.current = true;
+    fadeMsRef.current = fadeMs;
     setPhase('out');
-    if (exitMs > 0) later(() => setFading(true), exitMs);
-    else setFading(true);
-    later(finish, exitMs + fadeMs);
+    if (exitMs > 0) later(startFade, exitMs + END_GRACE_MS);
+    else startFade();
   };
+
+  // Native listener on the cover: animationend bubbles up from the exit
+  // wrappers; each is matched by its animation name and its element, so the
+  // fall, squash and words ending never count. startFade and finish touch
+  // only refs and a state setter, so the first render's copies are safe.
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return undefined;
+    const onEnd = (e) => {
+      if (!leaving.current || finished.current) return;
+      const t = e.target;
+      if (e.animationName === 'li-shoot-up' && t?.classList?.contains('li-exit-up')) exitEnded.current.up = true;
+      else if (e.animationName === 'li-shoot-down' && t?.classList?.contains('li-exit-down')) exitEnded.current.down = true;
+      else if (e.animationName === 'li-out' && t === el && fadeStarted.current) {
+        finish();
+        return;
+      }
+      if (exitEnded.current.up && exitEnded.current.down) startFade();
+    };
+    el.addEventListener('animationend', onEnd);
+    return () => el.removeEventListener('animationend', onEnd);
+  }, []);
 
   useEffect(() => {
     // One run per effect, so a Strict Mode rerun starts clean and a late
@@ -157,6 +201,7 @@ export default function LaunchIntro({ onDone, reduceMotion }) {
 
   const node = (
     <div
+      ref={rootRef}
       className="li"
       role="img"
       aria-label="Landmark Hunters"

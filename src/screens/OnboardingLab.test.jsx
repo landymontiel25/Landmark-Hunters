@@ -77,6 +77,21 @@ describe('OnboardingLab', () => {
     expect(out.textContent).toBe('home');
   });
 
+  // The launch intro's exit and fade ending (jsdom runs no CSS animations).
+  const endLaunchIntro = async () => {
+    const fire = (target, animationName) => {
+      const e = new Event('animationend', { bubbles: true });
+      Object.defineProperty(e, 'animationName', { value: animationName });
+      target.dispatchEvent(e);
+    };
+    const cover = document.querySelector('[data-testid="launch-intro"]');
+    await act(async () => {
+      fire(cover.querySelector('.li-exit-up'), 'li-shoot-up');
+      fire(cover.querySelector('.li-exit-down'), 'li-shoot-down');
+    });
+    await act(async () => fire(cover, 'li-out'));
+  };
+
   it('Animation plays the app open animation full screen, with a Replay (owner, 2026-12-30)', async () => {
     const el = await renderAs('landymontiel25@gmail.com', { tab: 'animation' });
     const btn = (text) => [...el.querySelectorAll('button')].find((b) => b.textContent.includes(text));
@@ -90,15 +105,16 @@ describe('OnboardingLab', () => {
     expect(intro.getAttribute('aria-label')).toBe('Landmark Hunters');
     expect(intro.querySelector('img.li-mark').getAttribute('src')).toBe('/logo.png');
     expect(intro.querySelector('.li-name').textContent).toBe('Landmark Hunters');
-    // A tap skips it (the fast exit, then the cover fade: 340 ms); once it
-    // fades out it's gone, and Replay plays it again.
+    // A tap skips it (the fast exit, then the cover fade); once it fades
+    // out it's gone, and Replay plays it again. jsdom runs no CSS, so the
+    // animations' ends are fired here.
     await act(async () => intro.click());
-    await act(() => new Promise((r) => setTimeout(r, 400)));
+    await endLaunchIntro();
     expect(document.querySelector('[data-testid="launch-intro"]')).toBeNull();
     await click(btn('Replay'));
     expect(document.querySelector('[data-testid="launch-intro"]')).toBeTruthy();
     await act(async () => document.querySelector('[data-testid="launch-intro"]').click());
-    await act(() => new Promise((r) => setTimeout(r, 400)));
+    await endLaunchIntro();
     expect(document.querySelector('[data-testid="launch-intro"]')).toBeNull();
   });
 
