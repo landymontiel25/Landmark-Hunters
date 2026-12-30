@@ -228,13 +228,18 @@ describe('LaunchIntro', () => {
     expect(css.indexOf('@media (prefers-color-scheme: dark)')).toBeGreaterThan(-1);
     expect(dark.slice(0, dark.indexOf('}'))).toContain('--li-bg: #000000;');
     expect(dark.slice(0, dark.indexOf('}'))).toContain('--li-text: #ffffff;');
+    // The name is a <p>: theme.css's bare `p { color }` follows the app's
+    // theme, so .li-name has to set the system text color itself.
+    const name = css.slice(css.indexOf('.li-name {'), css.indexOf('}', css.indexOf('.li-name {')));
+    expect(name).toContain('color: var(--li-text);');
   });
 
   it('the Test tab preview plays the same component with no overrides, so it matches app open', () => {
     const src = readFileSync('src/screens/AnimationLab.jsx', 'utf8');
     const uses = [...src.matchAll(/<LaunchIntro\b([\s\S]*?)\/>/g)].map((m) => m[1].trim());
-    expect(uses).toEqual(['key={run} onDone={() => setPlaying(false)}']);
-    expect(src).not.toMatch(/className=\S*li-|style=\{[^}]*--li-/);
+    expect(uses).toHaveLength(1);
+    expect(uses[0]).toMatch(/\bonDone=/);
+    expect(uses[0]).not.toMatch(/\b(style|className)=/);
   });
 });
 

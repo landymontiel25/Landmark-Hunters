@@ -90,6 +90,12 @@
   margin: var(--li-gap) 0 0;
   font-size: 32px;
   line-height: var(--li-line);
+  /* Set here, not only inherited from .li: the name is a <p>, and
+     theme.css's bare p rule (color: var(--color-parchment)) follows the
+     app's theme, which would put black words on black (or near white on
+     white) when the app's theme is opposite to the phone's. Same trap as
+     the lightbox notice (src/styles/retryNotices.test.js). */
+  color: var(--li-text);
   font-weight: 800;
   letter-spacing: -0.02em;
   white-space: nowrap;
