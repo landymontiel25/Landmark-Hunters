@@ -29,7 +29,7 @@ import { numberedStart, orderedStops } from '../lib/orderedStops';
 import { isAdmin } from '../lib/admins';
 import { useAdminMode } from '../lib/AdminModeContext';
 import { useLandmarkEdits } from '../lib/LandmarkEditsContext';
-import MapCategoryBar, { passesMapCategories } from '../components/MapCategoryBar';
+import MapCategoryBar, { passesMapCategories, MAP_CATEGORIES_DEFAULT } from '../components/MapCategoryBar';
 import { setMapCardOpen, cardPanPadding } from '../lib/mapCardFocus';
 import { flyMap, mapAnimate } from '../lib/mapMotion';
 import { mapFocusFromState } from '../lib/maprPlaceLinks';
@@ -890,11 +890,13 @@ export default function MapExplore({ experiments = false }) {
   // picked, shown while the open search field is empty.
   const recentSearches = useRecentSearches('map', user?.uid);
   const searchInputRef = useRef(null);
-  // Which categories to plot (owner, 2026-11-07): the Map opens with none
-  // and no pins; the bar at the top picks Select All or category emojis.
-  // null (nothing yet), 'all', or category ids. Lasts while the app is open
-  // (switching tabs keeps it) and resets every launch.
-  const [mapCatsRaw, setMapCats] = useSessionState('map.categories', null);
+  // Which categories to plot (owner, 2026-11-07): the bar at the top picks
+  // Select All or category emojis. The Map opens on Select All, with every
+  // category still showing as a choice to narrow to (owner, 2026-12-30;
+  // it used to open with none). null (nothing), 'all', or category ids.
+  // Lasts while the app is open (switching tabs keeps it) and resets every
+  // launch.
+  const [mapCatsRaw, setMapCats] = useSessionState('map.categories', MAP_CATEGORIES_DEFAULT);
   const mapCats = useMemo(() => (Array.isArray(mapCatsRaw) ? normalizeCategories(mapCatsRaw) : mapCatsRaw), [mapCatsRaw]);
   // An area drawn on the map (the + dial's pencil, Zillow style): only the
   // landmarks inside it show until it is cleared. [lat, lng] points, or null.

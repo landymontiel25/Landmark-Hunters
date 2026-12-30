@@ -370,6 +370,36 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   haptic. VoiceOver hears "Plus 63 points." then the line. Reduced motion:
   no scale and no draw, the end state fades in over 150 ms (it overrides
   the global 0.01ms rule on purpose, like the icon swap).
+- **App open logo slam (owner exception, 2026-12-30):** the owner asked
+  for the logo to arrive when the app opens. `src/components/LaunchIntro.jsx`
+  (CSS in `LaunchIntro.css`) covers the screen in the page color (white,
+  black in dark mode, `--nl-bg`) above everything (z-index 10200) while the
+  app renders underneath it. The cover is up from the first frame, but the
+  timeline waits until the logo has loaded and decoded (preloaded in
+  `index.html`), at most 250 ms, then plays anyway, so the words never show
+  without the mark. The gold pin mark (`/logo.png`, 96 px tall)
+  falls from just above the top edge to the middle (380 ms, ease-in, like
+  gravity) and lands hard: it squashes flat from its bottom edge
+  (scale 1.18 x 0.8) and springs back to round with a little give
+  (damping 0.5, response 0.32, sampled into `linear()`, at most 640 ms; the
+  other place with give besides the first itinerary celebration). Then
+  "Landmark Hunters" (Inter 800, 32 / 38, -0.02em, the text color, no gold)
+  fades up 8 px under it from 560 ms (damping 1, response 0.4, at most
+  560 ms). It holds, and the cover fades out from 1,500 ms in 250 ms, so the
+  app is there by 1.75 s; the fading cover takes no taps. A tap anywhere
+  skips: every piece jumps to its end state and the cover fades out in
+  200 ms. The skip is on the click, not touch-down, and the click stops at
+  the cover: skipping on touch-down dropped the cover's taps before the
+  finger lifted, so iOS delivered the click to the app underneath. CSS keyframes, transform and opacity only. Once per cold launch
+  (a module flag, `src/lib/launchIntro.js`, mounted by `LaunchIntroHost.jsx`
+  in App.jsx inside its own error boundary): a tab switch, a navigation or
+  a remount never replays it, and a crash just shows the app. It is
+  `role="img"` named "Landmark Hunters", takes no focus and traps nothing.
+  The native iOS launch screen before the web view is unchanged. The Test
+  tab's Animation lab plays the same component. Reduced motion: no fall and
+  no squash, the end state fades in over 150 ms, holds, and fades out over
+  150 ms, gone by 1 s (it overrides the global 0.01ms rule on purpose, like
+  the icon swap).
 - **Tab switch:** instant, as on iOS. Each tab keeps its own screen, scroll
   and stack.
 - **Push and back:** the new screen springs in from the right (damping 1,
@@ -525,9 +555,13 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   map pan, category and sort tabs) are instant or near-instant (0 to
   100 ms); daily actions are small and quick (200 ms or less); a big move
   is only for a rare moment (a check-in, a level-up, the first Select All
-  zoom), and even then nothing loops forever: a pulse runs two or three
+  zoom; since 2026-12-30 the Map opens on Select All, so the zoom never
+  plays on a normal open, and clearing Select All does not start it
+  either: it plays only the next time the bar mounts with nothing chosen,
+  once per install, or on a map tap while a focused landmark waits for a
+  pick), and even then nothing loops forever: a pulse runs two or three
   times and stops. The owner exceptions above (pill stretch, bar bend,
-  the first itinerary celebration) stand.
+  the first itinerary celebration, the app open logo slam) stand.
 
   | What | Before | After |
   | --- | --- | --- |
@@ -541,7 +575,7 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   | Locate button above the sheet | `bottom` 280 ms (pinned from the top on the live Map anyway) | instant |
   | Itinerary stop "more" chevron and panel | 320 ms | 200 ms |
   | Focused map pin ring, Select All pulse (quiet and loud) | forever | 3 pulses, then still |
-  | Select All zoom | 500 ms wait, 450 ms hold, every Map open until used (about 2.2 s) | no wait, 150 ms hold, once per install on its own (about 1.4 s); a tap on the map with nothing picked still replays it |
+  | Select All zoom | 500 ms wait, 450 ms hold, every Map open until used (about 2.2 s) | no wait, 150 ms hold, once per install on its own (about 1.4 s); a tap on the map with nothing picked still replays it. Since 2026-12-30 the Map opens on Select All, so none of this fires on open; clearing Select All does not start it either, it plays only the next time the bar mounts with nothing chosen (once per install) or on a map tap while a focused landmark waits for a pick |
   | Map fly (locate, radius, search result) | Leaflet default, often over 1 s | 0.4 s (`src/lib/mapMotion.js`) |
   | List rows (`.card`) background and border | 180 ms | instant (the lift/press transform keeps 180 ms) |
   | Rating slider thumb | 120 ms glide behind the finger | none while dragging; 120 ms for arrow keys |

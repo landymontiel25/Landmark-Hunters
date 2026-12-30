@@ -8,7 +8,10 @@ import { springEasing, supportsLinearEasing } from '../lib/spring';
 // springs back to its size; the chip then pulses three times. On its own
 // it plays once per install (frequency of use: a big move is for a rare
 // moment, not every Map open), and never after Select All has been used.
-// A tap on the map while nothing is picked still replays it. A copy of the button does the zoom over everything (the bar
+// A tap on the map while nothing is picked still replays it. Since the Map
+// opens on Select All (owner, 2026-12-30), it never fires on a normal open,
+// and clearing Select All doesn't start it: only the next time the bar
+// mounts with nothing chosen, or a nudge. A copy of the button does the zoom over everything (the bar
 // scrolls and would clip the real one); taps go through to the real button.
 const USED_KEY = 'lh.selectAllUsed';
 export function selectAllUsed() {
@@ -75,8 +78,8 @@ export function zoomTarget(r, vw, vh) {
 // but can't be tapped yet). nudge: a number that replays it when it goes up
 // (a tap on the map while nothing is picked).
 function useSelectAllZoom(btnRef, needsPick, { force = false, nudge = 0 } = {}) {
-  // Only when the Map opens with nothing showing (or a nudge), never on a
-  // later change.
+  // Only when the bar mounts with nothing chosen (or a nudge), never on a
+  // later change, so clearing Select All doesn't start it.
   const openedEmpty = useRef(needsPick);
   const lastNudge = useRef(nudge);
   useEffect(() => {
@@ -157,6 +160,14 @@ function useSelectAllZoom(btnRef, needsPick, { force = false, nudge = 0 } = {}) 
 // tapped until something is picked (opened from the Landmarks tab; owner,
 // 2026-11-23). Then the zoom plays even after Select All was used before,
 // replays on `nudge`, and a callout says exactly what to do.
+// What the Map opens on (owner, 2026-12-30): Select All. Used to be null
+// (nothing), which is still where clearing Select All lands.
+export const MAP_CATEGORIES_DEFAULT = 'all';
+
+// The sheet's line while Select All is on (the Map opens this way; owner,
+// 2026-12-30): says the other choices are there.
+export const ALL_HINT = 'Showing all categories. Tap one to see only that kind.';
+
 export default function MapCategoryBar({ value, onChange, className = '', urgent = null, nudge = 0 }) {
   const all = value === 'all';
   const picked = Array.isArray(value) ? value : [];
@@ -185,7 +196,7 @@ export default function MapCategoryBar({ value, onChange, className = '', urgent
     <>
     {inSheet && (
       <p className={`map-cat-prompt ${needsPick ? 'needs-pick' : ''}`} role={needsPick ? 'status' : undefined}>
-        {needsPick ? 'Choose Select All or a category to see places on the map' : 'Swipe up for picks near you'}
+        {needsPick ? 'Choose Select All or a category to see places on the map' : all ? ALL_HINT : 'Swipe up for picks near you'}
       </p>
     )}
     <div ref={barRef} className={`map-cat-bar ${className} ${needsPick ? 'needs-pick' : ''} ${loud ? 'needs-pick-loud' : ''}`.trim()} role="group" aria-label="Show on the map">
@@ -202,7 +213,9 @@ export default function MapCategoryBar({ value, onChange, className = '', urgent
         Select All
       </button>
       {PICKABLE_INTERESTS.map((i) => {
-        const on = all || picked.includes(i.id);
+        // While Select All is on, the categories stay plain (not lit): they
+        // read as choices to narrow to, and Select All is the one that's on.
+        const on = picked.includes(i.id);
         return (
           <button
             key={i.id}

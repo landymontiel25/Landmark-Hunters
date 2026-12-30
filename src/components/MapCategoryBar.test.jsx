@@ -2,7 +2,8 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act, useState } from 'react';
-import MapCategoryBar, { passesMapCategories, zoomTarget, selectAllUsed, selectAllZoomSeen, shouldPlaySelectAllZoom } from './MapCategoryBar';
+import { readFileSync } from 'node:fs';
+import MapCategoryBar, { passesMapCategories, zoomTarget, selectAllUsed, selectAllZoomSeen, shouldPlaySelectAllZoom, MAP_CATEGORIES_DEFAULT, ALL_HINT } from './MapCategoryBar';
 import { PICKABLE_INTERESTS } from '../data/regions';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -41,11 +42,12 @@ describe('Map category bar', () => {
     expect(el.querySelector('.map-cat-chip.on')).toBeNull();
   });
 
-  it('Select All lights everything; tapping it again clears', async () => {
+  it('Select All lights only itself, the categories stay plain choices; tapping it again clears', async () => {
     const value = await mount();
     await click(selectAll());
     expect(value()).toBe('all');
-    expect(el.querySelectorAll('.map-cat-chip.on').length).toBe(PICKABLE_INTERESTS.length + 1);
+    expect([...el.querySelectorAll('.map-cat-chip.on')]).toEqual([selectAll()]);
+    expect(selectAll().getAttribute('aria-pressed')).toBe('true');
     await click(selectAll());
     expect(value()).toBeNull();
   });
@@ -62,6 +64,84 @@ describe('Map category bar', () => {
     await click(selectAll());
     await click(chip(b.label));
     expect(value()).toEqual([b.id]);
+  });
+});
+
+describe('Map opens on Select All (owner, 2026-12-30)', () => {
+  afterEach(() => localStorage.clear());
+
+  it('the default is Select All, and MapExplore opens on it', () => {
+    expect(MAP_CATEGORIES_DEFAULT).toBe('all');
+    const src = readFileSync('src/screens/MapExplore.jsx', 'utf8');
+    expect(src).toContain("useSessionState('map.categories', MAP_CATEGORIES_DEFAULT)");
+  });
+
+  async function mountAt(start, className) {
+    let value;
+    function Start() {
+      const [v, setV] = useState(start);
+      value = v;
+      return <MapCategoryBar value={v} onChange={setV} className={className} />;
+    }
+    el = document.createElement('div');
+    document.body.appendChild(el);
+    root = createRoot(el);
+    await act(async () => root.render(<Start />));
+    return () => value;
+  }
+
+  it('Select All is on; every category still shows with its name, not lit', async () => {
+    await mountAt(MAP_CATEGORIES_DEFAULT, 'map-cat-bar-sheet');
+    expect(selectAll().classList.contains('on')).toBe(true);
+    for (const i of PICKABLE_INTERESTS) {
+      const c = chip(i.label);
+      expect(c).toBeTruthy();
+      expect(c.classList.contains('on')).toBe(false);
+      expect(c.getAttribute('aria-pressed')).toBe('false');
+      expect(c.querySelector('.map-cat-name').textContent).not.toBe('');
+    }
+    expect(el.querySelector('.map-cat-prompt').textContent).toBe(ALL_HINT);
+    expect(ALL_HINT).toBe('Showing all categories. Tap one to see only that kind.');
+    expect(ALL_HINT).not.toMatch(/\u2014/);
+  });
+
+  it('nothing pulses, zooms or calls out on open', async () => {
+    const calls = [];
+    const realAnimate = Element.prototype.animate;
+    Element.prototype.animate = function animate(frames, opts) {
+      calls.push({ frames, opts });
+      return { finished: new Promise(() => {}), cancel() {} };
+    };
+    try {
+      el = document.createElement('div');
+      document.body.appendChild(el);
+      root = createRoot(el);
+      await act(async () => root.render(<MapCategoryBar value="all" onChange={() => {}} className="map-cat-bar-sheet" urgent="Abaco Beach Resort" />));
+      await act(() => new Promise((r) => setTimeout(r, 50)));
+      const bar = el.querySelector('.map-cat-bar');
+      expect(bar.classList.contains('needs-pick')).toBe(false);
+      expect(bar.classList.contains('needs-pick-loud')).toBe(false);
+      expect(el.querySelector('.map-cat-prompt').classList.contains('needs-pick')).toBe(false);
+      expect(el.querySelector('.map-cat-urgent')).toBeNull();
+      expect(calls).toHaveLength(0);
+    } finally {
+      Element.prototype.animate = realAnimate;
+    }
+  });
+
+  it('a category from Select All narrows to it; clearing Select All brings back the pick prompt', async () => {
+    const value = await mountAt('all', 'map-cat-bar-sheet');
+    const [a] = PICKABLE_INTERESTS;
+    await click(chip(a.label));
+    expect(value()).toEqual([a.id]);
+    expect(chip(a.label).classList.contains('on')).toBe(true);
+    expect(el.querySelector('.map-cat-prompt').textContent).toBe('Swipe up for picks near you');
+    await click(selectAll());
+    expect(value()).toBe('all');
+    await click(selectAll());
+    expect(value()).toBeNull();
+    expect(el.querySelector('.map-cat-bar').classList.contains('needs-pick')).toBe(true);
+    expect(el.querySelector('.map-cat-prompt').textContent).toBe('Choose Select All or a category to see places on the map');
   });
 });
 

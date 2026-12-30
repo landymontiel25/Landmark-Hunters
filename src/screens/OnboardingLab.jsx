@@ -10,6 +10,7 @@ import PlannerLab from './PlannerLab';
 import RanksLab from './RanksLab';
 import PdfDropper from '../components/PdfDropper';
 import MaprHealthCard from '../components/MaprHealthCard';
+import AnimationLab from './AnimationLab';
 
 export { progressTier };
 
@@ -39,6 +40,9 @@ const TESTS = [
   // Which AI Mapr chat runs on, Muse Spark's last error, and a live Spark
   // check (owner, 2026-12-29; MaprHealthCard.jsx, api/mapr-health.js).
   { id: 'mapr', label: 'Mapr provider' },
+  // The app open animation, the logo slam, played on demand exactly as on
+  // a cold launch (owner, 2026-12-30; AnimationLab.jsx, LaunchIntro.jsx).
+  { id: 'animation', label: 'Animation' },
 ];
 
 export default function OnboardingLab() {
@@ -135,6 +139,15 @@ export default function OnboardingLab() {
       <div>
         {testTabs}
         <MaprHealthCard />
+      </div>
+    );
+  }
+
+  if (test === 'animation') {
+    return (
+      <div>
+        {testTabs}
+        <AnimationLab />
       </div>
     );
   }
