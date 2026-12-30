@@ -27,7 +27,8 @@ import { isClosedForSeason } from '../src/lib/closedPlace.js';
 const TRAVEL_MODE_IDS = ['walk', 'car', 'bus', 'bike', 'boat', 'plane'];
 import { noDashes, noCiteTags } from './_lib/maprVoice.js';
 import { MAPR_REPLY_STYLE } from './_lib/maprReplyStyle.js';
-import { bestOrderOf, cutToLines, firstLegOf, logComparisonShape, orderPlan, throughLines, unwrapPlaceq, wrapPlaceq } from './_lib/maprFormat.js';
+import { splitSentences } from './_lib/sentences.js';
+import { bestOrderOf, cutToLines, firstLegOf, logComparisonShape, orderPlan, throughLines, unwrapPlaceq, withoutTotalTravel, wrapPlaceq } from './_lib/maprFormat.js';
 import { isStructured, parseReplyBlocks, serializeBlocks } from '../src/lib/maprReplyFormat.js';
 import { loadTasteMemory, tasteMemoryText, saveTasteSnapshot } from './_lib/tasteMemory.js';
 import { adminDb } from './_lib/firebaseAdmin.js';
@@ -516,38 +517,6 @@ export const SEARCH_INSTEAD =
   'Mention only the place I asked about, no other places. ' +
   'Then answer my last question again in the same JSON shape.';
 export const ASKS_FOR_LONGER = /\b(tell me more|more (detail|info|about)|details?|explain|elaborate|in depth|in detail|step[- ]by[- ]step|longer|full (list|hours|schedule)|everything)\b/i;
-// Sentence split that doesn't cut at "St.", "Dr." or "e.g.", nor at "a.m." /
-// "p.m." when the sentence goes on ("9 a.m. to 5 p.m. daily").
-// Sentence split that doesn't cut at "e.g." or "Mr.", at "a.m."/"p.m." when
-// the sentence goes on ("9 a.m. to 5 p.m. daily"), or at "St."/"Mt."/"Dr."
-// in a name ("Climb Mt. Rainier", "Head to St. Louis", "5 Main St. at noon").
-// After a street name that isn't the sentence's first word ("on Main St.
-// Great tacos.") it is a sentence end.
-const ALWAYS_ABBR = /(?:^|\s)(?:Mr|Mrs|Ms|Jr|Sr|vs|e\.g|i\.e|approx|No|est)\.$/i;
-const NAME_ABBR = /(?:^|\s)(St|Mt|Dr|Ft)\.$/;
-const TIME_ABBR = /(?:^|\s)[ap]\.m\.$/i;
-// A capital initial in a name ("F. M. Kirby Auditorium", "John F. Kennedy").
-const INITIAL = /(?:^|\s)[A-Z]\.$/;
-function glues(prev, part) {
-  if (ALWAYS_ABBR.test(prev)) return true;
-  if (INITIAL.test(prev) && /^[A-Z]/.test(part)) return true;
-  if (TIME_ABBR.test(prev)) return /^[a-z0-9]/.test(part);
-  if (!NAME_ABBR.test(prev)) return false;
-  if (/^[a-z0-9]/.test(part)) return true;
-  const words = prev.split(/\s+/);
-  const before = words.length >= 2 ? words[words.length - 2] : '';
-  return !before || words.length === 2 || /^[a-z]/.test(before) || before.endsWith(',');
-}
-function splitSentences(text) {
-  const parts = text.split(/(?<=[.!?])\s+/).filter(Boolean);
-  const out = [];
-  for (const part of parts) {
-    const prev = out[out.length - 1];
-    if (prev && glues(prev, part)) out[out.length - 1] = `${prev} ${part}`;
-    else out.push(part);
-  }
-  return out;
-}
 // A list or a comparison keeps its lines (owner, 2026-12-29), within its
 // own caps: at most 8 items a list, 2 sentences a paragraph (3 for a
 // recommendation or a plan), about 1,400 characters, whole items only.
@@ -1653,8 +1622,12 @@ async function handler(req, res) {
     // right now stay, in the cards and the words (api/_lib/openNowFilter.js).
     if (asksOpenNowList(lastText)) {
       const open = await openNowFilter({ reply: replyText, stops, lookups: evidence.hoursLookups, lookup: TOOL_RUNNERS.place_hours, ask: lastText, near, areas: REGIONS.flatMap((r) => [r.name, r.city, ...String(r.tagline || '').split(/,|&/)]) });
+      const hadStops = stops.length;
       stops.splice(0, stops.length, ...open.stops);
       replyText = open.reply;
+      // A closed stop left a best_order plan: its total travel time is for
+      // the old route, so it goes (api/_lib/maprFormat.js).
+      if (stops.length < hadStops && bestOrderOf(toolResults)) replyText = withoutTotalTravel(replyText);
       if (open.none) cannedReply = true;
       await spendWritten();
     }

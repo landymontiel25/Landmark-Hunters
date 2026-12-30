@@ -2,6 +2,7 @@
 // and comparisons (the line shapes are in src/lib/maprReplyFormat.js, the
 // prompt rules in ./maprReplyStyle.js).
 import { normName } from '../../src/lib/placeMatch.js';
+import { splitSentences } from './sentences.js';
 import { checkComparison, parseReplyBlocks, serializeBlocks } from '../../src/lib/maprReplyFormat.js';
 
 export { checkComparison };
@@ -23,7 +24,8 @@ const tag = (i) => SENT + String.fromCharCode(0xe100 + i);
 // the omakase." under the item above), so nothing moves between lines.
 // Text the pass adds at the end (the guard's checked route line) gets its
 // own line. A reply with no line breaks goes straight through.
-const sentencesIn = (t) => t.split(/(?<=[.!?])\s+/).filter((x) => x.trim());
+// The same splitter the passes use, so a name is never cut at "St.".
+const sentencesIn = (t) => splitSentences(t).filter((x) => x.trim());
 export function throughLines(text, fn) {
   const str = String(text || '');
   if (!str.includes('\n')) return fn(str);
@@ -103,8 +105,8 @@ function stopIn(item, stops) {
   return best;
 }
 
-// A suggested time at the start of an item ("10:00 AM ", "9 a.m., ").
-const LEAD_TIME = /^(\d{1,2}:\d{2}(?:\s*[ap]\.?m\.?)?|\d{1,2}\s*[ap]\.?m\.?)(?![\w])[\s,:-]*/i;
+// A suggested time at the start of an item ("10:00 AM ", "9 a.m., ", "Noon: ").
+const LEAD_TIME = /^(\d{1,2}:\d{2}(?:\s*[ap]\.?m\.?)?|\d{1,2}\s*[ap]\.?m\.?|noon|midday|midnight)(?![\w])[\s,:-]*/i;
 // "Your location to <place>: ..." (REPLY STYLE's distance line).
 const DISTANCE_LINE = /^your location to (.+?):\s/i;
 const sameStop = (a, b) => {
@@ -246,3 +248,21 @@ export function cutToLines(text, max = 1500) {
   const nl = cut.lastIndexOf('\n');
   return nl > 0 ? cut.slice(0, nl).trimEnd() : cut;
 }
+
+// A plan that lost a stop after best_order ran (the open-now filter dropped
+// a closed one): its "total travel time" is for the old route, so that
+// sentence goes (a line that is only that sentence goes whole).
+const TOTAL_TRAVEL = /\b(?:total|in all|all told|altogether)\b[^.!?\n]*\b(?:travel|drive|driving|walk|walking|boat|ride|min(?:ute)?s?|hours?|hrs?)\b|\b(?:travel|drive|driving|walking) time\b[^.!?\n]*\b(?:total|in all|altogether)\b|\bin total\b/i;
+export function withoutTotalTravel(text) {
+  return String(text || '')
+    .split('\n')
+    .map((line) => {
+      const m = MARK.exec(line);
+      const body = m ? line.slice(m[0].length) : line;
+      const kept = splitSentences(body).filter((x) => !TOTAL_TRAVEL.test(x)).join(' ');
+      return kept ? `${m ? m[0] : ''}${kept}` : '';
+    })
+    .filter(Boolean)
+    .join('\n');
+}
+

@@ -14,6 +14,8 @@ vi.mock('./_lib/aiCallLog.js', () => ({ logAiCall: async () => {} }));
 vi.mock('./_lib/cors.js', () => ({ withCors: (h) => h }));
 vi.mock('./_lib/routeLookup.js', async (orig) => ({
   ...(await orig()),
+  // A plan's best_order: the stops in the order given, 12 min in all.
+  bestOrder: async (input) => ({ order: input.stops, legs: [], totalMiles: 3, totalKm: 4.8, totalMinutes: 12, mode: 'driving', source: 'Google Maps' }),
   placeHours: async (input) => {
     hoursCalls.push(input.place);
     const key = Object.keys(hours).find((k) => String(input.place).toLowerCase().startsWith(k.toLowerCase()));
@@ -133,5 +135,26 @@ describe('Mapr: restaurants with no wait right now', () => {
     replies = [lookupAll(['Kiki on the River']), answer('Kiki on the River does Greek food by the water.', [webStop('Kiki on the River', ADDR['Kiki on the River'])])];
     const r = await ask('greek food in miami for dinner tomorrow');
     expect(r.stops.map((s) => s.name)).toEqual(['Kiki on the River']);
+  });
+
+  it("a closed stop dropped from a best_order plan takes the plan's old total travel time with it (PR #1139 review)", async () => {
+    hours = {
+      'Versailles Restaurant': OPEN('Versailles Restaurant', ADDR['Versailles Restaurant']),
+      'Kiki on the River': SHUT('Kiki on the River', ADDR['Kiki on the River']),
+      'Pollos & Jarras': OPEN('Pollos & Jarras', ADDR['Pollos & Jarras']),
+    };
+    replies = [
+      { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'b1', name: 'best_order', input: { stops: PLACES } }], usage: { input_tokens: 1, output_tokens: 1 } },
+      lookupAll(PLACES),
+      answer(
+        'Your night, in order:\n1. Versailles Restaurant, Cuban classics\n2. Kiki on the River, Greek by the water\n3. Pollos & Jarras, Peruvian downtown\nTotal travel time: about 12 min driving.',
+        PLACES.map((p) => webStop(p, ADDR[p]))
+      ),
+    ];
+    const r = await ask('plan my night: restaurants open right now');
+    expect(r.stops.map((s) => s.name)).toEqual(['Versailles Restaurant', 'Pollos & Jarras']);
+    expect(JSON.stringify(r)).not.toContain('Kiki on the River');
+    expect(r.reply).not.toMatch(/total travel time|12 min/i);
+    expect(r.reply).toMatch(/^Your night, in order:\n/);
   });
 });

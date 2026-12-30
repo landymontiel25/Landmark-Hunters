@@ -2,7 +2,7 @@
 // checked, lists keep their lines through the sentence passes, and a day
 // plan follows best_order.
 import { describe, it, expect, vi } from 'vitest';
-import { bestOrderOf, checkComparison, cutToLines, firstLegOf, logComparisonShape, orderPlan, throughLines, unwrapPlaceq, wrapPlaceq } from './maprFormat.js';
+import { bestOrderOf, checkComparison, cutToLines, firstLegOf, logComparisonShape, orderPlan, throughLines, unwrapPlaceq, withoutTotalTravel, wrapPlaceq } from './maprFormat.js';
 import { guardReply } from './factGuard.js';
 import { withoutUnbacked } from '../plan-ai.js';
 
@@ -98,6 +98,19 @@ describe('throughLines', () => {
     expect(throughLines(text, (t) => withoutUnbacked(t, ['margherita']))).toBe("Two picks:\n1. Joe's Pizza, open late.\n2. Sushi Ko, omakase. Book ahead.");
   });
 
+  it('a name with "St." is never split: an unbacked "St. Augustine Pier" item goes whole (PR #1139 re-review)', () => {
+    const text = 'Two picks:\n1. \u{1F3D6}\uFE0F Vilano Beach, wide sand. Park early.\n2. \u26EA St. Augustine Pier, sunsets. Bring a jacket.';
+    expect(throughLines(text, (t) => withoutUnbacked(t, ['St. Augustine Pier']))).toBe('Two picks:\n1. \u{1F3D6}\uFE0F Vilano Beach, wide sand. Park early.');
+    // The same as with no line breaks: the pass drops it there too.
+    expect(withoutUnbacked('\u26EA St. Augustine Pier, sunsets. Bring a jacket.', ['St. Augustine Pier'])).toBe('Bring a jacket.');
+  });
+
+  it('a backed "Joe\'s on Main St. Pizza" survives intact', () => {
+    const text = "Two picks:\n1. Joe's on Main St. Pizza, thin crust. Cash only.\n2. Sushi Ko, omakase";
+    expect(throughLines(text, (t) => withoutUnbacked(t, ['Made Up Grill']))).toBe(text);
+    expect(throughLines(text, (t) => guardReply(t, {}).reply)).toBe(text);
+  });
+
   it('with the real fact guard: an item whose first sentence is an unchecked claim goes whole', () => {
     const text = 'Two picks:\n1. Joe is 9 miles away. Try the margherita.\n2. Sushi Ko, omakase';
     // The guard's own note about the dropped distance goes on its own line.
@@ -138,6 +151,18 @@ describe('orderPlan (plan my day follows best_order)', () => {
     const timed = 'Your morning:\n1. 9:00 AM \u{1F3DB}\uFE0F Wyannie Malone Historical Museum, local history\n2. 10:30 AM Elbow Reef Lighthouse, climb it\n3. 11 a.m. Hope Town Harbour, the water';
     const out = orderPlan(timed, stops, ['Elbow Reef Lighthouse', 'Hope Town Harbour', 'Wyannie Malone Historical Museum']);
     expect(out.reply).toBe('Your morning:\n1. 9:00 AM Elbow Reef Lighthouse, climb it\n2. 10:30 AM Hope Town Harbour, the water\n3. 11 a.m. \u{1F3DB}\uFE0F Wyannie Malone Historical Museum, local history');
+  });
+
+  it('word times ("9 a.m.", "noon") stay with their position too', () => {
+    const timed = 'Your day:\n1. 9 a.m. Wyannie Malone Historical Museum, history\n2. Noon: Elbow Reef Lighthouse, climb it\n3. midnight Hope Town Harbour, stars';
+    const out = orderPlan(timed, stops, ['Hope Town Harbour', 'Elbow Reef Lighthouse', 'Wyannie Malone Historical Museum']);
+    expect(out.reply).toBe('Your day:\n1. 9 a.m. Hope Town Harbour, stars\n2. Noon: Elbow Reef Lighthouse, climb it\n3. midnight Wyannie Malone Historical Museum, history');
+  });
+
+  it('withoutTotalTravel drops only the stale total travel time', () => {
+    expect(withoutTotalTravel('Your night:\n1. A Place, food\n2. B Place, drinks\nTotal travel time: about 12 min driving.')).toBe('Your night:\n1. A Place, food\n2. B Place, drinks');
+    expect(withoutTotalTravel('Start at A Place. It takes 12 min in total. Then B Place.')).toBe('Start at A Place. Then B Place.');
+    expect(withoutTotalTravel('Your night:\n1. A Place, food')).toBe('Your night:\n1. A Place, food');
   });
 
   const withLine = 'Your morning:\n1. Wyannie Malone Historical Museum, local history\n2. Elbow Reef Lighthouse, climb it\nYour location to Wyannie Malone Historical Museum: 0.4 mi, about 9 min walking.';

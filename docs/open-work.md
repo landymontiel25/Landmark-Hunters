@@ -35,7 +35,11 @@ the PR that finishes it.
   stay with their position and the "Your location to" line is rewritten
   from best_order's first leg or dropped; noDashes keeps line breaks; "plan
   my trip" only takes over a message that is just that command, and an
-  edited Plan Your Trip message still goes to Mapr.
+  edited Plan Your Trip message still goes to Mapr. Re-review: one shared
+  sentence splitter (`api/_lib/sentences.js`, moved from plan-ai.js, now
+  also aware of "Ave.") so "St. Augustine Pier" is never split; word times
+  ("9 a.m.", "noon") stay with their position; when the open-now filter
+  drops a stop from a best_order plan, the old total travel time goes.
 - **App:** `src/components/MaprReplyText.jsx` renders real `<ol>`/`<ul>`/
   headings (plain replies unchanged). A place name is a button that opens a
   glass sheet: Show on Landmark Hunters map (Map tab with
