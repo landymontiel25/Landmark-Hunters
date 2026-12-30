@@ -8,7 +8,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let reduced = false;
 vi.mock('../lib/fluidSpring', () => ({ prefersReducedMotion: () => reduced }));
-const { default: LaunchIntro, OUT_AT_MS, OUT_MS, SKIP_OUT_MS, CALM_OUT_AT_MS, CALM_OUT_MS, LOAD_CAP_MS } = await import('./LaunchIntro');
+const { default: LaunchIntro, OUT_AT_MS, EXIT_MS, FADE_MS, OUT_MS, SKIP_EXIT_MS, SKIP_FADE_MS, SKIP_OUT_MS, CALM_OUT_AT_MS, CALM_OUT_MS, LOAD_CAP_MS } = await import('./LaunchIntro');
 const { default: LaunchIntroHost } = await import('./LaunchIntroHost');
 const { resetLaunchIntroForTests } = await import('../lib/launchIntro');
 
@@ -56,19 +56,30 @@ describe('LaunchIntro', () => {
     expect(el.hasAttribute('data-calm')).toBe(false);
   });
 
-  it('plays, fades out and calls onDone once, in about 1.75 s', async () => {
+  it('plays, shoots the pieces off, fades the cover and calls onDone once, in about 2.06 s', async () => {
     const onDone = vi.fn();
     await render(<LaunchIntro onDone={onDone} />);
     await loadLogo();
     await wait(OUT_AT_MS - 1);
     expect(intro().dataset.phase).toBe('in');
     await wait(1);
+    // The exit starts; the cover stays opaque and keeps taking taps.
     expect(intro().dataset.phase).toBe('out');
+    expect(intro().hasAttribute('data-fading')).toBe(false);
+    await wait(EXIT_MS - 1);
+    expect(intro().hasAttribute('data-fading')).toBe(false);
+    await wait(1);
+    // The pieces are gone: now the cover fades.
+    expect(intro().hasAttribute('data-fading')).toBe(true);
     expect(onDone).not.toHaveBeenCalled();
-    await wait(OUT_MS);
+    await wait(FADE_MS);
     expect(onDone).toHaveBeenCalledTimes(1);
-    expect(OUT_AT_MS + OUT_MS).toBeGreaterThanOrEqual(1600);
-    expect(OUT_AT_MS + OUT_MS).toBeLessThanOrEqual(2000);
+    expect(EXIT_MS).toBe(380);
+    expect(FADE_MS).toBeGreaterThanOrEqual(150);
+    expect(FADE_MS).toBeLessThanOrEqual(200);
+    expect(OUT_MS).toBe(EXIT_MS + FADE_MS);
+    expect(OUT_AT_MS + OUT_MS).toBeGreaterThanOrEqual(2000);
+    expect(OUT_AT_MS + OUT_MS).toBeLessThanOrEqual(2100);
     await wait(5000);
     expect(onDone).toHaveBeenCalledTimes(1);
   });
@@ -121,7 +132,7 @@ describe('LaunchIntro', () => {
     expect(readFileSync('index.html', 'utf8')).toContain('<link rel="preload" as="image" href="/logo.png" />');
   });
 
-  it('a tap anywhere skips to the end state and dismisses, once', async () => {
+  it('a tap anywhere plays the exit fast and dismisses, once', async () => {
     const onDone = vi.fn();
     await render(<LaunchIntro onDone={onDone} />);
     await wait(100);
@@ -130,7 +141,14 @@ describe('LaunchIntro', () => {
     await act(async () => el.click());
     expect(el.hasAttribute('data-skipped')).toBe(true);
     expect(el.dataset.phase).toBe('out');
-    await wait(SKIP_OUT_MS);
+    expect(el.hasAttribute('data-fading')).toBe(false);
+    await wait(SKIP_EXIT_MS);
+    expect(el.hasAttribute('data-fading')).toBe(true);
+    expect(onDone).not.toHaveBeenCalled();
+    await wait(SKIP_FADE_MS);
+    expect(SKIP_EXIT_MS).toBe(220);
+    expect(SKIP_FADE_MS).toBe(120);
+    expect(SKIP_OUT_MS).toBe(SKIP_EXIT_MS + SKIP_FADE_MS);
     expect(onDone).toHaveBeenCalledTimes(1);
     await wait(5000);
     expect(onDone).toHaveBeenCalledTimes(1);
@@ -194,6 +212,8 @@ describe('LaunchIntro', () => {
     await loadLogo();
     await wait(CALM_OUT_AT_MS);
     expect(intro().dataset.phase).toBe('out');
+    // No exit to wait for: the cover fades at once.
+    expect(intro().hasAttribute('data-fading')).toBe(true);
     await wait(CALM_OUT_MS);
     expect(onDone).toHaveBeenCalledTimes(1);
   });
@@ -206,6 +226,56 @@ describe('LaunchIntro', () => {
     const media = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
     expect(media).toContain('animation-duration: 150ms !important');
     expect(css).toContain('pointer-events: none');
+  });
+
+  it('on the way out the mark shoots up off the top and the name drops off the bottom, ease-in, before the cover fades', () => {
+    const css = readFileSync('src/components/LaunchIntro.css', 'utf8');
+    const rule = (sel) => {
+      const i = css.indexOf(`${sel} {`);
+      expect(i).toBeGreaterThan(-1);
+      return css.slice(i, css.indexOf('}', i));
+    };
+    const frames = (name) => {
+      const m = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?\\n)\\}`));
+      expect(m).toBeTruthy();
+      return m[1];
+    };
+    const up = rule(".li[data-phase='out'] .li-exit-up");
+    const down = rule(".li[data-phase='out'] .li-exit-down");
+    expect(up).toContain('animation: li-shoot-up 380ms cubic-bezier(0.55, 0, 1, 0.45) both;');
+    expect(down).toContain('animation: li-shoot-down 380ms cubic-bezier(0.55, 0, 1, 0.45) both;');
+    // Up is negative, past the top edge; down is positive, past the bottom.
+    expect(frames('li-shoot-up')).toMatch(/to \{\s*transform: translateY\(calc\(-50vh - 100%\)\);/);
+    expect(frames('li-shoot-down')).toMatch(/to \{\s*transform: translateY\(calc\(50vh \+ 100%\)\);/);
+    expect(rule(".li[data-phase='out'][data-skipped] .li-exit-up,\n.li[data-phase='out'][data-skipped] .li-exit-down")).toContain('animation-duration: 220ms;');
+    // The cover fades only once fading is set (after the exit), not on the
+    // out phase, and only then lets taps through.
+    expect(css).not.toMatch(/\.li\[data-phase='out'\] \{/);
+    const fade = rule('.li[data-fading]');
+    expect(fade).toContain('animation: li-out 180ms');
+    expect(fade).toContain('pointer-events: none;');
+    expect(rule('.li[data-fading][data-skipped]')).toContain('animation-duration: 120ms;');
+    // The slam keyframes stay on their own elements, inside the wrappers.
+    expect(rule('.li-drop')).toContain('animation: li-fall');
+    // A tap freezes the pieces where they are instead of snapping them.
+    expect(css).toMatch(/\.li\[data-skipped\] \.li-name \{\s*animation-play-state: paused;/);
+  });
+
+  it('wraps the mark and the name in their own exit wrappers', async () => {
+    await render(<LaunchIntro onDone={() => {}} />);
+    const el = intro();
+    expect(el.querySelector('.li-exit-up > .li-drop > img.li-mark')).toBeTruthy();
+    expect(el.querySelector('.li-exit-down > .li-name')).toBeTruthy();
+  });
+
+  it('Reduce Motion: nothing shoots off on the way out, the cover just fades', () => {
+    const css = readFileSync('src/components/LaunchIntro.css', 'utf8');
+    expect(css).toMatch(/\.li\[data-calm\] \.li-exit-up,\s*\.li\[data-calm\] \.li-exit-down \{\s*animation: none;/);
+    expect(css).toMatch(/\.li\[data-calm\]\[data-fading\] \{\s*animation-duration: 150ms;/);
+    const media = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+    expect(media).toMatch(/\.li \.li-exit-up,\s*\.li \.li-exit-down \{\s*animation: none !important;/);
+    expect(media).toMatch(/\.li\[data-fading\] \{\s*animation-name: li-out !important;/);
+    expect(media).not.toContain('translate');
   });
 
   it('the mark is 174px (134px plus 30%) and the stage offset comes from the name, not a fixed number', () => {

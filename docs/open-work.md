@@ -48,13 +48,17 @@ the PR that finishes it.
 
 - **What:** on every cold launch the Landmark Hunters mark falls from the
   top, slams into the middle with a squash, "Landmark Hunters" fades up
-  under it, and the cover fades away by 1.75 s (`src/components/LaunchIntro.jsx`,
+  under it, then (2026-12-30, owner) the mark shoots back up off the top
+  while the name drops off the bottom (380 ms), and the cover fades away
+  by about 2.06 s (`src/components/LaunchIntro.jsx`,
   `LaunchIntroHost.jsx`, flag in `src/lib/launchIntro.js`; design-language
   §8 "App open logo slam"). Tap skips. Reduce Motion: a 150 ms fade, no
   fall. The Test tab's new "Animation" bubble (`src/screens/AnimationLab.jsx`)
   plays the same component on demand, with Replay.
 - **Still to do:** screenshot it in light and dark mode on a phone and in
-  Safari; check how it reads right after the native iOS launch screen
+  Safari; check the exit (mark up, name down, then the fade; and a tap
+  mid-fall, which freezes the pieces and plays the exit fast) on a phone,
+  NOT verified there yet; check how it reads right after the native iOS launch screen
   (the static "Splash" image, left unchanged) hands over to the web view.
 
 ## Mapr reply formatting: lists, place links, emoji, comparisons, plan my day, plan my trip (2026-12-29, NOT verified on a phone)

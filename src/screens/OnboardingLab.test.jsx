@@ -90,14 +90,15 @@ describe('OnboardingLab', () => {
     expect(intro.getAttribute('aria-label')).toBe('Landmark Hunters');
     expect(intro.querySelector('img.li-mark').getAttribute('src')).toBe('/logo.png');
     expect(intro.querySelector('.li-name').textContent).toBe('Landmark Hunters');
-    // A tap skips it; once it fades out it's gone, and Replay plays it again.
+    // A tap skips it (the fast exit, then the cover fade: 340 ms); once it
+    // fades out it's gone, and Replay plays it again.
     await act(async () => intro.click());
-    await act(() => new Promise((r) => setTimeout(r, 300)));
+    await act(() => new Promise((r) => setTimeout(r, 400)));
     expect(document.querySelector('[data-testid="launch-intro"]')).toBeNull();
     await click(btn('Replay'));
     expect(document.querySelector('[data-testid="launch-intro"]')).toBeTruthy();
     await act(async () => document.querySelector('[data-testid="launch-intro"]').click());
-    await act(() => new Promise((r) => setTimeout(r, 300)));
+    await act(() => new Promise((r) => setTimeout(r, 400)));
     expect(document.querySelector('[data-testid="launch-intro"]')).toBeNull();
   });
 
