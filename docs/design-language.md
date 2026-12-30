@@ -525,8 +525,11 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   map pan, category and sort tabs) are instant or near-instant (0 to
   100 ms); daily actions are small and quick (200 ms or less); a big move
   is only for a rare moment (a check-in, a level-up, the first Select All
-  zoom; since 2026-12-30 the Map opens on Select All, so the zoom only
-  comes after it is cleared to nothing), and even then nothing loops forever: a pulse runs two or three
+  zoom; since 2026-12-30 the Map opens on Select All, so the zoom never
+  plays on a normal open, and clearing Select All does not start it
+  either: it plays only the next time the bar mounts with nothing chosen,
+  once per install, or on a map tap while a focused landmark waits for a
+  pick), and even then nothing loops forever: a pulse runs two or three
   times and stops. The owner exceptions above (pill stretch, bar bend,
   the first itinerary celebration) stand.
 
@@ -542,7 +545,7 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   | Locate button above the sheet | `bottom` 280 ms (pinned from the top on the live Map anyway) | instant |
   | Itinerary stop "more" chevron and panel | 320 ms | 200 ms |
   | Focused map pin ring, Select All pulse (quiet and loud) | forever | 3 pulses, then still |
-  | Select All zoom | 500 ms wait, 450 ms hold, every Map open until used (about 2.2 s) | no wait, 150 ms hold, once per install on its own (about 1.4 s); a tap on the map with nothing picked still replays it. Since 2026-12-30 the Map opens on Select All, so none of this fires on open, only after Select All is cleared |
+  | Select All zoom | 500 ms wait, 450 ms hold, every Map open until used (about 2.2 s) | no wait, 150 ms hold, once per install on its own (about 1.4 s); a tap on the map with nothing picked still replays it. Since 2026-12-30 the Map opens on Select All, so none of this fires on open; clearing Select All does not start it either, it plays only the next time the bar mounts with nothing chosen (once per install) or on a map tap while a focused landmark waits for a pick |
   | Map fly (locate, radius, search result) | Leaflet default, often over 1 s | 0.4 s (`src/lib/mapMotion.js`) |
   | List rows (`.card`) background and border | 180 ms | instant (the lift/press transform keeps 180 ms) |
   | Rating slider thumb | 120 ms glide behind the finger | none while dragging; 120 ms for arrow keys |

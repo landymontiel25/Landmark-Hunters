@@ -9,8 +9,9 @@ import { springEasing, supportsLinearEasing } from '../lib/spring';
 // it plays once per install (frequency of use: a big move is for a rare
 // moment, not every Map open), and never after Select All has been used.
 // A tap on the map while nothing is picked still replays it. Since the Map
-// opens on Select All (owner, 2026-12-30), this only comes up after Select
-// All is cleared to nothing; it never fires on a normal open. A copy of the button does the zoom over everything (the bar
+// opens on Select All (owner, 2026-12-30), it never fires on a normal open,
+// and clearing Select All doesn't start it: only the next time the bar
+// mounts with nothing chosen, or a nudge. A copy of the button does the zoom over everything (the bar
 // scrolls and would clip the real one); taps go through to the real button.
 const USED_KEY = 'lh.selectAllUsed';
 export function selectAllUsed() {
@@ -77,8 +78,8 @@ export function zoomTarget(r, vw, vh) {
 // but can't be tapped yet). nudge: a number that replays it when it goes up
 // (a tap on the map while nothing is picked).
 function useSelectAllZoom(btnRef, needsPick, { force = false, nudge = 0 } = {}) {
-  // Only when the Map opens with nothing showing (or a nudge), never on a
-  // later change.
+  // Only when the bar mounts with nothing chosen (or a nudge), never on a
+  // later change, so clearing Select All doesn't start it.
   const openedEmpty = useRef(needsPick);
   const lastNudge = useRef(nudge);
   useEffect(() => {
