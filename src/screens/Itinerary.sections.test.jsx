@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Owner ask 2026-10-28: the Itinerary tab has two sub-tabs, Itineraries and
 // Favorites, and Favorites filters by city.
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -60,7 +60,12 @@ vi.mock('react-leaflet', () => {
 });
 
 let container;
+// Every root a test mounted, unmounted before the next test so no screen
+// left running writes its drafts (the sub-tab, the open city) into it.
+const roots = [];
+beforeEach(() => localStorage.clear());
 afterEach(() => {
+  act(() => roots.splice(0).forEach((r) => r.unmount()));
   container?.remove();
   localStorage.clear();
   flag.quizzesOn = true;
@@ -71,8 +76,10 @@ async function render(entry = '/itinerary') {
   const { TripProvider } = await import('../lib/TripContext');
   container = document.createElement('div');
   document.body.appendChild(container);
+  const root = createRoot(container);
+  roots.push(root);
   await act(async () =>
-    createRoot(container).render(
+    root.render(
       <MemoryRouter initialEntries={[entry]}>
         <TripProvider>
           <Itinerary />
@@ -179,13 +186,16 @@ describe('Itinerary overview quizzes', () => {
     expect(card.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('is gone, heading and all, while QUIZZES_ON is off, with or without itineraries (owner, 2026-12-29)', async () => {
+  it('is gone, heading and all, on the empty tab while QUIZZES_ON is off (owner, 2026-12-29)', async () => {
     flag.quizzesOn = false;
     const empty = await render();
     expect(empty.textContent).toContain('No itineraries yet');
     expect(hub(empty)).toBeNull();
     expect(empty.textContent).not.toMatch(/Test your knowledge|Prepare for your journey/);
-    container.remove();
+  });
+
+  it('is gone, heading and all, under the itineraries while QUIZZES_ON is off (owner, 2026-12-29)', async () => {
+    flag.quizzesOn = false;
     localStorage.setItem('landmarkhunters.trip.v1', JSON.stringify({ itineraryNames: { miami: 'Miami weekend' } }));
     const list = await render();
     expect(list.textContent).toContain('Miami weekend');
