@@ -33,8 +33,9 @@
   -webkit-user-select: none;
   --li-ease-out: cubic-bezier(0.2, 0, 0, 1);
   /* The mark's height (owner, 2026-12-30: 40% bigger than 96px, 134.4
-     rounded), and the name's gap and line height, which set the offset. */
-  --li-mark: 134px;
+     rounded, then 30% bigger again, 174.2 rounded), and the name's gap
+     and line height, which set the offset. */
+  --li-mark: 174px;
   --li-gap: 16px;
   --li-line: 38px;
 }

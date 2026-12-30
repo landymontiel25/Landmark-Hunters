@@ -208,9 +208,10 @@ describe('LaunchIntro', () => {
     expect(css).toContain('pointer-events: none');
   });
 
-  it('the mark is 134px (96px plus 40%) and the stage offset comes from the name, not a fixed number', () => {
+  it('the mark is 174px (134px plus 30%) and the stage offset comes from the name, not a fixed number', () => {
     const css = readFileSync('src/components/LaunchIntro.css', 'utf8');
-    expect(css).toContain('--li-mark: 134px;');
+    expect(css).toContain('--li-mark: 174px;');
+    expect(css).not.toContain('--li-mark: 134px');
     expect(css).toMatch(/\.li-mark \{[^}]*height: var\(--li-mark\);/);
     expect(css).toContain('transform: translateY(calc((var(--li-gap) + var(--li-line)) / 2));');
     expect(css).not.toContain('height: 96px');

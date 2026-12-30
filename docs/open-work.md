@@ -16,6 +16,19 @@ the PR that finishes it.
 - **Left to do:** check the cards on an iPhone in light and dark mode (two
   cards side by side on wide screens, one per row with larger text), and
   that VoiceOver reads "Download the Park City City Guide, PDF".
+## App open logo 30% bigger again (2026-12-30, NOT verified on a phone)
+
+- **What:** the opening animation's mark is now 174 px tall (was 134,
+  owner: "Make it 30% bigger. I want it to basically take up the entire
+  middle of the screen."; `--li-mark` in `src/components/LaunchIntro.css`).
+  The 27 px centering offset does not depend on the mark size. At
+  320 x 568 the column is 174 + 16 + 38 = 228 px tall, the mark is about
+  135 px wide (159 px at the landing squash), and the fall still starts
+  with the mark's bottom 87 px above the top edge.
+- **Left to do:** check on an iPhone, including a small screen
+  (320 x 568); `public/logo.png` is 240 px tall, under 1.4x for 174 px, so
+  check it looks sharp enough or ask for a larger export.
+
 ## App open logo 40% bigger, system colors (2026-12-30, NOT verified on a phone)
 
 - **What:** the opening animation's mark is 134 px tall (was 96, owner
