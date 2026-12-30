@@ -8,7 +8,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let reduced = false;
 vi.mock('../lib/fluidSpring', () => ({ prefersReducedMotion: () => reduced }));
-const { default: LaunchIntro, OUT_AT_MS, OUT_MS, SKIP_OUT_MS, CALM_OUT_AT_MS, CALM_OUT_MS } = await import('./LaunchIntro');
+const { default: LaunchIntro, OUT_AT_MS, OUT_MS, SKIP_OUT_MS, CALM_OUT_AT_MS, CALM_OUT_MS, LOAD_CAP_MS } = await import('./LaunchIntro');
 const { default: LaunchIntroHost } = await import('./LaunchIntroHost');
 const { resetLaunchIntroForTests } = await import('../lib/launchIntro');
 
@@ -33,6 +33,8 @@ async function render(ui) {
 }
 const intro = () => document.body.querySelector('[data-testid="launch-intro"]');
 const wait = (ms) => act(async () => vi.advanceTimersByTime(ms));
+// The logo's load event (jsdom never loads images on its own).
+const loadLogo = () => act(async () => intro().querySelector('img.li-mark').dispatchEvent(new Event('load')));
 
 describe('LaunchIntro', () => {
   it('shows the logo mark and "Landmark Hunters" below it, as one image named for the app, on <body>', async () => {
@@ -57,6 +59,7 @@ describe('LaunchIntro', () => {
   it('plays, fades out and calls onDone once, in about 1.75 s', async () => {
     const onDone = vi.fn();
     await render(<LaunchIntro onDone={onDone} />);
+    await loadLogo();
     await wait(OUT_AT_MS - 1);
     expect(intro().dataset.phase).toBe('in');
     await wait(1);
@@ -68,6 +71,54 @@ describe('LaunchIntro', () => {
     expect(OUT_AT_MS + OUT_MS).toBeLessThanOrEqual(2000);
     await wait(5000);
     expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds the timeline until the logo has loaded; the cover is up at once', async () => {
+    const onDone = vi.fn();
+    await render(<LaunchIntro onDone={onDone} />);
+    const el = intro();
+    // The cover is there from the first frame, the pieces wait.
+    expect(el).toBeTruthy();
+    expect(el.hasAttribute('data-ready')).toBe(false);
+    await wait(LOAD_CAP_MS - 50);
+    expect(el.hasAttribute('data-ready')).toBe(false);
+    await loadLogo();
+    expect(el.hasAttribute('data-ready')).toBe(true);
+    // The timeline runs from the load, not from the mount.
+    await wait(OUT_AT_MS - 1);
+    expect(el.dataset.phase).toBe('in');
+    await wait(1);
+    expect(el.dataset.phase).toBe('out');
+    // The cap that would have passed meanwhile starts nothing twice.
+    await wait(OUT_MS + 5000);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('a logo that never loads starts it at the cap, and one that errors starts it at once (fail open)', async () => {
+    const onDone = vi.fn();
+    await render(<LaunchIntro onDone={onDone} />);
+    await wait(LOAD_CAP_MS - 1);
+    expect(intro().hasAttribute('data-ready')).toBe(false);
+    await wait(1);
+    expect(intro().hasAttribute('data-ready')).toBe(true);
+    await wait(OUT_AT_MS + OUT_MS);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    await act(async () => root.unmount());
+    host.remove();
+    root = null;
+
+    const onDone2 = vi.fn();
+    await render(<LaunchIntro onDone={onDone2} />);
+    await act(async () => intro().querySelector('img.li-mark').dispatchEvent(new Event('error')));
+    expect(intro().hasAttribute('data-ready')).toBe(true);
+    await wait(OUT_AT_MS + OUT_MS);
+    expect(onDone2).toHaveBeenCalledTimes(1);
+  });
+
+  it('the CSS keeps every piece paused until the logo is ready', () => {
+    const css = readFileSync('src/components/LaunchIntro.css', 'utf8');
+    expect(css).toMatch(/\.li:not\(\[data-ready\]\) \.li-name \{\s*animation-play-state: paused;/);
+    expect(readFileSync('index.html', 'utf8')).toContain('<link rel="preload" as="image" href="/logo.png" />');
   });
 
   it('a tap anywhere skips to the end state and dismisses, once', async () => {
@@ -124,6 +175,7 @@ describe('LaunchIntro', () => {
       </StrictMode>
     );
     expect(document.querySelectorAll('[data-testid="launch-intro"]').length).toBe(1);
+    await loadLogo();
     await wait(OUT_AT_MS);
     expect(document.querySelectorAll('[data-testid="launch-intro"]').length).toBe(1);
     await wait(OUT_MS);
@@ -139,6 +191,7 @@ describe('LaunchIntro', () => {
     expect(intro().hasAttribute('data-calm')).toBe(true);
     // No spring easings are handed to the CSS.
     expect(intro().style.getPropertyValue('--li-squash')).toBe('');
+    await loadLogo();
     await wait(CALM_OUT_AT_MS);
     expect(intro().dataset.phase).toBe('out');
     await wait(CALM_OUT_MS);
@@ -166,7 +219,8 @@ describe('LaunchIntroHost', () => {
       </StrictMode>
     );
     expect(document.querySelectorAll('[data-testid="launch-intro"]').length).toBe(1);
-    await wait(OUT_AT_MS);
+    // No load event: the cap starts it.
+    await wait(LOAD_CAP_MS + OUT_AT_MS);
     expect(document.querySelectorAll('[data-testid="launch-intro"]').length).toBe(1);
     await wait(OUT_MS);
     expect(intro()).toBeNull();

@@ -11,7 +11,8 @@ import './LaunchIntro.css';
 // up under it, a short hold, then the cover fades away and the app, which
 // has been rendering underneath the whole time, is there.
 //
-// Timeline: fall 0 to 380 ms, squash 380 to about 1,000 ms (spring), words
+// Timeline (from the moment the logo has loaded, at most 250 ms after the
+// cover goes up): fall 0 to 380 ms, squash 380 to about 1,000 ms (spring), words
 // 560 to about 1,100 ms (spring), hold, fade out 1,500 to 1,750 ms. A tap
 // anywhere skips: everything lands on its end state and the cover fades
 // out in 200 ms. Reduce Motion: no fall and no squash, the end state fades
@@ -38,12 +39,20 @@ export const SKIP_OUT_MS = 200;
 // Reduce Motion: fade in, hold, fade out.
 export const CALM_OUT_AT_MS = 850;
 export const CALM_OUT_MS = 150;
+// The timeline waits for the logo to load and decode (index.html preloads
+// it), at most this long; then it plays anyway. The cover is up from the
+// first frame either way, so the app never flashes.
+export const LOAD_CAP_MS = 250;
 
 export default function LaunchIntro({ onDone, reduceMotion }) {
   const calm = reduceMotion ?? prefersReducedMotion();
   // 'in' while it plays, 'out' while the cover fades away.
   const [phase, setPhase] = useState('in');
   const [skipped, setSkipped] = useState(false);
+  // False while the logo loads: the cover is up, the pieces wait off stage.
+  const [ready, setReady] = useState(false);
+  const imgRef = useRef(null);
+  const startRef = useRef(null);
   const doneRef = useRef(onDone);
   useEffect(() => {
     doneRef.current = onDone;
@@ -70,11 +79,38 @@ export default function LaunchIntro({ onDone, reduceMotion }) {
   };
 
   useEffect(() => {
-    if (calm) later(() => leave(CALM_OUT_MS), CALM_OUT_AT_MS);
-    else later(() => leave(OUT_MS), OUT_AT_MS);
+    // One run per effect, so a Strict Mode rerun starts clean and a late
+    // decode from a cleaned-up run does nothing.
+    let alive = true;
+    let started = false;
+    const start = () => {
+      if (!alive || started || leaving.current || finished.current) return;
+      started = true;
+      setReady(true);
+      if (calm) later(() => leave(CALM_OUT_MS), CALM_OUT_AT_MS);
+      else later(() => leave(OUT_MS), OUT_AT_MS);
+    };
+    startRef.current = start;
+    // Start on the logo's load and decode, or at the cap. A decode that
+    // fails (or a missing logo) starts it anyway: it never holds the app.
+    later(start, LOAD_CAP_MS);
+    const img = imgRef.current;
+    if (img?.complete && img.naturalWidth > 0) {
+      if (typeof img.decode === 'function') img.decode().then(start, start);
+      else start();
+    }
     // Plays once per mount; a replay remounts it (a new key).
-    return clear;
+    return () => {
+      alive = false;
+      clear();
+    };
   }, [calm]);
+
+  const onLogoLoad = () => {
+    const img = imgRef.current;
+    if (img && typeof img.decode === 'function') img.decode().then(() => startRef.current?.(), () => startRef.current?.());
+    else startRef.current?.();
+  };
 
   // Tap anywhere: jump to the end state and fade out now. On click, not
   // touch-down: the fading cover stops taking taps, and on iOS a skip on
@@ -111,12 +147,13 @@ export default function LaunchIntro({ onDone, reduceMotion }) {
       data-phase={phase}
       data-calm={calm ? '' : undefined}
       data-skipped={skipped ? '' : undefined}
+      data-ready={ready ? '' : undefined}
       style={springStyle}
       onClick={skip}
     >
       <div className="li-stage">
         <div className="li-drop">
-          <img className="li-mark" src="/logo.png" alt="" aria-hidden="true" draggable="false" />
+          <img ref={imgRef} className="li-mark" src="/logo.png" alt="" aria-hidden="true" draggable="false" onLoad={onLogoLoad} onError={() => startRef.current?.()} />
         </div>
         <p className="li-name" aria-hidden="true">
           Landmark Hunters

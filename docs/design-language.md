@@ -374,7 +374,10 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   for the logo to arrive when the app opens. `src/components/LaunchIntro.jsx`
   (CSS in `LaunchIntro.css`) covers the screen in the page color (white,
   black in dark mode, `--nl-bg`) above everything (z-index 10200) while the
-  app renders underneath it. The gold pin mark (`/logo.png`, 96 px tall)
+  app renders underneath it. The cover is up from the first frame, but the
+  timeline waits until the logo has loaded and decoded (preloaded in
+  `index.html`), at most 250 ms, then plays anyway, so the words never show
+  without the mark. The gold pin mark (`/logo.png`, 96 px tall)
   falls from just above the top edge to the middle (380 ms, ease-in, like
   gravity) and lands hard: it squashes flat from its bottom edge
   (scale 1.18 x 0.8) and springs back to round with a little give

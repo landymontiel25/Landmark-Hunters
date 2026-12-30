@@ -75,6 +75,16 @@
   animation: li-words var(--li-words-ms, 520ms) var(--li-words, var(--li-ease-out)) 560ms both;
 }
 
+/* Until the logo has loaded (at most 250 ms): the cover is up, every piece
+   waits on its first frame (the mark above the top edge, the words at 0),
+   so nothing shows half drawn. */
+.li:not([data-ready]) .li-stage,
+.li:not([data-ready]) .li-drop,
+.li:not([data-ready]) .li-mark,
+.li:not([data-ready]) .li-name {
+  animation-play-state: paused;
+}
+
 /* A tap: everything jumps to its end state. */
 .li[data-skipped] .li-drop,
 .li[data-skipped] .li-mark,
