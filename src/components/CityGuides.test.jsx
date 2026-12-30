@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-// The trip's guide buttons (CityGuides.jsx) look and behave exactly as they
-// did before they read through useCityGuides (owner, 2026-12-25): the
-// snapshot was taken from the component before that change.
+// The trip's guide cards (CityGuides.jsx; owner, 2026-12-30): each guide is
+// a photo card with its topic picture, its credit, its title and a download
+// icon, and no visible "Download" word anywhere.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
@@ -28,10 +28,70 @@ async function render(regionId) {
   return container;
 }
 
+// Every text node a sighted user sees (not aria-hidden, not attributes).
+const visibleText = (el) => {
+  const out = [];
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    const n = walk.currentNode;
+    if (!n.parentElement.closest('[aria-hidden="true"]') && n.textContent.trim()) out.push(n.textContent.trim());
+  }
+  return out;
+};
+
 describe('CityGuides under a trip', () => {
-  it('Park City renders the same markup as before', async () => {
+  it('Park City shows one photo card per guide: picture, credit, title, icon button', async () => {
     await render('park-city');
-    expect(container.innerHTML).toMatchInlineSnapshot(`"<section class="city-guides" aria-label="Park City guides"><p class="city-guides-label">Park City guides</p><div class="city-guides-buttons"><button type="button" class="city-guide-btn" aria-label="Download the Park City City Guide, PDF" aria-busy="false"><svg class="city-guide-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5M12 11v6m0 0-2.5-2.5M12 17l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="city-guide-text">Download City Guide</span><span class="city-guide-kind" aria-hidden="true">PDF</span></button><button type="button" class="city-guide-btn" aria-label="Download the Park City Ski Guide, PDF" aria-busy="false"><svg class="city-guide-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5M12 11v6m0 0-2.5-2.5M12 17l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="city-guide-text">Download Ski Guide</span><span class="city-guide-kind" aria-hidden="true">PDF</span></button></div></section>"`);
+    const section = container.querySelector('section.city-guides');
+    expect(section.getAttribute('aria-label')).toBe('Park City guides');
+    expect(section.querySelector('.city-guides-label').textContent).toBe('Park City guides');
+    const cards = [...container.querySelectorAll('.city-guide-card')];
+    expect(cards).toHaveLength(2);
+    const imgs = cards.map((c) => c.querySelector('img.city-guide-photo'));
+    expect(imgs.map((i) => i.getAttribute('src'))).toEqual(['/guides/covers/park-city-main-street.webp', '/guides/covers/ski-slope.webp']);
+    for (const img of imgs) {
+      expect(img.getAttribute('src').startsWith('/guides/covers/')).toBe(true);
+      expect(img.getAttribute('alt')).toBeTruthy();
+      expect(img.getAttribute('loading')).toBe('lazy');
+      expect(img.getAttribute('decoding')).toBe('async');
+    }
+    // The credit is a visible caption under each card, outside the button,
+    // and nothing but the title and icon sits on the photo.
+    for (const c of cards) expect(c.querySelector('.place-photo-credit')).toBeNull();
+    const credits = [...container.querySelectorAll('.city-guide > .city-guide-credit')];
+    expect(credits.map((c) => c.textContent)).toEqual(['Photo: Saalebaer, CC0 1.0', 'Photo: Leon Christopher, CC0 1.0']);
+    const [author, license] = credits[0].querySelectorAll('a');
+    expect(author.textContent).toBe('Saalebaer');
+    expect(author.getAttribute('href')).toBe('https://commons.wikimedia.org/wiki/File:View_on_Main_Street_in_Park_City_Utah.JPG');
+    expect(license.textContent).toBe('CC0 1.0');
+    expect(license.getAttribute('href')).toBe('https://creativecommons.org/publicdomain/zero/1.0/');
+    expect(credits.every((c) => !c.closest('button'))).toBe(true);
+    const btns = cards.map((c) => c.querySelector('button.city-guide-btn'));
+    expect(btns.map((b) => b.getAttribute('aria-label'))).toEqual(['Download the Park City City Guide, PDF', 'Download the Park City Ski Guide, PDF']);
+    expect(btns.map((b) => b.querySelector('.city-guide-text').textContent)).toEqual(['City Guide', 'Ski Guide']);
+    for (const b of btns) expect(b.querySelector('.city-guide-icon-wrap[aria-hidden="true"] .icon-swap[data-state="idle"]')).not.toBeNull();
+  });
+
+  it('no visible text on the cards says "Download"', async () => {
+    await render('park-city');
+    const text = visibleText(container);
+    expect(text.length).toBeGreaterThan(0);
+    for (const t of text) expect(t).not.toMatch(/download/i);
+  });
+
+  it('while a guide downloads its icon swaps to a still progress ring, with no "Download" word', async () => {
+    let finish;
+    h.download.mockImplementation(() => new Promise((r) => (finish = r)));
+    await render('park-city');
+    const btn = container.querySelector('.city-guide-btn');
+    await act(async () => btn.click());
+    expect(btn.getAttribute('aria-busy')).toBe('true');
+    expect(btn.querySelector('.icon-swap').getAttribute('data-state')).toBe('busy');
+    expect(btn.querySelector('.icon-swap-item[data-active="true"] .city-guide-busy')).not.toBeNull();
+    expect(btn.querySelector('.city-guide-text').textContent).toBe('City Guide');
+    for (const t of visibleText(container)) expect(t).not.toMatch(/download/i);
+    await act(async () => finish());
+    expect(btn.querySelector('.icon-swap').getAttribute('data-state')).toBe('idle');
   });
 
   it('a city without guides renders nothing', async () => {

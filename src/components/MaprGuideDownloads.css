@@ -1,7 +1,8 @@
 /* The city guide download buttons under Mapr's guide reply
    (MaprGuideDownloads.jsx). Secondary buttons from docs/design-language.md
    section 10: the page color with a hairline, a full pill, Inter 15 / 600,
-   black text (white in dark mode). No gold: the reply's main action isn't
+   black text (white in dark mode): the download icon and the guide's
+   title, no "Download" word. No gold: the reply's main action isn't
    this. 44 pt tall, so the whole button is the tap target. */
 .mapr-guides {
   margin-top: 12px;

@@ -139,7 +139,7 @@ describe('City guides under a trip (src/data/cityGuides.js)', () => {
     // Not inside the card's own button (a button can't hold a button).
     expect(section.closest('button')).toBeNull();
     const btns = [...section.querySelectorAll('button.city-guide-btn')];
-    expect(btns.map((b) => b.querySelector('.city-guide-text').textContent)).toEqual(['Download City Guide', 'Download Ski Guide']);
+    expect(btns.map((b) => b.querySelector('.city-guide-text').textContent)).toEqual(['City Guide', 'Ski Guide']);
     expect(btns.map((b) => b.getAttribute('aria-label'))).toEqual(['Download the Park City City Guide, PDF', 'Download the Park City Ski Guide, PDF']);
     await tap(btns[0]);
     expect(h.download).toHaveBeenCalledWith({ title: 'City Guide', url: CITY });
@@ -173,7 +173,7 @@ describe('City guides under a trip (src/data/cityGuides.js)', () => {
     await render({ 'park-city': PC }, 'park-city');
     expect($$('.route-step').length).toBeGreaterThan(0);
     const btns = $$('.city-guides:not(.city-trivia) .city-guide-btn');
-    expect(btns.map((b) => b.querySelector('.city-guide-text').textContent)).toEqual(['Download City Guide', 'Download Ski Guide']);
+    expect(btns.map((b) => b.querySelector('.city-guide-text').textContent)).toEqual(['City Guide', 'Ski Guide']);
     await tap(btns[1]);
     expect(h.download).toHaveBeenCalledWith({ title: 'Ski Guide', url: SKI });
     act(() => root.unmount());
@@ -202,12 +202,12 @@ describe('City guides under a trip (src/data/cityGuides.js)', () => {
     expect(tripGuides()).toHaveLength(1);
   }, 60000);
 
-  it('the labels only break between words, and the press is 0.96', () => {
+  it('the labels only break between words, zoomed text gets one card per row, and the press is 0.96', () => {
     const css = readFileSync(`${process.cwd()}/src/components/CityGuides.css`, 'utf8');
     expect(css).not.toMatch(/overflow-wrap:\s*anywhere|word-break:\s*break-(all|word)|hyphens:\s*auto/);
     expect(css).toMatch(/\.city-guide-text\s*{[^}]*overflow-wrap:\s*normal/);
-    expect(css).toMatch(/html\.text-zoomed \.city-guide-kind\s*{\s*display:\s*none/);
-    expect(css).toMatch(/:active:not\(:disabled\)\s*{[^}]*scale\(0\.96\)/);
+    expect(css).toMatch(/html\.text-zoomed \.city-guides-buttons\s*{\s*grid-template-columns:\s*1fr/);
+    expect(css).toMatch(/:active:not\(:disabled\)\)\s*{[^}]*scale\(0\.96\)/);
   });
 });
 
@@ -269,7 +269,7 @@ describe('Guides section on the Itinerary tab', () => {
     expect(home().querySelector('h2').textContent).toBe('Guides');
     expect(home().querySelector('input[type="search"]')).not.toBeNull();
     expect(labels()).toEqual(all.map((g) => `${g.name} guides`));
-    expect(buttons()).toEqual(all.flatMap((g) => g.items.map((i) => `Download ${i.title}`)));
+    expect(buttons()).toEqual(all.flatMap((g) => g.items.map((i) => i.title)));
     expect(home().querySelectorAll('.city-guide-btn')).toHaveLength(all.reduce((n, g) => n + g.items.length, 0));
     // Right above "Test your knowledge".
     const hub = container.querySelector('section.quiz-hub');
@@ -282,7 +282,7 @@ describe('Guides section on the Itinerary tab', () => {
     await render({ miami: MIA });
     expect([...home().querySelectorAll('[role="tab"]')].map((t) => t.textContent)).toEqual(['Global/World', 'Cities']);
     expect(labels()).toEqual(['Park City guides']);
-    expect(buttons()).toEqual(['Download City Guide', 'Download Ski Guide']);
+    expect(buttons()).toEqual(['City Guide', 'Ski Guide']);
     await search('mia');
     const suggestion = [...home().querySelectorAll('.guides-home-suggestion')].find((b) => b.textContent.includes('Miami'));
     expect(suggestion).toBeTruthy();

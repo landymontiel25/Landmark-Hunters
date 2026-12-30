@@ -1,12 +1,11 @@
-/* A city's guide download buttons under its trip (CityGuides.jsx). The
-   label is docs/design-language.md's section label (11 / 14, 600, uppercase);
-   each button is a full-width secondary button (section 10): the page color
-   with a hairline, a full pill, Inter 15 / 600, black text (white in dark
-   mode), at least 52 pt tall so it reads as the thing to tap. No gold: the
-   trip's main action isn't this. At the largest text sizes the label wraps
-   between words only (never mid-word) and the button grows taller; with the
-   text set larger (html.text-zoomed, lib/textZoom.js) or in a narrow row the
-   "PDF" tag goes and the icon sits closer, so the words get the room. */
+/* A city's guide cards under its trip (CityGuides.jsx). The label is
+   docs/design-language.md's section label (11 / 14, 600, uppercase); each
+   guide is a photo card (owner, 2026-12-30): its topic picture at 16:9 with
+   14 pt corners and a hairline, the title in white on the dark gradient
+   (white in both themes, section 3 "Text on photos"), and a round 44 pt
+   download icon. Nothing else on the photo; its credit is a caption line
+   under the card. The whole card is the button. No gold: the trip's main
+   action isn't this. Wide rows fit two cards side by side. */
 .city-guides {
   margin: 0 0 20px;
   container-type: inline-size;
@@ -24,68 +23,123 @@
 }
 
 .city-guides-buttons {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: 12px;
 }
 
+.city-guide-card {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--nl-line, #ebebeb);
+  border-radius: 14px;
+  overflow: hidden;
+  /* The empty box before the photo loads: the theme's quiet fill. */
+  background: var(--nl-surface, #f5f5f5);
+  transition: transform 220ms ease-out, opacity 0.15s ease;
+}
+
+.city-guide-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* The button covers the card and carries the gradient, the title and the
+   icon along the bottom edge. */
 .city-guide-btn {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 12px;
   width: 100%;
-  min-height: 52px;
-  padding: 12px 20px;
-  border: 1px solid var(--nl-line, #ebebeb);
-  border-radius: 999px;
-  background: var(--nl-bg, #ffffff);
-  color: var(--nl-text, #0a0a0a);
+  padding: 12px;
+  border: 0;
+  border-radius: inherit;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0) 60%);
+  color: #ffffff;
   font-family: Inter, system-ui, -apple-system, sans-serif;
-  font-size: 15px;
-  line-height: 20px;
+  font-size: 17px;
+  line-height: 22px;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 220ms ease-out, opacity 0.15s ease;
 }
 
-.city-guide-btn:active:not(:disabled) {
+.city-guide-card:has(.city-guide-btn:active:not(:disabled)) {
   transform: scale(0.96);
-  transition-duration: 90ms;
+  transition: transform 90ms ease-out;
 }
 
 .city-guide-btn:disabled {
   cursor: default;
+}
+
+.city-guide-card:has(.city-guide-btn:disabled:not([aria-busy='true'])) {
   opacity: 0.6;
 }
 
-.city-guide-btn[aria-busy='true'] {
-  opacity: 1;
+.city-guide-btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: -4px;
 }
 
-.city-guide-btn:focus-visible {
-  outline: 2px solid var(--nl-text, #0a0a0a);
-  outline-offset: 2px;
+.city-guide-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-bottom: 11px;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+
+/* The round download icon: 44 x 44, dark glass so it reads on any photo. */
+.city-guide-icon-wrap {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #ffffff;
 }
 
 .city-guide-icon {
   flex-shrink: 0;
 }
 
-.city-guide-text {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow-wrap: normal;
-  word-break: normal;
-  hyphens: none;
+/* The photo's credit under the card (CommonsCredit, not compact):
+   "Photo: <author>, CC0 1.0", the author linking to the Commons file page
+   and the license to its terms. Black text (white in dark mode), no gray.
+   The line is 44 pt tall (16 + 14 above and below) and each link's tap
+   area (::after) fills that height and is at least 44 wide, so both reach
+   44 pt without covering the card or each other. */
+.city-guide > .city-guide-credit {
+  display: block;
+  padding: 14px 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--nl-text, #0a0a0a);
 }
-
-.city-guide-kind {
-  flex-shrink: 0;
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 600;
+.city-guide > .city-guide-credit a {
+  position: relative;
+}
+.city-guide > .city-guide-credit a::after {
+  content: '';
+  position: absolute;
+  top: -14px;
+  bottom: -14px;
+  left: 50%;
+  width: max(100%, 44px);
+  transform: translateX(-50%);
 }
 
 .city-guides-error {
@@ -96,30 +150,16 @@
   color: var(--nl-text, #0a0a0a);
 }
 
-/* Larger text, or a row too narrow for icon, words and tag on one line:
-   the tag goes (the button's name already says PDF) and the icon moves in. */
-html.text-zoomed .city-guide-btn {
-  gap: 8px;
-  padding: 10px 16px;
-}
-html.text-zoomed .city-guide-kind {
-  display: none;
-}
-@container (max-width: 320px) {
-  .city-guide-btn {
-    gap: 8px;
-    padding: 10px 16px;
-  }
-  .city-guide-kind {
-    display: none;
-  }
+/* Larger text: one card per row, so the title keeps its room. */
+html.text-zoomed .city-guides-buttons {
+  grid-template-columns: 1fr;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .city-guide-btn {
+  .city-guide-card {
     transition: none;
   }
-  .city-guide-btn:active:not(:disabled) {
+  .city-guide-card:has(.city-guide-btn:active:not(:disabled)) {
     transform: none;
   }
 }

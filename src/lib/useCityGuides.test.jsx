@@ -124,7 +124,7 @@ describe('GuidesHome', () => {
     const section = container.querySelector('[aria-label="Miami guides"]');
     expect(section).toBeTruthy();
     expect(section.querySelector('button').getAttribute('aria-label')).toBe('Download the Miami Miami City Guide, PDF');
-    expect(section.textContent).toContain('Download Miami City Guide');
+    expect(section.textContent).toContain('Miami City Guide');
   });
 
   it('a guide published to Global/World lands on the Global/World tab, not under a city', async () => {
@@ -135,6 +135,6 @@ describe('GuidesHome', () => {
     await act(async () => globalTab.click());
     const section = container.querySelector('[aria-label="Global/World guides"]');
     expect(section).toBeTruthy();
-    expect(section.textContent).toContain('Download World Guide');
+    expect(section.textContent).toContain('World Guide');
   });
 });

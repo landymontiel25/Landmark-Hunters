@@ -39,7 +39,7 @@ const tap = (b) => act(async () => b.dispatchEvent(new MouseEvent('click', { bub
 describe('MaprGuideDownloads', () => {
   it('one labeled button per PDF', async () => {
     await render({ guide });
-    expect(btns().map((b) => b.textContent.trim())).toEqual(['Download City Guide', 'Download Ski Guide']);
+    expect(btns().map((b) => b.textContent.trim())).toEqual(['City Guide', 'Ski Guide']);
     expect(btns().map((b) => b.getAttribute('aria-label'))).toEqual(['Download the Park City City Guide, PDF', 'Download the Park City Ski Guide, PDF']);
     expect(btns().every((b) => b.type === 'button')).toBe(true);
     expect(container.querySelector('[role="group"]').getAttribute('aria-label')).toBe('Park City guides');
@@ -58,6 +58,22 @@ describe('MaprGuideDownloads', () => {
     await tap(btns()[1]);
     expect(h.download).toHaveBeenCalledWith(SKI);
     expect(container.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('while a guide downloads its icon swaps to a still progress ring; no "Download" or "Downloading" text shows', async () => {
+    let finish;
+    h.download.mockImplementation(() => new Promise((r) => (finish = r)));
+    await render({ guide });
+    await tap(btns()[0]);
+    const b = btns()[0];
+    expect(b.getAttribute('aria-busy')).toBe('true');
+    expect(b.querySelector('.icon-swap').getAttribute('data-state')).toBe('busy');
+    expect(b.querySelector('.icon-swap-item[data-active="true"] .mapr-guide-busy')).not.toBeNull();
+    expect(btns().map((x) => x.textContent.trim())).toEqual(['City Guide', 'Ski Guide']);
+    expect(container.textContent).not.toMatch(/download/i);
+    await act(async () => finish());
+    expect(b.querySelector('.icon-swap').getAttribute('data-state')).toBe('idle');
+    expect(b.getAttribute('aria-busy')).toBe('false');
   });
 
   it('says so when a download fails, never silently', async () => {
