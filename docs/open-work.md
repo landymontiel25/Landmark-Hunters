@@ -3,6 +3,19 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## App open logo slam (2026-12-30, NOT verified on a phone)
+
+- **What:** on every cold launch the Landmark Hunters mark falls from the
+  top, slams into the middle with a squash, "Landmark Hunters" fades up
+  under it, and the cover fades away by 1.75 s (`src/components/LaunchIntro.jsx`,
+  `LaunchIntroHost.jsx`, flag in `src/lib/launchIntro.js`; design-language
+  §8 "App open logo slam"). Tap skips. Reduce Motion: a 150 ms fade, no
+  fall. The Test tab's new "Animation" bubble (`src/screens/AnimationLab.jsx`)
+  plays the same component on demand, with Replay.
+- **Still to do:** screenshot it in light and dark mode on a phone and in
+  Safari; check how it reads right after the native iOS launch screen
+  (the static "Splash" image, left unchanged) hands over to the web view.
+
 ## Mapr reply formatting: lists, place links, emoji, comparisons, plan my day, plan my trip (2026-12-29, NOT verified on a phone)
 
 - **What:** Mapr chat replies now come as lines the app renders: a numbered

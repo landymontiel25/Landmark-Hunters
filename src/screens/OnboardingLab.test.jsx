@@ -41,7 +41,7 @@ async function renderAs(email, { tab = null, allowed = true } = {}) {
       </MemoryRouter>
     );
   });
-  const bubble = tab && [...container.querySelectorAll('.lab-tabs [role="tab"]')].find((t) => t.textContent === { malls: 'Malls', pdf: 'PDF DROPPER', mapr: 'Mapr provider' }[tab]);
+  const bubble = tab && [...container.querySelectorAll('.lab-tabs [role="tab"]')].find((t) => t.textContent === { malls: 'Malls', pdf: 'PDF DROPPER', mapr: 'Mapr provider', animation: 'Animation' }[tab]);
   if (bubble) await act(async () => bubble.click());
   return container;
 }
@@ -52,7 +52,7 @@ describe('OnboardingLab', () => {
   it('opens on the Rating slider bubble, with Malls next to it', async () => {
     const el = await renderAs('landymontiel25@gmail.com', { tab: null });
     const tabs = [...el.querySelectorAll('.lab-tabs [role="tab"]')];
-    expect(tabs.map((t) => t.textContent)).toEqual(['Rating slider', 'Malls', 'Official Onboarding', 'Hometown Transition', 'Explorer Profile', 'Planner launch', 'Ranks', 'PDF DROPPER', 'Mapr provider']);
+    expect(tabs.map((t) => t.textContent)).toEqual(['Rating slider', 'Malls', 'Official Onboarding', 'Hometown Transition', 'Explorer Profile', 'Planner launch', 'Ranks', 'PDF DROPPER', 'Mapr provider', 'Animation']);
     expect(tabs[0].getAttribute('aria-selected')).toBe('true');
     expect(el.querySelector('.rate-slider')).toBeTruthy();
   });
@@ -75,6 +75,30 @@ describe('OnboardingLab', () => {
     const out = await renderAs('someone@example.com', { tab: 'mapr', allowed: false });
     expect(out.querySelector('.mhc-stub')).toBeNull();
     expect(out.textContent).toBe('home');
+  });
+
+  it('Animation plays the app open animation full screen, with a Replay (owner, 2026-12-30)', async () => {
+    const el = await renderAs('landymontiel25@gmail.com', { tab: 'animation' });
+    const btn = (text) => [...el.querySelectorAll('button')].find((b) => b.textContent.includes(text));
+    expect(document.querySelector('[data-testid="launch-intro"]')).toBeNull();
+    expect(btn('Replay')).toBeUndefined();
+    await click(btn('Play app open animation'));
+    // The same component as on app open, on <body> over the whole screen.
+    const intro = document.querySelector('[data-testid="launch-intro"]');
+    expect(intro).toBeTruthy();
+    expect(intro.parentElement).toBe(document.body);
+    expect(intro.getAttribute('aria-label')).toBe('Landmark Hunters');
+    expect(intro.querySelector('img.li-mark').getAttribute('src')).toBe('/logo.png');
+    expect(intro.querySelector('.li-name').textContent).toBe('Landmark Hunters');
+    // A tap skips it; once it fades out it's gone, and Replay plays it again.
+    await act(async () => intro.click());
+    await act(() => new Promise((r) => setTimeout(r, 300)));
+    expect(document.querySelector('[data-testid="launch-intro"]')).toBeNull();
+    await click(btn('Replay'));
+    expect(document.querySelector('[data-testid="launch-intro"]')).toBeTruthy();
+    await act(async () => document.querySelector('[data-testid="launch-intro"]').click());
+    await act(() => new Promise((r) => setTimeout(r, 300)));
+    expect(document.querySelector('[data-testid="launch-intro"]')).toBeNull();
   });
 
   it("the removed sub-tabs (UI, New UI and the Planner, Game and Itinerary tutorials) can't be picked", async () => {

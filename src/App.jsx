@@ -38,6 +38,7 @@ import ItineraryCelebrationHost from './components/ItineraryCelebrationHost';
 import AdminModeBadge from './components/AdminModeBadge';
 import HometownTransitionGate from './components/HometownTransitionGate';
 import FirstRunGate from './components/FirstRunGate';
+import LaunchIntroHost from './components/LaunchIntroHost';
 import FeedHome from './components/FeedHome';
 import { ScreenSkeleton } from './components/Skeleton';
 import { ToastProvider } from './lib/ToastContext';
@@ -363,6 +364,9 @@ export default function App() {
           <Soft><OfflineSyncCelebration /></Soft>
           <Soft><AdminModeBadge /></Soft>
           <Soft><HometownTransitionGate /></Soft>
+          {/* The logo slam on app open, once per cold launch, over the app
+              as it renders (owner, 2026-12-30; LaunchIntroHost.jsx). */}
+          <Soft><LaunchIntroHost /></Soft>
           </HashRouter>
           </MaprChatProvider>
           </UnitsProvider>
