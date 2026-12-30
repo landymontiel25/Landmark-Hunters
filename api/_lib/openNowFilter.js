@@ -1,14 +1,15 @@
 import { placeHours } from './routeLookup.js';
-import { findLookedUp } from './lookedUpPlaces.js';
 
 // "Restaurants with no wait right now", "where can I eat right now", "what's
 // still open": Mapr chat's answer may only name places Google Maps says are
 // open right now (owner, 2026-12-29: never a closed place in that list, and
 // when nothing is open, none, said plainly). This runs after the model
 // answers, in code: every stop is checked with place_hours (the model's own
-// lookups reused, the rest looked up in parallel through the same Google
-// spend cap), and only a stop whose lookup says openNow survives. A failed,
-// missing or capped lookup counts as unknown, and unknown is dropped.
+// lookup reused only when it's surely the same place, the rest looked up in
+// parallel through the same Google spend cap), and only a stop whose lookup
+// says openNow survives. A failed, missing or capped lookup counts as
+// unknown, and unknown is dropped. The words keep only sentences about
+// those cards (or about no place at all): with no open card, none.
 //
 // Nothing in Google Places (or anywhere the app reads) says how long the
 // wait is, so "no wait" is never promised: a no-wait ask gets the open
@@ -92,6 +93,47 @@ function withTimeout(p, ms) {
 // has one, so a chain finds the right branch.
 const queryOf = (st) => [st?.name, st?.address || st?.place].map((x) => String(x || '').trim()).filter(Boolean).join(', ');
 
+// The same place by name: the same words once filler like "Restaurant" is
+// set aside ("Versailles" is "Versailles Restaurant", never "Versailles
+// Bakery").
+const coreName = (name) => norm(name).split(' ').filter((w) => w && !GENERIC.has(w)).join(' ');
+export const sameName = (a, b) => {
+  const x = coreName(a);
+  return x.length >= 3 && x === coreName(b);
+};
+// The street part of an address ("3555 SW 8th St").
+const street = (address) => norm(String(address || '').split(',')[0]);
+// A lookup the model already made counts for a card only when it's surely
+// the same place: the exact name and the same street address (a Starbucks
+// lookup says nothing about another Starbucks). Otherwise: look it up again.
+function reusable(st, known) {
+  const name = norm(st?.name);
+  const addr = street(st?.address);
+  if (!name || !addr) return null;
+  return known.find((h) => norm(h.name) === name && street(h.address) === addr) || null;
+}
+
+// Words that start a sentence or a list line, not a place's name.
+const LEAD_WORDS = new Set(['the', 'a', 'an', 'try', 'both', 'head', 'go', 'it', 'its', 'this', 'that', 'these', 'those', 'i', 'i m', 'i ll', 'i d', 'you', 'your', 'if', 'for', 'and', 'or', 'but', 'also', 'open', 'here', 'there', 'grab', 'check', 'stop', 'swing', 'hit', 'get', 'order', 'all', 'right', 'now', 'today', 'tonight']);
+const CAP = String.raw`[A-Z][A-Za-z0-9'’.-]*`;
+const JOIN = String.raw`(?:\s+(?:&|on|of|the|de|del|da|di|la|le|el|y|at)\s+|\s+)`;
+const PHRASE = new RegExp(String.raw`${CAP}(?:${JOIN}${CAP})+`, 'g');
+const ALWAYS_OK = ['google maps', 'apple maps', 'google'];
+// Capitalized runs of two or more words ("La Trova", "Stone Crab", "Kiki on
+// the River"): each is taken for a place's name. Lead words are set aside
+// and "X and Y" counts as two.
+export function placePhrases(text) {
+  const out = [];
+  for (const m of String(text || '').replace(/\{\{[^}]*\}\}/g, ' ').matchAll(PHRASE)) {
+    for (const part of m[0].split(/\s+and\s+/)) {
+      const words = norm(part).split(' ').filter(Boolean);
+      while (words.length && LEAD_WORDS.has(words[0])) words.shift();
+      if (words.length) out.push(words.join(' '));
+    }
+  }
+  return out;
+}
+
 /**
  * Keeps only the stops Google says are open right now, and takes every
  * other place out of the reply.
@@ -103,12 +145,17 @@ const queryOf = (st) => [st?.name, st?.address || st?.place].map((x) => String(x
  *         its spend-capped runner. Defaults to placeHours.
  * ask     the traveler's message (for the kind of place, and a wait ask).
  * near    their location, if known.
+ * areas   city and neighborhood names a sentence may say ("Coconut Grove").
  * now     the clock, for the default lookup (tests pass a fixed one).
+ *
+ * A sentence or list item stays only when every place it names is a card
+ * Google says is open now, or it names no place at all. A place named only
+ * in the words (no card, so never checked) takes its sentence with it.
  *
  * Returns { reply, stops, keptFrom, dropped, none }: keptFrom[i] is the
  * 1-based position in `stops` of the i-th kept stop.
  */
-export async function openNowFilter({ reply = '', stops = [], lookups = [], lookup = null, ask = '', near = null, now = Date.now(), timeoutMs = LOOKUP_TIMEOUT_MS } = {}) {
+export async function openNowFilter({ reply = '', stops = [], lookups = [], lookup = null, ask = '', near = null, areas = [], now = Date.now(), timeoutMs = LOOKUP_TIMEOUT_MS } = {}) {
   const run = lookup || ((input) => placeHours(input, { near, now }));
   const known = (Array.isArray(lookups) ? lookups : []).filter((h) => h && h.name);
   const list = Array.isArray(stops) ? stops : [];
@@ -116,7 +163,7 @@ export async function openNowFilter({ reply = '', stops = [], lookups = [], look
     list.map(async (st) => {
       const name = String(st?.name || '').trim();
       if (!name) return { error: 'No place given.' };
-      const had = findLookedUp(name, known);
+      const had = reusable(st, known);
       if (had) return had;
       let out;
       try {
@@ -125,7 +172,7 @@ export async function openNowFilter({ reply = '', stops = [], lookups = [], look
         out = { error: 'The hours lookup failed.' };
       }
       // A search that came back with a different place says nothing about this one.
-      if (out && out.name && !findLookedUp(name, [out])) return { error: `Couldn't find "${name}".` };
+      if (out && out.name && !sameName(name, out.name)) return { error: `Couldn't find "${name}".` };
       return out || { error: 'The hours lookup failed.' };
     })
   );
@@ -144,31 +191,56 @@ export async function openNowFilter({ reply = '', stops = [], lookups = [], look
     }
   });
   // Places the model looked up and found closed are gone from the text too.
-  for (const h of known) if (!isOpenNow(h) && !dropped.some((d) => findLookedUp(d, [h]))) dropped.push(h.name);
+  for (const h of known) if (!isOpenNow(h) && !dropped.some((d) => norm(d) === norm(h.name))) dropped.push(h.name);
   for (const h of known) if (!isOpenNow(h) && !h.error) closedSeen = true;
 
+  // No card Google says is open: nothing in the words was checked either.
+  if (!kept.length) {
+    const line = closedSeen ? noneOpenLine(openNowKind(ask), !!near) : CANT_CONFIRM_OPEN;
+    return { reply: line, stops: [], keptFrom: [], dropped, none: true };
+  }
+
+  const keptNorms = kept.map((st) => norm(st.name));
   const keptKeys = kept.flatMap((st) => nameKeysOf(st.name));
   // A short form shared with a kept place ("Joe's" for two Joe's) stays.
   const dropKeys = dropped.flatMap(nameKeysOf).filter((k) => !keptKeys.includes(k) || dropped.some((d) => norm(d) === k));
+  const okAreas = [...ALWAYS_OK, ...(Array.isArray(areas) ? areas : []).map(norm).filter((a) => a.length >= 3)];
+  const asked = ` ${norm(ask)} `;
+  // A name in the words that's part of a kept card's name, an area, or
+  // something the traveler said themselves; anything else is another place.
+  const covered = (p) => keptNorms.some((k) => ` ${k} `.includes(` ${p} `)) || keptKeys.includes(p) || okAreas.includes(p) || asked.includes(` ${p} `);
   const droppedNs = list.map((_, i) => i + 1).filter((n) => !keptFrom.includes(n));
   const badToken = (s) => [...s.matchAll(/\{\{(?:address|place):(\d+)\}\}/g)].some((m) => droppedNs.includes(Number(m[1])));
-  const keepSentence = (s) => !(dropKeys.length && mentions(s, dropKeys)) && !badToken(s) && !WAIT_CLAIM.test(s) && !(dropped.length && COUNT_CLAIM.test(s));
+  const keepSentence = (s) =>
+    !(dropKeys.length && mentions(s, dropKeys)) && !badToken(s) && !WAIT_CLAIM.test(s) && !(dropped.length && COUNT_CLAIM.test(s)) && placePhrases(s).every(covered);
 
+  // Lines, with a numbered item and the detail lines under it (indented,
+  // up to the next item or a blank line) kept or dropped as one block.
+  const blocks = [];
+  for (const line of String(reply || '').split('\n')) {
+    const last = blocks[blocks.length - 1];
+    if (LIST_ITEM.test(line)) blocks.push({ item: true, lines: [line] });
+    else if (last?.item && line.trim()) last.lines.push(line);
+    else blocks.push({ item: false, lines: [line] });
+  }
   let n = 0;
-  const lines = String(reply || '')
-    .split('\n')
-    .map((line) => {
-      const item = LIST_ITEM.exec(line);
-      if (item) {
-        if (!keepSentence(line)) return null;
-        n += 1;
-        return line.replace(LIST_ITEM, `$1${n}$3 `);
-      }
-      if (!line.trim()) return line;
-      const left = sentences(line).filter(keepSentence).join(' ');
-      return left || null;
-    })
-    .filter((l) => l != null);
+  const lines = [];
+  for (const b of blocks) {
+    if (b.item) {
+      // Each line is read on its own, so one line's words don't run into the next.
+      if (!b.lines.every((l) => sentences(l).every(keepSentence))) continue;
+      n += 1;
+      lines.push(b.lines[0].replace(LIST_ITEM, `$1${n}$3 `), ...b.lines.slice(1));
+      continue;
+    }
+    const line = b.lines[0];
+    if (!line.trim()) {
+      lines.push(line);
+      continue;
+    }
+    const left = sentences(line).filter(keepSentence).join(' ');
+    if (left) lines.push(left);
+  }
   let text = lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
   // Address tokens follow their stop to its new place in the list.
   text = text.replace(/\{\{(address|place):(\d+)\}\}/g, (_, kind, num) => {
@@ -176,14 +248,6 @@ export async function openNowFilter({ reply = '', stops = [], lookups = [], look
     return at === -1 ? (kind === 'address' ? 'address' : '') : `{{${kind}:${at + 1}}}`;
   });
 
-  if (!list.length) {
-    // The model gave no cards: its own words, minus any closed place.
-    return { reply: text || noneOpenLine(openNowKind(ask), !!near), stops: [], keptFrom: [], dropped, none: !text };
-  }
-  if (!kept.length) {
-    const line = closedSeen ? noneOpenLine(openNowKind(ask), !!near) : CANT_CONFIRM_OPEN;
-    return { reply: line, stops: [], keptFrom: [], dropped, none: true };
-  }
   const names = kept.map((st) => st.name);
   if (names.some((nm) => !mentions(text, nameKeysOf(nm)))) {
     const said = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;

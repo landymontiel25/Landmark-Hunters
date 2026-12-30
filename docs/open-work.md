@@ -11,8 +11,15 @@ the PR that finishes it.
   are open right now. After the AI answers, `api/_lib/openNowFilter.js`
   checks every card with place_hours (the AI's own lookups reused, the rest
   looked up in parallel through the Google spend cap), keeps only
-  `openNow === true`, and takes every other place out of the words. Closed,
-  failed, unmatched or capped lookups are dropped. None open: "I couldn't
+  `openNow === true`. The AI's own lookup is reused only for the exact name
+  at the same street address; otherwise it's looked up again. In the words,
+  a sentence or numbered item (with its detail lines) stays only when every
+  place it names is an open card, or it names none; any capitalized
+  multi-word name that isn't an open card, a region or area name, or words
+  the traveler used counts as another place. Closed, failed, unmatched or
+  capped lookups are dropped, and a reply with no open card never keeps
+  the AI's words. Only food and drink asks count (restaurant, food, eat,
+  meals, cafe, coffee, bar, pub, diner), not "places" or "spots". None open: "I couldn't
   find any restaurants open right now near you." with no cards. All
   unknown (for example the spend cap): "I couldn't confirm what's open
   right now, so I won't guess." The prompt asks for place_hours on every
@@ -30,6 +37,9 @@ the PR that finishes it.
 - **Left to do:** check on a phone that a no-wait ask at dinner time shows
   only open places, that a late-night ask with everything closed says so
   plainly with no cards, and how long the extra lookups add to a reply.
+  Known gap: a one-word place name in the words with no card ("Mandolin is
+  nice too.") next to open cards isn't caught; how often the AI does that
+  is worth watching.
   "Restaurants open now" also matches asksHours, which forces place_hours
   on the first round before the AI has picked places; worth checking
   whether that should skip list asks.

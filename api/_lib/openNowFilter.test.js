@@ -73,17 +73,70 @@ describe('openNowFilter', () => {
     expect(r.reply).toBe('Try Versailles Restaurant.');
   });
 
-  it('reuses the lookups the model already made instead of looking them up again', async () => {
+  it('reuses a lookup the model already made only for the exact name at the same address', async () => {
     const { lookup, calls } = fakeLookup({ 'Pollos & Jarras': OPEN('Pollos & Jarras') });
     const r = await openNowFilter({
-      reply: 'Versailles Restaurant and Pollos & Jarras are both good.',
-      stops: [stop('Versailles Restaurant'), stop('Pollos & Jarras')],
-      lookups: [OPEN('Versailles Restaurant')],
+      reply: 'Versailles Restaurant and Pollos & Jarras are good.',
+      stops: [stop('Versailles Restaurant', { address: '3555 SW 8th St, Miami, FL' }), stop('Pollos & Jarras')],
+      lookups: [{ ...OPEN('Versailles Restaurant'), address: '3555 SW 8th St, Miami, FL 33135' }],
       lookup,
       ask: 'any restaurants open now',
     });
     expect(calls).toEqual(['Pollos & Jarras']);
     expect(r.stops).toHaveLength(2);
+  });
+
+  it('never reuses a lookup for a different branch or a name that only contains it (regression)', async () => {
+    const { lookup, calls } = fakeLookup({ Starbucks: SHUT('Starbucks'), Versailles: SHUT('Versailles') });
+    const r = await openNowFilter({
+      reply: 'Starbucks and Versailles are open.',
+      stops: [stop('Starbucks', { address: '200 Biscayne Blvd, Miami, FL' }), stop('Versailles')],
+      lookups: [{ ...OPEN('Starbucks'), address: '1 Lincoln Rd, Miami Beach, FL' }, OPEN('Versailles Bakery')],
+      lookup,
+      ask: 'coffee open right now',
+    });
+    expect(calls).toEqual(['Starbucks, 200 Biscayne Blvd, Miami, FL', 'Versailles']);
+    expect(r.stops).toEqual([]);
+  });
+
+  it('does not take a fresh lookup that found a longer, different name (regression)', async () => {
+    const { lookup } = fakeLookup({ Versailles: OPEN('Versailles Bakery') });
+    const r = await openNowFilter({ reply: 'Try Versailles.', stops: [stop('Versailles')], lookup, ask: 'food right now' });
+    expect(r.stops).toEqual([]);
+  });
+
+  it('turns a reply with no cards into the plain line, never unchecked names (regression, leak C)', async () => {
+    const { lookup, calls } = fakeLookup({});
+    const r = await openNowFilter({ reply: "Mandolin and Joe's are great picks.", stops: [], lookup, ask: 'restaurants open right now', near: { lat: 1, lng: 1 } });
+    expect(calls).toEqual([]);
+    expect(r.reply).toBe(CANT_CONFIRM_OPEN);
+    expect(r.stops).toEqual([]);
+    const closed = await openNowFilter({ reply: 'Kiki on the River is lovely.', stops: [], lookups: [SHUT('Kiki on the River')], lookup, ask: 'restaurants open right now', near: { lat: 1, lng: 1 } });
+    expect(closed.reply).toBe("I couldn't find any restaurants open right now near you.");
+  });
+
+  it("drops a numbered item's detail lines with it (regression, leak D)", async () => {
+    const { lookup } = fakeLookup({ 'Versailles Restaurant': OPEN('Versailles Restaurant'), 'Kiki on the River': SHUT('Kiki on the River'), 'Pollos & Jarras': OPEN('Pollos & Jarras') });
+    const r = await openNowFilter({
+      reply: 'Here you go:\n1. Versailles Restaurant\n   Cuban classics.\n2. Kiki on the River\n   Opens at 5 PM.\n   Greek by the water.\n3. Pollos & Jarras\n   Peruvian.',
+      stops: [stop('Versailles Restaurant'), stop('Kiki on the River'), stop('Pollos & Jarras')],
+      lookup,
+      ask: 'restaurants open right now',
+    });
+    expect(r.reply).toBe('Here you go:\n1. Versailles Restaurant\n   Cuban classics.\n2. Pollos & Jarras\n   Peruvian.');
+  });
+
+  it('drops sentences naming a closed place by a short form, or a place with no card (regression, leaks A and B)', async () => {
+    const { lookup } = fakeLookup({ 'Versailles Restaurant': OPEN('Versailles Restaurant'), 'Cafe La Trova': SHUT('Cafe La Trova'), "Joe's Stone Crab": SHUT("Joe's Stone Crab") });
+    const r = await openNowFilter({
+      reply: 'Versailles Restaurant is in Coconut Grove. La Trova has live music. Stone Crab is a classic. Garcia Seafood Grille is right by the river. Grab a cafecito first.',
+      stops: [stop('Versailles Restaurant'), stop('Cafe La Trova'), stop("Joe's Stone Crab")],
+      lookup,
+      ask: 'restaurants open right now',
+      areas: ['Miami', 'Coconut Grove'],
+    });
+    expect(r.stops.map((s) => s.name)).toEqual(['Versailles Restaurant']);
+    expect(r.reply).toBe('Versailles Restaurant is in Coconut Grove. Grab a cafecito first.');
   });
 
   it('never names a closed place the model looked up, even one with no card', async () => {

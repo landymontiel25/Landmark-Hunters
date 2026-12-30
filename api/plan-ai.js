@@ -1578,7 +1578,7 @@ async function handler(req, res) {
     // "Restaurants with no wait right now": only places Google says are open
     // right now stay, in the cards and the words (api/_lib/openNowFilter.js).
     if (asksOpenNowList(lastText)) {
-      const open = await openNowFilter({ reply: replyText, stops, lookups: evidence.hoursLookups, lookup: TOOL_RUNNERS.place_hours, ask: lastText, near });
+      const open = await openNowFilter({ reply: replyText, stops, lookups: evidence.hoursLookups, lookup: TOOL_RUNNERS.place_hours, ask: lastText, near, areas: REGIONS.flatMap((r) => [r.name, r.city, ...String(r.tagline || '').split(/,|&/)]) });
       stops.splice(0, stops.length, ...open.stops);
       replyText = open.reply;
       if (open.none) cannedReply = true;

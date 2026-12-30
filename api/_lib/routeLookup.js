@@ -307,16 +307,19 @@ export const asksHours = (text) =>
   );
 
 // "Restaurants with no wait right now", "where can I eat right now", "any
-// bars still open": a LIST of places to go now, not one place's hours.
-// plan-ai keeps only the places Google says are open right now for these
-// (api/_lib/openNowFilter.js). "Is the museum open right now?" is about one
-// place, so it isn't one (asksHours covers it).
+// bars still open": a LIST of places to eat or drink now, not one place's
+// hours. plan-ai keeps only the places Google says are open right now for
+// these (api/_lib/openNowFilter.js). "Is the museum open right now?" is
+// about one place, so it isn't one (asksHours covers it), and neither is
+// "fun place to go right now" (not food or drink).
 const NOW_WORDS = /\b(?:open (?:right )?now|right now|currently open|open at the moment|still open|no[- ]wait|short (?:wait|line)|without (?:a |the |any )?(?:wait|line)|without waiting)\b/i;
-const LIST_WORDS = /\b(?:restaurants?|food|eat|eats|eating|lunch|dinner|breakfast|brunch|caf[eé]s?|coffee|bars?|places?|spots?)\b/i;
+const LIST_WORDS = /\b(?:restaurants?|food|eat|eats|eating|lunch|dinner|breakfast|brunch|caf[eé]s?|coffee|bars?|pubs?|diners?)\b/i;
+// "I'm stuffed with food right now": food, but not wanting any.
+const NOT_HUNGRY = /\b(?:stuffed|full|already ate|just ate|ate already|not hungry|done eating)\b/i;
 // "Is the museum / Joe's / it open right now?": one place, by name.
 const ONE_PLACE = /^\s*(?:is|isn'?t|was|are)\s+(?!there\b|any\b|anything\b|anywhere\b|something\b|somewhere\b|some\b)/i;
 export const asksOpenNowList = (text) => {
   const t = String(text || '');
-  if (!NOW_WORDS.test(t) || !LIST_WORDS.test(t)) return false;
-  return !ONE_PLACE.test(t) || /\b(?:restaurants|places|spots|cafes|cafés|bars)\b/i.test(t);
+  if (!NOW_WORDS.test(t) || !LIST_WORDS.test(t) || NOT_HUNGRY.test(t)) return false;
+  return !ONE_PLACE.test(t) || /\b(?:restaurants|cafes|cafés|bars|pubs|diners)\b/i.test(t);
 };

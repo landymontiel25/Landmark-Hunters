@@ -182,6 +182,7 @@ describe('asksOpenNowList', () => {
       'coffee shop without a wait',
       'somewhere for lunch with a short wait',
       'what spots are currently open for dinner',
+      'any pubs or diners open right now',
       'are restaurants open right now',
       'Is there a cafe open right now?',
     ]) {
@@ -199,6 +200,9 @@ describe('asksOpenNowList', () => {
       'plan my dinner tomorrow',
       "what's the weather right now",
       'how far is the beach',
+      'fun place to go right now',
+      'any good spots right now?',
+      'im stuffed with food right now, what landmarks are near',
       '',
     ]) {
       expect(asksOpenNowList(t), t).toBe(false);

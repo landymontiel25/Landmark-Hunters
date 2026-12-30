@@ -120,6 +120,14 @@ describe('Mapr: restaurants with no wait right now', () => {
     expect(r.reply).not.toContain('Versailles');
   });
 
+  it('never returns place names it could not check when the AI gave no cards (regression, leak C)', async () => {
+    hours = {};
+    replies = [answer('Mandolin Aegean Bistro and Pubbelly Sushi are great picks right now.', [])];
+    const r = await ask('restaurants with no wait right now');
+    expect(r.stops).toEqual([]);
+    expect(r.reply).toBe("I couldn't confirm what's open right now, so I won't guess.");
+  });
+
   it('leaves other asks alone', async () => {
     hours = { 'Kiki on the River': SHUT('Kiki on the River', ADDR['Kiki on the River']) };
     replies = [lookupAll(['Kiki on the River']), answer('Kiki on the River does Greek food by the water.', [webStop('Kiki on the River', ADDR['Kiki on the River'])])];
