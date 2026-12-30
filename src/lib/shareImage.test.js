@@ -12,7 +12,7 @@ vi.mock('./placePhoto', () => ({
   placePhotoKey: () => null,
 }));
 
-import { createShareImage, photoCreditText, renderStory, storedPhoto, storyPlan, storyStatLines, wrapLines, LOGO_SRC, STORY_HEIGHT, STORY_WIDTH } from './shareImage';
+import { createShareImage, ownPhoto, photoCreditText, renderStory, storedPhoto, storyPlan, storyStatLines, wrapLines, LOGO_SRC, STORY_HEIGHT, STORY_WIDTH } from './shareImage';
 import { IMAGE_CREDITS } from '../data/imageCredits';
 
 // A canvas stand-in: records what's drawn, measures 20 px per character.
@@ -120,6 +120,8 @@ describe('storyPlan', () => {
   it('keeps only real photo URLs, and only for a credited photo', () => {
     expect(storyPlan({ title: 'x', photo: { urls: ['https://a/1.jpg', '', null, 'https://a/1.jpg'], credit: CREDIT } }, measure).photoUrls).toEqual(['https://a/1.jpg']);
     expect(storyPlan({ title: 'x', photo: { urls: ['https://a/1.jpg'], credit: null } }, measure).photoUrls).toEqual([]);
+    expect(storyPlan({ title: 'x', photo: ownPhoto('blob:mine') }, measure).photoUrls).toEqual(['blob:mine']);
+    expect(ownPhoto(null)).toBeNull();
   });
 
   it("lays out the photo's credit under the text, above the footer", () => {

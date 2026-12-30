@@ -6,7 +6,8 @@ import { cardKicker, cardPointsLine, itineraryCardInvite, itineraryCardTitle, st
 // and the feed (the 9:16 story stays in shareImage.js). Drawn on a canvas,
 // no new dependencies, laid out apart from the drawing so the lines can be
 // tested.
-//   checkin:   the place's own stored photo full bleed, "CHECKED IN AT",
+//   checkin:   a photo full bleed (the traveler's own photo of the place
+//              first, else the place's stored photo), "CHECKED IN AT",
 //              the place's name big, "+100 points · 1,250 total", the city
 //              and the date.
 //   itinerary: up to three stop photos as a collage (or the first one, or
@@ -14,9 +15,10 @@ import { cardKicker, cardPointsLine, itineraryCardInvite, itineraryCardTitle, st
 //              City itinerary on Landmark Hunters", "5 stops", the points
 //              line once the server has said what it paid, the invite and
 //              the date.
-// Same photo rules as the story: only a stored photo whose author and
-// license are on file (storedPhoto), credited on the image, loaded with
-// CORS; never a Google Places photo. No photo, one that fails, or one that
+// Same photo rules as the story: the traveler's own photo (own: true, no
+// credit line, it is theirs) or a stored photo whose author and license
+// are on file (storedPhoto), credited on the image, loaded with CORS;
+// never a Google Places photo. No photo, one that fails, or one that
 // taints the canvas: the dark branded card instead, with no credit. Text is
 // white on a dark gradient (design-language: text on photos), Inter only.
 // The Landmark Hunters wordmark sits on its own black plate, top left (the
@@ -134,7 +136,7 @@ function fitTitle(text, measure, sizes, maxLines) {
  */
 export function cardPlan(data, measure) {
   const variant = variantOf(data?.variant);
-  const photos = (data?.photos || []).filter((p) => p && p.credit).slice(0, variant === 'checkin' ? 1 : 3);
+  const photos = (data?.photos || []).filter((p) => p && (p.credit || p.own)).slice(0, variant === 'checkin' ? 1 : 3);
   const lines = cardLines({ ...data, variant });
   const width = (f) => (t) => measure(f, t);
   if (variant !== 'checkin') return itineraryPlan({ variant, photos, lines, measure });
@@ -418,9 +420,21 @@ export async function renderAchievementCard(data, deps = {}) {
     return ctx.measureText(t).width;
   };
   const variant = variantOf(data?.variant);
-  const wanted = (data?.photos || []).filter((p) => p && p.credit && p.urls?.length).slice(0, variant === 'checkin' ? 1 : 3);
+  const candidates = (data?.photos || []).filter((p) => p && (p.credit || p.own) && p.urls?.length);
   const wordmarkP = loadImage(WORDMARK_SRC).catch(() => null);
-  const loaded = (await Promise.all(wanted.map((p) => loadPhoto(p, loadImage).then((img) => (img ? { img, photo: p } : null))))).filter(Boolean);
+  let loaded;
+  if (variant === 'checkin') {
+    // Candidates in order (own photo first, then the landmark's): the
+    // first one that loads is the background, so a failed own photo
+    // still falls through to the landmark image.
+    loaded = [];
+    for (const p of candidates) {
+      const img = await loadPhoto(p, loadImage);
+      if (img) { loaded = [{ img, photo: p }]; break; }
+    }
+  } else {
+    loaded = (await Promise.all(candidates.slice(0, 3).map((p) => loadPhoto(p, loadImage).then((img) => (img ? { img, photo: p } : null))))).filter(Boolean);
+  }
   const wordmark = await wordmarkP;
 
   // Only the photos that loaded are drawn, and only they are credited.

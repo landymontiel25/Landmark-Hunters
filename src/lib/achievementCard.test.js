@@ -138,8 +138,11 @@ describe('cardPlan', () => {
     expect(creditText).toBe('Photos: A, B, C (CC BY-SA 4.0)');
     // A check-in draws one photo.
     expect(cardPlan({ variant: 'checkin', title: 'x', photos: [photo('a'), photo('b')] }, measure).tiles).toHaveLength(1);
-    // No credit, no photo.
+    // No credit, no photo, unless it is the traveler's own.
     expect(cardPlan({ variant: 'checkin', title: 'x', photos: [{ urls: ['a'], credit: null }] }, measure).tiles).toHaveLength(0);
+    const own = cardPlan({ variant: 'checkin', title: 'x', photos: [{ urls: ['mine.jpg'], own: true }] }, measure);
+    expect(own.tiles).toHaveLength(1);
+    expect(own.texts.some((t) => t.credit)).toBe(false);
   });
 });
 
@@ -254,6 +257,19 @@ describe('renderAchievementCard', () => {
     expect(blob.type).toBe('image/png');
     expect(plan.texts.some((t) => t.credit)).toBe(false);
     expect(fake.canvas.toBlob).toHaveBeenCalledTimes(2);
+  });
+
+  it('check-in: own photo first, landmark photo when the own one fails', async () => {
+    const ok = deps();
+    const first = await renderAchievementCard({ variant: 'checkin', title: 'Glitretind', photos: [{ urls: ['mine.jpg'], own: true }, photo('landmark.jpg')] }, ok.d);
+    expect(first.usedPhoto).toBe(true);
+    expect(ok.d.loadImage).toHaveBeenCalledWith('mine.jpg', { crossOrigin: true });
+    expect(ok.d.loadImage).not.toHaveBeenCalledWith('landmark.jpg', { crossOrigin: true });
+    expect(first.plan.texts.some((t) => t.credit)).toBe(false);
+    const bad = deps({ failUrls: ['mine.jpg'] });
+    const second = await renderAchievementCard({ variant: 'checkin', title: 'Glitretind', photos: [{ urls: ['mine.jpg'], own: true }, photo('landmark.jpg')] }, bad.d);
+    expect(second.usedPhoto).toBe(true);
+    expect(second.plan.texts.filter((t) => t.credit).map((t) => t.text)).toEqual(['Photo: Ana Pérez, CC BY-SA 4.0']);
   });
 
   it('writes the wordmark when its file does not load', async () => {

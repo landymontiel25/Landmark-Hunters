@@ -159,8 +159,9 @@ export function storyPlan(data, measure) {
 
   texts.push({ text: SITE_LABEL, x: SIDE, y: FOOTER_BASELINE, font: font(500, 34) });
 
-  // A photo is only drawn with its credit.
-  const photoUrls = creditLines.length ? [...new Set((data.photo.urls || []).filter((u) => typeof u === 'string' && u))] : [];
+  // A stored photo is only drawn with its credit; the traveler's own
+  // photo (own: true) needs none, it is theirs.
+  const photoUrls = creditLines.length || data?.photo?.own ? [...new Set((data.photo.urls || []).filter((u) => typeof u === 'string' && u))] : [];
   return {
     width: STORY_WIDTH,
     height: STORY_HEIGHT,
@@ -187,6 +188,11 @@ export function storedPhoto(landmark) {
   const credit = commonsCreditFor(landmark, stored);
   if (!credit) return null;
   return { urls: [...new Set([...commonsUploadUrls(stored), displayPhotoUrl(stored), stored].filter(Boolean))], credit };
+}
+
+/** The traveler's own photo of a place, for share images: no credit line. */
+export function ownPhoto(url) {
+  return url ? { urls: [url], own: true } : null;
 }
 
 // Shared with the achievement card (achievementCard.js).
@@ -308,19 +314,23 @@ export async function renderStory(data, deps = {}) {
     ctx.font = f;
     return ctx.measureText(t).width;
   };
-  let plan = storyPlan(data, measure);
-  // Without the photo, no credit line: laid out again without it.
+  // Candidates in order: the traveler's own photo first, then the
+  // landmark's stored photo (data.fallbackPhoto). First that loads wins.
+  const candidates = [data?.photo, data?.fallbackPhoto].filter(Boolean);
   const planWithoutPhoto = () => storyPlan({ ...data, photo: null }, measure);
+  let plan = planWithoutPhoto();
 
   const logoP = loadImage(LOGO_SRC).catch(() => null);
   let photo = null;
-  for (const url of plan.photoUrls) {
-    photo = await withTimeout(loadImage(url, { crossOrigin: true }), PHOTO_TIMEOUT_MS).catch(() => null);
-    if (photo) break;
+  for (const candidate of candidates) {
+    const candidatePlan = storyPlan({ ...data, photo: candidate }, measure);
+    for (const url of candidatePlan.photoUrls) {
+      photo = await withTimeout(loadImage(url, { crossOrigin: true }), PHOTO_TIMEOUT_MS).catch(() => null);
+      if (photo) break;
+    }
+    if (photo) { plan = candidatePlan; break; }
   }
   const logo = await logoP;
-
-  if (!photo && plan.photoUrls.length) plan = planWithoutPhoto();
   let usedPhoto = drawStory(ctx, plan, { photo, logo });
   let blob = await canvasToBlob(canvas).catch((e) => {
     if (!usedPhoto) throw e;
