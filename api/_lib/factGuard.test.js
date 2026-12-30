@@ -62,6 +62,22 @@ describe('fact guard: hours, prices, ratings', () => {
     expect(bad.reply).toMatch(/couldn't confirm their hours/);
   });
 
+  it('checks "open now" against the lookup for the place the sentence names, not any lookup', () => {
+    const two = [
+      { name: 'Joe', openNow: true, closesAt: '9:00 PM', today: '11:00 AM – 9:00 PM' },
+      { name: 'Kiki on the River', openNow: false, opensAt: '5:00 PM', today: '5:00 PM – 11:00 PM' },
+    ];
+    expect(guardReply("Joe's is open now.", { hoursLookups: two }).removed).toEqual([]);
+    const bad = guardReply('Kiki on the River is open now.', { hoursLookups: two });
+    expect(bad.removed[0]).toMatchObject({ why: 'hours' });
+    expect(bad.reply).not.toMatch(/open now/);
+    expect(guardReply('Kiki on the River is closed right now.', { hoursLookups: two }).removed).toEqual([]);
+    // Joe's closing time doesn't back one said for Kiki.
+    expect(guardReply('Kiki on the River closes at 9 PM.', { hoursLookups: two }).removed[0]).toMatchObject({ why: 'hours' });
+    // Naming no place: every lookup has to agree.
+    expect(guardReply("It's open now.", { hoursLookups: two }).removed[0]).toMatchObject({ why: 'hours' });
+  });
+
   it('cuts hours, prices and ratings with no lookup behind them', () => {
     const { removed } = guardReply("Joe's opens at 5 pm, costs $60 a head and is rated 4.7 stars.", {});
     expect(removed.map((r) => r.why).sort()).toEqual(['hours', 'price', 'rating']);

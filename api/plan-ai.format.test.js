@@ -13,6 +13,7 @@ vi.mock('./_lib/cors.js', () => ({ withCors: (h) => h }));
 vi.mock('./_lib/routeLookup.js', async (orig) => ({
   ...(await orig()),
   routeBetween: async () => ({ from: { name: 'Your location' }, to: { name: 'Canyons Village at Park City Mountain' }, mode: 'driving', miles: 1.1, km: 1.8, minutes: 4, card_distance: '1.1 mi', source: 'Google Maps' }),
+  placeHours: async (input) => ({ error: `Couldn't find "${input?.place}".` }),
   bestOrder: async () => ({ order: order.names, legs: [], totalMiles: 0.5, totalKm: 0.8, totalMinutes: 6, mode: 'walking', source: 'Google Maps' }),
 }));
 vi.mock('@anthropic-ai/sdk', () => ({
@@ -183,5 +184,13 @@ describe('Mapr reply layout through the whole chat handler', () => {
     expect(lines[0]).toBe('Here is more:');
     expect(lines.length).toBeGreaterThan(2);
     lines.slice(1).forEach((l, i) => expect(l).toMatch(new RegExp(`^${i + 1}\\. Tip ${i}: (detail )+end${i}$`)));
+  });
+
+  it('a {{placeq}} name still counts as a named place for the open-now filter (#1137): a bar it cannot confirm open never shows', async () => {
+    const reply = say('Open right now:\n- {{placeq:Some Beach Bar|Hope Town}}, drinks on the water');
+    replies = [tool('place_hours', { place: 'Some Beach Bar, Hope Town' }), reply, reply, reply];
+    const r = await ask('any bars open right now in Hope Town?', { regionIds: ['abacos'] });
+    expect(typeof r.reply).toBe('string');
+    expect(r.reply).not.toMatch(/Some Beach Bar|placeq/);
   });
 });

@@ -14,9 +14,11 @@ import { factsField } from './_lib/placeFacts.js';
 import { asksForDirections, directionsTarget, placesNamedIn, normName, nameKeys } from '../src/lib/placeMatch.js';
 import { PLAN_AI_MODEL, PLAN_AI_FAST_MODEL, MAPR_SPARK_MODEL, maprProvider } from './_lib/aiModels.js';
 import { logAiCall } from './_lib/aiCallLog.js';
+import { fallbackLine, maprProviderLine, noteSparkSuccess, recordSparkError, sparkClientOptions, sparkErrorFields } from './_lib/maprSpark.js';
 import { AI_PRICES, GOOGLE_TOOL_PRICES, MAPR_SPEND_BREAK, PRICE_PER_WEB_SEARCH, recordAiSpend, recordSpend, spendOverCached, spendWritten } from './_lib/spendCap.js';
 import { AI_LONG_TIMEOUT_MS, aiFailure } from './_lib/upstream.js';
-import { asksDistanceOrTime, asksHours, bestOrder, placeHours, routeBetween, routesFrom } from './_lib/routeLookup.js';
+import { asksDistanceOrTime, asksHours, asksOpenNowList, bestOrder, placeHours, routeBetween, routesFrom } from './_lib/routeLookup.js';
+import { CANT_CONFIRM_OPEN, openNowFilter } from './_lib/openNowFilter.js';
 import { guardReply } from './_lib/factGuard.js';
 import { onWater, serverBoatRoute } from './_lib/waterGrids.js';
 import { formatDistance } from '../src/lib/formatDistance.js';
@@ -94,6 +96,7 @@ const INSTRUCTIONS =
   `- Repeat check-ins are a real, encouraged feature here (see the app's own rules), so it's fine to bring back a spot they've already loved alongside something new -- if it's genuinely unclear which they want, ask in plain words, never a bare "new or repeat?" fragment: something like "Want me to stick to places you haven't been, or is it fine to bring back a favorite too?"\n` +
   `- Whenever you ask a clarifying question that has a small set of short, natural answers (new vs. a repeat favorite, indoor vs. outdoor, morning vs. evening, etc.), ALSO fill "quickReplies" with 2-4 of those answers verbatim, each just a few words, in the exact words a traveler would tap rather than type -- the app shows these as tappable buttons under your message. Leave "quickReplies" empty whenever you're not asking that kind of question (recommending stops, just chatting, an open-ended "what are you into?" with no short-answer shape).\n` +
   `- Every place you name or suggest in "reply" goes in "stops" too, so the app shows its card: places you recommend, places you looked up with route_between, place_hours or best_order, and a place you already suggested that they ask about again. If they're just chatting (thanks, small talk, or a question about their own taste/interests) and you name no place, reply naturally with no stops.\n` +
+  `- OPEN NOW OR NO WAIT ("restaurants with no wait right now", "where can I eat right now", "any bars still open"): call place_hours for every place before you name it, and name only places it says are open now. If none are, say so plainly ("I couldn't find any restaurants open right now near you.") and suggest nothing else. You can't see live wait times, so never promise no wait or a short wait; say plainly that you can't see wait times.\n` +
   `- You're also the app's only assistant, so answer anything else they ask: history, tips, what to see or eat, or the ` +
   `best time to go for a landmark or city (say that hours/prices may vary), or which landmark they mean from a vague ` +
   `description or nickname (return it as a catalog stop so they can open it). If they ask when a place opens/closes, ` +
@@ -1030,7 +1033,7 @@ async function handler(req, res) {
 
     let provider = maprProvider();
     let client = provider === 'spark'
-      ? new Anthropic({ baseURL: 'https://api.meta.ai', authToken: process.env.MODEL_API_KEY, timeout: AI_LONG_TIMEOUT_MS, maxRetries: 0 })
+      ? new Anthropic({ ...sparkClientOptions(), timeout: AI_LONG_TIMEOUT_MS, maxRetries: 0 })
       : new Anthropic({ timeout: AI_LONG_TIMEOUT_MS, maxRetries: 0 });
 
     // Mapr's real distance/time lookup (api/_lib/routeLookup.js). A
@@ -1149,6 +1152,9 @@ async function handler(req, res) {
     const searchesRun = () => Math.max(searched.runs, usageTotal.server_tool_use?.web_search_requests || 0);
     // This message's model; a backstop's retry moves up to the stronger one.
     let model = provider === 'spark' ? MAPR_SPARK_MODEL : maprModelFor(lastText, { placeQuestion: !!placeQuestionTarget(lastText, ALL_LANDMARKS) });
+    // Which provider this reply runs on, one line per request (owner,
+    // 2026-12-29), never the key (api/_lib/maprSpark.js).
+    console.info(maprProviderLine({ provider, model }));
     timing.model = model === PLAN_AI_MODEL ? 'strong' : 'fast';
     timing.steps = [];
     const escalate = (why) => {
@@ -1167,8 +1173,13 @@ async function handler(req, res) {
     // the traveler still gets an answer, from Claude, in the same reply.
     // Spark-only blocks (thinking, server search) come out of the replayed
     // conversation first, since Claude may not accept Meta's shapes.
+    // Spark's failure is logged redacted and kept in diagnostics/mapr_spark
+    // for the Test tab's "Mapr provider" card, without waiting on the write.
     const fallBackToClaude = (err) => {
-      console.warn('mapr spark failed, falling back to claude:', err?.status || '', String(err?.error?.message || err?.message || err).slice(0, 300));
+      const { status, message } = sparkErrorFields(err);
+      console.warn('mapr spark failed, falling back to claude:', status || '', message);
+      console.info(fallbackLine(status));
+      recordSparkError(err, { model: MAPR_SPARK_MODEL });
       provider = 'claude';
       client = new Anthropic({ timeout: AI_LONG_TIMEOUT_MS, maxRetries: 0 });
       model = PLAN_AI_MODEL;
@@ -1193,7 +1204,10 @@ async function handler(req, res) {
     };
     const rawCreate = async (force) => {
       try {
-        return await sendCreate(force);
+        const out = await sendCreate(force);
+        // Last good Spark reply: at most one write per 10 minutes per instance.
+        if (provider === 'spark') noteSparkSuccess({ model: MAPR_SPARK_MODEL });
+        return out;
       } catch (err) {
         if (provider !== 'spark') throw err;
         fallBackToClaude(err);
@@ -1431,8 +1445,9 @@ async function handler(req, res) {
       const plain = withoutUnbacked(unwrapPlaceq(noCiteTags(unparsedReply(raw))).text, [], { claimsOk: false }).replace(/^(?:perfect|great|got it|okay|ok)[!.,]\s*/i, '');
       const guarded = throughLines(conciseReply(noDashes(plain), lastText), (t) => guardReply(t, evidence).reply);
       const dated = aboutParkCity && !searchesRun() && !hoursRun() && datedAsCurrent(guarded) ? fixDatedConditions(guarded) : guarded;
-      const fallback = linkAddresses(remapAddressTokens(withoutGuideLines(dated, guideLists), []), []);
-      const fallbackGuide = fallback ? await guideLineFor(fallback) : null;
+      // An open-now list with no cards to check: no place named at all.
+      const fallback = asksOpenNowList(lastText) ? CANT_CONFIRM_OPEN : linkAddresses(remapAddressTokens(withoutGuideLines(dated, guideLists), []), []);
+      const fallbackGuide = fallback && fallback !== CANT_CONFIRM_OPEN ? await guideLineFor(fallback) : null;
       res.status(200).json({ reply: fallbackGuide?.reply || fallback || 'Lost my train of thought there. Try that again?', stops: [], cost: costUsd, timing: { ...timing, totalMs: Date.now() - t0 }, ...(fallbackGuide ? { guide: fallbackGuide.guide } : {}) });
       return;
     }
@@ -1632,6 +1647,15 @@ async function handler(req, res) {
         (searchesRun()
           ? "I searched but didn't find a place I can point you to for that. Want me to look for a different kind of place?"
           : "I couldn't run a search just now, so I won't guess a place. Ask me again in a moment.");
+    }
+    // "Restaurants with no wait right now": only places Google says are open
+    // right now stay, in the cards and the words (api/_lib/openNowFilter.js).
+    if (asksOpenNowList(lastText)) {
+      const open = await openNowFilter({ reply: replyText, stops, lookups: evidence.hoursLookups, lookup: TOOL_RUNNERS.place_hours, ask: lastText, near, areas: REGIONS.flatMap((r) => [r.name, r.city, ...String(r.tagline || '').split(/,|&/)]) });
+      stops.splice(0, stops.length, ...open.stops);
+      replyText = open.reply;
+      if (open.none) cannedReply = true;
+      await spendWritten();
     }
     // Plan my day (owner, 2026-12-29): the cards and the numbered list in
     // best_order's order from where they are, whatever order the model wrote.
