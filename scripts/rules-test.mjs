@@ -1308,6 +1308,16 @@ await t('place_backfill_usage: no client (signed out, user, admin) can read, lis
   }
 });
 
+console.log('diagnostics (server-only Mapr Spark status)');
+await t('diagnostics: no client (signed out, user, admin) can read, list, write or delete', async () => {
+  for (const db of [as('alice'), as('alice', { email: ADMIN_EMAIL }), env.unauthenticatedContext().firestore()]) {
+    await assertFails(getDoc(doc(db, 'diagnostics/mapr_spark')));
+    await assertFails(getDocs(collection(db, 'diagnostics')));
+    await assertFails(setDoc(doc(db, 'diagnostics/mapr_spark'), { lastError: { status: 0 } }));
+    await assertFails(deleteDoc(doc(db, 'diagnostics/mapr_spark')));
+  }
+});
+
 console.log('custom_landmarks: list for everyone, get hides reported pins');
 await reset();
 await seed(async (db) => {

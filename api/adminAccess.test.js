@@ -92,4 +92,12 @@ describe('every API route authenticates on the server', () => {
     expect(src('admin-jobs.js')).toMatch(/secretOk\(req\.headers\?\.authorization, secret\)/);
     expect(src('verify-checkin.js')).toMatch(/account\.emailVerified && isAdmin\(account\.email\)/);
   });
+
+  // Test tab routes check the Test tab list on the server
+  // (api/_lib/testAccess.js), never the testTab claim or the browser alone.
+  it.each(['test-access.js', 'mapr-health.js'])('%s checks the Test tab list on the server', (file) => {
+    const src = readFileSync(new URL(file, import.meta.url), 'utf8');
+    expect(src).toMatch(/const account = await verifyIdToken\(req\);\n\s*if \(!account\) return send\(res, 401/);
+    expect(src).toMatch(/testAccessAllowed\(account\)/);
+  });
 });
