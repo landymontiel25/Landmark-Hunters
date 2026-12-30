@@ -4,8 +4,9 @@
 // guide's topic picture (src/data/guideCovers.js) with its title in white on
 // the dark gradient and a round download icon, no "Download" word. The whole
 // card is the button; its name says what it does ("Download the Park City
-// City Guide, PDF"). While it downloads the icon turns into a spinner. The
-// photo's credit is the (c) badge in its top corner. On the iPhone a tap
+// City Guide, PDF"). While it downloads the icon turns into a still
+// progress ring. The photo's credit is a caption line under the card,
+// "Photo: <author>, CC0 1.0", linking to the photo's page and its license. On the iPhone a tap
 // opens the share sheet (Save to Files, Books), on the web it downloads
 // (src/lib/guideDownload.js), with the same busy and error states as Mapr's
 // guide buttons (src/lib/useGuideDownload.js). The guides come from
@@ -16,7 +17,32 @@ import { useCityGuides } from '../lib/useCityGuides';
 import { useGuideDownload } from '../lib/useGuideDownload';
 import { guideCoverFor } from '../data/guideCovers';
 import CommonsCredit from './CommonsCredit';
+import IconSwap from './IconSwap';
 import './CityGuides.css';
+
+// The card's round icon: the download (document with an arrow), and while
+// it downloads a still progress ring (no spin, design-language section 8),
+// crossfaded by IconSwap.
+const GUIDE_ICONS = {
+  idle: (
+    <svg className="city-guide-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path
+        d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5M12 11v6m0 0-2.5-2.5M12 17l2.5-2.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  ),
+  busy: (
+    <svg className="city-guide-icon city-guide-busy" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeOpacity="0.3" strokeWidth="2.2" />
+      <path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
+  ),
+};
 
 export default function CityGuides({ regionId, className = '', style }) {
   const { busy, error, get } = useGuideDownload();
@@ -34,38 +60,24 @@ export default function CityGuides({ regionId, className = '', style }) {
           const cover = guideCoverFor(item, regionId);
           const loading = busy === item.url;
           return (
-            <div key={item.url} className="city-guide-card">
-              <img className="city-guide-photo" src={cover.src} alt={cover.alt} loading="lazy" decoding="async" width="1600" height="900" />
-              <button
-                type="button"
-                className="city-guide-btn"
-                aria-label={`Download the ${city} ${item.title}, PDF`}
-                aria-busy={loading}
-                disabled={!!busy}
-                onClick={() => get(item)}
-              >
-                <span className="city-guide-text">{item.title}</span>
-                <span className="city-guide-icon-wrap" aria-hidden="true">
-                  {loading ? (
-                    <svg className="city-guide-icon city-guide-spinner" viewBox="0 0 24 24" width="22" height="22">
-                      <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeOpacity="0.3" strokeWidth="2.2" />
-                      <path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-                    </svg>
-                  ) : (
-                    <svg className="city-guide-icon" viewBox="0 0 24 24" width="22" height="22">
-                      <path
-                        d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5M12 11v6m0 0-2.5-2.5M12 17l2.5-2.5"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  )}
-                </span>
-              </button>
-              <CommonsCredit credit={cover.credit} compact className="commons-credit-tap city-guide-credit" />
+            <div key={item.url} className="city-guide">
+              <div className="city-guide-card">
+                <img className="city-guide-photo" src={cover.src} alt={cover.alt} loading="lazy" decoding="async" width="1600" height="900" />
+                <button
+                  type="button"
+                  className="city-guide-btn"
+                  aria-label={`Download the ${city} ${item.title}, PDF`}
+                  aria-busy={loading}
+                  disabled={!!busy}
+                  onClick={() => get(item)}
+                >
+                  <span className="city-guide-text">{item.title}</span>
+                  <span className="city-guide-icon-wrap" aria-hidden="true">
+                    <IconSwap decorative state={loading ? 'busy' : 'idle'} icons={GUIDE_ICONS} />
+                  </span>
+                </button>
+              </div>
+              <CommonsCredit credit={cover.credit} className="city-guide-credit" />
             </div>
           );
         })}

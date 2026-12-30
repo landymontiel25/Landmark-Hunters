@@ -62,17 +62,6 @@
   flex-shrink: 0;
 }
 
-/* While a guide downloads its icon is a spinner (MaprGuideDownloads.jsx). */
-.mapr-guide-spinner {
-  animation: mapr-guide-spin 0.9s linear infinite;
-}
-
-@keyframes mapr-guide-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .mapr-guides-error {
   margin: 8px 0 0;
   font-size: 13px;
@@ -84,8 +73,5 @@
 @media (prefers-reduced-motion: reduce) {
   .mapr-guide-btn {
     transition: none;
-  }
-  .mapr-guide-spinner {
-    animation: none;
   }
 }

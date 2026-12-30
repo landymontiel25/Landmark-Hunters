@@ -48,25 +48,31 @@ corners, the title in white on the dark gradient, and a round 44 pt
 download icon. There is no visible "Download" word (owner, 2026-12-30); the
 button's name still says it for screen readers ("Download the Park City
 City Guide, PDF"). The whole card is the button. While it downloads, the
-icon is a spinner (a still ring with reduced motion). Mapr's chat buttons
+icon swaps (`IconSwap`) to a still progress ring; nothing spins
+(design-language section 8). Mapr's chat buttons
 (`MaprGuideDownloads.jsx`) show the icon and the title only, no picture.
 
 The picture comes from `src/data/guideCovers.js` `guideCoverFor(item,
-cityId)`, so every guide has one, static or published:
+cityId)`, so every guide has one, static or published. The type decides
+first (`ski`, then `city`); only a guide with no type, or type `other`, goes
+by its title: a whole ski word (ski, skis, skiing, skier, skiers, so
+"Skiathos" doesn't count), then "city guide".
 
 | Guide | Picture | File |
 |---|---|---|
-| type `ski`, or "ski" in the title | Skier on a slope, Leon Christopher | `public/guides/covers/ski-slope.webp` |
+| type `ski`, or a ski word in the title | Skier on a slope, Leon Christopher | `public/guides/covers/ski-slope.webp` |
 | type `city` or "city guide" in the title, Park City | View on Main Street in Park City Utah, Saalebaer | `park-city-main-street.webp` |
 | the same, any other city | Golden city skyline, chuttersnap | `city-skyline.webp` |
 | everything else, and every Global/World guide that isn't ski | Top view of a compass on a map, Himesh Kumar Behera | `travel-compass.webp` |
 
 All four are CC0 1.0 files on Wikimedia Commons (license checked on each
 file page on 2026-12-30), cropped to 1600 x 900 WebP under 250 KB and served
-from our own origin. Each card shows its credit as the (c) badge
-(`CommonsCredit` compact, "Photo: <author>, CC0 1.0", linking to the file
-page). To change a picture, replace the file and its entry in
-`guideCovers.js`; `guideCovers.test.js` checks every entry has a local file,
+from our own origin. Each card shows its credit as a visible caption
+line under the card, outside the button (`CommonsCredit`, not compact):
+"Photo: <author>, CC0 1.0", the author linking to the Commons file page and
+"CC0 1.0" to the license. Each link's tap area is 44 pt. Nothing but the
+title and the icon sits on the photo. To change a picture, replace the
+file and its entry in `guideCovers.js`; `guideCovers.test.js` checks every entry has a local file,
 alt text and a full credit.
 
 ## The PDF DROPPER (Test tab)

@@ -60,6 +60,22 @@ describe('MaprGuideDownloads', () => {
     expect(container.querySelector('[role="alert"]')).toBeNull();
   });
 
+  it('while a guide downloads its icon swaps to a still progress ring; no "Download" or "Downloading" text shows', async () => {
+    let finish;
+    h.download.mockImplementation(() => new Promise((r) => (finish = r)));
+    await render({ guide });
+    await tap(btns()[0]);
+    const b = btns()[0];
+    expect(b.getAttribute('aria-busy')).toBe('true');
+    expect(b.querySelector('.icon-swap').getAttribute('data-state')).toBe('busy');
+    expect(b.querySelector('.icon-swap-item[data-active="true"] .mapr-guide-busy')).not.toBeNull();
+    expect(btns().map((x) => x.textContent.trim())).toEqual(['City Guide', 'Ski Guide']);
+    expect(container.textContent).not.toMatch(/download/i);
+    await act(async () => finish());
+    expect(b.querySelector('.icon-swap').getAttribute('data-state')).toBe('idle');
+    expect(b.getAttribute('aria-busy')).toBe('false');
+  });
+
   it('says so when a download fails, never silently', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     h.download.mockRejectedValue(new Error('guide 404'));

@@ -202,12 +202,12 @@ describe('City guides under a trip (src/data/cityGuides.js)', () => {
     expect(tripGuides()).toHaveLength(1);
   }, 60000);
 
-  it('the labels only break between words, zoomed text gets one card per row, and the press is 0.98', () => {
+  it('the labels only break between words, zoomed text gets one card per row, and the press is 0.96', () => {
     const css = readFileSync(`${process.cwd()}/src/components/CityGuides.css`, 'utf8');
     expect(css).not.toMatch(/overflow-wrap:\s*anywhere|word-break:\s*break-(all|word)|hyphens:\s*auto/);
     expect(css).toMatch(/\.city-guide-text\s*{[^}]*overflow-wrap:\s*normal/);
     expect(css).toMatch(/html\.text-zoomed \.city-guides-buttons\s*{\s*grid-template-columns:\s*1fr/);
-    expect(css).toMatch(/:active:not\(:disabled\)\)\s*{[^}]*scale\(0\.98\)/);
+    expect(css).toMatch(/:active:not\(:disabled\)\)\s*{[^}]*scale\(0\.96\)/);
   });
 });
 

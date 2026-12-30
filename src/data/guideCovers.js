@@ -63,17 +63,26 @@ export const GUIDE_COVERS = {
 
 // The cover for a guide ({ title, type? }, src/data/cityGuides.js and
 // src/lib/liveCityGuides.js) in a city (its region id, or 'global-world').
-// A ski guide (type 'ski', or "ski" in its title) gets the skier; a city
-// guide (type 'city', or "city guide" in its title) gets Park City's Main
-// Street in Park City and the skyline anywhere else; everything else,
+// The guide's type decides first: 'ski' gets the skier, 'city' the city
+// picture (Park City's Main Street in Park City, the skyline anywhere
+// else). Only a guide with no type, or type 'other', goes by its title:
+// the word ski, skis, skiing, skier or skiers gets the skier ("Skiathos"
+// doesn't), then "city guide" gets the city picture. Everything else,
 // including every Global/World guide that isn't about skiing, gets the
 // compass. Never null.
+const SKI_WORD = /\bski(s|ing|er|ers)?\b/i;
+const CITY_GUIDE_WORDS = /city guide/i;
+
 export function guideCoverFor(item, cityId) {
   const title = String(item?.title || '');
   const type = String(item?.type || '');
-  if (type === 'ski' || /\bski/i.test(title)) return GUIDE_COVERS.ski;
-  if (!isGlobalGuideId(cityId) && (type === 'city' || /city guide/i.test(title))) {
+  const city = () => {
+    if (isGlobalGuideId(cityId)) return GUIDE_COVERS.travel;
     return String(cityId) === 'park-city' ? GUIDE_COVERS['park-city-city'] : GUIDE_COVERS.city;
-  }
+  };
+  if (type === 'ski') return GUIDE_COVERS.ski;
+  if (type === 'city') return city();
+  if (SKI_WORD.test(title)) return GUIDE_COVERS.ski;
+  if (CITY_GUIDE_WORDS.test(title)) return city();
   return GUIDE_COVERS.travel;
 }

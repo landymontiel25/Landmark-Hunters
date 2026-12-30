@@ -22,6 +22,16 @@ describe('guideCoverFor', () => {
     expect(guideCoverFor({ title: 'Skiing the Alps' }, 'global-world')).toBe(GUIDE_COVERS.ski);
   });
 
+  it('the type decides before the title; the title only matches whole ski words', () => {
+    expect(guideCoverFor({ title: 'Skiathos City Guide' }, 'miami')).toBe(GUIDE_COVERS.city);
+    expect(guideCoverFor({ title: 'Ski Town Walks', type: 'city' }, 'park-city')).toBe(GUIDE_COVERS['park-city-city']);
+    expect(guideCoverFor({ title: 'Ski Town Walks', type: 'city' }, 'miami')).toBe(GUIDE_COVERS.city);
+    expect(guideCoverFor({ title: 'Ski & City Guide' }, 'park-city')).toBe(GUIDE_COVERS.ski);
+    expect(guideCoverFor({ title: 'Ski & City Guide', type: 'other' }, 'park-city')).toBe(GUIDE_COVERS.ski);
+    expect(guideCoverFor({ title: 'City Guide', type: 'ski' }, 'park-city')).toBe(GUIDE_COVERS.ski);
+    expect(guideCoverFor({ title: 'Skiers and Skiing' }, 'miami')).toBe(GUIDE_COVERS.ski);
+  });
+
   it('Global/World and other guides get the compass, and every guide gets one', () => {
     expect(guideCoverFor({ title: 'World Travel Guide' }, 'global-world')).toBe(GUIDE_COVERS.travel);
     expect(guideCoverFor({ title: 'Any City Guide', type: 'city' }, 'global-world')).toBe(GUIDE_COVERS.travel);

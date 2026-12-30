@@ -8,9 +8,10 @@ the PR that finishes it.
 - **What:** each PDF guide under a trip and on the Guides home is now a
   photo card (`CityGuides.jsx`) with a CC0 Commons picture for its topic
   (`src/data/guideCovers.js`, files in `public/guides/covers/`), its title
-  in white on the gradient, a round download icon and the (c) credit badge.
+  in white on the gradient, a round download icon, and a "Photo: <author>, CC0 1.0" caption under
+  the card linking to the Commons page and the license.
   No visible "Download" word there or on Mapr's chat buttons
-  (`MaprGuideDownloads.jsx`); a spinner shows while downloading.
+  (`MaprGuideDownloads.jsx`); a still progress ring shows while downloading.
   docs/guides.md has the topic-to-picture table.
 - **Left to do:** check the cards on an iPhone in light and dark mode (two
   cards side by side on wide screens, one per row with larger text), and

@@ -3,8 +3,8 @@
    guide is a photo card (owner, 2026-12-30): its topic picture at 16:9 with
    14 pt corners and a hairline, the title in white on the dark gradient
    (white in both themes, section 3 "Text on photos"), and a round 44 pt
-   download icon. Nothing else on the photo but the (c) credit badge in the
-   top corner. The whole card is the button. No gold: the trip's main
+   download icon. Nothing else on the photo; its credit is a caption line
+   under the card. The whole card is the button. No gold: the trip's main
    action isn't this. Wide rows fit two cards side by side. */
 .city-guides {
   margin: 0 0 20px;
@@ -73,7 +73,7 @@
 }
 
 .city-guide-card:has(.city-guide-btn:active:not(:disabled)) {
-  transform: scale(0.98);
+  transform: scale(0.96);
   transition: transform 90ms ease-out;
 }
 
@@ -109,8 +109,6 @@
   height: 44px;
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.45);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
   color: #ffffff;
 }
 
@@ -118,24 +116,30 @@
   flex-shrink: 0;
 }
 
-.city-guide-spinner {
-  animation: city-guide-spin 0.9s linear infinite;
+/* The photo's credit under the card (CommonsCredit, not compact):
+   "Photo: <author>, CC0 1.0", the author linking to the Commons file page
+   and the license to its terms. Black text (white in dark mode), no gray.
+   The line is 44 pt tall (16 + 14 above and below) and each link's tap
+   area (::after) fills that height and is at least 44 wide, so both reach
+   44 pt without covering the card or each other. */
+.city-guide > .city-guide-credit {
+  display: block;
+  padding: 14px 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--nl-text, #0a0a0a);
 }
-
-@keyframes city-guide-spin {
-  to {
-    transform: rotate(360deg);
-  }
+.city-guide > .city-guide-credit a {
+  position: relative;
 }
-
-/* The (c) credit badge (theme.css .place-photo-credit-compact): top-left,
-   above the button, so a tap on it opens the photo's page instead. */
-.city-guide-card > .place-photo-credit-compact {
-  top: 8px;
-  left: 8px;
-  right: auto;
-  bottom: auto;
-  z-index: 2;
+.city-guide > .city-guide-credit a::after {
+  content: '';
+  position: absolute;
+  top: -14px;
+  bottom: -14px;
+  left: 50%;
+  width: max(100%, 44px);
+  transform: translateX(-50%);
 }
 
 .city-guides-error {
@@ -157,10 +161,6 @@ html.text-zoomed .city-guides-buttons {
   }
   .city-guide-card:has(.city-guide-btn:active:not(:disabled)) {
     transform: none;
-  }
-  /* No spin: the spinner stays as a still progress ring. */
-  .city-guide-spinner {
-    animation: none;
   }
 }
 

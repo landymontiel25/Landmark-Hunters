@@ -55,13 +55,21 @@ describe('CityGuides under a trip', () => {
       expect(img.getAttribute('loading')).toBe('lazy');
       expect(img.getAttribute('decoding')).toBe('async');
     }
-    const credits = cards.map((c) => c.querySelector('a.place-photo-credit-compact'));
-    expect(credits.map((a) => a.getAttribute('aria-label'))).toEqual(['Photo: Saalebaer, CC0 1.0', 'Photo: Leon Christopher, CC0 1.0']);
-    expect(credits[0].getAttribute('href')).toBe('https://commons.wikimedia.org/wiki/File:View_on_Main_Street_in_Park_City_Utah.JPG');
+    // The credit is a visible caption under each card, outside the button,
+    // and nothing but the title and icon sits on the photo.
+    for (const c of cards) expect(c.querySelector('.place-photo-credit')).toBeNull();
+    const credits = [...container.querySelectorAll('.city-guide > .city-guide-credit')];
+    expect(credits.map((c) => c.textContent)).toEqual(['Photo: Saalebaer, CC0 1.0', 'Photo: Leon Christopher, CC0 1.0']);
+    const [author, license] = credits[0].querySelectorAll('a');
+    expect(author.textContent).toBe('Saalebaer');
+    expect(author.getAttribute('href')).toBe('https://commons.wikimedia.org/wiki/File:View_on_Main_Street_in_Park_City_Utah.JPG');
+    expect(license.textContent).toBe('CC0 1.0');
+    expect(license.getAttribute('href')).toBe('https://creativecommons.org/publicdomain/zero/1.0/');
+    expect(credits.every((c) => !c.closest('button'))).toBe(true);
     const btns = cards.map((c) => c.querySelector('button.city-guide-btn'));
     expect(btns.map((b) => b.getAttribute('aria-label'))).toEqual(['Download the Park City City Guide, PDF', 'Download the Park City Ski Guide, PDF']);
     expect(btns.map((b) => b.querySelector('.city-guide-text').textContent)).toEqual(['City Guide', 'Ski Guide']);
-    for (const b of btns) expect(b.querySelector('.city-guide-icon-wrap[aria-hidden="true"] svg.city-guide-icon')).not.toBeNull();
+    for (const b of btns) expect(b.querySelector('.city-guide-icon-wrap[aria-hidden="true"] .icon-swap[data-state="idle"]')).not.toBeNull();
   });
 
   it('no visible text on the cards says "Download"', async () => {
@@ -71,18 +79,19 @@ describe('CityGuides under a trip', () => {
     for (const t of text) expect(t).not.toMatch(/download/i);
   });
 
-  it('while a guide downloads its icon is a spinner, still with no "Download" word', async () => {
+  it('while a guide downloads its icon swaps to a still progress ring, with no "Download" word', async () => {
     let finish;
     h.download.mockImplementation(() => new Promise((r) => (finish = r)));
     await render('park-city');
     const btn = container.querySelector('.city-guide-btn');
     await act(async () => btn.click());
     expect(btn.getAttribute('aria-busy')).toBe('true');
-    expect(btn.querySelector('.city-guide-spinner')).not.toBeNull();
+    expect(btn.querySelector('.icon-swap').getAttribute('data-state')).toBe('busy');
+    expect(btn.querySelector('.icon-swap-item[data-active="true"] .city-guide-busy')).not.toBeNull();
     expect(btn.querySelector('.city-guide-text').textContent).toBe('City Guide');
     for (const t of visibleText(container)) expect(t).not.toMatch(/download/i);
     await act(async () => finish());
-    expect(btn.querySelector('.city-guide-spinner')).toBeNull();
+    expect(btn.querySelector('.icon-swap').getAttribute('data-state')).toBe('idle');
   });
 
   it('a city without guides renders nothing', async () => {
