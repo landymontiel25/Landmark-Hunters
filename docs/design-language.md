@@ -380,8 +380,9 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   (`--li-bg`, `--li-text`), not `--nl-*`. The cover is up from the first frame, but the
   timeline waits until the logo has loaded and decoded (preloaded in
   `index.html`), at most 250 ms, then plays anyway, so the words never show
-  without the mark. The gold pin mark (`/logo.png`, 134 px tall, `--li-mark`;
-  40% bigger than the first 96 px, owner 2026-12-30) falls from just above the top edge to the middle (380 ms, ease-in, like
+  without the mark. The gold pin mark (`/logo.png`, 174 px tall, `--li-mark`;
+  40% bigger than the first 96 px, then 30% bigger again so it fills the
+  middle of the screen, owner 2026-12-30) falls from just above the top edge to the middle (380 ms, ease-in, like
   gravity) and lands hard: it squashes flat from its bottom edge
   (scale 1.18 x 0.8) and springs back to round with a little give
   (damping 0.5, response 0.32, sampled into `linear()`, at most 640 ms; the
