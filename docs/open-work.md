@@ -3,6 +3,47 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Mapr open-now / no-wait restaurant lists (2026-12-29, NOT verified on a phone)
+
+- **What:** for "restaurants with no wait right now", "where can I eat right
+  now", "any bars still open" (`asksOpenNowList` in
+  `api/_lib/routeLookup.js`), Mapr chat shows only places Google Maps says
+  are open right now. After the AI answers, `api/_lib/openNowFilter.js`
+  checks every card with place_hours (the AI's own lookups reused, the rest
+  looked up in parallel through the Google spend cap), keeps only
+  `openNow === true`. The AI's own lookup is reused only for the exact name
+  at the same street address; otherwise it's looked up again. In the words,
+  a sentence or numbered item (with its detail lines) stays only when every
+  place it names is an open card, or it names none; any capitalized
+  multi-word name that isn't an open card, a region or area name, or words
+  the traveler used counts as another place. Closed, failed, unmatched or
+  capped lookups are dropped, and a reply with no open card never keeps
+  the AI's words. Only food and drink asks count (restaurant, food, eat,
+  meals, cafe, coffee, bar, pub, diner), not "places" or "spots". None open: "I couldn't
+  find any restaurants open right now near you." with no cards. All
+  unknown (for example the spend cap): "I couldn't confirm what's open
+  right now, so I won't guess." The prompt asks for place_hours on every
+  place too. The fact guard's "open now" check now uses the lookup for the
+  place the sentence names, not any lookup.
+- **Limitation:** nothing the app reads has wait times (Google Places API
+  (New) has no popular times or live busyness), so Mapr never promises no
+  wait. A no-wait ask gets "I can't see live wait times, so call ahead if
+  you're in a rush." Real wait data would need a new source.
+- **Other surfaces:** the Map tab's "Picked for you" rows and the trip
+  planner take no "right now" ask; they already drop places their own data
+  says are closed (`isClosedNow` in `src/lib/nearbyPicks.js`,
+  permanentlyClosed and closed-for-season in `src/lib/maprRank/surfaces.js`),
+  with unknown hours counted as open. Not changed here.
+- **Left to do:** check on a phone that a no-wait ask at dinner time shows
+  only open places, that a late-night ask with everything closed says so
+  plainly with no cards, and how long the extra lookups add to a reply.
+  One-word names count too when bold or italic, possessive ("Joe's") or
+  capitalized mid-sentence. Known gap: a plain one-word name as a
+  sentence's first word ("Mandolin is nice too.") next to open cards isn't
+  caught; how often the AI does that is worth watching.
+  "Restaurants open now" also matches asksHours, which forces place_hours
+  on the first round before the AI has picked places; worth checking
+  whether that should skip list asks.
 ## Mapr provider visibility: Muse Spark health on the Test tab (2026-12-29, NOT verified live or on a phone)
 
 - **What:** every Mapr chat request logs one line, `mapr provider=<spark|claude>

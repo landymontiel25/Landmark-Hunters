@@ -441,4 +441,5 @@ export const APP_HELP =
   `second tab (Resolve/Dismiss Reports) -- same admin-review shape as Request a Feature's Approve/Reject tab, just with its own separate collection, ` +
   `so bug reports and feature requests never mix in the same queue.\n` +
   `- Sign in options: you can create an account and sign in with an email and password, or use Google Sign-In. Google Sign-In uses your Google account ` +
-  `for authentication and doesn't require a separate password here.\n\n`;
+  `for authentication and doesn't require a separate password here.\n\n` +
+  `Open right now in Mapr chat (December 29, 2026): ask for places to go right now ("restaurants with no wait right now", "where can I eat right now", "any bars still open") and Mapr only shows places Google Maps says are open right now. Every one is checked before you see it; a place that's closed, or whose hours couldn't be confirmed, is left out. If none are open, Mapr says so and shows none. Mapr can't see live wait times (Google doesn't share them), so it never promises no wait; call ahead if you're in a rush.\n\n`;
