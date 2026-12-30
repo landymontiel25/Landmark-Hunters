@@ -79,7 +79,7 @@ describe('linkPlaceNames links every line', () => {
       [
         "You're right by {{place:2}}, so start there:",
         '1. \u{1F7E2} {{place:1}}, off {{place:3}}, easy green for beginners',
-        '2. \u{1F7E2} High Meadow Park, dedicated learning area',
+        '2. \u{1F7E2} {{placeq:High Meadow Park|Canyons Village, Park City}}, dedicated learning area',
         'Your location to {{place:2}}: 1.1 mi, about 4 min driving with current traffic.',
       ].join('\n')
     );
@@ -158,5 +158,20 @@ describe('Mapr reply layout through the whole chat handler', () => {
     const r = await ask('plan my trip for me', { regionIds: ['abacos'] });
     expect(r.reply).toBe('Opening Plan Your Trip for you.');
     expect(r.actions.map((a) => a.type)).toEqual(['open_planner']);
+  });
+
+  it('an app without placeLinks never sees a placeq token, just the name', async () => {
+    replies = [say('Walk to {{placeq:Hope Town Harbour|Hope Town}} after lunch.')];
+    let json;
+    const res = { status() { return this; }, json(j) { json = j; } };
+    await handler({ method: 'POST', body: { messages: [{ role: 'user', content: 'what next?' }], regionIds: ['abacos'] } }, res);
+    expect(json.reply).toBe('Walk to Hope Town Harbour after lunch.');
+  });
+
+  it('a placeq that is a catalog place gets its card like any named catalog place; an unknown one links by name and area', async () => {
+    replies = [say('After lunch:\n- {{placeq:Hope Town Harbour|Hope Town}}, boats\n- {{placeq:Some Beach Bar|Hope Town}}, drinks')];
+    const r = await ask('what next in Hope Town?', { regionIds: ['abacos'] });
+    expect(r.stops.map((st) => st.id)).toEqual(['hope-town-harbour']);
+    expect(r.reply).toBe('After lunch:\n- {{place:1}}, boats\n- {{placeq:Some Beach Bar|Hope Town}}, drinks');
   });
 });

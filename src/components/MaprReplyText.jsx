@@ -2,6 +2,7 @@ import DirectionsButton from './DirectionsButton';
 import MaprPlaceLink from './MaprPlaceLink';
 import { getLandmark } from '../data/regions';
 import { isStructured, parseReplyBlocks } from '../lib/maprReplyFormat';
+import { placeqStop } from '../lib/maprPlaceLinks';
 
 // Mapr never shows a street address as text: the server turns each one into
 // {{address:N}} (the reply's Nth place) or {{addressq:<text>}}. Each shows as
@@ -9,8 +10,11 @@ import { isStructured, parseReplyBlocks } from '../lib/maprReplyFormat';
 // Each place it names is {{place:N}} (owner, 2026-11-24: links, like a web
 // answer; 2026-12-29: the name itself, in every list item): the Nth card's
 // name, which offers Google Maps and the Landmark Hunters map
-// (MaprPlaceLink).
-const REPLY_TOKEN = /\{\{(?:address(?::(\d+)|q:([^}]*))|place:(\d+))\}\}/g;
+// (MaprPlaceLink). A place with no card is {{placeq:<name>|<area>|<region/id>}}
+// (the region/id only when it is a catalog place): the same link, with
+// Google Maps, and the Landmark Hunters map when it is a catalog place.
+const REPLY_TOKEN = /\{\{(?:address(?::(\d+)|q:([^}]*))|place:(\d+)|placeq:([^}]*))\}\}/g;
+
 
 // One line of a reply with its tokens swapped for links.
 export function ReplyText({ text, stops = [], near }) {
@@ -21,6 +25,11 @@ export function ReplyText({ text, stops = [], near }) {
   for (const match of str.matchAll(REPLY_TOKEN)) {
     out.push(str.slice(last, match.index));
     last = match.index + match[0].length;
+    if (match[4] != null) {
+      const stop = placeqStop(match[4]);
+      out.push(stop ? <MaprPlaceLink key={match.index} stop={stop} near={near} /> : '');
+      continue;
+    }
     if (match[3]) {
       const stop = stops?.[Number(match[3]) - 1];
       out.push(stop?.name ? <MaprPlaceLink key={match.index} stop={stop} near={near} /> : '');

@@ -1,11 +1,12 @@
 // The run proof's two replies (owner, 2026-12-29): the owner's ski sample
-// and a comparison, as the model writes them. Used by the server test
+// and a comparison, as the model writes them (High Meadow Park has no card,
+// so the model wraps it as {{placeq:...}}). Used by the server test
 // (api/plan-ai.format.test.js) and the app test (src/screens/Mapr.replyText.test.jsx).
 export const SKI_ASK = "I'm a beginner skier, which runs should I start on?";
 export const SKI_REPLY = [
   "You're right by Canyons Village, so start there:",
   '1. \u{1F7E2} Mellow Moose, off High Meadow Express, easy green for beginners',
-  '2. \u{1F7E2} High Meadow Park, dedicated learning area',
+  '2. \u{1F7E2} {{placeq:High Meadow Park|Canyons Village, Park City}}, dedicated learning area',
   'Your location to Canyons Village at Park City Mountain: 1.1 mi, about 4 min driving with current traffic.',
 ].join('\n');
 export const COMPARE_ASK = "What's the difference between Elbow Reef Lighthouse and Wyannie Malone Historical Museum?";
@@ -26,7 +27,7 @@ export const COMPARE_REPLY = [
 export const SKI_SERVER_REPLY = [
   "You're right by {{place:2}}, so start there:",
   '1. \u{1F7E2} {{place:1}}, off {{place:3}}, easy green for beginners',
-  '2. \u{1F7E2} High Meadow Park, dedicated learning area',
+  '2. \u{1F7E2} {{placeq:High Meadow Park|Canyons Village, Park City}}, dedicated learning area',
   'Your location to {{place:2}}: 1.1 mi, about 4 min driving with current traffic.',
 ].join('\n');
 export const SKI_STOPS = [

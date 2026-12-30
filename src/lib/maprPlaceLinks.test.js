@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { focusPlaceFor, googleMapsPlaceUrl, mapFocusFromState } from './maprPlaceLinks';
+import { focusPlaceFor, googleMapsPlaceUrl, mapFocusFromState, placeqStop } from './maprPlaceLinks';
 
 describe('googleMapsPlaceUrl', () => {
   it('opens the exact place with its Google place id (the name stays as the query)', () => {
@@ -31,5 +31,17 @@ describe('focusPlace for the Map tab', () => {
     expect(mapFocusFromState({ focusPlace: { lat: 1, lng: 2, name: 'X', id: 'x', region: 'miami' } })).toEqual({ lat: 1, lng: 2, name: 'X', regionId: 'miami', id: 'x' });
     expect(mapFocusFromState({ focusPlace: { name: 'X' } })).toBeNull();
     expect(mapFocusFromState(null)).toBeNull();
+  });
+});
+
+describe('placeqStop ({{placeq:name|area|region/id}})', () => {
+  it('a catalog place carries its page and coordinates', () => {
+    expect(placeqStop('Hope Town Harbour|Hope Town|abacos/hope-town-harbour')).toMatchObject({ region: 'abacos', id: 'hope-town-harbour', name: 'Hope Town Harbour', place: 'Hope Town' });
+    expect(Number.isFinite(placeqStop('Hope Town Harbour|Hope Town|abacos/hope-town-harbour').lat)).toBe(true);
+  });
+  it('anything else is a name and area, never looked up', () => {
+    expect(placeqStop('High Meadow Park|Park City')).toEqual({ external: true, name: 'High Meadow Park', place: 'Park City', noLookup: true });
+    expect(placeqStop('Nope|X|nowhere/none')).toEqual({ external: true, name: 'Nope', place: 'X', noLookup: true });
+    expect(placeqStop('')).toBeNull();
   });
 });

@@ -1,8 +1,19 @@
+import { getLandmark } from '../data/regions';
+
 // Where a place Mapr names links to (owner, 2026-12-29): the name itself is
 // the link, never a line under it. Tapping it offers Google Maps and the
 // Landmark Hunters map (src/components/MaprPlaceLink.jsx).
 
 const num = (v) => (v === null || v === undefined || v === '' ? NaN : Number(v));
+
+// {{placeq:...}}'s place, shaped like a card's stop for MaprPlaceLink.
+export function placeqStop(body) {
+  const [name = '', area = '', ref = ''] = String(body || '').split('|').map((s) => s.trim());
+  const [region, id] = ref.split('/');
+  const lm = region && id ? getLandmark(region, id) : null;
+  if (lm) return { region, id, name: lm.name, lat: lm.lat, lng: lm.lng, place: area };
+  return name ? { external: true, name, place: area, noLookup: true } : null;
+}
 
 // Google Maps' search link for one place. With a Google place id it opens
 // that exact place (query is still required: the name); with coordinates a

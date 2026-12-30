@@ -82,6 +82,9 @@ describe('MaprReplyText', () => {
       '\u{1F7E2} High Meadow Park, dedicated learning area',
     ]);
     expect([...items[0].querySelectorAll('.chat-place-link')].map((b) => b.textContent)).toEqual(['Mellow Moose', 'High Meadow Express']);
+    // High Meadow Park has no card: its name is a link too ({{placeq:...}}).
+    expect([...items[1].querySelectorAll('.chat-place-link')].map((b) => b.textContent)).toEqual(['High Meadow Park']);
+    expect(el.textContent).not.toMatch(/\{\{|\}\}/);
     expect(lead.querySelector('.chat-place-link').textContent).toBe('Canyons Village at Park City Mountain');
     expect(last.textContent).toBe('Your location to Canyons Village at Park City Mountain: 1.1 mi, about 4 min driving with current traffic.');
     expect(last.querySelector('.chat-place-link').textContent).toBe('Canyons Village at Park City Mountain');
@@ -124,5 +127,24 @@ describe('MaprReplyText', () => {
     expect(new URL(sheetButton('Open in Google Maps').getAttribute('href')).searchParams.get('query')).toBe('Sunset Pizza, Treasure Cay');
     expect(sheetButton('Open where I found it').getAttribute('href')).toBe('https://example.com/sunset-pizza');
     expect(document.querySelector('.mapr-place-sheet').textContent).toContain("I couldn't pin this spot on our map. Google Maps will still find it.");
+  });
+
+  it('a place with no card offers Google Maps by name and area, and no map it can\'t place', async () => {
+    const el = await show(SKI_SERVER_REPLY, SKI_STOPS);
+    await click(el.querySelectorAll('ol > li')[1].querySelector('.chat-place-link'));
+    expect(new URL(sheetButton('Open in Google Maps').getAttribute('href')).searchParams.get('query')).toBe('High Meadow Park, Canyons Village, Park City');
+    expect(sheetButton('Show on Landmark Hunters map')).toBeUndefined();
+    expect(sheetButton('Open its page')).toBeUndefined();
+    expect(document.querySelector('.mapr-place-sheet').textContent).not.toContain("couldn't pin");
+  });
+
+  it('a place with no card that is a catalog place also shows on the Landmark Hunters map', async () => {
+    const el = await show('Walk on to {{placeq:Hope Town Harbour|Hope Town|abacos/hope-town-harbour}}.', []);
+    const link = el.querySelector('.chat-place-link');
+    expect(link.textContent).toBe('Hope Town Harbour');
+    await click(link);
+    expect(sheetButton('Open its page').getAttribute('href')).toBe('/landmarks/abacos/hope-town-harbour');
+    await click(sheetButton('Show on Landmark Hunters map'));
+    expect(JSON.parse(document.querySelector('[data-testid="map-tab"]').textContent).focusPlace).toMatchObject({ name: 'Hope Town Harbour', id: 'hope-town-harbour', region: 'abacos' });
   });
 });

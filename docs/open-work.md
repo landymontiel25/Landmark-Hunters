@@ -22,7 +22,13 @@ the PR that finishes it.
   the full name). A planning ask with 2+ stops puts the cards and the
   numbered list in best_order's order (`orderPlan`). A comparison whose
   sections don't match is logged (`[mapr] comparison sections differ`),
-  never blocked. New action `open_planner`.
+  never blocked. New action `open_planner`. A real place Mapr names with
+  no card is written `{{placeq:<name>|<area>}}`: the server unwraps it to
+  the bare name for every pass (fact guard, open-now filter, unbacked
+  places) and wraps it back at the end only for apps with `placeLinks`,
+  adding `|<region/id>` when exactly one catalog place in the chat's cities
+  has that exact name. The app links it to Google Maps (name, area), and to
+  the Landmark Hunters map only for a catalog place.
 - **App:** `src/components/MaprReplyText.jsx` renders real `<ol>`/`<ul>`/
   headings (plain replies unchanged). A place name is a button that opens a
   glass sheet: Show on Landmark Hunters map (Map tab with

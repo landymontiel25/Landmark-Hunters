@@ -14,7 +14,9 @@ import { focusPlaceFor, googleMapsPlaceUrl } from '../lib/maprPlaceLinks';
 //   the place's page in the app, or the page a search found it on
 // One target per name (no second glyph squeezed into the sentence) and the
 // same sheet the reply's "address" link already opens (DirectionsButton),
-// so a name never needs a second line under it.
+// so a name never needs a second line under it. A place with no card
+// ({{placeq:...}}, noLookup) offers Google Maps, plus our map only when it
+// is a catalog place.
 export default function MaprPlaceLink({ stop, near }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -33,7 +35,7 @@ export default function MaprPlaceLink({ stop, near }) {
 
   // A web place with no coordinates yet: find it so it can go on our map.
   const findSpot = async () => {
-    if (focus || found || !query) return;
+    if (focus || found || !query || stop.noLookup) return;
     setLookup('looking');
     try {
       const spot = await lookupPlace(query, near);
@@ -63,7 +65,7 @@ export default function MaprPlaceLink({ stop, near }) {
           {(dismiss) => (
             <>
               <h3 style={{ marginTop: 0 }}>{stop.name}</h3>
-              {lookup !== 'failed' && (
+              {lookup !== 'failed' && (focus || !stop.noLookup) && (
                 <button
                   type="button"
                   className="btn btn-primary btn-block directions-choice"

@@ -2,7 +2,7 @@
 // checked, lists keep their lines through the sentence passes, and a day
 // plan follows best_order.
 import { describe, it, expect, vi } from 'vitest';
-import { bestOrderOf, checkComparison, logComparisonShape, orderPlan, throughLines } from './maprFormat.js';
+import { bestOrderOf, checkComparison, logComparisonShape, orderPlan, throughLines, unwrapPlaceq, wrapPlaceq } from './maprFormat.js';
 import { guardReply } from './factGuard.js';
 
 const COMPARISON = [
@@ -120,5 +120,29 @@ describe('orderPlan (plan my day follows best_order)', () => {
   it('bestOrderOf reads the latest best_order result', () => {
     expect(bestOrderOf([{ tool: 'route_between', out: {} }])).toBeNull();
     expect(bestOrderOf([{ tool: 'best_order', out: { order: ['A', 'B'] } }, { tool: 'best_order', out: { error: 'x' } }])).toEqual(['A', 'B']);
+  });
+});
+
+describe('{{placeq:...}}: places with no card', () => {
+  const catalog = [{ regionId: 'abacos', id: 'hope-town-harbour', name: 'Hope Town Harbour' }];
+
+  it('unwraps to bare names, so every server pass (fact guard, open-now filter) reads the name', () => {
+    const r = unwrapPlaceq('Try {{placeq:High Meadow Park|Canyons Village, Park City}} and {{placeq:Hope Town Harbour|Hope Town}}. {{place:1}} too.');
+    expect(r.text).toBe('Try High Meadow Park and Hope Town Harbour. {{place:1}} too.');
+    expect(r.named).toEqual([{ name: 'High Meadow Park', area: 'Canyons Village, Park City' }, { name: 'Hope Town Harbour', area: 'Hope Town' }]);
+    expect(unwrapPlaceq('{{placeq:}} and {{placeq:X|}}').text).toBe(' and X');
+  });
+
+  it('wraps the first mention per line back, with the catalog place when the name is exact and unique', () => {
+    const named = [{ name: 'High Meadow Park', area: 'Park City' }, { name: 'Hope Town Harbour', area: 'Hope Town' }];
+    expect(wrapPlaceq('High Meadow Park, then High Meadow Park.\n- Hope Town Harbour', named, { catalog })).toBe(
+      '{{placeq:High Meadow Park|Park City}}, then High Meadow Park.\n- {{placeq:Hope Town Harbour|Hope Town|abacos/hope-town-harbour}}'
+    );
+  });
+
+  it('never wraps a card\'s name, inside another token, or inside a longer word', () => {
+    const named = [{ name: 'Hope Town', area: 'Abacos' }, { name: 'Mellow Moose', area: '' }];
+    expect(wrapPlaceq('{{place:1}} near Hope Towne and Mellow Moose.', named, { stops: [{ name: 'Mellow Moose' }] })).toBe('{{place:1}} near Hope Towne and Mellow Moose.');
+    expect(wrapPlaceq('Plain text.', [], {})).toBe('Plain text.');
   });
 });

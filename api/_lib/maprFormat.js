@@ -122,3 +122,59 @@ export function bestOrderOf(toolResults = []) {
   const hit = toolResults.filter((t) => t?.tool === 'best_order' && Array.isArray(t.out?.order) && t.out.order.length >= 2).at(-1);
   return hit ? hit.out.order : null;
 }
+
+// Places Mapr names that have no card (owner, 2026-12-29: "every location
+// name is a hyperlink"): the model writes {{placeq:<name>|<area>}}. The
+// reply goes through every server pass as plain text (the fact guard, the
+// open-now filter, dropping unbacked places all read the bare name), and
+// the token goes back on at the very end, only for an app that can show it
+// (caps placeLinks). An older app just gets the name.
+const PLACEQ = /\{\{placeq:([^}|]*)(?:\|([^}|]*))?(?:\|[^}]*)?\}\}/g;
+const clean = (s) => String(s || '').replace(/[{}|]/g, '').replace(/\s+/g, ' ').trim();
+
+// The reply with each {{placeq:...}} as its bare name, and the names.
+export function unwrapPlaceq(text) {
+  const named = [];
+  const out = String(text || '').replace(PLACEQ, (all, name, area) => {
+    const n = clean(name);
+    if (n && !named.some((x) => normName(x.name) === normName(n))) named.push({ name: n, area: clean(area) });
+    return n;
+  });
+  return { text: out, named };
+}
+
+// Wraps the first mention, in each line, of each named place that isn't a
+// card back into {{placeq:<name>|<area>|<region/id>}}. The region/id is
+// there only when exactly one catalog place in the chat's cities has that
+// exact name, so the app can also show it on the Landmark Hunters map.
+// Never inside another token, a word, or a card's own name.
+export function wrapPlaceq(text, named = [], { stops = [], catalog = [] } = {}) {
+  const stopNames = new Set(stops.map((s) => normName(s?.name || '')).filter(Boolean));
+  const list = named
+    .filter((x) => x.name.length >= 3 && !stopNames.has(normName(x.name)))
+    .map((x) => {
+      const hits = catalog.filter((l) => normName(l.name) === normName(x.name));
+      return { ...x, ref: hits.length === 1 ? `${hits[0].regionId}/${hits[0].id}` : '' };
+    })
+    .sort((a, b) => b.name.length - a.name.length);
+  if (!list.length) return String(text || '');
+  const blank = (t) => '\u0000'.repeat(t.length);
+  return String(text || '')
+    .split('\n')
+    .map((line) => {
+      let masked = line.replace(/\{\{[^}]*\}\}/g, blank);
+      const edits = [];
+      for (const x of list) {
+        const esc = x.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const m = new RegExp(`(^|[^\\w\\u0000])(${esc})(?![\\w\\u0000])`, 'i').exec(masked);
+        if (!m) continue;
+        const at = m.index + m[1].length;
+        edits.push({ at, len: m[2].length, token: `{{placeq:${x.name}|${x.area}${x.ref ? `|${x.ref}` : ''}}}` });
+        masked = masked.slice(0, at) + blank(m[2]) + masked.slice(at + m[2].length);
+      }
+      let out = line;
+      for (const e of edits.sort((a, b) => b.at - a.at)) out = out.slice(0, e.at) + e.token + out.slice(e.at + e.len);
+      return out;
+    })
+    .join('\n');
+}

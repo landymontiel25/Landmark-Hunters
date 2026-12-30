@@ -25,7 +25,7 @@ import { isClosedForSeason } from '../src/lib/closedPlace.js';
 const TRAVEL_MODE_IDS = ['walk', 'car', 'bus', 'bike', 'boat', 'plane'];
 import { noDashes, noCiteTags } from './_lib/maprVoice.js';
 import { MAPR_REPLY_STYLE } from './_lib/maprReplyStyle.js';
-import { bestOrderOf, logComparisonShape, orderPlan, throughLines } from './_lib/maprFormat.js';
+import { bestOrderOf, logComparisonShape, orderPlan, throughLines, unwrapPlaceq, wrapPlaceq } from './_lib/maprFormat.js';
 import { isStructured, parseReplyBlocks, serializeBlocks } from '../src/lib/maprReplyFormat.js';
 import { loadTasteMemory, tasteMemoryText, saveTasteSnapshot } from './_lib/tasteMemory.js';
 import { adminDb } from './_lib/firebaseAdmin.js';
@@ -1428,7 +1428,7 @@ async function handler(req, res) {
       parsed = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
     } catch {
       // No places come with it, so no search narration or "Perfect!" either.
-      const plain = withoutUnbacked(noCiteTags(unparsedReply(raw)), [], { claimsOk: false }).replace(/^(?:perfect|great|got it|okay|ok)[!.,]\s*/i, '');
+      const plain = withoutUnbacked(unwrapPlaceq(noCiteTags(unparsedReply(raw))).text, [], { claimsOk: false }).replace(/^(?:perfect|great|got it|okay|ok)[!.,]\s*/i, '');
       const guarded = throughLines(conciseReply(noDashes(plain), lastText), (t) => guardReply(t, evidence).reply);
       const dated = aboutParkCity && !searchesRun() && !hoursRun() && datedAsCurrent(guarded) ? fixDatedConditions(guarded) : guarded;
       const fallback = linkAddresses(remapAddressTokens(withoutGuideLines(dated, guideLists), []), []);
@@ -1439,8 +1439,15 @@ async function handler(req, res) {
 
     // A copy of the guide line Mapr picked up from earlier in the chat goes:
     // only code adds it (api/_lib/cityGuides.js, below).
-    if (typeof parsed.reply === 'string') parsed.reply = withoutGuideLines(noCiteTags(parsed.reply), guideLists);
-    for (const st of Array.isArray(parsed.stops) ? parsed.stops : []) if (st && typeof st.reason === 'string') st.reason = noCiteTags(st.reason);
+    // Places named with no card ({{placeq:...}}) stay bare names until the
+    // reply is final (api/_lib/maprFormat.js), so every pass reads the name.
+    let placeqNamed = [];
+    if (typeof parsed.reply === 'string') {
+      const unwrapped = unwrapPlaceq(withoutGuideLines(noCiteTags(parsed.reply), guideLists));
+      parsed.reply = unwrapped.text;
+      placeqNamed = unwrapped.named;
+    }
+    for (const st of Array.isArray(parsed.stops) ? parsed.stops : []) if (st && typeof st.reason === 'string') st.reason = unwrapPlaceq(noCiteTags(st.reason)).text;
     const askedDirections = asksForDirections(lastText);
     // Places this reply's own Google lookups found: real, so they need no
     // source URL for a card.
@@ -1641,7 +1648,12 @@ async function handler(req, res) {
     // its sources: the app shows {{place:N}} as the Nth card's name, opening
     // the landmark in the app or the page a search found it on. Only for an
     // app that says it can show them (older builds would print the token).
-    if (Array.isArray(body.caps) && body.caps.includes('placeLinks')) replyText = linkPlaceNames(replyText, stops);
+    if (Array.isArray(body.caps) && body.caps.includes('placeLinks')) {
+      replyText = linkPlaceNames(replyText, stops);
+      // Places with no card: their names link too ({{placeq:...}}).
+      const inCities = new Set(focus);
+      replyText = wrapPlaceq(replyText, placeqNamed, { stops, catalog: ALL_LANDMARKS.filter((l) => !l.permanentlyClosed && (!inCities.size || inCities.has(l.regionId))) });
+    }
     // Mapr's voice on the cards too: no dash in a stop's reason.
     for (const st of stops) if (typeof st.reason === 'string') st.reason = noDashes(st.reason);
     // The city's guides, recommended once (api/_lib/cityGuides.js): added
