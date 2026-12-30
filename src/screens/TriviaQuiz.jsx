@@ -4,6 +4,7 @@ import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from '
 import { useAuth } from '../lib/AuthContext';
 import { goBack } from '../lib/goBack';
 import { canPlayCityTrivia, loadCityTrivia } from '../lib/triviaQuestions';
+import { QUIZZES_ON } from '../lib/featureFlags';
 import { fetchTriviaProgress, refreshTriviaStandings, startTriviaRound, submitTriviaAnswer } from '../lib/triviaApi';
 import { APP_CHECK_FAILED } from '../lib/friendlyError';
 import { TRIVIA_MAX_POINTS } from '../lib/landmarkQuizScoring';
@@ -97,7 +98,13 @@ function nextNewSlot(count, progress, from = 0) {
 // trapped in main's stacking context (its page-in opacity animation and the
 // focus stage's scale, theme.css and motion-focus.css), so the sticky app
 // header painted over the quiz with a Sign in chip that taps never reached.
+// /trivia/:cityId goes home while QUIZZES_ON is off (featureFlags.js, owner
+// 2026-12-29), for everyone, the admin too.
 export default function TriviaQuiz() {
+  return QUIZZES_ON ? <TriviaQuizPortal /> : <Navigate to="/" replace />;
+}
+
+function TriviaQuizPortal() {
   useEffect(() => {
     document.body.classList.add('trivia-open');
     return () => document.body.classList.remove('trivia-open');

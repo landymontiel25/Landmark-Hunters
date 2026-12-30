@@ -33,6 +33,9 @@ const { server, auth, streakDay, answers } = vi.hoisted(() => {
   };
 });
 
+// QUIZZES_ON is off in the app (owner, 2026-12-29); this covers the city quiz
+// switched on.
+vi.mock('./featureFlags', async (orig) => ({ ...(await orig()), QUIZZES_ON: true }));
 vi.mock('./AuthContext', () => ({ useAuth: () => auth }));
 vi.mock('./FriendsContext', () => ({ useFriends: () => ({ myUsername: 'new', requests: [] }) }));
 vi.mock('./AdminModeContext', () => ({ useAdminMode: () => ({ adminMode: false, canUseAdminMode: false, setAdminMode: vi.fn() }) }));

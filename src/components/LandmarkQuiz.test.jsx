@@ -12,6 +12,18 @@ vi.mock('../lib/landmarkQuizApi.js', () => ({
   submitLandmarkQuiz: (...a) => submitLandmarkQuiz(...a),
   fetchLandmarkQuizBest: (...a) => fetchLandmarkQuizBest(...a),
 }));
+// QUIZZES_ON is off in the app (owner, 2026-12-29); these tests cover quizzes
+// switched on, and one turns it off (flag.quizzesOn = false).
+const flag = vi.hoisted(() => ({ quizzesOn: true }));
+vi.mock('../lib/featureFlags', async (orig) => {
+  const real = await orig();
+  return {
+    ...real,
+    get QUIZZES_ON() {
+      return flag.quizzesOn;
+    },
+  };
+});
 let auth = { user: { uid: 'me' }, isGuest: false, firebaseEnabled: true };
 vi.mock('../lib/AuthContext', () => ({ useAuth: () => auth }));
 // Your own leaderboard entry, live (useMyPoints): `entry.push(points)`
@@ -115,6 +127,7 @@ afterEach(() => {
   root = null;
   vi.useRealTimers();
   document.body.innerHTML = '';
+  flag.quizzesOn = true;
 });
 
 describe('LandmarkQuiz', () => {
@@ -591,6 +604,12 @@ describe('LandmarkQuiz', () => {
 });
 
 describe('LandmarkQuizButton', () => {
+  it('renders nothing while QUIZZES_ON is off, even for a place with a quiz (owner, 2026-12-29)', () => {
+    flag.quizzesOn = false;
+    const { container } = render(<LandmarkQuizButton landmark={LANDMARK} regionId="miami" />);
+    expect(container.innerHTML).toBe('');
+  });
+
   it('renders nothing for a place without a quiz', () => {
     const { container } = render(<LandmarkQuizButton landmark={{ id: 'no-such-landmark', name: 'Nowhere' }} regionId="miami" />);
     expect(container.innerHTML).toBe('');

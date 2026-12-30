@@ -5,6 +5,9 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 
+// QUIZZES_ON is off in the app (owner, 2026-12-29); these tests cover trivia
+// missions switched on.
+vi.mock('../lib/featureFlags', async (orig) => ({ ...(await orig()), QUIZZES_ON: true }));
 vi.mock('../lib/AuthContext', () => ({ useAuth: () => ({ user: { uid: 'u1' } }) }));
 vi.mock('../lib/leaderboard', () => ({ addCheckinPhoto: vi.fn() }));
 vi.mock('../lib/missionPhoto', () => ({ checkMissionPhoto: vi.fn(), takeMissionPhoto: vi.fn() }));

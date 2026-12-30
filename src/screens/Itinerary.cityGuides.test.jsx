@@ -29,6 +29,18 @@ const h = vi.hoisted(() => {
     groups: [],
   };
 });
+// QUIZZES_ON is off in the app (owner, 2026-12-29); these tests cover quizzes
+// switched on, and one turns it off (flag.quizzesOn = false).
+const flag = vi.hoisted(() => ({ quizzesOn: true }));
+vi.mock('../lib/featureFlags', async (orig) => {
+  const real = await orig();
+  return {
+    ...real,
+    get QUIZZES_ON() {
+      return flag.quizzesOn;
+    },
+  };
+});
 vi.mock('../lib/AuthContext', () => ({ useAuth: () => h.auth }));
 vi.mock('../lib/FavoritesContext', () => ({ useFavorites: () => h.favorites }));
 vi.mock('../lib/ToastContext', async (orig) => ({ ...(await orig()), useToast: () => h.toast }));
@@ -69,6 +81,7 @@ afterEach(() => {
   localStorage.clear();
   h.groups = [];
   vi.restoreAllMocks();
+  flag.quizzesOn = true;
 });
 
 async function render(byRegion, open = null) {
@@ -208,6 +221,23 @@ describe('Quizzes inside an open itinerary', () => {
     expect(hub.querySelector('h2').textContent).toBe('Test your knowledge');
     expect([...hub.querySelectorAll('.quiz-hub-name')].map((n) => n.textContent).sort()).toEqual(['Venetian Pool', 'Wynwood Walls']);
   });
+
+  it('while QUIZZES_ON is off an open trip has no city quiz button and no quiz section; its guides stay (owner, 2026-12-29)', async () => {
+    flag.quizzesOn = false;
+    await render({ 'park-city': PC }, 'park-city');
+    expect(container.textContent).toContain('My Itineraries');
+    expect(container.querySelector('.city-trivia')).toBeNull();
+    expect(container.querySelector('.quiz-hub')).toBeNull();
+    expect(container.textContent).not.toMatch(/quiz|Test your knowledge/i);
+    expect($$('.city-guides:not(.city-trivia) .city-guide-btn').length).toBe(2);
+    act(() => root.unmount());
+    root = null;
+    container.remove();
+    localStorage.clear();
+    await render({ miami: ['venetian-pool', 'brickell-bay', 'wynwood-walls'] }, 'miami');
+    expect(container.querySelector('.quiz-hub')).toBeNull();
+    expect(container.textContent).not.toMatch(/Test your knowledge/);
+  }, 60000);
 
   it('shows no quiz section for a trip with no quizzed landmark', async () => {
     await render({ 'park-city': PC }, 'park-city');

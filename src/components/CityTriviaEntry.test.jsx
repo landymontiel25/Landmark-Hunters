@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
@@ -16,6 +16,11 @@ afterEach(() => {
   vi.doUnmock('../lib/featureFlags');
   vi.resetModules();
 });
+
+// QUIZZES_ON is off in the app (owner, 2026-12-29); these tests cover quizzes
+// switched on. flags({ ... }) sets more switches on top.
+const flags = (extra = {}) => vi.doMock('../lib/featureFlags', async (orig) => ({ ...(await orig()), QUIZZES_ON: true, ...extra }));
+beforeEach(() => flags());
 
 async function render(regionId, user) {
   vi.doMock('../lib/AuthContext', () => ({ useAuth: () => ({ user }) }));
@@ -35,6 +40,14 @@ async function render(regionId, user) {
 }
 
 describe('CityTriviaEntry', () => {
+  it('nobody sees it while QUIZZES_ON is off, the admin included (owner, 2026-12-29)', async () => {
+    flags({ QUIZZES_ON: false });
+    await render('park-city', { uid: 'a', email: 'landymontiel25@gmail.com' });
+    expect(container.innerHTML).toBe('');
+    await render('miami', { uid: 'x', email: 'someone@example.com' });
+    expect(container.innerHTML).toBe('');
+  });
+
   it('the admin gets the button on Park City, and it opens the quiz', async () => {
     await render('park-city', { uid: 'a', email: 'landymontiel25@gmail.com' });
     const btn = container.querySelector('button');
@@ -49,7 +62,7 @@ describe('CityTriviaEntry', () => {
   });
 
   it('nobody else sees it while the switch is off, and a city without questions shows nothing', async () => {
-    vi.doMock('../lib/featureFlags', async (orig) => ({ ...(await orig()), CITY_TRIVIA_ON: false }));
+    flags({ CITY_TRIVIA_ON: false });
     await render('park-city', { uid: 'x', email: 'someone@example.com' });
     expect(container.querySelector('button')).toBeNull();
     await render('miami', { uid: 'a', email: 'landymontiel25@gmail.com' });

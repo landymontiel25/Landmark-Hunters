@@ -418,9 +418,10 @@ function linkPlaceNamesInLine(reply, stops) {
 }
 
 // Questions about the app itself (how it works, a button, a feature): the
-// only messages that need the app guide, APP_HELP.
+// only messages that need the app guide, APP_HELP. "quiz" is one (owner,
+// 2026-12-29) so Mapr reads that quizzes are turned off for now.
 export const ABOUT_THE_APP =
-  /\b(?:app|how (?:do|can|does|did|to)|where(?:'s| is| do i| can i) (?:the|my|i)|button|tab|screen|page|settings?|profile|account|points?|streaks?|leaderboard|rank|badge|level|score|check[- ]?ins?|checking in|itinerar|trip planner|plan(?:ner)? tab|rate|rating|mission|trivia|tips?|friends?|follow|offline|delete|sign (?:in|up|out)|log ?in|notifications?|photos?|upload|map tab|mapr|feature|landmark hunters|insider|taste|archive|project|chat|invite|referral|pro\b|premium|subscription|bug|broken|not working|why (?:can't|cant|doesn't|does|is|isn't))\b/i;
+  /\b(?:app|how (?:do|can|does|did|to)|where(?:'s| is| do i| can i) (?:the|my|i)|button|tab|screen|page|settings?|profile|account|points?|streaks?|leaderboard|rank|badge|level|score|check[- ]?ins?|checking in|itinerar|trip planner|plan(?:ner)? tab|rate|rating|mission|trivia|quiz(?:zes)?|tips?|friends?|follow|offline|delete|sign (?:in|up|out)|log ?in|notifications?|photos?|upload|map tab|mapr|feature|landmark hunters|insider|taste|archive|project|chat|invite|referral|pro\b|premium|subscription|bug|broken|not working|why (?:can't|cant|doesn't|does|is|isn't))\b/i;
 
 // The cities a message is about, when none is picked: ones it names, ones
 // a named catalog place is in, and ones within reach of the traveler.

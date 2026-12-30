@@ -3,6 +3,7 @@
 // selected city's quiz (/trivia/:cityId, src/screens/TriviaQuiz.jsx). It
 // names only a city with a quiz (scripts/trivia/<cityId>.questions.json) and,
 // while CITY_TRIVIA_ON is off, shows only for the admin (showsCityTrivia).
+// Nothing for anyone while QUIZZES_ON is off (featureFlags.js, 2026-12-29).
 // No city, "All cities" or a city without a quiz: nothing.
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';

@@ -3,6 +3,7 @@ import { db } from './firebase';
 import { authHeaders } from './apiAuth';
 import { API_BASE } from './apiBase';
 import { dayKey } from './streaks';
+import { QUIZZES_ON } from './featureFlags';
 
 // Landmark missions (owner, 2026-11-16; the Abacos first). A landmark's
 // `mission` is { type: 'trivia' | 'photo', text, ... }. Trivia is answered
@@ -14,9 +15,12 @@ import { dayKey } from './streaks';
 
 export const TRIVIA_PROMPT = "Multiple-choice question: Let's give 10 extra points right now for any multiple-choice question answer.";
 
+// A trivia mission is a quiz: none while QUIZZES_ON is off (featureFlags.js,
+// owner 2026-12-29), so the check-in sheet, the landmark page and the trip
+// stop show no question. Photo missions run as before.
 export const missionOf = (landmark) => {
   const m = landmark?.mission || landmark?.landmark?.mission;
-  return m && typeof m.text === 'string' && (m.type === 'trivia' || m.type === 'photo') ? m : null;
+  return m && typeof m.text === 'string' && ((m.type === 'trivia' && QUIZZES_ON) || m.type === 'photo') ? m : null;
 };
 
 const storeKey = (uid) => `lh.missions.${uid || 'guest'}`;
