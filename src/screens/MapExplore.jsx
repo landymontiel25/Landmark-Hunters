@@ -32,6 +32,7 @@ import { useLandmarkEdits } from '../lib/LandmarkEditsContext';
 import MapCategoryBar, { passesMapCategories } from '../components/MapCategoryBar';
 import { setMapCardOpen, cardPanPadding } from '../lib/mapCardFocus';
 import { flyMap, mapAnimate } from '../lib/mapMotion';
+import { mapFocusFromState } from '../lib/maprPlaceLinks';
 import MapDrawOverlay from '../components/MapDrawOverlay';
 import { inArea } from '../lib/cityScope';
 import { setMapView } from '../lib/nearestCity';
@@ -1055,11 +1056,23 @@ export default function MapExplore({ experiments = false }) {
   // landmark), then clear the shared value so a later plain Map open doesn't
   // keep re-focusing it. The captured copy stays for this map view — it centers
   // the map AND drops a bright, named pin so you know exactly which one it is.
-  const [focusLandmark] = useState(() => mapFocusPoint);
+  // "Show on Landmark Hunters map" on a place Mapr named (MaprPlaceLink,
+  // owner 2026-12-29) arrives as location.state.focusPlace and is focused
+  // the same way: centered, with its named pin.
+  const [focusLandmark, setFocusLandmark] = useState(() => mapFocusFromState(location.state) || mapFocusPoint);
   useEffect(() => {
     if (mapFocusPoint) setMapFocusPoint(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => {
+    const place = mapFocusFromState(location.state);
+    if (!place) return;
+    setFocusLandmark(place);
+    // Already on the Map: fly there (a fresh Map frames it on its own).
+    flyMap(mapRef.current, [place.lat, place.lng], 17);
+    navigate(location.pathname, { replace: true, state: {} });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key]);
   // LandmarkDetail snapshots the landmark's static lat/lng when it sets this
   // up -- apply any drag-to-fix correction here too, or the highlighted
   // "you came from here" pin sits at the OLD spot while the real marker (in

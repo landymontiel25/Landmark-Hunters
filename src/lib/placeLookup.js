@@ -6,7 +6,7 @@ import { authHeaders } from './apiAuth';
 
 /**
  * Finds a real place by text ("Autana, 9 Station Rd, Ardmore") and returns
- * { lat, lng, address } via Google Places, biased toward `near` (the
+ * { lat, lng, address, placeId } via Google Places, biased toward `near` (the
  * traveler's location) when given. Throws when nothing matches.
  */
 export async function lookupPlace(query, near) {
@@ -18,7 +18,7 @@ export async function lookupPlace(query, near) {
   if (!top) throw new Error('No match');
   const d = await getPlaceDetails(top.placeId, token);
   if (!Number.isFinite(d?.lat) || !Number.isFinite(d?.lng)) throw new Error('No coordinates');
-  return { lat: d.lat, lng: d.lng, address: d.secondary || d.primary || '' };
+  return { lat: d.lat, lng: d.lng, address: d.secondary || d.primary || '', placeId: top.placeId || '' };
 }
 
 /**

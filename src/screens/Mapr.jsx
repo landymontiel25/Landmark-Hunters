@@ -19,6 +19,8 @@ import MaprChatsPanel from '../components/MaprChatsPanel';
 import MaprHome from '../components/MaprHome';
 import MultiRegionSearch from '../components/MultiRegionSearch';
 import DirectionsButton from '../components/DirectionsButton';
+import MaprReplyText from '../components/MaprReplyText';
+import { asksToPlanTrip, OPENING_PLANNER } from '../lib/maprIntents';
 import { reverseLocality, quickLocality } from '../lib/geocode';
 import { computeTasteConfidence, hasInsiderMode, votesAsReviews } from '../lib/tasteProfile';
 import { readLocalFeedback } from '../lib/pickFeedback';
@@ -94,78 +96,6 @@ function dismissTasteNudge(uid) {
 // the same thread instead of starting over. Reads the same rating history
 // (myReviews) and saved interests Mapr Picks does, so it's never guessing
 // at a traveler's taste from nothing when it already knows.
-// Mapr never shows a street address as text: the server turns each one into
-// {{address:N}} (the reply's Nth place) or {{addressq:<text>}}. Each shows as
-// a blue "address" link that opens Open in Map / Google Maps / Apple Maps.
-// Each place it names is {{place:N}} (owner, 2026-11-24: links, like a web
-// answer): the Nth card's name as a link to the landmark in the app, or to
-// the page a search found it on.
-const REPLY_TOKEN = /\{\{(?:address(?::(\d+)|q:([^}]*))|place:(\d+))\}\}/g;
-function placeLink(stop, key) {
-  if (!stop?.name) return null;
-  const id = stop.createdId || (!stop.external ? stop.id : null);
-  const region = stop.createdRegion || (!stop.external ? stop.region : null);
-  if (id && region) {
-    return (
-      <Link key={key} to={`/landmarks/${region}/${id}`} className="chat-place-link">
-        {stop.name}
-      </Link>
-    );
-  }
-  if (/^https?:\/\//.test(stop.url || '')) {
-    return (
-      <a key={key} href={safeHref(stop.url)} target="_blank" rel="noopener noreferrer" className="chat-place-link">
-        {stop.name}
-      </a>
-    );
-  }
-  return <strong key={key}>{stop.name}</strong>;
-}
-function ReplyText({ text, stops = [], near }) {
-  const str = String(text || '');
-  if (!str.includes('{{')) return str;
-  const out = [];
-  let last = 0;
-  for (const match of str.matchAll(REPLY_TOKEN)) {
-    out.push(str.slice(last, match.index));
-    last = match.index + match[0].length;
-    if (match[3]) {
-      out.push(placeLink(stops?.[Number(match[3]) - 1], match.index) || '');
-      continue;
-    }
-    const stop = match[1] ? stops?.[Number(match[1]) - 1] : null;
-    const lm = stop && !stop.external ? getLandmark(stop.region, stop.id) : null;
-    const lat = stop?.lat ?? lm?.lat;
-    const lng = stop?.lng ?? lm?.lng;
-    let query = null;
-    try {
-      query = match[2] ? decodeURIComponent(match[2]) : stop ? [stop.name, stop.address || stop.place].filter(Boolean).join(', ') : null;
-    } catch {
-      query = match[2] || null;
-    }
-    if (!stop && !query) {
-      out.push('address');
-      continue;
-    }
-    const hasCoords = Number.isFinite(lat) && Number.isFinite(lng);
-    out.push(
-      <DirectionsButton
-        key={match.index}
-        name={stop?.name || query}
-        lat={hasCoords ? lat : undefined}
-        lng={hasCoords ? lng : undefined}
-        query={hasCoords ? undefined : query}
-        near={near}
-        className="chat-address-link"
-      >
-        address
-      </DirectionsButton>
-    );
-  }
-  out.push(str.slice(last));
-  return out;
-}
-
 // "near me", "nearby", "closest"...: the reply's places open closest first.
 const NEAR_ME_ASK = /\b(near me|nearby|near here|around me|around here|close to me|closest|nearest|walking distance)\b/i;
 // The ask behind the reply at index i. A general "what's near me?" gets a
@@ -434,6 +364,19 @@ export default function Mapr() {
     feedEndRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' });
   }, [messages.length, busy, activeChat.id]);
 
+  // Plan Your Trip opened from the chat ("plan my trip for me" or Mapr's
+  // open_planner): bring it into view. After the effect above, so the
+  // feed's own jump to the newest message doesn't move it away again.
+  const plannerRef = useRef(null);
+  const [plannerAsk, setPlannerAsk] = useState(0);
+  const openPlanner = () => {
+    setShowPlanner(true);
+    setPlannerAsk((n) => n + 1);
+  };
+  useEffect(() => {
+    if (plannerAsk) plannerRef.current?.scrollIntoView?.({ behavior: 'auto', block: 'start' });
+  }, [plannerAsk]);
+
   // A place Mapr found on the web isn't checkable-into or directions-ready
   // until it's a real landmark -- so the moment one shows up in a reply,
   // silently turn it into one the same way "rate a place you just left"
@@ -580,7 +523,7 @@ export default function Mapr() {
   // clobber a planner you already had open from before.
   useEffect(() => {
     if (location.state?.openTripPlanner) {
-      setShowPlanner(true);
+      openPlanner();
       navigate(location.pathname, { replace: true, state: {} });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -664,7 +607,22 @@ export default function Mapr() {
 
   // onReply (optional) gets the finished assistant message, e.g. so the
   // trip planner can cache it and log its picks.
-  const doSend = async (e, overrideText, { retry = false, historyOverride, onReply, beforeSend, requestFor: requestForIn = 'solo' } = {}) => {
+  // "Plan my trip for me" (owner, 2026-12-29): straight to Plan Your Trip,
+  // with one Mapr line saying so. The same for Mapr's open_planner action.
+  const openPlannerFromChat = (text, requestFor, typed) => {
+    if (typed) {
+      setDraft('');
+      setPastedImage(null);
+    }
+    setMessagesFor(activeChat.id, (cur) => [
+      ...cur,
+      { role: 'user', text, requestFor },
+      { id: `m${Date.now()}`, role: 'assistant', text: OPENING_PLANNER, raw: OPENING_PLANNER, stops: [], quickReplies: [], actionResults: [], requestFor },
+    ]);
+    openPlanner();
+  };
+
+  const doSend = async (e, overrideText, { retry = false, historyOverride, onReply, beforeSend, requestFor: requestForIn = 'solo', planner = false } = {}) => {
     e?.preventDefault();
     const requestFor = normalizeRequestFor(requestForIn);
     const image = overrideText == null ? pastedImage : null;
@@ -673,6 +631,12 @@ export default function Mapr() {
     // has re-rendered.
     if (!text || busy || sendingRef.current.has(activeChat.id)) return;
     beforeSend?.();
+    // Plan Your Trip's own message ("Plan a trip for me. ...") comes with
+    // planner: true and goes to Mapr as always.
+    if (!planner && !retry && !image && asksToPlanTrip(text)) {
+      openPlannerFromChat(text, requestFor, overrideText == null);
+      return;
+    }
 
     // Actually talking to Mapr about what you're into satisfies the taste
     // nudge just as well as filling in the Settings field does -- that's
@@ -692,7 +656,7 @@ export default function Mapr() {
     // the messages it just replaced.
     const startingMessages = historyOverride ?? messages;
     const base = retry && startingMessages.at(-1)?.error ? startingMessages.slice(0, -1) : startingMessages;
-    const history = retry ? base : [...base, { role: 'user', text, requestFor, ...(image ? { image } : {}) }];
+    const history = retry ? base : [...base, { role: 'user', text, requestFor, ...(image ? { image } : {}), ...(planner ? { fromPlanner: true } : {}) }];
     setMessages(history);
     // Only a typed message empties the composer; a quick reply or planner
     // message leaves whatever you'd started typing alone.
@@ -855,10 +819,14 @@ export default function Mapr() {
       // as this user, against everything suggested in the chat so far.
       const msgId = `m${Date.now()}`;
       let actionResults = [];
-      if (data.actions?.length) {
+      // Mapr asked to open Plan Your Trip: the app does it, nothing to run.
+      // Never from Plan Your Trip's own request.
+      const actionsToRun = (data.actions || []).filter((a) => a?.type !== 'open_planner');
+      if (!planner && actionsToRun.length !== (data.actions || []).length) openPlanner();
+      if (actionsToRun.length) {
         const conversationStops = [...history.flatMap((m) => m.stops || []), ...stops];
         registerConversationStops(msgId, conversationStops);
-        const results = await runMaprActions(data.actions, {
+        const results = await runMaprActions(actionsToRun, {
           trip,
           tripApi,
           groupTrips: user ? await loadGroupTrips() : [],
@@ -960,6 +928,9 @@ export default function Mapr() {
     const truncated = messages.slice(0, idx);
     send(null, trimmed, {
       historyOverride: truncated,
+      // An edited Plan Your Trip message is still the planner's: it goes to
+      // Mapr, never back to the planner.
+      planner: !!messages[idx]?.fromPlanner,
       beforeSend: () => {
         setMessagesFor(activeChat.id, truncated);
         setEditingIndex(null);
@@ -971,7 +942,7 @@ export default function Mapr() {
   // Plan Your Trip sits right under Mapr's greeting, so people can either
   // tap it or just ask Mapr a question in the box below.
   const plannerBlock = (
-    <>
+    <div ref={plannerRef} className="mapr-planner-anchor">
       {showPlanner ? (
         <TripPlannerCard
           regions={regions}
@@ -982,7 +953,7 @@ export default function Mapr() {
           onPlan={(message, { cachedReply, onReply, logMeta, requestFor } = {}) => {
             setShowPlanner(false);
             if (cachedReply) replayPlan(message, cachedReply, logMeta, requestFor);
-            else send(null, message, { onReply, requestFor: normalizeRequestFor(requestFor) });
+            else send(null, message, { onReply, requestFor: normalizeRequestFor(requestFor), planner: true });
           }}
         />
       ) : (
@@ -990,7 +961,7 @@ export default function Mapr() {
           {'\u{1F9ED}'} Plan Your Trip
         </button>
       )}
-    </>
+    </div>
   );
 
   // Mapr's home (owner mockup, 2026-11-02): when the tab opens, and whenever
@@ -1210,9 +1181,7 @@ export default function Mapr() {
                       const [answer, line] = splitGuideLine(m.text);
                       return (
                         <>
-                          <p>
-                            <ReplyText text={answer} stops={m.stops} near={coords} />
-                          </p>
+                          <MaprReplyText text={answer} stops={m.stops} near={coords} />
                           {line && <p className="mapr-guide-line">{line}</p>}
                         </>
                       );
@@ -1220,7 +1189,7 @@ export default function Mapr() {
                   ) : (
                     <>
                       {m.image && <img className="chatlab-msg-image" src={m.image} alt="Picture you sent Mapr" />}
-                      <p>{m.role === 'assistant' ? <ReplyText text={m.text} stops={m.stops} near={coords} /> : m.text}</p>
+                      {m.role === 'assistant' ? <MaprReplyText text={m.text} stops={m.stops} near={coords} /> : <p>{m.text}</p>}
                     </>
                   )}
                   {m.role === 'user' && !busy && (

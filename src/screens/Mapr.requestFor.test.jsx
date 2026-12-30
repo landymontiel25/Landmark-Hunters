@@ -111,12 +111,19 @@ for (const f of [
   'TasteProfileCard',
   'TasteNudgeCard',
   'OnboardingBanner',
-  'TripPlannerCard',
   'MaprRateCard',
 ]) {
   vi.doMock(`../components/${f}`, () => ({ default: stub() }));
 }
 vi.mock('../components/OnScreen', () => ({ default: ({ children }) => children }));
+// Plan Your Trip, standing in: its one button sends the planner's message.
+vi.mock('../components/TripPlannerCard', () => ({
+  default: ({ onPlan }) => (
+    <button type="button" className="planner-stub" onClick={() => onPlan('Plan a trip for me. In Hope Town.')}>
+      Send plan
+    </button>
+  ),
+}));
 
 let Mapr;
 let container;
@@ -631,5 +638,77 @@ describe('message length (security audit, 2026-12-18)', () => {
     expect(last.classList.contains('error')).toBe(false);
     expect(container.textContent).not.toContain('413');
     expect(container.querySelector('.chatlab-error-actions')).toBeNull();
+  });
+});
+
+// Owner, 2026-12-29: "If the user says plan my trip for me, automatically
+// take them directly to Plan Your Trip in the app."
+describe('plan my trip for me opens Plan Your Trip', () => {
+  it('typed: opens the planner with one Mapr line and never asks the server', async () => {
+    await setValue('plan my trip for me');
+    await submit();
+    expect(h.fetchJson).not.toHaveBeenCalled();
+    expect(container.querySelector('.planner-stub')).not.toBeNull();
+    expect(button('\u{1F9ED} Plan Your Trip')).toBeUndefined();
+    const bubbles = [...container.querySelectorAll('.chatlab-msg')].map((m) => m.textContent);
+    expect(bubbles.some((t) => t.includes('plan my trip for me'))).toBe(true);
+    expect(bubbles.some((t) => t.includes('Opening Plan Your Trip for you.'))).toBe(true);
+    expect(container.querySelector('input[name="mapr-message"]').value).toBe('');
+  });
+
+  it('plan my day still goes to Mapr and leaves the planner closed', async () => {
+    await setValue('plan my day');
+    await submit();
+    expect(h.fetchJson).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('.planner-stub')).toBeNull();
+    expect(button('\u{1F9ED} Plan Your Trip')).toBeDefined();
+  });
+
+  it("Mapr's open_planner action opens it too, and isn't run as an itinerary action", async () => {
+    h.fetchJson.mockResolvedValue({ reply: 'Opening Plan Your Trip for you.', stops: [], quickReplies: [], actions: [{ type: 'open_planner' }] });
+    await setValue('set the whole thing up for me');
+    await submit();
+    expect(h.fetchJson).toHaveBeenCalledTimes(1);
+    expect(h.runMaprActions).not.toHaveBeenCalled();
+    expect(container.querySelector('.planner-stub')).not.toBeNull();
+  });
+
+  it("Plan Your Trip's own message ('Plan a trip for me. ...') goes to Mapr, never back to the planner", async () => {
+    await setValue('hello');
+    await submit();
+    await click('\u{1F9ED} Plan Your Trip');
+    h.fetchJson.mockResolvedValue({ reply: 'Here is your trip.', stops: [], quickReplies: [], actions: [{ type: 'open_planner' }] });
+    await act(async () => container.querySelector('.planner-stub').dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(h.fetchJson).toHaveBeenCalledTimes(2);
+    expect(lastBody().messages.at(-1).content).toBe('Plan a trip for me. In Hope Town.');
+    expect(container.querySelector('.planner-stub')).toBeNull();
+  });
+
+  it('a longer ask that mentions planning a trip goes to Mapr (PR #1139 review)', async () => {
+    await setValue("help me plan my trip to Park City in March, what's the snow like?");
+    await submit();
+    expect(h.fetchJson).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('.planner-stub')).toBeNull();
+  });
+
+  it('an edited Plan Your Trip message goes to Mapr, never back to the planner (PR #1139 review)', async () => {
+    await setValue('hello');
+    await submit();
+    await click('\u{1F9ED} Plan Your Trip');
+    await act(async () => container.querySelector('.planner-stub').dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(h.fetchJson).toHaveBeenCalledTimes(2);
+    // Edit the planner's message down to just its first sentence and resend.
+    const edits = [...container.querySelectorAll('.chatlab-edit-btn')];
+    await act(async () => edits.at(-1).dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    const box = container.querySelector('.chatlab-msg textarea');
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+    await act(async () => {
+      setter.call(box, 'Plan a trip for me.');
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await click('Save & resend');
+    expect(h.fetchJson).toHaveBeenCalledTimes(3);
+    expect(lastBody().messages.at(-1).content).toBe('Plan a trip for me.');
+    expect(container.textContent).not.toContain('Opening Plan Your Trip for you.');
   });
 });

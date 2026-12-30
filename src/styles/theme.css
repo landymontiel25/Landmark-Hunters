@@ -6510,11 +6510,49 @@ html[data-theme='dark'] .map-fullscreen .leaflet-control-attribution {
 }
 .chat-place-link {
   /* A place Mapr names (owner, 2026-11-24): the page's own text color,
-     underlined, so it reads as a link without adding a color. */
+     underlined, so it reads as a link without adding a color. A button
+     since 2026-12-29: it opens Google Maps / Landmark Hunters map. */
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
   color: inherit;
   font-weight: 600;
+  text-align: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
+  cursor: pointer;
+}
+/* A Mapr reply laid out as lines (owner, 2026-12-29): lists and headings
+   in the bubble's own text color, on the 4 pt grid. Light and dark both
+   follow --chatlab-text. */
+.mapr-reply {
+  color: var(--chatlab-text);
+}
+.chatlab-bubble .mapr-reply > * + * {
+  margin-top: 8px;
+}
+.mapr-reply-h {
+  margin: 12px 0 0;
+  font-size: 1rem;
+  line-height: 1.375;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  color: var(--chatlab-text);
+}
+.mapr-reply-h:first-child {
+  margin-top: 0;
+}
+.mapr-reply-list {
+  margin: 0;
+  padding-left: 24px;
+  color: var(--chatlab-text);
+}
+.mapr-reply-list li + li {
+  margin-top: 4px;
+}
+.mapr-reply-list li::marker {
+  font-variant-numeric: tabular-nums;
 }
 .chatlab-stop-sort {
   display: flex;
