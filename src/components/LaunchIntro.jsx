@@ -76,8 +76,12 @@ export default function LaunchIntro({ onDone, reduceMotion }) {
     return clear;
   }, [calm]);
 
-  // Tap anywhere: jump to the end state and fade out now.
-  const skip = () => {
+  // Tap anywhere: jump to the end state and fade out now. On click, not
+  // touch-down: the fading cover stops taking taps, and on iOS a skip on
+  // touch-down let the lift land as a click on whatever was underneath.
+  // The click stops here, so it never bubbles to anything in the app.
+  const skip = (e) => {
+    e?.stopPropagation?.();
     if (leaving.current || finished.current) return;
     clear();
     setSkipped(true);
@@ -108,7 +112,6 @@ export default function LaunchIntro({ onDone, reduceMotion }) {
       data-calm={calm ? '' : undefined}
       data-skipped={skipped ? '' : undefined}
       style={springStyle}
-      onPointerDown={skip}
       onClick={skip}
     >
       <div className="li-stage">

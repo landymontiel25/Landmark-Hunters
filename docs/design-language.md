@@ -385,7 +385,9 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   560 ms). It holds, and the cover fades out from 1,500 ms in 250 ms, so the
   app is there by 1.75 s; the fading cover takes no taps. A tap anywhere
   skips: every piece jumps to its end state and the cover fades out in
-  200 ms. CSS keyframes, transform and opacity only. Once per cold launch
+  200 ms. The skip is on the click, not touch-down, and the click stops at
+  the cover: skipping on touch-down dropped the cover's taps before the
+  finger lifted, so iOS delivered the click to the app underneath. CSS keyframes, transform and opacity only. Once per cold launch
   (a module flag, `src/lib/launchIntro.js`, mounted by `LaunchIntroHost.jsx`
   in App.jsx inside its own error boundary): a tab switch, a navigation or
   a remount never replays it, and a crash just shows the app. It is

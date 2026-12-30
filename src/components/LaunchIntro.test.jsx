@@ -75,11 +75,58 @@ describe('LaunchIntro', () => {
     await render(<LaunchIntro onDone={onDone} />);
     await wait(100);
     const el = intro();
-    await act(async () => el.dispatchEvent(new Event('pointerdown', { bubbles: true })));
+    await act(async () => el.click());
     await act(async () => el.click());
     expect(el.hasAttribute('data-skipped')).toBe(true);
     expect(el.dataset.phase).toBe('out');
     await wait(SKIP_OUT_MS);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    await wait(5000);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('touch-down alone never skips; the click does, and it never reaches the app underneath', async () => {
+    const onDone = vi.fn();
+    const underneath = vi.fn();
+    const appClick = vi.fn();
+    await render(
+      <div onClick={appClick}>
+        <button type="button" onClick={underneath}>
+          Play
+        </button>
+        <LaunchIntro onDone={onDone} />
+      </div>
+    );
+    const el = intro();
+    await act(async () => {
+      el.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      el.dispatchEvent(new Event('touchstart', { bubbles: true }));
+    });
+    // Still playing and still taking taps, so the lift lands on the cover.
+    expect(el.dataset.phase).toBe('in');
+    expect(el.hasAttribute('data-skipped')).toBe(false);
+    await act(async () => el.click());
+    expect(el.dataset.phase).toBe('out');
+    expect(el.hasAttribute('data-skipped')).toBe(true);
+    // The skipping click went to the cover only: not the button below it,
+    // and it doesn't bubble up the React tree into the app.
+    expect(underneath).not.toHaveBeenCalled();
+    expect(appClick).not.toHaveBeenCalled();
+    await wait(SKIP_OUT_MS);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('Strict Mode: one cover, and onDone once', async () => {
+    const onDone = vi.fn();
+    await render(
+      <StrictMode>
+        <LaunchIntro onDone={onDone} />
+      </StrictMode>
+    );
+    expect(document.querySelectorAll('[data-testid="launch-intro"]').length).toBe(1);
+    await wait(OUT_AT_MS);
+    expect(document.querySelectorAll('[data-testid="launch-intro"]').length).toBe(1);
+    await wait(OUT_MS);
     expect(onDone).toHaveBeenCalledTimes(1);
     await wait(5000);
     expect(onDone).toHaveBeenCalledTimes(1);
@@ -118,8 +165,10 @@ describe('LaunchIntroHost', () => {
         <LaunchIntroHost />
       </StrictMode>
     );
-    expect(intro()).toBeTruthy();
-    await wait(OUT_AT_MS + OUT_MS);
+    expect(document.querySelectorAll('[data-testid="launch-intro"]').length).toBe(1);
+    await wait(OUT_AT_MS);
+    expect(document.querySelectorAll('[data-testid="launch-intro"]').length).toBe(1);
+    await wait(OUT_MS);
     expect(intro()).toBeNull();
     await act(async () => root.render(<div />));
     await act(async () => root.render(<LaunchIntroHost />));
