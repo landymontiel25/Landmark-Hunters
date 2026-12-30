@@ -19,7 +19,10 @@ the PR that finishes it.
   `api/_lib/appHelp.js` has its own `QUIZZES_ON`; off, APP_HELP says
   quizzes are turned off for now (QUIZZES_OFF_HELP) and leaves out the quiz
   entries, kept word for word in QUIZ_HELP_CITY, QUIZ_HELP_LANDMARK and
-  QUIZ_HELP_ITINERARY. "quiz" now also opens the app guide in Mapr chat
+  QUIZ_HELP_ITINERARY; the trivia mission lines in the mission entries
+  switch the same way (word for word when the switch is on). The landmark
+  page shows its mission section only for a mission `missionOf` returns,
+  so a trivia mission leaves no blank gap. "quiz" now also opens the app guide in Mapr chat
   (ABOUT_THE_APP in `api/plan-ai.js`).
 - **Still running:** the quiz endpoints (`api/landmark-quiz.js`,
   `api/trivia-round-start.js`, `api/trivia-answer.js`,

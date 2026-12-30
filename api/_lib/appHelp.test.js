@@ -152,6 +152,14 @@ describe('APP_HELP while quizzes are off', () => {
     const rest = APP_HELP.replace(QUIZZES_OFF_HELP, '');
     expect(rest).not.toMatch(/Take quiz|Test your knowledge|City trivia \(|Landmark trivia \(|finish a city quiz/);
   });
+  it('describes no trivia mission as live, and keeps the photo missions', () => {
+    const rest = APP_HELP.replace(QUIZZES_OFF_HELP, '');
+    expect(rest).not.toMatch(/multiple-choice|right trivia answer|trivia answer or|trivia, place|trivia and photo missions|Trivia missions:|either a trivia question/i);
+    for (const m of rest.matchAll(/trivia/gi)) expect(rest.slice(m.index, m.index + 220)).toMatch(/turned off for now|trivia question shows no mission/);
+    expect(rest).toContain('Right now only photo missions show');
+    expect(rest).toContain('"Take mission photo" opens the camera');
+    expect(rest).toContain('so those places show no mission');
+  });
   it('keeps the quiz entries word for word for when they come back', () => {
     expect(QUIZ_HELP_CITY).toContain('- City trivia (December 2026, Park City first;');
     expect(QUIZ_HELP_CITY).toContain('- City quiz prompt on arrival (December 25, 2026)');
