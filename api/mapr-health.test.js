@@ -1,5 +1,6 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { ADMIN_EMAILS } from '../src/lib/admins.js';
+import { PLAN_AI_FAST_MODEL, PLAN_AI_MODEL } from './_lib/aiModels.js';
 
 // GET/POST /api/mapr-health (owner, 2026-12-29): the Test tab's Mapr
 // provider card. Test tab accounts only; the key never leaves the server;
@@ -99,7 +100,7 @@ describe('/api/mapr-health', () => {
     expect(code).toBe(200);
     expect(body).toEqual({
       provider: 'spark',
-      model: 'muse-spark-1.3',
+      models: ['muse-spark-1.3'],
       rawProviderSet: true,
       keyPresent: true,
       lastSparkError: { status: 400, message: 'bad key [redacted]', at: '2026-12-29T10:00:00.000Z', model: 'muse-spark-1.3' },
@@ -113,7 +114,7 @@ describe('/api/mapr-health', () => {
     caller = OWNER;
     vi.stubEnv('MAPR_PROVIDER', '');
     vi.stubEnv('MODEL_API_KEY', '');
-    expect((await call()).body).toMatchObject({ provider: 'claude', model: 'claude-sonnet-5', rawProviderSet: false, keyPresent: false, lastSparkError: null, diagnosticsRead: true });
+    expect((await call()).body).toMatchObject({ provider: 'claude', models: [PLAN_AI_FAST_MODEL, PLAN_AI_MODEL], rawProviderSet: false, keyPresent: false, lastSparkError: null, diagnosticsRead: true });
     diagFails = true;
     expect((await call()).body).toMatchObject({ lastSparkError: null, diagnosticsRead: false });
     expect(logged.some((l) => l.includes(SECRET))).toBe(false);

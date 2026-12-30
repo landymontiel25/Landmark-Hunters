@@ -5,7 +5,7 @@ import './MaprHealthCard.css';
 // The Test tab's "Mapr provider" card (owner, 2026-12-29). Only rendered
 // inside the Test tab (OnboardingLab, behind TestTabGuard); the server
 // checks the account again on every call (api/mapr-health.js). Shows which
-// provider Mapr chat runs on now (Muse Spark or Claude) and its model,
+// provider Mapr chat runs on now (Muse Spark or Claude) and its models,
 // whether the switch and key are set (never the key), Spark's last
 // recorded failure (status, message, time) and last success, and a "Run
 // live Spark test" button that makes one tiny Spark call and shows the
@@ -13,6 +13,12 @@ import './MaprHealthCard.css';
 // Claude in the same reply; this card is how that becomes visible.
 
 const PROVIDER_NAMES = { spark: 'Muse Spark', claude: 'Claude' };
+
+// Claude runs two models, picked per message; Spark runs one.
+const modelLine = (d) => {
+  const models = Array.isArray(d.models) && d.models.length ? d.models : [d.model].filter(Boolean);
+  return models.length > 1 ? `${models.join(' or ')}, chosen per message` : models[0] || '';
+};
 
 const when = (iso) => {
   if (!iso) return '';
@@ -88,7 +94,7 @@ export default function MaprHealthCard() {
           </div>
           <div className="mhc-row">
             <dt>Model</dt>
-            <dd>{d.model}</dd>
+            <dd data-testid="mhc-model">{modelLine(d)}</dd>
           </div>
           <div className="mhc-row">
             <dt>MAPR_PROVIDER</dt>

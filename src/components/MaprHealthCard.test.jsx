@@ -16,7 +16,7 @@ vi.mock('../lib/maprHealth', () => ({
 
 const { default: MaprHealthCard } = await import('./MaprHealthCard.jsx');
 
-const SPARK = { provider: 'spark', model: 'muse-spark-1.3', rawProviderSet: true, keyPresent: true, lastSparkError: null, lastSparkSuccessAt: null, diagnosticsRead: true };
+const SPARK = { provider: 'spark', models: ['muse-spark-1.3'], rawProviderSet: true, keyPresent: true, lastSparkError: null, lastSparkSuccessAt: null, diagnosticsRead: true };
 let container;
 let root;
 const render = async () => {
@@ -42,16 +42,17 @@ describe('MaprHealthCard', () => {
   it('shows the provider, model, switch and key, and that no Spark error is recorded', async () => {
     const el = await render();
     expect(el.querySelector('[data-testid="mhc-provider"]').textContent).toBe('Muse Spark');
-    expect(el.textContent).toContain('muse-spark-1.3');
+    expect(el.querySelector('[data-testid="mhc-model"]').textContent).toBe('muse-spark-1.3');
     expect(el.textContent).toContain('No Spark errors recorded');
     expect(el.textContent).toContain('None recorded');
     expect(el.textContent).not.toMatch(/—/);
   });
 
   it('shows the last Spark error status, message and time', async () => {
-    h.health = { ok: true, status: 200, body: { ...SPARK, provider: 'claude', model: 'claude-sonnet-5', lastSparkError: { status: 401, message: 'invalid key [redacted]', at: '2026-12-29T10:00:00.000Z', model: 'muse-spark-1.3' } } };
+    h.health = { ok: true, status: 200, body: { ...SPARK, provider: 'claude', models: ['claude-haiku-4-5', 'claude-sonnet-5'], lastSparkError: { status: 401, message: 'invalid key [redacted]', at: '2026-12-29T10:00:00.000Z', model: 'muse-spark-1.3' } } };
     const el = await render();
     expect(el.querySelector('[data-testid="mhc-provider"]').textContent).toBe('Claude');
+    expect(el.querySelector('[data-testid="mhc-model"]').textContent).toBe('claude-haiku-4-5 or claude-sonnet-5, chosen per message');
     const block = el.querySelector('[data-testid="mhc-last-error"]');
     expect(block.textContent).toContain('Status 401');
     expect(block.textContent).toContain('invalid key [redacted]');

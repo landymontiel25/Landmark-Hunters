@@ -3,13 +3,15 @@ import { verifyIdToken } from './_lib/verifyAuth.js';
 import { isRateLimited } from './_lib/rateLimit.js';
 import { withCors } from './_lib/cors.js';
 import { testAccessAllowed } from './_lib/testAccess.js';
-import { MAPR_SPARK_MODEL, PLAN_AI_MODEL } from './_lib/aiModels.js';
+import { MAPR_SPARK_MODEL, PLAN_AI_FAST_MODEL, PLAN_AI_MODEL } from './_lib/aiModels.js';
 import { providerStatus, readSparkDiagnostics, redactSecrets, sparkClientOptions, sparkErrorFields } from './_lib/maprSpark.js';
 
 // The Test tab's "Mapr provider" card (owner, 2026-12-29;
 // src/components/MaprHealthCard.jsx). Test tab accounts only, checked here
 // on every call (api/_lib/testAccess.js), like api/test-access.js.
-//   GET: which provider Mapr chat runs on now, its model, whether
+//   GET: which provider Mapr chat runs on now, its models (Spark's one,
+//     or Claude's fast and strong models, picked per message by
+//     api/plan-ai.js maprModelFor), whether
 //     MAPR_PROVIDER and MODEL_API_KEY are set (never their values), and
 //     Spark's last recorded failure and success (diagnostics/mapr_spark,
 //     api/_lib/maprSpark.js).
@@ -75,7 +77,9 @@ async function handler(req, res) {
     diagnosticsRead = false;
     console.warn('mapr-health diagnostics read failed:', redactSecrets(e?.message || e).slice(0, 120));
   }
-  return send(res, 200, { ...providerStatus(PLAN_AI_MODEL), ...diag, diagnosticsRead });
+  const { provider, rawProviderSet, keyPresent } = providerStatus(PLAN_AI_MODEL);
+  const models = provider === 'spark' ? [MAPR_SPARK_MODEL] : [PLAN_AI_FAST_MODEL, PLAN_AI_MODEL];
+  return send(res, 200, { provider, models, rawProviderSet, keyPresent, ...diag, diagnosticsRead });
 }
 
 export default withCors(handler);
