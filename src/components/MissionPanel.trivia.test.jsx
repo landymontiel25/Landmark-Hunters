@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 import { createRoot } from 'react-dom/client';
@@ -8,18 +8,30 @@ import { act } from 'react';
 vi.mock('../lib/AuthContext', () => ({ useAuth: () => ({ user: { uid: 'u1' } }) }));
 vi.mock('../lib/leaderboard', () => ({ addCheckinPhoto: vi.fn() }));
 vi.mock('../lib/missionPhoto', () => ({ checkMissionPhoto: vi.fn(), takeMissionPhoto: vi.fn() }));
+// QUIZZES_ON is off in the app (owner, 2026-12-29); these tests cover trivia
+// missions switched on, and the last ones turn it off (flag.quizzesOn = false).
+const flag = vi.hoisted(() => ({ quizzesOn: true }));
+vi.mock('../lib/featureFlags', async (orig) => {
+  const real = await orig();
+  return {
+    ...real,
+    get QUIZZES_ON() {
+      return flag.quizzesOn;
+    },
+  };
+});
 let server = null;
 const submitMissionAnswer = vi.fn();
 vi.mock('../lib/missions', async (orig) => ({ ...(await orig()), loadServerMission: async () => server, submitMissionAnswer: (...a) => submitMissionAnswer(...a) }));
 
 const landmark = { id: 'x', name: 'Place', region: 'abacos', mission: { type: 'trivia', text: 'Answer.', question: 'Which?', options: ['A', 'B', 'C', 'D'] } };
 
-async function render() {
+async function render(lm = landmark) {
   localStorage.clear();
   const { default: MissionPanel } = await import('./MissionPanel.jsx');
   const el = document.createElement('div');
   document.body.appendChild(el);
-  await act(async () => createRoot(el).render(<MissionPanel landmark={landmark} checkedIn />));
+  await act(async () => createRoot(el).render(<MissionPanel landmark={lm} checkedIn />));
   return el;
 }
 const opts = (el) => [...el.querySelectorAll('.mission-option')];
@@ -76,5 +88,24 @@ describe('trivia answer feedback (owner, 2026-11-23, 2026-11-25)', () => {
     expect(submitMissionAnswer).toHaveBeenCalledTimes(2);
     expect(submitMissionAnswer.mock.calls[1][1]).toBe(1);
     expect(opts(el)[1].className).toContain('is-right');
+  });
+});
+
+describe('trivia missions while QUIZZES_ON is off (owner, 2026-12-29)', () => {
+  afterEach(() => {
+    flag.quizzesOn = true;
+  });
+  it('a trivia mission shows nothing: no question, no answers, no Mission heading', async () => {
+    flag.quizzesOn = false;
+    server = null;
+    const el = await render();
+    expect(el.innerHTML).toBe('');
+  });
+  it('a photo mission still shows its Take mission photo button', async () => {
+    flag.quizzesOn = false;
+    server = null;
+    const el = await render({ id: 'abaco-beach-resort', name: 'Resort', region: 'abacos', mission: { type: 'photo', text: 'Photograph the marina.' } });
+    expect(el.textContent).toContain('Photograph the marina.');
+    expect([...el.querySelectorAll('button')].some((b) => /Take mission photo/.test(b.textContent))).toBe(true);
   });
 });

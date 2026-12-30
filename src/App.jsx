@@ -195,7 +195,9 @@ const RequestFeature = lazyScreen(() => import('./screens/RequestFeature'));
 const ReportBug = lazyScreen(() => import('./screens/ReportBug'));
 const Mapr = lazyScreen(() => import('./screens/Mapr'));
 const Help = lazyScreen(() => import('./screens/Help'));
-// City trivia (item 21; on for everyone, CITY_TRIVIA_ON).
+// City trivia (item 21; on for everyone, CITY_TRIVIA_ON). While QUIZZES_ON
+// is off (featureFlags.js, owner 2026-12-29) /trivia/:cityId goes home
+// (TriviaQuiz.jsx) and CityQuizPrompt renders nothing.
 const TriviaQuiz = lazyScreen(() => import('./screens/TriviaQuiz'));
 const OnboardingLab = lazyScreen(() => import('./screens/OnboardingLab'));
 const Onboarding = lazyScreen(() => import('./screens/Onboarding'));

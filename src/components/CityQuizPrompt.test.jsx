@@ -12,6 +12,18 @@ vi.mock('../lib/GeoContext', () => ({ useGeo: () => ({ coords }) }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
 vi.mock('@capacitor/app', () => ({ App: { addListener: vi.fn() } }));
 vi.mock('@capacitor/geolocation', () => ({ Geolocation: { getCurrentPosition: vi.fn() } }));
+// QUIZZES_ON is off in the app (owner, 2026-12-29); these tests cover quizzes
+// switched on, and one turns it off (flag.quizzesOn = false).
+const flag = vi.hoisted(() => ({ quizzesOn: true }));
+vi.mock('../lib/featureFlags', async (orig) => {
+  const real = await orig();
+  return {
+    ...real,
+    get QUIZZES_ON() {
+      return flag.quizzesOn;
+    },
+  };
+});
 vi.mock('../lib/triviaQuestions', () => ({
   showsCityTrivia: (id) => id === 'park-city',
   triviaCityName: () => 'Park City',
@@ -49,9 +61,19 @@ afterEach(() => {
   document.body.innerHTML = '';
   document.body.className = '';
   coords = null;
+  flag.quizzesOn = true;
 });
 
 describe('CityQuizPrompt (owner, 2026-12-25)', () => {
+  it('never asks while QUIZZES_ON is off, and keeps no arrival state (owner, 2026-12-29)', async () => {
+    flag.quizzesOn = false;
+    coords = PARK_CITY;
+    await mount();
+    expect(document.querySelector('.city-quiz-prompt')).toBeNull();
+    expect(document.body.textContent).not.toContain('Test your Park City knowledge');
+    expect(localStorage.getItem(CITY_ENTRY_KEY)).toBeNull();
+  });
+
   it('asks on arriving and "Take the quiz" opens that city\'s quiz', async () => {
     coords = PARK_CITY;
     await mount();

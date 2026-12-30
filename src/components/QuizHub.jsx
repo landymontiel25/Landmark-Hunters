@@ -5,6 +5,7 @@ import { usePlacePacksVersion } from '../lib/placePacks';
 import { quizEntries, foldQuizText } from '../lib/quizHub';
 import { cityQuizCities, cityQuizPath, hasParkCityCategoryQuiz, showsCityTrivia, triviaCityName } from '../lib/triviaQuestions';
 import { PARK_CITY_CATEGORY_QUIZ_ID } from '../lib/trivia';
+import { QUIZZES_ON } from '../lib/featureFlags';
 import LandmarkThumb from './LandmarkThumb';
 import LandmarkQuiz from './LandmarkQuiz';
 import './QuizHub.css';
@@ -64,7 +65,13 @@ function CityQuizRows({ cityIds, showParkCityCategories = false }) {
   );
 }
 
-export default function QuizHub({ landmarkIds = null, className = '' }) {
+// Off with QUIZZES_ON (featureFlags.js, owner 2026-12-29): nothing, not
+// even the "Test your knowledge" heading.
+export default function QuizHub(props) {
+  return QUIZZES_ON ? <QuizHubOn {...props} /> : null;
+}
+
+function QuizHubOn({ landmarkIds = null, className = '' }) {
   const { user } = useAuth();
   const catalogVersion = usePlacePacksVersion();
   // Rebuilt when the ids change or a place pack lands in the catalog.

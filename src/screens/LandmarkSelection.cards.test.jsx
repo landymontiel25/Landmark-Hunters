@@ -9,6 +9,19 @@ import { MemoryRouter } from 'react-router-dom';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
+// QUIZZES_ON is off in the app (owner, 2026-12-29); these tests cover quizzes
+// switched on, and one turns it off (flag.quizzesOn = false).
+const flag = vi.hoisted(() => ({ quizzesOn: true }));
+vi.mock('../lib/featureFlags', async (orig) => {
+  const real = await orig();
+  return {
+    ...real,
+    get QUIZZES_ON() {
+      return flag.quizzesOn;
+    },
+  };
+});
+
 let el;
 let root;
 // Unmounted after each test, so a list's timers (the photo scope wait) can't
@@ -21,6 +34,7 @@ afterEach(() => {
   vi.doUnmock('../components/ratings/GoogleAttribution');
   vi.doUnmock('../lib/landmarkQuizApi.js');
   vi.resetModules();
+  flag.quizzesOn = true;
 });
 
 const checkIn = vi.fn();
@@ -446,6 +460,17 @@ describe('Landmarks tab', () => {
       expect(row.firstElementChild).toBe(col);
       expect(card.innerHTML).not.toContain(OLD_ICON);
       expect(card.querySelector('.lm-card-trivia')).toBeNull();
+    }, 60000);
+
+    it('while QUIZZES_ON is off a quiz landmark shows Check in alone, and no city quiz button (owner, 2026-12-29)', async () => {
+      flag.quizzesOn = false;
+      await renderIt();
+      await search('Wynwood Walls');
+      const card = cardNamed('Wynwood Walls');
+      expect([...card.querySelectorAll('.lr-rate-row .lr-gold-col > *')].map((b) => b.textContent)).toEqual(['Check in']);
+      expect(el.querySelector('.take-quiz-btn')).toBeNull();
+      expect(el.querySelector('.places-quiz-btn')).toBeNull();
+      expect(el.textContent).not.toMatch(/Take quiz|knowledge/);
     }, 60000);
 
     it('a landmark with no quiz: Check in, and no Take quiz', async () => {

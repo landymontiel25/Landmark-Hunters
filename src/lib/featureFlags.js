@@ -58,3 +58,15 @@ export const META_APP_ID = '';
 // "Test your knowledge" and the /trivia/:cityId screen. Off: the admin only
 // (lib/triviaQuestions.js canPlayCityTrivia).
 export const CITY_TRIVIA_ON = true;
+
+// Every quiz in the app (owner, 2026-12-29). Owner 2026-12-29: hide all
+// quizzes for now; flip to true to bring every entry point back. Off hides
+// the landmark "Take quiz" pills (Landmarks tab, place page, trip stops),
+// "Test your knowledge" (QuizHub), the city quiz buttons (CityTriviaEntry,
+// CityQuizBubble), the arrival prompt (CityQuizPrompt), the /trivia/:cityId
+// screen (redirects home) and the trivia missions after a check-in; photo
+// missions still run. It wins over CITY_TRIVIA_ON, admins included
+// (lib/triviaQuestions.js canPlayCityTrivia). The questions, answers,
+// screens and endpoints all stay. Mapr's side: api/_lib/appHelp.js
+// QUIZZES_ON.
+export const QUIZZES_ON = false;

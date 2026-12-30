@@ -4,7 +4,8 @@
 // city's quiz picker (/trivia/:cityId, src/screens/TriviaQuiz.jsx). Shows
 // only for a city with questions (scripts/trivia/<cityId>.questions.json)
 // and, while CITY_TRIVIA_ON is off, only for the admin. Words only, no
-// question-mark icon (owner, 2026-12-24).
+// question-mark icon (owner, 2026-12-24). Nothing for anyone while
+// QUIZZES_ON is off (featureFlags.js, owner 2026-12-29; showsCityTrivia).
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
 import { cityQuizPath, showsCityTrivia, triviaCityName } from '../lib/triviaQuestions';

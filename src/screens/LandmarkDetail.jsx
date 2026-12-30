@@ -70,6 +70,7 @@ import PhotoOfferCard from '../components/PhotoOfferCard';
 import FavoriteNoteCard from '../components/FavoriteNoteCard';
 import { useConfirm } from '../components/ConfirmSheet';
 import { logMyReport } from '../lib/myReports';
+import { missionOf } from '../lib/missions';
 import { isSharablePhotoUrl, photoOfferDeclined, removeCommunityPhotoIfMine } from '../lib/communityPhotos';
 import { forgetPlacePhoto, loadPlacePhoto } from '../lib/placePhoto';
 import AdmissionTag from '../components/AdmissionTag';
@@ -1241,8 +1242,10 @@ function LandmarkDetailBody() {
 
       {/* The place's mission (the Abacos, owner 2026-11-16). Any check-in
           here unlocks it, straight to its step (owner, 2026-11-23); a photo
-          mission's photo is still checked for this visit. */}
-      {landmark.mission && (
+          mission's photo is still checked for this visit. missionOf, not
+          landmark.mission: a trivia mission is none while QUIZZES_ON is off
+          (owner, 2026-12-29), so no empty section is left. */}
+      {missionOf(landmark) && (
         <div className="section">
           <MissionPanel
             key={landmark.id}

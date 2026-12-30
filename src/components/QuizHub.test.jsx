@@ -20,14 +20,19 @@ vi.mock('../data/regions', async (orig) => {
   return { ...real, getLandmark: (r, id) => (hidden.has(id) ? null : real.getLandmark(r, id)) };
 });
 // CITY_TRIVIA_ON is on (owner, 2026-12-25); a test can turn it off to check
-// the gate (flag.cityTriviaOn = false).
-const flag = vi.hoisted(() => ({ cityTriviaOn: null }));
+// the gate (flag.cityTriviaOn = false). QUIZZES_ON is off in the app (owner,
+// 2026-12-29); these tests cover quizzes switched on, and one turns it off
+// (flag.quizzesOn = false).
+const flag = vi.hoisted(() => ({ cityTriviaOn: null, quizzesOn: true }));
 vi.mock('../lib/featureFlags', async (orig) => {
   const real = await orig();
   return {
     ...real,
     get CITY_TRIVIA_ON() {
       return flag.cityTriviaOn ?? real.CITY_TRIVIA_ON;
+    },
+    get QUIZZES_ON() {
+      return flag.quizzesOn;
     },
   };
 });
@@ -49,6 +54,7 @@ afterEach(() => {
   act(() => root?.unmount());
   container?.remove();
   container = root = null;
+  flag.quizzesOn = true;
 });
 
 async function render(props = {}) {
@@ -70,6 +76,17 @@ async function type(input, value) {
 }
 
 describe('QuizHub', () => {
+  it('renders nothing, not even its heading, while QUIZZES_ON is off (owner, 2026-12-29)', async () => {
+    flag.quizzesOn = false;
+    const all = await render();
+    expect(all.innerHTML).toBe('');
+    expect(all.textContent).not.toContain('Test your knowledge');
+    act(() => root.unmount());
+    container.remove();
+    const trip = await render({ landmarkIds: ['venetian-pool', 'wynwood-walls'] });
+    expect(trip.innerHTML).toBe('');
+  });
+
   it('heads the section and lists every landmark quiz behind Show all', async () => {
     const el = await render();
     expect(el.querySelector('h2').textContent).toBe('Test your knowledge');

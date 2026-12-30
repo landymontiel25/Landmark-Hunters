@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
@@ -21,6 +21,11 @@ afterEach(() => {
   vi.doUnmock('../lib/featureFlags');
   vi.resetModules();
 });
+
+// QUIZZES_ON is off in the app (owner, 2026-12-29); these tests cover quizzes
+// switched on. flags({ ... }) sets more switches on top.
+const flags = (extra = {}) => vi.doMock('../lib/featureFlags', async (orig) => ({ ...(await orig()), QUIZZES_ON: true, ...extra }));
+beforeEach(() => flags());
 
 function Landed() {
   return <p className="landed">{useLocation().pathname}</p>;
@@ -91,9 +96,17 @@ describe('CityQuizBubble', () => {
   });
 
   it('nobody but the admin sees it while CITY_TRIVIA_ON is off', async () => {
-    vi.doMock('../lib/featureFlags', async (orig) => ({ ...(await orig()), CITY_TRIVIA_ON: false }));
+    flags({ CITY_TRIVIA_ON: false });
     const render = await setup({ uid: 'x', email: 'someone@example.com' });
     await render('park-city');
     expect(bubble()).toBeNull();
+  });
+
+  it('nobody sees it while QUIZZES_ON is off, the admin included (owner, 2026-12-29)', async () => {
+    flags({ QUIZZES_ON: false });
+    const render = await setup(ADMIN);
+    await render('park-city');
+    expect(bubble()).toBeNull();
+    expect(container.textContent).not.toContain('knowledge');
   });
 });

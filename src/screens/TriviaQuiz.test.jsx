@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
@@ -38,6 +38,11 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+// QUIZZES_ON is off in the app (owner, 2026-12-29); these tests cover quizzes
+// switched on. flags({ ... }) sets more switches on top.
+const flags = (extra = {}) => vi.doMock('../lib/featureFlags', async (orig) => ({ ...(await orig()), QUIZZES_ON: true, ...extra }));
+beforeEach(() => flags());
+
 async function render({ user = ADMIN, isGuest = false, questions = bank(30), progress = {}, submit = vi.fn(), total = 1234, path = '/trivia/park-city', closeSoloResult = { ok: true }, refresh = vi.fn(async () => null) } = {}) {
   // Your own leaderboard entry, live (useMyPoints): the same number the header chip shows.
   const subscribeEntry = vi.fn((period, uid, onData) => {
@@ -67,6 +72,7 @@ async function render({ user = ADMIN, isGuest = false, questions = bank(30), pro
         <Routes>
           <Route path="/trivia/:cityId" element={<TriviaQuiz />} />
           <Route path="/itinerary" element={<p>itinerary screen</p>} />
+          <Route path="/" element={<p>home screen</p>} />
         </Routes>
       </MemoryRouter>
     );
@@ -95,9 +101,16 @@ const serverOf = ({ guest = false, delta = 25, best = 25, standings } = {}) => {
 };
 
 describe('TriviaQuiz', () => {
+  it('/trivia/:cityId goes home while QUIZZES_ON is off, the admin included (owner, 2026-12-29)', async () => {
+    flags({ QUIZZES_ON: false });
+    await render({ user: ADMIN });
+    expect(document.body.textContent).toContain('home screen');
+    expect(document.body.querySelector('.lq')).toBeNull();
+  });
+
   it('sends everyone but the admin back to Itinerary while the switch is off', async () => {
     // The switch is on (owner, 2026-12-25); turn it off here to test the gate.
-    vi.doMock('../lib/featureFlags', async (orig) => ({ ...(await orig()), CITY_TRIVIA_ON: false }));
+    flags({ CITY_TRIVIA_ON: false });
     await render({ user: { uid: 'x', email: 'someone@example.com' } });
     expect(document.body.textContent).toContain('itinerary screen');
   });
