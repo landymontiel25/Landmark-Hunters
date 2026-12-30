@@ -34,7 +34,7 @@ import { success as hapticSuccess } from '../lib/haptics';
 import { usePulseOnChange } from '../lib/pulse';
 import { getRegion } from '../data/regions';
 import { buildLandmarkLink } from '../lib/deepLinks';
-import { createShareImage, storedPhoto } from '../lib/shareImage';
+import { createShareImage, ownPhoto, storedPhoto } from '../lib/shareImage';
 import ShareImageSheet from './ShareImageSheet';
 import AchievementCelebration from './AchievementCelebration';
 import { createAchievementCard } from '../lib/achievementCard';
@@ -77,7 +77,7 @@ export default function CheckInReview() {
   const { coords } = useGeo();
   const { myUsername } = useFriends();
   const { myReviews, reload: reloadRatings } = useRatings();
-  const { reload: reloadMyPhotos } = useMyPhotos();
+  const { myPhotos, reload: reloadMyPhotos } = useMyPhotos();
   const { ask: askDisagreement, node: disagreementNode } = useDisagreementAsk();
   const [rating, setRating] = useState(null);
   const [photoFiles, setPhotoFiles] = useState([]);
@@ -438,6 +438,14 @@ export default function CheckInReview() {
     clearJustCheckedIn();
   };
 
+  // The share card's background: the photo just taken at this check-in
+  // first, then a photo saved at this landmark earlier, then the
+  // landmark's own stored photo. Gradient only when none load.
+  const sharePhotosFor = (place) => [
+    ownPhoto(photoPreviews[0] || myPhotos?.[place.id]?.[0] || myPhotos?.[justCheckedIn.id]?.[0]),
+    storedPhoto(place),
+  ];
+
   if (posted && blast) {
     return (
       <CheckInBlast
@@ -531,7 +539,8 @@ export default function CheckInReview() {
                       points: celebration?.points > 0 ? celebration.points : undefined,
                       city: getRegion(regionId)?.name,
                       date: postedAt || Date.now(),
-                      photo: storedPhoto(place),
+                      photo: sharePhotosFor(place)[0],
+                      fallbackPhoto: sharePhotosFor(place)[1],
                     })
                   }
                   share={{
@@ -565,7 +574,7 @@ export default function CheckInReview() {
                       total: await (totalRead.current || null),
                       city,
                       date: postedAt || Date.now(),
-                      photos: [storedPhoto(place)],
+                      photos: sharePhotosFor(place),
                     })
                   }
                   share={{ title: SHARE_TITLE, text: shareText('checkin', { place: place.name }), url: referralLink(user?.isAnonymous ? null : myUsername) }}
