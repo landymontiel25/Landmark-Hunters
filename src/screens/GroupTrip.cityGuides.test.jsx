@@ -115,7 +115,7 @@ describe('GroupTrip city guides', () => {
     const section = container.querySelector('section.city-guides:not(.city-trivia)');
     expect(section.getAttribute('aria-label')).toBe('Park City guides');
     const btns = [...section.querySelectorAll('.city-guide-btn')];
-    expect(btns.map((b) => b.querySelector('.city-guide-text').textContent)).toEqual(['Download City Guide', 'Download Ski Guide']);
+    expect(btns.map((b) => b.querySelector('.city-guide-text').textContent)).toEqual(['City Guide', 'Ski Guide']);
     await act(async () => btns[1].click());
     expect(h.download).toHaveBeenCalledWith({ title: 'Ski Guide', url: 'https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf' });
   });

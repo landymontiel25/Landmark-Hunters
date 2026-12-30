@@ -80,7 +80,7 @@ describe('GuidesHome format', () => {
     await click(tab('Global/World'));
     const section = container.querySelector('[aria-label="Global/World guides"]');
     expect(section).toBeTruthy();
-    expect(section.textContent).toContain('Download World Travel Guide');
+    expect(section.textContent).toContain('World Travel Guide');
     expect($('select')).toBeNull();
     await click(section.querySelector('button'));
     expect(h.download).toHaveBeenCalledWith(expect.objectContaining({ title: 'World Travel Guide', url: 'https://x/world.pdf' }));
@@ -97,7 +97,7 @@ describe('GuidesHome format', () => {
     await render();
     await chooseCity('miami');
     expect(container.querySelector('[aria-label="Miami guides"]')).toBeTruthy();
-    expect(container.textContent).toContain('Download Miami City Guide');
+    expect(container.textContent).toContain('Miami City Guide');
     await chooseCity('madrid');
     expect(container.textContent).toContain('No guides for Madrid yet');
     expect(container.querySelector('.city-guides')).toBeNull();

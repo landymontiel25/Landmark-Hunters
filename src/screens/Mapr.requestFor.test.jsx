@@ -572,7 +572,7 @@ describe('the city guide download buttons (api/_lib/cityGuides.js)', () => {
     await submit();
     const withGuide = bubbles().find((b) => b.textContent.includes('Powder Monkey is a blue run.'));
     const without = bubbles().find((b) => b.textContent.includes('Mid-Mountain Lodge sits on Pioneer.'));
-    expect([...withGuide.querySelectorAll('.mapr-guide-btn')].map((b) => b.textContent.trim())).toEqual(['Download City Guide', 'Download Ski Guide']);
+    expect([...withGuide.querySelectorAll('.mapr-guide-btn')].map((b) => b.textContent.trim())).toEqual(['City Guide', 'Ski Guide']);
     expect(withGuide.querySelector('.mapr-guide-btn').getAttribute('aria-label')).toBe('Download the Park City City Guide, PDF');
     expect(withGuide.querySelector('.mapr-guide-line').textContent).toBe(LINE);
     expect(without.querySelector('.mapr-guide-btn')).toBeNull();
