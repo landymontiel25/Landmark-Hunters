@@ -174,6 +174,30 @@ describe('openNowFilter', () => {
     expect(r.reply).toBe(`Versailles Restaurant is open right now. ${CANT_SEE_WAITS}`);
   });
 
+  it('drops a bullet item with its detail lines (regression)', async () => {
+    const { lookup } = fakeLookup({ 'Versailles Restaurant': OPEN('Versailles Restaurant'), 'Capital Grille': SHUT('Capital Grille') });
+    const r = await openNowFilter({
+      reply: '- Versailles Restaurant: Cuban.\n- Capital Grille: steaks.\n  Open till 11.',
+      stops: [stop('Versailles Restaurant'), stop('Capital Grille')],
+      lookup,
+      ask: 'restaurants open right now',
+    });
+    expect(r.reply).toBe('- Versailles Restaurant: Cuban.');
+    expect(r.reply).not.toMatch(/Open till 11/);
+  });
+
+  it('drops one-word places: emphasized, possessive, or capitalized mid-sentence (regression)', async () => {
+    const { lookup } = fakeLookup({ 'Versailles Restaurant': OPEN('Versailles Restaurant') });
+    const r = await openNowFilter({
+      reply: "Versailles Restaurant is open for Cuban food on Tuesday. **Mandolin** is lovely, and *Kiki* too. Joe's is a classic nearby. You could also try Pubbelly later. Miami's Cuban spots are busy.",
+      stops: [stop('Versailles Restaurant')],
+      lookup,
+      ask: 'restaurants open right now',
+      areas: ['Miami'],
+    });
+    expect(r.reply).toBe("Versailles Restaurant is open for Cuban food on Tuesday. Miami's Cuban spots are busy.");
+  });
+
   it("says it couldn't confirm what's open when the lookups are paused (spend cap)", async () => {
     const lookup = () => ({ error: 'Google lookups are paused for the rest of today.' });
     const r = await openNowFilter({

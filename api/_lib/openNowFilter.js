@@ -79,6 +79,7 @@ const WAIT_CLAIM = /\b(?:no|short|little|zero|minimal|hardly any|barely any)\s+(
 // A count of the picks ("all three are open", "both"), wrong once one goes.
 const COUNT_CLAIM = /\b(?:all|these|those)\s+(?:two|three|four|2|3|4)\b|\bboth\b|\b(?:two|three|four)\s+(?:spots|places|restaurants|options|picks|cafes|bars)\b/i;
 const LIST_ITEM = /^(\s*)(\d+)([.)])\s+/;
+const BULLET = /^\s*[-*\u2022]\s+/;
 
 const LOOKUP_TIMEOUT_MS = 8000;
 function withTimeout(p, ms) {
@@ -119,18 +120,39 @@ const CAP = String.raw`[A-Z][A-Za-z0-9'’.-]*`;
 const JOIN = String.raw`(?:\s+(?:&|on|of|the|de|del|da|di|la|le|el|y|at)\s+|\s+)`;
 const PHRASE = new RegExp(String.raw`${CAP}(?:${JOIN}${CAP})+`, 'g');
 const ALWAYS_OK = ['google maps', 'apple maps', 'google'];
-// Capitalized runs of two or more words ("La Trova", "Stone Crab", "Kiki on
-// the River"): each is taken for a place's name. Lead words are set aside
-// and "X and Y" counts as two.
+// Capitalized words that are no place's name, said alone: days, months,
+// cuisines, and the app's own words.
+const COMMON = new Set([
+  'i', 'i m', 'i ll', 'i d', 'i ve', 'am', 'pm', 'ok', 's', 'style',
+  'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
+  'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december',
+  'google', 'apple', 'maps', 'mapr', 'directions', 'address', 'uber', 'lyft',
+  'cuban', 'italian', 'mexican', 'thai', 'french', 'spanish', 'japanese', 'chinese', 'peruvian', 'greek', 'american',
+]);
+const commonWord = (p) => p.split(' ').every((w) => COMMON.has(w) || LEAD_WORDS.has(w));
+// A place's name in the words:
+// - capitalized runs of two or more words ("La Trova", "Stone Crab", "Kiki
+//   on the River"), lead words set aside, "X and Y" as two;
+// - a word in **bold**, *italics* or _underscores_ ("**Mandolin**");
+// - a capitalized possessive ("Joe's");
+// - a capitalized word that isn't the sentence's first.
+// Days, months, cuisines and the app's own words aren't places.
 export function placePhrases(text) {
   const out = [];
-  for (const m of String(text || '').replace(/\{\{[^}]*\}\}/g, ' ').matchAll(PHRASE)) {
-    for (const part of m[0].split(/\s+and\s+/)) {
-      const words = norm(part).split(' ').filter(Boolean);
-      while (words.length && LEAD_WORDS.has(words[0])) words.shift();
-      if (words.length) out.push(words.join(' '));
-    }
-  }
+  const add = (raw) => {
+    const words = norm(raw).split(' ').filter(Boolean);
+    while (words.length && LEAD_WORDS.has(words[0])) words.shift();
+    const p = words.join(' ');
+    if (p && !commonWord(p)) out.push(p);
+  };
+  const t = String(text || '').replace(/\{\{[^}]*\}\}/g, ' ');
+  for (const m of t.matchAll(PHRASE)) for (const part of m[0].split(/\s+and\s+/)) add(part);
+  for (const m of t.matchAll(/\*\*([^*]+)\*\*|(?<![*\w])\*([^*\s][^*]*)\*(?![*\w])|(?<!\w)_([^_]+)_(?!\w)/g)) add(m[1] || m[2] || m[3]);
+  for (const m of t.matchAll(/\b[A-Z][\w'’-]*['’]s\b/g)) add(m[0]);
+  // Past the sentence's first word (after any list mark or quote).
+  const body = t.replace(/^\s*(?:\d+[.)]|[-*•])\s+/, '');
+  const first = /[A-Za-z]/.exec(body);
+  for (const m of body.matchAll(/\b[A-Z][\w'’-]*/g)) if (first && m.index > first.index) add(m[0]);
   return out;
 }
 
@@ -208,18 +230,20 @@ export async function openNowFilter({ reply = '', stops = [], lookups = [], look
   const asked = ` ${norm(ask)} `;
   // A name in the words that's part of a kept card's name, an area, or
   // something the traveler said themselves; anything else is another place.
-  const covered = (p) => keptNorms.some((k) => ` ${k} `.includes(` ${p} `)) || keptKeys.includes(p) || okAreas.includes(p) || asked.includes(` ${p} `);
+  const coveredName = (p) => keptNorms.some((k) => ` ${k} `.includes(` ${p} `)) || keptKeys.includes(p) || okAreas.some((a) => ` ${a} `.includes(` ${p} `)) || asked.includes(` ${p} `);
+  // "Miami's Cuban": every word fine on its own is fine together.
+  const covered = (p) => coveredName(p) || p.split(' ').every((w) => w === 's' || COMMON.has(w) || coveredName(w));
   const droppedNs = list.map((_, i) => i + 1).filter((n) => !keptFrom.includes(n));
   const badToken = (s) => [...s.matchAll(/\{\{(?:address|place):(\d+)\}\}/g)].some((m) => droppedNs.includes(Number(m[1])));
   const keepSentence = (s) =>
     !(dropKeys.length && mentions(s, dropKeys)) && !badToken(s) && !WAIT_CLAIM.test(s) && !(dropped.length && COUNT_CLAIM.test(s)) && placePhrases(s).every(covered);
 
-  // Lines, with a numbered item and the detail lines under it (indented,
-  // up to the next item or a blank line) kept or dropped as one block.
+  // Lines, with a numbered or bulleted item and the detail lines under it
+  // (up to the next item or a blank line) kept or dropped as one block.
   const blocks = [];
   for (const line of String(reply || '').split('\n')) {
     const last = blocks[blocks.length - 1];
-    if (LIST_ITEM.test(line)) blocks.push({ item: true, lines: [line] });
+    if (LIST_ITEM.test(line) || BULLET.test(line)) blocks.push({ item: true, lines: [line] });
     else if (last?.item && line.trim()) last.lines.push(line);
     else blocks.push({ item: false, lines: [line] });
   }
@@ -229,7 +253,7 @@ export async function openNowFilter({ reply = '', stops = [], lookups = [], look
     if (b.item) {
       // Each line is read on its own, so one line's words don't run into the next.
       if (!b.lines.every((l) => sentences(l).every(keepSentence))) continue;
-      n += 1;
+      if (LIST_ITEM.test(b.lines[0])) n += 1;
       lines.push(b.lines[0].replace(LIST_ITEM, `$1${n}$3 `), ...b.lines.slice(1));
       continue;
     }

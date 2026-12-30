@@ -315,7 +315,7 @@ export const asksHours = (text) =>
 const NOW_WORDS = /\b(?:open (?:right )?now|right now|currently open|open at the moment|still open|no[- ]wait|short (?:wait|line)|without (?:a |the |any )?(?:wait|line)|without waiting)\b/i;
 const LIST_WORDS = /\b(?:restaurants?|food|eat|eats|eating|lunch|dinner|breakfast|brunch|caf[eé]s?|coffee|bars?|pubs?|diners?)\b/i;
 // "I'm stuffed with food right now": food, but not wanting any.
-const NOT_HUNGRY = /\b(?:stuffed|full|already ate|just ate|ate already|not hungry|done eating)\b/i;
+const NOT_HUNGRY = /\b(?:i'?m|i am|we'?re|we are|so|too|already)\s+(?:full|stuffed)\b|\b(?:already ate|just ate|ate already|not hungry|done eating)\b/i;
 // "Is the museum / Joe's / it open right now?": one place, by name.
 const ONE_PLACE = /^\s*(?:is|isn'?t|was|are)\s+(?!there\b|any\b|anything\b|anywhere\b|something\b|somewhere\b|some\b)/i;
 export const asksOpenNowList = (text) => {
