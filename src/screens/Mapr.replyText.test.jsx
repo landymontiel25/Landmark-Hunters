@@ -14,12 +14,22 @@ import MaprReplyText from '../components/MaprReplyText';
 import { COMPARE_SERVER_REPLY, COMPARE_STOPS, SKI_SERVER_REPLY, SKI_STOPS } from '../../api/_lib/maprFormat.fixtures.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-// A web place's spot is looked up when its sheet opens; here it can't be.
-vi.mock('../lib/placeLookup', () => ({ lookupPlace: async () => { throw new Error('No match'); } }));
+// A web place's spot is looked up when its sheet opens: no match unless a
+// test sets one.
+const spot = vi.hoisted(() => ({ next: null, queries: [] }));
+vi.mock('../lib/placeLookup', () => ({
+  lookupPlace: async (q) => {
+    spot.queries.push(q);
+    if (!spot.next) throw new Error('No match');
+    return spot.next;
+  },
+}));
 
 let container;
 let root;
 afterEach(() => {
+  spot.next = null;
+  spot.queries.length = 0;
   act(() => root?.unmount());
   container?.remove();
   document.body.innerHTML = '';
@@ -129,13 +139,25 @@ describe('MaprReplyText', () => {
     expect(document.querySelector('.mapr-place-sheet').textContent).toContain("I couldn't pin this spot on our map. Google Maps will still find it.");
   });
 
-  it('a place with no card offers Google Maps by name and area, and no map it can\'t place', async () => {
+  it("a place with no card is looked up on tap and shows on the Landmark Hunters map (PR #1139 review)", async () => {
+    spot.next = { lat: 40.6779, lng: -111.5801, address: 'Canyons Village', placeId: 'ChIJhmp' };
+    const el = await show(SKI_SERVER_REPLY, SKI_STOPS);
+    await click(el.querySelectorAll('ol > li')[1].querySelector('.chat-place-link'));
+    expect(spot.queries).toEqual(['High Meadow Park, Canyons Village, Park City']);
+    // Google Maps opens the exact place the lookup found.
+    expect(sheetButton('Open in Google Maps').getAttribute('href')).toBe('https://www.google.com/maps/search/?api=1&query=High+Meadow+Park&query_place_id=ChIJhmp');
+    await click(sheetButton('Show on Landmark Hunters map'));
+    expect(JSON.parse(document.querySelector('[data-testid="map-tab"]').textContent)).toEqual({
+      focusPlace: { lat: 40.6779, lng: -111.5801, name: 'High Meadow Park', id: null, region: null },
+    });
+  });
+
+  it("a place with no card that can't be found says so in the first person and still offers Google Maps", async () => {
     const el = await show(SKI_SERVER_REPLY, SKI_STOPS);
     await click(el.querySelectorAll('ol > li')[1].querySelector('.chat-place-link'));
     expect(new URL(sheetButton('Open in Google Maps').getAttribute('href')).searchParams.get('query')).toBe('High Meadow Park, Canyons Village, Park City');
     expect(sheetButton('Show on Landmark Hunters map')).toBeUndefined();
-    expect(sheetButton('Open its page')).toBeUndefined();
-    expect(document.querySelector('.mapr-place-sheet').textContent).not.toContain("couldn't pin");
+    expect(document.querySelector('.mapr-place-sheet').textContent).toContain("I couldn't pin this spot on our map. Google Maps will still find it.");
   });
 
   it('a place with no card that is a catalog place also shows on the Landmark Hunters map', async () => {

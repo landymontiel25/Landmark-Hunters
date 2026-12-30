@@ -11,53 +11,73 @@ const MARK = /^(#{1,4}\s+|\d{1,2}[.)]\s+|[-*\u2022]\s+)/;
 // character and not whitespace, so a sentence splitter leaves them alone.
 const SENT = '\uE000';
 const tag = (i) => SENT + String.fromCharCode(0xe100 + i);
-const TAG = /\uE000([\uE100-\uEFFF])/g;
 
 // Runs a sentence-by-sentence pass (the fact guard, dropping an unbacked
-// place's sentences) over a reply with lines, keeping the lines. Each line
-// goes in as its own sentence (a period added when it had none, taken off
-// after) with its list marker held aside, so a dropped sentence drops just
-// its line and the markers can't be misread as sentences ("1."). Text the
-// pass adds at the end (the guard's checked route line) gets its own line.
-// A reply with no line breaks goes straight through.
+// place's sentences) over a reply with lines, keeping the lines. Every
+// sentence goes in behind its own marker sentence (a tag and a period, which
+// no pass touches: it has no words, numbers or names), and each line's list
+// marker is held aside so "1." is never read as a sentence. After the pass,
+// the text between two markers is that sentence; one the pass dropped is
+// empty. A line whose first sentence was dropped goes whole (owner review,
+// PR #1139: "1. Joe's Pizza, open late. Try the omakase." never leaves "Try
+// the omakase." under the item above), so nothing moves between lines.
+// Text the pass adds at the end (the guard's checked route line) gets its
+// own line. A reply with no line breaks goes straight through.
+const sentencesIn = (t) => t.split(/(?<=[.!?])\s+/).filter((x) => x.trim());
 export function throughLines(text, fn) {
   const str = String(text || '');
   if (!str.includes('\n')) return fn(str);
   const lines = str.split('\n').map((l) => l.trim()).filter(Boolean);
-  if (lines.length > 0xe00) return fn(str);
   const marks = [];
   const dotted = [];
-  const body = lines.map((line, i) => {
+  const meta = []; // per sentence: { line, first }
+  const parts = [];
+  lines.forEach((line, i) => {
     const m = MARK.exec(line);
     marks.push(m ? m[1].trim() : '');
     let rest = m ? line.slice(m[0].length) : line;
     dotted.push(!/[.!?]$/.test(rest));
     if (dotted[i]) rest += '.';
-    return `${i ? `${tag(i)} ` : ''}${rest}`;
+    sentencesIn(rest).forEach((sentence, j) => {
+      parts.push(`${tag(meta.length)}. ${sentence}`);
+      meta.push({ line: i, first: j === 0 });
+    });
   });
-  const out = String(fn(`${body.join(' ')} ${tag(lines.length)}`) || '');
-  // Back to lines: each piece after a marker is that line's text.
-  const pieces = [];
+  if (meta.length >= 0xe00) return fn(str);
+  const END = meta.length;
+  const out = String(fn(`${parts.join(' ')} ${tag(END)}.`) || '');
+  // Back to sentences: each piece after a marker is that sentence.
+  const said = new Map();
+  let lead = '';
+  let at = null;
   let last = 0;
-  let idx = 0;
-  for (const m of out.matchAll(TAG)) {
-    pieces.push({ i: idx, text: out.slice(last, m.index) });
-    idx = m[1].charCodeAt(0) - 0xe100;
+  const TAGGED = /\uE000([\uE100-\uEFFF])\.?/g;
+  for (const m of out.matchAll(TAGGED)) {
+    const piece = out.slice(last, m.index).trim();
+    if (at == null) lead = piece;
+    else said.set(at, piece);
+    at = m[1].charCodeAt(0) - 0xe100;
     last = m.index + m[0].length;
   }
-  pieces.push({ i: idx, text: out.slice(last) });
-  const result = [];
-  for (const { i, text: t } of pieces) {
-    let s = t.trim();
-    if (!s) continue;
-    if (i >= lines.length) {
-      result.push(s);
-      continue;
-    }
+  if (at != null) said.set(at, out.slice(last).trim());
+  else lead = out.trim();
+  const dropped = new Set(meta.filter((x, k) => x.first && !said.get(k)).map((x) => x.line));
+  const byLine = lines.map(() => []);
+  meta.forEach((x, k) => {
+    const t = said.get(k);
+    if (t && !dropped.has(x.line)) byLine[x.line].push(t);
+  });
+  const result = lead ? [lead] : [];
+  byLine.forEach((ss, i) => {
+    let s = ss.join(' ').trim();
+    if (!s) return;
     if (dotted[i]) s = s.replace(/\.$/, '');
     result.push(marks[i] ? `${marks[i]} ${s}` : s);
-  }
-  return result.join('\n');
+  });
+  const added = said.get(END);
+  if (added) result.push(added);
+  // A dropped item leaves no gap in the numbering.
+  return dropped.size ? serializeBlocks(parseReplyBlocks(result.join('\n'))) : result.join('\n');
 }
 
 // A comparison whose sections don't line up (different bullet counts, or
@@ -83,19 +103,30 @@ function stopIn(item, stops) {
   return best;
 }
 
+// A suggested time at the start of an item ("10:00 AM ", "9 a.m., ").
+const LEAD_TIME = /^(\d{1,2}:\d{2}(?:\s*[ap]\.?m\.?)?|\d{1,2}\s*[ap]\.?m\.?)(?![\w])[\s,:-]*/i;
+// "Your location to <place>: ..." (REPLY STYLE's distance line).
+const DISTANCE_LINE = /^your location to (.+?):\s/i;
+const sameStop = (a, b) => {
+  const x = normName(a);
+  const y = normName(b);
+  return !!x && !!y && (x === y || ` ${x} `.includes(` ${y} `) || ` ${y} `.includes(` ${x} `));
+};
+const fmtMin = (m) => (m >= 60 ? `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`);
+
 // Plan my day (owner, 2026-12-29): the stops and the reply's numbered list
 // follow best_order's order from the traveler's location. `order` is
 // best_order's list of names. The cards are put in that order (with the
 // reply's {{address:N}} tokens moved along), and so is the numbered list
 // when each of its items names one stop. Anything unmatched keeps its
-// place after the ordered ones.
-export function orderPlan(reply, stops = [], order = []) {
+// place after the ordered ones. A suggested time stays with its position
+// (the first item keeps the first time), not with the stop it was next to.
+// The "Your location to X" line must name the new first stop: it is
+// rewritten from best_order's own first leg (`firstLeg`, from the
+// traveler's location) or dropped, never left naming another stop.
+export function orderPlan(reply, stops = [], order = [], { firstLeg = null, distance = null } = {}) {
   const rank = (st) => {
-    const n = normName(st?.name || '');
-    const i = order.findIndex((o) => {
-      const on = normName(o);
-      return on && n && (on === n || ` ${on} `.includes(` ${n} `) || ` ${n} `.includes(` ${on} `));
-    });
+    const i = order.findIndex((o) => sameStop(o, st?.name || ''));
     return i < 0 ? Infinity : i;
   };
   const moved = stops.map((st, i) => ({ st, i, r: rank(st) })).sort((a, b) => a.r - b.r || a.i - b.i);
@@ -107,14 +138,40 @@ export function orderPlan(reply, stops = [], order = []) {
   });
   const blocks = parseReplyBlocks(text);
   const list = blocks.find((b) => b.type === 'ol' && b.items.length >= 2);
+  let changed = false;
+  let first = null;
   if (list) {
-    const at = list.items.map((item) => stopIn(item, newStops));
+    const at = list.items.map((item) => stopIn(item.replace(LEAD_TIME, ''), newStops));
     if (at.every((x) => x >= 0) && new Set(at).size === at.length) {
-      list.items = list.items.map((item, k) => ({ item, s: at[k] })).sort((a, b) => a.s - b.s).map((x) => x.item);
-      text = serializeBlocks(blocks);
+      const times = list.items.map((item) => (LEAD_TIME.exec(item) || [''])[0]);
+      const bodies = list.items.map((item) => item.replace(LEAD_TIME, ''));
+      const sorted = bodies.map((body, k) => ({ body, s: at[k] })).sort((a, b) => a.s - b.s);
+      const items = sorted.map((x, k) => `${times[k]}${x.body}`);
+      changed = items.some((t, k) => t !== list.items[k]);
+      list.items = items;
+      first = newStops[sorted[0].s]?.name || null;
     }
   }
+  first = first || (order.length ? newStops[0]?.name : null);
+  // The distance line names the first stop, or goes.
+  const lineAt = first ? blocks.findIndex((b) => b.type === 'p' && DISTANCE_LINE.test(b.text)) : -1;
+  if (lineAt >= 0 && !sameStop(DISTANCE_LINE.exec(blocks[lineAt].text)[1], first)) {
+    const leg = firstLeg && sameStop(firstLeg.to?.name || '', first) && Number.isFinite(firstLeg.minutes) ? firstLeg : null;
+    const far = leg ? (distance ? distance(leg) : `${leg.miles} mi`) : null;
+    if (leg && far) blocks[lineAt] = { type: 'p', text: `Your location to ${first}: ${far}, about ${fmtMin(leg.minutes)} ${leg.mode === 'driving' || !leg.mode ? 'driving' : leg.mode}.` };
+    else blocks.splice(lineAt, 1);
+    changed = true;
+  }
+  if (changed) text = serializeBlocks(blocks);
   return { reply: text, stops: newStops };
+}
+
+// best_order's first leg when it starts from the traveler's location (its
+// first leg ends at the first stop), else null.
+export function firstLegOf(toolResults = []) {
+  const hit = toolResults.filter((t) => t?.tool === 'best_order' && Array.isArray(t.out?.order) && t.out.order.length >= 2).at(-1);
+  const leg = hit?.out?.legs?.[0];
+  return leg && sameStop(leg.to?.name || '', hit.out.order[0]) ? leg : null;
 }
 
 // best_order's latest order this reply, or null.
@@ -177,4 +234,15 @@ export function wrapPlaceq(text, named = [], { stops = [], catalog = [] } = {}) 
       return out;
     })
     .join('\n');
+}
+
+// A reply cut to `max` characters, never mid-line: with lines, it ends at
+// the last whole line that fits (a list never ships half an item); one long
+// line is cut as before, and the sentence cap trims it.
+export function cutToLines(text, max = 1500) {
+  const str = String(text || '');
+  if (str.length <= max) return str;
+  const cut = str.slice(0, max);
+  const nl = cut.lastIndexOf('\n');
+  return nl > 0 ? cut.slice(0, nl).trimEnd() : cut;
 }

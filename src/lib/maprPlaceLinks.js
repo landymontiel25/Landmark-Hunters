@@ -6,13 +6,15 @@ import { getLandmark } from '../data/regions';
 
 const num = (v) => (v === null || v === undefined || v === '' ? NaN : Number(v));
 
-// {{placeq:...}}'s place, shaped like a card's stop for MaprPlaceLink.
+// {{placeq:...}}'s place, shaped like a card's stop for MaprPlaceLink: a
+// catalog place with its page and coordinates, else a name and area that
+// the sheet looks up on tap (like a web stop) to show on our map.
 export function placeqStop(body) {
   const [name = '', area = '', ref = ''] = String(body || '').split('|').map((s) => s.trim());
   const [region, id] = ref.split('/');
   const lm = region && id ? getLandmark(region, id) : null;
   if (lm) return { region, id, name: lm.name, lat: lm.lat, lng: lm.lng, place: area };
-  return name ? { external: true, name, place: area, noLookup: true } : null;
+  return name ? { external: true, name, place: area } : null;
 }
 
 // Google Maps' search link for one place. With a Google place id it opens

@@ -25,7 +25,7 @@ import { isClosedForSeason } from '../src/lib/closedPlace.js';
 const TRAVEL_MODE_IDS = ['walk', 'car', 'bus', 'bike', 'boat', 'plane'];
 import { noDashes, noCiteTags } from './_lib/maprVoice.js';
 import { MAPR_REPLY_STYLE } from './_lib/maprReplyStyle.js';
-import { bestOrderOf, logComparisonShape, orderPlan, throughLines, unwrapPlaceq, wrapPlaceq } from './_lib/maprFormat.js';
+import { bestOrderOf, cutToLines, firstLegOf, logComparisonShape, orderPlan, throughLines, unwrapPlaceq, wrapPlaceq } from './_lib/maprFormat.js';
 import { isStructured, parseReplyBlocks, serializeBlocks } from '../src/lib/maprReplyFormat.js';
 import { loadTasteMemory, tasteMemoryText, saveTasteSnapshot } from './_lib/tasteMemory.js';
 import { adminDb } from './_lib/firebaseAdmin.js';
@@ -1598,7 +1598,7 @@ async function handler(req, res) {
     // "Can I rate here?": show the catalog landmark they are standing at as a
     // stop, whose card carries the I'd go / Not sure / Not for me buttons.
     // A list keeps its lines through the guard (api/_lib/maprFormat.js).
-    const shortReply = throughLines(conciseReply((typeof parsed.reply === 'string' ? parsed.reply : '').slice(0, 1500), lastText), (t) => guardReply(t, evidence).reply);
+    const shortReply = throughLines(conciseReply(cutToLines(typeof parsed.reply === 'string' ? parsed.reply : '', 1500), lastText), (t) => guardReply(t, evidence).reply);
     // None of the model's stops survived but the directions card was added:
     // its address token means that card.
     const tokenNs = new Set([...shortReply.matchAll(/\{\{address:(\d+)\}\}/g)].map((m) => m[1]));
@@ -1637,7 +1637,7 @@ async function handler(req, res) {
     // best_order's order from where they are, whatever order the model wrote.
     const planOrder = PLANNING_ASK.test(lastText) && stops.length >= 2 ? bestOrderOf(toolResults) : null;
     if (planOrder) {
-      const planned = orderPlan(replyText, stops, planOrder);
+      const planned = orderPlan(replyText, stops, planOrder, { firstLeg: firstLegOf(toolResults), distance: (leg) => formatDistance(leg.km * 1000, units) });
       replyText = planned.reply;
       stops.splice(0, stops.length, ...planned.stops);
     }

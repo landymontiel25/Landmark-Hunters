@@ -683,4 +683,32 @@ describe('plan my trip for me opens Plan Your Trip', () => {
     expect(lastBody().messages.at(-1).content).toBe('Plan a trip for me. In Hope Town.');
     expect(container.querySelector('.planner-stub')).toBeNull();
   });
+
+  it('a longer ask that mentions planning a trip goes to Mapr (PR #1139 review)', async () => {
+    await setValue("help me plan my trip to Park City in March, what's the snow like?");
+    await submit();
+    expect(h.fetchJson).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('.planner-stub')).toBeNull();
+  });
+
+  it('an edited Plan Your Trip message goes to Mapr, never back to the planner (PR #1139 review)', async () => {
+    await setValue('hello');
+    await submit();
+    await click('\u{1F9ED} Plan Your Trip');
+    await act(async () => container.querySelector('.planner-stub').dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(h.fetchJson).toHaveBeenCalledTimes(2);
+    // Edit the planner's message down to just its first sentence and resend.
+    const edits = [...container.querySelectorAll('.chatlab-edit-btn')];
+    await act(async () => edits.at(-1).dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    const box = container.querySelector('.chatlab-msg textarea');
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+    await act(async () => {
+      setter.call(box, 'Plan a trip for me.');
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await click('Save & resend');
+    expect(h.fetchJson).toHaveBeenCalledTimes(3);
+    expect(lastBody().messages.at(-1).content).toBe('Plan a trip for me.');
+    expect(container.textContent).not.toContain('Opening Plan Your Trip for you.');
+  });
 });

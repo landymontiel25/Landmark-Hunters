@@ -174,4 +174,14 @@ describe('Mapr reply layout through the whole chat handler', () => {
     expect(r.stops.map((st) => st.id)).toEqual(['hope-town-harbour']);
     expect(r.reply).toBe('After lunch:\n- {{place:1}}, boats\n- {{placeq:Some Beach Bar|Hope Town}}, drinks');
   });
+
+  it('a reply over 1,500 characters is cut at a whole item, never mid-item, even on "tell me more" (PR #1139 review)', async () => {
+    const items = Array.from({ length: 8 }, (_, i) => `${i + 1}. Tip ${i}: ${'detail '.repeat(30).trim()} end${i}`);
+    replies = [say(['Here is more:', ...items].join('\n'))];
+    const r = await ask('tell me more about Hope Town', { regionIds: ['abacos'] });
+    const lines = r.reply.split('\n');
+    expect(lines[0]).toBe('Here is more:');
+    expect(lines.length).toBeGreaterThan(2);
+    lines.slice(1).forEach((l, i) => expect(l).toMatch(new RegExp(`^${i + 1}\\. Tip ${i}: (detail )+end${i}$`)));
+  });
 });

@@ -656,7 +656,7 @@ export default function Mapr() {
     // the messages it just replaced.
     const startingMessages = historyOverride ?? messages;
     const base = retry && startingMessages.at(-1)?.error ? startingMessages.slice(0, -1) : startingMessages;
-    const history = retry ? base : [...base, { role: 'user', text, requestFor, ...(image ? { image } : {}) }];
+    const history = retry ? base : [...base, { role: 'user', text, requestFor, ...(image ? { image } : {}), ...(planner ? { fromPlanner: true } : {}) }];
     setMessages(history);
     // Only a typed message empties the composer; a quick reply or planner
     // message leaves whatever you'd started typing alone.
@@ -928,6 +928,9 @@ export default function Mapr() {
     const truncated = messages.slice(0, idx);
     send(null, trimmed, {
       historyOverride: truncated,
+      // An edited Plan Your Trip message is still the planner's: it goes to
+      // Mapr, never back to the planner.
+      planner: !!messages[idx]?.fromPlanner,
       beforeSend: () => {
         setMessagesFor(activeChat.id, truncated);
         setEditingIndex(null);

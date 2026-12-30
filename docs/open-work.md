@@ -28,7 +28,14 @@ the PR that finishes it.
   places) and wraps it back at the end only for apps with `placeLinks`,
   adding `|<region/id>` when exactly one catalog place in the chat's cities
   has that exact name. The app links it to Google Maps (name, area), and to
-  the Landmark Hunters map only for a catalog place.
+  the Landmark Hunters map (a catalog place directly, any other place
+  after the same on-tap lookup web stops use, with the "couldn't pin" note
+  when it fails). Review fixes: a list item whose first sentence a pass
+  drops goes whole; a long reply is cut at a whole line; plan-my-day times
+  stay with their position and the "Your location to" line is rewritten
+  from best_order's first leg or dropped; noDashes keeps line breaks; "plan
+  my trip" only takes over a message that is just that command, and an
+  edited Plan Your Trip message still goes to Mapr.
 - **App:** `src/components/MaprReplyText.jsx` renders real `<ol>`/`<ul>`/
   headings (plain replies unchanged). A place name is a button that opens a
   glass sheet: Show on Landmark Hunters map (Map tab with

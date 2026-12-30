@@ -45,3 +45,6 @@ npm-debug.log*
 
 # OSM import working files (raw Overpass/Wikidata/Commons replies)
 scripts/osm-import/data/
+
+# Vitest reporter output
+.vitest/

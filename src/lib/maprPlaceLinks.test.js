@@ -39,9 +39,9 @@ describe('placeqStop ({{placeq:name|area|region/id}})', () => {
     expect(placeqStop('Hope Town Harbour|Hope Town|abacos/hope-town-harbour')).toMatchObject({ region: 'abacos', id: 'hope-town-harbour', name: 'Hope Town Harbour', place: 'Hope Town' });
     expect(Number.isFinite(placeqStop('Hope Town Harbour|Hope Town|abacos/hope-town-harbour').lat)).toBe(true);
   });
-  it('anything else is a name and area, never looked up', () => {
-    expect(placeqStop('High Meadow Park|Park City')).toEqual({ external: true, name: 'High Meadow Park', place: 'Park City', noLookup: true });
-    expect(placeqStop('Nope|X|nowhere/none')).toEqual({ external: true, name: 'Nope', place: 'X', noLookup: true });
+  it('anything else is a name and area, looked up when tapped', () => {
+    expect(placeqStop('High Meadow Park|Park City')).toEqual({ external: true, name: 'High Meadow Park', place: 'Park City' });
+    expect(placeqStop('Nope|X|nowhere/none')).toEqual({ external: true, name: 'Nope', place: 'X' });
     expect(placeqStop('')).toBeNull();
   });
 });
