@@ -62,7 +62,7 @@ by its title: a whole ski word (ski, skis, skiing, skier, skiers, so
 |---|---|---|
 | type `ski`, or a ski word in the title | Skier on a slope, Leon Christopher | `public/guides/covers/ski-slope.webp` |
 | type `city` or "city guide" in the title, Park City | View on Main Street in Park City Utah, Saalebaer | `park-city-main-street.webp` |
-| the same, any other city | Golden city skyline, chuttersnap | `city-skyline.webp` |
+| the same, any other city | Street bokeh (a city street at night, out of focus, so no one city), Clem Onojeghuo | `city-street-lights.webp` |
 | everything else, and every Global/World guide that isn't ski | Top view of a compass on a map, Himesh Kumar Behera | `travel-compass.webp` |
 
 All four are CC0 1.0 files on Wikimedia Commons (license checked on each

@@ -39,13 +39,13 @@ export const GUIDE_COVERS = {
   },
   // Any other city's city guide.
   city: {
-    src: '/guides/covers/city-skyline.webp',
-    alt: 'A city skyline at golden hour',
+    src: '/guides/covers/city-street-lights.webp',
+    alt: 'People walking down a city street at night, its lights softly out of focus',
     credit: {
-      author: 'chuttersnap',
+      author: 'Clem Onojeghuo',
       ...CC0,
-      pageUrl: 'https://commons.wikimedia.org/wiki/File:Golden_city_skyline_(Unsplash).jpg',
-      title: 'Golden city skyline',
+      pageUrl: 'https://commons.wikimedia.org/wiki/File:Street_bokeh_(Unsplash).jpg',
+      title: 'Street bokeh',
     },
   },
   // Everything else: Global/World guides and other downloadables.
@@ -64,8 +64,8 @@ export const GUIDE_COVERS = {
 // The cover for a guide ({ title, type? }, src/data/cityGuides.js and
 // src/lib/liveCityGuides.js) in a city (its region id, or 'global-world').
 // The guide's type decides first: 'ski' gets the skier, 'city' the city
-// picture (Park City's Main Street in Park City, the skyline anywhere
-// else). Only a guide with no type, or type 'other', goes by its title:
+// picture (Park City's Main Street in Park City, the night street lights
+// anywhere else). Only a guide with no type, or type 'other', goes by its title:
 // the word ski, skis, skiing, skier or skiers gets the skier ("Skiathos"
 // doesn't), then "city guide" gets the city picture. Everything else,
 // including every Global/World guide that isn't about skiing, gets the

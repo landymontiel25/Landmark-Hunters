@@ -11,7 +11,7 @@ describe('guideCoverFor', () => {
     expect(guideCoverFor({ title: 'Winter Guide', type: 'city' }, 'park-city')).toBe(GUIDE_COVERS['park-city-city']);
   });
 
-  it("another city's city guide gets the skyline", () => {
+  it("another city's city guide gets the city street lights", () => {
     expect(guideCoverFor({ title: 'Miami City Guide' }, 'miami')).toBe(GUIDE_COVERS.city);
     expect(guideCoverFor({ title: 'Miami', type: 'city' }, 'miami')).toBe(GUIDE_COVERS.city);
   });
