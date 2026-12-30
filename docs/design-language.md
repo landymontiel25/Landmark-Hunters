@@ -372,20 +372,25 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   the global 0.01ms rule on purpose, like the icon swap).
 - **App open logo slam (owner exception, 2026-12-30):** the owner asked
   for the logo to arrive when the app opens. `src/components/LaunchIntro.jsx`
-  (CSS in `LaunchIntro.css`) covers the screen in the page color (white,
-  black in dark mode, `--nl-bg`) above everything (z-index 10200) while the
-  app renders underneath it. The cover is up from the first frame, but the
+  (CSS in `LaunchIntro.css`) covers the screen above everything (z-index
+  10200) while the app renders underneath it. Its colors follow the phone's
+  light or dark setting, not the app's theme choice (owner, 2026-12-30):
+  white (#ffffff) with black (#000000) words in light, black with white
+  words under `prefers-color-scheme: dark`, on their own values
+  (`--li-bg`, `--li-text`), not `--nl-*`. The cover is up from the first frame, but the
   timeline waits until the logo has loaded and decoded (preloaded in
   `index.html`), at most 250 ms, then plays anyway, so the words never show
-  without the mark. The gold pin mark (`/logo.png`, 96 px tall)
-  falls from just above the top edge to the middle (380 ms, ease-in, like
+  without the mark. The gold pin mark (`/logo.png`, 134 px tall, `--li-mark`;
+  40% bigger than the first 96 px, owner 2026-12-30) falls from just above the top edge to the middle (380 ms, ease-in, like
   gravity) and lands hard: it squashes flat from its bottom edge
   (scale 1.18 x 0.8) and springs back to round with a little give
   (damping 0.5, response 0.32, sampled into `linear()`, at most 640 ms; the
   other place with give besides the first itinerary celebration). Then
   "Landmark Hunters" (Inter 800, 32 / 38, -0.02em, the text color, no gold)
   fades up 8 px under it from 560 ms (damping 1, response 0.4, at most
-  560 ms). It holds, and the cover fades out from 1,500 ms in 250 ms, so the
+  560 ms). The mark's center sits on the screen's center line: the stack is
+  moved down by (16 px gap + 38 px name line) / 2 = 27 px, which holds at
+  any mark size. It holds, and the cover fades out from 1,500 ms in 250 ms, so the
   app is there by 1.75 s; the fading cover takes no taps. A tap anywhere
   skips: every piece jumps to its end state and the cover fades out in
   200 ms. The skip is on the click, not touch-down, and the click stops at
@@ -396,7 +401,8 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   a remount never replays it, and a crash just shows the app. It is
   `role="img"` named "Landmark Hunters", takes no focus and traps nothing.
   The native iOS launch screen before the web view is unchanged. The Test
-  tab's Animation lab plays the same component. Reduced motion: no fall and
+  tab's Animation lab plays the same component with no overrides, so the
+  preview matches app open exactly. Reduced motion: no fall and
   no squash, the end state fades in over 150 ms, holds, and fades out over
   150 ms, gone by 1 s (it overrides the global 0.01ms rule on purpose, like
   the icon swap).

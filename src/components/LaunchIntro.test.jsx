@@ -207,6 +207,40 @@ describe('LaunchIntro', () => {
     expect(media).toContain('animation-duration: 150ms !important');
     expect(css).toContain('pointer-events: none');
   });
+
+  it('the mark is 134px (96px plus 40%) and the stage offset comes from the name, not a fixed number', () => {
+    const css = readFileSync('src/components/LaunchIntro.css', 'utf8');
+    expect(css).toContain('--li-mark: 134px;');
+    expect(css).toMatch(/\.li-mark \{[^}]*height: var\(--li-mark\);/);
+    expect(css).toContain('transform: translateY(calc((var(--li-gap) + var(--li-line)) / 2));');
+    expect(css).not.toContain('height: 96px');
+  });
+
+  it('follows the phone\'s light or dark setting, not the app theme: white and black in light, black and white in dark', () => {
+    const css = readFileSync('src/components/LaunchIntro.css', 'utf8');
+    const base = css.slice(css.indexOf('.li {'), css.indexOf('}', css.indexOf('.li {')));
+    expect(base).toContain('--li-bg: #ffffff;');
+    expect(base).toContain('--li-text: #000000;');
+    expect(base).toContain('background: var(--li-bg);');
+    expect(base).toContain('color: var(--li-text);');
+    expect(css).not.toContain('var(--nl-');
+    const dark = css.slice(css.indexOf('@media (prefers-color-scheme: dark)'));
+    expect(css.indexOf('@media (prefers-color-scheme: dark)')).toBeGreaterThan(-1);
+    expect(dark.slice(0, dark.indexOf('}'))).toContain('--li-bg: #000000;');
+    expect(dark.slice(0, dark.indexOf('}'))).toContain('--li-text: #ffffff;');
+    // The name is a <p>: theme.css's bare `p { color }` follows the app's
+    // theme, so .li-name has to set the system text color itself.
+    const name = css.slice(css.indexOf('.li-name {'), css.indexOf('}', css.indexOf('.li-name {')));
+    expect(name).toContain('color: var(--li-text);');
+  });
+
+  it('the Test tab preview plays the same component with no overrides, so it matches app open', () => {
+    const src = readFileSync('src/screens/AnimationLab.jsx', 'utf8');
+    const uses = [...src.matchAll(/<LaunchIntro\b([\s\S]*?)\/>/g)].map((m) => m[1].trim());
+    expect(uses).toHaveLength(1);
+    expect(uses[0]).toMatch(/\bonDone=/);
+    expect(uses[0]).not.toMatch(/\b(style|className)=/);
+  });
 });
 
 describe('LaunchIntroHost', () => {

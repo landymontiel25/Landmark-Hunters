@@ -16,6 +16,21 @@ the PR that finishes it.
 - **Left to do:** check the cards on an iPhone in light and dark mode (two
   cards side by side on wide screens, one per row with larger text), and
   that VoiceOver reads "Download the Park City City Guide, PDF".
+## App open logo 40% bigger, system colors (2026-12-30, NOT verified on a phone)
+
+- **What:** the opening animation's mark is 134 px tall (was 96, owner
+  asked for 40% bigger; `--li-mark` in `src/components/LaunchIntro.css`),
+  and the cover now follows the phone's light or dark setting instead of
+  the app's theme choice: white with black words in light, black with white
+  words in dark (`--li-bg`, `--li-text`, `prefers-color-scheme: dark`). The
+  stage offset is now (gap + name line) / 2 = 27 px (was a fixed 24 px), so
+  the mark's center is on the screen's center line. The Test tab's
+  Animation preview renders the same component with no overrides.
+- **Left to do:** check on an iPhone in both system modes, including with
+  the app's theme set opposite to the phone, and on a small screen
+  (320 x 568); `public/logo.png` is 240 px tall, a little under 2x for
+  134 px, so check it looks sharp.
+
 ## App open logo slam (2026-12-30, NOT verified on a phone)
 
 - **What:** on every cold launch the Landmark Hunters mark falls from the

@@ -14,3 +14,15 @@ describe('review comments', () => {
     expect(css.slice(at, css.indexOf('}', at))).toMatch(/overflow-wrap:\s*anywhere/);
   });
 });
+
+describe('Test tab lab headers', () => {
+  it('wrap, so a long nowrap tag drops below the title instead of widening the page', () => {
+    // The Animation lab's tag made the page 401px wide on a 390px phone,
+    // so the phone zoomed out and the preview played smaller than app open.
+    const at = css.indexOf('.lab-controls-head {');
+    expect(at).toBeGreaterThan(-1);
+    const rule = css.slice(at, css.indexOf('}', at));
+    expect(rule).toMatch(/flex-wrap:\s*wrap/);
+    expect(rule).toMatch(/gap:\s*4px 8px/);
+  });
+});

@@ -6414,9 +6414,13 @@ html[data-theme='dark'] .map-fullscreen .leaflet-control-attribution {
 
 .lab-controls-head {
   display: flex;
+  /* Wraps (2026-12-30): a .tag is nowrap, so a long one (the Animation
+     lab's) made the page 401px wide on a 390px phone and it zoomed out.
+     Now the tag drops below the title instead. */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 4px 8px;
 }
 
 .lab-steps,
