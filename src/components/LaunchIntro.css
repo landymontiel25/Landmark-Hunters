@@ -5,11 +5,17 @@
    choice (owner, 2026-12-30): white with black words in light, black with
    white words in dark. Transform and opacity only, CSS
    keyframes, no motion library. Every piece's resting style is its end
-   state, so a skip (data-skipped: animation none) or the global Reduce
-   Motion rule (theme.css: 0.01ms) lands on it at once.
+   state, so the global Reduce Motion rule (theme.css: 0.01ms) lands on it
+   at once.
    Timeline: the mark falls 0 to 380 ms (ease-in, like gravity), squashes
    on landing and springs back 380 to about 1,000 ms, the words fade up
-   560 to about 1,100 ms, and the cover fades out 1,500 to 1,750 ms. */
+   560 to about 1,100 ms. The exit (owner, 2026-12-30): at 1,500 ms the
+   mark shoots back up off the top edge and the name drops off the bottom
+   (380 ms, ease-in, the fall in reverse) while the cover stays opaque,
+   then the cover fades 1,880 to 2,060 ms (data-fading, set by the JS on
+   both exits' animationend; onDone on li-out's). A tap
+   (data-skipped) freezes every piece where it is and plays the same exit
+   in 220 ms, then a 120 ms fade. */
 
 .li {
   position: fixed;
@@ -47,13 +53,15 @@
   }
 }
 
-/* Fading out: the app below takes taps at once. */
-.li[data-phase='out'] {
+/* The cover fades once the pieces are gone: the app below takes taps at
+   once. Until then it stays opaque and still catches taps, so none land on
+   an app nobody can see yet. */
+.li[data-fading] {
   pointer-events: none;
-  animation: li-out 250ms var(--li-ease-out) both;
+  animation: li-out 180ms var(--li-ease-out) both;
 }
-.li[data-phase='out'][data-skipped] {
-  animation-duration: 200ms;
+.li[data-fading][data-skipped] {
+  animation-duration: 120ms;
 }
 
 .li-stage {
@@ -71,6 +79,27 @@
    speeds up all the way down and lands hard. */
 .li-drop {
   animation: li-fall 380ms cubic-bezier(0.55, 0, 1, 0.45) both;
+}
+
+/* The exit: the mark shoots straight back up off the top edge and the name
+   drops straight down off the bottom, both ease-in (speeding up as they
+   go, the fall in reverse). On wrappers of their own, so the fall, squash
+   and words keyframes inside them are never touched. */
+.li-exit-up,
+.li-exit-down {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.li[data-phase='out'] .li-exit-up {
+  animation: li-shoot-up 380ms cubic-bezier(0.55, 0, 1, 0.45) both;
+}
+.li[data-phase='out'] .li-exit-down {
+  animation: li-shoot-down 380ms cubic-bezier(0.55, 0, 1, 0.45) both;
+}
+.li[data-phase='out'][data-skipped] .li-exit-up,
+.li[data-phase='out'][data-skipped] .li-exit-down {
+  animation-duration: 220ms;
 }
 
 /* The landing: squashed flat against the floor, then a spring back to
@@ -113,11 +142,13 @@
   animation-play-state: paused;
 }
 
-/* A tap: everything jumps to its end state. */
+/* A tap: every piece freezes where it is (mid-fall, mid-squash, half
+   faded up), and the exit carries it off from there, so nothing snaps to
+   the middle first. */
 .li[data-skipped] .li-drop,
 .li[data-skipped] .li-mark,
 .li[data-skipped] .li-name {
-  animation: none;
+  animation-play-state: paused;
 }
 
 @keyframes li-fall {
@@ -149,6 +180,26 @@
   }
 }
 
+/* Just past each edge: the mark (its wrapper's 100%) starts on the center
+   line, the name's wrapper (gap + line) starts just below it. */
+@keyframes li-shoot-up {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateY(calc(-50vh - 100%));
+  }
+}
+
+@keyframes li-shoot-down {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateY(calc(50vh + 100%));
+  }
+}
+
 @keyframes li-out {
   from {
     opacity: 1;
@@ -168,26 +219,31 @@
 }
 
 /* Reduce Motion (data-calm from prefersReducedMotion(), and the media
-   query for when that read misses): no fall and no squash, the end state
-   fades in over 150 ms and fades out over 150 ms. The cover itself is
+   query for when that read misses): no fall, no squash and no shooting
+   off on the way out, the end state fades in over 150 ms and the cover
+   fades out over 150 ms. The cover itself is
    there from the first frame. The !important beats the global 0.01ms rule
    (theme.css) on purpose, like the icon swap's crossfade and the first
    itinerary celebration. */
 .li[data-calm] .li-drop,
 .li[data-calm] .li-mark,
-.li[data-calm] .li-name {
+.li[data-calm] .li-name,
+.li[data-calm] .li-exit-up,
+.li[data-calm] .li-exit-down {
   animation: none;
 }
 .li[data-calm] .li-stage {
   animation: li-fade 150ms ease-out both;
 }
-.li[data-calm][data-phase='out'] {
+.li[data-calm][data-fading] {
   animation-duration: 150ms;
 }
 @media (prefers-reduced-motion: reduce) {
   .li .li-drop,
   .li .li-mark,
-  .li .li-name {
+  .li .li-name,
+  .li .li-exit-up,
+  .li .li-exit-down {
     animation: none !important;
   }
   .li .li-stage {
@@ -195,7 +251,7 @@
     animation-duration: 150ms !important;
     animation-timing-function: ease-out !important;
   }
-  .li[data-phase='out'] {
+  .li[data-fading] {
     animation-name: li-out !important;
     animation-duration: 150ms !important;
     animation-timing-function: ease-out !important;

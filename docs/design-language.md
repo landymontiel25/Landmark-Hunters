@@ -391,10 +391,21 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   fades up 8 px under it from 560 ms (damping 1, response 0.4, at most
   560 ms). The mark's center sits on the screen's center line: the stack is
   moved down by (16 px gap + 38 px name line) / 2 = 27 px, which holds at
-  any mark size. It holds, and the cover fades out from 1,500 ms in 250 ms, so the
-  app is there by 1.75 s; the fading cover takes no taps. A tap anywhere
-  skips: every piece jumps to its end state and the cover fades out in
-  200 ms. The skip is on the click, not touch-down, and the click stops at
+  any mark size. It holds, and at 1,500 ms it leaves the way it came (owner,
+  2026-12-30): the mark shoots straight back up off the top edge
+  (translateY to -50vh - 100%) while the name drops straight down off the
+  bottom (translateY to 50vh + 100%), both 380 ms ease-in
+  (`cubic-bezier(0.55, 0, 1, 0.45)`, the fall in reverse), on wrappers of
+  their own (`.li-exit-up`, `.li-exit-down`) so the slam keyframes are
+  never touched. The cover stays opaque and keeps catching taps while they
+  go, then fades in 180 ms (1,880 to 2,060 ms, `data-fading`), so the app
+  is there by about 2.06 s; the fading cover takes no taps. The fade
+  starts on both exits' `animationend`, and the cover is removed on the
+  fade's, not on timers: on a busy cold launch the CSS runs late and timers
+  pulled the cover mid-exit with no fade. Each wait has a fallback 250 ms
+  past its nominal length (`END_GRACE_MS`) so it can never hang. A tap anywhere
+  skips: every piece freezes where it is (no snap to the middle), the same
+  exit plays in 220 ms, and the cover fades in 120 ms. The skip is on the click, not touch-down, and the click stops at
   the cover: skipping on touch-down dropped the cover's taps before the
   finger lifted, so iOS delivered the click to the app underneath. CSS keyframes, transform and opacity only. Once per cold launch
   (a module flag, `src/lib/launchIntro.js`, mounted by `LaunchIntroHost.jsx`
@@ -403,9 +414,9 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   `role="img"` named "Landmark Hunters", takes no focus and traps nothing.
   The native iOS launch screen before the web view is unchanged. The Test
   tab's Animation lab plays the same component with no overrides, so the
-  preview matches app open exactly. Reduced motion: no fall and
-  no squash, the end state fades in over 150 ms, holds, and fades out over
-  150 ms, gone by 1 s (it overrides the global 0.01ms rule on purpose, like
+  preview matches app open exactly. Reduced motion: no fall,
+  no squash and no shooting off, the end state fades in over 150 ms, holds,
+  and the cover fades out over 150 ms, gone by 1 s (it overrides the global 0.01ms rule on purpose, like
   the icon swap).
 - **Tab switch:** instant, as on iOS. Each tab keeps its own screen, scroll
   and stack.
