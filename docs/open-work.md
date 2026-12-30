@@ -37,9 +37,10 @@ the PR that finishes it.
 - **Left to do:** check on a phone that a no-wait ask at dinner time shows
   only open places, that a late-night ask with everything closed says so
   plainly with no cards, and how long the extra lookups add to a reply.
-  Known gap: a one-word place name in the words with no card ("Mandolin is
-  nice too.") next to open cards isn't caught; how often the AI does that
-  is worth watching.
+  One-word names count too when bold or italic, possessive ("Joe's") or
+  capitalized mid-sentence. Known gap: a plain one-word name as a
+  sentence's first word ("Mandolin is nice too.") next to open cards isn't
+  caught; how often the AI does that is worth watching.
   "Restaurants open now" also matches asksHours, which forces place_hours
   on the first round before the AI has picked places; worth checking
   whether that should skip list asks.
