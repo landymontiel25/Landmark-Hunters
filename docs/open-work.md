@@ -3,6 +3,43 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Mapr reply formatting: lists, place links, emoji, comparisons, plan my day, plan my trip (2026-12-29, NOT verified on a phone)
+
+- **What:** Mapr chat replies now come as lines the app renders: a numbered
+  list or bullets for several options, a numbered itinerary in best_order's
+  order from your location for plan my day, a "## heading" per thing in a
+  comparison with matching bullets and "Good to know" extras last, and one
+  fitting emoji per list item (ski runs: green circle, blue square, black
+  diamond, double black). Prompt rules in `api/_lib/maprReplyStyle.js`
+  (appended to INSTRUCTIONS) and the Park City ski rule. Line shapes shared
+  by server and app in `src/lib/maprReplyFormat.js`.
+- **Server:** `conciseReply` keeps lists and headings (8 items a list,
+  1,400 characters, whole items); the fact guard and the unbacked-place
+  pass run line by line (`throughLines`, `api/_lib/maprFormat.js`) so a
+  list keeps its lines; `linkPlaceNames` links each place once per line
+  (every list item and heading), and a long name also by its short form
+  ("Canyons Village" for "Canyons Village at Park City Mountain", shown as
+  the full name). A planning ask with 2+ stops puts the cards and the
+  numbered list in best_order's order (`orderPlan`). A comparison whose
+  sections don't match is logged (`[mapr] comparison sections differ`),
+  never blocked. New action `open_planner`.
+- **App:** `src/components/MaprReplyText.jsx` renders real `<ol>`/`<ul>`/
+  headings (plain replies unchanged). A place name is a button that opens a
+  glass sheet: Show on Landmark Hunters map (Map tab with
+  `state.focusPlace`, centered at zoom 17 with its named pin), Open in
+  Google Maps (`google.com/maps/search/?api=1`, place id when known, else
+  lat,lng), and its page or source. "plan my trip for me" (typed, from Mapr
+  home, or Mapr's open_planner action) opens Plan Your Trip with the line
+  "Opening Plan Your Trip for you." and no AI call; Plan Your Trip's own
+  "Plan a trip for me. ..." message still goes to Mapr.
+- **Left to do:** check on a phone, light and dark: a list reply and a
+  comparison in the bubble, a place name tap (sheet, Google Maps opens the
+  right place, the Map tab centers with the pin), "plan my trip for me"
+  scrolling to Plan Your Trip, and a real plan-my-day reply in best_order
+  order. Watch the logs for `comparison sections differ` to see how often
+  the model breaks the shape. Cards still cap at 4, so a list of places is
+  told to stay at 4.
+
 ## Major airports in every region (2026-12-26, NOT verified on a phone)
 
 - **What:** 21 major airports added as landmarks (src/data/landmarks.airports.js,

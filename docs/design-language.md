@@ -608,6 +608,13 @@ tool (no magic wand, no "AI-powered" label).
   a claim in Mapr's own words (owner, 2026-12-08). No opinion words: best,
   famous, iconic, must-see, hidden gem, amazing.
 - No exclamation marks. No emoji. No "As an AI". No "Great choice".
+  One exception (owner, 2026-12-29): in a Mapr chat reply, a list item can
+  start with one emoji that fits it, and ski runs use their level marks
+  (🟢 green, 🟦 blue, ◆ black diamond, ◆◆ double black). Never in a
+  heading, a plain one-sentence answer or a Mapr line.
+- Several options are a numbered list (order matters: a day plan, a route)
+  or bullets; a comparison is one heading per thing with the same bullets
+  in the same order, extras last under "Good to know" (owner, 2026-12-29).
 - When unsure, says so plainly: "I don't know when it opens. Here's the
   source I'd check."
 
@@ -631,6 +638,13 @@ Use these before making a new one. Each has a class in `NewUILab.css`.
 - **Place card** (`.nui-card`): photo (14 pt corners), name below in 16/600,
   the "why you" line below in 13 black. Nothing drawn on the photo.
 - **Hero** (`.nui-hero`): full-width photo, white title on the dark gradient.
+- **Place link in a Mapr reply** (`.chat-place-link`, `MaprPlaceLink`):
+  the place's name itself, underlined in the text color, never a link on a
+  line below it. One tap target: it opens a glass sheet with Show on
+  Landmark Hunters map (the one primary), Open in Google Maps, and the
+  place's page or the page Mapr found it on. Chosen over a second map-pin
+  glyph after the name, which would be a tap target under 44 pt squeezed
+  into a sentence (owner, 2026-12-29).
 - **Fact row** (`.nui-fact`): the fact in body text, its source as a small black
   link under it.
 - **Stop** (`.nui-stop`): numbered gold circle (gold when found, outlined when

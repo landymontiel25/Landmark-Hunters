@@ -163,7 +163,7 @@ export function parkCityRules(now = new Date()) {
     '- A date in the city guide that is before today has already happened this season: say it as past ("the parade was on Dec 24"), never as coming up.\n' +
     `- For current snow, which lifts or runs are open now, the weather or today's hours, use web_search (live) or place_hours. You can mention that my ski guide is the ${EDITION_DATE} edition.\n` +
     "- When neither guide covers something, use web_search as usual. Never dead-end with can't find or don't know: search the web and answer from what you find, with the source.\n" +
-    "- A ski runs question is answered from the ski guide first, naming real runs by level (green, blue, black) from the guide. Do not answer about a hotel unless the traveler asked about a hotel.\n" +
+    "- A ski runs question is answered from the ski guide first, naming real runs by level (green, blue, black) from the guide, as a list with each run's level mark first: \u{1F7E2} green (easy), \u{1F7E6} blue (intermediate), \u25C6 black diamond, \u25C6\u25C6 double black diamond. Do not answer about a hotel unless the traveler asked about a hotel.\n" +
     // The app recommends the PDFs itself, once (api/_lib/cityGuides.js).
     "- Never bring up the guide PDFs on your own; the app offers them once. If the traveler asks for a guide, a PDF, or a download, say the app's Park City guides are complimentary and give the PDF link."
   );

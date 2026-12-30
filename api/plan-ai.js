@@ -24,6 +24,9 @@ import { isClosedForSeason } from '../src/lib/closedPlace.js';
 
 const TRAVEL_MODE_IDS = ['walk', 'car', 'bus', 'bike', 'boat', 'plane'];
 import { noDashes, noCiteTags } from './_lib/maprVoice.js';
+import { MAPR_REPLY_STYLE } from './_lib/maprReplyStyle.js';
+import { bestOrderOf, logComparisonShape, orderPlan, throughLines } from './_lib/maprFormat.js';
+import { isStructured, parseReplyBlocks, serializeBlocks } from '../src/lib/maprReplyFormat.js';
 import { loadTasteMemory, tasteMemoryText, saveTasteSnapshot } from './_lib/tasteMemory.js';
 import { adminDb } from './_lib/firebaseAdmin.js';
 import { claimGuideLine, GUIDE_CAP, guideCityOf, guideField, guideListsFor, shownListOf, withGuideLine, withoutGuideLines } from './_lib/cityGuides.js';
@@ -48,7 +51,7 @@ const INSTRUCTIONS =
   `anything before -- their own rating history and saved interests. A traveler is chatting with you about what they ` +
   `want to do. Reply to their latest message given the conversation so far.\n\n` +
   `Rules:\n` +
-  `- LENGTH MATCHES THE QUESTION (owner, 2026-11-24: never padded, never dumbed down). A quick question (a fact, yes or no, when, how far, a detail of one place, small talk) gets 1-2 short sentences, about 30 words. A recommendation or a plan (where to eat, what to do, plan my afternoon) gets the picks, each with one short, specific why tied to their taste or to what they asked ("you loved Nippers' pizza"), in 3-5 sentences, about 90 words at most. Plain text either way: no bold, bullets, numbered lists, headings or emoji. Give the best answer, not every tip. No throat-clearing, no restating their question, no menu of offers at the end (at most one short follow-up question), no caveats nobody asked for. Accurate and specific always: real names, real reasons, nothing invented. Go longer only when they ask for it ("tell me more", "explain", "give me details", a genuinely multi-part question).\n` +
+  `- LENGTH MATCHES THE QUESTION (owner, 2026-11-24: never padded, never dumbed down). A quick question (a fact, yes or no, when, how far, a detail of one place, small talk) gets 1-2 short sentences, about 30 words. A recommendation or a plan (where to eat, what to do, plan my afternoon) gets the picks, each with one short, specific why tied to their taste or to what they asked ("you loved Nippers' pizza"), in 3-5 sentences, about 90 words at most. Lay it out the REPLY STYLE way below: plain sentences for one thing, a numbered or bulleted list for several options (a list or a day plan can run past 90 words, one short line per item), no bold. Give the best answer, not every tip. No throat-clearing, no restating their question, no menu of offers at the end (at most one short follow-up question), no caveats nobody asked for. Accurate and specific always: real names, real reasons, nothing invented. Go longer only when they ask for it ("tell me more", "explain", "give me details", a genuinely multi-part question).\n` +
   `- If a TRAVELER PROFILE is given below, you actually know this person -- use it to personalize suggestions ` +
   `(same trait/category reasoning as Mapr Picks: weigh what they said in their own words and the reasons behind a ` +
   `rating over the bare category, and never suggest a specific kind of place -- a zoo, a cemetery, a private club, ` +
@@ -108,7 +111,7 @@ const INSTRUCTIONS =
   `they score negative just because it fits the time.\n` +
   `- If CURRENT LOCATION is given below, that's where the traveler is right now (from their phone's GPS). Use it for ` +
   `"near me", "nearby", "around here", "close by" and for any ask with no city -- search near that town, prefer places a ` +
-  `short trip away. Don't write how far each stop is (each card shows its own real distance). Never ask which city they're in when you have it. If ` +
+  `short trip away. Don't write how far each stop is (each card shows its own real distance); the one exception is REPLY STYLE's single distance line from a lookup. Never ask which city they're in when you have it. If ` +
   `location is marked unavailable and they ask for something nearby, ask which city or neighborhood they're in.\n` +
   `- If they ask you to add/make/create a landmark for where they physically are right now ("make a landmark for where I ` +
   `am", "add this place", "create a landmark here"), use the create_landmark_here action (see JSON shape below) -- never ` +
@@ -156,7 +159,9 @@ const INSTRUCTIONS =
   `  {"type": "create_itinerary", "name": "<name>", "city": "<region id from the catalog, e.g. miami>", "group": <true for a group itinerary, else false>}\n` +
   `  {"type": "rename_itinerary", "itinerary": "<ref>", "name": "<new name>"}\n` +
   `  {"type": "create_landmark_here", "nameOverride": "<only if they named the specific place themselves, else omit>"}\n` +
-  `  {"type": "add_member", "itinerary": "<ref>", "username": "<their username, no @>"}`;
+  `  {"type": "add_member", "itinerary": "<ref>", "username": "<their username, no @>"}\n` +
+  `  {"type": "open_planner"} (see PLAN MY TRIP FOR ME below)\n\n` +
+  MAPR_REPLY_STYLE;
 
 // Per-token pricing (USD per token, i.e. price-per-MTok / 1e6) for both
 // Mapr models, plus $10/1,000 web searches -- the running cost estimate the
@@ -363,12 +368,32 @@ export const ONLY_THAT_PLACE = (place) =>
 // landmark, which always comes back as its card.
 export const ASKS_FOR_LANDMARK = /\b(?:show me|open|pull up|bring up|find me|take me to|landmark|which place|what place|link to|card for)\b/i;
 
-// The first mention of each card's place in the reply, as {{place:N}}.
+// The first mention of each card's place in a line, as {{place:N}}.
 // Longest names first, so "Hope Town Harbour" wins over "Hope Town"; never
 // inside another token, a word, or twice.
+// A reply with lines (a list, a comparison) links each name once per line,
+// so every list item and heading has its place's link (owner, 2026-12-29).
 export function linkPlaceNames(reply, stops = []) {
+  const str = String(reply || '');
+  if (str.includes('\n')) return str.split('\n').map((line) => linkPlaceNamesInLine(line, stops)).join('\n');
+  return linkPlaceNamesInLine(str, stops);
+}
+// "Canyons Village" for "Canyons Village at Park City Mountain": the part of
+// a long name before " at ", " in ", ", " or " (", when it is two words or
+// more and no other card has it. It shows as the card's full name.
+function shortNameOf(name) {
+  const m = /^(.+?)(?:\s+(?:at|in|on)\s+|,\s+|\s+\()/.exec(name);
+  return m && m[1].trim().split(/\s+/).length >= 2 ? m[1].trim() : null;
+}
+function linkPlaceNamesInLine(reply, stops) {
   let out = String(reply || '');
-  const order = stops.map((st, i) => ({ name: String(st?.name || '').trim(), n: i + 1 })).filter((x) => x.name.length >= 3).sort((a, b) => b.name.length - a.name.length);
+  const full = stops.map((st, i) => ({ name: String(st?.name || '').trim(), n: i + 1 })).filter((x) => x.name.length >= 3);
+  const shorts = full
+    .map((x) => ({ name: shortNameOf(x.name), n: x.n }))
+    .filter((x) => x.name && !full.some((f) => normName(f.name) === normName(x.name)))
+    .filter((x, _, all) => all.filter((y) => normName(y.name) === normName(x.name)).length === 1);
+  const order = [...full, ...shorts].sort((a, b) => b.name.length - a.name.length);
+  const linked = new Set();
   const blank = (t) => '\u0000'.repeat(t.length);
   // Tokens, and every mention of a longer name already handled, are hidden
   // from the shorter names' search.
@@ -377,11 +402,10 @@ export function linkPlaceNames(reply, stops = []) {
   for (const { name, n } of order) {
     const esc = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const re = new RegExp(`(^|[^\\w\\u0000])(${esc})(?![\\w\\u0000])`, 'gi');
-    let first = true;
     masked = masked.replace(re, (all, pre, hit, at) => {
-      if (first) {
+      if (!linked.has(n)) {
         edits.push({ at: at + pre.length, len: hit.length, n });
-        first = false;
+        linked.add(n);
       }
       return pre + blank(hit);
     });
@@ -520,11 +544,40 @@ function splitSentences(text) {
   }
   return out;
 }
+// A list or a comparison keeps its lines (owner, 2026-12-29), within its
+// own caps: at most 8 items a list, 2 sentences a paragraph (3 for a
+// recommendation or a plan), about 1,400 characters, whole items only.
+const LIST_ITEMS_MAX = 8;
+const LIST_REPLY_MAX = 1400;
+function conciseStructured(blocks, userText) {
+  if (ASKS_FOR_LONGER.test(String(userText))) return serializeBlocks(blocks);
+  const fuller = RECOMMEND_ASK.test(String(userText)) || PLANNING_ASK.test(String(userText));
+  const kept = blocks.map((b) => {
+    if (b.type === 'ol' || b.type === 'ul') return { ...b, items: b.items.slice(0, LIST_ITEMS_MAX) };
+    if (b.type === 'p') return { ...b, text: splitSentences(b.text).slice(0, fuller ? 3 : 2).join(' ') };
+    return b;
+  });
+  // Over the length cap: drop whole items and lines from the end.
+  while (serializeBlocks(kept).length > LIST_REPLY_MAX && kept.length > 1) {
+    const last = kept[kept.length - 1];
+    if ((last.type === 'ol' || last.type === 'ul') && last.items.length > 1) last.items = last.items.slice(0, -1);
+    else kept.pop();
+  }
+  // A heading left with nothing under it goes too.
+  while (kept.length > 1 && kept[kept.length - 1].type === 'h') kept.pop();
+  return serializeBlocks(kept);
+}
+
 export function conciseReply(reply, userText = '') {
-  const plain = String(reply || '')
+  const cleaned = String(reply || '')
+    .replace(/\r\n?/g, '\n')
+    // A whole line in bold is a heading ("**Canyons Village**").
+    .replace(/^[ \t]*\*\*([^*\n]+?):?\*\*:?[ \t]*$/gm, '## $1')
     .replace(/\*\*|__|`/g, '')
-    .replace(/^\s*(?:[-*\u2022]|\d+[.)])\s+/gm, '')
     .trim();
+  const blocks = parseReplyBlocks(cleaned);
+  if (isStructured(blocks)) return conciseStructured(blocks, userText);
+  const plain = cleaned.replace(/^\s*(?:[-*\u2022]|\d+[.)]|#{1,4})\s+/gm, '').trim();
   if (ASKS_FOR_LONGER.test(String(userText))) return plain;
   const sentences = splitSentences(plain);
   // A recommendation or a plan keeps its picks and their whys; a quick
@@ -1376,7 +1429,7 @@ async function handler(req, res) {
     } catch {
       // No places come with it, so no search narration or "Perfect!" either.
       const plain = withoutUnbacked(noCiteTags(unparsedReply(raw)), [], { claimsOk: false }).replace(/^(?:perfect|great|got it|okay|ok)[!.,]\s*/i, '');
-      const guarded = guardReply(conciseReply(noDashes(plain), lastText), evidence).reply;
+      const guarded = throughLines(conciseReply(noDashes(plain), lastText), (t) => guardReply(t, evidence).reply);
       const dated = aboutParkCity && !searchesRun() && !hoursRun() && datedAsCurrent(guarded) ? fixDatedConditions(guarded) : guarded;
       const fallback = linkAddresses(remapAddressTokens(withoutGuideLines(dated, guideLists), []), []);
       const fallbackGuide = fallback ? await guideLineFor(fallback) : null;
@@ -1505,7 +1558,7 @@ async function handler(req, res) {
     // Proposed itinerary actions: whitelisted and trimmed here; the app runs
     // them as the signed-in user (src/lib/maprActions.js), so nothing here
     // can do more than that traveler could by hand.
-    const ACTIONS = ['add_stop', 'remove_stop', 'create_itinerary', 'rename_itinerary', 'add_member', 'create_landmark_here'];
+    const ACTIONS = ['add_stop', 'remove_stop', 'create_itinerary', 'rename_itinerary', 'add_member', 'create_landmark_here', 'open_planner'];
     const actions = (Array.isArray(parsed.actions) ? parsed.actions : [])
       .filter((a) => a && ACTIONS.includes(a.type))
       .slice(0, 6)
@@ -1537,7 +1590,8 @@ async function handler(req, res) {
 
     // "Can I rate here?": show the catalog landmark they are standing at as a
     // stop, whose card carries the I'd go / Not sure / Not for me buttons.
-    const shortReply = guardReply(conciseReply((typeof parsed.reply === 'string' ? parsed.reply : '').slice(0, 1500), lastText), evidence).reply;
+    // A list keeps its lines through the guard (api/_lib/maprFormat.js).
+    const shortReply = throughLines(conciseReply((typeof parsed.reply === 'string' ? parsed.reply : '').slice(0, 1500), lastText), (t) => guardReply(t, evidence).reply);
     // None of the model's stops survived but the directions card was added:
     // its address token means that card.
     const tokenNs = new Set([...shortReply.matchAll(/\{\{address:(\d+)\}\}/g)].map((m) => m[1]));
@@ -1565,13 +1619,23 @@ async function handler(req, res) {
     // search didn't find, no claim of a search that didn't run.
     if (unbacked.length || (!searchesRun() && SAYS_SEARCHED.test(replyText))) {
       // Every place it recommended was unbacked: the rest isn't an answer.
-      const leftover = unbacked.length && !stops.length ? '' : withoutUnbacked(replyText, unbacked, { claimsOk: searchesRun() > 0 });
+      const leftover = unbacked.length && !stops.length ? '' : throughLines(replyText, (t) => withoutUnbacked(t, unbacked, { claimsOk: searchesRun() > 0 }));
       if (!leftover) cannedReply = true;
       replyText = leftover ||
         (searchesRun()
           ? "I searched but didn't find a place I can point you to for that. Want me to look for a different kind of place?"
           : "I couldn't run a search just now, so I won't guess a place. Ask me again in a moment.");
     }
+    // Plan my day (owner, 2026-12-29): the cards and the numbered list in
+    // best_order's order from where they are, whatever order the model wrote.
+    const planOrder = PLANNING_ASK.test(lastText) && stops.length >= 2 ? bestOrderOf(toolResults) : null;
+    if (planOrder) {
+      const planned = orderPlan(replyText, stops, planOrder);
+      replyText = planned.reply;
+      stops.splice(0, stops.length, ...planned.stops);
+    }
+    // A comparison whose sections don't line up is logged (never blocked).
+    logComparisonShape(replyText);
     replyText = linkAddresses(noDashes(replyText), stops);
     // Each place the reply names becomes a link, the way a web answer links
     // its sources: the app shows {{place:N}} as the Nth card's name, opening
