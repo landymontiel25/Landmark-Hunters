@@ -3,6 +3,32 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Account deletion and data export cover every collection (2026-12-31, NOT verified live or on a phone)
+
+- **What:** `api/_lib/ownedData.js` now also wipes and exports
+  `landmark_quiz_scores`, `tip_reports` (the reporter's own),
+  `influence_events` and `photo_bonus_checks`, and lists every other
+  collection in `NOT_OWNED` with the reason it isn't an account's.
+  `ownedData.test.js` fails on a collection in `firestore.rules` (or one
+  the server writes with no rule, or a Storage folder) that is in no
+  list. The wipe also deletes your replies on other people's ratings,
+  your live location in trips you joined, and invites to you. The export
+  reads `users/{uid}` at every depth (private places and their visits,
+  and anything added later; `place_scores` and `open_days` flat), place
+  photo galleries and a `photos` list. The Delete Account dialog says
+  an App Store subscription keeps billing until cancelled, with a link to
+  https://apps.apple.com/account/subscriptions (the MaprStore plugin has
+  no manage-subscriptions call yet).
+- **Decisions owed:** (1) a reporter's `tip_reports` doc now goes with
+  their account; the tip keeps its reportCount, but the owner's review
+  queue loses that report's reason. Say if reports should be kept and
+  scrubbed instead. (2) Reports on a deleted author's tip held for review
+  stay as moderation evidence (as before).
+- **Left to do:** check the dialog on an iPhone in light and dark mode,
+  that the link opens the App Store's subscriptions page, and run a real
+  delete on a throwaway emulator account. No `store_transactions`
+  collection exists today; add it to `ownedData.js` if one is added.
+
 ## Guide cards with topic pictures, no "Download" word (2026-12-30, NOT verified on a phone)
 
 - **What:** each PDF guide under a trip and on the Guides home is now a
