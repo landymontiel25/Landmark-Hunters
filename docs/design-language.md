@@ -126,6 +126,16 @@ No cream, no beige, no warm off-white (owner, 2026-11-09). No blue, green,
 coral or purple in new screens. Map pins and the existing Mapr tab are the
 only places older colors remain.
 
+**Owner exception, green for done (A16, 2026-12-31).** Landy approved green
+for checked-in itinerary stops (the Itinerary and group trips): the
+"Checked in" line with its check under the name, the filled number circle
+and the "Check in again" button. Tokens in `src/styles/new-ui-live.css`:
+`--nl-done` (`#176C3C` light, 6.47:1 on white; `#55C987` dark, 10.09:1 on
+black), `--nl-done-soft` (the button fill) and `--nl-done-ink` (the number
+on the circle). Checked out by `src/styles/nlDoneContrast.test.js`. Done is
+never green alone: the words "Checked in" and the check go with it. Nowhere
+else in new screens.
+
 ### Light (the base)
 
 | Token | Value | Use |

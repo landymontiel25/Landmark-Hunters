@@ -37,6 +37,7 @@ const { default: AchievementCelebration, BUTTONS_SHOWN_MS } = await import('./Ac
 const { default: ItineraryCelebrationHost } = await import('./ItineraryCelebrationHost');
 const { default: ItineraryPointsPop } = await import('./ItineraryPointsPop');
 const { celebrateItinerary, ITINERARY_BONUS_EVENT } = await import('../lib/achievements');
+const { appDownloadUrl } = await import('../lib/appLinks');
 
 let root;
 let host;
@@ -118,6 +119,30 @@ describe('AchievementCelebration', () => {
     await act(() => new Promise((r) => setTimeout(r, BUTTONS_SHOWN_MS + 20)));
     await act(async () => button(el, 'Not now').click());
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('a check-in: Share (gold), Done (white, always), then Download the App under Done', async () => {
+    const onClose = vi.fn();
+    const el = await mount(<AchievementCelebration kind="checkin" place="Vizcaya" getImage={async () => blob} share={SHARE} onClose={onClose} />);
+    const actions = [...el.querySelector('.ach-actions').children];
+    expect(actions.map((n) => n.textContent)).toEqual(['Share', 'Done', 'Download the App']);
+    expect(actions[0].className).toBe('oof-primary');
+    expect(actions[1].className).toBe('oof-secondary');
+    const link = actions[2];
+    expect(link.tagName).toBe('A');
+    expect(link.getAttribute('href')).toBe(appDownloadUrl());
+    expect(link.getAttribute('href')).toMatch(/^https:\/\//);
+    expect(link.getAttribute('rel')).toContain('noopener');
+    // Nothing on the share picture: the preview is only the card image.
+    expect(el.querySelector('.ach-frame').textContent).toBe('');
+    await act(async () => button(el, 'Done').click());
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('an itinerary keeps Not now and has no download link', async () => {
+    const el = await mount(<AchievementCelebration kind="solo" city="Miami" getImage={async () => blob} share={SHARE} />);
+    expect(button(el, 'Not now')).toBeTruthy();
+    expect(el.querySelector('.ach-download')).toBeNull();
   });
 
   it('Reduce Motion: the calm version, no burst', async () => {
