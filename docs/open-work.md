@@ -55,6 +55,14 @@ the PR that finishes it.
   §8 "App open logo slam"). Tap skips. Reduce Motion: a 150 ms fade, no
   fall. The Test tab's new "Animation" bubble (`src/screens/AnimationLab.jsx`)
   plays the same component on demand, with Replay.
+- **Longer, with a breath (2026-12-31, owner, NOT verified on a phone):**
+  the hold is 2 s longer: the exit starts at 3,500 ms (was 1,500), so the
+  app is there by about 4.06 s (was 2.06). Meanwhile the mark takes one
+  slow breath (1 to 1.04 and back, 2.2 s, once). Reduce Motion holds 2 s
+  longer too (fades out at 2,850 ms, was 850), with nothing moving. Tap
+  still skips at once; a return from the background never replays it.
+  Check on a phone that the breath reads as calm, not as a loading pulse,
+  and that 4 s does not feel like a wait (tap to skip).
 - **Still to do:** screenshot it in light and dark mode on a phone and in
   Safari; check the exit (mark up, name down, then the fade; and a tap
   mid-fall, which freezes the pieces and plays the exit fast) on a phone,
