@@ -3,6 +3,11 @@
 // change it.
 export const CONTACT_EMAIL = 'supportlandmarkhunters@gmail.com';
 
+// The public support page (public/support.html, rewritten from /support in
+// vercel.json): contact, account deletion, billing, location and check-ins,
+// and reporting abuse. Works signed out; Help links it.
+export const SUPPORT_URL = 'https://landmarkhunters.com/support';
+
 export const SUPPORT_SUBJECT = 'Landmark Hunters support';
 
 // The footer a support email starts with: app version, platform and the

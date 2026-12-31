@@ -124,7 +124,7 @@ export const HELP_FAQ = [
     q: 'What is a guest account?',
     a: [
       "On the iPhone app you start as a guest, with no account yet. Your check-ins still count, and their points wait until you create an account. They're paid then, on the day of each visit.",
-      "Until then a guest isn't on the leaderboards and can't pick a username, send friend requests, invite or tag friends, or post tips. If you sign up with an email or Google account that's already here, you sign into that account and the guest progress doesn't carry over.",
+      "Until then a guest isn't on the leaderboards and can't pick a username, send friend requests, invite or tag friends, or post tips. If you sign up with an email that already has an account here, you sign into that account and the guest progress doesn't carry over.",
     ],
   },
   {

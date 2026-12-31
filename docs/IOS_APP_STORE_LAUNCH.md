@@ -7,8 +7,14 @@ order. Items marked **OWNER** need a person signed in to an Apple or Firebase
 website or a phone in hand; Claude on the Mac can run the shell and Xcode
 command-line parts and edit files, but cannot click through Apple's websites.
 
+**Updated 2026-12-31 to match the code** (sections 0, 6, 7, 8, 11 and 12).
+The App Review notes to paste are in `docs/app-review-notes.md`; the public
+support page is `public/support.html` (https://landmarkhunters.com/support);
+support replies are in `docs/support-replies.md`; the incident runbook is
+`docs/incident-runbook.md`; backups are in `docs/backup-restore.md`.
+
 Related: `docs/LAUNCH_BACKGROUND_PLAN.md` (the background location and push
-design). `CLAUDE.md` (repo workflow, `APP_HELP` rule). Do not edit push,
+design; background location is off for launch, see 8.3). `CLAUDE.md` (repo workflow, `APP_HELP` rule). Do not edit push,
 Firebase config or APNs files unless the owner says so in that session.
 
 ## 0. Facts about this app (verified in the repo)
@@ -19,15 +25,20 @@ Firebase config or APNs files unless the owner says so in that session.
 | Bundle ID | `com.landmarkhunters.app` (`capacitor.config.json`, Xcode project) |
 | Version / build | `MARKETING_VERSION = 1.0`, `CURRENT_PROJECT_VERSION = 1` |
 | Minimum iOS | 15.0 |
-| Devices | iPhone and iPad (`TARGETED_DEVICE_FAMILY = "1,2"`) |
-| Capacitor | 8.x. Plugins: camera, geolocation, `@capacitor-community/background-geolocation`, `@capacitor-firebase/messaging` |
+| Devices | iPhone only (`TARGETED_DEVICE_FAMILY = 1`, both build configs in `ios/App/App.xcodeproj/project.pbxproj`). No iPad screenshots needed. |
+| Capacitor | 8.x. Plugins: camera, geolocation, filesystem, share, haptics, status bar, text zoom, in-app review, `@capacitor-firebase/authentication`, `@capacitor-firebase/messaging`, `@capacitor-firebase/app-check`; local plugins `MaprStorePlugin.swift` (StoreKit 2), `StoriesSharePlugin.swift`, `SpotlightPlugin.swift`. No background-geolocation plugin. |
 | Package manager for iOS | Swift Package Manager (`ios/App/CapApp-SPM`), not CocoaPods |
 | Web build folder | `dist` (`vite build`), synced into the iOS project |
 | Push entitlement | `aps-environment = development` in `ios/App/App/App.entitlements` |
-| Background modes | `location` and `remote-notification` (`Info.plist`) |
-| Location strings | `NSLocationWhenInUseUsageDescription`, `NSLocationAlwaysAndWhenInUseUsageDescription`, camera, photo library, photo library add |
-| Sign-in | Email + password (with email verification) and Google (`signInWithPopup`). No Sign in with Apple yet. |
-| Account deletion | Exists in Settings (tested). Required by Apple. |
+| Background modes | `remote-notification` only (`Info.plist`). No `location` background mode. |
+| Location strings | `NSLocationWhenInUseUsageDescription`, camera, photo library, photo library add. `NSLocationAlwaysAndWhenInUseUsageDescription` is still in `Info.plist` with the same While Using wording; a separate PR removes it. The app never requests Always (`ALWAYS_LOCATION_ON = false`). |
+| Sign-in | iPhone app: starts as a guest, then email + password. Google sign-in shows on the website only (`GOOGLE_SIGN_IN_AVAILABLE = !Capacitor.isNativePlatform()` in `src/components/SignInForm.jsx`). Sign in with Apple is built and off (`SIGN_IN_WITH_APPLE = false`). Phone verification at sign-up is off (`PHONE_VERIFY_AT_SIGNUP = false`). |
+| Account deletion | Settings > Account > Delete Account (tested, `src/screens/Settings.delete.test.jsx`). Email request path on the support page. Required by Apple. |
+| Support URL | `https://landmarkhunters.com/support` (`public/support.html`, rewritten from `/support` in `vercel.json`). Works signed out. |
+| In-app purchases | Mapr Pro monthly and annual auto-renewing subscriptions (7-day free trial) and a Trip Pass (`src/lib/purchases.js` `PRODUCT_IDS`, `src/components/monetization/PaywallScreen.jsx`). Shown behind the `PAYWALL_ON` switch (added in a separate PR; check its value in `src/lib/featureFlags.js` before submitting). |
+| AI providers | Anthropic (Claude) for Mapr chat, picks, photo checks; Meta Model API (`muse-spark-1.3`) for Mapr chat only when `MAPR_PROVIDER=spark` and `MODEL_API_KEY` are set in Vercel (`api/_lib/aiModels.js`). |
+| Language | English only. No i18n library, no language setting. |
+| Switched off for launch | Quizzes (`QUIZZES_ON = false`, wins over `CITY_TRIVIA_ON = true`), Always location, direct Instagram/Facebook Stories buttons (`STORIES_DIRECT = false`), badge extras (`SHOW_BADGES = false`), check-in radius (`CHECKIN_RADIUS_ON = false` in `src/lib/maprConstants.js`). Full list: Test tab, Planner launch (`src/screens/plannerList.js`). |
 | Privacy policy / terms | In-app screen `src/screens/Legal.jsx`, route `/legal`, public (no sign-in). URL: `https://landmarkhunters.com/#/legal`. Contact: `supportlandmarkhunters@gmail.com` |
 | Firebase iOS config | `GoogleService-Info.plist` is NOT in the repo. It must come from the Firebase console and be added in Xcode (see step 2). |
 | Backend | Vercel (landmarkhunters.com), Firebase project `landmark-hunters-284ab` |
@@ -81,7 +92,7 @@ In Xcode (OWNER clicks):
    the provisioning profile. Red errors here are almost always a wrong team or an
    unaccepted agreement (step 1.3).
 4. Confirm the capabilities **Push Notifications** and **Background Modes**
-   (Remote notifications; Location updates is the contested one, see 8.4) are
+   (Remote notifications only; there is no Location updates mode) are
    present. They are already in `App.entitlements` and `Info.plist`.
 5. **Firebase config file (OWNER).** Firebase console > project settings >
    Your apps. If there is no iOS app, add one with bundle ID
@@ -156,15 +167,17 @@ My Apps > + > New App.
 2. Install **TestFlight** on the iPhone, accept the invite, install the build.
 3. Real-world checklist (the simulator cannot do these):
    - Create a new account, verify email, finish onboarding, rate 10 places.
-   - Allow location "While Using", then the upgrade to "Always" flow.
-   - Check in at a real place (GPS check-in is currently not enforced:
-     `REQUIRE_GPS_CHECKIN=false` in `src/lib/checkinRules.js`).
+   - Allow location "While Using". The app never asks for "Always".
+   - Check in at a real place. `REQUIRE_GPS_CHECKIN = true` but the radius is
+     off (`CHECKIN_RADIUS_ON = false`), so a signed-in check-in works from
+     anywhere and the server verifies it wherever you are.
    - Receive a push notification while the app is closed (a friend request from a
      second account is the easiest trigger).
    - Take a check-in photo; add a photo from the library.
    - Mapr chat, Travel Picks, daily streak (rate 3 landmarks), directions.
    - Settings > delete account on a throwaway account.
-   - Rotate to landscape and open on an iPad if iPad stays enabled (8.5).
+   - If `PAYWALL_ON` is on: the Mapr Pro screen, a sandbox purchase and
+     Restore purchases.
 4. Send findings to the web-session Claude as short bullet points with
    screenshots; it fixes server and web code, the Mac session re-syncs and
    re-uploads.
@@ -174,10 +187,12 @@ My Apps > + > New App.
 App Store Connect > the app > the version page. Required:
 
 - **Screenshots**: 6.9-inch iPhone (1320 x 2868) is required; 6.5-inch is accepted
-  as the fallback size. If iPad is enabled you also need 13-inch iPad screenshots
-  (see 8.5). Take them in TestFlight or the simulator.
+  as the fallback size. iPhone only, so no iPad screenshots. Take them in
+  TestFlight or the simulator. No screenshot or caption may show a quiz,
+  Always location, direct Stories buttons, a contest, hunt mode, a widget or a
+  language picker (all off or not built).
 - **Description, promotional text, keywords (100 characters), support URL,
-  marketing URL** (optional). Support URL can be `https://landmarkhunters.com`.
+  marketing URL** (optional). Support URL: `https://landmarkhunters.com/support`.
 - **Privacy Policy URL**: `https://landmarkhunters.com/#/legal` (public).
 - **Category**: Travel (primary), Lifestyle or Social Networking (secondary).
 - **Age rating questionnaire**: the app has user-generated content (comments,
@@ -186,12 +201,19 @@ App Store Connect > the app > the version page. Required:
 - **App Privacy ("nutrition labels")**: see 8.2.
 - **App Review information**: contact name, phone, email, a **demo account**
   (see 8.6) and notes (see 8.7).
-- **Copyright**, **Content rights**, and the price (free).
+- **Copyright**, **Content rights**, and the price (free, with in-app
+  purchases if `PAYWALL_ON` ships on; the subscriptions must be attached to the
+  version and have their own review screenshot and metadata).
 
 ## 8. App-specific review risks (read before submitting)
 
 ### 8.1 Guideline 4.8: Sign in with Apple
-The app offers Google sign-in. Apple requires an equivalent privacy-preserving
+**Now (2026-12-31):** the iPhone app shows no Google button (`SignInForm.jsx`
+hides it on native), only email and password plus guest start, so no
+third-party login is offered in the app and 4.8 should not apply. If Google
+is ever shown on iPhone, this section applies again.
+
+Original note: the app offered Google sign-in. Apple requires an equivalent privacy-preserving
 login option (usually Sign in with Apple) in an app that offers a third-party
 social login. Email and password sign-up exists, but reviewers commonly still
 ask for it. Recommended: add Sign in with Apple. Work involved: Xcode capability
@@ -208,13 +230,13 @@ reauth before Delete Account. The owner steps (Apple Developer, Firebase
 console) and the switch-on changes are in `docs/open-work.md`, "Sign in with
 Apple".
 
-### 8.2 Privacy policy must match what the app does (needs a fix)
-`src/screens/Legal.jsx` currently says location "is only read while you're using
-the app". The app asks for "Always" and includes a background-geolocation plugin,
-so that sentence is wrong once background features ship. Apple compares the
-policy, the App Privacy labels and the permission strings. Update the policy text
-(web change, the web-session Claude does it) to describe Always location, the
-on-device habit learning, and push tokens, before submitting.
+### 8.2 Privacy policy must match what the app does
+`src/screens/Legal.jsx` says the app reads location only while you're using it.
+That is now true: Always is off and the background plugin is out of the build.
+Apple compares the policy, the App Privacy labels and the permission strings.
+Open item: `Legal.jsx` names Anthropic as the AI provider but not Meta. If
+Mapr chat runs on Meta's Muse Spark in production (`MAPR_PROVIDER=spark`),
+the policy and the App Privacy answers must name Meta too (owner decision).
 App Privacy answers to start from:
 - Contact info: email address, name (account; linked to the user; app functionality).
 - Location: precise location (app functionality; linked; not used for tracking).
@@ -222,30 +244,28 @@ App Privacy answers to start from:
 - User content: reviews, comments, ratings, landmark submissions, AI chat messages.
 - Identifiers: user ID and device push token (app functionality).
 - Usage data: product interaction (stats, streaks, leaderboard).
-- Third parties that receive data: Firebase (Google), Anthropic (AI chat), Vercel
-  (hosting), Google Maps Platform (place lookups). Declare "Data used to track
+- Purchases: purchase history (Mapr Pro, Trip Pass; app functionality) if
+  `PAYWALL_ON` ships on. Apple handles payment details.
+- Third parties that receive data: Firebase (Google), Anthropic (Mapr chat,
+  picks, photo checks), Meta Model API (Mapr chat, only while
+  `MAPR_PROVIDER=spark`), Vercel (hosting), Google Maps Platform (place lookups). Declare "Data used to track
   you": No (there is no advertising).
 
-### 8.3 Always location wording
-`NSLocationAlwaysAndWhenInUseUsageDescription` says Mapr keeps learning "even
-while the app is closed". Apple rejects vague or overreaching reasons. Keep it
-specific: what the user gets (a "rate this place you left" prompt, a heads-up
-near a habit place), and that the routine stays on the phone. The review notes
-must show how to trigger the feature (turn on habit tracking in Settings, visit a
-place). Do not ask for Always on first launch; only after the user understands the benefit.
+### 8.3 Always location: removed for launch
+The app never asks for Always (`ALWAYS_LOCATION_ON = false`, owner
+2026-11-29). The onboarding "Always" step and the Settings "Background
+Location" card are hidden, the background plugin is out of the build, and
+Habit Tracking runs only while the app is open. The leftover
+`NSLocationAlwaysAndWhenInUseUsageDescription` key carries the While Using
+wording and is removed by a separate PR. Bringing Always back needs the plugin,
+the key, a policy update and a new review note (`docs/open-work.md`).
 
-### 8.4 The `location` background mode
-`Info.plist` lists `UIBackgroundModes: location`. Region and visit monitoring do
-not need it. Keeping it invites "why does the app track continuously" questions
-and can lead to rejection if the app does not truly track continuously. Either
-remove it (recommended; `docs/LAUNCH_BACKGROUND_PLAN.md` says so) or be ready to
-justify it. Needs owner approval; a native config change.
+### 8.4 The `location` background mode: removed
+`Info.plist` `UIBackgroundModes` lists only `remote-notification`. Done.
 
-### 8.5 iPad
-`TARGETED_DEVICE_FAMILY = "1,2"` means iPad is supported, so iPad screenshots are
-required and the app must be usable at iPad sizes (the layout is a phone-width
-column). Either set the target to iPhone only (`1`) or test and shoot iPad
-screenshots. iPhone-only is faster for a first release.
+### 8.5 iPad: iPhone only
+`TARGETED_DEVICE_FAMILY = 1` in both build configurations. No iPad
+screenshots. Done.
 
 ### 8.6 Demo account for the reviewer
 The reviewer cannot receive a verification email. Create a **non-admin account
@@ -253,23 +273,23 @@ with a verified email** and enough ratings (10 or more) that Mapr picks show.
 Give its email and password in App Review information. Do not give an admin
 account (admin has the Test tab and stats page).
 
-### 8.7 Review notes (paste and adjust)
-"Landmark Hunters is a travel and landmark discovery app. Sign in with the demo
-account provided. The Map tab shows picks near the user; if the reviewer is not
-at a landmark, use the Landmarks tab to search a city and rate places. Location
-'Always' is optional and only used for 'rate the place you just left' and habit
-suggestions; enable it in Settings > habit tracking. Account deletion is in
-Settings. Reports and blocking are in the friends panel and landmark pages. The
-AI assistant (Mapr) is powered by a third-party model; no content is generated
-for sale or advertising."
+### 8.7 Review notes
+The full notes to paste are in `docs/app-review-notes.md` (updated
+2026-12-31: guest flow, demo login placeholder, While Using location, the
+check-in radius state, Mapr's AI providers, report and block, deletion,
+paywall and restore, support URL). The old draft here mentioned Always
+location, which the app no longer asks for.
 
 ### 8.8 User-generated content (guideline 1.2)
 The app has comments, reviews, photos and friends. Apple requires: a way to
 report offensive content, a way to block abusive users, a published way to
-contact the developer, and terms that forbid objectionable content. Blocking
-exists (`FriendsPanel.jsx`, Settings); verify a **report** action exists on
-reviews/comments/photos and that `Legal.jsx` terms prohibit objectionable content.
-Add what is missing before submitting.
+contact the developer, and terms that forbid objectionable content. In the app
+now: Report and Block under comments on a place's page
+(`src/screens/LandmarkDetail.jsx`, plus Report on a user-added landmark),
+Report and Block on tips (`src/components/tips/TipsSection.jsx`), Block on a
+person's profile (`src/screens/FriendProfile.jsx`), and the Blocked & Reported
+list in Settings (`src/components/SafetyList.jsx`). Contact: the support page
+and `supportlandmarkhunters@gmail.com`.
 
 ### 8.9 Account deletion
 Already in Settings and covered by a test (5.1.1(v)). Mention the path in the
@@ -280,8 +300,13 @@ review notes.
   other third-party marks in a misleading way. Stored Wikimedia photos show
   author and license credits; keep them.
 - Google Maps Platform photos show their required attribution already.
-- Subscriptions or purchases: none. If any are added later, StoreKit and a Paid
-  Applications agreement are needed.
+- Subscriptions and purchases exist: Mapr Pro monthly and annual (auto-renewing,
+  7-day free trial) and a Trip Pass, through StoreKit 2 (`MaprStorePlugin.swift`,
+  `src/lib/purchases.js`). Needed before submitting with `PAYWALL_ON` on: the
+  Paid Applications agreement, tax and banking in App Store Connect, the three
+  products created with these IDs and attached to the version, and the paywall
+  showing price, period, trial terms, Restore purchases, Terms and Privacy links
+  (it does, `PaywallScreen.jsx`).
 - A privacy manifest (`PrivacyInfo.xcprivacy`) is required for apps and for
   third-party SDKs that use "required reason" APIs (UserDefaults, file
   timestamps, etc.). The Firebase and Capacitor packages ship their own. If
@@ -318,16 +343,17 @@ review notes.
 | Build stuck "Processing" over an hour | Check the email from Apple for a rejection; otherwise wait or re-upload with a higher build number |
 | `cap sync` SPM error | Open Xcode once so packages resolve, then rerun |
 | Duplicate build number | Increase `CURRENT_PROJECT_VERSION` |
-| Location prompt never shows Always | iOS only offers the upgrade after a while / second request; test on a real phone, not the simulator |
 
 ## 12. Decisions the owner needs to make (ask in this order)
 
 1. Individual or organization seller name (step 1.4).
-2. Add Sign in with Apple before the first submission? (8.1, recommended yes)
-3. Remove the `location` background mode? (8.4, recommended yes)
-4. iPhone only, or ship iPad too? (8.5, recommended iPhone only for v1)
-5. Add `ITSAppUsesNonExemptEncryption = false`? (5.5, recommended yes)
-6. Update the privacy policy text for Always location (8.2, needed).
+2. Sign in with Apple: not required while the iPhone app shows no Google
+   button (8.1). Turn it on later only with the owner steps in open-work.
+3. Ship with `PAYWALL_ON` on or off for v1 (8.10)?
+4. Add `ITSAppUsesNonExemptEncryption = false`? (5.5, recommended yes)
+5. Is Mapr chat on Meta's Muse Spark in production? If yes, name Meta in the
+   privacy policy and App Privacy answers (8.2).
+6. Supply the demo account for App Review (`docs/app-review-notes.md`).
 
-Claude in the web session can do items 2 to 6 (code and text) once approved, then
-the Mac session syncs and uploads a new build.
+Done since this guide was written: `location` background mode removed (8.4),
+iPhone only (8.5), Always location off (8.3).

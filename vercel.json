@@ -87,6 +87,14 @@
   },
   "rewrites": [
     {
+      "source": "/support",
+      "destination": "/support.html"
+    },
+    {
+      "source": "/support/",
+      "destination": "/support.html"
+    },
+    {
       "source": "/dashboard",
       "destination": "/index.html"
     },
