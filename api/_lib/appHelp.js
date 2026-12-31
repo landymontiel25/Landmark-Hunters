@@ -230,6 +230,7 @@ export const APP_HELP =
   `- Insider Mode: unlocks automatically once Mapr's separate internal confidence about your taste (measured by how well it can guess one of your ratings from your other ratings; it is not the percentage on the Explorer Profile card) reaches 75% — Mapr's chat then leans toward lesser-known, ` +
   `off-the-beaten-path stops instead of the obvious tourist picks. Nothing to turn on manually, it just activates, and there's no badge or toggle ` +
   `for it anywhere -- it's just how the chat behaves once it's confident enough.\n` +
+  `- Mapr chat answers within about 45 seconds (December 31, 2026). While it works, three dots move in its bubble the whole time (a gentle pulse instead of a bounce with Reduce Motion on), and after about 8 seconds a line says "I'm checking the guides and the web…". If it can't finish in time it says so in its own words ("That one took me too long, so I stopped rather than guess. Want me to try again?") with a "Try again" button under it, rather than waiting on forever; if the app hears nothing back within 55 seconds it shows "Try again" too. Your message is never lost.\n` +
   `- Mapr chat plans for the time you're asking about, not the time you're typing: say "Saturday night" or "lunch tomorrow" and it favors ` +
   `nightlife or food for that slot on top of your learned taste; with no time given, it plans for right now.\n` +
   `- Mapr chat can offer a city's own specialty even outside your usual taste -- Rome's architecture and ruins, Paris's art museums, Tokyo's ` +

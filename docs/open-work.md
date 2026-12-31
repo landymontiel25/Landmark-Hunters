@@ -3,6 +3,36 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Mapr chat time budget, typing dots and progress line (2026-12-31, NOT verified live or on a phone)
+
+- **What:** a Park City Banksy question sat on the typing dots and never
+  answered. `api/plan-ai.js` now runs on one ~45 s budget per reply
+  (`api/_lib/maprBudget.js`): each model call gets the time left (first call
+  35 s at most, later ones 30 s), a guard's retry is skipped with under 15 s
+  left, another tool round with under 10 s, and a retry that times out keeps
+  the draft it had. Spark's Claude fallback runs only for a fast failure
+  (4xx, billing, a reply with no content list) with 20 s or more left, never
+  after a Spark timeout; a timeout answers in Mapr's words with a "Try
+  again" quick reply. One `mapr timing ...` log line per reply or timeout
+  (provider, model, each call's ms, total ms; no keys).
+- **Spark search cap:** Spark's web_search now carries `max_uses: 3`
+  (`SPARK_SEARCH_MAX_USES` in `api/_lib/maprSpark.js`, 0 turns it off).
+  Nothing in the repo proves Meta accepts that field: a 400 on a capped
+  request is retried once without it (time allowing), and once that retry
+  works the instance stops sending it. Check the Vercel logs for
+  `retry:spark-no-search-cap` in the reply timing after deploy.
+- **Prompt weight:** published guide text is left out for small talk,
+  distance, travel time and hours questions, and app questions that name no
+  city or place (`guideTextNeeded`). Park City's own guides are unchanged.
+- **App:** the typing dots are `src/components/MaprTyping.jsx`; they keep
+  pulsing with Reduce Motion (theme.css overrides the one-run rule for
+  them) and after 8 s add "I'm checking the guides and the web…". The app
+  now gives up on a Mapr reply at 55 s (was 65 s).
+- **Left to do:** watch the `mapr timing` lines live (how often
+  outcome=timeout shows), confirm Meta's answer to `max_uses`, and check the
+  dots and line on an iPhone in light and dark mode, with and without
+  Reduce Motion, and with VoiceOver.
+
 ## Guide cards with topic pictures, no "Download" word (2026-12-30, NOT verified on a phone)
 
 - **What:** each PDF guide under a trip and on the Guides home is now a
