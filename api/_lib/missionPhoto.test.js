@@ -88,3 +88,18 @@ describe('photo missions', () => {
     expect(missionPhotoPrecheck({ mission, checkins: [visit], photoURL: FLOOR, uid: 'u', landmarkId: 'abaco-beach-resort' })).toBeNull();
   });
 });
+
+// A mission photo is the proof of the mission itself, so a copied one still
+// doesn't pass it, even at a verified visit. It gets its own plain words,
+// never "doesn't do the mission" (owner, 2026-12-31).
+describe('a mission photo already used elsewhere', () => {
+  it('does not pass, says why in plain words, and pays nothing', async () => {
+    const db = setup();
+    const ai = vi.fn(async () => ({ ok: true, reason: 'ok' }));
+    const out = await checkMissionPhoto(db, 'u', 'abacos', 'abaco-beach-resort', MARINA, '2026-12-31', { check: ai, guard: async () => ({ ok: false, reason: 'duplicate-photo' }) });
+    expect(out).toMatchObject({ awarded: 0, reason: 'duplicate-photo', passed: false, why: 'This photo was already used, by another account or at another place.' });
+    expect(ai).not.toHaveBeenCalled();
+    // The verified check-in and its photos are untouched.
+    expect(db.docs.get('checkins/u_abaco-beach-resort')).toEqual(visit);
+  });
+});

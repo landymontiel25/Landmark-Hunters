@@ -8269,3 +8269,26 @@ Left for the owner and later PRs:
   (no value is ever committed). Until then only the owner gets the tab.
 - The PDF dropper PR uses the `testTab` claim in Storage and Firestore
   rules (`request.auth.token.testTab == true`); nothing reads it in rules yet.
+
+## Reused photos never block a verified check-in (2026-12-31)
+
+- **Done.** A check-in photo is mainly a memory; geolocation proves the
+  visit. photoGuard.js guardPhoto takes `verifiedVisit`: at a visit the
+  server already verified, a duplicate hash passes (`{ ok: true, duplicate:
+  true }`), still only for your own photo of the place, still turned down if
+  unreadable. The photo bonus (photoBonus.js) and the community photo bonus
+  pass it, so a duplicate goes to the AI check like any photo; the
+  once-per-place ledger, 5 a day, 3 photos per try and the ai-photo cap are
+  unchanged. The old "already used" why under "doesn't show the place" is
+  gone. Saves never hashed anything (leaderboard.js, landmarkPhotos.js,
+  storage.rules), and a GPS-verified offline check-in never runs the guard.
+- **Kept on purpose:** a duplicate still counts where the photo is the
+  proof: a photo mission (missionPhoto.js, now `reason: 'duplicate-photo'`
+  with its own plain why) and an offline check-in in the photo tier (too far
+  for GPS, radius on): saved with the photo, not verified, `reason:
+  'duplicate-photo'` (syncedNotice says so). CHECKIN_RADIUS_ON stays false,
+  so that tier is unreachable today.
+- Tests: Park City Mountain Village selfie fixture (hash pre-claimed by
+  another uid and place) in photoGuard.test.js, photoBonus.test.js and
+  offline-checkin.duplicate.test.js; two pictures in photoBonus.test.js and
+  src/lib/offlineCheckins.test.js.
