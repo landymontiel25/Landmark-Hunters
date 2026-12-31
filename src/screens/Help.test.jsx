@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { HELP_FAQ } from './helpFaq';
-import { CONTACT_EMAIL, SUPPORT_SUBJECT } from '../lib/support';
+import { CONTACT_EMAIL, SUPPORT_SUBJECT, SUPPORT_URL } from '../lib/support';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -93,6 +93,16 @@ describe('Help screen', () => {
     // The web build's version and commit, from vite.config.js `define`.
     expect(body).toContain(`App version: ${__APP_VERSION__} (${__APP_BUILD__})`);
     expect(body).not.toContain('Account ID');
+  });
+
+  it('links the public support page, opened outside the app', async () => {
+    await renderHelp({ user: null, platform: 'web' });
+    expect(SUPPORT_URL).toBe('https://landmarkhunters.com/support');
+    const a = document.querySelector('[data-testid="help-support-page"]');
+    expect(a.getAttribute('href')).toBe(SUPPORT_URL);
+    expect(a.getAttribute('target')).toBe('_blank');
+    expect(a.getAttribute('rel')).toContain('noopener');
+    expect(a.querySelector('.st-row-title').textContent).toBe('Support page');
   });
 
   it('links Report a Bug and Ask Mapr to their screens', async () => {

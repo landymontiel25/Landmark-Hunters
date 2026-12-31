@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import { goBack } from '../lib/goBack';
 import { useAuth } from '../lib/AuthContext';
-import { CONTACT_EMAIL, supportMailto } from '../lib/support';
+import { CONTACT_EMAIL, SUPPORT_URL, supportMailto } from '../lib/support';
 import { getAppVersion, initialAppVersion, versionWithBuild } from '../lib/appVersion';
 import { SettingsSection, SettingsGroup, LinkRow } from '../components/settings/SettingsList';
 import { HELP_FAQ } from './helpFaq';
@@ -51,6 +51,8 @@ function FaqRow({ item, open, onToggle }) {
 // answers (helpFaq.js), then ways to reach a person or Mapr. Contact support
 // is a mailto to the support inbox with the app version, platform and the
 // account's uid filled in; nothing else personal goes in it.
+// Support page opens the public https://landmarkhunters.com/support
+// (public/support.html) in the browser.
 export default function Help() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -107,6 +109,15 @@ export default function Help() {
             <span className="st-row-text">
               <span className="st-row-title">Contact support</span>
               <span className="st-row-detail">Email the Landmark Hunters team.</span>
+            </span>
+            <span className="st-chevron" aria-hidden="true">
+              {'\u{203A}'}
+            </span>
+          </a>
+          <a className="st-row st-row-tap" href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" data-testid="help-support-page">
+            <span className="st-row-text">
+              <span className="st-row-title">Support page</span>
+              <span className="st-row-detail">Account deletion, billing, location and reporting abuse.</span>
             </span>
             <span className="st-chevron" aria-hidden="true">
               {'\u{203A}'}

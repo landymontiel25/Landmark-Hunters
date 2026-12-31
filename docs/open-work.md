@@ -3,6 +3,40 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Launch docs, support page and promise scrub (2026-12-31, NOT verified live or on a phone)
+
+- **What:** `docs/IOS_APP_STORE_LAUNCH.md` now matches the code: iPhone
+  only (`TARGETED_DEVICE_FAMILY = 1`), no Always location
+  (`ALWAYS_LOCATION_ON = false`, no `location` background mode), Google
+  sign-in on the website only (hidden on native in `SignInForm.jsx`),
+  quizzes hidden (`QUIZZES_ON = false`), check-in radius off
+  (`CHECKIN_RADIUS_ON = false`, honor system), Mapr Pro and Trip Pass behind
+  `PAYWALL_ON`, AI providers Anthropic and Meta (Muse Spark when
+  `MAPR_PROVIDER=spark`), English only (no i18n). New docs:
+  `docs/app-review-notes.md`, `docs/support-replies.md`,
+  `docs/incident-runbook.md`, `docs/backup-restore.md` (with
+  `scripts/backup-export.sh`, dry run by default). Public support page
+  `public/support.html` at https://landmarkhunters.com/support (rewrite in
+  `vercel.json`), linked from Help ("Support page"). APP_HELP has a Support
+  page line and an English-only line; its sign-in line says Google is
+  website only. Help's guest answer no longer mentions Google.
+  `scripts/launchPromises.test.js` fails if user-facing source promises a
+  contest, hunt mode, a score engine, a Day 7 round, a widget or a language
+  picker, or names Always location or direct Stories sharing outside the
+  files that gate them. The older notes below that mention Always location
+  (airport landing, city quiz prompt, the Tutorial lab) describe work that
+  stays owed and off; nothing there is promised to users.
+- **Left to do (owner):** load https://landmarkhunters.com/support signed
+  out, light and dark, after deploy; fill the `[OWNER TO SUPPLY]` items in
+  `docs/app-review-notes.md` (demo account, contact, the Mapr AI permission
+  screen and Settings Mapr Pro row once their PRs merge, `PAYWALL_ON` value);
+  decide whether the privacy policy names Meta (needed if Mapr chat runs on
+  Muse Spark in production); decide how to delete an account for someone
+  locked out (no admin tool yet, `docs/support-replies.md`); turn on PITR and
+  backup schedules, pick the Storage option and run the restore drill
+  (`docs/backup-restore.md`). No App Store screenshot caption source exists in
+  the repo yet; when one is written it must avoid the same promises.
+
 ## Guide cards with topic pictures, no "Download" word (2026-12-30, NOT verified on a phone)
 
 - **What:** each PDF guide under a trip and on the Guides home is now a

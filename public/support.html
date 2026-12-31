@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
+    <meta name="description" content="Landmark Hunters support: contact, account deletion, billing, location and check-ins, and reporting abuse." />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+    <title>Support | Landmark Hunters</title>
+    <!--
+      The public support page (https://landmarkhunters.com/support): works
+      signed out, no JavaScript. vercel.json rewrites /support here. Keep it
+      true to the app as it ships (scripts/supportPage.test.js and
+      scripts/launchPromises.test.js check it). Design: docs/design-language.md
+      (pure white or black, Inter, black text, gold only for the one action).
+    -->
+    <style>
+      :root {
+        --bg: #ffffff;
+        --surface: #f5f5f5;
+        --line: #ebebeb;
+        --text: #0a0a0a;
+        --gold: #c9971a;
+        --gold-ink: #1a1300;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #000000;
+          --surface: #141414;
+          --line: #242424;
+          --text: #f5f5f5;
+          --gold: #d4a42a;
+          --gold-ink: #1a1300;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+        font-size: 17px;
+        line-height: 1.5;
+      }
+      .skip {
+        position: absolute;
+        left: -9999px;
+      }
+      .skip:focus {
+        left: 16px;
+        top: 16px;
+        padding: 8px 12px;
+        background: var(--surface);
+        color: var(--text);
+        border-radius: 8px;
+      }
+      main {
+        max-width: 680px;
+        margin: 0 auto;
+        padding: max(32px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(48px, env(safe-area-inset-bottom))
+          max(16px, env(safe-area-inset-left));
+      }
+      h1 {
+        font-size: 34px;
+        line-height: 1.15;
+        font-weight: 700;
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 22px;
+        line-height: 1.25;
+        font-weight: 700;
+        margin: 0 0 8px;
+      }
+      section {
+        padding: 24px 0;
+        border-top: 1px solid var(--line);
+      }
+      section:first-of-type {
+        border-top: 0;
+      }
+      p,
+      ul,
+      ol {
+        margin: 0 0 12px;
+      }
+      ul,
+      ol {
+        padding-left: 22px;
+      }
+      li {
+        margin-bottom: 6px;
+      }
+      a {
+        color: var(--text);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+      a:focus-visible,
+      .action:focus-visible {
+        outline: 3px solid var(--text);
+        outline-offset: 2px;
+      }
+      .action {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 50px;
+        padding: 0 24px;
+        border-radius: 999px;
+        background: var(--gold);
+        color: var(--gold-ink);
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .email {
+        font-weight: 600;
+        word-break: break-all;
+      }
+      .note {
+        background: var(--surface);
+        border-radius: 12px;
+        padding: 12px 16px;
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        padding-top: 24px;
+        font-size: 15px;
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#contact">Skip to contact</a>
+    <main>
+      <header>
+        <h1>Landmark Hunters Support</h1>
+        <p>Help with your account, billing, location and check-ins. The app and this page are in English.</p>
+      </header>
+
+      <section id="contact" aria-labelledby="contact-h">
+        <h2 id="contact-h">Contact us</h2>
+        <p>Email <a class="email" href="mailto:supportlandmarkhunters@gmail.com?subject=Landmark%20Hunters%20support">supportlandmarkhunters@gmail.com</a>.</p>
+        <p>
+          <a class="action" href="mailto:supportlandmarkhunters@gmail.com?subject=Landmark%20Hunters%20support">Email support</a>
+        </p>
+        <p>
+          In the app, Settings, then Help, then Contact support opens an email with your app version, your phone's
+          platform and your account ID filled in, so we can find the problem faster. Please don't send your password.
+        </p>
+      </section>
+
+      <section id="delete-account" aria-labelledby="delete-h">
+        <h2 id="delete-h">Delete your account</h2>
+        <p><strong>In the app:</strong></p>
+        <ol>
+          <li>Open Settings.</li>
+          <li>Under Account, tap Delete Account.</li>
+          <li>Type DELETE and enter your password to confirm. If you sign in with Google you confirm with Google instead, and a guest needs no password.</li>
+        </ol>
+        <p>
+          This erases your profile, reviews, photos, friends, streaks, Mapr chats, the trips you own and your tips,
+          then signs you out. Your check-ins stay for scoring, without your name or photos. It can't be undone.
+        </p>
+        <p>
+          <strong>By email:</strong> if you can't open the app, email
+          <a href="mailto:supportlandmarkhunters@gmail.com?subject=Delete%20my%20account">supportlandmarkhunters@gmail.com</a>
+          from the address on your account with the subject "Delete my account". We'll confirm it's your account before
+          we delete it, and reply when it's done.
+        </p>
+        <p class="note">Deleting your account doesn't cancel an App Store subscription. Cancel it in your Apple account first (see Billing below).</p>
+      </section>
+
+      <section id="billing" aria-labelledby="billing-h">
+        <h2 id="billing-h">Billing and subscriptions</h2>
+        <p>
+          Mapr Pro and the Trip Pass are bought through the App Store. Apple handles every payment, renewal,
+          cancellation and refund. We never see your card.
+        </p>
+        <ul>
+          <li><strong>Cancel or change a subscription:</strong> on your iPhone open Settings, tap your name, then Subscriptions. Or go to <a href="https://apps.apple.com/account/subscriptions">apps.apple.com/account/subscriptions</a>.</li>
+          <li><strong>Ask for a refund:</strong> go to <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a>, sign in with your Apple Account and pick the purchase. Apple decides refunds.</li>
+          <li><strong>Bought it but Pro isn't showing:</strong> tap Restore purchases on the Mapr Pro screen in the app, signed in to the same Apple Account you bought with.</li>
+        </ul>
+        <p>Still stuck? <a href="mailto:supportlandmarkhunters@gmail.com?subject=Billing">Email us</a> with the date of the purchase. Never send card details.</p>
+      </section>
+
+      <section id="location" aria-labelledby="location-h">
+        <h2 id="location-h">Location and check-ins</h2>
+        <ul>
+          <li>
+            The app only uses your location while you're using it (iOS "While Using the App"). It never asks for
+            "Always" and never tracks you with the app closed. You can change this in your iPhone's Settings, then
+            Privacy &amp; Security, then Location Services, then Landmark Hunters.
+          </li>
+          <li>
+            Right now you can check in from anywhere: the "you must be at the place" distance check is turned off. It works on
+            the honor system, so please check in only where you really are.
+          </li>
+          <li>
+            Points are paid after our server checks the visit. Only one visit per place per day pays, and check-ins within
+            half a mile of your saved home don't earn points. A guest's points wait until you create an account.
+          </li>
+          <li>
+            No signal? Your phone saves the check-in and sends it on its own when you're back online. Free accounts get 5
+            offline check-ins a day.
+          </li>
+        </ul>
+        <p>If a check-in didn't count and you can't tell why, <a href="mailto:supportlandmarkhunters@gmail.com?subject=Check-in%20problem">email us</a> with the place and the time.</p>
+      </section>
+
+      <section id="report-abuse" aria-labelledby="report-h">
+        <h2 id="report-h">Report abuse</h2>
+        <ul>
+          <li>Tap Report under a comment or tip on a place's page. Two reports from different people hide it for everyone. They aren't told who reported it.</li>
+          <li>Tap Block under someone's comment or tip, or on their profile. They can't see your reviews or send you friend requests.</li>
+          <li>See who you've blocked (and unblock them) and what you've reported in Settings, under Blocked &amp; Reported.</li>
+        </ul>
+        <p>
+          For anything urgent, or abuse you can't report in the app, email
+          <a href="mailto:supportlandmarkhunters@gmail.com?subject=Report%20abuse">supportlandmarkhunters@gmail.com</a>
+          with the subject "Report abuse", the @username and where you saw it. If someone is in danger, call your local emergency number first.
+        </p>
+      </section>
+
+      <footer>
+        <p>
+          <a href="/#/legal?section=privacy">Privacy Policy</a> &middot;
+          <a href="/#/legal?section=terms">Terms of Service</a> &middot;
+          <a href="/">Open Landmark Hunters</a>
+        </p>
+      </footer>
+    </main>
+  </body>
+</html>
