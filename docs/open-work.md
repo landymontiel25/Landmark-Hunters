@@ -1984,6 +1984,85 @@ reorder (Closest from GPS or the trip start; Top rated by Google stars).
      ID is already an account, and Delete Account for an Apple account.
 - **Not checked:** nothing live (the provider isn't on). Unit tests only.
 
+## Sign in with Apple, ready to switch on (2026-12-31)
+
+Follows "Sign in with Apple, built and off" above. The code, the entitlement
+and the plugin config are now in, so turning it on is the console steps below
+plus the switch. `SIGN_IN_WITH_APPLE` stays `false`.
+
+- **Done in code (2026-12-31):**
+  - `ios/App/App/App.entitlements` has `com.apple.developer.applesignin`
+    (`Default`). The nightly ("Match the entitlements to the App Store
+    profile") now checks it like Push and data protection: while the "LH"
+    profile lacks it, the build drops it with a warning and keeps shipping.
+    Checked by running that loop against a profile without the key (dropped,
+    the rest kept, plist valid) and with it (kept).
+  - `capacitor.config.json`: `FirebaseAuthentication` providers are
+    `["phone", "apple.com"]` (`npx cap sync ios` copies it in). The plugin's
+    Apple handler is built under the `Lite` trait (checked in the installed
+    plugin's `Package.swift`: only Google and Facebook are trait-gated).
+  - Native sign-in: the plugin makes a random nonce per request and sends
+    Apple its SHA-256; the ID token and raw nonce sign in (or link a guest,
+    so the uid and progress carry over) through the JS SDK. A guest whose
+    Apple ID is already an account signs into it, like Google.
+  - Delete Account for an Apple account: reauth with Apple, the data wipe,
+    then the Apple tokens are revoked before `deleteUser`
+    (`src/lib/appleTokenRevoke.js`, App Review Guideline 5.1.1(v)). Web: the
+    popup's access token through `revokeAccessToken`. iPhone app: the sheet's
+    authorization code to Identity Toolkit `accounts:revokeToken` (tokenType
+    `CODE`, the call the Firebase iOS SDK makes). Best effort: a failed
+    revoke never stops the deletion.
+  - Google in the iPhone app (rule in `SignInForm.jsx`): hidden by default,
+    and shown only when Sign in with Apple is live AND a native Google
+    sign-in exists (`NATIVE_GOOGLE_SIGN_IN`, false: the popup can't open in
+    the web view and the `Lite` trait leaves the Google SDK out). Turning
+    Apple on does not bring Google to the app.
+- **Owner steps, Apple Developer** (https://developer.apple.com/account >
+  Certificates, IDs & Profiles), team `BXX99G4L3M`:
+  1. **Identifiers** > App IDs > `com.landmarkhunters.app` > Capabilities >
+     tick **Sign in with Apple** > Edit > "Enable as a primary App ID" >
+     Save > Confirm.
+  2. **Profiles** > the "LH" App Store profile > Edit > Save/Generate (Apple
+     marks it Invalid after step 1 until it's regenerated) > Download. Then
+     `base64 -i LH.mobileprovision | pbcopy` and paste it into the GitHub
+     secret `IOS_APPSTORE_PROFILE`. The next nightly log says "LH profile
+     includes com.apple.developer.applesignin".
+  3. **Identifiers** > + > **Services IDs** > Continue > description
+     "Landmark Hunters web", identifier `com.landmarkhunters.web` > Register.
+     Open it > tick **Sign in with Apple** > Configure > Primary App ID
+     `com.landmarkhunters.app`; Domains: `landmarkhunters.com` and the
+     Firebase auth domain (the value of `VITE_FIREBASE_AUTH_DOMAIN`);
+     Return URLs: `https://<that auth domain>/__/auth/handler` (copy the
+     exact URL from Firebase's Apple provider page) > Next > Done >
+     Continue > Save. (Web sign-in only; the iPhone app uses the App ID.)
+  4. **Keys** > + > name "Landmark Hunters Sign in with Apple" > tick **Sign
+     in with Apple** > Configure > Primary App ID `com.landmarkhunters.app` >
+     Save > Continue > Register. **Download the `.p8` (only once)** and note
+     the **Key ID**. Keep the file out of the repo.
+  5. **Services** > Sign in with Apple for Email Communication > Configure >
+     + > add the Firebase sender (`noreply@<that auth domain>`) and any
+     domain the app sends mail from, so password-reset and other mail
+     reaches "Hide My Email" relay addresses.
+- **Owner steps, Firebase Console** (Authentication > Sign-in method):
+  1. Add new provider > **Apple** > Enable.
+  2. Services ID: `com.landmarkhunters.web`.
+  3. OAuth code flow configuration: Apple Team ID `BXX99G4L3M`, the Key ID
+     from step 4, and the contents of the `.p8` private key > Save. This is
+     also what lets Firebase revoke Apple tokens on Delete Account.
+  4. Authentication > Settings > Authorized domains: confirm
+     `landmarkhunters.com` is listed.
+- **Then turn it on (one PR):** `SIGN_IN_WITH_APPLE = true` in
+  `src/lib/featureFlags.js`; remove its entry from `src/screens/plannerList.js`;
+  flip "the switch is off in the code" in `SignInForm.test.jsx`; add Sign in
+  with Apple to `APP_HELP` (`api/_lib/appHelp.js`); optionally add an export
+  check for `com.apple.developer.applesignin` in the nightly's Export step
+  like the Push one. Then test on a real iPhone (TestFlight) and the web,
+  light and dark: new account, existing account, guest linking, a guest
+  whose Apple ID is already an account, Delete Account (and that the app
+  leaves Settings > Apple ID > Sign in with Apple).
+- **Not checked:** nothing live (the provider isn't on). Unit tests and the
+  entitlement loop run locally only.
+
 ## Tab bar press bend (2026-12-15, NOT verified on a phone)
 
 - **What:** pressing a tab bends the bar's background surface
