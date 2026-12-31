@@ -40,6 +40,9 @@ export const BY_FIELD = [
   ['shared_itineraries', 'ownerUid'],
   // Invites sent to this account (one-a-day stamps; ids are {from}_{to}).
   ['invite_pairs', 'to'],
+  // App Store purchase -> account map (api/_lib/appStore.js); ids are the
+  // purchase's originalTransactionId.
+  ['store_transactions', 'uid'],
 ];
 // Ids that start with "{uid}_".
 // City quizzes (owner, 2026-12-25): trivia_rounds/{uid}_{roundId} (each
@@ -68,5 +71,6 @@ export const EXPORT_SKIP = {
   'blocks.blockedUid': 'would show who blocked you',
   'invite_pairs.to': "the other person's one-a-day invite stamp, not your data",
   reputation_scores: 'server-only points the app never shows (firestore.rules, reputation_scores)',
+  'store_transactions.uid': 'a server-only map from an App Store purchase id to your account; what it grants is in entitlements',
   'photo_check_claims.userId': 'a server-only lock held while a photo is checked (photoClaim.js); what it paid is in photo_bonuses, community_photo_bonuses and mission_photos',
 };
