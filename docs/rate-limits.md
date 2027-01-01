@@ -364,6 +364,7 @@ six billed routes.
 | post-tip, follow, tips (writes) | required | none | public content | refused | per account |
 | tips (reads), feed, community, friend-profile, regional-leaderboard, reputation-board | required | none | no | yes | 120-600/hour |
 | account, account-export | required | none | no | yes | 5/hour, 3 a day |
+| taste-reset (Profile's "Reset what Mapr learned", 2026-12-31) | required | none | no (clears only the caller's own taste) | yes | 5/hour |
 | admin-test-push | required + verified admin email | none | push | no | per account |
 | push-test | required | none | push | yes | 5/10 min |
 | test-access | required + verified email on the Test tab list | none | testTab claim | no | 20/10 min |
@@ -462,3 +463,26 @@ Anthropic and Vercel limits do stop spending.
    fails, so Mapr and the AI routes show their error until the limit is
    raised or the month turns.
 
+
+## API error alerts (`api/_lib/alert.js`, 2026-12-31)
+
+`reportApiError(route, err)` posts one line to a chat webhook when a route
+throws: the route path (query string dropped), the error class (TypeError,
+FirebaseError) and how many errors that route had since its last alert.
+Never the error message, request data, user ids or any secret. The body is
+`{ text, content }`, so a Slack incoming webhook (`text`) and a Discord
+webhook (`content`) both take it. At most one post per route per 10
+minutes, counted in each warm instance's memory, so a cold start can post
+again sooner. It never throws and gives up after 3 seconds.
+
+- **`ALERT_WEBHOOK_URL`** (Vercel env, Production): the webhook URL. Unset,
+  the helper does nothing. It is a secret (anyone with it can post to the
+  channel): add it in Vercel > the project > **Settings** > **Environment
+  Variables**, never in git.
+- No route calls it yet (PR 2026-12-31 added the helper only); later PRs
+  wire it into each route's error path.
+
+The nightly TestFlight workflow (`.github/workflows/nightly-testflight.yml`)
+has its own alert: a failed run opens a GitHub issue labeled
+`testflight-failure`, or comments on the open one, using the workflow's
+built-in token.

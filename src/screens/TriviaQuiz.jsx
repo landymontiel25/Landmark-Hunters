@@ -23,6 +23,7 @@ import { PARK_CITY_CATEGORY_QUIZ_ID } from '../lib/trivia';
 import { parkCityCategoryQuiz } from '../lib/parkCityCategoryQuiz';
 import '../components/LandmarkQuiz.css';
 import './TriviaQuiz.css';
+import VerifyEmailPrompt from '../components/VerifyEmailPrompt';
 
 // City quizzes (item 21, 2026-12-18; slots, owner 2026-12-25; docs/trivia.md):
 // /trivia/:cityId, or /trivia/:cityId?slot=n to open "Quiz n" directly.
@@ -459,6 +460,8 @@ function TriviaQuizScreen() {
     let pointsLine = null;
     let totalLine = null;
     if (guest) pointsLine = <p className="lq-points-line">Sign in to earn points</p>;
+    // A signed-in account whose email isn't verified plays for 0 (api/_lib/triviaGame.js).
+    else if (last?.noPoints === 'unverified') pointsLine = <VerifyEmailPrompt className="lq-points-line" message="Verify your email to earn points." />;
     else if (last && typeof last.delta === 'number') {
       const delta = last.delta > 0 ? last.delta : 0;
       const zeroNote = typeof last.best === 'number' ? `No new points. Your best on this quiz is ${last.best}.` : 'No new points.';

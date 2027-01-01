@@ -669,7 +669,7 @@ export const requestForOf = (body) => (body?.requestFor === 'group' ? 'group' : 
 // interests, intro, tag scores or Insider Mode).
 export function tasteInputsOf(body) {
   if (requestForOf(body) === 'group') {
-    return { reviews: [], interests: [], tasteIntro: '', insiderMode: false, tagScoreSummary: {}, swipeAnswers: [] };
+    return { reviews: [], interests: [], tasteIntro: '', insiderMode: false, tagScoreSummary: {}, swipeAnswers: [], removedKinds: [] };
   }
   return {
     reviews: body?.reviews,
@@ -680,6 +680,8 @@ export function tasteInputsOf(body) {
     swipeAnswers: (Array.isArray(body?.swipeAnswers) ? body.swipeAnswers : [])
       .slice(0, 80)
       .map((a) => ({ word: String(a?.word ?? '').slice(0, 40), answer: String(a?.answer ?? '').slice(0, 10) })),
+    // Kinds removed from "What Mapr learned" (src/lib/tasteFields.js).
+    removedKinds: (Array.isArray(body?.tasteRemovedKinds) ? body.tasteRemovedKinds : []).slice(0, 60).map((k) => String(k ?? '').slice(0, 40)),
   };
 }
 
@@ -798,6 +800,12 @@ async function handler(req, res) {
     const newestAsk = String(turns[turns.length - 1].content || '');
     const [guideLists, publishedGuides] = await Promise.all([guideListsFor(guideDb), publishedGuidesFor(guideDb, guideTextNeeded(newestAsk, curated) ? focus : [])]);
     const published = publishedGuideContext(publishedGuides);
+    // The guides Mapr was given to answer from, named under the reply so the
+    // traveler can see where an answer came from (the app's source line).
+    const guideSources = [
+      ...(aboutParkCity ? [{ city: 'Park City', title: 'Park City & Canyons Village Ski Guide' }, { city: 'Park City', title: 'Park City, Utah City Guide' }] : []),
+      ...(published ? publishedGuides.flatMap((c) => c.guides.map((g) => ({ city: c.name, title: g.title }))) : []),
+    ].slice(0, 6);
     // The city's downloadable guides, recommended once per traveler, after a
     // finished answer: never for a group, and only for an app that shows the
     // download buttons. Returns { reply, guide } or null.
@@ -1018,7 +1026,7 @@ async function handler(req, res) {
         // over the phone's copy for the same place.
         const merged = new Map((Array.isArray(taste.reviews) ? taste.reviews : []).slice(0, 60).filter((r) => r?.landmarkId).map((r) => [r.landmarkId, r]));
         for (const r of memory?.reviews || []) if (r.tier || r.visits > 1) merged.set(r.landmarkId, { ...merged.get(r.landmarkId), ...r, tier: r.tier || merged.get(r.landmarkId)?.tier || 'worth-trying' });
-        ranking = chatRanking({ uid: account.uid, pool, curated, regionsChosen: regions.length > 0, near, tagScoreSummary: taste.tagScoreSummary, reviews: [...merged.values()], swipeAnswers: taste.swipeAnswers, maprContext: body.maprContext, models, requestFor });
+        ranking = chatRanking({ uid: account.uid, pool, curated, regionsChosen: regions.length > 0, near, tagScoreSummary: taste.tagScoreSummary, reviews: [...merged.values()], swipeAnswers: taste.swipeAnswers, removedKinds: taste.removedKinds, maprContext: body.maprContext, models, requestFor });
       } catch (e) {
         console.warn('mapr chat ranking skipped:', e?.message || e);
         ranking = null;
@@ -1786,6 +1794,7 @@ async function handler(req, res) {
     res.status(200).json({
       reply: replyText || "Here's what I found:",
       ...(guideLine ? { guide: guideLine.guide } : {}),
+      ...(guideSources.length && !cannedReply ? { guideSources } : {}),
       timing: { ...timing, searches: searchesRun(), totalMs: Date.now() - t0 },
       stops,
       quickReplies,

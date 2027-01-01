@@ -219,13 +219,15 @@ describe('closestUnearnedBadge', () => {
 });
 
 describe('msUntilStreakLapse', () => {
-  it('counts down to the next UTC midnight', () => {
-    expect(msUntilStreakLapse(new Date('2026-03-10T19:00:00Z'))).toBe(5 * 60 * 60 * 1000);
-    expect(msUntilStreakLapse(new Date('2026-03-10T23:59:59Z'))).toBe(1000);
+  // The streak day is the LOCAL day, so these are local times (they used
+  // UTC instants and failed in any zone but UTC).
+  it('counts down to the next local midnight', () => {
+    expect(msUntilStreakLapse(new Date(2026, 2, 10, 19, 0, 0))).toBe(5 * 60 * 60 * 1000);
+    expect(msUntilStreakLapse(new Date(2026, 2, 10, 23, 59, 59))).toBe(1000);
   });
 
   it('is a full day right at midnight', () => {
-    expect(msUntilStreakLapse(new Date('2026-03-10T00:00:00Z'))).toBe(24 * 60 * 60 * 1000);
+    expect(msUntilStreakLapse(new Date(2026, 2, 10, 0, 0, 0))).toBe(24 * 60 * 60 * 1000);
   });
 });
 

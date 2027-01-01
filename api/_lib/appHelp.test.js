@@ -1,3 +1,4 @@
+import { VISITS_PROVEN } from '../../src/lib/visitProof.js';
 import { describe, it, expect } from 'vitest';
 import { FOLLOW_RATE_LIMIT } from './follows.js';
 import { FOLLOW_TIP_DAILY_MAX, FOLLOWER_PUSH_FIRST, NOTIFICATION_SECTIONS, NOTIFICATION_TYPES, NOTIFICATION_TYPE_IDS } from '../../src/lib/alerts.js';
@@ -59,7 +60,7 @@ describe('APP_HELP stays in sync with code constants', () => {
   });
   it('quotes the check-in radius and first-visit points', () => {
     expect(APP_HELP).toContain(`radius is ${CHECKIN_RADIUS_METERS} m`);
-    expect(APP_HELP).toContain(`${POINTS_PER_CHECKIN} points on the 1st verified visit`);
+    expect(APP_HELP).toContain(`${POINTS_PER_CHECKIN} points on the 1st ${VISITS_PROVEN ? 'verified visit' : 'check-in'}`);
   });
   it('quotes the taste score window, minimum, cap and perfect run', () => {
     expect(APP_HELP).toContain(`last ${TASTE_WINDOW} such guesses`);

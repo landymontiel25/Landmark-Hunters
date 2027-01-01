@@ -42,6 +42,7 @@ import { searchScore, proximityBonus } from '../lib/search';
 import CheckInButton from '../components/CheckInButton';
 import DirectionsButton from '../components/DirectionsButton';
 import ShareLandmarkButton from '../components/ShareLandmarkButton';
+import SaveLandmarkButton from '../components/SaveLandmarkButton';
 import AdmissionTag from '../components/AdmissionTag';
 import TurnByTurnPanel from '../components/TurnByTurnPanel';
 import ActiveNavOverlay from '../components/ActiveNavOverlay';
@@ -1479,6 +1480,7 @@ export default function MapExplore({ experiments = false }) {
                   <button type="button" className="btn btn-ghost btn-sm" onClick={goToDetails}>
                     Details
                   </button>
+                  <SaveLandmarkButton landmark={landmark} regionId={l.regionId} className="btn btn-ghost btn-sm" withLabel />
                   <ShareLandmarkButton landmark={{ ...landmark, lat: position[0], lng: position[1] }} regionId={l.regionId} className="btn btn-ghost btn-sm" />
                 </div>
                 <div style={{ marginTop: 8 }}>
@@ -1612,6 +1614,8 @@ export default function MapExplore({ experiments = false }) {
                   <button type="button" className="btn btn-ghost btn-sm" onClick={goToDetails}>
                     Details
                   </button>
+                  {/* Saved anywhere (owner, 2026-12-31); a pin with no city has no favorite key. */}
+                  {l.region && <SaveLandmarkButton landmark={l} regionId={l.region} className="btn btn-ghost btn-sm" withLabel />}
                   <ShareLandmarkButton landmark={l} regionId={l.region} className="btn btn-ghost btn-sm" />
                 </div>
                 <div style={{ marginTop: 8 }}>

@@ -29,7 +29,7 @@ export const NOTIFICATION_TYPES = {
   ...ALERT_GROUPS,
   cityArrived: { label: 'Your city was added', help: 'Push, once, when a city you asked for is added.' },
   airportLanding: { label: 'You landed at an airport', help: 'Push, once per landing, when the app notices you landed.' },
-  offlineCheckinPaid: { label: 'Offline check-ins synced', help: 'Push, when one syncs and is verified.' },
+  offlineCheckinPaid: { label: 'Offline check-ins synced', help: 'Push, when one syncs and counts.' },
   streakPartner: { label: 'Your streak partner finished', help: "Push, when they finish today's 3." },
   // App Store trial reminder (api/_lib/storeUpkeep.js, docs/storekit-server.md).
   trialReminder: { label: 'Free trial ending', help: 'Push, once, 2 days before a Pro free trial ends.' },

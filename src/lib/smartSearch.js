@@ -3,6 +3,7 @@ import { auth } from './firebase';
 import { authHeaders } from './apiAuth';
 import { PICKABLE_REGIONS } from '../data/regions';
 import { API_BASE } from './apiBase';
+import { aiFetch, useAiConsent } from './aiConsent';
 
 // The AI half of every search box (api/smart-search.js). Each screen's own
 // search (matchesSearch -- already typo-tolerant) runs first; this only
@@ -14,7 +15,7 @@ import { API_BASE } from './apiBase';
 // (returned as "regionId/landmarkId"); `items` ({ id, text }) are the
 // screen's own things -- your check-ins, the city list, custom landmarks.
 // Debounced, cached per query for the session, signed-in only (it's an AI
-// call), and silent on failure -- the plain results still stand.
+// call), only with Mapr AI on, and silent on failure -- the plain results still stand.
 
 const DEBOUNCE_MS = 600;
 const MIN_QUERY = 3;
@@ -31,7 +32,9 @@ export function useSmartSearch({ query, localCount, catalog = false, items = [],
   const itemsKey = useMemo(() => hash(items.map((i) => `${i.id}:${i.text}`).join('|')), [items]);
   const key = `${catalog ? 'c' : ''}|${itemsKey}|${q}`;
   const signedIn = !!auth?.currentUser;
-  const want = enabled && signedIn && q.length >= MIN_QUERY && localCount < minLocal && (catalog || items.length > 0);
+  // Mapr AI off (aiConsent.js): the plain word search is the whole answer.
+  const aiOn = useAiConsent() === 'granted';
+  const want = enabled && signedIn && aiOn && q.length >= MIN_QUERY && localCount < minLocal && (catalog || items.length > 0);
   const [state, setState] = useState({ key: null, ids: [], loading: false });
 
   useEffect(() => {
@@ -45,7 +48,7 @@ export function useSmartSearch({ query, localCount, catalog = false, items = [],
     const t = setTimeout(async () => {
       let ids = [];
       try {
-        const res = await fetch(`${API_BASE}/api/smart-search`, {
+        const res = await aiFetch(`${API_BASE}/api/smart-search`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
           body: JSON.stringify({ query: q, catalog, items: items.slice(0, 400) }),

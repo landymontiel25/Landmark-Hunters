@@ -44,8 +44,12 @@ export default function FullLeaderboard() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
+  // The boards are for signed-in people only (firestore.rules
+  // leaderboard_entries read; D6, 2026-12-31): signed out reads nothing.
+  const signedOut = firebaseEnabled && !user;
+
   useEffect(() => {
-    if (!firebaseEnabled) {
+    if (!firebaseEnabled || signedOut) {
       setLoading(false);
       return;
     }
@@ -81,7 +85,7 @@ export default function FullLeaderboard() {
       clearTimeout(stall);
       unsub();
     };
-  }, [period, firebaseEnabled, attempt]);
+  }, [period, firebaseEnabled, attempt, signedOut]);
 
   const pickPeriod = (id) => {
     writePersisted(PERIOD_KEY, id);
@@ -118,22 +122,32 @@ export default function FullLeaderboard() {
         </div>
       )}
 
-      {firebaseEnabled && loading && <SkeletonList count={8} variant="rank" label="Loading rankings" />}
+      {signedOut && (
+        <div className="empty-state">
+          <p>Sign in to see the leaderboard.</p>
+          <button type="button" className="btn btn-primary" onClick={() => navigate('/profile')}>
+            Sign In
+          </button>
+        </div>
+      )}
 
-      {firebaseEnabled && !loading && loadFailed && (
+      {firebaseEnabled && !signedOut && loading && <SkeletonList count={8} variant="rank" label="Loading rankings" />}
+
+      {firebaseEnabled && !signedOut && !loading && loadFailed && (
         <ErrorNotice
           message={friendlyError(null, "We couldn't load the rankings. Check your connection and try again.")}
           onRetry={() => setAttempt((n) => n + 1)}
         />
       )}
 
-      {firebaseEnabled && !loading && !loadFailed && entries.length === 0 && (
+      {firebaseEnabled && !signedOut && !loading && !loadFailed && entries.length === 0 && (
         <div className="empty-state">
           <p>No points yet {PERIOD_LABEL[period].toLowerCase()} — check in to be first!</p>
         </div>
       )}
 
       {firebaseEnabled &&
+        !signedOut &&
         !loading &&
         !loadFailed &&
         entries.map((e, idx) => (
@@ -149,6 +163,12 @@ export default function FullLeaderboard() {
             </div>
           </div>
         ))}
+
+      <p style={{ marginTop: 16 }}>
+        <button type="button" className="btn btn-ghost btn-tight" onClick={() => navigate('/leaderboard/rules')}>
+          Leaderboard rules and fair play
+        </button>
+      </p>
     </div>
   );
 }

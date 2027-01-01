@@ -119,12 +119,20 @@ function ReviewPanel() {
 // exactly what gets read on the other side.
 // The draft is saved on this device as you type (per account), so leaving
 // mid-sentence doesn't cost you the report; it's cleared once it's in.
-function ReportForm({ user, onSubmit }) {
+// prefill: a title to start from (a place's page, "Report a problem":
+// "Problem with <place>"), used only when there's no draft to restore.
+function ReportForm({ user, onSubmit, prefill = '' }) {
   const key = draftKey(user.uid);
   // Read once, before the hook below starts writing, to tell a restored
   // draft apart from one typed this visit.
   const [restored, setRestored] = useState(() => !draftIsEmpty(readPersisted(key)));
-  const [draft, setDraft, clearDraft] = usePersistentState(key, EMPTY_DRAFT, { isEmpty: draftIsEmpty });
+  const start = prefill ? String(prefill).slice(0, 80) : '';
+  // The prefilled title alone, untouched, is not a draft: leaving it doesn't
+  // bring it back next time as "Draft restored".
+  const onlyPrefill = (d) => !!start && (d?.title || '').trim() === start.trim() && !d?.description?.trim() && !d?.steps?.trim();
+  const [draft, setDraft, clearDraft] = usePersistentState(key, start ? { ...EMPTY_DRAFT, title: start } : EMPTY_DRAFT, {
+    isEmpty: (d) => draftIsEmpty(d) || onlyPrefill(d),
+  });
   const { title, description, steps } = { ...EMPTY_DRAFT, ...draft };
   const set = (field) => (e) => setDraft((cur) => ({ ...EMPTY_DRAFT, ...cur, [field]: e.target.value }));
 
@@ -288,7 +296,7 @@ export default function ReportBug() {
           </button>
         </div>
       ) : (
-        <ReportForm user={user} onSubmit={submitReport} />
+        <ReportForm user={user} onSubmit={submitReport} prefill={typeof location.state?.reportTitle === 'string' ? location.state.reportTitle : ''} />
       )}
     </div>
   );

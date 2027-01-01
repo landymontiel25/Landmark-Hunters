@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { shareImage, shareToStory, storiesTargets, STORY_TARGETS } from '../lib/shareStories';
+import { shareLink } from '../lib/share';
 
 // The share image sheet (item 20, 2026-12-15): a preview of the story image
 // (shareImage.js) and how to send it. With STORIES_DIRECT off (featureFlags.js)
@@ -11,7 +12,9 @@ import { shareImage, shareToStory, storiesTargets, STORY_TARGETS } from '../lib/
 //   getImage(): Promise<Blob>, the image (made once, when the sheet opens)
 //   share: { title, text, url? } that goes with it (url may be a function
 //   returning a Promise, for a link that has to be made first)
-export default function ShareImageSheet({ getImage, share = {}, onClose }) {
+//   linkOnly: also offer "Share link only" (the link without the image,
+//   lib/share.js), for when the image isn't wanted or couldn't be made
+export default function ShareImageSheet({ getImage, share = {}, onClose, linkOnly = false }) {
   const [blob, setBlob] = useState(null);
   const [preview, setPreview] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -71,6 +74,17 @@ export default function ShareImageSheet({ getImage, share = {}, onClose }) {
     }
   };
 
+  const sendLink = async () => {
+    if (busy) return;
+    setBusy('link');
+    setNote(null);
+    try {
+      await shareLink({ ...(await details()), toast: sheetNote });
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const sendStory = async (target) => {
     if (!blob || busy) return;
     setBusy(target);
@@ -120,6 +134,11 @@ export default function ShareImageSheet({ getImage, share = {}, onClose }) {
         >
           {busy === 'image' ? 'Opening share sheet…' : 'Share image'}
         </button>
+        {linkOnly && share.url && (
+          <button type="button" className="btn btn-ghost btn-block" onClick={sendLink} disabled={!!busy} aria-busy={busy === 'link'}>
+            {busy === 'link' ? 'Opening share sheet…' : 'Share link only'}
+          </button>
+        )}
         {note && (
           <p className="screen-subtitle share-image-note" role="status">
             {note}

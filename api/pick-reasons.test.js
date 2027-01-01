@@ -19,6 +19,13 @@ describe('pick-reasons', () => {
     expect(lines[0]).toContain('| chained | after Food |');
   });
 
+  it("writes the line about the category the traveler's taste matched, only when it's really the place's", () => {
+    const church = { region: 'villanova', id: 'st-thomas-of-villanova-church', pickType: 'usual' };
+    expect(promptLines([{ ...church, matched: 'history-culture' }]).lines[0]).toContain('| usual | Art & Culture |');
+    // A category the place doesn't have is ignored: the catalog's own is used.
+    expect(promptLines([{ ...church, matched: 'food' }]).lines[0]).toContain('| usual | Art & Culture |');
+  });
+
   it(`caps the set at ${MAX_PICKS}`, () => {
     const many = Array.from({ length: 20 }, () => ({ region: 'villanova', id: 'the-villanova-grotto' }));
     expect(promptLines(many).lines.length).toBeLessThanOrEqual(MAX_PICKS);

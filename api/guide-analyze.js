@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { adminBucket, adminDb, SERVICE_ACCOUNT_MISSING } from './_lib/firebaseAdmin.js';
 import { withCors } from './_lib/cors.js';
 import { takeAiCall } from './_lib/aiGuard.js';
+import { refuseWithoutAiConsent } from './_lib/aiConsent.js';
 import { recordAiSpend, spendWritten } from './_lib/spendCap.js';
 import { PLAN_AI_MODEL } from './_lib/aiModels.js';
 import { AI_LONG_TIMEOUT_MS } from './_lib/upstream.js';
@@ -25,6 +26,8 @@ export const AI_KEY = 'guide-analyze-ai';
 async function handler(req, res) {
   const account = await guideGate(req, res, KEY);
   if (!account) return;
+  // Mapr AI turned off on this account: the PDF never goes to the model.
+  if (await refuseWithoutAiConsent(account, res)) return;
   if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: 'AI is not set up yet. Add ANTHROPIC_API_KEY in Vercel.' });
   try {
     const body = bodyOf(req);

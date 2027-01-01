@@ -4,6 +4,7 @@ import { fetchReputationBoard, getReputation } from '../lib/reputationApi';
 import { badgeLabel, levelsOf } from '../lib/reputationLabels';
 import { SHOW_BADGES } from '../lib/featureFlags';
 import ErrorNotice from './ErrorNotice';
+import { VISITS_PROVEN } from '../lib/visitProof';
 
 // Your discoverer levels per city and badges (Phase 4), and the "Trusted
 // in {city}" board for `region`: people ranked by local reputation, with
@@ -47,7 +48,7 @@ export default function ReputationCard({ uid, region = null }) {
         <p style={{ margin: '0 0 6px' }}>{levels.map((l) => l.label).join(' · ')}</p>
       ) : (
         <p className="muted" style={{ margin: '0 0 6px', fontSize: 14 }}>
-          Share tips after verified visits. When people find them helpful, save them and go, you become Local, then Trusted, in that city.
+          Share tips {VISITS_PROVEN ? 'after verified visits' : 'after you check in'}. When people find them helpful, save them and go, you become Local, then Trusted, in that city.
         </p>
       )}
       {badges.length > 0 && (

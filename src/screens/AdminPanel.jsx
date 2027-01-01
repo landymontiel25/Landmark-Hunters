@@ -145,7 +145,7 @@ export default function AdminPanel() {
             detail={
               CHECKIN_RADIUS_ON
                 ? 'Check in from anywhere. Your account only; everyone else always has to be there.'
-                : "The radius is off for everyone right now, so everyone checks in from anywhere (maprConstants CHECKIN_RADIUS_ON)."
+                : "The radius is off for everyone right now, so everyone checks in from anywhere and check-ins run on the honor system, with no location proof (maprConstants CHECKIN_RADIUS_ON)."
             }
             checked={checkinAnywhere}
             disabled={!adminMode}
