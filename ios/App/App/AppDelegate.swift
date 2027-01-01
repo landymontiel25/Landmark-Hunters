@@ -85,3 +85,4 @@ final class AppAttestFactory: NSObject, AppCheckProviderFactory {
         AppAttestProvider(app: app)
     }
 }
+let ciCanaryBroken = (
