@@ -3,6 +3,22 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Check-in Download the App link and green checked-in stops (2026-12-31, NOT verified on a phone)
+
+- **What (A15):** the check-in Congratulations screen is Share (gold), Done
+  (white, always), then a "Download the App" link (`AchievementCelebration.jsx`).
+  It goes to `APP_STORE_URL` in `src/lib/appLinks.js`, empty until the app is
+  live, so it goes to the new public page `/download` (`download.html`, built
+  by Vite, rewrite in `vercel.json`) that says "Coming soon to the App Store"
+  and links to the web app. The share picture is unchanged.
+- **What (A16):** checked-in itinerary and group trip stops are done green
+  (`--nl-done` tokens): "Checked in" with a check under the name, the green
+  number circle and a green "Check in again".
+- **Left to do:** set `APP_STORE_URL` when the App Store page is live (the
+  download page then shows the link; consider Apple's official badge art
+  there). Decide whether "Download the App" should hide inside the iPhone app
+  itself. Check both screens on an iPhone in light and dark mode, and
+  /download on the deployed site.
 ## Account deletion and data export cover every collection (2026-12-31, NOT verified live or on a phone)
 
 - **What:** `api/_lib/ownedData.js` now also wipes and exports
