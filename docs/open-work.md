@@ -111,6 +111,22 @@ the PR that finishes it.
   outcome=timeout shows), confirm Meta's answer to `max_uses`, and check the
   dots and line on an iPhone in light and dark mode, with and without
   Reduce Motion, and with VoiceOver.
+## Ski pictures: only the place itself, designed "No photo yet" (2026-12-31, A13/A14, NOT verified on a phone)
+
+- **What:** runs no longer borrow their lift's photo (`photoFrom` removed);
+  16 Park City places never show a Google photo
+  (`src/data/googlePhotoBlocked.json`: 6 lifts whose Google photo showed
+  another place or no lift, and the 10 runs with no stored photo); a place
+  with no photo of itself shows `NoPhotoTile` (kind icon, "No photo yet",
+  name on big tiles) instead of the grey box, everywhere. docs/photos.md has
+  the audit.
+- **Left to do:** no free-licensed replacement photo was verified for any of
+  the 16; try Flickr CC through Openverse (its anonymous search limit was
+  spent) or take photos on the mountain. Check the tile on an iPhone in
+  light and dark mode (Landmarks list, a run's page, a pick card). The audit
+  covered Park City ski records only, not every region's places.
+- **Decision owed:** the 2026-12-16 rule was "a correct photo or delete the
+  place"; these 16 now stay with an honest "No photo yet" instead.
 
 ## Guide cards with topic pictures, no "Download" word (2026-12-30, NOT verified on a phone)
 
