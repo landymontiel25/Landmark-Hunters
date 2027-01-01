@@ -594,7 +594,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
       toast.show(`Invited ${member.name}. It's a group trip now; they join when they accept.`, { tone: 'success', durationMs: 4000 });
       navigate(`/group/${id}`);
       // The group itinerary's celebration and share card (item 20).
-      celebrateItinerary({ kind: 'group', regionId: region.id, cityName: region.name, stops: selectedLandmarks });
+      celebrateItinerary({ kind: 'group', regionId: region.id, cityName: region.name, stops: selectedLandmarks.filter((l) => !l.private) });
     } catch (e) {
       toast.show(friendlyError(e, `Couldn't invite ${member.name}. Try again.`), {
         actionLabel: 'Retry',
