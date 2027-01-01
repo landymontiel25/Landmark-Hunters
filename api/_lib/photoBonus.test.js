@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { CHECKED_FIELD, PHOTO_BONUS_POINTS, PHOTO_BONUSES_PER_DAY, PHOTOS_CHECKED_PER_TRY, awardPhotoBonus, placeInfo, expectedPhoto, photoBonusDecision, photosToCheck } from './photoBonus.js';
 import { backfillCandidates, runPhotoBonusBackfill } from './photoBonusBackfill.js';
+import { guardPhoto, hashPhoto } from './photoGuard.js';
 
 // Quotas fail closed with no Firestore; these tests are about other things.
 vi.mock('./usageQuota.js', async (orig) => ({ ...(await orig()), takeDailyQuota: async () => ({ ok: true }) }));
@@ -250,12 +251,18 @@ describe('photo bonus: whose photo it is', () => {
     expect(out.awarded).toBe(0);
     expect(check).not.toHaveBeenCalled();
   });
-  it('exploit: a photo already used elsewhere is turned down before the AI is asked, with the reason', async () => {
+  it('a photo already used elsewhere is never turned down for that alone at a verified visit: the AI check decides (owner, 2026-12-31)', async () => {
     const db = fakeDb({ 'checkins/u_x': visit });
     const check = vi.fn(async () => ({ ok: true, reason: 'ok' }));
     const out = await awardPhotoBonus(db, 'u', 'x', { guard: async () => ({ ok: false, reason: 'duplicate-photo' }), dayId: '2026-9-21', boards: false, check });
-    expect(out).toMatchObject({ awarded: 0, reason: 'photo-not-of-place' });
-    expect(out.why).toMatch(/already used/);
+    expect(out.awarded).toBe(PHOTO_BONUS_POINTS);
+    expect(check).toHaveBeenCalledOnce();
+  });
+  it('a photo that cannot be read is still turned down before the AI is asked', async () => {
+    const db = fakeDb({ 'checkins/u_x': visit });
+    const check = vi.fn(async () => ({ ok: true, reason: 'ok' }));
+    const out = await awardPhotoBonus(db, 'u', 'x', { guard: async () => ({ ok: false, reason: 'unreadable-photo' }), dayId: '2026-9-21', boards: false, check });
+    expect(out).toMatchObject({ awarded: 0, reason: 'photo-not-of-place', why: "This photo couldn't be read." });
     expect(check).not.toHaveBeenCalled();
   });
 });
@@ -305,5 +312,66 @@ describe('a catalog place keeps its name when loadPlace fails (security pass 8b 
     const place = check.mock.calls[0][0].place;
     expect(place.name).toBe('Abaco Beach Resort & Boat Harbour Marina');
     expect(place.description).toMatch(/40 beachfront acres/);
+  });
+});
+
+// A reused picture at a verified visit (owner, 2026-12-31): the check-in
+// photo is mainly a memory and geolocation is what matters, so a duplicate
+// never denies the bonus. Only the once-per-place ledger, the daily limit and
+// the AI "shows the place" check decide it.
+describe('Park City Mountain Village selfie already hashed by another account and place', () => {
+  const LM = 'park-city-mountain-village';
+  const pcPhoto = (name) => `https://firebasestorage.googleapis.com/v0/b/landmark-hunters-284ab.firebasestorage.app/o/checkin_photos%2F${LM}%2Fu_${name}.jpg?alt=media`;
+  const SELFIE = pcPhoto('selfie');
+  const LIFT = pcPhoto('lift');
+  // Bytes by photo: the selfie (resort, lift, snow, a building behind the
+  // people) and a new, never-seen lift shot.
+  const bytes = { [SELFIE]: new Uint8Array([1, 9, 8, 7, 6, 5]), [LIFT]: new Uint8Array([2, 4, 6, 8]) };
+  const fetchImpl = async (u) => ({ ok: true, headers: { get: () => String(bytes[u].length) }, arrayBuffer: async () => bytes[u].buffer });
+  // The real duplicate check, reading these bytes.
+  const guard = (db, u, o) => guardPhoto(db, u, { ...o, fetchImpl });
+  const load = async () => null;
+  const pcVisit = { ...visit, landmarkId: LM, region: 'park-city', landmarkName: 'Mountain Village', presence: { verified: true }, photoURLs: [SELFIE] };
+  const setupPc = async (over = {}, extra = {}) => {
+    const db = fakeDb({ [`checkins/u_${LM}`]: { ...pcVisit, ...over }, ...extra });
+    db.docs.set(`photo_hashes/${await hashPhoto(SELFIE, fetchImpl)}`, { uid: 'someone-else', landmarkId: 'canyons-village', url: 'theirs' });
+    return db;
+  };
+  const showsIt = vi.fn(async () => ({ ok: true, reason: 'Skiers in front of a lift and a lodge in the snow at Mountain Village.' }));
+
+  it('the photo is saved on the verified check-in and the bonus pays when the AI says it shows the place', async () => {
+    const db = await setupPc();
+    const out = await awardPhotoBonus(db, 'u', LM, { guard, dayId: '2026-12-31', boards: false, check: showsIt, load });
+    expect(out).toEqual({ awarded: PHOTO_BONUS_POINTS, reason: undefined });
+    expect(showsIt).toHaveBeenCalledWith(expect.objectContaining({ url: SELFIE }));
+    // Still saved, still the verified visit, nothing removed.
+    expect(db.docs.get(`checkins/u_${LM}`)).toMatchObject({ photoURLs: [SELFIE], presence: { verified: true } });
+  });
+
+  it('the AI saying no is the only photo reason: its words, never "already used"', async () => {
+    const db = await setupPc();
+    const out = await awardPhotoBonus(db, 'u', LM, { guard, dayId: '2026-12-31', boards: false, check: async () => ({ ok: false, reason: 'A dark room.' }), load });
+    expect(out).toMatchObject({ awarded: 0, reason: 'photo-not-of-place', why: 'A dark room.' });
+    expect(JSON.stringify(out)).not.toMatch(/already used/);
+  });
+
+  it('the once-per-place ledger and the daily limit still hold', async () => {
+    const paid = await setupPc({}, { [`photo_bonuses/u_${LM}`]: { userId: 'u' } });
+    expect((await awardPhotoBonus(paid, 'u', LM, { guard, dayId: '2026-12-31', boards: false, check: showsIt, load })).reason).toBe('already');
+    const full = await setupPc({}, { 'photo_bonus_days/u_2026-12-31': { count: PHOTO_BONUSES_PER_DAY } });
+    expect((await awardPhotoBonus(full, 'u', LM, { guard, dayId: '2026-12-31', boards: false, check: showsIt, load })).reason).toBe('daily-limit');
+  });
+
+  it('two pictures: both stay saved and both are checked; the duplicate never blocks the other', async () => {
+    // The duplicate selfie is the newest, so it is checked first.
+    const db = await setupPc({ photoURLs: [LIFT, SELFIE] });
+    const check = vi.fn(async ({ url }) => (url === LIFT ? { ok: true, reason: 'The lift at Mountain Village.' } : { ok: false, reason: 'Mostly faces.' }));
+    const out = await awardPhotoBonus(db, 'u', LM, { guard, dayId: '2026-12-31', boards: false, check, load });
+    expect(out.awarded).toBe(PHOTO_BONUS_POINTS);
+    expect(check.mock.calls.map((c) => c[0].url)).toEqual([SELFIE, LIFT]);
+    expect(db.docs.get(`checkins/u_${LM}`).photoURLs).toEqual([LIFT, SELFIE]);
+    // The new lift shot's hash is this account's now; the selfie's stays theirs.
+    expect(db.docs.get(`photo_hashes/${await hashPhoto(LIFT, fetchImpl)}`)).toMatchObject({ uid: 'u', landmarkId: LM });
+    expect(db.docs.get(`photo_hashes/${await hashPhoto(SELFIE, fetchImpl)}`).uid).toBe('someone-else');
   });
 });
