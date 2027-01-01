@@ -4,6 +4,7 @@ import { friendlyError } from '../lib/friendlyError';
 import { shareCommunityPhoto, rememberPhotoOfferDeclined, claimCommunityPhotoBonus, communityBonusToast, COMMUNITY_PHOTO_BONUS } from '../lib/communityPhotos';
 import { primePlacePhoto } from '../lib/placePhoto';
 import ErrorNotice from './ErrorNotice';
+import { verifyEmailToastAction } from '../lib/verifyEmail';
 
 // "Can we use your photo as the public picture?" A place with no picture of
 // its own (and none Google can match) asks the first user who submits a
@@ -90,7 +91,12 @@ export default function PhotoOfferCard({ landmark, regionId, uid, photoUrl, onDo
       }
       primePlacePhoto(landmark, { url, attributions: [], community: true });
       const bonus = await claimCommunityPhotoBonus({ region: regionId, id: landmark.id, url });
-      toast?.show(communityBonusToast(bonus, landmark.name), { tone: 'success', durationMs: bonus?.reason === 'in-progress' ? 6000 : 4000 });
+      toast?.show(communityBonusToast(bonus, landmark.name), {
+        tone: 'success',
+        durationMs: bonus?.reason === 'in-progress' ? 6000 : 4000,
+        // Not verified: the thank-you offers the verification email (D6).
+        ...(bonus?.reason === 'unverified' ? verifyEmailToastAction(toast) : {}),
+      });
       onDone(true);
     } catch (e) {
       fail(friendlyError(e, "Couldn't use that photo."), () => shareAnother(url, won));

@@ -6,6 +6,7 @@ import { ensureServerPlacePacks } from './_lib/placePacks.js';
 import { loadStatsData } from './_lib/statsData.js';
 import { runDaily, runWeekly } from './_lib/maprNightly.js';
 import { backfillPrivateProfiles } from './_lib/privateProfileBackfill.js';
+import { runStoreUpkeep } from './_lib/storeUpkeep.js';
 import { RETRAIN_WEEKDAY } from '../src/lib/maprRank/config.js';
 
 // Mapr Phase 1 nightly job (vercel.json "crons", 00:23 UTC). Same guard as
@@ -13,6 +14,9 @@ import { RETRAIN_WEEKDAY } from '../src/lib/maprRank/config.js';
 // `Authorization: Bearer ${CRON_SECRET}`, gets through.
 //   every night   daily metrics report, Slack message, stagnation flags
 //   Mondays       + similarity matrix, NCF retrain, trending (weekly models)
+//   every night   App Store upkeep: the trial reminder push 2 days before a
+//                 free trial ends, and pro: false on runs that ended
+//                 (api/_lib/storeUpkeep.js)
 // `?weekly=1` runs the weekly part on any day (same secret), e.g. the first
 // time, so the models exist before the next Monday.
 
@@ -78,11 +82,18 @@ export default async function handler(req, res) {
       return { failed: true };
     });
     if (deletedAccounts?.wiped || deletedAccounts?.aborted || deletedAccounts?.failed) console.log(JSON.stringify({ type: 'deleted_account_sweep', ...deletedAccounts }));
+    // Trial reminders and Pro that ran out (docs/storekit-server.md). Never
+    // fails the night.
+    const store = await runStoreUpkeep(db, { nowMs: now }).catch((e) => {
+      console.error('store upkeep failed:', String(e?.message || e));
+      return { failed: true };
+    });
+    if (store?.sent || store?.ended || store?.failed) console.log(JSON.stringify({ type: 'store_upkeep', ...store }));
     if (weeklyError) {
       res.status(500).json({ error: 'The Mapr weekly models failed; the daily report ran.', daily, truncated: ds.truncated });
       return;
     }
-    res.status(200).json({ ok: true, daily, models, privacy, deletedAccounts, truncated: ds.truncated });
+    res.status(200).json({ ok: true, daily, models, privacy, deletedAccounts, store, truncated: ds.truncated });
   } catch (e) {
     const msg = String(e?.message || e);
     if (msg.includes(SERVICE_ACCOUNT_MISSING)) {

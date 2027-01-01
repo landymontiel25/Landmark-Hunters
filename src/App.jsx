@@ -7,6 +7,7 @@ import { AuthProvider } from './lib/AuthContext';
 import { MaprChatProvider } from './lib/MaprChatContext';
 import { CheckInProvider } from './lib/CheckInContext';
 import { TripProvider } from './lib/TripContext';
+import { useTripSnapshotSync } from './lib/tripSnapshotSync';
 import { GeoProvider } from './lib/GeoContext';
 import LiveLocationSharer from './components/LiveLocationSharer';
 import { RatingsProvider } from './lib/RatingsContext';
@@ -66,6 +67,13 @@ import { registerScreenWarmer, warmLazy } from './lib/screenWarm';
 // (Settings) changes.
 function PushNotificationsSync() {
   usePushNotificationsSync();
+  return null;
+}
+
+// Renders nothing -- keeps this account's saved trip copy fresh for
+// airplane mode (lib/tripSnapshotSync.js).
+function TripSnapshotSync() {
+  useTripSnapshotSync();
   return null;
 }
 
@@ -178,6 +186,7 @@ registerScreenWarmer('landmarkDetail', () => warmLazy(LandmarkDetail, loadLandma
 const Itinerary = lazyScreen(() => import('./screens/Itinerary'));
 const Profile = lazyScreen(() => import('./screens/Profile'));
 const FullLeaderboard = lazyScreen(() => import('./screens/FullLeaderboard'));
+const LeaderboardRules = lazyScreen(() => import('./screens/LeaderboardRules'));
 const Legal = lazyScreen(() => import('./screens/Legal'));
 const GroupTrip = lazyScreen(() => import('./screens/GroupTrip'));
 const SharedItinerary = lazyScreen(() => import('./screens/SharedItinerary'));
@@ -186,6 +195,7 @@ const EditProfile = lazyScreen(() => import('./screens/EditProfile'));
 const AdminPanel = lazyScreen(() => import('./screens/AdminPanel'));
 const FullStats = lazyScreen(() => import('./screens/FullStats'));
 const MyCheckins = lazyScreen(() => import('./screens/MyCheckins'));
+const MyPlaces = lazyScreen(() => import('./screens/MyPlaces'));
 const MyMaprRatings = lazyScreen(() => import('./screens/MyMaprRatings'));
 const MyCities = lazyScreen(() => import('./screens/MyCities'));
 const MyStreaks = lazyScreen(() => import('./screens/MyStreaks'));
@@ -225,6 +235,7 @@ function AppRoutes() {
           <Route path={EDIT_PROFILE_PATH} element={<EditProfile />} />
           <Route path="/leaderboard" element={<AppleSkin name="profile"><Profile /></AppleSkin>} />
           <Route path="/leaderboard/full" element={<FullLeaderboard />} />
+          <Route path="/leaderboard/rules" element={<LeaderboardRules />} />
           <Route path="/account" element={<AppleSkin name="profile"><Profile /></AppleSkin>} />
           <Route path="/legal" element={<Legal />} />
           <Route path="/group/:tripId" element={<GroupTrip />} />
@@ -234,6 +245,7 @@ function AppRoutes() {
           <Route path="/stats" element={<FullStats />} />
           <Route path="/checkins" element={<MyCheckins />} />
           <Route path="/favorites" element={<Navigate to="/itinerary" replace state={{ section: 'favorites' }} />} />
+          <Route path="/my-places" element={<AppleSkin name="itinerary"><MyPlaces /></AppleSkin>} />
           <Route path="/mapr-ratings" element={<MyMaprRatings />} />
           <Route path="/cities" element={<MyCities />} />
           <Route path="/streaks" element={<MyStreaks />} />
@@ -325,6 +337,7 @@ export default function App() {
           <MaprChatProvider>
           <HashRouter>
           <TripAccountGuard />
+          <TripSnapshotSync />
           <DocumentTitleSync />
           <AppleRouteSync />
           <ScrollToTopOnNavigate />

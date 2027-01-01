@@ -6,12 +6,22 @@ afterEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 // Loads phoneVerify.js against mocked firebase/auth, Capacitor and the
 // native plugin. `native` picks the platform.
-async function setup({ native = false, currentUser = null, authMock = {}, plugin = {} } = {}) {
+// `preflight`: the server's answer to api/phone-send-check ({ status, body },
+// or an Error for a dropped connection); allowed by default.
+async function setup({ native = false, currentUser = null, authMock = {}, plugin = {}, preflight = { status: 200, body: { ok: true } } } = {}) {
   const fb = { auth: { currentUser }, firebaseEnabled: true };
+  const fetchMock = vi.fn(async () => {
+    if (preflight instanceof Error) throw preflight;
+    return { ok: preflight.status >= 200 && preflight.status < 300, status: preflight.status, json: async () => preflight.body };
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  vi.doMock('./apiAuth', () => ({ authHeaders: async () => ({ Authorization: 'Bearer t' }) }));
+  vi.doMock('./apiBase', () => ({ API_BASE: '' }));
   const verifiers = [];
   const calls = {
     verifyPhoneNumber: vi.fn(async () => 'web-vid'),
@@ -54,7 +64,7 @@ async function setup({ native = false, currentUser = null, authMock = {}, plugin
   vi.doMock('@capacitor-firebase/authentication', () => ({ FirebaseAuthentication }));
   const mod = await import('./phoneVerify.js');
   const emit = (name, data) => listeners[name]?.(data);
-  return { mod, fb, calls, verifiers, FirebaseAuthentication, emit, removed };
+  return { mod, fb, calls, verifiers, FirebaseAuthentication, emit, removed, fetchMock };
 }
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -147,6 +157,39 @@ describe('phoneErrorKind / phoneErrorMessage', () => {
     const { mod } = await setup();
     const err = { code: 'auth/credential-already-in-use', message: 'Firebase: Error (auth/credential-already-in-use).' };
     expect(mod.phoneErrorMessage(mod.phoneErrorKind(err))).toBe('This number is already used by another account.');
+  });
+});
+
+describe('the server check before every code text (api/phone-send-check.js)', () => {
+  it('asks the server with the normalized number, then sends', async () => {
+    const { mod, calls, fetchMock } = await setup();
+    await expect(mod.sendPhoneCode('305 555 0100', { recaptchaContainerId: 'box' })).resolves.toEqual({ verificationId: 'web-vid' });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/phone-send-check');
+    expect(init.method).toBe('POST');
+    expect(init.headers.Authorization).toBe('Bearer t');
+    expect(JSON.parse(init.body)).toEqual({ phone: '+13055550100' });
+    expect(calls.verifyPhoneNumber).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [{ status: 429, body: { code: 'phone-send-limit', error: 'x' } }, 'too-many'],
+    [{ status: 400, body: { code: 'phone-invalid', error: 'x' } }, 'invalid-number'],
+    [{ status: 503, body: { code: 'phone-send-unavailable', error: 'x' } }, 'unavailable'],
+    [{ status: 401, body: { code: 'app-check-failed', error: 'x' } }, 'unavailable'],
+    [{ status: 200, body: {} }, 'unavailable'],
+    [new TypeError('Failed to fetch'), 'send-failed'],
+  ])('a refusal (%o) sends nothing and reads as %s', async (preflight, kind) => {
+    const { mod, calls } = await setup({ preflight });
+    const err = await mod.sendPhoneCode('+13055550100', { recaptchaContainerId: 'box' }).catch((e) => e);
+    expect(mod.phoneErrorKind(err)).toBe(kind);
+    expect(calls.verifyPhoneNumber).not.toHaveBeenCalled();
+  });
+
+  it('a refusal on the native app never reaches the plugin', async () => {
+    const { mod, FirebaseAuthentication } = await setup({ native: true, preflight: { status: 429, body: {} } });
+    await expect(mod.sendPhoneCode('+13055550100')).rejects.toMatchObject({ code: 'auth/too-many-requests' });
+    expect(FirebaseAuthentication.signInWithPhoneNumber).not.toHaveBeenCalled();
   });
 });
 

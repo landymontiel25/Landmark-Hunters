@@ -68,6 +68,7 @@ import { friendlyError } from '../lib/friendlyError';
 import OnboardingBanner from '../components/OnboardingBanner';
 import { useRatings } from '../lib/RatingsContext';
 import MapPicksOverlay from '../components/nearbyPicks/MapPicksOverlay';
+import PrivatePlacesLayer from '../components/PrivatePlacesLayer';
 import { useGoogleTiles, googleTileUrl } from '../lib/googleTiles';
 import GoogleMapAttribution from '../components/GoogleMapAttribution';
 import MapPopupRating from '../components/ratings/MapPopupRating';
@@ -1871,6 +1872,8 @@ export default function MapExplore({ experiments = false }) {
               })}
             </>
           )}
+          {/* My Places: your own private places, never anyone else's. */}
+          <PrivatePlacesLayer />
           {coords && (
             <Marker position={[coords.lat, coords.lng]} icon={userIcon}>
               <Popup>You are here</Popup>

@@ -1,6 +1,7 @@
 import { ref, uploadBytesResumable, deleteObject } from 'firebase/storage';
 import { auth, storage } from './firebase';
 import { API_BASE } from './apiBase';
+import { aiFetch, isAiConsentError } from './aiConsent';
 import { authHeaders } from './apiAuth';
 
 // The Test tab's PDF DROPPER (owner, 2026-12-25; docs/guides.md): the
@@ -142,15 +143,17 @@ export async function postGuide(route, payload, { fetchImpl = (...a) => fetch(..
   const ctl = typeof AbortController === 'function' ? new AbortController() : null;
   const t = ctl ? setTimeout(() => ctl.abort(), timeoutMs) : null;
   try {
-    const r = await fetchImpl(`${API_BASE}/api/${route}`, {
+    const r = await aiFetch(`${API_BASE}/api/${route}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
       body: JSON.stringify(payload || {}),
       ...(ctl ? { signal: ctl.signal } : {}),
-    });
+    }, { fetchImpl });
     const body = await r.json().catch(() => ({}));
     return { ok: r.ok, status: r.status, body };
   } catch (e) {
+    // Mapr AI off (aiConsent.js): nothing was sent.
+    if (isAiConsentError(e)) return { ok: false, status: 403, body: { code: e.code, error: e.userMessage } };
     return { ok: false, status: 0, body: { error: e?.name === 'AbortError' ? 'That took too long. Check your connection and try again.' : 'No connection. Check your connection and try again.' } };
   } finally {
     if (t) clearTimeout(t);

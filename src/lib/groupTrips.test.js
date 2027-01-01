@@ -32,7 +32,29 @@ vi.mock('./notifications', () => ({
 }));
 
 import { addDoc, updateDoc } from 'firebase/firestore';
-import { createGroupTrip, addGroupMember, removeGroupMember, MAX_GROUP_MEMBERS, withUnshownIds } from './groupTrips';
+import { createGroupTrip, addGroupMember, addGroupPlace, removeGroupMember, MAX_GROUP_MEMBERS, withUnshownIds } from './groupTrips';
+
+describe('private places stay out of group trips', () => {
+  it('createGroupTrip leaves private stops out of the shared places', async () => {
+    addDoc.mockClear();
+    await createGroupTrip({
+      ownerUid: 'o',
+      ownerName: 'O',
+      name: 'T',
+      regionId: 'miami',
+      places: [
+        { id: 'web1', name: 'Cafe', lat: 1, lng: 2 },
+        { id: 'private:pp1', name: 'Our hotel', lat: 1, lng: 2, private: true },
+      ],
+    });
+    expect(addDoc.mock.calls[0][1].places).toEqual([{ id: 'web1', name: 'Cafe', lat: 1, lng: 2 }]);
+  });
+  it('addGroupPlace refuses a private place', async () => {
+    updateDoc.mockClear();
+    await addGroupPlace({ id: 't', places: [] }, { id: 'private:pp1', name: 'Our hotel', private: true });
+    expect(updateDoc).not.toHaveBeenCalled();
+  });
+});
 
 describe('group trip member cap', () => {
   it('refuses 25 invited friends (26 people) with a readable message', async () => {

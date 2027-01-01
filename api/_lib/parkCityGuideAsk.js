@@ -1,8 +1,9 @@
 // When Mapr chat reads its two Park City guides, the Park City & Canyons
 // Village ski guide (./parkCityGuide.js) and the Park City city guide
-// (./parkCityTownGuide.js), and the rules that keep the ski guide's dated
-// December 12, 2026 conditions and the city guide's Winter 2026-27 hours,
-// prices and dates from being passed off as today's (api/plan-ai.js).
+// (./parkCityTownGuide.js), and the rules that keep a lift or run status and
+// the city guide's Winter 2026-27 hours, prices and dates from being passed
+// off as today's (api/plan-ai.js). The ski guide carries no snow, weather or
+// open-lift report (owner, 2026-12-31), so there are no dated numbers to label.
 
 import { PARK_CITY_GUIDE, PARK_CITY_GUIDE_EDITION } from './parkCityGuide.js';
 import { PARK_CITY_TOWN_GUIDE, PARK_CITY_TOWN_GUIDE_EDITION } from './parkCityTownGuide.js';
@@ -41,7 +42,7 @@ export const PARK_CITY_LIFT_RUN_NAMES = [
 // The city guide's town names only Park City uses: enough on their own.
 export const PARK_CITY_TOWN_NAMES = [
   'Banksy on Main', 'No Name Saloon', 'Pendry Park City', 'Umbrella Bar', 'Viking Yurt', "Dolly's Bookstore", 'Riverhorse',
-  'Kimball Junction', 'Main Street Trolley', 'Old Town Transit Center', 'Snowglobe Stroll', 'Ecker Hill',
+  'Kimball Junction', 'Main Street Trolley', 'Old Town Transit Center', 'Ecker Hill',
   'Java Cow', 'Yuki Yama', 'Harvest at the Base', 'Pig Pen Saloon', 'Corner Store Pub', 'Bluebird Après', 'Jupiter Java',
   'Drafts Burger Bar', 'Dos Olas', "Murdock's", 'Edge Steakhouse', 'Eating Establishment', 'Atticus Coffee',
   'Mountain Town Olive Oil', 'Old Town Cellars', 'Alpine Distilling', 'Burns Cowboy Shop', 'Montgomery-Lee', 'Snowed Inn Sleigh',
@@ -90,8 +91,8 @@ export function asksAboutParkCity(text, { focus = [] } = {}) {
 // under its own title and edition.
 const BAR = '='.repeat(70);
 export const PARK_CITY_GUIDES = [
-  `${BAR}\nPARK CITY GUIDE 1 OF 2: PARK CITY & CANYONS VILLAGE SKI GUIDE (dated ${PARK_CITY_GUIDE_EDITION}). For runs, lifts, lodges and anything on the mountain.\n${BAR}\n\n${PARK_CITY_GUIDE.trim()}`,
-  `${BAR}\nPARK CITY GUIDE 2 OF 2: PARK CITY, UTAH CITY GUIDE (${PARK_CITY_TOWN_GUIDE_EDITION} edition). For the town: Main Street, restaurants and après-ski, shops, history, hidden gems, getting around, parking and the holiday calendar.\n${BAR}\n\n${PARK_CITY_TOWN_GUIDE.trim()}`,
+  `${BAR}\nPARK CITY GUIDE 1 OF 2: PARK CITY & CANYONS VILLAGE SKI GUIDE (${PARK_CITY_GUIDE_EDITION}). For runs, lifts, lodges and anything on the mountain.\n${BAR}\n\n${PARK_CITY_GUIDE.trim()}`,
+  `${BAR}\nPARK CITY GUIDE 2 OF 2: PARK CITY, UTAH CITY GUIDE (${PARK_CITY_TOWN_GUIDE_EDITION} edition). For the town: Main Street, restaurants and après-ski, shops, history, hidden gems, getting around, parking and events.\n${BAR}\n\n${PARK_CITY_TOWN_GUIDE.trim()}`,
 ].join('\n\n');
 
 // The catalog's Park City runs and lifts (src/data/landmarks.parkcity.ski.js)
@@ -143,9 +144,6 @@ export const mentionsSkiTerrain = (text) => {
   return SKI_CONTEXT.test(t) || LIFT_RUN_WORD.test(t) || LIFT_RUN_NAME.test(t) || /\bsnow\w*\b/i.test(t);
 };
 
-// The guide's date written out, from PARK_CITY_GUIDE_EDITION ("December 12, 2026").
-export const EDITION_DATE = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(`${PARK_CITY_GUIDE_EDITION}T12:00:00Z`));
-
 // Today's date where Park City is, e.g. "Monday, December 14, 2026".
 export const denverDate = (now = new Date()) =>
   new Intl.DateTimeFormat('en-US', { timeZone: 'America/Denver', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(now);
@@ -155,13 +153,13 @@ export const denverDate = (now = new Date()) =>
 export function parkCityRules(now = new Date()) {
   return (
     `PARK CITY GUIDE RULES. Today is ${denverDate(now)} in Park City (America/Denver).\n` +
-    `- I have two Park City guides above: the PARK CITY & CANYONS VILLAGE SKI GUIDE (the ${EDITION_DATE} edition) for runs, lifts, lodges and anything on the mountain, and the PARK CITY, UTAH CITY GUIDE (the ${PARK_CITY_TOWN_GUIDE_EDITION} edition) for the town: Main Street, food and après-ski, shops, history, hidden gems, getting around, parking and events.\n` +
+    `- I have two Park City guides above: the PARK CITY & CANYONS VILLAGE SKI GUIDE (the ${PARK_CITY_GUIDE_EDITION}) for runs, lifts, lodges and anything on the mountain, and the PARK CITY, UTAH CITY GUIDE (the ${PARK_CITY_TOWN_GUIDE_EDITION} edition) for the town: Main Street, food and après-ski, shops, history, hidden gems, getting around, parking and events.\n` +
     "- Answer questions about Park City, Canyons Village, Main Street and their runs, lifts, lodges, restaurants, shops and landmarks from those guides first. Don't web_search for anything the guides cover.\n" +
     '- When a guide and a web result disagree, the guide wins, except for live conditions and the seasonal values below.\n' +
-    `- The ski guide is the ${EDITION_DATE} edition. Its snow totals, which lifts and runs are open or not open, opening dates, that day's hours and its weather are ${EDITION_DATE} values. ${EDITION_DATE} conditions are not current: never present them as today's or as current.\n` +
+    "- The ski guide has no snow totals, weather, or which lifts and runs are open: only what each run, lift, lodge and landmark is and how to ski or reach it. Never say a lift, run or lodge is open, closed or running now from the guides.\n" +
     `- The city guide is the ${PARK_CITY_TOWN_GUIDE_EDITION} edition. Its hours, prices, parking fees and times, bus, trolley and Skyway times, event dates, open or closed status and "new this winter" items are ${PARK_CITY_TOWN_GUIDE_EDITION} values. Never present them as today's without a live check: place_hours for today's hours, web_search for current prices, parking or events. You can name the edition ("the ${PARK_CITY_TOWN_GUIDE_EDITION} city guide says...").\n` +
-    '- A date in the city guide that is before today has already happened this season: say it as past ("the parade was on Dec 24"), never as coming up.\n' +
-    `- For current snow, which lifts or runs are open now, the weather or today's hours, use web_search (live) or place_hours. You can mention that my ski guide is the ${EDITION_DATE} edition.\n` +
+    '- A date in the city guide that is before today has already happened this season: say it as past ("the Skyway opened on Nov 19"), never as coming up.\n' +
+    `- For current snow, which lifts or runs are open now, the weather or today's hours, use web_search (live) or place_hours.\n` +
     "- When neither guide covers something, use web_search as usual. Never dead-end with can't find or don't know: search the web and answer from what you find, with the source.\n" +
     "- A ski runs question is answered from the ski guide first, naming real runs by level (green, blue, black) from the guide, as a list with each run's level mark first: \u{1F7E2} green (easy), \u{1F7E6} blue (intermediate), \u25C6 black diamond, \u25C6\u25C6 double black diamond. Do not answer about a hotel unless the traveler asked about a hotel.\n" +
     // The app recommends the PDFs itself, once (api/_lib/cityGuides.js).
@@ -169,25 +167,19 @@ export function parkCityRules(now = new Date()) {
   );
 }
 
-// The guide's dated numbers: 8 in. of new snow, a 32 in. base, 19 of 41 lifts
-// and 64 of 349 trails open. Whole numbers only (not 3.8 or 18 inches).
-const DATED_NUMBER =
-  /(?<![\w.,])(?:(?:8|eight|32|thirty[\s-]two)[\s-]*(?:inch(?:es)?\b|in\.|in\b(?=\s+(?:of\s+)?(?:new|fresh|snow|powder|base)))|19\s*(?:of|\/|out of)\s*41(?![\w.]?\d)|64\s*(?:of|\/|out of)\s*349(?![\w.]?\d)|19 lifts\b|64 (?:trails|runs)\b)/i;
 const CURRENT_WORDS = /\b(?:right now|currently|today|as of (?:now|today)|this morning|at the moment)\b/i;
 const CURRENT_WORDS_ALL = /(,?)\s*\b(?:today['’]s|right now|currently|today|tonight|as of (?:now|today)|this (?:morning|afternoon|evening)|at the moment)\b(,?)/gi;
 // "$29 today, free after noon" keeps its comma; "Currently, the" and
 // "open, today." don't.
 const dropNowWord = (m, before, after, offset) => (offset > 0 && after ? ',' : '');
-const MENTIONS_EDITION = new RegExp(`\\b(?:${EDITION_DATE.split(' ')[0]}|${EDITION_DATE.slice(0, 3)}\\.?)\\s+${EDITION_DATE.split(' ')[1].replace(',', '')}\\b`, 'i');
 
 // Sentences, never cut after "in." (8 in. of new snow), "a.m." or a lone initial.
 const sentencesOf = (paragraph) => paragraph.split(/(?<=[.!?])(?<!\bin\.)(?<!\bft\.)(?<![ap]\.m\.)\s+/);
-const datedNumberNow = (sentence) => DATED_NUMBER.test(sentence) && CURRENT_WORDS.test(sentence);
 
-// The guide's day-of statuses ("Quicksilver Gondola not running", "Thaynes
-// open", "Groomers' pick: Kokopelli", "opened Dec 7"): a lift, run or lodge
-// with an open/closed word, said for now or for one of the guides' dates
-// (November to April). Evergreen lines ("Thaynes is a double chairlift",
+// A lift, run or lodge status ("Quicksilver Gondola not running", "Thaynes
+// open", "Groomers' pick: Kokopelli", "opened Dec 7"): an open/closed word,
+// said for now or for a date in the season (November to April). The guides
+// carry no such status, so one in a reply nothing live backed is unchecked. Evergreen lines ("Thaynes is a double chairlift",
 // "Miners Camp is open to skiers at the Silverlode base") have no such time
 // and pass, and so does a sentence that's already sending them to the live
 // status. Ski names only: the town's places are checked below.
@@ -198,7 +190,6 @@ const GUIDE_DATE = /\b(?:Nov(?:ember)?|Dec(?:ember)?|Jan(?:uary)?|Feb(?:ruary)?|
 const POINTS_TO_LIVE = /\b(?:check|live|whether|can['’]?t (?:say|tell|confirm)|not sure|don['’]?t know)\b/i;
 const statusNow = (sentence) =>
   STATUS_SUBJECT.test(sentence) && STATUS_WORD.test(sentence) && (CURRENT_WORDS.test(sentence) || GUIDE_DATE.test(sentence)) && !POINTS_TO_LIVE.test(sentence);
-const datedNow = (sentence) => datedNumberNow(sentence) || statusNow(sentence);
 const allSentences = (r) => r.split(/\n+/).flatMap(sentencesOf);
 
 // The city guide's Winter 2026-27 values: $29 parking and its 8:30 am-noon
@@ -220,9 +211,10 @@ const MENTIONS_TOWN_EDITION = /\b(?:winter\s+)?2026[-–/](?:20)?27\b/i;
 const townValueNow = (sentence) =>
   (TOWN_VALUE.test(sentence) || (TOWN_SUBJECT.test(sentence) && STATUS_WORD.test(sentence))) && TOWN_NOW_WORDS.test(sentence) && !POINTS_TO_LIVE.test(sentence);
 
-// The city guide's calendar (Dec 18 Legends hours and the Viking Yurt, Apr 4,
-// the Skyway's Nov 19, the Snowglobe Stroll to Jan 3-4, Dec 24, 25, 30 and
-// 31): a date that's already gone by this season said as if it's coming up.
+// The city guide's dates (the Viking Yurt's Dec 18 to Apr 4, the Skyway's
+// Nov 19) and the dated ones taken out on 2026-12-31 (Legends' Dec 18 hours,
+// Dec 24, 25, 30 and 31, Jan 3-4), in case a reply brings one back: a date
+// that's already gone by this season said as if it's coming up.
 // The season runs November 2026 to April 2027, so Nov and Dec are 2026.
 const TOWN_DATE = /\b(?:(Dec)(?:ember)?\.?\s+(18|24|25|30|31)|(Apr)(?:il)?\.?\s+(4)|(Nov)(?:ember)?\.?\s+(19)|(Jan)(?:uary)?\.?\s+3(?:\s*(?:-|–|to)\s*(4)|(?!\d)))(?!\d)(?:(?:st|nd|rd|th)?,?\s+(\d{4}))?/gi;
 const MONTHS = { nov: 10, dec: 11, jan: 0, apr: 3 };
@@ -243,49 +235,45 @@ const pastDateAsComing = (sentence, now) => {
   return false;
 };
 
-// The guides' dated numbers, lift and run statuses, or the city guide's
-// Winter 2026-27 hours, prices and statuses said as if they were today's, in
-// the same sentence, or one of the city guide's dates that's gone by said as
-// coming up. The ski guide's date anywhere in the reply clears its part, and
-// the city guide's edition clears the town values (not a past date). Only
-// for a reply no search or hours lookup backed (plan-ai.js skips it then).
+// A lift, run or lodge status, or the city guide's Winter 2026-27 hours,
+// prices and statuses, said as if they were today's, in the same sentence,
+// or one of the city guide's dates that's gone by said as coming up. The
+// city guide's edition clears the town values (not a past date), and
+// STATUS_NOTE already in the reply clears the statuses. Only for a reply no
+// search or hours lookup backed (plan-ai.js skips it then).
 const flagsOf = (reply, now) => {
   const r = String(reply || '');
-  const skiNamed = MENTIONS_EDITION.test(r);
   const townNamed = MENTIONS_TOWN_EDITION.test(r);
+  const statusNoted = r.includes(STATUS_NOTE);
   const sentences = allSentences(r);
   return {
-    skiNamed,
     townNamed,
-    numbers: !skiNamed && sentences.some(datedNumberNow),
     // A lift date that's already gone by gets the past-date note alone.
-    statuses: !skiNamed && sentences.some((s) => statusNow(s) && !pastDateAsComing(s, now)),
+    statuses: !statusNoted && sentences.some((s) => statusNow(s) && !pastDateAsComing(s, now)),
     town: !townNamed && sentences.some(townValueNow),
     past: sentences.some((s) => pastDateAsComing(s, now)),
   };
 };
 export function datedAsCurrent(reply, now = new Date()) {
   const f = flagsOf(reply, now);
-  return f.numbers || f.statuses || f.town || f.past;
+  return f.statuses || f.town || f.past;
 }
 
-export const DATED_NOTE = `Those numbers are from my Park City guide's ${EDITION_DATE} report, not today's, so check the resort's live snow report and lift status for now.`;
-export const STATUS_NOTE = `That status is from my Park City guide's ${EDITION_DATE} report, not today's, so check the resort's live lift status.`;
-export const DATED_STATUS_NOTE = `Those numbers and that status are from my Park City guide's ${EDITION_DATE} report, not today's, so check the resort's live snow report and lift status for now.`;
+export const STATUS_NOTE = "I haven't checked that lift status today. Check the resort's live lift status before you go.";
 export const TOWN_NOTE = `That's from my ${PARK_CITY_TOWN_GUIDE_EDITION} Park City city guide, not checked for today, so I'd check the live hours, prices and parking before you go.`;
 export const TOWN_PAST_NOTE = `That date's from my ${PARK_CITY_TOWN_GUIDE_EDITION} city guide, and it's already passed this season.`;
 
 // Takes "today", "right now" and the like out of each sentence that says a
-// dated number, status or seasonal value as current, and says where it's
-// from. Paragraph breaks stay.
+// status or seasonal value as current, and says it isn't checked for today.
+// Paragraph breaks stay.
 export function fixDatedConditions(reply, now = new Date()) {
   const r = String(reply || '').trim();
-  const { skiNamed, townNamed, numbers, statuses, town, past } = flagsOf(r, now);
-  const skiNote = numbers && statuses ? DATED_STATUS_NOTE : statuses ? STATUS_NOTE : numbers ? DATED_NOTE : '';
-  const notes = [skiNote, town ? TOWN_NOTE : '', past ? TOWN_PAST_NOTE : ''].filter(Boolean);
-  // Nothing flagged (called anyway): the ski guide's note, as before.
-  if (!notes.length) notes.push(DATED_NOTE);
-  const nowSaid = (s) => (!skiNamed && datedNow(s)) || (!townNamed && townValueNow(s));
+  const { townNamed, statuses, town, past } = flagsOf(r, now);
+  const notes = [statuses ? STATUS_NOTE : '', town ? TOWN_NOTE : '', past ? TOWN_PAST_NOTE : ''].filter(Boolean);
+  // Nothing flagged (called anyway): the lift status note.
+  if (!notes.length) notes.push(STATUS_NOTE);
+  const townNow = (s) => !townNamed && townValueNow(s);
+  const nowSaid = (s) => (statuses && statusNow(s)) || townNow(s);
   const fixed = r.split(/(\n+)/).map((p, i) =>
     i % 2
       ? p
@@ -293,7 +281,8 @@ export function fixDatedConditions(reply, now = new Date()) {
           .map((s) =>
             nowSaid(s)
               ? s
-                  .replace(/\btoday['’]s\b/gi, "the guide's")
+                  // The city guide has hours and prices; the ski guide no statuses.
+                  .replace(/\btoday['’]s\b/gi, townNow(s) ? "the guide's" : 'the')
                   .replace(CURRENT_WORDS_ALL, dropNowWord)
                   .replace(/\s{2,}/g, ' ')
                   .replace(/\s+([.!?,])/g, '$1')

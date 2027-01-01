@@ -1,6 +1,7 @@
 // Tips (docs/discovery-network-plan.md, Phase 1): a public note from a
 // verified visit. Pure shared rules, no Firebase imports, so the app and
 // api/post-tip.js check the same numbers.
+import { VISITS_PROVEN } from './visitProof.js';
 
 export const TIP_MIN_CHARS = 10;
 export const TIP_MAX_CHARS = 280;
@@ -71,10 +72,10 @@ export function tipCheckinProblem(checkin, uid, nowMs) {
   if (!checkin) return { code: 'no-checkin', message: 'Check in here first.' };
   if (checkin.userId !== uid) return { code: 'not-yours', message: "That's not your check-in." };
   if (checkin.ratingOnly === true || checkin.visited === false) return { code: 'not-a-visit', message: 'A tip needs a visit, not only a rating.' };
-  if (checkin.presence?.verified !== true) return { code: 'not-verified', message: 'Tips need a verified visit.' };
+  if (checkin.presence?.verified !== true) return { code: 'not-verified', message: `Tips need ${VISITS_PROVEN ? 'a verified visit' : 'a check-in here'}.` };
   const at = checkin.createdAtMs;
   if (!Number.isFinite(at) || nowMs - at > TIP_CHECKIN_MAX_AGE_DAYS * DAY_MS) {
-    return { code: 'too-old', message: `Tips need a verified visit from the last ${TIP_CHECKIN_MAX_AGE_DAYS} days.` };
+    return { code: 'too-old', message: `Tips need ${VISITS_PROVEN ? 'a verified visit' : 'a check-in here'} from the last ${TIP_CHECKIN_MAX_AGE_DAYS} days.` };
   }
   return null;
 }

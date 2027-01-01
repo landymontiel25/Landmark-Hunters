@@ -2,8 +2,10 @@ import { doc, getDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { authHeaders } from './apiAuth';
 import { API_BASE } from './apiBase';
+import { AI_OFF_MESSAGE, aiAllowed, aiFetch } from './aiConsent';
 import { dayKey } from './streaks';
 import { QUIZZES_ON } from './featureFlags';
+import { VISITS_PROVEN } from './visitProof';
 
 // Landmark missions (owner, 2026-11-16; the Abacos first). A landmark's
 // `mission` is { type: 'trivia' | 'photo', text, ... }. Trivia is answered
@@ -44,6 +46,10 @@ export function markMissionDone(uid, landmarkId, result) {
   }
 }
 
+// Missions pay only an account with a verified email, phone or Google or
+// Apple sign-in (api/_lib/verifyAuth.js refuseUnverified).
+export const UNVERIFIED_MISSION_MESSAGE = 'Verify your email to do missions and earn points.';
+
 // { correct, awarded, answer, picked } or throws with a userMessage.
 export async function submitMissionAnswer(landmark, answer) {
   const regionId = landmark?.regionId || landmark?.region;
@@ -54,8 +60,9 @@ export async function submitMissionAnswer(landmark, answer) {
   });
   const data = await r.json().catch(() => null);
   if (!r.ok || !data?.ok) {
-    const err = new Error(data?.error || "Couldn't check your answer. Try again.");
+    const err = new Error(data?.code === 'unverified' ? UNVERIFIED_MISSION_MESSAGE : data?.error || "Couldn't check your answer. Try again.");
     err.userMessage = err.message;
+    err.code = data?.code || null;
     throw err;
   }
   if (data.reason === 'no-checkin') {
@@ -72,14 +79,21 @@ export async function submitMissionAnswer(landmark, answer) {
 // throws with a userMessage when the check couldn't run.
 export async function submitMissionPhoto(landmark, photoURL) {
   const regionId = landmark?.regionId || landmark?.region;
+  // The photo check is a Claude call: with Mapr AI off nothing is sent.
+  if (!aiAllowed()) {
+    const err = new Error(AI_OFF_MESSAGE);
+    err.userMessage = "Photo missions use Mapr AI to check the photo. Turn on Mapr AI in Settings to try this one.";
+    err.code = 'ai-consent-required';
+    throw err;
+  }
   let r;
   let data = null;
   try {
-    r = await fetch(`${API_BASE}/api/mission-answer`, {
+    r = await aiFetch(`${API_BASE}/api/mission-answer`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
       body: JSON.stringify({ regionId, landmarkId: landmark.id, photoURL, dayId: dayKey(new Date()) }),
-    });
+    }, { ai: true });
     data = await r.json().catch(() => null);
   } catch {
     r = null;
@@ -87,6 +101,12 @@ export async function submitMissionPhoto(landmark, photoURL) {
   if (data?.reason === 'check-limit') {
     const err = new Error("That's all the photo checks for today. Try the mission again tomorrow.");
     err.userMessage = err.message;
+    throw err;
+  }
+  if (data?.code === 'unverified') {
+    const err = new Error(UNVERIFIED_MISSION_MESSAGE);
+    err.userMessage = err.message;
+    err.code = 'unverified';
     throw err;
   }
   if (!r?.ok || !data?.ok || data.reason === 'check-failed') {
@@ -97,7 +117,11 @@ export async function submitMissionPhoto(landmark, photoURL) {
   if (data.reason === 'no-checkin') {
     // Any real check-in opens the mission, but only a location-verified one
     // counts (anti-farming item 1): an older, unverified visit needs a new one.
-    const err = new Error("Your check-in here isn't confirmed by location yet. Tap Check In Again at the top while you're here, then take the mission photo.");
+    const err = new Error(
+      VISITS_PROVEN
+        ? "Your check-in here isn't confirmed by location yet. Tap Check In Again at the top while you're here, then take the mission photo."
+        : "Your check-in here didn't count yet. Tap Check In Again at the top, then take the mission photo."
+    );
     err.userMessage = err.message;
     throw err;
   }

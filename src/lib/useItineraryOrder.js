@@ -8,6 +8,7 @@ import { usePlacePacksVersion } from './placePacks';
 import { useRatings } from './RatingsContext';
 import { annotateRoute, orderStops } from './routing';
 import { startSource } from './startSource';
+import { tripOrder, useTripSnapshot } from './tripSnapshot';
 import { usePersistentState } from './usePersistentState';
 import { useStopReviewCounts } from './useStopReviewCounts';
 
@@ -82,7 +83,10 @@ const NO_CUSTOMS = [];
 // 2026-12-24; the Map only when that sort is on). geocode: look up a typed
 // start's address (the Map only while My Itinerary is on, so opening the
 // Map doesn't call the geocoder; until then that start is stop 1, pending).
-export function useItineraryOrder({ region, trip, coords, customLms = NO_CUSTOMS, editing = false, loadReviews = true, geocode = true }) {
+// snapshot: { uid, online, notes } keeps the trip readable in airplane mode
+// (lib/tripSnapshot.js; the Itinerary screen passes it). Without it the
+// stops are just the live ones.
+export function useItineraryOrder({ region, trip, coords, customLms = NO_CUSTOMS, editing = false, loadReviews = true, geocode = true, snapshot = null }) {
   const [origin, setOrigin] = useState(null);
   // The starting point you entered as looked up on the map, with the
   // address it's for: { text, lat, lng } once found, { text, missing: true }
@@ -107,10 +111,21 @@ export function useItineraryOrder({ region, trip, coords, customLms = NO_CUSTOMS
   // Re-read when the place packs (Miami, Philly, SF...) register: region is
   // the same object before and after, so imported stops stayed hidden.
   const placePacksVersion = usePlacePacksVersion();
-  const selectedLandmarks = useMemo(
+  const liveLandmarks = useMemo(
     () => itineraryStops(region, trip, customLms),
     [region, trip.byRegion, trip.placesByRegion, customLms, placePacksVersion] // eslint-disable-line react-hooks/exhaustive-deps
   );
+  // Airplane mode: stops that can't load (a place pack, a user-added place)
+  // come from the copy saved on every trip change, with a note saying so
+  // (tripSnapshot.js).
+  const { stops: selectedLandmarks, note: offlineTripNote } = useTripSnapshot({
+    uid: snapshot?.uid,
+    regionId: region?.id,
+    ids: region ? tripOrder(trip, region.id) : [],
+    stops: liveLandmarks,
+    online: snapshot ? snapshot.online : true,
+    notes: snapshot?.notes || null,
+  });
 
   // Priority for the route's starting point: an explicit pin (autocomplete
   // selection or "Use My Current Location") > a typed address to geocode >
@@ -227,5 +242,5 @@ export function useItineraryOrder({ region, trip, coords, customLms = NO_CUSTOMS
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeOrigin, selectedLandmarks, sort, ratings, customOrder.join(','), sort === 'reviews' ? reviewCounts : null]);
 
-  return { selectedLandmarks, sortPref, setSortPref, sort, origin, routeOrigin, geocoding, enteredStartFor, stopStart, reviewCounts, route };
+  return { selectedLandmarks, offlineTripNote, sortPref, setSortPref, sort, origin, routeOrigin, geocoding, enteredStartFor, stopStart, reviewCounts, route };
 }

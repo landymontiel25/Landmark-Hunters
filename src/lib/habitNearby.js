@@ -1,4 +1,4 @@
-import { fetchJson } from './friendlyError';
+import { aiFetchJson } from './aiConsent';
 import { authHeaders } from './apiAuth';
 import { composeTasteIntro } from './tasteQuestions';
 import { API_BASE } from './apiBase';
@@ -18,7 +18,7 @@ export async function findRelatedStop({ coords, placeName, myProfile, savedInter
     `say there's nothing right now and suggest no stops.`;
   let data;
   try {
-    data = await fetchJson(`${API_BASE}/api/plan-ai`, {
+    data = await aiFetchJson(`${API_BASE}/api/plan-ai`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
       body: JSON.stringify({

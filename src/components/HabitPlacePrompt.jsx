@@ -8,6 +8,7 @@ import { distanceMeters } from '../lib/geo';
 import { ALL_LANDMARKS } from '../data/regions';
 import { notifyUser } from '../lib/notifications';
 import { findRelatedStop } from '../lib/habitNearby';
+import { aiAllowed } from '../lib/aiConsent';
 import {
   recordVisit,
   getDueSuggestion,
@@ -96,7 +97,9 @@ export default function HabitPlacePrompt() {
     relatedFetchedIdRef.current = suggestion.id;
     const savedInterests = trip.savedInterests || [];
     const hasTaste = savedInterests.length > 0 || !!myProfile?.tasteIntro;
-    if (!hasTaste) return;
+    // Mapr AI off (aiConsent.js): the habit prompt shows on its own, and
+    // nothing about the place or your taste goes to an AI provider.
+    if (!hasTaste || !aiAllowed()) return;
     findRelatedStop({
       coords: { lat: suggestion.lat, lng: suggestion.lng },
       placeName: suggestion.name,

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { usePlacePhoto } from '../lib/usePlacePhoto';
 import { usePhotoSwap } from '../lib/usePhotoSwap';
 import PlacePhotoCredit from './PlacePhotoCredit';
@@ -6,7 +6,7 @@ import CommonsCredit, { commonsCreditFor as creditFor } from './CommonsCredit';
 import { heroMounted } from '../lib/viewTransition';
 import { placePhotoKey } from '../lib/placePhoto';
 import { usePhotoAttempts } from '../lib/usePhotoAttempts';
-import { photoFromPlace, photoFromSubject } from '../lib/photoFrom';
+import NoPhotoTile from './NoPhotoTile';
 import { markPhotoSeen, revealPhoto, watchForReveal } from '../lib/maskReveal';
 
 // swipeable: renders a horizontal scroll-snap gallery with dot indicators
@@ -33,9 +33,10 @@ import { markPhotoSeen, revealPhoto, watchForReveal } from '../lib/maskReveal';
 // photo must show the place itself; the old `fallbackImage` street photos
 // are gone and never rendered).
 //
-// A ski run with no photo of its own shows its lift's (`photoFrom`, owner
-// 2026-12-14), stored or Google's, with a caption naming the lift ("Photo:
-// Thaynes lift, by ...") and the lift in its alt text.
+// Only ever a photo of the place itself (audit 2026-12-31): a ski run no
+// longer borrows its lift's photo, and a place on the Google denylist
+// (googlePhotoBlocked.js) never shows Google's. With nothing to show, the
+// designed "No photo yet" tile (NoPhotoTile), never a blank grey box.
 //
 // The hero photo wipes in from the top the first time it loads on screen
 // (maskReveal.js, 260 ms); a swap keeps its crossfade, a gallery's other
@@ -58,18 +59,12 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
   dims.width = `min(${dims.width}px, calc(100vw - 60px))`;
   const attempts = usePhotoAttempts();
   const [loaded, setLoaded] = useState(() => new Set());
-  // The place whose photo this shows: the landmark, or a run's lift (photoFrom).
-  const from = useMemo(() => photoFromPlace(landmark), [landmark]);
-  const source = from || landmark;
-  const subject = from ? photoFromSubject(from) : null;
-  const borrowed = (src) => (subject && !(myPhotos || []).includes(src) ? subject : null);
-  const altFor = (src, name = landmark.name) => (borrowed(src) ? `${subject}, which serves ${landmark.name}` : name);
-  const allImages = [...(myPhotos || []), ...(source.images || [])].filter((src) => !attempts.isFailed(src));
+  const allImages = [...(myPhotos || []), ...(landmark.images || [])].filter((src) => !attempts.isFailed(src));
   const images = allImages.length ? allImages : null;
   // No photo of its own, or every one of them failed to load -> lazily try a
   // Google Places photo.
   // The landmark page's photo (lg) asks first, ahead of any list prefetch.
-  const place = usePlacePhoto(source, { enabled: !images, priority: size === 'lg' });
+  const place = usePlacePhoto(landmark, { enabled: !images, priority: size === 'lg' });
   const gallery = !!images && swipeable && images.length > 1;
   // The best photo there is right now: stored, else Google's; a better one
   // swaps in without a blank frame.
@@ -123,7 +118,7 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
             <img
               key={src}
               ref={i === 0 ? setHeroNode : undefined}
-              alt={altFor(src, `${landmark.name} photo ${i + 1} of ${images.length}`)}
+              alt={`${landmark.name} photo ${i + 1} of ${images.length}`}
               {...imgProps(src)}
               style={{ width: dims.width, height: dims.height, cursor: onImageClick ? 'zoom-in' : undefined }}
               {...(i === 0 ? loadAttrs : { loading: 'lazy' })}
@@ -143,7 +138,7 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
       <img
         ref={setHeroNode}
         src={place.photo.url}
-        alt={altFor(place.photo.url)}
+        alt={landmark.name}
         className="postcard-photo"
         style={{ width: dims.width, height: dims.height, cursor: onImageClick ? 'zoom-in' : undefined }}
         {...loadAttrs}
@@ -160,7 +155,7 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
     body = (
       <img
         ref={setHeroNode}
-        alt={altFor(shown)}
+        alt={landmark.name}
         {...imgProps(shown)}
         style={{ width: dims.width, height: dims.height, cursor: onImageClick ? 'zoom-in' : undefined }}
         {...loadAttrs}
@@ -169,24 +164,15 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
     );
   } else {
     // Only with no stored photo at all: a shimmer while Google is
-    // asked (a retry still due included, 2026-12-15), "No photo yet" once
-    // it has answered with none; a photo found later still shows.
-    const none = place.missing || !placePhotoKey(source);
-    body = (
-      <div
-        ref={place.ref}
-        className={`postcard-photo photo-tile ${none ? 'is-none' : 'is-pending'}`}
-        style={{
-          width: dims.width,
-          height: dims.height,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        {none && <span className="no-image-label">No photo yet</span>}
-      </div>
+    // asked (a retry still due included, 2026-12-15), the designed "No
+    // photo yet" tile once it has answered with none (2026-12-31,
+    // NoPhotoTile); a photo found later still shows.
+    const none = place.missing || !placePhotoKey(landmark);
+    const tileStyle = { width: dims.width, height: dims.height };
+    body = none ? (
+      <NoPhotoTile tileRef={place.ref} landmark={landmark} className="postcard-photo" style={tileStyle} name={size !== 'sm'} />
+    ) : (
+      <div ref={place.ref} className="postcard-photo photo-tile is-pending" style={tileStyle} />
     );
   }
 
@@ -219,13 +205,10 @@ export default function LandmarkPostcard({ landmark, size = 'md', rotate = 'l', 
     // heroName: the view-transition-name a tapped card's photo grows into.
     <div ref={heroElRef} className={`postcard ${rotate === 'r' ? 'rot-r' : ''}`} style={heroName ? { viewTransitionName: heroName } : undefined}>
       {body}
-      {isStored && size !== 'sm' && creditFor(source, gallery ? images[shownIdx] : shown) && (
-        <CommonsCredit credit={creditFor(source, gallery ? images[shownIdx] : shown)} subject={borrowed(gallery ? images[shownIdx] : shown)} className="place-photo-credit-caption" />
+      {isStored && size !== 'sm' && creditFor(landmark, gallery ? images[shownIdx] : shown) && (
+        <CommonsCredit credit={creditFor(landmark, gallery ? images[shownIdx] : shown)} className="place-photo-credit-caption" />
       )}
-      {isStored && size !== 'sm' && !creditFor(source, gallery ? images[shownIdx] : shown) && borrowed(gallery ? images[shownIdx] : shown) && (
-        <span className="place-photo-credit place-photo-credit-caption">Photo: {subject}</span>
-      )}
-      {isGoogle && <PlacePhotoCredit photo={place.photo} subject={subject} className="place-photo-credit-caption" />}
+      {isGoogle && <PlacePhotoCredit photo={place.photo} className="place-photo-credit-caption" />}
     </div>
   );
 }
