@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../lib/AuthContext';
-import { missionDone, markMissionDone, submitMissionAnswer, loadServerMission, syncMissionDone, TRIVIA_PROMPT } from '../lib/missions';
+import { missionDone, markMissionDone, submitMissionAnswer, loadServerMission, syncMissionDone, TRIVIA_PROMPT, UNVERIFIED_MISSION_MESSAGE } from '../lib/missions';
 import { checkMissionPhoto, takeMissionPhoto } from '../lib/missionPhoto';
 import { queueMissionPhoto, missionPhotoState, MISSION_PHOTO_EVENT } from '../lib/missionPhotoQueue';
 import { missionFor, queueMissionAnswer, queuedMissionAnswer, MISSION_RESULT_EVENT } from '../lib/missionAnswerQueue';
@@ -9,6 +9,7 @@ import { TargetIcon } from './HeadingIcons';
 import MissionComplete from './MissionComplete';
 import { checksInAnywhere } from '../lib/admins';
 import ErrorNotice from './ErrorNotice';
+import VerifyEmailPrompt from './VerifyEmailPrompt';
 
 // A landmark's mission (lib/missions.js), shown after a check-in is posted
 // (CheckInReview) and on the landmark page. `checkedInAt` (ms) is this
@@ -126,7 +127,9 @@ export default function MissionPanel({ landmark, checkedInAt = null, checkedIn =
       if (result.correct) setCelebrate({ points: out.awarded || 0 });
       onTrivia?.({ status: 'answered', result });
     } catch (e) {
-      fail(friendlyError(e, "Couldn't check your answer."), () => answer(i));
+      // Not a failed save: retrying can't help until the email is verified.
+      if (e?.code === 'unverified') fail(UNVERIFIED_MISSION_MESSAGE, null);
+      else fail(friendlyError(e, "Couldn't check your answer."), () => answer(i));
       onTrivia?.({ status: 'error' });
     } finally {
       setPendingTap(null);
@@ -179,6 +182,7 @@ export default function MissionPanel({ landmark, checkedInAt = null, checkedIn =
   // A turned-down background check shows its two lines here too, wherever
   // the panel is opened again.
   const shownNote = note || (photoCheck?.status === 'failed' ? { lines: photoCheck.lines || [] } : null);
+  const needsVerify = [shownNote, ...(shownNote?.lines || [])].some((l) => typeof l === 'string' && l.includes(UNVERIFIED_MISSION_MESSAGE));
   const options = mission.options || [];
   return (
     <section className={`mission-panel${compact ? ' mission-panel-compact' : ''}`} aria-label="Mission">
@@ -274,6 +278,8 @@ export default function MissionPanel({ landmark, checkedInAt = null, checkedIn =
           </p>
         )
       )}
+      {/* Missions pay verified accounts only: send the email from here (D6). */}
+      {needsVerify && <VerifyEmailPrompt message={null} />}
       {celebrate && <MissionComplete landmarkName={landmark.name} points={celebrate.points} onDone={endCelebrate} />}
     </section>
   );

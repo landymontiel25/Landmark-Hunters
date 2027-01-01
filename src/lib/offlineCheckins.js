@@ -7,6 +7,7 @@ import { uploadCheckinPhotoFile, addCheckinPhotoURL } from './leaderboard';
 import { OFFLINE_FREE_PER_DAY, presenceLabel, offlineCheckinDecision } from './presence';
 import { CHECKIN_RADIUS_ON } from './maprConstants.js';
 import { PHOTO_IN_PROGRESS_MESSAGE } from './photoCheckMessages';
+import { VISITS_PROVEN } from './visitProof.js';
 
 // Check-ins made with no internet (owner, 2026-11-24). GPS works offline, so
 // the phone keeps the fix, the moment, the photo and the rating in its
@@ -152,11 +153,15 @@ export async function queueOfflineCheckin({ uid, landmark, fix, review = null, p
 export const pendingOfflineCheckins = (uid) => listJobs(uid, 'checkin');
 
 // What the traveler hears once it synced.
-export function syncedNotice(name, out) {
+export function syncedNotice(name, out, { proven = VISITS_PROVEN } = {}) {
   if (out.reason === 'offline-limit') return `Your offline check-in at ${name} was over today's ${out.limit || OFFLINE_FREE_PER_DAY} offline check-ins, so it wasn't saved.`;
   if (!out.saved) return `Your offline check-in at ${name} couldn't be saved.`;
   if (out.sameDay) return `Your offline check-in at ${name} synced. You'd already checked in there that day.`;
-  if (out.verified) return out.awarded > 0 ? `Your offline check-in at ${name} synced and it's verified. +${out.awarded} points.` : `Your offline check-in at ${name} synced and it's verified.`;
+  if (out.verified) {
+    // With the check-in radius off nothing was checked: it only synced (visitProof.js).
+    const head = `Your offline check-in at ${name} synced${proven ? " and it's verified" : ''}.`;
+    return out.awarded > 0 ? `${head} +${out.awarded} points.` : head;
+  }
   const why = presenceLabel({ verified: false, reason: out.reason }) || 'Not verified';
   const extra = out.reason === 'photo-not-of-place' ? 'the photo doesn\'t show the place' : out.reason === 'duplicate-photo' ? 'the photo was already used by another account or at another place' : out.reason === 'needs-photo' ? 'you weren\'t close enough and there was no photo' : why.replace(/^Not verified: /, '').toLowerCase();
   return `Your offline check-in at ${name} synced, but it couldn't be verified (${extra}), so it didn't earn points.`;

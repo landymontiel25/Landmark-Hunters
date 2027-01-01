@@ -3,6 +3,77 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Check-in honesty, fair play page, points for real accounts only, upload cap (2026-12-31, D3/D6/G2, NOT verified on a phone)
+
+- **Owner decision still owed: the check-in radius.** `CHECKIN_RADIUS_ON`
+  (`src/lib/maprConstants.js`) is still `false`. Both states are now
+  correct, so flipping it needs no copy change: every "verified" word
+  comes from `src/lib/visitProof.js` (`VISITS_PROVEN`). Off (ships today):
+  check-ins are on the honor system. Badges that said "Verified visit"
+  (ratings, reviews, tips, Feed, Found by people like you, check-in list,
+  check-in screen) say "Checked in"; Help, Terms ("Points and badges"),
+  Mapr's guide (APP_HELP), Mapr's ranking prompt, the nearby-find push,
+  offline sync messages and the planner list say there is no location
+  proof. On: the old words come back. A check-in's own label reads its
+  `presence.radiusOff` / `adminAnywhere`, so old honor-system check-ins keep
+  "Checked in" after a flip; ratings and tips only carry `verifiedVisit`,
+  so after a flip those made while it was off would show "Verified visit"
+  (a backfill would be needed; not done).
+- **Leaderboard rules and fair play:** `/leaderboard/rules`
+  (`src/screens/LeaderboardRules.jsx`), a button at the bottom of Profile's
+  Leaderboard and Full Leaderboard. Text from `fairPlaySections()` for
+  whichever state ships. Not checked in light and dark mode on a phone.
+- **Points for real accounts only (D6):** photo bonus, community photo
+  bonus, missions (answer and photo), landmark quiz and a place's own bonus
+  refuse an account that isn't real (verified email, phone, Google or
+  Apple) with 403 `code: 'unverified'` before any work
+  (`verifyAuth.js refuseUnverified`). City trivia and streak days play and
+  count but pay 0 (`paysPoints`); a dual streak pays only its real members
+  (partner looked up with `adminAuth`; if that lookup fails the day still
+  closes and the count advances, nobody is paid for that day, and the
+  server logs "account lookup failed; closing the day unpaid"). Check-ins and itinerary bonuses keep their hold and
+  release. Not held, so points refused while unverified never come back.
+  **Behavior change Landy must confirm:** email verification at sign-up
+  has been off since 2026-12-09, so most email sign-ups are unverified and
+  now earn 0 from photos, missions, trivia, streak days and place bonuses
+  (only check-in and itinerary points are held and paid later) until they
+  verify. They can verify from inside the app: every place that says
+  "Verify your email to earn points" offers "Send verification email"
+  (the photo bonus and community photo toasts, the mission panel, the city
+  quiz result, the Leaderboard rules page; `src/lib/verifyEmail.js`,
+  `src/components/VerifyEmailPrompt.jsx`), as does Settings' existing
+  "Resend Verification Email" (same cooldown). The prompt's "I've verified
+  it" re-reads the account, and the app re-reads it on its own whenever it
+  comes back to the front (`AuthContext.jsx`), so points start without
+  signing out. Not tried on a phone with a real inbox.
+- **Leaderboard read needs a sign-in:** `firestore.rules`
+  `leaderboard_entries` read was `if true`; now `request.auth != null`
+  (guests still read). Nothing in the app, Help, Terms or docs promised a
+  public board. Full Leaderboard signed out shows "Sign in to see the
+  leaderboard." Owner to confirm (no web plan site copy found in this repo).
+- **Upload cap, in two phases:** 60 photo uploads per account per rolling
+  day (`src/lib/uploadQuota.js`, `upload_quota/{uid}` in `firestore.rules`,
+  `uploadAllowed()` in `storage.rules`; avatars and guide PDFs not
+  counted). The window starts at the server's time. Size caps unchanged.
+  - **Phase 1 (now, the default):** `storage.rules` takes an upload with a
+    reservation OR a legacy one without, because `app_config/upload_quota`
+    doesn't exist (or `enforce` isn't `true`). Builds people are testing
+    now (TestFlight, the owner's dad) keep uploading. New builds reserve
+    first and fail open: if the reservation can't be made (rules not
+    deployed, a timeout, no signal) the photo uploads anyway; only a
+    quota doc showing 60 paths in a window under a day old stops it.
+  - **Phase 2, owner step (NOT done):** once a build with reservations is
+    on TestFlight AND the App Store and testers have updated, set
+    `app_config/upload_quota` to `{ enforce: true }` in the Firebase
+    console (Firestore). From then on an upload without a reservation is
+    refused. To undo, set `enforce` to `false` or delete the doc. No
+    client can write that doc (`firestore.rules` app_config allows only
+    `announcement`).
+  - Rules tests for both phases in `scripts/rules-test.mjs`.
+- **Orphan photo cleanup:** `scripts/cleanup-orphan-photos.mjs`, a dry run
+  unless `--apply`; keeps any file whose path appears in any top-level doc
+  and anything under 7 days old. Not a cron on purpose. Never run here
+  (needs the service account; production).
 ## CI hardening: Eastern test leg, coverage, iOS compile, TestFlight gate, API alert hook (2026-12-31, NOT verified in CI runs yet)
 
 - **What:** `ci.yml` runs the suite in UTC and again in America/New_York,
@@ -847,7 +918,9 @@ the PR that finishes it.
   Storage), and app changes to read the thumbnail URL. Buys: most of the
   photo download bandwidth, the biggest Storage bill line once people
   browse other people's photos.
-- **Owner decision: per-user upload count.** Rules can't count objects.
+- **Per-user upload count: built 2026-12-31 (D6)** as the Firestore
+  counter below (60 a day; see the top entry). The original note:
+  Rules can't count objects.
   Today a rating holds 3 photos and a check-in 9 (Firestore doc caps), but
   a caller can upload files and never attach them. A count needs either a
   Firestore counter doc the rules read on each upload (one more read per
@@ -942,9 +1015,9 @@ the PR that finishes it.
   email: its held points now wait for verification too. Held check-ins
   and the first itinerary bonus don't expire (only item 19's itinerary
   bonuses do, after 7 days).
-- **Left open:** photo bonus, mission and other point routes
-  (photo-bonus, mission-answer, landmark-bonus, trivia, streak) still pay
-  unverified accounts; the audit named them, this PR didn't change them.
+- **Done 2026-12-31 (D6):** photo bonus, mission and the other point
+  routes no longer pay unverified accounts (see "Check-in honesty, fair
+  play page..." at the top).
   The rules suite (`npm run test:rules`) needs Java and runs in CI.
 ## AI and Google spend caps (2026-12-18, security pass, NOT verified live)
 

@@ -1501,6 +1501,11 @@ await t('only the photo\'s owner or the admin can take it down', async () => {
 
 console.log('storage');
 const stor = (uid) => env.authenticatedContext(uid, {}).storage();
+// A counted photo uploads only once its path is in upload_quota/{uid}
+// (src/lib/uploadQuota.js; D6, 2026-12-31). Seeds that, so the tests below
+// each test what they name.
+const reserveFor = (uid, ...paths) =>
+  env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), `upload_quota/${uid}`), { windowStart: Timestamp.now(), paths: arrayUnion(...paths) }, { merge: true }));
 await t('storage: exploit: a stranger can no longer read your check-in and rating photos; you, friends and (public profile) anyone can', async () => {
   await env.withSecurityRulesDisabled(async (c) => {
     await uploadBytes(ref(c.storage(), 'review_photos/lm/ann.jpg'), new Uint8Array([1, 2, 3]), { contentType: 'image/jpeg' });
@@ -1519,6 +1524,7 @@ await t('storage: exploit: a stranger can no longer read your check-in and ratin
   await env.withSecurityRulesDisabled((c) => deleteDoc(doc(c.firestore(), 'blocks/ann_bob')));
   await assertFails(listAll(ref(stor('bob'), 'review_photos/lm')));
   await assertFails(getBytes(ref(env.unauthenticatedContext().storage(), 'review_photos/lm/ann.jpg')));
+  await reserveFor('bob', 'review_photos/lm/bob.jpg');
   await assertSucceeds(uploadBytes(ref(stor('bob'), 'review_photos/lm/bob.jpg'), new Uint8Array([1]), { contentType: 'image/jpeg' }));
 });
 await t('storage: only a verified admin email can delete someone else\'s photo', async () => {
@@ -1686,9 +1692,13 @@ await t('city_guides: anyone reads live guides (a list filters on status), retir
   await assertFails(deleteDoc(doc(as(ADMIN_EMAIL.split('@')[0], { email: ADMIN_EMAIL, testTab: true }), 'city_guides/g_live1234')));
   await assertFails(setDoc(doc(anon, 'city_guide_text/g_x1234567'), { text: 'x' }));
 });
-await t('storage tip_photos: owner uploads an image under 5 MB in their own folder', () =>
-  assertSucceeds(uploadBytes(ref(stor('ann'), 'tip_photos/ann/t1.jpg'), new Uint8Array([1, 2]), { contentType: 'image/jpeg' })));
+await t('storage tip_photos: owner uploads an image under 5 MB in their own folder', async () => {
+  await reserveFor('ann', 'tip_photos/ann/t1.jpg');
+  await assertSucceeds(uploadBytes(ref(stor('ann'), 'tip_photos/ann/t1.jpg'), new Uint8Array([1, 2]), { contentType: 'image/jpeg' }));
+});
 await t('storage tip_photos: no upload into someone else\'s folder, no 5 MB file, no non-image', async () => {
+  await reserveFor('ann', 'tip_photos/ann/big.jpg', 'tip_photos/ann/x.jpg', 'tip_photos/ann/x.html');
+  await reserveFor('bob', 'tip_photos/ann/t2.jpg');
   await assertFails(uploadBytes(ref(stor('bob'), 'tip_photos/ann/t2.jpg'), new Uint8Array([1]), { contentType: 'image/jpeg' }));
   await assertFails(uploadBytes(ref(stor('ann'), 'tip_photos/ann/big.jpg'), new Uint8Array(5 * 1024 * 1024), { contentType: 'image/jpeg' }));
   await assertFails(uploadBytes(ref(stor('ann'), 'tip_photos/ann/x.jpg'), new Uint8Array([1]), { contentType: 'image/svg+xml' }));
@@ -1724,6 +1734,7 @@ await t('storage tip_photos: no client overwrites or deletes a photo, its owner 
     await t(`storage ${p.name}: ${p.cap === 1 ? '0.9' : '2.9'} MB ok, ${p.cap === 1 ? '1.1' : '3.1'} MB refused, oversized refused, non-JPEG refused`, async () => {
       const under = p.cap === 1 ? 0.9 : 2.9;
       const over = p.cap === 1 ? 1.1 : 3.1;
+      await reserveFor('ann', p.path(0), p.path(1), p.path(2), p.path(3));
       await assertSucceeds(uploadBytes(ref(stor('ann'), p.path(0)), bytes(under * MB), jpeg));
       await assertFails(uploadBytes(ref(stor('ann'), p.path(1)), bytes(over * MB), jpeg));
       await assertFails(uploadBytes(ref(stor('ann'), p.path(2)), bytes(8 * MB), jpeg));
@@ -1733,10 +1744,12 @@ await t('storage tip_photos: no client overwrites or deletes a photo, its owner 
     });
   }
   await t('storage: the old 5 MB avatar and tip sizes are refused now', async () => {
+    await reserveFor('ann', 'tip_photos/ann/old5.jpg');
     await assertFails(uploadBytes(ref(stor('ann'), 'avatars/ann.jpg'), bytes(4 * MB), jpeg));
     await assertFails(uploadBytes(ref(stor('ann'), 'tip_photos/ann/old5.jpg'), bytes(4.9 * MB), jpeg));
   });
   await t('storage: a name that does not end in .jpg is refused even as image/jpeg', async () => {
+    await reserveFor('ann', 'checkin_photos/lm/ann_95.png', 'review_photos/lm/ann_96.jpeg', 'tip_photos/ann/x.png');
     await assertFails(uploadBytes(ref(stor('ann'), 'checkin_photos/lm/ann_95.png'), bytes(1000), jpeg));
     await assertFails(uploadBytes(ref(stor('ann'), 'review_photos/lm/ann_96.jpeg'), bytes(1000), jpeg));
     await assertFails(uploadBytes(ref(stor('ann'), 'tip_photos/ann/x.png'), bytes(1000), jpeg));
@@ -3269,6 +3282,103 @@ await reset();
     });
     await assertSucceeds(sendNotice(sid, 'sid', doc(sid, 'notifications/fq1'), { uid: 'boss', type: 'feature_request', message: '\u{1F4A1} New feature request from Sid: "Dark map"', landmarkId: null, groupTripId: null, featureRequestId: 'fr1', bugReportId: null, read: false, createdAt: serverTimestamp() }));
   });
+}
+
+// D6 (2026-12-31): the leaderboards are for signed-in readers only.
+console.log('leaderboard_entries: read needs a sign-in (D6)');
+await reset();
+await seed((db) => setDoc(doc(db, 'leaderboard_entries/weekly_2026-W53_ann'), { userId: 'ann', userName: 'ann', period: 'weekly', periodKey: '2026-W53', points: 100, updatedAt: 1 }));
+await t('D6: signed out cannot read or list a leaderboard', async () => {
+  const anon = env.unauthenticatedContext().firestore();
+  await assertFails(getDoc(doc(anon, 'leaderboard_entries/weekly_2026-W53_ann')));
+  await assertFails(getDocs(query(collection(anon, 'leaderboard_entries'), where('period', '==', 'weekly'))));
+});
+await t('D6: any signed-in account, a guest included, reads and lists it', async () => {
+  await assertSucceeds(getDoc(doc(as('bob'), 'leaderboard_entries/weekly_2026-W53_ann')));
+  await assertSucceeds(getDocs(query(collection(as('bob'), 'leaderboard_entries'), where('period', '==', 'weekly'))));
+  await assertSucceeds(getDoc(doc(guestAs('gus'), 'leaderboard_entries/weekly_2026-W53_ann')));
+});
+
+// D6 (2026-12-31): per-account photo upload cap (src/lib/uploadQuota.js).
+console.log('upload_quota + storage: a day holds at most 60 photo uploads (D6)');
+await reset();
+{
+  const q = (uid, db = as(uid)) => doc(db, `upload_quota/${uid}`);
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const paths = (n, tag = 'p') => Array.from({ length: n }, (_, i) => `checkin_photos/lm/ann_${tag}${i}.jpg`);
+  const jpeg = { contentType: 'image/jpeg' };
+  await t('D6 upload_quota: the owner starts a window at the server time, and only the owner reads it', async () => {
+    await assertSucceeds(setDoc(q('ann'), { windowStart: serverTimestamp(), paths: ['checkin_photos/lm/ann_1.jpg'] }));
+    await assertSucceeds(getDoc(q('ann')));
+    await assertFails(getDoc(doc(as('bob'), 'upload_quota/ann')));
+    await assertFails(setDoc(doc(as('bob'), 'upload_quota/ann'), { windowStart: serverTimestamp(), paths: ['x'] }));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'upload_quota/ann')));
+  });
+  await t('D6 upload_quota: a phone-made window start, extra fields, no paths or over 60 are refused', async () => {
+    await assertFails(setDoc(q('cal'), { windowStart: Timestamp.fromMillis(Date.now() - 3 * DAY_MS), paths: ['a'] }));
+    await assertFails(setDoc(q('cal'), { windowStart: serverTimestamp(), paths: ['a'], count: 1 }));
+    await assertFails(setDoc(q('cal'), { windowStart: serverTimestamp(), paths: [] }));
+    await assertFails(setDoc(q('cal'), { windowStart: serverTimestamp(), paths: paths(61) }));
+    await assertSucceeds(setDoc(q('cal'), { windowStart: serverTimestamp(), paths: paths(60) }));
+  });
+  await t('D6 upload_quota: inside a window the list only grows, to 60; no restart, no delete', async () => {
+    await assertSucceeds(updateDoc(q('ann'), { paths: arrayUnion('checkin_photos/lm/ann_2.jpg') }));
+    await assertFails(updateDoc(q('ann'), { paths: ['checkin_photos/lm/ann_3.jpg'] }));
+    await assertFails(setDoc(q('ann'), { windowStart: serverTimestamp(), paths: ['checkin_photos/lm/ann_4.jpg'] }));
+    await assertFails(updateDoc(q('cal'), { paths: arrayUnion('checkin_photos/lm/one_more.jpg') }));
+    await assertFails(deleteDoc(q('ann')));
+  });
+  await t('D6 upload_quota: a window a day old can no longer grow, and a new one starts', async () => {
+    await seed((db) => setDoc(doc(db, 'upload_quota/dee'), { windowStart: Timestamp.fromMillis(Date.now() - DAY_MS - 60000), paths: paths(60, 'old') }));
+    await assertFails(updateDoc(q('dee'), { paths: arrayUnion('checkin_photos/lm/dee_1.jpg') }));
+    await assertSucceeds(setDoc(q('dee'), { windowStart: serverTimestamp(), paths: ['checkin_photos/lm/dee_1.jpg'] }));
+  });
+  // Phase 1 (the default, no app_config/upload_quota or enforce not true):
+  // builds without reservations keep uploading, size caps unchanged.
+  await t('D6 storage phase 1 (not enforced): a legacy upload with no reservation still goes; the size cap still holds', async () => {
+    await assertSucceeds(uploadBytes(ref(stor('leg'), 'checkin_photos/lm/leg_1.jpg'), new Uint8Array([1]), jpeg));
+    await assertSucceeds(uploadBytes(ref(stor('leg'), 'review_photos/lm/leg_2.jpg'), new Uint8Array([1]), jpeg));
+    await assertSucceeds(uploadBytes(ref(stor('leg'), 'tip_photos/leg/t.jpg'), new Uint8Array([1]), jpeg));
+    await assertSucceeds(uploadBytes(ref(stor('leg'), 'landmark_photos/lm/leg.jpg'), new Uint8Array([1]), jpeg));
+    await assertFails(uploadBytes(ref(stor('leg'), 'checkin_photos/lm/leg_3.jpg'), new Uint8Array(3.1 * 1024 * 1024), jpeg));
+    await assertFails(uploadBytes(ref(stor('bob'), 'checkin_photos/lm/leg_4.jpg'), new Uint8Array([1]), jpeg));
+    await seed((db) => setDoc(doc(db, 'app_config/upload_quota'), { enforce: false }));
+    await assertSucceeds(uploadBytes(ref(stor('leg'), 'checkin_photos/lm/leg_5.jpg'), new Uint8Array([1]), jpeg));
+    await seed((db) => setDoc(doc(db, 'app_config/upload_quota'), { enforce: 'true' }));
+    await assertSucceeds(uploadBytes(ref(stor('leg'), 'checkin_photos/lm/leg_6.jpg'), new Uint8Array([1]), jpeg));
+  });
+  await t('D6 storage phase 1: nobody but the server turns enforcement on or off', async () => {
+    await assertFails(setDoc(doc(as('leg'), 'app_config/upload_quota'), { enforce: false }));
+    await assertFails(setDoc(doc(as(ADMIN_EMAIL.split('@')[0], { email: ADMIN_EMAIL }), 'app_config/upload_quota'), { enforce: false }));
+  });
+  // Phase 2: enforce == true.
+  await t('D6 storage phase 2 (enforced): a legacy upload with no reservation is refused', async () => {
+    await seed((db) => setDoc(doc(db, 'app_config/upload_quota'), { enforce: true }));
+    await assertFails(uploadBytes(ref(stor('leg'), 'checkin_photos/lm/leg_7.jpg'), new Uint8Array([1]), jpeg));
+    await assertFails(uploadBytes(ref(stor('leg'), 'tip_photos/leg/t2.jpg'), new Uint8Array([1]), jpeg));
+  });
+  await t('D6 storage phase 2: a photo uploads only when its path is reserved in the current window', async () => {
+    await seed((db) => setDoc(doc(db, 'upload_quota/eve'), { windowStart: Timestamp.now(), paths: ['checkin_photos/lm/eve_1.jpg', 'review_photos/lm/eve_2.jpg', 'tip_photos/eve/t.jpg', 'landmark_photos/lm/eve.jpg'] }));
+    await assertSucceeds(uploadBytes(ref(stor('eve'), 'checkin_photos/lm/eve_1.jpg'), new Uint8Array([1]), jpeg));
+    await assertSucceeds(uploadBytes(ref(stor('eve'), 'review_photos/lm/eve_2.jpg'), new Uint8Array([1]), jpeg));
+    await assertSucceeds(uploadBytes(ref(stor('eve'), 'tip_photos/eve/t.jpg'), new Uint8Array([1]), jpeg));
+    await assertSucceeds(uploadBytes(ref(stor('eve'), 'landmark_photos/lm/eve.jpg'), new Uint8Array([1]), jpeg));
+    // Not on the list, or no list at all: refused. Avatars aren't counted.
+    await assertFails(uploadBytes(ref(stor('eve'), 'checkin_photos/lm/eve_3.jpg'), new Uint8Array([1]), jpeg));
+    await assertFails(uploadBytes(ref(stor('fay'), 'checkin_photos/lm/fay_1.jpg'), new Uint8Array([1]), jpeg));
+    await assertSucceeds(uploadBytes(ref(stor('fay'), 'avatars/fay.jpg'), new Uint8Array([1]), jpeg));
+    // Someone else's reservation never covers you.
+    await assertFails(uploadBytes(ref(stor('eve'), 'checkin_photos/lm/fay_9.jpg'), new Uint8Array([1]), jpeg));
+  });
+  await t('D6 storage phase 2: a window over a day old covers nothing, even paths on its list', async () => {
+    await seed((db) => setDoc(doc(db, 'upload_quota/gil'), { windowStart: Timestamp.fromMillis(Date.now() - DAY_MS - 60000), paths: ['checkin_photos/lm/gil_1.jpg'] }));
+    await assertFails(uploadBytes(ref(stor('gil'), 'checkin_photos/lm/gil_1.jpg'), new Uint8Array([1]), jpeg));
+  });
+  await t('D6 storage phase 2: a reserved path still has to be under the size cap', async () => {
+    await seed((db) => setDoc(doc(db, 'upload_quota/hal'), { windowStart: Timestamp.now(), paths: ['checkin_photos/lm/hal_1.jpg'] }));
+    await assertFails(uploadBytes(ref(stor('hal'), 'checkin_photos/lm/hal_1.jpg'), new Uint8Array(3.1 * 1024 * 1024), jpeg));
+  });
+  await seed((db) => deleteDoc(doc(db, 'app_config/upload_quota')));
 }
 
 await env.cleanup();

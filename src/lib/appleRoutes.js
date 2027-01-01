@@ -13,7 +13,8 @@ export function appleScreenFor(pathname) {
   const path = pathname || '/';
   if (path === '/') return 'map';
   const hit = SCREENS.find(([base]) => path === base || path.startsWith(`${base}/`));
-  // The full leaderboard and a landmark's page keep the app's own look.
-  if (!hit || path === '/leaderboard/full' || path.startsWith('/landmarks/')) return null;
+  // The full leaderboard, its rules page and a landmark's page keep the
+  // app's own look.
+  if (!hit || path === '/leaderboard/full' || path === '/leaderboard/rules' || path.startsWith('/landmarks/')) return null;
   return hit[1];
 }

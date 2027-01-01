@@ -33,7 +33,7 @@ const QUESTIONS = Array.from({ length: 30 }, (_, i) => ({
 }));
 // The answer key, as it sits in Firestore only.
 const ANSWERS = Object.fromEntries(QUESTIONS.map((q, i) => [q.id, i % 4]));
-const ME = { uid: 'me', isAnonymous: false };
+const ME = { uid: 'me', isAnonymous: false, realAccount: true };
 
 let dir;
 beforeAll(() => {
@@ -132,7 +132,7 @@ describe('trivia-answer', () => {
       expect(out.code, `${qid} ${choice}`).toBe(code);
       expect(leaks(out.body)).toBe(false);
     }
-    caller = { uid: 'zed', isAnonymous: false };
+    caller = { uid: 'zed', isAnonymous: false, realAccount: true };
     const theirs = await answer(r.roundId, r.qids[0], 0);
     expect(theirs.code).toBe(404);
     expect(leaks(theirs.body)).toBe(false);
@@ -230,10 +230,23 @@ describe('slot progress and points', () => {
     expect(out).toMatchObject({ complete: true, guest: true, points: 17, delta: 0, best: 17 });
     expect(db.docs['trivia_progress/g_test-city'].slots['1']).toMatchObject({ best: 17, paid: 0, completions: 1 });
     expect(db.writes.some(([, p]) => /^(users|leaderboard)/.test(p))).toBe(false);
-    caller = { uid: 'g', isAnonymous: false };
+    caller = { uid: 'g', isAnonymous: false, realAccount: true };
     const later = await playSlot(1, [0, 1, 2, 3]);
     expect(later).toMatchObject({ delta: 17, best: 17 });
     expect(db.docs['users/g'].bonusPoints).toBe(17);
+  });
+
+  it('D6: a scripted account whose email nobody verified plays, secures the day, and earns 0; verified, the slot still pays', async () => {
+    caller = { uid: 'bot', isAnonymous: false, emailVerified: false, realAccount: false };
+    const out = await playSlot(1, [0, 1, 2, 3]);
+    expect(out).toMatchObject({ complete: true, guest: false, noPoints: 'unverified', points: 17, delta: 0 });
+    expect(out).not.toHaveProperty('standings');
+    expect(db.docs['streak_activity/bot_2026-11-18']).toMatchObject({ quiz: true });
+    expect(db.writes.some(([, p]) => /^(users|leaderboard)/.test(p))).toBe(false);
+    caller = { uid: 'bot', isAnonymous: false, emailVerified: true, realAccount: true };
+    const later = await playSlot(1, [0, 1, 2, 3]);
+    expect(later).toMatchObject({ delta: 17 });
+    expect(later).not.toHaveProperty('noPoints');
   });
 });
 
@@ -326,7 +339,7 @@ describe('trivia-answer standings', () => {
     const { body: r } = await start(1);
     await answer(r.roundId, r.qids[0], right(r.qids[0]));
     expect((await refresh(r.roundId)).code).toBe(409);
-    caller = { uid: 'zed', isAnonymous: false };
+    caller = { uid: 'zed', isAnonymous: false, realAccount: true };
     expect(await refresh(r.roundId)).toEqual({ code: 404, body: { error: "That round isn't yours." } });
     caller = ME;
     expect((await refresh('bad id!')).code).toBe(400);
@@ -337,7 +350,7 @@ describe('trivia-answer standings', () => {
     caller = { uid: 'g', isAnonymous: true };
     const { roundId } = await playFour();
     expect((await refresh(roundId)).body).toEqual({ ok: true, standings: null });
-    caller = { uid: 'g', isAnonymous: false };
+    caller = { uid: 'g', isAnonymous: false, realAccount: true };
     expect((await refresh(roundId)).body).toEqual({ ok: true, standings: null });
   });
 
