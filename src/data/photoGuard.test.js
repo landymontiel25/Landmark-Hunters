@@ -22,12 +22,13 @@
 //       depend on it go blank once the cap is spent. Places with neither are
 //       in photoGuard.pending.json, every region alike (Park City included):
 //       it may only shrink. docs/photos.md lists them by region, with why
-//       each has no allowed source yet. A ski run that shows its
-//       lift's photo (`photoFrom`, src/lib/photoFrom.js) is covered when that
-//       lift is; photoFrom must name a catalog place in the same region that
-//       doesn't borrow in turn. A borrowed photo is never a shared photo for
-//       (a): the run stores no image, it points at the lift. A run with a
-//       stored photo of its own has no photoFrom (2026-12-16).
+//       each has no allowed source yet. A place listed in
+//       googlePhotoBlocked.json (2026-12-31, tasks A13/A14: its Google photo
+//       showed a different place, or it is a ski run with no Google
+//       listing) never asks Google at all, so it can't go blank on the Text
+//       Search cap: it shows the designed "No photo yet" tile until a
+//       correct photo is stored. No place borrows another's photo
+//       (`photoFrom`, removed 2026-12-31).
 //
 // Keys are "<source>:<city>:<id>": source is catalog or pack, city the app
 // region id (regions.js), id the place's id. docs/photos.md has the process.
@@ -45,6 +46,7 @@ import PHOTOLESS from './photoless.json';
 // so a fix must also delete (or narrow) its entry.
 import PENDING_DUPES from './photoDupes.pending.json';
 import RATING_SOURCE_IDS from './ratingSourceIds.json';
+import { GOOGLE_PHOTO_BLOCKED } from '../lib/googlePhotoBlocked.js';
 // Catalog landmarks with neither a stored image nor a verified Google place
 // ID (rule (d), 2026-12-14), keyed like everything here. It may only shrink:
 // a place not on it fails, and so does a listed place that has a source now,
@@ -143,26 +145,23 @@ describe('photo guard', () => {
     expect(problems).toEqual([]);
   });
 
-  const { lenderOf, sourceless } = sourceCheck(catalog, RATING_SOURCE_IDS);
+  const { sourceless } = sourceCheck(catalog, RATING_SOURCE_IDS, GOOGLE_PHOTO_BLOCKED);
 
-  it('photoFrom names a catalog place in the same region that has no photoFrom of its own', () => {
-    const problems = [];
-    for (const { key, place } of catalog) {
-      if (place.photoFrom === undefined) continue;
-      const lender = lenderOf(place);
-      if (typeof place.photoFrom !== 'string' || !lender) problems.push(`${key} (${place.name}): photoFrom "${place.photoFrom}" is not a ${place.regionId} catalog place.`);
-      else if (lender.photoFrom) problems.push(`${key} (${place.name}): photoFrom "${place.photoFrom}" borrows its photo too; point at the place the photo shows.`);
-      else if (lender.id === place.id) problems.push(`${key} (${place.name}): photoFrom points at itself.`);
-    }
-    expect(problems).toEqual([]);
+  // 2026-12-31 (A13): a photo of one place never stands in for another.
+  it('no place borrows another place\'s photo (photoFrom is gone)', () => {
+    expect(places.filter(({ place }) => 'photoFrom' in place).map(({ key }) => key)).toEqual([]);
   });
 
-  // A run with a stored photo of its own (2026-12-16) borrows nothing.
-  it('every ski run with no photo of its own shows its lift: photoFrom pointing at a lift', () => {
-    const runs = catalog.filter(({ place }) => place.skiRun && !(place.images || []).some(Boolean));
-    expect(runs.length).toBeGreaterThan(0);
-    const bad = runs.filter(({ place }) => !lenderOf(place)?.lift).map(({ key }) => key);
-    expect(bad).toEqual([]);
+  it('googlePhotoBlocked.json lists only catalog places with no stored photo, each with a reason', () => {
+    const byRegionId = new Map(catalog.map(({ place }) => [`${place.regionId}/${place.id}`, place]));
+    const problems = [];
+    for (const [key, reason] of Object.entries(GOOGLE_PHOTO_BLOCKED)) {
+      const place = byRegionId.get(key);
+      if (!place) problems.push(`googlePhotoBlocked.json lists ${key}, which is not a catalog place.`);
+      else if ((place.images || []).some(Boolean)) problems.push(`googlePhotoBlocked.json lists ${key}, which has a stored photo now. Remove it.`);
+      if (typeof reason !== 'string' || !reason.trim()) problems.push(`googlePhotoBlocked.json: ${key} needs a reason.`);
+    }
+    expect(problems).toEqual([]);
   });
 
   it('every catalog landmark has a stored photo or a verified Google place ID (pending list may only shrink)', () => {
@@ -178,15 +177,14 @@ describe('photo guard', () => {
       fake('stored', { images: ['https://example.com/a.jpg'] }),
       fake('known'),
       fake('bad-id'),
-      fake('lift', { images: ['https://example.com/lift.jpg'] }),
-      fake('run', { photoFrom: 'lift' }),
+      fake('blocked-run'),
       fake('run-dead-lift', { photoFrom: 'nowhere' }),
       fake('brand-new'),
     ];
-    const { sourceless: none } = sourceCheck(world, ids);
+    const { sourceless: none } = sourceCheck(world, ids, { 'testville/blocked-run': 'a run has no Google listing' });
     const keys = none.map((p) => p.key);
 
-    it('a stored image, a verified place ID, or a lift with a source counts; nothing else does', () => {
+    it('a stored image, a verified place ID, or a reviewed Google block counts; a borrowed photo does not', () => {
       expect(keys).toEqual(['catalog:testville:bad-id', 'catalog:testville:run-dead-lift', 'catalog:testville:brand-new']);
     });
 
@@ -205,15 +203,16 @@ describe('photo guard', () => {
   });
 });
 
-// (d): which catalog places have no photo source. A stored image, or a
-// verified Google place ID (ratingSourceIds.json), its own or, for a run
-// with photoFrom, its lift's.
-function sourceCheck(catalogPlaces, ratingIds) {
-  const byKey = new Map(catalogPlaces.map(({ key, place }) => [key, place]));
-  const ownSource = (place) => (place.images || []).some(Boolean) || verifiedPlaceId(ratingIds[`${place.regionId}/${place.id}`]?.googlePlaceId);
-  const lenderOf = (place) => (place.photoFrom ? byKey.get(`catalog:${place.regionId}:${place.photoFrom}`) || null : null);
-  const hasSource = (place) => ownSource(place) || (!!lenderOf(place) && !lenderOf(place).photoFrom && ownSource(lenderOf(place)));
-  return { lenderOf, sourceless: catalogPlaces.filter(({ place }) => !hasSource(place)).map(({ key, place }) => ({ key, name: place.name })) };
+// (d): which catalog places have no photo source. A stored image, a
+// verified Google place ID (ratingSourceIds.json), or a reviewed Google
+// block (googlePhotoBlocked.json: it never asks Google, and shows the
+// designed "No photo yet" tile). Never another place's photo.
+function sourceCheck(catalogPlaces, ratingIds, blocked = {}) {
+  const hasSource = (place) =>
+    (place.images || []).some(Boolean) ||
+    verifiedPlaceId(ratingIds[`${place.regionId}/${place.id}`]?.googlePlaceId) ||
+    Object.prototype.hasOwnProperty.call(blocked, `${place.regionId}/${place.id}`);
+  return { sourceless: catalogPlaces.filter(({ place }) => !hasSource(place)).map(({ key, place }) => ({ key, name: place.name })) };
 }
 
 // What's wrong with the pending list for these sourceless places: a place

@@ -23,6 +23,28 @@ the PR that finishes it.
   and the first iOS compile run. Zones east of UTC (e.g. Asia/Tokyo) still
   fail several `streaks.test.js` tests, the same on main; CI does not run
   one.
+## My Places: private places only you see (2026-12-31, NOT verified on a phone)
+
+- **What:** `users/{uid}/private_places/{placeId}` (`src/lib/privatePlaces.js`,
+  rules beside favorites: owner-only, guests allowed like favorites, key
+  whitelist, plain text, size caps, point and address fixed after create).
+  Screen `/my-places` (`src/screens/MyPlaces.jsx`), linked from Itinerary >
+  Favorites, a Map pin and a shared-place notification. Add from GPS (street
+  address label) or by address (Nominatim only; a failed lookup saves
+  nothing). Edit, delete with Undo, private 1 to 5 rating, private check-in
+  (within 150 m, a `visits` entry, 0 points, never `checkins`), Add to trip as
+  a `private: true` stop that `shareDocFor`, the shared-list text,
+  `createGroupTrip` and `addGroupPlace` all leave out. Map layer
+  `src/components/PrivatePlacesLayer.jsx` (dark lock pin, `ownPrivatePins`).
+  Share: notice type `place_share` (friends only, no block either way, not a
+  guest, day allowance like rating tags; fixed message; `place` copy checked
+  by `placeShareOk`), filtered with `filterTipText` before sending and again
+  before the friend sees it.
+- **Left to do:** check on an iPhone in light and dark mode (the Map pin on
+  both tile sets, VoiceOver on the star buttons and kind chips). Account
+  export of `private_places` lands in the separate pl/deletion-export PR; the
+  recursive `users/{uid}` delete already removes it. No per-user cap on the
+  number of private places yet (rules can't count docs).
 ## App Store purchases checked on the server (2026-12-31, NOT verified with a real Sandbox purchase)
 
 - `api/store-verify.js` and `api/app-store-notifications.js` check StoreKit 2
@@ -203,6 +225,22 @@ the PR that finishes it.
   outcome=timeout shows), confirm Meta's answer to `max_uses`, and check the
   dots and line on an iPhone in light and dark mode, with and without
   Reduce Motion, and with VoiceOver.
+## Ski pictures: only the place itself, designed "No photo yet" (2026-12-31, A13/A14, NOT verified on a phone)
+
+- **What:** runs no longer borrow their lift's photo (`photoFrom` removed);
+  16 Park City places never show a Google photo
+  (`src/data/googlePhotoBlocked.json`: 6 lifts whose Google photo showed
+  another place or no lift, and the 10 runs with no stored photo); a place
+  with no photo of itself shows `NoPhotoTile` (kind icon, "No photo yet",
+  name on big tiles) instead of the grey box, everywhere. docs/photos.md has
+  the audit.
+- **Left to do:** no free-licensed replacement photo was verified for any of
+  the 16; try Flickr CC through Openverse (its anonymous search limit was
+  spent) or take photos on the mountain. Check the tile on an iPhone in
+  light and dark mode (Landmarks list, a run's page, a pick card). The audit
+  covered Park City ski records only, not every region's places.
+- **Decision owed:** the 2026-12-16 rule was "a correct photo or delete the
+  place"; these 16 now stay with an honest "No photo yet" instead.
 
 ## Guide cards with topic pictures, no "Download" word (2026-12-30, NOT verified on a phone)
 
@@ -2585,7 +2623,8 @@ plus the switch. `SIGN_IN_WITH_APPLE` stays `false`.
 
 ## Park City ski guide (2026-12-14, NOT verified live)
 
-- **What:** the Park City ski guide, December 12, 2026 edition. It lives at
+- **What:** the Park City ski guide, 2026 Winter Ski Edition (its one-day
+  December 12 report came out on 2026-12-31). It lives at
   `public/guides/` and `api/_lib/parkCityGuide.js`.
 - **Google Place IDs still needed:** Miners Camp, Mid-Mountain Lodge, Red
   Pine Lodge, Summit House and Grand Summit Hotel (and check High West
@@ -8557,6 +8596,37 @@ Left for the owner and later PRs:
   (no value is ever committed). Until then only the owner gets the tab.
 - The PDF dropper PR uses the `testTab` claim in Storage and Firestore
   rules (`request.auth.token.testTab == true`); nothing reads it in rules yet.
+
+## Guides carry only what stays true (owner, 2026-12-31, PR pl/guide-temporary-content)
+
+Done in the repo: the ski and city guides' text for Mapr (`api/_lib/parkCityGuide.js`,
+`parkCityTownGuide.js` and their `.txt`) and both static PDFs have no
+one-day report or one-off event date. The ski guide PDF lost its Today's Ski
+Report and Today's Top 3 pages (the Canyons Village photo credit the Top 3
+page printed is now on the last page), and both PDFs had their other dated
+lines truly redacted (`scripts/guides-redact-static.py`, PyMuPDF), with
+neutral wording in the guides' own fonts and the ski footers renumbered 1 to
+10. The city guide's holiday calendar keeps its annual rows, undated. The guard no longer blames a December 12 report: a lift status
+said as today's gets "I haven't checked that lift status today."
+`api/guideKnowledge.temporary.test.js` scans every guide text Mapr reads.
+The audit and the reasons are in `docs/guides.md` ("Temporary content audit").
+
+Left:
+- **Owner runs** `node scripts/guides-scrub-temporary.mjs` (dry run) with
+  `FIREBASE_SERVICE_ACCOUNT` (or `GOOGLE_APPLICATION_CREDENTIALS`) and
+  `VITE_FIREBASE_STORAGE_BUCKET` set, reads the diff, then `--apply`. It
+  scrubs the published Winter Edition and Top 8 Articles text for Mapr and,
+  only if the Winter Edition's page 17 is wholly the holiday calendar, writes
+  a new PDF (old one backed up to `guides_backup/`; the old text to
+  `guides_text_backup/` and a local JSON file). No credentials were on the
+  agent's Mac, so the dry run has not run. If the published Winter Edition is
+  the static City Guide file, Replace it in the PDF DROPPER with the redacted
+  `public/guides/Park-City-Winter-2026-27-City-Guide.pdf` instead.
+- **Owner's next export** of the ski guide: credit the Utah Olympic Park
+  photo on its last page (no credit anywhere in the PDF, as before).
+- **Owner decides** the Most Photographed guide's two different tagged-post
+  counts (9 million on page 2, 8.5 million on page 47) and the Taj Mahal
+  guide's "NO. 4 IN THE TOP 20" header (a series that isn't in the guide).
 
 ## Reused photos never block a verified check-in (2026-12-31)
 

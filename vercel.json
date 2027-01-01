@@ -24,7 +24,7 @@
     },
     "api/place-photo.js": {
       "maxDuration": 30,
-      "includeFiles": "src/data/ratingSourceIds.json"
+      "includeFiles": "src/data/{ratingSourceIds,googlePhotoBlocked}.json"
     },
     "api/study-summary.js": {
       "maxDuration": 60

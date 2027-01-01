@@ -129,6 +129,8 @@ export async function sendInvite(uid, notice, { pair = true, read, write } = {})
         bugReportId: null,
         ...(n.maprProjectId ? { maprProjectId: n.maprProjectId } : {}),
         ...(n.regionId ? { regionId: n.regionId } : {}),
+        // A shared private place's copy (privatePlaces.js, 'place_share' only).
+        ...(n.place ? { place: n.place } : {}),
         fromUid: me,
         read: false,
         createdAt: serverTimestamp(),
