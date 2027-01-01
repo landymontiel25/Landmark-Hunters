@@ -515,7 +515,10 @@ export default function MapExplore({ experiments = false }) {
   // router state (a mall's "{n} stores" line opens it at its Stores).
   // photoEl (the card's photo, if the tap came from it) grows into the
   // page's photo (viewTransition.js).
-  const openFromMap = (path, state, photoEl) => {
+  // onGo: runs just before the page actually opens (navigateWithTransition
+  // can skip a repeat tap or one during a running transition), so work
+  // tied to leaving (the route editor's parked edit) only happens then.
+  const openFromMap = (path, state, photoEl, onGo = null) => {
     const m = mapRef.current;
     try {
       if (m) {
@@ -529,6 +532,7 @@ export default function MapExplore({ experiments = false }) {
     // bar are back when the traveler returns. Closed in the same step as the
     // navigate, after the card's photo has been captured for the morph.
     const go = (to, opts) => {
+      onGo?.();
       m?.closePopup();
       navigate(to, opts);
     };
@@ -862,21 +866,23 @@ export default function MapExplore({ experiments = false }) {
     if (!lm || !tripRoute) return;
     const path = `/landmarks/${lm.regionId}/${lm.id}`;
     const token = `${path}@${Date.now()}`;
-    saveRouteDraft({
-      token,
-      tripRoute,
-      routeIds,
-      routeTouched,
-      organize: routeOrganize,
-      organizeSaved: organizeSaved.current,
-      removedSlots: removedSlots.current,
-      snapshot: routeSnapshot.current,
-      savedOnce: routeSavedOnce.current,
-      groupOrder: groupOrder.current,
-      focusId: id,
-    });
-    navigate(location.pathname, { replace: true, state: { routeDraft: token } });
-    openFromMap(path);
+    const park = () => {
+      saveRouteDraft({
+        token,
+        tripRoute,
+        routeIds,
+        routeTouched,
+        organize: routeOrganize,
+        organizeSaved: organizeSaved.current,
+        removedSlots: removedSlots.current,
+        snapshot: routeSnapshot.current,
+        savedOnce: routeSavedOnce.current,
+        groupOrder: groupOrder.current,
+        focusId: id,
+      });
+      navigate(location.pathname, { replace: true, state: { routeDraft: token } });
+    };
+    openFromMap(path, undefined, undefined, park);
   };
   // Save: ends edit mode and writes the new order back to the itinerary
   // (routeSave.js), which then shows the way it was organized here
@@ -922,7 +928,8 @@ export default function MapExplore({ experiments = false }) {
     write(next, routeOrganize);
     organizeSaved.current = routeOrganize;
     removedSlots.current = {};
-    toast.show(`Saved this order to ${tripRoute.name}.`, {
+    // Only the way it's organized changed: say which.
+    toast.show(orderChanged ? `Saved this order to ${tripRoute.name}.` : `Saved: ${routeOrganize === 'optimized' ? 'Optimized route' : 'Custom order'}`, {
       tone: 'success',
       durationMs: 10000,
       actionLabel: 'Undo',
@@ -960,7 +967,12 @@ export default function MapExplore({ experiments = false }) {
     if (!orderedTrip?.stops.length) return;
     // Each stop carries the trip's travel mode, so every leg is routed that way.
     const mode = tripRoute?.mode || undefined;
-    const [first, ...rest] = orderedTrip.stops.map((st, i) => ({ id: st.id, name: st.name, lat: st.lat, lng: st.lng, mode, n: tripStopEntries[i].n }));
+    // Every stop keeps its number; checked-in ones stay on the map (green)
+    // but navigation heads for the first one still to go, then the rest
+    // still to go (all of them, if every stop is checked in).
+    const all = orderedTrip.stops.map((st, i) => ({ id: st.id, name: st.name, lat: st.lat, lng: st.lng, mode, n: tripStopEntries[i].n }));
+    const toGo = all.filter((st) => !claimedMap[st.id]);
+    const [first, ...rest] = toGo.length ? toGo : all;
     const from = tripStartEntry && !tripStartEntry.pending ? { name: tripStartEntry.name, lat: tripStartEntry.lat, lng: tripStartEntry.lng } : null;
     setFollowing(true);
     setNav({

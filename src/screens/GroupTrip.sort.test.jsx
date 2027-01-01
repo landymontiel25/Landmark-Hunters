@@ -9,7 +9,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 
 let container;
 let root;
@@ -33,10 +33,16 @@ const trip = {
   places: [],
 };
 
-async function render() {
+const seenLoc = { current: null };
+function LocationProbe() {
+  seenLoc.current = useLocation();
+  return null;
+}
+
+async function render({ coords = null } = {}) {
   vi.doMock('../lib/AuthContext', () => ({ useAuth: () => ({ user: { uid: 'me' }, loading: false }) }));
   vi.doMock('../lib/ToastContext', async (orig) => ({ ...(await orig()), useToast: () => ({ show: () => 0, dismiss: () => {} }) }));
-  vi.doMock('../lib/GeoContext', () => ({ useGeo: () => ({ coords: null }) }));
+  vi.doMock('../lib/GeoContext', () => ({ useGeo: () => ({ coords }) }));
   vi.doMock('../lib/RatingsContext', () => ({ useRatings: () => ({ ratings: {} }) }));
   vi.doMock('../lib/UnitsContext', () => ({ useUnits: () => ({ units: 'imperial' }), formatDistance: () => '' }));
   vi.doMock('../components/StopCard', () => ({ default: ({ stop }) => <div className="stub-stop">{stop.id}</div> }));
@@ -62,6 +68,7 @@ async function render() {
           <MemoryRouter initialEntries={['/group/g1']}>
             <Routes>
               <Route path="/group/:tripId" element={<GroupTrip />} />
+              <Route path="/" element={<LocationProbe />} />
             </Routes>
           </MemoryRouter>
         </CheckInContext.Provider>
@@ -87,3 +94,20 @@ describe('GroupTrip order with no GPS fix', () => {
     expect(order()).toEqual(IDS);
   });
 });
+
+// Owner, 2027-01-01: Directions opens the Map's editor in the order the
+// list shows, so its numbers are the list's (on Optimized route too).
+describe('GroupTrip Directions', () => {
+  it("hands the Map the stops in the list's optimized order, not the saved one", async () => {
+    // Beside Corr Hall Arch, the last in the saved order.
+    await render({ coords: { lat: 40.03657, lng: -75.34126, accuracy: 10 } });
+    const shown = order();
+    expect(shown).not.toEqual(IDS);
+    expect(shown[0]).toBe('corr-hall-arch');
+    await act(async () => [...container.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Directions').click());
+    const tr = seenLoc.current.state?.tripRoute;
+    expect(tr.stops.map((st) => st.id)).toEqual(shown);
+    expect(tr.organize).toBe('optimized');
+  });
+});
+

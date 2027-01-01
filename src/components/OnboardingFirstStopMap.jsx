@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { MapContainer, TileLayer, Marker, Polyline, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Pane, Polyline, useMap } from 'react-leaflet';
 import L from '../lib/leafletGuards';
 import { FIT_ZOOM_EVENT } from '../lib/useFitToScreen';
 import { stopPinState } from '../lib/tripLegs';
+import { USER_DOT_PANE, USER_DOT_PANE_Z } from '../lib/userDot';
 import FullScreenMap, { FullScreenView } from './FullScreenMap';
 import 'leaflet/dist/leaflet.css';
 
@@ -131,7 +132,13 @@ export default function OnboardingFirstStopMap({ stops = [], origin = null, path
         {pins.map((p) => (
           <Marker key={p.id} position={p.at} icon={numberedIcon(p.n, !!claimedMap?.[p.id])} title={`${p.n}. ${p.name}`} />
         ))}
-        {here && <Marker position={here} icon={youIcon()} title="You are here" interactive={false} />}
+        {/* Your dot above the numbered pins (owner, 2027-01-01), in its
+            own pane over the marker pane (lib/userDot.js); no taps. */}
+        {here && (
+          <Pane name={USER_DOT_PANE} style={{ zIndex: USER_DOT_PANE_Z }}>
+            <Marker position={here} icon={youIcon()} title="You are here" pane={USER_DOT_PANE} interactive={false} />
+          </Pane>
+        )}
       </MapContainer>
     </FullScreenMap>
   );

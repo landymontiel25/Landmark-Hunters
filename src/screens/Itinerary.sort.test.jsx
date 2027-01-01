@@ -6,7 +6,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 Element.prototype.scrollIntoView = Element.prototype.scrollIntoView || (() => {});
@@ -53,6 +53,12 @@ const IDS = ['mcpolin-farm', 'riverhorse-on-main', 'the-hirsch-goldener-hirsch']
 
 let container;
 let root;
+// Where Directions sent you, and with what.
+const seenLoc = { current: null };
+function LocationProbe() {
+  seenLoc.current = useLocation();
+  return null;
+}
 afterEach(() => {
   act(() => root?.unmount());
   root = null;
@@ -73,6 +79,7 @@ async function render({ pref } = {}) {
       <MemoryRouter initialEntries={['/itinerary']}>
         <TripProvider>
           <Itinerary />
+          <LocationProbe />
         </TripProvider>
       </MemoryRouter>
     )
@@ -126,4 +133,22 @@ describe('Itinerary order', () => {
     act(() => sortButton('Optimized route').click());
     expect(order()).toEqual(await optimizedNames());
   }, 60000);
+
+  // Owner, 2027-01-01: the Map's route editor gets every stop in the list's
+  // order, checked-in ones too (green there), so its numbers are the list's.
+  it("Directions hands the Map every stop in the list's order, checked-in ones included", async () => {
+    h.checkIn = { ...h.checkIn, claimedMap: { 'riverhorse-on-main': true } };
+    try {
+      await render();
+      const names = order();
+      await act(async () => [...container.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Directions').click());
+      const tr = seenLoc.current.state?.tripRoute;
+      expect(tr.stops.map((st) => st.name)).toEqual(names);
+      expect(tr.stops.map((st) => st.id)).toContain('riverhorse-on-main');
+      expect(tr.organize).toBe('optimized');
+    } finally {
+      h.checkIn = { ...h.checkIn, claimedMap: {} };
+    }
+  }, 60000);
 });
+

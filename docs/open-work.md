@@ -31,6 +31,13 @@ the PR that finishes it.
   A stop dropped in this edit goes back to its old slot in Custom order.
   Picking an organize mode counts as a change; Save writes the sort even
   when the order is the same (order write skipped then).
+- **Same numbers everywhere:** Itinerary's and GroupTrip's Directions pass
+  every stop in the list's displayed order (checked-in ones too, green on
+  the Map); Start navigates to the first stop still to go. The parked edit
+  is saved and the history entry tagged only inside openFromMap's `onGo`,
+  i.e. when the landmark page really opens. An organize-only Save toasts
+  "Saved: Optimized route" / "Saved: Custom order". OnboardingFirstStopMap's
+  dot is in the userDot pane too.
 - **Ratings:** `lib/useStopRatingsPreload.js` batch-loads the stop cards'
   Google lines on Itinerary and GroupTrip (one request, cards share it).
 - **Left to do:** light/dark screenshots on an iPhone; the Itinerary's map

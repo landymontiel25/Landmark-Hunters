@@ -858,11 +858,12 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
       document.body
     );
 
-  // "Directions" (owner, 2026-11-22): the Map's route editor with the
-  // stops still to go, in this itinerary's order. Start from there.
+  // "Directions" (owner, 2026-11-22): the Map's route editor with every
+  // stop in this itinerary's order, so each keeps its list number (owner,
+  // 2027-01-01); the ones you've checked in are green there, and Start
+  // heads for the first one still to go. Start from there.
   const editRouteOnMap = () => {
-    const pending = displayRoute.filter((s) => !claimedMap[s.id]);
-    const stops = (pending.length ? pending : displayRoute)
+    const stops = orderedRoute
       .filter((s) => Number.isFinite(s.lat) && Number.isFinite(s.lng))
       .map((s) => ({ id: s.id, name: s.name, lat: s.lat, lng: s.lng }));
     if (!stops.length) return;

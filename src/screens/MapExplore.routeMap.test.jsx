@@ -69,6 +69,8 @@ const setCoords = (c) => {
 async function render({ claimedMap = {}, coords = HERE, organize, order = stops } = {}) {
   geo.coords = coords;
   const reorderLandmarks = vi.fn();
+  const toastShow = vi.fn();
+  const routeFor = vi.fn(async () => ({ points: [], steps: [] }));
   const lines = [];
   vi.doMock('react-leaflet', async (orig) => {
     const real = await orig();
@@ -80,8 +82,8 @@ async function render({ claimedMap = {}, coords = HERE, organize, order = stops 
     return { ...real, Polyline };
   });
   vi.doMock('../lib/AuthContext', () => ({ useAuth: () => ({ user: null, loading: false }) }));
-  vi.doMock('../lib/ToastContext', async (orig) => ({ ...(await orig()), useToast: () => ({ show: vi.fn(), dismiss: () => {} }) }));
-  vi.doMock('../lib/routing', async (orig) => ({ ...(await orig()), routeFor: vi.fn(async () => ({ points: [], steps: [] })) }));
+  vi.doMock('../lib/ToastContext', async (orig) => ({ ...(await orig()), useToast: () => ({ show: toastShow, dismiss: () => {} }) }));
+  vi.doMock('../lib/routing', async (orig) => ({ ...(await orig()), routeFor }));
   vi.doMock('../lib/GeoContext', () => ({
     useGeo: () => {
       const c = useSyncExternalStore(
@@ -131,7 +133,7 @@ async function render({ claimedMap = {}, coords = HERE, organize, order = stops 
       </MemoryRouter>
     );
   });
-  return { reorderLandmarks, lines };
+  return { reorderLandmarks, lines, toastShow, routeFor };
 }
 
 const $$ = (sel) => [...container.querySelectorAll(sel)];
@@ -322,13 +324,14 @@ describe('Edit route order', () => {
     // The optimizer's order from here is the one it already has.
     const { buildNearestNeighborRoute } = await import('../lib/routing');
     const best = buildNearestNeighborRoute(HERE, stops).map((s) => s.id);
-    const { reorderLandmarks } = await render({ organize: 'custom', order: best.map((id) => stops.find((s) => s.id === id)) });
+    const { reorderLandmarks, toastShow } = await render({ organize: 'custom', order: best.map((id) => stops.find((s) => s.id === id)) });
     await click(button('Optimized route'));
     expect(editRows().map((r) => r.replace(/^\d+\. /, ''))).toEqual(best.map((id) => stops.find((s) => s.id === id).name));
     await click(button('Save'));
     expect(JSON.parse(localStorage.getItem('lh.draft.v1.itin-sort.v2.park-city')).v).toBe('optimized');
-    // Nothing to reorder: only the choice is written.
+    // Nothing to reorder: only the choice is written, and the toast says which.
     expect(reorderLandmarks).not.toHaveBeenCalled();
+    expect(toastShow.mock.calls.at(-1)[0]).toBe('Saved: Optimized route');
   }, 30000);
 
   it('a stop dropped in this edit goes back to its own slot in Custom order', async () => {
@@ -338,6 +341,21 @@ describe('Edit route order', () => {
     await tapPin('Put McPolin Farm back');
     // Cheapest from here would be last; it was first, so it's first again.
     expect(editRows()).toEqual(['1. McPolin Farm', '2. Historic Main Street', '3. Riverhorse on Main']);
+  }, 30000);
+});
+
+// Owner, 2027-01-01: checked-in stops stay on the route with their list
+// numbers, green; Start still heads for the first one still to go.
+describe('Edit route with checked-in stops', () => {
+  it('keeps them numbered and green, and Start goes to the next stop still to go', async () => {
+    const { routeFor } = await render({ claimedMap: { 'mcpolin-farm': true } });
+    expect(editRows()).toEqual(['1. McPolin Farm', '2. Historic Main Street', '3. Riverhorse on Main']);
+    expect(pinFor('McPolin Farm').className).toContain('stop-num-done');
+    expect(pinFor('Historic Main Street').className).toContain('stop-num-todo');
+    await click(button('Save'));
+    await click($$('button').find((b) => b.textContent.trim() === '\u{25B6}\u{FE0F} Start'));
+    expect(routeFor).toHaveBeenCalled();
+    expect(routeFor.mock.calls[0][1]).toMatchObject({ name: 'Historic Main Street', n: 2 });
   }, 30000);
 });
 

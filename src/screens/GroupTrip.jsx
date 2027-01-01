@@ -412,16 +412,24 @@ export default function GroupTrip() {
       retry: () => removeMember(memberUid),
     });
   // Every stop on the trip (ticked landmarks + Mapr-found places) for the
-  // Map's route view, which orders them from where you are.
+  // Map's route view.
+  const listOrder = orderedRoute.map((s) => s.id);
   const tripStops = [
     ...(region?.landmarks || []).filter((l) => isSelected(l.id)),
     ...(trip.places || []),
   ]
     .filter((p) => Number.isFinite(p?.lat) && Number.isFinite(p?.lng))
     .map((p) => ({ id: p.id, name: p.name, lat: p.lat, lng: p.lng }))
-    // In the trip's own order (the route editor opens on it).
-    .map((p, i) => ({ p, i, at: (trip.landmarkIds || []).indexOf(p.id) }))
-    .sort((a, b) => (a.at < 0 ? Infinity : a.at) - (b.at < 0 ? Infinity : b.at) || a.i - b.i)
+    // In the order the list shows (owner, 2027-01-01: the editor's numbers
+    // are the list's, Optimized route or Custom order), then anything the
+    // list doesn't number (Mapr's places) in the trip's own order.
+    .map((p, i) => ({ p, i, shown: listOrder.indexOf(p.id), at: (trip.landmarkIds || []).indexOf(p.id) }))
+    .sort(
+      (a, b) =>
+        (a.shown < 0 ? Infinity : a.shown) - (b.shown < 0 ? Infinity : b.shown) ||
+        (a.at < 0 ? Infinity : a.at) - (b.at < 0 ? Infinity : b.at) ||
+        a.i - b.i
+    )
     .map((x) => x.p);
   const viewInMap = () =>
     navigate('/', {
