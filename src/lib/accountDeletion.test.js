@@ -31,6 +31,11 @@ vi.mock('firebase/firestore', () => {
           { ref: { path: 'users/u1/open_days/2026-10-01' }, data: () => ({ userId: 'u1', date: '2026-10-01' }) },
           { ref: { path: 'users/u1/open_days/2026-10-02' }, data: () => ({ userId: 'u1', date: '2026-10-02' }) },
         ]
+      : col === 'users/u1/private_places'
+      ? [
+          { ref: { path: 'users/u1/private_places/pp1' }, data: () => ({ name: 'Hotel', photoPath: 'private_place_photos/u1/pp1/1.jpg' }) },
+          { ref: { path: 'users/u1/private_places/sv_x_pp9' }, data: () => ({ name: 'Copy', photoPath: null, photoURL: 'https://firebasestorage.googleapis.com/x' }) },
+        ]
       : col === 'users/u1/taste_history'
       ? [
           { ref: { path: 'users/u1/taste_history/h1' }, data: () => ({ at: 1, score: 80, guesses: 20, ratingsCount: 30, version: 1 }) },
@@ -100,6 +105,15 @@ beforeEach(() => {
   deletedFiles.length = 0;
   queries.length = 0;
   deletedPaths.length = 0;
+});
+
+describe('deleteAccountData My Places', () => {
+  it('deletes your private places and your own photos, never a photo another person owns', async () => {
+    await deleteAccountData('u1');
+    expect(deletedPaths).toEqual(expect.arrayContaining(['users/u1/private_places/pp1', 'users/u1/private_places/sv_x_pp9']));
+    expect(deletedFiles).toContain('private_place_photos/u1/pp1/1.jpg');
+    expect(deletedFiles).not.toContain('https://firebasestorage.googleapis.com/x');
+  });
 });
 
 describe('deleteAccountData check-in scrub', () => {

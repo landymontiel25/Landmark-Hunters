@@ -20,8 +20,15 @@ import {
   deleteGroupTrip,
   renameGroupTrip,
   removeGroupPlace,
+  syncMyPrivateStopSharing,
+  removeGroupStopById,
   MAX_GROUP_MEMBERS,
 } from '../lib/groupTrips';
+import { isPrivateGroupStop, subscribeSharedWithMe } from '../lib/privatePlaces';
+import { usePrivatePlaces } from '../lib/usePrivatePlaces';
+import { usePeopleNames } from '../lib/usePeopleNames';
+import { loadHiddenPeople } from '../lib/safetyApi';
+import PrivateGroupStop from '../components/PrivateGroupStop';
 import { orderStops, annotateRoute } from '../lib/routing';
 import { useTravelLegs } from '../lib/useTravelLegs';
 
@@ -177,6 +184,53 @@ export default function GroupTrip() {
     if (bonusReady) claimGroupItineraryBonus({ uid, trip });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bonusReady, trip?.id, uid]);
+
+  // Private stops (a member's My Places on this trip): the creator's client
+  // keeps who reads each of theirs right across all their trips
+  // (syncMyPrivateStopSharing): a friend who joined after it was added can
+  // read it, and someone who left or was removed can't any more.
+  const { places: myPlaces, ready: myPlacesReady } = usePrivatePlaces();
+  const myStopsKey =
+    trip && uid
+      ? (trip.places || [])
+          .filter((s) => isPrivateGroupStop(s) && s.ownerUid === uid)
+          .map((s) => s.placeId)
+          .join(',')
+      : '';
+  const membersKey = (trip?.memberUids || []).join(',');
+  const viaTrip = myPlaces.some((p) => Array.isArray(p.tripSharedWith) && p.tripSharedWith.length);
+  useEffect(() => {
+    if ((!myStopsKey && !viaTrip) || !myPlacesReady || !trip) return;
+    syncMyPrivateStopSharing(uid).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myStopsKey, membersKey, myPlacesReady, uid]);
+  // The live words of other members' private stops, once they're shared
+  // with you; until then (or if they can't be read) the stop's snapshot.
+  const hasOthersStops = !!trip && (trip.places || []).some((s) => isPrivateGroupStop(s) && s.ownerUid !== uid);
+  const [sharedLive, setSharedLive] = useState({});
+  // Never a blocked person's live words (either way); the stop itself
+  // still shows from its snapshot, as every member sees it.
+  const [hiddenPeople, setHiddenPeople] = useState(() => new Set());
+  useEffect(() => {
+    if (!uid || !hasOthersStops) return undefined;
+    let live = true;
+    Promise.resolve()
+      .then(() => loadHiddenPeople())
+      .then((set) => live && set && setHiddenPeople(set))
+      .catch(() => {});
+    const unsub = subscribeSharedWithMe(
+      uid,
+      (rows) => setSharedLive(Object.fromEntries(rows.map((r) => [`${r.ownerUid}/${r.id}`, r]))),
+      () => setSharedLive({})
+    );
+    return () => {
+      live = false;
+      unsub?.();
+    };
+  }, [uid, hasOthersStops]);
+  // "Private place by @username": their handle, not the name on the trip.
+  const stopOwners = trip ? (trip.places || []).filter((s) => isPrivateGroupStop(s)).map((s) => s.ownerUid) : [];
+  const ownerNames = usePeopleNames(stopOwners);
 
   // Your other trips, only to label this one as every list does ("Park
   // City · Dec 16" when another trip is also "Park City"; lib/tripNames.js).
@@ -411,6 +465,32 @@ export default function GroupTrip() {
       errorMessage: `Couldn't remove ${trip.memberNames?.[memberUid] || 'that member'}. Try again.`,
       retry: () => removeMember(memberUid),
     });
+  // Members' own places on the trip (PrivateGroupStop), apart from the
+  // Mapr-found ones. They have a point but no region or catalog entry, so
+  // they never go through StopCard, the route sort or a quiz.
+  const privateStops = (trip.places || []).filter(isPrivateGroupStop);
+  const otherPlaces = (trip.places || []).filter((p) => !isPrivateGroupStop(p));
+  const liveOf = (s) =>
+    s.ownerUid === user.uid
+      ? myPlaces.find((p) => p.id === s.placeId) || null
+      : hiddenPeople.has(s.ownerUid)
+        ? null
+        : sharedLive[`${s.ownerUid}/${s.placeId}`] || null;
+  // Taking your own stop off also takes back the trip's access to it
+  // (unless you shared it with them yourself), read fresh from the server.
+  // The stop is off once removeGroupStopById lands; a sync that fails here
+  // runs again next time this trip or My Places opens.
+  const removePrivateStop = (s) =>
+    runOptimistic({
+      // By id, re-reading the trip: the stop may have been renamed since.
+      commit: () => removeGroupStopById(trip.id, s.id).then(() => {
+        syncMyPrivateStopSharing(user.uid).catch(() => {});
+      }),
+      toast,
+      errorMessage: `Couldn't remove ${s.name}. Try again.`,
+      retry: () => removePrivateStop(s),
+    });
+
   // Every stop on the trip (ticked landmarks + Mapr-found places) for the
   // Map's route view.
   const listOrder = orderedRoute.map((s) => s.id);
@@ -418,6 +498,8 @@ export default function GroupTrip() {
     ...(region?.landmarks || []).filter((l) => isSelected(l.id)),
     ...(trip.places || []),
   ]
+    // A private stop by its live name and point when they can be read.
+    .map((p) => (isPrivateGroupStop(p) ? { ...p, ...(liveOf(p) ? { name: liveOf(p).name, lat: liveOf(p).lat, lng: liveOf(p).lng } : {}) } : p))
     .filter((p) => Number.isFinite(p?.lat) && Number.isFinite(p?.lng))
     .map((p) => ({ id: p.id, name: p.name, lat: p.lat, lng: p.lng }))
     // In the order the list shows (owner, 2027-01-01: the editor's numbers
@@ -448,8 +530,10 @@ export default function GroupTrip() {
   // Share with anyone, app or not: the route's stops in order and a Google
   // Maps link, by the phone's share sheet or copied.
   const shareTrip = () => {
+    // Private stops stay in the app: a shared text can reach anyone.
     const placed = new Set(route.map((s) => s.id));
-    const stops = [...route, ...tripStops.filter((s) => !placed.has(s.id))];
+    const privateIds = new Set(privateStops.map((s) => s.id));
+    const stops = [...route, ...tripStops.filter((s) => !placed.has(s.id) && !privateIds.has(s.id))];
     shareItinerary({ title: shownName, text: itineraryShareText({ name: ownName, regionName: region?.name || '', stops, mode: routeMode(stops) }), toast });
   };
 
@@ -583,7 +667,7 @@ export default function GroupTrip() {
           </div>
         </div>
         {!editing && selectedCount > 1 && <ItinerarySort value={sortPref} onChange={setSortPref} />}
-        {orderedRoute.length === 0 && (
+        {orderedRoute.length === 0 && privateStops.length === 0 && (
           <p className="screen-subtitle" style={{ margin: 0 }}>
             Nothing added yet -- tick landmarks below to build this trip's route.
           </p>
@@ -634,6 +718,24 @@ export default function GroupTrip() {
             </div>
           </div>
         ))}
+        {privateStops.length > 0 && (
+          <section aria-label="Private places on this trip" style={{ marginTop: orderedRoute.length ? 16 : 0 }}>
+            <h4 style={{ margin: '0 0 8px' }}>
+              <span aria-hidden="true">{'\u{1F512}'} </span>Private places ({privateStops.length})
+            </h4>
+            {privateStops.map((s) => (
+              <PrivateGroupStop
+                key={s.id}
+                uid={user.uid}
+                stop={s}
+                live={liveOf(s)}
+                myPlaces={myPlaces}
+                creatorName={ownerNames[s.ownerUid]?.username || trip.memberNames?.[s.ownerUid] || ''}
+                onRemove={() => removePrivateStop(s)}
+              />
+            ))}
+          </section>
+        )}
       </div>
 
       <div className="card section">
@@ -667,12 +769,12 @@ export default function GroupTrip() {
           ))}
       </div>
 
-      {(trip.places || []).length > 0 && (
+      {otherPlaces.length > 0 && (
         <div className="card section">
           <h3 style={{ marginTop: 0 }}>
-            {'\u{1F310}'} Places From Mapr &amp; Other Cities ({trip.places.length})
+            {'\u{1F310}'} Places From Mapr &amp; Other Cities ({otherPlaces.length})
           </h3>
-          {trip.places.map((p) => (
+          {otherPlaces.map((p) => (
             <div key={p.id} className="friend-row" style={{ alignItems: 'flex-start' }}>
               <span style={{ minWidth: 0 }}>
                 {p.landmarkId ? (
@@ -706,7 +808,7 @@ export default function GroupTrip() {
 
       {/* The quizzes for this trip's landmarks, cross-city catalog places by
           their landmarkId; nothing when none has one (owner, 2026-12-24). */}
-      <QuizHub landmarkIds={[...orderedRoute, ...(trip.places || [])].map(stopLandmarkId)} />
+      <QuizHub landmarkIds={[...orderedRoute, ...otherPlaces].map(stopLandmarkId)} />
 
       {(() => {
         // Current/Past is per person (on this device), not for the whole group.

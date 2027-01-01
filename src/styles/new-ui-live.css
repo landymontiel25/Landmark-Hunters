@@ -1150,25 +1150,25 @@ html[data-theme] body[data-apple] .map-fullscreen .map-cat-chip.on {
   color: var(--gold-ink);
   box-shadow: none;
 }
-/* My Itinerary (MapCategoryBar, owner 2026-12-31): on is ink, not gold
-   (gold is for Mapr, the main action and progress), with a check in place
-   of its route glyph so on never rests on color alone. Light: black with
+/* My Places (MapCategoryBar, owner 2027-01-01; was My Itinerary): on is
+   ink, not gold (gold is for Mapr, the main action and progress), with a
+   check in place of its lock glyph so on never rests on color alone. Light: black with
    white text; dark: the theme's ink flips to white with black text. */
-html[data-theme] body .map-cat-chip.map-cat-itin,
-html[data-theme] body[data-apple] .map-fullscreen .map-cat-chip.map-cat-itin {
+html[data-theme] body .map-cat-chip.map-cat-places,
+html[data-theme] body[data-apple] .map-fullscreen .map-cat-chip.map-cat-places {
   transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1), color 200ms cubic-bezier(0.2, 0, 0, 1), border-color 200ms cubic-bezier(0.2, 0, 0, 1);
 }
-html[data-theme] body .map-cat-chip.map-cat-itin.on,
-html[data-theme] body[data-apple] .map-fullscreen .map-cat-chip.map-cat-itin.on,
-html[data-theme] body[data-apple='map'] .map-fullscreen .map-cat-chip.map-cat-itin.on {
+html[data-theme] body .map-cat-chip.map-cat-places.on,
+html[data-theme] body[data-apple] .map-fullscreen .map-cat-chip.map-cat-places.on,
+html[data-theme] body[data-apple='map'] .map-fullscreen .map-cat-chip.map-cat-places.on {
   border-color: var(--nl-text);
   background: var(--nl-text);
   color: var(--nl-bg);
   box-shadow: none;
 }
-/* My Itinerary with nothing in it: a plain card under the bar (over the
-   map) or under the row (in the sheet), with Add places. */
-html[data-theme] body .map-cat-itin-empty {
+/* My Places with none yet: a plain card under the bar (over the map) or
+   under the row (in the sheet) saying how to add one. */
+html[data-theme] body .map-cat-places-empty {
   position: fixed;
   top: calc(var(--header-h) + 120px);
   left: 16px;
@@ -1187,15 +1187,15 @@ html[data-theme] body .map-cat-itin-empty {
   line-height: 1.35;
   box-shadow: var(--nl-shadow);
 }
-html[data-theme] body .map-cat-itin-empty p {
+html[data-theme] body .map-cat-places-empty p {
   flex: 1;
   margin: 0;
 }
-html[data-theme] body .map-cat-itin-empty .btn {
+html[data-theme] body .map-cat-places-empty .btn {
   flex: none;
   min-height: 44px;
 }
-html[data-theme] body .map-cat-itin-empty.in-sheet {
+html[data-theme] body .map-cat-places-empty.in-sheet {
   position: relative;
   top: auto;
   left: auto;

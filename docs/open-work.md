@@ -39,6 +39,33 @@ the PR that finishes it.
   toast while "Checked in!" and a level-up are showing. Note the owner's
   2026-12-24 "Rate level with Check in" now gives way when "Check in again"
   and "Rated · Edit" can't both fit.
+## Map: My Places chip, Add a landmark back, long press, search (2027-01-01, branch b13/my-places-map, NOT verified on a phone)
+
+- **What:** the Map's "My Itinerary" chip and its numbered-stops mode are
+  gone; a "My Places" chip (`MapCategoryBar.jsx`, value `'my-places'`) in
+  its place shows only your own private places (`PrivatePlacesLayer.jsx`,
+  fed by one `usePrivatePlaces` in `MapExplore.jsx`) and hides every
+  landmark pin and highlight. Empty: "No places yet — hold down on the map
+  or tap + to add one." A pin shows its photo or initial with a lock badge;
+  its card has name, kind, photo, "Open in My Places"
+  (`/my-places?place=<id>`, state `focusId`) and Directions. A stored
+  `'itinerary'` (old session) opens on Select All, and so does a stored
+  My Places once signed out. The itinerary's View in Map / Edit route flows
+  are untouched. The + dial has exactly "Draw an area" and "Add a landmark"
+  (crosshair, Done, `/add-landmark` with `{lat, lng}`); `SHOW_ADD_LANDMARK`
+  and its Planner list entry are gone. Long press: `PinDropHandler` runs its
+  own 500 ms / 10 px touch hold (Leaflet's `tapHold` only runs for a
+  mobile-Safari user agent, which the iOS WebView doesn't send, so it's off),
+  plus right-click; a guest's pin asks to sign in. The search bar reads
+  "Search landmarks or places." and matches your places by name (pans to
+  the pin, no gold focus pin).
+- **Left to do:** on an iPhone (the WebView build) in light and dark mode:
+  the hold drops a pin without the iOS callout or a stray tap, a drag or
+  pinch doesn't, the photo pin on both tile sets, the chip's on state and
+  the empty note over the map and in the sheet. The private-place form
+  behind `/add-landmark` with `{lat, lng}` is its own branch (AddLandmark /
+  MyPlaces). Old comments in `Itinerary.jsx` and `useItineraryOrder.js`
+  still mention the Map's My Itinerary chip (outside this branch's files).
 ## Itinerary map numbers, Edit route organize and go-to (2027-01-01, NOT verified on a phone)
 
 - **What:** every itinerary number pin (Map's View in Map / Edit route /
@@ -420,6 +447,59 @@ the PR that finishes it.
   export of `private_places` lands in the separate pl/deletion-export PR; the
   recursive `users/{uid}` delete already removes it. No per-user cap on the
   number of private places yet (rules can't count docs).
+- **Data layer for edit, pin, photo and live sharing (2027-01-01, branch
+  b13/my-places, NO UI yet):** source `'pin'`; editable description, photo
+  (`photoURL`/`photoPath`, storage `private_place_photos/{uid}/{placeId}/`),
+  exact pin and address; kinds add cafe, nightlife, attraction,
+  art-culture, nature, shopping. `sharedWith` (up to 50 uids) gives live
+  read access (collection group query, index in firestore.indexes.json);
+  a recipient's saved copy is `sv_{creatorUid}_{placeId}` (no duplicates).
+  Group trips take the creator's place as a `private:{uid}:{placeId}` stop
+  (`addPrivateGroupStop`, rules check shape and sharing). `sharedWith`
+  isn't limited to friends in the rules (rules can't loop); recipients'
+  client filters words, and notices stay friends only.
+- **UI (2027-01-01, branch b13/my-places):** `PrivatePlaceForm` (create and
+  edit: name, description, photo, category, draggable pin on a small
+  Leaflet map loaded lazily from `PrivatePinMap`, notes; create dedupes with
+  "Updated your existing place"). `/add-landmark` now saves a PRIVATE place
+  through it (no `custom_landmarks` write, no AI verify, no points; the
+  public submit path is gone from the screen, `customLandmarks.js` stays for
+  reading old ones). My Places: inline Rename, Edit, photo thumbnails,
+  live Share / Unshare per person or all, Remove (also unshares; Undo keeps
+  the words, not the photo or sharing), "Shared with me" (save once to the
+  sv_ copy; check in and rate go on your copy), Add to group trip, and
+  `?place=<id>` / `state.focusId` focus. GroupTrip: private stops under
+  "Private places" in Your Route for every member (`PrivateGroupStop`),
+  creator-only Edit, members check in and rate on their own copy,
+  `syncPrivateStopSharing` on load for the creator. Left to do: private
+  stops aren't in the route's drag order or sort (they aren't in
+  `landmarkIds`); dead code from the old public add path
+  (`api/verify-landmark`, `duplicateLandmarkCheck`, `adoptResolvedName`)
+  could be removed once nothing else uses it. Mapr chat's "make a landmark
+  here" (`create_landmark_here`) now saves a private place too. Still
+  public: `landmarkForRating` (Mapr's rate card, Profile's Rate a Landmark)
+  makes a custom landmark for a place the app has never seen; not changed
+  here, needs an owner call.
+- **Review fixes (2027-01-01, PR #1178):** `tripSharedWith` (in the rules:
+  a subset of `sharedWith`) marks readers who have a place only through a
+  group trip stop; `syncPrivateStopSharing(trips, uid, places)` adds late
+  joiners and takes off anyone on no trip with that stop any more (left,
+  removed, stop or trip gone). It runs from the creator's client only
+  (GroupTrip load and stop removal, My Places load), so revocation waits
+  until the creator next opens one of those; a rule can't do it. "Shared
+  with me" is filtered on the client to friends and trip co-members,
+  never blocked people (`allowedSharedRows`); the rules still let a
+  creator list any uid in `sharedWith` (rules can't check friendships in
+  a list). Shared saves only dedupe to the same origin (`findSharedCopy`)
+  and keep the recipient's name, note and own photo. Copies can't be
+  shared. A creator's rename/move rewrites the stop on their trips
+  (`refreshPrivateStopsOnTrips`, best effort; members prefer the live doc).
+  Re-review: the sync only runs from a server read of all your trips and
+  places (`syncMyPrivateStopSharing`, `getDocsFromServer`; offline it skips),
+  uses arrayRemove then arrayUnion, and caps only adds. Unshare for a
+  trip reader explains and offers taking the stop off that trip; Unshare
+  all ends only direct shares. Saved copies record `localEdits` (rules:
+  name, kind, description, note, pin, photo) that Update my copy leaves.
 ## App Store purchases checked on the server (2026-12-31, NOT verified with a real Sandbox purchase)
 
 - `api/store-verify.js` and `api/app-store-notifications.js` check StoreKit 2
@@ -509,10 +589,10 @@ the PR that finishes it.
   map and a tapped search result show as asked until the categories change;
   the navigation destination always stays; nothing picked keeps the
   Select All callout (catUrgent) flow.
-- **Left to do:** check on an iPhone in light and dark mode: the chip's on
-  state, the empty note over the map and in the sheet, VoiceOver reading
-  "My Itinerary, 5 stops", and Back from a stop's page landing on the
-  itinerary map with its card open.
+- **Replaced (2027-01-01):** the A9 chip left the Map for My Places (see
+  "Map: My Places chip" above); A10 and A11 stay.
+- **Left to do:** check on an iPhone in light and dark mode: Back from a
+  stop's page landing on the itinerary map with its card open.
 ## Account deletion by email request: admin tool (2026-12-31, NOT run against production)
 
 - **Done:** the admin dashboard's Tools page has "Delete an account on
