@@ -981,7 +981,8 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
       ownerUid: user.uid,
       title: itineraryName(region.id),
       regionId: region.id,
-      stops: displayRoute.map((s) => ({ id: s.id, name: s.name, external: !!s.external })),
+      // A stop marked private stays out (sharedItinerary.js publicStops).
+      stops: displayRoute.map((s) => ({ id: s.id, name: s.name, external: !!s.external, private: s.private === true })),
       start: trip.startsByRegion?.[region.id] || null,
       // A start at your home or where you are now is left out (isPrivateStart).
       home: myProfile ? { homeCoords: myProfile.homeCoords || null, homeAddress: myProfile.homeAddress || null } : null,
@@ -993,7 +994,9 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   const shareItinerary = async () => {
     if (sharing) return;
     const title = itineraryName(region.id);
-    const text = itineraryShareText({ name: title, regionName: region.name, stops: displayRoute, mode: routeMode(displayRoute) });
+    // A stop marked private never goes out, in the text either.
+    const shown = displayRoute.filter((s) => s.private !== true);
+    const text = itineraryShareText({ name: title, regionName: region.name, stops: shown, mode: routeMode(shown) });
     if (!canShareLink) {
       const res = await shareLink({ title, text, toast });
       if (!res.cancelled && res.method !== 'none') toast.show('Shared as a list. Sign in to share a link.', { tone: 'info' });

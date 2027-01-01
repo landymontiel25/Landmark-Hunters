@@ -63,6 +63,9 @@ import DirectionsButton from '../components/DirectionsButton';
 import { success as hapticSuccess } from '../lib/haptics';
 import { usePulseOnChange } from '../lib/pulse';
 import ShareLandmarkButton from '../components/ShareLandmarkButton';
+import ShareHuntCardButton from '../components/ShareHuntCardButton';
+import PlaceGlance from '../components/PlaceGlance';
+import { addRecentlyViewed } from '../lib/recentlyViewed';
 import LandmarkQuizButton from '../components/LandmarkQuizButton';
 import SaveLandmarkButton, { ItinerarySheet } from '../components/SaveLandmarkButton';
 import { useReopenKey } from '../lib/glassMotion';
@@ -594,6 +597,13 @@ function LandmarkDetailBody() {
   }, [firebaseEnabled, user?.uid, landmark?.id, noOwnImage, regionId, !!sharable, photoRev]);
   const offerUrl = placeHasNoPhoto && !offerDismissed ? sharable : null;
 
+  // Recently viewed (recentlyViewed.js): this place goes to the top of the
+  // list for this account on this device.
+  useEffect(() => {
+    if (!landmark?.id || !landmark?.name || !regionId) return;
+    addRecentlyViewed(user?.uid, { regionId, id: landmark.id, name: landmark.name });
+  }, [landmark?.id, landmark?.name, regionId, user?.uid]);
+
   if (!landmark && customLoading) {
     return <LandmarkDetailSkeleton />;
   }
@@ -1077,7 +1087,6 @@ function LandmarkDetailBody() {
           </div>
         )}
         <div className="detail-topbar-right">
-          <SaveLandmarkButton landmark={landmark} regionId={regionId} />
           <ShareLandmarkButton icon landmark={landmark} regionId={regionId} />
           <LandmarkQuizButton landmark={landmark} regionId={regionId} />
         </div>
@@ -1103,8 +1112,9 @@ function LandmarkDetailBody() {
         {landmark.name}
       </h1>
 
-      <FavoriteNoteCard regionId={regionId} landmarkId={landmark.id} />
-
+      <div className="center" style={{ marginBottom: 12 }} data-section="rating">
+        <HeaderRating outside={outside} agg={agg} />
+      </div>
       <div className="center" style={{ display: 'flex', gap: 6, justifyContent: 'center', marginBottom: 18, flexWrap: 'wrap' }}>
         {landmark.categories.map((c) => (
           <span key={c} className="tag">
@@ -1115,8 +1125,12 @@ function LandmarkDetailBody() {
         <span className="tag">{'~' + landmark.typicalMinutes + ' min'}</span>
         {customLandmark && <span className="tag">{'\u{2728}'} Community-submitted</span>}
       </div>
-      {/* Check In sits right under the tags, one tap from the top (owner, 2026-10-18). */}
-      <div style={{ marginTop: -6, marginBottom: 18 }}>
+      {/* How far it is and what checking in pays and needs (there are no
+          opening hours in the app's data, so no open or closed line). */}
+      <PlaceGlance landmark={landmark} user={user} />
+      {/* Check In sits right under the tags and what it pays, one tap from
+          the top (owner, 2026-10-18). */}
+      <div style={{ marginBottom: 18 }}>
         <CheckInButton
           landmark={landmark}
           user={user}
@@ -1127,8 +1141,44 @@ function LandmarkDetailBody() {
           className="btn-block"
         />
       </div>
+      {landmark.source === 'osm' && (
+        <p className="screen-subtitle osm-credit" style={{ fontSize: '0.8rem', margin: '0 0 12px', textAlign: 'center' }}>
+          Place data ©{' '}
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+            OpenStreetMap contributors
+          </a>
+          {landmark.osmUrl && (
+            <>
+              {' · '}
+              <a href={safeHref(landmark.osmUrl)} target="_blank" rel="noreferrer">
+                View on OpenStreetMap
+              </a>
+            </>
+          )}
+          {landmark.wikidata && ' · Facts include Wikidata (CC0)'}
+          {landmark.factSources && Object.keys(landmark.factSources).length > 0 && ' · Linked facts come from the pages shown beside them'}
+        </p>
+      )}
+      {/* Save, share, directions, report, Ask Mapr: in that order, right
+          under what the place is and what checking in pays (owner,
+          2026-12-31). */}
+      <div className="place-actions" role="group" aria-label="Place actions">
+        <SaveLandmarkButton landmark={landmark} regionId={regionId} className="btn btn-ghost place-action" withLabel />
+        <ShareHuntCardButton landmark={landmark} regionId={regionId} className="btn btn-ghost place-action" />
+      </div>
+      <FavoriteNoteCard regionId={regionId} landmarkId={landmark.id} />
+      <DirectionsButton
+        place={{ ...landmark, regionId }}
+        name={landmark.name}
+        lat={landmark.lat}
+        lng={landmark.lng}
+        className="btn btn-ghost btn-block place-actions-directions"
+        style={{ marginBottom: 12 }}
+      >
+        {'\u{1F9ED}'} Directions in Apple Maps or Google Maps
+      </DirectionsButton>
       {customLandmark && user && customLandmark.createdBy !== user.uid && (
-        <p className="center" style={{ marginTop: -10, marginBottom: 18 }}>
+        <p className="center" style={{ marginTop: 0, marginBottom: 12 }}>
           {landmarkReported ? (
             <span className="review-reported">Reported ✓</span>
           ) : (
@@ -1138,9 +1188,66 @@ function LandmarkDetailBody() {
           )}
         </p>
       )}
+      {/* Any other place: a problem with it goes in as a bug report, its
+          title filled in (ReportBug's prefill). Signed in only, as that form is. */}
+      {!customLandmark && user && (
+        <p className="center" style={{ marginTop: 0, marginBottom: 12 }}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-tight"
+            onClick={() => navigate('/report-bug', { state: { reportTitle: `Problem with ${landmark.name}` } })}
+          >
+            Report a problem with this place
+          </button>
+        </p>
+      )}
+      <button
+        type="button"
+        className="btn btn-primary btn-block"
+        style={{ marginBottom: aiOpen ? 10 : 12 }}
+        onClick={() => setAiOpen((o) => !o)}
+      >
+        {'✨'} Ask Mapr about {landmark.name}
+      </button>
+
+      {aiOpen && (
+        <div className="card section ai-box" style={{ marginBottom: 12 }}>
+          <p className="screen-subtitle" style={{ marginTop: 0 }}>
+            Ask anything: history, tips, what to see or eat, best time to go. Mapr answers in its chat.
+          </p>
+          <div className="ai-chips">
+            {['Give me a quick overview', 'Best time to visit?', 'What should I not miss?', 'Where should I eat nearby?'].map(
+              (chip) => (
+                <button key={chip} type="button" className="tag ai-chip" onClick={(e) => askAI(e, chip)}>
+                  {chip}
+                </button>
+              )
+            )}
+          </div>
+          <form onSubmit={askAI} style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+            <input
+              type="text"
+              name="question"
+              aria-label={`Ask about ${landmark.name}`}
+              autoComplete="off"
+              enterKeyHint="send"
+              placeholder={`Ask about ${landmark.name}…`}
+              value={aiQuestion}
+              maxLength={500}
+              onChange={(e) => setAiQuestion(e.target.value)}
+              style={{ flex: 1 }}
+            />
+            <button className="btn btn-primary btn-sm" type="submit" disabled={!aiQuestion.trim()}>
+              Ask Mapr
+            </button>
+          </form>
+
+          <p className="ai-disclaimer">AI can be wrong, so double-check hours &amp; prices before you go.</p>
+        </div>
+      )}
 
       {customLandmark && user && customLandmark.createdBy === user.uid && (
-        <p className="center" style={{ marginTop: -10, marginBottom: 18 }}>
+        <p className="center" style={{ marginTop: 0, marginBottom: 18 }}>
           <button className="btn btn-ghost btn-tight" onClick={handleDeleteCustom} disabled={deletingCustom}>
             {deletingCustom ? 'Deleting…' : '\u{1F5D1} Delete this landmark'}
           </button>
@@ -1158,10 +1265,6 @@ function LandmarkDetailBody() {
       {staticLandmark && adminMode && isAdmin(user?.email) && (
         <AdminEditBuiltInPanel landmark={landmark} onSaved={reloadLandmarkEdits} />
       )}
-
-      <div className="center" style={{ marginBottom: 18 }}>
-        <HeaderRating outside={outside} agg={agg} />
-      </div>
 
       <div className="card section">
         {isPermanentlyClosed(landmark) && (
@@ -1259,24 +1362,6 @@ function LandmarkDetailBody() {
         </div>
       )}
 
-      {landmark.source === 'osm' && (
-        <p className="screen-subtitle osm-credit" style={{ fontSize: '0.8rem', margin: '0 0 12px' }}>
-          Place data ©{' '}
-          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
-            OpenStreetMap contributors
-          </a>
-          {landmark.osmUrl && (
-            <>
-              {' · '}
-              <a href={safeHref(landmark.osmUrl)} target="_blank" rel="noreferrer">
-                View on OpenStreetMap
-              </a>
-            </>
-          )}
-          {landmark.wikidata && ' · Facts include Wikidata (CC0)'}
-          {landmark.factSources && Object.keys(landmark.factSources).length > 0 && ' · Linked facts come from the pages shown beside them'}
-        </p>
-      )}
 
       {SHOW_TIPS_SECTION && firebaseEnabled && user && <TipsSection key={`${landmark.regionId || landmark.region}/${landmark.id}`} landmark={landmark} user={user} toast={toast} refreshKey={presenceResult?.landmarkId === landmark.id ? `${presenceResult.checkinId}:${presenceResult.verified}` : ''} visited={checkedInHere || legacyLandmarkIds(landmark.id, regionId).some((id) => claimedMap?.[id])} />}
 
@@ -1368,16 +1453,6 @@ function LandmarkDetailBody() {
         </div>
       )}
 
-      <DirectionsButton
-        place={{ ...landmark, regionId }}
-        name={landmark.name}
-        lat={landmark.lat}
-        lng={landmark.lng}
-        className="btn btn-ghost btn-block"
-        style={{ marginBottom: 12 }}
-      >
-        {'\u{1F9ED}'} Directions
-      </DirectionsButton>
 
       <button
         type="button"
@@ -1391,50 +1466,7 @@ function LandmarkDetailBody() {
         {'\u{1F5FA}\u{FE0F}'} See it on the Map
       </button>
 
-      <button
-        type="button"
-        className="btn btn-primary btn-block"
-        style={{ marginBottom: aiOpen ? 10 : 12 }}
-        onClick={() => setAiOpen((o) => !o)}
-      >
-        {'✨'} Ask Mapr about {landmark.name}
-      </button>
 
-      {aiOpen && (
-        <div className="card section ai-box" style={{ marginBottom: 12 }}>
-          <p className="screen-subtitle" style={{ marginTop: 0 }}>
-            Ask anything — history, tips, what to see or eat, best time to go. Mapr answers in its chat.
-          </p>
-          <div className="ai-chips">
-            {['Give me a quick overview', 'Best time to visit?', 'What should I not miss?', 'Where should I eat nearby?'].map(
-              (chip) => (
-                <button key={chip} type="button" className="tag ai-chip" onClick={(e) => askAI(e, chip)}>
-                  {chip}
-                </button>
-              )
-            )}
-          </div>
-          <form onSubmit={askAI} style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-            <input
-              type="text"
-              name="question"
-              aria-label={`Ask about ${landmark.name}`}
-              autoComplete="off"
-              enterKeyHint="send"
-              placeholder={`Ask about ${landmark.name}…`}
-              value={aiQuestion}
-              maxLength={500}
-              onChange={(e) => setAiQuestion(e.target.value)}
-              style={{ flex: 1 }}
-            />
-            <button className="btn btn-primary btn-sm" type="submit" disabled={!aiQuestion.trim()}>
-              Ask Mapr
-            </button>
-          </form>
-
-          <p className="ai-disclaimer">AI can be wrong — double-check hours &amp; prices before you go.</p>
-        </div>
-      )}
 
       {/* Any itinerary you have takes it, this city's or another's. */}
       <button

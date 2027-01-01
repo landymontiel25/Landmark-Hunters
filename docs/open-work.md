@@ -8269,3 +8269,49 @@ Left for the owner and later PRs:
   (no value is ever committed). Until then only the owner gets the tab.
 - The PDF dropper PR uses the `testTab` claim in Storage and Firestore
   rules (`request.auth.token.testTab == true`); nothing reads it in rules yet.
+
+## Place page order, Save with Undo, Recently viewed, hunt card, private stops (2026-12-31, NOT verified on a phone)
+
+- **Place page order (F7):** `src/screens/LandmarkDetail.jsx` now runs
+  photos, name, rating and count (`HeaderRating`), tags, distance and
+  check-in points and eligibility (`src/components/PlaceGlance.jsx`, words
+  only, from `checkinPoints.js` and `checkinRules.js`), Check In, the
+  OpenStreetMap credit, a Save / Share row, the favorite note, "Directions in
+  Apple Maps or Google Maps", report ("Report a problem with this place"
+  opens Report a Bug with `reportTitle` prefilled; custom places keep "Report
+  this landmark"), then Ask Mapr. Everything else follows in its old order.
+  Save left the top bar for the labeled row; the share icon and quiz button
+  stay there. `LandmarkDetail.order.test.jsx` pins the order.
+- **No hours or open state:** the app has no opening hours for places (the
+  import rules leave hours out), so the page shows none. Adding it would
+  need a data source and an owner decision.
+- **Save with Undo:** the bookmark sheet's Favorites row toasts "Saved X to
+  Favorites." / "Removed X from Favorites." with Undo (the note comes back
+  on an undone remove). The Map's two place popups gained a Save button.
+  The plan site: there is no separate plan site in this repo; the web app
+  is the same build and reads `users/{uid}/favorites` live through
+  `FavoritesContext` (onSnapshot), so app and web stay in step.
+- **Recently viewed:** `src/lib/recentlyViewed.js` (device only, per uid,
+  last 20) fills in on every place page open; shown under the Landmarks
+  search field while it's focused and empty (`RecentlyViewed.jsx`), with
+  remove and Clear.
+- **Hunt card:** `ShareHuntCardButton` opens `ShareImageSheet` with the new
+  `hunt` variant of `shareImage.js` and the place's `/l/` link; the iPhone
+  share sheet gets `files: [uri]` plus `url` (`shareStories.js`). The sheet
+  gained an opt-in "Share link only".
+- **Private stops:** `sharedItinerary.js` `publicStops` strips any stop with
+  `private === true` before a `shared_itineraries` doc is written, and
+  Itinerary's text share drops them too. The flag itself comes from the
+  private-places PR.
+- **Onboarding checks (no code change):** the paywall X (and the trial and
+  reminder screens' X) is `onQuit` -> `finish()` -> `navigate('/')`, so it
+  lands in the app. Permission prompts are not stacked: location is asked
+  once at launch (GeoProvider), push only on the Pro reminder screen after
+  a tap, and the later `usePushNotificationsSync` check sees it already
+  granted, so no second prompt. Taste picks (categories) are wired: they
+  save as saved interests and as loved category answers with a +10 tag
+  score seed (`saveOnboardingCategories`), which unlocks and ranks the Map's
+  "Picked for you" (`onboardingTasteSeeded`, `effectiveTagScores`);
+  `onboardingSave.planner.test.js` covers it.
+- **Left to do:** phone check of the new row in light and dark mode, the
+  hunt card image on a real share sheet, and Recently viewed on a phone.

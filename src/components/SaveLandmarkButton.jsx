@@ -33,7 +33,9 @@ export function BookmarkIcon({ filled = false, size = 20 }) {
 // an itinerary (any you have, this city's first) or Favorites (anywhere in the
 // world, with a note of your own, listed in Itinerary > Favorites). The bookmark is filled once the place is a favorite (or was saved
 // for later before that list was replaced by favorites).
-export default function SaveLandmarkButton({ landmark, regionId, className = 'share-icon-btn' }) {
+// withLabel: "Save" or "Saved" beside the bookmark (a place's page, where it
+// sits in a row of labeled actions).
+export default function SaveLandmarkButton({ landmark, regionId, className = 'share-icon-btn', withLabel = false }) {
   const { isSavedForLater } = useTrip();
   const { isFavorite, isPending } = useFavorites();
   const [open, setOpen] = useState(false);
@@ -72,8 +74,9 @@ export default function SaveLandmarkButton({ landmark, regionId, className = 'sh
         <IconSwap
           decorative
           state={saved ? 'filled' : 'outline'}
-          icons={{ outline: <BookmarkIcon />, filled: <BookmarkIcon filled /> }}
+          icons={{ outline: <BookmarkIcon size={withLabel ? 18 : 20} />, filled: <BookmarkIcon filled size={withLabel ? 18 : 20} /> }}
         />
+        {withLabel && <span aria-hidden="true">{saved ? ' Saved' : ' Save'}</span>}
       </button>
       {open && <SaveSheet key={sheetKey} landmark={landmark} regionId={regionId} onClose={() => setOpen(false)} />}
     </>
@@ -183,6 +186,8 @@ function FavoriteSection({ landmark, regionId }) {
 
   const toggle = async () => {
     const wasOn = on;
+    // The note as it was, so Undo on a remove puts it back with the place.
+    const keptNote = saved?.note || '';
     try {
       if (wasOn) {
         await remove(regionId, landmark.id);
@@ -191,6 +196,18 @@ function FavoriteSection({ landmark, regionId }) {
       } else {
         await add({ region: regionId, id: landmark.id, name: landmark.name, lat: landmark.lat, lng: landmark.lng, note: draft || '' });
       }
+      // Save and remove both say so, with Undo (the app's toast). Undo is
+      // the opposite write, through the same optimistic list, so every
+      // screen and device that reads users/{uid}/favorites follows it.
+      toast?.show(wasOn ? `Removed ${landmark.name} from Favorites.` : `Saved ${landmark.name} to Favorites.`, {
+        tone: 'info',
+        actionLabel: 'Undo',
+        onAction: () =>
+          (wasOn
+            ? add({ region: regionId, id: landmark.id, name: landmark.name, lat: landmark.lat, lng: landmark.lng, note: keptNote })
+            : remove(regionId, landmark.id)
+          ).catch(() => toast?.show(`Couldn't undo that for ${landmark.name}.`)),
+      });
     } catch {
       // Rolled back already (the overlay dropped): it reads as the server has it.
       toast?.show(`Couldn't ${wasOn ? 'remove' : 'save'} ${landmark.name}.`, {

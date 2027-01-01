@@ -104,3 +104,8 @@ export function useUnits() {
   if (!ctx) throw new Error('useUnits must be used inside UnitsProvider');
   return ctx;
 }
+
+// The same, or null outside UnitsProvider (a screen rendered on its own).
+export function useUnitsIfAny() {
+  return useContext(UnitsContext);
+}

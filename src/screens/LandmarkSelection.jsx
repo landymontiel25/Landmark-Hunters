@@ -58,6 +58,8 @@ import { useSmartSearch, useSmartCitySearch, landmarkSearchText } from '../lib/s
 import SmartSearchLabel from '../components/SmartSearchLabel';
 import RecentSearches, { useFocusWithin } from '../components/RecentSearches';
 import { useRecentSearches } from '../lib/recentSearches';
+import RecentlyViewed from '../components/RecentlyViewed';
+import { useRecentlyViewed } from '../lib/recentlyViewed';
 import { usePersistentState, useSessionState } from '../lib/usePersistentState';
 import ErrorNotice from '../components/ErrorNotice';
 import Neighborhoods from './Neighborhoods';
@@ -609,6 +611,9 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
   const recentSearches = useRecentSearches('landmarks', user?.uid);
   const [searchFocused, searchFocusProps] = useFocusWithin();
   const searchInputRef = useRef(null);
+  // Recently viewed places (recentlyViewed.js), under the recent searches
+  // while the field is focused and empty.
+  const recentlyViewed = useRecentlyViewed(user?.uid);
   // The tab opens on Popular (owner, 2026-11-10; it opened on no sort before).
   // Tapping Popular again turns it off (A to Z). The choice lasts while the
   // app is open (session state); Play and the Popular Landmarks chip on
@@ -1132,7 +1137,16 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
           }}
         />
         {searchFocused && !search.trim() && (
-          <RecentSearches items={recentSearches.items} onPick={setSearch} onRemove={recentSearches.remove} onClear={recentSearches.clear} inputRef={searchInputRef} />
+          <>
+            <RecentSearches items={recentSearches.items} onPick={setSearch} onRemove={recentSearches.remove} onClear={recentSearches.clear} inputRef={searchInputRef} />
+            <RecentlyViewed
+              items={recentlyViewed.items}
+              onOpen={(p) => navigate(`/landmarks/${p.regionId}/${p.id}`)}
+              onRemove={recentlyViewed.remove}
+              onClear={recentlyViewed.clear}
+              inputRef={searchInputRef}
+            />
+          </>
         )}
       </div>
 
