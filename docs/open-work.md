@@ -3,6 +3,20 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Top bar: check-ins count and profile picture (2027-01-01, NOT verified on a phone)
+
+- **What:** `src/components/Header.jsx`. The top bar runs logo, streak,
+  points, check-ins (📍, `BadgesContext` `stats.checkins`, a dash until
+  it loads, not a button), then the profile picture at the top right
+  (`UserAvatar` with `fallback="person"`: your `avatarURL`, or a gray
+  person; no @username, no caret). It opens the same account menu.
+  At 400 pt and narrower the header tightens (`new-ui-live.css`, after
+  section 10) and 1,000+ shows as "1.2k" (`headerCount`, rounded down).
+  Checked in the sim build at 320, 375 and 390 in light and dark with
+  9,999 points and check-ins and a 3-digit streak: all five fit (5 px
+  spare at 320), and `probe.mjs overflow-sweep` passes.
+- **Left to do:** check it on a real iPhone (SE and a 390) in light and
+  dark mode.
 ## Checked-in places: pictures never green, white-on-green "Checked in" pill (2027-01-01, NOT verified on a phone)
 
 - **What (B13):** a checked-in place's photo and card are never green

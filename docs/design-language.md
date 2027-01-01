@@ -733,7 +733,8 @@ Use these before making a new one. Each has a class in `NewUILab.css`.
   current tab sits on a gold-soft pill that springs between tabs, with gold
   text.
 - **Header** (`.nui-apphead`): the app's real header, floating 12 pt from the
-  top: logo, streak, points, @username with the notification count.
+  top: logo, streak, points, check-ins, then your round profile picture
+  (a gray person with no photo) with the notification count.
 - **Trip card** (`.nui-trip`): three photos, name, when · places · time.
 - **Stats** (`.nui-stats`): three numbers in one hairline card.
 
