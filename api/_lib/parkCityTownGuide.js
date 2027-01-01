@@ -5,10 +5,10 @@
 // Park-City-Winter-2026-27-City-Guide.txt. It covers the town: Main Street,
 // food, shops, history and getting around. Its hours, prices, parking,
 // transit times, event dates and "new this winter" items are Winter 2026-27
-// values (see parkCityRules in ./parkCityGuideAsk.js). The one-week holiday
-// calendar, one-off event dates and one day's lift status the PDF still
-// prints are left out of this text (owner, 2026-12-31; docs/guides.md
-// "Temporary content audit" lists them for a re-export).
+// values (see parkCityRules in ./parkCityGuideAsk.js). One-off event dates,
+// one day's lift status and the holiday calendar's dated rows were taken out
+// of the PDF and this text on 2026-12-31; the calendar keeps its annual rows,
+// undated (docs/guides.md "Temporary content audit").
 export const PARK_CITY_TOWN_GUIDE_EDITION = 'Winter 2026-27'
 
 export const PARK_CITY_TOWN_GUIDE_PDF = 'https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf'
@@ -193,7 +193,7 @@ SOURCE - Unofficial Networks, "Park City Mountain Debuts New 10-Person Canyons V
 LANDMARK HUNTERS · PARK CITY · RESTAURANTS & APRÈS-SKI
 Restaurants & Après-Ski
 
-Three areas to eat: Mountain Village, Canyons Village and Main Street. "Après-ski" means food and drinks after skiing. Book dinners early for the week between Christmas and New Year's - it is the busiest week of the year. Resort restaurants do not take cash. Check: Hours change with snow and holidays, so check before you go.
+Three areas to eat: Mountain Village, Canyons Village and Main Street. "Après-ski" means food and drinks after skiing. Book dinners early over Christmas and New Year's - it is the busiest week of the year. Resort restaurants do not take cash. Check: Hours change with snow and holidays, so check before you go.
 
 Mountain Village
 Table (Spot | What to order · What it is like | Where):
@@ -371,6 +371,16 @@ He is not holding a pick. He is an engineer looking at a rock sample - a long tu
 Source: Park City Magazine, "All About the Miner's Statue on Main" (March 17, 2018); Visit Park City, "Hiking the Park City Historic Mine Route" (October 21, 2026).
 
 --- Page 17 ---
+
+LANDMARK HUNTERS · PARK CITY · HOLIDAY-WEEK CALENDAR
+Holiday-Week Calendar
+
+The week between Christmas and New Year's is the busiest of the winter. Check: Check each event on the day.
+Table (When | What | Where):
+Christmas Eve | Christmas Eve Torchlight Parade - skiers carry lights down the slope at sunset | Canyons Village
+Christmas Day | Park City Museum is closed | Main Street
+New Year's Eve | New Year's Eve parties and fireworks - check the resort calendar for times | Canyons Village and around town
+Some evenings | Silver Sky Nights: live music, hot chocolate and fireworks | Canyons Village Forum
 
 LANDMARK HUNTERS · PARK CITY · PICK YOUR DAY
 Pick Your Day

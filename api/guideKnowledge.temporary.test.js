@@ -61,7 +61,7 @@ describe('the dated report is gone from the ski and city guides', () => {
   it('has no December 12 report, counts, picks or one-day statuses', () => {
     for (const gone of [
       'December 12', 'Dec 12', 'DATED REPORT', '19 / 41', '64 / 349', '8 in.', 'BEFORE YOU GO TODAY', 'WEATHER', 'Groomers\' pick',
-      'Opened Dec', 'Open since', 'OPENS DEC', 'Opens Dec', 'since opening day', 'not confirmed open', '@PCMtnAlert',
+      'Opened Dec', 'Open since', 'OPENS DEC', 'Opens Dec', 'since opening day', 'not confirmed open', 'open dates from @PCMtnAlert',
     ]) {
       expect(PARK_CITY_GUIDE, gone).not.toContain(gone);
     }
@@ -74,17 +74,44 @@ describe('the dated report is gone from the ski and city guides', () => {
     }
   });
 
-  it("takes the city guide's holiday week and one-off dates out, and keeps its history", () => {
-    for (const gone of ['Holiday-Week Calendar', 'Torchlight Parade', 'sunset on December 30', 'until early January', 'December 26', 'on opening day (November 25)']) {
+  it("takes the city guide's one-off dates out, keeps the calendar's annual rows undated, and keeps its history", () => {
+    for (const gone of ['60th', 'Dec 24', 'Dec 30', 'Dec 31', 'Jan 3-4', 'Snowglobe', 'sunset on December 30', 'until early January', 'December 26', 'on opening day (November 25)']) {
       expect(PARK_CITY_TOWN_GUIDE, gone).not.toContain(gone);
     }
-    for (const kept of ["Book dinners early for the week between Christmas and New Year's", 'It opened on December 18, 2015', 'It opened on November 19, 2026', 'Pick Your Day']) {
+    for (const kept of [
+      'Holiday-Week Calendar',
+      'Christmas Eve | Christmas Eve Torchlight Parade - skiers carry lights down the slope at sunset | Canyons Village',
+      "Book dinners early over Christmas and New Year's",
+      "[ ] Book dinners early for the week between Christmas and New Year's.",
+      'It opened on December 18, 2015',
+      'It opened on November 19, 2026',
+      'Pick Your Day',
+    ]) {
       expect(PARK_CITY_TOWN_GUIDE, kept).toContain(kept);
     }
   });
 });
 
+const pdfOf = async (name) => {
+  const { readPdf } = await import('./_lib/guideDropper.js');
+  return readPdf(readFileSync(new URL(`../public/guides/${name}`, import.meta.url)));
+};
+
+// The dated strings scripts/guides-redact-static.py took out (its SKI_GONE and
+// CITY_GONE lists): really deleted from the files, not covered up.
+const SKI_PDF_GONE = ['December 12', 'Dec 12', '8 in.', 'new snow', 'L I F T S O P E N', 'NOT RUNNING', 'Not running today', 'Opened Dec', 'Open since', 'Opens Dec', 'OPENS DEC', "today's", 'confirmed open today', '18/43', '62/349', '5 AM', 'Dec 11', 'Nov 25', "Today's Ski Report", 'Top 3 Recommended Runs'];
+const CITY_PDF_GONE = ['December 30', 'December 26', 'opening day (November 25)', 'Snowglobe', '60th', 'Dec 24', 'Dec 25', 'Dec 30', 'Dec 31', 'Jan 3-4', 'Until about Jan', 'turns 100 (opened'];
+
 describe('the ski guide PDF', () => {
+  it('has none of the dated strings, and its footers count 1 to 10', async () => {
+    const pdf = await pdfOf('Park-City-Canyons-2026-Ski-Guide.pdf');
+    const all = pdf.pages.join('\n');
+    for (const gone of SKI_PDF_GONE) expect(all, gone).not.toContain(gone);
+    pdf.pages.forEach((t, i) => expect(t, `page ${i + 1}`).toMatch(new RegExp(`(?:Edition ${i + 1}|\\n${i + 1})\\s*(?:\\n|$)`)));
+    expect(all).toContain('Sources checked December 2026');
+    expect(all).toContain('P A R K C I T Y & C A N Y O N S V I L L A G E · L I F T S');
+  });
+
   it("has no ski report or Top 3 page (10 pages), and keeps the Canyons Village photo credit", async () => {
     const { readPdf } = await import('./_lib/guideDropper.js');
     const pdf = await readPdf(readFileSync(new URL('../public/guides/Park-City-Canyons-2026-Ski-Guide.pdf', import.meta.url)));
@@ -94,6 +121,16 @@ describe('the ski guide PDF', () => {
     // The credit the removed Top 3 page printed, now on the page that still shows the photo.
     expect(pdf.pages[9]).toContain('Canyons Village base. Photo: Leijurv, CC BY-SA, via Wikimedia Commons.');
     expect(pdf.pages[9]).toContain('8. Canyons Village base');
+  });
+});
+
+describe('the city guide PDF', () => {
+  it('has none of the one-off dates, and keeps the annual calendar rows and Pick Your Day', async () => {
+    const pdf = await pdfOf('Park-City-Winter-2026-27-City-Guide.pdf');
+    expect(pdf.pageCount).toBe(17);
+    const all = pdf.pages.join('\n');
+    for (const gone of CITY_PDF_GONE) expect(all, gone).not.toContain(gone);
+    for (const kept of ['Christmas Eve Torchlight Parade', 'Park City Museum is closed', 'Pick Your Day', "over Christmas and New Year's", 'It opened on']) expect(all, kept).toContain(kept);
   });
 });
 

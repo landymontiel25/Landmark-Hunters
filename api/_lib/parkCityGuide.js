@@ -4,16 +4,17 @@
 // the same text sits next to the PDF as Park-City-Canyons-2026-Ski-Guide.txt.
 // Only what stays true is here (owner, 2026-12-31): the first edition's one-day
 // ski report (snow, weather, lift and trail counts, that day's statuses and run
-// picks) is gone, its report and Top 3 pages are out of the PDF, and the
-// day-specific lines still printed on other pages are left out of this text
-// (docs/guides.md "Temporary content audit" lists them for a re-export).
+// picks) is gone. Its report and Top 3 pages are out of the PDF, and the
+// day-specific lines on the other pages were redacted from the PDF with
+// neutral wording (scripts/guides-redact-static.py), which this text follows
+// (docs/guides.md "Temporary content audit").
 export const PARK_CITY_GUIDE_EDITION = '2026 Winter Ski Edition'
 
 export const PARK_CITY_GUIDE_PDF = 'https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf'
 
 export const PARK_CITY_GUIDE = `PARK CITY & CANYONS VILLAGE SKI GUIDE, 2026 Winter Ski Edition. Compiled for Landmark Hunters. PDF: https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf
 
-How this text is laid out: the guide's own words, page by page, with letter-spaced labels written normally (G O I N G U P becomes GOING UP). It carries only what stays true: what each run, lift, lodge and landmark is and how to ski or reach it. Snow totals, weather, which lifts and runs are open, opening dates and one day's run picks are not in it. Text set inside the PDF's photos and maps (logo, map labels) is not included.
+How this text is laid out: the guide's own words, page by page, with letter-spaced labels written normally (G O I N G U P becomes GOING UP). It carries only what stays true: what each run, lift, lodge and landmark is and how to ski or reach it. Snow totals, weather, which lifts and runs are open, opening dates and one day's run picks are not in it (nor in the PDF). Text set inside the PDF's photos and maps (logo, map labels) is not included.
 
 ======================================================================
 THE GUIDE (runs, lifts and landmarks)
@@ -23,7 +24,7 @@ THE GUIDE (runs, lifts and landmarks)
 
 PARK CITY, UTAH · 2026 WINTER SKI EDITION
 Park City & Canyons Village
-The winter ski guide — Mountain Village and Canyons Village, two bases of one resort, with its lifts, runs for every level and the landmarks worth finding.
+The winter ski guide: Mountain Village and Canyons Village, two bases of one resort, with the lifts, runs for every level and the landmarks worth finding.
 
 --- Page 2 ---
 
@@ -110,7 +111,7 @@ Tick a run when you have skied it. Terrain: shaded relief from elevation data; r
 HOW TO READ THIS MAP
 Green run · Blue run · Black run · Lift · Route 1 → 5
 
-DIRECTIONS FOR EACH RUN — TICK EACH STEP AS YOU GO
+DIRECTIONS FOR EACH RUN: TICK EACH STEP AS YOU GO
 [repeats the steps above: the GOING UP and GOING DOWN steps for runs 1 to 5 on page 2, word for word]
 
 --- Page 4 ---
@@ -144,6 +145,7 @@ Next: Board McConkey's Express for run #3.
 
 3 Powder Monkey
 McConkey's Express · Blue
+A blue off McConkey's Express.
 GOING UP
 1. If coming from Mountain Village base: PayDay Express → Bonanza Access → Bonanza Express → ski Shortline to McConkey's base
 2. Board McConkey's Express and ride to the top
@@ -191,7 +193,7 @@ Tick a run when you have skied it. Terrain: shaded relief from elevation data; r
 HOW TO READ THIS MAP
 Green run · Blue run · Black run · Lift · Route 1 → 5
 
-DIRECTIONS FOR EACH RUN — TICK EACH STEP AS YOU GO
+DIRECTIONS FOR EACH RUN: TICK EACH STEP AS YOU GO
 [repeats the steps above: the GOING UP and GOING DOWN steps for runs 1 to 5 on page 4, word for word]
 
 --- Page 6 ---
@@ -213,6 +215,7 @@ Next: At the base: PayDay Express → Bonanza Access → Bonanza Express → ski
 
 2 McConkey's Bowl
 McConkey's Express · Bowl (advanced)
+An open bowl off McConkey's Express.
 GOING UP
 1. From Mountain Village base: PayDay Express → Bonanza Access → Bonanza Express → ski Shortline to McConkey's base
 2. Board McConkey's Express and ride to the top
@@ -273,7 +276,7 @@ Tick a run when you have skied it. Terrain: shaded relief from elevation data; r
 HOW TO READ THIS MAP
 Green run · Blue run · Black run · Lift · Route 1 → 5
 
-DIRECTIONS FOR EACH RUN — TICK EACH STEP AS YOU GO
+DIRECTIONS FOR EACH RUN: TICK EACH STEP AS YOU GO
 [repeats the steps above: the GOING UP and GOING DOWN steps for runs 1 to 5 on page 6, word for word]
 
 --- Page 8 ---
@@ -286,7 +289,7 @@ MOUNTAIN VILLAGE LIFTS
 
 First Time
 1 · What & where: A 4-seat chair at the Mountain Village base.
-2 · Who it's for: First-timers and beginners — serves Turtle Trail.
+2 · Who it's for: First-timers and beginners, serves Turtle Trail.
 3 · Tip: Do warm-up laps here before PayDay.
 
 PayDay Express
@@ -301,12 +304,12 @@ Tommyknocker Carpet
 
 Bonanza Express
 1 · What & where: A high-speed six-pack from mid-mountain; reach it via PayDay and Bonanza Access.
-2 · Who it's for: Greens and blues — Bonanza, Shortline, Flat Iron, Jonesy's, Muckers, Home Run.
+2 · Who it's for: Greens and blues: Bonanza, Shortline, Flat Iron, Jonesy's, Muckers, Home Run.
 3 · Tip: Summit House at the top serves lunch 11 AM–3 PM.
 
 McConkey's Express
 1 · What & where: A high-speed six-pack on the south side, with views of Jupiter Peak.
-2 · Who it's for: Intermediate to expert — Powder Monkey (blue), McConkey's Bowl, Black Forest.
+2 · Who it's for: Intermediate to expert: Powder Monkey (blue), McConkey's Bowl, Black Forest.
 3 · Tip: Reach its base from Bonanza down Shortline; Mid-Mountain Lodge is at its base.
 
 Thaynes
@@ -318,12 +321,12 @@ CANYONS VILLAGE LIFTS & GONDOLAS
 
 Canyons Village Skyway
 1 · What & where: A new enclosed 10-person gondola from the lower village to the Canyons Village Forum, with a mid-station.
-2 · Who it's for: Everyone arriving — it links parking and lodging to the village, not the slopes.
+2 · Who it's for: Everyone arriving: it links parking and lodging to the village, not the slopes.
 3 · Tip: It replaced the open-air Cabriolet; scheduled 7 AM–6 PM.
 
 Red Pine Gondola
 1 · What & where: An enclosed 8-person gondola from Canyons Village up to Red Pine Lodge, mid-mountain.
-2 · Who it's for: All levels — the way up to High Meadow and Saddleback.
+2 · Who it's for: All levels: the way up to High Meadow and Saddleback.
 3 · Tip: About a 9-minute ride; non-skiers can buy a winter scenic ride.
 
 Sunrise Gondola
@@ -334,20 +337,22 @@ Sunrise Gondola
 Saddleback Express
 1 · What & where: A 4-seat chair above Red Pine Lodge.
 2 · Who it's for: Blues (Kokopelli, Mainline, Snow Dancer) and blacks (The Pines, Ecstasy).
+3 · Tip: Ride the Red Pine Gondola up to reach it.
 
 High Meadow Express
 1 · What & where: A 4-seat chair by Red Pine Lodge.
-2 · Who it's for: Beginners — serves the green Mellow Moose.
+2 · Who it's for: Beginners, serves the green Mellow Moose.
 3 · Tip: Ride Red Pine Gondola up, then lap High Meadow.
 
 Hot Shot Carpet
 1 · What & where: A carpet lift in the Canyons learning area.
 2 · Who it's for: First-timers and kids.
+3 · Tip: Start here before your first chairlift.
 
-9990 Express (9,990 ft summit — Canyons advanced lift)
+9990 Express (9,990 ft summit, Canyons advanced lift)
 1 · What & where: A high-speed 4-seat chair on the upper Canyons side.
-2 · Who it's for: Advanced and expert skiers — the runs around it are mostly black and double black.
-3 · Tip: Read the signs at the top for which runs off it are open.
+2 · Who it's for: Advanced and expert skiers: the runs around it are mostly black and double black.
+3 · Tip: Which runs off it are open changes through the day, so read the signs at the top.
 
 Lift types from OpenStreetMap lift data; gondola details from Park City Mountain, Unofficial Networks and Alpine Coasters.
 
@@ -378,9 +383,9 @@ What to do: Ride it between the two sides when it is open.
 How to get there: When it is not running, drive or take the free Park City bus between the two villages.
 
 5. Miners Camp · MOUNTAIN LODGE · ON SKIS ONLY
-What it is: A lodge and cafeteria on the mountain — not a lift — at the bottom of the Silverlode lift and the Park City end of Quicksilver.
+What it is: A lodge and cafeteria on the mountain (not a lift) at the bottom of the Silverlode lift and the Park City end of Quicksilver.
 What to do: Warm up, eat lunch or breakfast, use the restrooms, take a break.
-How to get there: On skis only, no road access; lift ticket needed. Check the live lift status for Silverlode and Quicksilver first.
+How to get there: On skis only, no road access; lift ticket needed. Check the live lift status first.
 
 6. Mid-Mountain Lodge · MOUNTAIN LODGE
 What it is: A lodge at the bottom of McConkey's and Pioneer, in a historic 1898 mine boarding house moved up the mountain.
@@ -409,7 +414,7 @@ What to do: See the huge ski-jump ramps, walk the grounds, take photos, visit th
 How to get there: Drive or take a bus on SR-224.
 
 10. McPolin Farm · FREE TO VISIT
-What it is: The white barn and early-1900s farmstead at the entrance to Park City — its most photographed sight.
+What it is: The white barn and early-1900s farmstead at the entrance to Park City, its most photographed sight.
 What to do: Stop for photos and walk the open space.
 How to get there: On SR-224, between Mountain Village and Canyons Village.
 
@@ -417,5 +422,7 @@ THE WHOLE MOUNTAIN, SOUTH UP
 South-up map of both villages: the peaks are toward the top. Terrain: shaded relief from elevation data; runs and lifts © OpenStreetMap contributors.
 
 SOURCES
-Park City Mountain; Ski Utah; OnTheSnow; Park Record. Trail ratings from OpenStreetMap piste data. Lift status changes through the day, so check the resort's live status before your first chair. Compiled by Grok Bot for Landmark Hunters.
+Sources checked December 2026: Park City Mountain lift, terrain and hours pages; @PCMtnAlert (Park City Mountain's alerts on X); OnTheSnow; Ski Utah; Park Record.
+Trail ratings from OpenStreetMap piste data. Lift status changes through the day, so check the resort's live status before your first chair.
+Compiled by Grok Bot for Landmark Hunters.
 `

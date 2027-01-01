@@ -17,6 +17,10 @@
 //       the stored url keeps working), after copying the old file to
 //       guides_backup/{id}-{timestamp}.pdf, and updates pageCount, sizeBytes,
 //       sha256 and updatedAt on city_guides/{id}.
+// Before --apply overwrites any text, the old chunks are saved twice: a JSON
+// file in ~/.landmark-hunters/guides-text-backup/ (GUIDES_BACKUP_DIR to
+// change it; outside the repo) and guides_text_backup/{id}-{stamp} with its
+// chunks/{n} in Firestore (no client rule, so server only).
 // Temporary lines on pages that are otherwise evergreen stay in the PDF
 // (no fake redaction); they are listed in docs/guides.md for the owner to
 // re-export.
@@ -27,6 +31,9 @@
 // runs in tests: the text and PDF steps are pure and tested with fixtures
 // (scripts/guides-scrub-temporary.test.js).
 import { createHash } from 'node:crypto';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // A sentence that holds `core` (a RegExp source), within one page.
@@ -38,7 +45,7 @@ export const SCRUBS = {
     pages: [
       {
         page: 17,
-        why: 'Holiday-Week Calendar: one week of dated events (Dec 24 to about Jan 3-4)',
+        why: "Holiday-Week Calendar: one week's dated rows (Dec 24 to about Jan 3-4); its annual rows stay, undated",
         is: /Holiday[-\s]?Week Calendar|H O L I D A Y - W E E K/i,
         // The static copy of this guide has "Pick Your Day" (evergreen) on
         // the same page. If the published one does too, only the calendar
@@ -46,6 +53,17 @@ export const SCRUBS = {
         evergreen: /Pick Your Day|P I C K Y O U R D A Y/i,
         from: /^.*(?:H O L I D A Y - W E E K|HOLIDAY-WEEK CALENDAR|Holiday-Week Calendar).*$/m,
         to: /^.*(?:P I C K Y O U R D A Y|PICK YOUR DAY|Pick Your Day).*$/m,
+        // What the calendar says now, as in the redacted static PDF.
+        replaceWith: [
+          'L A N D M A R K H U N T E R S · P A R K C I T Y · H O L I D A Y - W E E K C A L E N D A R',
+          'Holiday-Week Calendar',
+          "The week between Christmas and New Year's is the busiest of the winter. Check each event on the day.",
+          'When What Where',
+          'Christmas Eve Christmas Eve Torchlight Parade - skiers carry lights down the slope at sunset Canyons Village',
+          'Christmas Day Park City Museum is closed Main Street',
+          "New Year's Eve New Year's Eve parties and fireworks - check the resort calendar for times Canyons Village and around town",
+          'Some evenings Silver Sky Nights: live music, hot chocolate and fireworks Canyons Village Forum',
+        ].join('\n'),
       },
     ],
     edits: [
@@ -57,7 +75,8 @@ export const SCRUBS = {
       },
       {
         find: /\b(?:from|for)\s+Dec(?:ember)?\.?\s+26\s*(?:to|-|–)\s*Jan(?:uary)?\.?\s+2\b/gi,
-        replace: "for the week between Christmas and New Year's",
+        // The same words as the redacted static PDF (pages 8 and 13).
+        replace: (m) => (/^from/i.test(m) ? "over Christmas and New Year's" : "for the week between Christmas and New Year's"),
         why: 'specific dates for advice that holds every year (book dinners early in the holiday week)',
       },
       { ...sentenceWith(String.raw`was not on the list of open lifts on opening day`), why: "one season's lift status (Quicksilver on opening day)" },
@@ -149,8 +168,8 @@ export function scrubText(text, scrub) {
     const from = p.body.match(d.from);
     const to = p.body.match(d.to);
     if (!from || !to || to.index <= from.index) throw new Error(`Page ${d.page}: couldn't find where the temporary part starts and ends. Nothing changed.`);
-    changes.push({ page: d.page, before: p.body.slice(from.index, to.index), after: '', why: `part of the page (the rest is evergreen, so the PDF page stays): ${d.why}` });
-    p.body = p.body.slice(0, from.index) + p.body.slice(to.index);
+    changes.push({ page: d.page, before: p.body.slice(from.index, to.index), after: d.replaceWith || '', why: `part of the page (the rest is evergreen, so the PDF page stays): ${d.why}` });
+    p.body = p.body.slice(0, from.index) + (d.replaceWith ? `${d.replaceWith}\n` : '') + p.body.slice(to.index);
   }
   const kept = pages.filter((p) => !drop.has(p.n)).map((p, i) => ({ ...p, from: p.n, n: i + 1 }));
   for (const e of scrub.edits || []) {
@@ -159,8 +178,9 @@ export function scrubText(text, scrub) {
       if (e.find) {
         p.body = p.body.replace(e.find, (m) => {
           hits++;
-          changes.push({ page: p.from, before: m, after: e.replace, why: e.why });
-          return e.replace;
+          const after = typeof e.replace === 'function' ? e.replace(m) : e.replace;
+          changes.push({ page: p.from, before: m, after, why: e.why });
+          return after;
         });
         continue;
       }
@@ -219,7 +239,8 @@ export async function dropPdfPages(bytes, dropPages) {
 
 // Writes a small caption line on a page (1-based), for a photo credit that
 // has to stay with its photo when the page that printed it is removed. Used
-// once for the static Ski Guide (docs/guides.md "Temporary content audit").
+// once for the static Ski Guide's Canyons Village credit, which
+// scripts/guides-redact-static.py then set again in the guide's Open Sans.
 export async function drawCaption(bytes, pageNo, text, { x, y, size = 6.5 } = {}) {
   const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
   const doc = await PDFDocument.load(bytes, { updateMetadata: false });
@@ -283,10 +304,25 @@ async function main(apply) {
       pdf = { path, file, next, pageCount: check.pageCount, sizeBytes: next.length, sha256: sha256(next) };
       console.log(`  PDF ${path}: ${old.pageCount} -> ${pdf.pageCount} pages, ${bytes.length} -> ${pdf.sizeBytes} bytes`);
     } else if (scrub.pages?.length) {
-      console.log('  PDF left as is: no page is wholly temporary (re-export list in docs/guides.md).');
+      console.log('  PDF left as is: no page is wholly temporary. If this guide is the same file as the static copy in public/guides/, that copy is redacted: Replace it in the PDF DROPPER with that file.');
     }
     console.log('');
     if (!apply || (!result.changes.length && !pdf)) continue;
+
+    // The old text first, twice: a local JSON file outside the repo and a
+    // Firestore copy (guides_text_backup/{id}-{stamp}, server only).
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const dir = process.env.GUIDES_BACKUP_DIR || path.join(os.homedir(), '.landmark-hunters', 'guides-text-backup');
+    mkdirSync(dir, { recursive: true });
+    const local = path.join(dir, `${id}-${stamp}.json`);
+    const textDoc = (await textRef.get()).data() || {};
+    writeFileSync(local, JSON.stringify({ guideId: id, textDoc, chunks: chunkDocs.map((d) => ({ id: d.id, text: d.data().text || '' })) }, null, 2));
+    const backupRef = db.collection('guides_text_backup').doc(`${id}-${stamp}`);
+    const bb = db.batch();
+    bb.set(backupRef, { guideId: id, pageCount: textDoc.pageCount ?? null, chunks: chunkDocs.length, createdAt: FieldValue.serverTimestamp() });
+    chunkDocs.forEach((d) => bb.set(backupRef.collection('chunks').doc(d.id), { text: d.data().text || '' }));
+    await bb.commit();
+    console.log(`  text backed up to ${local} and guides_text_backup/${id}-${stamp}`);
 
     if (pdf) {
       const backup = `guides_backup/${id}-${new Date().toISOString().replace(/[:.]/g, '-')}.pdf`;

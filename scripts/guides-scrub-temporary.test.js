@@ -55,12 +55,16 @@ describe('scrubText, Winter Edition', () => {
     expect(r.tooLong).toEqual([]);
     expect(r.dropPages).toEqual([]);
     expect(r.pageCount).toBe(17);
-    for (const gone of ['Holiday-Week Calendar', 'Torchlight', 'December 30', 'Snowglobe', 'Go after dark', 'December 26', 'opening day']) expect(r.text, gone).not.toContain(gone);
+    for (const gone of ['60th', 'Dec 24', 'Dec 31', 'torchlight parade (skiers', 'December 30', 'Snowglobe', 'Go after dark', 'December 26', 'opening day']) expect(r.text, gone).not.toContain(gone);
     for (const kept of [
       'Pick Your Day',
       'It starts at Miners Camp, on the Mountain Village side.\nCheck the live lift page before\nyou plan on it.',
       'Make sure your ticket is for the right resort.\n🚌 Getting around',
-      "Book dinners early for the week between Christmas and New Year's - it is the busiest week of the year.",
+      "Book dinners early over Christmas and New Year's - it is the busiest week of the year.",
+      // The calendar's annual rows, undated, as in the redacted static PDF.
+      'Holiday-Week Calendar\n',
+      'Christmas Eve Christmas Eve Torchlight Parade - skiers carry lights down the slope at sunset Canyons Village',
+      'Some evenings Silver Sky Nights',
       "☐ 🕘 Book dinners early for the week between Christmas and New Year's.",
       "7 🚂 Le Depot. This French restaurant was the town's old train station.\nThe Olympic ski jumps",
       'December 18, 2015',

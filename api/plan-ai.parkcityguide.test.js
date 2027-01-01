@@ -412,10 +412,10 @@ describe('parkCityTownGuide', () => {
       'What Park City Is', 'History & Why Visit', 'How Park City Is Divided', 'About Deer Valley', 'Getting around',
       'Mountain Village Base - The Must-See List', 'Practical box · Mountain Village', 'Canyons Village Base - The Must-See List',
       'Practical box · Canyons Village', 'Restaurants & Après-Ski', 'After skiing: three easy plans', 'Cute Little Places', 'Hidden Gems',
-      'Winter Field Checklist & Check-In', 'FIELD DISCOVERY · STOP 5 OF 5', 'Pick Your Day',
+      'Winter Field Checklist & Check-In', 'FIELD DISCOVERY · STOP 5 OF 5', 'Holiday-Week Calendar', 'Pick Your Day',
     ]) expect(PARK_CITY_TOWN_GUIDE, h).toContain(h);
-    // The one-week holiday calendar is out of Mapr's text (owner, 2026-12-31).
-    expect(PARK_CITY_TOWN_GUIDE).not.toContain('Holiday-Week Calendar');
+    // The calendar keeps its annual rows, undated (owner, 2026-12-31).
+    expect(PARK_CITY_TOWN_GUIDE).not.toMatch(/60th|Dec 24|Dec 30|Jan 3-4/);
     for (let n = 1; n <= 17; n++) expect(PARK_CITY_TOWN_GUIDE).toContain(`--- Page ${n}`);
     const rows = (from, to) => PARK_CITY_TOWN_GUIDE.slice(PARK_CITY_TOWN_GUIDE.indexOf(from), PARK_CITY_TOWN_GUIDE.indexOf(to)).split('\n').filter((l) => / \| .* \| /.test(l) && !l.startsWith('Table ('));
     expect(rows('\nMountain Village\nTable', '\nCanyons Village\nTable')).toHaveLength(7);

@@ -8433,10 +8433,13 @@ Left for the owner and later PRs:
 ## Guides carry only what stays true (owner, 2026-12-31, PR pl/guide-temporary-content)
 
 Done in the repo: the ski and city guides' text for Mapr (`api/_lib/parkCityGuide.js`,
-`parkCityTownGuide.js` and their `.txt`) has no one-day report, one-week
-calendar or one-off event date; the ski guide PDF lost its Today's Ski Report
-and Today's Top 3 pages (pages 2 and 3; the Canyons Village photo credit the
-Top 3 page printed is now drawn on the last page). The guard no longer blames a December 12 report: a lift status
+`parkCityTownGuide.js` and their `.txt`) and both static PDFs have no
+one-day report or one-off event date. The ski guide PDF lost its Today's Ski
+Report and Today's Top 3 pages (the Canyons Village photo credit the Top 3
+page printed is now on the last page), and both PDFs had their other dated
+lines truly redacted (`scripts/guides-redact-static.py`, PyMuPDF), with
+neutral wording in the guides' own fonts and the ski footers renumbered 1 to
+10. The city guide's holiday calendar keeps its annual rows, undated. The guard no longer blames a December 12 report: a lift status
 said as today's gets "I haven't checked that lift status today."
 `api/guideKnowledge.temporary.test.js` scans every guide text Mapr reads.
 The audit and the reasons are in `docs/guides.md` ("Temporary content audit").
@@ -8447,10 +8450,13 @@ Left:
   `VITE_FIREBASE_STORAGE_BUCKET` set, reads the diff, then `--apply`. It
   scrubs the published Winter Edition and Top 8 Articles text for Mapr and,
   only if the Winter Edition's page 17 is wholly the holiday calendar, writes
-  a new PDF (old one backed up to `guides_backup/`). No credentials were on
-  the agent's Mac, so the dry run has not run.
-- **Owner re-exports** the PDFs listed in docs/guides.md ("Left in the PDFs")
-  without the temporary lines; the PDFs still print them until then.
+  a new PDF (old one backed up to `guides_backup/`; the old text to
+  `guides_text_backup/` and a local JSON file). No credentials were on the
+  agent's Mac, so the dry run has not run. If the published Winter Edition is
+  the static City Guide file, Replace it in the PDF DROPPER with the redacted
+  `public/guides/Park-City-Winter-2026-27-City-Guide.pdf` instead.
+- **Owner's next export** of the ski guide: credit the Utah Olympic Park
+  photo on its last page (no credit anywhere in the PDF, as before).
 - **Owner decides** the Most Photographed guide's two different tagged-post
   counts (9 million on page 2, 8.5 million on page 47) and the Taj Mahal
   guide's "NO. 4 IN THE TOP 20" header (a series that isn't in the guide).

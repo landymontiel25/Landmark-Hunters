@@ -110,9 +110,11 @@ own title and edition, so the request stays at four cache markers.
   disagree the guide wins, except for live conditions and seasonal values.
 - **Only what stays true (2026-12-31):** neither guide's text carries a
   one-day report any more: no snow totals, weather, lift or trail counts,
-  open or closed statuses, opening dates, one day's run picks or the
-  one-week holiday calendar (docs/guides.md "Temporary content audit").
-  `api/guideKnowledge.temporary.test.js` fails if one comes back.
+  open or closed statuses, opening dates, one day's run picks or dated event
+  rows (the holiday calendar keeps its annual rows, undated). The PDFs were
+  redacted the same way (docs/guides.md "Temporary content audit").
+  `api/guideKnowledge.temporary.test.js` fails if one comes back, in the
+  text or in the PDFs.
 - **Seasonal guardrail:** the city guide's hours, prices, parking fees and
   times, bus, trolley and Skyway times, event dates, open or closed status and
   "new this winter" items are Winter 2026-27 values. Neither is ever said as
