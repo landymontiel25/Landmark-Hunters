@@ -15,9 +15,12 @@ import { CRASH_REPORTING_ON } from './featureFlags';
 // error's message text (it can quote what someone typed or a place they
 // saved), never a user ID, never custom keys or logs.
 
+// The plugin comes back wrapped ({ c }): a Capacitor plugin is a proxy that
+// answers every property, .then included, so resolving a promise with it
+// (or awaiting it) calls its .then, which rejects ("not implemented").
 let pluginPromise = null;
 function plugin() {
-  if (!pluginPromise) pluginPromise = import('@capacitor-firebase/crashlytics').then((m) => m.FirebaseCrashlytics);
+  if (!pluginPromise) pluginPromise = import('@capacitor-firebase/crashlytics').then((m) => ({ c: m.FirebaseCrashlytics }));
   return pluginPromise;
 }
 
@@ -44,7 +47,7 @@ export function crashReportingActive({ flag = CRASH_REPORTING_ON, native = isNat
 export async function initCrashReporting({ flag = CRASH_REPORTING_ON, native = isNative() } = {}) {
   if (!native) return;
   try {
-    const c = await plugin();
+    const { c } = await plugin();
     await c.setEnabled({ enabled: flag === true });
     // Off: drop anything Crashlytics kept from an earlier on period, so a
     // crash from while it was off never uploads later.
@@ -93,7 +96,7 @@ export function boundaryReport(error) {
 export async function reportBoundaryError(error, opts) {
   if (!crashReportingActive(opts)) return;
   try {
-    const c = await plugin();
+    const { c } = await plugin();
     await c.recordException(boundaryReport(error));
   } catch {
     // Reporting must never break the recovery screen.
@@ -104,14 +107,14 @@ export async function reportBoundaryError(error, opts) {
 // is off or outside the iPhone app, and say so.
 export async function sendTestError(opts) {
   if (!crashReportingActive(opts)) return { ok: false, reason: 'off' };
-  const c = await plugin();
+  const { c } = await plugin();
   await c.recordException({ message: 'Test error from the Test tab' });
   return { ok: true };
 }
 
 export async function sendTestCrash(opts) {
   if (!crashReportingActive(opts)) return { ok: false, reason: 'off' };
-  const c = await plugin();
+  const { c } = await plugin();
   // The app closes here; the report goes up on the next launch.
   await c.crash({ message: 'Test crash from the Test tab' });
   return { ok: true };

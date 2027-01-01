@@ -8,16 +8,32 @@ const record = (name) => (arg) => {
   calls.push([name, arg]);
   return Promise.resolve();
 };
+// Like a real Capacitor plugin proxy: every property exists, and .then
+// throws the way Capacitor's web fallback does ("not implemented on web").
+// Resolving a promise with it, or awaiting it, would call that .then.
+const methods = {
+  setEnabled: record('setEnabled'),
+  deleteUnsentReports: record('deleteUnsentReports'),
+  recordException: record('recordException'),
+  crash: record('crash'),
+  setUserId: record('setUserId'),
+  setCustomKey: record('setCustomKey'),
+  log: record('log'),
+};
 vi.mock('@capacitor-firebase/crashlytics', () => ({
-  FirebaseCrashlytics: {
-    setEnabled: record('setEnabled'),
-    deleteUnsentReports: record('deleteUnsentReports'),
-    recordException: record('recordException'),
-    crash: record('crash'),
-    setUserId: record('setUserId'),
-    setCustomKey: record('setCustomKey'),
-    log: record('log'),
-  },
+  FirebaseCrashlytics: new Proxy(
+    {},
+    {
+      get(_t, prop) {
+        if (prop === 'then') {
+          return () => {
+            throw new Error('"FirebaseCrashlytics.then()" is not implemented on web');
+          };
+        }
+        return methods[prop] || (() => Promise.reject(new Error(`${String(prop)} not mocked`)));
+      },
+    }
+  ),
 }));
 
 import { CRASH_REPORTING_ON } from './featureFlags';
