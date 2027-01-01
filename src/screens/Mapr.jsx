@@ -1,3 +1,4 @@
+import { reviewsSinceReset } from '../lib/tasteFields';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import LandmarkThumb from '../components/LandmarkThumb';
@@ -673,7 +674,8 @@ export default function Mapr() {
       // Same rating history Mapr Picks reads (myReviews/savedInterests) --
       // this chat should never have to say "I don't have any record of
       // your interests" when Profile clearly does.
-      const reviews = Object.values(myReviews)
+      // Nothing from before "Reset what Mapr learned" (tasteFields.js).
+      const reviews = Object.values(reviewsSinceReset(myReviews, myProfile?.tasteResetAt))
         .filter((r) => r.ratingTier)
         .map((r) => ({
           name: r.landmarkName,
@@ -765,6 +767,7 @@ export default function Mapr() {
             insiderMode,
             tagScoreSummary,
             swipeAnswers: myProfile?.swipeAnswers,
+            tasteRemovedKinds: myProfile?.tasteRemovedKinds,
           }),
           // Mapr Phase 1 exploration on the server: account age and how often
           // each place has been shown to this user (device history).

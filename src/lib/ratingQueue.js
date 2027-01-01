@@ -18,6 +18,15 @@ export const RATING_QUEUED_WITH_PHOTOS_MESSAGE = "Your rating and photos are sav
 export const RATING_QUEUED_PHOTOS_MESSAGE =
   "Your rating's saved on this phone and will finish saving on its own. Your photos couldn't come along, so add them again from the landmark page.";
 
+// Each save carries a saveId (written on the review): the same save sent
+// twice, by two flushes or after the app closed mid-flush, is skipped the
+// second time instead of counting again (pre-launch, 2026-12-31).
+export const newSaveId = () => {
+  const a = new Uint32Array(2);
+  (globalThis.crypto?.getRandomValues?.(a) ?? a.forEach((_, i) => (a[i] = Math.floor(Math.random() * 2 ** 32))));
+  return `${Date.now().toString(36)}${[...a].map((n) => n.toString(36)).join('')}`;
+};
+
 const QUEUE_KEY = (uid) => `lh.ratingQueue.${uid}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -88,7 +97,7 @@ function writeQueue(uid, q) {
 
 // Only what the save reads from a landmark; photos (File objects) can't be
 // kept, so a queued rating goes without them.
-export function enqueueRating({ userId, userName, landmark, rating, disagreement }) {
+export function enqueueRating({ userId, userName, landmark, rating, disagreement, saveId }) {
   if (!userId || !landmark?.id) return;
   const q = readQueue(userId);
   q[landmark.id] = {
@@ -104,6 +113,7 @@ export function enqueueRating({ userId, userName, landmark, rating, disagreement
     rating: JSON.parse(JSON.stringify(rating ?? null)),
     disagreement: disagreement ? JSON.parse(JSON.stringify(disagreement)) : undefined,
     queuedAt: Date.now(),
+    saveId: saveId || newSaveId(),
   };
   writeQueue(userId, q);
 }

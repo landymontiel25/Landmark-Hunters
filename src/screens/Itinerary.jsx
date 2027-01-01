@@ -34,6 +34,8 @@ import { useListReveal } from '../lib/maskReveal';
 import { getCustomLandmarks } from '../lib/customLandmarks';
 import { geocodeLocation } from '../lib/geocode';
 import { usePlacePacksVersion } from '../lib/placePacks';
+import { useOnlineStatus } from '../lib/useOnlineStatus';
+import { tripOrder, useTripSnapshot } from '../lib/tripSnapshot';
 import { distanceMeters } from '../lib/geo';
 import { numberedStart, orderedStops } from '../lib/orderedStops';
 import { startSource } from '../lib/startSource';
@@ -522,7 +524,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   // Re-read when the place packs (Miami, Philly, SF...) register: region is
   // the same object before and after, so imported stops stayed hidden.
   const placePacksVersion = usePlacePacksVersion();
-  const selectedLandmarks = useMemo(() => {
+  const liveLandmarks = useMemo(() => {
     if (!region) return [];
     const ids = trip.byRegion[region.id] || [];
     // User-submitted landmarks in this city (not in region.landmarks) --
@@ -549,6 +551,18 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     }));
     return [...region.landmarks.filter((l) => ids.includes(l.id)), ...customs, ...places];
   }, [region, trip.byRegion, trip.placesByRegion, customLms, placePacksVersion]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Airplane mode: stops that can't load (a place pack, a user-added place)
+  // come from the copy saved on every trip change, with a note saying so
+  // (tripSnapshot.js).
+  const online = useOnlineStatus();
+  const { getFavorite } = useFavorites();
+  const { stops: selectedLandmarks, note: offlineTripNote } = useTripSnapshot({
+    regionId: region?.id,
+    ids: region ? tripOrder(trip, region.id) : [],
+    stops: liveLandmarks,
+    online,
+    notes: (id) => getFavorite?.(region?.id, id)?.note || null,
+  });
 
   // Tapping Map from here frames every stop in this itinerary. Declared
   // after the effect above that calls setMapFocus (which clears it).
@@ -1426,6 +1440,11 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           · {numbered.count} stop{numbered.count === 1 ? '' : 's'}
         </p>
 
+        {offlineTripNote && (
+          <p className="itin-offline-note" role="status">
+            {offlineTripNote}
+          </p>
+        )}
         {maprNote && <MaprLine>{maprNote}</MaprLine>}
         <div className="nl-itin-tags" style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
           <span className="tag">

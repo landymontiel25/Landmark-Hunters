@@ -25,6 +25,8 @@ import {
   favoriteReviews,
   visitedReviewIds,
   withReasons,
+  matchedCategory,
+  reasonBacked,
   optionToMiles,
   withinDistance,
   writeNearbyPicksCache,
@@ -251,18 +253,51 @@ describe('closed places and low ratings', () => {
 });
 
 describe('fallback reason', () => {
-  it('uses the AI line when there is one for that exact pick', () => {
-    const [p] = withReasons([pick('a')], { 'test/a': 'Crisp croissants two blocks away.' });
-    expect(p).toMatchObject({ reason: 'Crisp croissants two blocks away.', reasonSource: 'ai' });
+  const NOW = Date.UTC(2026, 11, 31);
+  // Loves food in the test city: 40 on the type score, written just now.
+  const foodie = { tagScores: { test: { food: 40 } }, tagScoresAt: { test: { food: NOW } } };
+
+  it('uses the AI line when there is one for that exact pick and the pick is backed', () => {
+    const [p] = withReasons([pick('a')], { 'test/a': 'Crisp croissants two blocks away.' }, { profile: foodie, now: NOW });
+    expect(p).toMatchObject({ reason: 'Crisp croissants two blocks away.', reasonSource: 'ai', matchedCategory: 'food' });
   });
 
   it('falls back to a plain line when the call failed, skipped a pick, or sent a blank', () => {
     const picks = [pick('a'), pick('b', { pickType: 'new', categories: ['parks-nature'] }), pick('c')];
-    const out = withReasons(picks, { 'test/c': '   ', 'test/zzz': 'not ours' });
+    const out = withReasons(picks, { 'test/c': '   ', 'test/zzz': 'not ours' }, { profile: foodie, now: NOW });
     expect(out.map((p) => p.reasonSource)).toEqual(['fallback', 'fallback', 'fallback']);
     expect(out[0].reason).toBe('Food is one of your favorite kinds of places.');
     expect(out[1].reason).toBe('Something new for you: Parks & Nature.');
     expect(withReasons(picks, undefined).every((p) => p.reason && p.reasonSource === 'fallback')).toBe(true);
+  });
+});
+
+describe('a pick reason matches the data behind it (pre-launch, 2026-12-31)', () => {
+  const NOW = Date.UTC(2026, 11, 31);
+  const profile = { tagScores: { test: { food: 40, 'parks-nature': -30 } }, tagScoresAt: { test: { food: NOW, 'parks-nature': NOW } } };
+
+  it('names the category the taste matched, not just the first one', () => {
+    const p = pick('a', { categories: ['parks-nature', 'food'] });
+    expect(matchedCategory(p, profile, NOW)).toBe('food');
+    expect(withReasons([p], {}, { profile, now: NOW })[0].reason).toBe('Food is one of your favorite kinds of places.');
+  });
+
+  it('never calls a place a favorite kind without a matched category', () => {
+    const p = pick('a', { categories: ['parks-nature'] });
+    expect(matchedCategory(p, profile, NOW)).toBeNull();
+    const [out] = withReasons([p], { 'test/a': 'Your favorite kind of place, right here.' }, { profile, now: NOW });
+    // The AI line is dropped: nothing in the data backs this pick's "why".
+    expect(out).toMatchObject({ reasonSource: 'fallback', reason: "You haven't rated this Parks & Nature spot yet." });
+    expect(out.reason).not.toMatch(/favorite/);
+    // No taste at all (a new account): same plain line.
+    expect(withReasons([pick('b')])[0].reason).toBe("You haven't rated this Food spot yet.");
+  });
+
+  it('keeps the AI line for favorites, chains and new kinds, which carry their own data', () => {
+    const ai = { 'test/f': 'x', 'test/c': 'y', 'test/n': 'z' };
+    const out = withReasons([pick('f', { favorite: true, favoriteStars: 5 }), pick('c', { chain: { from: 'food', to: 'local-life' } }), pick('n', { pickType: 'new' })], ai);
+    expect(out.map((p) => p.reasonSource)).toEqual(['ai', 'ai', 'ai']);
+    expect(reasonBacked(pick('u'))).toBe(false);
   });
 
   it('explains a chained pick by its link', () => {

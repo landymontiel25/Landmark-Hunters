@@ -73,7 +73,7 @@ function foundBy(p) {
 }
 
 // Returns { text, telemetry: { "region/id": {...} }, ids: Set } or null.
-export function chatRanking({ uid, pool = [], curated = [], regionsChosen = false, near = null, tagScoreSummary = {}, reviews = [], swipeAnswers = [], maprContext = null, models = null, now = Date.now(), requestFor = 'solo', count = CHAT_RANKED_COUNT, rng = null }) {
+export function chatRanking({ uid, pool = [], curated = [], regionsChosen = false, near = null, tagScoreSummary = {}, reviews = [], swipeAnswers = [], removedKinds = [], maprContext = null, models = null, now = Date.now(), requestFor = 'solo', count = CHAT_RANKED_COUNT, rng = null }) {
   if (requestFor === 'group') return null;
   const candidates = regionsChosen
     ? pool
@@ -84,7 +84,7 @@ export function chatRanking({ uid, pool = [], curated = [], regionsChosen = fals
   const myReviews = reviewsMap(reviews);
   const visited = new Set(Object.values(myReviews).filter((r) => r.visited).map((r) => r.landmarkId));
   const places = candidates.filter((l) => !visited.has(l.id));
-  const affinity = tasteKindAffinity(myReviews, (r) => (r.region ? getLandmark(r.region, r.landmarkId) : null), { swipeAnswers });
+  const affinity = tasteKindAffinity(myReviews, (r) => (r.region ? getLandmark(r.region, r.landmarkId) : null), { swipeAnswers, tasteRemovedKinds: removedKinds });
   const fit = summaryScorer(tagScoreSummary, affinity, { aspects: models?.aspects || null, myReviews });
   const ctx = maprContext && typeof maprContext === 'object' ? maprContext : {};
   const shown = {};
