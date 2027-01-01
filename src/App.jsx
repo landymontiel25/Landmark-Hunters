@@ -185,6 +185,7 @@ const EditProfile = lazyScreen(() => import('./screens/EditProfile'));
 const AdminPanel = lazyScreen(() => import('./screens/AdminPanel'));
 const FullStats = lazyScreen(() => import('./screens/FullStats'));
 const MyCheckins = lazyScreen(() => import('./screens/MyCheckins'));
+const MyPlaces = lazyScreen(() => import('./screens/MyPlaces'));
 const MyMaprRatings = lazyScreen(() => import('./screens/MyMaprRatings'));
 const MyCities = lazyScreen(() => import('./screens/MyCities'));
 const MyStreaks = lazyScreen(() => import('./screens/MyStreaks'));
@@ -233,6 +234,7 @@ function AppRoutes() {
           <Route path="/stats" element={<FullStats />} />
           <Route path="/checkins" element={<MyCheckins />} />
           <Route path="/favorites" element={<Navigate to="/itinerary" replace state={{ section: 'favorites' }} />} />
+          <Route path="/my-places" element={<AppleSkin name="itinerary"><MyPlaces /></AppleSkin>} />
           <Route path="/mapr-ratings" element={<MyMaprRatings />} />
           <Route path="/cities" element={<MyCities />} />
           <Route path="/streaks" element={<MyStreaks />} />

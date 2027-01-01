@@ -53,11 +53,12 @@ export function isPrivateStart(start, { home = null, here = null } = {}) {
 }
 
 // What gets written for an itinerary. `stops`: its stops in visit order
-// ({ id, name, external? }); a place Mapr found on the web (external) has no
-// page anyone else can open, so it stays out. `start`: { name, lat, lng }
+// ({ id, name, external?, private? }); a place Mapr found on the web
+// (external) has no page anyone else can open, so it stays out, and one of
+// your private places (My Places, private: true) never leaves your phone. `start`: { name, lat, lng }
 // or null. `home` and `here`: see isPrivateStart; such a start is dropped.
 export function shareDocFor({ ownerUid, title, regionId, stops = [], start = null, home = null, here = null }) {
-  const kept = stops.filter((s) => s && !s.external && typeof s.id === 'string' && s.id).slice(0, MAX_SHARED_STOPS);
+  const kept = stops.filter((s) => s && !s.external && !s.private && typeof s.id === 'string' && s.id).slice(0, MAX_SHARED_STOPS);
   return {
     ownerUid,
     title: cleanText(title, MAX_TITLE) || 'Shared trip',

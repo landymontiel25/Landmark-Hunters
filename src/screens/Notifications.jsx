@@ -181,6 +181,12 @@ export default function Notifications() {
       navigate('/streaks');
       return;
     }
+    // A friend's shared place opens My Places with it, to look over and
+    // save (privatePlaces.js filters its words before they show).
+    if (n.type === 'place_share') {
+      navigate('/my-places', { state: { sharedNotice: { place: n.place || null, message: n.message || '', fromUid: n.fromUid || '' } } });
+      return;
+    }
     if (n.groupTripId) {
       navigate(`/group/${n.groupTripId}`);
       return;
@@ -369,6 +375,7 @@ export default function Notifications() {
                 <>
                   {n.type === 'streak_warning' && <StreakCountdown createdAt={n.createdAt} />}
                   {n.type === 'rating_tag' && n.landmarkId && <span className="notif-link">View rating {'\u203A'}</span>}
+                  {n.type === 'place_share' && <span className="notif-link">View place {'\u203A'}</span>}
                 </>
               )
             )}

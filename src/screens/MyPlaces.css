@@ -1,0 +1,126 @@
+/* My Places (src/screens/MyPlaces.jsx). Quiet base: the page's own colors,
+   hairlines, a 16 pt gutter on a 4 pt grid, pills for buttons and chips.
+   No gold here except the one main action (Save place, .btn-primary). */
+.mp-screen {
+  padding-bottom: 24px;
+}
+.mp-section {
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 24px 0 12px;
+}
+.mp-add,
+.mp-shared {
+  display: grid;
+  gap: 12px;
+  padding: 16px 0;
+  border-top: 1px solid var(--nl-line, #ebebeb);
+  border-bottom: 1px solid var(--nl-line, #ebebeb);
+}
+.mp-shared {
+  margin-bottom: 16px;
+}
+.mp-seg {
+  margin: 0;
+}
+.mp-field {
+  display: grid;
+  gap: 4px;
+}
+.mp-field-label {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+.mp-field input,
+.mp-field textarea {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  font-size: 16px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--nl-line, #ebebeb);
+  background: var(--nl-surface, #f5f5f5);
+  color: var(--nl-text, inherit);
+  resize: vertical;
+}
+.mp-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mp-chip {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--nl-line, #ebebeb);
+  background: var(--nl-surface, #f5f5f5);
+  color: var(--nl-text, inherit);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+}
+/* Selected: a heavier ring and weight, not color alone. */
+.mp-chip.is-on {
+  border: 2px solid var(--nl-text, currentColor);
+  font-weight: 700;
+}
+.mp-row {
+  margin-bottom: 0;
+  padding: 16px;
+}
+.mp-row.is-focused {
+  outline: 2px solid var(--nl-text, currentColor);
+  outline-offset: 2px;
+}
+.mp-name {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  overflow-wrap: anywhere;
+}
+.mp-meta {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.mp-note {
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 22px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mp-error {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.mp-stars {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+}
+.mp-star {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--nl-text, inherit);
+  font-size: 24px;
+  line-height: 1;
+}
+.mp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}

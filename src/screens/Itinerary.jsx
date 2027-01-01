@@ -575,7 +575,8 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           selectedLandmarks.filter((l) => !l.external).map((l) => l.id),
           trip.byRegion[region.id] || []
         ),
-        places: (trip.placesByRegion?.[region.id] || []).map(({ id: pid, name, address, lat, lng, url, fromRegion, landmarkId }) => ({
+        // Never your private places (My Places): every member reads a group trip.
+        places: (trip.placesByRegion?.[region.id] || []).filter((p) => !p.private).map(({ id: pid, name, address, lat, lng, url, fromRegion, landmarkId }) => ({
           id: pid,
           name,
           address: address || '',
@@ -981,7 +982,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
       ownerUid: user.uid,
       title: itineraryName(region.id),
       regionId: region.id,
-      stops: displayRoute.map((s) => ({ id: s.id, name: s.name, external: !!s.external })),
+      stops: displayRoute.map((s) => ({ id: s.id, name: s.name, external: !!s.external, private: !!s.private })),
       start: trip.startsByRegion?.[region.id] || null,
       // A start at your home or where you are now is left out (isPrivateStart).
       home: myProfile ? { homeCoords: myProfile.homeCoords || null, homeAddress: myProfile.homeAddress || null } : null,
@@ -993,7 +994,9 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   const shareItinerary = async () => {
     if (sharing) return;
     const title = itineraryName(region.id);
-    const text = itineraryShareText({ name: title, regionName: region.name, stops: displayRoute, mode: routeMode(displayRoute) });
+    // Your private places (My Places) stay off the shared list too.
+    const publicRoute = displayRoute.filter((s) => !s.private);
+    const text = itineraryShareText({ name: title, regionName: region.name, stops: publicRoute, mode: routeMode(publicRoute) });
     if (!canShareLink) {
       const res = await shareLink({ title, text, toast });
       if (!res.cancelled && res.method !== 'none') toast.show('Shared as a list. Sign in to share a link.', { tone: 'info' });
@@ -1781,6 +1784,15 @@ export default function Itinerary() {
         {tabs}
         <p className="nl-label">Places you loved</p>
         <h1 className="screen-title">Favorites</h1>
+        {/* My Places: your own private places (privatePlaces.js). */}
+        <Link to="/my-places" className="card saved-row my-places-link" aria-label="My Places, places only you see">
+          <span>
+            <span aria-hidden="true">{'\u{1F512}'} </span>
+            <span className="saved-row-name">My Places</span>
+            <span className="mp-link-meta"> Your hotel, a restaurant, a hidden gem. Only you see them.</span>
+          </span>
+          <span aria-hidden="true">{'\u203A'}</span>
+        </Link>
         <FavoritesList />
       </div>
     );

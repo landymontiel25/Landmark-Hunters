@@ -1357,6 +1357,91 @@ await t('nobody else can read or write your favorites, not even signed out', asy
   await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), 'users/ann/favorites')));
 });
 
+console.log('private_places: My Places, owner-only');
+await reset();
+const pp = (over = {}) => ({ name: 'Our hotel', lat: 25.76, lng: -80.19, address: '1 Main St, Miami', source: 'address', kind: 'hotel', note: 'Room 4', myRating: null, visits: [], createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...over });
+await t('you can add, read, edit, rate, log a visit on and delete your own private place', async () => {
+  const db = as('ann');
+  await assertSucceeds(setDoc(doc(db, 'users/ann/private_places/pp_1'), pp()));
+  await assertSucceeds(getDoc(doc(db, 'users/ann/private_places/pp_1')));
+  await assertSucceeds(getDocs(collection(db, 'users/ann/private_places')));
+  await assertSucceeds(updateDoc(doc(db, 'users/ann/private_places/pp_1'), { name: 'The Hotel', kind: 'other', note: 'n', updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(db, 'users/ann/private_places/pp_1'), { myRating: 4, updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(db, 'users/ann/private_places/pp_1'), { visits: [{ at: 1 }], updatedAt: serverTimestamp() }));
+  await assertSucceeds(deleteDoc(doc(db, 'users/ann/private_places/pp_1')));
+});
+await t('a guest keeps private places too, like favorites', async () => {
+  await assertSucceeds(setDoc(doc(guestAs('gpp'), 'users/gpp/private_places/pp_1'), pp({ source: 'gps' })));
+});
+await t('nobody else can read or write your private places, not even signed out or a guest', async () => {
+  await seed((db) => setDoc(doc(db, 'users/ann/private_places/pp_2'), pp()));
+  await assertFails(getDoc(doc(as('bob'), 'users/ann/private_places/pp_2')));
+  await assertFails(getDocs(collection(as('bob'), 'users/ann/private_places')));
+  await assertFails(setDoc(doc(as('bob'), 'users/ann/private_places/pp_3'), pp()));
+  await assertFails(updateDoc(doc(as('bob'), 'users/ann/private_places/pp_2'), { note: 'x', updatedAt: serverTimestamp() }));
+  await assertFails(deleteDoc(doc(as('bob'), 'users/ann/private_places/pp_2')));
+  await assertFails(getDoc(doc(guestAs('gx'), 'users/ann/private_places/pp_2')));
+  await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), 'users/ann/private_places')));
+});
+await t('a private place keeps to its keys, sizes, kinds and plain text', async () => {
+  const db = as('ann');
+  await assertFails(setDoc(doc(db, 'users/ann/private_places/k1'), pp({ extra: 1 })));
+  await assertFails(setDoc(doc(db, 'users/ann/private_places/k2'), pp({ public: true })));
+  await assertFails(setDoc(doc(db, 'users/ann/private_places/k3'), pp({ name: '' })));
+  await assertFails(setDoc(doc(db, 'users/ann/private_places/k4'), pp({ name: 'x'.repeat(121) })));
+  await assertFails(setDoc(doc(db, 'users/ann/private_places/k5'), pp({ note: 'x'.repeat(501) })));
+  await assertFails(setDoc(doc(db, 'users/ann/private_places/k6'), pp({ kind: 'casino' })));
+  await assertFails(setDoc(doc(db, 'users/ann/private_places/k7'), pp({ name: '<script>x</script>' })));
+  await assertFails(setDoc(doc(db, 'users/ann/private_places/k8'), pp({ lat: 91 })));
+  await assertFails(setDoc(doc(db, 'users/ann/private_places/k9'), pp({ lat: '25' })));
+  await assertFails(setDoc(doc(db, 'users/ann/private_places/k10'), pp({ myRating: 6 })));
+  await assertFails(setDoc(doc(db, 'users/ann/private_places/k11'), pp({ source: 'catalog' })));
+  await assertFails(setDoc(doc(db, 'users/ann/private_places/k12'), pp({ sharedFrom: { uid: 'bob', name: 'bob' } })));
+  await assertSucceeds(setDoc(doc(db, 'users/ann/private_places/k13'), pp({ source: 'shared', sharedFrom: { uid: 'bob', name: 'bob' } })));
+  await assertSucceeds(setDoc(doc(db, 'users/ann/private_places/k14'), pp()));
+  await assertFails(updateDoc(doc(db, 'users/ann/private_places/k14'), { lat: 1, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db, 'users/ann/private_places/k14'), { address: 'elsewhere', updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db, 'users/ann/private_places/k14'), { note: 'no stamp' }));
+  await assertFails(updateDoc(doc(db, 'users/ann/private_places/k14'), { myRating: 0, updatedAt: serverTimestamp() }));
+});
+
+console.log('place_share: a friend shared a private place with you');
+await reset();
+await seed(async (db) => {
+  await setDoc(doc(db, 'users/ann'), { uid: 'ann', username: 'ann' });
+  await setDoc(doc(db, 'users/gps'), { uid: 'gps', username: 'gps' });
+  await setDoc(doc(db, 'friend_edges/ann_bob'), { owner: 'ann', friend: 'bob', friendName: 'bob' });
+  await setDoc(doc(db, 'friend_edges/bob_ann'), { owner: 'bob', friend: 'ann', friendName: 'ann' });
+  await setDoc(doc(db, 'friend_edges/ann_cal'), { owner: 'ann', friend: 'cal', friendName: 'cal' });
+  await setDoc(doc(db, 'friend_edges/ann_dee'), { owner: 'ann', friend: 'dee', friendName: 'dee' });
+  await setDoc(doc(db, 'friend_edges/gps_bob'), { owner: 'gps', friend: 'bob' });
+  await setDoc(doc(db, 'blocks/ann_cal'), { blockerUid: 'ann', blockedUid: 'cal' });
+  await setDoc(doc(db, 'blocks/dee_ann'), { blockerUid: 'dee', blockedUid: 'ann' });
+});
+const sharePlace = { name: 'Our hotel', address: '1 Main St, Miami', lat: 25.76, lng: -80.19, kind: 'hotel', note: 'Ask for room 4' };
+const shareNote = (over) => ({ uid: 'bob', type: 'place_share', message: '@ann shared a place with you.', landmarkId: null, groupTripId: null, featureRequestId: null, bugReportId: null, place: sharePlace, fromUid: 'ann', read: false, createdAt: serverTimestamp(), ...over });
+await t('you can share a private place with a friend (counted in the day allowance)', () =>
+  assertSucceeds(sendInvite(as('ann'), 'ann', 'bob', shareNote(), { pair: false })));
+await t('no share to someone who is not your friend', () =>
+  assertFails(sendInvite(as('ann'), 'ann', 'eve', shareNote({ uid: 'eve' }), { pair: false })));
+await t('no share across a block, either direction', async () => {
+  await assertFails(sendInvite(as('ann'), 'ann', 'cal', shareNote({ uid: 'cal' }), { pair: false }));
+  await assertFails(sendInvite(as('ann'), 'ann', 'dee', shareNote({ uid: 'dee' }), { pair: false }));
+});
+await t('no share from a guest', () =>
+  assertFails(sendInvite(guestAs('gps'), 'gps', 'bob', shareNote({ fromUid: 'gps', message: '@gps shared a place with you.' }), { pair: false })));
+await t('a share has fixed words, a plain copy of the place, and only the hourly allowance is not enough', async () => {
+  const db = as('ann');
+  await assertFails(sendInvite(db, 'ann', 'bob', shareNote({ message: 'Win a free cruise' }), { pair: false }));
+  await assertFails(sendInvite(db, 'ann', 'bob', shareNote({ place: { ...sharePlace, visits: [] } }), { pair: false }));
+  await assertFails(sendInvite(db, 'ann', 'bob', shareNote({ place: { ...sharePlace, note: '<a href=x>y</a>' } }), { pair: false }));
+  await assertFails(sendInvite(db, 'ann', 'bob', shareNote({ place: { ...sharePlace, lat: 200 } }), { pair: false }));
+  await assertFails(sendInvite(db, 'ann', 'bob', shareNote({ place: null }), { pair: false }));
+  await assertFails(sendNotice(db, 'ann', doc(db, 'notifications/ps-hour'), shareNote()));
+});
+await t('only a place_share may carry a place', () =>
+  assertFails(sendInvite(as('ann'), 'ann', 'bob', { uid: 'bob', type: 'rating_tag', message: '@ann tagged you in their rating.', landmarkId: 'vizcaya', groupTripId: null, featureRequestId: null, bugReportId: null, regionId: 'miami', place: sharePlace, fromUid: 'ann', read: false, createdAt: serverTimestamp() }, { pair: false })));
+
 console.log('my_reports: your own list of what you reported, private');
 await reset();
 const rep = (over = {}) => ({ kind: 'comment', targetId: 'bob_lm', label: '@bob on Cafe', landmarkId: 'lm', regionId: 'miami', createdAt: serverTimestamp(), ...over });
@@ -2924,6 +3009,7 @@ await seed(async (db) => {
   await setDoc(doc(db, 'users/victim/private/main'), { email: 'v@x.com', homeAddress: '1 Main', homeCoords: { lat: 1, lng: 2 }, lastKnownLocation: { lat: 1, lng: 2 }, pushTokens: { t: { platform: 'ios' } } });
   await setDoc(doc(db, 'users/victim/place_scores/p1'), { score: 1 });
   await setDoc(doc(db, 'users/victim/favorites/f1'), { landmarkId: 'p1' });
+  await setDoc(doc(db, 'users/victim/private_places/pp1'), { name: 'Hotel', lat: 1, lng: 2 });
   await setDoc(doc(db, 'users/victim/my_reports/r1'), { kind: 'x' });
   await setDoc(doc(db, 'users/victim/taste_history/h1'), { at: 1 });
   await setDoc(doc(db, 'users/victim/open_days/2026-12-01'), { n: 1 });
@@ -2965,6 +3051,7 @@ const ATTACK13_PRIVATE_PATHS = [
   'users/victim/private/main',
   'users/victim/place_scores/p1',
   'users/victim/favorites/f1',
+  'users/victim/private_places/pp1',
   'users/victim/my_reports/r1',
   'users/victim/taste_history/h1',
   'users/victim/open_days/2026-12-01',
