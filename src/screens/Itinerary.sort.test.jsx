@@ -5,7 +5,7 @@
 // pick opens as Optimized route.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
-import { act } from 'react';
+import { act, useEffect } from 'react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -56,7 +56,10 @@ let root;
 // Where Directions sent you, and with what.
 const seenLoc = { current: null };
 function LocationProbe() {
-  seenLoc.current = useLocation();
+  const loc = useLocation();
+  useEffect(() => {
+    seenLoc.current = loc;
+  });
   return null;
 }
 afterEach(() => {

@@ -8,7 +8,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 import { createRoot } from 'react-dom/client';
-import { act } from 'react';
+import { act, useEffect } from 'react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 
 let container;
@@ -35,7 +35,10 @@ const trip = {
 
 const seenLoc = { current: null };
 function LocationProbe() {
-  seenLoc.current = useLocation();
+  const loc = useLocation();
+  useEffect(() => {
+    seenLoc.current = loc;
+  });
   return null;
 }
 
