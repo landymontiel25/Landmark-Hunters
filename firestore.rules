@@ -51,16 +51,27 @@ service cloud.firestore {
     //                profiles and replies, held (hidden) on reviews
     //   blockedName  those roots inside a handle with no spaces ("xfuckx")
     function blockedText(s) {
-      return s.lower().matches('[\\s\\S]*((^|[^a-z0-9])((sand)?(n[._*-]?[i1!|][._*-]?[g69][._*-]?[g69][._*-]?[e3][._*-]?r|n[._*-]?[i1!|][._*-]?[g69][._*-]?[g69][._*-]?[a4@]|f[._*-]?[a4@][._*-]?[g69][._*-]?[g69][._*-]?[o0][._*-]?[t7]|[s5$][._*-]?h[._*-]?[e3][._*-]?m[._*-]?[a4@][._*-]?l[._*-]?[e3]|[t7][._*-]?[o0][._*-]?w[._*-]?[e3][._*-]?l[._*-]?h[._*-]?[e3][._*-]?[a4@][._*-]?d|r[._*-]?[a4@][._*-]?[g69][._*-]?h[._*-]?[e3][._*-]?[a4@][._*-]?d|w[._*-]?[e3][._*-]?[t7][._*-]?[b8][._*-]?[a4@][._*-]?c[._*-]?k|[t7][._*-]?r[._*-]?[a4@][._*-]?n[._*-]?n[._*-]?y)(s|z|es|as|az)?|r[e3][t7][a4@]rd|r[e3][t7][a4@]rd[s5$]|k[i1!|]k[e3]|k[i1!|]k[e3][s5$]|ch[i1!|]nk|ch[i1!|]nk[s5$]|[s5$]p[i1!|]c|[s5$]p[i1!|]c[s5$]|[b8][e3][a4@]n[e3]r|[b8][e3][a4@]n[e3]r[s5$]|[g69][o0][o0]k|[g69][o0][o0]k[s5$]|c[o0][o0]n|c[o0][o0]n[s5$]|dyk[e3]|dyk[e3][s5$]|p[a4@]k[i1!|]|p[a4@]k[i1!|][s5$]|kill (yo)?u(rself)?|kill your ?self|go die|i(.| wi)ll (hurt|kill) you|shoot (up|you)|bomb (this|the))([^a-z0-9]|$))[\\s\\S]*');
+      return s.lower().matches('[\\s\\S]*((^|[^a-z0-9])((sand)?(n[._*-]?[i1!|][._*-]?[g69][._*-]?[g69][._*-]?[e3][._*-]?r|n[._*-]?[i1!|][._*-]?[g69][._*-]?[g69][._*-]?[a4@]|f[._*-]?[a4@][._*-]?[g69][._*-]?[g69][._*-]?[o0][._*-]?[t7]|[s5$][._*-]?h[._*-]?[e3][._*-]?m[._*-]?[a4@][._*-]?l[._*-]?[e3]|[t7][._*-]?[o0][._*-]?w[._*-]?[e3][._*-]?l[._*-]?h[._*-]?[e3][._*-]?[a4@][._*-]?d|r[._*-]?[a4@][._*-]?[g69][._*-]?h[._*-]?[e3][._*-]?[a4@][._*-]?d|w[._*-]?[e3][._*-]?[t7][._*-]?[b8][._*-]?[a4@][._*-]?c[._*-]?k|[t7][._*-]?r[._*-]?[a4@][._*-]?n[._*-]?n[._*-]?y)(s|z|es|as|az)?|k[i1!|]k[e3]|k[i1!|]k[e3][s5$]|[b8][e3][a4@]n[e3]r|[b8][e3][a4@]n[e3]r[s5$]|[g69][o0][o0]k|[g69][o0][o0]k[s5$]|kill (your ?self|urself)|kys|go die|i(.| wi)ll (hurt|kill|shoot) you)([^a-z0-9]|$))[\\s\\S]*');
     }
     function heldText(s) {
-      return s.lower().matches('[\\s\\S]*((^|[^a-z0-9])(fuck|fuck[i1!|]n[g69]|fuck[e3]r|m[o0][t7]h[e3]rfuck[e3]r|[s5$]h[i1!|][t7]|[s5$]h[i1!|][t7][t7]y|[b8]ull[s5$]h[i1!|][t7]|[b8][i1!|][t7]ch|[b8][i1!|][t7]ch[e3][s5$]|cun[t7]|c[o0]ck|d[i1!|]ckh[e3][a4@]d|pu[s5$][s5$]y|wh[o0]r[e3]|[s5$]lu[t7]|[b8][a4@][s5$][t7][a4@]rd|[a4@][s5$][s5$]h[o0]l[e3]|[t7]w[a4@][t7]|w[a4@]nk[e3]r|p[o0]rn|p[o0]rn[o0]|nud[e3]|nud[e3][s5$]|[b8]l[o0]wj[o0][b8]|h[a4@]ndj[o0][b8]|r[a4@]p[e3]|r[a4@]p[i1!|][s5$][t7]|ky[s5$]|j[i1!|]zz|f[a4@][g69]|f[a4@][g69][s5$]|[e3][s5$]c[o0]r[t7]|[e3][s5$]c[o0]r[t7][s5$]|[o0]nlyf[a4@]n[s5$]|dm me|promo code|coupon code|follow me on|check out my|cash ?app|venmo|crypto|bitcoin)([^a-z0-9]|$)|[^ @]+@[^ @]+[.][a-z][a-z]+|[(]?[0-9]{3}[)]?[ .-]?[0-9]{3}[ .-]?[0-9]{4})[\\s\\S]*');
+      return s.lower().matches('[\\s\\S]*((^|[^a-z0-9])(fuck|fuck[i1!|]n[g69]|fuck[e3]r|m[o0][t7]h[e3]rfuck[e3]r|[s5$]h[i1!|][t7]|[s5$]h[i1!|][t7][t7]y|[b8]ull[s5$]h[i1!|][t7]|[b8][i1!|][t7]ch|[b8][i1!|][t7]ch[e3][s5$]|cun[t7]|c[o0]ck|d[i1!|]ckh[e3][a4@]d|pu[s5$][s5$]y|wh[o0]r[e3]|[s5$]lu[t7]|[b8][a4@][s5$][t7][a4@]rd|[a4@][s5$][s5$]h[o0]l[e3]|[t7]w[a4@][t7]|w[a4@]nk[e3]r|p[o0]rn|p[o0]rn[o0]|[b8]l[o0]wj[o0][b8]|h[a4@]ndj[o0][b8]|r[a4@]p[i1!|][s5$][t7]|j[i1!|]zz|f[a4@][g69]|f[a4@][g69][s5$]|[o0]nlyf[a4@]n[s5$]|r[e3][t7][a4@]rd|r[e3][t7][a4@]rd[s5$]|[s5$]p[i1!|]c|[s5$]p[i1!|]c[s5$]|p[a4@]k[i1!|]|p[a4@]k[i1!|][s5$]|dm me|promo code|coupon code|follow me on|send nudes)([^a-z0-9]|$)|[^ @]+@[^ @]+[.][a-z][a-z]+|[+][0-9][0-9 .-]{8,}[0-9]|[(]?[0-9]{3}([)][ .-]?|[ .-])[0-9]{3}[ .-][0-9]{4})[\\s\\S]*');
     }
     function blockedName(s) {
-      return s.lower().matches('[\\s\\S]*(f[._]*u[._]*c[._]*k|c[._]*u[._]*n[._]*[t7]|n[._]*[i1!|][._]*[g69][._]*[g69][._]*[e3][._]*r|n[._]*[i1!|][._]*[g69][._]*[g69][._]*[a4@]|f[._]*[a4@][._]*[g69][._]*[g69][._]*[o0][._]*[t7]|w[._]*h[._]*[o0][._]*r[._]*[e3]|p[._]*[o0][._]*r[._]*n|[o0][._]*n[._]*l[._]*y[._]*f[._]*[a4@][._]*n[._]*[s5$]|[s5$][._]*h[._]*[e3][._]*m[._]*[a4@][._]*l[._]*[e3]|[t7][._]*r[._]*[a4@][._]*n[._]*n[._]*y|w[._]*[e3][._]*[t7][._]*[b8][._]*[a4@][._]*c[._]*k|[t7][._]*[o0][._]*w[._]*[e3][._]*l[._]*h[._]*[e3][._]*[a4@][._]*d|r[._]*[a4@][._]*[g69][._]*h[._]*[e3][._]*[a4@][._]*d|m[._]*[o0][._]*[t7][._]*h[._]*[e3][._]*r[._]*f|[b8][._]*[i1!|][._]*[t7][._]*c[._]*h|[a4@][._]*[s5$][._]*[s5$][._]*h[._]*[o0][._]*l[._]*[e3]|d[._]*[i1!|][._]*c[._]*k[._]*h[._]*[e3][._]*[a4@][._]*d|w[._]*[a4@][._]*n[._]*k[._]*[e3][._]*r|[b8][._]*l[._]*[o0][._]*w[._]*j[._]*[o0][._]*[b8]|h[._]*[a4@][._]*n[._]*d[._]*j[._]*[o0][._]*[b8]|j[._]*[i1!|][._]*z[._]*z|k[._]*[i1!|][._]*l[._]*l[._]*y[._]*[o0][._]*u[._]*r[._]*[s5$][._]*[e3][._]*l[._]*f)[\\s\\S]*');
+      return s.lower().matches('[\\s\\S]*((^|[^a-z])(f[._]*u[._]*c[._]*k|m[._]*[o0][._]*[t7][._]*h[._]*[e3][._]*r[._]*f[._]*u[._]*c[._]*k|n[._]*[i1!|][._]*[g69][._]*[g69][._]*[e3][._]*r|n[._]*[i1!|][._]*[g69][._]*[g69][._]*[a4@]|f[._]*[a4@][._]*[g69][._]*[g69][._]*[o0][._]*[t7]|w[._]*h[._]*[o0][._]*r[._]*[e3]|[o0][._]*n[._]*l[._]*y[._]*f[._]*[a4@][._]*n[._]*[s5$]|[b8][._]*l[._]*[o0][._]*w[._]*j[._]*[o0][._]*[b8]|h[._]*[a4@][._]*n[._]*d[._]*j[._]*[o0][._]*[b8]|j[._]*[i1!|][._]*z[._]*z|k[._]*[i1!|][._]*l[._]*l[._]*y[._]*[o0][._]*u[._]*r[._]*[s5$][._]*[e3][._]*l[._]*f))[\\s\\S]*');
     }
     function flaggedText(s) {
       return blockedText(s) || heldText(s);
+    }
+    // A name others see next to what someone wrote (a display name, the
+    // userName copied onto a rating or reply).
+    function nameFlagged(s) {
+      return flaggedText(s) || blockedName(s);
+    }
+    // A userName on a new doc, or a changed one on an edit, passes.
+    function userNameOk(d, before) {
+      return !('userName' in d) || !(d.userName is string)
+        || (before != null && d.userName == before.get('userName', null))
+        || !nameFlagged(d.userName);
     }
 
     // A friend request from `fromUid` to `toUid` is waiting. Its id is
@@ -561,11 +572,11 @@ service cloud.firestore {
             || (d.displayName is string && d.displayName.size() <= 100))
         && (!changed.hasAny(['bio']) || !('bio' in d)
             || (d.bio is string && d.bio.size() <= 150 && plainText(d.bio) && !flaggedText(d.bio)))
-        // A changed name passes the word filter (src/lib/textFilter.js). Not
-        // on a profile's first write: older builds copy the sign-in name
-        // there as it is, and a real surname must never block sign-up.
-        && (resource == null || !changed.hasAny(['displayName']) || !('displayName' in d)
-            || !(flaggedText(d.displayName) || blockedName(d.displayName)))
+        // A new or changed name passes the word filter (src/lib/textFilter.js),
+        // the first write included (the app puts "Explorer" in place of a
+        // sign-in name the filter flags; the filter leaves real surnames be).
+        && (!changed.hasAny(['displayName']) || !('displayName' in d)
+            || !nameFlagged(d.displayName))
         && (!changed.hasAny(['link']) || !('link' in d)
             || (d.link is string && d.link.size() <= 200 && d.link.matches('https://[^\\s<>"]+')))
         && (!changed.hasAny(['homeCity']) || !('homeCity' in d)
@@ -1287,6 +1298,7 @@ service cloud.firestore {
         && !request.resource.data.keys().hasAny(['reportedBy', 'verifiedVisit', 'verifiedVisitAt'])
         && request.resource.data.get('comment', '').size() <= 500 && plainText(request.resource.data.get('comment', ''))
         && reviewCommentNewOk(request.resource.data)
+        && userNameOk(request.resource.data, null)
         && reviewHiddenOk(request.resource.data)
         && reviewVisibilityOk(request.resource.data)
         && guestReviewPrivate(request.resource.data)
@@ -1313,6 +1325,7 @@ service cloud.firestore {
             // already holds markup can still get its privacy copy synced.
             && (request.resource.data.get('comment', '') == resource.data.get('comment', '') || plainText(request.resource.data.get('comment', '')))
             && reviewCommentEditOk(request.resource.data)
+            && userNameOk(request.resource.data, resource.data)
             && reviewHiddenOk(request.resource.data)
             && reviewVisibilityOk(request.resource.data)
             && guestReviewPrivate(request.resource.data)
@@ -1354,7 +1367,8 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'userName', 'text', 'createdAt'])
         && reviewVisible(reviewId)
-        && (!('userName' in request.resource.data) || (request.resource.data.userName is string && request.resource.data.userName.size() <= 60))
+        && (!('userName' in request.resource.data) || (request.resource.data.userName is string && request.resource.data.userName.size() <= 60
+            && !nameFlagged(request.resource.data.userName)))
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
         && request.resource.data.text.size() <= 500
@@ -2020,6 +2034,9 @@ service cloud.firestore {
         && d.stopIds.join('|').split('[|]') == d.stopIds
         && d.stopNames.join('  ').split('  ') == d.stopNames
         && d.stopNames.join('|').size() <= 6100 && plainText(d.stopNames.join('|'))
+        // Place names: the block tier only (a real pub or street name may
+        // hold a word the hold tier would catch).
+        && !blockedText(d.stopNames.join(' , '))
         && (start == null
           || (start is map
             && start.keys().hasOnly(['name', 'lat', 'lng'])

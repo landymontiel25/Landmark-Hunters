@@ -59,6 +59,10 @@ function commentHeld(text, kind = 'review') {
   if (v.verdict === 'block') throw textRefused(v);
   return v.verdict === 'hold';
 }
+// The name shown on a rating or reply: one the filter flags shows as
+// "Explorer" (firestore.rules userNameOk refuses it).
+const shownName = (name) => (name && screenText(String(name), 'displayName').verdict === 'ok' ? name : 'Explorer');
+
 // held for a save: an unchanged comment keeps the flag it had (the rules
 // let only the owner's review clear it); a new one takes the filter's.
 const heldAfter = (prevData, comment, newHeld) => ((prevData?.comment || '') === comment ? prevData?.held === true : !!newHeld);
@@ -246,7 +250,7 @@ async function _submitReview({ userId, userName, landmark, rating, photoFiles, p
         reviewRef,
         {
           userId,
-          userName,
+          userName: shownName(userName),
           landmarkId,
           landmarkName: landmark.name,
           region: landmark.region,
@@ -612,7 +616,7 @@ async function _saveMyComment({ userId, userName, landmark, comment, tier }) {
       ref,
       {
         userId,
-        userName: username || (latest.exists() ? latest.data().userName : null) || 'Explorer',
+        userName: shownName(username || (latest.exists() ? latest.data().userName : null)),
         landmarkId: landmark.id,
         landmarkName: landmark.name,
         region: landmark.region ?? landmark.regionId,
@@ -691,7 +695,7 @@ export async function getReplies(reviewId) {
 // approved. A blocked one throws the plain message.
 export async function addReply(reviewId, { uid, userName, text }) {
   if (commentHeld(text.slice(0, 500), 'reply')) {
-    await holdReply({ reviewId, text: text.slice(0, 500), userName });
+    await holdReply({ reviewId, text: text.slice(0, 500), userName: shownName(userName) });
     return null;
   }
   // The id is minted locally so a reply written offline (queued on this
@@ -700,7 +704,7 @@ export async function addReply(reviewId, { uid, userName, text }) {
   await settleWrite(
     setDoc(replyRef, {
       uid,
-      userName,
+      userName: shownName(userName),
       text: text.slice(0, 500),
       createdAt: serverTimestamp(),
     })

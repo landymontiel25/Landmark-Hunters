@@ -81,6 +81,8 @@ export async function createShare({ ownerUid, title, regionId, stops, start, hom
   const titleCheck = screenText(data.title, 'itineraryTitle');
   if (titleCheck.verdict !== 'ok') throw textRefused(titleCheck);
   if (data.start && screenText(data.start.name, 'groupName').verdict === 'block') data.start = null;
+  // A stop name the filter blocks goes out as the place's id instead.
+  data.stopNames = data.stopNames.map((n, i) => (screenText(n, 'groupName').verdict === 'block' ? data.stopIds[i] : n));
   const ref = await addDoc(collection(db, SHARED_ITINERARIES), { ...data, createdAt: serverTimestamp() });
   return ref.id;
 }

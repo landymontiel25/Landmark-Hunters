@@ -3223,18 +3223,29 @@ console.log('word filter and moderation queue');
     await assertFails(reply('what a shit take'));
     await assertFails(reply('call me 215 555 0100'));
     await assertSucceeds(reply('Agreed, lovely spot.'));
+    await assertFails(addDoc(collection(as('lou'), 'reviews/ivy_lm/replies'), { uid: 'lou', userName: 'fuckface', text: 'hi', createdAt: serverTimestamp() }));
   });
-  await t('profiles: a flagged bio or changed name is refused; a first profile keeps its sign-in name', async () => {
+  await t('ratings: the userName on a rating is filtered when new or changed', async () => {
+    await assertFails(withAgg(as('ann'), 'w4', rvw('w4', { userName: 'n1gger' }), 5, 1));
+    await assertSucceeds(withAgg(as('ann'), 'w4', rvw('w4', { userName: 'ann' }), 5, 1));
+    await assertFails(updateDoc(doc(as('ann'), 'reviews/ann_w4'), { userName: 'Fuckface' }));
+    await assertSucceeds(updateDoc(doc(as('ann'), 'reviews/ann_w4'), { userName: 'Ann Lee' }));
+  });
+  await t('profiles: a flagged bio or name is refused, on a first profile too; ordinary names and place text pass', async () => {
     await assertFails(updateDoc(doc(as('ann'), 'users/ann'), { bio: 'Love this shit' }));
-    await assertFails(updateDoc(doc(as('ann'), 'users/ann'), { bio: 'venmo me' }));
+    await assertFails(updateDoc(doc(as('ann'), 'users/ann'), { bio: 'dm me on insta' }));
+    await assertSucceeds(updateDoc(doc(as('ann'), 'users/ann'), { bio: "Walking Offa's Dyke, then Coon Rapids. This hike will kill you." }));
     await assertSucceeds(updateDoc(doc(as('ann'), 'users/ann'), { bio: 'Therapist in Scunthorpe.' }));
     await assertFails(updateDoc(doc(as('ann'), 'users/ann'), { displayName: 'Big Fuckguy' }));
     await assertSucceeds(updateDoc(doc(as('ann'), 'users/ann'), { displayName: 'Ann Lee' }));
     await assertSucceeds(setDoc(doc(as('newb'), 'users/newb'), { uid: 'newb', displayName: 'Sam Coon' }));
+    // A first profile is filtered too.
+    await assertFails(setDoc(doc(as('newc'), 'users/newc'), { uid: 'newc', displayName: 'n1gger' }));
+    await assertFails(setDoc(doc(as('newc'), 'users/newc'), { uid: 'newc', displayName: 'Fuckface' }));
   });
   await t('usernames: a handle with a slur or profanity in it is refused, squeezed or split', async () => {
-    for (const bad of ['bigfuckguy', 'big_shit', 'f.u.c.k.er', 'n1gger']) await assertFails(setDoc(doc(as('zed'), `usernames/${bad}`), { uid: 'zed' }));
-    await assertSucceeds(setDoc(doc(as('zed'), 'usernames/peacock_fan'), { uid: 'zed' }));
+    for (const bad of ['fuckface', 'big_shit', 'f.u.c.k.er', 'n1gger']) await assertFails(setDoc(doc(as('zed'), `usernames/${bad}`), { uid: 'zed' }));
+    for (const ok of ['peacock_fan', 'pornthip', 'scunthorpe_fan']) await assertSucceeds(setDoc(doc(as('zed'), `usernames/${ok}`), { uid: 'zed' }));
   });
   await t('added landmarks: a slur or threat in the name or summary is refused', async () => {
     const pin = (o = {}) => ({ id: 'wl1', name: 'Corner cafe', status: 'pending', createdBy: 'sam', createdAt: serverTimestamp(), ...o });
@@ -3246,7 +3257,9 @@ console.log('word filter and moderation queue');
     const share = (o = {}) => ({ ownerUid: 'sia', title: 'Miami weekend', regionId: 'miami', stopIds: ['vizcaya'], stopNames: ['Vizcaya Museum'], start: null, createdAt: serverTimestamp(), ...o });
     await assertFails(setDoc(doc(as('sia'), 'shared_itineraries/w1'), share({ title: 'Shit crawl' })));
     await assertFails(setDoc(doc(as('sia'), 'shared_itineraries/w1'), share({ start: { name: 'kill yourself', lat: 25.7, lng: -80.2 } })));
+    await assertFails(setDoc(doc(as('sia'), 'shared_itineraries/w1'), share({ stopNames: ['kill yourself'] })));
     await assertSucceeds(setDoc(doc(as('sia'), 'shared_itineraries/w1'), share()));
+    await assertSucceeds(setDoc(doc(as('sia'), 'shared_itineraries/w2'), share({ title: 'Cockermouth and Scunthorpe', stopNames: ['Cock and Bull Inn'] })));
     await assertFails(updateDoc(doc(as('own'), 'group_trips/g1'), { name: 'n1gger trip' }));
     await assertSucceeds(updateDoc(doc(as('own'), 'group_trips/g1'), { name: 'Beach weekend' }));
     await assertFails(updateDoc(doc(as('ann'), 'mapr_projects/p1'), { name: 'go die' }));

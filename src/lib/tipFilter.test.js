@@ -14,7 +14,7 @@ describe('tip word filter', () => {
   });
   it('holds slurs with spacing or dots', () => {
     expect(filterTipText('f.a.g.g.o.t').reasons).toContain('slur');
-    expect(filterTipText('the staff are r3tard').reasons).toContain('slur');
+    expect(filterTipText('the staff are r3tard').reasons).toContain('profanity');
     expect(filterTipText('f a g g o t').reasons).toContain('slur');
     expect(filterTipText('a f a g g o t').reasons).toContain('slur');
     for (const t of ['n.1.g.g.e.r here ok', 'n 1 g g e r this', 'f.4.g.g.0.t thing', 'nigg@ lives here', 'n166er', 'n199a']) expect(filterTipText(t).reasons).toContain('slur');

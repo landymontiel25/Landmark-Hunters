@@ -26,32 +26,33 @@ export function normalizeForFilter(text) {
     .replace(/[01345679@$!|8]+(?=[a-z])/g, (run) => run.replace(/./g, (c) => LEET[c] || c));
 }
 
-// Slurs and hate terms. The long, unmistakable ones are also checked inside
-// squeezed text, so spacing and dots don't get around them; shorter ones
-// are whole words only, so "raccoon", "spicy" or "Pakistan" never trip.
+// Slurs and hate terms, refused outright (textFilter.js). Only words with
+// no ordinary meaning: no "coon" (Coon Rapids), "dyke" (Offa's Dyke) or
+// "chink" (a chink of light). The long ones are also checked inside squeezed
+// text, so spacing and dots don't get around them; the short ones are whole
+// words only, so "raccoon", "spicy" or "Pakistan" never trip.
 const SLURS_SQUEEZED = ['nigger', 'nigga', 'faggot', 'shemale', 'towelhead', 'raghead', 'wetback', 'tranny'];
-const SLURS_WORDS = ['retard', 'retards', 'kike', 'kikes', 'chink', 'chinks', 'spic', 'spics', 'beaner', 'beaners', 'gook', 'gooks', 'coon', 'coons', 'dyke', 'dykes', 'paki', 'pakis'];
-// Whole words only.
+const SLURS_WORDS = ['kike', 'kikes', 'beaner', 'beaners', 'gook', 'gooks'];
+// Whole words only, held for review. No word with an ordinary use in
+// place text: no "rape" (Rape of the Sabine Women), "nude" (nude
+// sculptures) or "escort".
 const WORDS = [
   'fuck', 'fucking', 'fucker', 'motherfucker', 'shit', 'shitty', 'bullshit', 'bitch', 'bitches', 'cunt', 'cock',
-  'dickhead', 'pussy', 'whore', 'slut', 'bastard', 'asshole', 'twat', 'wanker', 'porn', 'porno', 'nude', 'nudes',
-  'blowjob', 'handjob', 'rape', 'rapist', 'kys', 'jizz', 'fag', 'fags', 'escort', 'escorts', 'onlyfans',
+  'dickhead', 'pussy', 'whore', 'slut', 'bastard', 'asshole', 'twat', 'wanker', 'porn', 'porno',
+  'blowjob', 'handjob', 'rapist', 'jizz', 'fag', 'fags', 'onlyfans', 'retard', 'retards', 'spic', 'spics', 'paki', 'pakis',
 ];
-// Threats and harassment, then spam, as phrases on the normalized text.
+// Threats (refused) and spam (held), as phrases on the normalized text.
 // Both report as 'threat-or-spam' here; src/lib/textFilter.js tells them
-// apart (a threat is refused outright, spam is held).
-const THREAT_PHRASES = [
-  /\bkill (?:yo)?u(?:rself)?\b/, /\bkill your ?self\b/, /\bgo die\b/, /\bi(?:'| wi)ll (?:hurt|kill) you\b/,
-  /\bshoot (?:up|you)\b/, /\bbomb (?:this|the)\b/,
-];
-const SPAM_PHRASES = [
-  /\bdm me\b/, /\bpromo code\b/, /\bcoupon code\b/,
-  /\bfollow me on\b/, /\bcheck out my\b/, /\bcash ?app\b/, /\bvenmo\b/, /\bcrypto\b/, /\bbitcoin\b/,
-];
+// apart. Only explicit ones: "this hike will kill you" and "bombed in 1945"
+// are ordinary place text.
+const THREAT_PHRASES = [/\bkill (?:your ?self|urself)\b/, /\bkys\b/, /\bgo die\b/, /\bi(?:'| wi)ll (?:hurt|kill|shoot) you\b/];
+const SPAM_PHRASES = [/\bdm me\b/, /\bpromo code\b/, /\bcoupon code\b/, /\bfollow me on\b/, /\bsend nudes\b/];
 // A phone number or an email address in a tip reads as spam or doxxing.
-// A US-style number (215 555 0100, (215) 555-0100, +1 215.555.0100) or
-// an international one written with a +. Years and ranges (1776-1783) aren't.
-const PHONE_RE = /(?:^|[^\d])(?:\+\d{1,3}[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}(?!\d)|\+\d[\d\s.-]{8,}\d/;
+// A number only when it's written like one: groups with separators
+// (215 555 0100, (215) 555-0100, +1 215.555.0100) or an international one
+// starting with +. A bare run of digits (an id, a count) and years or
+// ranges (1776-1783) aren't.
+const PHONE_RE = /(?:^|[^\d])(?:\+\d{1,3}[\s.-]?)?\(?\d{3}(?:\)[\s.-]?|[\s.-])\d{3}[\s.-]\d{4}(?!\d)|\+\d[\d\s.-]{8,}\d/;
 const EMAIL_RE = /[^\s@]+@[^\s@]+\.[a-z]{2,}/i;
 
 const WORD_SET = new Set(WORDS);

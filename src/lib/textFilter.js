@@ -47,24 +47,25 @@ const letters = (w, sep = '') => [...w].map((c) => LEET[c] || c).join(sep);
 
 const EDGE_L = '(^|[^a-z0-9])';
 const EDGE_R = '([^a-z0-9]|$)';
-const THREATS = ['kill (yo)?u(rself)?', 'kill your ?self', 'go die', 'i(.| wi)ll (hurt|kill) you', 'shoot (up|you)', 'bomb (this|the)'];
-const SPAM = ['dm me', 'promo code', 'coupon code', 'follow me on', 'check out my', 'cash ?app', 'venmo', 'crypto', 'bitcoin'];
+// The same threats and spam as tipFilter.js: explicit ones only.
+const THREATS = ['kill (your ?self|urself)', 'kys', 'go die', 'i(.| wi)ll (hurt|kill|shoot) you'];
+const SPAM = ['dm me', 'promo code', 'coupon code', 'follow me on', 'send nudes'];
 const EMAIL = '[^ @]+@[^ @]+[.][a-z][a-z]+';
-const PHONE = '[(]?[0-9]{3}[)]?[ .-]?[0-9]{3}[ .-]?[0-9]{4}';
-// Inside a handle or name with no spaces ("bigfuckguy"). Only roots that no
-// ordinary word or name holds: no "cock" (peacock), "rapist" (therapist),
-// "retard" (flame retardant) or "pussy" (pussycat).
-const NAME_ROOTS = [
-  'fuck', 'cunt', 'nigger', 'nigga', 'faggot', 'whore', 'porn', 'onlyfans', 'shemale', 'tranny', 'wetback', 'towelhead',
-  'raghead', 'motherf', 'bitch', 'asshole', 'dickhead', 'wanker', 'blowjob', 'handjob', 'jizz', 'killyourself',
-];
+// Written like a phone number: separated groups, or a leading +. Never a
+// bare run of digits.
+const PHONE = '[+][0-9][0-9 .-]{8,}[0-9]|[(]?[0-9]{3}([)][ .-]?|[ .-])[0-9]{3}[ .-][0-9]{4}';
+// A handle or name that starts a word with one of these, dots or
+// underscores between the letters or not ("fuckface", "f.u.c.k_er",
+// "xx_nigga"). A word boundary on the left, so a root inside an ordinary
+// word or name ("scunthorpe_fan", "pornthip", "peacock") never trips.
+const NAME_ROOTS = ['fuck', 'motherfuck', 'nigger', 'nigga', 'faggot', 'whore', 'onlyfans', 'blowjob', 'handjob', 'jizz', 'killyourself'];
 
 const { SLURS_SQUEEZED, SLURS_WORDS, WORDS } = FILTER_LISTS;
 const BLOCK_CORE =
   `${EDGE_L}((sand)?(${SLURS_SQUEEZED.map((w) => letters(w, '[._*-]?')).join('|')})(s|z|es|as|az)?` +
   `|${SLURS_WORDS.map((w) => letters(w)).join('|')}|${THREATS.join('|')})${EDGE_R}`;
 const HOLD_CORE = `${EDGE_L}(${WORDS.map((w) => letters(w)).join('|')}|${SPAM.join('|')})${EDGE_R}|${EMAIL}|${PHONE}`;
-const NAME_CORE = NAME_ROOTS.map((w) => letters(w, '[._]*')).join('|');
+const NAME_CORE = `(^|[^a-z])(${NAME_ROOTS.map((w) => letters(w, '[._]*')).join('|')})`;
 
 // Full-match patterns, as firestore.rules' matches() takes them, on the
 // lowercased text.

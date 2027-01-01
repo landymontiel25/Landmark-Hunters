@@ -54,8 +54,8 @@ describe('username shape', () => {
   });
 
   it('turns down a handle with a slur, profanity or threat in it, squeezed or split (docs/moderation.md)', () => {
-    for (const bad of ['bigfuckguy', 'big_shit', 'f.u.c.k.er', 'n1gger', 'killyourself']) expect(usernameProblem(bad)).toMatch(/different username/);
-    for (const ok of ['peacock_fan', 'therapist', 'dickens.reader']) expect(usernameProblem(ok)).toBe('');
+    for (const bad of ['fuckface', 'big_shit', 'f.u.c.k.er', 'n1gger', 'killyourself']) expect(usernameProblem(bad)).toMatch(/different username/);
+    for (const ok of ['peacock_fan', 'therapist', 'dickens.reader', 'pornthip', 'scunthorpe_fan']) expect(usernameProblem(ok)).toBe('');
   });
 });
 

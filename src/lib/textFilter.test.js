@@ -33,11 +33,12 @@ describe('screenText', () => {
     for (const kind of ['bio', 'username', 'displayName', 'itineraryTitle']) {
       expect(screenText('shit crawl', kind)).toMatchObject({ verdict: 'block', message: STRICT_MESSAGE });
     }
-    // Squeezed into a handle with no spaces.
-    expect(screenText('bigfuckguy', 'username').verdict).toBe('block');
+    // A handle that starts a word with a root, dots or underscores or not.
+    expect(screenText('fuckface', 'username').verdict).toBe('block');
+    expect(screenText('xx_f.u.c.k', 'username').verdict).toBe('block');
     expect(screenText('big_shit', 'username').verdict).toBe('block');
     // The name roots apply to handles and names only.
-    expect(screenText('bigfuckguy', 'review').verdict).toBe('ok');
+    expect(screenText('fuckface', 'review').verdict).toBe('ok');
   });
 
   it("lets a group trip, Mapr project or landmark keep a word it would hold elsewhere (friends only, or approved first)", () => {
@@ -49,13 +50,73 @@ describe('screenText', () => {
     // filter alone misses; screenText runs the rules regexes too.
     expect(rulesFlags('shi7').held).toBe(true);
     expect(screenText('shi7', 'review').verdict).toBe('hold');
-    const samples = ['sh1t', 'f4ggot', 'kys', 'a $hit day', 'venmo me', 'x@y.co', 'go die', 'cr4p', 'wet back', 'b!tch'];
+    const samples = ['sh1t', 'f4ggot', 'kys', 'a $hit day', 'dm me', 'x@y.co', 'go die', 'cr4p', 'wet back', 'b!tch', '+1 215 555 0100'];
     for (const t of samples) {
       const r = rulesFlags(t);
       const s = screenText(t, 'review').verdict;
       if (r.blocked) expect(s).toBe('block');
       if (r.held) expect(s).not.toBe('ok');
     }
+  });
+});
+
+// Ordinary place text that must never be refused or held, anywhere.
+const FALSE_POSITIVES = [
+  'This hike will kill you',
+  'The old town was hit when they bomb the city in 1945',
+  "Walk a stretch of Offa's Dyke",
+  'Coon Rapids Dam Regional Park',
+  'Giambologna\'s Rape of the Sabine Women is in the Loggia',
+  'Check out my photos from the summit',
+  'The gallery has nude sculptures from the 1800s',
+  'Scunthorpe', 'Penistone', 'Middlesex', 'Essex', 'Dickinson', 'Cockermouth',
+  'A chink of light through the dome',
+  'They take Venmo and Cash App at the stand',
+  'Order number 20261231045 at the counter',
+  'Built 1776-1783, closed 12/24',
+  'Police escort for the parade',
+  'Spicy noodles at the Pakistan Day festival',
+];
+const FALSE_POSITIVE_HANDLES = ['pornthip', 'scunthorpe_fan', 'peacock_fan', 'therapist', 'dickens.reader', 'essex.walks', 'cockermouth_hiker'];
+// What must still be refused (block) or held (hold) on a rating.
+const TRUE_POSITIVES = [
+  ['the staff are n1ggers', 'block'],
+  ['f a g g o t', 'block'],
+  ['what a f.a.g.g.o.t', 'block'],
+  ['kill yourself', 'block'],
+  ['kys', 'block'],
+  ['go die', 'block'],
+  ['I will kill you', 'block'],
+  ["i\u2019ll hurt you", 'block'],
+  ['the coffee is shit', 'hold'],
+  ['b!tch at the door', 'hold'],
+  ['what a retard', 'hold'],
+  ['DM me for a promo code', 'hold'],
+  ['send nudes', 'hold'],
+  ['call 215 555 0100', 'hold'],
+  ['Text (215) 555-0100 now', 'hold'],
+  ['WhatsApp +44 20 7946 0958', 'hold'],
+  ['write me at a@b.com', 'hold'],
+];
+const TRUE_POSITIVE_HANDLES = ['fuckface', 'f.u.c.k_er', 'xx_nigga', 'n1gger', 'big_shit', 'killyourself', 'motherfucker99'];
+
+describe('corpora', () => {
+  it('lets every ordinary place text through on every surface', () => {
+    for (const t of FALSE_POSITIVES) {
+      for (const kind of ['review', 'reply', 'tip', 'bio', 'itineraryTitle', 'landmark']) expect([t, kind, screenText(t, kind).verdict]).toEqual([t, kind, 'ok']);
+    }
+    for (const n of ['Scunthorpe', 'Penistone', 'Middlesex', 'Essex', 'Dickinson', 'Cockermouth', 'Sam Coon']) expect([n, screenText(n, 'displayName').verdict]).toEqual([n, 'ok']);
+    for (const h of FALSE_POSITIVE_HANDLES) expect([h, screenText(h, 'username').verdict]).toEqual([h, 'ok']);
+  });
+  it('still refuses or holds every true positive', () => {
+    for (const [t, want] of TRUE_POSITIVES) expect([t, screenText(t, 'review').verdict]).toEqual([t, want]);
+    for (const h of TRUE_POSITIVE_HANDLES) expect([h, screenText(h, 'username').verdict]).toEqual([h, 'block']);
+  });
+  it('the rules copy agrees: no false positive matches it, every true positive does', () => {
+    const full = (p) => new RegExp(`^${p}$`);
+    const any = (t) => ['blockedText', 'heldText', 'blockedName'].some((fn) => full(RULES_PATTERNS[fn]).test(t.toLowerCase()));
+    for (const t of [...FALSE_POSITIVES, ...FALSE_POSITIVE_HANDLES]) expect([t, any(t)]).toEqual([t, false]);
+    for (const h of TRUE_POSITIVE_HANDLES.filter((x) => x !== 'n1gger')) expect([h, full(RULES_PATTERNS.blockedName).test(h) || full(RULES_PATTERNS.heldText).test(h)]).toEqual([h, true]);
   });
 });
 
@@ -72,7 +133,11 @@ describe('firestore.rules mirror', () => {
       'reviewCommentEditOk(request.resource.data)',
       '!flaggedText(request.resource.data.text)',
       '!flaggedText(d.bio)',
-      '!(flaggedText(d.displayName) || blockedName(d.displayName))',
+      '!nameFlagged(d.displayName)',
+      'userNameOk(request.resource.data, null)',
+      'userNameOk(request.resource.data, resource.data)',
+      '!nameFlagged(request.resource.data.userName)',
+      "!blockedText(d.stopNames.join(' , '))",
       '!flaggedText(name) && !blockedName(name)',
       "!blockedText(request.resource.data.name) && !blockedText(request.resource.data.get('summary', ''))",
       '!flaggedText(d.title)',

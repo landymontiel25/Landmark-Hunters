@@ -40,6 +40,10 @@ export function normalizeUsername(raw) {
 }
 
 // '' when the name is fine, otherwise the reason, written for people.
+// A first display name taken from the sign-in: one the word filter flags
+// is saved as "Explorer" instead (firestore.rules refuses it).
+export const safeFirstName = (name) => (screenText(name, 'displayName').verdict === 'ok' ? name : 'Explorer');
+
 export function usernameProblem(name) {
   if (!USERNAME_RE.test(name)) return USERNAME_HINT;
   if (name.startsWith('.') || name.endsWith('.')) return "It can't start or end with a dot.";
@@ -331,7 +335,7 @@ export async function upsertUserProfile(user) {
     {
       uid: user.uid,
       ...(needsName
-        ? { displayName: (user.displayName || (user.email || '').split('@')[0] || 'Explorer').slice(0, DISPLAY_NAME_MAX) }
+        ? { displayName: safeFirstName((user.displayName || (user.email || '').split('@')[0] || 'Explorer').slice(0, DISPLAY_NAME_MAX)) }
         : {}),
       updatedAt: serverTimestamp(),
     },

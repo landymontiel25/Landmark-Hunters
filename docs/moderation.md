@@ -15,15 +15,25 @@ before it shows. Two tiers:
 
 | Tier | What | Result |
 | --- | --- | --- |
-| Block | slurs, threats ("kill yourself", "I'll hurt you") | refused with "That has words we don't allow here. Change them and try again." |
-| Hold | profanity, spam ("DM me", "promo code"), a phone number or email | depends on where the text goes (below) |
+| Block | unambiguous slurs, explicit threats ("kill yourself", "I'll hurt you") | refused with "That has words we don't allow here. Change them and try again." |
+| Hold | profanity, spam ("DM me", "promo code"), a phone number written like one (separated groups or a leading +), an email | depends on where the text goes (below) |
+
+Words with an ordinary use in place text are in neither list: "this hike will
+kill you", "bombed in 1945", Offa's Dyke, Coon Rapids, "Rape of the Sabine
+Women", "nude sculptures", "check out", Scunthorpe, Penistone, Middlesex,
+Essex, Dickinson, Cockermouth. Every tier matches whole words (a handle
+check matches the start of a word), so a listed word inside a longer one
+never trips. `src/lib/textFilter.test.js` keeps a false-positive corpus that
+must pass and a true-positive corpus that must still block or hold; add to
+both when a report shows the filter wrong.
 
 | Where | Block tier | Hold tier | Enforced by |
 | --- | --- | --- | --- |
 | Rating comments | refused | saved with `held: true`, hidden from everyone but the author and the admin until approved | app, then `firestore.rules` (`reviewCommentNewOk`, `reviewCommentEditOk`, `reviewHiddenOk`) |
 | Replies under a rating | refused | not posted: sent to `api/safety.js` (`hold-reply`), which re-checks it on the server and keeps it in the queue; posted only if approved | app, server, and `firestore.rules` (a reply that is blocked or held can't be written) |
 | Tips | refused | `status: 'held'` (unchanged), alert sent | server only (`api/post-tip.js`) |
-| Bio, display name, @username, shared trip title | refused | refused | app, then `firestore.rules` (`profileDetailsOk`, `usernames`, `sharedItineraryOk`) |
+| Bio, display name (the first one from sign-in too; the app saves "Explorer" instead), @username, shared trip title, the name shown on a rating or reply | refused | refused | app, then `firestore.rules` (`profileDetailsOk`, `usernames`, `sharedItineraryOk`, `userNameOk`) |
+| Stop names on a shared trip link | the stop goes out as its id | allowed (real place names) | app, then `firestore.rules` (`sharedItineraryOk`) |
 | Added landmarks (name, summary, facts) | refused | allowed (every one already waits for approval; the flags show on the Content page) | app, `api/verify-landmark.js`, `firestore.rules` |
 | Group trip and Mapr project names, a love note or "why it changed" note on a rating | refused | allowed (friends you invited only) | app, then `firestore.rules` (trip and project names) |
 
@@ -53,6 +63,10 @@ doc calls `sendAlert` (`api/_lib/alert.js`), which posts to
 **`ALERT_WEBHOOK_URL`** (a Slack-style incoming webhook set in the app's
 Vercel environment; with it unset nothing is sent). The alert says what kind
 of thing was reported and where to look, never the text or who reported.
+Alerts are throttled: at most one per kind (report, held) every 5 minutes
+per server instance, and the next one says how many were held back, so a
+burst of reports can't flood the channel. Nothing is lost: every report is
+in the queue.
 
 Two reports from different people still hide a comment, tip or added
 landmark for everyone at once (as before), without waiting for a person.
