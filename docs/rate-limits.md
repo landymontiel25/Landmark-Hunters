@@ -462,3 +462,26 @@ Anthropic and Vercel limits do stop spending.
    fails, so Mapr and the AI routes show their error until the limit is
    raised or the month turns.
 
+
+## API error alerts (`api/_lib/alert.js`, 2026-12-31)
+
+`reportApiError(route, err)` posts one line to a chat webhook when a route
+throws: the route path (query string dropped), the error class (TypeError,
+FirebaseError) and how many errors that route had since its last alert.
+Never the error message, request data, user ids or any secret. The body is
+`{ text, content }`, so a Slack incoming webhook (`text`) and a Discord
+webhook (`content`) both take it. At most one post per route per 10
+minutes, counted in each warm instance's memory, so a cold start can post
+again sooner. It never throws and gives up after 3 seconds.
+
+- **`ALERT_WEBHOOK_URL`** (Vercel env, Production): the webhook URL. Unset,
+  the helper does nothing. It is a secret (anyone with it can post to the
+  channel): add it in Vercel > the project > **Settings** > **Environment
+  Variables**, never in git.
+- No route calls it yet (PR 2026-12-31 added the helper only); later PRs
+  wire it into each route's error path.
+
+The nightly TestFlight workflow (`.github/workflows/nightly-testflight.yml`)
+has its own alert: a failed run opens a GitHub issue labeled
+`testflight-failure`, or comments on the open one, using the workflow's
+built-in token.
