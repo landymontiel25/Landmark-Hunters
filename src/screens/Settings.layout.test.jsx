@@ -221,7 +221,8 @@ describe('Settings layout', () => {
     expect(byLabel['Your tips']).toEqual(label(['tipWent', 'tipHelpful', 'levelUp']));
     expect(byLabel['Places and cities']).toEqual(label(['nearbyFind', 'cityArrived', 'airportLanding']));
     expect(byLabel['Check-ins']).toEqual(label(['offlineCheckinPaid']));
-    const all = ['Friends', 'Streaks', 'Your tips', 'Places and cities', 'Check-ins'].flatMap((l) => byLabel[l]);
+    expect(byLabel.Pro).toEqual(label(['trialReminder']));
+    const all = ['Friends', 'Streaks', 'Your tips', 'Places and cities', 'Check-ins', 'Pro'].flatMap((l) => byLabel[l]);
     // Friends, then Streaks, lead the switches.
     expect(groups.map((g) => g.querySelector('.st-label')?.textContent).filter(Boolean).slice(0, 2)).toEqual(['Friends', 'Streaks']);
     expect(all.sort()).toEqual(label(NOTIFICATION_TYPE_IDS).sort());
