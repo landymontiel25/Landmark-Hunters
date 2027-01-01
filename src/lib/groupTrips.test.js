@@ -39,7 +39,7 @@ vi.mock('./notifications', () => ({
 }));
 
 import { addDoc, updateDoc, getDocsFromServer } from 'firebase/firestore';
-import { createGroupTrip, addGroupMember, addGroupPlace, removeGroupMember, MAX_GROUP_MEMBERS, withUnshownIds, addPrivateGroupStop, syncPrivateStopSharing, syncMyPrivateStopSharing, refreshPrivateStopsOnTrips } from './groupTrips';
+import { createGroupTrip, addGroupMember, addGroupPlace, removeGroupMember, MAX_GROUP_MEMBERS, withUnshownIds, addPrivateGroupStop, syncPrivateStopSharing, syncMyPrivateStopSharing, refreshPrivateStopsOnTrips, removeGroupStopById } from './groupTrips';
 
 describe('private places stay out of group trips', () => {
   it('createGroupTrip leaves private stops out of the shared places', async () => {
@@ -143,6 +143,17 @@ describe('a private place the creator puts on a group trip', () => {
       .mockResolvedValueOnce({ docs: [{ id: 'pp1', data: () => ({ ...place, sharedWith: ['bob'], tripSharedWith: ['bob'] }) }] });
     expect(await syncMyPrivateStopSharing('ann')).toBe(1);
     expect(updateDoc).toHaveBeenCalledWith({ id: 't1', path: 'users/ann/private_places/pp1' }, { sharedWith: { remove: ['bob'] }, tripSharedWith: { remove: ['bob'] }, updatedAt: 'ts' });
+  });
+  it('after a rename, taking the stop off by id still removes it (the screen still holds the old stop)', async () => {
+    tripTx.update.mockClear();
+    // The trip as stored after refreshPrivateStopsOnTrips renamed the stop.
+    tripTx.data = { places: [{ id: 'web1' }, { ...stop, name: 'Casa Ann' }] };
+    expect(await removeGroupStopById('g1', stop.id)).toBe(true);
+    expect(tripTx.update).toHaveBeenCalledWith({ id: 't1', path: 'group_trips/g1' }, { places: [{ id: 'web1' }] });
+    tripTx.update.mockClear();
+    tripTx.data = { places: [{ id: 'web1' }] };
+    expect(await removeGroupStopById('g1', stop.id)).toBe(false);
+    expect(tripTx.update).not.toHaveBeenCalled();
   });
   it('a rename replaces the stop on the trips it is on (name, point, category), nothing else', async () => {
     tripTx.update.mockClear();

@@ -25,7 +25,7 @@ const h = vi.hoisted(() => ({
   addPrivateGroupStop: vi.fn(async () => {}),
   sync: vi.fn(async () => 0),
   refreshStops: vi.fn(async () => 0),
-  removeGroupPlace: vi.fn(async () => {}),
+  removeGroupStopById: vi.fn(async () => true),
   tripsFail: false,
   notices: [],
   friends: new Set(['bob']),
@@ -54,7 +54,7 @@ vi.mock('../lib/groupTrips', () => ({
   },
   addPrivateGroupStop: (...a) => h.addPrivateGroupStop(...a),
   syncMyPrivateStopSharing: (...a) => h.sync(...a),
-  removeGroupPlace: (...a) => h.removeGroupPlace(...a),
+  removeGroupStopById: (...a) => h.removeGroupStopById(...a),
   refreshPrivateStopsOnTrips: (...a) => h.refreshStops(...a),
 }));
 vi.mock('../lib/FriendsContext', () => ({ useFriends: () => ({ friendUids: h.friends }) }));
@@ -114,7 +114,8 @@ beforeEach(() => {
   h.addPrivateGroupStop.mockClear();
   h.sync.mockClear();
   h.refreshStops.mockClear();
-  h.removeGroupPlace.mockClear();
+  h.removeGroupStopById.mockReset();
+  h.removeGroupStopById.mockResolvedValue(true);
   h.tripsFail = false;
   h.friends = new Set(['bob']);
   h.hidden = new Set();
@@ -311,8 +312,27 @@ describe('My Places', () => {
     const asked = h.confirm.mock.calls.at(-1)[0];
     expect(asked.body.join(' ')).toMatch(/take Our hotel off Miami crew/);
     expect(h.writes).toHaveLength(0);
-    expect(h.removeGroupPlace).toHaveBeenCalledWith(h.trips[0], 'private:ann:pp1');
+    expect(h.removeGroupStopById).toHaveBeenCalledWith('g1', 'private:ann:pp1');
     expect(h.sync).toHaveBeenCalledWith('ann');
+  });
+
+  it('rename, then unshare a trip reader: the stop comes off by id (not the stale object), and success only when it did', async () => {
+    const stop = { id: 'private:ann:pp1', private: true, ownerUid: 'ann', placeId: 'pp1', name: 'Our hotel' };
+    h.trips = [{ id: 'g1', name: 'Miami crew', memberUids: ['ann', 'bea'], places: [stop] }];
+    h.places[0].sharedWith = ['bea'];
+    h.places[0].tripSharedWith = ['bea'];
+    await renderIt();
+    await click(button('Rename Our hotel'));
+    await type(container.querySelector('input[name="mp-rename"]'), 'Casa');
+    await click(button('Save name'));
+    expect(h.refreshStops).toHaveBeenCalled();
+    await click(button("Unshare with @bea: they're on a trip with this place"));
+    expect(h.removeGroupStopById).toHaveBeenCalledWith('g1', 'private:ann:pp1');
+    expect(h.toast.show.mock.calls.at(-1)[0]).toMatch(/^Took Our hotel off Miami crew/);
+    // Already gone (say another member took it off): no success toast.
+    h.removeGroupStopById.mockResolvedValue(false);
+    await click(button("Unshare with @bea: they're on a trip with this place"));
+    expect(h.toast.show.mock.calls.at(-1)[0]).toMatch(/wasn't on Miami crew any more/);
   });
 
   it('Unshare all only ends your direct shares and says trip people keep it', async () => {

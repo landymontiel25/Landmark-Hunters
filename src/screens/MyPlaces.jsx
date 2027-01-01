@@ -9,7 +9,7 @@ import { friendlyError } from '../lib/friendlyError';
 import { streetAddress } from '../lib/geocode';
 import { usePrivatePlaces } from '../lib/usePrivatePlaces';
 import { usePeopleNames } from '../lib/usePeopleNames';
-import { listMyGroupTrips, addPrivateGroupStop, syncMyPrivateStopSharing, refreshPrivateStopsOnTrips, removeGroupPlace } from '../lib/groupTrips';
+import { listMyGroupTrips, addPrivateGroupStop, syncMyPrivateStopSharing, refreshPrivateStopsOnTrips, removeGroupStopById } from '../lib/groupTrips';
 import { useFriends } from '../lib/FriendsContext';
 import { loadHiddenPeople } from '../lib/safetyApi';
 import { groupTripName } from '../lib/tripNames';
@@ -549,9 +549,11 @@ function PlaceRow({ uid, place, places, names, trips, focused, onShare, onGroupT
     });
     if (!ok || !on.length) return;
     try {
-      for (const t of on) await removeGroupPlace(t, stopId);
+      let removed = 0;
+      for (const t of on) if (await removeGroupStopById(t.id, stopId)) removed++;
       syncMyPrivateStopSharing(uid).catch(() => {});
-      toast?.show(`Took ${place.name} off ${names_}.`, { tone: 'success' });
+      if (removed) toast?.show(`Took ${place.name} off ${names_}.`, { tone: 'success' });
+      else toast?.show(`${place.name} wasn't on ${names_} any more.`, { tone: 'info' });
     } catch (e) {
       toast?.show(errText(e, "Couldn't take it off the trip. Try again."));
     }

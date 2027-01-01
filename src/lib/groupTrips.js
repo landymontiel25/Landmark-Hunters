@@ -338,6 +338,23 @@ export async function syncMyPrivateStopSharing(uid) {
   return syncPrivateStopSharing(trips, uid, places);
 }
 
+// Takes a stop off a trip by its id, re-reading the trip in a transaction
+// (the stop stored there may have a newer name or point than the copy on
+// screen, which removeGroupPlace's arrayRemove would then miss).
+// -> true only if the stop was there and is now gone.
+export async function removeGroupStopById(tripId, stopId) {
+  if (!db || !tripId || !stopId) return false;
+  const ref = doc(db, 'group_trips', tripId);
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return false;
+    const places = snap.data().places || [];
+    if (!places.some((s) => s?.id === stopId)) return false;
+    tx.update(ref, { places: places.filter((s) => s?.id !== stopId) });
+    return true;
+  });
+}
+
 // After you rename or move one of your places: its stop on each of your
 // group trips takes the new name, point and category, so the trip's own
 // list (and View in Map) shows them too. Best effort per trip (the rules

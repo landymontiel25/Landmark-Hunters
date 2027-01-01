@@ -45,7 +45,7 @@ async function render(me, { myPlaces = [], coords = null, live = [], hidden = ne
     ratePrivatePlace: vi.fn(async () => {}),
     updatePrivatePlace: vi.fn(async () => {}),
     checkIn: vi.fn(),
-    removeGroupPlace: vi.fn(async () => {}),
+    removeGroupStopById: vi.fn(async () => true),
     refreshStops: vi.fn(async () => 0),
   };
   vi.doMock('../lib/AuthContext', () => ({ useAuth: () => ({ user: { uid: me }, loading: false }) }));
@@ -77,7 +77,7 @@ async function render(me, { myPlaces = [], coords = null, live = [], hidden = ne
     },
     listMyGroupTrips: async () => [],
     syncMyPrivateStopSharing: spies.sync,
-    removeGroupPlace: spies.removeGroupPlace,
+    removeGroupStopById: spies.removeGroupStopById,
     refreshPrivateStopsOnTrips: spies.refreshStops,
   }));
   const { default: GroupTrip } = await import('./GroupTrip.jsx');
@@ -146,7 +146,7 @@ describe('GroupTrip private stops', () => {
     const spies = await render('ann', { myPlaces: [mine] });
     spies.sync.mockClear();
     await act(async () => button('Remove Ann hotel from the trip').click());
-    expect(spies.removeGroupPlace).toHaveBeenCalledWith(expect.objectContaining({ id: 'g1' }), STOP.id);
+    expect(spies.removeGroupStopById).toHaveBeenCalledWith('g1', STOP.id);
     expect(spies.sync).toHaveBeenCalledWith('ann');
   });
 
@@ -156,7 +156,7 @@ describe('GroupTrip private stops', () => {
     spies.sync.mockRejectedValue(new Error('offline'));
     spies.show.mockClear();
     await act(async () => button('Remove Ann hotel from the trip').click());
-    expect(spies.removeGroupPlace).toHaveBeenCalled();
+    expect(spies.removeGroupStopById).toHaveBeenCalled();
     expect(spies.show.mock.calls.some(([m]) => /Couldn't remove/.test(m))).toBe(false);
   });
 

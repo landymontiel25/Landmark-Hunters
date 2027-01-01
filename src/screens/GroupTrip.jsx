@@ -21,6 +21,7 @@ import {
   renameGroupTrip,
   removeGroupPlace,
   syncMyPrivateStopSharing,
+  removeGroupStopById,
   MAX_GROUP_MEMBERS,
 } from '../lib/groupTrips';
 import { isPrivateGroupStop, subscribeSharedWithMe } from '../lib/privatePlaces';
@@ -476,11 +477,12 @@ export default function GroupTrip() {
         : sharedLive[`${s.ownerUid}/${s.placeId}`] || null;
   // Taking your own stop off also takes back the trip's access to it
   // (unless you shared it with them yourself), read fresh from the server.
-  // The stop is off once removeGroupPlace lands; a sync that fails here
+  // The stop is off once removeGroupStopById lands; a sync that fails here
   // runs again next time this trip or My Places opens.
   const removePrivateStop = (s) =>
     runOptimistic({
-      commit: () => removeGroupPlace(trip, s.id).then(() => {
+      // By id, re-reading the trip: the stop may have been renamed since.
+      commit: () => removeGroupStopById(trip.id, s.id).then(() => {
         syncMyPrivateStopSharing(user.uid).catch(() => {});
       }),
       toast,

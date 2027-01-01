@@ -167,12 +167,18 @@ export default function PrivatePlaceForm({ uid, mode = 'create', place = null, i
       if (editing) {
         // On a saved copy, what you change is yours: "Update my copy" leaves it.
         const isCopy = !!place.sharedFrom || place.source === 'shared';
-        const localEdits = isCopy ? changedFields(place, { name, description, kind, note, lat: pin.lat, lng: pin.lng, photo: !!photoFile || (dropPhoto && !!place.photoURL) }) : [];
+        const localEdits = isCopy ? changedFields(place, { name, description, kind, note, lat: pin.lat, lng: pin.lng }) : [];
         await updatePrivatePlace(uid, place.id, { name, description, kind, note, ...(localEdits.length ? { localEdits } : {}) });
         if (pinMoved) await movePrivatePlace(uid, place.id, { lat: pin.lat, lng: pin.lng, address });
         let photoOk = true;
-        if (photoFile) photoOk = await uploadPrivatePlacePhoto(uid, place, photoFile).then(() => true, (err) => photoFailed(err));
-        else if (dropPhoto && place.photoURL) await removePrivatePlacePhoto(uid, place);
+        let photoChanged = false;
+        if (photoFile) photoOk = photoChanged = await uploadPrivatePlacePhoto(uid, place, photoFile).then(() => true, (err) => photoFailed(err));
+        else if (dropPhoto && place.photoURL) {
+          await removePrivatePlacePhoto(uid, place);
+          photoChanged = true;
+        }
+        // Your photo on a copy counts as your edit only once it's really changed.
+        if (isCopy && photoChanged) await updatePrivatePlace(uid, place.id, { localEdits: ['photo'] });
         if (photoOk) toast?.show(`Saved your changes to ${clean}.`, { tone: 'success' });
         onSaved?.({ id: place.id, name: clean, updated: true, values: { name: clean, kind, lat: pin.lat, lng: pin.lng } });
         return;

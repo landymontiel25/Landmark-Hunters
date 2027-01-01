@@ -170,4 +170,17 @@ describe('PrivatePlaceForm', () => {
     await click(button('Save changes'));
     expect(h.writes[0].data).not.toHaveProperty('localEdits');
   });
+
+  it('on a copy, a new photo counts as your edit only after it uploads', async () => {
+    const place = { id: 'sv_bob_pp1', ownerUid: 'ann', name: 'Bob cafe', ...MIAMI, kind: 'cafe', note: '', description: '', address: '', source: 'shared', sharedFrom: { uid: 'bob', name: 'bob', placeId: 'pp1' } };
+    h.photo = new File(['x'], 'a.jpg', { type: 'image/jpeg' });
+    h.upload.mockRejectedValueOnce(new Error('offline'));
+    await renderForm({ mode: 'edit', place });
+    await click(button('Add a photo'));
+    await click(button('Save changes'));
+    expect(h.writes.some((w) => w.data.localEdits)).toBe(false);
+    h.writes = [];
+    await click(button('Save changes'));
+    expect(h.writes.at(-1).data.localEdits).toEqual(arrayUnionOf(['photo']));
+  });
 });
