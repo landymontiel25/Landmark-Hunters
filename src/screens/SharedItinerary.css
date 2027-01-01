@@ -226,3 +226,9 @@ html[data-theme='light'] .shi {
     transform: none;
   }
 }
+
+/* Report this trip (docs/moderation.md): a quiet text button under the stops. */
+.shi .shi-report {
+  margin: 24px 0 0;
+  text-align: center;
+}

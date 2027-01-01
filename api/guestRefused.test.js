@@ -39,6 +39,8 @@ const ENDPOINTS = [
   ['follow', './follow.js', { action: 'follow', uid: 'someone' }],
   ['tips: react', './tips.js', { action: 'react', tipId: 'x_y', kind: 'helpful', on: true }],
   ['tips: report', './tips.js', { action: 'report', tipId: 'x_y' }],
+  ['safety: report', './safety.js', { action: 'report', kind: 'review', targetId: 'x_y' }],
+  ['safety: hold-reply', './safety.js', { action: 'hold-reply', reviewId: 'x_y', text: 'this is shit' }],
 ];
 
 beforeEach(() => {

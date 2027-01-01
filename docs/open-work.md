@@ -3,6 +3,72 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## UGC moderation: filter, reports queue, block both ways (2026-12-31, NOT verified live or on a phone)
+
+- **What:** `docs/moderation.md`. One word filter (`src/lib/textFilter.js`)
+  on ratings, replies, tips, bios, names, @usernames, shared trip titles,
+  added landmarks and group trip / Mapr project names, with a generated
+  copy in `firestore.rules`. A flagged rating saves `held: true` (hidden);
+  a flagged reply waits in the queue. Reports from every surface (comment,
+  rating photos, reply, tip, added landmark, a place's shared picture,
+  profile, shared trip link) go to the server-only `reports` collection
+  (`api/safety.js`) with an alert (`api/_lib/alert.js`,
+  `ALERT_WEBHOOK_URL`), and the admin dashboard's Content page has a
+  Reports list with Dismiss / Remove content / Eject user
+  (`api/admin-jobs.js` `reports-queue`, `report-decide`). Blocks hide both
+  ways in comments, replies, a place's picture, friends lists and the
+  leaderboards (`GET /api/safety`). The Feed's tips got Report and Block.
+- **Decisions owed:** (1) who staffs the 24-hour queue, and the escalation
+  contact for threats (both `[OWNER TO SUPPLY]` in docs/moderation.md).
+  (2) Set `ALERT_WEBHOOK_URL` in the app's Vercel env (no alerts until
+  then). (3) A reporter's `reports` docs, and queue docs about a deleted
+  account's content, go with that account (ownedData.js), like
+  `tip_reports`. (4) Old text saved before the filter is not re-checked.
+- **Left to do:** check every new Report button and the held messages on an
+  iPhone in light and dark mode; check `firestore.rules` deploy (the rules
+  tests pass with the emulator). Mapr chat messages in a shared project are
+  not filtered. If `api/_lib/alert.js` lands from pl/ci-hardening, keep one
+  copy (this one is call-compatible: `sendAlert({ route, kind, text })`).
+
+## Drinks is bars and clubs; empty cities filled from OpenStreetMap (2026-12-31, NOT verified on a phone)
+
+- **What:** Drinks (category id `local-life`) stays separate from Food and
+  means bars, pubs, beer gardens and nightclubs. Park City's Drinks was empty
+  (its hand-written bars sit in the owner's Eating group, so Food), as were
+  El Escorial, Lake Como and the Abacos. A Drinks-only OpenStreetMap import
+  (`scripts/osm-import/regions.js` `parkcity`, `elescorial`, `aranjuez`,
+  `lakecomo`, `abacos`; `isDrinksPlace`) now packs their bars into
+  `public/places/<region>/local-life.*.json`. No restaurant, café, coffee bar
+  or shop comes along (by OSM tag and name; Lake Como keeps a plain "Bar"
+  only when its name says pub, wine, beer, lounge or club, because there it
+  usually means a coffee bar). `node scripts/count-category.mjs` prints every
+  region's Drinks count after load-time normalization (hand data plus packs).
+- **Second category (owner-approved rule):** a place that is genuinely both
+  a restaurant and a bar shows under Food and Drinks, only from the evidence
+  list in `src/data/secondCategories.js` (OSM amenity=bar/pub or the
+  place's own recorded source, per place). Park City: No Name Saloon, High
+  West Saloon, Old Town Cellars, Pig Pen Saloon, Alpine Distilling, Umbrella
+  Bar, Après Pendry. Butcher's Chop House, Baan Thai, Sterling Steak &
+  Lounge and Legends stay Food only. `landmarks.test.js` allows a second
+  category only for listed places.
+- **Counts before -> after (any category):** Park City 0 -> 17 (10 OSM bars
+  plus the 7 above), El Escorial 0 -> 21,
+  Aranjuez 2 -> 10, Lake Como 0 -> 31, Abacos 0 -> 2; every other region
+  unchanged (Miami 74, San Francisco 72, Silicon Valley 20, Philadelphia 233,
+  Madrid 12, Milan 8, NYC 7, Paris 7, Villanova 3, Cape Town 1, Frankfurt 1,
+  Switzerland 1, F1 circuits 0).
+- **Left to do:**
+  - The new pack places have few or no facts (only what OSM tags say) and
+    no photos (listed in `src/data/photoless.json`). They need the web
+    research pass (`scripts/osm-import/research/README.md`) and a Commons
+    photo search.
+  - Still thin, not fixed here: Cape Town 1, Frankfurt 1, Switzerland 1
+    (Hallenstadion, an arena), Villanova 3. Cape Town, Frankfurt and
+    Switzerland have hundreds of OSM bars, so they need a curated pick with
+    researched facts, not a raw pull. Some hand-written Drinks places are
+    venues rather than bars (Accor Arena, Beacon Theatre, Hallenstadion,
+    Navigli District).
+  - Check the Drinks chip in Park City on an iPhone, light and dark mode.
 ## Mapr AI permission, privacy labels, Legal additions (2026-12-31, NOT verified on a phone)
 
 - **What:** before anything of a person's goes to an AI provider, the Mapr

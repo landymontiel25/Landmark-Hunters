@@ -4,7 +4,7 @@ import { Page } from '@/components/Page';
 import { TrendChart } from '@/components/Chart';
 import { ListenerError } from '@/components/AlertBanner';
 import { useTipMetrics } from '@/lib/listeners';
-import type { LandmarkQueueRow, TipQueueRow } from '@/lib/types';
+import type { LandmarkQueueRow, ReportQueueRow, TipQueueRow } from '@/lib/types';
 
 // Tips waiting for the owner (docs/discovery-network-plan.md, Phase 1):
 // held by the word filter, reported, or withdrawn by their author after
@@ -18,11 +18,115 @@ const DECISIONS = [
   { id: 'clear', label: 'Delete', help: 'Gone for good with its marks; its author may post there again.' },
 ] as const;
 
+const KIND_LABEL: Record<string, string> = {
+  review: 'Rating comment',
+  photo: 'Rating photos',
+  'place-photo': "A place's shared picture",
+  reply: 'Reply',
+  'reply-held': 'Reply',
+  tip: 'Tip',
+  landmark: 'Added landmark',
+  profile: 'Profile',
+  itinerary: 'Shared itinerary',
+};
+const REPORT_DECISIONS = [
+  { id: 'dismiss', label: 'Dismiss', help: 'Nothing wrong: reports close, and anything they or the word filter hid comes back (a held reply is posted).' },
+  { id: 'remove', label: 'Remove content', help: 'The reported text or photos go (a rating keeps its score). A tip or landmark goes the way its own queue removes it.' },
+  { id: 'eject', label: 'Eject user', help: 'Disables the account behind it: it cannot sign in again. Remove the content too if it should go.' },
+] as const;
+
 async function job(action: string, extra: Record<string, string | null> = {}) {
   const r = await fetch('/api/jobs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...extra }) });
   const body = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(body.error || `Failed (${r.status}).`);
   return body;
+}
+
+// The moderation queue (the app's docs/moderation.md): every report from the
+// app (comments, replies, photos, tips, added landmarks, profiles, shared
+// itineraries) and every rating or reply the word filter held. A new one
+// also sends an alert (ALERT_WEBHOOK_URL); each should be decided within 24
+// hours. Never shows who reported.
+function ReportsQueue() {
+  const [rows, setRows] = useState<ReportQueueRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    try {
+      const out = await job('reports-queue');
+      setRows(out.rows || []);
+      setError(null);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
+  const decide = async (row: ReportQueueRow, decision: string) => {
+    const asks: Record<string, string> = {
+      remove: `Remove this ${KIND_LABEL[row.kind]?.toLowerCase() || 'content'} for good?`,
+      eject: 'Eject this account? It is disabled and cannot sign in again.',
+    };
+    if (asks[decision] && !window.confirm(asks[decision])) return;
+    setBusy(`${row.key}:${decision}`);
+    try {
+      await job('report-decide', { kind: row.kind, targetId: row.targetId, decision });
+      setRows((list) => (list || []).filter((x) => x.key !== row.key));
+      setError(null);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <section className="space-y-3" aria-label="Reports">
+      <h2 className="font-medium">Reports{rows?.length ? ` (${rows.length})` : ''}</h2>
+      {error && (
+        <p role="alert" className="text-sm" style={{ color: 'var(--danger, #b00020)' }}>
+          {error}
+        </p>
+      )}
+      {rows == null && !error && <p className="text-sm muted">Loading…</p>}
+      {rows?.length === 0 && <p className="text-sm muted">No open reports.</p>}
+      {(rows || []).map((row) => (
+        <section key={row.key} className="card p-4 space-y-2" aria-label={`${KIND_LABEL[row.kind] || row.kind} report`}>
+          <div className="flex flex-wrap gap-2 items-baseline justify-between">
+            <p className="font-medium">
+              {KIND_LABEL[row.kind] || row.kind}
+              {row.held ? ' · held by the word filter' : ''}
+              {row.reportCount ? ` · ${row.reportCount} report${row.reportCount === 1 ? '' : 's'}` : ''}
+            </p>
+            <p className="text-xs muted">
+              {row.label ? `${row.label} · ` : ''}
+              {row.region ? `${row.region} · ` : ''}
+              by {row.ownerUid || 'unknown'}
+              {row.firstAt ? ` · since ${new Date(row.firstAt).toLocaleString()}` : ''}
+            </p>
+          </div>
+          <p className="text-sm whitespace-pre-wrap break-words">{row.text || <span className="muted">(no text)</span>}</p>
+          {row.photoURLs.length > 0 && (
+            <p className="text-xs">
+              {row.photoURLs.map((u, i) => (
+                <a key={u} href={u} target="_blank" rel="noreferrer" className="underline" style={{ marginRight: 8 }}>
+                  View photo {i + 1}
+                </a>
+              ))}
+            </p>
+          )}
+          {row.reasons.length > 0 && <p className="text-xs muted">Reasons: {row.reasons.join(', ')}</p>}
+          <div className="flex flex-wrap gap-2">
+            {REPORT_DECISIONS.map((d) => (
+              <button key={d.id} type="button" className={`btn${d.id === 'dismiss' ? ' btn-primary' : ''}`} title={d.help} disabled={!!busy} onClick={() => decide(row, d.id)}>
+                {busy === `${row.key}:${d.id}` ? 'Saving…' : d.label}
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
+    </section>
+  );
 }
 
 // User-added landmarks waiting for approval (anti-farming item 6). Until one
@@ -77,6 +181,7 @@ function LandmarkQueue() {
             </p>
           </div>
           {row.summary && <p className="text-sm">{row.summary}</p>}
+          {row.flags && row.flags.length > 0 && <p className="text-xs">Word filter: {row.flags.join(', ')}</p>}
           <p className="text-xs muted">
             {row.lat != null && row.lng != null && (
               <a className="underline" href={`https://www.google.com/maps/search/?api=1&query=${row.lat},${row.lng}`} target="_blank" rel="noreferrer">
@@ -148,7 +253,7 @@ export default function Content() {
   };
 
   return (
-    <Page title="Content" subtitle="Tips held by the word filter, reported, or withdrawn after reports. Nothing here shows who reported a tip.">
+    <Page title="Content" subtitle="Reports and held text from the app, added landmarks, and tips held by the word filter, reported, or withdrawn after reports. Nothing here shows who reported.">
       <ListenerError error={metrics.error} />
       {latest && (
         <section className="card p-4" aria-label="Tips today">
@@ -174,6 +279,7 @@ export default function Content() {
       )}
       {rows == null && !error && <p className="text-sm muted">Loading…</p>}
       {rows?.length === 0 && <p className="text-sm muted">Nothing waiting. </p>}
+      <ReportsQueue />
       <LandmarkQueue />
       <div className="space-y-3">
         {(rows || []).map((row) => (

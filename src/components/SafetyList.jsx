@@ -7,7 +7,7 @@ import { friendlyError } from '../lib/friendlyError';
 import { listBlockedUsers, unblockUser } from '../lib/blocks';
 import { listMyReports } from '../lib/myReports';
 
-const KIND_LABEL = { comment: 'Comment', tip: 'Tip', landmark: 'Landmark' };
+const KIND_LABEL = { comment: 'Comment', tip: 'Tip', landmark: 'Landmark', reply: 'Reply', profile: 'Profile', photo: 'Photo', 'place-photo': 'Photo', itinerary: 'Shared itinerary' };
 
 const when = (ts) => {
   const ms = ts?.toMillis?.() ?? (ts?.seconds ? ts.seconds * 1000 : null);

@@ -7,7 +7,7 @@ import { db } from './firebase';
 // nothing. A failed log never fails the report itself.
 const safe = (s) => String(s || '').replace(/[/]/g, '_').slice(0, 120);
 
-export const REPORT_KINDS = ['comment', 'tip', 'landmark'];
+export const REPORT_KINDS = ['comment', 'tip', 'landmark', 'reply', 'profile', 'photo', 'place-photo', 'itinerary'];
 
 export async function logMyReport(uid, { kind, targetId, label, landmarkId = null, regionId = null }) {
   if (!db || !uid || !REPORT_KINDS.includes(kind) || !targetId) return;

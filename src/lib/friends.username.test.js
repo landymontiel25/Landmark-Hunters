@@ -52,6 +52,11 @@ describe('username shape', () => {
     expect(usernameProblem('ann..lee')).toMatch(/two dots/);
     expect(usernameProblem('__ann__')).toMatch(/reserved/);
   });
+
+  it('turns down a handle with a slur, profanity or threat in it, squeezed or split (docs/moderation.md)', () => {
+    for (const bad of ['fuckface', 'big_shit', 'f.u.c.k.er', 'n1gger', 'killyourself', 'ilovenigga', 'bigfuckguy', 'shitlord']) expect(usernameProblem(bad)).toMatch(/different username/);
+    for (const ok of ['peacock_fan', 'therapist', 'dickens.reader', 'pornthip', 'scunthorpe_fan', 'yamashita']) expect(usernameProblem(ok)).toBe('');
+  });
 });
 
 describe('claimUsername, once every 30 days', () => {

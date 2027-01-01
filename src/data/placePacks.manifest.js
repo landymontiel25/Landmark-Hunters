@@ -201,5 +201,35 @@ export const PLACE_PACKS = [
     "category": "parks-nature",
     "file": "places/san-francisco/parks-nature.ff6a225630.json",
     "count": 15
+  },
+  {
+    "region": "park-city",
+    "category": "local-life",
+    "file": "places/park-city/local-life.83c91797a4.json",
+    "count": 10
+  },
+  {
+    "region": "el-escorial",
+    "category": "local-life",
+    "file": "places/el-escorial/local-life.be38b5258e.json",
+    "count": 21
+  },
+  {
+    "region": "aranjuez",
+    "category": "local-life",
+    "file": "places/aranjuez/local-life.300bb045e3.json",
+    "count": 8
+  },
+  {
+    "region": "lake-como",
+    "category": "local-life",
+    "file": "places/lake-como/local-life.9bcc6b4218.json",
+    "count": 31
+  },
+  {
+    "region": "abacos",
+    "category": "local-life",
+    "file": "places/abacos/local-life.b445d9155d.json",
+    "count": 2
   }
 ];

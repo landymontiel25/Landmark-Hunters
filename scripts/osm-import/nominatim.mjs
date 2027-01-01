@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
-const UA = 'LandmarkHunters-osm-import/1.0 (https://landmarkhunters.com; https://github.com/landymontiel25/Landmark-Hunters)';
+const UA = 'LandmarkHunters-facts/1.0';
 const API = 'https://nominatim.openstreetmap.org/search';
 const GAP_MS = 1100;
 // One lock for every region's cache, so two regions' runs share the one-a-second limit.

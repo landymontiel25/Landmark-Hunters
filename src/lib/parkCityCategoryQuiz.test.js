@@ -44,7 +44,11 @@ describe('Park City category quizzes: categories', () => {
     expect(counts).toEqual({
       'history-culture': 19,
       food: 65,
-      'local-life': 0,
+      // The 7 bars that are also restaurants (src/data/secondCategories.js,
+      // 2026-12-31). Counting places does not add a quiz: the quizzes are the
+      // fixed CATEGORY_SLOTS list, and the question bank has no Drinks
+      // questions, so no Drinks quiz shows.
+      'local-life': 7,
       'parks-nature': 5,
       stadiums: 0,
       'formula-1': 0,
@@ -57,6 +61,8 @@ describe('Park City category quizzes: categories', () => {
       'campus-life': 0,
     });
     for (const quiz of PARK_CITY_CATEGORY_QUIZZES) expect(counts[quiz.categoryId]).toBeGreaterThanOrEqual(5);
+    // Drinks has enough places now but no sourced questions, so it stays out.
+    expect(PARK_CITY_CATEGORY_QUIZZES.map((q) => q.categoryId)).not.toContain('local-life');
   });
 
   it('each card photo is a stored catalog photo of a place in that category', () => {

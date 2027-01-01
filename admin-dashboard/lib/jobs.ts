@@ -2,10 +2,15 @@
 // by app/api/jobs/route.ts to the main app's api/admin-jobs.js with
 // ADMIN_JOBS_SECRET (server to server; the secret never reaches the
 // browser). Only these actions, and their checked fields, pass through.
-export const JOB_ACTIONS = ['mapr-run', 'refresh', 'photo-bonus-backfill', 'tips-queue', 'tip-moderate', 'landmarks-queue', 'landmark-moderate', 'delete-account-on-request'] as const;
+export const JOB_ACTIONS = ['mapr-run', 'refresh', 'photo-bonus-backfill', 'tips-queue', 'tip-moderate', 'landmarks-queue', 'landmark-moderate', 'reports-queue', 'report-decide', 'delete-account-on-request'] as const;
 export type JobAction = (typeof JOB_ACTIONS)[number];
 export const TIP_DECISIONS = ['approve', 'remove', 'clear'] as const;
 export const LANDMARK_DECISIONS = ['approve', 'reject'] as const;
+// The moderation queue (docs/moderation.md in the app repo).
+export const REPORT_KINDS = ['review', 'photo', 'place-photo', 'reply', 'reply-held', 'tip', 'landmark', 'profile', 'itinerary'] as const;
+export const REPORT_DECISIONS = ['remove', 'dismiss', 'eject'] as const;
+// A reply is "reviewId/replyId"; everything else is one Firestore id.
+const REPORT_TARGET = /^[A-Za-z0-9_.-]{1,200}(\/[A-Za-z0-9_.-]{1,100})?$/;
 const LANDMARK_ID = /^[A-Za-z0-9_.-]{1,200}$/;
 const TIP_ID = /^[A-Za-z0-9_.-]{1,300}$/;
 const GEN = /^[A-Za-z0-9-]{1,64}$/;
@@ -25,6 +30,15 @@ export function jobParams(action: JobAction, input: unknown): Record<string, str
     if (typeof y.landmarkId !== 'string' || !LANDMARK_ID.test(y.landmarkId) || y.landmarkId === '.' || y.landmarkId === '..') return null;
     if (!LANDMARK_DECISIONS.includes(y.decision as (typeof LANDMARK_DECISIONS)[number])) return null;
     return { landmarkId: y.landmarkId, decision: y.decision as string };
+  }
+  if (action === 'report-decide') {
+    const z = (input || {}) as Record<string, unknown>;
+    if (!REPORT_KINDS.includes(z.kind as (typeof REPORT_KINDS)[number])) return null;
+    if (typeof z.targetId !== 'string' || !REPORT_TARGET.test(z.targetId) || z.targetId.split('/').some((p) => p === '.' || p === '..' || /^__.*__$/.test(p))) return null;
+    const isReply = z.kind === 'reply' || z.kind === 'reply-held';
+    if (isReply !== z.targetId.includes('/')) return null;
+    if (!REPORT_DECISIONS.includes(z.decision as (typeof REPORT_DECISIONS)[number])) return null;
+    return { kind: z.kind as string, targetId: z.targetId, decision: z.decision as string };
   }
   if (action !== 'tip-moderate') return {};
   const x = (input || {}) as Record<string, unknown>;

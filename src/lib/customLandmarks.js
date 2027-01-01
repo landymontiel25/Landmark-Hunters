@@ -23,6 +23,7 @@ import { isApprovedLandmark, MODERATION_CUTOFF_MS } from './landmarkApproval';
 import { shrinkPhoto } from './shrinkPhoto';
 import { assertUploadable } from './photoLimits';
 import { settleWrite } from './offlineWrite';
+import { screenText, textRefused } from './textFilter';
 
 // Stable region for a custom landmark added farther than the attribution
 // radius from any curated city. Used end to end (URL, check-ins, reviews,
@@ -168,6 +169,12 @@ async function _addCustomLandmark({
   hours = null,
   topic = null,
 }) {
+  // The word filter's block tier (textFilter.js; firestore.rules checks it
+  // too). Every submission waits for the owner's approval anyway.
+  for (const t of [name, summary, ...(Array.isArray(facts) ? facts : [])]) {
+    const v = screenText(String(t || ''), 'landmark');
+    if (v.verdict === 'block') throw textRefused(v);
+  }
   const id = `custom-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const data = {
     region: normalizeRegion(region),

@@ -20,6 +20,7 @@ import { auth, db } from './firebase';
 import { settleWrite } from './offlineWrite';
 import { syncMyReviewVisibility } from './reviews';
 import { HOMETOWN_SHOWN_FIELD } from './hometownTrigger';
+import { screenText } from './textFilter';
 
 const PENDING_WRITES_WAIT_MS = 8000;
 // An @handle (Edit Profile, owner 2026-12-08): 3 to 30 lowercase letters,
@@ -39,11 +40,18 @@ export function normalizeUsername(raw) {
 }
 
 // '' when the name is fine, otherwise the reason, written for people.
+// A first display name taken from the sign-in: one the word filter flags
+// is saved as "Explorer" instead (firestore.rules refuses it).
+export const safeFirstName = (name) => (screenText(name, 'displayName').verdict === 'ok' ? name : 'Explorer');
+
 export function usernameProblem(name) {
   if (!USERNAME_RE.test(name)) return USERNAME_HINT;
   if (name.startsWith('.') || name.endsWith('.')) return "It can't start or end with a dot.";
   if (name.includes('..')) return "It can't have two dots in a row.";
   if (/^__.*__$/.test(name)) return "That one's reserved.";
+  // The word filter (textFilter.js; firestore.rules usernames/ checks it too).
+  const check = screenText(name, 'username');
+  if (check.verdict !== 'ok') return 'Pick a different username. That one has words we don\'t allow.';
   return '';
 }
 
@@ -327,7 +335,7 @@ export async function upsertUserProfile(user) {
     {
       uid: user.uid,
       ...(needsName
-        ? { displayName: (user.displayName || (user.email || '').split('@')[0] || 'Explorer').slice(0, DISPLAY_NAME_MAX) }
+        ? { displayName: safeFirstName((user.displayName || (user.email || '').split('@')[0] || 'Explorer').slice(0, DISPLAY_NAME_MAX)) }
         : {}),
       updatedAt: serverTimestamp(),
     },

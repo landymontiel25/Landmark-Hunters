@@ -65,6 +65,13 @@ describe('name and bio', () => {
     expect(bioProblem('hi <b>there</b>')).toMatch(/HTML/);
     expect(bioProblem('2 < 3')).toBe('');
   });
+
+  it('refuses a bio or name the word filter flags, either tier (docs/moderation.md)', () => {
+    for (const bad of ['Love this shit', 'text me at 215 555 0100', 'kill yourself', 'DM me for promo code']) expect(bioProblem(bad)).toMatch(/don't allow/);
+    expect(displayNameProblem('Big Fuckguy')).toMatch(/don't allow/);
+    expect(displayNameProblem('n1gger')).toMatch(/don't allow/);
+    expect(bioProblem('Therapist in Scunthorpe, peacock fan')).toBe('');
+  });
 });
 
 describe('changedDetails', () => {
