@@ -1,7 +1,7 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import { cleanUserName, leaderboardPointWrites } from './leaderboardPoints.js';
 import { photoMatchesMission } from './photoCheck.js';
-import { guardPhoto, isOwnPlacePhoto } from './photoGuard.js';
+import { guardPhoto, isOwnPlacePhoto, DUPLICATE_PHOTO_WHY } from './photoGuard.js';
 import { canonicalRegionId, getLandmark, getRegion } from '../../src/data/regions.js';
 import { isVerifiedCheckin } from '../../src/lib/realCheckin.js';
 import { MISSION_POINTS } from './missionAnswer.js';
@@ -55,9 +55,14 @@ export async function checkMissionPhoto(db, uid, regionId, landmarkId, photoURL,
   }
 
   async function checkAndPay() {
-    // A photo already used by someone else, or at another place, never counts.
+    // A photo already used by someone else, or at another place, never
+    // counts here. The visit is already verified, but a mission photo is the
+    // proof of the mission itself (not of the location), so a copied one
+    // would pass the mission for free. It gets its own plain words, never
+    // "doesn't match the mission", and the check-in and the photo stay saved.
     const g = await guard(db, photoURL, { uid, landmarkId });
-    if (!g.ok) return { awarded: 0, reason: 'photo-not-mission', passed: false, why: g.reason === 'duplicate-photo' ? 'This photo was already used, by someone else or for another place.' : "This photo couldn't be read.", mission: mission.text };
+    if (!g.ok && g.reason === 'duplicate-photo') return { awarded: 0, reason: 'duplicate-photo', passed: false, why: DUPLICATE_PHOTO_WHY, mission: mission.text };
+    if (!g.ok) return { awarded: 0, reason: 'photo-not-mission', passed: false, why: "This photo couldn't be read.", mission: mission.text };
 
     // A daily cap on AI photo checks per account and overall (item 5).
     // Also counted in the shared (Firestore) burst window: 30 photo checks

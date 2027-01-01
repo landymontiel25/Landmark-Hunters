@@ -26,6 +26,40 @@ or covers several cities or countries. A guide already published under a
 city stays under that city until it is replaced or republished to
 Global/World in the dropper; nothing moves on its own.
 
+## A city with no guides (2026-12-31)
+
+Under the "No guides for <city> yet" line the Cities side offers a next
+step (`NoCityGuides` in `GuidesHome.jsx`):
+
+- **See guides for <nearest city>**: the city with guides whose region
+  center is closest (`nearestCityWithGuides`). Tapping it goes there like a
+  search suggestion.
+- **Request a guide for <city>** (signed in, not a guest): one
+  `feature_requests` doc ("Guide for <city>"), the same queue and admin
+  notice as Request a Feature. Not `city_requests`: that collection is one
+  open request per person for a city the app doesn't have yet, and the
+  nightly job would answer it at once with "your city was added" for a city
+  the app already has. Sent once per city per account on this device
+  (`lh.guideRequested.<uid>.<cityId>` in localStorage); a live status line
+  says it was sent, or that it failed with the button left to try again.
+
+## Which guide PDFs are published, per the code (2026-12-31)
+
+Only the static guides are in the code. Published guides live in Firestore
+(`city_guides`, status `live`) and are not listed here; the PDF DROPPER's
+Live guides list is the record for those.
+
+| City | Guide | File | Source recorded | License recorded |
+|---|---|---|---|---|
+| Park City | City Guide (Winter 2026-27) | `public/guides/Park-City-Winter-2026-27-City-Guide.pdf` | The owner handed it over (docs/how-mapr-learns.md, "Park City guides"); the PDF says "Compiled for Landmark Hunters" | **None recorded** |
+| Park City | Ski Guide (December 12, 2026) | `public/guides/Park-City-Canyons-2026-Ski-Guide.pdf` | Same: owner-supplied, "Compiled for Landmark Hunters" | **None recorded** |
+
+**Flag:** neither PDF has a recorded author, source or license (who
+compiled it, and the rights to its text, maps and pictures). Both are
+served publicly from our origin. The owner should record who made each one
+and on what terms before launch. The cover pictures are separate and are
+recorded (CC0 1.0, below).
+
 ## Two kinds of guide
 
 - **Static guides** ship with the app: `src/data/cityGuides.js`
@@ -312,6 +346,9 @@ same-origin and keep the plain fetch, with no fallback.
 - `src/lib/useCityGuides.test.jsx`: the merge, retired hidden, the Guides
   home showing a new city, a Global/World guide on its tab.
 - `src/components/GuidesHome.test.jsx`: the Global/World | Cities switch,
-  suggestions as each letter is typed, the Cities dropdown, downloads.
+  suggestions as each letter is typed, the Cities dropdown, downloads, and a
+  city with no guides (nearest city, Request a guide, its status line).
+- `src/lib/guideDownload.test.js`: the web download under its file name and
+  the iPhone share sheet (closing it is not an error).
 - `src/components/PdfDropper.test.jsx`, `src/lib/guideDropper.test.js`: the
   dropper UI and upload.

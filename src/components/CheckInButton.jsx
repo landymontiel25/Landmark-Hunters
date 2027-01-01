@@ -22,7 +22,7 @@ import IconSwap from './IconSwap';
 // the id of that line). The words stay "Check In", so the button keeps its
 // size and place.
 export default function CheckInButton({ landmark, user, firebaseEnabled, claimedMap, checkingIn, onCheckIn, className = '', plain = false, disabled = false, describedBy }) {
-  const { coords } = useGeo();
+  const { coords, refresh } = useGeo();
   if (!firebaseEnabled) return null;
 
   // "Visited before" is just a badge now, not a lock -- unlimited repeat
@@ -36,7 +36,14 @@ export default function CheckInButton({ landmark, user, firebaseEnabled, claimed
   const noLocation = reason === 'no-location' || reason === 'weak-signal';
   const tooFar = reason === 'too-far';
 
+  // No fix yet (pre-launch sweep, 2026-12-31): the button stays tappable
+  // and asks for location now (GeoContext refresh: a fresh fix, and the OS
+  // ask if it hasn't been answered), instead of sitting disabled.
   const handleClick = () => {
+    if (user && noLocation && !busy && !disabled) {
+      refresh?.();
+      return;
+    }
     if (!user || busy || noLocation || tooFar || disabled) return;
     onCheckIn(landmark);
   };
@@ -67,10 +74,10 @@ export default function CheckInButton({ landmark, user, firebaseEnabled, claimed
     <button
       type="button"
       className={`btn btn-sm checkin-btn ${alreadyVisited ? 'btn-success' : 'btn-primary'} ${busy ? 'is-busy' : ''} ${className}`}
-      disabled={!user || busy || noLocation || tooFar || disabled}
+      disabled={!user || busy || tooFar || disabled}
       aria-busy={busy}
       aria-describedby={describedBy}
-      title={!user ? 'Sign in to check in' : tooFar ? `You need to be within ${radius}m of this spot` : 'Check in'}
+      title={!user ? 'Sign in to check in' : noLocation ? 'Tap to turn on location' : tooFar ? `You need to be within ${radius}m of this spot` : 'Check in'}
       onClick={handleClick}
     >
       {icon ? (

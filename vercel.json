@@ -83,9 +83,23 @@
     },
     "api/landmark-quiz.js": {
       "includeFiles": "src/data/landmarkQuiz/*.json"
+    },
+    "api/store-verify.js": {
+      "includeFiles": "api/_lib/appleRoots/*.cer"
+    },
+    "api/app-store-notifications.js": {
+      "includeFiles": "api/_lib/appleRoots/*.cer"
     }
   },
   "rewrites": [
+    {
+      "source": "/download",
+      "destination": "/download.html"
+    },
+    {
+      "source": "/download/",
+      "destination": "/download.html"
+    },
     {
       "source": "/dashboard",
       "destination": "/index.html"
