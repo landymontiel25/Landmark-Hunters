@@ -1,10 +1,9 @@
-// The one-line location ask (pre-launch sweep, 2026-12-31). When iOS (or
-// the browser) hasn't been asked about location yet, the app doesn't ask on
-// open. GeoProvider holds the ask, and LocationPrimer.jsx shows one line with
-// "Allow location" and "Not now". Not now keeps everything else working
+// The one-line location primer (pre-launch sweep, 2026-12-31). The app
+// still asks for location on open, as before; this line only shows when
+// location is denied or unavailable (GeoProvider's error), says so, offers
+// iOS Settings, and "Not now". Not now keeps everything else working
 // (browse, plan, the map from the last known spot) and the line stays away
-// for LOCATION_PRIMER_QUIET_DAYS. An action that needs location (check in,
-// Refresh) still asks right then.
+// for LOCATION_PRIMER_QUIET_DAYS, so a denial never nags.
 export const LOCATION_PRIMER_KEY = 'lh.locationPrimerDismissedAt';
 export const LOCATION_PRIMER_QUIET_DAYS = 30;
 const QUIET_MS = LOCATION_PRIMER_QUIET_DAYS * 24 * 60 * 60 * 1000;
@@ -31,16 +30,11 @@ export function dismissPrimer(now = Date.now()) {
   }
 }
 
-// True while the ask is held (never asked, primer not accepted). Screens
-// that fetch a fix on their own without a tap (CityQuizPrompt and
-// LandingPrompt on resume) skip it then, so they can't ask behind the
-// primer's back.
-let held = false;
-export const isLocationAskHeld = () => held;
-export function setLocationAskHeld(on) {
-  held = !!on;
+// Opens this app's page in iOS Settings (Location lives there). The
+// WebView hands the app-settings: URL to iOS. False where that can't run
+// (the web), so the caller says where to look instead.
+export function openLocationSettings({ native, win = typeof window === 'undefined' ? null : window } = {}) {
+  if (!native || typeof win?.location?.assign !== 'function') return false;
+  win.location.assign('app-settings:');
+  return true;
 }
-
-// iOS and the browser say 'prompt' (or 'prompt-with-rationale' on Android)
-// until they've been asked once.
-export const notAskedYet = (state) => state === 'prompt' || state === 'prompt-with-rationale';

@@ -22,11 +22,15 @@ the PR that finishes it.
     open (`usePushNotificationsSync` only registers when already allowed);
     Settings offers "Allow on this phone" when the account has push on but
     the phone doesn't.
-  - Location: when never asked, GeoProvider holds the OS prompt and
-    `LocationPrimer` shows one line above the tab bar with "Allow location"
-    and "Not now" (Not now stays away 30 days, `lh.locationPrimerDismissedAt`).
-    Check-in and Refresh still ask on the tap. Hidden during onboarding.
-    CityQuizPrompt and LandingPrompt skip their on-resume fix while held.
+  - Location (reworked after review): the app still asks on open exactly as
+    on main (the approved onboarding flow relies on it). `LocationPrimer`
+    shows one line above the tab bar only when location is denied (Not now,
+    Open Settings via `app-settings:`) or unavailable (Not now, Try again);
+    Not now stays away 30 days (`lh.locationPrimerDismissedAt`). Hidden
+    during onboarding. On resume, GeoProvider restarts the watch once
+    location reads granted after an error. With no fix, CheckInButton and
+    the map's LocateControl (now `src/components/LocateControl.jsx`) stay
+    tappable and call refresh.
   - Camera and photo library: checked, every `Camera.getPhoto` runs from a
     tap (AddLandmark, LandmarkDetail, CheckInReview, MissionPanel). No change.
 - **Decisions owed (Landy):**
@@ -39,11 +43,11 @@ the PR that finishes it.
   - **Park City guide PDFs:** record who compiled them and on what terms.
 - **Left to do:** on an iPhone, light and dark: the location card above the
   tab bar at the largest Dynamic Type size (buttons wrap, nothing clipped),
-  VoiceOver reading "Location" region, its line, then Not now and Allow
-  location; Settings' notification groups; the Guides next-step pills. A
-  fresh install: no OS location or notification prompt on first open.
-  After a check-in grants location from the held state, the live map dot
-  starts on the next app open (the watch starts from the card or Refresh).
+  VoiceOver reading "Location" region, its line, then its two buttons; Settings' notification groups; the Guides next-step pills. A
+  fresh install: no notification prompt on first open (location still asks,
+  as on main). "Open Settings" on the denied card opening the app's iOS
+  Settings page (`app-settings:` through the WebView) is not verified on a
+  phone.
 
 ## Guide cards with topic pictures, no "Download" word (2026-12-30, NOT verified on a phone)
 

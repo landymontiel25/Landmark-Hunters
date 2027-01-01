@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-// The one-line location ask (pre-launch sweep, 2026-12-31): VoiceOver names,
-// its two buttons, and never during onboarding.
+// The one-line location primer (pre-launch sweep, 2026-12-31, after
+// review): only for a denied or unavailable location, VoiceOver names, its
+// buttons, and never during onboarding.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
@@ -8,15 +9,18 @@ import { MemoryRouter } from 'react-router-dom';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-const geo = vi.hoisted(() => ({ value: {} }));
-vi.mock('../lib/GeoContext', () => ({ useGeo: () => geo.value }));
-const { default: LocationPrimer, LOCATION_PRIMER_TEXT } = await import('./LocationPrimer.jsx');
+const h = vi.hoisted(() => ({ value: {}, native: true, assign: null }));
+vi.mock('../lib/GeoContext', () => ({ useGeo: () => h.value }));
+vi.mock('@capacitor/core', async (orig) => ({ ...(await orig()), Capacitor: { isNativePlatform: () => h.native } }));
+vi.mock('../lib/locationPrimer', async (orig) => ({ ...(await orig()), openLocationSettings: (...a) => h.assign?.(...a) }));
+const { default: LocationPrimer, LOCATION_PRIMER_DENIED_TEXT, LOCATION_PRIMER_UNAVAILABLE_TEXT } = await import('./LocationPrimer.jsx');
 
 let root;
 let host;
 afterEach(() => {
   act(() => root?.unmount());
   host?.remove();
+  h.native = true;
 });
 async function render(path = '/') {
   host = document.createElement('div');
@@ -29,32 +33,50 @@ async function render(path = '/') {
     )
   );
 }
+const buttons = () => [...host.querySelectorAll('button')].map((b) => b.textContent);
 const button = (name) => [...host.querySelectorAll('button')].find((b) => b.textContent === name);
+const geo = (locationPrimer) => ({ locationPrimer, dismissLocationPrimer: vi.fn(), refresh: vi.fn() });
 
 describe('LocationPrimer', () => {
-  it('one line, a named region, Not now then Allow location, each a 44 pt button', async () => {
-    geo.value = { locationPrimer: true, allowLocation: vi.fn(), dismissLocationPrimer: vi.fn() };
+  it('denied in the app: one line in a named region, Not now and Open Settings', async () => {
+    h.value = geo('denied');
+    h.assign = vi.fn();
     await render();
     const region = host.querySelector('[role="region"]');
     expect(region.getAttribute('aria-label')).toBe('Location');
-    expect(region.querySelector('p').textContent).toBe(LOCATION_PRIMER_TEXT);
-    expect([...region.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Not now', 'Allow location']);
-    // Mapr isn't speaking here, and it never ranks or nags.
-    expect(LOCATION_PRIMER_TEXT).not.toMatch(/!|\u2014/);
-    await act(async () => button('Allow location').click());
-    expect(geo.value.allowLocation).toHaveBeenCalledTimes(1);
+    expect(region.querySelector('p').textContent).toBe(LOCATION_PRIMER_DENIED_TEXT);
+    expect(LOCATION_PRIMER_DENIED_TEXT).not.toMatch(/!|—/);
+    expect(buttons()).toEqual(['Not now', 'Open Settings']);
+    await act(async () => button('Open Settings').click());
+    expect(h.assign).toHaveBeenCalledWith({ native: true });
     await act(async () => button('Not now').click());
-    expect(geo.value.dismissLocationPrimer).toHaveBeenCalledTimes(1);
+    expect(h.value.dismissLocationPrimer).toHaveBeenCalledTimes(1);
   });
 
-  it('shows nothing once asked or dismissed', async () => {
-    geo.value = { locationPrimer: false, allowLocation: vi.fn(), dismissLocationPrimer: vi.fn() };
+  it('denied on the web: says where to allow it, with Not now only', async () => {
+    h.native = false;
+    h.value = geo('denied');
+    await render();
+    expect(host.textContent).toMatch(/browser's site settings/);
+    expect(buttons()).toEqual(['Not now']);
+  });
+
+  it('unavailable: Try again asks for a fresh fix', async () => {
+    h.value = geo('unavailable');
+    await render();
+    expect(host.querySelector('p').textContent).toBe(LOCATION_PRIMER_UNAVAILABLE_TEXT);
+    await act(async () => button('Try again').click());
+    expect(h.value.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows nothing while location works or after Not now', async () => {
+    h.value = geo(null);
     await render();
     expect(host.innerHTML).toBe('');
   });
 
-  it('never during onboarding, so it never stacks with onboarding\'s own asks', async () => {
-    geo.value = { locationPrimer: true, allowLocation: vi.fn(), dismissLocationPrimer: vi.fn() };
+  it('never during onboarding', async () => {
+    h.value = geo('denied');
     await render('/onboarding');
     expect(host.innerHTML).toBe('');
   });

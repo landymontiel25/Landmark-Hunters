@@ -342,7 +342,7 @@ export default function App() {
           <Soft><FirstRunGate /></Soft>
           <Soft><FeedHome /></Soft>
           <Soft><OfflineBanner /></Soft>
-          {/* The one-line location ask, only when location was never asked. */}
+          {/* The one-line location primer, only when location is denied or unavailable. */}
           <Soft><LocationPrimer /></Soft>
           <Soft><AnnouncementBanner /></Soft>
           <Soft><StreakWarningBanner /></Soft>
