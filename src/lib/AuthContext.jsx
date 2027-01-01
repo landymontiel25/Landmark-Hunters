@@ -33,6 +33,7 @@ import { markNewSignup } from './onboardingSave';
 import { cleanUpPushOnSignOut } from './pushSignOut';
 import { clearOwnSpotlight, clearAllSpotlight } from './spotlight';
 import { releaseGuestPayouts, markGuestPayoutsPending, guestPayoutsPending, hasHeldCheckins } from './guestPayouts';
+import { revokeAppleToken } from './appleTokenRevoke';
 
 const AuthContext = createContext(null);
 
@@ -74,7 +75,10 @@ function appleFriendlyError(err) {
 // with skipNativeAuth, so the plugin only hands back Apple's ID token and the
 // raw nonce it hashed into the request, and the JS SDK signs in with them
 // (the web SDK's auth state stays the one source of truth, as in
-// phoneVerify.js). Apple sends the name on the first sign-in only.
+// phoneVerify.js). The plugin makes a fresh random nonce for every request
+// and sends Apple only its SHA-256, so the ID token can't be replayed. Apple
+// sends the name on the first sign-in only. authorizationCode is what Delete
+// Account revokes (appleTokenRevoke.js).
 async function nativeAppleCredential() {
   if (!Capacitor.isPluginAvailable?.('FirebaseAuthentication')) {
     throw appleError('apple/not-configured');
@@ -84,7 +88,7 @@ async function nativeAppleCredential() {
   const idToken = result?.credential?.idToken;
   if (!idToken) throw appleError('apple/cancelled');
   const credential = new OAuthProvider(APPLE).credential({ idToken, rawNonce: result.credential.nonce });
-  return { credential, displayName: result?.user?.displayName || '' };
+  return { credential, displayName: result?.user?.displayName || '', authorizationCode: result.credential.authorizationCode || '' };
 }
 
 function appleWebProvider() {
@@ -409,7 +413,8 @@ export function AuthProvider({ children }) {
   // the Google popup instead, so `password` is only needed when one exists.
   // An Apple account reauthenticates with Apple: the sheet in the iPhone app
   // (which can't open popups), the popup on the web unless it also has
-  // Google.
+  // Google. Once it has reauthenticated with Apple, its Apple tokens are
+  // revoked just before deleteUser (appleTokenRevoke.js, best effort).
   // A guest (anonymous, owner 2026-12-03) has nothing to reauthenticate
   // with, so it deletes straight away; api/account.js lets a guest's wipe
   // through without a recent sign-in, deletes its check-ins and, once all
@@ -440,13 +445,21 @@ export function AuthProvider({ children }) {
     const hasPassword = providers.includes('password');
     const native = Capacitor.isNativePlatform();
     const useApple = providers.includes(APPLE) && (native || !providers.includes('google.com'));
+    // What Apple handed back on this reauth, for the revoke below.
+    let appleTokens = null;
     if (hasPassword) {
       const cred = EmailAuthProvider.credential(current.email, password);
       await reauthenticateWithCredential(current, cred);
     } else if (useApple) {
       try {
-        if (native) await reauthenticateWithCredential(current, (await nativeAppleCredential()).credential);
-        else await reauthenticateWithPopup(current, appleWebProvider());
+        if (native) {
+          const apple = await nativeAppleCredential();
+          await reauthenticateWithCredential(current, apple.credential);
+          appleTokens = { authorizationCode: apple.authorizationCode };
+        } else {
+          const result = await reauthenticateWithPopup(current, appleWebProvider());
+          appleTokens = { accessToken: OAuthProvider.credentialFromResult?.(result)?.accessToken || '' };
+        }
       } catch (err) {
         throw appleFriendlyError(err);
       }
@@ -456,6 +469,7 @@ export function AuthProvider({ children }) {
     // A fresh token carries the new sign-in time the server wipe checks.
     await current.getIdToken(true);
     await deleteAccountData(current.uid);
+    if (appleTokens) await revokeAppleToken(appleTokens);
     await deleteUser(current);
     clearLocalAccountStorage(current.uid);
     // Everything the app put in iPhone Spotlight goes with the account.

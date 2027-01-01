@@ -1,9 +1,11 @@
 import { execSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { defineConfig, configDefaults } from 'vitest/config'
 import { loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { checkNativeApiBase } from './scripts/nativeApiBase.mjs'
+import { downloadStoreBlock } from './src/lib/appLinks.js'
 
 // The web build's version and build, read from the real build rather than
 // typed by hand (src/lib/appVersion.js shows them in Settings). The build is
@@ -21,8 +23,26 @@ function buildSha() {
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
 
+// The public download page (download.html, served at /download): its App
+// Store block comes from APP_STORE_URL in src/lib/appLinks.js, so the link
+// lives in one place (owner, 2026-12-31, A15).
+const downloadPage = {
+  name: 'lh-download-page',
+  transformIndexHtml(html) {
+    return html.replace('<!--APP_STORE_BLOCK-->', downloadStoreBlock())
+  },
+}
+
 const config = {
-  plugins: [react()],
+  plugins: [react(), downloadPage],
+  build: {
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        download: fileURLToPath(new URL('./download.html', import.meta.url)),
+      },
+    },
+  },
   // Vitest reads this same config, so tests see the same globals.
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),

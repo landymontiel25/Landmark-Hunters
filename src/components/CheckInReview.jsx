@@ -559,7 +559,8 @@ export default function CheckInReview() {
             })()}
             {/* The celebration over this panel once the blast is done: the
                 points, the server's total and the 4:5 share card. Shares
-                only on a tap; Not now leaves this panel. */}
+                only on a tap; Done comes back to this panel, with Download
+                the App under it (owner, 2026-12-31). */}
             {celebrateOpen && !ratingOnly && !offlineSaved && (() => {
               const place = justCheckedIn.landmark || justCheckedIn;
               const city = getRegion(place.regionId ?? place.region)?.name || null;
