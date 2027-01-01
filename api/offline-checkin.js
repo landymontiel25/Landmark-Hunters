@@ -167,7 +167,12 @@ export async function syncOfflineCheckin(db, uid, body, { nowMs = Date.now(), pr
         verified = true;
         via = 'photo';
         reason = null;
-      } else reason = photoURL ? 'photo-not-of-place' : 'needs-photo';
+        // Here the photo is the proof of the visit (the GPS fix wasn't
+        // close enough), so a photo already used by another account or at
+        // another place doesn't verify it. Said as what it is, never "doesn't
+        // show the place". A GPS-verified check-in never reaches this: its
+        // photo is saved without any duplicate check (owner, 2026-12-31).
+      } else reason = !photoURL ? 'needs-photo' : photo.why === 'duplicate-photo' ? 'duplicate-photo' : 'photo-not-of-place';
     }
 
     const { checkinId, visitNumber } = nextCheckinId(uid, landmarkId, prior);

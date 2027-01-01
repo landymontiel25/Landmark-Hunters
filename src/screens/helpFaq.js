@@ -117,6 +117,7 @@ export const HELP_FAQ = [
     a: [
       'Go to Settings, then Account, then Delete Account. Type DELETE and enter your password to confirm. Accounts that sign in with Google confirm with Google instead, and a guest needs no password.',
       "It erases your profile, reviews, photos, friends, streaks, Mapr chats, the trips you own and your tips, then signs you out. Your check-ins stay for scoring, without your name or photos. It can't be undone.",
+      "Deleting your account doesn't cancel a Mapr Pro subscription bought in the App Store: Apple keeps billing you until you cancel it in the App Store's subscriptions page. Your Mapr Pro and any Trip Pass end when your account is deleted.",
     ],
   },
   {

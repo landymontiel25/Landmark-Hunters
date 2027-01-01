@@ -45,8 +45,10 @@ export async function awardCommunityPhotoBonus(db, uid, { regionId, landmarkId, 
   if (!claim.ok) return claimRefusal(claim, 'already');
   let outcome;
   try {
-    const g = await guard(db, photoUrl, { uid, landmarkId });
-    if (!g.ok) return { awarded: 0, reason: 'photo-not-of-place', why: g.reason === 'duplicate-photo' ? 'This photo was already used, by someone else or for another place.' : "This photo couldn't be read." };
+    // A verified visit (above): a duplicate alone never turns it down
+    // (photoGuard.js verifiedVisit, owner 2026-12-31); the AI check decides.
+    const g = await guard(db, photoUrl, { uid, landmarkId, verifiedVisit: true });
+    if (!g.ok && g.reason !== 'duplicate-photo') return { awarded: 0, reason: 'photo-not-of-place', why: "This photo couldn't be read." };
     // Also counted in the shared (Firestore) burst window, at the route's
     // own limit.
     const q = await quota('ai-photo', { uid, burst: { key: 'community-photo-bonus', limit: 20, windowMs: 10 * 60 * 1000 } });

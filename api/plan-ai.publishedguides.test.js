@@ -62,6 +62,28 @@ describe('Mapr reads published guides', () => {
     expect(json.guide).toEqual({ city: 'miami', items: [{ title: 'Miami City Guide', url: 'https://x/m.pdf', fileName: 'Miami-City-Guide.pdf' }] });
   });
 
+  // Prompt weight (owner, 2026-12-31): guide text only when the message
+  // could use it. A guide or place question keeps it.
+  it('a question about the guide or a place in it still gets the guide text', async () => {
+    for (const q of ['What does the guide say about Wynwood?', 'tell me about Versailles', 'any tips for Miami?']) {
+      requests.length = 0;
+      replies = [say('Start at the Wynwood Walls.')];
+      await ask(q, ['miami']);
+      expect(systemText(), q).toContain(TEXT);
+      expect(systemText(), q).toContain('PUBLISHED CITY GUIDE RULES.');
+    }
+  });
+
+  it('small talk, a distance or hours question, or an app question with no place skips the guide text', async () => {
+    for (const q of ['thanks!', 'How far is Wynwood Walls from Versailles?', 'is Versailles open right now?', 'How do I turn on notifications?']) {
+      requests.length = 0;
+      replies = [say('Sure.'), say('Sure.')];
+      await ask(q, ['miami']);
+      expect(systemText(), q).not.toContain(TEXT);
+      expect(systemText(), q).not.toContain('PUBLISHED CITY GUIDE RULES.');
+    }
+  });
+
   it('a Madrid chat: no Miami text, no rules, no line', async () => {
     replies = [say('Try the Prado in the morning.')];
     const json = await ask('what should I see?', ['madrid']);

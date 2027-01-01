@@ -35,7 +35,7 @@ export const TURNED_OFF = [
   {
     name: 'Sign in with Apple',
     hides: 'The "Sign in with Apple" / "Continue with Apple" button on the sign-in and sign-up form (onboarding and Profile), on the web and in the iPhone app. The form looks exactly as it did before the button was built.',
-    keeps: 'Google (web), email and password, phone and guest sign-in work as before. The Apple sign-in code (native sheet and web popup, guest linking, the Apple reauth before Delete Account) stays in AuthContext. It is off because Apple Developer and Firebase aren\'t set up for it yet; turning it on also needs "apple.com" in capacitor.config.json and the Sign in with Apple entitlement (docs/open-work.md, "Sign in with Apple").',
+    keeps: 'Google (web), email and password, phone and guest sign-in work as before. The Apple sign-in code (native sheet and web popup, guest linking, the Apple reauth before Delete Account) stays in AuthContext. It is off because Apple Developer and Firebase aren\'t set up for it yet; "apple.com" in capacitor.config.json and the Sign in with Apple entitlement are in already (2026-12-31), so turning it on needs only the Apple Developer and Firebase console steps and this switch (docs/open-work.md, "Sign in with Apple, ready to switch on").',
     since: '2026-12-15',
     pr: 1004,
     file: 'src/lib/featureFlags.js',

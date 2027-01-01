@@ -169,12 +169,15 @@ export async function awardPhotoBonus(db, uid, landmarkId, { dayId = null, daily
     let lastNo = null;
     const tried = [];
     for (const url of urls) {
-      // A photo someone else already used, or that this account used at
-      // another place, is turned down before any AI is asked.
-      const g = await guard(db, url, { uid, landmarkId });
-      if (!g.ok) {
+      // The visit here is verified (photoBonusDecision above), so a photo
+      // already used by someone else or at another place still goes to the
+      // AI check: a duplicate alone never denies the bonus (owner,
+      // 2026-12-31). The once-per-place ledger, the daily limit and the AI
+      // check still decide it. Only a photo that can't be read stops here.
+      const g = await guard(db, url, { uid, landmarkId, verifiedVisit: true });
+      if (!g.ok && g.reason !== 'duplicate-photo') {
         tried.push(url);
-        lastNo = { reason: g.reason === 'duplicate-photo' ? 'This photo was already used, by someone else or for another place.' : "This photo couldn't be read." };
+        lastNo = { reason: "This photo couldn't be read." };
         continue;
       }
       // A daily cap on AI photo checks per account and overall (item 5).
