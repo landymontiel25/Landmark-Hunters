@@ -110,6 +110,30 @@ describe('Header top bar', () => {
     expect(c.getAttribute('aria-label')).toBe('Check-ins');
   });
 
+  it("shows a dash, not 0, when the count couldn't load", async () => {
+    // BadgesContext reports a failed load as { checkins: 0, failed: true }.
+    state.badges = { stats: { checkins: 0, failed: true } };
+    await render();
+    const c = container.querySelector('.header-checkins');
+    expect(c.querySelector('.header-checkins-num').textContent).toBe('–');
+    expect(c.getAttribute('aria-label')).toBe('Check-ins');
+  });
+
+  it('cuts 4-digit numbers short on a narrow phone, full in the label', async () => {
+    vi.stubGlobal('matchMedia', (q) => ({ matches: q.includes('max-width: 400px'), media: q, addEventListener() {}, removeEventListener() {} }));
+    state.badges = { stats: { checkins: 1999 } };
+    try {
+      await render();
+      const c = container.querySelector('.header-checkins');
+      // Rounded down: never more than you have.
+      expect(c.querySelector('.header-checkins-num').textContent).toBe('1.9k');
+      expect(c.getAttribute('aria-label')).toBe('1999 check-ins');
+      expect(container.querySelector('.header-standings .header-streak-num').textContent).toBe('80');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('shows no username or caret in the header', async () => {
     await render();
     const header = container.querySelector('.app-header');

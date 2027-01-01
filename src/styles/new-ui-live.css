@@ -1274,6 +1274,44 @@ html[data-theme] body .app-header .profile-menu-trigger {
 html[data-theme] body .app-header .notif-badge {
   z-index: 2;
 }
+/* 400pt and narrower (owner, 2027-01-01): logo, three pills and the
+   picture must all fit a 320pt iPhone SE with 4-digit numbers (Header.jsx
+   shortens them to "1.2k" at this width too). Tighter header margins and
+   padding, slimmer pills; `header.app-header` outranks both this file's
+   and apple-live.css's header rules, and the ≤340 squeeze in theme.css.
+   The pills stay 34 tall and at least 44 wide, so their overlays
+   (motion-targets.css) still reach 44. */
+@media (max-width: 400px) {
+  html[data-theme] body header.app-header {
+    margin-left: 8px;
+    margin-right: 8px;
+    padding: 0 10px;
+    gap: 6px;
+  }
+  html[data-theme] body .app-header .header-streak,
+  html[data-theme] body .app-header .header-checkins {
+    padding: 0 8px;
+    gap: 3px;
+    min-width: 44px;
+    justify-content: center;
+  }
+}
+@media (max-width: 340px) {
+  html[data-theme] body header.app-header {
+    margin-left: 6px;
+    margin-right: 6px;
+    padding: 0 8px;
+    gap: 4px;
+  }
+  html[data-theme] body .app-header .header-streak,
+  html[data-theme] body .app-header .header-checkins {
+    padding: 0 6px;
+  }
+  html[data-theme] body .app-header .header-streak-num,
+  html[data-theme] body .app-header .header-checkins-num {
+    font-size: 14px;
+  }
+}
 
 /* =====================================================================
    11. Mapr in the app's gold and black (owner, 2026-11-14): Mapr's own

@@ -46,7 +46,8 @@ const OVERLAYS = [
   ['html .app-header-logo::after', 26, 34, 0],
   ['html .score-chip-join::after', 64, 28, 1],
   ['html .header-streak::after', 55, 27, 1],
-  ['html .profile-menu-trigger::after', 36, 36, 0],
+  // 0.5px hairline on the Apple tabs; counted as 1 to stay on the safe side.
+  ['html .profile-menu-trigger::after', 36, 36, 1],
   ['html .where-am-i::after', 255, 36, 1],
   ['html .share-icon-btn::after', 36, 36, 1],
   ['html .it-signin-link::after', 48, 19, 0],

@@ -10,9 +10,13 @@ the PR that finishes it.
   it loads, not a button), then the profile picture at the top right
   (`UserAvatar` with `fallback="person"`: your `avatarURL`, or a gray
   person; no @username, no caret). It opens the same account menu.
-- **Left to do:** screenshot it in light and dark mode on a 390 pt phone
-  (the three pills plus the picture are tight on the narrowest screens)
-  and run `node scripts/app-sim/probe.mjs overflow-sweep`.
+  At 400 pt and narrower the header tightens (`new-ui-live.css`, after
+  section 10) and 1,000+ shows as "1.2k" (`headerCount`, rounded down).
+  Checked in the sim build at 320, 375 and 390 in light and dark with
+  9,999 points and check-ins and a 3-digit streak: all five fit (5 px
+  spare at 320), and `probe.mjs overflow-sweep` passes.
+- **Left to do:** check it on a real iPhone (SE and a 390) in light and
+  dark mode.
 
 ## UGC moderation: filter, reports queue, block both ways (2026-12-31, NOT verified live or on a phone)
 
