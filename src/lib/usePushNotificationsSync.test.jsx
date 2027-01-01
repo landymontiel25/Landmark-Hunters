@@ -19,7 +19,7 @@ describe('usePushNotificationsSync', () => {
     vi.doMock('./FriendsContext', () => ({ useFriends: () => ({ myProfile: { pushNotificationsEnabled: true } }) }));
     vi.doMock('./friends', () => ({ savePushToken }));
     vi.doMock('./pushNotifications', () => ({
-      requestPushPermission: async () => true,
+      hasPushPermission: async () => true,
       getPushToken: async () => 'tok1',
       listenForTokenRefresh: async (cb) => {
         refresh = cb;
@@ -41,5 +41,30 @@ describe('usePushNotificationsSync', () => {
 
     refresh('tok2');
     expect(savePushToken).toHaveBeenCalledWith('u1', 'tok2', 'ios');
+  });
+
+  it('never asks iOS on app open: without the permission it registers nothing', async () => {
+    const savePushToken = vi.fn(async () => {});
+    const requestPushPermission = vi.fn(async () => true);
+    vi.doMock('./AuthContext', () => ({ useAuth: () => ({ user: { uid: 'u1' } }) }));
+    vi.doMock('./FriendsContext', () => ({ useFriends: () => ({ myProfile: { pushNotificationsEnabled: true } }) }));
+    vi.doMock('./friends', () => ({ savePushToken }));
+    vi.doMock('./pushNotifications', () => ({
+      requestPushPermission,
+      hasPushPermission: async () => false,
+      getPushToken: async () => 'tok1',
+      listenForTokenRefresh: async () => {},
+      removePushListeners: async () => {},
+    }));
+    const { usePushNotificationsSync } = await import('./usePushNotificationsSync.js');
+    function Probe() {
+      usePushNotificationsSync();
+      return null;
+    }
+    const root = createRoot(document.createElement('div'));
+    await act(async () => root.render(<Probe />));
+    expect(requestPushPermission).not.toHaveBeenCalled();
+    expect(savePushToken).not.toHaveBeenCalled();
+    act(() => root.unmount());
   });
 });

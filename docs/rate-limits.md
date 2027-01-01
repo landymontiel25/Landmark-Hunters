@@ -372,6 +372,8 @@ six billed routes.
 | guide-publish, guide-remove | required + Test tab list checked on the server | APP_CHECK_MODE | publishes or retires a city guide (docs/guides.md); no money or points | no | 10/10 min publish, 20/10 min remove |
 | phone-send-check | required | APP_CHECK_MODE | allows one Firebase SMS send (docs/phone-sms.md) | yes (lower cap) | 3/10 min, sms-ip 10/day, sms-account 5/day (guest 3), sms-number 5/day |
 | admin-jobs, mapr-nightly, study-summary | server secret | none | Anthropic / jobs | n/a | 20 wrong secrets/10 min per IP |
+| store-verify | required | APP_CHECK_MODE | Pro (only for a transaction Apple signed, docs/storekit-server.md) | yes | 20/10 min, at most 50 JWS a call |
+| app-store-notifications | none: Apple's signature on the body | none | Pro changes from Apple's notices | n/a | 20 bad signatures/10 min per IP |
 
 **Why the six billed routes still allow signed out** (audit 2026-12-18):
 the website is used signed out and only the iPhone app signs visitors in
