@@ -37,8 +37,12 @@ export const NOTIFICATION_TYPES = {
 export const NOTIFICATION_TYPE_IDS = Object.keys(NOTIFICATION_TYPES);
 
 // The switches in Settings, by what they're about. Each type once.
+// Friends and Streaks first (pre-launch sweep, 2026-12-31). There is no
+// Trips group: trip invites are only a row in Notifications, written by the
+// inviter's app, and no trip push or reminder is sent by the server yet.
 export const NOTIFICATION_SECTIONS = [
-  { label: 'Friend activity', types: ['newFollower', 'followTip', 'streakPartner'] },
+  { label: 'Friends', types: ['newFollower', 'followTip'] },
+  { label: 'Streaks', types: ['streakPartner'] },
   { label: 'Your tips', types: ['tipWent', 'tipHelpful', 'levelUp'] },
   { label: 'Places and cities', types: ['nearbyFind', 'cityArrived', 'airportLanding'] },
   { label: 'Check-ins', types: ['offlineCheckinPaid'] },
