@@ -6,6 +6,15 @@
 // off.
 export const TURNED_OFF = [
   {
+    name: 'Crash reporting (Firebase Crashlytics)',
+    hides: 'Every crash report: native crashes and screen errors caught by the error boundaries are not collected or sent. The iPhone app starts with Crashlytics collection off (Info.plist) and tells it to stay off at every launch. The Test tab\'s "Crash reporting" buttons are disabled, and the Privacy Policy does not list crash reports.',
+    keeps: 'The Crashlytics plugin is in the iPhone build, the error boundaries still show their recovery screen and log to the console, and web source maps are still built into sourcemaps/ (never served). Turning it on: enable Crashlytics in the Firebase console, update the App Store privacy answers, then set CRASH_REPORTING_ON to true (docs/crash-reporting.md).',
+    since: '2026-12-31',
+    pr: 0,
+    file: 'src/lib/featureFlags.js',
+    check: 'CRASH_REPORTING_ON = false',
+  },
+  {
     name: 'Every quiz (landmark quizzes, city quizzes, trivia missions)',
     hides: 'Every way into a quiz, for everyone, the admin included: the gold "Take quiz" pill on Landmarks tab cards, a place\'s page and itinerary stop cards; the "Test your knowledge" section on the Itinerary tab and inside open trips (solo and group); "Play the Park City category quizzes" at the top of a trip; the "Test your <City> knowledge" button on the Landmarks tab; the "You\'re in <City>" quiz card on arrival; the /trivia/:cityId screen (it goes to the Map); and the trivia question missions after a check-in. Mapr says quizzes are turned off for now.',
     keeps: 'Every question, answer, quiz screen, endpoint and score stays, and photo missions still run after a check-in. Points already earned from quizzes stay. Turning it back on: set QUIZZES_ON to true in src/lib/featureFlags.js and in api/_lib/appHelp.js (Mapr\'s guide).',

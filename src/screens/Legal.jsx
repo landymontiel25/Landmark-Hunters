@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { goBack } from '../lib/goBack';
 import { CONTACT_EMAIL } from '../lib/support';
+import { CRASH_REPORTING_ON } from '../lib/featureFlags';
 
 const EFFECTIVE_DATE = 'December 8, 2026';
 
@@ -12,6 +13,14 @@ const EFFECTIVE_DATE = 'December 8, 2026';
 // Each section is a heading plus blocks: a string is a paragraph, { label,
 // text } is a paragraph with a bold lead-in, and an array is a bullet list.
 // Any mention of CONTACT_EMAIL becomes a mailto link.
+// Crash reports (D7, 2026-12-31): listed only while CRASH_REPORTING_ON is on
+// (src/lib/featureFlags.js, docs/crash-reporting.md). Keep it in step with
+// the CrashData entry in PrivacyInfo.xcprivacy.
+const CRASH_REPORTS_BLOCK = {
+  label: 'Crash reports.',
+  text: "If the iPhone app crashes or a screen fails to load, Firebase Crashlytics (Google) receives a report with the type of error, where in the app's code it happened, the app version, your device model and iOS version, and a random ID for this install of the app that isn't tied to your account. It never includes your name, email, account ID or anything you typed.",
+};
+
 const PRIVACY = [
   {
     blocks: [
@@ -50,6 +59,8 @@ const PRIVACY = [
         label: 'Device info.',
         text: "If you turn on notifications, we store your device's push token so we can send them. Apple's App Attest and Firebase App Check confirm that requests come from the real app. That check doesn't identify you. Like any web service, our servers and providers receive your IP address when the app connects to them.",
       },
+      // Only while crash reporting is on (CRASH_REPORTING_ON, D7).
+      ...(CRASH_REPORTING_ON ? [CRASH_REPORTS_BLOCK] : []),
     ],
   },
   {
@@ -82,6 +93,7 @@ const PRIVACY = [
       'We use a few providers to run the app, and each one gets only the data its job needs:',
       [
         { label: 'Google Firebase:', text: 'sign-in, database, photo storage, push notifications and App Check.' },
+        ...(CRASH_REPORTING_ON ? [{ label: 'Firebase Crashlytics (Google):', text: 'crash reports from the iPhone app.' }] : []),
         {
           label: 'Google Maps Platform:',
           text: 'address search, place details and photos, directions and map tiles. It receives your search text and the map area or route you ask for.',

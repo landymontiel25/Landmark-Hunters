@@ -8,6 +8,8 @@ ios/App/CapApp-SPM/symlinks/
 
 # Build output
 dist
+# Web source maps, moved out of dist by scripts/hiddenSourcemaps.mjs
+sourcemaps/
 
 # Secrets — never commit these
 .env

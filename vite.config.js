@@ -5,6 +5,7 @@ import { defineConfig, configDefaults } from 'vitest/config'
 import { loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { checkNativeApiBase } from './scripts/nativeApiBase.mjs'
+import { hiddenSourcemaps } from './scripts/hiddenSourcemaps.mjs'
 import { downloadStoreBlock } from './src/lib/appLinks.js'
 
 // The web build's version and build, read from the real build rather than
@@ -34,8 +35,13 @@ const downloadPage = {
 }
 
 const config = {
-  plugins: [react(), downloadPage],
+  plugins: [react(), downloadPage, hiddenSourcemaps()],
   build: {
+    // Source maps for reading a crash's code locations (D7, 2026-12-31;
+    // docs/crash-reporting.md): 'hidden' leaves no sourceMappingURL in the
+    // .js files, and hiddenSourcemaps() moves every .map out of dist into
+    // sourcemaps/, so the site and the iPhone app never serve them.
+    sourcemap: 'hidden',
     rollupOptions: {
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),

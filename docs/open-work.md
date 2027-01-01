@@ -8467,3 +8467,24 @@ Left for the owner and later PRs:
   another uid and place) in photoGuard.test.js, photoBonus.test.js and
   offline-checkin.duplicate.test.js; two pictures in photoBonus.test.js and
   src/lib/offlineCheckins.test.js.
+
+## Crash reporting, built and off (D7, 2026-12-31)
+
+- **Done, inert.** Firebase Crashlytics (`@capacitor-firebase/crashlytics`
+  8.5.x) is in the iPhone build with collection off: `CRASH_REPORTING_ON =
+  false` (featureFlags.js, on the Planner launch list),
+  `FirebaseCrashlyticsCollectionEnabled` false in Info.plist, and
+  `setEnabled(false)` at startup. When on, error boundary catches are
+  recorded with the error type and code locations only (no message text,
+  no user ID). Test tab, "Crash reporting": "Send test error" and "Test
+  crash", owner and TEST_TAB_EMAILS only. Web source maps are built
+  hidden and moved to `sourcemaps/` (never in dist). PrivacyInfo declares
+  Crash Data (not linked); Legal.jsx lists crash reports only while on.
+  Details and the turn-on steps: `docs/crash-reporting.md`.
+- **Owner steps to turn it on:** enable Crashlytics in the existing
+  Firebase project (no new account or key), add Crash Data to the App Store
+  privacy answers, flip the switch. The nightly then also uploads dSYMs to
+  Crashlytics (non-blocking step, skipped while off).
+- **Left:** the Mapr Spark fallback-rate alert is documented in
+  `docs/alerts.md` but not built, because `api/_lib/alert.js` was not on
+  main yet (PR #1160). Build it once that PR lands.
