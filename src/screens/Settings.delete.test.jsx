@@ -137,6 +137,18 @@ describe('Settings > Delete Account', () => {
     expect(document.body.textContent).toContain('start screen');
   });
 
+  it("says deleting doesn't cancel an App Store subscription, links to the App Store's page, and that Pro and a Trip Pass end", async () => {
+    await renderSettings();
+    await openModal();
+    const note = document.querySelector('[data-testid="delete-billing-note"]');
+    expect(note.textContent).toMatch(/doesn't cancel a Mapr Pro subscription/);
+    expect(note.textContent).toMatch(/Apple keeps billing you until you cancel it there/);
+    expect(note.textContent).toMatch(/Mapr Pro and any Trip Pass end/);
+    const link = note.querySelector('a');
+    expect(link.getAttribute('href')).toBe('https://apps.apple.com/account/subscriptions');
+    expect(link.textContent).toBe('Manage subscriptions');
+  });
+
   it('Google-only accounts need no password field, just DELETE', async () => {
     const { deleteAccount } = await renderSettings({ providers: ['google.com'] });
     await openModal();
@@ -155,6 +167,8 @@ describe('Settings > Delete Account for a guest', () => {
     expect(document.body.textContent).not.toMatch(/Google/);
     expect(document.body.textContent).not.toMatch(/leaderboard/);
     expect(document.body.textContent).toMatch(/deletes everything saved so far/);
+    // A guest could have bought a Trip Pass too: the billing note shows.
+    expect(document.querySelector('[data-testid="delete-billing-note"]')).not.toBeNull();
     expect(byText('Delete My Account').disabled).toBe(true);
     await type(document.getElementById('delete-confirm'), 'DELETE');
     await act(async () => byText('Delete My Account').click());
