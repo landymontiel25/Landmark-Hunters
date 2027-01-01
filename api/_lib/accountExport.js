@@ -74,11 +74,12 @@ async function getAllChunked(db, refs) {
 // users/{uid} and every subcollection under it, at every depth (private,
 // favorites, taste_history, private_places and their visits, and any
 // added later), so a new one is never left out. A doc that exists only
-// to hold a subcollection is listed too. FLAT_SUBCOLLECTIONS can run to
-// thousands of docs (a place score per place, a doc per day), so they're
-// read in one query each and not searched deeper: firestore.rules matches
-// nothing under them (ownedData.test.js checks).
-export const FLAT_SUBCOLLECTIONS = new Set(['place_scores', 'open_days']);
+// to hold a subcollection is listed too. FLAT_SUBCOLLECTIONS grow without
+// bound (a place score per place, a doc per day, a taste score per
+// answer, a report per report), so they're read in one query each and not
+// searched deeper: firestore.rules matches nothing under them
+// (ownedData.test.js checks).
+export const FLAT_SUBCOLLECTIONS = new Set(['place_scores', 'open_days', 'taste_history', 'my_reports']);
 
 async function subcollections(fs, ref) {
   const cols = await ref.listCollections();

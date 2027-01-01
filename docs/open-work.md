@@ -14,7 +14,8 @@ the PR that finishes it.
   list. The wipe also deletes your replies on other people's ratings,
   your live location in trips you joined, and invites to you. The export
   reads `users/{uid}` at every depth (private places and their visits,
-  and anything added later; `place_scores` and `open_days` flat), place
+  and anything added later; `place_scores`, `open_days`, `taste_history`
+  and `my_reports` flat), place
   photo galleries and a `photos` list. The Delete Account dialog says
   an App Store subscription keeps billing until cancelled, with a link to
   https://apps.apple.com/account/subscriptions (the MaprStore plugin has
