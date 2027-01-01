@@ -3,10 +3,11 @@ import { CRASH_REPORTING_ON } from './featureFlags';
 
 // Crash reporting through Firebase Crashlytics (D7, 2026-12-31;
 // docs/crash-reporting.md). iPhone app only: the plugin has no web side.
-// CRASH_REPORTING_ON (featureFlags.js) is off, so today the only call ever
-// made is setEnabled(false) at startup, which keeps collection off even on a
-// phone where an earlier build had turned it on (Crashlytics remembers that
-// setting across launches). Nothing else loads the plugin while the switch
+// CRASH_REPORTING_ON (featureFlags.js) is off, so today the only calls ever
+// made are setEnabled(false) and deleteUnsentReports() at startup, which keep
+// collection off even on a phone where an earlier build had turned it on
+// (Crashlytics remembers that setting across launches) and drop any report
+// still waiting to upload. Nothing else loads the plugin while the switch
 // is off.
 //
 // What a report holds, when on: the error's type (TypeError, RangeError,
@@ -45,6 +46,9 @@ export async function initCrashReporting({ flag = CRASH_REPORTING_ON, native = i
   try {
     const c = await plugin();
     await c.setEnabled({ enabled: flag === true });
+    // Off: drop anything Crashlytics kept from an earlier on period, so a
+    // crash from while it was off never uploads later.
+    if (flag !== true) await c.deleteUnsentReports();
   } catch {
     // A build without the native plugin: nothing to turn on or off.
   }

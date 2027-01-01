@@ -11,6 +11,7 @@ const record = (name) => (arg) => {
 vi.mock('@capacitor-firebase/crashlytics', () => ({
   FirebaseCrashlytics: {
     setEnabled: record('setEnabled'),
+    deleteUnsentReports: record('deleteUnsentReports'),
     recordException: record('recordException'),
     crash: record('crash'),
     setUserId: record('setUserId'),
@@ -44,19 +45,22 @@ const webkitStack = [
 
 describe('crash reporting switch', () => {
   it('ships off', () => {
+    const manifest = readFileSync('ios/App/App/PrivacyInfo.xcprivacy', 'utf8');
+    expect(manifest).toContain('NSPrivacyCollectedDataTypeCrashData');
+    expect(manifest).toContain('NSPrivacyCollectedDataTypeOtherDiagnosticData');
     expect(CRASH_REPORTING_ON).toBe(false);
     expect(crashReportingActive({ native: true })).toBe(false);
     expect(readFileSync('ios/App/App/Info.plist', 'utf8')).toMatch(/<key>FirebaseCrashlyticsCollectionEnabled<\/key>\s*<false\/>/);
   });
 
-  it('off in the iPhone app: startup only turns collection off, and nothing else is ever called', async () => {
+  it('off in the iPhone app: startup turns collection off and drops unsent reports, and nothing else is ever called', async () => {
     await initCrashReporting({ flag: false, native: true });
     const err = new TypeError('Cannot read "my secret note"');
     err.stack = webkitStack;
     await reportBoundaryError(err, { flag: false, native: true });
     expect(await sendTestError({ flag: false, native: true })).toEqual({ ok: false, reason: 'off' });
     expect(await sendTestCrash({ flag: false, native: true })).toEqual({ ok: false, reason: 'off' });
-    expect(calls).toEqual([['setEnabled', { enabled: false }]]);
+    expect(calls).toEqual([['setEnabled', { enabled: false }], ['deleteUnsentReports', undefined]]);
   });
 
   it('off with the real defaults (website): no call at all', async () => {

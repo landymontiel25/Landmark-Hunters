@@ -14,8 +14,10 @@ packages, 8.5.x, on the same `firebase-ios-sdk` 12.x). **It ships off.**
   `src/main.jsx`) calls `setEnabled({ enabled: CRASH_REPORTING_ON })` in the
   iPhone app only. While the switch is off that is `setEnabled(false)`, which
   also turns collection back off on a phone where an earlier build had it
-  on (Crashlytics remembers that setting across launches). It is the only
-  Crashlytics call made while the switch is off. On the website nothing
+  on (Crashlytics remembers that setting across launches). It then calls
+  `deleteUnsentReports()`, so a report kept from an earlier on period never
+  uploads later. Those two are the only Crashlytics calls made while the
+  switch is off. On the website nothing
   loads (the plugin has no web side).
 - **Native crashes:** caught by the Crashlytics SDK once collection is on.
 - **JS errors:** `ErrorBoundary.componentDidCatch` calls
@@ -42,8 +44,10 @@ packages, 8.5.x, on the same `firebase-ios-sdk` 12.x). **It ships off.**
    user, not used for tracking, purpose App Functionality. Check Firebase's
    own "data disclosure" page for Crashlytics for anything else it lists for
    the current SDK (for example a device or installation identifier) and
-   answer to match. `PrivacyInfo.xcprivacy` already declares Crash Data (not
-   linked) because the SDK is in the binary.
+   answer to match. Also add **Other Diagnostic Data**, not linked, App
+   Functionality (docs/IOS_APP_STORE_LAUNCH.md, 8.2). `PrivacyInfo.xcprivacy`
+   already declares Crash Data and Other Diagnostic Data (not linked)
+   because the SDK is in the binary.
 3. Set `CRASH_REPORTING_ON` to `true`, take its entry off `plannerList.js`,
    and ship. The Privacy Policy (`src/screens/Legal.jsx`) then shows the
    "Crash reports." paragraph and the Crashlytics provider line by itself.

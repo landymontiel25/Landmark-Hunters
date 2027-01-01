@@ -222,6 +222,10 @@ App Privacy answers to start from:
 - User content: reviews, comments, ratings, landmark submissions, AI chat messages.
 - Identifiers: user ID and device push token (app functionality).
 - Usage data: product interaction (stats, streaks, leaderboard).
+- Diagnostics (D7, 2026-12-31; docs/crash-reporting.md): Crash Data and Other
+  Diagnostic Data (not linked to the user; app functionality; not used for
+  tracking). Firebase Crashlytics is in the build; Landy enters these two when
+  he turns CRASH_REPORTING_ON on (PrivacyInfo.xcprivacy already declares both).
 - Third parties that receive data: Firebase (Google), Anthropic (AI chat), Vercel
   (hosting), Google Maps Platform (place lookups). Declare "Data used to track
   you": No (there is no advertising).
