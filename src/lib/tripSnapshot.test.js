@@ -2,7 +2,9 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { saveTripSnapshot, saveTripSnapshots, readTripSnapshot, withSnapshot, offlineTripNote, tripOrder } from './tripSnapshot';
 
-const at = Date.UTC(2026, 11, 31, 15, 42);
+// 3:42 PM on Dec 31 on this device's clock: the note reads the phone's own
+// time zone, so the fixture is built in local time (CI runs UTC and Eastern).
+const at = new Date(2026, 11, 31, 15, 42).getTime();
 const miami = [
   { id: 'vizcaya', name: 'Vizcaya', address: '3251 S Miami Ave', hours: '9:30 to 4:30', lat: 25.74, lng: -80.21, categories: ['history'], images: ['x.jpg'] },
   { id: 'wynwood', name: 'Wynwood Walls', lat: 25.8, lng: -80.2, categories: ['art'] },
@@ -37,8 +39,12 @@ describe('the saved trip for airplane mode (pre-launch, 2026-12-31)', () => {
   });
 
   it('says when the copy is from', () => {
-    expect(offlineTripNote(at, at + 60000)).toMatch(/^Offline, showing your saved trip from \d{1,2}:42 PM\.$/);
-    expect(offlineTripNote(at, at + 3 * 86400000)).toMatch(/^Offline, showing your saved trip from Dec 31, \d{1,2}:42 PM\.$/);
+    expect(offlineTripNote(at, at + 60000)).toBe('Offline, showing your saved trip from 3:42 PM.');
+    expect(offlineTripNote(at, at + 3 * 86400000)).toBe('Offline, showing your saved trip from Dec 31, 3:42 PM.');
+    // "Today" is the phone's local day: 11:50 PM is yesterday at 12:10 AM.
+    const late = new Date(2026, 11, 30, 23, 50).getTime();
+    expect(offlineTripNote(late, new Date(2026, 11, 31, 0, 10).getTime())).toBe('Offline, showing your saved trip from Dec 30, 11:50 PM.');
+    expect(offlineTripNote(late, new Date(2026, 11, 30, 23, 59).getTime())).toBe('Offline, showing your saved trip from 11:50 PM.');
     expect(offlineTripNote(undefined)).toBe('Offline, showing your saved trip.');
   });
 
