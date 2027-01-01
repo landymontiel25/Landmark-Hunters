@@ -21,8 +21,12 @@ the PR that finishes it.
   503 without it); set both Server Notifications V2 URLs in App Store
   Connect to `https://<prod domain>/api/app-store-notifications` and send a
   test notification; Firestore TTL on `store_notifications.expireAt`.
-- **Decisions owed:** a restore onto another account moves the purchase
-  (the old account loses it); Trip Pass length 24 hours to 30 days.
+- **Decisions owed:** a restore onto another account moves a purchase
+  made without an appAccountToken (the old account loses it); one made
+  with a token gets 403 there, including a guest who bought and then signed
+  in to a different existing account; Trip Pass length 24 hours to 30
+  days; Sandbox purchases count on the live site (App Review needs it),
+  or an allowlist (docs/storekit-server.md).
 - **Not verified:** no real Sandbox purchase or notification yet; rules
   tests for `store_transactions` / `store_notifications` and the
   `trialReminder` switch run only in CI here (no Java on this Mac).

@@ -18,8 +18,11 @@ import { entitlementView } from './_lib/entitlements.js';
 //   400 bad signature, wrong app, a product that isn't ours
 //   403 bought for a different account (appAccountToken)
 //   503 not set up (APPLE_APP_ID missing for a Production purchase)
-// Guests may buy too: what they bought is restored onto the account they
-// sign up with or sign in to later.
+// Guests may buy too. Signing up links the guest's anonymous account, so
+// the uid and the purchase stay. A purchase made with an appAccountToken is
+// bound to the uid it was made on: a guest who instead signs in to a
+// different, existing account gets 403 restoring it there (not supported;
+// docs/storekit-server.md).
 
 export const STORE_VERIFY_RATE_LIMIT = { limit: 20, windowMs: 10 * 60 * 1000 };
 const MAX_JWS = 50;

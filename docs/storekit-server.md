@@ -67,10 +67,18 @@ once. No account in it. Server-only. Owner step: a Firestore TTL policy on
   purchase there; the old account's subscription gets `endedBy: 'moved'`
   and its Trip Pass leaves its list. This lets a reinstall that signed in
   fresh get Pro back, and stops one subscription from being shared across
-  accounts. (Decision owed by Landy: refuse instead of move? See below.)
+  accounts. Only for purchases made without an appAccountToken; one made
+  with a token is refused (403) on any other uid (see Guests below).
+  (Decision owed by Landy: refuse instead of move? See below.)
 - **Newest wins**: an older transaction sent later never rolls back a newer
   expiry, and a refunded transaction sent again unrefunded doesn't undo the
-  refund.
+  refund. A refund (or revoke) ends Pro only when the refunded transaction
+  is the latest one on the account (the same transaction, or one running at
+  least as late). A refund of an older renewal leaves a later paid period
+  alone.
+- **Idempotent notifications**: the notificationUUID is claimed with a
+  create in the same Firestore transaction that applies the change, so two
+  deliveries at once apply once; the loser answers 200 `already`.
 - **Notifications** handled: `SUBSCRIBED`, `DID_RENEW`, `DID_CHANGE_RENEWAL_PREF`,
   `OFFER_REDEEMED`, `RENEWAL_EXTENDED`, `REFUND_REVERSED` (the transaction is
   applied), `DID_CHANGE_RENEWAL_STATUS` (auto-renew on or off),
@@ -93,8 +101,21 @@ once. No account in it. Server-only. Owner step: a Firestore TTL policy on
   checked as of the data's own `signedDate`, with no OCSP call to Apple.
   An old transaction on a restore still verifies; a revoked Apple signing
   certificate would not be caught.
-- **Guests** may buy; the purchase moves to the account they sign in to
-  later on a restore.
+- **Guests** may buy. Signing up links a sign-in to the guest's own
+  anonymous account, so the uid stays and so does the purchase. A purchase
+  made with an appAccountToken is bound to the uid it was made on: a guest
+  who buys and then signs in to a different, existing account gets 403
+  when restoring it there. This is not supported today (the server can't
+  prove the caller also owns the old anonymous uid); a guest who wants Pro
+  on an existing account should sign in first and then buy. A purchase
+  made without a token (older app builds) moves to the new account
+  instead (above).
+- **Sandbox is accepted in production.** Both routes take Sandbox and
+  Production data on the live deployment, because App Review tests
+  purchases with Sandbox accounts against the production build and server.
+  The cost: anyone with a Sandbox tester account (free to make in App Store
+  Connect, but only by someone on this developer team) could get Pro on the
+  live app without paying.
 
 ## Env vars (Vercel)
 
@@ -154,3 +175,9 @@ trial reminder once at 2 days and not with auto-renew off.
   other choice is to refuse it and keep it on the first account.
 - Trip Pass length: until the trip's end, at least 24 hours, at most 30
   days.
+- Sandbox in production: accepted today (App Review needs it). Option:
+  an allowlist, e.g. a `APPLE_SANDBOX_UIDS` env var (or the Test tab list)
+  naming the accounts whose Sandbox purchases count on the live site,
+  plus Apple's review accounts. The catch is that App Review's test
+  account isn't known ahead of time, so an allowlist could fail review
+  unless the reviewer's account is added before submitting.

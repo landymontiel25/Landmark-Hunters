@@ -18,9 +18,13 @@ import { deriveAppAccountToken, sameAppAccountToken } from '../../src/lib/appAcc
 // One purchase, one account: a restore on a different account (a reinstall
 // that signed in fresh) moves the purchase there, and the account it was on
 // loses it (endedBy 'moved', or the Trip Pass leaves its list), so one
-// subscription can't be shared across accounts. A transaction made with an
-// appAccountToken (src/lib/appAccountToken.js) only ever goes to that
-// account.
+// subscription can't be shared across accounts. That move only happens for
+// a purchase made without an appAccountToken. A transaction made with one
+// (src/lib/appAccountToken.js) is bound to the uid it was made for and is
+// refused (403) on any other uid: a guest (anonymous uid) who buys and then
+// signs in to a different, existing account gets 403 on restore there. It
+// carries over only when the guest links a sign-in to the same anonymous
+// account (sign-up keeps the uid).
 
 export class StoreRequestError extends Error {
   constructor(code, message) {
@@ -32,6 +36,15 @@ export class StoreRequestError extends Error {
 const TRIP_PASS_KEEP = 50;
 const entRef = (db, uid) => db.collection('entitlements').doc(uid);
 const mapRef = (db, orig) => db.collection('store_transactions').doc(orig);
+
+// Whether refunding this transaction ends the doc's subscription: only when
+// it is the latest one the doc knows (the same transaction, or one running
+// at least as late). A refund of an older renewal leaves a later paid
+// period that's on the doc alone.
+export function refundEndsPro(doc, sub) {
+  if (!doc.transactionId || doc.transactionId === sub.transactionId) return true;
+  return (sub.expiresAt ?? 0) >= (Number(doc.expiresAt) || 0);
+}
 
 // The subscription fields to write when this transaction is newer than the
 // one on the doc, or {} when it changes nothing. A refund or revoke ends the
@@ -49,7 +62,7 @@ export function subscriptionUpdate(doc, sub) {
     environment: sub.environment,
   };
   if (sub.revoked) {
-    if (!doc.originalTransactionId || same) return { ...fields, endedBy: 'refund', gracePeriodExpiresAt: null };
+    if (!doc.originalTransactionId || (same && refundEndsPro(doc, sub))) return { ...fields, endedBy: 'refund', gracePeriodExpiresAt: null };
     return {};
   }
   const cur = Number(doc.expiresAt) || 0;
@@ -220,7 +233,8 @@ export function notificationChanges(doc, { notificationType: type, subtype }, tx
       return mine ? { ...seed, gracePeriodExpiresAt: null, autoRenew: false } : {};
     case 'REFUND':
     case 'REVOKE':
-      return mine ? { ...subscriptionUpdate({}, sub), endedBy: type === 'REFUND' ? 'refund' : 'revoke', gracePeriodExpiresAt: null } : {};
+      if (!mine || !refundEndsPro(doc, sub)) return {};
+      return { ...subscriptionUpdate({}, sub), endedBy: type === 'REFUND' ? 'refund' : 'revoke', gracePeriodExpiresAt: null };
     default:
       return {};
   }
@@ -234,17 +248,32 @@ export async function handleNotification(db, decoded, { nowMs = Date.now(), env 
   const type = decoded.notificationType;
   if (!uuid) return { status: 200, body: { ok: true, ignored: 'no-uuid' } };
   const seenRef = db.collection('store_notifications').doc(uuid);
-  if ((await seenRef.get()).exists) return { status: 200, body: { ok: true, already: true } };
+  const ALREADY = { status: 200, body: { ok: true, already: true } };
+  // Fast path for a retry; the claim itself is the create() below, in the
+  // same transaction as any change, so two deliveries at once apply once.
+  if ((await seenRef.get()).exists) return ALREADY;
+  const seenDoc = (result) => ({ type: String(type || ''), subtype: decoded.subtype || null, result, at: FieldValue.serverTimestamp(), expireAt: new Date(nowMs + 90 * 86400000) });
+  const claim = (t, result) => t.create(seenRef, seenDoc(result));
+  const isTaken = (e) => e?.code === 6 || e?.code === 'already-exists' || /already exists/i.test(String(e?.message || ''));
+  // A notice that changes nothing: claim it, or answer "already" if another
+  // delivery got there first.
   const mark = (result) =>
-    seenRef.set({ type: String(type || ''), subtype: decoded.subtype || null, result, at: FieldValue.serverTimestamp(), expireAt: new Date(nowMs + 90 * 86400000) });
+    db.runTransaction(async (t) => {
+      if ((await t.get(seenRef)).exists) return false;
+      claim(t, result);
+      return true;
+    }).catch((e) => {
+      if (isTaken(e)) return false;
+      throw e;
+    });
 
   if (type === 'TEST') {
-    await mark('test');
+    if (!(await mark('test'))) return ALREADY;
     return { status: 200, body: { ok: true, test: true } };
   }
   const data = decoded.data || {};
   if (!data.signedTransactionInfo) {
-    await mark('no-transaction');
+    if (!(await mark('no-transaction'))) return ALREADY;
     return { status: 200, body: { ok: true, ignored: 'no-transaction' } };
   }
   // The transaction and renewal info inside are signed too.
@@ -257,24 +286,31 @@ export async function handleNotification(db, decoded, { nowMs = Date.now(), env 
     return { status: 400, body: { error: 'bad-signature' } };
   }
   if (!productKind(tx.productId)) {
-    await mark('unknown-product');
+    if (!(await mark('unknown-product'))) return ALREADY;
     return { status: 200, body: { ok: true, ignored: 'unknown-product' } };
   }
   const uid = await uidFor(db, tx);
   if (!uid) {
     // Not matched to an account yet (the phone hasn't sent it): the phone's
     // store-verify call after the purchase records it.
-    await mark('no-account');
+    if (!(await mark('no-account'))) return ALREADY;
     return { status: 200, body: { ok: true, ignored: 'no-account' } };
   }
-  await db.runTransaction(async (t) => {
-    const snap = await t.get(entRef(db, uid));
-    const prev = snap.exists ? snap.data() : {};
-    const changes = notificationChanges(prev, decoded, tx, renewal);
-    t.set(entRef(db, uid), toWrite(finish(prev, changes, nowMs)));
-    const orig = String(tx.originalTransactionId || tx.transactionId);
-    t.set(mapRef(db, orig), { uid, productId: tx.productId, kind: productKind(tx.productId), environment: tx.environment, updatedAt: FieldValue.serverTimestamp() });
-  });
-  await mark('applied');
-  return { status: 200, body: { ok: true } };
+  const applied = await db
+    .runTransaction(async (t) => {
+      const [seen, snap] = await Promise.all([t.get(seenRef), t.get(entRef(db, uid))]);
+      if (seen.exists) return false;
+      const prev = snap.exists ? snap.data() : {};
+      const changes = notificationChanges(prev, decoded, tx, renewal);
+      t.set(entRef(db, uid), toWrite(finish(prev, changes, nowMs)));
+      const orig = String(tx.originalTransactionId || tx.transactionId);
+      t.set(mapRef(db, orig), { uid, productId: tx.productId, kind: productKind(tx.productId), environment: tx.environment, updatedAt: FieldValue.serverTimestamp() });
+      claim(t, 'applied');
+      return true;
+    })
+    .catch((e) => {
+      if (isTaken(e)) return false;
+      throw e;
+    });
+  return applied ? { status: 200, body: { ok: true } } : ALREADY;
 }

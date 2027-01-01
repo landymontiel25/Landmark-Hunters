@@ -64,6 +64,16 @@ describe('store-verify: a purchase', () => {
     expect(ent('bob')).toBeUndefined();
   });
 
+  it('a guest purchase made with the guest token is refused (403) on a different existing account; signing up keeps the uid and it restores', async () => {
+    const tx = trialPayload({ now: NOW, appAccountToken: tokenFor('guest-anon-uid') });
+    expect(await codeOf(record('guest-anon-uid', chain.sign(tx)))).toBe('ok');
+    expect(await codeOf(record('existing-account', chain.sign(tx)))).toBe(403);
+    expect(ent('existing-account')).toBeUndefined();
+    // Sign-up links the anonymous account: same uid, restore works.
+    expect(await codeOf(record('guest-anon-uid', [chain.sign(tx)]))).toBe('ok');
+    expect(view('guest-anon-uid').pro).toBe(true);
+  });
+
   it('refuses a wrong bundle id, a bad signature, another chain, an unknown product and Xcode data, writing nothing', async () => {
     const good = chain.sign(txPayload({ now: NOW }));
     const [h, , s] = good.split('.');
@@ -181,6 +191,21 @@ describe('App Store Server Notifications', () => {
     expect(view('bob', NOW + DAY)).toMatchObject({ pro: false, tripPasses: [expect.objectContaining({ revoked: true, active: false })] });
   });
 
+  it('REFUND of an older renewal leaves the later paid period on; a refund of the latest one ends Pro', async () => {
+    const tx = await subscribed('ann');
+    const renewed = txPayload({ now: NOW + 7 * DAY, originalTransactionId: tx.originalTransactionId, expiresDate: NOW + 37 * DAY });
+    await notify(notification(chain, 'DID_RENEW', { tx: renewed, now: NOW + 7 * DAY }), NOW + 7 * DAY);
+    // The trial period's transaction (older) is refunded.
+    await notify(notification(chain, 'REFUND', { tx: { ...tx, revocationDate: NOW + 8 * DAY }, now: NOW + 8 * DAY }), NOW + 8 * DAY);
+    expect(view('ann', NOW + 8 * DAY)).toMatchObject({ pro: true, state: 'active', expiresAt: NOW + 37 * DAY });
+    // The same older refund sent by the phone on a restore changes nothing either.
+    await record('ann', [chain.sign({ ...tx, revocationDate: NOW + 8 * DAY }), chain.sign(renewed)], {}, NOW + 8 * DAY);
+    expect(view('ann', NOW + 8 * DAY)).toMatchObject({ pro: true, state: 'active' });
+    // The current period's transaction is refunded: Pro ends.
+    await notify(notification(chain, 'REFUND', { tx: { ...renewed, revocationDate: NOW + 9 * DAY }, now: NOW + 9 * DAY }), NOW + 9 * DAY);
+    expect(view('ann', NOW + 9 * DAY)).toMatchObject({ pro: false, state: 'refunded' });
+  });
+
   it('REVOKE (Family Sharing ended): Pro off, state revoked', async () => {
     const tx = await subscribed('ann');
     await notify(notification(chain, 'REVOKE', { tx: { ...tx, revocationDate: NOW + DAY } }), NOW + DAY);
@@ -239,6 +264,21 @@ describe('App Store Server Notifications', () => {
     expect(await notify(signed)).toEqual({ status: 200, body: { ok: true, already: true } });
     expect(view('ann', NOW + 2 * DAY).pro).toBe(true);
     expect(db.docs['store_notifications/11111111-1111-4111-8111-111111111111']).toMatchObject({ type: 'REFUND', result: 'applied' });
+  });
+
+  it('two deliveries of the same notice at once apply it once (the uuid is claimed in the transaction)', async () => {
+    // Transactions isolated like Firestore's (fakeDb serialTransactions).
+    db = fakeDb({}, { serialTransactions: true });
+    const tx = await subscribed('ann');
+    const renewed = txPayload({ now: NOW + 7 * DAY, originalTransactionId: tx.originalTransactionId, expiresDate: NOW + 37 * DAY });
+    const signed = notification(chain, 'DID_RENEW', { tx: renewed, uuid: '22222222-2222-4222-8222-222222222222', now: NOW + 7 * DAY });
+    const decoded = await verifyNotification(signed, ENV);
+    const writesBefore = db.writes.filter((w) => w[1] === 'entitlements/ann').length;
+    const out = await Promise.all([handleNotification(db, decoded, { nowMs: NOW + 7 * DAY, env: ENV }), handleNotification(db, decoded, { nowMs: NOW + 7 * DAY, env: ENV })]);
+    expect(out.map((o) => o.body).sort((a, b) => Object.keys(a).length - Object.keys(b).length)).toEqual([{ ok: true }, { ok: true, already: true }]);
+    expect(db.writes.filter((w) => w[1] === 'entitlements/ann').length - writesBefore).toBe(1);
+    const tests = await Promise.all([1, 2].map(() => notify(notification(chain, 'TEST', { uuid: '33333333-3333-4333-8333-333333333333' }))));
+    expect(tests.filter((o) => o.body.already)).toHaveLength(1);
   });
 
   it('TEST, unknown accounts and unknown products answer 200 so Apple stops retrying', async () => {

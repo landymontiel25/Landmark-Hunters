@@ -68,7 +68,7 @@ describe('trial reminder', () => {
   });
 
   it('the copy is plain words with no em dashes', () => {
-    expect(`${TRIAL_REMINDER.title} ${TRIAL_REMINDER.body}`).not.toMatch(/—/);
+    expect(`${TRIAL_REMINDER.title} ${TRIAL_REMINDER.body}`).not.toMatch(/\u2014/);
   });
 });
 
