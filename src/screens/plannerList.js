@@ -10,7 +10,7 @@ export const TURNED_OFF = [
     hides: 'Every crash report: native crashes and screen errors caught by the error boundaries are not collected or sent. The iPhone app starts with Crashlytics collection off (Info.plist) and tells it to stay off at every launch. The Test tab\'s "Crash reporting" buttons are disabled, and the Privacy Policy does not list crash reports.',
     keeps: 'The Crashlytics plugin is in the iPhone build, the error boundaries still show their recovery screen and log to the console, and web source maps are still built into sourcemaps/ (never served). Turning it on: enable Crashlytics in the Firebase console, update the App Store privacy answers, then set CRASH_REPORTING_ON to true (docs/crash-reporting.md).',
     since: '2026-12-31',
-    pr: 0,
+    pr: 1167,
     file: 'src/lib/featureFlags.js',
     check: 'CRASH_REPORTING_ON = false',
   },
