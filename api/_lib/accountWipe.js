@@ -12,6 +12,7 @@ import { BY_ID, BY_FIELD, BY_ID_PREFIX, PHOTO_FOLDERS, UID_FOLDERS } from './own
 //   sweepDeletedAccounts   the nightly job, for accounts deleted any other
 //                          way (the Firebase console)
 //
+// What isn't an account's to remove, and why: NOT_OWNED in ownedData.js.
 // Kept on purpose: check-ins, scrubbed of name, photos and location (they
 // hold leaderboard history for everyone else), referral_phones and
 // photo_hashes (anti-fraud, hashes only), and chats other people own.
@@ -87,6 +88,9 @@ export async function wipeAccountData(db, uid, { bucket = null, tips = deleteMyT
     }
     return reviews.length;
   });
+  // Your replies on other people's ratings (the replies.uid collection
+  // group index, firestore.indexes.json; the export reads them the same way).
+  await step('replies', async () => deleteRefs(db, (await db.collectionGroup('replies').where('uid', '==', uid).get()).docs.map((d) => d.ref)));
 
   // A guest's check-ins: deleted with their proof docs (see above).
   if (deleteCheckins) {
@@ -138,13 +142,21 @@ export async function wipeAccountData(db, uid, { bucket = null, tips = deleteMyT
   // Their once-per-day payout ledger (streakPayouts.js), kept through resets
   // and leaves, goes with them: a deleted account's uid never streaks again.
   await step('streak_day_payouts', async () => deleteRefs(db, (await docsWhere(db, 'streak_day_payouts', 'memberIds', 'array-contains', uid)).map((d) => d.ref)));
+  // Group trips: yours go with everything in them. One you joined drops
+  // you and your shared live location; one you were invited to drops the
+  // invite.
   await step('group_trips', async () => {
     const trips = await docsWhere(db, 'group_trips', 'memberUids', 'array-contains', uid);
     for (const d of trips) {
       if (d.data().ownerUid === uid) await db.recursiveDelete(d.ref);
-      else await d.ref.update({ memberUids: FieldValue.arrayRemove(uid), [`memberNames.${uid}`]: FieldValue.delete() });
+      else {
+        await d.ref.collection('live_locations').doc(uid).delete();
+        await d.ref.update({ memberUids: FieldValue.arrayRemove(uid), [`memberNames.${uid}`]: FieldValue.delete() });
+      }
     }
-    return trips.length;
+    const invited = (await docsWhere(db, 'group_trips', 'invitedUids', 'array-contains', uid)).filter((d) => !trips.some((t) => t.id === d.id));
+    for (const d of invited) await d.ref.update({ invitedUids: FieldValue.arrayRemove(uid), [`invitedNames.${uid}`]: FieldValue.delete() });
+    return trips.length + invited.length;
   });
   await step('custom_landmarks', async () => {
     const mine = await docsWhere(db, 'custom_landmarks', 'createdBy', '==', uid);
@@ -164,7 +176,8 @@ export async function wipeAccountData(db, uid, { bucket = null, tips = deleteMyT
   await step('by_id', async () => deleteRefs(db, BY_ID.map((c) => db.collection(c).doc(uid))));
 
   // The profile last: its username, then users/{uid} with every
-  // subcollection (private, favorites, place_scores, open_days, ...).
+  // subcollection at every depth (private, favorites, place_scores,
+  // open_days, taste_history, private_places and their visits, ...).
   await step('users', async () => {
     const userRef = db.collection('users').doc(uid);
     const snap = await userRef.get();

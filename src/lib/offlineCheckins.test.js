@@ -129,6 +129,31 @@ describe('offline check-ins on the phone', () => {
     );
     expect(oc.syncedNotice('Nippers', { saved: false, reason: 'offline-limit', limit: 5 })).toMatch(/over today's 5 offline check-ins/);
   });
+
+  it("a reused photo is named as that, never as one that doesn't show the place (owner, 2026-12-31)", () => {
+    const text = oc.syncedNotice('Mountain Village', { saved: true, verified: false, reason: 'duplicate-photo' });
+    expect(text).toBe("Your offline check-in at Mountain Village synced, but it couldn't be verified (the photo was already used by another account or at another place), so it didn't earn points.");
+    expect(text).not.toMatch(/doesn't show/);
+  });
+
+  it('two pictures: both are saved on the check-in, one reused never blocks the other', async () => {
+    const urls = ['https://firebasestorage.googleapis.com/v0/b/b/o/selfie.jpg', 'https://firebasestorage.googleapis.com/v0/b/b/o/lift.jpg'];
+    const upload = vi.fn(async () => urls[upload.mock.calls.length - 1]);
+    const addPhoto = vi.fn(async () => {});
+    // The first (the reused selfie) is what the server checks; it's saved and verified by GPS.
+    const fetchImpl = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ ok: true, saved: true, verified: true, awarded: 100, checkinId: 'c1' }) }));
+    outbox.registerOutboxHandler('checkin', oc.makeCheckinHandler({ fetchImpl, upload, addPhoto }));
+    await oc.queueOfflineCheckin({ uid: 'u1', landmark: { id: 'park-city-mountain-village', region: 'park-city', name: 'Mountain Village' }, fix: fixAt(5), photos: [new Blob(['selfie']), new Blob(['lift'])] });
+    await outbox.flushOutbox('u1');
+    expect(addPhoto.mock.calls.map((c) => c[2])).toEqual(urls);
+    // And when the server couldn't verify it from a reused photo, both are still saved.
+    addPhoto.mockClear();
+    upload.mockClear();
+    fetchImpl.mockImplementation(async () => ({ ok: true, status: 200, json: async () => ({ ok: true, saved: true, verified: false, reason: 'duplicate-photo', awarded: 0, checkinId: 'c2' }) }));
+    await oc.queueOfflineCheckin({ uid: 'u1', landmark: { id: 'park-city-mountain-village', region: 'park-city', name: 'Mountain Village' }, fix: fixAt(5), photos: [new Blob(['selfie']), new Blob(['lift'])] });
+    await outbox.flushOutbox('u1');
+    expect(addPhoto.mock.calls.map((c) => c[2])).toEqual(urls);
+  });
 });
 
 describe('it counts from where they were when they checked in (owner, 2026-11-24)', () => {
