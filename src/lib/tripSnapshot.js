@@ -7,8 +7,11 @@ import { useEffect, useMemo } from 'react';
 // So every change to the trip, while online, keeps a copy of each city's
 // stops here, and offline the Itinerary fills any stop it can't load from it
 // and says so: "Offline, showing your saved trip from 3:42 PM".
+// Kept per account (the key carries the uid), and cleared on sign-out and
+// account deletion (accountDeletion.js), so one account's notes never show
+// to another on a shared phone. Signed out, nothing is kept.
 
-const KEY = 'lh.tripSnapshot.v1';
+export const tripSnapshotKey = (uid) => (uid ? `lh.tripSnapshot.v1.${uid}` : null);
 
 const text = (v, n) => (typeof v === 'string' && v.trim() ? v.slice(0, n) : null);
 const num = (v) => (Number.isFinite(v) ? v : null);
@@ -29,24 +32,28 @@ export function snapshotStop(s, note = null) {
   };
 }
 
-export function readTripSnapshots() {
+export function readTripSnapshots(uid) {
+  const key = tripSnapshotKey(uid);
+  if (!key) return {};
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) || 'null');
+    const v = JSON.parse(localStorage.getItem(key) || 'null');
     return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   } catch {
     return {};
   }
 }
 
-export function readTripSnapshot(regionId) {
-  const s = regionId ? readTripSnapshots()[regionId] : null;
+export function readTripSnapshot(uid, regionId) {
+  const s = regionId ? readTripSnapshots(uid)[regionId] : null;
   return s && Array.isArray(s.stops) ? s : null;
 }
 
-function writeAll(all) {
+function writeAll(uid, all) {
+  const key = tripSnapshotKey(uid);
+  if (!key) return;
   try {
-    if (Object.keys(all).length) localStorage.setItem(KEY, JSON.stringify(all));
-    else localStorage.removeItem(KEY);
+    if (Object.keys(all).length) localStorage.setItem(key, JSON.stringify(all));
+    else localStorage.removeItem(key);
   } catch {
     /* storage full or blocked: the live trip still works */
   }
@@ -57,14 +64,14 @@ function writeAll(all) {
  * stop id), `stops` what loaded. A stop that didn't load this time keeps its
  * last known copy, so a pack that's slow to arrive never wipes it.
  */
-export function saveTripSnapshot(regionId, ids, stops, { nowMs = Date.now(), notes = null } = {}) {
-  if (!regionId) return;
-  const all = readTripSnapshots();
+export function saveTripSnapshot(uid, regionId, ids, stops, { nowMs = Date.now(), notes = null } = {}) {
+  if (!uid || !regionId) return;
+  const all = readTripSnapshots(uid);
   const order = (ids || []).map(String);
   if (!order.length) {
     if (regionId in all) {
       delete all[regionId];
-      writeAll(all);
+      writeAll(uid, all);
     }
     return;
   }
@@ -79,16 +86,17 @@ export function saveTripSnapshot(regionId, ids, stops, { nowMs = Date.now(), not
     })
     .filter(Boolean);
   all[regionId] = { at: nowMs, stops: kept };
-  writeAll(all);
+  writeAll(uid, all);
 }
 
 // Every city in the trip, from what the phone has now (TripContext calls it
 // on each change). resolve(regionId) gives that city's loaded stops.
-export function saveTripSnapshots(trip, resolve, { nowMs = Date.now() } = {}) {
+export function saveTripSnapshots(uid, trip, resolve, { nowMs = Date.now() } = {}) {
+  if (!uid) return;
   const regions = new Set([...Object.keys(trip?.byRegion || {}), ...Object.keys(trip?.placesByRegion || {})]);
-  for (const r of regions) saveTripSnapshot(r, tripOrder(trip, r), resolve(r), { nowMs });
+  for (const r of regions) saveTripSnapshot(uid, r, tripOrder(trip, r), resolve(r), { nowMs });
   // A city taken off the trip goes from the snapshot too.
-  const all = readTripSnapshots();
+  const all = readTripSnapshots(uid);
   let gone = false;
   for (const r of Object.keys(all)) {
     if (!regions.has(r)) {
@@ -96,7 +104,7 @@ export function saveTripSnapshots(trip, resolve, { nowMs = Date.now() } = {}) {
       gone = true;
     }
   }
-  if (gone) writeAll(all);
+  if (gone) writeAll(uid, all);
 }
 
 // Every stop id in a city's trip: catalog stops, then places Mapr found.
@@ -109,7 +117,7 @@ export function tripOrder(trip, regionId) {
 // The stops to show: the live ones, plus a saved copy of any that didn't
 // load (offline), each marked fromSnapshot. `used` is true when any came
 // from the copy, so the screen can say so.
-export function withSnapshot(regionId, ids, liveStops, snapshot = readTripSnapshot(regionId)) {
+export function withSnapshot(regionId, ids, liveStops, snapshot) {
   const have = new Set((liveStops || []).map((s) => String(s.id)));
   const saved = new Map((snapshot?.stops || []).map((s) => [s.id, s]));
   const filled = (ids || [])
@@ -137,20 +145,21 @@ export const offlineTripNote = (atMs, nowMs = Date.now()) =>
 /**
  * The Itinerary's view of one city. Online: keeps the copy fresh on every
  * change (the full stops, user-added places and their hours included).
- * Offline: fills what didn't load from the copy and gives the note to show.
+ * Offline: fills what didn't load from the copy and, only when a stop
+ * actually came from it, gives the note to show.
  */
-export function useTripSnapshot({ regionId, ids, stops, online, notes = null }) {
+export function useTripSnapshot({ uid, regionId, ids, stops, online, notes = null }) {
   const key = (ids || []).join('|');
   useEffect(() => {
-    if (!online || !regionId) return;
-    saveTripSnapshot(regionId, ids, stops, { notes });
+    if (!online || !regionId || !uid) return;
+    saveTripSnapshot(uid, regionId, ids, stops, { notes });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [online, regionId, key, stops]);
+  }, [online, uid, regionId, key, stops]);
   return useMemo(() => {
-    if (online || !regionId) return { stops, note: null };
-    const snap = readTripSnapshot(regionId);
-    const { stops: shown } = withSnapshot(regionId, ids, stops, snap);
-    return { stops: shown, note: snap ? offlineTripNote(snap.at) : null };
+    if (online || !regionId || !uid) return { stops, note: null };
+    const snap = readTripSnapshot(uid, regionId);
+    const { stops: shown, used } = withSnapshot(regionId, ids, stops, snap);
+    return { stops: shown, note: used ? offlineTripNote(snap.at) : null };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [online, regionId, key, stops]);
+  }, [online, uid, regionId, key, stops]);
 }

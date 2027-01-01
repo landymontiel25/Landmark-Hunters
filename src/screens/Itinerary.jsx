@@ -557,6 +557,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   const online = useOnlineStatus();
   const { getFavorite } = useFavorites();
   const { stops: selectedLandmarks, note: offlineTripNote } = useTripSnapshot({
+    uid: user?.uid,
     regionId: region?.id,
     ids: region ? tripOrder(trip, region.id) : [],
     stops: liveLandmarks,

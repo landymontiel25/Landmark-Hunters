@@ -1,8 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { migrateInterests, canonicalLandmarkId, canonicalRegionId, getRegion } from '../data/regions';
+import { migrateInterests, canonicalLandmarkId, canonicalRegionId } from '../data/regions';
 import { nearestRegionId } from './geo';
 import { TRIP_NAMES_VERSION, autoTripNameFor, migrateItineraryNames } from './tripNames';
-import { saveTripSnapshots } from './tripSnapshot';
 
 const STORAGE_KEY = 'landmarkhunters.trip.v1';
 
@@ -159,20 +158,6 @@ export function TripProvider({ children }) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(trip));
     } catch {
       /* private mode / storage full: the trip still works for this session */
-    }
-    // A readable copy of every city's stops for airplane mode
-    // (tripSnapshot.js). Only online: offline nothing new can load, and the
-    // copy keeps what was last known.
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-    try {
-      saveTripSnapshots(trip, (r) => {
-        const ids = new Set(trip.byRegion?.[r] || []);
-        const catalog = (getRegion(r)?.landmarks || []).filter((l) => ids.has(l.id));
-        const places = (trip.placesByRegion?.[r] || []).map((p) => ({ ...p, external: true }));
-        return [...catalog, ...places];
-      });
-    } catch {
-      /* the copy is a convenience: it never breaks the trip */
     }
   }, [trip]);
 

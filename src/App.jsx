@@ -7,6 +7,7 @@ import { AuthProvider } from './lib/AuthContext';
 import { MaprChatProvider } from './lib/MaprChatContext';
 import { CheckInProvider } from './lib/CheckInContext';
 import { TripProvider } from './lib/TripContext';
+import { useTripSnapshotSync } from './lib/tripSnapshotSync';
 import { GeoProvider } from './lib/GeoContext';
 import LiveLocationSharer from './components/LiveLocationSharer';
 import { RatingsProvider } from './lib/RatingsContext';
@@ -65,6 +66,13 @@ import { registerScreenWarmer, warmLazy } from './lib/screenWarm';
 // (Settings) changes.
 function PushNotificationsSync() {
   usePushNotificationsSync();
+  return null;
+}
+
+// Renders nothing -- keeps this account's saved trip copy fresh for
+// airplane mode (lib/tripSnapshotSync.js).
+function TripSnapshotSync() {
+  useTripSnapshotSync();
   return null;
 }
 
@@ -324,6 +332,7 @@ export default function App() {
           <MaprChatProvider>
           <HashRouter>
           <TripAccountGuard />
+          <TripSnapshotSync />
           <DocumentTitleSync />
           <AppleRouteSync />
           <ScrollToTopOnNavigate />

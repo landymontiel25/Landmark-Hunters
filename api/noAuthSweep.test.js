@@ -72,6 +72,8 @@ const ACCOUNT = [
   'regional-leaderboard',
   'reputation-board',
   'sign-out-everywhere',
+  // What Mapr learned reset (pre-launch, 2026-12-31): clears only the caller's own taste.
+  'taste-reset',
   'test-access',
   'tips',
 ];

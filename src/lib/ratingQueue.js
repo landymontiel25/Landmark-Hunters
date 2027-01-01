@@ -23,7 +23,8 @@ export const RATING_QUEUED_PHOTOS_MESSAGE =
 // second time instead of counting again (pre-launch, 2026-12-31).
 export const newSaveId = () => {
   const a = new Uint32Array(2);
-  (globalThis.crypto?.getRandomValues?.(a) ?? a.forEach((_, i) => (a[i] = Math.floor(Math.random() * 2 ** 32))));
+  if (globalThis.crypto?.getRandomValues) globalThis.crypto.getRandomValues(a);
+  else for (let i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 2 ** 32);
   return `${Date.now().toString(36)}${[...a].map((n) => n.toString(36)).join('')}`;
 };
 
