@@ -4,9 +4,9 @@
 // the same text sits next to the PDF as Park-City-Canyons-2026-Ski-Guide.txt.
 // Only what stays true is here (owner, 2026-12-31): the first edition's one-day
 // ski report (snow, weather, lift and trail counts, that day's statuses and run
-// picks) is gone, its report page is out of the PDF, and the day-specific
-// lines still printed on other pages are left out of this text (docs/guides.md
-// "Temporary content audit" lists them for a re-export).
+// picks) is gone, its report and Top 3 pages are out of the PDF, and the
+// day-specific lines still printed on other pages are left out of this text
+// (docs/guides.md "Temporary content audit" lists them for a re-export).
 export const PARK_CITY_GUIDE_EDITION = '2026 Winter Ski Edition'
 
 export const PARK_CITY_GUIDE_PDF = 'https://landmarkhunters.com/guides/Park-City-Canyons-2026-Ski-Guide.pdf'
@@ -26,11 +26,6 @@ Park City & Canyons Village
 The winter ski guide — Mountain Village and Canyons Village, two bases of one resort, with its lifts, runs for every level and the landmarks worth finding.
 
 --- Page 2 ---
-
-[One day's run picks, left out of this text. The runs themselves are on the pages below.]
-Canyons Village base. Photo: Leijurv, CC BY-SA, via Wikimedia Commons. Historic Main Street. Photo: Farragutful, CC BY-SA, via Wikimedia Commons.
-
---- Page 3 ---
 
 BEGINNER · GREEN
 Beginner: Your 5 Runs in Order
@@ -97,7 +92,7 @@ Next: You finish at the Mountain Village base. Your day is done.
 
 (Step numbers within GOING UP / GOING DOWN mark the tick boxes in the PDF, in the order printed.)
 
---- Page 4 ---
+--- Page 3 ---
 
 BEGINNER · GREEN
 Beginner: Map Your Runs
@@ -116,9 +111,9 @@ HOW TO READ THIS MAP
 Green run · Blue run · Black run · Lift · Route 1 → 5
 
 DIRECTIONS FOR EACH RUN — TICK EACH STEP AS YOU GO
-[repeats the steps above: the GOING UP and GOING DOWN steps for runs 1 to 5 on page 3, word for word]
+[repeats the steps above: the GOING UP and GOING DOWN steps for runs 1 to 5 on page 2, word for word]
 
---- Page 5 ---
+--- Page 4 ---
 
 INTERMEDIATE · BLUE
 Intermediate: Your 5 Runs in Order
@@ -178,7 +173,7 @@ GOING DOWN
 3. Follow it as it becomes Home Run all the way down to Mountain Village base
 Next: You finish at the Mountain Village base. Your day is done.
 
---- Page 6 ---
+--- Page 5 ---
 
 INTERMEDIATE · BLUE
 Intermediate: Map Your Runs
@@ -197,9 +192,9 @@ HOW TO READ THIS MAP
 Green run · Blue run · Black run · Lift · Route 1 → 5
 
 DIRECTIONS FOR EACH RUN — TICK EACH STEP AS YOU GO
-[repeats the steps above: the GOING UP and GOING DOWN steps for runs 1 to 5 on page 5, word for word]
+[repeats the steps above: the GOING UP and GOING DOWN steps for runs 1 to 5 on page 4, word for word]
 
---- Page 7 ---
+--- Page 6 ---
 
 ADVANCED · BLACK & DOUBLE BLACK
 Advanced: Your 5 Runs in Order
@@ -260,7 +255,7 @@ GOING DOWN
 3. Merge onto Home Run and ski all the way down to Mountain Village base
 Next: You finish at the Mountain Village base. Your day is done.
 
---- Page 8 ---
+--- Page 7 ---
 
 ADVANCED · BLACK & DOUBLE BLACK
 Advanced: Map Your Runs
@@ -279,9 +274,9 @@ HOW TO READ THIS MAP
 Green run · Blue run · Black run · Lift · Route 1 → 5
 
 DIRECTIONS FOR EACH RUN — TICK EACH STEP AS YOU GO
-[repeats the steps above: the GOING UP and GOING DOWN steps for runs 1 to 5 on page 7, word for word]
+[repeats the steps above: the GOING UP and GOING DOWN steps for runs 1 to 5 on page 6, word for word]
 
---- Page 9 ---
+--- Page 8 ---
 
 PARK CITY & CANYONS VILLAGE · LIFTS
 Lift & Gondola Field Guide
@@ -356,7 +351,7 @@ Hot Shot Carpet
 
 Lift types from OpenStreetMap lift data; gondola details from Park City Mountain, Unofficial Networks and Alpine Coasters.
 
---- Page 10 ---
+--- Page 9 ---
 
 PARK CITY & CANYONS VILLAGE
 Landmarks to Hunt
@@ -397,7 +392,7 @@ What it is: The mid-mountain lodge of the Canyons side, at the top of the Red Pi
 What to do: Eat, warm up, use restrooms, watch skiers from the deck. Non-skiers can ride a scenic gondola ticket.
 How to get there: Ride the Red Pine Gondola up from the Canyons Village base.
 
---- Page 11 ---
+--- Page 10 ---
 
 PARK CITY & CANYONS VILLAGE
 Landmarks to Hunt
@@ -406,6 +401,7 @@ Landmarks to Hunt
 What it is: The Canyons base: the Forum plaza, Grand Summit Hotel, shops, rentals and restaurants.
 What to do: Rent gear, eat, and start your ski day on the Canyons side.
 How to get there: Drive or take the free Park City bus. The Skyway gondola links the lower parking area to the Forum.
+Canyons Village base. Photo: Leijurv, CC BY-SA, via Wikimedia Commons.
 
 9. Utah Olympic Park · FREE GROUNDS · ACTIVITIES TICKETED
 What it is: The 2002 Olympic ski-jumping, bobsled, luge and skeleton venue, where athletes still train.

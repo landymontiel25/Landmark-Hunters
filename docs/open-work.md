@@ -8276,7 +8276,8 @@ Left for the owner and later PRs:
 Done in the repo: the ski and city guides' text for Mapr (`api/_lib/parkCityGuide.js`,
 `parkCityTownGuide.js` and their `.txt`) has no one-day report, one-week
 calendar or one-off event date; the ski guide PDF lost its Today's Ski Report
-page (page 2). The guard no longer blames a December 12 report: a lift status
+and Today's Top 3 pages (pages 2 and 3; the Canyons Village photo credit the
+Top 3 page printed is now drawn on the last page). The guard no longer blames a December 12 report: a lift status
 said as today's gets "I haven't checked that lift status today."
 `api/guideKnowledge.temporary.test.js` scans every guide text Mapr reads.
 The audit and the reasons are in `docs/guides.md` ("Temporary content audit").

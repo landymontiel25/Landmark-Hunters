@@ -2,7 +2,7 @@
 // text and a made-up PDF. No production access here.
 import { describe, it, expect } from 'vitest';
 import { PDFDocument } from 'pdf-lib';
-import { SCRUBS, scrubText, splitPages, joinPages, dropPdfPages, describeChanges } from './guides-scrub-temporary.mjs';
+import { SCRUBS, scrubText, splitPages, joinPages, dropPdfPages, drawCaption, describeChanges } from './guides-scrub-temporary.mjs';
 
 const WINTER = 'g_a37fd43d3b2fb43a6862bef8';
 const TOP8 = 'g_9695dab5e8edf062a5b48efd';
@@ -128,3 +128,17 @@ describe('dropPdfPages', () => {
     await expect(dropPdfPages(await doc.save(), [9])).rejects.toThrow(/None of those pages/);
   });
 });
+
+describe('drawCaption', () => {
+  it('writes the caption on the given page only', async () => {
+    const { extractText, getDocumentProxy } = await import('unpdf');
+    const doc = await PDFDocument.create();
+    doc.addPage([300, 300]);
+    doc.addPage([300, 300]);
+    const out = await drawCaption(await doc.save(), 2, 'Photo: Someone, CC BY-SA, via Wikimedia Commons.', { x: 10, y: 10 });
+    const { text } = await extractText(await getDocumentProxy(new Uint8Array(out)), { mergePages: false });
+    expect(text[0].trim()).toBe('');
+    expect(text[1]).toContain('Photo: Someone, CC BY-SA, via Wikimedia Commons.');
+  });
+});
+

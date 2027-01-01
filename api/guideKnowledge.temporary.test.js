@@ -83,3 +83,17 @@ describe('the dated report is gone from the ski and city guides', () => {
     }
   });
 });
+
+describe('the ski guide PDF', () => {
+  it("has no ski report or Top 3 page (10 pages), and keeps the Canyons Village photo credit", async () => {
+    const { readPdf } = await import('./_lib/guideDropper.js');
+    const pdf = await readPdf(readFileSync(new URL('../public/guides/Park-City-Canyons-2026-Ski-Guide.pdf', import.meta.url)));
+    expect(pdf.pageCount).toBe(10);
+    const all = pdf.pages.join('\n');
+    expect(all).not.toMatch(/Today's Ski Report|Top 3 Recommended Runs|L I F T S O P E N · 5 A M/);
+    // The credit the removed Top 3 page printed, now on the page that still shows the photo.
+    expect(pdf.pages[9]).toContain('Canyons Village base. Photo: Leijurv, CC BY-SA, via Wikimedia Commons.');
+    expect(pdf.pages[9]).toContain('8. Canyons Village base');
+  });
+});
+

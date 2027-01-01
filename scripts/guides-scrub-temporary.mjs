@@ -217,6 +217,18 @@ export async function dropPdfPages(bytes, dropPages) {
   return out.save();
 }
 
+// Writes a small caption line on a page (1-based), for a photo credit that
+// has to stay with its photo when the page that printed it is removed. Used
+// once for the static Ski Guide (docs/guides.md "Temporary content audit").
+export async function drawCaption(bytes, pageNo, text, { x, y, size = 6.5 } = {}) {
+  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+  const doc = await PDFDocument.load(bytes, { updateMetadata: false });
+  const page = doc.getPage(pageNo - 1);
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  page.drawText(text, { x, y, size, font, color: rgb(0.3, 0.29, 0.27) });
+  return doc.save();
+}
+
 export const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 // ---------------------------------------------------------- production --

@@ -251,8 +251,8 @@ forecast, Top 3 Recommended Runs, a weather line and NOT RUNNING TODAY.
 | Guide | Finding | Kind | Done |
 |---|---|---|---|
 | Ski Guide | Cover caption: 8 in. of new snow, 19 lifts and 64 trails open in the 5 AM report, Saturday, December 12, 2026 | temporary | out of Mapr's text; still in the PDF (re-export) |
-| Ski Guide | Page 2, Today's Ski Report: 19 / 41 LIFTS OPEN, 64 / 349 TRAILS OPEN, 8 in. new snow, 32 in. base, Before you go today, the lift status lists, WEATHER (high near 10F, Sunday's forecast), The area in 60 seconds ("not running yet", "this week") | temporary (the area blurb's evergreen lines are also in the City Guide) | page removed from the PDF (12 to 11 pages) and from Mapr's text |
-| Ski Guide | Page 3 (now 2), Today's Top 3 Recommended Runs: "Saturday, December 12, 2026", today's groomers' picks, "today's 8 in." | temporary | out of Mapr's text; the PDF page stays because it carries the only credit for the Canyons Village base photo (Leijurv, CC BY-SA) that page 12 reuses |
+| Ski Guide | Page 2, Today's Ski Report: 19 / 41 LIFTS OPEN, 64 / 349 TRAILS OPEN, 8 in. new snow, 32 in. base, Before you go today, the lift status lists, WEATHER (high near 10F, Sunday's forecast), The area in 60 seconds ("not running yet", "this week") | temporary (the area blurb's evergreen lines are also in the City Guide) | page removed from the PDF and from Mapr's text |
+| Ski Guide | Page 3 (now 2), Today's Top 3 Recommended Runs: "Saturday, December 12, 2026", today's groomers' picks, "today's 8 in." | temporary | page removed from the PDF (12 to 10 pages with page 2) and from Mapr's text. It printed the only credit for the Canyons Village base photo, which the last page reuses, so that credit ("Canyons Village base. Photo: Leijurv, CC BY-SA, via Wikimedia Commons.", word for word; the old page had no link) is now drawn under landmark 8 on the last page (`drawCaption` in the scrub script, Helvetica 6.5 pt, x 215, y 555, right of the photo). Its other photo (Historic Main Street, Farragutful) appeared only on that page and left with it |
 | Ski Guide | Run pages: "Open since Nov 25", "Opened Dec 5/7/8", "Groomers' pick today", "today's 8 inches of new snow", "8 in. fell in 24 hours" | temporary | out of Mapr's text; in the PDF (re-export) |
 | Ski Guide | Lift field guide: "LIFTS OPEN TODAY", "confirmed open today", tips with Dec 11, Nov 25, 10:24 AM today, "today's groomers' pick", "opens Dec 16" | temporary | out of Mapr's text; in the PDF (re-export) |
 | Ski Guide | Landmarks: Quicksilver "NOT RUNNING TODAY", Miners Camp "not confirmed open today", Mid-Mountain Lodge "OPENS DEC 16" | temporary | out of Mapr's text; in the PDF (re-export) |
@@ -296,16 +296,16 @@ text before any write, and lists any edit that matched nothing.
 No fake redaction: these lines stay printed until the owner exports the PDFs
 again without them. Page numbers are the current files'.
 
-`public/guides/Park-City-Canyons-2026-Ski-Guide.pdf` (11 pages now; the page
-footers still count 1, 3, 4, ... 12):
+`public/guides/Park-City-Canyons-2026-Ski-Guide.pdf` (10 pages now; the page
+footers still print the old numbers, 1 then 4 to 12, so the re-export should
+renumber them):
 - p1: "with today's open lifts"; the caption "Eight inches of new snow fell overnight, and 19 lifts and 64 trails were reported open in the 5 AM report on Saturday, December 12, 2026."
-- p2: the whole Today's Top 3 Recommended Runs page (header "SATURDAY, DECEMBER 12, 2026", "The three best open runs for each level today", "Today's groomers' pick", "today's 8 in. of new snow", "Fresh 8 in. in an open bowl"). Keep the photo credit line (Leijurv, Farragutful) somewhere in the new export: page 11 reuses the Canyons Village base photo.
-- p3: "It has today's groomers' pick for beginners"; "Groomers' pick today"; "Open since Nov 25"; "Opened Dec 7" (3 runs).
-- p5: "the best shot at today's 8 inches of new snow"; "Opened Dec 7" (5 runs); "Highest open pod on this side; 8 in. fell in 24 hours. Go before lunch."
-- p7: "Opened Dec 5", "Opened Dec 7" (3 runs), "Opened Dec 8"; "The best of today's 8 inches, get there before it's tracked."; "Trees hold new snow" (fine to keep as a tip).
-- p9: header "LIFTS OPEN TODAY"; "every lift confirmed open today"; tips "Reopened 9:09 AM Dec 11 after a delay", "Running since opening day (Nov 25)" (twice), "The hub of today's open terrain", "Mid-Mountain Lodge here opens Dec 16", "Opened Dec 11; none of today's 5-run plans need it", "Kokopelli is today's Canyons groomers' pick", "Opened 10:24 AM today after a delay"; "open dates from @PCMtnAlert".
-- p10: "Quicksilver Gondola · NOT RUNNING TODAY" and "Not running today: drive or take the free Park City bus"; Miners Camp "not confirmed open today"; Mid-Mountain Lodge "OPENS DEC 16" and "Opens Dec 16."
-- p11: "Sources checked Dec 12, 2026 ... (18/43 lifts, 62/349 trails at 10:55 AM MT) ... Park Record (Dec 11) ... no closure posted today".
+- p2: "It has today's groomers' pick for beginners"; "Groomers' pick today"; "Open since Nov 25"; "Opened Dec 7" (3 runs).
+- p4: "the best shot at today's 8 inches of new snow"; "Opened Dec 7" (5 runs); "Highest open pod on this side; 8 in. fell in 24 hours. Go before lunch."
+- p6: "Opened Dec 5", "Opened Dec 7" (3 runs), "Opened Dec 8"; "The best of today's 8 inches, get there before it's tracked."; "Trees hold new snow" (fine to keep as a tip).
+- p8: header "LIFTS OPEN TODAY"; "every lift confirmed open today"; tips "Reopened 9:09 AM Dec 11 after a delay", "Running since opening day (Nov 25)" (twice), "The hub of today's open terrain", "Mid-Mountain Lodge here opens Dec 16", "Opened Dec 11; none of today's 5-run plans need it", "Kokopelli is today's Canyons groomers' pick", "Opened 10:24 AM today after a delay"; "open dates from @PCMtnAlert".
+- p9: "Quicksilver Gondola · NOT RUNNING TODAY" and "Not running today: drive or take the free Park City bus"; Miners Camp "not confirmed open today"; Mid-Mountain Lodge "OPENS DEC 16" and "Opens Dec 16."
+- p10: "Sources checked Dec 12, 2026 ... (18/43 lifts, 62/349 trails at 10:55 AM MT) ... Park Record (Dec 11) ... no closure posted today". In the re-export, keep the Canyons Village base photo credit that is drawn on this page now. The Utah Olympic Park photo on this page has no credit anywhere in the PDF (that was already so before this change).
 
 `public/guides/Park-City-Winter-2026-27-City-Guide.pdf` (and the published
 Winter Edition, if it is the same file):
