@@ -59,7 +59,7 @@ describe('CityGuides under a trip', () => {
     // and nothing but the title and icon sits on the photo.
     for (const c of cards) expect(c.querySelector('.place-photo-credit')).toBeNull();
     const credits = [...container.querySelectorAll('.city-guide > .city-guide-credit')];
-    expect(credits.map((c) => c.textContent)).toEqual(['Photo: Saalebaer, CC0 1.0', 'Photo: Rudi Riet, CC BY-SA 2.0']);
+    expect(credits.map((c) => c.textContent)).toEqual(['Photo: Saalebaer, CC0 1.0, cropped', 'Photo: Rudi Riet, CC BY-SA 2.0, cropped']);
     const [author, license] = credits[0].querySelectorAll('a');
     expect(author.textContent).toBe('Saalebaer');
     expect(author.getAttribute('href')).toBe('https://commons.wikimedia.org/wiki/File:View_on_Main_Street_in_Park_City_Utah.JPG');

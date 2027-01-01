@@ -155,7 +155,12 @@ describe('GuidesHome', () => {
       'Photo: Times Square, by Suicasmo, CC BY-SA 4.0',
       'Photo: Eiffel Tower, by Tristan Nitot, CC BY-SA 3.0',
       'Photo: Big Ben, by Ввласенко, CC BY-SA 4.0',
+      'Cropped and combined, shared under CC BY-SA 4.0',
     ]);
+    const note = [...section.querySelectorAll('.city-guide-credit')].at(-1).querySelector('a');
+    expect(note.textContent).toBe('CC BY-SA 4.0');
+    expect(note.getAttribute('href')).toBe('https://creativecommons.org/licenses/by-sa/4.0/');
+    expect(note.closest('button')).toBeNull();
     await act(async () => btn.click());
     expect(h.download).toHaveBeenCalledWith(expect.objectContaining({ title: 'Most Photographed Landmarks', fileName: 'Most-Photographed-Landmarks.pdf', url: 'https://x/mp.pdf' }));
   });

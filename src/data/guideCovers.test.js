@@ -5,7 +5,7 @@
 // or title only for a guide published later.
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { GUIDE_COVERS, GUIDE_COVER_OVERRIDES, KNOWN_GUIDES, coverCredits, guideCoverFor, guideCoverKey } from './guideCovers';
+import { GUIDE_COVERS, GUIDE_COVER_OVERRIDES, KNOWN_GUIDES, coverChanges, coverCredits, guideCoverFor, guideCoverKey } from './guideCovers';
 import { allCityGuides } from './cityGuides';
 
 const known = (title) => KNOWN_GUIDES.find((g) => g.title === title);
@@ -173,6 +173,17 @@ describe('every picture', () => {
         expect(x.pageUrl, c.src).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
         expect(() => new URL(x.pageUrl)).not.toThrow();
       }
+    }
+  });
+
+  it('says what was changed: a photo is cropped; a collage is cropped and combined, shared under CC BY-SA 4.0', () => {
+    for (const c of all) {
+      const ch = coverChanges(c);
+      if (Array.isArray(c.credits)) {
+        expect(ch, c.src).toEqual({ changes: 'cropped and combined', shareAlike: { license: 'CC BY-SA 4.0', licenseUrl: LICENSES['CC BY-SA 4.0'] } });
+        // Every part allows an adaptation under CC BY-SA 4.0.
+        for (const x of c.credits) expect(x.license, c.src).toMatch(/^(CC0 1\.0|CC BY [234]\.0|CC BY-SA [234]\.0)$/);
+      } else expect(ch, c.src).toEqual({ changes: 'cropped' });
     }
   });
 

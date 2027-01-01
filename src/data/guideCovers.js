@@ -222,6 +222,14 @@ export const GUIDE_COVER_OVERRIDES = {
 // A cover's credits as a list (one for a photo, one per part of a collage).
 export const coverCredits = (cover) => (Array.isArray(cover?.credits) ? cover.credits : cover?.credit ? [cover.credit] : []);
 
+// What was changed from the original photos, as CC BY and BY-SA ask us to
+// say (owner, 2026-12-31). Every cover is cropped to 16:9; a collage is also
+// combined, and as an adaptation it is shared under CC BY-SA 4.0 (every part
+// is CC0, CC BY, or CC BY-SA 2.0 to 4.0, which allow that).
+//   { changes: 'cropped' | 'cropped and combined', shareAlike?: { license, licenseUrl } }
+export const COLLAGE_LICENSE = { license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/' };
+export const coverChanges = (cover) => (Array.isArray(cover?.credits) ? { changes: 'cropped and combined', shareAlike: COLLAGE_LICENSE } : { changes: 'cropped' });
+
 const slug = (t) =>
   String(t || '')
     .toLowerCase()

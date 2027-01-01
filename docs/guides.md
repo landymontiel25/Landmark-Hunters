@@ -107,8 +107,15 @@ Every photo is a Wikimedia Commons file whose license was read from its
 file page (the Commons API, `imageinfo` `extmetadata`) on 2026-12-31. Each
 cover is 1600 x 900 WebP under 250 KB in `public/guides/covers/`, cropped
 from a source at least 1600 px wide (a collage from its parts, built with
-sharp). A collage made from CC BY-SA photos is an adaptation, so it is
-shared under the same license, and each part keeps its own credit.
+sharp). CC BY and BY-SA ask that changes be indicated, so each credit says
+what was done (`coverChanges` in `guideCovers.js`): a single photo's line
+ends ", cropped" ("Photo: Michelle Maria, CC BY 3.0, cropped"), and under a
+collage's per-photo lines a last line reads "Cropped and combined, shared
+under CC BY-SA 4.0", the license linking to its terms. A collage is an
+adaptation, so it is shared under CC BY-SA 4.0; every part is CC0, CC BY or
+CC BY-SA 2.0 to 4.0, which all allow that. The line is the same 12 px
+caption as the credits, black (white in dark mode), with a 44 pt tap area on
+its link.
 
 | # | Guide | Card cover | Source (Commons file page) | Author | License |
 |---|---|---|---|---|---|
@@ -153,8 +160,8 @@ skiers, so "Skiathos" doesn't count), then "city guide".
 All four are CC0 1.0 files on Wikimedia Commons (license checked on each
 file page on 2026-12-30). Each card shows its credit as a visible caption
 line under the card, outside the button (`CommonsCredit`, not compact):
-"Photo: <author>, <license>", the author linking to the Commons file page
-and the license to its terms. Each link's tap area is 44 pt. Nothing but the
+"Photo: <author>, <license>, cropped", the author linking to the Commons
+file page and the license to its terms. Each link's tap area is 44 pt. Nothing but the
 title and the icon sits on the photo. To change a picture, replace the
 file and its entry in `guideCovers.js`.
 
