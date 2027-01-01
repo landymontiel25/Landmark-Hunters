@@ -1,9 +1,13 @@
 import { SignJWT, jwtVerify } from 'jose';
 
-// Phase 1 auth: one owner password (ADMIN_SECRET_TOKEN) exchanged for a
-// signed session (JWT_SECRET) kept in an httpOnly, Secure, SameSite=Strict
-// cookie, so page scripts can never read it. proxy.ts checks the cookie on
-// every dashboard page and API call.
+// Sign-in (security pass, 2026-12-31; was one shared password,
+// ADMIN_SECRET_TOKEN, until then): each person signs in with their own
+// Firebase account by email link (lib/identityToolkit.ts), the server
+// verifies the ID token (lib/firebaseIdToken.ts) and checks the allowlist
+// (lib/admins.ts), then trades it for a signed session (JWT_SECRET) naming
+// that account, kept in an httpOnly, Secure, SameSite=Strict cookie, so
+// page scripts can never read it. proxy.ts checks the cookie on every
+// dashboard page and API call. No shared password signs anyone in.
 
 export const SESSION_COOKIE = 'lh_admin_session';
 // 12 hours (anti-farming item 9, owner 2026-11-23; was 30 days): a stolen
@@ -11,16 +15,14 @@ export const SESSION_COOKIE = 'lh_admin_session';
 export const SESSION_HOURS = 12;
 const ISSUER = 'landmark-hunters-admin';
 
-export const MIN_PASSWORD_CHARS = 16;
 export const MIN_JWT_SECRET_CHARS = 32;
 
-// What is wrong with the login settings, or null when they can work. A short
-// password could never match (passwordMatches) and a short JWT_SECRET makes
-// signSession throw, so the login route reports these instead.
+// What is wrong with the sign-in settings, or null when they can work. A
+// short JWT_SECRET makes signSession throw, and without the Web API key no
+// sign-in link can be sent or used, so the login routes report these.
 export function authConfigProblem(env: Record<string, string | undefined> = process.env): string | null {
-  const missing = ['ADMIN_SECRET_TOKEN', 'JWT_SECRET'].filter((k) => !env[k]);
+  const missing = ['JWT_SECRET', 'FIREBASE_WEB_API_KEY'].filter((k) => !env[k]);
   if (missing.length) return `${missing.join(' and ')} must be set on the server.`;
-  if (env.ADMIN_SECRET_TOKEN!.length < MIN_PASSWORD_CHARS) return `ADMIN_SECRET_TOKEN must be at least ${MIN_PASSWORD_CHARS} characters.`;
   if (env.JWT_SECRET!.length < MIN_JWT_SECRET_CHARS) return `JWT_SECRET must be at least ${MIN_JWT_SECRET_CHARS} characters.`;
   return null;
 }
@@ -30,10 +32,15 @@ const key = (secret = process.env.JWT_SECRET) => {
   return new TextEncoder().encode(secret);
 };
 
-export async function signSession(secret?: string): Promise<string> {
-  return new SignJWT({ admin: true })
+export type SessionWho = { uid: string; email: string };
+
+// `who`: the account the verified ID token named. A session always names
+// one; verifySession refuses one that doesn't.
+export async function signSession(who: SessionWho, secret?: string): Promise<string> {
+  return new SignJWT({ admin: true, email: who.email })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuer(ISSUER)
+    .setSubject(who.uid)
     .setIssuedAt()
     .setExpirationTime(`${SESSION_HOURS}h`)
     .sign(key(secret));
@@ -43,24 +50,15 @@ export async function verifySession(token: string | undefined | null, secret?: s
   if (!token) return false;
   try {
     const { payload } = await jwtVerify(token, key(secret), { issuer: ISSUER, algorithms: ['HS256'] });
-    return payload.admin === true;
+    return payload.admin === true && typeof payload.sub === 'string' && !!payload.sub;
   } catch {
     return false;
   }
 }
 
-// Constant-time compare (no early exit on the first wrong character).
-export function passwordMatches(given: unknown, expected = process.env.ADMIN_SECRET_TOKEN): boolean {
-  if (typeof given !== 'string' || !expected || expected.length < MIN_PASSWORD_CHARS) return false;
-  const a = new TextEncoder().encode(given);
-  const b = new TextEncoder().encode(expected);
-  let diff = a.length ^ b.length;
-  for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a[i] ?? 0) ^ (b[i] ?? 0);
-  return diff === 0;
-}
-
-// Failed logins per IP (security pass 6). Only wrong passwords count; the
-// right one clears that IP's record. Two tiers:
+// Failed sign-ins per IP (security pass 6). Only failures count (a bad or
+// used link, a wrong code, an account not on the list) plus every link
+// request; a successful sign-in clears that IP's record. Two tiers:
 //   - LOGIN_SHORT_LIMIT failures within LOGIN_SHORT_WINDOW_MS: wait until
 //     the oldest of them is that old (5 in 15 minutes: wait 15 minutes).
 //   - LOGIN_LOCK_LIMIT failures within LOGIN_LOCK_WINDOW_MS: locked out for
@@ -83,7 +81,7 @@ const failures = new Map<string, FailedLogins>();
 
 export type LoginBlock = { reason: 'wait' | 'locked'; retryAfterMs: number };
 
-// Why this IP may not try a password now, or null when it may.
+// Why this IP may not try to sign in now, or null when it may.
 export function loginBlocked(ip: string, now = Date.now()): LoginBlock | null {
   const f = failures.get(ip);
   if (!f) return null;

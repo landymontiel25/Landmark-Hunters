@@ -1,15 +1,17 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { _loginRecordCount, _resetLoginLimits, cookieOptions, LOGIN_LOCK_LIMIT, LOGIN_MAX_IPS, LOGIN_SHORT_LIMIT, loginBlocked, passwordMatches, recordLoginFailure, recordLoginSuccess, SESSION_HOURS, signSession, verifySession } from '@/lib/auth';
+import { SignJWT } from 'jose';
+import { _loginRecordCount, _resetLoginLimits, authConfigProblem, cookieOptions, LOGIN_LOCK_LIMIT, LOGIN_MAX_IPS, LOGIN_SHORT_LIMIT, loginBlocked, recordLoginFailure, recordLoginSuccess, SESSION_HOURS, signSession, verifySession } from '@/lib/auth';
 
 const SECRET = 'x'.repeat(40);
+const WHO = { uid: 'owner-uid', email: 'owner@example.com' };
 
 describe('session tokens', () => {
   it('round-trips a signed session', async () => {
-    const t = await signSession(SECRET);
+    const t = await signSession(WHO, SECRET);
     expect(await verifySession(t, SECRET)).toBe(true);
   });
   it('rejects a token signed with another secret, tampered, or missing', async () => {
-    const t = await signSession(SECRET);
+    const t = await signSession(WHO, SECRET);
     expect(await verifySession(t, 'y'.repeat(40))).toBe(false);
     expect(await verifySession(t.slice(0, -2) + 'aa', SECRET)).toBe(false);
     expect(await verifySession(undefined, SECRET)).toBe(false);
@@ -18,27 +20,30 @@ describe('session tokens', () => {
   it('a session lasts 12 hours, cookie and token alike (anti-farming item 9)', async () => {
     expect(SESSION_HOURS).toBe(12);
     expect(cookieOptions().maxAge).toBe(12 * 3600);
-    const t = await signSession(SECRET);
+    const t = await signSession(WHO, SECRET);
     const p = JSON.parse(Buffer.from(t.split('.')[1], 'base64url').toString());
     expect(p.exp - p.iat).toBe(12 * 3600);
   });
   it('refuses to sign with a short or missing secret', async () => {
-    await expect(signSession('short')).rejects.toThrow(/JWT_SECRET/);
+    await expect(signSession(WHO, 'short')).rejects.toThrow(/JWT_SECRET/);
   });
 });
 
-describe('password check', () => {
-  const expected = 'a1b2c3d4e5f6a7b8c9d0';
-  it('matches only the exact password', () => {
-    expect(passwordMatches(expected, expected)).toBe(true);
-    expect(passwordMatches(expected + 'x', expected)).toBe(false);
-    expect(passwordMatches(expected.slice(0, -1), expected)).toBe(false);
-    expect(passwordMatches('', expected)).toBe(false);
-    expect(passwordMatches(42, expected)).toBe(false);
+describe('sessions name one signed-in account (no shared password)', () => {
+  it('the session carries the account from the verified ID token', async () => {
+    const t = await signSession(WHO, SECRET);
+    const p = JSON.parse(Buffer.from(t.split('.')[1], 'base64url').toString());
+    expect(p).toMatchObject({ admin: true, sub: 'owner-uid', email: 'owner@example.com' });
   });
-  it('never matches when the server password is unset or too short', () => {
-    expect(passwordMatches('', '')).toBe(false);
-    expect(passwordMatches('short', 'short')).toBe(false);
+  it('refuses an old-style session with no account in it', async () => {
+    const old = await new SignJWT({ admin: true }).setProtectedHeader({ alg: 'HS256' }).setIssuer('landmark-hunters-admin').setIssuedAt().setExpirationTime('12h').sign(new TextEncoder().encode(SECRET));
+    expect(await verifySession(old, SECRET)).toBe(false);
+  });
+  it('needs JWT_SECRET and the Web API key, never ADMIN_SECRET_TOKEN', () => {
+    expect(authConfigProblem({ JWT_SECRET: 'j'.repeat(40), FIREBASE_WEB_API_KEY: 'k' })).toBeNull();
+    expect(authConfigProblem({ JWT_SECRET: 'j'.repeat(40) })).toMatch(/FIREBASE_WEB_API_KEY/);
+    expect(authConfigProblem({ JWT_SECRET: 'short', FIREBASE_WEB_API_KEY: 'k' })).toMatch(/JWT_SECRET must be at least 32/);
+    expect(authConfigProblem({ ADMIN_SECRET_TOKEN: 'p'.repeat(32), FIREBASE_WEB_API_KEY: 'k' })).toMatch(/JWT_SECRET/);
   });
 });
 

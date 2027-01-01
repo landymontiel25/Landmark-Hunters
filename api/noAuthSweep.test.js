@@ -67,6 +67,8 @@ const ACCOUNT = [
   // to the app's Guides, but cost neither money nor points.
   'guide-publish',
   'guide-remove',
+  // The preflight before a phone code text (it only counts; Firebase sends).
+  'phone-send-check',
   'post-tip',
   'push-test',
   'regional-leaderboard',

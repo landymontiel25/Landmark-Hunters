@@ -3,6 +3,30 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## App Check inventory, phone code limits, dashboard sign-in by account (2026-12-31, owner steps open)
+
+- **What:** `docs/app-check.md` lists every API route's App Check gate and
+  switch; the 401 in enforce mode now says why (`reason`
+  `app-check-required` or `app-check-invalid`), and the `app_check` log
+  line carries route, outcome (missing / invalid / valid) and a platform
+  hint, never the token. The Mapr provider live check is gated too.
+  Phone code texts go through a server preflight first
+  (`POST /api/phone-send-check`, `docs/phone-sms.md`): per account, per
+  number (keyed hash) and per IP limits, premium and test numbers refused
+  on production. Phone verify at sign-up stays off. The admin dashboard
+  signs in by each person's own Firebase account (email link, ID token
+  verified on the server, allowlist or `dashboardAdmin` claim, optional
+  TOTP); the shared password is gone (`docs/admin-access.md`).
+- **Left to do (Landy):** App Check: the monitor-then-enforce steps in
+  `docs/app-check.md` (enforce is NOT on for `APP_CHECK_MODE` because of
+  this change). Phone: delete Firebase console test numbers, set the SMS
+  region policy, turn on SMS toll fraud protection, set `PHONE_HASH_KEY`
+  in Vercel (`docs/phone-sms.md`). Dashboard: set `FIREBASE_WEB_API_KEY`
+  in the dashboard's Vercel project, turn on Email link sign-in and add
+  the dashboard domain to Authorized domains, then delete
+  `ADMIN_SECRET_TOKEN`; optional TOTP and `DASHBOARD_REQUIRE_MFA=1`.
+  Until `FIREBASE_WEB_API_KEY` is set, the dashboard login answers 503.
+
 ## Guide cards with topic pictures, no "Download" word (2026-12-30, NOT verified on a phone)
 
 - **What:** each PDF guide under a trip and on the Guides home is now a

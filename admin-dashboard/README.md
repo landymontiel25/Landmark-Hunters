@@ -6,10 +6,21 @@ route any more.
 
 ## How it stays private
 
-- **Password → session cookie.** `/login` checks `ADMIN_SECRET_TOKEN`
-  (constant-time compare; per IP, 5 wrong passwords in 15 minutes means a 15-minute wait and 10 in an hour locks it for an hour) and sets a signed
-  session (`JWT_SECRET`) in an httpOnly, Secure, SameSite=Strict cookie that
-  page scripts can't read. `proxy.ts` guards every `/dashboard` page and API.
+- **Your own sign-in → session cookie.** `/login` takes your email and,
+  only for an address on the list, mails a one-time Firebase sign-in link
+  (the answer is the same for any address). The link opens `/login/finish`;
+  the server trades its code for a Firebase ID token, verifies it (Google's
+  keys, this project, signed in within 10 minutes;
+  `lib/firebaseIdToken.ts`), checks the verified email against the
+  allowlist or the `dashboardAdmin` claim (`lib/admins.ts`), and, with
+  `DASHBOARD_REQUIRE_MFA=1`, a second factor (an authenticator app code,
+  asked for on the same page). Then it sets a signed session naming that
+  account (`JWT_SECRET`) in an httpOnly, Secure, SameSite=Strict cookie that
+  page scripts can't read. Per IP, 5 failed tries or link requests in 15
+  minutes means a 15-minute wait and 10 in an hour locks it for an hour.
+  `proxy.ts` guards every `/dashboard` page and API. There is no shared
+  password: `ADMIN_SECRET_TOKEN` is no longer read (delete it in Vercel).
+  Who holds access: `docs/admin-access.md` in the app repo.
 - **Firestore stays locked.** The browser never talks to Firestore or holds
   a Firebase key. After login it asks `/api/firestore-read` (session
   required, fixed list of collections), and the server reads Firestore over
@@ -45,7 +56,10 @@ time, errors) shows on the Overview page and in the sidebar.
 1. **Vercel project.** vercel.com/new → import `landymontiel25/Landmark-Hunters`
    → **Root Directory: `admin-dashboard`** → Framework: Next.js → Deploy.
 2. **Environment variables** (Project Settings → Environment Variables, Production):
-   - `ADMIN_SECRET_TOKEN` = your login password (`openssl rand -hex 16`)
+   - `FIREBASE_WEB_API_KEY` = the app's public Firebase Web API key
+     (`VITE_FIREBASE_API_KEY`), so the server can send and use sign-in links
+   - Optional: `DASHBOARD_ADMIN_EMAILS` (more people, comma-separated),
+     `DASHBOARD_REQUIRE_MFA=1` (two-step verification on every sign-in)
    - `JWT_SECRET` = another random value, 32+ characters (`openssl rand -hex 32`)
    - `FIRESTORE_ADMIN_KEY` = the same service-account JSON as the app's
      `FIREBASE_SERVICE_ACCOUNT` (raw JSON or base64)
@@ -56,9 +70,12 @@ time, errors) shows on the Overview page and in the sidebar.
    - `DASHBOARD_URL` = this dashboard's address (adds a link to the Slack message)
 4. **Publish the Firestore rules** from `firestore.rules` (Firebase Console →
    Firestore → Rules, or `firebase deploy --only firestore:rules`).
-5. Redeploy both projects so they pick up the variables, open
-   `https://<dashboard>/login`, sign in, and press Tools → "Mapr: run now"
-   to fill every page.
+5. **Firebase console** (Authentication): Sign-in method → Email/Password →
+   turn on **Email link (passwordless sign-in)**; Settings → Authorized
+   domains → add the dashboard's domain (the link comes back there).
+6. Redeploy both projects so they pick up the variables, open
+   `https://<dashboard>/login`, ask for a link, open it in the same browser,
+   and press Tools → "Mapr: run now" to fill every page.
 
 If the dashboard shows "Can't connect to Firestore", the message names the
 cause: no key found (it lists the Firebase-related variable names the
@@ -78,8 +95,7 @@ npm test                     # unit + route + listener + load tests (vitest)
 npm run build && CHROMIUM_PATH=/opt/pw-browsers/chromium npm run e2e   # Playwright
 ```
 
-Phase 2 (not built): Firebase Auth sign-in instead of the shared password,
-custom date ranges, annotations on charts.
+Not built yet: custom date ranges, annotations on charts.
 
 ## Builds
 
