@@ -443,7 +443,7 @@ textarea {
 }
 
 /* iOS-style "remove" control -- shown in place of the route-num circle only
-   while sorted by "My order" (Itinerary, Group Trip's Your Route). Same
+   while sorted by "Custom order" (Itinerary, Group Trip's Your Route). Same
    32x32 footprint as .route-num so switching sorts doesn't reflow the row. */
 .remove-dash {
   width: 32px;

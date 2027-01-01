@@ -77,7 +77,7 @@ async function render({ start = null, coords = null } = {}) {
 }
 
 const $$ = (sel) => [...container.querySelectorAll(sel)];
-const editRows = () => $$('.trip-route-edit-list li').map((li) => li.querySelector('span').textContent);
+const editRows = () => $$('.trip-route-edit-list li').map((li) => li.querySelector('.trip-route-edit-go, span').textContent);
 const routeRows = () => $$('.trip-route-panel:not(.trip-route-edit) .trip-route-steps li').map((li) => li.querySelector('span').textContent);
 const pins = () => $$('.trip-stop-pin:not(.trip-stop-pin-off)').map((p) => p.textContent).sort((a, b) => a - b);
 const click = (text) => act(async () => $$('button').find((b) => b.textContent.trim() === text).click());

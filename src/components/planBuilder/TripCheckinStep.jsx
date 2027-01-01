@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { MaprLine } from '../NewUI';
 import CheckInButton from '../CheckInButton';
 import CloseButton from './CloseButton';
@@ -7,6 +7,7 @@ import LoadPiece from '../LoadPiece';
 import { useGeo } from '../../lib/GeoContext';
 import { useUnits, formatDistance } from '../../lib/UnitsContext';
 import { useCheckIn } from '../../lib/useCheckIn';
+import { CheckInContext } from '../../lib/CheckInContext';
 import { ALL_LANDMARKS, getLandmark } from '../../data/regions';
 import { placesNearby } from '../../lib/firstCheckIn';
 import { BLOCK_MESSAGES, checkinBlockReason, maxAccuracyFor, measureCheckin, radiusFor } from '../../lib/checkinRules';
@@ -334,6 +335,9 @@ export default function TripCheckinStep({
 }) {
   const { coords, error: geoError } = useGeo();
   const { units } = useUnits();
+  // Checked-in stops are green on the map (owner, 2027-01-01). Read softly:
+  // the lab's pretend check-in runs with no check-in provider.
+  const claimedMap = useContext(CheckInContext)?.claimedMap || null;
   const [win, setWin] = useState(initialWin);
   const [phase, setPhase] = useState(initialWin ? 'won' : 'go');
   // Each phase is its own screen for the fit-to-screen net.
@@ -501,10 +505,10 @@ export default function TripCheckinStep({
           check-in's own line. Elsewhere it changes, as before. */}
       <MaprLine>{target && !steady ? SAY.checkinHere(target.name) : first ? SAY.checkinHead(firstStop.name) : TRIP_SAY.head(firstStop.name)}</MaprLine>
       {steady ? (
-        <LoadPiece chunk={firstStopMapChunk} boxClass="oof-map oof-map-loading" steady stops={stops} origin={origin} path={route?.path || null} />
+        <LoadPiece chunk={firstStopMapChunk} boxClass="oof-map oof-map-loading" steady stops={stops} origin={origin} path={route?.path || null} claimedMap={claimedMap} />
       ) : (
         <Suspense fallback={<div className="oof-map oof-map-loading" aria-hidden="true" />}>
-          <OnboardingFirstStopMap stops={stops} origin={origin} path={route?.path || null} />
+          <OnboardingFirstStopMap stops={stops} origin={origin} path={route?.path || null} claimedMap={claimedMap} />
         </Suspense>
       )}
       <div className="oof-stop">

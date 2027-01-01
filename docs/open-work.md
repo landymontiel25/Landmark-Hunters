@@ -3,6 +3,47 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Itinerary map numbers, Edit route organize and go-to (2027-01-01, NOT verified on a phone)
+
+- **What:** every itinerary number pin (Map's View in Map / Edit route /
+  navigation / My Itinerary, the Itinerary's map, the planner's PlanMap and
+  its first check-in map, OnboardingFirstStopMap) is
+  the number only, blue (#0a84ff) until checked in and green (#30d158)
+  after (`tripLegs.js` `stopPinState`, CSS in `new-ui-live.css`). Lines are
+  one blue; `legColor`/`LEG_COLORS` are gone. The user dot is in its own
+  Leaflet pane at z 640 (`lib/userDot.js`), above the marker pane (600),
+  under tooltips/popups, non-interactive, used only while numbers show.
+- **Order:** the itinerary sort is exactly Optimized route / Custom order
+  (`ItinerarySort.jsx`, `routing.js orderStops`); old 'nearest'/'reviews'
+  read as optimized. Reviews stay in the planner (pick cards, Reviews
+  order) and on StopCards. In Edit route a stop put back goes to its
+  cheapest insertion point in Custom order (`cheapestInsertIndex`) or the
+  optimizer re-runs in Optimized route; Save writes the chosen sort.
+- **Go to a stop:** a row's name is a "Go to <name>" button: the panel
+  folds, the map flies to the pin and a callout offers View landmark. The
+  unsaved edit is parked in sessionStorage (`lib/routeEditDraft.js`, one
+  use, 30 min) rather than saved before leaving, so Cancel and Undo keep
+  their meaning. The Map's history entry is tagged with the draft's token;
+  only a Back (POP) to that entry restores it (folded on that stop). Any
+  other Map entry, directions or focus state clears it.
+- **Editor order:** opens in exactly the order the itinerary passed (its
+  list's numbers); re-optimizes only on Optimized route or a stop put back.
+  A stop dropped in this edit goes back to its old slot in Custom order.
+  Picking an organize mode counts as a change; Save writes the sort even
+  when the order is the same (order write skipped then).
+- **Same numbers everywhere:** Itinerary's and GroupTrip's Directions pass
+  every stop in the list's displayed order (checked-in ones too, green on
+  the Map); the line, leg distances, Google Maps links and Start run only
+  through the stops still to go (all of them once every stop is checked in). The parked edit
+  is saved and the history entry tagged only inside openFromMap's `onGo`,
+  i.e. when the landmark page really opens. An organize-only Save toasts
+  "Saved: Optimized route" / "Saved: Custom order". OnboardingFirstStopMap's
+  dot is in the userDot pane too.
+- **Ratings:** `lib/useStopRatingsPreload.js` batch-loads the stop cards'
+  Google lines on Itinerary and GroupTrip (one request, cards share it).
+- **Left to do:** light/dark screenshots on an iPhone; the Itinerary's map
+  still shows the dot only while navigating. On the plain Map (no trip
+  numbers) the dot stays in the marker pane with its "You are here" card.
 ## Drinks renamed Nightlife; restaurant-bars join it (2027-01-01, NOT verified on a phone)
 
 - **What:** the `local-life` chip reads Nightlife on the Landmarks and Map
@@ -7160,6 +7201,10 @@ city like the Abacos (picker, onboarding, America/Denver, map circle).
   batch-loaded when the itinerary opens (useStopReviewCounts.js), so the
   press reorders with no wait. Still open: a group trip with no GPS fix
   keeps its saved order for every sort, By reviews included.
+  Superseded 2027-01-01 (owner): exactly two, Optimized route (default,
+  nearest-neighbour + 2-opt from you or your entered start) and Custom
+  order; see the 2027-01-01 entry at the top. useStopReviewCounts.js is
+  deleted.
 - **Travel modes** (travelModes.js, TravelModePicker.jsx): which modes show
   is a rule of thumb (leg lengths, island stops), not real transit data. Bus
   is offered anywhere but island-only trips without checking a bus exists.

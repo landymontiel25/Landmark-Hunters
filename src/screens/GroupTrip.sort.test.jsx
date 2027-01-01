@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
 //
-// A group trip's sort with no GPS fix yet (owner, 2026-12-24): By reviews
-// still orders by Google's review counts (loaded when the trip opens), with
-// the saved order breaking ties; Nearest to me keeps the saved order.
+// A group trip's order with no GPS fix yet (owner, 2027-01-01): the same
+// two choices as a solo itinerary, Optimized route and Custom order. With
+// no fix there's nothing to optimize from, so Optimized route keeps the
+// saved order; Custom order is the saved order.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 import { createRoot } from 'react-dom/client';
-import { act } from 'react';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { act, useEffect } from 'react';
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 
 let container;
 let root;
@@ -21,8 +22,6 @@ afterEach(() => {
 });
 
 const IDS = ['st-thomas-of-villanova-church', 'the-villanova-grotto', 'corr-hall-arch'];
-// 120, 5400 and 980 Google reviews, in the saved order.
-const COUNTS = { 'st-thomas-of-villanova-church': 120, 'the-villanova-grotto': 5400, 'corr-hall-arch': 980 };
 const trip = {
   id: 'g1',
   ownerUid: 'me',
@@ -34,22 +33,22 @@ const trip = {
   places: [],
 };
 
-async function render() {
+const seenLoc = { current: null };
+function LocationProbe() {
+  const loc = useLocation();
+  useEffect(() => {
+    seenLoc.current = loc;
+  });
+  return null;
+}
+
+async function render({ coords = null } = {}) {
   vi.doMock('../lib/AuthContext', () => ({ useAuth: () => ({ user: { uid: 'me' }, loading: false }) }));
   vi.doMock('../lib/ToastContext', async (orig) => ({ ...(await orig()), useToast: () => ({ show: () => 0, dismiss: () => {} }) }));
-  vi.doMock('../lib/GeoContext', () => ({ useGeo: () => ({ coords: null }) }));
+  vi.doMock('../lib/GeoContext', () => ({ useGeo: () => ({ coords }) }));
   vi.doMock('../lib/RatingsContext', () => ({ useRatings: () => ({ ratings: {} }) }));
   vi.doMock('../lib/UnitsContext', () => ({ useUnits: () => ({ units: 'imperial' }), formatDistance: () => '' }));
   vi.doMock('../components/StopCard', () => ({ default: ({ stop }) => <div className="stub-stop">{stop.id}</div> }));
-  vi.doMock('../lib/landmarkRatings', async (orig) => ({
-    ...(await orig()),
-    loadLandmarkRatingsBatch: vi.fn(async (list) => ({
-      answers: Object.fromEntries(list.map((l) => [l.id, { google: { rating: 4.5, count: COUNTS[l.id] }, googleNoRating: false }])),
-      signedOut: false,
-      message: '',
-    })),
-    loadLandmarkRatings: vi.fn(() => new Promise(() => {})),
-  }));
   vi.doMock('../lib/groupTrips', async (orig) => ({
     ...(await orig()),
     subscribeGroupTrip: (id, onData) => {
@@ -72,6 +71,7 @@ async function render() {
           <MemoryRouter initialEntries={['/group/g1']}>
             <Routes>
               <Route path="/group/:tripId" element={<GroupTrip />} />
+              <Route path="/" element={<LocationProbe />} />
             </Routes>
           </MemoryRouter>
         </CheckInContext.Provider>
@@ -85,12 +85,32 @@ async function render() {
 const order = () => [...container.querySelectorAll('.route-step:not(.route-step-add) .stub-stop')].map((s) => s.textContent);
 const sortButton = (label) => [...container.querySelectorAll('.itin-sort-seg button')].find((b) => b.textContent === label);
 
-describe('GroupTrip sort with no GPS fix', () => {
-  it('Nearest to me keeps the saved order; By reviews orders most reviews first', async () => {
+describe('GroupTrip order with no GPS fix', () => {
+  it('offers only Optimized route and Custom order; both keep the saved order with no fix', async () => {
     await render();
-    expect(sortButton('Nearest to me').getAttribute('aria-pressed')).toBe('true');
+    const buttons = [...container.querySelectorAll('.itin-sort-seg button')].map((b) => b.textContent);
+    expect(buttons).toEqual(['Optimized route', 'Custom order']);
+    expect(sortButton('Optimized route').getAttribute('aria-pressed')).toBe('true');
     expect(order()).toEqual(IDS);
-    act(() => sortButton('By reviews').click());
-    expect(order()).toEqual(['the-villanova-grotto', 'corr-hall-arch', 'st-thomas-of-villanova-church']);
+    act(() => sortButton('Custom order').click());
+    expect(sortButton('Custom order').getAttribute('aria-pressed')).toBe('true');
+    expect(order()).toEqual(IDS);
   });
 });
+
+// Owner, 2027-01-01: Directions opens the Map's editor in the order the
+// list shows, so its numbers are the list's (on Optimized route too).
+describe('GroupTrip Directions', () => {
+  it("hands the Map the stops in the list's optimized order, not the saved one", async () => {
+    // Beside Corr Hall Arch, the last in the saved order.
+    await render({ coords: { lat: 40.03657, lng: -75.34126, accuracy: 10 } });
+    const shown = order();
+    expect(shown).not.toEqual(IDS);
+    expect(shown[0]).toBe('corr-hall-arch');
+    await act(async () => [...container.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Directions').click());
+    const tr = seenLoc.current.state?.tripRoute;
+    expect(tr.stops.map((st) => st.id)).toEqual(shown);
+    expect(tr.organize).toBe('optimized');
+  });
+});
+
