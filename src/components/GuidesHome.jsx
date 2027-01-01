@@ -3,6 +3,10 @@ import { PICKABLE_REGIONS, getRegion } from '../data/regions';
 import { foldGuideSearch as fold, guideCitySuggestions } from '../lib/guideCitySuggestions';
 import { GLOBAL_GUIDE_ID, GLOBAL_GUIDE_NAME, isGlobalGuideId } from '../data/cityGuides';
 import { useCityGuides } from '../lib/useCityGuides';
+import { useAuth } from '../lib/AuthContext';
+import { useFriends } from '../lib/FriendsContext';
+import { submitFeatureRequest } from '../lib/featureRequests';
+import { distanceMeters } from '../lib/geo';
 import CityGuides from './CityGuides';
 import './GuidesHome.css';
 
@@ -20,7 +24,100 @@ import './GuidesHome.css';
 // the city from a dropdown, and that city's guides show below it (the same
 // CityGuides download buttons a trip shows, so downloads, the share sheet
 // and the busy and error states are the trip's, not a copy). A city with no
-// guides yet says so in one line instead of showing dead buttons.
+// guides yet says so in one line instead of showing dead buttons, then
+// offers a next step (pre-launch sweep, 2026-12-31): the nearest city that
+// has guides, and (signed in) "Request a guide for <city>".
+
+// The city with guides closest to this one, by region center ('' if none).
+export function nearestCityWithGuides(cityId, guideCityIds) {
+  const from = getRegion(cityId)?.center;
+  if (!from) return '';
+  let best = '';
+  let bestM = Infinity;
+  for (const id of guideCityIds) {
+    const c = getRegion(id)?.center;
+    if (!c || id === cityId) continue;
+    const m = distanceMeters(from.lat, from.lng, c.lat, c.lng);
+    if (m < bestM) {
+      bestM = m;
+      best = id;
+    }
+  }
+  return best;
+}
+
+const requestedKey = (uid, cityId) => `lh.guideRequested.${uid}.${cityId}`;
+const wasRequested = (uid, cityId) => {
+  try {
+    return !!localStorage.getItem(requestedKey(uid, cityId));
+  } catch {
+    return false;
+  }
+};
+
+// "No guides for <city> yet" and what to do instead. A request goes in as a
+// feature request (feature_requests, the same queue and admin notice as
+// Request a Feature), once per city per account on this device.
+function NoCityGuides({ cityId, cityName, guideCityIds, onGoToCity }) {
+  const { user, isGuest } = useAuth();
+  const { myUsername } = useFriends();
+  const uid = user?.uid;
+  const canRequest = !!uid && !isGuest && !user?.isAnonymous;
+  const [sent, setSent] = useState(() => (canRequest ? wasRequested(uid, cityId) : false));
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(null);
+  const nearest = nearestCityWithGuides(cityId, guideCityIds);
+  const nearestName = nearest ? getRegion(nearest)?.name || '' : '';
+
+  const request = async () => {
+    if (busy || sent) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      await submitFeatureRequest({
+        userId: uid,
+        userName: myUsername || user?.displayName || 'Explorer',
+        title: `Guide for ${cityName}`.slice(0, 80),
+        description: `A PDF guide for ${cityName}.`,
+        reason: 'Asked from Guides.',
+      });
+      try {
+        localStorage.setItem(requestedKey(uid, cityId), String(Date.now()));
+      } catch {
+        /* private mode: it just offers the button again next time */
+      }
+      setSent(true);
+    } catch {
+      setErr("Couldn't send that. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="guides-home-none">
+      <p className="guides-home-empty">No guides for {cityName} yet</p>
+      {(nearestName || canRequest) && (
+        <div className="guides-home-next">
+          {nearestName && (
+            <button type="button" className="guides-home-next-btn" onClick={() => onGoToCity(nearest)}>
+              See guides for {nearestName}
+            </button>
+          )}
+          {canRequest && !sent && (
+            <button type="button" className="guides-home-next-btn" disabled={busy} aria-busy={busy || undefined} onClick={request}>
+              {busy ? 'Sending…' : `Request a guide for ${cityName}`}
+            </button>
+          )}
+        </div>
+      )}
+      <p className="guides-home-next-status" role="status">
+        {sent ? `Requested a guide for ${cityName}. We read every request.` : err || ''}
+      </p>
+    </div>
+  );
+}
+
 export default function GuidesHome({ className = '' }) {
   const { all } = useCityGuides();
   const [query, setQuery] = useState('');
@@ -134,7 +231,11 @@ export default function GuidesHome({ className = '' }) {
               </option>
             ))}
           </select>
-          {cityHasGuides ? <CityGuides key={cityId} regionId={cityId} /> : <p className="guides-home-empty">No guides for {cityName} yet</p>}
+          {cityHasGuides ? (
+            <CityGuides key={cityId} regionId={cityId} />
+          ) : (
+            <NoCityGuides key={cityId} cityId={cityId} cityName={cityName} guideCityIds={cityGuides.map((g) => g.regionId)} onGoToCity={goToCity} />
+          )}
         </>
       )}
     </section>
