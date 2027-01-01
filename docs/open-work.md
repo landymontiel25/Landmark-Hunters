@@ -33,7 +33,8 @@ the PR that finishes it.
   when the order is the same (order write skipped then).
 - **Same numbers everywhere:** Itinerary's and GroupTrip's Directions pass
   every stop in the list's displayed order (checked-in ones too, green on
-  the Map); Start navigates to the first stop still to go. The parked edit
+  the Map); the line, leg distances, Google Maps links and Start run only
+  through the stops still to go (all of them once every stop is checked in). The parked edit
   is saved and the history entry tagged only inside openFromMap's `onGo`,
   i.e. when the landmark page really opens. An organize-only Save toasts
   "Saved: Optimized route" / "Saved: Custom order". OnboardingFirstStopMap's

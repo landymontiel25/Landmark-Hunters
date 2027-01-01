@@ -136,7 +136,7 @@ export default function OnboardingFirstStopMap({ stops = [], origin = null, path
             own pane over the marker pane (lib/userDot.js); no taps. */}
         {here && (
           <Pane name={USER_DOT_PANE} style={{ zIndex: USER_DOT_PANE_Z }}>
-            <Marker position={here} icon={youIcon()} title="You are here" pane={USER_DOT_PANE} interactive={false} />
+            <Marker position={here} icon={youIcon()} title="You are here" pane={USER_DOT_PANE} interactive={false} keyboard={false} />
           </Pane>
         )}
       </MapContainer>

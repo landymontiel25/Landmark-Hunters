@@ -268,9 +268,11 @@ describe('Edit route organize and go to a stop', () => {
 // The parked edit comes back ONLY on Back from the landmark opened from the
 // callout; any other way onto the Map opens it fresh (review, 2027-01-01).
 describe('Edit route: the parked edit only comes back on Back', () => {
-  async function parkOnHistoric() {
+  // Each test parks on its own stop: the same page opened twice within
+  // REPEAT_MS is one tap (viewTransition.js), so it wouldn't open again.
+  async function parkOn(name = 'Historic Main Street') {
     await act(async () => $$('.trip-route-edit-list .drag-handle')[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })));
-    await click(container.querySelector('button[aria-label="Go to Historic Main Street"]'));
+    await click(container.querySelector(`button[aria-label="Go to ${name}"]`));
     await act(async () => new Promise((r) => requestAnimationFrame(r)));
     await click([...container.querySelector('.route-stop-callout').querySelectorAll('button')].find((b) => b.textContent === 'View landmark'));
     expect(container.querySelector('.stub-back')).not.toBeNull();
@@ -278,7 +280,7 @@ describe('Edit route: the parked edit only comes back on Back', () => {
 
   it('directions to the Map after it: navigation, not the editor, and the edit is gone', async () => {
     await render();
-    await parkOnHistoric();
+    await parkOn();
     await click(container.querySelector('.stub-directions'));
     await act(async () => new Promise((r) => setTimeout(r, 0)));
     expect(container.querySelector('.trip-route-edit')).toBeNull();
@@ -288,14 +290,14 @@ describe('Edit route: the parked edit only comes back on Back', () => {
 
   it('the Map tab, or another tab then the Map tab, opens the Map without the old edit', async () => {
     await render();
-    await parkOnHistoric();
+    await parkOn();
     await click(container.querySelector('.stub-map-tab'));
     expect(container.querySelector('.trip-route-edit')).toBeNull();
     expect(Object.keys(sessionStorage).filter((k) => k.startsWith('lh-route-edit-draft'))).toEqual([]);
     act(() => root.unmount());
     container.remove();
     await render();
-    await parkOnHistoric();
+    await parkOn('McPolin Farm');
     await click(container.querySelector('.stub-itinerary'));
     await click(container.querySelector('.stub-map-tab'));
     expect(container.querySelector('.trip-route-edit')).toBeNull();
@@ -332,6 +334,10 @@ describe('Edit route order', () => {
     // Nothing to reorder: only the choice is written, and the toast says which.
     expect(reorderLandmarks).not.toHaveBeenCalled();
     expect(toastShow.mock.calls.at(-1)[0]).toBe('Saved: Optimized route');
+    // Its Undo says what it put back.
+    await act(async () => toastShow.mock.calls.at(-1)[1].onAction());
+    expect(toastShow.mock.calls.at(-1)[0]).toBe('Back to Custom order.');
+    expect(JSON.parse(localStorage.getItem('lh.draft.v1.itin-sort.v2.park-city')).v).toBe(null);
   }, 30000);
 
   it('a stop dropped in this edit goes back to its own slot in Custom order', async () => {
@@ -348,14 +354,44 @@ describe('Edit route order', () => {
 // numbers, green; Start still heads for the first one still to go.
 describe('Edit route with checked-in stops', () => {
   it('keeps them numbered and green, and Start goes to the next stop still to go', async () => {
-    const { routeFor } = await render({ claimedMap: { 'mcpolin-farm': true } });
+    const { routeFor, lines } = await render({ claimedMap: { 'mcpolin-farm': true } });
     expect(editRows()).toEqual(['1. McPolin Farm', '2. Historic Main Street', '3. Riverhorse on Main']);
     expect(pinFor('McPolin Farm').className).toContain('stop-num-done');
     expect(pinFor('Historic Main Street').className).toContain('stop-num-todo');
     await click(button('Save'));
+    // The line, the legs and Google Maps run only through the stops still
+    // to go: you -> 2 -> 3, not through McPolin Farm.
+    expect(lineEnds(lines, 2)).toEqual([at(stops[1]), at(stops[2])]);
+    expect(lines.slice(-2).flat().map((p) => p.join(','))).not.toContain(at(stops[0]));
+    const rows = $$('.trip-route-panel:not(.trip-route-edit) .trip-route-steps li');
+    expect(rows.map((li) => li.querySelector('span').textContent)).toEqual(['1. McPolin Farm', '2. Historic Main Street', '3. Riverhorse on Main']);
+    expect(rows.map((li) => !!li.querySelector('.turn-step-dist'))).toEqual([false, true, true]);
+    const google = $$('a').filter((a) => /google\.com\/maps/.test(a.href));
+    expect(google.length).toBeGreaterThan(0);
+    for (const a of google) {
+      expect(decodeURIComponent(a.href)).not.toContain(`${stops[0].lat},${stops[0].lng}`);
+      expect(decodeURIComponent(a.href)).toContain(`${stops[2].lat},${stops[2].lng}`);
+    }
     await click($$('button').find((b) => b.textContent.trim() === '\u{25B6}\u{FE0F} Start'));
     expect(routeFor).toHaveBeenCalled();
     expect(routeFor.mock.calls[0][1]).toMatchObject({ name: 'Historic Main Street', n: 2 });
+  }, 30000);
+});
+
+describe('View landmark that does not navigate', () => {
+  it('a skipped tap (a repeat within the repeat window) parks nothing and tags nothing', async () => {
+    await render();
+    await click(container.querySelector('button[aria-label="Go to Historic Main Street"]'));
+    await act(async () => new Promise((r) => requestAnimationFrame(r)));
+    // The same page was just opened: navigateWithTransition drops this tap.
+    const { navigateWithTransition } = await import('../lib/viewTransition');
+    navigateWithTransition(() => {}, '/landmarks/park-city/historic-main-street-park-city');
+    await click([...container.querySelector('.route-stop-callout').querySelectorAll('button')].find((b) => b.textContent === 'View landmark'));
+    // Still on the Map's editor; no draft parked. (Parking and tagging the
+    // Map's history entry run together, only when the page really opens.)
+    expect(container.querySelector('.stub-back')).toBeNull();
+    expect(container.querySelector('.trip-route-edit')).not.toBeNull();
+    expect(Object.keys(sessionStorage).filter((k) => k.startsWith('lh-route-edit-draft'))).toEqual([]);
   }, 30000);
 });
 

@@ -772,6 +772,18 @@ export default function MapExplore({ experiments = false }) {
     return { origin: tripOrigin, stops: routeInOrder(tripOrigin, stops) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tripRoute, routeIds, tripStopById, hasTripOrigin]);
+  // The part of the route still to go (owner, 2027-01-01): stops you've
+  // checked in keep their pin (green) and number, but the line, the leg
+  // distances and the Google Maps links run only through the stops still to
+  // go, as Start does (all of them once every stop is checked in, as on the
+  // Itinerary). tripLegById: each to-go stop's leg and its index here.
+  const tripToGo = useMemo(() => {
+    if (!orderedTrip) return null;
+    const left = orderedTrip.stops.filter((st) => !claimedMap[st.id]);
+    const stops = left.length ? left : orderedTrip.stops;
+    return { origin: orderedTrip.origin, stops: routeInOrder(orderedTrip.origin, stops) };
+  }, [orderedTrip, claimedMap]);
+  const tripLegById = new Map((tripToGo?.stops || []).map((st, i) => [st.id, { st, i }]));
   // The route's one numbering (lib/orderedStops.js), the same as the
   // Itinerary's: every row (here and in the edit panel), pin and
   // nav stop reads its number from here. tripStopEntries[i] is
@@ -794,7 +806,7 @@ export default function MapExplore({ experiments = false }) {
   // the lines on the map and the leg lengths in the panel.
   const tripMode = tripRoute?.mode || null;
   const tripBoatLegs = useBoatLegs(
-    tripMode === 'boat' && orderedTrip ? orderedTrip.stops.map((st, i) => [i === 0 ? orderedTrip.origin : orderedTrip.stops[i - 1], st]) : []
+    tripMode === 'boat' && tripToGo ? tripToGo.stops.map((st, i) => [i === 0 ? tripToGo.origin : tripToGo.stops[i - 1], st]) : []
   );
   const editRoute = (fn) => {
     setRouteTouched(true);
@@ -939,7 +951,7 @@ export default function MapExplore({ experiments = false }) {
         organizeSaved.current = prevOrganize;
         setRouteOrganize(prevOrganize);
         routeSavedOnce.current = wasSaved;
-        toast.show(`Back to the order ${tripRoute.name} had before.`, { tone: 'info' });
+        toast.show(orderChanged ? `Back to the order ${tripRoute.name} had before.` : `Back to ${prevOrganize === 'optimized' ? 'Optimized route' : 'Custom order'}.`, { tone: 'info' });
       },
     });
   };
@@ -1961,8 +1973,8 @@ export default function MapExplore({ experiments = false }) {
                   ]}
                 />
               )}
-              {orderedTrip.stops.map((st, i) => {
-                const from = i === 0 ? orderedTrip.origin : orderedTrip.stops[i - 1];
+              {tripToGo.stops.map((st, i) => {
+                const from = i === 0 ? tripToGo.origin : tripToGo.stops[i - 1];
                 const boat = tripBoatLegs[i];
                 return from ? (
                   <Polyline
@@ -2296,20 +2308,24 @@ export default function MapExplore({ experiments = false }) {
                   </span>
                 </li>
               )}
-              {orderedTrip.stops.map((st, i) => (
-                <li key={st.id || i}>
-                  <span>
-                    <strong>{tripStopEntries[i].n}.</strong> {st.name}
-                  </span>
-                  {(i > 0 || orderedTrip.origin) && (
-                    <span className="turn-step-dist">
-                      {tripBoatLegs[i]
-                        ? `${formatDistance(tripBoatLegs[i].distanceMeters, units)} · ${tripBoatLegs[i].minutes} min by boat`
-                        : formatDistance(st.distanceFromPrevMeters, units)}
+              {orderedTrip.stops.map((st, i) => {
+                // A checked-in stop keeps its row and number, with no leg.
+                const leg = tripLegById.get(st.id);
+                return (
+                  <li key={st.id || i}>
+                    <span>
+                      <strong>{tripStopEntries[i].n}.</strong> {st.name}
                     </span>
-                  )}
-                </li>
-              ))}
+                    {leg && (leg.i > 0 || tripToGo.origin) && (
+                      <span className="turn-step-dist">
+                        {tripBoatLegs[leg.i]
+                          ? `${formatDistance(tripBoatLegs[leg.i].distanceMeters, units)} · ${tripBoatLegs[leg.i].minutes} min by boat`
+                          : formatDistance(leg.st.distanceFromPrevMeters, units)}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
             </ol>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
               <button type="button" className="btn btn-primary btn-sm" onClick={startTripRoute} disabled={!coords && !tripStartPt}>
@@ -2324,7 +2340,7 @@ export default function MapExplore({ experiments = false }) {
                 </p>
               )}
               {(tripMode ? travelMode(tripMode).google : 'driving') &&
-                googleMapsMultiStopLegs(orderedTrip.stops, orderedTrip.origin, tripMode ? travelMode(tripMode).google : 'driving').map((href, i, all) => (
+                googleMapsMultiStopLegs(tripToGo.stops, tripToGo.origin, tripMode ? travelMode(tripMode).google : 'driving').map((href, i, all) => (
                 <a key={href} className="btn btn-ghost btn-sm" href={href} target="_blank" rel="noreferrer">
                   {all.length > 1 ? `Google Maps, part ${i + 1} of ${all.length}` : 'All stops in Google Maps'}
                 </a>
