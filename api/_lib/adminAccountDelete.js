@@ -12,7 +12,9 @@ import { wipeAccountData } from './accountWipe.js';
 //   - `confirm` must be typed exactly as `target` (the email or uid), so
 //     a slip of the hand can't erase the wrong account.
 //   - `reason` is required (what the request was, for the audit).
-//   - The admin's own account (admin_pointer/current) is refused.
+//   - The admin's own account (admin_pointer/current) is refused. With no
+//     admin pointer (or one with no uid) nothing is deleted: the job can't
+//     tell the admin's account apart, and the audit would have no admin.
 //   - A wipe with errors leaves the sign-in, so the job can be run again
 //     (the same rule as api/account.js).
 // Every run that reaches the wipe writes an audit record to
@@ -52,13 +54,34 @@ export async function deleteAccountOnRequest(db, auth, { target, confirm, reason
   }
 
   const pointer = await db.collection('admin_pointer').doc('current').get();
-  const adminUid = pointer.exists && typeof pointer.data().uid === 'string' ? pointer.data().uid : null;
-  if (adminUid && user.uid === adminUid) return { status: 409, body: { error: "That's the admin's own account. Delete it from the app instead." } };
+  const adminUid = pointer.exists && typeof pointer.data()?.uid === 'string' && pointer.data().uid ? pointer.data().uid : null;
+  if (!adminUid) return { status: 409, body: { error: 'The admin pointer (admin_pointer/current) has no uid, so nothing was deleted. Open the app signed in as the admin once, then try again.' } };
+  if (user.uid === adminUid) return { status: 409, body: { error: "That's the admin's own account. Delete it from the app instead." } };
 
   // A guest (no sign-in method) never reached a leaderboard: its check-ins
   // are deleted, not scrubbed, as api/account.js does for a guest.
   const guest = !user.providerData?.length && !user.email;
-  const out = await wipe(db, user.uid, { bucket, deleteCheckins: guest });
+  const record = (fields) =>
+    db.collection(AUDIT_COLLECTION).add({
+      adminUid,
+      via: 'admin-dashboard',
+      targetUidHash: uidHash(user.uid),
+      lookedUpBy: t.includes('@') ? 'email' : 'uid',
+      guest,
+      reason: why,
+      ...fields,
+      at: new Date(now),
+    });
+  let out;
+  try {
+    out = await wipe(db, user.uid, { bucket, deleteCheckins: guest });
+  } catch (e) {
+    // The wipe stopped part way: the sign-in stays (run it again), and the
+    // audit still says it was tried.
+    console.error('[admin-delete] wipe threw', e?.message || e);
+    const audit = await record({ outcome: 'error', failedSteps: null });
+    return { status: 500, body: { ok: false, failed: null, authDeleted: false, auditId: audit.id, error: 'The wipe stopped with an error; the sign-in was kept. Run it again.' } };
+  }
   const failed = out.errors.length;
   let authDeleted = false;
   let authError = false;
@@ -75,17 +98,7 @@ export async function deleteAccountOnRequest(db, auth, { target, confirm, reason
   }
 
   const outcome = authDeleted ? 'deleted' : failed ? 'wipe-errors' : 'sign-in-not-deleted';
-  const audit = await db.collection(AUDIT_COLLECTION).add({
-    adminUid,
-    via: 'admin-dashboard',
-    targetUidHash: uidHash(user.uid),
-    lookedUpBy: t.includes('@') ? 'email' : 'uid',
-    guest,
-    reason: why,
-    outcome,
-    failedSteps: failed,
-    at: new Date(now),
-  });
+  const audit = await record({ outcome, failedSteps: failed });
 
   const summary = { failed, authDeleted, auditId: audit.id };
   if (authDeleted) return { status: 200, body: { ok: true, ...summary } };

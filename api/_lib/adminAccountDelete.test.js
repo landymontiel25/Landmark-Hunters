@@ -8,7 +8,8 @@ function fakeDb({ adminUid = 'admin1' } = {}) {
     added,
     collection: (name) => ({
       doc: (id) => ({
-        get: async () => (name === 'admin_pointer' && id === 'current' && adminUid ? { exists: true, data: () => ({ uid: adminUid }) } : { exists: false, data: () => undefined }),
+        // adminUid null: no pointer doc; '': a pointer doc with no uid.
+        get: async () => (name === 'admin_pointer' && id === 'current' && adminUid !== null ? { exists: true, data: () => (adminUid ? { uid: adminUid } : {}) } : { exists: false, data: () => undefined }),
       }),
       add: async (data) => {
         added.push({ name, data });
@@ -133,5 +134,35 @@ describe('deleteAccountOnRequest (admin job, account deletion by email request)'
     expect(out.status).toBe(409);
     expect(wipe).not.toHaveBeenCalled();
     expect(auth.deleteUser).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when admin_pointer/current is missing or has no uid', async () => {
+    for (const adminUid of [null, '']) {
+      const db = fakeDb({ adminUid });
+      const auth = fakeAuth();
+      const wipe = okWipe();
+      const out = await deleteAccountOnRequest(db, auth, { target: 'u42', confirm: 'u42', reason: 'request' }, { wipe });
+      expect(out.status).toBe(409);
+      expect(out.body.error).toMatch(/admin pointer/i);
+      expect(wipe).not.toHaveBeenCalled();
+      expect(auth.deleteUser).not.toHaveBeenCalled();
+      expect(db.added).toEqual([]);
+    }
+  });
+
+  it('writes an audit record with outcome error when the wipe throws, keeps the sign-in, answers 500', async () => {
+    const db = fakeDb();
+    const auth = fakeAuth();
+    const wipe = vi.fn(async () => {
+      throw new Error('firestore down for u42');
+    });
+    const out = await deleteAccountOnRequest(db, auth, { target: 'u42', confirm: 'u42', reason: 'request' }, { wipe });
+    expect(out.status).toBe(500);
+    expect(out.body).toMatchObject({ ok: false, authDeleted: false, auditId: 'audit1' });
+    expect(JSON.stringify(out.body)).not.toMatch(/u42|firestore down/);
+    expect(auth.deleteUser).not.toHaveBeenCalled();
+    expect(db.added).toHaveLength(1);
+    expect(db.added[0].name).toBe(AUDIT_COLLECTION);
+    expect(db.added[0].data).toMatchObject({ adminUid: 'admin1', targetUidHash: uidHash('u42'), outcome: 'error', reason: 'request' });
   });
 });

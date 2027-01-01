@@ -30,6 +30,11 @@ Firebase sign-in.
    - A failed-steps or sign-in message: nothing is lost by pressing it
      again; the sign-in is kept until the wipe finishes cleanly.
    - "That's the admin's own account": the tool won't delete the admin.
+   - "The admin pointer ... has no uid": nothing was deleted. Open the app
+     signed in as the admin once (that writes `admin_pointer/current`), then
+     try again.
+   - "The wipe stopped with an error": the sign-in was kept and the audit
+     says `outcome: 'error'`. Press it again.
 6. Reply that it's done, and remind them that deleting the account doesn't
    cancel an App Store subscription (iPhone Settings > your name >
    Subscriptions).
@@ -42,7 +47,8 @@ Firebase sign-in.
 - A wipe with an error keeps the sign-in, so the tool can be run again.
   The nightly job also wipes data left by accounts deleted any other way
   (`sweepDeletedAccounts`).
-- The admin's own account is refused.
+- The admin's own account is refused, and so is every request while
+  `admin_pointer/current` has no uid (it fails closed).
 - The dashboard shows only a summary (deleted or not, failed step count,
   audit id), never the account's data.
 
@@ -52,7 +58,7 @@ Each run that reaches the wipe adds a doc to `account_deletion_audit`
 (server only; no Firestore rule, so no client can read or write it):
 `adminUid` (from `admin_pointer/current`), `via: 'admin-dashboard'`,
 `targetUidHash` (a SHA-256 of the uid, never the uid or email), `lookedUpBy`
-(email or uid), `guest`, `reason`, `outcome` (`deleted`, `wipe-errors` or
-`sign-in-not-deleted`), `failedSteps` and `at`. To check whether an account
+(email or uid), `guest`, `reason`, `outcome` (`deleted`, `wipe-errors`,
+`sign-in-not-deleted` or `error`), `failedSteps` and `at`. To check whether an account
 was deleted, hash its uid the same way (`uidHash` in
 `api/_lib/adminAccountDelete.js`) and look for that value.
