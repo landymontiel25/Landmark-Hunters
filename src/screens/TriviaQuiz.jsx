@@ -459,6 +459,8 @@ function TriviaQuizScreen() {
     let pointsLine = null;
     let totalLine = null;
     if (guest) pointsLine = <p className="lq-points-line">Sign in to earn points</p>;
+    // A signed-in account whose email isn't verified plays for 0 (api/_lib/triviaGame.js).
+    else if (last?.noPoints === 'unverified') pointsLine = <p className="lq-points-line">Verify your email to earn points</p>;
     else if (last && typeof last.delta === 'number') {
       const delta = last.delta > 0 ? last.delta : 0;
       const zeroNote = typeof last.best === 'number' ? `No new points. Your best on this quiz is ${last.best}.` : 'No new points.';

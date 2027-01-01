@@ -177,6 +177,7 @@ registerScreenWarmer('landmarkDetail', () => warmLazy(LandmarkDetail, loadLandma
 const Itinerary = lazyScreen(() => import('./screens/Itinerary'));
 const Profile = lazyScreen(() => import('./screens/Profile'));
 const FullLeaderboard = lazyScreen(() => import('./screens/FullLeaderboard'));
+const LeaderboardRules = lazyScreen(() => import('./screens/LeaderboardRules'));
 const Legal = lazyScreen(() => import('./screens/Legal'));
 const GroupTrip = lazyScreen(() => import('./screens/GroupTrip'));
 const SharedItinerary = lazyScreen(() => import('./screens/SharedItinerary'));
@@ -224,6 +225,7 @@ function AppRoutes() {
           <Route path={EDIT_PROFILE_PATH} element={<EditProfile />} />
           <Route path="/leaderboard" element={<AppleSkin name="profile"><Profile /></AppleSkin>} />
           <Route path="/leaderboard/full" element={<FullLeaderboard />} />
+          <Route path="/leaderboard/rules" element={<LeaderboardRules />} />
           <Route path="/account" element={<AppleSkin name="profile"><Profile /></AppleSkin>} />
           <Route path="/legal" element={<Legal />} />
           <Route path="/group/:tripId" element={<GroupTrip />} />

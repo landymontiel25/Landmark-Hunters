@@ -1,4 +1,4 @@
-import { verifyIdToken, refuseGuest } from './verifyAuth.js';
+import { verifyIdToken, refuseGuest, paysPoints } from './verifyAuth.js';
 import { pointsAppCheckGate } from './appCheck.js';
 import { isRateLimited } from './rateLimit.js';
 import { adminDb } from './firebaseAdmin.js';
@@ -141,6 +141,7 @@ async function handler(req, res) {
     // starting it again clears lastCompletedDay but not this, so a day pays
     // at most once.
     const payoutRef = streakDayPayoutRef(db, account.uid, dayId);
+    const pays = paysPoints(account);
     const outcome = await db.runTransaction(async (t) => {
       const fresh = (await t.get(streakRef)).data() || streak;
       const paid = (await t.get(payoutRef)).exists;
@@ -166,6 +167,9 @@ async function handler(req, res) {
       const milestone = count > (fresh.best || 0) ? SOLO_MILESTONE_POINTS[count] || 0 : 0;
       t.update(streakRef, { count, best, lastCompletedDay: dayId, updatedAt: FieldValue.serverTimestamp() });
       t.create(payoutRef, streakDayPayoutDoc(account.uid, dayId, [account.uid], 'solo'));
+      // An account whose email nobody verified keeps its streak but earns
+      // nothing for the day (verifyAuth.js paysPoints; D6, 2026-12-31).
+      if (!pays) return { closed: true, count, best, milestone: 0, unpaid: true };
       // Paid in the same transaction as the close: a failed payout can no
       // longer leave the day closed with no points (a retry sees `already`).
       // Lifetime totals (getUserStats adds bonusPoints) as well as the
@@ -198,8 +202,9 @@ async function handler(req, res) {
       dayId,
       count: nextCount,
       best: nextBest,
-      pointsAwarded: SOLO_DAY_POINTS,
+      pointsAwarded: outcome.unpaid ? 0 : SOLO_DAY_POINTS,
       milestoneAwarded: milestone || null,
+      ...(outcome.unpaid ? { noPoints: 'unverified' } : {}),
     });
   } catch (e) {
     console.error('[closeSoloStreakDay]', e);

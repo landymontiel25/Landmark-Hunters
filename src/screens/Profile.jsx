@@ -794,6 +794,12 @@ export default function Profile() {
           </div>
         ))}
 
+        {/* How points are earned and checked (visitProof.js), for the radius state that ships. */}
+        <p style={{ marginTop: 16, marginBottom: 0 }}>
+          <button type="button" className="btn btn-ghost btn-tight" onClick={() => navigate('/leaderboard/rules')}>
+            Leaderboard rules and fair play
+          </button>
+        </p>
       </div>
       </>
     );

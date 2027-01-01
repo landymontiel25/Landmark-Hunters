@@ -106,8 +106,14 @@ describe('offline check-in: judged by the fix taken when they checked in', () =>
 
   it('names the points only when it paid', async () => {
     const { offlinePaidMessage } = await import('./offline-checkin.js');
-    expect(offlinePaidMessage('Tahiti Beach', 0)).toBe("Your offline check-in at Tahiti Beach synced and it's verified.");
-    expect(offlinePaidMessage('Tahiti Beach', 100)).toBe("Your offline check-in at Tahiti Beach synced and it's verified. +100 points.");
+    expect(offlinePaidMessage('Tahiti Beach', 0, true)).toBe("Your offline check-in at Tahiti Beach synced and it's verified.");
+    expect(offlinePaidMessage('Tahiti Beach', 100, true)).toBe("Your offline check-in at Tahiti Beach synced and it's verified. +100 points.");
+  });
+
+  it('D3: with the check-in radius off it never says "verified" (honor system)', async () => {
+    const { offlinePaidMessage } = await import('./offline-checkin.js');
+    expect(offlinePaidMessage('Tahiti Beach', 0, false)).toBe('Your offline check-in at Tahiti Beach synced.');
+    expect(offlinePaidMessage('Tahiti Beach', 100, false)).toBe('Your offline check-in at Tahiti Beach synced. +100 points.');
   });
 
   it('the notification is an inbox row plus a push, with the same words', async () => {
@@ -117,7 +123,7 @@ describe('offline check-in: judged by the fix taken when they checked in', () =>
     const push = vi.fn(async () => ({ sent: 1 }));
     await notifyOfflinePaid(db, 'u6', { name: 'Hope Town Inn & Marina', awarded: 100, landmarkId: place.id, region: 'abacos' }, { push });
     const row = db.docs.get('notifications/n1');
-    expect(row).toMatchObject({ uid: 'u6', type: 'offline_checkin_paid', read: false, message: "Your offline check-in at Hope Town Inn & Marina synced and it's verified. +100 points." });
+    expect(row).toMatchObject({ uid: 'u6', type: 'offline_checkin_paid', read: false, message: (await import('./offline-checkin.js')).offlinePaidMessage('Hope Town Inn & Marina', 100) });
     expect(push).toHaveBeenCalledWith('u6', expect.objectContaining({ title: 'Check-in synced', body: row.message }));
   });
 });

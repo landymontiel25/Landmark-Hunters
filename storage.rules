@@ -64,6 +64,17 @@ service firebase.storage {
         && request.resource.contentType == 'image/jpeg';
     }
 
+    // Per-account upload cap (D6, 2026-12-31; src/lib/uploadQuota.js): a
+    // counted photo uploads only when the app first named its path in
+    // upload_quota/{uid} (firestore.rules), whose window is a day long and
+    // holds at most 60 paths. One Firestore lookup per write; the 2-lookup
+    // limit is per request, and writes make no other lookup.
+    function reserved(path) {
+      let q = firestore.get(/databases/(default)/documents/upload_quota/$(request.auth.uid));
+      return request.time <= q.data.windowStart + duration.value(1, 'd')
+        && path in q.data.paths;
+    }
+
     // A tip's one optional photo (Phase 1), under the author's own folder,
     // JPEGs under 3 MB. api/post-tip.js only accepts a URL in the caller's
     // own folder. Create only, never overwritten or deleted by a client, so
@@ -77,7 +88,8 @@ service firebase.storage {
         // the emulator, so "no existing file" is spelled out.
         && resource == null
         && fileName.matches('[A-Za-z0-9_-]{1,80}[.]jpg')
-        && isImageUpload();
+        && isImageUpload()
+        && reserved('tip_photos/' + uid + '/' + fileName);
       allow update: if false;
       allow delete: if isAdmin();
     }
@@ -95,7 +107,7 @@ service firebase.storage {
       // get only: no list, so a signed-in user can not enumerate every
       // uploaded photo path (the app only ever opens a known download URL).
       allow get: if canSeePhotosOf(photoOwner(fileName));
-      allow create, update: if ownsFile(fileName) && isImageUpload();
+      allow create, update: if ownsFile(fileName) && isImageUpload() && reserved('review_photos/' + landmarkId + '/' + fileName);
       // Split from create/update: request.resource is null on a delete.
       allow delete: if ownsFile(fileName) || isAdmin();
     }
@@ -103,7 +115,7 @@ service firebase.storage {
       // get only: no list, so a signed-in user can not enumerate every
       // uploaded photo path (the app only ever opens a known download URL).
       allow get: if canSeePhotosOf(photoOwner(fileName));
-      allow create, update: if ownsFile(fileName) && isImageUpload();
+      allow create, update: if ownsFile(fileName) && isImageUpload() && reserved('checkin_photos/' + landmarkId + '/' + fileName);
       allow delete: if ownsFile(fileName) || isAdmin();
     }
     // A big "Export my data" file (api/account-export.js): written by the
@@ -142,7 +154,7 @@ service firebase.storage {
       // get only: no list, so a signed-in user can not enumerate every
       // uploaded photo path (the app only ever opens a known download URL).
       allow get: if request.auth != null;
-      allow create, update: if ownsFile(fileName) && isImageUpload();
+      allow create, update: if ownsFile(fileName) && isImageUpload() && reserved('landmark_photos/' + landmarkId + '/' + fileName);
       allow delete: if ownsFile(fileName) || isAdmin();
     }
   }

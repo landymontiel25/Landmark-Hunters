@@ -1,7 +1,7 @@
-import { verifyIdToken, refuseGuest } from './_lib/verifyAuth.js';
+import { verifyIdToken, refuseGuest, paysPoints } from './_lib/verifyAuth.js';
 import { pointsAppCheckGate } from './_lib/appCheck.js';
 import { isRateLimited } from './_lib/rateLimit.js';
-import { adminDb } from './_lib/firebaseAdmin.js';
+import { adminDb, adminAuth } from './_lib/firebaseAdmin.js';
 import { FieldValue } from 'firebase-admin/firestore';
 import { previousDayKey, isDayBefore, monthKeyOfDay, monthKey } from './_lib/streakDay.js';
 import { pinZone, serverDay, hasVerifiedCheckinOnDay, assignDeck } from './_lib/streakClock.js';
@@ -59,6 +59,16 @@ export function scoreGuesses(cardIds, guesser, partner) {
     if (VERDICTS.has(g) && VERDICTS.has(r) && g === r) right += 1;
   }
   return right;
+}
+
+// The members of a pair whose accounts may be paid (a Set of uids).
+export async function realMembers(account, memberIds, lookup = adminAuth) {
+  const out = new Set(paysPoints(account) && memberIds.includes(account.uid) ? [account.uid] : []);
+  const others = [...new Set(memberIds.filter((u) => typeof u === 'string' && u && u !== account.uid))];
+  if (!others.length) return out;
+  const recs = (await (await lookup()).getUsers(others.map((uid) => ({ uid })))).users || [];
+  for (const r of recs) if (paysPoints(r)) out.add(r.uid);
+  return out;
 }
 
 async function handler(req, res) {
@@ -204,6 +214,19 @@ async function handler(req, res) {
     // on the sorted members, so a legacy reversed duplicate doc (B_A next to
     // A_B) shares it. memberIds never change after create (firestore.rules).
     const payoutRef = streakDayPayoutRef(db, pairPayoutKey(streak.memberIds), dayId);
+    // Which members the day pays: real accounts only (verifyAuth.js
+    // paysPoints; D6, 2026-12-31). An unverified member keeps the streak
+    // and earns 0. The caller's own record came with the token; a partner's
+    // is looked up. If that lookup fails, nothing closes: try again later,
+    // rather than close the day and skip a real partner's points.
+    let payees;
+    try {
+      payees = await realMembers(account, streak.memberIds || []);
+    } catch (e) {
+      console.error('[close-streak-day] account lookup failed', e?.message || e);
+      res.status(503).json({ error: 'Could not close that day. Try again in a moment.' });
+      return;
+    }
     const outcome = await db.runTransaction(async (t) => {
       const fresh = (await t.get(streakRef)).data() || streak;
       const paid = (await t.get(payoutRef)).exists;
@@ -247,7 +270,7 @@ async function handler(req, res) {
       // Both members are paid in the same transaction as the close, so a
       // failed payout can't leave the day closed with no points.
       // Lifetime totals too (bonusPoints), like every other payout.
-      for (const uid of fresh.memberIds || []) {
+      for (const uid of (fresh.memberIds || []).filter((u) => payees.has(u))) {
         t.set(db.collection('users').doc(uid), { bonusPoints: FieldValue.increment(DUAL_DAY_POINTS + milestone) }, { merge: true });
         for (const [ref, data] of leaderboardPointWrites(db, uid, fresh.memberNames?.[uid], DUAL_DAY_POINTS + milestone, dayId)) {
           t.set(ref, data, { merge: true });

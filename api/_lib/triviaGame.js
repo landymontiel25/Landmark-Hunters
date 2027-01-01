@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { FieldValue } from 'firebase-admin/firestore';
-import { verifyIdToken } from './verifyAuth.js';
+import { verifyIdToken, paysPoints } from './verifyAuth.js';
 import { pointsAppCheckGate } from './appCheck.js';
 import { isRateLimited } from './rateLimit.js';
 import { adminDb } from './firebaseAdmin.js';
@@ -165,7 +165,7 @@ export async function startTriviaRound(db, uid, cityId, set) {
   return { roundId, set: Number(set), qids };
 }
 
-// opts.guest: an anonymous account (plays, earns no points).
+// opts.guest: an anonymous or unverified account (plays, earns no points).
 // opts.period: the board the standing is on (weekly | monthly | yearly).
 // The completing answer also keeps the standings base on the round,
 // round.standingsBase = { period, periodKey, pointsBefore, delta }:
@@ -301,7 +301,7 @@ async function answerHandler(req, res) {
       res.status(400).json({ error: 'standingsFor must be a round id.' });
       return;
     }
-    if (account.isAnonymous === true) {
+    if (!paysPoints(account)) {
       res.status(200).json({ ok: true, standings: null });
       return;
     }
@@ -326,9 +326,13 @@ async function answerHandler(req, res) {
   try {
     const db = adminDb();
     const guest = account.isAnonymous === true;
+    // A guest, or an account whose email nobody verified (a script can make
+    // those by the thousand), plays and secures the streak day but earns 0
+    // and has no standing (verifyAuth.js paysPoints; D6, 2026-12-31).
+    const unpaid = !paysPoints(account);
     const dayId = await userDayKey(db, account.uid);
     const period = standingsPeriod(req.body?.period);
-    const out = await answerTrivia(db, account.uid, { cityId, qid, choice, roundId }, dayId, { guest, period });
+    const out = await answerTrivia(db, account.uid, { cityId, qid, choice, roundId }, dayId, { guest: unpaid, period });
     if (out.error) {
       res.status(out.status).json({ error: out.error, reason: out.reason || null });
       return;
@@ -337,11 +341,11 @@ async function answerHandler(req, res) {
     // (quizStandings.js), on the body's period (else weekly). Not for a
     // guest (no board entry) and best effort: null when it can't be read.
     const extra = {};
-    if (out.result.complete && !guest) {
+    if (out.result.complete && !unpaid) {
       const base = out.standingsBase;
       extra.standings = await quizStandings(db, account.uid, base ? { period: base.period, periodKey: base.periodKey, pointsBefore: base.pointsBefore, delta: base.delta } : { delta: out.result.delta, dayId, period });
     }
-    res.status(200).json({ ok: true, guest, streakCounted: false, ...out.result, ...extra });
+    res.status(200).json({ ok: true, guest, ...(unpaid && !guest ? { noPoints: 'unverified' } : {}), streakCounted: false, ...out.result, ...extra });
   } catch (e) {
     console.error('[trivia-answer] failed', e);
     res.status(500).json({ error: "Couldn't check your answer. Try again." });

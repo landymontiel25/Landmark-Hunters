@@ -263,6 +263,30 @@ service cloud.firestore {
     match /presence_state/{uid} {
       allow read, write: if false;
     }
+    // Photo upload allowance (D6, 2026-12-31; src/lib/uploadQuota.js): the
+    // Storage paths this account reserved in a window that starts at the
+    // server's time and lasts a day, at most 60 (UPLOADS_PER_DAY).
+    // storage.rules lets a check-in, rating, tip or landmark photo upload
+    // only when its path is on the current list. Inside a window the list
+    // only grows; a new window starts (with request.time, never the phone's
+    // clock) only once the old one is a day old. Nobody deletes it but the
+    // server (account deletion).
+    match /upload_quota/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['windowStart', 'paths'])
+        && request.resource.data.paths is list
+        && request.resource.data.paths.size() >= 1
+        && request.resource.data.paths.size() <= 60
+        && request.resource.data.windowStart is timestamp
+        && ((request.resource.data.windowStart == request.time
+              && (resource == null || request.time > resource.data.windowStart + duration.value(1, 'd')))
+            || (resource != null
+              && request.resource.data.windowStart == resource.data.windowStart
+              && request.time <= resource.data.windowStart + duration.value(1, 'd')
+              && request.resource.data.paths.hasAll(resource.data.paths)));
+      allow delete: if false;
+    }
     match /onboarding_payouts/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       // Not as a guest, nor as an unverified email account: the +10 waits
@@ -440,7 +464,10 @@ service cloud.firestore {
     // also let it overwrite (erase) someone else's entry. Now: your own id
     // only, and points only ever go up, by at most one payout per write.
     match /leaderboard_entries/{entryId} {
-      allow read: if true;
+      // Signed-in readers only (D6, 2026-12-31): no product copy promises a
+      // public board, and signed out it let anyone scrape every name and
+      // score. A guest (signed in anonymously) still reads it.
+      allow read: if request.auth != null;
       // A guest is never on a board (owner, 2026-12-03).
       allow create: if request.auth != null
         && !isGuest()

@@ -3,6 +3,55 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Check-in honesty, fair play page, points for real accounts only, upload cap (2026-12-31, D3/D6/G2, NOT verified on a phone)
+
+- **Owner decision still owed: the check-in radius.** `CHECKIN_RADIUS_ON`
+  (`src/lib/maprConstants.js`) is still `false`. Both states are now
+  correct, so flipping it needs no copy change: every "verified" word
+  comes from `src/lib/visitProof.js` (`VISITS_PROVEN`). Off (ships today):
+  check-ins are on the honor system. Badges that said "Verified visit"
+  (ratings, reviews, tips, Feed, Found by people like you, check-in list,
+  check-in screen) say "Checked in"; Help, Terms ("Points and badges"),
+  Mapr's guide (APP_HELP), Mapr's ranking prompt, the nearby-find push,
+  offline sync messages and the planner list say there is no location
+  proof. On: the old words come back. A check-in's own label reads its
+  `presence.radiusOff` / `adminAnywhere`, so old honor-system check-ins keep
+  "Checked in" after a flip; ratings and tips only carry `verifiedVisit`,
+  so after a flip those made while it was off would show "Verified visit"
+  (a backfill would be needed; not done).
+- **Leaderboard rules and fair play:** `/leaderboard/rules`
+  (`src/screens/LeaderboardRules.jsx`), a button at the bottom of Profile's
+  Leaderboard and Full Leaderboard. Text from `fairPlaySections()` for
+  whichever state ships. Not checked in light and dark mode on a phone.
+- **Points for real accounts only (D6):** photo bonus, community photo
+  bonus, missions (answer and photo), landmark quiz and a place's own bonus
+  refuse an account that isn't real (verified email, phone, Google or
+  Apple) with 403 `code: 'unverified'` before any work
+  (`verifyAuth.js refuseUnverified`). City trivia and streak days play and
+  count but pay 0 (`paysPoints`); a dual streak pays only its real members
+  (partner looked up with `adminAuth`; a failed lookup answers 503 and
+  closes nothing). Check-ins and itinerary bonuses keep their hold and
+  release. Not held, so points refused while unverified never come back.
+  Email verification has been off since 2026-12-09, so most email
+  sign-ups now earn only held check-in and itinerary points until they
+  verify: owner to confirm that's wanted.
+- **Leaderboard read needs a sign-in:** `firestore.rules`
+  `leaderboard_entries` read was `if true`; now `request.auth != null`
+  (guests still read). Nothing in the app, Help, Terms or docs promised a
+  public board. Full Leaderboard signed out shows "Sign in to see the
+  leaderboard." Owner to confirm (no web plan site copy found in this repo).
+- **Upload cap:** 60 photo uploads per account per rolling day
+  (`src/lib/uploadQuota.js`, `upload_quota/{uid}` in `firestore.rules`,
+  `reserved()` in `storage.rules`; avatars and guide PDFs not counted).
+  The window starts at the server's time. **Installed builds from before
+  this PR can't upload check-in, rating, tip or landmark photos** (they
+  don't reserve a path); ship a new iOS build with it. Rules tests in
+  `scripts/rules-test.mjs`.
+- **Orphan photo cleanup:** `scripts/cleanup-orphan-photos.mjs`, a dry run
+  unless `--apply`; keeps any file whose path appears in any top-level doc
+  and anything under 7 days old. Not a cron on purpose. Never run here
+  (needs the service account; production).
+
 ## Guide cards with topic pictures, no "Download" word (2026-12-30, NOT verified on a phone)
 
 - **What:** each PDF guide under a trip and on the Guides home is now a
@@ -571,7 +620,9 @@ the PR that finishes it.
   Storage), and app changes to read the thumbnail URL. Buys: most of the
   photo download bandwidth, the biggest Storage bill line once people
   browse other people's photos.
-- **Owner decision: per-user upload count.** Rules can't count objects.
+- **Per-user upload count: built 2026-12-31 (D6)** as the Firestore
+  counter below (60 a day; see the top entry). The original note:
+  Rules can't count objects.
   Today a rating holds 3 photos and a check-in 9 (Firestore doc caps), but
   a caller can upload files and never attach them. A count needs either a
   Firestore counter doc the rules read on each upload (one more read per
@@ -666,9 +717,9 @@ the PR that finishes it.
   email: its held points now wait for verification too. Held check-ins
   and the first itinerary bonus don't expire (only item 19's itinerary
   bonuses do, after 7 days).
-- **Left open:** photo bonus, mission and other point routes
-  (photo-bonus, mission-answer, landmark-bonus, trivia, streak) still pay
-  unverified accounts; the audit named them, this PR didn't change them.
+- **Done 2026-12-31 (D6):** photo bonus, mission and the other point
+  routes no longer pay unverified accounts (see "Check-in honesty, fair
+  play page..." at the top).
   The rules suite (`npm run test:rules`) needs Java and runs in CI.
 ## AI and Google spend caps (2026-12-18, security pass, NOT verified live)
 

@@ -121,3 +121,18 @@ export function refuseGuest(account, res) {
   res.status(403).json(GUEST_REFUSED);
   return true;
 }
+
+// Real accounts only, on every point route (D6, 2026-12-31). A scripted
+// account (any made-up email, never verified) earns nothing: no photo,
+// community photo, mission, quiz or place bonus (refuseUnverified sends a
+// 403 before any work), and trivia and streak days play and count but pay
+// 0 (paysPoints). Check-ins and itinerary bonuses keep their own hold
+// (holdReasonFor), paid once the email is verified. Real: a verified email,
+// a phone number, or a Google or Apple sign-in (realAccountFromLookup).
+export const paysPoints = (account) => !!account && account.isAnonymous !== true && account.realAccount === true;
+export const UNVERIFIED_REFUSED = { error: 'Verify your email to earn points.', code: 'unverified' };
+export function refuseUnverified(account, res) {
+  if (paysPoints(account)) return false;
+  res.status(403).json(UNVERIFIED_REFUSED);
+  return true;
+}
