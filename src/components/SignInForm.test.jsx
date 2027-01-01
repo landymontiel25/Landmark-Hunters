@@ -278,6 +278,9 @@ describe('SignInForm Sign in with Apple', () => {
     await renderWith({ native, props: { initialMode } });
     expect(container.querySelector('.apple-signin-btn')).toBeNull();
     expect(container.textContent).not.toContain('Apple');
+    // Google: the web has it, the iPhone app never does with the switch off.
+    if (native) expect(buttonWith('with Google')).toBeUndefined();
+    else expect(buttonWith('with Google')).toBeDefined();
     expect(container.innerHTML).toMatchSnapshot();
   });
 

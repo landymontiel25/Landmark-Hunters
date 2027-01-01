@@ -132,6 +132,22 @@
   animation: ach-rise 240ms var(--ach-ease-out) 320ms both;
 }
 
+/* A check-in's "Download the App" under Done (owner, 2026-12-31, A15):
+   a text link, not a third pill, in the text color (gold stays on Share),
+   44 pt tall to tap. */
+.ach-download {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: var(--oof-text, #0a0a0a);
+  font-size: 15px;
+  line-height: 1.333;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .ach-status {
   min-height: 20px;
   margin: 8px 0 0;
