@@ -451,6 +451,8 @@ describe('Landmarks tab', () => {
       const [checkin, quiz] = col.children;
       expect(checkin.textContent).toBe('Check in');
       expect(checkin.classList.contains('checkin-btn')).toBe(true);
+      expect(checkin.classList.contains('checkin-again')).toBe(false);
+      expect(card.querySelector('.lm-checked-in')).toBeNull();
       expect(quiz.textContent).toBe('Take quiz');
       expect(quiz.getAttribute('aria-label')).toBe('Take quiz for Wynwood Walls');
       expect(quiz.getAttribute('aria-haspopup')).toBe('dialog');
@@ -544,6 +546,14 @@ describe('Landmarks tab', () => {
       const btn = card.querySelector('.lr-gold-col .checkin-btn');
       expect(btn.textContent).toBe('Check in again');
       expect(btn.disabled).toBe(false);
+      // Solid done green (owner, 2027-01-01): the .checkin-again look.
+      expect(btn.classList.contains('checkin-again')).toBe(true);
+      // "Checked in" is a real pill by where it is, read aloud; the card
+      // keeps its look (only the "visited" hook, no green of its own).
+      const pill = card.querySelector('.lr-meta .lm-checked-in');
+      expect(pill.textContent).toBe('Checked in');
+      expect(pill.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
+      expect(el.querySelectorAll('.landmark-row')[1].querySelector('.lm-checked-in')).toBeNull();
       const rest = card.querySelector('.lr-rate-row .lr-rate-rest');
       expect(btn.closest('.lr-gold-col').nextElementSibling).toBe(rest);
       expect(rest.firstElementChild.classList.contains('quick-rate-btn')).toBe(true);
