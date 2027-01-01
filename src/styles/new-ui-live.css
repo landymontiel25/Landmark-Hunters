@@ -578,6 +578,21 @@ html[data-theme] body[data-apple='landmarks'] .aps-live .lm-card .lr-actions .bt
   box-shadow: none;
   color: var(--nl-done-on);
 }
+/* Every button in the "..." line keeps its words whole on one line
+   ("Check In Again" was cut to "Check In Agai..." at 375pt, live test
+   2027-01-01): each sizes to its words (never shrinks below them) and
+   shares what is left; when the three don't fit (320pt), the line wraps
+   and the last one takes a line of its own. Beats the fixed 0.7 / 1.3 /
+   1.5 shares in apple-live.css. */
+html body[data-apple='landmarks'] .aps-live .lm-card .lr-actions {
+  flex-wrap: wrap;
+}
+html body[data-apple='landmarks'] .aps-live .lm-card .lr-actions > :nth-child(n) {
+  flex: 1 0 auto;
+  min-width: auto;
+  padding: 0 10px;
+  white-space: nowrap;
+}
 
 /* "Plan your visit": one gold button floating over the tab bar */
 html body[data-apple='landmarks'] .aps-live .fixed-action-bar {
@@ -3452,10 +3467,10 @@ html body[data-apple='profile'] .pf-stat3-btn:active {
 }
 /* Its fifth step checks in for real: while it's open (body.itin-building,
    set by Itinerary.jsx) the check-in's own screens (the post sheet, the
-   love-reason ask, the points blast) and the toasts show above it. */
+   love-reason ask, the points blast) show above it. The toasts already
+   sit above it everywhere (theme.css .toast-stack, 10060). */
 body.itin-building .modal-backdrop,
-body.itin-building .checkin-blast,
-body.itin-building .toast-stack {
+body.itin-building .checkin-blast {
   z-index: 4200;
 }
 

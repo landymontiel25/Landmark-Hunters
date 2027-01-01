@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { WRITE_QUEUED_EVENT, WRITE_REJECTED_EVENT, QUEUED_MESSAGE, REJECTED_MESSAGE } from './offlineWrite';
 import { OUTBOX_NOTICE_EVENT } from './outbox';
+import { navigateClear } from './closeCheckInOverlays';
 
 // Small, bottom-of-screen messages for things that happened off-screen --
 // mostly "that didn't save, we put it back" after an optimistic update had
@@ -74,11 +75,13 @@ export function ToastProvider({ children }) {
   useEffect(() => {
     const queued = () => show(QUEUED_MESSAGE, { tone: 'info' });
     const rejected = () => show(REJECTED_MESSAGE, { durationMs: 10000 });
-    // What the phone's outbox finished or gave up on (outbox.js).
+    // What the phone's outbox finished or gave up on (outbox.js). Its
+    // button closes the check-in sheet and celebrations first, so the
+    // screen it opens (Settings, the place's page) isn't left covered.
     const outbox = (e) => {
       const d = e?.detail;
       if (!d?.message) return;
-      const go = d.href ? () => (window.location.hash = d.href.replace(/^#/, '')) : null;
+      const go = d.href ? () => navigateClear(d.href) : null;
       show(d.message, { tone: d.tone || 'info', durationMs: go ? 12000 : 8000, ...(d.key ? { key: d.key } : {}), ...(go ? { actionLabel: d.actionLabel || 'Open', onAction: go } : {}) });
     };
     window.addEventListener(WRITE_QUEUED_EVENT, queued);

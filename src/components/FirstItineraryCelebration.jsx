@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MaprLine } from './NewUI';
 import { prefersReducedMotion } from '../lib/fluidSpring';
+import { useCloseOnNavigate } from '../lib/closeCheckInOverlays';
 import { springEasing, supportsLinearEasing } from '../lib/spring';
 import { shareLink } from '../lib/share';
 import { referralLink } from '../lib/referrals';
@@ -58,6 +59,8 @@ export const BUTTONS_SHOWN_MS = 400;
 
 export default function FirstItineraryCelebration({ guest = false, verifyEmail = false, username = null, city = null, lab = false, onDone, note = () => {}, reduceMotion }) {
   const calm = reduceMotion ?? prefersReducedMotion();
+  // A toast's button going to another screen closes it (closeCheckInOverlays.js).
+  useCloseOnNavigate(onDone);
   const [skipped, setSkipped] = useState(false);
   const [shared, setShared] = useState(false);
   const [copied, setCopied] = useState(false);

@@ -9,6 +9,7 @@ import { useMyPoints } from '../lib/useMyPoints';
 import LandmarkThumb from './LandmarkThumb';
 import QuizPointsCircle from './QuizPointsCircle';
 import QuizStandings from './QuizStandings';
+import { useCloseOnNavigate } from '../lib/closeCheckInOverlays';
 import './LandmarkQuiz.css';
 
 // The place's catalog photo over each question (owner, 2026-12-24): the same
@@ -135,6 +136,8 @@ export default function LandmarkQuiz({ landmark, regionId, onClose }) {
   const runRef = useRef(0);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  // A toast's button going to another screen closes it (closeCheckInOverlays.js).
+  useCloseOnNavigate(onClose);
 
   useEffect(() => {
     dialogRef.current?.focus();

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { prefersReducedMotion } from '../lib/fluidSpring';
+import { useCloseOnNavigate } from '../lib/closeCheckInOverlays';
 import { springEasing, supportsLinearEasing } from '../lib/spring';
 import { shareImage } from '../lib/shareStories';
 import { shareLink } from '../lib/share';
@@ -59,6 +60,8 @@ export const BUTTONS_SHOWN_MS = 400;
 
 export default function AchievementCelebration({ kind = 'checkin', place = null, city = null, points = null, total, getImage, imageKey = 0, share = {}, onClose, reduceMotion }) {
   const calm = reduceMotion ?? prefersReducedMotion();
+  // A toast's button going to another screen closes it (closeCheckInOverlays.js).
+  useCloseOnNavigate(onClose);
   const [skipped, setSkipped] = useState(false);
   const [blob, setBlob] = useState(null);
   const [preview, setPreview] = useState(null);

@@ -11,6 +11,7 @@ vi.mock('../lib/AuthContext', () => ({ useAuth: () => ({ user: { uid: 'u1' } }) 
 vi.mock('../lib/BadgesContext', () => ({ useBadges: () => badges }));
 
 const { default: CelebrationOverlay } = await import('./CelebrationOverlay');
+const { closeCheckInOverlays } = await import('../lib/closeCheckInOverlays');
 
 let container;
 let root;
@@ -56,5 +57,25 @@ describe('CelebrationOverlay level-up', () => {
     expect(localStorage.getItem('lh-last-rank-u1')).toBeNull();
     show(0, 12); // stats say 12 check-ins, the map says none: not real
     expect(localStorage.getItem('lh-last-rank-u1')).toBeNull();
+  });
+
+  it("closes at once when a toast's button goes to another screen (the photo bonus Settings)", () => {
+    show(0);
+    show(1);
+    expect(container.textContent).toContain('Level Up');
+    act(() => closeCheckInOverlays());
+    expect(container.textContent).toBe('');
+  });
+
+  it('the close dismisses every badge waiting, not only the first', () => {
+    const dismiss = vi.fn();
+    Object.assign(badges, { justEarned: [{ id: 'b1' }, { id: 'b2' }, { id: 'b3' }], dismissJustEarned: dismiss });
+    try {
+      show(0);
+      act(() => closeCheckInOverlays());
+      expect(dismiss.mock.calls.map((c) => c[0])).toEqual(['b1', 'b2', 'b3']);
+    } finally {
+      Object.assign(badges, { justEarned: [], dismissJustEarned: () => {} });
+    }
   });
 });

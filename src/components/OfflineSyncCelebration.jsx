@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import CheckInBlast from './CheckInBlast';
 import { OFFLINE_CHECKIN_SYNCED_EVENT } from '../lib/offlineCheckins';
+import { CLOSE_CHECKIN_OVERLAYS_EVENT } from '../lib/closeCheckInOverlays';
 
 // An offline check-in that synced and was verified gets the exact
 // full-screen celebration a check-in made online gets (owner, 2026-11-25):
@@ -50,10 +51,15 @@ export default function OfflineSyncCelebration() {
       if (c) setQueue((q) => [...q, c]);
     };
     const vis = () => setInFront(visible());
+    // A toast's button going to another screen ends the blast (and any
+    // waiting behind it) so it doesn't cover that screen.
+    const close = () => setQueue([]);
     window.addEventListener(OFFLINE_CHECKIN_SYNCED_EVENT, on);
+    window.addEventListener(CLOSE_CHECKIN_OVERLAYS_EVENT, close);
     document.addEventListener('visibilitychange', vis);
     return () => {
       window.removeEventListener(OFFLINE_CHECKIN_SYNCED_EVENT, on);
+      window.removeEventListener(CLOSE_CHECKIN_OVERLAYS_EVENT, close);
       document.removeEventListener('visibilitychange', vis);
     };
   }, []);

@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SHOW_BADGES } from '../lib/featureFlags';
 import { useAuth } from '../lib/AuthContext';
 import { useBadges } from '../lib/BadgesContext';
 import { rankFor, RANKS } from '../lib/ranks';
 import ConfettiBurst from './ConfettiBurst';
+import { CLOSE_CHECKIN_OVERLAYS_EVENT } from '../lib/closeCheckInOverlays';
 
 // The level is the rank by landmarks visited (lib/ranks.js) since
 // 2026-12-16. A new key, so a baseline saved for the old points level
@@ -53,6 +54,21 @@ export default function CelebrationOverlay() {
 
   // Badges are hidden for now (featureFlags.js): no "Badge Earned" popup.
   const badge = SHOW_BADGES ? justEarned[0] || null : null;
+
+  // A toast's button going to another screen closes the popup first
+  // (closeCheckInOverlays.js), so the new screen isn't covered.
+  const latest = useRef({});
+  latest.current = { justEarned, dismissJustEarned };
+  useEffect(() => {
+    const close = () => {
+      setLevelUp(null);
+      // Every badge waiting, not only the one showing.
+      const { justEarned: all, dismissJustEarned: dismiss } = latest.current;
+      (all || []).forEach((b) => dismiss(b.id));
+    };
+    window.addEventListener(CLOSE_CHECKIN_OVERLAYS_EVENT, close);
+    return () => window.removeEventListener(CLOSE_CHECKIN_OVERLAYS_EVENT, close);
+  }, []);
 
   useEffect(() => {
     if (!badge) return;

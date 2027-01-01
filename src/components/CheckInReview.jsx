@@ -43,6 +43,7 @@ import { SHARE_TITLE, shareText } from '../lib/achievementCopy';
 import { serverTotalPoints } from '../lib/achievements';
 import { referralLink } from '../lib/referrals';
 import { HELD_MESSAGE } from '../lib/textFilter';
+import { CLOSE_CHECKIN_OVERLAYS_EVENT, navigateClear } from '../lib/closeCheckInOverlays';
 
 // Pops up the moment "Check In" is tapped -- nothing is claimed yet. Tapping
 // Post is what actually registers the check-in (via commitCheckIn) and awards
@@ -75,7 +76,7 @@ export default function CheckInReview() {
   // decides and checks the photo; a rating-only claim never qualifies).
   const { user } = useAuth();
   const [photoBonusOpen, markPhotoBonusPaid] = usePhotoBonusOpen(user?.uid, ratingOnly ? null : justCheckedIn?.id);
-  const askPhotoBonus = (landmarkId) => claimPhotoBonusAndTell(landmarkId, toast, { uid: user?.uid, landmark: justCheckedIn?.landmark || justCheckedIn, onRetake: () => { window.location.hash = `/landmarks/${(justCheckedIn?.landmark || justCheckedIn)?.regionId ?? (justCheckedIn?.landmark || justCheckedIn)?.region}/${landmarkId}`; } }).then(markPhotoBonusPaid);
+  const askPhotoBonus = (landmarkId) => claimPhotoBonusAndTell(landmarkId, toast, { uid: user?.uid, landmark: justCheckedIn?.landmark || justCheckedIn, onRetake: () => navigateClear(`/landmarks/${(justCheckedIn?.landmark || justCheckedIn)?.regionId ?? (justCheckedIn?.landmark || justCheckedIn)?.region}/${landmarkId}`) }).then(markPhotoBonusPaid);
   const { coords } = useGeo();
   const { myUsername } = useFriends();
   const { myReviews, reload: reloadRatings } = useRatings();
@@ -224,6 +225,32 @@ export default function CheckInReview() {
     setResultOpen(false);
     setCloseAfterAnswer(false);
   }, [justCheckedIn?.id]);
+
+  // A toast's button going to another screen (the photo bonus's Settings,
+  // Retake; closeCheckInOverlays.js) closes this sheet, blast and
+  // celebration included, so the new screen isn't covered. Not mid-Post,
+  // mid-tip or while a trivia answer is being checked: it closes the moment
+  // that finishes. A close asked with no sheet open is dropped.
+  const [navClose, setNavClose] = useState(false);
+  const navBusy = saving || tipBusy || trivia === 'answering';
+  const openRef = useRef(!!justCheckedIn);
+  openRef.current = !!justCheckedIn;
+  useEffect(() => {
+    const ask = () => openRef.current && setNavClose(true);
+    window.addEventListener(CLOSE_CHECKIN_OVERLAYS_EVENT, ask);
+    return () => window.removeEventListener(CLOSE_CHECKIN_OVERLAYS_EVENT, ask);
+  }, []);
+  useEffect(() => {
+    if (!navClose) return;
+    if (!justCheckedIn) {
+      setNavClose(false);
+      return;
+    }
+    if (navBusy) return;
+    setNavClose(false);
+    clearJustCheckedIn();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- clearJustCheckedIn: a new function each render
+  }, [navClose, navBusy, justCheckedIn]);
 
   if (!justCheckedIn) return null;
 

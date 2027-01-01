@@ -211,6 +211,29 @@ html body .lm-card .lr-rate-row .lr-gold-col .lr-gold-btn:disabled {
   color: var(--nl-gold-text, #8a6512);
   cursor: default;
 }
+/* "Check in again" stays on one line (it wrapped to two at 375pt, live
+   test 2027-01-01): no wrapping, 10 side padding, and its column sizes to
+   it instead of stopping at half the row. Rate and the ratings beside it
+   still wrap within their own group. The 6 tap overlay still makes 44. */
+.lm-card .lr-rate-row .lr-gold-col:has(.checkin-again) {
+  flex-shrink: 0;
+  max-width: none;
+}
+html body .lm-card .lr-rate-row .lr-gold-col .lr-gold-btn.checkin-again {
+  padding: 0 10px;
+  white-space: nowrap;
+}
+/* With "Check in again" on one line there isn't room beside it for "Rated
+   · Edit" on a phone (127 wide; 83 left at 375pt, 28 at 320), and it ran
+   under the +. Then, and only then, Rate and the rest go on the line under
+   Check in again instead of overflowing (emulator check, 2027-01-01). An
+   unrated "Rate" still fits beside it. */
+html body .landmark-row.lm-card .lr-main .lr-meta.lr-rate-row:has(.checkin-again) {
+  flex-wrap: wrap;
+}
+.lm-card .lr-rate-row:has(.checkin-again) .lr-rate-rest {
+  min-width: min-content;
+}
 /* "Checking in..." keeps its fill while the server confirms. */
 html body .lm-card .lr-rate-row .lr-gold-col .lr-gold-btn.is-busy:disabled {
   background: var(--nui-gold, #c9971a);

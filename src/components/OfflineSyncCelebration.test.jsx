@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import OfflineSyncCelebration, { syncCelebration } from './OfflineSyncCelebration';
 import { OFFLINE_CHECKIN_SYNCED_EVENT } from '../lib/offlineCheckins';
+import { closeCheckInOverlays } from '../lib/closeCheckInOverlays';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const fire = (detail) => act(async () => window.dispatchEvent(new CustomEvent(OFFLINE_CHECKIN_SYNCED_EVENT, { detail })));
@@ -73,6 +74,16 @@ describe('offline check-in synced (owner, 2026-11-25)', () => {
     const { el } = await mount();
     expect(blast(el).querySelector('.blast-name').textContent).toBe('Tahiti Beach');
     await act(async () => blast(el).click());
+    expect(localStorage.getItem('lh.offlineCelebrations')).toBeNull();
+  });
+
+  it("ends the blast, and any waiting behind it, when a toast's button goes to another screen", async () => {
+    const { el } = await mount();
+    await fire({ landmarkId: 'a', landmarkName: 'A', saved: true, verified: true, awarded: 0 });
+    await fire({ landmarkId: 'b', landmarkName: 'B', saved: true, verified: true, awarded: 0 });
+    expect(blast(el)).toBeTruthy();
+    await act(async () => closeCheckInOverlays());
+    expect(blast(el)).toBeNull();
     expect(localStorage.getItem('lh.offlineCelebrations')).toBeNull();
   });
 });
