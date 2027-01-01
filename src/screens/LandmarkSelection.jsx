@@ -1144,6 +1144,7 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
               onOpen={(p) => navigate(`/landmarks/${p.regionId}/${p.id}`)}
               onRemove={recentlyViewed.remove}
               onClear={recentlyViewed.clear}
+              cityName={(r) => getRegion(r)?.name}
               inputRef={searchInputRef}
             />
           </>

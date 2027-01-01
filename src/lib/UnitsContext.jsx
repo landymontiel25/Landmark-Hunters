@@ -99,13 +99,10 @@ export function UnitsProvider({ children }) {
   return <UnitsContext.Provider value={value}>{children}</UnitsContext.Provider>;
 }
 
-export function useUnits() {
+// optional: null outside UnitsProvider (a screen rendered on its own)
+// instead of throwing.
+export function useUnits({ optional = false } = {}) {
   const ctx = useContext(UnitsContext);
-  if (!ctx) throw new Error('useUnits must be used inside UnitsProvider');
+  if (!ctx && !optional) throw new Error('useUnits must be used inside UnitsProvider');
   return ctx;
-}
-
-// The same, or null outside UnitsProvider (a screen rendered on its own).
-export function useUnitsIfAny() {
-  return useContext(UnitsContext);
 }

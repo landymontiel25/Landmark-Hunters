@@ -70,8 +70,14 @@ export function clearRecentlyViewed(uid) {
 // opened since (RECENTLY_VIEWED_EVENT).
 export function useRecentlyViewed(uid) {
   const [items, setItems] = useState(() => getRecentlyViewed(uid));
-  useEffect(() => {
+  // Another account signed in: its own list, read while rendering (no
+  // effect round trip).
+  const [shownFor, setShownFor] = useState(uid);
+  if (shownFor !== uid) {
+    setShownFor(uid);
     setItems(getRecentlyViewed(uid));
+  }
+  useEffect(() => {
     const onChange = (e) => {
       if (!e?.detail || e.detail.uid === (uid || 'anon')) setItems(getRecentlyViewed(uid));
     };

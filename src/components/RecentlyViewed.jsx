@@ -1,12 +1,12 @@
-import { getRegion } from '../data/regions';
 import './RecentSearches.css';
 
 // Recently viewed places (lib/recentlyViewed.js) under the Places search
 // field while it's focused and empty, in the same quiet list as the recent
 // searches above it. Tapping a row opens that place's page (onOpen(place));
 // the x takes one off; Clear takes them all off. Plain buttons, so Tab and
-// Enter work.
-export default function RecentlyViewed({ items, onOpen, onRemove, onClear, inputRef = null }) {
+// Enter work. cityName(regionId): the city's name, from the screen (it has
+// the catalog already).
+export default function RecentlyViewed({ items, onOpen, onRemove, onClear, cityName = () => '', inputRef = null }) {
   if (!items?.length) return null;
   const refocus = () => inputRef?.current?.focus?.();
   // Keep focus in the field on press, as RecentSearches does: on a phone
@@ -31,7 +31,7 @@ export default function RecentlyViewed({ items, onOpen, onRemove, onClear, input
       </div>
       <ul className="recent-searches-list">
         {items.map((p) => {
-          const city = getRegion(p.regionId)?.name || '';
+          const city = cityName(p.regionId) || '';
           return (
             <li key={`${p.regionId}/${p.id}`} className="recent-searches-row">
               <button

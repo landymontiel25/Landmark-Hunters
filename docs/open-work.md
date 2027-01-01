@@ -8275,7 +8275,9 @@ Left for the owner and later PRs:
 - **Place page order (F7):** `src/screens/LandmarkDetail.jsx` now runs
   photos, name, rating and count (`HeaderRating`), tags, distance and
   check-in points and eligibility (`src/components/PlaceGlance.jsx`, words
-  only, from `checkinPoints.js` and `checkinRules.js`), Check In, the
+  from `src/lib/placeGlance.js`; with `CHECKIN_RADIUS_ON` off, as now, it
+  says "Check in from anywhere: it's on the honor system." and makes no
+  location claim), Check In, the
   OpenStreetMap credit, a Save / Share row, the favorite note, "Directions in
   Apple Maps or Google Maps", report ("Report a problem with this place"
   opens Report a Bug with `reportTitle` prefilled; custom places keep "Report

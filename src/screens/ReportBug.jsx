@@ -126,7 +126,13 @@ function ReportForm({ user, onSubmit, prefill = '' }) {
   // Read once, before the hook below starts writing, to tell a restored
   // draft apart from one typed this visit.
   const [restored, setRestored] = useState(() => !draftIsEmpty(readPersisted(key)));
-  const [draft, setDraft, clearDraft] = usePersistentState(key, prefill ? { ...EMPTY_DRAFT, title: String(prefill).slice(0, 80) } : EMPTY_DRAFT, { isEmpty: draftIsEmpty });
+  const start = prefill ? String(prefill).slice(0, 80) : '';
+  // The prefilled title alone, untouched, is not a draft: leaving it doesn't
+  // bring it back next time as "Draft restored".
+  const onlyPrefill = (d) => !!start && (d?.title || '').trim() === start.trim() && !d?.description?.trim() && !d?.steps?.trim();
+  const [draft, setDraft, clearDraft] = usePersistentState(key, start ? { ...EMPTY_DRAFT, title: start } : EMPTY_DRAFT, {
+    isEmpty: (d) => draftIsEmpty(d) || onlyPrefill(d),
+  });
   const { title, description, steps } = { ...EMPTY_DRAFT, ...draft };
   const set = (field) => (e) => setDraft((cur) => ({ ...EMPTY_DRAFT, ...cur, [field]: e.target.value }));
 
