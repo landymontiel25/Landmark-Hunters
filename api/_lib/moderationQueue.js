@@ -179,6 +179,13 @@ export async function recordHeldReview(db, uid, reviewId, { nowMs = Date.now(), 
 // written under the rating only if the owner dismisses (approves) it. The
 // rating must be one the replier can reply to: there, not hidden from them,
 // and no block either way with its author.
+// The name a held reply posts under, checked as firestore.rules checks a
+// reply's userName (nameFlagged): one the filter flags posts as "Explorer".
+const replyName = (name) => {
+  const n = clip(typeof name === 'string' ? name.trim() : '', 60);
+  return n && screenText(n, 'displayName').verdict === 'ok' ? n : 'Explorer';
+};
+
 export async function holdReply(db, account, { reviewId, text, userName = null }, { nowMs = Date.now(), alert = sendAlert } = {}) {
   if (!isFirestoreId(reviewId) || typeof text !== 'string' || !text.trim() || text.length > 500) return [400, { error: 'reviewId and text are required.' }];
   if (!isPlainText(text)) return [400, { error: 'Replies are plain text: no HTML tags.', code: 'markup' }];
@@ -203,7 +210,7 @@ export async function holdReply(db, account, { reviewId, text, userName = null }
     source: 'filter',
     status: 'open',
     text: clip(text.trim(), 500),
-    reply: { uid: account.uid, userName: clip(userName || 'Explorer', 60), text: clip(text.trim(), 500) },
+    reply: { uid: account.uid, userName: replyName(userName), text: clip(text.trim(), 500) },
     photoURLs: [],
     label: r.landmarkName || null,
     landmarkId: r.landmarkId || null,

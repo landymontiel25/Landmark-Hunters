@@ -3245,7 +3245,8 @@ console.log('word filter and moderation queue');
   });
   await t('usernames: a handle with a slur or profanity in it is refused, squeezed or split', async () => {
     for (const bad of ['fuckface', 'big_shit', 'f.u.c.k.er', 'n1gger']) await assertFails(setDoc(doc(as('zed'), `usernames/${bad}`), { uid: 'zed' }));
-    for (const ok of ['peacock_fan', 'pornthip', 'scunthorpe_fan']) await assertSucceeds(setDoc(doc(as('zed'), `usernames/${ok}`), { uid: 'zed' }));
+    for (const bad of ['ilovenigga', 'xxfuckxx', 'bigfuckguy', 'shitlord']) await assertFails(setDoc(doc(as('zed'), `usernames/${bad}`), { uid: 'zed' }));
+    for (const ok of ['peacock_fan', 'pornthip', 'scunthorpe_fan', 'yamashita']) await assertSucceeds(setDoc(doc(as('zed'), `usernames/${ok}`), { uid: 'zed' }));
   });
   await t('added landmarks: a slur or threat in the name or summary is refused', async () => {
     const pin = (o = {}) => ({ id: 'wl1', name: 'Corner cafe', status: 'pending', createdBy: 'sam', createdAt: serverTimestamp(), ...o });
@@ -3260,10 +3261,22 @@ console.log('word filter and moderation queue');
     await assertFails(setDoc(doc(as('sia'), 'shared_itineraries/w1'), share({ stopNames: ['kill yourself'] })));
     await assertSucceeds(setDoc(doc(as('sia'), 'shared_itineraries/w1'), share()));
     await assertSucceeds(setDoc(doc(as('sia'), 'shared_itineraries/w2'), share({ title: 'Cockermouth and Scunthorpe', stopNames: ['Cock and Bull Inn'] })));
+    await assertSucceeds(setDoc(doc(as('sia'), 'shared_itineraries/w3'), share({ title: 'Sunset at Bastard Peak', stopNames: ['Bastard Peak'] })));
     await assertFails(updateDoc(doc(as('own'), 'group_trips/g1'), { name: 'n1gger trip' }));
     await assertSucceeds(updateDoc(doc(as('own'), 'group_trips/g1'), { name: 'Beach weekend' }));
     await assertFails(updateDoc(doc(as('ann'), 'mapr_projects/p1'), { name: 'go die' }));
     await assertSucceeds(updateDoc(doc(as('ann'), 'mapr_projects/p1'), { name: 'Food crawl' }));
+  });
+  await t('check-ins and leaderboard rows: a flagged public name is refused, new or changed', async () => {
+    await assertFails(setDoc(doc(as('erin'), 'checkins/erin_wf1'), ck({ landmarkId: 'wf1', userName: 'ilovenigga' })));
+    await assertSucceeds(setDoc(doc(as('erin'), 'checkins/erin_wf1'), ck({ landmarkId: 'wf1', userName: 'Kei Yamashita' })));
+    await assertFails(updateDoc(doc(as('erin'), 'checkins/erin_wf1'), { userName: 'shitlord' }));
+    await assertSucceeds(updateDoc(doc(as('erin'), 'checkins/erin_wf1'), { userName: 'erin' }));
+    const row = (userName) => ({ userId: 'erin', userName, period: 'weekly', periodKey: '2026-W01', points: 0, updatedAt: serverTimestamp() });
+    await assertFails(setDoc(doc(as('erin'), 'leaderboard_entries/weekly_2026-W01_erin'), row('xxfuckxx')));
+    await assertSucceeds(setDoc(doc(as('erin'), 'leaderboard_entries/weekly_2026-W01_erin'), row('erin')));
+    await assertFails(updateDoc(doc(as('erin'), 'leaderboard_entries/weekly_2026-W01_erin'), { userName: 'n1gger' }));
+    await assertSucceeds(updateDoc(doc(as('erin'), 'leaderboard_entries/weekly_2026-W01_erin'), { userName: 'Erin B' }));
   });
   await t('reports: the moderation queue is server-only, even for the admin in the app', async () => {
     await assertFails(getDoc(doc(as('lou'), 'reports/review_ivy_lm_lou')));

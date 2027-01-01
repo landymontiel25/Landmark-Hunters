@@ -54,34 +54,44 @@ const EMAIL = '[^ @]+@[^ @]+[.][a-z][a-z]+';
 // Written like a phone number: separated groups, or a leading +. Never a
 // bare run of digits.
 const PHONE = '[+][0-9][0-9 .-]{8,}[0-9]|[(]?[0-9]{3}([)][ .-]?|[ .-])[0-9]{3}[ .-][0-9]{4}';
-// A handle or name that starts a word with one of these, dots or
-// underscores between the letters or not ("fuckface", "f.u.c.k_er",
-// "xx_nigga"). A word boundary on the left, so a root inside an ordinary
-// word or name ("scunthorpe_fan", "pornthip", "peacock") never trips.
-const NAME_ROOTS = ['fuck', 'motherfuck', 'nigger', 'nigga', 'faggot', 'whore', 'onlyfans', 'blowjob', 'handjob', 'jizz', 'killyourself'];
+// In a handle or display name, dots or underscores between the letters or
+// not. Anywhere in it: the long, unambiguous slurs ("ilovenigga"), and
+// "fuck" and "shit" ("xxfuckxx", "shitlord"; not "shita", so Yamashita and
+// shiitake misspelled as shitake pass). No other profanity root matches
+// inside a word, so "scunthorpe_fan", "pornthip" or "peacock" never trip;
+// these start a word only ("whore_x", "x.jizz").
+const NAME_ANYWHERE = ['nigger', 'nigga', 'faggot', 'towelhead', 'raghead', 'wetback', 'shemale', 'tranny', 'fuck'];
+const NAME_WORD_START = ['whore', 'onlyfans', 'blowjob', 'handjob', 'jizz', 'killyourself'];
+// Held words that are also in real place names ("Bastard Peak", the Cock
+// Inn): a place's or trip's text may hold them (itineraryTitle below).
+const PLACE_WORDS = new Set(['bastard', 'cock']);
 
 const { SLURS_SQUEEZED, SLURS_WORDS, WORDS } = FILTER_LISTS;
 const BLOCK_CORE =
   `${EDGE_L}((sand)?(${SLURS_SQUEEZED.map((w) => letters(w, '[._*-]?')).join('|')})(s|z|es|as|az)?` +
   `|${SLURS_WORDS.map((w) => letters(w)).join('|')}|${THREATS.join('|')})${EDGE_R}`;
 const HOLD_CORE = `${EDGE_L}(${WORDS.map((w) => letters(w)).join('|')}|${SPAM.join('|')})${EDGE_R}|${EMAIL}|${PHONE}`;
-const NAME_CORE = `(^|[^a-z])(${NAME_ROOTS.map((w) => letters(w, '[._]*')).join('|')})`;
+const NAME_CORE =
+  `${NAME_ANYWHERE.map((w) => letters(w, '[._]*')).join('|')}|${letters('shit', '[._]*')}([^a4@]|$)` +
+  `|(^|[^a-z])(${NAME_WORD_START.map((w) => letters(w, '[._]*')).join('|')})`;
+const HOLD_PLACE_CORE = `${EDGE_L}(${WORDS.filter((w) => !PLACE_WORDS.has(w)).map((w) => letters(w)).join('|')}|${SPAM.join('|')})${EDGE_R}|${EMAIL}|${PHONE}`;
 
 // Full-match patterns, as firestore.rules' matches() takes them, on the
 // lowercased text.
 const full = (core) => `[\\s\\S]*(${core})[\\s\\S]*`;
-export const RULES_PATTERNS = { blockedText: full(BLOCK_CORE), heldText: full(HOLD_CORE), blockedName: full(NAME_CORE) };
+export const RULES_PATTERNS = { blockedText: full(BLOCK_CORE), heldText: full(HOLD_CORE), heldPlaceText: full(HOLD_PLACE_CORE), blockedName: full(NAME_CORE) };
 // The same patterns as they're written inside a rules string literal.
 export const rulesLiteral = (pattern) => pattern.replace(/\\/g, '\\\\');
 
 const BLOCK_RE = new RegExp(BLOCK_CORE);
 const HOLD_RE = new RegExp(HOLD_CORE);
 const NAME_RE = new RegExp(NAME_CORE);
+const HOLD_PLACE_RE = new RegExp(HOLD_PLACE_CORE);
 
 // What firestore.rules would say about this text (lowercased, like the rules).
 export function rulesFlags(text) {
   const low = String(text || '').toLowerCase();
-  return { blocked: BLOCK_RE.test(low), held: HOLD_RE.test(low), name: NAME_RE.test(low) };
+  return { blocked: BLOCK_RE.test(low), held: HOLD_RE.test(low), heldPlace: HOLD_PLACE_RE.test(low), name: NAME_RE.test(low) };
 }
 
 // { verdict: 'ok' | 'hold' | 'block', reasons, message }. kind: a TEXT_KINDS
@@ -97,7 +107,10 @@ export function screenText(text, kind = 'review') {
   if (r.blocked && !f.slur && !f.threat) reasons.push('slur');
   if (isName && r.name) reasons.push('name');
   const blocked = reasons.length > 0;
-  if (f.profanity || (r.held && !f.spam && !f.contact)) reasons.push('profanity');
+  // A trip's title is place text: the words real places hold may stand.
+  const place = kind === 'itineraryTitle';
+  const profane = place ? f.profanityWords.some((w) => !PLACE_WORDS.has(w)) || (r.heldPlace && !f.spam && !f.contact) : f.profanity || (r.held && !f.spam && !f.contact);
+  if (profane) reasons.push('profanity');
   if (f.spam) reasons.push('spam');
   if (f.contact) reasons.push('contact');
   const held = !blocked && reasons.length > 0;

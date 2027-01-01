@@ -1,4 +1,5 @@
 import { FieldValue } from 'firebase-admin/firestore';
+import { screenText } from '../../src/lib/textFilter.js';
 
 // Admin-SDK equivalent of src/lib/leaderboard.js's periodKeys/
 // awardLeaderboardPoints -- duplicated (not imported) for the same reason
@@ -41,6 +42,8 @@ export function cleanUserName(name) {
   if (typeof name !== 'string') return 'A traveler';
   const trimmed = name.trim();
   if (!trimmed || trimmed.length > 200) return 'A traveler';
+  // The word filter, as firestore.rules applies it to a client's write.
+  if (screenText(trimmed, 'displayName').verdict !== 'ok') return 'A traveler';
   return trimmed;
 }
 

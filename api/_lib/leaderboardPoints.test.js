@@ -15,6 +15,10 @@ describe('cleanUserName', () => {
     expect(cleanUserName('x'.repeat(201))).toBe('A traveler');
     expect(cleanUserName('x'.repeat(200))).toBe('x'.repeat(200));
   });
+  it('the server writes no name the word filter flags onto a board (docs/moderation.md)', () => {
+    for (const bad of ['ilovenigga', 'xxfuckxx', 'Shit Head']) expect(cleanUserName(bad)).toBe('A traveler');
+    for (const ok of ['Kei Yamashita', 'scunthorpe_fan']) expect(cleanUserName(ok)).toBe(ok);
+  });
   it('never writes an object name to leaderboard entries', async () => {
     const sets = [];
     const db = {

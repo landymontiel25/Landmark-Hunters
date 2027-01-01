@@ -49,15 +49,22 @@ service cloud.firestore {
     //   blockedText  slurs and threats: never saved anywhere others see
     //   heldText     profanity, spam, a phone number or email: refused in
     //                profiles and replies, held (hidden) on reviews
-    //   blockedName  those roots inside a handle with no spaces ("xfuckx")
+    //   heldPlaceText  heldText less the words in real place names
+    //   blockedName  slurs, "fuck" and "shit" anywhere in a handle or name
+    //                ("xfuckx"), a few more at the start of a word
     function blockedText(s) {
       return s.lower().matches('[\\s\\S]*((^|[^a-z0-9])((sand)?(n[._*-]?[i1!|][._*-]?[g69][._*-]?[g69][._*-]?[e3][._*-]?r|n[._*-]?[i1!|][._*-]?[g69][._*-]?[g69][._*-]?[a4@]|f[._*-]?[a4@][._*-]?[g69][._*-]?[g69][._*-]?[o0][._*-]?[t7]|[s5$][._*-]?h[._*-]?[e3][._*-]?m[._*-]?[a4@][._*-]?l[._*-]?[e3]|[t7][._*-]?[o0][._*-]?w[._*-]?[e3][._*-]?l[._*-]?h[._*-]?[e3][._*-]?[a4@][._*-]?d|r[._*-]?[a4@][._*-]?[g69][._*-]?h[._*-]?[e3][._*-]?[a4@][._*-]?d|w[._*-]?[e3][._*-]?[t7][._*-]?[b8][._*-]?[a4@][._*-]?c[._*-]?k|[t7][._*-]?r[._*-]?[a4@][._*-]?n[._*-]?n[._*-]?y)(s|z|es|as|az)?|k[i1!|]k[e3]|k[i1!|]k[e3][s5$]|[b8][e3][a4@]n[e3]r|[b8][e3][a4@]n[e3]r[s5$]|[g69][o0][o0]k|[g69][o0][o0]k[s5$]|kill (your ?self|urself)|kys|go die|i(.| wi)ll (hurt|kill|shoot) you)([^a-z0-9]|$))[\\s\\S]*');
     }
     function heldText(s) {
       return s.lower().matches('[\\s\\S]*((^|[^a-z0-9])(fuck|fuck[i1!|]n[g69]|fuck[e3]r|m[o0][t7]h[e3]rfuck[e3]r|[s5$]h[i1!|][t7]|[s5$]h[i1!|][t7][t7]y|[b8]ull[s5$]h[i1!|][t7]|[b8][i1!|][t7]ch|[b8][i1!|][t7]ch[e3][s5$]|cun[t7]|c[o0]ck|d[i1!|]ckh[e3][a4@]d|pu[s5$][s5$]y|wh[o0]r[e3]|[s5$]lu[t7]|[b8][a4@][s5$][t7][a4@]rd|[a4@][s5$][s5$]h[o0]l[e3]|[t7]w[a4@][t7]|w[a4@]nk[e3]r|p[o0]rn|p[o0]rn[o0]|[b8]l[o0]wj[o0][b8]|h[a4@]ndj[o0][b8]|r[a4@]p[i1!|][s5$][t7]|j[i1!|]zz|f[a4@][g69]|f[a4@][g69][s5$]|[o0]nlyf[a4@]n[s5$]|r[e3][t7][a4@]rd|r[e3][t7][a4@]rd[s5$]|[s5$]p[i1!|]c|[s5$]p[i1!|]c[s5$]|p[a4@]k[i1!|]|p[a4@]k[i1!|][s5$]|dm me|promo code|coupon code|follow me on|send nudes)([^a-z0-9]|$)|[^ @]+@[^ @]+[.][a-z][a-z]+|[+][0-9][0-9 .-]{8,}[0-9]|[(]?[0-9]{3}([)][ .-]?|[ .-])[0-9]{3}[ .-][0-9]{4})[\\s\\S]*');
     }
+    // heldText without the held words real places are named with ("Bastard
+    // Peak", the Cock Inn), for a shared trip's title.
+    function heldPlaceText(s) {
+      return s.lower().matches('[\\s\\S]*((^|[^a-z0-9])(fuck|fuck[i1!|]n[g69]|fuck[e3]r|m[o0][t7]h[e3]rfuck[e3]r|[s5$]h[i1!|][t7]|[s5$]h[i1!|][t7][t7]y|[b8]ull[s5$]h[i1!|][t7]|[b8][i1!|][t7]ch|[b8][i1!|][t7]ch[e3][s5$]|cun[t7]|d[i1!|]ckh[e3][a4@]d|pu[s5$][s5$]y|wh[o0]r[e3]|[s5$]lu[t7]|[a4@][s5$][s5$]h[o0]l[e3]|[t7]w[a4@][t7]|w[a4@]nk[e3]r|p[o0]rn|p[o0]rn[o0]|[b8]l[o0]wj[o0][b8]|h[a4@]ndj[o0][b8]|r[a4@]p[i1!|][s5$][t7]|j[i1!|]zz|f[a4@][g69]|f[a4@][g69][s5$]|[o0]nlyf[a4@]n[s5$]|r[e3][t7][a4@]rd|r[e3][t7][a4@]rd[s5$]|[s5$]p[i1!|]c|[s5$]p[i1!|]c[s5$]|p[a4@]k[i1!|]|p[a4@]k[i1!|][s5$]|dm me|promo code|coupon code|follow me on|send nudes)([^a-z0-9]|$)|[^ @]+@[^ @]+[.][a-z][a-z]+|[+][0-9][0-9 .-]{8,}[0-9]|[(]?[0-9]{3}([)][ .-]?|[ .-])[0-9]{3}[ .-][0-9]{4})[\\s\\S]*');
+    }
     function blockedName(s) {
-      return s.lower().matches('[\\s\\S]*((^|[^a-z])(f[._]*u[._]*c[._]*k|m[._]*[o0][._]*[t7][._]*h[._]*[e3][._]*r[._]*f[._]*u[._]*c[._]*k|n[._]*[i1!|][._]*[g69][._]*[g69][._]*[e3][._]*r|n[._]*[i1!|][._]*[g69][._]*[g69][._]*[a4@]|f[._]*[a4@][._]*[g69][._]*[g69][._]*[o0][._]*[t7]|w[._]*h[._]*[o0][._]*r[._]*[e3]|[o0][._]*n[._]*l[._]*y[._]*f[._]*[a4@][._]*n[._]*[s5$]|[b8][._]*l[._]*[o0][._]*w[._]*j[._]*[o0][._]*[b8]|h[._]*[a4@][._]*n[._]*d[._]*j[._]*[o0][._]*[b8]|j[._]*[i1!|][._]*z[._]*z|k[._]*[i1!|][._]*l[._]*l[._]*y[._]*[o0][._]*u[._]*r[._]*[s5$][._]*[e3][._]*l[._]*f))[\\s\\S]*');
+      return s.lower().matches('[\\s\\S]*(n[._]*[i1!|][._]*[g69][._]*[g69][._]*[e3][._]*r|n[._]*[i1!|][._]*[g69][._]*[g69][._]*[a4@]|f[._]*[a4@][._]*[g69][._]*[g69][._]*[o0][._]*[t7]|[t7][._]*[o0][._]*w[._]*[e3][._]*l[._]*h[._]*[e3][._]*[a4@][._]*d|r[._]*[a4@][._]*[g69][._]*h[._]*[e3][._]*[a4@][._]*d|w[._]*[e3][._]*[t7][._]*[b8][._]*[a4@][._]*c[._]*k|[s5$][._]*h[._]*[e3][._]*m[._]*[a4@][._]*l[._]*[e3]|[t7][._]*r[._]*[a4@][._]*n[._]*n[._]*y|f[._]*u[._]*c[._]*k|[s5$][._]*h[._]*[i1!|][._]*[t7]([^a4@]|$)|(^|[^a-z])(w[._]*h[._]*[o0][._]*r[._]*[e3]|[o0][._]*n[._]*l[._]*y[._]*f[._]*[a4@][._]*n[._]*[s5$]|[b8][._]*l[._]*[o0][._]*w[._]*j[._]*[o0][._]*[b8]|h[._]*[a4@][._]*n[._]*d[._]*j[._]*[o0][._]*[b8]|j[._]*[i1!|][._]*z[._]*z|k[._]*[i1!|][._]*l[._]*l[._]*y[._]*[o0][._]*u[._]*r[._]*[s5$][._]*[e3][._]*l[._]*f))[\\s\\S]*');
     }
     function flaggedText(s) {
       return blockedText(s) || heldText(s);
@@ -259,6 +266,8 @@ service cloud.firestore {
         && request.resource.data.get('visitNumber', 1) >= 1
         && request.resource.data.get('userName', '') is string
         && request.resource.data.get('userName', '').size() <= 200
+        // A public name: the word filter (userNameOk).
+        && userNameOk(request.resource.data, null)
         && request.resource.data.createdAt == request.time;
       // Owner may also REMOVE distanceMeters / gpsAccuracyMeters (account
       // deletion scrubs the location-derived fields); never set or change them.
@@ -285,7 +294,9 @@ service cloud.firestore {
             && locationOnlyRemoved('gpsAccuracyMeters')
             // `presence` is server-written: the owner may only remove it
             // (account deletion), never set or change it.
-            && locationOnlyRemoved('presence'))
+            && locationOnlyRemoved('presence')
+            // A changed public name passes the word filter.
+            && userNameOk(request.resource.data, resource.data))
           || (isAdmin() && adminModeOn()
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['createdAt']))
         );
@@ -510,7 +521,8 @@ service cloud.firestore {
         && request.resource.data.points <= maxPointsPerWrite()
         && leaderboardRiseOk(request.resource.data.points)
         && request.resource.data.get('userName', '') is string
-        && request.resource.data.get('userName', '').size() <= 200;
+        && request.resource.data.get('userName', '').size() <= 200
+        && userNameOk(request.resource.data, null);
       allow update: if request.auth != null
         && !isGuest()
         && resource.data.userId == request.auth.uid
@@ -521,7 +533,8 @@ service cloud.firestore {
         && request.resource.data.points <= resource.data.points + maxPointsPerWrite()
         && leaderboardRiseOk(request.resource.data.points - resource.data.points)
         && request.resource.data.get('userName', '') is string
-        && request.resource.data.get('userName', '').size() <= 200;
+        && request.resource.data.get('userName', '').size() <= 200
+        && userNameOk(request.resource.data, resource.data);
       allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
     }
 
@@ -2020,8 +2033,9 @@ service cloud.firestore {
         && d.keys().hasAll(['ownerUid', 'title', 'regionId', 'stopIds', 'stopNames', 'createdAt'])
         && d.ownerUid == request.auth.uid
         && d.title is string && d.title.size() > 0 && d.title.size() <= 80 && plainText(d.title)
-        // Anyone with the link reads it: the word filter, both tiers.
-        && !flaggedText(d.title)
+        // Anyone with the link reads it: the word filter, both tiers (less
+        // the held words real places are named with).
+        && !blockedText(d.title) && !heldPlaceText(d.title)
         && d.regionId is string && d.regionId.matches('[a-z0-9][a-z0-9-]{0,59}')
         && d.stopIds is list && d.stopIds.size() > 0 && d.stopIds.size() <= 50
         && d.stopNames is list && d.stopNames.size() == d.stopIds.size()

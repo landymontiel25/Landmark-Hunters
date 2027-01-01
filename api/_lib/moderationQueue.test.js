@@ -101,6 +101,10 @@ describe('held by the word filter', () => {
     expect(alert).toHaveBeenCalledOnce();
     expect((await holdReply(db, { uid: 'me' }, { reviewId: 'ann_bell', text: 'I will kill you' }, { alert }))[1]).toMatchObject({ code: 'blocked' });
     expect((await holdReply(db, { uid: 'me' }, { reviewId: 'ann_bell', text: 'Lovely spot' }, { alert }))[1]).toMatchObject({ code: 'clean' });
+    // The name it posts under is filtered as the rules filter a reply's userName.
+    await holdReply(db, { uid: 'me' }, { reviewId: 'ann_bell', text: 'shit view', userName: 'ilovenigga' }, { alert });
+    await holdReply(db, { uid: 'me' }, { reviewId: 'ann_bell', text: 'shit view 2', userName: 'Kei Yamashita' }, { alert });
+    expect(reports().filter((x) => x.kind === 'reply-held').map((x) => x.reply.userName).sort()).toEqual(['Explorer', 'Kei Yamashita', 'me']);
     // Across a block, the rating isn't there for you.
     expect((await holdReply(db, { uid: 'gus' }, { reviewId: 'ann_bell', text: 'what a shit take' }, { alert }))[0]).toBe(404);
   });

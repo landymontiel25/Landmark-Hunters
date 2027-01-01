@@ -41,4 +41,22 @@ describe('sendAlert', () => {
     expect(JSON.parse(fetchImpl.mock.calls[2][1].body).text).toBe('[safety] report: New report. (+50 more since the last alert)');
     expect(await send('report', ALERT_COALESCE_MS + 1)).toBe(false);
   });
+
+  it('keeps the held-back count when a post fails, and only a post that lands starts the window', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let ok = true;
+    const fetchImpl = vi.fn(async () => {
+      if (!ok) throw new Error('down');
+      return { ok: true };
+    });
+    const send = (nowMs) => sendAlert({ route: 'safety', kind: 'report', text: 'New report.' }, { fetchImpl, env: ENV, nowMs });
+    expect(await send(0)).toBe(true);
+    for (let i = 1; i <= 3; i++) await send(i);
+    ok = false;
+    expect(await send(ALERT_COALESCE_MS)).toBe(false);
+    // The failed post started no window: the next try goes at once and counts all of them.
+    ok = true;
+    expect(await send(ALERT_COALESCE_MS + 1)).toBe(true);
+    expect(JSON.parse(fetchImpl.mock.calls.at(-1)[1].body).text).toBe('[safety] report: New report. (+4 more since the last alert)');
+  });
 });

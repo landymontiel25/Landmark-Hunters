@@ -29,6 +29,11 @@ import { distanceMeters } from './geo';
 import { getUserProfile } from './friends';
 import { backfillMyReviewUserName } from './reviews';
 import { hiddenPeopleNow, loadHiddenPeople, withoutHidden } from './safetyApi';
+import { screenText } from './textFilter';
+
+// The name on a check-in or leaderboard row is public: one the word filter
+// flags goes out as "A traveler" (firestore.rules userNameOk refuses it).
+const boardName = (name) => (typeof name === 'string' && name && screenText(name, 'displayName').verdict !== 'ok' ? 'A traveler' : name);
 import { canonicalLandmarkId, canonicalRegionId } from '../data/regions';
 import { CHECKIN_RULE_METERS } from './maprConstants';
 
@@ -156,7 +161,7 @@ async function _claimCheckIn({
     }
     tx.set(checkinRef, {
       userId,
-      userName,
+      userName: boardName(userName),
       landmarkId,
       landmarkName,
       region,
@@ -192,7 +197,7 @@ export function addLeaderboardPointsToBatch(batch, userId, userName, points) {
     const entryRef = doc(db, 'leaderboard_entries', `${period}_${keys[period]}_${userId}`);
     batch.set(
       entryRef,
-      { userId, userName, period, periodKey: keys[period], points: increment(points), updatedAt: serverTimestamp() },
+      { userId, userName: boardName(userName), period, periodKey: keys[period], points: increment(points), updatedAt: serverTimestamp() },
       { merge: true }
     );
   }
@@ -207,6 +212,7 @@ export function addLeaderboardPointsToBatch(batch, userId, userName, points) {
  */
 export async function backfillUserName(userId, userName) {
   if (!db || !userId || !userName) return;
+  if (boardName(userName) !== userName) return;
   const reviews = backfillMyReviewUserName(userId, userName).catch(() => 0);
   const [checkins, entries] = await Promise.all([
     getDocs(query(collection(db, 'checkins'), where('userId', '==', userId))),

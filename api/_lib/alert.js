@@ -13,22 +13,25 @@
 const TIMEOUT_MS = 3000;
 export const ALERT_COALESCE_MS = 5 * 60 * 1000;
 
-// `${route}:${kind}` -> { lastSentMs, suppressed }
+// `${route}:${kind}` -> { lastSentMs, suppressed, sending }. A window
+// starts only when a post succeeds: a failed post keeps its count for the
+// next one, and a post already on its way counts the ones behind it.
 const windows = new Map();
 
 export async function sendAlert({ route = 'app', kind = 'alert', text = '' } = {}, { fetchImpl = globalThis.fetch, env = process.env, nowMs = Date.now() } = {}) {
   const url = env.ALERT_WEBHOOK_URL;
   if (!url || typeof fetchImpl !== 'function') return false;
   const key = `${route}:${kind}`;
-  const w = windows.get(key) || { lastSentMs: -Infinity, suppressed: 0 };
+  const w = windows.get(key) || { lastSentMs: -Infinity, suppressed: 0, sending: false };
   windows.set(key, w);
-  if (nowMs - w.lastSentMs < ALERT_COALESCE_MS) {
+  if (w.sending || nowMs - w.lastSentMs < ALERT_COALESCE_MS) {
     w.suppressed += 1;
     return false;
   }
   const held = w.suppressed;
-  w.lastSentMs = nowMs;
+  w.sending = true;
   w.suppressed = 0;
+  let sent = false;
   const more = held ? ` (+${held} more since the last alert)` : '';
   const line = `[${route}] ${kind}: ${String(text).slice(0, 500)}${more}`;
   const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
@@ -40,12 +43,17 @@ export async function sendAlert({ route = 'app', kind = 'alert', text = '' } = {
       body: JSON.stringify({ text: line }),
       ...(ctrl ? { signal: ctrl.signal } : {}),
     });
-    return !!r?.ok;
+    sent = !!r?.ok;
+    return sent;
   } catch (e) {
     console.error('alert failed', e?.message || e);
     return false;
   } finally {
     if (timer) clearTimeout(timer);
+    w.sending = false;
+    if (sent) w.lastSentMs = nowMs;
+    // Not delivered: this one and the ones it carried wait for the next.
+    else w.suppressed += held + 1;
   }
 }
 

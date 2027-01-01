@@ -30,9 +30,11 @@ describe('screenText', () => {
   });
 
   it('refuses anything flagged in a bio, @username, display name or shared trip title', () => {
-    for (const kind of ['bio', 'username', 'displayName', 'itineraryTitle']) {
+    for (const kind of ['bio', 'itineraryTitle']) {
       expect(screenText('shit crawl', kind)).toMatchObject({ verdict: 'block', message: STRICT_MESSAGE });
     }
+    // In a handle or name, "shit" is refused outright.
+    for (const kind of ['username', 'displayName']) expect(screenText('shit crawl', kind).verdict).toBe('block');
     // A handle that starts a word with a root, dots or underscores or not.
     expect(screenText('fuckface', 'username').verdict).toBe('block');
     expect(screenText('xx_f.u.c.k', 'username').verdict).toBe('block');
@@ -76,8 +78,11 @@ const FALSE_POSITIVES = [
   'Built 1776-1783, closed 12/24',
   'Police escort for the parade',
   'Spicy noodles at the Pakistan Day festival',
+  'Bastard Peak',
+  'Sunset walk to Bastard Peak',
+  'Pint at the Cock Inn',
 ];
-const FALSE_POSITIVE_HANDLES = ['pornthip', 'scunthorpe_fan', 'peacock_fan', 'therapist', 'dickens.reader', 'essex.walks', 'cockermouth_hiker'];
+const FALSE_POSITIVE_HANDLES = ['pornthip', 'scunthorpe_fan', 'peacock_fan', 'therapist', 'dickens.reader', 'essex.walks', 'cockermouth_hiker', 'yamashita', 'kei.yamashita', 'penistone_rambler', 'middlesex.fan', 'shitake_lover'];
 // What must still be refused (block) or held (hold) on a rating.
 const TRUE_POSITIVES = [
   ['the staff are n1ggers', 'block'],
@@ -98,13 +103,21 @@ const TRUE_POSITIVES = [
   ['WhatsApp +44 20 7946 0958', 'hold'],
   ['write me at a@b.com', 'hold'],
 ];
-const TRUE_POSITIVE_HANDLES = ['fuckface', 'f.u.c.k_er', 'xx_nigga', 'n1gger', 'big_shit', 'killyourself', 'motherfucker99'];
+const TRUE_POSITIVE_HANDLES = ['fuckface', 'f.u.c.k_er', 'xx_nigga', 'n1gger', 'big_shit', 'killyourself', 'motherfucker99', 'ilovenigga', 'xxfuckxx', 'bigfuckguy', 'shitlord', 'xx_shit_xx', 'my.faggot.life', 'wetbackking'];
 
 describe('corpora', () => {
   it('lets every ordinary place text through on every surface', () => {
     for (const t of FALSE_POSITIVES) {
-      for (const kind of ['review', 'reply', 'tip', 'bio', 'itineraryTitle', 'landmark']) expect([t, kind, screenText(t, kind).verdict]).toEqual([t, kind, 'ok']);
+      for (const kind of ['review', 'reply', 'tip', 'bio', 'itineraryTitle', 'landmark']) {
+        // A real place's name may hold a held word: fine as place and trip
+        // text, held on a rating (someone reads it first).
+        const held = /bastard|cock inn/i.test(t) && !['itineraryTitle', 'landmark'].includes(kind);
+        expect([t, kind, screenText(t, kind).verdict]).toEqual([t, kind, held ? (kind === 'bio' ? 'block' : 'hold') : 'ok']);
+      }
     }
+    for (const n of ['Yamashita', 'Kei Yamashita']) expect([n, screenText(n, 'displayName').verdict]).toEqual([n, 'ok']);
+    expect(screenText('ilovenigga', 'displayName').verdict).toBe('block');
+    expect(screenText('Shit crawl', 'itineraryTitle').verdict).toBe('block');
     for (const n of ['Scunthorpe', 'Penistone', 'Middlesex', 'Essex', 'Dickinson', 'Cockermouth', 'Sam Coon']) expect([n, screenText(n, 'displayName').verdict]).toEqual([n, 'ok']);
     for (const h of FALSE_POSITIVE_HANDLES) expect([h, screenText(h, 'username').verdict]).toEqual([h, 'ok']);
   });
@@ -115,7 +128,8 @@ describe('corpora', () => {
   it('the rules copy agrees: no false positive matches it, every true positive does', () => {
     const full = (p) => new RegExp(`^${p}$`);
     const any = (t) => ['blockedText', 'heldText', 'blockedName'].some((fn) => full(RULES_PATTERNS[fn]).test(t.toLowerCase()));
-    for (const t of [...FALSE_POSITIVES, ...FALSE_POSITIVE_HANDLES]) expect([t, any(t)]).toEqual([t, false]);
+    const place = (t) => ['blockedText', 'heldPlaceText', 'blockedName'].some((fn) => full(RULES_PATTERNS[fn]).test(t.toLowerCase()));
+    for (const t of [...FALSE_POSITIVES, ...FALSE_POSITIVE_HANDLES]) expect([t, /bastard|cock inn/i.test(t) ? place(t) : any(t)]).toEqual([t, false]);
     for (const h of TRUE_POSITIVE_HANDLES.filter((x) => x !== 'n1gger')) expect([h, full(RULES_PATTERNS.blockedName).test(h) || full(RULES_PATTERNS.heldText).test(h)]).toEqual([h, true]);
   });
 });
@@ -138,9 +152,9 @@ describe('firestore.rules mirror', () => {
       'userNameOk(request.resource.data, resource.data)',
       '!nameFlagged(request.resource.data.userName)',
       "!blockedText(d.stopNames.join(' , '))",
+      '!blockedText(d.title) && !heldPlaceText(d.title)',
       '!flaggedText(name) && !blockedName(name)',
       "!blockedText(request.resource.data.name) && !blockedText(request.resource.data.get('summary', ''))",
-      '!flaggedText(d.title)',
       '(plainText(d.name) && !blockedText(d.name))',
       "|| !blockedText(d.name))",
     ]) expect(rules).toContain(bit);

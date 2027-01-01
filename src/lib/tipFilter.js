@@ -90,6 +90,9 @@ export function filterFlags(text) {
       spaced.some((run) => SLURS_SQUEEZED.some((s) => run.includes(s))) ||
       words.some((w) => SLUR_WORD_SET.has(w)),
     profanity: words.some((w) => WORD_SET.has(w)),
+    // Which of the held words it has (textFilter.js lets a few stand in a
+    // place's name).
+    profanityWords: [...new Set(words.filter((w) => WORD_SET.has(w)))],
     threat: THREAT_PHRASES.some((re) => re.test(norm)),
     spam: SPAM_PHRASES.some((re) => re.test(norm)),
     contact: PHONE_RE.test(raw) || EMAIL_RE.test(raw),
