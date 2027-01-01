@@ -3,6 +3,27 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## CI hardening: Eastern test leg, coverage, iOS compile, TestFlight gate, API alert hook (2026-12-31, NOT verified in CI runs yet)
+
+- **What:** `ci.yml` runs the suite in UTC and again in America/New_York,
+  plus a coverage job (artifact `coverage`, no threshold, can't fail the
+  run: instrumented, the timing tests time out); PR runs cancel their older
+  run, main runs never cancel. `ios-compile.yml` builds
+  the app unsigned for the simulator (same xcode-27 image and Xcode 27.2 as
+  the nightly) when `ios/**` or `capacitor.config.json` changes. The nightly
+  TestFlight run tests first (a red suite never uploads), runs one at a
+  time, and opens or comments on a `testflight-failure` issue when it
+  fails. `api/_lib/alert.js` posts API errors to `ALERT_WEBHOOK_URL`
+  (docs/rate-limits.md), but no route calls it yet.
+- **Fixed for the Eastern leg:** `leaderboard.test.js` (periodKeys) and
+  `streaks.test.js` (msUntilStreakLapse) built UTC instants for code that
+  is local time on purpose; they now use local dates.
+- **Left to do:** wire `reportApiError` into the routes; set
+  `ALERT_WEBHOOK_URL` in Vercel; watch the first nightly with the test gate
+  and the first iOS compile run. Zones east of UTC (e.g. Asia/Tokyo) still
+  fail several `streaks.test.js` tests, the same on main; CI does not run
+  one.
+
 ## Guide cards with topic pictures, no "Download" word (2026-12-30, NOT verified on a phone)
 
 - **What:** each PDF guide under a trip and on the Guides home is now a

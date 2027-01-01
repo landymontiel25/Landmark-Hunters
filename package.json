@@ -14,6 +14,7 @@
     "ios:sync": "vite build && cap sync ios",
     "ios:open": "cap open ios",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:rules": "npm i --no-save firebase-tools@13.35.1 @firebase/rules-unit-testing@5.0.2 && firebase emulators:exec --only firestore,storage --project demo-lh \"node scripts/rules-test.mjs\""
   },
   "dependencies": {
@@ -48,6 +49,7 @@
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.4",
+    "@vitest/coverage-v8": "5.0.5",
     "jsdom": "^30.1.1",
     "oxlint": "^1.75.0",
     "vite": "^8.2.0",
