@@ -23,6 +23,7 @@ import BottomNav, { BottomNavFallback } from './components/BottomNav';
 import ErrorBoundary from './components/ErrorBoundary';
 import TestTabGuard from './components/TestTabGuard';
 import OfflineBanner from './components/OfflineBanner';
+import LocationPrimer from './components/LocationPrimer';
 import StreakWarningBanner from './components/StreakWarningBanner';
 import AnnouncementBanner from './components/AnnouncementBanner';
 import CheckInReview from './components/CheckInReview';
@@ -341,6 +342,8 @@ export default function App() {
           <Soft><FirstRunGate /></Soft>
           <Soft><FeedHome /></Soft>
           <Soft><OfflineBanner /></Soft>
+          {/* The one-line location primer, only when location is denied or unavailable. */}
+          <Soft><LocationPrimer /></Soft>
           <Soft><AnnouncementBanner /></Soft>
           <Soft><StreakWarningBanner /></Soft>
           <Soft><Header /></Soft>

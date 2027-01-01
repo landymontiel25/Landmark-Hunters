@@ -10,7 +10,10 @@ import { act } from 'react';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-const h = vi.hoisted(() => ({ all: [], download: vi.fn(async () => {}) }));
+const h = vi.hoisted(() => ({ all: [], download: vi.fn(async () => {}), auth: { user: null, isGuest: false }, submit: vi.fn(async () => {}) }));
+vi.mock('../lib/AuthContext', () => ({ useAuth: () => h.auth }));
+vi.mock('../lib/FriendsContext', () => ({ useFriends: () => ({ myUsername: 'sam' }) }));
+vi.mock('../lib/featureRequests', () => ({ submitFeatureRequest: (...a) => h.submit(...a) }));
 vi.mock('../lib/useCityGuides', () => ({
   useCityGuides: () => ({
     all: h.all,
@@ -32,6 +35,9 @@ let root;
 beforeEach(() => {
   h.all = [PARK_CITY, GLOBAL, MIAMI];
   h.download.mockClear();
+  h.auth = { user: null, isGuest: false };
+  h.submit = vi.fn(async () => {});
+  localStorage.clear();
 });
 afterEach(() => {
   act(() => root?.unmount());
@@ -134,5 +140,70 @@ describe('GuidesHome format', () => {
     expect(guideCitySuggestions('coral')[0].name).toBe('Miami');
     expect(guideCitySuggestions('p')[0].name).toMatch(/^P/);
     expect(guideCitySuggestions('')).toEqual([]);
+  });
+});
+
+// A city with no guides offers a next step (pre-launch sweep, 2026-12-31).
+describe('GuidesHome: a city with no guides', () => {
+  const btn = (re) => [...container.querySelectorAll('button')].find((b) => re.test(b.textContent));
+
+  it('offers the nearest city with guides, which shows its guides', async () => {
+    await render();
+    await chooseCity('madrid');
+    expect(container.textContent).toContain('No guides for Madrid yet');
+    const near = btn(/^See guides for /);
+    expect(near).toBeTruthy();
+    const name = near.textContent.replace('See guides for ', '');
+    expect(['Miami', 'Park City']).toContain(name);
+    await click(near);
+    expect(container.querySelector(`[aria-label="${name} guides"]`)).toBeTruthy();
+  });
+
+  it('signed out or a guest: no request button, still the nearest city', async () => {
+    h.auth = { user: { uid: 'g', isAnonymous: true }, isGuest: true };
+    await render();
+    await chooseCity('madrid');
+    expect(btn(/^Request a guide/)).toBeUndefined();
+    expect(btn(/^See guides for /)).toBeTruthy();
+  });
+
+  it('signed in: "Request a guide for Madrid" sends one request, says so in a live region, and is not offered again', async () => {
+    h.auth = { user: { uid: 'u1', displayName: 'Sam' }, isGuest: false };
+    await render();
+    await chooseCity('madrid');
+    await click(btn(/^Request a guide for Madrid$/));
+    expect(h.submit).toHaveBeenCalledTimes(1);
+    expect(h.submit.mock.calls[0][0]).toMatchObject({ userId: 'u1', userName: 'sam', title: 'Guide for Madrid' });
+    const status = container.querySelector('.guides-home-next-status[role="status"]');
+    expect(status.textContent).toBe('Requested a guide for Madrid. We read every request.');
+    expect(btn(/^Request a guide/)).toBeUndefined();
+    // Leaving and coming back to Madrid on this device: still sent.
+    await chooseCity('miami');
+    await chooseCity('madrid');
+    expect(btn(/^Request a guide/)).toBeUndefined();
+  });
+
+  it('a failed request says so and keeps the button to try again', async () => {
+    h.auth = { user: { uid: 'u1' }, isGuest: false };
+    h.submit = vi.fn(async () => {
+      throw new Error('offline');
+    });
+    await render();
+    await chooseCity('madrid');
+    await click(btn(/^Request a guide for Madrid$/));
+    expect(container.querySelector('.guides-home-next-status').textContent).toBe("Couldn't send that. Try again.");
+    expect(btn(/^Request a guide for Madrid$/).disabled).toBe(false);
+  });
+
+  it('the next-step pills wrap and use rem type and 44 pt targets (Dynamic Type), on theme tokens', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const css = readFileSync(join(__dirname, 'GuidesHome.css'), 'utf8');
+    const block = css.slice(css.indexOf('.guides-home-next-btn {'));
+    expect(block).toMatch(/min-height:\s*44px/);
+    expect(block).toMatch(/font-size:\s*0\.9375rem/);
+    expect(block).toMatch(/white-space:\s*normal/);
+    expect(block).toMatch(/var\(--nl-text/);
+    expect(css.slice(css.indexOf('.guides-home-next {'))).toMatch(/flex-wrap:\s*wrap/);
   });
 });
