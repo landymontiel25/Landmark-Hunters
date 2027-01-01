@@ -25,7 +25,7 @@ import { useHideStatusBar } from '../lib/statusBarHold';
 import OfficialOnboardingFlow from './OfficialOnboardingFlow';
 import { PRO_OO_IDS, flowSteps, resumeStep } from './officialOnboardingSteps';
 import { markMonetizationOnboardingSeen, monetizationOnboardingOffer } from '../lib/monetizationOnboarding';
-import { hasPushPermission } from '../lib/pushNotifications';
+import { pushPermissionState } from '../lib/pushNotifications';
 import { setPushNotificationsEnabled } from '../lib/friends';
 import { CELEBRATE_WAIT_MS, bonusCelebrates, claimFirstItineraryBonus, isFinalBonusAnswer, markFirstItineraryPending } from '../lib/firstItineraryBonus';
 import { closeStreakDayAfterBonus } from '../lib/itineraryBonus';
@@ -202,7 +202,7 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
   // account to buy with, so it's asked again once the guest links (same
   // uid, isGuest off). Only in the iPhone app; without a free trial left
   // (the store says so) it's just the plans, with no trial words.
-  const [pro, setPro] = useState({ offer: false, trial: true, pushOn: false, products: null });
+  const [pro, setPro] = useState({ offer: false, trial: false, pushOn: false, pushDenied: false, products: null });
   const uid = user?.uid;
   useEffect(() => {
     if (!uid || isGuest) return undefined;
@@ -212,23 +212,27 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
         .then(() => monetizationOnboardingOffer(uid))
         .catch(() => null);
       const offer = got?.show === true;
-      const trial = got?.withTrial !== false;
-      const pushOn =
+      // The trial screens only when the store confirms the free trial.
+      const trial = got?.withTrial === true;
+      const push =
         offer && trial
           ? await Promise.resolve()
-              .then(() => hasPushPermission())
-              .catch(() => false)
-          : false;
+              .then(() => pushPermissionState())
+              .catch(() => 'prompt')
+          : 'prompt';
       // Only products that loaded go to the paywall; otherwise it loads again.
       const products = got?.products?.ok === true ? got.products : null;
-      if (live) setPro({ offer, trial, pushOn: pushOn === true, products });
+      if (live) setPro({ offer, trial, pushOn: push === 'granted', pushDenied: push === 'denied', products });
     })();
     return () => {
       live = false;
     };
   }, [uid, isGuest]);
 
-  const steps = flowSteps({ withSignup: guestFlow, withProOffer: pro.offer, withProTrial: pro.trial, withProPush: !pro.pushOn });
+  // The reminder ask only when it can still be asked: not when notifications
+  // are already on, and not when they were turned down (iOS won't ask
+  // again; the trial screen then says we can't remind them).
+  const steps = flowSteps({ withSignup: guestFlow, withProOffer: pro.offer, withProTrial: pro.trial, withProPush: !pro.pushOn && !pro.pushDenied });
   // A run saved on one of Mapr Pro's screens is otherwise over: it ends
   // (below) instead of starting again at the pitch.
   const [stepId, setStepId] = useState(() => (PRO_OO_IDS.includes(progress?.step) ? progress.step : resumeStep(progress, steps)));
@@ -525,6 +529,7 @@ function Flow({ user, profile, isNewProp, onExit, navigate, reload, onSwitchedTo
         onQuit={finish}
         onProOfferShown={() => markMonetizationOnboardingSeen(user.uid)}
         proProducts={pro.products}
+        proPushDenied={pro.pushDenied}
         onProPushResult={(granted) => {
           if (granted) Promise.resolve().then(() => setPushNotificationsEnabled(user.uid, true)).catch(() => {});
         }}

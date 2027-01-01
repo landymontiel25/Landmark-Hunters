@@ -2,6 +2,7 @@ import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { userHasPro } from './proStatus';
 import { PRODUCT_IDS, loadProducts, storeAvailable } from './purchases';
+import { PAYWALL_ON } from './featureFlags';
 
 // The Mapr Pro screens shown once after onboarding (owner, 2026-12-09).
 // "Seen" lives on the owner-only private doc (users/{uid}/private/main) as
@@ -32,11 +33,12 @@ export async function markMonetizationOnboardingSeen(uid) {
   }
 }
 
-// Not signed in, nowhere to buy (anything but the iPhone app), already
-// seen, already Pro, or anything failing (a "seen" read that fails
-// included): don't show. Missing it once beats nagging.
-export async function shouldShowMonetizationOnboarding(uid) {
-  if (!db || !uid || !storeAvailable()) return false;
+// The paywall switched off (featureFlags PAYWALL_ON), not signed in,
+// nowhere to buy (anything but the iPhone app), already seen, already Pro,
+// or anything failing (a "seen" read that fails included): don't show.
+// Missing it once beats nagging.
+export async function shouldShowMonetizationOnboarding(uid, { paywallOn = PAYWALL_ON } = {}) {
+  if (!paywallOn || !db || !uid || !storeAvailable()) return false;
   try {
     if (await readSeen(uid)) return false;
     if (await userHasPro(uid)) return false;
@@ -49,18 +51,21 @@ export async function shouldShowMonetizationOnboarding(uid) {
 // What the real onboarding shows: { show, withTrial, products }. products
 // is loadProducts' answer when it loaded (handed to the paywall so its words
 // don't change under the user), else null so the paywall loads again. The
-// trial screens go only when the store says the annual plan's free trial no
-// longer applies; products that didn't load still show all three screens
-// (the paywall then loads again, and its button never buys without them).
-export async function monetizationOnboardingOffer(uid, { loadProductsFn = loadProducts } = {}) {
+// trial screens show only when the store confirms the annual plan's free
+// trial applies (trialEligible true, 2026-12-31): products that didn't load
+// show only the plans, which say subscriptions aren't available and offer
+// a retry (its button never buys without them).
+export async function monetizationOnboardingOffer(uid, { loadProductsFn = loadProducts, paywallOn = PAYWALL_ON } = {}) {
   const none = { show: false, withTrial: false, products: null };
-  if (!(await shouldShowMonetizationOnboarding(uid))) return none;
+  if (!(await shouldShowMonetizationOnboarding(uid, { paywallOn }))) return none;
   let products;
   try {
     products = await loadProductsFn();
   } catch {
     products = null;
   }
-  const ineligible = products?.ok === true && products.products?.[PRODUCT_IDS.annual]?.trialEligible === false;
-  return { show: true, withTrial: !ineligible, products: products?.ok === true ? products : null };
+  // Confirmed, with a trial length from the store to show.
+  const annual = products?.ok === true ? products.products?.[PRODUCT_IDS.annual] : null;
+  const confirmed = annual?.trialEligible === true && !!annual?.trialPeriod?.unit;
+  return { show: true, withTrial: confirmed, products: products?.ok === true ? products : null };
 }

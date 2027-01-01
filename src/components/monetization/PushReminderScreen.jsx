@@ -4,12 +4,16 @@ import { GoBackRow } from '../GoBack';
 import ForwardReason from '../ForwardReason';
 import { requestPushPermission } from '../../lib/pushNotifications';
 import '../../screens/OfficialOnboardingFlow.css';
+import { NO_REMINDER } from './TrialOfferScreen';
 import './Monetization.css';
 
 // The trial reminder ask (owner, 2026-12-09), after the trial timeline: a
 // bell, why it helps, and the system notification prompt behind the one
-// gold action. A refusal or a failed prompt still moves on.
-//   onContinue({ granted })  after "Enable notifications"
+// gold action. Shown only with a confirmed free trial, while the question
+// can still be asked. A refusal or a failed prompt says we can't remind
+// them and suggests a calendar reminder, then Continue moves on.
+//   onContinue({ granted })  after "Enable notifications" (granted), or
+//                            Continue after a refusal (not granted)
 //   onClose()                the X or "Not now"
 //   onGoBack()               onboarding's Go Back (2026-12-14), left of the
 //                            gold action; off while the prompt is up
@@ -33,6 +37,8 @@ function Bell() {
 
 export default function PushReminderScreen({ onContinue, onClose, onGoBack = null, requestPermission = requestPushPermission, lab = false }) {
   const [busy, setBusy] = useState(false);
+  // Turned down (or the prompt failed): no reminder, Continue moves on.
+  const [refused, setRefused] = useState(false);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -54,8 +60,10 @@ export default function PushReminderScreen({ onContinue, onClose, onGoBack = nul
     } catch {
       granted = false;
     }
-    if (mounted.current) setBusy(false);
-    onContinue?.({ granted });
+    if (!mounted.current) return;
+    setBusy(false);
+    if (granted) onContinue?.({ granted: true });
+    else setRefused(true);
   }
 
   return (
@@ -68,14 +76,26 @@ export default function PushReminderScreen({ onContinue, onClose, onGoBack = nul
           <Bell />
         </div>
         <h1 className="oof-title">Don't lose your free trial</h1>
-        <p className="mz-body">We'll remind you 2 days before your trial ends, so you can decide with time to spare.</p>
+        {refused ? (
+          <p className="mz-body" role="status">
+            {NO_REMINDER}
+          </p>
+        ) : (
+          <p className="mz-body">We'll remind you 2 days before your trial ends, so you can decide with time to spare.</p>
+        )}
       </div>
       <div className="oof-foot mz-foot">
         <ForwardReason id="mz-push-why">{busy ? 'Waiting for your answer to the notifications question.' : ''}</ForwardReason>
         <GoBackRow onBack={onGoBack} disabled={busy}>
-          <button type="button" className="oof-primary" disabled={busy} aria-busy={busy || undefined} aria-describedby={busy ? 'mz-push-why' : undefined} onClick={enable}>
-            Enable notifications
-          </button>
+          {refused ? (
+            <button type="button" className="oof-primary" onClick={() => onContinue?.({ granted: false })}>
+              Continue
+            </button>
+          ) : (
+            <button type="button" className="oof-primary" disabled={busy} aria-busy={busy || undefined} aria-describedby={busy ? 'mz-push-why' : undefined} onClick={enable}>
+              Enable notifications
+            </button>
+          )}
         </GoBackRow>
         <button type="button" className="oof-secondary" onClick={() => onClose?.()}>
           Not now

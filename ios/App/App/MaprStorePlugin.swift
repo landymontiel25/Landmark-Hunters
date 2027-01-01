@@ -12,7 +12,8 @@ public class MaprStorePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "getProducts", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "purchase", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "currentEntitlements", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "currentEntitlements", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "showManageSubscriptions", returnType: CAPPluginReturnPromise)
     ]
 
     private var updatesTask: Task<Void, Never>?
@@ -24,9 +25,12 @@ public class MaprStorePlugin: CAPPlugin, CAPBridgedPlugin {
             for await result in Transaction.updates {
                 guard case .verified(let transaction) = result else { continue }
                 await transaction.finish()
+                // The signed transaction goes along so the app can hand it to
+                // the server (/api/store-verify), which decides entitlement.
                 self?.notifyListeners("transactionUpdated", data: [
                     "productId": transaction.productID,
-                    "transactionId": String(transaction.id)
+                    "transactionId": String(transaction.id),
+                    "jws": result.jwsRepresentation
                 ])
             }
         }
@@ -46,16 +50,24 @@ public class MaprStorePlugin: CAPPlugin, CAPBridgedPlugin {
                 var payload: [[String: Any]] = []
                 for product in products {
                     var trialEligible = false
-                    if let subscription = product.subscription,
-                       subscription.introductoryOffer?.paymentMode == .freeTrial {
-                        trialEligible = await subscription.isEligibleForIntroOffer
-                    }
-                    payload.append([
+                    var item: [String: Any] = [
                         "id": product.id,
                         "displayPrice": product.displayPrice,
                         "type": Self.typeString(product.type),
-                        "trialEligible": trialEligible
-                    ])
+                        // The plain number and currency, so the app can show a
+                        // per-month figure in the store's own currency.
+                        "price": NSDecimalNumber(decimal: product.price).doubleValue,
+                        "currencyCode": product.priceFormatStyle.currencyCode
+                    ]
+                    if let subscription = product.subscription {
+                        item["period"] = Self.periodDict(subscription.subscriptionPeriod)
+                        if let intro = subscription.introductoryOffer, intro.paymentMode == .freeTrial {
+                            trialEligible = await subscription.isEligibleForIntroOffer
+                            item["trialPeriod"] = Self.periodDict(intro.period)
+                        }
+                    }
+                    item["trialEligible"] = trialEligible
+                    payload.append(item)
                 }
                 let resolved = payload
                 await MainActor.run { call.resolve(["products": resolved]) }
@@ -128,7 +140,36 @@ public class MaprStorePlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    /// Apple's own manage-subscriptions sheet. Rejects when there is no
+    /// window scene to show it in, so the app falls back to the web page.
+    @objc func showManageSubscriptions(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            guard let scene = self.bridge?.viewController?.view.window?.windowScene else {
+                call.reject("No window scene")
+                return
+            }
+            do {
+                try await AppStore.showManageSubscriptions(in: scene)
+                call.resolve()
+            } catch {
+                call.reject(error.localizedDescription)
+            }
+        }
+    }
+
     // MARK: - Helpers
+
+    private static func periodDict(_ period: Product.SubscriptionPeriod) -> [String: Any] {
+        let unit: String
+        switch period.unit {
+        case .day: unit = "day"
+        case .week: unit = "week"
+        case .month: unit = "month"
+        case .year: unit = "year"
+        @unknown default: unit = "unknown"
+        }
+        return ["unit": unit, "value": period.value]
+    }
 
     /// Verified, non-revoked current entitlements. Consumables never appear here.
     private static func loadEntitlements() async -> [[String: Any]] {

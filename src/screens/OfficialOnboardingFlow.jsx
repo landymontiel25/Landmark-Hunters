@@ -15,7 +15,7 @@ import { HomeAsk } from './HometownTransition';
 import TrialOfferScreen from '../components/monetization/TrialOfferScreen';
 import PushReminderScreen from '../components/monetization/PushReminderScreen';
 import PaywallScreen from '../components/monetization/PaywallScreen';
-import { tripPassFor } from '../lib/purchases';
+import { PRODUCT_IDS, tripPassFor } from '../lib/purchases';
 import { planStops, planSummary, durationLabel } from '../lib/planBuilder';
 import { FitPhaseContext, useFitPhase, useFitToScreen } from '../lib/useFitToScreen';
 import { preloadOnboardingChunks, signupTourChunk } from '../lib/onboardingChunks';
@@ -87,6 +87,8 @@ import './OfficialOnboardingFlow.css';
 //   onProPushResult(granted)  the reminder ask's answer, before moving on.
 //   proProducts     the store's products as the host loaded them
 //                   (purchases loadProducts), for the plans' trial words.
+//   proPushDenied   notifications were turned down before: the trial
+//                   screen says we can't remind them (2026-12-31).
 //   phoneNeeded     real flow only: the account sign-up just made (or a
 //                   restart found linked) has no verified number yet
 //                   (lib/needsPhoneVerify.js). From the sign-up step on,
@@ -571,6 +573,7 @@ function FlowStep({
   onProOfferShown,
   onProPushResult,
   proProducts = null,
+  proPushDenied = false,
   phoneNeeded = false,
   onPhoneVerified,
   username = null,
@@ -939,7 +942,11 @@ function FlowStep({
     );
   }
 
-  if (step === 'proTrial') return <TrialOfferScreen onContinue={() => next('Free trial: continue')} onClose={onQuit} onGoBack={back} />;
+  if (step === 'proTrial') {
+    // The trial's length and days come from the store (the annual plan's).
+    const trialPeriod = proProducts?.products?.[PRODUCT_IDS.annual]?.trialPeriod ?? null;
+    return <TrialOfferScreen pushDenied={proPushDenied} trialPeriod={trialPeriod} onContinue={() => next('Free trial: continue')} onClose={onQuit} onGoBack={back} />;
+  }
 
   if (step === 'proPush') {
     return (

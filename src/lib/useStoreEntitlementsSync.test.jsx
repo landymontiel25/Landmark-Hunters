@@ -11,9 +11,17 @@ const off = vi.fn();
 const refreshStoreEntitlements = vi.fn(async () => true);
 const settlePendingTripPass = vi.fn(() => 1);
 const TRIP_PASS = 'com.landmarkhunters.app.trippass';
+const retryPendingVerifications = vi.fn(async () => null);
+const verifyTransactionUpdate = vi.fn(async () => true);
+const refreshServerEntitlement = vi.fn(async () => ({ ok: true }));
+vi.mock('./offlineCheckins', () => ({ refreshServerEntitlement: (uid) => refreshServerEntitlement(uid) }));
 vi.mock('./purchases', () => ({
   PRODUCT_IDS: { tripPass: TRIP_PASS, annual: 'com.landmarkhunters.app.pro.annual' },
   settlePendingTripPass: (uid) => settlePendingTripPass(uid),
+  pendingTripPassId: () => 'trip7',
+  pendingTripPassEndsAt: () => 1800000000000,
+  retryPendingVerifications: (uid) => retryPendingVerifications(uid),
+  verifyTransactionUpdate: (...a) => verifyTransactionUpdate(...a),
   storeAvailable: () => native,
   refreshStoreEntitlements: (uid) => refreshStoreEntitlements(uid),
   onTransactionUpdated: (cb) => {
@@ -77,6 +85,16 @@ describe('useStoreEntitlementsSync', () => {
     });
     await act(async () => txHandler({ productId: TRIP_PASS }));
     expect(refreshStoreEntitlements).toHaveBeenCalledTimes(5);
+  });
+
+  it("each refresh also sends waiting purchases and reads the server's entitlement; an update's signed transaction goes to the server", async () => {
+    await mount('u1');
+    expect(retryPendingVerifications).toHaveBeenCalledWith('u1');
+    expect(refreshServerEntitlement).toHaveBeenCalledWith('u1');
+    await act(async () => txHandler({ productId: TRIP_PASS, transactionId: '2', jws: 'signed' }));
+    expect(verifyTransactionUpdate).toHaveBeenCalledWith('u1', { productId: TRIP_PASS, transactionId: '2', jws: 'signed' }, { tripId: 'trip7', tripEndsAt: 1800000000000 });
+    await act(async () => txHandler({ productId: 'com.landmarkhunters.app.pro.annual', jws: 'r' }));
+    expect(verifyTransactionUpdate).toHaveBeenLastCalledWith('u1', { productId: 'com.landmarkhunters.app.pro.annual', jws: 'r' }, { tripId: null, tripEndsAt: null });
   });
 
   it('a new account re-asks; signing out stops listening', async () => {

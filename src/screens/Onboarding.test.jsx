@@ -155,8 +155,8 @@ function FakePlanBuilder({ mode, initialCityId, initialState, onStateChange, onS
 // realPlanner: the real PlanBuilder (its tiles, real photos), counted.
 // withWhereAmI: the app's where-am-i row drawn above the page, as App.jsx
 // does, with Budare Bistro as a place someone added.
-async function renderFlow({ user = { uid: 'u', email: 'a@b.co', emailVerified: true, phoneNumber: '+13055550100' }, isGuest = false, firstRunActive = false, profile = {}, isNew, coords = null, itinerary = {}, realPlanner = false, realPitch = false, withWhereAmI = false, phoneVerify = false } = {}) {
-  vi.doMock('../lib/featureFlags', async (orig) => ({ ...(await orig()), PHONE_VERIFY_AT_SIGNUP: phoneVerify }));
+async function renderFlow({ user = { uid: 'u', email: 'a@b.co', emailVerified: true, phoneNumber: '+13055550100' }, isGuest = false, firstRunActive = false, profile = {}, isNew, coords = null, itinerary = {}, realPlanner = false, realPitch = false, withWhereAmI = false, phoneVerify = false, paywallOn = true } = {}) {
+  vi.doMock('../lib/featureFlags', async (orig) => ({ ...(await orig()), PHONE_VERIFY_AT_SIGNUP: phoneVerify, PAYWALL_ON: paywallOn }));
   authStore.state = { user, isGuest, loading: false, firebaseEnabled: true, startGuest: vi.fn(async () => null), resendVerification: vi.fn(), refreshUser: async () => {} };
   vi.doMock('../lib/AuthContext', () => ({ useAuth: () => authStore.use() }));
   firstRun.active = firstRunActive;
@@ -1254,11 +1254,19 @@ describe('Onboarding: no X or exit before Start Your Visit (owner, 2026-12-24)',
 // before the map, once, for a signed-in account without Pro.
 describe('Onboarding: Mapr Pro screens', () => {
   const ANNUAL = 'com.landmarkhunters.app.pro.annual';
-  const OFFER = { show: true, withTrial: true, products: { ok: true, products: { [ANNUAL]: { trialEligible: true } } } };
+  const MONTHLY = 'com.landmarkhunters.app.pro.monthly';
+  const PASS = 'com.landmarkhunters.app.trippass';
+  // The App Store's answer (prices are the store's, never typed in).
+  const sub = (displayPrice, unit, trialEligible) => ({ displayPrice, type: 'autoRenewable', trialEligible, price: null, currencyCode: null, period: { unit, value: 1 }, trialPeriod: trialEligible ? { unit: 'week', value: 1 } : null });
+  const storeProducts = (trialEligible) => ({
+    ok: true,
+    products: { [MONTHLY]: sub('$7.00', 'month', trialEligible), [ANNUAL]: sub('$42.00', 'year', trialEligible), [PASS]: { displayPrice: '$3.33', type: 'consumable', trialEligible: false } },
+  });
+  const OFFER = { show: true, withTrial: true, products: storeProducts(true) };
   const pro = {
     offer: vi.fn(async () => OFFER),
     markSeen: vi.fn(async () => {}),
-    hasPush: vi.fn(async () => false),
+    pushState: vi.fn(async () => 'prompt'),
     askPush: vi.fn(async () => true),
     pushOn: vi.fn(async () => {}),
     loadProducts: vi.fn(async () => ({ ok: true, products: {} })),
@@ -1281,7 +1289,7 @@ describe('Onboarding: Mapr Pro screens', () => {
       markMonetizationOnboardingSeen: pro.markSeen,
       hasSeenMonetizationOnboarding: vi.fn(async () => false),
     }));
-    vi.doMock('../lib/pushNotifications', async (orig) => ({ ...(await orig()), hasPushPermission: pro.hasPush, requestPushPermission: pro.askPush }));
+    vi.doMock('../lib/pushNotifications', async (orig) => ({ ...(await orig()), pushPermissionState: pro.pushState, requestPushPermission: pro.askPush }));
     vi.doMock('../lib/friends', async (orig) => ({ ...(await orig()), setPushNotificationsEnabled: pro.pushOn }));
     vi.doMock('../lib/purchases', async (orig) => ({ ...(await orig()), loadProducts: pro.loadProducts, purchase: pro.purchase }));
     const el = await renderFlow({ profile: atHeard, isNew: true, ...opts });
@@ -1369,14 +1377,29 @@ describe('Onboarding: Mapr Pro screens', () => {
     });
   });
 
-  it('a refused reminder ask still moves on, and turns nothing on', async () => {
+  it("a refused reminder ask says we can't remind them, then moves on, and turns nothing on", async () => {
     pro.askPush.mockImplementationOnce(async () => false);
     const el = await renderPro();
     await click(button(el, 'Skip'));
     await click(button(el, 'Start my free trial'));
     await click(button(el, 'Enable notifications'));
+    expect(el.textContent).toContain("Notifications are off, so we can't remind you. Add a calendar reminder for 2 days before your trial ends.");
+    await click(button(el, 'Continue'));
     expect(pro.pushOn).not.toHaveBeenCalled();
     expect(el.textContent).toContain(PAYWALL);
+  });
+
+  it('notifications turned down before: no reminder ask, and the trial screen promises no reminder', async () => {
+    pro.pushState.mockImplementationOnce(async () => 'denied');
+    const el = await renderPro();
+    await click(button(el, 'Skip'));
+    expect(el.textContent).toContain(TRIAL);
+    expect(el.textContent).toContain("Notifications are off, so we can't remind you.");
+    expect(el.textContent).not.toContain("We'll remind you");
+    await click(button(el, 'Start my free trial'));
+    expect(el.textContent).not.toContain(PUSH);
+    expect(el.textContent).toContain(PAYWALL);
+    expect(pro.askPush).not.toHaveBeenCalled();
   });
 
   for (const [screen, before, how] of [
@@ -1407,7 +1430,7 @@ describe('Onboarding: Mapr Pro screens', () => {
       expect(el.textContent).not.toContain(TRIAL);
       expectOnMap(el);
       expect(pro.markSeen).not.toHaveBeenCalled();
-      expect(pro.hasPush).not.toHaveBeenCalled();
+      expect(pro.pushState).not.toHaveBeenCalled();
     } finally {
       pro.offer.mockImplementation(async () => OFFER);
     }
@@ -1423,7 +1446,7 @@ describe('Onboarding: Mapr Pro screens', () => {
   });
 
   it('skips the reminder ask when notifications are already allowed', async () => {
-    pro.hasPush.mockImplementationOnce(async () => true);
+    pro.pushState.mockImplementationOnce(async () => 'granted');
     const el = await renderPro();
     await click(button(el, 'Skip'));
     expect(el.textContent).toContain(TRIAL);
@@ -1433,19 +1456,20 @@ describe('Onboarding: Mapr Pro screens', () => {
     expect(pro.askPush).not.toHaveBeenCalled();
   });
 
-  it("the plans still show when the store can't load its products", async () => {
-    pro.offer.mockImplementationOnce(async () => ({ show: true, withTrial: true, products: { ok: false, products: {} } }));
+  it("the store can't load its products: only the plans, saying subscriptions aren't available, nothing to buy", async () => {
+    pro.offer.mockImplementationOnce(async () => ({ show: true, withTrial: false, products: null }));
     // The store is still down when the paywall loads again.
     pro.loadProducts.mockImplementationOnce(async () => ({ ok: false, products: {} }));
     const el = await renderPro();
     await click(button(el, 'Skip'));
-    await click(button(el, 'Start my free trial'));
-    await click(button(el, 'Enable notifications'));
     await settle();
+    expect(el.textContent).not.toContain(TRIAL);
     // A failed load isn't handed on: the paywall loads again on its own.
     expect(pro.loadProducts).toHaveBeenCalledTimes(1);
     expect(el.textContent).toContain(PAYWALL);
-    expect(button(el, 'Try free and subscribe')).toBeTruthy();
+    expect(el.textContent).toContain("Subscriptions aren't available right now.");
+    expect(el.querySelector('.mz-pay .oof-primary').disabled).toBe(true);
+    expect(el.textContent).not.toMatch(/days free|Try free/);
     expect(saved.end).not.toHaveBeenCalled();
   });
 
@@ -1469,7 +1493,7 @@ describe('Onboarding: Mapr Pro screens', () => {
 
   // The real show check (lib/monetizationOnboarding.js) against a pretend
   // App Store: an account that hasn't seen it, without Pro.
-  async function renderStore({ native = true, products } = {}) {
+  async function renderStore({ native = true, products, paywallOn = true } = {}) {
     const writes = [];
     vi.doMock('../lib/firebase', async (orig) => ({ ...(await orig()), db: {} }));
     vi.doMock('firebase/firestore', async (orig) => ({
@@ -1482,11 +1506,11 @@ describe('Onboarding: Mapr Pro screens', () => {
       serverTimestamp: () => 'SERVER_TIME',
     }));
     vi.doMock('../lib/proStatus', () => ({ userHasPro: async () => false }));
-    vi.doMock('../lib/pushNotifications', async (orig) => ({ ...(await orig()), hasPushPermission: pro.hasPush, requestPushPermission: pro.askPush }));
+    vi.doMock('../lib/pushNotifications', async (orig) => ({ ...(await orig()), pushPermissionState: pro.pushState, requestPushPermission: pro.askPush }));
     vi.doMock('../lib/friends', async (orig) => ({ ...(await orig()), setPushNotificationsEnabled: pro.pushOn }));
     vi.doMock('../lib/purchases', async (orig) => ({ ...(await orig()), storeAvailable: () => native, loadProducts: pro.loadProducts, purchase: pro.purchase }));
     if (products) pro.loadProducts.mockImplementationOnce(async () => products);
-    const el = await renderFlow({ profile: atHeard, isNew: true });
+    const el = await renderFlow({ profile: atHeard, isNew: true, paywallOn });
     await settle();
     return { el, seenWrites: () => writes.filter((w) => w.path === 'users/u/private/main') };
   }
@@ -1502,7 +1526,7 @@ describe('Onboarding: Mapr Pro screens', () => {
   });
 
   it('no free trial left: straight to the plans, with Subscribe and no trial words', async () => {
-    const { el, seenWrites } = await renderStore({ products: { ok: true, products: { [ANNUAL]: { trialEligible: false } } } });
+    const { el, seenWrites } = await renderStore({ products: storeProducts(false) });
     expect(pro.loadProducts).toHaveBeenCalledTimes(1);
     await click(button(el, 'Skip'));
     expect(el.textContent).not.toContain(TRIAL);
@@ -1511,25 +1535,33 @@ describe('Onboarding: Mapr Pro screens', () => {
     expect(lastStep()).toBe('proPaywall');
     expect(el.querySelector('.mz-pay .oof-primary').textContent).toBe('Subscribe');
     expect(el.querySelector('.mz-plan-trial')).toBeNull();
-    expect(pro.hasPush).not.toHaveBeenCalled();
+    expect(pro.pushState).not.toHaveBeenCalled();
     expect(pro.loadProducts).toHaveBeenCalledTimes(1);
     expect(seenWrites()).toHaveLength(1);
   });
 
-  it("products that don't load: all three screens still show", async () => {
+  it("products that don't load: only the plans, with no trial words", async () => {
     const { el } = await renderStore({ products: { ok: false, products: {}, error: 'x' } });
     // Still down when the paywall loads again.
     pro.loadProducts.mockImplementationOnce(async () => ({ ok: false, products: {}, error: 'x' }));
     await click(button(el, 'Skip'));
-    expect(el.textContent).toContain(TRIAL);
-    await click(button(el, 'Start my free trial'));
-    expect(el.textContent).toContain(PUSH);
-    await click(button(el, 'Enable notifications'));
+    expect(el.textContent).not.toContain(TRIAL);
+    expect(el.textContent).not.toContain(PUSH);
     expect(el.textContent).toContain(PAYWALL);
-    expect(button(el, 'Try free and subscribe')).toBeTruthy();
     await settle();
+    expect(el.textContent).toContain("Subscriptions aren't available right now.");
     // The paywall loads again instead of taking the failed answer.
     expect(pro.loadProducts).toHaveBeenCalledTimes(2);
+  });
+
+  it('the paywall switched off (PAYWALL_ON false): no Mapr Pro screens, straight to the map', async () => {
+    const { el, seenWrites } = await renderStore({ products: storeProducts(true), paywallOn: false });
+    expect(pro.loadProducts).not.toHaveBeenCalled();
+    await click(button(el, 'Skip'));
+    expect(el.textContent).not.toContain(TRIAL);
+    expect(el.textContent).not.toContain(PAYWALL);
+    expectOnMap(el);
+    expect(seenWrites()).toEqual([]);
   });
 });
 

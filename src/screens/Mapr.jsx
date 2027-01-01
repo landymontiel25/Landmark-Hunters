@@ -42,6 +42,7 @@ import { useShownLogger } from '../lib/useShownLogger';
 import { directionsStopFor } from '../lib/directionsStop';
 import MaprRateCard from '../components/MaprRateCard';
 import MaprGuideDownloads from '../components/MaprGuideDownloads';
+import ProEntryRow from '../components/monetization/ProEntryRow';
 import MaprTyping from '../components/MaprTyping';
 import { markGuideShown, readGuidesShown, splitGuideLine } from '../lib/guideDownload';
 import PickVoteButtons from '../components/PickVoteButtons';
@@ -123,7 +124,7 @@ function askedNearMe(messages, i) {
 export default function Mapr() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user } = useAuth();
+  const { user, isGuest } = useAuth();
   const { units } = useUnits();
   const { myProfile, profileFresh, myUsername } = useFriends();
   const toast = useToast();
@@ -1022,6 +1023,9 @@ export default function Mapr() {
         >
           {showPlanner && plannerBlock}
           <DiscoveryStatsCard />
+          {/* Mapr Pro (2026-12-31): one quiet row to the same paywall as
+              Settings; iPhone app, signed in, not Pro, paywall on. */}
+          <ProEntryRow uid={user?.uid || null} isGuest={isGuest} />
         </MaprHome>
         {chatsOpen && <MaprChatsPanel onClose={() => setChatsOpen(false)} />}
         {scoreOpen && (

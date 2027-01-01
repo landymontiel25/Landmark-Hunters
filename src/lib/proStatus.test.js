@@ -48,6 +48,16 @@ describe('userHasPro', () => {
     expect(await userHasPro('u1')).toBe(true);
   });
 
+  it('the server says expired or refunded: false, and the App Store is never asked', async () => {
+    state.storeCached = true;
+    state.store = { ok: true, pro: true };
+    for (const st of ['expired', 'refunded']) {
+      state.ent = { pro: false, state: st };
+      expect(await userHasPro('u1')).toBe(false);
+    }
+    expect(refreshStoreEntitlementsResult).not.toHaveBeenCalled();
+  });
+
   it("a cached store flag doesn't count once the store answers no", async () => {
     state.storeCached = true;
     state.store = { ok: true, pro: false };

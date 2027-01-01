@@ -29,6 +29,15 @@ export async function hasPushPermission() {
   return status.receive === 'granted';
 }
 
+// 'granted', 'denied' (asked before and refused: iOS won't ask again) or
+// 'prompt' (not asked yet).
+export async function pushPermissionState() {
+  const status = await FirebaseMessaging.checkPermissions();
+  if (status.receive === 'granted') return 'granted';
+  if (status.receive === 'denied') return 'denied';
+  return 'prompt';
+}
+
 export async function deletePushToken() {
   await FirebaseMessaging.deleteToken();
 }

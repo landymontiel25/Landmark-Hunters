@@ -1,3 +1,4 @@
+import { PAYWALL_ON } from './featureFlags.js';
 // Discovery alerts (docs/discovery-network-plan.md, Phase 5): the groups,
 // their words for Settings, and the limits the server keeps. Each group is
 // on unless its switch in users/{uid}/private/main.notificationPrefs is
@@ -46,7 +47,9 @@ export const NOTIFICATION_SECTIONS = [
   { label: 'Your tips', types: ['tipWent', 'tipHelpful', 'levelUp'] },
   { label: 'Places and cities', types: ['nearbyFind', 'cityArrived', 'airportLanding'] },
   { label: 'Check-ins', types: ['offlineCheckinPaid'] },
-  { label: 'Pro', types: ['trialReminder'] },
+  // Only while the paywall is on (featureFlags PAYWALL_ON): off, nothing
+  // mentions Pro.
+  ...(PAYWALL_ON ? [{ label: 'Pro', types: ['trialReminder'] }] : []),
 ];
 
 export const alertOn = (prefs, group) => !prefs || prefs[group] !== false;

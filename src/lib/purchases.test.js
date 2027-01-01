@@ -8,6 +8,7 @@ const store = {
   restore: vi.fn(),
   currentEntitlements: vi.fn(),
   addListener: vi.fn(),
+  showManageSubscriptions: vi.fn(),
 };
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => native }, registerPlugin: () => store }));
 vi.mock('./firebase', () => ({ db: null, storage: null, auth: null, appCheckInstance: null }));
@@ -21,10 +22,26 @@ const { PRODUCT_IDS } = p;
 const DAY = 86_400_000;
 const ent = (productId, extra = {}) => ({ productId, transactionId: 't1', revoked: false, jws: 'x', ...extra });
 
+// The server (/api/store-verify) is offline unless a test says otherwise,
+// so nothing here reaches the network.
+const serverFetch = vi.fn();
 beforeEach(() => {
   native = true;
   localStorage.clear();
   for (const f of Object.values(store)) f.mockReset();
+  serverFetch.mockReset();
+  serverFetch.mockRejectedValue(new Error('offline'));
+  globalThis.fetch = serverFetch;
+});
+// The server's appAccountToken (src/lib/appAccountToken.js, shared with
+// api/store-verify): pinned, so a changed namespace can't slip through.
+const TOKEN_U1 = 'bbee973a-cfc0-5361-914c-96c1cab2f8f8';
+describe('appAccountToken', () => {
+  it("pins uid u1 to its UUID v5 in the server's namespace", async () => {
+    const t = await import('./appAccountToken');
+    expect(t.APP_ACCOUNT_TOKEN_NAMESPACE).toBe('b1bcaecd-2429-4234-9f55-422690046568');
+    expect(t.deriveAppAccountToken('u1')).toBe(TOKEN_U1);
+  });
 });
 afterEach(() => vi.useRealTimers());
 
@@ -59,10 +76,39 @@ describe('loadProducts (prices from the App Store)', () => {
     expect(res).toEqual({
       ok: true,
       products: {
-        [PRODUCT_IDS.monthly]: { displayPrice: '$9.99', type: 'autoRenewable', trialEligible: true },
-        [PRODUCT_IDS.tripPass]: { displayPrice: '$4.99', type: 'consumable', trialEligible: false },
+        [PRODUCT_IDS.monthly]: { displayPrice: '$9.99', type: 'autoRenewable', trialEligible: true, price: null, currencyCode: null, period: null, trialPeriod: null },
+        [PRODUCT_IDS.tripPass]: { displayPrice: '$4.99', type: 'consumable', trialEligible: false, price: null, currencyCode: null, period: null, trialPeriod: null },
       },
     });
+  });
+
+  it("passes on the store's price, currency, period and trial length; a product with no price is dropped", async () => {
+    store.getProducts.mockResolvedValue({
+      products: [
+        {
+          id: PRODUCT_IDS.annual,
+          displayPrice: '€49,99',
+          type: 'autoRenewable',
+          trialEligible: true,
+          price: 49.99,
+          currencyCode: 'EUR',
+          period: { unit: 'year', value: 1 },
+          trialPeriod: { unit: 'week', value: 1 },
+        },
+        { id: PRODUCT_IDS.monthly, displayPrice: '', type: 'autoRenewable' },
+      ],
+    });
+    const res = await p.loadProducts();
+    expect(res.products[PRODUCT_IDS.annual]).toEqual({
+      displayPrice: '€49,99',
+      type: 'autoRenewable',
+      trialEligible: true,
+      price: 49.99,
+      currencyCode: 'EUR',
+      period: { unit: 'year', value: 1 },
+      trialPeriod: { unit: 'week', value: 1 },
+    });
+    expect(res.products[PRODUCT_IDS.monthly]).toBeUndefined();
   });
 
   it('a rejecting plugin or an empty answer: ok false, no throw', async () => {
@@ -133,12 +179,15 @@ describe('purchase', () => {
     vi.setSystemTime(new Date(2026, 11, 9, 10, 0));
     const ends = new Date(2026, 11, 11, 18, 0).getTime();
     store.purchase.mockResolvedValue({ status: 'purchased', productId: PRODUCT_IDS.tripPass, transactionId: '9', jws: 'x' });
-    expect(await p.purchase(PRODUCT_IDS.tripPass, { uid: 'u1', tripId: 'trip1', tripEndsAt: ends })).toEqual({ status: 'purchased' });
-    expect(store.purchase).toHaveBeenCalledWith({ productId: PRODUCT_IDS.tripPass });
+    // The server can't be reached: the phone keeps it as a hint (pending)
+    // and the signed purchase waits to be sent again.
+    expect(await p.purchase(PRODUCT_IDS.tripPass, { uid: 'u1', tripId: 'trip1', tripEndsAt: ends })).toEqual({ status: 'purchased', verified: false });
+    expect(store.purchase).toHaveBeenCalledWith({ productId: PRODUCT_IDS.tripPass, appAccountToken: TOKEN_U1 });
     expect(p.hasTripPass('u1', 'trip1')).toBe(true);
     expect(p.hasTripPass('u1', 'trip2')).toBe(false);
     expect(p.hasTripPass('u2', 'trip1')).toBe(false);
-    expect(JSON.parse(localStorage.getItem('lh.tripPass.u1'))).toEqual([{ id: 'trip1', until: ends }]);
+    expect(JSON.parse(localStorage.getItem('lh.tripPass.u1'))).toEqual([{ id: 'trip1', until: ends, pending: true }]);
+    expect(JSON.parse(localStorage.getItem('lh.storeVerifyPending.u1'))).toEqual([{ jws: 'x', tripId: 'trip1', tripEndsAt: ends }]);
     expect(isProCached('u1')).toBe(true);
     expect(isProCached('u2')).toBe(false);
     expect(isProCached('u1', ends + 1)).toBe(false);
@@ -152,8 +201,8 @@ describe('purchase', () => {
     await p.purchase(PRODUCT_IDS.tripPass, { uid: 'u1', tripId: 'trip1' });
     await p.purchase(PRODUCT_IDS.tripPass, { uid: 'u1', tripId: 'trip2', tripEndsAt: Date.now() - DAY });
     expect(JSON.parse(localStorage.getItem('lh.tripPass.u1'))).toEqual([
-      { id: 'trip1', until: endOfDay },
-      { id: 'trip2', until: endOfDay },
+      { id: 'trip1', until: endOfDay, pending: true },
+      { id: 'trip2', until: endOfDay, pending: true },
     ]);
     expect(isProCached('u1')).toBe(true);
     expect(isProCached('u1', endOfDay + 1)).toBe(false);
@@ -184,28 +233,28 @@ describe('purchase', () => {
   it('a purchased Pro product refreshes the store entitlements and unlocks Pro', async () => {
     store.purchase.mockResolvedValue({ status: 'purchased', productId: PRODUCT_IDS.monthly });
     store.currentEntitlements.mockResolvedValue({ entitlements: [ent(PRODUCT_IDS.monthly)] });
-    expect(await p.purchase(PRODUCT_IDS.monthly, { uid: 'u1' })).toEqual({ status: 'purchased' });
+    expect(await p.purchase(PRODUCT_IDS.monthly, { uid: 'u1' })).toEqual({ status: 'purchased', verified: false });
     expect(isProCached('u1')).toBe(true);
   });
 
   it('a purchased Pro product unlocks Pro even when the entitlement list fails or hangs', async () => {
     store.purchase.mockResolvedValue({ status: 'purchased', productId: PRODUCT_IDS.annual });
     store.currentEntitlements.mockRejectedValueOnce(new Error('x'));
-    expect(await p.purchase(PRODUCT_IDS.annual, { uid: 'u1' })).toEqual({ status: 'purchased' });
+    expect(await p.purchase(PRODUCT_IDS.annual, { uid: 'u1' })).toEqual({ status: 'purchased', verified: false });
     expect(localStorage.getItem('lh.storePro.u1')).toBe('true');
 
     vi.useFakeTimers();
     store.currentEntitlements.mockReturnValue(new Promise(() => {}));
     const pending = p.purchase(PRODUCT_IDS.monthly, { uid: 'u2' });
     await vi.advanceTimersByTimeAsync(p.STORE_TIMEOUT_MS + 1);
-    expect(await pending).toEqual({ status: 'purchased' });
+    expect(await pending).toEqual({ status: 'purchased', verified: false });
     expect(isProCached('u2')).toBe(true);
   });
 
   it('a purchased Pro product stays Pro when the entitlement list lags and reports no Pro', async () => {
     store.purchase.mockResolvedValue({ status: 'purchased', productId: PRODUCT_IDS.monthly });
     store.currentEntitlements.mockResolvedValue({ entitlements: [] });
-    expect(await p.purchase(PRODUCT_IDS.monthly, { uid: 'u1' })).toEqual({ status: 'purchased' });
+    expect(await p.purchase(PRODUCT_IDS.monthly, { uid: 'u1' })).toEqual({ status: 'purchased', verified: false });
     expect(store.currentEntitlements).toHaveBeenCalled();
     expect(localStorage.getItem('lh.storePro.u1')).toBe('true');
     expect(isProCached('u1')).toBe(true);
@@ -228,9 +277,10 @@ describe('settlePendingTripPass', () => {
       ]),
     );
     expect(p.settlePendingTripPass('u1')).toBe(2);
+    // Hints until the server has them (pending).
     expect(JSON.parse(localStorage.getItem('lh.tripPass.u1'))).toEqual([
-      { id: 'trip1', until: ends },
-      { id: 'trip2', until: endOfDay },
+      { id: 'trip1', until: ends, pending: true },
+      { id: 'trip2', until: endOfDay, pending: true },
     ]);
     expect(p.hasTripPass('u1', 'old')).toBe(false);
     expect(localStorage.getItem('lh.tripPassPending.u1')).toBeNull();
@@ -349,6 +399,165 @@ describe('restorePurchases', () => {
     expect(await p.restorePurchases('u1')).toMatchObject({ status: 'error' });
     native = false;
     expect(await p.restorePurchases('u1')).toEqual({ status: 'error', message: "Purchases aren't available here." });
+  });
+});
+
+// The server decides paid access (2026-12-31): the signed transaction goes
+// to /api/store-verify and its entitlement is what the phone keeps.
+const serverAnswers = (entitlement) =>
+  serverFetch.mockResolvedValue({ ok: true, status: 200, json: async () => ({ entitlement }) });
+const ACTIVE = { pro: true, productId: PRODUCT_IDS.annual, expiresAt: Date.now() + 300 * DAY, inTrial: false, trialEndsAt: null, state: 'active', tripPasses: [] };
+
+describe('purchase: the server verifies', () => {
+  it('sends the appAccountToken, posts the signed transaction, and keeps the server entitlement', async () => {
+    serverAnswers(ACTIVE);
+    store.purchase.mockResolvedValue({ status: 'purchased', productId: PRODUCT_IDS.annual, transactionId: '9', jws: 'signed.annual' });
+    const r = await p.purchase(PRODUCT_IDS.annual, { uid: 'u1' });
+    expect(store.purchase).toHaveBeenCalledWith({ productId: PRODUCT_IDS.annual, appAccountToken: TOKEN_U1 });
+    expect(serverFetch).toHaveBeenCalledTimes(1);
+    const [url, init] = serverFetch.mock.calls[0];
+    expect(url).toMatch(/\/api\/store-verify$/);
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body)).toEqual({ jws: 'signed.annual' });
+    expect(r).toMatchObject({ status: 'purchased', verified: true, entitlement: { pro: true, state: 'active' } });
+    expect(JSON.parse(localStorage.getItem('lh.entitlement.u1'))).toMatchObject({ pro: true, state: 'active' });
+    expect(isProCached('u1')).toBe(true);
+    // The server answered, so the phone's own flag isn't needed.
+    expect(localStorage.getItem('lh.storePro.u1')).toBeNull();
+    expect(localStorage.getItem('lh.storeVerifyPending.u1')).toBeNull();
+  });
+
+  it("a Trip Pass sends its trip, and the server's passes are the phone's", async () => {
+    const until = Date.now() + 2 * DAY;
+    serverAnswers({ pro: false, state: 'none', tripPasses: [{ transactionId: '5', tripId: 'trip1', purchasedAt: Date.now(), expiresAt: until }] });
+    store.purchase.mockResolvedValue({ status: 'purchased', productId: PRODUCT_IDS.tripPass, jws: 'signed.pass' });
+    expect(await p.purchase(PRODUCT_IDS.tripPass, { uid: 'u1', tripId: 'trip1', tripEndsAt: until })).toMatchObject({ status: 'purchased', verified: true });
+    // The trip's last stop end goes along with the trip.
+    expect(JSON.parse(serverFetch.mock.calls[0][1].body)).toEqual({ jws: 'signed.pass', tripId: 'trip1', tripEndsAt: until });
+    expect(JSON.parse(localStorage.getItem('lh.tripPass.u1'))).toEqual([{ id: 'trip1', until }]);
+    expect(p.hasTripPass('u1', 'trip1')).toBe(true);
+  });
+
+  it('every purchase needs the account', async () => {
+    expect(await p.purchase(PRODUCT_IDS.monthly, {})).toMatchObject({ status: 'error' });
+    expect(store.purchase).not.toHaveBeenCalled();
+  });
+
+  it('a purchase the server missed is sent again later, then the server answer replaces the hint', async () => {
+    store.purchase.mockResolvedValue({ status: 'purchased', productId: PRODUCT_IDS.tripPass, jws: 'signed.pass' });
+    await p.purchase(PRODUCT_IDS.tripPass, { uid: 'u1', tripId: 'trip1', tripEndsAt: 1800000000000 });
+    expect(JSON.parse(localStorage.getItem('lh.storeVerifyPending.u1'))).toEqual([{ jws: 'signed.pass', tripId: 'trip1', tripEndsAt: 1800000000000 }]);
+    const until = Date.now() + DAY;
+    serverAnswers({ pro: false, state: 'none', tripPasses: [{ transactionId: '5', tripId: 'trip1', expiresAt: until }] });
+    expect(await p.retryPendingVerifications('u1')).toMatchObject({ tripPasses: [{ tripId: 'trip1', expiresAt: until }] });
+    expect(JSON.parse(serverFetch.mock.calls.at(-1)[1].body)).toEqual({ jws: 'signed.pass', tripId: 'trip1', tripEndsAt: 1800000000000 });
+    expect(localStorage.getItem('lh.storeVerifyPending.u1')).toBeNull();
+    expect(JSON.parse(localStorage.getItem('lh.tripPass.u1'))).toEqual([{ id: 'trip1', until }]);
+  });
+});
+
+describe('expired: the server wins over the phone', () => {
+  it("a subscription the server says expired isn't Pro, even with the App Store flag cached", async () => {
+    localStorage.setItem('lh.storePro.u1', 'true');
+    expect(isProCached('u1')).toBe(true);
+    const { setServerEntitlementCached } = await import('./offlineCheckins');
+    setServerEntitlementCached('u1', { pro: false, state: 'expired', productId: PRODUCT_IDS.annual, expiresAt: Date.now() - DAY, tripPasses: [] });
+    expect(isProCached('u1')).toBe(false);
+    expect(localStorage.getItem('lh.storePro.u1')).toBeNull();
+    // The App Store refresh sets its flag again: still not Pro.
+    localStorage.setItem('lh.storePro.u1', 'true');
+    expect(isProCached('u1')).toBe(false);
+  });
+
+  it('refunded is the same', async () => {
+    const { setServerEntitlementCached } = await import('./offlineCheckins');
+    localStorage.setItem('lh.storePro.u1', 'true');
+    setServerEntitlementCached('u1', { pro: false, state: 'refunded' });
+    localStorage.setItem('lh.storePro.u1', 'true');
+    expect(isProCached('u1')).toBe(false);
+  });
+});
+
+describe('restorePurchases: the server decides', () => {
+  it("posts every signed entitlement and answers from the server's entitlement", async () => {
+    serverAnswers(ACTIVE);
+    store.restore.mockResolvedValueOnce({ entitlements: [ent(PRODUCT_IDS.annual, { jws: 'a' }), ent(PRODUCT_IDS.monthly, { jws: 'b' })] });
+    expect(await p.restorePurchases('u1')).toMatchObject({ status: 'restored', entitlement: { pro: true } });
+    expect(JSON.parse(serverFetch.mock.calls[0][1].body)).toEqual({ jws: ['a', 'b'] });
+  });
+
+  it('restore on a reinstall: empty phone, Apple lists nothing (a Trip Pass is a one-off), the server has the pass', async () => {
+    const until = Date.now() + DAY;
+    const readServer = vi.fn(async () => ({
+      ok: true,
+      entitlement: (await import('./offlineCheckins')).setServerEntitlementCached('u1', {
+        pro: false,
+        state: 'none',
+        tripPasses: [{ transactionId: '7', tripId: 'trip9', purchasedAt: Date.now() - DAY, expiresAt: until }],
+      }),
+    }));
+    store.restore.mockResolvedValueOnce({ entitlements: [] });
+    expect(localStorage.length).toBe(0);
+    expect(await p.restorePurchases('u1', { readServer })).toMatchObject({ status: 'restored' });
+    expect(readServer).toHaveBeenCalledWith('u1');
+    expect(serverFetch).not.toHaveBeenCalled();
+    expect(p.hasTripPass('u1', 'trip9')).toBe(true);
+    expect(isProCached('u1')).toBe(true);
+  });
+
+  it('moved to another account or revoked: its own plain line, and no Pro', async () => {
+    for (const [state, text] of [
+      ['moved', 'This Mapr Pro purchase is on a different Landmark Hunters account now, so Pro is off here.'],
+      ['revoked', 'Apple took back access to this Mapr Pro purchase, so Pro is off.'],
+    ]) {
+      serverAnswers({ pro: false, state, tripPasses: [] });
+      localStorage.setItem('lh.storePro.u1', 'true');
+      store.restore.mockResolvedValueOnce({ entitlements: [ent(PRODUCT_IDS.monthly, { jws: 'j' })] });
+      expect(await p.restorePurchases('u1')).toMatchObject({ status: 'expired', message: text });
+      expect(isProCached('u1')).toBe(false);
+    }
+  });
+
+  it("the server says it expired: 'expired' with a plain line, and no Pro", async () => {
+    serverAnswers({ pro: false, state: 'expired', productId: PRODUCT_IDS.monthly, tripPasses: [] });
+    store.restore.mockResolvedValueOnce({ entitlements: [ent(PRODUCT_IDS.monthly, { jws: 'old', expirationDate: new Date(Date.now() + DAY).toISOString() })] });
+    expect(await p.restorePurchases('u1')).toMatchObject({ status: 'expired', message: 'Your Mapr Pro subscription has ended. You can subscribe again any time.' });
+    expect(isProCached('u1')).toBe(false);
+  });
+});
+
+describe('verifyTransactionUpdate', () => {
+  it("sends an update's signed transaction (with the pending trip for a Trip Pass) and applies the answer", async () => {
+    serverAnswers(ACTIVE);
+    expect(await p.verifyTransactionUpdate('u1', { productId: PRODUCT_IDS.annual, jws: 'renewal' })).toBe(true);
+    expect(JSON.parse(serverFetch.mock.calls[0][1].body)).toEqual({ jws: 'renewal' });
+    expect(isProCached('u1')).toBe(true);
+    serverAnswers({ pro: false, state: 'none', tripPasses: [] });
+    await p.verifyTransactionUpdate('u1', { productId: PRODUCT_IDS.tripPass, jws: 'approved' }, { tripId: 'trip3' });
+    expect(JSON.parse(serverFetch.mock.calls[1][1].body)).toEqual({ jws: 'approved', tripId: 'trip3' });
+    await p.verifyTransactionUpdate('u1', { productId: PRODUCT_IDS.tripPass, jws: 'approved2' }, { tripId: 'trip3', tripEndsAt: 1800000000000 });
+    expect(JSON.parse(serverFetch.mock.calls[2][1].body)).toEqual({ jws: 'approved2', tripId: 'trip3', tripEndsAt: 1800000000000 });
+  });
+
+  it('no signed transaction or no account: nothing sent', async () => {
+    expect(await p.verifyTransactionUpdate('u1', { productId: PRODUCT_IDS.annual })).toBe(false);
+    expect(await p.verifyTransactionUpdate(null, { jws: 'x' })).toBe(false);
+    expect(serverFetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('manageSubscriptions', () => {
+  it("Apple's sheet in the app; Apple's page when the sheet fails or off the app", async () => {
+    const openUrl = vi.fn();
+    store.showManageSubscriptions.mockResolvedValueOnce(undefined);
+    expect(await p.manageSubscriptions({ openUrl })).toBe('native');
+    expect(openUrl).not.toHaveBeenCalled();
+    store.showManageSubscriptions.mockRejectedValueOnce(new Error('not implemented'));
+    expect(await p.manageSubscriptions({ openUrl })).toBe('web');
+    expect(openUrl).toHaveBeenLastCalledWith('https://apps.apple.com/account/subscriptions');
+    native = false;
+    expect(await p.manageSubscriptions({ openUrl })).toBe('web');
+    expect(openUrl).toHaveBeenCalledTimes(2);
   });
 });
 

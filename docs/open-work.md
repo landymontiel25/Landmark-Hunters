@@ -3,6 +3,40 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Mapr Pro paywall: store prices, server entitlement, Settings and Mapr entry (2026-12-31, NOT verified on a phone)
+
+- **What:** the paywall shows only the App Store's own prices and periods
+  (`PaywallScreen.jsx`, `src/lib/storePrices.js`); if they don't load it
+  says "Subscriptions aren't available right now." with Try again and
+  nothing can be bought. Trial words only when the store confirms the
+  trial. Annual shows "billed yearly" first, about-a-month (and any saving,
+  worked out from the store's prices) second. The Trip Pass shows only with
+  a trip. Purchases send an appAccountToken (`src/lib/appAccountToken.js`,
+  the server PR's file, UUID v5 of the uid)
+  and the signed transaction goes to `/api/store-verify` (server PR
+  `pl/storekit-server`); its entitlement is the source of truth, the phone
+  keeps a copy only as an offline hint (`offlineCheckins.js`). Settings has a
+  "Mapr Pro" section (`ProSettings.jsx`) and the Mapr tab's home a small row
+  (`ProEntryRow.jsx`), both opening the same paywall. Switch:
+  `PAYWALL_ON` in `src/lib/featureFlags.js` and `api/_lib/appHelp.js`
+  (on). The native plugin gained `showManageSubscriptions`, product
+  period, price, currency and trial length, and the signed transaction on
+  updates. Matches the server PR's contract (#1153): its
+  `appAccountToken.js` byte for byte, `tripEndsAt` sent with a Trip Pass,
+  the `revoked` and `moved` states end Pro, and a revoked or inactive Trip
+  Pass never unlocks it. The trial screen's length and days come from the
+  store's trial period (no trial words without one).
+- **Decision owed (owner):** the final list of what Pro unlocks. Today
+  `src/lib/proFeatures.js` lists only what the code gates: more than 5
+  offline check-ins a day. The paywall, the trial screen and Mapr's guide
+  promise exactly that list.
+- **Left to do:** needs the server PR merged (store-verify, the
+  entitlements/{uid} doc with `state` and `tripPasses`, the 2-days-before
+  trial push). Rebuild the iPhone app for the plugin changes. Check on an
+  iPhone with a StoreKit sandbox account in light and dark mode: prices,
+  the unavailable state (airplane mode), trial words for a new and a used
+  Apple ID, Settings status (Pro, Free trial, Trip Pass, Expired), Manage
+  and Restore, and a reinstall bringing a Trip Pass back.
 ## App Store purchases checked on the server (2026-12-31, NOT verified with a real Sandbox purchase)
 
 - `api/store-verify.js` and `api/app-store-notifications.js` check StoreKit 2

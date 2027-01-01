@@ -1,34 +1,41 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import CloseButton from '../planBuilder/CloseButton';
 import { GoBackRow } from '../GoBack';
 import ForwardReason from '../ForwardReason';
-import { NO_PRODUCTS_MESSAGE, PRODUCT_IDS, loadProducts, purchase, restorePurchases } from '../../lib/purchases';
+import { PRODUCT_IDS, loadProducts, purchase, restorePurchases } from '../../lib/purchases';
+import { PRO_FEATURES } from '../../lib/proFeatures';
+import { annualEquivalent, billedEvery, perPeriod, trialWords } from '../../lib/storePrices';
 import { APP_URL } from '../../lib/itineraryShare';
 import '../../screens/OfficialOnboardingFlow.css';
 import './Monetization.css';
 
-// Mapr Pro's plans (owner, 2026-12-09), after the trial timeline and the
-// reminder ask: three plans as one radio group (Annual picked first), the
-// one gold action, Apple's trust line, Restore purchases, Terms and Privacy
-// Policy, and the auto-renew line. One screen, no scroll, on an iPhone SE.
+// Mapr Pro's plans (owner, 2026-12-09; store prices 2026-12-31): what Pro
+// adds (proFeatures.js, nothing more), the plans as one radio group (Annual
+// picked first), the one gold action, Apple's trust line, Restore
+// purchases, Terms and Privacy Policy, and the auto-renew line. One screen,
+// no scroll, on an iPhone SE. Onboarding, Settings and the Mapr tab all open
+// this same screen.
 //
-// The prices are the final fixed words, never the store's displayPrice. The
-// store only answers whether the free trial still applies: until it does
-// (or when it can't), the trial words show. Nothing is bought until the
-// products have loaded: the button loads them once more first, shows the
-// store's plain error if they still don't, and if the trial words were
-// wrong it fixes them and waits for another tap. Nothing here throws.
+// Every price is the App Store's own displayPrice and period (purchases
+// loadProducts), never a typed-in one. Until the products load nothing can
+// be bought; if they don't load, the screen says subscriptions aren't
+// available, with Try again, instead of showing prices. The free trial words
+// show only when the store confirms the trial applies (trialEligible true).
+// The yearly plan's billed amount is its main line; about-a-month is
+// secondary. A Trip Pass shows only with a trip, its scope, end and "doesn't
+// renew" in one line. Nothing here throws.
 //   uid, tripId, tripEndsAt  passed to the purchase (a Trip Pass is per
 //                          trip, and Pro until the trip ends)
 //   initialProducts        loadProducts' answer when the host already has
 //                          it: used instead of loading again (only when it
-//                          loaded, ok true), so the trial words never
-//                          change under the user
+//                          loaded, ok true), so the words never change
+//                          under the user
 //   onClose()              the X
 //   onGoBack()             onboarding's Go Back (2026-12-14), left of the
 //                          gold action; off while a purchase or restore runs
-//   onPurchased({ plan })  bought ('monthly', 'annual', 'tripPass') or
-//                          restored (plan 'restore')
+//   onPurchased({ plan, entitlement })  bought ('monthly', 'annual',
+//                          'tripPass') or restored (plan 'restore');
+//                          entitlement is the server's answer when it came
 //   lab                    the Test tab: nothing is bought or restored
 //   loadProductsFn, purchaseFn, restoreFn   the store (tests pass their own)
 //   termsUrl, privacyUrl   the legal pages, opened in a new tab
@@ -36,41 +43,49 @@ import './Monetization.css';
 const TERMS_URL = `${APP_URL}/#/legal?section=terms`;
 const PRIVACY_URL = `${APP_URL}/#/legal?section=privacy`;
 
-const PLANS = [
-  { id: 'monthly', title: 'Monthly', price: '$9.99 a month', trial: true },
-  { id: 'annual', title: 'Annual', price: '$59.99 a year', badge: 'SAVE 50%', sub: 'about $1.15 a week', trial: true },
-  { id: 'tripPass', title: 'Trip Pass', price: '$4.99 per trip', sub: 'No subscription, just this trip' },
-];
-
+export const UNAVAILABLE_MESSAGE = "Subscriptions aren't available right now.";
 const GENERIC_PURCHASE_ERROR = "The purchase didn't go through. You haven't been charged.";
 const PENDING = 'Your purchase is pending approval.';
 const NOTHING_TO_RESTORE = "We didn't find any purchases to restore.";
 const RESTORE_ERROR = "We couldn't reach the App Store. Try again later.";
 const LAB_BUY = 'Preview only. Nothing was bought.';
 const LAB_RESTORE = 'Preview only.';
+export const TRIP_PASS_LINE = "Pro for this trip only, until its last stop ends. One payment, it doesn't renew.";
 
-// Whether the free trial still applies to a plan, by eligibilityOf's answer
-// (null, unknown, shows as eligible).
-const eligibleIn = (e, id) => (e ? e[id] === true : true);
+const TITLES = { monthly: 'Monthly', annual: 'Annual', tripPass: 'Trip Pass' };
 
-// The button and the line under it for the picked plan.
-function planAction(plan, eligible) {
-  if (plan === 'tripPass') return { button: 'Continue', sub: 'Pay $4.99 for this trip' };
-  const price = plan === 'monthly' ? '$9.99 a month' : '$59.99 a year';
-  return eligible
-    ? { button: 'Try free and subscribe', sub: `Try 7 days free, then ${price}. You can cancel anytime.` }
-    : { button: 'Subscribe', sub: `${price}. You can cancel anytime.` };
+// The plans the store answered with, in order; a Trip Pass only with a trip.
+function plansFrom(load, tripId) {
+  if (load?.ok !== true) return [];
+  // A product with no store price is as good as missing.
+  const priced = (x) => (x && typeof x.displayPrice === 'string' && x.displayPrice ? x : null);
+  const p = load.products || {};
+  const monthly = priced(p[PRODUCT_IDS.monthly]);
+  const annual = priced(p[PRODUCT_IDS.annual]);
+  const pass = priced(p[PRODUCT_IDS.tripPass]);
+  const out = [];
+  if (monthly) {
+    out.push({ id: 'monthly', product: monthly, price: `${monthly.displayPrice} ${perPeriod(monthly.period, 'month')}`, sub: null });
+  }
+  if (annual) {
+    out.push({ id: 'annual', product: annual, price: `${annual.displayPrice} ${billedEvery(annual.period, 'year')}`, sub: annualEquivalent(annual, monthly) });
+  }
+  if (pass && tripId) out.push({ id: 'tripPass', product: pass, price: `${pass.displayPrice} once`, sub: TRIP_PASS_LINE });
+  return out;
 }
 
-// Per plan, whether the free trial still applies; null when the store
-// didn't answer with products.
-function eligibilityOf(r) {
-  if (!r?.ok) return null;
-  const p = r.products || {};
-  return {
-    monthly: p[PRODUCT_IDS.monthly]?.trialEligible === true,
-    annual: p[PRODUCT_IDS.annual]?.trialEligible === true,
-  };
+// The free trial applies to this plan only when the store says so.
+const trialFor = (plan) => (plan && plan.id !== 'tripPass' && plan.product?.trialEligible === true ? trialWords(plan.product.trialPeriod) || 'Free trial' : null);
+
+// The button and the line under it for the picked plan.
+function planAction(plan) {
+  if (!plan) return { button: 'Subscribe', sub: '' };
+  if (plan.id === 'tripPass') return { button: 'Buy Trip Pass', sub: `Pay ${plan.product.displayPrice} once for this trip.` };
+  const price = plan.id === 'annual' ? `${plan.product.displayPrice} ${billedEvery(plan.product.period, 'year')}` : `${plan.product.displayPrice} ${perPeriod(plan.product.period, 'month')}`;
+  const trial = trialFor(plan);
+  return trial
+    ? { button: 'Try free and subscribe', sub: `${trial[0].toUpperCase()}${trial.slice(1)}, then ${price}. Cancel anytime.` }
+    : { button: 'Subscribe', sub: `${price}. Cancel anytime.` };
 }
 
 function Lock() {
@@ -97,17 +112,20 @@ export default function PaywallScreen({
   termsUrl = TERMS_URL,
   privacyUrl = PRIVACY_URL,
 }) {
-  const [plan, setPlan] = useState('annual');
-  // null until the store answers with products: shown as eligible.
-  const [trialEligible, setTrialEligible] = useState(() => eligibilityOf(initialProducts));
+  const hasInitial = initialProducts?.ok === true;
+  // { status: 'loading' | 'ready' | 'unavailable', result }
+  const [load, setLoad] = useState(() => (hasInitial ? { status: 'ready', result: initialProducts } : { status: 'loading', result: null }));
+  const plans = plansFrom(load.result, tripId);
+  const subs = plans.filter((p) => p.id !== 'tripPass');
+  const ready = load.status === 'ready' && subs.length > 0;
+  const unavailable = load.status === 'unavailable' || (load.status === 'ready' && subs.length === 0);
+  const [planId, setPlanId] = useState('annual');
+  const plan = plans.find((p) => p.id === planId) || plans.find((p) => p.id === 'annual') || plans[0] || null;
   const [busy, setBusy] = useState(false);
   // { text, alert }: the one plain line under the button.
   const [msg, setMsg] = useState(null);
   const mounted = useRef(true);
   const rowRefs = useRef({});
-  const hasInitial = initialProducts?.ok === true;
-  // The latest loadProducts answer: nothing is bought until one is ok.
-  const lastLoad = useRef(hasInitial ? initialProducts : null);
 
   useEffect(() => {
     mounted.current = true;
@@ -116,82 +134,58 @@ export default function PaywallScreen({
     };
   }, []);
 
-  useEffect(() => {
-    if (lab || hasInitial) return undefined;
-    let live = true;
-    Promise.resolve()
+  // Asks the store; the state is already 'loading' (first render, or Try
+  // again sets it).
+  const fetchProducts = useCallback(() => {
+    return Promise.resolve()
       .then(() => loadProductsFn())
+      .catch(() => null)
       .then((r) => {
-        if (!live) return;
-        if (!lastLoad.current?.ok) lastLoad.current = r;
-        const e = eligibilityOf(r);
-        if (e) setTrialEligible(e);
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [lab, hasInitial, loadProductsFn]);
+        if (!mounted.current) return;
+        setLoad(r?.ok === true ? { status: 'ready', result: r } : { status: 'unavailable', result: null });
+      });
+  }, [loadProductsFn]);
 
-  const eligible = (id) => eligibleIn(trialEligible, id);
-  const action = planAction(plan, eligible(plan));
+  useEffect(() => {
+    if (hasInitial) return;
+    fetchProducts();
+  }, [hasInitial, fetchProducts]);
+
+  const action = planAction(plan);
 
   function pick(id) {
-    setPlan(id);
+    setPlanId(id);
     setMsg(null);
   }
 
   // Arrow keys move the pick, like any radio group.
   function onKey(e) {
     const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
-    if (!step) return;
+    if (!step || !plans.length) return;
     e.preventDefault();
-    const i = PLANS.findIndex((p) => p.id === plan);
-    const next = PLANS[(i + step + PLANS.length) % PLANS.length].id;
+    const i = Math.max(0, plans.findIndex((p) => p.id === plan?.id));
+    const next = plans[(i + step + plans.length) % plans.length].id;
     pick(next);
     rowRefs.current[next]?.focus();
   }
 
   async function buy() {
-    if (busy) return;
+    if (busy || !ready || !plan) return;
     if (lab) {
       setMsg({ text: LAB_BUY });
       return;
     }
     setBusy(true);
     setMsg(null);
-    if (lastLoad.current?.ok !== true) {
-      let loaded;
-      try {
-        loaded = await loadProductsFn();
-      } catch {
-        loaded = null;
-      }
-      if (!mounted.current) return;
-      if (loaded?.ok !== true) {
-        setBusy(false);
-        setMsg({ text: loaded?.error || NO_PRODUCTS_MESSAGE, alert: true });
-        return;
-      }
-      lastLoad.current = loaded;
-      const e = eligibilityOf(loaded);
-      setTrialEligible(e);
-      // The words on the button were wrong: show the right ones, and buy
-      // only on the next tap.
-      if (planAction(plan, eligibleIn(e, plan)).button !== action.button) {
-        setBusy(false);
-        return;
-      }
-    }
     let r;
     try {
-      r = await purchaseFn(PRODUCT_IDS[plan], { uid, tripId, tripEndsAt });
+      r = await purchaseFn(PRODUCT_IDS[plan.id], { uid, tripId, tripEndsAt });
     } catch {
       r = { status: 'error', message: GENERIC_PURCHASE_ERROR };
     }
     if (!mounted.current) return;
     setBusy(false);
-    if (r?.status === 'purchased') onPurchased?.({ plan });
+    if (r?.status === 'purchased') onPurchased?.({ plan: plan.id, entitlement: r.entitlement || null });
     else if (r?.status === 'cancelled') return;
     else if (r?.status === 'pending') setMsg({ text: PENDING });
     else setMsg({ text: r?.message || GENERIC_PURCHASE_ERROR, alert: true });
@@ -213,10 +207,13 @@ export default function PaywallScreen({
     }
     if (!mounted.current) return;
     setBusy(false);
-    if (r?.status === 'restored') onPurchased?.({ plan: 'restore' });
+    if (r?.status === 'restored') onPurchased?.({ plan: 'restore', entitlement: r.entitlement || null });
     else if (r?.status === 'none') setMsg({ text: NOTHING_TO_RESTORE });
+    else if (r?.status === 'expired') setMsg({ text: r.message });
     else setMsg({ text: r?.message || RESTORE_ERROR, alert: true });
   }
+
+  const why = busy ? 'Talking to the App Store…' : load.status === 'loading' ? 'Getting prices from the App Store…' : '';
 
   return (
     <div className="oof oof-fit mz mz-paywall">
@@ -226,43 +223,78 @@ export default function PaywallScreen({
       <h1 className="oof-title mz-in">
         Unlock <span className="mz-mapr">Mapr</span> Pro
       </h1>
-      <div className="mz-plans mz-in" role="radiogroup" aria-label="Plans" onKeyDown={onKey}>
-        {PLANS.map((p) => {
-          const on = plan === p.id;
-          return (
-            <button
-              key={p.id}
-              ref={(n) => {
-                rowRefs.current[p.id] = n;
-              }}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              tabIndex={on ? 0 : -1}
-              className="mz-plan"
-              data-plan={p.id}
-              onClick={() => pick(p.id)}
-            >
-              <span className="mz-plan-l">
-                <span className="mz-plan-title">
-                  {p.title}
-                  {p.badge && <span className="mz-badge">{p.badge}</span>}
+      <ul className="mz-features mz-in" aria-label="What Pro adds">
+        {PRO_FEATURES.map((f) => (
+          <li key={f.id} className="mz-feature">
+            <span className="mz-feature-title">{f.title}</span>
+            <span className="mz-feature-detail">{f.detail}</span>
+          </li>
+        ))}
+      </ul>
+      {ready && (
+        <div className="mz-plans mz-in" role="radiogroup" aria-label="Plans" onKeyDown={onKey}>
+          {plans.map((p) => {
+            const on = plan?.id === p.id;
+            const trial = trialFor(p);
+            return (
+              <button
+                key={p.id}
+                ref={(n) => {
+                  rowRefs.current[p.id] = n;
+                }}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                tabIndex={on ? 0 : -1}
+                className="mz-plan"
+                data-plan={p.id}
+                onClick={() => pick(p.id)}
+              >
+                <span className="mz-plan-l">
+                  <span className="mz-plan-title">{TITLES[p.id]}</span>
+                  <span className="mz-plan-price">{p.price}</span>
+                  {p.sub && <span className="mz-plan-sub">{p.sub}</span>}
                 </span>
-                {p.sub && <span className="mz-plan-sub">{p.sub}</span>}
-              </span>
-              <span className="mz-plan-r">
-                <span className="mz-plan-price">{p.price}</span>
-                {p.trial && eligible(p.id) && <span className="mz-plan-trial">7 days free</span>}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+                {trial && (
+                  <span className="mz-plan-r">
+                    <span className="mz-plan-trial">{trial}</span>
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {unavailable && (
+        <div className="mz-unavailable mz-in" role="status">
+          <p className="mz-unavailable-text" id="mz-pay-unavailable">
+            {UNAVAILABLE_MESSAGE}
+          </p>
+          <button
+            type="button"
+            className="oof-secondary mz-retry"
+            disabled={busy}
+            onClick={() => {
+              setLoad({ status: 'loading', result: null });
+              fetchProducts();
+            }}
+          >
+            Try again
+          </button>
+        </div>
+      )}
       <div className="mz-pay">
-        <p className="mz-subtext">{action.sub}</p>
-        <ForwardReason id="mz-pay-why">{busy ? 'Talking to the App Store…' : ''}</ForwardReason>
+        {ready && <p className="mz-subtext">{action.sub}</p>}
+        <ForwardReason id="mz-pay-why">{why}</ForwardReason>
         <GoBackRow onBack={onGoBack} disabled={busy}>
-          <button type="button" className="oof-primary" disabled={busy} aria-busy={busy || undefined} aria-describedby={busy ? 'mz-pay-why' : undefined} onClick={buy}>
+          <button
+            type="button"
+            className="oof-primary"
+            disabled={busy || !ready}
+            aria-busy={busy || undefined}
+            aria-describedby={unavailable && !busy ? 'mz-pay-unavailable' : why ? 'mz-pay-why' : undefined}
+            onClick={buy}
+          >
             {action.button}
           </button>
         </GoBackRow>
@@ -280,7 +312,7 @@ export default function PaywallScreen({
           <Lock />
           Secured by Apple
         </p>
-        <p className="mz-renew">Your subscription renews automatically. Cancel anytime in Settings.</p>
+        <p className="mz-renew">Monthly and Annual renew automatically until you cancel. Cancel anytime in your iPhone's Settings.</p>
         <div className="mz-links">
           <button type="button" className="mz-link" disabled={busy} onClick={restore}>
             Restore purchases

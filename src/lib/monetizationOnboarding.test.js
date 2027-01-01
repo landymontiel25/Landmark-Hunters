@@ -18,7 +18,7 @@ vi.mock('firebase/firestore', () => ({
 }));
 const userHasPro = vi.fn(async () => state.pro);
 vi.mock('./proStatus', () => ({ userHasPro: (uid) => userHasPro(uid) }));
-const loadProducts = vi.fn(async () => ({ ok: true, products: { [ANNUAL]: { trialEligible: true } } }));
+const loadProducts = vi.fn(async () => ({ ok: true, products: { [ANNUAL]: { trialEligible: true, trialPeriod: { unit: 'week', value: 1 } } } }));
 vi.mock('./purchases', () => ({
   PRODUCT_IDS: { annual: 'com.landmarkhunters.app.pro.annual' },
   storeAvailable: () => state.native,
@@ -84,7 +84,7 @@ describe('Mapr Pro onboarding, shown once', () => {
 
   it('the offer: products loaded once; the trial screens only while the annual trial applies', async () => {
     const eligible = await m.monetizationOnboardingOffer('u1');
-    expect(eligible).toEqual({ show: true, withTrial: true, products: { ok: true, products: { [ANNUAL]: { trialEligible: true } } } });
+    expect(eligible).toEqual({ show: true, withTrial: true, products: { ok: true, products: { [ANNUAL]: { trialEligible: true, trialPeriod: { unit: 'week', value: 1 } } } } });
     expect(loadProducts).toHaveBeenCalledTimes(1);
 
     const used = { ok: true, products: { [ANNUAL]: { trialEligible: false } } };
@@ -92,13 +92,30 @@ describe('Mapr Pro onboarding, shown once', () => {
     expect(await m.monetizationOnboardingOffer('u1')).toEqual({ show: true, withTrial: false, products: used });
   });
 
-  it("products that don't load still show all three screens", async () => {
+  it("products that don't load: only the plans (which say subscriptions aren't available), no trial screens", async () => {
     const failed = { ok: false, products: {}, error: 'x' };
     loadProducts.mockResolvedValueOnce(failed);
     // Not handed on: the paywall loads again.
-    expect(await m.monetizationOnboardingOffer('u1')).toEqual({ show: true, withTrial: true, products: null });
+    expect(await m.monetizationOnboardingOffer('u1')).toEqual({ show: true, withTrial: false, products: null });
     loadProducts.mockRejectedValueOnce(new Error('x'));
-    expect(await m.monetizationOnboardingOffer('u1')).toEqual({ show: true, withTrial: true, products: null });
+    expect(await m.monetizationOnboardingOffer('u1')).toEqual({ show: true, withTrial: false, products: null });
+  });
+
+  it('the trial screens only when the store confirms the trial (true), never on an unknown answer', async () => {
+    loadProducts.mockResolvedValueOnce({ ok: true, products: { [ANNUAL]: {} } });
+    expect(await m.monetizationOnboardingOffer('u1')).toMatchObject({ show: true, withTrial: false });
+    loadProducts.mockResolvedValueOnce({ ok: true, products: {} });
+    expect(await m.monetizationOnboardingOffer('u1')).toMatchObject({ show: true, withTrial: false });
+    // Eligible but no trial length from the store: no trial screens.
+    loadProducts.mockResolvedValueOnce({ ok: true, products: { [ANNUAL]: { trialEligible: true, trialPeriod: null } } });
+    expect(await m.monetizationOnboardingOffer('u1')).toMatchObject({ show: true, withTrial: false });
+  });
+
+  it('the paywall switched off (PAYWALL_ON false): never shown, nothing asked', async () => {
+    expect(await m.shouldShowMonetizationOnboarding('u1', { paywallOn: false })).toBe(false);
+    expect(await m.monetizationOnboardingOffer('u1', { paywallOn: false })).toEqual({ show: false, withTrial: false, products: null });
+    expect(userHasPro).not.toHaveBeenCalled();
+    expect(loadProducts).not.toHaveBeenCalled();
   });
 
   it('no offer (and no product load) when it should not show', async () => {

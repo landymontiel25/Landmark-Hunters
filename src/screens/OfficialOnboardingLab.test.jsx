@@ -139,7 +139,7 @@ const doneCard = (el) => el.querySelector('.oof-done');
 const trialScreen = (el) => el.querySelector('.mz-trial');
 async function throughPro(el) {
   expect(trialScreen(el)).toBeTruthy();
-  await click(button(el, 'Start my free trial'));
+  await click(button(el, 'Continue'));
   await click(button(el, 'Enable notifications'));
   expect(el.querySelector('.mz-paywall')).toBeTruthy();
   await click(button(el, 'Next step'));
@@ -1154,8 +1154,13 @@ describe('Official Onboarding: the coach preview after Done (Test tab)', () => {
 // you hear", so they can be previewed. Nothing is bought, restored, asked
 // for or saved.
 describe('Official Onboarding: Mapr Pro screens (Test tab)', () => {
+  // The lab reads the store's prices (never typed in) and buys nothing.
+  const sub = (displayPrice, unit) => ({ displayPrice, type: 'autoRenewable', trialEligible: true, price: null, currencyCode: null, period: { unit, value: 1 }, trialPeriod: { unit: 'week', value: 1 } });
   const store = {
-    loadProducts: vi.fn(async () => ({ ok: true, products: {} })),
+    loadProducts: vi.fn(async () => ({
+      ok: true,
+      products: { 'com.landmarkhunters.app.pro.monthly': sub('$7.00', 'month'), 'com.landmarkhunters.app.pro.annual': sub('$42.00', 'year') },
+    })),
     purchase: vi.fn(async () => ({ status: 'purchased' })),
     restorePurchases: vi.fn(async () => ({ status: 'restored' })),
   };
@@ -1178,9 +1183,11 @@ describe('Official Onboarding: Mapr Pro screens (Test tab)', () => {
   it('shows the trial, the reminder ask and the plans in order, then Done, buying and saving nothing', async () => {
     const el = await atHeard();
     await click(button(el, 'Skip'));
-    expect(el.textContent).toContain('Try Mapr Pro free for 7 days');
+    // The lab has no store trial period, so no trial words (2026-12-31).
+    expect(el.querySelector('.mz-trial h1').textContent).toBe('Mapr Pro');
+    expect(el.textContent).not.toMatch(/free for \d/);
     expect(stepButton(el, '11. Free trial').classList.contains('active')).toBe(true);
-    await click(button(el, 'Start my free trial'));
+    await click(button(el, 'Continue'));
     expect(el.textContent).toContain("Don't lose your free trial");
     expect(stepButton(el, '12. Trial reminder').classList.contains('active')).toBe(true);
     await click(button(el, 'Enable notifications'));
@@ -1195,7 +1202,8 @@ describe('Official Onboarding: Mapr Pro screens (Test tab)', () => {
     expect(doneCard(el)).toBeTruthy();
     expect(store.purchase).not.toHaveBeenCalled();
     expect(store.restorePurchases).not.toHaveBeenCalled();
-    expect(store.loadProducts).not.toHaveBeenCalled();
+    // Reading the prices is all it asks the store.
+    expect(store.loadProducts).toHaveBeenCalledTimes(1);
     expect(firestoreWrites).not.toHaveBeenCalled();
   });
 
@@ -1338,18 +1346,19 @@ describe('Official Onboarding: Go Back (Test tab, owner 2026-12-11)', () => {
     await click(button(el, 'Skip'));
     expect(trialScreen(el)).toBeTruthy();
     // Mapr Pro: Go Back left of each gold action, one screen back.
-    expect(rowOf(el)).toEqual(['Go Back', 'Start my free trial']);
+    expect(rowOf(el)).toEqual(['Go Back', 'Continue']);
     await click(goBack(el));
     expect(active(el)).toBe('10. How did you hear');
     await click(button(el, 'Skip'));
-    await click(button(el, 'Start my free trial'));
+    await click(button(el, 'Continue'));
     expect(rowOf(el)).toEqual(['Go Back', 'Enable notifications']);
     await click(goBack(el));
     expect(active(el)).toBe('11. Free trial');
-    await click(button(el, 'Start my free trial'));
+    await click(button(el, 'Continue'));
     await click(button(el, 'Enable notifications'));
     expect(el.querySelector('.mz-paywall')).toBeTruthy();
-    expect(rowOf(el)).toEqual(['Go Back', 'Try free and subscribe']);
+    // Off the iPhone app the store has no prices: Subscribe, off.
+    expect(rowOf(el)).toEqual(['Go Back', 'Subscribe']);
     await click(goBack(el));
     expect(active(el)).toBe('12. Trial reminder');
     await click(button(el, 'Enable notifications'));
@@ -1440,7 +1449,7 @@ describe('Official Onboarding: Go Back on every step (guard)', () => {
       if (!cityInput(el).value) await pickCity(el, 'Miami');
       await click(button(el, 'Finish'));
     } else if (id === 'heard') await click(button(el, 'Skip'));
-    else if (id === 'proTrial') await click(button(el, 'Start my free trial'));
+    else if (id === 'proTrial') await click(button(el, 'Continue'));
     else if (id === 'proPush') await click(button(el, 'Enable notifications'));
     // The lab's plans buy nothing: the controls' Next step is the way on.
     else if (id === 'proPaywall') await click(button(el, 'Next step'));

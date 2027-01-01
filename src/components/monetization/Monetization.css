@@ -314,3 +314,138 @@
     transition: none;
   }
 }
+
+/* ---------- What Pro adds, and the unavailable state (2026-12-31) ----------
+   The features come from proFeatures.js. When the App Store doesn't answer
+   with prices, one plain line and Try again stand where the plans were. */
+.mz-features {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+.mz-feature {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--oof-line);
+}
+.mz-feature:last-child {
+  border-bottom: none;
+}
+.mz-feature-title {
+  font-size: 15px;
+  line-height: 1.333;
+  font-weight: 600;
+}
+.mz-feature-detail {
+  font-size: 13px;
+  line-height: 1.385;
+}
+.mz-unavailable {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+  text-align: center;
+}
+.mz-unavailable-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.467;
+}
+.mz-retry.oof-secondary {
+  width: auto;
+  min-height: 44px;
+}
+.mz-retry:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---------- The paywall over the app (ProPaywallSheet) ----------
+   Settings and the Mapr tab open the same screen full screen. It rises in
+   on a spring-like curve and is gone at once on close; Reduce Motion: no
+   movement. */
+.mz-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  overflow-y: auto;
+  background: var(--nl-bg, #ffffff);
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  outline: none;
+  animation: mz-sheet-in 420ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.mz-sheet .mz {
+  min-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+}
+@keyframes mz-sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* ---------- The Mapr tab's Mapr Pro row (ProEntryRow) ----------
+   One quiet hairline row, no gold fill: the word Mapr is the only gold. */
+.mz-entry {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  margin: 12px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--nl-line, #ebebeb);
+  border-radius: 14px;
+  background: var(--nl-bg, #ffffff);
+  color: var(--nl-text, #0a0a0a);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mz-entry:active {
+  opacity: 0.6;
+}
+.mz-entry-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.mz-entry-title {
+  font-size: 15px;
+  line-height: 1.333;
+  font-weight: 600;
+}
+.mz-entry-sub {
+  font-size: 13px;
+  line-height: 1.385;
+}
+.mz-entry-chevron {
+  flex: none;
+  font-size: 20px;
+  line-height: 1;
+}
+.mz-entry .mz-mapr {
+  color: var(--nl-gold-text, #8a6512);
+}
+.mz-entry:focus-visible {
+  outline: 2px solid var(--nl-text, #0a0a0a);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mz-sheet {
+    animation: none;
+  }
+}
