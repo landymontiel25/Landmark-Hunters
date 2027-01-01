@@ -116,6 +116,7 @@ export const HELP_FAQ = [
     a: [
       'Go to Settings, then Account, then Delete Account. Type DELETE and enter your password to confirm. Accounts that sign in with Google confirm with Google instead, and a guest needs no password.',
       "It erases your profile, reviews, photos, friends, streaks, Mapr chats, the trips you own and your tips, then signs you out. Your check-ins stay for scoring, without your name or photos. It can't be undone.",
+      "Deleting your account doesn't cancel a Mapr Pro subscription bought in the App Store: Apple keeps billing you until you cancel it in the App Store's subscriptions page. Your Mapr Pro and any Trip Pass end when your account is deleted.",
     ],
   },
   {
@@ -133,7 +134,7 @@ export const HELP_FAQ = [
     id: 'notifications',
     q: 'What notifications will I get?',
     a: [
-      "Push notifications stay off until you turn them on in Settings, under Notifications. Then you can get streak warnings, your streak partner's updates, alerts about your tips and a note when an offline check-in syncs. Under them there's a switch for every kind of notification, grouped as Friend activity, Your tips, Places and cities and Check-ins. Turn one off and you won't get it as a push or in Notifications.",
+      "Push notifications stay off until you turn them on in Settings, under Notifications. Then you can get streak warnings, your streak partner's updates, alerts about your tips and a note when an offline check-in syncs. Under them there's a switch for every kind of notification, grouped as Friends, Streaks, Your tips, Places and cities and Check-ins. With Push Notifications off they show in the app only. Turn one off and you won't get it as a push or in Notifications.",
       'Friend requests, group trip invites and other updates are also listed on the Notifications screen.',
     ],
   },

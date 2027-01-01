@@ -18,10 +18,12 @@ export const RATING_ROWS = [
   { key: 'shopping', label: 'Shopping' },
 ];
 
-// Restaurants opens into these. Price is not scored yet ("Coming soon").
+// Restaurants opens into these. Price is not scored yet, so its row only
+// shows once a neighborhood has a Price score (pre-launch sweep,
+// 2026-12-31: no "Coming soon" rows).
 export const RESTAURANT_ROWS = [
   { key: 'quantity', label: 'Quantity' },
-  { key: 'price', label: 'Price', comingSoon: true },
+  { key: 'price', label: 'Price', onlyWhenScored: true },
   { key: 'diversity', label: 'Diversity' },
 ];
 

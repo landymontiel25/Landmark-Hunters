@@ -21,7 +21,7 @@ import { useMyPhotos } from '../lib/MyPhotosContext';
 import StopCard from '../components/StopCard';
 import { DragHandle, RemoveStopButton } from '../components/EditListControls';
 import SwipeableRow from '../components/SwipeableRow';
-import ItinerarySort, { itinerarySortLabel, normalizeItinerarySort } from '../components/ItinerarySort';
+import ItinerarySort, { itinerarySortLabel } from '../components/ItinerarySort';
 import TravelModePicker from '../components/TravelModePicker';
 import { useBoatLegs } from '../lib/useBoatLegs';
 import { travelModesFor, effectiveMode, legMinutes, legLabel, travelMode, rememberTravelMode } from '../lib/travelModes';
@@ -32,17 +32,14 @@ import { itineraryPhase, groupKey } from '../lib/itineraryStatus';
 import { getRegion } from '../data/regions';
 import { useListReveal } from '../lib/maskReveal';
 import { getCustomLandmarks } from '../lib/customLandmarks';
-import { geocodeLocation } from '../lib/geocode';
-import { usePlacePacksVersion } from '../lib/placePacks';
 import { distanceMeters } from '../lib/geo';
-import { numberedStart, orderedStops } from '../lib/orderedStops';
-import { startSource } from '../lib/startSource';
+import { numberedStart } from '../lib/orderedStops';
+import { useItineraryOrder, numberItinerary } from '../lib/useItineraryOrder';
+import { saveItinMapReturn, readItinMapReturn, clearItinMapReturn } from '../lib/itinMapReturn';
 import { matchesSearch } from '../lib/search';
 import { allTripLabels, groupTripName } from '../lib/tripNames';
 import {
-  orderStops,
   orderBySaved,
-  annotateRoute,
   enhanceRouteWithDrivingTimes,
   routeFor,
   googleMapsMultiStopLegs,
@@ -51,7 +48,6 @@ import TurnByTurnPanel from '../components/TurnByTurnPanel';
 import FullScreenMap, { FullScreenView } from '../components/FullScreenMap';
 import DirectionsButton from '../components/DirectionsButton';
 import { useRatings } from '../lib/RatingsContext';
-import { useStopReviewCounts } from '../lib/useStopReviewCounts';
 import { useUnits, formatDistance } from '../lib/UnitsContext';
 import { usePersistentState } from '../lib/usePersistentState';
 import { useDragReorder } from '../lib/useDragReorder';
@@ -135,7 +131,9 @@ function numberedIcon(n, fan = null) {
 }
 
 // Fit the map to show the whole route (origin + every stop) once it's ready.
-function FitRoute({ points }) {
+// hold: the map is back where you left it (ItineraryMap's restore), so it
+// stays there instead of jumping to the whole route.
+function FitRoute({ points, hold = false }) {
   const map = useMap();
   useEffect(() => {
     const id = requestAnimationFrame(() => map.invalidateSize());
@@ -145,6 +143,7 @@ function FitRoute({ points }) {
   // when the coordinates themselves change, not on every re-render.
   const pointsKey = points.map((p) => `${p[0]},${p[1]}`).join(';');
   useEffect(() => {
+    if (hold) return;
     if (points.length === 1) {
       map.setView(points[0], 13);
     } else if (points.length > 1) {
@@ -155,12 +154,36 @@ function FitRoute({ points }) {
   return null;
 }
 
+// The Leaflet map, for reading its spot and zoom when Details is tapped.
+function MapHandle({ mapRef }) {
+  const map = useMap();
+  useEffect(() => {
+    mapRef.current = map;
+  }, [map, mapRef]);
+  return null;
+}
+
+// Puts the map back at a saved spot and zoom, once, with no animation (it
+// should look like you never left).
+function RestoreView({ view }) {
+  const map = useMap();
+  useEffect(() => {
+    if (view) map.setView([view.lat, view.lng], view.zoom, { animate: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map]);
+  return null;
+}
+
 // entries: the itinerary's numbered list (lib/orderedStops.js), so every pin
 // carries the list's number. A starting point you entered is entry 1, pin 1,
 // and the stops count on from 2 (owner, 2026-12-14); one still being looked
 // up has no pin yet, but keeps its number. With none, the origin (where you
 // are) is the unnumbered START pin and the stops count from 1.
-function ItineraryMap({ origin, entries, onDetails, onInApp, navPoints, navStopId, me }) {
+// restore: { lat, lng, zoom, stopId } to come back to (readItinMapReturn).
+// onDetails(stop, view) gets the map's spot and zoom at the tap.
+function ItineraryMap({ origin, entries, onDetails, onInApp, navPoints, navStopId, me, restore = null }) {
+  const leafletMap = useRef(null);
+  const reopened = useRef(false);
   const startEntry = entries[0]?.kind === 'start' ? entries[0] : null;
   const stopEntries = entries.filter((e) => e.kind === 'stop');
   const stops = stopEntries.map((e) => e.stop);
@@ -198,7 +221,9 @@ function ItineraryMap({ origin, entries, onDetails, onInApp, navPoints, navStopI
       hostClass={`itinerary-map-live${navigating ? ' navigating' : ''}`}
     >
       <MapContainer center={linePoints[0] || [25.77, -80.19]} zoom={12} scrollWheelZoom style={{ height: '100%', width: '100%' }}>
-        <FitRoute points={navigating ? navPoints : linePoints} />
+        <MapHandle mapRef={leafletMap} />
+        {restore && <RestoreView view={restore} />}
+        <FitRoute points={navigating ? navPoints : linePoints} hold={!!restore && !navigating} />
         <FullScreenView points={linePoints} />
         <TileLayer url={SAT_TILE.url} attribution={SAT_TILE.attribution} />
         {/* Transparent labels overlay, same as the Explore map: country names
@@ -257,6 +282,18 @@ function ItineraryMap({ origin, entries, onDetails, onInApp, navPoints, navStopI
             position={[s.lat, s.lng]}
             icon={numberedIcon(stopEntries[idx].n, stopFan[idx])}
             opacity={navigating && s.id !== navStopId ? 0.55 : 1}
+            eventHandlers={
+              restore?.stopId === s.id
+                ? {
+                    // The stop you opened from here: its card is open again.
+                    add: (e) => {
+                      if (reopened.current) return;
+                      reopened.current = true;
+                      e.target.openPopup();
+                    },
+                  }
+                : undefined
+            }
           >
             <Popup>
               <div className="map-popup">
@@ -275,7 +312,15 @@ function ItineraryMap({ origin, entries, onDetails, onInApp, navPoints, navStopI
                     {'\u{1F9ED}'} Directions
                   </DirectionsButton>
                   {onDetails && (
-                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => onDetails(s)}>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => {
+                        const m = leafletMap.current;
+                        const c = m?.getCenter?.();
+                        onDetails(s, c ? { lat: c.lat, lng: c.lng, zoom: m.getZoom() } : null);
+                      }}
+                    >
                       Details
                     </button>
                   )}
@@ -288,11 +333,6 @@ function ItineraryMap({ origin, entries, onDetails, onInApp, navPoints, navStopI
     </FullScreenMap>
   );
 }
-
-// How far you need to actually move before we re-route off your live GPS.
-// watchPosition fires on every tiny jitter; without this, each tick would
-// re-trigger the OSRM driving-time lookups for no real change in the route.
-const AUTO_ORIGIN_REFRESH_METERS = 150;
 
 // Where an itinerary is, in bold on its card: "📍 Miami · Florida,
 // USA" (the city, then its state or country when that adds anything).
@@ -414,28 +454,18 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openReg]);
 
-  const [origin, setOrigin] = useState(null);
-  // The starting point you entered as looked up on the map, with the
-  // address it's for: { text, lat, lng } once found, { text, missing: true }
-  // when it can't be, null before any lookup. A start whose address isn't
-  // the one looked up here yet is still being looked up.
-  const [startPoint, setStartPoint] = useState(null);
-  const [geocoding, setGeocoding] = useState(true);
-  const [view, setView] = useState('list'); // 'list' | 'map'
-  const { ratings } = useRatings();
-  // No sort preference to remember until the traveler has actually used
-  // "Edit List" once -- until then the route is just always nearest-to-me,
-  // automatically, with nothing to pick. Once they've edited it, this
-  // remembers whether they want to see that custom order or fall back to
-  // nearest, per city.
-  // The three sorts (ItinerarySort.jsx): Nearest to me (the default), By
-  // reviews, My order. A remembered 'optimized' reads as Nearest to me
-  // (owner, 2026-12-24).
-  const [sortPrefRaw, setSortPref] = usePersistentState(region ? `itin-sort.v2.${region.id}` : null, null);
-  const sortPref = normalizeItinerarySort(sortPrefRaw);
+  // Back from a stop's page opened from the map lands on the map again,
+  // where it was (ITIN_MAP_RETURN_KEY); otherwise the list.
+  const [mapReturn] = useState(() => {
+    const v = readItinMapReturn(routeKey);
+    return v && v.region === openRegion ? v : null;
+  });
+  useEffect(() => {
+    if (mapReturn) clearItinMapReturn();
+  }, [mapReturn]);
+  const [view, setView] = useState(() => (mapReturn ? 'map' : 'list')); // 'list' | 'map'
   // Local, not persisted -- always starts closed when you open an itinerary.
   const [editing, setEditing] = useState(false);
-  const sort = editing ? 'custom' : sortPref;
   const [pendingRemove, setPendingRemove] = useState(null); // stop awaiting delete confirmation
   const [confirmDelete, setConfirmDelete] = useState(null); // the city whose itinerary awaits delete confirmation
   const [showRecap, setShowRecap] = useState(false);
@@ -500,7 +530,6 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     loadGroupTrips();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
-  const autoOriginRef = useRef(null);
 
   const confirmRemove = () => {
     if (pendingRemove && region) {
@@ -515,40 +544,16 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     getCustomLandmarks({ includeClosed: true }).then(setCustomLms).catch(() => {});
   }, []);
 
-  // Catalog landmarks plus any real places Mapr found on the web and you
-  // added -- those get a landmark-shaped stand-in so the route, map and
-  // directions treat them the same (no check-in or rating: they aren't in
-  // the catalog, so there's nothing to award points for).
-  // Re-read when the place packs (Miami, Philly, SF...) register: region is
-  // the same object before and after, so imported stops stayed hidden.
-  const placePacksVersion = usePlacePacksVersion();
-  const selectedLandmarks = useMemo(() => {
-    if (!region) return [];
-    const ids = trip.byRegion[region.id] || [];
-    // User-submitted landmarks in this city (not in region.landmarks) --
-    // without these, adding one to the itinerary made it silently vanish.
-    const customs = customLms
-      .filter((l) => l.region === region.id && ids.includes(l.id))
-      .map((l) => ({
-        ...l,
-        regionId: region.id,
-        categories: l.categories || [],
-        images: l.images || [],
-        facts: l.facts || [],
-        free: l.free ?? true,
-        typicalMinutes: l.typicalMinutes ?? 15,
-      }));
-    const places = (trip.placesByRegion?.[region.id] || []).map((p) => ({
-      ...p,
-      external: true,
-      regionId: region.id,
-      categories: [],
-      images: [],
-      free: true,
-      typicalMinutes: 45,
-    }));
-    return [...region.landmarks.filter((l) => ids.includes(l.id)), ...customs, ...places];
-  }, [region, trip.byRegion, trip.placesByRegion, customLms, placePacksVersion]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The visit order, its stops and its start (lib/useItineraryOrder.js),
+  // shared with the Map tab's My Itinerary chip so its numbers match.
+  const { ratings } = useRatings();
+  const { selectedLandmarks, sortPref, setSortPref, sort, routeOrigin, geocoding, enteredStartFor, stopStart, route } = useItineraryOrder({
+    region,
+    trip,
+    coords,
+    customLms,
+    editing,
+  });
 
   // Tapping Map from here frames every stop in this itinerary. Declared
   // after the effect above that calls setMapFocus (which clears it).
@@ -604,120 +609,6 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     }
   };
 
-  // Priority for the route's starting point: an explicit pin (autocomplete
-  // selection or "Use My Current Location") > a typed address to geocode >
-  // your live GPS, refreshed only once you've actually moved > the region's
-  // center as a last resort before any of that is available. No starting
-  // location is required — landmarks you've added always show a route.
-  // The typed address is geocoded in its own effect, so a GPS update (which
-  // can't change the answer) never re-geocodes it or flashes the skeleton.
-  const geocodedRegionRef = useRef(null);
-  useEffect(() => {
-    let cancelled = false;
-
-    if (!region) {
-      setGeocoding(false);
-      return;
-    }
-
-    if (trip.startingCoords) {
-      setOrigin(trip.startingCoords);
-      setStartPoint(null);
-      setGeocoding(false);
-      return;
-    }
-
-    if (trip.startingLocation) {
-      // Only show the full-screen skeleton when there's no origin for this
-      // city yet; re-geocoding an edited address keeps the current route up.
-      if (geocodedRegionRef.current !== region.id) setGeocoding(true);
-      geocodeLocation(trip.startingLocation, region)
-        .catch(() => null)
-        .then((geocoded) => {
-          if (!cancelled) {
-            geocodedRegionRef.current = region.id;
-            setOrigin(geocoded || region.center);
-            setStartPoint(geocoded ? { lat: geocoded.lat, lng: geocoded.lng, text: trip.startingLocation } : { text: trip.startingLocation, missing: true });
-            setGeocoding(false);
-          }
-        });
-      return () => {
-        cancelled = true;
-      };
-    }
-    setStartPoint(null);
-  }, [region, trip.startingLocation, trip.startingCoords]);
-
-  // No pin or typed address: follow live GPS, refreshed only once you've moved.
-  useEffect(() => {
-    if (!region || trip.startingCoords || trip.startingLocation) return;
-    const fallback = coords || region.center;
-    const last = autoOriginRef.current;
-    const moved = !last || distanceMeters(last.lat, last.lng, fallback.lat, fallback.lng) > AUTO_ORIGIN_REFRESH_METERS;
-    if (moved) {
-      autoOriginRef.current = fallback;
-      setOrigin(fallback);
-    }
-    setGeocoding(false);
-  }, [region, trip.startingLocation, trip.startingCoords, coords]);
-
-  // The visit order comes from the "Sort by" pick, measured from your LIVE
-  // location (falling back to the saved start point). Default is nearest to
-  // you first, so the list -- and the map route, which follows the same
-  // order -- runs closest to farthest. Every stop then gets its leg from the
-  // stop before it, so "X to next stop" and the drawn route
-  // hold for whichever sort is picked.
-  // Quantize to ~100m so the order/route only recomputes when you actually move,
-  // not on every GPS jitter (which made the screen flicker and re-sort).
-  // A starting point you entered, near this trip's stops, wins over live GPS
-  // (owner, 2026-12-14): it's stop 1, so the route and the first leg run from
-  // it. Farther (a home address in another city), not found, or from GPS or
-  // your saved home (lib/startSource.js), it isn't a stop and everything runs
-  // as before.
-  // The shared start, when you typed or picked it. Its name always travels
-  // with its own point: a typed address gets its point once it's found,
-  // under the words it was found for, so stop 1 never shows a new address
-  // at the old spot. Until then it's stop 1 with no point (pending,
-  // lib/orderedStops.js, owner 2026-12-15); an address that can't be found
-  // isn't a stop.
-  const sharedStart = (() => {
-    if (startSource(trip) !== 'entered') return null;
-    const text = (trip.startingLocation || '').trim();
-    const name = text || 'Your starting point';
-    if (trip.startingCoords) return { name, lat: trip.startingCoords.lat, lng: trip.startingCoords.lng };
-    if (!text) return null;
-    if (startPoint && startPoint.text === trip.startingLocation) return startPoint.missing ? null : { name, lat: startPoint.lat, lng: startPoint.lng };
-    return { name, pending: true };
-  })();
-  // A city's start: the one its planned trip was built from (startsByRegion;
-  // null when it was planned with none), else the shared one. Picking a
-  // start in that city clears its entry (TripContext's updateTrip). A start still
-  // being looked up only counts in the city it's looked up for (the open
-  // one): elsewhere there's no point to check it's nearby.
-  const enteredStartFor = (rid) => {
-    const own = trip.startsByRegion || {};
-    if (Object.prototype.hasOwnProperty.call(own, rid)) return own[rid] || null;
-    return sharedStart?.pending && rid !== region?.id ? null : sharedStart;
-  };
-  const stopStart = region ? numberedStart(enteredStartFor(region.id), selectedLandmarks) : null;
-  // Its point, once it has one: the route runs from it.
-  const startPin = stopStart && !stopStart.pending ? stopStart : null;
-  const liveOrigin = startPin || coords || origin;
-  const originKey = liveOrigin ? `${liveOrigin.lat.toFixed(3)},${liveOrigin.lng.toFixed(3)}` : 'none';
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const routeOrigin = useMemo(() => liveOrigin, [originKey]);
-
-  // The persisted drag order IS byRegion's own array order (see
-  // reorderLandmarks in TripContext.jsx) -- no separate order field to keep in sync.
-  const customOrder = (region && trip.byRegion[region.id]) || [];
-  // Google's review counts for every stop, loading from the moment the
-  // itinerary opens (owner, 2026-12-24), so By reviews reorders at once.
-  const reviewCounts = useStopReviewCounts(selectedLandmarks);
-  const route = useMemo(() => {
-    if (!routeOrigin || !selectedLandmarks.length) return [];
-    return annotateRoute(routeOrigin, orderStops(sort, routeOrigin, selectedLandmarks, ratings, customOrder, reviewCounts));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routeOrigin, selectedLandmarks, sort, ratings, customOrder.join(','), sort === 'reviews' ? reviewCounts : null]);
 
   // How you're getting around (travelModes.js): Drive, Walk, Bus, Bike
   // (owner, 2026-12-24); the pick sets every leg's time and the links.
@@ -785,8 +676,9 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   // the list, the header's count, pin 1 and where the directions start, and
   // the stops count on from 2. The list rows, the map's pins, the Map's
   // stops (toNavStop) and the Google Maps link all read their numbers and
-  // origin from here, so they can't disagree.
-  const numbered = orderedStops(stopStart, orderedRoute, orderedRoute.map((st) => st.travelMinutesFromPrev));
+  // origin from here, so they can't disagree. The Map tab's My Itinerary
+  // numbers its pins with the same helper (lib/useItineraryOrder.js).
+  const numbered = numberItinerary(stopStart, orderedRoute);
   const startEntry = numbered.offset ? numbered.entries[0] : null;
   // The start's point, when it has one (not while it's being looked up):
   // the origin of the directions instead of where you are.
@@ -1028,6 +920,13 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   // stop before this one instead, so the route is still the useful leg.
   const [nav, setNav] = useState(null); // { stop, loading, error, data }
   const mapRef = useRef(null);
+  // Back on the map from a stop's page: the map is in view again.
+  useEffect(() => {
+    if (!mapReturn) return undefined;
+    const id = requestAnimationFrame(() => mapRef.current?.scrollIntoView?.({ block: 'nearest' }));
+    return () => cancelAnimationFrame(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const startNav = async (stop) => {
     const idx = displayRoute.findIndex((x) => x.id === stop.id);
     const near = (p) => p && distanceMeters(p.lat, p.lng, stop.lat, stop.lng) <= 80000;
@@ -1548,7 +1447,15 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
             <ItineraryMap
               origin={routeOrigin}
               entries={numbered.entries}
-              onDetails={(s) => (s.external ? safeHref(s.url) && window.open(safeHref(s.url), '_blank', 'noopener') : navigate(`/landmarks/${region.id}/${s.id}`))}
+              onDetails={(s, at) => {
+                if (s.external) {
+                  if (safeHref(s.url)) window.open(safeHref(s.url), '_blank', 'noopener');
+                  return;
+                }
+                if (at) saveItinMapReturn({ key: routeKey, region: region.id, stopId: s.id, ...at });
+                navigate(`/landmarks/${region.id}/${s.id}`);
+              }}
+              restore={mapReturn && mapReturn.region === region.id ? mapReturn : null}
               onInApp={startNav}
               navPoints={nav?.data?.points}
               navStopId={nav?.stop.id}

@@ -12,7 +12,9 @@ const cityArrivals = vi.fn(async () => ({ open: 2, matched: 1, notified: 1, push
 vi.mock('./_lib/cityArrivals.js', () => ({ runCityArrivals: (...a) => cityArrivals(...a) }));
 const privateBackfill = vi.fn(async () => ({ checked: 3, moved: 2, failed: 0, stoppedEarly: false }));
 vi.mock('./_lib/privateProfileBackfill.js', () => ({ backfillPrivateProfiles: (...a) => privateBackfill(...a) }));
-vi.mock('./_lib/firebaseAdmin.js', () => ({ adminDb: () => ({}), adminAuth: async () => ({}), SERVICE_ACCOUNT_MISSING: 'FIREBASE_SERVICE_ACCOUNT is not set' }));
+const deleteOnRequest = vi.fn(async () => ({ status: 200, body: { ok: true, failed: 0, authDeleted: true, auditId: 'a1' } }));
+vi.mock('./_lib/adminAccountDelete.js', () => ({ deleteAccountOnRequest: (...a) => deleteOnRequest(...a) }));
+vi.mock('./_lib/firebaseAdmin.js', () => ({ adminDb: () => ({}), adminAuth: async () => ({}), adminBucket: async () => ({ name: 'b' }), SERVICE_ACCOUNT_MISSING: 'FIREBASE_SERVICE_ACCOUNT is not set' }));
 const { default: handler, secretOk, ADMIN_JOBS_FAILURES } = await import('./admin-jobs.js');
 const { resetRateLimitsForTests } = await import('./_lib/rateLimit.js');
 
@@ -113,5 +115,18 @@ describe('api/admin-jobs (server to server from the admin dashboard)', () => {
     for (let i = 0; i < ADMIN_JOBS_FAILURES.limit - 1; i++) await call({ ...dashboard, authorization: 'Bearer nope' }, { action: 'refresh' });
     expect((await call(dashboard, { action: 'refresh' })).code).toBe(200);
     expect(ADMIN_JOBS_FAILURES).toEqual({ limit: 20, windowMs: 10 * 60 * 1000 });
+  });
+
+  it('delete-account-on-request: refused without the admin secret, else passes only its fields on', async () => {
+    const body = { action: 'delete-account-on-request', target: 'a@b.co', confirm: 'a@b.co', reason: 'email request', extra: 'x' };
+    expect((await call({}, body)).code).toBe(401);
+    expect((await call({ authorization: 'Bearer wrong!' }, body)).code).toBe(401);
+    expect(deleteOnRequest).not.toHaveBeenCalled();
+    const r = await call({ authorization: 'Bearer s3cret' }, body);
+    expect(r.code).toBe(200);
+    expect(r.body).toEqual({ ok: true, failed: 0, authDeleted: true, auditId: 'a1' });
+    const [, , fields, opts] = deleteOnRequest.mock.calls[0];
+    expect(fields).toEqual({ target: 'a@b.co', confirm: 'a@b.co', reason: 'email request' });
+    expect(opts.bucket).toEqual({ name: 'b' });
   });
 });
