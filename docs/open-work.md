@@ -3,6 +3,23 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Account deletion by email request: admin tool (2026-12-31, NOT run against production)
+
+- **Done:** the admin dashboard's Tools page has "Delete an account on
+  request" for someone who can't sign in. It goes through
+  `api/admin-jobs.js` (`delete-account-on-request`,
+  `api/_lib/adminAccountDelete.js`): email or uid typed twice, a reason,
+  the same wipe as Delete Account (`accountWipe.js`), then the sign-in is
+  deleted, and an audit record goes to `account_deletion_audit` (server
+  only; admin uid, a hash of the deleted uid, time, reason, outcome). The
+  reply is a summary only. Steps: `docs/account-deletion-requests.md`.
+- **Left:** when the launch docs PR (support-replies.md,
+  incident-runbook.md) and the deletion coverage PR (ownedData.js
+  NOT_OWNED) are merged, point the "Delete my account" reply's owner note
+  at `docs/account-deletion-requests.md` (it says there's no admin tool
+  yet) and add `account_deletion_audit` to NOT_OWNED ("proof a deletion
+  request was done: a hash of the uid, no personal data").
+
 ## Mapr chat time budget, typing dots and progress line (2026-12-31, NOT verified live or on a phone)
 
 - **What:** a Park City Banksy question sat on the typing dots and never

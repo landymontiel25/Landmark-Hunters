@@ -2,7 +2,7 @@
 // by app/api/jobs/route.ts to the main app's api/admin-jobs.js with
 // ADMIN_JOBS_SECRET (server to server; the secret never reaches the
 // browser). Only these actions, and their checked fields, pass through.
-export const JOB_ACTIONS = ['mapr-run', 'refresh', 'photo-bonus-backfill', 'tips-queue', 'tip-moderate', 'landmarks-queue', 'landmark-moderate'] as const;
+export const JOB_ACTIONS = ['mapr-run', 'refresh', 'photo-bonus-backfill', 'tips-queue', 'tip-moderate', 'landmarks-queue', 'landmark-moderate', 'delete-account-on-request'] as const;
 export type JobAction = (typeof JOB_ACTIONS)[number];
 export const TIP_DECISIONS = ['approve', 'remove', 'clear'] as const;
 export const LANDMARK_DECISIONS = ['approve', 'reject'] as const;
@@ -13,6 +13,13 @@ const tipIdOk = (v: string) => TIP_ID.test(v) && v !== '.' && v !== '..' && !/^_
 
 // Only the fields each action takes pass through, checked here too.
 export function jobParams(action: JobAction, input: unknown): Record<string, string | null> | null {
+  if (action === 'delete-account-on-request') {
+    // An email or uid, typed twice, and why. The app checks them again.
+    const d = (input || {}) as Record<string, unknown>;
+    const text = (v: unknown, max: number) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
+    if (!text(d.target, 254) || !text(d.confirm, 254) || !text(d.reason, 500)) return null;
+    return { target: d.target as string, confirm: d.confirm as string, reason: d.reason as string };
+  }
   if (action === 'landmark-moderate') {
     const y = (input || {}) as Record<string, unknown>;
     if (typeof y.landmarkId !== 'string' || !LANDMARK_ID.test(y.landmarkId) || y.landmarkId === '.' || y.landmarkId === '..') return null;
