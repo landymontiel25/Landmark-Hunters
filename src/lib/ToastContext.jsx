@@ -5,9 +5,11 @@ import { OUTBOX_NOTICE_EVENT } from './outbox';
 // Small, bottom-of-screen messages for things that happened off-screen --
 // mostly "that didn't save, we put it back" after an optimistic update had
 // to be undone. Optional action button (e.g. Retry).
-// A toast already showing is never stacked again: the same message, or the
-// same `key` (different words for the same thing), returns the one on
-// screen. Once it's gone, it can show again.
+// A toast already showing is never stacked again: the same `key` (different
+// words for the same thing), or the same message on a toast with no button,
+// returns the one on screen, its timer stretched to the longer of the two.
+// A toast with a button (Retry, say) only dedupes by an explicit key: each
+// Retry is for its own failed change. Once it's gone, it can show again.
 const ToastContext = createContext(null);
 
 export function ToastProvider({ children }) {
@@ -21,19 +23,50 @@ export function ToastProvider({ children }) {
     setToasts(next);
   }, []);
 
-  const dismiss = useCallback((id) => commit(listRef.current.filter((t) => t.id !== id)), [commit]);
+  // id -> { timer, until } (until: Infinity for a toast that stays).
+  const timersRef = useRef(new Map());
+
+  const dismiss = useCallback(
+    (id) => {
+      clearTimeout(timersRef.current.get(id)?.timer);
+      timersRef.current.delete(id);
+      commit(listRef.current.filter((t) => t.id !== id));
+    },
+    [commit]
+  );
+
+  const schedule = useCallback(
+    (id, durationMs) => {
+      const until = durationMs ? Date.now() + durationMs : Infinity;
+      const cur = timersRef.current.get(id);
+      if (cur && cur.until >= until) return;
+      clearTimeout(cur?.timer);
+      timersRef.current.set(id, { until, timer: durationMs ? setTimeout(() => dismiss(id), durationMs) : null });
+    },
+    [dismiss]
+  );
 
   const show = useCallback(
     (message, { actionLabel, onAction, tone = 'error', durationMs = 6000, key } = {}) => {
-      const k = key ?? message;
-      const showing = listRef.current.find((t) => t.key === k);
-      if (showing) return showing.id;
+      const k = key ?? (actionLabel ? null : message);
+      const showing = k == null ? null : listRef.current.find((t) => t.key === k);
+      if (showing) {
+        schedule(showing.id, durationMs);
+        return showing.id;
+      }
       const id = ++idRef.current;
-      commit([...listRef.current.slice(-2), { id, key: k, message, actionLabel, onAction, tone }]);
-      if (durationMs) setTimeout(() => dismiss(id), durationMs);
+      const kept = listRef.current.slice(-2);
+      // The oldest drops off to keep three: its timer goes with it.
+      for (const t of listRef.current) {
+        if (kept.includes(t)) continue;
+        clearTimeout(timersRef.current.get(t.id)?.timer);
+        timersRef.current.delete(t.id);
+      }
+      commit([...kept, { id, key: k, message, actionLabel, onAction, tone }]);
+      schedule(id, durationMs);
       return id;
     },
-    [commit, dismiss]
+    [commit, schedule]
   );
 
   // Writes made offline are queued by Firestore: say so when they are, and say
@@ -46,7 +79,7 @@ export function ToastProvider({ children }) {
       const d = e?.detail;
       if (!d?.message) return;
       const go = d.href ? () => (window.location.hash = d.href.replace(/^#/, '')) : null;
-      show(d.message, { tone: d.tone || 'info', durationMs: go ? 12000 : 8000, ...(go ? { actionLabel: d.actionLabel || 'Open', onAction: go } : {}) });
+      show(d.message, { tone: d.tone || 'info', durationMs: go ? 12000 : 8000, ...(d.key ? { key: d.key } : {}), ...(go ? { actionLabel: d.actionLabel || 'Open', onAction: go } : {}) });
     };
     window.addEventListener(WRITE_QUEUED_EVENT, queued);
     window.addEventListener(WRITE_REJECTED_EVENT, rejected);

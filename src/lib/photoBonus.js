@@ -8,6 +8,7 @@ import { dayKey } from './streaks';
 import { PHOTO_IN_PROGRESS_MESSAGE } from './photoCheckMessages';
 import { UNVERIFIED_POINTS_MESSAGE } from './visitProof';
 import { verifyEmailToastAction } from './verifyEmail';
+import { canonicalLandmarkId } from '../data/regions';
 
 // Asks the server for the photo bonus (api/_lib/photoBonus.js: +10 the
 // first time you add a photo at a place you checked in to, once per place,
@@ -44,17 +45,53 @@ export async function claimPhotoBonus(landmarkId, { retry = false } = {}) {
 // check-in popup, the landmark page and the outbox, once per queued photo,
 // used to each say it and the banner stacked (2027-01-01).
 export const AI_OFF_PHOTO_MESSAGE = 'Photo saved. Want the photo bonus? Turn on Mapr AI in Settings so it can check your photo.';
+// Kept on the phone (localStorage, memory if that's blocked), so a relaunch
+// or a late outbox flush doesn't say it again for the same check-in.
 export const AI_OFF_TOLD_MS = 10 * 60 * 1000;
-const aiOffTold = new Map();
+export const AI_OFF_TOLD_KEY = 'lh.photoBonusAiOffTold';
+// The toast key: the app's banner and the outbox's never stack (ToastContext).
+export const AI_OFF_TOAST_KEY = 'photo-bonus-ai-off';
+let aiOffMemory = {};
+function readTold() {
+  try {
+    const v = JSON.parse(localStorage.getItem(AI_OFF_TOLD_KEY) || 'null');
+    if (v && typeof v === 'object') return v;
+  } catch {
+    /* blocked or garbled: memory holds it */
+  }
+  return { ...aiOffMemory };
+}
+function writeTold(told) {
+  aiOffMemory = told;
+  try {
+    localStorage.setItem(AI_OFF_TOLD_KEY, JSON.stringify(told));
+  } catch {
+    /* storage full or blocked: memory holds it */
+  }
+}
+// One id per place on every path: the landmark page may pass a check-in
+// doc's pre-rename id, the popup the landmark's own.
+export function aiOffPlaceId(landmarkId, landmark = null) {
+  return canonicalLandmarkId(landmark?.id || landmarkId, landmark?.regionId ?? landmark?.region);
+}
 // True the first time in the window for this place (and marks it told).
-export function tellAiOffOnce(landmarkId, now = Date.now()) {
-  const at = aiOffTold.get(landmarkId);
-  if (at != null && now - at < AI_OFF_TOLD_MS) return false;
-  aiOffTold.set(landmarkId, now);
+export function tellAiOffOnce(placeId, now = Date.now()) {
+  if (!placeId) return true;
+  const told = readTold();
+  // Old entries go, so the list never grows.
+  for (const [id, at] of Object.entries(told)) if (!(now - at < AI_OFF_TOLD_MS)) delete told[id];
+  if (told[placeId] != null) return false;
+  told[placeId] = now;
+  writeTold(told);
   return true;
 }
 export function _resetAiOffTold() {
-  aiOffTold.clear();
+  aiOffMemory = {};
+  try {
+    localStorage.removeItem(AI_OFF_TOLD_KEY);
+  } catch {
+    /* nothing kept */
+  }
 }
 const openSettings = () => {
   window.location.hash = '/settings';
@@ -125,13 +162,13 @@ export function claimPhotoBonusAndTell(landmarkId, toast, { retry = false, uid =
       await queuePhotoBonus({ uid, landmarkId, landmark }).catch(() => null);
       return res;
     }
-    if (res.reason === 'ai-off' && !tellAiOffOnce(landmarkId)) return res;
+    if (res.reason === 'ai-off' && !tellAiOffOnce(aiOffPlaceId(landmarkId, landmark))) return res;
     const t = photoBonusToast(res);
     if (t) {
       toast.show(t.message, {
         tone: t.tone,
         // "Settings" opens the page with the Mapr AI switch.
-        ...(t.settings ? { actionLabel: 'Settings', onAction: openSettings, durationMs: 10000, key: 'photo-bonus-ai-off' } : {}),
+        ...(t.settings ? { actionLabel: 'Settings', onAction: openSettings, durationMs: 10000, key: AI_OFF_TOAST_KEY } : {}),
         ...(t.retake && onRetake ? { actionLabel: 'Retake', onAction: onRetake, durationMs: 12000 } : {}),
         // "Send verification email" right on the toast (D6).
         ...(t.verify ? verifyEmailToastAction(toast) : {}),

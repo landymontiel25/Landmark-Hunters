@@ -16,11 +16,13 @@ the PR that finishes it.
   check-in, each URL once, and a MyPhotosContext change re-reads the
   check-in doc so "My Photos" has it too. Cards and thumbnails (Landmarks
   list, map, itinerary StopCard, Mapr) already read MyPhotosContext.
-- **Banner:** `ToastContext` never stacks a toast already showing (same
-  message, or the same `key`). The ai-off photo bonus message is said once
-  per place per 10 minutes (`tellAiOffOnce` in `src/lib/photoBonus.js`)
-  across the check-in popup, the landmark page and the outbox, with a
-  Settings button. New words: "Photo saved. Want the photo bonus? Turn on
+- **Banner:** `ToastContext` never stacks a toast already showing (the same
+  `key`, or the same message on a toast with no button; a Retry toast
+  dedupes only by key), and a repeat stretches its timer. The ai-off photo
+  bonus message is said once per place per 10 minutes (`tellAiOffOnce` in
+  `src/lib/photoBonus.js`, kept in localStorage, canonical place id) across
+  the check-in popup, the landmark page and the outbox, all with the toast
+  key `photo-bonus-ai-off` and a Settings button. New words: "Photo saved. Want the photo bonus? Turn on
   Mapr AI in Settings so it can check your photo."
 - **Reused photos:** checked, nothing to change: since 2026-12-31 a
   duplicate never blocks a photo save or a GPS-verified check-in

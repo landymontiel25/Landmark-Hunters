@@ -1,5 +1,5 @@
 import { putJob, listJobs, registerOutboxHandler, flushOutbox } from './outbox';
-import { claimPhotoBonus, photoBonusToast, tellAiOffOnce } from './photoBonus';
+import { claimPhotoBonus, photoBonusToast, tellAiOffOnce, aiOffPlaceId, AI_OFF_TOAST_KEY } from './photoBonus';
 
 // The photo bonus check, in the background (owner, 2026-11-25: "couldn't
 // check your photo for the bonus. Try again" should never show). Like the
@@ -30,10 +30,10 @@ export function makePhotoBonusHandler({ claim = claimPhotoBonus } = {}) {
     if (res.reason === 'check-failed') return { retry: true, error: 'check-failed' };
     // Mapr AI off: said once per check-in, not once per queued photo, and
     // not again if the check-in popup or the landmark page already said it.
-    if (res.reason === 'ai-off' && !tellAiOffOnce(landmarkId)) return { done: true };
+    if (res.reason === 'ai-off' && !tellAiOffOnce(aiOffPlaceId(landmarkId, landmark))) return { done: true };
     const t = photoBonusToast(res);
     if (!t) return { done: true };
-    if (t.settings) return { done: true, notice: t.message, tone: t.tone, href: '#/settings', actionLabel: 'Settings' };
+    if (t.settings) return { done: true, notice: t.message, tone: t.tone, href: '#/settings', actionLabel: 'Settings', key: AI_OFF_TOAST_KEY };
     const href = res.reason === 'photo-not-of-place' ? landmarkHref(landmark) : null;
     return { done: true, notice: t.message, tone: t.tone, ...(href ? { href, actionLabel: 'Retake' } : {}) };
   };
