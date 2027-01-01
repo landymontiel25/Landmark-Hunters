@@ -34,9 +34,10 @@ export const PHONE_VERIFY_AT_SIGNUP = false;
 // only fail. Off: SignInForm has no Apple button and renders exactly as
 // before; Google, email, phone and guest sign-in are untouched.
 // AuthContext's signInWithApple (and the Apple reauth in deleteAccount)
-// stay in the code. Turning it on also needs "apple.com" in
-// capacitor.config.json's FirebaseAuthentication providers and the
-// com.apple.developer.applesignin entitlement (same doc).
+// stay in the code. "apple.com" in capacitor.config.json's
+// FirebaseAuthentication providers and the com.apple.developer.applesignin
+// entitlement are in already (2026-12-31); turning it on needs only the
+// console steps in that doc and this switch.
 export const SIGN_IN_WITH_APPLE = false;
 
 // Direct "Share to Instagram Stories" and "Share to Facebook Stories"

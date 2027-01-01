@@ -206,7 +206,7 @@ export function syncedNotice(name, out) {
   if (out.sameDay) return `Your offline check-in at ${name} synced. You'd already checked in there that day.`;
   if (out.verified) return out.awarded > 0 ? `Your offline check-in at ${name} synced and it's verified. +${out.awarded} points.` : `Your offline check-in at ${name} synced and it's verified.`;
   const why = presenceLabel({ verified: false, reason: out.reason }) || 'Not verified';
-  const extra = out.reason === 'photo-not-of-place' ? 'the photo doesn\'t show the place' : out.reason === 'needs-photo' ? 'you weren\'t close enough and there was no photo' : why.replace(/^Not verified: /, '').toLowerCase();
+  const extra = out.reason === 'photo-not-of-place' ? 'the photo doesn\'t show the place' : out.reason === 'duplicate-photo' ? 'the photo was already used by another account or at another place' : out.reason === 'needs-photo' ? 'you weren\'t close enough and there was no photo' : why.replace(/^Not verified: /, '').toLowerCase();
   return `Your offline check-in at ${name} synced, but it couldn't be verified (${extra}), so it didn't earn points.`;
 }
 

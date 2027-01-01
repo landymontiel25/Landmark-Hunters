@@ -43,6 +43,7 @@ import { directionsStopFor } from '../lib/directionsStop';
 import MaprRateCard from '../components/MaprRateCard';
 import MaprGuideDownloads from '../components/MaprGuideDownloads';
 import ProEntryRow from '../components/monetization/ProEntryRow';
+import MaprTyping from '../components/MaprTyping';
 import { markGuideShown, readGuidesShown, splitGuideLine } from '../lib/guideDownload';
 import PickVoteButtons from '../components/PickVoteButtons';
 import MaprStopRatings from '../components/ratings/MaprStopRatings';
@@ -74,6 +75,10 @@ import { useListReveal } from '../lib/maskReveal';
 // device/account) until either dismissed outright or satisfied by actually
 // talking to Mapr or filling in Settings' taste intro. Per-uid so signing
 // into a different account doesn't inherit another account's dismissal.
+// How long the app waits for a Mapr reply before showing Try again: past
+// the server's ~45 s budget (api/_lib/maprBudget.js), under Vercel's 60 s
+// maxDuration, so it never waits on a reply the server already gave up on.
+const MAPR_ABORT_MS = 55000;
 const TASTE_NUDGE_DISMISSED_PREFIX = 'landmarkhunters.tasteNudgeDismissed.';
 function isTasteNudgeDismissed(uid) {
   try {
@@ -743,6 +748,8 @@ export default function Mapr() {
         : null;
       const now = new Date();
       const startedAt = performance.now();
+      // Mapr answers inside its own ~45 s budget (api/_lib/maprBudget.js);
+      // the app gives up at MAPR_ABORT_MS, still under the server's 60 s.
       const data = await fetchJson(`${API_BASE}/api/plan-ai`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
@@ -797,7 +804,7 @@ export default function Mapr() {
             label: now.toLocaleString('en-US', { weekday: 'long', hour: 'numeric', minute: '2-digit' }),
           },
         }),
-      });
+      }, { timeoutMs: MAPR_ABORT_MS });
       const generationMs = performance.now() - startedAt;
       // Time-saved tracking (src/lib/timeSaved.js): real generation time for
       // this reply, logged only when it actually produced stops -- a plain
@@ -1474,11 +1481,7 @@ export default function Mapr() {
         {busy && (
           <div className="chatlab-msg assistant">
             <div className="chatlab-avatar" />
-            <div className="chatlab-bubble chatlab-typing">
-              <span></span>
-              <span></span>
-              <span></span>
-            </div>
+            <MaprTyping />
           </div>
         )}
       </div>

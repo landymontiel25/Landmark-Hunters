@@ -24,5 +24,7 @@ describe('photoBonusToast', () => {
   });
   it('a check that could not run says nothing at all (it is retried in the background)', () => {
     expect(photoBonusToast({ awarded: 0, reason: 'check-failed' })).toBeNull();
+  });  it("a reused photo is never called one that doesn't show the place (owner, 2026-12-31)", () => {
+    expect(photoBonusToast({ awarded: 0, reason: 'duplicate-photo' })).toBeNull();
   });
 });

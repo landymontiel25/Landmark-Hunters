@@ -14,9 +14,10 @@ import { factsField } from './_lib/placeFacts.js';
 import { asksForDirections, directionsTarget, placesNamedIn, normName, nameKeys } from '../src/lib/placeMatch.js';
 import { PLAN_AI_MODEL, PLAN_AI_FAST_MODEL, MAPR_SPARK_MODEL, maprProvider } from './_lib/aiModels.js';
 import { logAiCall } from './_lib/aiCallLog.js';
-import { fallbackLine, maprProviderLine, noteSparkSuccess, recordSparkError, sparkClientOptions, sparkErrorFields } from './_lib/maprSpark.js';
+import { fallbackLine, maprProviderLine, noteSparkSearchCapRejected, noteSparkSuccess, recordSparkError, sparkClientOptions, sparkErrorFields, sparkSearchCapped, sparkSearchTool } from './_lib/maprSpark.js';
 import { AI_PRICES, GOOGLE_TOOL_PRICES, MAPR_SPEND_BREAK, PRICE_PER_WEB_SEARCH, recordAiSpend, recordSpend, spendOverCached, spendWritten } from './_lib/spendCap.js';
 import { AI_LONG_TIMEOUT_MS, aiFailure } from './_lib/upstream.js';
+import { isTimeUp, maprBudget, MaprTimeUp, TIME_UP_QUICK_REPLIES, TIME_UP_REPLY, timingLine, withDeadline } from './_lib/maprBudget.js';
 import { asksDistanceOrTime, asksHours, asksOpenNowList, bestOrder, placeHours, routeBetween, routesFrom } from './_lib/routeLookup.js';
 import { CANT_CONFIRM_OPEN, openNowFilter } from './_lib/openNowFilter.js';
 import { guardReply } from './_lib/factGuard.js';
@@ -444,6 +445,23 @@ export function focusRegionIds(text, curated = [], location = null, { nearKm = 1
   return [...ids];
 }
 
+// Published guide text (up to 120,000 characters, api/_lib/cityGuideText.js)
+// is read and sent only when the newest message could use it (owner,
+// 2026-12-31: Mapr's prompt weight). Left out for small talk, a distance,
+// travel time or hours question (live lookups answer those, never a
+// guide), and a question about the app that names no city or place and
+// asks for no recommendation. Everything else, a place, a city or a
+// recommendation, keeps it. Park City's own guides are not affected.
+export const SMALL_TALK =
+  /^\s*(?:hi|hey|hello|yo|thanks|thank you|thx|ty|ok|okay|cool|great|nice|perfect|awesome|got it|sounds good|bye|good (?:morning|afternoon|evening|night))\b[\s!.,?]*(?:mapr)?[\s!.,?]*$/i;
+export function guideTextNeeded(text, curated = []) {
+  const t = String(text || '');
+  if (!t.trim() || SMALL_TALK.test(t)) return false;
+  if (asksDistanceOrTime(t) || asksHours(t)) return false;
+  if (ABOUT_THE_APP.test(t) && !RECOMMEND_ASK.test(t) && !focusRegionIds(t, curated).length) return false;
+  return true;
+}
+
 // Planning asks: a day, an outing, an order of stops.
 export const PLANNING_ASK = /\b(?:plan|planning|itinerary|my (?:day|morning|afternoon|evening|night|weekend|trip)|this (?:morning|afternoon|evening|weekend)|tonight|what order|route|stops?|few hours|\d+\s*hours?)\b/i;
 
@@ -687,6 +705,12 @@ async function handler(req, res) {
   // as `timing` and logged.
   const t0 = Date.now();
   const timing = { prepMs: 0, modelMs: 0, calls: 0 };
+  // One overall time budget per reply, from now (api/_lib/maprBudget.js).
+  const budget = maprBudget(t0);
+  // Each model call's provider and ms, for the one timing line per reply.
+  const callLog = [];
+  // Set once the reply's model is known, for the timing line.
+  let logTiming = () => {};
   // A body this big is never a chat message: refused before anything else
   // reads it (security audit, 2026-12-18).
   if (requestBytes(req) > MAX_BODY_BYTES) {
@@ -771,7 +795,8 @@ async function handler(req, res) {
     } catch {
       guideDb = null;
     }
-    const [guideLists, publishedGuides] = await Promise.all([guideListsFor(guideDb), publishedGuidesFor(guideDb, focus)]);
+    const newestAsk = String(turns[turns.length - 1].content || '');
+    const [guideLists, publishedGuides] = await Promise.all([guideListsFor(guideDb), publishedGuidesFor(guideDb, guideTextNeeded(newestAsk, curated) ? focus : [])]);
     const published = publishedGuideContext(publishedGuides);
     // The city's downloadable guides, recommended once per traveler, after a
     // finished answer: never for a group, and only for an app that shows the
@@ -1002,6 +1027,8 @@ async function handler(req, res) {
     }
 
     let provider = maprProvider();
+    // AI_LONG_TIMEOUT_MS is only the ceiling: each call passes its own,
+    // shorter timeout from the reply's budget (sendCreate).
     let client = provider === 'spark'
       ? new Anthropic({ ...sparkClientOptions(), timeout: AI_LONG_TIMEOUT_MS, maxRetries: 0 })
       : new Anthropic({ timeout: AI_LONG_TIMEOUT_MS, maxRetries: 0 });
@@ -1125,6 +1152,9 @@ async function handler(req, res) {
     // Which provider this reply runs on, one line per request (owner,
     // 2026-12-29), never the key (api/_lib/maprSpark.js).
     console.info(maprProviderLine({ provider, model }));
+    // Provider, model, each call's ms and the total, on every reply and
+    // timeout (owner, 2026-12-31), never a key.
+    logTiming = (outcome) => console.info(timingLine({ outcome, provider, model, calls: callLog, totalMs: Date.now() - t0 }));
     timing.model = model === PLAN_AI_MODEL ? 'strong' : 'fast';
     timing.steps = [];
     const escalate = (why) => {
@@ -1136,7 +1166,7 @@ async function handler(req, res) {
     };
     const ask = (force) => createMessage(force).then(record, (e) => {
       // A forced web_search the API won't take: ask again without forcing.
-      if (force === 'web_search' && provider !== 'spark') return createMessage(null).then(record);
+      if (force === 'web_search' && provider !== 'spark' && !isTimeUp(e)) return createMessage(null).then(record);
       throw e;
     });
     // Spark failed (owner, 2026-12-28: "AI request failed" in Park City):
@@ -1166,33 +1196,80 @@ async function handler(req, res) {
     };
     const createMessage = (force) => {
       if (!timing.prepMs) timing.prepMs = Date.now() - t0;
-      const started = Date.now();
-      return rawCreate(force).finally(() => {
-        timing.modelMs += Date.now() - started;
-        timing.calls++;
-      });
+      return rawCreate(force);
+    };
+    // A reply Mapr can read: a content list. Anything else from Spark is a
+    // fast failure Claude can take over.
+    const checkShape = (out) => {
+      if (!out || !Array.isArray(out.content)) {
+        const e = new Error('Spark reply had no content list');
+        e.status = 0;
+        throw e;
+      }
+      return out;
     };
     const rawCreate = async (force) => {
       try {
         const out = await sendCreate(force);
+        if (provider !== 'spark') return out;
+        checkShape(out);
         // Last good Spark reply: at most one write per 10 minutes per instance.
-        if (provider === 'spark') noteSparkSuccess({ model: MAPR_SPARK_MODEL });
+        noteSparkSuccess({ model: MAPR_SPARK_MODEL });
         return out;
-      } catch (err) {
-        if (provider !== 'spark') throw err;
+      } catch (caught) {
+        if (provider !== 'spark') throw caught;
+        let err = caught;
+        // A timeout (or no time left to start a call) is never handed to
+        // Claude: that would run past the budget. The reply answers with
+        // what it has instead (TIME_UP_REPLY or the draft it kept).
+        if (isTimeUp(err)) {
+          // A call that never started isn't Spark's failure.
+          if (!err.noCall) recordSparkError(err, { model: MAPR_SPARK_MODEL });
+          throw err instanceof MaprTimeUp ? err : new MaprTimeUp(`spark timed out: ${err?.name || 'timeout'}`);
+        }
+        // The search cap Meta may not accept (maprSpark.js): one retry
+        // without it, when there's time.
+        if (err?.status === 400 && sparkSearchCapped(lastSparkSearch) && budget.roomForRetry()) {
+          timing.steps.push('retry:spark-no-search-cap');
+          try {
+            const out = checkShape(await sendCreate(force, { noSearchCap: true }));
+            noteSparkSearchCapRejected();
+            noteSparkSuccess({ model: MAPR_SPARK_MODEL });
+            return out;
+          } catch (again) {
+            if (isTimeUp(again)) throw again instanceof MaprTimeUp ? again : new MaprTimeUp('spark timed out');
+            err = again;
+          }
+        }
+        if (!budget.roomForFallback()) {
+          recordSparkError(err, { model: MAPR_SPARK_MODEL });
+          timing.steps.push('skip:spark-fallback-time');
+          throw new MaprTimeUp('no time left for the Claude fallback');
+        }
         fallBackToClaude(err);
         return sendCreate(force);
       }
     };
-    const sendCreate = (force) => {
+    // The web_search tool the last Spark request carried.
+    let lastSparkSearch = null;
+    const sendCreate = (force, { noSearchCap = false } = {}) => {
       const spark = provider === 'spark';
-      const allTools = [spark ? { type: 'web_search' } : { type: 'web_search_20250305', name: 'web_search', max_uses: 3 }, ROUTE_TOOL, HOURS_TOOL, ORDER_TOOL];
+      // This call's timeout from the reply's budget; none left means no call.
+      const first = timing.calls === 0;
+      const ms = budget.callMs(first);
+      if (!ms) return Promise.reject(Object.assign(new MaprTimeUp('no time left for another model call'), { noCall: true }));
+      const sparkSearch = spark ? (noSearchCap ? { type: 'web_search' } : sparkSearchTool()) : null;
+      if (spark) lastSparkSearch = sparkSearch;
+      const allTools = [spark ? sparkSearch : { type: 'web_search_20250305', name: 'web_search', max_uses: 3 }, ROUTE_TOOL, HOURS_TOOL, ORDER_TOOL];
       // Meta's Messages API (dev.meta.ai/docs/protocols/messages): the
       // web_search tool takes no name field, and a named tool_choice
       // ({type:'tool'}) returns HTTP 400, only auto/any/none. Forcing one
       // lookup on Spark means offering only that tool with tool_choice any.
       const tools = spark && force ? allTools.filter((t) => (force === 'web_search' ? t.type === 'web_search' : t.name === force)) : allTools;
-      return client.messages.create({
+      const started = Date.now();
+      const callProvider = provider;
+      timing.calls++;
+      return withDeadline(ms, (opts) => client.messages.create({
       model,
       // Spark always reasons and reasoning counts against max_tokens, so
       // it gets more room plus low effort; Claude keeps the tight cap.
@@ -1241,7 +1318,20 @@ async function handler(req, res) {
       // A distance/time question: the first round must look the route up.
       ...(force ? { tool_choice: spark ? { type: 'any' } : { type: 'tool', name: force } } : {}),
       messages: convo,
-      });
+      }, opts)).then(
+        (out) => {
+          const took = Date.now() - started;
+          timing.modelMs += took;
+          callLog.push({ provider: callProvider, ms: took });
+          return out;
+        },
+        (e) => {
+          const took = Date.now() - started;
+          timing.modelMs += took;
+          callLog.push({ provider: callProvider, ms: took, timedOut: isTimeUp(e) });
+          throw e;
+        }
+      );
     };
 
     // Runs the tools the reply asked for and asks again, until it answers.
@@ -1250,6 +1340,11 @@ async function handler(req, res) {
       for (let round = 1; round <= 4 && m.stop_reason === 'tool_use'; round++) {
         const calls = m.content.filter((b) => b.type === 'tool_use' && TOOL_RUNNERS[b.name]);
         if (!calls.length) break;
+        // Another lookup and model call only with time for them.
+        if (!budget.roomForRound()) {
+          timing.steps.push('skip:tool-round-time');
+          throw new MaprTimeUp('no time left for another tool round');
+        }
         const results = await Promise.all(
           calls.map(async (c) => {
             let out;
@@ -1284,6 +1379,25 @@ async function handler(req, res) {
       locationOff: !near && toolResults.some((t) => /location isn't available/.test(t.out?.error || '')),
     });
 
+    // A guard's retry runs only with time for it (api/_lib/maprBudget.js);
+    // skipped, Mapr answers with the draft it has.
+    const roomForRetry = (why) => {
+      if (budget.roomForRetry()) return true;
+      timing.steps.push(`skip:${why}-time`);
+      return false;
+    };
+    // A retry that runs out of time keeps the draft it was retrying, when
+    // that draft is a finished answer.
+    const retryOrKeep = async (prev, run) => {
+      try {
+        return await run();
+      } catch (e) {
+        if (!isTimeUp(e) || prev.stop_reason === 'tool_use' || !textOf(prev)) throw e;
+        timing.steps.push('timeout:kept-draft');
+        return prev;
+      }
+    };
+
     let msg = await ask(mustRoute ? 'route_between' : mustLive ? 'web_search' : mustHours ? 'place_hours' : null);
     addUsage(msg.usage);
     msg = await runTools(msg);
@@ -1305,19 +1419,21 @@ async function handler(req, res) {
         : cut.some((c) => c.why === 'hours') && !ev.hoursLookups.length && !ev.webSearches
           ? 'place_hours'
           : null;
-      if (force && msg.stop_reason !== 'tool_use') {
+      if (force && msg.stop_reason !== 'tool_use' && roomForRetry(force)) {
+        const prev = msg;
         convo.push(
           { role: 'assistant', content: msg.content },
           { role: 'user', content: `Before answering, check that with ${force} -- never state ${force === 'place_hours' ? 'hours' : 'a distance or travel time'} you didn't look up. Then answer my last question again in the same JSON shape.` }
         );
         timing.steps.push(`retry:${force}`);
-        msg = await runTools(await ask(force).then((m) => (addUsage(m.usage), m)));
+        msg = await retryOrKeep(prev, async () => runTools(await ask(force).then((m) => (addUsage(m.usage), m))));
       }
       // "I don't have that detail" with no search this turn: search instead.
-      else if (!force && msg.stop_reason !== 'tool_use' && !ev.webSearches && SAYS_NO_DATA.test(draftReply)) {
+      else if (!force && msg.stop_reason !== 'tool_use' && !ev.webSearches && SAYS_NO_DATA.test(draftReply) && roomForRetry('no-data')) {
+        const prev = msg;
         convo.push({ role: 'assistant', content: msg.content }, { role: 'user', content: SEARCH_INSTEAD });
         escalate('no-data');
-        msg = await runTools(await ask('web_search').then((m) => (addUsage(m.usage), m)));
+        msg = await retryOrKeep(prev, async () => runTools(await ask('web_search').then((m) => (addUsage(m.usage), m))));
       }
     }
     // Searches that were claimed or needed but never ran, and places that
@@ -1333,14 +1449,16 @@ async function handler(req, res) {
         d = { reply: draft };
       }
       const web = webStopsOf(d.stops, { validIds, lookedUp: lookedUpPlaces(toolResults) });
-      if (!searchesRun() && (SAYS_SEARCHED.test(String(d.reply || '')) || web.length || /\b(?:can'?t|cannot|couldn'?t) find\b|\bdon'?t (?:know|have (?:that|the|any))\b|\bno (?:info|information|data)\b/i.test(String(d.reply || '')))) {
+      if (!searchesRun() && (SAYS_SEARCHED.test(String(d.reply || '')) || web.length || /\b(?:can'?t|cannot|couldn'?t) find\b|\bdon'?t (?:know|have (?:that|the|any))\b|\bno (?:info|information|data)\b/i.test(String(d.reply || ''))) && roomForRetry('search-claimed')) {
+        const prev = msg;
         convo.push({ role: 'assistant', content: msg.content }, { role: 'user', content: SEARCH_FIRST });
         escalate('search-claimed');
-        msg = await runTools(await ask('web_search').then((m) => (addUsage(m.usage), m)));
-      } else if (searchesRun() && web.some((st) => !backedBySearch(st, searched))) {
+        msg = await retryOrKeep(prev, async () => runTools(await ask('web_search').then((m) => (addUsage(m.usage), m))));
+      } else if (searchesRun() && web.some((st) => !backedBySearch(st, searched)) && roomForRetry('not-in-results')) {
+        const prev = msg;
         convo.push({ role: 'assistant', content: msg.content }, { role: 'user', content: ONLY_FROM_RESULTS });
         escalate('not-in-results');
-        msg = await runTools(await ask(null).then((m) => (addUsage(m.usage), m)));
+        msg = await retryOrKeep(prev, async () => runTools(await ask(null).then((m) => (addUsage(m.usage), m))));
       }
     }
 
@@ -1368,10 +1486,11 @@ async function handler(req, res) {
           const name = st?.name || ALL_LANDMARKS.find((l) => `${l.regionId}/${l.id}` === st?.match)?.name || '';
           return name && !samePlace(name, placeTarget);
         }) || withoutPlaces(draftReply, placeTarget, { places: ALL_LANDMARKS }) !== draftReply.trim();
-      if (other) {
+      if (other && roomForRetry('other-place')) {
+        const prev = msg;
         convo.push({ role: 'assistant', content: msg.content }, { role: 'user', content: ONLY_THAT_PLACE(placeTarget) });
         escalate('other-place');
-        msg = await runTools(await ask(null).then((m) => (addUsage(m.usage), m)));
+        msg = await retryOrKeep(prev, async () => runTools(await ask(null).then((m) => (addUsage(m.usage), m))));
       }
     }
 
@@ -1388,10 +1507,11 @@ async function handler(req, res) {
       // A plain-text reply that promises nothing ("Hey! What are you in the
       // mood for?") is fine as it is; one that should carry places isn't.
       const shouldCarry = RECOMMEND_ASK.test(lastText) || SAYS_SEARCHED.test(draft) || /\b(?:options|here are|here's (?:a|some)|picks?|spots?|places)\b/i.test(draft);
-      if (!ok && shouldCarry) {
+      if (!ok && shouldCarry && roomForRetry('format')) {
+        const prev = msg;
         convo.push({ role: 'assistant', content: msg.content }, { role: 'user', content: JSON_ONLY });
         escalate('format');
-        msg = await runTools(await ask(null).then((m) => (addUsage(m.usage), m)));
+        msg = await retryOrKeep(prev, async () => runTools(await ask(null).then((m) => (addUsage(m.usage), m))));
       }
     }
 
@@ -1418,6 +1538,7 @@ async function handler(req, res) {
       // An open-now list with no cards to check: no place named at all.
       const fallback = asksOpenNowList(lastText) ? CANT_CONFIRM_OPEN : linkAddresses(remapAddressTokens(withoutGuideLines(dated, guideLists), []), []);
       const fallbackGuide = fallback && fallback !== CANT_CONFIRM_OPEN ? await guideLineFor(fallback) : null;
+      logTiming('reply');
       res.status(200).json({ reply: fallbackGuide?.reply || fallback || 'Lost my train of thought there. Try that again?', stops: [], cost: costUsd, timing: { ...timing, totalMs: Date.now() - t0 }, ...(fallbackGuide ? { guide: fallbackGuide.guide } : {}) });
       return;
     }
@@ -1661,6 +1782,7 @@ async function handler(req, res) {
     const guideLine = replyText && !cannedReply ? await guideLineFor(replyText) : null;
     if (guideLine) replyText = guideLine.reply;
 
+    logTiming('reply');
     res.status(200).json({
       reply: replyText || "Here's what I found:",
       ...(guideLine ? { guide: guideLine.guide } : {}),
@@ -1679,6 +1801,15 @@ async function handler(req, res) {
   } catch (err) {
     // What the replies before the failure cost still lands.
     await spendWritten();
+    // Out of time (a model call timed out, or no time was left for one):
+    // Mapr says so in its own words, inside the budget, never a 504 page
+    // and never a Claude call started this late (api/_lib/maprBudget.js).
+    if (isTimeUp(err)) {
+      logTiming('timeout');
+      res.status(200).json({ reply: TIME_UP_REPLY, stops: [], quickReplies: TIME_UP_QUICK_REPLIES, actions: [], timedOut: true, timing: { ...timing, totalMs: Date.now() - t0 } });
+      return;
+    }
+    logTiming('error');
     const f = aiFailure(err, { busy: "I'm busy right now. Try again in a moment.", failed: 'AI request failed. Please try again.' });
     res.status(f.status).json({ error: f.error });
   }

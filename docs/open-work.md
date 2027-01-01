@@ -37,6 +37,114 @@ the PR that finishes it.
   the unavailable state (airplane mode), trial words for a new and a used
   Apple ID, Settings status (Pro, Free trial, Trip Pass, Expired), Manage
   and Restore, and a reinstall bringing a Trip Pass back.
+## Map: My Itinerary chip, Back to the itinerary map, categories hide highlights (2026-12-31, NOT verified on a phone)
+
+- **What:** (A9) a "My Itinerary" chip after Select All on the Map's
+  category bar (`MapCategoryBar.jsx`, value `'itinerary'`) shows only the
+  itinerary's stops for the city, numbered pins in the Itinerary's own
+  order. Both screens order through one hook, `src/lib/useItineraryOrder.js`
+  (stops, Sort by, entered start, origin), so the numbers can't drift.
+  Exclusive with Select All and categories (a list of places, not a kind of
+  place). On is ink with a check, not gold. Empty: a note with Add places.
+  (A10) Details on an itinerary map stop saves the map's spot, zoom and stop
+  for that history entry (`src/lib/itinMapReturn.js`); Back reopens the Map
+  view there with the stop's card open. The List path is unchanged.
+  (A11) the focus pin (a landmark you just viewed) and its label hide when
+  it isn't in the picked categories; "See it on the Map", Mapr's Show on
+  map and a tapped search result show as asked until the categories change;
+  the navigation destination always stays; nothing picked keeps the
+  Select All callout (catUrgent) flow.
+- **Left to do:** check on an iPhone in light and dark mode: the chip's on
+  state, the empty note over the map and in the sheet, VoiceOver reading
+  "My Itinerary, 5 stops", and Back from a stop's page landing on the
+  itinerary map with its card open.
+## Account deletion by email request: admin tool (2026-12-31, NOT run against production)
+
+- **Done:** the admin dashboard's Tools page has "Delete an account on
+  request" for someone who can't sign in. It goes through
+  `api/admin-jobs.js` (`delete-account-on-request`,
+  `api/_lib/adminAccountDelete.js`): email or uid typed twice, a reason,
+  the same wipe as Delete Account (`accountWipe.js`), then the sign-in is
+  deleted, and an audit record goes to `account_deletion_audit` (server
+  only; admin uid, a hash of the deleted uid, time, reason, outcome). The
+  reply is a summary only. Steps: `docs/account-deletion-requests.md`.
+- `account_deletion_audit` is in `ownedData.js` NOT_OWNED.
+- **Left:** when the launch docs PR (support-replies.md,
+  incident-runbook.md) is merged, point the "Delete my account" reply's
+  owner note at `docs/account-deletion-requests.md` (it says there's no
+  admin tool yet).
+
+## Check-in Download the App link and green checked-in stops (2026-12-31, NOT verified on a phone)
+
+- **What (A15):** the check-in Congratulations screen is Share (gold), Done
+  (white, always), then a "Download the App" link (`AchievementCelebration.jsx`).
+  It goes to `APP_STORE_URL` in `src/lib/appLinks.js`, empty until the app is
+  live, so it goes to the new public page `/download` (`download.html`, built
+  by Vite, rewrite in `vercel.json`) that says "Coming soon to the App Store"
+  and links to the web app. The share picture is unchanged.
+- **What (A16):** checked-in itinerary and group trip stops are done green
+  (`--nl-done` tokens): "Checked in" with a check under the name, the green
+  number circle and a green "Check in again".
+- **Left to do:** set `APP_STORE_URL` when the App Store page is live (the
+  download page then shows the link; consider Apple's official badge art
+  there). Decide whether "Download the App" should hide inside the iPhone app
+  itself. Check both screens on an iPhone in light and dark mode, and
+  /download on the deployed site.
+## Account deletion and data export cover every collection (2026-12-31, NOT verified live or on a phone)
+
+- **What:** `api/_lib/ownedData.js` now also wipes and exports
+  `landmark_quiz_scores`, `tip_reports` (the reporter's own),
+  `influence_events` and `photo_bonus_checks`, and lists every other
+  collection in `NOT_OWNED` with the reason it isn't an account's.
+  `ownedData.test.js` fails on a collection in `firestore.rules` (or one
+  the server writes with no rule, or a Storage folder) that is in no
+  list. The wipe also deletes your replies on other people's ratings,
+  your live location in trips you joined, and invites to you. The export
+  reads `users/{uid}` at every depth (private places and their visits,
+  and anything added later; `place_scores`, `open_days`, `taste_history`
+  and `my_reports` flat), place
+  photo galleries and a `photos` list. The Delete Account dialog says
+  an App Store subscription keeps billing until cancelled, with a link to
+  https://apps.apple.com/account/subscriptions (the MaprStore plugin has
+  no manage-subscriptions call yet).
+- **Decisions owed:** (1) a reporter's `tip_reports` doc now goes with
+  their account; the tip keeps its reportCount, but the owner's review
+  queue loses that report's reason. Say if reports should be kept and
+  scrubbed instead. (2) Reports on a deleted author's tip held for review
+  stay as moderation evidence (as before).
+- **Left to do:** check the dialog on an iPhone in light and dark mode,
+  that the link opens the App Store's subscriptions page, and run a real
+  delete on a throwaway emulator account. No `store_transactions`
+  collection exists today; add it to `ownedData.js` if one is added.
+## Mapr chat time budget, typing dots and progress line (2026-12-31, NOT verified live or on a phone)
+
+- **What:** a Park City Banksy question sat on the typing dots and never
+  answered. `api/plan-ai.js` now runs on one ~45 s budget per reply
+  (`api/_lib/maprBudget.js`): each model call gets the time left (first call
+  35 s at most, later ones 30 s), a guard's retry is skipped with under 15 s
+  left, another tool round with under 10 s, and a retry that times out keeps
+  the draft it had. Spark's Claude fallback runs only for a fast failure
+  (4xx, billing, a reply with no content list) with 20 s or more left, never
+  after a Spark timeout; a timeout answers in Mapr's words with a "Try
+  again" quick reply. One `mapr timing ...` log line per reply or timeout
+  (provider, model, each call's ms, total ms; no keys).
+- **Spark search cap:** Spark's web_search now carries `max_uses: 3`
+  (`SPARK_SEARCH_MAX_USES` in `api/_lib/maprSpark.js`, 0 turns it off).
+  Nothing in the repo proves Meta accepts that field: a 400 on a capped
+  request is retried once without it (time allowing), and once that retry
+  works the instance stops sending it. Check the Vercel logs for
+  `retry:spark-no-search-cap` in the reply timing after deploy.
+- **Prompt weight:** published guide text is left out for small talk,
+  distance, travel time and hours questions, and app questions that name no
+  city or place (`guideTextNeeded`). Park City's own guides are unchanged.
+- **App:** the typing dots are `src/components/MaprTyping.jsx`; they keep
+  pulsing with Reduce Motion (theme.css overrides the one-run rule for
+  them) and after 8 s add "I'm checking the guides and the web…". The app
+  now gives up on a Mapr reply at 55 s (was 65 s).
+- **Left to do:** watch the `mapr timing` lines live (how often
+  outcome=timeout shows), confirm Meta's answer to `max_uses`, and check the
+  dots and line on an iPhone in light and dark mode, with and without
+  Reduce Motion, and with VoiceOver.
 
 ## Guide cards with topic pictures, no "Download" word (2026-12-30, NOT verified on a phone)
 
@@ -90,6 +198,14 @@ the PR that finishes it.
   §8 "App open logo slam"). Tap skips. Reduce Motion: a 150 ms fade, no
   fall. The Test tab's new "Animation" bubble (`src/screens/AnimationLab.jsx`)
   plays the same component on demand, with Replay.
+- **Longer, with a breath (2026-12-31, owner, NOT verified on a phone):**
+  the hold is 2 s longer: the exit starts at 3,500 ms (was 1,500), so the
+  app is there by about 4.06 s (was 2.06). Meanwhile the mark takes one
+  slow breath (1 to 1.04 and back, 2.2 s, once). Reduce Motion holds 2 s
+  longer too (fades out at 2,850 ms, was 850), with nothing moving. Tap
+  still skips at once; a return from the background never replays it.
+  Check on a phone that the breath reads as calm, not as a loading pulse,
+  and that 4 s does not feel like a wait (tap to skip).
 - **Still to do:** screenshot it in light and dark mode on a phone and in
   Safari; check the exit (mark up, name down, then the fade; and a tap
   mid-fall, which freezes the pieces and plays the exit fast) on a phone,
@@ -2010,6 +2126,85 @@ reorder (Closest from GPS or the trip start; Top rated by Google stars).
      mode: new account, existing account, a guest linking, a guest whose Apple
      ID is already an account, and Delete Account for an Apple account.
 - **Not checked:** nothing live (the provider isn't on). Unit tests only.
+
+## Sign in with Apple, ready to switch on (2026-12-31)
+
+Follows "Sign in with Apple, built and off" above. The code, the entitlement
+and the plugin config are now in, so turning it on is the console steps below
+plus the switch. `SIGN_IN_WITH_APPLE` stays `false`.
+
+- **Done in code (2026-12-31):**
+  - `ios/App/App/App.entitlements` has `com.apple.developer.applesignin`
+    (`Default`). The nightly ("Match the entitlements to the App Store
+    profile") now checks it like Push and data protection: while the "LH"
+    profile lacks it, the build drops it with a warning and keeps shipping.
+    Checked by running that loop against a profile without the key (dropped,
+    the rest kept, plist valid) and with it (kept).
+  - `capacitor.config.json`: `FirebaseAuthentication` providers are
+    `["phone", "apple.com"]` (`npx cap sync ios` copies it in). The plugin's
+    Apple handler is built under the `Lite` trait (checked in the installed
+    plugin's `Package.swift`: only Google and Facebook are trait-gated).
+  - Native sign-in: the plugin makes a random nonce per request and sends
+    Apple its SHA-256; the ID token and raw nonce sign in (or link a guest,
+    so the uid and progress carry over) through the JS SDK. A guest whose
+    Apple ID is already an account signs into it, like Google.
+  - Delete Account for an Apple account: reauth with Apple, the data wipe,
+    then the Apple tokens are revoked before `deleteUser`
+    (`src/lib/appleTokenRevoke.js`, App Review Guideline 5.1.1(v)). Web: the
+    popup's access token through `revokeAccessToken`. iPhone app: the sheet's
+    authorization code to Identity Toolkit `accounts:revokeToken` (tokenType
+    `CODE`, the call the Firebase iOS SDK makes). Best effort: a failed
+    revoke never stops the deletion.
+  - Google in the iPhone app (rule in `SignInForm.jsx`): hidden by default,
+    and shown only when Sign in with Apple is live AND a native Google
+    sign-in exists (`NATIVE_GOOGLE_SIGN_IN`, false: the popup can't open in
+    the web view and the `Lite` trait leaves the Google SDK out). Turning
+    Apple on does not bring Google to the app.
+- **Owner steps, Apple Developer** (https://developer.apple.com/account >
+  Certificates, IDs & Profiles), team `BXX99G4L3M`:
+  1. **Identifiers** > App IDs > `com.landmarkhunters.app` > Capabilities >
+     tick **Sign in with Apple** > Edit > "Enable as a primary App ID" >
+     Save > Confirm.
+  2. **Profiles** > the "LH" App Store profile > Edit > Save/Generate (Apple
+     marks it Invalid after step 1 until it's regenerated) > Download. Then
+     `base64 -i LH.mobileprovision | pbcopy` and paste it into the GitHub
+     secret `IOS_APPSTORE_PROFILE`. The next nightly log says "LH profile
+     includes com.apple.developer.applesignin".
+  3. **Identifiers** > + > **Services IDs** > Continue > description
+     "Landmark Hunters web", identifier `com.landmarkhunters.web` > Register.
+     Open it > tick **Sign in with Apple** > Configure > Primary App ID
+     `com.landmarkhunters.app`; Domains: `landmarkhunters.com` and the
+     Firebase auth domain (the value of `VITE_FIREBASE_AUTH_DOMAIN`);
+     Return URLs: `https://<that auth domain>/__/auth/handler` (copy the
+     exact URL from Firebase's Apple provider page) > Next > Done >
+     Continue > Save. (Web sign-in only; the iPhone app uses the App ID.)
+  4. **Keys** > + > name "Landmark Hunters Sign in with Apple" > tick **Sign
+     in with Apple** > Configure > Primary App ID `com.landmarkhunters.app` >
+     Save > Continue > Register. **Download the `.p8` (only once)** and note
+     the **Key ID**. Keep the file out of the repo.
+  5. **Services** > Sign in with Apple for Email Communication > Configure >
+     + > add the Firebase sender (`noreply@<that auth domain>`) and any
+     domain the app sends mail from, so password-reset and other mail
+     reaches "Hide My Email" relay addresses.
+- **Owner steps, Firebase Console** (Authentication > Sign-in method):
+  1. Add new provider > **Apple** > Enable.
+  2. Services ID: `com.landmarkhunters.web`.
+  3. OAuth code flow configuration: Apple Team ID `BXX99G4L3M`, the Key ID
+     from step 4, and the contents of the `.p8` private key > Save. This is
+     also what lets Firebase revoke Apple tokens on Delete Account.
+  4. Authentication > Settings > Authorized domains: confirm
+     `landmarkhunters.com` is listed.
+- **Then turn it on (one PR):** `SIGN_IN_WITH_APPLE = true` in
+  `src/lib/featureFlags.js`; remove its entry from `src/screens/plannerList.js`;
+  flip "the switch is off in the code" in `SignInForm.test.jsx`; add Sign in
+  with Apple to `APP_HELP` (`api/_lib/appHelp.js`); optionally add an export
+  check for `com.apple.developer.applesignin` in the nightly's Export step
+  like the Push one. Then test on a real iPhone (TestFlight) and the web,
+  light and dark: new account, existing account, guest linking, a guest
+  whose Apple ID is already an account, Delete Account (and that the app
+  leaves Settings > Apple ID > Sign in with Apple).
+- **Not checked:** nothing live (the provider isn't on). Unit tests and the
+  entitlement loop run locally only.
 
 ## Tab bar press bend (2026-12-15, NOT verified on a phone)
 
@@ -8304,3 +8499,26 @@ Left for the owner and later PRs:
   (no value is ever committed). Until then only the owner gets the tab.
 - The PDF dropper PR uses the `testTab` claim in Storage and Firestore
   rules (`request.auth.token.testTab == true`); nothing reads it in rules yet.
+
+## Reused photos never block a verified check-in (2026-12-31)
+
+- **Done.** A check-in photo is mainly a memory; geolocation proves the
+  visit. photoGuard.js guardPhoto takes `verifiedVisit`: at a visit the
+  server already verified, a duplicate hash passes (`{ ok: true, duplicate:
+  true }`), still only for your own photo of the place, still turned down if
+  unreadable. The photo bonus (photoBonus.js) and the community photo bonus
+  pass it, so a duplicate goes to the AI check like any photo; the
+  once-per-place ledger, 5 a day, 3 photos per try and the ai-photo cap are
+  unchanged. The old "already used" why under "doesn't show the place" is
+  gone. Saves never hashed anything (leaderboard.js, landmarkPhotos.js,
+  storage.rules), and a GPS-verified offline check-in never runs the guard.
+- **Kept on purpose:** a duplicate still counts where the photo is the
+  proof: a photo mission (missionPhoto.js, now `reason: 'duplicate-photo'`
+  with its own plain why) and an offline check-in in the photo tier (too far
+  for GPS, radius on): saved with the photo, not verified, `reason:
+  'duplicate-photo'` (syncedNotice says so). CHECKIN_RADIUS_ON stays false,
+  so that tier is unreachable today.
+- Tests: Park City Mountain Village selfie fixture (hash pre-claimed by
+  another uid and place) in photoGuard.test.js, photoBonus.test.js and
+  offline-checkin.duplicate.test.js; two pictures in photoBonus.test.js and
+  src/lib/offlineCheckins.test.js.
