@@ -10,8 +10,8 @@
 // top of its mapped course. A lift's pin is its base terminal. Each place
 // notes its OSM way; the ones with no OSM element carry a `flag`.
 //
-// Guide facts cite the guide PDF (SKI_GUIDE). The guide is dated Saturday,
-// December 12, 2026, so nothing here carries its day-specific status: no
+// Guide facts cite the guide PDF (SKI_GUIDE). Its first edition carried a
+// one-day report (taken out 2026-12-31), so nothing here carries a status: no
 // "open", no opening dates, no times of day, no snow, no grooming, no lift
 // or trail counts. Only its evergreen parts are used: what a run or lift is,
 // who it suits, how to get up and down it, and the five-run plan steps.
