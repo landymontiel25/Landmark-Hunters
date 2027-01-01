@@ -24,6 +24,7 @@ import { ensurePlacePacks } from './lib/placePacks';
 import { isDashboardPath } from './dashboard/isDashboardPath';
 import { installNativeDeepLinks, rewriteDeepLinkPath } from './lib/deepLinks';
 import { Capacitor } from '@capacitor/core';
+import { initCrashReporting } from './lib/crashReporting';
 import DashboardRoot from './dashboard/LazyDashboardRoot.jsx';
 
 // The web dashboard (/dashboard, a real path, not a # route) is its own
@@ -45,6 +46,9 @@ if (!onDashboard) {
   routeReferralLinkToSignup();
 }
 registerOfflineServiceWorker();
+// Crashlytics on or off to match CRASH_REPORTING_ON (off today), iPhone app
+// only (lib/crashReporting.js).
+initCrashReporting();
 watchForNewVersion();
 // A light tap on every button, tab and row in the iOS app (haptics.js).
 if (!onDashboard) installHapticTaps();

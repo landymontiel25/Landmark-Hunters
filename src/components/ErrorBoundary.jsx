@@ -1,5 +1,6 @@
 import { Component } from 'react';
 import { isLoadFailure, pageReload } from '../lib/chunkReload';
+import { reportBoundaryError } from '../lib/crashReporting';
 
 const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 
@@ -18,9 +19,13 @@ export default class ErrorBoundary extends Component {
   }
 
   componentDidCatch(error, info) {
-    // No crash-reporting service wired up yet -- at minimum this keeps the
-    // real error visible in the console instead of vanishing with the UI.
+    // Keeps the real error visible in the console instead of vanishing with
+    // the UI.
     console.error('Uncaught render error:', error, info?.componentStack);
+    // Crashlytics, only while CRASH_REPORTING_ON is on in the iPhone app:
+    // the error's type and code locations, never its text
+    // (lib/crashReporting.js).
+    reportBoundaryError(error);
     // The screen's file could not download because the connection dropped.
     // React keeps that failure, so the screen stayed broken after the
     // connection came back until Try Again. Reload once it is back. (Found

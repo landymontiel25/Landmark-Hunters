@@ -8,6 +8,11 @@
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
         <string>Landmark Hunters</string>
+	<!-- Crashlytics starts with collection off (D7, 2026-12-31). The app
+	     turns it on only while CRASH_REPORTING_ON is on (src/lib/featureFlags.js,
+	     src/lib/crashReporting.js, docs/crash-reporting.md). -->
+	<key>FirebaseCrashlyticsCollectionEnabled</key>
+	<false/>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

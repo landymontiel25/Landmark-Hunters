@@ -24,6 +24,9 @@
           },
           "@capacitor-firebase/authentication": {
             "symlink": true
+          },
+          "@capacitor-firebase/crashlytics": {
+            "symlink": true
           }
         }
       }

@@ -154,6 +154,20 @@ jobs:
           for k in DTXcode DTXcodeBuild DTSDKName DTPlatformVersion; do echo "$k: $(/usr/libexec/PlistBuddy -c "Print :$k" "$PLIST")"; done
           case "$(/usr/libexec/PlistBuddy -c 'Print :DTSDKName' "$PLIST")" in iphoneos27*) ;; *) echo "::error::Archive not built with the iOS 27 SDK"; exit 1 ;; esac
 
+      # Crashlytics needs the app's dSYMs to turn crash addresses into code
+      # lines (D7, 2026-12-31; docs/crash-reporting.md). Skipped while
+      # CRASH_REPORTING_ON is off, and never fails the run: a missing tool
+      # or a project without Crashlytics enabled only warns. Sends symbol
+      # files only, no user data. App Store Connect still gets its own copy
+      # through uploadSymbols in the export below.
+      - name: Upload dSYMs to Crashlytics (only while crash reporting is on)
+        continue-on-error: true
+        run: |
+          if ! grep -q "export const CRASH_REPORTING_ON = true" src/lib/featureFlags.js; then echo "CRASH_REPORTING_ON is off; no dSYM upload."; exit 0; fi
+          UPLOAD=$(find ~/Library/Developer/Xcode/DerivedData -path "*/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols" -type f 2>/dev/null | head -1)
+          if [ -z "$UPLOAD" ]; then echo "::warning::Crashlytics upload-symbols not found, so no dSYMs went to Crashlytics."; exit 0; fi
+          "$UPLOAD" -gsp ios/App/App/GoogleService-Info.plist -p ios "$RUNNER_TEMP/App.xcarchive/dSYMs" || echo "::warning::The Crashlytics dSYM upload failed (is Crashlytics enabled in the Firebase console?)."
+
       - name: Export
         run: |
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<'EOF'

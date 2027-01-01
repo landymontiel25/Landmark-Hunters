@@ -71,3 +71,15 @@ export const CITY_TRIVIA_ON = true;
 // screens and endpoints all stay. Mapr's side: api/_lib/appHelp.js
 // QUIZZES_ON.
 export const QUIZZES_ON = false;
+
+// Crash reporting (D7, 2026-12-31; docs/crash-reporting.md). Off: nothing is
+// collected or sent. The iPhone app starts with Crashlytics collection off
+// (FirebaseCrashlyticsCollectionEnabled false in Info.plist) and the app
+// tells it to stay off (lib/crashReporting.js setEnabled false), so no crash
+// report, error or ID leaves the phone. On (iPhone app only): native crashes
+// and screen errors caught by the error boundaries go to Firebase
+// Crashlytics, with the error's type and code locations only (no message
+// text, no user ID, nothing the user typed). Turning it on: enable
+// Crashlytics in the existing Firebase project's console (no new account
+// or key), update the App Store privacy answers, then set this to true.
+export const CRASH_REPORTING_ON = false;

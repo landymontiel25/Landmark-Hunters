@@ -10,6 +10,7 @@ import PlannerLab from './PlannerLab';
 import RanksLab from './RanksLab';
 import PdfDropper from '../components/PdfDropper';
 import MaprHealthCard from '../components/MaprHealthCard';
+import CrashTestCard from '../components/CrashTestCard';
 import AnimationLab from './AnimationLab';
 
 export { progressTier };
@@ -43,6 +44,10 @@ const TESTS = [
   // The app open animation, the logo slam, played on demand exactly as on
   // a cold launch (owner, 2026-12-30; AnimationLab.jsx, LaunchIntro.jsx).
   { id: 'animation', label: 'Animation' },
+  // Crashlytics status plus "Send test error" and "Test crash" (D7,
+  // 2026-12-31; CrashTestCard.jsx, docs/crash-reporting.md). Only here,
+  // behind TestTabGuard, never anywhere a regular account can reach.
+  { id: 'crash', label: 'Crash reporting' },
 ];
 
 export default function OnboardingLab() {
@@ -148,6 +153,15 @@ export default function OnboardingLab() {
       <div>
         {testTabs}
         <AnimationLab />
+      </div>
+    );
+  }
+
+  if (test === 'crash') {
+    return (
+      <div>
+        {testTabs}
+        <CrashTestCard />
       </div>
     );
   }
