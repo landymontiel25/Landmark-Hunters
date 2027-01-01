@@ -2,6 +2,7 @@ import { verifyIdToken, refuseGuest, refuseUnverified } from './verifyAuth.js';
 import { pointsAppCheckGate } from './appCheck.js';
 import { isRateLimited } from './rateLimit.js';
 import { adminDb } from './firebaseAdmin.js';
+import { refuseWithoutAiConsent } from './aiConsent.js';
 import { FieldValue } from 'firebase-admin/firestore';
 import { awardLeaderboardPointsServer, cleanUserName } from './leaderboardPoints.js';
 import { photoShowsPlace } from './photoCheck.js';
@@ -242,6 +243,8 @@ async function handler(req, res) {
   }
   if (refuseGuest(account, res)) return;
   if (refuseUnverified(account, res)) return;
+  // The photo check is a Claude call: not with Mapr AI off (aiConsent.js).
+  if (await refuseWithoutAiConsent(account, res)) return;
   if (isRateLimited(req, 'photo-bonus', { limit: PHOTO_AI_BURST.limit, windowMs: PHOTO_AI_BURST.windowMs, id: account.uid })) {
     res.status(429).json({ error: 'Too many requests -- wait a bit and try again.' });
     return;

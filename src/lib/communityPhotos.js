@@ -2,6 +2,7 @@ import { doc, getDoc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firest
 import { db } from './firebase';
 import { authHeaders } from './apiAuth';
 import { API_BASE } from './apiBase';
+import { aiAllowed, aiFetch } from './aiConsent';
 import { PHOTO_IN_PROGRESS_MESSAGE } from './photoCheckMessages';
 import { UNVERIFIED_POINTS_MESSAGE } from './visitProof';
 
@@ -116,8 +117,10 @@ export function communityBonusToast(bonus, name) {
   return bonus?.reason === 'in-progress' ? `${base} ${PHOTO_IN_PROGRESS_MESSAGE}` : base;
 }
 export async function claimCommunityPhotoBonus({ region, id, url }) {
+  // The check is a Claude call: with Mapr AI off nothing is sent (aiConsent.js).
+  if (!aiAllowed()) return { awarded: 0, reason: 'ai-off' };
   try {
-    const r = await fetch(`${API_BASE}/api/community-photo-bonus`, {
+    const r = await aiFetch(`${API_BASE}/api/community-photo-bonus`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
       body: JSON.stringify({ regionId: region, landmarkId: id, photoUrl: url }),

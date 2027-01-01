@@ -204,3 +204,27 @@ describe('the radius off for everyone (owner, 2026-11-24)', () => {
   });
 });
 
+
+describe('offline check-in with Mapr AI off (2026-12-31)', () => {
+  it('sends no photo URL for an AI check, says aiOff, still saves and attaches the photo', async () => {
+    const consent = await import('./aiConsent');
+    await consent.setAiConsent(false, { write: async () => {} });
+    try {
+      const upload = vi.fn(async () => 'https://firebasestorage.googleapis.com/v0/b/b/o/q.jpg');
+      const addPhoto = vi.fn(async () => {});
+      const fetchImpl = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ ok: true, saved: true, verified: false, reason: 'ai-off', awarded: 0, checkinId: 'c9' }) }));
+      outbox.registerOutboxHandler('checkin', oc.makeCheckinHandler({ fetchImpl, upload, addPhoto }));
+      const notices = [];
+      window.addEventListener(outbox.OUTBOX_NOTICE_EVENT, (e) => notices.push(e.detail.message));
+      await oc.queueOfflineCheckin({ uid: 'u9', landmark: { id: 'lm9', region: 'abacos', name: 'Nippers' }, fix: fixAt(200), photos: [new Blob(['x'])] });
+      await outbox.flushOutbox('u9');
+      const body = JSON.parse(fetchImpl.mock.calls[0][1].body);
+      expect(body).toMatchObject({ aiOff: true, photoURL: null });
+      expect(addPhoto).toHaveBeenCalledOnce();
+      expect(notices.at(-1)).toContain('Mapr AI is off');
+    } finally {
+      consent._resetAiConsent();
+      localStorage.removeItem(consent.AI_CONSENT_KEY);
+    }
+  });
+});

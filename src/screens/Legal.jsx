@@ -4,7 +4,7 @@ import { goBack } from '../lib/goBack';
 import { CONTACT_EMAIL } from '../lib/support';
 import { afterVisit, legalCheckinLine } from '../lib/visitProof';
 
-const EFFECTIVE_DATE = 'December 8, 2026';
+const EFFECTIVE_DATE = 'December 31, 2026';
 
 // The Privacy Policy and Terms of Service (owner, 2026-11-29, for the App
 // Store launch). Keep them in step with the App Privacy answers in App Store
@@ -25,6 +25,10 @@ const PRIVACY = [
       {
         label: 'Account info.',
         text: "Your email address, display name and username. If you sign in with Google on our website, we get the name and email Google shares with us. Firebase Authentication (Google) handles your password, and we never see it.",
+      },
+      {
+        label: 'Phone number.',
+        text: 'A new account confirms a phone number with a texted code. Firebase Authentication (Google) sends the text and keeps the number with your account. We use it only to confirm the account is real, and we never show it to anyone.',
       },
       { label: 'Profile picture.', text: 'If you add one, we store it with your account.' },
       {
@@ -62,7 +66,23 @@ const PRIVACY = [
   {
     h: 'How Mapr, our AI assistant, uses your data',
     blocks: [
-      "Mapr recommends places on the Map tab, in chat, in the trip planner and in the landmark list. It learns from your ratings, taste answers, check-ins and the picks you act on. To answer a chat or plan a trip, we send your message to Anthropic's API, along with the context Mapr needs: your explorer profile, your ratings, and the places near you or in the city you're planning. Mapr also compares your ratings with other people's to find places that people with similar taste liked (\"Found by people like you\"). Nobody sees who those people are, and they don't see you. Mapr can be wrong, so check hours, access and safety yourself.",
+      "Mapr recommends places on the Map tab, in chat, in the trip planner and in the landmark list. It learns from your ratings, taste answers, check-ins and the picks you act on. Mapr also compares your ratings with other people's to find places that people with similar taste liked (\"Found by people like you\"). Nobody sees who those people are, and they don't see you. That ranking runs on our own servers.",
+      {
+        label: 'Mapr AI asks first.',
+        text: 'The first time you open Mapr, the app asks before anything goes to an AI provider. If you choose Not now, or turn Mapr AI off later in Settings, Privacy, nothing of yours is sent to them: Mapr chat, AI pick reasons, smart search, photo bonuses and photo checks stay off (an offline check-in still saves, just not verified by its photo), and the map, check-ins, guides and your itinerary work the same.',
+      },
+      'With Mapr AI on, these features send what they need to an AI provider:',
+      [
+        'Mapr chat and the trip planner: your message and any picture you add, your precise location while you use them, your taste (ratings, saved interests, taste answers), your trips and itinerary stops, and the places near you or in the city you ask about.',
+        'Place suggestions near a spot you visit often (Habit Tracking): that place, its location and your saved interests.',
+        'Reasons on picks, "why go" lines on itinerary stops, smart search and interest matching: the places involved and your search or interest text.',
+        "Adding a place and the photo checks for photo bonuses, photo missions and offline check-ins: the place name, its location, your notes and your photo, so the AI can confirm it's a real place or that the photo shows it.",
+      ],
+      {
+        label: 'Third-party AI providers.',
+        text: "Mapr's chat and trip plans run on Meta Platforms' Muse Spark model or Anthropic's Claude models, whichever we're running at the time. Everything else above runs on Anthropic's Claude. Both providers may run a web search with your question to find current information. They process the data to answer you under their own API terms and privacy policies.",
+      },
+      "Mapr's replies are labeled AI in the app. Mapr can be wrong, so check hours, access and safety yourself.",
     ],
   },
   {
@@ -87,16 +107,30 @@ const PRIVACY = [
           label: 'Google Maps Platform:',
           text: 'address search, place details and photos, directions and map tiles. It receives your search text and the map area or route you ask for.',
         },
-        { label: 'Anthropic:', text: "Mapr's AI replies and trip plans." },
+        { label: 'Meta Platforms:', text: "Mapr's AI chat replies and trip plans (Muse Spark), with Mapr AI on. See How Mapr uses your data." },
+        { label: 'Anthropic:', text: "Mapr's AI chat replies and trip plans (Claude), pick reasons, smart search, place checks and photo checks (photo bonuses, photo missions, offline check-ins), with Mapr AI on. See How Mapr uses your data." },
         { label: 'Vercel:', text: 'hosts the website and our server functions.' },
         {
           label: 'OpenStreetMap Nominatim, Esri and CARTO:',
           text: 'address lookups and map tiles. They receive the address text or map area and your IP address.',
         },
-        { label: 'Apple:', text: 'App Attest and push delivery.' },
+        { label: 'Apple:', text: 'App Attest, push delivery and App Store purchases.' },
       ],
       'Place facts come from OpenStreetMap contributors (Open Database License, ODbL), from Wikidata (CC0) and from web pages we link next to individual facts. Photos credited to an author come from Wikimedia Commons, under the license shown with each photo. Photos marked "via Google Maps" load from Google each time, and we don\'t store them.',
       "We may disclose data when the law requires it, or to protect people's safety.",
+    ],
+  },
+  {
+    h: 'Cookies and storage on your device',
+    blocks: [
+      "We don't use advertising or analytics cookies, and we don't set cookies of our own. The app and website keep some data on your device so they work quickly and offline:",
+      [
+        { label: 'Local storage:', text: 'your settings (theme, units, haptics, Mapr AI on or off), drafts, recent searches, your current trip, cached place data and Mapr text, and what the app has already shown you.' },
+        { label: 'Session storage:', text: 'where you were in a list, so Back returns you to the same spot. It clears when you close the tab or app.' },
+        { label: 'IndexedDB:', text: 'your sign-in session (Firebase Authentication) and check-ins and photos waiting to upload while you are offline.' },
+        { label: 'Offline maps:', text: 'map tiles you save for offline use, on the website and in the app.' },
+      ],
+      'On the website, Google reCAPTCHA (used by Firebase App Check and phone sign-in to stop abuse) may set its own security cookie. Clearing your browser data or deleting the app removes everything above from your device.',
     ],
   },
   {
@@ -134,6 +168,7 @@ const PRIVACY = [
     blocks: [
       [
         'You can turn off location, camera, photos or notifications anytime in iOS Settings.',
+        'You can turn Mapr AI off or on anytime in Settings, Privacy. Off means nothing of yours goes to an AI provider.',
         "You can make your profile private and edit or delete what you've posted.",
         "Email us to ask for a copy of your data or to fix it. Depending on where you live, you may have more rights under local law, and we'll honor them.",
       ],
@@ -149,7 +184,13 @@ const PRIVACY = [
     h: 'Changes',
     blocks: ["If we make a meaningful change to this policy, we'll update the effective date and tell you in the app."],
   },
-  { h: 'Contact', blocks: [CONTACT_EMAIL] },
+  {
+    h: 'Accessibility',
+    blocks: [
+      `We want everyone to be able to use Landmark Hunters. We build for VoiceOver, larger text sizes, dark mode and Reduce Motion, and we keep improving. If anything in the app or on the website gets in your way, email ${CONTACT_EMAIL} and tell us what happened, and we'll work to fix it.`,
+    ],
+  },
+  { h: 'Contact', blocks: [`Landmark Hunters is run by Orlando Montiel. For support, privacy requests or anything else, email ${CONTACT_EMAIL}.`] },
 ];
 
 const TERMS = [
@@ -199,7 +240,15 @@ const TERMS = [
   {
     h: 'Mapr and place info',
     blocks: [
-      "Mapr is an AI assistant, and it can be wrong. Place facts, distances, routes and directions can be out of date or incorrect. Check hours, access, prices and safety with the place itself before you go. Mapr's suggestions aren't professional travel, legal or safety advice.",
+      "Mapr is an AI assistant, and its replies are labeled AI. It can be wrong. Place facts, distances, routes and directions can be out of date or incorrect. Check hours, access, prices and safety with the place itself before you go. Mapr's suggestions aren't professional travel, legal or safety advice.",
+    ],
+  },
+  {
+    h: 'Purchases and refunds',
+    blocks: [
+      "Mapr Pro and Trip Pass are bought in the iPhone app through Apple's App Store and billed to your Apple account. A Mapr Pro subscription renews automatically until you cancel it in iOS Settings, under your name, Subscriptions. Cancel at least 24 hours before it renews to avoid the next charge.",
+      'Apple handles all App Store refunds. To ask for one, go to reportaproblem.apple.com or use Report a Problem in the App Store. We can\'t issue refunds for App Store purchases ourselves.',
+      `If something you bought isn't working, use Restore purchases in the app first, then email ${CONTACT_EMAIL}.`,
     ],
   },
   {

@@ -3,6 +3,46 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Mapr AI permission, privacy labels, Legal additions (2026-12-31, NOT verified on a phone)
+
+- **What:** before anything of a person's goes to an AI provider, the Mapr
+  tab asks once (`src/components/MaprAiConsentSheet.jsx`): what is sent
+  (messages and pictures, precise location, taste, trips, photos for photo
+  checks) and to whom (Meta Platforms' Muse Spark, Anthropic's Claude, plus
+  their web search). Allow / Not now. The answer is kept on the phone
+  (`lh.aiConsent`) and on `users/{uid}/private/main.aiConsent`
+  (rules whitelist updated). Every client AI call goes through
+  `aiFetch` / `aiFetchJson` in `src/lib/aiConsent.js` and stops there while
+  Mapr AI isn't allowed; pick reasons, why-go, smart search, interest
+  matching, the habit place suggestion, Add Landmark's check, photo bonuses,
+  community photo bonus, photo missions, offline check-in photo checks
+  (saved unverified, reason 'ai-off') and the PDF DROPPER fall back or
+  say Mapr AI is off. The photo bonus back-pay skips accounts with it off. Settings, Privacy has a "Mapr AI" switch. The server
+  refuses with 403 `ai-consent-required` when the account's flag is false
+  (`api/_lib/aiConsent.js`, in `guardAiAccount`, guide-analyze, photo-bonus,
+  community-photo-bonus and the mission photo path; 30 s cache, fails open
+  on a read error). Mapr replies carry an "AI" tag; replies that used an
+  app guide name it ("Guides I read for this", `guideSources` from
+  `api/plan-ai.js`).
+- **Privacy:** `PrivacyInfo.xcprivacy` adds PhoneNumber. Purchase History
+  and Search History were checked and are not collected (on-device only);
+  `docs/privacy-labels.md` has the side-by-side table and the App Store
+  Connect answers. Info.plist: the Always location string is gone, the
+  When In Use string no longer says the app confirms you're at a landmark
+  (the radius is off), and `ITSAppUsesNonExemptEncryption` is false.
+- **Legal:** effective date December 31, 2026; adds phone number, Mapr AI
+  (what each feature sends, Meta and Anthropic), cookies and device
+  storage, accessibility, purchases and refunds (Apple, reportaproblem.apple.com).
+- **Left to do:**
+  - Landy: enter the App Privacy answers in App Store Connect exactly as in
+    `docs/privacy-labels.md` (Phone Number is new).
+  - Existing users are asked the first time they open Mapr after this
+    ships; until then AI pick reasons and why-go lines show their plain
+    fallbacks.
+  - The crash-reporting PR must add CrashData / PerformanceData to the
+    manifest, Legal and App Store Connect.
+  - Check the sheet, the Settings switch and the AI tag on an iPhone in
+    light and dark mode, with VoiceOver.
 ## Check-in honesty, fair play page, points for real accounts only, upload cap (2026-12-31, D3/D6/G2, NOT verified on a phone)
 
 - **Owner decision still owed: the check-in radius.** `CHECKIN_RADIUS_ON`

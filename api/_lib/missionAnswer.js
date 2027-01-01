@@ -2,6 +2,7 @@ import { verifyIdToken, refuseGuest, refuseUnverified } from './verifyAuth.js';
 import { pointsAppCheckGate } from './appCheck.js';
 import { isRateLimited } from './rateLimit.js';
 import { adminDb } from './firebaseAdmin.js';
+import { refuseWithoutAiConsent } from './aiConsent.js';
 import { FieldValue } from 'firebase-admin/firestore';
 import { validClientDayKey } from './streakDay.js';
 import { cleanUserName, leaderboardPointWrites } from './leaderboardPoints.js';
@@ -88,6 +89,8 @@ async function handler(req, res) {
       res.status(400).json({ error: 'regionId, landmarkId, photoURL and dayId are required.' });
       return;
     }
+    // The photo check is a Claude call: not with Mapr AI off (aiConsent.js).
+    if (await refuseWithoutAiConsent(account, res)) return;
     try {
       const { checkMissionPhoto } = await import('./missionPhoto.js');
       const db = adminDb();
