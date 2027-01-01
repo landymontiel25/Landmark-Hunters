@@ -4,8 +4,8 @@ import { safeHref } from '../lib/safeHref';
 // Imported places carry their own credits; the catalog's live in IMAGE_CREDITS.
 export const commonsCreditFor = (landmark, src) => (src && (IMAGE_CREDITS[src] || landmark?.imageCredits?.[src])) || null;
 
-function commonsCreditText(credit, subject = null) {
-  return `Photo: ${subject ? `${subject}, by ` : ''}${credit.author || 'Wikimedia Commons'}${credit.license ? `, ${credit.license}` : ''}`;
+function commonsCreditText(credit) {
+  return `Photo: ${credit.author || 'Wikimedia Commons'}${credit.license ? `, ${credit.license}` : ''}`;
 }
 
 function openCredit(e, url) {
@@ -22,13 +22,13 @@ function openCredit(e, url) {
 // author links to the file page and the license to its terms. `compact`
 // (tiny thumbnails, like PlacePhotoCredit's) shows just a small (c) badge
 // linking to the file page, whose title carries the full credit.
-// subject: what the photo shows when it isn't the place itself (a ski run
-// showing its lift, src/lib/photoFrom.js): "Photo: Thaynes lift, by <author>".
+// subject: which photo of several this is (a guide cover collage,
+// CityGuides.jsx): "Photo: Colosseum, by <author>, <license>".
 // note: what was changed, after the license ("..., CC BY 3.0, cropped").
 export default function CommonsCredit({ credit, compact = false, className = '', subject = null, note = null }) {
   if (!credit) return null;
   if (compact) {
-    const text = commonsCreditText(credit, subject);
+    const text = commonsCreditText(credit);
     return (
       <a
         className={`place-photo-credit place-photo-credit-compact ${className}`}
