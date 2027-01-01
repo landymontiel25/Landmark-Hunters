@@ -15,4 +15,12 @@ describe('Planner launch list (Test tab)', () => {
     }
     for (const item of REMOVED) expect(item.what && item.since && item.pr).toBeTruthy();
   });
+
+  // Back on the Map (owner, 2027-01-01): the + dial's Add a landmark and a
+  // long press. Off the list, and no switch left in MapExplore.
+  it("the Map's Add a landmark is back, so it is off the list", () => {
+    expect(TURNED_OFF.some((item) => item.file === 'src/screens/MapExplore.jsx')).toBe(false);
+    expect(TURNED_OFF.map((item) => item.name)).not.toContain('Add a landmark (Map)');
+    expect(readFileSync('src/screens/MapExplore.jsx', 'utf8')).not.toContain('SHOW_ADD_LANDMARK');
+  });
 });

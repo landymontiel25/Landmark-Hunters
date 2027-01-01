@@ -168,24 +168,28 @@ export const MAP_CATEGORIES_DEFAULT = 'all';
 // 2026-12-30): says the other choices are there.
 export const ALL_HINT = 'Showing all categories. Tap one to see only that kind.';
 
-// My Itinerary (owner, 2026-12-31): the chip right after Select All. On,
-// the map shows only the stops of your itinerary for the city you're in,
-// numbered in the same visit order as the Itinerary screen
-// (lib/useItineraryOrder.js). It's exclusive: it's a list of places, not
-// a kind of place, so it never mixes with categories. Turning it on turns
-// Select All and every category off; tapping a category from it narrows
-// to just that category, the same as from Select All.
-export const MY_ITINERARY = 'itinerary';
-export const ITIN_HINT = 'Showing your itinerary, numbered in visit order.';
-export const itineraryChipLabel = (n) => `My Itinerary, ${n} ${n === 1 ? 'stop' : 'stops'}`;
+// My Places (owner, 2027-01-01): the chip right after Select All, in
+// place of My Itinerary. On, the map shows only your own private places
+// (components/PrivatePlacesLayer.jsx) and no landmark pins. It's
+// exclusive: it's a list of your places, not a kind of place, so it never
+// mixes with categories. Turning it on turns Select All and every category
+// off; tapping a category from it narrows to just that category, the same
+// as from Select All.
+export const MY_PLACES = 'my-places';
+export const PLACES_HINT = 'Showing only your places. Only you see them.';
+export const PLACES_EMPTY = 'No places yet \u2014 hold down on the map or tap + to add one.';
 
-// The My Itinerary chip's glyph: a route between two stops, and a check
-// while it's on, so being on never rests on color alone.
-const ROUTE_GLYPH = (
+// What a stored bar value means now. My Itinerary ('itinerary') left the
+// Map on 2027-01-01: a session that still has it opens on Select All.
+export const RETIRED_MAP_VALUES = new Set(['itinerary']);
+export const currentMapCategories = (v) => (typeof v === 'string' && RETIRED_MAP_VALUES.has(v) ? MAP_CATEGORIES_DEFAULT : v);
+
+// The My Places chip's glyph: a lock (they're private), and a check while
+// it's on, so being on never rests on color alone.
+const LOCK_GLYPH = (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <circle cx="6" cy="18" r="2.5" />
-    <circle cx="18" cy="6" r="2.5" />
-    <path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5" />
+    <rect x="5" y="11" width="14" height="10" rx="2" />
+    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
   </svg>
 );
 const CHECK_GLYPH = (
@@ -194,15 +198,16 @@ const CHECK_GLYPH = (
   </svg>
 );
 
-// itineraryCount: how many stops My Itinerary would show (null hides the
-// chip). onAddPlaces: the empty itinerary's "Add places" button.
-export default function MapCategoryBar({ value, onChange, className = '', urgent = null, nudge = 0, itineraryCount = null, onAddPlaces = null }) {
+// placesCount: how many of your places My Places would show (null hides
+// the chip, as for a guest). placesLoading: they haven't come in yet, so
+// no "No places yet" note.
+export default function MapCategoryBar({ value, onChange, className = '', urgent = null, nudge = 0, placesCount = null, placesLoading = false }) {
   const all = value === 'all';
-  const itin = value === MY_ITINERARY;
+  const mine = value === MY_PLACES;
   const picked = Array.isArray(value) ? value : [];
   const toggle = (id) => {
-    // From Select All or My Itinerary, an emoji narrows to just that category.
-    if (all || itin) return onChange([id]);
+    // From Select All or My Places, an emoji narrows to just that category.
+    if (all || mine) return onChange([id]);
     const next = picked.includes(id) ? picked.filter((c) => c !== id) : [...picked, id];
     onChange(next.length ? next : null);
   };
@@ -211,9 +216,9 @@ export default function MapCategoryBar({ value, onChange, className = '', urgent
   useSelectAllZoom(allRef, needsPick, { force: !!urgent, nudge });
   const inSheet = className.includes('map-cat-bar-sheet');
   const loud = needsPick && !!urgent;
-  // My Itinerary on with nothing in it: a note under the bar says how to add.
-  const itinEmpty = itin && itineraryCount === 0;
-  const callout = loud || itinEmpty;
+  // My Places on with none yet: a note under the bar says how to add one.
+  const placesEmpty = mine && !placesLoading && placesCount === 0;
+  const callout = loud || placesEmpty;
   // Over the map, the callout sits just under the bar, wherever the bar is.
   const barRef = useRef(null);
   const [calloutTop, setCalloutTop] = useState(null);
@@ -228,7 +233,7 @@ export default function MapCategoryBar({ value, onChange, className = '', urgent
     <>
     {inSheet && (
       <p className={`map-cat-prompt ${needsPick ? 'needs-pick' : ''}`} role={needsPick ? 'status' : undefined}>
-        {needsPick ? 'Choose Select All or a category to see places on the map' : all ? ALL_HINT : itin ? ITIN_HINT : 'Swipe up for picks near you'}
+        {needsPick ? 'Choose Select All or a category to see places on the map' : all ? ALL_HINT : mine ? PLACES_HINT : 'Swipe up for picks near you'}
       </p>
     )}
     <div ref={barRef} className={`map-cat-bar ${className} ${needsPick ? 'needs-pick' : ''} ${loud ? 'needs-pick-loud' : ''}`.trim()} role="group" aria-label="Show on the map">
@@ -244,18 +249,15 @@ export default function MapCategoryBar({ value, onChange, className = '', urgent
       >
         Select All
       </button>
-      {itineraryCount != null && (
+      {placesCount != null && (
         <button
           type="button"
-          className={`map-cat-chip map-cat-itin ${itin ? 'on' : ''}`}
-          aria-pressed={itin}
-          aria-label={itineraryChipLabel(itineraryCount)}
-          onClick={() => onChange(itin ? null : MY_ITINERARY)}
+          className={`map-cat-chip map-cat-places ${mine ? 'on' : ''}`}
+          aria-pressed={mine}
+          onClick={() => onChange(mine ? null : MY_PLACES)}
         >
-          {itin ? CHECK_GLYPH : ROUTE_GLYPH}
-          <span className="map-cat-name" aria-hidden="true">
-            My Itinerary
-          </span>
+          {mine ? CHECK_GLYPH : LOCK_GLYPH}
+          <span className="map-cat-name">My Places</span>
         </button>
       )}
       {PICKABLE_INTERESTS.map((i) => {
@@ -286,22 +288,17 @@ export default function MapCategoryBar({ value, onChange, className = '', urgent
         <strong>Tap Select All or a category</strong> to open {urgent} and the places around it.
       </div>
     )}
-    {itinEmpty && !loud && (
-      <div className={`map-cat-itin-empty ${inSheet ? 'in-sheet' : ''}`.trim()} role="status" style={!inSheet && calloutTop != null ? { top: calloutTop } : undefined}>
-        <p>Your itinerary here is empty. Add places and they show up on the map, numbered in the order you'll visit them.</p>
-        {onAddPlaces && (
-          <button type="button" className="btn btn-primary btn-sm" onClick={onAddPlaces}>
-            Add places
-          </button>
-        )}
+    {placesEmpty && !loud && (
+      <div className={`map-cat-places-empty ${inSheet ? 'in-sheet' : ''}`.trim()} role="status" style={!inSheet && calloutTop != null ? { top: calloutTop } : undefined}>
+        <p>{PLACES_EMPTY}</p>
       </div>
     )}
     </>
   );
 }
 
-// Whether a landmark shows for the bar's value. My Itinerary isn't a
-// category: the map draws its numbered stops itself (MapExplore), so no
+// Whether a landmark shows for the bar's value. My Places isn't a
+// category: the map draws your places itself (PrivatePlacesLayer), so no
 // landmark passes here while it's on.
 export function passesMapCategories(value, landmark) {
   if (value === 'all') return true;
