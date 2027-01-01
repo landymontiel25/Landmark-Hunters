@@ -20,10 +20,12 @@ describe('landmark catalog', () => {
   });
 
   it('lists a second category only with evidence, for a landmark that exists', () => {
+    // Imported places (place packs) are listed too; they get it as they load.
+    const packed = PLACE_PACKS.flatMap((p) => JSON.parse(readFileSync(`public/${p.file}`, 'utf8')));
     for (const [key, { category, evidence }] of Object.entries(SECOND_CATEGORIES)) {
       expect(KNOWN.has(category)).toBe(true);
       expect(evidence).toMatch(/^https:\/\//);
-      const l = ALL_LANDMARKS.find((x) => `${x.regionId}/${x.id}` === key);
+      const l = ALL_LANDMARKS.find((x) => `${x.regionId}/${x.id}` === key) || packed.find((x) => `${x.region}/${x.id}` === key);
       expect(l, key).toBeTruthy();
       // An OpenStreetMap element, or a source the landmark itself cites.
       const osm = /^https:\/\/www\.openstreetmap\.org\/(node|way|relation)\/\d+$/.test(evidence);

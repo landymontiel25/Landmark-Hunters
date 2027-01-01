@@ -3,6 +3,34 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Drinks renamed Nightlife; restaurant-bars join it (2027-01-01, NOT verified on a phone)
+
+- **What:** the `local-life` chip reads Nightlife on the Landmarks and Map
+  tabs (`src/data/categoryLabels.js`; the id stays, nothing migrates).
+  Nightlife is bars, pubs, beer gardens, clubs and party places; Food stays
+  separate. `APP_HELP` says so.
+- **Why it looked empty (checked, 2027-01-01):** the filter path is sound.
+  `passesMapCategories` and the Landmarks list match on any category, every
+  `public/places/*/local-life.*.json` pack is in the manifest, and both
+  screens re-filter when packs load (`usePlacePacksVersion`). No bar, pub
+  or nightclub is moved out by `nightlifeSort.js` (only North Bowl, a bar
+  with bowling lanes, goes to Attractions). The real gaps: the Drinks label
+  didn't say Nightlife, thin data in Cape Town 1, Frankfurt 1, Switzerland
+  1, Villanova 3, and imported restaurants that are also bars filed Food
+  only, because the evidence list (`secondCategories.js`) only reached
+  hand-written Park City places.
+- **Fix:** `registerPlaces` now applies the evidence list to imported
+  places too, and five Miami imports whose own recorded source calls them a
+  bar were added (Mary Mary Bar and SwitchPoint Station Bar, Sipsip Rum Bar,
+  Wynwood Smoke and Lounge, Semilla Eatery & Bar, Española Cigar Bar &
+  Lounge). Miami Nightlife (any category) 74 -> 79; every other region
+  unchanged.
+- **Left to do:** Cape Town, Frankfurt, Switzerland and Villanova still
+  need a curated, researched bar pick (no new data invented here). Other
+  restaurant-bars whose sources don't call them a bar outright stay Food
+  (Soul Tavern, Drafts Burger Bar, El Pub) unless the owner widens the rule.
+  Check the Nightlife chip on an iPhone, light and dark mode.
+
 ## UGC moderation: filter, reports queue, block both ways (2026-12-31, NOT verified live or on a phone)
 
 - **What:** `docs/moderation.md`. One word filter (`src/lib/textFilter.js`)
@@ -30,7 +58,7 @@ the PR that finishes it.
   not filtered. If `api/_lib/alert.js` lands from pl/ci-hardening, keep one
   copy (this one is call-compatible: `sendAlert({ route, kind, text })`).
 
-## Drinks is bars and clubs; empty cities filled from OpenStreetMap (2026-12-31, NOT verified on a phone)
+## Drinks (now Nightlife) is bars and clubs; empty cities filled from OpenStreetMap (2026-12-31, NOT verified on a phone)
 
 - **What:** Drinks (category id `local-life`) stays separate from Food and
   means bars, pubs, beer gardens and nightclubs. Park City's Drinks was empty
