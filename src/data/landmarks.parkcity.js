@@ -52,6 +52,7 @@
 // Main Street, Park City Museum, High West Saloon, Utah Olympic Park and
 // McPolin Farm.
 import { PARK_CITY_MISSIONS } from './missions.parkcity.js';
+import { withSecondCategory } from './secondCategories.js';
 import {
   buildSkiPlaces,
   SKI_GUIDE,
@@ -1491,4 +1492,6 @@ export const PARK_CITY_LANDMARKS_BASE = [
 
 // `mission` (owner, 2026-12-14): every new and enriched ski guide place has
 // one, from src/data/missions.parkcity.js (scripts/apply-parkcity-missions.mjs).
-export const PARK_CITY_LANDMARKS = PARK_CITY_LANDMARKS_BASE.map((l) => (PARK_CITY_MISSIONS[l.id] ? { ...l, mission: PARK_CITY_MISSIONS[l.id] } : l));
+// Bars filed under Food (the owner's Eating group) also show under Drinks
+// when their own source or OpenStreetMap tag says bar (secondCategories.js).
+export const PARK_CITY_LANDMARKS = PARK_CITY_LANDMARKS_BASE.map((l) => withSecondCategory('park-city', PARK_CITY_MISSIONS[l.id] ? { ...l, mission: PARK_CITY_MISSIONS[l.id] } : l));

@@ -144,6 +144,67 @@ export const KB_SHAPE = [
 // Virginia Key is north of Bear Cut (about 25.73 latitude).
 export const kbAreaOf = (lat) => (lat >= 25.728 ? 'Virginia Key' : 'Key Biscayne');
 
+// Park City, Utah: the app region's viewbox (src/data/regions.js), which
+// takes in Old Town and Main Street, Prospector, Deer Valley, Kimball
+// Junction, Canyons Village and Jeremy Ranch, less its southwest corner
+// (Brighton and Solitude, over the ridge in Big Cottonwood Canyon). Pulled
+// for Drinks only (2026-12-31): the hand-written catalog files its bars
+// under Food (some now also under Drinks, src/data/secondCategories.js), so
+// the Drinks chip was empty. Only build-packs.mjs local-life
+// runs for it.
+export const PARK_CITY_SHAPE = [
+  [40.78, -111.62],
+  [40.78, -111.38],
+  [40.58, -111.38],
+  [40.58, -111.565],
+  [40.65, -111.565],
+  [40.65, -111.62],
+];
+
+// Drinks-only imports (2026-12-31): the Drinks chip is bars and clubs, places
+// people go out to drink or dance, not restaurants or cafés. Only a bar, pub,
+// beer garden or nightclub is kept (no shop or market rides along), and never
+// one whose OpenStreetMap name or description says it is a café, bakery,
+// tobacconist, restaurant or a sports club's bar (Italy's "Bar Caffè", "Bar
+// Pasticceria", Spain's "Mesón", "Cafetería"), nor one named just "Bar".
+const word = (list) => new RegExp(`(?:^|[^\\p{L}])(?:${list})(?![\\p{L}])`, 'iu');
+export const NOT_DRINKS_NAME = word(
+  'caff?[eèé]|cafeter[ií]a|coffee|pasticc?eria|panetteria|panificio|tabacchi|gelateria|gelato|osteria|trattoria|ristorante|restaurante?|pizzeria|panin[oi]|piadineria|mes[oó]n|bocatas|molletes|marisquer[ií]a|churrer[ií]a|kebab|tennis|sport|circolo|oratorio|campeggio|piscina'
+);
+// Where "bar" on its own means a coffee bar (Italy), a bar stays only when its
+// name says it pours drinks or is a club.
+export const DRINKS_NAME = word('pub|cocktails?|lounge|wine|vineria|enoteca|beer|birr(?:a|eria)|brew|club|disco|discoteca|night|tavern|saloon|taproom');
+export function isDrinksPlace(tags, { barMeansCafe = false } = {}) {
+  const t = tags || {};
+  if (!['bar', 'pub', 'biergarten', 'nightclub'].includes(t.amenity)) return false;
+  if (/^\s*(bar|pub)\s*$/i.test(t.name || '')) return false;
+  if (NOT_DRINKS_NAME.test(t.name || '') || NOT_DRINKS_NAME.test(t.description || '')) return false;
+  if (barMeansCafe && t.amenity === 'bar' && !DRINKS_NAME.test(t.name || '')) return false;
+  return true;
+}
+
+// A Drinks-only import region over an app region's viewbox: one Overpass
+// pull, every drinks place kept (no selection), packed into that app region.
+const VIEWBOXES = {
+  'el-escorial': { minLat: 40.56, minLng: -4.2, maxLat: 40.66, maxLng: -4.1 },
+  aranjuez: { minLat: 39.99, minLng: -3.7, maxLat: 40.09, maxLng: -3.53 },
+  'lake-como': { minLat: 45.78, minLng: 9, maxLat: 46.05, maxLng: 9.35 },
+  abacos: { minLat: 26.35, minLng: -77.55, maxLat: 26.95, maxLng: -76.9 },
+};
+const boxShape = ({ minLat, minLng, maxLat, maxLng }) => [
+  [maxLat, minLng],
+  [maxLat, maxLng],
+  [minLat, maxLng],
+  [minLat, minLng],
+];
+const drinksOnly = (appRegion, area, opts = {}) => ({
+  shape: boxShape(VIEWBOXES[appRegion]),
+  packRegions: [appRegion],
+  packRegionOf: () => appRegion,
+  keep: (tags) => isDrinksPlace(tags, opts),
+  area,
+});
+
 export const IMPORT_REGIONS = {
   miami: {
     shape: MIAMI_SHAPE,
@@ -215,6 +276,22 @@ export const IMPORT_REGIONS = {
     packRegionOf: () => 'silicon-valley',
     curated: { target: 400, nightlifeShare: 0.14, minFillScore: 2, minCultureScore: 2, minWebFacts: 2 },
     area: /\b(palo alto|menlo park|atherton|woodside|portola valley|los altos|mountain view|sunnyvale|cupertino|santa clara|san jose|stanford|silicon valley)\b/,
+  },
+  // Small regions whose hand-written catalog had no Drinks or almost none
+  // (2026-12-31, the Park City rule): each app region's viewbox.
+  elescorial: drinksOnly('el-escorial', /\b(el escorial|san lorenzo de el escorial|madrid)\b/),
+  aranjuez: drinksOnly('aranjuez', /\b(aranjuez|madrid)\b/),
+  lakecomo: drinksOnly('lake-como', /\b(como|lago di como|lake como|bellagio|varenna|menaggio|cernobbio|tremezzo|lombardia|lombardy)\b/, { barMeansCafe: true }),
+  abacos: drinksOnly('abacos', /\b(abaco|hope town|elbow cay|marsh harbour|man-o-war|guana cay|green turtle cay|new plymouth|bahamas)\b/),
+  // Drinks only (2026-12-31): every bar, pub, beer garden and nightclub
+  // OpenStreetMap maps in the box, none selected out. Places the hand-written
+  // catalog already has (same name nearby) drop as duplicates in stage.mjs.
+  parkcity: {
+    shape: PARK_CITY_SHAPE,
+    packRegions: ['park-city'],
+    packRegionOf: () => 'park-city',
+    keep: (tags) => isDrinksPlace(tags),
+    area: /\b(park city|old town|main street|deer valley|canyons village|kimball junction|prospector|snyderville|summit county|utah)\b/,
   },
 };
 

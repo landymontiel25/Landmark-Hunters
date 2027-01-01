@@ -1,0 +1,43 @@
+{
+ "category": "local-life",
+ "count": 2,
+ "commonsPhotos": 0,
+ "commonsPhotoPct": 0,
+ "withFacts": 0,
+ "withHours": 0,
+ "photoSkips": [],
+ "sample": [
+  {
+   "id": "osm-n3152578054",
+   "name": "The Tipsy Seagull",
+   "topic": "bar",
+   "lat": 26.67412,
+   "lng": -77.281081,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/3152578054"
+  },
+  {
+   "id": "osm-n3850755957",
+   "name": "Ray’s Place Lounge",
+   "topic": "bar",
+   "lat": 26.535562,
+   "lng": -76.958259,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/3850755957"
+  }
+ ],
+ "points": [
+  [
+   26.535562,
+   -76.958259,
+   0
+  ],
+  [
+   26.67412,
+   -77.281081,
+   0
+  ]
+ ]
+}

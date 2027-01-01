@@ -10,7 +10,7 @@ const region = regionFromArgs(process.argv);
 const OSM = `${region.dataDir}/osm.json`;
 const OUT = `${region.dataDir}/wikidata-facts.json`;
 const API = 'https://www.wikidata.org/w/api.php';
-const UA = 'LandmarkHunters-osm-import/1.0 (https://landmarkhunters.com; https://github.com/landymontiel25/Landmark-Hunters)';
+const UA = 'LandmarkHunters-facts/1.0';
 const PROPS = ['P1619', 'P571', 'P84', 'P1083', 'P466', 'P138', 'P1435', 'P149', 'P170', 'P127', 'P137'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

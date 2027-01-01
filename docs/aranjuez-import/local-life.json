@@ -1,0 +1,137 @@
+{
+ "category": "local-life",
+ "count": 8,
+ "commonsPhotos": 0,
+ "commonsPhotoPct": 0,
+ "withFacts": 2,
+ "withHours": 1,
+ "photoSkips": [],
+ "sample": [
+  {
+   "id": "osm-n2034966798",
+   "name": "Sasakus",
+   "topic": "nightclub",
+   "lat": 40.033252,
+   "lng": -3.604878,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/2034966798"
+  },
+  {
+   "id": "osm-n14402757502",
+   "name": "La BARRACA",
+   "topic": "bar",
+   "lat": 40.035415,
+   "lng": -3.596848,
+   "photo": false,
+   "facts": [
+    "La BARRACA serves Spanish food."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/14402757502"
+  },
+  {
+   "id": "osm-n8638394055",
+   "name": "Habana",
+   "topic": "bar",
+   "lat": 40.032858,
+   "lng": -3.604881,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/8638394055"
+  },
+  {
+   "id": "osm-n2034935262",
+   "name": "La Belle Epoque",
+   "topic": "nightclub",
+   "lat": 40.034089,
+   "lng": -3.60999,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/2034935262"
+  },
+  {
+   "id": "osm-n5799290654",
+   "name": "Ven y verás",
+   "topic": "pub",
+   "lat": 40.032488,
+   "lng": -3.600233,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/5799290654"
+  },
+  {
+   "id": "osm-n6563067385",
+   "name": "Bar la pasarela",
+   "topic": "bar",
+   "lat": 40.001446,
+   "lng": -3.574853,
+   "photo": false,
+   "facts": [
+    "Bar la pasarela has Wi-Fi."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/6563067385"
+  },
+  {
+   "id": "osm-n8638005683",
+   "name": "Bar Jerez",
+   "topic": "bar",
+   "lat": 40.033342,
+   "lng": -3.599514,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/8638005683"
+  },
+  {
+   "id": "osm-n8638394052",
+   "name": "Coctelería El Rinconcito",
+   "topic": "bar",
+   "lat": 40.032815,
+   "lng": -3.605501,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/8638394052"
+  }
+ ],
+ "points": [
+  [
+   40.033342,
+   -3.599514,
+   0
+  ],
+  [
+   40.001446,
+   -3.574853,
+   0
+  ],
+  [
+   40.032815,
+   -3.605501,
+   0
+  ],
+  [
+   40.032858,
+   -3.604881,
+   0
+  ],
+  [
+   40.035415,
+   -3.596848,
+   0
+  ],
+  [
+   40.034089,
+   -3.60999,
+   0
+  ],
+  [
+   40.033252,
+   -3.604878,
+   0
+  ],
+  [
+   40.032488,
+   -3.600233,
+   0
+  ]
+ ]
+}
