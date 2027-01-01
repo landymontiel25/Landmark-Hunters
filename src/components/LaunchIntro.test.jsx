@@ -47,6 +47,24 @@ const endDown = () => ended(intro().querySelector('.li-exit-down'), 'li-shoot-do
 const endFade = () => ended(intro(), 'li-out');
 // With no events at all, the fallbacks: the exit's, then the fade's.
 const OUT_FALLBACK_MS = OUT_MS + 2 * END_GRACE_MS;
+// Before 2026-12-31: exit at 1,500 ms, 380 ms exit, 180 ms fade, and the
+// Reduce Motion hold ended at 850 ms. The owner asked for at least 2 s more.
+const OLD_TOTAL_MS = 1500 + 380 + 180;
+const OLD_CALM_OUT_AT_MS = 850;
+// Flips the page hidden and back, as iOS does on leaving the app and
+// returning to it, with the events a resume fires.
+const backgroundAndResume = () =>
+  act(async () => {
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('pagehide'));
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+    Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('pageshow'));
+    window.dispatchEvent(new Event('focus'));
+  });
 
 describe('LaunchIntro', () => {
   it('shows the logo mark and "Landmark Hunters" below it, as one image named for the app, on <body>', async () => {
@@ -68,7 +86,7 @@ describe('LaunchIntro', () => {
     expect(el.hasAttribute('data-calm')).toBe(false);
   });
 
-  it('plays, shoots the pieces off, fades the cover and calls onDone once, in about 2.06 s', async () => {
+  it('plays, shoots the pieces off, fades the cover and calls onDone once, in about 4.06 s', async () => {
     const onDone = vi.fn();
     await render(<LaunchIntro onDone={onDone} />);
     await loadLogo();
@@ -102,10 +120,40 @@ describe('LaunchIntro', () => {
     expect(FADE_MS).toBeGreaterThanOrEqual(150);
     expect(FADE_MS).toBeLessThanOrEqual(200);
     expect(OUT_MS).toBe(EXIT_MS + FADE_MS);
-    expect(OUT_AT_MS + OUT_MS).toBeGreaterThanOrEqual(2000);
-    expect(OUT_AT_MS + OUT_MS).toBeLessThanOrEqual(2100);
+    expect(OUT_AT_MS + OUT_MS).toBeGreaterThanOrEqual(OLD_TOTAL_MS + 2000);
+    expect(OUT_AT_MS + OUT_MS).toBeLessThanOrEqual(4300);
     await wait(5000);
     expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays fully up at least 2 s longer than before (old 2,060 ms total), every event on time', async () => {
+    const onDone = vi.fn();
+    await render(<LaunchIntro onDone={onDone} />);
+    await loadLogo();
+    let t = 0;
+    const step = async (ms) => {
+      await wait(ms);
+      t += ms;
+    };
+    // Through the old total and 2 s past the old exit: still in, opaque,
+    // catching taps.
+    await step(OLD_TOTAL_MS);
+    expect(intro().dataset.phase).toBe('in');
+    await step(1500 + 2000 - 1 - t);
+    expect(intro().dataset.phase).toBe('in');
+    expect(intro().hasAttribute('data-fading')).toBe(false);
+    await step(OUT_AT_MS - t);
+    expect(intro().dataset.phase).toBe('out');
+    // The browser ends each animation exactly on time.
+    await step(EXIT_MS);
+    await endUp();
+    await endDown();
+    expect(intro().hasAttribute('data-fading')).toBe(true);
+    await step(FADE_MS);
+    expect(onDone).not.toHaveBeenCalled();
+    await endFade();
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(t).toBeGreaterThanOrEqual(OLD_TOTAL_MS + 2000);
   });
 
   it('if the animationend events never come, fallbacks start the fade and then call onDone, once', async () => {
@@ -172,6 +220,24 @@ describe('LaunchIntro', () => {
     const css = readFileSync('src/components/LaunchIntro.css', 'utf8');
     expect(css).toMatch(/\.li:not\(\[data-ready\]\) \.li-name \{\s*animation-play-state: paused;/);
     expect(readFileSync('index.html', 'utf8')).toContain('<link rel="preload" as="image" href="/logo.png" />');
+  });
+
+  it('a tap mid-hold (during the breath) still skips at once and frees the app fast', async () => {
+    const onDone = vi.fn();
+    await render(<LaunchIntro onDone={onDone} />);
+    await loadLogo();
+    await wait(2000);
+    const el = intro();
+    expect(el.dataset.phase).toBe('in');
+    await act(async () => el.click());
+    expect(el.hasAttribute('data-skipped')).toBe(true);
+    expect(el.dataset.phase).toBe('out');
+    // Even with no animation events at all, the fallbacks free the app
+    // well before the timeline would have.
+    await wait(SKIP_OUT_MS + 2 * END_GRACE_MS);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    await wait(OUT_AT_MS + 5000);
+    expect(onDone).toHaveBeenCalledTimes(1);
   });
 
   it('a tap anywhere plays the exit fast and dismisses, once', async () => {
@@ -259,7 +325,12 @@ describe('LaunchIntro', () => {
     // No spring easings are handed to the CSS.
     expect(intro().style.getPropertyValue('--li-squash')).toBe('');
     await loadLogo();
-    await wait(CALM_OUT_AT_MS);
+    // The hold is 2 s longer than the old 850 ms.
+    expect(CALM_OUT_AT_MS).toBeGreaterThanOrEqual(OLD_CALM_OUT_AT_MS + 2000);
+    await wait(CALM_OUT_AT_MS - 1);
+    expect(intro().dataset.phase).toBe('in');
+    expect(intro().hasAttribute('data-fading')).toBe(false);
+    await wait(1);
     expect(intro().dataset.phase).toBe('out');
     // No exit to wait for: the cover fades at once (150 ms in the CSS).
     expect(intro().hasAttribute('data-fading')).toBe(true);
@@ -315,8 +386,45 @@ describe('LaunchIntro', () => {
   it('wraps the mark and the name in their own exit wrappers', async () => {
     await render(<LaunchIntro onDone={() => {}} />);
     const el = intro();
-    expect(el.querySelector('.li-exit-up > .li-drop > img.li-mark')).toBeTruthy();
+    expect(el.querySelector('.li-exit-up > .li-drop > .li-breathe > img.li-mark')).toBeTruthy();
     expect(el.querySelector('.li-exit-down > .li-name')).toBeTruthy();
+  });
+
+  it('Reduce Motion with no events at all still leaves, by its fallback', async () => {
+    reduced = true;
+    const onDone = vi.fn();
+    await render(<LaunchIntro onDone={onDone} />);
+    await wait(LOAD_CAP_MS + CALM_OUT_AT_MS + CALM_OUT_MS + END_GRACE_MS);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('the hold has one slow breath on the mark: transform only, once, done before the exit, frozen by a tap', () => {
+    const css = readFileSync('src/components/LaunchIntro.css', 'utf8');
+    const i = css.indexOf('.li-breathe {');
+    expect(i).toBeGreaterThan(-1);
+    const rule = css.slice(i, css.indexOf('}', i));
+    const m = rule.match(/animation: li-breathe (\d+)ms cubic-bezier\(0\.37, 0, 0\.63, 1\) (\d+)ms both;/);
+    expect(m).toBeTruthy();
+    const [dur, delay] = [Number(m[1]), Number(m[2])];
+    // After the squash and the words have settled, back at rest before the exit.
+    expect(delay).toBeGreaterThanOrEqual(1100);
+    expect(delay + dur).toBeLessThanOrEqual(OUT_AT_MS);
+    expect(rule).not.toContain('infinite');
+    expect(rule).toContain('transform-origin: 50% 100%;');
+    const frames = css.match(/@keyframes li-breathe \{([\s\S]*?\n)\}/)[1];
+    expect(frames).toContain('transform: scale(1.04);');
+    expect(frames).not.toContain('opacity');
+    // Paused until ready, frozen by a tap.
+    expect(css).toMatch(/\.li:not\(\[data-ready\]\) \.li-breathe,/);
+    expect(css).toMatch(/\.li\[data-skipped\] \.li-breathe,/);
+  });
+
+  it('Reduce Motion: no breath, nothing moves, opacity only', () => {
+    const css = readFileSync('src/components/LaunchIntro.css', 'utf8');
+    expect(css).toMatch(/\.li\[data-calm\] \.li-breathe,[\s\S]*?\{\s*animation: none;/);
+    const media = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+    expect(media).toMatch(/\.li \.li-breathe,[\s\S]*?\{\s*animation: none !important;/);
+    expect(media).not.toContain('scale');
   });
 
   it('Reduce Motion: nothing shoots off on the way out, the cover just fades', () => {
@@ -390,6 +498,32 @@ describe('LaunchIntroHost', () => {
     expect(intro()).toBeTruthy();
     await act(async () => root.render(<div />));
     await act(async () => root.render(<LaunchIntroHost />));
+    expect(intro()).toBeNull();
+  });
+
+  it('a return from the background never replays it, after it has played or mid-play', async () => {
+    await render(<LaunchIntroHost />);
+    const first = intro();
+    expect(first).toBeTruthy();
+    // Mid-play: the same cover carries on, nothing restarts.
+    await loadLogo();
+    await wait(1000);
+    await backgroundAndResume();
+    expect(document.querySelectorAll('[data-testid="launch-intro"]').length).toBe(1);
+    expect(intro()).toBe(first);
+    expect(intro().dataset.phase).toBe('in');
+    await wait(OUT_AT_MS - 1000);
+    expect(intro().dataset.phase).toBe('out');
+    await wait(OUT_FALLBACK_MS);
+    expect(intro()).toBeNull();
+    // After it is gone: a resume, and the remount a resume can cause,
+    // show nothing.
+    await backgroundAndResume();
+    await wait(5000);
+    expect(intro()).toBeNull();
+    await act(async () => root.render(<div />));
+    await act(async () => root.render(<LaunchIntroHost />));
+    await backgroundAndResume();
     expect(intro()).toBeNull();
   });
 

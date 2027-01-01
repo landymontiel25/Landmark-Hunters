@@ -109,7 +109,9 @@ jobs:
         run: |
           # App.entitlements carries Push (aps-environment) and, since
           # 2026-11-29, complete file protection at rest
-          # (com.apple.developer.default-data-protection). The pinned "LH"
+          # (com.apple.developer.default-data-protection), and since
+          # 2026-12-31 Sign in with Apple (com.apple.developer.applesignin,
+          # used only while SIGN_IN_WITH_APPLE is on). The pinned "LH"
           # profile must include each one to export it (the API key can't
           # cloud-sign, so there's no automatic fallback). Any entitlement the
           # profile lacks is dropped from this build, with a warning, so
@@ -119,7 +121,7 @@ jobs:
           security cms -D -i ~/Library/MobileDevice/Provisioning\ Profiles/LH.mobileprovision > "$PROFILE_XML"
           ENT="$RUNNER_TEMP/App.entitlements"
           cp ios/App/App/App.entitlements "$ENT"
-          for KEY in aps-environment com.apple.developer.default-data-protection; do
+          for KEY in aps-environment com.apple.developer.default-data-protection com.apple.developer.applesignin; do
             if /usr/libexec/PlistBuddy -c "Print :Entitlements:$KEY" "$PROFILE_XML" >/dev/null 2>&1; then
               echo "LH profile includes $KEY"
             else

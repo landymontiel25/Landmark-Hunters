@@ -8,21 +8,27 @@ import './LaunchIntro.css';
 // Motion: "App open logo slam"). The Landmark Hunters mark falls from above
 // the top edge and slams into the middle of the screen (a quick squash on
 // landing that springs back with a little give), "Landmark Hunters" fades
-// up under it, a short hold, then the exit (owner, 2026-12-30): the mark
+// up under it, a hold in which the mark takes one slow breath (owner,
+// 2026-12-31: on screen 2 s longer, and moving), then the exit (owner,
+// 2026-12-30): the mark
 // shoots straight back up off the top edge while the name drops straight
 // down off the bottom, and once they are gone the cover fades away and the
 // app, which has been rendering underneath the whole time, is there.
 //
 // Timeline (from the moment the logo has loaded, at most 250 ms after the
 // cover goes up): fall 0 to 380 ms, squash 380 to about 1,000 ms (spring), words
-// 560 to about 1,100 ms (spring), hold, mark up and name down 1,500 to
-// 1,880 ms (ease-in, the fall in reverse), cover fade 1,880 to 2,060 ms
-// (nominal: the fade starts on both exits' animationend and onDone fires
-// on the fade's, each with a timer fallback, END_GRACE_MS). A
-// tap anywhere skips: every piece freezes where it is and the same exit
-// plays fast (220 ms), then the cover fades in 120 ms. Reduce Motion: no
-// fall, no squash and no shooting, the end state fades in over 150 ms,
-// holds, and the cover fades out over 150 ms.
+// 560 to about 1,100 ms (spring), hold with one breath (the mark swells
+// to 1.04 and settles back, 1,200 to 3,400 ms, ease-in-out, plays once),
+// mark up and name down 3,500 to 3,880 ms (ease-in, the fall in reverse),
+// cover fade 3,880 to 4,060 ms (nominal: the fade starts on both exits'
+// animationend and onDone fires on the fade's, each with a timer
+// fallback, END_GRACE_MS). Before 2026-12-31 the exit was at 1,500 ms and
+// it was all over by 2,060 ms. A tap anywhere skips: every piece freezes
+// where it is and the same exit plays fast (220 ms), then the cover fades
+// in 120 ms. Reduce Motion: no fall, no squash, no breath and no
+// shooting, the end state fades in over 150 ms, holds until 2,850 ms (2 s
+// longer than before, opacity only), and the cover fades out over 150 ms,
+// gone by about 3 s.
 //
 // The same component plays on a cold launch (LaunchIntroHost.jsx, App.jsx)
 // and in the Test tab's Animation lab (AnimationLab.jsx). It is decoration,
@@ -39,7 +45,9 @@ const WORDS_MAX_MS = 560;
 
 export const FALL_MS = 380;
 export const WORDS_DELAY_MS = 560;
-export const OUT_AT_MS = 1500;
+// The exit starts here (2026-12-31: was 1,500, now 2 s later, so the
+// splash is on screen at least 2 s longer).
+export const OUT_AT_MS = 3500;
 // The exit: mark up and name down (EXIT_MS), then the cover fades (FADE_MS).
 // OUT_MS is the whole of it, from OUT_AT_MS to onDone.
 export const EXIT_MS = 380;
@@ -54,8 +62,9 @@ export const SKIP_OUT_MS = SKIP_EXIT_MS + SKIP_FADE_MS;
 // late and a timer would pull the cover mid-exit. Each wait falls back to a
 // timer this much past its nominal length, so it can never hang.
 export const END_GRACE_MS = 250;
-// Reduce Motion: fade in, hold, fade out.
-export const CALM_OUT_AT_MS = 850;
+// Reduce Motion: fade in, hold, fade out (2026-12-31: the hold is 2 s
+// longer than the old 850 ms, nothing moves).
+export const CALM_OUT_AT_MS = 2850;
 export const CALM_OUT_MS = 150;
 // The timeline waits for the logo to load and decode (index.html preloads
 // it), at most this long; then it plays anyway. The cover is up from the
@@ -216,10 +225,14 @@ export default function LaunchIntro({ onDone, reduceMotion }) {
     >
       <div className="li-stage">
         {/* The exit wrappers carry only the exit's transform, so the fall,
-            squash and words keyframes inside them never fight it. */}
+            squash, breath and words keyframes inside them never fight it. */}
         <div className="li-exit-up">
           <div className="li-drop">
-            <img ref={imgRef} className="li-mark" src="/logo.png" alt="" aria-hidden="true" draggable="false" onLoad={onLogoLoad} onError={() => startRef.current?.()} />
+            {/* The hold's breath, on a wrapper of its own so the squash
+                on the mark is never touched. */}
+            <div className="li-breathe">
+              <img ref={imgRef} className="li-mark" src="/logo.png" alt="" aria-hidden="true" draggable="false" onLoad={onLogoLoad} onError={() => startRef.current?.()} />
+            </div>
           </div>
         </div>
         <div className="li-exit-down">

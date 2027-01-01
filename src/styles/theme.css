@@ -4430,6 +4430,40 @@ body.lightbox-covered .bottom-nav {
   }
 }
 
+/* After 8 s, what Mapr is doing (MaprTyping.jsx), beside the dots, in the
+   bubble's own text color. */
+.chatlab-typing {
+  flex-wrap: wrap;
+}
+
+.chatlab-typing-note {
+  margin-left: 6px;
+  line-height: 1.4;
+}
+
+/* Reduce Motion: the dots still show Mapr is working, with a gentle opacity
+   pulse instead of the bounce. The global rules (here and ux-3.css) turn
+   every animation into one 0.01 ms run, which would freeze the dots; this
+   more specific rule keeps them going. */
+@keyframes chatlab-pulse {
+  0%, 100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chatlab-typing span {
+    animation-name: chatlab-pulse !important;
+    animation-duration: 1.6s !important;
+    animation-timing-function: ease-in-out !important;
+    animation-iteration-count: infinite !important;
+    transform: none !important;
+  }
+}
+
 .chatlab-stops {
   margin-top: 10px;
   display: grid;

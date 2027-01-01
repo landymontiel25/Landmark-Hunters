@@ -9,6 +9,14 @@ import { FieldValue } from 'firebase-admin/firestore';
 //     written onto your own check-in counted, someone else's photo included.
 //   - its bytes are hashed, and a photo already used by another account or
 //     at another place is turned down (photo_hashes/{sha256}).
+//
+// A check-in photo is mainly a memory, and where you were is what proves the
+// visit (owner, 2026-12-31). So at a visit the server already verified, a
+// reused picture is never a reason to say no (guardPhoto's verifiedVisit):
+// it still has to be your own photo of the place, and the photo bonus still
+// asks the AI whether it shows the place and keeps its caps. A duplicate is
+// only turned down where the photo itself is the proof (an offline check-in
+// verified by its photo, a photo mission).
 
 const PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'landmark-hunters-284ab';
 const BUCKETS = new Set([`${PROJECT_ID}.firebasestorage.app`, `${PROJECT_ID}.appspot.com`]);
@@ -80,8 +88,18 @@ export async function claimPhotoHash(db, hash, { uid, landmarkId, url }) {
 }
 
 // Both checks in one: own photo of this place, and not a duplicate.
-export async function guardPhoto(db, url, { uid, landmarkId, fetchImpl = fetch }) {
+// verifiedVisit: the caller already has a verified check-in here, so a
+// duplicate alone passes ({ ok: true, duplicate: true }). The hash is still
+// claimed when it's new, and an unreadable photo is still turned down.
+export async function guardPhoto(db, url, { uid, landmarkId, verifiedVisit = false, fetchImpl = fetch }) {
   if (!isOwnPlacePhoto(url, uid, landmarkId)) return { ok: false, reason: 'not-your-photo' };
   const hash = await hashPhoto(url, fetchImpl);
-  return claimPhotoHash(db, hash, { uid, landmarkId, url });
+  const out = await claimPhotoHash(db, hash, { uid, landmarkId, url });
+  if (!out.ok && out.reason === 'duplicate-photo' && verifiedVisit) return { ok: true, duplicate: true };
+  return out;
 }
+
+// The plain words for a duplicate where one still counts (an offline
+// check-in verified by its photo, a photo mission). Never "doesn't show the
+// place": a reused photo may show it fine.
+export const DUPLICATE_PHOTO_WHY = 'This photo was already used, by another account or at another place.';
