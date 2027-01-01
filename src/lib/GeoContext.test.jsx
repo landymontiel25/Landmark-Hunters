@@ -122,3 +122,111 @@ describe('GeoProvider', () => {
     expect(renders).toBe(after);
   });
 });
+
+// The location primer (pre-launch sweep, 2026-12-31, after review): the app
+// still asks on open exactly as before (the approved onboarding flow relies
+// on it); the primer is only for a denied or unavailable location.
+describe('GeoProvider: asks on open, primer only when denied or unavailable', () => {
+  async function mountWith({ permission = 'prompt', native = false } = {}) {
+    const calls = { watch: 0, current: 0, checks: 0 };
+    let watchCb;
+    let resume;
+    vi.doMock('@capacitor/core', async (orig) => ({ ...(await orig()), Capacitor: { isNativePlatform: () => native } }));
+    vi.doMock('@capacitor/app', () => ({
+      App: {
+        addListener: async (_e, cb) => {
+          resume = cb;
+          return { remove: () => {} };
+        },
+      },
+    }));
+    vi.doMock('@capacitor/geolocation', () => ({
+      Geolocation: {
+        checkPermissions: async () => {
+          calls.checks++;
+          return { location: typeof permission === 'function' ? permission() : permission };
+        },
+        getCurrentPosition: () => {
+          calls.current++;
+          return new Promise(() => {});
+        },
+        watchPosition: (_o, cb) => {
+          calls.watch++;
+          watchCb = cb;
+          return Promise.resolve(`w${calls.watch}`);
+        },
+        clearWatch: () => {},
+      },
+    }));
+    const { GeoProvider, useGeo } = await import('./GeoContext');
+    const seen = {};
+    function Probe() {
+      Object.assign(seen, useGeo());
+      return null;
+    }
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    await act(async () => {
+      root = createRoot(host);
+      root.render(
+        <GeoProvider>
+          <Probe />
+        </GeoProvider>
+      );
+    });
+    return { seen, calls, fire: (...a) => watchCb(...a), resume: () => resume?.() };
+  }
+
+  afterEach(() => {
+    localStorage.clear();
+    vi.doUnmock('@capacitor/core');
+    vi.doUnmock('@capacitor/app');
+  });
+
+  it('onboarding path as on main: the OS ask starts on open, even when never asked before, and no primer', async () => {
+    const { seen, calls } = await mountWith({ permission: 'prompt' });
+    expect(calls.current).toBe(1);
+    expect(calls.watch).toBe(1);
+    expect(calls.checks).toBe(0);
+    expect(seen.locationPrimer).toBeNull();
+  });
+
+  it('denied: the primer shows; Not now hides it, saves when, and it stays away on the next open', async () => {
+    const first = await mountWith();
+    await act(async () => first.fire(null, { code: 1, message: 'User denied Geolocation' }));
+    expect(first.seen.locationPrimer).toBe('denied');
+    await act(async () => first.seen.dismissLocationPrimer());
+    expect(first.seen.locationPrimer).toBeNull();
+    expect(Number(localStorage.getItem('lh.locationPrimerDismissedAt'))).toBeGreaterThan(0);
+    act(() => root.unmount());
+    host.remove();
+    vi.resetModules();
+    const again = await mountWith();
+    await act(async () => again.fire(null, { code: 1, message: 'denied' }));
+    expect(again.seen.locationPrimer).toBeNull();
+    expect(again.seen.error).toMatch(/location is turned off/i);
+  });
+
+  it('unavailable: the primer shows too; a timeout does not', async () => {
+    const a = await mountWith();
+    await act(async () => a.fire(null, { code: 2, message: 'Position unavailable' }));
+    expect(a.seen.locationPrimer).toBe('unavailable');
+    await act(async () => a.fire(null, { code: 3, message: 'Timeout expired' }));
+    expect(a.seen.locationPrimer).toBeNull();
+  });
+
+  it('resume: once location reads granted after an error, the watch starts again', async () => {
+    let perm = 'denied';
+    const { seen, calls, fire, resume } = await mountWith({ native: true, permission: () => perm });
+    await act(async () => fire(null, { code: 1, message: 'denied' }));
+    expect(calls.watch).toBe(1);
+    await act(async () => resume());
+    expect(calls.watch).toBe(1);
+    perm = 'granted';
+    await act(async () => resume());
+    expect(calls.watch).toBe(2);
+    await act(async () => fire({ coords: { latitude: 25.7, longitude: -80.2, accuracy: 10 } }));
+    expect(seen.coords).toMatchObject({ lat: 25.7 });
+    expect(seen.locationPrimer).toBeNull();
+  });
+});
