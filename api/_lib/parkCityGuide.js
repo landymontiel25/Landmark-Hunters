@@ -26,6 +26,9 @@ PARK CITY, UTAH · 2026 WINTER SKI EDITION
 Park City & Canyons Village
 The winter ski guide: Mountain Village and Canyons Village, two bases of one resort, with the lifts, runs for every level and the landmarks worth finding.
 
+MOUNTAIN VILLAGE · PARK CITY MOUNTAIN, UTAH
+Groomed runs above the Mountain Village base.
+
 --- Page 2 ---
 
 BEGINNER · GREEN

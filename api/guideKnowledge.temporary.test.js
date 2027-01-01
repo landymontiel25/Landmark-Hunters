@@ -69,13 +69,13 @@ describe('the dated report is gone from the ski and city guides', () => {
   });
 
   it('keeps the evergreen runs, lifts and landmarks', () => {
-    for (const kept of ['Beginner: Your 5 Runs in Order', 'Lift & Gondola Field Guide', 'Landmarks to Hunt', 'The gondola that joined the Park City and Canyons sides into one resort in 2015.', 'Utah Olympic Park']) {
+    for (const kept of ['MOUNTAIN VILLAGE · PARK CITY MOUNTAIN, UTAH\nGroomed runs above the Mountain Village base.', 'Beginner: Your 5 Runs in Order', 'Lift & Gondola Field Guide', 'Landmarks to Hunt', 'The gondola that joined the Park City and Canyons sides into one resort in 2015.', 'Utah Olympic Park']) {
       expect(PARK_CITY_GUIDE, kept).toContain(kept);
     }
   });
 
   it("takes the city guide's one-off dates out, keeps the calendar's annual rows undated, and keeps its history", () => {
-    for (const gone of ['60th', 'Dec 24', 'Dec 30', 'Dec 31', 'Jan 3-4', 'Snowglobe', 'sunset on December 30', 'until early January', 'December 26', 'on opening day (November 25)']) {
+    for (const gone of ['60th', 'Dec 24', 'Dec 30', 'Dec 31', 'Jan 3-4', 'Snowglobe', 'sunset on December 30', 'until early January', 'December 26', 'on opening day (November 25)', '8 hidden gems', 'started December 6', 'From December 18', 'turns 100 years old']) {
       expect(PARK_CITY_TOWN_GUIDE, gone).not.toContain(gone);
     }
     for (const kept of [
@@ -84,6 +84,9 @@ describe('the dated report is gone from the ski and city guides', () => {
       "Book dinners early over Christmas and New Year's",
       "[ ] Book dinners early for the week between Christmas and New Year's.",
       'It opened on December 18, 2015',
+      '7 hidden gems',
+      'Winter schedules run all ski season.',
+      'The theatre opened on Christmas Day 1926.',
       'It opened on November 19, 2026',
       'Pick Your Day',
     ]) {
@@ -100,7 +103,7 @@ const pdfOf = async (name) => {
 // The dated strings scripts/guides-redact-static.py took out (its SKI_GONE and
 // CITY_GONE lists): really deleted from the files, not covered up.
 const SKI_PDF_GONE = ['December 12', 'Dec 12', '8 in.', 'new snow', 'L I F T S O P E N', 'NOT RUNNING', 'Not running today', 'Opened Dec', 'Open since', 'Opens Dec', 'OPENS DEC', "today's", 'confirmed open today', '18/43', '62/349', '5 AM', 'Dec 11', 'Nov 25', "Today's Ski Report", 'Top 3 Recommended Runs'];
-const CITY_PDF_GONE = ['December 30', 'December 26', 'opening day (November 25)', 'Snowglobe', '60th', 'Dec 24', 'Dec 25', 'Dec 30', 'Dec 31', 'Jan 3-4', 'Until about Jan', 'turns 100 (opened'];
+const CITY_PDF_GONE = ['8 hidden gems', 'started December 6', 'From December 18', 'turns 100 years old', 'December 30', 'December 26', 'opening day (November 25)', 'Snowglobe', '60th', 'Dec 24', 'Dec 25', 'Dec 30', 'Dec 31', 'Jan 3-4', 'Until about Jan', 'turns 100 (opened'];
 
 describe('the ski guide PDF', () => {
   it('has none of the dated strings, and its footers count 1 to 10', async () => {
@@ -130,7 +133,7 @@ describe('the city guide PDF', () => {
     expect(pdf.pageCount).toBe(17);
     const all = pdf.pages.join('\n');
     for (const gone of CITY_PDF_GONE) expect(all, gone).not.toContain(gone);
-    for (const kept of ['Christmas Eve Torchlight Parade', 'Park City Museum is closed', 'Pick Your Day', "over Christmas and New Year's", 'It opened on']) expect(all, kept).toContain(kept);
+    for (const kept of ['Christmas Eve Torchlight Parade', 'Park City Museum is closed', 'Pick Your Day', "over Christmas and New Year's", 'It opened on', '7 hidden gems', 'Winter schedules run all ski season.', 'Christmas Day 1926. On the north side']) expect(all, kept).toContain(kept);
   });
 });
 

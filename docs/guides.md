@@ -313,7 +313,12 @@ again only on the original files (it checks for the old text):
 | Ski Guide | Footers printed 1, 4 to 12 after the two pages came out | | renumbered 1 to 10 |
 | Ski Guide | Sunrise Gondola "new for 2025-26"; Quicksilver joined the sides in 2015; Summit House lunch 11 AM-3 PM; Skyway 7 AM-6 PM | permanent / seasonal | kept |
 | City Guide | SEASON NOTE, season dates November 25, 2026 to April 19, 2027, hours, prices, Viking Yurt Dec 18 to Apr 4, Legends hours from Dec 18, bus schedules from Dec 6 | seasonal (edition label) | kept |
-| City Guide | Skyway "opened on November 19, 2026"; Egyptian Theatre "turns 100 years old on December 25, 2026" (p14, with its 1926 opening) | permanent | kept |
+| City Guide | Skyway "opened on November 19, 2026" | permanent | kept |
+| City Guide | p1 cover "8 hidden gems" (7 after the Snowglobe Stroll came out) | count | "7 hidden gems" |
+| City Guide | p5 "Winter schedules started December 6." | this season's start date | "Winter schedules run all ski season." |
+| City Guide | p6 "From December 18, Legends closes at 6 pm Sunday-Thursday and 7:30 pm Friday-Saturday." | a one-season change of hours, not recurring | deleted (the card keeps a blank line above its links) |
+| City Guide | p14 "The theatre opened on Christmas Day 1926, so it turns 100 years old on December 25, 2026." | the centenary is a one-off; the opening is permanent | "The theatre opened on Christmas Day 1926." (the Egyptian Theatre history page the guide cites); the paragraph is re-set so it has no early break |
+| City Guide | p4 the paragraph after the removed sentence broke early | layout | re-set as two full lines |
 | City Guide | p4 "This winter it was not on the list of open lifts on opening day (November 25)." | temporary | deleted; the line reads "Check the live lift page before you plan on it." |
 | City Guide | p5 "Deer Valley has a torchlight parade (skiers carrying lights down the slope) at sunset on December 30." | temporary | deleted |
 | City Guide | p8 "Book dinners early from December 26 to January 2"; p13 "for December 26-January 2" | temporary dates, evergreen advice | "over Christmas and New Year's"; "for the week between Christmas and New Year's" |

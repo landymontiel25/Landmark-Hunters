@@ -34,7 +34,7 @@ PARK CITY MOUNTAIN · MOUNTAIN VILLAGE · CANYONS VILLAGE · HISTORIC MAIN STREE
 This photo shows Park City at sunset. The town sits at the bottom of the valley. The lit ski runs start right at the edge of town. You can walk from a coffee shop to the ski lift.
 Photo: Park City overview.jpg · PeteysHead · CC BY-SA 4.0 · Wikimedia Commons
 
-Inside: 7 stops in each ski village · 25 places to eat · 8 hidden gems · 5 details most people walk right past · tap "+ Add to my itinerary" to add any place to your Landmark Hunters itinerary
+Inside: 7 stops in each ski village · 25 places to eat · 7 hidden gems · 5 details most people walk right past · tap "+ Add to my itinerary" to add any place to your Landmark Hunters itinerary
 
 --- Page 2 ---
 
@@ -119,7 +119,7 @@ Deer Valley is a separate ski resort. It has its own tickets and lodges, and onl
 
 Getting around
 Table (Ride | What to know):
-Park City Transit and High Valley Transit buses | Free. Winter schedules started December 6. Routes 101 and 10X connect the old town, Mountain Village and Canyons Village. Check live bus times - snow and traffic make buses slow.
+Park City Transit and High Valley Transit buses | Free. Winter schedules run all ski season. Routes 101 and 10X connect the old town, Mountain Village and Canyons Village. Check live bus times - snow and traffic make buses slow.
 Town Lift (825 Main Street) | A chairlift from the bottom of Main Street up the mountain. Usually 9 am-4 pm in winter. Early in the season it can be closed.
 Canyons Village Skyway | A free gondola with 10-person cabins, from the new parking garage to the village. 7 am-6 pm.
 Main Street Trolley | Free. Comes about every 15 minutes, about 10:50 am-7:50 pm. Ride it up Main Street, then walk down.
@@ -137,7 +137,7 @@ Town Lift at night. Photo: Richardmouser · CC BY-SA 4.0 · Wikimedia Commons
 
 --- Page 6 ---
 
-2. Legacy Lodge. A big lodge with stone, wood and a fireplace. Eat at Legends Bar & Grill or get coffee at Jupiter Java (8 am-5 pm). Look for the colorful new mountain mural on the wall. Tip: From December 18, Legends closes at 6 pm Sunday-Thursday and 7:30 pm Friday-Saturday.
+2. Legacy Lodge. A big lodge with stone, wood and a fireplace. Eat at Legends Bar & Grill or get coffee at Jupiter Java (8 am-5 pm). Look for the colorful new mountain mural on the wall.
 
 3. PayDay Express & First Time. PayDay is the main chairlift from the base. First Time Park is where beginners learn. The dinner sleighs leave from the bottom of PayDay. (kids) Good for first-timers.
 
@@ -314,7 +314,7 @@ Stand on the other side of the street from 328 Main Street. Look at the big sign
 --- Page 14 ---
 
 What to look for
-The front wall has Egyptian designs: lotus flowers, scarab beetles and hieroglyphs (old Egyptian picture writing). They were chosen after the famous tomb of King Tut was found in 1922. The theatre opened on Christmas Day 1926, so it turns 100 years old on December 25, 2026. On the north side, look for a rat wearing 3D glasses. It is a real Banksy, called "Dirty Rat," painted in 2010. It is kept behind bulletproof glass.
+The front wall has Egyptian designs: lotus flowers, scarab beetles and hieroglyphs (old Egyptian picture writing). They were chosen after the famous tomb of King Tut was found in 1922. The theatre opened on Christmas Day 1926. On the north side, look for a rat wearing 3D glasses. It is a real Banksy, called "Dirty Rat," painted in 2010. It is kept behind bulletproof glass.
 Source: Park City Egyptian Theatre history page; Wikipedia, Egyptian Theatre, Park City; Utah Stories, "Banksy in Park City!" (April 18, 2024).
 The Egyptian Theatre on Main Street. Photo: Egyptian Theatre in Park City.jpg · Egyptian Theatre · CC BY-SA 4.0 · Wikimedia Commons
 

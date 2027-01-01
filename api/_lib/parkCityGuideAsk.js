@@ -42,7 +42,7 @@ export const PARK_CITY_LIFT_RUN_NAMES = [
 // The city guide's town names only Park City uses: enough on their own.
 export const PARK_CITY_TOWN_NAMES = [
   'Banksy on Main', 'No Name Saloon', 'Pendry Park City', 'Umbrella Bar', 'Viking Yurt', "Dolly's Bookstore", 'Riverhorse',
-  'Kimball Junction', 'Main Street Trolley', 'Old Town Transit Center', 'Snowglobe Stroll', 'Ecker Hill',
+  'Kimball Junction', 'Main Street Trolley', 'Old Town Transit Center', 'Ecker Hill',
   'Java Cow', 'Yuki Yama', 'Harvest at the Base', 'Pig Pen Saloon', 'Corner Store Pub', 'Bluebird Après', 'Jupiter Java',
   'Drafts Burger Bar', 'Dos Olas', "Murdock's", 'Edge Steakhouse', 'Eating Establishment', 'Atticus Coffee',
   'Mountain Town Olive Oil', 'Old Town Cellars', 'Alpine Distilling', 'Burns Cowboy Shop', 'Montgomery-Lee', 'Snowed Inn Sleigh',
@@ -211,11 +211,10 @@ const MENTIONS_TOWN_EDITION = /\b(?:winter\s+)?2026[-–/](?:20)?27\b/i;
 const townValueNow = (sentence) =>
   (TOWN_VALUE.test(sentence) || (TOWN_SUBJECT.test(sentence) && STATUS_WORD.test(sentence))) && TOWN_NOW_WORDS.test(sentence) && !POINTS_TO_LIVE.test(sentence);
 
-// The city guide's dates (Dec 18 Legends hours and the Viking Yurt, Apr 4,
-// the Skyway's Nov 19, the Egyptian Theatre's Dec 25) and the holiday-week
-// dates the PDF still prints (Dec 24, 30 and 31, Jan 3-4; out of Mapr's text
-// since 2026-12-31): a date that's already gone by this season said as if
-// it's coming up.
+// The city guide's dates (the Viking Yurt's Dec 18 to Apr 4, the Skyway's
+// Nov 19) and the dated ones taken out on 2026-12-31 (Legends' Dec 18 hours,
+// Dec 24, 25, 30 and 31, Jan 3-4), in case a reply brings one back: a date
+// that's already gone by this season said as if it's coming up.
 // The season runs November 2026 to April 2027, so Nov and Dec are 2026.
 const TOWN_DATE = /\b(?:(Dec)(?:ember)?\.?\s+(18|24|25|30|31)|(Apr)(?:il)?\.?\s+(4)|(Nov)(?:ember)?\.?\s+(19)|(Jan)(?:uary)?\.?\s+3(?:\s*(?:-|–|to)\s*(4)|(?!\d)))(?!\d)(?:(?:st|nd|rd|th)?,?\s+(\d{4}))?/gi;
 const MONTHS = { nov: 10, dec: 11, jan: 0, apr: 3 };

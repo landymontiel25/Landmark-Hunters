@@ -80,7 +80,17 @@ SKI_GONE = ['December 12', 'Dec 12', '8 in.', 'new snow fell', 'L I F T S O P E 
             'Open since', 'Opens Dec', 'OPENS DEC', "today's", 'confirmed open today', '18/43', '62/349', '5 AM', 'Dec 11', 'Nov 25']
 
 CITY_EDITS = [
-    (4, 'This winter it was not on the list', 'This winter it was not on the list of open lifts on opening day (November 25). Check the live lift page before', 'Check the live lift page before', 'sans', False),
+    (1, '8 hidden gems', '8 hidden gems · 5 details most people walk right past · tap "+', '7 hidden gems · 5 details most people walk right past · tap "+', 'sans', False),
+    # Three lines re-set as two, so the paragraph has no early break.
+    (4, 'This winter it was not on the list', 'This winter it was not on the list of open lifts on opening day (November 25). Check the live lift page before', 'Check the live lift page before you plan on it. If it is closed, you cannot ski between the villages.', 'sans', False),
+    (4, 'you plan on it. If it is closed', 'you plan on it. If it is closed, you cannot ski between the villages. Pick one village for the day, or take the free', 'Pick one village for the day, or take the free bus between them.', 'sans', False),
+    (4, 'bus between them.', 'bus between them.', None, None, False),
+    (5, 'Winter schedules started December 6.', 'Winter schedules started December 6. Routes 101 and 10X connect the old town,', 'Winter schedules run all ski season. Routes 101 and 10X connect the old town,', 'sans', False),
+    # A one-season change of hours, not a recurring one: out.
+    (6, 'From December 18,', ' 💡 From December 18,', None, None, False),
+    (6, 'Legends closes at 6 pm', 'Legends closes at 6 pm Sunday-Thursday and 7:30 pm Friday-Saturday.', None, None, False),
+    (14, 'so it turns 100 years old', 'Christmas Day 1926, so it turns 100 years old on December 25, 2026. On the north side, look for a rat wearing', 'Christmas Day 1926. On the north side, look for a rat wearing 3D glasses. It is a real Banksy,', 'sans', False),
+    (14, 'It is kept behind bulletproof glass.', '3D glasses. It is a real Banksy, called "Dirty Rat," painted in 2010. It is kept behind bulletproof glass.', 'called "Dirty Rat," painted in 2010. It is kept behind bulletproof glass.', 'sans', False),
     (5, 'Deer Valley has a torchlight parade', ' Deer Valley has a torchlight parade (skiers carrying', None, None, False),
     (5, 'at sunset on December 30.', 'lights down the slope) at sunset on December 30.', None, None, False),
     (8, 'from December 26 to January 2', 'from December 26 to January 2 - it is the busiest week of the year.', "over Christmas and New Year's - it is the busiest week of the year.", 'sans', False),
@@ -101,7 +111,7 @@ CITY_ROW3_SECOND = [('parties and fireworks - check the resort calendar for', 't
 # Whole areas out, text, links and the art inside: the Snowglobe Stroll gem
 # (page 12) and the calendar's Deer Valley and old New Year's Eve rows (17).
 CITY_AREAS = [(12, pymupdf.Rect(40, 381, 565, 416)), (17, pymupdf.Rect(45, 308.6, 568, 361.2))]
-CITY_GONE = ['December 30', 'December 26', 'opening day (November 25)', 'Snowglobe', '60th', 'Dec 24', 'Dec 25', 'Dec 30', 'Dec 31', 'Jan 3-4', 'Until about Jan', 'turns 100 (opened']
+CITY_GONE = ['8 hidden gems', 'started December 6', 'From December 18', 'turns 100 years old', 'December 30', 'December 26', 'opening day (November 25)', 'Snowglobe', '60th', 'Dec 24', 'Dec 25', 'Dec 30', 'Dec 31', 'Jan 3-4', 'Until about Jan', 'turns 100 (opened']
 
 
 def lines_of(page):
