@@ -55,8 +55,9 @@ export default function CheckInButton({ landmark, user, firebaseEnabled, claimed
   const ready = user && !noLocation && !tooFar;
   // "Check in again" (and its "Checking in…") is solid done green with
   // white words everywhere (owner, 2027-01-01; new-ui-live.css
-  // .checkin-again). Off and saying why, it keeps its own look.
-  const again = alreadyVisited && (ready || busy);
+  // .checkin-again). Off (saying why, or switched off by the host), it
+  // keeps its own look.
+  const again = alreadyVisited && (ready || busy) && !disabled;
   const icon = busy ? 'busy' : ready && !plain ? 'pin' : null;
   const label = busy
     ? 'Checking in…'

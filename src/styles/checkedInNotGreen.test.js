@@ -87,4 +87,33 @@ describe('a checked-in card and photo are never green', () => {
     expect(line.body).toMatch(/color: var\(--nl-done-on\);/);
     expect(line.body).toMatch(/border-radius: 999px;/);
   });
+
+  // The Landmarks tab's "..." menu (owner, 2027-01-01): its outlined
+  // buttons must not win over Check In Again's solid green.
+  it('the "..." menu\'s Check In Again beats the outlined menu buttons', () => {
+    const live = readFileSync(join(SRC, 'styles/new-ui-live.css'), 'utf8');
+    const all = rules(live);
+    const again = all.find((r) => selectors(r.selector).some((s) => /\.lr-actions \.btn\.btn-success\.checkin-again$/.test(s)));
+    expect(again.body).toMatch(/background: var\(--nl-done-fill\);/);
+    expect(again.body).toMatch(/color: var\(--nl-done-on\);/);
+    const mine = specificity(selectors(again.selector).find((s) => /\.lr-actions/.test(s)));
+    const outlined = all
+      .filter((r) => /\.lr-actions/.test(r.selector) && !/checkin-again/.test(r.selector) && /(^|;)\s*(background|color)\s*:/.test(r.body))
+      .flatMap((r) => selectors(r.selector));
+    expect(outlined.length).toBeGreaterThan(0);
+    for (const s of outlined) expect(compare(mine, specificity(s)), s).toBeGreaterThan(0);
+  });
 });
+
+// [ids, classes + attributes + pseudo-classes, elements] for the plain
+// selectors these rules use (no :is() or :where()).
+function specificity(sel) {
+  const ids = (sel.match(/#[\w-]+/g) || []).length;
+  const classes = (sel.match(/\.[\w-]+|\[[^\]]*\]|:(?!:)[\w-]+/g) || []).length;
+  const elements = (sel.replace(/\[[^\]]*\]/g, '').match(/(^|[\s>+~])[a-z][\w-]*/gi) || []).length;
+  return [ids, classes, elements];
+}
+function compare(a, b) {
+  for (let i = 0; i < 3; i += 1) if (a[i] !== b[i]) return a[i] - b[i];
+  return 0;
+}

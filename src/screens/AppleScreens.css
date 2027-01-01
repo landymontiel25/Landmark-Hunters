@@ -433,7 +433,8 @@
 .aps .lm-card .lr-actions .btn-success {
   flex: 1.3 1 0;
 }
-/* Check In Again: outlined, not filled. */
+/* Outlined, not filled. Check In Again (.checkin-again) is solid done
+   green instead, set in new-ui-live.css (owner, 2027-01-01). */
 .aps .lm-card .lr-actions .btn-success,
 .aps .lm-card .lr-actions .btn[disabled] {
   background: transparent;

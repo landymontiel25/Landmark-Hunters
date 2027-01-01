@@ -7779,14 +7779,6 @@ html[data-theme] body .route-step .card.it-stop .it-stop-photo .landmark-thumb-w
   max-height: calc(100dvh - 40px);
   overflow-y: auto;
 }
-.mall-lab-checked-in {
-  margin: 0 0 12px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: rgba(52, 211, 153, 0.12);
-  color: var(--success, #34d399);
-  font-size: 0.85rem;
-}
 .mall-lab-search {
   width: 100%;
   margin: 0 0 10px;

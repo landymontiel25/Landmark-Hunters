@@ -54,7 +54,7 @@ describe.each([
 
 describe('where done green is used', () => {
   it('styles the Checked in pill, its number circle and Check in again', () => {
-    expect(css).toMatch(/\.it-stop-actions \.btn-success \{[^}]*background: var\(--nl-done-fill\);[^}]*color: var\(--nl-done-on\);/);
+    expect(css).toMatch(/\.it-stop-actions \.btn-success\.checkin-again \{[^}]*background: var\(--nl-done-fill\);[^}]*color: var\(--nl-done-on\);/);
     expect(css).toMatch(/\.it-stop \.it-stop-done \{[^}]*background: var\(--nl-done-fill\);[^}]*color: var\(--nl-done-on\);/);
     expect(css).toMatch(/\.lr-meta \.lm-checked-in \{[^}]*background: var\(--nl-done-fill\);[^}]*color: var\(--nl-done-on\);/);
     expect(css).toMatch(/\.btn\.btn-success\.checkin-again,[^{]*\.lr-gold-btn\.checkin-again[^{]*\{[^}]*background: var\(--nl-done-fill\);[^}]*color: var\(--nl-done-on\);/);

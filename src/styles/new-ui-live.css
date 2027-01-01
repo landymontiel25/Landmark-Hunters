@@ -568,6 +568,16 @@ html body[data-apple='landmarks'] .aps-live .lm-card .lr-actions > * {
   color: var(--ap-text);
   font-size: 13px;
 }
+/* The "..." menu's "Check In Again": solid done green, white words, like
+   every other Check in again (owner, 2027-01-01); beats the outlined
+   buttons above. */
+html[data-theme] body[data-apple='landmarks'] .aps-live .lm-card .lr-actions .btn.btn-success.checkin-again {
+  border-color: transparent;
+  background: var(--nl-done-fill);
+  background-image: none;
+  box-shadow: none;
+  color: var(--nl-done-on);
+}
 
 /* "Plan your visit": one gold button floating over the tab bar */
 html body[data-apple='landmarks'] .aps-live .fixed-action-bar {
@@ -1797,7 +1807,7 @@ html[data-theme] body .route-step .card.it-stop .it-stop-actions .btn-primary {
   background: var(--nui-gold, var(--gold));
   color: var(--nui-gold-ink, var(--gold-ink));
 }
-html[data-theme] body .route-step .card.it-stop .it-stop-actions .btn-success {
+html[data-theme] body .route-step .card.it-stop .it-stop-actions .btn-success.checkin-again {
   border-color: transparent;
   background: var(--nl-done-fill);
   color: var(--nl-done-on);
