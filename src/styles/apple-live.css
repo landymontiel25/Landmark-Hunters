@@ -582,9 +582,6 @@ body[data-apple]:not([data-apple='map']) .where-am-i {
   border-radius: 0;
   background: transparent;
 }
-.aps-live .route-step .card.visited {
-  border-bottom-color: var(--ap-green);
-}
 .aps-live .route-step .landmark-thumb,
 .aps-live .route-step .landmark-thumb-wrap,
 .aps-live .route-step .landmark-thumb-fallback,
@@ -844,9 +841,6 @@ body[data-apple='landmarks'] .aps-live .landmark-row.lm-card.visited {
   border: 1px solid var(--ap-line);
   border-radius: 20px;
   background: var(--ap-card);
-}
-body[data-apple='landmarks'] .aps-live .landmark-row.lm-card.visited {
-  border: 2px solid var(--ap-green);
 }
 body[data-apple='landmarks'] .aps-live .lm-card-photo {
   width: 112px;

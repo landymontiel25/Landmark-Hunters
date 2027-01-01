@@ -22,6 +22,13 @@ describe('photoBonusToast', () => {
   it('another check of the same photo still running says so plainly (attack 6, 2026-12-18)', () => {
     expect(photoBonusToast({ awarded: 0, reason: 'in-progress' })).toEqual({ message: "This photo's already being checked. Give it a minute, then try again.", tone: 'info' });
   });
+  it('Mapr AI off: the photo is saved, and it says how to get the bonus, with Settings (2027-01-01)', () => {
+    expect(photoBonusToast({ awarded: 0, reason: 'ai-off' })).toEqual({
+      message: 'Photo saved. Want the photo bonus? Turn on Mapr AI in Settings so it can check your photo.',
+      tone: 'info',
+      settings: true,
+    });
+  });
   it('a check that could not run says nothing at all (it is retried in the background)', () => {
     expect(photoBonusToast({ awarded: 0, reason: 'check-failed' })).toBeNull();
   });  it("a reused photo is never called one that doesn't show the place (owner, 2026-12-31)", () => {

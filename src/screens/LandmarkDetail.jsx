@@ -256,7 +256,9 @@ function LandmarkDetailBody() {
     [staticLandmark, customLandmark, applyEdit]
   );
   const { ratings, myReviews, reload: reloadRatings } = useRatings();
-  const { reload: reloadMyPhotos } = useMyPhotos();
+  // Your own photos across the app (MyPhotosContext): what CheckInReview
+  // reloads once a check-in photo is up, so the hero picks it up here too.
+  const { myPhotos: contextPhotos, reload: reloadMyPhotos } = useMyPhotos();
   const { myUsername, friendUids, reload: reloadFriends } = useFriends();
   const toast = useToast();
   const { confirm, node: confirmNode } = useConfirm();
@@ -283,6 +285,11 @@ function LandmarkDetailBody() {
   const [checkinDateSaving, setCheckinDateSaving] = useState(false);
   const [checkinDateError, setCheckinDateError] = useState('');
   const [myPhotos, setMyPhotos] = useState([]);
+  // Photos you just removed here: hidden from the hero until
+  // MyPhotosContext's reload (which still lists them) catches up.
+  const [goneUrls, setGoneUrls] = useState([]);
+  const myCheckinRef = useRef(myCheckin);
+  myCheckinRef.current = myCheckin;
   // "My Photos" panel -- your own check-in gallery, addable/removable
   // anytime after checking in, independent of the star rating below.
   const [checkinPhotoBusy, setCheckinPhotoBusy] = useState(false);
@@ -440,7 +447,10 @@ function LandmarkDetailBody() {
         ? { stars: r.stars, comment: r.comment || '' }
         : null
     );
-    setMyPhotos(r.photoURLs?.length ? r.photoURLs : r.photoURL ? [r.photoURL] : []);
+    // Check-in photos stay in the lead: before, this replaced the list with
+    // the review's photos alone and a check-in photo vanished from the hero.
+    const reviewPhotos = r.photoURLs?.length ? r.photoURLs : r.photoURL ? [r.photoURL] : [];
+    setMyPhotos([...new Set([...checkinPhotosNewestFirst(myCheckinRef.current), ...reviewPhotos])]);
   }, [firebaseEnabled, user, landmark, regionId]);
 
   useEffect(() => {
@@ -504,6 +514,36 @@ function LandmarkDetailBody() {
       cancelled = true;
     };
   }, [firebaseEnabled, user, landmark, checkedInHere, regionId, checkinTick]);
+
+  // A photo added somewhere else (the check-in popup uploads after the
+  // check-in itself, so the read above ran before it was there) reloads
+  // MyPhotosContext: read this check-in again so "My Photos" has it too.
+  const contextKey = landmark ? (contextPhotos?.[landmark.id] || []).join('\n') : '';
+  const lastContextKey = useRef(contextKey);
+  useEffect(() => {
+    if (contextKey === lastContextKey.current) return undefined;
+    lastContextKey.current = contextKey;
+    if (!firebaseEnabled || !user || !landmark || !checkedInHere) return undefined;
+    // Only once the read above has found this place's check-in doc.
+    if (![landmark.id, ...legacyLandmarkIds(landmark.id, regionId)].includes(checkinDocIdRef.current)) return undefined;
+    let cancelled = false;
+    getMyCheckin(user.uid, checkinDocIdRef.current)
+      .then((c) => {
+        if (cancelled || !c) return;
+        setMyCheckin(c);
+        const checkinPhotos = checkinPhotosNewestFirst(c);
+        if (checkinPhotos.length) {
+          setMyPhotos((prev) => {
+            const fresh = checkinPhotos.filter((u) => !prev.includes(u));
+            return fresh.length ? [...fresh, ...prev] : prev;
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [contextKey, firebaseEnabled, user, landmark, checkedInHere, regionId]);
 
   // Photos saved just to save them, no check-in needed (owner, 2026-12-28).
   useEffect(() => {
@@ -586,7 +626,15 @@ function LandmarkDetailBody() {
   const [offerDismissed, setOfferDismissed] = useState(false);
   const [placeHasNoPhoto, setPlaceHasNoPhoto] = useState(false);
   const noOwnImage = !!landmark && !landmark.images?.length;
-  const sharable = user ? myPhotos.find((u) => isSharablePhotoUrl(u, user.uid)) || null : null;
+  // Every photo of yours here, for the hero: this page's own list (check-in
+  // photos first, then your rating's), then whatever MyPhotosContext has
+  // (filled in as soon as a photo from the check-in popup is up), then
+  // photos saved without a check-in. Each URL once.
+  const heroPhotos = useMemo(() => {
+    const fromContext = landmark ? contextPhotos?.[landmark.id] || [] : [];
+    return [...new Set([...myPhotos, ...fromContext, ...savedPhotos])].filter((u) => u && !goneUrls.includes(u));
+  }, [landmark, contextPhotos, myPhotos, savedPhotos, goneUrls]);
+  const sharable = user ? heroPhotos.find((u) => isSharablePhotoUrl(u, user.uid)) || null : null;
   useEffect(() => {
     if (!firebaseEnabled || !user || !landmark || !noOwnImage || !regionId || !sharable) {
       setPlaceHasNoPhoto(false);
@@ -778,7 +826,9 @@ function LandmarkDetailBody() {
         setCommentRev((n) => n + 1);
         // The review's own photos are gone, but any check-in gallery photos
         // (added independently via "My Photos" below) aren't touched by this.
-        setMyPhotos(checkinPhotosNewestFirst(myCheckin));
+        const kept = checkinPhotosNewestFirst(myCheckin);
+        setMyPhotos(kept);
+        setGoneUrls((g) => [...g, ...before.myPhotos.filter((u) => !kept.includes(u))]);
       },
       commit: async () => {
         // Saving over a review kept under a pre-rename id writes a new doc and
@@ -796,6 +846,7 @@ function LandmarkDetailBody() {
         setSavedRating(before.savedRating);
         setMyVerifiedVisit(before.myVerifiedVisit);
         setMyPhotos(before.myPhotos);
+        setGoneUrls((g) => g.filter((u) => !before.myPhotos.includes(u)));
         setReviewPhotoCount(before.reviewPhotoCount);
         setMyComment(before.myComment);
         setHasMyReview(before.hasMyReview);
@@ -909,6 +960,7 @@ function LandmarkDetailBody() {
         }));
         setMyPhotos((prev) => prev.filter((u) => u !== url));
         setSavedPhotos((prev) => prev.filter((u) => u !== url));
+        setGoneUrls((g) => [...g, url]);
         if (lightboxSrc === url) setLightboxSrc(null);
       },
       commit: async () => {
@@ -924,6 +976,7 @@ function LandmarkDetailBody() {
         setMyCheckin(before.myCheckin);
         setMyPhotos(before.myPhotos);
         setSavedPhotos(before.savedPhotos);
+        setGoneUrls((g) => g.filter((u) => u !== url));
       },
       toast,
       errorMessage: "Couldn't remove that photo, so we put it back.",
@@ -1151,7 +1204,7 @@ function LandmarkDetailBody() {
         </div>
       </div>
 
-      <LandmarkPostcard key={`postcard-${photoRev}`} landmark={landmark} size="lg" swipeable myPhotos={myPhotos} onImageClick={openPhoto} heroName={heroName} />
+      <LandmarkPostcard key={`postcard-${photoRev}`} landmark={landmark} size="lg" swipeable myPhotos={heroPhotos} onImageClick={openPhoto} heroName={heroName} />
 
       {offerUrl && (
         <PhotoOfferCard
