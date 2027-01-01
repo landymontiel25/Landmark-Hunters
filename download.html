@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- The public download page (owner, 2026-12-31, A15), served at
+         /download (vercel.json). Signed out, no app code. The App Store
+         block below is filled in at build time from APP_STORE_URL in
+         src/lib/appLinks.js (vite.config.js): a link once the app is live,
+         "Coming soon" until then. -->
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
+    <meta name="description" content="Landmark Hunters for iPhone: plan trips around real landmarks, check in when you get there, and earn points as you explore." />
+    <title>Get the app · Landmark Hunters</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --text: #0a0a0a;
+        --line: #ebebeb;
+        --gold: #c9971a;
+        --gold-ink: #1a1300;
+        color-scheme: light dark;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #000000;
+          --text: #f5f5f5;
+          --line: #242424;
+          --gold: #d4a42a;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        width: 100%;
+        max-width: 420px;
+        text-align: center;
+      }
+      .dl-logo {
+        width: 88px;
+        height: 88px;
+        border-radius: 20px;
+      }
+      h1 {
+        margin: 20px 0 8px;
+        font-size: 32px;
+        line-height: 1.1875;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      .dl-what {
+        margin: 0 0 28px;
+        font-size: 17px;
+        line-height: 1.412;
+      }
+      .dl-soon {
+        margin: 0 0 16px;
+        font-size: 15px;
+        line-height: 1.467;
+        font-weight: 600;
+      }
+      .dl-store,
+      .dl-web {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 50px;
+        padding: 0 22px;
+        border-radius: 999px;
+        font-size: 15px;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      /* One gold action: the App Store link when there is one, else the web app. */
+      .dl-store,
+      .dl-soon ~ .dl-web {
+        border: 0;
+        background: var(--gold);
+        color: var(--gold-ink);
+      }
+      .dl-web {
+        margin-top: 12px;
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--text);
+      }
+      a:focus-visible {
+        outline: 2px solid var(--text);
+        outline-offset: 2px;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .dl-store,
+        .dl-web {
+          transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+        }
+        .dl-store:active,
+        .dl-web:active {
+          transform: scale(0.96);
+          transition-duration: 90ms;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img class="dl-logo" src="/apple-touch-icon.png" alt="" width="88" height="88" />
+      <h1>Landmark Hunters</h1>
+      <p class="dl-what">Plan trips around real landmarks, check in when you get there, and earn points as you explore.</p>
+      <!--APP_STORE_BLOCK-->
+      <a class="dl-web" href="/">Use the web app now</a>
+    </main>
+  </body>
+</html>
