@@ -16,7 +16,16 @@ the PR that finishes it.
   only when its name says pub, wine, beer, lounge or club, because there it
   usually means a coffee bar). `node scripts/count-category.mjs` prints every
   region's Drinks count after load-time normalization (hand data plus packs).
-- **Counts before -> after:** Park City 0 -> 10, El Escorial 0 -> 21,
+- **Second category (owner-approved rule):** a place that is genuinely both
+  a restaurant and a bar shows under Food and Drinks, only from the evidence
+  list in `src/data/secondCategories.js` (OSM amenity=bar/pub or the
+  place's own recorded source, per place). Park City: No Name Saloon, High
+  West Saloon, Old Town Cellars, Pig Pen Saloon, Alpine Distilling, Umbrella
+  Bar, Après Pendry. Butcher's Chop House, Baan Thai, Sterling Steak &
+  Lounge and Legends stay Food only. `landmarks.test.js` allows a second
+  category only for listed places.
+- **Counts before -> after (any category):** Park City 0 -> 17 (10 OSM bars
+  plus the 7 above), El Escorial 0 -> 21,
   Aranjuez 2 -> 10, Lake Como 0 -> 31, Abacos 0 -> 2; every other region
   unchanged (Miami 74, San Francisco 72, Silicon Valley 20, Philadelphia 233,
   Madrid 12, Milan 8, NYC 7, Paris 7, Villanova 3, Cape Town 1, Frankfurt 1,
@@ -26,12 +35,6 @@ the PR that finishes it.
     no photos (listed in `src/data/photoless.json`). They need the web
     research pass (`scripts/osm-import/research/README.md`) and a Commons
     photo search.
-  - Park City's bars that are also restaurants (No Name Saloon, High West
-    Saloon, Old Town Cellars, Alpine Distilling, Pig Pen Saloon, Umbrella
-    Bar, Après Pendry; OSM tags most of them bar or pub) stay in Food only:
-    the app's filters match any category, but the catalog rule is one
-    category per landmark (`landmarks.test.js`). Owner decision: allow a
-    second category, or move true bars to Drinks.
   - Still thin, not fixed here: Cape Town 1, Frankfurt 1, Switzerland 1
     (Hallenstadion, an arena), Villanova 3. Cape Town, Frankfurt and
     Switzerland have hundreds of OSM bars, so they need a curated pick with

@@ -1,14 +1,34 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { PLACE_PACKS } from './placePacks.manifest.js';
 import { describe, expect, it } from 'vitest';
+import { SECOND_CATEGORIES } from './secondCategories.js';
 import { ALL_LANDMARKS, INTERESTS, REGIONS, sortInterests, canonicalLandmarkId, legacyLandmarkIds, getRegion, getLandmark } from './regions';
 
 const KNOWN = new Set(INTERESTS.map((i) => i.id));
 
 describe('landmark catalog', () => {
-  it('gives every landmark exactly one known category', () => {
-    const bad = ALL_LANDMARKS.filter((l) => !Array.isArray(l.categories) || l.categories.length !== 1 || !KNOWN.has(l.categories[0]));
+  // One category each, except a place on the evidence-backed list in
+  // secondCategories.js, which has exactly that second one (2026-12-31).
+  it('gives every landmark exactly one known category, or the listed second one', () => {
+    const ok = (l) => {
+      if (!Array.isArray(l.categories) || !l.categories.every((c) => KNOWN.has(c))) return false;
+      const second = SECOND_CATEGORIES[`${l.regionId}/${l.id}`];
+      return second ? l.categories.length === 2 && l.categories[1] === second.category && l.categories[0] !== second.category : l.categories.length === 1;
+    };
+    const bad = ALL_LANDMARKS.filter((l) => !ok(l));
     expect(bad.map((l) => `${l.regionId}/${l.id}: ${JSON.stringify(l.categories)}`)).toEqual([]);
+  });
+
+  it('lists a second category only with evidence, for a landmark that exists', () => {
+    for (const [key, { category, evidence }] of Object.entries(SECOND_CATEGORIES)) {
+      expect(KNOWN.has(category)).toBe(true);
+      expect(evidence).toMatch(/^https:\/\//);
+      const l = ALL_LANDMARKS.find((x) => `${x.regionId}/${x.id}` === key);
+      expect(l, key).toBeTruthy();
+      // An OpenStreetMap element, or a source the landmark itself cites.
+      const osm = /^https:\/\/www\.openstreetmap\.org\/(node|way|relation)\/\d+$/.test(evidence);
+      expect([key, osm || Object.values(l.factSources || {}).includes(evidence)]).toEqual([key, true]);
+    }
   });
 
   it('keeps Nightlife to bars, clubs, live music and shows (Entertainment folded in)', () => {

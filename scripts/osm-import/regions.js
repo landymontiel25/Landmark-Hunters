@@ -149,7 +149,8 @@ export const kbAreaOf = (lat) => (lat >= 25.728 ? 'Virginia Key' : 'Key Biscayne
 // Junction, Canyons Village and Jeremy Ranch, less its southwest corner
 // (Brighton and Solitude, over the ridge in Big Cottonwood Canyon). Pulled
 // for Drinks only (2026-12-31): the hand-written catalog files its bars
-// under Food, so the Drinks chip was empty. Only build-packs.mjs local-life
+// under Food (some now also under Drinks, src/data/secondCategories.js), so
+// the Drinks chip was empty. Only build-packs.mjs local-life
 // runs for it.
 export const PARK_CITY_SHAPE = [
   [40.78, -111.62],

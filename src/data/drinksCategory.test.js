@@ -6,6 +6,9 @@
 import { describe, expect, it } from 'vitest';
 import { countCategory, loadCatalogWithPacks } from '../../scripts/count-category.mjs';
 import { isDrinksPlace } from '../../scripts/osm-import/regions.js';
+import { SECOND_CATEGORIES } from './secondCategories.js';
+import { ALL_LANDMARKS } from './regions.js';
+import { passesMapCategories } from '../components/MapCategoryBar.jsx';
 
 const DRINKS_TOPICS = new Set(['bar', 'pub', 'beer garden', 'nightclub']);
 const DRINKS_ONLY_REGIONS = ['park-city', 'el-escorial', 'aranjuez', 'lake-como', 'abacos'];
@@ -60,10 +63,31 @@ describe('Drinks in the shipped catalog', async () => {
     }
   });
 
-  it('keeps Park City restaurants out of Drinks', () => {
+  it('keeps Park City restaurants out of Drinks, except the bars on the evidence list (secondCategories.js)', () => {
     const food = regions.find((r) => r.id === 'park-city').landmarks.filter((l) => l.source !== 'osm' && l.categories.includes('food'));
     expect(food.length).toBeGreaterThan(0);
-    for (const l of food) expect([l.id, l.categories.includes('local-life')]).toEqual([l.id, false]);
+    const both = food.filter((l) => l.categories.includes('local-life')).map((l) => l.id);
+    expect(both.sort()).toEqual(
+      Object.keys(SECOND_CATEGORIES)
+        .filter((k) => k.startsWith('park-city/'))
+        .map((k) => k.slice('park-city/'.length))
+        .sort()
+    );
+    // Restaurants with a bar inside stay Food only.
+    for (const id of ['butchers-chop-house', 'baan-thai-park-city', 'sterling-steak-and-lounge', 'legends-bar-and-grill-park-city'])
+      expect([id, food.find((l) => l.id === id).categories]).toEqual([id, ['food']]);
+  });
+
+  it('shows a two-category place under either chip on the Map (and in its clusters), once', () => {
+    const saloon = regions.find((r) => r.id === 'park-city').landmarks.find((l) => l.id === 'no-name-saloon');
+    expect(saloon.categories).toEqual(['food', 'local-life']);
+    expect(passesMapCategories(['local-life'], saloon)).toBe(true);
+    expect(passesMapCategories(['food'], saloon)).toBe(true);
+    expect(passesMapCategories(['food', 'local-life'], saloon)).toBe(true);
+    expect(passesMapCategories(['sports'], saloon)).toBe(false);
+    expect(passesMapCategories('all', saloon)).toBe(true);
+    // One catalog entry, so one pin: the Map plots ALL_LANDMARKS once each.
+    expect(ALL_LANDMARKS.filter((l) => l.regionId === 'park-city' && l.id === 'no-name-saloon')).toHaveLength(1);
   });
 
   it('puts no restaurant-only place in Drinks: every imported Drinks place is a bar, pub, beer garden or nightclub', () => {
