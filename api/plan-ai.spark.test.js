@@ -40,6 +40,7 @@ vi.mock('@anthropic-ai/sdk', () => ({
 }));
 
 const { default: handler } = await import('./plan-ai.js');
+const { resetSparkSearchCapForTests } = await import('./_lib/maprSpark.js');
 
 async function ask(messages, extra = {}) {
   let status;
@@ -63,6 +64,7 @@ describe('Mapr Muse Spark provider', () => {
     requests.length = 0;
     recorded.errors.length = 0;
     recorded.successes = 0;
+    resetSparkSearchCapForTests();
     logged = [];
     for (const level of ['info', 'warn', 'error', 'log']) {
       vi.spyOn(console, level).mockImplementation((...args) => {
@@ -76,7 +78,7 @@ describe('Mapr Muse Spark provider', () => {
     vi.restoreAllMocks();
   });
 
-  it('sends Meta a web_search tool with no name and no thinking disabled', async () => {
+  it('sends Meta a web_search tool with no name, capped at 3 uses, and no thinking disabled', async () => {
     replies = [say('Try the nachos at No Name Saloon.')];
     const { status, json } = await ask([{ role: 'user', content: Q }]);
     expect(status).toBe(200);
@@ -84,7 +86,7 @@ describe('Mapr Muse Spark provider', () => {
     expect(requests).toHaveLength(1);
     expect(requests[0].baseURL).toBe('https://api.meta.ai');
     expect(requests[0].req.model).toBe('muse-spark-1.3');
-    expect(requests[0].req.tools[0]).toEqual({ type: 'web_search' });
+    expect(requests[0].req.tools[0]).toEqual({ type: 'web_search', max_uses: 3 });
     expect(requests[0].req.thinking).toBeUndefined();
     expect(requests[0].req.max_tokens).toBeGreaterThan(1600);
     expect(logs(/^mapr provider=/)).toEqual(['mapr provider=spark model=muse-spark-1.3 raw=spark keyPresent=true']);
@@ -108,7 +110,7 @@ describe('Mapr Muse Spark provider', () => {
   it('falls back to Claude in the same reply when Spark fails', async () => {
     // Meta echoing the key back in its error must not reach a log line.
     const err = new Error(`invalid request for key ${SECRET} (Authorization: Bearer ${SECRET})`);
-    err.status = 400;
+    err.status = 401;
     replies = [err, say('For quesadillas near Main Street, try these spots.')];
     const { status, json } = await ask([{ role: 'user', content: Q }]);
     expect(status).toBe(200);
@@ -118,17 +120,47 @@ describe('Mapr Muse Spark provider', () => {
     expect(requests[1].baseURL).toBe('anthropic');
     expect(requests[1].req.model).toBe('claude-sonnet-5');
     expect(requests[1].req.tools[0]).toEqual({ type: 'web_search_20250305', name: 'web_search', max_uses: 3 });
-    expect(logs(/^mapr provider=/)).toEqual(['mapr provider=spark model=muse-spark-1.3 raw=spark keyPresent=true', 'mapr provider=claude reason=spark-fallback status=400']);
+    expect(logs(/^mapr provider=/)).toEqual(['mapr provider=spark model=muse-spark-1.3 raw=spark keyPresent=true', 'mapr provider=claude reason=spark-fallback status=401']);
     expect(logs(/spark failed/)[0]).toMatch(/\[redacted\]/);
-    expect(recorded.errors).toEqual([{ status: 400, model: 'muse-spark-1.3' }]);
+    expect(recorded.errors).toEqual([{ status: 401, model: 'muse-spark-1.3' }]);
     expect(recorded.successes).toBe(0);
     expect(logged.some((l) => l.includes(SECRET))).toBe(false);
+  });
+
+  // Nothing in the repo proves Meta takes max_uses (api/_lib/maprSpark.js):
+  // a 400 on a capped request is tried once more without the cap, and this
+  // instance stops sending it once that works.
+  it('retries a 400 once without the search cap, then stops sending it', async () => {
+    const err = new Error('unknown field max_uses');
+    err.status = 400;
+    replies = [err, say('Try the nachos at No Name Saloon.'), say('Still the nachos.')];
+    const first = await ask([{ role: 'user', content: Q }]);
+    expect(first.status).toBe(200);
+    expect(first.json.reply).toMatch(/nachos/);
+    expect(requests.map((r) => [r.baseURL, r.req.tools[0]])).toEqual([
+      ['https://api.meta.ai', { type: 'web_search', max_uses: 3 }],
+      ['https://api.meta.ai', { type: 'web_search' }],
+    ]);
+    expect(logs(/spark-fallback/)).toEqual([]);
+    await ask([{ role: 'user', content: Q }]);
+    expect(requests[2].req.tools[0]).toEqual({ type: 'web_search' });
+  });
+
+  it('falls back to Claude when the uncapped retry fails too', async () => {
+    const err = new Error('bad request');
+    err.status = 400;
+    replies = [err, err, say('For quesadillas near Main Street, try these spots.')];
+    const { status, json } = await ask([{ role: 'user', content: Q }]);
+    expect(status).toBe(200);
+    expect(json.reply).toMatch(/quesadillas/);
+    expect(requests.map((r) => r.baseURL)).toEqual(['https://api.meta.ai', 'https://api.meta.ai', 'anthropic']);
+    expect(logs(/^mapr provider=claude reason=spark-fallback status=400$/)).toHaveLength(1);
   });
 
   it('forces a lookup on Spark with tool_choice any and only that tool', async () => {
     replies = [say('Searched live conditions for you.')];
     await ask([{ role: 'user', content: 'what are the snow conditions and which lifts are open now in Park City?' }]);
     expect(requests[0].req.tool_choice).toEqual({ type: 'any' });
-    expect(requests[0].req.tools).toEqual([{ type: 'web_search' }]);
+    expect(requests[0].req.tools).toEqual([{ type: 'web_search', max_uses: 3 }]);
   });
 });

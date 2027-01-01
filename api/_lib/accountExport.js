@@ -71,21 +71,39 @@ async function getAllChunked(db, refs) {
   return (await mapLimit(chunks, READ_LIMIT, (c) => db.getAll(...c))).flat();
 }
 
-// users/{uid} and each of its subcollections, one query per subcollection
-// (place_scores can run to thousands of docs). The app's subcollections
-// under a profile are all one level deep (firestore.rules matches nothing
-// deeper), so docs inside them aren't searched for more.
-async function profileTree(ref) {
-  const [snap, cols] = await Promise.all([ref.get(), ref.listCollections()]);
-  const node = { _id: ref.id, ...(snap.exists ? plain(snap.data()) : {}) };
-  if (cols.length) {
-    node._subcollections = {};
-    const lists = await mapLimit(cols, READ_LIMIT, async (col) => (await col.get()).docs.map((d) => row(d)));
-    cols.forEach((col, i) => {
-      node._subcollections[col.id] = lists[i];
+// users/{uid} and every subcollection under it, at every depth (private,
+// favorites, taste_history, private_places and their visits, and any
+// added later), so a new one is never left out. A doc that exists only
+// to hold a subcollection is listed too. FLAT_SUBCOLLECTIONS grow without
+// bound (a place score per place, a doc per day, a taste score per
+// answer, a report per report), so they're read in one query each and not
+// searched deeper: firestore.rules matches nothing under them
+// (ownedData.test.js checks).
+export const FLAT_SUBCOLLECTIONS = new Set(['place_scores', 'open_days', 'taste_history', 'my_reports']);
+
+async function subcollections(fs, ref) {
+  const cols = await ref.listCollections();
+  if (!cols.length) return null;
+  const lists = await mapLimit(cols, READ_LIMIT, async (col) => {
+    if (FLAT_SUBCOLLECTIONS.has(col.id)) return (await col.get()).docs.map((d) => row(d));
+    const refs = await col.listDocuments();
+    const snaps = await getAllChunked(fs, refs);
+    const rows = await mapLimit(refs, READ_LIMIT, async (r, i) => {
+      const below = await subcollections(fs, r);
+      if (!snaps[i]?.exists && !below) return null;
+      return { _id: r.id, ...(snaps[i]?.exists ? plain(snaps[i].data()) : {}), ...(below ? { _subcollections: below } : {}) };
     });
-  }
-  return node;
+    return rows.filter(Boolean);
+  });
+  const out = {};
+  cols.forEach((col, i) => {
+    out[col.id] = lists[i];
+  });
+  return out;
+}
+async function profileTree(fs, ref) {
+  const [snap, below] = await Promise.all([ref.get(), subcollections(fs, ref)]);
+  return { _id: ref.id, ...(snap.exists ? plain(snap.data()) : {}), ...(below ? { _subcollections: below } : {}) };
 }
 
 // Other people, as a uid and their public username (users/{uid} is
@@ -118,9 +136,9 @@ export async function buildAccountExport(db, uid, { now = new Date() } = {}) {
   };
 
   const userRef = db.collection('users').doc(uid);
-  const [profile, checkins, reviews, myReplies, trips, ownChats, seenChats, projects, streaks, streakPayouts, customLandmarks, tips, tipMarks, following, followers] =
+  const [profile, checkins, reviews, myReplies, trips, ownChats, seenChats, projects, streaks, streakPayouts, customLandmarks, tips, tipMarks, following, followers, landmarkPhotos] =
     await Promise.all([
-      profileTree(userRef),
+      profileTree(db, userRef),
       docsWhere(db, 'checkins', 'userId', '==', uid),
       docsWhere(db, 'reviews', 'userId', '==', uid),
       // Needs the replies.uid collection-group index (firestore.indexes.json).
@@ -146,6 +164,7 @@ export async function buildAccountExport(db, uid, { now = new Date() } = {}) {
       docsWhere(db, 'tip_reactions', 'uid', '==', uid),
       docsWhere(db, 'follows', 'followerUid', '==', uid),
       docsWhere(db, 'follows', 'followeeUid', '==', uid),
+      docsWhere(db, 'user_landmark_photos', 'userId', '==', uid),
     ]);
   out.profile = profile;
 
@@ -273,6 +292,19 @@ export async function buildAccountExport(db, uid, { now = new Date() } = {}) {
   }));
   out.tips = tips.map((d) => row(d));
   out.tip_reactions = tipMarks.map((d) => row(d));
+  // A place page's own photo gallery (user_landmark_photos).
+  out.landmark_photos = landmarkPhotos.map((d) => row(d));
+  // Every photo of yours the file mentions, in one list: where it is, and
+  // its link (the photo itself stays in the app's storage).
+  const urls = (x) => [...(Array.isArray(x?.photoURLs) ? x.photoURLs : []), ...(typeof x?.photoURL === 'string' ? [x.photoURL] : [])];
+  out.photos = [
+    ...(typeof profile.photoURL === 'string' ? [{ from: 'profile', id: uid, url: profile.photoURL }] : []),
+    ...checkins.flatMap((d) => urls(d.data()).map((url) => ({ from: 'checkin', id: d.id, url }))),
+    ...reviews.flatMap((d) => urls(d.data()).map((url) => ({ from: 'rating', id: d.id, url }))),
+    ...landmarkPhotos.flatMap((d) => urls(d.data()).map((url) => ({ from: 'landmark_photos', id: d.id, url }))),
+    ...customLandmarks.flatMap((d) => (Array.isArray(d.data().images) ? d.data().images : []).map((url) => ({ from: 'custom_landmark', id: d.id, url }))),
+    ...tips.flatMap((d) => (typeof d.data().photoURL === 'string' ? [{ from: 'tip', id: d.id, url: d.data().photoURL }] : [])),
+  ].filter((p) => typeof p.url === 'string' && p.url);
 
   // People: follows, friends, requests and blocks are uid and username only.
   out.follows = {
