@@ -39,6 +39,27 @@ export async function claimPhotoBonus(landmarkId, { retry = false } = {}) {
   }
 }
 
+// With Mapr AI off the photo is saved and no bonus is asked for. Said once
+// per check-in (AI_OFF_TOLD_MS per place), however many paths ask: the
+// check-in popup, the landmark page and the outbox, once per queued photo,
+// used to each say it and the banner stacked (2027-01-01).
+export const AI_OFF_PHOTO_MESSAGE = 'Photo saved. Want the photo bonus? Turn on Mapr AI in Settings so it can check your photo.';
+export const AI_OFF_TOLD_MS = 10 * 60 * 1000;
+const aiOffTold = new Map();
+// True the first time in the window for this place (and marks it told).
+export function tellAiOffOnce(landmarkId, now = Date.now()) {
+  const at = aiOffTold.get(landmarkId);
+  if (at != null && now - at < AI_OFF_TOLD_MS) return false;
+  aiOffTold.set(landmarkId, now);
+  return true;
+}
+export function _resetAiOffTold() {
+  aiOffTold.clear();
+}
+const openSettings = () => {
+  window.location.hash = '/settings';
+};
+
 const sentence = (t) => {
   const s = String(t || '').trim();
   return s ? (/[.!?]$/.test(s) ? s : `${s}.`) : '';
@@ -56,7 +77,7 @@ export function photoBonusToast({ awarded, reason, expected, why }) {
   }
   if (reason === 'check-limit') return { message: "That's all the photo checks for today. Add your photo again tomorrow for the bonus.", tone: 'info' };
   if (reason === 'check-failed') return null;
-  if (reason === 'ai-off') return { message: 'Photo saved. The photo bonus needs Mapr AI to check the photo; turn it on in Settings to earn it.', tone: 'info' };
+  if (reason === 'ai-off') return { message: AI_OFF_PHOTO_MESSAGE, tone: 'info', settings: true };
   if (reason === 'no-checkin') return { message: 'Check in here first to earn the photo bonus.', tone: 'info' };
   if (reason === 'unverified') return { message: UNVERIFIED_POINTS_MESSAGE, tone: 'info', verify: true };
   if (reason === 'daily-limit') return { message: "That's today's 5 photo bonuses. Photos tomorrow can earn more.", tone: 'info' };
@@ -104,10 +125,13 @@ export function claimPhotoBonusAndTell(landmarkId, toast, { retry = false, uid =
       await queuePhotoBonus({ uid, landmarkId, landmark }).catch(() => null);
       return res;
     }
+    if (res.reason === 'ai-off' && !tellAiOffOnce(landmarkId)) return res;
     const t = photoBonusToast(res);
     if (t) {
       toast.show(t.message, {
         tone: t.tone,
+        // "Settings" opens the page with the Mapr AI switch.
+        ...(t.settings ? { actionLabel: 'Settings', onAction: openSettings, durationMs: 10000, key: 'photo-bonus-ai-off' } : {}),
         ...(t.retake && onRetake ? { actionLabel: 'Retake', onAction: onRetake, durationMs: 12000 } : {}),
         // "Send verification email" right on the toast (D6).
         ...(t.verify ? verifyEmailToastAction(toast) : {}),

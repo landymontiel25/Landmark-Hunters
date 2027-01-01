@@ -3,6 +3,34 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Check-in photo on the landmark page; Mapr AI off banner once (2027-01-01, NOT verified on a phone)
+
+- **What:** checking in with a photo at Saddleback Express (no stored image,
+  Google's photo on the denylist) left the landmark page on "No photo yet",
+  and the Mapr AI off photo-bonus banner stacked three times.
+  `LandmarkDetail.jsx` read the check-in doc when the check-in was committed,
+  before CheckInReview uploaded its photo, and never again; its hero used its
+  own list only (and loadMyReview replaced that list with the rating's
+  photos). Now the hero merges that list with MyPhotosContext (which
+  CheckInReview reloads once its upload lands) and photos saved without a
+  check-in, each URL once, and a MyPhotosContext change re-reads the
+  check-in doc so "My Photos" has it too. Cards and thumbnails (Landmarks
+  list, map, itinerary StopCard, Mapr) already read MyPhotosContext.
+- **Banner:** `ToastContext` never stacks a toast already showing (same
+  message, or the same `key`). The ai-off photo bonus message is said once
+  per place per 10 minutes (`tellAiOffOnce` in `src/lib/photoBonus.js`)
+  across the check-in popup, the landmark page and the outbox, with a
+  Settings button. New words: "Photo saved. Want the photo bonus? Turn on
+  Mapr AI in Settings so it can check your photo."
+- **Reused photos:** checked, nothing to change: since 2026-12-31 a
+  duplicate never blocks a photo save or a GPS-verified check-in
+  (`api/_lib/photoGuard.js` verifiedVisit, `api/offline-checkin.js`); only
+  a photo that is itself the proof (offline, too far for GPS; a mission)
+  still wants a new one.
+- **Left to do:** check on an iPhone, light and dark: check in at a
+  no-photo place with a photo and Mapr AI off, see the photo on the page and
+  one banner; tap Settings.
+
 ## UGC moderation: filter, reports queue, block both ways (2026-12-31, NOT verified live or on a phone)
 
 - **What:** `docs/moderation.md`. One word filter (`src/lib/textFilter.js`)

@@ -5,22 +5,35 @@ import { OUTBOX_NOTICE_EVENT } from './outbox';
 // Small, bottom-of-screen messages for things that happened off-screen --
 // mostly "that didn't save, we put it back" after an optimistic update had
 // to be undone. Optional action button (e.g. Retry).
+// A toast already showing is never stacked again: the same message, or the
+// same `key` (different words for the same thing), returns the one on
+// screen. Once it's gone, it can show again.
 const ToastContext = createContext(null);
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
   const idRef = useRef(0);
+  // What's on screen right now, kept in step with `toasts` so two shows in
+  // the same tick still see each other.
+  const listRef = useRef([]);
+  const commit = useCallback((next) => {
+    listRef.current = next;
+    setToasts(next);
+  }, []);
 
-  const dismiss = useCallback((id) => setToasts((all) => all.filter((t) => t.id !== id)), []);
+  const dismiss = useCallback((id) => commit(listRef.current.filter((t) => t.id !== id)), [commit]);
 
   const show = useCallback(
-    (message, { actionLabel, onAction, tone = 'error', durationMs = 6000 } = {}) => {
+    (message, { actionLabel, onAction, tone = 'error', durationMs = 6000, key } = {}) => {
+      const k = key ?? message;
+      const showing = listRef.current.find((t) => t.key === k);
+      if (showing) return showing.id;
       const id = ++idRef.current;
-      setToasts((all) => [...all.slice(-2), { id, message, actionLabel, onAction, tone }]);
+      commit([...listRef.current.slice(-2), { id, key: k, message, actionLabel, onAction, tone }]);
       if (durationMs) setTimeout(() => dismiss(id), durationMs);
       return id;
     },
-    [dismiss]
+    [commit, dismiss]
   );
 
   // Writes made offline are queued by Firestore: say so when they are, and say
