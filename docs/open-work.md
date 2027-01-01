@@ -44,6 +44,53 @@ the PR that finishes it.
 - **Left to do:** light/dark screenshots on an iPhone; the Itinerary's map
   still shows the dot only while navigating. On the plain Map (no trip
   numbers) the dot stays in the marker pane with its "You are here" card.
+## Drinks renamed Nightlife; restaurant-bars join it (2027-01-01, NOT verified on a phone)
+
+- **What:** the `local-life` chip reads Nightlife on the Landmarks and Map
+  tabs (`src/data/categoryLabels.js`; the id stays, nothing migrates).
+  Nightlife is bars, pubs, beer gardens, clubs and party places; Food stays
+  separate. `APP_HELP` says so.
+- **Why it looked empty (checked, 2027-01-01):** the filter path is sound.
+  `passesMapCategories` and the Landmarks list match on any category, every
+  `public/places/*/local-life.*.json` pack is in the manifest, and both
+  screens re-filter when packs load (`usePlacePacksVersion`). No bar, pub
+  or nightclub is moved out by `nightlifeSort.js` (only North Bowl, a bar
+  with bowling lanes, goes to Attractions). The real gaps: the Drinks label
+  didn't say Nightlife, thin data in Cape Town 1, Frankfurt 1, Switzerland
+  1, Villanova 3, and imported restaurants that are also bars filed Food
+  only, because the evidence list (`secondCategories.js`) only reached
+  hand-written Park City places.
+- **Fix:** `registerPlaces` now applies the evidence list to imported
+  places too, and five Miami imports whose own recorded source calls them a
+  bar were added (Mary Mary Bar and SwitchPoint Station Bar, Sipsip Rum Bar,
+  Wynwood Smoke and Lounge, Semilla Eatery & Bar, Española Cigar Bar &
+  Lounge). Miami Nightlife (any category) 74 -> 79; every other region
+  unchanged.
+- **Left to do:** Cape Town, Frankfurt, Switzerland and Villanova still
+  need a curated, researched bar pick (no new data invented here). Other
+  restaurant-bars whose sources don't call them a bar outright stay Food
+  (Soul Tavern, Drafts Burger Bar, El Pub) unless the owner widens the rule.
+- **Checked live (2027-01-01, emulator build):** Nightlife is populated in
+  Park City (about 14 map pins, 17 list cards) and Miami (about 35 pins, 79
+  cards).
+- **Left to check on a phone:** that the place packs load on the native app
+  (Nightlife in Park City, El Escorial, Lake Como and the Abacos depends on
+  them), the Map sheet's "A night out" mood, and the Nightlife chip in light
+  and dark mode.
+## Top bar: check-ins count and profile picture (2027-01-01, NOT verified on a phone)
+
+- **What:** `src/components/Header.jsx`. The top bar runs logo, streak,
+  points, check-ins (📍, `BadgesContext` `stats.checkins`, a dash until
+  it loads, not a button), then the profile picture at the top right
+  (`UserAvatar` with `fallback="person"`: your `avatarURL`, or a gray
+  person; no @username, no caret). It opens the same account menu.
+  At 400 pt and narrower the header tightens (`new-ui-live.css`, after
+  section 10) and 1,000+ shows as "1.2k" (`headerCount`, rounded down).
+  Checked in the sim build at 320, 375 and 390 in light and dark with
+  9,999 points and check-ins and a 3-digit streak: all five fit (5 px
+  spare at 320), and `probe.mjs overflow-sweep` passes.
+- **Left to do:** check it on a real iPhone (SE and a 390) in light and
+  dark mode.
 ## Checked-in places: pictures never green, white-on-green "Checked in" pill (2027-01-01, NOT verified on a phone)
 
 - **What (B13):** a checked-in place's photo and card are never green
@@ -118,21 +165,22 @@ the PR that finishes it.
   not filtered. If `api/_lib/alert.js` lands from pl/ci-hardening, keep one
   copy (this one is call-compatible: `sendAlert({ route, kind, text })`).
 
-## Drinks is bars and clubs; empty cities filled from OpenStreetMap (2026-12-31, NOT verified on a phone)
+## Nightlife (then called Drinks) is bars and clubs; empty cities filled from OpenStreetMap (2026-12-31)
 
-- **What:** Drinks (category id `local-life`) stays separate from Food and
-  means bars, pubs, beer gardens and nightclubs. Park City's Drinks was empty
+- **What:** Nightlife (category id `local-life`; its chip read Drinks until
+  2027-01-01, see "Drinks renamed Nightlife" above) stays separate from Food
+  and means bars, pubs, beer gardens and nightclubs. Park City's was empty
   (its hand-written bars sit in the owner's Eating group, so Food), as were
-  El Escorial, Lake Como and the Abacos. A Drinks-only OpenStreetMap import
+  El Escorial, Lake Como and the Abacos. A bars-only OpenStreetMap import
   (`scripts/osm-import/regions.js` `parkcity`, `elescorial`, `aranjuez`,
   `lakecomo`, `abacos`; `isDrinksPlace`) now packs their bars into
   `public/places/<region>/local-life.*.json`. No restaurant, café, coffee bar
   or shop comes along (by OSM tag and name; Lake Como keeps a plain "Bar"
   only when its name says pub, wine, beer, lounge or club, because there it
   usually means a coffee bar). `node scripts/count-category.mjs` prints every
-  region's Drinks count after load-time normalization (hand data plus packs).
+  region's Nightlife count after load-time normalization (hand data plus packs).
 - **Second category (owner-approved rule):** a place that is genuinely both
-  a restaurant and a bar shows under Food and Drinks, only from the evidence
+  a restaurant and a bar shows under Food and Nightlife, only from the evidence
   list in `src/data/secondCategories.js` (OSM amenity=bar/pub or the
   place's own recorded source, per place). Park City: No Name Saloon, High
   West Saloon, Old Town Cellars, Pig Pen Saloon, Alpine Distilling, Umbrella
@@ -142,21 +190,18 @@ the PR that finishes it.
 - **Counts before -> after (any category):** Park City 0 -> 17 (10 OSM bars
   plus the 7 above), El Escorial 0 -> 21,
   Aranjuez 2 -> 10, Lake Como 0 -> 31, Abacos 0 -> 2; every other region
-  unchanged (Miami 74, San Francisco 72, Silicon Valley 20, Philadelphia 233,
-  Madrid 12, Milan 8, NYC 7, Paris 7, Villanova 3, Cape Town 1, Frankfurt 1,
-  Switzerland 1, F1 circuits 0).
+  unchanged then. Current counts are in the entry above (run
+  `node scripts/count-category.mjs`).
 - **Left to do:**
   - The new pack places have few or no facts (only what OSM tags say) and
     no photos (listed in `src/data/photoless.json`). They need the web
     research pass (`scripts/osm-import/research/README.md`) and a Commons
     photo search.
-  - Still thin, not fixed here: Cape Town 1, Frankfurt 1, Switzerland 1
-    (Hallenstadion, an arena), Villanova 3. Cape Town, Frankfurt and
-    Switzerland have hundreds of OSM bars, so they need a curated pick with
-    researched facts, not a raw pull. Some hand-written Drinks places are
-    venues rather than bars (Accor Arena, Beacon Theatre, Hallenstadion,
-    Navigli District).
-  - Check the Drinks chip in Park City on an iPhone, light and dark mode.
+  - Thin cities and the phone check: see "Drinks renamed Nightlife" above.
+    Cape Town, Frankfurt and Switzerland have hundreds of OSM bars, so they
+    need a curated pick with researched facts, not a raw pull. Some
+    hand-written Nightlife places are venues rather than bars (Accor Arena,
+    Beacon Theatre, Hallenstadion, Navigli District).
 ## Mapr AI permission, privacy labels, Legal additions (2026-12-31, NOT verified on a phone)
 
 - **What:** before anything of a person's goes to an AI provider, the Mapr
