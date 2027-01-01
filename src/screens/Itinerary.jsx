@@ -880,6 +880,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
       ownerUid: user.uid,
       title: itineraryName(region.id),
       regionId: region.id,
+      // A stop marked private stays out (sharedItinerary.js publicStops).
       stops: displayRoute.map((s) => ({ id: s.id, name: s.name, external: !!s.external, private: !!s.private })),
       start: trip.startsByRegion?.[region.id] || null,
       // A start at your home or where you are now is left out (isPrivateStart).

@@ -136,3 +136,13 @@ html[data-theme='dark'] .map-search-panel .recent-searches {
     transition: none;
   }
 }
+
+/* Recently viewed places (RecentlyViewed.jsx): the same list, the city
+   after the name in the meta size. */
+.recently-viewed-city {
+  font-size: 13px;
+  line-height: 1.385;
+}
+.recent-searches + .recently-viewed {
+  margin-top: 8px;
+}
