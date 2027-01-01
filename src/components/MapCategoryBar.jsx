@@ -168,12 +168,41 @@ export const MAP_CATEGORIES_DEFAULT = 'all';
 // 2026-12-30): says the other choices are there.
 export const ALL_HINT = 'Showing all categories. Tap one to see only that kind.';
 
-export default function MapCategoryBar({ value, onChange, className = '', urgent = null, nudge = 0 }) {
+// My Itinerary (owner, 2026-12-31): the chip right after Select All. On,
+// the map shows only the stops of your itinerary for the city you're in,
+// numbered in the same visit order as the Itinerary screen
+// (lib/useItineraryOrder.js). It's exclusive: it's a list of places, not
+// a kind of place, so it never mixes with categories. Turning it on turns
+// Select All and every category off; tapping a category from it narrows
+// to just that category, the same as from Select All.
+export const MY_ITINERARY = 'itinerary';
+export const ITIN_HINT = 'Showing your itinerary, numbered in visit order.';
+export const itineraryChipLabel = (n) => `My Itinerary, ${n} ${n === 1 ? 'stop' : 'stops'}`;
+
+// The My Itinerary chip's glyph: a route between two stops, and a check
+// while it's on, so being on never rests on color alone.
+const ROUTE_GLYPH = (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="6" cy="18" r="2.5" />
+    <circle cx="18" cy="6" r="2.5" />
+    <path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5" />
+  </svg>
+);
+const CHECK_GLYPH = (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+);
+
+// itineraryCount: how many stops My Itinerary would show (null hides the
+// chip). onAddPlaces: the empty itinerary's "Add places" button.
+export default function MapCategoryBar({ value, onChange, className = '', urgent = null, nudge = 0, itineraryCount = null, onAddPlaces = null }) {
   const all = value === 'all';
+  const itin = value === MY_ITINERARY;
   const picked = Array.isArray(value) ? value : [];
   const toggle = (id) => {
-    // From Select All, an emoji narrows to just that category.
-    if (all) return onChange([id]);
+    // From Select All or My Itinerary, an emoji narrows to just that category.
+    if (all || itin) return onChange([id]);
     const next = picked.includes(id) ? picked.filter((c) => c !== id) : [...picked, id];
     onChange(next.length ? next : null);
   };
@@ -182,21 +211,24 @@ export default function MapCategoryBar({ value, onChange, className = '', urgent
   useSelectAllZoom(allRef, needsPick, { force: !!urgent, nudge });
   const inSheet = className.includes('map-cat-bar-sheet');
   const loud = needsPick && !!urgent;
+  // My Itinerary on with nothing in it: a note under the bar says how to add.
+  const itinEmpty = itin && itineraryCount === 0;
+  const callout = loud || itinEmpty;
   // Over the map, the callout sits just under the bar, wherever the bar is.
   const barRef = useRef(null);
   const [calloutTop, setCalloutTop] = useState(null);
   useLayoutEffect(() => {
-    if (!loud || inSheet || !barRef.current) return undefined;
+    if (!callout || inSheet || !barRef.current) return undefined;
     const place = () => setCalloutTop(Math.round(barRef.current.getBoundingClientRect().bottom + 12));
     place();
     window.addEventListener('resize', place);
     return () => window.removeEventListener('resize', place);
-  }, [loud, inSheet]);
+  }, [callout, inSheet]);
   return (
     <>
     {inSheet && (
       <p className={`map-cat-prompt ${needsPick ? 'needs-pick' : ''}`} role={needsPick ? 'status' : undefined}>
-        {needsPick ? 'Choose Select All or a category to see places on the map' : all ? ALL_HINT : 'Swipe up for picks near you'}
+        {needsPick ? 'Choose Select All or a category to see places on the map' : all ? ALL_HINT : itin ? ITIN_HINT : 'Swipe up for picks near you'}
       </p>
     )}
     <div ref={barRef} className={`map-cat-bar ${className} ${needsPick ? 'needs-pick' : ''} ${loud ? 'needs-pick-loud' : ''}`.trim()} role="group" aria-label="Show on the map">
@@ -212,6 +244,20 @@ export default function MapCategoryBar({ value, onChange, className = '', urgent
       >
         Select All
       </button>
+      {itineraryCount != null && (
+        <button
+          type="button"
+          className={`map-cat-chip map-cat-itin ${itin ? 'on' : ''}`}
+          aria-pressed={itin}
+          aria-label={itineraryChipLabel(itineraryCount)}
+          onClick={() => onChange(itin ? null : MY_ITINERARY)}
+        >
+          {itin ? CHECK_GLYPH : ROUTE_GLYPH}
+          <span className="map-cat-name" aria-hidden="true">
+            My Itinerary
+          </span>
+        </button>
+      )}
       {PICKABLE_INTERESTS.map((i) => {
         // While Select All is on, the categories stay plain (not lit): they
         // read as choices to narrow to, and Select All is the one that's on.
@@ -240,11 +286,23 @@ export default function MapCategoryBar({ value, onChange, className = '', urgent
         <strong>Tap Select All or a category</strong> to open {urgent} and the places around it.
       </div>
     )}
+    {itinEmpty && !loud && (
+      <div className={`map-cat-itin-empty ${inSheet ? 'in-sheet' : ''}`.trim()} role="status" style={!inSheet && calloutTop != null ? { top: calloutTop } : undefined}>
+        <p>Your itinerary here is empty. Add places and they show up on the map, numbered in the order you'll visit them.</p>
+        {onAddPlaces && (
+          <button type="button" className="btn btn-primary btn-sm" onClick={onAddPlaces}>
+            Add places
+          </button>
+        )}
+      </div>
+    )}
     </>
   );
 }
 
-// Whether a landmark shows for the bar's value.
+// Whether a landmark shows for the bar's value. My Itinerary isn't a
+// category: the map draws its numbered stops itself (MapExplore), so no
+// landmark passes here while it's on.
 export function passesMapCategories(value, landmark) {
   if (value === 'all') return true;
   if (!Array.isArray(value) || !value.length) return false;

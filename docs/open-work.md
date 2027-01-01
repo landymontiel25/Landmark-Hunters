@@ -42,6 +42,27 @@ the PR that finishes it.
     venues rather than bars (Accor Arena, Beacon Theatre, Hallenstadion,
     Navigli District).
   - Check the Drinks chip in Park City on an iPhone, light and dark mode.
+## Map: My Itinerary chip, Back to the itinerary map, categories hide highlights (2026-12-31, NOT verified on a phone)
+
+- **What:** (A9) a "My Itinerary" chip after Select All on the Map's
+  category bar (`MapCategoryBar.jsx`, value `'itinerary'`) shows only the
+  itinerary's stops for the city, numbered pins in the Itinerary's own
+  order. Both screens order through one hook, `src/lib/useItineraryOrder.js`
+  (stops, Sort by, entered start, origin), so the numbers can't drift.
+  Exclusive with Select All and categories (a list of places, not a kind of
+  place). On is ink with a check, not gold. Empty: a note with Add places.
+  (A10) Details on an itinerary map stop saves the map's spot, zoom and stop
+  for that history entry (`src/lib/itinMapReturn.js`); Back reopens the Map
+  view there with the stop's card open. The List path is unchanged.
+  (A11) the focus pin (a landmark you just viewed) and its label hide when
+  it isn't in the picked categories; "See it on the Map", Mapr's Show on
+  map and a tapped search result show as asked until the categories change;
+  the navigation destination always stays; nothing picked keeps the
+  Select All callout (catUrgent) flow.
+- **Left to do:** check on an iPhone in light and dark mode: the chip's on
+  state, the empty note over the map and in the sheet, VoiceOver reading
+  "My Itinerary, 5 stops", and Back from a stop's page landing on the
+  itinerary map with its card open.
 ## Account deletion by email request: admin tool (2026-12-31, NOT run against production)
 
 - **Done:** the admin dashboard's Tools page has "Delete an account on
