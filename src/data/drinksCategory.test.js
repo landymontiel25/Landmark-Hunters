@@ -8,7 +8,9 @@ import { describe, expect, it } from 'vitest';
 import { countCategory, loadCatalogWithPacks } from '../../scripts/count-category.mjs';
 import { isDrinksPlace } from '../../scripts/osm-import/regions.js';
 import { SECOND_CATEGORIES } from './secondCategories.js';
-import { ALL_LANDMARKS, INTERESTS } from './regions.js';
+import { ALL_LANDMARKS, INTERESTS, registerPlaces } from './regions.js';
+import { PLACE_PACKS } from './placePacks.manifest.js';
+import { readFileSync } from 'node:fs';
 import { SHORT_CATEGORY } from './categoryLabels.js';
 import { passesMapCategories } from '../components/MapCategoryBar.jsx';
 
@@ -140,6 +142,22 @@ describe('Nightlife in the shipped catalog', async () => {
       expect(passesMapCategories(['local-life'], l)).toBe(true);
       expect(passesMapCategories(['food'], l)).toBe(true);
       expect(ALL_LANDMARKS.filter((x) => x.regionId === 'miami' && x.id === id)).toHaveLength(1);
+    }
+  });
+
+  // A pack can be registered again (a retried load, the server's loader):
+  // it adds nothing and the second category isn't added twice.
+  it('registering the Miami Food pack again adds no duplicates and keeps Food then Nightlife', () => {
+    const pack = PLACE_PACKS.find((p) => p.region === 'miami' && p.category === 'food');
+    const before = ALL_LANDMARKS.length;
+    expect(registerPlaces(JSON.parse(readFileSync(`public/${pack.file}`, 'utf8')))).toBe(0);
+    expect(registerPlaces(JSON.parse(readFileSync(`public/${pack.file}`, 'utf8')))).toBe(0);
+    expect(ALL_LANDMARKS.length).toBe(before);
+    const miami = regions.find((r) => r.id === 'miami').landmarks;
+    for (const id of ['osm-n14190528506', 'osm-n6019697637']) {
+      expect(miami.filter((l) => l.id === id)).toHaveLength(1);
+      expect(ALL_LANDMARKS.filter((l) => l.regionId === 'miami' && l.id === id)).toHaveLength(1);
+      expect([id, miami.find((l) => l.id === id).categories]).toEqual([id, ['food', 'local-life']]);
     }
   });
 

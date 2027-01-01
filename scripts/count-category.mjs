@@ -1,9 +1,11 @@
 // How many places each app region shows under one category chip, after the
 // catalog's load-time normalization (src/data/regions.js normalizeLandmark:
-// shops, markets, zoos and theaters leave Nightlife; restaurants that are also bars join it). Counts hand-written
-// landmarks and the shipped place packs (public/places) together, the way
-// the app sees them once every pack has loaded.
-//   node scripts/count-category.mjs [category]   (default local-life, the Nightlife chip)
+// shops, markets, zoos and theaters leave Nightlife; restaurants that are
+// also bars join it). Counts hand-written landmarks and the shipped place
+// packs (public/places) together, the way the app sees them once every pack
+// has loaded.
+//   node scripts/count-category.mjs [category]
+//   (default local-life, the Nightlife chip)
 // A place counts when the category is any of its categories (the Landmarks
 // list and the Map's category bar both match on any category).
 import fs from 'node:fs';
