@@ -3,6 +3,29 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## B13 follow-ups: Landmarks row fit, Settings toast over the check-in sheet (2027-01-01, NOT verified on a phone)
+
+- **What:** from the live emulator test. (1) The Landmarks tab's gold
+  "Check in again" no longer wraps (`LandmarkCards.css`: nowrap, 10 side
+  padding, its column sizes to it via `:has(.checkin-again)`; still 32 tall
+  with the 6 tap overlay, 44 in all). The "..." line's buttons each size to
+  their words and the line wraps instead of cutting "Check In Again"
+  (`new-ui-live.css`, beats the fixed shares in `apple-live.css`). The
+  spacer under the list is at least the room the "Plan your visit" bar
+  takes (`--plan-bar-room`, measured in `LandmarkSelection.jsx`; `ux-3.css`),
+  so a lone search result with its "..." open scrolls clear. (2) The photo
+  bonus "Settings" and every outbox notice button close the check-in sheet,
+  the love-reason ask, the level-up/badge popup and the synced check-in
+  blast first (`src/lib/closeCheckInOverlays.js`, event
+  `lh:close-checkin-overlays`), then change the hash (HashRouter). Toasts
+  sit at z-index 10060, above the full-screen celebrations (10050), and the
+  planner's lower `body.itin-building .toast-stack` rule is gone. Tests:
+  `src/styles/landmarkRowFit.test.js`, `src/lib/closeCheckInOverlays.test.jsx`.
+  Also: the two flaky photo lookup tests in
+  `LandmarkSelection.cards.test.jsx` run on fake timers now.
+- **Left to do:** check at 320 and 375 on an iPhone (light and dark): the
+  gold button, the "..." line (it may wrap to two lines at 320), and Settings
+  from the toast while "Checked in!" and a level-up are showing.
 ## Top bar: check-ins count and profile picture (2027-01-01, NOT verified on a phone)
 
 - **What:** `src/components/Header.jsx`. The top bar runs logo, streak,

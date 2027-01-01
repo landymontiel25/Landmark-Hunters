@@ -1015,6 +1015,30 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
   // Total across every city; and the count within the currently filtered city.
   const selectedCount = regionsWithItineraries().reduce((n, r) => n + getRegionSelection(r).length, 0);
   const scopeCount = scope.regionIds ? scope.regionIds.reduce((n, r) => n + getRegionSelection(r).length, 0) : selectedCount;
+  // The "Plan your visit" bar floats over the bottom of the list, so the
+  // spacer under the list is as tall as the room the bar takes up (its
+  // height plus how far it floats above the bottom edge, plus 12), measured
+  // live. Even one row, its "..." open, scrolls clear above the bar.
+  const planBarRef = useRef(null);
+  const planBarShown = selectedCount > 0;
+  const [planBarRoom, setPlanBarRoom] = useState(0);
+  useEffect(() => {
+    const bar = planBarRef.current;
+    if (!bar || typeof window === 'undefined') return undefined;
+    const measure = () => {
+      const top = bar.getBoundingClientRect().top;
+      const room = Math.ceil(window.innerHeight - top);
+      setPlanBarRoom(room > 0 ? room + 12 : 0);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    ro?.observe(bar);
+    return () => {
+      window.removeEventListener('resize', measure);
+      ro?.disconnect();
+    };
+  }, [planBarShown]);
   // Tapping a row's photo opens it full-screen.
   const [lightbox, setLightbox] = useState(null);
 
@@ -1360,8 +1384,8 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
           the picked places on its right so a tap on the trash removes one. */}
       {selectedCount > 0 && (
         <>
-          <div className="action-bar-spacer tall" />
-          <div className="fixed-action-bar">
+          <div className="action-bar-spacer tall" style={planBarRoom ? { '--plan-bar-room': `${planBarRoom}px` } : undefined} />
+          <div className="fixed-action-bar" ref={planBarRef}>
             <div className="fixed-action-bar-inner plan-bar">
               <button type="button" className="btn btn-primary plan-bar-go" onClick={() => navigate('/itinerary')}>
                 Plan your visit ({selectedCount}) {'→'}

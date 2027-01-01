@@ -28,6 +28,7 @@ let root;
 // re-render it into the next test's pageCalls.
 afterEach(() => {
   act(() => root?.unmount());
+  vi.useRealTimers();
   root = null;
   el?.remove();
   vi.doUnmock('../components/ratings/RatingsCardLine');
@@ -350,6 +351,10 @@ describe('Landmarks tab', () => {
   it('hands the shown page and the next two to the photo lookup in order, re-targeted on paging, and loads the first screen at once', async () => {
     const prefetch = vi.fn();
     vi.doMock('../lib/placePhoto', async (orig) => ({ ...(await orig()), prefetchPlacePhotos: prefetch }));
+    // The list's timers (the 1.5 s photo scope wait and the rest) only run
+    // when this test says, not whenever a slow run (CI's coverage job) gets
+    // to them, so each list the lookup gets is the one this test made.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
     try {
       await renderIt();
       const list = prefetch.mock.calls.at(-1)[0];
@@ -401,13 +406,19 @@ describe('Landmarks tab', () => {
     });
 
     it('with no city yet, preloads at once and looks up only after the scope settles', async () => {
+      // The 1.5 s wait runs on fake timers: it can't fire early on a slow
+      // run, and it has surely fired once the test moves time past it.
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
       const prefetch = await run(null);
       expect(prefetch.mock.calls.length).toBeGreaterThan(0);
       prefetch.mock.calls.forEach(([, opts]) => {
         expect(opts.preload).toBe(50);
         expect(opts.lookup).toBe(false);
       });
-      await act(async () => new Promise((r) => setTimeout(r, 1700)));
+      // Just short of the wait: still no lookups.
+      await act(async () => vi.advanceTimersByTime(1400));
+      expect(prefetch.mock.calls.at(-1)[1].lookup).toBe(false);
+      await act(async () => vi.advanceTimersByTime(200));
       const [list, opts] = prefetch.mock.calls.at(-1);
       expect(typeof opts.lookup).toBe('function');
       // All cities, settled: every place shown may be looked up.

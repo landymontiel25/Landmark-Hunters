@@ -9,6 +9,7 @@ import { PHOTO_IN_PROGRESS_MESSAGE } from './photoCheckMessages';
 import { UNVERIFIED_POINTS_MESSAGE } from './visitProof';
 import { verifyEmailToastAction } from './verifyEmail';
 import { canonicalLandmarkId } from '../data/regions';
+import { navigateClear } from './closeCheckInOverlays';
 
 // Asks the server for the photo bonus (api/_lib/photoBonus.js: +10 the
 // first time you add a photo at a place you checked in to, once per place,
@@ -93,9 +94,9 @@ export function _resetAiOffTold() {
     /* nothing kept */
   }
 }
-const openSettings = () => {
-  window.location.hash = '/settings';
-};
+// Closes the check-in sheet and any celebration over it first, so
+// Settings isn't left covered (closeCheckInOverlays.js).
+const openSettings = () => navigateClear('/settings');
 
 const sentence = (t) => {
   const s = String(t || '').trim();

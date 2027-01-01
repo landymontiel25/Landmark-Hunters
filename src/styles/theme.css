@@ -5646,8 +5646,11 @@ h2,
   left: 12px;
   right: 12px;
   bottom: calc(var(--nav-h) + 12px);
-  /* Above .modal-backdrop (3000) so a toast raised from inside a dialog shows. */
-  z-index: 3500;
+  /* Above .modal-backdrop (3000) so a toast raised from inside a dialog
+     shows, and above the full-screen celebrations (AchievementCelebration,
+     the landmark quiz: 10050) so its button stays tappable while one plays
+     (the photo bonus "Settings" was blocked, live test 2027-01-01). */
+  z-index: 10060;
   display: flex;
   flex-direction: column;
   align-items: center;

@@ -211,6 +211,18 @@ html body .lm-card .lr-rate-row .lr-gold-col .lr-gold-btn:disabled {
   color: var(--nl-gold-text, #8a6512);
   cursor: default;
 }
+/* "Check in again" stays on one line (it wrapped to two at 375pt, live
+   test 2027-01-01): no wrapping, 10 side padding, and its column sizes to
+   it instead of stopping at half the row. Rate and the ratings beside it
+   still wrap within their own group. The 6 tap overlay still makes 44. */
+.lm-card .lr-rate-row .lr-gold-col:has(.checkin-again) {
+  flex-shrink: 0;
+  max-width: none;
+}
+html body .lm-card .lr-rate-row .lr-gold-col .lr-gold-btn.checkin-again {
+  padding: 0 10px;
+  white-space: nowrap;
+}
 /* "Checking in..." keeps its fill while the server confirms. */
 html body .lm-card .lr-rate-row .lr-gold-col .lr-gold-btn.is-busy:disabled {
   background: var(--nui-gold, #c9971a);

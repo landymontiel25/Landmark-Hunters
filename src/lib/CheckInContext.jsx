@@ -14,6 +14,7 @@ import {
 import { checkinBlockReason, checkinLocationFields, BLOCK_MESSAGES } from './checkinRules';
 import { verifyCheckinPresence } from './verifyPresence';
 import { checksInAnywhere } from './admins';
+import { CLOSE_CHECKIN_OVERLAYS_EVENT } from './closeCheckInOverlays';
 
 // Shared check-in state so there's ONE source of truth and a single place to
 // trigger the "rate + post" prompt, no matter which screen you checked in
@@ -277,6 +278,19 @@ export function CheckInProvider({ children }) {
   };
 
   const clearLoveReasonPrompt = () => setLoveReasonPrompt(null);
+
+  // A toast's button going to another screen (the photo bonus's Settings)
+  // closes the sheet first, whatever step it's on (closeCheckInOverlays.js).
+  useEffect(() => {
+    const close = () => {
+      setJustCheckedIn(null);
+      setCelebration(null);
+      setCheckInOptions({});
+      setLoveReasonPrompt(null);
+    };
+    window.addEventListener(CLOSE_CHECKIN_OVERLAYS_EVENT, close);
+    return () => window.removeEventListener(CLOSE_CHECKIN_OVERLAYS_EVENT, close);
+  }, []);
 
   return (
     <CheckInContext.Provider
