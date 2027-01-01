@@ -846,6 +846,9 @@ describe('deleteAccount for an Apple account', () => {
     credential(opts) {
       return { providerId: this.providerId, ...opts };
     }
+    static credentialFromResult(result) {
+      return result?.credential || null;
+    }
   }
 
   it('web: reauthenticates with the Apple popup, then wipes and deletes', async () => {
@@ -883,6 +886,47 @@ describe('deleteAccount for an Apple account', () => {
     expect(reauthenticateWithCredential).toHaveBeenCalledWith(u, { providerId: 'apple.com', idToken: 'idt2', rawNonce: 'raw2' });
     expect(reauthenticateWithPopup).not.toHaveBeenCalled();
     expect(deleteUser).toHaveBeenCalledWith(u);
+  });
+
+  // App Review Guideline 5.1.1(v): deleting the account revokes its Apple
+  // tokens, after the data wipe and before deleteUser.
+  it('web: revokes the access token from the Apple reauth popup before deleteUser', async () => {
+    const revokeAppleToken = vi.fn(async () => true);
+    const reauthenticateWithPopup = vi.fn(async () => ({ credential: { accessToken: 'at1' } }));
+    const deleteUser = vi.fn(async () => {});
+    const { probe, signIn, calls } = await setup({ OAuthProvider, reauthenticateWithPopup, deleteUser }, { './appleTokenRevoke': { revokeAppleToken } });
+    await signIn(appleUser());
+    await act(async () => probe.ctx.deleteAccount());
+    expect(revokeAppleToken).toHaveBeenCalledWith({ accessToken: 'at1' });
+    expect(calls.deleteAccountData.mock.invocationCallOrder[0]).toBeLessThan(revokeAppleToken.mock.invocationCallOrder[0]);
+    expect(revokeAppleToken.mock.invocationCallOrder[0]).toBeLessThan(deleteUser.mock.invocationCallOrder[0]);
+  });
+
+  it('native: revokes the authorization code from the Apple sheet; a failed revoke still deletes', async () => {
+    const revokeAppleToken = vi.fn(async () => false);
+    const plugin = vi.fn(async () => ({ credential: { idToken: 'idt3', nonce: 'raw3', authorizationCode: 'code3' } }));
+    const deleteUser = vi.fn(async () => {});
+    const { probe, signIn } = await setup(
+      { OAuthProvider, reauthenticateWithCredential: vi.fn(async () => {}), deleteUser },
+      {
+        '@capacitor/core': { Capacitor: { isNativePlatform: () => true, isPluginAvailable: () => true } },
+        '@capacitor-firebase/authentication': { FirebaseAuthentication: { signInWithApple: plugin } },
+        './appleTokenRevoke': { revokeAppleToken },
+      }
+    );
+    const u = appleUser();
+    await signIn(u);
+    await act(async () => probe.ctx.deleteAccount());
+    expect(revokeAppleToken).toHaveBeenCalledWith({ authorizationCode: 'code3' });
+    expect(deleteUser).toHaveBeenCalledWith(u);
+  });
+
+  it('a password or Google account revokes nothing with Apple', async () => {
+    const revokeAppleToken = vi.fn(async () => true);
+    const { probe, signIn } = await setup({ OAuthProvider, reauthenticateWithPopup: vi.fn(async () => ({})), GoogleAuthProvider: class { providerId = 'google.com'; } }, { './appleTokenRevoke': { revokeAppleToken } });
+    await signIn(appleUser(['google.com', 'apple.com']));
+    await act(async () => probe.ctx.deleteAccount());
+    expect(revokeAppleToken).not.toHaveBeenCalled();
   });
 
   it('web: an account with Google and Apple still reauthenticates with Google', async () => {
