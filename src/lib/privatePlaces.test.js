@@ -159,7 +159,7 @@ describe('sharing with a friend', () => {
     await expect(sharePrivatePlace({ toUid: 'bob', place, username: null })).rejects.toBeTruthy();
   });
   it('filters what the friend sees, and hides a share whose name fails', () => {
-    const notice = { message: '@ann shared a place with you.', fromUid: 'ann', place: { name: 'Cafe', address: '1 Main', ...MIAMI, kind: 'bar', note: 'venmo me' } };
+    const notice = { message: '@ann shared a place with you.', fromUid: 'ann', place: { name: 'Cafe', address: '1 Main', ...MIAMI, kind: 'bar', note: 'dm me' } };
     expect(readSharedPlace(notice)).toMatchObject({ name: 'Cafe', address: '1 Main', note: '', filtered: true, from: { uid: 'ann', name: 'ann' } });
     expect(readSharedPlace({ ...notice, place: { ...notice.place, name: 'shit hole' } })).toBeNull();
     expect(readSharedPlace({ ...notice, place: { ...notice.place, lat: 'x' } })).toBeNull();
