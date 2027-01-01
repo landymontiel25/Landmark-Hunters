@@ -30,7 +30,8 @@ account can claim any address until its owner clicks the link.
 
 ## Dashboard sign-in (since 2026-12-31)
 
-No shared password. Each person signs in with their own Firebase account by
+No shared password in normal use (the emergency fallback below is off by
+default). Each person signs in with their own Firebase account by
 email link; the dashboard server verifies the Firebase ID token (Google's
 keys, this project, a sign-in from the last 10 minutes), checks the
 verified email against its list or the `dashboardAdmin` claim, and only
@@ -38,8 +39,28 @@ then sets a 12-hour session cookie naming that account.
 `admin-dashboard/README.md` has the setup. The server uses the app's
 public Web API key (committed in `admin-dashboard/lib/identityToolkit.ts`,
 the same key the website ships) unless `FIREBASE_WEB_API_KEY` is set; if
-that key has website restrictions, the dashboard domain must be on them. `ADMIN_SECRET_TOKEN` is no
-longer read anywhere; delete it from the dashboard's Vercel project.
+that key has website restrictions, the dashboard domain must be on them.
+`ADMIN_SECRET_TOKEN` is read only by the emergency fallback below.
+
+### Emergency password fallback (break-glass only)
+
+For the gap between merging this and turning on Email link sign-in in
+Firebase, or if Firebase sign-in is ever down: set
+`DASHBOARD_PASSWORD_FALLBACK=1` (and `ADMIN_SECRET_TOKEN`, 16+ characters)
+in the dashboard's Vercel project and redeploy. `/login` then shows an
+"Emergency password" form under the email one.
+
+- Off by default. With it off, the password is refused even when
+  `ADMIN_SECRET_TOKEN` is set.
+- Every password sign-in logs a `dashboard_password_fallback_login` line
+  (IP and time) in the dashboard's Vercel logs, counts toward the same
+  per-IP failure limits, and every dashboard page shows a banner saying
+  the session came from the fallback.
+- Its session names no person. Turning the switch off ends every fallback
+  session at once, even ones not yet expired.
+- **Turn it off (delete `DASHBOARD_PASSWORD_FALLBACK`) and delete
+  `ADMIN_SECRET_TOKEN` as soon as Email link sign-in works.** It is
+  emergency-only, not a second way in.
 
 To add a person: put their address in `DASHBOARD_ADMIN_EMAILS` in the
 dashboard's Vercel project (or give their account the `dashboardAdmin`

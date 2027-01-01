@@ -18,8 +18,10 @@ route any more.
   account (`JWT_SECRET`) in an httpOnly, Secure, SameSite=Strict cookie that
   page scripts can't read. Per IP, 5 failed tries or link requests in 15
   minutes means a 15-minute wait and 10 in an hour locks it for an hour.
-  `proxy.ts` guards every `/dashboard` page and API. There is no shared
-  password: `ADMIN_SECRET_TOKEN` is no longer read (delete it in Vercel).
+  `proxy.ts` guards every `/dashboard` page and API. The old shared
+  password (`ADMIN_SECRET_TOKEN`) works only as a logged, bannered
+  emergency fallback while `DASHBOARD_PASSWORD_FALLBACK=1`; keep it off
+  (docs/admin-access.md in the app repo).
   Who holds access: `docs/admin-access.md` in the app repo.
 - **Firestore stays locked.** The browser never talks to Firestore or holds
   a Firebase key. After login it asks `/api/firestore-read` (session

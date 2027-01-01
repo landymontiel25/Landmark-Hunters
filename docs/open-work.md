@@ -16,18 +16,21 @@ the PR that finishes it.
   on production. Phone verify at sign-up stays off. The admin dashboard
   signs in by each person's own Firebase account (email link, ID token
   verified on the server, allowlist or `dashboardAdmin` claim, optional
-  TOTP); the shared password is gone (`docs/admin-access.md`).
+  TOTP); the shared password only works as an emergency fallback, off by
+  default (`docs/admin-access.md`).
 - **Left to do (Landy):** App Check: the monitor-then-enforce steps in
   `docs/app-check.md` (enforce is NOT on for `APP_CHECK_MODE` because of
   this change). Phone: delete Firebase console test numbers, set the SMS
   region policy, turn on SMS toll fraud protection, set `PHONE_HASH_KEY`
   in Vercel (`docs/phone-sms.md`). Dashboard: turn on Email link sign-in
   and add the dashboard domain to Authorized domains (and to the Web API
-  key's website restrictions if it has any), then delete
-  `ADMIN_SECRET_TOKEN`; optional TOTP and `DASHBOARD_REQUIRE_MFA=1`. The
+  key's website restrictions if it has any), then turn off
+  `DASHBOARD_PASSWORD_FALLBACK` and delete `ADMIN_SECRET_TOKEN`; optional TOTP and `DASHBOARD_REQUIRE_MFA=1`. The
   dashboard uses the app's public Web API key unless
-  `FIREBASE_WEB_API_KEY` is set, so it needs no new setting to deploy, but
-  until Email link sign-in is on nobody can sign in to it. `PHONE_HASH_KEY`
+  `FIREBASE_WEB_API_KEY` is set, so it needs no new setting to deploy.
+  Until Email link sign-in is on, `DASHBOARD_PASSWORD_FALLBACK=1` with
+  `ADMIN_SECRET_TOKEN` lets the old password in (emergency only, logged,
+  bannered; turn it off afterwards, docs/admin-access.md). `PHONE_HASH_KEY`
   unset only means an unkeyed hash, never refused sends.
 ## Check-in Download the App link and green checked-in stops (2026-12-31, NOT verified on a phone)
 

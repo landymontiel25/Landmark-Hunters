@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { SESSION_COOKIE, authConfigProblem, cookieOptions, loginBlocked, recordLoginFailure, recordLoginSuccess, signSession } from '@/lib/auth';
+import { FALLBACK_COOKIE, FALLBACK_UID, SESSION_COOKIE, authConfigProblem, cookieOptions, fallbackConfigProblem, loginBlocked, passwordFallbackOn, passwordMatches, recordLoginFailure, recordLoginSuccess, signSession } from '@/lib/auth';
 import { dashboardAccess } from '@/lib/admins';
 import { verifyFirebaseIdToken } from '@/lib/firebaseIdToken';
 import { finishTotp, signInWithLink, type LinkResult } from '@/lib/identityToolkit';
@@ -8,6 +8,8 @@ import { finishTotp, signInWithLink, type LinkResult } from '@/lib/identityToolk
 //   { email, oobCode }                        the sign-in link came back
 //   { mfaPendingCredential, mfaEnrollmentId, code }  the TOTP step after it
 //   { idToken }                               a fresh Firebase ID token
+//   { token }                                 the old shared password, only
+//     while DASHBOARD_PASSWORD_FALLBACK=1 (emergency only, logged, bannered)
 // The server gets or takes an ID token, verifies it (signature, project,
 // fresh sign-in; lib/firebaseIdToken.ts), checks the allowlist and, with
 // DASHBOARD_REQUIRE_MFA=1, the second factor (lib/admins.ts), then sets the
@@ -42,6 +44,20 @@ export async function POST(req: NextRequest) {
   const opts = { referer: `${req.nextUrl.origin}/` };
   const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
+  if (typeof body?.token === 'string') {
+    if (!passwordFallbackOn()) return fail();
+    const problem = fallbackConfigProblem();
+    if (problem) return NextResponse.json({ error: problem }, { status: 503 });
+    if (!passwordMatches(body.token)) return fail('Wrong password.');
+    recordLoginSuccess(ip);
+    console.warn(JSON.stringify({ type: 'dashboard_password_fallback_login', ip, at: new Date().toISOString() }));
+    const res = NextResponse.json({ success: true, fallback: true });
+    res.cookies.set(SESSION_COOKIE, await signSession({ uid: FALLBACK_UID, email: '', fallback: true }), cookieOptions());
+    // Not a secret: only tells the page to show the fallback banner.
+    res.cookies.set(FALLBACK_COOKIE, '1', { ...cookieOptions(), httpOnly: false });
+    return res;
+  }
+
   let result: LinkResult;
   if (str(body?.idToken)) result = { kind: 'token', idToken: str(body.idToken) };
   else if (str(body?.email) && str(body?.oobCode)) result = await signInWithLink(str(body.email), str(body.oobCode), opts);
@@ -68,5 +84,6 @@ export async function POST(req: NextRequest) {
   recordLoginSuccess(ip);
   const res = NextResponse.json({ success: true });
   res.cookies.set(SESSION_COOKIE, await signSession({ uid: access.uid, email: access.email }), cookieOptions());
+  res.cookies.set(FALLBACK_COOKIE, '', { ...cookieOptions(0), httpOnly: false });
   return res;
 }

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { SignJWT } from 'jose';
-import { _loginRecordCount, _resetLoginLimits, authConfigProblem, cookieOptions, LOGIN_LOCK_LIMIT, LOGIN_MAX_IPS, LOGIN_SHORT_LIMIT, loginBlocked, recordLoginFailure, recordLoginSuccess, SESSION_HOURS, signSession, verifySession } from '@/lib/auth';
+import { _loginRecordCount, _resetLoginLimits, authConfigProblem, passwordMatches, cookieOptions, LOGIN_LOCK_LIMIT, LOGIN_MAX_IPS, LOGIN_SHORT_LIMIT, loginBlocked, recordLoginFailure, recordLoginSuccess, SESSION_HOURS, signSession, verifySession } from '@/lib/auth';
 
 const SECRET = 'x'.repeat(40);
 const WHO = { uid: 'owner-uid', email: 'owner@example.com' };
@@ -44,6 +44,18 @@ describe('sessions name one signed-in account (no shared password)', () => {
     expect(authConfigProblem({ JWT_SECRET: 'j'.repeat(40) })).toBeNull();
     expect(authConfigProblem({ JWT_SECRET: 'short', FIREBASE_WEB_API_KEY: 'k' })).toMatch(/JWT_SECRET must be at least 32/);
     expect(authConfigProblem({ ADMIN_SECRET_TOKEN: 'p'.repeat(32), FIREBASE_WEB_API_KEY: 'k' })).toMatch(/JWT_SECRET/);
+  });
+});
+
+describe('emergency password compare', () => {
+  const expected = 'a1b2c3d4e5f6a7b8c9d0';
+  it('matches only the exact password, never a short or unset one', () => {
+    expect(passwordMatches(expected, expected)).toBe(true);
+    expect(passwordMatches(expected + 'x', expected)).toBe(false);
+    expect(passwordMatches('', expected)).toBe(false);
+    expect(passwordMatches(42, expected)).toBe(false);
+    expect(passwordMatches('short', 'short')).toBe(false);
+    expect(passwordMatches('', '')).toBe(false);
   });
 });
 

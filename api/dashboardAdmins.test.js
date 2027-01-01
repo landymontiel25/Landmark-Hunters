@@ -17,9 +17,12 @@ describe('one admin list everywhere', () => {
   it("firestore.rules' isAdmin() matches the app admin list", () => {
     expect(list(read('firestore.rules'), /request\.auth\.token\.email in (\[[^\]]*\])/)).toEqual(ADMIN_EMAILS);
   });
-  it('the dashboard has no shared-password login any more', () => {
+  it('the shared password is only an emergency fallback behind DASHBOARD_PASSWORD_FALLBACK', () => {
     const route = read('admin-dashboard/app/api/auth/login/route.ts');
-    expect(route).not.toMatch(/ADMIN_SECRET_TOKEN|passwordMatches/);
+    const at = route.indexOf('passwordMatches(body.token)');
+    expect(at).toBeGreaterThan(-1);
+    expect(route.lastIndexOf('if (!passwordFallbackOn()) return fail();', at)).toBeGreaterThan(-1);
+    expect(read('admin-dashboard/lib/auth.ts')).toMatch(/env\.DASHBOARD_PASSWORD_FALLBACK === '1'/);
     expect(route).toMatch(/verifyFirebaseIdToken/);
     expect(route).toMatch(/dashboardAccess/);
   });

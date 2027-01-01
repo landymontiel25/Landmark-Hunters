@@ -24,6 +24,7 @@ const realFetch = globalThis.fetch;
 beforeEach(() => {
   delete process.env.ADMIN_SECRET_TOKEN;
   delete process.env.DASHBOARD_REQUIRE_MFA;
+  delete process.env.DASHBOARD_PASSWORD_FALLBACK;
   process.env.JWT_SECRET = 'j'.repeat(40);
   process.env.FIREBASE_WEB_API_KEY = 'web-key';
   globalThis.fetch = realFetch;
@@ -57,12 +58,46 @@ describe('POST /api/auth/login (individual Firebase sign-in, no shared password)
     expect(JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString())).toMatchObject({ sub: 'owner-uid', email: 'landymontiel25@gmail.com' });
   });
 
-  it('the old shared password signs nobody in, even when ADMIN_SECRET_TOKEN is still set', async () => {
+  it('fallback off (the default): the old shared password signs nobody in, even when ADMIN_SECRET_TOKEN is set', async () => {
     process.env.ADMIN_SECRET_TOKEN = 'p'.repeat(32);
     const { POST } = await import('@/app/api/auth/login/route');
     const res = await POST(req('/api/auth/login', { token: 'p'.repeat(32) }, undefined, '8.1.1.1'));
     expect(res.status).toBe(401);
     expect(res.headers.get('set-cookie')).toBeNull();
+    const { GET } = await import('@/app/api/auth/options/route');
+    expect(await (await GET()).json()).toEqual({ passwordFallback: false });
+  });
+
+  it('fallback on: the password signs in, logged, with a fallback-marked session and the banner cookie; turning it off ends that session', async () => {
+    process.env.DASHBOARD_PASSWORD_FALLBACK = '1';
+    process.env.ADMIN_SECRET_TOKEN = 'p'.repeat(32);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { POST } = await import('@/app/api/auth/login/route');
+    const { GET } = await import('@/app/api/auth/options/route');
+    expect(await (await GET()).json()).toEqual({ passwordFallback: true });
+    expect((await POST(req('/api/auth/login', { token: 'wrong-password-xx' }, undefined, '8.1.2.1'))).status).toBe(401);
+    const res = await POST(req('/api/auth/login', { token: 'p'.repeat(32) }, undefined, '8.1.2.2'));
+    expect(res.status).toBe(200);
+    const cookies = res.headers.getSetCookie();
+    const session = cookies.find((c) => c.startsWith(`${SESSION_COOKIE}=`))!.split(';')[0].split('=')[1];
+    expect(JSON.parse(Buffer.from(session.split('.')[1], 'base64url').toString())).toMatchObject({ fallback: true, sub: 'password-fallback' });
+    const banner = cookies.find((c) => c.startsWith('lh_admin_fallback=1'))!;
+    expect(banner.toLowerCase()).not.toContain('httponly');
+    expect(warn.mock.calls.some((c) => String(c[0]).includes('dashboard_password_fallback_login'))).toBe(true);
+    const { verifySession } = await import('@/lib/auth');
+    expect(await verifySession(session)).toBe(true);
+    delete process.env.DASHBOARD_PASSWORD_FALLBACK;
+    expect(await verifySession(session)).toBe(false);
+    warn.mockRestore();
+  });
+
+  it('fallback on but the password is unset or short: 503 with the reason', async () => {
+    process.env.DASHBOARD_PASSWORD_FALLBACK = '1';
+    process.env.ADMIN_SECRET_TOKEN = 'short';
+    const { POST } = await import('@/app/api/auth/login/route');
+    const res = await POST(req('/api/auth/login', { token: 'short' }, undefined, '8.1.3.1'));
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toMatch(/ADMIN_SECRET_TOKEN must be at least 16/);
   });
 
   it('refuses a bad token, an account not on the list and an unverified email, with no cookie', async () => {

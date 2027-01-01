@@ -7,7 +7,8 @@ import { SignJWT, jwtVerify } from 'jose';
 // (lib/admins.ts), then trades it for a signed session (JWT_SECRET) naming
 // that account, kept in an httpOnly, Secure, SameSite=Strict cookie, so
 // page scripts can never read it. proxy.ts checks the cookie on every
-// dashboard page and API call. No shared password signs anyone in.
+// dashboard page and API call. The shared password signs in only as an
+// emergency fallback, off by default (DASHBOARD_PASSWORD_FALLBACK, below).
 
 export const SESSION_COOKIE = 'lh_admin_session';
 // 12 hours (anti-farming item 9, owner 2026-11-23; was 30 days): a stolen
@@ -16,6 +17,34 @@ export const SESSION_HOURS = 12;
 const ISSUER = 'landmark-hunters-admin';
 
 export const MIN_JWT_SECRET_CHARS = 32;
+export const MIN_PASSWORD_CHARS = 16;
+
+// Break-glass only (owner, 2026-12-31): the old shared password
+// (ADMIN_SECRET_TOKEN) signs in only while DASHBOARD_PASSWORD_FALLBACK=1 is
+// set in Vercel, for the gap before Email link sign-in is on in Firebase.
+// Off by default. Each such sign-in is logged, its session is marked
+// `fallback` (the dashboard shows a banner), and turning the switch off
+// ends every fallback session at once (verifySession). docs/admin-access.md.
+export const FALLBACK_COOKIE = 'lh_admin_fallback';
+export const FALLBACK_UID = 'password-fallback';
+export const passwordFallbackOn = (env: Record<string, string | undefined> = process.env) => env.DASHBOARD_PASSWORD_FALLBACK === '1';
+
+// Why the fallback password can't work, or null.
+export function fallbackConfigProblem(env: Record<string, string | undefined> = process.env): string | null {
+  if (!env.ADMIN_SECRET_TOKEN) return 'ADMIN_SECRET_TOKEN must be set on the server.';
+  if (env.ADMIN_SECRET_TOKEN.length < MIN_PASSWORD_CHARS) return `ADMIN_SECRET_TOKEN must be at least ${MIN_PASSWORD_CHARS} characters.`;
+  return null;
+}
+
+// Constant-time compare (no early exit on the first wrong character).
+export function passwordMatches(given: unknown, expected = process.env.ADMIN_SECRET_TOKEN): boolean {
+  if (typeof given !== 'string' || !expected || expected.length < MIN_PASSWORD_CHARS) return false;
+  const a = new TextEncoder().encode(given);
+  const b = new TextEncoder().encode(expected);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a[i] ?? 0) ^ (b[i] ?? 0);
+  return diff === 0;
+}
 
 // What is wrong with the sign-in settings, or null when they can work. A
 // short JWT_SECRET makes signSession throw, so the login routes report it.
@@ -32,12 +61,12 @@ const key = (secret = process.env.JWT_SECRET) => {
   return new TextEncoder().encode(secret);
 };
 
-export type SessionWho = { uid: string; email: string };
+export type SessionWho = { uid: string; email: string; fallback?: boolean };
 
 // `who`: the account the verified ID token named. A session always names
 // one; verifySession refuses one that doesn't.
 export async function signSession(who: SessionWho, secret?: string): Promise<string> {
-  return new SignJWT({ admin: true, email: who.email })
+  return new SignJWT({ admin: true, email: who.email, ...(who.fallback ? { fallback: true } : {}) })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuer(ISSUER)
     .setSubject(who.uid)
@@ -46,10 +75,13 @@ export async function signSession(who: SessionWho, secret?: string): Promise<str
     .sign(key(secret));
 }
 
-export async function verifySession(token: string | undefined | null, secret?: string): Promise<boolean> {
+// A fallback session stops working as soon as DASHBOARD_PASSWORD_FALLBACK
+// is off.
+export async function verifySession(token: string | undefined | null, secret?: string, env: Record<string, string | undefined> = process.env): Promise<boolean> {
   if (!token) return false;
   try {
     const { payload } = await jwtVerify(token, key(secret), { issuer: ISSUER, algorithms: ['HS256'] });
+    if (payload.fallback === true && !passwordFallbackOn(env)) return false;
     return payload.admin === true && typeof payload.sub === 'string' && !!payload.sub;
   } catch {
     return false;
