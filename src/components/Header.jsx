@@ -14,6 +14,7 @@ import { useOptionalBadges } from '../lib/BadgesContext';
 import { msUntilStreakLapse, displayStreakCount, isDayHeld, PICKS_STREAK_THRESHOLD } from '../lib/streaks';
 import { Skeleton } from './Skeleton';
 import ErrorNotice from './ErrorNotice';
+import UserAvatar from './UserAvatar';
 import { useInStreakWarningWindow } from '../lib/useStreakWarning';
 import { useGlassPopover } from '../lib/glassMotion';
 import { useFocusStage } from '../lib/focusStage';
@@ -426,6 +427,25 @@ function StandingsBadge() {
   );
 }
 
+// Check-ins (owner, 2027-01-01): your all-time check-in count, right after
+// points. A quiet count, not a control, so it isn't a button; BadgesContext
+// already loads it for the badges, so this adds no read. A dash until the
+// count is in (or with no provider above the header).
+function CheckinsBadge() {
+  const { user, firebaseEnabled } = useAuth();
+  const checkins = useOptionalBadges()?.stats?.checkins;
+  if (!firebaseEnabled || !user) return null;
+  const known = typeof checkins === 'number';
+  return (
+    <span className="header-checkins" role="img" aria-label={known ? `${checkins} ${checkins === 1 ? 'check-in' : 'check-ins'}` : 'Check-ins'}>
+      <span aria-hidden="true">{'\u{1F4CD}'}</span>
+      <span className="header-checkins-num" aria-hidden="true">
+        {known ? checkins.toLocaleString() : '–'}
+      </span>
+    </span>
+  );
+}
+
 // Red count bubble for unread notifications and pending friend requests.
 // Sits on a corner of whatever it's inside (which must be position: relative)
 // and lets taps through to it.
@@ -438,7 +458,8 @@ function CountBadge({ count }) {
   );
 }
 
-// Header identity control. Shows who you're signed in as; tapping reveals this
+// Header identity control: your profile picture at the top right (a gray
+// person when you have none; no name, owner 2027-01-01). Tapping reveals this
 // week's rank/points with a "Notifications" link beside it (badged with the
 // unread count), then "View Profile" and "Sign Out" side by side. Notifications
 // live inside this dropdown rather than as their own header icon -- a
@@ -446,7 +467,7 @@ function CountBadge({ count }) {
 // narrow phone.
 function ProfileMenu() {
   const { user, firebaseEnabled, signOutUser } = useAuth();
-  const { myUsername, requests } = useFriends();
+  const { myProfile, requests } = useFriends();
   const { adminMode, canUseAdminMode } = useAdminMode();
   const navigate = useNavigate();
   const [me, setMe] = useState(null); // { points, rank } for the current week
@@ -548,17 +569,22 @@ function ProfileMenu() {
     );
   }
 
-  const name = myUsername ? `@${myUsername}` : user.displayName || 'Explorer';
   const notificationCount = unread + requests.length;
 
   return (
     <div className="profile-menu" ref={ref}>
-      <button type="button" ref={triggerRef} className="score-chip profile-menu-trigger" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <span className="score-chip-pts">{name}</span>
-        <span className="profile-menu-caret">{'▾'}</span>
+      <button
+        type="button"
+        ref={triggerRef}
+        className="profile-menu-trigger"
+        aria-expanded={open}
+        aria-label={notificationCount > 0 ? `Profile menu, ${notificationCount} ${notificationCount === 1 ? 'notification' : 'notifications'}` : 'Profile menu'}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <UserAvatar url={myProfile?.avatarURL} fallback="person" />
       </button>
-      {/* Also on the username pill itself, so a new notification shows without
-          opening the menu. */}
+      {/* Also on the profile picture itself, so a new notification shows
+          without opening the menu. */}
       <CountBadge count={notificationCount} />
       {mounted && <span className={`stage-dim-light${closing ? ' is-closing' : ''}`} aria-hidden="true" />}
       {mounted && (
@@ -653,6 +679,7 @@ export default function Header() {
       <div className="app-header-center" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
         <StreakBadge />
         <StandingsBadge />
+        <CheckinsBadge />
       </div>
       <div className="app-header-actions">
         <ProfileMenu />

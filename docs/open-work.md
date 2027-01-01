@@ -3,6 +3,17 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Top bar: check-ins count and profile picture (2027-01-01, NOT verified on a phone)
+
+- **What:** `src/components/Header.jsx`. The top bar runs logo, streak,
+  points, check-ins (📍, `BadgesContext` `stats.checkins`, a dash until
+  it loads, not a button), then the profile picture at the top right
+  (`UserAvatar` with `fallback="person"`: your `avatarURL`, or a gray
+  person; no @username, no caret). It opens the same account menu.
+- **Left to do:** screenshot it in light and dark mode on a 390 pt phone
+  (the three pills plus the picture are tight on the narrowest screens)
+  and run `node scripts/app-sim/probe.mjs overflow-sweep`.
+
 ## UGC moderation: filter, reports queue, block both ways (2026-12-31, NOT verified live or on a phone)
 
 - **What:** `docs/moderation.md`. One word filter (`src/lib/textFilter.js`)

@@ -46,6 +46,7 @@ const OVERLAYS = [
   ['html .app-header-logo::after', 26, 34, 0],
   ['html .score-chip-join::after', 64, 28, 1],
   ['html .header-streak::after', 55, 27, 1],
+  ['html .profile-menu-trigger::after', 36, 36, 0],
   ['html .where-am-i::after', 255, 36, 1],
   ['html .share-icon-btn::after', 36, 36, 1],
   ['html .it-signin-link::after', 48, 19, 0],
@@ -77,7 +78,7 @@ describe('tap targets: hit areas', () => {
     // Every overlay is positioned against its own control. (score-chip,
     // header-streak and the Mapr buttons get content and position from
     // ux-3.css / MaprHome.css; the rest set them here.)
-    if (/^html \.(it-signin-link|rename-btn|where-am-i|share-icon-btn|app-header-logo|remove-dash|drag-handle|plan-bar-trash|mui-send|signin-legal-link|st-seg-btn|member-add-row)::after$/.test(selector)) {
+    if (/^html \.(it-signin-link|rename-btn|where-am-i|share-icon-btn|app-header-logo|profile-menu-trigger|remove-dash|drag-handle|plan-bar-trash|mui-send|signin-legal-link|st-seg-btn|member-add-row)::after$/.test(selector)) {
       expect(d).toMatch(/content:\s*'';/);
       expect(d).toMatch(/position:\s*absolute;/);
       expect(decl(selector.replace('::after', ''))).toMatch(/position:\s*relative;/);

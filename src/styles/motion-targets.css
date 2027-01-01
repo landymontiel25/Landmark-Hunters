@@ -39,6 +39,18 @@ html .score-chip-join::after {
 html .header-streak::after {
   inset: -10px -3px;
 }
+/* The profile picture, a 36 circle with no border: 4px all round makes
+   44. The photo clips itself (.user-avatar, round), so the button lets
+   the overlay out. */
+html .profile-menu-trigger {
+  position: relative;
+  overflow: visible;
+}
+html .profile-menu-trigger::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
 
 /* The "where I am" pill under the header, 36 tall. Up to the header's
    edge; down 4px of the 6px gap to whatever sits under it (the check-in

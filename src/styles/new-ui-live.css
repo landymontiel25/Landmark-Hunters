@@ -1240,15 +1240,17 @@ html body[data-apple='profile'] .pf-stats3 {
 }
 
 /* =====================================================================
-   10. Header at phone width (owner, 2026-11-14): the streak and trophy
-   pills keep their full size; only @username gives way (with "…"), and
-   the notification count stays fully visible.
+   10. Header at phone width (owner, 2026-11-14): the streak, trophy and
+   check-in pills keep their full size, the profile picture stays a 36pt
+   circle at the right (no @username since 2027-01-01), and the
+   notification count stays fully visible.
    ===================================================================== */
 html[data-theme] body .app-header .app-header-center {
   flex: 0 0 auto;
 }
 html[data-theme] body .app-header .header-streak-wrap,
-html[data-theme] body .app-header .header-streak {
+html[data-theme] body .app-header .header-streak,
+html[data-theme] body .app-header .header-checkins {
   flex-shrink: 0;
   min-width: max-content;
 }
@@ -1258,21 +1260,16 @@ html[data-theme] body .app-header .app-header-actions {
   justify-content: flex-end;
 }
 html[data-theme] body .app-header .profile-menu {
-  min-width: 0;
-  max-width: 100%;
+  flex-shrink: 0;
   overflow: visible;
 }
 html[data-theme] body .app-header .profile-menu-trigger {
   position: relative;
-  max-width: 100%;
-  min-width: 0;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
   overflow: visible;
-}
-html[data-theme] body .app-header .score-chip-pts {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 html[data-theme] body .app-header .notif-badge {
   z-index: 2;
@@ -3424,8 +3421,7 @@ html[data-theme] body .modal-backdrop > .modal-card.glass-surface {
   box-shadow: var(--nl-glass-shadow);
   color: var(--nl-text);
 }
-html[data-theme] body .glass-surface .screen-subtitle,
-html[data-theme] body .glass-surface .profile-menu-caret {
+html[data-theme] body .glass-surface .screen-subtitle {
   color: var(--nl-text);
 }
 html[data-theme] body .glass-popover:focus {
