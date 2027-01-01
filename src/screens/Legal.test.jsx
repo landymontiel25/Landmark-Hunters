@@ -72,6 +72,7 @@ describe('Legal content (App Store launch, 2026-12-31)', () => {
     expect(privacy).toContain('Anthropic');
     expect(privacy).toContain('Mapr AI');
     expect(privacy).toContain('Phone number');
+    expect(privacy).toContain('offline check-ins');
     expect(privacy).toContain('Cookies and storage on your device');
     expect(privacy).toContain('Accessibility');
     expect(privacy).toContain('Orlando Montiel');

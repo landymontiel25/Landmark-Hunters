@@ -68,14 +68,14 @@ const PRIVACY = [
       "Mapr recommends places on the Map tab, in chat, in the trip planner and in the landmark list. It learns from your ratings, taste answers, check-ins and the picks you act on. Mapr also compares your ratings with other people's to find places that people with similar taste liked (\"Found by people like you\"). Nobody sees who those people are, and they don't see you. That ranking runs on our own servers.",
       {
         label: 'Mapr AI asks first.',
-        text: 'The first time you open Mapr, the app asks before anything goes to an AI provider. If you choose Not now, or turn Mapr AI off later in Settings, Privacy, nothing of yours is sent to them: Mapr chat, AI pick reasons, smart search and photo bonuses stay off, and the map, check-ins, guides and your itinerary work the same.',
+        text: 'The first time you open Mapr, the app asks before anything goes to an AI provider. If you choose Not now, or turn Mapr AI off later in Settings, Privacy, nothing of yours is sent to them: Mapr chat, AI pick reasons, smart search, photo bonuses and photo checks stay off (an offline check-in still saves, just not verified by its photo), and the map, check-ins, guides and your itinerary work the same.',
       },
       'With Mapr AI on, these features send what they need to an AI provider:',
       [
         'Mapr chat and the trip planner: your message and any picture you add, your precise location while you use them, your taste (ratings, saved interests, taste answers), your trips and itinerary stops, and the places near you or in the city you ask about.',
         'Place suggestions near a spot you visit often (Habit Tracking): that place, its location and your saved interests.',
         'Reasons on picks, "why go" lines on itinerary stops, smart search and interest matching: the places involved and your search or interest text.',
-        "Adding a place and the photo checks for photo bonuses and photo missions: the place name, its location, your notes and your photo, so the AI can confirm it's a real place or that the photo shows it.",
+        "Adding a place and the photo checks for photo bonuses, photo missions and offline check-ins: the place name, its location, your notes and your photo, so the AI can confirm it's a real place or that the photo shows it.",
       ],
       {
         label: 'Third-party AI providers.',
@@ -107,7 +107,7 @@ const PRIVACY = [
           text: 'address search, place details and photos, directions and map tiles. It receives your search text and the map area or route you ask for.',
         },
         { label: 'Meta Platforms:', text: "Mapr's AI chat replies and trip plans (Muse Spark), with Mapr AI on. See How Mapr uses your data." },
-        { label: 'Anthropic:', text: "Mapr's AI chat replies and trip plans (Claude), pick reasons, smart search, place checks and photo checks, with Mapr AI on. See How Mapr uses your data." },
+        { label: 'Anthropic:', text: "Mapr's AI chat replies and trip plans (Claude), pick reasons, smart search, place checks and photo checks (photo bonuses, photo missions, offline check-ins), with Mapr AI on. See How Mapr uses your data." },
         { label: 'Vercel:', text: 'hosts the website and our server functions.' },
         {
           label: 'OpenStreetMap Nominatim, Esri and CARTO:',

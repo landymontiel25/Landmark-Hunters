@@ -131,6 +131,9 @@ export function presenceLabel(presence) {
       return 'Not verified: simulated location';
     case 'no-place':
       return 'Not verified: this place has no map point';
+    case 'ai-off':
+      // Offline check-in with Mapr AI off: its photo was never sent for the AI check.
+      return 'Not verified: photo not checked (Mapr AI is off)';
     default:
       return 'Not verified';
   }

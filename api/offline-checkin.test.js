@@ -122,3 +122,35 @@ describe('offline check-in: judged by the fix taken when they checked in', () =>
   });
 });
 
+
+describe('offline check-in photo check with Mapr AI off (2026-12-31)', () => {
+  // 500 m out with the radius on: the photo tier, where a photo check would run.
+  const body = (id, extra = {}) => ({ clientId: id, region: 'abacos', landmarkId: place.id, fix: at(500), capturedAtMs, photoURL: 'https://x/p.jpg', ...extra });
+  const opts = (extra) => ({ nowMs: capturedAtMs + 60_000, pro: async () => false, pay: vi.fn(async () => ({ awarded: 100 })), radiusOn: true, notify: vi.fn(async () => {}), ...extra });
+
+  it("the phone says Mapr AI is off: no AI photo check, saved unverified with reason 'ai-off', no error", async () => {
+    const photoCheck = vi.fn(async () => ({ ok: true }));
+    const o = opts({ photoCheck, consentRefused: async () => false });
+    const out = await syncOfflineCheckin(fakeDb(), 'u10', body('jobaioff1', { aiOff: true }), o);
+    expect(out.status).toBe(200);
+    expect(out.body).toMatchObject({ saved: true, verified: false, reason: 'ai-off', awarded: 0 });
+    expect(photoCheck).not.toHaveBeenCalled();
+    expect(o.pay).not.toHaveBeenCalled();
+  });
+
+  it('the account turned Mapr AI off: the server skips the photo check too', async () => {
+    const photoCheck = vi.fn(async () => ({ ok: true }));
+    const consentRefused = vi.fn(async () => true);
+    const out = await syncOfflineCheckin(fakeDb(), 'u11', body('jobaioff2'), opts({ photoCheck, consentRefused }));
+    expect(out.body).toMatchObject({ saved: true, verified: false, reason: 'ai-off' });
+    expect(consentRefused).toHaveBeenCalledWith('u11', expect.anything());
+    expect(photoCheck).not.toHaveBeenCalled();
+  });
+
+  it('with Mapr AI on the photo check still runs', async () => {
+    const photoCheck = vi.fn(async () => ({ ok: true }));
+    const out = await syncOfflineCheckin(fakeDb(), 'u12', body('jobaion01'), opts({ photoCheck, consentRefused: async () => false }));
+    expect(photoCheck).toHaveBeenCalledOnce();
+    expect(out.body).toMatchObject({ saved: true, verified: true, via: 'photo' });
+  });
+});

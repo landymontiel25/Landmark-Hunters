@@ -1,5 +1,6 @@
 import { awardPhotoBonus, CHECKED_FIELD } from './photoBonus.js';
 import { isVerifiedCheckin } from '../../src/lib/realCheckin.js';
+import { aiConsentRefused } from './aiConsent.js';
 
 // The one-time back-pay (owner, 2026-10-21): +10 per place for everyone who
 // added a photo before the photo bonus existed, with the same rules and the
@@ -37,7 +38,10 @@ export function backfillCandidates({ checkins, reviews, paidIds }) {
   return [...keys.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([, v]) => v);
 }
 
-export async function runPhotoBonusBackfill(db, { limit = BACKFILL_PLACES_PER_RUN, award = awardPhotoBonus } = {}) {
+// An account that turned Mapr AI off (users/{uid}/private/main.aiConsent
+// false; api/_lib/aiConsent.js) is left out: its photos never go to the AI
+// check, and they don't count as left to do (aiOff says how many places).
+export async function runPhotoBonusBackfill(db, { limit = BACKFILL_PLACES_PER_RUN, award = awardPhotoBonus, consentRefused = aiConsentRefused } = {}) {
   const [checkinSnap, reviewSnap, paidSnap, checkSnap] = await Promise.all([
     db.collection('checkins').select('userId', 'landmarkId', 'photoURLs', 'photoURL', 'ratingOnly', 'visited', 'presence', 'payoutHeld', 'payoutReleaseReason').get(),
     db.collection('reviews').select('userId', 'landmarkId', 'photoURLs', 'photoURL').get(),
@@ -59,14 +63,17 @@ export async function runPhotoBonusBackfill(db, { limit = BACKFILL_PLACES_PER_RU
     const id = `${x.userId}_${x.landmarkId}`;
     photosByPlace.set(id, [...(photosByPlace.get(id) || []), ...photosOf(x)]);
   }
-  const open = all.filter(({ userId, landmarkId }) => {
+  const unchecked = all.filter(({ userId, landmarkId }) => {
     const id = `${userId}_${landmarkId}`;
     const seen = checked.get(id);
     return !seen || (photosByPlace.get(id) || []).some((u) => !seen.has(u));
   });
+  const refused = new Set();
+  for (const uid of new Set(unchecked.map((c) => c.userId))) if (await consentRefused(uid, { db })) refused.add(uid);
+  const open = unchecked.filter((c) => !refused.has(c.userId));
 
   const batch = open.slice(0, limit);
-  const out = { paid: 0, points: 0, turnedDown: 0, skipped: 0, checkedThisRun: batch.length, leftAfterThisRun: open.length - batch.length };
+  const out = { paid: 0, points: 0, turnedDown: 0, skipped: 0, aiOff: unchecked.length - open.length, checkedThisRun: batch.length, leftAfterThisRun: open.length - batch.length };
   for (let i = 0; i < batch.length; i += CONCURRENCY) {
     const results = await Promise.all(
       batch.slice(i, i + CONCURRENCY).map(({ userId, landmarkId }) =>

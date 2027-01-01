@@ -7,6 +7,7 @@ import { uploadCheckinPhotoFile, addCheckinPhotoURL } from './leaderboard';
 import { OFFLINE_FREE_PER_DAY, presenceLabel, offlineCheckinDecision } from './presence';
 import { CHECKIN_RADIUS_ON } from './maprConstants.js';
 import { PHOTO_IN_PROGRESS_MESSAGE } from './photoCheckMessages';
+import { aiAllowed } from './aiConsent';
 
 // Check-ins made with no internet (owner, 2026-11-24). GPS works offline, so
 // the phone keeps the fix, the moment, the photo and the rating in its
@@ -158,6 +159,7 @@ export function syncedNotice(name, out) {
   if (out.sameDay) return `Your offline check-in at ${name} synced. You'd already checked in there that day.`;
   if (out.verified) return out.awarded > 0 ? `Your offline check-in at ${name} synced and it's verified. +${out.awarded} points.` : `Your offline check-in at ${name} synced and it's verified.`;
   const why = presenceLabel({ verified: false, reason: out.reason }) || 'Not verified';
+  if (out.reason === 'ai-off') return `Your offline check-in at ${name} synced. It wasn't verified by photo because Mapr AI is off (the photo check uses AI), so it didn't earn points. Turn on Mapr AI in Settings to have photos checked.`;
   const extra = out.reason === 'photo-not-of-place' ? 'the photo doesn\'t show the place' : out.reason === 'needs-photo' ? 'you weren\'t close enough and there was no photo' : why.replace(/^Not verified: /, '').toLowerCase();
   return `Your offline check-in at ${name} synced, but it couldn't be verified (${extra}), so it didn't earn points.`;
 }
@@ -185,7 +187,9 @@ export function makeCheckinHandler({ fetchImpl = (...a) => fetch(...a), upload =
       r = await fetchImpl(`${API_BASE}/api/offline-checkin`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
-        body: JSON.stringify({ clientId: job.id, region: p.region, landmarkId: p.landmarkId, fix: p.fix, capturedAtMs: p.capturedAtMs, photoURL: photoURLs[0] || null }),
+        // Mapr AI off (aiConsent.js): the server skips the AI photo check,
+        // and the photo URL isn't sent for one.
+        body: JSON.stringify({ clientId: job.id, region: p.region, landmarkId: p.landmarkId, fix: p.fix, capturedAtMs: p.capturedAtMs, ...(aiAllowed() ? { photoURL: photoURLs[0] || null } : { photoURL: null, aiOff: true }) }),
       });
     } catch {
       return { retry: true, error: 'network' };

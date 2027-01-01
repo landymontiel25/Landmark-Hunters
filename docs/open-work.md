@@ -15,8 +15,9 @@ the PR that finishes it.
   `aiFetch` / `aiFetchJson` in `src/lib/aiConsent.js` and stops there while
   Mapr AI isn't allowed; pick reasons, why-go, smart search, interest
   matching, the habit place suggestion, Add Landmark's check, photo bonuses,
-  community photo bonus, photo missions and the PDF DROPPER fall back or
-  say Mapr AI is off. Settings, Privacy has a "Mapr AI" switch. The server
+  community photo bonus, photo missions, offline check-in photo checks
+  (saved unverified, reason 'ai-off') and the PDF DROPPER fall back or
+  say Mapr AI is off. The photo bonus back-pay skips accounts with it off. Settings, Privacy has a "Mapr AI" switch. The server
   refuses with 403 `ai-consent-required` when the account's flag is false
   (`api/_lib/aiConsent.js`, in `guardAiAccount`, guide-analyze, photo-bonus,
   community-photo-bonus and the mission photo path; 30 s cache, fails open
@@ -38,8 +39,6 @@ the PR that finishes it.
   - Existing users are asked the first time they open Mapr after this
     ships; until then AI pick reasons and why-go lines show their plain
     fallbacks.
-  - The one-time photo bonus back-pay (`api/_lib/photoBonusBackfill.js`,
-    admin tool) doesn't check the consent flag yet.
   - The crash-reporting PR must add CrashData / PerformanceData to the
     manifest, Legal and App Store Connect.
   - Check the sheet, the Settings switch and the AI tag on an iPhone in

@@ -746,6 +746,7 @@ describe('Mapr AI consent and labels (2026-12-31)', () => {
     expect(sheet.textContent).toContain('Meta Platforms');
     expect(sheet.textContent).toContain('Anthropic');
     expect(sheet.textContent).toContain('location');
+    expect(sheet.textContent).toContain('offline check-in');
     await act(async () => inBody('Allow').click());
     expect(consent.aiConsent()).toBe('granted');
     expect(h.fetchJson).toHaveBeenCalledTimes(1);

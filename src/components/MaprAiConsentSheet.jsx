@@ -13,7 +13,7 @@ const AI_SENT = [
   'Your location while you use me (precise, so I can find places near you)',
   'Your taste: your ratings, saved interests and picks',
   'Your trips and itinerary stops',
-  'Photos you add for a photo bonus or a photo mission, so they can be checked',
+  'Photos you add for a photo bonus, a photo mission or an offline check-in, so they can be checked',
 ];
 
 const AI_RECIPIENTS = [
