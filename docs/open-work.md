@@ -21,11 +21,14 @@ the PR that finishes it.
   `docs/app-check.md` (enforce is NOT on for `APP_CHECK_MODE` because of
   this change). Phone: delete Firebase console test numbers, set the SMS
   region policy, turn on SMS toll fraud protection, set `PHONE_HASH_KEY`
-  in Vercel (`docs/phone-sms.md`). Dashboard: set `FIREBASE_WEB_API_KEY`
-  in the dashboard's Vercel project, turn on Email link sign-in and add
-  the dashboard domain to Authorized domains, then delete
-  `ADMIN_SECRET_TOKEN`; optional TOTP and `DASHBOARD_REQUIRE_MFA=1`.
-  Until `FIREBASE_WEB_API_KEY` is set, the dashboard login answers 503.
+  in Vercel (`docs/phone-sms.md`). Dashboard: turn on Email link sign-in
+  and add the dashboard domain to Authorized domains (and to the Web API
+  key's website restrictions if it has any), then delete
+  `ADMIN_SECRET_TOKEN`; optional TOTP and `DASHBOARD_REQUIRE_MFA=1`. The
+  dashboard uses the app's public Web API key unless
+  `FIREBASE_WEB_API_KEY` is set, so it needs no new setting to deploy, but
+  until Email link sign-in is on nobody can sign in to it. `PHONE_HASH_KEY`
+  unset only means an unkeyed hash, never refused sends.
 ## Account deletion and data export cover every collection (2026-12-31, NOT verified live or on a phone)
 
 - **What:** `api/_lib/ownedData.js` now also wipes and exports

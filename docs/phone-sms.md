@@ -31,7 +31,10 @@ Checked in order:
      everyone (`SMS_DAILY_GLOBAL_CAP` overrides)
    - `sms-number`: 5 a day per number. The number is stored only as a keyed
      hash (`PHONE_HASH_KEY` in Vercel; set it to a random value, it is
-     never committed). Counter docs expire after 3 days.
+     never committed). Until it is set, the number is counted by an
+     unkeyed SHA-256 and each instance logs one `phone_hash_key_missing`
+     warning; sends are never refused for it. Counter docs expire after 3
+     days.
 
 Any Firestore failure refuses the send (fails closed). Every limit answers
 the same 429 "Too many code requests", and nothing is looked up, so the

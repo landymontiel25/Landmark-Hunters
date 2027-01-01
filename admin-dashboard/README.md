@@ -56,8 +56,12 @@ time, errors) shows on the Overview page and in the sidebar.
 1. **Vercel project.** vercel.com/new → import `landymontiel25/Landmark-Hunters`
    → **Root Directory: `admin-dashboard`** → Framework: Next.js → Deploy.
 2. **Environment variables** (Project Settings → Environment Variables, Production):
-   - `FIREBASE_WEB_API_KEY` = the app's public Firebase Web API key
-     (`VITE_FIREBASE_API_KEY`), so the server can send and use sign-in links
+   - Optional: `FIREBASE_WEB_API_KEY`. Without it the server uses the
+     app's public Web API key committed in `lib/identityToolkit.ts` (the
+     same one the website ships). If that key has website restrictions in
+     Google Cloud (APIs & Services, Credentials), add this dashboard's
+     domain to them, or sign-in links fail (Vercel logs show
+     `dashboard_login_refused` with the reason)
    - Optional: `DASHBOARD_ADMIN_EMAILS` (more people, comma-separated),
      `DASHBOARD_REQUIRE_MFA=1` (two-step verification on every sign-in)
    - `JWT_SECRET` = another random value, 32+ characters (`openssl rand -hex 32`)

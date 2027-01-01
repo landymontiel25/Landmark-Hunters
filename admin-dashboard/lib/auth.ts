@@ -18,12 +18,12 @@ const ISSUER = 'landmark-hunters-admin';
 export const MIN_JWT_SECRET_CHARS = 32;
 
 // What is wrong with the sign-in settings, or null when they can work. A
-// short JWT_SECRET makes signSession throw, and without the Web API key no
-// sign-in link can be sent or used, so the login routes report these.
+// short JWT_SECRET makes signSession throw, so the login routes report it.
+// The Web API key has a committed public fallback (lib/identityToolkit.ts),
+// so it is never missing.
 export function authConfigProblem(env: Record<string, string | undefined> = process.env): string | null {
-  const missing = ['JWT_SECRET', 'FIREBASE_WEB_API_KEY'].filter((k) => !env[k]);
-  if (missing.length) return `${missing.join(' and ')} must be set on the server.`;
-  if (env.JWT_SECRET!.length < MIN_JWT_SECRET_CHARS) return `JWT_SECRET must be at least ${MIN_JWT_SECRET_CHARS} characters.`;
+  if (!env.JWT_SECRET) return 'JWT_SECRET must be set on the server.';
+  if (env.JWT_SECRET.length < MIN_JWT_SECRET_CHARS) return `JWT_SECRET must be at least ${MIN_JWT_SECRET_CHARS} characters.`;
   return null;
 }
 

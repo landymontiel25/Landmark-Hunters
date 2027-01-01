@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { isFictionalNumber } from './phoneNumbers.js';
-import { INVALID, REFUSED, SIGN_IN, UNAVAILABLE, numberKey, numberProblem, phoneSendCheck } from './phoneSendCheck.js';
+import { INVALID, REFUSED, SIGN_IN, UNAVAILABLE, numberKey, numberProblem, phoneSendCheck, resetPhoneHashWarningForTests } from './phoneSendCheck.js';
 import { resetRateLimitsForTests } from './rateLimit.js';
 
 const ACCOUNT = { uid: 'u1', isAnonymous: false };
@@ -85,6 +85,16 @@ describe('phone code send preflight', () => {
     const line = JSON.parse(warn.mock.calls.map((c) => c[0]).find((l) => l.includes('phone_send_check')));
     expect(line).toMatchObject({ type: 'phone_send_check', outcome: 'refused', reason: 'premium' });
     expect(JSON.stringify(warn.mock.calls)).not.toContain('9005551234');
+  });
+
+  it('PHONE_HASH_KEY unset: sends still go through, counted by an unkeyed hash, with one warning', async () => {
+    resetPhoneHashWarningForTests();
+    const first = await check({ env: {} });
+    const second = await check({ env: {}, account: { uid: 'u2', isAnonymous: false } });
+    expect([first.code, second.code]).toEqual([200, 200]);
+    const warnings = warn.mock.calls.map((c) => c[0]).filter((l) => l.includes('phone_hash_key_missing'));
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).not.toContain('3055551234');
   });
 
   it('keys the number hash with PHONE_HASH_KEY when set', () => {

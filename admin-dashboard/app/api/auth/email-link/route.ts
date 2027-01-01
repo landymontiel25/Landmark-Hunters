@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: 'Enter your email address.' }, { status: 400 });
   if (emailMayRequestLink(email)) {
     const continueUrl = new URL('/login/finish', req.nextUrl.origin).toString();
-    const ok = await sendSignInLink(email, continueUrl, { apiKey: process.env.FIREBASE_WEB_API_KEY! });
+    const ok = await sendSignInLink(email, continueUrl, { referer: `${req.nextUrl.origin}/` });
     if (!ok) console.warn(JSON.stringify({ type: 'dashboard_link_send_failed' }));
   }
   return NextResponse.json(SENT);

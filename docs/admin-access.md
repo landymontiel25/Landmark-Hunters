@@ -35,7 +35,10 @@ email link; the dashboard server verifies the Firebase ID token (Google's
 keys, this project, a sign-in from the last 10 minutes), checks the
 verified email against its list or the `dashboardAdmin` claim, and only
 then sets a 12-hour session cookie naming that account.
-`admin-dashboard/README.md` has the setup. `ADMIN_SECRET_TOKEN` is no
+`admin-dashboard/README.md` has the setup. The server uses the app's
+public Web API key (committed in `admin-dashboard/lib/identityToolkit.ts`,
+the same key the website ships) unless `FIREBASE_WEB_API_KEY` is set; if
+that key has website restrictions, the dashboard domain must be on them. `ADMIN_SECRET_TOKEN` is no
 longer read anywhere; delete it from the dashboard's Vercel project.
 
 To add a person: put their address in `DASHBOARD_ADMIN_EMAILS` in the

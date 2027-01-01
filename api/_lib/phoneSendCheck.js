@@ -57,9 +57,21 @@ export function numberProblem(e164, env = process.env) {
 
 // The number's id in the counters: keyed with PHONE_HASH_KEY when it is set
 // (a plain hash of a phone number can be reversed by trying every number).
-// Counter docs expire after three days (usageQuota.js KEEP_MS).
+// Unset, it falls back to an unkeyed SHA-256 and logs one warning per
+// instance, so sends keep working (referral verification needs them) until
+// the key is set. Counter docs expire after three days (usageQuota.js
+// KEEP_MS).
+let warnedNoKey = false;
 export function numberKey(e164, env = process.env) {
   const key = String(env.PHONE_HASH_KEY || '');
+  if (!key && !warnedNoKey) {
+    warnedNoKey = true;
+    try {
+      console.warn(JSON.stringify({ type: 'phone_hash_key_missing', note: 'PHONE_HASH_KEY is not set; phone numbers are counted by an unkeyed hash.' }));
+    } catch {
+      /* logging must never break a reply */
+    }
+  }
   const h = key ? createHmac('sha256', key) : createHash('sha256').update('lh-sms:');
   return h.update(String(e164)).digest('hex').slice(0, 32);
 }
@@ -109,6 +121,10 @@ export async function phoneSendCheck(req, res, { verify = verifyIdToken, quota =
     return res.status(429).json(REFUSED);
   }
   return res.status(200).json({ ok: true });
+}
+
+export function resetPhoneHashWarningForTests() {
+  warnedNoKey = false;
 }
 
 export default withCors((req, res) => phoneSendCheck(req, res));

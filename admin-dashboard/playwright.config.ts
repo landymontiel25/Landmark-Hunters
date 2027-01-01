@@ -16,6 +16,6 @@ export default defineConfig({
     command: `npx next start -p ${PORT}`,
     port: PORT,
     reuseExistingServer: false,
-    env: { FIREBASE_WEB_API_KEY: 'e2e-not-a-real-key', JWT_SECRET: 'e2e-jwt-secret-0123456789abcdef0123456789', NEXT_TELEMETRY_DISABLED: '1' },
+    env: { JWT_SECRET: 'e2e-jwt-secret-0123456789abcdef0123456789', NEXT_TELEMETRY_DISABLED: '1' },
   },
 });

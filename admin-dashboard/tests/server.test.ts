@@ -135,11 +135,11 @@ describe('POST /api/auth/login (individual Firebase sign-in, no shared password)
     } finally {
       vi.useRealTimers();
     }
-    delete process.env.FIREBASE_WEB_API_KEY;
+    delete process.env.JWT_SECRET;
     const { POST } = await import('@/app/api/auth/login/route');
     const res = await POST(req('/api/auth/login', { idToken: 'owner' }, undefined, '2.2.2.2'));
     expect(res.status).toBe(503);
-    expect((await res.json()).error).toMatch(/FIREBASE_WEB_API_KEY/);
+    expect((await res.json()).error).toMatch(/JWT_SECRET/);
   });
 
   it('a burst of parallel bad tries gets at most 5 (the rest 429)', async () => {
@@ -148,6 +148,23 @@ describe('POST /api/auth/login (individual Firebase sign-in, no shared password)
     const codes = res.map((r) => r.status);
     expect(codes.filter((c) => c === 401).length).toBeLessThanOrEqual(5);
     expect(codes.filter((c) => c !== 401).every((c) => c === 429)).toBe(true);
+  });
+});
+
+describe('the Web API key', () => {
+  it('without FIREBASE_WEB_API_KEY the committed public key is used, with the dashboard as Referer', async () => {
+    delete process.env.FIREBASE_WEB_API_KEY;
+    const { PUBLIC_WEB_API_KEY } = await import('@/lib/identityToolkit');
+    expect(PUBLIC_WEB_API_KEY).toMatch(/^AIza[0-9A-Za-z_-]{35}$/);
+    const calls = identityToolkit({ 'accounts:signInWithEmailLink': { idToken: 'owner' } });
+    const seen: RequestInit[] = [];
+    const wrapped = globalThis.fetch;
+    globalThis.fetch = (async (u: string, init: RequestInit) => (seen.push(init), wrapped(u, init))) as never;
+    const { POST } = await import('@/app/api/auth/login/route');
+    const res = await POST(req('/api/auth/login', { email: 'landymontiel25@gmail.com', oobCode: 'oob' }, undefined, '8.7.1.1'));
+    expect(res.status).toBe(200);
+    expect(calls[0].url).toContain(`key=${PUBLIC_WEB_API_KEY}`);
+    expect((seen[0].headers as Record<string, string>).Referer).toBe('http://localhost/');
   });
 });
 

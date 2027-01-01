@@ -39,9 +39,9 @@ describe('sessions name one signed-in account (no shared password)', () => {
     const old = await new SignJWT({ admin: true }).setProtectedHeader({ alg: 'HS256' }).setIssuer('landmark-hunters-admin').setIssuedAt().setExpirationTime('12h').sign(new TextEncoder().encode(SECRET));
     expect(await verifySession(old, SECRET)).toBe(false);
   });
-  it('needs JWT_SECRET and the Web API key, never ADMIN_SECRET_TOKEN', () => {
+  it('needs only JWT_SECRET (the Web API key has a public fallback), never ADMIN_SECRET_TOKEN', () => {
     expect(authConfigProblem({ JWT_SECRET: 'j'.repeat(40), FIREBASE_WEB_API_KEY: 'k' })).toBeNull();
-    expect(authConfigProblem({ JWT_SECRET: 'j'.repeat(40) })).toMatch(/FIREBASE_WEB_API_KEY/);
+    expect(authConfigProblem({ JWT_SECRET: 'j'.repeat(40) })).toBeNull();
     expect(authConfigProblem({ JWT_SECRET: 'short', FIREBASE_WEB_API_KEY: 'k' })).toMatch(/JWT_SECRET must be at least 32/);
     expect(authConfigProblem({ ADMIN_SECRET_TOKEN: 'p'.repeat(32), FIREBASE_WEB_API_KEY: 'k' })).toMatch(/JWT_SECRET/);
   });

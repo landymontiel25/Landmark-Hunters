@@ -38,13 +38,14 @@ export async function POST(req: NextRequest) {
   }
   recordLoginFailure(ip);
   const fail = (error = REFUSED, status = 401) => NextResponse.json({ error }, { status });
-  const apiKey = process.env.FIREBASE_WEB_API_KEY!;
+  // The dashboard's own address, for a Web API key with website restrictions.
+  const opts = { referer: `${req.nextUrl.origin}/` };
   const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
   let result: LinkResult;
   if (str(body?.idToken)) result = { kind: 'token', idToken: str(body.idToken) };
-  else if (str(body?.email) && str(body?.oobCode)) result = await signInWithLink(str(body.email), str(body.oobCode), { apiKey });
-  else if (str(body?.mfaPendingCredential) && str(body?.mfaEnrollmentId) && /^\d{6}$/.test(str(body?.code))) result = await finishTotp(str(body.mfaPendingCredential), str(body.mfaEnrollmentId), str(body.code), { apiKey });
+  else if (str(body?.email) && str(body?.oobCode)) result = await signInWithLink(str(body.email), str(body.oobCode), opts);
+  else if (str(body?.mfaPendingCredential) && str(body?.mfaEnrollmentId) && /^\d{6}$/.test(str(body?.code))) result = await finishTotp(str(body.mfaPendingCredential), str(body.mfaEnrollmentId), str(body.code), opts);
   else return fail();
 
   if (result.kind === 'mfa') {
@@ -52,6 +53,11 @@ export async function POST(req: NextRequest) {
     if (!totp.length) return fail('This account uses a kind of two-step verification the dashboard does not support. Use an authenticator app (TOTP).');
     // The link worked; the code comes next (and counts as its own try).
     return NextResponse.json({ mfa: 'totp', mfaPendingCredential: result.mfaPendingCredential, mfaEnrollmentId: totp[0].id }, { status: 200 });
+  }
+  if (result.kind === 'error') {
+    // The error code only (e.g. INVALID_OOB_CODE, or a key restriction
+    // refusing this domain), never the email or code.
+    console.warn(JSON.stringify({ type: 'dashboard_login_refused', code: result.code }));
   }
   if (result.kind === 'error') return fail(result.code === 'INVALID_MFA_PENDING_CREDENTIAL' || result.code.startsWith('INVALID_CODE') || result.code === 'INVALID_VERIFICATION_CODE' ? "That code didn't work. Check your authenticator app and try again." : REFUSED);
 
