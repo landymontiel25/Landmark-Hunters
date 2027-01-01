@@ -1,6 +1,7 @@
 import { secretOk } from './_lib/secretOk.js';
 import { isBlocked, recordFailure } from './_lib/rateLimit.js';
-import { adminAuth, adminDb, SERVICE_ACCOUNT_MISSING } from './_lib/firebaseAdmin.js';
+import { adminAuth, adminBucket, adminDb, SERVICE_ACCOUNT_MISSING } from './_lib/firebaseAdmin.js';
+import { deleteAccountOnRequest } from './_lib/adminAccountDelete.js';
 import { backfillCreatedAt } from './_lib/createdAtBackfill.js';
 import { runPhotoBackfill } from './_lib/photoBackfill.js';
 import { ensureServerPlacePacks } from './_lib/placePacks.js';
@@ -41,6 +42,12 @@ import { backfillPrivateProfiles } from './_lib/privateProfileBackfill.js';
 //                                      public profiles' email/home/location
 //                                      moved to private/main (the nightly job
 //                                      does it too); counts only
+//   POST { action: 'delete-account-on-request', target, confirm, reason }
+//                                      delete one account (email or uid) for
+//                                      someone who asked by email and can't
+//                                      sign in: the app's own wipe, then the
+//                                      sign-in, plus an audit record
+//                                      (api/_lib/adminAccountDelete.js)
 // Returns summaries only (counts, statuses), never user data, except the
 // tips and reports queues, which show the owner what to review (text, author,
 // report reasons; never who reported).
@@ -148,6 +155,11 @@ export default async function handler(req, res) {
     if (body.action === 'report-decide') {
       const auth = body.decision === 'eject' ? await adminAuth() : null;
       const out = await decideReport(db, { kind: body.kind, targetId: body.targetId, decision: body.decision }, { auth });
+      res.status(out.status).json(out.body);
+      return;
+    }
+    if (body.action === 'delete-account-on-request') {
+      const out = await deleteAccountOnRequest(db, await adminAuth(), { target: body.target, confirm: body.confirm, reason: body.reason }, { bucket: await adminBucket() });
       res.status(out.status).json(out.body);
       return;
     }
