@@ -74,13 +74,19 @@ const ACCOUNT = [
   // Reports, held replies and the hidden list (docs/moderation.md).
   'safety',
   'sign-out-everywhere',
+  // App Store purchases (docs/storekit-server.md): grants Pro only for a
+  // transaction Apple signed.
+  'store-verify',
   'test-access',
   'tips',
 ];
+// Called by Apple, not the app: no sign-in, Apple's signature on the body
+// is the proof, so an empty body is refused (400).
+const APPLE_SIGNED = ['app-store-notifications'];
 // Google-billed, signed out allowed on purpose (see the top of this file).
 const BILLED_SIGNED_OUT = ['directions', 'place-photo', 'places-autocomplete', 'places-details', 'places-nearby', 'travel-distances'];
 
-const MUST_REFUSE = [...AI, ...POINTS, ...SECRET, ...ACCOUNT];
+const MUST_REFUSE = [...AI, ...POINTS, ...SECRET, ...ACCOUNT, ...APPLE_SIGNED];
 const routes = readdirSync(new URL('.', import.meta.url))
   .filter((f) => f.endsWith('.js') && !f.includes('.test.'))
   .map((f) => f.slice(0, -3));

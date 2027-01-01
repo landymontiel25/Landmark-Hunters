@@ -753,7 +753,7 @@ service cloud.firestore {
     // The notification switches: NOTIFICATION_TYPE_IDS in src/lib/alerts.js.
     function notificationPrefsOk(p) {
       return p is map
-        && p.keys().hasOnly(['tipWent', 'tipHelpful', 'levelUp', 'newFollower', 'followTip', 'nearbyFind', 'cityArrived', 'offlineCheckinPaid', 'streakPartner', 'airportLanding'])
+        && p.keys().hasOnly(['tipWent', 'tipHelpful', 'levelUp', 'newFollower', 'followTip', 'nearbyFind', 'cityArrived', 'offlineCheckinPaid', 'streakPartner', 'airportLanding', 'trialReminder'])
         && (!('tipWent' in p) || p.tipWent is bool)
         && (!('tipHelpful' in p) || p.tipHelpful is bool)
         && (!('levelUp' in p) || p.levelUp is bool)
@@ -763,7 +763,8 @@ service cloud.firestore {
         && (!('cityArrived' in p) || p.cityArrived is bool)
         && (!('offlineCheckinPaid' in p) || p.offlineCheckinPaid is bool)
         && (!('streakPartner' in p) || p.streakPartner is bool)
-        && (!('airportLanding' in p) || p.airportLanding is bool);
+        && (!('airportLanding' in p) || p.airportLanding is bool)
+        && (!('trialReminder' in p) || p.trialReminder is bool);
     }
     match /users/{uid}/private/{docId} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
@@ -2088,6 +2089,9 @@ service cloud.firestore {
     }
     // offline_checkins and offline_checkin_days (api/offline-checkin.js) are
     // server-only: no rule matches them, so every client is refused.
+    // So are store_transactions (an App Store purchase to its account) and
+    // store_notifications (App Store notices already handled), written by
+    // api/_lib/appStore.js (docs/storekit-server.md).
 
     // Mapr chats and projects (src/lib/maprChats.js). A chat's memberUids
     // always equals its project's memberUids, or just its owner when it's in

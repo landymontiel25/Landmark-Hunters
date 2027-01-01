@@ -30,6 +30,33 @@ the PR that finishes it.
   not filtered. If `api/_lib/alert.js` lands from pl/ci-hardening, keep one
   copy (this one is call-compatible: `sendAlert({ route, kind, text })`).
 
+## App Store purchases checked on the server (2026-12-31, NOT verified with a real Sandbox purchase)
+
+- `api/store-verify.js` and `api/app-store-notifications.js` check StoreKit 2
+  JWS and App Store Server Notifications V2 with Apple's
+  `SignedDataVerifier` and write `entitlements/{uid}` (Pro, trial, grace,
+  expired, refunded, Trip Passes on the account). The nightly job sends the
+  trial reminder push 2 days before a free trial ends (switch "Free trial
+  ending"). Details, env vars and owner steps: `docs/storekit-server.md`.
+- **Open: the app doesn't call `store-verify` yet**; the client PR
+  (`pl/paywall-client`) does. Until it lands, the "server doesn't check App
+  Store purchases yet" sentence in APP_HELP's offline check-ins line and the
+  "Open: server-side verification" and "Trip Pass is device-local" items
+  under "Mapr Pro purchases (StoreKit 2)" below stay true; that PR removes
+  them.
+- **Owner steps:** set `APPLE_APP_ID` in Vercel (Production purchases get
+  503 without it); set both Server Notifications V2 URLs in App Store
+  Connect to `https://<prod domain>/api/app-store-notifications` and send a
+  test notification; Firestore TTL on `store_notifications.expireAt`.
+- **Decisions owed:** a restore onto another account moves a purchase
+  made without an appAccountToken (the old account loses it); one made
+  with a token gets 403 there, including a guest who bought and then signed
+  in to a different existing account; Trip Pass length 24 hours to 30
+  days; Sandbox purchases count on the live site (App Review needs it),
+  or an allowlist (docs/storekit-server.md).
+- **Not verified:** no real Sandbox purchase or notification yet; rules
+  tests for `store_transactions` / `store_notifications` and the
+  `trialReminder` switch run only in CI here (no Java on this Mac).
 ## Pre-launch sweep: Settings, Guides, notifications, permission asks (2026-12-31, NOT verified on a phone)
 
 - **What shipped:** branch `pl/settings-guides-notify`.
