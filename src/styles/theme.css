@@ -1467,14 +1467,10 @@ textarea {
   color: var(--color-parchment-dim);
 }
 
-/* A landmark you've already checked into reads green wherever it's listed
-   (Landmarks tab rows, itinerary stop cards, group-trip shared-landmark cards). */
-.landmark-row.visited,
-.card.visited {
-  border-color: var(--color-green);
-  background: rgba(85, 201, 135, 0.28);
-  box-shadow: inset 0 0 0 2px var(--color-green);
-}
+/* A landmark you've already checked into keeps its card and photo exactly
+   as they are, never green (owner, 2027-01-01): only the words "Checked in",
+   a white-on-green pill, say it (new-ui-live.css, .lm-checked-in and
+   .it-stop-done). */
 
 /* ---------- Check-in blast ---------- */
 .checkin-blast {
@@ -2129,9 +2125,8 @@ textarea {
   height: 42.5px;
 }
 
-/* Sits in the flex gap between the logo and the profile pill (see
-   .app-header-center), never on top of either -- a long @username can
-   only ever shrink this middle space, not get covered by it. */
+/* Sits in the flex gap between the logo and the profile picture (see
+   .app-header-center), never on top of either. */
 .app-header-center {
   flex: 1 1 auto;
   min-width: 0;
@@ -2142,7 +2137,7 @@ textarea {
 .app-header-actions {
   /* The flex:1 .app-header-center between this and the logo already
      absorbs the row's slack, so this needs no margin-left: auto of its
-     own -- kept flex-shrink: 0 so a long @username never squeezes it. */
+     own -- kept flex-shrink: 0 so the profile picture never squeezes. */
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -2191,23 +2186,43 @@ textarea {
   position: relative;
 }
 
+/* The profile picture at the top right (owner, 2027-01-01): a 36pt
+   circle, no name (a long one used to push the app wider than a phone).
+   The 44pt hit area is its ::after in motion-targets.css. */
 .profile-menu-trigger {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--border-subtle, rgba(127, 127, 127, 0.18));
   cursor: pointer;
   font: inherit;
-  /* A long display name (up to 200 characters, before a @username is set)
-     pushed the whole app wider than a phone. Cut it with an ellipsis. */
-  max-width: 42vw;
+  color: inherit;
 }
-
-.profile-menu-trigger .score-chip-pts {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.profile-menu-trigger .user-avatar {
+  border-radius: 50%;
 }
-
-.profile-menu-caret {
-  color: var(--text-secondary);
-  font-size: 0.65rem;
+/* No photo: a gray person on a lighter gray circle, both themes. */
+.profile-menu-trigger .user-avatar.is-default {
+  background: #d1d1d6;
+  color: #8e8e93;
+}
+html[data-theme='dark'] .profile-menu-trigger .user-avatar.is-default {
+  background: #3a3a3c;
+  color: #8e8e93;
+}
+.profile-menu-trigger .user-avatar-person {
+  display: block;
+  margin-top: 18%;
+}
+.profile-menu-trigger:focus-visible {
+  outline: 2px solid var(--color-accent, currentColor);
+  outline-offset: 2px;
 }
 
 /* Dual streak header badge (Dual Streak spec, phase 4) -- same visual
@@ -7136,7 +7151,8 @@ html[data-theme='dark'] .map-fullscreen .leaflet-control-attribution {
   .app-header-actions {
     gap: 6px;
   }
-  .header-streak {
+  .header-streak,
+  .header-checkins {
     padding: 5px 8px;
   }
 }
@@ -7782,14 +7798,6 @@ html[data-theme] body .route-step .card.it-stop .it-stop-photo .landmark-thumb-w
 .mall-visit {
   max-height: calc(100dvh - 40px);
   overflow-y: auto;
-}
-.mall-lab-checked-in {
-  margin: 0 0 12px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: rgba(52, 211, 153, 0.12);
-  color: var(--success, #34d399);
-  font-size: 0.85rem;
 }
 .mall-lab-search {
   width: 100%;
@@ -8520,6 +8528,25 @@ html[data-theme] body .route-step .card.it-stop .it-stop-photo .landmark-thumb-w
 }
 .checkin-city-body {
   padding: 0 12px 12px;
+}
+
+/* Header check-ins count, after points: the streak pill's look, not a
+   button (nothing to tap). */
+.header-checkins {
+  display: flex;
+  flex-shrink: 0;
+  white-space: nowrap;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle);
+  color: var(--color-parchment, inherit);
+  font-weight: 700;
+  font-size: 0.92rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Header standings badge (replaces the dual streak's) and its dropdown. */

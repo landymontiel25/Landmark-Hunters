@@ -14,9 +14,38 @@ import { useOptionalBadges } from '../lib/BadgesContext';
 import { msUntilStreakLapse, displayStreakCount, isDayHeld, PICKS_STREAK_THRESHOLD } from '../lib/streaks';
 import { Skeleton } from './Skeleton';
 import ErrorNotice from './ErrorNotice';
+import UserAvatar from './UserAvatar';
 import { useInStreakWarningWindow } from '../lib/useStreakWarning';
 import { useGlassPopover } from '../lib/glassMotion';
 import { useFocusStage } from '../lib/focusStage';
+
+// Phones 400pt and narrower (iPhone SE, mini, most 375s): the five top bar
+// items only fit with 4-digit numbers cut short there (owner, 2027-01-01).
+const NARROW_HEADER = '(max-width: 400px)';
+function useNarrowHeader() {
+  const query = () => typeof window !== 'undefined' && !!window.matchMedia?.(NARROW_HEADER)?.matches;
+  const [narrow, setNarrow] = useState(query);
+  useEffect(() => {
+    const mq = typeof window !== 'undefined' ? window.matchMedia?.(NARROW_HEADER) : null;
+    if (!mq?.addEventListener) return undefined;
+    const update = () => setNarrow(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+  return narrow;
+}
+
+// 1,234 -> "1.2k", 12,345 -> "12k", 1,250,000 -> "1.2M" on a narrow
+// header; the full number everywhere else. Rounds down, so it never
+// shows more than you have. The full number stays in the aria-label.
+function headerCount(n, narrow) {
+  if (!narrow || n < 1000) return n.toLocaleString();
+  const [div, unit] = n >= 1e6 ? [1e6, 'M'] : [1e3, 'k'];
+  const v = n / div;
+  const shown = v < 10 ? Math.floor(v * 10) / 10 : Math.floor(v);
+  return `${shown}${unit}`;
+}
 
 function formatLeft(ms) {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -312,6 +341,7 @@ function StandingsBadge() {
   const { user, firebaseEnabled } = useAuth();
   const navigate = useNavigate();
   const { period, setPeriod, points: myPoints, retry: retryMyPoints } = useMyPoints();
+  const narrow = useNarrowHeader();
   // { uid, period, entries } -- tagged so another account's or period's
   // board never shows while the next one loads.
   const [board, setBoard] = useState(null);
@@ -358,7 +388,7 @@ function StandingsBadge() {
         onClick={() => setOpen((o) => !o)}
       >
         <span aria-hidden="true">{'\u{1F3C6}'}</span>
-        <span className="header-streak-num">{me ? me.points.toLocaleString() : '–'}</span>
+        <span className="header-streak-num">{me ? headerCount(me.points, narrow) : '–'}</span>
       </button>
       <StreakPopoverPortal open={open} triggerRef={ref} onRequestClose={() => setOpen(false)}>
         <div className="standings-pop">
@@ -426,6 +456,28 @@ function StandingsBadge() {
   );
 }
 
+// Check-ins (owner, 2027-01-01): your all-time check-in count, right after
+// points. A quiet count, not a control, so it isn't a button; BadgesContext
+// already loads it for the badges, so this adds no read. A dash until the
+// count is in, or when it couldn't load (a failed load reports 0, which
+// isn't your real count), as on Profile.
+function CheckinsBadge() {
+  const { user, firebaseEnabled } = useAuth();
+  const stats = useOptionalBadges()?.stats;
+  const narrow = useNarrowHeader();
+  if (!firebaseEnabled || !user) return null;
+  const checkins = stats?.checkins;
+  const known = !stats?.failed && typeof checkins === 'number';
+  return (
+    <span className="header-checkins" role="img" aria-label={known ? `${checkins} ${checkins === 1 ? 'check-in' : 'check-ins'}` : 'Check-ins'}>
+      <span aria-hidden="true">{'\u{1F4CD}'}</span>
+      <span className="header-checkins-num" aria-hidden="true">
+        {known ? headerCount(checkins, narrow) : '–'}
+      </span>
+    </span>
+  );
+}
+
 // Red count bubble for unread notifications and pending friend requests.
 // Sits on a corner of whatever it's inside (which must be position: relative)
 // and lets taps through to it.
@@ -438,7 +490,8 @@ function CountBadge({ count }) {
   );
 }
 
-// Header identity control. Shows who you're signed in as; tapping reveals this
+// Header identity control: your profile picture at the top right (a gray
+// person when you have none; no name, owner 2027-01-01). Tapping reveals this
 // week's rank/points with a "Notifications" link beside it (badged with the
 // unread count), then "View Profile" and "Sign Out" side by side. Notifications
 // live inside this dropdown rather than as their own header icon -- a
@@ -446,7 +499,7 @@ function CountBadge({ count }) {
 // narrow phone.
 function ProfileMenu() {
   const { user, firebaseEnabled, signOutUser } = useAuth();
-  const { myUsername, requests } = useFriends();
+  const { myProfile, requests } = useFriends();
   const { adminMode, canUseAdminMode } = useAdminMode();
   const navigate = useNavigate();
   const [me, setMe] = useState(null); // { points, rank } for the current week
@@ -548,17 +601,22 @@ function ProfileMenu() {
     );
   }
 
-  const name = myUsername ? `@${myUsername}` : user.displayName || 'Explorer';
   const notificationCount = unread + requests.length;
 
   return (
     <div className="profile-menu" ref={ref}>
-      <button type="button" ref={triggerRef} className="score-chip profile-menu-trigger" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <span className="score-chip-pts">{name}</span>
-        <span className="profile-menu-caret">{'▾'}</span>
+      <button
+        type="button"
+        ref={triggerRef}
+        className="profile-menu-trigger"
+        aria-expanded={open}
+        aria-label={notificationCount > 0 ? `Profile menu, ${notificationCount} ${notificationCount === 1 ? 'notification' : 'notifications'}` : 'Profile menu'}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <UserAvatar url={myProfile?.avatarURL} fallback="person" />
       </button>
-      {/* Also on the username pill itself, so a new notification shows without
-          opening the menu. */}
+      {/* Also on the profile picture itself, so a new notification shows
+          without opening the menu. */}
       <CountBadge count={notificationCount} />
       {mounted && <span className={`stage-dim-light${closing ? ' is-closing' : ''}`} aria-hidden="true" />}
       {mounted && (
@@ -653,6 +711,7 @@ export default function Header() {
       <div className="app-header-center" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
         <StreakBadge />
         <StandingsBadge />
+        <CheckinsBadge />
       </div>
       <div className="app-header-actions">
         <ProfileMenu />

@@ -36,6 +36,37 @@ the PR that finishes it.
   (Nightlife in Park City, El Escorial, Lake Como and the Abacos depends on
   them), the Map sheet's "A night out" mood, and the Nightlife chip in light
   and dark mode.
+## Top bar: check-ins count and profile picture (2027-01-01, NOT verified on a phone)
+
+- **What:** `src/components/Header.jsx`. The top bar runs logo, streak,
+  points, check-ins (📍, `BadgesContext` `stats.checkins`, a dash until
+  it loads, not a button), then the profile picture at the top right
+  (`UserAvatar` with `fallback="person"`: your `avatarURL`, or a gray
+  person; no @username, no caret). It opens the same account menu.
+  At 400 pt and narrower the header tightens (`new-ui-live.css`, after
+  section 10) and 1,000+ shows as "1.2k" (`headerCount`, rounded down).
+  Checked in the sim build at 320, 375 and 390 in light and dark with
+  9,999 points and check-ins and a 3-digit streak: all five fit (5 px
+  spare at 320), and `probe.mjs overflow-sweep` passes.
+- **Left to do:** check it on a real iPhone (SE and a 390) in light and
+  dark mode.
+## Checked-in places: pictures never green, white-on-green "Checked in" pill (2027-01-01, NOT verified on a phone)
+
+- **What (B13):** a checked-in place's photo and card are never green
+  anywhere: the green card border, fill and inset shadow (`theme.css`
+  `.card.visited` / `.landmark-row.visited`), the 3 px photo ring
+  (`new-ui-live.css`) and the green borders in `apple-live.css` and
+  `AppleScreens.css` are gone. "Checked in" is a small pill, white words
+  and a check on solid green (`--nl-done-fill` / `--nl-done-on`): under
+  the name on itinerary and group trip stops (`StopCard.jsx`), and a real
+  element beside where it is on the Landmarks tab (`LandmarkSelection.jsx`,
+  replacing the gold CSS `::after`). "Check in again" is solid green with
+  white words everywhere (`.checkin-again`, set by `CheckInButton.jsx` and
+  `WhereAmI.jsx`). The itinerary number circle stays green.
+  `src/styles/checkedInNotGreen.test.js` fails if any stylesheet paints a
+  `.visited` card or photo green again.
+- **Left to do:** check the Itinerary, a group trip, the Landmarks tab, a
+  place's page and Where am I on an iPhone in light and dark mode.
 ## Check-in photo on the landmark page; Mapr AI off banner once (2027-01-01, NOT verified on a phone)
 
 - **What:** checking in with a photo at Saddleback Express (no stored image,
@@ -431,7 +462,8 @@ the PR that finishes it.
   and links to the web app. The share picture is unchanged.
 - **What (A16):** checked-in itinerary and group trip stops are done green
   (`--nl-done` tokens): "Checked in" with a check under the name, the green
-  number circle and a green "Check in again".
+  number circle and a green "Check in again" (restyled by B13 above: a
+  white-on-green pill, a solid green button, no green photo or card).
 - **Left to do:** set `APP_STORE_URL` when the App Store page is live (the
   download page then shows the link; consider Apple's official badge art
   there). Decide whether "Download the App" should hide inside the iPhone app

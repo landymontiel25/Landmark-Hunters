@@ -76,7 +76,8 @@ body[data-apple] .app-header * {
   font-family: var(--ap-font);
 }
 body[data-apple] .score-chip,
-body[data-apple] .header-streak {
+body[data-apple] .header-streak,
+body[data-apple] .header-checkins {
   height: 34px;
   padding: 0 12px;
   border-radius: 999px;
@@ -89,10 +90,18 @@ body[data-apple] .header-streak {
   font-weight: 600;
 }
 body[data-apple] .score-chip-pts,
-body[data-apple] .header-streak-num {
+body[data-apple] .header-streak-num,
+body[data-apple] .header-checkins-num {
   color: var(--ap-text);
   font-size: 15px;
   font-weight: 600;
+}
+/* The profile picture: a round 36pt photo with a hairline, no pill. */
+body[data-apple] .profile-menu-trigger {
+  width: 36px;
+  height: 36px;
+  border: 0.5px solid var(--ap-line);
+  background: var(--ap-card);
 }
 body[data-apple] .where-am-i {
   border-radius: 999px;
@@ -573,9 +582,6 @@ body[data-apple]:not([data-apple='map']) .where-am-i {
   border-radius: 0;
   background: transparent;
 }
-.aps-live .route-step .card.visited {
-  border-bottom-color: var(--ap-green);
-}
 .aps-live .route-step .landmark-thumb,
 .aps-live .route-step .landmark-thumb-wrap,
 .aps-live .route-step .landmark-thumb-fallback,
@@ -835,9 +841,6 @@ body[data-apple='landmarks'] .aps-live .landmark-row.lm-card.visited {
   border: 1px solid var(--ap-line);
   border-radius: 20px;
   background: var(--ap-card);
-}
-body[data-apple='landmarks'] .aps-live .landmark-row.lm-card.visited {
-  border: 2px solid var(--ap-green);
 }
 body[data-apple='landmarks'] .aps-live .lm-card-photo {
   width: 112px;

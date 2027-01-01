@@ -72,7 +72,7 @@ export default function WhereAmI() {
       {checkPlace && (
         <button
           type="button"
-          className="btn btn-primary btn-sm where-am-i-checkin"
+          className={`btn ${claimedMap[checkPlace.id] ? 'btn-success checkin-again' : 'btn-primary'} btn-sm where-am-i-checkin`}
           disabled={checkingIn === checkPlace.id}
           aria-busy={checkingIn === checkPlace.id}
           onClick={() => checkIn(checkPlace)}
@@ -99,7 +99,7 @@ export default function WhereAmI() {
                   <span className="where-am-i-list-name">{p.name}</span>
                   <button
                     type="button"
-                    className={`btn btn-sm ${claimedMap[p.id] ? 'btn-success' : 'btn-primary'}`}
+                    className={`btn btn-sm ${claimedMap[p.id] ? 'btn-success checkin-again' : 'btn-primary'}`}
                     disabled={checkingIn === p.id}
                     aria-busy={checkingIn === p.id}
                     onClick={() => {
