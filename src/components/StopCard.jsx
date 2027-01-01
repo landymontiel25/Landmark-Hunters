@@ -83,6 +83,12 @@ export default function StopCard({ stop, visited, photo, onOpen, onDirectionsInA
         )}
       </div>
       <p className="it-stop-desc">{descriptionLine(stop)}</p>
+      {/* One of My Places: said in words, not by color alone. */}
+      {stop.private && (
+        <p className="it-stop-private">
+          <span aria-hidden="true">{'\u{1F512}'} </span>Private place. Only you see it.
+        </p>
+      )}
       <div className="it-stop-actions">
         <div className="it-stop-dir">
           <DirectionsButton place={stop} name={stop.name} lat={stop.lat} lng={stop.lng} className="btn btn-ghost btn-sm" onInApp={onDirectionsInApp}>

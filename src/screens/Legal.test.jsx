@@ -52,3 +52,32 @@ describe('Legal sections from Settings', () => {
     expect(document.getElementById('legal-privacy').textContent).toContain('Privacy Policy');
   });
 });
+
+describe('Legal content (App Store launch, 2026-12-31)', () => {
+  it('names both AI providers, what is sent, and the Mapr AI switch', async () => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    await act(async () =>
+      createRoot(container).render(
+        <MemoryRouter initialEntries={['/legal']}>
+          <Routes>
+            <Route path="/legal" element={<Legal />} />
+          </Routes>
+        </MemoryRouter>
+      )
+    );
+    const privacy = document.getElementById('legal-privacy').textContent;
+    expect(privacy).toContain('Meta Platforms');
+    expect(privacy).toContain('Muse Spark');
+    expect(privacy).toContain('Anthropic');
+    expect(privacy).toContain('Mapr AI');
+    expect(privacy).toContain('Phone number');
+    expect(privacy).toContain('offline check-ins');
+    expect(privacy).toContain('Cookies and storage on your device');
+    expect(privacy).toContain('Accessibility');
+    expect(privacy).toContain('Orlando Montiel');
+    const terms = document.getElementById('legal-terms').textContent;
+    expect(terms).toContain('Purchases and refunds');
+    expect(terms).toContain('reportaproblem.apple.com');
+  });
+});

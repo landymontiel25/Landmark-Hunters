@@ -293,6 +293,9 @@ Firebase App Check with reCAPTCHA Enterprise is the app's CAPTCHA: invisible,
 scored per request, no puzzles. The web app attaches its token as
 `X-Firebase-AppCheck`; the server checks it per `APP_CHECK_MODE`.
 
+Every route's gate and switch, the 401 body, the `app_check` log line and
+the steps to turn on enforce: `docs/app-check.md` (2026-12-31).
+
 ## 4. Origin check (`api/_lib/originCheck.js`)
 
 The six Google-billed routes refuse a request whose `Origin` header isn't
@@ -363,12 +366,14 @@ six billed routes.
 | safety (report, held-review, hold-reply; docs/moderation.md) | required | none | moderation queue + alert (ALERT_WEBHOOK_URL) | refused | 30/hour reports, 60/hour held-review, 20/hour hold-reply |
 | safety (GET: the hidden list) | required | none | no | yes | 600/hour |
 | account, account-export | required | none | no | yes | 5/hour, 3 a day |
+| taste-reset (Profile's "Reset what Mapr learned", 2026-12-31) | required | none | no (clears only the caller's own taste) | yes | 5/hour |
 | admin-test-push | required + verified admin email | none | push | no | per account |
 | push-test | required | none | push | yes | 5/10 min |
 | test-access | required + verified email on the Test tab list | none | testTab claim | no | 20/10 min |
 | guide-analyze | required + Test tab list checked on the server (`testAccessAllowed`, never the claim alone) | APP_CHECK_MODE | Anthropic (one call per PDF) | no | 10/10 min, ai-guide |
-| mapr-health | required + Test tab list checked on the server (`testAccessAllowed`) | none | GET none; POST `{live:true}` one small Muse Spark call (MODEL_API_KEY) | no | 30/10 min read, 5/10 min live check |
+| mapr-health | required + Test tab list checked on the server (`testAccessAllowed`) | APP_CHECK_MODE on the live POST (2026-12-31) | GET none; POST `{live:true}` one small Muse Spark call (MODEL_API_KEY) | no | 30/10 min read, 5/10 min live check |
 | guide-publish, guide-remove | required + Test tab list checked on the server | APP_CHECK_MODE | publishes or retires a city guide (docs/guides.md); no money or points | no | 10/10 min publish, 20/10 min remove |
+| phone-send-check | required | APP_CHECK_MODE | allows one Firebase SMS send (docs/phone-sms.md) | yes (lower cap) | 3/10 min, sms-ip 10/day, sms-account 5/day (guest 3), sms-number 5/day |
 | admin-jobs, mapr-nightly, study-summary | server secret | none | Anthropic / jobs | n/a | 20 wrong secrets/10 min per IP |
 | store-verify | required | APP_CHECK_MODE | Pro (only for a transaction Apple signed, docs/storekit-server.md) | yes | 20/10 min, at most 50 JWS a call |
 | app-store-notifications | none: Apple's signature on the body | none | Pro changes from Apple's notices | n/a | 20 bad signatures/10 min per IP |
@@ -460,3 +465,26 @@ Anthropic and Vercel limits do stop spending.
    fails, so Mapr and the AI routes show their error until the limit is
    raised or the month turns.
 
+
+## API error alerts (`api/_lib/alert.js`, 2026-12-31)
+
+`reportApiError(route, err)` posts one line to a chat webhook when a route
+throws: the route path (query string dropped), the error class (TypeError,
+FirebaseError) and how many errors that route had since its last alert.
+Never the error message, request data, user ids or any secret. The body is
+`{ text, content }`, so a Slack incoming webhook (`text`) and a Discord
+webhook (`content`) both take it. At most one post per route per 10
+minutes, counted in each warm instance's memory, so a cold start can post
+again sooner. It never throws and gives up after 3 seconds.
+
+- **`ALERT_WEBHOOK_URL`** (Vercel env, Production): the webhook URL. Unset,
+  the helper does nothing. It is a secret (anyone with it can post to the
+  channel): add it in Vercel > the project > **Settings** > **Environment
+  Variables**, never in git.
+- No route calls it yet (PR 2026-12-31 added the helper only); later PRs
+  wire it into each route's error path.
+
+The nightly TestFlight workflow (`.github/workflows/nightly-testflight.yml`)
+has its own alert: a failed run opens a GitHub issue labeled
+`testflight-failure`, or comments on the open one, using the workflow's
+built-in token.

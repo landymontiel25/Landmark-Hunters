@@ -31,6 +31,7 @@ function render(path = '/test') {
           <Route path="/" element={<p>map</p>} />
           <Route path="/test" element={<TestTabGuard><p>lab</p></TestTabGuard>} />
           <Route path="/test/onboarding" element={<TestTabGuard><p>lab</p></TestTabGuard>} />
+          <Route path="/test/*" element={<TestTabGuard><p>lab</p></TestTabGuard>} />
         </Routes>
       </MemoryRouter>
     )
@@ -41,7 +42,8 @@ function render(path = '/test') {
 describe('TestTabGuard', () => {
   it('redirects a non-allowed account to the Map, never rendering the lab', () => {
     access = { checking: false, allowed: false };
-    for (const path of ['/test', '/test/onboarding']) {
+    // A deep link to any /test address (security pass, 2026-12-31).
+    for (const path of ['/test', '/test/onboarding', '/test/anything/deeper']) {
       const el = render(path);
       expect(el.textContent).toBe('map');
       act(() => root.unmount());

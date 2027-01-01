@@ -52,7 +52,10 @@ export function promptLines(picks) {
     const key = `${region}/${id}`;
     if (!l || keys.has(key)) continue;
     keys.add(key);
-    const cat = l.categories?.[0] || '';
+    // The category the traveler's taste matched, when it's really one of
+    // this place's: the line is written about what the pick rests on.
+    const matched = str(p?.matched, 30);
+    const cat = matched && (l.categories || []).includes(matched) ? matched : l.categories?.[0] || '';
     const kind = p?.chainFrom ? 'chained' : p?.pickType === 'new' ? 'new' : 'usual';
     const why = p?.chainFrom ? `after ${LABELS[str(p.chainFrom, 30)] || 'their last stop'}` : LABELS[cat] || cat;
     lines.push(`${key} | ${l.name} | ${LABELS[cat] || cat} | ${kind} | ${why} | ${(l.summary || '').slice(0, 160)}${factsField(l, 200)}`);

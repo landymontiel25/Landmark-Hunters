@@ -50,6 +50,9 @@ function fullError() {
 // are left out, so the stored map still equals the one passed in.
 const nameOrNull = (n) => (n === undefined ? null : n);
 export const cleanPlace = (p) => Object.fromEntries(Object.entries(p || {}).filter(([, v]) => v !== undefined));
+// A private place (My Places, private: true) is yours alone: it never goes
+// into a group trip, which every member reads.
+const notPrivate = (p) => !p?.private;
 
 // A trip's name reaches every member and invite: the word filter's block
 // tier (textFilter.js; firestore.rules checks it too).
@@ -70,7 +73,7 @@ export async function createGroupTrip({ ownerUid, ownerName, name, regionId, lan
     invitedUids: [],
     invitedNames: {},
     landmarkIds,
-    places: places.map(cleanPlace),
+    places: places.filter(notPrivate).map(cleanPlace),
     createdAt: serverTimestamp(),
   };
   const [first, ...rest] = initialMembers;
@@ -225,6 +228,7 @@ export async function renameGroupTrip(trip, name) {
 // Real places Mapr found on the web (not in the catalog), shared with the
 // whole trip. place: { id, name, address, lat, lng, url }
 export async function addGroupPlace(trip, place) {
+  if (!notPrivate(place)) return;
   if ((trip.places || []).some((p) => p.id === place.id)) return;
   await updateDoc(doc(db, 'group_trips', trip.id), { places: arrayUnion(cleanPlace(place)) });
 }

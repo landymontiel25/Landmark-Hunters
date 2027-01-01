@@ -1,5 +1,6 @@
 import { authHeaders } from './apiAuth';
 import { API_BASE } from './apiBase';
+import { aiFetch } from './aiConsent';
 
 const DEFAULT_EMOJI = '\u{2728}'; // sparkle -- shown until/unless the AI call succeeds
 
@@ -14,7 +15,7 @@ const DEFAULT_EMOJI = '\u{2728}'; // sparkle -- shown until/unless the AI call s
 // (which would leave the interest filtering to zero landmarks for good).
 export async function classifyInterest(interest) {
   try {
-    const res = await fetch(`${API_BASE}/api/classify-interest`, {
+    const res = await aiFetch(`${API_BASE}/api/classify-interest`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
       body: JSON.stringify({ interest }),

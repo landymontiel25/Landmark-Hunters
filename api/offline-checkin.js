@@ -11,6 +11,7 @@ import { isPro } from './_lib/entitlements.js';
 import { sendPushToUser } from './_lib/push.js';
 import { notificationOn } from './_lib/notificationPrefs.js';
 import { photoShowsPlace } from './_lib/photoCheck.js';
+import { aiConsentRefused } from './_lib/aiConsent.js';
 import { guardPhoto, isOwnPlacePhoto } from './_lib/photoGuard.js';
 import { takeDailyQuota } from './_lib/usageQuota.js';
 import { cleanUserName } from './_lib/leaderboardPoints.js';
@@ -20,6 +21,7 @@ import { isRealCheckin } from '../src/lib/realCheckin.js';
 import { canonicalLandmarkId } from '../src/data/regions.js';
 import { POINTS_PER_CHECKIN } from '../src/lib/checkinPoints.js';
 import { CHECKIN_RADIUS_ON } from '../src/lib/maprConstants.js';
+import { VISITS_PROVEN } from '../src/lib/visitProof.js';
 
 // An offline check-in, synced (owner, 2026-11-24). The phone checked in with
 // no internet: it kept the GPS fix, the moment and maybe a photo, and sends
@@ -29,12 +31,15 @@ import { CHECKIN_RADIUS_ON } from '../src/lib/maprConstants.js';
 //   within the place's radius                      verified, paid
 //   nearby (under 1 km) and the photo shows it     verified, paid
 //   farther, photo or not                          saved, not verified, 0
+// With Mapr AI off (the phone's aiOff, or users/{uid}/private/main.aiConsent
+// false; api/_lib/aiConsent.js) the photo never goes to Claude: a check-in
+// that would need the photo check saves unverified, reason 'ai-off'.
 // Free accounts: OFFLINE_FREE_PER_DAY a day (by the day it was made); Pro:
 // no limit (entitlements.js). Idempotent: the phone's clientId maps to one
 // check-in (offline_checkins/{uid}_{clientId}, server-only), so a retry
 // after a dropped answer never makes a second one.
 //
-// POST { clientId, region, landmarkId, fix, capturedAtMs, photoURL? }
+// POST { clientId, region, landmarkId, fix, capturedAtMs, photoURL?, aiOff? }
 
 export const OFFLINE_RATE_LIMIT = { limit: 40, windowMs: 60 * 60 * 1000 };
 const send = (res, code, body) => res.status(code).json(body);
@@ -72,8 +77,12 @@ async function photoPasses(db, { uid, landmarkId, photoURL, place }) {
 // row (notifications/, the app's list) and a push to their devices, or
 // neither when they turned off offlineCheckinPaid in Settings. The points are named only when it paid (check-in points are paid
 // once per account, checkinPayout.js), like the celebration on the phone.
-export const offlinePaidMessage = (name, awarded) =>
-  awarded > 0 ? `Your offline check-in at ${name} synced and it's verified. +${awarded} points.` : `Your offline check-in at ${name} synced and it's verified.`;
+// With the check-in radius off nothing was checked, so it only "synced"
+// (visitProof.js).
+export const offlinePaidMessage = (name, awarded, proven = VISITS_PROVEN) => {
+  const head = `Your offline check-in at ${name} synced${proven ? " and it's verified" : ''}.`;
+  return awarded > 0 ? `${head} +${awarded} points.` : head;
+};
 export async function notifyOfflinePaid(db, uid, { name, awarded, landmarkId, region }, { push = sendPushToUser } = {}) {
   if (!(await notificationOn(db, uid, 'offlineCheckinPaid'))) return;
   const message = offlinePaidMessage(name, awarded);
@@ -81,7 +90,7 @@ export async function notifyOfflinePaid(db, uid, { name, awarded, landmarkId, re
   await push(uid, { title: 'Check-in synced', body: message, data: { type: 'offline_checkin_paid', landmarkId, region: region || '' }, pref: 'offlineCheckinPaid' }).catch(() => null);
 }
 
-export async function syncOfflineCheckin(db, uid, body, { nowMs = Date.now(), pro = isPro, photoCheck = photoPasses, pay = payVerifiedCheckin, radiusOn = CHECKIN_RADIUS_ON, notify = notifyOfflinePaid } = {}) {
+export async function syncOfflineCheckin(db, uid, body, { nowMs = Date.now(), pro = isPro, photoCheck = photoPasses, pay = payVerifiedCheckin, radiusOn = CHECKIN_RADIUS_ON, notify = notifyOfflinePaid, consentRefused = aiConsentRefused } = {}) {
   const { clientId, region, fix, capturedAtMs, photoURL = null } = body;
   const landmarkId = canonicalLandmarkId(String(body.landmarkId || ''), region);
   const doneRef = db.collection('offline_checkins').doc(`${uid}_${clientId}`);
@@ -155,7 +164,10 @@ export async function syncOfflineCheckin(db, uid, body, { nowMs = Date.now(), pr
     let verified = decision.tier === 'gps';
     let via = verified ? 'gps' : null;
     let reason = decision.reason;
-    if (decision.tier === 'photo') {
+    if (decision.tier === 'photo' && (body.aiOff === true || (await consentRefused(uid, { db })))) {
+      // Mapr AI off: no AI photo check. Saved, not verified by photo.
+      reason = 'ai-off';
+    } else if (decision.tier === 'photo') {
       const photo = await photoCheck(db, { uid, landmarkId, photoURL, place });
       if (photo.failed) return { status: 503, body: { error: "Couldn't check the photo yet. It'll try again.", retry: true } };
       if (photo.ok) {

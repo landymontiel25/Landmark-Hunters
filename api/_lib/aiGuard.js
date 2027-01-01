@@ -2,6 +2,7 @@ import { verifyIdToken } from './verifyAuth.js';
 import { isRateLimited } from './rateLimit.js';
 import { appCheckGate } from './appCheck.js';
 import { quotaMessage, takeDailyQuota } from './usageQuota.js';
+import { refuseWithoutAiConsent } from './aiConsent.js';
 
 // Which daily quota (usageQuota.js DAILY_QUOTAS) each AI route counts against.
 export const AI_QUOTA_SCOPES = {
@@ -27,8 +28,8 @@ export const AI_QUOTA_SCOPES = {
  * otherwise returns the account. `spentReply`: what to answer (200) instead
  * of the 429 while the dollar breaker is tripped (Mapr's plain-words reply).
  */
-export async function guardAiRequest(req, res, { key, limit, windowMs, account: known, quota = takeDailyQuota, spentReply = null }) {
-  const account = await guardAiAccount(req, res, { key, account: known });
+export async function guardAiRequest(req, res, { key, limit, windowMs, account: known, quota = takeDailyQuota, spentReply = null, consent }) {
+  const account = await guardAiAccount(req, res, { key, account: known, consent });
   if (!account) return null;
   const call = await takeAiCall(req, account, { key, limit, windowMs, quota });
   if (!call.ok) {
@@ -39,17 +40,24 @@ export async function guardAiRequest(req, res, { key, limit, windowMs, account: 
   return account;
 }
 
+// Routes that send nothing of the person's own to an AI provider (Google's
+// ratings for catalog places), so Mapr AI being off doesn't stop them.
+const NO_PERSONAL_AI = new Set(['landmark-ratings']);
+
 /**
- * The first half of guardAiRequest: App Check and a verified sign-in. Sends
- * the error response itself and returns null, or returns the account.
+ * The first half of guardAiRequest: App Check, a verified sign-in, and the
+ * account's Mapr AI consent (403 ai-consent-required when it's off;
+ * api/_lib/aiConsent.js). Sends the error response itself and returns
+ * null, or returns the account. `consent`: the consent check, for tests.
  */
-export async function guardAiAccount(req, res, { key, account: known }) {
+export async function guardAiAccount(req, res, { key, account: known, consent = refuseWithoutAiConsent }) {
   if (!(await appCheckGate(req, res, key))) return null;
   const account = known || (await verifyIdToken(req));
   if (!account) {
     res.status(401).json({ code: 'sign-in-required', error: 'Sign in to use the AI features.' });
     return null;
   }
+  if (!NO_PERSONAL_AI.has(key) && (await consent(account, res))) return null;
   return account;
 }
 

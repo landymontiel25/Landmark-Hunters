@@ -5,6 +5,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { MemoryRouter } from 'react-router-dom';
+import { visitBadge } from '../lib/visitProof';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -108,7 +109,7 @@ describe('Landmarks tile verified visit badge', () => {
     expect(card.querySelector('.quick-rate-btn').textContent).toContain('Rated');
     const badge = card.querySelector('.lr-rate-row .verified-visit-badge');
     expect(badge).toBeTruthy();
-    expect(badge.getAttribute('aria-label')).toBe('Verified visit');
+    expect(badge.getAttribute('aria-label')).toBe(visitBadge());
   }, 60000);
 
   it.each([

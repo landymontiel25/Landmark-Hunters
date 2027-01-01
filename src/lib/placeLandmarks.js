@@ -3,7 +3,7 @@ import { addCustomLandmark, getCustomLandmarks } from './customLandmarks';
 import { distanceMeters, nearestAttributableRegionId } from './geo';
 import { searchPlaces, getPlaceDetails, makeSessionToken } from './places';
 import { auth } from './firebase';
-import { fetchJson } from './friendlyError';
+import { aiFetchJson } from './aiConsent';
 import { API_BASE } from './apiBase';
 import { appCheckHeaders } from './appCheck';
 
@@ -37,7 +37,7 @@ export async function createLandmarkFromPlace({ details, fallbackName, trustedNa
   // says anonymous for up to an hour, and firestore.rules refuses a
   // guest's new landmark (isGuest).
   const idToken = await (auth.currentUser || user).getIdToken(true);
-  const verified = await fetchJson(`${API_BASE}/api/verify-landmark`, {
+  const verified = await aiFetchJson(`${API_BASE}/api/verify-landmark`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await appCheckHeaders()), Authorization: `Bearer ${idToken}` },
     body: JSON.stringify({

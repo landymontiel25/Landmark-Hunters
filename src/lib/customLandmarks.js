@@ -15,7 +15,8 @@ import {
   where,
   Timestamp,
 } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { ref, getDownloadURL } from 'firebase/storage';
+import { uploadCapped } from './uploadQuota';
 import { db, storage, auth } from './firebase';
 import { isAdmin } from './admins';
 import { isApprovedLandmark, MODERATION_CUTOFF_MS } from './landmarkApproval';
@@ -143,7 +144,7 @@ export async function uploadLandmarkPhoto(landmarkId, userId, file) {
   // can't be shrunk into a JPEG under it is refused with a plain message.
   // (A fixed name, rewritten on a new upload, so no long cache header.)
   const body = assertUploadable(await shrinkPhoto(file));
-  await withTimeout(uploadBytes(storageRef, body, { contentType: body.type || 'image/jpeg' }), 20000);
+  await withTimeout(uploadCapped(storageRef, body, { contentType: body.type || 'image/jpeg' }), 20000);
   return withTimeout(getDownloadURL(storageRef), 10000);
 }
 

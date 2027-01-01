@@ -712,3 +712,60 @@ describe('plan my trip for me opens Plan Your Trip', () => {
     expect(container.textContent).not.toContain('Opening Plan Your Trip for you.');
   });
 });
+
+describe('Mapr AI consent and labels (2026-12-31)', () => {
+  let consent;
+  beforeEach(async () => {
+    consent = await import('../lib/aiConsent');
+  });
+  afterEach(() => {
+    consent._resetAiConsent();
+    globalThis.__lhAiConsentDefault = 'granted';
+    document.querySelectorAll('.glass-backdrop').forEach((n) => n.remove());
+  });
+  const inBody = (text) => [...document.body.querySelectorAll('button')].find((b) => b.textContent.trim() === text);
+
+  it("labels Mapr's replies as AI and names the app guides it read", async () => {
+    h.fetchJson.mockResolvedValue({ reply: 'Ski Tycoon.', stops: [], quickReplies: [], guideSources: [{ city: 'Park City', title: 'Park City & Canyons Village Ski Guide' }] });
+    await setValue('best run for me');
+    await submit();
+    const byline = container.querySelector('.chatlab-msg.assistant .mapr-ai-byline');
+    expect(byline?.textContent.replace(/\s+/g, ' ').trim()).toBe('Mapr AI');
+    expect(container.querySelector('.mapr-guide-source').textContent).toBe('Guides I read for this: Park City & Canyons Village Ski Guide (Park City)');
+    expect(container.querySelector('.chatlab-title').textContent.replace(/\s+/g, ' ').trim()).toBe('Mapr AI');
+  });
+
+  it('with Mapr AI off nothing is sent; the sheet asks, and Allow sends the waiting question', async () => {
+    await act(async () => consent.setAiConsent(false, { write: async () => {} }));
+    expect(container.textContent).toContain('Mapr AI is off');
+    await setValue('tacos near me');
+    await submit();
+    expect(h.fetchJson).not.toHaveBeenCalled();
+    const sheet = document.body.querySelector('.ai-consent-sheet');
+    expect(sheet).not.toBeNull();
+    expect(sheet.textContent).toContain('Meta Platforms');
+    expect(sheet.textContent).toContain('Anthropic');
+    expect(sheet.textContent).toContain('location');
+    expect(sheet.textContent).toContain('offline check-in');
+    await act(async () => inBody('Allow').click());
+    expect(consent.aiConsent()).toBe('granted');
+    expect(h.fetchJson).toHaveBeenCalledTimes(1);
+    expect(lastBody().messages.at(-1)).toEqual({ role: 'user', content: 'tacos near me' });
+  });
+
+  it('asks on first open, and Not now records the answer and sends nothing', async () => {
+    delete globalThis.__lhAiConsentDefault;
+    consent._resetAiConsent();
+    await act(async () =>
+      root.render(
+        <MemoryRouter>
+          <Mapr key="fresh" />
+        </MemoryRouter>
+      )
+    );
+    expect(document.body.querySelector('.ai-consent-sheet')).not.toBeNull();
+    await act(async () => inBody('Not now').click());
+    await vi.waitFor(() => expect(consent.aiConsent()).toBe('declined'));
+    expect(h.fetchJson).not.toHaveBeenCalled();
+  });
+});

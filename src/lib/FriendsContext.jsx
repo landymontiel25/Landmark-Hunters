@@ -15,6 +15,7 @@ import {
 import { listBlockedUsers } from './blocks';
 import { loadHiddenPeople } from './safetyApi';
 import { isAdmin } from './admins';
+import { applyAccountAiConsent } from './aiConsent';
 import { backfillUserName } from './leaderboard';
 import { syncMyReviewVisibility } from './reviews';
 
@@ -214,7 +215,11 @@ export function FriendsProvider({ children }) {
     );
     const unsubscribePrivate = subscribeMyPrivateProfile(
       user.uid,
-      (data) => setMyPrivate(data),
+      (data) => {
+        setMyPrivate(data);
+        // Mapr AI consent follows the account (aiConsent.js).
+        applyAccountAiConsent(user.uid, data);
+      },
       (err) => console.error('[FriendsContext] private profile listener failed:', err)
     );
     if (isAdmin(user.email)) publishAdminPointer(user.uid).catch(() => {});

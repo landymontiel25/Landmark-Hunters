@@ -16,7 +16,8 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { sharedRead, invalidating } from './sharedRead';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { ref, getDownloadURL } from 'firebase/storage';
+import { uploadCapped } from './uploadQuota';
 import { IMMUTABLE_CACHE } from './photoLimits';
 import { db, storage } from './firebase';
 import { settleWrite } from './offlineWrite';
@@ -27,11 +28,12 @@ import { pickMarkFields } from './pickMarks';
 import { scheduleTasteRecompute } from './tasteScoreStore';
 import { canonicalLandmarkId } from '../data/regions';
 import { sendInvite, ratingTagMessage } from './notifications';
-import { withRetries, logSaveError, enqueueRating, dequeueRating, flushRatingQueue } from './ratingQueue';
+import { withRetries, logSaveError, enqueueRating, dequeueRating, flushRatingQueue, newSaveId } from './ratingQueue';
 import { clearPersisted } from './usePersistentState';
 import { requestVerifiedVisitStamp } from './verifiedVisit';
 import { screenText, textRefused } from './textFilter';
 import { holdReply, reportHeldReview } from './safetyApi';
+import { learnedSinceReset } from './tasteFields';
 
 // An Error whose message was written for travelers, not developers --
 // friendlyError() shows `userMessage` as-is instead of a generic fallback.
@@ -100,10 +102,14 @@ function legacyRatingOf(pd) {
 }
 
 function writeLearning(tx, { userRef, placeRef, userSnap, placeSnap, pd, landmark, next, nowMs }) {
+  const user = userSnap?.exists() ? userSnap.data() : {};
+  // A rating saved before "Reset what Mapr learned" had its effect wiped with
+  // the reset (tasteFields.js): nothing of it is taken back out again.
+  const beforeReset = pd && !learnedSinceReset(pd, user.tasteResetAt);
   const { userPatch, ledger } = planLearning({
-    user: userSnap?.exists() ? userSnap.data() : {},
+    user,
     prev: placeSnap?.exists() ? placeSnap.data() : null,
-    legacy: { rating: legacyRatingOf(pd) },
+    legacy: { rating: beforeReset ? null : legacyRatingOf(pd) },
     landmark,
     next,
     nowMs,
@@ -127,7 +133,7 @@ function writeLearning(tx, { userRef, placeRef, userSnap, placeSnap, pd, landmar
  * the delta rather than double-counting. Optional photos are uploaded to
  * Storage and their URLs saved on the review.
  */
-async function _submitReview({ userId, userName, landmark, rating, photoFiles, photoFile, disagreement }) {
+async function _submitReview({ userId, userName, landmark, rating, photoFiles, photoFile, disagreement, saveId }) {
   const landmarkId = landmark.id;
   if (!isValidTier(rating?.tier)) throw userError('Pick how it was first: I loved it, Ok, or I didn\'t like it.');
   const stars = tierStars(rating.tier);
@@ -168,7 +174,7 @@ async function _submitReview({ userId, userName, landmark, rating, photoFiles, p
         // the uid and a timestamp.
         const path = `review_photos/${landmarkId}/${userId}_${Date.now()}${i}${crypto.getRandomValues(new Uint32Array(2)).join('')}.jpg`;
         const storageRef = ref(storage, path);
-        await withTimeout(uploadBytes(storageRef, files[i], { contentType: files[i].type || 'image/jpeg', cacheControl: IMMUTABLE_CACHE }), 20000);
+        await withTimeout(uploadCapped(storageRef, files[i], { contentType: files[i].type || 'image/jpeg', cacheControl: IMMUTABLE_CACHE }), 20000);
         photoURLs.push(await withTimeout(getDownloadURL(storageRef), 10000));
       } catch {
         // A stalled/failed upload never blocks the rating from saving.
@@ -196,6 +202,11 @@ async function _submitReview({ userId, userName, landmark, rating, photoFiles, p
       const pd = prev.exists() ? { ...prev.data() } : null;
       const placeData = placeSnap.exists() ? placeSnap.data() : null;
       const nowMs = Date.now();
+      // This exact save already landed (a queued rating sent twice, or a
+      // retry after the server took it but the answer never came back):
+      // nothing is written again, so the aggregate and what Mapr learned
+      // count it once (pre-launch, 2026-12-31).
+      if (saveId && pd?.saveId === saveId) return 'already';
 
       // Re-rating and "your answer changed a lot" (docs/rerating.md). The first
       // rating's time is kept forever (ratedAt); a re-rating to a different
@@ -286,6 +297,7 @@ async function _submitReview({ userId, userName, landmark, rating, photoFiles, p
           held,
           hidden: hiddenFor(pd, held),
           ...pickMarks,
+          ...(saveId ? { saveId } : {}),
           updatedAt: serverTimestamp(),
         },
         { merge: true }
@@ -314,10 +326,11 @@ async function _submitReview({ userId, userName, landmark, rating, photoFiles, p
       });
     });
 
-  await writeReview();
+  const outcome = await writeReview();
   // A newly held comment goes in the owner's queue (api/safety.js). Best
   // effort: the owner's queue also lists held ratings on its own.
   if (heldChanged) reportHeldReview(`${userId}_${landmarkId}`).catch(() => {});
+  if (outcome === 'already') return { photoURLs, photoFailed: false, alreadySaved: true };
   // The taste score follows the newest answer (tasteScore.js).
   scheduleTasteRecompute(userId);
   // Friends tagged in the rating (TagFriendsPicker) hear about it.
@@ -733,6 +746,9 @@ function _submitReviewSerial(args) {
 // no screen ever ends on "couldn't save". `source` names the screen in the log.
 async function saveRating(args, { queue = true, source = 'app' } = {}) {
   const { userId, landmark } = args;
+  // One id per save, kept through every retry and the queue on this device,
+  // so a replay of the same save is recognised and skipped (_submitReview).
+  if (!args.saveId) args = { ...args, saveId: newSaveId() };
   try {
     const res = await withRetries(
       () => _submitReviewSerial(args),

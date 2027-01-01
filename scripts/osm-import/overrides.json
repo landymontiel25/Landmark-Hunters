@@ -2250,5 +2250,17 @@
     "dropFacts": [
       "MacArthur Park is listed on the U.S. National Register of Historic Places."
     ]
+  },
+  "osm-n3603273008": {
+    "drop": "Drafts Sports Bar & Grill is the same OpenStreetMap point as the hand-written park-city/drafts-burger-bar (Westgate Park City), under an older name"
+  },
+  "osm-n11209538586": {
+    "drop": "named only for a beer brand (Stella Artois) in OpenStreetMap, no name of its own to show in Drinks"
+  },
+  "osm-n8409369471": {
+    "name": "Quiosco Fuente del Seminario"
+  },
+  "osm-n9942380847": {
+    "drop": "Casa Aquadulza is a guesthouse serving Italian food (its website is a hotel booking page), tagged pub in OpenStreetMap; not a Drinks place"
   }
 }

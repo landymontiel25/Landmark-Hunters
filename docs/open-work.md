@@ -30,6 +30,227 @@ the PR that finishes it.
   not filtered. If `api/_lib/alert.js` lands from pl/ci-hardening, keep one
   copy (this one is call-compatible: `sendAlert({ route, kind, text })`).
 
+## Drinks is bars and clubs; empty cities filled from OpenStreetMap (2026-12-31, NOT verified on a phone)
+
+- **What:** Drinks (category id `local-life`) stays separate from Food and
+  means bars, pubs, beer gardens and nightclubs. Park City's Drinks was empty
+  (its hand-written bars sit in the owner's Eating group, so Food), as were
+  El Escorial, Lake Como and the Abacos. A Drinks-only OpenStreetMap import
+  (`scripts/osm-import/regions.js` `parkcity`, `elescorial`, `aranjuez`,
+  `lakecomo`, `abacos`; `isDrinksPlace`) now packs their bars into
+  `public/places/<region>/local-life.*.json`. No restaurant, café, coffee bar
+  or shop comes along (by OSM tag and name; Lake Como keeps a plain "Bar"
+  only when its name says pub, wine, beer, lounge or club, because there it
+  usually means a coffee bar). `node scripts/count-category.mjs` prints every
+  region's Drinks count after load-time normalization (hand data plus packs).
+- **Second category (owner-approved rule):** a place that is genuinely both
+  a restaurant and a bar shows under Food and Drinks, only from the evidence
+  list in `src/data/secondCategories.js` (OSM amenity=bar/pub or the
+  place's own recorded source, per place). Park City: No Name Saloon, High
+  West Saloon, Old Town Cellars, Pig Pen Saloon, Alpine Distilling, Umbrella
+  Bar, Après Pendry. Butcher's Chop House, Baan Thai, Sterling Steak &
+  Lounge and Legends stay Food only. `landmarks.test.js` allows a second
+  category only for listed places.
+- **Counts before -> after (any category):** Park City 0 -> 17 (10 OSM bars
+  plus the 7 above), El Escorial 0 -> 21,
+  Aranjuez 2 -> 10, Lake Como 0 -> 31, Abacos 0 -> 2; every other region
+  unchanged (Miami 74, San Francisco 72, Silicon Valley 20, Philadelphia 233,
+  Madrid 12, Milan 8, NYC 7, Paris 7, Villanova 3, Cape Town 1, Frankfurt 1,
+  Switzerland 1, F1 circuits 0).
+- **Left to do:**
+  - The new pack places have few or no facts (only what OSM tags say) and
+    no photos (listed in `src/data/photoless.json`). They need the web
+    research pass (`scripts/osm-import/research/README.md`) and a Commons
+    photo search.
+  - Still thin, not fixed here: Cape Town 1, Frankfurt 1, Switzerland 1
+    (Hallenstadion, an arena), Villanova 3. Cape Town, Frankfurt and
+    Switzerland have hundreds of OSM bars, so they need a curated pick with
+    researched facts, not a raw pull. Some hand-written Drinks places are
+    venues rather than bars (Accor Arena, Beacon Theatre, Hallenstadion,
+    Navigli District).
+  - Check the Drinks chip in Park City on an iPhone, light and dark mode.
+## Mapr AI permission, privacy labels, Legal additions (2026-12-31, NOT verified on a phone)
+
+- **What:** before anything of a person's goes to an AI provider, the Mapr
+  tab asks once (`src/components/MaprAiConsentSheet.jsx`): what is sent
+  (messages and pictures, precise location, taste, trips, photos for photo
+  checks) and to whom (Meta Platforms' Muse Spark, Anthropic's Claude, plus
+  their web search). Allow / Not now. The answer is kept on the phone
+  (`lh.aiConsent`) and on `users/{uid}/private/main.aiConsent`
+  (rules whitelist updated). Every client AI call goes through
+  `aiFetch` / `aiFetchJson` in `src/lib/aiConsent.js` and stops there while
+  Mapr AI isn't allowed; pick reasons, why-go, smart search, interest
+  matching, the habit place suggestion, Add Landmark's check, photo bonuses,
+  community photo bonus, photo missions, offline check-in photo checks
+  (saved unverified, reason 'ai-off') and the PDF DROPPER fall back or
+  say Mapr AI is off. The photo bonus back-pay skips accounts with it off. Settings, Privacy has a "Mapr AI" switch. The server
+  refuses with 403 `ai-consent-required` when the account's flag is false
+  (`api/_lib/aiConsent.js`, in `guardAiAccount`, guide-analyze, photo-bonus,
+  community-photo-bonus and the mission photo path; 30 s cache, fails open
+  on a read error). Mapr replies carry an "AI" tag; replies that used an
+  app guide name it ("Guides I read for this", `guideSources` from
+  `api/plan-ai.js`).
+- **Privacy:** `PrivacyInfo.xcprivacy` adds PhoneNumber. Purchase History
+  and Search History were checked and are not collected (on-device only);
+  `docs/privacy-labels.md` has the side-by-side table and the App Store
+  Connect answers. Info.plist: the Always location string is gone, the
+  When In Use string no longer says the app confirms you're at a landmark
+  (the radius is off), and `ITSAppUsesNonExemptEncryption` is false.
+- **Legal:** effective date December 31, 2026; adds phone number, Mapr AI
+  (what each feature sends, Meta and Anthropic), cookies and device
+  storage, accessibility, purchases and refunds (Apple, reportaproblem.apple.com).
+- **Left to do:**
+  - Landy: enter the App Privacy answers in App Store Connect exactly as in
+    `docs/privacy-labels.md` (Phone Number is new).
+  - Existing users are asked the first time they open Mapr after this
+    ships; until then AI pick reasons and why-go lines show their plain
+    fallbacks.
+  - The crash-reporting PR must add CrashData / PerformanceData to the
+    manifest, Legal and App Store Connect.
+  - Check the sheet, the Settings switch and the AI tag on an iPhone in
+    light and dark mode, with VoiceOver.
+## Check-in honesty, fair play page, points for real accounts only, upload cap (2026-12-31, D3/D6/G2, NOT verified on a phone)
+
+- **Owner decision still owed: the check-in radius.** `CHECKIN_RADIUS_ON`
+  (`src/lib/maprConstants.js`) is still `false`. Both states are now
+  correct, so flipping it needs no copy change: every "verified" word
+  comes from `src/lib/visitProof.js` (`VISITS_PROVEN`). Off (ships today):
+  check-ins are on the honor system. Badges that said "Verified visit"
+  (ratings, reviews, tips, Feed, Found by people like you, check-in list,
+  check-in screen) say "Checked in"; Help, Terms ("Points and badges"),
+  Mapr's guide (APP_HELP), Mapr's ranking prompt, the nearby-find push,
+  offline sync messages and the planner list say there is no location
+  proof. On: the old words come back. A check-in's own label reads its
+  `presence.radiusOff` / `adminAnywhere`, so old honor-system check-ins keep
+  "Checked in" after a flip; ratings and tips only carry `verifiedVisit`,
+  so after a flip those made while it was off would show "Verified visit"
+  (a backfill would be needed; not done).
+- **Leaderboard rules and fair play:** `/leaderboard/rules`
+  (`src/screens/LeaderboardRules.jsx`), a button at the bottom of Profile's
+  Leaderboard and Full Leaderboard. Text from `fairPlaySections()` for
+  whichever state ships. Not checked in light and dark mode on a phone.
+- **Points for real accounts only (D6):** photo bonus, community photo
+  bonus, missions (answer and photo), landmark quiz and a place's own bonus
+  refuse an account that isn't real (verified email, phone, Google or
+  Apple) with 403 `code: 'unverified'` before any work
+  (`verifyAuth.js refuseUnverified`). City trivia and streak days play and
+  count but pay 0 (`paysPoints`); a dual streak pays only its real members
+  (partner looked up with `adminAuth`; if that lookup fails the day still
+  closes and the count advances, nobody is paid for that day, and the
+  server logs "account lookup failed; closing the day unpaid"). Check-ins and itinerary bonuses keep their hold and
+  release. Not held, so points refused while unverified never come back.
+  **Behavior change Landy must confirm:** email verification at sign-up
+  has been off since 2026-12-09, so most email sign-ups are unverified and
+  now earn 0 from photos, missions, trivia, streak days and place bonuses
+  (only check-in and itinerary points are held and paid later) until they
+  verify. They can verify from inside the app: every place that says
+  "Verify your email to earn points" offers "Send verification email"
+  (the photo bonus and community photo toasts, the mission panel, the city
+  quiz result, the Leaderboard rules page; `src/lib/verifyEmail.js`,
+  `src/components/VerifyEmailPrompt.jsx`), as does Settings' existing
+  "Resend Verification Email" (same cooldown). The prompt's "I've verified
+  it" re-reads the account, and the app re-reads it on its own whenever it
+  comes back to the front (`AuthContext.jsx`), so points start without
+  signing out. Not tried on a phone with a real inbox.
+- **Leaderboard read needs a sign-in:** `firestore.rules`
+  `leaderboard_entries` read was `if true`; now `request.auth != null`
+  (guests still read). Nothing in the app, Help, Terms or docs promised a
+  public board. Full Leaderboard signed out shows "Sign in to see the
+  leaderboard." Owner to confirm (no web plan site copy found in this repo).
+- **Upload cap, in two phases:** 60 photo uploads per account per rolling
+  day (`src/lib/uploadQuota.js`, `upload_quota/{uid}` in `firestore.rules`,
+  `uploadAllowed()` in `storage.rules`; avatars and guide PDFs not
+  counted). The window starts at the server's time. Size caps unchanged.
+  - **Phase 1 (now, the default):** `storage.rules` takes an upload with a
+    reservation OR a legacy one without, because `app_config/upload_quota`
+    doesn't exist (or `enforce` isn't `true`). Builds people are testing
+    now (TestFlight, the owner's dad) keep uploading. New builds reserve
+    first and fail open: if the reservation can't be made (rules not
+    deployed, a timeout, no signal) the photo uploads anyway; only a
+    quota doc showing 60 paths in a window under a day old stops it.
+  - **Phase 2, owner step (NOT done):** once a build with reservations is
+    on TestFlight AND the App Store and testers have updated, set
+    `app_config/upload_quota` to `{ enforce: true }` in the Firebase
+    console (Firestore). From then on an upload without a reservation is
+    refused. To undo, set `enforce` to `false` or delete the doc. No
+    client can write that doc (`firestore.rules` app_config allows only
+    `announcement`).
+  - Rules tests for both phases in `scripts/rules-test.mjs`.
+- **Orphan photo cleanup:** `scripts/cleanup-orphan-photos.mjs`, a dry run
+  unless `--apply`; keeps any file whose path appears in any top-level doc
+  and anything under 7 days old. Not a cron on purpose. Never run here
+  (needs the service account; production).
+## CI hardening: Eastern test leg, coverage, iOS compile, TestFlight gate, API alert hook (2026-12-31, NOT verified in CI runs yet)
+
+- **What:** `ci.yml` runs the suite in UTC and again in America/New_York,
+  plus a coverage job (artifact `coverage`, no threshold, can't fail the
+  run: instrumented, the timing tests time out); PR runs cancel their older
+  run, main runs never cancel. `ios-compile.yml` builds
+  the app unsigned for the simulator (same xcode-27 image and Xcode 27.2 as
+  the nightly) when `ios/**` or `capacitor.config.json` changes. The nightly
+  TestFlight run tests first (a red suite never uploads), runs one at a
+  time, and opens or comments on a `testflight-failure` issue when it
+  fails. `api/_lib/alert.js` posts API errors to `ALERT_WEBHOOK_URL`
+  (docs/rate-limits.md), but no route calls it yet.
+- **Fixed for the Eastern leg:** `leaderboard.test.js` (periodKeys) and
+  `streaks.test.js` (msUntilStreakLapse) built UTC instants for code that
+  is local time on purpose; they now use local dates.
+- **Left to do:** wire `reportApiError` into the routes; set
+  `ALERT_WEBHOOK_URL` in Vercel; watch the first nightly with the test gate
+  and the first iOS compile run. Zones east of UTC (e.g. Asia/Tokyo) still
+  fail several `streaks.test.js` tests, the same on main; CI does not run
+  one.
+## App Check inventory, phone code limits, dashboard sign-in by account (2026-12-31, owner steps open)
+
+- **What:** `docs/app-check.md` lists every API route's App Check gate and
+  switch; the 401 in enforce mode now says why (`reason`
+  `app-check-required` or `app-check-invalid`), and the `app_check` log
+  line carries route, outcome (missing / invalid / valid) and a platform
+  hint, never the token. The Mapr provider live check is gated too.
+  Phone code texts go through a server preflight first
+  (`POST /api/phone-send-check`, `docs/phone-sms.md`): per account, per
+  number (keyed hash) and per IP limits, premium and test numbers refused
+  on production. Phone verify at sign-up stays off. The admin dashboard
+  signs in by each person's own Firebase account (email link, ID token
+  verified on the server, allowlist or `dashboardAdmin` claim, optional
+  TOTP); the shared password only works as an emergency fallback, off by
+  default (`docs/admin-access.md`).
+- **Left to do (Landy):** App Check: the monitor-then-enforce steps in
+  `docs/app-check.md` (enforce is NOT on for `APP_CHECK_MODE` because of
+  this change). Phone: delete Firebase console test numbers, set the SMS
+  region policy, turn on SMS toll fraud protection, set `PHONE_HASH_KEY`
+  in Vercel (`docs/phone-sms.md`). Dashboard: turn on Email link sign-in
+  and add the dashboard domain to Authorized domains (and to the Web API
+  key's website restrictions if it has any), then turn off
+  `DASHBOARD_PASSWORD_FALLBACK` and delete `ADMIN_SECRET_TOKEN`; optional TOTP and `DASHBOARD_REQUIRE_MFA=1`. The
+  dashboard uses the app's public Web API key unless
+  `FIREBASE_WEB_API_KEY` is set, so it needs no new setting to deploy.
+  Until Email link sign-in is on, `DASHBOARD_PASSWORD_FALLBACK=1` with
+  `ADMIN_SECRET_TOKEN` lets the old password in (emergency only, logged,
+  bannered; turn it off afterwards, docs/admin-access.md). `PHONE_HASH_KEY`
+  unset only means an unkeyed hash, never refused sends.
+## My Places: private places only you see (2026-12-31, NOT verified on a phone)
+
+- **What:** `users/{uid}/private_places/{placeId}` (`src/lib/privatePlaces.js`,
+  rules beside favorites: owner-only, guests allowed like favorites, key
+  whitelist, plain text, size caps, point and address fixed after create).
+  Screen `/my-places` (`src/screens/MyPlaces.jsx`), linked from Itinerary >
+  Favorites, a Map pin and a shared-place notification. Add from GPS (street
+  address label) or by address (Nominatim only; a failed lookup saves
+  nothing). Edit, delete with Undo, private 1 to 5 rating, private check-in
+  (within 150 m, a `visits` entry, 0 points, never `checkins`), Add to trip as
+  a `private: true` stop that `shareDocFor`, the shared-list text,
+  `createGroupTrip` and `addGroupPlace` all leave out. Map layer
+  `src/components/PrivatePlacesLayer.jsx` (dark lock pin, `ownPrivatePins`).
+  Share: notice type `place_share` (friends only, no block either way, not a
+  guest, day allowance like rating tags; fixed message; `place` copy checked
+  by `placeShareOk`), filtered with `filterTipText` before sending and again
+  before the friend sees it.
+- **Left to do:** check on an iPhone in light and dark mode (the Map pin on
+  both tile sets, VoiceOver on the star buttons and kind chips). Account
+  export of `private_places` lands in the separate pl/deletion-export PR; the
+  recursive `users/{uid}` delete already removes it. No per-user cap on the
+  number of private places yet (rules can't count docs).
 ## App Store purchases checked on the server (2026-12-31, NOT verified with a real Sandbox purchase)
 
 - `api/store-verify.js` and `api/app-store-notifications.js` check StoreKit 2
@@ -210,6 +431,22 @@ the PR that finishes it.
   outcome=timeout shows), confirm Meta's answer to `max_uses`, and check the
   dots and line on an iPhone in light and dark mode, with and without
   Reduce Motion, and with VoiceOver.
+## Ski pictures: only the place itself, designed "No photo yet" (2026-12-31, A13/A14, NOT verified on a phone)
+
+- **What:** runs no longer borrow their lift's photo (`photoFrom` removed);
+  16 Park City places never show a Google photo
+  (`src/data/googlePhotoBlocked.json`: 6 lifts whose Google photo showed
+  another place or no lift, and the 10 runs with no stored photo); a place
+  with no photo of itself shows `NoPhotoTile` (kind icon, "No photo yet",
+  name on big tiles) instead of the grey box, everywhere. docs/photos.md has
+  the audit.
+- **Left to do:** no free-licensed replacement photo was verified for any of
+  the 16; try Flickr CC through Openverse (its anonymous search limit was
+  spent) or take photos on the mountain. Check the tile on an iPhone in
+  light and dark mode (Landmarks list, a run's page, a pick card). The audit
+  covered Park City ski records only, not every region's places.
+- **Decision owed:** the 2026-12-16 rule was "a correct photo or delete the
+  place"; these 16 now stay with an honest "No photo yet" instead.
 
 ## Guide cards with topic pictures, no "Download" word (2026-12-30, NOT verified on a phone)
 
@@ -787,7 +1024,9 @@ the PR that finishes it.
   Storage), and app changes to read the thumbnail URL. Buys: most of the
   photo download bandwidth, the biggest Storage bill line once people
   browse other people's photos.
-- **Owner decision: per-user upload count.** Rules can't count objects.
+- **Per-user upload count: built 2026-12-31 (D6)** as the Firestore
+  counter below (60 a day; see the top entry). The original note:
+  Rules can't count objects.
   Today a rating holds 3 photos and a check-in 9 (Firestore doc caps), but
   a caller can upload files and never attach them. A count needs either a
   Firestore counter doc the rules read on each upload (one more read per
@@ -882,9 +1121,9 @@ the PR that finishes it.
   email: its held points now wait for verification too. Held check-ins
   and the first itinerary bonus don't expire (only item 19's itinerary
   bonuses do, after 7 days).
-- **Left open:** photo bonus, mission and other point routes
-  (photo-bonus, mission-answer, landmark-bonus, trivia, streak) still pay
-  unverified accounts; the audit named them, this PR didn't change them.
+- **Done 2026-12-31 (D6):** photo bonus, mission and the other point
+  routes no longer pay unverified accounts (see "Check-in honesty, fair
+  play page..." at the top).
   The rules suite (`npm run test:rules`) needs Java and runs in CI.
 ## AI and Google spend caps (2026-12-18, security pass, NOT verified live)
 
@@ -2592,7 +2831,8 @@ plus the switch. `SIGN_IN_WITH_APPLE` stays `false`.
 
 ## Park City ski guide (2026-12-14, NOT verified live)
 
-- **What:** the Park City ski guide, December 12, 2026 edition. It lives at
+- **What:** the Park City ski guide, 2026 Winter Ski Edition (its one-day
+  December 12 report came out on 2026-12-31). It lives at
   `public/guides/` and `api/_lib/parkCityGuide.js`.
 - **Google Place IDs still needed:** Miners Camp, Mid-Mountain Lodge, Red
   Pine Lodge, Summit House and Grand Summit Hotel (and check High West
@@ -8564,6 +8804,125 @@ Left for the owner and later PRs:
   (no value is ever committed). Until then only the owner gets the tab.
 - The PDF dropper PR uses the `testTab` claim in Storage and Firestore
   rules (`request.auth.token.testTab == true`); nothing reads it in rules yet.
+
+## Place page order, Save with Undo, Recently viewed, hunt card, private stops (2026-12-31, NOT verified on a phone)
+
+- **Place page order (F7):** `src/screens/LandmarkDetail.jsx` now runs
+  photos, name, rating and count (`HeaderRating`), tags, distance and
+  check-in points and eligibility (`src/components/PlaceGlance.jsx`, words
+  from `src/lib/placeGlance.js`; with `CHECKIN_RADIUS_ON` off, as now, it
+  says "Check in from anywhere: it's on the honor system." and makes no
+  location claim), Check In, the
+  OpenStreetMap credit, a Save / Share row, the favorite note, "Directions in
+  Apple Maps or Google Maps", report ("Report a problem with this place"
+  opens Report a Bug with `reportTitle` prefilled; custom places keep "Report
+  this landmark"), then Ask Mapr. Everything else follows in its old order.
+  Save left the top bar for the labeled row; the share icon and quiz button
+  stay there. `LandmarkDetail.order.test.jsx` pins the order.
+- **No hours or open state:** the app has no opening hours for places (the
+  import rules leave hours out), so the page shows none. Adding it would
+  need a data source and an owner decision.
+- **Save with Undo:** the bookmark sheet's Favorites row toasts "Saved X to
+  Favorites." / "Removed X from Favorites." with Undo (the note comes back
+  on an undone remove). The Map's two place popups gained a Save button.
+  The plan site: there is no separate plan site in this repo; the web app
+  is the same build and reads `users/{uid}/favorites` live through
+  `FavoritesContext` (onSnapshot), so app and web stay in step.
+- **Recently viewed:** `src/lib/recentlyViewed.js` (device only, per uid,
+  last 20) fills in on every place page open; shown under the Landmarks
+  search field while it's focused and empty (`RecentlyViewed.jsx`), with
+  remove and Clear.
+- **Hunt card:** `ShareHuntCardButton` opens `ShareImageSheet` with the new
+  `hunt` variant of `shareImage.js` and the place's `/l/` link; the iPhone
+  share sheet gets `files: [uri]` plus `url` (`shareStories.js`). The sheet
+  gained an opt-in "Share link only".
+- **Private stops:** `sharedItinerary.js` `publicStops` strips any stop with
+  `private === true` before a `shared_itineraries` doc is written, and
+  Itinerary's text share drops them too. The flag itself comes from the
+  private-places PR.
+- **Onboarding checks (no code change):** the paywall X (and the trial and
+  reminder screens' X) is `onQuit` -> `finish()` -> `navigate('/')`, so it
+  lands in the app. Permission prompts are not stacked: location is asked
+  once at launch (GeoProvider), push only on the Pro reminder screen after
+  a tap, and the later `usePushNotificationsSync` check sees it already
+  granted, so no second prompt. Taste picks (categories) are wired: they
+  save as saved interests and as loved category answers with a +10 tag
+  score seed (`saveOnboardingCategories`), which unlocks and ranks the Map's
+  "Picked for you" (`onboardingTasteSeeded`, `effectiveTagScores`);
+  `onboardingSave.planner.test.js` covers it.
+- **Left to do:** phone check of the new row in light and dark mode, the
+  hunt card image on a real share sheet, and Recently viewed on a phone.
+## Offline trip and taste controls (pre-launch, 2026-12-31, branch pl/offline-trip-taste)
+
+Done in this PR:
+- Saved trip offline: `src/lib/tripSnapshot.js` keeps each city's stops (name, address, hours, favorite note, order) in localStorage per account (`lh.tripSnapshot.v1.<uid>`, nothing when signed out) on every trip change while online (`tripSnapshotSync.js`, mounted in App.jsx) and from the opened Itinerary; cleared on sign-out (`SIGN_OUT_KEYS`) and account deletion (`clearLocalAccountStorage`). Offline the Itinerary fills stops that can't load and shows "Offline, showing your saved trip from <time>." only when a stop actually came from the copy.
+- Sync exactly once: ratings carry a `saveId` (ratingQueue.js, reviews.js); a replay of a save that already landed writes nothing. Check-in photos and a rating's overflow photos keep each uploaded URL on the outbox job before attaching (arrayUnion), so a re-run never adds a photo twice. Offline check-ins were already idempotent (`offline_checkins/{uid}_{clientId}`); the photo bonus is idempotent on the server.
+- Offline with today's offline check-ins used: the check-in sheet says "You can't check in offline right now" up front and disables Post.
+- Form input on error: TipComposer now keeps its words and tags on the phone (draft per check-in) with Try again. Audited and already fine: rating (draft + queue), comment editor (text kept, Save retries), Report a Bug (draft persisted, Retry toast), tip report (sheet stays open), Mapr chat (message stays, error bubble carries Retry).
+- What Mapr learned (Profile > My Explorer Profile, `MaprLearnedCard.jsx`): Remove a wrong category (type score back to 0 in every city) or kind (`users/{uid}.tasteRemovedKinds`, honored by `tasteKindAffinity` on every surface and by Mapr chat's memory and ranking), Edit quick picks, Reset (confirm sheet) through new `api/taste-reset.js`: deletes the taste fields (`src/lib/tasteFields.js`), `place_scores`, `taste_history`, `mapr_taste/{uid}`, stamps `tasteResetAt`; local picks, plan and profile caches cleared.
+- Pick reasons: a "Picked for you" line only says "X is one of your favorite kinds" when the traveler's type score backs one of the place's categories (`matchedCategory`, score 10+); the AI line is only used for backed picks (favorite, chain, new kind, matched category), and the server writes it about the matched category.
+
+Open:
+- After a reset, surfaces that read ratings directly (not through `tasteKindAffinity` or tag scores) still see old ratings: "Because you liked X" seeds and the favorites row. Owner decision whether a reset should hide those too.
+- `tasteResetAt` is compared with a review's `updatedAt`; a privacy-toggle sync bumps `updatedAt`, so an old review touched that way counts again for kind affinity.
+- Removing a category zeroes its score; a later edit of an older rating can move it slightly below zero (the ledger takes the old effect back out).
+- Offline stop cards don't display hours or favorite notes yet (they're kept in the copy for when a card shows them).
+## Guide covers: one picture per guide, and the "Most Photographed" rename (owner, 2026-12-31)
+
+Done: every guide the app knows (the 2 static Park City guides and the 15
+published ones) has its own card picture, keyed by guide id in
+`src/data/guideCovers.js` `GUIDE_COVER_OVERRIDES`; no picture is used twice,
+and `guideCovers.test.js` fails if a known guide falls back to a topic
+picture. Single-landmark guides show the landmark, city guides the city
+(Park City's Winter Edition is Main Street after snow, not the City Guide's
+summer Main Street; the two Abacos guides are Hope Town harbour and Green
+Turtle Cay), and the five multi-landmark guides a three-photo collage with a
+credit line per photo. All are Wikimedia Commons files with the license read
+from the file page; the table is in `docs/guides.md`. The published guide
+"Most Photographed" shows as "Most Photographed Landmarks" everywhere
+(`GUIDE_TITLE_FIXES` in `src/data/cityGuides.js`).
+
+Left for the owner:
+- Run `node scripts/guides-fixup.mjs` (dry run) and then
+  `node scripts/guides-fixup.mjs --apply` with production credentials to write
+  the new title and `fileName` to `city_guides/g_e5f8172561bd0ed67d3d4139`.
+  The app already shows the new title; the stored PDF's own download header
+  keeps the old file name until the guide is republished.
+- The PDFs' own first pages were not changed. No image license inside any PDF
+  is recorded; the Abacos Expanded guide's Pelican Cays photo is a courtesy
+  credit (not CC), Seven Wonders' credits have no authors, and 150 Most
+  Famous Landmarks has an uncredited 6-photo grid and an unverified source
+  (listchallenges.com). See the table in `docs/guides.md`.
+## Guides carry only what stays true (owner, 2026-12-31, PR pl/guide-temporary-content)
+
+Done in the repo: the ski and city guides' text for Mapr (`api/_lib/parkCityGuide.js`,
+`parkCityTownGuide.js` and their `.txt`) and both static PDFs have no
+one-day report or one-off event date. The ski guide PDF lost its Today's Ski
+Report and Today's Top 3 pages (the Canyons Village photo credit the Top 3
+page printed is now on the last page), and both PDFs had their other dated
+lines truly redacted (`scripts/guides-redact-static.py`, PyMuPDF), with
+neutral wording in the guides' own fonts and the ski footers renumbered 1 to
+10. The city guide's holiday calendar keeps its annual rows, undated. The guard no longer blames a December 12 report: a lift status
+said as today's gets "I haven't checked that lift status today."
+`api/guideKnowledge.temporary.test.js` scans every guide text Mapr reads.
+The audit and the reasons are in `docs/guides.md` ("Temporary content audit").
+
+Left:
+- **Owner runs** `node scripts/guides-scrub-temporary.mjs` (dry run) with
+  `FIREBASE_SERVICE_ACCOUNT` (or `GOOGLE_APPLICATION_CREDENTIALS`) and
+  `VITE_FIREBASE_STORAGE_BUCKET` set, reads the diff, then `--apply`. It
+  scrubs the published Winter Edition and Top 8 Articles text for Mapr and,
+  only if the Winter Edition's page 17 is wholly the holiday calendar, writes
+  a new PDF (old one backed up to `guides_backup/`; the old text to
+  `guides_text_backup/` and a local JSON file). No credentials were on the
+  agent's Mac, so the dry run has not run. If the published Winter Edition is
+  the static City Guide file, Replace it in the PDF DROPPER with the redacted
+  `public/guides/Park-City-Winter-2026-27-City-Guide.pdf` instead.
+- **Owner's next export** of the ski guide: credit the Utah Olympic Park
+  photo on its last page (no credit anywhere in the PDF, as before).
+- **Owner decides** the Most Photographed guide's two different tagged-post
+  counts (9 million on page 2, 8.5 million on page 47) and the Taj Mahal
+  guide's "NO. 4 IN THE TOP 20" header (a series that isn't in the guide).
 
 ## Reused photos never block a verified check-in (2026-12-31)
 

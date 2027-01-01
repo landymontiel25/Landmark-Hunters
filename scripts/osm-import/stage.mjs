@@ -34,6 +34,12 @@ let places = imported.places.map((p) => ({
   ...(region.parts || region.areaOf ? { _area: townOf.get(p.id) || region.areaOf?.(p.lat, p.lng) || null } : {}),
   ...(researchOf.has(p.id) ? { _tier: researchOf.get(p.id).tier, _reason: researchOf.get(p.id).reason } : {}),
 }));
+// A Drinks-only region (regions.js `keep`) keeps just its bars and clubs.
+if (region.keep) {
+  const tagsById = new Map(elements.map((el) => [(el.placeId || `osm-${el.type[0]}${el.id}`), el.tags || {}]));
+  dropped.notDrinks = places.filter((p) => !region.keep(tagsById.get(p.id))).map((p) => ({ id: p.id, name: p.name, topic: p.topic }));
+  places = places.filter((p) => region.keep(tagsById.get(p.id)));
+}
 if (region.curated) {
   const tagsById = new Map(elements.map((el) => [(el.placeId || `osm-${el.type[0]}${el.id}`), el.tags || {}]));
   const webFacts = JSON.parse(fs.readFileSync('scripts/osm-import/web-facts.json', 'utf8'));

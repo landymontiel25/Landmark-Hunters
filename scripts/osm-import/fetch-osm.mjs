@@ -10,7 +10,7 @@ import { regionFromArgs } from './regions.js';
 const region = regionFromArgs(process.argv);
 const OUT = `${region.dataDir}/osm.json`;
 const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
-const UA = 'LandmarkHunters-osm-import/1.0 (https://landmarkhunters.com)';
+const UA = 'LandmarkHunters-facts/1.0';
 
 fs.mkdirSync(region.dataDir, { recursive: true });
 // Places added by hand (overrides.json `include`) come along by id.

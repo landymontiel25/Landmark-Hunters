@@ -3,6 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { cleanUserName, leaderboardPointWrites } from './leaderboardPoints.js';
 import { isVerifiedCheckin } from '../../src/lib/realCheckin.js';
 import { toMs } from './time.js';
+import { isFictionalNumber, isProduction } from './phoneNumbers.js';
 
 // Referral bonuses are paid here, on the server (anti-farming item 3, owner
 // 2026-11-23). Until then each side's phone paid itself +50 once the new
@@ -91,7 +92,10 @@ export async function payReferral(db, referredUid, { authUser, dayId = null, now
   const user = await Promise.resolve()
     .then(() => authUser(referredUid))
     .catch(() => null);
-  const phone = user?.phoneNumber || null;
+  // A Firebase console test number (the fictional 555-01xx range) never
+  // counts as a verified phone on production (docs/phone-sms.md).
+  const linked = user?.phoneNumber || null;
+  const phone = linked && !(isProduction() && isFictionalNumber(linked)) ? linked : null;
   // UserRecord.metadata.creationTime is a UTC date string.
   const created = Date.parse(String(user?.metadata?.creationTime || ''));
   const accountCreatedMs = Number.isFinite(created) ? created : null;

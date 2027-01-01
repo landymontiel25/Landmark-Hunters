@@ -3,12 +3,9 @@ import { safeHref } from '../lib/safeHref';
 // wherever a Places photo is shown. The author name links to their Google
 // Maps profile. `compact` (tiny thumbnails) shows just a small (c) badge whose
 // link/title carries the full credit; use the full form wherever there's room.
-// subject: what the photo shows when it isn't the place itself (a ski run
-// showing its lift, src/lib/photoFrom.js): "Photo: Thaynes lift, by <author>
-// via Google Maps".
-export function creditText(photo, subject = null) {
+export function creditText(photo) {
   const names = (photo?.attributions || []).map((a) => a.name).filter(Boolean);
-  return `Photo: ${subject ? `${subject}, by ` : ''}${names.length ? names.join(', ') : 'Google Maps contributor'} via Google Maps`;
+  return `Photo: ${names.length ? names.join(', ') : 'Google Maps contributor'} via Google Maps`;
 }
 
 function openAuthor(e, uri) {
@@ -20,15 +17,15 @@ function openAuthor(e, uri) {
   if (href) window.open(href, '_blank', 'noopener,noreferrer');
 }
 
-export default function PlacePhotoCredit({ photo, compact = false, className = '', subject = null }) {
+export default function PlacePhotoCredit({ photo, compact = false, className = '' }) {
   if (!photo) return null;
   // A photo a user chose to share carries no Google credit.
   if (photo.community) {
     if (compact) return null;
-    return <span className={`place-photo-credit ${className}`}>{subject ? `Photo: ${subject}, shared by a Landmark Hunters user` : 'Photo shared by a Landmark Hunters user'}</span>;
+    return <span className={`place-photo-credit ${className}`}>Photo shared by a Landmark Hunters user</span>;
   }
   const first = photo.attributions?.[0];
-  const text = creditText(photo, subject);
+  const text = creditText(photo);
   if (compact) {
     return (
       <a
@@ -47,7 +44,6 @@ export default function PlacePhotoCredit({ photo, compact = false, className = '
   return (
     <span className={`place-photo-credit ${className}`}>
       Photo:{' '}
-      {subject && `${subject}, by `}
       {(photo.attributions || []).length === 0 && 'Google Maps contributor'}
       {(photo.attributions || []).map((a, i) => (
         <span key={`${a.name}-${i}`}>

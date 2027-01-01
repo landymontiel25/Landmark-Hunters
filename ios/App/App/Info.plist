@@ -46,10 +46,10 @@
 	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Landmark Hunters uses your location while you're using the app to show landmarks and picks near you and to confirm you're at a landmark when you check in.</string>
-	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Landmark Hunters uses your location while you're using the app to show landmarks and picks near you and to confirm you're at a landmark when you check in.</string>
+	<string>Landmark Hunters uses your location while you're using the app to show landmarks, picks and distances near you. If you turn on Mapr AI, Mapr also uses it to find places near you.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

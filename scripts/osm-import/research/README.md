@@ -90,3 +90,16 @@ written to a new JSON file in `malls/` (the script reads every file there). Then
 `node scripts/build-mall-stores.mjs`. `src/data/mallStores.test.js` fails
 while any mall has no stores.
 
+## Drinks-only regions
+
+The Drinks chip (category `local-life`) is bars and clubs, not restaurants
+(owner, 2026-12-31). A region whose hand-written catalog had no Drinks gets
+a Drinks-only import region in `../regions.js` (`parkcity`, `elescorial`,
+`aranjuez`, `lakecomo`, `abacos`): its `keep` rule (`isDrinksPlace`) keeps
+only bars, pubs, beer gardens and nightclubs whose name or description does
+not say café, restaurant, bakery or sports club. Run fetch-osm,
+fetch-wikidata and stage as above, then only
+`node scripts/osm-import/build-packs.mjs local-life --region <id>`. Add every
+new place without a photo to `src/data/photoless.json`, and check the
+result with `node scripts/count-category.mjs` (Drinks per region, hand data
+plus packs, after load-time normalization).

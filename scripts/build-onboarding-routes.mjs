@@ -161,7 +161,7 @@ async function route(a, b) {
     await sleep(Math.max(0, last + GAP_MS - Date.now()));
     last = Date.now();
     try {
-      const res = await fetch(url, { headers: { 'User-Agent': 'LandmarkHunters-onboarding-routes/1.0 (one-time build script)' } });
+      const res = await fetch(url, { headers: { 'User-Agent': 'LandmarkHunters-facts/1.0' } });
       // OSRM answers NoRoute with HTTP 400 and a JSON body: read it first.
       const body = await res.json().catch(() => null);
       if (body?.code === 'NoRoute') throw new NoRoute(`${a.name} -> ${b.name}: no walking route`);

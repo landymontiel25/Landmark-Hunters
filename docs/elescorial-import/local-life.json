@@ -1,0 +1,346 @@
+{
+ "category": "local-life",
+ "count": 21,
+ "commonsPhotos": 0,
+ "commonsPhotoPct": 0,
+ "withFacts": 9,
+ "withHours": 0,
+ "photoSkips": [],
+ "sample": [
+  {
+   "id": "osm-n2515609434",
+   "name": "Parada y Fonda",
+   "topic": "pub",
+   "lat": 40.585555,
+   "lng": -4.13152,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/2515609434"
+  },
+  {
+   "id": "osm-n2515609433",
+   "name": "El Aperitivo",
+   "topic": "bar",
+   "lat": 40.584511,
+   "lng": -4.130721,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/2515609433"
+  },
+  {
+   "id": "osm-n4982742522",
+   "name": "Villanueva",
+   "topic": "bar",
+   "lat": 40.5914,
+   "lng": -4.147674,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/4982742522"
+  },
+  {
+   "id": "osm-n11137681241",
+   "name": "La Tapa de Sabores",
+   "topic": "pub",
+   "lat": 40.583236,
+   "lng": -4.130426,
+   "photo": false,
+   "facts": [
+    "La Tapa de Sabores has outdoor seating."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/11137681241"
+  },
+  {
+   "id": "osm-n9002019325",
+   "name": "Dakitti",
+   "topic": "bar",
+   "lat": 40.598046,
+   "lng": -4.131632,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/9002019325"
+  },
+  {
+   "id": "osm-n9198193768",
+   "name": "Cervecería La Reja",
+   "topic": "pub",
+   "lat": 40.583659,
+   "lng": -4.131229,
+   "photo": false,
+   "facts": [
+    "Cervecería La Reja has outdoor seating."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/9198193768"
+  },
+  {
+   "id": "osm-n11154340527",
+   "name": "El Sello",
+   "topic": "pub",
+   "lat": 40.582723,
+   "lng": -4.128005,
+   "photo": false,
+   "facts": [
+    "El Sello has outdoor seating."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/11154340527"
+  },
+  {
+   "id": "osm-n11144664418",
+   "name": "EvaDeTe",
+   "topic": "pub",
+   "lat": 40.584512,
+   "lng": -4.130785,
+   "photo": false,
+   "facts": [
+    "EvaDeTe has outdoor seating."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/11144664418"
+  },
+  {
+   "id": "osm-n12134016395",
+   "name": "Tomasitos",
+   "topic": "pub",
+   "lat": 40.58498,
+   "lng": -4.129845,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/12134016395"
+  },
+  {
+   "id": "osm-n2515777547",
+   "name": "Don Gregorio",
+   "topic": "pub",
+   "lat": 40.58357,
+   "lng": -4.130632,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/2515777547"
+  },
+  {
+   "id": "osm-n6514990412",
+   "name": "El Rincón Andaluz",
+   "topic": "pub",
+   "lat": 40.594747,
+   "lng": -4.148677,
+   "photo": false,
+   "facts": [
+    "El Rincón Andaluz has outdoor seating."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/6514990412"
+  },
+  {
+   "id": "osm-n9319564136",
+   "name": "Bar La Cueva",
+   "topic": "pub",
+   "lat": 40.591133,
+   "lng": -4.146576,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/9319564136"
+  },
+  {
+   "id": "osm-n4982682244",
+   "name": "Los Mariscos",
+   "topic": "bar",
+   "lat": 40.59139,
+   "lng": -4.14801,
+   "photo": false,
+   "facts": [
+    "Los Mariscos has outdoor seating."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/4982682244"
+  },
+  {
+   "id": "osm-n9198185998",
+   "name": "Bar Águila Roja",
+   "topic": "pub",
+   "lat": 40.584269,
+   "lng": -4.128195,
+   "photo": false,
+   "facts": [
+    "Bar Águila Roja has outdoor seating."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/9198185998"
+  },
+  {
+   "id": "osm-n593338031",
+   "name": "Hippos",
+   "topic": "pub",
+   "lat": 40.585213,
+   "lng": -4.133148,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/593338031"
+  },
+  {
+   "id": "osm-n11154340526",
+   "name": "Valdalla",
+   "topic": "pub",
+   "lat": 40.58265,
+   "lng": -4.127953,
+   "photo": false,
+   "facts": [
+    "Valdalla has outdoor seating."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/11154340526"
+  },
+  {
+   "id": "osm-n8409369471",
+   "name": "Quiosco Fuente del Seminario",
+   "topic": "pub",
+   "lat": 40.584941,
+   "lng": -4.153117,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/8409369471"
+  },
+  {
+   "id": "osm-n12858922502",
+   "name": "Re Babel",
+   "topic": "bar",
+   "lat": 40.590547,
+   "lng": -4.14528,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/12858922502"
+  },
+  {
+   "id": "osm-n9501262446",
+   "name": "La Sidreria De Llovio",
+   "topic": "pub",
+   "lat": 40.592099,
+   "lng": -4.147618,
+   "photo": false,
+   "facts": [
+    "La Sidreria De Llovio has outdoor seating."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/9501262446"
+  },
+  {
+   "id": "osm-n6653652574",
+   "name": "Bar Peque",
+   "topic": "pub",
+   "lat": 40.592541,
+   "lng": -4.147119,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/6653652574"
+  },
+  {
+   "id": "osm-n6959350677",
+   "name": "Las Pozas",
+   "topic": "bar",
+   "lat": 40.593051,
+   "lng": -4.147366,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/6959350677"
+  }
+ ],
+ "points": [
+  [
+   40.584269,
+   -4.128195,
+   0
+  ],
+  [
+   40.591133,
+   -4.146576,
+   0
+  ],
+  [
+   40.592541,
+   -4.147119,
+   0
+  ],
+  [
+   40.583659,
+   -4.131229,
+   0
+  ],
+  [
+   40.598046,
+   -4.131632,
+   0
+  ],
+  [
+   40.58357,
+   -4.130632,
+   0
+  ],
+  [
+   40.584511,
+   -4.130721,
+   0
+  ],
+  [
+   40.594747,
+   -4.148677,
+   0
+  ],
+  [
+   40.582723,
+   -4.128005,
+   0
+  ],
+  [
+   40.584512,
+   -4.130785,
+   0
+  ],
+  [
+   40.585213,
+   -4.133148,
+   0
+  ],
+  [
+   40.592099,
+   -4.147618,
+   0
+  ],
+  [
+   40.583236,
+   -4.130426,
+   0
+  ],
+  [
+   40.593051,
+   -4.147366,
+   0
+  ],
+  [
+   40.59139,
+   -4.14801,
+   0
+  ],
+  [
+   40.585555,
+   -4.13152,
+   0
+  ],
+  [
+   40.584941,
+   -4.153117,
+   0
+  ],
+  [
+   40.590547,
+   -4.14528,
+   0
+  ],
+  [
+   40.58498,
+   -4.129845,
+   0
+  ],
+  [
+   40.58265,
+   -4.127953,
+   0
+  ],
+  [
+   40.5914,
+   -4.147674,
+   0
+  ]
+ ]
+}

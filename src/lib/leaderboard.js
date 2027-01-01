@@ -21,7 +21,8 @@ import { POINTS_PER_CHECKIN, HOME_RADIUS_METERS, pointsForPaidVisit } from './ch
 import { periodKeysAt } from './periods';
 import { isRealCheckin, oneVisitPerDay, visitDayOf } from './realCheckin';
 import { updateDoc as _updateDoc } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
+import { ref, getDownloadURL, deleteObject } from 'firebase/storage';
+import { uploadCapped } from './uploadQuota';
 import { IMMUTABLE_CACHE } from './photoLimits';
 import { db, storage } from './firebase';
 import { isOffline, OFFLINE_MESSAGE } from './friendlyError';
@@ -282,7 +283,7 @@ async function _addCheckinPhoto(userId, landmarkId, file) {
     throw err;
   }
   const storageRef = ref(storage, `checkin_photos/${landmarkId}/${userId}_${Date.now()}${crypto.getRandomValues(new Uint32Array(2)).join('')}.jpg`);
-  await uploadBytes(storageRef, file, { contentType: file.type || 'image/jpeg', cacheControl: IMMUTABLE_CACHE });
+  await uploadCapped(storageRef, file, { contentType: file.type || 'image/jpeg', cacheControl: IMMUTABLE_CACHE });
   const photoURL = await getDownloadURL(storageRef);
   await _updateDoc(doc(db, 'checkins', `${userId}_${landmarkId}`), { photoURLs: arrayUnion(photoURL) });
   return photoURL;
@@ -296,7 +297,7 @@ async function _addCheckinPhoto(userId, landmarkId, file) {
 export async function uploadCheckinPhotoFile(userId, landmarkId, file) {
   if (!storage || !userId || !landmarkId || !file) return null;
   const storageRef = ref(storage, `checkin_photos/${landmarkId}/${userId}_${Date.now()}${crypto.getRandomValues(new Uint32Array(2)).join('')}.jpg`);
-  await uploadBytes(storageRef, file, { contentType: file.type || 'image/jpeg', cacheControl: IMMUTABLE_CACHE });
+  await uploadCapped(storageRef, file, { contentType: file.type || 'image/jpeg', cacheControl: IMMUTABLE_CACHE });
   return getDownloadURL(storageRef);
 }
 

@@ -1345,6 +1345,17 @@ describe('Onboarding: Mapr Pro screens', () => {
     expect(saved.end).not.toHaveBeenCalled();
   });
 
+  it('the X on the plans lands in the app: onboarding ends onto the map, nothing bought', async () => {
+    const el = await renderPro();
+    await click(button(el, 'Skip'));
+    await click(button(el, 'Start my free trial'));
+    await click(button(el, 'Enable notifications'));
+    expect(lastStep()).toBe('proPaywall');
+    await click(el.querySelector('button[aria-label="Close"]'));
+    expect(pro.purchase).not.toHaveBeenCalled();
+    expectOnMap(el);
+  });
+
   it("a Trip Pass is bought for the trip just planned: its stable id and its last stop's end", async () => {
     const trip = {
       cityId: 'miami',

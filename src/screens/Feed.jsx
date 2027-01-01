@@ -16,6 +16,7 @@ import { reportTip } from '../lib/tipsApi';
 import { blockUser } from '../lib/blocks';
 import { logMyReport } from '../lib/myReports';
 import { friendlyError } from '../lib/friendlyError';
+import { visitPhrase } from '../lib/visitProof';
 
 // The Feed (docs/discovery-network-plan.md, Phase 6): tips from people who
 // went, in Mapr's order for you, with one of Mapr's own picks in every six.
@@ -130,7 +131,7 @@ export default function Feed() {
               <>
                 <p style={{ margin: '6px 0', lineHeight: 1.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{x.tip.text}</p>
                 <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-                  {x.tip.authorName} · {'\u{2713}'} verified visit{x.tip.why ? ` · ${x.tip.why}` : ''}
+                  {x.tip.authorName} · {'\u{2713}'} {visitPhrase()}{x.tip.why ? ` · ${x.tip.why}` : ''}
                 </p>
                 {uid && x.tip.authorUid && x.tip.authorUid !== uid && (
                   <div className="review-actions">
