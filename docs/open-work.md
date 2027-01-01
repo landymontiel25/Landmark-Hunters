@@ -3,6 +3,28 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## My Places: private places only you see (2026-12-31, NOT verified on a phone)
+
+- **What:** `users/{uid}/private_places/{placeId}` (`src/lib/privatePlaces.js`,
+  rules beside favorites: owner-only, guests allowed like favorites, key
+  whitelist, plain text, size caps, point and address fixed after create).
+  Screen `/my-places` (`src/screens/MyPlaces.jsx`), linked from Itinerary >
+  Favorites, a Map pin and a shared-place notification. Add from GPS (street
+  address label) or by address (Nominatim only; a failed lookup saves
+  nothing). Edit, delete with Undo, private 1 to 5 rating, private check-in
+  (within 150 m, a `visits` entry, 0 points, never `checkins`), Add to trip as
+  a `private: true` stop that `shareDocFor`, the shared-list text,
+  `createGroupTrip` and `addGroupPlace` all leave out. Map layer
+  `src/components/PrivatePlacesLayer.jsx` (dark lock pin, `ownPrivatePins`).
+  Share: notice type `place_share` (friends only, no block either way, not a
+  guest, day allowance like rating tags; fixed message; `place` copy checked
+  by `placeShareOk`), filtered with `filterTipText` before sending and again
+  before the friend sees it.
+- **Left to do:** check on an iPhone in light and dark mode (the Map pin on
+  both tile sets, VoiceOver on the star buttons and kind chips). Account
+  export of `private_places` lands in the separate pl/deletion-export PR; the
+  recursive `users/{uid}` delete already removes it. No per-user cap on the
+  number of private places yet (rules can't count docs).
 ## App Store purchases checked on the server (2026-12-31, NOT verified with a real Sandbox purchase)
 
 - `api/store-verify.js` and `api/app-store-notifications.js` check StoreKit 2

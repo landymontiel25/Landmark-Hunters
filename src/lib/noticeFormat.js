@@ -19,6 +19,7 @@ const KIND_ICON = {
   streak_warning: '\u{1F525}',
   group_invite: '\u{1F3AB}',
   rating_tag: '\u{1F3F7}\u{FE0F}',
+  place_share: '\u{1F4CC}',
   offline_checkin_paid: '\u{1F4CD}',
   airport_landing: '\u{2708}\u{FE0F}',
   admin_test: '\u{1F514}',
