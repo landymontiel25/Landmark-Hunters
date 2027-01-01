@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-// The itinerary's sort (owner, 2026-12-24): Nearest to me (the default), By
-// reviews, My order. The Google review counts load when the itinerary opens,
-// so pressing By reviews reorders at once, with no waiting.
+// The itinerary's order (owner, 2027-01-01): exactly Optimized route (the
+// default: the route optimizer from where you are) and Custom order (the
+// order you dragged). By reviews is gone; an old 'reviews' or 'nearest'
+// pick opens as Optimized route.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
@@ -16,14 +17,13 @@ const h = vi.hoisted(() => {
     auth: { user, firebaseEnabled: true, loading: false },
     favorites: { favorites: [], ready: true, signedIn: true },
     toast: { show: () => 0, dismiss: () => {} },
-    // Next to Riverhorse on Main: nearest is Riverhorse, then The Hirsch, then McPolin Farm.
+    // Next to Riverhorse on Main.
     geo: { coords: { lat: 40.6447, lng: -111.4962 }, refresh: () => {}, refreshing: false },
     checkIn: { user, firebaseEnabled: true, claimedMap: {}, checkingIn: null, checkIn: () => {} },
     friends: { myUsername: 'me', myProfile: null },
     photos: { myPhotos: {} },
     ratings: { ratings: {}, myReviews: {}, reload: () => Promise.resolve() },
     units: { units: 'imperial' },
-    batch: null,
   };
 });
 vi.mock('../lib/AuthContext', () => ({ useAuth: () => h.auth }));
@@ -38,11 +38,6 @@ vi.mock('../lib/UnitsContext', () => ({ useUnits: () => h.units, formatDistance:
 vi.mock('../lib/groupTrips', () => ({ listMyGroupTrips: async () => [], listMyGroupInvites: async () => [], acceptGroupInvite: vi.fn(), declineGroupInvite: vi.fn(), createGroupTrip: vi.fn(), MAX_GROUP_MEMBERS: 25 }));
 vi.mock('../lib/customLandmarks', () => ({ getCustomLandmarks: async () => [] }));
 vi.mock('../components/StopCard', () => ({ default: ({ stop }) => <div className="card it-stop stub-stop">{stop.name}</div> }));
-vi.mock('../lib/landmarkRatings', async (orig) => ({
-  ...(await orig()),
-  loadLandmarkRatingsBatch: vi.fn((list) => h.batch(list)),
-  loadLandmarkRatings: vi.fn(() => new Promise(() => {})),
-}));
 vi.mock('../lib/routing', async (orig) => ({
   ...(await orig()),
   enhanceRouteWithDrivingTimes: (_o, route) => Promise.resolve(route),
@@ -50,13 +45,11 @@ vi.mock('../lib/routing', async (orig) => ({
 }));
 vi.mock('react-leaflet', () => {
   const Stub = ({ children }) => <div>{children}</div>;
-  return { MapContainer: Stub, TileLayer: Stub, Marker: Stub, Popup: Stub, Polyline: () => null, CircleMarker: Stub, useMap: () => ({ invalidateSize() {}, setView() {}, fitBounds() {} }) };
+  return { MapContainer: Stub, TileLayer: Stub, Marker: Stub, Pane: Stub, Popup: Stub, Polyline: () => null, useMap: () => ({ invalidateSize() {}, setView() {}, fitBounds() {} }) };
 });
 
-const IDS = ['riverhorse-on-main', 'the-hirsch-goldener-hirsch', 'mcpolin-farm'];
-// The fixture: 120, 5400 and 980 Google reviews.
-const COUNTS = { 'riverhorse-on-main': 120, 'the-hirsch-goldener-hirsch': 5400, 'mcpolin-farm': 980 };
-const answersFor = (list) => Object.fromEntries(list.map((l) => [l.id, { google: { rating: 4.5, count: COUNTS[l.id] }, googleNoRating: false }]));
+// Saved (custom) order: McPolin Farm first, far from you.
+const IDS = ['mcpolin-farm', 'riverhorse-on-main', 'the-hirsch-goldener-hirsch'];
 
 let container;
 let root;
@@ -65,7 +58,6 @@ afterEach(() => {
   root = null;
   container?.remove();
   localStorage.clear();
-  h.batch = null;
 });
 
 async function render({ pref } = {}) {
@@ -94,57 +86,44 @@ const $$ = (sel) => [...container.querySelectorAll(sel)];
 const order = () => $$('.route-step .stub-stop').map((s) => s.textContent);
 const sortButtons = () => $$('.itin-sort-seg button');
 const sortButton = (label) => sortButtons().find((b) => b.textContent === label);
-const NEAREST = ['Riverhorse on Main', 'The Hirsch, Goldener Hirsch', 'McPolin Farm'];
-const BY_REVIEWS = ['The Hirsch, Goldener Hirsch', 'McPolin Farm', 'Riverhorse on Main'];
+// What the route optimizer gives from where you are, over these stops.
+async function optimizedNames() {
+  const { getRegion } = await import('../data/regions');
+  const { buildNearestNeighborRoute } = await import('../lib/routing');
+  const stops = getRegion('park-city').landmarks.filter((l) => IDS.includes(l.id));
+  return buildNearestNeighborRoute(h.geo.coords, stops).map((l) => l.name);
+}
+const CUSTOM = ['McPolin Farm', 'Riverhorse on Main', 'The Hirsch, Goldener Hirsch'];
 
-describe('Itinerary sort', () => {
-  it('shows Nearest to me, By reviews, My order, with Nearest to me on by default', async () => {
-    h.batch = async (list) => ({ answers: answersFor(list), signedOut: false, message: '' });
+describe('Itinerary order', () => {
+  it('shows exactly Optimized route and Custom order, Optimized route on by default', async () => {
     await render();
-    expect(sortButtons().map((b) => b.textContent)).toEqual(['Nearest to me', 'By reviews', 'My order']);
-    expect(sortButton('Nearest to me').getAttribute('aria-pressed')).toBe('true');
-    expect(container.querySelector('.screen-subtitle').textContent).toContain('Nearest to me');
-    expect(container.textContent).not.toMatch(/optimi[sz]ed route/i);
-    expect(order()).toEqual(NEAREST);
+    expect(sortButtons().map((b) => b.textContent)).toEqual(['Optimized route', 'Custom order']);
+    expect(sortButton('Optimized route').getAttribute('aria-pressed')).toBe('true');
+    expect(container.querySelector('.screen-subtitle').textContent).toContain('Optimized route from your current location');
+    expect(container.querySelector('.itin-sort-seg').textContent).not.toMatch(/review|nearest/i);
+    const optimized = await optimizedNames();
+    expect(optimized).not.toEqual(CUSTOM);
+    expect(order()).toEqual(optimized);
   }, 60000);
 
-  it("a remembered 'optimized' pick opens as Nearest to me", async () => {
-    h.batch = async (list) => ({ answers: answersFor(list), signedOut: false, message: '' });
-    await render({ pref: 'optimized' });
-    expect(sortButton('Nearest to me').getAttribute('aria-pressed')).toBe('true');
-    expect(order()).toEqual(NEAREST);
+  it("a remembered 'reviews' or 'nearest' pick opens as Optimized route", async () => {
+    for (const pref of ['reviews', 'nearest']) {
+      await render({ pref });
+      expect(sortButton('Optimized route').getAttribute('aria-pressed')).toBe('true');
+      expect(order()).toEqual(await optimizedNames());
+      act(() => root.unmount());
+      root = null;
+      container.remove();
+    }
   }, 60000);
 
-  it('loads the review counts on open, and By reviews reorders synchronously, most reviews first', async () => {
-    h.batch = async (list) => ({ answers: answersFor(list), signedOut: false, message: '' });
+  it('Custom order is the saved order; Optimized route puts the optimizer back', async () => {
     await render();
-    const { loadLandmarkRatingsBatch } = await import('../lib/landmarkRatings');
-    // Asked once, for every stop, before anyone pressed By reviews.
-    expect(loadLandmarkRatingsBatch).toHaveBeenCalledTimes(1);
-    expect(loadLandmarkRatingsBatch.mock.calls[0][0].map((l) => l.id).sort()).toEqual([...IDS].sort());
-    expect(order()).toEqual(NEAREST);
-
-    // No await between the click and the check: the order is already there.
-    const t0 = performance.now();
-    act(() => sortButton('By reviews').click());
-    const reordered = order();
-    const ms = performance.now() - t0;
-    expect(reordered).toEqual(BY_REVIEWS);
-    expect(sortButton('By reviews').getAttribute('aria-pressed')).toBe('true');
-    // Click to the reordered list in the DOM, well under a frame budget.
-    expect(ms).toBeLessThan(250);
-    // No second lookup for the press.
-    expect(loadLandmarkRatingsBatch).toHaveBeenCalledTimes(1);
-  }, 60000);
-
-  it('counts still loading at the press: nearest order now, the reviews order as they land, nothing blocking', async () => {
-    let land;
-    h.batch = (list) => new Promise((resolve) => (land = () => resolve({ answers: answersFor(list), signedOut: false, message: '' })));
-    await render();
-    act(() => sortButton('By reviews').click());
-    expect(order()).toEqual(NEAREST);
-    expect(container.querySelector('.itin-sort-seg .spinner')).toBeNull();
-    await act(async () => land());
-    expect(order()).toEqual(BY_REVIEWS);
+    act(() => sortButton('Custom order').click());
+    expect(sortButton('Custom order').getAttribute('aria-pressed')).toBe('true');
+    expect(order()).toEqual(CUSTOM);
+    act(() => sortButton('Optimized route').click());
+    expect(order()).toEqual(await optimizedNames());
   }, 60000);
 });

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { laterLegs, legColor } from '../lib/tripLegs';
-import { MapContainer, AttributionControl, TileLayer, Marker, Popup, Tooltip, Polyline, Polygon, Circle, useMap, useMapEvents } from 'react-leaflet';
+import { ROUTE_LINE_BLUE, laterLegs, stopPinState } from '../lib/tripLegs';
+import { USER_DOT_PANE, USER_DOT_PANE_Z } from '../lib/userDot';
+import { clearRouteDraft, readRouteDraft, saveRouteDraft } from '../lib/routeEditDraft';
+import { MapContainer, AttributionControl, TileLayer, Marker, Pane, Popup, Tooltip, Polyline, Polygon, Circle, useMap, useMapEvents } from 'react-leaflet';
 import MarkerClusterGroup from 'react-leaflet-cluster';
 // leafletGuards: Leaflet plus a fix for two timers that outlive their map.
 import L from '../lib/leafletGuards';
@@ -51,7 +53,7 @@ import { useSmartSearch, landmarkSearchText } from '../lib/smartSearch';
 import SmartSearchLabel from '../components/SmartSearchLabel';
 import RecentSearches from '../components/RecentSearches';
 import { useRecentSearches } from '../lib/recentSearches';
-import { routeFor, buildNearestNeighborRoute, googleMapsMultiStopLegs, routeInOrder } from '../lib/routing';
+import { routeFor, buildNearestNeighborRoute, cheapestInsertIndex, googleMapsMultiStopLegs, routeInOrder } from '../lib/routing';
 import { useBoatLegs } from '../lib/useBoatLegs';
 import TravelDistance from '../components/TravelDistance';
 import { travelMode } from '../lib/travelModes';
@@ -200,20 +202,23 @@ const focusIcon = L.divIcon({
   popupAnchor: [0, -36],
 });
 
-// Numbered stop on a trip's route ("View in Map" from a group trip).
+// Numbered stop on a trip's route ("View in Map", Edit route, My
+// Itinerary, a trip you're navigating).
 const tripStopIconCache = new Map();
-// A numbered trip stop, ringed in the color of the leg that reaches it.
+// A numbered trip stop: the number only, blue until you've checked in
+// there, green after (done), like every landmark pin (owner, 2027-01-01;
+// tripLegs.js stopPinState).
 // fan: [dx, dy] screen pixels off its point when another stop shares it
 // (lib/fanOutPins.js); the marker and the route keep the true point.
-function tripStopIcon(n, color = legColor(n), fan = null) {
+function tripStopIcon(n, done = false, fan = null) {
   const [dx, dy] = fan || [0, 0];
-  const key = `${n}|${color}|${dx},${dy}`;
+  const key = `${n}|${done ? 1 : 0}|${dx},${dy}`;
   if (!tripStopIconCache.has(key)) {
     tripStopIconCache.set(
       key,
       L.divIcon({
         className: '',
-        html: `<div class="trip-stop-pin" style="border-color:${color};color:${color}">${n}</div>`,
+        html: `<div class="trip-stop-pin ${stopPinState(done)}">${n}</div>`,
         iconSize: [28, 28],
         iconAnchor: [14 - dx, 14 - dy],
         popupAnchor: [dx, dy],
@@ -405,6 +410,34 @@ function FitTripRoute({ points, panel = null }) {
   return null;
 }
 
+// A stop tapped in the route editor's list (owner, 2027-01-01): the map
+// flies to its pin (at street zoom, or closer if you're already closer)
+// and a small callout opens on it with its name and View landmark, which
+// opens the landmark's page (onOpen; none for a place that isn't a
+// landmark). The panel folds itself first, so the pin is in view. seq
+// changes on every tap, so the same row tapped again flies and opens again.
+function RouteStopCallout({ stop, label, seq, onOpen, onClose }) {
+  const map = useMap();
+  const position = useMemo(() => [stop.lat, stop.lng], [stop.lat, stop.lng]);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => flyMap(map, position, Math.max(map.getZoom() || 0, 16)));
+    return () => cancelAnimationFrame(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, position, seq]);
+  return (
+    <Popup position={position} offset={[0, -12]} autoPan={false} className="route-stop-callout" eventHandlers={{ remove: onClose }}>
+      <div className="map-popup">
+        <h4 style={{ margin: 0 }}>{label}</h4>
+        {onOpen && (
+          <button type="button" className="btn btn-ghost btn-sm route-stop-callout-open" onClick={onOpen}>
+            View landmark
+          </button>
+        )}
+      </div>
+    </Popup>
+  );
+}
+
 // Any tap on the map (the "Select All first" nudge).
 function MapTapNudge({ onTap }) {
   useMapEvents({ click: onTap });
@@ -577,13 +610,46 @@ export default function MapExplore({ experiments = false }) {
   const routeSnapshot = useRef(null);
   const routeSavedOnce = useRef(false);
   const groupOrder = useRef(null);
+  // How the route is organized (owner, 2027-01-01), the editor's two
+  // choices: 'optimized' (the route optimizer from where you are, or the
+  // start you entered) or 'custom' (the order you dragged). Opens on the
+  // itinerary's own (tripRoute.organize); an ordered route without one is
+  // its own custom order.
+  const [routeOrganize, setRouteOrganize] = useState('custom');
+  // The stop tapped in the editor's list: the map flies to it and its
+  // callout (name, View landmark) is open. { id, seq }.
+  const [routeFocus, setRouteFocus] = useState(null);
+  // An edit parked while you looked at one of its landmarks
+  // (lib/routeEditDraft.js): its order wins over the opening order once.
+  const restoredRouteIds = useRef(null);
   useEffect(() => {
     const tr = location.state?.tripRoute;
-    if (!tr?.stops?.length) return;
+    if (!tr?.stops?.length) {
+      // Back from a landmark opened from the editor: pick the edit up
+      // where it was, unsaved, still in edit mode.
+      if (location.state?.directionsTo) return;
+      const draft = readRouteDraft();
+      if (!draft) return;
+      restoredRouteIds.current = draft.routeIds;
+      setTripRoute(draft.tripRoute);
+      setRouteIds(draft.routeIds);
+      setRouteTouched(!!draft.routeTouched);
+      setRouteEditing(true);
+      setRouteOrganize(draft.organize === 'optimized' ? 'optimized' : 'custom');
+      setRouteFocus(draft.focusId ? { id: draft.focusId, seq: 1 } : null);
+      routeSnapshot.current = draft.snapshot || null;
+      routeSavedOnce.current = !!draft.savedOnce;
+      groupOrder.current = draft.groupOrder || null;
+      return;
+    }
+    clearRouteDraft();
     mapRef.current?.closePopup();
     setTripRoute(tr);
     setRouteTouched(false);
     setRouteEditing(!!tr.edit);
+    setRouteOrganize(tr.organize === 'optimized' || tr.organize === 'custom' ? tr.organize : tr.ordered ? 'custom' : 'optimized');
+    setRouteFocus(null);
+    restoredRouteIds.current = null;
     routeSnapshot.current = null;
     routeSavedOnce.current = false;
     groupOrder.current = tr.source?.kind === 'group' ? tr.source.order || null : null;
@@ -653,11 +719,21 @@ export default function MapExplore({ experiments = false }) {
   const tripStartPt = tripStart && !tripStart.pending ? tripStart : null;
   const tripOrigin = tripStartPt || coords || lastKnown || null;
   const hasTripOrigin = !!tripOrigin;
-  // The starting order: the itinerary's own (`ordered`), else the best order
-  // from where you are, until the traveler edits it.
+  // The best order through these stops from where the route starts (the
+  // start you entered, else where you are, else the first stop).
+  const optimizeIds = (stops) => buildNearestNeighborRoute(tripOrigin || stops[0], stops).map((st) => st.id);
+  // The starting order: the itinerary's own custom order (`ordered`), else
+  // the optimized route from where you are, until the traveler edits it.
+  // A parked edit (routeEditDraft.js) keeps its own order.
   useEffect(() => {
-    if (!tripRoute || routeTouched) return;
-    const ids = tripRoute.ordered ? tripRoute.stops.map((st) => st.id) : buildNearestNeighborRoute(tripOrigin || tripRoute.stops[0], tripRoute.stops).map((st) => st.id);
+    if (!tripRoute) return;
+    if (restoredRouteIds.current) {
+      restoredRouteIds.current = null;
+      return;
+    }
+    if (routeTouched) return;
+    const keep = tripRoute.ordered && (tripRoute.organize ? tripRoute.organize === 'custom' : true);
+    const ids = keep ? tripRoute.stops.map((st) => st.id) : optimizeIds(tripRoute.stops);
     setRouteIds(ids);
     // What Undo and Cancel go back to for this first round of editing.
     routeSnapshot.current = ids;
@@ -671,7 +747,7 @@ export default function MapExplore({ experiments = false }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tripRoute, routeIds, tripStopById, hasTripOrigin]);
   // The route's one numbering (lib/orderedStops.js), the same as the
-  // Itinerary's: every row (here and in the edit panel), pin, leg color and
+  // Itinerary's: every row (here and in the edit panel), pin and
   // nav stop reads its number from here. tripStopEntries[i] is
   // orderedTrip.stops[i].
   const tripNumbered = useMemo(() => orderedStops(tripStart, orderedTrip?.stops || []), [tripStart, orderedTrip]);
@@ -698,14 +774,72 @@ export default function MapExplore({ experiments = false }) {
     setRouteTouched(true);
     setRouteIds(fn);
   };
-  // In edit mode a pin tap takes the stop off the route, or puts it back
-  // at the end.
-  const toggleRouteStop = (id) => editRoute((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+  // Stops put back on the route (a pin tap, Select all) go where they fit,
+  // never tacked on the end (owner, 2027-01-01: the map read 3, 12, 4, 13):
+  // on an optimized route the optimizer runs again over the stops on it; in
+  // a custom order each slots in where it adds the least walking
+  // (routing.js cheapestInsertIndex), the rest of your order untouched.
+  const withStopsBack = (ids, backIds) => {
+    if (routeOrganize === 'optimized') return optimizeIds([...ids, ...backIds].map((x) => tripStopById.get(x)).filter(Boolean));
+    const next = [...ids];
+    backIds.forEach((x) => {
+      const st = tripStopById.get(x);
+      if (!st) return;
+      const at = cheapestInsertIndex(tripOrigin, next.map((y) => tripStopById.get(y)).filter(Boolean), st);
+      next.splice(at, 0, x);
+    });
+    return next;
+  };
+  // In edit mode a pin tap takes the stop off the route, or puts it back.
+  const toggleRouteStop = (id) => editRoute((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : withStopsBack(ids, [id])));
+  // The editor's two ways to organize (TripRouteEditPanel): Optimized route
+  // re-runs the optimizer now; Custom order keeps the order as it stands
+  // for you to drag. Dragging a row makes it Custom order.
+  const organizeRoute = (how) => {
+    setRouteOrganize(how);
+    if (how === 'optimized') editRoute((ids) => optimizeIds(ids.map((x) => tripStopById.get(x)).filter(Boolean)));
+  };
+  const reorderRoute = (ids) => {
+    setRouteOrganize('custom');
+    editRoute(() => ids);
+  };
+  // A row tapped in the editor's list: fly to its pin and open its callout.
+  const goToRouteStop = (id) => {
+    const st = tripStopById.get(id);
+    if (!st) return;
+    setRouteFocus((cur) => ({ id, seq: (cur?.seq || 0) + 1 }));
+  };
+  // The landmark page for a stop (View landmark on its callout). The
+  // unsaved edit is parked first (lib/routeEditDraft.js), so Back finds the
+  // route as you left it, nothing saved.
+  const routeStopLandmark = (id) => {
+    const lm = LANDMARK_BY_ID.get(id);
+    if (lm) return { regionId: lm.regionId, id: lm.id };
+    const custom = customLandmarks.find((c) => c.id === id);
+    return custom?.region ? { regionId: custom.region, id: custom.id } : null;
+  };
+  const openRouteStop = (id) => {
+    const lm = routeStopLandmark(id);
+    if (!lm || !tripRoute) return;
+    saveRouteDraft({
+      tripRoute,
+      routeIds,
+      routeTouched,
+      organize: routeOrganize,
+      snapshot: routeSnapshot.current,
+      savedOnce: routeSavedOnce.current,
+      groupOrder: groupOrder.current,
+      focusId: id,
+    });
+    openFromMap(`/landmarks/${lm.regionId}/${lm.id}`);
+  };
   // Save: ends edit mode and writes the new order back to the itinerary
-  // (routeSave.js), which then shows My order. Undo puts the old order (and
-  // the old sort) back.
+  // (routeSave.js), which then shows the way it was organized here
+  // (Optimized route or Custom order). Undo puts the old order (and the
+  // old sort) back.
   const saveRoute = () => {
     mapRef.current?.closePopup();
+    setRouteFocus(null);
     setRouteEditing(false);
     const src = tripRoute?.source;
     const wasSaved = routeSavedOnce.current;
@@ -735,7 +869,7 @@ export default function MapExplore({ experiments = false }) {
           onAction: () => groupOrder.current === ids && saveGroupOrder(ids),
         })
       );
-    write(next, 'custom');
+    write(next, routeOrganize);
     toast.show(`Saved this order to ${tripRoute.name}.`, {
       tone: 'success',
       durationMs: 10000,
@@ -755,6 +889,7 @@ export default function MapExplore({ experiments = false }) {
   // Cancel: leave edit mode without saving anything. Before the first save
   // that goes back to the itinerary it came from.
   const cancelRouteEdit = () => {
+    setRouteFocus(null);
     if (!routeSavedOnce.current) {
       setTripRoute(null);
       goBack(navigate, location, '/itinerary');
@@ -763,12 +898,12 @@ export default function MapExplore({ experiments = false }) {
     if (routeSnapshot.current) setRouteIds(routeSnapshot.current);
     setRouteEditing(false);
   };
-  const selectAllRouteStops = () => editRoute((ids) => [...ids, ...(tripRoute?.stops || []).map((st) => st.id).filter((id) => !ids.includes(id))]);
+  const selectAllRouteStops = () => editRoute((ids) => withStopsBack(ids, (tripRoute?.stops || []).map((st) => st.id).filter((id) => !ids.includes(id))));
   const startTripRoute = () => {
     if (!orderedTrip?.stops.length) return;
     // Each stop carries the trip's travel mode, so every leg is routed that way.
     const mode = tripRoute?.mode || undefined;
-    const [first, ...rest] = orderedTrip.stops.map((st, i) => ({ name: st.name, lat: st.lat, lng: st.lng, mode, n: tripStopEntries[i].n }));
+    const [first, ...rest] = orderedTrip.stops.map((st, i) => ({ id: st.id, name: st.name, lat: st.lat, lng: st.lng, mode, n: tripStopEntries[i].n }));
     const from = tripStartEntry && !tripStartEntry.pending ? { name: tripStartEntry.name, lat: tripStartEntry.lat, lng: tripStartEntry.lng } : null;
     setFollowing(true);
     setNav({
@@ -993,7 +1128,7 @@ export default function MapExplore({ experiments = false }) {
   // with), so pin 3 here is stop 3 there.
   const itinOn = mapCats === MY_ITINERARY;
   const itinRegion = getRegion(myItineraryRegion(trip, { mapFocus, coords }));
-  const itinOrder = useItineraryOrder({ region: itinRegion, trip, coords, customLms: customLandmarks, loadReviews: false, geocode: itinOn });
+  const itinOrder = useItineraryOrder({ region: itinRegion, trip, coords, customLms: customLandmarks, geocode: itinOn });
   const itinNumbered = numberItinerary(itinOrder.stopStart, itinOrder.route);
   const itinStart = itinNumbered.offset && !itinNumbered.entries[0].pending ? itinNumbered.entries[0] : null;
   const itinStops = itinNumbered.entries.filter((e) => e.kind === 'stop' && Number.isFinite(e.stop.lat) && Number.isFinite(e.stop.lng));
@@ -1764,7 +1899,7 @@ export default function MapExplore({ experiments = false }) {
                   <Polyline
                     key={`trip-leg-${st.id || i}${boat ? '-boat' : ''}`}
                     positions={boat ? boat.points : [[from.lat, from.lng], [st.lat, st.lng]]}
-                    pathOptions={{ color: legColor(tripStopEntries[i].n), weight: 4, opacity: 0.95, ...(boat ? {} : { dashArray: '8 8' }) }}
+                    pathOptions={{ color: ROUTE_LINE_BLUE, weight: 4, opacity: 0.95, ...(boat ? {} : { dashArray: '8 8' }) }}
                   />
                 ) : null;
               })}
@@ -1772,7 +1907,7 @@ export default function MapExplore({ experiments = false }) {
               {tripStartEntry && !tripStartEntry.pending && (
                 <Marker
                   position={[tripStartEntry.lat, tripStartEntry.lng]}
-                  icon={tripStopIcon(tripStartEntry.n, undefined, orderedTripFan[0])}
+                  icon={tripStopIcon(tripStartEntry.n, false, orderedTripFan[0])}
                   zIndexOffset={950}
                   interactive={false}
                   title={`${tripStartEntry.n}. ${tripStartEntry.name}`}
@@ -1780,7 +1915,9 @@ export default function MapExplore({ experiments = false }) {
               )}
               {routeEditing
                 ? // Edit mode: every stop, named by its pin; a tap takes it
-                  // off the route (grey) or puts it back. No cards.
+                  // off the route (grey) or puts it back. No cards. Each
+                  // number is its place in the route (routeIds), the line
+                  // runs in that same order (orderedTrip above).
                   tripRoute.stops.map((st, i) => {
                     const at = routeIds.indexOf(st.id);
                     return (
@@ -1789,7 +1926,7 @@ export default function MapExplore({ experiments = false }) {
                         // (a Tooltip's className is only read when it's made).
                         key={`trip-edit-${st.id}-${at >= 0 ? 'on' : 'off'}`}
                         position={[st.lat, st.lng]}
-                        icon={at >= 0 ? tripStopIcon(tripNoById.get(st.id), undefined, tripRouteFan[i]) : tripStopOffIcon(tripRouteFan[i])}
+                        icon={at >= 0 ? tripStopIcon(tripNoById.get(st.id), !!claimedMap[st.id], tripRouteFan[i]) : tripStopOffIcon(tripRouteFan[i])}
                         zIndexOffset={at >= 0 ? 900 : 800}
                         title={at >= 0 ? `Take ${st.name} off the route` : `Put ${st.name} back on the route`}
                         eventHandlers={{ click: () => toggleRouteStop(st.id) }}
@@ -1803,11 +1940,23 @@ export default function MapExplore({ experiments = false }) {
                 : orderedTrip.stops.map((st, i) => {
                     const lm = LANDMARK_BY_ID.get(st.id) || null;
                     return (
-                      <Marker key={`trip-${st.id || i}`} position={[st.lat, st.lng]} icon={tripStopIcon(tripStopEntries[i].n, undefined, orderedStopFan[i])} zIndexOffset={900}>
+                      <Marker key={`trip-${st.id || i}`} position={[st.lat, st.lng]} icon={tripStopIcon(tripStopEntries[i].n, !!claimedMap[st.id], orderedStopFan[i])} zIndexOffset={900}>
                         <PinPopup name={`${tripStopEntries[i].n}. ${st.name}`} landmark={lm} onOpen={lm ? () => navigate(`/landmarks/${lm.regionId}/${lm.id}`) : undefined} />
                       </Marker>
                     );
                   })}
+              {routeEditing && routeFocus && tripStopById.get(routeFocus.id) && (
+                <RouteStopCallout
+                  key={`route-focus-${routeFocus.id}-${routeFocus.seq}`}
+                  stop={tripStopById.get(routeFocus.id)}
+                  seq={routeFocus.seq}
+                  label={`${tripNoById.has(routeFocus.id) ? `${tripNoById.get(routeFocus.id)}. ` : ''}${tripStopById.get(routeFocus.id).name}`}
+                  onOpen={routeStopLandmark(routeFocus.id) ? () => openRouteStop(routeFocus.id) : undefined}
+                  // Only this tap's callout: the one it replaces closes
+                  // as it goes and must not clear the new one.
+                  onClose={((seq) => () => setRouteFocus((cur) => (cur?.seq === seq ? null : cur)))(routeFocus.seq)}
+                />
+              )}
             </>
           )}
           {navActive && <FollowUser pos={coords} following={following} onUserPan={() => setFollowing(false)} />}
@@ -1821,7 +1970,7 @@ export default function MapExplore({ experiments = false }) {
                   dims (body.map-nav-open, in theme.css) so it stands out --
                   the underlying satellite imagery has no real per-road data
                   we could recolor individually, only what we draw ourselves. */}
-              <Polyline positions={remainingPoints} pathOptions={{ color: navTrip ? legColor(navStopNo) : NAV_ROUTE_GREEN, weight: 5, opacity: 1 }} />
+              <Polyline positions={remainingPoints} pathOptions={{ color: NAV_ROUTE_GREEN, weight: 5, opacity: 1 }} />
               <Marker position={[nav.dest.lat, nav.dest.lng]} icon={focusIcon} zIndexOffset={1000} interactive={false}>
                 <Tooltip permanent direction="top" offset={[0, -34]} className="focus-tooltip">
                   {navTrip ? `${navStopNo}. ` : ''}
@@ -1831,7 +1980,7 @@ export default function MapExplore({ experiments = false }) {
             </>
           )}
           {/* A whole itinerary trip: the stops after this one, numbered, with
-              a line in each leg's own color, so the full trip stays on the map. */}
+              a line between each, so the full trip stays on the map. */}
           {navTrip && (
             <>
               {fitTripKey > 0 && (
@@ -1841,14 +1990,14 @@ export default function MapExplore({ experiments = false }) {
                 />
               )}
               {/* Until the road route to the current stop loads, a straight
-                  line to it in its color. */}
+                  line to it. */}
               {!(nav.data?.points?.length > 1) && coords && (
                 <Polyline
                   positions={[[coords.lat, coords.lng], [nav.dest.lat, nav.dest.lng]]}
-                  pathOptions={{ color: legColor(navStopNo), weight: 4, opacity: 0.9, dashArray: '8 8' }}
+                  pathOptions={{ color: ROUTE_LINE_BLUE, weight: 4, opacity: 0.9, dashArray: '8 8' }}
                 />
               )}
-              <Marker position={[nav.dest.lat, nav.dest.lng]} icon={tripStopIcon(navStopNo, undefined, navStopsFan[0])} zIndexOffset={1100}>
+              <Marker position={[nav.dest.lat, nav.dest.lng]} icon={tripStopIcon(navStopNo, !!(nav.dest.id && claimedMap[nav.dest.id]), navStopsFan[0])} zIndexOffset={1100}>
                 <Tooltip direction="top" offset={[0, -14]} className="focus-tooltip">
                   {navStopNo}. {nav.dest.name}
                 </Tooltip>
@@ -1863,7 +2012,7 @@ export default function MapExplore({ experiments = false }) {
               {nav.queue.map((st, i) => {
                 const n = st.n ?? navStopNo + i + 1;
                 return (
-                  <Marker key={`next-${n}`} position={[st.lat, st.lng]} icon={tripStopIcon(n, undefined, navStopsFan[i + 1])} zIndexOffset={900}>
+                  <Marker key={`next-${n}`} position={[st.lat, st.lng]} icon={tripStopIcon(n, !!(st.id && claimedMap[st.id]), navStopsFan[i + 1])} zIndexOffset={900}>
                     <Tooltip direction="top" offset={[0, -14]} className="focus-tooltip">
                       {n}. {st.name}
                     </Tooltip>
@@ -1874,10 +2023,20 @@ export default function MapExplore({ experiments = false }) {
           )}
           {/* My Places: your own private places, never anyone else's. */}
           <PrivatePlacesLayer />
+          {/* Where you are, above every numbered stop pin (owner,
+              2027-01-01): its own pane over the marker pane (lib/userDot.js).
+              While a trip's or My Itinerary's numbers show it takes no
+              taps, so a stop pin under it still opens. */}
           {coords && (
-            <Marker position={[coords.lat, coords.lng]} icon={userIcon}>
-              <Popup>You are here</Popup>
-            </Marker>
+            <Pane name={USER_DOT_PANE} style={{ zIndex: USER_DOT_PANE_Z }}>
+              {orderedTrip || navTrip || itinOn ? (
+                <Marker key="me-still" position={[coords.lat, coords.lng]} icon={userIcon} pane={USER_DOT_PANE} interactive={false} keyboard={false} />
+              ) : (
+                <Marker key="me" position={[coords.lat, coords.lng]} icon={userIcon} pane={USER_DOT_PANE}>
+                  <Popup>You are here</Popup>
+                </Marker>
+              )}
+            </Pane>
           )}
           {/* Both highlight pins sit on top of the real landmark marker at the
               same spot. interactive={false} gives them pointer-events: none, so
@@ -1984,7 +2143,7 @@ export default function MapExplore({ experiments = false }) {
               {itinShownStart && (
                 <Marker
                   position={[itinShownStart.lat, itinShownStart.lng]}
-                  icon={tripStopIcon(itinShownStart.n, undefined, itinFan[0])}
+                  icon={tripStopIcon(itinShownStart.n, false, itinFan[0])}
                   zIndexOffset={950}
                   interactive={false}
                   title={`${itinShownStart.n}. ${itinShownStart.name}`}
@@ -1997,7 +2156,7 @@ export default function MapExplore({ experiments = false }) {
                   <Marker
                     key={`itin-${st.regionId}-${st.id}`}
                     position={[st.lat, st.lng]}
-                    icon={tripStopIcon(e.n, undefined, itinFan[i + (itinShownStart ? 1 : 0)])}
+                    icon={tripStopIcon(e.n, !st.external && !!claimedMap[st.id], itinFan[i + (itinShownStart ? 1 : 0)])}
                     zIndexOffset={900}
                     title={`${e.n}. ${st.name}`}
                   >
@@ -2034,8 +2193,12 @@ export default function MapExplore({ experiments = false }) {
           stops={tripRoute.stops}
           numbered={tripNumbered}
           ids={routeIds}
-          onReorder={(ids) => editRoute(() => ids)}
+          onReorder={reorderRoute}
           onSelectAll={selectAllRouteStops}
+          organize={routeOrganize}
+          onOrganize={organizeRoute}
+          onGoTo={goToRouteStop}
+          startFolded={!!routeFocus}
           onSave={saveRoute}
           onCancel={cancelRouteEdit}
         />
@@ -2052,21 +2215,21 @@ export default function MapExplore({ experiments = false }) {
               </button>
             </div>
             <p className="screen-subtitle" style={{ margin: '4px 0 8px' }}>
-              {routeTouched || tripRoute.ordered ? 'Your order' : orderedTrip.origin ? 'Best order from where you are' : 'Best order between the stops'} · {tripNumbered.count}{' '}
+              {routeOrganize === 'custom' ? 'Custom order' : orderedTrip.origin ? 'Optimized route from where you are' : 'Optimized route between the stops'} · {tripNumbered.count}{' '}
               stop{tripNumbered.count === 1 ? '' : 's'}
             </p>
             <ol className="turn-steps trip-route-steps">
               {tripStartEntry && (
                 <li className="trip-route-start">
                   <span>
-                    <strong style={{ color: legColor(tripStartEntry.n) }}>{tripStartEntry.n}.</strong> {tripStartEntry.name}
+                    <strong>{tripStartEntry.n}.</strong> {tripStartEntry.name}
                   </span>
                 </li>
               )}
               {orderedTrip.stops.map((st, i) => (
                 <li key={st.id || i}>
                   <span>
-                    <strong style={{ color: legColor(tripStopEntries[i].n) }}>{tripStopEntries[i].n}.</strong> {st.name}
+                    <strong>{tripStopEntries[i].n}.</strong> {st.name}
                   </span>
                   {(i > 0 || orderedTrip.origin) && (
                     <span className="turn-step-dist">

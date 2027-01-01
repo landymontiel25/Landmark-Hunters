@@ -562,13 +562,9 @@ html[data-theme='dark'] .pb {
   height: 100%;
   width: 100%;
 }
-/* The map pins (.route-map-num, theme.css) fill with --mapr-blue, which is
-   gold. Here they're ink with a white ring, so gold stays for Mapr, the main
-   action and progress; they read the same on the satellite in both themes. */
-.pb-map-live .route-map-num {
-  background: #0a0a0a;
-  color: #ffffff;
-}
+/* The map pins (.route-map-num) are blue, or green for a place you've
+   checked in, like every itinerary pin (new-ui-live.css .stop-num-todo,
+   owner 2027-01-01); gold stays for Mapr, the main action and progress. */
 .pb-stops {
   list-style: none;
   margin: 16px 0 0;

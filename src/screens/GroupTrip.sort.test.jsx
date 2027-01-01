@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 //
-// A group trip's sort with no GPS fix yet (owner, 2026-12-24): By reviews
-// still orders by Google's review counts (loaded when the trip opens), with
-// the saved order breaking ties; Nearest to me keeps the saved order.
+// A group trip's order with no GPS fix yet (owner, 2027-01-01): the same
+// two choices as a solo itinerary, Optimized route and Custom order. With
+// no fix there's nothing to optimize from, so Optimized route keeps the
+// saved order; Custom order is the saved order.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -21,8 +22,6 @@ afterEach(() => {
 });
 
 const IDS = ['st-thomas-of-villanova-church', 'the-villanova-grotto', 'corr-hall-arch'];
-// 120, 5400 and 980 Google reviews, in the saved order.
-const COUNTS = { 'st-thomas-of-villanova-church': 120, 'the-villanova-grotto': 5400, 'corr-hall-arch': 980 };
 const trip = {
   id: 'g1',
   ownerUid: 'me',
@@ -41,15 +40,6 @@ async function render() {
   vi.doMock('../lib/RatingsContext', () => ({ useRatings: () => ({ ratings: {} }) }));
   vi.doMock('../lib/UnitsContext', () => ({ useUnits: () => ({ units: 'imperial' }), formatDistance: () => '' }));
   vi.doMock('../components/StopCard', () => ({ default: ({ stop }) => <div className="stub-stop">{stop.id}</div> }));
-  vi.doMock('../lib/landmarkRatings', async (orig) => ({
-    ...(await orig()),
-    loadLandmarkRatingsBatch: vi.fn(async (list) => ({
-      answers: Object.fromEntries(list.map((l) => [l.id, { google: { rating: 4.5, count: COUNTS[l.id] }, googleNoRating: false }])),
-      signedOut: false,
-      message: '',
-    })),
-    loadLandmarkRatings: vi.fn(() => new Promise(() => {})),
-  }));
   vi.doMock('../lib/groupTrips', async (orig) => ({
     ...(await orig()),
     subscribeGroupTrip: (id, onData) => {
@@ -85,12 +75,15 @@ async function render() {
 const order = () => [...container.querySelectorAll('.route-step:not(.route-step-add) .stub-stop')].map((s) => s.textContent);
 const sortButton = (label) => [...container.querySelectorAll('.itin-sort-seg button')].find((b) => b.textContent === label);
 
-describe('GroupTrip sort with no GPS fix', () => {
-  it('Nearest to me keeps the saved order; By reviews orders most reviews first', async () => {
+describe('GroupTrip order with no GPS fix', () => {
+  it('offers only Optimized route and Custom order; both keep the saved order with no fix', async () => {
     await render();
-    expect(sortButton('Nearest to me').getAttribute('aria-pressed')).toBe('true');
+    const buttons = [...container.querySelectorAll('.itin-sort-seg button')].map((b) => b.textContent);
+    expect(buttons).toEqual(['Optimized route', 'Custom order']);
+    expect(sortButton('Optimized route').getAttribute('aria-pressed')).toBe('true');
     expect(order()).toEqual(IDS);
-    act(() => sortButton('By reviews').click());
-    expect(order()).toEqual(['the-villanova-grotto', 'corr-hall-arch', 'st-thomas-of-villanova-church']);
+    act(() => sortButton('Custom order').click());
+    expect(sortButton('Custom order').getAttribute('aria-pressed')).toBe('true');
+    expect(order()).toEqual(IDS);
   });
 });

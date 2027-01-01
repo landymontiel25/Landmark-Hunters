@@ -1,0 +1,234 @@
+// @vitest-environment jsdom
+//
+// Owner, 2027-01-01: an itinerary's numbers on the Map.
+// - A stop's pin is its number only, blue until you've checked in there and
+//   green after (no per-number colors).
+// - The numbers are 1..N in route order and the line runs in that same
+//   order; a stop taken off and put back slots in where it fits instead of
+//   trailing at the end (the map read 3, 12, 4, 13).
+// - Your blue dot sits above every numbered pin.
+// - Edit route organizes two ways (Optimized route, Custom order), and a
+//   stop's name in the list flies to its pin with a callout and View
+//   landmark; the unsaved edit survives the trip to the landmark and back.
+import { describe, it, expect, vi, afterEach } from 'vitest';
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+import { createRoot } from 'react-dom/client';
+import { act } from 'react';
+import { MemoryRouter, Routes, Route, useNavigate, useParams } from 'react-router-dom';
+
+let container;
+let root;
+afterEach(() => {
+  act(() => root?.unmount());
+  container?.remove();
+  sessionStorage.clear();
+  vi.resetModules();
+  vi.clearAllMocks();
+});
+
+// McPolin Farm, then Historic Main Street and Riverhorse on Main ~110 m apart.
+const stops = [
+  { id: 'mcpolin-farm', name: 'McPolin Farm', lat: 40.677228, lng: -111.527224 },
+  { id: 'historic-main-street-park-city', name: 'Historic Main Street', lat: 40.6461, lng: -111.498 },
+  { id: 'riverhorse-on-main', name: 'Riverhorse on Main', lat: 40.6455, lng: -111.4968 },
+];
+const ids = stops.map((s) => s.id);
+const HERE = { lat: 40.66, lng: -111.51, accuracy: 10 };
+
+function LandmarkStub() {
+  const navigate = useNavigate();
+  const { regionId, id } = useParams();
+  return (
+    <button type="button" className="stub-back" data-at={`${regionId}/${id}`} onClick={() => navigate(-1)}>
+      Back
+    </button>
+  );
+}
+
+async function render({ claimedMap = {}, coords = HERE, organize } = {}) {
+  const reorderLandmarks = vi.fn();
+  const lines = [];
+  vi.doMock('react-leaflet', async (orig) => {
+    const real = await orig();
+    // Every route line drawn, with its points, in draw order.
+    const Polyline = (props) => {
+      lines.push(props.positions);
+      return <real.Polyline {...props} />;
+    };
+    return { ...real, Polyline };
+  });
+  vi.doMock('../lib/AuthContext', () => ({ useAuth: () => ({ user: null, loading: false }) }));
+  vi.doMock('../lib/ToastContext', async (orig) => ({ ...(await orig()), useToast: () => ({ show: vi.fn(), dismiss: () => {} }) }));
+  vi.doMock('../lib/routing', async (orig) => ({ ...(await orig()), routeFor: vi.fn(async () => ({ points: [], steps: [] })) }));
+  vi.doMock('../lib/GeoContext', () => ({ useGeo: () => ({ coords, error: null, loading: false, lastKnown: null }) }));
+  vi.doMock('../lib/TripContext', () => ({
+    useTrip: () => ({
+      trip: { byRegion: { 'park-city': ids }, activeRegion: 'park-city' },
+      toggleLandmark: vi.fn(),
+      removeLandmark: vi.fn(),
+      reorderLandmarks,
+      getRegionSelection: () => [],
+      mapFocus: null,
+      mapFocusPoint: null,
+      setMapFocusPoint: vi.fn(),
+      mapFocusStops: null,
+    }),
+  }));
+  vi.doMock('../lib/useCheckIn', () => ({
+    useCheckIn: () => ({ user: null, firebaseEnabled: false, claimedMap, checkingIn: null, checkIn: vi.fn() }),
+  }));
+  vi.doMock('../lib/RatingsContext', () => ({ useRatings: () => ({ ratings: {}, myReviews: {}, myReviewsLoaded: false }) }));
+  vi.doMock('../lib/AdminModeContext', () => ({ useAdminMode: () => ({ adminMode: false }) }));
+  vi.doMock('../lib/LandmarkEditsContext', () => ({ useLandmarkEdits: () => ({ applyEdit: (l) => l }) }));
+  vi.doMock('../lib/MyPhotosContext', () => ({ useMyPhotos: () => ({ myPhotos: {} }) }));
+  vi.doMock('../lib/UnitsContext', () => ({ useUnits: () => ({ units: 'imperial' }), formatDistance: () => '1 mi' }));
+  vi.doMock('../lib/landmarkOverrides', () => ({ getLandmarkOverrides: async () => ({}), saveLandmarkPosition: vi.fn() }));
+  vi.doMock('../lib/customLandmarks', () => ({ getCustomLandmarks: async () => [], deleteCustomLandmark: vi.fn(), updateCustomLandmark: vi.fn() }));
+  vi.doMock('../components/OnboardingBanner', () => ({ default: () => null }));
+  const { default: MapExplore } = await import('./MapExplore.jsx');
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+  const tripRoute = { name: 'Park City', stops, mode: 'car', edit: true, ordered: true, ...(organize ? { organize } : {}), source: { kind: 'solo', regionId: 'park-city' } };
+  await act(async () => {
+    root.render(
+      <MemoryRouter initialEntries={[{ pathname: '/', state: { tripRoute } }]}>
+        <Routes>
+          <Route path="/" element={<MapExplore />} />
+          <Route path="/landmarks/:regionId/:id" element={<LandmarkStub />} />
+        </Routes>
+      </MemoryRouter>
+    );
+  });
+  return { reorderLandmarks, lines };
+}
+
+const $$ = (sel) => [...container.querySelectorAll(sel)];
+const editRows = () => $$('.trip-route-edit-list li').map((li) => li.querySelector('.trip-route-edit-go, span').textContent);
+// Each numbered pin: its number and the name in its marker's title.
+const pinFor = (name) => $$('.leaflet-marker-icon').find((m) => (m.title || '').includes(name))?.querySelector('.trip-stop-pin');
+const numberOn = (name) => pinFor(name)?.textContent;
+const tapPin = (name) =>
+  act(async () => {
+    $$('.leaflet-marker-icon').find((m) => (m.title || '').includes(name)).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
+const click = (el) => act(async () => el.click());
+const button = (text) => $$('button').find((b) => b.textContent.trim() === text);
+// The route line as drawn last: each leg's end point, in draw order.
+const lineEnds = (lines, n) => lines.slice(-n).map((p) => p[p.length - 1].join(','));
+const at = (st) => [st.lat, st.lng].join(',');
+
+describe('itinerary pins on the Map', () => {
+  it('blue with the number only until checked in, green after; no per-number colors', async () => {
+    await render({ claimedMap: { 'historic-main-street-park-city': true } });
+    const todo = pinFor('McPolin Farm');
+    const done = pinFor('Historic Main Street');
+    expect(todo.textContent).toBe('1');
+    expect(todo.className).toContain('stop-num-todo');
+    expect(todo.className).not.toContain('stop-num-done');
+    expect(done.className).toContain('stop-num-done');
+    expect(pinFor('Riverhorse on Main').className).toContain('stop-num-todo');
+    // No inline colors on any numbered pin.
+    for (const p of $$('.trip-stop-pin')) expect(p.getAttribute('style')).toBeNull();
+  }, 30000);
+
+  it('a stop taken off and put back: numbers stay 1..N in route order, and the line follows them', async () => {
+    const { lines } = await render();
+    expect(editRows()).toEqual(['1. McPolin Farm', '2. Historic Main Street', '3. Riverhorse on Main']);
+    await tapPin('Take Historic Main Street off');
+    expect(editRows()).toEqual(['1. McPolin Farm', '2. Riverhorse on Main']);
+    expect(pinFor('Historic Main Street').className).toContain('trip-stop-pin-off');
+    await tapPin('Put Historic Main Street back');
+    // Back between its neighbours, not tacked on as 3.
+    expect(editRows()).toEqual(['1. McPolin Farm', '2. Historic Main Street', '3. Riverhorse on Main']);
+    expect([numberOn('McPolin Farm'), numberOn('Historic Main Street'), numberOn('Riverhorse on Main')]).toEqual(['1', '2', '3']);
+    // The legs: you -> 1 -> 2 -> 3, in that order.
+    expect(lineEnds(lines, 3)).toEqual([at(stops[0]), at(stops[1]), at(stops[2])]);
+  }, 30000);
+
+  it('Select all puts every dropped stop back where it fits', async () => {
+    const { lines } = await render();
+    await tapPin('Take Historic Main Street off');
+    await tapPin('Take McPolin Farm off');
+    expect(editRows()).toEqual(['1. Riverhorse on Main']);
+    await click(button('Select all'));
+    const rows = editRows();
+    // 1..N, every stop once.
+    expect(rows.map((r) => r.split('.')[0])).toEqual(['1', '2', '3']);
+    const names = rows.map((r) => r.replace(/^\d+\. /, ''));
+    expect([...names].sort()).toEqual(stops.map((s) => s.name).sort());
+    // Historic Main Street lands next to Riverhorse, 110 m away, not across town.
+    expect(Math.abs(names.indexOf('Historic Main Street') - names.indexOf('Riverhorse on Main'))).toBe(1);
+    // Each pin carries its row's number, and the line runs 1 -> 2 -> 3.
+    names.forEach((n, i) => expect(numberOn(n)).toBe(String(i + 1)));
+    const byName = Object.fromEntries(stops.map((s) => [s.name, s]));
+    expect(lineEnds(lines, 3)).toEqual(names.map((n) => at(byName[n])));
+  }, 30000);
+
+  it('your dot is in its own pane above the stop pins, and takes no taps', async () => {
+    const { USER_DOT_PANE, USER_DOT_PANE_Z } = await import('../lib/userDot');
+    await render();
+    const pane = container.querySelector(`.leaflet-${USER_DOT_PANE}-pane`);
+    expect(pane).not.toBeNull();
+    // Leaflet's marker pane is 600; tooltips 650 and popups 700 stay above.
+    expect(Number(pane.style.zIndex)).toBe(USER_DOT_PANE_Z);
+    expect(USER_DOT_PANE_Z).toBeGreaterThan(600);
+    expect(USER_DOT_PANE_Z).toBeLessThan(650);
+    const dot = pane.querySelector('.map-pin-user');
+    expect(dot).not.toBeNull();
+    expect(dot.closest('.leaflet-marker-icon').className).not.toContain('leaflet-interactive');
+    // Every numbered pin is in the marker pane, under it.
+    const markerPane = container.querySelector('.leaflet-marker-pane');
+    for (const p of $$('.trip-stop-pin')) expect(markerPane.contains(p)).toBe(true);
+  }, 30000);
+});
+
+describe('Edit route organize and go to a stop', () => {
+  it('offers only Optimized route and Custom order; Optimized route reorders from where you are', async () => {
+    await render({ organize: 'custom' });
+    const seg = container.querySelector('.trip-route-organize');
+    expect([...seg.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Optimized route', 'Custom order']);
+    // Start with a worse custom order: Riverhorse first.
+    await tapPin('Take McPolin Farm off');
+    await tapPin('Take Historic Main Street off');
+    const { buildNearestNeighborRoute } = await import('../lib/routing');
+    await click(button('Select all'));
+    await click(button('Optimized route'));
+    expect(button('Optimized route').getAttribute('aria-pressed')).toBe('true');
+    const best = buildNearestNeighborRoute(HERE, stops).map((s, i) => `${i + 1}. ${s.name}`);
+    expect(editRows()).toEqual(best);
+  }, 30000);
+
+  it('tapping a name flies to its pin with a callout; View landmark opens it; Back finds the edit unsaved', async () => {
+    const { reorderLandmarks } = await render();
+    // An unsaved edit first: Historic Main Street moved up to 1.
+    await act(async () => $$('.trip-route-edit-list .drag-handle')[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })));
+    expect(editRows()).toEqual(['1. Historic Main Street', '2. McPolin Farm', '3. Riverhorse on Main']);
+    await click(container.querySelector('button[aria-label="Go to Historic Main Street"]'));
+    await act(async () => new Promise((r) => requestAnimationFrame(r)));
+    // The panel folded so the map shows.
+    expect(container.querySelector('.trip-route-edit').className).toContain('trip-route-edit-folded');
+    const callout = container.querySelector('.route-stop-callout');
+    expect(callout).not.toBeNull();
+    expect(callout.textContent).toContain('1. Historic Main Street');
+    const view = [...callout.querySelectorAll('button')].find((b) => b.textContent === 'View landmark');
+    expect(view).toBeTruthy();
+    await click(view);
+    const back = container.querySelector('.stub-back');
+    expect(back.dataset.at).toBe('park-city/historic-main-street-park-city');
+    expect(reorderLandmarks).not.toHaveBeenCalled();
+    await click(back);
+    // The editor again, still unsaved, same order, folded on that stop
+    // with its callout open again.
+    expect(container.querySelector('.trip-route-edit')).not.toBeNull();
+    expect(editRows()).toEqual(['1. Historic Main Street', '2. McPolin Farm', '3. Riverhorse on Main']);
+    expect(container.querySelector('.trip-route-edit').className).toContain('trip-route-edit-folded');
+    expect(container.querySelector('.route-stop-callout')?.textContent).toContain('Historic Main Street');
+    expect(button('Custom order').getAttribute('aria-pressed')).toBe('true');
+    expect(reorderLandmarks).not.toHaveBeenCalled();
+    // Save still writes it.
+    await click(button('Save'));
+    expect(reorderLandmarks).toHaveBeenCalledWith('park-city', ['historic-main-street-park-city', 'mcpolin-farm', 'riverhorse-on-main']);
+  }, 30000);
+});

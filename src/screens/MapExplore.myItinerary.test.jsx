@@ -64,7 +64,6 @@ async function loadMap({ trip = {}, mapFocusPoint = null, coords = HERE } = {}) 
   vi.doMock('../lib/UnitsContext', () => ({ useUnits: () => ({ units: 'imperial' }), formatDistance: () => '1 mi' }));
   vi.doMock('../lib/landmarkOverrides', () => ({ getLandmarkOverrides: async () => ({}), saveLandmarkPosition: vi.fn() }));
   vi.doMock('../lib/customLandmarks', () => ({ getCustomLandmarks: async () => [], deleteCustomLandmark: vi.fn(), updateCustomLandmark: vi.fn() }));
-  vi.doMock('../lib/useStopReviewCounts', () => ({ useStopReviewCounts: () => ({}) }));
   vi.doMock('../components/OnboardingBanner', () => ({ default: () => null }));
   const MapExplore = (await import('./MapExplore.jsx')).default;
   const session = await import('../lib/usePersistentState');

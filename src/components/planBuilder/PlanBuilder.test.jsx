@@ -1086,6 +1086,21 @@ describe('PlanBuilder', () => {
     expect(google.calls).toHaveLength(calls);
   });
 
+  // Owner, 2027-01-01: the itinerary's own order lost "By reviews", but
+  // creating an itinerary keeps reviews: every pick card still shows
+  // Google's rating line, and the pick list still orders by Reviews.
+  it('creating an itinerary still shows reviews: a rating on every pick card, and the Reviews order', async () => {
+    const { _resetTopRatings } = await import('../../lib/useTopRatings');
+    _resetTopRatings();
+    google.rate = () => ({ google: { rating: 4.4, count: 812 }, googleNoRating: false });
+    await render();
+    await toPick();
+    const rows = $$('.pb-pick');
+    expect(rows.length).toBeGreaterThan(1);
+    await waitFor(() => rows.forEach((r) => expect(r.querySelector('.pb-pick-rating')?.textContent).toBe('⭐ 4.4 (812 reviews) Google Maps')));
+    expect($$('.pb-order [role="radio"]').map((x) => x.textContent)).toContain('Reviews');
+  });
+
   it('new files have no em dashes and never say "Your Mapr Pick"', () => {
     for (const f of [
       'src/components/planBuilder/PlanBuilder.jsx',

@@ -2384,6 +2384,25 @@ html[data-theme] body .leaflet-tooltip.trip-edit-label.off {
   opacity: 0.55;
   text-decoration: line-through;
 }
+/* Numbered itinerary stops on every map (owner, 2027-01-01; tripLegs.js
+   stopPinState): the number only, blue until checked in, green after, the
+   same blue and green as every landmark pin, in both themes. */
+html[data-theme] body .trip-stop-pin.stop-num-todo,
+html[data-theme] body .route-map-num.stop-num-todo,
+.trip-stop-pin.stop-num-todo,
+.route-map-num.stop-num-todo {
+  background: #0a84ff;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+}
+html[data-theme] body .trip-stop-pin.stop-num-done,
+html[data-theme] body .route-map-num.stop-num-done,
+.trip-stop-pin.stop-num-done,
+.route-map-num.stop-num-done {
+  background: #30d158;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+}
 .trip-stop-pin.trip-stop-pin-off {
   width: 24px;
   height: 24px;
@@ -2451,6 +2470,45 @@ html[data-theme] body .trip-route-edit .trip-route-edit-list .drag-handle {
 html[data-theme] body .trip-route-edit .trip-route-save {
   margin-top: 10px;
 }
+/* Edit route's two ways to organize (TripRouteEditPanel, owner
+   2027-01-01): one segmented row, like the Itinerary's. */
+html[data-theme] body .trip-route-edit .trip-route-organize {
+  display: flex;
+  width: 100%;
+  margin: 4px 0 8px;
+}
+html[data-theme] body .trip-route-edit .trip-route-organize .tab-btn {
+  flex: 1 1 0;
+  min-height: 44px;
+  padding: 0 6px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+/* A stop's name is a button that goes to its pin: the whole row left of
+   the grip, at least 44 pt, in the row's own text style. */
+html[data-theme] body .trip-route-edit .trip-route-edit-go {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+html[data-theme] body .trip-route-edit .trip-route-edit-go:active {
+  opacity: 0.6;
+}
+/* The callout on a stop tapped in the list: its name and View landmark. */
+html[data-theme] body .route-stop-callout .route-stop-callout-open {
+  margin-top: 8px;
+  min-height: 44px;
+}
 
 /* Select All's one-time zoom (MapCategoryBar): the copy that grows over the
    map wears the pulse's gold ring so it reads as the same button. */
@@ -2460,7 +2518,7 @@ html[data-theme] body .map-cat-chip.map-cat-all.map-cat-all-zoom {
   will-change: transform;
 }
 
-/* The itinerary's three sorts (ItinerarySort.jsx): one segmented row. */
+/* The itinerary's two orders (ItinerarySort.jsx): one segmented row. */
 html[data-theme] body .itin-sort-seg {
   display: flex;
   width: 100%;

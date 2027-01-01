@@ -40,7 +40,6 @@ vi.mock('../lib/RatingsContext', () => ({ useRatings: () => h.ratings }));
 vi.mock('../lib/UnitsContext', () => ({ useUnits: () => h.units, formatDistance: () => '' }));
 vi.mock('../lib/groupTrips', () => ({ listMyGroupTrips: async () => [], listMyGroupInvites: async () => [], acceptGroupInvite: vi.fn(), declineGroupInvite: vi.fn(), createGroupTrip: vi.fn(), MAX_GROUP_MEMBERS: 25 }));
 vi.mock('../lib/customLandmarks', () => ({ getCustomLandmarks: async () => [] }));
-vi.mock('../lib/useStopReviewCounts', () => ({ useStopReviewCounts: () => ({}) }));
 // A list row opens its stop's page, as the real card does.
 vi.mock('../components/StopCard', () => ({
   default: ({ stop }) => (
@@ -62,7 +61,7 @@ vi.mock('react-leaflet', () => {
     MapContainer: Stub,
     TileLayer: Stub,
     Popup: Stub,
-    CircleMarker: Stub,
+    Pane: Stub,
     Polyline: () => null,
     useMap: () =>
       (h.map ||= {
@@ -77,7 +76,7 @@ vi.mock('react-leaflet', () => {
       const n = icon.options.html.match(/>([^<]+)</)?.[1];
       h.markers.push({ n, eventHandlers });
       return (
-        <div className="stub-marker" data-n={n}>
+        <div className="stub-marker" data-n={n} data-html={icon.options.html}>
           {children}
         </div>
       );
@@ -198,5 +197,23 @@ describe('Itinerary: Back from a stop opened on its map (owner, 2026-12-31)', ()
     await back();
     expect(tab('List').getAttribute('aria-pressed')).toBe('true');
     expect(onMap()).toBe(false);
+  }, 60000);
+
+  // Owner, 2027-01-01: the itinerary map's numbers are blue until you've
+  // checked in there and green after, like every landmark pin.
+  it('numbered pins are blue to do and green once checked in', async () => {
+    h.checkIn = { ...h.checkIn, claimedMap: { [IDS[0]]: true } };
+    try {
+      await render();
+      await act(async () => tab('Map').click());
+      const pins = $$('.stub-marker[data-n]').map((m) => ({ html: m.dataset.html, name: m.textContent }));
+      const done = pins.filter((p) => p.html.includes('stop-num-done'));
+      const todo = pins.filter((p) => p.html.includes('stop-num-todo'));
+      expect(done).toHaveLength(1);
+      expect(todo).toHaveLength(IDS.length - 1);
+      expect(pins.every((p) => !/style=/.test(p.html))).toBe(true);
+    } finally {
+      h.checkIn = { ...h.checkIn, claimedMap: {} };
+    }
   }, 60000);
 });

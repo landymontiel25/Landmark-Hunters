@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import FavoritesList from '../components/FavoritesList';
 import { useFavorites } from '../lib/FavoritesContext';
-import { MapContainer, TileLayer, Marker, Popup, Polyline, CircleMarker, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Pane, Popup, Polyline, useMap } from 'react-leaflet';
 // leafletGuards: Leaflet plus a fix for two timers that outlive their map.
 import L from '../lib/leafletGuards';
 import 'leaflet/dist/leaflet.css';
@@ -16,6 +16,8 @@ import { coachBuiltTrip, coachDismissedBuilder, coachOpenedItinerary, useItinera
 import { PlusCoachHint, PlusCoachRing } from '../components/itineraryCoach/CoachVisuals';
 import { useGeo } from '../lib/GeoContext';
 import { useCheckIn } from '../lib/useCheckIn';
+import { stopPinState } from '../lib/tripLegs';
+import { USER_DOT_PANE, USER_DOT_PANE_Z, userDotIcon } from '../lib/userDot';
 import { useFriends } from '../lib/FriendsContext';
 import { useMyPhotos } from '../lib/MyPhotosContext';
 import StopCard from '../components/StopCard';
@@ -120,11 +122,13 @@ const startIcon = L.divIcon({
 
 // fan: [dx, dy] screen pixels off the stop's point when another stop
 // shares it (lib/fanOutPins.js); the marker, popup and line keep the point.
-function numberedIcon(n, fan = null) {
+// done: you've checked in there, so the pin is green; blue until then
+// (tripLegs.js stopPinState, owner 2027-01-01).
+function numberedIcon(n, fan = null, done = false) {
   const [dx, dy] = fan || [0, 0];
   return L.divIcon({
     className: '',
-    html: `<div class="route-map-num">${n}</div>`,
+    html: `<div class="route-map-num ${stopPinState(done)}">${n}</div>`,
     iconSize: [30, 30],
     iconAnchor: [15 - dx, 15 - dy],
     popupAnchor: [dx, dy - 16],
@@ -182,7 +186,8 @@ function RestoreView({ view }) {
 // are) is the unnumbered START pin and the stops count from 1.
 // restore: { lat, lng, zoom, stopId } to come back to (readItinMapReturn).
 // onDetails(stop, view) gets the map's spot and zoom at the tap.
-function ItineraryMap({ origin, entries, onDetails, onInApp, navPoints, navStopId, me, restore = null }) {
+// claimedMap: the places you've checked in, whose pins are green.
+function ItineraryMap({ origin, entries, onDetails, onInApp, navPoints, navStopId, me, restore = null, claimedMap = null }) {
   const leafletMap = useRef(null);
   const reopened = useRef(false);
   const startEntry = entries[0]?.kind === 'start' ? entries[0] : null;
@@ -251,12 +256,13 @@ function ItineraryMap({ origin, entries, onDetails, onInApp, navPoints, navStopI
           </>
         )}
 
+        {/* Where you are, above every numbered pin (owner, 2027-01-01):
+            its own pane sits over the marker pane, and it takes no taps,
+            so a pin under it still opens. */}
         {navigating && me && (
-          <CircleMarker
-            center={[me.lat, me.lng]}
-            radius={8}
-            pathOptions={{ color: '#ffffff', weight: 3, fillColor: ROUTE_BLUE, fillOpacity: 1 }}
-          />
+          <Pane name={USER_DOT_PANE} style={{ zIndex: USER_DOT_PANE_Z }}>
+            <Marker position={[me.lat, me.lng]} icon={userDotIcon} pane={USER_DOT_PANE} interactive={false} keyboard={false} />
+          </Pane>
         )}
 
         {showOrigin &&
@@ -281,7 +287,7 @@ function ItineraryMap({ origin, entries, onDetails, onInApp, navPoints, navStopI
           <Marker
             key={s.id}
             position={[s.lat, s.lng]}
-            icon={numberedIcon(stopEntries[idx].n, stopFan[idx])}
+            icon={numberedIcon(stopEntries[idx].n, stopFan[idx], !!claimedMap?.[s.id])}
             opacity={navigating && s.id !== navStopId ? 0.55 : 1}
             eventHandlers={
               restore?.stopId === s.id
@@ -670,8 +676,8 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   }, [drivingRoute, route, mode, boatLegs]);
 
   // Hold-and-drag reorder (the grip on each stop card), only offered while
-  // "Sort by" is "My order" -- dragging while sorted by distance/rating/etc.
-  // would just fight that sort right back.
+  // the order is "Custom order" -- dragging while on Optimized route would
+  // just fight that order right back.
   const stopsById = useMemo(() => Object.fromEntries(displayRoute.map((s) => [s.id, s])), [displayRoute]);
   const stopIds = useMemo(() => displayRoute.map((s) => s.id), [displayRoute]);
   const { order: dragOrder, registerNode, startDrag, keyReorder, draggingId, dragY, shifts } = useDragReorder(stopIds, (newIds) => {
@@ -729,7 +735,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   // numbered list (planStops).
   const toNavStop = (s, how = mode, entries = numbered.entries) => {
     const e = entries.find((x) => x.kind === 'stop' && x.key === s.id);
-    return { name: s.name, lat: s.lat, lng: s.lng, mode: how, n: e ? e.n : undefined };
+    return { id: s.id, name: s.name, lat: s.lat, lng: s.lng, mode: how, n: e ? e.n : undefined };
   };
   // The route from stop 1, the start you entered, runs from it, not from
   // where you are (owner, 2026-12-15): directionsFrom, when the trip starts
@@ -862,7 +868,17 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     const start = startEntry ? startFrom || { name: startEntry.name, pending: true } : null;
     navigate('/', {
       state: {
-        tripRoute: { name: itineraryName(region.id), stops, mode, edit: true, ordered: true, ...(start ? { start } : {}), source: { kind: 'solo', regionId: region.id } },
+        // organize: the editor opens on this itinerary's own order choice.
+        tripRoute: {
+          name: itineraryName(region.id),
+          stops,
+          mode,
+          edit: true,
+          ordered: true,
+          organize: sort === 'custom' ? 'custom' : 'optimized',
+          ...(start ? { start } : {}),
+          source: { kind: 'solo', regionId: region.id },
+        },
       },
     });
   };
@@ -1329,7 +1345,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
         <p className="screen-subtitle">
           {trip.itineraryNames?.[region.id] && itineraryName(region.id) !== region.name ? `${region.name} · ` : ''}
           {itinerarySortLabel(sort)}
-          {sort === 'nearest'
+          {sort === 'optimized'
             ? ` from ${startEntry ? startEntry.name : coords ? 'your current location' : trip.startingLocation || 'your starting point'}`
             : ''}{' '}
           · {numbered.count} stop{numbered.count === 1 ? '' : 's'}
@@ -1472,6 +1488,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
               navPoints={nav?.data?.points}
               navStopId={nav?.stop.id}
               me={coords}
+              claimedMap={claimedMap}
             />
             {nav && (
               <TurnByTurnPanel

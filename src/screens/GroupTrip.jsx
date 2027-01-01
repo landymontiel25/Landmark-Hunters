@@ -47,7 +47,6 @@ import { itineraryShareText, routeMode, shareItinerary } from '../lib/itineraryS
 import { useReopenKey } from '../lib/glassMotion';
 import { Skeleton, SkeletonList } from '../components/Skeleton';
 import ItinerarySort, { normalizeItinerarySort } from '../components/ItinerarySort';
-import { useStopReviewCounts } from '../lib/useStopReviewCounts';
 import CityGuides from '../components/CityGuides';
 import CityTriviaEntry from '../components/CityTriviaEntry';
 import QuizHub from '../components/QuizHub';
@@ -222,23 +221,22 @@ export default function GroupTrip() {
   const isSelectedSafe = (id) => (id in pendingLandmarks ? pendingLandmarks[id] : landmarkIdsSafe.includes(id));
   const selectedLandmarks = (regionSafe?.landmarks || []).filter((l) => isSelectedSafe(l.id));
   const selectedIdsKey = selectedLandmarks.map((l) => l.id).join(',');
-  // By reviews' counts, loading as the trip opens (owner, 2026-12-24).
-  const reviewCounts = useStopReviewCounts(selectedLandmarks);
   const route = useMemo(() => {
     if (!selectedLandmarks.length) return [];
     if (!coords) {
       // No GPS yet: the saved order, unannotated (leg distances need an
-      // origin we don't have). By reviews and My order still sort, with the
-      // saved order as the tie-break (owner, 2026-12-24).
+      // origin we don't have). Custom order still sorts, with the saved order
+      // as the tie-break; Optimized route keeps the saved order until a fix
+      // comes in (owner, 2027-01-01).
       const byId = new Map(selectedLandmarks.map((l) => [l.id, l]));
       const ordered = landmarkIdsSafe.map((id) => byId.get(id)).filter(Boolean);
       const placed = new Set(ordered.map((l) => l.id));
       const saved = [...ordered, ...selectedLandmarks.filter((l) => !placed.has(l.id))];
-      return sort === 'reviews' || sort === 'custom' ? orderStops(sort, null, saved, ratings, landmarkIdsSafe, reviewCounts) : saved;
+      return sort === 'custom' ? orderStops(sort, null, saved, landmarkIdsSafe) : saved;
     }
-    return annotateRoute(coords, orderStops(sort, coords, selectedLandmarks, ratings, landmarkIdsSafe, reviewCounts));
+    return annotateRoute(coords, orderStops(sort, coords, selectedLandmarks, landmarkIdsSafe));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedIdsKey, sort, coords?.lat, coords?.lng, ratings, landmarkIdsSafe.join(','), sort === 'reviews' ? reviewCounts : null]);
+  }, [selectedIdsKey, sort, coords?.lat, coords?.lng, landmarkIdsSafe.join(',')]);
   // Each leg measured like the cards (owner, 2026-11-23): by route, in the
   // mode you're using (useTravelLegs); nothing while it loads, the straight
   // line only when there's no route.
@@ -423,7 +421,19 @@ export default function GroupTrip() {
     .sort((a, b) => (a.at < 0 ? Infinity : a.at) - (b.at < 0 ? Infinity : b.at) || a.i - b.i)
     .map((x) => x.p);
   const viewInMap = () =>
-    navigate('/', { state: { tripRoute: { name: shownName, stops: tripStops, edit: true, ordered: true, source: { kind: 'group', tripId: trip.id, order: [...(trip.landmarkIds || [])] } } } });
+    navigate('/', {
+      state: {
+        tripRoute: {
+          name: shownName,
+          stops: tripStops,
+          edit: true,
+          ordered: true,
+          // The editor opens on this trip's own order choice.
+          organize: sortPref === 'custom' ? 'custom' : 'optimized',
+          source: { kind: 'group', tripId: trip.id, order: [...(trip.landmarkIds || [])] },
+        },
+      },
+    });
   // Share with anyone, app or not: the route's stops in order and a Google
   // Maps link, by the phone's share sheet or copied.
   const shareTrip = () => {
