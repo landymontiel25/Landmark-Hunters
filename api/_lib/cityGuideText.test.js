@@ -110,3 +110,25 @@ describe("Mapr's download list includes live guides", () => {
     expect(guideCityOf({ aboutParkCity: false, focus: ['miami'] })).toBeNull();
   });
 });
+
+// "Most Photographed" is being renamed "Most Photographed Landmarks" (owner,
+// 2026-12-31): Mapr's list, its download line and its guide context say the
+// new title even before scripts/guides-fixup.mjs writes it.
+describe('a guide title being corrected (GUIDE_TITLE_FIXES)', () => {
+  const photographed = () =>
+    fakeDb({
+      'city_guides/g_e5f8172561bd0ed67d3d4139': { cityId: 'global-world', title: 'Most Photographed', type: 'other', url: 'https://x/mp.pdf', fileName: 'Most-Photographed.pdf', status: 'live' },
+      'city_guide_text/g_e5f8172561bd0ed67d3d4139/chunks/0': { text: 'Landmarks people photograph.' },
+    });
+
+  it('reads with the new title and download name, in the list, the context and the download line', async () => {
+    const db = photographed();
+    const [g] = await liveGuides(db);
+    expect(g).toMatchObject({ title: 'Most Photographed Landmarks', fileName: 'Most-Photographed-Landmarks.pdf' });
+    const ctx = publishedGuideContext(await publishedGuidesFor(db, ['global-world']));
+    expect(ctx.block).toContain('title="Most Photographed Landmarks"');
+    const lists = await guideListsFor(db);
+    expect(lists['global-world'].items).toEqual([{ title: 'Most Photographed Landmarks', url: 'https://x/mp.pdf', fileName: 'Most-Photographed-Landmarks.pdf' }]);
+    expect(lists['global-world'].line).toContain('the Most Photographed Landmarks');
+  });
+});
