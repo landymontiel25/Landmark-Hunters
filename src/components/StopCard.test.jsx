@@ -58,7 +58,7 @@ async function render(stop = STOP, props = {}) {
 }
 
 describe('Itinerary stop card (owner, 2026-11-14)', () => {
-  it('checked in: a "Checked in" line with a check, Check in again in the done state, nothing hidden (A16)', async () => {
+  it('checked in: a "Checked in" pill with a check, Check in again in the done state, nothing hidden (A16)', async () => {
     const { el } = await render(STOP, { visited: true, checkIn: { user: { uid: 'u' }, firebaseEnabled: true, claimedMap: { vizcaya: true }, checkingIn: null, onCheckIn: () => {} } });
     const card = el.querySelector('.card.it-stop');
     expect(card.classList.contains('visited')).toBe(true);
@@ -67,6 +67,7 @@ describe('Itinerary stop card (owner, 2026-11-14)', () => {
     expect(done.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
     const again = [...card.querySelectorAll('.it-stop-actions button')].find((b) => b.textContent === 'Check in again');
     expect(again.classList.contains('btn-success')).toBe(true);
+    expect(again.classList.contains('checkin-again')).toBe(true);
     // Name, rating line and actions stay.
     expect(card.querySelector('.it-stop-name').textContent).toBe('Vizcaya Museum');
     expect(card.querySelector('.it-stop-head').children.length).toBeGreaterThanOrEqual(2);

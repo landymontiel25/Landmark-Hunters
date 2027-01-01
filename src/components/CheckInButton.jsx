@@ -53,6 +53,10 @@ export default function CheckInButton({ landmark, user, firebaseEnabled, claimed
   // The pin and the hourglass are one IconSwap, so going busy and back
   // crossfades the icon; the words still change at once.
   const ready = user && !noLocation && !tooFar;
+  // "Check in again" (and its "Checking in…") is solid done green with
+  // white words everywhere (owner, 2027-01-01; new-ui-live.css
+  // .checkin-again). Off and saying why, it keeps its own look.
+  const again = alreadyVisited && (ready || busy);
   const icon = busy ? 'busy' : ready && !plain ? 'pin' : null;
   const label = busy
     ? 'Checking in…'
@@ -73,7 +77,7 @@ export default function CheckInButton({ landmark, user, firebaseEnabled, claimed
   return (
     <button
       type="button"
-      className={`btn btn-sm checkin-btn ${alreadyVisited ? 'btn-success' : 'btn-primary'} ${busy ? 'is-busy' : ''} ${className}`}
+      className={`btn btn-sm checkin-btn ${alreadyVisited ? 'btn-success' : 'btn-primary'} ${again ? 'checkin-again' : ''} ${busy ? 'is-busy' : ''} ${className}`}
       disabled={!user || busy || tooFar || disabled}
       aria-busy={busy}
       aria-describedby={describedBy}

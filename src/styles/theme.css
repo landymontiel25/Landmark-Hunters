@@ -1467,14 +1467,10 @@ textarea {
   color: var(--color-parchment-dim);
 }
 
-/* A landmark you've already checked into reads green wherever it's listed
-   (Landmarks tab rows, itinerary stop cards, group-trip shared-landmark cards). */
-.landmark-row.visited,
-.card.visited {
-  border-color: var(--color-green);
-  background: rgba(85, 201, 135, 0.28);
-  box-shadow: inset 0 0 0 2px var(--color-green);
-}
+/* A landmark you've already checked into keeps its card and photo exactly
+   as they are, never green (owner, 2027-01-01): only the words "Checked in",
+   a white-on-green pill, say it (new-ui-live.css, .lm-checked-in and
+   .it-stop-done). */
 
 /* ---------- Check-in blast ---------- */
 .checkin-blast {

@@ -318,13 +318,6 @@
   background: transparent;
   box-shadow: none;
 }
-.aps .landmark-row.lm-card.visited {
-  margin: 6px 0;
-  padding: 14px;
-  border: 1.5px solid var(--ap-green);
-  border-radius: 24px;
-  background: var(--ap-card);
-}
 .aps .lm-card-photo {
   display: contents;
 }
