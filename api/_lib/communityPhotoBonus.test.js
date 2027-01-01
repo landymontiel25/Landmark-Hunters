@@ -92,6 +92,14 @@ describe('awardCommunityPhotoBonus', () => {
   it('a check that could not run is not a verdict', async () => {
     expect((await run(setup(), { check: async () => ({ ok: false, failed: true, reason: 'check failed' }) })).reason).toBe('check-failed');
   });
+
+  it('a photo already used elsewhere is never turned down for that alone at a verified visit (owner, 2026-12-31)', async () => {
+    const guard = vi.fn(async () => ({ ok: false, reason: 'duplicate-photo' }));
+    expect(await run(setup(), { guard })).toEqual({ awarded: COMMUNITY_PHOTO_POINTS, reason: null });
+    expect(guard.mock.calls[0][2]).toMatchObject({ verifiedVisit: true });
+    const no = await run(setup(), { guard, check: async () => ({ ok: false, reason: 'a blank wall' }) });
+    expect(no).toMatchObject({ awarded: 0, reason: 'photo-not-of-place', why: 'a blank wall' });
+  });
 });
 
 describe("the photo check never hears the check-in's own landmarkName (security pass 8b)", () => {

@@ -58,6 +58,31 @@ async function render(stop = STOP, props = {}) {
 }
 
 describe('Itinerary stop card (owner, 2026-11-14)', () => {
+  it('checked in: a "Checked in" line with a check, Check in again in the done state, nothing hidden (A16)', async () => {
+    const { el } = await render(STOP, { visited: true, checkIn: { user: { uid: 'u' }, firebaseEnabled: true, claimedMap: { vizcaya: true }, checkingIn: null, onCheckIn: () => {} } });
+    const card = el.querySelector('.card.it-stop');
+    expect(card.classList.contains('visited')).toBe(true);
+    const done = card.querySelector('.it-stop-done');
+    expect(done.textContent).toBe('Checked in');
+    expect(done.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
+    const again = [...card.querySelectorAll('.it-stop-actions button')].find((b) => b.textContent === 'Check in again');
+    expect(again.classList.contains('btn-success')).toBe(true);
+    // Name, rating line and actions stay.
+    expect(card.querySelector('.it-stop-name').textContent).toBe('Vizcaya Museum');
+    expect(card.querySelector('.it-stop-head').children.length).toBeGreaterThanOrEqual(2);
+    expect(card.textContent).toContain('Directions');
+    expect(card.textContent).toContain('Info');
+  });
+
+  it('not checked in: no done line, Check in stays the gold primary (A16)', async () => {
+    const { el } = await render();
+    const card = el.querySelector('.card.it-stop');
+    expect(card.classList.contains('visited')).toBe(false);
+    expect(card.querySelector('.it-stop-done')).toBeNull();
+    const btn = [...card.querySelectorAll('.it-stop-actions button')].find((b) => b.textContent === 'Check in');
+    expect(btn.classList.contains('btn-primary')).toBe(true);
+  });
+
   it('shows only the photo, the name, Directions, Check in and Info, and Show more, in that order', async () => {
     const { el } = await render();
     const card = el.querySelector('.it-stop');

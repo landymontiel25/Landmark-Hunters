@@ -41,6 +41,9 @@ import { cooldownRemaining } from '../lib/resendCooldown';
 import { useResendCooldown } from '../lib/useResendCooldown';
 import './Settings.css';
 
+// The App Store's own subscriptions page (cancel Mapr Pro there).
+const MANAGE_SUBSCRIPTIONS_URL = 'https://apps.apple.com/account/subscriptions';
+
 const PROVIDER_NAMES = { password: 'Email and password', 'google.com': 'Google', 'apple.com': 'Apple' };
 
 // How this account signs in, in words: "Google", "Email and password", or
@@ -990,6 +993,26 @@ export default function Settings() {
                   scoring integrity, but your name and photos are removed from them.
                 </p>
               )}
+              {/* Deleting the account never cancels an App Store
+                  subscription (owner, 2026-12-31): Apple bills until it's
+                  cancelled there, and Pro or a Trip Pass ends with the
+                  account. The link opens the App Store's subscriptions page. */}
+              <p className="screen-subtitle" data-testid="delete-billing-note">
+                Deleting your account doesn't cancel a Mapr Pro subscription. If you bought one in the App Store, Apple
+                keeps billing you until you cancel it there. Your Mapr Pro and any Trip Pass end when your account is
+                deleted.
+                <br />
+                {/* Not gold (design-language.md: gold is for Mapr, the main
+                    action and progress); a 44 pt tap target (HIG). */}
+                <a
+                  href={MANAGE_SUBSCRIPTIONS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: 'inherit', textDecoration: 'underline', display: 'inline-flex', alignItems: 'center', minHeight: 44 }}
+                >
+                  Manage subscriptions
+                </a>
+              </p>
               <form onSubmit={handleDeleteAccount}>
                 <div className="field">
                   <label htmlFor="delete-confirm">Type DELETE to confirm</label>
