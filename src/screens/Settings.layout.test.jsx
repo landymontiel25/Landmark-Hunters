@@ -547,7 +547,7 @@ describe('Settings: VoiceOver names and order', () => {
   it('the section headings read in the page order, each a heading', async () => {
     await renderSettings();
     const headings = [...document.querySelectorAll('.st-heading')];
-    expect(headings.map((h) => h.textContent)).toEqual(['Account', 'Privacy', 'Notifications', 'Game and travel', 'Your taste', 'Help and about']);
+    expect(headings.map((h) => h.textContent)).toEqual(['Account', 'Mapr Pro', 'Privacy', 'Notifications', 'Game and travel', 'Your taste', 'Help and about']);
     for (const h of headings) expect(/^H[1-6]$/.test(h.tagName) || h.getAttribute('role') === 'heading').toBe(true);
   });
 });

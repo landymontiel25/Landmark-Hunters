@@ -222,6 +222,12 @@ App Privacy answers to start from:
 - User content: reviews, comments, ratings, landmark submissions, AI chat messages.
 - Identifiers: user ID and device push token (app functionality).
 - Usage data: product interaction (stats, streaks, leaderboard).
+- Purchases: purchase history (Mapr Pro and Trip Pass purchases and
+  subscription status from the App Store, verified by the server and saved to
+  the account; linked to the user; app functionality only, to unlock Pro; not
+  used for tracking). In `ios/App/App/PrivacyInfo.xcprivacy` as
+  `NSPrivacyCollectedDataTypePurchaseHistory` and in the Legal page's "What we
+  collect" (2026-12-31).
 - Third parties that receive data: Firebase (Google), Anthropic (AI chat), Vercel
   (hosting), Google Maps Platform (place lookups). Declare "Data used to track
   you": No (there is no advertising).

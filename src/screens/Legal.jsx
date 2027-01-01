@@ -47,6 +47,10 @@ const PRIVACY = [
         text: 'Check-ins, points, streaks, badges, and the picks you open, save, skip or rate. Mapr uses this to learn what you like. We also look at activity in aggregate to understand how the app is used. If you tell us how you heard about the app, we keep that answer.',
       },
       {
+        label: 'Purchases.',
+        text: "If you buy Mapr Pro or a Trip Pass in the iPhone app, the App Store sends us the purchase and subscription status (which plan, when it started and ends, free trial, renewals, refunds and Trip Passes), and we check it with Apple and save it with your account. We use it only to unlock Pro and bring it back when you restore purchases. Apple handles the payment; we never see your card or Apple ID details.",
+      },
+      {
         label: 'Device info.',
         text: "If you turn on notifications, we store your device's push token so we can send them. Apple's App Attest and Firebase App Check confirm that requests come from the real app. That check doesn't identify you. Like any web service, our servers and providers receive your IP address when the app connects to them.",
       },

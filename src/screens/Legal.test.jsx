@@ -52,3 +52,37 @@ describe('Legal sections from Settings', () => {
     expect(document.getElementById('legal-privacy').textContent).toContain('Privacy Policy');
   });
 });
+
+// Purchases are verified by the server and saved to the account
+// (2026-12-31): the policy and the iOS privacy manifest both say so.
+describe('Purchases in the privacy policy and the privacy manifest', () => {
+  it('the policy says what purchase data we keep and why', async () => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    await act(async () =>
+      createRoot(container).render(
+        <MemoryRouter initialEntries={['/legal']}>
+          <Routes>
+            <Route path="/legal" element={<Legal />} />
+          </Routes>
+        </MemoryRouter>
+      )
+    );
+    expect(container.textContent).toContain('Purchases.');
+    expect(container.textContent).toContain('purchase and subscription status');
+    expect(container.textContent).toContain('only to unlock Pro');
+  });
+
+  it('PrivacyInfo.xcprivacy declares purchase history: linked, not tracking, app functionality', async () => {
+    const { readFileSync } = await import('node:fs');
+    const plist = readFileSync('ios/App/App/PrivacyInfo.xcprivacy', 'utf8');
+    const entry = plist.split('<dict>').find((d) => d.includes('NSPrivacyCollectedDataTypePurchaseHistory'));
+    expect(entry).toBeTruthy();
+    expect(entry).toMatch(/NSPrivacyCollectedDataTypeLinked<\/key>\s*<true\/>/);
+    expect(entry).toMatch(/NSPrivacyCollectedDataTypeTracking<\/key>\s*<false\/>/);
+    expect(entry).toContain('NSPrivacyCollectedDataTypePurposeAppFunctionality');
+    expect(entry).not.toContain('PurposeAnalytics');
+    container = document.createElement('div');
+    document.body.appendChild(container);
+  });
+});
