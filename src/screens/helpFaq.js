@@ -133,7 +133,7 @@ export const HELP_FAQ = [
     id: 'notifications',
     q: 'What notifications will I get?',
     a: [
-      "Push notifications stay off until you turn them on in Settings, under Notifications. Then you can get streak warnings, your streak partner's updates, alerts about your tips and a note when an offline check-in syncs. Under them there's a switch for every kind of notification, grouped as Friend activity, Your tips, Places and cities and Check-ins. Turn one off and you won't get it as a push or in Notifications.",
+      "Push notifications stay off until you turn them on in Settings, under Notifications. Then you can get streak warnings, your streak partner's updates, alerts about your tips and a note when an offline check-in syncs. Under them there's a switch for every kind of notification, grouped as Friends, Streaks, Your tips, Places and cities and Check-ins. With Push Notifications off they show in the app only. Turn one off and you won't get it as a push or in Notifications.",
       'Friend requests, group trip invites and other updates are also listed on the Notifications screen.',
     ],
   },

@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { Geolocation } from '@capacitor/geolocation';
+import { isLocationAskHeld } from '../lib/locationPrimer';
 import { useAuth } from '../lib/AuthContext';
 import { useGeo } from '../lib/GeoContext';
 import { readCityEntryState, saveCityEntryState, stepCityEntry } from '../lib/cityEntry';
@@ -67,6 +68,8 @@ function CityQuizPromptOn() {
     let handle = null;
     let gone = false;
     App.addListener('resume', () => {
+      // Not while the location ask waits for its primer (locationPrimer.js).
+      if (isLocationAskHeld()) return;
       Geolocation.getCurrentPosition({ enableHighAccuracy: false, timeout: 10000, maximumAge: 60 * 1000 })
         .then((pos) => {
           const arrived = step({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy });

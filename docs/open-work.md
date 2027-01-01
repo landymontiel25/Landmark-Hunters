@@ -3,6 +3,48 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Pre-launch sweep: Settings, Guides, notifications, permission asks (2026-12-31, NOT verified on a phone)
+
+- **What shipped:** branch `pl/settings-guides-notify`.
+  - Settings' "Send test notification" shows for the admin only. Neighborhoods'
+    Restaurants Price row is hidden until a neighborhood has a Price score
+    (no "Coming soon"). Swept Settings, Profile, Neighborhoods, Map, Guides
+    and Help for other test, debug, lab or "coming soon" rows a non-admin
+    sees: none left (the Test tab and Admin Mode were already gated).
+  - Guides: a city with no guides offers "See guides for <nearest city>"
+    and (signed in) "Request a guide for <city>", sent as a
+    `feature_requests` doc, not `city_requests` (why: docs/guides.md).
+    docs/guides.md lists the guide PDFs in the code and flags both Park
+    City PDFs: no author, source or license recorded.
+  - Notifications: switches grouped Friends, Streaks, Your tips, Places and
+    cities, Check-ins; a line says they show in the app only while Push
+    Notifications is off. The app no longer asks iOS for notifications on
+    open (`usePushNotificationsSync` only registers when already allowed);
+    Settings offers "Allow on this phone" when the account has push on but
+    the phone doesn't.
+  - Location: when never asked, GeoProvider holds the OS prompt and
+    `LocationPrimer` shows one line above the tab bar with "Allow location"
+    and "Not now" (Not now stays away 30 days, `lh.locationPrimerDismissedAt`).
+    Check-in and Refresh still ask on the tap. Hidden during onboarding.
+    CityQuizPrompt and LandingPrompt skip their on-resume fix while held.
+  - Camera and photo library: checked, every `Camera.getPhoto` runs from a
+    tap (AddLandmark, LandmarkDetail, CheckInReview, MissionPanel). No change.
+- **Decisions owed (Landy):**
+  - **Trips notifications:** there is no server-side trip push or reminder.
+    Trip invites are a Notifications row written by the inviter's app, so a
+    recipient's switch can't gate it without a rules change that reads the
+    recipient's private prefs. No Trips switch was added. Say if trip
+    pushes or reminders should be built.
+  - **Quiet hours:** none exist; not built.
+  - **Park City guide PDFs:** record who compiled them and on what terms.
+- **Left to do:** on an iPhone, light and dark: the location card above the
+  tab bar at the largest Dynamic Type size (buttons wrap, nothing clipped),
+  VoiceOver reading "Location" region, its line, then Not now and Allow
+  location; Settings' notification groups; the Guides next-step pills. A
+  fresh install: no OS location or notification prompt on first open.
+  After a check-in grants location from the held state, the live map dot
+  starts on the next app open (the watch starts from the card or Refresh).
+
 ## Guide cards with topic pictures, no "Download" word (2026-12-30, NOT verified on a phone)
 
 - **What:** each PDF guide under a trip and on the Guides home is now a

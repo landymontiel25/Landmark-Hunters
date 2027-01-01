@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { Geolocation } from '@capacitor/geolocation';
+import { isLocationAskHeld } from '../lib/locationPrimer';
 import { useAuth } from '../lib/AuthContext';
 import { useGeo } from '../lib/GeoContext';
 import { useCheckIn } from '../lib/useCheckIn';
@@ -186,6 +187,8 @@ export default function LandingPrompt() {
     let gone = false;
     App.addListener('resume', () => {
       retryPending();
+      // Not while the location ask waits for its primer (locationPrimer.js).
+      if (isLocationAskHeld()) return;
       Geolocation.getCurrentPosition({ enableHighAccuracy: false, timeout: 10000, maximumAge: 60 * 1000 })
         .then((pos) =>
           step({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy, timestamp: pos.timestamp || Date.now() })

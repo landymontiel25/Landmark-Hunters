@@ -3,6 +3,7 @@ import { Geolocation } from '@capacitor/geolocation';
 import { friendlyGeoError, isLocationDenied } from './geoError';
 import { distanceMeters } from './geo';
 import { LAST_FIX_KEY, readLastFix } from './lastFix';
+import { dismissPrimer, notAskedYet, primerDismissedRecently, setLocationAskHeld } from './locationPrimer';
 
 // One shared live location for the whole app, so a single "Refresh" control can
 // update every distance on screen at once (instead of each screen watching alone).
@@ -66,9 +67,18 @@ export function GeoProvider({ children }) {
   const [refreshing, setRefreshing] = useState(false);
   const [lastKnown] = useState(readLastFix);
   const watchId = useRef(null);
+  const started = useRef(false);
+  const cancelledRef = useRef(false);
+  // The location ask is held until a tap (src/lib/locationPrimer.js):
+  // 'primer' shows the one-line ask, 'quiet' holds it after Not now.
+  const [held, setHeld] = useState(null);
 
-  useEffect(() => {
-    let cancelled = false;
+  const start = useCallback(() => {
+    if (started.current || cancelledRef.current) return;
+    started.current = true;
+    setLocationAskHeld(false);
+    setHeld(null);
+    setState((s) => (s.coords ? s : { ...s, loading: true }));
     const onSuccess = (pos) => {
       if (!validPos(pos)) return onError({ code: 2, message: 'invalid position' });
       const coords = readPos(pos);
@@ -79,7 +89,7 @@ export function GeoProvider({ children }) {
     // under a second; the precise watch below then takes over.
     Geolocation.getCurrentPosition({ enableHighAccuracy: false, timeout: 4000, maximumAge: 10 * 60 * 1000 })
       .then((pos) => {
-        if (!cancelled && validPos(pos)) setState((s) => (s.coords ? s : { coords: readPos(pos), error: null, loading: false }));
+        if (!cancelledRef.current && validPos(pos)) setState((s) => (s.coords ? s : { coords: readPos(pos), error: null, loading: false }));
       })
       .catch(() => {});
     // A watch timeout while a good fix is already on screen isn't "location
@@ -95,19 +105,56 @@ export function GeoProvider({ children }) {
       else if (pos) onSuccess(pos);
     })
       .then((id) => {
-        if (cancelled) Geolocation.clearWatch({ id });
+        if (cancelledRef.current) Geolocation.clearWatch({ id });
         else watchId.current = id;
       })
       .catch((err) => onError(err));
+  }, []);
+
+  useEffect(() => {
+    cancelledRef.current = false;
+    // Never asked yet: hold the ask for the primer (or quietly, after a
+    // recent Not now) and let everything else run without a fix. Granted,
+    // denied, or a platform that can't say: start as before (a denial
+    // asks nothing and just reports itself).
+    let checking;
+    try {
+      checking = Promise.resolve(Geolocation.checkPermissions?.());
+    } catch {
+      checking = Promise.resolve(null);
+    }
+    checking
+      .catch(() => null)
+      .then((perm) => {
+        if (cancelledRef.current) return;
+        if (notAskedYet(perm?.location)) {
+          setLocationAskHeld(true);
+          setHeld(primerDismissedRecently() ? 'quiet' : 'primer');
+          setState((s) => ({ ...s, loading: false }));
+        } else start();
+      });
     return () => {
-      cancelled = true;
+      cancelledRef.current = true;
+      started.current = false;
+      setLocationAskHeld(false);
       if (watchId.current != null) Geolocation.clearWatch({ id: watchId.current });
+      watchId.current = null;
     };
+  }, [start]);
+
+  // The primer's two buttons. Allow asks iOS now; Not now remembers the
+  // time so the line doesn't come back for a while.
+  const allowLocation = useCallback(() => start(), [start]);
+  const dismissLocationPrimer = useCallback(() => {
+    dismissPrimer();
+    setHeld((h) => (h ? 'quiet' : h));
   }, []);
 
   // Force a brand-new GPS fix (maximumAge: 0) — used by the header Refresh button.
+  // A tap, so with the ask held it asks now (that's the point of need).
   const refresh = useCallback(() => {
     setRefreshing(true);
+    if (!started.current) start();
     Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 15000, maximumAge: 0 })
       .then((pos) => {
         if (!validPos(pos)) throw new Error('invalid position');
@@ -120,9 +167,12 @@ export function GeoProvider({ children }) {
         setState((s) => ({ ...s, error: friendlyGeoError(err), loading: false }));
         setRefreshing(false);
       });
-  }, []);
+  }, [start]);
 
-  const value = useMemo(() => ({ ...state, lastKnown, refresh, refreshing }), [state, lastKnown, refresh, refreshing]);
+  const value = useMemo(
+    () => ({ ...state, lastKnown, refresh, refreshing, locationPrimer: held === 'primer', locationHeld: !!held, allowLocation, dismissLocationPrimer }),
+    [state, lastKnown, refresh, refreshing, held, allowLocation, dismissLocationPrimer]
+  );
   return <GeoContext.Provider value={value}>{children}</GeoContext.Provider>;
 }
 

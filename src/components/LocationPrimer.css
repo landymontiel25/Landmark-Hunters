@@ -1,0 +1,63 @@
+/* The one-line location ask (LocationPrimer.jsx). A card floating 12 pt
+   above the tab bar, 16 pt from the sides, on the page's raised color with
+   a hairline, so it reads in light and dark (theme tokens: black or
+   #f5f5f5 text on white or #141414, well over 7:1). No gold: it isn't the
+   screen's main action (docs/design-language.md 3). Sizes in rem so Dynamic
+   Type grows it; the text and buttons wrap, never clip. Nothing moves. */
+.loc-primer {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(var(--nav-h, 92px) + 12px);
+  z-index: 1100;
+  box-sizing: border-box;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 12px 16px;
+  border: 1px solid var(--border-default, rgba(0, 0, 0, 0.14));
+  border-radius: 16px;
+  background: var(--bg-elevated, #ffffff);
+  color: var(--text-primary, #000000);
+  box-shadow: var(--shadow-float, 0 8px 26px rgba(0, 0, 0, 0.14));
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+}
+
+.loc-primer-text {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.loc-primer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.loc-primer-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--border-default, rgba(0, 0, 0, 0.14));
+  border-radius: 999px;
+  background: var(--bg-elevated, #ffffff);
+  color: var(--text-primary, #000000);
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  font-weight: 500;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.loc-primer-btn-allow {
+  font-weight: 600;
+}
+
+.loc-primer-btn:focus-visible {
+  outline: 2px solid var(--text-primary, #000000);
+  outline-offset: 2px;
+}

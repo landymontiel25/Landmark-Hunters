@@ -122,3 +122,87 @@ describe('GeoProvider', () => {
     expect(renders).toBe(after);
   });
 });
+
+// The location primer (pre-launch sweep, 2026-12-31): never asked yet means
+// no OS prompt on open, a one-line ask instead, and Not now never blocks.
+describe('GeoProvider: the location ask waits for a tap', () => {
+  async function mountWith(permission) {
+    const calls = { watch: 0, current: 0 };
+    vi.doMock('@capacitor/geolocation', () => ({
+      Geolocation: {
+        checkPermissions: async () => ({ location: permission }),
+        getCurrentPosition: () => {
+          calls.current++;
+          return new Promise(() => {});
+        },
+        watchPosition: () => {
+          calls.watch++;
+          return Promise.resolve('w1');
+        },
+        clearWatch: () => {},
+      },
+    }));
+    const { GeoProvider, useGeo } = await import('./GeoContext');
+    const { isLocationAskHeld } = await import('./locationPrimer');
+    const seen = {};
+    function Probe() {
+      Object.assign(seen, useGeo());
+      return null;
+    }
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    await act(async () => {
+      root = createRoot(host);
+      root.render(
+        <GeoProvider>
+          <Probe />
+        </GeoProvider>
+      );
+    });
+    await act(async () => {});
+    return { seen, calls, isLocationAskHeld };
+  }
+
+  afterEach(() => localStorage.clear());
+
+  it('not asked yet: no prompt on open, the primer shows, and nothing waits on a fix', async () => {
+    const { seen, calls, isLocationAskHeld } = await mountWith('prompt');
+    expect(calls.watch).toBe(0);
+    expect(calls.current).toBe(0);
+    expect(seen.locationPrimer).toBe(true);
+    expect(seen.loading).toBe(false);
+    expect(seen.error).toBeNull();
+    expect(isLocationAskHeld()).toBe(true);
+    await act(async () => seen.allowLocation());
+    expect(calls.watch).toBe(1);
+    expect(seen.locationPrimer).toBe(false);
+    expect(isLocationAskHeld()).toBe(false);
+  });
+
+  it('Not now saves when, hides the primer, and keeps the ask held; it stays away on the next open', async () => {
+    const first = await mountWith('prompt');
+    await act(async () => first.seen.dismissLocationPrimer());
+    expect(first.seen.locationPrimer).toBe(false);
+    expect(first.calls.watch).toBe(0);
+    expect(Number(localStorage.getItem('lh.locationPrimerDismissedAt'))).toBeGreaterThan(0);
+    act(() => root.unmount());
+    host.remove();
+    vi.resetModules();
+    const again = await mountWith('prompt');
+    expect(again.seen.locationPrimer).toBe(false);
+    expect(again.seen.locationHeld).toBe(true);
+    expect(again.calls.watch).toBe(0);
+  });
+
+  it('Refresh is a tap, so with the ask held it asks then', async () => {
+    const { seen, calls } = await mountWith('prompt');
+    await act(async () => seen.refresh());
+    expect(calls.watch).toBe(1);
+  });
+
+  it.each(['granted', 'denied'])('%s: starts as before, with no primer', async (perm) => {
+    const { seen, calls } = await mountWith(perm);
+    expect(calls.watch).toBe(1);
+    expect(seen.locationPrimer).toBe(false);
+  });
+});
