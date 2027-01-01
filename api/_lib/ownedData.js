@@ -50,6 +50,9 @@ export const BY_FIELD = [
   // events naming a deleted account too; this doesn't wait for it.
   ['influence_events', 'actorUid'],
   ['influence_events', 'finderUid'],
+  // App Store purchase -> account map (api/_lib/appStore.js); ids are the
+  // purchase's originalTransactionId.
+  ['store_transactions', 'uid'],
 ];
 // Ids that start with "{uid}_".
 // City quizzes (owner, 2026-12-25): trivia_rounds/{uid}_{roundId} (each
@@ -80,6 +83,7 @@ export const EXPORT_SKIP = {
   'blocks.blockedUid': 'would show who blocked you',
   'invite_pairs.to': "the other person's one-a-day invite stamp, not your data",
   reputation_scores: 'server-only points the app never shows (firestore.rules, reputation_scores)',
+  'store_transactions.uid': 'a server-only map from an App Store purchase id to your account; what it grants is in entitlements',
   'photo_check_claims.userId': 'a server-only lock held while a photo is checked (photoClaim.js); what it paid is in photo_bonuses, community_photo_bonuses and mission_photos',
   'influence_events.actorUid': 'server-only reputation events, rebuilt each night from your Helpful and Save marks (in this file as tip_reactions) and your check-ins',
   'influence_events.finderUid': 'would show who marked or visited because of your tips',
@@ -113,6 +117,7 @@ export const STEP_BY_STEP = [
 // decision.
 export const NOT_OWNED = {
   // The app's own data, no account in it.
+  store_notifications: 'App Store notices already handled (api/_lib/appStore.js), keyed by Apple\'s notificationUUID; no uid in them',
   landmark_ratings: 'per-place rating totals, no uid (each rating is in reviews)',
   landmark_overrides: "admin pin moves; updatedBy is the admin's uid",
   landmark_edits: "admin corrections to built-in places; the admin's own",

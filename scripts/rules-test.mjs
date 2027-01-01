@@ -1798,6 +1798,10 @@ await t('notificationPrefs: the city, offline check-in and streak partner switch
   }
   await assertFails(setDoc(doc(as('ann'), 'users/ann/private/main'), { notificationPrefs: { streakPartnr: false } }, { merge: true }));
 });
+await t('notificationPrefs: the trial reminder switch saves as true or false', async () => {
+  await assertSucceeds(setDoc(doc(as('ann'), 'users/ann/private/main'), { notificationPrefs: { trialReminder: false } }, { merge: true }));
+  await assertFails(setDoc(doc(as('ann'), 'users/ann/private/main'), { notificationPrefs: { trialReminder: 'off' } }, { merge: true }));
+});
 await t('alert_log and follow_alerted: server only', async () => {
   await assertFails(getDoc(doc(as('ann'), 'follow_alerted/ann_bob')));
   await assertFails(setDoc(doc(as('ann'), 'follow_alerted/ann_bob'), { at: 1 }));
@@ -2131,6 +2135,14 @@ await reset();
     await assertFails(getDoc(doc(as('bob'), 'entitlements/ann')));
     await assertFails(setDoc(doc(as('bob'), 'entitlements/bob'), { pro: true }));
     await assertFails(updateDoc(doc(as('ann'), 'entitlements/ann'), { pro: false }));
+  });
+  // App Store purchases (docs/storekit-server.md): server-only.
+  await seed((db) => Promise.all([setDoc(doc(db, 'store_transactions/1000'), { uid: 'ann' }), setDoc(doc(db, 'store_notifications/n1'), { type: 'TEST' })]));
+  await t('store_transactions and store_notifications: no client reads or writes them', async () => {
+    await assertFails(getDoc(doc(as('ann'), 'store_transactions/1000')));
+    await assertFails(setDoc(doc(as('ann'), 'store_transactions/2000'), { uid: 'ann' }));
+    await assertFails(getDoc(doc(as('ann'), 'store_notifications/n1')));
+    await assertFails(setDoc(doc(as('ann'), 'store_notifications/n2'), { type: 'TEST' }));
   });
   await seed((db) => setDoc(doc(db, 'mapr_taste/ann'), { rated: 2 }));
   await t("Mapr's taste memory: the account reads its own, nobody writes it", async () => {

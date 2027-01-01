@@ -31,6 +31,8 @@ export const NOTIFICATION_TYPES = {
   airportLanding: { label: 'You landed at an airport', help: 'Push, once per landing, when the app notices you landed.' },
   offlineCheckinPaid: { label: 'Offline check-ins synced', help: 'Push, when one syncs and counts.' },
   streakPartner: { label: 'Your streak partner finished', help: "Push, when they finish today's 3." },
+  // App Store trial reminder (api/_lib/storeUpkeep.js, docs/storekit-server.md).
+  trialReminder: { label: 'Free trial ending', help: 'Push, once, 2 days before a Pro free trial ends.' },
 };
 export const NOTIFICATION_TYPE_IDS = Object.keys(NOTIFICATION_TYPES);
 
@@ -44,6 +46,7 @@ export const NOTIFICATION_SECTIONS = [
   { label: 'Your tips', types: ['tipWent', 'tipHelpful', 'levelUp'] },
   { label: 'Places and cities', types: ['nearbyFind', 'cityArrived', 'airportLanding'] },
   { label: 'Check-ins', types: ['offlineCheckinPaid'] },
+  { label: 'Pro', types: ['trialReminder'] },
 ];
 
 export const alertOn = (prefs, group) => !prefs || prefs[group] !== false;
