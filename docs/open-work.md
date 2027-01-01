@@ -307,8 +307,11 @@ the PR that finishes it.
   stops aren't in the route's drag order or sort (they aren't in
   `landmarkIds`); dead code from the old public add path
   (`api/verify-landmark`, `duplicateLandmarkCheck`, `adoptResolvedName`)
-  could be removed once nothing else uses it; Mapr chat's "make a landmark
-  here" still creates a public one.
+  could be removed once nothing else uses it. Mapr chat's "make a landmark
+  here" (`create_landmark_here`) now saves a private place too. Still
+  public: `landmarkForRating` (Mapr's rate card, Profile's Rate a Landmark)
+  makes a custom landmark for a place the app has never seen; not changed
+  here, needs an owner call.
 ## App Store purchases checked on the server (2026-12-31, NOT verified with a real Sandbox purchase)
 
 - `api/store-verify.js` and `api/app-store-notifications.js` check StoreKit 2

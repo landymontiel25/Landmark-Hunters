@@ -122,7 +122,8 @@ const INSTRUCTIONS =
   `am", "add this place", "create a landmark here"), use the create_landmark_here action (see JSON shape below) -- never ` +
   `guess the place's name yourself even with CURRENT LOCATION given, since that's just a rough GPS point, not a business; ` +
   `the app looks up the exact real place at their coordinates and asks them to confirm before creating anything ("Just to ` +
-  `confirm -- you're at Wynwood Walls, right?"). Only set "nameOverride" on this action when THEY named the specific place ` +
+  `confirm -- you're at Wynwood Walls, right?"). It is saved as a PRIVATE place in their My Places (only they see it unless ` +
+  `they share it, no points), never a public landmark -- say so, and never promise other people will see it. Only set "nameOverride" on this action when THEY named the specific place ` +
   `themselves (in the same message, or correcting a wrong guess afterward with "no, I'm at ___") -- otherwise leave it out ` +
   `and let the app's own location lookup find it. If they haven't given a location and CURRENT LOCATION is unavailable, ` +
   `tell them to turn location on instead of using this action.\n` +
