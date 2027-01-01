@@ -98,7 +98,7 @@ describe('offline check-ins on the phone', () => {
     expect(body).toMatchObject({ landmarkId: 'lm', region: 'abacos', photoURL: expect.stringContaining('firebasestorage') });
     expect(addPhoto).toHaveBeenCalledOnce();
     expect(saveReview).toHaveBeenCalledWith({ rating: { tier: 'love' } });
-    expect(notices.at(-1)).toBe("Your offline check-in at Nippers synced and it's verified. +100 points.");
+    expect(notices.at(-1)).toBe(oc.syncedNotice('Nippers', { saved: true, verified: true, awarded: 100 }));
   });
 
   it("another sync still checking this visit's photo: says so once, keeps the job, then syncs (attack 6)", async () => {
@@ -119,7 +119,7 @@ describe('offline check-ins on the phone', () => {
     expect(notices).toEqual(["This photo's already being checked. Give it a minute, then try again."]);
     await outbox.flushOutbox('u1');
     expect((await oc.pendingOfflineCheckins('u1')).length).toBe(0);
-    expect(notices.at(-1)).toBe("Your offline check-in at Nippers synced and it's verified. +100 points.");
+    expect(notices.at(-1)).toBe(oc.syncedNotice('Nippers', { saved: true, verified: true, awarded: 100 }));
     window.removeEventListener(outbox.OUTBOX_NOTICE_EVENT, onNotice);
   });
 

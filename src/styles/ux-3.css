@@ -3059,3 +3059,44 @@ img {
 .mapr-learned-actions .btn {
   min-height: 44px;
 }
+
+/* My Places' pin on the Map (components/PrivatePlacesLayer.jsx): a dark
+   circle with a white lock and ring, in both themes, so it reads as yours
+   and never as a landmark (blue / green / red) or as gold. */
+.map-pin-private {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #1c1c1e;
+  color: #fff;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  box-sizing: border-box;
+}
+html[data-theme='dark'] .map-pin-private {
+  background: #f5f5f5;
+  color: #000;
+  border-color: #000;
+}
+
+/* An itinerary stop that's one of My Places (components/StopCard.jsx). */
+.it-stop-private {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* Itinerary > Favorites: the row that opens My Places. */
+.my-places-link {
+  color: var(--text-primary);
+  text-decoration: none;
+  min-height: 44px;
+  margin-bottom: 16px;
+}
+.my-places-link .mp-link-meta {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+}

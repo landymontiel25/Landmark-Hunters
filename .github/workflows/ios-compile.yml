@@ -1,0 +1,72 @@
+name: iOS compile
+
+# An unsigned simulator build of the native app, so a Swift or project error
+# fails on the PR instead of at the nightly TestFlight upload. Runs only when
+# the iOS project or the Capacitor config changes.
+on:
+  pull_request:
+    paths:
+      - 'ios/**'
+      - 'capacitor.config.json'
+      - '.github/workflows/ios-compile.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'ios/**'
+      - 'capacitor.config.json'
+      - '.github/workflows/ios-compile.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ios-compile-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    # Same image and Xcode as nightly-testflight.yml (iOS 27 SDK).
+    runs-on: xcode-27
+    env:
+      XCODE_APP: /Applications/Xcode_27.2.app
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 27.2 (iOS 27 SDK)
+        run: |
+          sudo xcode-select -s "$XCODE_APP"
+          xcodebuild -version
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          echo "iOS Simulator SDK: $SDK"
+          case "$SDK" in 27.*) ;; *) echo "::error::Expected an iOS 27 SDK, got $SDK"; exit 1 ;; esac
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The web build only fills the app's bundle; this job checks that the
+      # native project compiles, so it needs no Firebase or API settings.
+      - name: Build web app
+        run: npm run build
+
+      - name: Sync to iOS
+        run: npx cap sync ios
+
+      - name: Compile for the simulator, unsigned
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build

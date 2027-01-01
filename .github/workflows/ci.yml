@@ -5,6 +5,16 @@ on:
     branches: [main]
   pull_request:
 
+# A new push to a PR cancels that PR's older run. Runs on main never cancel
+# or replace each other: each gets its own group (its run id).
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Read-only token: these jobs only check out and test.
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -18,6 +28,45 @@ jobs:
       - run: npm run lint
       - run: npm run test
       - run: npm run build
+
+  # A coverage report (artifact "coverage"), not a gate: no threshold, and the
+  # job can't fail the run. Instrumented code runs slower, so the timing
+  # tests (Mapr latency, NCF training) can time out here; the test job above
+  # is the one that gates.
+  coverage:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:coverage
+      - name: Upload the coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # The suite again in Eastern time, the owner's zone. The runner is UTC, so a
+  # date that is right in UTC but a day off in New York only fails here.
+  test-eastern:
+    runs-on: ubuntu-latest
+    env:
+      TZ: America/New_York
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test
 
   # Emulator tests for firestore.rules and storage.rules. The rules deploy on
   # every merge to main (deploy-firestore-rules.yml), so a rules change must

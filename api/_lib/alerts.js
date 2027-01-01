@@ -9,6 +9,7 @@ import { LEVEL_RANK, reachesEveryone } from '../../src/lib/reputation.js';
 import { sendPushToUser } from './push.js';
 import { notificationPrefsOf } from './notificationPrefs.js';
 import { activeUsers } from '../../src/lib/community.js';
+import { afterVisit } from '../../src/lib/visitProof.js';
 
 // Discovery alerts (docs/discovery-network-plan.md, Phase 5). All written
 // by the server into notifications/ (the app's own inbox), with a push for
@@ -194,7 +195,7 @@ async function nearbyFor(db, { uid, p, loc, finds, rated, blocked = new Set(), w
   const liked = top ? byKey.get(`${top.regionId}/${top.id}`) : null;
   if (!liked) return false;
   const level = liked.level === 'Insider' ? 'An Insider' : 'A Trusted';
-  const ok = await sendAlert(db, uid, 'nearbyFind', { message: `${level} find near you: ${liked.l.name}. ${liked.t.authorName || 'A discoverer'} shared a tip after a verified visit.`, push: true, landmarkId: liked.l.id, region: liked.region, nowMs, prefs: p.data().notificationPrefs || {} });
+  const ok = await sendAlert(db, uid, 'nearbyFind', { message: `${level} find near you: ${liked.l.name}. ${liked.t.authorName || 'A discoverer'} shared a tip ${afterVisit()}.`, push: true, landmarkId: liked.l.id, region: liked.region, nowMs, prefs: p.data().notificationPrefs || {} });
   if (ok) await db.collection('alert_log').doc(uid).set({ nearbyWeek: week }, { merge: true });
   return ok;
 }

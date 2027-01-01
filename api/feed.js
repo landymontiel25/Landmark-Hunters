@@ -10,6 +10,7 @@ import { canonicalLandmarkId, canonicalRegionId, getLandmark, getRegion } from '
 import { COMMUNITY_REGIONS } from '../src/lib/community.js';
 import { rankPlaces, tasteScorer } from '../src/lib/maprRank/surfaces.js';
 import { finderWhy } from '../src/lib/communityLabels.js';
+import { VISITS_PROVEN } from '../src/lib/visitProof.js';
 import { composeFeed, FEED_SIZE } from '../src/lib/feed.js';
 import { publicName } from './_lib/publicName.js';
 
@@ -64,7 +65,7 @@ export async function buildFeed(db, uid, region, { now = Date.now(), models = nu
     const place = { id: x.place.id, region, name: x.place.name, categories: x.place.categories || [], telemetry: x.place.telemetry || null };
     if (x.kind === 'mapr') return { kind: 'mapr', key: x.key, place, reason: "Mapr thinks you'd like" };
     const f = x.c.finder || {};
-    return { kind: 'tip', key: x.key, place, tip: { authorUid: f.uid || null, authorName: publicName(f.name, 'A verified visitor'), text: x.c.tip || '', why: finderWhy(f) } };
+    return { kind: 'tip', key: x.key, place, tip: { authorUid: f.uid || null, authorName: publicName(f.name, VISITS_PROVEN ? 'A verified visitor' : 'Someone who checked in'), text: x.c.tip || '', why: finderWhy(f) } };
   });
 }
 

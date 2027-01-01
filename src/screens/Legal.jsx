@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { goBack } from '../lib/goBack';
 import { CONTACT_EMAIL } from '../lib/support';
+import { afterVisit, legalCheckinLine } from '../lib/visitProof';
 
 const EFFECTIVE_DATE = 'December 8, 2026';
 
@@ -68,7 +69,7 @@ const PRIVACY = [
     h: 'Who sees your content',
     blocks: [
       [
-        'Tips you share after a verified visit are public to signed-in users. They show your username and the month of your visit, never the day, time or your location.',
+        `Tips you share ${afterVisit()} are public to signed-in users. They show your username and the month of your visit, never the day, time or your location.`,
         'Your friends and followers can see your profile and activity, unless you make your profile private (Settings, Privacy).',
         "If you add them in Edit Profile, your bio, link, home city (the city only, never an address) and travel preferences show on your profile while it's public.",
         'Check-ins count toward the leaderboard.',
@@ -204,7 +205,9 @@ const TERMS = [
   {
     h: 'Points and badges',
     blocks: [
-      "Points, streaks, badges and leaderboard ranks are for fun. They have no cash value, you can't sell or transfer them, and we may adjust them to fix errors or cheating. Check-ins rely on your device's GPS, which isn't always exact.",
+      // The check-in line follows the check-in radius (visitProof.js): honor
+      // system while it's off.
+      `Points, streaks, badges and leaderboard ranks are for fun. They have no cash value, you can't sell or transfer them, and we may adjust them to fix errors or cheating. ${legalCheckinLine()} Leaderboards are visible to signed-in users only.`,
     ],
   },
   {

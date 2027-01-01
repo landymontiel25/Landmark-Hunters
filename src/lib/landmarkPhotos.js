@@ -1,5 +1,6 @@
 import { doc, getDoc, getDocs, collection, query, where, setDoc, updateDoc, arrayUnion, arrayRemove, serverTimestamp } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
+import { ref, getDownloadURL, deleteObject } from 'firebase/storage';
+import { uploadCapped } from './uploadQuota';
 import { db, storage } from './firebase';
 import { IMMUTABLE_CACHE } from './photoLimits';
 
@@ -28,7 +29,7 @@ export async function addLandmarkPhoto(uid, landmarkId, file) {
     err.userMessage = err.message; throw err;
   }
   const storageRef = ref(storage, `checkin_photos/${landmarkId}/${uid}_${Date.now()}${crypto.getRandomValues(new Uint32Array(2)).join('')}.jpg`);
-  await uploadBytes(storageRef, file, { contentType: file.type || 'image/jpeg', cacheControl: IMMUTABLE_CACHE });
+  await uploadCapped(storageRef, file, { contentType: file.type || 'image/jpeg', cacheControl: IMMUTABLE_CACHE });
   const photoURL = await getDownloadURL(storageRef);
   await setDoc(doc(db, col, docId(uid, landmarkId)), {
     userId: uid, landmarkId, photoURLs: arrayUnion(photoURL), updatedAt: serverTimestamp(),

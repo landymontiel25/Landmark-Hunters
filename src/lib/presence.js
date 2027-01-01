@@ -7,6 +7,7 @@
 // Radius and GPS accuracy limit by place type (plan v2). Starting values:
 // tune them on real phones in the week after Phase 0 ships.
 import { haversineMeters } from './haversine.js';
+import { visitBadge, presenceProven } from './visitProof.js';
 
 // The most any place's own check-in area can stretch verification.
 export const PRESENCE_MAX_RADIUS_METERS = 1000;
@@ -114,7 +115,9 @@ export function checkPresence({ place, fix, nowMs, checkinAtMs, last = null }) {
 // none (an old check-in, or one made with location off).
 export function presenceLabel(presence) {
   if (!presence || typeof presence !== 'object') return null;
-  if (presence.verified === true) return 'Verified visit';
+  // "Verified visit" only when a GPS reading put it there (visitProof.js):
+  // one passed with the check-in radius off is a plain check-in.
+  if (presence.verified === true) return visitBadge(presenceProven(presence));
   switch (presence.reason) {
     case 'too-far':
       // Never a distance: nobody, the owner included, sees how far away a

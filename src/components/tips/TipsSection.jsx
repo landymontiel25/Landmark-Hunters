@@ -8,6 +8,7 @@ import { deleteMyTip, fetchTips, markTipsSeen, reactToTip, reportTip, TIPS_CHANG
 import TipComposer from './TipComposer';
 import OnScreen from '../OnScreen';
 import FollowButton from '../FollowButton';
+import { VISITS_PROVEN, visitBadge } from '../../lib/visitProof';
 
 // "From people who went" (docs/discovery-network-plan.md, Phase 1): tips
 // from verified visits, under the landmark page's sourced facts. Tips come
@@ -245,7 +246,7 @@ export default function TipsSection({ landmark, user, toast, refreshKey = '', vi
             </button>
           )}
           <span className="presence-line presence-verified" style={{ fontSize: '0.75rem' }}>
-            {'✓'} Verified visit{month ? ` · ${month}` : ''}
+            {'✓'} {visitBadge()}{month ? ` · ${month}` : ''}
             {t.edited ? ' · edited' : ''}
           </span>
         </div>
@@ -325,7 +326,7 @@ export default function TipsSection({ landmark, user, toast, refreshKey = '', vi
       {confirmNode}
       <h3>From people who went</h3>
       <p className="screen-subtitle" style={{ marginTop: -6, fontSize: '0.8rem' }}>
-        Tips from verified visits. They are people's own words, not checked facts.
+        {VISITS_PROVEN ? 'Tips from verified visits.' : 'Tips from people who checked in.'} They are people's own words, not checked facts.
       </p>
       {canShare &&
         (composing ? (
