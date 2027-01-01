@@ -3,6 +3,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { authHeaders } from './apiAuth';
 import { API_BASE } from './apiBase';
+import { aiAllowed, aiFetch } from './aiConsent';
 import { dayKey } from './streaks';
 import { PHOTO_IN_PROGRESS_MESSAGE } from './photoCheckMessages';
 
@@ -14,13 +15,17 @@ import { PHOTO_IN_PROGRESS_MESSAGE } from './photoCheckMessages';
 // retry: check the newest photo again even if it was turned down before.
 export async function claimPhotoBonus(landmarkId, { retry = false } = {}) {
   if (!landmarkId) return { awarded: 0, reason: null };
+  // The check is a Claude call: with Mapr AI off, the photo stays put and
+  // no bonus is asked for (never retried in the background either).
+  if (!aiAllowed()) return { awarded: 0, reason: 'ai-off' };
   try {
-    const r = await fetch(`${API_BASE}/api/photo-bonus`, {
+    const r = await aiFetch(`${API_BASE}/api/photo-bonus`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
       body: JSON.stringify({ landmarkId, dayId: dayKey(new Date()), ...(retry ? { retry: true } : {}) }),
     });
     const data = await r.json().catch(() => null);
+    if (data?.code === 'ai-consent-required') return { awarded: 0, reason: 'ai-off' };
     if (!r.ok || !data) return { awarded: 0, reason: 'check-failed' };
     return { awarded: Number(data.awarded) || 0, reason: data.reason || null, expected: data.expected || null, why: data.why || null };
   } catch {
@@ -46,6 +51,7 @@ export function photoBonusToast({ awarded, reason, expected, why }) {
   }
   if (reason === 'check-limit') return { message: "That's all the photo checks for today. Add your photo again tomorrow for the bonus.", tone: 'info' };
   if (reason === 'check-failed') return null;
+  if (reason === 'ai-off') return { message: 'Photo saved. The photo bonus needs Mapr AI to check the photo; turn it on in Settings to earn it.', tone: 'info' };
   if (reason === 'no-checkin') return { message: 'Check in here first to earn the photo bonus.', tone: 'info' };
   if (reason === 'daily-limit') return { message: "That's today's 5 photo bonuses. Photos tomorrow can earn more.", tone: 'info' };
   if (reason === 'in-progress') return { message: PHOTO_IN_PROGRESS_MESSAGE, tone: 'info' };

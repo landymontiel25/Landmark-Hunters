@@ -773,6 +773,12 @@ async function handler(req, res) {
     }
     const [guideLists, publishedGuides] = await Promise.all([guideListsFor(guideDb), publishedGuidesFor(guideDb, focus)]);
     const published = publishedGuideContext(publishedGuides);
+    // The guides Mapr was given to answer from, named under the reply so the
+    // traveler can see where an answer came from (the app's source line).
+    const guideSources = [
+      ...(aboutParkCity ? [{ city: 'Park City', title: 'Park City & Canyons Village Ski Guide' }, { city: 'Park City', title: 'Park City, Utah City Guide' }] : []),
+      ...(published ? publishedGuides.flatMap((c) => c.guides.map((g) => ({ city: c.name, title: g.title }))) : []),
+    ].slice(0, 6);
     // The city's downloadable guides, recommended once per traveler, after a
     // finished answer: never for a group, and only for an app that shows the
     // download buttons. Returns { reply, guide } or null.
@@ -1664,6 +1670,7 @@ async function handler(req, res) {
     res.status(200).json({
       reply: replyText || "Here's what I found:",
       ...(guideLine ? { guide: guideLine.guide } : {}),
+      ...(guideSources.length && !cannedReply ? { guideSources } : {}),
       timing: { ...timing, searches: searchesRun(), totalMs: Date.now() - t0 },
       stops,
       quickReplies,

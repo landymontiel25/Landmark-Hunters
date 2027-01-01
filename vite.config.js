@@ -40,6 +40,8 @@ const config = {
     // Points endpoints enforce App Check in production by default; the
     // endpoint tests send no App Check token and exercise everything else.
     env: { APP_CHECK_POINTS_MODE: 'monitor' },
+    // Mapr AI consent defaults to "allowed" in tests (src/test/aiConsentGranted.js).
+    setupFiles: ['./src/test/aiConsentGranted.js'],
   },
 }
 

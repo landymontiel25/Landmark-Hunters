@@ -110,6 +110,14 @@ await t("Mapr's guide flag (server-written) doesn't block the owner's other priv
   await assertSucceeds(setDoc(me, { pushTokens: { t: { platform: 'ios' } }, updatedAt: serverTimestamp() }, { merge: true }));
   await assertFails(setDoc(me, { guideRecommended: 'park-city' }, { merge: true }));
 });
+await t('owner sets Mapr AI consent on the private doc (bool + int time only)', async () => {
+  const me = doc(as('alice'), 'users/alice/private/main');
+  await assertSucceeds(setDoc(me, { aiConsent: false, aiConsentAt: 1797000000000 }, { merge: true }));
+  await assertSucceeds(setDoc(me, { aiConsent: true, aiConsentAt: 1797000000001 }, { merge: true }));
+  await assertFails(setDoc(me, { aiConsent: 'yes' }, { merge: true }));
+  await assertFails(setDoc(me, { aiConsentAt: 'today' }, { merge: true }));
+  await assertFails(setDoc(doc(as('bob'), 'users/alice/private/main'), { aiConsent: true }, { merge: true }));
+});
 await t('private doc rejects unknown fields and other doc ids', async () => {
   await assertFails(setDoc(doc(as('alice'), 'users/alice/private/main'), { isAdmin: true }));
   await assertFails(setDoc(doc(as('alice'), 'users/alice/private/other'), { email: 'alice@x.com' }));

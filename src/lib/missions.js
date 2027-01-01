@@ -2,6 +2,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { authHeaders } from './apiAuth';
 import { API_BASE } from './apiBase';
+import { AI_OFF_MESSAGE, aiAllowed, aiFetch } from './aiConsent';
 import { dayKey } from './streaks';
 import { QUIZZES_ON } from './featureFlags';
 
@@ -72,14 +73,21 @@ export async function submitMissionAnswer(landmark, answer) {
 // throws with a userMessage when the check couldn't run.
 export async function submitMissionPhoto(landmark, photoURL) {
   const regionId = landmark?.regionId || landmark?.region;
+  // The photo check is a Claude call: with Mapr AI off nothing is sent.
+  if (!aiAllowed()) {
+    const err = new Error(AI_OFF_MESSAGE);
+    err.userMessage = "Photo missions use Mapr AI to check the photo. Turn on Mapr AI in Settings to try this one.";
+    err.code = 'ai-consent-required';
+    throw err;
+  }
   let r;
   let data = null;
   try {
-    r = await fetch(`${API_BASE}/api/mission-answer`, {
+    r = await aiFetch(`${API_BASE}/api/mission-answer`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
       body: JSON.stringify({ regionId, landmarkId: landmark.id, photoURL, dayId: dayKey(new Date()) }),
-    });
+    }, { ai: true });
     data = await r.json().catch(() => null);
   } catch {
     r = null;

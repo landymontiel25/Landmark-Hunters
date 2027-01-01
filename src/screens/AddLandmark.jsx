@@ -19,7 +19,8 @@ import { findPossibleDuplicate } from '../lib/duplicateLandmarkCheck';
 import { fileToSmallDataUrl, pickPhoto } from '../lib/imageUtils';
 import LocationAutocomplete from '../components/LocationAutocomplete';
 import ErrorNotice from '../components/ErrorNotice';
-import { friendlyError, fetchJson, isOffline } from '../lib/friendlyError';
+import { friendlyError, isOffline } from '../lib/friendlyError';
+import { aiFetchJson } from '../lib/aiConsent';
 import { clearPersisted } from '../lib/usePersistentState';
 import { reverseGeocodePlace } from '../lib/placeLookup';
 import { API_BASE } from '../lib/apiBase';
@@ -277,7 +278,7 @@ export default function AddLandmark() {
       // Capped like the Name box: a long address as the fallback name would
       // exceed the 120-char rule in firestore.rules (permission-denied).
       const finalName = (name.trim() || addressText.trim() || 'New Landmark').slice(0, 80);
-      const verified = await fetchJson(`${API_BASE}/api/verify-landmark`, {
+      const verified = await aiFetchJson(`${API_BASE}/api/verify-landmark`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(await appCheckHeaders()), Authorization: `Bearer ${idToken}` },
         // Never leave "Verifying…" spinning forever on a stalled request.
