@@ -17,10 +17,11 @@ import { PARK_CITY_CATEGORY_QUIZ_ID } from './trivia';
 // Included (Park City places, counted 2026-12-26): Art & Culture 19,
 // Sports 34, Food 65, Parks & Nature 5, Attractions 7. Left out, with 0
 // Park City places each: Nightlife, Stadiums, Formula 1 Circuits, Airports,
-// 10/10 Benches, Shopping, Tech & Startups, Campus Life. Drinks (Nightlife,
-// local-life) has 7 hand-written places since 2026-12-31 (bars that are also
-// restaurants, data/secondCategories.js) but no sourced questions, so it
-// stays out: the list below is fixed, not picked by count.
+// 10/10 Benches, Shopping, Tech & Startups, Campus Life. Nightlife
+// (local-life, its chip once read Drinks) has 7 hand-written places since
+// 2026-12-31 (bars that are also restaurants, data/secondCategories.js) but
+// no sourced questions, so it stays out: the list below is fixed, not picked
+// by count.
 //
 // Slot order is the order below, and it is also the question file's order:
 // Quiz 1 is questions 1-10, and so on. photoLandmarkId is a representative

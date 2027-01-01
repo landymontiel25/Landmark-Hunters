@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useDragReorder } from '../lib/useDragReorder';
 import { Spring, SPRING, edgeResist, project } from '../screens/newUISpring';
-import { legColor } from '../lib/tripLegs';
 import { DragHandle } from './EditListControls';
 import { orderedStops } from '../lib/orderedStops';
 
@@ -26,7 +25,35 @@ import { orderedStops } from '../lib/orderedStops';
 //     its entry 1, a fixed row 1 (owner, 2026-12-15): no grip, never in ids,
 //     so it can't be dragged, dropped or saved, and the stops count on from
 //     2. Without it the rows count from 1.
-export default function TripRouteEditPanel({ name, stops, ids, numbered = null, onReorder, onSelectAll, onSave, onCancel }) {
+//   organize / onOrganize: the two ways to organize the route (owner,
+//     2027-01-01), 'optimized' (Optimized route: the route optimizer from
+//     where you are) or 'custom' (Custom order: the order you drag).
+//     Dragging a row is Custom order (the Map sets it in onReorder).
+//   onGoTo(id): a stop's name was tapped. The panel folds so the map shows
+//     and the Map flies to that pin and opens its callout (name, View
+//     landmark). The name and the grip are separate targets, so a tap on the
+//     name never starts a drag and a drag on the grip never goes to it.
+//   startFolded: open folded (back from a landmark opened from here, its
+//     pin and callout showing).
+const ROUTE_ORGANIZE = [
+  { id: 'optimized', label: 'Optimized route' },
+  { id: 'custom', label: 'Custom order' },
+];
+
+export default function TripRouteEditPanel({
+  name,
+  stops,
+  ids,
+  numbered = null,
+  onReorder,
+  onSelectAll,
+  onSave,
+  onCancel,
+  organize = 'custom',
+  onOrganize = null,
+  onGoTo = null,
+  startFolded = false,
+}) {
   const byId = Object.fromEntries(stops.map((s) => [s.id, s]));
   const { order, registerNode, startDrag, keyReorder, draggingId, dragY, shifts } = useDragReorder(ids, onReorder);
   const shown = order.filter((id) => byId[id]);
@@ -38,7 +65,7 @@ export default function TripRouteEditPanel({ name, stops, ids, numbered = null, 
 
   // open: what the panel is (or is heading to). The body's height is
   // driven by a spring while it moves and is 'auto' once it's open.
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(!startFolded);
   const bodyRef = useRef(null);
   const spring = useRef(null);
   const drag = useRef(null);
@@ -47,6 +74,11 @@ export default function TripRouteEditPanel({ name, stops, ids, numbered = null, 
     return spring.current;
   };
   useEffect(() => () => spring.current?.stop(), []);
+  // Opening folded: the body starts at no height, as a fold leaves it.
+  useLayoutEffect(() => {
+    if (startFolded && bodyRef.current) bodyRef.current.style.height = '0px';
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const fullHeight = () => bodyRef.current?.scrollHeight || 0;
   const nowHeight = () => bodyRef.current?.getBoundingClientRect().height || 0;
 
@@ -67,6 +99,10 @@ export default function TripRouteEditPanel({ name, stops, ids, numbered = null, 
   const toggle = () => {
     if (drag.current?.moved) return;
     settle(!open);
+  };
+  const goTo = (id) => {
+    if (open) settle(false);
+    onGoTo?.(id);
   };
 
   // Grab the grabber (or the folded bar) and drag: down folds, up opens.
@@ -148,8 +184,28 @@ export default function TripRouteEditPanel({ name, stops, ids, numbered = null, 
             </button>
           )}
         </div>
-        <div className="trip-route-edit-body" ref={bodyRef} inert={!open} aria-hidden={open ? undefined : true}>
-          <p className="screen-subtitle trip-route-edit-hint">Tap a pin to drop it. Drag ☰ to reorder.</p>
+        <div
+          className="trip-route-edit-body"
+          ref={bodyRef}
+          inert={!open}
+          aria-hidden={open ? undefined : true}
+        >
+          {onOrganize && (
+            <div className="tabs nl-seg trip-route-organize" role="group" aria-label="Organize the route">
+              {ROUTE_ORGANIZE.map((o) => (
+                <button
+                  key={o.id}
+                  type="button"
+                  className={`tab-btn ${organize === o.id ? 'active' : ''}`}
+                  aria-pressed={organize === o.id}
+                  onClick={() => onOrganize(o.id)}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="screen-subtitle trip-route-edit-hint">Tap a pin to drop it. Tap a name to see it. Drag ☰ to reorder.</p>
           <div className="trip-route-edit-actions">
             <span className="trip-route-edit-count">{count}</span>
             <button type="button" className="btn btn-ghost btn-sm" onClick={onSelectAll} disabled={allIn}>
@@ -161,7 +217,7 @@ export default function TripRouteEditPanel({ name, stops, ids, numbered = null, 
               {startEntry && (
                 <li className="trip-route-edit-start">
                   <span>
-                    <strong style={{ color: legColor(startEntry.n) }}>{startEntry.n}.</strong> {startEntry.name}
+                    <strong>{startEntry.n}.</strong> {startEntry.name}
                   </span>
                 </li>
               )}
@@ -177,9 +233,15 @@ export default function TripRouteEditPanel({ name, stops, ids, numbered = null, 
                     zIndex: draggingId === id ? 20 : 1,
                   }}
                 >
-                  <span>
-                    <strong style={{ color: legColor(numberOf.get(id)) }}>{numberOf.get(id)}.</strong> {byId[id].name}
-                  </span>
+                  {onGoTo ? (
+                    <button type="button" className="trip-route-edit-go" aria-label={`Go to ${byId[id].name}`} onClick={() => goTo(id)}>
+                      <strong>{numberOf.get(id)}.</strong> {byId[id].name}
+                    </button>
+                  ) : (
+                    <span>
+                      <strong>{numberOf.get(id)}.</strong> {byId[id].name}
+                    </span>
+                  )}
                   <DragHandle className="drag-handle-end" name={byId[id].name} onPointerDown={startDrag(id)} onKeyDown={keyReorder(id)} />
                 </li>
               ))}

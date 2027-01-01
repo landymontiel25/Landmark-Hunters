@@ -8,6 +8,7 @@ import { prefersReducedMotion } from '../../lib/fluidSpring';
 import { START_ZOOM, STOP_ZOOM, autoFitAllowed, shouldFocusStop, shouldZoomToStart } from './planMapView';
 import FullScreenMap, { FullScreenView } from '../FullScreenMap';
 import { flyMap } from '../../lib/mapMotion';
+import { stopPinState } from '../../lib/tripLegs';
 import 'leaflet/dist/leaflet.css';
 
 // The plan's map: numbered pins in visit order and the line between them.
@@ -34,16 +35,17 @@ const ROUTE_BLUE = '#2b7fff';
 // One icon per number and offset, made once: a new icon object makes
 // Leaflet draw the pin again, and the plan re-renders on every GPS fix
 // (owner, 2026-12-16: pins and line were redrawn 22 times in 10 s).
+// done: checked in there (green), else blue (tripLegs.js stopPinState).
 const ICONS = new Map();
-function numberedIcon(n, fan = null) {
+function numberedIcon(n, fan = null, done = false) {
   const [dx, dy] = fan || [0, 0];
-  const key = `${n}:${dx},${dy}`;
+  const key = `${n}:${dx},${dy}:${done ? 1 : 0}`;
   if (!ICONS.has(key)) {
     ICONS.set(
       key,
       L.divIcon({
         className: '',
-        html: `<div class="route-map-num">${n}</div>`,
+        html: `<div class="route-map-num ${stopPinState(done)}">${n}</div>`,
         iconSize: [30, 30],
         iconAnchor: [15 - dx, 15 - dy],
       })
@@ -140,8 +142,9 @@ function FocusStop({ focus, view }) {
 // focusStop: the stop tapped in the list, { lat, lng, seq } (FocusStop).
 // The map has a full-screen button (FullScreenMap.jsx). cooperative (Your
 // First Trip): on a phone it moves with two fingers while it sits in the
-// page, so one finger scrolls past it to the stops.
-export default function PlanMap({ stops = [], start = null, focusStart = null, focusStop = null, cooperative = false }) {
+// page, so one finger scrolls past it to the stops. claimedMap: the places
+// you've checked in ({ [id]: true }), whose pins are green.
+export default function PlanMap({ stops = [], start = null, focusStart = null, focusStop = null, cooperative = false, claimedMap = null }) {
   const view = useRef(null);
   if (!view.current) view.current = { userMoved: false, startZoomed: null, moving: false };
   const { entries } = orderedStops(start, stops);
@@ -172,7 +175,7 @@ export default function PlanMap({ stops = [], start = null, focusStart = null, f
         )}
         {pins.map((s, i) => (
           // Earlier stops sit on top, so pin 1 is never hidden under pin 2.
-          <Marker key={s.id} position={points[i]} icon={numberedIcon(s.n, fan[i])} title={`${s.n}. ${s.name}`} zIndexOffset={(pins.length - i) * 100} />
+          <Marker key={s.id} position={points[i]} icon={numberedIcon(s.n, fan[i], s.id !== 'start' && !!claimedMap?.[s.id])} title={`${s.n}. ${s.name}`} zIndexOffset={(pins.length - i) * 100} />
         ))}
       </MapContainer>
     </FullScreenMap>

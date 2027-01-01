@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-// The itinerary's sort (owner, 2026-12-24): exactly Nearest to me, By
-// reviews, My order, in that order; Nearest to me is the default and a
-// remembered 'optimized' pick reads as it.
+// The itinerary's order (owner, 2027-01-01): exactly Optimized route and
+// Custom order, in that order; Optimized route is the default, and every
+// remembered pick from before but My order reads as it.
 import { describe, it, expect, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
@@ -17,33 +17,34 @@ afterEach(() => {
 });
 
 describe('ItinerarySort', () => {
-  it('offers exactly the three sorts, in order', () => {
-    expect(ITINERARY_SORTS.map((s) => s.label)).toEqual(['Nearest to me', 'By reviews', 'My order']);
-    expect(ITINERARY_SORTS.map((s) => s.id)).toEqual(['nearest', 'reviews', 'custom']);
+  it('offers exactly the two orders, in order', () => {
+    expect(ITINERARY_SORTS.map((s) => s.label)).toEqual(['Optimized route', 'Custom order']);
+    expect(ITINERARY_SORTS.map((s) => s.id)).toEqual(['optimized', 'custom']);
     container = document.createElement('div');
     document.body.appendChild(container);
     act(() => (root = createRoot(container)).render(<ItinerarySort value={normalizeItinerarySort(null)} onChange={() => {}} />));
     const buttons = [...container.querySelectorAll('button')];
-    expect(buttons.map((b) => b.textContent)).toEqual(['Nearest to me', 'By reviews', 'My order']);
-    expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false']);
+    expect(buttons.map((b) => b.textContent)).toEqual(['Optimized route', 'Custom order']);
+    expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
   });
 
-  it('Nearest to me is the default', () => {
-    expect(DEFAULT_ITINERARY_SORT).toBe('nearest');
-    expect(normalizeItinerarySort(null)).toBe('nearest');
-    expect(normalizeItinerarySort(undefined)).toBe('nearest');
+  it('Optimized route is the default', () => {
+    expect(DEFAULT_ITINERARY_SORT).toBe('optimized');
+    expect(normalizeItinerarySort(null)).toBe('optimized');
+    expect(normalizeItinerarySort(undefined)).toBe('optimized');
   });
 
-  it("a remembered 'optimized' (or 'route', or anything unknown) reads as Nearest to me", () => {
-    expect(normalizeItinerarySort('optimized')).toBe('nearest');
-    expect(normalizeItinerarySort('route')).toBe('nearest');
-    expect(normalizeItinerarySort('bogus')).toBe('nearest');
-    expect(normalizeItinerarySort('reviews')).toBe('reviews');
+  it("old picks: 'nearest', 'reviews', 'route' and unknown read as Optimized route; 'custom' stays", () => {
+    expect(normalizeItinerarySort('nearest')).toBe('optimized');
+    expect(normalizeItinerarySort('reviews')).toBe('optimized');
+    expect(normalizeItinerarySort('route')).toBe('optimized');
+    expect(normalizeItinerarySort('bogus')).toBe('optimized');
     expect(normalizeItinerarySort('custom')).toBe('custom');
-    expect(itinerarySortLabel('optimized')).toBe('Nearest to me');
+    expect(itinerarySortLabel('nearest')).toBe('Optimized route');
+    expect(itinerarySortLabel('custom')).toBe('Custom order');
   });
 
-  it('has no route-planning choice any more', () => {
-    expect(JSON.stringify(ITINERARY_SORTS)).not.toMatch(/optimized/i);
+  it('has no reviews choice any more', () => {
+    expect(JSON.stringify(ITINERARY_SORTS)).not.toMatch(/review/i);
   });
 });

@@ -20,6 +20,7 @@ import { SILICONVALLEY_LANDMARKS } from './landmarks.siliconvalley.js';
 import { SWITZERLAND_LANDMARKS } from './landmarks.switzerland.js';
 import { PARIS_LANDMARKS } from './landmarks.paris.js';
 import { applySpecialPlace } from './specialPlaces.js';
+import { withSecondCategory } from './secondCategories.js';
 import { AIRPORT_LANDMARKS } from './landmarks.airports.js';
 
 // Major airports live in landmarks.airports.js (one entry per airport, in
@@ -339,6 +340,9 @@ export function registerPlaces(places) {
     if (!region || !p.id || packIndex.has(key) || idsOf(region).has(p.id)) continue;
     idsOf(region).add(p.id);
     normalizeLandmark(p);
+    // A restaurant that is also a bar (secondCategories.js) shows under
+    // Nightlife too.
+    if (Array.isArray(p.categories)) p.categories = withSecondCategory(region.id, p).categories;
     applySpecialPlace(p);
     region.landmarks.push(p);
     const entry = { ...p, regionId: region.id };
@@ -368,9 +372,12 @@ export const INTERESTS = [
   // Museums); the id stayed history-culture.
   { id: 'history-culture', label: 'Art & Culture', icon: '\u{1F3DB}\u{FE0F}', added: 1 },
   // Food is restaurants, cafés, bakeries, gelato, food markets. Nightlife
-  // (id local-life) is bars, clubs, live-music venues, neighborhoods,
-  // squares, shopping streets, and since it absorbed Entertainment: shows,
-  // zoos, aquariums, cruises, amusement parks.
+  // (id local-life; its chip reads Nightlife too, categoryLabels.js) is
+  // bars, pubs, beer gardens, clubs, live-music venues and going-out
+  // neighborhoods. Shows, zoos, aquariums and amusement parks that came with
+  // Entertainment are sorted out on load (nightlifeSort.js); shops and
+  // markets too (normalizeLandmark above). A restaurant that is also a bar
+  // keeps Food first and adds Nightlife (secondCategories.js).
   { id: 'food', label: 'Food', icon: '\u{1F37D}\u{FE0F}', added: 8 },
   { id: 'local-life', label: 'Nightlife', icon: '\u{1F378}', added: 9 },
   { id: 'parks-nature', label: 'Parks & Nature', icon: '\u{1F333}', added: 4 },

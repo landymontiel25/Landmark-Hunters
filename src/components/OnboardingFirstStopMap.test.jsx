@@ -26,8 +26,12 @@ vi.mock('react-leaflet', () => {
     getZoom: () => 14,
     getSize: () => ({ x: 390, y: 240 }),
   };
-  function Marker({ title, icon, position }) {
+  function Marker({ title, icon, position, pane }) {
     const last = useRef(null);
+    useEffect(() => {
+      seen.html = { ...(seen.html || {}), [title]: icon?.options?.html };
+      seen.panes = { ...(seen.panes || {}), [title]: pane || 'markerPane' };
+    });
     useEffect(() => {
       seen.made[title] = (seen.made[title] || 0) + 1;
     }, [title]);
@@ -50,6 +54,11 @@ vi.mock('react-leaflet', () => {
     MapContainer: ({ children }) => <div>{children}</div>,
     TileLayer: () => null,
     Marker,
+    Pane: ({ name, style, children }) => (
+      <div className="stub-pane" data-name={name} data-z={style?.zIndex}>
+        {children}
+      </div>
+    ),
     Polyline,
     useMap: () => map,
   };
@@ -138,5 +147,26 @@ describe('OnboardingFirstStopMap', () => {
     act(() => root.unmount());
     page.remove();
   });
-});
 
+  // Owner, 2027-01-01: the check-in step's numbers are blue until you've
+  // checked in there, green after, like every itinerary pin.
+  it('numbered pins are blue to do and green once checked in', () => {
+    const el = document.createElement('div');
+    const root = createRoot(el);
+    act(() => root.render(<OnboardingFirstStopMap steady stops={STOPS} origin={null} path={null} claimedMap={{ mcpolin: true }} />));
+    expect(seen.html['1. Egyptian Theatre']).toContain('stop-num-todo');
+    expect(seen.html['2. McPolin Farm']).toContain('stop-num-done');
+    act(() => root.unmount());
+  });
+
+  it('your dot is in the top pane, above the numbered pins', async () => {
+    const { USER_DOT_PANE, USER_DOT_PANE_Z } = await import('../lib/userDot');
+    const el = document.createElement('div');
+    const root = createRoot(el);
+    act(() => root.render(<OnboardingFirstStopMap steady stops={STOPS} origin={drift[0]} path={null} />));
+    expect(seen.panes['You are here']).toBe(USER_DOT_PANE);
+    expect(seen.panes['1. Egyptian Theatre']).toBe('markerPane');
+    expect(Number(el.querySelector(`.stub-pane[data-name="${USER_DOT_PANE}"]`).dataset.z)).toBe(USER_DOT_PANE_Z);
+    act(() => root.unmount());
+  });
+});

@@ -153,6 +153,8 @@ describe('WhereAmI', () => {
     geo = { coords: { lat: 25.7601, lng: -80.2101, accuracy: 10 } };
     await mount();
     expect(host.querySelector('.where-am-i-checkin').textContent).toContain('Check in again');
+    // Solid done green with white words (owner, 2027-01-01).
+    expect(host.querySelector('.where-am-i-checkin').classList.contains('checkin-again')).toBe(true);
     checkin = { ...checkin, claimedMap: {} };
   });
 
@@ -171,6 +173,8 @@ describe('WhereAmI', () => {
     const rows = [...host.querySelectorAll('.where-am-i-list-row')];
     expect(rows.map((r) => r.querySelector('.where-am-i-list-name').textContent)).toEqual([lm.name, 'Budare Bistro']);
     expect(rows[1].querySelector('button').textContent).toBe('Check in again');
+    expect(rows[1].querySelector('button').classList.contains('checkin-again')).toBe(true);
+    expect(rows[0].querySelector('button').classList.contains('checkin-again')).toBe(false);
     await act(async () => rows[0].querySelector('button').click());
     expect(checkin.checkIn).toHaveBeenCalledWith(expect.objectContaining({ id: lm.id }));
     customList = defaultCustom;

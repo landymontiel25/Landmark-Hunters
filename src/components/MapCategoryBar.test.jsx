@@ -67,6 +67,16 @@ describe('Map category bar', () => {
   });
 });
 
+describe('Nightlife chip (2027-01-01: was "Drinks")', () => {
+  it('reads Nightlife on screen and for VoiceOver, and no chip says Drinks', async () => {
+    await mount();
+    const night = chip('Nightlife');
+    expect(night).toBeTruthy();
+    expect(night.querySelector('.map-cat-name').textContent).toBe('Nightlife');
+    expect(el.textContent).not.toMatch(/drinks/i);
+  });
+});
+
 describe('Map opens on Select All (owner, 2026-12-30)', () => {
   afterEach(() => localStorage.clear());
 
