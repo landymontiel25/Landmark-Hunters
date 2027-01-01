@@ -65,9 +65,15 @@ describe('PushReminderScreen', () => {
     expect(button('Enable notifications').disabled).toBe(false);
   });
 
-  it('a refusal or a failed prompt still continues, not granted', async () => {
-    const { onContinue } = await render({ requestPermission: vi.fn(async () => false) });
+  it("a refusal or a failed prompt says we can't remind them, suggests a calendar reminder, then Continue moves on", async () => {
+    const { el, onContinue } = await render({ requestPermission: vi.fn(async () => false) });
     await act(async () => button('Enable notifications').click());
+    expect(onContinue).not.toHaveBeenCalled();
+    expect(el.querySelector('.mz-body').textContent).toBe(
+      "Notifications are off, so we can't remind you. Add a calendar reminder for 2 days before your trial ends."
+    );
+    expect(el.textContent).not.toContain("We'll remind you");
+    await act(async () => button('Continue').click());
     expect(onContinue).toHaveBeenCalledWith({ granted: false });
     act(() => root.unmount());
     root = null;
@@ -75,6 +81,7 @@ describe('PushReminderScreen', () => {
 
     const failing = await render({ requestPermission: vi.fn(async () => Promise.reject(new Error('no plugin'))) });
     await act(async () => button('Enable notifications').click());
+    await act(async () => button('Continue').click());
     expect(failing.onContinue).toHaveBeenCalledWith({ granted: false });
   });
 

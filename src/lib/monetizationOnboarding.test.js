@@ -92,13 +92,27 @@ describe('Mapr Pro onboarding, shown once', () => {
     expect(await m.monetizationOnboardingOffer('u1')).toEqual({ show: true, withTrial: false, products: used });
   });
 
-  it("products that don't load still show all three screens", async () => {
+  it("products that don't load: only the plans (which say subscriptions aren't available), no trial screens", async () => {
     const failed = { ok: false, products: {}, error: 'x' };
     loadProducts.mockResolvedValueOnce(failed);
     // Not handed on: the paywall loads again.
-    expect(await m.monetizationOnboardingOffer('u1')).toEqual({ show: true, withTrial: true, products: null });
+    expect(await m.monetizationOnboardingOffer('u1')).toEqual({ show: true, withTrial: false, products: null });
     loadProducts.mockRejectedValueOnce(new Error('x'));
-    expect(await m.monetizationOnboardingOffer('u1')).toEqual({ show: true, withTrial: true, products: null });
+    expect(await m.monetizationOnboardingOffer('u1')).toEqual({ show: true, withTrial: false, products: null });
+  });
+
+  it('the trial screens only when the store confirms the trial (true), never on an unknown answer', async () => {
+    loadProducts.mockResolvedValueOnce({ ok: true, products: { [ANNUAL]: {} } });
+    expect(await m.monetizationOnboardingOffer('u1')).toMatchObject({ show: true, withTrial: false });
+    loadProducts.mockResolvedValueOnce({ ok: true, products: {} });
+    expect(await m.monetizationOnboardingOffer('u1')).toMatchObject({ show: true, withTrial: false });
+  });
+
+  it('the paywall switched off (PAYWALL_ON false): never shown, nothing asked', async () => {
+    expect(await m.shouldShowMonetizationOnboarding('u1', { paywallOn: false })).toBe(false);
+    expect(await m.monetizationOnboardingOffer('u1', { paywallOn: false })).toEqual({ show: false, withTrial: false, products: null });
+    expect(userHasPro).not.toHaveBeenCalled();
+    expect(loadProducts).not.toHaveBeenCalled();
   });
 
   it('no offer (and no product load) when it should not show', async () => {

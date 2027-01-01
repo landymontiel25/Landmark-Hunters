@@ -70,3 +70,12 @@ export const CITY_TRIVIA_ON = true;
 // screens and endpoints all stay. Mapr's side: api/_lib/appHelp.js
 // QUIZZES_ON.
 export const QUIZZES_ON = false;
+
+// Mapr Pro's paywall (2026-12-31). On (as before): the Mapr Pro screens after
+// onboarding, the Settings "Mapr Pro" group, the Mapr tab's Mapr Pro row and
+// the trial screens. Off: none of them show and nothing in the app promises
+// Pro; the app works fully free. The offline check-in daily limit
+// (presence.js OFFLINE_FREE_PER_DAY) is enforced by the server either way,
+// so off just stops mentioning Pro next to it. The store code stays. Mapr's
+// side: api/_lib/appHelp.js PAYWALL_ON.
+export const PAYWALL_ON = true;

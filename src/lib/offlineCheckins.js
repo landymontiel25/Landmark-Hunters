@@ -7,6 +7,9 @@ import { uploadCheckinPhotoFile, addCheckinPhotoURL } from './leaderboard';
 import { OFFLINE_FREE_PER_DAY, presenceLabel, offlineCheckinDecision } from './presence';
 import { CHECKIN_RADIUS_ON } from './maprConstants.js';
 import { PHOTO_IN_PROGRESS_MESSAGE } from './photoCheckMessages';
+import { PAYWALL_ON } from './featureFlags';
+import { hasProFeature } from './proFeatures';
+import { ENDED_STATES, normalizeEntitlement } from './entitlement';
 
 // Check-ins made with no internet (owner, 2026-11-24). GPS works offline, so
 // the phone keeps the fix, the moment, the photo and the rating in its
@@ -41,7 +44,10 @@ export function offlineSavedMessage(landmark, fix, nowMs = Date.now(), { radiusO
   if (d.reason === 'too-far') return `${lead} You were too far from the place when you checked in, so it'll be saved but won't earn points.`;
   return OFFLINE_SAVED_MESSAGE;
 }
-export const OFFLINE_LIMIT_MESSAGE = `You've used today's ${OFFLINE_FREE_PER_DAY} offline check-ins. Pro has no limit. Check in here again when you're back online.`;
+// With the paywall off (featureFlags PAYWALL_ON) nothing mentions Pro.
+export const offlineLimitMessage = (paywallOn = PAYWALL_ON) =>
+  `You've used today's ${OFFLINE_FREE_PER_DAY} offline check-ins.${paywallOn ? ' Pro has no limit.' : ''} Check in here again when you're back online.`;
+export const OFFLINE_LIMIT_MESSAGE = offlineLimitMessage();
 export const OFFLINE_CHECKIN_SYNCED_EVENT = 'lh:offline-checkin-synced';
 export const OFFLINE_NEEDS_GPS_MESSAGE = "I couldn't get your GPS position, so this check-in can't be saved offline. Try again in the open.";
 
@@ -66,18 +72,52 @@ const writeJson = (k, v) => {
   }
 };
 
-// Pro, as last seen online (entitlements/{uid}, server-written). Offline the
-// phone goes by that; the server decides for real on sync.
+// The server's entitlement (entitlements/{uid}, server-written; the same
+// shape /api/store-verify answers with, entitlement.js), as last seen
+// online: lh.entitlement.{uid}. It's only a hint for offline; the server
+// decides for real on sync. Applying it also sets the server Pro flag
+// (lh.pro.{uid}), replaces this phone's Trip Passes with the server's (so a
+// reinstall gets them back), and clears the App Store flag when the server
+// says the subscription ended or was refunded.
+const ENTITLEMENT_KEY = (uid) => `lh.entitlement.${uid}`;
+export const serverEntitlementCached = (uid) => (uid ? normalizeEntitlement(readJson(ENTITLEMENT_KEY(uid), null)) : null);
+export function setServerEntitlementCached(uid, raw) {
+  const ent = normalizeEntitlement(raw);
+  if (!uid || !ent) return null;
+  writeJson(ENTITLEMENT_KEY(uid), ent);
+  writeJson(PRO_KEY(uid), ent.pro);
+  // A pass bought here that the server hasn't verified yet (pending: true,
+  // purchases.js retries it) stays until the server has it.
+  const fromServer = ent.tripPasses.map((p) => ({ id: p.tripId, until: Number(p.expiresAt) || 0 }));
+  const waiting = tripPassesCached(uid).filter((p) => p.pending === true && !fromServer.some((x) => x.id === p.id));
+  writeJson(TRIP_PASS_KEY(uid), [...fromServer, ...waiting]);
+  if (ENDED_STATES.includes(ent.state)) setStoreProCached(uid, false);
+  return ent;
+}
+const serverSaysEnded = (uid) => ENDED_STATES.includes(serverEntitlementCached(uid)?.state);
+
+// Reads entitlements/{uid} and applies it: { ok: true, entitlement } (a
+// missing doc is state 'none' and changes nothing on the phone), or
+// { ok: false, entitlement: <the cached copy> } when it can't be read.
+export async function refreshServerEntitlement(uid, { getDocFn = getDoc } = {}) {
+  if (!db || !uid) return { ok: false, entitlement: serverEntitlementCached(uid) };
+  try {
+    const snap = await getDocFn(doc(db, 'entitlements', uid));
+    if (!snap.exists()) {
+      writeJson(PRO_KEY(uid), false);
+      return { ok: true, entitlement: normalizeEntitlement({}) };
+    }
+    return { ok: true, entitlement: setServerEntitlementCached(uid, snap.data() || {}) };
+  } catch {
+    return { ok: false, entitlement: serverEntitlementCached(uid) };
+  }
+}
+
+// Pro, as last seen online. Offline the phone goes by that.
 export async function refreshPro(uid) {
   if (!db || !uid) return false;
-  try {
-    const snap = await getDoc(doc(db, 'entitlements', uid));
-    const pro = snap.exists() && snap.data()?.pro === true;
-    writeJson(PRO_KEY(uid), pro);
-    return pro;
-  } catch {
-    return readJson(PRO_KEY(uid), false);
-  }
+  const r = await refreshServerEntitlement(uid);
+  return r.ok ? r.entitlement?.pro === true : readJson(PRO_KEY(uid), false);
 }
 // Pro bought in the App Store (purchases.js), kept apart from the server's
 // answer so refreshPro can't wipe it and a lapsed subscription can't wipe a
@@ -106,14 +146,18 @@ export function tripPassesCached(uid) {
   const list = readJson(TRIP_PASS_KEY(uid), []);
   return Array.isArray(list) ? list.filter((p) => p && typeof p.id === 'string') : [];
 }
-export function setTripPassCached(uid, tripId, untilMs) {
+// pending: bought here but not verified by the server yet.
+export function setTripPassCached(uid, tripId, untilMs, { pending = false } = {}) {
   if (!uid || !tripId) return;
   const rest = tripPassesCached(uid).filter((p) => p.id !== tripId);
-  writeJson(TRIP_PASS_KEY(uid), [...rest, { id: tripId, until: Number(untilMs) || 0 }]);
+  writeJson(TRIP_PASS_KEY(uid), [...rest, { id: tripId, until: Number(untilMs) || 0, ...(pending ? { pending: true } : {}) }]);
 }
 export const hasActiveTripPass = (uid, nowMs = Date.now()) => !!uid && tripPassesCached(uid).some((p) => p.until > nowMs);
 
-export const isProCached = (uid, nowMs = Date.now()) => isServerProCached(uid) || isStoreProCached(uid) || hasActiveTripPass(uid, nowMs);
+// The App Store flag is only a hint: it never counts once the server says
+// the subscription ended or was refunded.
+export const isProCached = (uid, nowMs = Date.now()) =>
+  isServerProCached(uid) || (isStoreProCached(uid) && !serverSaysEnded(uid)) || hasActiveTripPass(uid, nowMs);
 
 // Offline check-ins made today on this phone, waiting or already synced.
 export function offlineCheckinsToday(uid, nowMs = Date.now()) {
@@ -123,7 +167,9 @@ export function offlineCheckinsToday(uid, nowMs = Date.now()) {
 function countOne(uid, nowMs) {
   writeJson(COUNT_KEY(uid), { day: dayOf(nowMs), count: offlineCheckinsToday(uid, nowMs) + 1 });
 }
-export const canCheckInOffline = (uid, nowMs = Date.now()) => isProCached(uid, nowMs) || offlineCheckinsToday(uid, nowMs) < OFFLINE_FREE_PER_DAY;
+// The one Pro gate (proFeatures.js): more than OFFLINE_FREE_PER_DAY a day.
+export const canCheckInOffline = (uid, nowMs = Date.now()) =>
+  hasProFeature('unlimitedOfflineCheckins', isProCached(uid, nowMs)) || offlineCheckinsToday(uid, nowMs) < OFFLINE_FREE_PER_DAY;
 
 /**
  * Saves a check-in on the phone. fix: { lat, lng, accuracy, timestamp }.

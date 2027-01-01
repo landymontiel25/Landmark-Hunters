@@ -7,6 +7,7 @@ import { buildTrip, recommendedLandmarks } from '../lib/planBuilder';
 import OfficialOnboardingFlow from './OfficialOnboardingFlow';
 import LabCoachPreview from './LabCoachPreview';
 import { OO_STEPS, PLAN_OO_IDS, cityById, flowSteps } from './officialOnboardingSteps';
+import { PAYWALL_ON } from '../lib/featureFlags';
 
 // Test tab "Official Onboarding" (owner, 2026-11-11; planner-first since
 // 2026-12-06): the real onboarding's flow (OfficialOnboardingFlow.jsx) in
@@ -21,7 +22,8 @@ import { OO_STEPS, PLAN_OO_IDS, cityById, flowSteps } from './officialOnboarding
 // they can be previewed: nothing is bought, restored or asked for, and
 // "Not now" or the X is the X (on to the coach preview).
 
-const STEP_IDS = flowSteps({ withSignup: true, withProOffer: true, withProPush: true });
+// Mapr Pro's screens only while the paywall is on (featureFlags PAYWALL_ON).
+const STEP_IDS = flowSteps({ withSignup: true, withProOffer: PAYWALL_ON, withProPush: true });
 // Past the steps: the end card, then the coach preview.
 const END_IDS = ['done', 'coach'];
 const labelOf = (id) => (id === 'done' ? 'Done' : id === 'coach' ? 'Coach preview' : OO_STEPS.find((s) => s.id === id)?.label || id);

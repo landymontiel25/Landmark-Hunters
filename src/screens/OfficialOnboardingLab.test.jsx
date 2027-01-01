@@ -1154,8 +1154,13 @@ describe('Official Onboarding: the coach preview after Done (Test tab)', () => {
 // you hear", so they can be previewed. Nothing is bought, restored, asked
 // for or saved.
 describe('Official Onboarding: Mapr Pro screens (Test tab)', () => {
+  // The lab reads the store's prices (never typed in) and buys nothing.
+  const sub = (displayPrice, unit) => ({ displayPrice, type: 'autoRenewable', trialEligible: true, price: null, currencyCode: null, period: { unit, value: 1 }, trialPeriod: { unit: 'week', value: 1 } });
   const store = {
-    loadProducts: vi.fn(async () => ({ ok: true, products: {} })),
+    loadProducts: vi.fn(async () => ({
+      ok: true,
+      products: { 'com.landmarkhunters.app.pro.monthly': sub('$7.00', 'month'), 'com.landmarkhunters.app.pro.annual': sub('$42.00', 'year') },
+    })),
     purchase: vi.fn(async () => ({ status: 'purchased' })),
     restorePurchases: vi.fn(async () => ({ status: 'restored' })),
   };
@@ -1195,7 +1200,8 @@ describe('Official Onboarding: Mapr Pro screens (Test tab)', () => {
     expect(doneCard(el)).toBeTruthy();
     expect(store.purchase).not.toHaveBeenCalled();
     expect(store.restorePurchases).not.toHaveBeenCalled();
-    expect(store.loadProducts).not.toHaveBeenCalled();
+    // Reading the prices is all it asks the store.
+    expect(store.loadProducts).toHaveBeenCalledTimes(1);
     expect(firestoreWrites).not.toHaveBeenCalled();
   });
 
@@ -1349,7 +1355,8 @@ describe('Official Onboarding: Go Back (Test tab, owner 2026-12-11)', () => {
     await click(button(el, 'Start my free trial'));
     await click(button(el, 'Enable notifications'));
     expect(el.querySelector('.mz-paywall')).toBeTruthy();
-    expect(rowOf(el)).toEqual(['Go Back', 'Try free and subscribe']);
+    // Off the iPhone app the store has no prices: Subscribe, off.
+    expect(rowOf(el)).toEqual(['Go Back', 'Subscribe']);
     await click(goBack(el));
     expect(active(el)).toBe('12. Trial reminder');
     await click(button(el, 'Enable notifications'));

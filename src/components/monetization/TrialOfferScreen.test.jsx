@@ -16,12 +16,12 @@ afterEach(() => {
   container?.remove();
 });
 
-function render() {
+function render(props = {}) {
   const cb = { onContinue: vi.fn(), onClose: vi.fn() };
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
-  act(() => root.render(<TrialOfferScreen {...cb} />));
+  act(() => root.render(<TrialOfferScreen {...cb} {...props} />));
   return { el: container, ...cb };
 }
 const button = (text) => [...container.querySelectorAll('button')].find((b) => b.textContent === text);
@@ -36,16 +36,24 @@ describe('TrialOfferScreen', () => {
       li.querySelector('strong').textContent,
       li.querySelector('strong + span').textContent,
     ]);
+    // A 7 day trial: the reminder 2 days before it ends, on day 5.
     expect(steps).toEqual([
-      ['Today', 'You get full access right away.'],
-      ['Day 5', "We'll remind you before your trial ends."],
-      ['Day 7', "Your plan starts. Cancel before then and you won't pay."],
+      ['Today', 'You get unlimited offline check-ins right away.'],
+      ['Day 5', "We'll remind you 2 days before your trial ends."],
+      ['Day 7', "Your trial ends and your plan starts. Cancel before then and you won't pay."],
     ]);
-    expect(el.querySelector('.mz-body').textContent).toBe(
-      'Mapr Pro plans your whole day around you, remembers what you like, and gets better every trip.'
-    );
+    // What Pro adds: proFeatures.js, nothing more.
+    expect([...el.querySelectorAll('.mz-feature')].map((f) => f.textContent)).toEqual(['Unlimited offline check-insFree accounts get 5 a day.']);
+    expect(el.textContent).not.toMatch(/plans your whole day|remembers what you like|full access/);
     expect(button('Start my free trial').className).toBe('oof-primary');
     expect(button('Not now').className).toBe('oof-secondary');
+  });
+
+  it("notifications turned down: no reminder promise, a calendar reminder instead", () => {
+    const { el } = render({ pushDenied: true });
+    const day5 = [...el.querySelectorAll('.mz-tl-item')][1].querySelector('strong + span').textContent;
+    expect(day5).toBe("Notifications are off, so we can't remind you. Add a calendar reminder for 2 days before your trial ends.");
+    expect(el.textContent).not.toContain("We'll remind you");
   });
 
   it('draws no dash and none of the old names', () => {

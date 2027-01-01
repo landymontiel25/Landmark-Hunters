@@ -39,6 +39,7 @@ import { useHapticsSetting } from '../lib/haptics';
 import { exportMyData } from '../lib/exportData';
 import { cooldownRemaining } from '../lib/resendCooldown';
 import { useResendCooldown } from '../lib/useResendCooldown';
+import ProSettings from '../components/monetization/ProSettings';
 import './Settings.css';
 
 const PROVIDER_NAMES = { password: 'Email and password', 'google.com': 'Google', 'apple.com': 'Apple' };
@@ -617,6 +618,10 @@ export default function Settings() {
 
         </SettingsSection>
       )}
+
+      {/* Mapr Pro (2026-12-31): status, Subscribe, Manage, Restore. Off
+          with the paywall (featureFlags PAYWALL_ON) and for guests. */}
+      {signedIn && <ProSettings uid={user.uid} isGuest={isGuest} />}
 
       {signedIn && (
         <SettingsSection id="privacy" title="Privacy">

@@ -87,6 +87,8 @@ import './OfficialOnboardingFlow.css';
 //   onProPushResult(granted)  the reminder ask's answer, before moving on.
 //   proProducts     the store's products as the host loaded them
 //                   (purchases loadProducts), for the plans' trial words.
+//   proPushDenied   notifications were turned down before: the trial
+//                   screen says we can't remind them (2026-12-31).
 //   phoneNeeded     real flow only: the account sign-up just made (or a
 //                   restart found linked) has no verified number yet
 //                   (lib/needsPhoneVerify.js). From the sign-up step on,
@@ -571,6 +573,7 @@ function FlowStep({
   onProOfferShown,
   onProPushResult,
   proProducts = null,
+  proPushDenied = false,
   phoneNeeded = false,
   onPhoneVerified,
   username = null,
@@ -939,7 +942,7 @@ function FlowStep({
     );
   }
 
-  if (step === 'proTrial') return <TrialOfferScreen onContinue={() => next('Free trial: continue')} onClose={onQuit} onGoBack={back} />;
+  if (step === 'proTrial') return <TrialOfferScreen pushDenied={proPushDenied} onContinue={() => next('Free trial: continue')} onClose={onQuit} onGoBack={back} />;
 
   if (step === 'proPush') {
     return (

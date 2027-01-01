@@ -138,17 +138,73 @@ describe('Settings layout', () => {
     expect(document.body.textContent).not.toContain("Couldn't turn on notifications");
   });
 
-  it('groups the page as Account, Privacy, Notifications, Game and travel, Your taste, Help and about', async () => {
+  it('groups the page as Account, Mapr Pro, Privacy, Notifications, Game and travel, Your taste, Help and about', async () => {
     await renderSettings();
-    expect(sections().map((s) => s.dataset.section)).toEqual(['account', 'privacy', 'notifications', 'game', 'taste', 'help']);
+    expect(sections().map((s) => s.dataset.section)).toEqual(['account', 'pro', 'privacy', 'notifications', 'game', 'taste', 'help']);
     expect(sections().map((s) => s.querySelector('.st-heading').textContent)).toEqual([
       'Account',
+      'Mapr Pro',
       'Privacy',
       'Notifications',
       'Game and travel',
       'Your taste',
       'Help and about',
     ]);
+  });
+
+  // Mapr Pro (2026-12-31): status, Subscribe, Manage, Restore; the same
+  // paywall as onboarding.
+  it('Mapr Pro in the iPhone app: the status, Subscribe, Manage subscription and Restore purchases; Subscribe opens the paywall', async () => {
+    await renderSettings({ native: true });
+    const pro = section('pro');
+    expect(rowTitles(pro)).toEqual(['Status', 'Subscribe', 'Manage subscription', 'Restore purchases']);
+    expect(rowByTitle('Status').querySelector('.st-value').textContent).toBe('Free');
+    expect(document.querySelector('[role="dialog"][aria-label="Mapr Pro"]')).toBeNull();
+    await act(async () => rowByTitle('Subscribe').click());
+    await act(async () => {});
+    const dialog = document.querySelector('[role="dialog"][aria-label="Mapr Pro"]');
+    expect(dialog).toBeTruthy();
+    expect(dialog.querySelector('h1').textContent).toBe('Unlock Mapr Pro');
+    // No Trip Pass without a trip; the store here has no products, so it
+    // says so instead of showing prices.
+    expect(dialog.textContent).toContain("Subscriptions aren't available right now.");
+    await act(async () => dialog.querySelector('button[aria-label="Close"]').click());
+    expect(document.querySelector('[role="dialog"][aria-label="Mapr Pro"]')).toBeNull();
+  });
+
+  it('Mapr Pro on the web: the status and Manage only, with where to subscribe', async () => {
+    await renderSettings();
+    const pro = section('pro');
+    expect(rowTitles(pro)).toEqual(['Status', 'Manage subscription']);
+    expect(pro.textContent).toContain('You can subscribe in the Landmark Hunters iPhone app.');
+  });
+
+  it('an expired subscription shows Expired and Subscribe again', async () => {
+    localStorage.setItem('lh.entitlement.u1', JSON.stringify({ pro: false, state: 'expired', tripPasses: [] }));
+    localStorage.setItem('lh.storePro.u1', 'true');
+    try {
+      await renderSettings({ native: true });
+      expect(rowByTitle('Status').querySelector('.st-value').textContent).toBe('Expired');
+      expect(rowTitles(section('pro'))).toEqual(['Status', 'Subscribe again', 'Manage subscription', 'Restore purchases']);
+    } finally {
+      localStorage.clear();
+    }
+  });
+
+  it('no Mapr Pro section for a guest, or with the paywall off', async () => {
+    await renderSettings({ isGuest: true, native: true });
+    expect(section('pro')).toBeNull();
+    act(() => roots.forEach((r) => r.unmount()));
+    roots = [];
+    vi.resetModules();
+    vi.doMock('../lib/featureFlags', async () => ({ ...(await vi.importActual('../lib/featureFlags')), PAYWALL_ON: false }));
+    try {
+      await renderSettings({ native: true });
+      expect(section('pro')).toBeNull();
+      expect(document.body.textContent).not.toMatch(/Mapr Pro|Subscribe/);
+    } finally {
+      vi.doUnmock('../lib/featureFlags');
+    }
   });
 
   it("starts Account with an Edit Profile row that opens /profile/edit, and has no profile fields of its own", async () => {
@@ -161,9 +217,9 @@ describe('Settings layout', () => {
     expect(document.body.textContent).toContain('edit profile screen');
   });
 
-  it('puts Privacy second, with the public profile switch and the blocked list', async () => {
+  it('puts Privacy after Mapr Pro, with the public profile switch and the blocked list', async () => {
     await renderSettings();
-    const privacy = sections()[1];
+    const privacy = sections()[2];
     expect(privacy.dataset.section).toBe('privacy');
     expect(rowTitles(privacy)).toContain('Public profile');
     expect(privacy.textContent).toContain('Blocked & Reported');
