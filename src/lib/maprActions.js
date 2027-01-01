@@ -360,7 +360,7 @@ async function addMember(action, ctx) {
     landmarkIds: ctx.tripApi
       .getRegionSelection(regionId)
       .filter((id) => ALL_LANDMARKS.some((l) => l.regionId === regionId && l.id === id)),
-    places: ctx.trip.placesByRegion?.[regionId] || [],
+    places: (ctx.trip.placesByRegion?.[regionId] || []).filter((p) => !p?.private),
     initialMembers: [member],
   });
   ctx.tripApi.removeItinerary(regionId);
@@ -504,7 +504,8 @@ export function itinerarySummary(trip, tripApi, groupTrips) {
     city: getRegion(regionId)?.name || regionId,
     stops: [
       ...tripApi.getRegionSelection(regionId).map((id) => ALL_LANDMARKS.find((l) => l.regionId === regionId && l.id === id)?.name).filter(Boolean),
-      ...(trip.placesByRegion?.[regionId] || []).map((p) => p.name),
+      // Never a private place (My Places): its name stays on your phone.
+      ...(trip.placesByRegion?.[regionId] || []).filter((p) => !p?.private).map((p) => p.name),
     ].slice(0, 30),
   }));
   const groups = groupTrips.map((g) => ({

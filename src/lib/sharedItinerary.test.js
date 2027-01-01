@@ -44,6 +44,21 @@ describe('shareDocFor', () => {
     });
   });
 
+  it('never writes a private place (My Places) into the public copy', () => {
+    const d = shareDocFor({
+      ownerUid: 'ana',
+      title: 'T',
+      regionId: 'miami',
+      stops: [
+        { id: 'south-beach', name: 'South Beach' },
+        { id: 'private:pp1', name: 'Our hotel', private: true },
+        { id: 'private:pp2', name: 'Secret bar', private: true, external: false },
+      ],
+    });
+    expect(d.stopIds).toEqual(['south-beach']);
+    expect(JSON.stringify(d)).not.toMatch(/hotel|Secret|private/i);
+  });
+
   it('caps stops at 50 and has no start without a point', () => {
     const stops = Array.from({ length: 60 }, (_, i) => ({ id: `s${i}`, name: `S${i}` }));
     const d = shareDocFor({ ownerUid: 'ana', title: '', regionId: 'miami', stops, start: { name: 'x' } });

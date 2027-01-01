@@ -3,6 +3,7 @@ import { authHeaders } from './apiAuth';
 import { fetchJson } from './friendlyError';
 import { getCommunityPhoto } from './communityPhotos';
 import { displayPhotoUrl } from './commonsFilePath';
+import { googlePhotoBlocked } from './googlePhotoBlocked';
 
 // Client side of the runtime photo fallback (api/place-photo.js, see
 // docs/photos.md). Only ever called for a landmark with no image of its own.
@@ -305,9 +306,14 @@ function readCommunity(job) {
   return job.community;
 }
 
+// A place on the Google denylist (googlePhotoBlocked.js, 2026-12-31) never
+// asks Google: its photo there showed a different place. A definite "no
+// photo" for this session, so its tile settles on "No photo yet" at once.
 async function run(job) {
   const c = await readCommunity(job);
-  return c ? fromCommunity(c) : request(job.l);
+  if (c) return fromCommunity(c);
+  if (googlePhotoBlocked(job.l)) return { value: null, ttl: SUCCESS_TTL_MS };
+  return request(job.l);
 }
 
 function unqueue(job) {

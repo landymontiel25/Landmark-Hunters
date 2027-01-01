@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { usePlacePhoto } from '../lib/usePlacePhoto';
 import { usePhotoSwap } from '../lib/usePhotoSwap';
 import PlacePhotoCredit from './PlacePhotoCredit';
@@ -6,7 +6,7 @@ import CommonsCredit, { commonsCreditFor } from './CommonsCredit';
 import { isPermanentlyClosed } from '../lib/closedPlace';
 import { placePhotoKey } from '../lib/placePhoto';
 import { usePhotoAttempts } from '../lib/usePhotoAttempts';
-import { photoFromPlace, photoFromSubject } from '../lib/photoFrom';
+import NoPhotoTile from './NoPhotoTile';
 import { markPhotoSeen, revealPhoto, watchForReveal } from '../lib/maskReveal';
 
 // Compact, non-swipeable thumbnail for dense contexts (list rows, itinerary
@@ -37,10 +37,11 @@ import { markPhotoSeen, revealPhoto, watchForReveal } from '../lib/maskReveal';
 // photo's bottom edge (the plan builder's city tiles): the Commons credit is
 // always the (c) badge, in the top-right corner, clear of that text.
 // A place closed for good wears a CLOSED band across its thumbnail.
-// A ski run with no photo of its own shows its lift's (`photoFrom`, owner
-// 2026-12-14), stored or Google's, credited "Photo: <lift> lift, by ..."
-// (a caption, or the (c) badge's title on small tiles) and with the lift
-// named in its alt text, so it never passes for the run.
+// Only ever a photo of the place itself (audit 2026-12-31): a ski run no
+// longer borrows its lift's photo, and a place on the Google denylist
+// (googlePhotoBlocked.js) never shows Google's. With nothing to show, the
+// designed "No photo yet" tile (NoPhotoTile: the place's kind drawn as an
+// icon, and its name on a wide tile), never a blank grey box.
 // The first time a photo loads on screen it wipes in from the top
 // (maskReveal.js, 260 ms); a swap keeps its crossfade, and a photo that
 // loads off screen just appears. reveal={false}: no wipe, the photo just
@@ -68,12 +69,7 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
   const [loaded, setLoaded] = useState(null);
   const [imgNode, setImgNode] = useState(null);
   const [onScreen, setOnScreen] = useState(null);
-  // The place whose photo this tile shows: the landmark, or the lift a run
-  // borrows from (photoFrom).
-  const from = useMemo(() => photoFromPlace(landmark), [landmark]);
-  const source = from || landmark;
-  const subject = from ? photoFromSubject(from) : null;
-  const stored = [myPhoto, ...(source.images || [])].filter(Boolean);
+  const stored = [myPhoto, ...(landmark.images || [])].filter(Boolean);
   const image = stored.find((src) => !attempts.isFailed(src));
   // Imported places look up their Google photo in lists too (owner,
   // 2026-11-08: photos must be there before you tap), and the server's
@@ -81,7 +77,7 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
   // (docs/photos.md). Since 2026-11-15 also when every stored photo failed,
   // not only when there are none: no landmark is left on a placeholder when
   // Google has a photo.
-  const place = usePlacePhoto(source, { enabled: !image && !storedOnly });
+  const place = usePlacePhoto(landmark, { enabled: !image && !storedOnly });
   // The tile's photo is also the hint that moves its lookup up the queue.
   useEffect(() => {
     if (imgNode) place.ref?.(imgNode);
@@ -142,7 +138,6 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [watched, watchedUrl, loaded, onScreen, priority, storedOnly]);
 
-  const alt = (src) => (subject && src !== myPhoto ? `${subject}, which serves ${landmark.name}` : landmark.name);
   const loading = priority ? 'eager' : 'lazy';
   const fetchPriority = priority ? 'high' : undefined;
   const onShownLoad = (src, e) => {
@@ -177,31 +172,28 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
 
   // A stored Commons photo with its credit.
   const credited = (src, img) => {
-    const credit = commonsCreditFor(source, src);
-    // A borrowed photo (not the viewer's own) names what it shows.
-    const borrowed = subject && src !== myPhoto ? subject : null;
+    const credit = commonsCreditFor(landmark, src);
     // A tile with its own text over the bottom edge wears only the (c) badge.
     const badgeTop = creditPlacement === 'badge-top';
-    if (!credit && !incoming && !borrowed) return img;
+    if (!credit && !incoming) return img;
     return (
       <span className="landmark-thumb-wrap" style={style}>
         {img}
         {incoming}
         {credit &&
           (badgeTop ? (
-            <CommonsCredit credit={credit} subject={borrowed} compact className="landmark-thumb-credit-top" />
+            <CommonsCredit credit={credit} compact className="landmark-thumb-credit-top" />
           ) : w < 160 ? (
-            <CommonsCredit credit={credit} subject={borrowed} compact />
+            <CommonsCredit credit={credit} compact />
           ) : (
             <>
               {/* A strip over the photo's bottom edge; where a screen shrinks a
                   big thumb to a small circle (route steps), the (c) badge
                   stands in for it (theme.css). */}
-              <CommonsCredit credit={credit} subject={borrowed} className="landmark-thumb-credit" />
-              <CommonsCredit credit={credit} subject={borrowed} compact className="landmark-thumb-credit-badge" />
+              <CommonsCredit credit={credit} className="landmark-thumb-credit" />
+              <CommonsCredit credit={credit} compact className="landmark-thumb-credit-badge" />
             </>
           ))}
-        {!credit && borrowed && w >= 160 && <span className="place-photo-credit landmark-thumb-credit">Photo: {borrowed}</span>}
       </span>
     );
   };
@@ -212,7 +204,7 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
         <img
           ref={setImgNode}
           src={place.photo.url}
-          alt={alt(place.photo.url)}
+          alt={landmark.name}
           className="landmark-thumb"
           style={style}
           loading={loading}
@@ -225,7 +217,7 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
           onError={place.onError}
         />
         {incoming}
-        <PlacePhotoCredit photo={place.photo} compact={w < 160} subject={subject} />
+        <PlacePhotoCredit photo={place.photo} compact={w < 160} />
       </span>
     );
   }
@@ -236,7 +228,7 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
       <img
         ref={setImgNode}
         src={attempts.urlFor(shown)}
-        alt={alt(shown)}
+        alt={landmark.name}
         className={`landmark-thumb ${loaded === shown ? '' : 'img-loading'}`}
         style={style}
         loading={loading}
@@ -259,11 +251,22 @@ function Thumb({ landmark, size = 52, width, height, myPhoto, creditPlacement = 
   // The label only fits a tile 96px or wider. A width that isn't a number
   // ("100%", the planner's pick cards) fills its card, so it counts as wide;
   // before 2026-12-16 it never did, and a definite none there was a bare tile.
-  const none = !storedOnly && (place.missing || !placePhotoKey(source));
+  // 2026-12-31: "No photo yet" is the designed tile (NoPhotoTile), the
+  // place's kind as an icon, with its name too where the tile is wide.
+  const none = !storedOnly && (place.missing || !placePhotoKey(landmark));
   const wide = typeof w === 'number' ? w >= 96 : String(w).trim().endsWith('%') || !(parseFloat(w) < 96);
-  return (
-    <div ref={place.ref} className={`landmark-thumb landmark-thumb-fallback photo-tile ${none ? 'is-none' : 'is-pending'}`} style={style}>
-      {none && wide && <span className="no-image-label">No photo yet</span>}
-    </div>
-  );
+  const roomy = typeof w === 'number' ? w >= 160 : wide;
+  if (none) {
+    return (
+      <NoPhotoTile
+        tileRef={place.ref}
+        landmark={landmark}
+        className="landmark-thumb landmark-thumb-fallback"
+        style={style}
+        label={wide}
+        name={roomy}
+      />
+    );
+  }
+  return <div ref={place.ref} className="landmark-thumb landmark-thumb-fallback photo-tile is-pending" style={style} />;
 }
