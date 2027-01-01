@@ -225,6 +225,17 @@ describe('jobs proxy', () => {
     await forwardJob('tip-moderate', { appUrl: 'https://app.example', secret: 's', fetchImpl: fetchImpl as never, params: { tipId: 'u1_bell', decision: 'approve', gen: null } });
     expect(JSON.parse(String((fetchImpl.mock.calls[2] as unknown as [string, RequestInit])[1].body))).toEqual({ action: 'tip-moderate', tipId: 'u1_bell', decision: 'approve', gen: null });
   });
+  it('passes an account deletion request through only with target, confirm and reason, and nothing else', async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ ok: true, failed: 0, authDeleted: true }), { status: 200 }));
+    const params = { target: 'sam@example.com', confirm: 'sam@example.com', reason: 'Email request', action: 'mapr-run', extra: 'x' };
+    expect((await forwardJob('delete-account-on-request', { appUrl: 'https://app.example', secret: 's', fetchImpl: fetchImpl as never, params })).status).toBe(200);
+    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toEqual({ action: 'delete-account-on-request', target: 'sam@example.com', confirm: 'sam@example.com', reason: 'Email request' });
+    for (const bad of [{}, { target: 'u1', confirm: 'u1' }, { target: 'u1', reason: 'r' }, { target: ' ', confirm: ' ', reason: 'r' }, { target: 'u1', confirm: 'u1', reason: 'x'.repeat(501) }, { target: 7, confirm: 7, reason: 'r' }]) {
+      expect((await forwardJob('delete-account-on-request', { appUrl: 'https://app.example', secret: 's', fetchImpl: fetchImpl as never, params: bad })).status).toBe(400);
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
 });
 
 const { privateKey: TEST_PEM } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
